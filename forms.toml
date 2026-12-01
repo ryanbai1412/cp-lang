@@ -1,0 +1,1336 @@
+# The form manifest (check forms.sync, xtask/src/forms.rs, plan/next/design/ir.md §10): one
+# row per surface form (a `NodeKind`) and IR node (an `EK`, `Stmt` or `Place` variant), with a
+# cell for each column of its kind. A files cell is generated from the code (`cargo xtask arch
+# --fix`); a rules or cases cell is written by hand; any cell may be `n/a: REASON`, and `gap`
+# marks a place still missing, counted as `forms-gaps` in tests/metrics.toml, which only falls.
+# Adding a form: add its variant, run `cargo xtask arch --fix`, then close or justify each gap.
+
+
+
+
+
+
+
+
+
+
+
+
+[[column]]
+name = "spec"
+of = "syntax"
+kind = "rules"
+
+[[column]]
+name = "check"
+of = "syntax"
+dirs = "crates/cpl-next-check/src crates/cpl-next-decls/src crates/cpl-next/src/front.rs"
+
+[[column]]
+name = "fmt"
+of = "syntax"
+pending = "the formatter reads the old tree until p2.7 moves it onto cpl-next-syntax"
+
+[[column]]
+name = "token"
+of = "syntax"
+pending = "semantic tokens come from cpl-lsp on the old tree until p2.4 moves it onto the api"
+
+[[column]]
+name = "cases"
+of = "syntax"
+kind = "cases"
+
+[[column]]
+name = "lower"
+of = "ir"
+dirs = "crates/cpl-next-lower/src crates/cpl-next-link/src"
+
+[[column]]
+name = "own"
+of = "ir"
+dirs = "crates/cpl-next-own/src"
+
+[[column]]
+name = "verify"
+of = "ir"
+dirs = "crates/cpl-next-ir/src/verify.rs"
+
+[[column]]
+name = "interp"
+of = "ir"
+dirs = "crates/cpl-next-interp/src"
+
+[[column]]
+name = "engine"
+of = "ir"
+dirs = "crates/cpl-next-engine/src"
+
+[[column]]
+name = "cpp"
+of = "ir"
+dirs = "crates/cpl-next-cpp/src"
+
+[[column]]
+name = "trace"
+of = "ir"
+dirs = "crates/cpl-next-link/src/events.rs"
+absent = "emits no trace event of its own"
+
+[[form]]
+id = "syntax:File"
+spec = "gap"
+check = "n/a: the root; its items are read one by one as Item"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:Item"
+spec = "gap"
+check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/name.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-check/src/top.rs crates/cpl-next-check/src/types.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/items.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/modules.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs crates/cpl-next-decls/src/views.rs crates/cpl-next/src/front.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:Error"
+spec = "gap"
+check = "crates/cpl-next/src/front.rs"
+cases = "diagnostics/two-expressions.cp"
+
+[[form]]
+id = "syntax:Missing"
+spec = "gap"
+check = "n/a: zero width and reported by the parser; its parent accessor returns None"
+cases = "diagnostics/missing-type.cp"
+
+[[form]]
+id = "syntax:Name"
+spec = "gap"
+check = "n/a: read as text through its declaration name accessor"
+cases = "matrix/index/plain--print.cp"
+
+[[form]]
+id = "syntax:Literal"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/synth.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:Interp"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "traits/Show/Mod--show.cp"
+
+[[form]]
+id = "syntax:HoleExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-decls/src/decls/collect.rs"
+cases = "core-08/an-alias-answers-its-types-static-fns.cp"
+
+[[form]]
+id = "syntax:NameRef"
+spec = "gap"
+check = "crates/cpl-next-check/src/answers.rs crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/name.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:ParenExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs"
+cases = "traits/Positional/Range--nth.cp"
+
+[[form]]
+id = "syntax:TupleExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/range.rs"
+cases = "traits/Show/Tuple2--show.cp"
+
+[[form]]
+id = "syntax:ListExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/top.rs"
+cases = "traits/Add/List--add.cp"
+
+[[form]]
+id = "syntax:MapExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/list.rs"
+cases = "traits/IndexGet/Map--at.cp"
+
+[[form]]
+id = "syntax:MapEntry"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/stmt.rs"
+cases = "traits/IndexGet/Map--at.cp"
+
+[[form]]
+id = "syntax:CompExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "core-04/enum-position-int-is-its-ordinal.cp"
+
+[[form]]
+id = "syntax:CompClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/domains.rs"
+cases = "core-04/enum-position-int-is-its-ordinal.cp"
+
+[[form]]
+id = "syntax:GeneratorExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs"
+cases = "core-01/generator-argument.cp"
+
+[[form]]
+id = "syntax:TableExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/decls/domains.rs"
+cases = "matrix/index/plain--builder.cp"
+
+[[form]]
+id = "syntax:TableFill"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "core-04/table-over-keys-traps-outside.cp"
+
+[[form]]
+id = "syntax:RecordExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/row-duplicate-field.cp"
+
+[[form]]
+id = "syntax:RecordField"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/row-duplicate-field.cp"
+
+[[form]]
+id = "syntax:RecordRest"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-12/record-update-moves.cp"
+
+[[form]]
+id = "syntax:GenericExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-decls/src/decls/domains.rs"
+cases = "matrix/index/pair--print.cp"
+
+[[form]]
+id = "syntax:OpValue"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "traits/Show/Prefix--show.cp"
+
+[[form]]
+id = "syntax:IntrinsicExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-09/trusted-and-cpp.cp"
+
+[[form]]
+id = "syntax:BlockExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/stmt.rs"
+cases = "std-subset/braces-are-not-a-subset.cp"
+
+[[form]]
+id = "syntax:FieldFn"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "std-seq/minimal-never-ok-is-none.cp"
+
+[[form]]
+id = "syntax:MutExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/view.rs"
+cases = "core-05/no-resize-while-place-lent.cp"
+
+[[form]]
+id = "syntax:LendStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-05/lend-statement-returns-a-place.cp"
+
+[[form]]
+id = "syntax:BoundCond"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-08/conditional-on-bound.cp"
+
+[[form]]
+id = "syntax:WithExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "core-02/record-update.cp"
+
+[[form]]
+id = "syntax:PrefixExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/pattern.rs"
+cases = "std-seq/ring-step-negative-wraps.cp"
+
+[[form]]
+id = "syntax:BinExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "traits/Add/Str--add.cp"
+
+[[form]]
+id = "syntax:CompareExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "std-heap/heap-len-1.cp"
+
+[[form]]
+id = "syntax:RangeExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/top.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "traits/Sized/Range--len.cp"
+
+[[form]]
+id = "syntax:CallExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/answers.rs crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/records.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:ArgList"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-check/src/types.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:Arg"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-check/src/types.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:IndexExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs"
+cases = "traits/Show/Slice--show.cp"
+
+[[form]]
+id = "syntax:IndexList"
+spec = "gap"
+check = "n/a: read inside IndexExpr index accessors"
+cases = "traits/Show/Slice--show.cp"
+
+[[form]]
+id = "syntax:FieldExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-decls/src/decls/domains.rs"
+cases = "traits/Show/Rev--show.cp"
+
+[[form]]
+id = "syntax:TryExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/question.rs"
+cases = "core-02/question-in-condition.cp"
+
+[[form]]
+id = "syntax:UnwrapExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "matrix/index/pair--print.cp"
+
+[[form]]
+id = "syntax:IsExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "lints/is-in-cond-header.cp"
+
+[[form]]
+id = "syntax:KeepExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/memo.rs"
+cases = "core-02/min-assign-none.cp"
+
+[[form]]
+id = "syntax:FillExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs"
+cases = "gap"
+
+[[form]]
+id = "syntax:LambdaExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "std-dp/knuth-three-cuts.cp"
+
+[[form]]
+id = "syntax:ParamList"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/records.rs"
+cases = "std-dp/knuth-three-cuts.cp"
+
+[[form]]
+id = "syntax:WildcardPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "lints/discarded-result.cp"
+
+[[form]]
+id = "syntax:PathPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "lints/var-never-reassigned.cp"
+
+[[form]]
+id = "syntax:PatArgs"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-check/src/types.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "matrix/optional/int--match_top.cp"
+
+[[form]]
+id = "syntax:TuplePat"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "std-seq/ends-of-empty-range.cp"
+
+[[form]]
+id = "syntax:ParenPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "gap"
+
+[[form]]
+id = "syntax:RecordPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-02/record-pattern-let.cp"
+
+[[form]]
+id = "syntax:RecordPatField"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-02/record-pattern-let.cp"
+
+[[form]]
+id = "syntax:RecordPatRest"
+spec = "gap"
+check = "n/a: read as the rest flag of RecordPat"
+cases = "core-02/record-pattern-rest.cp"
+
+[[form]]
+id = "syntax:LiteralPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/let-refutable-without-else.cp"
+
+[[form]]
+id = "syntax:OrPat"
+spec = "gap"
+check = "crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/or-pattern-binds-a-name.cp"
+
+[[form]]
+id = "syntax:Block"
+spec = "gap"
+check = "crates/cpl-next-check/src/answers.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/labels.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-01/space-indent-block.cp"
+
+[[form]]
+id = "syntax:LetStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "lints/var-never-reassigned.cp"
+
+[[form]]
+id = "syntax:ExprStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "traits/Show/Desc--show.cp"
+
+[[form]]
+id = "syntax:AssignStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-05/let-cannot-assign.cp"
+
+[[form]]
+id = "syntax:ReturnStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/top-level-return.cp"
+
+[[form]]
+id = "syntax:BreakStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/loop-else.cp"
+
+[[form]]
+id = "syntax:ContinueStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "matrix/optional/int--let_else_loop.cp"
+
+[[form]]
+id = "syntax:YieldStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-07/generator-is-not-indexed.cp"
+
+[[form]]
+id = "syntax:AssertStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/assert-message.cp"
+
+[[form]]
+id = "syntax:IfStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/space-indent-block.cp"
+
+[[form]]
+id = "syntax:IfExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "traits/Ord/Str--lt.cp"
+
+[[form]]
+id = "syntax:ElifClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs"
+cases = "core-03/str-plus-eq-char-if.cp"
+
+[[form]]
+id = "syntax:ElseClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/labels.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs"
+cases = "matrix/optional/int--let_else_top.cp"
+
+[[form]]
+id = "syntax:Condition"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/space-indent-block.cp"
+
+[[form]]
+id = "syntax:LetCond"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs"
+cases = "matrix/optional/int--if_let_top.cp"
+
+[[form]]
+id = "syntax:WhileStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/labels.rs crates/cpl-next-check/src/stmt.rs"
+cases = "std-seq/next-permutation-ties.cp"
+
+[[form]]
+id = "syntax:ForStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/labels.rs crates/cpl-next-check/src/stmt.rs"
+cases = "traits/Seq/Range--iter.cp"
+
+[[form]]
+id = "syntax:ForClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/domains.rs"
+cases = "traits/Seq/Range--iter.cp"
+
+[[form]]
+id = "syntax:MatchExpr"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/variants.rs"
+cases = "core-01/rb1-q38-lowercase-binds.cp"
+
+[[form]]
+id = "syntax:MatchArm"
+spec = "gap"
+check = "crates/cpl-next-check/src/variants.rs"
+cases = "core-01/rb1-q38-lowercase-binds.cp"
+
+[[form]]
+id = "syntax:WithStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/stmt.rs"
+cases = "core-09/context-constant-value.cp"
+
+[[form]]
+id = "syntax:UncheckedStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/unchecked-block-runs.cp"
+
+[[form]]
+id = "syntax:TrustedStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs"
+cases = "core-09/trusted-and-cpp.cp"
+
+[[form]]
+id = "syntax:RepeatStmt"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs"
+cases = "core-01/repeat-statement.cp"
+
+[[form]]
+id = "syntax:PathType"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/trait_impl.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/synth.rs"
+cases = "matrix/optional/int--default_top.cp"
+
+[[form]]
+id = "syntax:GenericArgs"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/targs.rs crates/cpl-next-check/src/types.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/inherent.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "traits/Add/Mod--add.cp"
+
+[[form]]
+id = "syntax:OptionalType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/synth.rs"
+cases = "matrix/optional/int--default_top.cp"
+
+[[form]]
+id = "syntax:ArrayType"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-03/no-u8.cp"
+
+[[form]]
+id = "syntax:Dims"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/domains.rs crates/cpl-next-decls/src/decls/indexed.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-03/no-u8.cp"
+
+[[form]]
+id = "syntax:TupleType"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-05/exercise-19-closure-of-plain-returned.cp"
+
+[[form]]
+id = "syntax:RecordType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/record-exact-fields.cp"
+
+[[form]]
+id = "syntax:RecordTypeField"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/record-exact-fields.cp"
+
+[[form]]
+id = "syntax:FnType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "core-05/exercise-19-closure-of-plain-returned.cp"
+
+[[form]]
+id = "syntax:UsesClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-09/explain-lists-uses-copies.cp"
+
+[[form]]
+id = "syntax:FieldList"
+spec = "gap"
+check = "n/a: read inside the fields accessor of StructDecl"
+cases = "core-03/no-user-niche-trait.cp"
+
+[[form]]
+id = "syntax:AlphabetType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "core-02/constrained-str.cp"
+
+[[form]]
+id = "syntax:DomainBinder"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-02/existential-return.cp"
+
+[[form]]
+id = "syntax:RangeType"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-03/rb1-q30-const-range-store.cp"
+
+[[form]]
+id = "syntax:LiteralType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "traits/Add/Mod--add.cp"
+
+[[form]]
+id = "syntax:InferType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "core-02/fresh-domain-result-only-from-recursion.cp"
+
+[[form]]
+id = "syntax:TypeOfType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "diagnostics/type-of-a-closure-is-not-a-fn-item.cp"
+
+[[form]]
+id = "syntax:Directive"
+spec = "gap"
+check = "crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/multitest.rs"
+cases = "core-01/multitest-divider.cp"
+
+[[form]]
+id = "syntax:Decorator"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/attr_rules.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/read.rs crates/cpl-next-decls/src/modules.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-06/droppable-unused-silent.cp"
+
+[[form]]
+id = "syntax:FnDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/top.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs crates/cpl-next-decls/src/records.rs"
+cases = "matrix/optional/int--default_fn.cp"
+
+[[form]]
+id = "syntax:OpFnName"
+spec = "gap"
+check = "gap"
+cases = "core-08/operator-missing.cp"
+
+[[form]]
+id = "syntax:Param"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/generic-checked-at-definition.cp"
+
+[[form]]
+id = "syntax:RetType"
+spec = "gap"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/unify.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "core-08/generic-checked-at-definition.cp"
+
+[[form]]
+id = "syntax:LendSrc"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-05/exercise-27-lends-from-wrong-param.cp"
+
+[[form]]
+id = "syntax:GenericParams"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-08/generic-checked-at-definition.cp"
+
+[[form]]
+id = "syntax:GenericParam"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/lambda.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/range.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/records.rs crates/cpl-next-decls/src/synth.rs"
+cases = "core-08/generic-checked-at-definition.cp"
+
+[[form]]
+id = "syntax:Bound"
+spec = "gap"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/oblige.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs"
+cases = "core-03/no-user-niche-trait.cp"
+
+[[form]]
+id = "syntax:WhereClause"
+spec = "gap"
+check = "crates/cpl-next-check/src/lambda.rs crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-08/law-calls-trait-method.cp"
+
+[[form]]
+id = "syntax:WherePred"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-08/law-calls-trait-method.cp"
+
+[[form]]
+id = "syntax:StructDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-03/no-user-niche-trait.cp"
+
+[[form]]
+id = "syntax:FieldDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/pattern.rs crates/cpl-next-check/src/range.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/cycles.rs crates/cpl-next-decls/src/decls.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/decls/tyconv.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-03/no-user-niche-trait.cp"
+
+[[form]]
+id = "syntax:EnumDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "matrix/index/enum--print.cp"
+
+[[form]]
+id = "syntax:Variant"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/forms.rs"
+cases = "matrix/index/enum--print.cp"
+
+[[form]]
+id = "syntax:TraitDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-12/field-trait-get.cp"
+
+[[form]]
+id = "syntax:AssocType"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/forms.rs"
+cases = "core-08/trait-assoc-type-bound.cp"
+
+[[form]]
+id = "syntax:ImplDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-03/no-user-niche-trait.cp"
+
+[[form]]
+id = "syntax:TypeAlias"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/top.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "traits/Add/Mod--add.cp"
+
+[[form]]
+id = "syntax:DomainDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/domain.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/top.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "matrix/index/plain--print.cp"
+
+[[form]]
+id = "syntax:ConstDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/lib.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-check/src/top.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-11/constant-domain-hoists-counted.cp"
+
+[[form]]
+id = "syntax:ContextDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-09/standard-and-user-contexts.cp"
+
+[[form]]
+id = "syntax:ModDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs crates/cpl-next/src/front.rs"
+cases = "core-11/mod-pub.cp"
+
+[[form]]
+id = "syntax:ExternDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs"
+cases = "core-10/grader-entry.cp"
+
+[[form]]
+id = "syntax:UseDecl"
+spec = "gap"
+check = "crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/items.rs crates/cpl-next-decls/src/modules.rs"
+cases = "core-11/use-unknown-module.cp"
+
+[[form]]
+id = "syntax:UseNames"
+spec = "gap"
+check = "crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/name.rs crates/cpl-next-check/src/variants.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next/src/front.rs"
+cases = "traits/Show/Ratio--show.cp"
+
+[[form]]
+id = "syntax:LawDecl"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/laws.rs"
+cases = "core-08/law-must-be-bool.cp"
+
+[[form]]
+id = "syntax:Members"
+spec = "gap"
+check = "crates/cpl-next-decls/src/decls/collect.rs crates/cpl-next-decls/src/decls/forms.rs crates/cpl-next-decls/src/laws.rs crates/cpl-next-decls/src/records.rs"
+cases = "core-08/no-orphan-impl.cp"
+
+[[form]]
+id = "ir:EK::Int"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::TypeValue"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::F64"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Bool"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Unit"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Copy"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:EK::Move"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Pass"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::AddrOf"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Lent"
+lower = "crates/cpl-next-link/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Text"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::MakeStruct"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::MakeClosure"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Inject"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Widen"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::MakeUnion"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Tag"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::DomLen"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::DomLo"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::DomHeld"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::DomCounted"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::HasBound"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Intr"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:EK::Call"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:EK::CallValue"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Let"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Assign"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Expr"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::If"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Loop"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Switch"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Break"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Continue"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Return"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Check"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Region"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Yield"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::LendOut"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Drop"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Stmt::Event"
+lower = "crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Stmt::Fact"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/share.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/calls.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Local"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Place::Global"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"
+
+[[form]]
+id = "ir:Place::Named"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Field"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Variant"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Deref"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Slot"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+own = "crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "n/a: emits no trace event of its own"
+
+[[form]]
+id = "ir:Place::Through"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs"
+own = "crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
+verify = "crates/cpl-next-ir/src/verify.rs"
+interp = "crates/cpl-next-interp/src/lib.rs"
+engine = "crates/cpl-next-engine/src/compile.rs"
+cpp = "crates/cpl-next-cpp/src/lib.rs"
+trace = "crates/cpl-next-link/src/events.rs"

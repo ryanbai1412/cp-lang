@@ -80,7 +80,13 @@ pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metr
         .filter_map(|n| crates.get(n))
         .map(|c| lines(&c.dir.join("src")) + lines(&c.dir.join("tests")))
         .sum();
-    Metrics::from([("old-pipeline-lines".to_string(), (old, Dir::Down))])
+    Metrics::from([
+        ("old-pipeline-lines".to_string(), (old, Dir::Down)),
+        (
+            "forms-gaps".to_string(),
+            (crate::forms::gaps(root), Dir::Down),
+        ),
+    ])
 }
 
 /// Names `tests/debt.toml` lets get worse.

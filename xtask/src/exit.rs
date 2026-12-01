@@ -125,6 +125,20 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         }
         "p1.5" => out.extend(crate_shape(root)),
         "p1.5a" => out.extend(rows_unpassed(root, VIEW_ROWS)),
+        "p1.6" => {
+            out.extend(crate::forms::check(root, false));
+            // A verifier fault is an internal diagnostic naming its stage: `Raw IR: ...`.
+            let status = read(&root.join("tests/status.tsv"));
+            let faults = (status.lines())
+                .filter(|l| IR_STAGES.iter().any(|s| l.contains(&format!("{s} IR: "))))
+                .filter_map(|l| l.split('\t').next());
+            let faults: std::collections::BTreeSet<&str> = faults.collect();
+            out.extend(
+                faults
+                    .iter()
+                    .map(|c| format!("{c}: the IR verifier refuses it")),
+            );
+        }
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.7" => {
             if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
@@ -158,6 +172,9 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
     }
     out
 }
+
+/// The verifier's stages, as a fault's message names them (cpl-next-ir's `verify::Stage`).
+const IR_STAGES: [&str; 5] = ["Generic", "Instances", "Raw", "Canonical", "Optimized"];
 
 /// p1.5a's named rows: view coercion (R07.4.17, R07.5.11), the derived laws and `laws_hold`.
 const VIEW_ROWS: &[&str] = &[

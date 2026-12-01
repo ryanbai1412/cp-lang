@@ -386,6 +386,15 @@ built = true
 step = "p1.6"
 
 [[check]]
+id = "forms.sync"
+tier = "blocking"
+oracle = "forms.toml has one row per NodeKind and EK/Stmt/Place variant, a cell per column, file cells in step with the code, real rules and cases; gaps only fall"
+# xtask/src/forms.rs in `xtask arch` (forms-gaps in tests/metrics.toml); the cases column by
+# crates/cpl-next-syntax/tests/forms.rs.
+built = true
+step = "p1.6"
+
+[[check]]
 id = "case.session-agree"
 tier = "blocking"
 oracle = "Session::run equals the one-shot run on every case, for interp and engine"
