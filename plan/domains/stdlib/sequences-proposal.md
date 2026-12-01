@@ -584,7 +584,7 @@ Spellings are on paper, not checker-verified.
 147. Combinations of k: `a.combinations(k)` =
 148. Infinite counter: `0..` / `iterate(x, f)` =
 149. Generator of pairs to a map: `Map(g)` =
-150. Yield from a nested generator: `for x in g: yield x` = (no `yield from`; open)
+150. Yield from a nested generator: `yield from g` = (exists, sugar for `for x in g: yield x`)
 
 ### Views and walking
 

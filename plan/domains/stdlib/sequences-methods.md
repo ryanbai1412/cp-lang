@@ -169,8 +169,9 @@ These are sequence operations with string-specific needles.
 
 ## Journey gaps this list leaves open, on purpose
 
-- **Two generators in lockstep:** `zip(List(g), h)` until ports show it
-  hurts.
-- **`yield from`:** write `for x in g: yield x`.
+- **Two generators in lockstep:** `zip(List(g), h)` (R06.3.5; agreed
+  2026-11-30).
+- **`yield from e`** already exists as sugar for `for x in e: yield x`
+  (R06.3.5), so it needs no change.
 - **Grid helpers** (`transpose`, `col`, rectangle slices) belong to
   `std.grid`, not this list.
