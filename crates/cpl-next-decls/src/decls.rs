@@ -631,6 +631,9 @@ pub struct Decls {
     /// The free fns of one name in one module past its first, keyed by the first: each has its
     /// own required labels, and a call takes the one whose labels it gives (R06.1.6).
     pub overloads: HashMap<FnId, Vec<FnId>>,
+    /// Each form of a place pair to the other: a read and a `mut` method of one name, both
+    /// returning places (R05.6.5).
+    pub place_pairs: std::collections::BTreeMap<FnId, FnId>,
     /// The program's top-level domains, which its declarations may name: each is the
     /// `Ty::Dom` of its place among them, filled when its statement runs (R02.9).
     pub top_doms: HashMap<Sym, Ty>,

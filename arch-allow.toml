@@ -121,7 +121,6 @@
 "crates/cpl-next/src/tests.rs" = 1375
 
 [fn-lines]
-"crates/cpl-next-check/src/assign.rs::write" = 90
 "crates/cpl-next-check/src/call.rs::args" = 260
 "crates/cpl-next-check/src/call.rs::call_fn" = 110
 "crates/cpl-next-check/src/call.rs::call_of" = 220
@@ -228,7 +227,6 @@
 
 [hash-order]
 "crates/cpl-next-check/src/answers.rs" = 2
-"crates/cpl-next-check/src/assign.rs" = 1
 "crates/cpl-next-check/src/call.rs" = 1
 "crates/cpl-next-check/src/cell.rs" = 1
 "crates/cpl-next-check/src/domain.rs" = 3
@@ -316,7 +314,7 @@
 "crates/cpl-next-check/src/lib.rs" = 6
 "crates/cpl-next-check/src/list.rs" = 4
 "crates/cpl-next-check/src/loops.rs" = 2
-"crates/cpl-next-check/src/member.rs" = 15
+"crates/cpl-next-check/src/member.rs" = 14
 "crates/cpl-next-check/src/memo.rs" = 4
 "crates/cpl-next-check/src/oblige.rs" = 9
 "crates/cpl-next-check/src/pattern.rs" = 20

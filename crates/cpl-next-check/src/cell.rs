@@ -114,6 +114,11 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
         inner: InCell<'_, Self>,
     ) {
+        if self.is_lender(&root) {
+            let rest: InCell<'_, Self> =
+                Box::new(move |this, cell, out| this.through_cell(cell, keys, span, out, inner));
+            return self.through_lender(root, span, out, rest);
+        }
         let mut levels = keys.into_iter();
         let Some(first) = levels.next() else {
             return inner(self, root, out);
@@ -508,6 +513,7 @@ impl Infer<'_> {
                         fields = path;
                         self.hoist_indices(&inner, out)?
                     }
+                    None if matches!(b, next::Expr::Call(_)) => (self.lender_root(b)?, Vec::new()),
                     None => (self.place(b), Vec::new()),
                 }
             }

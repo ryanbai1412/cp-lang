@@ -456,6 +456,9 @@ impl Decls {
                 .collect(),
             methods,
             overloads,
+            place_pairs: (ds.iter())
+                .flat_map(|d| d.place_pairs.iter().map(|(a, b)| (*a, *b)))
+                .collect(),
             top_doms: joined(&ds.iter().map(|d| &d.top_doms).collect::<Vec<_>>()),
             fresh_doms: Decls::plain(ds, |d| &d.fresh_doms),
             dom_rows_made: dom_keys.len(),

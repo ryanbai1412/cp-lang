@@ -29,45 +29,14 @@ impl<'a> Infer<'a> {
             }
             next::Expr::Call(_) => {
                 // `t.at(i) = v`: `at` lends a place; the write runs while it is lent.
-                let at = self.at(target);
-                self.b.allow_region = true;
-                let call = self.expr(target, None);
-                self.b.allow_region = false;
-                let TK::Call { f, recv, args } = call.kind else {
+                let Some(root) = self.lender_root(target) else {
                     return;
                 };
-                let Some((true, elem)) = self.items.f(f.decl).region.clone() else {
-                    let code = cpl_diag::codes::TYPE_MISMATCH;
-                    let text = "this call does not lend a place, so it cannot be assigned";
-                    return self.err(span, Msg::verdict(code, text));
+                let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
+                    let s = step(cx, cell);
+                    out.push(s)
                 };
-                let elem = Subst {
-                    tys: &f.targs,
-                    sets: &f.sets,
-                }
-                .ty(&elem);
-                self.b.scopes.push(HashMap::new());
-                let var = self.temp("$lent", elem.clone());
-                let lent = TExpr {
-                    kind: TK::Var(var),
-                    ty: elem,
-                    span: at,
-                };
-                let s = step(self, lent);
-                self.b.scopes.pop();
-                let body = TExpr {
-                    kind: TK::Block(vec![s], None),
-                    ty: Ty::Unit,
-                    span,
-                };
-                out.push(TStmt::Region {
-                    callee: Callee::Fn(f),
-                    recv,
-                    args,
-                    var,
-                    lend: true,
-                    body,
-                });
+                self.through_cell(root, Vec::new(), span, out, Box::new(inner));
             }
             _ => {
                 // `s[i].cnt = v`: `cnt` is written in the cell `s`'s `IndexedMut` lends.

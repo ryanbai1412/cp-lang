@@ -137,6 +137,7 @@ impl<'a> Infer<'a> {
         span: Span,
         mutates: bool,
     ) -> TExpr {
+        let m = self.form_of(m);
         let fd = self.items.f(m);
         let f = self.fnref(m, ts, ss);
         self.oblige(&f, span);
@@ -1185,12 +1186,11 @@ impl<'a> Infer<'a> {
         }
         // A `for` walks `base.name`, not `base`.
         let walk = std::mem::take(&mut self.b.allow_region);
-        let errs = self.errors.len();
+        let (errs, owed) = (self.errors.len(), self.b.obligations.len());
         let recv = self.expr(base, None);
         self.b.allow_region = walk;
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).
-        let mutates = |m: FnId| self.items.f(m).self_mode == SelfMode::Mut;
         let rt = self.recv_ty(&recv.ty);
         let taker = match self.member_named(&rt, name.sym) {
             Some(decls::Member::Method(m, ..)) => Some(m),
@@ -1201,12 +1201,11 @@ impl<'a> Infer<'a> {
                 _ => None,
             },
         };
-        let lent = match (super::index::unparen(base.clone()), taker) {
-            (next::Expr::Index(ix), Some(m)) if self.errors.len() == errs && mutates(m) => ix,
-            _ => return self.member_on(recv, name, call, span, want, written_targs),
+        let (mut pre, at) = (Vec::new(), self.at(base));
+        let Some(lent) = self.lent_recv(base, &recv, taker, (errs, owed), &mut pre) else {
+            return self.member_on(recv, name, call, span, want, written_targs);
         };
-        let (mut pre, at) = (Vec::new(), self.at(&lent));
-        let Some((root, keys)) = self.hoist_indices(&lent, &mut pre) else {
+        let Some((root, keys)) = lent else {
             return Self::error_node(span);
         };
         let mut got = None;

@@ -58,6 +58,7 @@ mod nest;
 use nest::Vars;
 mod multitest;
 mod oblige;
+mod pair;
 mod pattern;
 mod place;
 mod question;

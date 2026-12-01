@@ -3130,7 +3130,15 @@ core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	canonical	pass
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	cpp	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	engine	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	interp	pass	
-core-05/a-place-pair-reads-and-writes-under-one-name.cp	check	next	unbuilt	decls: slice: methods of one name in one module (`last`)
+core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	check	next	pass	
+core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	canonical	pass	
+core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	engine	pass	
+core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	interp	pass	
+core-05/a-place-pair-reads-a-read-param-and-never-writes-it.cp	check	next	pass	
+core-05/a-place-pair-reads-and-writes-under-one-name.cp	check	next	pass	
+core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	canonical	pass	
+core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	engine	pass	
+core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	interp	pass	
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:7: E0310: no `fn sorted` takes 
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	check	next	pass	
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	run	canonical	pass	

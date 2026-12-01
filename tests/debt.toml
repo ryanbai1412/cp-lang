@@ -46,7 +46,6 @@ opened = "2026-12-01"
 step = "p1.8"
 renewals = 1
 
-
 [[debt]]
 item = "metric: work.bag.keys"
 reason = "p1.5a grew it 7640 -> 7750 (08fe33fcd onward): std checks clean, so more of it is checked, plus view windows (R07.4.17); unnoticed while CI was red. p1.7 splits own::check/own::lower, which reworks these queries: cut it back or re-decide the baseline there"
@@ -95,9 +94,3 @@ opened = "2026-12-01"
 step = "p1.7"
 renewals = 0
 
-[[debt]]
-item = "status: core-05/a-place-pair-reads-and-writes-under-one-name.cp check next"
-reason = "place pairs (decision 764) are specified before decls accept two forms of one name"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0

@@ -279,7 +279,7 @@ cases = "traits/Sized/Range--len.cp"
 [[form]]
 id = "syntax:CallExpr"
 spec = "R06.1.1"
-check = "crates/cpl-next-check/src/answers.rs crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/records.rs"
+check = "crates/cpl-next-check/src/answers.rs crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/fields.rs crates/cpl-next-check/src/loops.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/pair.rs crates/cpl-next-check/src/stmt.rs crates/cpl-next-decls/src/records.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]
@@ -297,7 +297,7 @@ cases = "traits/Show/Desc--show.cp"
 [[form]]
 id = "syntax:IndexExpr"
 spec = "R01.8.5"
-check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/member.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs"
+check = "crates/cpl-next-check/src/assign.rs crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/index.rs crates/cpl-next-check/src/memo.rs crates/cpl-next-check/src/pair.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs"
 cases = "traits/Show/Slice--show.cp"
 
 [[form]]

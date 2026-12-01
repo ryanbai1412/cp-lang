@@ -77,6 +77,35 @@ pub fn overload(
     (std::iter::once(first).chain(rest.iter().copied())).find(|f| fits(*f))
 }
 
+/// Whether methods `a` and `b` are a place pair: one reads its receiver, the other takes it
+/// `mut` and lends a writable place, and every call fits both alike (R05.6.5).
+fn place_pair(a: &FnDecl, b: &FnDecl) -> bool {
+    let place = |f: &FnDecl| matches!(f.region, Some((true, _)));
+    let (read, write) = if (a.self_mode, b.self_mode) == (SelfMode::Value, SelfMode::Mut) {
+        (a, b)
+    } else if (a.self_mode, b.self_mode) == (SelfMode::Mut, SelfMode::Value) {
+        (b, a)
+    } else {
+        return false;
+    };
+    fn labels(f: &FnDecl) -> Vec<(&str, bool)> {
+        let mut ls: Vec<_> = (f.params.iter())
+            .map(|p| (p.label.as_str(), p.default.is_some()))
+            .collect();
+        ls.sort_unstable();
+        ls
+    }
+    place(write)
+        && read.region.is_none()
+        && labels(read) == labels(write)
+        && positional_range(read) == positional_range(write)
+}
+
+/// Whether `first` already has a form of a place pair.
+fn clash_pair(d: &super::Decls, first: FnId) -> bool {
+    d.place_pairs.contains_key(&first)
+}
+
 /// Adds `fid` to the overloads of `first`, a fn of its name declared before it in one scope,
 /// when their required labels differ or their counts of positional arguments never meet, free
 /// fns or methods alike: the first stands for the name (R06.1.6). Otherwise says why the two
@@ -97,6 +126,11 @@ impl super::Decls {
         });
         if free && !clash {
             d.overloads.entry(first).or_default().push(fid);
+            return true;
+        }
+        if place_pair(d.f(first), d.f(fid)) && !clash_pair(d, first) {
+            d.place_pairs.insert(first, fid);
+            d.place_pairs.insert(fid, first);
             return true;
         }
         let name = d.f(fid).name.clone();

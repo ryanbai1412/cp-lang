@@ -1,0 +1,142 @@
+//! Place pairs: one name with a read and a `mut` form, both returning places, the call taking
+//! the form its syntax asks for (R05.6.5); and the region a lender call opens on its place.
+use super::cell::{InCell, Level};
+use super::index::unparen;
+use super::*;
+
+impl Infer<'_> {
+    /// The form of `m`'s place pair this call takes: the `mut` form where the call is written,
+    /// the read form elsewhere (R05.6.5).
+    pub(super) fn form_of(&self, m: FnId) -> FnId {
+        let Some(other) = self.facts.place_pair(m) else {
+            return m;
+        };
+        let writes = matches!(self.items.f(m).region, Some((true, _)));
+        if writes == self.b.allow_region {
+            m
+        } else {
+            other
+        }
+    }
+    /// `f` and its receiver as the form of `f`'s place pair the call takes (R05.6.5).
+    pub(super) fn place_form(
+        &mut self,
+        f: FnRef,
+        recv: Option<TArg>,
+        span: Span,
+    ) -> (FnRef, Option<TArg>) {
+        let m = self.form_of(f.decl);
+        if m == f.decl {
+            return (f, recv);
+        }
+        let write = self.items.f(m).self_mode == SelfMode::Mut;
+        let recv = match recv {
+            Some(TArg::Value(e)) if write => Some(self.mut_recv(e, span)),
+            Some(TArg::Mut(e)) if !write => Some(TArg::Value(e)),
+            r => r,
+        };
+        (FnRef { decl: m, ..f }, recv)
+    }
+    /// The root and levels of place `x`, an index or a lender call (R05.6.5).
+    pub(super) fn hoist_place(
+        &mut self,
+        x: &next::Expr,
+        out: &mut Vec<TStmt>,
+    ) -> Option<(TExpr, Vec<Level>)> {
+        if let next::Expr::Index(ix) = x {
+            return self.hoist_indices(ix, out);
+        }
+        Some((self.lender_root(x)?, Vec::new()))
+    }
+    /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
+    /// an index lends (`a[i].pop()`, R05.3.3) or the place a place pair's `mut` form lends
+    /// (`r.last().push(x)`). `None` when `base` is read as a value; `Some(None)` when diagnosed.
+    pub(super) fn lent_recv(
+        &mut self,
+        base: &next::Expr,
+        recv: &TExpr,
+        taker: Option<FnId>,
+        (errs, owed): (usize, usize),
+        pre: &mut Vec<TStmt>,
+    ) -> Option<Option<(TExpr, Vec<Level>)>> {
+        let m = taker?;
+        if self.items.f(m).self_mode != SelfMode::Mut || self.errors.len() != errs {
+            return None;
+        }
+        let base = unparen(base.clone());
+        if let next::Expr::Index(ix) = &base {
+            return Some(self.hoist_indices(ix, pre));
+        }
+        let paired =
+            matches!(&recv.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some());
+        if !paired || !matches!(base, next::Expr::Call(_)) {
+            return None;
+        }
+        self.errors.truncate(errs);
+        self.b.obligations.truncate(owed);
+        Some(self.lender_root(&base).map(|root| (root, Vec::new())))
+    }
+    /// Whether `e` calls a lender, so it names the place the lender lends (R05.6.5).
+    pub(super) fn is_lender(&self, e: &TExpr) -> bool {
+        matches!(&e.kind, TK::Call { f, .. } if matches!(self.items.f(f.decl).region, Some((true, _))))
+    }
+    /// `call` checked where its place is used (`r.last() += 1`, `mut r.last()`): the `mut` form
+    /// of a place pair. `None` when it lends no place, said here.
+    pub(super) fn lender_root(&mut self, call: &next::Expr) -> Option<TExpr> {
+        let span = self.at(call);
+        self.b.allow_region = true;
+        let root = self.expr(call, None);
+        self.b.allow_region = false;
+        if self.is_error(&root.ty) || self.is_lender(&root) {
+            return Some(root);
+        }
+        let code = cpl_diag::codes::TYPE_MISMATCH;
+        let text = "this call does not lend a place, so it cannot be assigned or lent `mut`";
+        self.err(span, Msg::verdict(code, text));
+        None
+    }
+    /// Runs `inner` on the place lender call `call` lends, inside the region it opens.
+    pub(super) fn through_lender(
+        &mut self,
+        call: TExpr,
+        span: Span,
+        out: &mut Vec<TStmt>,
+        inner: InCell<'_, Self>,
+    ) {
+        let at = call.span;
+        let TK::Call { f, recv, args } = call.kind else {
+            return inner(self, call, out);
+        };
+        let Some((true, elem)) = self.items.f(f.decl).region.clone() else {
+            return;
+        };
+        let elem = Subst {
+            tys: &f.targs,
+            sets: &f.sets,
+        }
+        .ty(&elem);
+        self.b.scopes.push(Default::default());
+        let var = self.temp("$lent", elem.clone());
+        let lent = TExpr {
+            kind: TK::Var(var),
+            ty: elem,
+            span: at,
+        };
+        let mut body = Vec::new();
+        inner(self, lent, &mut body);
+        self.b.scopes.pop();
+        let body = TExpr {
+            kind: TK::Block(body, None),
+            ty: Ty::Unit,
+            span,
+        };
+        out.push(TStmt::Region {
+            callee: Callee::Fn(f),
+            recv,
+            args,
+            var,
+            lend: true,
+            body,
+        });
+    }
+}

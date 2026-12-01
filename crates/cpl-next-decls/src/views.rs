@@ -308,6 +308,8 @@ pub trait FnFacts {
     fn body_rejected(&self, f: FnId) -> bool;
     /// Whether trait `tr`'s argument `j` may be a domain in some impl.
     fn arg_may_be_domain(&self, tr: TraitId, j: usize) -> bool;
+    /// The other form of `f`'s place pair, if it has one (R05.6.5).
+    fn place_pair(&self, f: FnId) -> Option<FnId>;
 }
 
 /// What the program's domains are, keyed by name or id.
@@ -703,6 +705,9 @@ impl FnFacts for Decls {
     }
     fn arg_may_be_domain(&self, tr: TraitId, j: usize) -> bool {
         self.arg_may_be_domain(tr, j)
+    }
+    fn place_pair(&self, f: FnId) -> Option<FnId> {
+        self.place_pairs.get(&f).copied()
     }
 }
 

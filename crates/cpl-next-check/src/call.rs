@@ -539,6 +539,7 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
+        let (f, recv) = self.place_form(f, recv, span);
         let fd = self.items.f(f.decl);
         // A call of a fn refused as declared is downstream of that refusal: it is the error.
         if self.facts.refused(f.decl) {
@@ -1134,7 +1135,7 @@ impl Infer<'_> {
                         (true, Some((ix, marked))) => {
                             let at = self.at(&ix);
                             let mut hoisted = Vec::new();
-                            match self.hoist_indices(&ix, &mut hoisted) {
+                            match self.hoist_place(&ix, &mut hoisted) {
                                 Some((root, keys)) => {
                                     // The cell's type is met with the parameter's where it is lent.
                                     let ty = root.ty.clone();
@@ -1175,7 +1176,7 @@ impl Infer<'_> {
         // R05.8.2: a read of a cell of what the call lends a cell of reaches its cell the same
         // way, so ownership sees which element each one is.
         for (k, a) in args.iter().enumerate() {
-            let (Some(TArg::Value(v)), None, Some((ix, false))) =
+            let (Some(TArg::Value(v)), None, Some((next::Expr::Index(ix), false))) =
                 (&typed[k], &lent[k], lent_index(a))
             else {
                 continue;
@@ -1635,7 +1636,8 @@ pub(super) fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
 
 /// An argument for a `mut` parameter of a call written as an index, `mut a[i]`, with whether
 /// it is marked `mut`.
-fn lent_index(a: &CallArg) -> Option<(next::IndexExpr, bool)> {
+/// An argument that names a place reached through a lend: an index or a lender call.
+fn lent_index(a: &CallArg) -> Option<(next::Expr, bool)> {
     let x = a.written()?;
     let marked = matches!(x, next::Expr::Mut(_));
     let inner = match x {
@@ -1643,7 +1645,7 @@ fn lent_index(a: &CallArg) -> Option<(next::IndexExpr, bool)> {
         x => x.clone(),
     };
     match super::index::unparen(inner) {
-        next::Expr::Index(ix) => Some((ix, marked)),
+        x @ (next::Expr::Index(_) | next::Expr::Call(_)) => Some((x, marked)),
         _ => None,
     }
 }
