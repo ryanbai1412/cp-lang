@@ -116,6 +116,7 @@ pub struct List<T>:
 
 impl<T> Window for List<T>:
     fn window(self, lo: Int, hi: Int) -> lends List<T> = self.window_of(lo, hi)
+    @get fn end(self) -> Int = self.hi
 
 /// `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
 @role(array)
@@ -144,6 +145,7 @@ pub struct Array<D: Domain, T>:
 impl<D: Domain, T> Window for Array<D, T>:
     fn window(self, lo: Int, hi: Int) -> lends Array<D, T> =
         Array(self.buf, self.lo + lo, self.lo + hi)
+    @get fn end(self) -> Int = self.hi
 
 /// Cell by cell, in walk order (R08.1.6).
 impl<D: Domain, T: Eq> Eq for Array<D, T>:
@@ -153,11 +155,12 @@ impl<D: Domain, T: Eq> Eq for Array<D, T>:
             if raw_get(a.buf, a.lo + i) != raw_get(b.buf, b.lo + i): return false
         true
 
-/// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10).
+/// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10); a lent
+/// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
 @coerce
 fn array_of_list<D: Domain, T>(xs: List<T>) -> [D]T:
-    assert xs.len == D.count, "a list for `[D]T` has one element per position"
-    Array(xs.buf, 0, D.count)
+    assert xs.hi == D.count, "a list for `[D]T` has one element per position"
+    Array(xs.buf, xs.lo, xs.hi)
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 @role(str)
@@ -199,6 +202,7 @@ pub struct Str:
 
 impl Window for Str:
     fn window(self, lo: Int, hi: Int) -> lends Str = Str(self.chars.window_of(lo, hi))
+    @get fn end(self) -> Int = self.chars.hi
 
 // A string literal: its characters and how many there are. The literal's storage is lent,
 // so the string gets its own.

@@ -183,6 +183,7 @@ pub(super) fn name_trait(
             Some(Role::Random) => &mut d.roles.random,
             Some(Role::Uniform) => &mut d.roles.uniform,
             Some(Role::Lawful) => &mut d.roles.lawful,
+            Some(Role::Views) => &mut d.roles.views,
             _ => {
                 let at = item.at(attr_at(x, t.span));
                 d.errors.push(misplaced_role(item, at, role, "trait"));

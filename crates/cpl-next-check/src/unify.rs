@@ -653,13 +653,6 @@ impl<'a> Infer<'a> {
             (p, q) => p == q,
         }
     }
-    /// Core's `@coerce` fn from a struct of `have`'s kind to one of `want`'s.
-    pub(super) fn coercion(&self, have: &Ty, want: &Ty) -> Option<FnId> {
-        let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
-            return None;
-        };
-        self.marks.coercion(*h, *w)
-    }
     /// The element count of `e` when it is a list literal, as the checker builds one.
     fn literal_len(&self, e: &TExpr) -> Option<usize> {
         let TK::Block(stmts, Some(read)) = &e.kind else {
@@ -673,7 +666,7 @@ impl<'a> Infer<'a> {
         let pushes = stmts.iter().filter(|s| matches!(s, TStmt::Expr(_))).count();
         (local.name == "$list").then_some(pushes)
     }
-    fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
+    pub(super) fn coerce_by(&mut self, decl: FnId, e: TExpr, want: &Ty) -> TExpr {
         let span = e.span;
         // A literal whose length differs from a constant count is wrong before it runs (R04.8.10).
         if let (Some(n), Ty::Struct(a, ts, _)) = (self.literal_len(&e), want) {
@@ -1442,7 +1435,9 @@ impl<'a> Infer<'a> {
                     span,
                 }
             }
-            _ if let Some(f) = self.view_as(&have, &want_s) => self.coerce_by(f, e, &want_s),
+            _ if let Some((f, viewed)) = self.view_as(&have, &want_s) => {
+                self.read_view(f, &viewed, e, &want_s)
+            }
             _ => {
                 let downstream = self.mentions_error(&have) || self.mentions_error(&want_s);
                 // As written, so a copy's parameter type stays one for link (R08.2.13).

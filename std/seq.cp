@@ -2229,16 +2229,21 @@ impl<S: Indexed<K, T>, K: Domain, T> Indexed<K, T> for Slice<S>:
 
 /// A sequence a lent view of it reads as: the same storage, at the keys the view covers
 /// (R07.4.17).
+@role(views)
 pub trait Window:
     /// The positions `lo..hi` of `self`, lent: the same storage and the same keys, no copy.
     fn window(self, lo: Int, hi: Int) -> lends Self
+    /// The key past its last: a view's keys end where its source's storage does, so a list
+    /// where `[D]T` is wanted keys `0..end` and holds `end - len..end` (R04.8.10).
+    @get fn end(self) -> Int
 
 /// A lent view read where a lent value of its source's type is (R07.4.17).
 @view
 fn view_of<S: Window>(w: Slice<S>) -> lends S = w.src.window(w.lo, w.hi)
 
-impl<S> Window for Slice<S>:
+impl<S: Window> Window for Slice<S>:
     fn window(self, lo: Int, hi: Int) -> lends Slice<S> = Slice(self.src, self.lo + lo, self.lo + hi)
+    @get fn end(self) -> Int = self.src.window(self.lo, self.hi).end
 
 /// \(O(n)\). An owned copy of the slice's elements, in order.
 ///

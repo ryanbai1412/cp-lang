@@ -512,6 +512,9 @@ pub struct Roles {
     pub uniform: Option<TraitId>,
     /// The `@role(lawful)` trait: the one a struct's derived `laws` member meets (R08.3.5).
     pub lawful: Option<TraitId>,
+    /// The `@role(views)` trait: a lent view reads as its source through it, and its getter is
+    /// the key past a value's last, the end of the domain a list keys as `[D]T` (R07.4.17).
+    pub views: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches

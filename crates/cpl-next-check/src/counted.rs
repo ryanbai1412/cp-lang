@@ -1,5 +1,5 @@
-//! A domain's positions and a sequence's count read as `Int`s, and the domain a list's count
-//! makes (R04.3.4, R04.4.30).
+//! A domain's positions and a sequence's count read as `Int`s, the domain a list's count
+//! makes, and the `@coerce` fn that reads a list as `[D]T` (R04.3.4, R04.4.30, R04.8.10).
 use super::*;
 use cpl_next_decls::decls::Role;
 use cpl_next_ops::intrinsic::{DomainOp, Intrinsic};
@@ -71,8 +71,10 @@ impl Infer<'_> {
             ty: Ty::Int,
         }
     }
-    /// The domain of its own a list keys where `[D]T` is wanted and nothing fixed `D`: `0..` its
-    /// length, the list held once in `out` and read as that hold (R04.8.10).
+    /// The domain of its own a list keys where `[D]T` is wanted and nothing fixed `D`: `0..` the
+    /// key past its last, its `@role(views)` getter, so a view keeps its keys (R04.8.10,
+    /// R07.4.17); `0..` its length where it has none. The list is held once in `out` and read
+    /// as that hold.
     pub(super) fn own_domain(&mut self, d: &Ty, list: TExpr, out: &mut Vec<TStmt>) -> TExpr {
         let span = list.span;
         let list = if matches!(list.kind, TK::Var(_)) {
@@ -80,8 +82,9 @@ impl Infer<'_> {
         } else {
             self.hold(list, "$listed", out)
         };
-        let counted = self.rows.role_trait(Role::Counted);
-        let Some(count) = counted.and_then(|tr| self.count_of(tr, list.clone(), out)) else {
+        let window = (self.rows.role_trait(Role::Views)).filter(|tr| self.has_impl(&list.ty, *tr));
+        let ends = window.or_else(|| self.rows.role_trait(Role::Counted));
+        let Some(count) = ends.and_then(|tr| self.count_of(tr, list.clone(), out)) else {
             return list;
         };
         let zero = TExpr {
@@ -94,7 +97,8 @@ impl Infer<'_> {
         self.unify(d, &Ty::Dom(i));
         list
     }
-    /// `xs`'s count through its impl of the `@role(counted)` trait `tr`, `xs` read once in `out`.
+    /// `xs`'s count through its impl of the role trait `tr`'s first getter (`@role(counted)`'s
+    /// `len`, `@role(views)`'s end), `xs` read once in `out`.
     pub(super) fn count_of(
         &mut self,
         tr: TraitId,
@@ -102,7 +106,8 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> Option<TExpr> {
         let (span, ty) = (xs.span, xs.ty.clone());
-        let &(n, m) = self.methods.trait_fns(tr).first()?;
+        let fns = self.methods.trait_fns(tr);
+        let &(n, m) = fns.iter().find(|(_, m)| self.items.f(*m).getter)?;
         let method = self.items.text(n);
         // A variable is read where it is; any other value is held first, so it runs once.
         let recv = if matches!(xs.kind, TK::Var(_)) {
@@ -131,5 +136,12 @@ impl Infer<'_> {
         };
         let ty = self.trait_ret(m, vec![ty]);
         Some(TExpr { kind, ty, span })
+    }
+    /// Core's `@coerce` fn from a struct of `have`'s kind to one of `want`'s.
+    pub(super) fn coercion(&self, have: &Ty, want: &Ty) -> Option<FnId> {
+        let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
+            return None;
+        };
+        self.marks.coercion(*h, *w)
     }
 }

@@ -261,6 +261,7 @@ impl Decls {
             random: t(&|r| r.random),
             uniform: t(&|r| r.uniform),
             lawful: t(&|r| r.lawful),
+            views: t(&|r| r.views),
         }
     }
 

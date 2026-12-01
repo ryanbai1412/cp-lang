@@ -2177,7 +2177,10 @@ core-04/domain-through-a-value-is-a-domain.cp	check	next	pass
 core-04/domain-through-a-value-is-a-domain.cp	run	canonical	pass	
 core-04/domain-through-a-value-is-a-domain.cp	run	engine	pass	
 core-04/domain-through-a-value-is-a-domain.cp	run	interp	pass	
-core-04/e1-generic-param-takes-slice.cp	check	next	wrong-reject	check: program:6:16: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
+core-04/e1-generic-param-takes-slice.cp	check	next	pass	
+core-04/e1-generic-param-takes-slice.cp	run	canonical	pass	
+core-04/e1-generic-param-takes-slice.cp	run	engine	pass	
+core-04/e1-generic-param-takes-slice.cp	run	interp	pass	
 core-04/e1-list-copy-fix.cp	check	next	pass	
 core-04/e1-list-copy-fix.cp	run	canonical	pass	
 core-04/e1-list-copy-fix.cp	run	cpp	pass	
@@ -4697,6 +4700,10 @@ core-07/indexed-builtins.cp	check	next	pass
 core-07/indexed-builtins.cp	run	canonical	pass	
 core-07/indexed-builtins.cp	run	engine	pass	
 core-07/indexed-builtins.cp	run	interp	pass	
+core-07/indexed-param-keeps-view-keys.cp	check	next	pass	
+core-07/indexed-param-keeps-view-keys.cp	run	canonical	pass	
+core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
+core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
 core-07/indexed-param-takes-views.cp	check	next	wrong-reject	check: program:6:41: E0302: expected `Array<V, Int>`, found `Mapped<Array<V, Int>, Int, Int>`
 core-07/indexed-views.cp	check	next	pass	
 core-07/indexed-views.cp	run	canonical	pass	
@@ -4973,7 +4980,10 @@ core-07/slice-keeps-keys.cp	run	canonical	pass
 core-07/slice-keeps-keys.cp	run	cpp	pass	
 core-07/slice-keeps-keys.cp	run	engine	pass	
 core-07/slice-keeps-keys.cp	run	interp	pass	
-core-07/slice-list-str-domain.cp	check	next	wrong-reject	check: program:11:13: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
+core-07/slice-list-str-domain.cp	check	next	pass	
+core-07/slice-list-str-domain.cp	run	canonical	pass	
+core-07/slice-list-str-domain.cp	run	engine	pass	
+core-07/slice-list-str-domain.cp	run	interp	pass	
 core-07/slice-literal-index-lint.cp	check	next	unbuilt	a lint
 core-07/slice-literal-inside-keys-reads.cp	check	next	pass	
 core-07/slice-literal-inside-keys-reads.cp	run	canonical	pass	
@@ -5015,7 +5025,10 @@ core-07/slice-read-through-first-and-items.cp	run	canonical	pass
 core-07/slice-read-through-first-and-items.cp	run	cpp	pass	
 core-07/slice-read-through-first-and-items.cp	run	engine	pass	
 core-07/slice-read-through-first-and-items.cp	run	interp	pass	
-core-07/slice-reads-as-its-source.cp	check	next	wrong-reject	check: program:11:16: E0302: expected `Array<_, Int>`, found `Slice<List<Int>>`
+core-07/slice-reads-as-its-source.cp	check	next	pass	
+core-07/slice-reads-as-its-source.cp	run	canonical	pass	
+core-07/slice-reads-as-its-source.cp	run	engine	pass	
+core-07/slice-reads-as-its-source.cp	run	interp	pass	
 core-07/slice-view-then-write.cp	check	next	pass	
 core-07/slice-view-then-write.cp	run	canonical	pass	
 core-07/slice-view-then-write.cp	run	engine	pass	
@@ -16392,11 +16405,11 @@ std-strings/starts-ends-longer-pattern.cp	run	cpp	pass
 std-strings/starts-ends-longer-pattern.cp	run	engine	pass	
 std-strings/starts-ends-longer-pattern.cp	run	interp	pass	
 std-strings/str-find-rfind.cp	check	next	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
-std-strings/string-algorithms-over-domain-array.cp	check	next	error-typed	
+std-strings/string-algorithms-over-domain-array.cp	check	next	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	canonical	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	cpp	split	C++: exit Some(3): 3 1 ev set a baba
-std-strings/string-algorithms-over-domain-array.cp	run	engine	split	engine: exit Some(3): 3 1 ev set a baba
-std-strings/string-algorithms-over-domain-array.cp	run	interp	wrong-trap	trap: internal: line 8: operands of kinds the operation does not take
+std-strings/string-algorithms-over-domain-array.cp	run	engine	pass	
+std-strings/string-algorithms-over-domain-array.cp	run	interp	pass	
 std-strings/suffix-array-brute.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array-keeps-elements.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array-rank-range-find-count.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke

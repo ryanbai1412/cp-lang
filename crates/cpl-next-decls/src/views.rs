@@ -532,6 +532,7 @@ impl RoleRows for Decls {
             Role::Random => self.roles.random,
             Role::Uniform => self.roles.uniform,
             Role::Lawful => self.roles.lawful,
+            Role::Views => self.roles.views,
             _ => None,
         }
     }
@@ -796,7 +797,6 @@ impl Methods for Decls {
         self.trait_fns(tr)
     }
 }
-
 #[cfg(test)]
 mod tests;
 
