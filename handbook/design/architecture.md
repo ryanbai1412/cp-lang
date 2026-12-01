@@ -1,5 +1,7 @@
 # Architecture: the target
 
+> **Superseded (2026-11-30)** for cpl-next by [`handbook/design/v2/`](v2/README.md). Where they disagree, v2 wins; this page stays as history until step 0 of v2's plan moves it to `research/design-history/`.
+
 This is the architecture we would build if no code existed. It decides
 every design question; today's code never does. When a piece of code
 doesn't fit, that piece is rewritten rather than the target bent around it.

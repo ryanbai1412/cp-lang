@@ -90,11 +90,11 @@ Process never costs more than 10% of your time: if it does, skip it and add
   retros), `ci`, `deps`, `revert`. An optional scope in parentheses
   narrows it.
 - One logical change per commit, each green on its own; a port and its
-  friction report go together. Land on `main` with `scripts/land.sh`
-  (rebase and push; CI gates every tip and infra keeps main green); never rewrite pushed history without
-  Ryan's say-so.
-- `scripts/install-hooks.sh` turns on the hooks: `pre-commit` runs the fast
-  check (including the public-history scan: only hosts in
-  `scripts/public-hosts.txt`, no home paths, nothing from the local
-  `.git/info/sensitive-words`), and `commit-msg` checks the subject and
-  the `Lane:` trailer (set `CPL_LANE` to add it).
+  friction report go together. The loop (handbook/design/v2/09):
+  `cargo xtask check` (the local fast gate, under a minute), commit (the
+  hook takes seconds: public-history scan, rustfmt, `cargo xtask arch`),
+  then `cargo xtask land` (rebase on origin/main and push; CI gates every
+  tip). Never rewrite pushed history without Ryan's say-so.
+- `scripts/install-hooks.sh` turns on the hooks once per clone. The
+  architecture rules are `arch.toml` and `arch-allow.toml`: fix the code,
+  never raise a count in the allowlist (CI rejects it).
