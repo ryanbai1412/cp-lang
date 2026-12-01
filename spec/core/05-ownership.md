@@ -325,7 +325,7 @@ fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only 
   callback: `let w = window(a, l); use(w)` is `window(a, l, w => use(w))`.
   That is why no lifetime is needed: the lent value never outlives the
   caller's block. `return` and `break` in that rest-of-block act on the
-  caller, because it is the caller's code. (R05.6.2)
+  caller, because it is the caller's code. (R05.6.2, permits)
 - **`lends mut T`** is a place: the caller can assign through it,
   `a[i] = 5` is `a.at(i) = 5`. A field or element under it is a place too,
   for `=` and every compound op: `a.at(i).v += 1` and `a[i].kids[0] = 7`
@@ -493,7 +493,7 @@ state of its arguments.
   lent for one iteration (R8: keep one with `x.clone()`). (R05.9.2)
 - `break`, `continue` and `return` in `B` act on the loop and the
   enclosing fn, through recursive generators too. (`x?` never transfers
-  control: it propagates `None` within its expression, chapter 2.) (R05.9.3)
+  control: it propagates `None` within its expression, chapter 2.) (R05.9.3, permits)
 - Walking a `mut`-lent generator value twice is legal and linted: the
   second walk sees what the first changed. (R05.9.4)
 
@@ -543,7 +543,7 @@ a nested fn declared after a `var` may read and write it.
 - **Arguments.** A closure passed to a fn is a parameter there (R4): the
   callee can call it but can't keep it, so every closure argument is
   inlined and costs nothing. Only constructors keep closures (§4). (R05.10.4)
-- **Recursion.** Nested fns and `let`-bound lambdas may call themselves. (R05.10.5)
+- **Recursion.** Nested fns and `let`-bound lambdas may call themselves. (R05.10.5, permits)
 - **Spelling differences only.** A nested `fn` can take explicit type
   parameters (`fn go<T>(..)`), attributes (`@memo`) and sibling fns in
   the same block, so mutual recursion works. A lambda infers its
@@ -609,7 +609,7 @@ Checked by the compiler (these make it memory-safe):
   capture the struct and call `find`, writing under the method's view. (R05.10.12)
 - **C5. Derived `==`, `hash`, `Ord` and `print` skip `@cache` fields.**
   Otherwise `d1 == d2` could flip after a `find`; a struct that needs them
-  compared writes the impl by hand. (R05.10.13)
+  compared writes the impl by hand. (R05.10.13, permits)
 
 Promised by the author (this makes it correct):
 
@@ -645,7 +645,7 @@ Promised by the author:
 
 - **P2. The words are the set.** `count`/`len` is the words' popcount,
   `is_empty` is every word zero, and `bitand`/`bitor`/`bitxor` combine the
-  words of both operands one by one. (R05.10.16)
+  words of both operands one by one. (R05.10.16, permits)
 
 P2 lets the build keep the words inline when the domain has a small static
 bound and compute a chain like `(a & b & c).len` in one popcount loop over

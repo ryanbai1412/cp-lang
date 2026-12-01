@@ -676,6 +676,7 @@ core-05/mut-local-beside-a-fn-param-is-written.cp	46	3	46
 core-05/mut-param-assigned-whole-replaces-caller.cp	35	2	35
 core-05/mut-param-returned-as-a-copy-keeps-the-callers-value.cp	38	2	38
 core-05/mut-param-with-mut-at-call.cp	34	2	34
+core-05/mut-place-binding-lends-its-container.cp	35	2	35
 core-05/mut-place-binding.cp	34	2	34
 core-05/mut-place-of-a-map-entry-at-top-level.cp	58	3	58
 core-05/mut-self-method-of-an-element.cp	49	3	49
