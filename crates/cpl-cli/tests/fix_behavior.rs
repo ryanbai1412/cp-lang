@@ -124,7 +124,7 @@ fn inputs(src: &Path) -> Vec<Vec<u8>> {
             .collect();
     }
     let input = std::fs::read(src.with_extension("in"))
-        .unwrap_or_else(|_| cpl_conform::conformance::header_input(&read_text(src)));
+        .unwrap_or_else(|_| cpl_cases::header_input(&read_text(src)));
     vec![input]
 }
 

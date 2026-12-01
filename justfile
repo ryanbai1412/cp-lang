@@ -340,19 +340,3 @@ shippable:
 script-tests:
     uv run python -m unittest scripts/test_*.py
 
-# A sixteenth of cpl-next's programs cases, its lists left in target/cpl-next/shard-N-of-16
-# (CI: verdicts.yml). A case off the committed lists is a verdict to publish, not a failure.
-verdicts-shard shard:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # Optimized, as scripts/ci.py's release_profile: CI restores main's `ci`-profile target/.
-    profile=$([ -n "${CI:-}" ] && echo ci || echo release)
-    cargo build -q --profile "$profile" -p cpl-cli -p cpl-next
-    if ! CPL_NEXT_SHARD="{{shard}}/16" cargo test -q --profile "$profile" -p cpl-next --test programs every_case_is_where_the_lists_say -- --exact; then
-        echo "verdicts-shard: cases are off the committed lists; publishing what they are"
-    fi
-    ls -d target/cpl-next/shard-"{{shard}}"-of-16/
-
-# Publish a whole sharded run's verdicts under `dir` as refs/cpl-verdicts/<sha> (CI: verdicts.yml).
-verdicts-publish dir sha:
-    uv run --quiet python scripts/compare.py --publish-run "{{dir}}" --base "{{sha}}"

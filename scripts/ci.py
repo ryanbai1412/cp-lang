@@ -227,7 +227,7 @@ def _stale(what: str, name: str) -> str:
     return f"{what} is stale; run: uv run scripts/spec-gate.py {name} --write"
 
 
-LISTS_TEST = "every_case_is_where_the_lists_say"
+LISTS_TEST = "every_case_has_its_recorded_status"
 RATCHET = Step("tech-debt ratchet (scripts/debt-ratchet.py --check)", ("scripts/debt-ratchet.py", "--check"),
                "tech-debt ratchet failed; see scripts/debt-ratchet.json")
 REFS = Step("every corpus path a file names exists (scripts/corpus.py refs)", ("scripts/corpus.py", "refs"),
@@ -765,7 +765,7 @@ class Tail:
                              " (or regenerate: scripts/spec-gate.py traits --write)")
         if sel.get("wrong_accepts") == "1" and self.wants("wrong_accepts"):
             # 12be3511f took next_wrong_accepts from 20 to 62 with every commit-tier test green.
-            self.step("no core-05/core-06/std-seq case passing.txt holds rejected is accepted (cpl-next checker only)")
+            self.step("no core-05/core-06/std-seq case tests/status.tsv holds passing is accepted (cpl-next checker only)")
             test = "test(=guarded_rejections_stay_rejected)"
             if self.call([*NEW_REDS, "cargo", "nextest", "run", "-p", "cpl-next", "--test", "programs", "-E", test]):
                 raise Failed("cpl-next now accepts a case that expects an error (named above); rerun: "

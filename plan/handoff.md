@@ -43,7 +43,7 @@ listed as passing that fail on a clean `main` binary include
 `std-lazy/lazytreap-bodies` and `std-lazy/lazy-treap-splice-back-empty`.
 
 To get green: run the inventory on clean `main`
-(`cargo nextest run -p cpl-next every_case_is_where_the_lists_say
+(`cargo nextest run -p cpl-next every_case_has_its_recorded_status
 --no-fail-fast`, about 10 minutes on one machine), land the fixes below,
 then move only the rows whose new verdict you checked by hand. Do not
 re-list a case to make the suite green without checking its verdict.

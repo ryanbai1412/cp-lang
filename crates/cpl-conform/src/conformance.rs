@@ -5,6 +5,8 @@ use cpl_check::Session;
 
 use crate::runner::{self, CompileError};
 use crate::scoreboard::{CaseOutcome, SuiteReport};
+pub use cpl_cases::{discover, Case, Expect};
+use cpl_cases::{header_input, header_values, parse_header, unquote, HERE};
 
 /// What checks and runs a case: the linked compiler, or, when
 /// `CPL_CONFORM_CLI` names a `cpl` binary, that binary. The second lets
@@ -339,41 +341,6 @@ fn cli_within(
     ))
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Expect {
-    Ok,
-    OkOutput(String),
-    Diag { code: String, line: usize },
-    Trap { code: String, line: usize },
-    Exit(i32),
-}
-
-#[derive(Clone, Debug)]
-pub struct ConformanceCase {
-    pub id: String,
-    pub path: PathBuf,
-}
-
-/// Standard input from an optional `// input: "..."` header line, escaped like `output "..."`.
-pub fn header_input(text: &str) -> Vec<u8> {
-    for line in text.lines() {
-        let Some(rest) = line.trim_start().strip_prefix("//") else {
-            break;
-        };
-        let Some(quoted) = rest.trim_start().strip_prefix("input:") else {
-            continue;
-        };
-        let quoted = quoted.trim();
-        let body = quoted
-            .strip_prefix('"')
-            .and_then(|q| q.strip_suffix('"'))
-            .unwrap_or(quoted);
-        return unescape_python_like(body).into_bytes();
-    }
-    Vec::new()
-}
-
-/// Every `// <key> ...` header value, in order.
 /// The first `// has:` string missing from `out`, or `// lacks:` string in it.
 fn unmet_has_lacks(text: &str, out: &str) -> Option<String> {
     header_values(text, "has:")
@@ -390,27 +357,6 @@ fn unmet_has_lacks(text: &str, out: &str) -> Option<String> {
         })
 }
 
-pub fn header_values<'a>(text: &'a str, key: &str) -> Vec<&'a str> {
-    let mut out = Vec::new();
-    for line in text.lines() {
-        let Some(rest) = line.trim_start().strip_prefix("//") else {
-            break;
-        };
-        if let Some(v) = rest.trim_start().strip_prefix(key) {
-            out.push(v.trim());
-        }
-    }
-    out
-}
-
-pub fn unquote(v: &str) -> String {
-    let body = v
-        .strip_prefix('"')
-        .and_then(|q| q.strip_suffix('"'))
-        .unwrap_or(v);
-    unescape_python_like(body)
-}
-
 pub(crate) struct ToolRun {
     pub(crate) status: i32,
     pub(crate) stdout: String,
@@ -424,7 +370,7 @@ pub(crate) struct ToolRun {
 /// so a tool that rewrites its input (`fmt`) never edits the case. The copy
 /// blanks the `// has:`/`// lacks:`/`// rewritten:` lines so a tool that echoes the source
 /// (`build`) can't match them.
-fn run_tool(case: &ConformanceCase, text: &str, args: &str) -> Result<ToolRun, String> {
+fn run_tool(case: &Case, text: &str, args: &str) -> Result<ToolRun, String> {
     let cpl = cli_binary()?;
     let dir = std::env::temp_dir().join(format!(
         "cpl-conform-tool-{}-{}",
@@ -557,7 +503,7 @@ fn untimed(text: &str) -> String {
 
 /// A `// tool:` case: runs the tool twice (tool output is deterministic),
 /// then checks the expectation and every `// has:` / `// lacks:` string.
-fn run_tool_case(case: &ConformanceCase, text: &str, args: &str, expect: Expect) -> CaseOutcome {
+fn run_tool_case(case: &Case, text: &str, args: &str, expect: Expect) -> CaseOutcome {
     let fail = |detail: String| CaseOutcome {
         status: "fail".into(),
         detail,
@@ -618,165 +564,7 @@ fn rendered_at(rendered: &str, line: usize) -> bool {
     rendered.contains(&format!(":{line}:")) || rendered.contains(&format!(" line {line}:"))
 }
 
-/// The marker that ends the line a `// expect: CODE` diagnostic or trap
-/// points at (decision 506): the case says where, so no line count can drift
-/// when a header line comes or goes.
-pub const HERE: &str = "// <- here";
-
-/// The 1-based file lines that end with the `// <- here` marker.
-pub fn marked_lines(text: &str) -> Vec<usize> {
-    text.split('\n')
-        .enumerate()
-        .filter(|(_, l)| l.trim_end().ends_with(HERE))
-        .map(|(i, _)| i + 1)
-        .collect()
-}
-
-/// Parses `// expect: ...`. A diagnostic or trap's line is the file line
-/// marked `// <- here`.
-pub fn parse_header(text: &str) -> Result<Expect, String> {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let head = lines.first().copied().unwrap_or("").trim();
-    let bad = || format!("first line is not `// expect: ...`: {head}");
-    let Some(after_slashes) = head.strip_prefix("//") else {
-        return Err(bad());
-    };
-    let Some(spec) = after_slashes.trim_start().strip_prefix("expect:") else {
-        return Err(bad());
-    };
-    let spec = spec.trim();
-    let marks = marked_lines(text);
-    let unmarked = |e: Expect| {
-        if marks.is_empty() {
-            Ok(e)
-        } else {
-            Err(format!(
-                "line {} ends with `{HERE}`, but `// expect: {spec}` names no diagnostic to point at",
-                marks[0]
-            ))
-        }
-    };
-
-    if let Some(n) = spec.strip_prefix("exit ") {
-        if let Ok(code) = n.trim().parse::<i32>() {
-            return unmarked(Expect::Exit(code));
-        }
-    }
-    if spec == "ok" {
-        return unmarked(Expect::Ok);
-    }
-    if let Some(rest) = spec.strip_prefix("ok,") {
-        let rest = rest.trim();
-        if let Some(rest) = rest.strip_prefix("output") {
-            let rest = rest.trim();
-            if let Some(inner) = rest.strip_prefix('"').and_then(|s| s.strip_suffix('"')) {
-                return unmarked(Expect::OkOutput(unescape_python_like(inner)));
-            }
-        }
-        return Err(bad());
-    }
-
-    // `E0601` or `R0301 (checked)`, with the line marked `// <- here`.
-    let parts: Vec<&str> = spec.split_whitespace().collect();
-    if parts.get(1) == Some(&"at") {
-        return Err(format!(
-            "`// expect: {spec}`: `at N` is gone (decision 506); write `// expect: {}` and end the line it points at with `{HERE}`",
-            parts[0]
-        ));
-    }
-    let tag_ok = |t: &str| {
-        t.len() > 2
-            && t.starts_with('(')
-            && t.ends_with(')')
-            && t[1..t.len() - 1]
-                .chars()
-                .all(|c| c.is_alphanumeric() || c == '_')
-    };
-    let Some(&code) = parts.first() else {
-        return Err(bad());
-    };
-    if !is_diag_code(code) || parts.len() > 2 || (parts.len() == 2 && !tag_ok(parts[1])) {
-        return Err(bad());
-    }
-    let line = match marks.as_slice() {
-        [line] => *line,
-        [] => {
-            return Err(format!(
-                "`// expect: {spec}` needs the line it points at to end with `{HERE}`"
-            ))
-        }
-        more => {
-            return Err(format!(
-                "`{HERE}` marks lines {more:?}; mark only the line `{code}` points at"
-            ))
-        }
-    };
-    let code = code.to_string();
-    Ok(if code.starts_with('R') {
-        Expect::Trap { code, line }
-    } else {
-        Expect::Diag { code, line }
-    })
-}
-
-/// `E0601`, or the name of a library's `@lint` (`square_by_hand`, R06.4.9).
-fn is_diag_code(s: &str) -> bool {
-    let bytes = s.as_bytes();
-    let numbered = bytes.len() == 5
-        && matches!(bytes[0], b'E' | b'L' | b'R' | b'W')
-        && bytes[1..].iter().all(|b| b.is_ascii_digit());
-    let named = bytes.first().is_some_and(u8::is_ascii_lowercase)
-        && bytes.contains(&b'_')
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || *b == b'_');
-    numbered || named
-}
-
-fn unescape_python_like(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars();
-    while let Some(ch) = chars.next() {
-        if ch != '\\' {
-            out.push(ch);
-            continue;
-        }
-        match chars.next() {
-            Some('n') => out.push('\n'),
-            Some('r') => out.push('\r'),
-            Some('t') => out.push('\t'),
-            Some('\\') => out.push('\\'),
-            Some('"') => out.push('"'),
-            Some('\'') => out.push('\''),
-            Some('0') => out.push('\0'),
-            Some(other) => {
-                out.push('\\');
-                out.push(other);
-            }
-            None => out.push('\\'),
-        }
-    }
-    out
-}
-
-pub fn discover(root: &Path, filter: Option<&str>) -> Vec<ConformanceCase> {
-    let dir = root.join("spec").join("conformance");
-    runner::walk_files(&dir, "cp")
-        .into_iter()
-        .filter_map(|path| {
-            let rel = path.strip_prefix(&dir).ok()?;
-            let id = rel.to_string_lossy().replace('\\', "/");
-            if let Some(f) = filter {
-                if !id.contains(f) {
-                    return None;
-                }
-            }
-            Some(ConformanceCase { id, path })
-        })
-        .collect()
-}
-
-pub fn run_one(db: &mut Session, case: &ConformanceCase) -> CaseOutcome {
+pub fn run_one(db: &mut Session, case: &Case) -> CaseOutcome {
     let text = match std::fs::read_to_string(&case.path) {
         Ok(t) => t,
         Err(e) => {

@@ -29,7 +29,7 @@ fix it (shard, sample, cache) rather than tolerating it.
   one nextest binary. A suite that takes > 10 s marks its slow part with the
   `slow_` test-name prefix.
 - **Conformance** cases stay in `spec/conformance/**.cp` with `.out`/`.err`
-  expectations next to them. One `crates/cpl-next/tests/status.tsv` replaces
+  expectations next to them. One `tests/status.tsv` replaces
   `passing.txt`, `wrong.tsv`, `masked.txt`, `refused-unbuilt.tsv`,
   `too-deep.txt` and friends: `case<TAB>status<TAB>note` with status one of
   `pass | wrong | refused | rejected | crash | timeout`. Ordering

@@ -58,7 +58,7 @@ fn discover(root: &Path, filter: Option<&str>) -> Vec<DiffTarget> {
         let Ok(text) = std::fs::read_to_string(&case.path) else {
             continue;
         };
-        if matches!(conformance::parse_header(&text), Ok(Expect::OkOutput(_))) {
+        if matches!(cpl_cases::parse_header(&text), Ok(Expect::OkOutput(_))) {
             targets.push(DiffTarget::Conformance {
                 id,
                 path: case.path,
@@ -300,7 +300,7 @@ fn run_one(db: &mut Session, cache_dir: &Path, target: &DiffTarget) -> (String, 
             vec![(
                 String::new(),
                 std::fs::read_to_string(path)
-                    .map(|t| conformance::header_input(&t))
+                    .map(|t| cpl_cases::header_input(&t))
                     .unwrap_or_default(),
             )],
             false,
@@ -454,7 +454,7 @@ fn run_one(db: &mut Session, cache_dir: &Path, target: &DiffTarget) -> (String, 
     let mut interp_outputs = Vec::with_capacity(inputs.len());
     // An `@cpp` body runs only in C++: a case's written output stands in
     // for the interpreter's run (decision 449).
-    let written = match conformance::parse_header(&text) {
+    let written = match cpl_cases::parse_header(&text) {
         Ok(Expect::OkOutput(want)) if !compiled.program.cpp_bodies.is_empty() => Some(want),
         _ => None,
     };
@@ -771,7 +771,7 @@ mod rerun_tests {
 /// (`none` unless it says) in the interpreter as in the C++. `None` for any
 /// other case: the interpreter checks everything, as `cpl run` does.
 fn release_checks(text: &str) -> Option<cpl_codegen::Checks> {
-    let words: Vec<&str> = conformance::header_values(text, "tool:")
+    let words: Vec<&str> = cpl_cases::header_values(text, "tool:")
         .first()
         .map(|t| t.split_whitespace().collect())
         .unwrap_or_default();

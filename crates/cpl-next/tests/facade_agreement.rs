@@ -10,7 +10,7 @@
 #[path = "support/shard.rs"]
 mod shard;
 
-use cpl_conform::conformance::{discover, header_values, parse_header, Expect};
+use cpl_cases::{discover, header_values, parse_header, Expect};
 use cpl_diag::{LineIndex, Severity};
 use cpl_next::facade::{Entry, Layer, Session, Snapshot, World};
 use std::collections::{BTreeSet, HashMap, HashSet};

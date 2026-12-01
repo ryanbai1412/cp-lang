@@ -63,7 +63,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
     let child = Command::new("nice")
         .args(["-n", "19"])
         .arg(dest.join("programs"))
-        .arg("every_case_is_where_the_lists_say")
+        .arg("every_case_has_its_recorded_status")
         .env("CPL_NEXT_BIN", dest.join("cpl-next"))
         .env("CPL_NEXT_ORACLE", dest.join("cpl-next-oracle"))
         .env("CARGO_MANIFEST_DIR", &pkg)

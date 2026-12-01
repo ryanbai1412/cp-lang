@@ -140,7 +140,7 @@ pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: usize) -> Vec<Msg> {
 
 /// The instances holding an error type, by name. The checker should have refused or resolved
 /// each; until it does, the programs test keeps them in a list that only shrinks
-/// (`tests/error-typed.txt`), rather than the verifier refusing a program that runs.
+/// (an `error-typed` row of `tests/status.tsv`), rather than the verifier refusing a program that runs.
 pub fn error_typed(fs: &[Func<CTy>], callees: &[Callee], globals: usize) -> Vec<String> {
     (fs.iter())
         .filter_map(|f| {

@@ -30,7 +30,7 @@ cpl-json.workspace = true
 cpl-facade.workspace = true
 cpl-env.workspace = true
 cpl-judge.workspace = true
-cpl-conform.workspace = true
+cpl-cases.workspace = true
 cpl-wait.workspace = true
 
 # The allocator the `cpl` binary ships with (decisions.md: mimalloc).

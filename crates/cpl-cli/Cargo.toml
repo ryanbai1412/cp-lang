@@ -31,7 +31,7 @@ mimalloc = { workspace = true }
 
 [dev-dependencies]
 cpl-next-syntax.workspace = true
-cpl-conform.workspace = true
+cpl-cases.workspace = true
 cpl-corpus.workspace = true
 
 [build-dependencies]

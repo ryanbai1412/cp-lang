@@ -13,6 +13,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpl-cases"
+version = "0.3.0"
+
+[[package]]
 name = "cpl-check"
 version = "0.3.0"
 dependencies = [
@@ -29,7 +33,7 @@ dependencies = [
 name = "cpl-cli"
 version = "0.3.0"
 dependencies = [
- "cpl-conform",
+ "cpl-cases",
  "cpl-contest",
  "cpl-corpus",
  "cpl-diag",
@@ -66,6 +70,7 @@ version = "0.3.0"
 name = "cpl-conform"
 version = "0.3.0"
 dependencies = [
+ "cpl-cases",
  "cpl-check",
  "cpl-codegen",
  "cpl-contest",
@@ -233,8 +238,8 @@ dependencies = [
 name = "cpl-next"
 version = "0.3.0"
 dependencies = [
+ "cpl-cases",
  "cpl-config",
- "cpl-conform",
  "cpl-contract",
  "cpl-diag",
  "cpl-env",

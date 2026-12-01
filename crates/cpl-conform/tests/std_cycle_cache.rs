@@ -1,5 +1,6 @@
+use cpl_cases::Case;
 use cpl_check::Session;
-use cpl_conform::conformance::{run_one, ConformanceCase};
+use cpl_conform::conformance::run_one;
 use cpl_conform::find_repo_root;
 
 /// One worker's `Database` runs cases in turn, so whichever case first
@@ -9,7 +10,7 @@ fn a_case_does_not_change_what_std_gives_the_next_one() {
     let root = find_repo_root().unwrap();
     let mut db = Session::new();
     for id in ["std-rand/chance-pick", "std-strings/search-empty-pattern"] {
-        let case = ConformanceCase {
+        let case = Case {
             id: id.to_string(),
             path: root.join(format!("spec/conformance/{id}.cp")),
         };

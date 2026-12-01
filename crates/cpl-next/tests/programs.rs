@@ -7,15 +7,9 @@
 //! All three give the same stdout, exit status and events, within 10 seconds each, or the
 //! longer `// timeout:` a case's header gives.
 //!
-//! Each case ends one of three ways, and the two lists beside this file say which:
-//! - it passes: its id is in `tests/passing.txt`;
-//! - it is wrong (accepted, rejected or answered against its header, a crash, a split
-//!   between the three runs): its id and how are in `tests/wrong.tsv`;
-//! - it is refused (the pipeline says it does not implement something): in neither.
-//!
-//! The test fails when a case is not where the lists say, so the lists are always the
-//! truth: `passing.txt` only grows and `wrong.tsv` only shrinks, by fixing. What it found
-//! is written to `target/cpl-next/`.
+//! Each case's verdict is a row of `tests/status.tsv` at the repository root
+//! (`support/status.rs`): a run prints only the rows that changed, writes better ones back,
+//! and fails on a worse one. What it found is written to `target/cpl-next/`.
 
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
@@ -27,9 +21,7 @@ mod shard;
 mod std_hash;
 use shard::{in_shard, shard_spec};
 
-use cpl_conform::conformance::{
-    discover, header_input, header_values, parse_header, unquote, Expect,
-};
+use cpl_cases::{discover, header_input, header_values, parse_header, status, unquote, Expect};
 use cpl_next::facade::{Session, Snapshot, Verdict, World};
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -41,6 +33,8 @@ use std::time::Duration;
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
+/// Every case's verdict, from the repository root (`support/status.rs`).
+const STATUS: &str = "tests/status.tsv";
 const LIMIT: Duration = Duration::from_secs(10);
 /// A tool test's limit on a compile or run it only reads: no case's time is judged there, so it
 /// is wide enough that a loaded machine doesn't cut a run short.
@@ -1043,7 +1037,7 @@ fn judged(
 fn finding(misplaced: &str) -> String {
     let (id, rest) = misplaced.split_once(": ").unwrap_or((misplaced, ""));
     let kind = rest.split([':', '(']).next().unwrap_or(rest).trim();
-    format!("cpl-finding: every_case_is_where_the_lists_say {id} {kind} +1")
+    format!("cpl-finding: every_case_has_its_recorded_status {id} {kind} +1")
 }
 
 #[test]
@@ -1190,31 +1184,9 @@ fn a_misplaced_case_is_one_row_named_by_id_and_kind() {
     ] {
         assert_eq!(
             finding(line),
-            format!("cpl-finding: every_case_is_where_the_lists_say {row} +1")
+            format!("cpl-finding: every_case_has_its_recorded_status {row} +1")
         );
     }
-}
-
-/// A list's cases by id; an id listed twice (a union merge of two lands) is an error.
-fn list(path: &Path) -> BTreeMap<String, String> {
-    let mut cases = BTreeMap::new();
-    for l in std::fs::read_to_string(path)
-        .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-        .lines()
-    {
-        let (id, how) = match l.split_once('\t') {
-            Some((id, how)) => (id, how.split('\t').next().unwrap_or(how)),
-            None => (l, ""),
-        };
-        let again = cases.insert(id.to_string(), how.to_string()).is_some();
-        assert!(
-            !again,
-            "{}: {id} is listed twice: copy target/cpl-next/{} over it",
-            path.display(),
-            path.file_name().unwrap().to_string_lossy()
-        );
-    }
-    cases
 }
 
 /// The suites whose rejections the commit tier guards: their borrow, escape and sequence
@@ -1242,7 +1214,11 @@ fn old_parser_accepts(here: &Path) -> std::collections::BTreeSet<String> {
 #[test]
 fn guarded_rejections_stay_rejected() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let passing = list(&here.join("tests/passing.txt"));
+    let listed = status::read(&here.join("../..").join(STATUS));
+    let passing: BTreeMap<String, ()> = (listed.into_iter())
+        .filter(|(_, r)| r.status == "pass")
+        .map(|(id, _)| (id, ()))
+        .collect();
     let accepted = old_parser_accepts(here);
     let cases: Vec<(String, PathBuf)> = all_cases()
         .into_iter()
@@ -1386,11 +1362,10 @@ fn longest_first(
     verdicts.sort_by_key(|(i, _)| *i);
     // A listed pass that timed out under a full machine's load gets one run alone, so a
     // load timeout is not a lost pass; a real timeout times out again.
-    let passing =
-        std::fs::read_to_string(root.join("crates/cpl-next/tests/passing.txt")).unwrap_or_default();
-    let passing: std::collections::BTreeSet<&str> = passing.lines().map(str::trim).collect();
+    let listed = status::read(&root.join(STATUS));
+    let passed = |id: &str| listed.get(id).is_some_and(|r| r.status == "pass");
     for (i, v) in &mut verdicts {
-        if v.0 == "timeout" && passing.contains(cases[*i].0.as_str()) {
+        if v.0 == "timeout" && passed(&cases[*i].0) {
             let started = std::time::Instant::now();
             let (verdict, detail) = verdict(&cases[*i].1);
             *v = (verdict, detail, v.2 + started.elapsed());
@@ -1432,17 +1407,15 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     out
 }
 
-/// The first case in passing.txt whose header says it runs (`Ok` or `OkOutput`).
+/// The first passing case whose header says it runs (`Ok` or `OkOutput`).
 fn a_passing_case_that_runs() -> PathBuf {
-    let passing = list(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/passing.txt"));
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let listed = status::read(&here.join("../..").join(STATUS));
     (all_cases().into_iter())
         .find(|(id, path)| {
-            passing.contains_key(id)
+            listed.get(id).is_some_and(|r| r.status == "pass")
                 && std::fs::read_to_string(path).is_ok_and(|src| {
-                    matches!(
-                        cpl_conform::conformance::parse_header(&src),
-                        Ok(Expect::Ok | Expect::OkOutput(_))
-                    )
+                    matches!(parse_header(&src), Ok(Expect::Ok | Expect::OkOutput(_)))
                 })
         })
         .map(|(_, path)| path)
@@ -1557,7 +1530,7 @@ fn a_parallel_run_gives_what_a_serial_one_does() {
 }
 
 #[test]
-fn every_case_is_where_the_lists_say() {
+fn every_case_has_its_recorded_status() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let mut cases = all_cases();
@@ -1589,36 +1562,22 @@ fn every_case_is_where_the_lists_say() {
     cases.retain(|(id, _)| mine(id));
     let verdicts = longest_first(root, &cases);
 
-    let (mut passing, mut wrong, mut refused) = (String::new(), String::new(), String::new());
-    let (mut masked, mut too_deep) = (String::new(), String::new());
-    for ((id, _), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
-        match *verdict {
-            "pass" => passing += &format!("{id}\n"),
-            "too-deep" => too_deep += &format!("{id}\n"),
-            "masked" => {
-                masked += &format!("{id}\n");
-                refused += &format!("{id}\t{detail}\n");
-            }
-            "refused" => refused += &format!("{id}\t{detail}\n"),
-            how => wrong += &format!("{id}\t{how}\t{detail}\n"),
-        }
-    }
-    // Errors only lowering finds: the checker passed what lowering then refuses (suite 5).
-    let lowered: String = (cases.iter().zip(&verdicts))
-        .filter(|(_, (_, detail, _))| detail.starts_with("lower:"))
-        .map(|((id, _), _)| format!("{id}\n"))
-        .collect();
-    // Instances holding an error type: the checker should have refused or resolved them.
     let typed = ERROR_TYPED.lock().unwrap().clone();
-    let error_typed: String = (cases.iter())
-        .filter(|(_, p)| typed.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
-        .map(|(id, _)| {
-            format!(
-                "{id}
-"
-            )
-        })
-        .collect();
+    let is_typed = |p: &Path| typed.contains(&fnv(&std::fs::read(p).unwrap_or_default()));
+    let mut got = BTreeMap::new();
+    let mut refused = String::new();
+    for ((id, path), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
+        let verdict = match *verdict {
+            // An instance holding an error type: the checker should have refused or resolved it.
+            "pass" if is_typed(path) => "error-typed",
+            "refused" | "masked" | "too-deep" => {
+                refused += &format!("{id}\t{detail}\n");
+                "unbuilt"
+            }
+            v => v,
+        };
+        got.insert(id.clone(), status::Row::new(verdict, detail));
+    }
     let found = root.join(match (&only, shard) {
         (Some(_), _) => "target/cpl-next/only".to_string(),
         (None, Some((i, n))) => format!("target/cpl-next/shard-{i}-of-{n}"),
@@ -1634,157 +1593,63 @@ fn every_case_is_where_the_lists_say() {
         .iter()
         .map(|(id, ms)| format!("{id}\t{ms}\n"))
         .collect();
-    let kept = KEPT.lock().unwrap().clone();
-    let kept: String = (cases.iter())
-        .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
-        .map(|(id, _)| format!("{id}\n"))
-        .collect();
     if KEEP.is_some() {
+        let kept = KEPT.lock().unwrap().clone();
+        let kept: String = (cases.iter())
+            .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
+            .map(|(id, _)| format!("{id}\n"))
+            .collect();
         std::fs::write(found.join("kept.txt"), &kept).unwrap();
     }
     for (name, text) in [
         ("times.tsv", &times),
-        ("passing.txt", &passing),
-        ("wrong.tsv", &wrong),
-        ("refused.tsv", &refused),
-        ("masked.txt", &masked),
-        ("too-deep.txt", &too_deep),
-        ("lowered.txt", &lowered),
-        ("error-typed.txt", &error_typed),
+        ("status.tsv", &status::render(&got)),
         ("queue.txt", &queue),
     ] {
         std::fs::write(found.join(name), text).unwrap();
     }
 
-    let (listed_passing, listed_wrong, listed_masked) = (
-        list(&here.join("tests/passing.txt")),
-        list(&here.join("tests/wrong.tsv")),
-        list(&here.join("tests/masked.txt")),
-    );
-    let listed_deep = list(&here.join("tests/too-deep.txt"));
-    // One run writes the lists, so a case is in one at most; an id in two is a hand edit or a
-    // merge, and the run would answer only one of them.
-    let twice: Vec<&str> = (listed_passing.keys())
-        .filter(|id| listed_wrong.contains_key(*id) || listed_masked.contains_key(*id))
-        .chain(
-            listed_wrong
-                .keys()
-                .filter(|id| listed_masked.contains_key(*id)),
-        )
-        .map(String::as_str)
+    let path = root.join(STATUS);
+    let listed = status::read(&path);
+    let gone: Vec<String> = (listed.keys())
+        .filter(|id| only.is_none() && mine(id) && !got.contains_key(*id))
+        .cloned()
         .collect();
-    assert!(
-        twice.is_empty(),
-        "listed in two of passing.txt, wrong.tsv and masked.txt (copy target/cpl-next/ over them):\n{}",
-        twice.join("\n")
-    );
     let mut off = Vec::new();
-    let mut seen = Vec::new();
-    let mut freed = 0;
-    for ((id, _), (verdict, detail, _)) in cases.iter().zip(&verdicts) {
-        seen.push(id.as_str());
-        match (listed_masked.contains_key(id), *verdict == "masked") {
-            (false, true) => off.push(format!(
-                "{id}: refused beside a coded verdict on the program ({detail}): add it to tests/masked.txt"
-            )),
-            // A case leaving the list only lowers what it counts, so it need not stop a landing
-            // that raced the change which freed it; target/cpl-next/masked.txt is the exact list.
-            (true, false) => freed += 1,
-            _ => {}
-        }
-        match (listed_deep.contains_key(id), *verdict == "too-deep") {
-            (false, true) => off.push(format!(
-                "{id}: past the reference interpreter's depth cap: add it to tests/too-deep.txt"
-            )),
-            (true, false) => freed += 1,
-            _ => {}
-        }
-        let verdict = &if matches!(*verdict, "masked" | "too-deep") {
-            "refused"
-        } else {
-            *verdict
-        };
-        let listed = if listed_passing.contains_key(id) {
-            Some("pass")
-        } else {
-            listed_wrong.get(id).map(String::as_str)
-        };
-        match (listed, *verdict) {
-            (Some(l), got) if l == got => {}
-            (None, "refused") => {}
-            (None, "pass") => off.push(format!("{id}: passes: add it to tests/passing.txt")),
-            (Some("pass"), got) => off.push(format!("{id}: passed, now {got}: {detail}")),
-            (Some(l), "pass") => off.push(format!(
-                "{id}: passes: move it from tests/wrong.tsv ({l}) to tests/passing.txt"
-            )),
-            (Some(l), "refused") => off.push(format!(
-                "{id}: refused now: take its `{l}` line out of tests/wrong.tsv"
-            )),
-            (Some(l), got) => off.push(format!("{id}: listed as {l}, now {got}: {detail}")),
-            (None, got) => off.push(format!("{id}: {got}: {detail}")),
+    for (id, row) in &got {
+        let was = listed.get(id).map_or("no row", |r| r.status.as_str());
+        match status::compare(listed.get(id), row) {
+            status::Change::Same => {}
+            status::Change::Better => println!("better: {id}: {was} -> {}", row.status),
+            status::Change::Worse => {
+                off.push(format!("{id}: {was} -> {}: {}", row.status, row.note))
+            }
         }
     }
-    let listed_lowered = list(&here.join("tests/lowered.txt"));
-    for id in lowered
-        .lines()
-        .filter(|id| !listed_lowered.contains_key(*id))
-    {
-        off.push(format!(
-            "{id}: an error only lowering finds: add it to tests/lowered.txt"
-        ));
+    gone.iter()
+        .for_each(|id| println!("gone: {id}: no such case, its row is dropped"));
+    let bless = cpl_env::BLESS.is_set();
+    let merged = status::merge(&listed, &got, &gone, bless);
+    if merged != listed {
+        std::fs::write(&path, status::render(&merged)).unwrap();
     }
-    let listed_error_typed = list(&here.join("tests/error-typed.txt"));
-    for id in (error_typed.lines()).filter(|id| !listed_error_typed.contains_key(*id)) {
-        off.push(format!(
-            "{id}: links an instance holding an error type, which the checker should have refused or resolved"
-        ));
-    }
-    if (listed_error_typed.keys()).any(|id| only.is_none() && !error_typed.lines().any(|l| l == id))
-    {
-        println!("cases in tests/error-typed.txt hold no error type now: copy target/cpl-next/error-typed.txt over it");
-    }
-    for id in listed_passing
-        .keys()
-        .chain(listed_wrong.keys())
-        .chain(listed_masked.keys())
-        .filter(|id| only.is_none() && mine(id) && !seen.contains(&id.as_str()))
-    {
-        off.push(format!("{id}: listed, but there is no such case"));
-    }
-    let count = |s: &str| s.lines().count();
-    println!(
-        "cpl-next: {} cases: {} pass, {} wrong, {} refused ({} of them beside a coded verdict)",
-        cases.len(),
-        count(&passing),
-        count(&wrong),
-        count(&refused),
-        count(&masked)
-    );
-    if listed_lowered
-        .keys()
-        .any(|id| only.is_none() && mine(id) && !lowered.lines().any(|l| l == id))
-    {
-        println!("cases in tests/lowered.txt are caught before lowering now: copy target/cpl-next/lowered.txt over it");
-    }
-    if freed > 0 {
-        println!("{freed} cases in tests/masked.txt no longer hide a verdict: copy target/cpl-next/masked.txt over it");
-    }
-    println!("refused, by cause (all in target/cpl-next/queue.txt):");
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    got.values()
+        .for_each(|r| *counts.entry(r.status.as_str()).or_default() += 1);
+    let counts: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
+    println!("cpl-next: {} cases: {}", cases.len(), counts.join(", "));
+    println!("unbuilt, by cause (all in {}/queue.txt):", found.display());
     queue.lines().take(10).for_each(|l| println!("  {l}"));
-    // One row per misplaced case, so a land onto a main whose lists are already stale is
-    // refused for the rows it adds, not let through as "red at the base too" (new_reds.py).
+    // One row per case that got worse, so a land onto a main already worse is refused for the
+    // rows it adds, not let through as "red at the base too" (new_reds.py).
     off.iter().for_each(|l| println!("{}", finding(l)));
-    // What debt-ratchet's next_misplaced_cases and main's lists job count.
-    let misplaced: String = off.iter().map(|l| format!("{}\n", finding(l))).collect();
-    std::fs::write(found.join("misplaced.txt"), misplaced).unwrap();
     assert!(
-        off.is_empty(),
-        "{} of {} cases are not where the lists say (what was found is in {}):\n{}",
+        bless || off.is_empty(),
+        "{} of {} cases got worse than {STATUS} says, or have no row (CPL_BLESS=1 records them):\n{}",
         off.len(),
         cases.len(),
-        found.display(),
         off.join("\n")
-    );
+    )
 }
 
 #[test]

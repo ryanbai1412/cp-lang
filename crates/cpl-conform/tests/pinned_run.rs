@@ -1,8 +1,9 @@
 //! A rebuild or checkout during a run can't change its verdicts: the run checks against
 //! the std it pinned when it started.
 
+use cpl_cases::Case;
 use cpl_check::Session;
-use cpl_conform::conformance::{run_one, ConformanceCase};
+use cpl_conform::conformance::run_one;
 use cpl_conform::find_repo_root;
 use cpl_conform::pin::{self, Pin};
 use std::path::{Path, PathBuf};
@@ -69,7 +70,7 @@ fn std_changed_mid_run_changes_no_verdict() {
         .collect();
 
     let mut db = Session::new();
-    let cases = ["core-07/chain-fn", "std-seq/chain-1"].map(|id| ConformanceCase {
+    let cases = ["core-07/chain-fn", "std-seq/chain-1"].map(|id| Case {
         id: id.to_string(),
         path: root.join(format!("spec/conformance/{id}.cp")),
     });

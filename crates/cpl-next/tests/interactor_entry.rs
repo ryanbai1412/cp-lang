@@ -5,7 +5,7 @@
 #[path = "../../cpl-cli/tests/support/cxx.rs"]
 mod cxx;
 
-use cpl_conform::conformance::{discover, header_input, parse_header, Expect};
+use cpl_cases::{discover, header_input, parse_header, Expect};
 use cpl_next::facade::{Entry, Program, Session, Snapshot, World};
 use cpl_next::Form;
 use std::io::{Read, Write};

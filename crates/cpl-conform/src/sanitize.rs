@@ -11,10 +11,11 @@ use std::path::Path;
 
 use cpl_check::Session;
 
-use crate::conformance::{self, ConformanceCase};
+use crate::conformance;
 use crate::diff::{compile_cpp_with, CppCompileError};
 use crate::docs::{self, DocExample};
 use crate::runner;
+use cpl_cases::Case;
 
 pub const FLAGS: &str =
     "-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -D_GLIBCXX_DEBUG";
@@ -23,7 +24,7 @@ pub const FLAGS: &str =
 const LIMIT: u64 = 60;
 
 enum Target {
-    Case(ConformanceCase),
+    Case(Case),
     Example(DocExample),
 }
 
@@ -75,7 +76,7 @@ fn run_one(db: &mut Session, root: &Path, target: &Target) -> (String, Outcome) 
                 return (id, Outcome::NoCpp);
             };
             let cpp = cpl_codegen::emit(&compiled.program, &path, Some(&text));
-            (id, run_cpp(&cpp, &conformance::header_input(&text)))
+            (id, run_cpp(&cpp, &cpl_cases::header_input(&text)))
         }
         Target::Example(ex) => {
             let id = format!("docs/{}", ex.id);

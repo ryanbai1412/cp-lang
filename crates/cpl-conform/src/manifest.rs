@@ -7,9 +7,9 @@ use std::path::Path;
 
 use cpl_json::{Value, Writer};
 
-use crate::conformance::{discover, header_input, header_values, parse_header, unquote, Expect};
 use crate::scoreboard::Scoreboard;
 use crate::{default_scoreboard_path, Suite};
+use cpl_cases::{discover, header_input, header_values, parse_header, unquote, Expect};
 
 /// How stdout is compared: the suite trims trailing newlines on both sides.
 pub const TRIM_FINAL_NEWLINES: &str = "trim-final-newlines";

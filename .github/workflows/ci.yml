@@ -99,4 +99,4 @@ jobs:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
         run: >-
           cargo nextest run --profile gate -p cpl-next --test programs
-          -E 'test(=every_case_is_where_the_lists_say)'
+          -E 'test(=every_case_has_its_recorded_status)'

@@ -117,7 +117,7 @@ vars! {
     /// id holds one, for a quick local loop; the commit gate and CI always run every case.
     NEXT_ONLY = "CPL_NEXT_ONLY";
     /// A file of case ids, one per line: cpl-next's conformance test runs exactly those cases
-    /// (`scripts/compare.py` passes it the cases it compares); like `CPL_NEXT_ONLY`, a quick
+    /// (a list of changed cases, say); like `CPL_NEXT_ONLY`, a quick
     /// loop's, never the gate's.
     NEXT_CASES = "CPL_NEXT_CASES";
     /// Set (to anything): cpl-next's conformance test checks verdicts and the engines' runs but

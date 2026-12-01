@@ -1,0 +1,6 @@
+[package]
+name = "cpl-cases"
+description = "The case format, the one status file, and the runner every case goes through."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
