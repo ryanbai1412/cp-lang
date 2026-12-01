@@ -13,12 +13,13 @@ impl Infer<'_> {
         let item = Ty::Clo(Box::new(CloRef::Item(f.clone())));
         let open = match want.map(|w| self.shallow(w)) {
             // Where a bound is met by a fn type and neither the operator's own item
-            // (`impl Op for type_of(+)`) nor a `@from_op` struct, the operator is the fn it is
-            // written as, typed by that impl as a lambda is (R08.1.9).
+            // (`impl Op for type_of(+)`) nor a `@from_op` fn the operator meets the bounds of
+            // (`Monoid.of(-)` is not one), the operator is the fn it is written as, typed by
+            // that impl as a lambda is (R08.1.9).
             Some(Ty::Var(v)) => {
                 self.obliged(v)
                     && (self.bounds_on(v).iter().any(|tr| self.has_impl(&item, *tr))
-                        || self.op_struct_meets(v)
+                        || self.op_bound_fn(v, &item).is_some()
                         || self.fn_impl(v, 2).is_none())
             }
             Some(Ty::Struct(s, ..)) => self.op_struct_fn(s).is_some(),
@@ -67,14 +68,6 @@ impl Infer<'_> {
     }
     fn op_struct_fn(&self, s: StructId) -> Option<FnId> {
         self.marks.marked_from_op(s).first().copied()
-    }
-    /// Whether a `@from_op` fn's struct has an impl of a bound on `v`.
-    fn op_struct_meets(&self, v: usize) -> bool {
-        (self.bounds_on(v).iter()).any(|tr| {
-            (self.impls().impls_of(*tr)).any(|im| {
-                matches!(im.for_, Ty::Struct(d, ..) if !self.marks.marked_from_op(d).is_empty())
-            })
-        })
     }
     /// Whether some impl of `tr` is for `t`'s own type.
     pub(super) fn has_impl(&self, t: &Ty, tr: TraitId) -> bool {

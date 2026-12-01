@@ -60,6 +60,17 @@ pub trait Lawful<S>:
     /// Each law, in declaration order.
     @get fn laws(self) -> List<(name: Str, sizes: S -> List<Int>, holds: (S, List<Int>) -> Bool)>
 
+/// A bare `(T, T) -> T` promises associativity, the law every fold of it needs, so
+/// `laws_hold(-, xs)` is false (R08.3.3).
+impl<T: Eq> Lawful<List<T>> for (T, T) -> T:
+    @get fn laws(self) -> List<(name: Str, sizes: List<T> -> List<Int>, holds: (List<T>, List<Int>) -> Bool)>:
+        let op = self
+        let sizes = (xs: List<T>) => [xs.len, xs.len, xs.len]
+        let holds = (xs: List<T>, k: List<Int>) => (
+            op(op(xs[k[0]], xs[k[1]]), xs[k[2]]) == op(xs[k[0]], op(xs[k[1]], xs[k[2]]))
+        )
+        [(name: "assoc", sizes: sizes, holds: holds)]
+
 /// Whether every law of `x` holds at every choice of its arguments from `samples` (R08.3.3).
 pub fn laws_hold<X: Lawful<S>, S>(x: X, samples: S) -> Bool:
     for l in x.laws:

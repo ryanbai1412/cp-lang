@@ -5725,7 +5725,10 @@ core-08/laws-are-a-derived-member.cp	check	next	pass
 core-08/laws-are-a-derived-member.cp	run	canonical	pass	
 core-08/laws-are-a-derived-member.cp	run	engine	pass	
 core-08/laws-are-a-derived-member.cp	run	interp	pass	
-core-08/laws-hold.cp	check	next	wrong-reject	check: program:3:41: E0606: `a function` does not implement `Lawful`
+core-08/laws-hold.cp	check	next	pass	
+core-08/laws-hold.cp	run	canonical	pass	
+core-08/laws-hold.cp	run	engine	pass	
+core-08/laws-hold.cp	run	interp	pass	
 core-08/laws-not-assumed.cp	check	next	pass	
 core-08/laws-not-assumed.cp	run	canonical	pass	
 core-08/laws-not-assumed.cp	run	cpp	pass	
@@ -5736,7 +5739,7 @@ core-08/lazy-method-sig.cp	run	canonical	pass
 core-08/lazy-method-sig.cp	run	cpp	pass	
 core-08/lazy-method-sig.cp	run	engine	pass	
 core-08/lazy-method-sig.cp	run	interp	pass	
-core-08/list-bsearch-never-picks-range-bsearch.cp	check	next	wrong-reject	check: program:4:38: E0302: expected `Int`, found `Cut<_>`
+core-08/list-bsearch-never-picks-range-bsearch.cp	check	next	wrong-reject	check: program:11:29: E0606: `Cut<a range with run-time ends>` does not implement `Add`
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	check	next	pass	
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	run	canonical	pass	
 core-08/list-built-struct-keeps-its-domain-through-a-bound.cp	run	cpp	pass	
@@ -14084,7 +14087,7 @@ std-mod/literal-fills-mod-array.cp	run	canonical	pass
 std-mod/literal-fills-mod-array.cp	run	cpp	pass	
 std-mod/literal-fills-mod-array.cp	run	engine	pass	
 std-mod/literal-fills-mod-array.cp	run	interp	pass	
-std-mod/log-inv-all.cp	check	next	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+std-mod/log-inv-all.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
 std-mod/mod-comb-k-past-n.cp	check	next	pass	
 std-mod/mod-comb-k-past-n.cp	run	canonical	pass	
 std-mod/mod-comb-k-past-n.cp	run	engine	pass	
@@ -14094,7 +14097,7 @@ std-mod/mod-comb-modulus-one.cp	run	canonical	pass
 std-mod/mod-comb-modulus-one.cp	run	cpp	pass	
 std-mod/mod-comb-modulus-one.cp	run	engine	pass	
 std-mod/mod-comb-modulus-one.cp	run	interp	pass	
-std-mod/mod-inv-all-empty.cp	check	next	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+std-mod/mod-inv-all-empty.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
 std-mod/mod-inv-zero-traps.cp	check	next	pass	
 std-mod/mod-inv-zero-traps.cp	run	canonical	pass	
 std-mod/mod-inv-zero-traps.cp	run	engine	pass	
@@ -14160,7 +14163,7 @@ std-models/domain-try-nth.cp	run	canonical	pass
 std-models/domain-try-nth.cp	run	engine	pass	
 std-models/domain-try-nth.cp	run	interp	pass	
 std-models/dp-opt.cp	check	next	wrong-reject	check: program:55:44: E0806: nothing here says what `None` is an optional of; write the type
-std-models/dp-small.cp	check	next	unbuilt	check: std.dp: slice: type Yields
+std-models/dp-small.cp	check	next	unbuilt	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
 std-models/dp-step.cp	check	next	unbuilt	check: std.dp: slice: type Yields
 std-models/dsu-parity-potential.cp	check	next	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
 std-models/dsu-rollback-persistent.cp	check	next	wrong-reject	own: program:37:13: E0603: a value that borrows `marks` is stored in `a`, which outlives `marks`
@@ -14208,12 +14211,12 @@ std-models/gen-fields.cp	run	canonical	pass
 std-models/gen-fields.cp	run	cpp	pass	
 std-models/gen-fields.cp	run	engine	pass	
 std-models/gen-fields.cp	run	interp	pass	
-std-models/geometry-3d.cp	check	next	wrong-reject	check: program:115:22: E0701: `a.ord` is ambiguous: both `Domain` and `Index` give `_` a `ord`
+std-models/geometry-3d.cp	check	next	unbuilt	check: std.geometry:3607:5: slice: a nested fn with a `mut` parameter
 std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	check	next	wrong-reject	own: std.geometry:3224:5: E0603: this returns a value that borrows `keys`: `keys` is gone when the fn returns
+std-models/geometry-planar.cp	check	next	wrong-reject	own: std.seq:1236:5: E0602: `self` is written here while `t`, which borrows it, is still used
 std-models/graph-cuts.cp	check	next	unbuilt	check: std.graph: slice: type Record
 std-models/graph-misc.cp	check	next	wrong-reject	own: std.graph:658:33: E0602: `low` is lent to `at` for writing while its cell is in use, and this uses it
 std-models/graph-paths.cp	check	next	wrong-reject	check: std.graph:1432:5: E0606: `W` does not implement `Add`
@@ -14313,7 +14316,8 @@ std-models/math-trig.cp	run	cpp	pass
 std-models/math-trig.cp	run	engine	pass	
 std-models/math-trig.cp	run	interp	pass	
 std-models/matrix-mat.cp	check	next	wrong-reject	check: program:196:42: E0806: nothing here says what `None` is an optional of; write the type
-std-models/matrix-sparse.cp	check	next	timeout	the interpreter passed 10 s
+std-models/matrix-sparse.cp	check	next	pass	
+std-models/matrix-sparse.cp	run	interp	pass	
 std-models/matrix-xor.cp	check	next	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
 std-models/meld-heap.cp	check	next	pass	
 std-models/meld-heap.cp	run	canonical	pass	
@@ -14336,7 +14340,7 @@ std-models/merge-sort-tree.cp	run	engine	pass
 std-models/merge-sort-tree.cp	run	interp	pass	
 std-models/merge-trees.cp	check	next	wrong-reject	check: std.segtree:1905:19: E0606: `Z` does not implement `One`
 std-models/mo.cp	check	next	wrong-reject	own: std.seq:128:70: E0603: this returns a value that borrows `f`: `f` is lent by the caller; return a `.clone()`
-std-models/mod.cp	check	next	wrong-reject	check: std.mod:105:43: E0302: expected `0.._`, found `Int`
+std-models/mod.cp	check	next	wrong-reject	check: std.mod:106:43: E0302: expected `0.._`, found `Int`
 std-models/ntt-convolve.cp	check	next	wrong-reject	check: program:168:18: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
 std-models/ntt-index-op-transform.cp	check	next	pass	
 std-models/ntt-index-op-transform.cp	run	canonical	pass	
@@ -14449,7 +14453,7 @@ std-models/seq-sorted-lookup.cp	run	cpp	pass
 std-models/seq-sorted-lookup.cp	run	engine	pass	
 std-models/seq-sorted-lookup.cp	run	interp	pass	
 std-models/seq-sorted.cp	check	next	unbuilt	check: program:51:14: E0304: `?Int` cannot be called
-std-models/seq-stack.cp	check	next	wrong-reject	check: program:102:138: E0304: `?Int` cannot be called
+std-models/seq-stack.cp	check	next	wrong-reject	check: program:102:25: E0302: expected `?Int`, found `?a range with run-time ends`
 std-models/seq-unzip.cp	check	next	pass	
 std-models/seq-unzip.cp	run	canonical	pass	
 std-models/seq-unzip.cp	run	cpp	pass	
@@ -14973,7 +14977,10 @@ std-segtree/mergesorttree-bodies.cp	run	interp	pass
 std-segtree/new-acts-on-a-domain-with-no-op.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/new-acts-over-an-int-range-with-no-op.cp	check	next	timeout	the interpreter passed 10 s
 std-segtree/new-apply-all-and-at.cp	check	next	timeout	the interpreter passed 10 s
-std-segtree/new-bare-op-positional.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-segtree/new-bare-op-positional.cp	check	next	pass	
+std-segtree/new-bare-op-positional.cp	run	canonical	pass	
+std-segtree/new-bare-op-positional.cp	run	engine	pass	
+std-segtree/new-bare-op-positional.cp	run	interp	pass	
 std-segtree/new-from-array-literal.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-segtree/new-over-a-range-type-has-its-count.cp	check	next	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	canonical	pass	
