@@ -44,21 +44,21 @@ built = false
 
 [[check]]
 id = "bench.check-cold"
-step = "p1.8"
+step = "p1.3b"
 tier = "nightly"
 oracle = "wall time of `cpl check` on the 200-line reference file, cold, < 150 ms; blocking proxy: counter.check-work"
 built = false
 
 [[check]]
 id = "counter.check-work"
-step = "p1.8"
+step = "p1.3b"
 tier = "blocking"
 oracle = "deterministic query-execution and node counts for the reference files do not rise"
 built = false
 
 [[check]]
 id = "bench.corpus-front"
-step = "p1.8"
+step = "p1.3b"
 tier = "nightly"
 oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus"
 built = false
@@ -86,7 +86,7 @@ built = false
 
 [[check]]
 id = "case.cost-facts"
-step = "p2.5"
+step = "p2.4"
 tier = "blocking"
 oracle = "cursor cases: explain/hover show representation, widths, loop bounds, complexity and a proven|estimated|unknown mark"
 built = false
@@ -114,7 +114,7 @@ built = false
 
 [[check]]
 id = "accept.friend-run"
-step = "p2.9"
+step = "p2.8"
 tier = "nightly"
 oracle = "scripted agent passes the 7 steps of handbook/product/milestones.md M1 from site and docs only"
 built = false
@@ -207,7 +207,7 @@ built = false
 
 [[check]]
 id = "case.no-cxx"
-step = "p2.4"
+step = "p2.3"
 tier = "blocking"
 oracle = "check, run, test and stress on the sample problems pass with no C++ compiler on PATH"
 built = false
@@ -242,7 +242,7 @@ built = false
 
 [[check]]
 id = "bench.keystroke"
-step = "p2.5"
+step = "p2.4"
 tier = "nightly"
 oracle = "keystroke-to-diagnostics p95 < 50 ms on the 500-line file; blocking proxy: counter.edit-work"
 built = false
@@ -263,14 +263,14 @@ built = false
 
 [[check]]
 id = "smoke.editor-clients"
-step = "p2.5"
+step = "p2.4"
 tier = "nightly"
 oracle = "Neovim, VS Code and JetBrains start the server and show highlighting, a diagnostic, a completion and a format edit"
 built = false
 
 [[check]]
 id = "test.cli-commands"
-step = "p2.4"
+step = "p2.3"
 tier = "blocking"
 oracle = "transcript test per command in cli.md's command table; a command without a transcript fails"
 built = false
@@ -284,21 +284,21 @@ built = false
 
 [[check]]
 id = "test.layout"
-step = "p2.4"
+step = "p2.3"
 tier = "blocking"
 oracle = "commands read/write d.cp + d.tests/ only; Competitive Companion payload fixtures import into it"
 built = false
 
 [[check]]
 id = "bench.run-warm"
-step = "p2.4"
+step = "p2.3"
 tier = "nightly"
 oracle = "cpl run of the 200-line reference on its samples < 300 ms warm"
 built = false
 
 [[check]]
 id = "case.multitest-interactive"
-step = "p2.4"
+step = "p2.3"
 tier = "blocking"
 oracle = "run, test, stress and submit transcripts pass on a multitest and an interactive sample problem"
 built = false
@@ -309,3 +309,59 @@ step = "p2.1"
 tier = "commit"
 oracle = "only api-edit constructs text edits; fix, lint, rename and codemods return its Edit type with a safe|needs-choice mark"
 built = false
+
+[[check]]
+id = "step.open"
+tier = "commit"
+oracle = "`plan/next/steps.tsv` has at most one open step; a step over 2x its size is flagged in the erosion report"
+built = false
+step = "p1.3"
+
+[[check]]
+id = "gap.facts"
+tier = "blocking"
+oracle = "`xtask gap` regenerates the gap table facts (lines, edges, references) with one stated method and they match gap.md"
+built = false
+step = "p1.3"
+
+[[check]]
+id = "case.determinism"
+tier = "nightly"
+oracle = "two runs of the compiler on every case give byte-identical outputs at every stage"
+built = false
+step = "p1.3"
+
+[[check]]
+id = "arch.std-rename"
+tier = "nightly"
+oracle = "renaming a std module and its uses leaves every case verdict unchanged (no hidden std names)"
+built = false
+step = "p1.3"
+
+[[check]]
+id = "std.clean"
+tier = "blocking"
+oracle = "checking std on the new pipeline gives zero diagnostics"
+built = false
+step = "p1.5a"
+
+[[check]]
+id = "ir.seeded-invalid"
+tier = "blocking"
+oracle = "each seeded-invalid IR fixture is rejected by exactly the verifier rule it names"
+built = false
+step = "p1.6"
+
+[[check]]
+id = "counter.instances"
+tier = "blocking"
+oracle = "instances and emitted functions per case are counted and ratcheted (no mode explosion)"
+built = false
+step = "p1.6"
+
+[[check]]
+id = "case.session-agree"
+tier = "blocking"
+oracle = "Session::run equals the one-shot run on every case, for interp and engine"
+built = false
+step = "p1.7a"

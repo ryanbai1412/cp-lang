@@ -9,10 +9,13 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 
 - The shipped `cpl` binary (`cpl-cli`) depends on no `cpl-next-*` crate except the new syntax:
   every tool and all ~1,500 tool tests run on the old pipeline through `cpl-facade`.
-- `cpl-next` (the new driver) depends upward on `cpl-facade`, `cpl-conform` and `cpl-judge`, the
-  one inverted edge in the new tree.
+- `cpl-next` (the new driver) depends upward on `cpl-facade`, `cpl-conform`, `cpl-judge`,
+  `cpl-contract`, `cpl-env` and `cpl-wait`; p1.4 removes all six (external review 3, P8).
+- `cpl-wasm` depends on `cpl-cli`, `cpl-lint`, `cpl-lsp` and `cpl-stress`, so it moves last.
 - Old pipeline (`cpl-syntax`, `cpl-check`, `cpl-ir`, `cpl-interp`, `cpl-codegen`, `cpl-prover`):
-  211,762 src lines, 31,291 test lines. New pipeline: 86,135 src lines.
+  about 212-225k src lines depending on whether `#[cfg(test)]` modules count; new pipeline
+  about 86k. Line counts here are hand-measured and approximate until `xtask gap` (p1.3)
+  generates them with one stated method.
 - Loop today: one-line edit to `cpl-next-check` rebuilds `cpl-next` in 13-15 s dev, 65 s release
   (validation/spikes.md S-rebuild); `print(1) --check` 0.70 s release vs 150 ms target.
 - Requirements: 45 of 68 cite checks (`checks.toml`), all 45 phase 1-2 ones; 0 of those checks
@@ -63,17 +66,19 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-conform tests | rewrite with cases |
 | cpl-next-* unit tests | keep |
 
-## Scripts (69 files) and workflows (12)
+## Scripts (72 files) and workflows (13)
 
-- Delete in p1.3: the 3 scripts referenced by nothing (`ci_unstick.py`, `guard.py`, `retry.py`)
-  and `retry.sh` (no retries to hide flakes). The other 65 are reached through a caller
+- Delete in p1.3: `ci_unstick.py` (referenced by nothing), and `retry.py` / `retry.sh` (no
+  retries to hide flakes; drop the ci-checklist line). `guard.py` runs in `.githooks/pre-commit`
+  and is replaced by the new hook, not deleted first. The others are reached through a caller
   (`scripts/ci.py` alone runs `skill-prose.py`, `review-check.py`, `grammar-fuzz.py`, ...;
   `justfile` runs `status.py`); each is decided when its caller is replaced in p1.3, and ends
   either named by `suite.declared` or deleted.
 - Workflows: `ci.yml` becomes the blocking tier (< 10 min). `full.yml`, `ci-slow.yml`,
   `dreams.yml`, `acceptance.yml`, `debugger-loop.yml`, `writable-from-docs.yml`, `os.yml` fold
   into one `nightly.yml` whose failures open debt-ledger rows. `release.yml`, `bin.yml`,
-  `site.yml`, `jetbrains.yml` stay (phase 4).
+  `site.yml`, `jetbrains.yml` stay (phase 4). `verdicts.yml` is deleted with the old list
+  files (its job moves into `ci.yml`'s status comparison).
 
 ## Spike: what the switch needs from cpl-next's facade (step 4)
 
