@@ -1,5 +1,7 @@
 # How a change flows
 
+> Deprecated (2026-11-30): written for many owners and lanes; one person and one agent now. Kept for reference; `plan/next/` leads.
+
 | | |
 |---|---|
 | Kind | Process |

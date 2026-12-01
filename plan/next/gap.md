@@ -97,10 +97,9 @@ JUDGE_DECORATORS), std listing (Std, COMPONENTS). Name match only; signatures
 not yet compared. On top: 103 `today::` uses and 321 `cpl_syntax::` uses in
 tools (table above).
 
-Process: one person (Ryan) and one agent (me). The many-owner machinery goes:
-`handbook/process/ownership.md`, domains and their charters as decision
-owners, lanes and lane queues, signoffs, and the scripts and workflows that
-serve them. Kept: one decision log (`plan/next/log.md`, later `decisions.md`)
+Process: one person (Ryan) and one agent (me). `handbook/process/` stays,
+marked deprecated (Ryan, 2026-11-30); lanes, lane queues and signoff scripts
+and workflows go. Kept: one decision log (`plan/next/log.md`, later `decisions.md`)
 and the mechanical checks.
 
 ## Spike: phase-1 WIP branches (step 4)

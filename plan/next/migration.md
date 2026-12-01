@@ -7,7 +7,7 @@ L several days (Devin time).
 
 | Step | Gap it closes | Depends on | Size | Risk | Exit check (`xtask exit <step>`) |
 |---|---|---|---|---|---|
-| m1 cruft | 57 unreferenced scripts; many-owner process; workflows that only serve the ratchet | - | S | low | no script is unreferenced; `handbook/process/ownership.md`, lanes and signoffs gone; workflows <= 6 |
+| m1 cruft | 57 unreferenced scripts; many-owner process; workflows that only serve the ratchet | - | S | low | no script is unreferenced; `handbook/process/` marked deprecated; workflows <= 6 |
 | m2 baseline | no record of what works today | - | S | low | `plan/next/baseline.tsv` holds pass/fail per tool test and conformance case on today's main, from one background run |
 | m3 cases | statuses split over passing.txt, wrong.tsv and lists; a 20-min runner | m2 | M | med | one status file; `xtask cases --changed` prints only verdicts that moved against the baseline; hot loop under 30 s |
 | m4 api | cpl-next's facade lacks 23 names tools use, and `today::` types (103 uses) | m3 | L | high | `api` exports what tools need; an arch rule forbids tools from depending on cpl-next-* or old crates |
