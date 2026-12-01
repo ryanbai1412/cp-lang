@@ -99,6 +99,7 @@ pub(crate) fn escape(d: &dyn Cx, p: &Program) -> Vec<Msg> {
         }
     }
     let mut bad = Vec::new();
+    let yielded = yielded_closures(d, p);
     // A non-generic body's escapes are said before link (`escape_item`).
     let generic = crate::inst::generic_insts(p);
     for (me, f) in p.insts.iter().enumerate().filter(|(i, _)| generic[*i]) {
@@ -106,11 +107,11 @@ pub(crate) fn escape(d: &dyn Cx, p: &Program) -> Vec<Msg> {
             FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
             _ => None,
         };
-        // A generator's frame ends with its walk, so a closure made in one outlives it anywhere.
+        // A generator's frame ends with its walk, so a closure it yields outlives it anywhere.
         let made = |k: &InstKey| match (owner, &k.func) {
             (Some(g), FuncKey::Lambda(_)) => {
                 let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| d.generator(o))
+                o == Some(g) || o.is_some_and(|o| d.generator(o)) && yielded.contains(k)
             }
             (Some(_), _) => false,
             (None, _) => true,
@@ -252,4 +253,75 @@ fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<
         }
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => None,
     })
+}
+
+/// The closures some generator instance yields, and those they capture.
+fn yielded_closures(d: &dyn Cx, p: &Program) -> Vec<InstKey> {
+    let mut out = Vec::new();
+    let gens = (p.insts.iter()).filter(|f| f.key.decl().is_some_and(|g| d.generator(g)));
+    for f in gens {
+        let mut tys = Vec::new();
+        yields(&f.body, &mut tys);
+        tys.iter().for_each(|t| closures_in(p, t, &mut out, 0));
+    }
+    out
+}
+
+/// The types of the values body `b` yields.
+fn yields(b: &[Stmt<CTy>], out: &mut Vec<CTy>) {
+    for s in b {
+        match s {
+            Stmt::Yield(e) => out.push(e.ty.clone()),
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                yields(x, out);
+                yields(y, out);
+            }
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| yields(a, out)),
+            Stmt::Region { body, .. } => yields(body, out),
+            Stmt::Let(..)
+            | Stmt::Assign(..)
+            | Stmt::Expr(_)
+            | Stmt::Fact(_)
+            | Stmt::Check { .. }
+            | Stmt::Return(_)
+            | Stmt::Event(_)
+            | Stmt::LendOut(_)
+            | Stmt::Drop(_)
+            | Stmt::Break
+            | Stmt::Continue => {}
+        }
+    }
+}
+
+/// The closures a value of `t` may hold, and those they capture.
+fn closures_in(p: &Program, t: &CTy, out: &mut Vec<InstKey>, depth: usize) {
+    if depth > 8 {
+        return;
+    }
+    let mut go = |t: &CTy| closures_in(p, t, out, depth + 1);
+    match t {
+        CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) => go(e),
+        CTy::Struct(..) => p.parts(t).iter().for_each(go),
+        CTy::Fn(_, _, ms) => (ms.iter()).for_each(|k| go(&CTy::Clo(Box::new(k.clone())))),
+        CTy::Clo(k) => {
+            if !out.contains(k) {
+                out.push((**k).clone());
+                p.captures(k)
+                    .iter()
+                    .for_each(|c| closures_in(p, c, out, depth + 1));
+            }
+        }
+        CTy::Int
+        | CTy::Bool
+        | CTy::Char
+        | CTy::U64
+        | CTy::I128
+        | CTy::F64
+        | CTy::Unit
+        | CTy::Dom(_)
+        | CTy::Range(..)
+        | CTy::RangeTo(..)
+        | CTy::Const(_)
+        | CTy::Error => {}
+    }
 }
