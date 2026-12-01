@@ -10372,3 +10372,27 @@ and C's seven Rev cases once the Rev commit lands.
 ## 747. (reserved, F: The C++'s host stack comes from each program's emitted frame bounds)
 
 ## 748. (reserved, F: The reference interpreter's calls are heap frames; it has no depth cap)
+
+## 749. A found element is an entry: it reads as its value and `.key` is its source key (stdlib, 2026-11-30)
+
+- **Decision.** `Seq<T>` gets `type Hit = T`, and a `Keyed<K, T>` impl chooses `Entry<K, T>` (`key: K`, `val: T`). `max`, `min`, `find`, `rfind`, `first`, `last` and the sorted lookups answer `?Self.Hit`; `min_k`/`max_k` answer `List<Self.Hit>`; `s.items` walks entries. An entry reads as its value through std's `@coerce` fn and never as `K`. On an `Indexed` source it is a place (a lend plus the key); on `map` views and `g.keyed()` it stores the value. `argmin`/`argmax` are superseded, std keeps them until the engines land, and `cpl fix` rewrites them. Places stay keys or cuts (`search`, `first_true`, `bsearch`, `prev_smaller`). R07.9.7-R07.9.13; cases `core-07/entry-*` (gap).
+- **Why.** The same question had five return shapes (`max` returns a value; `argmax` and `a.keys.find(i => a[i] ...)` return a key; `first_ge` returns a key on a list, a value on a set and a pair on a map), and "now I need the index" meant rewriting the call. Corpus: 68 `argmax`/`argmin`, 54 `.keys` folds, 259 `.items` loops. 230 of 300 journeys keep their spelling (`plan/domains/stdlib/sequences-proposal.md`). Ryan agreed 2026-11-30.
+- **Reverse.** `Hit` is `T` everywhere, `items` yields `(K, T)`, and `argmin`/`argmax` stay the key forms.
+
+## 750. A `@coerce` fn applies at a member or operator its struct lacks (check, 2026-11-30)
+
+- **Decision.** When a struct has no member or operator of that name, lookup tries its `@coerce` target, one step only and the struct's own members first, for every struct, user or std. R06.4.12; case `core-07/entry-reads-as-its-value-at-operators-and-members.cp` (gap).
+- **Why.** Entries (749) must read as their values in `a.max()! + 1` and `best.to`. Corpus: 41 of 421 fold results are followed by an operator, 35 by a member. The same rule serves any user wrapper. R02.11.3, R04.4.22 and R08.5.2 now name `@coerce`, which they had contradicted since R06.4.12.
+- **Reverse.** `@coerce` applies only where an expected type is known; entries are read with `.val` at members and operators.
+
+## 751. A tuple pattern opens a struct whose fields are all readable there (check, 2026-11-30)
+
+- **Decision.** R02.5.5: tuple patterns open tuples, records and structs whose fields are all readable where the pattern is, in declaration order. Case `core-02/tuple-pattern-opens-a-readable-struct.cp` (gap).
+- **Why.** `for (i, x) in a.items` must keep working when `items` walks `Entry` (749), and `let (u, v, w) = edge` reads naturally for user structs.
+- **Reverse.** Tuple patterns open tuples and records only, and `Entry` gets an `@on_destructure` message.
+
+## 752. Unread fields are dropped per flow, through written impls, in every engine (codegen, 2026-11-30)
+
+- **Decision.** Decision 178, extended in three ways. (1) Each construction site has its own layout, joined along data flow, so a `.key` read in one place keeps the key only for the entries that reach it. (2) A written `Eq`, `Ord`, `Hash` or `Show` impl reads only the fields its body reads. (3) The layout module decides, so every engine agrees. R13.2.14.
+- **Why.** Entries (749) carry a key that most uses never read. A value-only `a.sorted()` must sort plain values, and the same holds for user tuples like `(d, v, parent)`. Hand-lowered C++ model (g++ 11 `-O2`, `max` over 20M `Int64`): 16.5 ms for today's `max`, 16.5 ms for an entry read for its value only, 20.5 ms when `.key` is read.
+- **Reverse.** Drop fields per type only, as in 178.

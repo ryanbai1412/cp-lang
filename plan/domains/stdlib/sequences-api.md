@@ -2,7 +2,7 @@
 
 Read this first. It is the concrete proposal: what CP Lang code looks like
 if we adopt it. The evidence, the alternatives and the 300 journeys are in
-`sequences-proposal.md`. Status: draft to align on; nothing is implemented,
+`sequences-proposal.md`. Status: accepted 2026-11-30. In the spec as decisions 749-752 (R07.9.7-R07.9.13, R06.4.12, R02.5.5, R13.2.14); the engines are not implemented yet (gap cases).
 and the examples are not checker-run.
 
 ## The model

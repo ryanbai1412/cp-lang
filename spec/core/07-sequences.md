@@ -107,7 +107,7 @@ a.items           // (i, a[i]) pairs with a's own indices
 | Capability | What it guarantees | Examples |
 |---|---|---|
 | `Seq<T>` | `for x in s` walks it in order; each `for` runs it from the start | generators, `s.filter(p)`, `chain(a, b)`, `g[u]` (R07.3.1) |
-| `Keyed<D, T>` | `Seq` + `s.items` walks `(key, x)`; keys survive `filter` | everything `Indexed`, `s.rev`, `s.filter(p)`, `s.take_while(p)`, `Map`, `g.keyed()`, `g.keyed(by: f)` (R07.3.2) |
+| `Keyed<D, T>` | `Seq` + `s.items` walks entries `Entry(key, x)`; keys survive `filter`; a found element is an entry (R07.9.8) | everything `Indexed`, `s.rev`, `s.filter(p)`, `s.take_while(p)`, `Map`, `g.keyed()`, `g.keyed(by: f)` (R07.3.2) |
 | `Sized` | \(O(1)\) `s.len` | collections, ranges, `Indexed` views, sets, maps (R07.3.3) |
 | `Bidir<T>` | `s.rev` walks backwards; `s.last` is \(O(1)\) | everything `Indexed`, sorted sets, deques, `filter` over a `Bidir` (R07.3.4) |
 | `Positional<T>` | `Seq` + `Sized` + `s.nth(k)`, the element `k` steps into the walk, in \(O(1)\) | everything `Indexed`, `s.rev` of an `Indexed`, a domain (R07.3.7) |
@@ -376,7 +376,7 @@ since the second walk reruns against what the first wrote.
 | `s.min()`, `s.max()`, `s.min(by: k)`, `s.max(ties: Ties.Last)` | `?T`, `None` when empty; first on ties, the last with `ties: Ties.Last` | \(O(n)\) (R07.9.3) |
 | `s.min_k(k, by: f)`, `s.max_k(k, by: f)` | `List<T>`, the `k` smallest or largest (every element when `k >= n`) in no set order; earlier wins ties | \(O(n)\) expected (R07.9.3) |
 | `s.count(p)`, `s.any(p)`, `s.all(p)`; `s.count()` counts every element, so on a `Seq<Bool>` it is an error naming `count(x => x)` (the trues) and `len` (decision 378), said by std's `@reject(when: T = Bool, ..)` on `p` (R06.4.17) | `Int`, `Bool` | \(O(n)\) (R07.9.4) |
-| `s.find(p)`, `s.rfind(p)` | `?T`, linear scan (binary search is `r.first_true`) | \(O(n)\) (R07.9.5) |
+| `s.find(p)`, `s.rfind(p)` | `?Self.Hit`: an entry on a keyed source (R07.9.8), linear scan (binary search is `r.first_true`) | \(O(n)\) (R07.9.5) |
 
 **A fold costs what the receiver's type says.** The costs above are the
 generic walks every `Seq` gets. They are default methods of the
@@ -392,10 +392,64 @@ mean "may do work" (decision 140), and the cost is the one the resolved
 method documents; hover and `cpl explain` name that method and its cost
 (decision 486). (R07.9.6)
 
-Position queries are folds over `a.keys`, because the keys are a range of
-positions. `argmin`/`argmax` are kept as the named form of the first
-line below, with the same `ties:` option (first by default); there are no
-`first_at` or `order` twins:
+## Found elements are entries
+
+An element found in a keyed sequence remembers where it was (decision 749).
+The examples are the `entry-*` cases in `conformance/core-07/`, which carry
+a `// gap:` line until the engines implement entries.
+
+- **`Entry<K, T>`** is the std struct with fields `key: K` and `val: T`.
+  `s.items` on a `Keyed<K, T>` walks entries, and a tuple pattern opens
+  one in field order (R02.5.5), so `for (i, x) in s.items` reads as
+  before. (R07.9.7)
+- **A fold that finds one element answers the receiver's `Hit`.**
+  - `Seq<T>` declares `type Hit = T`, and a `Keyed<K, T>` impl chooses
+    `type Hit = Entry<K, T>`.
+  - `max`, `min`, `find`, `rfind`, `first`, `last`, `first_ge`,
+    `first_gt`, `last_le` and `last_lt` answer `?Self.Hit`, and `min_k`
+    and `max_k` answer `List<Self.Hit>`.
+  - This holds on every keyed receiver alike: a list, an array, a `Str`, a
+    slice, a filter, a `Map` (where `m.last_le(k)!.key` is the map key).
+  - A set's element is its own key, so a set's `Hit` is `T`; the same holds
+    for ranges and domains.
+  - A walk-only sequence has no keys; `g.keyed()` adds walk numbers.
+  (R07.9.8)
+- **An entry reads as its value.** Std's `@coerce` fn from `Entry<K, T>`
+  to `T` (R06.4.12) applies at arguments, bindings, comparisons, members
+  and operators.
+  - So `a.max()! + 1`, `print(a.max()!)`, `best.to` and `x == a.min()!`
+    all read the value.
+  - `.key` and `.val` are the entry's own fields, so they win over the
+    value's members of the same names.
+  - An entry never reads as `K`: `a[a.max()!]` is a mismatch unless `T`
+    is `K`, and the fix names `.key`.
+  (R07.9.9)
+- **`.key` is a key of the source the chain started from**, through
+  slices, `filter`, `map`, `rev`, `take`, `drop` and `zip` (the first
+  sequence's keys), by identity everywhere (decision 143). (R07.9.10)
+- **On an `Indexed` source an entry is a place**: a lend of the source plus
+  the key, with the value read through the source when it is used.
+  - In a `var` source it is written through: `vals.min()! += 1`.
+  - The source stays lent while the entry lives (chapter 5), so an entry
+    cannot go stale.
+  - Through `map`, or on `g.keyed()`, the value is computed once, in the
+    fold, and stored.
+  (R07.9.11)
+- **Answers that are places stay keys or cuts:**
+  - `s.search(p)`, where a substring starts;
+  - `r.first_true(ok)`, because a range's element is its own key;
+  - `bsearch`, a `Cut`;
+  - `prev_smaller`, `record_highs` and `lis`.
+  A fold over `a.keys` stays the spelling when the predicate is about the
+  key, as in `edges.keys.filter(e => low[e])`. (R07.9.12)
+- **`argmin` and `argmax` are superseded** by `a.min()!.key` and
+  `a.max()!.key`, and no `find_key` twin is added.
+  - `cpl fix` rewrites `a.argmax(args)` to `a.max(args).map(.key)` and
+    `a.keys.find(i => p(a[i]))` to `a.find(p).map(.key)`.
+  - Std keeps `argmin`/`argmax` until the engines implement entries.
+  - The `a.keys` folds below stay valid, as the long form.
+  (R07.9.13, permits)
+
 
 <!-- given:
   domain V = 0..6

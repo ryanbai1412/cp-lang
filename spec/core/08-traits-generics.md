@@ -374,7 +374,8 @@ let a2 = (..a, to: u)  // record update
 ## 8.5 What is deliberately missing
 
 - No inheritance, subclassing or default-method overriding chains. (R08.5.1)
-- No overloading by type, no implicit conversions, no orphan impls: only
+- No overloading by type, no implicit conversions beyond R04.4.22's list
+  and `@coerce` (R06.4.12), no orphan impls: only
   the module owning a trait or a type may give one to the other, so the
   impl that makes two impls kept apart by a bound meet (R08.1.2) is that
   owner's, and its E0202 is reported there. (R08.5.2)

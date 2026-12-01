@@ -50,6 +50,19 @@ lowering adds no undefined behaviour to valid programs.
 | `Mod(p)` runtime | the same plus constants in the fresh type's static slot (R13.2.12) |
 | fresh-type data | one static slot per declaration site, saved and restored across recursive re-entry (R13.2.13) |
 
+- **A field nothing reads is not stored**, together with its stores and
+  the work that only computes it (decision 178). Decision 752 extends this
+  in three ways:
+  - **Per flow.** Each construction site gets its own layout, and layouts
+    join along data flow. A `.key` read in one place keeps the key only
+    in the entries that reach that place.
+  - **Written impls.** A written `Eq`, `Ord`, `Hash` or `Show` impl counts
+    only the fields its body reads; a derived impl reads every field.
+  - **Every engine.** The layout module makes the choice, so all engines
+    and the memory accounting agree.
+  So `a.sorted()` sorts plain `Int`s when no entry's `.key` is read.
+  `cpl explain` and hover name each dropped field. (R13.2.14)
+
 Large static arrays (over 4 KB) and every runtime-sized array live on
 the heap. Locals of plain types live in registers or the stack.
 

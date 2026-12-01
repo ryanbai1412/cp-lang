@@ -386,6 +386,7 @@
         "core-02/token-set-is-an-enum.cp": "pass",
         "core-02/tuple-fields.cp": "pass",
         "core-02/tuple-literal-keeps-a-local-two-items-read.cp": "pass",
+        "core-02/tuple-pattern-opens-a-readable-struct.cp": "fail",
         "core-02/type-alias-walks-as-its-type.cp": "pass",
         "core-02/unit-field-given-to-a-fn-value.cp": "pass",
         "core-02/unit-field-of-a-nested-generic-is-stored-nowhere.cp": "pass",
@@ -1064,6 +1065,7 @@
         "core-05/write-through-a-lends-mut-call-copies-no-node.cp": "pass",
         "core-05/write-through-a-lends-mut-call.cp": "pass",
         "core-05/write-through-a-user-lends-mut-index.cp": "pass",
+        "core-06/a-coerce-applies-at-a-missing-operator.cp": "fail",
         "core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp": "pass",
         "core-06/alt-main-is-removed.cp": "pass",
         "core-06/alt-program-agrees.cp": "pass",
@@ -1234,6 +1236,20 @@
         "core-07/domain-slice-past-its-keys-traps.cp": "pass",
         "core-07/domain-slice-raw-int.cp": "pass",
         "core-07/drop-while.cp": "pass",
+        "core-07/entry-argsort-through-items.cp": "fail",
+        "core-07/entry-find-and-rfind-give-keys.cp": "fail",
+        "core-07/entry-generator-max-has-no-key.cp": "pass",
+        "core-07/entry-in-a-var-source-is-a-place.cp": "fail",
+        "core-07/entry-items-walks-entries.cp": "fail",
+        "core-07/entry-keeps-its-source-lent.cp": "fail",
+        "core-07/entry-key-survives-slice-and-filter.cp": "fail",
+        "core-07/entry-keyed-generator-gives-walk-numbers.cp": "fail",
+        "core-07/entry-map-sorted-lookup-is-an-entry.cp": "fail",
+        "core-07/entry-max-key-is-the-source-key.cp": "fail",
+        "core-07/entry-never-reads-as-its-key.cp": "fail",
+        "core-07/entry-optional-key-chains.cp": "fail",
+        "core-07/entry-place-answers-stay-keys.cp": "pass",
+        "core-07/entry-reads-as-its-value-at-operators-and-members.cp": "fail",
         "core-07/filter-not-indexed.cp": "pass",
         "core-07/filter-view-not-indexable.cp": "pass",
         "core-07/filter-walks.cp": "pass",
@@ -1457,7 +1473,6 @@
         "core-08/bounds-three-ways.cp": "pass",
         "core-08/call-gen-alias.cp": "pass",
         "core-08/chained-bounds-bind-struct-params.cp": "pass",
-        "core-08/extension-hidden-by-trait-default.cp": "pass",
         "core-08/concrete-self-beats-bounded-generic.cp": "pass",
         "core-08/conditional-on-bound.cp": "pass",
         "core-08/const-param-arithmetic.cp": "pass",
@@ -1473,6 +1488,7 @@
         "core-08/explicit-conversion.cp": "pass",
         "core-08/explicit-struct-arg-gives-a-bare-ops-bound-arg.cp": "pass",
         "core-08/extension-concrete-receiver-beats-generic-one.cp": "pass",
+        "core-08/extension-hidden-by-trait-default.cp": "pass",
         "core-08/false-law-no-ub.cp": "pass",
         "core-08/field-trait-struct-opt-in.cp": "pass",
         "core-08/field-trait.cp": "pass",
@@ -4329,11 +4345,11 @@
         }
       ],
       "counts": {
-        "fail": 16,
-        "pass": 4298
+        "fail": 30,
+        "pass": 4300
       },
-      "passed": 4298,
-      "total": 4314
+      "passed": 4300,
+      "total": 4330
     },
     "corpus": {
       "cases": {

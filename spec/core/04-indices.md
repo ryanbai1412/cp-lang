@@ -251,8 +251,8 @@ for j in ..i:                        // every cut before i
 let best = a[..c].max()              // the prefix left of cut c
 ```
 
-The language's implicit conversions are this closed list, none
-user-extensible. Each applies wherever an expected type is known: a
+The language's implicit conversions are this closed list and a struct's
+`@coerce` fn (R06.4.12); nothing else extends it. Each applies wherever an expected type is known: a
 binding or field with a declared type, an argument, a return value, an
 assignment, and either operand of `==`, `!=` or a comparison whose other
 operand fixes the type. Nothing else converts. (R04.4.22)

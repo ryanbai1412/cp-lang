@@ -154,9 +154,10 @@ keep source positions, as for every sequence (`04b-keys.md`). (R02.3.1)
   `(u:, v:)` is shorthand for `(u: u, v: v)`, in `let`, `for`, `match`
   and parameters. Fields not named must be written as `..`:
   `(u:, ..)`. A tuple pattern reads a record's fields in order:
-  `let (r, f) = d.find(v)` binds `root` and `flip`. A tuple pattern opens
-  a tuple or a record and nothing else: on a list, a slice or another
-  struct it is E0302. A fn or generator says why its result or item
+  `let (r, f) = d.find(v)` binds `root` and `flip`. A tuple pattern opens a tuple, a record, or a struct whose fields are
+  all readable where the pattern is, in declaration order (so
+  `for (i, x) in a.items` opens an `Entry`, decision 751), and nothing
+  else: on a list, a slice or a struct with a hidden field it is E0302. A fn or generator says why its result or item
   can't be taken apart with `@on_destructure("<message>", fix: "<text>")`:
   a tuple pattern of `n` over it that can't open it is that error, E0302
   unless `code:` names another, with the message, `{n}` the count, and the
@@ -363,7 +364,8 @@ bounds (`var i: 1..=n = read()`). (R02.10.2)
   allocation behind an \(O(1)\)-looking member, no implicit `Int` to
   position (`V(x)` traps out of range; `V.at(x)` is `?V`). (R02.11.2)
 - No inheritance, no subtyping, no overloading by argument type
-  (decision 127), no user-defined implicit conversions. (R02.11.3)
+  (decision 127), no implicit conversions but R04.4.22's list and a struct's `@coerce`
+  fn (R06.4.12). (R02.11.3)
 - Overloading a generic struct by arity is allowed: `struct Prefix<D, T>`
   and `struct Prefix<R, C, T>` in one module are two types, and a written
   `Prefix<A, B, C>` names the one with three parameters. Each has its own

@@ -259,7 +259,11 @@ library or by this spec:
   second declaration of one marker, or of one `@operator` with the same
   method, is E0202. A `@coerce` fn applies only where its parameter's type is
   a struct or an enum: from a built-in type, such as `Int` to a unit struct,
-  the use stays E0302 and converts explicitly (decision 692). `@operator("op")` on a fn makes it the value of an
+  the use stays E0302 and converts explicitly (decision 692). A `@coerce` fn
+  also applies at a member or an operator its struct lacks: `e.to` and
+  `e + 1` read through it when the struct has no member `to` and no `+`.
+  It goes one step only, and the struct's own members come first
+  (decision 750). `@operator("op")` on a fn makes it the value of an
   operator no trait gives, today `and` and `or` (std's `logical_and`,
   `logical_or`): bare `and` is that fn, while written `a and b` short-circuits
   (R01.5.7). On a fn for an operator a trait gives, such as `"+"`, it is

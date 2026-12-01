@@ -1,6 +1,6 @@
 # Sequences, iterators and generators: a proposal
 
-Status: draft for Ryan and Devin to align on. Nothing here is implemented.
+Status: accepted 2026-11-30. In the spec as decisions 749-752 (R07.9.7-R07.9.13, R06.4.12, R02.5.5, R13.2.14); the engines are not implemented yet (gap cases).
 > Names in this doc are superseded by `sequences-api.md`: the result type is `Entry<K, T>` with `.key` and `.val` (was `Found` / `.idx`).
 
 

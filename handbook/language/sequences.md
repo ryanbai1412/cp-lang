@@ -340,6 +340,40 @@ recover a 1.6x to 4.4x gap measured against hand-rolled C++ in the ports.
 Raw `Int` coordinates on fixed-size structures: they take `Range<D>` and
 `Cut<D>`, so an index from another domain is a compile error.
 
+## Found elements are entries
+
+Asking where something is used to be a second operation: `argmax` beside
+`max`, and `a.keys.find(i => a[i] ...)` beside `find`. On top of that,
+`first_ge` answered a key on a list, a value on a set and a pair on a map.
+Changing your mind ("now I need the index too") meant rewriting the call.
+
+Now a found element remembers where it was (decision 749):
+- `a.max()!` reads as the value, and `a.max()!.key` is its key in the
+  source, through slices and filters.
+- `vals.min()! += 1` writes through it.
+- Optional chaining gives an optional key: `a.find(p)?.key`.
+
+The parts are ordinary language features:
+- a std struct, `Entry<K, T>`;
+- its `@coerce` to `T`;
+- the `Hit` associated type a keyed impl chooses.
+
+The two general extensions this needed help user types too:
+- `@coerce` applies at members and operators (decision 750);
+- tuple patterns open readable structs (decision 751).
+
+**What it costs.** A key that nothing reads is not stored (decisions 178 and 752),
+so a value-only `a.max()` or `a.sorted()` costs what it does today.
+
+**Alternatives we rejected:**
+- Keeping `argmax`-style twins: two names per idea, and a rewrite on
+  revision.
+- Getting keys only through a `.items` prefix: `a.items.max(by: .val)!.key`
+  is longer every time.
+
+The full analysis, with 300 journeys, is
+`plan/domains/stdlib/sequences-proposal.md`.
+
 ## Worked examples
 
 A slice keeps its parent's keys; a filter keeps them through `.items`;
