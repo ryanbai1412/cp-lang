@@ -10,10 +10,15 @@ use std::path::Path;
 pub const LEDGER: &str = "tests/debt.toml";
 pub const STEPS: &str = "plan/next/steps.tsv";
 const STEPS_HEADER: &str = "step\tstarted\texited";
-const FIELDS: [&str; 6] = ["item", "reason", "opened", "step", "expires", "renewals"];
+const FIELDS: [&str; 7] = [
+    "item", "items", "reason", "opened", "step", "expires", "renewals",
+];
 const MAX_RENEWALS: u32 = 2;
 /// The ledger's length cap: debt is a short list of named exceptions, never a second allowlist.
 const MAX_ROWS: usize = 20;
+/// The most items one row may name: `items` groups the rows of one cause and one end, never a
+/// way around [`MAX_ROWS`].
+const MAX_ITEMS: usize = 20;
 /// Hours a step of each `migration.md` size should take; a step past twice its size is eroding.
 const SIZE_HOURS: [(&str, i64); 3] = [("S", 4), ("M", 12), ("L", 24)];
 pub const MIGRATION: &str = "plan/next/migration.md";
@@ -23,6 +28,14 @@ pub const MIGRATION: &str = "plan/next/migration.md";
 pub struct Debt {
     pub fields: BTreeMap<String, String>,
     pub line: usize,
+}
+
+/// What a row lets stay worse: its `item`, or each of its `items` (`a; b`).
+pub fn items(d: &Debt) -> Vec<String> {
+    let one = d.fields.get("item").map(|i| vec![i.clone()]);
+    let many =
+        (d.fields.get("items")).map(|v| v.split(';').map(|s| s.trim().to_string()).collect());
+    one.or(many).unwrap_or_default()
 }
 
 /// `[[debt]]` tables of `key = "string"` or `renewals = N` lines.
@@ -114,10 +127,21 @@ pub fn errors(ledger: &str, steps_text: &str, today: &str) -> Vec<String> {
     for r in rows {
         let at = format!("{LEDGER}:{}", r.line);
         let get = |k: &str| r.fields.get(k).map(String::as_str);
-        for k in ["item", "reason", "opened"] {
+        for k in ["reason", "opened"] {
             if get(k).is_none_or(str::is_empty) {
                 out.push(format!("{at}: no `{k}`"));
             }
+        }
+        let named = items(&r);
+        match (get("item"), get("items")) {
+            (Some(_), Some(_)) => out.push(format!("{at}: both `item` and `items`")),
+            (None, None) => out.push(format!("{at}: no `item`")),
+            _ if named.iter().any(String::is_empty) => out.push(format!("{at}: an empty item")),
+            _ if named.len() > MAX_ITEMS => out.push(format!(
+                "{at}: {} items (at most {MAX_ITEMS}); pay debt before adding more",
+                named.len()
+            )),
+            _ => {}
         }
         match (get("step"), get("expires")) {
             (None, None) => out.push(format!("{at}: neither `step` nor `expires`: debt must end")),
@@ -307,6 +331,21 @@ mod tests {
         assert!(errs("step = \"p1.1\"\n")[0].contains("has exited"));
         assert!(errs("step = \"p1.2\"\nrenewals = 3\n")[0].contains("renewed 3"));
         assert!(parse("[[debt]]\nwho = \"me\"\n").is_err());
+    }
+
+    #[test]
+    fn one_row_names_at_most_twenty_items_of_one_cause() {
+        let row = |n: usize| {
+            let items: Vec<String> = (0..n)
+                .map(|i| format!("status: c{i}.cp check next"))
+                .collect();
+            format!("[[debt]]\nitems = \"{}\"\nreason = \"r\"\nopened = \"2026-12-01\"\nexpires = \"2026-12-09\"\n", items.join("; "))
+        };
+        assert!(errors(&row(20), STEPS_OK, "2026-12-01").is_empty());
+        assert!(errors(&row(21), STEPS_OK, "2026-12-01")[0].contains("21 items"));
+        assert_eq!(items(&parse(&row(2)).unwrap()[0]).len(), 2);
+        let both = row(1).replace("items = ", "item = \"x\"\nitems = ");
+        assert!(errors(&both, STEPS_OK, "2026-12-01")[0].contains("both"));
     }
 
     #[test]

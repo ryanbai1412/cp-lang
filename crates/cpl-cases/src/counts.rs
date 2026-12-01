@@ -61,14 +61,8 @@ pub fn render(rows: &Rows) -> String {
 
 /// The cases a `counter: CASE` debt row lets grow.
 pub fn owed(ledger: &str) -> BTreeSet<String> {
-    (ledger.lines())
-        .filter_map(|l| {
-            l.trim()
-                .strip_prefix("item")?
-                .trim_start()
-                .strip_prefix('=')
-        })
-        .filter_map(|v| v.trim().strip_prefix("\"counter:")?.strip_suffix('"'))
+    (crate::status::ledger_items(ledger).iter())
+        .filter_map(|v| v.strip_prefix("counter:"))
         .map(|c| c.trim().to_string())
         .collect()
 }

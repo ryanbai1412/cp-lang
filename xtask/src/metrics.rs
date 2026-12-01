@@ -93,12 +93,8 @@ pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metr
 pub(crate) fn owed(root: &Path) -> BTreeSet<String> {
     let text = std::fs::read_to_string(root.join(crate::debt::LEDGER)).unwrap_or_default();
     (crate::debt::parse(&text).unwrap_or_default().iter())
-        .filter_map(|d| {
-            d.fields
-                .get("item")?
-                .strip_prefix("metric: ")
-                .map(str::to_string)
-        })
+        .flat_map(crate::debt::items)
+        .filter_map(|i| i.strip_prefix("metric: ").map(str::to_string))
         .collect()
 }
 

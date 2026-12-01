@@ -135,12 +135,8 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                 .filter_map(|l| l.split('\t').next());
             let ledger = read(&root.join(crate::debt::LEDGER));
             let owed: Vec<String> = (crate::debt::parse(&ledger).unwrap_or_default().iter())
-                .filter_map(|d| {
-                    d.fields
-                        .get("item")?
-                        .strip_prefix("status: ")
-                        .map(String::from)
-                })
+                .flat_map(crate::debt::items)
+                .filter_map(|i| i.strip_prefix("status: ").map(String::from))
                 .collect();
             let owed = |c: &str| owed.iter().any(|o| o == &format!("{c} check next"));
             let faults: std::collections::BTreeSet<&str> = faults.filter(|c| !owed(c)).collect();

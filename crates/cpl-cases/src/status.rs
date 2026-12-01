@@ -142,17 +142,27 @@ pub fn gone(listed: &Rows, got: &Rows, covers: impl Fn(&Key) -> bool) -> Vec<Key
 /// The rows `tests/debt.toml` lets get worse: each `item = "status: CASE STAGE CONFIG"`. The
 /// ledger's other checks (shape, expiry) are `cargo xtask arch`'s.
 pub fn owed(ledger: &str) -> BTreeSet<Key> {
-    (ledger.lines())
-        .filter_map(|l| {
-            l.trim()
-                .strip_prefix("item")?
-                .trim_start()
-                .strip_prefix('=')
-        })
-        .filter_map(|v| v.trim().strip_prefix("\"status:")?.strip_suffix('"'))
+    (ledger_items(ledger).iter())
+        .filter_map(|v| v.strip_prefix("status:"))
         .filter_map(|v| match v.split_whitespace().collect::<Vec<_>>()[..] {
             [case, stage, config] => Some(Key::new(case, stage, config)),
             _ => None,
+        })
+        .collect()
+}
+
+/// What each row of a `tests/debt.toml` text lets stay worse: its `item`, or each of its
+/// `items` (`a; b`), as xtask's ledger check reads them.
+pub fn ledger_items(ledger: &str) -> Vec<String> {
+    let value = |l: &str, k: &str| {
+        let v = l.strip_prefix(k)?.trim_start().strip_prefix('=')?.trim();
+        Some(v.strip_prefix('"')?.strip_suffix('"')?.to_string())
+    };
+    (ledger.lines().map(str::trim))
+        .flat_map(|l| match (value(l, "item"), value(l, "items")) {
+            (Some(v), _) => vec![v],
+            (_, Some(v)) => v.split(';').map(|s| s.trim().to_string()).collect(),
+            _ => Vec::new(),
         })
         .collect()
 }
