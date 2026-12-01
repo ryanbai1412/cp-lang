@@ -37,11 +37,19 @@ def main():
     for r in reqs:
         if r["component"] not in comp["components"]:
             bad.append(f"requirement {r['id']}: component `{r['component']}` has no design")
+    phase = comp.get("phase", {})
     for name, doc in comp["components"].items():
         p = ROOT / "design" / doc
+        if name not in phase:
+            bad.append(f"{name}: no [phase] entry")
         if not p.exists():
             bad.append(f"{name}: {doc} missing"); continue
         text = p.read_text()
+        banner = f"> Status: sketch, designed in phase {phase.get(name)}."
+        if phase.get(name, 1) > 1 and banner not in text:
+            bad.append(f"{name}: phase {phase[name]} doc lacks `{banner}`")
+        if phase.get(name) == 1 and "> Status: sketch" in text:
+            bad.append(f"{name}: phase 1 doc still marked sketch")
         owned = [r["id"] for r in reqs if r["component"] == name]
         want = OWNED + (", ".join(f"`{i}`" for i in owned) or "none") + "."
         lines = text.split("\n")

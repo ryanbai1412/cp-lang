@@ -23,3 +23,28 @@ distribution = "distribution.md"  # config schema, release, platforms, install
 testing = "testing.md"     # suites, case runner, status file
 guardrails = "guardrails.md"
 
+
+# Design phase per component. Phase 1 docs must be implementation-ready; later docs are sketches
+# (banner checked by tools/design_grid.py) and are not designed further until their phase.
+# 1 spine + measuring stick, 2 api + tool cutover, 3 performance, 4 remaining tools.
+[phase]
+ir = 1
+ownership = 1
+check = 1
+items = 1
+db = 1
+testing = 1
+guardrails = 1
+syntax = 2
+diagnostics = 2
+api = 2
+lsp = 2
+cli = 2
+backends = 3
+std = 3
+fmt = 4
+lint = 4
+stress = 4
+trace = 4
+web = 4
+distribution = 4
