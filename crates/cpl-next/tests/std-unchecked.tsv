@@ -22,12 +22,12 @@ std.heap	0
 std.interval	0
 std.io	0
 std.laws	0
-std.lazy	8
+std.lazy	5
 std.list	0
 std.literal	0
 std.map	0
 std.marks	0
-std.math	3
+std.math	2
 std.matrix	0
 std.mem	0
 std.memo	0
@@ -39,7 +39,7 @@ std.opt	0
 std.optional	0
 std.pair	0
 std.persistent	0
-std.poly	30
+std.poly	29
 std.prefix	40
 std.rand	0
 std.range	0
@@ -48,7 +48,7 @@ std.raw	0
 std.read	0
 std.search	0
 std.segtree	8
-std.seq	48
+std.seq	44
 std.show	0
 std.slope	0
 std.sparse	0
