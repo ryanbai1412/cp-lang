@@ -3,6 +3,7 @@
 //! cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
+//! cpl-cases determinism --oracle BIN [PART,...]
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
@@ -10,6 +11,8 @@
 //! artifacts, which hold the C++ rows a local run never builds. `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
+//! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
+//! (check case.determinism, nightly).
 
 use cpl_cases::run;
 use std::path::PathBuf;
@@ -24,6 +27,9 @@ fn main() -> ExitCode {
             Some(base) => worse(&base),
             None => usage("worse needs the BASE commit"),
         };
+    }
+    if std::env::args().nth(1).as_deref() == Some("determinism") {
+        return determinism(std::env::args().skip(2).collect());
     }
     let mut args = std::env::args().skip(1);
     let (mut next, mut oracle, mut parts) = (None, None, Vec::new());
@@ -171,4 +177,42 @@ fn worse(base: &str) -> ExitCode {
 fn usage(why: &str) -> ExitCode {
     eprintln!("cpl-cases: {why}\nusage: cpl-cases --next BIN --oracle BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE");
     ExitCode::from(2)
+}
+
+fn determinism(args: Vec<String>) -> ExitCode {
+    let at = args.iter().position(|a| a == "--oracle");
+    let Some(oracle) = at.and_then(|i| args.get(i + 1)).map(PathBuf::from) else {
+        return usage("determinism needs --oracle BIN");
+    };
+    let parts: Vec<&String> = (args.iter().enumerate())
+        .filter(|(i, _)| Some(*i) != at && Some(*i) != at.map(|a| a + 1))
+        .map(|(_, a)| a)
+        .collect();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = root.canonicalize().expect("the checkout's root");
+    let cases: Vec<_> = (run::all_cases(&root).into_iter())
+        .filter(|(id, _)| parts.is_empty() || parts.iter().any(|p| id.contains(p.as_str())))
+        .collect();
+    let out = root.join("target/cpl-next/determinism");
+    run::init(run::Config {
+        root,
+        next: oracle.clone(),
+        oracle,
+        cxx: false,
+        keep: false,
+    });
+    let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let (splits, unfinished) = cpl_cases::determinism::check(&cases, &out, workers);
+    for s in &splits {
+        println!("split: {}: {} differs between two runs", s.id, s.file);
+    }
+    println!(
+        "cpl-cases: {} cases, {} split, {unfinished} not finished by both runs",
+        cases.len(),
+        splits.len()
+    );
+    match splits.is_empty() {
+        true => ExitCode::SUCCESS,
+        false => ExitCode::FAILURE,
+    }
 }

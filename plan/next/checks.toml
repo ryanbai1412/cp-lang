@@ -339,7 +339,9 @@ step = "p1.3"
 id = "case.determinism"
 tier = "nightly"
 oracle = "two runs of the compiler on every case give byte-identical outputs at every stage"
-built = false
+# Built: cpl-cases determinism (nightly.yml): diagnostics, every form's output and the
+# emitted C++ per case. IR dumps per stage join when p1.6 gives stages a printed form.
+built = true
 step = "p1.3"
 
 [[check]]

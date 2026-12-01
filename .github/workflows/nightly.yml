@@ -677,6 +677,20 @@ jobs:
           [ -n "$base" ] || base=$(git rev-parse HEAD~1)
           just old-same "$base"
 
+  # case.determinism: every case compiled and run twice, by other workers in the other order,
+  # leaves byte-identical diagnostics, outputs and emitted C++ (no g++).
+  determinism:
+    name: every case's outputs are deterministic
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - run: cargo build -q -p cpl-next --bin cpl-next-oracle
+      - run: cargo run -q -p cpl-cases --bin cpl-cases -- determinism --oracle target/debug/cpl-next-oracle | tee -a "$GITHUB_STEP_SUMMARY"
+
   cpl-build:
     name: cpl (shared build)
     runs-on: ubuntu-latest
