@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [checks, corpus, fmt, "conform:conformance+spec-blocks", "conform:diff@1/5", "conform:diff@2/5", "conform:diff@3/5", "conform:diff@4/5", "conform:diff@5/5", "conform:corpus+docs", "tests:doc", "lists@1/16", "lists@2/16", "lists@3/16", "lists@4/16", "lists@5/16", "lists@6/16", "lists@7/16", "lists@8/16", "lists@9/16", "lists@10/16", "lists@11/16", "lists@12/16", "lists@13/16", "lists@14/16", "lists@15/16", "lists@16/16"]
+        part: [checks, corpus, fmt, "conform:conformance+spec-blocks", "conform:diff@1/5", "conform:diff@2/5", "conform:diff@3/5", "conform:diff@4/5", "conform:diff@5/5", "conform:corpus+docs", "tests:doc", ratchet, "lists@1/16", "lists@2/16", "lists@3/16", "lists@4/16", "lists@5/16", "lists@6/16", "lists@7/16", "lists@8/16", "lists@9/16", "lists@10/16", "lists@11/16", "lists@12/16", "lists@13/16", "lists@14/16", "lists@15/16", "lists@16/16"]
     timeout-minutes: 20
     permissions:
       contents: read
