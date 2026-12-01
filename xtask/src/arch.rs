@@ -118,6 +118,7 @@ fn hint(rule: &str) -> &'static str {
         "hash-order" => {
             "use BTreeMap/IndexMap or a sorted Vec; HashMap order must not reach an answer (01)"
         }
+        "ids-by-value" => "a semantic id is a by-value key deriving Ord (11-amendments V2-A1)",
         "no-name-gates" => "no behaviour from names after parsing: use a declared role (03)",
         "file-size" => "split the file: at most 1200 lines in a cpl-next crate (01)",
         "driver-surface" => "cpl-next/src/lib.rs exposes only `pub mod api;` (01)",
@@ -235,6 +236,15 @@ fn measure(
             }
         }
     }
+    for name in ID_CRATES {
+        let Some(c) = crates.get(*name) else { continue };
+        for file in ws::sources(&c.dir) {
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            add(&mut f, "ids-by-value", rel(&file), ids_without_ord(&text));
+        }
+    }
     if let Ok(lib) = std::fs::read_to_string(root.join("crates/cpl-next/src/lib.rs")) {
         let n = count_lines(&non_test_code(Path::new("lib.rs"), &lib), |l| {
             l.starts_with("pub ") && l.trim() != "pub mod api;"
@@ -272,6 +282,31 @@ fn measure(
         }
     }
     f
+}
+
+/// Crates defining the ids every answer is keyed by.
+const ID_CRATES: &[&str] = &["cpl-next-base", "cpl-next-ty"];
+
+/// `pub struct …Id` definitions whose derive list lacks `Ord`: an id must sort by what it
+/// names, so ordered output never depends on discovery or interning order.
+fn ids_without_ord(text: &str) -> usize {
+    let mut derive = "";
+    let mut n = 0;
+    for line in text.lines() {
+        let l = line.trim_start();
+        if l.starts_with("#[derive(") {
+            derive = l;
+        } else if let Some(rest) = l.strip_prefix("pub struct ") {
+            let name: String = rest.chars().take_while(|c| c.is_alphanumeric()).collect();
+            if name.ends_with("Id") && !derive.contains(" Ord") {
+                n += 1;
+            }
+            derive = "";
+        } else if !l.starts_with("#[") && !l.starts_with("///") {
+            derive = "";
+        }
+    }
+    n
 }
 
 const PURITY: &[&str] = &[

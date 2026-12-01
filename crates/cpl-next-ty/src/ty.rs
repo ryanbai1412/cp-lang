@@ -9,10 +9,10 @@ pub struct FnId(pub crate::ids::ItemNo);
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TopValueId(pub crate::ids::ItemNo);
 /// A struct declaration: an index into `Decls::structs`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct StructId(pub crate::ids::ItemNo);
 /// A trait declaration: an index into `Decls::traits`.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct TraitId(pub crate::ids::ItemNo);
 pub type LocalId = usize;
 /// The body what a check makes sits in: the top level, a fn, or a library const's initializer.
@@ -69,7 +69,7 @@ impl std::str::FromStr for LambdaId {
 
 /// A call passing sets, named as a lambda is: by the fn it sits in, the context copy, and
 /// which of that body's set-passing calls it is.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct AddedId {
     pub owner: BodyOf,
     pub copy: u64,
