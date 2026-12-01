@@ -42,17 +42,18 @@ pub struct Prepared {
 
 /// Std's declarations: `mods` are the core and std's modules.
 pub fn prepare(mods: &[crate::modules::Module]) -> Prepared {
-    prepare_read(mods, &reads(mods), &records(mods))
+    prepare_read(mods, &reads(mods), &records(mods), 0)
 }
 
 /// Std's declarations from `mods`, each one's `reads` and the records each one writes, the
-/// same modules read alone.
+/// same modules read alone, ids hashed with `salt` (nonzero only in [`prepare_renumbered`]'s test).
 pub fn prepare_read(
     mods: &[crate::modules::Module],
     reads: &[Arc<ModuleRead>],
     records: &[Arc<crate::records::Written>],
+    salt: u64,
 ) -> Prepared {
-    prepare_std(mods, reads, records, 0)
+    prepare_std(mods, reads, records, salt)
 }
 
 fn records(mods: &[crate::modules::Module]) -> Vec<Arc<crate::records::Written>> {

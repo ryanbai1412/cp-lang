@@ -74,6 +74,27 @@ impl ItemNo {
     }
 }
 
+/// A map keyed by numbers that are already hashes (`ItemNo`): the key is its own hash.
+pub type NoMap<K, V> = HashMap<K, V, std::hash::BuildHasherDefault<NoHasher>>;
+
+/// Hashes a `u64` that is already a hash to itself; anything else as [`StableHasher`] does.
+#[derive(Default)]
+pub struct NoHasher(u64);
+
+impl std::hash::Hasher for NoHasher {
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0 ^ b as u64).wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    fn write_u64(&mut self, n: u64) {
+        self.0 ^= n;
+    }
+    fn finish(&self) -> u64 {
+        self.0
+    }
+}
+
 /// FNV-1a over what a key's `Hash` writes, then a splitmix64 finish: the same for a key in
 /// every run of one compiler build, unlike `std`'s randomly keyed hasher.
 pub struct StableHasher(u64);
@@ -102,8 +123,8 @@ impl std::hash::Hasher for StableHasher {
 /// (std's), and adds its own apart.
 #[derive(Clone)]
 pub struct Interner<K> {
-    base: Arc<HashMap<ItemNo, K>>,
-    keys: Arc<HashMap<ItemNo, K>>,
+    base: Arc<NoMap<ItemNo, K>>,
+    keys: Arc<NoMap<ItemNo, K>>,
     nos: Arc<HashMap<K, ItemNo>>,
     base_nos: Arc<HashMap<K, ItemNo>>,
     /// Mixed into every number: a test that numbers read nothing renumbers with another.
@@ -180,7 +201,7 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
     }
     /// One holding every key of `parts`; a key has its one number in each.
     pub fn merged(parts: &[&Interner<K>]) -> Interner<K> {
-        let mut keys = HashMap::new();
+        let mut keys = NoMap::default();
         let mut nos = HashMap::new();
         for part in parts {
             for (n, k) in part.all() {

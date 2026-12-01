@@ -1017,10 +1017,16 @@ impl Decls {
     /// Whether a lookup may find impl `im`: no written impl replaces it, and its module is loaded
     /// or declares the type it is for, whose methods are found wherever it came from (R11.3.4).
     pub fn live(&self, im: &ImplDecl) -> bool {
-        let own = matches!(im.for_, Ty::Struct(s, ..) if self.s(s).module == im.module);
-        !im.replaced
-            && (own || self.seen(im.module))
-            && !matches!(im.for_, Ty::Struct(s, ..) if self.unseen_records.contains(&s))
+        if im.replaced {
+            return false;
+        }
+        match im.for_ {
+            Ty::Struct(s, ..) => {
+                (self.seen(im.module) || self.s(s).module == im.module)
+                    && (self.unseen_records.is_empty() || !self.unseen_records.contains(&s))
+            }
+            _ => self.seen(im.module),
+        }
     }
     /// The impls of `tr` a lookup may find, in order.
     pub fn trait_impls(&self, tr: TraitId) -> impl Iterator<Item = (ImplId, &ImplDecl)> + Clone {

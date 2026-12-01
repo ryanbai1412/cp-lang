@@ -1,7 +1,7 @@
 //! An arena a program's declarations extend without copying std's: std's entries are shared, and
 //! one the program changes is copied the first time it does. A copy of a layer shares its
 //! entries too, until one of the two writes them.
-use cpl_next_base::ids::{Interner, ItemId, ItemKey, ItemNo, Numbered};
+use cpl_next_base::ids::{Interner, ItemId, ItemKey, ItemNo, NoMap, Numbered};
 use std::collections::HashMap;
 use std::ops::{Index, IndexMut};
 use std::sync::Arc;
@@ -124,7 +124,7 @@ pub struct Keyed<I, T> {
     /// The layer's modules, in the order `by_place` puts their rows.
     places: Arc<[String]>,
     /// Each number's row.
-    pos: Arc<HashMap<u64, u32>>,
+    pos: Arc<NoMap<u64, u32>>,
     /// How many rows each item has: the next one's `at`.
     ats: Arc<HashMap<ItemId, u32>>,
     id: std::marker::PhantomData<I>,
@@ -318,13 +318,10 @@ impl<I: Numbered, T> Keyed<I, T> {
         self.row(i)
     }
     fn row(&self, i: I) -> usize {
-        let n = i.no().0;
-        assert!(
-            self.pos.contains_key(&n),
-            "{:?} has no row",
-            self.ids.get_key(i.no())
-        );
-        self.pos[&n] as usize
+        match self.pos.get(&i.no().0) {
+            Some(&r) => r as usize,
+            None => panic!("{:?} has no row", self.ids.get_key(i.no())),
+        }
     }
 }
 

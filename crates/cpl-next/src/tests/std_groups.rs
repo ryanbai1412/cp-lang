@@ -6,7 +6,7 @@ fn std_made_by_groups_is_std_made_whole() {
     let db = crate::tests::warm();
     let (mods, reads, records) = crate::front::std_reads(&db).unwrap();
     let groups = db.get::<StdComponents>(&()).unwrap();
-    let whole = cpl_next_decls::decls::read::prepare_read(&mods, &reads, &records);
+    let whole = cpl_next_decls::decls::read::prepare_read(&mods, &reads, &records, 0);
     let made = cpl_next_decls::decls::prepare_by_groups(&crate::front::DbStd(&db)).unwrap();
     assert!(groups.len() > 1);
     // What each declares, apart from the row it was built at.

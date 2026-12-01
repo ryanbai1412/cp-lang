@@ -215,9 +215,11 @@ impl Query for StdDecls {
     type Value = Shared<cpl_next_decls::decls::Prepared>;
     const NAME: &'static str = "std_decls";
     fn compute(db: &Db, _: &()) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
-        Ok(Shared(Arc::new(cpl_next_decls::decls::prepare_by_groups(
-            &DbStd(db),
-        )?)))
+        let (mods, reads, records) = std_reads(db)?;
+        let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
+        Ok(Shared(Arc::new(cpl_next_decls::decls::read::prepare_read(
+            &mods, &reads, &records, salt,
+        ))))
     }
 }
 
@@ -301,6 +303,12 @@ impl cpl_next_decls::decls::StdInputs for DbStd<'_> {
 /// Each std module of `db` and its `std_read`, in `StdModules` order.
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     let names = db.get::<StdIndexed>(&())?.names;
+    // Each module is read alone, so they are read side by side first.
+    std::thread::scope(|scope| {
+        for n in names.iter() {
+            scope.spawn(move || (db.get::<StdRead>(n), db.get::<StdRecords>(n)));
+        }
+    });
     let mods = (names.iter())
         .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p.module()))
         .collect::<Result<_, _>>()?;
