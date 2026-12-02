@@ -1,160 +1,227 @@
-# Debugging tools: requirements, prior art, design
+# Development-loop signals: design (v2)
 
-Steps 2–5 of the process; evidence and bug classes (A–H, episodes E1–E21) are in
-`evidence.md`. Status: proposal for Ryan's review; nothing here is built except T0.1.
+Status: proposal for review. Replaces the first draft (d2e669ab8). Evidence: `evidence.md`,
+`core-fixes.tsv`, `fixes.tsv`. Prior art read from sources: `prior-art.md`.
 
-## 0. Scope and method
+## 1. Goal and scope
 
-The goal is cheap bugs, not only debugging tools (Ryan, 2026-12-01). In its broadest form:
-**every signal the development loop gives (a test result, a diagnostic, a count, a log, a
-review, a status report to Ryan) must be true, complete, fast and pinpointed.** A bug is
-expensive exactly when some signal fails one of these:
+Every signal the development loop gives must be **true** (it describes the code and data we
+think it does), **complete** (a failure produces a signal), **fast** (it arrives while the
+change is still in our head) and **pinpointed** (it names the cause, not a symptom count).
 
-| Property | Fails as | Examples |
+Signals in scope: every compiler stage's output and diagnostics (syntax, decls, check, link,
+own, lower, opt, cpp, interp, engine), the case runner and its ledgers, xtask and its generated
+files, hooks, CI, the LSP, the debugger, stress/judge tools, and the reports agents write.
+Ownership is one client of this design, not its subject.
+
+For every failure class we take the cheapest strong remedy, in this order:
+1. **Prevent** it by construction (the wrong state can't be built).
+2. **Detect** it mechanically (a check fails, naming the class).
+3. **Explain** it fast (one command shows why).
+
+Non-goals: a profiler (perf stays with `--work` counters and `loopbench`), a GUI, a global
+logging dispatcher, compatibility with old tools.
+
+## 2. Failure classes and their remedies
+
+From `evidence.md` (21 session episodes, 74 hand-read core fixes, 1269 keyword-classified):
+
+| Class | Property | Remedy | Section |
+|---|---|---|---|
+| Artifact from other code/data/config (binary, std, generated file, cache, log, commit) | True | prevent: identity on every artifact, checked by every consumer | 3 |
+| Hand-synced ledgers and lists drift (14 of 74 core fixes) | True, Fast | prevent: derived files are regenerated, never edited; check by regeneration | 3.3 |
+| Non-idempotent generators, stale filters, duplicated lines | True | detect: generator laws tested (`--fix` twice is a no-op) | 3.3 |
+| Behaviour keyed on names or debug text (5 fixes) | True | prevent: typed flags; arch rule against `format!("{:?}")` in decisions | 8 |
+| Flaky rows (parallel splits, timeouts under load) | True | detect: rerun changed rows alone before reporting | 6 |
+| Wrong accepts, silent copies, skipped IR variants, rules without cases | Complete | detect: oracles (differential, dynamic ownership), copy accounting, exhaustive-match lint, coverage grid | 5 |
+| Fixpoint/cycle bugs, crashes | Complete | detect: IR verifier between stages, generated programs | 5 |
+| Slow loops: 4-5 min focused runs, arch errors at commit, CI-only C++ | Fast | budgets + result cache + checks in `xtask check` | 7 |
+| "818 rows worse", wrong error with no rule, unreduced crash | Pinpointed | origins, events, facts, grouping, reducer, bisect | 4, 6 |
+
+## 3. Identity (true signals)
+
+### 3.1 Model
+An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
+- `build`: hash of compiler + std sources (`cpl_cases::build_id`, exists).
+- `inputs`: hash of the artifact's own inputs (case file, std on disk, generator inputs).
+- `config`: hash of every option that changes output (stage, `--std`, `CPL_NEXT_FRONT`,
+  engine/C++, flags). Options are an enum the driver hashes, so adding one can't be forgotten.
+- `tree`: `git describe --always --dirty` plus the checkout root (worktree).
+
+### 3.2 Rules
+1. **Binaries** embed `build` and their checkout root; they refuse to run when either mismatches
+   (landed: `fresh.rs`). The LSP server does the same and reports its identity in
+   `serverInfo`.
+2. **One front door:** `cargo xtask run|cases|dump|reduce|bisect` builds what it uses first.
+   Long runs use frozen copies under `target/frozen/<build>/` (landed for cases).
+3. **Every report** (case summary, `xtask` output, CI shard log, an agent's progress report)
+   starts with the identity line. A number without one is not evidence.
+4. **Caches** are keyed by the full identity; a lookup with any field different misses. CI runs
+   1% of cached rows uncached and fails on a difference (detects cache bugs).
+5. **Run outputs** go to `target/runs/<build>-<config>/`, never `/tmp`; `xtask` prints the path.
+
+### 3.3 Derived files
+Every generated file (`status.tsv`, `std-unchecked.tsv`, `surface.tsv`, `forms.toml`,
+`STATUS.md`, baselines) is listed in `plan/next/derived.toml` with its generator. Rules:
+- First line: `# derived by <cmd> from <inputs-hash>; do not edit`.
+- `cargo xtask arch` regenerates each in memory and fails on a difference, naming the
+  generator to run. Hand-edits and stale files are therefore impossible to land.
+- Each generator has two law tests: running it twice changes nothing; its output is
+  independent of hash order and thread count.
+- Ledgers that record *judgement* (wrong-verdict lists, debt) are not derived; they are keyed
+  by case id and checked for duplicates and expiry (exists: `ledger.expiry`).
+
+## 4. Seeing decisions (pinpointed signals)
+
+### 4.1 Diagnostic origins (landed, 2166c1eb7)
+Every `Msg` records the compiler `file:line` that made it (`#[track_caller]`), shown by
+`--log diag` and stored in case results. Add `--stop-at E0302[@file:line]`: the driver passes a
+flag in the stage context and the stage panics at that diagnostic's creation, giving a
+backtrace (rustc's `-Z treat-err-as-bug`).
+
+### 4.2 Events
+**API** (in `cpl-next-base::log`, no dependencies):
+```rust
+pub struct Log<'a>(Option<&'a dyn Sink>);           // None: every call is one branch
+pub trait Sink: Sync { fn on(&self, t: Topic, l: Level) -> bool; fn emit(&self, e: &Event); }
+pub struct Event<'a> { pub topic: Topic, pub level: Level, pub item: Option<&'a str>,
+                       pub span: Option<Span>, pub what: &'static str,
+                       pub fields: &'a [(&'static str, Val<'a>)], pub origin: Origin }
+```
+Stages take `Log` from their context and call `log.ev(topic, level, "lend born", &[...])` and
+`let _g = log.enter(topic, item)` for nesting. `Topic` is a `&'static str` from a registry
+(`plan/next/topics.toml`: stage, area, one-line meaning); an arch check rejects unregistered
+topics. Stages never read filters, print or install anything (arch.purity, extended to ban
+`eprintln!`/`dbg!` in stage crates).
+
+**Why not `tracing` in stages:** its dispatcher is global state (forbidden in stages), its
+callsite filter cache is process-wide, and memoized queries would log only on first compute.
+The explicit handle is testable (a test passes a `Vec` sink and asserts on events). The driver
+may forward events to `tracing` for the LSP.
+
+**Queries and caching:** a memoized answer emits nothing. When a filter selects a query key,
+the driver computes that key in a forked `Db` with memo bypass for the selected keys, so the
+log is complete for what you asked about and normal runs pay nothing. Events never feed
+answers (a test runs the suite with a sink that records everything and compares answers).
+
+**Parallelism:** events are buffered per task and flushed in item order, so logs are
+deterministic; `--log-threads` adds task ids.
+
+**Filters** (rustc's lesson: by item/query, not just module):
+`--log <topic>[=<level>][@<item-regex>]`, repeatable. Examples: `--log own=debug@Heap.pop`,
+`--log check.unify=trace@main`, `--log link.instance@^List<`. Output: indented text, or
+`--log-json` JSON lines whose first line is the identity and schema `cpl-log/1`.
+
+### 4.3 Stage dumps
+`cargo xtask dump FILE --item f [--stage S | --after-all] [--diff]` prints `f` after each
+stage (Go `GOSSAFUNC`, LLVM `-print-after-all -filter-print-funcs`). `--diff` shows only what
+each stage changed. The IR verifier runs between every pair of stages in debug builds and in
+every `xtask` run (exists, 152149266); a failure names the stage that broke the invariant.
+
+### 4.4 Facts
+Each analysis returns its decisions as data through a separate on-demand query
+(`check_facts`, `own_facts`, `link_facts`, `lower_facts`) that runs the same code with a
+recording `Record` implementation; the normal path uses a no-op one, so facts can't drift
+from behaviour. Schema `cpl-facts/1`, per item:
+- check: type of each expression and binding, each inference step's source.
+- own: each lend (born/dies, sources, kind), live set per statement, argument modes, writes and
+  conflicts, moves, and the rule that decided each error.
+- link: instances and why each was made; closure sets.
+- lower: every copy, move and drop inserted, with its reason.
+Cases may assert on facts: `//# copies: 0`, `//# facts own: xs lent 3..5`. Silent copies then
+fail a case instead of passing.
+
+## 5. Oracles (complete signals)
+
+1. **Differential backends:** interp, engine and C++ must agree on output and traps (exists in
+   the runner); disagreements are their own status.
+2. **Dynamic ownership oracle** (Miri's model): the reference interpreter, in `--check-own`
+   mode, tracks per-place lend and move state and traps on a write through a live read lend,
+   a read after move, or a lend that outlives its source. A program the checker accepts and the
+   oracle traps on is a wrong accept, found mechanically.
+3. **Copy accounting:** the interpreter counts deep copies; a case's `//# copies:` must match.
+4. **Generator:** `xtask gen own --rule R05.7 --n 500` builds small programs over the
+   rule × value-kind × context grid and runs checker vs oracle. Background or CI only.
+5. **Coverage grid:** every spec rule × kind × context cell has a case; `xtask arch` fails on
+   an empty cell. Same pattern for other chapters as they are gridded.
+6. **Exhaustiveness:** an arch lint rejects `_ =>` arms on IR enums in stage crates, so a new
+   variant can't be skipped silently.
+
+## 6. Triage (pinpointed reports)
+
+- Each case result records verdict, code, origin, first std site and identity.
+- `xtask cases --diff` groups changed rows by (old → new verdict, code, origin, std site),
+  largest group first: "600 of 818: E0602 from own/check/keep.rs:212 at std/list.cp:308".
+- Rows that changed are rerun alone, serially, before the report; rows that differ are marked
+  flaky and reported separately, never mixed into regressions.
+- `xtask reduce CASE --keep '<predicate>'` deletes statements/items/expressions while the
+  predicate (same verdict and origin, oracle trap, backend mismatch) holds.
+- `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
+  lowering/opt after the N-th transform to find the one that breaks output (opt-bisect-limit).
+
+## 7. Budgets (fast signals)
+
+| Loop | Budget | How |
 |---|---|---|
-| True | the signal is wrong | stale binary or generated file; flaky row; blessed baseline; fallback that hides an error; case passing for the wrong reason; a report quoting an old run |
-| Complete | no signal at all | wrong accept; silent copy; a pass skipping IR variants; a rule with no case; an untested path |
-| Fast | the signal comes late | 5-min focused run; arch errors only at commit; C++ only in CI |
-| Pinpointed | the signal is vague | "818 rows worse"; an error not naming its checker rule; a crash without a reduced program |
+| `cpl-next FILE --check`, one small file | < 300 ms | existing work; S0 |
+| Same with `--log`/`--explain` on one item | < 2 s | memo bypass only for selected keys |
+| `xtask run` after a one-line stage edit | < 15 s | incremental build |
+| Focused front-end run (~300 cases) | < 60 s; cached rerun < 10 s | result cache keyed by identity |
+| `xtask check` incl. arch | < 60 s | arch moves into check |
+| Reduce, bisect | < 5 min, background | frozen binaries |
+| Generator / full suites | CI or background | never waited on |
+`loopbench` records each budget; going over one is a status row like any other.
 
-The search covers every signal source: the compiler (diagnostics, IR, outputs), the case
-runner and status ledger, CI, hooks and arch checks, generated docs, and Devin's own reports.
-For each source and property, in order of preference:
+## 8. Guardrails (so the system can't decay)
 
-1. **Prevent:** make the failure unrepresentable (identity on every artifact; one front door
-   that builds before it runs; lowering may only copy what the program wrote; exhaustive
-   matches over IR variants).
-2. **Detect:** a mechanical check catches it at once (IR verifier, dynamic ownership oracle,
-   copy counts in cases, rerun-alone triage, arch rules).
-3. **Explain:** a tool gets from symptom to root cause in one or two commands (events and
-   `--log`, diagnostic origins, facts, per-fn stage view, reducer).
+Each is an arch or test check, named in `plan/next/checks.toml`:
+- Stage crates: no print/env/IO/global state (extend arch.purity to print macros).
+- Every topic registered; every derived file listed and regenerated by arch.
+- Every generator has idempotence and order-independence tests.
+- No IR `_ =>` arms in stage crates; no decisions from `{:?}` text or name prefixes.
+- Every artifact writer goes through one `artifact::write` that adds the header.
+- Every case-runner report and xtask summary prints the identity (test on output).
+- Facts and events can't change answers (equivalence test).
+- Every fixed bug adds an `evidence.md` row (class, property, how found, time, remedy level);
+  a monthly review turns any class seen 3+ times into a new prevent/detect check.
 
-The search does not end with this doc. `evidence.md` is a living log: every bug fixed adds a
-row (what happened, failed property, how found, cost, what would have prevented it). A
-recurring failure gets a guardrail at the highest level that applies, and the list here grows.
+## 9. Replay against history
 
-## 1. Requirements
-
-Per class, the question that must be answerable, and how fast.
-
-| Class | Question | Requirement |
+| Episode | Before | With this design |
 |---|---|---|
-| A stale artifact | "Is this result from the code I think?" | Prevent. R1: no result can come from a mismatched build, generated file, cache or config without a refusal; every reported number names its build. |
-| B wrong verdict | "Which rule fired, on what state?" | Explain. R2: for one file and one stage, show the stage's decisions and the compiler source line of every diagnostic, without editing the compiler; under 5 s. |
-| C wrong accept | "What unsound program does the checker accept?" | Detect. R3: an oracle independent of the checker flags accepted programs that alias or use-after-move at run time; generated programs feed it. |
-| D silent wrong output | "Did the program do work it didn't write?" | Prevent + detect. R4: copies, clones, moves and drops per site are countable and asserted by cases. |
-| E crash / invariant | "What is the smallest program, and where?" | Detect + explain. R5: a panic or verifier failure prints the stage, fn and IR around it; a reducer shrinks a failing case automatically. |
-| F at scale | "How many causes behind these 800 rows?" | R6: any status diff groups rows by (code, emitting rule, std site) with counts and one example each. |
-| G nondeterminism | "Is this regression real?" | R7: the runner reruns suspicious rows alone before reporting them. |
-| all | — | R8: stage purity stays (no IO/env/global state in stages); tools cost nothing when off; every tool has a test and is reachable through `xtask` or the binary's flags. |
+| Stale `target/debug/cpl-next` after `cargo build -p cpl-next` | 15 min | refused at start (landed) |
+| Stale reference interpreter in runner | ~30 min | runner freezes both from one build (landed) |
+| Std read index silently copying (`r.len` prints stale 2) | hours | `//# copies: 0` case fails; `own_facts` shows the copy and its reason |
+| 985 false errors from coarse liveness | ~1 h of `eprintln!` | `xtask cases --diff` → one group; `--log own=debug@f` shows the lend's live range |
+| "818 rows worse" | manual grouping | `--diff` groups by origin and std site |
+| 24 wrong accepts invisible until old checker off | unknown | `--check-own` oracle traps on each; generator finds new ones |
+| Flaky split rows reported as regressions | repeated reruns | rerun-alone marks them flaky |
+| Lambda sets read from debug text (7f8ac4252) | bug in prod | arch lint rejects `{:?}`-based decisions |
+| Closure-set round cap (70fd9586e) | silent truncation | verifier + generated recursive programs |
+| `--fix` unstable (953fd12ab, 064f3f650) | churn commits | generator law test fails |
+| Ledger hand-syncs (14 commits) | a commit per fix | derived files regenerate; judgement ledgers keyed and checked |
+| Arch violations found at commit | late rework | arch runs in `xtask check` |
+| Wrong E0302 from unknown rule | grep for message | `--log diag` origin (landed) |
+Gaps the replay leaves: performance regressions (left to `loopbench`), and semantic
+spec mistakes, which only review and cases catch.
 
-## 2. Prior art
+## 10. Versioning and failure behaviour
 
-- **rustc:** `tracing` with `RUSTC_LOG=rustc_borrowck=debug`, `#[instrument]` spans;
-  `-Z track-diagnostics` prints the compiler line that emitted each error; `-Z dump-mir=f` per
-  pass; `-Z nll-facts` dumps borrowck's input facts, which Polonius checks independently;
-  `-Z treat-err-as-bug` panics at the Nth error for a backtrace. Note: under the query system a
-  cached query emits no logs, so tracing a query means forcing it.
-- **Go:** `GOSSAFUNC=f` writes one HTML page with f after every SSA pass, side by side.
-- **GHC:** `-ddump-tc-trace`, `-ddump-simpl`, one flag per pass, to files with `-ddump-to-file`.
-- **LLVM:** `-debug-only=<pass>`, `-print-after-all`, `opt-bisect-limit` to bisect passes;
-  `llvm-reduce` / C-Reduce / creduce for test reduction.
-- **Miri:** an interpreter that checks Rust's aliasing model (Stacked/Tree Borrows) at run
-  time; it is how Rust finds unsoundness in accepted code. Our reference interpreter can play
-  the same role (R3).
-- **Csmith / YARPGen:** random program generators for differential testing.
-- **Bazel/Nix:** content-addressed artifacts; an output is named by the hash of its inputs, so
-  staleness is unrepresentable (R1).
+- Schemas `cpl-id/1`, `cpl-log/1`, `cpl-facts/1`, `cpl-result/1`: fields may be added; any
+  removal or meaning change bumps the major; readers reject an unknown major with a message.
+- A tool that can't establish identity (no git, unknown root) says so in the identity line and
+  never silently reuses caches.
+- Logging and facts are compiled into release builds (off by default, one branch each), so a
+  user's bug report can include `--log-json`.
 
-## 3. Functionality
+## 11. Build order
 
-T0 identity (class A)
-- T0.1 `target/<profile>/cpl-next` refuses when stale; `cargo xtask run ARGS`. Built (1d1ff7029).
-- T0.2 Every artifact carries an identity = hash(sources it reads, config that changes it):
-  binaries, generated files (`status.tsv`, `std-unchecked.tsv`, baselines), cached case
-  results, frozen copies. Consumers refuse a mismatch; `xtask` regenerates.
-- T0.3 Every report (runner summary, `--std-modules`, xtask output) prints its identity and
-  config (`CPL_NEXT_FRONT`, flags), and `git describe --dirty`.
-- T0.4 A test per artifact kind that a mismatched one is refused (`suite.declared` style check
-  that every artifact kind has one).
-
-T1 seeing decisions (classes B, E)
-- T1.1 Events: stages emit structured events (topic, fn, site, fields) to an explicit sink.
-- T1.2 `--log TOPIC[=level],..` on `cpl-next`/`cpl-harness`, text or `--log-json`; `xtask cases
-  X --log own` attaches the log to one case's report.
-- T1.3 Track diagnostics: each diagnostic records the compiler file:line and rule that made it
-  (`#[track_caller]` on the diagnostic constructors); shown under `--log diag`.
-- T1.4 Facts: `own::check` returns per-statement facts (live lends and their sources, each
-  argument's mode, moves) as data; `--dump-own` prints them; unit tests assert on them.
-- T1.5 Per-fn stage view: `cpl-next FILE --fn NAME --stages html` writes one page with the fn
-  after each stage (GOSSAFUNC), temporaries labelled with their origin.
-- T1.6 Panics and verifier failures print stage, fn and the IR around the site.
-
-T2 oracles (classes C, D)
-- T2.1 Dynamic ownership oracle in the reference interpreter: every lend records its source
-  place and liveness; a write to a lent source, a use after move, or a read of a dropped value
-  traps with a distinct verdict (`oracle-alias`). A case the checker accepts that traps there
-  is a wrong accept, reported by the runner.
-- T2.2 Program generator for ownership: enumerates the rule × kind × context grid and random
-  compositions (closures, generators, holders, loops); each program runs checker + oracle;
-  disagreements are minimised (T3.1) and saved as cases.
-- T2.3 Copy accounting: lowering counts copies/clones/moves/drops per site; `// copies:` in
-  cases asserts them; `--log own.lower` lists them.
-
-T3 triage (classes E, F, G)
-- T3.1 `xtask reduce CASE --keep VERDICT`: delta-debugging over statements, expressions and std
-  items until the verdict changes; output is a new case.
-- T3.2 `xtask cases` groups worse rows by (code, emitting rule from T1.3, std site) with counts
-  and one example; `--group` on any status diff.
-- T3.3 The runner reruns timeouts and splits alone before reporting them (R7).
-- T3.4 Focused runs under 1 min: results cached by (case hash, build identity, std hash);
-  check-only cases skip execution.
-
-## 4. Design
-
-- **Sink, not globals.** Purity forbids a global dispatcher (`tracing`'s default). Stages take
-  `&dyn Sink` (in `cpl-next-base`), with `Sink::on(topic) -> bool` checked before building an
-  event, so off costs one branch. Events are plain data (`Event { topic, level, fn, site,
-  fields: Vec<(&'static str, String)> }`). The driver owns the sink: it filters, formats text
-  or JSON, and can adapt to `tracing` for the LSP later. Rule: stages may write to a sink,
-  never read it; an arch check enforces that sink calls never feed a value back.
-- **Queries and caching.** A cached answer emits nothing. `--log` marks the logged topics'
-  queries as forced for that run (the driver's db already keys by input; logging runs bypass
-  the cache for them). The same applies to the LSP.
-- **Diagnostics carry origin.** `Msg` gets `origin: &'static Location` filled by
-  `#[track_caller]` constructors; printing it is driver policy. Cheap, always on.
-- **Facts are outputs.** `own::check` returns `(errors, facts)` where facts are built only
-  when asked (a flag in the query key), so default runs pay nothing.
-- **Identity everywhere.** `cpl_cases::build_id` becomes the one identity function; generated
-  files get a header line `# built-from: <id> config: <..>`; `xtask` checks headers.
-- **Oracle stays independent.** The dynamic oracle lives in `cpl-next-interp` and reads only
-  IR semantics (places, lends, moves as lowered), never `own::check`'s facts, so it can catch
-  the checker.
-
-## 5. Validation: replaying past episodes
-
-| Episode | Before | With the tools |
-|---|---|---|
-| E1 stale binary | ~10 probes, 15 min | refusal on first run (T0.1) |
-| E2 stale oracle | 1.5 h, wrong reports | refusal (built) + identity in every report (T0.3) |
-| E4/E5 other-worktree binary | `strings`, CI | refusal: identity names checkout (T0.2) |
-| E7 view arg skipped | dump-ir, read code, 20 min | `--log own.args` shows `view s` taken as read for an owning param; or T2.1 traps on it |
-| E8 generator target | IR by hand, 30 min | `--dump-own` facts show `xs` not lent at the push |
-| E9 closure holes | adversarial thought, hours | T2.2 generates the callback-pushes-while-iterating shape; T2.1 traps |
-| E10 985 rejects | 2 h triage | T3.2: a handful of groups with an example each |
-| E13/E14 wrong E0608 | IR dump, 15–30 min | T1.3 names the rule line; T1.5 shows the temp's origin |
-| E16 silent copy | latent for weeks | T2.3 counts the copy; T2.1 sees stale read is not aliasing, but the copy count fails the case |
-| E17 crashes | open | T1.6 context + T3.1 reduced case |
-| E20 splits | 1 h | T3.3 |
-| E21 std at scale | days | T3.2 groups + T1.3 |
-
-Every episode drops to one or two commands except E16, which needs copy assertions written in
-cases; that is a coverage job, recorded in p1.7's grid.
-
-## 6. Order
-
-1. T0.2–T0.4 identity everywhere (half a day).
-2. T1.1–T1.3 sink, `--log`, track diagnostics; T1.4 own facts (a day).
-3. T3.2–T3.3 grouping and rerun-alone (half a day).
-4. T2.1 dynamic oracle, then T2.2 generator, inside p1.7's soundness step (2–3 days).
-5. T3.1 reducer, T1.5 stage HTML, T1.6, T3.4 (later, by measured need).
+Already landed: stale-binary refusal + `xtask run`, run identity, diagnostic origins.
+1. Identity on derived files and caches; arch regeneration check; generator law tests (½ day).
+2. `Log` API, topic registry, driver filters, memo bypass, `--stop-at` (1 day).
+3. `xtask dump --after-all --diff`; IR-arm lint (½ day).
+4. Triage: result rows with origin, `--diff` grouping, rerun-alone, result cache (1 day).
+5. Facts queries for own and lower, `//# copies:` (1 day, with p1.7).
+6. Dynamic ownership oracle, generator, coverage grid (2-3 days, p1.7 soundness).
+7. Reducer and bisect (1 day).
+Each lands with its tests and guardrail checks, and its replay row is verified for real.
