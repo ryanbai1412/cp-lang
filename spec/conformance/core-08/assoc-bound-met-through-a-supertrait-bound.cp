@@ -9,7 +9,7 @@ trait Sub<T>: Base<T>:
 
 trait Holds:
     type Out: Base<Int>
-    fn out(self) -> Self.Out
+    fn out(var self) -> Self.Out
 
 struct A(x: Int)
 
@@ -23,7 +23,7 @@ struct W<S>(s: S)
 
 impl Holds for W<S: Sub<Int>>:
     type Out = S
-    fn out(self) -> S = s
+    fn out(var self) -> S = s
 
 fn total<T: Holds>(t: T) -> Int = t.out().n()
 

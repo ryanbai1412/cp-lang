@@ -5,7 +5,7 @@ trait Nx<V>:
     type Arc: Show
     fn out(self, u: V) -> yields Self.Arc
 struct H<V: Domain, A: Show>(xs: List<A>):
-    fn only(self, keep: V -> Bool = v => true) -> S<V, Self> = S(self, keep)
+    fn only(var self, var keep: V -> Bool = v => true) -> S<V, Self> = S(self, keep)
 impl Nx<V> for H<V, A: Show>:
     type Arc = A
     fn out(self, u: V) -> yields A:

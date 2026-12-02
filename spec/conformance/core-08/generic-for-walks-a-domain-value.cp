@@ -6,7 +6,7 @@ fn walk<A: Seq<T>, T>(a: A) -> Int:
     var n = 0
     for x in a: n += 1
     n
-fn last<A: Seq<T>, T>(a: A) -> T:
+fn last<A: Seq<T>, T>(a: A) -> lends T:
     var y = a.first!
     for x in a: y = x
     y

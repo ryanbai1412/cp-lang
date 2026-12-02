@@ -7,7 +7,7 @@
 trait Walk<T>:
     type Cut: Walk<T> = Wrap<Self, T>
     fn get(self) -> T
-    fn cut(self) -> Self.Cut = Wrap(self)
+    fn cut(var self) -> Self.Cut = Wrap(self)
 struct Wrap<S, T>(src: S)
 impl Walk<T> for Wrap<S: Walk<T>, T>:
     fn get(self) -> T = src.get()

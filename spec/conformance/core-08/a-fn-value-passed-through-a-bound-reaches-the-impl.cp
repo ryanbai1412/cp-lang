@@ -4,11 +4,11 @@
 // the impl stores in its result keeps the fn values it was built over.
 struct Act<T>(f: T -> T, m: Monoid<T>)
 trait Mk<T>:
-    fn mk(self, over: Monoid<T>, twice: Bool) -> Act<T>
+    fn mk(self, var over: Monoid<T>, twice: Bool) -> Act<T>
     fn run(self, g: T -> T, x: T) -> T = g(x)
 struct K
 impl<T> Mk<T> for K:
-    fn mk(self, over: Monoid<T>, twice: Bool) -> Act<T> where T: Add:
+    fn mk(self, var over: Monoid<T>, twice: Bool) -> Act<T> where T: Add:
         if twice: return Act(x => x + x, over)
         Act(x => x, over)
 fn of<A: Mk<Int>>(a: A, twice: Bool) -> Act<Int> = a.mk(Monoid<Int>.of(+), twice)

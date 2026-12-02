@@ -3,10 +3,10 @@
 // An omitted `m: M = Wrap()` binds `M` from its default before the bounds are checked, so a later bound may name `M.Fold` (decision 469).
 trait Fo<T>:
     type Fold = ?T
-    fn lift(self, x: T) -> Self.Fold
+    fn lift(self, var x: T) -> Self.Fold
 struct Wrap()
 impl<T> Fo<T> for Wrap:
-    fn lift(self, x: T) -> ?T = Some(x)
+    fn lift(self, var x: T) -> ?T = Some(x)
 trait Takes<X>:
     fn take(self, x: X) -> Int
 struct Unwrap()

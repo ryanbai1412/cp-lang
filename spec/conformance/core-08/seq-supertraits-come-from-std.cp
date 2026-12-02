@@ -4,7 +4,7 @@
 // `trait Indexed` and `trait Positional` declare, the same chain a user trait's supers give.
 fn count<S: Sized>(s: S) -> Int = s.len
 fn total<S: Seq<Int>>(s: S) -> Int = s.sum()
-fn second<P: Positional<T>, T>(p: P) -> T = p.nth(1)
+fn second<P: Positional<T>, T>(p: P) -> lends T = p.nth(1)
 fn via<S: Indexed<Int, Int>>(s: S) -> (Int, Int, Int) = (count(s), total(s), second(s))
 let (n, t, b) = via([1, 2, 3])
 print(n, t, b)

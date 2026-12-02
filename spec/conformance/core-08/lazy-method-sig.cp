@@ -8,7 +8,7 @@ trait Extra:
 struct Holder<T>:
     x: T
 
-    pub fn get(self) -> T = x
+    pub fn get(self) -> lends T = x
     pub fn unused(self, e: Extra) -> Int = e.tag()
 
 let h = Holder<Int>(7)

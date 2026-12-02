@@ -12,7 +12,7 @@ struct Within<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<S>):
     pub fn items(self) -> yields (D, T):
         for i in D: yield (i, store.get(v, i))
 impl<S: Versioned<D, T>, D: Domain, T> Version<S>:
-    pub fn within(self, store: S) -> lends Within<S, D, T> = Within(store, self)
+    pub fn within(self, var store: S) -> lends Within<S, D, T> = Within(store, self)
 domain E = 0..3
 let a = Arr<E>([E] e => e.ord + 1)
 for (i, x) in Version<Arr<E>>(10).within(a).items(): print(i.ord, x)

@@ -14,7 +14,7 @@ impl<S: Versioned<D, T>, D: Domain, T> VersionWithin<S, D, T>:
         for i in D:
             yield (i, self.store.get(self.v, i))
 impl<S: Versioned<D, T>, D: Domain, T> Version<S>:
-    fn within(self, store: S) -> VersionWithin<S, D, T> = VersionWithin(store, self)
+    fn within(self, var store: S) -> VersionWithin<S, D, T> = VersionWithin(store, self)
 domain E = 0..3
 let a = Arr<E>([E] e => e.ord + 1)
 let v = Version<Arr<E>>(10)
