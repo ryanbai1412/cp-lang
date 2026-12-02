@@ -1,12 +1,11 @@
-// expect: ok, output "1 2\n2"
+// expect: E0602
 // rule: 05.3.5
-// A field pushed to before it is set again still has its old value under `old`; a move would see the push.
-// copies: 1
+// `old` lends the field (R05.3.5), so pushing to it while `old` is used after is an error.
 struct S:
     var ks: List<Int>
 fn grow(mut s: S):
     let old = s.ks
-    for i in 0..2: s.ks.push(i)
+    for i in 0..2: s.ks.push(i) // <- here
     s.ks = [old.len]
     print(old)
 var s = S(ks: [1, 2])

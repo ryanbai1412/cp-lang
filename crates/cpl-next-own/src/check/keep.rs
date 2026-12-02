@@ -512,9 +512,11 @@ impl<'a> Keep<'a> {
         }
         match &e.kind {
             // A parameter slot of a returned struct holds what the parameter holds.
+            // A heap read of a read parameter is a lend of it: no silent copy (R05.3.5).
+            EK::Copy(p) if self.read_root(p) => self.view(p),
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.held(p),
             // A whole binding passed on moves (or re-lends) what it holds.
-            EK::Pass(p @ Place::Local(..), ..) => self.held(p),
+            EK::Pass(p @ Place::Local(..), ..) if !self.read_root(p) => self.held(p),
             EK::Pass(p, ..) | EK::AddrOf(p) => self.view(p),
             EK::MakeStruct(xs) => xs.iter().flat_map(|x| self.value(x)).collect(),
             // A closure's lent capture points at the captured variable.
@@ -647,6 +649,11 @@ impl<'a> Keep<'a> {
         self.walks.push(w);
         self.turns(&scoped, |k| k.inner(body));
         self.walks.pop();
+    }
+    /// Whether `p` is reached through a read parameter.
+    fn read_root(&self, p: &Place<Ty>) -> bool {
+        matches!(root(self.b, p), Some(Var::Local(t))
+            if self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Read))
     }
     /// Whether `p` is reached through a parameter the caller lends rather than gives.
     fn lent_root(&self, p: &Place<Ty>) -> bool {
