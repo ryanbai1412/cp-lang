@@ -3195,10 +3195,15 @@ core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	check	next	pass
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	canonical	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	engine	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	interp	pass	
+core-05/a-copied-closure-holder-cannot-outlive-its-capture.cp	check	next	pass	E0603: `mk` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	check	next	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	canonical	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	engine	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	interp	pass	
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	check	next	pass	
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	canonical	pass	
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	engine	pass	
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	interp	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	check	next	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	canonical	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	engine	pass	
@@ -3253,6 +3258,10 @@ core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	check	next	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	canonical	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	engine	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	interp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	check	next	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	canonical	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	engine	pass	
@@ -14299,7 +14308,10 @@ std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:730:20: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
+std-lazy/lazy-treap-splice-back-empty.cp	check	next	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	run	canonical	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	run	engine	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	run	interp	pass	
 std-lazy/lazytreap-bodies.cp	check	next	pass	
 std-lazy/lazytreap-bodies.cp	run	canonical	pass	
 std-lazy/lazytreap-bodies.cp	run	engine	pass	
@@ -17977,10 +17989,7 @@ std-tree/dfs-tree.cp	check	next	pass
 std-tree/dfs-tree.cp	run	canonical	pass	
 std-tree/dfs-tree.cp	run	engine	pass	
 std-tree/dfs-tree.cp	run	interp	pass	
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	pass	
-std-tree/euler-tour-trees-match-a-brute-forest.cp	run	canonical	pass	
-std-tree/euler-tour-trees-match-a-brute-forest.cp	run	engine	pass	
-std-tree/euler-tour-trees-match-a-brute-forest.cp	run	interp	pass	
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	timeout	the interpreter passed 10 s
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	

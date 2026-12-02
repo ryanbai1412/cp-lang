@@ -610,6 +610,7 @@ core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	43	3	
 core-05/a-closure-lending-a-heap-local-copies.cp	34	2	34
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	50	3	50
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	29	1	29
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	29	1	29
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	38	2	38
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	42	2	42
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	29	1	29
@@ -622,6 +623,7 @@ core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	40	2	40
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	43	3	43
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	39	2	39
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	50	2	50
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	35	2	35
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	40	2	40
 core-05/a-turns-lends-end-in-a-fn.cp	73	4	73
 core-05/a-turns-lends-end-with-the-turn.cp	38	3	38
@@ -719,7 +721,9 @@ core-05/file-body-var-holds-lent.cp	74	2	74
 core-05/fn-field-call-changes-nothing.cp	36	4	36
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	38	2	38
 core-05/fn-var-binding-a-global-lends.cp	53	2	53
+core-05/generator-holds-lent-arg.cp	39	2	39
 core-05/generator-lend-ends-at-last-use.cp	40	2	40
+core-05/generator-value-lends-its-argument.cp	34	2	34
 core-05/generic-result-at-plain-type-lends-nothing.cp	34	2	34
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	42	2	42
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	37	2	37
@@ -2160,6 +2164,7 @@ std-lazy/lazy-treap-insert-at-ends.cp	67	3	67
 std-lazy/lazy-treap-insert-sorted-dups.cp	67	3	67
 std-lazy/lazy-treap-reverse-matches-brute.cp	101	3	101
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	89	3	89
+std-lazy/lazy-treap-splice-back-empty.cp	75	3	75
 std-lazy/lazytreap-bodies.cp	103	4	103
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	164	5	164
 std-lazy/rope-matches-brute.cp	150	4	150
@@ -2614,6 +2619,7 @@ std-seq/chain-1.cp	42	2	42
 std-seq/chain-head-runs-once.cp	87	3	87
 std-seq/chunks-on-generic-indexed.cp	65	2	65
 std-seq/chunks-uneven-and-empty.cp	65	2	65
+std-seq/chunks-view-lends-its-source.cp	47	2	47
 std-seq/collect-1.cp	45	2	45
 std-seq/compose-empty.cp	49	2	49
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	71	6	71
@@ -2635,6 +2641,7 @@ std-seq/first-last-across-containers.cp	70	4	70
 std-seq/first-of-seq-and-empty.cp	44	2	44
 std-seq/first_true-1.cp	41	1	41
 std-seq/flat-map-keeps-closure-element.cp	97	5	97
+std-seq/flat-map-view-lends-its-source.cp	36	2	36
 std-seq/flat_map-1.cp	48	2	48
 std-seq/flatten-and-fold-methods.cp	70	4	70
 std-seq/group-by-euclidean-keys-ascending.cp	71	3	71
@@ -2685,7 +2692,9 @@ std-seq/next-permutation-ties.cp	50	2	50
 std-seq/next-smaller-by-desc-domain-values.cp	86	4	86
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	87	4	87
 std-seq/pairs-all-and-count-default.cp	79	4	79
+std-seq/pairs-method-view-lends-its-source.cp	40	2	40
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	95	5	95
+std-seq/pairs-view-lends-its-source.cp	40	2	40
 std-seq/partition-empty-and-all-kept.cp	46	2	46
 std-seq/perm-cycles-fixed-points.cp	67	4	67
 std-seq/perm-cycles-rejects-non-permutation.cp	66	4	66
@@ -2814,6 +2823,7 @@ std-seq/swap-at-same-key.cp	39	2	39
 std-seq/take-drop-drop-last-clamped.cp	65	4	65
 std-seq/take-last-k.cp	66	2	66
 std-seq/take-last-past-len.cp	61	2	61
+std-seq/take-while-view-lends-its-source.cp	36	2	36
 std-seq/take_while-1.cp	44	2	44
 std-seq/tally-unseen-reads-zero.cp	101	3	101
 std-seq/valleys-match-brute.cp	94	5	94
@@ -2822,6 +2832,7 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	56	2	56
 std-seq/windows-k-at-and-past-len.cp	59	3	59
 std-seq/windows-longer-than-list.cp	56	2	56
 std-seq/windows-of-empty.cp	53	3	53
+std-seq/windows-view-lends-its-source.cp	47	2	47
 std-seq/wrong-way-check-allows-constant-predicates.cp	101	7	101
 std-seq/yields-method-and-argmin-take-their-types.cp	69	3	69
 std-seq/zip-exact-mixed-element-types.cp	46	2	46
