@@ -1136,7 +1136,7 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
     /// traps: when both `a` and `fill` are given
     /// example: `SegTree2D<0..3, 0..3, Int>(+, fill: 1).all == 9`
     /// trap: `domain R = 0..2; let g: [R, R]Int = 1; SegTree2D<R, R, Int>(+, a: g, fill: 1)`
-    pub fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T>:
+    pub fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T> where T: Clone:
         let m = Monoid<T>.of(op)
         let (h, w) = (R.count, C.count)
         var g = SegTree2D<R, C, T>(m, List.filled(4 * h * w, m.id))
