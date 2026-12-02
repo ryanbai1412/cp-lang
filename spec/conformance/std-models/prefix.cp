@@ -13,7 +13,7 @@
 // Reads `seed n`; prints the first op that differs.
 use std.rand.{Rng}
 use std.seq.{span}
-use std.prefix.{ArithDiff, SweepAdd, prefix_fold}
+use std.prefix.{ArithDiff, FillOrder, SweepAdd, prefix_fold}
 domain D = 0..12
 let m = 12
 
