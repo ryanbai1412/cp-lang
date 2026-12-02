@@ -529,8 +529,9 @@ impl<'a> Keep<'a> {
             // A heap read of a parameter the caller lends is a lend of it: no silent copy (R05.3.5).
             EK::Copy(p) if self.lent_root(p) => self.view(p),
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.held(p),
-            // A tuple part of `(a, b) = (b, a)` is copied before any place is written (R01.6.4):
-            // read from a `mut` parameter it is owned, which is how `swap` moves.
+            // What `p op= e` or `(a, b) = (b, a)` reads is copied before any place is written
+            // (R01.6.4): owned, unless a read lend's no-silent-copy rule applies (R05.3.5).
+            EK::Pass(p, false, _) if self.copy_of(p) => self.copied(p),
             EK::Pass(p @ Place::Local(..), false, _) if self.mut_root(p) => self.held(p),
             // A whole binding passed on moves (or re-lends) what it holds; top-level code's
             // globals are its locals.
@@ -673,6 +674,32 @@ impl<'a> Keep<'a> {
     fn lent_root(&self, p: &Place<Ty>) -> bool {
         matches!(root(self.b, p), Some(Var::Local(t)) if self.param(t).is_some()
             && !self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Own))
+    }
+    /// Whether an owned `pass p` is a copy: `p` is a cell or the checker's temporary, not a
+    /// binding passed on whole, and no read lend's no-silent-copy rule applies (R05.3.5).
+    fn copy_of(&self, p: &Place<Ty>) -> bool {
+        let binding = match p {
+            Place::Local(l) => !self.temp(*l),
+            Place::Global(_) | Place::Named(_) => true,
+            Place::Field(..)
+            | Place::Variant(..)
+            | Place::Deref(_)
+            | Place::Slot(..)
+            | Place::Through(_) => false,
+        };
+        !binding && (self.mut_root(p) || !self.lent_root(p))
+    }
+    /// What a copy of `p` borrows: what the places it views hold, not those places (R01.6.4).
+    fn copied(&self, p: &Place<Ty>) -> Srcs {
+        let of = |v: Var| self.from.get(&v).cloned().unwrap_or_default();
+        (self.held(p).into_iter())
+            .flat_map(|s| match s {
+                Src::Local(l) => of(Var::Local(l)),
+                Src::Global(g) => of(Var::Global(g)),
+                Src::Temp => Srcs::new(),
+                Src::Caller(_) | Src::Static => BTreeSet::from([s]),
+            })
+            .collect()
     }
     /// Whether `p` is reached through a `mut` parameter.
     fn mut_root(&self, p: &Place<Ty>) -> bool {
