@@ -42,3 +42,20 @@ fn the_census_counts_a_copy_a_bounds_check_and_an_allocation() {
         "{plain:?}"
     );
 }
+
+/// A local bound to a part of a read param it never writes reads that part in place: the
+/// copy ownership lowering writes is gone after the optimizer's `borrow` (design p1.7.6 rule 3).
+#[test]
+fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
+    let src = "fn n(o: ?Str) -> Int:\n    if let Some(s) = o: return s.len\n    0\n\
+               print(n(Some(\"ab\")), n(None))\n";
+    let snap = crate::facade::Snapshot::new(crate::facade::World::Closed);
+    let s = crate::facade::Session::open(snap.with_file("program.cp", src));
+    let n = |owned| {
+        let rows = s
+            .census("program.cp", owned)
+            .unwrap_or_else(|ds| panic!("{ds:?}"));
+        rows.into_iter().find(|(l, _)| l == "n").expect("n").1
+    };
+    assert_eq!((n(true).copies, n(false).copies), (1, 0));
+}

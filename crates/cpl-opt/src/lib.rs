@@ -1,9 +1,11 @@
 //! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
 //! checks the facts prove left out (`facts`), each scalar global only the entry names made
-//! one of its locals, each flag a branch sets only for the next branch to test folded into the
+//! one of its locals, each local bound to a copy of a part nothing writes read in place
+//! (`borrow`), each flag a branch sets only for the next branch to test folded into the
 //! first, then each plain temporary that only carries a value to the next statement forwarded
 //! into it. The reference interpreter runs canonical
 //! IR, so the suite compares the two on every case.
+mod borrow;
 pub mod facts;
 
 use cpl_base::ev;
@@ -44,7 +46,7 @@ impl Shared {
 
 /// Each instance's passes, in order. Transform `k` of a program (`--opt-limit`, which runs only
 /// the first N) is pass `k % 4` of instance `k / 4`.
-pub const PASSES: [&str; 4] = ["facts", "localize", "fold", "forward"];
+pub const PASSES: [&str; 5] = ["facts", "localize", "borrow", "fold", "forward"];
 
 /// Instance and pass of a program's transform `k`.
 pub fn transform(k: usize) -> (usize, &'static str) {
@@ -87,6 +89,10 @@ pub fn optimize_one(
         }),
         false => keep("localize", &f),
     }
+    match runs(2) {
+        true => pass(log, keep, "borrow", &mut f, |f| borrow::borrow(f, v.plain)),
+        false => keep("borrow", &f),
+    }
     let mut uses = vec![0usize; f.locals.len()];
     for (l, _) in &f.params {
         uses[*l] = usize::MAX;
@@ -99,12 +105,12 @@ pub fn optimize_one(
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    match runs(2) {
+    match runs(3) {
         true => pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags)),
         false => keep("fold", &f),
     }
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    match runs(3) {
+    match runs(4) {
         true => pass(log, keep, "forward", &mut f, |f| {
             forward(&mut f.body, &uses, &plain)
         }),
@@ -406,7 +412,7 @@ mod tests {
         });
         assert_eq!(m.locals, main.locals);
         assert_eq!(seen, PASSES);
-        assert_eq!(transform(5), (1, "localize"));
+        assert_eq!(transform(PASSES.len() + 1), (1, "localize"));
     }
 
     #[test]
