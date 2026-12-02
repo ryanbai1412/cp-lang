@@ -3,7 +3,7 @@
 // `zip`'s later argument is `Positional`: an `Indexed`, the `.rev` of one, or a domain, each
 // read by walk position, while a generic fn bounded `Positional<U>` reads `nth` from the end
 // of a `.rev`.
-fn last_of<B: Positional<U>, U>(b: B) -> lends (Int, U) = (b.len, b.nth(b.len - 1))
+fn last_of<B: Positional<U>, U>(b: B) -> lends(b) (Int, U) = (b.len, b.nth(b.len - 1))
 domain R = 0..3
 let a = [1, 2, 3, 4]
 print([x + y for (x, y) in zip(a, a.rev)])

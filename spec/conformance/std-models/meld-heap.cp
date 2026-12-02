@@ -54,7 +54,7 @@ for k in 0..n:
         ha[1 - i] = []
     elif op == 6:
         let b = [rng.int(0, 49) for _ in 0..rng.int(0, 4)]
-        hs[i].meld(MeldHeap.of(b))
+        hs[i].meld(MeldHeap.of(b.clone()))
         ha[i] = merged(ha[i], b)
     elif op == 7:
         let d = rng.int(-20, 20)
@@ -105,7 +105,7 @@ for k in 0..n:
     elif op == 18:
         p.reserve(x)
         let b = [rng.int(0, 49) for _ in 0..rng.int(0, 4)]
-        ms[j] = p.of(b)
+        ms[j] = p.of(b.clone())
         ma[j] = merged([], b)
     for t in 0..2:
         let h = hs[t]

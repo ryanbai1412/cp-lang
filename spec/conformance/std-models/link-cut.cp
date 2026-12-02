@@ -34,8 +34,8 @@ fn bpath(adj: [V]List<V>, a: V, b: V) -> ?List<V>:
     Some(out.rev.collect())
 var w1: [V]Int = [V] _ => rng.int(-5, 5)
 var w2 = w1.clone()
-var lc = LinkCut(+, a: Some(w1))
-var lz = LazyLinkCut<V, Int, Int>.new(add, Some(w2))
+var lc = LinkCut(+, a: Some(w1.clone()))
+var lz = LazyLinkCut<V, Int, Int>.new(add, Some(w2.clone()))
 var adj: [V]List<V> = []
 var bad = ""
 for k in 0..n:

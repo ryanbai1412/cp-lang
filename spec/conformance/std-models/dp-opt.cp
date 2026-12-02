@@ -121,7 +121,7 @@ for k in 0..n:
         let p = monge_path(nodes, cost)
         if p.val != opt[m - 1] or p.count < 0 or p.count >= m or best[m - 1][p.count] != Some(p.val):
             bad = "op {k}: monge_path = ({p.val}, {p.count}) want {opt[m - 1]}"
-        let ps = monge_paths(nodes, cost)
+        let ps = monge_paths(nodes.clone(), cost)
         if bad == "" and (ps.val != opt or ps.prev.len != m or ps.prev[0] != 0): bad = "op {k}: monge_paths val"
         for i in 1..m:
             if bad != "": break

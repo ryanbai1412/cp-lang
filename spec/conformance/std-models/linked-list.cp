@@ -10,7 +10,7 @@ let seed0 = read<Int>()
 let n = read<Int>()
 var rng = Rng(seed0)
 var a: List<Int> = []
-var l = LinkedList.from_list(a)
+var l = LinkedList.from_list(a.clone())
 var bad = ""
 for k in 0..n:
     let op = rng.int(0, 8)

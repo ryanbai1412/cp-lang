@@ -26,8 +26,8 @@ fn side(adj: [V]List<V>, s: V, block: V) -> List<V>:
     q
 var w1: [V]Int = [V] _ => rng.int(-5, 5)
 var w2 = w1.clone()
-var et = EulerTourTree(+, a: Some(w1))
-var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w2))
+var et = EulerTourTree(+, a: Some(w1.clone()))
+var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w2.clone()))
 var adj: [V]List<V> = []
 var bad = ""
 for k in 0..n:

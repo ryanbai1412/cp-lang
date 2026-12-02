@@ -49,7 +49,7 @@ for step in 0..n:
         m = [m[t] for t in 0..min(k, m.len)]
     elif op == 6:
         let ys = [rng.int(-9, 9) for _ in 0..rng.int(0, 3)]
-        xs.extend(ys)
+        xs.extend(ys.clone())
         m = [if k < m.len: m[k] else: ys[k - m.len] for k in 0..m.len + ys.len]
     elif op == 7:
         xs.fill(x)
