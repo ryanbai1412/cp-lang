@@ -3228,6 +3228,89 @@ core-05/closure-arg-called.cp	run	interp	pass
 core-05/closure-arg-capture-conflicts.cp	check	next	unbuilt	check: program:5:5: slice: a nested fn with a `mut` parameter
 core-05/closure-arg-not-kept.cp	check	next	pass	
 core-05/closure-arg-reads-the-lent-place.cp	check	next	wrong-reject	own: program:7:5: E0602: `hs` is lent for writing, and the call also reaches it another way
+core-05/closure-b-callback-iterator-harmless-callback.cp	check	next	pass	
+core-05/closure-b-callback-iterator-harmless-callback.cp	run	canonical	pass	
+core-05/closure-b-callback-iterator-harmless-callback.cp	run	engine	pass	
+core-05/closure-b-callback-iterator-harmless-callback.cp	run	interp	pass	
+core-05/closure-b-callback-iterator-over-var.cp	check	next	pass	
+core-05/closure-b-callback-iterator-over-var.cp	run	canonical	pass	
+core-05/closure-b-callback-iterator-over-var.cp	run	engine	pass	
+core-05/closure-b-callback-iterator-over-var.cp	run	interp	pass	
+core-05/closure-b-captured-var-cannot-move.cp	check	next	pass	
+core-05/closure-b-captures-loop-item.cp	check	next	pass	
+core-05/closure-b-captures-loop-item.cp	run	canonical	pass	
+core-05/closure-b-captures-loop-item.cp	run	engine	pass	
+core-05/closure-b-captures-loop-item.cp	run	interp	pass	
+core-05/closure-b-closure-calls-writing-sibling.cp	check	next	pass	
+core-05/closure-b-closure-calls-writing-sibling.cp	run	canonical	pass	
+core-05/closure-b-closure-calls-writing-sibling.cp	run	engine	pass	
+core-05/closure-b-closure-calls-writing-sibling.cp	run	interp	pass	
+core-05/closure-b-dfs-writes-outer-counter.cp	check	next	pass	
+core-05/closure-b-dfs-writes-outer-counter.cp	run	canonical	pass	
+core-05/closure-b-dfs-writes-outer-counter.cp	run	engine	pass	
+core-05/closure-b-dfs-writes-outer-counter.cp	run	interp	pass	
+core-05/closure-b-field-precise-capture.cp	check	next	pass	
+core-05/closure-b-field-precise-capture.cp	run	canonical	pass	
+core-05/closure-b-field-precise-capture.cp	run	engine	pass	
+core-05/closure-b-field-precise-capture.cp	run	interp	pass	
+core-05/closure-b-forwards-fn-param.cp	check	next	pass	
+core-05/closure-b-forwards-fn-param.cp	run	canonical	pass	
+core-05/closure-b-forwards-fn-param.cp	run	engine	pass	
+core-05/closure-b-forwards-fn-param.cp	run	interp	pass	
+core-05/closure-b-generator-holds-closure.cp	check	next	pass	
+core-05/closure-b-generator-holds-closure.cp	run	canonical	pass	
+core-05/closure-b-generator-holds-closure.cp	run	engine	pass	
+core-05/closure-b-generator-holds-closure.cp	run	interp	pass	
+core-05/closure-b-holder-callbacks-write-shared-state.cp	check	next	pass	
+core-05/closure-b-holder-callbacks-write-shared-state.cp	run	canonical	pass	
+core-05/closure-b-holder-callbacks-write-shared-state.cp	run	engine	pass	
+core-05/closure-b-holder-callbacks-write-shared-state.cp	run	interp	pass	
+core-05/closure-b-holder-not-returned-past-source.cp	check	next	pass	
+core-05/closure-b-holder-reads-live.cp	check	next	pass	
+core-05/closure-b-holder-reads-live.cp	run	canonical	pass	
+core-05/closure-b-holder-reads-live.cp	run	engine	pass	
+core-05/closure-b-holder-reads-live.cp	run	interp	pass	
+core-05/closure-b-lazy-view-reads-live.cp	check	next	pass	
+core-05/closure-b-lazy-view-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lazy-view-reads-live.cp	run	engine	pass	
+core-05/closure-b-lazy-view-reads-live.cp	run	interp	pass	
+core-05/closure-b-lends-fn-type-reads-live.cp	check	next	pass	
+core-05/closure-b-lends-fn-type-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lends-fn-type-reads-live.cp	run	engine	pass	
+core-05/closure-b-lends-fn-type-reads-live.cp	run	interp	pass	
+core-05/closure-b-lends-fn-type-sort-key.cp	check	next	pass	
+core-05/closure-b-lends-fn-type-sort-key.cp	run	canonical	pass	
+core-05/closure-b-lends-fn-type-sort-key.cp	run	engine	pass	
+core-05/closure-b-lends-fn-type-sort-key.cp	run	interp	pass	
+core-05/closure-b-lent-result-reads-live.cp	check	next	pass	
+core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
+core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
+core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	
+core-05/closure-b-mutual-recursion.cp	check	next	pass	
+core-05/closure-b-mutual-recursion.cp	run	canonical	pass	
+core-05/closure-b-mutual-recursion.cp	run	engine	pass	
+core-05/closure-b-mutual-recursion.cp	run	interp	pass	
+core-05/closure-b-owner-reads-between-calls.cp	check	next	pass	
+core-05/closure-b-owner-reads-between-calls.cp	run	canonical	pass	
+core-05/closure-b-owner-reads-between-calls.cp	run	engine	pass	
+core-05/closure-b-owner-reads-between-calls.cp	run	interp	pass	
+core-05/closure-b-reads-let-by-copy.cp	check	next	pass	
+core-05/closure-b-reads-let-by-copy.cp	run	canonical	pass	
+core-05/closure-b-reads-let-by-copy.cp	run	engine	pass	
+core-05/closure-b-reads-let-by-copy.cp	run	interp	pass	
+core-05/closure-b-reads-var-live.cp	check	next	pass	
+core-05/closure-b-reads-var-live.cp	run	canonical	pass	
+core-05/closure-b-reads-var-live.cp	run	engine	pass	
+core-05/closure-b-reads-var-live.cp	run	interp	pass	
+core-05/closure-b-sibling-callbacks-in-one-call.cp	check	next	pass	
+core-05/closure-b-sibling-callbacks-in-one-call.cp	run	canonical	pass	
+core-05/closure-b-sibling-callbacks-in-one-call.cp	run	engine	pass	
+core-05/closure-b-sibling-callbacks-in-one-call.cp	run	interp	pass	
+core-05/closure-b-siblings-share-written-state.cp	check	next	pass	
+core-05/closure-b-siblings-share-written-state.cp	run	canonical	pass	
+core-05/closure-b-siblings-share-written-state.cp	run	engine	pass	
+core-05/closure-b-siblings-share-written-state.cp	run	interp	pass	
 core-05/closure-capture-blocks-push.cp	check	next	pass	
 core-05/closure-capture-ends-then-push.cp	check	next	pass	
 core-05/closure-capture-ends-then-push.cp	run	canonical	pass	
@@ -3247,7 +3330,7 @@ core-05/closure-captures-locally.cp	run	interp	pass
 core-05/closure-capturing-a-parameter-not-returned.cp	check	next	pass	
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	
 core-05/closure-lends-captured-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-05/closure-moves-heap-local-at-last-use.cp	check	next	wrong-reject	own: program:7:5: E0603: this returns a value that borrows `base`: `base` is gone when the fn returns
+core-05/closure-moves-heap-local-at-last-use.cp	check	next	wrong-reject	syntax: program:7:10: E0107: expected the end of the line, found a name
 core-05/closure-not-at-last-use-stays-lent.cp	check	next	pass	
 core-05/closure-over-a-local-var-is-lent.cp	check	next	pass	
 core-05/closure-param-read-twice.cp	check	next	pass	
@@ -3255,7 +3338,7 @@ core-05/closure-param-read-twice.cp	run	canonical	pass
 core-05/closure-param-read-twice.cp	run	cpp	pass	
 core-05/closure-param-read-twice.cp	run	engine	pass	
 core-05/closure-param-read-twice.cp	run	interp	pass	
-core-05/closure-reading-last-use-local-is-returned.cp	check	next	wrong-reject	own: program:7:5: E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
+core-05/closure-reading-last-use-local-is-returned.cp	check	next	pass	
 core-05/closure-returned-by-move.cp	check	next	pass	
 core-05/closure-returned-by-move.cp	run	canonical	pass	
 core-05/closure-returned-by-move.cp	run	engine	pass	
@@ -3413,7 +3496,7 @@ core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	canonical	pass
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	cpp	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	engine	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	interp	pass	
-core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:8:44: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
+core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:7:44: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	check	next	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	canonical	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	cpp	pass	
@@ -3501,6 +3584,12 @@ core-05/lends-rest-of-block-returns.cp	run	canonical	pass
 core-05/lends-rest-of-block-returns.cp	run	engine	pass	
 core-05/lends-rest-of-block-returns.cp	run	interp	pass	
 core-05/lends-result-freezes-source.cp	check	next	pass	
+core-05/lends-result-struct-freezes-source.cp	check	next	pass	
+core-05/lends-result-struct-outlives-source.cp	check	next	pass	
+core-05/lends-result-struct-parser.cp	check	next	pass	
+core-05/lends-result-struct-parser.cp	run	canonical	pass	
+core-05/lends-result-struct-parser.cp	run	engine	pass	
+core-05/lends-result-struct-parser.cp	run	interp	pass	
 core-05/lent-generator-blocks-overlapping-write.cp	check	next	wrong-error	wanted E0602 on line 8, got: decls: E0204: unknown type `Seq`
 core-05/lent-optional-unwrap-ends-at-last-use.cp	check	next	pass	
 core-05/lent-optional-unwrap-ends-at-last-use.cp	run	canonical	pass	
@@ -3757,7 +3846,7 @@ core-05/position-of-a-table-of-lists-is-not-lent.cp	check	next	pass
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	engine	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	interp	pass	
-core-05/projections-conflict.cp	check	next	unbuilt	check: program:8:10: slice: `lo` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/projections-conflict.cp	check	next	pass	
 core-05/projections-one-at-a-time.cp	check	next	pass	
 core-05/projections-one-at-a-time.cp	run	canonical	pass	
 core-05/projections-one-at-a-time.cp	run	cpp	pass	
