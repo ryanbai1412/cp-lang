@@ -181,6 +181,70 @@ pub fn check(root: &Path) -> Vec<String> {
         .collect();
     let mut out = errors(&text, &files, &owed, &components);
     out.extend(stale_filters(root, &files));
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    let tested: BTreeSet<String> = (crate::ws::crates(root).into_values())
+        .map(|c| c.name)
+        .filter(|n| crate::check::compiler(n) || n == "xtask")
+        .collect();
+    let flows = Flows {
+        ci: &read(CI),
+        nightly: &read(NIGHTLY),
+        tested: &tested,
+    };
+    out.extend(unreached(&text, &flows));
+    out
+}
+
+const CI: &str = ".github/workflows/ci.yml";
+const NIGHTLY: &str = ".github/workflows/nightly.yml";
+
+/// What the workflows run: their text, and the crates `cargo xtask test --all` tests.
+pub struct Flows<'a> {
+    pub ci: &'a str,
+    pub nightly: &'a str,
+    pub tested: &'a BTreeSet<String>,
+}
+
+/// Each suite its tier's workflow never runs: a C suite ci.yml doesn't reach, an N suite
+/// neither workflow does. A workflow reaches a suite that it names by `cmd` (or by `ci`, the
+/// command CI runs in its place), a `cargo nextest run -p X` suite whose crate `xtask test
+/// --all` or an explicit `-p X` covers, and in nightly.yml, whose gate runs
+/// `scripts/check.sh --fast`, any workspace test or script unit test.
+pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
+    let mut out = Vec::new();
+    for t in tables(text) {
+        let get = |k: &str| {
+            t.iter()
+                .find(|(f, _)| f == k)
+                .map(|(_, v)| v.trim_matches('"'))
+        };
+        let (id, tier, cmd) = (
+            get("id").unwrap_or("?"),
+            get("tier"),
+            get("cmd").unwrap_or(""),
+        );
+        let krate =
+            (cmd.strip_prefix("cargo nextest run -p ")).and_then(|r| r.split_whitespace().next());
+        let named = |flow: &str| flow.contains(cmd) || get("ci").is_some_and(|c| flow.contains(c));
+        let in_ci = named(flows.ci)
+            || krate.is_some_and(|k| {
+                flows.tested.contains(k) && flows.ci.contains("cargo xtask test --all")
+                    || flows.ci.contains(&format!("-p {k} "))
+            });
+        let fast = flows.nightly.contains("scripts/check.sh --fast")
+            && (krate.is_some() || cmd.starts_with("python3 -m unittest"));
+        let (ok, flow) = match tier {
+            Some("C") => (in_ci, CI),
+            Some("N") => (in_ci || named(flows.nightly) || fast, NIGHTLY),
+            _ => continue,
+        };
+        if !ok {
+            out.push(format!(
+                "{SUITES}: suite {id} is tier {} but {flow} never runs `{cmd}`; run it there, or give its true tier (suite.declared)",
+                tier.unwrap_or("?")
+            ));
+        }
+    }
     out
 }
 
@@ -237,6 +301,30 @@ mod tests {
             &comps,
         );
         assert_eq!(e.len(), 4, "{e:?}");
+    }
+
+    #[test]
+    fn a_suite_its_workflow_never_runs_is_named() {
+        let suite = |id: &str, tier: &str, cmd: &str| {
+            format!("[[suite]]\nid = \"{id}\"\ntier = \"{tier}\"\ncmd = \"{cmd}\"\n")
+        };
+        let text = [
+            suite("next", "C", "cargo nextest run -p cpl-next"),
+            suite("named", "C", "python3 x.py"),
+            suite("old", "C", "cargo nextest run -p cpl-old"),
+            suite("old-nightly", "N", "cargo nextest run -p cpl-old"),
+            suite("lost", "N", "node y.mjs"),
+        ]
+        .concat();
+        let tested = BTreeSet::from(["cpl-next".to_string()]);
+        let flows = Flows {
+            ci: "run: cargo xtask test --all\nrun: python3 x.py\n",
+            nightly: "run: scripts/check.sh --fast\n",
+            tested: &tested,
+        };
+        let e = unreached(&text, &flows);
+        assert_eq!(e.len(), 2, "{e:?}");
+        assert!(e[0].contains("suite old is tier C") && e[1].contains("suite lost is tier N"));
     }
 
     #[test]

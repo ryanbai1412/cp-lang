@@ -200,7 +200,8 @@ id = "suite.declared"
 step = "p1.3"
 tier = "commit"
 oracle = "every test, script and workflow is named in suites.toml; every suite reports wall time and its 10 slowest tests"
-# Built: xtask arch (every file in a suite); CI job summaries (cargo xtask slowest).
+# Built: xtask arch (every file in a suite, and every suite run by its tier's workflow:
+# suites.rs a_suite_its_workflow_never_runs_is_named); CI job summaries (cargo xtask slowest).
 built = true
 
 [[check]]

@@ -2,7 +2,8 @@
 # `cargo xtask arch` checks it (check suite.declared): every integration-test file, test script
 # and workflow is matched by some suite's `files`, every glob matches a file, `component` is a
 # contract of plan/next/architecture.md (or `old`, the pipeline p2.9 deletes), and `tier` is
-# H (hook, seconds), F (`xtask check`, under a minute), C (ci.yml) or N (nightly.yml).
+# H (hook, seconds), F (`xtask check`, under a minute), C (ci.yml) or N (nightly.yml); arch
+# fails a suite its tier's workflow never runs. `ci`, when given, is what CI runs in `cmd`'s place.
 # Helper scripts aren't suites; arch.no-dead holds those to being run by something.
 
 [[suite]]
@@ -30,12 +31,13 @@ tier = "C"
 budget_s = 600
 reqs = []
 cmd = "cargo xtask cases --cxx"
+ci = "every_case_has_its_recorded_status"
 files = ["spec/conformance/**", "crates/cpl-next/tests/programs/**", "crates/cpl-cases/**"]
 
 [[suite]]
 id = "cpl-check.tests"
 component = "old"
-tier = "C"
+tier = "N"
 budget_s = 600
 reqs = []
 cmd = "cargo nextest run -p cpl-check"
@@ -44,7 +46,7 @@ files = ["crates/cpl-check/tests/*.rs"]
 [[suite]]
 id = "cpl-cli.tests"
 component = "cli"
-tier = "C"
+tier = "N"
 budget_s = 900
 reqs = []
 cmd = "cargo nextest run -p cpl-cli"
@@ -53,7 +55,7 @@ files = ["crates/cpl-cli/tests/*.rs"]
 [[suite]]
 id = "cpl-conform.tests"
 component = "old"
-tier = "C"
+tier = "N"
 budget_s = 600
 reqs = []
 cmd = "cargo nextest run -p cpl-conform"
@@ -62,7 +64,7 @@ files = ["crates/cpl-conform/tests/*.rs"]
 [[suite]]
 id = "cpl-diag.tests"
 component = "diag"
-tier = "C"
+tier = "N"
 budget_s = 60
 reqs = []
 cmd = "cargo nextest run -p cpl-diag"
@@ -71,7 +73,7 @@ files = ["crates/cpl-diag/tests/*.rs"]
 [[suite]]
 id = "cpl-facade.tests"
 component = "api"
-tier = "C"
+tier = "N"
 budget_s = 300
 reqs = []
 cmd = "cargo nextest run -p cpl-facade"
@@ -80,7 +82,7 @@ files = ["crates/cpl-facade/tests/*.rs"]
 [[suite]]
 id = "cpl-interp.tests"
 component = "old"
-tier = "C"
+tier = "N"
 budget_s = 300
 reqs = []
 cmd = "cargo nextest run -p cpl-interp"
@@ -89,7 +91,7 @@ files = ["crates/cpl-interp/tests/*.rs"]
 [[suite]]
 id = "cpl-ir.tests"
 component = "old"
-tier = "C"
+tier = "N"
 budget_s = 120
 reqs = []
 cmd = "cargo nextest run -p cpl-ir"
@@ -98,7 +100,7 @@ files = ["crates/cpl-ir/tests/*.rs"]
 [[suite]]
 id = "cpl-lsp.tests"
 component = "lsp"
-tier = "C"
+tier = "N"
 budget_s = 600
 reqs = []
 cmd = "cargo nextest run -p cpl-lsp"
@@ -143,7 +145,7 @@ files = ["crates/cpl-next-syntax/tests/*.rs"]
 [[suite]]
 id = "cpl-prover.tests"
 component = "old"
-tier = "C"
+tier = "N"
 budget_s = 300
 reqs = []
 cmd = "cargo nextest run -p cpl-prover"
@@ -152,7 +154,7 @@ files = ["crates/cpl-prover/tests/*.rs"]
 [[suite]]
 id = "cpl-stress.tests"
 component = "stress"
-tier = "C"
+tier = "N"
 budget_s = 300
 reqs = []
 cmd = "cargo nextest run -p cpl-stress"
@@ -161,7 +163,7 @@ files = ["crates/cpl-stress/tests/*.rs"]
 [[suite]]
 id = "cpl-wasm.tests"
 component = "wasm"
-tier = "C"
+tier = "N"
 budget_s = 300
 reqs = []
 cmd = "cargo nextest run -p cpl-wasm"
@@ -170,7 +172,7 @@ files = ["crates/cpl-wasm/tests/*.rs"]
 [[suite]]
 id = "scripts.tests"
 component = "ci"
-tier = "C"
+tier = "N"
 budget_s = 120
 reqs = []
 cmd = "python3 -m unittest discover -s scripts -p test_*.py"
@@ -179,8 +181,8 @@ files = ["scripts/test_*.py"]
 [[suite]]
 id = "workflows"
 component = "ci"
-tier = "C"
+tier = "N"
 budget_s = 30
 reqs = []
-cmd = "python3 scripts/test_workflows.py"
+cmd = "python3 -m unittest scripts/test_workflows.py"
 files = [".github/workflows/*.yml"]

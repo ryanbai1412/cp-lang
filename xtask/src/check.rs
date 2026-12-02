@@ -118,7 +118,7 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
 }
 
 /// The compiler crates (`cpl-next*`): the ones a change's tests follow through dependents.
-fn compiler(name: &str) -> bool {
+pub fn compiler(name: &str) -> bool {
     name.starts_with("cpl-next")
 }
 
