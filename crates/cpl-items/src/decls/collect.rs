@@ -1338,9 +1338,10 @@ pub fn body_of(
     let decl = d.f(f);
     match decl.body {
         Body::Written => {
+            let f = decl.shape.of.map_or(f, |(base, _)| base);
             let rank = (d.fns_of(&decl.item).iter())
                 .take_while(|g| **g != f)
-                .filter(|g| matches!(d.f(**g).body, Body::Written))
+                .filter(|g| matches!(d.f(**g).body, Body::Written) && d.f(**g).shape.of.is_none())
                 .count();
             // Its fns' bodies, then its laws' (`forms::laws`).
             let laws = match item.decl() {

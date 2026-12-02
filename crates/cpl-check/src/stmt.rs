@@ -486,7 +486,7 @@ impl<'a> Infer<'a> {
         }
     }
     /// `tests`, each tested once those before it hold.
-    fn cond_in(&mut self, tests: &[Test], span: Span) -> TExpr {
+    pub(super) fn cond_in(&mut self, tests: &[Test], span: Span) -> TExpr {
         let mk = |kind, span| TExpr {
             kind,
             ty: Ty::Bool,
@@ -531,6 +531,10 @@ impl<'a> Infer<'a> {
         more: &[Test],
     ) -> TExpr {
         let span = self.at(value);
+        if let Some(t) = self.opt_mut_cond(unwrap, pat, value, more, span) {
+            return t;
+        }
+        let mutable = self.opt_mut_param(value).is_some();
         let v = self.expr(value, None);
         let mk = |kind| TExpr {
             kind,
@@ -561,7 +565,7 @@ impl<'a> Infer<'a> {
                     ty: inner,
                     span,
                 };
-                let rest = self.refute(pat, &val, false, &mut binds);
+                let rest = self.refute(pat, &val, mutable, &mut binds);
                 Self::both(Some(flag), rest)
             }
             None => self.refute(pat, &read, false, &mut binds),

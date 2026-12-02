@@ -52,7 +52,7 @@ pub fn spanning_tree<V, G: Next<V>>(self: G) -> Rooted<V, _, _> = Rooted.new(sel
 pub fn dfs_tree<V, A, E>(self: Graph<V, A>, root: V) -> (
     tree: Rooted<V, _, _>,
     tree_edge: [E]Bool,
-) where A: Edged<E>:
+) where A: Edged<E> + Target<V> + Clone:
     var par: [V]?V = None
     var tree_edge: [E]Bool = false
     var path: List<V> = []

@@ -10,6 +10,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
 pub use marks::MarkIndex;
+pub use shapes::Shape;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -31,7 +32,9 @@ mod members;
 mod names;
 mod overload;
 pub mod read;
+mod rests;
 mod result;
+mod shapes;
 mod structs;
 mod trait_impl;
 mod tyconv;
@@ -148,6 +151,8 @@ pub struct FnDecl {
     pub made: (u32, u8),
     /// Its place among its item's fns, in written order: how `body(ItemId)` finds its body.
     pub at: u32,
+    /// Its copies by which `?mut` params a call passes (decision 447), or the fn it copies.
+    pub shape: Shape,
 }
 
 impl FnDecl {
@@ -178,6 +183,8 @@ pub struct Param {
     pub written: Option<cpl_syntax::ast::Type>,
     /// A read-only `[K]T` param's written type; `ty` is its template's type parameter (R07.5.11).
     pub indexed: Option<Ty>,
+    /// `seen: ?mut T` (R05.4.5): `ty` is `?T`, the fn's twins in `FnDecl::shape` take `mut T`.
+    pub opt_mut: bool,
 }
 #[derive(Clone, PartialEq)]
 pub struct StructDecl {
@@ -1338,7 +1345,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
         }
     }
-    let rests = rest_forms(d, &names, f);
+    let rests = rests::rest_forms(d, &names, f);
     let mut rest_traits = Vec::new();
     for (r, form) in &rests {
         let tr = d
@@ -1422,16 +1429,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         let ty = match (&p.ty, from_trait, &jagged) {
             // `k: 0..=n`: the range its ends reach over the earlier parameters' (R06.4.1).
             (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
-            (Some(t), _, None) => conv_form(&mut cx, t, &mut errors),
+            (Some(t), _, None) => shapes::param_ty(&mut cx, t, &mut errors),
             (None, Some(t), None) => t,
             (None, None, None) => {
-                errors.push(Msg::at(
-                    item.at(p.name_span),
-                    Msg::verdict(
-                        cpl_diag::codes::UNKNOWN_TYPE,
-                        format!("parameter `{}` needs a type", d.syms.text(p.name)),
-                    ),
-                ));
+                errors.push(untyped(item.at(p.name_span), d.syms.text(p.name)));
                 Ty::Error
             }
         };
@@ -1441,13 +1442,14 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             label: d.syms.text(p.label).to_string(),
             ty,
             mutable: p.mutable,
-            owned: p.owned,
+            owned: p.owned || shapes::opt_mut(&p.ty),
             named_only: p.named_only,
             variadic: p.variadic,
             default: p.default.clone(),
             reject: reject(&mut cx, &item, p, &mut errors),
             written: jagged.map(|(_, t)| t),
             indexed: None,
+            opt_mut: shapes::opt_mut(&p.ty),
         });
     }
     let n_sets = cx.next_set.unwrap_or(0);
@@ -1804,9 +1806,11 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             span: item.at(f.span),
             item,
             module: m,
+            shape: Default::default(),
         },
     );
     let id = fid;
+    shapes::add_shapes(d, id);
     // A method marked `@test` is no test: `cpl test` runs free fns only.
     if owner.is_none() && has(Decorator::Test) {
         d.test_fns.push((id, d.fns[id].span.clone()));
@@ -1846,157 +1850,17 @@ enum HiddenOf {
 /// end, by bound and trait. An associated type is named through the bounded parameter: `G.Arc` of
 /// `G: Next<V>` (R08.2.3); any other is `S.1`, which can't be written, fixed when the bound is met
 /// (R08.1.2). An associated type's default is the impl's to take, never the bound's.
+/// A parameter with no written type and no trait signature to take one from.
+fn untyped(at: SourceId, name: &str) -> Msg {
+    let m = format!("parameter `{name}` needs a type");
+    Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m))
+}
+
 type Hidden = Vec<(HiddenOf, std::ops::Range<usize>)>;
 
 /// The `(to: X, ..R without (u, v))` a signature writes, through its aliases, of a parameter `R`
 /// whose row bound has those fields: `R`'s record without them is then a parameter of the
 /// signature, bounded by that form's trait (R08.4.1).
-fn rest_forms(d: &Decls, names: &View, f: &forms::FnForm) -> Vec<(Sym, crate::records::Form)> {
-    use cpl_syntax::ast::{GenericArg, Type};
-    /// What an alias's parameters stand for while its body is walked: each one's argument,
-    /// with where that argument is written.
-    struct AliasScope<'e> {
-        names: &'e View,
-        sub: HashMap<Sym, (Type, &'e AliasScope<'e>)>,
-    }
-    fn bare(d: &Decls, t: &Type) -> Option<Sym> {
-        let Type::Path(p) = t else { return None };
-        if p.generic_args().is_some_and(|a| a.args().next().is_some()) {
-            return None;
-        }
-        let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
-        d.syms.get(&text.join("."))
-    }
-    fn walk(
-        d: &Decls,
-        f: &forms::FnForm,
-        env: &AliasScope,
-        t: &Type,
-        out: &mut Vec<(Sym, crate::records::Form)>,
-    ) {
-        let types = |args: Vec<GenericArg>| -> Vec<Type> {
-            (args.into_iter())
-                .filter_map(|a| match a {
-                    GenericArg::Type(t) => Some(t),
-                    GenericArg::Param(_) => None,
-                })
-                .collect()
-        };
-        match t {
-            Type::Path(p) => {
-                let args = types(
-                    p.generic_args()
-                        .map(|a| a.args().collect())
-                        .unwrap_or_default(),
-                );
-                args.iter().for_each(|a| walk(d, f, env, a, out));
-                let text: Vec<_> = p.segments().map(|s| s.text().to_string()).collect();
-                let Some(n) = d.syms.get(&text.join(".")) else {
-                    return;
-                };
-                if env.sub.contains_key(&n) || f.generics.contains(&n) {
-                    return;
-                }
-                if let Some(Named::Alias(id)) = env.names.get(&n).copied() {
-                    let a = &d.aliases[id];
-                    if a.generics.len() == args.len() {
-                        let sub = (a.generics.iter().copied())
-                            .zip(args.iter().map(|t| (t.clone(), env)))
-                            .collect();
-                        walk(
-                            d,
-                            f,
-                            &AliasScope {
-                                names: &a.names,
-                                sub,
-                            },
-                            &a.ty,
-                            out,
-                        );
-                    }
-                }
-            }
-            Type::Record(r) => {
-                let fields: Vec<_> = r.fields().collect();
-                fields
-                    .iter()
-                    .filter_map(|x| x.ty())
-                    .for_each(|t| walk(d, f, env, &t, out));
-                let Some(rest) = fields.iter().find(|x| x.is_rest()) else {
-                    return;
-                };
-                let Some(mut base) = rest.ty() else { return };
-                // `R`, through the aliases that pass it on.
-                let mut at = env;
-                let r = loop {
-                    let Some(n) = bare(d, &base) else { return };
-                    match at.sub.get(&n) {
-                        Some((t, outer)) => {
-                            base = t.clone();
-                            at = outer;
-                        }
-                        None => break n,
-                    }
-                };
-                let row = (f.bounds.iter().filter(|b| b.param == r)).find_map(|b| match &b.tr {
-                    forms::TyForm::Written(Type::Record(rr))
-                        if rr.fields().any(|x| x.is_rest() && x.ty().is_none()) =>
-                    {
-                        Some(
-                            (rr.fields().filter_map(|x| x.name()))
-                                .map(|t| t.text().to_string())
-                                .collect::<Vec<_>>(),
-                        )
-                    }
-                    _ => None,
-                });
-                let removed: Vec<String> = rest
-                    .removed()
-                    .iter()
-                    .map(|t| t.text().to_string())
-                    .collect();
-                if !row.is_some_and(|row| removed.iter().all(|n| row.contains(n))) {
-                    return;
-                }
-                let prefix = (fields.iter().filter(|x| !x.is_rest()))
-                    .map(|x| x.name().map_or(String::new(), |t| t.text().to_string()))
-                    .collect();
-                let form = (prefix, removed);
-                if !out.iter().any(|(x, g)| *x == r && *g == form) {
-                    out.push((r, form));
-                }
-            }
-            Type::Array(a) => {
-                let dims = types(a.dims().map(|x| x.args().collect()).unwrap_or_default());
-                dims.iter()
-                    .chain(a.elem().iter())
-                    .for_each(|t| walk(d, f, env, t, out));
-            }
-            Type::Optional(o) => o.inner().iter().for_each(|t| walk(d, f, env, t, out)),
-            Type::Tuple(ts) => ts.elems().iter().for_each(|(_, t)| walk(d, f, env, t, out)),
-            Type::Fn(ft) => {
-                ft.param().iter().for_each(|t| walk(d, f, env, t, out));
-                ft.ret()
-                    .and_then(|r| r.ty())
-                    .iter()
-                    .for_each(|t| walk(d, f, env, t, out));
-            }
-            _ => {}
-        }
-    }
-    let env = AliasScope {
-        names,
-        sub: HashMap::new(),
-    };
-    let mut out = Vec::new();
-    let sig = (f.params.iter().filter_map(|p| p.ty.as_ref())).chain(f.ret.as_ref());
-    for t in sig {
-        if let forms::TyForm::Written(t) = t {
-            walk(d, f, &env, t, &mut out);
-        }
-    }
-    out
-}
 
 /// The parameters each bound that leaves its trait's arguments out takes, at `generics`' end:
 /// `heads` holds each bound's parameter, its place among that parameter's bounds, its trait and

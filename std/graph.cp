@@ -2117,7 +2117,7 @@ pub fn dfs<V, G: Next<V>>(
     from: Seq<V>,
     seen: ?mut [V]Bool = None,
     prune: ?(V -> Bool) = None,
-) -> yields Visit<V, G.Arc>:
+) -> yields Visit<V, G.Arc> where G.Arc: Clone:
     if let sn = seen:
         for e in dfs_walk(g, from, mut sn, prune): yield e
     else:
@@ -2134,7 +2134,7 @@ fn dfs_walk<V, G: Next<V>>(
     from: Seq<V>,
     mut vis: [V]Bool,
     prune: ?(V -> Bool),
-) -> yields Visit<V, G.Arc>:
+) -> yields Visit<V, G.Arc> where G.Arc: Clone:
     for s in from:
         if vis[s]: continue
         vis[s] = true
@@ -2153,24 +2153,23 @@ fn dfs_walk<V, G: Next<V>>(
             let i = stk_i[top]
             if i < stk_end[top]:
                 stk_i[top] = i + 1
-                let a = arcs[i]
+                let a = arcs[i].clone()
                 let v = a.to
                 if vis[v]:
                     yield Visit.Again(u, a)
                 else:
                     vis[v] = true
-                    yield Visit.Enter(v, Some(a))
+                    yield Visit.Enter(v, Some(a.clone()))
                     stk_v.push(v)
                     stk_via.push(Some(a))
                     stk_i.push(arcs.len)
                     push_dfs_arcs(g, v, prune, mut arcs)
                     stk_end.push(arcs.len)
             else:
-                let via = stk_via[top]
+                let via = stk_via.pop()!
                 let base = if top > 0: stk_end[top - 1] else: 0
                 while arcs.len > base: arcs.pop()
                 stk_v.pop()
-                stk_via.pop()
                 stk_i.pop()
                 stk_end.pop()
                 yield Visit.Exit(u, via)
@@ -2226,6 +2225,13 @@ pub fn reachable<V, G: Next<V>, S: Seq<V>>(g: G, from: S) -> yields V:
 /// \(O(1)\): one event of `dfs`, the same shape as `Rooted.tour` yields: `via` is the arc that
 /// discovered `v` (`None` for a source); `Again(from, via)` is an arc into a discovered vertex.
 pub enum Visit<V, A> = Enter(v: V, via: ?A) | Exit(v: V, via: ?A) | Again(from: V, via: A)
+
+/// A step copies by value, so a collected walk keeps its own arcs.
+impl<V: Clone, A: Clone> Clone for Visit<V, A>:
+    fn clone(self) -> Visit<V, A> = match self:
+        Enter(v, via) => Visit.Enter(v.clone(), via.clone())
+        Exit(v, via) => Visit.Exit(v.clone(), via.clone())
+        Again(u, via) => Visit.Again(u.clone(), via.clone())
 
 /// Shortest distances for integer weights in `0..=max_w` with a bucket queue (Dial), from
 /// every vertex of `from` at distance 0. Same result shape as `dijkstra`; `until: f` stops

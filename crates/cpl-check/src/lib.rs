@@ -29,6 +29,7 @@ mod counted;
 mod decided;
 mod defaults;
 mod domain;
+mod shapes;
 mod show;
 pub use domain::Domains;
 mod entry;

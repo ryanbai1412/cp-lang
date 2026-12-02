@@ -130,3 +130,17 @@ reason = "check and run right now; the reference interpreter takes 9.4 s and 4.4
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
+
+[[debt]]
+items = "status: core-05/field-of-a-let-given-by-a-block-is-lent.cp check next; status: std-graph/free-fns-infer-v-from-a-closure.cp check next"
+reason = "both were unbuilt and now reach later stages: std.strings SuffixArray.new's list passed to LinearRmq's `var [D]T` is lent, not moved (E0603); `let (C:, comp:) = scc(..)` at top level is E0203. Owed by p1.7"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "status: core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp run interp"
+reason = "first interp row for the case: the interp prints `3 some` (the engine and canonical rows pass), the same on main before ?mut; owed by p1.7"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0

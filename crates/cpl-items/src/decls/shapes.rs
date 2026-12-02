@@ -1,0 +1,67 @@
+//! `?mut` parameters (R05.4.5, decision 447): a fn with one is copied once for each set of them
+//! a call can pass. In a copy each passed one is a `mut T` param, the caller's place; the fn
+//! itself, called with none passed, holds each as an owned `None`.
+
+use super::*;
+use cpl_syntax::ast::Type;
+use forms::TyForm;
+
+#[derive(Default, Clone, PartialEq)]
+pub struct Shape {
+    /// The fn this copies, and which of its `?mut` params it is passed (bit `k`: the `k`-th).
+    pub of: Option<(FnId, u32)>,
+    /// The copies by the set passed: `twins[m - 1]` is passed set `m`.
+    pub twins: Vec<FnId>,
+}
+
+pub(super) fn opt_mut(t: &Option<TyForm>) -> bool {
+    matches!(t, Some(TyForm::Written(Type::Optional(o))) if o.is_mut())
+}
+
+/// A param's written type, `?mut T` read as `?T`.
+pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
+    let inner = match t {
+        TyForm::Written(Type::Optional(o)) if o.is_mut() => o.inner(),
+        TyForm::Written(_)
+        | TyForm::Param(_)
+        | TyForm::SelfTy
+        | TyForm::SelfAssoc(_)
+        | TyForm::Named(..)
+        | TyForm::Record(_) => None,
+    };
+    match (inner, cx.env.role_struct(Role::Option)) {
+        (Some(inner), Some(d)) => Ty::Struct(d, vec![tyconv::conv(cx, &inner, errors)], Vec::new()),
+        (None, _) | (_, None) => conv_form(cx, t, errors),
+    }
+}
+
+/// `base`'s copies, one per nonempty set of its `?mut` params.
+pub(super) fn add_shapes(d: &mut Decls, base: FnId) {
+    let f = d.fns[base].clone();
+    let opt: Vec<usize> = (f.params.iter().enumerate())
+        .filter(|(_, p)| p.opt_mut)
+        .map(|(k, _)| k)
+        .collect();
+    if opt.is_empty() || opt.len() > 4 {
+        return;
+    }
+    for m in 1..(1u32 << opt.len()) {
+        let mut t = f.clone();
+        for (b, &k) in opt.iter().enumerate() {
+            let p = &mut t.params[k];
+            if m >> b & 1 == 1 {
+                if let Ty::Struct(_, a, _) = &p.ty {
+                    p.ty = a.first().cloned().unwrap_or(Ty::Error);
+                }
+                (p.mutable, p.owned) = (true, false);
+            }
+        }
+        let id = d.fns.next_id(&f.item);
+        let fns = d.item_fns.entry(f.item.clone()).or_default();
+        t.at = fns.len() as u32;
+        fns.push(id);
+        t.shape.of = Some((base, m));
+        d.fns.push(&f.item, t);
+        d.fns[base].shape.twins.push(id);
+    }
+}

@@ -1,4 +1,5 @@
 // expect: ok
+// input: "5 3 8 1\n"
 // rule: 05.7.2
 use std.algebra.opt
 domain V = 1..=4

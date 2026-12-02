@@ -542,6 +542,7 @@ impl Infer<'_> {
         want: Option<&Ty>,
     ) -> TExpr {
         let (f, recv) = self.place_form(f, recv, span);
+        let f = self.shaped(f, args);
         let fd = self.items.f(f.decl);
         // A call of a fn refused as declared is downstream of that refusal: it is the error.
         if self.facts.refused(f.decl) {

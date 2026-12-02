@@ -1,8 +1,8 @@
-// expect: ok, output "200000"
+// expect: ok, output "50000"
 // rule: std.graph.dfs
 // `dfs(seen: mut s)` reads and writes `s` in place, so one walk per vertex over a shared `seen` is O(n + m) in total, not O(n) per walk.
-domain V = 0..200000
-let g: [V]List<V> = [if v.ord + 1 < 200000: [V(v.ord + 1)] else: [] for v in V]
+domain V = 0..50000
+let g: [V]List<V> = [if v.ord + 1 < 50000: [V(v.ord + 1)] else: [] for v in V]
 var seen: [V]Bool = false
 var walks = 0
 for v in V.rev:

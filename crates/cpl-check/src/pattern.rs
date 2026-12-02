@@ -65,7 +65,7 @@ impl Infer<'_> {
         }
     }
     /// A new name for `ty` the pattern at `at` binds, fixed unless it is a `var`.
-    fn bind_as(&mut self, name: &str, ty: Ty, mutable: bool, at: Span) -> VarRef {
+    pub(super) fn bind_as(&mut self, name: &str, ty: Ty, mutable: bool, at: Span) -> VarRef {
         let var = self.bind(name, ty);
         let let_at = (!mutable).then(|| self.let_keyword(at)).flatten();
         if let Some(l) = self.row_mut(var) {
