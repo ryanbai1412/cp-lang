@@ -24,7 +24,8 @@ fn every_unit_an_error_does_not_reach_types_and_lowers() {
             let from = src[..at as usize].rfind('\n').map_or(0, |i| i + 1);
             src[from..].lines().next().unwrap_or("")
         };
-        let injected = |u: &cpl_next::Unit| first_line(u.span.start).contains("// injected");
+        let injected =
+            |u: &cpl_next::facade::Unit| first_line(u.span.start).contains("// injected");
         let marked = src.lines().filter(|l| l.contains("// injected")).count();
         let found = units.iter().filter(|u| injected(u)).count();
         if found != marked {

@@ -664,11 +664,13 @@ crates/cpl-next-syntax/src/lib.rs	use lexer::{lex, Lexed}
 crates/cpl-next-syntax/src/lib.rs	use parser::{parse_expr, parse_stmts}
 crates/cpl-next-syntax/src/lib.rs	use token::{
 crates/cpl-next-syntax/src/lib.rs	use tree::{GreenNode, GreenToken, SyntaxElement, SyntaxNode, SyntaxToken}
+crates/cpl-next-syntax/src/literal.rs	enum FmtKind
 crates/cpl-next-syntax/src/literal.rs	enum StrPart
 crates/cpl-next-syntax/src/literal.rs	fn char_value
 crates/cpl-next-syntax/src/literal.rs	fn int_value
 crates/cpl-next-syntax/src/literal.rs	fn string_parts
 crates/cpl-next-syntax/src/literal.rs	fn unescape
+crates/cpl-next-syntax/src/literal.rs	struct FmtSpec
 crates/cpl-next-syntax/src/ops.rs	const BINARY
 crates/cpl-next-syntax/src/ops.rs	const POSTFIX
 crates/cpl-next-syntax/src/ops.rs	const PREFIX
@@ -728,11 +730,15 @@ crates/cpl-next-ty/src/ty.rs	enum BodyOf
 crates/cpl-next-ty/src/ty.rs	enum CloRef
 crates/cpl-next-ty/src/ty.rs	enum ConstArg
 crates/cpl-next-ty/src/ty.rs	enum End
+crates/cpl-next-ty/src/ty.rs	enum Holds
 crates/cpl-next-ty/src/ty.rs	enum ImplIdx
 crates/cpl-next-ty/src/ty.rs	enum Member
+crates/cpl-next-ty/src/ty.rs	enum Named
 crates/cpl-next-ty/src/ty.rs	enum RangeRef
 crates/cpl-next-ty/src/ty.rs	enum SetTy
 crates/cpl-next-ty/src/ty.rs	enum Ty
+crates/cpl-next-ty/src/ty.rs	enum VarRef
+crates/cpl-next-ty/src/ty.rs	fn grew
 crates/cpl-next-ty/src/ty.rs	fn map_slots
 crates/cpl-next-ty/src/ty.rs	fn params_in
 crates/cpl-next-ty/src/ty.rs	struct AddedId
@@ -752,6 +758,8 @@ crates/cpl-next-ty/src/ty.rs	type LocalId
 crates/cpl-next/src/dump.rs	struct Dumped
 crates/cpl-next/src/dump.rs	type Passes
 crates/cpl-next/src/facade.rs	enum Verdict
+crates/cpl-next/src/facade.rs	fn file_roots
+crates/cpl-next/src/facade.rs	fn interactor
 crates/cpl-next/src/facade.rs	fn std_hash
 crates/cpl-next/src/facade.rs	struct Grown
 crates/cpl-next/src/facade.rs	struct Program
@@ -762,6 +770,7 @@ crates/cpl-next/src/facade.rs	use cpl_next_base::ids::FileId
 crates/cpl-next/src/facade.rs	use cpl_next_base::tool::{Definition, Layer, Root, Text, World}
 crates/cpl-next/src/facade.rs	use cpl_next_db::db::Row
 crates/cpl-next/src/facade.rs	use crate::dump::Dumped
+crates/cpl-next/src/facade.rs	use crate::view::{Item, Type, Unit}
 crates/cpl-next/src/front.rs	fn load
 crates/cpl-next/src/front.rs	fn load_std
 crates/cpl-next/src/front.rs	fn set_std
@@ -798,7 +807,12 @@ crates/cpl-next/src/front/queries.rs	fn declared
 crates/cpl-next/src/front/queries.rs	fn loaded
 crates/cpl-next/src/front/queries.rs	struct Declared
 crates/cpl-next/src/front/queries.rs	struct StdDeclared
+crates/cpl-next/src/front/std_decls.rs	struct StdComponents
 crates/cpl-next/src/front/std_decls.rs	struct StdDecls
+crates/cpl-next/src/front/std_decls.rs	struct StdFixed
+crates/cpl-next/src/front/std_decls.rs	struct StdRecords
+crates/cpl-next/src/front/std_decls.rs	struct StdVariadics
+crates/cpl-next/src/front/std_decls.rs	struct StdWritten
 crates/cpl-next/src/interact.rs	fn judged
 crates/cpl-next/src/interact.rs	fn verdict
 crates/cpl-next/src/interact.rs	struct Ruling
@@ -854,3 +868,6 @@ crates/cpl-next/src/trace.rs	fn trace
 crates/cpl-next/src/trace.rs	struct Call
 crates/cpl-next/src/trace.rs	struct Recording
 crates/cpl-next/src/trace.rs	struct Step
+crates/cpl-next/src/view.rs	struct Item
+crates/cpl-next/src/view.rs	struct Type
+crates/cpl-next/src/view.rs	struct Unit

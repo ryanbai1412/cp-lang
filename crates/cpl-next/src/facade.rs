@@ -23,9 +23,10 @@ pub fn std_hash() -> String {
 
 use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
+use crate::view::{items, types, TypedAt};
+pub use crate::view::{Item, Type, Unit};
 use crate::{
-    bound_line, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage, Item,
-    Outcome, Roots, Stage, Type, TypedAt, Unit,
+    bound_line, std_unchecked, units, Compiled, Diag, Form, Front, IrStage, Outcome, Roots, Stage,
 };
 use cpl_next_db::db::{Db, DbError};
 
@@ -689,11 +690,11 @@ pub fn file_roots(text: &str) -> Vec<Root> {
         .filter_map(|item| Some((item.name()?.text().to_string(), item.decorators())))
         .flat_map(|(name, ds)| {
             ds.into_iter().filter_map(move |d| {
-                match d.name().and_then(|n| Decorator::of(n.text()))? {
-                    Decorator::Test => Some(Root::Test(name.clone())),
-                    Decorator::Interactor => Some(Root::Interactor(name.clone())),
-                    _ => None,
-                }
+                let d = d.name().and_then(|n| Decorator::of(n.text()))?;
+                let at = [Decorator::Test, Decorator::Interactor]
+                    .into_iter()
+                    .position(|r| r == d)?;
+                Some([Root::Test, Root::Interactor][at](name.clone()))
             })
         })
         .collect()
@@ -701,8 +702,10 @@ pub fn file_roots(text: &str) -> Vec<Root> {
 
 /// The name of `text`'s own `@interactor` fn, the judge's side of its runs (R06.4.3).
 pub fn interactor(text: &str) -> Option<String> {
-    file_roots(text).into_iter().find_map(|r| match r {
-        Root::Interactor(name) => Some(name),
-        _ => None,
+    file_roots(text).into_iter().find_map(|r| {
+        let Root::Interactor(name) = r else {
+            return None;
+        };
+        Some(name)
     })
 }

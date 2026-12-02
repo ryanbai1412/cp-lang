@@ -697,13 +697,47 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
                 }
                 Ty::Struct(_, ts, _) => ts.iter().any(|e| holds(e, u)),
                 Ty::Fn(ps, r, _) => ps.iter().any(|e| holds(e, u)) || holds(r, u),
-                _ => false,
+                Ty::Int
+                | Ty::Range(..)
+                | Ty::RangeOf(_)
+                | Ty::AnyRange(_)
+                | Ty::RangeEnds { .. }
+                | Ty::Const(_)
+                | Ty::Bool
+                | Ty::Char
+                | Ty::U64
+                | Ty::I128
+                | Ty::F64
+                | Ty::Unit
+                | Ty::Clo(_)
+                | Ty::Param(_)
+                | Ty::Field(..)
+                | Ty::Dom(_)
+                | Ty::Var(_)
+                | Ty::Error => false,
             }
     }
     let compound = |u: &Ty| match u {
         Ty::Struct(_, ts, _) => !ts.is_empty(),
         Ty::Raw(_) | Ty::Ref(_) | Ty::Lent(_) | Ty::Mut(_) | Ty::RangeTo(..) | Ty::Fn(..) => true,
-        _ => false,
+        Ty::Int
+        | Ty::Range(..)
+        | Ty::RangeOf(_)
+        | Ty::AnyRange(_)
+        | Ty::RangeEnds { .. }
+        | Ty::Const(_)
+        | Ty::Bool
+        | Ty::Char
+        | Ty::U64
+        | Ty::I128
+        | Ty::F64
+        | Ty::Unit
+        | Ty::Clo(_)
+        | Ty::Param(_)
+        | Ty::Field(..)
+        | Ty::Dom(_)
+        | Ty::Var(_)
+        | Ty::Error => false,
     };
     // Each argument holds its earlier one, and one is larger: a pack's walk that drops its
     // head while another argument holds a field is no growth.

@@ -612,9 +612,20 @@ pub(crate) fn non_test_code(path: &Path, text: &str) -> String {
         return String::new();
     }
     let mut out = String::new();
+    // Inside a `#[cfg(test)]` item: its brace depth so far. Only that item is test code; the
+    // code after it is checked like any other.
+    let mut test_item: Option<i64> = None;
     for line in text.lines() {
+        if let Some(depth) = &mut test_item {
+            *depth += brace_depth(line);
+            if *depth <= 0 && (line.contains('}') || line.trim_end().ends_with(';')) {
+                test_item = None;
+            }
+            continue;
+        }
         if line.starts_with("#[cfg(test)]") {
-            break;
+            test_item = Some(0);
+            continue;
         }
         let t = line.trim_start();
         if t.starts_with("//") {
@@ -624,6 +635,38 @@ pub(crate) fn non_test_code(path: &Path, text: &str) -> String {
         out.push('\n');
     }
     out
+}
+
+/// How far `line` opens braces, less how far it closes them, past strings, char literals and a
+/// trailing `//` comment, so a test's `"{"` doesn't end its item early.
+fn brace_depth(line: &str) -> i64 {
+    let (mut depth, mut cs) = (0, line.chars().peekable());
+    while let Some(c) = cs.next() {
+        match c {
+            '"' => {
+                while let Some(c) = cs.next() {
+                    match c {
+                        '\\' => drop(cs.next()),
+                        '"' => break,
+                        _ => {}
+                    }
+                }
+            }
+            '\'' => {
+                let ahead: Vec<char> = cs.clone().take(3).collect();
+                match ahead.as_slice() {
+                    ['\\', _, '\''] => drop((cs.next(), cs.next(), cs.next())),
+                    [_, '\'', ..] => drop((cs.next(), cs.next())),
+                    _ => {}
+                }
+            }
+            '/' if cs.peek() == Some(&'/') => break,
+            '{' => depth += 1,
+            '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    depth
 }
 
 fn strip_trailing_comment(line: &str) -> &str {
@@ -645,6 +688,13 @@ fn strip_trailing_comment(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn code_after_a_test_only_item_is_still_checked() {
+        let text = "fn a() {}\n#[cfg(test)]\nfn t() {\n    x(\"}\", '}');\n}\n#[cfg(test)]\nuse y;\nfn b() {}\n";
+        let code = non_test_code(Path::new("lib.rs"), text);
+        assert_eq!(code, "fn a() {}\nfn b() {}\n");
+    }
 
     #[test]
     fn an_intrinsic_id_is_the_literal_inside_its_call() {
