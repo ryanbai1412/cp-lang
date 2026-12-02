@@ -1,5 +1,5 @@
 //! A lender's or walk's region (R05.7.7): its item borrows what the call lends, held for the body.
-use super::{Keep, Srcs, Var};
+use super::{Keep, Src, Srcs, Var};
 use crate::shape::Shape;
 use cpl_ir::ir::{Arg, Stmt, Target};
 use cpl_ty::ty::Ty;
@@ -27,6 +27,10 @@ impl Keep<'_> {
         } else {
             self.yields_lent(target, args).unwrap_or_default()
         };
+        // A temporary walked or lent lives for the whole body, as long as the item does.
+        let srcs: Srcs = (srcs.into_iter())
+            .map(|s| if s == Src::Temp { Src::Local(var) } else { s })
+            .collect();
         if !srcs.is_empty() {
             // A lent item owns nothing (R05.3.8); a lender's cell is a place to write.
             if !lend {

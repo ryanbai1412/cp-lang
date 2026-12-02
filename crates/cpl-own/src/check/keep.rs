@@ -173,7 +173,7 @@ impl<'a> Keep<'a> {
                 self.expr(e);
                 let srcs = self.value(e);
                 if let (true, Some(Var::Global(g))) = (self.main, root(self.b, p)) {
-                    self.born(Var::Global(g), 0);
+                    self.born(Var::Global(g), self.depth);
                 }
                 self.store(p, srcs, e.site);
             }
