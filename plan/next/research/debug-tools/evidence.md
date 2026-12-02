@@ -7,7 +7,7 @@ commits on the new pipeline (76 matching fix/revert/wrong/false, of which 22 `ch
 `tests/status.tsv`. Times are from the transcripts, rounded.
 
 **This is a living log.** Every bug fixed appends a row to the episodes table: what happened,
-class, how it was found, cost, and what would have prevented it (see `design.md` §0).
+failed signal property and class, how it was found, cost, and what would have prevented it (see `design.md` §0).
 
 ## Where the suite stands
 
@@ -60,6 +60,15 @@ symptom.
 - **G. Nondeterminism under load** (E20).
 - **H. Compile-time performance** (not in this week's evidence; `loopbench` and `xtask work`
   cover it today).
+
+## Classes by failed signal property (design.md §0)
+
+| Property | Classes |
+|---|---|
+| True | A (stale artifacts), G (nondeterminism) |
+| Complete | C (wrong accepts), D (silent wrong output) |
+| Fast | all, via 4–5 min focused runs and commit-time arch errors |
+| Pinpointed | B (wrong verdicts), E (crashes), F (std at scale) |
 
 ## What the evidence says
 

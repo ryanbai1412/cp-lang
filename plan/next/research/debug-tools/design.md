@@ -5,20 +5,33 @@ Steps 2–5 of the process; evidence and bug classes (A–H, episodes E1–E21) 
 
 ## 0. Scope and method
 
-The goal is cheap bugs, not only debugging tools (Ryan, 2026-12-01: "making it easier also
-includes systematically preventing certain types of bugs"). For every bug class, ask in order:
+The goal is cheap bugs, not only debugging tools (Ryan, 2026-12-01). In its broadest form:
+**every signal the development loop gives (a test result, a diagnostic, a count, a log, a
+review, a status report to Ryan) must be true, complete, fast and pinpointed.** A bug is
+expensive exactly when some signal fails one of these:
 
-1. **Prevent:** can the class be made unrepresentable? (identity on every artifact; one front
-   door that builds before it runs; no silent copy because lowering may only copy what the
-   program wrote; exhaustive matches over IR variants so a pass cannot skip one.)
-2. **Detect:** if not, which mechanical check catches it at once? (IR verifier, dynamic
-   ownership oracle, copy counts in cases, rerun-alone triage, arch rules.)
-3. **Explain:** only then, which tool gets from symptom to root cause in one or two commands?
-   (events and `--log`, diagnostic origins, facts, per-fn stage view, reducer.)
+| Property | Fails as | Examples |
+|---|---|---|
+| True | the signal is wrong | stale binary or generated file; flaky row; blessed baseline; fallback that hides an error; case passing for the wrong reason; a report quoting an old run |
+| Complete | no signal at all | wrong accept; silent copy; a pass skipping IR variants; a rule with no case; an untested path |
+| Fast | the signal comes late | 5-min focused run; arch errors only at commit; C++ only in CI |
+| Pinpointed | the signal is vague | "818 rows worse"; an error not naming its checker rule; a crash without a reduced program |
+
+The search covers every signal source: the compiler (diagnostics, IR, outputs), the case
+runner and status ledger, CI, hooks and arch checks, generated docs, and Devin's own reports.
+For each source and property, in order of preference:
+
+1. **Prevent:** make the failure unrepresentable (identity on every artifact; one front door
+   that builds before it runs; lowering may only copy what the program wrote; exhaustive
+   matches over IR variants).
+2. **Detect:** a mechanical check catches it at once (IR verifier, dynamic ownership oracle,
+   copy counts in cases, rerun-alone triage, arch rules).
+3. **Explain:** a tool gets from symptom to root cause in one or two commands (events and
+   `--log`, diagnostic origins, facts, per-fn stage view, reducer).
 
 The search does not end with this doc. `evidence.md` is a living log: every bug fixed adds a
-row (class, how found, cost, what would have prevented it). When a class recurs, it gets a
-guardrail at the highest level above that applies, and the tool list here is updated.
+row (what happened, failed property, how found, cost, what would have prevented it). A
+recurring failure gets a guardrail at the highest level that applies, and the list here grows.
 
 ## 1. Requirements
 
