@@ -11697,7 +11697,10 @@ std-algebra/max-count-folds-with-plus.cp	run	canonical	pass
 std-algebra/max-count-folds-with-plus.cp	run	cpp	pass	
 std-algebra/max-count-folds-with-plus.cp	run	engine	pass	
 std-algebra/max-count-folds-with-plus.cp	run	interp	pass	
-std-algebra/max-sub-at-widest-then-leftmost.cp	check	next	wrong-reject	check: program:10:13: E0606: `MaxSubAt<D>` does not implement `Zero`
+std-algebra/max-sub-at-widest-then-leftmost.cp	check	next	pass	
+std-algebra/max-sub-at-widest-then-leftmost.cp	run	canonical	pass	
+std-algebra/max-sub-at-widest-then-leftmost.cp	run	engine	pass	
+std-algebra/max-sub-at-widest-then-leftmost.cp	run	interp	pass	
 std-algebra/max-sub-of-is-a-fn-value.cp	check	next	wrong-reject	check: program:5:13: E0201: no `MaxSub` in scope
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	check	next	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	run	canonical	pass	
@@ -15402,7 +15405,10 @@ std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	cpp	pass
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	engine	pass	
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	run	interp	pass	
 std-ntt/convolve-f64-fft-matches-the-loop.cp	check	next	unbuilt	check: program:16:29: slice: this operator on `F64`
-std-ntt/convolve-fast-product.cp	check	next	wrong-reject	check: program:27:12: E0606: `Tal` does not implement `Zero`
+std-ntt/convolve-fast-product.cp	check	next	pass	
+std-ntt/convolve-fast-product.cp	run	canonical	pass	
+std-ntt/convolve-fast-product.cp	run	engine	pass	
+std-ntt/convolve-fast-product.cp	run	interp	pass	
 std-ntt/convolve-index-ops-and-semirings.cp	check	next	pass	
 std-ntt/convolve-index-ops-and-semirings.cp	run	canonical	pass	
 std-ntt/convolve-index-ops-and-semirings.cp	run	engine	pass	
@@ -15455,7 +15461,10 @@ std-ntt/ntt.cp	run	canonical	pass
 std-ntt/ntt.cp	run	cpp	pass	
 std-ntt/ntt.cp	run	engine	pass	
 std-ntt/ntt.cp	run	interp	pass	
-std-ntt/online.cp	check	next	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+std-ntt/online.cp	check	next	pass	
+std-ntt/online.cp	run	canonical	pass	
+std-ntt/online.cp	run	engine	pass	
+std-ntt/online.cp	run	interp	pass	
 std-ntt/sos-empty-traps.cp	check	next	pass	
 std-ntt/sos-empty-traps.cp	run	canonical	pass	
 std-ntt/sos-empty-traps.cp	run	cpp	pass	

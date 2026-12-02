@@ -1597,6 +1597,7 @@ std-algebra/flip-action-composes-by-parity.cp	55	5	55
 std-algebra/from-op-names-its-op-through-a-bound.cp	58	4	58
 std-algebra/group-of-and-point-action.cp	62	2	62
 std-algebra/max-count-folds-with-plus.cp	132	4	132
+std-algebra/max-sub-at-widest-then-leftmost.cp	135	7	135
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	88	4	88
 std-algebra/min-count-folds-with-plus.cp	60	2	60
 std-algebra/minmax-is-a-std-fn.cp	46	4	46
@@ -2383,6 +2384,7 @@ std-models/write.cp	145	13	145
 std-models/xor-trie.cp	160	5	160
 std-ntt/convolve-2d-matches-the-loop.cp	275	9	275
 std-ntt/convolve-cyclic-length-mismatch-traps.cp	213	7	213
+std-ntt/convolve-fast-product.cp	366	11	366
 std-ntt/convolve-index-ops-and-semirings.cp	277	8	277
 std-ntt/convolve-linear-and-cyclic.cp	288	9	288
 std-ntt/convolve-on-gcd-and-lcm.cp	226	7	226
@@ -2394,6 +2396,7 @@ std-ntt/fwht-length-one.cp	53	2	53
 std-ntt/index-op-is-chosen-by-the-op-type.cp	69	5	69
 std-ntt/max-plus-shape-right-matches-the-loop.cp	222	8	222
 std-ntt/ntt.cp	132	5	132
+std-ntt/online.cp	204	7	204
 std-ntt/sos-empty-traps.cp	44	2	44
 std-ntt/sos-length-one.cp	48	2	48
 std-ntt/sos-not-power-of-two-traps.cp	48	2	48

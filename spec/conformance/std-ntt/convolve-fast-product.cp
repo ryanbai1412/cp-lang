@@ -13,9 +13,13 @@ for i in 0..n:
     for j in 0..n: brute[i + j] += a[i] * b[j]
 let c = convolve(a, b)
 let aw: List<W> = [W(i + 1) for i in 0..100]
-struct Tal(v: Int):
-    const zero = Tal(0)
-    const one = Tal(1)
+struct Tal(v: Int)
+impl Zero for Tal:
+    @get fn zero() -> Tal = Tal(0)
+impl One for Tal:
+    @get fn one() -> Tal = Tal(1)
+impl Div for Tal:
+    fn div(x, y) = Tal(x.v / y.v)
 impl Add for Tal:
     fn add(x, y) = Tal(x.v + y.v)
 impl Sub for Tal:
