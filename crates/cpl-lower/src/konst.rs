@@ -37,6 +37,7 @@ pub fn lower_const(v: &ItemIn, c: cpl_base::ids::ItemNo, row: &Local, tf: &Typed
         shown: row.name.clone(),
         guards: Vec::new(),
         owned_result: false,
+        moving: false,
         declared: Vec::new(),
         fast: None,
     };

@@ -104,12 +104,12 @@ impl<'a> Moves<'a> {
             Var::Local(l) => {
                 !self.f.temps.get(l).copied().unwrap_or(true)
                     && !self.lent.contains(&l)
-                    && !self.b.plain(&self.f.locals[l])
+                    && self.b.stores(&self.f.locals[l])
             }
             Var::Global(g) => {
                 self.main
                     && self.b.row(g).is_some_and(|r| !r.temp)
-                    && self.b.global(g).is_some_and(|t| !self.b.plain(t))
+                    && self.b.global(g).is_some_and(|t| self.b.stores(t))
             }
         }
     }

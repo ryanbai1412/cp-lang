@@ -3187,6 +3187,10 @@ core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	check
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	canonical	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	engine	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	interp	pass	
+core-05/a-closure-lending-a-heap-local-copies.cp	check	next	pass	
+core-05/a-closure-lending-a-heap-local-copies.cp	run	canonical	pass	
+core-05/a-closure-lending-a-heap-local-copies.cp	run	engine	pass	
+core-05/a-closure-lending-a-heap-local-copies.cp	run	interp	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	check	next	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	canonical	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	engine	pass	
@@ -5025,7 +5029,10 @@ core-07/for-over-views-of-temporary.cp	run	cpp	pass
 core-07/for-over-views-of-temporary.cp	run	engine	pass	
 core-07/for-over-views-of-temporary.cp	run	interp	pass	
 core-07/for-walks-every-sequence.cp	check	next	wrong-reject	check: program:9:14: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
-core-07/forwarding-generator-stops-early.cp	check	next	wrong-reject	check: program:19:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/forwarding-generator-stops-early.cp	check	next	pass	
+core-07/forwarding-generator-stops-early.cp	run	canonical	pass	
+core-07/forwarding-generator-stops-early.cp	run	engine	pass	
+core-07/forwarding-generator-stops-early.cp	run	interp	pass	
 core-07/generator-expression-body-for.cp	check	next	pass	
 core-07/generator-expression-body-for.cp	run	canonical	pass	
 core-07/generator-expression-body-for.cp	run	engine	pass	
@@ -5043,7 +5050,10 @@ core-07/generator-expression-body.cp	run	interp	pass
 core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next`
 core-07/generator-is-not-indexed.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
 core-07/generator-method-has-no-len.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
-core-07/generator-with-helper-closures-stops-early.cp	check	next	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/generator-with-helper-closures-stops-early.cp	check	next	pass	
+core-07/generator-with-helper-closures-stops-early.cp	run	canonical	pass	
+core-07/generator-with-helper-closures-stops-early.cp	run	engine	pass	
+core-07/generator-with-helper-closures-stops-early.cp	run	interp	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	check	next	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	canonical	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	cpp	pass	
@@ -5156,7 +5166,10 @@ core-07/last-bang-is-the-last-element.cp	run	cpp	pass
 core-07/last-bang-is-the-last-element.cp	run	engine	pass	
 core-07/last-bang-is-the-last-element.cp	run	interp	pass	
 core-07/list-first-is-optional.cp	check	next	pass	E0606: `?Int` does not implement `Show`
-core-07/list-key-domain-is-int.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-07/list-key-domain-is-int.cp	check	next	pass	
+core-07/list-key-domain-is-int.cp	run	canonical	pass	
+core-07/list-key-domain-is-int.cp	run	engine	pass	
+core-07/list-key-domain-is-int.cp	run	interp	pass	
 core-07/list-literal-of-range-is-one-element.cp	check	next	pass	
 core-07/list-literal-of-range-is-one-element.cp	run	canonical	pass	
 core-07/list-literal-of-range-is-one-element.cp	run	engine	pass	
@@ -5529,13 +5542,28 @@ core-07/take-drop-clamped.cp	run	canonical	pass
 core-07/take-drop-clamped.cp	run	cpp	pass	
 core-07/take-drop-clamped.cp	run	engine	pass	
 core-07/take-drop-clamped.cp	run	interp	pass	
-core-07/take-on-a-draining-generator-leaves-the-rest.cp	check	next	wrong-reject	check: program:7:10: E0606: `Gen<Int>` does not implement `Indexed`
-core-07/take-on-generator.cp	check	next	wrong-reject	check: program:5:7: E0606: `Gen<Int>` does not implement `Indexed`
-core-07/take-on-infinite-generator-is-lazy.cp	check	next	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	check	next	pass	
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	run	canonical	pass	
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	run	engine	pass	
+core-07/take-on-a-draining-generator-leaves-the-rest.cp	run	interp	pass	
+core-07/take-on-generator.cp	check	next	pass	
+core-07/take-on-generator.cp	run	canonical	pass	
+core-07/take-on-generator.cp	run	engine	pass	
+core-07/take-on-generator.cp	run	interp	pass	
+core-07/take-on-infinite-generator-is-lazy.cp	check	next	wrong-reject	check: program:21:40: E0902: -1 is out of range for `0..=2147483647`
 core-07/take-through-map-and-filter-is-lazy.cp	check	next	wrong-reject	check: program:12:7: E0606: `Gen<Int>` does not implement `Indexed`
-core-07/tally-is-counter.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-core-07/tally-missing-key-is-zero.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-core-07/tally.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+core-07/tally-is-counter.cp	check	next	pass	
+core-07/tally-is-counter.cp	run	canonical	pass	
+core-07/tally-is-counter.cp	run	engine	pass	
+core-07/tally-is-counter.cp	run	interp	pass	
+core-07/tally-missing-key-is-zero.cp	check	next	pass	
+core-07/tally-missing-key-is-zero.cp	run	canonical	pass	
+core-07/tally-missing-key-is-zero.cp	run	engine	pass	
+core-07/tally-missing-key-is-zero.cp	run	interp	pass	
+core-07/tally.cp	check	next	pass	
+core-07/tally.cp	run	canonical	pass	
+core-07/tally.cp	run	engine	pass	
+core-07/tally.cp	run	interp	pass	
 core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	E0602: `a` is written here, but `s` borrows it and is used after; use `s` first or write a `.clone()`
 core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-index-by-proven-key.cp	check	next	pass	

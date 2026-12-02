@@ -336,6 +336,9 @@ pub struct Func<T: IrStage> {
     /// For a lambda: put where a written fn type promises an owned result (decision 782), so
     /// its result may not borrow what it uses.
     pub owned_result: bool,
+    /// For a lambda: written `move`, so it owns what it captures (R05.10.15); any other
+    /// closure lends its heap captures and copies (R05.10.16).
+    pub moving: bool,
 }
 
 /// What a local's type is in the generic fn an instance comes from, which instancing

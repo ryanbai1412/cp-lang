@@ -366,6 +366,7 @@ mod tests {
             fast: None,
             guards: vec![],
             owned_result: false,
+            moving: false,
             declared: vec![],
         }
     }

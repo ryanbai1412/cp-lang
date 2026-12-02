@@ -143,6 +143,7 @@ pub fn lower(
             shown: "top level".into(),
             guards: Vec::new(),
             owned_result: false,
+            moving: false,
             declared: Vec::new(),
             fast: None,
         },
@@ -272,6 +273,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         shown: shown_name(items, fd),
         guards: Vec::new(),
         owned_result: false,
+        moving: false,
         declared: Vec::new(),
         fast: fd.fast.as_deref().map(|n| {
             cpl_ir::ops::Intrinsic::named(n)
@@ -1544,6 +1546,7 @@ impl Lw<'_> {
                     shown: "case".into(),
                     guards: Vec::new(),
                     owned_result: false,
+                    moving: false,
                     declared: Vec::new(),
                     fast: None,
                 });
@@ -1767,6 +1770,7 @@ impl Lw<'_> {
             shown: "lambda".into(),
             guards: self.guards.clone(),
             owned_result: info.owned,
+            moving: info.moving,
             declared: Vec::new(),
             fast: None,
         });

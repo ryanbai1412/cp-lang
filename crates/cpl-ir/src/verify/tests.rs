@@ -30,6 +30,7 @@ fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         shown: "t".into(),
         guards: Vec::new(),
         owned_result: false,
+        moving: false,
         declared: Vec::new(),
         fast: None,
     }

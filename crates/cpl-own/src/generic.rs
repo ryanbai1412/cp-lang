@@ -134,7 +134,10 @@ impl<'a> Bodies<'a> {
             Ty::Mut(t) | Ty::Lends(t) => self.holds(t, depth),
             Ty::Struct(..) => most(self.parts(t)),
             Ty::Clo(c) => match (self.closure(t), &**c) {
-                (Some(i), _) => most(self.captures(i)),
+                (Some(i), _) => match (most(self.captures(i)), self.funcs[i].moving) {
+                    (Holds::Storage, false) => Holds::Address,
+                    (h, _) => h,
+                },
                 (None, CloRef::Item(_)) => Holds::Nothing,
                 (None, CloRef::Lambda(..)) => Holds::Storage,
             },
