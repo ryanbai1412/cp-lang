@@ -6,7 +6,7 @@ use std.algebra.{Action, Acts, FromOp, Monoid, RangeApply, RangeFold, add, affin
 use std.bag.{SortedBag}
 use std.math.{gcd, bit, popcount, bit_ceil, bit_width, ctz}
 use std.range.{Len, ends, first_true}
-use std.seq.{count, sum}
+use std.seq.{IndexGet, IndexMut, count, sum}
 
 type Pos = 0..=2_000_000_000
 
@@ -2028,3 +2028,14 @@ impl<D: Positions, T, F> RangeFold<D, T> for SegTree<D, T, F>:
 
 impl<D: Positions, T, F> RangeApply<D, F> for SegTree<D, T, F>:
     fn apply(mut self, r: Range<D>, f: F) = self.apply(r, f)
+
+/// `st[i]` reads position `i` (`get`) and `st[i] = x`, `st[i] += y` write it through `at`
+/// (spec/lib/ops-ranges.md).
+impl<D: Positions, T, F> IndexGet<D, T> for SegTree<D, T, F>:
+    fn at(self, i: D) -> lends T = self.get(i)
+
+impl<D: Positions, T, F> IndexMut<D, T> for SegTree<D, T, F>:
+    fn at(mut self, i: D) -> lends mut T:
+        let p = self.place(i)
+        lend mut t[p]
+        self.pull(i)
