@@ -26,11 +26,13 @@ fn streamed_input_reads_as_fixed_input_does() {
         io: Io::Fixed(text.to_vec()),
         limits: Limits::default(),
         out: None,
+        log: None,
     };
     let streamed = || RunInput {
         io: Io::Stream(Box::new(Trickle(text.to_vec(), 0))),
         limits: Limits::default(),
         out: None,
+        log: None,
     };
     let want = cpl_next_interp::run(p, fs, fixed()).expect("within the oracle\'s depth");
     assert!(

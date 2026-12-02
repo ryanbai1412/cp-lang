@@ -12,20 +12,23 @@ mod verify;
 
 use cpl_next_ir::ir::Func;
 use cpl_next_ir::prog::{CTy, Program};
+use cpl_next_ir::run::Calls;
 pub use cpl_next_ir::run::{Io, Limits, Outcome, RunInput, Trap};
 
 /// Runs canonical IR on `input`, under its limits.
-pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
+pub fn run(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> Outcome {
     let code = compile::compile(p, funcs);
-    exec::run(&code, input)
+    let calls = Calls::new(input.log.take(), funcs);
+    exec::run(&code, input, calls)
 }
 
 /// Runs canonical IR on `input`, then releases its globals if it ended: what it did, and how
 /// many storage objects are still held, which is 0 when the drops ownership placed (contract
 /// 07) release every value it made.
-pub fn run_held(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> (Outcome, usize) {
+pub fn run_held(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> (Outcome, usize) {
     let code = compile::compile(p, funcs);
-    exec::run_held(&code, input)
+    let calls = Calls::new(input.log.take(), funcs);
+    exec::run_held(&code, input, calls)
 }
 
 /// How running a program for a value stopped short of it.

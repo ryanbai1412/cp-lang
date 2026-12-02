@@ -47,6 +47,10 @@ so `--log query=trace@std.list.*` selects one module's queries.
 **Which impl a type took.** `--log 'impls=trace@*Ord'` prints each impl search (`impls.asked`, item
 the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `bounds` or `outranked`.
 
+**Which fns a run called.** `--log run=trace@NAME` prints a `run.call` event (`depth`) for
+each call of fn NAME on the engine, each nested in the call that made it; `run=trace` alone
+traces every call, std's included (cap it with `--log-limit`). Inlined fns no longer appear.
+
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per
 instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME --diff` then shows how.
 

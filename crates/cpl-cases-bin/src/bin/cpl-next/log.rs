@@ -45,6 +45,11 @@ pub fn sink(args: &[String]) -> Option<Arc<Shown>> {
     SINK.get_or_init(|| made(args)).clone()
 }
 
+/// The sink as a run reports to it (`RunInput::log`).
+pub fn run_log(args: &[String]) -> Option<Arc<dyn Sink + Send + Sync>> {
+    sink(args).map(|s| s as Arc<dyn Sink + Send + Sync>)
+}
+
 fn made(args: &[String]) -> Option<Arc<Shown>> {
     let specs = (0..args.len())
         .filter(|&i| args[i] == "--log")

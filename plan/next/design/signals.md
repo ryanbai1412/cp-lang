@@ -186,7 +186,9 @@ deterministic; `--log-threads` adds task ids.
 so new code is traced without a log line of its own: each query computed and each answer read
 from the cache (`query`, `hit=true`, in `cpl-next-db`), each optimizer pass per fn (`opt.pass`,
 `changed`), and each impl search with every candidate and why it lost (`impls.asked`,
-`candidate`, `why=chosen|head|bounds|outranked`). Ownership lend events go in `own::check` when
+`candidate`, `why=chosen|head|bounds|outranked`), and each fn call a run makes, nested in its
+caller, the same in the engine and the interpreter (`run.call`, through `RunInput::log` and
+`cpl_next_ir::run::Calls`). Ownership lend events go in `own::check` when
 p1.7 moves legality there, not in the per-instance pass it deletes. `arch.traced` fails a query
 or pass that skips its chokepoint.
 

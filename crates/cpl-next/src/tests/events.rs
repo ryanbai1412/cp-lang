@@ -2,6 +2,7 @@
 //! shows it (contract 8).
 
 use super::*;
+use cpl_next_base::log::{Level, Topic};
 
 /// Events name their statement by its fn and site, the same on the interpreter and the engine,
 /// and `At` lines two runs up by call path and visit, not by position in the stream.
@@ -242,4 +243,69 @@ let m = [1, 2, 3, 4].map(f)\nlet n = m.drop(1).len\nprint(n, calls)\n";
         String::from_utf8_lossy(&ran.stderr),
         "ev set calls 0\nev set m\nev set n 3\n"
     );
+}
+
+/// A sink that keeps each `run.call` of one fn, indented by its sink scope depth.
+pub(crate) struct Calls {
+    item: &'static str,
+    kept: std::sync::Mutex<(Vec<String>, usize)>,
+}
+
+impl Calls {
+    pub(crate) fn of(item: &'static str) -> Calls {
+        Calls {
+            item,
+            kept: Default::default(),
+        }
+    }
+
+    /// How many calls it kept, after checking each sits one level inside the one before and
+    /// every scope closed.
+    pub(crate) fn nested(&self) -> usize {
+        let k = self.kept.lock().unwrap();
+        for (depth, line) in k.0.iter().enumerate() {
+            assert_eq!(
+                *line,
+                format!("{}{} call", "  ".repeat(depth), self.item),
+                "{:?}",
+                k.0
+            );
+        }
+        assert_eq!(k.1, 0, "every call's scope closes");
+        k.0.len()
+    }
+}
+
+impl cpl_next_base::log::Sink for Calls {
+    fn on(&self, topic: Topic, _: Level, item: Option<&str>) -> bool {
+        topic == Topic::Run && item == Some(self.item)
+    }
+    fn wants(&self, topic: Topic, _: Level) -> bool {
+        topic == Topic::Run
+    }
+    fn emit(&self, e: &cpl_next_base::log::Event<'_>) {
+        let mut k = self.kept.lock().unwrap();
+        let line = format!("{}{} {}", "  ".repeat(k.1), e.item.unwrap_or(""), e.what);
+        k.0.push(line);
+    }
+    fn scope(&self, open: bool) {
+        let mut k = self.kept.lock().unwrap();
+        k.1 = if open { k.1 + 1 } else { k.1 - 1 };
+    }
+}
+
+/// The interpreter reports each call the same way the engine does: unoptimized, `f(2)` is
+/// three calls, each inside the last (signals.md, automatic tracing).
+#[test]
+fn the_interpreter_reports_each_call_nested() {
+    use cpl_next_ir::run::RunInput;
+    let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(2))\n";
+    let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
+    let (p, fs) = c.form(Form::Raw);
+    let calls = std::sync::Arc::new(Calls::of("f"));
+    let mut input = RunInput::fixed("");
+    input.log = Some(calls.clone());
+    let o = cpl_next_interp::run(p, fs, input).expect("within the oracle's depth");
+    assert_eq!(o.output, "2\n");
+    assert_eq!(calls.nested(), 3);
 }

@@ -67,7 +67,7 @@ fn compile(
 mod decls_impls;
 mod decls_query;
 mod editor;
-mod events;
+pub(crate) mod events;
 mod global_query;
 mod instances;
 mod libraries;

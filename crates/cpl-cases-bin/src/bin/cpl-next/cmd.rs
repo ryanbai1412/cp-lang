@@ -74,7 +74,9 @@ pub fn main(args: &[String]) {
         return;
     }
     // Output goes to stdout as the program flushes and reads, so an interactor sees each query.
-    let o = c.run_on(c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout())));
+    let mut input = c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout()));
+    input.log = crate::log::run_log(&args);
+    let o = c.run_on(input);
     let c = &*c;
     eprint!("{}", said(c, &o));
     if o.trap.is_some() {

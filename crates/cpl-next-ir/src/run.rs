@@ -6,7 +6,9 @@ use crate::ir::{EventKind, Func, FuncKey, IrStage, Site};
 use crate::layout::Layouts;
 use crate::ops::{self, Fault, Input};
 use crate::prog::{CTy, Program};
+use cpl_next_base::log::{Level, Log, Sink, Topic};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 pub struct Trap {
     pub fault: Fault,
@@ -32,6 +34,62 @@ pub struct RunInput {
     /// Where the output goes at each flush, at each read that must wait for more input, and at
     /// exit (R10.4); `None` keeps it all for `Outcome::output`.
     pub out: Option<Box<dyn std::io::Write + Send>>,
+    /// Where the run reports each fn call (`--log run=trace@F`); `None` reports nothing.
+    pub log: Option<RunLog>,
+}
+/// Where a run reports what it does.
+pub type RunLog = Arc<dyn Sink + Send + Sync>;
+
+/// The fn calls a run reports, the same in every backend (signals.md, automatic tracing): each
+/// call of a fn the log wants is a `run.call` event and a scope the calls it makes nest in. Which
+/// fns the log wants is decided once, so a run nobody watches pays one bounds check per call.
+pub struct Calls {
+    sink: Option<RunLog>,
+    names: Vec<String>,
+    on: Vec<bool>,
+}
+
+impl Calls {
+    pub const OFF: Calls = Calls {
+        sink: None,
+        names: Vec::new(),
+        on: Vec::new(),
+    };
+
+    /// The calls of `funcs`, by index, that `log` wants.
+    pub fn new<T: IrStage>(log: Option<RunLog>, funcs: &[Func<T>]) -> Calls {
+        let Some(sink) = log else {
+            return Calls::OFF;
+        };
+        let wants = |f: &Func<T>| Log::to(&*sink).at(&f.name).on(Topic::Run, Level::Trace);
+        let on: Vec<bool> = funcs.iter().map(wants).collect();
+        if !on.contains(&true) {
+            return Calls::OFF;
+        }
+        let names = funcs.iter().map(|f| f.name.clone()).collect();
+        Calls {
+            sink: Some(sink),
+            names,
+            on,
+        }
+    }
+
+    /// Fn `f` is called with `depth` calls running.
+    pub fn enter(&self, f: usize, depth: usize) {
+        let (Some(true), Some(s)) = (self.on.get(f), self.sink.as_deref()) else {
+            return;
+        };
+        let log = Log::to(s).at(&self.names[f]);
+        cpl_next_base::ev!(log, Run, Trace, "call", depth = depth);
+        s.scope(true);
+    }
+
+    /// Fn `f`'s call ends.
+    pub fn leave(&self, f: usize) {
+        if let (Some(true), Some(s)) = (self.on.get(f), self.sink.as_deref()) {
+            s.scope(false);
+        }
+    }
 }
 /// Where a run's input comes from (contract 0).
 pub enum Io {
@@ -269,6 +327,7 @@ impl RunInput {
             io: Io::Fixed(input.as_bytes().to_vec()),
             limits: Limits::default(),
             out: None,
+            log: None,
         }
     }
 }

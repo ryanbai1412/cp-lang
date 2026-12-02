@@ -1588,6 +1588,7 @@ impl Compiled {
             io: Io::Stream(from),
             limits: self.limits,
             out: Some(to),
+            log: None,
         }
     }
 

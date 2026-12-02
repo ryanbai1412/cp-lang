@@ -486,6 +486,7 @@ crates/cpl-next-ir/src/run.rs	enum Io
 crates/cpl-next-ir/src/run.rs	fn at
 crates/cpl-next-ir/src/run.rs	fn call_stack
 crates/cpl-next-ir/src/run.rs	struct At
+crates/cpl-next-ir/src/run.rs	struct Calls
 crates/cpl-next-ir/src/run.rs	struct Fired
 crates/cpl-next-ir/src/run.rs	struct Limits
 crates/cpl-next-ir/src/run.rs	struct Outcome
@@ -496,6 +497,7 @@ crates/cpl-next-ir/src/run.rs	struct Storage
 crates/cpl-next-ir/src/run.rs	struct Trap
 crates/cpl-next-ir/src/run.rs	struct Value
 crates/cpl-next-ir/src/run.rs	struct Written
+crates/cpl-next-ir/src/run.rs	type RunLog
 crates/cpl-next-ir/src/show.rs	fn cty
 crates/cpl-next-ir/src/show.rs	fn func
 crates/cpl-next-ir/src/show.rs	fn ty

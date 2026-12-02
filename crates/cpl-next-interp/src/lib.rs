@@ -7,8 +7,8 @@
 use cpl_next_ir::ir::*;
 use cpl_next_ir::ops::{self, Fault};
 use cpl_next_ir::prog::{CTy, Program};
+use cpl_next_ir::run::{Calls, Room, RunInput, Written};
 pub use cpl_next_ir::run::{Outcome, Trap};
-use cpl_next_ir::run::{Room, RunInput, Written};
 use cpl_next_ty::intr::*;
 use std::rc::Rc;
 
@@ -76,6 +76,7 @@ struct Machine<'a> {
     room: Room,
     deep: usize,
     too_deep: bool,
+    calls: Calls,
 }
 type R<T> = Result<T, Trap>;
 
@@ -83,7 +84,8 @@ type R<T> = Result<T, Trap>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TooDeep;
 
-pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome, TooDeep> {
+pub fn run(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> Result<Outcome, TooDeep> {
+    let calls = Calls::new(input.log.take(), funcs);
     let mut m = Machine {
         p,
         funcs,
@@ -97,6 +99,7 @@ pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome,
         room: Room::new(p, input.limits),
         deep: input.limits.oracle_depth(),
         too_deep: false,
+        calls,
     };
     let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {
         origin: m.at,
@@ -125,6 +128,17 @@ impl<'a> Machine<'a> {
     }
     /// Runs a fn. Returns its result, what its lent parameters hold now, and how a region body left, if it did.
     fn call(
+        &mut self,
+        f: usize,
+        args: Vec<V>,
+        region: Option<Region<'a>>,
+    ) -> R<(V, Vec<V>, Option<Flow>)> {
+        self.calls.enter(f, self.frames.len());
+        let ran = self.called(f, args, region);
+        self.calls.leave(f);
+        ran
+    }
+    fn called(
         &mut self,
         f: usize,
         args: Vec<V>,

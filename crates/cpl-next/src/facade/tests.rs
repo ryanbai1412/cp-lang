@@ -143,3 +143,22 @@ fn logged_query_keys_name_items_by_path() {
         "no key names `twice`"
     );
 }
+
+/// A run reports each call of each fn the log wants, nested in the call that made it, through
+/// `RunInput::log` (signals.md, automatic tracing).
+#[test]
+fn a_logged_run_reports_each_call_nested() {
+    use crate::tests::events::Calls;
+    let src = "fn f(k: Int) -> Int = if k == 0: 0 else: 1 + f(k - 1)\nprint(f(2))\n";
+    let s = Session::open(Snapshot::new(World::Closed).with_file("p.cp", src));
+    let Ok(p) = s.program("p.cp", &Entry::Program) else {
+        panic!("builds")
+    };
+    let calls = Arc::new(Calls::of("f"));
+    let mut input = p.0.input("");
+    input.log = Some(calls.clone());
+    assert_eq!(p.run_on(input).output, "2\n");
+    // The optimizer may inline the outermost call, so check the shape, not the count.
+    let seen = calls.nested();
+    assert!(seen >= 2, "{seen}");
+}

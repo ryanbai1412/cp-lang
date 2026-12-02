@@ -18,6 +18,7 @@ fn the_stack_runs_out_at_the_runs_limit() {
                 ..Limits::default()
             },
             out: None,
+            log: None,
         };
         let raw = cpl_next_interp::run(p, fs, input()).expect("within the oracle\'s depth");
         let fast = cpl_next_engine::run(&c.prog, &c.opt, input());
@@ -117,6 +118,7 @@ fn a_deep_recursion_runs_out_at_its_count_not_the_hosts_stack() {
             ..Limits::default()
         },
         out: None,
+        log: None,
     };
     let on = |host: usize, n: u64, stack: u64, engine: bool| {
         std::thread::scope(|s| {
@@ -203,6 +205,7 @@ fn an_inlined_call_takes_its_words_of_the_stack() {
         io: Io::Fixed(Vec::new()),
         limits: c.limits,
         out: None,
+        log: None,
     };
     let (p, fs) = c.form(Form::Raw);
     let raw = cpl_next_interp::run(p, fs, input()).expect("within the oracle's depth");

@@ -5,7 +5,7 @@ use crate::compile::*;
 use crate::layout::Lay;
 use crate::Stop;
 use cpl_next_ir::ops::{self, Fault};
-use cpl_next_ir::run::{Io, Limits, RunInput, Stack};
+use cpl_next_ir::run::{Calls, Io, Limits, RunInput, Stack};
 
 /// Host stack a call may still take before [`SEGMENT`] more is mapped for it.
 use cpl_next_ir::run::{Outcome, Trap, Written};
@@ -115,6 +115,7 @@ struct M<'a> {
     closed: bool,
     /// Whether a run with no input tried to read.
     read: bool,
+    calls: Calls,
 }
 type R<T> = Result<T, Trap>;
 
@@ -122,7 +123,7 @@ fn broken<T>(rule: &'static str) -> R<T> {
     Err(Fault::Internal(rule).into())
 }
 
-fn start(c: &Code, input: Option<RunInput>, steps: u64) -> M<'_> {
+fn start(c: &Code, input: Option<RunInput>, steps: u64, calls: Calls) -> M<'_> {
     let closed = input.is_none();
     let (io, limits, out) = input.map_or((Io::Fixed(Vec::new()), Limits::default(), None), |i| {
         (i.io, i.limits, i.out)
@@ -152,18 +153,19 @@ fn start(c: &Code, input: Option<RunInput>, steps: u64) -> M<'_> {
         memory: i64::try_from(limits.memory).unwrap_or(i64::MAX),
         closed,
         read: false,
+        calls,
     }
 }
 
-pub(crate) fn run(c: &Code, input: RunInput) -> Outcome {
-    let (m, trap) = ran(c, input);
+pub(crate) fn run(c: &Code, input: RunInput, calls: Calls) -> Outcome {
+    let (m, trap) = ran(c, input, calls);
     m.outcome(trap)
 }
 
 /// Runs the program, then releases its globals and its kept text constants if it ended: what
 /// it did, and how many storage objects are still held. Ownership releases every value it makes, so that is 0.
-pub(crate) fn run_held(c: &Code, input: RunInput) -> (Outcome, usize) {
-    let (mut m, trap) = ran(c, input);
+pub(crate) fn run_held(c: &Code, input: RunInput, calls: Calls) -> (Outcome, usize) {
+    let (mut m, trap) = ran(c, input, calls);
     if trap.is_none() {
         for (&at, &lay) in c.global_at.iter().zip(&c.global_lays) {
             m.release(lay, Loc::stack(at as usize));
@@ -175,8 +177,8 @@ pub(crate) fn run_held(c: &Code, input: RunInput) -> (Outcome, usize) {
     (m.outcome(trap), held)
 }
 
-fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
-    let mut m = start(c, Some(input), u64::MAX);
+fn ran(c: &Code, input: RunInput, calls: Calls) -> (M<'_>, Option<Trap>) {
+    let mut m = start(c, Some(input), u64::MAX, calls);
     if let Err(rule) = crate::verify::code(c) {
         return (m, Some(Fault::Internal(rule).into()));
     }
@@ -192,7 +194,7 @@ fn ran(c: &Code, input: RunInput) -> (M<'_>, Option<Trap>) {
 /// Runs the program with no input for at most `steps` steps: the words global `g` holds when
 /// it ends. A read of input stops it.
 pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, Stop> {
-    let mut m = start(c, None, steps);
+    let mut m = start(c, None, steps, Calls::OFF);
     crate::verify::code(c).map_err(|rule| Stop::Trap(Fault::Internal(rule).into()))?;
     match m.run_fn(c.main, c.globals as usize) {
         Ok(_) => Ok((gs.iter())
@@ -496,6 +498,7 @@ impl M<'_> {
     /// Fn `f`'s frame at `fp`, its parameters already in place, and its body next to run.
     fn enter_fn(&mut self, f: u32, inlined: u64, fp: usize, region: Option<RegionAt>) -> R<()> {
         self.step()?;
+        self.calls.enter(f as usize, self.frames.len());
         let fc = &self.c.funcs[f as usize];
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         let end = fp + fc.frame as usize;
@@ -601,6 +604,7 @@ impl M<'_> {
         let Some(frame) = self.frames.pop() else {
             return broken("a call returned with no frame");
         };
+        self.calls.leave(frame.f as usize);
         self.cur = frame.parent.unwrap_or(0);
         let c = self.c;
         for &(at, lay) in &c.funcs[frame.f as usize].drops {
