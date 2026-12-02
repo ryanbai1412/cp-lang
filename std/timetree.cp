@@ -19,6 +19,13 @@ pub enum TimeStep:
     Query(t: Int)
     Undo
 
+/// A step copies by value: `steps().clone()` and a collected `walk()` keep their own copies.
+impl Clone for TimeStep:
+    fn clone(self) -> TimeStep = match self:
+        Apply(id) => TimeStep.Apply(id)
+        Query(t) => TimeStep.Query(t)
+        Undo => TimeStep.Undo
+
 /// Offline segment tree over time `[0, q)` holding events of type `E` active on half-open
 /// ranges `[lo, hi)`.
 pub struct TimeTree<E: Clone>:
