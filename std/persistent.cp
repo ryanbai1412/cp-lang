@@ -206,7 +206,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         mut self,
         v: Version<PersistentSegTree<D, T>>,
         i: D,
-        x: T,
+        var x: T,
     ) -> Version<PersistentSegTree<D, T>>:
         Version<PersistentSegTree<D, T>>(self.set_rec(v.root, 0, D.count, i.ord, x))
 
@@ -644,7 +644,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         mut self,
         v: Version<PersistentLazySegTree<D, T, F>>,
         i: D,
-        x: T,
+        var x: T,
     ) -> Version<PersistentLazySegTree<D, T, F>>:
         Version<PersistentLazySegTree<D, T, F>>(self.set_rec(v.root, 0, D.count, i.ord, x))
 
@@ -762,7 +762,7 @@ pub struct PersistentArray<D, T: Clone>:
         mut self,
         v: Version<PersistentArray<D, T>>,
         i: D,
-        x: T,
+        var x: T,
     ) -> Version<PersistentArray<D, T>>:
         Version<PersistentArray<D, T>>(self.set_rec(v.root, 0, D.count, i.ord, x))
 
@@ -947,7 +947,7 @@ fn persistent_segtree_and_range_kth_match_brute():
     let a = [I] _ => rand(-15, 15)
     var pst = PersistentSegTree<I, Int>(+, a)
     var versions = [pst.base]
-    var snaps: List<[I]Int> = [a]
+    var snaps: List<[I]Int> = [a.clone()]
     fn total(arr: [I]Int, r: Range<I>) -> Int:
         let s = sum(arr[i] for i in r)
         s
@@ -955,7 +955,7 @@ fn persistent_segtree_and_range_kth_match_brute():
         let base_id = rand(0, versions.len - 1)
         let i = I(rand(1, 10))
         let x = rand(-20, 20)
-        var next_arr = snaps[base_id]
+        var next_arr = snaps[base_id].clone()
         if rand(0, 1) == 0:
             versions.push(pst.set(versions[base_id], i, x))
             next_arr[i] = x

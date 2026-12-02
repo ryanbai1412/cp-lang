@@ -413,7 +413,7 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
 fn linear_rmq_keeps_its_values_over_any_domain():
     domain V = 5..=200
     let a = [V] v => rand(-9, 9)
-    let q = LinearRmq(a)
+    let q = LinearRmq(a.clone())
     for v in V:
         assert q.values[v] == a[v]
     for _ in 0..200:
@@ -462,7 +462,8 @@ fn disjoint_sparse_table_handles_non_idempotent_non_commutative_folds():
         for r in l..=V.last!:
             assert st_sum.fold(l..=r) == sum(a[v] for v in l..=r)
     domain P = 0..7
-    let words = [P] p => ["a", "b", "c", "d", "e", "f", "g"][p.ord]
+    let names = ["a", "b", "c", "d", "e", "f", "g"]
+    let words = [P] p => names[p.ord]
     let st_cat = DisjointSparseTable<P, Str>((x, y) => x + y, words)
     assert st_cat.fold(P(0)..=P(6)) == "abcdefg"
     assert st_cat.fold(P(2)..=P(4)) == "cde"

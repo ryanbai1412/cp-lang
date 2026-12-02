@@ -1168,7 +1168,7 @@ pub fn inverse<I, V>(self: [I]V) -> [V]I:
 /// order: keyed by `A`
 /// traps: never
 /// example: `domain D = 0..2; let f: [D]D = [1, 0]; let g: [D]Int = [5, 6]; compose(f, g) == [6, 5]`
-pub fn compose<A, B, C>(f: [A]B, var g: [B]C) -> [A]C = [A] a => g[f[a]]
+pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C = [A] a => g[f[a]]
 
 /// Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.
 ///
@@ -2087,7 +2087,7 @@ impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
         for k in src.keys.rev: yield (k, src.at(k))
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
-    fn nth(self, k: Int) -> (D, T):
+    fn nth(self, k: Int) -> lends(self) (D, T):
         let i = src.keys[k]
         (i, src.at(i))
 
@@ -2279,7 +2279,7 @@ impl<R: Domain, C: Domain, T> Keyed<C, T> for Row<R, C, T>:
         for c in C: yield (c, self.src[self.r, c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Row<R, C, T>:
-    fn nth(self, k: Int) -> T = self.src[self.r, C.nth((0..C.count)[k])]
+    fn nth(self, k: Int) -> lends T = self.src[self.r, C.nth((0..C.count)[k])]
 
 impl<R: Domain, C: Domain, T> IndexGet<C, T> for Row<R, C, T>:
     fn at(self, c: C) -> lends T = self.src[self.r, c]
@@ -2325,7 +2325,7 @@ impl<R: Domain, C: Domain, T> Keyed<R, T> for Col<R, C, T>:
         for r in R: yield (r, self.src[r, self.c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Col<R, C, T>:
-    fn nth(self, k: Int) -> T = self.src[R.nth((0..R.count)[k]), self.c]
+    fn nth(self, k: Int) -> lends T = self.src[R.nth((0..R.count)[k]), self.c]
 
 impl<R: Domain, C: Domain, T> IndexGet<R, T> for Col<R, C, T>:
     fn at(self, r: R) -> lends T = self.src[r, self.c]
@@ -3424,19 +3424,19 @@ pub struct OnlineLis<T>(strict: Bool = true):
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var t = OnlineLis<Int>(); t.push(5); t.push(1); t.push(7) == 2`
-    pub fn push(mut self, x: T) -> Int where T: Ord:
+    pub fn push(mut self, var x: T) -> Int where T: Ord + Clone:
         let lo = (0..tails.len).first_true(m => not (tails[m] < x or (not strict and tails[m] == x))) ?? tails.len
         prev.push(if lo > 0: tail_at[lo - 1] else: -1)
         ends.push(lo + 1)
-        vals.push(x)
+        vals.push(x.clone())
         log_slot.push(lo)
         if lo == tails.len:
-            log_val.push(x)
+            log_val.push(x.clone())
             log_at.push(-1)
             tails.push(x)
             tail_at.push(vals.len - 1)
         else:
-            log_val.push(tails[lo])
+            log_val.push(tails[lo].clone())
             log_at.push(tail_at[lo])
             tails[lo] = x
             tail_at[lo] = vals.len - 1

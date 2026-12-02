@@ -307,7 +307,7 @@ impl<T: Hash + Eq> HashSet<T>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var s = HashSet<Int>(); s.add(3) and not s.add(3)`
-    pub fn add(mut self, x: T) -> Bool = self.insert(x)
+    pub fn add(mut self, var x: T) -> Bool = self.insert(x)
 
     /// Remove `x`; true when it was present.
     ///
