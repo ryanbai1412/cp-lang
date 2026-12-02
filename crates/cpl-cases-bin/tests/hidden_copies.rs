@@ -47,14 +47,55 @@ fn slow_hidden_generic_copies_are_listed() {
             .collect();
         runs.into_iter().flat_map(|r| r.join().unwrap()).collect()
     });
-    let listed =
-        (std::fs::read_to_string(here.join("tests/hidden-generic-copies.txt"))).unwrap_or_default();
-    let unlisted: Vec<&String> = (found.iter())
-        .filter(|l| !listed.lines().any(|m| m == l.as_str()))
-        .collect();
+    let path = here.join("tests/hidden-generic-copies.txt");
+    if cpl_env::BLESS.is_set() {
+        let text: String = found.iter().map(|l| format!("{l}\n")).collect();
+        std::fs::write(&path, text).unwrap();
+        return;
+    }
+    let listed = std::fs::read_to_string(&path).unwrap_or_default();
+    let unlisted = unlisted(&found, &listed);
     assert!(
         unlisted.is_empty(),
         "own copies hidden at sites tests/hidden-generic-copies.txt doesn't list (classify the \
-         read for its instance's type, or `.clone()` it): {unlisted:?}"
+         read for its instance's type, or `.clone()` it; CPL_BLESS=1 rewrites the list): \
+         {unlisted:?}"
+    );
+}
+
+/// The `module:line<TAB>fn` sites of `found` past the list's count for their module and fn:
+/// a std edit that moves a listed site keeps it listed.
+fn unlisted<'a>(found: &'a std::collections::BTreeSet<String>, listed: &str) -> Vec<&'a String> {
+    let key = |l: &str| {
+        let (at, f) = l.split_once('\t').unwrap_or((l, ""));
+        (
+            at.split(':').next().unwrap_or(at).to_string(),
+            f.to_string(),
+        )
+    };
+    let mut room = std::collections::BTreeMap::<_, usize>::new();
+    listed
+        .lines()
+        .for_each(|l| *room.entry(key(l)).or_default() += 1);
+    (found.iter())
+        .filter(|l| match room.get_mut(&key(l)) {
+            Some(n) if *n > 0 => {
+                *n -= 1;
+                false
+            }
+            _ => true,
+        })
+        .collect()
+}
+
+#[test]
+fn a_moved_site_stays_listed_and_one_more_in_its_fn_does_not() {
+    let found: std::collections::BTreeSet<String> = ["std.seq:1193\tfold", "std.seq:1200\tfold"]
+        .map(String::from)
+        .into();
+    assert!(unlisted(&found, "std.seq:1189\tfold\nstd.seq:1194\tfold\n").is_empty());
+    assert_eq!(
+        unlisted(&found, "std.seq:1189\tfold\n"),
+        [&found.iter().nth(1).unwrap().clone()]
     );
 }
