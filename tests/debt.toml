@@ -144,3 +144,10 @@ reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std owner
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+items = "status: core-12/record-update-moves.cp check next; status: next/n_own_06_struct_field_takes_the_path.cp check next; status: next/a_esc_03_yielded_closure_kept.cp check next"
+reason = "own::check misses a move or escape through a path: a field moved out (`Box(a.xs)`, `(..a, k: 3)`) leaves no partial-move state, and a generator's yielded closure over its own var stored past its loop is not tracked. Wrong accepts since the new pipeline; p1.7 own::check owes both"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
