@@ -5,7 +5,7 @@ use crate::items::split_items;
 use crate::lexer::lex;
 use crate::parser::parse_item;
 use crate::token::{Token, TokenKind};
-use crate::tree::{GreenBuilder, SyntaxNode};
+use crate::tree::{GreenBuilder, GreenElement, GreenNode, SyntaxNode};
 use cpl_diag::Diagnostic;
 
 /// The kinds of node in the tree.
@@ -300,6 +300,37 @@ fn attached_comments(src: &str, before: &[Token]) -> usize {
     k
 }
 
+/// `a; b` at the top level is two items, as two lines would be: the `;` and the trivia
+/// around it go to the file between them. A `;` inside a block stays in it.
+fn split_semis(item: GreenNode) -> Vec<GreenElement> {
+    let kids = item.children();
+    let semi =
+        |e: &GreenElement| matches!(e, GreenElement::Token(t) if t.kind() == TokenKind::Semi);
+    let trivia = |e: &GreenElement| matches!(e, GreenElement::Token(t) if t.kind().is_trivia());
+    let node = |e: &GreenElement| matches!(e, GreenElement::Node(_));
+    let splits =
+        |k: usize| semi(&kids[k]) && kids[k + 1..].iter().any(node) && kids[..k].iter().any(node);
+    if !(0..kids.len()).any(splits) {
+        return vec![GreenElement::Node(item)];
+    }
+    let (mut out, mut cur) = (Vec::new(), Vec::new());
+    for (k, e) in kids.iter().enumerate() {
+        if splits(k) {
+            out.push(GreenElement::Node(GreenNode::new(
+                NodeKind::Item,
+                std::mem::take(&mut cur),
+            )));
+            out.push(e.clone());
+        } else if cur.is_empty() && trivia(e) && !out.is_empty() {
+            out.push(e.clone());
+        } else {
+            cur.push(e.clone());
+        }
+    }
+    out.push(GreenElement::Node(GreenNode::new(NodeKind::Item, cur)));
+    out
+}
+
 /// The tree of `src`. Total: any text gives a tree whose text is `src`.
 /// Each item is parsed on its own (`split_items`), and the file holds the
 /// trivia between items.
@@ -330,7 +361,12 @@ pub fn parse(src: &str) -> SyntaxFile {
         }
         advance(&mut at, &|next, _| next >= last);
         let (green, errors) = parse_item(src, &tokens[docs..at]);
-        b.node(green);
+        for part in split_semis(green) {
+            match part {
+                GreenElement::Node(n) => b.node(n),
+                GreenElement::Token(t) => b.token(t.kind(), t.text()),
+            }
+        }
         diagnostics.extend(errors);
     }
     for t in &tokens[at..] {
