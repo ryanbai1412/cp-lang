@@ -55,7 +55,7 @@ pub fn test_main(root: &Path, args: &[String]) -> bool {
     } else if args == ["--all"] {
         (ws::crates(root).into_values())
             .map(|c| c.name)
-            .filter(|n| compiler(n) || n == "xtask")
+            .filter(|n| all_tested(n))
             .collect()
     } else {
         args.iter().cloned().collect()
@@ -115,6 +115,12 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
         }
     }
     out
+}
+
+/// The crates `cargo xtask test --all` tests: the compiler, xtask, and the case runner's
+/// library (`cpl-cases-bin`'s tests walk the corpus; CI runs them on their own).
+pub fn all_tested(name: &str) -> bool {
+    compiler(name) || name == "xtask" || name == "cpl-cases"
 }
 
 /// The compiler crates (`cpl-next*`): the ones a change's tests follow through dependents.

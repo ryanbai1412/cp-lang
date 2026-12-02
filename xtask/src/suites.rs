@@ -184,7 +184,7 @@ pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let tested: BTreeSet<String> = (crate::ws::crates(root).into_values())
         .map(|c| c.name)
-        .filter(|n| crate::check::compiler(n) || n == "xtask")
+        .filter(|n| crate::check::all_tested(n))
         .collect();
     let flows = Flows {
         ci: &read(CI),
@@ -192,6 +192,68 @@ pub fn check(root: &Path) -> Vec<String> {
         tested: &tested,
     };
     out.extend(unreached(&text, &flows));
+    let runners = Runners {
+        commit: &read(HOOK),
+        blocking: flows.ci,
+        nightly: flows.nightly,
+        exit: &read(EXIT),
+    };
+    out.extend(unrun(&read(crate::links::CHECKS), &runners));
+    out
+}
+
+const HOOK: &str = ".githooks/pre-commit";
+const EXIT: &str = "xtask/src/exit.rs";
+
+/// What runs each tier's checks: the commit hook, the two workflows, and `cargo xtask step
+/// exit`'s source. `local` checks are run by hand and have no runner.
+pub struct Runners<'a> {
+    pub commit: &'a str,
+    pub blocking: &'a str,
+    pub nightly: &'a str,
+    pub exit: &'a str,
+}
+
+/// Each built check its tier's runner never runs: it names no `run`, or a `run` command the
+/// runner's text doesn't contain (whitespace folded, so a YAML `>-` block still matches).
+pub fn unrun(checks: &str, runners: &Runners) -> Vec<String> {
+    let fold = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut out = Vec::new();
+    for c in crate::links::tables(checks, "[[check]]") {
+        let get = |k: &str| crate::links::field(&c, k);
+        if get("built") != Some("true") {
+            continue;
+        }
+        let (id, tier) = (get("id").unwrap_or("?"), get("tier").unwrap_or("?"));
+        let (runner, name) = match tier {
+            "commit" => (runners.commit, HOOK),
+            "blocking" => (runners.blocking, CI),
+            "nightly" => (runners.nightly, NIGHTLY),
+            "exit" => (runners.exit, EXIT),
+            "local" => ("", ""),
+            _ => {
+                out.push(format!("{}: check {id} has tier `{tier}`; tiers are commit, blocking, nightly, exit, local", crate::links::CHECKS));
+                continue;
+            }
+        };
+        let Some(run) = get("run").filter(|r| !r.trim().is_empty()) else {
+            out.push(format!(
+                "{}: check {id} is built but names no `run`, the command its tier runs (suite.declared)",
+                crate::links::CHECKS
+            ));
+            continue;
+        };
+        if tier == "local" {
+            continue;
+        }
+        let text = fold(runner);
+        for cmd in run.split(", ").filter(|r| !text.contains(&fold(r))) {
+            out.push(format!(
+                "{}: check {id} is tier {tier} but {name} never runs `{cmd}`; run it there, or give its true tier or `built = false` (suite.declared)",
+                crate::links::CHECKS
+            ));
+        }
+    }
     out
 }
 
@@ -325,6 +387,41 @@ mod tests {
         let e = unreached(&text, &flows);
         assert_eq!(e.len(), 2, "{e:?}");
         assert!(e[0].contains("suite old is tier C") && e[1].contains("suite lost is tier N"));
+    }
+
+    #[test]
+    fn a_built_check_its_tier_never_runs_is_named() {
+        let check = |id: &str, tier: &str, built: bool, run: Option<&str>| {
+            let run = run.map(|r| format!("run = \"{r}\"\n")).unwrap_or_default();
+            format!("[[check]]\nid = \"{id}\"\ntier = \"{tier}\"\nbuilt = {built}\n{run}")
+        };
+        let text = [
+            check("hooked", "commit", true, Some("cargo xtask arch")),
+            check(
+                "folded",
+                "blocking",
+                true,
+                Some("cargo nextest run -p a -p b"),
+            ),
+            check("lost", "blocking", true, Some("cargo xtask gone")),
+            check("half", "nightly", true, Some("x --one, x --two")),
+            check("bare", "nightly", true, None),
+            check("unbuilt", "blocking", false, None),
+            check("by-hand", "local", true, Some("anything")),
+            check("exit", "exit", true, Some("coverage::rules")),
+        ]
+        .concat();
+        let runners = Runners {
+            commit: "cargo xtask arch\n",
+            blocking: "run: >-\n  cargo nextest run\n  -p a -p b\n",
+            nightly: "run: x --one\n",
+            exit: "out.extend(coverage::rules(root))",
+        };
+        let e = unrun(&text, &runners);
+        assert_eq!(e.len(), 3, "{e:?}");
+        assert!(e[0].contains("check lost is tier blocking") && e[0].contains("cargo xtask gone"));
+        assert!(e[1].contains("check half") && e[1].contains("`x --two`"));
+        assert!(e[2].contains("check bare is built but names no `run`"));
     }
 
     #[test]
