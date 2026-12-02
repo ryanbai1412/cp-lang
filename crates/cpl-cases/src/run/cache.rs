@@ -15,6 +15,8 @@ use std::sync::{LazyLock, Mutex};
 const SCHEMA: &str = "cpl-verdict/1";
 /// One hit in this many is run again and compared.
 const AUDIT: u64 = 32;
+/// The most builds' verdicts `target/runs/` keeps; older ones are deleted, newest kept.
+const BUILDS: usize = 8;
 /// The crates only a `--cxx` run's rows read: a front-end run's key leaves them out, so an
 /// edit to the C++ emitter keeps every front-end verdict.
 const CXX_ONLY: [&str; 1] = ["cpl-next-cpp"];
@@ -45,6 +47,8 @@ pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
     if !cfg().cache {
         return run();
     }
+    static PRUNE: std::sync::Once = std::sync::Once::new();
+    PRUNE.call_once(|| prune(&dir()));
     let text = std::fs::read(case).unwrap_or_default();
     let key = fnv(&text);
     let file = dir().join(format!("{key:016x}"));
@@ -77,6 +81,22 @@ pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
         COUNTS.lock().unwrap().insert(case.to_path_buf(), c);
     }
     kept.rows
+}
+
+/// Deletes all but the [`BUILDS`] newest builds' verdict folders beside `own`, never `own`.
+fn prune(own: &Path) {
+    let Some(Ok(entries)) = own.parent().map(std::fs::read_dir) else {
+        return;
+    };
+    let mut old: Vec<(std::time::SystemTime, PathBuf)> = (entries.flatten())
+        .filter(|e| e.path() != own && e.path().is_dir())
+        .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+        .collect();
+    old.sort();
+    let extra = (old.len() + 1).saturating_sub(BUILDS);
+    for (_, path) in old.into_iter().take(extra) {
+        let _ = std::fs::remove_dir_all(path);
+    }
 }
 
 struct Kept {
