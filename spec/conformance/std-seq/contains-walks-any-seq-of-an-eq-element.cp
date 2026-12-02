@@ -7,7 +7,8 @@ struct Evens(n: Int)
 impl Seq<Int> for Evens:
     fn iter(self) -> yields Int:
         for i in 0..n: yield 2 * i
-struct Everything(n: Int):
+struct Everything(n: Int)
+impl Contains<Int> for Everything:
     fn contains(self, x: Int) -> Bool = true
 var dq = Deque<Int>()
 dq.push(3)

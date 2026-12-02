@@ -4,7 +4,7 @@
 // `@member(subsets)`: its members are `Subset`'s methods, and `List(B.subsets)`
 // collects every subset the way `List(B)` collects every position.
 domain B = 0..3
-fn best<D>(d: D) -> Int:
+fn best<D: Domain>(d: D) -> Int:
     var m = 0
     for s in D.subsets:
         if s.contains(d): m = max(m, s.without(d).len + Int(s))

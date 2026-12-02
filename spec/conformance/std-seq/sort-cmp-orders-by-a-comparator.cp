@@ -1,12 +1,12 @@
 // expect: ok, output "1 2 3\n9 7 5 1\n2 1 0\n0 1 2\nbaz"
 // `sort(cmp:)` and `sorted(cmp:)` (decision 87): an exchange-argument order no single key gives,
 // through a method, a generic `IndexedMut` fn and the free forms; stable on ties.
-use std.seq.{sort}
+use std.seq.{sort, sorted}
 struct Job: t: Int, w: Int
 var js = [Job(3, 1), Job(1, 2), Job(2, 2)]
 js.sort(cmp: (p, q) => p.t * q.w < q.t * p.w)
 print(js.map(j => j.t).collect())
-fn down<S: IndexedMut>(mut s: S) = sort(mut s, cmp: (a, b) => a > b)
+fn down<S: IndexedMut<K, T>, K: Domain, T: Ord>(mut s: S) = sort(mut s, cmp: (a, b) => a > b)
 var c = [5, 9, 1, 7]
 down(mut c)
 print(c)

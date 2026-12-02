@@ -1,6 +1,7 @@
 // expect: ok, output "YES\nYES 3\n6 3\nYES 9 3\nYES 1"
 domain D = 0..5
-struct Sum(total: Int, n: Int):
+struct Sum(var total: Int, var n: Int)
+impl Track<D> for Sum:
     fn push(mut self, x: D):
         total += Int(x)
         n += 1

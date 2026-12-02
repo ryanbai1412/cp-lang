@@ -9,7 +9,7 @@ let e = a[3..]
 print(e.len, yes(e.is_empty))
 let none: List<Int> = []
 print(none[..].len, yes(none[..].is_empty))
-let t = [D] d => d.idx * 10
+let t = [D] d => d.ord * 10
 let u = t.drop(2)
 print(yes(u.keys.first! == D(2)), yes(u.keys.last! == D(4)))
 print(u.len, yes(u.keys.len == u.len))
