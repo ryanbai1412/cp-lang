@@ -149,15 +149,16 @@ pub fn run(cfg: &Cfg, seeds: std::ops::Range<u64>) -> (Vec<Finding>, u64) {
     (out, ran)
 }
 
-/// The command that shrinks a finding's program to what still shows it; a disagreement, which
-/// no one run shows, replays its seed instead.
+/// The command that shrinks a finding's program to what still shows it: a disagreement keeps
+/// both backends running and printing differently; a timeout or a missing C++ replays its seed.
 fn next(f: &Finding, file: &str) -> String {
     let key = f
         .detail
         .split(": ")
         .find(|w| w.starts_with('E') && w.len() == 5);
     match (f.kind, key) {
-        ("mismatch" | "timeout" | "no-cxx", _) | (_, None) => {
+        ("mismatch", _) => format!("cargo xtask reduce {file} --differ {}", f.on),
+        ("timeout" | "no-cxx", _) | (_, None) => {
             format!("cargo xtask fuzz --seed {} --count 1", f.seed)
         }
         (_, Some(code)) => format!("cargo xtask reduce {file} --has {code} --on {}", f.on),
@@ -231,6 +232,7 @@ mod tests {
         let f = judge(5, &runs).expect("a finding");
         assert_eq!((f.kind, f.on), ("mismatch", "engine"));
         assert_eq!(f.detail, "line 2: interp \"2\", engine \"3\"");
+        assert_eq!(next(&f, "5.cp"), "cargo xtask reduce 5.cp --differ engine");
         let short = [
             ("interp", ran(Some(0), "1\n2\n")),
             ("cpp", ran(Some(0), "1\n")),

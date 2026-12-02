@@ -66,12 +66,13 @@ stops it counting as a regression.
 each seed (valid by construction: it checks, never traps, reads no input) and runs it on the
 reference interpreter, the engine and, with `--cxx`, the C++. A `cpl-fuzz/1` per finding names
 `kind` (`rejected`, `trap`, `refused`, `crash`, `timeout`, `no-cxx`, `mismatch`), the backend it happened `on` and the
-kept program under `target/fuzz/`; its `next` reduces it (or replays the seed, for a disagreement).
+kept program under `target/fuzz/`; its `next` reduces it (or replays the seed, for a timeout).
 With `--for SECS` no seed starts after SECS; a short run's `cpl-end/1` says how many of the
 `asked` seeds ran, and its `next` checks the rest.
 `cargo xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and
-blocks and unwraps blocks while the run still says TEXT (use a diagnostic code, not a line
-number), and writes the result to `target/reduce/`. Make the reduced program a case before
+blocks, unwraps blocks and shrinks `(a op b)` to an operand while the run still says TEXT (use a
+diagnostic code, not a line number), and writes the result to `target/reduce/`. For a backend
+disagreement, `--differ engine|cpp` keeps programs that run cleanly on both and print differently. Make the reduced program a case before
 fixing it.
 
 **Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`

@@ -304,8 +304,8 @@ fail a case instead of passing.
   classifier, as they add its event.
 - `xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and blocks,
   unwraps blocks and replaces a parenthesized `(a op b)` by an operand while the run still says
-  TEXT (built: `cpl_cases::reduce`). Not yet: the origin, oracle-trap and backend-mismatch
-  predicates.
+  TEXT, or with `--differ BACKEND` while both backends run cleanly and print differently (built:
+  `cpl_cases::reduce`). Not yet: the origin and oracle-trap predicates.
 - `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
   lowering/opt after the N-th transform to find the one that breaks output (opt-bisect-limit).
 

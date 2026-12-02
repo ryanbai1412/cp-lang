@@ -1,5 +1,6 @@
 //! `cargo xtask fuzz [--seed S] [--count N] [--cxx] [--limit N]` and `cargo xtask reduce FILE
-//! --has TEXT [--exit N] [--on BACKEND]`: build and freeze `cpl-harness`, then run `cpl-cases fuzz`
+//! (--has TEXT | --differ BACKEND) [--exit N] [--on BACKEND]`: build and freeze `cpl-harness`,
+//! then run `cpl-cases fuzz`
 //! (`cpl_cases::fuzz`: generated programs on every backend) or `cpl-cases reduce`
 //! (`cpl_cases::reduce`) on the frozen copy.
 use std::path::Path;

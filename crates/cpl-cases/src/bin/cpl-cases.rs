@@ -319,28 +319,45 @@ fn fuzz(args: Vec<String>) -> ExitCode {
     ExitCode::from(u8::from(!found.is_empty()))
 }
 
-/// `reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp] --bin HARNESS`: the smallest
-/// program whose run still says TEXT (and exits N) with no diagnostic code FILE's run lacks,
-/// written to `target/reduce/`.
+/// `reduce FILE (--has TEXT | --differ engine|cpp) [--exit N] [--on interp|engine|cpp] --bin
+/// HARNESS`: the smallest program whose run still says TEXT (and exits N), or that still runs
+/// cleanly on both `--on` and `--differ` and prints differently, with no diagnostic code FILE's
+/// run lacks, written to `target/reduce/`.
 fn reduce(args: Vec<String>) -> ExitCode {
     let after = |flag: &str| {
         let i = args.iter().position(|a| a == flag)?;
         args.get(i + 1).map(String::as_str)
     };
-    let (Some(file), Some(has), Some(bin)) = (args.first(), after("--has"), after("--bin")) else {
-        return usage("reduce needs FILE --has TEXT");
+    let backend = |on: &str| -> Option<&'static [&'static str]> {
+        match on {
+            "interp" => Some(&["--raw"]),
+            "engine" => Some(&[]),
+            "cpp" => Some(&["--cpp"]),
+            _ => None,
+        }
+    };
+    let (has, differ) = (after("--has"), after("--differ"));
+    let (Some(file), Some(bin)) = (args.first(), after("--bin")) else {
+        return usage("reduce needs FILE --has TEXT or FILE --differ ON");
+    };
+    let other = match differ.map(backend) {
+        Some(Some(f)) => Some(f),
+        Some(None) => return usage("--differ takes interp, engine or cpp"),
+        None if has.is_none() => return usage("reduce needs --has TEXT or --differ ON"),
+        None => None,
     };
     let exit: Option<i32> = match after("--exit").map(str::parse) {
         Some(Ok(n)) => Some(n),
         Some(Err(_)) => return usage("--exit takes a number"),
         None => None,
     };
-    let flags: &[&str] = match after("--on").unwrap_or("interp") {
-        "interp" => &["--raw"],
-        "engine" => &[],
-        "cpp" => &["--cpp"],
-        _ => return usage("--on takes interp, engine or cpp"),
+    let on = after("--on").unwrap_or("interp");
+    let Some(flags) = backend(on) else {
+        return usage("--on takes interp, engine or cpp");
     };
+    if differ == Some(on) {
+        return usage("--differ names a backend other than --on");
+    }
     let Ok(text) = std::fs::read_to_string(file) else {
         return usage(&format!("{file}: unreadable"));
     };
@@ -352,24 +369,29 @@ fn reduce(args: Vec<String>) -> ExitCode {
         .file_stem()
         .map_or("case".into(), |s| s.to_string_lossy());
     let probe = dir.join(format!("{stem}.try.cp"));
-    let said = |t: &str| {
+    let said = |t: &str, flags: &[&str]| {
         std::fs::write(&probe, t).expect("target/reduce is writable");
         let mut cmd = std::process::Command::new(bin);
         cmd.arg(&probe).args(flags);
-        let r = run::run_within(cmd, b"", run::LIMIT);
-        (r.status, format!("{}{}", r.stdout, r.stderr))
+        run::run_within(cmd, b"", run::LIMIT)
     };
-    let first = said(&text).1;
+    let all = |r: &run::Ran| format!("{}{}", r.stdout, r.stderr);
+    let first = all(&said(&text, flags));
     let allowed = cpl_cases::reduce::codes(&first);
     let mut keep = |t: &str| {
-        let (status, out) = said(t);
-        exit.is_none_or(|e| status == Some(e))
-            && out.contains(has)
-            && cpl_cases::reduce::codes(&out).is_subset(&allowed)
+        let r = said(t, flags);
+        let out = all(&r);
+        let says = exit.is_none_or(|e| r.status == Some(e))
+            && has.is_none_or(|h| out.contains(h))
+            && cpl_cases::reduce::codes(&out).is_subset(&allowed);
+        says && other.is_none_or(|o| {
+            let d = said(t, o);
+            r.status == Some(0) && d.status == Some(0) && d.stdout != r.stdout
+        })
     };
     let found = cpl_cases::reduce::reduce(&text, &mut keep);
     let _ = std::fs::remove_file(&probe);
-    let id = cpl_cases::ident::line(&root, flags == ["--cpp"]);
+    let id = cpl_cases::ident::line(&root, [on, differ.unwrap_or(on)].contains(&"cpp"));
     let out = dir.join(format!("{stem}.cp"));
     if let Some(r) = &found {
         if let Err(e) = std::fs::write(&out, &r.text) {
