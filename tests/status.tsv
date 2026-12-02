@@ -3172,6 +3172,14 @@ core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	canonical	pass
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	engine	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	interp	pass	
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:7: E0310: no `fn sorted` takes 
+core-05/a-turns-lends-end-in-a-fn.cp	check	next	pass	
+core-05/a-turns-lends-end-in-a-fn.cp	run	canonical	pass	
+core-05/a-turns-lends-end-in-a-fn.cp	run	engine	pass	
+core-05/a-turns-lends-end-in-a-fn.cp	run	interp	pass	
+core-05/a-turns-lends-end-with-the-turn.cp	check	next	pass	
+core-05/a-turns-lends-end-with-the-turn.cp	run	canonical	pass	
+core-05/a-turns-lends-end-with-the-turn.cp	run	engine	pass	
+core-05/a-turns-lends-end-with-the-turn.cp	run	interp	pass	
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	check	next	pass	
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	run	canonical	pass	
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	run	cpp	pass	
@@ -14682,7 +14690,7 @@ std-models/flip.cp	check	next	pass
 std-models/flip.cp	run	canonical	pass	
 std-models/flip.cp	run	engine	pass	
 std-models/flip.cp	run	interp	pass	
-std-models/flow-matching.cp	check	next	wrong-reject	own: program:125:13: E0602: `w` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flow-network.cp	check	next	pass	
 std-models/flow-network.cp	run	canonical	pass	
 std-models/flow-network.cp	run	engine	pass	
@@ -14716,7 +14724,7 @@ std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E020
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
-std-models/graph-cuts.cp	check	next	wrong-reject	own: program:161:23: E0602: `cuts_of` is written here, but `c` borrows it and is used after; use `c` first or write a `.clone()`
+std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:3406:31: E0602: `h` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 std-models/graph-misc.cp	check	next	pass	
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	

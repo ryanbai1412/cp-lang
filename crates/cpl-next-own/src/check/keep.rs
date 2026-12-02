@@ -242,20 +242,27 @@ impl<'a> Keep<'a> {
         self.set_flow(end);
     }
     /// A body that runs any number of times: twice, so what one turn leaves meets the next.
-    /// A variable in `scoped` lives within one turn, so its pending writes end with it.
+    /// A variable in `scoped` lives within one turn, so what it borrows ends with it.
     fn turns(&mut self, scoped: &[Var], mut run: impl FnMut(&mut Self)) {
         let start = self.flow();
         self.set_flow(start.clone());
         run(self);
-        scoped.iter().for_each(|v| _ = self.pending.remove(v));
+        self.end_turn(scoped);
         let once = self.flow();
         self.set_flow(start.clone().join(once));
         run(self);
-        scoped.iter().for_each(|v| _ = self.pending.remove(v));
+        self.end_turn(scoped);
         let twice = self.flow();
         let mut end = start.join(twice);
         end.gone = false;
         self.set_flow(end);
+    }
+    fn end_turn(&mut self, scoped: &[Var]) {
+        for v in scoped {
+            self.pending.remove(v);
+            self.from.remove(v);
+            self.views.remove(v);
+        }
     }
     fn temp(&self, l: usize) -> bool {
         self.f
