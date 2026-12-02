@@ -62,8 +62,8 @@ for op in 0..n:
         order = order / gcd(order, c.len) * c.len
         cyc_want.push(c)
     let from = rng.int(0, 4)
-    let cyc_from = cyc_want.filter(c => c.contains(from)).first()!
-    let rot = (0..cyc_from.len).filter(j => cyc_from[j] == from).first()!
+    let cyc_from = cyc_want.filter(c => c.contains(from)).first!
+    let rot = (0..cyc_from.len).filter(j => cyc_from[j] == from).first!
     let walk = [cyc_from[(rot + j) % cyc_from.len] for j in 0..cyc_from.len]
     let inv = p.inverse()
     if [inv[V(pl[i])].ord for i in 0..5] != (0..5).collect(): why = "inverse"
@@ -78,7 +78,7 @@ for op in 0..n:
         let hole = [rng.int(0, 2) == 0 for _ in 0..5]
         let part: [V]?V = [V] v => if hole[v.ord]: None else: Some(p[v])
         let pi = part.partial_inverse()
-        let want = [(0..5).filter(i => not hole[i] and pl[i] == w).first() for w in 0..5]
+        let want = [(0..5).filter(i => not hole[i] and pl[i] == w).first for w in 0..5]
         if [if let i = pi[V(w)]: Some(i.ord) else: None for w in 0..5] != want: why = "partial_inverse holes {[i for i in 0..5 if hole[i]]}"
     if why == "":
         let len = rng.int(0, 4)

@@ -80,7 +80,7 @@ fn star(mut rng: Rng) -> List<Vec>:
     for _ in 0..rng.int(0, 6):
         let p = Vec(F64(rng.int(-5, 5)), F64(rng.int(-5, 5)))
         if p != Vec(0.0, 0.0) and not poly.any(q => cr(p, q) == 0.0 and p.x * q.x + p.y * q.y > 0.0): poly.push(p)
-    sort(mut poly, by: p => p.angle)
+    poly.sort(by: p => p.angle)
     poly
 fn convex(mut rng: Rng) -> List<Vec>:
     let (cx, cy, r) = (F64(rng.int(-4, 4)), F64(rng.int(-4, 4)), F64(rng.int(1, 6)))

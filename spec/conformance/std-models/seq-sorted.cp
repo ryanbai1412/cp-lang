@@ -48,8 +48,8 @@ for op in 0..n:
     let diff = [x for x in 0..=6, _ in 0..max(occ(a, x) - occ(b, x), 0)]
     let c = rand_sorted(mut rng, rng.int(0, 4))
     let three = [x for x in 0..=6, _ in 0..occ(a, x) + occ(b, x) + occ(c, x)]
-    let gt = (0..a.len).filter(i => a[i] > t).first()
-    let lt = (0..a.len).filter(i => a[i] < t).last()
+    let gt = (0..a.len).filter(i => a[i] > t).first
+    let lt = (0..a.len).filter(i => a[i] < t).last
     let eq = [i for i in 0..a.len if a[i] == t]
     let lo = rng.int(-1, 7)
     let hi = rng.int(-1, 7)
@@ -107,10 +107,10 @@ for op in 0..n:
         let vals = [x for x in 0..=3 if occ(raw, x) > 0]
         let probe = rng.int(-1, 4)
         let at = (j: ?C) => if let k = j: k.ord else: -1
-        let fge = (0..vals.len).filter(j => vals[j] >= probe).first() ?? -1
-        let fgt = (0..vals.len).filter(j => vals[j] > probe).first() ?? -1
-        let lle = (0..vals.len).filter(j => vals[j] <= probe).last() ?? -1
-        let llt = (0..vals.len).filter(j => vals[j] < probe).last() ?? -1
+        let fge = (0..vals.len).filter(j => vals[j] >= probe).first ?? -1
+        let fgt = (0..vals.len).filter(j => vals[j] > probe).first ?? -1
+        let lle = (0..vals.len).filter(j => vals[j] <= probe).last ?? -1
+        let llt = (0..vals.len).filter(j => vals[j] < probe).last ?? -1
         let has = occ(vals, probe) > 0
         if not dom_ok: why = "with_domain {raw}"
         elif not bk_ok: why = "buckets {raw}"

@@ -107,7 +107,7 @@ for k in 0..n:
         if bad != "": break
         var xs = [rp(mut rng, 4) for _ in 0..rng.int(0, 8)]
         let before = xs.len
-        sort(mut xs, by: arg)
+        xs.sort(by: arg)
         for i in 1..xs.len:
             if ang(xs[i], Pt(1, 0)) < ang(xs[i - 1], Pt(1, 0)) - 1e-9: bad = "op {k}: sort by arg gives {xs}"
         if xs.len != before: bad = "op {k}: sort by arg changed the length"
@@ -124,7 +124,7 @@ for k in 0..n:
         for _ in 0..rng.int(0, 6):
             let p = rp(mut rng, 6)
             if p != Pt(0, 0) and not poly.any(q => same_dir(p, q)): poly.push(p)
-        sort(mut poly, by: arg)
+        poly.sort(by: arg)
         if rng.int(0, 1) == 1: poly.reverse()
         var a2 = 0
         for i in 0..poly.len: a2 += cr(poly[i], poly[(i + 1) % poly.len])

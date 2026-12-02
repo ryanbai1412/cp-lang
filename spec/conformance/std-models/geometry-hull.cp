@@ -35,7 +35,7 @@ fn onseg(p: Pt, a: Pt, b: Pt) -> Bool = cr(p - a, b - a) == 0 and dt(p - a, p - 
 fn key(p: Pt) -> (Int, Int) = (p.x, p.y)
 fn srt(xs: List<Pt>) -> List<Pt>:
     var s = [p for p in xs]
-    sort(mut s, by: key)
+    s.sort(by: key)
     s
 // Gift wrapping from the least (x, y): the next corner leaves no point strictly to the right,
 // farthest of the candidates (nearest with `coll`). All points on one line give [min, max].

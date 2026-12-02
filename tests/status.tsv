@@ -12683,7 +12683,10 @@ std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	check	next	pass
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	canonical	pass	
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	engine	pass	
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	run	interp	pass	
-std-geometry/angle.cp	check	next	wrong-reject	check: program:6:1: E0201: no `sort` in scope
+std-geometry/angle.cp	check	next	pass	
+std-geometry/angle.cp	run	canonical	pass	
+std-geometry/angle.cp	run	engine	pass	
+std-geometry/angle.cp	run	interp	pass	
 std-geometry/area2-128-empty-and-huge.cp	check	next	pass	
 std-geometry/area2-128-empty-and-huge.cp	run	canonical	pass	
 std-geometry/area2-128-empty-and-huge.cp	run	engine	pass	
@@ -14900,9 +14903,12 @@ std-models/geometry-3d.cp	run	canonical	pass
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
 std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
-std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
-std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
-std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
+std-models/geometry-float.cp	check	next	pass	
+std-models/geometry-float.cp	run	canonical	pass	
+std-models/geometry-float.cp	run	engine	pass	
+std-models/geometry-float.cp	run	interp	pass	
+std-models/geometry-hull.cp	check	next	wrong-reject	own: program:109:27: E0608: `h` is used here after it was moved
+std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:199:48: E0302: expected `Cut<Int>`, found `Int`
 std-models/geometry-planar.cp	check	next	pass	
 std-models/geometry-planar.cp	run	canonical	pass	
 std-models/geometry-planar.cp	run	engine	pass	
@@ -15207,16 +15213,16 @@ std-models/seq-mutate.cp	check	next	pass
 std-models/seq-mutate.cp	run	canonical	pass	
 std-models/seq-mutate.cp	run	engine	pass	
 std-models/seq-mutate.cp	run	interp	pass	
-std-models/seq-order.cp	check	next	wrong-reject	check: program:63:16: E0203: `Tuple2<Int, Int>` has no member `0`
-std-models/seq-perm.cp	check	next	wrong-reject	check: program:65:20: E0304: `?List<Int>` cannot be called
-std-models/seq-reduce.cp	check	next	wrong-reject	check: program:73:24: E0203: `Tuple2<Int, Int>` has no member `0`
+std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(u: Int, v: Int)` has no member `swap`
+std-models/seq-perm.cp	check	next	wrong-reject	own: program:112:36: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
+std-models/seq-reduce.cp	check	next	wrong-reject	check: program:81:83: E0606: `?Int` does not implement `Mul`
 std-models/seq-reverse.cp	check	next	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
 std-models/seq-sorted-lookup.cp	check	next	pass	
 std-models/seq-sorted-lookup.cp	run	canonical	pass	
 std-models/seq-sorted-lookup.cp	run	cpp	pass	
 std-models/seq-sorted-lookup.cp	run	engine	pass	
 std-models/seq-sorted-lookup.cp	run	interp	pass	
-std-models/seq-sorted.cp	check	next	unbuilt	check: program:51:14: E0304: `?Int` cannot be called
+std-models/seq-sorted.cp	check	next	unbuilt	check: program:59:29: E0302: expected `Gen<Int>`, found `List<Int>`
 std-models/seq-stack.cp	check	next	wrong-reject	check: program:102:25: E0302: expected `?Int`, found `?a range with run-time ends`
 std-models/seq-unzip.cp	check	next	pass	
 std-models/seq-unzip.cp	run	canonical	pass	
@@ -16303,7 +16309,10 @@ std-seq/min-k-past-len.cp	check	next	pass
 std-seq/min-k-past-len.cp	run	canonical	pass	
 std-seq/min-k-past-len.cp	run	engine	pass	
 std-seq/min-k-past-len.cp	run	interp	pass	
-std-seq/min-max-by-tuple-field-shorthand.cp	check	next	wrong-reject	check: program:4:18: E0203: `Tuple2<Int, Int>` has no member `0`
+std-seq/min-max-by-tuple-field-shorthand.cp	check	next	pass	
+std-seq/min-max-by-tuple-field-shorthand.cp	run	canonical	pass	
+std-seq/min-max-by-tuple-field-shorthand.cp	run	engine	pass	
+std-seq/min-max-by-tuple-field-shorthand.cp	run	interp	pass	
 std-seq/min-of-empty-list-is-none.cp	check	next	pass	
 std-seq/min-of-empty-list-is-none.cp	run	canonical	pass	
 std-seq/min-of-empty-list-is-none.cp	run	cpp	pass	
@@ -16782,13 +16791,13 @@ std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	canonical	pass
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	cpp	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	engine	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	interp	wrong-output	wanted R0001 on line 4, ran to the end
-std-seq/sort-cmp-orders-by-a-comparator.cp	check	next	wrong-reject	check: program:13:1: E0201: no `sort` in scope
+std-seq/sort-cmp-orders-by-a-comparator.cp	check	next	wrong-reject	check: program:16:7: E0201: no `sorted` in scope
 std-seq/sort-key-unpacks-its-element.cp	check	next	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	canonical	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	cpp	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	engine	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	interp	pass	
-std-seq/sort-sorted-last.cp	check	next	wrong-reject	check: program:15:1: E0201: no `sort` in scope
+std-seq/sort-sorted-last.cp	check	next	wrong-reject	check: program:18:9: E0201: no `sorted` in scope
 std-seq/span-backwards-traps.cp	check	next	pass	
 std-seq/span-backwards-traps.cp	run	canonical	pass	
 std-seq/span-backwards-traps.cp	run	cpp	pass	

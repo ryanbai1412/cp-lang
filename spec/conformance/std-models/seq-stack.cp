@@ -99,22 +99,22 @@ for op in 0..n:
         var par = [-1 for _ in 0..len]
         let root = cart(a, 0, len, min_root, mut par, -1)
         let ct = a.cartesian_tree(min_root:)
-        let ct_ok = opt(ct.root) == root and (0..len).all(i => opt(ct.parent[i]) == par[i]) and (0..len).all(i => opt(ct.left[i]) == opt((0..i).filter(j => par[j] == i).first()) and opt(ct.right[i]) == opt((i + 1..len).filter(j => par[j] == i).first()))
+        let ct_ok = opt(ct.root) == root and (0..len).all(i => opt(ct.parent[i]) == par[i]) and (0..len).all(i => opt(ct.left[i]) == opt((0..i).filter(j => par[j] == i).first) and opt(ct.right[i]) == opt((i + 1..len).filter(j => par[j] == i).first))
         var vw: List<(Int, Int)> = []
         for l in 1..len:
             for r in l + 1..len:
                 if (l..r).all(j => a[j] < a[l - 1] and a[j] < a[r]): vw.push((l, r))
         let vg = [(v.l, v.r) for v in a.valleys()]
         let sp = a.spans()
-        let sp_ok = (0..len).all(i => (sp[i].l, sp[i].r) == ((0..i).filter(j => a[j] <= a[i]).last().map(j => j + 1) ?? 0, (i + 1..len).filter(j => a[j] < a[i]).first() ?? len))
+        let sp_ok = (0..len).all(i => (sp[i].l, sp[i].r) == ((0..i).filter(j => a[j] <= a[i]).last.map(j => j + 1) ?? 0, (i + 1..len).filter(j => a[j] < a[i]).first ?? len))
         let sm = rng.int(0, 1) == 1
         let ps = a.prev_smaller(strict: sm)
         let ns = a.next_smaller(strict: sm)
         let less = (x: Int, y: Int) => x < y or (not sm and x == y)
-        let pn_ok = (0..len).all(i => opt(ps[i]) == opt((0..i).filter(j => less(a[j], a[i])).last()) and opt(ns[i]) == opt((i + 1..len).filter(j => less(a[j], a[i])).first()))
+        let pn_ok = (0..len).all(i => opt(ps[i]) == opt((0..i).filter(j => less(a[j], a[i])).last) and opt(ns[i]) == opt((i + 1..len).filter(j => less(a[j], a[i])).first))
         let pq = a.prev_same()
         let nq = a.next_same()
-        let same_ok = (0..len).all(i => opt(pq[i]) == opt((0..i).filter(j => a[j] == a[i]).last()) and opt(nq[i]) == opt((i + 1..len).filter(j => a[j] == a[i]).first()))
+        let same_ok = (0..len).all(i => opt(pq[i]) == opt((0..i).filter(j => a[j] == a[i]).last) and opt(nq[i]) == opt((i + 1..len).filter(j => a[j] == a[i]).first))
         let rs = [(rng.int(0, 5), rng.int(0, 3)) for _ in 0..rng.int(0, 5)]
         let rr = [l..l + w for (l, w) in rs]
         var ow: List<(Int, Int)> = []
@@ -125,9 +125,9 @@ for op in 0..n:
         let og = [(o.l, o.r) for o in rr.outermost()]
         let cap = rng.int(4, 9)
         let mx = a.maximal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state <= cap)
-        let mx_ok = (0..len).all(r => (mx[r].l, mx[r].r) == ((0..=r).filter(l => (l..=r).map(j => a[j]).sum() <= cap).first()!, r + 1))
+        let mx_ok = (0..len).all(r => (mx[r].l, mx[r].r) == ((0..=r).filter(l => (l..=r).map(j => a[j]).sum() <= cap).first!, r + 1))
         let mn = a.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= cap)
-        let mn_ok = (0..len).all(r => (if let w = mn[r]: (w.l, w.r) else: (-1, -1)) == (if let l = (0..=r).filter(l => (l..=r).map(j => a[j]).sum() >= cap).last(): (l, r + 1) else: (-1, -1)))
+        let mn_ok = (0..len).all(r => (if let w = mn[r]: (w.l, w.r) else: (-1, -1)) == (if let l = (0..=r).filter(l => (l..=r).map(j => a[j]).sum() >= cap).last: (l, r + 1) else: (-1, -1)))
         if not ct_ok: why = "cartesian_tree {a} min_root {yes(min_root)}"
         elif vg != vw: why = "valleys {a}"
         elif not sp_ok: why = "spans {a}"
@@ -145,9 +145,9 @@ for op in 0..n:
             let win_ok = wins.len == len and (0..len).all(s => wins[s].start == s and wins[s].len == kk and not wins[s].is_empty and wins[s].end == (s + kk - 1) % len and wins[s].each().collect() == [(s + j) % len for j in 0..kk] and wins[s].keys.collect() == [(s + j) % len for j in 0..kk] and wins[s].range.len == kk)
             let sum_at = (e: Int, l: Int) => (0..l).map(j => a[((e - j) % len + len) % len]).sum()
             let rmx = ring.maximal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state <= cap)
-            let rmx_ok = (0..len).all(e => rmx[e].end == e and rmx[e].len == (1..=len).filter(l => sum_at(e, l) <= cap).last()!)
+            let rmx_ok = (0..len).all(e => rmx[e].end == e and rmx[e].len == (1..=len).filter(l => sum_at(e, l) <= cap).last!)
             let rmn = ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= cap)
-            let rmn_ok = (0..len).all(e => (if let w = rmn[e]: w.len else: -1) == ((1..=len).filter(l => sum_at(e, l) >= cap).first() ?? -1) and (if let w = rmn[e]: w.end == e else: true))
+            let rmn_ok = (0..len).all(e => (if let w = rmn[e]: w.len else: -1) == ((1..=len).filter(l => sum_at(e, l) >= cap).first ?? -1) and (if let w = rmn[e]: w.end == e else: true))
             if ring.step(i, d) != ((i + d) % len + len) % len or ring.next(i) != (i + 1) % len or ring.prev(i) != (i + len - 1) % len: why = "ring step {i} {d} of {len}"
             elif ring.from(i).collect() != [(i + j) % len for j in 0..len]: why = "ring from {i}"
             elif ring.span(i, kk).each().collect() != [(i + j) % len for j in 0..kk]: why = "ring span {i} {kk}"

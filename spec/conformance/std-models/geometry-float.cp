@@ -102,7 +102,7 @@ for k in 0..n:
             var on: List<Vec> = []
             for p in [a, b, c, d]:
                 if onseg(p, a, b) and onseg(p, c, d): on.push(p)
-            sort(mut on, by: p => (p.x, p.y))
+            on.sort(by: p => (p.x, p.y))
             if on.len > 0:
                 want.push(on[0])
                 if on[on.len - 1] != on[0]: want.push(on[on.len - 1])

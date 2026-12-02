@@ -768,7 +768,7 @@ for t_now in Time(3)..:
         segs.assign(range, t_now, on_old: (r, t) => chunks.push((t: t, w: r.len)))
     cur = c
 
-    sort(mut chunks, by: x => desc(x.t))
+    chunks.sort(by: x => desc(x.t))
     var (cur_cnt, cur_ans) = (0, 0)
     for chunk in chunks:
         var w = chunk.w

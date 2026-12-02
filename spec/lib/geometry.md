@@ -148,8 +148,8 @@ struct ByAngleFrom(base: Pt, p: Pt)  // Ord: CCW in [base, base + 2*pi); zero fi
 fn angle_less(a: Pt, b: Pt, from: Pt = Pt(1, 0)) -> Bool  // O(1), I128; a precedes b CCW from base
 ```
 
-`ByAngle` works directly with `sort(mut dirs, by: ByAngle)` and around an
-origin via `sort(mut pts, by: p => ByAngle(p - o))`. `ByAngleFrom(base, p)`
+`ByAngle` works directly with `dirs.sort(by: ByAngle)` and around an
+origin via `pts.sort(by: p => ByAngle(p - o))`. `ByAngleFrom(base, p)`
 orders directions starting from any non-zero ray `base` without splitting or
 wrapping the array twice.
 
@@ -524,7 +524,7 @@ determine which width is overflow-free:
 
 ### Additional exact API
 
-- `arg(p: Pt) -> ByAngle` — float-free angular sort key (`sort(mut pts, by: arg)` or `sort(mut pts, by: p => arg(p - base))`).
+- `arg(p: Pt) -> ByAngle` — float-free angular sort key (`pts.sort(by: arg)` or `sort(mut pts, by: p => arg(p - base))`).
 - `any_segments_meet(segs: List<(a: Pt, b: Pt)>, strict: Bool = false) -> ?(Int, Int)` — \(O(n \log n)\) Shamos–Hoey sweep line using an exact `I128` comparator in a deterministic treap (handles vertical segments, shared endpoints, and both `strict: false` and `strict: true`).
 - `Pt3(x: Int, y: Int, z: Int)` with `Add`, `Sub`, `Neg`, `Show`, `norm2`, `norm2_128`, `len`, `scale`, `dot3`, `dot3_128`, `cross3`, `dist2_3`, and \(O(n^2)\) exact `I128` `convex_hull_3d(pts: List<Pt3>) -> List<(Int, Int, Int)>`.
 

@@ -1,4 +1,5 @@
 // expect: ok, output "YES\nYES\nYES YES\nYES 5\n9 8 7 5 3 3 1\n1 3 2 4 5\n1 2 3 4 5"
+use std.seq.{sort}
 var a = [3, 1, 2]
 a.sort()
 print(yes(a == [1, 2, 3]))

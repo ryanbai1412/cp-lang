@@ -3,7 +3,7 @@ use std.geometry.{Vec, Circle, HalfPlane, Rect, Pt3, Vec3, Plane3, ByAngleFrom, 
 print(yes(angle_less(Pt(1, 0), Pt(0, 1))), yes(angle_less(Pt(0, -1), Pt(-1, 0))), yes(angle_less(Pt(0, 0), Pt(1, 0))), yes(angle_less(Pt(2, 0), Pt(1, 0))), yes(angle_less(Pt(-1, 0), Pt(1, 0), from: Pt(0, 1))))
 print(yes(ByAngleFrom(Pt(0, 1), Pt(-1, 0)) < ByAngleFrom(Pt(0, 1), Pt(1, 0))))
 var pts = [Pt(0, 1), Pt(-1, 0), Pt(1, 0)]
-sort(mut pts, by: arg)
+pts.sort(by: arg)
 print(pts)
 domain D = 0..4
 let ps: [D]Pt = [Pt(0, 0), Pt(1, -1), Pt(1, 1), Pt(2, 0)]

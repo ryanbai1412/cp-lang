@@ -1802,6 +1802,7 @@ std-flow/new-flow-graph-has-no-arcs.cp	63	5	63
 std-flow/new-flow-graph-over-product-has-no-arcs.cp	115	5	115
 std-flow/push-relabel-matches-dinic.cp	90	5	90
 std-flow/stable-matching-and-edge-coloring-match-brute-force.cp	192	12	192
+std-geometry/angle.cp	159	11	159
 std-geometry/area2-128-empty-and-huge.cp	46	2	46
 std-geometry/area2-orientation.cp	40	3	40
 std-geometry/arg-equal-for-the-same-direction.cp	35	1	35
@@ -2264,6 +2265,7 @@ std-models/folds.cp	105	3	105
 std-models/from-op.cp	132	5	132
 std-models/gen-fields.cp	47	2	47
 std-models/geometry-3d.cp	351	14	351
+std-models/geometry-float.cp	229	7	229
 std-models/geometry-planar.cp	603	27	603
 std-models/graph-cuts.cp	558	25	558
 std-models/graph-misc.cp	292	13	292
@@ -2551,6 +2553,7 @@ std-seq/mean-empty-none.cp	45	2	45
 std-seq/method-after-std-import.cp	55	2	55
 std-seq/min-k-max-k-match-a-sort.cp	129	6	129
 std-seq/min-k-past-len.cp	66	3	66
+std-seq/min-max-by-tuple-field-shorthand.cp	43	2	43
 std-seq/min-of-empty-list-is-none.cp	36	2	36
 std-seq/minmax-empty-and-ties.cp	83	8	83
 std-seq/next-permutation-last-wraps.cp	64	2	64
