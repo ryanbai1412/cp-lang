@@ -2,7 +2,7 @@
 use super::*;
 use cpl_syntax::ast::Type;
 
-/// Each read-only `[K]T` parameter of fn form `f` with a body, by its place among the
+/// Each read-only, not `var`, `[K]T` parameter of fn form `f` with a body, by its place among the
 /// parameters after `self`, with the type parameter it is a template over and its name, which `heads`
 /// bounds by the `@role(indexed)` trait. A trait fn's impl keeps its signature's types.
 pub(super) fn params(
@@ -23,7 +23,7 @@ pub(super) fn params(
     let mut out = Vec::new();
     for (k, p) in f.params.iter().filter(|p| !p.is_self).enumerate() {
         let written = matches!(&p.ty, Some(forms::TyForm::Written(t)) if one_axis(t));
-        if p.mutable || !written {
+        if p.mutable || p.owned || !written {
             continue;
         }
         let name = d.syms.intern(&format!("{}.indexed", d.syms.text(p.name)));
