@@ -479,15 +479,6 @@ pub struct MaxSubAt<D: Ordered>(
     suf: Int,
     suf_start: Cut<D>,
 ):
-    /// The summary of no elements: the identity of `join`. It has no best subarray.
-    ///
-    /// cost: \(O(1)\)
-    /// traps: never
-    /// example: `domain D = 0..3; MaxSubAt<D>.zero.try_at == None`
-    @get pub fn zero() -> MaxSubAt<D>:
-        let c = D.cuts.nth(0)
-        MaxSubAt(false, 0, c..c, 0, 0, c, 0, c)
-
     /// The summary of the single element `v` at key `i`: its best subarray is `i` alone.
     ///
     /// cost: \(O(1)\)
@@ -546,6 +537,14 @@ pub struct MaxSubAt<D: Ordered>(
     /// example: `domain D = 0..3; MaxSubAt<D>.monoid().id.try_best == None`
     pub fn monoid() -> Monoid<MaxSubAt<D>> = Monoid(MaxSubAt<D>.zero, (a, b) => MaxSubAt.join(a, b))
 
+/// The summary of no elements: the identity of `join`. It has no best subarray.
+impl<D: Ordered> Zero for MaxSubAt<D>:
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `domain D = 0..3; MaxSubAt<D>.zero.try_at == None`
+    @get fn zero() -> MaxSubAt<D>:
+        let c = D.cuts.nth(0)
+        MaxSubAt(false, 0, c..c, 0, 0, c, 0, c)
 impl<D: Ordered> Add for MaxSubAt<D>:
     fn add(a, b) = MaxSubAt.join(a, b)
 
