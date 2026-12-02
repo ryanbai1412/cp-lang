@@ -119,6 +119,9 @@ impl cpl_next_own::Cx for OwnView<'_> {
         f.map(|f| cpl_next_own::Cx::modes(self, f))
             .unwrap_or_default()
     }
+    fn trait_method(&self, tr: TraitId, m: Sym) -> Option<FnId> {
+        self.0.t(tr).methods.get(&m).copied()
+    }
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()
     }

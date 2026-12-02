@@ -19,6 +19,8 @@ pub trait Cx: cpl_next_ir::order::Keys {
     fn modes(&self, f: FnId) -> Vec<cpl_next_ir::ir::Mode>;
     /// How trait `tr`'s method `m` takes each parameter, receiver first; empty if it has none.
     fn trait_modes(&self, tr: cpl_next_ty::ty::TraitId, m: Sym) -> Vec<cpl_next_ir::ir::Mode>;
+    /// Trait `tr`'s declaration of method `m`, whose signature every impl's follows.
+    fn trait_method(&self, tr: cpl_next_ty::ty::TraitId, m: Sym) -> Option<FnId>;
     /// Whether fn `f`'s signature writes `lends`.
     fn declares_lends(&self, f: FnId) -> bool;
     /// Whether fn `f` takes a receiver.

@@ -201,7 +201,7 @@ pub struct Deque<T>:
     /// example: `Deque.of([4, 5]).first == Some(4)`
     @get pub fn first(self) -> lends ?T:
         if n == 0: return None
-        Some(self.get(0))
+        self.get(0)
 
     /// The back, or `None` when empty. `dq.last(k)` is the element `k`
     /// back from it, so `dq.last(1)` is the one before the back.
@@ -217,7 +217,7 @@ pub struct Deque<T>:
     /// example: `Deque.of([4]).last(1) == None`
     @get pub fn last(self, k: 0.. = 0) -> lends ?T:
         if k < 0 or k >= n: return None
-        Some(self.get(n - 1 - k))
+        self.get(n - 1 - k)
 
     /// Each element with its place from the front: `for (i, x) in dq.items`. \(O(1)\) to make,
     /// \(O(n)\) to walk.

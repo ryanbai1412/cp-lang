@@ -52,7 +52,7 @@ pub struct List<T>:
             raw_set(mut buf, j, x)
 
     /// `x` at position `i`, the elements from `i` on one later.
-    pub fn insert(mut self, i: Int, x: T):
+    pub fn insert(mut self, i: Int, var x: T):
         assert 0 <= i and i <= hi, "insert: a position past the end"
         self.push(x)
         var k = hi - 1
@@ -109,10 +109,10 @@ pub struct List<T>:
         hi = 0
 
     /// `k` elements: the first ones kept, any new ones `x` (seq/U58).
-    pub fn resize(mut self, k: Int, x: T):
+    pub fn resize(mut self, k: Int, x: T) where T: Clone:
         check_key(0 <= k)
         self.reserve(k)
-        while hi < k: self.push(x)
+        while hi < k: self.push(x.clone())
         self.truncate(k)
 
     /// Every element `x` (seq/U58).

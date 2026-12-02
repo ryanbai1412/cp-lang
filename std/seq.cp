@@ -1953,14 +1953,14 @@ impl Sized for Zipped<A: Sized, B: Positional<U>, T, U>:
     @get fn len(self) -> Int = shorter(first.len, second.len)
 
 impl Positional<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
-    fn nth(self, k: Int) -> (T, U) = (first.nth(k), second.nth(k))
+    fn nth(self, k: Int) -> lends(self) (T, U) = (first.nth(k), second.nth(k))
 
 impl Bidir<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
     fn iter_rev(self) -> yields (T, U):
         for k in (0..shorter(first.len, second.len)).rev: yield (first.nth(k), second.nth(k))
 
 impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
-    fn at(self, i: D) -> (T, U) = (first.at(i), second.nth(i.ord - first.keys.start.ord))
+    fn at(self, i: D) -> lends(self) (T, U) = (first.at(i), second.nth(i.ord - first.keys.start.ord))
 impl Indexed<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
     @get fn keys(self) -> Range<D> = first.keys.take(shorter(first.len, second.len))
 
@@ -2211,7 +2211,7 @@ impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
     /// `(0..len)[k]` is `k`, read as a key so one outside the slice traps R0101 (R07.4.5).
-    fn nth(self, k: Int) -> T = self.src.nth(self.lo + (0..self.len)[k])
+    fn nth(self, k: Int) -> lends T = self.src.nth(self.lo + (0..self.len)[k])
 
 impl<S: Indexed<K, T>, K: Domain, T> IndexGet<K, T> for Slice<S>:
     /// `keys[i]` is `i`, checked: a key outside the slice traps R0101, never reading the source
@@ -2388,7 +2388,7 @@ impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
         for x in self.src.rev: yield x
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Rebased<S>:
-    fn nth(self, k: Int) -> T = self.src.nth(k)
+    fn nth(self, k: Int) -> lends T = self.src.nth(k)
 
 impl<S: Indexed<K, T>, K: Domain, T> IndexGet<Idx, T> for Rebased<S>:
     fn at(self, i: Idx) -> lends T = self.src.nth(i.ord)
@@ -2457,7 +2457,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// cost: \(O(1)\)
     /// traps: unless `0 <= j < self.len`
     /// example: `[3, 1, 2, 4].step(2).nth(1) == 2`
-    pub fn nth(self, j: Int) -> T = src.nth(from + j * k)
+    pub fn nth(self, j: Int) -> lends T = src.nth(from + j * k)
 
     /// \(O(1)\). The element at source key `i` (R04a.9.3): `a.step(2).at(i)` is `a[i]`, and
     /// `a.step(2)[i]` reads it.
@@ -2465,7 +2465,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
     /// example: `[10, 20, 30, 40, 50].step(2).at(4) == 50`
-    pub fn at<K>(self, i: K) -> T where S: Indexed<K, T>:
+    pub fn at<K>(self, i: K) -> lends T where S: Indexed<K, T>:
         assert i in self.keys
         src.at(i)
 
@@ -4468,7 +4468,7 @@ pub struct RingSlice<D, T>():
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[1, 2, 3].ring.windows(2).first!.start == 0`
-    @get pub fn start(self) -> D = rr.start
+    @get pub fn start(self) -> lends D = rr.start
 
     /// \(O(1)\). The last position.
     ///

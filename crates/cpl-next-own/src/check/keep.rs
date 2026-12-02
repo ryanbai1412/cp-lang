@@ -8,7 +8,7 @@ use crate::shape::Shape;
 use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Arg, Expr, Func, FuncKey, Mode, Place, Stmt, Target, EK};
-use cpl_next_ty::ty::Ty;
+use cpl_next_ty::ty::{FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod fn_lends;
@@ -270,6 +270,10 @@ impl<'a> Keep<'a> {
     /// `p = <a value borrowing srcs>`.
     fn store(&mut self, p: &Place<Ty>, srcs: Srcs, site: u32) {
         let whole = matches!(p, Place::Local(_) | Place::Global(_));
+        self.store_as(p, srcs, site, whole)
+    }
+    /// A store into `p` that replaces what it borrows when `whole`, else adds to it.
+    fn store_as(&mut self, p: &Place<Ty>, srcs: Srcs, site: u32, whole: bool) {
         let v = match root(self.b, p) {
             Some(Var::Global(g)) if self.main => Var::Global(g),
             Some(Var::Local(t)) => Var::Local(t),
@@ -452,12 +456,27 @@ impl<'a> Keep<'a> {
                 Arg::View(p) if owns => (self.view(p), self.near),
                 Arg::View(_) | Arg::Lend(_) => continue,
             };
-            if let Some(s) = srcs.into_iter().find(|s| *s != Src::Static) {
+            // A callee keeps an owned value only in what it writes, so a borrowing one stores
+            // into each place lent to it (R8): `a.push(by(x))` makes `a` borrow `by`.
+            let into: Vec<&Place<Ty>> = (args.iter())
+                .filter_map(|a| if let Arg::Lend(p) = a { Some(p) } else { None })
+                .collect();
+            if srcs.iter().all(|s| *s == Src::Static) {
+                continue;
+            }
+            if into.is_empty() {
+                let s = *srcs
+                    .iter()
+                    .find(|s| **s != Src::Static)
+                    .expect("checked above");
                 let m = format!(
                     "this parameter takes ownership, but the value borrows {}; pass a `.clone()`",
                     self.src_name(s)
                 );
                 self.err(site, m);
+            }
+            for p in into {
+                self.store_as(p, srcs.clone(), site, false);
             }
         }
     }
@@ -532,12 +551,15 @@ impl<'a> Keep<'a> {
                 .collect(),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.value(x),
             EK::CallValue(g, args, _) if self.lends_fn(&g.ty) => self.lent_call(g, args),
-            EK::Call(Target::Fn(r), args, _) => {
+            EK::Call(t @ (Target::Fn(_) | Target::Trait { .. }), args, _) => {
+                let Some(f) = self.decl(t) else {
+                    return Srcs::new();
+                };
                 // A generator value holds what it walks (R05.7.3).
-                if self.b.d.generator(r.decl) {
+                if self.b.d.generator(f) {
                     self.lent_by(&(0..args.len()).collect(), args)
-                } else if self.b.d.declares_lends(r.decl) {
-                    self.lent_by(&self.b.d.lends(r.decl), args)
+                } else if self.b.d.declares_lends(f) {
+                    self.lent_by(&self.b.d.lends(f), args)
                 } else {
                     Srcs::new()
                 }
@@ -566,7 +588,13 @@ impl<'a> Keep<'a> {
             .flat_map(|(_, a)| match a {
                 Arg::View(p) | Arg::Lend(p) => self.view(p),
                 Arg::Value(x) => {
-                    if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) = &x.kind {
+                    // A lent argument (`by(self[k])`) borrows the place it names.
+                    if let EK::Copy(p)
+                    | EK::Move(p)
+                    | EK::Pass(p, ..)
+                    | EK::Lent(p)
+                    | EK::AddrOf(p) = &x.kind
+                    {
                         return self.view(p);
                     }
                     if self.b.plain(&x.ty) {
@@ -585,23 +613,27 @@ impl<'a> Keep<'a> {
     /// The place a lender (a `lends` place access) hands out lives inside what it lends from:
     /// the parameters its `lends` names, or else every argument it borrows.
     fn lender(&self, t: &Target<Ty>, args: &[Arg<Ty>]) -> Srcs {
-        let from = match t {
-            Target::Fn(r) if self.b.d.declares_lends(r.decl) => self.b.d.lends(r.decl),
-            Target::Fn(_)
-            | Target::Case
-            | Target::Trait { .. }
-            | Target::Inst(_)
-            | Target::Value(_) => (0..args.len()).collect(),
+        let from = match self.decl(t) {
+            Some(f) if self.b.d.declares_lends(f) => self.b.d.lends(f),
+            Some(_) | None => (0..args.len()).collect(),
         };
         self.lent_by(&from, args)
     }
     /// A generator declared `yields lends T` lends each item from what it walks.
     fn yields_lent(&self, t: &Target<Ty>, args: &[Arg<Ty>]) -> Option<Srcs> {
-        let Target::Fn(r) = t else { return None };
-        if !self.b.d.generator(r.decl) || !self.b.d.declares_lends(r.decl) {
+        let f = self.decl(t)?;
+        if !self.b.d.generator(f) || !self.b.d.declares_lends(f) {
             return None;
         }
-        Some(self.lent_by(&self.b.d.lends(r.decl), args))
+        Some(self.lent_by(&self.b.d.lends(f), args))
+    }
+    /// The declaration whose signature a call to `t` follows: the fn, or the trait's method.
+    fn decl(&self, t: &Target<Ty>) -> Option<FnId> {
+        match t {
+            Target::Fn(r) => Some(r.decl),
+            Target::Trait { tr, method, .. } => self.b.d.trait_method(*tr, *method),
+            Target::Case | Target::Inst(_) | Target::Value(_) => None,
+        }
     }
     fn name(&self, v: Var) -> String {
         super::var_name(self.b, self.f, v)
