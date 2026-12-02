@@ -137,3 +137,10 @@ reason = "now checks (was E0606 F: Clone) but its brute-force run passes the int
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
+
+[[debt]]
+items = "metric: work.bag.fns; metric: work.bag.insts; metric: work.noip02p4.fns; metric: work.noip02p4.insts"
+reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std ownership-v2 rewrite on 12-02, already at 8d36b008e; not bisected. own::lower replaces the instance walk at p1.7: cut back or re-decide there"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
