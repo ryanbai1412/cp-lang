@@ -16,8 +16,9 @@ pub struct MarkIndex {
     pub index_keys: BTreeMap<usize, StructId>,
     /// The structs an `@index` fn cuts from a source of another type.
     pub index_views: BTreeSet<StructId>,
-    /// The first `@coerce` fn from each struct to another.
-    pub coercions: BTreeMap<(StructId, StructId), FnId>,
+    /// The first `@coerce` fn from each struct to another, and (`true`) the first lending one:
+    /// what a read-only slot takes.
+    pub coercions: BTreeMap<(StructId, StructId, bool), FnId>,
     /// The first `@view` fn from each struct: what a lent value of it reads as (R07.4.17).
     pub views: BTreeMap<StructId, FnId>,
     /// Per struct, its `@from_op` fns in declaration order.
@@ -67,10 +68,19 @@ impl MarkIndex {
             if let (Some(h), Some(w)) =
                 (head(fd.params.first().map(|p| &p.ty)), head(Some(&fd.ret)))
             {
+                let lends = fd.lends.is_some() && !fd.params[0].owned;
                 if h != w {
-                    m.coercions.entry((h, w)).or_insert(f);
+                    m.coercions.entry((h, w, lends)).or_insert(f);
                 }
             }
+        }
+        // A pair with only a lending fn converts by it everywhere (`list_of_array`).
+        let lent: Vec<_> = (m.coercions.iter())
+            .filter(|(k, _)| k.2)
+            .map(|(k, f)| (*k, *f))
+            .collect();
+        for ((h, w, _), f) in lent {
+            m.coercions.entry((h, w, false)).or_insert(f);
         }
         for &f in &d.view_fns {
             let fd = &d.fns[f];

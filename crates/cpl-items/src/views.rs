@@ -82,8 +82,8 @@ pub trait MarkSearches {
     fn index_key(&self, params: usize) -> Option<StructId>;
     /// Whether an `@index` fn cuts an `s` from a source of another type: `s` is a view (R07.4.5).
     fn index_view(&self, s: StructId) -> bool;
-    /// The `@coerce` fn from a `from` to a `to` (R04.8.10).
-    fn coercion(&self, from: StructId, to: StructId) -> Option<FnId>;
+    /// The `@coerce` fn from a `from` to a `to` (R04.8.10), or the lending one (R05.3.1).
+    fn coercion(&self, from: StructId, to: StructId, lent: bool) -> Option<FnId>;
     /// The `@view` fn reading a lent `from` as the lent value it views (R07.4.17).
     fn view(&self, from: StructId) -> Option<FnId>;
     /// `s`'s `@from_op` fns, in declaration order (R08.1.9).
@@ -602,8 +602,8 @@ impl MarkSearches for Decls {
     fn index_view(&self, s: StructId) -> bool {
         self.marks_by.index_views.contains(&s)
     }
-    fn coercion(&self, from: StructId, to: StructId) -> Option<FnId> {
-        self.marks_by.coercions.get(&(from, to)).copied()
+    fn coercion(&self, from: StructId, to: StructId, lent: bool) -> Option<FnId> {
+        self.marks_by.coercions.get(&(from, to, lent)).copied()
     }
     fn view(&self, from: StructId) -> Option<FnId> {
         self.marks_by.views.get(&from).copied()

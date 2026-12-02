@@ -241,7 +241,7 @@ impl Infer<'_> {
         let (r, Ty::Struct(s, args, _)) = (self.range_struct()?, self.shallow(k)) else {
             return None;
         };
-        self.marks.coercion(r, s)?;
+        self.marks.coercion(r, s, false)?;
         self.range_over(args.first()?.clone())
     }
     /// The `@index` fn `s[i]` calls for an `i` that is not one of `s`'s keys: one whose `self`

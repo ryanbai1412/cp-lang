@@ -177,6 +177,12 @@ fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:
     assert xs.hi == D.count, "a list for `[D]T` has one element per position"
     Array(xs.buf, xs.lo, xs.hi)
 
+/// A list read where a read-only `[D]T` is: a view of its buffer, which it lends (R05.3.1).
+@coerce
+fn array_view_of_list<D: Domain, T>(xs: List<T>) -> lends [D]T:
+    assert xs.hi == D.count, "a list for `[D]T` has one element per position"
+    Array(xs.buf, xs.lo, xs.hi)
+
 /// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no
 /// room to grow (R02.8.2).
 @coerce

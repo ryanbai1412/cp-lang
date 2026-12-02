@@ -148,7 +148,16 @@ impl Infer<'_> {
         if as_list && !args.first().is_some_and(|d| self.counts_from_zero(d)) {
             return None;
         }
-        self.marks.coercion(*h, *w)
+        self.marks.coercion(*h, *w, false)
+    }
+    /// The lending `@coerce` fn a read-only slot converts `have` by: a list read as `[D]T`
+    /// lends its buffer rather than moving into it (R05.3.1).
+    pub(super) fn lent_coercion(&self, have: &Ty, want: &Ty) -> Option<FnId> {
+        let (Ty::Struct(h, ..), Ty::Struct(w, ..)) = (have, want) else {
+            return None;
+        };
+        self.coercion(have, want)?;
+        self.marks.coercion(*h, *w, true)
     }
     /// Whether `d` is a counted axis, `0..n`: an anonymous range from 0 (R02.8.2).
     fn counts_from_zero(&self, d: &Ty) -> bool {
