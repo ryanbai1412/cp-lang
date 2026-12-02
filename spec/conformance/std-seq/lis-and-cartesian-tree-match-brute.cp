@@ -6,8 +6,8 @@ let a: [T5]Int = [3, 1, 2, 2, 5]
 print(a.lis(), a.lis(strict: false).len)
 let b: [T3]Int = [3, 1, 2]
 let t = b.cartesian_tree()
-print(t.root, t.left, t.right, t.parent)
-print(b.cartesian_tree(min_root: false).root)
+print(t.root!, t.left, t.right, t.parent, none: "none")
+print(b.cartesian_tree(min_root: false).root!)
 for _ in 0..200:
     domain N = 0..8
     let c: [N]Int = [N] _ => rand(0, 4)
