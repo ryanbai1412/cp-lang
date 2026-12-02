@@ -208,10 +208,11 @@ impl<'a> Log<'a> {
         self.sink.is_some_and(|s| s.wants(topic, level))
     }
 
-    /// Emits whether wanted or not; [`ev!`](crate::ev) asks [`Log::on`] first.
+    /// Emits the event if wanted: a direct call obeys the filter too. [`ev!`](crate::ev) asks
+    /// [`Log::on`] first as well, so it builds no fields for an unwanted event.
     #[track_caller]
     pub fn emit(&self, topic: Topic, level: Level, what: &str, fields: &[(&'static str, Val<'_>)]) {
-        if let Some(s) = self.sink {
+        if let Some(s) = self.sink.filter(|s| s.on(topic, level, self.item)) {
             s.emit(&Event {
                 topic,
                 level,
@@ -325,6 +326,23 @@ mod tests {
         ev!(Log::to(&k), Own, Debug, "lend born", n = f());
         assert_eq!(built.get(), 0);
         assert!(k.seen.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_direct_emit_obeys_the_filter() {
+        let k = kept(Topic::Own, Level::Debug, Some("main"));
+        Log::to(&k)
+            .at("main")
+            .emit(Topic::Own, Level::Trace, "too fine", &[]);
+        Log::to(&k)
+            .at("other")
+            .emit(Topic::Own, Level::Debug, "other item", &[]);
+        Log::to(&k).emit(Topic::Unify, Level::Debug, "other topic", &[]);
+        assert!(k.seen.borrow().is_empty());
+        Log::to(&k)
+            .at("main")
+            .emit(Topic::Own, Level::Debug, "kept", &[]);
+        assert_eq!(lines(&k), ["own main: kept"]);
     }
 
     #[test]
