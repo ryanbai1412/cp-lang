@@ -6,7 +6,7 @@ is listed here, or it is core syntax in `spec/core/`. A power earns its place
 by the stdlib families it unlocks; one family means look for another design.
 
 Each entry: the decision, the smallest example, what needs it, and whether
-`scripts/spec-check.sh` already accepts it (**checks**), accepts part of it
+the compiler already accepts it (**checks**), accepts part of it
 (**partial**) or not yet (**no**). Lowering for every power is monomorphized,
 inlined C++; any `std::function` or hidden allocation is logged debt.
 

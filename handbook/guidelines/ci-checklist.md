@@ -130,12 +130,12 @@ After any change to landing, hooks or CI, check with the lanes 5 to 15
 minutes later, compare commits per 15 minutes with the hour before, and
 revert if they are worse off.
 *Why:* throughput comes before a green badge. *Enforced by:*
-`scripts/devex_stats.py`; process.
+process (no measurement since `devex_stats.py` was deleted).
 
 ### ci/R18
 
 Each lane spends under 5% of its time on landing, CI and tooling.
-*Enforced by:* `scripts/devex_stats.py` (a proxy).
+*Enforced by:* nothing since `devex_stats.py` was deleted (**missing**).
 
 ## Releases
 

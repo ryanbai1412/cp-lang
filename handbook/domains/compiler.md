@@ -147,7 +147,7 @@ targets are in `plan/domains/compiler/metrics.toml`.
 | Fast front end | `cpl check` time on the largest corpus program; cold start | `crates/cpl-cli/tests/cold_start.rs`; the latency metric in `metrics.toml` | partial: no gate under 500 ms |
 | Proofs are sound | wrong verdicts against brute force | `crates/cpl-prover/tests/fuzz.rs`, `laws.rs` | enforced |
 | Std module graph is acyclic | cycles | `crates/cpl-check/tests/std_acyclic.rs` | enforced |
-| Every spec rule has a case (J2, J5) | rules in `spec/` with no conformance case | `scripts/spec-check.sh` (spec owns the cases; compiler asks for the gaps) | partial |
+| Every spec rule has a case (J2, J5) | rules in `spec/` with no conformance case | **missing**: no tool lists them since `spec-check.sh` was deleted | partial |
 | Docs examples run as written (J2) | `/// example:` lines and spec code blocks that fail | `cpl-conform all` (spec blocks); `crates/cpl-cli/tests/builtin_catalog.rs` | enforced |
 | Every error code the compiler raises is documented and reachable (J2) | codes raised but not in `spec/diagnostics.md`, or listed and never raised | `crates/cpl-cli/tests/catalogue.rs` | enforced |
 | A quick fix keeps what the program does (J5, J10) | fixes that change output or leave an error | `crates/cpl-cli/tests/fix_behavior.rs` | enforced |

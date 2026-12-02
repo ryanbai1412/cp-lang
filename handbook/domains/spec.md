@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Domain charter |
 | Owner | spec |
-| Describes | `spec/core/`, `spec/lib/`, `spec/tools/`, `spec/conformance/`, `spec/SUBSET.md`, `spec/GLOSSARY.md`, `handbook/language/`, `crates/cpl-conform/`, `scripts/conformance-*.py`, `scripts/spec-gate.py vocab`, `scripts/spec-check.sh`, `scripts/spec-gate.py std-docs`, `scripts/spec-gate.py decisions` |
+| Describes | `spec/core/`, `spec/lib/`, `spec/tools/`, `spec/conformance/`, `spec/SUBSET.md`, `spec/GLOSSARY.md`, `handbook/language/`, `crates/cpl-conform/`, `scripts/spec-gate.py vocab`, `scripts/spec-gate.py std-docs`, `scripts/spec-gate.py decisions` |
 
 The spec domain says exactly what CP Lang is, explains why it is shaped
 that way, and holds the compiler to it. A contestant reading a chapter, a
@@ -72,7 +72,7 @@ rows marked `missing` in the register below.
 | `spec/SUBSET.md`: which sections are supported, documented or a known gap, with an owner per failing case | `handbook/language/std.md` (stdlib) |
 | `handbook/language/` design docs, except `std.md` | The gate script and CI (infra) |
 | `crates/cpl-conform` (the runner: `conformance`, `spec-blocks`, `corpus`, `docs`, `diff`) | The corpus programs and scoreboard (idioms) |
-| `scripts/conformance-*.py`, `spec-gate.py vocab`, `spec-check.sh`, `spec-gate.py std-docs`, `spec-gate.py decisions` | Site chapters built from the language docs (site) |
+| `spec-gate.py vocab`, `spec-gate.py std-docs`, `spec-gate.py decisions` | Site chapters built from the language docs (site) |
 | Settling spec ambiguities, logged in `decisions.md` | |
 
 Spec writes cases, never compiler code. A failing case goes to the owning

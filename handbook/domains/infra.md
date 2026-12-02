@@ -46,9 +46,9 @@ The ideas behind these, and every rule, are in
 
 ## How we know it is good
 
-`land_stats.py` tracks landing time and commits per hour; `devex_stats.py`
-tracks how much lane time goes to tooling. The scripts have their own unit
-tests, and every edge release is install-smoked on Linux, macOS and
+`cargo xtask ci-wall` tracks CI wall time per job (nightly); landing time
+and lane time on tooling have no tool since `land_stats.py` and
+`devex_stats.py` were deleted. Every edge release is install-smoked on Linux, macOS and
 Windows. The weakest areas today: main CI takes about 8 minutes against a
 3-minute goal, there is no alert when edge or the site falls behind, no
 release signing, and no automatic flake detection. The quality register
@@ -76,7 +76,7 @@ below lists every quality with its check, `missing` where there is none.
 | Releases: `release.yml`, `scripts/release/` (plan, build, package, editors, manifest, publish, `shippable.sh`) | Another domain's tool kept in `scripts/`, e.g. `debt-ratchet.py` (tech-debt), `spec-gate.py std-docs` (spec), `review-check.py` (idioms): infra keeps only the gate wiring |
 | Installers `web/public/install.sh`, `install.ps1` and the install smoke | Repository secrets (coordinator) |
 | The site deploy workflow `site.yml` and `scripts/build-wasm.sh` | Editor plugin code (tools, editors) |
-| Devex measurement `scripts/devex_stats.py`; toolchain pins `rust-toolchain.toml`, `mise.toml`, `justfile`, lockfiles | |
+| CI wall time `cargo xtask ci-wall`; toolchain pins `rust-toolchain.toml`, `mise.toml`, `justfile`, lockfiles | |
 | Public-history hygiene: `scripts/public-hosts.txt` and the staged scan in `check.sh` | |
 
 ## Interfaces
@@ -120,8 +120,8 @@ Targets and today's numbers live in `plan/domains/infra/metrics.toml`.
 | Commit subjects follow the format | subjects outside `area: summary` | Gate: `commit-msg` hook | `.githooks/commit-msg`; **missing**: CI check for hook-skipped commits |
 | The commit tier catches what the change can break | main reds in a test the commit tier would have selected | Generated selection from the cargo graph and data deps (`affected.py`) | `scripts/test_affected.py`; **missing**: every red traced to "selected or not" |
 | The commit tier is cheap | pre-commit seconds p95 | Budget: 25 s, then warn and allow | `scripts/check.sh` logs slow commits locally; **missing**: aggregated per lane |
-| Lanes spend little time on devex | devex commits per lane | Process: `devex_stats.py` proxy, check-in after each rollout | `scripts/devex_stats.py`, `scripts/test_devex_stats.py`; the proxy is a subject regex and over-counts |
-| Commit velocity doesn't fall after an infra change | commits per 15 min before and after a rollout | Process: compare and revert on a drop | `scripts/devex_stats.py`; **missing**: an automatic alert |
+| Lanes spend little time on devex | devex commits per lane | Process: check-in after each rollout | **missing**: a measurement, since `devex_stats.py` was deleted |
+| Commit velocity doesn't fall after an infra change | commits per 15 min before and after a rollout | Process: compare and revert on a drop | **missing**: a measurement and an automatic alert |
 | Nothing sensitive reaches public history | added lines with unlisted hosts, home paths, secrets | Gate: staged scan plus a scan of the commits since origin/main | `scripts/check.sh` staged scan; **missing**: CI scan of commits that skipped the hook |
 
 ### CI
@@ -174,7 +174,7 @@ Targets and today's numbers live in `plan/domains/infra/metrics.toml`.
 | `python3 scripts/affected.py <paths>` | Which tests a change selects |
 | `python3 scripts/culprit.py` | Bisects failing tests over a commit range and verifies a revert |
 | `python3 scripts/land_stats.py` | Landing p50/p95, commits per hour per domain |
-| `python3 scripts/devex_stats.py` | Devex share per lane, velocity per 15 min |
+| `cargo xtask ci-wall` | CI wall time per job and step |
 | `scripts/release/shippable.sh` | The newest main commit no worse than the last edge on the shipping checks |
 | `python3 -m unittest scripts/test_*.py` | The scripts' own tests |
 

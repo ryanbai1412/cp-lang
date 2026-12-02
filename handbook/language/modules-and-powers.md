@@ -231,7 +231,7 @@ The full list, each with what needs it:
 | W15 precomputation | top-level `let` computed once before the first test | `Comb`, `Sieve` |
 | W16 contexts | `with io(base: 1)` and user contexts | `io`, `checks`, `lint` |
 
-Each entry in the spec also states how far `scripts/spec-check.sh`
+Each entry in the spec also states how far the compiler
 already accepts it (checks, partial, or no), so an entry is a contract
 with its implementation status beside it.
 
