@@ -895,7 +895,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `s` is not from this forest, or the forest reaches `2^31` nodes
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.push(s, 4); f.to_list(s) == [1, 2, 3, 4]`
-    pub fn push(mut self, s: ForestSeq, x: T) where F: Clone, T: Clone:
+    pub fn push(mut self, s: ForestSeq, var x: T) where F: Clone, T: Clone:
         t.root = self.at(s)
         t.push(x)
         roots[s.id] = t.root
@@ -1095,7 +1095,7 @@ pub struct Rope<D, T: Clone>:
         var stack: List<Int> = []
         for i in D:
             let t = r.val.len
-            let x: T = if let s = a: s[i] else: fill!
+            let x: T = if let s = a: s[i].clone() else: fill!.clone()
             r.seed = (r.seed * 1103515245 + 12345) % LCG_MOD
             r.val.push(x.clone())
             r.tg.push(x)
@@ -1204,7 +1204,7 @@ pub struct Rope<D, T: Clone>:
     pub fn to_array(self) -> [D]T:
         var out: List<T> = []
         self.peek(root, None, false, mut out)
-        [D] i => out[i.ord]
+        [D] i => out[i.ord].clone()
 
 /// A sequence of `T` that folds any run with a monoid, under lazy range tags and range reversal:
 /// an implicit treap whose nodes keep each subtree's fold in both directions, so `reverse` is a
