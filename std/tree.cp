@@ -318,7 +318,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: by `t.Pre`
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.reorder([10, 11, 12, 13, 14]).collect() == [10, 11, 13, 14, 12]`
-    pub fn reorder<T>(self, a: [V]T) -> [Pre]T = [Pre] p => a[at[p]]
+    pub fn reorder<T: Clone>(self, a: [V]T) -> [Pre]T = [Pre] p => a[at[p]].clone()
 
     /// The children of `v`, in the order `next` listed them. Children are stored contiguously, so
     /// nothing is allocated.
@@ -1950,7 +1950,7 @@ pub struct JumpTree<V>:
 /// Binary lifting over a fixed forest given by parent links, each carrying a value on the edge
 /// up: \(O(n \log n)\) build and memory, \(O(\log n)\) queries. A forest that grows leaf by leaf is a
 /// `JumpTree`; one that changes is a `LinkCut`.
-pub struct Lift<V, T>(op: (T, T) -> T, identity: T):
+pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
     pub up: [V]?V
     dep: [V]0..=V.count
     jmp: List<[V]?V>
@@ -2092,7 +2092,7 @@ pub struct Lift<V, T>(op: (T, T) -> T, identity: T):
     pub fn fold(self, v: V, up_to u: V) -> T:
         let d = dep[v] - dep[u]
         assert d >= 0 and self.ancestor(v, d) == Some(u), "`fold`: `u` is not an ancestor of `v`"
-        var acc = identity
+        var acc = identity.clone()
         var at = v
         for b in 0..jmp.len:
             if d.bit(b):
@@ -2140,7 +2140,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     /// example: `domain V = 0..3; var lc = LinkCut<V, Int>(+); lc.get(2) == 0 and not lc.connected(0, 1)`
     pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T> where T: Clone:
         let m = Monoid<T>.of(op)
-        let val = if let init = a: [V] v => init[v] else: [V] _ => m.id
+        let val = if let init = a: [V] v => init[v].clone() else: [V] _ => m.id.clone()
         LinkCut(
             m,
             [V] _ => None,
@@ -2171,7 +2171,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
             flip[x] = false
 
     fn pull(mut self, x: V):
-        var s = val[x]
+        var s = val[x].clone()
         var k = 1
         if let c = lc[x]:
             s = m.op(agg[c], s)
@@ -2474,7 +2474,7 @@ pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(add); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 2, 3); lc.fold_path(0, 2) == 9`
     pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>:
         let act = Action<T, F>.of(act, over)
-        let val = if let init = a: [V] v => init[v] else: [V] _ => act.over.id
+        let val = if let init = a: [V] v => init[v].clone() else: [V] _ => act.over.id.clone()
         LazyLinkCut(
             act,
             [V] _ => None,
@@ -2675,7 +2675,7 @@ pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     pub fn fold_path(mut self, u: V, v: V) -> T:
         self.make_root(u)
         let _ = self.access(v)
-        agg[v]
+        agg[v].clone()
 
     /// Applies `f` to every value on the path from `u` to `v`; `u` becomes the root.
     ///
@@ -3526,7 +3526,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// example: `domain V = 0..3; var et = EulerTourTree<V, Int>(+); et.get(1) == 0 and et.len(1) == 1`
     pub fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> EulerTourTree<V, T>:
         let m = Monoid<T>.of(op)
-        let val = if let init = a: [V] v => init[v] else: [V] _ => m.id
+        let val = if let init = a: [V] v => init[v].clone() else: [V] _ => m.id.clone()
         EulerTourTree(
             m,
             val,
@@ -3636,7 +3636,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
         s
 
 /// `EulerTourTree` with updates to whole trees and subtrees under an action.
-pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
+pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     val: [V]T
     // As in `EulerTourTree`, plus a pending tag per node.
     lc: List<?Int>
@@ -3804,7 +3804,7 @@ pub struct LazyEulerTourTree<V, T, F>(act: Action<T, F>):
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.fold_tree(1) == 6`
     pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>:
         let act = Action<T, F>.of(act, over)
-        let val = if let init = a: [V] v => init[v] else: [V] _ => act.over.id
+        let val = if let init = a: [V] v => init[v].clone() else: [V] _ => act.over.id.clone()
         LazyEulerTourTree(
             act,
             val,

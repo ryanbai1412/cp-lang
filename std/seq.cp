@@ -2249,7 +2249,7 @@ impl<S: Window> Window for Slice<S>:
 /// cost: \(O(n)\)
 /// traps: never
 /// example: `[5, 6, 7][1..].to_list() == [6, 7]`
-pub fn to_list<S: Indexed<K, T>, K, T>(self: Slice<S>) -> List<T> = self.collect()
+pub fn to_list<S: Indexed<K, T>, K, T: Clone>(self: Slice<S>) -> List<T> = self.collect()
 
 /// \(O(1)\) to make. `g[r]`: row `r` of a grid `[R, C]T`, a lent view keyed by the column
 /// domain, so its keys are `C`'s positions, not offsets from 0 (R04b.1.12).
@@ -2854,13 +2854,13 @@ pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T>(mut self: S,
 /// order: a new `List`, keyed from 0
 /// traps: never
 /// example: `[3, 5, 4].adjacent_diff() == [3, 2, -1]`
-pub fn adjacent_diff<S: Seq<T>, T: Sub>(self: S) -> List<T>:
+pub fn adjacent_diff<S: Seq<T>, T: Sub + Clone>(self: S) -> List<T>:
     var out: List<T> = []
     var prev: ?T = None
     for x in self:
         if let p = prev: out.push(x - p)
-        else: out.push(x)
-        prev = Some(x)
+        else: out.push(x.clone())
+        prev = Some(x.clone())
     out
 
 /// \(O(1)\). Explicit piece `Range<D>` between cuts `lo` and `hi` (explicit twin of `lo..hi` in decision 124; traps if `lo > hi`).

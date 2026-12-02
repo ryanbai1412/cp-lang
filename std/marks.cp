@@ -255,11 +255,11 @@ pub struct Interner<K: Hash + Eq>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var t = Interner<Str>(); t.id("x") == 0 and t.id("y") == 1 and t.id("x") == 0`
-    pub fn id(mut self, k: K) -> Int:
+    pub fn id(mut self, k: K) -> Int where K: Clone:
         if let i = to_id.get(k): return i
         let i = keys.len
-        keys.push(k)
-        to_id[k] = i
+        keys.push(k.clone())
+        to_id[k.clone()] = i
         i
 
     /// The id of `k`, or `None` when `k` has not been interned; never adds a key.
@@ -442,7 +442,7 @@ pub struct Arena<T>:
     /// cost: \(O(1)\) amortized
     /// traps: when the arena already holds `2_000_000_001` slots
     /// example: `var a = Arena<Str>(); a.alloc("p"); a.alloc("q") == Id<Str>(1)`
-    pub fn alloc(mut self, x: T) -> Id<T>:
+    pub fn alloc(mut self, var x: T) -> Id<T>:
         if let i = _free.pop():
             _xs[i] = x
             _dead[i] = false

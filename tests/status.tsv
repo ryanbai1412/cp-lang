@@ -13976,14 +13976,14 @@ std-lazy/lazy-treap-insert-sorted-dups.cp	run	canonical	pass
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	cpp	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	engine	pass	
 std-lazy/lazy-treap-insert-sorted-dups.cp	run	interp	pass	
-std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	wrong-reject	own: std.lazy:750:20: E0603: a value that borrows `src` would be stored in `self`, which outlives it; store a `.clone()`
+std-lazy/lazy-treap-reverse-matches-brute.cp	check	next	wrong-reject	own: std.lazy:694:13: E0602: `self` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	check	next	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
 std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:725:20: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
-std-lazy/lazytreap-bodies.cp	check	next	wrong-reject	own: std.lazy:750:20: E0603: a value that borrows `src` would be stored in `self`, which outlives it; store a `.clone()`
+std-lazy/lazytreap-bodies.cp	check	next	wrong-reject	own: std.lazy:694:13: E0602: `self` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1077:9: E0603: a value that borrows `self` would be stored in `out`, which outlives it; store a `.clone()`
 std-lazy/rope-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1077:9: E0603: a value that borrows `self` would be stored in `out`, which outlives it; store a `.clone()`
 std-lazy/rope-query-path-reads-pending-tags.cp	check	next	pass	
@@ -13993,7 +13993,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
-std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1531:9: E0602: `self` is written here, but `t` borrows it and is used after; use `t` first or write a `.clone()`
+std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1386:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -14083,7 +14083,10 @@ std-marks/interner-new-1.cp	run	canonical	pass
 std-marks/interner-new-1.cp	run	engine	pass	
 std-marks/interner-new-1.cp	run	interp	pass	
 std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Interner`'s `new` takes nothing, and `List<Int>` has no `impl Into<Interner>` to convert it
-std-marks/interner-prints-in-id-order.cp	check	next	wrong-reject	own: std.marks:261:9: E0603: a value that borrows `k` would be stored in `self`, which outlives it; store a `.clone()`
+std-marks/interner-prints-in-id-order.cp	check	next	pass	
+std-marks/interner-prints-in-id-order.cp	run	canonical	pass	
+std-marks/interner-prints-in-id-order.cp	run	engine	pass	
+std-marks/interner-prints-in-id-order.cp	run	interp	pass	
 std-marks/interner-reserve-1.cp	check	next	pass	
 std-marks/interner-reserve-1.cp	run	canonical	pass	
 std-marks/interner-reserve-1.cp	run	engine	pass	
@@ -14158,7 +14161,7 @@ std-math/digits-base.cp	check	next	pass
 std-math/digits-base.cp	run	canonical	pass	
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
-std-math/dirichlet-du-min25-match-brute.cp	check	next	wrong-reject	own: std.math:1481:9: E0608: `res` is used here after it was moved
+std-math/dirichlet-du-min25-match-brute.cp	check	next	wrong-reject	own: std.math:1468:37: E0603: `sum` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -14404,7 +14407,10 @@ std-matrix/max-plus-product-entries-change-after-a-product.cp	run	canonical	pass
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	cpp	pass	
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	engine	pass	
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	interp	pass	
-std-matrix/max-plus-products-match-the-loop.cp	check	next	wrong-reject	own: std.matrix:870:9: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the typ
+std-matrix/max-plus-products-match-the-loop.cp	check	next	pass	
+std-matrix/max-plus-products-match-the-loop.cp	run	canonical	pass	
+std-matrix/max-plus-products-match-the-loop.cp	run	engine	pass	
+std-matrix/max-plus-products-match-the-loop.cp	run	interp	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	check	next	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	canonical	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	cpp	pass	
@@ -14638,7 +14644,7 @@ std-models/algebra.cp	check	next	pass
 std-models/algebra.cp	run	canonical	pass	
 std-models/algebra.cp	run	engine	pass	
 std-models/algebra.cp	run	interp	pass	
-std-models/augbag.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/augbag.cp	check	next	wrong-reject	own: std.bag:2068:40: E0603: `fold_ge` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-models/bag.cp	check	next	pass	
 std-models/bag.cp	run	canonical	pass	
 std-models/bag.cp	run	engine	pass	
@@ -14756,7 +14762,7 @@ std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/geometry-planar.cp	check	next	wrong-reject	own: std.geometry:3105:18: E0603: a value that borrows `raw` would be stored in `walk`, which outlives it; store a `.clone()`
 std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:872:23: E0603: a value that borrows `a` would be stored in `stk_nbrs`, which outlives it; store a `.clone()`
 std-models/graph-misc.cp	check	next	pass	
 std-models/graph-misc.cp	run	canonical	pass	
@@ -14797,7 +14803,7 @@ std-models/io.cp	check	next	pass
 std-models/io.cp	run	canonical	pass	
 std-models/io.cp	run	engine	pass	
 std-models/io.cp	run	interp	pass	
-std-models/jump-tree.cp	check	next	wrong-reject	check: program:25:10: E0606: `Slice<List<>>` does not implement `Add`
+std-models/jump-tree.cp	check	next	wrong-reject	check: program:69:14: E0606: `()` does not implement `Clone`
 std-models/kruskal-tree.cp	check	next	pass	
 std-models/kruskal-tree.cp	run	canonical	pass	
 std-models/kruskal-tree.cp	run	cpp	pass	
@@ -14943,12 +14949,12 @@ std-models/persistent-segtree.cp	check	next	pass
 std-models/persistent-segtree.cp	run	canonical	pass	
 std-models/persistent-segtree.cp	run	engine	pass	
 std-models/persistent-segtree.cp	run	interp	pass	
-std-models/persistent-version-within.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
+std-models/persistent-version-within.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
 std-models/poly-algebra.cp	check	next	wrong-reject	own: program:49:40: E0603: `y` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-models/poly-series.cp	check	next	wrong-reject	own: program:182:93: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
-std-models/poly-tables.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+std-models/poly-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
 std-models/polygon-triangulate.cp	check	next	pass	
 std-models/polygon-triangulate.cp	run	canonical	pass	
 std-models/polygon-triangulate.cp	run	engine	pass	
@@ -15232,8 +15238,8 @@ std-persistent/parena-handles-stay-valid.cp	run	canonical	pass
 std-persistent/parena-handles-stay-valid.cp	run	cpp	pass	
 std-persistent/parena-handles-stay-valid.cp	run	engine	pass	
 std-persistent/parena-handles-stay-valid.cp	run	interp	pass	
-std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
-std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
+std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: std.persistent:659:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a co
+std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: std.persistent:659:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a co
 std-persistent/persistent-walks-match-brute.cp	check	next	wrong-reject	own: std.persistent:345:38: E0603: `lw` would return `acc`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-persistent/pmultiset-fresh-per-test-case.cp	check	next	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	canonical	pass	
@@ -15254,7 +15260,7 @@ std-persistent/versions-fresh-per-test-case.cp	run	canonical	pass
 std-persistent/versions-fresh-per-test-case.cp	run	cpp	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	engine	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	interp	pass	
-std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: std.persistent:169:9: E0603: a value that borrows `v` would be stored in `self`, which outlives it; store a `.clone()`
+std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
 std-poly/advanced-free-fns-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	
@@ -15281,7 +15287,7 @@ std-poly/binomial-transform-and-inverse.cp	run	canonical	pass
 std-poly/binomial-transform-and-inverse.cp	run	cpp	pass	
 std-poly/binomial-transform-and-inverse.cp	run	engine	pass	
 std-poly/binomial-transform-and-inverse.cp	run	interp	pass	
-std-poly/combinatorial-tables.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+std-poly/combinatorial-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
 std-poly/generic-shift-div-match-brute.cp	check	next	wrong-reject	check: program:11:51: E0606: `T.one` needs a bound on `T` that gives `one`, and `T` has no bound that does (R08.2.2)
 std-poly/partition-table-zero-is-one.cp	check	next	pass	
 std-poly/partition-table-zero-is-one.cp	run	canonical	pass	
@@ -15294,7 +15300,7 @@ std-poly/pow-sqrt-import-by-name.cp	run	engine	pass
 std-poly/pow-sqrt-import-by-name.cp	run	interp	pass	
 std-poly/series.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-poly/stirling1-row-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
-std-poly/stirling1-row-zero-is-one.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+std-poly/stirling1-row-zero-is-one.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
 std-poly/stirling2-row-zero-is-one.cp	check	next	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	canonical	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	engine	pass	
@@ -15564,7 +15570,7 @@ std-segtree/dynamic-order-tree-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass	
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1565:22: E0606: `T` does not implement `Clone`
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
@@ -15670,7 +15676,7 @@ std-segtree/segtree-right-while-to-the-end.cp	run	canonical	pass
 std-segtree/segtree-right-while-to-the-end.cp	run	engine	pass	
 std-segtree/segtree-right-while-to-the-end.cp	run	interp	pass	
 std-segtree/segtree2d-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1146:68: E0606: `T` does not implement `Domain`
-std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2678:9: E0603: `fold_path` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
+std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2478:9: E0608: `val` is used here after it was moved
 std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	run	canonical	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	run	engine	pass	
@@ -16922,8 +16928,8 @@ std-strings/palindromes.cp	run	canonical	pass
 std-strings/palindromes.cp	run	cpp	pass	
 std-strings/palindromes.cp	run	engine	pass	
 std-strings/palindromes.cp	run	interp	pass	
-std-strings/palindromic-tree-empty-root-lengths.cp	check	next	wrong-reject	own: std.strings:2540:9: E0603: a value that borrows `a` would be stored in `self`, which outlives it; store a `.clone()`
-std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	wrong-reject	own: std.strings:2540:9: E0603: a value that borrows `a` would be stored in `self`, which outlives it; store a `.clone()`
+std-strings/palindromic-tree-empty-root-lengths.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	check	next	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	canonical	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	cpp	pass	
@@ -17061,8 +17067,8 @@ std-strings/suffix-array-keeps-elements.cp	check	next	unbuilt	link: slice: `Doma
 std-strings/suffix-array-rank-range-find-count.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
-std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	wrong-reject	own: std.strings:2434:34: E0603: `kth_substring` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give ba
-std-strings/suffix-automaton-kth-values.cp	check	next	wrong-reject	own: std.strings:2434:34: E0603: `kth_substring` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give ba
+std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/suffix-automaton-kth-values.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-topo-order-empty.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-tree-edges-aa-and-distinct.cp	check	next	pass	
@@ -17190,7 +17196,7 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: std.tree:3808:9: E0603: `new` would return `a`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: std.tree:3808:9: E0603: `new` would return a value that borrows `val`, which is gone when it returns; return a `.clone()`
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -17268,7 +17274,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: std.tree:2678:9: E0603: `fold_path` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: std.tree:2478:9: E0608: `val` is used here after it was moved
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	
@@ -17526,10 +17532,10 @@ std-window/fn-type-mut-param.cp	run	engine	pass
 std-window/fn-type-mut-param.cp	run	interp	pass	
 std-window/sweep-empty-sits-at-its-cut.cp	check	next	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
 std-window/sweep-move-feeds-track.cp	check	next	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
-std-window/track-infers-element-from-sequence.cp	check	next	error-typed	
+std-window/track-infers-element-from-sequence.cp	check	next	pass	
 std-window/track-infers-element-from-sequence.cp	run	canonical	pass	
 std-window/track-infers-element-from-sequence.cp	run	engine	split	engine: exit Some(3):  ev set a 1
-std-window/track-infers-element-from-sequence.cp	run	interp	wrong-trap	trap: internal: line 4: operands of kinds the operation does not take
+std-window/track-infers-element-from-sequence.cp	run	interp	pass	
 std-window/track-push-pop-back-to-init.cp	check	next	pass	
 std-window/track-push-pop-back-to-init.cp	run	canonical	pass	
 std-window/track-push-pop-back-to-init.cp	run	cpp	pass	

@@ -21,7 +21,7 @@ pub enum TimeStep:
 
 /// Offline segment tree over time `[0, q)` holding events of type `E` active on half-open
 /// ranges `[lo, hi)`.
-pub struct TimeTree<E>:
+pub struct TimeTree<E: Clone>:
     pub q: Int
     size: Len
     head: List<-1..=2_000_000_000>
@@ -38,7 +38,7 @@ pub struct TimeTree<E>:
         let size = bit_ceil(max(1, q))
         TimeTree(q, size, List.filled(2 * size, -1), [], [])
 
-    fn link(mut self, u: Int, ev: E):
+    fn link(mut self, u: Int, var ev: E):
         unchecked:
             let idx = ev_val.len
             ev_val.push(ev)
@@ -59,11 +59,11 @@ pub struct TimeTree<E>:
         var (l, r) = (ql + size, qr + size)
         while l < r:
             if l % 2 == 1:
-                self.link(l, ev)
+                self.link(l, ev.clone())
                 l += 1
             if r % 2 == 1:
                 r -= 1
-                self.link(r, ev)
+                self.link(r, ev.clone())
             l /= 2
             r /= 2
 

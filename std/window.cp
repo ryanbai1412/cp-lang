@@ -61,7 +61,7 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
     /// example: `var w = Window(max); w.push(3); w.push(5); w.all == Some(5)`
     /// example: `var w = Window(max); w.push(4, at: 0); w.push(1, at: 2); w.expire(before: 1); w.all == Some(1)`
     /// trap: `var w = Window(max); w.push(4, at: 5); w.push(6, at: 7); w.expire(before: 6); w.push(1, at: 3)`
-    pub fn push(mut self, x: T, at: ?Int = None):
+    pub fn push(mut self, var x: T, at: ?Int = None):
         if let k = at:
             assert keys.len == q.len and oldkeys.len == olds.len, "`push(x, at:)` on a window with unkeyed elements"
             if keys.len > 0: assert k >= keys.last!, "`push(x, at:)` places never decrease"
@@ -139,22 +139,20 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
         for i in head..olds.len: yield olds[i]
         for x in q: yield x
 
-    fn push_back(mut self, x: T):
+    fn push_back(mut self, var x: T):
         if let b = back: back = Some(op.op(b, x))
         else: back = Some(x.clone())
         q.push(x)
 
     fn flip(mut self):
         var k = q.len - 1
-        front.push(q[k])
+        front.push(q[k].clone())
         while k > 0:
             k -= 1
             let acc = op.op(q[k], front.last!)
             front.push(acc)
-        olds = q
-        q = []
-        oldkeys = keys
-        keys = []
+        olds = q.take()
+        oldkeys = keys.take()
         head = 0
         back = None
 
@@ -198,8 +196,8 @@ impl<S: Undo, T> Track<T> for Undoing<S, T>:
 /// example: `var t = track(0, (mut s, x) => s += x, (mut s, x) => s -= x); t.push(3); t.push(4); t.pop(3); t.state == 4`
 pub fn track<S, T>(
     var state: S,
-    add: (mut S, T) -> (),
-    remove: (mut S, T) -> (),
+    var add: (mut S, T) -> (),
+    var remove: (mut S, T) -> (),
 ) -> Tracked<S, T> = Tracked(state, add, remove)
 
 /// A `Track` built from a structure and two closures.

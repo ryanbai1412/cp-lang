@@ -496,10 +496,10 @@ pub struct LinkedList<T>:
     /// example: `var a = LinkedList.from_list([1, 2]); var b = LinkedList.from_list([3, 4]); a.splice_front(mut b); a.each().collect() == [3, 4, 1, 2] and b.is_empty`
     pub fn splice_front(mut self, mut other: LinkedList<T>):
         if other.len <= _len:
-            for x in other.each_rev(): self.push_front(x)
+            while let x = other.pop(): self.push_front(x)
         else:
             swap(mut self, mut other)
-            for x in other.each(): self.push(x)
+            while let x = other.pop_front(): self.push(x)
         other.clear()
 
     /// Reverse the list in place. \(O(1)\) via reversible links.

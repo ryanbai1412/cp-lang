@@ -54,7 +54,7 @@ pub struct PArena<T>:
     /// cost: \(O(1)\) amortized
     /// traps: when the arena already holds `2_000_000_001` nodes
     /// example: `var a = PArena<Str>(); a.alloc("p"); a.alloc("q").raw == 1`
-    pub fn alloc(mut self, x: T) -> Id<T>:
+    pub fn alloc(mut self, var x: T) -> Id<T>:
         _xs.push(x)
         Id(_xs.len - 1)
 
@@ -162,7 +162,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
                 pst.base_root = pst.build_list(vals, 0, D.count)
         pst
 
-    fn push_node(mut self, l: Int, r: Int, v: T) -> Int:
+    fn push_node(mut self, l: Int, r: Int, var v: T) -> Int:
         let id = val.len
         left.push(l)
         right.push(r)
@@ -536,7 +536,7 @@ pub struct RangeKth<D, T>:
 
 /// \(O(q \log \lvert D \rvert)\) space. Path-copying persistent segment tree with lazy range updates:
 /// every `apply`/`set` returns a new `Version` in \(O(\log \lvert D \rvert)\) time and memory.
-pub struct PersistentLazySegTree<D, T, F>(act: Action<T, F>):
+pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
@@ -602,7 +602,8 @@ pub struct PersistentLazySegTree<D, T, F>(act: Action<T, F>):
         a: ?[D]T = None,
         fill: ?T = None,
     ) -> PersistentLazySegTree<D, T, F>:
-        var t = PersistentLazySegTree<D, T, F>(act, [0], [0], [act.over.id], [act.id], 0)
+        let (vid, fid) = (act.over.id.clone(), act.id.clone())
+        var t = PersistentLazySegTree<D, T, F>(act, [0], [0], [vid], [fid], 0)
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
             if D.count > 0: t.base_root = t.build_list([init[i] for i in D], 0, D.count)

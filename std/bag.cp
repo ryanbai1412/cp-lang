@@ -18,7 +18,7 @@ const BAG_REMOVE = 2
 const BAG_CLEAR = 3
 const BAG_OPS = ["none", "add", "remove", "clear"]
 
-impl<K: Ord> Seq<K> for SortedBag<K>:
+impl<K: Ord + Clone> Seq<K> for SortedBag<K>:
     /// Visit every element, duplicates included, in ascending order; `for x in b` uses this.
     ///
     /// cost: \(O(1)\) amortized per step
@@ -46,7 +46,7 @@ impl<K: Ord> Seq<K> for SortedBag<K>:
 ///
 /// Elements are ordered by `K`'s `<`; copies of one key are equal and indistinguishable, so
 /// no method here has a tie to break between them. `n` in every cost is `len`.
-pub struct SortedBag<K: Ord>:
+pub struct SortedBag<K: Ord + Clone>:
     var keys: List<K>
     var ws: List<Int>
     // Per node: fill, next leaf, previous leaf, and its block in `kids` (or -1).
@@ -107,7 +107,7 @@ pub struct SortedBag<K: Ord>:
         // descent per element.
         b.keys.reserve(xs.len)
         b.ws.reserve(xs.len)
-        for x in xs: b.keys.push(x)
+        for x in xs: b.keys.push(x.clone())
         b.keys.sort()
         var d = 0
         for i in 0..xs.len:
@@ -250,7 +250,7 @@ pub struct SortedBag<K: Ord>:
     /// ties: `SortedBag.of([1, 2, 1]).first == Some(1)`
     /// traps: never
     /// example: `SortedBag.of([3, 1, 1]).first == Some(1)`
-    @get pub fn first(self) -> ?K = if head >= 0: Some(keys[head * BAG_B]) else: None
+    @get pub fn first(self) -> lends ?K = if head >= 0: Some(keys[head * BAG_B]) else: None
 
     /// The largest element, or `None` when empty. \(O(1)\), kept current by every update.
     ///
@@ -259,7 +259,7 @@ pub struct SortedBag<K: Ord>:
     /// ties: `SortedBag.of([3, 1, 3]).last == Some(3)`
     /// traps: never
     /// example: `SortedBag.of([3, 1, 3]).last == Some(3)`
-    @get pub fn last(self) -> ?K = if tail >= 0: Some(
+    @get pub fn last(self) -> lends ?K = if tail >= 0: Some(
         keys[tail * BAG_B + self.fill(tail) - 1]
     ) else: None
 
@@ -275,7 +275,7 @@ pub struct SortedBag<K: Ord>:
         to: "let x = self.pop_first()!",
     )
     pub fn pop_first(mut self) -> ?K:
-        let x = self.first
+        let x = self.first.clone()
         if x == None: return None
         let _ = self.remove(x!)
         x
@@ -323,7 +323,7 @@ pub struct SortedBag<K: Ord>:
     /// example: `var b = SortedBag.of([3, 3, 1]); b.pop_last() == Some(3) and b.to_list() == [1, 3]`
     @lint(pop_min_loop, from: "let x = self.last!\nself.remove(x)", to: "let x = self.pop_last()!")
     pub fn pop_last(mut self) -> ?K:
-        let x = self.last
+        let x = self.last.clone()
         if x == None: return None
         let _ = self.remove(x!)
         x
@@ -370,7 +370,7 @@ pub struct SortedBag<K: Ord>:
             let k = keys[s]
             return if self.hi_ok(k, hi, hi_inc): k else: None
 
-    fn range_last(self, lo: ?K, hi: ?K, hi_inc: Bool) -> ?K:
+    fn range_last(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K:
         let s = if let b = hi: self.le(b, hi_inc) else: self.edge(true)
         if s < 0: return None
         unchecked:
@@ -416,10 +416,10 @@ pub struct SortedBag<K: Ord>:
     /// traps: never
     /// example: `SortedBag.of([5, 2, 2, 1]).nth(2) == Some(2)`
     /// example: `SortedBag.of([5, 2, 2, 1]).nth(4) == None`
-    pub fn nth(self, i: Int) -> ?K = self.key_at(self.slot_at(i))
+    pub fn nth(self, i: Int) -> lends ?K = self.key_at(self.slot_at(i))
 
     // The key at slot `s`, or `None` for -1.
-    fn key_at(self, s: Int) -> ?K:
+    fn key_at(self, s: Int) -> lends ?K:
         unchecked: return if s >= 0: keys[s] else: None
 
     // The slot of the `i`-th smallest element, or -1.
@@ -451,7 +451,7 @@ pub struct SortedBag<K: Ord>:
     /// traps: never; an `ok` that is not false-then-true gives an unspecified answer
     /// example: `SortedBag.of([1, 4, 6]).first_true(x => x >= 3) == Some(4)`
     /// example: `SortedBag.of([1, 4, 6]).first_true(x => x > 9) == None`
-    pub fn first_true(self, ok: K -> Bool) -> ?K:
+    pub fn first_true(self, ok: K -> Bool) -> lends ?K:
         if root < 0: return None
         var n = root
         for _ in 0..height: n = self.kid(n, self.pos(n, 1, k => not ok(k)) - 1)
@@ -468,7 +468,7 @@ pub struct SortedBag<K: Ord>:
     /// traps: never; an `ok` that is not true-then-false gives an unspecified answer
     /// example: `SortedBag.of([1, 4, 6]).last_true(x => x <= 5) == Some(4)`
     /// example: `SortedBag.of([1, 4, 6]).last_true(x => x < 1) == None`
-    pub fn last_true(self, ok: K -> Bool) -> ?K:
+    pub fn last_true(self, ok: K -> Bool) -> lends ?K:
         if root < 0: return None
         var n = root
         for _ in 0..height: n = self.kid(n, self.pos(n, 1, ok) - 1)
@@ -668,7 +668,7 @@ pub struct SortedBag<K: Ord>:
     pub fn to_list(self) -> List<K>:
         var out: List<K> = []
         for (k, c) in self.entries():
-            for _ in 0..c: out.push(k)
+            for _ in 0..c: out.push(k.clone())
         out
 
     /// Preallocate leaf storage for at least `cap` distinct keys.
@@ -786,7 +786,7 @@ pub struct SortedBag<K: Ord>:
             // later node gets all its slots, after the last one is filled out.
             if u > 0:
                 while keys.len < u * BAG_B + BAG_B:
-                    keys.push(x)
+                    keys.push(x.clone())
                     ws.push(0)
             meta.reserve(4)
             for v in [0, -1, -1, -1]: meta.push(v)
@@ -848,7 +848,7 @@ pub struct SortedBag<K: Ord>:
                 // A small bag's one leaf starts at 4 slots, not 1.
                 keys.reserve(4)
                 ws.reserve(4)
-                keys.push(x)
+                keys.push(x.clone())
                 ws.push(0)
             var i = f
             while i > p:
@@ -898,7 +898,7 @@ pub struct SortedBag<K: Ord>:
     fn adopt(mut self, n: Int, i: Int, r: Int) -> Int:
         let w = self.weight(r)
         ws[n * BAG_B + i] -= w
-        let k = keys[r * BAG_B]
+        let k = keys[r * BAG_B].clone()
         let (m, t) = self.room(n, true, i + 1, k)
         self.put(t, k, w, r)
         return m
@@ -1120,7 +1120,7 @@ pub struct SortedBag<K: Ord>:
         tail = o.tail
         o = mine
 
-impl<K: Ord> Contains<K> for SortedBag<K>:
+impl<K: Ord + Clone> Contains<K> for SortedBag<K>:
     /// Whether at least one copy of `x` is in the bag.
     ///
     /// `x in b` calls this.
@@ -1130,7 +1130,7 @@ impl<K: Ord> Contains<K> for SortedBag<K>:
     /// example: `SortedBag.of([2, 3]).contains(3) == true`
     fn contains(self, x: K) -> Bool = self.count(x) > 0
 
-impl<K: Ord> Seq<K> for SortedSet<K>:
+impl<K: Ord + Clone> Seq<K> for SortedSet<K>:
     /// Visit every key in ascending order.
     ///
     /// `for x in s` uses this.
@@ -1148,7 +1148,7 @@ impl<K: Ord> Seq<K> for SortedSet<K>:
 /// All single-key and range-summary operations are \(O(\log n)\) expected;
 /// `range(r)` is \(O(1)\); range iteration is \(O(\log n + k)\);
 /// `len`, `is_empty`, `clear`, `take` are \(O(1)\); `each`, `each_rev`, and `to_list` are \(O(n)\).
-pub struct SortedSet<K: Ord>:
+pub struct SortedSet<K: Ord + Clone>:
     var bag: SortedBag<K>
 
     /// Create an empty `SortedSet<K>`.
@@ -1296,7 +1296,7 @@ pub struct SortedSet<K: Ord>:
     /// ties: `SortedSet.of([5, 4, 4]).first_true(x => x >= 3) == Some(4)`
     /// traps: never; an `ok` that is not false-then-true gives an unspecified answer
     /// example: `SortedSet.of([1, 4, 6]).first_true(x => x >= 3) == Some(4)`
-    pub fn first_true(self, ok: K -> Bool) -> ?K:
+    pub fn first_true(self, ok: K -> Bool) -> lends ?K:
         bag.first_true(ok)
 
     /// Largest key `k` where monotone `ok(k)` holds (`true..true, false..false`), or `None`.
@@ -1306,7 +1306,7 @@ pub struct SortedSet<K: Ord>:
     /// ties: `SortedSet.of([1, 4, 4]).last_true(x => x <= 5) == Some(4)`
     /// traps: never; an `ok` that is not true-then-false gives an unspecified answer
     /// example: `SortedSet.of([1, 4, 6]).last_true(x => x <= 5) == Some(4)`
-    pub fn last_true(self, ok: K -> Bool) -> ?K:
+    pub fn last_true(self, ok: K -> Bool) -> lends ?K:
         bag.last_true(ok)
 
     /// Remove and return the maximal run of keys strictly after `after` (ascending),
@@ -1411,7 +1411,7 @@ pub struct SortedSet<K: Ord>:
         for (k, _) in other.bag.entries(): let _ = bag.add_unique(k)
         other.bag.clear()
 
-impl<K: Ord> Contains<K> for SortedSet<K>:
+impl<K: Ord + Clone> Contains<K> for SortedSet<K>:
     /// Whether `x` is in the set.
     ///
     /// `x in s` calls this.
@@ -1426,7 +1426,7 @@ impl<K: Ord> Contains<K> for SortedSet<K>:
 ///
 /// Entries are ordered by key; keys are distinct, so no lookup has a tie to break. Every
 /// entry-returning method gives `(key, val)`.
-pub struct SortedMap<K: Ord, V>:
+pub struct SortedMap<K: Ord + Clone, V>:
     var ks: SortedBag<K>
     // A freed slot (in `vfree`) is `None`: `remove` moved its value out.
     var vals: List<?V>
@@ -1434,7 +1434,7 @@ pub struct SortedMap<K: Ord, V>:
 
     fn val(self, s: Int) -> lends V = vals[ks.vid(s)]!
 
-    fn entry(self, s: Int) -> ?(K, V):
+    fn entry(self, s: Int) -> lends ?(K, V):
         unchecked: return if s >= 0: (ks.keys[s], self.val(s)) else: None
 
     fn at(self, c: ?BagCursor) -> ?(K, V) = self.entry(if let x = c: x.id else: -1)
@@ -1513,7 +1513,7 @@ pub struct SortedMap<K: Ord, V>:
     /// cost: \(O(\log n)\) expected
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m[1] = "a"; m[1] = "b"; m.get(1) == Some("b")`
-    pub fn set(mut self, k: K, v: V):
+    pub fn set(mut self, k: K, var v: V):
         if not ks.insert(k, 1, true):
             vals[ks.vid(ks.got)] = Some(v)
             return
@@ -1822,7 +1822,7 @@ pub struct SortedMap<K: Ord, V>:
                 yield self.val(s)
                 s = ks.step(s, false)
 
-impl<K: Ord, V> Contains<K> for SortedMap<K, V>:
+impl<K: Ord + Clone, V> Contains<K> for SortedMap<K, V>:
     /// Whether `k` is present.
     ///
     /// cost: \(O(\log n)\) expected
@@ -2824,7 +2824,7 @@ fn sorted_map_btree_set_remove_and_walk_against_a_table():
 /// the bounds and lends the container, and allocates nothing. `for x in s.range(r)` iterates
 /// `each()`. Copies of one key in a `SortedBag` are all inside or all outside, so nothing here
 /// has a tie to break. `n` is the container's `len`, `k` the number of keys visited.
-pub struct SortedRange<K: Ord>:
+pub struct SortedRange<K: Ord + Clone>:
     bag: SortedBag<K>
     lo: ?K
     hi: ?K
@@ -2885,7 +2885,7 @@ pub struct SortedRange<K: Ord>:
     @get pub fn rev(self) -> yields K = bag.range_each_rev(lo, hi, hi_inc)
 
 /// `push(x)` adds one copy of `x` and `pop(x)` removes one.
-impl Track<K> for SortedBag<K: Ord>:
+impl Track<K> for SortedBag<K: Ord + Clone>:
     fn push(mut self, x: K):
         self.add(x)
     fn pop(mut self, x: K):
@@ -2910,7 +2910,7 @@ fn bag_family_walks_and_shows():
     assert c.each().collect() == [0, 15, 29]
     assert "{SortedBag.of([1, 3, 3, 7]).range(2..)}" == "3 3 7"
 
-impl Show for SortedBag<K: Ord + Show>:
+impl Show for SortedBag<K: Ord + Clone + Show>:
     fn show(b):
         var out = ""
         for x in b.each():
@@ -2918,7 +2918,7 @@ impl Show for SortedBag<K: Ord + Show>:
             out += "{x}"
         out
 
-impl Show for SortedSet<K: Ord + Show>:
+impl Show for SortedSet<K: Ord + Clone + Show>:
     fn show(s):
         var out = ""
         for x in s.each():
@@ -2926,7 +2926,7 @@ impl Show for SortedSet<K: Ord + Show>:
             out += "{x}"
         out
 
-impl Show for SortedMap<K: Ord + Show, V: Show>:
+impl Show for SortedMap<K: Ord + Clone + Show, V: Show>:
     fn show(v):
         var out = ""
         for (k, x) in v.items:

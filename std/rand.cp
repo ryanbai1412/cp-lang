@@ -148,9 +148,9 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(1); r.pick([7]) == Some(7)`
     /// example: `var r = Rng(1); let x = r.pick([4, 5, 6])!; 4 <= x and x <= 6`
     /// example: `let e: List<Int> = []; var r = Rng(1); r.pick(e) == None`
-    pub fn pick<S: Positional<T>, T>(mut self, xs: S) -> ?T:
+    pub fn pick<S: Positional<T>, T: Clone>(mut self, xs: S) -> ?T:
         if xs.len == 0: return None
-        Some(xs.nth(self.int(0, xs.len - 1)))
+        Some(xs.nth(self.int(0, xs.len - 1)).clone())
     /// Shuffle `a` in place, uniformly (Fisher-Yates).
     ///
     /// For `i` from `a.len - 1` down to `1`, swap positions `i` and `int(0..=i)`. Positions are
@@ -190,12 +190,12 @@ pub struct Rng(var s: U64):
     /// example: `var r = Rng(9); r.sample(3, from: [5, 6, 7]).sorted() == [5, 6, 7]`
     /// example: `var r = Rng(9); r.sample(0, from: [5, 6, 7]) == []`
     /// example: `var r = Rng(9); r.sample(2, from: [1, 1, 1]) == [1, 1]`
-    pub fn sample<S: Positional<T>, T>(mut self, k: Int, from: S) -> List<T>:
+    pub fn sample<S: Positional<T>, T: Clone>(mut self, k: Int, from: S) -> List<T>:
         let n = from.len
         assert 0 <= k <= n
         var pos = List(0..n)
         for i in 0..k: pos.swap_idx(i, self.int(i, n - 1))
-        [from.nth(pos[i]) for i in 0..k]
+        [from.nth(pos[i]).clone() for i in 0..k]
 
 impl Show for Rng:
     /// Its state, as `rng state s`; generators with equal states give equal streams.

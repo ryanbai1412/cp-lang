@@ -423,7 +423,7 @@ struct TreapNode<T, F>:
 /// (keep the sequences in one `LazyForest` to split and join in \(O(\log n)\)).
 /// Memory is \(O(n)\) in a contiguous node arena, compacted once dropped nodes outnumber the live ones;
 /// sizes and priorities are `0..2^31`, so a treap holds fewer than 2^31 elements.
-pub struct LazyTreap<T, F>(
+pub struct LazyTreap<T: Clone, F: Clone>(
     apply_fn: (T, Int, F) -> T,
     split_fn: (F, Int) -> (F, F),
     compose_fn: (F, F) -> F,
@@ -747,7 +747,7 @@ pub struct LazyTreap<T, F>(
         let n = src.nodes[i]
         let l = self.copy_from(src, n.l)
         let r = self.copy_from(src, n.r)
-        nodes.push(TreapNode(l, r, n.pri, n.sz, n.val, n.tag, n.rev))
+        nodes.push(TreapNode(l, r, n.pri, n.sz, n.val.clone(), n.tag.clone(), n.rev))
         nodes.len - 1
 
     /// Move every element of `other` onto the end of `self`, in order, leaving `other` empty. Both
@@ -805,8 +805,8 @@ pub struct LazyTreap<T, F>(
             let flip = n.rev != tog
             let (first, last) = if flip: (n.r, n.l) else: (n.l, n.r)
             let ls = self.sz_of(first)
-            var v = n.val
-            var t = n.tag
+            var v = n.val.clone()
+            var t = n.tag.clone()
             if tog:
                 if let f = t: t = mirror_fn(f, n.sz)
             if let p = pend:
@@ -970,7 +970,7 @@ pub struct LazyForest<T, F>:
 
 /// Implicit-key rope over a domain `D` supporting \(O(\log n)\) expected cut, paste, reverse, range
 /// tag `apply`, path queries, and point `get`. \(O(n)\) space.
-pub struct Rope<D, T>:
+pub struct Rope<D, T: Clone>:
     var n: Len
     mg: ?((T, T) -> T) = None
     val: List<T> = []
@@ -1070,7 +1070,7 @@ pub struct Rope<D, T>:
         let r = flip != rv[t]
         let (a, b) = if r: (rs[t], ls[t]) else: (ls[t], rs[t])
         self.peek(a, f, r, mut out)
-        var v = val[t]
+        var v = val[t].clone()
         if let x = f:
             if let m = mg: v = m(x, v)
             else: v = x
@@ -1527,9 +1527,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
         if let mr = mirror:
             fwd[u] = mr(fwd[u])
             return
-        let t = fwd[u]
-        fwd[u] = bwd[u]
-        bwd[u] = t
+        swap(mut fwd[u], mut bwd[u])
 
     fn down(mut self, u: Int):
         if rev[u]:

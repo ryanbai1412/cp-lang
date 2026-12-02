@@ -1014,12 +1014,15 @@ pub struct MeldHeaps<T: Ord>:
     /// traps: never
     /// example: `var p = MeldHeaps<Int>(); let h = p.of([4, 2, 3]); p.top(h) == Some(2)`
     pub fn of(mut self, var xs: List<T>) -> Meld<T>:
-        var q = [self.node(x) for x in xs]
+        let n = xs.len
+        xs.reverse()
+        var q: List<Int> = []
+        while let x = xs.pop(): q.push(self.node(x))
         var i = 0
         while i + 1 < q.len:
             q.push(self.merge(q[i], q[i + 1]))
             i += 2
-        self.seal(if q.len > 0: q.last! else: -1, xs.len)
+        self.seal(if q.len > 0: q.last! else: -1, n)
 
     /// Preallocate room for `nodes` heap nodes in total (one per element live at once, as a
     /// popped element's node is reused), so later pushes do not regrow the pool. Changes no heap
@@ -1150,7 +1153,7 @@ pub struct MeldHeaps<T: Ord>:
             if n.r >= 0: stack.push((n.r, at, false))
             if n.l >= 0: stack.push((n.l, at, true))
             _nodes.push(n)
-            if offsets: _adds.push(if from._adds.len > 0: from._adds[s] else: None)
+            if offsets: _adds.push(if from._adds.len > 0: from._adds[s].clone() else: None)
         self.seal(base, h._len)
 
     // Drop every node; every earlier handle into the pool goes stale.

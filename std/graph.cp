@@ -1564,7 +1564,7 @@ pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V
         for v in V: w[v, v] = add.op(w[v, v], one)
         for k in V:
             for i in V:
-                let a = w[i, k]
+                let a = w[i, k].clone()
                 for j in V: w[i, j] = add.op(w[i, j], mul.op(a, w[k, j]))
         for i in V:
             for j in V: d[i, j] = Some(w[i, j])
@@ -1574,7 +1574,7 @@ pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V
         else: d[v, v] = Some(one.clone())
     for k in V:
         for i in V:
-            if let a = d[i, k]:
+            if let a = d[i, k].clone():
                 for j in V:
                     if let b = d[k, j]:
                         let cand = mul.op(a, b)

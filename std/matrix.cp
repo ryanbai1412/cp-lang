@@ -21,7 +21,7 @@ const RAND_HI = 2_000_000_000
 const WIEDEMANN_TRIES = 32
 
 /// A dense `rows x cols` matrix stored flat in row-major order.
-pub struct Mat<T>:
+pub struct Mat<T: Clone>:
     pub rows: Len
     pub cols: Len
     var cells: List<T>
@@ -63,10 +63,10 @@ pub struct Mat<T>:
     /// traps: never
     ///
     /// example: `domain V = 0..2; let m = Mat([V, V] (i, j) => if i == j: None else: Some(Int(i) + 1), over: Semiring(min, +)); (m * m).get(0, 0) == Some(3)`
-    pub fn new<R, C, W, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
+    pub fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W> + Clone:
         var d = List<T>()
         for r in R:
-            for c in C: d.push(a[r, c])
+            for c in C: d.push(a[r, c].clone())
         Mat<T>.under(R.count, C.count, d, T.cast(lift_ring<W, A, M>(over)))
 
     /// A matrix from a list of equal-length rows: `Mat<Z>.of(adj)` for an adjacency table read
@@ -99,7 +99,7 @@ pub struct Mat<T>:
     /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
     /// traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
     /// example: `Mat<?Int>.filled(2, 2, None, over: Semiring(min, +)).get(0, 1) == None`
-    pub fn filled<W, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
+    pub fn filled<W: Clone, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
         assert rows >= 0 and cols >= 0, "Mat.filled requires rows >= 0 and cols >= 0"
         Mat<T>.under(rows, cols, List.filled(rows * cols, fill), T.cast(lift_ring<W, A, M>(over)))
 
@@ -217,14 +217,14 @@ pub struct Mat<T>:
     /// empty: `let m = Mat<Int>.from_rows([]); m.rows == 0 and m.cols == 0`
     /// traps: when the rows differ in length
     /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).get(1, 0) == 3`
-    pub fn from_rows(grid: List<List<T>>) -> Mat<T>:
+    pub fn from_rows(grid: List<List<T>>) -> Mat<T> where T: Clone:
         let r = grid.len
         if r == 0: return Mat(0, 0, List<T>())
         let c = grid[0].len
         var d = List<T>()
         for row in grid:
             assert row.len == c, "all matrix rows must have equal length"
-            for x in row: d.push(x)
+            for x in row: d.push(x.clone())
         Mat(r, c, d)
 
     /// The entry at `(r, c)`, 0-based.
@@ -360,7 +360,7 @@ pub struct Mat<T>:
     /// cost: \(O(n^2)\) time and space (for the identity)
     /// traps: when `n < 0`
     /// example: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`
-    pub fn product<W, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>:
+    pub fn product<W: Clone, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>:
         assert n >= 0
         Monoid(Mat<T>.unit(n, Some(T.cast(lift_ring<W, A, M>(over)))), (x, y) => x * y)
 
@@ -838,7 +838,7 @@ impl<W> Lifted<W> for ?W:
 
 // The semiring `over` on `?W`, with the flat tropical product when `over` is max-plus or
 // min-plus over a `W` that has one.
-fn lift_ring<W, A: FromOp<W>, M: FromOp<W>>(over: Semiring<A, M>) -> Ring<?W>:
+fn lift_ring<W: Clone, A: FromOp<W>, M: FromOp<W>>(over: Semiring<A, M>) -> Ring<?W>:
     var g = lifted(Monoid<W>.of(over.add), Monoid<W>.of(over.mul))
     if W: TropicalProduct:
         if over.mul.sums():
@@ -863,12 +863,12 @@ fn lift_ring<W, A: FromOp<W>, M: FromOp<W>>(over: Semiring<A, M>) -> Ring<?W>:
 
 /// The semiring over `W` lifted to `?W`, `None` the zero. Kept apart from `lift_ring` so each `W`
 /// has one closure per field, whatever semiring built it: a fn pointer, not a `std::function`.
-fn lifted<W>(add: Monoid<W>, mul: Monoid<W>) -> Ring<?W>:
+fn lifted<W: Clone>(var add: Monoid<W>, var mul: Monoid<W>) -> Ring<?W>:
     Ring(
         None,
-        Some(mul.id),
-        (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(add.op(x, y)) else: a) else: b,
-        (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(mul.op(x, y)) else: None) else: None,
+        Some(mul.id.clone()),
+        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(add.op(x, y)) else: a.clone()) else: b.clone(),
+        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(mul.op(x, y)) else: None) else: None,
     )
 
 /// A number type whose `Mat` products under `Semiring(max, +)` and `Semiring(min, +)` (entries

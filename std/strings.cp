@@ -758,7 +758,7 @@ pub struct KmpAutomaton<A>:
 /// order: increasing start
 /// traps: never
 /// example: `"abab".shift_and("ab").collect() == [0, 2]`
-pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq>(self: S, pat: P) -> yields K:
+pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>(self: S, pat: P) -> yields K:
     let m = pat.len
     if m == 0:
         for k in self.keys: yield k
@@ -1124,7 +1124,7 @@ impl<T: Ord> Seq<Int> for SuffixArray<T>:
 
 /// Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries. \(O(n)\) SA-IS +
 /// Kasai LCP + block RMQ.
-pub struct SuffixArray<T: Ord>:
+pub struct SuffixArray<T: Ord + Clone>:
     pub sa: List<Int>
     rank: List<Int>
     rmq: LinearRmq<Int, Int>
@@ -1153,7 +1153,7 @@ pub struct SuffixArray<T: Ord>:
             for r in 0..n:
                 let shared = if r == 0: 0 else: lcp[r - 1]
                 dcum[r + 1] = dcum[r] + (n - sa[r]) - shared
-        let src = [s.nth(i) for i in 0..n]
+        let src = [s.nth(i).clone() for i in 0..n]
         SuffixArray(sa, rank, LinearRmq(lcp), dcum, src)
 
     /// `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the
@@ -2426,7 +2426,7 @@ pub struct SuffixAutomaton<A>:
                 let u = next[base + c]
                 if u != -1:
                     if rem < dp[u]:
-                        out.push(letters[c]!)
+                        out.push(letters[c]!.clone())
                         v = u
                         moved = true
                         break
@@ -2534,10 +2534,10 @@ pub struct PalindromicTree<A>:
     /// cost: \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots)
     /// traps: never (`a` is an `A`)
     /// example: `var t = PalindromicTree<Char>(); t.push('a'); t.push('a') == 3`
-    pub fn push(mut self, a: A) -> Int:
+    pub fn push(mut self, a: A) -> Int where A: Clone:
         let c = a.ord
         let pos = self.size()
-        chars.push(a)
+        chars.push(a.clone())
         unchecked:
             var cur = last
             while true:

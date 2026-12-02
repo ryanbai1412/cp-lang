@@ -1419,7 +1419,7 @@ pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One>(a: List<T>, n: 0..) -> Lis
 
 /// \(O(n^{2/3})\) time and memory. Stateful Du's sieve cache for prefix sums of a multiplicative function `f`
 /// given prefix sums of `g` and `f * g`.
-pub struct DirichletSum<T: Add + Sub + Mul + Div>:
+pub struct DirichletSum<T: Add + Sub + Mul + Div + Clone>:
     pub n: Int
     pre: List<T>
     g_sum: Int -> T
@@ -1477,7 +1477,7 @@ pub struct DirichletSum<T: Add + Sub + Mul + Div>:
             r -= ((self.g_sum)(j) - (self.g_sum)(i - 1)) * self.sum(q)
             i = j + 1
         let res = r * inv1
-        self.memo[m] = res
+        self.memo[m] = res.clone()
         res
 
 /// The totient summatory function `sum_{k=1..=n} phi(k)`; 0 for `n <= 0`.

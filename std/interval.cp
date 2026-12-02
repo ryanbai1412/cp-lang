@@ -7,7 +7,7 @@ use std.rand.{Rng}
 use std.range.{ends}
 use std.seq.{Seq}
 
-impl<D: Ordered, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
+impl<D: Ordered, T: Clone> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
     /// Every maximal run with its value.
     ///
     /// cost: \(O(1)\) per run
@@ -25,7 +25,7 @@ impl<D: Ordered, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
 /// `new` is \(O(1)\); `from` is \(O(D.count)\); `at`, `run_at`, and `assign_point` are
 /// \(O(\log \mathit{runs})\); `assign` is amortized \(O((1 + \mathit{overwritten}) \log \mathit{runs})\);
 /// `each` is \(O(\mathit{runs})\); `runs` is \(O(1)\).
-pub struct IntervalMap<D: Ordered, T>:
+pub struct IntervalMap<D: Ordered, T: Clone>:
     segs: Map<Int, (hi: Int, val: T)>
 
     /// A map that gives every position of `D` the value `init`: one run, or None when `D` is empty.
@@ -113,12 +113,12 @@ pub struct IntervalMap<D: Ordered, T>:
                 on_old(r, seg.val)
                 if seg.val == val: return
                 if sl < lo:
-                    segs[sl] = (hi: lo, val: seg.val)
+                    segs[sl] = (hi: lo, val: seg.val.clone())
                     check_left = false
                 else:
                     let _ = segs.remove(lo)
                 if seg.hi > hi:
-                    segs[hi] = (hi: seg.hi, val: seg.val)
+                    segs[hi] = (hi: seg.hi, val: seg.val.clone())
                     check_right = false
                 if not check_left and not check_right:
                     segs[lo] = (hi:, val:)
@@ -129,7 +129,7 @@ pub struct IntervalMap<D: Ordered, T>:
                     if seg.val == val:
                         new_lo = sl
                     else:
-                        segs[sl] = (hi: lo, val: seg.val)
+                        segs[sl] = (hi: lo, val: seg.val.clone())
                     check_left = false
                 else:
                     let _ = segs.remove(lo)
@@ -552,7 +552,7 @@ fn interval_map_matches_dense_array():
             for i in rg: assert ref_a[i] == cur_v
         assert covered == 25
 
-impl<T> Seq<(range: Range<Int>, val: T)> for SparseIntervalMap<T>:
+impl<T: Clone> Seq<(range: Range<Int>, val: T)> for SparseIntervalMap<T>:
     /// Every maximal run with its value.
     ///
     /// cost: \(O(1)\) per run
@@ -565,7 +565,7 @@ impl<T> Seq<(range: Range<Int>, val: T)> for SparseIntervalMap<T>:
 
 /// Interval partition map over unbounded `Int` coordinates `[lo, hi)` (ODT without coordinate compression).
 /// Maintains maximal constant runs; `assign` is \(O((1 + \mathit{removed}) \log \mathit{runs})\) amortized.
-pub struct SparseIntervalMap<T>:
+pub struct SparseIntervalMap<T: Clone>:
     _init: T
     lo: Int
     pub hi: Int
@@ -574,8 +574,8 @@ pub struct SparseIntervalMap<T>:
     fn split(mut self, x: Int):
         if let (s, seg) = segs.last_le(x):
             if s < x < seg.hi:
-                segs[s] = (hi: x, val: seg.val)
-                segs[x] = (hi: seg.hi, val: seg.val)
+                segs[s] = (hi: x, val: seg.val.clone())
+                segs[x] = (hi: seg.hi, val: seg.val.clone())
 
     fn merge_at(mut self, x: Int) where T: Eq:
         if let cur = segs.get(x):
@@ -702,7 +702,7 @@ pub struct SparseIntervalMap<T>:
         let all = [(s, seg) for (s, seg) in segs.items]
         for k in (0..all.len).rev: yield (range: all[k].0..all[k].1.hi, val: all[k].1.val)
 
-impl Show for SparseIntervalMap<T: Show>:
+impl Show for SparseIntervalMap<T: Clone + Show>:
     fn show(z):
         var out = ""
         for run in z.each():
@@ -710,7 +710,7 @@ impl Show for SparseIntervalMap<T: Show>:
             out += "{run.range.l}..{run.range.r}={run.val}"
         out
 
-impl Show for IntervalMap<D: Ordered, T: Show>:
+impl Show for IntervalMap<D: Ordered, T: Clone + Show>:
     /// Each run as `range: value`, comma-separated, in key order; `empty` for an empty `D`.
     ///
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); "{m}" == "0..1: 0, 1..3: 7, 3..5: 0"`

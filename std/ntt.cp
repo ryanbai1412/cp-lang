@@ -602,10 +602,10 @@ pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(mut a: S, inverse: Bool = false) 
             var i = 0
             while i < n:
                 for j in i..i + step:
-                    let u = a[ks.nth(j)]
-                    let v = a[ks.nth(j + step)]
-                    a[ks.nth(j)] = u + v
-                    a[ks.nth(j + step)] = u - v
+                    let (x, y) = (ks.nth(j), ks.nth(j + step))
+                    let (s, d) = (a[x] + a[y], a[x] - a[y])
+                    a[x] = s
+                    a[y] = d
                 i += step << 1
             step <<= 1
     if inverse and n > 1:
