@@ -37,6 +37,7 @@ pub(super) struct Flow {
     pub(super) from: BTreeMap<Var, Srcs>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
     pub(super) relent: BTreeSet<Var>,
+    pub(super) via: BTreeMap<Var, BTreeSet<Var>>,
     pub(super) gone: bool,
 }
 
@@ -60,6 +61,9 @@ impl Flow {
             p.dedup();
         }
         f.relent.extend(o.relent);
+        for (v, c) in o.via {
+            f.via.entry(v).or_default().extend(c);
+        }
         f
     }
 }
@@ -153,6 +157,7 @@ impl Keep<'_> {
             from: std::mem::take(&mut self.from),
             pending: std::mem::take(&mut self.pending),
             relent: std::mem::take(&mut self.relent),
+            via: std::mem::take(&mut self.via),
             gone: self.gone,
         }
     }
@@ -160,6 +165,7 @@ impl Keep<'_> {
         self.from = f.from;
         self.pending = f.pending;
         self.relent = f.relent;
+        self.via = f.via;
         self.gone = f.gone;
     }
     /// R7 for `p = e`: a whole binding rebinds; a part is written through its binding.
@@ -181,6 +187,7 @@ impl Keep<'_> {
         self.wrote(pl(self.b, p).unwrap_or(Pl::whole(v)), e.site);
         if whole {
             self.viewed(v, e, &uses);
+            self.relends(v, &uses);
         }
     }
     /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
@@ -194,6 +201,7 @@ impl Keep<'_> {
                 self.moved_out(e, e.site);
                 self.rebind(Var::Local(*l), e);
                 self.viewed(Var::Local(*l), e, &uses);
+                self.relends(Var::Local(*l), &uses);
                 return;
             }
             // A temporary holds what it views too, so a binding made from it views the same.
@@ -202,6 +210,7 @@ impl Keep<'_> {
                 self.live_uses(&uses, e.site);
                 self.rebind(Var::Local(*l), e);
                 self.viewed(Var::Local(*l), e, &uses);
+                self.relends(Var::Local(*l), &uses);
                 return;
             }
             Stmt::Return(Some(e)) | Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => {
@@ -413,20 +422,61 @@ impl Keep<'_> {
             .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
             // A closure uses its captures in place at each call, so it holds no lend (R06.2).
             .filter(|(h, _)| !self.closure(**h))
-            .filter(|(h, s)| **h != v && s.iter().any(|s| hit(s, v)))
-            .filter(|(h, _)| {
-                self.views
-                    .get(h)
-                    .is_none_or(|w| w.iter().any(|q| q.overlaps(&at)))
+            .filter(|(h, s)| {
+                let direct = s.iter().any(|s| hit(s, v))
+                    && (self.views.get(h)).is_none_or(|w| w.iter().any(|q| q.overlaps(&at)));
+                // A write through a lender's cell writes what a value re-lent from it borrows.
+                let relent = self.via.get(h).is_some_and(|c| c.contains(&v));
+                **h != v && (direct || relent)
             })
             .map(|(h, _)| *h)
             .collect();
+        if !holders.is_empty() {
+            let log = self.b.log.at(&self.f.name);
+            let names: Vec<String> = holders.iter().map(|h| self.name(*h)).collect();
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "wrote",
+                var = self.name(v),
+                holders = names.join(" ")
+            );
+        }
         for h in holders {
             let p = self.pending.entry(h).or_default();
             if !p.iter().any(|w| w.site == site && w.src == v) {
                 p.push(Wrote { site, src: v });
             }
         }
+    }
+    /// `v` was just bound from an expression reading `uses`: the lender cells it re-lends
+    /// (R05.3.6), directly or through values that re-lend them.
+    fn relends(&mut self, v: Var, uses: &[Use]) {
+        let mut cells = BTreeSet::new();
+        for u in uses {
+            let Use::Read(p) = u else { continue };
+            let Some(r) = root(self.b, p) else { continue };
+            if self.cells.contains(&r) {
+                cells.insert(r);
+            }
+            cells.extend(self.via.get(&r).into_iter().flatten().copied());
+        }
+        if cells.is_empty() {
+            self.via.remove(&v);
+            return;
+        }
+        let log = self.b.log.at(&self.f.name);
+        let names: Vec<String> = cells.iter().map(|c| self.name(*c)).collect();
+        cpl_base::ev!(
+            log,
+            Own,
+            Debug,
+            "relend",
+            var = self.name(v),
+            cells = names.join(" ")
+        );
+        self.via.insert(v, cells);
     }
     /// Whether `v` holds a fn value.
     fn closure(&self, v: Var) -> bool {

@@ -15,6 +15,7 @@ mod cache;
 mod fn_lends;
 mod holds;
 mod live;
+mod region;
 
 /// The table a `@memo` fn keeps: named like a hoisted temporary, but it lives as long as the fn.
 const MEMO: &str = "$memo";
@@ -75,6 +76,10 @@ pub(super) struct Keep<'a> {
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
     /// The bindings holding a lent value, which own nothing to write through (R05.3.8).
     relent: BTreeSet<Var>,
+    /// The lender cells around this point, each a place to write through.
+    cells: BTreeSet<Var>,
+    /// The lender cells each value re-lends: a write through one is a write to what it lends.
+    via: BTreeMap<Var, BTreeSet<Var>>,
     /// How often each variable is named or bound in the body.
     seen: BTreeMap<Var, usize>,
     /// Whether this path has returned.
@@ -117,6 +122,8 @@ impl<'a> Keep<'a> {
             walks: Vec::new(),
             views: BTreeMap::new(),
             relent: BTreeSet::new(),
+            cells: BTreeSet::new(),
+            via: BTreeMap::new(),
             seen: live::occurrences(b, &[&f.body]),
             gone: false,
             errors: Vec::new(),
@@ -197,31 +204,7 @@ impl<'a> Keep<'a> {
                 bound,
                 site,
                 ..
-            } => {
-                self.near = *site;
-                self.args(args, &[], false);
-                let v = Var::Local(*var);
-                self.born(v, self.depth + 1);
-                // A plain item is a copy: it borrows nothing (R05.9.2).
-                let ty = &self.f.locals[*var];
-                let srcs = if self.b.plain(ty) && !matches!(ty, Ty::Fn(..)) {
-                    Srcs::new()
-                } else if *lend {
-                    self.lender(target, args)
-                } else {
-                    self.yields_lent(target, args).unwrap_or_default()
-                };
-                if !srcs.is_empty() {
-                    // A lent item owns nothing (R05.3.8); a lender's cell is a place to write.
-                    if !*lend {
-                        self.relent.insert(v);
-                    }
-                    self.from.insert(v, srcs);
-                }
-                let walked = self.lent_by(&(0..args.len()).collect(), args);
-                let w = self.walk(&walked, (*lend, *bound), args);
-                self.walk_body(w, body);
-            }
+            } => self.region(target, args, body, *var, (*lend, *bound), *site),
             Stmt::Return(None) => self.gone = true,
             Stmt::Break
             | Stmt::Continue
@@ -272,6 +255,7 @@ impl<'a> Keep<'a> {
             self.from.remove(v);
             self.views.remove(v);
             self.relent.remove(v);
+            self.via.remove(v);
         }
     }
     fn temp(&self, l: usize) -> bool {

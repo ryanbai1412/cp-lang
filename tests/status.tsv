@@ -3979,7 +3979,8 @@ core-05/read-only-call-reads-a-global-a-closure-writes.cp	check	next	pass
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	canonical	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	engine	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	interp	pass	
-core-05/read-relend-of-mut-lend-blocks-writes.cp	check	next	wrong-accept	wanted E0602 on line 8, ran and printed: 1
+core-05/read-relend-of-a-place-binding-in-a-fn-blocks-writes.cp	check	next	pass	E0602: `p` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+core-05/read-relend-of-mut-lend-blocks-writes.cp	check	next	pass	E0602: `p` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/read-through-a-lend-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/read-through-a-user-get-beside-at.cp	check	next	wrong-reject	check: program:15:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/read-through-a-user-get-is-its-result.cp	check	next	wrong-error	wanted E0606 on line 8, got: check: program:8:7: E0305: `Sparse<Int>` is not indexed: it has no `Indexed` impl

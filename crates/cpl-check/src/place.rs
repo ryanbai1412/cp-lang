@@ -236,6 +236,10 @@ impl Infer<'_> {
                 if let (Some(i), VarRef::Global(g)) = (top, v) {
                     this.top_slots[i] = g;
                 }
+                // Diagnostics about the cell name `p`, not the lowering's temporary.
+                if let Some(row) = this.row_mut(v) {
+                    row.name = n.clone();
+                }
                 if let Some(id) = Self::bound_slot(v) {
                     this.scope().insert(n, id);
                 }
