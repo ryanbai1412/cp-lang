@@ -1247,8 +1247,8 @@ pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
 /// order: a new `List`, keyed from 0
 /// traps: when `n < 0` or `n >= 2^31`
 /// example: `[1, 2, 3].resized(5, 0) == [1, 2, 3, 0, 0]`
-pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, var fill: T) -> lends List<T> = [
-    if i < self.len: self.nth(i) else: fill for i in 0..n
+pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> where T: Clone = [
+    if i < self.len: self.nth(i).clone() else: fill.clone() for i in 0..n
 ]
 
 /// \(O(1)\). Pop the last element if `ok` holds for it, else leave `self` alone and give `None`.

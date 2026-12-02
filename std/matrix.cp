@@ -481,7 +481,7 @@ pub struct Mat<T: Clone>:
             for c in col..=k: aug[r * stride + c] = aug[r * stride + c] * inv_l
             for i in 0..rows:
                 if i == r: continue
-                let f = aug[i * stride + col]
+                let f = aug[i * stride + col].clone()
                 if Mat<T>.negligible(f, e): continue
                 for c in col..=k: aug[i * stride + c] = aug[i * stride + c] -
                     f * aug[r * stride + c]
@@ -547,7 +547,7 @@ pub struct Mat<T: Clone>:
             for c in col..stride: aug[col * stride + c] = aug[col * stride + c] * inv_l
             for i in 0..n:
                 if i == col: continue
-                let f = aug[i * stride + col]
+                let f = aug[i * stride + col].clone()
                 if Mat<T>.negligible(f, e): continue
                 for c in col..stride: aug[i * stride + c] = aug[i * stride + c] -
                     f * aug[col * stride + c]

@@ -2093,7 +2093,9 @@ std-math/to-str.cp	41	4	41
 std-matrix/bitmat.cp	108	4	108
 std-matrix/det-f64-not-square-traps.cp	65	4	65
 std-matrix/det-f64-singular-is-zero.cp	65	4	65
+std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	91	6	91
 std-matrix/f64-identity-from-zero-and-one.cp	69	5	69
+std-matrix/inverse-f64-singular-none.cp	64	4	64
 std-matrix/max-plus-at-the-entry-bound.cp	116	7	116
 std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	117	7	117
 std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	110	7	110
@@ -2104,7 +2106,10 @@ std-matrix/min-plus-over-reaches-pow-and-filled.cp	128	7	128
 std-matrix/min-plus-products-match-the-loop.cp	134	7	134
 std-matrix/mul-vec-wrong-length-traps.cp	55	3	55
 std-matrix/mul-vec-zero-columns.cp	52	2	52
+std-matrix/product-identity-of-size.cp	70	3	70
 std-matrix/rank-f64-tiny-pivot.cp	62	4	62
+std-matrix/solve-f64-singular-none.cp	69	4	69
+std-matrix/solve-f64-wrong-length-traps.cp	69	4	69
 std-matrix/transpose-of-a-row.cp	70	3	70
 std-mo/mo-order-empty-and-single.cp	99	5	99
 std-mo/mo-order-on-int-ranges.cp	104	5	104

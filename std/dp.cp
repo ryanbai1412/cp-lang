@@ -416,7 +416,7 @@ pub fn monge_paths<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K
     var p = MongePath(nodes, cost)
     var prev = [0]
     while p.len < n: prev.push(p.next().prev)
-    (val: [p.val(i) for i in 0..n], prev:)
+    (val: [p.val(i).clone() for i in 0..n], prev:)
 
 /// \(O(1)\) per step; the next cut's optimum after \(O(1)\) amortized calls of `cost`.
 /// `monge_path` one node at a time, for a DP whose next weight depends on the
