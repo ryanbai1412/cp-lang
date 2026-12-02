@@ -41,6 +41,13 @@ impl Pl {
         self.path.push(Step::Key(k));
         self
     }
+    /// The fields this place goes through under its variable, up to the first cell.
+    pub(super) fn fields(&self) -> impl Iterator<Item = usize> + '_ {
+        (self.path.iter()).map_while(|s| match s {
+            Step::Field(i) => Some(*i),
+            Step::Key(_) => None,
+        })
+    }
     pub(super) fn overlaps(&self, o: &Pl) -> bool {
         self.var == o.var && self.path.iter().zip(&o.path).all(|(a, b)| a == b)
     }

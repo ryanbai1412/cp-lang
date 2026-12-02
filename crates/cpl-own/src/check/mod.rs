@@ -88,6 +88,33 @@ fn intr_modes(i: cpl_ty::intr::Intr, n: usize) -> Vec<Mode> {
 }
 
 /// The places an expression names, outside the calls it makes.
+/// The places `e` reads into the value it makes, each with the site that reads it.
+fn read_sites<'e>(e: &'e Expr<Ty>, out: &mut Vec<(&'e Place<Ty>, u32)>) {
+    match &e.kind {
+        EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| read_sites(x, out)),
+        EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) | EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) => {
+            out.push((p, e.site))
+        }
+        EK::Int(_)
+        | EK::TypeValue(_)
+        | EK::F64(_)
+        | EK::Bool(_)
+        | EK::Unit
+        | EK::Text(_)
+        | EK::DomLen(_)
+        | EK::DomLo(_)
+        | EK::DomHeld(_)
+        | EK::DomCounted(_)
+        | EK::HasBound(..)
+        | EK::CallValue(..)
+        | EK::Inject(_)
+        | EK::Widen(_)
+        | EK::MakeUnion(..)
+        | EK::Intr(..)
+        | EK::Call(..) => {}
+    }
+}
+
 fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
     match &e.kind {
         EK::MakeClosure(xs) => xs.iter().flat_map(named).collect(),

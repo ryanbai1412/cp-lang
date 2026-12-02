@@ -3682,7 +3682,7 @@ core-05/generator-lend-ends-at-last-use.cp	run	engine	pass
 core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
 core-05/generator-value-lends-its-argument.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
 core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9: E0606: `T` does not implement `Read`
-core-05/generic-result-at-heap-type-lends.cp	check	next	pass	E0602: `a` is written here, but `t` borrows it and is used after; use `t` first or write a `.clone()`
+core-05/generic-result-at-heap-type-lends.cp	check	next	pass	E0602: `a` is written here, but `t` borrows it and is used after; use `t` first or write a `.clone()` = help: to give `t` what `a` holds and leave `a` empty, ma
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	canonical	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	engine	pass	
@@ -3835,7 +3835,7 @@ core-05/let-bound-element-lends-only-it.cp	run	canonical	pass
 core-05/let-bound-element-lends-only-it.cp	run	engine	pass	
 core-05/let-bound-element-lends-only-it.cp	run	interp	pass	
 core-05/let-cannot-assign.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
-core-05/let-field-survives-push-then-reassign.cp	check	next	pass	E0602: `s` is written here, but `old` borrows it and is used after; use `old` first or write a `.clone()`
+core-05/let-field-survives-push-then-reassign.cp	check	next	pass	E0602: `s.ks` is written here, but `old` borrows it and is used after; use `old` first or write a `.clone()` = help: to give `old` what `s.ks` holds and leave `
 core-05/let-field-then-conditional-reassign.cp	check	next	pass	
 core-05/let-field-then-conditional-reassign.cp	run	canonical	pass	
 core-05/let-field-then-conditional-reassign.cp	run	cpp	pass	

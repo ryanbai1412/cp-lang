@@ -74,6 +74,9 @@ pub(super) struct Keep<'a> {
     walks: Vec<live::Walk>,
     /// The places each lent value views, where its making shows them.
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
+    /// Where the body last read each place into a value, for the label of a write that ends
+    /// what borrows it.
+    read_at: BTreeMap<crate::check::conflicts::Pl, u32>,
     /// The bindings holding a lent value, which own nothing to write through (R05.3.8).
     relent: BTreeSet<Var>,
     /// The lender cells around this point, each a place to write through.
@@ -123,6 +126,7 @@ impl<'a> Keep<'a> {
             pending: BTreeMap::new(),
             walks: Vec::new(),
             views: BTreeMap::new(),
+            read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
             cells: BTreeSet::new(),
             via: BTreeMap::new(),

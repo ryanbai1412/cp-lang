@@ -24,10 +24,11 @@ pub(super) struct Walk {
 }
 
 /// A write to a source of a lent value, waiting for the value's next use.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Wrote {
     site: u32,
     src: Var,
+    at: Pl,
 }
 
 /// What one path through a body knows at a point: what each value borrows, the writes its
@@ -193,6 +194,9 @@ impl Keep<'_> {
     /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
     pub(super) fn live(&mut self, s: &Stmt<Ty>) {
         let mut uses = Vec::new();
+        if let Stmt::Let(_, e) = s {
+            self.reads(e);
+        }
         let site = match s {
             Stmt::Assign(p, e) => return self.assigned(p, e),
             Stmt::Let(l, e) if !self.temp(*l) => {
@@ -401,21 +405,77 @@ impl Keep<'_> {
     }
     /// A use of `h`: every write to its sources since it was set was too early.
     fn used(&mut self, h: Var) {
-        let Some(w) = self.pending.remove(&h).and_then(|w| w.first().copied()) else {
+        let Some(w) = self.pending.remove(&h).and_then(|w| w.first().cloned()) else {
             return;
         };
-        let how = if self.moves.contains(&w.site) {
+        let field = w.at.fields().next().is_some();
+        let how = if self.moves.contains(&w.site) && !field {
             "moved"
         } else {
             "written"
         };
-        let m = format!(
-            "{} is {how} here, but {} borrows it and is used after; use {} first or write a `.clone()`",
-            self.name(w.src),
-            self.name(h),
-            self.name(h)
+        let (place, h) = (self.place_name(&w.at), self.name(h));
+        let site = if w.site == 0 { self.near } else { w.site };
+        let mut m = Msg::verdict(
+            codes::USED_WHILE_LENT,
+            format!(
+                "{place} is {how} here, but {h} borrows it and is used after; use {h} first or write a `.clone()`"
+            ),
         );
-        self.lent_err(w.site, m);
+        if field {
+            m.help = Some(format!(
+                "to give {h} what {place} holds and leave {place} empty, make {h} from it with `.take()`"
+            ));
+        }
+        let read = (self.read_at.get(&w.at)).filter(|&&r| r != site);
+        if let Some(at) = read.and_then(|&r| self.f.sites.get(r as usize)) {
+            m.labels
+                .push((at.clone(), format!("{h} borrows {place} here")));
+        }
+        let at = self.f.sites.get(site as usize).cloned();
+        let m = at.map_or(m.clone(), |at| Msg::at(at, m));
+        if !self.errors.contains(&m) {
+            self.errors.push(m);
+        }
+    }
+    /// How a message names place `at`: a field of `self` by the field alone, as a method
+    /// body writes it.
+    fn place_name(&self, at: &Pl) -> String {
+        let base = self.name(at.var);
+        let mut t = match at.var {
+            Var::Local(l) => self.f.locals.get(l).cloned(),
+            Var::Global(_) => None,
+        };
+        let mut parts = Vec::new();
+        for i in at.fields() {
+            let mut u = t.take();
+            while let Some(Ty::Mut(x) | Ty::Lends(x)) = u {
+                u = Some(*x);
+            }
+            let Some(Ty::Struct(s, ..)) = u else { break };
+            let Some((n, ft)) = self.b.d.fields(s).get(i) else {
+                break;
+            };
+            parts.push(self.b.d.text(*n).to_string());
+            t = Some(ft.clone());
+        }
+        if parts.is_empty() {
+            return base;
+        }
+        match base.trim_matches('`') {
+            "self" => format!("`{}`", parts.join(".")),
+            b => format!("`{b}.{}`", parts.join(".")),
+        }
+    }
+    /// Records where `e` reads each place it puts in its value.
+    fn reads(&mut self, e: &Expr<Ty>) {
+        let mut out = Vec::new();
+        crate::check::read_sites(e, &mut out);
+        for (p, site) in out {
+            if let Some(q) = pl(self.b, p) {
+                self.read_at.insert(q, site);
+            }
+        }
     }
     /// A write to `at`: wrong inside a walk of it or a place binding's cell, and pending for
     /// every value borrowing it.
@@ -467,7 +527,11 @@ impl Keep<'_> {
         for h in holders {
             let p = self.pending.entry(h).or_default();
             if !p.iter().any(|w| w.site == site && w.src == v) {
-                p.push(Wrote { site, src: v });
+                p.push(Wrote {
+                    site,
+                    src: v,
+                    at: at.clone(),
+                });
             }
         }
     }
