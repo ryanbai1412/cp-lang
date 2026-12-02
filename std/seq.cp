@@ -2549,7 +2549,7 @@ impl<K: Domain> Contains<K> for StepKeys:
 @lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 pub fn rekey<D, K, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
     assert self.len == keys.len, "`rekey` needs one key per element"
-    [K] k => self.nth(k.ord - keys.start.ord).clone()
+    keys.map(k => self.nth(k.ord - keys.start.ord).clone()).collect()
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.

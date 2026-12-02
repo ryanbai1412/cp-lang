@@ -144,3 +144,10 @@ reason = "first interp row for the case: the interp prints `3 some` (the engine 
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+items = "status: std-strings/domain-keyed-string-through-nth-users.cp check next; status: std-strings/lyndon-runs-empty-string.cp check next; status: std-strings/rank-range-empty-pattern.cp check next; status: std-strings/rank-range-missing-pattern.cp check next; status: std-strings/suffix-array-brute.cp check next; status: std-strings/suffix-array-keeps-elements.cp check next; status: std-strings/suffix-array-rank-range-find-count.cp check next; status: std-strings/suffix-array.cp check next; counter: std-rand/sample-alone-loads-no-seq.cp; counter: std-strings/find-all-domain-keys.cp; counter: std-strings/find-all-wildcard-on-domain-all-wild.cp; counter: std-strings/find-all-wildcard-yields-keys.cp; counter: std-strings/string-algorithms-over-domain-array.cp"
+reason = "rekey builds through keys.map(..).collect(), so a list's keys link (was unbuilt; 1-12 more instances a case); SuffixArray.new then hits a checker false positive: an owned List passed to a `var a: [D]T` param is lent through the view, not moved (E0603 on `LinearRmq(lcp)`). Owed by p1.7"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
