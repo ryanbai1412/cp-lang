@@ -42,6 +42,9 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let listed = status::read(&root.join("tests/status.tsv"));
     let last = status::read(&root.join("target/cpl-next/status.tsv"));
+    let last_id = crate::ident::read(&root.join("target/cpl-next"));
+    let now = crate::build_id::of(root);
+    let last_stale = crate::ident::stale(&last_id, &now, "cargo xtask cases --changed");
     let (id_line, rerun) = rerun(bin, path, &text);
     let mut failing = false;
     let rows: Vec<String> = [("listed", &listed), ("last_run", &last)]
@@ -80,11 +83,12 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     ]
     .map(|n| quote(&n));
     let out = format!(
-        "{id_line}\n{{\"schema\":\"cpl-why/1\",\"case\":{},\"file\":{},\"expect\":{},\"rows\":[{}],\"rerun\":{rerun},\"next\":[{}]}}\n",
+        "{id_line}\n{{\"schema\":\"cpl-why/1\",\"case\":{},\"file\":{},\"expect\":{},\"rows\":[{}],\"last_run\":{last_id},\"last_run_stale\":{},\"rerun\":{rerun},\"next\":[{}]}}\n",
         quote(id),
         quote(&rel),
         quote(expect),
         rows.join(","),
+        last_stale.is_some(),
         next.join(",")
     );
     Why::Found(out, failing)

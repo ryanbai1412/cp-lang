@@ -114,7 +114,10 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
    atomic rename and held with a lock file while a run uses them. Each worktree gets its own
    `CARGO_TARGET_DIR` by default, so another agent's build can't replace a binary mid-run.
 3. **Every report** (case summary, `xtask` output, CI shard log, an agent's progress report)
-   starts with the identity line. A number without one is not evidence.
+   starts with the identity line. A number without one is not evidence. Landed for case runs:
+   `id.txt` and the summary's `from:` are a `cpl-id/1` line (`build`, `tree`, `root`, `config`,
+   `crates/cpl-cases/src/ident.rs`); `cases --diff` and `why` read it and label a run from
+   another build with `cpl-stale/1` / `last_run_stale`.
 4. **Caches** are keyed by `build`+`inputs`+`config`; any difference misses. A cached row's
    `build` hashes only the crates its result depends on: a check-only row (front end) uses the
    front-end crates' hash, so editing lowering, the optimizer, the engine or the C++ emitter keeps

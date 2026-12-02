@@ -144,10 +144,10 @@ fn diff(args: Vec<String>) -> ExitCode {
         .max();
     let (got, from) = match (all, run) {
         (true, _) => (listed.clone(), "tests/status.tsv".to_string()),
-        (false, Some((_, d))) => {
-            let id = std::fs::read_to_string(d.join("id.txt")).unwrap_or_default();
-            (status::read(&d.join("status.tsv")), id.trim().to_string())
-        }
+        (false, Some((_, d))) => (
+            status::read(&d.join("status.tsv")),
+            cpl_cases::ident::read(&d),
+        ),
         (false, None) => {
             return usage("no run to diff: run `cargo xtask cases` first, or pass --all")
         }
@@ -165,7 +165,15 @@ fn diff(args: Vec<String>) -> ExitCode {
         })
     });
     let groups = triage::groups(changed);
-    println!("{{\"schema\":\"cpl-id/1\",\"run\":{:?}}}", from);
+    match all {
+        true => println!("{{\"schema\":\"cpl-id/1\",\"run\":{from:?}}}"),
+        false => {
+            println!("{from}");
+            let now = cpl_cases::build_id::of(&root);
+            let rerun = "cargo xtask cases --changed";
+            cpl_cases::ident::stale(&from, &now, rerun).inspect(|s| println!("{s}"));
+        }
+    }
     print!("{}", triage::render(&groups, limit, !all));
     match groups.is_empty() {
         true => ExitCode::SUCCESS,

@@ -72,11 +72,14 @@ instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME 
 and a `rerun` of the case alone (`ms`, `exit`, each diagnostic's `code`, `line` and the
 compiler `origin` that made it, `output_ok` for a case that expects output), then `next`
 commands. A listed row passes but the rerun fails, or the reverse: the row is stale or flaky.
+`last_run` is the identity of the run its last-run rows came from; `last_run_stale` true means
+that run was built from other sources than the checkout's, so rerun before trusting them.
 
 **Many rows regressed.** `cargo xtask cases --diff` groups the rows the last run got worse by
 cause, largest group first (`cpl-triage/1`: `cause`, `fix`, `rows`, `changes`, 3 `sample`
 rows); `--all` groups every failing row of `tests/status.tsv`. Rows no cause claims group by
-verdict and `code` with `cause` null. Read the biggest group's `fix` before single cases;
+verdict and `code` with `cause` null. The first record is the run's `cpl-id/1`; a
+`cpl-stale/1` record after it (`was`, `now`, `next`) says the run is from another build. Read the biggest group's `fix` before single cases;
 rerun a suspicious row alone before calling it flaky. When you fix a failure class no cause
 names, add one to `crates/cpl-cases/src/triage.rs` with a fixture row it claims and one it
 leaves (`cargo xtask cases --causes` lists them).
