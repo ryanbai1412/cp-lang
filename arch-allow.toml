@@ -265,10 +265,10 @@
 "crates/cpl-next-ir/src/prog.rs" = 6
 "crates/cpl-next-ir/src/run.rs" = 2
 "crates/cpl-next-link/src/events.rs" = 5
-"crates/cpl-next-link/src/lib.rs" = 37
+"crates/cpl-next-link/src/lib.rs" = 33
 "crates/cpl-next-link/src/origins.rs" = 1
 "crates/cpl-next-link/src/reach.rs" = 1
-"crates/cpl-next-link/src/sets.rs" = 10
+"crates/cpl-next-link/src/sets.rs" = 9
 "crates/cpl-next-link/src/share.rs" = 7
 "crates/cpl-next-lower/src/lib.rs" = 10
 "crates/cpl-next-own/src/drops.rs" = 1

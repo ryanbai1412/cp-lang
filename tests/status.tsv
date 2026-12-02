@@ -1807,8 +1807,8 @@ core-04/a-domain-counts-a-list-of-elements.cp	check	next	pass
 core-04/a-domain-counts-a-list-of-elements.cp	run	canonical	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	interp	pass	
-core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	
-core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	
+core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `F64`
+core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `P`
 core-04/a-part-or-a-built-value-returned.cp	check	next	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	canonical	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	cpp	pass	
@@ -1895,9 +1895,9 @@ core-04/array-axes-plain-ranges.cp	run	canonical	pass
 core-04/array-axes-plain-ranges.cp	run	cpp	pass	
 core-04/array-axes-plain-ranges.cp	run	engine	pass	
 core-04/array-axes-plain-ranges.cp	run	interp	pass	
-core-04/array-dimension-starting-at-a-value-rejected.cp	check	next	pass	
-core-04/array-elements-do-not-widen.cp	check	next	pass	
-core-04/array-equals-short-list-literal-rejected.cp	check	next	pass	
+core-04/array-dimension-starting-at-a-value-rejected.cp	check	next	pass	E0302: an array over a range that starts at a value: name it as a domain, `domain D = lo..hi`, then `[D]T`
+core-04/array-elements-do-not-widen.cp	check	next	pass	E0302: expected `Array<0..=2, Int>`, found `Array<0..=2, 1..=9>`
+core-04/array-equals-short-list-literal-rejected.cp	check	next	pass	E0302: a list of 2 elements where `Array<V, Int>` has 3 cells
 core-04/array-list-compare-record.cp	check	next	pass	
 core-04/array-list-compare-record.cp	run	canonical	pass	
 core-04/array-list-compare-record.cp	run	cpp	pass	
@@ -1907,7 +1907,7 @@ core-04/array-ring-steps-wrap.cp	check	next	pass
 core-04/array-ring-steps-wrap.cp	run	canonical	pass	
 core-04/array-ring-steps-wrap.cp	run	engine	pass	
 core-04/array-ring-steps-wrap.cp	run	interp	pass	
-core-04/array-value-declared-count-differs-rejected.cp	check	next	pass	
+core-04/array-value-declared-count-differs-rejected.cp	check	next	pass	E0302: expected `Array<0..=2, Int>`, found `Array<0..=3, Int>`
 core-04/array-value-run-time-count-differs-traps.cp	check	next	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	canonical	pass	
 core-04/array-value-run-time-count-differs-traps.cp	run	cpp	pass	
@@ -1958,13 +1958,13 @@ core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203:
 core-04/b5-prefix-matches-keyed-slice.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-04/b5-z-function-keyed-slice.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
-core-04/bare-dotdot-outside-index.cp	check	next	pass	
+core-04/bare-dotdot-outside-index.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 core-04/bare-full-range-as-index-and-argument.cp	check	next	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	canonical	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	cpp	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	engine	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	interp	pass	
-core-04/bare-full-range-needs-a-place.cp	check	next	pass	
+core-04/bare-full-range-needs-a-place.cp	check	next	pass	E0302: `..` takes its domain from its place, so it stands only as an index or an argument
 core-04/bsearch-first-removed.cp	check	next	wrong-error	wanted E0503 on line 5, got: check: program:5:9: E0203: `Range<V>` has no member `bsearch_first`
 core-04/bsearch-flip-cut.cp	check	next	pass	
 core-04/bsearch-flip-cut.cp	run	canonical	pass	
@@ -2005,7 +2005,7 @@ core-04/char-domain-word-read.cp	check	next	wrong-reject	link: E9999: Instances 
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
-core-04/closed-cut-range-not-piece.cp	check	next	pass	
+core-04/closed-cut-range-not-piece.cp	check	next	pass	E0302: a closed range of `Cut<V>` is no piece of positions: write `j..i` (R04.4.6)
 core-04/collect-keeps-keys.cp	check	next	pass	
 core-04/collect-keeps-keys.cp	run	canonical	pass	
 core-04/collect-keeps-keys.cp	run	cpp	pass	
@@ -2016,7 +2016,7 @@ core-04/cut-from-int-is-count.cp	run	canonical	pass
 core-04/cut-from-int-is-count.cp	run	cpp	pass	
 core-04/cut-from-int-is-count.cp	run	engine	pass	
 core-04/cut-from-int-is-count.cp	run	interp	pass	
-core-04/cut-indexes-positions.cp	check	next	pass	
+core-04/cut-indexes-positions.cp	check	next	pass	E0301: a `Cut<V>` indexes a `[V]` array: index it with a `V`
 core-04/cut-int-any-base.cp	check	next	pass	
 core-04/cut-int-any-base.cp	run	canonical	pass	
 core-04/cut-int-any-base.cp	run	engine	pass	
@@ -2057,13 +2057,13 @@ core-04/cuts-domain-has-range.cp	run	canonical	pass
 core-04/cuts-domain-has-range.cp	run	cpp	pass	
 core-04/cuts-domain-has-range.cp	run	engine	pass	
 core-04/cuts-domain-has-range.cp	run	interp	pass	
-core-04/d1-literal-slice-index-lint.cp	check	next	pass	
+core-04/d1-literal-slice-index-lint.cp	check	next	pass	E0305: `[0]` reads key 0, which is not one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-04/d1-literal-slice-index-traps.cp	check	next	pass	
 core-04/d1-literal-slice-index-traps.cp	run	canonical	pass	
 core-04/d1-literal-slice-index-traps.cp	run	cpp	pass	
 core-04/d1-literal-slice-index-traps.cp	run	engine	pass	
 core-04/d1-literal-slice-index-traps.cp	run	interp	pass	
-core-04/d1-raw-int-into-domain-slice.cp	check	next	pass	
+core-04/d1-raw-int-into-domain-slice.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-04/d1-slice-first-last.cp	check	next	pass	
 core-04/d1-slice-first-last.cp	run	canonical	pass	
 core-04/d1-slice-first-last.cp	run	cpp	pass	
@@ -2128,7 +2128,7 @@ core-04/dom-first-last.cp	run	canonical	pass
 core-04/dom-first-last.cp	run	cpp	pass	
 core-04/dom-first-last.cp	run	engine	pass	
 core-04/dom-first-last.cp	run	interp	pass	
-core-04/dom-first-not-position.cp	check	next	pass	
+core-04/dom-first-not-position.cp	check	next	pass	E0302: expected `V`, found `?V`
 core-04/dom-in.cp	check	next	pass	
 core-04/dom-in.cp	run	canonical	pass	
 core-04/dom-in.cp	run	cpp	pass	
@@ -2153,7 +2153,7 @@ core-04/dom-wrap.cp	run	canonical	pass
 core-04/dom-wrap.cp	run	cpp	pass	
 core-04/dom-wrap.cp	run	engine	pass	
 core-04/dom-wrap.cp	run	interp	pass	
-core-04/domain-count-predicate-is-bool.cp	check	next	pass	
+core-04/domain-count-predicate-is-bool.cp	check	next	pass	E0302: expected `Bool`, found `Int`
 core-04/domain-drop-first.cp	check	next	pass	
 core-04/domain-drop-first.cp	run	canonical	pass	
 core-04/domain-drop-first.cp	run	engine	pass	
@@ -2172,7 +2172,7 @@ core-04/domain-mask.cp	run	canonical	pass
 core-04/domain-mask.cp	run	cpp	pass	
 core-04/domain-mask.cp	run	engine	pass	
 core-04/domain-mask.cp	run	interp	pass	
-core-04/domain-mixup.cp	check	next	pass	
+core-04/domain-mixup.cp	check	next	pass	E0301: a `E` indexes a `[V]` array: index it with a `V`
 core-04/domain-slice-by-position.cp	check	next	pass	
 core-04/domain-slice-by-position.cp	run	canonical	pass	
 core-04/domain-slice-by-position.cp	run	engine	pass	
@@ -2207,7 +2207,7 @@ core-04/empty-array-literal-fits-empty-domain.cp	run	canonical	pass
 core-04/empty-array-literal-fits-empty-domain.cp	run	cpp	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	engine	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	interp	pass	
-core-04/empty-array-literal-short-rejected.cp	check	next	pass	
+core-04/empty-array-literal-short-rejected.cp	check	next	pass	E0302: a list of 0 elements where `Array<0..=0, Int>` has 1 cells
 core-04/empty-list-fills-every-cell.cp	check	next	pass	
 core-04/empty-list-fills-every-cell.cp	run	canonical	pass	
 core-04/empty-list-fills-every-cell.cp	run	cpp	pass	
@@ -2238,7 +2238,7 @@ core-04/f1-row-and-column-views.cp	run	canonical	pass
 core-04/f1-row-and-column-views.cp	run	cpp	pass	
 core-04/f1-row-and-column-views.cp	run	engine	pass	
 core-04/f1-row-and-column-views.cp	run	interp	pass	
-core-04/f1-row-keeps-column-domain.cp	check	next	pass	
+core-04/f1-row-keeps-column-domain.cp	check	next	pass	E0301: a `R` indexes a `[C]` array: index it with a `C`
 core-04/f2-sub-rectangle-offset.cp	check	next	pass	
 core-04/f2-sub-rectangle-offset.cp	run	canonical	pass	
 core-04/f2-sub-rectangle-offset.cp	run	cpp	pass	
@@ -2340,7 +2340,7 @@ core-04/grid-row-binding-is-a-view.cp	check	next	pass
 core-04/grid-row-binding-is-a-view.cp	run	canonical	pass	
 core-04/grid-row-binding-is-a-view.cp	run	engine	pass	
 core-04/grid-row-binding-is-a-view.cp	run	interp	pass	
-core-04/grid-row-from-rows-lends-the-grid.cp	check	next	pass	
+core-04/grid-row-from-rows-lends-the-grid.cp	check	next	pass	E0602: `g` is written here while `r0`, which borrows it, is still used
 core-04/grid-row-view-keys-are-columns.cp	check	next	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	canonical	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	cpp	pass	
@@ -2348,14 +2348,14 @@ core-04/grid-row-view-keys-are-columns.cp	run	engine	pass
 core-04/grid-row-view-keys-are-columns.cp	run	interp	pass	
 core-04/grid-row-written-writes-the-grid.cp	check	next	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-04/grid-rows-cols-views.cp	check	next	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
-core-04/grid-rows-is-a-getter.cp	check	next	pass	
-core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	
+core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `GridRows<Row, Col, Int>` cannot be called
+core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here while `rows`, which borrows it, is still used
 core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
 core-04/h-drop-take-keys.cp	check	next	pass	
 core-04/h-drop-take-keys.cp	run	canonical	pass	
 core-04/h-drop-take-keys.cp	run	engine	pass	
 core-04/h-drop-take-keys.cp	run	interp	pass	
-core-04/h-filter-has-no-keys.cp	check	next	pass	
+core-04/h-filter-has-no-keys.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-04/h-keyed-counts-from-zero.cp	check	next	pass	
 core-04/h-keyed-counts-from-zero.cp	run	canonical	pass	
 core-04/h-keyed-counts-from-zero.cp	run	cpp	pass	
@@ -2376,7 +2376,7 @@ core-04/if-let-at-just-outside.cp	run	canonical	pass
 core-04/if-let-at-just-outside.cp	run	cpp	pass	
 core-04/if-let-at-just-outside.cp	run	engine	pass	
 core-04/if-let-at-just-outside.cp	run	interp	pass	
-core-04/if-let-at-other-domain.cp	check	next	pass	
+core-04/if-let-at-other-domain.cp	check	next	pass	E0302: `V(..)` cannot match a `W`
 core-04/impl-index-old-names-fix.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-04/inline-product-domain-is-seq.cp	check	next	pass	
 core-04/inline-product-domain-is-seq.cp	run	canonical	pass	
@@ -2509,7 +2509,7 @@ core-04/library-type-into-int-and-f64.cp	run	canonical	pass
 core-04/library-type-into-int-and-f64.cp	run	cpp	pass	
 core-04/library-type-into-int-and-f64.cp	run	engine	pass	
 core-04/library-type-into-int-and-f64.cp	run	interp	pass	
-core-04/library-type-without-into-is-not-convertible.cp	check	next	pass	
+core-04/library-type-without-into-is-not-convertible.cp	check	next	pass	E0302: expected `Int`, found `Pair` = help: `Pair` converts to `Int` only by its own impl: write `impl Into<Int> for Pair`
 core-04/list-fill-copies-per-key.cp	check	next	pass	
 core-04/list-fill-copies-per-key.cp	run	canonical	pass	
 core-04/list-fill-copies-per-key.cp	run	cpp	pass	
@@ -2534,7 +2534,7 @@ core-04/list-literal-of-element-type-fills.cp	run	canonical	pass
 core-04/list-literal-of-element-type-fills.cp	run	cpp	pass	
 core-04/list-literal-of-element-type-fills.cp	run	engine	pass	
 core-04/list-literal-of-element-type-fills.cp	run	interp	pass	
-core-04/list-literal-short-for-named-domain-rejected.cp	check	next	pass	
+core-04/list-literal-short-for-named-domain-rejected.cp	check	next	pass	E0302: a list of 2 elements where `Array<V, Int>` has 3 cells
 core-04/list-literal-sizes-a-generic-domain.cp	check	next	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	canonical	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	engine	pass	
@@ -2552,8 +2552,8 @@ core-04/list-receiver-meets-an-array-self.cp	run	engine	pass
 core-04/list-receiver-meets-an-array-self.cp	run	interp	pass	
 core-04/literal-cut-param-outside.cp	check	next	wrong-error	wanted E0902 on line 5, got: check: program:5:13: E0302: expected `Cut<D>`, found `Int`
 core-04/literal-cut-param.cp	check	next	wrong-reject	check: program:7:12: E0302: expected `Cut<D>`, found `Int`
-core-04/literal-outside-domain.cp	check	next	pass	
-core-04/literal-position-in-list-outside.cp	check	next	pass	
+core-04/literal-outside-domain.cp	check	next	pass	E0902: `9` is never a position of `V`
+core-04/literal-position-in-list-outside.cp	check	next	pass	E0902: `7` is never a position of `V`
 core-04/literal-position-in-list.cp	check	next	pass	
 core-04/literal-position-in-list.cp	run	canonical	pass	
 core-04/literal-position-in-list.cp	run	cpp	pass	
@@ -2599,7 +2599,7 @@ core-04/nested-slice-below-view-start-traps.cp	run	canonical	pass
 core-04/nested-slice-below-view-start-traps.cp	run	cpp	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	engine	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	interp	pass	
-core-04/nth-element-renamed.cp	check	next	pass	
+core-04/nth-element-renamed.cp	check	next	pass	E0203: `List<Int>` has no member `nth_element`
 core-04/nth-past-end-traps.cp	check	next	pass	
 core-04/nth-past-end-traps.cp	run	canonical	pass	
 core-04/nth-past-end-traps.cp	run	cpp	pass	
@@ -2626,13 +2626,13 @@ core-04/option-lift-at-compare.cp	check	next	pass
 core-04/option-lift-at-compare.cp	run	canonical	pass	
 core-04/option-lift-at-compare.cp	run	engine	pass	
 core-04/option-lift-at-compare.cp	run	interp	pass	
-core-04/optional-range-end-names-the-end.cp	check	next	pass	
+core-04/optional-range-end-names-the-end.cp	check	next	pass	E0302: expected `Pos`, found `?Pos`
 core-04/optional-record-literal-takes-domain-positions.cp	check	next	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	canonical	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	cpp	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	engine	pass	
 core-04/optional-record-literal-takes-domain-positions.cp	run	interp	pass	
-core-04/pair-index-arity-mismatch.cp	check	next	pass	
+core-04/pair-index-arity-mismatch.cp	check	next	pass	E0303: 3 indices into a `[Pair<V>]` array, whose key `Pair<V>` is built from 2 = help: index it with one key: `[Pair<V>(...)]`
 core-04/pair-symmetric.cp	check	next	pass	
 core-04/pair-symmetric.cp	run	canonical	pass	
 core-04/pair-symmetric.cp	run	cpp	pass	
@@ -2668,7 +2668,7 @@ core-04/pos-arith-is-int.cp	run	canonical	pass
 core-04/pos-arith-is-int.cp	run	cpp	pass	
 core-04/pos-arith-is-int.cp	run	engine	pass	
 core-04/pos-arith-is-int.cp	run	interp	pass	
-core-04/pos-arith-not-position.cp	check	next	pass	
+core-04/pos-arith-not-position.cp	check	next	pass	E0302: expected `V`, found `Int`
 core-04/pos-int-is-written-value.cp	check	next	pass	
 core-04/pos-int-is-written-value.cp	run	canonical	pass	
 core-04/pos-int-is-written-value.cp	run	cpp	pass	
@@ -2688,7 +2688,7 @@ core-04/position-ord-counts-from-zero.cp	check	next	pass
 core-04/position-ord-counts-from-zero.cp	run	canonical	pass	
 core-04/position-ord-counts-from-zero.cp	run	engine	pass	
 core-04/position-ord-counts-from-zero.cp	run	interp	pass	
-core-04/position-other-operators-need-int.cp	check	next	pass	
+core-04/position-other-operators-need-int.cp	check	next	pass	E0309: `*` on a position of `V` takes its integer first, as `Int(v)`
 core-04/position-plus-one.cp	check	next	pass	
 core-04/position-plus-one.cp	run	canonical	pass	
 core-04/position-plus-one.cp	run	cpp	pass	
@@ -2857,7 +2857,7 @@ core-04/range-nth-positional.cp	run	canonical	pass
 core-04/range-nth-positional.cp	run	cpp	pass	
 core-04/range-nth-positional.cp	run	engine	pass	
 core-04/range-nth-positional.cp	run	interp	pass	
-core-04/range-param-argument-constant-rejected.cp	check	next	pass	
+core-04/range-param-argument-constant-rejected.cp	check	next	pass	E0902: 200 is out of range for `0..=100`
 core-04/range-param-argument-traps.cp	check	next	pass	
 core-04/range-param-argument-traps.cp	run	canonical	pass	
 core-04/range-param-argument-traps.cp	run	cpp	pass	
@@ -2890,11 +2890,11 @@ core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	cpp	pass
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	engine	pass	
 core-04/ranged-cells-from-a-comprehension-are-each-checked.cp	run	interp	pass	
 core-04/ranged-cells-take-a-narrower-list.cp	check	next	wrong-reject	check: program:8:11: E0302: expected `List<0..=99>`, found `List<0..=49>`
-core-04/ranged-cells-take-no-wider-list-by-assign.cp	check	next	pass	
-core-04/ranged-cells-take-no-wider-list-by-extend.cp	check	next	pass	
-core-04/ranged-cells-take-no-wider-list-by-return.cp	check	next	pass	
-core-04/rb1-q11-first-is-optional.cp	check	next	pass	
-core-04/rb1-q12-literal-outside-domain.cp	check	next	pass	
+core-04/ranged-cells-take-no-wider-list-by-assign.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
+core-04/ranged-cells-take-no-wider-list-by-extend.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in zs]`
+core-04/ranged-cells-take-no-wider-list-by-return.cp	check	next	pass	E0302: expected `List<0..=99>`, found `List<Int>` = help: check each element into the range: `[x for x in g()]`
+core-04/rb1-q11-first-is-optional.cp	check	next	pass	E0302: expected `V`, found `?V`
+core-04/rb1-q12-literal-outside-domain.cp	check	next	pass	E0902: `9` is never a position of `V`
 core-04/rb1-q13-literal-inside-min-count.cp	check	next	pass	
 core-04/rb1-q13-literal-inside-min-count.cp	run	canonical	pass	
 core-04/rb1-q13-literal-inside-min-count.cp	run	cpp	pass	
@@ -2905,13 +2905,13 @@ core-04/rb1-q14-position-plus-int.cp	run	canonical	pass
 core-04/rb1-q14-position-plus-int.cp	run	cpp	pass	
 core-04/rb1-q14-position-plus-int.cp	run	engine	pass	
 core-04/rb1-q14-position-plus-int.cp	run	interp	pass	
-core-04/rb1-q15-no-int-to-position.cp	check	next	pass	
+core-04/rb1-q15-no-int-to-position.cp	check	next	pass	E0302: expected `V`, found `Int`
 core-04/rb1-q17-cut-int-counts-before.cp	check	next	pass	
 core-04/rb1-q17-cut-int-counts-before.cp	run	canonical	pass	
 core-04/rb1-q17-cut-int-counts-before.cp	run	cpp	pass	
 core-04/rb1-q17-cut-int-counts-before.cp	run	engine	pass	
 core-04/rb1-q17-cut-int-counts-before.cp	run	interp	pass	
-core-04/rb1-q19-stored-cut-range-not-piece.cp	check	next	pass	
+core-04/rb1-q19-stored-cut-range-not-piece.cp	check	next	pass	E0302: expected `Range<V>`, found `Range<Cut<V>>`
 core-04/rb1-q20-int-range-last-true.cp	check	next	pass	
 core-04/rb1-q20-int-range-last-true.cp	run	canonical	pass	
 core-04/rb1-q20-int-range-last-true.cp	run	engine	pass	
@@ -2926,7 +2926,7 @@ core-04/rebase-fresh-domain.cp	run	canonical	pass
 core-04/rebase-fresh-domain.cp	run	cpp	pass	
 core-04/rebase-fresh-domain.cp	run	engine	pass	
 core-04/rebase-fresh-domain.cp	run	interp	pass	
-core-04/rebase-keys-dont-mix.cp	check	next	pass	
+core-04/rebase-keys-dont-mix.cp	check	next	pass	E0301: a `u.Idx` indexes a `[t.Idx]` array: index it with a `t.Idx`
 core-04/rebased-str-indexes-from-zero.cp	check	next	pass	
 core-04/rebased-str-indexes-from-zero.cp	run	canonical	pass	
 core-04/rebased-str-indexes-from-zero.cp	run	cpp	pass	
@@ -2937,7 +2937,7 @@ core-04/record-fits-named-product.cp	run	canonical	pass
 core-04/record-fits-named-product.cp	run	cpp	pass	
 core-04/record-fits-named-product.cp	run	engine	pass	
 core-04/record-fits-named-product.cp	run	interp	pass	
-core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	
+core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	E0302: expected `(lo: C, hi: C)`, found `(hi: C, lo: C)`
 core-04/rekey-length-mismatch-traps.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-04/rekey-onto-range.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
@@ -2954,8 +2954,8 @@ core-04/runtime-domain-literal-between-traps.cp	check	next	pass
 core-04/runtime-domain-literal-between-traps.cp	run	canonical	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	engine	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	interp	pass	
-core-04/runtime-domain-literal-past-max.cp	check	next	pass	
-core-04/scalar-fill-wrong-type.cp	check	next	pass	
+core-04/runtime-domain-literal-past-max.cp	check	next	pass	E0902: `6` is never a position of `V`
+core-04/scalar-fill-wrong-type.cp	check	next	pass	E0302: expected `Array<V, Int>`, found `Str`
 core-04/scalar-fill.cp	check	next	pass	
 core-04/scalar-fill.cp	run	canonical	pass	
 core-04/scalar-fill.cp	run	cpp	pass	
@@ -2980,7 +2980,7 @@ core-04/slice-key-outside-view-traps.cp	run	canonical	pass
 core-04/slice-key-outside-view-traps.cp	run	cpp	pass	
 core-04/slice-key-outside-view-traps.cp	run	engine	pass	
 core-04/slice-key-outside-view-traps.cp	run	interp	pass	
-core-04/slice-relative-index-by-int-is-wrong-domain.cp	check	next	pass	
+core-04/slice-relative-index-by-int-is-wrong-domain.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-04/slice-rev-keeps-keys-traps.cp	check	next	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	canonical	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	engine	pass	
@@ -3003,13 +3003,13 @@ core-04/static-method-binds-domain-from-list.cp	check	next	pass
 core-04/static-method-binds-domain-from-list.cp	run	canonical	pass	
 core-04/static-method-binds-domain-from-list.cp	run	engine	pass	
 core-04/static-method-binds-domain-from-list.cp	run	interp	pass	
-core-04/stored-cut-range-not-piece.cp	check	next	pass	
+core-04/stored-cut-range-not-piece.cp	check	next	pass	E0302: expected `Range<V>`, found `Range<Cut<V>>`
 core-04/struct-domain-from-fields-is-per-value.cp	check	next	pass	
 core-04/struct-domain-from-fields-is-per-value.cp	run	canonical	pass	
 core-04/struct-domain-from-fields-is-per-value.cp	run	cpp	pass	
 core-04/struct-domain-from-fields-is-per-value.cp	run	engine	pass	
 core-04/struct-domain-from-fields-is-per-value.cp	run	interp	pass	
-core-04/struct-domains-of-two-values-dont-mix.cp	check	next	pass	
+core-04/struct-domains-of-two-values-dont-mix.cp	check	next	pass	E0301: expected `w.Idx`, found `v.Idx`
 core-04/struct-keyed-array-binds-the-struct-args.cp	check	next	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	canonical	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	engine	pass	
@@ -3080,7 +3080,7 @@ core-04/zip-keyed-by-first.cp	run	canonical	pass
 core-04/zip-keyed-by-first.cp	run	cpp	pass	
 core-04/zip-keyed-by-first.cp	run	engine	pass	
 core-04/zip-keyed-by-first.cp	run	interp	pass	
-core-04/zip-pairs-domains-rejected.cp	check	next	pass	
+core-04/zip-pairs-domains-rejected.cp	check	next	pass	E0301: an array over `E` is paired with one over `V`: their positions are unrelated
 core-04/zip-view-sizes-and-walks-back.cp	check	next	pass	
 core-04/zip-view-sizes-and-walks-back.cp	run	canonical	pass	
 core-04/zip-view-sizes-and-walks-back.cp	run	cpp	pass	
@@ -4654,7 +4654,7 @@ core-07/count-any-all.cp	run	canonical	pass
 core-07/count-any-all.cp	run	engine	pass	
 core-07/count-any-all.cp	run	interp	pass	
 core-07/count-of-bools-free-form.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
-core-07/count-of-bools-needs-a-predicate.cp	check	next	pass	
+core-07/count-of-bools-needs-a-predicate.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
 core-07/count-of-bools-with-predicate.cp	check	next	pass	
 core-07/count-of-bools-with-predicate.cp	run	canonical	pass	
 core-07/count-of-bools-with-predicate.cp	run	cpp	pass	
@@ -4683,7 +4683,7 @@ core-07/domain-rev-walks-backwards.cp	run	cpp	pass
 core-07/domain-rev-walks-backwards.cp	run	engine	pass	
 core-07/domain-rev-walks-backwards.cp	run	interp	pass	
 core-07/domain-slice-past-its-keys-traps.cp	check	next	wrong-reject	check: program:7:15: E0302: expected `V`, found `Int`
-core-07/domain-slice-raw-int.cp	check	next	pass	
+core-07/domain-slice-raw-int.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-07/drop-while.cp	check	next	pass	
 core-07/drop-while.cp	run	canonical	pass	
 core-07/drop-while.cp	run	cpp	pass	
@@ -4691,7 +4691,7 @@ core-07/drop-while.cp	run	engine	pass
 core-07/drop-while.cp	run	interp	pass	
 core-07/entry-argsort-through-items.cp	check	next	wrong-reject	check: program:4:44: E0203: `Tuple2<Int, Int>` has no member `val`
 core-07/entry-find-and-rfind-give-keys.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
-core-07/entry-generator-max-has-no-key.cp	check	next	pass	
+core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key`
 core-07/entry-in-a-var-source-is-a-place.cp	check	next	wrong-reject	check: program:5:1: E0302: this is not a place that can be assigned or lent
 core-07/entry-items-walks-entries.cp	check	next	wrong-reject	check: program:7:7: E0203: `Tuple2<Int, Int>` has no member `key`
 core-07/entry-keeps-its-source-lent.cp	check	next	wrong-accept	wanted E0601 on line 6, ran and printed: 9
@@ -4708,8 +4708,8 @@ core-07/entry-place-answers-stay-keys.cp	run	cpp	pass
 core-07/entry-place-answers-stay-keys.cp	run	engine	pass	
 core-07/entry-place-answers-stay-keys.cp	run	interp	pass	
 core-07/entry-reads-as-its-value-at-operators-and-members.cp	check	next	wrong-reject	check: program:6:16: E0203: `(to: Int, w: Int)` has no member `key`
-core-07/filter-not-indexed.cp	check	next	pass	
-core-07/filter-view-not-indexable.cp	check	next	pass	
+core-07/filter-not-indexed.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
+core-07/filter-view-not-indexable.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
 core-07/filter-walks.cp	check	next	pass	
 core-07/filter-walks.cp	run	canonical	pass	
 core-07/filter-walks.cp	run	cpp	pass	
@@ -4788,7 +4788,7 @@ core-07/generator-expression-body.cp	run	canonical	pass
 core-07/generator-expression-body.cp	run	cpp	pass	
 core-07/generator-expression-body.cp	run	engine	pass	
 core-07/generator-expression-body.cp	run	interp	pass	
-core-07/generator-has-no-next.cp	check	next	pass	
+core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next`
 core-07/generator-is-not-indexed.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
 core-07/generator-method-has-no-len.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
 core-07/generator-with-helper-closures-stops-early.cp	check	next	wrong-reject	check: program:15:7: E0606: `Gen<Int>` does not implement `Indexed`
@@ -4843,8 +4843,8 @@ core-07/impl-bound-gives-element.cp	run	canonical	pass
 core-07/impl-bound-gives-element.cp	run	engine	pass	
 core-07/impl-bound-gives-element.cp	run	interp	pass	
 core-07/in-on-a-list-fixes-to-contains.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-07/in-place-needs-var.cp	check	next	pass	
-core-07/in-place-verb-on-a-lent-view.cp	check	next	pass	
+core-07/in-place-needs-var.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
+core-07/in-place-verb-on-a-lent-view.cp	check	next	pass	E0602: `a` is written here while `v`, which borrows it, is still used
 core-07/in-place-verbs.cp	check	next	pass	
 core-07/in-place-verbs.cp	run	canonical	pass	
 core-07/in-place-verbs.cp	run	cpp	pass	
@@ -4862,7 +4862,7 @@ core-07/indexed-param-keeps-view-keys.cp	check	next	pass
 core-07/indexed-param-keeps-view-keys.cp	run	canonical	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	engine	pass	
 core-07/indexed-param-keeps-view-keys.cp	run	interp	pass	
-core-07/indexed-param-read-as-array.cp	check	next	pass	
+core-07/indexed-param-read-as-array.cp	check	next	pass	E0302: expected `Array<V, Int>`, found `Mapped<Array<V, Int>, Int, Int>`
 core-07/indexed-param-takes-views.cp	check	next	pass	
 core-07/indexed-param-takes-views.cp	run	canonical	pass	
 core-07/indexed-param-takes-views.cp	run	engine	pass	
@@ -4903,7 +4903,7 @@ core-07/last-bang-is-the-last-element.cp	run	canonical	pass
 core-07/last-bang-is-the-last-element.cp	run	cpp	pass	
 core-07/last-bang-is-the-last-element.cp	run	engine	pass	
 core-07/last-bang-is-the-last-element.cp	run	interp	pass	
-core-07/list-first-is-optional.cp	check	next	pass	
+core-07/list-first-is-optional.cp	check	next	pass	E0606: `?Int` does not implement `Show`
 core-07/list-key-domain-is-int.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-07/list-literal-of-range-is-one-element.cp	check	next	pass	
 core-07/list-literal-of-range-is-one-element.cp	run	canonical	pass	
@@ -4914,7 +4914,7 @@ core-07/list-of-view-is-fresh.cp	run	canonical	pass
 core-07/list-of-view-is-fresh.cp	run	cpp	pass	
 core-07/list-of-view-is-fresh.cp	run	engine	pass	
 core-07/list-of-view-is-fresh.cp	run	interp	pass	
-core-07/list-param-takes-only-list.cp	check	next	pass	
+core-07/list-param-takes-only-list.cp	check	next	pass	E0302: expected `List<Int>`, found `Slice<List<Int>>`
 core-07/list-scan-indexed-by-count.cp	check	next	pass	
 core-07/list-scan-indexed-by-count.cp	run	canonical	pass	
 core-07/list-scan-indexed-by-count.cp	run	cpp	pass	
@@ -4977,21 +4977,21 @@ core-07/min-max-optional-first-tie.cp	run	canonical	pass
 core-07/min-max-optional-first-tie.cp	run	engine	pass	
 core-07/min-max-optional-first-tie.cp	run	interp	pass	
 core-07/mut-alias-of-map-key-finds-it-once.cp	check	next	wrong-reject	own: program:10:8: E0601: `m` is lent twice, once for writing: this writes it while its cell is lent
-core-07/negative-literal-index-is-an-error.cp	check	next	pass	
-core-07/negative-literal-str-index-is-an-error.cp	check	next	pass	
+core-07/negative-literal-index-is-an-error.cp	check	next	pass	E0321: `-1` is never a key: keys do not wrap; count from `.len`
+core-07/negative-literal-str-index-is-an-error.cp	check	next	pass	E0321: `-2` is never a key: keys do not wrap; count from `.len`
 core-07/next-permutation.cp	check	next	pass	
 core-07/next-permutation.cp	run	canonical	pass	
 core-07/next-permutation.cp	run	cpp	pass	
 core-07/next-permutation.cp	run	engine	pass	
 core-07/next-permutation.cp	run	interp	pass	
 core-07/op-first-fold-fixes-to-method.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-07/overlapping-mut-views.cp	check	next	pass	
+core-07/overlapping-mut-views.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-07/pairs.cp	check	next	pass	
 core-07/pairs.cp	run	canonical	pass	
 core-07/pairs.cp	run	engine	pass	
 core-07/pairs.cp	run	interp	pass	
 core-07/parens-mean-work.cp	check	next	unbuilt	a lint
-core-07/permutation-on-lent-view.cp	check	next	pass	
+core-07/permutation-on-lent-view.cp	check	next	pass	E0602: `a` is written here while `v`, which borrows it, is still used
 core-07/prefix-excl-fixes-to-two-scans.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/prefix-excl-on-a-list-fixes-to-keys-map.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/prefix-reads-by-cut-and-position.cp	check	next	pass	
@@ -5001,6 +5001,7 @@ core-07/prefix-reads-by-cut-and-position.cp	run	interp	pass
 core-07/prefix-scan-cuts.cp	check	next	pass	
 core-07/prefix-scan-cuts.cp	run	canonical	pass	
 core-07/prefix-scan-cuts.cp	run	engine	pass	
+core-07/prefix-scan-cuts.cp	run	interp	pass	
 core-07/prev-permutation-walks-all.cp	check	next	pass	
 core-07/prev-permutation-walks-all.cp	run	canonical	pass	
 core-07/prev-permutation-walks-all.cp	run	cpp	pass	
@@ -5011,7 +5012,7 @@ core-07/product-pairs-every-x-with-every-y.cp	run	canonical	pass
 core-07/product-pairs-every-x-with-every-y.cp	run	cpp	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	engine	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	interp	pass	
-core-07/product-second-argument-is-indexed.cp	check	next	pass	
+core-07/product-second-argument-is-indexed.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Indexed`
 core-07/push-id-gives-the-new-index.cp	check	next	wrong-reject	check: program:5:9: E0203: `List<Node>` has no member `push_id`
 core-07/range-ends-answer-min-max-count.cp	check	next	pass	
 core-07/range-ends-answer-min-max-count.cp	run	canonical	pass	
@@ -5019,7 +5020,7 @@ core-07/range-ends-answer-min-max-count.cp	run	cpp	pass
 core-07/range-ends-answer-min-max-count.cp	run	engine	pass	
 core-07/range-ends-answer-min-max-count.cp	run	interp	pass	
 core-07/range-folds-are-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
-core-07/range-has-no-source.cp	check	next	pass	
+core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src`
 core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
 core-07/range-indexed-not-view.cp	check	next	pass	
 core-07/range-indexed-not-view.cp	run	canonical	pass	
@@ -5051,7 +5052,7 @@ core-07/reducer-over-yields-getter-with-capture.cp	run	cpp	pass
 core-07/reducer-over-yields-getter-with-capture.cp	run	engine	pass	
 core-07/reducer-over-yields-getter-with-capture.cp	run	interp	pass	
 core-07/rev-and-filter-keys-walk.cp	check	next	wrong-reject	check: program:5:19: E0203: `Rev<List<Int>>` has no member `keys`
-core-07/rev-does-not-satisfy-indexed.cp	check	next	pass	
+core-07/rev-does-not-satisfy-indexed.cp	check	next	pass	E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-07/rev-drop-in-walk-order.cp	check	next	pass	
 core-07/rev-drop-in-walk-order.cp	run	canonical	pass	
 core-07/rev-drop-in-walk-order.cp	run	cpp	pass	
@@ -5077,13 +5078,13 @@ core-07/rev-iter-resolves-through-seq.cp	run	engine	pass
 core-07/rev-iter-resolves-through-seq.cp	run	interp	pass	
 core-07/rev-keeps-direction-through-generic-fn.cp	check	next	wrong-reject	check: program:4:43: E0203: `S` has no member `keys`
 core-07/rev-keeps-keys.cp	check	next	wrong-reject	check: program:6:27: E0203: `Rev<List<Int>>` has no member `keys`
-core-07/rev-of-a-generator-needs-bidir.cp	check	next	pass	
-core-07/rev-of-slice-is-not-indexable.cp	check	next	pass	
+core-07/rev-of-a-generator-needs-bidir.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Bidir`
+core-07/rev-of-slice-is-not-indexable.cp	check	next	pass	E0305: `Rev<Slice<List<Int>>>` is not indexed: it has no `Indexed` impl
 core-07/rev-pieces-cut-in-walk-order.cp	check	next	pass	
 core-07/rev-pieces-cut-in-walk-order.cp	run	canonical	pass	
 core-07/rev-pieces-cut-in-walk-order.cp	run	engine	pass	
 core-07/rev-pieces-cut-in-walk-order.cp	run	interp	pass	
-core-07/rev-runs-is-not-indexed.cp	check	next	pass	
+core-07/rev-runs-is-not-indexed.cp	check	next	pass	E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-07/rev-take-in-walk-order.cp	check	next	pass	
 core-07/rev-take-in-walk-order.cp	run	canonical	pass	
 core-07/rev-take-in-walk-order.cp	run	engine	pass	
@@ -5097,7 +5098,7 @@ core-07/rev-traits-come-from-std-impls.cp	run	canonical	pass
 core-07/rev-traits-come-from-std-impls.cp	run	cpp	pass	
 core-07/rev-traits-come-from-std-impls.cp	run	engine	pass	
 core-07/rev-traits-come-from-std-impls.cp	run	interp	pass	
-core-07/rev-view-is-not-indexable.cp	check	next	pass	
+core-07/rev-view-is-not-indexable.cp	check	next	pass	E0305: `Rev<List<Int>>` is not indexed: it has no `Indexed` impl
 core-07/reversed-view-passed-as-array-is-read-in-its-order.cp	check	next	wrong-reject	check: program:8:7: E0606: `Rev<Array<P, Int>>` does not implement `Indexed`
 core-07/rotate-needs-var.cp	check	next	wrong-error	wanted E0401 on line 5, got: check: program:5:1: E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-07/rotate.cp	check	next	pass	
@@ -5118,7 +5119,7 @@ core-07/runs-of-slice-keep-keys.cp	run	canonical	pass
 core-07/runs-of-slice-keep-keys.cp	run	cpp	pass	
 core-07/runs-of-slice-keep-keys.cp	run	engine	pass	
 core-07/runs-of-slice-keep-keys.cp	run	interp	pass	
-core-07/runs-pair-pattern-suggests-map.cp	check	next	pass	
+core-07/runs-pair-pattern-suggests-map.cp	check	next	pass	E0302: each run is a slice, so it can't be taken apart into 2 names = help: write `.map(r => (r.first!, r.len))`
 core-07/runs.cp	check	next	pass	
 core-07/runs.cp	run	canonical	pass	
 core-07/runs.cp	run	engine	pass	
@@ -5156,7 +5157,7 @@ core-07/slice-literal-inside-keys-reads.cp	check	next	pass
 core-07/slice-literal-inside-keys-reads.cp	run	canonical	pass	
 core-07/slice-literal-inside-keys-reads.cp	run	engine	pass	
 core-07/slice-literal-inside-keys-reads.cp	run	interp	pass	
-core-07/slice-literal-outside-keys-rejected.cp	check	next	pass	
+core-07/slice-literal-outside-keys-rejected.cp	check	next	pass	E0305: `[0]` reads key 0, which is not one of the view's keys: write `.nth(0)` for its element 0, or index the source for its key 0
 core-07/slice-max-in-a-let-is-optional.cp	check	next	pass	
 core-07/slice-max-in-a-let-is-optional.cp	run	canonical	pass	
 core-07/slice-max-in-a-let-is-optional.cp	run	cpp	pass	
@@ -5253,9 +5254,10 @@ core-07/str-of-a-char-is-its-word.cp	run	interp	pass
 core-07/suffix-and-all-but-one-folds-are-scans.cp	check	next	pass	
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	canonical	pass	
 core-07/suffix-and-all-but-one-folds-are-scans.cp	run	engine	pass	
+core-07/suffix-and-all-but-one-folds-are-scans.cp	run	interp	pass	
 core-07/suffix-fold-fixes-to-rev-scan.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 core-07/suffix-fold-is-gone.cp	check	next	unbuilt	decls: slice: `std.prefix` has no pub `suffix_fold` the slice declares
-core-07/suffix-fold-is-not-a-name.cp	check	next	pass	
+core-07/suffix-fold-is-not-a-name.cp	check	next	pass	E0201: no `suffix_fold` in scope, and not in the stdlib (yet) = help: declare it first: `let suffix_fold = todo`
 core-07/suffix-fold-is-removed.cp	check	next	wrong-output	missing ["a.rev.scan(+)"]
 core-07/sum-prod-identity.cp	check	next	pass	
 core-07/sum-prod-identity.cp	run	canonical	pass	
@@ -5279,14 +5281,14 @@ core-07/take-through-map-and-filter-is-lazy.cp	check	next	wrong-reject	check: pr
 core-07/tally-is-counter.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 core-07/tally-missing-key-is-zero.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 core-07/tally.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	
+core-07/view-blocks-a-write-to-its-source.cp	check	next	pass	E0602: `a` is written here while `s`, which borrows it, is still used
 core-07/view-has-no-push.cp	check	next	wrong-error	wanted E0401 on line 4, got: check: program:4:1: E0203: `Rev<List<Int>>` has no member `push`
 core-07/view-index-by-proven-key.cp	check	next	pass	
 core-07/view-index-by-proven-key.cp	run	canonical	pass	
 core-07/view-index-by-proven-key.cp	run	cpp	pass	
 core-07/view-index-by-proven-key.cp	run	engine	pass	
 core-07/view-index-by-proven-key.cp	run	interp	pass	
-core-07/view-is-not-a-list.cp	check	next	pass	
+core-07/view-is-not-a-list.cp	check	next	pass	E0302: expected `List<Int>`, found `Rev<List<Int>>`
 core-07/view-key-outside-keys-traps.cp	check	next	pass	
 core-07/view-key-outside-keys-traps.cp	run	canonical	pass	
 core-07/view-key-outside-keys-traps.cp	run	cpp	pass	
@@ -5302,7 +5304,7 @@ core-07/view-of-a-temporary-copied-is-owned.cp	run	canonical	pass
 core-07/view-of-a-temporary-copied-is-owned.cp	run	cpp	pass	
 core-07/view-of-a-temporary-copied-is-owned.cp	run	engine	pass	
 core-07/view-of-a-temporary-copied-is-owned.cp	run	interp	pass	
-core-07/view-of-a-temporary-in-a-var.cp	check	next	pass	
+core-07/view-of-a-temporary-in-a-var.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-07/view-of-a-temporary-outlives-it.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-07/view-of-a-temporary-used-in-its-statement.cp	check	next	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	canonical	pass	
@@ -5310,7 +5312,7 @@ core-07/view-of-a-temporary-used-in-its-statement.cp	run	cpp	pass
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	engine	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	interp	pass	
 core-07/view-of-temporary-lives-as-long-as-the-view.cp	check	next	wrong-reject	check: program:5:17: E0606: `Gen<Slice<List<Int>>>` does not implement `Keyed`
-core-07/view-sees-source-mutation-rejected.cp	check	next	pass	
+core-07/view-sees-source-mutation-rejected.cp	check	next	pass	E0602: `a` is written here while `v`, which borrows it, is still used
 core-07/view-walks.cp	check	next	pass	
 core-07/view-walks.cp	run	canonical	pass	
 core-07/view-walks.cp	run	engine	pass	
@@ -5338,8 +5340,8 @@ core-07/with-prev.cp	check	next	pass
 core-07/with-prev.cp	run	canonical	pass	
 core-07/with-prev.cp	run	engine	pass	
 core-07/with-prev.cp	run	interp	pass	
-core-07/yielded-closure-collected-escapes.cp	check	next	pass	
-core-07/yielded-closure-in-struct-collected-escapes.cp	check	next	pass	
+core-07/yielded-closure-collected-escapes.cp	check	next	pass	E0603: `into` returns a function that uses a `var` of the fn that made it; the variable is gone by then
+core-07/yielded-closure-in-struct-collected-escapes.cp	check	next	pass	E0603: `into` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	check	next	pass	
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	run	canonical	pass	
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	run	engine	pass	
@@ -5353,7 +5355,7 @@ core-07/yielded-closure-writes-generator-local.cp	run	canonical	pass
 core-07/yielded-closure-writes-generator-local.cp	run	engine	pass	
 core-07/yielded-closure-writes-generator-local.cp	run	interp	pass	
 core-07/yields-method-chain-walked-twice-lint.cp	check	next	unbuilt	a lint
-core-07/zip-domain-mismatch.cp	check	next	pass	
+core-07/zip-domain-mismatch.cp	check	next	pass	E0301: an array over `E` is paired with one over `V`: their positions are unrelated
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	check	next	pass	
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	run	canonical	pass	
 core-07/zip-domain-stops-at-shorter-list-and-rev.cp	run	cpp	pass	
@@ -6502,8 +6504,8 @@ core-10/bad-token-trap.cp	run	canonical	pass
 core-10/bad-token-trap.cp	run	cpp	pass	
 core-10/bad-token-trap.cp	run	engine	pass	
 core-10/bad-token-trap.cp	run	interp	pass	
-core-10/bool-not-print.cp	check	next	pass	
-core-10/bool-var-not-print.cp	check	next	pass	
+core-10/bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
+core-10/bool-var-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 core-10/counted-domain-base.cp	check	next	pass	
 core-10/counted-domain-base.cp	run	canonical	pass	
 core-10/counted-domain-base.cp	run	cpp	pass	
@@ -6585,14 +6587,14 @@ core-10/hash-container-prints-through-sorted-keys.cp	check	next	pass
 core-10/hash-container-prints-through-sorted-keys.cp	run	canonical	pass	
 core-10/hash-container-prints-through-sorted-keys.cp	run	engine	pass	
 core-10/hash-container-prints-through-sorted-keys.cp	run	interp	pass	
-core-10/hash-containers-are-not-show.cp	check	next	pass	
+core-10/hash-containers-are-not-show.cp	check	next	pass	E0606: `HashMap<Int, Int>` does not implement `Show`
 core-10/hash-set-prints-through-sorted.cp	check	next	pass	
 core-10/hash-set-prints-through-sorted.cp	run	canonical	pass	
 core-10/hash-set-prints-through-sorted.cp	run	cpp	pass	
 core-10/hash-set-prints-through-sorted.cp	run	engine	pass	
 core-10/hash-set-prints-through-sorted.cp	run	interp	pass	
-core-10/interpolated-hash-set-is-not-show.cp	check	next	pass	
-core-10/interpolated-optional-is-not-show.cp	check	next	pass	
+core-10/interpolated-hash-set-is-not-show.cp	check	next	pass	E0606: `HashSet<Int>` does not implement `Show`
+core-10/interpolated-optional-is-not-show.cp	check	next	pass	E0606: `?Int` does not implement `Show`
 core-10/interpolation-width.cp	check	next	pass	
 core-10/interpolation-width.cp	run	canonical	pass	
 core-10/interpolation-width.cp	run	cpp	pass	
@@ -6660,7 +6662,7 @@ core-10/multitest-zero-cases.cp	check	next	pass
 core-10/multitest-zero-cases.cp	run	canonical	pass	
 core-10/multitest-zero-cases.cp	run	engine	pass	
 core-10/multitest-zero-cases.cp	run	interp	pass	
-core-10/no-graph-read.cp	check	next	pass	
+core-10/no-graph-read.cp	check	next	pass	E0203: `Graph` has no `read`
 core-10/optional-show-fallback.cp	check	next	pass	
 core-10/optional-show-fallback.cp	run	canonical	pass	
 core-10/optional-show-fallback.cp	run	cpp	pass	
@@ -6770,8 +6772,8 @@ core-10/print-none-replaces-absent.cp	check	next	pass
 core-10/print-none-replaces-absent.cp	run	canonical	pass	
 core-10/print-none-replaces-absent.cp	run	engine	pass	
 core-10/print-none-replaces-absent.cp	run	interp	pass	
-core-10/print-optional-error.cp	check	next	pass	
-core-10/print-optional-list-without-none-refused.cp	check	next	pass	
+core-10/print-optional-error.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-10/print-optional-list-without-none-refused.cp	check	next	pass	E0606: `?Int` does not implement `Show`
 core-10/print-position-as-its-integer.cp	check	next	pass	
 core-10/print-position-as-its-integer.cp	run	canonical	pass	
 core-10/print-position-as-its-integer.cp	run	cpp	pass	
@@ -6827,8 +6829,8 @@ core-10/range-field-in-variant-reads-two-ends.cp	run	canonical	pass
 core-10/range-field-in-variant-reads-two-ends.cp	run	cpp	pass	
 core-10/range-field-in-variant-reads-two-ends.cp	run	engine	pass	
 core-10/range-field-in-variant-reads-two-ends.cp	run	interp	pass	
-core-10/rb1-q25-optional-not-print.cp	check	next	pass	
-core-10/rb1-q39-bool-not-print.cp	check	next	pass	
+core-10/rb1-q25-optional-not-print.cp	check	next	pass	E0606: `?Int` does not implement `Show`
+core-10/rb1-q39-bool-not-print.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 core-10/read-after-read-all.cp	check	next	pass	
 core-10/read-after-read-all.cp	run	canonical	pass	
 core-10/read-after-read-all.cp	run	cpp	pass	
@@ -6964,7 +6966,7 @@ core-10/read-mod-reduces.cp	run	canonical	pass
 core-10/read-mod-reduces.cp	run	cpp	pass	
 core-10/read-mod-reduces.cp	run	engine	pass	
 core-10/read-mod-reduces.cp	run	interp	pass	
-core-10/read-needs-type.cp	check	next	pass	
+core-10/read-needs-type.cp	check	next	pass	E0806: nothing here says what `T` is in this call of `read` = help: write the type where the value goes, as in `let x: Int = read(..)`
 core-10/read-negative-into-range.cp	check	next	pass	
 core-10/read-negative-into-range.cp	run	canonical	pass	
 core-10/read-negative-into-range.cp	run	cpp	pass	
@@ -7113,7 +7115,7 @@ core-10/test-position-lent-mut-above-multitest.cp	run	canonical	pass
 core-10/test-position-lent-mut-above-multitest.cp	run	cpp	pass	
 core-10/test-position-lent-mut-above-multitest.cp	run	engine	pass	
 core-10/test-position-lent-mut-above-multitest.cp	run	interp	pass	
-core-10/test-position-stored-above-multitest.cp	check	next	pass	
+core-10/test-position-stored-above-multitest.cp	check	next	pass	E0805: `keep` is declared above `@!multitest`, so a `V` stored in it would outlive its test case = help: declare `keep` below `@!multitest`, so each test case h
 core-10/token-read-skips-blank-lines.cp	check	next	pass	
 core-10/token-read-skips-blank-lines.cp	run	canonical	pass	
 core-10/token-read-skips-blank-lines.cp	run	cpp	pass	
@@ -7558,7 +7560,10 @@ core-13/flagged-optional.cp	run	canonical	pass
 core-13/flagged-optional.cp	run	cpp	pass	
 core-13/flagged-optional.cp	run	engine	pass	
 core-13/flagged-optional.cp	run	interp	pass	
-core-13/fn-field-captures-a-struct-built-later.cp	check	next	timeout	the interpreter passed 10 s
+core-13/fn-field-captures-a-struct-built-later.cp	check	next	pass	
+core-13/fn-field-captures-a-struct-built-later.cp	run	canonical	pass	
+core-13/fn-field-captures-a-struct-built-later.cp	run	engine	pass	
+core-13/fn-field-captures-a-struct-built-later.cp	run	interp	pass	
 core-13/fresh-slot-reentry.cp	check	next	pass	
 core-13/fresh-slot-reentry.cp	run	canonical	pass	
 core-13/fresh-slot-reentry.cp	run	engine	pass	
@@ -13387,7 +13392,7 @@ std-heap/heap-of-1.cp	run	canonical	pass
 std-heap/heap-of-1.cp	run	cpp	pass	
 std-heap/heap-of-1.cp	run	engine	pass	
 std-heap/heap-of-1.cp	run	interp	pass	
-std-heap/heap-of-a-list-is-rejected.cp	check	next	pass	
+std-heap/heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
 std-heap/heap-peek-1.cp	check	next	pass	
 std-heap/heap-peek-1.cp	run	canonical	pass	
 std-heap/heap-peek-1.cp	run	cpp	pass	
@@ -13540,7 +13545,7 @@ std-heap/meld-heap-meld-empty.cp	run	canonical	pass
 std-heap/meld-heap-meld-empty.cp	run	cpp	pass	
 std-heap/meld-heap-meld-empty.cp	run	engine	pass	
 std-heap/meld-heap-meld-empty.cp	run	interp	pass	
-std-heap/meld-heap-of-a-list-is-rejected.cp	check	next	pass	
+std-heap/meld-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
 std-heap/meld-heap-of-a-non-add-type.cp	check	next	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	canonical	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	cpp	pass	
@@ -13580,7 +13585,7 @@ std-heap/min-heap-empty-pop.cp	run	canonical	pass
 std-heap/min-heap-empty-pop.cp	run	cpp	pass	
 std-heap/min-heap-empty-pop.cp	run	engine	pass	
 std-heap/min-heap-empty-pop.cp	run	interp	pass	
-std-heap/min-max-heap-of-a-list-is-rejected.cp	check	next	pass	
+std-heap/min-max-heap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `(_) -> _`, found `List<Int>`
 std-heap/minmaxheap-clear-1.cp	check	next	pass	
 std-heap/minmaxheap-clear-1.cp	run	canonical	pass	
 std-heap/minmaxheap-clear-1.cp	run	engine	pass	
@@ -13772,7 +13777,10 @@ std-journeys/window.cp	run	canonical	pass
 std-journeys/window.cp	run	cpp	pass	
 std-journeys/window.cp	run	engine	pass	
 std-journeys/window.cp	run	interp	pass	
-std-lazy/flip-action-on-a-segtree.cp	check	next	timeout	the interpreter passed 10 s
+std-lazy/flip-action-on-a-segtree.cp	check	next	pass	
+std-lazy/flip-action-on-a-segtree.cp	run	canonical	pass	
+std-lazy/flip-action-on-a-segtree.cp	run	engine	pass	
+std-lazy/flip-action-on-a-segtree.cp	run	interp	pass	
 std-lazy/flip-op-folds-both-halves.cp	check	next	pass	
 std-lazy/flip-op-folds-both-halves.cp	run	canonical	pass	
 std-lazy/flip-op-folds-both-halves.cp	run	engine	pass	
@@ -13782,7 +13790,10 @@ std-lazy/flip-op-identity.cp	run	canonical	pass
 std-lazy/flip-op-identity.cp	run	cpp	pass	
 std-lazy/flip-op-identity.cp	run	engine	pass	
 std-lazy/flip-op-identity.cp	run	interp	pass	
-std-lazy/flip-stock-action-swaps-halves.cp	check	next	timeout	the interpreter passed 10 s
+std-lazy/flip-stock-action-swaps-halves.cp	check	next	pass	
+std-lazy/flip-stock-action-swaps-halves.cp	run	canonical	pass	
+std-lazy/flip-stock-action-swaps-halves.cp	run	engine	pass	
+std-lazy/flip-stock-action-swaps-halves.cp	run	interp	pass	
 std-lazy/lazy-forest-split-past-len-traps.cp	check	next	pass	
 std-lazy/lazy-forest-split-past-len-traps.cp	run	canonical	pass	
 std-lazy/lazy-forest-split-past-len-traps.cp	run	cpp	pass	
@@ -14038,7 +14049,7 @@ std-math/isqrt-is-a-std-body.cp	check	next	pass
 std-math/isqrt-is-a-std-body.cp	run	canonical	pass	
 std-math/isqrt-is-a-std-body.cp	run	engine	pass	
 std-math/isqrt-is-a-std-body.cp	run	interp	pass	
-std-math/isqrt-of-a-negative-traps.cp	check	next	pass	
+std-math/isqrt-of-a-negative-traps.cp	check	next	pass	E0902: `a` is out of range for `0..`
 std-math/isqrt-prelude-at-int-max.cp	check	next	pass	
 std-math/isqrt-prelude-at-int-max.cp	run	canonical	pass	
 std-math/isqrt-prelude-at-int-max.cp	run	cpp	pass	
@@ -14131,7 +14142,7 @@ std-math/sieve-multiplicative-at-zero.cp	run	canonical	pass
 std-math/sieve-multiplicative-at-zero.cp	run	cpp	pass	
 std-math/sieve-multiplicative-at-zero.cp	run	engine	pass	
 std-math/sieve-multiplicative-at-zero.cp	run	interp	pass	
-std-math/sieve-multiplicative-negative-traps.cp	check	next	pass	
+std-math/sieve-multiplicative-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-math/sieve-phi-mobius-edges.cp	check	next	pass	
 std-math/sieve-phi-mobius-edges.cp	run	canonical	pass	
 std-math/sieve-phi-mobius-edges.cp	run	cpp	pass	
@@ -14542,7 +14553,10 @@ std-models/flatmap.cp	run	canonical	pass
 std-models/flatmap.cp	run	cpp	pass	
 std-models/flatmap.cp	run	engine	pass	
 std-models/flatmap.cp	run	interp	pass	
-std-models/flip.cp	check	next	timeout	the interpreter passed 10 s
+std-models/flip.cp	check	next	pass	
+std-models/flip.cp	run	canonical	pass	
+std-models/flip.cp	run	engine	pass	
+std-models/flip.cp	run	interp	pass	
 std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
 std-models/flow-network.cp	check	next	pass	
 std-models/flow-network.cp	run	canonical	pass	
@@ -14824,7 +14838,10 @@ std-models/search.cp	run	engine	pass
 std-models/search.cp	run	interp	pass	
 std-models/segtree.cp	check	next	wrong-reject	own: program:26:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-models/segtree2d.cp	check	next	wrong-reject	own: program:23:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-models/seq-fold.cp	check	next	timeout	the interpreter passed 10 s
+std-models/seq-fold.cp	check	next	pass	
+std-models/seq-fold.cp	run	canonical	pass	
+std-models/seq-fold.cp	run	engine	pass	
+std-models/seq-fold.cp	run	interp	pass	
 std-models/seq-gens.cp	check	next	wrong-reject	check: program:80:59: E0203: `()` has no `iter`
 std-models/seq-len.cp	check	next	pass	
 std-models/seq-len.cp	run	canonical	pass	
@@ -14854,7 +14871,10 @@ std-models/shuffle.cp	run	canonical	pass
 std-models/shuffle.cp	run	cpp	pass	
 std-models/shuffle.cp	run	engine	pass	
 std-models/shuffle.cp	run	interp	pass	
-std-models/slope.cp	check	next	timeout	the interpreter passed 10 s
+std-models/slope.cp	check	next	pass	
+std-models/slope.cp	run	canonical	pass	
+std-models/slope.cp	run	engine	pass	
+std-models/slope.cp	run	interp	pass	
 std-models/sortedmap.cp	check	next	pass	
 std-models/sortedmap.cp	run	canonical	pass	
 std-models/sortedmap.cp	run	cpp	pass	

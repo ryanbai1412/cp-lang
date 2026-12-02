@@ -14,7 +14,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 pub use cpl_next_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
-use sets::{Added, Frame, Gather, Grown, Read};
+use sets::{Fixpoint, Frame, Gather, GrownId, Read};
 
 mod inputs;
 mod log;
@@ -125,10 +125,7 @@ struct Link<'a> {
     /// What each call adds to the set it passes (`SetTy::AddedAt`), per instance's values, each
     /// global's sets and each closed fn's own; the grown sets that read each one; and those
     /// whose sets they read have changed since they were grown.
-    added: HashMap<Grown, Added>,
-    /// The sets that read each grown set, in the order they first read it.
-    readers: HashMap<Grown, Vec<Grown>>,
-    stale: std::collections::VecDeque<Grown>,
+    fix: Fixpoint,
     /// The sets being grown, innermost last; the reads being gathered for a callee's arguments;
     /// how many reads into a key's or a type's sets, and into a callee's key, are open; and
     /// whether a set was found to hold itself.
@@ -164,8 +161,8 @@ struct Env<'e> {
     own: Option<FnId>,
     /// The grown sets each set argument, and the type arguments, were read from, for a callee's
     /// sets read under its caller's: what a set built here holds of them, and how.
-    deps: &'e [Vec<(Grown, Read)>],
-    targ_deps: &'e [(Grown, Read)],
+    deps: &'e [Vec<(GrownId, Read)>],
+    targ_deps: &'e [(GrownId, Read)],
 }
 
 const LIMIT: usize = 400;
@@ -311,9 +308,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         index: HashMap::new(),
         structs: HashMap::new(),
         sums: HashMap::new(),
-        added: HashMap::new(),
-        readers: HashMap::new(),
-        stale: std::collections::VecDeque::new(),
+        fix: Fixpoint::default(),
         growing: Vec::new(),
         gathering: Vec::new(),
         nest: 0,
