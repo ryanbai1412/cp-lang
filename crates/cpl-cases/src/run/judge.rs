@@ -131,7 +131,8 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
     let asks_text = header()
         .filter_map(header_key)
         .find(|k| ["has", "lacks"].contains(k));
-    let ask = match ask(header_values(&text, "tool:").first().copied()) {
+    let tool = header_values(&text, "tool:").first().copied();
+    let ask = match ask(tool) {
         Ok(a) => a,
         Err(e) => return vec![check("refused", e)],
     };
@@ -156,6 +157,19 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
     let run_at = scratch
         .as_ref()
         .map_or(path.to_path_buf(), |d| d.join(path.file_name().unwrap()));
+    // On a judge that bans threads, a release run gets only the judge's stack (judge.8); the
+    // bare C++ `--cpp` prints always runs on a big thread, so no row can stand in for it.
+    let release = tool.is_some_and(|t| t.split_whitespace().any(|w| w == "--release"));
+    let no_threads = !header_values(&text, "judge:").is_empty()
+        && cpl_judge::resolve(&run_at, &text, None).is_ok_and(|j| j.thread_stack.is_none());
+    if release && no_threads {
+        let e = "`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of \
+                 migration.md's stage 5 table";
+        if let Some(d) = &scratch {
+            let _ = std::fs::remove_dir_all(d);
+        }
+        return vec![check("refused", e.into())];
+    }
     let (mut rows, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
     if let Some(d) = scratch {
         let _ = std::fs::remove_dir_all(d);

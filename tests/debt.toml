@@ -94,3 +94,10 @@ opened = "2026-12-01"
 step = "p1.7"
 renewals = 0
 
+
+[[debt]]
+items = "status: tools-judge/release-run-gets-a-large-judge-stack.cp check next; status: tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp check next"
+reason = "their pass was false: a release run on a judge that bans threads gets only the judge's stack, but the bare C++ the runner builds always runs on a 1 GB thread; unbuilt until `cpl run --release` builds with the judge (p1.8 debug/release)"
+opened = "2026-12-02"
+step = "p1.8"
+renewals = 0

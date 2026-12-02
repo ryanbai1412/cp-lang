@@ -17461,12 +17461,8 @@ tools-judge/judge-line-picks-codeforces.cp	check	next	unbuilt	`cpl build -o -`: 
 tools-judge/no-judge-is-generic.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/profile-time-fits-a-fast-program.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/profile-time-is-the-default-time-limit.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	pass	
-tools-judge/release-run-gets-a-large-judge-stack.cp	run	cpp	pass	
-tools-judge/release-run-gets-a-large-judge-stack.cp	run	interp	unbuilt	
-tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	pass	
-tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	run	cpp	pass	
-tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	run	interp	wrong-output	wanted a trap, ran to the end
+tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
+tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	unbuilt	`cpl run --release` on a judge with no threads: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/size-over-the-source-limit-is-an-error.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	unbuilt	`cpl build --judge far -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
