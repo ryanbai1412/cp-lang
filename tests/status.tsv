@@ -3489,7 +3489,7 @@ core-05/exercise-11-push-over-keys-range.cp	run	cpp	pass
 core-05/exercise-11-push-over-keys-range.cp	run	engine	pass	
 core-05/exercise-11-push-over-keys-range.cp	run	interp	pass	
 core-05/exercise-12-swap-unproven-distinct.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-core-05/exercise-13-disjoint-slices-meet.cp	check	next	wrong-reject	check: program:11:13: E0302: expected `V`, found `Range<V>`
+core-05/exercise-13-disjoint-slices-meet.cp	check	next	unbuilt	check: program:11:11: E0302: this is not a place that can be assigned or lent
 core-05/exercise-14-write-while-mut-place-lent.cp	check	next	pass	E0602: `a` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/exercise-15-args-before-target.cp	check	next	pass	
 core-05/exercise-15-args-before-target.cp	run	canonical	pass	
@@ -4009,7 +4009,7 @@ core-05/sequential-lends.cp	run	cpp	pass
 core-05/sequential-lends.cp	run	engine	pass	
 core-05/sequential-lends.cp	run	interp	pass	
 core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
-core-05/slices-proved-apart.cp	check	next	wrong-reject	check: program:9:13: E0302: expected `V`, found `Range<Cut<V>>`
+core-05/slices-proved-apart.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
 core-05/some-of-a-lent-item-lends-its-source.cp	check	next	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	canonical	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	engine	pass	

@@ -141,3 +141,21 @@ impl Infer<'_> {
         });
     }
 }
+
+/// An argument that names a place reached through a lend, an index or a lender call: that
+/// place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
+pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, usize)> {
+    let x = a.written()?;
+    let marked = matches!(x, next::Expr::Mut(_));
+    let mut inner = match x {
+        next::Expr::Mut(m) => unparen(m.inner()?),
+        x => unparen(x.clone()),
+    };
+    let mut unwraps = 0;
+    while let next::Expr::Unwrap(u) = &inner {
+        inner = unparen(u.inner()?);
+        unwraps += 1;
+    }
+    let place = matches!(inner, next::Expr::Index(_) | next::Expr::Call(_));
+    place.then_some((inner, marked, unwraps))
+}

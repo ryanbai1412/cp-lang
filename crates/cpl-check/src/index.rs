@@ -214,6 +214,26 @@ impl Infer<'_> {
         }
         self.index_fn_for(s, 1)
     }
+    /// Whether `x` cuts a view, `a[l..r]` over an `a` not keyed by ranges (R07.4.17), rather
+    /// than naming a cell: a `mut` argument written so passes the view and lends no cell.
+    pub(super) fn cuts_view(&mut self, x: &next::Expr) -> bool {
+        let next::Expr::Index(ix) = x else {
+            return false;
+        };
+        let keys: Vec<next::Expr> = ix.indices().collect();
+        let ([k], Some(b)) = (&keys[..], ix.base()) else {
+            return false;
+        };
+        if !matches!(unparen(k.clone()), next::Expr::Range(_)) {
+            return false;
+        }
+        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let base = self.expr_as_typed(&b, None);
+        self.errors.truncate(seen);
+        self.b.obligations.truncate(owed);
+        !(self.key_of(&base.ty))
+            .is_some_and(|k| self.is_range(&k) || self.range_keyed(&k).is_some())
+    }
     /// The range that converts into the key `k`, one over the domain `k`'s pieces cut, as a
     /// range goes where a `V.ranges` piece is wanted: `t[l..r]` reads that cell rather than
     /// cutting a view (lib/search-dp.md).

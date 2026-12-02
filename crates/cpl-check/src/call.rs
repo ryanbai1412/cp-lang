@@ -1,5 +1,6 @@
 //! A call of a name: a fn, a type's constructor, a conversion, or an alias of a type (R02.6.3).
 use super::expr::{block, named_params, pure};
+use super::pair::lent_index;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
@@ -1133,7 +1134,7 @@ impl Infer<'_> {
                 }
                 typed[k] = match slot.iter().position(|s| *s == Some(k)) {
                     Some(i) => match (formals[i].mutable, lent_index(a)) {
-                        (true, Some((ix, marked, unwraps))) => {
+                        (true, Some((ix, marked, unwraps))) if !self.cuts_view(&ix) => {
                             let at = self.at(&ix);
                             let mut hoisted = Vec::new();
                             match self.hoist_place(&ix, &mut hoisted) {
@@ -1462,6 +1463,13 @@ impl Infer<'_> {
                 ),
             );
         }
+        if self
+            .view_as(&self.shallow(&p.ty), &self.shallow(pty))
+            .is_some()
+        {
+            self.err(at, Unbuilt::MutView);
+            return TArg::Mut(Self::error_node(at));
+        }
         let cannot = ", so it cannot be lent `mut`";
         if let Some(msg) = self.fixed_root(&p, cpl_diag::codes::MUT_OF_IMMUTABLE, cannot) {
             self.err(at, msg);
@@ -1635,26 +1643,6 @@ pub(super) fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
         None
     } else {
         Some(false)
-    }
-}
-
-/// An argument that names a place reached through a lend, an index or a lender call: that
-/// place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
-fn lent_index(a: &CallArg) -> Option<(next::Expr, bool, usize)> {
-    let x = a.written()?;
-    let marked = matches!(x, next::Expr::Mut(_));
-    let mut inner = match x {
-        next::Expr::Mut(m) => super::index::unparen(m.inner()?),
-        x => super::index::unparen(x.clone()),
-    };
-    let mut unwraps = 0;
-    while let next::Expr::Unwrap(u) = &inner {
-        inner = super::index::unparen(u.inner()?);
-        unwraps += 1;
-    }
-    match inner {
-        x @ (next::Expr::Index(_) | next::Expr::Call(_)) => Some((x, marked, unwraps)),
-        _ => None,
     }
 }
 

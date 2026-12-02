@@ -33,6 +33,7 @@ pub enum Unbuilt {
     ByOnWalk,
     RangeTypeOutsideBody,
     RangeIndexedArray,
+    MutView,
     // Operators and literals.
     FloatOperator,
     OperatorTrait {
@@ -175,6 +176,7 @@ impl fmt::Display for Unbuilt {
             ByOnWalk => write!(f, "`by` on a walk that is not a range"),
             RangeTypeOutsideBody => write!(f, "a range type whose ends are not constants, outside a body"),
             RangeIndexedArray => write!(f, "an array indexed by a range outside a `let` or `read`"),
+            MutView => write!(f, "a view passed `mut` where its source's type is wanted (no `mut` form of `@view`)"),
             FloatOperator => write!(f, "this operator on `F64`"),
             OperatorTrait { ty } => write!(f, "an operator on `{ty}` (its operator trait)"),
             Operator => write!(f, "unsupported operator"),
