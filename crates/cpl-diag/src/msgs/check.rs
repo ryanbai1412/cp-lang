@@ -271,6 +271,8 @@ super::msgs! {
     INFERENCE_NEEDS_ANNOTATION_NEEDS_A_TYPE_ANNOTATION = INFERENCE_NEEDS_ANNOTATION, "`{}` needs a type annotation because `None` has no element type";
     VALUE_NAME_CASE_VALUE_STARTS_WITH_AN = VALUE_NAME_CASE, "value `{}` starts with an uppercase letter; values are lowercase (`{}` reads as a type)";
     UNSUPPORTED_ORPHAN_IMPL_NEITHER_NOR = UNSUPPORTED, "orphan `impl`: neither `{}` nor `{}` is defined in this module";
+    MUT_OF_IMMUTABLE_A_MUT_LEND_IS_BOUND = MUT_OF_IMMUTABLE, "a `mut` lend is bound only by `let`, since `=` on it writes the place";
+    CACHE_FIELD_WRITTEN_OUTSIDE_A_CACHE_FIELD_IS = CACHE_FIELD_WRITTEN_OUTSIDE, "a `@cache` field is written only by its type's own methods";
     ASSIGN_FIXED_FIELD_FIELD_IS_FIXED_NOT = ASSIGN_FIXED_FIELD, "field `{}.{}` is fixed (not `var`) and cannot be assigned";
     TYPE_MISMATCH_IS_A_ROW_OF_2 = TYPE_MISMATCH, "`{}` is a row of {}, but `{}` is {}";
     UNEXPECTED_TOKEN_A_TOP_LEVEL_RETURN = UNEXPECTED_TOKEN, "a top-level `return` takes no value";

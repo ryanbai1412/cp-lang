@@ -854,6 +854,17 @@ impl<'a> Infer<'a> {
         }
         var
     }
+    /// `var p = mut x`: a `mut` lend is bound only by `let`, since `=` on it writes the place
+    /// (R05.3.7).
+    fn var_binds_mut_lend(&mut self, l: &next::LetStmt, at: Span) -> bool {
+        let bad = l.is_var() && matches!(l.value(), Some(next::Expr::Mut(_)));
+        if bad {
+            let m = "a `mut` lend is bound only by `let`, since `=` on it writes the place";
+            let code = cpl_diag::codes::MUT_OF_IMMUTABLE;
+            self.err(at, Msg::verdict(code, m.to_string()));
+        }
+        bad
+    }
     /// `let p: T = v`, `var p = v`, `let p = v else: leave` and `var a: T` (R01.6).
     fn let_stmt(&mut self, l: &next::LetStmt, out: &mut Vec<TStmt>) {
         let at = self.at(l);
@@ -863,13 +874,13 @@ impl<'a> Infer<'a> {
             self.err(at, Unbuilt::LetPattern);
             return pats.iter().for_each(|p| self.bind_unknown(p, mutable, out));
         };
+        if self.var_binds_mut_lend(l, at) {
+            return self.bind_unknown(pat, mutable, out);
+        }
         let Some(init) = l.value() else {
             // `var a: T` with no value: the parser has said so, and `a` is still declared, so
             // what names it below is checked as if the value were there.
-            let t = match l.ty() {
-                Some(t) => self.body_ty(&t, out),
-                None => Ty::Error,
-            };
+            let t = l.ty().map_or(Ty::Error, |t| self.body_ty(&t, out));
             match pat {
                 next::Pattern::Path(p) => match super::pattern::bind_name(p) {
                     Some(n) => {

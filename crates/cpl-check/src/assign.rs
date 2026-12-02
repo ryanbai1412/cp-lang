@@ -454,7 +454,7 @@ impl<'a> Infer<'a> {
         }
         let cannot = " and cannot be assigned";
         let fixed = self.fixed_root(&place, cpl_diag::codes::ASSIGN_TO_LET, cannot);
-        if let Some(msg) = fixed.filter(|_| !cache) {
+        if let Some(msg) = fixed {
             self.err(span, msg);
         }
         place

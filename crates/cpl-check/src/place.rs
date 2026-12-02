@@ -54,6 +54,13 @@ impl Infer<'_> {
         code: cpl_diag::Code,
         cannot: &str,
     ) -> Option<Msg> {
+        if let Some(sid) = self.cached_struct(place) {
+            let me = self.self_expr(Span::new(0, 0)).map(|s| self.shallow(&s.ty));
+            let text = "a `@cache` field is written only by its type's own methods";
+            let code = cpl_diag::codes::CACHE_FIELD_WRITTEN_OUTSIDE;
+            let inside = matches!(me, Some(Ty::Struct(m, ..)) if m == sid);
+            return (!inside).then(|| Msg::verdict(code, text.to_string()));
+        }
         if let Some(msg) = self.owned_capture_written(place) {
             return Some(msg);
         }
@@ -65,6 +72,21 @@ impl Infer<'_> {
             }
         };
         Some(self.with_var_fix(place, &name, Msg::verdict(code, text)))
+    }
+
+    /// The struct whose `@cache` field `place` is in, if it is in one (R05.10.10).
+    fn cached_struct(&self, place: &TExpr) -> Option<StructId> {
+        let mut root = place;
+        let mut found = None;
+        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
+            if let (TK::Field(_, i), Ty::Struct(sid, ..)) = (&root.kind, self.shallow(&b.ty)) {
+                if self.items.s(sid).cached.get(*i).copied().unwrap_or(false) {
+                    found = Some(sid);
+                }
+            }
+            root = b;
+        }
+        found
     }
 
     pub(super) fn let_root(&self, place: &TExpr) -> Option<String> {

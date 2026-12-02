@@ -231,7 +231,7 @@ cases = "std-seq/minimal-never-ok-is-none.cp"
 [[form]]
 id = "syntax:MutExpr"
 spec = "R05.3.4"
-check = "crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/place.rs crates/cpl-check/src/view.rs"
+check = "crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/view.rs"
 cases = "core-05/no-resize-while-place-lent.cp"
 
 [[form]]
