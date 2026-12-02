@@ -16,7 +16,7 @@
 use std.algebra.{Monoid, FromOp}
 use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
-use std.prefix.{Prefix}
+use std.prefix.{FillPrefix, Prefix}
 use std.range.{Len, RingRange, ends, first_true, last_true}
 use std.raw.{check_key, check_range, fields}
 
@@ -1828,6 +1828,13 @@ impl<D: Ordered, T> IndexGet<Cut<D>, T> for Prefix<D, T>:
     fn at(self, c: Cut<D>) -> lends T = self.at(c)
 
 impl<D: Ordered, T> IndexGet<D, T> for Prefix<D, T>:
+    fn at(self, v: D) -> lends T = self.through(v)
+
+/// A filling table reads like a built `Prefix`; a read of an unwritten cell traps.
+impl<D: Ordered, T: Add + Sub + Zero> IndexGet<Cut<D>, T> for FillPrefix<D, T>:
+    fn at(self, c: Cut<D>) -> lends T = self.prefix(c)
+
+impl<D: Ordered, T: Add + Sub + Zero> IndexGet<D, T> for FillPrefix<D, T>:
     fn at(self, v: D) -> lends T = self.through(v)
 
 /// A sized sequence read in \(O(1)\) by walk position: `s.nth(k)` is the element `k` steps into

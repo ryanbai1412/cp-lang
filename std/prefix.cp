@@ -91,6 +91,19 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     /// example: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f[D(1)] == 12`
     pub fn at(self, c: Cut<D>) -> lends T = self.prefix(c)
 
+    /// The fold through position `v`: of the cells up to `v`, or from `v` on for a `Reverse`
+    /// fill, as a built `Prefix` reads `pre[v]`.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: R0401 when a cell it folds is not yet written
+    /// example: `domain V = 0..2; var f = Prefix<V, Int>.filling(); f.set(V(0), 3); f.through(V(0)) == 3`
+    pub fn through(self, v: D) -> lends T:
+        if rev:
+            let in_filled = v.ord > next
+            assert in_filled
+            return self.p[v.l]
+        self.prefix(v.r)
+
     /// The sum of the first `k` positions, whatever `D`'s base: `prefix` at the cut `k` positions
     /// in. An `Int` index `f[k]` is an error (E0320); this is how a count reads the table.
     ///
