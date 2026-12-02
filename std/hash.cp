@@ -8,9 +8,10 @@
 
 use std.memo.{MemoTable}
 
-/// A value's 64-bit hash: equal values hash equal. `Int`, `I128`, `U64`, `Char`, `Bool` and
-/// `Str` have it here (splitmix64, decision 28.8); a struct gets it from `hash_fields`, and
-/// `@structural` gives a tuple, record, optional or array it when each part has it.
+/// A value's 64-bit hash: equal values hash equal. `Int`, `I128`, `U64`, `Char`, `Bool`,
+/// `Str` and every domain's positions have it here (splitmix64, decision 28.8); a struct gets
+/// it from `hash_fields`, and `@structural` gives a tuple, record, optional or array it when
+/// each part has it.
 @structural
 pub trait Hash:
     fn hash(self) -> U64
@@ -50,6 +51,10 @@ impl Hash for U64:
 impl Hash for Char:
     /// cost: \(O(1)\)
     fn hash(self) -> U64 = splitmix64(U64(Int(self)))
+
+impl<D: Domain> Hash for D:
+    /// cost: \(O(1)\)
+    fn hash(self) -> U64 = splitmix64(U64(self.ord))
 
 impl Hash for Bool:
     /// cost: \(O(1)\)

@@ -15839,8 +15839,14 @@ std-rand/free-shuffle-is-a-std-body.cp	check	next	pass
 std-rand/free-shuffle-is-a-std-body.cp	run	canonical	pass	
 std-rand/free-shuffle-is-a-std-body.cp	run	engine	pass	
 std-rand/free-shuffle-is-a-std-body.cp	run	interp	pass	
-std-rand/perm-into-declared-domain.cp	check	next	wrong-reject	check: program:6:14: E0606: `V` does not implement `Hash`
-std-rand/perm-is-a-permutation.cp	check	next	wrong-reject	check: program:6:7: E0606: `V` does not implement `Hash`
+std-rand/perm-into-declared-domain.cp	check	next	pass	
+std-rand/perm-into-declared-domain.cp	run	canonical	pass	
+std-rand/perm-into-declared-domain.cp	run	engine	pass	
+std-rand/perm-into-declared-domain.cp	run	interp	pass	
+std-rand/perm-is-a-permutation.cp	check	next	pass	
+std-rand/perm-is-a-permutation.cp	run	canonical	pass	
+std-rand/perm-is-a-permutation.cp	run	engine	pass	
+std-rand/perm-is-a-permutation.cp	run	interp	pass	
 std-rand/record-of-domains-draws-on-old-cpl-stream.cp	check	next	pass	
 std-rand/record-of-domains-draws-on-old-cpl-stream.cp	run	canonical	pass	
 std-rand/record-of-domains-draws-on-old-cpl-stream.cp	run	engine	pass	
@@ -17444,7 +17450,7 @@ std-strings/common-prefix-suffix-empty.cp	run	canonical	pass
 std-strings/common-prefix-suffix-empty.cp	run	cpp	pass	
 std-strings/common-prefix-suffix-empty.cp	run	engine	pass	
 std-strings/common-prefix-suffix-empty.cp	run	interp	pass	
-std-strings/domain-keyed-string-through-nth-users.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/domain-keyed-string-through-nth-users.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
 std-strings/eertree-ends.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Int`, found `Char`
 std-strings/find-all-domain-keys.cp	check	next	pass	
 std-strings/find-all-domain-keys.cp	run	canonical	pass	
@@ -17484,7 +17490,10 @@ std-strings/hash-token-is-a-std-impl-per-type.cp	run	canonical	pass
 std-strings/hash-token-is-a-std-impl-per-type.cp	run	cpp	pass	
 std-strings/hash-token-is-a-std-impl-per-type.cp	run	engine	pass	
 std-strings/hash-token-is-a-std-impl-per-type.cp	run	interp	pass	
-std-strings/hash61-keys-a-counter.cp	check	next	wrong-reject	check: program:4:9: E0606: `Hash61` does not implement `Hash`
+std-strings/hash61-keys-a-counter.cp	check	next	pass	
+std-strings/hash61-keys-a-counter.cp	run	canonical	pass	
+std-strings/hash61-keys-a-counter.cp	run	engine	pass	
+std-strings/hash61-keys-a-counter.cp	run	interp	pass	
 std-strings/is-palindrome-empty-and-one.cp	check	next	pass	
 std-strings/is-palindrome-empty-and-one.cp	run	canonical	pass	
 std-strings/is-palindrome-empty-and-one.cp	run	cpp	pass	
@@ -17495,7 +17504,10 @@ std-strings/is-palindrome-trivial.cp	run	canonical	pass
 std-strings/is-palindrome-trivial.cp	run	cpp	pass	
 std-strings/is-palindrome-trivial.cp	run	engine	pass	
 std-strings/is-palindrome-trivial.cp	run	interp	pass	
-std-strings/join-replace.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/join-replace.cp	check	next	pass	
+std-strings/join-replace.cp	run	canonical	pass	
+std-strings/join-replace.cp	run	engine	pass	
+std-strings/join-replace.cp	run	interp	pass	
 std-strings/kmp-automaton-pattern-longer-than-text.cp	check	next	pass	
 std-strings/kmp-automaton-pattern-longer-than-text.cp	run	canonical	pass	
 std-strings/kmp-automaton-pattern-longer-than-text.cp	run	engine	pass	
@@ -17517,7 +17529,7 @@ std-strings/lcs-all-with-empty-string-is-zero.cp	run	canonical	pass
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	cpp	pass	
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	engine	pass	
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	interp	pass	
-std-strings/lyndon-runs-empty-string.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/lyndon-runs-empty-string.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
 std-strings/manacher-empty-range-is-palindrome.cp	check	next	pass	
 std-strings/manacher-empty-range-is-palindrome.cp	run	canonical	pass	
 std-strings/manacher-empty-range-is-palindrome.cp	run	cpp	pass	
@@ -17580,11 +17592,20 @@ std-strings/parse-int.cp	run	canonical	pass
 std-strings/parse-int.cp	run	cpp	pass	
 std-strings/parse-int.cp	run	engine	pass	
 std-strings/parse-int.cp	run	interp	pass	
-std-strings/prefix-function-uniform.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/prefix-matches-empty-pattern.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/prefix-matches-empty-self.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/rank-range-empty-pattern.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/rank-range-missing-pattern.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/prefix-function-uniform.cp	check	next	pass	
+std-strings/prefix-function-uniform.cp	run	canonical	pass	
+std-strings/prefix-function-uniform.cp	run	engine	pass	
+std-strings/prefix-function-uniform.cp	run	interp	pass	
+std-strings/prefix-matches-empty-pattern.cp	check	next	pass	
+std-strings/prefix-matches-empty-pattern.cp	run	canonical	pass	
+std-strings/prefix-matches-empty-pattern.cp	run	engine	pass	
+std-strings/prefix-matches-empty-pattern.cp	run	interp	pass	
+std-strings/prefix-matches-empty-self.cp	check	next	pass	
+std-strings/prefix-matches-empty-self.cp	run	canonical	pass	
+std-strings/prefix-matches-empty-self.cp	run	engine	pass	
+std-strings/prefix-matches-empty-self.cp	run	interp	pass	
+std-strings/rank-range-empty-pattern.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/rank-range-missing-pattern.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
 std-strings/repeat-zero.cp	check	next	pass	
 std-strings/repeat-zero.cp	run	canonical	pass	
 std-strings/repeat-zero.cp	run	cpp	pass	
@@ -17687,16 +17708,19 @@ std-strings/starts-ends-longer-pattern.cp	run	canonical	pass
 std-strings/starts-ends-longer-pattern.cp	run	cpp	pass	
 std-strings/starts-ends-longer-pattern.cp	run	engine	pass	
 std-strings/starts-ends-longer-pattern.cp	run	interp	pass	
-std-strings/str-find-rfind.cp	check	next	wrong-reject	check: program:5:14: E0302: expected `(Char) -> Bool`, found `Str`
+std-strings/str-find-rfind.cp	check	next	pass	
+std-strings/str-find-rfind.cp	run	canonical	pass	
+std-strings/str-find-rfind.cp	run	engine	pass	
+std-strings/str-find-rfind.cp	run	interp	pass	
 std-strings/string-algorithms-over-domain-array.cp	check	next	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	canonical	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	cpp	split	C++: exit Some(3): 3 1 ev set a baba
 std-strings/string-algorithms-over-domain-array.cp	run	engine	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	interp	pass	
-std-strings/suffix-array-brute.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-array-keeps-elements.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-array-rank-range-find-count.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-array.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/suffix-array-brute.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/suffix-array-keeps-elements.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/suffix-array-rank-range-find-count.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/suffix-array.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
 std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	pass	
 std-strings/suffix-automaton-kth-past-count-is-none.cp	run	canonical	pass	
@@ -17735,9 +17759,18 @@ std-strings/trie-nodes-size-a-per-node-table.cp	check	next	pass
 std-strings/trie-nodes-size-a-per-node-table.cp	run	canonical	pass	
 std-strings/trie-nodes-size-a-per-node-table.cp	run	engine	pass	
 std-strings/trie-nodes-size-a-per-node-table.cp	run	interp	pass	
-std-strings/z-and-prefix-function-keep-generic-keys.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/z-function-single-and-uniform.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/z-prefix-matches-max-rotation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-strings/z-and-prefix-function-keep-generic-keys.cp	check	next	pass	
+std-strings/z-and-prefix-function-keep-generic-keys.cp	run	canonical	pass	
+std-strings/z-and-prefix-function-keep-generic-keys.cp	run	engine	pass	
+std-strings/z-and-prefix-function-keep-generic-keys.cp	run	interp	pass	
+std-strings/z-function-single-and-uniform.cp	check	next	pass	
+std-strings/z-function-single-and-uniform.cp	run	canonical	pass	
+std-strings/z-function-single-and-uniform.cp	run	engine	pass	
+std-strings/z-function-single-and-uniform.cp	run	interp	pass	
+std-strings/z-prefix-matches-max-rotation.cp	check	next	pass	
+std-strings/z-prefix-matches-max-rotation.cp	run	canonical	pass	
+std-strings/z-prefix-matches-max-rotation.cp	run	engine	pass	
+std-strings/z-prefix-matches-max-rotation.cp	run	interp	pass	
 std-subset/braces-are-not-a-subset.cp	check	next	wrong-error	wanted E0301 on line 4, got: check: program:4:6: E0302: expected `Subset<B>`, found `()`
 std-subset/empty-braces-is-empty-subset.cp	check	next	pass	E0302: expected `Subset<B>`, found `()`
 std-subset/empty-subset-is-named.cp	check	next	pass	

@@ -1,5 +1,5 @@
-// expect: ok, output "1 3 5 -1 0 6"
-// rule: 07.9.5
-// Str.find and Str.rfind support both Char elements and Str substrings.
+// expect: ok, output "1 3 5 -1 0 5"
+// rule: 04b.5.1
+// Str.search and Str.rsearch take a Char element or a Str substring (find/rfind take a predicate).
 let s: Str = "banana"
-print(s.find("an") ?? -1, s.rfind("an") ?? -1, s.rfind('a') ?? -1, s.find("zz") ?? -1, s.find("") ?? -1, s.rfind("") ?? -1)
+print(s.search("an") ?? -1, s.rsearch("an") ?? -1, s.rsearch('a') ?? -1, s.search("zz") ?? -1, s.search("") ?? -1, s.rsearch("") ?? -1)

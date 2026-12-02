@@ -87,7 +87,7 @@ pub fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K:
 
 /// The key where `p` last starts in `self`, or `None`. `p` is a `Str` or one `Char`.
 ///
-/// Like `find`, the result is a key of `self`. An empty `p` stands at the last key: a match
+/// Like `search`, the result is a key of `self`. An empty `p` stands at the last key: a match
 /// starts at an element, never at the end.
 ///
 /// cost: \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\)
@@ -4103,6 +4103,10 @@ impl Show for Trie<A: Show>:
             first = false
             for c in w: out += "{c}"
         out
+
+impl Hash for Hash61:
+    /// cost: \(O(1)\)
+    fn hash(self) -> U64 = v.hash()
 
 impl Show for Hash61:
     /// The hash value, as `hash v`; equal strings show equal values.
