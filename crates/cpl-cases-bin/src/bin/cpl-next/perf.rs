@@ -404,6 +404,30 @@ mod tests {
         s.emit(&e);
     }
 
+    /// check signals.perf: one planted slow key among quick ones is the first row, by key, by
+    /// query and by stage alike.
+    #[test]
+    fn a_planted_slow_key_ranks_first() {
+        let s = Timed::new(Topic::Query, false);
+        for (item, ms) in [("a", 0), ("slow", 30), ("b", 0), ("c", 1)] {
+            ev(
+                &s,
+                if item == "slow" { "decl" } else { "body" },
+                item,
+                false,
+            );
+            s.scope(true);
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            s.scope(false);
+        }
+        let rows = s.rows.lock().unwrap();
+        let stages = BTreeMap::from([("decl".to_string(), "decls".to_string())]);
+        let first = |by| ranked(&rows, &stages, by)[0].0.clone();
+        assert_eq!(first(By::Key), ("decl".into(), "slow".into()));
+        assert_eq!(first(By::Query), ("decl".into(), String::new()));
+        assert_eq!(first(By::Stage), ("decls".into(), String::new()));
+    }
+
     /// The peak's rise is charged to the scope whose own code allocated, not to its parent.
     #[test]
     fn mem_charges_a_rise_to_the_scope_that_allocated() {

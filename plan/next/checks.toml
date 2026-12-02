@@ -953,8 +953,10 @@ built = false
 id = "signals.perf"
 step = "p1.7"
 tier = "commit"
-oracle = "a planted slow query and a planted inserted copy are named first by `xtask perf --diff`"
-built = false
+oracle = "a planted slow query is the first `perf` row and a gained row the first `perf --diff` row; a planted copy grows only its fn's census and the clone it instantiates"
+# Built: perf.rs a_planted_slow_key_ranks_first, perfdiff.rs a_row_that_got_slower_comes_first,
+# cpl-next tests/census.rs (the planted clone). Unit level: a real two-build diff is too slow here.
+built = true
 
 [[check]]
 id = "signals.health"

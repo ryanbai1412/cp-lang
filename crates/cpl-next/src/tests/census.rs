@@ -23,6 +23,13 @@ fn the_census_counts_a_copy_a_bounds_check_and_an_allocation() {
     let alone = census(&format!("{head}a.push(3)\nprint(a.len)\n"));
     let (c, a) = (of(&cloned, "main"), of(&alone, "main"));
     assert_eq!(c.copies, a.copies + 1, "{c:?} {a:?}");
+    // check signals.perf: the planted copy grows only its fn and the `clone` it instantiates.
+    let grew: Vec<&str> = (cloned.iter())
+        .filter(|(l, c)| alone.iter().all(|(m, a)| m != l || a.copies < c.copies))
+        .filter(|(_, c)| c.copies > 0)
+        .map(|(l, _)| l.as_str())
+        .collect();
+    assert_eq!(grew, ["clone<Int>", "main"], "{cloned:?} {alone:?}");
     assert_eq!(of(&alone, "reserve<Int>").allocs, 1);
     let index = census(&format!("{head}print(a[n])\n"));
     assert_eq!(of(&index, "get<Int>").bounds, 1);
