@@ -115,14 +115,18 @@ fn a_method_call_loads_no_module() {
     assert_eq!(called, seen(&format!("{g}print(g[R(1), C(2)])\n")));
 }
 
-/// A payload a pattern binds is its copy (R05.3.2): writing the scrutinee in the arm, directly
-/// or as a `mut` param, leaves it as it was, the same on every runner. One of a lent param
-/// returned still borrows it (E0603).
+/// A plain payload a pattern binds is its copy (R05.3.5): writing the scrutinee in the arm,
+/// directly or as a `mut` param, leaves it as it was, the same on every runner. A heap payload
+/// is a lend of the scrutinee, so the write is E0602; one of a lent param returned still
+/// borrows it (E0603).
 #[test]
 fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
-    let src = "enum Q = Ask(s: Str) | Skip\nvar q = Q.Ask(\"ab\")\nlet u = match q:\n    Ask(s) =>\n        q = Q.Skip\n        s\n    Skip => \"none\"\nfn go(mut r: Q) -> Int:\n    match r:\n        Ask(s) =>\n            r = Q.Skip\n            print(s)\n            1\n        Skip => 0\nvar g = Q.Ask(\"cd\")\nprint(u, go(mut g), match g: Skip => \"skip\", Ask(_) => \"ask\")\n";
+    let src = "enum Q = Ask(n: Int) | Skip\nvar q = Q.Ask(3)\nlet u = match q:\n    Ask(n) =>\n        q = Q.Skip\n        n\n    Skip => 0\nfn go(mut r: Q) -> Int:\n    match r:\n        Ask(n) =>\n            r = Q.Skip\n            print(n)\n            1\n        Skip => 0\nvar g = Q.Ask(4)\nprint(u, go(mut g), match g: Skip => \"skip\", Ask(_) => \"ask\")\n";
+    let heap = src.replace("n: Int", "n: Str").replace("(3)", "(\"c\")");
+    let said: Vec<String> = diags(&heap).iter().map(|d| d.to_string()).collect();
+    assert!(said.iter().any(|d| d.contains("E0602")), "{said:?}");
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let want = "cd\nab 1 skip\n";
+    let want = "4\n3 1 skip\n";
     assert_eq!(raw(&c).output, want);
     assert_eq!(c.run("").output, want);
     let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
