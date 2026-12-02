@@ -703,6 +703,11 @@ impl<'a> Infer<'a> {
             return Self::error_node(span);
         };
         let (text, at) = (tok.text().to_string(), tok.span());
+        // `.1` reads a tuple's field `_1`, as `t.1` does (R02.5).
+        let text = match text.starts_with(|c: char| c.is_ascii_digit()) {
+            true => format!("_{text}"),
+            false => text,
+        };
         let param = LamParam {
             pat: None,
             ty: None,
