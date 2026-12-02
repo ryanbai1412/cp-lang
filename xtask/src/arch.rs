@@ -86,6 +86,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
     for e in crate::debt::check(root)
         .into_iter()
         .chain(crate::links::check(root))
+        .chain(crate::skill::check(root))
         .chain(crate::suites::check(root))
         .chain(crate::surface::check(root, &crates, fix || seed))
         .chain(crate::forms::check(root, fix || seed))

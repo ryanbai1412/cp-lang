@@ -18,6 +18,7 @@ mod metrics;
 mod req;
 mod rules;
 mod runbin;
+mod skill;
 mod suites;
 mod surface;
 mod work;
