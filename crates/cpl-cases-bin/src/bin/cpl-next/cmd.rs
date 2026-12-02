@@ -19,6 +19,9 @@ pub fn main(args: &[String]) {
     if args.first().is_some_and(|a| a == "query") {
         return crate::query::main(&args[1..]);
     }
+    if args.first().is_some_and(|a| a == "code") {
+        return crate::code::main(&args[1..]);
+    }
     if args.first().is_some_and(|a| a == "perf") {
         return crate::perf::main(&args[1..]);
     }
@@ -138,7 +141,7 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by query|key] [--limit N] [--text]";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--limit N] [--text] | code FILE [--item GLOB] [--limit N] [--text]";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
 const FLAGS: [&str; 22] = [

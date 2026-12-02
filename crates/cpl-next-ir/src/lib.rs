@@ -3,6 +3,7 @@
 //! backends and the engines read it; it depends on nothing of theirs.
 use cpl_next_base::{build, ids, msg, sym};
 use cpl_next_ty::ty;
+pub mod census;
 pub mod ir;
 pub mod last;
 pub mod layout;

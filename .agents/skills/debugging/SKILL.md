@@ -46,6 +46,11 @@ thread and prints a `cpl-perf/1` record per query, most own time first: `self_us
 queries computed inside), `total_us`, `computes`, `hits`. `--by key` splits each query by key.
 The `cpl-end/1` record has `wall_us`; a slow key's tree is `--log 'query=trace@ITEM'`.
 
+**What the generated code costs.** `cargo xtask code FILE [--item GLOB]` prints a `cpl-code/1`
+record per fn of the optimized program, most heap copies first: `copies` (deep copies of a
+heap value), `moves`, `drops`, `bounds`, `checks`, `allocs` and `calls` left uninlined. A fn with
+a surprising copy is then `xtask dump FILE --item FN --stage optimized`.
+
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all
 it read. A key names its item by path and its other parts as fields,

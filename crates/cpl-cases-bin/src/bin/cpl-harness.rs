@@ -23,6 +23,8 @@
 mod cli;
 #[path = "cpl-next/cmd.rs"]
 mod cmd;
+#[path = "cpl-next/code.rs"]
+mod code;
 #[path = "cpl-next/dump.rs"]
 mod dump;
 #[path = "cpl-next/log.rs"]

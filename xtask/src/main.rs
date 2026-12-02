@@ -58,6 +58,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   query FILE NAME[@GLOB] [--deps]      query NAME's answers once FILE is built, as JSON lines
   perf FILE [--by stage|key]           each query's own and total time building FILE, as JSON lines;
        [--release]                     --release times an optimized build (cargo profile ci)
+  code FILE [--item GLOB]              each fn's heap copies, checks, allocations and calls left
+                                       in its optimized code, as JSON lines
   perf FILE --diff REV [--runs N]      the same rows on REV's build against this checkout's,
                                        the most own time gained first
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
@@ -88,6 +90,7 @@ fn main() -> ExitCode {
             let args = [&["perf".to_string()], &rest[..]].concat();
             Some(runbin::main_in(&root, &args, profile))
         }
+        Some("code") => Some(runbin::main(&root, &[&["code".to_string()], rest].concat())),
         Some("why") => Some(why::main(&root, rest)),
         _ => None,
     };

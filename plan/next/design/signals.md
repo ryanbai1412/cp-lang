@@ -329,7 +329,10 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   than log fields) and `--diff REV` compares two builds on the same file (landed: `cpl-perf-diff/1`, most own time gained first; REV builds in `target/rev/<sha>` into a shared `target/rev-build`, each build runs `--runs N` times and keeps a row's least time). Times are measured in the driver; stages
   read no clocks (the sink stamps events).
 - **Generated code:** per fn, counts of what lowering and the optimizer inserted or kept (copies,
-  bounds checks, allocations, calls not inlined), from the same chokepoints as the events, and
+  bounds checks, allocations, calls not inlined), from the same chokepoints as the events
+  (landed: `cpl-next code FILE` / `xtask code FILE`, one `cpl-code/1` record per fn of the
+  optimized program with `copies`, `moves`, `drops`, `bounds`, `checks`, `allocs`, `calls`,
+  most copies first; counted on the IR the backends run by `cpl_next_ir::census`), and
   the engine's per-fn call counts and time on one input (`run.call` with `self_us`). Answers
   "why is this program slower than the C++ I would write".
 - **Memory:** peak RSS per stage, instance counts and emitted size, as `loopbench` rows.

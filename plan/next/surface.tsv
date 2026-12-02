@@ -365,6 +365,8 @@ crates/cpl-next-interp/src/model.rs	enum Trap
 crates/cpl-next-interp/src/model.rs	fn fault
 crates/cpl-next-interp/src/model.rs	fn read_int
 crates/cpl-next-interp/src/model.rs	fn scalar
+crates/cpl-next-ir/src/census.rs	fn of
+crates/cpl-next-ir/src/census.rs	struct Census
 crates/cpl-next-ir/src/ir.rs	enum Arg
 crates/cpl-next-ir/src/ir.rs	enum EK
 crates/cpl-next-ir/src/ir.rs	enum EventKind
@@ -398,6 +400,7 @@ crates/cpl-next-ir/src/last.rs	struct Last
 crates/cpl-next-ir/src/layout.rs	enum Shape
 crates/cpl-next-ir/src/layout.rs	struct Layouts
 crates/cpl-next-ir/src/layout.rs	type Lay
+crates/cpl-next-ir/src/lib.rs	mod census
 crates/cpl-next-ir/src/lib.rs	mod ir
 crates/cpl-next-ir/src/lib.rs	mod last
 crates/cpl-next-ir/src/lib.rs	mod layout

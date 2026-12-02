@@ -21,10 +21,14 @@
 //! `cpl-next perf FILE [--by key]`: each query's own and total time building FILE, as
 //! `cpl-perf/1` JSON lines (`perf.rs`).
 //!
+//! `cpl-next code FILE [--item GLOB]`: each fn's heap copies, checks, allocations and calls in
+//! its optimized code, as `cpl-code/1` JSON lines (`code.rs`).
+//!
 //! The reference interpreter, the oracle the tests hold the engine and the C++ to, is not in
 //! this binary: the tests run it through `cpl-harness`.
 mod cli;
 mod cmd;
+mod code;
 mod dump;
 mod fresh;
 mod log;

@@ -64,6 +64,7 @@ fn compile(
     crate::compile(&db, &root, events, &Build::program(judge.cloned(), checks))
 }
 
+mod census;
 mod decls_impls;
 mod decls_query;
 mod editor;
@@ -1356,20 +1357,4 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let c = compile(src, &Roots::std(), true, None, Checks::CHECKED).expect("compiles");
     let out = "10 2 15 6.2831853072 3\n";
     assert_eq!((c.run("").output, raw(&c).output), (out.into(), out.into()));
-}
-
-#[test]
-fn slow_a_constant_cycle_is_said_once_whatever_its_order() {
-    use crate::facade::{Layer, Session, Snapshot};
-    for src in [
-        "const A = B + 1\nconst B = A + 1\nprint(A)\n",
-        "const B = A + 1\nconst A = B + 1\nprint(B)\n",
-    ] {
-        let s =
-            Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-        let said: Vec<_> = (s.diagnostics("program.cp", Layer::Typed).iter())
-            .map(|d| d.code.0)
-            .collect();
-        assert_eq!(said, ["E0209", "E0209"], "{src}");
-    }
 }

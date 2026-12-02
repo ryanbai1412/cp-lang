@@ -5,6 +5,7 @@ use crate::facade::{Entry, Session};
 use crate::{Diag, IrStage, Outcome};
 use cpl_next_base::log::Log;
 use cpl_next_decls::decls::Decls;
+use cpl_next_ir::census::{self, Census};
 use cpl_next_ir::ir::{Func, FuncKey};
 use cpl_next_ir::run::RunLog;
 use cpl_next_ir::show::{self, Names as _};
@@ -101,6 +102,23 @@ impl Session {
             return Arc::from([]);
         };
         Arc::from(inst_labels(&p.0.prog, &front.d))
+    }
+}
+
+impl Session {
+    /// Each instance of `file`'s optimized program, labelled as [`Session::dump`] labels it,
+    /// with what its code costs at run time (`cpl-next code`), by label.
+    pub fn census(&self, file: &str) -> Result<Vec<(String, Census)>, Arc<[Diag]>> {
+        let p = self.program(file, &Entry::Program)?;
+        let Some(front) = self.front(file) else {
+            return Err(Arc::from(Vec::new()));
+        };
+        let labels = inst_labels(&p.0.prog, &front.d);
+        let mut out: Vec<(String, Census)> = (p.0.opt.iter().zip(labels))
+            .map(|(f, l)| (l, census::of(f, &p.0.prog)))
+            .collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        Ok(out)
     }
 }
 
