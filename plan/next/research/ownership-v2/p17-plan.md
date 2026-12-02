@@ -19,11 +19,11 @@ Each step opens alone and closes on its exit check. Re-plan if a step exceeds 2x
 
 ## Status and how to resume (2026-12-02)
 
-**Code:** branch `devin/p1.7` (24 commits on main `c2f216238`, not green). core-05 check rows:
-337 pass, 2 wrong accepts, 9 wrong errors, 16 wrong rejects, 38 unbuilt; about half the
-failures are check-stage gaps (user `at`/`get` indexing, `Default`, range types), not ownership.
-The next std batch (`List.drain`, NTT `acc.drain()`, more `-> lends` accessors and clones) is
-not on the branch; redo it under step 6.
+**Code:** on main since 326a76f62; the old pipeline is gone (p2.9, e0ff40be7), so every row
+below is the new pipeline's. core-05 check rows (main ffd3ea48f): 337 pass, 2 wrong accepts,
+8 wrong errors, 14 wrong rejects, 41 unbuilt. `std_clean`: 557 diagnostics (331 E0603, 83 E0608,
+72 E0606, 64 E0602), the std rewrite of step 6. `--log own@FN` shows `lend.born`, `lend.dead`
+and `move` (item 1, conflicts still to add).
 
 **Next, in order:**
 1. Lend born/dead/conflict events and per-fn facts in `own::check` before more rule fixes:
