@@ -82,10 +82,8 @@ fn disk_session(args: &[String], path: &str) -> Session {
         eprintln!("{path}: {e}");
         std::process::exit(2);
     });
-    Session::open(judged(
-        std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src),
-        args,
-    ))
+    let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
+    cli::open(judged(snapshot, args), args)
 }
 
 /// `--dump-own FILE`: each binding's frozen and lent places, from ownership's own walk.
@@ -129,11 +127,12 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log diag] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--log-json] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 14] = [
+const FLAGS: [&str; 15] = [
     "--log",
+    "--log-json",
     "--engine",
     "--cpp",
     "--check",

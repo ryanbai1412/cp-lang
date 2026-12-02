@@ -2,6 +2,7 @@
 //! messages. Constructors, hashing and display only.
 pub mod build;
 pub mod ids;
+pub mod log;
 pub mod msg;
 pub mod ops;
 pub mod sym;

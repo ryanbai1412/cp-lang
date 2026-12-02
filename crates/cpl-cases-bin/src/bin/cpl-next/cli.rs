@@ -84,7 +84,7 @@ pub fn program_and_judge(
     if has(args, "--bodies") {
         snapshot = snapshot.with_bodies();
     }
-    let session = Session::open(snapshot);
+    let session = open(snapshot, args);
     let built = |entry: &Entry| match session.program(path, entry) {
         Ok(c) => c,
         Err(ds) => {
@@ -170,11 +170,18 @@ pub fn ruled(
 /// The flags that take the next argument as their value.
 const VALUED: [&str; 5] = ["--log", "--std", "--judge", "--within", "--stage"];
 
+/// A session for `snapshot`, logging to stderr what `--log` asks for.
+pub fn open(snapshot: Snapshot, args: &[String]) -> Session {
+    match crate::log::sink(args) {
+        Some(sink) => Session::logged(snapshot, sink),
+        None => Session::open(snapshot),
+    }
+}
+
 /// The one argument that is neither a flag nor a flag's value.
 /// `d` as printed; under `--log diag` with the compiler line that made it.
 pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
-    let logs = |i: usize| args[i] == "--log" && args.get(i + 1).is_some_and(|t| t == "diag");
-    match (d.origin.as_deref(), (0..args.len()).any(logs)) {
+    match (d.origin.as_deref(), crate::log::diag(args)) {
         (Some(o), true) => format!("{d}\n  = from: {o}"),
         _ => d.to_string(),
     }

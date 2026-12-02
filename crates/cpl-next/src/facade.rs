@@ -286,6 +286,21 @@ impl Session {
         }
     }
 
+    /// [`Session::open`], with every query it computes logging to `sink` (signals.md 4.2).
+    pub fn logged(
+        snapshot: Snapshot,
+        sink: Arc<dyn cpl_next_base::log::Sink + Send + Sync>,
+    ) -> Session {
+        let work = Work {
+            db: Db::logged(sink),
+            ..Work::default()
+        };
+        Session {
+            work: Arc::new(Mutex::new(work)),
+            ..Session::open(snapshot)
+        }
+    }
+
     /// A session for `snapshot` sharing this one's database: an answer whose inputs are the
     /// same in both is computed once. This session still answers for its own snapshot.
     pub fn at(&self, snapshot: Snapshot) -> Session {

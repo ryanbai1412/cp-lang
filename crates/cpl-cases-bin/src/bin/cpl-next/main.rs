@@ -17,6 +17,7 @@
 mod cli;
 mod cmd;
 mod fresh;
+mod log;
 
 fn main() {
     fresh::refuse_if_stale();
