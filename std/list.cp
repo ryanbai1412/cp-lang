@@ -305,7 +305,7 @@ impl<T> ListLiteral<T> for List<T>:
         xs.reserve(k)
         xs
 
-    fn push(mut self, x: T):
+    fn push(mut self, var x: T):
         if hi == cap: self.reserve(if cap == 0: 4 else: cap * 2)
         raw_set(mut buf, hi, x)
         hi += 1

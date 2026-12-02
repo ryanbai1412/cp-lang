@@ -2,7 +2,7 @@
 //! parameter (lent by the caller), a local it views, a temporary, or top-level state. A value
 //! may be stored only where every source outlives the storage, returned only from parameters
 //! the signature's `lends` names, and never given to a parameter that takes ownership.
-use super::{modes, root, Var};
+use super::{intr_modes, modes, root, Var};
 use crate::generic::Bodies;
 use crate::shape::Shape;
 use cpl_diag::codes;
@@ -193,7 +193,7 @@ impl<'a> Keep<'a> {
                 ..
             } => {
                 self.near = *site;
-                self.args(args, &[], &[]);
+                self.args(args, &[]);
                 let v = Var::Local(*var);
                 self.born(v, self.depth + 1);
                 let srcs = if *lend {
@@ -380,10 +380,11 @@ impl<'a> Keep<'a> {
             EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, _) => {
                 let ms = modes(self.b, t);
-                self.args(args, &ms, &self.keeps(t, &ms));
+                self.args(args, &ms);
                 self.owned_args(t, args);
             }
-            EK::Intr(_, args, _) | EK::CallValue(_, args, _) => self.args(args, &[], &[]),
+            EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len())),
+            EK::CallValue(_, args, _) => self.args(args, &[]),
             EK::Int(_)
             | EK::TypeValue(_)
             | EK::F64(_)
@@ -402,15 +403,6 @@ impl<'a> Keep<'a> {
             | EK::AddrOf(_)
             | EK::Lent(_) => {}
         }
-    }
-    /// Which `var` parameters of the call keep their argument as it is: those typed by a bare
-    /// type parameter. A lent argument there makes the result lent from the same sources.
-    fn keeps(&self, t: &Target<Ty>, ms: &[Mode]) -> Vec<bool> {
-        let Target::Fn(r) = t else { return Vec::new() };
-        let tys = self.b.d.param_tys(r.decl);
-        (ms.iter().enumerate())
-            .map(|(k, m)| *m == Mode::Own && matches!(tys.get(k), Some(Ty::Param(_))))
-            .collect()
     }
     /// What the owned argument `x` brings with it.
     fn given(&self, x: &Expr<Ty>) -> Srcs {
@@ -443,21 +435,28 @@ impl<'a> Keep<'a> {
             | EK::CallValue(..) => self.value(x),
         }
     }
-    fn args(&mut self, args: &[Arg<Ty>], ms: &[Mode], keeps: &[bool]) {
+    fn args(&mut self, args: &[Arg<Ty>], ms: &[Mode]) {
         for (k, a) in args.iter().enumerate() {
-            let Arg::Value(x) = a else { continue };
-            self.expr(x);
-            if ms.get(k) != Some(&Mode::Own) || keeps.get(k) == Some(&true) {
-                continue;
-            }
-            self.moved_out(x, x.site);
-            let srcs = self.given(x);
+            let owns = ms.get(k) == Some(&Mode::Own);
+            let (srcs, site) = match a {
+                Arg::Value(x) => {
+                    self.expr(x);
+                    if !owns {
+                        continue;
+                    }
+                    self.moved_out(x, x.site);
+                    (self.given(x), x.site)
+                }
+                // A place viewed where the callee takes ownership: the value stays the source's.
+                Arg::View(p) if owns => (self.view(p), self.near),
+                Arg::View(_) | Arg::Lend(_) => continue,
+            };
             if let Some(s) = srcs.into_iter().find(|s| *s != Src::Static) {
                 let m = format!(
                     "this parameter takes ownership, but the value borrows {}; pass a `.clone()`",
                     self.src_name(s)
                 );
-                self.err(x.site, m);
+                self.err(site, m);
             }
         }
     }
@@ -532,22 +531,15 @@ impl<'a> Keep<'a> {
                 .collect(),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.value(x),
             EK::CallValue(g, args, _) if self.lends_fn(&g.ty) => self.lent_call(g, args),
-            EK::Call(t @ Target::Fn(r), args, _) => {
+            EK::Call(Target::Fn(r), args, _) => {
                 // A generator value holds what it walks (R05.7.3).
-                let mut srcs = if self.b.d.generator(r.decl) {
+                if self.b.d.generator(r.decl) {
                     self.lent_by(&(0..args.len()).collect(), args)
                 } else if self.b.d.declares_lends(r.decl) {
                     self.lent_by(&self.b.d.lends(r.decl), args)
                 } else {
                     Srcs::new()
-                };
-                let keeps = self.keeps(t, &modes(self.b, t));
-                for (a, _) in args.iter().zip(&keeps).filter(|(_, k)| **k) {
-                    if let Arg::Value(x) = a {
-                        srcs.extend(self.given(x));
-                    }
                 }
-                srcs
             }
             EK::Int(_)
             | EK::TypeValue(_)

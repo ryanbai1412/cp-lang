@@ -342,22 +342,25 @@ impl Query for ItemLends {
             let m = marked(db, &(s.clone(), build.clone(), *tops, g))?;
             Ok(m.map(|(group, _)| group.into_values().collect()))
         };
-        // Std's bodies are its authors' to keep sound; a program's read what the std fns they
-        // reach do to their places.
-        let Scope::Program(root) = scope else {
-            return Ok(Shared(Arc::new(ItemLendsOf {
-                sums: Default::default(),
-                errors: Default::default(),
-            })));
-        };
         let std = db.get::<StdDeclared>(&())?.0;
         let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
-        let top = db.get::<MarkedTop>(&(root.clone(), build.clone()))?;
-        let globals = top.0.globals.clone();
-        groups.push((None, top.0.funcs.clone()));
-        for g in d.fns.ids().filter(|g| !of_std.contains(g)) {
-            groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
-        }
+        // Std is checked like any code: every body of it once, with no program (suite 4).
+        let globals = match scope {
+            Scope::Program(root) => {
+                let top = db.get::<MarkedTop>(&(root.clone(), build.clone()))?;
+                groups.push((None, top.0.funcs.clone()));
+                for g in d.fns.ids().filter(|g| !of_std.contains(g)) {
+                    groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
+                }
+                top.0.globals.clone()
+            }
+            Scope::Std => {
+                for &g in &of_std {
+                    groups.extend(marked_fns(scope, g)?.map(|l| (Some(g), l)));
+                }
+                Vec::new()
+            }
+        };
         let mut seen = std::collections::BTreeSet::new();
         let mut at = 0;
         while at < groups.len() {
