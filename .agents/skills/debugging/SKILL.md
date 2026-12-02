@@ -37,8 +37,8 @@ lists labels that exist. At most `--limit N` records (default 200).
 
 **What a query answered.** `cargo xtask query FILE NAME[@GLOB]` builds FILE, then prints each
 answer query NAME holds whose key item matches GLOB (`cpl-query/1`: `key` and `value`, each an
-`item` plus fields). An unknown NAME: `next` lists the queries that hold answers. A value its
-query does not show by parts yet is its `Debug` text under `debug`, cut at 4000 characters.
+`item` plus fields). An unknown NAME: `next` lists the queries that hold answers. Every key and value
+prints by parts (`Show` is required); a big answer prints its counts, so `dump` shows the rest.
 `--deps` adds `read`: each query or input that answer read, in order (at most 100).
 
 **Where compile time goes.** `cargo xtask perf FILE [--by key] [--limit N]` builds FILE on one

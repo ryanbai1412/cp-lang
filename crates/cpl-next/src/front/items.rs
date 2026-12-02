@@ -155,6 +155,13 @@ pub struct FileNodes {
     index: Arc<HashMap<ItemId, usize>>,
 }
 
+impl FileNodes {
+    /// Each item's id, in file order.
+    pub fn ids(&self) -> impl Iterator<Item = &ItemId> {
+        self.nodes.iter().map(|(id, ..)| id)
+    }
+}
+
 impl PartialEq for FileNodes {
     fn eq(&self, other: &Self) -> bool {
         self.nodes == other.nodes

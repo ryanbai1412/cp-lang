@@ -162,6 +162,19 @@ impl Stage {
     }
 }
 
+/// Where, its code and what it says; a refusal names the feature instead.
+impl crate::show::Show for Msg {
+    fn show(&self, names: &dyn crate::show::Names, out: &mut crate::show::Shown) {
+        use crate::log::Val;
+        self.at.show(names, out);
+        out.field("code", Val::Str(self.code.0));
+        match &self.refusal {
+            Some(r) => out.field("refusal", Val::Text(r.to_string())),
+            None => out.field("text", Val::Text(self.text.clone())),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

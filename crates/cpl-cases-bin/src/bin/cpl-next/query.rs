@@ -1,9 +1,9 @@
 //! `cpl-next query FILE NAME[@GLOB] [--deps] [--limit N] [--text]`: the answers query NAME holds
 //! once FILE is built, one `cpl-query/1` record per key whose item (or, for a key with none, whose
 //! text) matches GLOB, by key text (signals.md 4.4). `--deps` adds `read`: each query or input
-//! the answer read, in order, at most `READS` of them. A key's item is its path, its other parts
-//! fields; a value its query has not yet learnt to show by parts is its `Debug` text under
-//! `debug`, cut at `CUT` characters.
+//! the answer read, in order, at most `READS` of them. Keys and values print by parts (`Show`,
+//! which every query's key and value must implement): a key's item is its path, its other parts
+//! fields; a text field is cut at `CUT` characters.
 use crate::log::{exit, glob, quote, val};
 use crate::out::{limit, Out};
 use cpl_next::facade::Row;

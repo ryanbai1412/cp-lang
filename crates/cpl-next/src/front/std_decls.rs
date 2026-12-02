@@ -158,3 +158,14 @@ impl Query for StdComponents {
         Ok(components(&edges).into())
     }
 }
+
+impl cpl_next_base::show::Show for StdFixed {
+    fn show(&self, names: &dyn cpl_next_base::show::Names, out: &mut cpl_next_base::show::Shown) {
+        self.0.show(names, out);
+    }
+}
+impl cpl_next_base::show::Show for StdWritten {
+    fn show(&self, names: &dyn cpl_next_base::show::Names, out: &mut cpl_next_base::show::Shown) {
+        self.0.show(names, out);
+    }
+}

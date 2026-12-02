@@ -615,6 +615,17 @@ pub fn load_std(db: &Db) -> Loaded {
     }
 }
 
+/// A std module by name and size: `dump` shows its declarations.
+impl cpl_next_base::show::Show for StdModule {
+    fn show(&self, _: &dyn cpl_next_base::show::Names, out: &mut cpl_next_base::show::Shown) {
+        use cpl_next_base::log::Val;
+        out.field("name", Val::Text(self.0.text.name.to_string()));
+        out.count("bytes", self.0.text.text.len());
+        let inline: Vec<&str> = self.0.inline.iter().map(|(m, ..)| m.as_str()).collect();
+        out.field("inline", Val::Text(format!("[{}]", inline.join(", "))));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,7 +1,6 @@
 //! What an answer read: each read says when it last changed, so an answer is reused only while
 //! nothing it read has, and names itself, so `cpl-next query --deps` lists it (signals.md 4.4).
 use super::{Db, Input, InputMarker, Query, RemovedMarker};
-use cpl_next_base::log::Val;
 use cpl_next_base::show::{Names, Shown};
 use std::any::TypeId;
 use std::sync::Arc;
@@ -43,10 +42,11 @@ impl<I: Input> Read for InputRead<I> {
             Err(_) => u64::MAX,
         }
     }
-    fn named(&self, _names: &dyn Names) -> (&'static str, Shown) {
+    fn named(&self, names: &dyn Names) -> (&'static str, Shown) {
         let name = std::any::type_name::<I>();
-        let mut key = Shown::default();
-        key.field("debug", Val::Text(format!("{:?}", self.0)));
-        (name.rsplit("::").next().unwrap_or(name), key)
+        (
+            name.rsplit("::").next().unwrap_or(name),
+            Shown::of(&self.0, names),
+        )
     }
 }

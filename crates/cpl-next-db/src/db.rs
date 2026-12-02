@@ -45,17 +45,13 @@ impl<Q: ?Sized> std::ops::Deref for Computing<'_, Q> {
 pub trait Query: 'static {
     /// `Show`, never `Debug`: a key reads to an agent by item path (signals.md 1a).
     type Key: Clone + Eq + Hash + Show + Send + Sync + 'static;
-    type Value: Clone + Eq + std::fmt::Debug + Send + Sync + 'static;
+    /// `Show` too: `cpl-next query` prints an answer by its parts, never as `Debug` text.
+    type Value: Clone + Eq + Show + Send + Sync + 'static;
     /// The name a count of recomputations reports.
     const NAME: &'static str;
     /// The stage whose work this is, as `perf --by stage` and query trace events report it.
     const STAGE: Topic;
     fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError>;
-    /// How an answer reads in `cpl-next query`. The default is its `Debug` text under
-    /// `debug`, until the query shows its parts as fields as its key does.
-    fn show_value(v: &Self::Value, _names: &dyn Names, out: &mut Shown) {
-        out.field("debug", cpl_next_base::log::Val::Text(format!("{v:?}")));
-    }
     /// The least answer a cycle of this query's keys grows from, for a query whose answer may
     /// depend on itself. A cycle is every key between a key's two entries, and every key that
     /// read one of theirs before the cycle settled: whichever key was asked first, the same
@@ -70,7 +66,7 @@ pub trait Query: 'static {
 
 /// An input: a key the snapshot sets, read like a query.
 pub trait Input: 'static {
-    type Key: Clone + Eq + Hash + std::fmt::Debug + Send + Sync + 'static;
+    type Key: Clone + Eq + Hash + Show + Send + Sync + 'static;
     type Value: Clone + Eq + Send + Sync + 'static;
 }
 
@@ -699,10 +695,9 @@ impl<Q: Query> Member for MemberOf<Q> {
 /// readers' answers (early cutoff). A float that is not equal to itself only reruns readers.
 pub struct Shared<T>(pub std::sync::Arc<T>);
 
-/// Only its type: a shared answer is a whole table, which its query shows by parts.
-impl<T> std::fmt::Debug for Shared<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Shared<{}>", std::any::type_name::<T>())
+impl<T: Show> Show for Shared<T> {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.0.show(names, out);
     }
 }
 

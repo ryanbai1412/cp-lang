@@ -982,9 +982,10 @@ id = "signals.query"
 step = "p1.7"
 tier = "blocking"
 oracle = "every registered query's keys and values print by parts (`Show`), never as Debug text; --deps names what each answer read"
-# Not built: of 64 query value types, most fall back to `debug` (e.g. body's
-# `Some(Shared<BodyAnswer>)`), as do keys like Source's FileId (agent_contract.rs exempts them).
-built = false
+# By construction: Query::Value and Input::Key require Show and there is no Debug fallback.
+built = true
+run = "cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "every_held_answer_shows_by_parts, every_tool_prints_identity_first_records_then_its_end"
 
 [[check]]
 id = "signals.triage"

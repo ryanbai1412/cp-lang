@@ -39,11 +39,8 @@ fn kept(args: &[&str], code: i32) {
     for l in &lines {
         let record = l.starts_with('{') && l.ends_with('}') && l.contains(r#""schema":"cpl-"#);
         assert!(record, "{args:?}: no record: {l}");
-        // A query value no `Show` covers yet is its `Debug` text under `debug`: signals.query's
-        // measured gap, not this contract's.
-        let shown = !l.starts_with(r#"{"schema":"cpl-query/1""#);
-        let debug = l.contains("Some(") || l.contains("{ ");
-        assert!(!(shown && debug), "{args:?}: Debug text: {l}");
+        let debug = l.contains("Some(") || l.contains("{ ") || l.contains(r#""debug":"#);
+        assert!(!debug, "{args:?}: Debug text: {l}");
     }
 }
 

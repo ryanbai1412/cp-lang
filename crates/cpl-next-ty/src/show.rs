@@ -87,6 +87,21 @@ macro_rules! items {
 }
 items!(FnId, StructId, TraitId, TopValueId, ImplId);
 
+impl Show for crate::intr::Scalar {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        use crate::intr::Scalar as S;
+        let v = match *self {
+            S::Int(n) => n.to_string(),
+            S::U64(n) => n.to_string(),
+            S::I128(n) => n.to_string(),
+            S::F64(bits) => f64::from_bits(bits).to_string(),
+            S::Bool(b) => b.to_string(),
+            S::Char(c) => format!("{:?}", c as char),
+        };
+        out.field("value", Val::Text(v));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

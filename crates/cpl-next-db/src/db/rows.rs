@@ -2,7 +2,7 @@
 //! Showing reads only held answers, so it computes and records nothing.
 use super::{Answer, Db, DbNames, Dep, Memo, Query};
 use cpl_next_base::log::Val;
-use cpl_next_base::show::{Names, Shown};
+use cpl_next_base::show::{Names, Show, Shown};
 use std::any::Any;
 use std::collections::HashMap;
 
@@ -45,7 +45,7 @@ pub(super) fn rows_of<Q: Query>(t: &mut dyn Any) -> Copied {
 fn value<Q: Query>(v: &Answer<Q>, n: &dyn Names) -> Shown {
     let mut out = Shown::default();
     match v {
-        Ok(v) => Q::show_value(v, n, &mut out),
+        Ok(v) => v.show(n, &mut out),
         Err(e) => out.field("error", Val::Text(e.to_string())),
     }
     out

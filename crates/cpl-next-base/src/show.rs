@@ -42,6 +42,23 @@ impl Shown {
     pub fn field(&mut self, k: &'static str, v: Val<'static>) {
         self.fields.push((k, v));
     }
+    /// `k` as how many there are: a large answer shows its parts' counts, and `dump` the rest.
+    pub fn count(&mut self, k: &'static str, n: usize) {
+        self.field(k, Val::from(n));
+    }
+    /// `k` as the list of `each`'s texts.
+    pub fn seq<T: Show>(
+        &mut self,
+        k: &'static str,
+        each: impl IntoIterator<Item = T>,
+        names: &dyn Names,
+    ) {
+        let texts: Vec<String> = each
+            .into_iter()
+            .map(|t| Shown::of(&t, names).text())
+            .collect();
+        self.field(k, Val::Text(format!("[{}]", texts.join(", "))));
+    }
     /// One line: `item k=v ...`, for an error message.
     pub fn text(&self) -> String {
         let mut s = self.item.clone().unwrap_or_default();
@@ -88,14 +105,24 @@ macro_rules! ints {
     )*};
 }
 ints!(u32, u64, usize, i64);
-impl Show for String {
+impl Show for str {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.field("name", Val::Text(self.clone()));
+        out.field("name", Val::Text(self.into()));
     }
 }
-impl Show for Arc<str> {
+impl Show for String {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        self.as_str().show(names, out);
+    }
+}
+impl<T: Show + ?Sized> Show for Arc<T> {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        (**self).show(names, out);
+    }
+}
+impl Show for std::path::PathBuf {
     fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.field("name", Val::Text(self.to_string()));
+        out.field("path", Val::Text(self.display().to_string()));
     }
 }
 impl Show for FileId {
@@ -147,15 +174,40 @@ impl<T: Show> Show for Option<T> {
     }
 }
 /// A list as one field, named by its parts' own field, holding each part's text.
+impl<T: Show> Show for [T] {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        list(self.iter(), names, out);
+    }
+}
 impl<T: Show> Show for Vec<T> {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
-        let parts: Vec<Shown> = self.iter().map(|t| Shown::of(t, names)).collect();
-        let key = (parts.iter())
-            .find_map(|p| (p.item.as_ref().map(|_| "items")).or(p.fields.first().map(|f| f.0)))
-            .unwrap_or("items");
-        let texts: Vec<String> = parts.iter().map(Shown::text).collect();
-        out.field(key, Val::Text(format!("[{}]", texts.join(", "))));
+        self.as_slice().show(names, out);
     }
+}
+impl<T: Show> Show for std::collections::BTreeSet<T> {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        list(self.iter(), names, out);
+    }
+}
+/// A map as a list of its entries, each its key's parts then its value's.
+impl<K: Show, V: Show> Show for std::collections::BTreeMap<K, V> {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        list(self.iter(), names, out);
+    }
+}
+impl<T: Show + ?Sized> Show for &T {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        (**self).show(names, out);
+    }
+}
+
+fn list<'a, T: Show + 'a>(each: impl Iterator<Item = T>, names: &dyn Names, out: &mut Shown) {
+    let parts: Vec<Shown> = each.map(|t| Shown::of(&t, names)).collect();
+    let key = (parts.iter())
+        .find_map(|p| (p.item.as_ref().map(|_| "items")).or(p.fields.first().map(|f| f.0)))
+        .unwrap_or("items");
+    let texts: Vec<String> = parts.iter().map(Shown::text).collect();
+    out.field(key, Val::Text(format!("[{}]", texts.join(", "))));
 }
 macro_rules! tuples {
     ($(($($n:tt $t:ident),+)),*) => {$(
@@ -167,6 +219,19 @@ macro_rules! tuples {
     )*};
 }
 tuples!((0 A, 1 B), (0 A, 1 B, 2 C), (0 A, 1 B, 2 C, 3 D), (0 A, 1 B, 2 C, 3 D, 4 E));
+
+/// An answer that may be an error: `ok=false` and the error's parts.
+impl<T: Show, E: Show> Show for Result<T, E> {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        match self {
+            Ok(t) => t.show(names, out),
+            Err(e) => {
+                out.field("ok", Val::Bool(false));
+                e.show(names, out);
+            }
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {

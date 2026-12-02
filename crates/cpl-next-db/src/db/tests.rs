@@ -327,7 +327,7 @@ fn rows_show_every_held_answer_without_computing_one() {
     let value = |name: &str| db.rows(name).unwrap()[0].value.text();
     assert_eq!(
         (value("total"), value("twice")),
-        ("debug=7".into(), "debug=14".into())
+        ("n=7".into(), "n=14".into())
     );
     assert!(db.get::<Loop>(&0).is_err());
     let looped = db.rows("loop").unwrap();
@@ -346,5 +346,5 @@ fn rows_name_what_each_answer_read_in_order() {
             .collect()
     };
     assert_eq!(read("twice"), ["total()"]);
-    assert_eq!(read("total"), ["Num(debug=1)", "Num(debug=2)"]);
+    assert_eq!(read("total"), ["Num(n=1)", "Num(n=2)"]);
 }

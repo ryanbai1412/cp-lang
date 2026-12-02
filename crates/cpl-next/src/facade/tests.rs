@@ -376,3 +376,33 @@ fn logging_every_event_changes_no_answer() {
     assert_eq!(seen(&plain), seen(&logged));
     assert!(*all.0.lock().unwrap() > 0, "the sink saw no event");
 }
+
+/// Every query that holds an answer for a program, built or refused, shows its keys, values and
+/// reads by parts: no `Debug` text reaches an agent (signals.query).
+#[test]
+fn every_held_answer_shows_by_parts() {
+    let ok = "struct P:\n    a: Int\n    b: Str\nconst K = 3\nfn pick<T: Clone>(xs: List<T>, i: Int) -> T = xs[i].clone()\nfn main():\n    var q = []\n    q.push(P(K, \"x\"))\n    let f = x => x + K\n    print(f(pick([1, 2], 1)), q.len)\nmain()\n";
+    let bad = "fn main():\n    let x: Int = \"no\"\n    print(x)\nmain()\n";
+    for src in [ok, bad] {
+        let s = Session::open(Snapshot::new(World::Closed).with_file("p.cp", src));
+        let Err(names) = s.query("p.cp", "") else {
+            panic!("no query is named ``")
+        };
+        assert!(names.len() > 20, "{names:?}");
+        let mut reads = 0;
+        for name in names {
+            let Ok(rows) = s.query("p.cp", name) else {
+                panic!("{name} listed")
+            };
+            for r in rows {
+                reads += r.read.len();
+                let read = r.read.iter().map(|(n, k)| format!("{n} {}", k.text()));
+                for t in [r.key.text(), r.value.text()].into_iter().chain(read) {
+                    let debug = ["Some(", "{ ", "Shared<", "Arc<", "debug="];
+                    assert!(!debug.iter().any(|d| t.contains(d)), "{name}: {t}");
+                }
+            }
+        }
+        assert!(reads > 0);
+    }
+}

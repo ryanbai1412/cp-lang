@@ -2,6 +2,7 @@
 //! everything it needs is on the typed tree.
 mod intrinsic;
 mod konst;
+mod show;
 use cpl_next_base::build::{CheckName, Checks};
 use cpl_next_base::ids::Span;
 use cpl_next_base::ids::{FileId, ItemId, SourceId};

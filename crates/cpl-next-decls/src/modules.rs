@@ -313,3 +313,18 @@ impl crate::views::Lines for Loaded {
         Loaded::program_line(self, at)
     }
 }
+
+/// Its modules and the groups it imports, by place.
+impl cpl_next_base::show::Show for StdComponent {
+    fn show(&self, _: &dyn cpl_next_base::show::Names, out: &mut cpl_next_base::show::Shown) {
+        use cpl_next_base::log::Val;
+        let text = |ns: &[usize]| {
+            ns.iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        out.field("modules", Val::Text(format!("[{}]", text(&self.modules))));
+        out.field("imports", Val::Text(format!("[{}]", text(&self.imports))));
+    }
+}

@@ -73,3 +73,10 @@ impl ModuleRead {
         (self.forms.clone(), self.unknown.clone())
     }
 }
+
+impl cpl_next_base::show::Show for ModuleRead {
+    fn show(&self, _: &dyn cpl_next_base::show::Names, out: &mut cpl_next_base::show::Shown) {
+        out.count("forms", self.forms.len());
+        out.count("unknown", self.unknown.len());
+    }
+}

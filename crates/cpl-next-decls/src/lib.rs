@@ -15,6 +15,7 @@ pub mod modules;
 pub mod ops;
 pub mod paths;
 pub mod records;
+mod show;
 pub mod solve;
 pub mod sym;
 mod synth;
