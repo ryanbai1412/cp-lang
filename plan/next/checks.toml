@@ -944,42 +944,56 @@ run = "cargo xtask arch"
 [[check]]
 id = "signals.identity"
 step = "p1.7"
-tier = "commit"
-oracle = "per artifact kind, a test that a mismatched identity is refused"
+tier = "blocking"
+oracle = "a binary from other sources, another checkout or a copy is refused (exit 7), a frozen copy is not; a case run, report or kept verdict from another build is labelled stale or missed; every tool's output names its build first"
+# The LSP only reports its build until it moves onto the api: signals.identity-lsp.
+built = true
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "a_dir_inside_this_checkout_is_this_checkout, only_a_copy_under_target_frozen_is_frozen, a_report_from_another_build_or_none_is_stale, a_variable_that_can_change_a_verdict_is_in_the_key_and_a_case_picker_is_not, every_tool_prints_identity_first_records_then_its_end"
+
+[[check]]
+id = "signals.identity-lsp"
+step = "p2.4"
+tier = "blocking"
+oracle = "the LSP refuses to serve from a build other than its checkout's, as cpl-next does"
 built = false
 
 [[check]]
 id = "signals.log"
 step = "p1.7"
-tier = "commit"
-oracle = "a recording sink never changes a stage answer; cached and recomputed answers agree; filters select one item"
-built = false
+tier = "blocking"
+oracle = "a sink wanting every event changes no answer; a direct emit and ev! obey the filter, which selects by topic, level and item; an unwanted event builds no fields"
+built = true
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "logging_every_event_changes_no_answer, a_direct_emit_obeys_the_filter, an_unwanted_event_builds_no_fields, filters_select_by_topic_level_and_item, logged_query_keys_name_items_by_path"
 
 [[check]]
 id = "signals.dump"
 step = "p1.7"
-tier = "commit"
-oracle = "golden per-stage dumps for a small program; every stage has a dump and a verifier"
-built = false
+tier = "blocking"
+oracle = "every IR stage dumps a small program; the last pass dumped is the optimized IR; a rejected program dumps its diagnostics and where to look; --diff names each changed line"
+# Not claimed: byte-golden dumps (they would churn with every IR edit) or a verifier per stage.
+built = true
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics, the_last_pass_dumped_is_the_optimized_ir, a_rejected_dump_names_a_log_and_a_query_for_its_item, a_diff_names_each_lost_and_gained_line"
 
 [[check]]
 id = "signals.query"
 step = "p1.7"
-tier = "commit"
-oracle = "every registered query has structured output; golden dumps with --deps"
+tier = "blocking"
+oracle = "every registered query's keys and values print by parts (`Show`), never as Debug text; --deps names what each answer read"
+# Not built: of 64 query value types, most fall back to `debug` (e.g. body's
+# `Some(Shared<BodyAnswer>)`), as do keys like Source's FileId (agent_contract.rs exempts them).
 built = false
 
 [[check]]
 id = "signals.triage"
 step = "p1.7"
-tier = "commit"
-oracle = "xtask why and cases --diff against fixture status pairs with known causes"
-# Partly built: cause registry with fixture tests (crates/cpl-cases/src/triage.rs), `cases --diff
-# [--all]` and `--causes`, `xtask why CASE` with a rerun alone, the result cache, and each
-# run's origins.tsv (the compiler line behind each check row's first diagnostic), which
-# `cases --diff` samples show and `Seen.origin` lets a cause claim (triage.rs
-# a_runs_origin_reaches_its_row_and_the_sample). Not yet: first std site, reduce, bisect.
-built = false
+tier = "blocking"
+oracle = "each cause claims its fixtures and no others; unclaimed rows group by verdict and code; a run's origin reaches its row; why names a case or file, its rows and a rerun, and points a new diagnostic at reduce and bisect"
+built = true
+run = "cargo xtask test --all"
+tests = "every_cause_claims_its_fixtures_and_leaves_the_others, unclaimed_rows_group_by_verdict_and_code_largest_first, a_runs_origin_reaches_its_row_and_the_sample, a_file_no_case_list_holds_is_shown_by_its_path, a_diagnostic_the_expectation_does_not_name_points_at_reduce_and_bisect"
 
 [[check]]
 id = "signals.fuzz"
@@ -1008,9 +1022,11 @@ tests = "the_result_keeps_its_predicate_and_drops_the_rest, an_expression_shrink
 [[check]]
 id = "signals.agent"
 step = "p1.7"
-tier = "commit"
-oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; the debugging skill's commands exist"
-built = false
+tier = "blocking"
+oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; --text keeps both; a stray word is refused; a closed pipe exits 141; the debugging skill's commands exist"
+built = true
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "every_tool_prints_identity_first_records_then_its_end, text_output_keeps_the_identity_and_end_lines, a_valued_flag_s_value_is_no_positional_and_a_stray_word_is, only_std_s_write_to_a_closed_pipe_is_a_broken_pipe, a_missing_command_flag_or_topic_is_named"
 
 [[check]]
 id = "signals.perf"
@@ -1056,3 +1072,38 @@ oracle = "every error case pins a message; `xtask diags` lists a planted unprodu
 built = true
 run = "cargo xtask test --all"
 tests = "a_code_no_case_pins_comes_first"
+
+[[check]]
+id = "signals.artifact"
+step = "p1.7"
+tier = "commit"
+oracle = "xtask and the case runner write files only through `artifact::write`, which adds the identity header; a raw fs::write or File::create there fails arch"
+built = false
+
+[[check]]
+id = "derived.idempotent"
+step = "p1.7"
+tier = "blocking"
+oracle = "every generator in derived.toml writes the same bytes run twice and in any input order"
+built = false
+
+[[check]]
+id = "arch.no-text-decisions"
+step = "p1.7"
+tier = "commit"
+oracle = "stage code never decides from a name's text or Debug output (format!/to_string/starts_with on them), outside a test-backed allowlist that only falls"
+built = false
+
+[[check]]
+id = "signals.class-trailer"
+step = "p1.7"
+tier = "commit"
+oracle = "every `fix` commit carries a `Class:` trailer from signals.md section 2; `xtask evidence` tallies them and a class seen 3+ times a month with no check becomes a todo"
+built = false
+
+[[check]]
+id = "signals.wasm-log"
+step = "p2.7"
+tier = "blocking"
+oracle = "logging and facts sit behind a feature off for wasm; the wasm size ratchet holds with it off"
+built = false

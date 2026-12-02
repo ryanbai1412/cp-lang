@@ -205,7 +205,6 @@ pub fn open(snapshot: Snapshot, args: &[String]) -> Session {
     }
 }
 
-/// The one argument that is neither a flag nor a flag's value.
 /// `d` as printed; under `--log diag` with the compiler line that made it.
 pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
     match (d.origin.as_deref(), crate::log::diag(args)) {
@@ -214,6 +213,7 @@ pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
     }
 }
 
+/// The one argument that is neither a flag nor a flag's value.
 pub fn file(args: &[String]) -> Option<&String> {
     positional(args).first().copied()
 }

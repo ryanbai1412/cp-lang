@@ -137,8 +137,8 @@ impl Diag {
         }
     }
 
-    /// [`cpl_diag::json::line`], with the layer, the file, the module, the refused feature and
-    /// `text`, the line `Display` prints.
+    /// [`cpl_diag::json::line`] as a `cpl-diag/1` record, with the layer, the file, the module,
+    /// the refused feature and `text`, the line `Display` prints.
     pub fn json(&self) -> String {
         let lines = cpl_diag::LineIndex::new(self.src.as_deref().unwrap_or(""));
         let refusal = match &self.kind {
@@ -147,6 +147,7 @@ impl Diag {
         };
         let (file, shown) = (self.at.as_ref().map(|a| a.file.as_str()), self.to_string());
         let own = [
+            ("schema", Some("cpl-diag/1")),
             ("stage", Some(self.stage.name())),
             ("file", file),
             ("module", self.module.as_deref()),

@@ -337,3 +337,42 @@ fn the_last_pass_dumped_is_the_optimized_ir() {
         opt.iter().map(|f| &f.item).collect::<Vec<_>>()
     );
 }
+
+/// A sink that wants every event changes no answer: the same IR after each pass, the same
+/// optimized program and the same output as a session that logs nothing (signals.md section 8).
+#[test]
+fn logging_every_event_changes_no_answer() {
+    use cpl_next_base::log::{Event, Level, Sink, Topic};
+    #[derive(Default)]
+    struct All(Mutex<usize>);
+    impl Sink for All {
+        fn on(&self, _: Topic, _: Level, _: Option<&str>) -> bool {
+            true
+        }
+        fn emit(&self, _: &Event<'_>) {
+            *self.0.lock().unwrap() += 1;
+        }
+    }
+    let src = "fn twice(n: Int) -> Int:\n    let a = n + n\n    a\nvar t = 0\nfor i in 0..3:\n    t += twice(i)\nprint(t)\n";
+    let snap = || Snapshot::new(World::Closed).with_file("p.cp", src);
+    let all = Arc::new(All::default());
+    let (plain, logged) = (Session::open(snap()), Session::logged(snap(), all.clone()));
+    let seen = |s: &Session| {
+        let passes = s.dump_passes("p.cp").unwrap_or_else(|_| panic!("builds"));
+        let ir: Vec<(&str, Vec<(String, String)>)> = (passes.iter())
+            .map(|(n, fs)| {
+                (
+                    *n,
+                    fs.iter()
+                        .map(|f| (f.item.clone(), f.text.clone()))
+                        .collect(),
+                )
+            })
+            .collect();
+        let ir = format!("{ir:?}");
+        let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+        (ir, out.ok())
+    };
+    assert_eq!(seen(&plain), seen(&logged));
+    assert!(*all.0.lock().unwrap() > 0, "the sink saw no event");
+}

@@ -64,6 +64,7 @@ fn a_diagnostic_is_its_code_place_and_feature() {
     let json = |src: &str| (diags(src).iter().map(|d| d.json())).collect::<Vec<_>>();
     let verdict = &json("print(1)\nlet x: Int = \"a\"\n")[0];
     for part in [
+        r#""schema":"cpl-diag/1""#,
         r#""code":"E0302""#,
         r#""file":"program""#,
         r#""line":2"#,

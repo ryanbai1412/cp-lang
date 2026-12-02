@@ -49,7 +49,12 @@ pub fn main(args: &[String]) {
     let session = crate::cmd::disk_session(args, path);
     // A program the front end rejects has no IR to show: its diagnostics, then where to look.
     let fail = |ds: std::sync::Arc<[cpl_next::Diag]>| -> ! {
-        ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
+        for d in ds.iter() {
+            match out.json {
+                true => println!("{}", d.json()),
+                false => println!("{}", cli::shown(d, args)),
+            }
+        }
         out.end(
             &[("diags", ds.len().to_string())],
             &rejected_next(path, &item),
@@ -173,10 +178,11 @@ fn changed(b: &str, n: &str) -> Vec<String> {
     out
 }
 
-/// Where a dump of a rejected program sends you: the checker's decisions and its answers.
+/// Where a dump of a rejected program sends you: the checker's decisions and its answers. A
+/// query key names its item by path, so `main` is `program.main`.
 fn rejected_next(path: &str, item: &str) -> String {
     format!(
-        "rejected before IR; see what the checker decided: cargo xtask run {path} --check --log check=debug@{item}, or its answers: cargo xtask query {path} body@{item}"
+        "rejected before IR; see what the checker decided: cargo xtask run {path} --check --log check=debug@{item}, or its answers: cargo xtask query {path} 'body@program.{item}'"
     )
 }
 
@@ -191,7 +197,10 @@ mod tests {
             next.contains("cargo xtask run a.cp --check --log check=debug@main"),
             "{next}"
         );
-        assert!(next.contains("cargo xtask query a.cp body@main"), "{next}");
+        assert!(
+            next.contains("cargo xtask query a.cp 'body@program.main'"),
+            "{next}"
+        );
     }
 
     #[test]
