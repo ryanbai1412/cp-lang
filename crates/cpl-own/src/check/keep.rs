@@ -12,7 +12,6 @@ use cpl_ty::ty::{FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cache;
-mod caps;
 mod fn_lends;
 mod holds;
 mod live;
@@ -75,8 +74,6 @@ pub(super) struct Keep<'a> {
     walks: Vec<live::Walk>,
     /// The places each lent value views, where its making shows them.
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
-    /// What each value's fns capture: it bounds the value's life but stays writable (R05.10.14).
-    caps: BTreeMap<Var, Srcs>,
     /// Where the body last read each place into a value, for the label of a write that ends
     /// what borrows it.
     read_at: BTreeMap<crate::check::conflicts::Pl, u32>,
@@ -129,7 +126,6 @@ impl<'a> Keep<'a> {
             pending: BTreeMap::new(),
             walks: Vec::new(),
             views: BTreeMap::new(),
-            caps: BTreeMap::new(),
             read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
             cells: BTreeSet::new(),
@@ -565,11 +561,6 @@ impl<'a> Keep<'a> {
             return Srcs::new();
         }
         match &e.kind {
-            // A fn value read from a parameter borrows what its closure captures, which outlives
-            // the call, not the parameter (R05.10.2); the caller sees it through the call's result.
-            EK::Copy(p) if matches!(e.ty, Ty::Fn(..) | Ty::Clo(_)) && self.param_root(p) => {
-                BTreeSet::from([Src::Static])
-            }
             // A parameter slot of a returned struct holds what the parameter holds.
             // A heap read of a parameter the caller lends is a lend of it: no silent copy (R05.3.5).
             EK::Copy(p) if self.lent_root(p) => self.view(p),
@@ -627,9 +618,7 @@ impl<'a> Keep<'a> {
                 } else if self.b.d.declares_lends(f) {
                     self.lent_by(&self.b.d.lends(f), args)
                 } else {
-                    let mut out = self.moved_in(&modes(self.b, t), args);
-                    out.extend(self.fn_caps(e));
-                    out
+                    self.moved_in(&modes(self.b, t), args)
                 }
             }
             EK::Int(_)
@@ -733,6 +722,17 @@ impl<'a> Keep<'a> {
         self.given(x)
     }
     /// What the `var` arguments of a call borrow, which its result may hold (R05.7.2).
+    fn moved_in(&self, ms: &[Mode], args: &[Arg<Ty>]) -> Srcs {
+        (args.iter().zip(ms))
+            .filter(|(_, m)| **m == Mode::Own)
+            .flat_map(|(a, _)| match a {
+                Arg::Value(x) => self.moved(x),
+                Arg::View(p) => self.view(p),
+                Arg::Lend(_) => Srcs::new(),
+            })
+            .filter(|s| *s != Src::Static)
+            .collect()
+    }
     /// The declaration whose signature a call to `t` follows: the fn, or the trait's method.
     fn decl(&self, t: &Target<Ty>) -> Option<FnId> {
         self.b.decl_of(t)

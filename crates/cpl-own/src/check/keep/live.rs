@@ -351,7 +351,6 @@ impl Keep<'_> {
         let srcs = self.value(e);
         if srcs.is_empty() {
             self.views.remove(&h);
-            self.caps.remove(&h);
             return;
         }
         let named: Vec<&Place<Ty>> = (uses.iter())
@@ -371,21 +370,7 @@ impl Keep<'_> {
                     .collect();
             }
         }
-        // What the result's fns capture bounds its life but stays writable (R05.10.14).
-        let mut caps = self.fn_caps(e);
-        for p in &named {
-            if let Some(c) = root(self.b, p).and_then(|r| self.caps.get(&r)) {
-                caps.extend(c.iter().copied());
-            }
-        }
-        v.retain(|q| {
-            !caps.iter().any(|s| {
-                matches!((s, q.var), (Src::Local(a), Var::Local(b)) if *a == b)
-                    || matches!((s, q.var), (Src::Global(a), Var::Global(b)) if *a == b)
-            })
-        });
         self.views.insert(h, v);
-        self.caps.insert(h, caps);
     }
     /// The variables named only within `ss`: a loop body's own, which no turn passes on.
     pub(super) fn scoped(&self, ss: &[&Vec<Stmt<Ty>>]) -> Vec<Var> {

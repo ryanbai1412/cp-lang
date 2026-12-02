@@ -96,25 +96,6 @@ impl<'a> Bodies<'a> {
         fed.get(&(g, k)).cloned().unwrap_or_default()
     }
     /// Global `g`'s binding facts.
-    /// Whether a value of type `t` can hold a fn value, whose captures it then borrows.
-    pub(crate) fn has_fn(&self, t: &Ty, depth: usize) -> bool {
-        if depth > 8 {
-            return false;
-        }
-        if let Ty::Fn(..) | Ty::Clo(_) = t {
-            return true;
-        }
-        if let Ty::Struct(s, args, _) = t {
-            return args.iter().any(|a| self.has_fn(a, depth + 1))
-                || (self.d.fields(*s).iter()).any(|(_, f)| self.has_fn(f, depth + 1));
-        }
-        if let Ty::Raw(x) | Ty::Lent(x) | Ty::Ref(x) | Ty::Mut(x) | Ty::Lends(x) | Ty::Field(x, _) =
-            t
-        {
-            return self.has_fn(x, depth + 1);
-        }
-        false
-    }
     pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {
         self.rows.get(g)
     }

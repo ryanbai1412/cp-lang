@@ -56,7 +56,7 @@ pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool> where T: Clon
         apply: (f, x, span) => if f: Flip(x.flipped.clone(), x.now.clone()) else: x.clone(),
         over: Monoid<Flip<T>>(
             Flip(k.id, k.id),
-            move (x, y) => Flip(k.op(x.now, y.now), k.op(x.flipped, y.flipped)),
+            (x, y) => Flip(k.op(x.now, y.now), k.op(x.flipped, y.flipped)),
         ),
     )
 
