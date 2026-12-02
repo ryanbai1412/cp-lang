@@ -716,11 +716,7 @@ impl<'a> Keep<'a> {
     }
     /// The declaration whose signature a call to `t` follows: the fn, or the trait's method.
     fn decl(&self, t: &Target<Ty>) -> Option<FnId> {
-        match t {
-            Target::Fn(r) => Some(r.decl),
-            Target::Trait { tr, method, .. } => self.b.d.trait_method(*tr, *method),
-            Target::Case | Target::Inst(_) | Target::Value(_) => None,
-        }
+        self.b.decl_of(t)
     }
     fn name(&self, v: Var) -> String {
         super::var_name(self.b, self.f, v)

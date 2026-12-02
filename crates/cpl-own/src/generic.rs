@@ -4,7 +4,7 @@
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape};
 use cpl_ir::ir::{Expr, Func, FuncKey, Target};
-use cpl_ty::ty::{CloRef, FnRef, Holds, Subst, Ty};
+use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct Bodies<'a> {
@@ -23,6 +23,14 @@ pub(crate) struct Bodies<'a> {
 }
 
 impl<'a> Bodies<'a> {
+    /// The declared fn `t` calls: a trait method's own declaration for a bound's call.
+    pub(crate) fn decl_of(&self, t: &Target<Ty>) -> Option<FnId> {
+        match t {
+            Target::Fn(r) => Some(r.decl),
+            Target::Trait { tr, method, .. } => self.d.trait_method(*tr, *method),
+            Target::Case | Target::Inst(_) | Target::Value(_) => None,
+        }
+    }
     pub fn new(
         d: &'a dyn Cx,
         log: cpl_base::log::Log<'a>,

@@ -4,7 +4,7 @@ use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, who
 use crate::generic::Bodies;
 use crate::shape::Shape;
 use cpl_base::msg::Msg;
-use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
+use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
 use std::collections::BTreeSet;
 
@@ -157,14 +157,14 @@ impl<'a> Moves<'a> {
                     self.arg(a, *site);
                 }
                 // A lender's cell and a `yields lends` walk's item are lent: using one moves nothing.
-                let lent_item = matches!(target, Target::Fn(r)
-                    if self.b.d.generator(r.decl) && self.b.d.declares_lends(r.decl));
+                let walk = (self.b.decl_of(target)).filter(|f| self.b.d.generator(*f));
+                let lent_item = walk.is_some_and(|f| self.b.d.declares_lends(f));
                 if *lend || lent_item {
                     self.lent.insert(*var);
                 }
                 let var = &Var::Local(*var);
                 // A generator's body runs per item; a place's (`with c in at(..)`) runs once.
-                if matches!(target, Target::Fn(r) if self.b.d.generator(r.decl)) {
+                if walk.is_some() {
                     self.lp(body, &[], Some(*var));
                 } else {
                     self.moved.remove(var);

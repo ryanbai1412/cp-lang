@@ -2135,17 +2135,16 @@ fn dfs_walk<V, G: Next<V>>(
     mut vis: [V]Bool,
     prune: ?(V -> Bool),
 ) -> yields Visit<V, G.Arc>:
-    let no_via: ?G.Arc = None
     for s in from:
         if vis[s]: continue
         vis[s] = true
-        yield Visit.Enter(s, no_via)
+        yield Visit.Enter(s, None)
         // the stacked vertices' arcs in one list, not one list each: frame k's unwalked
         // arcs are arcs[stk_i[k]..stk_end[k]], and frame k + 1's start at stk_end[k]
         var arcs: List<G.Arc> = []
         push_dfs_arcs(g, s, prune, mut arcs)
         var stk_v = [s]
-        var stk_via: List<?G.Arc> = [no_via]
+        var stk_via: List<?G.Arc> = [None]
         var stk_i = [0]
         var stk_end = [arcs.len]
         while stk_v.len > 0:

@@ -1500,7 +1500,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
     @free_form
-    fn min_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
+    fn min_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends(self, by) ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1522,7 +1522,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
     @free_form
-    fn max_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
+    fn max_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends(self, by) ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -2709,7 +2709,7 @@ pub fn iterate<T: Clone>(from: ?T, step: T -> ?T) -> yields T:
 /// order: left to right, ending `(last, None)`
 /// traps: never
 /// example: `[1, 2].with_next().collect() == [(1, Some(2)), (2, None)]`
-pub fn with_next<S: Seq<T>, T>(self: S) -> yields (T, ?T):
+pub fn with_next<S: Seq<T>, T>(self: S) -> yields lends(self) (T, ?T):
     var prev: ?T = None
     for x in self:
         if let p = prev: yield (p, Some(x))
