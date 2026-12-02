@@ -37,10 +37,10 @@ pub struct Deque<T>:
     /// traps: never
     /// example: `Deque.of([1, 2, 3]).to_list() == [1, 2, 3]`
     /// example: `var q = Deque.of([1, 2]); q.pop_front() == Some(1)`
-    pub fn of(xs: List<T>) -> Deque<T>:
+    pub fn of(xs: List<T>) -> Deque<T> where T: Clone:
         var q = Deque<T>.new()
         q.reserve(xs.len)
-        for x in xs: q.push(x)
+        for x in xs: q.push(x.clone())
         q
 
     /// Reserve capacity for at least `cap` elements without reallocating. \(O(1)\) when empty, \(O(\mathit{cap})\) otherwise.
@@ -227,7 +227,7 @@ pub struct Deque<T>:
     /// order: front to back; the places are `0..len`
     /// traps: never
     /// example: `Deque.of([7, 8]).items.collect() == [(0, 7), (1, 8)]`
-    @get pub fn items(self) -> yields (Int, T):
+    @get pub fn items(self) -> yields lends(self) (Int, T):
         for i in 0..n: yield (i, self.get(i))
 
     /// The `i`-th element from the front.
@@ -247,7 +247,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\)
     /// traps: when `i` is not in `0..len`
     /// example: `var q = Deque.of([7, 8]); q[0] = 9; q.to_list() == [9, 8]`
-    pub fn set(mut self, i: Int, x: T):
+    pub fn set(mut self, i: Int, var x: T):
         assert 0 <= i < n
         raw_take(mut buf, (head + i) & mask)
         raw_set(mut buf, (head + i) & mask, x)
@@ -259,8 +259,8 @@ pub struct Deque<T>:
     /// order: front to back; a new `List`, keyed from 0
     /// traps: never
     /// example: `var q = Deque.of([2]); q.push_front(1); q.to_list() == [1, 2]`
-    pub fn to_list(self) -> List<T>:
-        let out: List<T> = [self.get(i) for i in 0..n]
+    pub fn to_list(self) -> List<T> where T: Clone:
+        let out: List<T> = [self.get(i).clone() for i in 0..n]
         out
 
     /// Yield elements front to back without allocating.
@@ -272,7 +272,7 @@ pub struct Deque<T>:
     /// order: front to back
     /// traps: never
     /// example: `Deque.of([1, 2]).each().collect() == [1, 2]`
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         for i in 0..n: yield self.get(i)
 
     /// Yield elements back to front without allocating.
@@ -282,7 +282,7 @@ pub struct Deque<T>:
     /// order: back to front
     /// traps: never
     /// example: `Deque.of([1, 2]).each_rev().collect() == [2, 1]`
-    pub fn each_rev(self) -> yields T:
+    pub fn each_rev(self) -> yields lends T:
         var i = n
         while i > 0:
             i -= 1
@@ -340,7 +340,7 @@ pub struct LinkedList<T>:
     fn set_bwd(mut self, i: Int, j: Int):
         if flip: nx[i] = j else: pv[i] = j
 
-    fn node(mut self, x: T) -> Int:
+    fn node(mut self, var x: T) -> Int:
         val.push(x)
         nx.push(-1)
         pv.push(-1)
@@ -417,7 +417,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var l = LinkedList.of(1); l.push(2); l.each().collect() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         let k = self.node(x)
         if tail < 0:
             head = k
@@ -431,7 +431,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var l = LinkedList.of(1); l.push_front(0); l.each().collect() == [0, 1]`
-    pub fn push_front(mut self, x: T):
+    pub fn push_front(mut self, var x: T):
         let k = self.node(x)
         if head < 0:
             tail = k
@@ -530,7 +530,7 @@ pub struct LinkedList<T>:
     /// order: front to back
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).each().collect() == [1, 2]`
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         var u = head
         while u >= 0:
             yield val[u]
@@ -543,18 +543,18 @@ pub struct LinkedList<T>:
     /// order: back to front
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).each_rev().collect() == [2, 1]`
-    pub fn each_rev(self) -> yields T:
+    pub fn each_rev(self) -> yields lends T:
         var u = tail
         while u >= 0:
             yield val[u]
             u = self.bwd(u)
 
 impl Seq<T> for Deque<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.each(): yield x
 
 impl Bidir<T> for Deque<T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for x in self.each_rev(): yield x
 
 /// `[a, b]` where a `Deque` is wanted: the front is `a` (R01.8.8).
@@ -574,20 +574,20 @@ impl<T> Positional<T> for Deque<T>:
 impl<T> IndexGet<Int, T> for Deque<T>:
     fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Keyed<Int, T> for Deque<T>:
-    fn items(self) -> yields (Int, T):
+    fn items(self) -> yields lends(self) (Int, T):
         for i in 0..n: yield (i, self.get(i))
 impl<T> Indexed<Int, T> for Deque<T>:
     @get fn keys(self) -> Range<Int> = 0..self.len
 impl<T> IndexSet<Int, T> for Deque<T>:
-    fn set(mut self, k: Int, v: T):
+    fn set(mut self, k: Int, var v: T):
         self.set(k, v)
 
 impl Seq<T> for LinkedList<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.each(): yield x
 
 impl Bidir<T> for LinkedList<T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for x in self.each_rev(): yield x
 
 @test

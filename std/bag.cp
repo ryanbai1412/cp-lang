@@ -26,7 +26,7 @@ impl<K: Ord> Seq<K> for SortedBag<K>:
     /// order: ascending, each key `count` times
     /// traps: never
     /// example: `SortedBag.of([5, 2, 2]).each().collect() == [2, 2, 5]`
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         var s = self.edge(false)
         unchecked:
             while s >= 0:
@@ -621,7 +621,7 @@ pub struct SortedBag<K: Ord>:
     /// traps: never
     /// example: `[e.key for e in SortedBag.of([5, 2, 2]).entries()] == [2, 5]`
     /// example: `[e.count for e in SortedBag.of([5, 2, 2]).entries()] == [2, 1]`
-    pub fn entries(self) -> yields (key: K, count: Int):
+    pub fn entries(self) -> yields lends(self) (key: K, count: Int):
         var s = self.edge(false)
         unchecked:
             while s >= 0:
@@ -637,7 +637,7 @@ pub struct SortedBag<K: Ord>:
     /// order: descending key, one entry per distinct key
     /// traps: never
     /// example: `[e.key for e in SortedBag.of([5, 2, 2]).entries_rev()] == [5, 2]`
-    pub fn entries_rev(self) -> yields (key: K, count: Int):
+    pub fn entries_rev(self) -> yields lends(self) (key: K, count: Int):
         var s = self.edge(true)
         unchecked:
             while s >= 0:
@@ -651,7 +651,7 @@ pub struct SortedBag<K: Ord>:
     /// order: descending, each key `count` times
     /// traps: never
     /// example: `SortedBag.of([5, 2, 2]).each_rev().collect() == [5, 2, 2]`
-    pub fn each_rev(self) -> yields K:
+    pub fn each_rev(self) -> yields lends K:
         var s = self.edge(true)
         unchecked:
             while s >= 0:
@@ -1140,7 +1140,7 @@ impl<K: Ord> Seq<K> for SortedSet<K>:
     /// order: ascending
     /// traps: never
     /// example: `SortedSet.of([3, 1, 2]).each().collect() == [1, 2, 3]`
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         for (k, _) in bag.entries(): yield k
 
 /// An ordered set of unique keys `K` with order statistics (`rank`, `nth`),
@@ -1359,7 +1359,7 @@ pub struct SortedSet<K: Ord>:
     /// order: descending
     /// traps: never
     /// example: `SortedSet.of([3, 1, 2]).each_rev().collect() == [3, 2, 1]`
-    pub fn each_rev(self) -> yields K:
+    pub fn each_rev(self) -> yields lends K:
         for (k, _) in bag.entries_rev(): yield k
 
     /// Return all keys in ascending order as a `List<K>`.
@@ -1777,7 +1777,7 @@ pub struct SortedMap<K: Ord, V>:
     /// order: ascending key
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.items.collect() == [(1, "a"), (3, "c")]`
-    @get pub fn items(self) -> yields (K, V):
+    @get pub fn items(self) -> yields lends(self) (K, V):
         var s = ks.edge(false)
         unchecked:
             while s >= 0:
@@ -1791,7 +1791,7 @@ pub struct SortedMap<K: Ord, V>:
     /// order: descending key
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.each_rev().collect() == [(3, "c"), (1, "a")]`
-    pub fn each_rev(self) -> yields (K, V):
+    pub fn each_rev(self) -> yields lends(self) (K, V):
         var s = ks.edge(true)
         unchecked:
             while s >= 0:
@@ -1805,7 +1805,7 @@ pub struct SortedMap<K: Ord, V>:
     /// order: ascending key
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.keys.collect() == [1, 3]`
-    @get pub fn keys(self) -> yields K:
+    @get pub fn keys(self) -> yields lends K:
         for k in ks.entries(): yield k.key
 
     /// The map's values, in ascending order of their keys.
@@ -1815,7 +1815,7 @@ pub struct SortedMap<K: Ord, V>:
     /// order: ascending key
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.values.collect() == ["a", "c"]`
-    @get pub fn values(self) -> yields V:
+    @get pub fn values(self) -> yields lends V:
         var s = ks.edge(false)
         unchecked:
             while s >= 0:
@@ -1839,7 +1839,7 @@ impl<K: Ord, T> Seq<K> for AugSortedBag<K, T>:
     /// order: ascending, each key repeated by its count
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.each().collect() == [1, 3, 3]`
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         for (k, c) in bag.entries():
             for _ in 0..c: yield k
 
@@ -2142,7 +2142,7 @@ impl<K: Ord, T> Seq<K> for AugSortedSet<K, T>:
     /// order: ascending
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.each().collect() == [1, 3]`
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         for x in bag.each(): yield x
 
 pub struct AugSortedSet<K: Ord, T>:
@@ -2308,7 +2308,7 @@ impl Seq<Int> for BucketCount:
     /// order: ascending value, each value repeated by its count
     /// traps: never
     /// example: `var b = BucketCount(0..10); b.add(7, 2); b.add(3); b.each().collect() == [3, 7, 7]`
-    fn iter(self) -> yields Int:
+    fn iter(self) -> yields lends Int:
         for k in 0..blk.len:
             if blk[k] == 0: continue
             for i in k << sh..min((k + 1) << sh, cnt.len):
@@ -2872,7 +2872,7 @@ pub struct SortedRange<K: Ord>:
     /// order: ascending
     /// traps: never
     /// example: `SortedBag.of([1, 3, 3, 7]).range(2..).each().collect() == [3, 3, 7]`
-    pub fn each(self) -> yields K = bag.range_each(lo, hi, hi_inc)
+    pub fn each(self) -> yields lends K = bag.range_each(lo, hi, hi_inc)
 
     /// The keys in descending order, copies included.
     ///
@@ -2959,7 +2959,7 @@ impl Show for BucketCount:
         out
 
 impl Seq<K> for SortedRange<K: Ord>:
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         for x in self.each(): yield x
 
 impl Show for SortedRange<K: Ord + Show>:

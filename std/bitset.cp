@@ -14,7 +14,7 @@ impl<D> Seq<D> for Bitset<D>:
     /// order: increasing
     /// traps: never
     /// example: `domain D = 0..10; Bitset<D>.of([D(8), D(1)]).each().collect() == [D(1), D(8)]`
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         for k in 0..w.len:
             var x = w[k]
             while x != 0:
@@ -530,7 +530,7 @@ pub struct Bitset<D>:
     /// order: decreasing
     /// traps: never
     /// example: `domain D = 0..10; Bitset<D>.of([D(1), D(3), D(8)]).each_rev().collect() == [D(8), D(3), D(1)]`
-    pub fn each_rev(self) -> yields D:
+    pub fn each_rev(self) -> yields lends D:
         for k in (0..w.len).rev:
             var x = w[k]
             while x != U64(0):
@@ -569,7 +569,7 @@ impl Seq<Int> for DynBitset:
     /// order: increasing
     /// traps: never
     /// example: `var d = DynBitset(10); d.add(8); d.add(1); d.each().collect() == [1, 8]`
-    fn iter(self) -> yields Int:
+    fn iter(self) -> yields lends Int:
         for k in 0.._w.len:
             var x = _w[k]
             while x != U64(0):
@@ -907,7 +907,7 @@ pub struct DynBitset:
     /// order: decreasing
     /// traps: never
     /// example: `var d = DynBitset(10); d.add(8); d.add(1); d.each_rev().collect() == [8, 1]`
-    pub fn each_rev(self) -> yields Int:
+    pub fn each_rev(self) -> yields lends Int:
         for k in (0.._w.len).rev:
             var x = _w[k]
             while x != U64(0):
@@ -961,7 +961,7 @@ impl Seq<Int> for XorTrie:
     /// order: ascending value, each value repeated by its count
     /// traps: never
     /// example: `var t = XorTrie(3); t.add(5); t.add(1); t.add(5); t.xor_all(1); t.each().collect() == [0, 4, 4]`
-    fn iter(self) -> yields Int:
+    fn iter(self) -> yields lends Int:
         for k in 0.._cnt[0]: yield self.kth_xor(0, k)!
 
 /// Dynamic binary bitwise XOR trie multiset over non-negative `bits`-bit integers (default 60

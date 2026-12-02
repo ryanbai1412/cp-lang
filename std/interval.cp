@@ -15,7 +15,7 @@ impl<D: Ordered, T> Seq<(range: Range<D>, val: T)> for IntervalMap<D, T>:
     /// order: ascending positions
     /// traps: never
     /// example: `IntervalMap.from([1, 1, 2]).each().map(p => p.val).collect() == [1, 2]`
-    fn iter(self) -> yields (range: Range<D>, val: T):
+    fn iter(self) -> yields lends(self) (range: Range<D>, val: T):
         for (lo, seg) in segs.items:
             yield (range: D.nth(lo).l..D.nth(seg.hi - 1).r, val: seg.val)
 
@@ -202,7 +202,7 @@ pub struct IntervalMap<D: Ordered, T>:
     /// order: descending positions
     /// traps: never
     /// example: `IntervalMap.from([1, 1, 2]).each_rev().map(p => p.val).collect() == [2, 1]`
-    pub fn each_rev(self) -> yields (range: Range<D>, val: T):
+    pub fn each_rev(self) -> yields lends(self) (range: Range<D>, val: T):
         var pos = D.count
         while pos > 0:
             let (sl, seg) = segs.last_lt(pos)!
@@ -234,7 +234,7 @@ impl<D: Ordered> Seq<Range<D>> for IntervalSet<D>:
     /// order: ascending positions
     /// traps: never
     /// example: `var s = IntervalSet<0..10>(); s.add(6..7); s.add(1..3); s.each().collect() == [1..3, 6..7]`
-    fn iter(self) -> yields Range<D>:
+    fn iter(self) -> yields lends Range<D>:
         for (l, h) in segs.items: yield D.nth(l).l..D.nth(h - 1).r
 
 /// Dynamic union of disjoint maximal half-open intervals over domain `D` (KACTL
@@ -385,7 +385,7 @@ impl Seq<Range<Int>> for SparseIntervalSet:
     /// order: ascending coordinates
     /// traps: never
     /// example: `var s = SparseIntervalSet(); s.add(10..12); s.add(0..3); s.each().collect() == [0..3, 10..12]`
-    fn iter(self) -> yields Range<Int>:
+    fn iter(self) -> yields lends Range<Int>:
         for (l, h) in segs.items: yield l..h
 
 /// Dynamic union of disjoint half-open integer intervals `[lo, hi)` over unbounded `Int`
@@ -560,7 +560,7 @@ impl<T> Seq<(range: Range<Int>, val: T)> for SparseIntervalMap<T>:
     /// order: ascending coordinates
     /// traps: never
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.each().map(p => p.val).collect() == [0, 1, 0]`
-    fn iter(self) -> yields (range: Range<Int>, val: T):
+    fn iter(self) -> yields lends(self) (range: Range<Int>, val: T):
         for (s, seg) in segs.items: yield (range: s..seg.hi, val: seg.val)
 
 /// Interval partition map over unbounded `Int` coordinates `[lo, hi)` (ODT without coordinate compression).
@@ -698,7 +698,7 @@ pub struct SparseIntervalMap<T>:
     /// order: descending coordinates
     /// traps: never
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.each_rev().map(p => p.range).collect() == [5..10, 3..5, 0..3]`
-    pub fn each_rev(self) -> yields (range: Range<Int>, val: T):
+    pub fn each_rev(self) -> yields lends(self) (range: Range<Int>, val: T):
         let all = [(s, seg) for (s, seg) in segs.items]
         for k in (0..all.len).rev: yield (range: all[k].0..all[k].1.hi, val: all[k].1.val)
 

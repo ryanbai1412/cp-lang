@@ -33,7 +33,7 @@ pub struct List<T>:
         check_key(lo <= i and i < hi)
         raw_get(buf, i)
 
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i)
 
     /// Room for `k` elements without another move of the ones held.
@@ -72,7 +72,7 @@ pub struct List<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var xs = ["a", "b"]; xs.replace(0, "c") == "a" and xs == ["c", "b"]`
-    pub fn replace(mut self, i: Int, x: T) -> T:
+    pub fn replace(mut self, i: Int, var x: T) -> T:
         check_key(0 <= i and i < hi)
         let old = raw_take(mut buf, i)
         raw_set(mut buf, i, x)
@@ -154,7 +154,7 @@ pub struct Array<D: Domain, T>:
         check_key(lo <= i.ord and i.ord < hi)
         raw_get(buf, i.ord)
 
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i)
 
 impl<D: Domain, T> Window for Array<D, T>:
@@ -199,7 +199,7 @@ pub struct Str:
     pub fn get(self, i: Int) -> Char:
         chars.get(i)
 
-    pub fn each(self) -> yields Char:
+    pub fn each(self) -> yields lends Char:
         for c in chars: yield c
 
     pub fn push(mut self, c: Char):
@@ -339,7 +339,7 @@ impl IndexMut<Int, Char> for Str:
         lend mut self.chars.buf[i]
 impl IndexedMut<Int, Char> for Str
 impl<D: Domain, T> Keyed<D, T> for Array<D, T>:
-    fn items(self) -> yields (D, T):
+    fn items(self) -> yields lends(self) (D, T):
         for i in self.lo..self.hi: yield (D.nth(i), raw_get(self.buf, i))
 impl<D: Domain, T> Positional<T> for Array<D, T>:
     fn nth(self, k: Int) -> lends T = self.get(D.nth(self.lo + k))

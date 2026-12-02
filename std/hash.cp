@@ -145,7 +145,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
         table = List.filled(if table.len == 0: 8 else: 2 * table.len, None)
         for d in 0..ks.len: table[self.slot(ks[d])] = Some(d)
 
-    fn put(mut self, k: K, v: V) -> Int:
+    fn put(mut self, var k: K, var v: V) -> Int:
         if 2 * (ks.len + 1) > table.len: self.grow()
         let i = self.slot(k)
         if let d = table[i]:
@@ -164,7 +164,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
     pub fn get(self, k: K) -> lends ?V:
         let d = self.find(k)
         if d == None: return None
-        Some(vs[d!])
+        vs[d!]
 
     /// Remove `k`, giving its value, or None when it was absent.
     ///
@@ -200,7 +200,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
     /// cost: \(O(n)\)
     /// traps: never
     /// example: `var h = HashMap<Int, Int>(); h[1] = 10; h[2] = 20; h.items.collect().sorted() == [(1, 10), (2, 20)]`
-    @get pub fn items(self) -> yields (K, V):
+    @get pub fn items(self) -> yields lends(self) (K, V):
         for d in 0..ks.len: yield (ks[d], vs[d])
 
     /// Each key, in no defined order.
@@ -208,7 +208,7 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
     /// cost: \(O(n)\)
     /// traps: never
     /// example: `var h = HashMap<Int, Int>(); h[2] = 0; h[1] = 0; h.keys.collect().sorted() == [1, 2]`
-    @get pub fn keys(self) -> yields K:
+    @get pub fn keys(self) -> yields lends K:
         for k in ks: yield k
 
     /// Each value, in no defined order.
@@ -216,25 +216,25 @@ impl<K: Hash + Eq, V> HashMap<K, V>:
     /// cost: \(O(n)\)
     /// traps: never
     /// example: `var h = HashMap<Int, Int>(); h[1] = 5; h.values.collect() == [5]`
-    @get pub fn values(self) -> yields V:
+    @get pub fn values(self) -> yields lends V:
         for v in vs: yield v
 
 impl<K: Hash + Eq, V> Contains<K> for HashMap<K, V>:
     fn contains(self, k: K) -> Bool = self.find(k) != None
 
-impl<K: Hash + Eq, V: Default> IndexMut<K, V> for HashMap<K, V>:
+impl<K: Hash + Eq + Clone, V: Default> IndexMut<K, V> for HashMap<K, V>:
     fn at(mut self, k: K) -> lends mut V:
-        let d = self.find(k) ?? self.put(k, V.default())
+        let d = self.find(k) ?? self.put(k.clone(), V.default())
         lend mut self.vs[d]
 
-impl<K: Hash + Eq, V> IndexSet<K, V> for HashMap<K, V>:
-    fn set(mut self, k: K, v: V):
-        let _ = self.put(k, v)
+impl<K: Hash + Eq + Clone, V> IndexSet<K, V> for HashMap<K, V>:
+    fn set(mut self, k: K, var v: V):
+        let _ = self.put(k.clone(), v)
 
 /// The table `@memo(map)` keeps (R06.4.1).
-impl<K: Hash + Eq, V> MemoTable<K, V> for HashMap<K, V>:
+impl<K: Hash + Eq + Clone, V> MemoTable<K, V> for HashMap<K, V>:
     fn get(self, k: K) -> ?V = self.get(k)
-    fn set(mut self, k: K, v: V):
+    fn set(mut self, k: K, var v: V):
         self[k] = v
 
 impl<K: Hash + Eq, V: Eq> Eq for HashMap<K, V>:
@@ -250,11 +250,11 @@ impl<K: Hash + Eq, V: Eq> Eq for HashMap<K, V>:
 ///
 /// cost: \(O(n)\) expected
 /// example: `HashMap([(1, 2), (3, 4), (1, 5)])[1] == 5`
-impl<K: Hash + Eq, V> Into<HashMap<K, V>> for List<(K, V)>:
+impl<K: Hash + Eq + Clone, V: Clone> Into<HashMap<K, V>> for List<(K, V)>:
     fn into(self) -> HashMap<K, V>:
         var m = HashMap<K, V>()
         m.reserve(self.len)
-        for (k, v) in self: let _ = m.put(k, v)
+        for (k, v) in self: let _ = m.put(k.clone(), v.clone())
         m
 
 /// A hash set of `T` whatever the program observes: C++ `unordered_set`, Python `set`, Rust
@@ -297,7 +297,7 @@ impl<T: Hash + Eq> HashSet<T>:
     /// cost: \(O(1)\) expected
     /// traps: never
     /// example: `var s = HashSet<Int>(); s.insert(3) and not s.insert(3)`
-    pub fn insert(mut self, x: T) -> Bool:
+    pub fn insert(mut self, var x: T) -> Bool:
         let n = m.len
         let _ = m.put(x, ())
         m.len > n
@@ -321,7 +321,7 @@ impl<T: Hash + Eq> HashSet<T>:
     /// cost: \(O(n)\)
     /// traps: never
     /// example: `var s = HashSet<Int>(); s.insert(2); s.insert(1); s.items.collect().sorted() == [1, 2]`
-    @get pub fn items(self) -> yields T:
+    @get pub fn items(self) -> yields lends T:
         for x in m.ks: yield x
 
 impl<T: Hash + Eq> Contains<T> for HashSet<T>:
@@ -339,11 +339,11 @@ impl<T: Hash + Eq> Eq for HashSet<T>:
 ///
 /// cost: \(O(n)\) expected
 /// example: `HashSet([3, 1, 3]).len == 2`
-impl<T: Hash + Eq> Into<HashSet<T>> for List<T>:
+impl<T: Hash + Eq + Clone> Into<HashSet<T>> for List<T>:
     fn into(self) -> HashSet<T>:
         var s = HashSet<T>()
         s.m.reserve(self.len)
-        for x in self: let _ = s.m.put(x, ())
+        for x in self: let _ = s.m.put(x.clone(), ())
         s
 
 @test

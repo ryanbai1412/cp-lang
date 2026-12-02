@@ -14,7 +14,7 @@ impl<B: Domain> Seq<B> for Subset<B>:
     /// order: increasing in `B`'s order (increasing bit index)
     /// traps: never
     /// example: `domain B = 0..4; [b for b in Subset<B>.single(B(3)).with(B(1))] == [B(1), B(3)]`
-    fn iter(self) -> yields B:
+    fn iter(self) -> yields lends B:
         var m = bits
         while m != U64(0):
             yield B.nth(ctz(m))
@@ -137,7 +137,7 @@ pub struct Subset<B>(var bits: U64):
     /// order: increasing in `B`'s order (increasing bit index)
     /// traps: never
     /// example: `domain B = 0..4; Subset<B>.single(B(3)).with(B(1)).items.collect() == [B(1), B(3)]`
-    @get pub fn items(self) -> yields B:
+    @get pub fn items(self) -> yields lends B:
         var m = bits
         while m != U64(0):
             yield B.nth(ctz(m))

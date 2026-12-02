@@ -103,7 +103,7 @@ impl<S: Versioned<D, T>, D: Domain, T> Seq<T> for VersionWithin<S, D, T>:
     /// order: ascending `D` order
     /// traps: when `store` did not make this version
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); let v = t.set(t.base, 1, 7); v.within(t).each().collect() == [1, 7, 3]`
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for i in D: yield store.get(v, i)
 
 /// One version of a `Versioned` store read through it, from `v.within(store)`. It lends the store,
@@ -130,7 +130,7 @@ pub struct VersionWithin<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<
     /// order: ascending `D` order
     /// traps: when `store` did not make this version
     /// example: `var p = PersistentArray(a: [4, 5]); [(i, x) for (i, x) in p.base.within(p).items] == [(0, 4), (1, 5)]`
-    @get pub fn items(self) -> yields (D, T):
+    @get pub fn items(self) -> yields lends(self) (D, T):
         for i in D: yield (i, store.get(v, i))
 
 /// Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
@@ -901,7 +901,7 @@ impl<D> Seq<D> for PMultisetWithin<D>:
     /// order: ascending `D` order, each element repeated by its count
     /// traps: never
     /// example: `var ar = PArena<PMultiset<0..10>>(); let s = PMultiset<0..10>.empty().with(mut ar, 7).with(mut ar, 2).with(mut ar, 7); s.within(ar).each().collect() == [2, 7, 7]`
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         var stack = [(node: set, lo: 0, hi: D.count)]
         while let top = stack.pop():
             if top.node._len == 0: continue

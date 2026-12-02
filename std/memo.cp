@@ -12,4 +12,4 @@ pub trait MemoTable<K, V>:
     /// The result kept for `k`, or `None` before `set` keeps one.
     fn get(self, k: K) -> ?V
     /// Keeps `v` as the result for `k`.
-    fn set(mut self, k: K, v: V)
+    fn set(mut self, k: K, var v: V)

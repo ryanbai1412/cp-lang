@@ -338,7 +338,7 @@ pub struct DsuOf<V, T>:
     /// order: by representative, increasing positions of `V`
     /// traps: never
     /// example: `var d = DsuOf<0..3, Int>(init: v => v + 1, join: (x, y) => x + y); d.unite(2, 0); d.values.collect() == [2, 4]`
-    @get pub fn values(self) -> yields T:
+    @get pub fn values(self) -> yields lends T:
         for v in V:
             unchecked:
                 if p[v.ord] < 0: yield val[v]
@@ -1178,7 +1178,7 @@ pub struct PersistentDsuWithin<V>(ar: PArena<DsuNode<V>>, dsu: PersistentDsu<V>)
     /// order: increasing position
     /// traps: never
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar).unite(mut ar, 0, 2); d.within(ar).items.collect() == [(0, 0), (1, 1), (2, 0)]`
-    @get pub fn items(self) -> yields (V, V):
+    @get pub fn items(self) -> yields lends(self) (V, V):
         for v in V: yield (v, dsu.find(ar, v))
 
 impl Show for PersistentDsuWithin<V: Show>:

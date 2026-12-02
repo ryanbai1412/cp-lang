@@ -1269,7 +1269,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
     /// order: positions `0..len`
     /// traps: never
     /// example: `var s = SeqFold<Int, Int>(+, [1, 2, 3], act: Action<Int, Int>.of(add, +)); s.apply(0..2, 10); s.reverse(0..3); s.items.collect() == [3, 12, 11]`
-    @get pub fn items(self) -> yields T:
+    @get pub fn items(self) -> yields lends T:
         var out: List<T> = []
         self.emit(root, None, false, mut out)
         for x in out: yield x

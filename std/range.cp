@@ -253,7 +253,7 @@ pub struct RingRange<D>():
     /// order: ring order from `start`, wrapping past the last position
     /// traps: never
     /// example: `[1, 2, 3].ring.span(2, 2).each().collect() == [2, 0]`
-    pub fn each(self) -> yields D:
+    pub fn each(self) -> yields lends D:
         for k in self.keys: yield k
 
     /// \(O(1)\). The first position.
@@ -276,7 +276,7 @@ pub struct RingRange<D>():
     /// order: ring order from `start`
     /// traps: never
     /// example: `[1, 2, 3].ring.span(2, 2).keys.collect() == [2, 0]`
-    @get pub fn keys(self) -> yields D:
+    @get pub fn keys(self) -> yields lends D:
         for k in 0..n: yield D.nth((at!.ord + k) % D.count)
 
 impl<D: Domain> Contains<D> for RingRange<D>:

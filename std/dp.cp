@@ -557,7 +557,7 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
     /// order: increasing node index
     /// traps: never
     /// example: `var p = MongePath([0, 1, 2], (a, b) => (b - a) * (b - a)); p.next(); p.next(); p.items.collect() == [(0, 0), (1, 1), (2, 2)]`
-    @get pub fn items(self) -> yields (Int, K) where K: Zero:
+    @get pub fn items(self) -> yields lends(self) (Int, K) where K: Zero:
         for i in 0..self.len: yield (i, self.val(i))
 
 fn smawk_rec(rows: List<Int>, cols: List<Int>, f: (Int, Int) -> Int, mut at: List<Int>):
@@ -717,7 +717,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// order: the order they were added, so slope order
     /// traps: never
     /// example: `var h = MonotoneHull<Int>(min); h.add(Line(2, 0), tag: 1); h.add(Line(-1, 3), tag: 2); h.items.collect() == [(Line(2, 0), 1), (Line(-1, 3), 2)]`
-    @get pub fn items(self) -> yields (Line, P):
+    @get pub fn items(self) -> yields lends(self) (Line, P):
         let s = self.sign()
         for i in 0..ks.len: yield (Line(s * ks[i], s * ms[i]), tags[i])
 
@@ -741,7 +741,7 @@ impl Seq<Line> for LineContainer:
     /// order: ascending slope
     /// traps: never
     /// example: `var c = LineContainer(min); c.add(Line(-1, 4)); c.add(Line(1, 0)); c.each().collect() == [Line(-1, 4), Line(1, 0)]`
-    fn iter(self) -> yields Line:
+    fn iter(self) -> yields lends Line:
         // In-order is ascending stored slope; `min` stores negated lines, so it walks back.
         var order: List<Int> = []
         var stack: List<Int> = []

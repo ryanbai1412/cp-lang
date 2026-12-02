@@ -2032,7 +2032,7 @@ pub struct Matching<L, R>:
     /// order: increasing `l`
     /// traps: never
     /// example: `var m = Matching<0..2, 0..2>(); m.add(0, 1); m.add(1, 0); m.augment_all(); m.items.collect() == [(0, 1), (1, 0)]`
-    @get pub fn items(self) -> yields (L, R):
+    @get pub fn items(self) -> yields lends(self) (L, R):
         for l in L:
             if let r = mate_of[l]: yield (l, r)
 

@@ -135,7 +135,7 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
     /// order: push order, oldest first
     /// traps: never
     /// example: `var w = Window(+); w.push(1); w.push(2); w.push(3); w.pop(1); w.push(4); w.items.collect() == [2, 3, 4]`
-    @get pub fn items(self) -> yields T:
+    @get pub fn items(self) -> yields lends T:
         for i in head..olds.len: yield olds[i]
         for x in q: yield x
 

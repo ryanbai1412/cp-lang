@@ -70,18 +70,18 @@ impl<V: Domain + Read> Read for Perm<V>:
         Perm<V>.known(if ok: p else: [V] v => v)
 
 impl<V: Domain> Seq<V> for Perm<V>:
-    fn iter(self) -> yields V:
+    fn iter(self) -> yields lends V:
         for v in V: yield self.p[v]
 
 impl<V: Domain> Bidir<V> for Perm<V>:
-    fn iter_rev(self) -> yields V:
+    fn iter_rev(self) -> yields lends V:
         for v in V.rev: yield self.p[v]
 
 impl<V: Domain> Sized for Perm<V>:
     @get fn len(self) -> Int = V.count
 
 impl<V: Domain> Keyed<V, V> for Perm<V>:
-    fn items(self) -> yields (V, V):
+    fn items(self) -> yields lends(self) (V, V):
         for v in V: yield (v, self.p[v])
 
 impl<V: Domain> Positional<V> for Perm<V>:
@@ -156,7 +156,7 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// ties: `[(1, 'a'), (1, 'b')].first == Some((1, 'a'))`
 /// traps: never
 /// example: `[4, 5].first == Some(4)`
-@get pub fn first<S: Seq<T>, T>(self: S) -> ?T:
+@get pub fn first<S: Seq<T>, T>(self: S) -> lends(self) ?T:
     for x in self: return Some(x)
     None
 
@@ -170,7 +170,7 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// traps: never
 /// example: `[4, 5].last == Some(5)`
 @lint(peek_then_pop, from: "let x = self.last!\nself.pop()", to: "let x = self.pop()!")
-@get pub fn last<S: Bidir<T>, T>(self: S) -> ?T:
+@get pub fn last<S: Bidir<T>, T>(self: S) -> lends(self) ?T:
     for x in self.iter_rev(): return Some(x)
     None
 
@@ -183,7 +183,7 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// example: `[1, 4, 2, 5].rfind(x => x % 2 == 0) == Some(2)`
 @lint(sentinel_scalar, from: "var x = -1\nfor i in self:\n    if c:\n        x = i", to: "let x = self.rfind(i => c)", holes: "c")
 @lint(sentinel_scalar, from: "var x: Int = -1\nfor i in self:\n    if c:\n        x = i", to: "let x: ?Int = self.rfind(i => c)", holes: "c")
-pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> ?T:
+pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> lends(self) ?T:
     for x in self.rev:
         if p(x): return Some(x)
     None
@@ -306,7 +306,7 @@ fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool)
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
 @lint(argsort_loop, from: "[(xs[i], i) for i in self].sorted()", to: "self.sorted(by: i => xs[i])", holes: "xs")
 @lint(argsort_loop, from: "for i in self:\n    p.push((xs[i], i))\nlet s = p.sorted()", to: "let s = self.sorted(by: i => xs[i])", holes: "xs, p")
-pub fn sorted<S: Seq<T>, T, K: Ord>(self: S; by: T -> lends K = x => x) -> List<T>:
+pub fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> lends K = x => x) -> List<T>:
     var out: List<T> = self.collect()
     sort(mut out, by:)
     out
@@ -911,7 +911,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// order: increasing index, so increasing value
     /// traps: never
     /// example: `let (domain C, xs) = compress([30, 10, 30]); [v for (_, v) in xs.items] == [10, 30]`
-    @get pub fn items(self) -> yields (D, T):
+    @get pub fn items(self) -> yields lends(self) (D, T):
         for i in D: yield (i, vals[i])
 
     /// The index of `val`, which must be one of the compressed values.
@@ -1295,14 +1295,14 @@ pub trait Seq<T>:
     /// Walks the sequence from its start.
     @lint(index_only_loop, from: "for i in 0..self.len:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
     @lint(index_only_loop, from: "for i in self.indices:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
-    fn iter(self) -> yields T
+    fn iter(self) -> yields lends T
     /// The sequence's elements from its start: `iter`, unless the type writes its own walk.
     ///
     /// cost: what `iter` costs
     /// empty: `Heap<Int>().each().collect() == []`
     /// traps: never
     /// example: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`
-    fn each(self) -> yields T:
+    fn each(self) -> yields lends T:
         for x in self.iter(): yield x
     /// Sum of all elements (`T.zero` when empty), on any `Seq` of a type with `+`; `of:` maps each
     /// element first (`xs.sum(of: x => x * x)`). \(O(n)\).
@@ -1368,7 +1368,7 @@ pub trait Seq<T>:
     @lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
     @lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
     @lint(sort_for_extreme, from: "self.sorted(by: by).first!", to: "self.min(by: by)!")
-    fn min<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> ?T:
+    fn min<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?T:
         let last = ties == Ties.Last
         var best: ?T = None
         for x in self:
@@ -1397,7 +1397,7 @@ pub trait Seq<T>:
     @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
     @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
     @lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
-    fn max<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> ?T:
+    fn max<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?T:
         let last = ties == Ties.Last
         var best: ?T = None
         for x in self:
@@ -1640,7 +1640,7 @@ pub trait Seq<T>:
     @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
     @lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
     @free_form
-    fn find(self, p: T -> Bool) -> ?T:
+    fn find(self, p: T -> Bool) -> lends(self) ?T:
         for x in self:
             if p(x): return Some(x)
         None
@@ -1683,14 +1683,14 @@ pub trait Seq<T>:
     run: () -> ()
 
 impl Seq<T> for Gen<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self: yield x
 
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
 pub trait Keyed<D, T>: Seq<T>:
     /// Walks `(key, x)` in walk order.
-    fn items(self) -> yields (D, T)
+    fn items(self) -> yields lends(self) (D, T)
 
 /// A sequence with an \(O(1)\) length (R07.3.3). `domain V = xs` has `xs.len` positions
 /// (R04.2.29).
@@ -1712,15 +1712,15 @@ pub fn len<S: Sized>(s: S) -> Int = s.len
 /// A `Seq` that can also walk from its end, which is what `.rev` needs.
 pub trait Bidir<T>: Seq<T>:
     /// Walks the sequence from its end.
-    fn iter_rev(self) -> yields T
+    fn iter_rev(self) -> yields lends T
 
 
 impl Seq<T> for List<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self: yield x
 
 impl Bidir<T> for List<T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         var i = self.len - 1
         while i >= 0:
             yield self[i]
@@ -1730,26 +1730,26 @@ impl Sized for List<T>:
     @get fn len(self) -> Int = self.len
 
 impl Keyed<Int, T> for List<T>:
-    fn items(self) -> yields (Int, T):
+    fn items(self) -> yields lends(self) (Int, T):
         for i in 0..self.len: yield (i, self[i])
 
 impl Seq<D> for Range<D>:
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         for x in self: yield x
 
 impl Bidir<D> for Range<D>:
-    fn iter_rev(self) -> yields D:
+    fn iter_rev(self) -> yields lends D:
         for x in self.rev: yield x
 
 impl Sized for Range<D>:
     @get fn len(self) -> Int = self.len
 
 impl Seq<Char> for Str:
-    fn iter(self) -> yields Char:
+    fn iter(self) -> yields lends Char:
         for c in self: yield c
 
 impl Bidir<Char> for Str:
-    fn iter_rev(self) -> yields Char:
+    fn iter_rev(self) -> yields lends Char:
         var i = self.len - 1
         while i >= 0:
             yield self[i]
@@ -1759,15 +1759,15 @@ impl Sized for Str:
     @get fn len(self) -> Int = self.len
 
 impl Keyed<Int, Char> for Str:
-    fn items(self) -> yields (Int, Char):
+    fn items(self) -> yields lends(self) (Int, Char):
         for i in 0..self.len: yield (i, self[i])
 
 impl Seq<T> for [D]T:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self: yield x
 
 impl Bidir<T> for [D]T:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for v in D.rev: yield self[v]
 
 impl Sized for [D]T:
@@ -1781,17 +1781,17 @@ impl<D: Domain> Sized for D:
 /// `a.scan(+).min()` is the least running total and `inversions(a.scan(+))` counts its
 /// inversions.
 impl<D: Ordered, T> Seq<T> for Prefix<D, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for v in D:
             yield self.through(v)
 
 impl<D: Ordered, T> Keyed<D, T> for Prefix<D, T>:
-    fn items(self) -> yields (D, T):
+    fn items(self) -> yields lends(self) (D, T):
         for v in D:
             yield (v, self.through(v))
 
 impl<D: Ordered, T> Bidir<T> for Prefix<D, T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for v in D.rev:
             yield self.through(v)
 
@@ -1828,7 +1828,7 @@ pub trait IndexedMut<K, T>: Indexed<K, T> + IndexMut<K, T>
 /// its values need no default (spec 12, W8).
 @operator("[]=")
 pub trait IndexSet<K, T>:
-    fn set(mut self, k: K, v: T)
+    fn set(mut self, k: K, var v: T)
 
 /// A keyed, sized, two-way sequence read in \(O(1)\) at any key; `take`/`drop` give a slice.
 @role(indexed)
@@ -1866,17 +1866,17 @@ pub struct Filtered<S, T>(
 )
 
 impl Seq<T> for Filtered<S: Seq<T>, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in src:
             if p(x): yield x
 
 impl Keyed<D, T> for Filtered<S: Keyed<D, T>, T>:
-    fn items(self) -> yields (D, T):
+    fn items(self) -> yields lends(self) (D, T):
         for (k, x) in src.items:
             if p(x): yield (k, x)
 
 impl Bidir<T> for Filtered<S: Bidir<T>, T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for x in src.rev:
             if p(x): yield x
 
@@ -1892,18 +1892,18 @@ pub struct Mapped<S, T, U>(
 )
 
 impl Seq<U> for Mapped<S: Seq<T>, T, U>:
-    fn iter(self) -> yields U:
+    fn iter(self) -> yields lends U:
         for x in src: yield f(x)
 
 impl Keyed<D, U> for Mapped<S: Keyed<D, T>, T, U>:
-    fn items(self) -> yields (D, U):
+    fn items(self) -> yields lends(self) (D, U):
         for (k, x) in src.items: yield (k, f(x))
 
 impl Sized for Mapped<S: Sized, T, U>:
     @get fn len(self) -> Int = src.len
 
 impl Bidir<U> for Mapped<S: Bidir<T>, T, U>:
-    fn iter_rev(self) -> yields U:
+    fn iter_rev(self) -> yields lends U:
         for x in src.rev: yield f(x)
 
 impl Positional<U> for Mapped<S: Indexed<D, T>, T, U>:
@@ -1934,7 +1934,7 @@ pub struct Zipped<A, B, T, U>(
 fn shorter(a: Int, b: Int) -> Int = if a < b: a else: b
 
 impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
-    fn iter(self) -> yields (T, U):
+    fn iter(self) -> yields lends(self) (T, U):
         var i = 0
         for x in first:
             if i == second.len: return
@@ -1942,7 +1942,7 @@ impl Seq<(T, U)> for Zipped<A: Seq<T>, B: Positional<U>, T, U>:
             i += 1
 
 impl Keyed<D, (T, U)> for Zipped<A: Keyed<D, T>, B: Positional<U>, T, U>:
-    fn items(self) -> yields (D, (T, U)):
+    fn items(self) -> yields lends(self) (D, (T, U)):
         var i = 0
         for (k, x) in first.items:
             if i == second.len: return
@@ -1956,7 +1956,7 @@ impl Positional<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
     fn nth(self, k: Int) -> lends(self) (T, U) = (first.nth(k), second.nth(k))
 
 impl Bidir<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
-    fn iter_rev(self) -> yields (T, U):
+    fn iter_rev(self) -> yields lends(self) (T, U):
         for k in (0..shorter(first.len, second.len)).rev: yield (first.nth(k), second.nth(k))
 
 impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
@@ -2038,11 +2038,11 @@ impl Positional<T> for Rev<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> T = self.src.nth(self.src.len - 1 - k)
 
 impl Seq<T> for Rev<S: Bidir<T>>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.src.iter_rev(): yield x
 
 impl Bidir<T> for Rev<S: Bidir<T>>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for x in self.src: yield x
 
 impl Sized for Rev<S: Sized>:
@@ -2057,7 +2057,7 @@ impl Keyed<D, T> for Rev<S: Indexed<D, T>>:
     /// order: decreasing key
     /// traps: never
     /// example: `[5, 6, 7].rev.items.collect() == [(2, 7), (1, 6), (0, 5)]`
-    fn items(self) -> yields (D, T):
+    fn items(self) -> yields lends(self) (D, T):
         let s = self.src
         for k in s.keys.rev: yield (k, s[k])
 
@@ -2072,18 +2072,18 @@ pub struct Items<S>(
 )
 
 impl Seq<(D, T)> for Items<S: Keyed<D, T>>:
-    fn iter(self) -> yields (D, T):
+    fn iter(self) -> yields lends(self) (D, T):
         for (k, x) in src.items(): yield (k, x)
 
 impl Sized for Items<S: Sized>:
     @get fn len(self) -> Int = src.len
 
 impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn items(self) -> yields (D, (D, T)):
+    fn items(self) -> yields lends(self) (D, (D, T)):
         for (k, x) in src.items: yield (k, (k, x))
 
 impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
-    fn iter_rev(self) -> yields (D, T):
+    fn iter_rev(self) -> yields lends(self) (D, T):
         for k in src.keys.rev: yield (k, src.at(k))
 
 impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
@@ -2187,7 +2187,7 @@ pub fn take_last<S: Indexed>(self: S, k: Len) -> lends Slice<S> = piece(
 pub fn nth<S: Indexed<D, T>, D: Domain, T>(self: S, k: Int) -> T = self.at(self.keys.nth(k))
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Slice<S>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for i in self.lo..self.hi: yield self.src.nth(i)
 
 impl<S: Indexed<K, T>, K: Domain, T> Sized for Slice<S>:
@@ -2202,11 +2202,11 @@ impl<S: Indexed<K, T>, K: Domain, T> Keyed<K, T> for Slice<S>:
     /// order: increasing key
     /// traps: never
     /// example: `[5, 6, 7][1..].items.collect() == [(1, 6), (2, 7)]`
-    fn items(self) -> yields (K, T):
+    fn items(self) -> yields lends(self) (K, T):
         for i in self.lo..self.hi: yield (self.src.keys.nth(i), self.src.nth(i))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Slice<S>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for i in (self.lo..self.hi).rev: yield self.src.nth(i)
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Slice<S>:
@@ -2264,18 +2264,18 @@ pub struct Row<R, C, T>(
 @index fn row<R: Domain, C: Domain, T>(self: [R, C]T, r: R) -> lends Row<R, C, T> = Row(self, r)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Row<R, C, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for c in C: yield self.src[self.r, c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Row<R, C, T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for c in self.keys.rev: yield self.src[self.r, c]
 
 impl<R: Domain, C: Domain, T> Sized for Row<R, C, T>:
     @get fn len(self) -> Int = C.count
 
 impl<R: Domain, C: Domain, T> Keyed<C, T> for Row<R, C, T>:
-    fn items(self) -> yields (C, T):
+    fn items(self) -> yields lends(self) (C, T):
         for c in C: yield (c, self.src[self.r, c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Row<R, C, T>:
@@ -2310,18 +2310,18 @@ pub struct Col<R, C, T>(
 ) -> Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
 
 impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for r in R: yield self.src[r, self.c]
 
 impl<R: Domain, C: Domain, T> Bidir<T> for Col<R, C, T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for r in self.keys.rev: yield self.src[r, self.c]
 
 impl<R: Domain, C: Domain, T> Sized for Col<R, C, T>:
     @get fn len(self) -> Int = R.count
 
 impl<R: Domain, C: Domain, T> Keyed<R, T> for Col<R, C, T>:
-    fn items(self) -> yields (R, T):
+    fn items(self) -> yields lends(self) (R, T):
         for r in R: yield (r, self.src[r, self.c])
 
 impl<R: Domain, C: Domain, T> Positional<T> for Col<R, C, T>:
@@ -2346,7 +2346,7 @@ pub struct Rect<R, C, T>(
     Rect(self, k._0, k._1)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Rect<R, C, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for r in self.rs:
             for c in self.cs: yield self.src[r, c]
 
@@ -2354,7 +2354,7 @@ impl<R: Domain, C: Domain, T> Sized for Rect<R, C, T>:
     @get fn len(self) -> Int = self.rs.len * self.cs.len
 
 impl<R: Domain, C: Domain, T> Keyed<(R, C), T> for Rect<R, C, T>:
-    fn items(self) -> yields ((R, C), T):
+    fn items(self) -> yields lends(self) ((R, C), T):
         for r in self.rs:
             for c in self.cs: yield ((r, c), self.src[r, c])
 
@@ -2373,18 +2373,18 @@ pub struct Rebased<S>(pub src: S):
     domain Idx = 0..src.len
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Rebased<S>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.src: yield x
 
 impl<S: Sized> Sized for Rebased<S>:
     @get fn len(self) -> Int = self.src.len
 
 impl<S: Indexed<K, T>, K: Domain, T> Keyed<Idx, T> for Rebased<S>:
-    fn items(self) -> yields (Idx, T):
+    fn items(self) -> yields lends(self) (Idx, T):
         for i in Idx.all: yield (i, self.src.nth(i.ord))
 
 impl<S: Indexed<K, T>, K: Domain, T> Bidir<T> for Rebased<S>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         for x in self.src.rev: yield x
 
 impl<S: Indexed<K, T>, K: Domain, T> Positional<T> for Rebased<S>:
@@ -2449,7 +2449,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// order: increasing position in `src`
     /// traps: never
     /// example: `[3, 1, 2, 4, 5].step(2).each().collect() == [3, 2, 5]`
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         for j in 0..self.len: yield self.nth(j)
 
     /// \(O(1)\). The element `j` steps into the walk: `src`'s element `from + j * k`.
@@ -2528,8 +2528,8 @@ pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T:
 /// order: input order; the container the context expects, else a `List`
 /// traps: never
 /// example: `(1..4).map(x => x * x).collect() == [1, 4, 9]`
-pub fn collect<S: Seq<T>, T>(self: S) -> List<T>:
-    let out: List<T> = [x for x in self]
+pub fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>:
+    let out: List<T> = [x.clone() for x in self]
     out
 
 /// `self` with keys attached, so it is `Keyed`: walking it still gives values, `.items`
@@ -2559,11 +2559,11 @@ pub fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> lends KeyedBy<S, T, K> = K
 pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
 
 impl<S: Seq<T>, I: Positional<K>, T, K> Seq<T> for Keys<S, I, T, K>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in src: yield x
 
 impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
-    fn items(self) -> yields (K, T):
+    fn items(self) -> yields lends(self) (K, T):
         var j = 0
         for x in src:
             yield (keys.nth(j), x)
@@ -2573,11 +2573,11 @@ impl<S: Seq<T>, I: Positional<K>, T, K> Keyed<K, T> for Keys<S, I, T, K>:
 pub struct KeyedBy<S: Seq<T>, T, K>(pub src: S, by: T -> K)
 
 impl<S: Seq<T>, T, K> Seq<T> for KeyedBy<S, T, K>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in src: yield x
 
 impl<S: Seq<T>, T, K> Keyed<K, T> for KeyedBy<S, T, K>:
-    fn items(self) -> yields (K, T):
+    fn items(self) -> yields lends(self) (K, T):
         for x in src: yield (by(x), x)
 
 /// \(O(1)\) per step. Yield leading elements while `keep(x)` holds, stopping at the first failure.
@@ -3463,7 +3463,7 @@ pub struct OnlineLis<T>(strict: Bool = true):
     /// order: increasing push index
     /// traps: never
     /// example: `var t = OnlineLis<Int>(); for x in [3, 1, 2]: t.push(x); t.items.collect() == [(1, 1), (2, 2)]`
-    @get pub fn items(self) -> yields (Int, T):
+    @get pub fn items(self) -> yields lends(self) (Int, T):
         for i in self.reconstruct(): yield (i, vals[i])
 
     /// \(O(1)\). Reset all state.
@@ -3584,7 +3584,7 @@ pub struct MonoStack<D, T>(keep_smaller: Bool = true, strict: Bool = true):
     /// order: push order, bottom to top
     /// traps: never
     /// example: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.push(1, 3); s.push(2, 4); s.items.collect() == [(0, 5), (2, 4)]`
-    @get pub fn items(self) -> yields (D, T):
+    @get pub fn items(self) -> yields lends(self) (D, T):
         for j in 0..idx.len: yield (idx[j], vals[j])
 
     /// \(O(1)\). Empty the stack and rollback log.
@@ -4417,11 +4417,11 @@ pub struct RingWindows<D, T>(
 )
 
 impl Seq<RingSlice<D, T>> for RingWindows<D, T>:
-    fn iter(self) -> yields RingSlice<D, T>:
+    fn iter(self) -> yields lends RingSlice<D, T>:
         for i in D: yield RingSlice<D, T>(rr: src.span(i, k))
 
 impl Bidir<RingSlice<D, T>> for RingWindows<D, T>:
-    fn iter_rev(self) -> yields RingSlice<D, T>:
+    fn iter_rev(self) -> yields lends RingSlice<D, T>:
         for j in (0..D.count).rev: yield RingSlice<D, T>(rr: src.span(D.nth(j), k))
 
 impl Sized for RingWindows<D, T>:
@@ -4436,7 +4436,7 @@ impl<D, T> Seq<D> for RingSlice<D, T>:
     /// order: ring order from `start`, wrapping past the last position
     /// traps: never
     /// example: `[1, 2, 3].ring.windows(2).last!.each().collect() == [2, 0]`
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         for k in rr.keys: yield k
 
 pub struct RingSlice<D, T>():
@@ -4483,7 +4483,7 @@ pub struct RingSlice<D, T>():
     /// order: ring order from `start`
     /// traps: never
     /// example: `[1, 2, 3].ring.windows(2).first!.keys.collect() == [0, 1]`
-    @get pub fn keys(self) -> yields D:
+    @get pub fn keys(self) -> yields lends D:
         for k in rr.keys: yield k
 
 /// The non-empty ranges whose every element is strictly below both elements just outside it
@@ -4742,11 +4742,11 @@ impl Show for Rect<R, C, T: Show>:
         out.push('\n')
 
 impl<S: Positional<T>, T> Seq<T> for Stepped<S, T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for j in 0..self.len: yield self.nth(j)
 
 impl<S: Positional<T>, T> Bidir<T> for Stepped<S, T>:
-    fn iter_rev(self) -> yields T:
+    fn iter_rev(self) -> yields lends T:
         var j = self.len
         while j > 0:
             j -= 1
@@ -4812,14 +4812,14 @@ impl<K: Hash + Eq, V> IndexGet<K, V> for HashMap<K, V>:
         self.get(k)!
 
 impl<K: Hash + Eq, V> Seq<(K, V)> for HashMap<K, V>:
-    fn iter(self) -> yields (K, V):
+    fn iter(self) -> yields lends(self) (K, V):
         for p in self.items: yield p
 
 impl<K: Hash + Eq, V> Sized for HashMap<K, V>:
     @get fn len(self) -> Int = self.len
 
 impl<T: Hash + Eq> Seq<T> for HashSet<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.items: yield x
 
 impl<T: Hash + Eq> Sized for HashSet<T>:

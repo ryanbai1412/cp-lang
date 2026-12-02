@@ -23,7 +23,7 @@ impl<D> Seq<D> for Marks<D>:
     /// order: ascending position in `D`
     /// traps: never
     /// example: `var m = Marks<0..5>(); m.add(3); m.add(1); m.each().collect() == [1, 3]`
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         for v in D:
             if stamp[v] == gen: yield v
 
@@ -145,7 +145,7 @@ pub struct MarkMap<D, T>:
     /// order: ascending position in `D`
     /// traps: never
     /// example: `var m = MarkMap<0..5, Int>(0); m.set(3, 7); m.set(1, 9); m.items.collect() == [(1, 9), (3, 7)]`
-    @get pub fn items(self) -> yields (D, T):
+    @get pub fn items(self) -> yields lends(self) (D, T):
         for v in D:
             if stamp[v] == gen: yield (v, vals[v])
 
@@ -208,7 +208,7 @@ impl<K: Hash + Eq> Seq<K> for Interner<K>:
     /// order: id order, `key(0)` first, so it never depends on hash order
     /// traps: never
     /// example: `var t = Interner<Str>(); t.id("b"); t.id("a"); t.id("b"); t.each().collect() == ["b", "a"]`
-    fn iter(self) -> yields K:
+    fn iter(self) -> yields lends K:
         for k in keys: yield k
 
 /// Online value-to-id interner assigning contiguous `0..len` IDs to distinct keys `K`.
@@ -304,7 +304,7 @@ impl<D> Seq<D> for SparseSet<D>:
     /// order: dense order (insertion order adjusted by removals, as above)
     /// traps: never
     /// example: `var s = SparseSet<0..5>(); s.add(2); s.add(0); s.add(4); s.each().collect() == [2, 0, 4]`
-    fn iter(self) -> yields D:
+    fn iter(self) -> yields lends D:
         for i in 0.._len: yield dense[i]
 
 /// Briggs-Torczon sparse set over domain `D`.
@@ -432,7 +432,7 @@ pub struct Arena<T>:
     /// order: by handle, `0` first; freed slots are skipped
     /// traps: never
     /// example: `var a = Arena<Str>(); a.alloc("p"); a.alloc("q"); a.items.collect() == [(Id<Str>(0), "p"), (Id<Str>(1), "q")]`
-    @get pub fn items(self) -> yields (Id<T>, T):
+    @get pub fn items(self) -> yields lends(self) (Id<T>, T):
         for i in 0.._xs.len:
             if _dead.len == 0 or not _dead[i]: yield (Id(i), _xs[i])
 

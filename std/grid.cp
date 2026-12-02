@@ -311,7 +311,7 @@ pub struct GridRows<R, C, T>(g: [R, C]T):
     /// order: by `R`
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.rows.each().count() == 2`
-    pub fn each(self) -> yields Row<R, C, T>:
+    pub fn each(self) -> yields lends Row<R, C, T>:
         for r in R: yield g[r]
 
 /// The columns of a grid, made by `g.cols`; lends the grid.
@@ -330,15 +330,15 @@ pub struct GridCols<R, C, T>(g: [R, C]T):
     /// order: by `C`
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let g: [R, C]Int = 1; g.cols.each().count() == 3`
-    pub fn each(self) -> yields Slice<Col<R, C, T>>:
+    pub fn each(self) -> yields lends Slice<Col<R, C, T>>:
         for c in C: yield g[.., c]
 
 impl<R: Domain, C: Domain, T> Seq<Row<R, C, T>> for GridRows<R, C, T>:
-    fn iter(self) -> yields Row<R, C, T>:
+    fn iter(self) -> yields lends Row<R, C, T>:
         for r in R: yield self.g[r]
 
 impl<R: Domain, C: Domain, T> Bidir<Row<R, C, T>> for GridRows<R, C, T>:
-    fn iter_rev(self) -> yields Row<R, C, T>:
+    fn iter_rev(self) -> yields lends Row<R, C, T>:
         for r in self.keys.rev: yield self.g[r]
 
 impl<R: Domain, C: Domain, T> Sized for GridRows<R, C, T>:
@@ -350,7 +350,7 @@ impl<R: Domain, C: Domain, T> Sized for GridRows<R, C, T>:
     @get fn len(self) -> Int = R.count
 
 impl<R: Domain, C: Domain, T> Keyed<R, Row<R, C, T>> for GridRows<R, C, T>:
-    fn items(self) -> yields (R, Row<R, C, T>):
+    fn items(self) -> yields lends(self) (R, Row<R, C, T>):
         for r in R: yield (r, self.g[r])
 
 impl<R: Domain, C: Domain, T> Positional<Row<R, C, T>> for GridRows<R, C, T>:
@@ -371,11 +371,11 @@ impl<R: Domain, C: Domain, T> Indexed<R, Row<R, C, T>> for GridRows<R, C, T>:
     @get fn keys(self) -> Range<R> = R
 
 impl<R: Domain, C: Domain, T> Seq<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
-    fn iter(self) -> yields Slice<Col<R, C, T>>:
+    fn iter(self) -> yields lends Slice<Col<R, C, T>>:
         for c in C: yield self.g[.., c]
 
 impl<R: Domain, C: Domain, T> Bidir<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
-    fn iter_rev(self) -> yields Slice<Col<R, C, T>>:
+    fn iter_rev(self) -> yields lends Slice<Col<R, C, T>>:
         for c in self.keys.rev: yield self.g[.., c]
 
 impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
@@ -387,7 +387,7 @@ impl<R: Domain, C: Domain, T> Sized for GridCols<R, C, T>:
     @get fn len(self) -> Int = C.count
 
 impl<R: Domain, C: Domain, T> Keyed<C, Slice<Col<R, C, T>>> for GridCols<R, C, T>:
-    fn items(self) -> yields (C, Slice<Col<R, C, T>>):
+    fn items(self) -> yields lends(self) (C, Slice<Col<R, C, T>>):
         for c in C: yield (c, self.g[.., c])
 
 impl<R: Domain, C: Domain, T> Positional<Slice<Col<R, C, T>>> for GridCols<R, C, T>:

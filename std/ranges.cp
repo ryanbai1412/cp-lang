@@ -41,7 +41,7 @@ pub struct Range<D: Domain>:
     @get pub fn rev(self) -> Range<D>:
         Range(hi, lo, -by)
 
-    pub fn each(self) -> yields D:
+    pub fn each(self) -> yields lends D:
         if by != 0:
             var k = lo
             while k != hi:
@@ -167,7 +167,7 @@ pub struct WideRange<T: Wide>:
         let (a, b, k) = walk_of(self)
         if k == 0: self else: WideRange(T.narrow(b), T.narrow(a), true, -k)
 
-    pub fn each(self) -> yields T:
+    pub fn each(self) -> yields lends T:
         let (a, b, k) = walk_of(self)
         if k != 0:
             var x = a
@@ -199,7 +199,7 @@ fn walk_of<T: Wide>(r: WideRange<T>) -> (I128, I128, Int):
         (a, a + n * I128(k), k)
 
 impl<T: Wide> Seq<T> for WideRange<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for x in self.each(): yield x
 impl<T: Wide> Sized for WideRange<T>:
     @get fn len(self) -> Int = self.len
@@ -239,7 +239,7 @@ impl<D: Domain> Clone for Range<D>:
 
 /// A range is keyed by its own values, so `(2..5)[3] == 3`, and has no source to lend (R07.2.15).
 impl<D: Domain> Keyed<D, D> for Range<D>:
-    fn items(self) -> yields (D, D):
+    fn items(self) -> yields lends(self) (D, D):
         for x in self: yield (x, x)
 impl<D: Domain> Positional<D> for Range<D>:
     fn nth(self, k: Int) -> D:

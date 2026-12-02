@@ -838,7 +838,7 @@ pub struct Palindromes(pub odd: List<Len>, even: List<Len>, first: Int = 0):
     /// order: increasing position
     /// traps: never
     /// example: `manacher("abba").items.collect() == [(0, (odd: 1, even: 0)), (1, (odd: 1, even: 0)), (2, (odd: 1, even: 2)), (3, (odd: 1, even: 0))]`
-    @get pub fn items(self) -> yields (Int, (odd: Int, even: Int)):
+    @get pub fn items(self) -> yields lends(self) (Int, (odd: Int, even: Int)):
         for i in 0..odd.len: yield (i, (odd: odd[i], even: even[i]))
 
     /// The length of the longest odd-length palindrome centred on the element at key `i` of the
@@ -1119,7 +1119,7 @@ impl<T: Ord> Seq<Int> for SuffixArray<T>:
     /// order: increasing rank, so the suffixes in sorted order
     /// traps: never
     /// example: `SuffixArray.new("banana").each().collect() == [5, 3, 1, 0, 4, 2]`
-    fn iter(self) -> yields Int:
+    fn iter(self) -> yields lends Int:
         for i in sa: yield i
 
 /// Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries. \(O(n)\) SA-IS +
@@ -2832,7 +2832,7 @@ pub struct Trie<A>:
     /// order: lexicographic in `A` order, a word before its extensions (`kth` order)
     /// traps: never
     /// example: `var t = Trie<Char>(); t.add("b"); t.add("ab"); t.add("a"); t.each().collect() == [['a'], ['a', 'b'], ['b']]`
-    pub fn each(self) -> yields List<A>:
+    pub fn each(self) -> yields lends List<A>:
         var stack: List<(node: Int, word: List<A>)> = [(node: 0, word: [])]
         while let top = stack.pop():
             if pass[top.node] == 0: continue

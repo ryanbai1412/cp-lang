@@ -86,7 +86,7 @@ pub struct FlatMap<V: Clone>:
         used = 0
         for i in 0..old_s.len:
             if old_s[i] == 1:
-                self.set(old_k[i], old_v[i])
+                self.set(old_k[i], old_v[i].clone())
 
     /// Look up `k`, returning `None` if absent.
     ///
@@ -109,7 +109,7 @@ pub struct FlatMap<V: Clone>:
     /// cost: \(O(1)\) expected amortized
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(1, 5); m.set(1, 6); m.get(1) == Some(6)`
-    pub fn set(mut self, k: Int, v: V):
+    pub fn set(mut self, k: Int, var v: V):
         if (used + 1) * 10 >= state.len * 7:
             let next_cap = if live * 4 < state.len: state.len else: state.len * 2
             self.rehash(next_cap)
@@ -199,7 +199,7 @@ pub struct FlatMap<V: Clone>:
     /// order: unspecified slot order, the same as `keys` and `values` while unchanged
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(2, 20); m.set(1, 10); m.items.sorted() == [(1, 10), (2, 20)]`
-    @get pub fn items(self) -> yields (Int, V):
+    @get pub fn items(self) -> yields lends(self) (Int, V):
         for i in 0..state.len:
             if state[i] == 1: yield (ks[i], vs[i])
 
@@ -210,7 +210,7 @@ pub struct FlatMap<V: Clone>:
     /// order: unspecified slot order, the same as `items`
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(2, 20); m.set(1, 10); m.keys.sorted() == [1, 2]`
-    @get pub fn keys(self) -> yields Int:
+    @get pub fn keys(self) -> yields lends Int:
         for i in 0..state.len:
             if state[i] == 1: yield ks[i]
 
@@ -221,7 +221,7 @@ pub struct FlatMap<V: Clone>:
     /// order: unspecified slot order, the same as `items`
     /// traps: never
     /// example: `var m = FlatMap(0); m.set(2, 20); m.set(1, 10); m.values.sorted() == [10, 20]`
-    @get pub fn values(self) -> yields V:
+    @get pub fn values(self) -> yields lends V:
         for i in 0..state.len:
             if state[i] == 1: yield vs[i]
 
@@ -274,7 +274,7 @@ impl<V: Clone> Contains<Int> for FlatMap<V>:
 /// Invariant: no stored entry equals `init`. A write that leaves a key at `init` (`add`, `set`,
 /// `absorb`) removes it, so `len` is the number of keys whose value differs from `init` and
 /// `contains(k)` is `get(k) != init`.
-pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
+pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
     _len: Int
     var m: HashMap<K, V>
     init: V
@@ -342,7 +342,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of(['a']); c['a'] = 4; c['a'] == 4`
     /// example: `var c = Counter.of(['a']); c['a'] = 0; c.contains('a') == false`
-    pub fn set(mut self, k: K, v: V) where V: Eq:
+    pub fn set(mut self, k: K, var v: V) where V: Eq:
         if v == init:
             m.remove(k)
             return
@@ -460,7 +460,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// order: unspecified hash order, the same as `keys` and `values` while unchanged
     /// traps: never
     /// example: `Counter.of([2, 1, 2]).items.sorted() == [(1, 1), (2, 2)]`
-    @get pub fn items(self) -> yields (K, V):
+    @get pub fn items(self) -> yields lends(self) (K, V):
         for (k, v) in m.items: yield (k, v)
 
     /// The keys, one per distinct element.
@@ -470,7 +470,7 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// order: unspecified hash order, the same as `items`
     /// traps: never
     /// example: `Counter.of([2, 1, 2]).keys.sorted() == [1, 2]`
-    @get pub fn keys(self) -> yields K:
+    @get pub fn keys(self) -> yields lends K:
         for (k, _) in m.items: yield k
 
     /// The counts, one per key.
@@ -480,14 +480,14 @@ pub struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>:
     /// order: unspecified hash order, the same as `items`
     /// traps: never
     /// example: `Counter.of([2, 1, 2]).values.sorted() == [1, 2]`
-    @get pub fn values(self) -> yields V:
+    @get pub fn values(self) -> yields lends V:
         for (_, v) in m.items: yield v
 
 /// `c[k]`: the count of `k`, `init` when absent, read without inserting.
-impl<K: Hash + Eq, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
     fn at(self, k: K) -> lends V = self.get(k)
 
-impl<K: Hash + Eq, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.
     ///
     /// cost: \(O(1)\) expected
@@ -595,7 +595,7 @@ pub fn tally<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> Counte
 
 /// `push(x)` adds 1 to `x`'s count and `pop(x)` takes 1 away, so `len` is the number of distinct
 /// values in the window.
-impl Track<K> for Counter<K: Hash + Eq, Int>:
+impl Track<K> for Counter<K: Hash + Eq + Clone, Int>:
     fn push(mut self, x: K):
         self.add(x, 1)
     fn pop(mut self, x: K):
@@ -607,7 +607,7 @@ fn tally_counts_each_key():
     assert t[3] == 3 and t[1] == 1 and t[2] == 0
 
 /// A Counter prints `k=v` in key order on both engines, not in hash order: \(O(n \log n)\).
-impl Show for Counter<K: Hash + Eq + Ord + Show, V: Add + Eq + Default + Show>:
+impl Show for Counter<K: Hash + Eq + Clone + Ord + Show, V: Add + Eq + Default + Show>:
     fn show(c):
         var out = ""
         for (k, v) in c.items.sorted(by: e => e.0):

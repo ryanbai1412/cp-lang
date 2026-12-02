@@ -98,7 +98,7 @@ impl<K: Ord, V> OrdTree<K, V>:
             return self.rot_left(t)
         t
 
-    fn node(mut self, k: K, v: V) -> Int:
+    fn node(mut self, var k: K, var v: V) -> Int:
         n += 1
         if let i = free.pop():
             keys[i] = k
@@ -114,7 +114,7 @@ impl<K: Ord, V> OrdTree<K, V>:
         height.push(1)
         keys.len - 1
 
-    fn ins(mut self, t: Int, k: K, v: V) -> Int:
+    fn ins(mut self, t: Int, var k: K, var v: V) -> Int:
         if t < 0: return self.node(k, v)
         if k < keys[t]:
             let c = self.ins(left[t], k, v)
@@ -128,7 +128,7 @@ impl<K: Ord, V> OrdTree<K, V>:
         self.balance(t)
 
     /// Sets `k`'s value to `v`, adding `k` when it is absent.
-    fn put(mut self, k: K, v: V):
+    fn put(mut self, var k: K, var v: V):
         let r = self.ins(root, k, v)
         root = r
 
@@ -253,7 +253,7 @@ impl<T> Set<T>:
 
 impl<T: Ord> Set<T>:
     /// Adds `x`; whether it was new.
-    pub fn insert(mut self, x: T) -> Bool:
+    pub fn insert(mut self, var x: T) -> Bool:
         if t.find(x) >= 0: return false
         t.put(x, ())
         true
@@ -267,7 +267,7 @@ impl<T: Ord> Set<T>:
         t.drop(x)
 
     /// Adds `x` when `on`, else removes it.
-    pub fn set(mut self, x: T, on: Bool):
+    pub fn set(mut self, var x: T, on: Bool):
         if on: t.put(x, ()) else: t.drop(x)
 
     pub fn first_ge(self, x: T) -> ?T:
@@ -297,7 +297,7 @@ impl<T: Ord> Contains<T> for Set<T>:
     fn contains(self, x: T) -> Bool = t.find(x) >= 0
 
 impl<T> Seq<T> for Set<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for i in t.nodes(): yield t.keys[i]
 
 impl<T> Sized for Set<T>:
@@ -329,15 +329,15 @@ impl<K, V> Map<K, V>:
         t.clear()
 
     /// The entries in key order.
-    @get pub fn items(self) -> yields (K, V):
+    @get pub fn items(self) -> yields lends(self) (K, V):
         for i in t.nodes(): yield (t.keys[i], t.vals[i]!)
 
     /// The keys in order.
-    @get pub fn keys(self) -> yields K:
+    @get pub fn keys(self) -> yields lends K:
         for i in t.nodes(): yield t.keys[i]
 
     /// The values in key order.
-    @get pub fn values(self) -> yields V:
+    @get pub fn values(self) -> yields lends V:
         for i in t.nodes(): yield t.vals[i]!
 
 impl<K: Ord, V> Map<K, V>:
@@ -386,20 +386,20 @@ impl<K: Ord, V> IndexGet<K, V> for Map<K, V>:
         check_key(i >= 0)
         t.vals[i]!
 
-impl<K: Ord, V: Default> IndexMut<K, V> for Map<K, V>:
+impl<K: Ord + Clone, V: Default> IndexMut<K, V> for Map<K, V>:
     fn at(mut self, k: K) -> lends mut V:
         var i = t.find(k)
         if i < 0:
-            t.put(k, V.default())
+            t.put(k.clone(), V.default())
             i = t.find(k)
         lend mut self.t.vals[i]!
 
-impl<K: Ord, V> IndexSet<K, V> for Map<K, V>:
-    fn set(mut self, k: K, v: V):
-        t.put(k, v)
+impl<K: Ord + Clone, V> IndexSet<K, V> for Map<K, V>:
+    fn set(mut self, k: K, var v: V):
+        t.put(k.clone(), v)
 
 impl<K, V> Seq<(K, V)> for Map<K, V>:
-    fn iter(self) -> yields (K, V):
+    fn iter(self) -> yields lends(self) (K, V):
         for i in t.nodes(): yield (t.keys[i], t.vals[i]!)
 
 impl<K, V> Sized for Map<K, V>:

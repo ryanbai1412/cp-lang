@@ -1208,7 +1208,7 @@ pub struct Paths<V, W, A>:
     /// order: settling order (the `order` list), so distances never decrease for `bfs`, `bfs01`, `dial`, `dijkstra` and `fixed_cost_paths`; for `bellman_ford` each vertex comes after its parent
     /// traps: never
     /// example: `domain V = 0..3; let g: [V]List<V> = [[1], [2], []]; bfs(g, from: [V(0)]).iter().collect() == [(v: 0, d: 0), (v: 1, d: 1), (v: 2, d: 2)]`
-    pub fn iter(self) -> yields (v: V, d: W):
+    pub fn iter(self) -> yields lends(self) (v: V, d: W):
         for v in order:
             yield (v:, d: dist[v]!)
 

@@ -16,7 +16,7 @@ use std.seq.{Seq}
 use std.hash.{Hash, HashMap}
 
 impl<T: Ord> Seq<T> for Heap<T>:
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         var rest = self.copied()
         for x in rest.drain(): yield x
 
@@ -250,7 +250,7 @@ impl<T: Ord> Seq<T> for ErasableHeap<T>:
     /// order: ascending key order, the order `pop` would return them; removed copies are skipped
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(3); h.push(1); h.push(2); h.remove(2); h.each().collect() == [1, 3]`
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         var rest = self.copied()
         while let x = rest.pop(): yield x
 
@@ -369,7 +369,7 @@ impl<D: Domain, K: Ord> Seq<(D, K)> for IndexedHeap<D, K>:
     /// order: ascending key order, the order `pop` would return them; equal keys in no promised order
     /// traps: never
     /// example: `domain V = 0..4; var h: IndexedHeap<V, Int> = IndexedHeap(); h.set(V(2), 5); h.set(V(0), 9); h.each().collect() == [(V(2), 5), (V(0), 9)]`
-    fn iter(self) -> yields (D, K):
+    fn iter(self) -> yields lends(self) (D, K):
         var rest = self.copied()
         while let e = rest.pop(): yield e
 
@@ -567,7 +567,7 @@ impl<T: Ord> Seq<T> for MinMaxHeap<T>:
     /// order: ascending key order, the order `pop_first` would return them
     /// traps: never
     /// example: `let h = MinMaxHeap.of([2, 7, 4]); h.each().collect() == [2, 4, 7] and h.len == 3`
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         var rest = self.copied()
         while let x = rest.pop_first(): yield x
 
@@ -777,7 +777,7 @@ impl<T: Ord> Seq<T> for MeldHeap<T>:
     /// order: ascending key order, the order `pop` would return them
     /// traps: never
     /// example: `let h = MeldHeap.of([3, 1, 2]); h.each().collect() == [1, 2, 3] and h.len == 3`
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         var pool = self._pool.emptied()
         var h = pool.adopt(self._pool, self._h)
         for x in pool.drain(mut h): yield x
@@ -1340,7 +1340,7 @@ impl<T: Ord> Seq<T> for MaxHeap<T>:
     /// order: largest first, the order `pop` would return them; equal elements in no promised order
     /// traps: never
     /// example: `let h = MaxHeap.of([1, 3, 2]); h.each().collect() == [3, 2, 1] and h.len == 3`
-    fn iter(self) -> yields T:
+    fn iter(self) -> yields lends T:
         for d in self.h.each(): yield d.x
 
 /// `Heap<T>(by: desc)` under its own name: pops the largest first, with the same operations and

@@ -634,7 +634,7 @@ pub struct OnlineHull:
     /// order: counter-clockwise, starting at the least `(x, y)`
     /// traps: never
     /// example: `var h = OnlineHull(); h.add(Pt(0, 4)); h.add(Pt(4, 0)); h.add(Pt(0, 0)); h.iter().collect() == [Pt(0, 0), Pt(4, 0), Pt(0, 4)]`
-    pub fn iter(self) -> yields Pt:
+    pub fn iter(self) -> yields lends Pt:
         if not up.at.is_empty:
             let (l0, l1) = (flip_y(lo.first_pt()), flip_y(lo.last_pt()))
             for q in lo.walk(): yield flip_y(q)
@@ -2775,7 +2775,7 @@ impl Seq<Int> for PointSet:
     /// order: increasing index
     /// traps: never
     /// example: `var s = PointSet.of([Pt(1, 1), Pt(2, 5), Pt(3, 3)]); s.remove(1); s.each().collect() == [0, 2]`
-    fn iter(self) -> yields Int:
+    fn iter(self) -> yields lends Int:
         for i in 0..alive.len:
             if alive[i]: yield i
 

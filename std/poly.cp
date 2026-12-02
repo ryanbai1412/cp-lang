@@ -830,7 +830,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// order: increasing degree
     /// traps: never
     /// example: `Poly<Int>([1, 0, 3]).items.collect() == [(0, 1), (1, 0), (2, 3)]`
-    @get pub fn items(self) -> yields (Int, T):
+    @get pub fn items(self) -> yields lends(self) (Int, T):
         for i in 0..c.len: yield (i, c[i])
 
     /// The degree: the highest index with a nonzero coefficient, `None` for the zero polynomial.
