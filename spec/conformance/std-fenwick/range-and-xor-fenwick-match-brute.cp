@@ -4,9 +4,9 @@ use std.rand.{Rng}
 domain D = 0..7
 var r = Rng(7)
 var a: [D]Int = [D] v => r.int(0, 19)
-var rf = RangeFenwick<D>(a: Some(a))
+var rf = RangeFenwick<D>(a: Some(a.clone()))
 var xa: [D]Int = [D] v => r.int(0, 63)
-var xf = XorFenwick<D, Int>(a: Some(xa))
+var xf = XorFenwick<D, Int>(a: Some(xa.clone()))
 var ok = true
 for step in 0..200:
     let l = r.int(0, 6)

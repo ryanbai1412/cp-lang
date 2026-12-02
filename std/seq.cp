@@ -596,10 +596,10 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields lends Slice<S>:
 /// see: `adjacent` for neighbours, `Pair<V>` for a table keyed by unordered pairs
 @lint(manual_pair_loop, from: "for i in 0..n:\n    for j in i + 1..n:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "n, t, c")
 @lint(manual_pair_loop, from: "for i in 0..self.len:\n    for j in i + 1..self.len:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "t, c")
-pub fn pairs<S: Seq<T>, T>(self: S) -> yields (T, T):
+pub fn pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     let xs: List<T> = List(self)
     for i in 0..xs.len:
-        for j in i + 1..xs.len: yield (xs[i], xs[j])
+        for j in i + 1..xs.len: yield (xs[i].clone(), xs[j].clone())
 
 /// Every element paired with the one before it, starting with `(None, first)`:
 /// `[10, 20, 30].with_prev` gives `(None, 10)`, `(10, 20)`, `(20, 30)`. \(O(1)\) per step.
@@ -655,11 +655,11 @@ pub fn zip<A: Seq<T>, B: Positional<U>, T, U>(a: A, b: B) -> lends Zipped<A, B, 
 /// order: the order of `self`, keyed from 0
 /// traps: never
 /// example: `[(1, 'a'), (2, 'b')].unzip() == ([1, 2], ['a', 'b'])`
-pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> lends(self) (List<A>, List<B>):
+pub fn unzip<S: Seq<(A, B)>, A: Clone, B: Clone>(self: S) -> (List<A>, List<B>):
     var (xs, ys): (List<A>, List<B>) = ([], [])
     for (x, y) in self:
-        xs.push(x)
-        ys.push(y)
+        xs.push(x.clone())
+        ys.push(y.clone())
     (xs, ys)
 
 /// The value `m` holds for `k`, after storing `v` there if it held none: `ids.get_or_insert(name, ids.len)`
@@ -2839,12 +2839,12 @@ pub fn partition_in_place<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, keep: 
 /// order: kept elements in `0..mid`, the rest after, each side in input order
 /// traps: never
 /// example: `var a = [1, 2, 3, 4]; a.stable_partition_in_place(x => x % 2 == 0); a == [2, 4, 1, 3]`
-pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, keep: T -> Bool) -> Int:
+pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, keep: T -> Bool) -> Int:
     var yes: List<T> = []
     var no: List<T> = []
     for i in 0..self.len:
         let x = self.nth(i)
-        if keep(x): yes.push(x) else: no.push(x)
+        if keep(x): yes.push(x.clone()) else: no.push(x.clone())
     let mid = yes.len
     for i in 0..mid: self[i] = yes[i]
     for i in 0..no.len: self[mid + i] = no[i]
@@ -2932,12 +2932,12 @@ pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, var b: B) -> lends List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:
         let x = if j == b.len or (i < self.len and self.nth(i) < b.nth(j)): self.nth(i) else: b.nth(j)
-        if out.len == 0 or out.last! != x: out.push(x)
+        if out.len == 0 or out.last! != x: out.push(x.clone())
         if i < self.len and self.nth(i) == x: i += 1
         else: j += 1
     out
@@ -2951,14 +2951,14 @@ pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_intersect([2, 2, 4]) == [2, 2]`
-pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
+pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len and j < b.len:
         if self.nth(i) < b.nth(j): i += 1
         elif b.nth(j) < self.nth(i): j += 1
         else:
-            out.push(self.nth(i))
+            out.push(self.nth(i).clone())
             i += 1
             j += 1
     out
@@ -2972,14 +2972,14 @@ pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(se
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_diff([2]) == [1, 2, 3]`
-pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
+pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
     var out: List<T> = []
     var j = 0
     for i in 0..self.len:
         let x = self.nth(i)
         while j < b.len and b.nth(j) < x: j += 1
         if j < b.len and b.nth(j) == x: j += 1
-        else: out.push(x)
+        else: out.push(x.clone())
     out
 
 /// \(O(N \log k)\), \(O(N)\) memory. Merge `k` sorted sequences via min-heap.

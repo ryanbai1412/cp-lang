@@ -11,8 +11,8 @@ for round in 0..300:
     let nb = rand(0, 6)
     var xs = [rand(0, 99) for _ in 0..na]
     var ys = [rand(0, 99) for _ in 0..nb]
-    var a = LinkedList.from_list(xs)
-    var b = LinkedList.from_list(ys)
+    var a = LinkedList.from_list(xs.clone())
+    var b = LinkedList.from_list(ys.clone())
     if rand(0, 1) == 1:
         a.reverse()
         xs.reverse()

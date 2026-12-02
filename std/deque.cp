@@ -37,10 +37,10 @@ pub struct Deque<T>:
     /// traps: never
     /// example: `Deque.of([1, 2, 3]).to_list() == [1, 2, 3]`
     /// example: `var q = Deque.of([1, 2]); q.pop_front() == Some(1)`
-    pub fn of(xs: List<T>) -> Deque<T> where T: Clone:
+    pub fn of(var xs: List<T>) -> Deque<T>:
         var q = Deque<T>.new()
         q.reserve(xs.len)
-        for x in xs: q.push(x.clone())
+        for x in xs.drain(): q.push(x)
         q
 
     /// Reserve capacity for at least `cap` elements without reallocating. \(O(1)\) when empty, \(O(\mathit{cap})\) otherwise.

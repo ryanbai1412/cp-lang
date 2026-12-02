@@ -1589,6 +1589,7 @@ std-algebra/maxsub-plus-takes-zero-as-identity.cp	88	4	88
 std-algebra/min-count-folds-with-plus.cp	60	2	60
 std-algebra/minmax-is-a-std-fn.cp	46	4	46
 std-algebra/op-fold-is-t-with-an-identity.cp	62	4	62
+std-algebra/opt-lifts-any-op-to-a-monoid.cp	142	5	142
 std-algebra/pow-folds-under-any-monoid.cp	69	5	69
 std-algebra/ranged-int-folds-by-max-and-min.cp	56	2	56
 std-algebra/reversing-a-fold-with-no-rev-traps.cp	30	1	30
@@ -1666,6 +1667,7 @@ std-bitset/and-of-disjoint-is-empty.cp	61	4	61
 std-bitset/bit-trie.cp	80	5	80
 std-bitset/bitor-bitand-bitxor-empty.cp	67	4	67
 std-bitset/bitxor-self-is-empty.cp	64	4	64
+std-bitset/counts.cp	121	9	121
 std-bitset/dyn-basic.cp	90	8	90
 std-bitset/dyn-nav.cp	89	6	89
 std-bitset/dyn-ops.cp	89	3	89
@@ -1700,6 +1702,8 @@ std-deque/pop-both-ends.cp	47	3	47
 std-deque/pop-front-empty.cp	32	2	32
 std-deque/rotate-right.cp	48	2	48
 std-deque/sliding-window-max.cp	46	2	46
+std-deque/splice-empty-lists.cp	81	3	81
+std-deque/splice-moves-the-shorter-list.cp	89	3	89
 std-derive/gen-fields-draws-bool-fields.cp	37	1	37
 std-derive/gen-fields-draws-each-field.cp	42	2	42
 std-derive/hash-fields-derives-a-structs-hash.cp	83	4	83
@@ -1807,6 +1811,7 @@ std-geometry/hull-extreme-empty-traps.cp	38	2	38
 std-geometry/hull-extreme-ties-take-the-smallest-index.cp	47	3	47
 std-geometry/hull-tangents-point-inside-traps.cp	44	2	44
 std-geometry/hull-tangents-two-point-hull-traps.cp	44	2	44
+std-geometry/hull3d-circle-area.cp	352	21	352
 std-geometry/line-dist-degenerate-traps.cp	58	2	58
 std-geometry/line-intersect-parallel-and-same.cp	38	2	38
 std-geometry/locate-convex-on-vertex-and-edge.cp	47	3	47
@@ -1818,6 +1823,11 @@ std-geometry/minkowski-sum-of-two-points.cp	48	2	48
 std-geometry/minkowski-upper-empty-traps.cp	45	2	45
 std-geometry/minkowski-upper-single-points.cp	49	2	49
 std-geometry/on-segment-degenerate.cp	37	3	37
+std-geometry/online-hull-and-triangulate.cp	355	12	355
+std-geometry/online-hull-collinear-area-is-zero.cp	127	4	127
+std-geometry/online-hull-duplicate-add-is-false.cp	141	4	141
+std-geometry/online-hull-empty-extreme-and-area.cp	91	4	91
+std-geometry/online-hull-iter-one-point.cp	147	4	147
 std-geometry/point-set-drains-a-rectangle-once.cp	151	6	151
 std-geometry/polygon-area-degenerate.cp	43	3	43
 std-geometry/polygon-cut-keeps-all-and-none.cp	41	2	41
@@ -1839,6 +1849,8 @@ std-geometry/vec.cp	86	8	86
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	41	3	41
 std-graph/adjacency-is-directed-over-any-walk.cp	60	3	60
 std-graph/adjacency-list-deg.cp	106	3	106
+std-graph/arborescence.cp	129	7	129
+std-graph/arc-of-a-list-table-is-its-element.cp	94	4	94
 std-graph/bfs-lambda-over-grid-cells.cp	112	4	112
 std-graph/bfs-multi-source.cp	66	4	66
 std-graph/bfs-over-named-product-domain.cp	82	4	82
@@ -1856,6 +1868,8 @@ std-graph/closure-graph-vertex-from-seeds.cp	54	2	54
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	466	22	466
 std-graph/complement-of-complete-empty.cp	71	3	71
 std-graph/count-paths-unreachable-zero.cp	65	3	65
+std-graph/cut-vertices-path-middle.cp	135	7	135
+std-graph/cut-vertices-star.cp	137	7	137
 std-graph/dag-fold-self-loop-is-none.cp	77	4	77
 std-graph/dag-fold-single-vertex.cp	81	4	81
 std-graph/dijkstra-multi-source-and-until.cp	134	7	134
@@ -1877,16 +1891,22 @@ std-graph/graph-contains-no-self-arc.cp	77	3	77
 std-graph/graph-edges-none.cp	89	4	89
 std-graph/graph-hops-disconnected-traps.cp	88	4	88
 std-graph/graph-matrix.cp	87	3	87
+std-graph/graph-only-and-transpose.cp	155	6	155
 std-graph/graph-overview-dijkstra.cp	227	13	227
 std-graph/graph-peel-method.cp	97	4	97
+std-graph/graph-transpose.cp	116	4	116
 std-graph/hops-single-vertex.cp	87	4	87
 std-graph/hops-unreachable-pair-traps.cp	88	4	88
 std-graph/incremental-bridges.cp	74	7	74
 std-graph/inline-graph-over-anon-edge-array.cp	144	6	144
+std-graph/johnson-no-edges.cp	124	6	124
+std-graph/k-shortest-unreachable-is-empty.cp	153	8	153
 std-graph/keep-record-is-structurally-weighted.cp	84	3	84
 std-graph/kruskal-ties-and-disconnected.cp	126	6	126
 std-graph/matrix-closure-no-arcs.cp	86	3	86
 std-graph/min-mean-cycle-acyclic-is-none.cp	131	6	131
+std-graph/negative-cycle-none.cp	116	6	116
+std-graph/next-lambda-explicit-domain.cp	58	3	58
 std-graph/odd-cycle-bipartite-none.cp	67	3	67
 std-graph/only-keep-none.cp	52	3	52
 std-graph/only-out-through-next-impl.cp	101	3	101
@@ -1896,6 +1916,7 @@ std-graph/paths-index.cp	137	6	137
 std-graph/paths-tight.cp	76	3	76
 std-graph/peel-empty-domain.cp	58	3	58
 std-graph/peel-self-loop-removes-nothing.cp	61	3	61
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	130	8	130
 std-graph/reachable-dedup-sources.cp	63	3	63
 std-graph/scc-times.cp	134	8	134
 std-graph/small.cp	294	10	294
@@ -1920,6 +1941,7 @@ std-grid/adj.cp	72	5	72
 std-grid/dir4-up-down-deltas.cp	55	5	55
 std-grid/dir4.cp	58	3	58
 std-grid/ray-from-edge-empty.cp	62	3	62
+std-grid/transposed.cp	58	3	58
 std-hashmap/counter-is-a-std-struct-a-user-may-shadow.cp	27	1	27
 std-hashmap/flatmap-absorb-1.cp	50	2	50
 std-hashmap/flatmap-absorb-2.cp	48	2	48
@@ -2034,6 +2056,7 @@ std-io/wire-ask-reads-reply.cp	58	3	58
 std-io/yes-and-gallop-first.cp	74	7	74
 std-journeys/dsu.cp	93	4	93
 std-journeys/sorted-bag.cp	168	6	168
+std-journeys/sorted-set.cp	152	6	152
 std-journeys/subset.cp	69	4	69
 std-journeys/window.cp	59	2	59
 std-lazy/flip-action-on-a-segtree.cp	124	4	124
@@ -2068,6 +2091,7 @@ std-marks/interner-len-1.cp	71	4	71
 std-marks/interner-new-1.cp	43	4	43
 std-marks/interner-prints-in-id-order.cp	88	4	88
 std-marks/interner-reserve-1.cp	62	3	62
+std-marks/marks-bodies.cp	108	8	108
 std-math/best-rational.cp	37	1	37
 std-math/bigint-matches-int-arithmetic.cp	107	3	107
 std-math/bit-len-edges.cp	32	2	32
@@ -2146,6 +2170,7 @@ std-matrix/solve-f64-singular-none.cp	69	4	69
 std-matrix/solve-f64-wrong-length-traps.cp	69	4	69
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	228	8	228
 std-matrix/transpose-of-a-row.cp	70	3	70
+std-mo/mo-bodies-match-brute.cp	217	11	217
 std-mo/mo-order-empty-and-single.cp	99	5	99
 std-mo/mo-order-on-int-ranges.cp	104	5	104
 std-mod/a-const-expression-modulus-in-a-result.cp	32	2	32
@@ -2287,11 +2312,18 @@ std-models/wavelet-matrix.cp	139	4	139
 std-models/window.cp	302	7	302
 std-models/write.cp	145	13	145
 std-models/xor-trie.cp	160	5	160
+std-ntt/convolve-2d-matches-the-loop.cp	275	9	275
+std-ntt/convolve-cyclic-length-mismatch-traps.cp	213	7	213
+std-ntt/convolve-index-ops-and-semirings.cp	277	8	277
+std-ntt/convolve-linear-and-cyclic.cp	288	9	288
+std-ntt/convolve-on-gcd-and-lcm.cp	226	7	226
+std-ntt/convolve-single-terms.cp	213	7	213
 std-ntt/convolve-with-empty.cp	204	7	204
 std-ntt/fwht-and-sos-take-a-mask-table.cp	57	2	57
 std-ntt/fwht-inverse-not-divisible-traps.cp	53	2	53
 std-ntt/fwht-length-one.cp	53	2	53
 std-ntt/index-op-is-chosen-by-the-op-type.cp	69	5	69
+std-ntt/max-plus-shape-right-matches-the-loop.cp	222	8	222
 std-ntt/ntt.cp	132	5	132
 std-ntt/sos-empty-traps.cp	44	2	44
 std-ntt/sos-length-one.cp	48	2	48
@@ -2346,6 +2378,7 @@ std-rand/shuffle-keeps-elements.cp	72	3	72
 std-rand/shuffle-single-and-empty.cp	51	2	51
 std-range/len-param-past-2-31-traps-at-the-call.cp	51	1	51
 std-range/len-param-takes-a-len.cp	40	2	40
+std-range/u64-range-runs-to-its-greatest-value.cp	88	8	88
 std-search/bsearch-found-follows-the-range-type.cp	112	6	112
 std-search/dinkelbach-1.cp	32	1	32
 std-search/dinkelbach-2.cp	32	1	32
@@ -2597,9 +2630,13 @@ std-seq/zip-of-slices-is-sized-and-indexed.cp	66	2	66
 std-seq/zip-of-two-element-types.cp	67	3	67
 std-seq/zip-rev-shorter-later-arg.cp	84	3	84
 std-seq/zip-slice-walks-from-view-start.cp	48	2	48
+std-slope/concave-suffix-max-of-flat.cp	99	3	99
 std-slope/concave.cp	102	3	102
+std-slope/convex-prefix-min-of-flat.cp	100	3	100
+std-slope/convex-suffix-min-of-flat.cp	102	3	102
 std-slope/hinges.cp	113	3	113
 std-slope/max-convolve-with-flat-zero.cp	88	3	88
+std-slope/prefix-max-of-a-point.cp	94	3	94
 std-slope/slide-max-reversed-traps.cp	59	2	59
 std-slope/slide-min-zero-width.cp	87	3	87
 std-sparse/idempotent-sum-false.cp	45	2	45
@@ -2614,6 +2651,7 @@ std-strings/common-prefix-suffix-empty.cp	44	3	44
 std-strings/find-all-domain-keys.cp	115	5	115
 std-strings/find-all-overlapping-and-none.cp	66	2	66
 std-strings/find-all-str-is-the-std-body.cp	66	2	66
+std-strings/find-all-view-keys.cp	86	2	86
 std-strings/find-all-wildcard-all-wild.cp	53	2	53
 std-strings/find-all-wildcard-on-domain-all-wild.cp	73	2	73
 std-strings/find-all-wildcard-yields-keys.cp	86	3	86
@@ -2630,6 +2668,7 @@ std-strings/max-rotation-all-same.cp	48	1	48
 std-strings/overlap-full-and-none.cp	47	2	47
 std-strings/palindromes-empty-range-and-whole.cp	58	2	58
 std-strings/palindromes.cp	76	4	76
+std-strings/palindromic-tree-pop-matches-fresh-build.cp	95	5	95
 std-strings/parse-int-bad-base-traps.cp	38	1	38
 std-strings/parse-int-signs-and-empty.cp	44	4	44
 std-strings/parse-int.cp	43	1	43
@@ -2673,6 +2712,7 @@ std-subset/supersets-walk-up.cp	72	3	72
 std-timetree/add-range-steps.cp	79	4	79
 std-timetree/cdq-1.cp	39	2	39
 std-timetree/event-reads-back-value.cp	53	3	53
+std-timetree/offline-over-zero-steps.cp	64	4	64
 std-timetree/run-no-events.cp	52	3	52
 std-timetree/run-zero-queries.cp	50	3	50
 std-timetree/timetree-add-range-matches-add-interval.cp	65	4	65

@@ -2670,7 +2670,7 @@ pub struct PalindromicTree<A>:
     /// cost: \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots)
     /// traps: never (`a` is an `A`)
     /// example: `var t = PalindromicTree<Char>.of("ba"); t.push_front('a') == 4`
-    pub fn push_front(mut self, a: A) -> Int:
+    pub fn push_front(mut self, var a: A) -> Int:
         let c = a.ord
         front.push(a)
         barrier = undo.len
@@ -2679,7 +2679,7 @@ pub struct PalindromicTree<A>:
             var cur = first
             while true:
                 let after = plen[cur] + 1
-                if after < n and self.at(after) == a: break
+                if after < n and self.at(after).ord == c: break
                 cur = slink[cur]
             if next[cur * alpha + c] == -1:
                 let link_to = if cur == 0:
@@ -2688,7 +2688,7 @@ pub struct PalindromicTree<A>:
                     var f = slink[cur]
                     while true:
                         let after = plen[f] + 1
-                        if after < n and self.at(after) == a: break
+                        if after < n and self.at(after).ord == c: break
                         f = slink[f]
                     next[f * alpha + c]
                 self.grow(cur, c, link_to)

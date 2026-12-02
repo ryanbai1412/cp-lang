@@ -4,7 +4,7 @@
 fn brute<T: Ord>(s: List<T>, p: List<T>) -> List<Int>:
     [i for i in 0..s.len if i + p.len <= s.len and all(s[i + k] == p[k] for k in 0..p.len)]
 
-fn check<T: Ord>(s: List<T>, p: List<T>) -> Bool:
+fn check<T: Ord + Clone>(s: List<T>, p: List<T>) -> Bool:
     let sa = SuffixArray(s)
     sa.count(p) == brute(s, p).len and sa.find_all(p).collect().sorted() == brute(s, p)
 

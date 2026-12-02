@@ -23,7 +23,7 @@ for m in [1, 3, 33, 70]:
     let ev = t.eval(f)
     for i in 0..m: assert ev[i] == eval(f, xs[i])
     let c = [Z((i * 3 + 2) % 13) for i in 0..m]
-    for tt in [t, SubproductTree(xs, keep: m)]:
+    for tt in [SubproductTree(xs), SubproductTree(xs, keep: m)]:
         let et = tt.eval_transposed(c)
         for k in 0..m:
             var s = Z(0)

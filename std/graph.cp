@@ -850,7 +850,7 @@ pub fn two_edge_components<V, E: Domain>(g: EdgedNext<V, E>) -> (domain C, comp:
 /// order: keyed by `V`
 /// traps: in checked builds, when the graph is not undirected (an arc without its reverse on the same `e`)
 /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; cut_vertices(Graph.undirected(es)) == [false, true, false]`
-pub fn cut_vertices<V, E: Eq>(g: EdgedNext<V, E>) -> [V]Bool:
+pub fn cut_vertices<V, E: Eq + Clone>(g: EdgedNext<V, E>) -> [V]Bool:
     var tin: [V]?Int = None
     var low: [V]Int = 0
     var is_cut: [V]Bool = false
@@ -869,7 +869,7 @@ pub fn cut_vertices<V, E: Eq>(g: EdgedNext<V, E>) -> [V]Bool:
         stk_pe.push(None)
         stk_i.push(0)
         stk_ch.push(0)
-        stk_nbrs.push([(to: a.to, e: a.e) for a in g.out(s)])
+        stk_nbrs.push([(to: a.to, e: a.e.clone()) for a in g.out(s)])
         while stk_u.len > 0:
             let k = stk_u.len - 1
             let u = stk_u[k]
@@ -904,10 +904,10 @@ pub fn cut_vertices<V, E: Eq>(g: EdgedNext<V, E>) -> [V]Bool:
                 low[v] = timer
                 timer += 1
                 stk_u.push(v)
-                stk_pe.push(Some(eid))
+                stk_pe.push(Some(eid.clone()))
                 stk_i.push(0)
                 stk_ch.push(0)
-                stk_nbrs.push([(to: a.to, e: a.e) for a in g.out(v)])
+                stk_nbrs.push([(to: a.to, e: a.e.clone()) for a in g.out(v)])
     is_cut
 
 /// A 2-colouring of an undirected graph (no arc joins two vertices of one side), or `None`
@@ -1695,7 +1695,7 @@ pub fn bridges<V, E>(g: EdgedNext<V, E>) -> [E]Bool:
                 low[v] = timer
                 timer += 1
                 stk_u.push(v)
-                stk_pe.push(Some(eid))
+                stk_pe.push(Some(eid.clone()))
                 stk_i.push(0)
                 stk_nbrs.push([(to: a.to, e: a.e) for a in g.out(v)])
     is_bridge
@@ -2288,7 +2288,7 @@ pub fn dial<V, G: WeightedNext<V, Int>>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; let d = johnson(Graph.directed(es))!; d[0, 1] == Some(2) and d[1, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; johnson(Graph.directed(es)) == None`
-pub fn johnson<V, W: Add + Sub + Ord + Zero>(g: WeightedNext<V, W>) -> ?[V, V]?W:
+pub fn johnson<V, W: Add + Sub + Ord + Zero + Clone>(g: WeightedNext<V, W>) -> ?[V, V]?W:
     var h: [V]W = W.zero
     for round in 0..V.count:
         var changed = false
@@ -2311,7 +2311,7 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero>(g: WeightedNext<V, W>) -> ?[V, V]?W
             for a in g.out(u):
                 let nd = d + a.w + h[u] - h[a.to]
                 if dist[a.to] == None or nd < dist[a.to]!:
-                    dist[a.to] = Some(nd)
+                    dist[a.to] = Some(nd.clone())
                     pq.push((nd, a.to))
         for v in V:
             if let dv = dist[v]:
@@ -2328,7 +2328,7 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero>(g: WeightedNext<V, W>) -> ?[V, V]?W
 /// traps: on a negative weight
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 1)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [1, 3, 5]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 7)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [7]`
-pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W>:
+pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W>:
     var ans = List<W>()
     if k <= 0: return ans
     var rev: [V]List<(V, W)> = []
@@ -2345,7 +2345,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
         for (p, w) in rev[u]:
             let nd = d + w
             if h[p] == None or nd < h[p]!:
-                h[p] = Some(nd)
+                h[p] = Some(nd.clone())
                 rpq.push((nd, p))
     var pq = Heap<(W, W, V)>()
     var seen_src: [V]Bool = false
@@ -2358,7 +2358,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero>(g: WeightedNext<V, W>, from: Seq<V>, t
         if cnt[u] >= k: continue
         cnt[u] += 1
         if u == to:
-            ans.push(d)
+            ans.push(d.clone())
             if ans.len == k: break
         for a in g.out(u):
             if let hv = h[a.to]:
@@ -2400,7 +2400,7 @@ pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?L
     var cyc = List<G.Arc>()
     var v = start
     while true:
-        cyc.push(par_arc[v]!)
+        cyc.push(par_arc[v].take()!)
         v = par[v]!
         if v == start: break
     reverse(mut cyc)
@@ -2578,7 +2578,7 @@ pub fn reach_sets<V>(g: Next<V>) -> [V]Bitset<V>:
     for c in C.rev:
         for d in cadj[c]:
             creach[c] = creach[c].bitor(creach[d])
-    [V] v => creach[comp[v]]
+    [V] v => creach[comp[v]].clone()
 
 /// Offline incremental SCC: the arcs of `arcs` are added in order, and `t[e]` is the first
 /// index `i >= e` such that after adding arcs `0..=i` the ends of `e` share a strongly
@@ -3459,11 +3459,11 @@ struct ArbHeap<W>:
     var rank: List<Int>
 
 fn arb_push<W: Add + Sub + Zero>(mut h: ArbHeap<W>, a: Int):
-    let d = h.lazy[a]
+    var d = W.zero
+    swap(mut d, mut h.lazy[a])
     h.w[a] += d
     if h.l[a] >= 0: h.lazy[h.l[a]] += d
     if h.r[a] >= 0: h.lazy[h.r[a]] += d
-    h.lazy[a] = W.zero
 
 fn arb_merge<W: Add + Sub + Ord + Zero>(mut h: ArbHeap<W>, a: Int, b: Int) -> Int:
     if a < 0: return b
@@ -3976,7 +3976,7 @@ pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
                 for a in self.out(u):
                     if not filled:
                         for _ in 0..acc:
-                            tarcs.push(a)
+                            tarcs.push(a.retarget(a.to))
                         filled = true
                     let v = a.to
                     let pos = cur[v]

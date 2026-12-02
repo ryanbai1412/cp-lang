@@ -5293,7 +5293,7 @@ core-07/sequence-names-are-std-types.cp	run	cpp	pass
 core-07/sequence-names-are-std-types.cp	run	engine	pass	
 core-07/sequence-names-are-std-types.cp	run	interp	pass	
 core-07/set-key-after-removal-equals-a-built-set.cp	check	next	wrong-reject	check: program:5:21: E0302: expected `OrdTree<Q, ()>`, found `List<Q>`
-core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	check: program:11:1: E0606: `Set<Int>` does not implement `Clone`
+core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	own: program:19:14: E0608: `a` is used here after it was moved
 core-07/set-orders-keys-by-their-ord.cp	check	next	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	canonical	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	cpp	pass	
@@ -12233,7 +12233,7 @@ std-deque/rotate-right.cp	run	canonical	pass
 std-deque/rotate-right.cp	run	cpp	pass	
 std-deque/rotate-right.cp	run	engine	pass	
 std-deque/rotate-right.cp	run	interp	pass	
-std-deque/show-needs-element-show.cp	check	next	pass	
+std-deque/show-needs-element-show.cp	check	next	pass	E0606: `(Int) -> Int` does not implement `Show`
 std-deque/sliding-window-max.cp	check	next	pass	
 std-deque/sliding-window-max.cp	run	canonical	pass	
 std-deque/sliding-window-max.cp	run	cpp	pass	
@@ -14818,7 +14818,7 @@ std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E020
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	wrong-reject	own: std.geometry:3105:18: E0603: a value that borrows `raw` would be stored in `walk`, which outlives it; store a `.clone()`
-std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:872:23: E0603: a value that borrows `a` would be stored in `stk_nbrs`, which outlives it; store a `.clone()`
+std-models/graph-cuts.cp	check	next	timeout	the interpreter passed 10 s
 std-models/graph-misc.cp	check	next	pass	
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	
@@ -16581,7 +16581,7 @@ std-seq/seq-u9-fold-seed.cp	check	next	pass
 std-seq/seq-u9-fold-seed.cp	run	canonical	pass	
 std-seq/seq-u9-fold-seed.cp	run	engine	pass	
 std-seq/seq-u9-fold-seed.cp	run	interp	pass	
-std-seq/set-union-intersect-subtract.cp	check	next	wrong-reject	check: program:9:9: E0203: `Set<Int>` has no member `clone`
+std-seq/set-union-intersect-subtract.cp	check	next	wrong-reject	own: std.seq:691:17: E0603: a value that borrows `o` would be stored in `self`, which outlives it; store a `.clone()`
 std-seq/shift-positions-and-cuts.cp	check	next	pass	
 std-seq/shift-positions-and-cuts.cp	run	canonical	pass	
 std-seq/shift-positions-and-cuts.cp	run	cpp	pass	
