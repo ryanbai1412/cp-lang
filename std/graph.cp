@@ -1560,7 +1560,7 @@ pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V
     let one = mul.id
     if V.all(i => V.all(j => d[i, j] != None)):
         // Total: every sum stays `Some`, so the loop runs on plain weights.
-        var w = [V, V] (i, j) => d[i, j]!
+        var w = [V, V] (i, j) => d[i, j]!.clone()
         for v in V: w[v, v] = add.op(w[v, v], one)
         for k in V:
             for i in V:

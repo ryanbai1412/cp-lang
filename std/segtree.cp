@@ -162,7 +162,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         part[ctz(nr - nl)]
 
     fn grow(mut self, nl: Int, nr: Int) -> Int:
-        t.push(self.blank_at(nl, nr))
+        t.push(self.blank_at(nl, nr).clone())
         lc.push(0)
         rc.push(0)
         if let f = act:

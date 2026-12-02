@@ -2513,9 +2513,9 @@ impl<K: Domain> Contains<K> for StepKeys:
 @lint(query_index_shift, from: "let (i, j, k): (1..=n, T, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, i, k): (T, 1..=n, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
 @lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
-pub fn rekey<D, K, T>(self: [D]T, keys: Range<K>) -> [K]T:
+pub fn rekey<D, K, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
     assert self.len == keys.len, "`rekey` needs one key per element"
-    [K] k => self.nth(k.ord - keys.start.ord)
+    [K] k => self.nth(k.ord - keys.start.ord).clone()
 
 /// The end of a lazy chain, materialized into the type the context expects, else a `List`.
 /// \(O(n)\), allocates.
@@ -3009,7 +3009,7 @@ pub fn kway_merge<S: Indexed<D, T>, D: Domain, T: Ord + Clone>(lists: List<S>) -
 pub fn radix_sort<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, by: T -> Int = x => x):
     let n = self.len
     if n <= 1: return
-    var cur: List<(Int, T)> = [(by(self.nth(i)), self.nth(i)) for i in 0..n]
+    var cur: List<(Int, T)> = [(by(self.nth(i)), self.nth(i).clone()) for i in 0..n]
     var lo = cur[0].0
     var hi = cur[0].0
     for p in cur:

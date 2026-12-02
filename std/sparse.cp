@@ -335,7 +335,7 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     /// order: the structure keeps the domain `D` of `a`
     /// traps: never (`before` must be a strict weak order, or results are unspecified)
     /// example: `LinearRmq([3, 1, 4]).best(0..3) == 1`
-    pub fn new(var a: [D]T, before: (T, T) -> Bool = (x, y) => x < y) -> LinearRmq<D, T>:
+    pub fn new(var a: [D]T, var before: (T, T) -> Bool = (x, y) => x < y) -> LinearRmq<D, T>:
         let n = a.len
         let nb = (n + 63) / 64
         let keys = a.keys
