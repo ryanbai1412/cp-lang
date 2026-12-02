@@ -1179,7 +1179,6 @@ core-02/min-assign-none.cp	run	canonical	pass
 core-02/min-assign-none.cp	run	cpp	pass	
 core-02/min-assign-none.cp	run	engine	pass	
 core-02/min-assign-none.cp	run	interp	pass	
-core-02/move-into-ctor-receiver-then-use.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-02/move-into-ctor-receiver.cp	check	next	pass	
 core-02/move-into-ctor-receiver.cp	run	canonical	pass	
 core-02/move-into-ctor-receiver.cp	run	engine	pass	

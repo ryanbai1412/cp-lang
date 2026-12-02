@@ -215,7 +215,6 @@ core-02/local-range-type-runtime-bound.cp	47	1	47
 core-02/long-str-literal-is-shared-and-copied-on-write.cp	55	7	55
 core-02/lowercase-none-local-beside-none-named-arg.cp	37	2	37
 core-02/min-assign-none.cp	27	1	27
-core-02/move-into-ctor-receiver-then-use.cp	33	2	33
 core-02/move-into-ctor-receiver.cp	32	2	32
 core-02/nested-optional.cp	30	2	30
 core-02/none-names-a-param-and-a-field.cp	39	3	39

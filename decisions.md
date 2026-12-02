@@ -10557,3 +10557,15 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** Unwrapping an optional place yields its payload place: `m.vals[i]! += 1` and `lend mut m.vals[i]!` write the payload in place, like `xs[i]`. On `None` it traps naming the place (773).
 - **Why.** Ryan approved (2026-12-01, "yes."). Std's optional-slot maps need it; without it they need a take-and-put-back helper, and `xs[i].f!` binds a hidden temporary that hides the lend source.
 - **Reverse.** A take-and-put-back helper for optional slots.
+
+## 777. A list read as a read-only `[K]T` parameter is lent (check, 2026-12-02)
+
+- **Decision.** A `List<T>` passed where a read-only `[K]T` parameter is converts through a lending `@coerce` fn (`array_view_of_list`), so the list stays usable after the call (`f(a); f(a)`). Into an owning slot (a binding, field, `var` parameter or return) it still moves through `array_of_list`. A pair of structs may have one owning and one lending `@coerce` fn; a read-only slot takes the lending one.
+- **Why.** Reading a list as an array is an O(1) view of its buffer; moving it into a parameter that only reads made every second call E0608 (std.flow had two). Making the one coercion lend everywhere turned stored conversions into lends of temporaries (std diagnostics 563 -> 774).
+- **Reverse.** One owning `@coerce` fn; callers write `.clone()` for a second call.
+
+## 778. A struct built for a read parameter lends what it wraps (check, 2026-12-02)
+
+- **Decision.** A struct, tuple or enum built as an argument a read parameter takes is a lent value (R05.7.2): what it wraps is lent for the call, not moved, so `B(3, xs).m()` leaves `xs` (R05.7.11). This is what `own::check` already did for `Some(a)` into a `?T` parameter; the spec now says so.
+- **Why.** The value dies at the end of the call, so nothing can alias `xs` afterwards; moving would force a `.clone()` that buys nothing.
+- **Reverse.** Building any aggregate moves its heap parts (R02.1.2), with an exception list for optionals.

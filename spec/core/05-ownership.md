@@ -356,6 +356,8 @@ fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only 
 **R6. What is lent.** A value is lent when any part of it is lent:
 - a parameter (R4), and anything a `lends` fn returns (§6); (R05.7.1)
 - a struct, tuple or enum with a lent field (`Filter(self, keep)`); (R05.7.2)
+- a struct, tuple or enum built as an argument a read parameter takes: what
+  it wraps is lent for the call, not moved, so `B(3, xs).m()` leaves `xs`; (R05.7.11)
 - a generator value with a lent argument (`dfs(g, from: [s])`, `dfs(g, from: [s], seen: mut seen)`); (R05.7.3)
 - a loop item, for the iteration (§9); (R05.7.4)
 - a closure or nested fn that captures a local `var`, a local heap value or
