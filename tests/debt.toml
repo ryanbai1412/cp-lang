@@ -116,3 +116,10 @@ reason = "the case runner refuses every `// copies:` header until the copy censu
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+items = "status: std-seq/perm-inverse-list-domain.cp check next; status: core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp check next; status: core-06/generic-fn-as-a-value.cp check next; status: core-06/sibling-closures-reassign-and-read-a-captured-var.cp check next"
+reason = "ownership v2 rejects these (a list given to a read `[V]V` param moves; a generic fn returns a lent param without `lends`; a closure stores a lend of a captured var in top-level state); case rewrite or checker fix owed by p1.7"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0

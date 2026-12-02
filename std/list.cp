@@ -134,6 +134,7 @@ pub struct List<T>:
     /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
     /// (R02.8.2).
     fn of_array<D: Domain>(a: Array<D, T>) -> lends List<T> = List(a.buf, a.lo, a.hi, 0)
+    fn from_array<D: Domain>(var a: Array<D, T>) -> List<T> = List(a.buf, a.lo, a.hi, 0)
 
     /// Its positions `l..r`, lent: the same buffer and keys, and no room to grow (R07.4.17).
     fn window_of(self, l: Int, r: Int) -> lends List<T> =
@@ -196,7 +197,11 @@ fn array_view_of_list<D: Domain, T>(xs: List<T>) -> lends [D]T:
 /// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no
 /// room to grow (R02.8.2).
 @coerce
-fn list_of_array<D: Domain, T>(a: Array<D, T>) -> lends List<T> = List<T>.of_array(a)
+fn list_view_of_array<D: Domain, T>(a: Array<D, T>) -> lends List<T> = List<T>.of_array(a)
+
+/// A counted array where a `List<T>` is kept: the list takes its storage, keyed `0..n`.
+@coerce
+fn list_of_array<D: Domain, T>(var a: Array<D, T>) -> List<T> = List<T>.from_array(a)
 
 /// A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 @role(str)

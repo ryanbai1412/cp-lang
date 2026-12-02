@@ -74,7 +74,7 @@ impl MarkIndex {
                 }
             }
         }
-        // A pair with only a lending fn converts by it everywhere (`list_of_array`).
+        // A pair with only a lending fn converts by it everywhere.
         let lent: Vec<_> = (m.coercions.iter())
             .filter(|(k, _)| k.2)
             .map(|(k, f)| (*k, *f))
