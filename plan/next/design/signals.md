@@ -120,9 +120,11 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
    `crates/cpl-cases/src/ident.rs`); `cases --diff` and `why` read it and label a run from
    another build with `cpl-stale/1` / `last_run_stale`.
 4. **Caches** are keyed by `build`+`inputs`+`config`; any difference misses. A cached row's
-   `build` hashes only the crates its result depends on: a check-only row (front end) uses the
-   front-end crates' hash, so editing lowering, the optimizer, the engine or the C++ emitter keeps
-   its hits, and a run row uses the whole build. Rows cached while the compiler is edited are
+   `build` hashes only the crates its result depends on: a rejection the front end, ownership or
+   link made (check rows only, first diagnostic from a line before the optimizer) uses a hash
+   without the optimizer, engine, interpreter and C++ crates, so editing those keeps its hits
+   (built: `target/runs/<build>-<config>-rejected/`); a run row uses the whole build, less the
+   C++ emitter on a front-end run. Lowering stays in every key: ownership reads its output. Rows cached while the compiler is edited are
    what makes a focused rerun fast (§9), so a key wider than its dependencies is a bug. CI reruns a
    deterministic rotating slice of cached rows uncached (the whole cache weekly) and every row
    whose config is new, failing on a difference.

@@ -5,7 +5,8 @@
 //! load (a timeout) is never kept. A deterministic slice of hits, a different one each build,
 //! is run again and must agree, so a key narrower than what the rows read shows up as
 //! `cache-mismatch` instead of hiding a regression. `cpl-cases --fresh` runs every case,
-//! and keeps what it ran.
+//! and keeps what it ran. A case the front end rejects is kept under a build without the
+//! crates past it ([`PAST_FRONT`]), so an optimizer or backend edit keeps its verdict.
 use super::judge::Said;
 use super::worker::{COUNTS, ERROR_TYPED};
 use super::{cfg, fnv};
@@ -17,11 +18,22 @@ use std::sync::{LazyLock, Mutex};
 const SCHEMA: &str = "cpl-verdict/2";
 /// One hit in this many is run again and compared.
 const AUDIT: u64 = 32;
-/// The most builds' verdicts `target/runs/` keeps; older ones are deleted, newest kept.
-const BUILDS: usize = 8;
+/// The most verdict folders `target/runs/` keeps (a build's own and its front-end one); older
+/// ones are deleted, newest kept.
+const BUILDS: usize = 16;
 /// The crates only a `--cxx` run's rows read: a front-end run's key leaves them out, so an
 /// edit to the C++ emitter keeps every front-end verdict.
 const CXX_ONLY: [&str; 1] = ["cpl-next-cpp"];
+/// The crates a compile reaches only once the front end accepts: `compile` returns the front
+/// end's and link's diagnostics before it optimizes, and nothing runs a rejected program.
+const PAST_FRONT: [&str; 4] = [
+    "cpl-next-opt",
+    "cpl-next-engine",
+    "cpl-next-interp",
+    "cpl-next-cpp",
+];
+/// Where the IR verifier, which checks optimized IR too, says what it found.
+const VERIFIER: &str = "crates/cpl-next-ir/";
 
 pub static HITS: AtomicUsize = AtomicUsize::new(0);
 pub static RUNS: AtomicUsize = AtomicUsize::new(0);
@@ -34,35 +46,80 @@ pub static MISMATCHED: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::ne
 pub fn build() -> &'static str {
     static BUILD: LazyLock<String> = LazyLock::new(|| {
         let skip: &[&str] = if cfg().cxx { &[] } else { &CXX_ONLY };
-        let compiler = crate::build_id::of_without(&cfg().root, crate::HARNESS, skip);
-        let runner = crate::build_id::of_without(&cfg().root, "cpl-cases", &[]);
-        format!("{:016x}", fnv(format!("{compiler}{runner}").as_bytes()))
+        id_without(skip)
     });
     &BUILD
 }
 
+/// [`build`] without [`PAST_FRONT`]: what a front-end rejection's rows depend on.
+fn front_build() -> &'static str {
+    static BUILD: LazyLock<String> = LazyLock::new(|| id_without(&PAST_FRONT));
+    &BUILD
+}
+
+fn id_without(skip: &[&str]) -> String {
+    let compiler = crate::build_id::of_without(&cfg().root, crate::HARNESS, skip);
+    let runner = crate::build_id::of_without(&cfg().root, "cpl-cases", &[]);
+    format!("{:016x}", fnv(format!("{compiler}{runner}").as_bytes()))
+}
+
+fn config() -> &'static str {
+    if cfg().cxx {
+        "cxx"
+    } else {
+        "front"
+    }
+}
+
 /// Where this run's verdicts are kept: `target/runs/<build>-<config>/`.
 pub fn dir() -> PathBuf {
-    let config = if cfg().cxx { "cxx" } else { "front" };
-    (cfg().root).join(format!("target/runs/{}-{config}", build()))
+    (cfg().root).join(format!("target/runs/{}-{}", build(), config()))
+}
+
+/// Where front-end rejections' verdicts are kept: `target/runs/<front build>-<config>-rejected/`.
+fn rejected_dir() -> PathBuf {
+    (cfg().root).join(format!(
+        "target/runs/{}-{}-rejected",
+        front_build(),
+        config()
+    ))
+}
+
+/// Whether `rows` are a rejection the front end or link made, which reads no crate in
+/// [`PAST_FRONT`]: check rows only, the first diagnostic made by a compiler line before them.
+fn front_rejected(rows: &[Said]) -> bool {
+    let past = |o: &str| {
+        PAST_FRONT
+            .iter()
+            .any(|c| o.starts_with(&format!("crates/{c}/")))
+    };
+    (rows.iter()).all(|r| r.stage == "check")
+        && (rows.iter())
+            .all(|r| !r.origin.is_empty() && !r.origin.starts_with(VERIFIER) && !past(&r.origin))
 }
 
 /// `case`'s rows: kept ones when the key matches, else `run`'s, kept for next time.
 pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
     static PRUNE: std::sync::Once = std::sync::Once::new();
-    PRUNE.call_once(|| prune(&dir()));
+    PRUNE.call_once(|| prune(&[dir(), rejected_dir()]));
     let text = std::fs::read(case).unwrap_or_default();
     let (key, typed) = (key(case, &text), fnv(&text));
     let file = dir().join(format!("{key:016x}"));
+    let rejected = rejected_dir().join(format!("{key:016x}"));
+    let at = |f: &Path| std::fs::read_to_string(f).ok().and_then(|t| read(&t));
     // `--fresh` reads nothing kept but still keeps what it ran, so the next run is quick.
     let kept = (cfg().cache)
-        .then(|| std::fs::read_to_string(&file).ok())
-        .flatten()
-        .and_then(|t| read(&t));
+        .then(|| at(&rejected).or_else(|| at(&file)))
+        .flatten();
     let Some(kept) = kept else {
         RUNS.fetch_add(1, Relaxed);
         let rows = run();
-        keep(&file, case, typed, &rows);
+        let to = if front_rejected(&rows) {
+            &rejected
+        } else {
+            &file
+        };
+        keep(to, case, typed, &rows);
         return rows;
     };
     HITS.fetch_add(1, Relaxed);
@@ -98,17 +155,17 @@ fn key(case: &Path, text: &[u8]) -> u64 {
     fnv(&bytes)
 }
 
-/// Deletes all but the [`BUILDS`] newest builds' verdict folders beside `own`, never `own`.
-fn prune(own: &Path) {
-    let Some(Ok(entries)) = own.parent().map(std::fs::read_dir) else {
+/// Deletes all but the [`BUILDS`] newest verdict folders beside `own`'s, never one of `own`.
+fn prune(own: &[PathBuf]) {
+    let Some(Ok(entries)) = own[0].parent().map(std::fs::read_dir) else {
         return;
     };
     let mut old: Vec<(std::time::SystemTime, PathBuf)> = (entries.flatten())
-        .filter(|e| e.path() != own && e.path().is_dir())
+        .filter(|e| !own.contains(&e.path()) && e.path().is_dir())
         .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
         .collect();
     old.sort();
-    let extra = (old.len() + 1).saturating_sub(BUILDS);
+    let extra = (old.len() + own.len()).saturating_sub(BUILDS);
     for (_, path) in old.into_iter().take(extra) {
         let _ = std::fs::remove_dir_all(path);
     }
@@ -225,5 +282,39 @@ mod tests {
         assert_eq!(still.rows[0].verdict, "pass", "a timeout is never kept");
         assert!(read("cpl-verdict/0\nrow\trun\tnext\tpass\t\n").is_none());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn only_a_rejection_made_before_the_optimizer_is_kept_past_its_edits() {
+        let row = |stage: &'static str, origin: &str| Said {
+            stage,
+            config: "next",
+            verdict: "pass",
+            detail: String::new(),
+            origin: origin.into(),
+        };
+        let check = "crates/cpl-next-check/src/expr.rs:95";
+        assert!(front_rejected(&[row("check", check)]));
+        assert!(front_rejected(&[row(
+            "check",
+            "crates/cpl-next-own/src/check.rs:9"
+        )]));
+        assert!(
+            !front_rejected(&[row("check", check), row("run", "")]),
+            "it ran"
+        );
+        assert!(
+            !front_rejected(&[row("check", "")]),
+            "accepted, or never compiled"
+        );
+        let verify = "crates/cpl-next-ir/src/verify.rs:225";
+        assert!(
+            !front_rejected(&[row("check", verify)]),
+            "the verifier reads optimized IR"
+        );
+        assert!(!front_rejected(&[row(
+            "check",
+            "crates/cpl-next-opt/src/lib.rs:3"
+        )]));
     }
 }
