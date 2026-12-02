@@ -116,6 +116,11 @@ impl Diag {
             Kind::Refusal(_) => None,
         }
     }
+    /// Where it sorts among a run's diagnostics: by stage, and an internal one after the verdicts
+    /// it may only be a consequence of, so the first diagnostic names the cause.
+    fn order(&self) -> (Stage, bool) {
+        (self.stage, self.code() == Some(cpl_diag::codes::INTERNAL.0))
+    }
     pub fn is_refusal(&self) -> bool {
         matches!(self.kind, Kind::Refusal(_))
     }
@@ -912,6 +917,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     for (_, a) in &fn_bodies {
         domains.extend(a.domains.iter().cloned());
     }
+    out.sort_by_key(Diag::order);
     Ok(Front {
         loaded,
         rejected,
@@ -989,7 +995,7 @@ pub(crate) fn compile(
         return Err(f.diags);
     };
     f.diags.extend(own);
-    f.diags.sort_by_key(|d| d.stage);
+    f.diags.sort_by_key(Diag::order);
     if !f.diags.is_empty() {
         return Err(f.diags);
     }
@@ -1087,7 +1093,7 @@ pub(crate) fn units(
     };
     if let Some((_, own, _)) = back(&mut f) {
         f.diags.extend(own);
-        f.diags.sort_by_key(|d| d.stage);
+        f.diags.sort_by_key(Diag::order);
     }
     let fns = f.d.fns.ids().filter(|id| {
         let fd = f.d.f(*id);
