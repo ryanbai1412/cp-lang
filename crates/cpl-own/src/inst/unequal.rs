@@ -6,13 +6,13 @@ use cpl_ir::ir::{Arg, Expr, Place, EK};
 /// The pair of locals a condition proves unequal where it holds (`i != j`) and where it fails
 /// (`i == j`).
 #[derive(Default)]
-pub(super) struct Unequal {
+pub(crate) struct Unequal {
     pub holds: Option<(Root, Root)>,
     pub fails: Option<(Root, Root)>,
 }
 
 /// The pairs of locals condition `c` proves unequal where it holds and where it fails.
-pub(super) fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
+pub(crate) fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
     let local = |a: &Arg<T>| {
         let Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),

@@ -12,6 +12,8 @@ use cpl_ir::ir::{Arg, EventPoint, Expr, Func, Place, Stmt, Target, EK};
 use cpl_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
+mod cells;
+
 /// A variable, or a path into it: `s.a` and `s.b` are apart (R05.10.3), and so are `a[0]` and
 /// `a[2]` (R05.8.2).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -121,6 +123,10 @@ pub(super) struct Conflicts<'a> {
     held: Vec<Touch>,
     /// What using each variable's closure, or the closures its value holds, touches.
     vals: BTreeMap<Var, Touch>,
+    /// The cells the lender regions the walk is inside lend.
+    cells: Vec<cells::Cell>,
+    /// Pairs of variables a condition proved unequal here (`if i != j`).
+    ne: Vec<(Var, Var)>,
     pub(super) errors: Vec<Msg>,
 }
 
@@ -132,6 +138,8 @@ impl<'a> Conflicts<'a> {
             f,
             held: Vec::new(),
             vals: BTreeMap::new(),
+            cells: Vec::new(),
+            ne: Vec::new(),
             errors: Vec::new(),
         }
     }
@@ -144,19 +152,41 @@ impl<'a> Conflicts<'a> {
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
-            Stmt::Let(l, e) => self.bind(Some(Var::Local(*l)), e),
-            Stmt::Assign(p, e) => self.bind(root(self.b, p), e),
+            Stmt::Let(l, e) => {
+                self.bind(Some(Var::Local(*l)), e);
+                self.forget(Var::Local(*l));
+            }
+            Stmt::Assign(p, e) => {
+                self.bind(root(self.b, p), e);
+                if let Some(v) =
+                    root(self.b, p).filter(|_| matches!(p, Place::Local(_) | Place::Global(_)))
+                {
+                    self.forget(v);
+                }
+            }
             Stmt::Return(Some(e)) | Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
                 self.expr(c);
+                let ((yes, no), outer) = (Self::unequal(c), self.ne.clone());
+                self.ne.extend(yes);
                 self.block(a);
+                let after_a = std::mem::replace(&mut self.ne, outer.clone());
+                self.ne.extend(no);
                 self.block(b);
+                let after_b = std::mem::take(&mut self.ne);
+                self.ne = (outer.into_iter())
+                    .filter(|p| after_a.contains(p) && after_b.contains(p))
+                    .collect();
             }
             Stmt::Switch(c, arms) => {
                 self.expr(c);
                 arms.iter().for_each(|a| self.block(a));
             }
             Stmt::Loop(body, step, _) => {
+                let mut changed = BTreeSet::new();
+                self.assigned(body, &mut changed);
+                self.assigned(step, &mut changed);
+                changed.into_iter().for_each(|v| self.forget(v));
                 self.block(body);
                 self.block(step);
             }
@@ -166,6 +196,7 @@ impl<'a> Conflicts<'a> {
                 body,
                 site,
                 bound,
+                lend,
                 ..
             } => {
                 self.args(args);
@@ -181,7 +212,14 @@ impl<'a> Conflicts<'a> {
                     }
                 }
                 self.held.push(held);
+                let cell = (*lend && !*bound).then(|| self.cell(args)).flatten();
+                if let Some(c) = &cell {
+                    self.lend_cell(*site, c);
+                }
+                let n = self.cells.len();
+                self.cells.extend(cell);
                 self.block(body);
+                self.cells.truncate(n);
                 self.held.pop();
             }
             Stmt::Event(EventPoint { vals, .. }) => vals.iter().for_each(|x| self.expr(x)),

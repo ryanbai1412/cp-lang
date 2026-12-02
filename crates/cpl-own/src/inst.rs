@@ -1587,7 +1587,7 @@ pub(crate) use body::Body;
 mod cache;
 mod calls;
 mod lent;
-mod unequal;
+pub(crate) mod unequal;
 pub use after::after;
 pub(crate) use after::generic_insts;
 pub(crate) use cache::cache_calls;
