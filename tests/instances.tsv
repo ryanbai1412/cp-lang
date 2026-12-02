@@ -2415,6 +2415,9 @@ std-derive/gen-fields-draws-each-field.cp	42	2	42
 std-derive/hash-fields-derives-a-structs-hash.cp	88	4	88
 std-derive/impl-calls-field-derives.cp	95	4	95
 std-dp/aliens-convex-exact-count.cp	69	5	69
+std-dp/backtrack-leaf-start-one-step.cp	42	3	42
+std-dp/backtrack-preorder-depths.cp	83	4	83
+std-dp/backtrack-prune-root.cp	41	3	41
 std-dp/dnc-layer-empty-and-unreachable.cp	61	3	61
 std-dp/dp-bodies.cp	178	9	178
 std-dp/interval-ranges-deque-game.cp	157	5	157
@@ -2977,6 +2980,7 @@ std-models/deque.cp	95	3	95
 std-models/derive.cp	84	3	84
 std-models/domain-try-nth.cp	71	2	71
 std-models/dp-opt.cp	209	11	209
+std-models/dp-step.cp	79	3	79
 std-models/dsu-parity-potential.cp	218	9	218
 std-models/dsu-rollback-persistent.cp	173	8	173
 std-models/dsu.cp	214	8	214

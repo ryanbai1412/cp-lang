@@ -398,7 +398,7 @@ std/dp.cp: MonotoneHull.items(self) -> yields (Line, P)
 std/dp.cp: MonotoneHull.len(self) -> Int
 std/dp.cp: Step.prune(mut self)
 std/dp.cp: aliens<L: Add + Sub + Mul>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?Range<L> = None) -> L
-std/dp.cp: backtrack<S>(start: S, next: S -> yields S) -> yields Step<S>
+std/dp.cp: backtrack<S>(start: S, next: S -> List<S>) -> yields Step<S>
 std/dp.cp: dnc_layer(prev: List<?Int>, cost: (Int, Int) -> Int) -> List<?Int>
 std/dp.cp: knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>
 std/dp.cp: lis_ends<D, T, K>(self: [D]T, strict: Bool = true, by: T -> K = x => x) -> [D]Int

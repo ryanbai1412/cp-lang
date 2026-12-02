@@ -84,7 +84,7 @@ for k in 0..n:
         var want: List<(Int, Int)> = []
         walk(kids, 0, 0, mut want)
         var got: List<(Int, Int)> = []
-        for st in backtrack(0, s => kids[s]):
+        for st in backtrack(0, s => kids[s].clone()):
             got.push((st.state, st.depth))
         if got != want: bad = "op {k}: backtrack {m}"
     if bad != "": break

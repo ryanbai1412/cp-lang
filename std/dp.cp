@@ -999,10 +999,10 @@ pub fn subset_folds<T, M: FromOp<T>>(xs: List<T>, op: M) -> List<T>:
         out[mask] = m.op(out[mask ^ (1 << top)], xs[top])
     out
 
-/// Depth-first backtracking from `start`, where `next(s)` yields the states one step on.
+/// Depth-first backtracking from `start`, where `next(s)` lists the states one step on.
 ///
 /// Every state reached is yielded as a `Step` with `.state` and `.depth` (`start` at depth 0), in
-/// preorder: a state before its children, children in the order `next` yields them.
+/// preorder: a state before its children, children in the order `next` lists them.
 ///
 /// Calling `.prune()` on the current step skips every state below it; stop the whole search with
 /// `break` or `return` in the `for` body (decision 126). States are not deduplicated.
@@ -1012,17 +1012,15 @@ pub fn subset_folds<T, M: FromOp<T>>(xs: List<T>, op: M) -> List<T>:
 /// traps: never
 /// example: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.state).collect() == [1, 2, 4, 5, 3, 6, 7]`
 /// example: `backtrack(1, x => if x < 4: [2 * x, 2 * x + 1] else: []).map(s => s.depth).collect() == [0, 1, 2, 2, 1, 2, 2]`
-pub fn backtrack<S>(start: S, next: S -> yields S) -> yields Step<S>:
+pub fn backtrack<S>(start: S, next: S -> List<S>) -> yields Step<S>:
     var stack: List<(S, Int)> = [(start, 0)]
     while let (s, d) = stack.pop():
         let step = Step(s, d, false)
         yield step
         if step.pruned: continue
-        let kids: List<S> = next(s).collect()
-        var i = kids.len - 1
-        while i >= 0:
-            stack.push((kids[i], d + 1))
-            i -= 1
+        var kids = next(step.state)
+        while let k = kids.pop():
+            stack.push((k, d + 1))
 
 /// One state reached by `backtrack`.
 pub struct Step<S>(pub state: S, pub depth: Int, var pruned: Bool = false):

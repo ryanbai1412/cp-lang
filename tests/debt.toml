@@ -104,8 +104,8 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-item = "status: core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp run interp"
-reason = "first interp row for the case: the interp prints `3 some` (the engine and canonical rows pass), the same on main before ?mut; owed by p1.7"
+items = "status: core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp run interp; status: std-dp/backtrack-prune-root.cp run interp; status: std-models/dp-step.cp run interp"
+reason = "first interp rows for the cases, wrong output where engine and canonical pass: the interp prints `3 some` for a mut method on a cell field (on main before ?mut), and drops `step.prune()` on a generator's yielded step (backtrack was unbuilt); owed by p1.7"
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
@@ -139,8 +139,8 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp check next; status: std-models/graph-structure.cp check next"
-reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash, SegTree.right_while at link, top-level `let (domain C, ..)`): library parity, p1.8"
+items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
+reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash, SegTree.right_while at link, top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
