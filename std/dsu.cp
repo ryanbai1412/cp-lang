@@ -253,10 +253,10 @@ pub struct DsuOf<V, T>:
     /// cost: \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`, plus one log entry
     /// traps: never
     /// example: `var d = DsuOf<0..3, Int>(init: v => Int(v), join: (x, y) => x + y); d.unite(0, 1); d.set(1, 7); d.get(0) == 7`
-    pub fn set(mut self, v: V, x: T):
+    pub fn set(mut self, v: V, var x: T):
         let r = self.find_root(v)
-        if marked: log.push((r, r, val[r]))
-        val[r] = x
+        swap(mut x, mut val[r])
+        if marked: log.push((r, r, x))
 
     /// Merges the sets of `a` and `b`, giving the merged set `join(value of a's set, value of b's
     /// set)` in that argument order whichever root is kept; `false` if they were already one set
@@ -288,10 +288,10 @@ pub struct DsuOf<V, T>:
             p[x.ord] += neg_sy
             p[y.ord] = x.ord
             parts -= 1
-            if marked:
-                log.push((y, x, val[x]))
-                gone.push(neg_sy)
-        val[x] = joined
+            if marked: gone.push(neg_sy)
+        var old = joined
+        swap(mut old, mut val[x])
+        if marked: log.push((y, x, old))
         Some((kept: x, merged: y))
 
     /// Whether `a` and `b` are in the same set.
@@ -601,14 +601,16 @@ pub struct PotentialDsu<V, W = Int>:
             log.push((ra, false))
             return false
         if sz[ra] >= sz[rb]:
+            let off = g.op(g.op(da, diff), g.inv(db))
             up[rb] = ra
-            pot[rb] = g.op(g.op(da, diff), g.inv(db))
+            pot[rb] = off
             sz[ra] += sz[rb]
             parts -= 1
             log.push((rb, true))
         else:
+            let off = g.op(db, g.inv(g.op(diff, da)))
             up[ra] = rb
-            pot[ra] = g.op(db, g.inv(g.op(diff, da)))
+            pot[ra] = off
             sz[rb] += sz[ra]
             parts -= 1
             log.push((ra, true))
@@ -713,9 +715,9 @@ pub struct RollbackArray<D, T>:
     /// cost: \(O(1)\), plus one log entry
     /// traps: never
     /// example: `var a = RollbackArray<0..2, Int>(init: _ => 0); a.set(0, 5); a.get(0) == 5`
-    pub fn set(mut self, i: D, val: T):
-        log.push((i, data[i]))
-        data[i] = val
+    pub fn set(mut self, i: D, var val: T):
+        swap(mut val, mut data[i])
+        log.push((i, val))
 
     /// The present, to return to with [`undo_to`](RollbackArray.undo_to).
     ///

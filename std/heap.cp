@@ -15,7 +15,7 @@ use std.range.{Len}
 use std.seq.{Seq}
 use std.hash.{Hash, HashMap}
 
-impl<T: Ord> Seq<T> for Heap<T>:
+impl<T: Ord + Clone> Seq<T> for Heap<T>:
     fn iter(self) -> yields lends T:
         var rest = self.copied()
         for x in rest.drain(): yield x
@@ -238,7 +238,7 @@ pub struct Heap<T: Ord>:
     pub fn drain(mut self) -> yields T:
         while let x = self.pop(): yield x
 
-impl<T: Ord> Seq<T> for ErasableHeap<T>:
+impl<T: Ord + Clone> Seq<T> for ErasableHeap<T>:
     /// Visit every active element in pop order; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -555,7 +555,7 @@ impl<D: Domain, K: Ord> Contains<D> for IndexedHeap<D, K>:
 fn on_min_level(i: Int) -> Bool:
     bit_width(i + 1) % 2 == 1
 
-impl<T: Ord> Seq<T> for MinMaxHeap<T>:
+impl<T: Ord + Clone> Seq<T> for MinMaxHeap<T>:
     /// Visit every element from the smallest up; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged

@@ -1,11 +1,11 @@
 case	stage	config	verdict	note
-core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	
+core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	E0410: `continue` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the 
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	check	next	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	canonical	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	cpp	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	engine	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	interp	pass	
-core-01/a-leave-right-of-a-coalesce-in-an-argument-is-rejected.cp	check	next	pass	
+core-01/a-leave-right-of-a-coalesce-in-an-argument-is-rejected.cp	check	next	pass	E0410: `return` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the `i
 core-01/a-literal-builds-a-programs-own-type.cp	check	next	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	canonical	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	cpp	pass	
@@ -56,16 +56,16 @@ core-01/assert-message.cp	run	canonical	pass
 core-01/assert-message.cp	run	cpp	pass	
 core-01/assert-message.cp	run	engine	pass	
 core-01/assert-message.cp	run	interp	pass	
-core-01/bad-float.cp	check	next	pass	
-core-01/binder-after-comma-needs-let.cp	check	next	pass	
-core-01/bitand-binds-looser-than-eq.cp	check	next	pass	
+core-01/bad-float.cp	check	next	pass	E0005: `.5` isn't a number: a float needs a digit before the point = help: write `0.5`
+core-01/binder-after-comma-needs-let.cp	check	next	pass	E0107: expected the end of the item, found `=`
+core-01/bitand-binds-looser-than-eq.cp	check	next	pass	E0302: expected `Int`, found `Bool`
 core-01/block-if-is-an-expression.cp	check	next	pass	
 core-01/block-if-is-an-expression.cp	run	canonical	pass	
 core-01/block-if-is-an-expression.cp	run	cpp	pass	
 core-01/block-if-is-an-expression.cp	run	engine	pass	
 core-01/block-if-is-an-expression.cp	run	interp	pass	
 core-01/block-not-indented.cp	check	next	wrong-error	wanted E0104 on line 4, got: syntax: program:3:9: E0103: expected a statement after `:`, found the end of the line
-core-01/bool-caret-names-ne.cp	check	next	pass	
+core-01/bool-caret-names-ne.cp	check	next	pass	E0309: `^` can't combine a Bool and a Bool = help: two Bools differ by `!=`
 core-01/bool-ne-is-xor.cp	check	next	pass	
 core-01/bool-ne-is-xor.cp	run	canonical	pass	
 core-01/bool-ne-is-xor.cp	run	cpp	pass	
@@ -76,7 +76,7 @@ core-01/bracket-layout.cp	run	canonical	pass
 core-01/bracket-layout.cp	run	cpp	pass	
 core-01/bracket-layout.cp	run	engine	pass	
 core-01/bracket-layout.cp	run	interp	pass	
-core-01/break-unknown-label-rejected.cp	check	next	pass	
+core-01/break-unknown-label-rejected.cp	check	next	pass	E0201: no loop around this `break` is labelled `'outer`
 core-01/by-steps-a-domain-and-a-reversed-walk.cp	check	next	pass	
 core-01/by-steps-a-domain-and-a-reversed-walk.cp	run	canonical	pass	
 core-01/by-steps-a-domain-and-a-reversed-walk.cp	run	cpp	pass	
@@ -92,12 +92,12 @@ core-01/call-arguments.cp	run	canonical	pass
 core-01/call-arguments.cp	run	cpp	pass	
 core-01/call-arguments.cp	run	engine	pass	
 core-01/call-arguments.cp	run	interp	pass	
-core-01/capitalized-pattern-is-a-variant.cp	check	next	pass	
+core-01/capitalized-pattern-is-a-variant.cp	check	next	pass	E0302: `Foo` cannot match a `Int`
 core-01/case-grammar.cp	check	next	pass	
 core-01/case-grammar.cp	run	canonical	pass	
 core-01/case-grammar.cp	run	engine	pass	
 core-01/case-grammar.cp	run	interp	pass	
-core-01/chain-mixed.cp	check	next	pass	
+core-01/chain-mixed.cp	check	next	pass	E0111: a chain that goes both up and down; write the two comparisons with `and`
 core-01/chain-ok.cp	check	next	pass	
 core-01/chain-ok.cp	run	canonical	pass	
 core-01/chain-ok.cp	run	cpp	pass	
@@ -109,8 +109,8 @@ core-01/char-escapes.cp	run	canonical	pass
 core-01/char-escapes.cp	run	cpp	pass	
 core-01/char-escapes.cp	run	engine	pass	
 core-01/char-escapes.cp	run	interp	pass	
-core-01/char-two.cp	check	next	pass	
-core-01/coalesce-needs-parens.cp	check	next	pass	
+core-01/char-two.cp	check	next	pass	E0007: a character is written `'a'`, with exactly one character between the quotes = help: use double quotes for a string
+core-01/coalesce-needs-parens.cp	check	next	pass	E0110: `??` mixed with `+ - * / %` needs parentheses = help: write `(a ?? 0) + 1` to use whichever is taken, or `a ?? (0 + 1)` for a default that is worked out
 core-01/coalesce-parenthesized.cp	check	next	pass	
 core-01/coalesce-parenthesized.cp	run	canonical	pass	
 core-01/coalesce-parenthesized.cp	run	cpp	pass	
@@ -125,7 +125,7 @@ core-01/collection-literals.cp	run	canonical	pass
 core-01/collection-literals.cp	run	cpp	pass	
 core-01/collection-literals.cp	run	engine	pass	
 core-01/collection-literals.cp	run	interp	pass	
-core-01/colon-arm-writes-arrow.cp	check	next	pass	
+core-01/colon-arm-writes-arrow.cp	check	next	pass	E0503: a `match` arm takes `=>` after its pattern, not `:`
 core-01/comment-mentioning-else-is-a-comment.cp	check	next	pass	
 core-01/comment-mentioning-else-is-a-comment.cp	run	canonical	pass	
 core-01/comment-mentioning-else-is-a-comment.cp	run	cpp	pass	
@@ -135,7 +135,7 @@ core-01/compare-chain-stops-at-a-false-link.cp	check	next	pass
 core-01/compare-chain-stops-at-a-false-link.cp	run	canonical	pass	
 core-01/compare-chain-stops-at-a-false-link.cp	run	engine	pass	
 core-01/compare-chain-stops-at-a-false-link.cp	run	interp	pass	
-core-01/compound-assign-is-not-a-value.cp	check	next	pass	
+core-01/compound-assign-is-not-a-value.cp	check	next	pass	E0103: expected `)` to close the parentheses, found an assignment operator
 core-01/compound-assign-key-evaluated-once.cp	check	next	wrong-reject	check: program:6:18: E0305: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-01/comprehension-filter-commas-and-clauses.cp	check	next	pass	
 core-01/comprehension-filter-commas-and-clauses.cp	run	canonical	pass	
@@ -147,7 +147,7 @@ core-01/comprehension-filter-if-let.cp	run	cpp	pass
 core-01/comprehension-filter-if-let.cp	run	engine	pass	
 core-01/comprehension-filter-if-let.cp	run	interp	pass	
 core-01/comprehension-if-let-binds-later-clauses.cp	check	next	wrong-reject	check: program:5:13: E0303: expected 1 arguments, found 2
-core-01/comprehension-is-binding-not-seen-later.cp	check	next	pass	
+core-01/comprehension-is-binding-not-seen-later.cp	check	next	pass	E0201: no `v` in scope = help: `x is Some(v)` binds only inside its own test; to bind for the element write `if let Some(v) = x` (decision 111)
 core-01/comprehension-is-binds-in-its-and-chain.cp	check	next	pass	
 core-01/comprehension-is-binds-in-its-and-chain.cp	run	canonical	pass	
 core-01/comprehension-is-binds-in-its-and-chain.cp	run	engine	pass	
@@ -171,7 +171,7 @@ core-01/const-capitalized.cp	run	canonical	pass
 core-01/const-capitalized.cp	run	cpp	pass	
 core-01/const-capitalized.cp	run	engine	pass	
 core-01/const-capitalized.cp	run	interp	pass	
-core-01/const-past-the-step-budget.cp	check	next	pass	
+core-01/const-past-the-step-budget.cp	check	next	pass	E0211: working out this constant took more than 10000000 steps; compute it at run time with `let`
 core-01/const-within-the-step-budget.cp	check	next	pass	
 core-01/const-within-the-step-budget.cp	run	canonical	pass	
 core-01/const-within-the-step-budget.cp	run	cpp	pass	
@@ -202,7 +202,7 @@ core-01/crlf-source.cp	check	next	pass
 core-01/crlf-source.cp	run	canonical	pass	
 core-01/crlf-source.cp	run	engine	pass	
 core-01/crlf-source.cp	run	interp	pass	
-core-01/dedent-off-level.cp	check	next	pass	
+core-01/dedent-off-level.cp	check	next	pass	E0002: this line is indented 2 spaces, which matches no enclosing block (0) = help: indent it 0 spaces to continue the enclosing block
 core-01/destructure-swaps-array-places.cp	check	next	pass	
 core-01/destructure-swaps-array-places.cp	run	canonical	pass	
 core-01/destructure-swaps-array-places.cp	run	cpp	pass	
@@ -217,7 +217,7 @@ core-01/division-negative-divisor.cp	run	canonical	pass
 core-01/division-negative-divisor.cp	run	cpp	pass	
 core-01/division-negative-divisor.cp	run	engine	pass	
 core-01/division-negative-divisor.cp	run	interp	pass	
-core-01/do-block-is-rejected.cp	check	next	pass	
+core-01/do-block-is-rejected.cp	check	next	pass	E0503: there is no `do:`; a lambda's or arm's block is indented on the lines after `=>`
 core-01/doc-comment.cp	check	next	pass	
 core-01/doc-comment.cp	run	canonical	pass	
 core-01/doc-comment.cp	run	cpp	pass	
@@ -244,7 +244,7 @@ core-01/float-literals.cp	run	canonical	pass
 core-01/float-literals.cp	run	cpp	pass	
 core-01/float-literals.cp	run	engine	pass	
 core-01/float-literals.cp	run	interp	pass	
-core-01/floor-div-before-inline-else.cp	check	next	pass	
+core-01/floor-div-before-inline-else.cp	check	next	pass	E0107: `//` starts a comment in CP Lang, so the rest of this line is skipped = help: `/` on two `Int`s already rounds down: `7 / 2` is 3, `-7 / 2` is -4
 core-01/floor-div.cp	check	next	pass	
 core-01/floor-div.cp	run	canonical	pass	
 core-01/floor-div.cp	run	cpp	pass	
@@ -255,12 +255,12 @@ core-01/floor-division-by-zero-traps.cp	run	canonical	pass
 core-01/floor-division-by-zero-traps.cp	run	cpp	pass	
 core-01/floor-division-by-zero-traps.cp	run	engine	pass	
 core-01/floor-division-by-zero-traps.cp	run	interp	pass	
-core-01/fn-keyword-type-is-rejected.cp	check	next	pass	
+core-01/fn-keyword-type-is-rejected.cp	check	next	pass	E0503: a fn type is written `A -> B` or `(A, B) -> C`, with no `fn`
 core-01/for-filter-on-inner-clause.cp	check	next	pass	
 core-01/for-filter-on-inner-clause.cp	run	canonical	pass	
 core-01/for-filter-on-inner-clause.cp	run	engine	pass	
 core-01/for-filter-on-inner-clause.cp	run	interp	pass	
-core-01/for-refutable-pattern.cp	check	next	pass	
+core-01/for-refutable-pattern.cp	check	next	pass	E0106: this pattern may not match; give the `let` an `else` that leaves
 core-01/free-form-call-takes-the-override.cp	check	next	pass	
 core-01/free-form-call-takes-the-override.cp	run	canonical	pass	
 core-01/free-form-call-takes-the-override.cp	run	cpp	pass	
@@ -286,7 +286,7 @@ core-01/free-form-named-by-a-use-slice.cp	run	canonical	pass
 core-01/free-form-named-by-a-use-slice.cp	run	cpp	pass	
 core-01/free-form-named-by-a-use-slice.cp	run	engine	pass	
 core-01/free-form-named-by-a-use-slice.cp	run	interp	pass	
-core-01/free-form-on-a-plain-fn.cp	check	next	pass	
+core-01/free-form-on-a-plain-fn.cp	check	next	pass	E0505: `@free_form` sits on a trait's method with `self`: `f(x, ..)` is `x.f(..)` = help: put it on a method of a trait, one that takes `self`
 core-01/free-form-own-trait-beats-prelude-fn.cp	check	next	pass	
 core-01/free-form-own-trait-beats-prelude-fn.cp	run	canonical	pass	
 core-01/free-form-own-trait-beats-prelude-fn.cp	run	cpp	pass	
@@ -296,7 +296,7 @@ core-01/free-form-shadowed-by-own-fn.cp	check	next	pass
 core-01/free-form-shadowed-by-own-fn.cp	run	canonical	pass	
 core-01/free-form-shadowed-by-own-fn.cp	run	engine	pass	
 core-01/free-form-shadowed-by-own-fn.cp	run	interp	pass	
-core-01/free-form-two-traits-ambiguous.cp	check	next	pass	
+core-01/free-form-two-traits-ambiguous.cp	check	next	pass	E0701: two `use` lines import `score`, and neither is more specific = help: keep one `use` of `score`, or call it by its module
 core-01/generator-arg-free-fold.cp	check	next	pass	
 core-01/generator-arg-free-fold.cp	run	canonical	pass	
 core-01/generator-arg-free-fold.cp	run	cpp	pass	
@@ -322,7 +322,7 @@ core-01/getter-no-parens.cp	run	canonical	pass
 core-01/getter-no-parens.cp	run	cpp	pass	
 core-01/getter-no-parens.cp	run	engine	pass	
 core-01/getter-no-parens.cp	run	interp	pass	
-core-01/getter-parens.cp	check	next	pass	
+core-01/getter-parens.cp	check	next	pass	E0304: `Int` cannot be called
 core-01/grammar-spellings-derive.cp	check	next	pass	
 core-01/grammar-spellings-derive.cp	run	canonical	pass	
 core-01/grammar-spellings-derive.cp	run	engine	pass	
@@ -332,9 +332,9 @@ core-01/grid-index-comma.cp	run	canonical	pass
 core-01/grid-index-comma.cp	run	cpp	pass	
 core-01/grid-index-comma.cp	run	engine	pass	
 core-01/grid-index-comma.cp	run	interp	pass	
-core-01/guard-let-is-rejected.cp	check	next	pass	
-core-01/guarded-arm-not-exhaustive.cp	check	next	pass	
-core-01/hash-comment.cp	check	next	pass	
+core-01/guard-let-is-rejected.cp	check	next	pass	E0503: CP Lang has no `guard let`; `let p = e else: ...` binds `p` or leaves
+core-01/guarded-arm-not-exhaustive.cp	check	next	pass	E0314: `match` misses C
+core-01/hash-comment.cp	check	next	pass	E0004: `#` isn't used in CP Lang = help: comments start with `//`
 core-01/header-binders.cp	check	next	pass	
 core-01/header-binders.cp	run	canonical	pass	
 core-01/header-binders.cp	run	cpp	pass	
@@ -408,7 +408,7 @@ core-01/int-power-overflow-traps.cp	run	canonical	pass
 core-01/int-power-overflow-traps.cp	run	cpp	pass	
 core-01/int-power-overflow-traps.cp	run	engine	pass	
 core-01/int-power-overflow-traps.cp	run	interp	pass	
-core-01/interactive-directive-is-rejected.cp	check	next	pass	
+core-01/interactive-directive-is-rejected.cp	check	next	pass	E0503: `@!multitest` is the one file directive: interactive mode is `let wire = Wire()` (R10.4)
 core-01/interp.cp	check	next	pass	
 core-01/interp.cp	run	canonical	pass	
 core-01/interp.cp	run	cpp	pass	
@@ -440,8 +440,8 @@ core-01/lazy-is-a-name.cp	run	cpp	pass
 core-01/lazy-is-a-name.cp	run	engine	pass	
 core-01/lazy-is-a-name.cp	run	interp	pass	
 core-01/left-to-right.cp	check	next	wrong-reject	check: program:10:10: E0203: `Log` has no member `v`
-core-01/let-else-binding-not-in-else.cp	check	next	pass	
-core-01/let-else-falls-through.cp	check	next	pass	
+core-01/let-else-binding-not-in-else.cp	check	next	pass	E0201: no `v` in scope = help: declare it first: `let v = todo`
+core-01/let-else-falls-through.cp	check	next	pass	E0112: this `else` block can reach its end; end it with `return`, `break`, `continue` or a trap
 core-01/let-else-generic-std-return.cp	check	next	pass	
 core-01/let-else-generic-std-return.cp	run	canonical	pass	
 core-01/let-else-generic-std-return.cp	run	cpp	pass	
@@ -485,7 +485,7 @@ core-01/let-else.cp	run	canonical	pass
 core-01/let-else.cp	run	cpp	pass	
 core-01/let-else.cp	run	engine	pass	
 core-01/let-else.cp	run	interp	pass	
-core-01/let-refutable-without-else.cp	check	next	pass	
+core-01/let-refutable-without-else.cp	check	next	pass	E0106: this pattern may not match; give the `let` an `else` that leaves
 core-01/line-comment-runs-to-eol.cp	check	next	pass	
 core-01/line-comment-runs-to-eol.cp	run	canonical	pass	
 core-01/line-comment-runs-to-eol.cp	run	cpp	pass	
@@ -493,15 +493,15 @@ core-01/line-comment-runs-to-eol.cp	run	engine	pass
 core-01/line-comment-runs-to-eol.cp	run	interp	pass	
 core-01/list-repeat-times-n.cp	check	next	wrong-reject	check: program:4:7: E0606: `List<Int>` does not implement `Mul`
 core-01/local-items.cp	check	next	unbuilt	check: program:5:5: slice: statement Struct
-core-01/lone-cr-in-comment-is-error.cp	check	next	pass	
-core-01/lone-cr-in-string-is-error.cp	check	next	pass	
-core-01/lone-cr-is-error.cp	check	next	pass	
+core-01/lone-cr-in-comment-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
+core-01/lone-cr-in-string-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
+core-01/lone-cr-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
 core-01/loop-else.cp	check	next	pass	
 core-01/loop-else.cp	run	canonical	pass	
 core-01/loop-else.cp	run	cpp	pass	
 core-01/loop-else.cp	run	engine	pass	
 core-01/loop-else.cp	run	interp	pass	
-core-01/loop-is-rejected.cp	check	next	pass	
+core-01/loop-is-rejected.cp	check	next	pass	E0503: CP Lang has no `loop`; the loop that exits in the middle is `while true:`
 core-01/lowercase-binds.cp	check	next	pass	
 core-01/lowercase-binds.cp	run	canonical	pass	
 core-01/lowercase-binds.cp	run	cpp	pass	
@@ -512,21 +512,21 @@ core-01/lowercase-const.cp	run	canonical	pass
 core-01/lowercase-const.cp	run	cpp	pass	
 core-01/lowercase-const.cp	run	engine	pass	
 core-01/lowercase-const.cp	run	interp	pass	
-core-01/lowercase-generic-needs-expected-type.cp	check	next	pass	
+core-01/lowercase-generic-needs-expected-type.cp	check	next	pass	E0806: nothing here says what `T` is in this call of `read` = help: write the type where the value goes, as in `let x: Int = read(..)`
 core-01/lowercase-none-is-a-name.cp	check	next	pass	
 core-01/lowercase-none-is-a-name.cp	run	canonical	pass	
 core-01/lowercase-none-is-a-name.cp	run	cpp	pass	
 core-01/lowercase-none-is-a-name.cp	run	engine	pass	
 core-01/lowercase-none-is-a-name.cp	run	interp	pass	
-core-01/lowercase-none-is-retired.cp	check	next	pass	
+core-01/lowercase-none-is-retired.cp	check	next	pass	E0503: `none` is spelled `None` since 0.3 = help: optionals are `Some(x)` and `None`; `cpl migrate` rewrites every `none` in a folder
 core-01/lowercase-some-fn-is-a-name.cp	check	next	pass	
 core-01/lowercase-some-fn-is-a-name.cp	run	canonical	pass	
 core-01/lowercase-some-fn-is-a-name.cp	run	cpp	pass	
 core-01/lowercase-some-fn-is-a-name.cp	run	engine	pass	
 core-01/lowercase-some-fn-is-a-name.cp	run	interp	pass	
-core-01/lowercase-some-is-retired.cp	check	next	pass	
-core-01/lowercase-some-pattern-is-retired.cp	check	next	pass	
-core-01/match-arm-after-a-binding-is-unreachable.cp	check	next	pass	
+core-01/lowercase-some-is-retired.cp	check	next	pass	E0503: `some` is spelled `Some` since 0.3 = help: optionals are `Some(x)` and `None`; `cpl migrate` rewrites every `some` in a folder
+core-01/lowercase-some-pattern-is-retired.cp	check	next	pass	E0503: `some` is spelled `Some` since 0.3 = help: optionals are `Some(x)` and `None`; `cpl migrate` rewrites every `some` in a folder
+core-01/match-arm-after-a-binding-is-unreachable.cp	check	next	pass	E0318: this arm never runs: the arms before it match everything it does
 core-01/match-bare-arms-and-unit-arm.cp	check	next	pass	
 core-01/match-bare-arms-and-unit-arm.cp	run	canonical	pass	
 core-01/match-bare-arms-and-unit-arm.cp	run	cpp	pass	
@@ -551,7 +551,7 @@ core-01/match-is-an-expression.cp	run	canonical	pass
 core-01/match-is-an-expression.cp	run	cpp	pass	
 core-01/match-is-an-expression.cp	run	engine	pass	
 core-01/match-is-an-expression.cp	run	interp	pass	
-core-01/match-nonexhaustive.cp	check	next	pass	
+core-01/match-nonexhaustive.cp	check	next	pass	E0314: `match` misses R
 core-01/method-without-parens-is-not-a-call.cp	check	next	wrong-error	wanted E0302 on line 10, got: check: program:10:12: E0203: `inv` is a method: call it with `()`
 core-01/min-assign-cond.cp	check	next	pass	
 core-01/min-assign-cond.cp	run	canonical	pass	
@@ -573,12 +573,12 @@ core-01/multitest-divider.cp	run	canonical	pass
 core-01/multitest-divider.cp	run	cpp	pass	
 core-01/multitest-divider.cp	run	engine	pass	
 core-01/multitest-divider.cp	run	interp	pass	
-core-01/named-only-positional.cp	check	next	pass	
+core-01/named-only-positional.cp	check	next	pass	E0303: expected 3 arguments, found 3
 core-01/non-ascii-comment.cp	check	next	pass	
 core-01/non-ascii-comment.cp	run	canonical	pass	
 core-01/non-ascii-comment.cp	run	engine	pass	
 core-01/non-ascii-comment.cp	run	interp	pass	
-core-01/non-ascii-str.cp	check	next	pass	
+core-01/non-ascii-str.cp	check	next	pass	E0502: `é` is not ASCII; a string literal holds single-byte ASCII characters only = help: Char is one byte and Str is a flat array of Char; there is no UTF-8
 core-01/not-below-comparison.cp	check	next	pass	
 core-01/not-below-comparison.cp	run	canonical	pass	
 core-01/not-below-comparison.cp	run	cpp	pass	
@@ -589,7 +589,7 @@ core-01/one-line-body.cp	run	canonical	pass
 core-01/one-line-body.cp	run	cpp	pass	
 core-01/one-line-body.cp	run	engine	pass	
 core-01/one-line-body.cp	run	interp	pass	
-core-01/open-range-end-is-int-or-position.cp	check	next	pass	
+core-01/open-range-end-is-int-or-position.cp	check	next	pass	E0302: an open range's end is an `Int` or a domain value, not `Char`
 core-01/open-range-from-a-negative.cp	check	next	pass	
 core-01/open-range-from-a-negative.cp	run	canonical	pass	
 core-01/open-range-from-a-negative.cp	run	engine	pass	
@@ -627,12 +627,12 @@ core-01/param-label-may-be-a-keyword.cp	run	canonical	pass
 core-01/param-label-may-be-a-keyword.cp	run	cpp	pass	
 core-01/param-label-may-be-a-keyword.cp	run	engine	pass	
 core-01/param-label-may-be-a-keyword.cp	run	interp	pass	
-core-01/paren-generator-is-error.cp	check	next	pass	
+core-01/paren-generator-is-error.cp	check	next	pass	E0103: expected `)` to close the parentheses, found `for`
 core-01/per-test-enum-uses-runtime-domain.cp	check	next	pass	
 core-01/per-test-enum-uses-runtime-domain.cp	run	canonical	pass	
 core-01/per-test-enum-uses-runtime-domain.cp	run	engine	pass	
 core-01/per-test-enum-uses-runtime-domain.cp	run	interp	pass	
-core-01/plusplus.cp	check	next	pass	
+core-01/plusplus.cp	check	next	pass	E0004: CP Lang concatenates with `+` = help: replace `++` with `+`
 core-01/precedence.cp	check	next	pass	
 core-01/precedence.cp	run	canonical	pass	
 core-01/precedence.cp	run	cpp	pass	
@@ -647,7 +647,7 @@ core-01/range-looser-than-additive.cp	check	next	pass
 core-01/range-looser-than-additive.cp	run	canonical	pass	
 core-01/range-looser-than-additive.cp	run	engine	pass	
 core-01/range-looser-than-additive.cp	run	interp	pass	
-core-01/rb1-q09-lends-needs-arrow.cp	check	next	pass	
+core-01/rb1-q09-lends-needs-arrow.cp	check	next	pass	E0503: a lent result follows `->`: `-> lends T`
 core-01/rb1-q29-floor-div-mod.cp	check	next	pass	
 core-01/rb1-q29-floor-div-mod.cp	run	canonical	pass	
 core-01/rb1-q29-floor-div-mod.cp	run	cpp	pass	
@@ -659,7 +659,7 @@ core-01/rb1-q33-power-assoc.cp	run	cpp	pass
 core-01/rb1-q33-power-assoc.cp	run	engine	pass	
 core-01/rb1-q33-power-assoc.cp	run	interp	pass	
 core-01/rb1-q34-chain-with-eq.cp	check	next	wrong-error	wanted E0111 on line 3, got: check: program:3:18: E0302: expected `Int`, found `Bool`
-core-01/rb1-q36-no-comma-enum.cp	check	next	pass	
+core-01/rb1-q36-no-comma-enum.cp	check	next	pass	E0103: expected `=` before variants on one line, found `:`
 core-01/rb1-q38-lowercase-binds.cp	check	next	pass	
 core-01/rb1-q38-lowercase-binds.cp	run	canonical	pass	
 core-01/rb1-q38-lowercase-binds.cp	run	cpp	pass	
@@ -697,13 +697,13 @@ core-01/scientific-fraction-is-int.cp	check	next	pass
 core-01/scientific-fraction-is-int.cp	run	canonical	pass	
 core-01/scientific-fraction-is-int.cp	run	engine	pass	
 core-01/scientific-fraction-is-int.cp	run	interp	pass	
-core-01/second-for-in-a-comprehension-is-rejected.cp	check	next	pass	
+core-01/second-for-in-a-comprehension-is-rejected.cp	check	next	pass	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
 core-01/self-recursive-lambda.cp	check	next	pass	
 core-01/self-recursive-lambda.cp	run	canonical	pass	
 core-01/self-recursive-lambda.cp	run	cpp	pass	
 core-01/self-recursive-lambda.cp	run	engine	pass	
 core-01/self-recursive-lambda.cp	run	interp	pass	
-core-01/semicolon-ends-line.cp	check	next	pass	
+core-01/semicolon-ends-line.cp	check	next	pass	E0107: expected the end of the line, found `;`
 core-01/semicolons.cp	check	next	pass	
 core-01/semicolons.cp	run	canonical	pass	
 core-01/semicolons.cp	run	engine	pass	
@@ -760,14 +760,14 @@ core-01/stepped-range-value-walks.cp	run	canonical	pass
 core-01/stepped-range-value-walks.cp	run	cpp	pass	
 core-01/stepped-range-value-walks.cp	run	engine	pass	
 core-01/stepped-range-value-walks.cp	run	interp	pass	
-core-01/stepped-slice-is-a-walk.cp	check	next	pass	
+core-01/stepped-slice-is-a-walk.cp	check	next	pass	E0309: a slice is a contiguous view of `List<Int>`, so its range takes no `by` step = help: walk it instead: `a[i] for i in l..r by k`
 core-01/str-literal-lengths.cp	check	next	pass	
 core-01/str-literal-lengths.cp	run	canonical	pass	
 core-01/str-literal-lengths.cp	run	cpp	pass	
 core-01/str-literal-lengths.cp	run	engine	pass	
 core-01/str-literal-lengths.cp	run	interp	pass	
 core-01/stray-closer.cp	check	next	wrong-error	wanted E0109 on line 3, got: syntax: program:3:14: E0107: expected the end of the line, found `)`
-core-01/tab-indent.cp	check	next	pass	
+core-01/tab-indent.cp	check	next	pass	E0001: this line is indented with a tab; cp indents with spaces only = help: replace each tab with 4 spaces
 core-01/table-of-arrays-indexes-in-one-bracket.cp	check	next	unbuilt	check: program:7:31: E0806: nothing here says what `None` is an optional of; write the type
 core-01/table.cp	check	next	pass	
 core-01/table.cp	run	canonical	pass	
@@ -812,7 +812,7 @@ core-01/tuple-field-chain.cp	check	next	pass
 core-01/tuple-field-chain.cp	run	canonical	pass	
 core-01/tuple-field-chain.cp	run	engine	pass	
 core-01/tuple-field-chain.cp	run	interp	pass	
-core-01/turbofish-is-rejected.cp	check	next	pass	
+core-01/turbofish-is-rejected.cp	check	next	pass	E0503: type arguments follow the name directly, `f<T>`, with no `::`
 core-01/type-args-capitalized.cp	check	next	pass	
 core-01/type-args-capitalized.cp	run	canonical	pass	
 core-01/type-args-capitalized.cp	run	cpp	pass	
@@ -829,9 +829,9 @@ core-01/unchecked-block-runs.cp	run	cpp	pass
 core-01/unchecked-block-runs.cp	run	engine	pass	
 core-01/unchecked-block-runs.cp	run	interp	pass	
 core-01/unchecked-not-expression.cp	check	next	pass	E0102: expected an expression, found `unchecked`
-core-01/unclosed-paren.cp	check	next	pass	
+core-01/unclosed-paren.cp	check	next	pass	E0101: this `(` is never closed = help: add `)` at the end of the expression
 core-01/unindented-nested-header-one-error.cp	check	next	wrong-error	wanted E0104 on line 7, got: syntax: program:6:12: E0103: expected a statement after `:`, found the end of the line
-core-01/unterminated-string.cp	check	next	pass	
+core-01/unterminated-string.cp	check	next	pass	E0003: this string is never closed = help: add `"` at the end of the string
 core-01/unwrap-none-traps.cp	check	next	pass	
 core-01/unwrap-none-traps.cp	run	canonical	pass	
 core-01/unwrap-none-traps.cp	run	cpp	pass	
@@ -839,7 +839,7 @@ core-01/unwrap-none-traps.cp	run	engine	pass
 core-01/unwrap-none-traps.cp	run	interp	pass	
 core-01/upper-let-names-const.cp	check	next	wrong-output	missing ["const"]
 core-01/uppercase-value-fix-renames-uses.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-01/uppercase-value.cp	check	next	pass	
+core-01/uppercase-value.cp	check	next	pass	E0208: a value's name starts lowercase, not `N`
 core-01/user-none-variant.cp	check	next	pass	
 core-01/user-none-variant.cp	run	canonical	pass	
 core-01/user-none-variant.cp	run	cpp	pass	
@@ -850,7 +850,7 @@ core-01/var-in-pattern.cp	run	canonical	pass
 core-01/var-in-pattern.cp	run	cpp	pass	
 core-01/var-in-pattern.cp	run	engine	pass	
 core-01/var-in-pattern.cp	run	interp	pass	
-core-01/var-needs-initializer.cp	check	next	pass	
+core-01/var-needs-initializer.cp	check	next	pass	E0103: expected `=` and a value, found the end of the line
 core-01/while-let-tuple-pattern.cp	check	next	pass	
 core-01/while-let-tuple-pattern.cp	run	canonical	pass	
 core-01/while-let-tuple-pattern.cp	run	cpp	pass	
@@ -3862,7 +3862,7 @@ core-05/mut-generator-rewalk-sees-writes.cp	check	next	pass
 core-05/mut-generator-rewalk-sees-writes.cp	run	canonical	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	engine	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	interp	pass	
-core-05/mut-lend-bound-by-var-rejects.cp	check	next	unbuilt	check: program:6:9: slice: expression Mut
+core-05/mut-lend-bound-by-var-rejects.cp	check	next	pass	E0403: a `mut` lend is bound only by `let`, since `=` on it writes the place
 core-05/mut-lend-let-writes-the-place.cp	check	next	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	canonical	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	engine	pass	
@@ -13854,7 +13854,10 @@ std-heap/minmaxheap-stress.cp	run	canonical	pass
 std-heap/minmaxheap-stress.cp	run	cpp	pass	
 std-heap/minmaxheap-stress.cp	run	engine	pass	
 std-heap/minmaxheap-stress.cp	run	interp	pass	
-std-heap/minmaxheap-take-1.cp	check	next	wrong-reject	own: std.heap:714:15: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
+std-heap/minmaxheap-take-1.cp	check	next	pass	
+std-heap/minmaxheap-take-1.cp	run	canonical	pass	
+std-heap/minmaxheap-take-1.cp	run	engine	pass	
+std-heap/minmaxheap-take-1.cp	run	interp	pass	
 std-heap/push-all-takes-any-seq.cp	check	next	pass	
 std-heap/push-all-takes-any-seq.cp	run	canonical	pass	
 std-heap/push-all-takes-any-seq.cp	run	engine	pass	
@@ -14682,7 +14685,7 @@ std-models/algebra.cp	check	next	pass
 std-models/algebra.cp	run	canonical	pass	
 std-models/algebra.cp	run	engine	pass	
 std-models/algebra.cp	run	interp	pass	
-std-models/augbag.cp	check	next	wrong-reject	own: std.bag:2068:40: E0603: `fold_ge` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-models/augbag.cp	check	next	wrong-reject	own: program:33:5: E0603: `want_folds` would return `a`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-models/bag.cp	check	next	pass	
 std-models/bag.cp	run	canonical	pass	
 std-models/bag.cp	run	engine	pass	
@@ -14735,8 +14738,14 @@ std-models/dp-opt.cp	run	interp	pass
 std-models/dp-small.cp	check	next	unbuilt	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
 std-models/dp-step.cp	check	next	unbuilt	check: std.dp: slice: type Yields
 std-models/dsu-parity-potential.cp	check	next	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
-std-models/dsu-rollback-persistent.cp	check	next	wrong-reject	own: program:31:9: E0608: `a` is used here after it was moved
-std-models/dsu.cp	check	next	wrong-reject	own: program:24:21: E0608: `root` is used here after it was moved
+std-models/dsu-rollback-persistent.cp	check	next	pass	
+std-models/dsu-rollback-persistent.cp	run	canonical	pass	
+std-models/dsu-rollback-persistent.cp	run	engine	pass	
+std-models/dsu-rollback-persistent.cp	run	interp	pass	
+std-models/dsu.cp	check	next	pass	
+std-models/dsu.cp	run	canonical	pass	
+std-models/dsu.cp	run	engine	pass	
+std-models/dsu.cp	run	interp	pass	
 std-models/dyn-bitset.cp	check	next	pass	
 std-models/dyn-bitset.cp	run	canonical	pass	
 std-models/dyn-bitset.cp	run	engine	pass	
@@ -14806,7 +14815,7 @@ std-models/graph-misc.cp	check	next	pass
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	
 std-models/graph-misc.cp	run	interp	pass	
-std-models/graph-paths.cp	check	next	wrong-reject	own: program:136:57: E0608: `src` is used here after it was moved
+std-models/graph-paths.cp	check	next	wrong-reject	own: program:99:61: E0608: `row` is used here after it was moved
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
@@ -14815,7 +14824,7 @@ std-models/grid.cp	run	cpp	pass
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
 std-models/hash.cp	check	next	wrong-reject	check: std.seq:333:55: E0606: `T` does not implement `Clone`
-std-models/heaps.cp	check	next	wrong-reject	own: std.heap:714:15: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
+std-models/heaps.cp	check	next	wrong-reject	own: program:86:13: E0608: `ga` is used here after it was moved
 std-models/historic-beats.cp	check	next	pass	
 std-models/historic-beats.cp	run	canonical	pass	
 std-models/historic-beats.cp	run	engine	pass	
@@ -14908,7 +14917,7 @@ std-models/math-trig.cp	run	canonical	pass
 std-models/math-trig.cp	run	cpp	pass	
 std-models/math-trig.cp	run	engine	pass	
 std-models/math-trig.cp	run	interp	pass	
-std-models/matrix-mat.cp	check	next	wrong-reject	own: program:168:37: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
+std-models/matrix-mat.cp	check	next	wrong-reject	own: program:115:65: E0608: `g` is used here after it was moved
 std-models/matrix-sparse.cp	check	next	pass	
 std-models/matrix-sparse.cp	run	canonical	pass	
 std-models/matrix-sparse.cp	run	engine	pass	
@@ -14987,9 +14996,9 @@ std-models/persistent-segtree.cp	check	next	pass
 std-models/persistent-segtree.cp	run	canonical	pass	
 std-models/persistent-segtree.cp	run	engine	pass	
 std-models/persistent-segtree.cp	run	interp	pass	
-std-models/persistent-version-within.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/persistent-version-within.cp	check	next	wrong-reject	own: program:14:23: E0608: `a` is used here after it was moved
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
-std-models/poly-algebra.cp	check	next	wrong-reject	own: program:49:40: E0603: `y` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+std-models/poly-algebra.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
 std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-models/poly-series.cp	check	next	wrong-reject	own: program:182:93: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
 std-models/poly-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
@@ -15053,7 +15062,10 @@ std-models/segtree.cp	check	next	pass
 std-models/segtree.cp	run	canonical	pass	
 std-models/segtree.cp	run	engine	pass	
 std-models/segtree.cp	run	interp	pass	
-std-models/segtree2d.cp	check	next	wrong-reject	check: std.segtree:1146:68: E0606: `T` does not implement `Domain`
+std-models/segtree2d.cp	check	next	pass	
+std-models/segtree2d.cp	run	canonical	pass	
+std-models/segtree2d.cp	run	engine	pass	
+std-models/segtree2d.cp	run	interp	pass	
 std-models/seq-fold.cp	check	next	pass	
 std-models/seq-fold.cp	run	canonical	pass	
 std-models/seq-fold.cp	run	engine	pass	
@@ -15101,7 +15113,7 @@ std-models/sortedset.cp	run	canonical	pass
 std-models/sortedset.cp	run	engine	pass	
 std-models/sortedset.cp	run	interp	pass	
 std-models/sparse-interval.cp	check	next	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
-std-models/sparse.cp	check	next	wrong-reject	own: std.sparse:410:9: E0603: `try_best` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
+std-models/sparse.cp	check	next	wrong-reject	own: program:47:14: E0608: `arr` is used here after it was moved
 std-models/sparse2d.cp	check	next	pass	
 std-models/sparse2d.cp	run	canonical	pass	
 std-models/sparse2d.cp	run	engine	pass	
@@ -15608,7 +15620,7 @@ std-segtree/dynamic-order-tree-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass	
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1565:22: E0606: `T` does not implement `Clone`
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1486:9: E0606: `T` does not implement `Clone`
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
@@ -15713,7 +15725,10 @@ std-segtree/segtree-right-while-to-the-end.cp	check	next	pass
 std-segtree/segtree-right-while-to-the-end.cp	run	canonical	pass	
 std-segtree/segtree-right-while-to-the-end.cp	run	engine	pass	
 std-segtree/segtree-right-while-to-the-end.cp	run	interp	pass	
-std-segtree/segtree2d-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1146:68: E0606: `T` does not implement `Domain`
+std-segtree/segtree2d-matches-brute.cp	check	next	pass	
+std-segtree/segtree2d-matches-brute.cp	run	canonical	pass	
+std-segtree/segtree2d-matches-brute.cp	run	engine	pass	
+std-segtree/segtree2d-matches-brute.cp	run	interp	pass	
 std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2478:9: E0608: `val` is used here after it was moved
 std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	run	canonical	pass	
@@ -17558,11 +17573,11 @@ std-tree/up-lift-changes-type.cp	run	canonical	pass
 std-tree/up-lift-changes-type.cp	run	cpp	pass	
 std-tree/up-lift-changes-type.cp	run	engine	pass	
 std-tree/up-lift-changes-type.cp	run	interp	pass	
-std-window/every-track-state-feeds-maximal.cp	check	next	error-typed	
+std-window/every-track-state-feeds-maximal.cp	check	next	pass	
 std-window/every-track-state-feeds-maximal.cp	run	canonical	pass	
 std-window/every-track-state-feeds-maximal.cp	run	cpp	split	C++: exit Some(3):  ev set a 5 7 6 9
 std-window/every-track-state-feeds-maximal.cp	run	engine	split	engine: exit Some(3):  ev set a 5 7 6 9
-std-window/every-track-state-feeds-maximal.cp	run	interp	wrong-trap	trap: internal: line 5: operands of kinds the operation does not take
+std-window/every-track-state-feeds-maximal.cp	run	interp	pass	
 std-window/fn-type-mut-param.cp	check	next	pass	
 std-window/fn-type-mut-param.cp	run	canonical	pass	
 std-window/fn-type-mut-param.cp	run	cpp	pass	
@@ -17740,17 +17755,26 @@ tools-trace/trap-flushes-output-and-shows-locals.cp	run	canonical	pass
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	engine	pass	
 tools-trace/trap-flushes-output-and-shows-locals.cp	run	interp	wrong-output	missing ["locals: xs = [1, 2, 3], i = 5"]
 traits/Acts/Action--action.cp	check	next	pass	
-traits/Acts/Action--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
+traits/Acts/Action--action.cp	run	canonical	pass	
 traits/Acts/Action--action.cp	run	cpp	pass	
-traits/Acts/Action--action.cp	run	engine	pass	engine: events uncompared: traced past budget
+traits/Acts/Action--action.cp	run	engine	pass	
 traits/Acts/Action--action.cp	run	interp	pass	
-traits/Acts/AddAction--action.cp	check	next	timeout	the interpreter passed 10 s
+traits/Acts/AddAction--action.cp	check	next	pass	
+traits/Acts/AddAction--action.cp	run	canonical	pass	
+traits/Acts/AddAction--action.cp	run	engine	pass	
+traits/Acts/AddAction--action.cp	run	interp	pass	
 traits/Acts/AffineAction--action.cp	check	next	pass	
-traits/Acts/AffineAction--action.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
-traits/Acts/AffineAction--action.cp	run	engine	pass	engine: events uncompared: traced past budget
+traits/Acts/AffineAction--action.cp	run	canonical	pass	
+traits/Acts/AffineAction--action.cp	run	engine	pass	
 traits/Acts/AffineAction--action.cp	run	interp	pass	
-traits/Acts/AssignAction--action.cp	check	next	timeout	the interpreter passed 10 s
-traits/Acts/AssignAddAction--action.cp	check	next	timeout	the interpreter passed 10 s
+traits/Acts/AssignAction--action.cp	check	next	pass	
+traits/Acts/AssignAction--action.cp	run	canonical	pass	
+traits/Acts/AssignAction--action.cp	run	engine	pass	
+traits/Acts/AssignAction--action.cp	run	interp	pass	
+traits/Acts/AssignAddAction--action.cp	check	next	pass	
+traits/Acts/AssignAddAction--action.cp	run	canonical	pass	
+traits/Acts/AssignAddAction--action.cp	run	engine	pass	
+traits/Acts/AssignAddAction--action.cp	run	interp	pass	
 traits/Add/BigInt--add.cp	check	next	pass	
 traits/Add/BigInt--add.cp	run	canonical	pass	
 traits/Add/BigInt--add.cp	run	engine	pass	
@@ -19880,7 +19904,10 @@ traits/Show/Input--show.cp	check	next	pass
 traits/Show/Input--show.cp	run	canonical	pass	
 traits/Show/Input--show.cp	run	engine	pass	
 traits/Show/Input--show.cp	run	interp	pass	
-traits/Show/Interner--show.cp	check	next	wrong-reject	own: program:4:27: E0603: a value that borrows `w` is stored in `t`, which outlives `w`
+traits/Show/Interner--show.cp	check	next	pass	
+traits/Show/Interner--show.cp	run	canonical	pass	
+traits/Show/Interner--show.cp	run	engine	pass	
+traits/Show/Interner--show.cp	run	interp	pass	
 traits/Show/IntervalMap--show.cp	check	next	pass	
 traits/Show/IntervalMap--show.cp	run	canonical	pass	
 traits/Show/IntervalMap--show.cp	run	cpp	pass	
@@ -20608,8 +20635,8 @@ traits/Versioned/PersistentArray--get.cp	run	canonical	pass
 traits/Versioned/PersistentArray--get.cp	run	cpp	pass	
 traits/Versioned/PersistentArray--get.cp	run	engine	pass	
 traits/Versioned/PersistentArray--get.cp	run	interp	pass	
-traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(1458740171
-traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(89791343565915
+traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	own: std.persistent:555:33: E0601: `self` is lent for writing and also passed in the same call
+traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
 traits/Zero/MaxSub--zero.cp	check	next	pass	
 traits/Zero/MaxSub--zero.cp	run	canonical	pass	
 traits/Zero/MaxSub--zero.cp	run	cpp	pass	

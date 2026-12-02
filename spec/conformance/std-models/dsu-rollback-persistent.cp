@@ -30,16 +30,16 @@ for k in 0..n:
         arr.set(D(i), x)
         a[i] = x
     elif op == 1:
-        marks.push((arr.mark(), a))
+        marks.push((arr.mark(), a.clone()))
     elif op == 2 and marks.len > 0:
         let i = rng.int(0, marks.len - 1)
         arr.undo_to(marks[i].0)
-        a = marks[i].1
+        a = marks[i].1.clone()
         while marks.len > i + 1: marks.pop()
     else:
         let src = rng.int(0, vers.len - 1)
         let (x, y) = (rng.int(0, 6), rng.int(0, 6))
-        var root = roots[src]
+        var root = roots[src].clone()
         let (rx, ry) = (root[x], root[y])
         let before = ar.len
         vers.push(vers[src].unite(mut ar, V(x), V(y)))

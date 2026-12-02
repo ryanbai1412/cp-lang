@@ -39,14 +39,14 @@ for k in 0..n:
         o.set(V(a), b * 10)
         val[ra] = b * 10
     elif op == 3:
-        marks.push((d.mark(), o.mark(), root, val))
+        marks.push((d.mark(), o.mark(), root.clone(), val.clone()))
     elif op == 4 and marks.len > 0:
         let i = rng.int(0, marks.len - 1)
         let (md, mo, r0, v0) = marks[i]
         d.undo_to(md)
         o.undo_to(mo)
-        root = r0
-        val = v0
+        root = r0.clone()
+        val = v0.clone()
         while marks.len > i + 1: marks.pop()
     else:
         if d.size(V(a)) != root.count(r => r == ra) or o.size(V(a)) != root.count(r => r == ra):

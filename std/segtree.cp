@@ -1518,11 +1518,11 @@ pub struct DynamicOrderTree<D, T>:
     /// cost: \(O(\log^2 \lvert D \rvert)\)
     /// traps: when `i` is outside `D`
     /// example: `var t = DynamicOrderTree([3, 1, 4]); t.set(0, 0); t.kth(0..3, 0) == Some(0)`
-    pub fn set(mut self, i: D, x: T) where T: Ord:
+    pub fn set(mut self, i: D, var x: T) where T: Ord, T: Clone:
         let k = i.ord
         self.bump(k, val[k], false)
-        val[k] = x
         self.bump(k, x, true)
+        val[k] = x
 
     /// The value at position `i`.
     ///

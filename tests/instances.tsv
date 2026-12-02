@@ -1701,6 +1701,8 @@ std-dsu/dsu-components-of-a-temporary.cp	47	2	47
 std-dsu/dsu-empty-domain-no-roots.cp	52	3	52
 std-dsu/dsu-undo-to-undone-mark-traps.cp	49	2	49
 std-dsu/dsu-unite-self-is-false.cp	54	2	54
+std-dsu/dsuof.cp	144	6	144
+std-dsu/dsus-and-containers-print.cp	201	9	201
 std-dsu/find.cp	48	2	48
 std-dsu/mark-nested-undo-to-outer.cp	49	2	49
 std-dsu/mark-undo-with-no-change.cp	53	2	53
@@ -1712,6 +1714,9 @@ std-dsu/parity.cp	76	5	76
 std-dsu/persistent-dsu-branches.cp	61	4	61
 std-dsu/persistent-dsu-fresh-per-test-case.cp	97	3	97
 std-dsu/persistent-dsu-matches-replay.cp	86	5	86
+std-dsu/potential-dsu-xor-group.cp	87	5	87
+std-dsu/potential.cp	85	5	85
+std-dsu/rollback-array-nested-marks.cp	56	3	56
 std-dsu/rollback-array-undo-nothing.cp	51	3	51
 std-dsu/roots-groups.cp	76	4	76
 std-dsu/size.cp	49	2	49
@@ -1973,6 +1978,7 @@ std-heap/minmaxheap-pop_last-1.cp	54	2	54
 std-heap/minmaxheap-push-1.cp	54	2	54
 std-heap/minmaxheap-reserve-1.cp	51	2	51
 std-heap/minmaxheap-stress.cp	86	3	86
+std-heap/minmaxheap-take-1.cp	54	2	54
 std-heap/push-all-takes-any-seq.cp	131	5	131
 std-interval/sparseintervalset-add-1.cp	78	3	78
 std-interval/sparseintervalset-contains-1.cp	76	3	76
@@ -2141,6 +2147,8 @@ std-models/deque.cp	95	3	95
 std-models/derive.cp	81	3	81
 std-models/domain-try-nth.cp	71	2	71
 std-models/dp-opt.cp	207	11	207
+std-models/dsu-rollback-persistent.cp	172	8	172
+std-models/dsu.cp	213	8	213
 std-models/dyn-bitset.cp	163	4	163
 std-models/dynamic-order-tree.cp	194	4	194
 std-models/euler-tour-tree.cp	216	5	216
@@ -2160,7 +2168,7 @@ std-models/graph-cuts.cp	558	25	558
 std-models/graph-misc.cp	292	13	292
 std-models/graph-paths.cp	457	17	457
 std-models/grid.cp	224	7	224
-std-models/hash.cp	198	7	198
+std-models/hash.cp	198	6	198
 std-models/historic-beats.cp	134	3	134
 std-models/indexed-heap.cp	223	9	223
 std-models/input.cp	88	3	88
@@ -2212,6 +2220,7 @@ std-models/raw.cp	65	4	65
 std-models/rng.cp	161	6	161
 std-models/search.cp	265	9	265
 std-models/segtree.cp	236	4	236
+std-models/segtree2d.cp	114	3	114
 std-models/seq-fold.cp	149	6	149
 std-models/seq-len.cp	73	3	73
 std-models/seq-sorted-lookup.cp	155	8	155
@@ -2301,6 +2310,7 @@ std-search/ternary_min-3.cp	51	2	51
 std-segtree/assign-add-overwrites-then-adds.cp	235	6	235
 std-segtree/closure-param-reads-all.cp	93	3	93
 std-segtree/commuting-action-skips-push-down.cp	191	4	191
+std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	135	4	135
 std-segtree/lazy-affine-and-add.cp	213	7	213
 std-segtree/lazy-reads-do-not-push.cp	202	6	202
 std-segtree/merge-sort-tree-count-le-edges.cp	68	4	68
@@ -2320,6 +2330,7 @@ std-segtree/segtree-array-and-fill-traps.cp	63	3	63
 std-segtree/segtree-empty-fold-is-identity.cp	107	3	107
 std-segtree/segtree-right-while-false-on-identity-traps.cp	91	3	91
 std-segtree/segtree-right-while-to-the-end.cp	95	3	95
+std-segtree/segtree2d-matches-brute.cp	119	4	119
 std-segtree/tag-into-untagged-node-matches-brute.cp	231	6	231
 std-segtree/typed-bare-op-first.cp	75	3	75
 std-segtree/wavelet-matrix-matches-sort.cp	144	7	144
@@ -2674,10 +2685,14 @@ std-tree/rooted-unreachable-vertex-traps.cp	106	8	106
 std-tree/spanning-tree-is-bfs-from-first.cp	164	12	164
 std-tree/sub-at-matches-rerooting.cp	140	11	140
 std-tree/up-lift-changes-type.cp	140	10	140
+std-window/every-track-state-feeds-maximal.cp	206	6	206
 std-window/fn-type-mut-param.cp	36	2	36
 std-window/track-infers-element-from-sequence.cp	66	3	66
 std-window/track-push-pop-back-to-init.cp	32	1	32
 std-window/track-push-pop-restores.cp	32	1	32
+std-window/undoing-infers-from-annotated-lambda.cp	69	5	69
+std-window/undoing-no-push-keeps-state.cp	56	5	56
+std-window/undoing-push-pop-dsu.cp	97	5	97
 std-window/window-expire-by-place.cp	79	2	79
 std-window/window-expire-unkeyed-traps.cp	30	2	30
 std-window/window-min-after-pop.cp	58	2	58
@@ -2688,7 +2703,10 @@ std-window/window-push-all.cp	57	3	57
 std-window/window-push-at-decreasing-traps.cp	25	2	25
 tools-trace/trace-shows-a-range-by-its-ends.cp	33	2	33
 traits/Acts/Action--action.cp	107	3	107
+traits/Acts/AddAction--action.cp	115	3	115
 traits/Acts/AffineAction--action.cp	118	4	118
+traits/Acts/AssignAction--action.cp	124	4	124
+traits/Acts/AssignAddAction--action.cp	125	4	125
 traits/Add/BigInt--add.cp	69	2	69
 traits/Add/List--add.cp	37	2	37
 traits/Add/Mat--add.cp	52	3	52
@@ -2850,7 +2868,7 @@ traits/Index/Subset--nth.cp	45	2	45
 traits/Index/Subset--ord.cp	36	2	36
 traits/IndexGet/Array--at.cp	39	2	39
 traits/IndexGet/Col--at.cp	59	2	59
-traits/IndexGet/Deque--at.cp	45	2	45
+traits/IndexGet/Deque--at.cp	41	2	41
 traits/IndexGet/HashMap--at.cp	56	3	56
 traits/IndexGet/Items--at.cp	35	2	35
 traits/IndexGet/List--at.cp	33	2	33
@@ -2872,12 +2890,12 @@ traits/IndexMut/Str--at.cp	27	1	27
 traits/IndexOp/Disjoint--at.cp	37	2	37
 traits/IndexOp/Disjoint--len.cp	29	1	29
 traits/IndexOp/Disjoint--transform.cp	28	1	28
-traits/IndexSet/Deque--set.cp	50	2	50
+traits/IndexSet/Deque--set.cp	46	2	46
 traits/IndexSet/HashMap--set.cp	59	3	59
 traits/IndexSet/Map--set.cp	58	3	58
 traits/Indexed/Array--keys.cp	42	2	42
 traits/Indexed/Col--keys.cp	53	2	53
-traits/Indexed/Deque--keys.cp	52	2	52
+traits/Indexed/Deque--keys.cp	48	2	48
 traits/Indexed/Items--keys.cp	37	2	37
 traits/Indexed/List--cut_after.cp	50	2	50
 traits/Indexed/List--cut_before.cp	50	2	50
@@ -2899,7 +2917,7 @@ traits/Into/Tuple3--into.cp	34	2	34
 traits/Into/Tuple4--into.cp	32	1	32
 traits/Keyed/Array--items.cp	39	2	39
 traits/Keyed/Col--items.cp	65	3	65
-traits/Keyed/Deque--items.cp	47	2	47
+traits/Keyed/Deque--items.cp	43	2	43
 traits/Keyed/Filtered--items.cp	40	2	40
 traits/Keyed/Items--items.cp	39	2	39
 traits/Keyed/KeyedBy--items.cp	38	2	38
@@ -2918,8 +2936,8 @@ traits/Keyed/Slice--items.cp	45	2	45
 traits/Keyed/Str--items.cp	37	2	37
 traits/Keyed/Zipped--items.cp	51	3	51
 traits/LineAt/Line--at.cp	32	2	32
-traits/ListLiteral/Deque--push.cp	47	2	47
-traits/ListLiteral/Deque--with_room.cp	41	2	41
+traits/ListLiteral/Deque--push.cp	39	2	39
+traits/ListLiteral/Deque--with_room.cp	33	1	33
 traits/ListLiteral/List--push.cp	37	2	37
 traits/ListLiteral/List--with_room.cp	32	2	32
 traits/Matroid/ColorMatroid--can_add.cp	67	4	67
@@ -2996,7 +3014,7 @@ traits/Ordered/Cut--r.cp	33	2	33
 traits/Ordered/Cut--wrap.cp	34	2	34
 traits/Positional/Array--nth.cp	37	2	37
 traits/Positional/Col--nth.cp	62	3	62
-traits/Positional/Deque--nth.cp	45	2	45
+traits/Positional/Deque--nth.cp	41	2	41
 traits/Positional/List--nth.cp	33	2	33
 traits/Positional/Mapped--nth.cp	36	2	36
 traits/Positional/Perm--nth.cp	51	2	51
@@ -3044,7 +3062,7 @@ traits/Seq/AugSortedSet--iter.cp	89	2	89
 traits/Seq/Bitset--iter.cp	50	2	50
 traits/Seq/BucketCount--iter.cp	51	2	51
 traits/Seq/Col--iter.cp	60	3	60
-traits/Seq/Deque--iter.cp	45	2	45
+traits/Seq/Deque--iter.cp	41	2	41
 traits/Seq/Domain--iter.cp	27	1	27
 traits/Seq/DynBitset--iter.cp	42	2	42
 traits/Seq/ErasableHeap--iter.cp	58	2	58
@@ -3138,6 +3156,7 @@ traits/Show/Heap--show.cp	70	3	70
 traits/Show/HistoricBeatsSegTree--show.cp	95	2	95
 traits/Show/IndexedHeap--show.cp	92	4	92
 traits/Show/Input--show.cp	49	3	49
+traits/Show/Interner--show.cp	79	4	79
 traits/Show/IntervalMap--show.cp	107	3	107
 traits/Show/IntervalSet--show.cp	94	3	94
 traits/Show/LazyEulerTourTree--show.cp	125	4	125
@@ -3150,7 +3169,7 @@ traits/Show/LinkedList--show.cp	54	2	54
 traits/Show/List--show.cp	44	2	44
 traits/Show/Map--show.cp	64	3	64
 traits/Show/Mapped--show.cp	39	2	39
-traits/Show/Mark--show.cp	60	3	60
+traits/Show/Mark--show.cp	59	3	59
 traits/Show/MarkMap--show.cp	68	4	68
 traits/Show/Marks--show.cp	56	2	56
 traits/Show/Matching--show.cp	94	4	94

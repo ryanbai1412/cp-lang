@@ -180,7 +180,7 @@ impl Track<T> for Tracked<S, T>:
     fn pop(mut self, x: T) = self.pop(x)
 
 /// `push(x)` and `pop(x)` are the `Undoing`'s own `push(x)` and `pop(x)`.
-impl<S: Undo, T> Track<T> for Undoing<S, T>:
+impl<S: Undo, T: Clone> Track<T> for Undoing<S, T>:
     fn push(mut self, x: T) = self.push(x)
     fn pop(mut self, x: T) = self.pop(x)
 
@@ -252,7 +252,7 @@ impl Undo for PotentialDsu<V>:
 /// rollback DSU in a two-pointer pass). `add(mut state, x)` applies one element; `state`
 /// always holds exactly the window's elements. Each element is applied \(O(\log n)\) times
 /// amortized, so a pass of n pushes and pops costs \(O(n \log n)\) applications.
-pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
+pub struct Undoing<S: Undo, T: Clone>(pub state: S, add: (mut S, T) -> ()):
     items: List<T> = []
     is_b: List<Bool> = []
     marks: List<Mark> = []
@@ -261,7 +261,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
     fn push_entry(mut self, x: T, b: Bool):
         marks.push(state.mark())
         add(mut state, x)
-        items.push(x)
+        items.push(x.clone())
         is_b.push(b)
         if not b: a_cnt += 1
 
@@ -333,7 +333,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(2))); u.state.same(V(2), V(0))`
-pub fn undoing<S: Undo, T>(var state: S, var add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
+pub fn undoing<S: Undo, T: Clone>(var state: S, var add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
 
 /// A movable range over `D` feeding a `Track`, for Mo and divide-and-conquer DP. Moving
 /// expands before shrinking. \(O(\lvert \mathit{change} \rvert)\) pushes and pops per move.
