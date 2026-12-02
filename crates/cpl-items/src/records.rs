@@ -342,7 +342,10 @@ pub fn without_impls(
             };
             let mut params = vec![param(this, None)];
             for (k, f) in form.0.iter().enumerate() {
-                params.push(param(syms.intern(f), Some(TyForm::Param(k))));
+                // An added field owns its argument (R05.2.3).
+                let mut added = param(syms.intern(f), Some(TyForm::Param(k)));
+                added.owned = true;
+                params.push(added);
             }
             let added = form.0.iter().map(|f| syms.intern(f)).collect();
             let kept = (made.iter())
@@ -359,7 +362,8 @@ pub fn without_impls(
                 params,
                 ret: Some(made_ty.clone()),
                 yields: false,
-                lends: None,
+                // The kept fields are `self`'s, lent (R05.7.11).
+                lends: Some((false, vec![(this, span)])),
                 uses: Vec::new(),
                 body: BodyForm::Synth(crate::synth::SynthBody::Without { added, kept }),
                 span,

@@ -1242,14 +1242,7 @@ struct Within<'a> {
     self_ty: Option<Ty>,
     /// For an impl's fn, the trait's signature for it in the impl's terms: what an
     /// untyped parameter or a missing result means (R08.1.2).
-    sig: Option<TraitSig>,
-}
-struct TraitSig {
-    self_mode: SelfMode,
-    params: Vec<Ty>,
-    ret: Ty,
-    /// The trait fn's result slots, which `ret` names when the impl's fn writes no result.
-    ret_sets: usize,
+    sig: Option<trait_impl::TraitSig>,
 }
 const FREE: Within = Within {
     owner: None,
@@ -1307,7 +1300,7 @@ fn trait_typed(
 }
 
 /// How a receiver is taken: written `mut`, or `mut` in the trait signature it implements.
-fn receiver_mode(p: &forms::ParamForm, sig: Option<&TraitSig>) -> SelfMode {
+fn receiver_mode(p: &forms::ParamForm, sig: Option<&trait_impl::TraitSig>) -> SelfMode {
     match p.mutable || sig.is_some_and(|s| s.self_mode == SelfMode::Mut) {
         true => SelfMode::Mut,
         false => SelfMode::Value,
@@ -1479,7 +1472,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let (ret, region, lends) =
         match result::of(&mut cx, f, receiver, &param_syms, &item, &mut errors) {
             Some(r) => (r.ret, r.region, r.lends),
-            None => (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, lent),
+            None => {
+                let lent = lent.or_else(|| sig.as_ref().and_then(|s| s.lends.clone()));
+                (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, lent)
+            }
         };
     let n_ret_sets = (sig.as_ref().filter(|_| f.ret.is_none()))
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);

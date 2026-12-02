@@ -6,6 +6,18 @@ use super::Impls;
 use super::*;
 use cpl_base::ids::ItemId;
 
+/// The trait's signature for an impl's fn, in the impl's terms: what an untyped parameter or a
+/// missing result means (R08.1.2).
+pub(super) struct TraitSig {
+    pub(super) self_mode: SelfMode,
+    pub(super) params: Vec<Ty>,
+    pub(super) ret: Ty,
+    /// The trait fn's result slots, which `ret` names when the impl's fn writes no result.
+    pub(super) ret_sets: usize,
+    /// What the trait fn's result lends, which an impl's fn writing no result keeps.
+    pub(super) lends: Option<Vec<usize>>,
+}
+
 /// What became of an impl: made, refused or reported, or waiting on its fields' impls.
 pub(super) enum Made {
     Done,
@@ -453,6 +465,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
                 params: td.params.iter().map(|p| sub.ty(&p.ty)).collect(),
                 ret: sub.ty(&td.ret),
                 ret_sets: td.n_ret_sets,
+                lends: td.lends.clone(),
             }
         });
         let within = Within {
