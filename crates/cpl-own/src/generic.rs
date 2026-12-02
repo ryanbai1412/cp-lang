@@ -27,6 +27,21 @@ pub(crate) struct Bodies<'a> {
 }
 
 impl<'a> Bodies<'a> {
+    /// Whether body `j` is the file's top-level code or a lambda written in it: only these name
+    /// the program's global slots, as any other body's are its own (a fn names a top-level value
+    /// by key, R02.10.3).
+    pub(crate) fn top_code(&self, j: usize) -> bool {
+        let f = self.funcs[j];
+        if matches!(f.key, FuncKey::Main | FuncKey::Case) {
+            return true;
+        }
+        match &f.maker {
+            Some(FuncKey::Main | FuncKey::Case) => true,
+            Some(k @ FuncKey::Lambda(_)) => self.index.get(k).is_some_and(|&i| self.top_code(i)),
+            Some(FuncKey::Decl(_) | FuncKey::Ctx(..) | FuncKey::Lent(..) | FuncKey::Const(_))
+            | None => false,
+        }
+    }
     /// The declared fn `t` calls: a trait method's own declaration for a bound's call.
     pub(crate) fn decl_of(&self, t: &Target<Ty>) -> Option<FnId> {
         match t {

@@ -69,6 +69,18 @@ fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
     }
 }
 
+/// The variable slot `p` is a path into.
+fn base(p: &Place<Ty>) -> &Place<Ty> {
+    match p {
+        Place::Field(q, _)
+        | Place::Variant(q, _)
+        | Place::Deref(q)
+        | Place::Slot(q, _)
+        | Place::Through(q) => base(q),
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => p,
+    }
+}
+
 pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
     pl_open(b, p).map(|(x, _)| x)
 }
@@ -479,7 +491,11 @@ impl<'a> Conflicts<'a> {
             return t;
         }
         let f = self.b.funcs[j];
+        let top = self.b.top_code(j);
         let var = |p: &Place<Ty>| {
+            if !top && matches!(base(p), Place::Global(_)) {
+                return None;
+            }
             let q = pl(self.b, p)?;
             let Var::Local(l) = q.var else { return Some(q) };
             let k = f.params[..f.n_captures].iter().position(|(x, _)| *x == l)?;
@@ -492,7 +508,14 @@ impl<'a> Conflicts<'a> {
         for u in uses {
             match u {
                 Use::Read(p) => t.reads.extend(var(p)),
-                Use::Write(p) => t.writes.extend(var(p)),
+                Use::Write(p) => {
+                    let w = var(p);
+                    if let Some(w) = &w {
+                        let log = self.b.log.at(&f.name);
+                        cpl_base::ev!(log, Own, Debug, "touch.write", var = format!("{:?}", w.var));
+                    }
+                    t.writes.extend(w);
+                }
                 Use::Call(c) => {
                     if let Some(k) = self.b.direct(c) {
                         t.add(&self.body_touch(k, &[], seen));
