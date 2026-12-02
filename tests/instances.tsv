@@ -3450,6 +3450,7 @@ std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	66	7	66
 std-seq/slice-items-come-from-its-keyed-impl.cp	80	3	80
 std-seq/slice-keys-len-is-empty.cp	93	5	93
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	159	12	159
+std-seq/sort-by-desc-runs-std-desc.cp	151	8	151
 std-seq/sort-by-key-types-its-lambda.cp	111	5	111
 std-seq/sort-cmp-needs-no-ord.cp	56	2	56
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	48	2	48

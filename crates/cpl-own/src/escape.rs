@@ -102,6 +102,10 @@ pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
         let m = "a generator that yields functions using its `var`s is kept as a value here, so they can outlive it; walk it with a `for`".to_string();
         bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
     }
+    if let Some(site) = kept_item(b, &f.body, &yields_refs).and_then(|s| f.sites.get(s)) {
+        let m = "the generator yields a function that uses its `var`s, so it lives one turn of the `for`; it is kept past that here".to_string();
+        bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
+    }
     let own = |l: &usize| !f.params.iter().any(|(p, _)| p == l);
     let by_ref = |e: &Expr<Ty>| match &e.kind {
         EK::MakeClosure(xs) => (xs.iter())
@@ -148,6 +152,77 @@ fn yields_fn(b: &crate::generic::Bodies, ss: &[Stmt<Ty>]) -> bool {
             return arms.iter().any(|a| yields_fn(b, a));
         }
         matches!(s, Stmt::Region { body, .. } if yields_fn(b, body))
+    })
+}
+
+// The site where a `for` over a generator `refs` names stores its item in a variable from
+// outside the loop: the item holds closures over the generator's frame, which ends first.
+fn kept_item(
+    b: &crate::generic::Bodies,
+    ss: &[Stmt<Ty>],
+    refs: &dyn Fn(usize) -> bool,
+) -> Option<usize> {
+    use crate::shape::Shape;
+    fn binds(ss: &[Stmt<Ty>], out: &mut Vec<usize>) {
+        for s in ss {
+            if let Stmt::Let(l, _) = s {
+                out.push(*l);
+            } else if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+                binds(x, out);
+                binds(y, out);
+            } else if let Stmt::Switch(_, arms) = s {
+                arms.iter().for_each(|a| binds(a, out));
+            } else if let Stmt::Region { body, var, .. } = s {
+                out.push(*var);
+                binds(body, out);
+            }
+        }
+    }
+    fn holds(e: &Expr<Ty>, v: usize) -> bool {
+        if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) = &e.kind {
+            return matches!(p, cpl_ir::ir::Place::Local(l) if *l == v);
+        }
+        if let EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) = &e.kind {
+            return holds(x, v);
+        }
+        matches!(&e.kind, EK::MakeStruct(xs) if xs.iter().any(|x| holds(x, v)))
+    }
+    fn stores(ss: &[Stmt<Ty>], v: usize, inner: &[usize]) -> Option<usize> {
+        ss.iter().find_map(|s| {
+            if let Stmt::Assign(cpl_ir::ir::Place::Local(l), e) = s {
+                return (!inner.contains(l) && holds(e, v)).then_some(e.site as usize);
+            }
+            if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+                return stores(x, v, inner).or_else(|| stores(y, v, inner));
+            }
+            if let Stmt::Switch(_, arms) = s {
+                return arms.iter().find_map(|a| stores(a, v, inner));
+            }
+            let Stmt::Region { body, .. } = s else {
+                return None;
+            };
+            stores(body, v, inner)
+        })
+    }
+    ss.iter().find_map(|s| {
+        if let Stmt::Region {
+            target, body, var, ..
+        } = s
+        {
+            let hit = b.direct(target).is_some_and(refs).then(|| {
+                let mut inner = Vec::new();
+                binds(body, &mut inner);
+                stores(body, *var, &inner)
+            });
+            return hit.flatten().or_else(|| kept_item(b, body, refs));
+        }
+        if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+            return kept_item(b, x, refs).or_else(|| kept_item(b, y, refs));
+        }
+        let Stmt::Switch(_, arms) = s else {
+            return None;
+        };
+        arms.iter().find_map(|a| kept_item(b, a, refs))
     })
 }
 

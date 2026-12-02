@@ -144,10 +144,3 @@ reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std owner
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
-
-[[debt]]
-items = "status: next/a_esc_03_yielded_closure_kept.cp check next"
-reason = "own::check does not track a generator's yielded closure over its own var stored past its loop. Wrong accept since the new pipeline; p1.7 own::check owes it"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0

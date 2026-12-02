@@ -9223,7 +9223,7 @@ next/a_eq_03_derived_structs.cp	run	engine	pass
 next/a_eq_03_derived_structs.cp	run	interp	pass	
 next/a_esc_01_closure_into_global.cp	check	next	pass	E0603: a value that borrows `c` would be stored in top-level state, which outlives it; store a `.clone()`
 next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `b`, which outlives it; store a `.clone()`
-next/a_esc_03_yielded_closure_kept.cp	check	next	wrong-accept	wanted E0603 on line 10, ran and printed: 
+next/a_esc_03_yielded_closure_kept.cp	check	next	pass	E0603: the generator yields a function that uses its `var`s, so it lives one turn of the `for`; it is kept past that here
 next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: `make` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 next/a_esc_05_closure_via_second_closure.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_esc_06_closure_in_returned_list.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
@@ -12683,6 +12683,7 @@ std-dsu/unite.cp	run	engine	pass
 std-dsu/unite.cp	run	interp	pass	
 std-fenwick/fenwick-bodies.cp	check	next	pass	
 std-fenwick/fenwick-bodies.cp	run	canonical	pass	
+std-fenwick/fenwick-bodies.cp	run	cpp	pass	
 std-fenwick/fenwick-bodies.cp	run	engine	pass	
 std-fenwick/fenwick-bodies.cp	run	interp	pass	
 std-fenwick/fenwick-empty-domain-sums-zero.cp	check	next	pass	
@@ -17255,7 +17256,10 @@ std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	run	canonical	pass
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	run	engine	pass	
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	run	interp	pass	
 std-seq/sort-by-and-cmp-together.cp	check	next	pass	E0310: no `fn sort` takes `by:` and `cmp:`
-std-seq/sort-by-desc-runs-std-desc.cp	check	next	wrong-reject	link: E9999: Canonical IR: sort: a call of lambda typed Struct(StructId(ItemNo(12019998812367841741)), [Struct(StructId(ItemNo(9957937991326897790)), [], [])], 
+std-seq/sort-by-desc-runs-std-desc.cp	check	next	pass	
+std-seq/sort-by-desc-runs-std-desc.cp	run	canonical	pass	
+std-seq/sort-by-desc-runs-std-desc.cp	run	engine	pass	
+std-seq/sort-by-desc-runs-std-desc.cp	run	interp	pass	
 std-seq/sort-by-key-types-its-lambda.cp	check	next	pass	
 std-seq/sort-by-key-types-its-lambda.cp	run	canonical	pass	
 std-seq/sort-by-key-types-its-lambda.cp	run	engine	pass	
