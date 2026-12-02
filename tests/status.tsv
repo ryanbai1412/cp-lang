@@ -3215,6 +3215,11 @@ core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	check	next	pass
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	canonical	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	engine	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	interp	pass	
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	check	next	pass	
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	canonical	pass	
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	cpp	pass	
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	engine	pass	
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	interp	pass	
 core-05/a-field-moved-leaves-the-others.cp	check	next	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	canonical	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	engine	pass	

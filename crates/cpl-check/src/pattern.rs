@@ -85,12 +85,12 @@ impl Infer<'_> {
     }
     /// The types of the fields of struct `t`, by their position.
     pub(super) fn field_tys(&self, t: &Ty) -> Option<(StructId, Vec<Ty>)> {
-        let Ty::Struct(s, ts, _) = self.shallow(t) else {
+        let Ty::Struct(s, ts, ss) = self.shallow(t) else {
             return None;
         };
         let sub = Subst {
             tys: &ts,
-            sets: &[],
+            sets: &ss,
         };
         let decl = self.items.s(s);
         let fields = decl.fields.iter().map(|(_, t)| sub.ty(t)).collect();
