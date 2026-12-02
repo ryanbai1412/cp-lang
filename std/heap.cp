@@ -778,7 +778,7 @@ impl<T: Ord> Seq<T> for MeldHeap<T>:
 /// when `T: Add`. `peek` / `top` is \(O(1)\); `push` and `pop` are \(O(\log n)\) amortized.
 /// `meld` copies the smaller heap's nodes; to meld many heaps (one per vertex or component) in
 /// \(O(\log n)\) with no copying, keep them in one `MeldHeaps` pool.
-pub struct MeldHeap<T: Ord>:
+pub struct MeldHeap<T: Ord + Clone>:
     var _pool: MeldHeaps<T> = MeldHeaps()
     var _h: Meld<T> = Meld()
 
@@ -1143,7 +1143,7 @@ pub struct MeldHeaps<T: Ord>:
         if offsets and _adds.len == 0: _adds = [None for _ in 0..base]
         var stack = [(h._root, -1, true)]
         while let (s, up, left) = stack.pop():
-            let n = from._nodes[s]
+            let n = from._nodes[s].clone()
             let at = _nodes.len
             if up >= 0:
                 if left: _nodes[up].l = at

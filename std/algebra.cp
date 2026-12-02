@@ -17,7 +17,7 @@ use std.raw.{fields}
 /// `Monoid<T>(id, op)` or, naming both, `Monoid<T>(id: e, op: (a, b) => ...)`.
 /// `op(a, b)` folds `a` on the left of `b`, which matters when it does not commute.
 /// The laws are checked by `laws_hold(m, samples)`.
-pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreversed):
+pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> lends T = unreversed):
     law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
     law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
 
@@ -42,7 +42,7 @@ pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreverse
     /// traps: when the monoid was made without `rev:`
     /// example: `Monoid<Int>.of(+).reversed(5) == 5`
     /// trap: `Monoid<Int>(0, +).reversed(5)`
-    pub fn reversed(self, x: T) -> T = rev(x)
+    pub fn reversed(self, x: T) -> lends T = rev(x)
 
     /// `self` with the law `op(a, b) == op(b, a)` stated, so folds may reorder and lazy tags
     /// skip push-down; `cpl stress` samples the law like any other.
@@ -176,7 +176,7 @@ impl<T: Add + Sub + Zero> GroupOp<T> for type_of(+):
 impl<T: BitXor + Zero> GroupOp<T> for type_of(^):
     fn group(self) -> Group<T> = Group(T.zero, (a, b) => a ^ b, a => a)
 
-fn unreversed<T>(x: T) -> T:
+fn unreversed<T>(x: T) -> lends T:
     assert false, "this fold is read backwards but its op has no `rev`: pass `rev:` to `Monoid`, use `.commutative()`, or implement `Reversible`"
     x
 
@@ -566,7 +566,7 @@ pub struct Semigroup<T>(pub op: (T, T) -> T):
 
 /// \(O(1)\) construction. Associative operation with identity and inverse (`inv`),
 /// for generalized Fenwick trees and difference structures.
-pub struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> T):
+pub struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> lends T):
     law assoc(a: T, b: T, c: T) where T: Eq = op(op(a, b), c) == op(a, op(b, c))
     law ident(a: T) where T: Eq = op(id, a) == a and op(a, id) == a
     law inverse(a: T) where T: Eq = op(a, inv(a)) == id and op(inv(a), a) == id
@@ -886,7 +886,7 @@ impl<T: Clone> Op<T> for (T, T) -> T:
 
 /// The identity of an operation. Law: `op(id, a) == a == op(a, id)`.
 pub trait HasId<T>:
-    @get fn id(self) -> T
+    @get fn id(self) -> lends T
 
 /// The inverse of an operation. Law: `op(a, inv(a)) == id`.
 pub trait HasInv<T>:
@@ -912,7 +912,7 @@ pub trait Selective<T>: Idempotent<T>:
 /// traps: never
 /// example: `[(1, 5), (2, 3)].fold(each(+, max)) == (3, 5)`
 /// example: `[(n: 1, hi: 5), (n: 2, hi: 3)].fold(each(n: +, hi: max)).hi == 5`
-pub fn each<Ms>(..ms: Ms) -> Each<Ms> = Each(ms)
+pub fn each<Ms>(var ..ms: Ms) -> Each<Ms> = Each(ms)
 
 /// The ops of [`each`], one per component; a structure takes it through [`Monoid.of`].
 pub struct Each<Ms>(ms: Ms):

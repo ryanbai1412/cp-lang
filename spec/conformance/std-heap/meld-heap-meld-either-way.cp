@@ -30,8 +30,7 @@ for _ in 0..200:
             let exp = if want[i].len > 0: Some(want[i][0]) else: None
             if exp != None: want[i] = want[i][1..].collect()
             if got != exp: ok -= 1000
-    var w = want[i]
+    var w = want[i].clone()
     w.sort()
-    var h = hs[i]
-    if h.drain() == w and hs[i].len == w.len: ok += 1
+    if hs[i].each().collect() == w and hs[i].len == w.len: ok += 1
 print("ok", ok)

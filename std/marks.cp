@@ -105,7 +105,7 @@ impl<D: Domain> Contains<D> for Marks<D>:
     fn contains(self, v: D) -> Bool = stamp[v] == gen
 
 /// Epoch-stamped map over domain `D` with \(O(1)\) `get`, `set`, `contains`, `remove`, and `clear()`.
-pub struct MarkMap<D, T>:
+pub struct MarkMap<D, T: Clone>:
     stamp: [D]0..=2_000_000_000
     vals: [D]T
     default_val: T
@@ -120,7 +120,7 @@ pub struct MarkMap<D, T>:
     /// traps: never
     /// example: `MarkMap<0..5, Int>(0).is_empty`
     pub fn new(var default_val: T) -> MarkMap<D, T>:
-        MarkMap([D] _ => 0, [D] _ => default_val, default_val, 1, 0)
+        MarkMap([D] _ => 0, [D] _ => default_val.clone(), default_val, 1, 0)
 
     /// The number of keys present.
     ///
@@ -176,7 +176,7 @@ pub struct MarkMap<D, T>:
         if stamp[v] != gen: return None
         stamp[v] = 0
         cnt -= 1
-        vals[v]
+        Some(vals[v].clone())
 
     /// Remove every key by moving to a new generation, without touching the value array; the
     /// arrays are reset when the counter reaches `2_000_000_000`, as for `Marks.clear`.

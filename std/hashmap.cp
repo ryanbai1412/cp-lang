@@ -137,7 +137,7 @@ pub struct FlatMap<V: Clone>:
     /// cost: \(O(1)\) expected amortized
     /// traps: never
     /// example: `var m = FlatMap(0); m.get_or_insert(4, 7) == 7 and m.get_or_insert(4, 9) == 7`
-    pub fn get_or_insert(mut self, k: Int, v: V) -> lends V:
+    pub fn get_or_insert(mut self, k: Int, var v: V) -> lends V:
         if let cur = self.get(k): return cur
         self.set(k, v)
         self.get(k)!
@@ -183,7 +183,7 @@ pub struct FlatMap<V: Clone>:
         swap(mut ks, mut k2)
         swap(mut vs, mut v2)
         swap(mut state, mut s2)
-        let out = FlatMap(k2, v2, s2, default_val, salt, live, used)
+        let out = FlatMap(k2, v2, s2, default_val.clone(), salt, live, used)
         live = 0
         used = 0
         out
@@ -244,7 +244,7 @@ pub struct FlatMap<V: Clone>:
             for i in 0..mine.state.len:
                 if mine.state[i] == 1:
                     let k = mine.ks[i]
-                    let v = mine.vs[i]
+                    let v = mine.vs[i].clone()
                     if let cur = self.get(k):
                         if let f = join: self.set(k, f(v, cur))
                     else: self.set(k, v)
@@ -252,7 +252,7 @@ pub struct FlatMap<V: Clone>:
         for i in 0..other.state.len:
             if other.state[i] == 1:
                 let k = other.ks[i]
-                let v = other.vs[i]
+                let v = other.vs[i].clone()
                 if let f = join:
                     if let cur = self.get(k): self.set(k, f(cur, v))
                     else: self.set(k, v)
@@ -274,7 +274,7 @@ impl<V: Clone> Contains<Int> for FlatMap<V>:
 /// Invariant: no stored entry equals `init`. A write that leaves a key at `init` (`add`, `set`,
 /// `absorb`) removes it, so `len` is the number of keys whose value differs from `init` and
 /// `contains(k)` is `get(k) != init`.
-pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
+pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
     _len: Int
     var m: HashMap<K, V>
     init: V
@@ -398,9 +398,9 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
     /// traps: never
     /// example: `var c = Counter.of([1]); let d = c.take(); c.is_empty and d[1] == 1`
     pub fn take(mut self) -> Counter<K, V>:
-        let out = Counter(0, m, init)
-        m = HashMap<K, V>()
-        out
+        var m2 = HashMap<K, V>()
+        swap(mut m, mut m2)
+        Counter(0, m2, init.clone())
 
     /// Merge all entries from `other` into `self` by adding values (emptying `other`).
     ///
@@ -420,7 +420,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
             other = mine
         for (k, v) in other.m.items:
             if let cur = m.get(k): self.set(k, cur + v)
-            else: self.set(k, v)
+            else: self.set(k, v.clone())
         other.clear()
 
     /// Sum of all stored values.
@@ -450,7 +450,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
         var es: List<(K, V)> = [(k, v) for (k, v) in m.items]
         es = es.sorted(by: e => e.0)
         es = es.sorted(by: e => desc(e.1))
-        let out: List<(K, V)> = [es[i] for i in 0..min(k, es.len)]
+        let out: List<(K, V)> = [es[i].clone() for i in 0..min(k, es.len)]
         out
 
     /// \(O(1)\) to make. Yields every stored `(key, val)` pair.
@@ -484,10 +484,10 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
         for (_, v) in m.items: yield v
 
 /// `c[k]`: the count of `k`, `init` when absent, read without inserting.
-impl<K: Hash + Eq + Clone, V: Add + Eq + Default> IndexGet<K, V> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone> IndexGet<K, V> for Counter<K, V>:
     fn at(self, k: K) -> lends V = self.get(k)
 
-impl<K: Hash + Eq + Clone, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
+impl<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone> Contains<K> for Counter<K, V>:
     /// Whether `k` currently has a stored entry.
     ///
     /// cost: \(O(1)\) expected
@@ -607,7 +607,7 @@ fn tally_counts_each_key():
     assert t[3] == 3 and t[1] == 1 and t[2] == 0
 
 /// A Counter prints `k=v` in key order on both engines, not in hash order: \(O(n \log n)\).
-impl Show for Counter<K: Hash + Eq + Clone + Ord + Show, V: Add + Eq + Default + Show>:
+impl Show for Counter<K: Hash + Eq + Clone + Ord + Show, V: Add + Eq + Default + Clone + Show>:
     fn show(c) where V: Clone:
         var out = ""
         for (k, v) in c.items.sorted(by: e => e.0):

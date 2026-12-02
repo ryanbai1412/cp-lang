@@ -373,7 +373,7 @@ pub struct LinkedList<T>:
     /// example: `LinkedList.from_list([1, 2]).each().collect() == [1, 2]`
     pub fn from_list(var xs: List<T>) -> LinkedList<T>:
         var l = LinkedList<T>.new()
-        for x in xs: l.push(x)
+        for x in xs.drain(): l.push(x)
         l
 
     /// Number of elements currently in the list.
@@ -446,9 +446,9 @@ pub struct LinkedList<T>:
     /// empty: `var l = LinkedList<Int>(); l.pop() == None`
     /// traps: never
     /// example: `var l = LinkedList.from_list([1, 2]); l.pop() == Some(2) and l.len == 1`
-    pub fn pop(mut self) -> ?T:
+    pub fn pop(mut self) -> ?T where T: Clone:
         if tail < 0: return None
-        let x = val[tail]
+        let x = val[tail].clone()
         let t = self.bwd(tail)
         if t < 0: head = -1 else: self.set_fwd(t, -1)
         tail = t
@@ -461,9 +461,9 @@ pub struct LinkedList<T>:
     /// empty: `var l = LinkedList<Int>(); l.pop_front() == None`
     /// traps: never
     /// example: `var l = LinkedList.from_list([1, 2]); l.pop_front() == Some(1) and l.first == 2`
-    pub fn pop_front(mut self) -> ?T:
+    pub fn pop_front(mut self) -> ?T where T: Clone:
         if head < 0: return None
-        let x = val[head]
+        let x = val[head].clone()
         let h = self.fwd(head)
         if h < 0: tail = -1 else: self.set_bwd(h, -1)
         head = h
@@ -478,12 +478,12 @@ pub struct LinkedList<T>:
     /// cost: \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\)
     /// traps: never
     /// example: `var a = LinkedList.from_list([1, 2]); var b = LinkedList.from_list([3, 4]); a.splice_back(mut b); a.each().collect() == [1, 2, 3, 4] and b.is_empty`
-    pub fn splice_back(mut self, mut other: LinkedList<T>):
+    pub fn splice_back(mut self, mut other: LinkedList<T>) where T: Clone:
         if other.len <= _len:
-            for x in other.each(): self.push(x)
+            for x in other.each(): self.push(x.clone())
         else:
             swap(mut self, mut other)
-            for x in other.each_rev(): self.push_front(x)
+            for x in other.each_rev(): self.push_front(x.clone())
         other.clear()
 
     /// Splice all elements of `other` onto the front of `self`, leaving `other` empty.
@@ -494,7 +494,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\)
     /// traps: never
     /// example: `var a = LinkedList.from_list([1, 2]); var b = LinkedList.from_list([3, 4]); a.splice_front(mut b); a.each().collect() == [3, 4, 1, 2] and b.is_empty`
-    pub fn splice_front(mut self, mut other: LinkedList<T>):
+    pub fn splice_front(mut self, mut other: LinkedList<T>) where T: Clone:
         if other.len <= _len:
             while let x = other.pop(): self.push_front(x)
         else:

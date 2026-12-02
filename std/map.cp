@@ -259,7 +259,7 @@ impl<T: Ord> Set<T>:
         true
 
     /// Adds `x`; whether it was new.
-    pub fn add(mut self, x: T) -> Bool:
+    pub fn add(mut self, var x: T) -> Bool:
         self.insert(x)
 
     /// Removes `x`; whether it was there.
@@ -283,14 +283,14 @@ impl<T: Ord> Set<T>:
         t.key_at(t.below(x, false))
 
     /// Removes and returns the least element.
-    pub fn pop_first(mut self) -> ?T:
+    pub fn pop_first(mut self) -> ?T where T: Clone:
         let i = t.pop_edge(false)
-        t.key_at(i)
+        t.key_at(i).clone()
 
     /// Removes and returns the greatest element.
-    pub fn pop_last(mut self) -> ?T:
+    pub fn pop_last(mut self) -> ?T where T: Clone:
         let i = t.pop_edge(true)
-        t.key_at(i)
+        t.key_at(i).clone()
 
 /// `x in s`.
 impl<T: Ord> Contains<T> for Set<T>:
@@ -367,14 +367,14 @@ impl<K: Ord, V> Map<K, V>:
     pub fn last_lt(self, k: K) -> lends ?(K, V) = self.entry(t.below(k, false))
 
     /// Removes and returns the entry of the least key.
-    pub fn pop_first(mut self) -> ?(K, V):
+    pub fn pop_first(mut self) -> ?(K, V) where K: Clone:
         let i = t.pop_edge(false)
-        self.entry(i)
+        if i < 0: None else: Some((t.keys[i].clone(), t.vals[i].take()!))
 
     /// Removes and returns the entry of the greatest key.
-    pub fn pop_last(mut self) -> ?(K, V):
+    pub fn pop_last(mut self) -> ?(K, V) where K: Clone:
         let i = t.pop_edge(true)
-        self.entry(i)
+        if i < 0: None else: Some((t.keys[i].clone(), t.vals[i].take()!))
 
 /// `k in m`: whether `k` has a value.
 impl<K: Ord, V> Contains<K> for Map<K, V>:
