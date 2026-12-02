@@ -55,7 +55,7 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
         })
         .map(|(from, k, r)| {
             failing |= from == "listed" && r.verdict != "pass";
-            let s = Seen { stage: &k.stage, verdict: &r.verdict, note: &r.note };
+            let s = Seen { stage: &k.stage, verdict: &r.verdict, note: &r.note, origin: "" };
             let (cause, fix) = cause_of(&s).map_or(("null".into(), "null".into()), |c| {
                 (quote(c.id), quote(c.fix))
             });

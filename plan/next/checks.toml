@@ -931,8 +931,10 @@ step = "p1.7"
 tier = "commit"
 oracle = "xtask why and cases --diff against fixture status pairs with known causes"
 # Partly built: cause registry with fixture tests (crates/cpl-cases/src/triage.rs), `cases --diff
-# [--all]` and `--causes`, `xtask why CASE` with a rerun alone. Not yet: result cache, origin
-# in status rows.
+# [--all]` and `--causes`, `xtask why CASE` with a rerun alone, the result cache, and each
+# run's origins.tsv (the compiler line behind each check row's first diagnostic), which
+# `cases --diff` samples show and `Seen.origin` lets a cause claim (triage.rs
+# a_runs_origin_reaches_its_row_and_the_sample). Not yet: first std site, reduce, bisect.
 built = false
 
 [[check]]

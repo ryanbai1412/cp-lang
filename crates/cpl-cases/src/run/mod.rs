@@ -228,6 +228,7 @@ pub fn record(r: &Record) -> Result<(), String> {
     let typed = ERROR_TYPED.lock().unwrap().clone();
     let is_typed = |p: &Path| typed.contains(&fnv(&std::fs::read(p).unwrap_or_default()));
     let mut got = status::Rows::new();
+    let mut origins = String::new();
     let mut refused = String::new();
     // Notes name files relative to the repository, so the status file reads the same on every machine.
     let prefix = format!(
@@ -245,6 +246,10 @@ pub fn record(r: &Record) -> Result<(), String> {
                 }
                 v => v,
             };
+            if !said.origin.is_empty() {
+                let (s, c, o) = (said.stage, said.config, &said.origin);
+                origins += &format!("{id}\t{s}\t{c}\t{o}\n");
+            }
             let key = status::Key::new(id, said.stage, said.config);
             got.insert(
                 key,
@@ -287,6 +292,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ("instances.tsv", &crate::counts::render(&counted)),
         ("times.tsv", &times),
         ("status.tsv", &status::render(&got)),
+        (crate::triage::ORIGINS, &origins),
         ("queue.txt", &queue),
         ("id.txt", &crate::ident::line(&cfg().root, cfg().cxx)),
         (crate::health::FLAKY, &flaky_lines()),

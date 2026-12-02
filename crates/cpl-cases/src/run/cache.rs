@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{LazyLock, Mutex};
 
-const SCHEMA: &str = "cpl-verdict/1";
+const SCHEMA: &str = "cpl-verdict/2";
 /// One hit in this many is run again and compared.
 const AUDIT: u64 = 32;
 /// The most builds' verdicts `target/runs/` keeps; older ones are deleted, newest kept.
@@ -129,7 +129,8 @@ fn keep(file: &Path, case: &Path, text_key: u64, rows: &[Said]) {
     }
     for r in rows {
         let d = (r.detail.replace('\\', "\\\\").replace('\n', "\\n")).replace('\t', "\\t");
-        out += &format!("row\t{}\t{}\t{}\t{d}\n", r.stage, r.config, r.verdict);
+        let (stage, config, verdict, origin) = (r.stage, r.config, r.verdict, &r.origin);
+        out += &format!("row\t{stage}\t{config}\t{verdict}\t{origin}\t{d}\n");
     }
     let _ = std::fs::create_dir_all(file.parent().unwrap());
     let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
@@ -147,18 +148,19 @@ fn read(text: &str) -> Option<Kept> {
         counts: None,
     };
     for line in lines {
-        let cells: Vec<&str> = line.splitn(5, '\t').collect();
+        let cells: Vec<&str> = line.splitn(6, '\t').collect();
         match cells[..] {
             ["typed", t] => kept.typed = t == "1",
             ["counts", ..] => {
                 let n: Vec<u64> = cells[1..].iter().filter_map(|c| c.parse().ok()).collect();
                 kept.counts = Some(n.try_into().ok()?);
             }
-            ["row", stage, config, verdict, detail] => kept.rows.push(Said {
+            ["row", stage, config, verdict, origin, detail] => kept.rows.push(Said {
                 stage: intern(stage),
                 config: intern(config),
                 verdict: intern(verdict),
                 detail: unescape(detail),
+                origin: origin.to_string(),
             }),
             _ => return None,
         }
@@ -207,6 +209,7 @@ mod tests {
             config: "next",
             verdict: v,
             detail: d.into(),
+            origin: "crates/x/src/y.rs:3".into(),
         };
         let rows = vec![said("pass", ""), said("wrong-output", "a\tb\nc \\n")];
         let dir = std::env::temp_dir().join(format!("cpl-verdict-{}", std::process::id()));

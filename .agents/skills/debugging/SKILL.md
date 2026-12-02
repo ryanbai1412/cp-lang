@@ -68,6 +68,11 @@ message, so review the wording change in the diff. `cargo xtask diags` gives a
 `cpl-diag-code/1` per registered code (cases, median message length, help lines), codes no case
 pins first: write a case for one before changing its message.
 
+**Which compiler line made them.** Each run writes `origins.tsv` beside its `status.tsv`: per
+check row, the compiler line behind its first diagnostic. `cargo xtask cases --diff` samples
+show it as `origin`, and a cause can claim on it (`Seen.origin`), so a cause for "every row
+`own/check.rs` rejects" is one predicate.
+
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all
 it read. A key names its item by path and its other parts as fields,

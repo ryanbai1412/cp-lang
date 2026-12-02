@@ -283,6 +283,8 @@ pub struct Said {
     pub config: &'static str,
     pub verdict: &'static str,
     pub detail: String,
+    /// The compiler line that made the row's first diagnostic (`crates/..:LINE`), or empty.
+    pub origin: String,
 }
 
 /// The check stage's row: the compile, judged on the case's `// expect:`.
@@ -292,6 +294,7 @@ pub fn check(verdict: &'static str, detail: String) -> Said {
         config: "next",
         verdict,
         detail,
+        origin: String::new(),
     }
 }
 
@@ -301,6 +304,7 @@ pub fn run(config: &'static str, verdict: &'static str, detail: String) -> Said 
         config,
         verdict,
         detail,
+        origin: String::new(),
     }
 }
 
@@ -348,6 +352,40 @@ pub fn judged(
         Some(forms) if deep => diagnosed(forms.form("engine", &["--engine"])),
         _ => (raw, diags),
     };
+    let origin = origin_of(&diags);
+    let (mut rows, printed, stdout) = decide(
+        path, text, expect, ask, limit, &input, forms, raw, &diags, deep,
+    );
+    for r in rows.iter_mut().filter(|r| r.stage == "check") {
+        r.origin.clone_from(&origin);
+    }
+    (rows, printed, stdout)
+}
+
+/// The compiler line behind a rejection: its first diagnostic on the program's own file, else
+/// its first diagnostic.
+pub fn origin_of(diags: &[cpl_json::Value]) -> String {
+    let first = diags.iter().find(|d| on_the_program(d).is_some());
+    (first.or(diags.first()))
+        .and_then(|d| d.get("origin")?.as_str())
+        .unwrap_or("")
+        .to_string()
+}
+
+/// [`judged`]'s rows from the deciding run and its diagnostics.
+#[allow(clippy::too_many_arguments)]
+fn decide(
+    path: &Path,
+    text: &str,
+    expect: Expect,
+    ask: Ask,
+    limit: Duration,
+    input: &[u8],
+    forms: Option<Forms<'_>>,
+    raw: Ran,
+    diags: &[cpl_json::Value],
+    deep: bool,
+) -> (Vec<Said>, String, String) {
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
     let alone = |said: Said| (vec![said], String::new(), String::new());
     let interp = if deep { "engine" } else { "interpreter" };
@@ -419,7 +457,7 @@ pub fn judged(
         _ => {}
     }
     let mut rows = vec![check("pass", String::new())];
-    let forms = forms.unwrap_or_else(|| Forms::new(path, &input, limit));
+    let forms = forms.unwrap_or_else(|| Forms::new(path, input, limit));
     let same =
         |a: &Ran, b: &Ran| a.status == b.status && a.stdout == b.stdout && a.stderr == b.stderr;
     // Event streams are a full run's (`--cxx`), like the C++ rows: a front-end run skips them.
@@ -467,7 +505,7 @@ pub fn judged(
     }
     // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
     if cfg().cxx {
-        rows.push(cpp_row(path, text, &input, &forms, &raw, deep, limit));
+        rows.push(cpp_row(path, text, input, &forms, &raw, deep, limit));
     }
     let trapped = raw.status == Some(3);
     let trap = || first(trap_line(&raw.stderr));

@@ -205,16 +205,22 @@ fn diff(args: Vec<String>) -> ExitCode {
         .into_iter()
         .filter_map(|d| Some((d.join("status.tsv").metadata().ok()?.modified().ok()?, d)))
         .max();
-    let (got, from) = match (all, run) {
-        (true, _) => (listed.clone(), "tests/status.tsv".to_string()),
+    let (got, from, origins) = match (all, run) {
+        (true, _) => (
+            listed.clone(),
+            "tests/status.tsv".to_string(),
+            String::new(),
+        ),
         (false, Some((_, d))) => (
             status::read(&d.join("status.tsv")),
             cpl_cases::ident::read(&d),
+            std::fs::read_to_string(d.join(triage::ORIGINS)).unwrap_or_default(),
         ),
         (false, None) => {
             return usage("no run to diff: run `cargo xtask cases` first, or pass --all")
         }
     };
+    let origins = triage::origins(&origins);
     let changed = (got.iter()).filter_map(|(key, now)| {
         let was = listed.get(key);
         let worse = match all {
@@ -225,6 +231,7 @@ fn diff(args: Vec<String>) -> ExitCode {
             key,
             was: was.filter(|_| !all),
             now,
+            origin: origins.get(key).map_or("", String::as_str),
         })
     });
     let groups = triage::groups(changed);

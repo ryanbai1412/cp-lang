@@ -11,6 +11,23 @@ pub struct Seen<'a> {
     pub stage: &'a str,
     pub verdict: &'a str,
     pub note: &'a str,
+    /// The compiler line behind the row's first diagnostic (`crates/..:LINE`), or empty: a
+    /// cause can claim every row one checker function made.
+    pub origin: &'a str,
+}
+
+/// A run's `CASE<TAB>STAGE<TAB>CONFIG<TAB>ORIGIN` lines, beside its status.tsv.
+pub const ORIGINS: &str = "origins.tsv";
+
+/// [`ORIGINS`]'s text as a map from row to origin.
+pub fn origins(text: &str) -> BTreeMap<Key, String> {
+    (text.lines())
+        .filter_map(|l| {
+            let mut f = l.splitn(4, '\t');
+            let (case, stage, config) = (f.next()?, f.next()?, f.next()?);
+            Some((Key::new(case, stage, config), f.next()?.to_string()))
+        })
+        .collect()
 }
 
 impl<'a> Seen<'a> {
@@ -127,6 +144,7 @@ pub struct Changed<'a> {
     pub key: &'a Key,
     pub was: Option<&'a Row>,
     pub now: &'a Row,
+    pub origin: &'a str,
 }
 
 /// Rows sharing a cause, or with none, a verdict and code.
@@ -146,6 +164,7 @@ pub fn groups<'a>(rows: impl IntoIterator<Item = Changed<'a>>) -> Vec<Group<'a>>
             stage,
             verdict,
             note,
+            origin: r.origin,
         };
         let cause = cause_of(&s);
         let code = s.code();
@@ -187,11 +206,12 @@ pub fn render(groups: &[Group], limit: usize, changes: bool) -> String {
             .map(|r| {
                 let k = r.key;
                 format!(
-                    "{{\"case\":{},\"stage\":{},\"config\":{},\"note\":{}}}",
+                    "{{\"case\":{},\"stage\":{},\"config\":{},\"note\":{},\"origin\":{}}}",
                     quote(&k.case),
                     quote(&k.stage),
                     quote(&k.config),
-                    quote(&r.now.note)
+                    quote(&r.now.note),
+                    quote(r.origin)
                 )
             })
             .collect();
@@ -268,6 +288,7 @@ mod tests {
             stage: f.0,
             verdict: f.1,
             note: f.2,
+            origin: "",
         }
     }
 
@@ -314,6 +335,7 @@ mod tests {
             key,
             was: None,
             now,
+            origin: "",
         }));
         assert_eq!(g.len(), 2);
         assert_eq!(
@@ -321,5 +343,25 @@ mod tests {
             (None, Some("E0201"), 2)
         );
         assert_eq!(g[1].cause.map(|c| c.id), Some("run.timeout"));
+    }
+
+    #[test]
+    fn a_runs_origin_reaches_its_row_and_the_sample() {
+        let text = "a.cp\tcheck\tnext\tcrates/cpl-next-check/src/call.rs:129\nbroken line\n";
+        let origins = origins(text);
+        let k = Key::new("a.cp", "check", "next");
+        assert_eq!(origins.len(), 1);
+        let origin = origins.get(&k).map_or("", String::as_str);
+        assert_eq!(origin, "crates/cpl-next-check/src/call.rs:129");
+        let now = Row::new("wrong-reject", "check: program:1:1: E0806: no");
+        let g = groups([Changed {
+            key: &k,
+            was: None,
+            now: &now,
+            origin,
+        }]);
+        assert!(
+            render(&g, 5, false).contains(r#""origin":"crates/cpl-next-check/src/call.rs:129""#)
+        );
     }
 }

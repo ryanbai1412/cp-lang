@@ -873,22 +873,22 @@ core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	canoni
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	cpp	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	engine	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	interp	pass	
-core-02/a-variant-value-is-not-in-the-design.cp	check	next	pass	
+core-02/a-variant-value-is-not-in-the-design.cp	check	next	pass	E0504: not implemented yet: a variant's value, `Neg = -1` (not in the design) = help: leave the value out: a variant's `Int` is its position; for other numbers 
 core-02/alias-constructs.cp	check	next	unbuilt	check: program:6:7: slice: type constant type argument outside an item
-core-02/alias-cycle-is-an-error.cp	check	next	pass	
+core-02/alias-cycle-is-an-error.cp	check	next	pass	E0323: type alias `A` is defined by itself, so it names no type
 core-02/alias-in-a-fn-body.cp	check	next	pass	
 core-02/alias-in-a-fn-body.cp	run	canonical	pass	
 core-02/alias-in-a-fn-body.cp	run	engine	pass	
 core-02/alias-in-a-fn-body.cp	run	interp	pass	
-core-02/alias-inside-its-own-type-is-an-error.cp	check	next	pass	
-core-02/alias-is-no-impl-head.cp	check	next	pass	
+core-02/alias-inside-its-own-type-is-an-error.cp	check	next	pass	E0323: type alias `A` is defined by itself, so it names no type
+core-02/alias-is-no-impl-head.cp	check	next	pass	E0501: `Order` is a type alias, the type it names everywhere: declare `struct Order` to give it an impl of its own (R02.6.2)
 core-02/alias-right-side-names-the-outer-type.cp	check	next	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	canonical	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	cpp	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	engine	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	interp	pass	
 core-02/alias-walks-as-aliased-type.cp	check	next	wrong-reject	check: program:7:9: E0203: `Range<Subset<R>>` has no member `empty`
-core-02/and-let-is-rejected.cp	check	next	pass	
+core-02/and-let-is-rejected.cp	check	next	pass	E0503: a `let` condition is joined to the next one with `,`, not `and`
 core-02/and-then-skips-none.cp	check	next	pass	
 core-02/and-then-skips-none.cp	run	canonical	pass	
 core-02/and-then-skips-none.cp	run	cpp	pass	
@@ -904,7 +904,7 @@ core-02/array-builders.cp	run	canonical	pass
 core-02/array-builders.cp	run	cpp	pass	
 core-02/array-builders.cp	run	engine	pass	
 core-02/array-builders.cp	run	interp	pass	
-core-02/array-needs-initializer.cp	check	next	pass	
+core-02/array-needs-initializer.cp	check	next	pass	E0103: expected `=` and a value, found the end of the line
 core-02/array-of-negative-range.cp	check	next	pass	
 core-02/array-of-negative-range.cp	run	canonical	pass	
 core-02/array-of-negative-range.cp	run	cpp	pass	
@@ -919,7 +919,7 @@ core-02/at-is-optional-position.cp	run	canonical	pass
 core-02/at-is-optional-position.cp	run	cpp	pass	
 core-02/at-is-optional-position.cp	run	engine	pass	
 core-02/at-is-optional-position.cp	run	interp	pass	
-core-02/bare-variant-needs-expected-enum.cp	check	next	pass	
+core-02/bare-variant-needs-expected-enum.cp	check	next	pass	E0201: no `Left` in scope = help: did you mean `Lift`?
 core-02/bare-variant-reads-expected-enum.cp	check	next	pass	
 core-02/bare-variant-reads-expected-enum.cp	run	canonical	pass	
 core-02/bare-variant-reads-expected-enum.cp	run	cpp	pass	
@@ -946,7 +946,7 @@ core-02/condition-is-bool.cp	run	canonical	pass
 core-02/condition-is-bool.cp	run	cpp	pass	
 core-02/condition-is-bool.cp	run	engine	pass	
 core-02/condition-is-bool.cp	run	interp	pass	
-core-02/condition-not-bool.cp	check	next	pass	
+core-02/condition-not-bool.cp	check	next	pass	E0307: this condition is a `Int`, not a `Bool`
 core-02/constrained-str-bad-const.cp	check	next	unbuilt	check: program:3:8: slice: type Alphabet
 core-02/constrained-str.cp	check	next	unbuilt	check: program:3:8: slice: type Alphabet
 core-02/count-typed-by-range.cp	check	next	pass	
@@ -963,15 +963,15 @@ core-02/counted-array-comprehension.cp	run	canonical	pass
 core-02/counted-array-comprehension.cp	run	cpp	pass	
 core-02/counted-array-comprehension.cp	run	engine	pass	
 core-02/counted-array-comprehension.cp	run	interp	pass	
-core-02/counted-array-never-grows.cp	check	next	pass	
+core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push`
 core-02/counted-arrays-share-keys.cp	check	next	wrong-reject	check: program:8:33: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
-core-02/ctor-missing-field.cp	check	next	pass	
+core-02/ctor-missing-field.cp	check	next	pass	E0303: expected 3 arguments, found 2
 core-02/custom-constructor-takes-temporary.cp	check	next	pass	
 core-02/custom-constructor-takes-temporary.cp	run	canonical	pass	
 core-02/custom-constructor-takes-temporary.cp	run	cpp	pass	
 core-02/custom-constructor-takes-temporary.cp	run	engine	pass	
 core-02/custom-constructor-takes-temporary.cp	run	interp	pass	
-core-02/declared-new-hides-field-form.cp	check	next	pass	
+core-02/declared-new-hides-field-form.cp	check	next	pass	E0310: no `fn new` takes `v:`
 core-02/declared-new-wins.cp	check	next	pass	
 core-02/declared-new-wins.cp	run	canonical	pass	
 core-02/declared-new-wins.cp	run	cpp	pass	
@@ -982,14 +982,14 @@ core-02/distinct-fn-names.cp	run	canonical	pass
 core-02/distinct-fn-names.cp	run	cpp	pass	
 core-02/distinct-fn-names.cp	run	engine	pass	
 core-02/distinct-fn-names.cp	run	interp	pass	
-core-02/domain-index-only.cp	check	next	pass	
+core-02/domain-index-only.cp	check	next	pass	E0301: an `Int` indexes a `[V]` array: write `V(i)`
 core-02/domain-index-position.cp	check	next	pass	
 core-02/domain-index-position.cp	run	canonical	pass	
 core-02/domain-index-position.cp	run	cpp	pass	
 core-02/domain-index-position.cp	run	engine	pass	
 core-02/domain-index-position.cp	run	interp	pass	
-core-02/duplicate-tag.cp	check	next	pass	
-core-02/enum-comma-form-rejected.cp	check	next	pass	
+core-02/duplicate-tag.cp	check	next	pass	E0407: `Add` reads and prints as `Q`, as `Ask` does: tags are distinct within an enum
+core-02/enum-comma-form-rejected.cp	check	next	pass	E0103: expected `=` before variants on one line, found `:`
 core-02/enum-domain.cp	check	next	pass	
 core-02/enum-domain.cp	run	canonical	pass	
 core-02/enum-domain.cp	run	engine	pass	
@@ -1003,7 +1003,7 @@ core-02/enum-field-runtime-domain.cp	check	next	pass
 core-02/enum-field-runtime-domain.cp	run	canonical	pass	
 core-02/enum-field-runtime-domain.cp	run	engine	pass	
 core-02/enum-field-runtime-domain.cp	run	interp	pass	
-core-02/enum-level-tags-is-removed.cp	check	next	pass	
+core-02/enum-level-tags-is-removed.cp	check	next	pass	E0503: an enum-level `@tags(...)` was removed; write `@tag(..)` on each variant = help: write `enum Dir = @tag("U") Up | @tag("D") Down`
 core-02/enum-method-is-variant.cp	check	next	pass	
 core-02/enum-method-is-variant.cp	run	canonical	pass	
 core-02/enum-method-is-variant.cp	run	engine	pass	
@@ -1013,24 +1013,24 @@ core-02/enum-niche-roundtrip.cp	run	canonical	pass
 core-02/enum-niche-roundtrip.cp	run	cpp	pass	
 core-02/enum-niche-roundtrip.cp	run	engine	pass	
 core-02/enum-niche-roundtrip.cp	run	interp	pass	
-core-02/enum-nonexhaustive.cp	check	next	pass	
+core-02/enum-nonexhaustive.cp	check	next	pass	E0314: `match` misses Ask(_, _)
 core-02/existential-return.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 core-02/expected-type-and-unit-forms-are-typed.cp	check	next	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	run	canonical	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	run	engine	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	run	interp	pass	
-core-02/f64-to-int-bare-rejected.cp	check	next	pass	
+core-02/f64-to-int-bare-rejected.cp	check	next	pass	E0302: expected `Int`, found `F64` = help: `F64` converts to `Int` only by its own impl: write `impl Into<Int> for F64`
 core-02/f64-to-int-names-rounding.cp	check	next	pass	
 core-02/f64-to-int-names-rounding.cp	run	canonical	pass	
 core-02/f64-to-int-names-rounding.cp	run	engine	pass	
 core-02/f64-to-int-names-rounding.cp	run	interp	pass	
-core-02/field-of-a-call-result-is-not-a-place.cp	check	next	pass	
+core-02/field-of-a-call-result-is-not-a-place.cp	check	next	pass	E0401: only a variable, a field, or an element can be assigned to
 core-02/fill-reads-on-as-the-place.cp	check	next	pass	
 core-02/fill-reads-on-as-the-place.cp	run	canonical	pass	
 core-02/fill-reads-on-as-the-place.cp	run	engine	pass	
 core-02/fill-reads-on-as-the-place.cp	run	interp	pass	
-core-02/fixed-field-of-a-list-element.cp	check	next	pass	
-core-02/fixed-field.cp	check	next	pass	
+core-02/fixed-field-of-a-list-element.cp	check	next	pass	E0405: field `N.cnt` is fixed (not `var`) and cannot be assigned
+core-02/fixed-field.cp	check	next	pass	E0405: field `E.w` is fixed (not `var`) and cannot be assigned
 core-02/fresh-domain-bare-capital-binds.cp	check	next	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	canonical	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	cpp	pass	
@@ -1047,14 +1047,14 @@ core-02/fresh-domain-in-a-fn-names-a-type.cp	run	canonical	pass
 core-02/fresh-domain-in-a-fn-names-a-type.cp	run	cpp	pass	
 core-02/fresh-domain-in-a-fn-names-a-type.cp	run	engine	pass	
 core-02/fresh-domain-in-a-fn-names-a-type.cp	run	interp	pass	
-core-02/fresh-domain-result-calls-itself.cp	check	next	pass	
-core-02/fresh-domain-result-only-from-recursion.cp	check	next	pass	
+core-02/fresh-domain-result-calls-itself.cp	check	next	pass	E0204: `mk` calls itself, so the `_` in its result has nothing to fix it = help: a fn whose result leaves a `_` cannot reach itself (R02.9.7): recurse in a help
+core-02/fresh-domain-result-only-from-recursion.cp	check	next	pass	E0204: `a` and `b` call each other, so the `_` in their results has nothing to fix it = help: a fn whose result leaves a `_` cannot reach itself (R02.9.7): recu
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	check	next	pass	
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	run	canonical	pass	
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	run	cpp	pass	
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	run	engine	pass	
 core-02/fresh-domain-result-recurses-through-a-written-helper.cp	run	interp	pass	
-core-02/fresh-domain-results-call-each-other.cp	check	next	pass	
+core-02/fresh-domain-results-call-each-other.cp	check	next	pass	E0204: `a` and `b` call each other, so the `_` in their results has nothing to fix it = help: a fn whose result leaves a `_` cannot reach itself (R02.9.7): recu
 core-02/fresh-domain-struct-return.cp	check	next	pass	
 core-02/fresh-domain-struct-return.cp	run	canonical	pass	
 core-02/fresh-domain-struct-return.cp	run	cpp	pass	
@@ -1065,7 +1065,7 @@ core-02/fresh-slot-recursion.cp	run	canonical	pass
 core-02/fresh-slot-recursion.cp	run	cpp	pass	
 core-02/fresh-slot-recursion.cp	run	engine	pass	
 core-02/fresh-slot-recursion.cp	run	interp	pass	
-core-02/fresh-type-block-escape.cp	check	next	pass	
+core-02/fresh-type-block-escape.cp	check	next	pass	E0313: a value of fresh domain `V` cannot escape its declaring block (as the block's value)
 core-02/fresh-type-block-int-escapes.cp	check	next	pass	
 core-02/fresh-type-block-int-escapes.cp	run	canonical	pass	
 core-02/fresh-type-block-int-escapes.cp	run	cpp	pass	
@@ -1076,7 +1076,7 @@ core-02/fresh-type-same-itself.cp	run	canonical	pass
 core-02/fresh-type-same-itself.cp	run	cpp	pass	
 core-02/fresh-type-same-itself.cp	run	engine	pass	
 core-02/fresh-type-same-itself.cp	run	interp	pass	
-core-02/fresh-types-differ.cp	check	next	pass	
+core-02/fresh-types-differ.cp	check	next	pass	E0301: a `B` indexes a `[A]` array: index it with a `A`
 core-02/function-values.cp	check	next	pass	
 core-02/function-values.cp	run	canonical	pass	
 core-02/function-values.cp	run	cpp	pass	
@@ -1087,7 +1087,7 @@ core-02/generated-ctor-clone-keeps.cp	run	canonical	pass
 core-02/generated-ctor-clone-keeps.cp	run	cpp	pass	
 core-02/generated-ctor-clone-keeps.cp	run	engine	pass	
 core-02/generated-ctor-clone-keeps.cp	run	interp	pass	
-core-02/generated-ctor-moves.cp	check	next	pass	
+core-02/generated-ctor-moves.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
 core-02/generic-bound-to-a-range-element-has-its-ends.cp	check	next	wrong-reject	check: program:4:43: E0203: `Range<T>` has no member `MIN`
 core-02/generic-enum-payload-binds-its-type-argument.cp	check	next	pass	
 core-02/generic-enum-payload-binds-its-type-argument.cp	run	canonical	pass	
@@ -1100,7 +1100,7 @@ core-02/get-defaults.cp	run	canonical	pass
 core-02/get-defaults.cp	run	cpp	pass	
 core-02/get-defaults.cp	run	engine	pass	
 core-02/get-defaults.cp	run	interp	pass	
-core-02/getter-needs-defaults.cp	check	next	pass	
+core-02/getter-needs-defaults.cp	check	next	pass	E0317: getter `add` is read like a field, so each parameter but `self` needs a default
 core-02/header-var-field-can-be-assigned.cp	check	next	pass	
 core-02/header-var-field-can-be-assigned.cp	run	canonical	pass	
 core-02/header-var-field-can-be-assigned.cp	run	cpp	pass	
@@ -1111,13 +1111,13 @@ core-02/heap-clone-explicit.cp	run	canonical	pass
 core-02/heap-clone-explicit.cp	run	cpp	pass	
 core-02/heap-clone-explicit.cp	run	engine	pass	
 core-02/heap-clone-explicit.cp	run	interp	pass	
-core-02/heap-moves-str.cp	check	next	pass	
+core-02/heap-moves-str.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
 core-02/implicit-type-param.cp	check	next	wrong-reject	decls: E0204: unknown type `T`
 core-02/inference-annotated-optional.cp	check	next	pass	
 core-02/inference-annotated-optional.cp	run	canonical	pass	
 core-02/inference-annotated-optional.cp	run	engine	pass	
 core-02/inference-annotated-optional.cp	run	interp	pass	
-core-02/inference-needs-annotation.cp	check	next	pass	
+core-02/inference-needs-annotation.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type
 core-02/int-of-bool.cp	check	next	pass	
 core-02/int-of-bool.cp	run	canonical	pass	
 core-02/int-of-bool.cp	run	cpp	pass	
@@ -1134,10 +1134,10 @@ core-02/let-keeps-range-fits.cp	run	canonical	pass
 core-02/let-keeps-range-fits.cp	run	cpp	pass	
 core-02/let-keeps-range-fits.cp	run	engine	pass	
 core-02/let-keeps-range-fits.cp	run	interp	pass	
-core-02/let-keeps-range.cp	check	next	pass	
+core-02/let-keeps-range.cp	check	next	pass	E0902: 12 is out of range for `0..=9`
 core-02/lift-add.cp	check	next	wrong-reject	check: program:5:7: E0606: `?Int` does not implement `Add`
-core-02/lifted-sum-is-optional.cp	check	next	pass	
-core-02/lifted-sum-not-int.cp	check	next	pass	
+core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/lifted-sum-not-int.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/list-of-str-is-chars.cp	check	next	pass	
 core-02/list-of-str-is-chars.cp	run	canonical	pass	
 core-02/list-of-str-is-chars.cp	run	cpp	pass	
@@ -1171,22 +1171,22 @@ core-02/min-assign-none.cp	run	canonical	pass
 core-02/min-assign-none.cp	run	cpp	pass	
 core-02/min-assign-none.cp	run	engine	pass	
 core-02/min-assign-none.cp	run	interp	pass	
-core-02/move-into-ctor-receiver-then-use.cp	check	next	pass	
+core-02/move-into-ctor-receiver-then-use.cp	check	next	pass	E0608: `xs` was moved into another binding; use `.clone()` there to keep both
 core-02/move-into-ctor-receiver.cp	check	next	pass	
 core-02/move-into-ctor-receiver.cp	run	canonical	pass	
 core-02/move-into-ctor-receiver.cp	run	engine	pass	
 core-02/move-into-ctor-receiver.cp	run	interp	pass	
-core-02/named-struct-needs-impl.cp	check	next	pass	
+core-02/named-struct-needs-impl.cp	check	next	pass	E0606: `Arc` does not implement `Target`
 core-02/named-struct-with-impl.cp	check	next	wrong-reject	check: program:6:1: E0606: `impl Target<V> for Arc` does not give `retarget`, which `Target` has no default for (R08.1.1)
 core-02/nested-optional.cp	check	next	pass	
 core-02/nested-optional.cp	run	canonical	pass	
 core-02/nested-optional.cp	run	cpp	pass	
 core-02/nested-optional.cp	run	engine	pass	
 core-02/nested-optional.cp	run	interp	pass	
-core-02/no-boxed-fn-type.cp	check	next	pass	
+core-02/no-boxed-fn-type.cp	check	next	pass	E0204: unknown type `Box`
 core-02/no-i32.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `I32`
-core-02/no-implicit-float.cp	check	next	pass	
-core-02/no-overload.cp	check	next	pass	
+core-02/no-implicit-float.cp	check	next	pass	E0302: expected `F64`, found `Int`
+core-02/no-overload.cp	check	next	pass	E0702: `f` is already a fn; one name is one fn
 core-02/none-names-a-param-and-a-field.cp	check	next	pass	
 core-02/none-names-a-param-and-a-field.cp	run	canonical	pass	
 core-02/none-names-a-param-and-a-field.cp	run	cpp	pass	
@@ -1197,8 +1197,8 @@ core-02/on-destructure-fix-takes-it-apart.cp	run	canonical	pass
 core-02/on-destructure-fix-takes-it-apart.cp	run	cpp	pass	
 core-02/on-destructure-fix-takes-it-apart.cp	run	engine	pass	
 core-02/on-destructure-fix-takes-it-apart.cp	run	interp	pass	
-core-02/on-destructure-in-a-users-library.cp	check	next	pass	
-core-02/on-destructure-sits-on-a-fn.cp	check	next	pass	
+core-02/on-destructure-in-a-users-library.cp	check	next	pass	E0302: a span is one value, not 2 names = help: write `.bounds()`
+core-02/on-destructure-sits-on-a-fn.cp	check	next	pass	E0505: `@on_destructure` sits on a fn or a generator: it says why a pattern can't take apart what the fn gives = help: put it on the fn or generator whose resul
 core-02/opaque-struct-field-private.cp	check	next	wrong-error	wanted E0203 on line 4, got: check: program:4:7: E0207: `buf` is private to module `std.list`
 core-02/optional-compare-coalesced.cp	check	next	pass	
 core-02/optional-compare-coalesced.cp	run	canonical	pass	
@@ -1217,13 +1217,13 @@ core-02/optional-min-assign-skips-none.cp	run	cpp	pass
 core-02/optional-min-assign-skips-none.cp	run	engine	pass	
 core-02/optional-min-assign-skips-none.cp	run	interp	pass	
 core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
-core-02/optional-not-implicit-down.cp	check	next	pass	
+core-02/optional-not-implicit-down.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/optional-struct-fields-read-copy-and-refill.cp	check	next	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	engine	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	interp	pass	
-core-02/optional-unknown-member.cp	check	next	pass	
+core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz`
 core-02/optional-walks-through-present.cp	check	next	wrong-reject	check: program:7:14: E0302: expected `Int`, found `?Int`
 core-02/owned-lent-same-type.cp	check	next	pass	
 core-02/owned-lent-same-type.cp	run	canonical	pass	
@@ -1259,9 +1259,9 @@ core-02/question-extent.cp	check	next	pass
 core-02/question-extent.cp	run	canonical	pass	
 core-02/question-extent.cp	run	engine	pass	
 core-02/question-extent.cp	run	interp	pass	
-core-02/question-in-condition.cp	check	next	pass	
-core-02/question-not-early-return.cp	check	next	pass	
-core-02/question-result-dropped.cp	check	next	pass	
+core-02/question-in-condition.cp	check	next	pass	E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
+core-02/question-not-early-return.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/question-result-dropped.cp	check	next	pass	E0804: the result of `x?` is dropped: `?` makes its expression `None`, it never returns early
 core-02/range-alias-ends-are-its-min-and-max.cp	check	next	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	canonical	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	cpp	pass	
@@ -1288,23 +1288,23 @@ core-02/ranged-param-after-a-param-named-self.cp	run	engine	pass
 core-02/ranged-param-after-a-param-named-self.cp	run	interp	pass	
 core-02/rb1-q23-optional-ordering-does-not-lift.cp	check	next	wrong-error	wanted E0308 on line 4, got: check: program:4:4: E0606: `?Int` does not implement `Add`
 core-02/rb1-q24-min-assign-into-none.cp	check	next	wrong-reject	check: program:6:20: E0606: `?Int` does not implement `Add`
-core-02/rb1-q26-question-in-condition.cp	check	next	pass	
+core-02/rb1-q26-question-in-condition.cp	check	next	pass	E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
 core-02/rb1-q27-map-none.cp	check	next	pass	
 core-02/rb1-q27-map-none.cp	run	canonical	pass	
 core-02/rb1-q27-map-none.cp	run	cpp	pass	
 core-02/rb1-q27-map-none.cp	run	engine	pass	
 core-02/rb1-q27-map-none.cp	run	interp	pass	
-core-02/rb1-q28-no-forward-inference.cp	check	next	pass	
+core-02/rb1-q28-no-forward-inference.cp	check	next	pass	E0806: nothing here says what `None` is an optional of; write the type
 core-02/rb1-q35-enum-domain-fill.cp	check	next	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	canonical	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	cpp	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	engine	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	interp	pass	
-core-02/rb1-q37-non-exhaustive.cp	check	next	pass	
+core-02/rb1-q37-non-exhaustive.cp	check	next	pass	E0314: `match` misses B
 core-02/read-str-of-alphabet-type-arg.cp	check	next	unbuilt	check: program:5:14: slice: type Alphabet
 core-02/read-str-of-type-argument.cp	check	next	unbuilt	check: program:5:14: slice: type Alphabet
-core-02/record-field-order.cp	check	next	pass	
-core-02/record-no-dropping.cp	check	next	pass	
+core-02/record-field-order.cp	check	next	pass	E0302: expected `(lo: Int, hi: Int)`, found `(hi: Int, lo: Int)`
+core-02/record-no-dropping.cp	check	next	pass	E0302: expected `(lo: Int, hi: Int)`, found `(lo: Int, hi: Int, w: Int)`
 core-02/record-pattern-for-rest.cp	check	next	pass	
 core-02/record-pattern-for-rest.cp	run	canonical	pass	
 core-02/record-pattern-for-rest.cp	run	engine	pass	
@@ -1319,7 +1319,7 @@ core-02/record-pattern-match.cp	run	canonical	pass
 core-02/record-pattern-match.cp	run	cpp	pass	
 core-02/record-pattern-match.cp	run	engine	pass	
 core-02/record-pattern-match.cp	run	interp	pass	
-core-02/record-pattern-missing-field.cp	check	next	pass	
+core-02/record-pattern-missing-field.cp	check	next	pass	E0302: this names 2 of the record's 3 fields; write `..` for the rest
 core-02/record-pattern-rest.cp	check	next	pass	
 core-02/record-pattern-rest.cp	run	canonical	pass	
 core-02/record-pattern-rest.cp	run	cpp	pass	
@@ -1433,7 +1433,7 @@ core-02/struct-overloaded-by-arity-static-fn.cp	check	next	pass
 core-02/struct-overloaded-by-arity-static-fn.cp	run	canonical	pass	
 core-02/struct-overloaded-by-arity-static-fn.cp	run	engine	pass	
 core-02/struct-overloaded-by-arity-static-fn.cp	run	interp	pass	
-core-02/struct-same-arity-is-duplicate.cp	check	next	pass	
+core-02/struct-same-arity-is-duplicate.cp	check	next	pass	E0202: a second struct `Pair` with 2 type parameters (R02.11.4)
 core-02/table-blank-param-fill.cp	check	next	pass	
 core-02/table-blank-param-fill.cp	run	canonical	pass	
 core-02/table-blank-param-fill.cp	run	engine	pass	
@@ -1470,7 +1470,7 @@ core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	cpp	pass
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	engine	pass	
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	interp	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	check	next	wrong-reject	check: program:7:5: E0302: a tuple pattern of 2 cannot match a `P`
-core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	
+core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `List<Int>`
 core-02/type-alias-walks-as-its-type.cp	check	next	pass	
 core-02/type-alias-walks-as-its-type.cp	run	canonical	pass	
 core-02/type-alias-walks-as-its-type.cp	run	cpp	pass	
@@ -1490,7 +1490,7 @@ core-02/unit-is-ordered.cp	run	canonical	pass
 core-02/unit-is-ordered.cp	run	cpp	pass	
 core-02/unit-is-ordered.cp	run	engine	pass	
 core-02/unit-is-ordered.cp	run	interp	pass	
-core-02/unnamed-payload-is-rejected.cp	check	next	pass	
+core-02/unnamed-payload-is-rejected.cp	check	next	pass	E0503: a variant's payload fields are `name: Type`, like a struct's
 core-02/unwrap-array-all-some.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
 core-02/unwrap-array.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
 core-02/unwrap-shadow-below-multitest.cp	check	next	unbuilt	check: program:9:10: slice: `!` on a `Array<0..n, ?Int>`

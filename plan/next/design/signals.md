@@ -281,7 +281,10 @@ fail a case instead of passing.
 
 ## 6. Triage (pinpointed reports)
 
-- Each case result records verdict, code, origin, first std site and identity.
+- Each case result records verdict, code, origin, first std site and identity. Built: verdict,
+  code and identity in status rows; origin in the run's `origins.tsv` (kept out of
+  `tests/status.tsv`, since a compiler line moves with every edit above it), shown in
+  `cases --diff` samples and readable by a cause as `Seen.origin`. First std site is open.
 - `xtask cases --diff` groups changed rows by (old → new verdict, code, origin, std site),
   largest group first: "600 of 818: E0602 from own/check/keep.rs:212 at std/list.cp:308".
 - Up to 50 changed rows are rerun alone before the report. A row that passes alone still counts
