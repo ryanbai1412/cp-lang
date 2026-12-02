@@ -16,8 +16,10 @@
 //! this binary: the tests run it through `cpl-harness`.
 mod cli;
 mod cmd;
+mod fresh;
 
 fn main() {
+    fresh::refuse_if_stale();
     let args: Vec<String> = std::env::args().skip(1).collect();
     cli::on_run_stack(cli::limits(&args), || cmd::main(&args))
 }
