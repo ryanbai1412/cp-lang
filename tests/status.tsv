@@ -14831,7 +14831,7 @@ std-models/dp-opt.cp	run	engine	pass
 std-models/dp-opt.cp	run	interp	pass	
 std-models/dp-small.cp	check	next	unbuilt	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
 std-models/dp-step.cp	check	next	unbuilt	check: std.dp: slice: type Yields
-std-models/dsu-parity-potential.cp	check	next	wrong-reject	check: program:78:72: E0201: no `sorted` in scope
+std-models/dsu-parity-potential.cp	check	next	wrong-reject	own: program:31:25: E0608: `proot` is used here after it was moved
 std-models/dsu-rollback-persistent.cp	check	next	pass	
 std-models/dsu-rollback-persistent.cp	run	canonical	pass	
 std-models/dsu-rollback-persistent.cp	run	engine	pass	
@@ -14907,7 +14907,10 @@ std-models/geometry-float.cp	check	next	pass
 std-models/geometry-float.cp	run	canonical	pass	
 std-models/geometry-float.cp	run	engine	pass	
 std-models/geometry-float.cp	run	interp	pass	
-std-models/geometry-hull.cp	check	next	wrong-reject	own: program:109:27: E0608: `h` is used here after it was moved
+std-models/geometry-hull.cp	check	next	pass	
+std-models/geometry-hull.cp	run	canonical	pass	
+std-models/geometry-hull.cp	run	engine	pass	
+std-models/geometry-hull.cp	run	interp	pass	
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:199:48: E0302: expected `Cut<Int>`, found `Int`
 std-models/geometry-planar.cp	check	next	pass	
 std-models/geometry-planar.cp	run	canonical	pass	
@@ -15214,7 +15217,9 @@ std-models/seq-mutate.cp	run	canonical	pass
 std-models/seq-mutate.cp	run	engine	pass	
 std-models/seq-mutate.cp	run	interp	pass	
 std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(u: Int, v: Int)` has no member `swap`
-std-models/seq-perm.cp	check	next	wrong-reject	own: program:112:36: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
+std-models/seq-perm.cp	check	next	pass	
+std-models/seq-perm.cp	run	canonical	pass	
+std-models/seq-perm.cp	run	engine	pass	
 std-models/seq-reduce.cp	check	next	wrong-reject	check: program:81:83: E0606: `?Int` does not implement `Mul`
 std-models/seq-reverse.cp	check	next	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
 std-models/seq-sorted-lookup.cp	check	next	pass	
@@ -15222,7 +15227,7 @@ std-models/seq-sorted-lookup.cp	run	canonical	pass
 std-models/seq-sorted-lookup.cp	run	cpp	pass	
 std-models/seq-sorted-lookup.cp	run	engine	pass	
 std-models/seq-sorted-lookup.cp	run	interp	pass	
-std-models/seq-sorted.cp	check	next	unbuilt	check: program:59:29: E0302: expected `Gen<Int>`, found `List<Int>`
+std-models/seq-sorted.cp	check	next	unbuilt	check: program:66:90: E0302: expected `List<a range with run-time ends>`, found `List<Int>`
 std-models/seq-stack.cp	check	next	wrong-reject	check: program:102:25: E0302: expected `?Int`, found `?a range with run-time ends`
 std-models/seq-unzip.cp	check	next	pass	
 std-models/seq-unzip.cp	run	canonical	pass	

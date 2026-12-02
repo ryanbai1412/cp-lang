@@ -167,7 +167,7 @@ for k in 0..n:
     else:
         let pts = [Vec(F64(rng.int(-5, 5)), F64(rng.int(-5, 5))) for _ in 0..rng.int(0, 7)]
         let mec = min_enclosing_circle(pts)
-        var best = if pts.len <= 1: 0.0 else: 1e18
+        var best = if pts.len <= 1: 0.0 else: 1.0e18
         let fits = (o: Vec, r: F64) => pts.all(q => q.dist(o) <= r + 1e-7)
         for i in 0..pts.len:
             for j in i + 1..pts.len:

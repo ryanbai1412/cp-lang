@@ -105,8 +105,8 @@ for k in 0..n:
         let top = sp[sp.len - 1]
         let ends_unique = sp.count(p => p.x == lo.x) == 1 and sp.count(p => p.x == top.x) == 1
         if coll and (flat or not ends_unique): continue
-        let lw = if flat: h else: chain(h, lo, top)
-        let up = if flat: h else: chain(h, top, lo).reversed()
+        let lw = if flat: h.clone() else: chain(h, lo, top)
+        let up = if flat: h.clone() else: chain(h, top, lo).reversed()
         if lower_hull(sp, collinear: coll) != lw or upper_hull(sp, collinear: coll) != up: bad = "op {k}: lower/upper_hull({sp}, collinear: {yes(coll)}) want {lw} {up}"
         elif [sp[i] for i in lower_hull_idx(sp, collinear: coll)] != lw or [sp[i] for i in upper_hull_idx(sp, collinear: coll)] != up: bad = "op {k}: hull_idx chains"
         elif lower_hull_idx(sp, collinear: coll).any(i => first_idx(sp, sp[i]) != i): bad = "op {k}: lower_hull_idx keeps a later duplicate"

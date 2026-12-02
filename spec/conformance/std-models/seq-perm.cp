@@ -109,7 +109,7 @@ for op in 0..n:
         if combos.len != cw.len or xs.combinations(m).collect() != cw: why = "combinations {xs} {m}"
         elif xs.permutations(k: Some(pk)).collect() != pw: why = "permutations {xs} k {pk}"
         elif len == pk and xs.permutations().collect() != pw: why = "permutations {xs}"
-        elif xs.subsequences().map(s => s.items).collect() != sw: why = "subsequences {xs}"
+        elif xs.subsequences().map(s => s.items.clone()).collect() != sw: why = "subsequences {xs}"
         elif pruned_got != pruned_want: why = "subsequences prune at {cap} {xs}"
     if why != "":
         bad = "op {op}: {why} of {pl}"

@@ -56,7 +56,7 @@ for op in 0..n:
     let inr = a.count(v => lo <= v < hi)
     let lo2 = rng.int(0, 5)
     let len2 = rng.int(0, 3)
-    if a.merge_sorted(b) != both: why = "merge_sorted {a} {b}"
+    if a.merge_sorted(b).collect() != both: why = "merge_sorted {a} {b}"
     elif a.sorted_union(b) != uni: why = "sorted_union {a} {b}"
     elif a.sorted_intersect(b) != inter: why = "sorted_intersect {a} {b}"
     elif a.sorted_diff(b) != diff: why = "sorted_diff {a} {b}"

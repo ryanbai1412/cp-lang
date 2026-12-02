@@ -75,7 +75,7 @@ for k in 0..n:
         bad = "op {k}: parity components"
     elif q.components != [i for i in 0..7 if qroot[i] == i].len:
         bad = "op {k}: potential components"
-    elif p.groups() != [[V(i) for i in 0..7 if proot[i] == r] for r in sorted([proot[i] for i in 0..7 if proot[i] == i], by: r => [i for i in 0..7 if proot[i] == r][0])]:
+    elif p.groups() != [[V(i) for i in 0..7 if proot[i] == r] for r in [proot[i] for i in 0..7 if proot[i] == i].sorted(by: r => [i for i in 0..7 if proot[i] == r][0])]:
         bad = "op {k}: parity groups"
     for i in 0..7:
         if p.find(V(i)) != (root: V(proot[i]), flip: side[i]) or p.size(V(i)) != proot.count(r => r == proot[i]):
