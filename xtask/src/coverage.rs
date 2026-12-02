@@ -265,6 +265,25 @@ pub fn disagreeing(root: &Path) -> Vec<String> {
     disagreements(&std::fs::read_to_string(root.join(STATUS)).unwrap_or_default())
 }
 
+/// p1.7's `std.clean` gate: std checks with no diagnostic under ownership v2.
+pub fn std_clean(root: &Path) -> Vec<String> {
+    let run = std::process::Command::new("cargo")
+        .args(["test", "-q", "-p", "cpl-cases-bin", "--test", "std_clean"])
+        .current_dir(root)
+        .output();
+    match run {
+        Ok(o) if o.status.success() => vec![],
+        Ok(o) => (String::from_utf8_lossy(&o.stdout).lines())
+            .filter(|l| l.starts_with("std."))
+            .map(|l| format!("std.clean: {l}"))
+            .chain(std::iter::once(
+                "std.clean: std checks with diagnostics".to_string(),
+            ))
+            .collect(),
+        Err(e) => vec![format!("std.clean: cargo test did not run: {e}")],
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
