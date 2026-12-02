@@ -854,8 +854,8 @@ pub trait Op<T>:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T
     /// The op on folds, with the fold of nothing as its identity.
-    fn folds(self) -> lends Monoid<Self.Fold> where T: Clone =
-        Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self.op(x, y)) else: a.clone()) else: b.clone())
+    fn folds(self) -> lends Monoid<Self.Fold> =
+        Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self.op(x, y)) else: a) else: b)
     /// The fold of the single value `x`.
     fn lift(self, var x: T) -> Self.Fold = Some(x)
 

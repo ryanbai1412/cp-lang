@@ -6071,7 +6071,7 @@ core-08/if-bound-builtin-impl.cp	run	canonical	pass
 core-08/if-bound-builtin-impl.cp	run	cpp	pass	
 core-08/if-bound-builtin-impl.cp	run	engine	pass	
 core-08/if-bound-builtin-impl.cp	run	interp	pass	
-core-08/if-bound-domain.cp	check	next	wrong-reject	check: program:15:9: E0606: `K` does not implement `Hash`
+core-08/if-bound-domain.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-08/if-bound-field-trait-record.cp	check	next	pass	
 core-08/if-bound-field-trait-record.cp	run	canonical	pass	
 core-08/if-bound-field-trait-record.cp	run	cpp	pass	

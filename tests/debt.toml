@@ -12,36 +12,8 @@
 # renewals = 0
 
 [[debt]]
-item = "status: std-models/graph-cuts.cp check next"
-reason = "checks and runs right now; the reference interpreter takes 42 s on a debug build (37 s optimized; engine 5.9 s): a flat profile of tree-walking overhead, owed by p1.8 debug/release"
-opened = "2026-12-01"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
 item = "status: std-math/dirichlet-du-min25-match-brute.cp check next"
 reason = "checks and runs right now; the reference interpreter takes 27-32 s a form, debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
-opened = "2026-12-01"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-item = "status: std-models/flow-matching.cp check next"
-reason = "checks and runs right now; the reference interpreter takes 14-16 s a form, debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
-opened = "2026-12-01"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-item = "status: std-models/geometry-planar.cp check next"
-reason = "checks and runs right now; the reference interpreter takes about 8 s a form alone, past 10 s under a parallel run; owed by p1.8 debug/release"
-opened = "2026-12-01"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-item = "status: std-models/graph-paths.cp check next"
-reason = "checks and runs right now; the reference interpreter takes about 8.5 s a form alone, past 10 s under a parallel run; owed by p1.8 debug/release"
 opened = "2026-12-01"
 step = "p1.8"
 renewals = 1
@@ -150,4 +122,18 @@ items = "counter: std-rand/sample-alone-loads-no-seq.cp; counter: std-strings/fi
 reason = "rekey builds through keys.map(..).collect(), so a list's keys link (was unbuilt; 1-12 more instances a case). Owed by p1.7"
 opened = "2026-12-02"
 step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "status: std-lazy/lazy-treap-splice-back-empty.cp check next"
+reason = "LazyTreap.split_at builds its result from self's fn fields, which R05.10.4 counts as keeping self; passed only under the reverted copied-closure rule, back to its earlier wrong-reject until Ryan settles fn-field copies"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "status: std-lazy/seq-fold-matches-brute.cp check next"
+reason = "now checks (was E0606 F: Clone) but its brute-force run passes the interpreter's 10 s limit on a debug build; owed by p1.8 debug/release"
+opened = "2026-12-02"
+step = "p1.8"
 renewals = 0
