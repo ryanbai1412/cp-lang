@@ -1987,9 +1987,15 @@ core-04/b1-rekey-domain.cp	run	canonical	pass
 core-04/b1-rekey-domain.cp	run	cpp	pass	
 core-04/b1-rekey-domain.cp	run	engine	pass	
 core-04/b1-rekey-domain.cp	run	interp	pass	
-core-04/b1-rekey-generic-table.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-04/b1-rekey-length-mismatch.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-04/b1-rekey-list.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/b1-rekey-generic-table.cp	check	next	pass	
+core-04/b1-rekey-generic-table.cp	run	canonical	pass	
+core-04/b1-rekey-generic-table.cp	run	engine	pass	
+core-04/b1-rekey-length-mismatch.cp	check	next	pass	
+core-04/b1-rekey-length-mismatch.cp	run	canonical	pass	
+core-04/b1-rekey-length-mismatch.cp	run	engine	pass	
+core-04/b1-rekey-list.cp	check	next	pass	
+core-04/b1-rekey-list.cp	run	canonical	pass	
+core-04/b1-rekey-list.cp	run	engine	pass	
 core-04/b1-rekey-slice.cp	check	next	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b1-slice-first-and-nth-no-lint.cp	check	next	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	canonical	pass	
@@ -2015,8 +2021,12 @@ core-04/b3-items-are-keys.cp	run	cpp	pass
 core-04/b3-items-are-keys.cp	run	engine	pass	
 core-04/b3-items-are-keys.cp	run	interp	pass	
 core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
-core-04/b5-prefix-matches-keyed-slice.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-04/b5-z-function-keyed-slice.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/b5-prefix-matches-keyed-slice.cp	check	next	pass	
+core-04/b5-prefix-matches-keyed-slice.cp	run	canonical	pass	
+core-04/b5-prefix-matches-keyed-slice.cp	run	engine	pass	
+core-04/b5-z-function-keyed-slice.cp	check	next	pass	
+core-04/b5-z-function-keyed-slice.cp	run	canonical	pass	
+core-04/b5-z-function-keyed-slice.cp	run	engine	pass	
 core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
 core-04/bare-dotdot-outside-index.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 core-04/bare-full-range-as-index-and-argument.cp	check	next	pass	
@@ -2264,7 +2274,9 @@ core-04/e1-list-copy-fix.cp	run	cpp	pass
 core-04/e1-list-copy-fix.cp	run	engine	pass	
 core-04/e1-list-copy-fix.cp	run	interp	pass	
 core-04/e1-list-param-rejects-slice.cp	check	next	pass	E0302: expected `List<Int>`, found `Slice<List<Int>>`
-core-04/e2-table-keyed-like-input.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/e2-table-keyed-like-input.cp	check	next	pass	
+core-04/e2-table-keyed-like-input.cp	run	canonical	pass	
+core-04/e2-table-keyed-like-input.cp	run	engine	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	check	next	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	canonical	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	cpp	pass	
@@ -2428,8 +2440,14 @@ core-04/h-map-keeps-keys.cp	check	next	pass
 core-04/h-map-keeps-keys.cp	run	canonical	pass	
 core-04/h-map-keeps-keys.cp	run	engine	pass	
 core-04/h-map-keeps-keys.cp	run	interp	pass	
-core-04/h-step-keeps-source-keys.cp	check	next	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
-core-04/h-step-skipped-key-traps.cp	check	next	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
+core-04/h-step-keeps-source-keys.cp	check	next	pass	
+core-04/h-step-keeps-source-keys.cp	run	canonical	pass	
+core-04/h-step-keeps-source-keys.cp	run	engine	pass	
+core-04/h-step-keeps-source-keys.cp	run	interp	pass	
+core-04/h-step-skipped-key-traps.cp	check	next	pass	
+core-04/h-step-skipped-key-traps.cp	run	canonical	pass	
+core-04/h-step-skipped-key-traps.cp	run	engine	pass	
+core-04/h-step-skipped-key-traps.cp	run	interp	pass	
 core-04/half-open-cut-range-piece.cp	check	next	pass	
 core-04/half-open-cut-range-piece.cp	run	canonical	pass	
 core-04/half-open-cut-range-piece.cp	run	engine	pass	
@@ -2762,8 +2780,13 @@ core-04/positions-are-ord.cp	run	canonical	pass
 core-04/positions-are-ord.cp	run	cpp	pass	
 core-04/positions-are-ord.cp	run	engine	pass	
 core-04/positions-are-ord.cp	run	interp	pass	
-core-04/prefix-and-z-function-over-domain-array-and-range.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-04/prefix-function-keyed.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	check	next	pass	
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	canonical	pass	
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	engine	pass	
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	interp	pass	
+core-04/prefix-function-keyed.cp	check	next	pass	
+core-04/prefix-function-keyed.cp	run	canonical	pass	
+core-04/prefix-function-keyed.cp	run	engine	pass	
 core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
 core-04/prod-call-traps.cp	check	next	pass	
 core-04/prod-call-traps.cp	run	canonical	pass	
@@ -3001,8 +3024,12 @@ core-04/record-fits-named-product.cp	run	cpp	pass
 core-04/record-fits-named-product.cp	run	engine	pass	
 core-04/record-fits-named-product.cp	run	interp	pass	
 core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	E0302: expected `(lo: C, hi: C)`, found `(hi: C, lo: C)`
-core-04/rekey-length-mismatch-traps.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-core-04/rekey-onto-range.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/rekey-length-mismatch-traps.cp	check	next	pass	
+core-04/rekey-length-mismatch-traps.cp	run	canonical	pass	
+core-04/rekey-length-mismatch-traps.cp	run	engine	pass	
+core-04/rekey-onto-range.cp	check	next	pass	
+core-04/rekey-onto-range.cp	run	canonical	pass	
+core-04/rekey-onto-range.cp	run	engine	pass	
 core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-04/reversed-range-empty.cp	check	next	pass	
 core-04/reversed-range-empty.cp	run	canonical	pass	
@@ -3137,7 +3164,9 @@ core-04/wrap-negative-is-euclidean.cp	check	next	pass
 core-04/wrap-negative-is-euclidean.cp	run	canonical	pass	
 core-04/wrap-negative-is-euclidean.cp	run	engine	pass	
 core-04/wrap-negative-is-euclidean.cp	run	interp	pass	
-core-04/z-function-of-slice-keyed-like-input-traps.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-04/z-function-of-slice-keyed-like-input-traps.cp	check	next	pass	
+core-04/z-function-of-slice-keyed-like-input-traps.cp	run	canonical	pass	
+core-04/z-function-of-slice-keyed-like-input-traps.cp	run	engine	pass	
 core-04/zip-keyed-by-first.cp	check	next	pass	
 core-04/zip-keyed-by-first.cp	run	canonical	pass	
 core-04/zip-keyed-by-first.cp	run	cpp	pass	
@@ -3185,6 +3214,10 @@ core-05/a-let-lists-element-cannot-be-assigned.cp	check	next	pass	E0401: `xs` is
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-let-lists-element-has-no-cell-to-write.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-library-module-top-level-var-rejects.cp	check	next	pass	E0611: a top-level `var` is allowed only in the program's main file; make it a `let`, or pass the state to the fns that change it
+core-05/a-list-given-to-a-var-array-param-moves.cp	check	next	pass	
+core-05/a-list-given-to-a-var-array-param-moves.cp	run	canonical	pass	
+core-05/a-list-given-to-a-var-array-param-moves.cp	run	engine	pass	
+core-05/a-list-given-to-a-var-array-param-moves.cp	run	interp	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	check	next	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	canonical	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	engine	pass	
@@ -3610,7 +3643,10 @@ core-05/field-let-then-whole-struct-passed.cp	check	next	pass
 core-05/field-let-then-whole-struct-passed.cp	run	canonical	pass	
 core-05/field-let-then-whole-struct-passed.cp	run	engine	pass	
 core-05/field-let-then-whole-struct-passed.cp	run	interp	pass	
-core-05/field-of-a-let-given-by-a-block-is-lent.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	check	next	pass	
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	canonical	pass	
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	engine	pass	
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	interp	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	check	next	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	run	canonical	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	run	engine	pass	
@@ -17450,7 +17486,10 @@ std-strings/common-prefix-suffix-empty.cp	run	canonical	pass
 std-strings/common-prefix-suffix-empty.cp	run	cpp	pass	
 std-strings/common-prefix-suffix-empty.cp	run	engine	pass	
 std-strings/common-prefix-suffix-empty.cp	run	interp	pass	
-std-strings/domain-keyed-string-through-nth-users.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/domain-keyed-string-through-nth-users.cp	check	next	pass	
+std-strings/domain-keyed-string-through-nth-users.cp	run	canonical	pass	
+std-strings/domain-keyed-string-through-nth-users.cp	run	engine	pass	
+std-strings/domain-keyed-string-through-nth-users.cp	run	interp	pass	
 std-strings/eertree-ends.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Int`, found `Char`
 std-strings/find-all-domain-keys.cp	check	next	pass	
 std-strings/find-all-domain-keys.cp	run	canonical	pass	
@@ -17529,7 +17568,10 @@ std-strings/lcs-all-with-empty-string-is-zero.cp	run	canonical	pass
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	cpp	pass	
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	engine	pass	
 std-strings/lcs-all-with-empty-string-is-zero.cp	run	interp	pass	
-std-strings/lyndon-runs-empty-string.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/lyndon-runs-empty-string.cp	check	next	pass	
+std-strings/lyndon-runs-empty-string.cp	run	canonical	pass	
+std-strings/lyndon-runs-empty-string.cp	run	engine	pass	
+std-strings/lyndon-runs-empty-string.cp	run	interp	pass	
 std-strings/manacher-empty-range-is-palindrome.cp	check	next	pass	
 std-strings/manacher-empty-range-is-palindrome.cp	run	canonical	pass	
 std-strings/manacher-empty-range-is-palindrome.cp	run	cpp	pass	
@@ -17604,8 +17646,14 @@ std-strings/prefix-matches-empty-self.cp	check	next	pass
 std-strings/prefix-matches-empty-self.cp	run	canonical	pass	
 std-strings/prefix-matches-empty-self.cp	run	engine	pass	
 std-strings/prefix-matches-empty-self.cp	run	interp	pass	
-std-strings/rank-range-empty-pattern.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
-std-strings/rank-range-missing-pattern.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/rank-range-empty-pattern.cp	check	next	pass	
+std-strings/rank-range-empty-pattern.cp	run	canonical	pass	
+std-strings/rank-range-empty-pattern.cp	run	engine	pass	
+std-strings/rank-range-empty-pattern.cp	run	interp	pass	
+std-strings/rank-range-missing-pattern.cp	check	next	pass	
+std-strings/rank-range-missing-pattern.cp	run	canonical	pass	
+std-strings/rank-range-missing-pattern.cp	run	engine	pass	
+std-strings/rank-range-missing-pattern.cp	run	interp	pass	
 std-strings/repeat-zero.cp	check	next	pass	
 std-strings/repeat-zero.cp	run	canonical	pass	
 std-strings/repeat-zero.cp	run	cpp	pass	
@@ -17717,10 +17765,22 @@ std-strings/string-algorithms-over-domain-array.cp	run	canonical	pass
 std-strings/string-algorithms-over-domain-array.cp	run	cpp	split	C++: exit Some(3): 3 1 ev set a baba
 std-strings/string-algorithms-over-domain-array.cp	run	engine	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	interp	pass	
-std-strings/suffix-array-brute.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
-std-strings/suffix-array-keeps-elements.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
-std-strings/suffix-array-rank-range-find-count.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
-std-strings/suffix-array.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-strings/suffix-array-brute.cp	check	next	pass	
+std-strings/suffix-array-brute.cp	run	canonical	pass	
+std-strings/suffix-array-brute.cp	run	engine	pass	
+std-strings/suffix-array-brute.cp	run	interp	pass	
+std-strings/suffix-array-keeps-elements.cp	check	next	pass	
+std-strings/suffix-array-keeps-elements.cp	run	canonical	pass	
+std-strings/suffix-array-keeps-elements.cp	run	engine	pass	
+std-strings/suffix-array-keeps-elements.cp	run	interp	pass	
+std-strings/suffix-array-rank-range-find-count.cp	check	next	pass	
+std-strings/suffix-array-rank-range-find-count.cp	run	canonical	pass	
+std-strings/suffix-array-rank-range-find-count.cp	run	engine	pass	
+std-strings/suffix-array-rank-range-find-count.cp	run	interp	pass	
+std-strings/suffix-array.cp	check	next	pass	
+std-strings/suffix-array.cp	run	canonical	pass	
+std-strings/suffix-array.cp	run	engine	pass	
+std-strings/suffix-array.cp	run	interp	pass	
 std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	pass	
 std-strings/suffix-automaton-kth-past-count-is-none.cp	run	canonical	pass	

@@ -369,11 +369,16 @@ core-04/array-value-run-time-count-differs-traps.cp	56	2	56
 core-04/b1-argmax-in-range.cp	65	2	65
 core-04/b1-array-slice-keys-are-positions.cp	73	3	73
 core-04/b1-rekey-domain.cp	55	2	55
+core-04/b1-rekey-generic-table.cp	70	2	70
+core-04/b1-rekey-length-mismatch.cp	58	2	58
+core-04/b1-rekey-list.cp	82	2	82
 core-04/b1-slice-first-and-nth-no-lint.cp	48	2	48
 core-04/b1-slice-in-keys-read.cp	49	2	49
 core-04/b1-slice-walk-by-nth-no-lint.cp	44	2	44
 core-04/b2-find-in-suffix.cp	61	2	61
 core-04/b3-items-are-keys.cp	44	2	44
+core-04/b5-prefix-matches-keyed-slice.cp	104	3	104
+core-04/b5-z-function-keyed-slice.cp	90	2	90
 core-04/bare-full-range-as-index-and-argument.cp	51	3	51
 core-04/bsearch-flip-cut.cp	60	3	60
 core-04/bsearch-returns-cut.cp	42	1	42
@@ -422,6 +427,7 @@ core-04/domain-subsets-needs-no-import.cp	55	2	55
 core-04/domain-through-a-value-is-a-domain.cp	207	12	207
 core-04/e1-generic-param-takes-slice.cp	68	2	68
 core-04/e1-list-copy-fix.cp	43	2	43
+core-04/e2-table-keyed-like-input.cp	82	2	82
 core-04/empty-array-literal-fits-empty-domain.cp	40	3	40
 core-04/empty-list-fills-every-cell.cp	42	3	42
 core-04/ends-nth-keys-nth.cp	55	2	55
@@ -454,6 +460,8 @@ core-04/grid-row-view-keys-are-columns.cp	65	2	65
 core-04/h-drop-take-keys.cp	56	2	56
 core-04/h-keyed-counts-from-zero.cp	45	2	45
 core-04/h-map-keeps-keys.cp	49	2	49
+core-04/h-step-keeps-source-keys.cp	46	2	46
+core-04/h-step-skipped-key-traps.cp	45	2	45
 core-04/half-open-cut-range-piece.cp	51	2	51
 core-04/if-let-at-just-outside.cp	30	2	30
 core-04/inline-product-domain-is-seq.cp	64	3	64
@@ -518,6 +526,8 @@ core-04/position-arithmetic-forms.cp	40	4	40
 core-04/position-ord-counts-from-zero.cp	34	2	34
 core-04/position-plus-one.cp	27	1	27
 core-04/positions-are-ord.cp	92	3	92
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	119	4	119
+core-04/prefix-function-keyed.cp	80	2	80
 core-04/prod-call-traps.cp	2	1	2
 core-04/prod-index-whole-or-parts.cp	45	2	45
 core-04/prod-nth-row-major.cp	35	2	35
@@ -564,6 +574,8 @@ core-04/rb1-q22-int-range-cut-is-value.cp	42	1	42
 core-04/rebase-fresh-domain.cp	51	2	51
 core-04/rebased-str-indexes-from-zero.cp	54	2	54
 core-04/record-fits-named-product.cp	36	2	36
+core-04/rekey-length-mismatch-traps.cp	30	2	30
+core-04/rekey-onto-range.cp	58	2	58
 core-04/reversed-range-empty.cp	31	1	31
 core-04/run-time-range-optional-position-compares-with-int.cp	68	3	68
 core-04/runtime-domain-literal-between-traps.cp	57	2	57
@@ -590,6 +602,7 @@ core-04/tuple-of-domains-indexes-pair-table.cp	42	2	42
 core-04/tuple-with-subset-is-a-domain.cp	75	3	75
 core-04/value-domain-has-domain-members.cp	40	3	40
 core-04/wrap-negative-is-euclidean.cp	34	3	34
+core-04/z-function-of-slice-keyed-like-input-traps.cp	82	2	82
 core-04/zip-keyed-by-first.cp	47	2	47
 core-04/zip-view-sizes-and-walks-back.cp	84	3	84
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	50	3	50
@@ -600,6 +613,7 @@ core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	38	2	38
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	42	2	42
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	29	1	29
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	60	3	60
+core-05/a-list-given-to-a-var-array-param-moves.cp	36	2	36
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	40	2	40
 core-05/a-main-file-top-level-var-is-allowed.cp	28	1	28
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	42	3	42
@@ -698,6 +712,7 @@ core-05/exercise-34-loop-writes-separate-clone.cp	19	1	19
 core-05/exercise-35-lent-optional-kept.cp	53	2	53
 core-05/field-let-after-closure-captures-struct.cp	40	3	40
 core-05/field-let-then-whole-struct-passed.cp	40	3	40
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	137	5	137
 core-05/field-read-in-a-loop-is-not-moved.cp	35	2	35
 core-05/file-body-var-holds-lent.cp	74	2	74
 core-05/fn-field-call-changes-nothing.cp	36	4	36
@@ -2817,7 +2832,7 @@ std-slope/slide-max-reversed-traps.cp	59	2	59
 std-slope/slide-min-zero-width.cp	87	3	87
 std-sparse/idempotent-sum-false.cp	45	2	45
 std-sparse/sparse-bodies.cp	108	6	108
-std-sparse/sparse2d-linear-rmq-match-brute.cp	260	9	260
+std-sparse/sparse2d-linear-rmq-match-brute.cp	258	9	258
 std-spec/guess-at-extends-a-recurrence.cp	82	5	82
 std-spec/law-checkers-name-the-first-witness.cp	59	7	59
 std-strings/aho-words-at-root-is-empty.cp	83	5	83
@@ -2827,6 +2842,7 @@ std-strings/char-tests-run-std-bodies.cp	56	5	56
 std-strings/chars.cp	60	7	60
 std-strings/common-prefix-len-of-rev.cp	39	1	39
 std-strings/common-prefix-suffix-empty.cp	44	3	44
+std-strings/domain-keyed-string-through-nth-users.cp	311	8	311
 std-strings/find-all-domain-keys.cp	118	5	118
 std-strings/find-all-overlapping-and-none.cp	66	2	66
 std-strings/find-all-str-is-the-std-body.cp	66	2	66
@@ -2844,6 +2860,7 @@ std-strings/kmp-rolling-hash61-lcs-all.cp	194	9	194
 std-strings/lcs-all-no-words-is-zero.cp	94	7	94
 std-strings/lcs-all-one-word-is-its-length.cp	95	7	95
 std-strings/lcs-all-with-empty-string-is-zero.cp	95	7	95
+std-strings/lyndon-runs-empty-string.cp	166	7	166
 std-strings/manacher-empty-range-is-palindrome.cp	58	2	58
 std-strings/manacher-radii-match-brute.cp	69	3	69
 std-strings/manacher-range-past-end-traps.cp	56	2	56
@@ -2860,6 +2877,8 @@ std-strings/parse-int.cp	43	1	43
 std-strings/prefix-function-uniform.cp	75	2	75
 std-strings/prefix-matches-empty-pattern.cp	89	3	89
 std-strings/prefix-matches-empty-self.cp	85	3	85
+std-strings/rank-range-empty-pattern.cp	122	5	122
+std-strings/rank-range-missing-pattern.cp	115	5	115
 std-strings/repeat-zero.cp	37	2	37
 std-strings/rolling-hash-combine-empty-right.cp	53	2	53
 std-strings/rolling-hash-combine-past-len.cp	66	3	66
@@ -2884,6 +2903,10 @@ std-strings/split.cp	68	2	68
 std-strings/starts-ends-longer-pattern.cp	42	3	42
 std-strings/str-find-rfind.cp	65	6	65
 std-strings/string-algorithms-over-domain-array.cp	128	5	128
+std-strings/suffix-array-brute.cp	116	4	116
+std-strings/suffix-array-keeps-elements.cp	225	8	225
+std-strings/suffix-array-rank-range-find-count.cp	140	5	140
+std-strings/suffix-array.cp	190	6	190
 std-strings/suffix-automaton-kth-past-count-is-none.cp	92	5	92
 std-strings/suffix-automaton-kth-values.cp	99	5	99
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	71	4	71
