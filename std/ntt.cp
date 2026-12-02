@@ -629,7 +629,7 @@ pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(mut a: S, inverse: Bool = false) 
 
 /// \(O(\log^2 n)\) amortized per step, \(O(n \log^2 n)\) total. Online (relaxed) NTT convolution:
 /// supply `(a[k], b[k])` one step at a time and immediately receive `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.
-pub struct RelaxedConvolve<P>:
+pub struct RelaxedConvolve<const P: Int>:
     a: List<Mod<P>>
     b: List<Mod<P>>
     c: List<Mod<P>>
@@ -669,7 +669,7 @@ pub struct RelaxedConvolve<P>:
 
 /// \(O(\log^2 n)\) amortized per step. Semi-relaxed NTT convolution against a fixed `b`
 /// (supply `a[k]` online and immediately receive `c[k] = sum_{i=0..=k} a[i] * b[k - i]`).
-pub struct SemiRelaxedConvolve<P>:
+pub struct SemiRelaxedConvolve<const P: Int>:
     b: List<Mod<P>>
     a: List<Mod<P>>
     c: List<Mod<P>>
@@ -724,9 +724,9 @@ pub fn convolve_all<P>(polys: List<List<Mod<P>>>) -> List<Mod<P>>:
         while k + 1 < layer.len:
             up.push(times(layer[k], layer[k + 1]))
             k += 2
-        if k < layer.len: up.push(layer[k])
+        if k < layer.len: up.push(layer.pop()!)
         layer = up
-    layer[0]
+    layer.pop()!
 
 /// The 2D product of `a` and `b`: `out[i][j]` sums `a[r][c] * b[i - r][j - c]`.
 ///

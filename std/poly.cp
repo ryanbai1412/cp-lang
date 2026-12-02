@@ -1077,7 +1077,7 @@ impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt + Clone> Div for Poly<
 
 /// \(O(m \log^2 m)\) build. Prebuilt product tree over points `xs` for multipoint evaluation,
 /// transposed evaluation, and interpolation.
-pub struct SubproductTree<P>:
+pub struct SubproductTree<const P: Int>:
     pub n: Len
     keep: Int
     nodes: List<List<Mod<P>>>
