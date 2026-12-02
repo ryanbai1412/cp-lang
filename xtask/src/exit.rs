@@ -353,6 +353,47 @@ pub fn unreferenced_scripts(root: &Path) -> Vec<String> {
     out
 }
 
+/// Each `scripts/...` file a workflow, hook, justfile recipe or xtask names that doesn't exist
+/// (arch.no-dead's other half: a deleted script leaves its callers failing only when they run).
+pub fn missing_scripts(root: &Path) -> Vec<String> {
+    let texts = [".github", ".githooks", "xtask/src"]
+        .iter()
+        .flat_map(|d| files(&root.join(d), ""))
+        .chain([root.join("justfile")]);
+    let mut out = std::collections::BTreeSet::new();
+    for f in texts {
+        let at = rel(root, &f);
+        for named in script_paths(&read(&f)) {
+            if !root.join(&named).exists() {
+                out.insert(format!(
+                    "{at} names {named}, which doesn't exist (arch.no-dead)"
+                ));
+            }
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// The `scripts/NAME.EXT` paths in `text`, for a script extension.
+fn script_paths(text: &str) -> Vec<String> {
+    let word = |c: char| c.is_ascii_alphanumeric() || "_./-".contains(c);
+    let mut out = Vec::new();
+    for (i, _) in text.match_indices("scripts/") {
+        if text[..i].ends_with(word) {
+            continue;
+        }
+        let end = text[i..].find(|c| !word(c)).map_or(text.len(), |n| i + n);
+        let path = text[i..end].trim_end_matches('.');
+        if [".py", ".sh", ".mjs", ".js"]
+            .iter()
+            .any(|x| path.ends_with(x))
+        {
+            out.push(path.to_string());
+        }
+    }
+    out
+}
+
 /// Whether `text` has a Python `import`/`from` line naming module `m`.
 fn imports(text: &str, m: &str) -> bool {
     text.lines().map(str::trim_start).any(|l| {
@@ -410,6 +451,16 @@ mod tests {
         );
         assert!(open.iter().any(|f| f.contains("`check::Cx`")), "{open:?}");
     }
+    #[test]
+    fn script_paths_are_whole_names_with_a_script_extension() {
+        // Spelled so the fixture's own paths aren't references.
+        let text = "run: S/check.sh --fast\n# see S/a/b.py.\nmy-S/x.py S/dir/ S/c.mjs";
+        let text = text.replace("S/", concat!("scr", "ipts/"));
+        let want =
+            ["check.sh", "a/b.py", "c.mjs"].map(|p| format!("{}{p}", concat!("scr", "ipts/")));
+        assert_eq!(script_paths(&text), want);
+    }
+
     #[test]
     fn a_python_import_counts_as_a_reference() {
         assert!(imports("import os\nfrom retry import retry\n", "retry"));

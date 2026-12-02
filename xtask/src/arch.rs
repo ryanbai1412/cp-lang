@@ -96,6 +96,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
             (crate::exit::unreferenced_scripts(root).into_iter())
                 .map(|s| format!("scripts/{s} is run by nothing; delete it (arch.no-dead)")),
         )
+        .chain(crate::exit::missing_scripts(root))
     {
         ok = false;
         eprintln!("arch: {e}");

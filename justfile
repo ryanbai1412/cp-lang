@@ -33,10 +33,6 @@ old-same base:
 spec-gate *args:
     uv run --quiet python scripts/spec-gate.py {{args}}
 
-# Which tests cover which rule (CI: nightly `coverage`).
-coverage-matrix *args:
-    uv run --quiet python scripts/coverage-matrix.py {{args}}
-
 # The mutation score of one file against its tests (CI: nightly `dap-mutants`).
 mutation-score *args:
     uv run --quiet python scripts/mutation-score.py {{args}}
@@ -45,11 +41,6 @@ mutation-score *args:
 # _GLIBCXX_DEBUG; fails on any report (CI: nightly `std-sanitize`).
 std-sanitize *args:
     cargo run --release -q -p cpl-conform -- sanitize {{args}}
-
-# Every pair of std views, keys and ops, lazy against materialized, on both
-# engines (std-api/R14; not in CI until it is green).
-std-compose *args:
-    uv run --quiet python scripts/std-compose.py {{args}}
 
 # LSP request latency, in release (CI: nightly `lsp-latency`).
 lsp-latency:
@@ -128,13 +119,6 @@ neovim-stress-loop tmp="target/tmp":
 
 vim-stress-loop cpl="target/debug/cpl":
     editors/neovim/test/stress_loop_vim.sh "$(realpath {{cpl}})"
-
-# Every workflow and action parses, with valid expressions, action inputs and shellcheck-clean
-# run scripts (CI: the
-# checks gate). A workflow GitHub can't parse runs no jobs, so nothing else reports it.
-# cpl-next's emitted C++ under ASan and UBSan on about 20 smoke cases (scripts/cpp-smoke.sh).
-cpp-smoke:
-    scripts/cpp-smoke.sh
 
 # Lint every workflow with actionlint and shellcheck (the checks gate runs it).
 workflow-lint:
@@ -235,10 +219,6 @@ conform *args:
 conformance *args:
     cargo run -p cpl-conform -- {{args}}
 
-# Write cpl-next's case lists from one CI run's 16 lists@ shards (the run id names the regen).
-next-lists-from-run run:
-    uv run python scripts/next-lists-from-run.py {{run}}
-
 # This tree's cpl and cpl-next with the std each reads, in one dir (bin.yml keeps main's per SHA).
 bin-build out="target/bin":
     #!/usr/bin/env bash
@@ -260,10 +240,6 @@ hooks:
 # Reserve the next decision number on main and print it (needs CPL_LANE).
 next-decision title:
     uv run python scripts/spec-gate.py decisions --reserve --title "{{title}}"
-
-# Check that repo paths cited in live docs exist.
-check-links:
-    uv run python scripts/check-doc-links.py
 
 # Check corpus metadata integrity.
 corpus-check:
@@ -289,10 +265,6 @@ cxx-trim since *dirs:
 corpus-verify *args:
     uv run python scripts/corpus.py verify {{args}}
 
-# Run the normative spec checks (stub, vocab, dream gaps).
-spec-check:
-    scripts/spec-check.sh
-
 # Refresh or check the conformance coverage table.
 conformance-coverage *args:
     uv run python scripts/spec-gate.py coverage {{args}}
@@ -304,15 +276,6 @@ status:
 # Regenerate every committed generated file (`just gen --check`: fail if stale).
 gen *args:
     uv run python scripts/gen.py {{args}}
-
-# Clippy -D warnings on the crates a change since `base` touches (the whole workspace when
-# `base` is no commit here or the change touches Cargo's own files).
-lane-clippy base:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    touched=$(scripts/touched-crates.sh "{{base}}")
-    # shellcheck disable=SC2086  # one word per cargo argument
-    [ -z "$touched" ] || cargo clippy -q $touched --all-targets -- -D warnings
 
 # Create an isolated git worktree with its own Cargo target directory.
 worktree name:
@@ -326,11 +289,6 @@ land:
 # Which tests a change to these paths selects in the commit tier.
 affected *paths:
     uv run python scripts/affected.py {{paths}}
-
-
-# Each lane's share of commits spent on devex, and velocity per 15 min.
-devex-stats *args:
-    uv run python scripts/devex_stats.py {{args}}
 
 # The newest main commit no worse than the last edge on the shipping checks.
 shippable:
