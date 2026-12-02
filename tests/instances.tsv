@@ -2534,8 +2534,10 @@ std-seq/argmax-ties-and-empty.cp	47	3	47
 std-seq/argmin-over-a-domain.cp	54	3	54
 std-seq/array-inverse-missing-image-traps.cp	57	3	57
 std-seq/array-inverse-of-offset-and-enum-domains.cp	121	9	121
+std-seq/bsearch-cut-and-int-range-ends.cp	66	3	66
 std-seq/bsearch-last-wrong-way-traps.cp	42	1	42
 std-seq/bsearch-never-and-always.cp	70	4	70
+std-seq/bsearch-true-then-false-traps.cp	55	2	55
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	58	2	58
 std-seq/chain-1.cp	42	2	42
 std-seq/chain-head-runs-once.cp	87	3	87
@@ -2585,6 +2587,7 @@ std-seq/last-through-bidir-on-each-sequence.cp	73	4	73
 std-seq/last-true-false-then-true-traps.cp	36	1	36
 std-seq/last-true-never.cp	42	2	42
 std-seq/last_true-1.cp	41	1	41
+std-seq/lis-and-cartesian-tree-match-brute.cp	161	8	161
 std-seq/list-methods-that-build-lists-lend-nothing.cp	57	3	57
 std-seq/majority-eq-call-bound.cp	53	4	53
 std-seq/majority-none.cp	49	2	49
@@ -2594,14 +2597,19 @@ std-seq/max-min-take-any-count.cp	38	2	38
 std-seq/maximal-empty.cp	89	3	89
 std-seq/maximal-window-sum.cp	79	2	79
 std-seq/mean-empty-none.cp	45	2	45
+std-seq/merge-sorted-by-ties-take-self-first.cp	67	4	67
+std-seq/merge-sorted-slices-from-view-start.cp	55	2	55
+std-seq/merge-sorted-with-empty.cp	55	2	55
 std-seq/method-after-std-import.cp	55	2	55
 std-seq/min-k-max-k-match-a-sort.cp	129	6	129
 std-seq/min-k-past-len.cp	66	3	66
 std-seq/min-max-by-tuple-field-shorthand.cp	43	2	43
 std-seq/min-of-empty-list-is-none.cp	36	2	36
 std-seq/minmax-empty-and-ties.cp	83	8	83
+std-seq/nearest-smaller-same-and-perm-bodies.cp	274	12	274
 std-seq/next-permutation-last-wraps.cp	64	2	64
 std-seq/next-permutation-ties.cp	50	2	50
+std-seq/next-smaller-by-desc-domain-values.cp	86	4	86
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	87	4	87
 std-seq/pairs-all-and-count-default.cp	79	4	79
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	95	5	95
@@ -2611,6 +2619,7 @@ std-seq/perm-cycles-rejects-non-permutation.cp	66	4	66
 std-seq/perm-inverse-list-domain.cp	122	6	122
 std-seq/perm-is-a-struct-not-every-array.cp	139	5	139
 std-seq/perm-pow-zero-is-identity.cp	74	4	74
+std-seq/perm-rank-partition-and-inverse.cp	211	12	211
 std-seq/perm-read-repeat-traps.cp	84	2	84
 std-seq/permutations-lcs-radix-outermost.cp	200	8	200
 std-seq/pop-merge-partition-majority-bodies.cp	195	6	195
@@ -2683,6 +2692,7 @@ std-seq/seq-u46-user-ord.cp	90	4	90
 std-seq/seq-u50-combinations-subsets.cp	76	4	76
 std-seq/seq-u51-linear-sorts.cp	77	3	77
 std-seq/seq-u53-dedup-unsorted.cp	72	4	72
+std-seq/seq-u54-merge-sorted.cp	63	3	63
 std-seq/seq-u55-sorted-set-ops-methods.cp	50	3	50
 std-seq/seq-u56-map-filter.cp	49	2	49
 std-seq/seq-u58-edit-in-place.cp	57	2	57
@@ -2729,6 +2739,7 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	56	2	56
 std-seq/windows-k-at-and-past-len.cp	59	3	59
 std-seq/windows-longer-than-list.cp	56	2	56
 std-seq/windows-of-empty.cp	53	3	53
+std-seq/wrong-way-check-allows-constant-predicates.cp	101	7	101
 std-seq/yields-method-and-argmin-take-their-types.cp	69	3	69
 std-seq/zip-exact-mixed-element-types.cp	46	2	46
 std-seq/zip-maps-and-flat-maps-to-lists.cp	69	4	69
@@ -2748,6 +2759,7 @@ std-slope/slide-max-reversed-traps.cp	59	2	59
 std-slope/slide-min-zero-width.cp	87	3	87
 std-sparse/idempotent-sum-false.cp	45	2	45
 std-sparse/sparse-bodies.cp	108	6	108
+std-sparse/sparse2d-linear-rmq-match-brute.cp	260	9	260
 std-spec/guess-at-extends-a-recurrence.cp	82	5	82
 std-spec/law-checkers-name-the-first-witness.cp	59	7	59
 std-strings/aho-words-at-root-is-empty.cp	83	5	83

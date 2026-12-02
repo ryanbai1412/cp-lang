@@ -1002,10 +1002,10 @@ pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) wher
     var raw: List<T> = self.collect()
     raw.sort()
     var uniq: List<T> = []
-    for x in raw:
+    for x in raw.drain():
         if uniq.is_empty or uniq.last != x: uniq.push(x)
     domain C = 0..uniq.len
-    let vals = [C] i => uniq[i.ord]
+    let vals = [C] i => uniq[i.ord].clone()
     (C, Compressed(vals))
 
 /// Split a range at cuts: `let (domain P, piece) = D.pieces(cuts: cs)` binds a fresh domain of the
@@ -1689,6 +1689,12 @@ pub trait Seq<T>:
 impl Seq<T> for Gen<T>:
     fn iter(self) -> yields lends T:
         for x in self: yield x
+
+/// A generator prints what one walk yields, like any sequence (R10.3.1).
+impl<T: Show> Show for Gen<T>:
+    fn write_to(self, mut out: Str, sep: ?Str) = write_seq(self, mut out, sep)
+    fn gap(self, mut out: Str):
+        out.push('\n')
 
 /// A `Seq` whose elements carry keys: `s.items` walks `(key, x)`, and keys survive `filter`
 /// (R07.3.2).
@@ -3548,14 +3554,14 @@ pub struct MonoStack<D, T>(keep_smaller: Bool = true, strict: Bool = true):
     /// ties: `var s = MonoStack<Int, Int>(); s.push(0, 5); var t = MonoStack<Int, Int>(strict: false); t.push(0, 5); s.push(1, 5) == None and t.push(1, 5) == Some(0)`
     /// traps: never
     /// example: `var s = MonoStack<Int, Int>(); s.push(0, 5); s.push(1, 3) == Some(0)`
-    pub fn push(mut self, i: D, x: T) -> ?D where T: Ord:
+    pub fn push(mut self, var i: D, var x: T) -> ?D where T: Ord, D: Clone:
         var n = 0
         while vals.len > 0 and self.pops(vals.last!, x):
             out_idx.push(idx.pop()!)
             out_val.push(vals.pop()!)
             n += 1
         popped.push(n)
-        let below = if idx.len > 0: Some(idx.last!) else: None
+        let below = if idx.len > 0: Some(idx.last!.clone()) else: None
         idx.push(i)
         vals.push(x)
         below

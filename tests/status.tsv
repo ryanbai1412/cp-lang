@@ -16122,7 +16122,10 @@ std-seq/array-inverse-of-offset-and-enum-domains.cp	run	canonical	pass
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	cpp	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	engine	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	interp	pass	
-std-seq/bsearch-cut-and-int-range-ends.cp	check	next	wrong-reject	check: program:4:1: E0606: `?Int` does not implement `Show`
+std-seq/bsearch-cut-and-int-range-ends.cp	check	next	pass	
+std-seq/bsearch-cut-and-int-range-ends.cp	run	canonical	pass	
+std-seq/bsearch-cut-and-int-range-ends.cp	run	engine	pass	
+std-seq/bsearch-cut-and-int-range-ends.cp	run	interp	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	check	next	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	run	canonical	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	run	engine	pass	
@@ -16131,7 +16134,10 @@ std-seq/bsearch-never-and-always.cp	check	next	pass
 std-seq/bsearch-never-and-always.cp	run	canonical	pass	
 std-seq/bsearch-never-and-always.cp	run	engine	pass	
 std-seq/bsearch-never-and-always.cp	run	interp	pass	
-std-seq/bsearch-true-then-false-traps.cp	check	next	wrong-reject	check: program:4:1: E0606: `?a range with run-time ends` does not implement `Show`
+std-seq/bsearch-true-then-false-traps.cp	check	next	pass	
+std-seq/bsearch-true-then-false-traps.cp	run	canonical	pass	
+std-seq/bsearch-true-then-false-traps.cp	run	engine	pass	
+std-seq/bsearch-true-then-false-traps.cp	run	interp	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	check	next	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	canonical	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	engine	pass	
@@ -16375,7 +16381,10 @@ std-seq/last_true-1.cp	run	canonical	pass
 std-seq/last_true-1.cp	run	cpp	pass	
 std-seq/last_true-1.cp	run	engine	pass	
 std-seq/last_true-1.cp	run	interp	pass	
-std-seq/lis-and-cartesian-tree-match-brute.cp	check	next	wrong-reject	check: program:9:1: E0606: `?T3` does not implement `Show`
+std-seq/lis-and-cartesian-tree-match-brute.cp	check	next	pass	
+std-seq/lis-and-cartesian-tree-match-brute.cp	run	canonical	pass	
+std-seq/lis-and-cartesian-tree-match-brute.cp	run	engine	pass	
+std-seq/lis-and-cartesian-tree-match-brute.cp	run	interp	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	check	next	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	canonical	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	engine	pass	
@@ -16417,10 +16426,19 @@ std-seq/mean-empty-none.cp	check	next	pass
 std-seq/mean-empty-none.cp	run	canonical	pass	
 std-seq/mean-empty-none.cp	run	engine	pass	
 std-seq/mean-empty-none.cp	run	interp	pass	
-std-seq/merge-sorted-by-ties-take-self-first.cp	check	next	wrong-reject	check: program:5:1: E0606: `Gen<Int>` does not implement `Show`
-std-seq/merge-sorted-slices-from-view-start.cp	check	next	wrong-reject	check: program:5:1: E0606: `Gen<Int>` does not implement `Show`
-std-seq/merge-sorted-with-empty.cp	check	next	wrong-reject	check: program:4:1: E0606: `Gen<Int>` does not implement `Show`
-std-seq/merge-sorted-yields-lazily-over-views.cp	check	next	wrong-reject	check: program:7:1: E0606: `Gen<Int>` does not implement `Show`
+std-seq/merge-sorted-by-ties-take-self-first.cp	check	next	pass	
+std-seq/merge-sorted-by-ties-take-self-first.cp	run	canonical	pass	
+std-seq/merge-sorted-by-ties-take-self-first.cp	run	engine	pass	
+std-seq/merge-sorted-by-ties-take-self-first.cp	run	interp	pass	
+std-seq/merge-sorted-slices-from-view-start.cp	check	next	pass	
+std-seq/merge-sorted-slices-from-view-start.cp	run	canonical	pass	
+std-seq/merge-sorted-slices-from-view-start.cp	run	engine	pass	
+std-seq/merge-sorted-slices-from-view-start.cp	run	interp	pass	
+std-seq/merge-sorted-with-empty.cp	check	next	pass	
+std-seq/merge-sorted-with-empty.cp	run	canonical	pass	
+std-seq/merge-sorted-with-empty.cp	run	engine	pass	
+std-seq/merge-sorted-with-empty.cp	run	interp	pass	
+std-seq/merge-sorted-yields-lazily-over-views.cp	check	next	wrong-reject	check: program:8:39: E0302: expected `Gen<Int>`, found `List<Int>`
 std-seq/method-after-std-import.cp	check	next	pass	
 std-seq/method-after-std-import.cp	run	canonical	pass	
 std-seq/method-after-std-import.cp	run	cpp	pass	
@@ -16450,7 +16468,10 @@ std-seq/minmax-empty-and-ties.cp	run	canonical	pass
 std-seq/minmax-empty-and-ties.cp	run	cpp	pass	
 std-seq/minmax-empty-and-ties.cp	run	engine	pass	
 std-seq/minmax-empty-and-ties.cp	run	interp	pass	
-std-seq/nearest-smaller-same-and-perm-bodies.cp	check	next	wrong-reject	check: program:7:1: E0606: `?T3` does not implement `Show`
+std-seq/nearest-smaller-same-and-perm-bodies.cp	check	next	pass	
+std-seq/nearest-smaller-same-and-perm-bodies.cp	run	canonical	pass	
+std-seq/nearest-smaller-same-and-perm-bodies.cp	run	engine	pass	
+std-seq/nearest-smaller-same-and-perm-bodies.cp	run	interp	pass	
 std-seq/next-permutation-last-wraps.cp	check	next	pass	
 std-seq/next-permutation-last-wraps.cp	run	canonical	pass	
 std-seq/next-permutation-last-wraps.cp	run	engine	pass	
@@ -16460,7 +16481,10 @@ std-seq/next-permutation-ties.cp	run	canonical	pass
 std-seq/next-permutation-ties.cp	run	cpp	pass	
 std-seq/next-permutation-ties.cp	run	engine	pass	
 std-seq/next-permutation-ties.cp	run	interp	pass	
-std-seq/next-smaller-by-desc-domain-values.cp	check	next	wrong-reject	check: program:8:1: E0606: `?I` does not implement `Show`
+std-seq/next-smaller-by-desc-domain-values.cp	check	next	pass	
+std-seq/next-smaller-by-desc-domain-values.cp	run	canonical	pass	
+std-seq/next-smaller-by-desc-domain-values.cp	run	engine	pass	
+std-seq/next-smaller-by-desc-domain-values.cp	run	interp	pass	
 std-seq/online-lis-mono-stack-rollback.cp	check	next	wrong-reject	check: program:31:52: E0203: `(u: Int, v: Int)` has no member `swap`
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	check	next	pass	
 std-seq/outermost-keeps-the-longest-of-a-left-end.cp	run	canonical	pass	
@@ -16503,7 +16527,10 @@ std-seq/perm-pow-zero-is-identity.cp	check	next	pass
 std-seq/perm-pow-zero-is-identity.cp	run	canonical	pass	
 std-seq/perm-pow-zero-is-identity.cp	run	engine	pass	
 std-seq/perm-pow-zero-is-identity.cp	run	interp	pass	
-std-seq/perm-rank-partition-and-inverse.cp	check	next	wrong-reject	check: program:16:1: E0606: `?T3` does not implement `Show`
+std-seq/perm-rank-partition-and-inverse.cp	check	next	pass	
+std-seq/perm-rank-partition-and-inverse.cp	run	canonical	pass	
+std-seq/perm-rank-partition-and-inverse.cp	run	engine	pass	
+std-seq/perm-rank-partition-and-inverse.cp	run	interp	pass	
 std-seq/perm-rank-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/perm-read-repeat-traps.cp	check	next	pass	
 std-seq/perm-read-repeat-traps.cp	run	canonical	pass	
@@ -16860,7 +16887,10 @@ std-seq/seq-u53-dedup-unsorted.cp	run	canonical	pass
 std-seq/seq-u53-dedup-unsorted.cp	run	cpp	pass	
 std-seq/seq-u53-dedup-unsorted.cp	run	engine	pass	
 std-seq/seq-u53-dedup-unsorted.cp	run	interp	pass	
-std-seq/seq-u54-merge-sorted.cp	check	next	wrong-reject	check: program:3:78: E0201: no `merge_sorted` in scope
+std-seq/seq-u54-merge-sorted.cp	check	next	pass	
+std-seq/seq-u54-merge-sorted.cp	run	canonical	pass	
+std-seq/seq-u54-merge-sorted.cp	run	engine	pass	
+std-seq/seq-u54-merge-sorted.cp	run	interp	pass	
 std-seq/seq-u55-sorted-set-ops-methods.cp	check	next	pass	
 std-seq/seq-u55-sorted-set-ops-methods.cp	run	canonical	pass	
 std-seq/seq-u55-sorted-set-ops-methods.cp	run	cpp	pass	
@@ -17100,7 +17130,10 @@ std-seq/windows-of-empty.cp	run	engine	pass
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/windows-zero-is-rejected.cp	check	next	pass	E0902: 0 is out of range for `1..`
-std-seq/wrong-way-check-allows-constant-predicates.cp	check	next	wrong-reject	check: program:5:1: E0606: `?a range with run-time ends` does not implement `ShowPart`
+std-seq/wrong-way-check-allows-constant-predicates.cp	check	next	pass	
+std-seq/wrong-way-check-allows-constant-predicates.cp	run	canonical	pass	
+std-seq/wrong-way-check-allows-constant-predicates.cp	run	engine	pass	
+std-seq/wrong-way-check-allows-constant-predicates.cp	run	interp	pass	
 std-seq/yields-method-and-argmin-take-their-types.cp	check	next	pass	
 std-seq/yields-method-and-argmin-take-their-types.cp	run	canonical	pass	
 std-seq/yields-method-and-argmin-take-their-types.cp	run	cpp	pass	
@@ -17194,7 +17227,10 @@ std-sparse/sparse-bodies.cp	run	canonical	pass
 std-sparse/sparse-bodies.cp	run	cpp	pass	
 std-sparse/sparse-bodies.cp	run	engine	pass	
 std-sparse/sparse-bodies.cp	run	interp	pass	
-std-sparse/sparse2d-linear-rmq-match-brute.cp	check	next	wrong-reject	check: program:5:16: E0606: `T` does not implement `Show`
+std-sparse/sparse2d-linear-rmq-match-brute.cp	check	next	pass	
+std-sparse/sparse2d-linear-rmq-match-brute.cp	run	canonical	pass	
+std-sparse/sparse2d-linear-rmq-match-brute.cp	run	engine	pass	
+std-sparse/sparse2d-linear-rmq-match-brute.cp	run	interp	pass	
 std-spec/guess-at-extends-a-recurrence.cp	check	next	pass	
 std-spec/guess-at-extends-a-recurrence.cp	run	canonical	pass	
 std-spec/guess-at-extends-a-recurrence.cp	run	cpp	pass	
