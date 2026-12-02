@@ -1056,7 +1056,9 @@ pub const GLUE: &[&str] = &[
 #[cfg(test)]
 const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
+// The case runner's g++ wrapper: a test that builds the C++ it emits does IO (arch.purity).
 #[cfg(test)]
+#[allow(clippy::disallowed_methods)]
 #[path = "../../cpl-cases/src/run/cxx.rs"]
 mod cxx;
 
@@ -1211,6 +1213,7 @@ mod tests {
         s
     }
 
+    #[allow(clippy::disallowed_methods)]
     #[test]
     fn runtime_agrees_with_ops() {
         let memory = Limits::default().memory as i64;
