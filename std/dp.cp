@@ -385,13 +385,14 @@ impl LineAt<(cost: Int, used: Int)> for Counted:
 /// ties: `monge_path([0, 1, 2], (a, b) => b - a).val == 2`
 /// traps: when `nodes` is empty
 /// example: `monge_path([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: 2, count: 2)`
-pub fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int):
+pub fn monge_path<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int) where K: Clone:
+    let n = nodes.len
     let p = monge_paths(nodes, cost)
-    var (i, count) = (nodes.len - 1, 0)
+    var (i, count) = (n - 1, 0)
     while i > 0:
         i = p.prev[i]
         count += 1
-    (val: p.val[nodes.len - 1], count:)
+    (val: p.val[n - 1].clone(), count:)
 
 /// Every shortest path from `nodes.first`: `val[i]` is the least total weight to `nodes[i]` and
 /// `prev[i]` the index before it on that path (`val[0] == 0`, `prev[0] == 0`).
@@ -498,7 +499,7 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
                     sv[l].push((vals[col] + self.w(col, row + 1)))
                     sc[l].push(col)
             if r % 2 == 1:
-                (nv, nc) = (bv[l], bc[l])
+                (nv, nc) = (bv[l].clone(), bc[l])
                 l -= 1
                 break
             if ((r + 2) << l) - 1 >= rows:
@@ -509,12 +510,12 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
             let r = inp >> l
             let row = ((r + 1) << l) - 1
             let end = nc
-            (bv[l], bc[l]) = (nv, end)
+            (bv[l], bc[l]) = (nv.clone(), end)
             var set = false
             while true:
                 let idx = bat[l]
                 let col = if l == 0: idx else: sc[l - 1][idx]
-                let v = if l > 0 and idx == r: sv[l - 1][r] else: (vals[col] + self.w(col, row + 1))
+                let v = if l > 0 and idx == r: sv[l - 1][r].clone() else: (vals[col] + self.w(col, row + 1))
                 if not set or v <= nv:
                     (nv, nc, set) = (v, col, true)
                 if col == end: break
