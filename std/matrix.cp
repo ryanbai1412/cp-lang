@@ -109,8 +109,6 @@ pub struct Mat<T: Clone>:
         if let raw = Mat<T>.sentinel_of(ring, cells): return Mat(rows, cols, [], ring, raw)
         Mat(rows, cols, cells, ring)
 
-    fn copied(self) -> Mat<T> = Mat(rows, cols, cells.clone(), ring.clone(), raw.clone())
-
     // `cells` in `ring`'s sentinel form, when the ring has one and every entry converts.
     fn sentinel_of(ring: ?Ring<T>, cells: List<T>) -> ?List<Int>:
         if let g = ring:
@@ -766,10 +764,6 @@ impl<T: Sub> Sub for Mat<T>:
 
 impl Mul for Mat<T>:
     fn mul(a, b) -> Mat<T> = Mat<T>.product_of(a, b)
-
-// Field by field: the derived `Clone` drops a lifted ring's `peek` and `form` (todo).
-impl Clone for Mat<T>:
-    fn clone(a) -> Mat<T> = a.copied()
 
 /// `m ** e` for a square `m` and `e >= 0`, by repeated squaring.
 ///

@@ -611,6 +611,7 @@ core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	43	3	
 core-05/a-closure-lending-a-heap-local-copies.cp	34	2	34
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	50	3	50
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	29	1	29
+core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	37	3	37
 core-05/a-field-moved-leaves-the-others.cp	32	2	32
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	29	1	29
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	38	2	38
@@ -2829,7 +2830,7 @@ std-lazy/lazytreap-bodies.cp	103	4	103
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	165	5	165
 std-lazy/rope-matches-brute.cp	152	4	152
 std-lazy/rope-query-path-reads-pending-tags.cp	110	3	110
-std-lazy/seq-fold-bulk-edits-match-brute.cp	161	6	161
+std-lazy/seq-fold-bulk-edits-match-brute.cp	160	6	160
 std-lazy/seq-fold-matches-brute.cp	137	6	137
 std-marks/arena-alloc-1.cp	51	4	51
 std-marks/arena-clear-1.cp	55	4	55
@@ -2920,14 +2921,14 @@ std-matrix/max-plus-at-the-entry-bound.cp	119	7	119
 std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	123	7	123
 std-matrix/max-plus-past-the-bound-traps-as-the-loop.cp	113	7	113
 std-matrix/max-plus-product-entries-change-after-a-product.cp	127	7	127
-std-matrix/max-plus-products-match-the-loop.cp	162	7	162
+std-matrix/max-plus-products-match-the-loop.cp	161	7	161
 std-matrix/min-plus-at-the-entry-bound.cp	119	7	119
-std-matrix/min-plus-gaps-fold-in-a-segtree.cp	204	7	204
-std-matrix/min-plus-over-reaches-pow-and-filled.cp	135	7	135
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	203	7	203
+std-matrix/min-plus-over-reaches-pow-and-filled.cp	134	7	134
 std-matrix/min-plus-products-match-the-loop.cp	138	7	138
 std-matrix/mul-vec-wrong-length-traps.cp	55	3	55
 std-matrix/mul-vec-zero-columns.cp	52	2	52
-std-matrix/of-nested-rows-counts-walks.cp	121	5	121
+std-matrix/of-nested-rows-counts-walks.cp	120	5	120
 std-matrix/product-identity-of-size.cp	72	3	72
 std-matrix/rank-f64-tiny-pivot.cp	62	4	62
 std-matrix/solve-f64-singular-none.cp	69	4	69
@@ -3038,7 +3039,7 @@ std-models/math-ratio.cp	158	5	158
 std-models/math-round.cp	79	3	79
 std-models/math-tower.cp	114	3	114
 std-models/math-trig.cp	90	3	90
-std-models/matrix-mat.cp	318	11	318
+std-models/matrix-mat.cp	316	11	316
 std-models/matrix-sparse.cp	293	11	293
 std-models/meld-heap.cp	198	8	198
 std-models/memo-array.cp	52	2	52
@@ -4051,7 +4052,7 @@ traits/Positional/Row--nth.cp	55	3	55
 traits/Positional/Slice--nth.cp	44	2	44
 traits/Positional/Str--nth.cp	29	1	29
 traits/Positional/Zipped--nth.cp	36	2	36
-traits/Pow/Mat--pow.cp	76	4	76
+traits/Pow/Mat--pow.cp	75	4	75
 traits/Pow/Mod--pow.cp	46	3	46
 traits/Random/Bool--gen.cp	32	1	32
 traits/Random/Perm--gen.cp	112	4	112
