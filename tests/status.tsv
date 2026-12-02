@@ -3236,11 +3236,13 @@ core-05/closure-b-callback-iterator-over-var.cp	check	next	pass
 core-05/closure-b-callback-iterator-over-var.cp	run	canonical	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	engine	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	interp	pass	
+core-05/closure-b-callback-writes-iterated-list.cp	check	next	wrong-accept	wanted E0602 on line 8, ran and printed: 
 core-05/closure-b-captured-var-cannot-move.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/closure-b-captures-loop-item.cp	check	next	pass	
 core-05/closure-b-captures-loop-item.cp	run	canonical	pass	
 core-05/closure-b-captures-loop-item.cp	run	engine	pass	
 core-05/closure-b-captures-loop-item.cp	run	interp	pass	
+core-05/closure-b-closure-args-handed-to-each-other.cp	check	next	wrong-error	wanted E0602 on line 10, got: own: program:8:5: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
 core-05/closure-b-closure-calls-writing-sibling.cp	check	next	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	canonical	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	engine	pass	
@@ -3270,27 +3272,40 @@ core-05/closure-b-holder-reads-live.cp	check	next	pass
 core-05/closure-b-holder-reads-live.cp	run	canonical	pass	
 core-05/closure-b-holder-reads-live.cp	run	engine	pass	
 core-05/closure-b-holder-reads-live.cp	run	interp	pass	
+core-05/closure-b-holder-use-conflicts-with-mut-arg.cp	check	next	wrong-accept	wanted E0602 on line 9, ran and printed: 
 core-05/closure-b-lazy-view-reads-live.cp	check	next	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	engine	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	interp	pass	
+core-05/closure-b-lends-fn-type-callee-returns.cp	check	next	wrong-accept	wanted E0603 on line 5, ran and printed: 2
+core-05/closure-b-lends-fn-type-move-keeps-closure.cp	check	next	wrong-error	wanted E0602 on line 10, got: syntax: program:7:19: E0107: expected the end of the line, found `=>`
+core-05/closure-b-lends-fn-type-owned-slot.cp	check	next	wrong-accept	wanted E0603 on line 7, ran and printed: 2
 core-05/closure-b-lends-fn-type-reads-live.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	engine	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	interp	pass	
+core-05/closure-b-lends-fn-type-set-lends.cp	check	next	wrong-accept	wanted E0602 on line 10, ran and printed: 2
 core-05/closure-b-lends-fn-type-sort-key.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	engine	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	interp	pass	
+core-05/closure-b-lent-result-keeps-capture-lent.cp	check	next	wrong-accept	wanted E0602 on line 8, ran and printed: 2
 core-05/closure-b-lent-result-reads-live.cp	check	next	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
 core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `row` is stored in `fs`, which outlives `row`
+core-05/closure-b-move-cannot-take-a-param.cp	check	next	wrong-error	wanted E0603 on line 6, got: syntax: program:6:13: E0107: expected the end of the line, found `=>`
+core-05/closure-b-move-closure-cannot-write.cp	check	next	wrong-error	wanted E0609 on line 7, got: syntax: program:6:10: E0107: expected the end of the line, found `fn`
+core-05/closure-b-move-closure-has-no-clone.cp	check	next	wrong-error	wanted E0606 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
+core-05/closure-b-move-closures-in-a-list.cp	check	next	wrong-reject	syntax: program:8:26: E0103: expected `)` to close the argument list, found `=>`
+core-05/closure-b-move-copies-plain-var.cp	check	next	wrong-reject	syntax: program:6:23: E0107: expected the end of the line, found `=>`
+core-05/closure-b-move-returns-owned-capture.cp	check	next	wrong-reject	syntax: program:6:10: E0107: expected the end of the line, found a name
 core-05/closure-b-mutual-recursion.cp	check	next	pass	
 core-05/closure-b-mutual-recursion.cp	run	canonical	pass	
 core-05/closure-b-mutual-recursion.cp	run	engine	pass	
 core-05/closure-b-mutual-recursion.cp	run	interp	pass	
+core-05/closure-b-nested-callback-writes-iterated-list.cp	check	next	wrong-accept	wanted E0602 on line 10, ran and printed: 
 core-05/closure-b-owner-reads-between-calls.cp	check	next	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	canonical	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	engine	pass	
@@ -3311,6 +3326,8 @@ core-05/closure-b-siblings-share-written-state.cp	check	next	pass
 core-05/closure-b-siblings-share-written-state.cp	run	canonical	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	engine	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	interp	pass	
+core-05/closure-b-two-closures-one-type.cp	check	next	wrong-reject	syntax: program:6:21: E0107: expected the end of the line, found a name
+core-05/closure-b-use-after-move-capture.cp	check	next	wrong-error	wanted E0608 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
 core-05/closure-capture-blocks-push.cp	check	next	pass	E0602: `a` is lent for writing, and the call also reaches it another way
 core-05/closure-capture-ends-then-push.cp	check	next	pass	
 core-05/closure-capture-ends-then-push.cp	run	canonical	pass	
