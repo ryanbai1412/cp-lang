@@ -895,9 +895,6 @@ impl Decls {
     pub fn required_labels(&self, d: FnId) -> Vec<&str> {
         required_labels(self, d)
     }
-    pub fn overload(&self, first: FnId, given: &[&str], args: (usize, bool)) -> Option<FnId> {
-        overload(self, self, first, given, args)
-    }
     pub fn s(&self, d: StructId) -> &StructDecl {
         &self.structs[d]
     }

@@ -162,3 +162,65 @@ fn a_logged_run_reports_each_call_nested() {
     let seen = calls.nested();
     assert!(seen >= 2, "{seen}");
 }
+
+/// A sink that keeps each event of one topic as `ITEM what k=v ..`, indented by scope.
+struct Keep(Mutex<(Vec<String>, usize)>, cpl_next_base::log::Topic);
+
+impl cpl_next_base::log::Sink for Keep {
+    fn on(
+        &self,
+        t: cpl_next_base::log::Topic,
+        _: cpl_next_base::log::Level,
+        _: Option<&str>,
+    ) -> bool {
+        self.1 == t
+    }
+    fn wants(&self, t: cpl_next_base::log::Topic, _: cpl_next_base::log::Level) -> bool {
+        self.1 == t
+    }
+    fn emit(&self, e: &cpl_next_base::log::Event<'_>) {
+        let mut k = self.0.lock().unwrap();
+        let fields: Vec<String> = e.fields.iter().map(|(n, v)| format!("{n}={v}")).collect();
+        let line = format!(
+            "{}{} {} {}",
+            "  ".repeat(k.1),
+            e.item.unwrap_or(""),
+            e.what,
+            fields.join(" ")
+        );
+        k.0.push(line);
+    }
+    fn scope(&self, open: bool) {
+        let mut k = self.0.lock().unwrap();
+        k.1 = if open { k.1 + 1 } else { k.1 - 1 };
+    }
+}
+
+/// Overload choice is traced: each call names the forms of its fn, in its scope, with why each
+/// was or was not chosen (signals.md 4.2).
+#[test]
+fn overload_choice_says_why_each_form_lost() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_next_base::log::Topic::Decls));
+    let src = "fn g(a: Int) -> Int = a\nfn g(a: Int, b: Int) -> Int = a + b\n\
+fn g(a: Int; by: Int) -> Int = a * by\nprint(g(1, 2))\n";
+    let s = Session::logged(
+        Snapshot::new(World::Closed).with_file("p.cp", src),
+        keep.clone(),
+    );
+    let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+    assert_eq!(out.ok().as_deref(), Some("3\n"));
+    let k = keep.0.lock().unwrap();
+    let mine: Vec<&str> = (k.0.iter())
+        .filter(|l| l.trim_start().starts_with("g "))
+        .map(|l| l.as_str())
+        .collect();
+    assert_eq!(
+        mine,
+        [
+            "g overload labels= positional=2 forms=3 found=true",
+            "  g form params=a why=count",
+            "  g form params=a b why=chosen",
+            "  g form params=a by why=required",
+        ]
+    );
+}

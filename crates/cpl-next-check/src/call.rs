@@ -222,7 +222,8 @@ impl Infer<'_> {
     ) -> Option<FnId> {
         let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
         let positional = args.iter().filter(|a| a.label.is_none()).count();
-        let found = decls::overload(self.items, self.facts, first, &given, (positional, by_name));
+        let call = (positional, by_name);
+        let found = decls::overload(self.items, self.facts, first, &given, call, self.log);
         if found.is_none() {
             let labels: Vec<String> = given.iter().map(|l| format!("`{l}:`")).collect();
             let text = format!(
