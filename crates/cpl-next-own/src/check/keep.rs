@@ -197,7 +197,11 @@ impl<'a> Keep<'a> {
                 self.args(args, &[], false);
                 let v = Var::Local(*var);
                 self.born(v, self.depth + 1);
-                let srcs = if *lend {
+                // A plain item is a copy: it borrows nothing (R05.9.2).
+                let ty = &self.f.locals[*var];
+                let srcs = if self.b.plain(ty) && !matches!(ty, Ty::Fn(..)) {
+                    Srcs::new()
+                } else if *lend {
                     self.lender(target, args)
                 } else {
                     self.yields_lent(target, args).unwrap_or_default()

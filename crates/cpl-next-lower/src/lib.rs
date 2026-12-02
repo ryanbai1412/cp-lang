@@ -230,7 +230,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     let mut params = Vec::new();
     if let Some(s) = tf.self_local {
         let m = fd.self_mode == SelfMode::Mut || facts.writes_cache(g);
-        params.push((s, Mode::of(m, false)));
+        params.push((s, Mode::of(m, fd.self_owned)));
     }
     for (p, pd) in tf.params.iter().zip(&fd.params) {
         params.push((*p, Mode::of(pd.mutable, pd.owned)));

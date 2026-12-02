@@ -751,6 +751,7 @@ core-05/param-field-let-then-same-field-read.cp	41	2	41
 core-05/param-unchanged-by-a-callee-writing-its-source.cp	39	2	39
 core-05/param-unchanged-by-a-write-to-its-global-source.cp	37	2	37
 core-05/plain-element-copies.cp	36	2	36
+core-05/plain-loop-item-borrows-nothing.cp	32	2	32
 core-05/plain-mut-and-var-parameters.cp	42	3	42
 core-05/position-of-a-table-of-lists-is-not-lent.cp	56	3	56
 core-05/projections-one-at-a-time.cp	37	2	37
@@ -787,6 +788,7 @@ core-05/var-binding-a-lent-parameter-lends.cp	33	2	33
 core-05/var-mutates.cp	40	2	40
 core-05/var-owned-again-after-lent-can-be-written.cp	51	2	51
 core-05/var-param-halves-move-into-the-recursion.cp	36	2	36
+core-05/var-self-gives-the-body-its-receiver.cp	37	3	37
 core-05/view-assigned-into-typed-var.cp	53	2	53
 core-05/view-take-keeps-a-read-lend.cp	90	3	90
 core-05/walk-body-cannot-touch-mut-source.cp	41	2	41
@@ -1556,14 +1558,20 @@ std-algebra/a-group-with-a-one-sided-inverse-breaks-its-laws.cp	35	3	35
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	32	3	32
 std-algebra/action-compose-new-on-old.cp	39	2	39
 std-algebra/affine.cp	64	5	64
+std-algebra/assign-add-compose-keeps-a-newer-set.cp	54	3	54
 std-algebra/char-folds-by-max-and-min.cp	95	6	95
+std-algebra/closure-op-keeps-std-self-fns.cp	49	2	49
 std-algebra/cmp-ordering.cp	38	3	38
+std-algebra/counts.cp	111	4	111
 std-algebra/default-operator-argument.cp	49	2	49
+std-algebra/flip-action-composes-by-parity.cp	55	5	55
 std-algebra/from-op-names-its-op-through-a-bound.cp	58	4	58
+std-algebra/group-of-and-point-action.cp	62	2	62
 std-algebra/max-count-folds-with-plus.cp	132	4	132
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	88	4	88
 std-algebra/min-count-folds-with-plus.cp	60	2	60
 std-algebra/minmax-is-a-std-fn.cp	46	4	46
+std-algebra/op-fold-is-t-with-an-identity.cp	62	4	62
 std-algebra/pow-folds-under-any-monoid.cp	69	5	69
 std-algebra/ranged-int-folds-by-max-and-min.cp	56	2	56
 std-algebra/reversing-a-fold-with-no-rev-traps.cp	30	1	30
@@ -1857,7 +1865,7 @@ std-models/bitset.cp	220	5	220
 std-models/bucket.cp	99	3	99
 std-models/centroids.cp	214	9	214
 std-models/check-value.cp	41	2	41
-std-models/contains.cp	80	3	80
+std-models/contains.cp	76	3	76
 std-models/deque.cp	95	3	95
 std-models/derive.cp	81	3	81
 std-models/domain-try-nth.cp	71	2	71
@@ -1965,6 +1973,8 @@ std-prefix/scan-of-list-int-is-cut.cp	95	3	95
 std-rand/sample-alone-loads-no-seq.cp	53	2	53
 std-range/len-param-takes-a-len.cp	40	2	40
 std-search/real-bsearch-2.cp	33	2	33
+std-segtree/merge-sort-tree-count-le-edges.cp	68	4	68
+std-segtree/mergesorttree-bodies.cp	78	6	78
 std-segtree/new-bare-op-positional.cp	135	3	135
 std-segtree/new-over-a-range-type-has-its-count.cp	111	3	111
 std-segtree/over-a-domains-cuts.cp	129	3	129
@@ -1973,6 +1983,7 @@ std-segtree/segtree-array-and-fill-traps.cp	63	3	63
 std-segtree/segtree-empty-fold-is-identity.cp	107	3	107
 std-segtree/segtree-right-while-false-on-identity-traps.cp	91	3	91
 std-segtree/segtree-right-while-to-the-end.cp	95	3	95
+std-segtree/wavelet-matrix-matches-sort.cp	144	7	144
 std-seq/a-bidir-struct-of-its-own-has-last.cp	40	4	40
 std-seq/a-generic-seq-converts-to-list-beside-str.cp	46	2	46
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	105	4	105

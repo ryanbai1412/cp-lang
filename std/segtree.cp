@@ -166,7 +166,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         lc.push(0)
         rc.push(0)
         if let f = act:
-            lz.push(f.id)
+            lz.push(f.id.clone())
             has_lz.push(false)
         t.len - 1
 
@@ -243,7 +243,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
         SegTree(m, t, [], [], size, 0, None, None)
 
-    fn build_lazy(var m: Monoid<T>, a: ?[D]T, fill: ?T, resolved: Action<T, F>) -> SegTree<D, T, F>:
+    fn build_lazy(var m: Monoid<T>, a: ?[D]T, fill: ?T, var resolved: Action<T, F>) -> SegTree<D, T, F>:
         let size = bit_ceil(D.count())
         var t = List.filled(2 * size, m.id)
         if let init = a:
@@ -925,7 +925,7 @@ pub struct MergeSortTree<D, T>:
     /// order: positions keep the domain `D` of `a`
     /// traps: never
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_lt(0..5, 3) == 2`
-    pub fn new(a: [D]T) -> MergeSortTree<D, T> where T: Ord:
+    pub fn new(a: [D]T) -> MergeSortTree<D, T> where T: Ord + Clone:
         let size = bit_ceil(D.count)
         var data: List<T> = []
         var beg: List<Pos> = List.filled(2 * size, 0)
@@ -934,7 +934,7 @@ pub struct MergeSortTree<D, T>:
             for i in D:
                 let p = size + i.ord
                 beg[p] = data.len
-                data.push(a[i])
+                data.push(a[i].clone())
                 fin[p] = data.len
             for p in (1..size).rev:
                 let (li, le) = (beg[2 * p], fin[2 * p])
@@ -943,16 +943,16 @@ pub struct MergeSortTree<D, T>:
                 var (i, j) = (li, ri)
                 while i < le and j < re:
                     if data[i] <= data[j]:
-                        data.push(data[i])
+                        data.push(data[i].clone())
                         i += 1
                     else:
-                        data.push(data[j])
+                        data.push(data[j].clone())
                         j += 1
                 while i < le:
-                    data.push(data[i])
+                    data.push(data[i].clone())
                     i += 1
                 while j < re:
-                    data.push(data[j])
+                    data.push(data[j].clone())
                     j += 1
                 fin[p] = data.len
         MergeSortTree(data, beg, fin, size)
@@ -1495,12 +1495,12 @@ pub struct DynamicOrderTree<D, T>:
     /// traps: with `values:`, when `a` holds a value not in it
     /// example: `DynamicOrderTree([3, 1, 4]).count_lt(0..3, 4) == 2`
     /// example: `DynamicOrderTree([3, 1, 4], values: [1, 3, 4, 9]).kth(0..3, 2) == Some(4)`
-    pub fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord:
+    pub fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord + Clone:
         let val = [a[i] for i in D]
         if let given = values:
             var vs = List<T>()
             for x in given.sorted():
-                if vs.is_empty or vs.last! != x: vs.push(x)
+                if vs.is_empty or vs.last! != x: vs.push(x.clone())
             var sz = 1
             while sz < vs.len: sz *= 2
             let at = [SortedBag<Int>.new() for _ in 0..2 * sz]

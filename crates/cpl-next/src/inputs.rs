@@ -102,6 +102,7 @@ impl cpl_next_own::Cx for OwnView<'_> {
         let fd = self.0.f(f);
         let recv = match fd.self_mode {
             SelfMode::None => None,
+            SelfMode::Value if fd.self_owned => Some(Mode::Own),
             SelfMode::Value => Some(Mode::Read),
             SelfMode::Mut => Some(Mode::Mut),
         };

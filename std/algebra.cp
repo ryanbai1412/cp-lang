@@ -294,12 +294,12 @@ impl<T> Acts<T, (T, T)> for AffineAction:
     )
 
 impl<T> Acts<T, (set: ?T, add: T)> for AssignAddAction:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (set: ?T, add: T)> where T: Zero + Add + Mul<Int>:
+    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (set: ?T, add: T)> where T: Zero + Add + Mul<Int> + Clone:
         let keep: ?T = None
         let id = (set: keep, add: T.zero)
         let set: ?((set: ?T, add: T) -> Bool) = Some(f => f.set != None)
-        if sums: return Action(id, (nf, of) => if let _ = nf.set: nf else: (set: of.set, add: of.add + nf.add), (f, v, span) => if let x = f.set: x * span + f.add * span else: v + f.add * span, over, false, set)
-        Action(id, (nf, of) => if let _ = nf.set: nf else: (set: of.set, add: of.add + nf.add), (f, v, span) => if let x = f.set: x + f.add else: v + f.add, over, false, set)
+        if sums: return Action(id, (nf, of) => if let _ = nf.set: nf.clone() else: (set: of.set.clone(), add: of.add + nf.add), (f, v, span) => if let x = f.set: x * span + f.add * span else: v + f.add * span, over, false, set)
+        Action(id, (nf, of) => if let _ = nf.set: nf.clone() else: (set: of.set.clone(), add: of.add + nf.add), (f, v, span) => if let x = f.set: x + f.add else: v + f.add, over, false, set)
 
 /// `x` with its order reversed. Build it with `desc(x)`.
 pub struct Desc<T>(pub x: T)
@@ -588,12 +588,12 @@ pub struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> T):
 /// traps: never
 /// example: `point_action(id: 0, compose: (a, b) => a + b, apply: (f, x) => x + f, over: max).apply(3, 10, 4) == 13`
 pub fn point_action<T, F, M: FromOp<T>>(
-    id: F,
-    compose: (F, F) -> F,
-    apply: (F, T) -> T,
+    var id: F,
+    var compose: (F, F) -> F,
+    var apply: (F, T) -> T,
     over: M,
 ) -> Action<T, F>:
-    Action(id, compose, (f, v, span) => apply(f, v), Monoid<T>.of(over))
+    Action(id, compose, move (f, v, span) => apply(f, v), Monoid<T>.of(over))
 
 /// \(O(1)\) per merge. Minimum value together with its multiplicity, for counting zeros or
 /// minimum-covered cells under range add (`AddMinCount`).
@@ -612,8 +612,8 @@ pub struct MinCount<T>(pub val: T, pub count: Int):
     /// traps: never
     /// example: `MinCount.join(MinCount.of(2), MinCount.of(2)).count == 2`
     /// example: `MinCount.join(MinCount(1, 3), MinCount(2, 5)).val == 1`
-    pub fn join(a: MinCount<T>, b: MinCount<T>) -> MinCount<T> where T: Ord:
-        if a.val < b.val: a elif b.val < a.val: b else: MinCount(a.val, a.count + b.count)
+    pub fn join(a: MinCount<T>, b: MinCount<T>) -> MinCount<T> where T: Ord + Clone:
+        if a.val < b.val: a.clone() elif b.val < a.val: b.clone() else: MinCount(a.val.clone(), a.count + b.count)
 
     /// `Monoid(id, MinCount.join)` with identity value the far end of `T` (as `Monoid.of(min)`)
     /// and count 0, for `SegTree` and `fold`.
@@ -621,7 +621,7 @@ pub struct MinCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MinCount.of(v) for v in [3, 1, 1]].fold(MinCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded = Monoid(MinCount<T>.zero, (a, b) => MinCount<T>.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded + Clone = Monoid(MinCount<T>.zero, (a, b) => MinCount<T>.join(a, b), x => x.clone())
 
 
 /// The empty fold, `+`'s identity: the far end of `T` (as `Monoid.of(min)`) with count 0.
@@ -630,7 +630,7 @@ impl<T: Ord + Bounded> Zero for MinCount<T>:
     /// traps: never
     /// example: `MinCount<Int>.zero.count == 0`
     @get fn zero() -> MinCount<T> = MinCount(Monoid<T>.of(min).id, 0)
-impl<T: Ord> Add for MinCount<T>:
+impl<T: Ord + Clone> Add for MinCount<T>:
     fn add(a, b) = MinCount.join(a, b)
 
 /// \(O(1)\) per merge. Maximum value together with its multiplicity (range add: `SegTree(MaxCount.monoid, a, act: add)`).
@@ -648,8 +648,8 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// ties: `let m = MaxCount.join(MaxCount(4, 1), MaxCount(4, 2)); (m.val, m.count) == (4, 3)`
     /// traps: never
     /// example: `MaxCount.join(MaxCount(4, 1), MaxCount(4, 2)).count == 3`
-    pub fn join(var a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord:
-        if b.val < a.val: a elif a.val < b.val: b else: MaxCount(a.val, a.count + b.count)
+    pub fn join(a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord + Clone:
+        if b.val < a.val: a.clone() elif a.val < b.val: b.clone() else: MaxCount(a.val.clone(), a.count + b.count)
 
     /// `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`)
     /// and count 0, for `SegTree` and `fold`.
@@ -657,7 +657,7 @@ pub struct MaxCount<T>(pub val: T, pub count: Int):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[MaxCount.of(v) for v in [3, 1, 3]].fold(MaxCount.monoid()).count == 2`
-    pub fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded = Monoid(MaxCount<T>.zero, (a, b) => MaxCount<T>.join(a, b), x => x)
+    pub fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded + Clone = Monoid(MaxCount<T>.zero, (a, b) => MaxCount<T>.join(a, b), x => x.clone())
 
 
 /// The empty fold, `+`'s identity: the low end of `T` (as `Monoid.of(max)`) with count 0.
@@ -666,7 +666,7 @@ impl<T: Ord + Bounded> Zero for MaxCount<T>:
     /// traps: never
     /// example: `MaxCount<Int>.zero.count == 0`
     @get fn zero() -> MaxCount<T> = MaxCount(Monoid<T>.of(max).id, 0)
-impl<T: Ord> Add for MaxCount<T>:
+impl<T: Ord + Clone> Add for MaxCount<T>:
     fn add(a, b) = MaxCount.join(a, b)
 
 /// \(O(1)\) per composition/eval. Affine map `x -> a * x + b` over any ring `T` (`Int`, `Mod<P>`).
@@ -872,13 +872,13 @@ impl<T> Op<T> for Group<T>:
     fn folds(self) -> Monoid<T> = Monoid(self.id, self.op)
     fn lift(self, x: T) -> T = x
 
-impl<T> Op<T> for Semigroup<T>:
+impl<T: Clone> Op<T> for Semigroup<T>:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T = self.op(a, b)
     fn folds(self) -> Monoid<?T> = self.opt()
     fn lift(self, x: T) -> ?T = Some(x)
 
-impl<T> Op<T> for (T, T) -> T:
+impl<T: Clone> Op<T> for (T, T) -> T:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T = self(a, b)
     fn folds(self) -> Monoid<?T> = self.opt()
@@ -975,8 +975,8 @@ pub const assign_add: AssignAddAction = AssignAddAction()
 /// cost: \(O(1)\) to make; each call is one `op` call or none
 /// traps: never
 /// example: `let f = (a: Int, b: Int) => a * 10 + b; [Some(1), None, Some(2)].fold(f.opt()) == Some(12)`
-pub fn opt<T: Clone>(self: (T, T) -> T) -> Monoid<?T> =
-    Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self(x, y)) else: a.clone()) else: b.clone())
+pub fn opt<T: Clone>(var self: (T, T) -> T) -> Monoid<?T> =
+    Monoid(None, move (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self(x, y)) else: a.clone()) else: b.clone())
 
 @test
 fn pow_matches_repeated_op():

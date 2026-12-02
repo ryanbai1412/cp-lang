@@ -88,6 +88,8 @@ pub struct FnDecl {
     /// The struct, trait or impl it sits in.
     pub owner: Option<Owner>,
     pub self_mode: SelfMode,
+    /// `var self`: the body owns its receiver (R05.7.2).
+    pub self_owned: bool,
     /// What the body calls its receiver: `self`, or what an impl writes in its place
     /// (`fn lt(a, b)` for the trait's `fn lt(self, other: Self)`).
     pub self_name: String,
@@ -1302,6 +1304,14 @@ fn trait_typed(
     out
 }
 
+/// How a receiver is taken: written `mut`, or `mut` in the trait signature it implements.
+fn receiver_mode(p: &forms::ParamForm, sig: Option<&TraitSig>) -> SelfMode {
+    match p.mutable || sig.is_some_and(|s| s.self_mode == SelfMode::Mut) {
+        true => SelfMode::Mut,
+        false => SelfMode::Value,
+    }
+}
+
 fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
     use crate::attrs::{DeclKind, Decorator};
     use forms::{BodyForm, TyForm};
@@ -1384,6 +1394,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
+    let mut self_owned = false;
     let mut self_name = d.syms.intern("self");
     let mut self_ty = None;
     let mut params = Vec::new();
@@ -1392,11 +1403,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     for (k, p) in f.params.iter().enumerate() {
         if p.is_self || (k == 0 && sig_takes_self) {
             self_name = p.name;
-            self_mode = if p.mutable || sig.as_ref().is_some_and(|s| s.self_mode == SelfMode::Mut) {
-                SelfMode::Mut
-            } else {
-                SelfMode::Value
-            };
+            self_owned = p.owned;
+            self_mode = receiver_mode(p, sig.as_ref());
             // A free fn's `self` says what it extends (R08.1.4).
             self_ty = match (&outer_self, &p.ty) {
                 (Some(t), _) => Some(t.clone()),
@@ -1768,6 +1776,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             name: fname.clone(),
             owner,
             self_mode,
+            self_owned,
             self_name: d.syms.text(self_name).to_string(),
             self_ty,
             value_params: value_params::positions(&f.value_params, &generics),

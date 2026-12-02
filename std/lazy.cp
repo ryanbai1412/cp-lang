@@ -34,7 +34,7 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
     /// example: `Flip.op(+).id.flipped == 0`
     pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>>:
         let b = Monoid<T>.of(m)
-        Monoid(Flip(b.id, b.id), (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
+        Monoid(Flip(b.id, b.id), move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
 
 impl<T> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
@@ -453,11 +453,11 @@ pub struct LazyTreap<T, F>(
     /// traps: never
     /// example: `LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f).len == 0`
     pub fn new(
-        apply: (T, Int, F) -> T,
-        compose: (F, F) -> F,
-        split: (F, Int) -> (F, F) = (f, _) => (f, f),
-        before: (T, T) -> Bool = (_, _) => false,
-        mirror: (F, Int) -> F = (f, _) => f,
+        var apply: (T, Int, F) -> T,
+        var compose: (F, F) -> F,
+        var split: (F, Int) -> (F, F) = (f, _) => (f, f),
+        var before: (T, T) -> Bool = (_, _) => false,
+        var mirror: (F, Int) -> F = (f, _) => f,
     ) -> LazyTreap<T, F>:
         LazyTreap(apply, split, compose, before, mirror, [], None, Rng(48))
 
@@ -603,10 +603,10 @@ pub struct LazyTreap<T, F>(
     /// ties: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f, before: (x, y) => x / 10 < y / 10); t.insert(12); t.insert(11); t.to_list() == [12, 11]`
     /// traps: when the treap already holds `2^31 - 1` elements
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f, before: (x, y) => x < y); t.insert(3); t.insert(1); t.insert(2); t.to_list() == [1, 2, 3]`
-    pub fn insert(mut self, x: T):
+    pub fn insert(mut self, x: T) where T: Clone:
         let idx = nodes.len
         let p = self.priority()
-        nodes.push(TreapNode(None, None, p, 1, x, None, false))
+        nodes.push(TreapNode(None, None, p, 1, x.clone(), None, false))
         root = self.ins(root, idx, x, p)
 
     /// Append `x` at the end of the sequence.
@@ -614,7 +614,7 @@ pub struct LazyTreap<T, F>(
     /// cost: \(O(\log n)\) expected
     /// traps: when the treap already holds `2^31 - 1` elements
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(1); t.push(2); t.to_list() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         let idx = nodes.len
         nodes.push(TreapNode(None, None, self.priority(), 1, x, None, false))
         root = self.merge(root, idx)
@@ -624,7 +624,7 @@ pub struct LazyTreap<T, F>(
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos > len`
     /// example: `var t = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f); t.push(1); t.push(3); t.insert_at(1, 2); t.to_list() == [1, 2, 3]`
-    pub fn insert_at(mut self, pos: 0.., x: T):
+    pub fn insert_at(mut self, pos: 0.., var x: T):
         assert 0 <= pos <= self.len
         let idx = nodes.len
         nodes.push(TreapNode(None, None, self.priority(), 1, x, None, false))
@@ -864,10 +864,10 @@ pub struct LazyForest<T, F>:
     /// traps: never
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.len(s) == 3`
     pub fn new(
-        apply: (T, Int, F) -> T,
-        compose: (F, F) -> F,
-        split: (F, Int) -> (F, F) = (f, _) => (f, f),
-        mirror: (F, Int) -> F = (f, _) => f,
+        var apply: (T, Int, F) -> T,
+        var compose: (F, F) -> F,
+        var split: (F, Int) -> (F, F) = (f, _) => (f, f),
+        var mirror: (F, Int) -> F = (f, _) => f,
     ) -> LazyForest<T, F> = LazyForest<T, F>(t: LazyTreap<T, F>.new(apply, compose, split:, mirror:))
 
     /// A new empty sequence.
@@ -1008,7 +1008,7 @@ pub struct Rope<D, T>:
             if rs[t] >= 0: rv[rs[t]] = not rv[rs[t]]
             rv[t] = false
         if has[t]:
-            let x = tg[t]
+            let x = tg[t].clone()
             self.tag_node(ls[t], x)
             self.tag_node(rs[t], x)
             if let m = mg: val[t] = m(x, val[t])
@@ -1097,7 +1097,7 @@ pub struct Rope<D, T>:
             let t = r.val.len
             let x: T = if let s = a: s[i] else: fill!
             r.seed = (r.seed * 1103515245 + 12345) % LCG_MOD
-            r.val.push(x)
+            r.val.push(x.clone())
             r.tg.push(x)
             r.has.push(false)
             r.rv.push(false)
