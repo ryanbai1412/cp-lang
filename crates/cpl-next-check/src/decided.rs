@@ -109,11 +109,8 @@ impl Infer<'_> {
             name = &*l.name,
             ty = self.show(&l.ty)
         );
-        let msg = match &l.let_at {
-            Some(at) => Msg::at(at.clone(), Msg::internal(what)),
-            None => Msg::internal(what),
-        };
-        self.errors.push(msg);
+        let at = (l.let_at.clone()).unwrap_or_else(|| self.b.item.at(Span::new(0, 0)));
+        self.errors.push(Msg::at(at, Msg::internal(what)));
     }
     /// `unexplained_errors` for the top level, over the globals of the `let`s this run `ran`:
     /// a constant's run and a tool build's left-out lines fill none of the others.
