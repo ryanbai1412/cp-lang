@@ -141,21 +141,21 @@ impl<T: Ord + Bounded> FromOp<T> for type_of(min):
 
 /// `max` and `min` over `?T` have `None` as their identity, so `T` needs no bound for one
 /// (R02.4.6). No impl gives `?_` `Bounded`, so these never meet the two above (R08.1.2).
-impl<T: Ord> FromOp<?T> for type_of(max):
+impl<T: Ord + Clone> FromOp<?T> for type_of(max):
     fn monoid(self) -> Monoid<?T> = Monoid(None, (a, b) => present(a, b, (x, y) => max(x, y)), x => x)
     fn extreme(self) -> ?Extreme = Some(Extreme.Max)
 
-impl<T: Ord> FromOp<?T> for type_of(min):
+impl<T: Ord + Clone> FromOp<?T> for type_of(min):
     fn monoid(self) -> Monoid<?T> = Monoid(None, (a, b) => present(a, b, (x, y) => min(x, y)), x => x)
     fn extreme(self) -> ?Extreme = Some(Extreme.Min)
 
 /// `f` of `a` and `b` when both are present, else whichever is (R02.4.6).
-fn present<T>(var a: ?T, var b: ?T, f: (T, T) -> T) -> ?T:
+fn present<T: Clone>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:
     if let Some(x) = a:
         if let Some(y) = b:
             return Some(f(x, y))
-        return Some(x)
-    b
+        return Some(x.clone())
+    b.clone()
 
 /// What a structure handed an invertible operation folds with: its group. `+` brings zero and
 /// negation, `^` zero and itself as inverse, and a `Group` is its own.
@@ -279,11 +279,11 @@ impl<T> Acts<T, T> for AddAction:
         if sums: return Action(T.zero, (nf, of) => nf + of, (f, v, span) => v + f * span, over, true)
         Action(T.zero, (nf, of) => nf + of, (f, v, span) => v + f, over, true)
 
-impl<T> Acts<T, ?T> for AssignAction:
+impl<T: Clone> Acts<T, ?T> for AssignAction:
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, ?T> where T: Mul<Int>:
         let set: ?((?T) -> Bool) = Some(f => f != None)
-        if sums: return Action(None, (nf, of) => nf ?? of, (f, v, span) => if let x = f: x * span else: v, over, false, set)
-        Action(None, (nf, of) => nf ?? of, (f, v, span) => f ?? v, over, false, set)
+        if sums: return Action(None, (nf, of) => (nf ?? of).clone(), (f, v, span) => if let x = f: x * span else: v.clone(), over, false, set)
+        Action(None, (nf, of) => (nf ?? of).clone(), (f, v, span) => (f ?? v).clone(), over, false, set)
 
 impl<T> Acts<T, (T, T)> for AffineAction:
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, (T, T)> where T: One + Zero + Add + Mul + Mul<Int> = Action(
@@ -854,8 +854,8 @@ pub trait Op<T>:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T
     /// The op on folds, with the fold of nothing as its identity.
-    fn folds(self) -> lends Monoid<Self.Fold> =
-        Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self.op(x, y)) else: a) else: b)
+    fn folds(self) -> lends Monoid<Self.Fold> where T: Clone =
+        Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self.op(x, y)) else: a.clone()) else: b.clone())
     /// The fold of the single value `x`.
     fn lift(self, var x: T) -> Self.Fold = Some(x)
 

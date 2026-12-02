@@ -2113,8 +2113,8 @@ impl Sized for Items<S: Sized>:
     @get fn len(self) -> Int = src.len
 
 impl Keyed<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn items(self) -> yields lends(self) (D, (D, T)):
-        for (k, x) in src.items: yield (k, (k, x))
+    fn items(self) -> yields lends(self) (D, (D, T)) where D: Clone:
+        for (k, x) in src.items: yield (k.clone(), (k, x))
 
 impl Bidir<(D, T)> for Items<S: Indexed<D, T>>:
     fn iter_rev(self) -> yields lends(self) (D, T):

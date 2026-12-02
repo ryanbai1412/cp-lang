@@ -237,8 +237,8 @@ impl<K: Hash + Eq + Clone, V> IndexSet<K, V> for HashMap<K, V>:
         let _ = self.put(k.clone(), v)
 
 /// The table `@memo(map)` keeps (R06.4.1).
-impl<K: Hash + Eq + Clone, V> MemoTable<K, V> for HashMap<K, V>:
-    fn get(self, k: K) -> ?V = self.get(k)
+impl<K: Hash + Eq + Clone, V: Clone> MemoTable<K, V> for HashMap<K, V>:
+    fn get(self, k: K) -> ?V = self.get(k).clone()
     fn set(mut self, k: K, var v: V):
         self[k] = v
 

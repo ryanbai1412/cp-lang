@@ -36,9 +36,9 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
         let b = Monoid<T>.of(m)
         Monoid(Flip(b.id, b.id), move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
 
-impl<T> Acts<Flip<T>, Bool> for FlipAction:
+impl<T: Clone> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
-        Action(false, (nf, of) => nf != of, (f, v, span) => if f: Flip(v.flipped, v.now) else: v, over, true)
+        Action(false, (nf, of) => nf != of, (f, v, span) => if f: Flip(v.flipped.clone(), v.now.clone()) else: v.clone(), over, true)
 
 /// The range-toggle action on `Flip<T>` values over `m`: the tag is a `Bool`, `true` swaps
 /// `now` and `flipped`, `false` is the identity, and tags compose by exclusive or. The swap
@@ -952,7 +952,7 @@ pub struct LazyForest<T, F>:
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.get(s, 2) == 3`
     pub fn get(mut self, s: ForestSeq, pos: 0..) -> T where F: Clone, T: Clone:
         t.root = self.at(s)
-        let v = t.get(pos)
+        let v = t.get(pos).clone()
         roots[s.id] = t.root
         v
 
@@ -1269,7 +1269,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
     /// order: positions `0..len`
     /// traps: never
     /// example: `var s = SeqFold<Int, Int>(+, [1, 2, 3], act: Action<Int, Int>.of(add, +)); s.apply(0..2, 10); s.reverse(0..3); s.items.collect() == [3, 12, 11]`
-    @get pub fn items(self) -> yields lends T:
+    @get pub fn items(self) -> yields lends T where E: Clone:
         var out: List<T> = []
         self.emit(root, None, false, mut out)
         for x in out: yield x
@@ -1355,7 +1355,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); var t = SeqFold<Int>(+); s.splice(1, mut t); s.items.collect() == [1, 2]`
     /// traps: when `pos < 0` or `pos > len`
     /// example: `var s = SeqFold<Int>(+, [1, 2]); var t = SeqFold<Int>(+, [5, 6]); s.splice(1, mut t); s.items.collect() == [1, 5, 6, 2] and t.is_empty`
-    pub fn splice(mut self, pos: 0.., mut other: SeqFold<T, F, E>):
+    pub fn splice(mut self, pos: 0.., mut other: SeqFold<T, F, E>) where E: Clone:
         assert 0 <= pos <= self.len, "`splice` position out of range"
         var xs: List<E> = []
         var tags: List<?F> = []
@@ -1423,7 +1423,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
         root = self.join(self.join(a, b), c)
 
     // Walks `u` in order as if every pending tag `f` and reversal `flip` above it were pushed down.
-    fn emit(self, u: Int, f: ?F, flip: Bool, mut out: List<T>):
+    fn emit(self, u: Int, f: ?F, flip: Bool, mut out: List<T>) where E: Clone:
         var xs: List<E> = []
         var tags: List<?F> = []
         self.emit_raw(u, f, flip, mut xs, mut tags)

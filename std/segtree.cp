@@ -825,7 +825,7 @@ fn keeps_the_order_for_non_commutative_monoids():
 fn pushed_tags_keep_their_order():
     let n = 13
     var a = [rand(-5, 5) for _ in 0..n]
-    var st = SegTree(+, a, act: affine)
+    var st = SegTree(+, a.clone(), act: affine)
     for _ in 0..300:
         let l = rand(0, n - 1)
         let r = rand(l + 1, n)
@@ -2009,7 +2009,7 @@ fn an_in_place_compose_matches_a_plain_array():
         apply: (f, v, span) => f.0 * v + f.1 * span,
         compose_in: (mut o, nf) => affine_onto(mut o, nf),
     )
-    var st = SegTree(+, a, act:)
+    var st = SegTree(+, a.clone(), act:)
     for _ in 0..300:
         let l = rand(0, n - 1)
         let r = rand(l + 1, n)

@@ -1830,7 +1830,7 @@ fn bounded_flows_match_brute_force():
             assert every.contains((0, f.collect()))
             circ += 1
         let (s, t) = (V.first!, V.last!)
-        let st = [x for x in all_bounded_flows(arcs, s, t) if x.0 >= 0]
+        let st = [x.clone() for x in all_bounded_flows(arcs, s, t) if x.0 >= 0]
         let (big, small) = (max_bounded_flow(arcs, s, t), min_bounded_flow(arcs, s, t))
         assert (big == None) == st.is_empty and (small == None) == st.is_empty
         if big == None: continue
@@ -2419,7 +2419,7 @@ pub struct GraphicMatroid<V, E>:
 
 impl Matroid<E> for GraphicMatroid<V, E>:
     fn rebuild(mut self, take: [E]Bool):
-        self.take = take
+        self.take = take.clone()
         var adj: [V]List<E> = [V] _ => []
         for e in E:
             if take[e]:
@@ -2485,7 +2485,7 @@ pub struct ColorMatroid<E, C>:
 
 impl Matroid<E> for ColorMatroid<E, C>:
     fn rebuild(mut self, take: [E]Bool):
-        self.take = take
+        self.take = take.clone()
         for c in C: used[c] = 0
         for e in E:
             if take[e]: used[color[e]] += 1

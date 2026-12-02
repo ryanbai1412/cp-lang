@@ -1348,11 +1348,13 @@ fn slow_path<V, Pre: Ordered, A>(r: Rooted<V, Pre, A>, a: V, b: V) -> List<V>:
     var (left, right) = (List<V>(), List<V>())
     while x != y:
         if r.depth(x) >= r.depth(y):
+            let p = r.parent(x)!
             left.push(x)
-            x = r.parent(x)!
+            x = p
         else:
+            let p = r.parent(y)!
             right.push(y)
-            y = r.parent(y)!
+            y = p
     left.push(x)
     left + right.rev
 
@@ -2929,7 +2931,7 @@ fn euler_tour_trees_match_a_brute_forest():
                 lz.apply_sub(a, b, d)
                 for y in side:
                     w[y] += d
-                et = EulerTourTree(+, a: Some(w))
+                et = EulerTourTree(+, a: Some(w.clone()))
                 for (p, q) in edges: et.link(p, q)
                 assert lz.fold_sub(a, b) == sum([w[y] for y in side])
             elif op == 4:

@@ -168,9 +168,9 @@ impl<T: Clone, M: Op<T>> Show for Window<T, M>:
     fn show(w) = "{w.len} elements"
 
 /// `push(x)` and `pop(x)` are `Window`'s own `push(x)` and `pop(x)`.
-impl<T: Eq, M: Op<T>> Track<T> for Window<T, M>:
+impl<T: Eq + Clone, M: Op<T>> Track<T> for Window<T, M>:
     fn push(mut self, x: T):
-        self.push_back(x)
+        self.push_back(x.clone())
     fn pop(mut self, x: T):
         self.drop_front(x)
 

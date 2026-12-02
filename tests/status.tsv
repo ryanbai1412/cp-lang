@@ -16816,7 +16816,9 @@ std-seq/reduce-1.cp	run	canonical	pass
 std-seq/reduce-1.cp	run	cpp	pass	
 std-seq/reduce-1.cp	run	engine	pass	
 std-seq/reduce-1.cp	run	interp	pass	
-std-seq/rekey-a-stepped-view-copy-by-a-range.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	check	next	pass	
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	canonical	pass	
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	engine	pass	
 std-seq/rekey-length-mismatch-traps.cp	check	next	pass	
 std-seq/rekey-length-mismatch-traps.cp	run	canonical	pass	
 std-seq/rekey-length-mismatch-traps.cp	run	cpp	pass	

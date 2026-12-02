@@ -2840,7 +2840,7 @@ pub struct Trie<A>:
             for c in (0..alpha).rev:
                 let child = next[top.node * alpha + c]
                 if child == -1: continue
-                var w = top.word
+                var w = top.word.clone()
                 w.push(A.nth(c))
                 stack.push((node: child, word: w))
 
@@ -3409,7 +3409,7 @@ fn suffix_array_and_lcp_match_sorting_the_suffixes():
         var want = (0..s.len).collect()
         want.sort(by: i => [s[j] for j in i..s.len])
         assert sa == want
-        let lcp = SuffixArray(s).lcp
+        let lcp = SuffixArray(s).lcp.clone()
         for j in 0..s.len - 1: assert lcp[j] == common_prefix(s, sa[j], sa[j + 1])
     // Large alphabet (>256 distinct values) and negative ints exercise the fallback path
     let big_uniq = [300 - i for i in 0..270]

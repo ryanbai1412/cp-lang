@@ -30,4 +30,4 @@ pub fn todo() = todo
 /// into one copy of its body per field (R08.2.12). Called anywhere else it is the pack of its
 /// arguments.
 @role(fields)
-pub fn fields<Ts>(..xs: Ts) -> Ts = xs
+pub fn fields<Ts>(..xs: Ts) -> lends(xs) Ts = xs

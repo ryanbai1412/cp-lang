@@ -945,12 +945,12 @@ fn complement_searches_match_the_explicit_complement():
     domain V = 0..6
     let missing: [V]List<V> = [[2, 3, 4], [2, 3, 4, 5], [0, 1, 3, 4, 5], [0, 1, 2], [0, 1, 2], [1, 2]]
     let explicit = [V] u => [v for v in V if v != u and not missing[u].contains(v)]
-    let (domain C, comp) = components(complement(missing))
+    let (domain C, comp) = components(complement(missing.clone()))
     let (domain D, want) = components(explicit)
     assert C.count == D.count
     for u in V:
         for v in V: assert (comp[u] == comp[v]) == (want[u] == want[v])
-        let got = reachable(complement(missing), from: [u]).collect().sorted()
+        let got = reachable(complement(missing.clone()), from: [u]).collect().sorted()
         assert got == reachable(explicit, from: [u]).collect().sorted()
 
 @test
@@ -4018,8 +4018,9 @@ impl<V: Domain, A: Target<V> + Random> Random for Graph<V, A>:
         var pairs = List<(from: V, arc: A)>()
         for (u, v) in edges:
             let a = gen<A>().retarget(v)
+            let back = a.retarget(u)
             pairs.push((from: u, arc: a))
-            if not directed: pairs.push((from: v, arc: a.retarget(u)))
+            if not directed: pairs.push((from: v, arc: back))
         Graph.of(pairs)
 
 impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E, A, W>:

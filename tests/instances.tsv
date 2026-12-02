@@ -2708,6 +2708,7 @@ std-seq/rebase-runs-std-rebased.cp	79	3	79
 std-seq/rebase-str-keys-from-zero.cp	89	6	89
 std-seq/rebased-shows-its-elements.cp	60	2	60
 std-seq/reduce-1.cp	40	2	40
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	87	3	87
 std-seq/rekey-length-mismatch-traps.cp	53	2	53
 std-seq/rekey-std-body-over-declared-domain.cp	57	3	57
 std-seq/rev-piece-walks-backward.cp	102	4	102

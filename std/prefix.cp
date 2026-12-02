@@ -451,7 +451,7 @@ pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     /// example: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.prefix(0, 3) == 0`
     @lint(hand_rolled_prefix_sum, from: "for i in R:\n    for j in C:\n        p[i.r, j.r] = p[i.l, j.r] + p[i.r, j.l] - p[i.l, j.l] + e", advice: "let p = Prefix([R, C] (i, j) => e)", holes: "R, C, p, e")
     @lint(hand_rolled_prefix_sum, from: "for i in 0..n:\n    for j in 0..m:\n        p[i + 1, j + 1] = p[i, j + 1] + p[i + 1, j] - p[i, j] + e", advice: "let p = Prefix([[e for j in 0..m] for i in 0..n])", holes: "n, m, p, e")
-    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> T = self.p[r, c]
+    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T = self.p[r, c]
 
     /// The sum of `a[r, c]` over `rows` by `cols`, or `0` when either range is empty, by
     /// inclusion-exclusion over the four corner cuts.
@@ -669,13 +669,13 @@ pub struct Diff<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     /// order: keyed by `(R, C)`, row-major
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..2; var d = Diff<R, C, Int>(); d.add(1..=1, 0..=1, 4); d.add(0..=1, 1..=1, 1); d.finish()[R(1), C(1)] == 5`
-    pub fn finish(self) -> [R, C]T:
+    pub fn finish(self) -> [R, C]T where T: Clone:
         var p: [R.cuts, C.cuts]T = T.zero
         var out: [R, C]T = T.zero
         for r in R:
             for c in C:
                 let v = p[r.l, c.r] + p[r.r, c.l] - p[r.l, c.l] + d[r.l, c.l]
-                p[r.r, c.r] = v
+                p[r.r, c.r] = v.clone()
                 out[r, c] = v
         out
 
@@ -792,7 +792,7 @@ pub struct ArithDiff<D: Ordered, T: Add + Sub + Mul<Int> + Zero>:
 impl<D: Ordered, T: Show> Show for Prefix<D, T>:
     fn show(q): "{q.p}"
 
-impl<D: Ordered, T: Add + Sub + Zero + Show> Show for Diff<D, T>:
+impl<D: Ordered, T: Add + Sub + Zero + Show + Clone> Show for Diff<D, T>:
     /// The values `finish` would return now, in key order, space-separated.
     ///
     /// example: `domain D = 0..4; var d = Diff<D, Int>(); d.add(D(1)..D(3), 5); "{d}" == "0 5 5 0"`

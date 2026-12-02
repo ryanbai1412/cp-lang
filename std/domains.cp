@@ -127,8 +127,8 @@ pub struct MemoArray<K: Domain + Finite, V>:
     /// Each position's result by its ordinal, once one is kept; empty until the first `set`.
     pub var slots: List<?V> = []
 
-impl<K: Domain + Finite, V> MemoTable<K, V> for MemoArray<K, V>:
-    fn get(self, k: K) -> ?V = if slots.len == 0: None else: slots[k.ord]
+impl<K: Domain + Finite, V: Clone> MemoTable<K, V> for MemoArray<K, V>:
+    fn get(self, k: K) -> ?V = if slots.len == 0: None else: slots[k.ord].clone()
     fn set(mut self, k: K, var v: V):
         if slots.len == 0: slots = List.filled(K.count, None)
         slots[k.ord] = Some(v)
