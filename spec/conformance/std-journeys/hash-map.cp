@@ -9,4 +9,4 @@ print(c.get('z'))
 c.add('b', 4)
 print(c.get('b'))
 // journey: walk in a fixed order
-print(c.items().filter((k, _) => k != 'c').sorted())
+print(c.items.filter((k, _) => k != 'c').sorted())

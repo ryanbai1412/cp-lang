@@ -1,6 +1,6 @@
 // expect: ok, output "0 YES YES\n7 3 2 1 3 YES 1 3\n1 7 6 6 0 1 6\nYES YES\nYES\nYES NO YES YES 2 7 5 YES"
 use std.bag.{AugSortedBag, AugSortedSet}
-fn show<T>(o: ?T) -> Str = match o:
+fn show<T: Show>(o: ?T) -> Str = match o:
     Some(x) => "{x}"
     None => "none"
 var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k)
@@ -11,7 +11,7 @@ b.add(3)
 print(b.all, b.len, b.count(3), b.rank(3), show(b.nth(2)), yes(b.nth(3) == None), show(b.first), show(b.last))
 print(b.fold_lt(3), b.fold_le(3), b.fold_ge(2), b.fold_gt(1), b.fold_gt(3), b.fold_between(1, 3), b.fold_between(2, 4))
 print(yes(b.each().collect() == [1, 3, 3]), yes(b.remove(3) and b.all == 4 and not b.remove(2)))
-var s: AugSortedBag<Int, Str> = AugSortedBag((x, y) => x + y, "", k => Str(k))
+var s: AugSortedBag<Int, Str> = AugSortedBag((x, y) => x + y, "", k => "{k}")
 var ref: List<Int> = []
 var seed = 11
 var ok = true
@@ -33,10 +33,10 @@ for step in 0..600:
     let hi = seed % 11 + 2
     var want = ""
     for y in ref:
-        if lo <= y < hi: want = want + Str(y)
+        if lo <= y < hi: want = want + "{y}"
     if s.fold_between(lo, hi) != want: ok = false
     var all = ""
-    for y in ref: all = all + Str(y)
+    for y in ref: all = all + "{y}"
     if s.all != all or s.len != ref.len: ok = false
     if s.each().collect() != ref: ok = false
     if ref.len > 0 and (s.first != Some(ref[0]) or s.last != Some(ref[ref.len - 1]) or s.nth(step % ref.len) != Some(ref[step % ref.len])): ok = false

@@ -11854,7 +11854,10 @@ std-bag/remove-all-missing-is-zero.cp	run	canonical	pass
 std-bag/remove-all-missing-is-zero.cp	run	cpp	pass	
 std-bag/remove-all-missing-is-zero.cp	run	engine	pass	
 std-bag/remove-all-missing-is-zero.cp	run	interp	pass	
-std-bag/reserve-keeps-contents.cp	check	next	wrong-reject	check: program:13:1: E0305: `SortedMap<Int, Str>` has no `IndexedMut` impl, so `[]` on it is not a place
+std-bag/reserve-keeps-contents.cp	check	next	pass	
+std-bag/reserve-keeps-contents.cp	run	canonical	pass	
+std-bag/reserve-keeps-contents.cp	run	engine	pass	
+std-bag/reserve-keeps-contents.cp	run	interp	pass	
 std-bag/set-and-map-range-are-the-std-sorted-range.cp	check	next	wrong-reject	check: program:7:27: E0203: `Set<Int>` has no member `range`
 std-bag/sorted-bag-add-many-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-bag/sorted-bag-add-many-zero.cp	check	next	pass	
@@ -11995,7 +11998,10 @@ std-bag/sortedbag-take_first-2.cp	run	canonical	pass
 std-bag/sortedbag-take_first-2.cp	run	cpp	pass	
 std-bag/sortedbag-take_first-2.cp	run	engine	pass	
 std-bag/sortedbag-take_first-2.cp	run	interp	pass	
-std-bag/sortedmap-matches-array.cp	check	next	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
+std-bag/sortedmap-matches-array.cp	check	next	pass	
+std-bag/sortedmap-matches-array.cp	run	canonical	pass	
+std-bag/sortedmap-matches-array.cp	run	engine	pass	
+std-bag/sortedmap-matches-array.cp	run	interp	pass	
 std-bag/sortedset-absorb-1.cp	check	next	pass	
 std-bag/sortedset-absorb-1.cp	run	canonical	pass	
 std-bag/sortedset-absorb-1.cp	run	engine	pass	
@@ -12248,7 +12254,10 @@ std-deque/linked-list-reverse-is-its-own.cp	check	next	pass
 std-deque/linked-list-reverse-is-its-own.cp	run	canonical	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	engine	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	interp	pass	
-std-deque/linkedlist-bodies.cp	check	next	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
+std-deque/linkedlist-bodies.cp	check	next	pass	
+std-deque/linkedlist-bodies.cp	run	canonical	pass	
+std-deque/linkedlist-bodies.cp	run	engine	pass	
+std-deque/linkedlist-bodies.cp	run	interp	pass	
 std-deque/pop-both-ends.cp	check	next	pass	
 std-deque/pop-both-ends.cp	run	canonical	pass	
 std-deque/pop-both-ends.cp	run	cpp	pass	
@@ -13650,7 +13659,10 @@ std-hashmap/nested-in-two-maps-same-key.cp	run	engine	pass
 std-hashmap/nested-in-two-maps-same-key.cp	run	interp	pass	
 std-hashmap/ordered-member-on-hash-map-needs-map.cp	check	next	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `HashMap<Int, Int>` does not implement `Indexed`
 std-hashmap/ordered-member-on-hash-set-needs-set.cp	check	next	wrong-output	missing ["a HashSet has no order; use Set"]
-std-hashmap/reserve-keeps-entries.cp	check	next	wrong-reject	check: program:8:1: E0305: `SortedMap<Int, Str>` has no `IndexedMut` impl, so `[]` on it is not a place
+std-hashmap/reserve-keeps-entries.cp	check	next	pass	
+std-hashmap/reserve-keeps-entries.cp	run	canonical	pass	
+std-hashmap/reserve-keeps-entries.cp	run	engine	pass	
+std-hashmap/reserve-keeps-entries.cp	run	interp	pass	
 std-hashmap/table-keys-a-map.cp	check	next	wrong-reject	check: program:10:1: E0606: `Array<Tuple2<R, C>, ?P>` does not implement `Ord`
 std-heap/drain-break-keeps-the-rest.cp	check	next	pass	
 std-heap/drain-break-keeps-the-rest.cp	run	canonical	pass	
@@ -13884,7 +13896,10 @@ std-heap/meld-heap-of-a-non-add-type.cp	run	canonical	pass
 std-heap/meld-heap-of-a-non-add-type.cp	run	cpp	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	engine	pass	
 std-heap/meld-heap-of-a-non-add-type.cp	run	interp	pass	
-std-heap/meld-heaps-fresh-per-test-case.cp	check	next	wrong-reject	check: program:14:8: E0309: `%` on a position of `0..k` takes its integer first, as `Int(v)`
+std-heap/meld-heaps-fresh-per-test-case.cp	check	next	pass	
+std-heap/meld-heaps-fresh-per-test-case.cp	run	canonical	pass	
+std-heap/meld-heaps-fresh-per-test-case.cp	run	engine	pass	
+std-heap/meld-heaps-fresh-per-test-case.cp	run	interp	pass	
 std-heap/meld-heaps-reserve-keeps-heaps.cp	check	next	pass	
 std-heap/meld-heaps-reserve-keeps-heaps.cp	run	canonical	pass	
 std-heap/meld-heaps-reserve-keeps-heaps.cp	run	cpp	pass	
@@ -13994,7 +14009,10 @@ std-heap/push-all-takes-any-seq.cp	check	next	pass
 std-heap/push-all-takes-any-seq.cp	run	canonical	pass	
 std-heap/push-all-takes-any-seq.cp	run	engine	pass	
 std-heap/push-all-takes-any-seq.cp	run	interp	pass	
-std-heap/settle-matches-brute.cp	check	next	wrong-reject	check: program:4:16: E0606: `T` does not implement `Show`
+std-heap/settle-matches-brute.cp	check	next	pass	
+std-heap/settle-matches-brute.cp	run	canonical	pass	
+std-heap/settle-matches-brute.cp	run	engine	pass	
+std-heap/settle-matches-brute.cp	run	interp	pass	
 std-interval/assign-point-returns-old.cp	check	next	pass	
 std-interval/assign-point-returns-old.cp	run	canonical	pass	
 std-interval/assign-point-returns-old.cp	run	cpp	pass	
@@ -14092,7 +14110,10 @@ std-journeys/dsu.cp	run	cpp	pass
 std-journeys/dsu.cp	run	engine	pass	
 std-journeys/dsu.cp	run	interp	pass	
 std-journeys/fenwick.cp	check	next	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
-std-journeys/hash-map.cp	check	next	wrong-reject	check: program:12:7: E0304: `Gen<Tuple2<Char, Int>>` cannot be called
+std-journeys/hash-map.cp	check	next	pass	
+std-journeys/hash-map.cp	run	canonical	pass	
+std-journeys/hash-map.cp	run	engine	pass	
+std-journeys/hash-map.cp	run	interp	pass	
 std-journeys/seg-tree.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-journeys/sorted-bag.cp	check	next	pass	
 std-journeys/sorted-bag.cp	run	canonical	pass	
@@ -14230,7 +14251,10 @@ std-marks/arena-reserve-1.cp	check	next	pass
 std-marks/arena-reserve-1.cp	run	canonical	pass	
 std-marks/arena-reserve-1.cp	run	engine	pass	
 std-marks/arena-reserve-1.cp	run	interp	pass	
-std-marks/arena-set-1.cp	check	next	wrong-reject	check: program:6:11: E0305: `Arena<Int>` is not indexed: it has no `Indexed` impl
+std-marks/arena-set-1.cp	check	next	pass	
+std-marks/arena-set-1.cp	run	canonical	pass	
+std-marks/arena-set-1.cp	run	engine	pass	
+std-marks/arena-set-1.cp	run	interp	pass	
 std-marks/interner-clear-1.cp	check	next	pass	
 std-marks/interner-clear-1.cp	run	canonical	pass	
 std-marks/interner-clear-1.cp	run	cpp	pass	

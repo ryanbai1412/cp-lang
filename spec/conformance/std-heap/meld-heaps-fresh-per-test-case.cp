@@ -11,7 +11,7 @@ var p = MeldHeaps<Int>()
 var lo = Meld<Int>()
 var hi: MeldHeap<Int> = MeldHeap()
 for (i, x) in xs.items:
-    if i % 2 == 0: p.push(mut lo, x) else: hi.push(x)
+    if Int(i) % 2 == 0: p.push(mut lo, x) else: hi.push(x)
 var other = p.of(hi.drain())
 var all = p.meld(lo, other)
 print(p.drain(mut all))

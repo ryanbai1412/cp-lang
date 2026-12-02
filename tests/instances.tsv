@@ -1610,6 +1610,7 @@ std-algebra/unit-literal-is-unit.cp	31	2	31
 std-algebra/user-ord-reduce-by-max-and-min.cp	51	2	51
 std-bag/add-many-zero.cp	99	3	99
 std-bag/aug-fold-takes-any-range.cp	130	6	130
+std-bag/aug-sorted-bag-set-match-brute.cp	292	23	292
 std-bag/bucket-count-below-zero-traps.cp	47	2	47
 std-bag/bucket-count-blocks-match-brute.cp	73	2	73
 std-bag/bucket-count-last-slot.cp	50	2	50
@@ -1628,6 +1629,7 @@ std-bag/range-view-answers-every-query.cp	165	7	165
 std-bag/range-view-at-the-edges.cp	163	9	163
 std-bag/range-views-in-sequence.cp	129	4	129
 std-bag/remove-all-missing-is-zero.cp	100	3	100
+std-bag/reserve-keeps-contents.cp	154	5	154
 std-bag/sorted-bag-add-many-zero.cp	99	3	99
 std-bag/sorted-bag-duplicates.cp	112	4	112
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	112	4	112
@@ -1656,6 +1658,7 @@ std-bag/sortedbag-pop_last-1.cp	110	3	110
 std-bag/sortedbag-sum-1.cp	98	3	98
 std-bag/sortedbag-take_first-1.cp	115	3	115
 std-bag/sortedbag-take_first-2.cp	111	3	111
+std-bag/sortedmap-matches-array.cp	318	25	318
 std-bag/sortedset-absorb-1.cp	89	2	89
 std-bag/sortedset-first-1.cp	74	2	74
 std-bag/sortedset-first_true-1.cp	81	2	81
@@ -1710,6 +1713,7 @@ std-deque/deque-rotate_right-1.cp	51	2	51
 std-deque/deque-rotate_right-2.cp	51	2	51
 std-deque/deque-to_list-1.cp	47	2	47
 std-deque/linked-list-reverse-is-its-own.cp	50	2	50
+std-deque/linkedlist-bodies.cp	124	12	124
 std-deque/pop-both-ends.cp	47	3	47
 std-deque/pop-front-empty.cp	32	2	32
 std-deque/rotate-right.cp	48	2	48
@@ -2005,6 +2009,7 @@ std-hashmap/hash-receivers-take-their-unordered-members.cp	104	8	104
 std-hashmap/hashmap-of-pairs-builds.cp	67	4	67
 std-hashmap/hashset-of-a-list-holds-its-elements.cp	62	4	62
 std-hashmap/nested-in-two-maps-same-key.cp	59	3	59
+std-hashmap/reserve-keeps-entries.cp	139	4	139
 std-heap/drain-break-keeps-the-rest.cp	46	2	46
 std-heap/erasableheap-clear-1.cp	55	2	55
 std-heap/erasableheap-is_empty-1.cp	49	2	49
@@ -2053,10 +2058,12 @@ std-heap/meld-heap-each-keeps-offsets.cp	88	5	88
 std-heap/meld-heap-meld-either-way.cp	159	8	159
 std-heap/meld-heap-meld-empty.cp	88	5	88
 std-heap/meld-heap-of-a-non-add-type.cp	77	5	77
+std-heap/meld-heaps-fresh-per-test-case.cp	124	4	124
 std-heap/meld-heaps-reserve-keeps-heaps.cp	80	4	80
 std-heap/meld-heaps-reuse-fresh-per-test-case.cp	98	4	98
 std-heap/meld-heaps-reuse-popped-nodes.cp	125	7	125
 std-heap/meld-heaps-share-a-pool.cp	89	4	89
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	134	6	134
 std-heap/meld-stale-copy-after-reuse-traps.cp	69	4	69
 std-heap/meld-stale-copy-traps.cp	68	4	68
 std-heap/min-heap-empty-pop.cp	48	3	48
@@ -2076,6 +2083,7 @@ std-heap/minmaxheap-reserve-1.cp	51	2	51
 std-heap/minmaxheap-stress.cp	86	3	86
 std-heap/minmaxheap-take-1.cp	54	2	54
 std-heap/push-all-takes-any-seq.cp	131	5	131
+std-heap/settle-matches-brute.cp	168	6	168
 std-interval/assign-point-returns-old.cp	99	3	99
 std-interval/interval-bodies.cp	227	14	227
 std-interval/interval-map-new-single-run.cp	59	3	59
@@ -2097,6 +2105,7 @@ std-io/read-all-until-sentinel.cp	66	2	66
 std-io/wire-ask-reads-reply.cp	58	3	58
 std-io/yes-and-gallop-first.cp	74	7	74
 std-journeys/dsu.cp	93	4	93
+std-journeys/hash-map.cp	129	5	129
 std-journeys/sorted-bag.cp	168	6	168
 std-journeys/sorted-set.cp	152	6	152
 std-journeys/subset.cp	69	4	69
@@ -2127,6 +2136,7 @@ std-marks/arena-is_empty-1.cp	55	4	55
 std-marks/arena-len-1.cp	51	4	51
 std-marks/arena-new-1.cp	43	4	43
 std-marks/arena-reserve-1.cp	52	4	52
+std-marks/arena-set-1.cp	53	4	53
 std-marks/interner-clear-1.cp	72	4	72
 std-marks/interner-contains-1.cp	61	3	61
 std-marks/interner-get-1.cp	74	4	74

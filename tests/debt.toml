@@ -123,3 +123,10 @@ reason = "each case now checks under ownership v2 (was wrong-reject) but the int
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+items = "status: std-bag/aug-sorted-bag-set-match-brute.cp check next; status: std-heap/meld-heaps-skew-spine-stays-iterative.cp check next"
+reason = "check and run right now; the reference interpreter takes 9.4 s and 4.4 s on a debug build alone (engine 5.2 s, 4.0 s), past 10 s under suite load: tree-walking overhead, owed by p1.8 debug/release"
+opened = "2026-12-02"
+step = "p1.8"
+renewals = 0
