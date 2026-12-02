@@ -172,6 +172,7 @@ crates/cpl-next-decls/src/decls.rs	use forms::TyForm
 crates/cpl-next-decls/src/decls.rs	use impls::{
 crates/cpl-next-decls/src/decls.rs	use layer::{Keyed, Layer}
 crates/cpl-next-decls/src/decls.rs	use marks::MarkIndex
+crates/cpl-next-decls/src/decls.rs	use members::{method_for, self_fits, shaped_member, with_defaults}
 crates/cpl-next-decls/src/decls.rs	use overload::{
 crates/cpl-next-decls/src/decls.rs	use tyconv::{
 crates/cpl-next-decls/src/decls/attr_rules.rs	fn check
@@ -217,12 +218,8 @@ crates/cpl-next-decls/src/decls/impls.rs	fn borrowed_default
 crates/cpl-next-decls/src/decls/impls.rs	fn domain_rows
 crates/cpl-next-decls/src/decls/impls.rs	fn hidden_member
 crates/cpl-next-decls/src/decls/impls.rs	fn impl_rank
-crates/cpl-next-decls/src/decls/impls.rs	fn method_for
 crates/cpl-next-decls/src/decls/impls.rs	fn random_rows
 crates/cpl-next-decls/src/decls/impls.rs	fn rank_of
-crates/cpl-next-decls/src/decls/impls.rs	fn self_fits
-crates/cpl-next-decls/src/decls/impls.rs	fn shaped_member
-crates/cpl-next-decls/src/decls/impls.rs	fn with_defaults
 crates/cpl-next-decls/src/decls/impls.rs	struct Choice
 crates/cpl-next-decls/src/decls/impls.rs	struct ImplMemo
 crates/cpl-next-decls/src/decls/impls.rs	struct Impls
@@ -231,6 +228,10 @@ crates/cpl-next-decls/src/decls/impls.rs	use cpl_next_ty::ty::ImplIdx
 crates/cpl-next-decls/src/decls/layer.rs	struct Keyed
 crates/cpl-next-decls/src/decls/layer.rs	struct Layer
 crates/cpl-next-decls/src/decls/marks.rs	struct MarkIndex
+crates/cpl-next-decls/src/decls/members.rs	fn method_for
+crates/cpl-next-decls/src/decls/members.rs	fn self_fits
+crates/cpl-next-decls/src/decls/members.rs	fn shaped_member
+crates/cpl-next-decls/src/decls/members.rs	fn with_defaults
 crates/cpl-next-decls/src/decls/overload.rs	fn overload
 crates/cpl-next-decls/src/decls/overload.rs	fn positional_overlap
 crates/cpl-next-decls/src/decls/overload.rs	fn positional_range
@@ -298,6 +299,7 @@ crates/cpl-next-decls/src/modules.rs	use cpl_next_base::ids::PROGRAM
 crates/cpl-next-decls/src/ops.rs	fn bin_intr
 crates/cpl-next-decls/src/ops.rs	fn fold
 crates/cpl-next-decls/src/ops.rs	fn un_intr
+crates/cpl-next-decls/src/paths.rs	struct ItemPaths
 crates/cpl-next-decls/src/paths.rs	trait Paths
 crates/cpl-next-decls/src/records.rs	fn derived
 crates/cpl-next-decls/src/records.rs	fn domain_impls

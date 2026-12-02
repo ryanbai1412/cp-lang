@@ -124,6 +124,7 @@ impl<'a> LinkView<'a> {
             items: d,
             rows: Some(rows),
             memo: None,
+            log: cpl_next_base::log::Log::OFF,
         };
         LinkView {
             d,

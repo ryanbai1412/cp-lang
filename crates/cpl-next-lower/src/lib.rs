@@ -372,6 +372,7 @@ fn dom_impls(
         items: d,
         rows: Some(&rows),
         memo: None,
+        log: cpl_next_base::log::Log::OFF,
     };
     let dom = cpl_next_ty::ty::Ty::Dom(i.clone());
     use cpl_next_ty::roles::Role;

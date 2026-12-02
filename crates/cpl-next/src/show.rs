@@ -20,12 +20,7 @@ pub(crate) fn namer() -> Namer {
 }
 
 /// Item paths from one program's declarations.
-pub(crate) struct ItemPaths<'a>(pub(crate) &'a dyn cpl_next_decls::views::Items);
-impl Names for ItemPaths<'_> {
-    fn item(&self, no: ItemNo) -> Option<String> {
-        self.0.path(no)
-    }
-}
+pub(crate) use cpl_next_decls::paths::ItemPaths;
 
 impl Show for Scope {
     fn show(&self, names: &dyn Names, out: &mut Shown) {

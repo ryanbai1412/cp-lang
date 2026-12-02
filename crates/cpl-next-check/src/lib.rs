@@ -1507,6 +1507,7 @@ impl<'a> Infer<'a> {
             items: self.items,
             rows: Some(&self.dom_rows),
             memo: Some(&self.b.impl_memo),
+            log: self.log,
         }
     }
     /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.

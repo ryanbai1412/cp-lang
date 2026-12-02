@@ -32,6 +32,7 @@ fn a_traits_arguments_pick_its_impl() {
         items: d,
         rows: None,
         memo: None,
+        log: cpl_next_base::log::Log::OFF,
     });
     let into = trait_named(d, "Into");
     let to_char = c.impl_for(into, &[Ty::Char], &Ty::Int);
@@ -64,6 +65,7 @@ fn choices_do_not_depend_on_the_order_they_are_asked() {
             items: d,
             rows: None,
             memo: None,
+            log: cpl_next_base::log::Log::OFF,
         });
         let mut got: Vec<_> = (order.into_iter())
             .map(|i| (i, c.impl_for(qs[i].0.tr, &qs[i].0.args, &qs[i].1)))
@@ -80,6 +82,7 @@ fn choices_do_not_depend_on_the_order_they_are_asked() {
         items: d,
         rows: None,
         memo: None,
+        log: cpl_next_base::log::Log::OFF,
     };
     assert!(fwd
         .iter()

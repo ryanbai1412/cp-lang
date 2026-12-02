@@ -19,11 +19,13 @@ mod bounds;
 mod collect;
 mod domains;
 pub(crate) mod forms;
+mod impl_trace;
 mod impls;
 mod indexed;
 mod inherent;
 mod layer;
 mod marks;
+mod members;
 mod names;
 mod overload;
 pub mod read;
@@ -38,10 +40,10 @@ pub use collect::{prepare_by_groups, prepare_group, under, Cx};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 pub use impls::{
-    borrowed_default, domain_rows, hidden_member, impl_rank, method_for, self_fits, shaped_member,
-    with_defaults, Choice, ImplIdx, ImplMemo, Impls, Rows,
+    borrowed_default, domain_rows, hidden_member, impl_rank, Choice, ImplIdx, ImplMemo, Impls, Rows,
 };
 pub use layer::{Keyed, Layer};
+pub use members::{method_for, self_fits, shaped_member, with_defaults};
 pub use overload::{
     overload, positional_overlap, positional_range, required_labels, takes_call, takes_positional,
 };

@@ -43,6 +43,9 @@ each answer read from the memo table as the same event with `hit=true`, so a sco
 it read. A key names its item by path and its other parts as fields,
 so `--log query=trace@std.list.*` selects one module's queries.
 
+**Which impl a type took.** `--log 'impls=trace@*Ord'` prints each impl search (`impls.asked`, item
+the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `bounds` or `outranked`.
+
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per
 instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME --diff` then shows how.
 

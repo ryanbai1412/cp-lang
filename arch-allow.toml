@@ -98,7 +98,7 @@
 "crates/cpl-next-decls/src/decls.rs" = 2150
 "crates/cpl-next-decls/src/decls/collect.rs" = 1700
 "crates/cpl-next-decls/src/decls/forms.rs" = 950
-"crates/cpl-next-decls/src/decls/impls.rs" = 1400
+"crates/cpl-next-decls/src/decls/impls.rs" = 1375
 "crates/cpl-next-decls/src/decls/tyconv.rs" = 1450
 "crates/cpl-next-decls/src/synth.rs" = 1000
 "crates/cpl-next-decls/src/views.rs" = 825

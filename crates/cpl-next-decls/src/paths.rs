@@ -19,3 +19,12 @@ impl Paths for Decls {
             .map(|k| path_of(&k.item))
     }
 }
+
+/// Item paths as query keys and logs name items.
+pub struct ItemPaths<'a>(pub &'a dyn crate::views::Items);
+
+impl cpl_next_base::show::Names for ItemPaths<'_> {
+    fn item(&self, no: ItemNo) -> Option<String> {
+        self.0.path(no)
+    }
+}

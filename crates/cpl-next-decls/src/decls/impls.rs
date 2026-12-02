@@ -1,6 +1,7 @@
 //! Which impl a type has of a trait, and which member a receiver reaches through one.
 use super::*;
-use crate::views::{Chosen, ImplChoice, Items, Methods};
+use crate::views::{Chosen, ImplChoice, Items};
+use cpl_next_base::log::Log;
 use std::cell::RefCell;
 
 /// Which impl a type takes when several fit: one for its written type (0) before one for
@@ -222,6 +223,8 @@ pub struct Impls<'a> {
     pub rows: Option<&'a Rows>,
     /// The answers of the one impl search a caller keeps, when it keeps them.
     pub memo: Option<&'a ImplMemo>,
+    /// Where `impls=trace` shows each search and why each candidate was left out.
+    pub log: Log<'a>,
 }
 
 /// The impl rows the layer checking or linking bodies adds, each domain's as it is first
@@ -315,6 +318,7 @@ impl<'a> Impls<'a> {
             items,
             rows: None,
             memo: None,
+            log: Log::OFF,
         }
     }
     /// The impls of `tr` a lookup may find, decls' in order and then the rows.
@@ -614,19 +618,22 @@ impl<'a> Impls<'a> {
         memo.0.borrow_mut().insert(key, a.clone());
         a
     }
+    /// Whether impl `im`, its head fitting with `binds`, applies the way `how` asks.
+    pub(super) fn applies(&self, im: &ImplDecl, binds: &[Ty], cap: usize, how: Applies) -> bool {
+        !im.blanket()
+            || match how {
+                Applies::Heads => true,
+                Applies::Bounds => cap > 0 && self.bounds_hold(im, binds, cap - 1),
+                Applies::Given(have) => (im.bounds.iter())
+                    .filter(|(k, _)| im.for_ == Ty::Param(*k))
+                    .all(|(_, b)| have.contains(&b.tr)),
+            }
+    }
     fn search(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
         let mut found: Vec<(u8, ImplIdx, Vec<Ty>)> = (self.trait_impls(r.tr))
             .filter_map(|(k, im)| {
                 let binds = self.args_in(im, t, &r.args, cap)?;
-                let applies = !im.blanket()
-                    || match how {
-                        Applies::Heads => true,
-                        Applies::Bounds => cap > 0 && self.bounds_hold(im, &binds, cap - 1),
-                        Applies::Given(have) => (im.bounds.iter())
-                            .filter(|(k, _)| im.for_ == Ty::Param(*k))
-                            .all(|(_, b)| have.contains(&b.tr)),
-                    };
-                applies.then(|| (impl_rank(self.items, im), k, binds))
+                (self.applies(im, &binds, cap, how)).then(|| (impl_rank(self.items, im), k, binds))
             })
             .collect();
         if let Some(top) = found.iter().map(|f| f.0).min() {
@@ -647,7 +654,9 @@ impl<'a> Impls<'a> {
             ImplIdx::Decl(i) => (0, self.items.impl_row(i)),
             ImplIdx::Row(j) => (1, j),
         });
-        found.into_iter().map(|(_, k, b)| (k, b)).collect()
+        let found: Vec<_> = found.into_iter().map(|(_, k, b)| (k, b)).collect();
+        self.trace_search(t, r, cap, how, &found);
+        found
     }
     /// The impl of `r` that `t` takes: the one `best` gives, with its bounds met.
     pub fn choose(&self, t: &Ty, r: &TraitRef) -> Option<Chosen> {
@@ -727,7 +736,7 @@ impl<'a> Impls<'a> {
         Some(out)
     }
     /// Whether impl `im`'s bounds hold at its type arguments `targs` (`holds`).
-    fn bounds_hold(&self, im: &ImplDecl, targs: &[Ty], cap: usize) -> bool {
+    pub(super) fn bounds_hold(&self, im: &ImplDecl, targs: &[Ty], cap: usize) -> bool {
         let sub = Subst {
             tys: targs,
             sets: &[],
@@ -816,7 +825,13 @@ impl<'a> Impls<'a> {
     pub fn impl_args_for(&self, im: &ImplDecl, t: &Ty, trait_args: &[Ty]) -> Option<Vec<Ty>> {
         self.args_in(im, t, trait_args, CAP)
     }
-    fn args_in(&self, im: &ImplDecl, t: &Ty, trait_args: &[Ty], cap: usize) -> Option<Vec<Ty>> {
+    pub(super) fn args_in(
+        &self,
+        im: &ImplDecl,
+        t: &Ty,
+        trait_args: &[Ty],
+        cap: usize,
+    ) -> Option<Vec<Ty>> {
         // A struct's impl fits only that struct or a type not known yet, as `fit` would say.
         if let Ty::Struct(d, ..) = im.for_ {
             if !matches!(t, Ty::Struct(e, ..) if *e == d) && !matches!(t, Ty::Var(_) | Ty::Error) {
@@ -885,7 +900,7 @@ impl<'a> Impls<'a> {
 /// diagnosis of why a type misses a trait), or at a type parameter those whose head bounds the
 /// parameter's own traits give.
 #[derive(Clone, Copy)]
-enum Applies<'b> {
+pub(super) enum Applies<'b> {
     Bounds,
     Heads,
     Given(&'b [TraitId]),
@@ -1188,7 +1203,7 @@ fn agree(a: &Ty, b: &Ty) -> bool {
         _ => a == b,
     }
 }
-fn fit(p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
+pub(super) fn fit(p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
     match (p, t) {
         (Ty::AnyRange(i), t) if t.is_int_range() || matches!(t, Ty::Var(_) | Ty::Error) => {
             fit(&Ty::Param(*i), t, binds)
@@ -1249,58 +1264,6 @@ fn head_sets(head: &Ty, recv: &Ty, out: &mut Vec<SetTy>) {
         head_sets(h, r, out);
     }
     head_sets(hr, rr, out);
-}
-
-/// The library method `name` whose `self` can be `recv`, from any std module whether the
-/// program loads it or not: a method call needs no import (R11.3.4).
-pub fn method_for(items: &dyn Items, m: &dyn Methods, name: Sym, recv: &Ty) -> Option<FnId> {
-    (m.methods_named(name).iter().copied()).find(|f| self_fits(items, *f, recv))
-}
-
-/// The fn of an impl over a shape of `recv`'s struct (`impl Rev<[D]T>:`) named `name` whose
-/// `self` `recv` fits, as a trait impl's header is matched (R08.1.3).
-pub fn shaped_member(items: &dyn Items, m: &dyn Methods, recv: &Ty, name: Sym) -> Option<FnId> {
-    let Ty::Struct(s, ..) = recv else {
-        return None;
-    };
-    (m.shaped(*s, name).iter().copied()).find(|f| {
-        let f = items.f(*f);
-        let mut binds = vec![None; f.generics.len()];
-        f.self_ty
-            .as_ref()
-            .is_some_and(|st| fit(st, recv, &mut binds))
-    })
-}
-
-/// Whether `recv` has the shape of `f`'s `self`: a struct whose arguments fit it, or the same kind of type.
-pub fn self_fits(items: &dyn Items, f: FnId, recv: &Ty) -> bool {
-    let f = items.f(f);
-    match (f.self_ty.as_ref(), recv) {
-        (Some(Ty::Param(_)), _) | (_, Ty::Var(_) | Ty::Error) => true,
-        (Some(st @ Ty::Struct(..)), _) => fit(st, recv, &mut vec![None; f.generics.len()]),
-        // `self: 0..` takes an `Int` receiver as a parameter of that type takes an argument.
-        (Some(st), Ty::Int) if st.is_int_range() => true,
-        // A fn-typed `self` takes a closure's own type, coerced in as an argument is.
-        (Some(Ty::Fn(..)), Ty::Clo(_)) => true,
-        (Some(t), r) => std::mem::discriminant(t) == std::mem::discriminant(r),
-        (None, _) => false,
-    }
-}
-
-/// `r` with its trait's defaulted arguments filled in for `self_ty`.
-pub fn with_defaults(items: &dyn Items, mut r: TraitRef, self_ty: &Ty) -> TraitRef {
-    let defaults = &items.t(r.tr).defaults;
-    while let Some(Some(t)) = defaults.get(r.args.len()) {
-        let mut tys = vec![self_ty.clone()];
-        tys.extend(r.args.iter().cloned());
-        let t = Subst {
-            tys: &tys,
-            sets: &[],
-        }
-        .ty(t);
-        r.args.push(t);
-    }
-    r
 }
 
 /// The impls every domain has, `Domain` and `Ordered`, for domain `dom` declared at `at`:
