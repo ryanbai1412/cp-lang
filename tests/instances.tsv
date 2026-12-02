@@ -2265,6 +2265,7 @@ std-models/math-ratio.cp	158	5	158
 std-models/math-round.cp	79	3	79
 std-models/math-tower.cp	114	3	114
 std-models/math-trig.cp	90	3	90
+std-models/matrix-mat.cp	309	11	309
 std-models/matrix-sparse.cp	293	11	293
 std-models/meld-heap.cp	198	8	198
 std-models/memo-array.cp	50	2	50

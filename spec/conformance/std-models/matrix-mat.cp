@@ -28,8 +28,8 @@ fn mm(a: List<List<F>>, b: List<List<F>>, c: Int) -> List<List<F>>:
 
 fn ident(n: Int) -> List<List<F>> = [[F(if i == j: 1 else: 0) for j in 0..n] for i in 0..n]
 
-fn minor<T>(a: List<List<T>>, r: Int, c: Int) -> List<List<T>>:
-    [[a[i][j] for j in 0..a.len if j != c] for i in 0..a.len if i != r]
+fn minor<T: Clone>(a: List<List<T>>, r: Int, c: Int) -> List<List<T>>:
+    [[a[i][j].clone() for j in 0..a.len if j != c] for i in 0..a.len if i != r]
 
 fn det_b(a: List<List<F>>) -> F:
     if a.is_empty: return F(1)
@@ -111,7 +111,7 @@ for k in 0..n:
                 if rng.int(0, 1) == 0: e.set(i, j, g[i][j])
                 else: e.at(i, j) += g[i][j]
         let f = F(rng.int(0, 6))
-        let of = Mat<F>.of(g)
+        let of = Mat<F>.of(g.clone())
         if of.rows != r or of.cols != (if r == 0: 0 else: c) or grid(of) != g or (r > 0 and of != m): bad = "op {k}: Mat.of {g}"
         elif Mat<F>.from_flat(r, c, flat) != e or e.rows != r or e.cols != c or grid(e) != g or Mat<F>.from_rows(g) != of: bad = "op {k}: from_flat/from_rows/set/at {g}"
         elif grid(Mat<F>.filled(r, c, f)) != [[f for _ in 0..c] for _ in 0..r] or grid(Mat<F>.zeros(r, c)) != [[F(0) for _ in 0..c] for _ in 0..r]: bad = "op {k}: filled/zeros {r} {c}"
@@ -131,9 +131,9 @@ for k in 0..n:
         let e = rng.int(0, 12)
         var want = ident(s)
         for _ in 0..e: want = mm(want, q, s)
-        let p = MatPow(sq, rng.int(e, 40))
+        let p = MatPow(mk(q, s, s), rng.int(e, 40))
         var v = [F(rng.int(0, 6)) for _ in 0..s]
-        let got = p.apply_pow(e, v)
+        let got = p.apply_pow(e, v.clone())
         for _ in 0..e: v = sq.mul_vec(v)
         if grid(sq ** e) != want: bad = "op {k}: {q} ** {e}"
         elif got != v: bad = "op {k}: MatPow({q}).apply_pow({e})"
@@ -165,7 +165,7 @@ for k in 0..n:
                 basis.push(v)
             want = Some((x, basis))
         if m.solve_space(b) != want: bad = "op {k}: solve_space {g} {b}"
-        elif m.solve(b) != want.map(w => w.0): bad = "op {k}: solve {g} {b}"
+        elif m.solve(b) != want.map(w => w.0.clone()): bad = "op {k}: solve {g} {b}"
         elif want != None and m.mul_vec(m.solve(b)!) != b: bad = "op {k}: solve does not solve {g} {b}"
     elif op == 6:
         let cp = sq.char_poly()
@@ -185,13 +185,13 @@ for k in 0..n:
             for j in i + 1..h:
                 sk[i][j] = F(rng.int(0, 6))
                 sk[j][i] = F(0) - sk[i][j]
-        let pf = Mat<F>.of(sk).pfaffian()
+        let pf = Mat<F>.of(sk.clone()).pfaffian()
         if pf != pf_b(sk) or pf * pf != det_b(sk): bad = "op {k}: pfaffian {sk}"
     elif op == 8:
         let mo = rng.int(1, 40)
         let a = [[rng.int(-20, 20) for _ in 0..s] for _ in 0..s]
         let d = det_int(a) % mo
-        if Mat<Int>.of(a).det_mod(mo) != (if d < 0: d + mo else: d): bad = "op {k}: det_mod {a} {mo}"
+        if Mat<Int>.of(a.clone()).det_mod(mo) != (if d < 0: d + mo else: d): bad = "op {k}: det_mod {a} {mo}"
     else:
         let a = [[if rng.int(0, 2) == 0: None else: Some(rng.int(-5, 9)) for _ in 0..c] for _ in 0..r]
         let b = [[if rng.int(0, 2) == 0: None else: Some(rng.int(-5, 9)) for _ in 0..s] for _ in 0..c]

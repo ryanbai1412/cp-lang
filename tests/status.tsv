@@ -14937,7 +14937,10 @@ std-models/math-trig.cp	run	canonical	pass
 std-models/math-trig.cp	run	cpp	pass	
 std-models/math-trig.cp	run	engine	pass	
 std-models/math-trig.cp	run	interp	pass	
-std-models/matrix-mat.cp	check	next	wrong-reject	own: program:189:18: E0608: `sk` is used here after it was moved
+std-models/matrix-mat.cp	check	next	pass	
+std-models/matrix-mat.cp	run	canonical	pass	
+std-models/matrix-mat.cp	run	engine	pass	
+std-models/matrix-mat.cp	run	interp	pass	
 std-models/matrix-sparse.cp	check	next	pass	
 std-models/matrix-sparse.cp	run	canonical	pass	
 std-models/matrix-sparse.cp	run	engine	pass	
