@@ -12,11 +12,19 @@ use cpl_next_ir::ir::{Arg, EventPoint, Expr, Func, Place, Stmt, Target, EK};
 use cpl_next_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// A variable, or a field path into it: `s.a` and `s.b` are apart (R05.10.3).
+/// A variable, or a path into it: `s.a` and `s.b` are apart (R05.10.3), and so are `a[0]` and
+/// `a[2]` (R05.8.2).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Pl {
     pub(super) var: Var,
-    path: Vec<usize>,
+    path: Vec<Step>,
+}
+
+/// One step under a variable: a field, or the cell at a literal key.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Step {
+    Field(usize),
+    Key(i64),
 }
 
 impl Pl {
@@ -25,6 +33,11 @@ impl Pl {
             var,
             path: Vec::new(),
         }
+    }
+    /// The cell at literal key `k` of this place.
+    pub(super) fn cell(mut self, k: i64) -> Pl {
+        self.path.push(Step::Key(k));
+        self
     }
     pub(super) fn overlaps(&self, o: &Pl) -> bool {
         self.var == o.var && self.path.iter().zip(&o.path).all(|(a, b)| a == b)
@@ -45,7 +58,7 @@ fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
         Place::Field(q, i) => {
             let (mut x, open) = pl_open(b, q)?;
             if open {
-                x.path.push(*i);
+                x.path.push(Step::Field(*i));
             }
             Some((x, open))
         }

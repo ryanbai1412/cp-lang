@@ -40,6 +40,7 @@ pub fn ty_text(t: &Ty, names: &dyn Names) -> String {
         Ty::Ref(e) => format!("&{}", show(e)),
         Ty::Lent(e) => format!("lends {}", show(e)),
         Ty::Mut(e) => format!("mut {}", show(e)),
+        Ty::Lends(e) => format!("lends {}", show(e)),
         Ty::Struct(d, ts, _) if ts.is_empty() => item_path(d.0, names),
         Ty::Struct(d, ts, _) => format!("{}<{}>", item_path(d.0, names), list(ts)),
         Ty::Fn(ps, r, _) => format!("({}) -> {}", list(ps), show(r)),

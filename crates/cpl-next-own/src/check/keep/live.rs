@@ -99,6 +99,19 @@ pub(super) fn occurrences(b: &crate::check::Bodies, ss: &[&Vec<Stmt<Ty>>]) -> BT
     out
 }
 
+/// The place of a lender's cell `p[k]`, and its key when that is a literal (R05.8.2).
+fn cell(lend: bool, args: &[Arg<Ty>]) -> Option<(&Place<Ty>, Option<i64>)> {
+    let (true, [Arg::View(p) | Arg::Lend(p), Arg::Value(k)]) = (lend, args) else {
+        return None;
+    };
+    let key = if let cpl_next_ir::ir::EK::Int(k) = k.kind {
+        Some(k)
+    } else {
+        None
+    };
+    Some((p, key))
+}
+
 fn src_var(s: &Src) -> Option<Var> {
     match s {
         Src::Local(l) | Src::Caller(l) => Some(Var::Local(*l)),
@@ -165,13 +178,30 @@ impl Keep<'_> {
                 c.site
             }
             Stmt::Region {
-                target, args, site, ..
+                target,
+                args,
+                site,
+                lend,
+                ..
             } => {
                 // Walking a generator value uses it.
                 if let cpl_next_ir::ir::Target::Value(g) = target {
                     uses_of(g, &mut uses);
                 }
-                uses_args(args, &mut uses);
+                // A cell lent at a literal key writes only that cell (R05.8.2).
+                // Two cells of one value are the lend conflict check's question (R05.8.2).
+                if let Some((p, k)) = cell(*lend, args) {
+                    if let Some(at) = pl(self.b, p) {
+                        self.used(at.var);
+                        match k {
+                            Some(k) => self.write(at.cell(k), *site, false),
+                            None => self.write(at, *site, false),
+                        }
+                    }
+                    uses_args(&args[1..], &mut uses);
+                } else {
+                    uses_args(args, &mut uses);
+                }
                 *site
             }
             Stmt::LendOut(p) => {
@@ -272,7 +302,7 @@ impl Keep<'_> {
             .collect()
     }
     /// The places a walk with arguments `args` keeps lent for its body.
-    pub(super) fn walked(&self, srcs: &Srcs, args: &[Arg<Ty>]) -> Vec<Pl> {
+    pub(super) fn walked(&self, srcs: &Srcs, lend: bool, args: &[Arg<Ty>]) -> Vec<Pl> {
         let mut named = Vec::new();
         for a in args {
             match a {
@@ -280,7 +310,20 @@ impl Keep<'_> {
                 Arg::Value(x) => named.extend(crate::check::named(x)),
             }
         }
-        self.views_of(srcs, &named)
+        let out = self.views_of(srcs, &named);
+        let Some((p, Some(k))) = cell(lend, args) else {
+            return out;
+        };
+        let cut = pl(self.b, p);
+        (out.into_iter())
+            .map(|q| {
+                if cut.as_ref() == Some(&q) {
+                    q.cell(k)
+                } else {
+                    q
+                }
+            })
+            .collect()
     }
     /// A use of `h`: every write to its sources since it was set was too early.
     fn used(&mut self, h: Var) {
@@ -297,12 +340,25 @@ impl Keep<'_> {
     }
     /// A write to `v`: wrong inside a walk of it, and pending for every value borrowing it.
     fn wrote(&mut self, at: Pl, site: u32) {
+        self.write(at, site, true)
+    }
+    /// A write to `at`, checked against the cells lent around it only when `cells`.
+    fn write(&mut self, at: Pl, site: u32, cells: bool) {
         let v = at.var;
-        if self.walks.iter().any(|w| w.iter().any(|q| q.overlaps(&at))) {
-            let m = format!(
-                "{} is lent to the loop this is in; it can't change while the loop walks it",
-                self.name(v)
-            );
+        let walk = (self.walks.iter())
+            .filter(|(_, lend)| cells || !lend)
+            .find(|(w, _)| w.iter().any(|q| q.overlaps(&at)));
+        if let Some((_, lend)) = walk {
+            let m = match lend {
+                true => format!(
+                    "{} is lent to the cell this is inside; it can't change while that cell is in use",
+                    self.name(v)
+                ),
+                false => format!(
+                    "{} is lent to the loop this is in; it can't change while the loop walks it",
+                    self.name(v)
+                ),
+            };
             self.lent_err(site, m);
             return;
         }

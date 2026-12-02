@@ -177,6 +177,7 @@ impl<'s> Type<'s> {
             | ty::Ty::Struct(..)
             | ty::Ty::Fn(..)
             | ty::Ty::Mut(_)
+            | ty::Ty::Lends(_)
             | ty::Ty::Clo(_)
             | ty::Ty::Param(_)
             | ty::Ty::Field(..)

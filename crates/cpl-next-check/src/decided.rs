@@ -142,7 +142,9 @@ impl Infer<'_> {
 fn first_var(t: &Ty) -> Option<usize> {
     match t {
         Ty::Var(v) => Some(*v),
-        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => first_var(e),
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::Lends(e) | Ty::RangeTo(e, ..) => {
+            first_var(e)
+        }
         Ty::Struct(_, ts, _) => ts.iter().find_map(first_var),
         Ty::Fn(ps, r, _) => ps.iter().find_map(first_var).or_else(|| first_var(r)),
         Ty::Int

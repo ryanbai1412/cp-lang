@@ -3124,7 +3124,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	canonical	pass
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	cpp	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	engine	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass	
-core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	wrong-accept	wanted E0608 on line 6, ran and printed: 1 1
+core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	check	next	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	canonical	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	cpp	pass	
@@ -3162,7 +3162,7 @@ core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	run	canonical	pass
 core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	run	cpp	pass	
 core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	run	engine	pass	
 core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	run	interp	pass	
-core-05/a-var-param-moved-out-cannot-be-read.cp	check	next	pass	E0608: `x` was moved into another binding; use `.clone()` there to keep both
+core-05/a-var-param-moved-out-cannot-be-read.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	check	next	pass	
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	canonical	pass	
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	engine	pass	
@@ -3208,14 +3208,14 @@ core-05/cache-skipped-by-eq.cp	run	cpp	pass
 core-05/cache-skipped-by-eq.cp	run	engine	pass	
 core-05/cache-skipped-by-eq.cp	run	interp	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	check	next	wrong-reject	check: program:12:1: E0606: `C` does not implement `Hash`
-core-05/cache-walk-then-find.cp	check	next	wrong-error	wanted E0602 on line 15, got: own: program:14:9: E0602: `self` is lent to `each` for the whole loop, and the loop body writes it
+core-05/cache-walk-then-find.cp	check	next	pass	E0602: `self` is lent to the loop this is in; it can't change while the loop walks it
 core-05/cache-write-through-read-self.cp	check	next	pass	
 core-05/cache-write-through-read-self.cp	run	canonical	pass	
 core-05/cache-write-through-read-self.cp	run	cpp	pass	
 core-05/cache-write-through-read-self.cp	run	engine	pass	
 core-05/cache-write-through-read-self.cp	run	interp	pass	
 core-05/cache-written-outside.cp	check	next	unbuilt	a lint
-core-05/call-effect-through-fn.cp	check	next	pass	E0602: `a` is written here while `part`, which borrows it, is still used
+core-05/call-effect-through-fn.cp	check	next	pass	E0602: `a` is written here, but `part` borrows it and is used after; use `part` first or write a `.clone()`
 core-05/call-mut-element-and-read-maybe-same.cp	check	next	pass	E0601: `c` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/call-mut-element-and-read-proven-apart.cp	check	next	pass	
 core-05/call-mut-element-and-read-proven-apart.cp	run	canonical	pass	
@@ -3227,7 +3227,7 @@ core-05/call-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:24:1:
 core-05/call-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:17:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/captured-let-moved-out.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/captured-not-moved.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
-core-05/chunks-walk-lends-parent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `chunks` for the whole loop, and the loop body writes it
+core-05/chunks-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/clone-keeps-source.cp	check	next	pass	
 core-05/clone-keeps-source.cp	run	canonical	pass	
 core-05/clone-keeps-source.cp	run	engine	pass	
@@ -3239,7 +3239,7 @@ core-05/closure-arg-called.cp	run	engine	pass
 core-05/closure-arg-called.cp	run	interp	pass	
 core-05/closure-arg-capture-conflicts.cp	check	next	unbuilt	check: program:5:5: slice: a nested fn with a `mut` parameter
 core-05/closure-arg-not-kept.cp	check	next	pass	E0603: a closure argument is a parameter: the callee can call it but not keep it in storage that outlives the call
-core-05/closure-arg-reads-the-lent-place.cp	check	next	wrong-reject	own: program:7:5: E0602: `hs` is lent for writing, and the call also reaches it another way
+core-05/closure-arg-reads-the-lent-place.cp	check	next	wrong-reject	own: program:7:5: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-callback-iterator-harmless-callback.cp	check	next	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	canonical	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	engine	pass	
@@ -3248,13 +3248,13 @@ core-05/closure-b-callback-iterator-over-var.cp	check	next	pass
 core-05/closure-b-callback-iterator-over-var.cp	run	canonical	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	engine	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	interp	pass	
-core-05/closure-b-callback-writes-iterated-list.cp	check	next	wrong-accept	wanted E0602 on line 8, ran and printed: 
+core-05/closure-b-callback-writes-iterated-list.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-captured-var-cannot-move.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/closure-b-captures-loop-item.cp	check	next	pass	
 core-05/closure-b-captures-loop-item.cp	run	canonical	pass	
 core-05/closure-b-captures-loop-item.cp	run	engine	pass	
 core-05/closure-b-captures-loop-item.cp	run	interp	pass	
-core-05/closure-b-closure-args-handed-to-each-other.cp	check	next	wrong-error	wanted E0602 on line 10, got: own: program:8:5: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
+core-05/closure-b-closure-args-handed-to-each-other.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-closure-calls-writing-sibling.cp	check	next	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	canonical	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	engine	pass	
@@ -3284,14 +3284,14 @@ core-05/closure-b-holder-reads-live.cp	check	next	pass
 core-05/closure-b-holder-reads-live.cp	run	canonical	pass	
 core-05/closure-b-holder-reads-live.cp	run	engine	pass	
 core-05/closure-b-holder-reads-live.cp	run	interp	pass	
-core-05/closure-b-holder-use-conflicts-with-mut-arg.cp	check	next	wrong-accept	wanted E0602 on line 9, ran and printed: 
+core-05/closure-b-holder-use-conflicts-with-mut-arg.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
 core-05/closure-b-lazy-view-reads-live.cp	check	next	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	engine	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	interp	pass	
-core-05/closure-b-lends-fn-type-callee-returns.cp	check	next	wrong-accept	wanted E0603 on line 5, ran and printed: 2
+core-05/closure-b-lends-fn-type-callee-returns.cp	check	next	pass	E0603: `first` would return `f`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/closure-b-lends-fn-type-move-keeps-closure.cp	check	next	wrong-error	wanted E0602 on line 10, got: syntax: program:7:19: E0107: expected the end of the line, found `=>`
-core-05/closure-b-lends-fn-type-owned-slot.cp	check	next	wrong-accept	wanted E0603 on line 7, ran and printed: 2
+core-05/closure-b-lends-fn-type-owned-slot.cp	check	next	pass	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 core-05/closure-b-lends-fn-type-reads-live.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	engine	pass	
@@ -3301,12 +3301,12 @@ core-05/closure-b-lends-fn-type-sort-key.cp	check	next	pass
 core-05/closure-b-lends-fn-type-sort-key.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	engine	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	interp	pass	
-core-05/closure-b-lent-result-keeps-capture-lent.cp	check	next	wrong-accept	wanted E0602 on line 8, ran and printed: 2
+core-05/closure-b-lent-result-keeps-capture-lent.cp	check	next	pass	E0602: `adj` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/closure-b-lent-result-reads-live.cp	check	next	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
-core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `row` is stored in `fs`, which outlives `row`
+core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: this parameter takes ownership, but the value borrows `row`; pass a `.clone()`
 core-05/closure-b-move-cannot-take-a-param.cp	check	next	wrong-error	wanted E0603 on line 6, got: syntax: program:6:13: E0107: expected the end of the line, found `=>`
 core-05/closure-b-move-closure-cannot-write.cp	check	next	wrong-error	wanted E0609 on line 7, got: syntax: program:6:10: E0107: expected the end of the line, found `fn`
 core-05/closure-b-move-closure-has-no-clone.cp	check	next	wrong-error	wanted E0606 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
@@ -3317,7 +3317,7 @@ core-05/closure-b-mutual-recursion.cp	check	next	pass
 core-05/closure-b-mutual-recursion.cp	run	canonical	pass	
 core-05/closure-b-mutual-recursion.cp	run	engine	pass	
 core-05/closure-b-mutual-recursion.cp	run	interp	pass	
-core-05/closure-b-nested-callback-writes-iterated-list.cp	check	next	wrong-accept	wanted E0602 on line 10, ran and printed: 
+core-05/closure-b-nested-callback-writes-iterated-list.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-owner-reads-between-calls.cp	check	next	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	canonical	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	engine	pass	
@@ -3340,7 +3340,7 @@ core-05/closure-b-siblings-share-written-state.cp	run	engine	pass
 core-05/closure-b-siblings-share-written-state.cp	run	interp	pass	
 core-05/closure-b-two-closures-one-type.cp	check	next	wrong-reject	syntax: program:6:21: E0107: expected the end of the line, found a name
 core-05/closure-b-use-after-move-capture.cp	check	next	wrong-error	wanted E0608 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
-core-05/closure-capture-blocks-push.cp	check	next	pass	E0602: `a` is lent for writing, and the call also reaches it another way
+core-05/closure-capture-blocks-push.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-capture-ends-then-push.cp	check	next	pass	
 core-05/closure-capture-ends-then-push.cp	run	canonical	pass	
 core-05/closure-capture-ends-then-push.cp	run	cpp	pass	
@@ -3367,7 +3367,7 @@ core-05/closure-param-read-twice.cp	run	canonical	pass
 core-05/closure-param-read-twice.cp	run	cpp	pass	
 core-05/closure-param-read-twice.cp	run	engine	pass	
 core-05/closure-param-read-twice.cp	run	interp	pass	
-core-05/closure-reading-last-use-local-is-returned.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
+core-05/closure-reading-last-use-local-is-returned.cp	check	next	pass	E0603: `counter` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 core-05/closure-returned-by-move.cp	check	next	pass	
 core-05/closure-returned-by-move.cp	run	canonical	pass	
 core-05/closure-returned-by-move.cp	run	engine	pass	
@@ -3377,13 +3377,13 @@ core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	canonical	pass
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	cpp	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	engine	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	run	interp	pass	
-core-05/constructor-moves-owned-arg.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
+core-05/constructor-moves-owned-arg.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-05/constructor-takes-clone.cp	check	next	pass	
 core-05/constructor-takes-clone.cp	run	canonical	pass	
 core-05/constructor-takes-clone.cp	run	cpp	pass	
 core-05/constructor-takes-clone.cp	run	engine	pass	
 core-05/constructor-takes-clone.cp	run	interp	pass	
-core-05/copies-in-two-fns-stay-apart.cp	check	next	wrong-reject	own: program:9:12: E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
+core-05/copies-in-two-fns-stay-apart.cp	check	next	wrong-reject	own: std.map:126:23: E0603: this parameter takes ownership, but the value borrows `v`; pass a `.clone()`
 core-05/disjoint-fields.cp	check	next	pass	
 core-05/disjoint-fields.cp	run	canonical	pass	
 core-05/disjoint-fields.cp	run	engine	pass	
@@ -3403,21 +3403,21 @@ core-05/exercise-01-move-then-use-new-name.cp	check	next	pass
 core-05/exercise-01-move-then-use-new-name.cp	run	canonical	pass	
 core-05/exercise-01-move-then-use-new-name.cp	run	engine	pass	
 core-05/exercise-01-move-then-use-new-name.cp	run	interp	pass	
-core-05/exercise-02-use-after-move.cp	check	next	pass	E0608: `xs` was moved into another binding; use `.clone()` there to keep both
+core-05/exercise-02-use-after-move.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/exercise-03-plain-record-copies.cp	check	next	pass	
 core-05/exercise-03-plain-record-copies.cp	run	canonical	pass	
 core-05/exercise-03-plain-record-copies.cp	run	engine	pass	
 core-05/exercise-03-plain-record-copies.cp	run	interp	pass	
-core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:5:5: E0403: `ys` holds a lent value and owns nothing, so it cannot be written through; bind a `.clone()` to own a copy
+core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:6:5: E0603: `twice` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()`
 core-05/exercise-05-mut-of-let.cp	check	next	pass	E0403: `b` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/exercise-06-view-dies-before-write.cp	check	next	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	canonical	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	engine	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	interp	pass	
-core-05/exercise-07-write-while-view-lives.cp	check	next	pass	E0602: `a` is written here while `w`, which borrows it, is still used
-core-05/exercise-08-push-while-row-lent.cp	check	next	pass	E0602: `rows` is written here while `row`, which borrows it, is still used
+core-05/exercise-07-write-while-view-lives.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/exercise-08-push-while-row-lent.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
 core-05/exercise-09-loop-item-kept-past-iteration.cp	check	next	pass	E0603: a value that borrows `row` is stored in `longest`, which outlives `row`
-core-05/exercise-10-push-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to `each` for the whole loop, and the loop body writes it
+core-05/exercise-10-push-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
 core-05/exercise-11-push-over-keys-range.cp	check	next	pass	
 core-05/exercise-11-push-over-keys-range.cp	run	canonical	pass	
 core-05/exercise-11-push-over-keys-range.cp	run	cpp	pass	
@@ -3425,7 +3425,7 @@ core-05/exercise-11-push-over-keys-range.cp	run	engine	pass
 core-05/exercise-11-push-over-keys-range.cp	run	interp	pass	
 core-05/exercise-12-swap-unproven-distinct.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/exercise-13-disjoint-slices-meet.cp	check	next	wrong-reject	check: program:11:13: E0302: expected `V`, found `Range<V>`
-core-05/exercise-14-write-while-mut-place-lent.cp	check	next	wrong-error	wanted E0602 on line 11, got: own: program:11:1: E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are kn
+core-05/exercise-14-write-while-mut-place-lent.cp	check	next	pass	E0602: `a` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/exercise-15-args-before-target.cp	check	next	pass	
 core-05/exercise-15-args-before-target.cp	run	canonical	pass	
 core-05/exercise-15-args-before-target.cp	run	engine	pass	
@@ -3443,8 +3443,8 @@ core-05/exercise-19-closure-of-plain-returned.cp	run	cpp	pass
 core-05/exercise-19-closure-of-plain-returned.cp	run	engine	pass	
 core-05/exercise-19-closure-of-plain-returned.cp	run	interp	pass	
 core-05/exercise-20-segtree-lent-from-ws.cp	check	next	wrong-reject	check: program:13:1: E0305: `SegTree<V, ?V, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-core-05/exercise-21-sort-key-reads-target.cp	check	next	pass	E0602: `xs` is lent for writing, and the call also reaches it another way
-core-05/exercise-22-call-writes-lent-source.cp	check	next	pass	E0602: `a` is written here while `part`, which borrows it, is still used
+core-05/exercise-21-sort-key-reads-target.cp	check	next	pass	E0602: `xs` is lent to this call, and a closure it runs uses it too; one of the two writes it
+core-05/exercise-22-call-writes-lent-source.cp	check	next	pass	E0602: `a` is written here, but `part` borrows it and is used after; use `part` first or write a `.clone()`
 core-05/exercise-23-read-mut-lent-walk-source.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 core-05/exercise-24-mut-generator-rewalked-lint.cp	check	next	unbuilt	a lint
 core-05/exercise-25-owned-generators-in-list.cp	check	next	pass	
@@ -3452,8 +3452,8 @@ core-05/exercise-25-owned-generators-in-list.cp	run	canonical	pass
 core-05/exercise-25-owned-generators-in-list.cp	run	cpp	pass	
 core-05/exercise-25-owned-generators-in-list.cp	run	engine	pass	
 core-05/exercise-25-owned-generators-in-list.cp	run	interp	pass	
-core-05/exercise-26-return-slice-without-lends.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
-core-05/exercise-27-lends-from-wrong-param.cp	check	next	pass	E0603: this returns a value that borrows `y`: `y` is lent by the caller; return a `.clone()`
+core-05/exercise-26-return-slice-without-lends.cp	check	next	pass	E0603: `tail` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/exercise-27-lends-from-wrong-param.cp	check	next	pass	E0603: `pick` would return `y`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/exercise-29-same-field-mut-twice.cp	check	next	pass	E0601: `p` is lent for writing twice in the same call
 core-05/exercise-30-nested-fn-writes-var.cp	check	next	pass	
 core-05/exercise-30-nested-fn-writes-var.cp	run	canonical	pass	
@@ -3493,8 +3493,8 @@ core-05/file-body-var-holds-lent.cp	check	next	pass
 core-05/file-body-var-holds-lent.cp	run	canonical	pass	
 core-05/file-body-var-holds-lent.cp	run	engine	pass	
 core-05/file-body-var-holds-lent.cp	run	interp	pass	
-core-05/filter-map-walk-lends-parent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
-core-05/filter-result-lends-its-source.cp	check	next	pass	E0602: `xs` is written here while `f`, which borrows it, is still used
+core-05/filter-map-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
+core-05/filter-result-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 core-05/fn-field-call-changes-nothing.cp	check	next	pass	
 core-05/fn-field-call-changes-nothing.cp	run	canonical	pass	
 core-05/fn-field-call-changes-nothing.cp	run	engine	pass	
@@ -3503,16 +3503,16 @@ core-05/fn-returning-a-copied-list-struct-is-owned.cp	check	next	pass
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	canonical	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	engine	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	interp	pass	
-core-05/fn-stores-lent-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` is stored in `kept`, which outlives `xs`
+core-05/fn-stores-lent-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
 core-05/fn-var-binding-a-collected-global-is-a-move.cp	check	next	pass	E0608: `blocks` is top-level state this fn reads lent; binding it would move it out, so `.clone()` it
 core-05/fn-var-binding-a-global-lends.cp	check	next	wrong-error	wanted E0403 on line 8, got: own: program:7:14: E0608: `base` is top-level state this fn reads lent; binding it would move it out, so `.clone()` it
-core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `b` is lent to `each` for the whole loop, and the loop body writes it
-core-05/generator-holds-lent-arg.cp	check	next	pass	E0602: `a` is written here while `g`, which borrows it, is still used
+core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	check	next	pass	E0602: `b` is lent to the loop this is in; it can't change while the loop walks it
+core-05/generator-holds-lent-arg.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
 core-05/generator-lend-ends-at-last-use.cp	check	next	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	canonical	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	engine	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
-core-05/generator-value-lends-its-argument.cp	check	next	pass	E0602: `a` is written here while `g`, which borrows it, is still used
+core-05/generator-value-lends-its-argument.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
 core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9: E0606: `T` does not implement `Read`
 core-05/generic-result-at-heap-type-lends.cp	check	next	pass	E0602: `a` is written here while `t`, which borrows it, is still used
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
@@ -3525,7 +3525,7 @@ core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	canonical	pass
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	cpp	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	engine	pass	
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	run	interp	pass	
-core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:7:44: E0603: this returns a value that borrows `self`: `self` is lent by the caller; return a `.clone()`
+core-05/get-of-a-stored-field-lends-it.cp	check	next	wrong-reject	own: program:8:44: E0603: `first` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	check	next	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	canonical	pass	
 core-05/global-copied-by-a-fn-a-closure-calls-twice.cp	run	cpp	pass	
@@ -3544,10 +3544,10 @@ core-05/global-read-by-another-fn-after-the-copy.cp	check	next	pass
 core-05/global-read-by-another-fn-after-the-copy.cp	run	canonical	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	engine	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	interp	pass	
-core-05/heap-element-is-lent.cp	check	next	pass	E0602: `rows` is written here while `row`, which borrows it, is still used
-core-05/heap-move.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
-core-05/heap-row-lend-blocks-push.cp	check	next	pass	E0602: `g` is written here while `row`, which borrows it, is still used
-core-05/if-let-lent-optional-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `d`, which borrows it, is still used
+core-05/heap-element-is-lent.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+core-05/heap-move.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
+core-05/heap-row-lend-blocks-push.cp	check	next	pass	E0602: `g` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+core-05/if-let-lent-optional-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	check	next	pass	
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	canonical	pass	
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	engine	pass	
@@ -3602,7 +3602,7 @@ core-05/lends-mut-place.cp	run	interp	pass
 core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	unbuilt	check: program:9:9: slice: expression Mut
 core-05/lends-mut-result-read-without-mut.cp	check	next	unbuilt	check: program:9:9: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/lends-mut-slice-is-a-mut-place.cp	check	next	unbuilt	check: program:19:1: slice: `window` yields or lends, and is used other than in a `for` or as the target of an assignment
-core-05/lends-named-source-only.cp	check	next	pass	E0603: this returns a value that borrows `b`: `b` is lent by the caller; return a `.clone()`
+core-05/lends-named-source-only.cp	check	next	pass	E0603: `pick` would return `b`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/lends-optional-projection.cp	check	next	pass	
 core-05/lends-optional-projection.cp	run	canonical	pass	
 core-05/lends-optional-projection.cp	run	cpp	pass	
@@ -3612,9 +3612,9 @@ core-05/lends-rest-of-block-returns.cp	check	next	pass
 core-05/lends-rest-of-block-returns.cp	run	canonical	pass	
 core-05/lends-rest-of-block-returns.cp	run	engine	pass	
 core-05/lends-rest-of-block-returns.cp	run	interp	pass	
-core-05/lends-result-freezes-source.cp	check	next	pass	E0602: `a` is written here while `w`, which borrows it, is still used
-core-05/lends-result-struct-freezes-source.cp	check	next	pass	E0602: `line` is written here while `p`, which borrows it, is still used
-core-05/lends-result-struct-outlives-source.cp	check	next	pass	E0603: this returns a value that borrows `line`: `line` is gone when the fn returns
+core-05/lends-result-freezes-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/lends-result-struct-freezes-source.cp	check	next	pass	E0602: `line` is written here, but `p` borrows it and is used after; use `p` first or write a `.clone()`
+core-05/lends-result-struct-outlives-source.cp	check	next	pass	E0603: `keep` would return a value that borrows `line`, which is gone when it returns; return a `.clone()`
 core-05/lends-result-struct-parser.cp	check	next	pass	
 core-05/lends-result-struct-parser.cp	run	canonical	pass	
 core-05/lends-result-struct-parser.cp	run	engine	pass	
@@ -3625,11 +3625,11 @@ core-05/lent-optional-unwrap-ends-at-last-use.cp	run	canonical	pass
 core-05/lent-optional-unwrap-ends-at-last-use.cp	run	cpp	pass	
 core-05/lent-optional-unwrap-ends-at-last-use.cp	run	engine	pass	
 core-05/lent-optional-unwrap-ends-at-last-use.cp	run	interp	pass	
-core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `d`, which borrows it, is still used
-core-05/lent-optional-unwrap-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `d`, which borrows it, is still used
-core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `d`, which borrows it, is still used
-core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is moved here while `w`, which uses it, is still used
-core-05/lent-storage-declared-before-its-source.cp	check	next	wrong-reject	own: program:10:5: E0603: a value that borrows `s` is stored in `words`, which outlives `s`
+core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
+core-05/lent-optional-unwrap-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
+core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
+core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/lent-storage-declared-before-its-source.cp	check	next	wrong-reject	own: program:10:16: E0603: this parameter takes ownership, but the value borrows `s`; pass a `.clone()`
 core-05/lent-through-a-recursive-pair-other-order.cp	check	next	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	canonical	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	engine	pass	
@@ -3638,8 +3638,8 @@ core-05/lent-through-a-recursive-pair.cp	check	next	pass
 core-05/lent-through-a-recursive-pair.cp	run	canonical	pass	
 core-05/lent-through-a-recursive-pair.cp	run	engine	pass	
 core-05/lent-through-a-recursive-pair.cp	run	interp	pass	
-core-05/lent-var-cursor-loop-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `x`, which borrows it, is still used
-core-05/lent-var-reassign-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here while `c`, which borrows it, is still used
+core-05/lent-var-cursor-loop-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `x` borrows it and is used after; use `x` first or write a `.clone()`
+core-05/lent-var-reassign-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `c` borrows it and is used after; use `c` first or write a `.clone()`
 core-05/lent-var-reassigned-from-itself.cp	check	next	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	canonical	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	engine	pass	
@@ -3648,14 +3648,18 @@ core-05/let-binds-once.cp	check	next	pass
 core-05/let-binds-once.cp	run	canonical	pass	
 core-05/let-binds-once.cp	run	engine	pass	
 core-05/let-binds-once.cp	run	interp	pass	
-core-05/let-bound-element-blocks-its-write.cp	check	next	pass	E0602: `rows` is written here while `r`, which borrows it, is still used
+core-05/let-bound-element-blocks-its-write.cp	check	next	pass	E0602: `rows` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/let-bound-element-lends-only-it.cp	check	next	pass	
 core-05/let-bound-element-lends-only-it.cp	run	canonical	pass	
 core-05/let-bound-element-lends-only-it.cp	run	engine	pass	
 core-05/let-bound-element-lends-only-it.cp	run	interp	pass	
 core-05/let-cannot-assign.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
-core-05/let-field-survives-push-then-reassign.cp	check	next	wrong-reject	own: program:9:20: E0602: `s` is written here while `old`, which borrows it, is still used
-core-05/let-field-then-conditional-reassign.cp	check	next	wrong-reject	own: program:9:18: E0602: `s` is written here while `old`, which borrows it, is still used
+core-05/let-field-survives-push-then-reassign.cp	check	next	pass	
+core-05/let-field-survives-push-then-reassign.cp	run	canonical	pass	
+core-05/let-field-survives-push-then-reassign.cp	run	engine	pass	
+core-05/let-field-then-conditional-reassign.cp	check	next	pass	
+core-05/let-field-then-conditional-reassign.cp	run	canonical	pass	
+core-05/let-field-then-conditional-reassign.cp	run	engine	pass	
 core-05/let-heap-element-lends-no-copy.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
@@ -3726,13 +3730,13 @@ core-05/method-returning-a-copied-list-struct-is-owned.cp	run	cpp	pass
 core-05/method-returning-a-copied-list-struct-is-owned.cp	run	engine	pass	
 core-05/method-returning-a-copied-list-struct-is-owned.cp	run	interp	pass	
 core-05/move-in-loop-second-iteration.cp	check	next	wrong-error	wanted E0608 on line 6, got: own: program:5:1: E0608: `xs` is moved inside a loop, so the next turn would use it after the move
-core-05/move-in-one-branch-then-read.cp	check	next	pass	E0608: `xs` was moved into another binding; use `.clone()` there to keep both
+core-05/move-in-one-branch-then-read.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/move-is-per-body.cp	check	next	pass	
 core-05/move-is-per-body.cp	run	canonical	pass	
 core-05/move-is-per-body.cp	run	cpp	pass	
 core-05/move-is-per-body.cp	run	engine	pass	
 core-05/move-is-per-body.cp	run	interp	pass	
-core-05/move-while-view-lent.cp	check	next	pass	E0602: `xs` is moved here while `w`, which uses it, is still used
+core-05/move-while-view-lent.cp	check	next	pass	E0602: `xs` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/mut-and-read-maybe-same.cp	check	next	pass	E0601: `c` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/mut-and-read-proven-apart.cp	check	next	pass	
 core-05/mut-and-read-proven-apart.cp	run	canonical	pass	
@@ -3824,7 +3828,7 @@ core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	canonical	pass
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	cpp	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	engine	pass	
 core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	interp	pass	
-core-05/no-resize-while-place-lent.cp	check	next	wrong-error	wanted E0602 on line 5, got: own: program:5:1: E0601: `xs` is lent twice, once for writing: this writes it while its cell is lent
+core-05/no-resize-while-place-lent.cp	check	next	pass	E0602: `xs` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/op-assign-reads-its-own-place-first.cp	check	next	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	canonical	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	engine	pass	
@@ -3832,7 +3836,7 @@ core-05/op-assign-reads-its-own-place-first.cp	run	interp	pass
 core-05/optional-mut-param-needs-a-mut-argument.cp	check	next	unbuilt	decls: slice: type Mut
 core-05/optional-mut-param-writes-the-callers-place.cp	check	next	unbuilt	decls: slice: type Mut
 core-05/overlapping-mut-slices-conflict.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-core-05/own-mut-self-fn-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to `each` for the whole loop, and the loop body writes it
+core-05/own-mut-self-fn-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
 core-05/own-swap-is-not-the-mutator.cp	check	next	pass	
 core-05/own-swap-is-not-the-mutator.cp	run	canonical	pass	
 core-05/own-swap-is-not-the-mutator.cp	run	cpp	pass	
@@ -3870,7 +3874,7 @@ core-05/plain-mut-and-var-parameters.cp	run	interp	pass
 core-05/plain-param-assigned-whole-is-rejected.cp	check	next	pass	E0401: `xs` is a parameter and cannot be assigned; declare it `mut xs` or `var xs`
 core-05/plain-param-lent-mut-is-rejected.cp	check	next	pass	E0403: `xs` is a parameter, so it cannot be lent `mut`; declare it `mut xs` or `var xs`
 core-05/plain-tuple-copies.cp	check	next	wrong-reject	check: program:5:1: E0405: field `Tuple2._0` is fixed (not `var`) and cannot be assigned
-core-05/pop-while-place-lent.cp	check	next	wrong-error	wanted E0602 on line 6, got: check: program:8:1: E0606: `?List<Int>` does not implement `Show`
+core-05/pop-while-place-lent.cp	check	next	pass	E0602: `rows` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/position-of-a-table-of-lists-is-not-lent.cp	check	next	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	engine	pass	
@@ -3886,16 +3890,16 @@ core-05/push-after-row-lend-ends.cp	run	canonical	pass
 core-05/push-after-row-lend-ends.cp	run	cpp	pass	
 core-05/push-after-row-lend-ends.cp	run	engine	pass	
 core-05/push-after-row-lend-ends.cp	run	interp	pass	
-core-05/rb1-q01-move-then-read.cp	check	next	pass	E0608: `xs` was moved into another binding; use `.clone()` there to keep both
+core-05/rb1-q01-move-then-read.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/rb1-q02-view-dies-before-write.cp	check	next	pass	
 core-05/rb1-q02-view-dies-before-write.cp	run	canonical	pass	
 core-05/rb1-q02-view-dies-before-write.cp	run	cpp	pass	
 core-05/rb1-q02-view-dies-before-write.cp	run	engine	pass	
 core-05/rb1-q02-view-dies-before-write.cp	run	interp	pass	
-core-05/rb1-q03-write-while-lent.cp	check	next	pass	E0602: `a` is written here while `w`, which borrows it, is still used
-core-05/rb1-q04-push-while-row-lent.cp	check	next	pass	E0602: `rows` is written here while `row`, which borrows it, is still used
-core-05/rb1-q05-return-lent-without-lends.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
-core-05/rb1-q07-sort-closure-reads-target.cp	check	next	pass	E0602: `xs` is lent for writing, and the call also reaches it another way
+core-05/rb1-q03-write-while-lent.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/rb1-q04-push-while-row-lent.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+core-05/rb1-q05-return-lent-without-lends.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/rb1-q07-sort-closure-reads-target.cp	check	next	pass	E0602: `xs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/rb1-q08-swap-unproven-distinct.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	check	next	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	canonical	pass	
@@ -3910,18 +3914,18 @@ core-05/return-built-list-moves-out.cp	run	canonical	pass
 core-05/return-built-list-moves-out.cp	run	cpp	pass	
 core-05/return-built-list-moves-out.cp	run	engine	pass	
 core-05/return-built-list-moves-out.cp	run	interp	pass	
-core-05/return-lent-param-rejects.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
-core-05/return-lent-param.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
+core-05/return-lent-param-rejects.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/return-lent-param.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/return-through-recursive-generator.cp	check	next	pass	
 core-05/return-through-recursive-generator.cp	run	canonical	pass	
 core-05/return-through-recursive-generator.cp	run	cpp	pass	
 core-05/return-through-recursive-generator.cp	run	engine	pass	
 core-05/return-through-recursive-generator.cp	run	interp	pass	
-core-05/returning-a-held-call-needs-lends.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
-core-05/returning-a-lent-param-in-a-tuple-rejects.cp	check	next	pass	E0603: this returns a value that borrows `q`: `q` is lent by the caller; return a `.clone()`
-core-05/rev-view-lends-until-last-use.cp	check	next	pass	E0602: `a` is written here while `w`, which borrows it, is still used
-core-05/rotate-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to `each` for the whole loop, and the loop body writes it
-core-05/runs-walk-lends-parent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `runs` for the whole loop, and the loop body writes it
+core-05/returning-a-held-call-needs-lends.cp	check	next	pass	E0603: `big` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/returning-a-lent-param-in-a-tuple-rejects.cp	check	next	pass	E0603: `f` would return `q`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/rev-view-lends-until-last-use.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/rotate-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
+core-05/runs-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/same-field-lent-twice.cp	check	next	pass	E0601: `s` is lent for writing twice in the same call
 core-05/same-field-mut-twice.cp	check	next	pass	E0601: `s` is lent for writing twice in the same call
 core-05/same-place-lint.cp	check	next	unbuilt	a lint
@@ -3930,7 +3934,7 @@ core-05/sequential-lends.cp	run	canonical	pass
 core-05/sequential-lends.cp	run	cpp	pass	
 core-05/sequential-lends.cp	run	engine	pass	
 core-05/sequential-lends.cp	run	interp	pass	
-core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is written here while `w`, which borrows it, is still used
+core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/slices-proved-apart.cp	check	next	wrong-reject	check: program:9:13: E0302: expected `V`, found `Range<Cut<V>>`
 core-05/sorted-by-at-last-use-moves.cp	check	next	pass	
 core-05/sorted-by-at-last-use-moves.cp	run	canonical	pass	
@@ -3942,7 +3946,7 @@ core-05/sorted-walk-in-a-loop-reads-the-list-each-round.cp	run	canonical	pass
 core-05/sorted-walk-in-a-loop-reads-the-list-each-round.cp	run	cpp	pass	
 core-05/sorted-walk-in-a-loop-reads-the-list-each-round.cp	run	engine	pass	
 core-05/sorted-walk-in-a-loop-reads-the-list-each-round.cp	run	interp	pass	
-core-05/spec-block-clobber-while-lent.cp	check	next	pass	E0602: `a` is written here while `part`, which borrows it, is still used
+core-05/spec-block-clobber-while-lent.cp	check	next	pass	E0602: `a` is written here, but `part` borrows it and is used after; use `part` first or write a `.clone()`
 core-05/spec-block-dsu-cache-field.cp	check	next	pass	
 core-05/spec-block-dsu-cache-field.cp	run	canonical	pass	
 core-05/spec-block-dsu-cache-field.cp	run	cpp	pass	
@@ -3951,7 +3955,7 @@ core-05/spec-block-dsu-cache-field.cp	run	interp	pass
 core-05/spec-block-grow-let-target.cp	check	next	pass	E0403: `b` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/spec-block-grow-needs-mut-arg.cp	check	next	pass	E0402: a `mut` parameter is marked `mut` at the call
 core-05/spec-block-keep-loop-row.cp	check	next	pass	E0603: a value that borrows `r` is stored in `best`, which outlives `r`
-core-05/spec-block-moved-into-holder.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
+core-05/spec-block-moved-into-holder.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-05/spec-block-owned-results-free-source.cp	check	next	pass	
 core-05/spec-block-owned-results-free-source.cp	run	canonical	pass	
 core-05/spec-block-owned-results-free-source.cp	run	cpp	pass	
@@ -3962,8 +3966,8 @@ core-05/spec-block-plain-copy.cp	run	canonical	pass
 core-05/spec-block-plain-copy.cp	run	cpp	pass	
 core-05/spec-block-plain-copy.cp	run	engine	pass	
 core-05/spec-block-plain-copy.cp	run	interp	pass	
-core-05/spec-block-push-while-walked.cp	check	next	pass	E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
-core-05/spec-block-return-lent-param.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
+core-05/spec-block-push-while-walked.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+core-05/spec-block-return-lent-param.cp	check	next	pass	E0603: `same` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/spec-block-segtree-of-ws.cp	check	next	pass	
 core-05/spec-block-segtree-of-ws.cp	run	canonical	pass	
 core-05/spec-block-segtree-of-ws.cp	run	cpp	pass	
@@ -3971,14 +3975,14 @@ core-05/spec-block-segtree-of-ws.cp	run	engine	pass
 core-05/spec-block-segtree-of-ws.cp	run	interp	pass	
 core-05/spec-block-swap-maybe-same.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/spec-block-write-mut-lent-walk.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-core-05/static-constructor-keeping-param-rejects.cp	check	next	pass	E0603: this returns a value that borrows `xs`: `xs` is lent by the caller; return a `.clone()`
+core-05/static-constructor-keeping-param-rejects.cp	check	next	pass	E0603: `of` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/static-constructor-result-is-owned.cp	check	next	pass	
 core-05/static-constructor-result-is-owned.cp	run	canonical	pass	
 core-05/static-constructor-result-is-owned.cp	run	cpp	pass	
 core-05/static-constructor-result-is-owned.cp	run	engine	pass	
 core-05/static-constructor-result-is-owned.cp	run	interp	pass	
-core-05/std-container-move.cp	check	next	pass	E0608: `q` was moved into another binding; use `.clone()` there to keep both
-core-05/std-deque-keeps-pushed-value.cp	check	next	pass	E0603: a value that borrows `xs` is stored in `q`, which outlives `xs`
+core-05/std-container-move.cp	check	next	pass	E0608: `q` is used here after it was moved = help: write `q.clone()` where it moved to keep both
+core-05/std-deque-keeps-pushed-value.cp	check	next	pass	E0603: this parameter takes ownership, but the value borrows `xs`; pass a `.clone()`
 core-05/store-clone-in-top-level-var.cp	check	next	pass	
 core-05/store-clone-in-top-level-var.cp	run	canonical	pass	
 core-05/store-clone-in-top-level-var.cp	run	cpp	pass	
@@ -3988,8 +3992,8 @@ core-05/store-clone-into-mut-param.cp	check	next	pass
 core-05/store-clone-into-mut-param.cp	run	canonical	pass	
 core-05/store-clone-into-mut-param.cp	run	engine	pass	
 core-05/store-clone-into-mut-param.cp	run	interp	pass	
-core-05/store-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` is stored in `kept`, which outlives `xs`
-core-05/store-into-mut-param.cp	check	next	pass	E0603: a value that borrows `s` is stored in `out`, which outlives `s`
+core-05/store-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
+core-05/store-into-mut-param.cp	check	next	pass	E0603: this parameter takes ownership, but the value borrows `s`; pass a `.clone()`
 core-05/struct-lent-field-unused-after.cp	check	next	pass	
 core-05/struct-lent-field-unused-after.cp	run	canonical	pass	
 core-05/struct-lent-field-unused-after.cp	run	cpp	pass	
@@ -4064,27 +4068,27 @@ core-05/view-assigned-into-typed-var.cp	check	next	pass
 core-05/view-assigned-into-typed-var.cp	run	canonical	pass	
 core-05/view-assigned-into-typed-var.cp	run	engine	pass	
 core-05/view-assigned-into-typed-var.cp	run	interp	pass	
-core-05/view-blocks-write.cp	check	next	pass	E0602: `xs` is written here while `w`, which borrows it, is still used
-core-05/view-held-across-push.cp	check	next	pass	E0602: `a` is written here while `v`, which borrows it, is still used
-core-05/view-held-then-source-moved.cp	check	next	pass	E0602: `a` is moved here while `v`, which uses it, is still used
+core-05/view-blocks-write.cp	check	next	pass	E0602: `xs` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/view-held-across-push.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
+core-05/view-held-then-source-moved.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-05/view-take-keeps-a-read-lend.cp	check	next	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	canonical	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	engine	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	interp	pass	
 core-05/walk-body-cannot-touch-mut-source.cp	check	next	pass	E0602: `seen` is lent to `mark` for writing for the whole loop, and the loop body uses it
-core-05/walk-body-cannot-write-source.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `a` is lent to `each` for the whole loop, and the loop body writes it
+core-05/walk-body-cannot-write-source.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/walk-body-reads-source.cp	check	next	pass	
 core-05/walk-body-reads-source.cp	run	canonical	pass	
 core-05/walk-body-reads-source.cp	run	engine	pass	
 core-05/walk-body-reads-source.cp	run	interp	pass	
-core-05/windows-walk-lends-parent.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `a` is lent to `windows` for the whole loop, and the loop body writes it
+core-05/windows-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it cannot be written through; bind a `.clone()` to own a copy
 core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/yields-param-is-rejected.cp	check	next	pass	E0503: a parameter can't be `yields`; it is lent, `mut` or `var`, and only a fn's result yields
 core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	wrong-reject	check: program:8:7: E0606: `Box` does not implement `Add`
-core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	check	next	pass	
+core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	check	next	pass	E0302: expected `Meters`, found `Int`
 core-06/a-documented-decorator-is-accepted.cp	check	next	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	canonical	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	cpp	pass	
@@ -4108,18 +4112,18 @@ core-06/a-program-marks-its-own-derive.cp	run	canonical	pass
 core-06/a-program-marks-its-own-derive.cp	run	cpp	pass	
 core-06/a-program-marks-its-own-derive.cp	run	engine	pass	
 core-06/a-program-marks-its-own-derive.cp	run	interp	pass	
-core-06/a-second-fn-for-one-operator.cp	check	next	pass	
-core-06/a-second-operator-for-one-method-is-refused.cp	check	next	pass	
-core-06/alt-main-is-removed.cp	check	next	pass	
+core-06/a-second-fn-for-one-operator.cp	check	next	pass	E0702: a second fn marked `@operator("and")`
+core-06/a-second-operator-for-one-method-is-refused.cp	check	next	pass	E0202: a second declaration marked `@operator`
+core-06/alt-main-is-removed.cp	check	next	pass	E0503: `@alt(main)` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)
 core-06/alt-program-agrees.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/alt-program-finds-difference.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/an-unknown-decorator-is-rejected.cp	check	next	pass	
+core-06/an-unknown-decorator-is-rejected.cp	check	next	pass	E0107: unknown decorator `@akaa` = help: did you mean `@aka`?
 core-06/block-local-generator-keeps-its-captures.cp	check	next	unbuilt	check: program:6:5: slice: a nested fn with a `yields` or `lends` result
 core-06/block-local-generator-runs-as-far-as-pulled.cp	check	next	unbuilt	check: program:7:5: slice: a nested fn with a `yields` or `lends` result
 core-06/bound-method-as-sort-key.cp	check	next	wrong-reject	check: program:9:28: E0203: `key` is a method: call it with `()`
-core-06/brute-fn-is-removed.cp	check	next	pass	
-core-06/brute-main-is-removed.cp	check	next	pass	
-core-06/capture-uninitialized-at-call.cp	check	next	pass	
+core-06/brute-fn-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
+core-06/brute-main-is-removed.cp	check	next	pass	E0503: `@brute` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)` a 
+core-06/capture-uninitialized-at-call.cp	check	next	pass	E0205: `h` uses `k`, which is not set yet where `h` is called
 core-06/captured-fn-param-holds-each-callers-closure.cp	check	next	pass	
 core-06/captured-fn-param-holds-each-callers-closure.cp	run	canonical	pass	
 core-06/captured-fn-param-holds-each-callers-closure.cp	run	cpp	pass	
@@ -4137,9 +4141,9 @@ core-06/check-fn-moves-checked.cp	check	next	unbuilt	decls: program:5:1: slice: 
 core-06/check-fn-takes-no-parameters.cp	check	next	unbuilt	decls: program:5:1: slice: decorator `@check`
 core-06/check-multitest-reads-own-shape.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-06/check-read-output-type-argument.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-06/checker-is-removed.cp	check	next	pass	
+core-06/checker-is-removed.cp	check	next	pass	E0503: `@checker` was removed in CP Lang 0.3; write `@check` = help: `@check` marks the fn that judges an output
 core-06/closure-captures-a-generic-operator-param.cp	check	next	wrong-reject	check: program:6:25: E0606: `A` does not implement `FromOp`
-core-06/closure-mutates-iterated-var.cp	check	next	wrong-error	wanted E0602 on line 6, got: own: program:5:1: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
+core-06/closure-mutates-iterated-var.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 core-06/closure-reads-capture-at-call.cp	check	next	pass	
 core-06/closure-reads-capture-at-call.cp	run	canonical	pass	
 core-06/closure-reads-capture-at-call.cp	run	cpp	pass	
@@ -4181,8 +4185,8 @@ core-06/fn-hoists.cp	check	next	pass
 core-06/fn-hoists.cp	run	canonical	pass	
 core-06/fn-hoists.cp	run	engine	pass	
 core-06/fn-hoists.cp	run	interp	pass	
-core-06/fn-param-needs-type.cp	check	next	pass	
-core-06/fn-type-arity-mismatch.cp	check	next	pass	
+core-06/fn-param-needs-type.cp	check	next	pass	E0204: parameter `pre` needs a type
+core-06/fn-type-arity-mismatch.cp	check	next	pass	E0302: this function does not fit `(Int) -> Int`
 core-06/fn-value-fills-defaulted-trailing.cp	check	next	pass	
 core-06/fn-value-fills-defaulted-trailing.cp	run	canonical	pass	
 core-06/fn-value-fills-defaulted-trailing.cp	run	cpp	pass	
@@ -4202,7 +4206,7 @@ core-06/fn-value-fills-two-defaults.cp	check	next	pass
 core-06/fn-value-fills-two-defaults.cp	run	canonical	pass	
 core-06/fn-value-fills-two-defaults.cp	run	engine	pass	
 core-06/fn-value-fills-two-defaults.cp	run	interp	pass	
-core-06/fn-value-required-trailing-mismatch.cp	check	next	pass	
+core-06/fn-value-required-trailing-mismatch.cp	check	next	pass	E0302: this function does not fit `(Int) -> Int`
 core-06/fn-value-yes-in-map.cp	check	next	pass	
 core-06/fn-value-yes-in-map.cp	run	canonical	pass	
 core-06/fn-value-yes-in-map.cp	run	engine	pass	
@@ -4215,7 +4219,7 @@ core-06/for-filter-over-any-seq.cp	check	next	pass
 core-06/for-filter-over-any-seq.cp	run	canonical	pass	
 core-06/for-filter-over-any-seq.cp	run	engine	pass	
 core-06/for-filter-over-any-seq.cp	run	interp	pass	
-core-06/free-fn-called-as-method.cp	check	next	pass	
+core-06/free-fn-called-as-method.cp	check	next	pass	E0203: `Int` has no member `gcd` = help: `gcd` is a free fn, not a method: `gcd(x, 4)`
 core-06/function-types.cp	check	next	pass	
 core-06/function-types.cp	run	canonical	pass	
 core-06/function-types.cp	run	cpp	pass	
@@ -4253,7 +4257,7 @@ core-06/gen-range-value-draws-a-position.cp	run	cpp	pass
 core-06/gen-range-value-draws-a-position.cp	run	engine	pass	
 core-06/gen-range-value-draws-a-position.cp	run	interp	pass	
 core-06/gen-rooted-old-shape-fixes.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	
+core-06/gen-rooted-old-shape-names-variant.cp	check	next	pass	E0201: no `star` in scope, and not in the stdlib (yet) = help: declare it first: `let star = todo`
 core-06/gen-rooted-shape.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/gen-rooted-star.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/gen-str-of-alphabet.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
@@ -4269,7 +4273,7 @@ core-06/gen-tuple-and-array-draw-each-element.cp	run	cpp	pass
 core-06/gen-tuple-and-array-draw-each-element.cp	run	engine	pass	
 core-06/gen-tuple-and-array-draw-each-element.cp	run	interp	pass	
 core-06/gen-type-param-draws-what-it-was-written-as.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
-core-06/gen-with-no-type-to-take-is-an-error.cp	check	next	pass	
+core-06/gen-with-no-type-to-take-is-an-error.cp	check	next	pass	E0501: `gen()` has no type to draw: nothing says which type it is = help: write the type, `gen<Int>()`, or where it goes, `let x: Int = gen()`
 core-06/generator-body-labels-else.cp	check	next	pass	
 core-06/generator-body-labels-else.cp	run	canonical	pass	
 core-06/generator-body-labels-else.cp	run	cpp	pass	
@@ -4290,7 +4294,7 @@ core-06/generator-lockstep-via-list.cp	run	canonical	pass
 core-06/generator-lockstep-via-list.cp	run	cpp	pass	
 core-06/generator-lockstep-via-list.cp	run	engine	pass	
 core-06/generator-lockstep-via-list.cp	run	interp	pass	
-core-06/generator-no-zip.cp	check	next	pass	
+core-06/generator-no-zip.cp	check	next	pass	E0606: `Gen<Int>` does not implement `Positional`
 core-06/generator-steering-prune.cp	check	next	pass	
 core-06/generator-steering-prune.cp	run	canonical	pass	
 core-06/generator-steering-prune.cp	run	engine	pass	
@@ -4327,7 +4331,7 @@ core-06/get-no-parens.cp	run	canonical	pass
 core-06/get-no-parens.cp	run	cpp	pass	
 core-06/get-no-parens.cp	run	engine	pass	
 core-06/get-no-parens.cp	run	interp	pass	
-core-06/getter-called-with-parens.cp	check	next	pass	
+core-06/getter-called-with-parens.cp	check	next	pass	E0304: `Int` cannot be called
 core-06/interactor-rejects-a-wrong-answer.cp	check	next	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	canonical	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	cpp	pass	
@@ -4347,7 +4351,7 @@ core-06/lambda-annotated-params.cp	check	next	pass
 core-06/lambda-annotated-params.cp	run	canonical	pass	
 core-06/lambda-annotated-params.cp	run	engine	pass	
 core-06/lambda-annotated-params.cp	run	interp	pass	
-core-06/lambda-arity-past-tuple.cp	check	next	pass	
+core-06/lambda-arity-past-tuple.cp	check	next	pass	E0303: this lambda takes 3 parameters; the value it is passed has 2 parts
 core-06/lambda-nested-tuple-param.cp	check	next	pass	
 core-06/lambda-nested-tuple-param.cp	run	canonical	pass	
 core-06/lambda-nested-tuple-param.cp	run	cpp	pass	
@@ -4373,16 +4377,16 @@ core-06/laws-sample-leaves-a-run-unchanged.cp	check	next	pass
 core-06/laws-sample-leaves-a-run-unchanged.cp	run	canonical	pass	
 core-06/laws-sample-leaves-a-run-unchanged.cp	run	engine	pass	
 core-06/laws-sample-leaves-a-run-unchanged.cp	run	interp	pass	
-core-06/lint-declared-twice.cp	check	next	pass	
-core-06/lint-from-does-not-parse.cp	check	next	pass	
-core-06/lint-hole-from-does-not-use.cp	check	next	pass	
-core-06/lint-needs-from-and-to.cp	check	next	pass	
-core-06/lint-not-on-a-fn.cp	check	next	pass	
-core-06/lint-to-does-not-call-the-fn.cp	check	next	pass	
-core-06/lint-to-does-not-parse.cp	check	next	pass	
+core-06/lint-declared-twice.cp	check	next	pass	E0505: `@lint(by_hand)` declares the same `from` twice in this module = help: give each spelling of a lint its own `from`
+core-06/lint-from-does-not-parse.cp	check	next	pass	E0505: `from` of `@lint(square_by_hand)` is not one expression or statement, or a run of statements = help: write CP Lang code that parses on its own, such as `
+core-06/lint-hole-from-does-not-use.cp	check	next	pass	E0505: `holes:` of `@lint(first_by_hand)` names `n`, which neither `from` nor `also:` uses = help: list in `holes:` only names `from` or `also:` uses
+core-06/lint-needs-from-and-to.cp	check	next	pass	E0505: `@lint` takes a name, `from:` and `to:` = help: write `@lint(my_name, from: "x * x", to: "sq(x)")` (or `advice:` for `to`); `from` and `to` are plain str
+core-06/lint-not-on-a-fn.cp	check	next	pass	E0505: `@lint` decorates a fn = help: put it on the fn whose call the lint suggests
+core-06/lint-to-does-not-call-the-fn.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` does not call `sq` = help: a library lint suggests the fn it decorates, or drops a needless call of it
+core-06/lint-to-does-not-parse.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` is not one expression or statement, or a run of statements = help: write CP Lang code that parses on its own, such as `x 
 core-06/lint-to-drops-a-hole.cp	check	next	pass	E0505: `to` of `@lint(mul_by_hand)` drops `y`, which `from` matches = help: use every parameter `from` matches in `to`, so the fix keeps what the code computes
-core-06/lint-when-not-a-bound.cp	check	next	pass	
-core-06/list-has-no-indices.cp	check	next	pass	
+core-06/lint-when-not-a-bound.cp	check	next	pass	E0505: `when:` of `@lint(up_by_hand)` is not holes `from` uses compared with integers = help: write `when: "b >= 1"`: holes `from` uses, each compared with an i
+core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices`
 core-06/memo-array-jagged.cp	check	next	pass	
 core-06/memo-array-jagged.cp	run	canonical	pass	
 core-06/memo-array-jagged.cp	run	cpp	pass	
@@ -4415,23 +4419,23 @@ core-06/mut-param-marked-at-call.cp	run	canonical	pass
 core-06/mut-param-marked-at-call.cp	run	cpp	pass	
 core-06/mut-param-marked-at-call.cp	run	engine	pass	
 core-06/mut-param-marked-at-call.cp	run	interp	pass	
-core-06/mut-param-missing-marker.cp	check	next	pass	
-core-06/mut-param-of-let.cp	check	next	pass	
+core-06/mut-param-missing-marker.cp	check	next	pass	E0402: a `mut` parameter is marked `mut` at the call
+core-06/mut-param-of-let.cp	check	next	pass	E0403: `b` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-06/named-and-default-args.cp	check	next	pass	
 core-06/named-and-default-args.cp	run	canonical	pass	
 core-06/named-and-default-args.cp	run	cpp	pass	
 core-06/named-and-default-args.cp	run	engine	pass	
 core-06/named-and-default-args.cp	run	interp	pass	
-core-06/named-only-not-positional.cp	check	next	pass	
+core-06/named-only-not-positional.cp	check	next	pass	E0303: expected 3 arguments, found 3
 core-06/nested-generator-walks-restart.cp	check	next	pass	
 core-06/nested-generator-walks-restart.cp	run	canonical	pass	
 core-06/nested-generator-walks-restart.cp	run	engine	pass	
 core-06/nested-generator-walks-restart.cp	run	interp	pass	
-core-06/no-mut-fn-marker.cp	check	next	pass	
-core-06/no-overload-by-type.cp	check	next	pass	
+core-06/no-mut-fn-marker.cp	check	next	pass	E0102: expected an expression, found `fn`
+core-06/no-overload-by-type.cp	check	next	pass	E0702: `f` is already a fn; one name is one fn
 core-06/operator-is-fn.cp	check	next	wrong-reject	check: program:7:9: E0606: `Frac` does not implement `Add`
 core-06/operator-on-a-fn-for-a-trait-operator.cp	check	next	pass	E0505: `@operator("+")` on a fn, but a trait already gives `+` = help: `+` is its `@operator` trait's: impl that trait
-core-06/overloaded-fn-value-needs-a-fn-type.cp	check	next	pass	
+core-06/overloaded-fn-value-needs-a-fn-type.cp	check	next	pass	E0701: `area` names 2 fns: `area(r)`, `area(w, h)` = help: say which by the fn type it goes to: `let f: (Int, Int) -> Int = area`
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	check	next	pass	
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	run	canonical	pass	
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	run	cpp	pass	
@@ -4442,8 +4446,8 @@ core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	run	canonical	p
 core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	run	cpp	pass	
 core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	run	engine	pass	
 core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	run	interp	pass	
-core-06/overloads-by-label-set-labels-fitting-none-are-an-error.cp	check	next	pass	
-core-06/overloads-by-label-set-one-label-set-twice-clashes.cp	check	next	pass	
+core-06/overloads-by-label-set-labels-fitting-none-are-an-error.cp	check	next	pass	E0310: no `fn pick` takes `by:` and `cmp:`
+core-06/overloads-by-label-set-one-label-set-twice-clashes.cp	check	next	pass	E0702: `pick` is already a fn; one name is one fn
 core-06/overloads-by-label-set-pick-the-fitting-fn.cp	check	next	pass	
 core-06/overloads-by-label-set-pick-the-fitting-fn.cp	run	canonical	pass	
 core-06/overloads-by-label-set-pick-the-fitting-fn.cp	run	cpp	pass	
@@ -4454,9 +4458,9 @@ core-06/overloads-by-positional-count-take-both-spellings.cp	run	canonical	pass
 core-06/overloads-by-positional-count-take-both-spellings.cp	run	cpp	pass	
 core-06/overloads-by-positional-count-take-both-spellings.cp	run	engine	pass	
 core-06/overloads-by-positional-count-take-both-spellings.cp	run	interp	pass	
-core-06/overloads-by-positional-count-that-meet-clash.cp	check	next	pass	
-core-06/overloads-of-a-name-in-one-program-clash-by-count.cp	check	next	pass	
-core-06/overloads-of-a-struct-new-that-meet-clash.cp	check	next	pass	
+core-06/overloads-by-positional-count-that-meet-clash.cp	check	next	pass	E0702: `p` is already a fn; one name is one fn
+core-06/overloads-of-a-name-in-one-program-clash-by-count.cp	check	next	pass	E0702: `gen` is already a fn; one name is one fn
+core-06/overloads-of-a-struct-new-that-meet-clash.cp	check	next	pass	E0702: `new` is already a fn; one name is one fn
 core-06/pattern-params.cp	check	next	wrong-reject	check: program:3:35: E0201: no `a` in scope
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	check	next	pass	
 core-06/program-fn-shadows-each-std-form-of-its-name.cp	run	canonical	pass	
@@ -4470,15 +4474,15 @@ core-06/rb1-q41-generator-sum.cp	check	next	pass
 core-06/rb1-q41-generator-sum.cp	run	canonical	pass	
 core-06/rb1-q41-generator-sum.cp	run	engine	pass	
 core-06/rb1-q41-generator-sum.cp	run	interp	pass	
-core-06/reject-guards-a-library-default.cp	check	next	pass	
-core-06/reject-inherited-by-a-generic-fn.cp	check	next	pass	
+core-06/reject-guards-a-library-default.cp	check	next	pass	E0303: a `Str`'s width is its own question: pass `by:`
+core-06/reject-inherited-by-a-generic-fn.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
 core-06/reject-inherited-decided-per-call.cp	check	next	pass	
 core-06/reject-inherited-decided-per-call.cp	run	canonical	pass	
 core-06/reject-inherited-decided-per-call.cp	run	cpp	pass	
 core-06/reject-inherited-decided-per-call.cp	run	engine	pass	
 core-06/reject-inherited-decided-per-call.cp	run	interp	pass	
-core-06/reject-inherited-through-two-generic-fns.cp	check	next	pass	
-core-06/reject-needs-a-default.cp	check	next	pass	
+core-06/reject-inherited-through-two-generic-fns.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
+core-06/reject-needs-a-default.cp	check	next	pass	E0505: `@reject` guards a parameter's default, and this one has none
 core-06/reject-when-names-type-parameters.cp	check	next	pass	E0505: `@reject` takes `when: T = Type`, each `T` a type parameter of the fn, joined by `and`
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	check	next	pass	
 core-06/returned-closure-copies-a-local-closure.cp	check	next	pass	
@@ -4490,7 +4494,7 @@ core-06/returned-closure-copies-an-int-parameter.cp	run	canonical	pass
 core-06/returned-closure-copies-an-int-parameter.cp	run	cpp	pass	
 core-06/returned-closure-copies-an-int-parameter.cp	run	engine	pass	
 core-06/returned-closure-copies-an-int-parameter.cp	run	interp	pass	
-core-06/shared-let-is-not-per-case-state.cp	check	next	pass	
+core-06/shared-let-is-not-per-case-state.cp	check	next	pass	E0401: `seen` is bound by `let` and cannot be assigned; declare it with `var`
 core-06/shared-state-above-multitest-carries-over.cp	check	next	pass	
 core-06/shared-state-above-multitest-carries-over.cp	run	canonical	pass	
 core-06/shared-state-above-multitest-carries-over.cp	run	engine	pass	
@@ -4550,7 +4554,7 @@ core-06/two-closures-share-var.cp	run	canonical	pass
 core-06/two-closures-share-var.cp	run	cpp	pass	
 core-06/two-closures-share-var.cp	run	engine	pass	
 core-06/two-closures-share-var.cp	run	interp	pass	
-core-06/unknown-arg-name.cp	check	next	pass	
+core-06/unknown-arg-name.cp	check	next	pass	E0310: no `fn f` takes `y:`
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	check	next	pass	
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	run	canonical	pass	
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	run	cpp	pass	

@@ -263,10 +263,12 @@ impl<'a> Moves<'a> {
         for x in subs {
             self.take(x);
         }
-        let ms = match &e.kind {
-            EK::Call(t, ..) => modes(self.b, t),
-            EK::Intr(i, args, _) => intr_modes(*i, args.len()),
-            _ => Vec::new(),
+        let ms = if let EK::Call(t, ..) = &e.kind {
+            modes(self.b, t)
+        } else if let EK::Intr(i, args, _) = &e.kind {
+            intr_modes(*i, args.len())
+        } else {
+            Vec::new()
         };
         for (k, a) in args.iter().enumerate() {
             if let (Arg::Value(x), Some(Mode::Own)) = (a, ms.get(k)) {

@@ -66,8 +66,9 @@ pub(super) struct Keep<'a> {
     near: u32,
     /// Writes to sources of lent values, by the value, not yet followed by its use.
     pending: BTreeMap<Var, Vec<live::Wrote>>,
-    /// What the walks around this point lend for their whole body.
-    walks: Vec<Vec<crate::check::conflicts::Pl>>,
+    /// What the walks around this point lend for their whole body, and whether each is a
+    /// lender's cell rather than a loop.
+    walks: Vec<(Vec<crate::check::conflicts::Pl>, bool)>,
     /// The places each lent value views, where its making shows them.
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
     /// How often each variable is named or bound in the body.
@@ -205,8 +206,8 @@ impl<'a> Keep<'a> {
                     self.from.insert(v, srcs);
                 }
                 let walked = self.lent_by(&(0..args.len()).collect(), args);
-                let walked = self.walked(&walked, args);
-                self.walks.push(walked);
+                let walked = self.walked(&walked, *lend, args);
+                self.walks.push((walked, *lend));
                 let scoped = self.scoped(&[body]);
                 self.turns(&scoped, |k| k.inner(body));
                 self.walks.pop();

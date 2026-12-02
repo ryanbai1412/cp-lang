@@ -76,7 +76,13 @@ fn modes(b: &Bodies, t: &Target<Ty>) -> Vec<Mode> {
 /// How an intrinsic takes each of its `n` arguments: it owns those it stores (R05.2.2).
 fn intr_modes(i: cpl_next_ty::intr::Intr, n: usize) -> Vec<Mode> {
     (0..n)
-        .map(|k| if i.keeps().contains(&k) { Mode::Own } else { Mode::Read })
+        .map(|k| {
+            if i.keeps().contains(&k) {
+                Mode::Own
+            } else {
+                Mode::Read
+            }
+        })
         .collect()
 }
 
