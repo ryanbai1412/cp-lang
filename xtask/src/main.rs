@@ -18,6 +18,7 @@ mod metrics;
 mod req;
 mod rules;
 mod runbin;
+mod signals;
 mod skill;
 mod suites;
 mod surface;
@@ -45,6 +46,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   land                                 rebase on origin/main, arch --base origin/main, push
   req [--list]                         requirements and use cases: shape check and summary
   run ARGS                             build cpl-next from this checkout, then run it on ARGS
+  signals [KIND]                       what the debugging tools can be asked, as JSON lines:
+                                       commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
   step start|exit STEP                 open a step, or close it once its exit check passes
                                        (plan/next/steps.tsv)
@@ -69,6 +72,7 @@ fn main() -> ExitCode {
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
         Some("run") => runbin::main(&root, rest),
+        Some("signals") => signals::main(&root, rest),
         Some("exit") => exit::main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),

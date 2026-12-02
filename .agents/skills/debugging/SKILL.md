@@ -36,6 +36,9 @@ rerun a suspicious row alone before calling it flaky.
 
 ## Topics and filters
 
+`cargo xtask signals [KIND]` lists, as JSON lines, every command, topic, event kind (with the
+line that emits it), query, IR stage, `cpl-next` flag and output schema.
+
 `--log TOPIC[=LEVEL][@ITEM],...`, repeatable. Topics: query, parse, decls, unify, impls, check,
 own, lower, link, opt, emit, run, diag, or `all`. Levels: info, debug (default), trace. `ITEM`
 is a glob (`*`) over item names. An unknown topic or level exits listing both.
