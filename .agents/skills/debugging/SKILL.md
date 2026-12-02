@@ -124,7 +124,7 @@ instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME 
 `cpl-why/1`: the case's expectation, each listed and last-run row with its `cause` and `fix`,
 and a `rerun` of the case alone (`ms`, `exit`, each diagnostic's `code`, `line` and the
 compiler `origin` that made it, `output_ok` for a case that expects output), then `next`
-commands. A listed row passes but the rerun fails, or the reverse: the row is stale or flaky.
+commands; a rerun diagnostic the expectation doesn't name adds the `reduce` and `bisect` for it. A listed row passes but the rerun fails, or the reverse: the row is stale or flaky.
 `last_run` is the identity of the run its last-run rows came from; `last_run_stale` true means
 that run was built from other sources than the checkout's, so rerun before trusting them.
 

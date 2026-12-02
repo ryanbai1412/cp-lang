@@ -45,8 +45,9 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     let last_id = crate::ident::read(&root.join("target/cpl-next"));
     let now = crate::build_id::of(root, crate::HARNESS);
     let last_stale = crate::ident::stale(&last_id, &now, "cargo xtask cases --changed");
-    let (id_line, rerun) = rerun(bin, path, &text);
+    let (id_line, rerun, code) = rerun(bin, path, &text);
     let mut failing = false;
+    let mut passed = false;
     let rows: Vec<String> = [("listed", &listed), ("last_run", &last)]
         .into_iter()
         .flat_map(|(from, rows): (&str, &Rows)| {
@@ -55,6 +56,7 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
         })
         .map(|(from, k, r)| {
             failing |= from == "listed" && r.verdict != "pass";
+            passed |= from == "listed" && r.verdict == "pass";
             let s = Seen { stage: &k.stage, verdict: &r.verdict, note: &r.note, origin: "" };
             let (cause, fix) = cause_of(&s).map_or(("null".into(), "null".into()), |c| {
                 (quote(c.id), quote(c.fix))
@@ -77,11 +79,13 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     let first = text.lines().next().unwrap_or("");
     let first = first.trim_start_matches("//").trim();
     let expect = first.strip_prefix("expect:").unwrap_or(first).trim();
-    let next = [
+    let good = passed.then(|| listed_at(root)).flatten();
+    let mut next = vec![
         format!("cargo xtask run {rel} --check --log diag,unify,impls=trace"),
         format!("cargo xtask dump {rel} --item '*' --diff"),
-    ]
-    .map(|n| quote(&n));
+    ];
+    next.extend(finding_next(&rel, expect, code.as_deref(), good.as_deref()));
+    let next: Vec<String> = next.iter().map(|n| quote(n)).collect();
     let out = format!(
         "{id_line}\n{{\"schema\":\"cpl-why/1\",\"case\":{},\"file\":{},\"expect\":{},\"rows\":[{}],\"last_run\":{last_id},\"last_run_stale\":{},\"rerun\":{rerun},\"next\":[{}]}}\n",
         quote(id),
@@ -96,7 +100,33 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
 
 /// The rerun's identity line, and the rerun as JSON: wall time, exit code, its diagnostics
 /// and, for a case that expects output, whether the output matched.
-fn rerun(bin: &Path, path: &Path, text: &str) -> (String, String) {
+/// For a rerun whose first diagnostic the expectation doesn't name: the reduce command that
+/// keeps it, and, when the listed rows passed at commit `good`, the bisect that finds the break.
+fn finding_next(rel: &str, expect: &str, code: Option<&str>, good: Option<&str>) -> Vec<String> {
+    let Some(code) = code.filter(|c| !expect.contains(c)) else {
+        return Vec::new();
+    };
+    let mut next = vec![format!("cargo xtask reduce {rel} --has {code}")];
+    if let Some(good) = good {
+        next.push(format!(
+            "cargo xtask bisect {rel} --good {good} --has {code}"
+        ));
+    }
+    next
+}
+
+/// The commit that last wrote `tests/status.tsv`, where its passing rows held.
+fn listed_at(root: &Path) -> Option<String> {
+    let out = std::process::Command::new("git")
+        .args(["log", "-1", "--format=%h", "--", "tests/status.tsv"])
+        .current_dir(root)
+        .output()
+        .ok()?;
+    let sha = String::from_utf8(out.stdout).ok()?.trim().to_string();
+    (out.status.success() && !sha.is_empty()).then_some(sha)
+}
+
+fn rerun(bin: &Path, path: &Path, text: &str) -> (String, String, Option<String>) {
     let input = header_input(text);
     let check = run(
         bin,
@@ -130,6 +160,9 @@ fn rerun(bin: &Path, path: &Path, text: &str) -> (String, String) {
             )
         })
         .collect();
+    let first_code = (check.stdout.lines())
+        .filter_map(|l| cpl_json::parse(l).ok())
+        .find_map(|d| d.get("code").and_then(|v| v.as_str()).map(str::to_string));
     let output = match parse_header(text) {
         Ok(Expect::OkOutput(want)) if check.code == Some(0) => {
             let ran = run(bin, &[path.as_os_str()], &input);
@@ -151,7 +184,7 @@ fn rerun(bin: &Path, path: &Path, text: &str) -> (String, String) {
         diags[..shown].join(","),
         diags.len() - shown
     );
-    (id, rerun)
+    (id, rerun, first_code)
 }
 
 struct Ran {
@@ -222,5 +255,26 @@ mod tests {
             "no case id holds `no-such-case-anywhere`"
         );
         assert!(msg("core-01/").contains("cases match `core-01/`: core-01/"));
+    }
+
+    #[test]
+    fn a_diagnostic_the_expectation_does_not_name_points_at_reduce_and_bisect() {
+        let next = finding_next("a.cp", "output 2", Some("E0606"), Some("abc123"));
+        assert_eq!(
+            next,
+            [
+                "cargo xtask reduce a.cp --has E0606",
+                "cargo xtask bisect a.cp --good abc123 --has E0606"
+            ]
+        );
+        assert_eq!(
+            finding_next("a.cp", "error E0606", Some("E0606"), Some("x")),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            finding_next("a.cp", "output 2", None, Some("x")),
+            Vec::<String>::new()
+        );
+        assert_eq!(finding_next("a.cp", "output 2", Some("E1"), None).len(), 1);
     }
 }

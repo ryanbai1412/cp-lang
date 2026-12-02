@@ -310,7 +310,9 @@ fail a case instead of passing.
   first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
   that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range
   skips left open (built: `xtask/src/bisect.rs`, `cpl-cases shows`). Not yet: `--stage-limit N`
-  to stop lowering/opt after the N-th transform (opt-bisect-limit), and `why` calling it.
+  to stop lowering/opt after the N-th transform (opt-bisect-limit). `why` names the reduce
+  command for a rerun diagnostic its expectation doesn't name, and the bisect from the commit
+  that last wrote `tests/status.tsv` when the listed rows passed.
 
 ## 7. Budgets (fast signals)
 
