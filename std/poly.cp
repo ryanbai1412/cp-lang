@@ -512,7 +512,9 @@ fn numer_on_tree<P>(nodes: List<List<Mod<P>>>, c: List<Mod<P>>, n: Int) -> List<
         for k in 0..l.len: s[k] += l[k]
         for k in 0..r.len: s[k] += r[k]
         num[i] = s
-    num[1]
+    var out: List<Mod<P>> = []
+    swap(mut out, mut num[1])
+    out
 
 fn poly_add<P>(a: List<Mod<P>>, b: List<Mod<P>>, sign: Mod<P>) -> List<Mod<P>>:
     var out = List.filled(max(a.len, b.len), Mod<P>(0))
@@ -905,7 +907,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
         let (n, m) = (c.len, b.len)
         if m == 0 or n < m: return Poly([])
         let full = (self * Poly([b.c[m - 1 - j] for j in 0..m])).c
-        Poly([full[m - 1 + i] for i in 0..n - m + 1])
+        Poly([full[m - 1 + i].clone() for i in 0..n - m + 1])
 
     /// Truncate or zero-pad to exactly `n` coefficients (mod `x^n`).
     ///
@@ -928,7 +930,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
         var g = Poly([T.one / self.at(0)])
         while g.len < n:
             let m = min(2 * g.len, n)
-            g = (g * (Poly<T>.from_int(2) - self.truncated(m) * g)).truncated(m)
+            g = (g * (Poly<T>.from_int(2) - self.truncated(m) * g)).truncated(m).clone()
         g
 
     /// The formal logarithm mod `x^n` (`self[0] == 1`), as the free `log`.
@@ -1014,7 +1016,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     pub fn shift(self, c: T) -> Poly<T> where T: One + Zero + Add + Mul + Sub + Clone:
         var pw = [Poly([c, T.one])]
         while (1 << pw.len) < self.len: pw.push(pw.last! * pw.last!)
-        self.shift_split(pw).truncated(self.len)
+        self.shift_split(pw).truncated(self.len).clone()
 
     fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Zero + One + Add + Mul + Sub + Clone:
         let n = self.len
@@ -1063,13 +1065,13 @@ impl<T: Div + Add + Sub + Mul + Eq + One + Zero + FromInt + Clone> Div for Poly<
         if min(db, k) > 32 and T.one / lead * lead == T.one:
             let ra = Poly([a.c[da - i] for i in 0..k])
             let rb = Poly([b.c[db - i] for i in 0..min(k, db + 1)])
-            let q = (ra * rb.inv(k)).truncated(k)
+            let q = (ra * rb.inv(k)).truncated(k).clone()
             return Poly([q.c[k - 1 - i] for i in 0..k])
         var r = a.c.clone()
         var q = List.filled(da - db + 1, T.zero)
         for i in (0..=da - db).rev:
             let f = r[i + db] / b.c[db]
-            q[i] = f
+            q[i] = f.clone()
             for j in 0..=db: r[i + j] -= f * b.c[j]
         Poly(q)
 
