@@ -200,9 +200,123 @@ pub fn grid_errors(testing: &str, checks_text: &str) -> Vec<String> {
     out
 }
 
+/// Where a check's `run` reaches tests: `cargo xtask test --all`'s crates, or a nextest run's
+/// `-p` packages. A run is `&&`-joined commands; `None` when none is a test runner.
+fn reach(run: &str) -> Result<Option<Vec<Vec<String>>>, String> {
+    let mut out = Vec::new();
+    for part in run.split("&&").map(str::trim) {
+        if part == "cargo xtask test --all" {
+            out.push(Vec::new());
+        } else if let Some(rest) = part.strip_prefix("cargo nextest run ") {
+            let words: Vec<&str> = rest.split_whitespace().collect();
+            let packages = (words.windows(2))
+                .filter(|w| w[0] == "-p")
+                .map(|w| w[1].to_string())
+                .collect();
+            out.push(packages);
+        } else if part.starts_with("cargo xtask test") || part.starts_with("cargo test") {
+            return Err(format!("`{part}` is no test command arch reads"));
+        }
+    }
+    Ok((!out.is_empty()).then_some(out))
+}
+
+/// Every `#[test]` fn under `crates/` and `xtask/`: its name and the crates that define one.
+fn test_fns(root: &Path) -> BTreeMap<String, BTreeSet<String>> {
+    fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() && p.file_name().is_some_and(|n| n != "target") {
+                walk(&p, out);
+            } else if p.extension().is_some_and(|x| x == "rs") {
+                out.push(p);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    walk(&root.join("crates"), &mut files);
+    walk(&root.join("xtask"), &mut files);
+    let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for f in files {
+        let rel = f
+            .strip_prefix(root)
+            .unwrap_or(&f)
+            .to_string_lossy()
+            .into_owned();
+        let krate = match rel.strip_prefix("crates/") {
+            Some(r) => r.split('/').next().unwrap_or("").to_string(),
+            None => "xtask".to_string(),
+        };
+        let text = std::fs::read_to_string(&f).unwrap_or_default();
+        let mut test = false;
+        for line in text.lines().map(str::trim) {
+            if let Some(name) = line.strip_prefix("fn ").filter(|_| test) {
+                let name = name.split(['(', '<']).next().unwrap_or("");
+                out.entry(name.into()).or_default().insert(krate.clone());
+            }
+            if !line.is_empty() && !line.starts_with("#[") && !line.starts_with("//") {
+                test = false;
+            }
+            test |= line == "#[test]";
+        }
+    }
+    out
+}
+
+/// A built check whose `run` runs tests names them in `tests`, each a `#[test]` fn in a crate
+/// `run` reaches (with suites::unrun, which holds that the check's tier runs `run`): so a
+/// check can't claim tests nothing runs.
+pub fn run_errors(checks_text: &str, found: &BTreeMap<String, BTreeSet<String>>) -> Vec<String> {
+    let mut out = Vec::new();
+    for c in checks(checks_text) {
+        let id = field(&c, "id").unwrap_or("?");
+        let (Some(run), Some("true")) = (field(&c, "run"), field(&c, "built")) else {
+            continue;
+        };
+        let named = cited(field(&c, "tests").unwrap_or(""));
+        let reached = match reach(run) {
+            Err(e) => {
+                out.push(format!("{CHECKS}: {id}: {e}"));
+                continue;
+            }
+            Ok(None) if !named.is_empty() => {
+                out.push(format!(
+                    "{CHECKS}: {id}: names tests, but `{run}` runs none"
+                ));
+                continue;
+            }
+            Ok(None) => continue,
+            Ok(Some(r)) => r,
+        };
+        if named.is_empty() {
+            out.push(format!(
+                "{CHECKS}: {id}: `{run}` runs tests; name the check's in `tests`"
+            ));
+        }
+        let reaches = |k: &str| {
+            (reached.iter()).any(|ps| match ps.is_empty() {
+                true => crate::check::all_tested(k),
+                false => ps.iter().any(|p| p == k),
+            })
+        };
+        for t in named {
+            match found.get(&t) {
+                None => out.push(format!("{CHECKS}: {id}: `{t}` is no #[test] fn")),
+                Some(ks) if !ks.iter().any(|k| reaches(k)) => out.push(format!(
+                    "{CHECKS}: {id}: `{t}` is in {}, which `{run}` doesn't test",
+                    ks.iter().cloned().collect::<Vec<_>>().join(", ")
+                )),
+                Some(_) => {}
+            }
+        }
+    }
+    out
+}
+
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let mut out = errors(&read(CHECKS), &read(REQUIREMENTS), &read(AGENTS));
+    out.extend(run_errors(&read(CHECKS), &test_fns(root)));
     out.extend(grid_errors(&read(TESTING), &read(CHECKS)));
     out.extend(unproven(
         &read(CHECKS),
@@ -241,6 +355,35 @@ mod tests {
     use super::*;
 
     const CHECKS_OK: &str = "[[check]]\nid = \"a.b\"\nstep = \"p1.3\"\ntier = \"commit\"\noracle = \"x\"\nbuilt = true\n";
+
+    #[test]
+    fn a_check_names_tests_its_run_reaches() {
+        let found: BTreeMap<String, BTreeSet<String>> =
+            [("in_lib", "cpl-cases"), ("in_bin", "cpl-cases-bin")]
+                .into_iter()
+                .map(|(t, k)| (t.to_string(), BTreeSet::from([k.to_string()])))
+                .collect();
+        let check = |run: &str, tests: &str| {
+            let t = format!("{CHECKS_OK}run = \"{run}\"\ntests = \"{tests}\"\n");
+            run_errors(&t, &found)
+        };
+        assert_eq!(
+            check("cargo xtask test --all", "in_lib"),
+            Vec::<String>::new()
+        );
+        let both = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-cases-bin";
+        assert_eq!(check(both, "in_lib, in_bin"), Vec::<String>::new());
+        let errs =
+            |e: Vec<String>, has: &str| assert!(e.iter().any(|m| m.contains(has)), "{has}: {e:?}");
+        errs(check("cargo xtask test --all", "in_bin"), "doesn't test");
+        errs(check("cargo xtask test --all", "gone"), "no #[test] fn");
+        errs(check("cargo xtask test --all", ""), "name the check's");
+        errs(
+            check("cargo xtask test --all, kind(bin)", "in_bin"),
+            "no test command",
+        );
+        errs(check("cargo xtask arch", "in_lib"), "runs none");
+    }
 
     #[test]
     fn every_cited_check_exists_and_every_rule_names_one() {

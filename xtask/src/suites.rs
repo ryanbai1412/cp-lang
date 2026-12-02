@@ -247,7 +247,7 @@ pub fn unrun(checks: &str, runners: &Runners) -> Vec<String> {
             continue;
         }
         let text = fold(runner);
-        for cmd in run.split(", ").filter(|r| !text.contains(&fold(r))) {
+        for cmd in (run.split("&&").map(str::trim)).filter(|r| !text.contains(&fold(r))) {
             out.push(format!(
                 "{}: check {id} is tier {tier} but {name} never runs `{cmd}`; run it there, or give its true tier or `built = false` (suite.declared)",
                 crate::links::CHECKS
@@ -404,7 +404,7 @@ mod tests {
                 Some("cargo nextest run -p a -p b"),
             ),
             check("lost", "blocking", true, Some("cargo xtask gone")),
-            check("half", "nightly", true, Some("x --one, x --two")),
+            check("half", "nightly", true, Some("x --one && x --two")),
             check("bare", "nightly", true, None),
             check("unbuilt", "blocking", false, None),
             check("by-hand", "local", true, Some("anything")),

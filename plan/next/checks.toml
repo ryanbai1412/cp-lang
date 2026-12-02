@@ -5,9 +5,12 @@
 #
 #   tier    commit (hook, seconds) | blocking (CI, < 10 min) | nightly (ledger row on failure, D11)
 #           | exit (`cargo xtask step exit`) | local (run by hand)
-#   run     a built check's command, as its tier's runner spells it (", " between several):
+#   run     a built check's command, as its tier's runner spells it (" && " between several):
 #           `.githooks/pre-commit`, ci.yml, nightly.yml or xtask/src/exit.rs must contain each;
 #           `cargo xtask arch` fails a built check whose runner never runs it (check suite.declared)
+#   tests   the #[test] fns a test-runner `run` (`cargo xtask test --all`, `cargo nextest run
+#           -p ..`) must reach; required for such a run, and arch fails a name that is no test
+#           or sits in a crate `run` doesn't test (xtask/src/links.rs run_errors)
 #   oracle  what counts as correct, in one line
 #   step    the migration.md step that builds it
 
@@ -426,6 +429,7 @@ oracle = "checking std on the new pipeline gives zero diagnostics"
 # cpl-cases-bin's tests/std_clean.rs, run with the crate's tests on every push.
 built = true
 run = "cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "std_checks_with_no_diagnostics"
 step = "p1.5a"
 
 [[check]]
@@ -436,6 +440,7 @@ oracle = "each seeded-invalid IR fixture is rejected by exactly the verifier rul
 # fixture match has no wildcard, so a new verify::Rule needs its fixture to compile.
 built = true
 run = "cargo xtask test --all"
+tests = "each_seeded_invalid_fixture_breaks_exactly_its_rule"
 step = "p1.6"
 
 [[check]]
@@ -997,6 +1002,7 @@ oracle = "the reducer's output still satisfies its predicate and is no larger; b
 # a_pass_the_limit_refuses_leaves_the_fn_as_it_was (bisect --opt over --opt-limit).
 built = true
 run = "cargo xtask test --all"
+tests = "the_result_keeps_its_predicate_and_drops_the_rest, an_expression_shrinks_to_the_operand_that_keeps_the_predicate, bisect_names_a_planted_breaking_commit, a_commit_that_does_not_build_is_skipped_and_can_leave_a_range, the_first_breaking_transform_is_found_in_a_log_of_runs, a_pass_the_limit_refuses_leaves_the_fn_as_it_was"
 
 [[check]]
 id = "signals.agent"
@@ -1013,7 +1019,8 @@ oracle = "a planted slow query is the first `perf` row and a gained row the firs
 # Built: perf.rs a_planted_slow_key_ranks_first, perfdiff.rs a_row_that_got_slower_comes_first,
 # cpl-next tests/census.rs (the planted clone). Unit level: a real two-build diff is too slow here.
 built = true
-run = "cargo xtask test --all, kind(bin)"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+tests = "a_planted_slow_key_ranks_first, a_row_that_got_slower_comes_first_and_escapes_read_back, the_census_counts_a_copy_a_bounds_check_and_an_allocation"
 
 [[check]]
 id = "signals.health"
@@ -1025,6 +1032,7 @@ oracle = "a planted flaky case lands in the flake ledger; a planted unexercised 
 # coverage is signals.code-coverage.
 built = true
 run = "cargo xtask test --all"
+tests = "a_planted_flaky_case_and_a_near_case_are_listed"
 
 [[check]]
 id = "signals.code-coverage"
@@ -1046,3 +1054,4 @@ oracle = "every error case pins a message; `xtask diags` lists a planted unprodu
 # a_code_no_case_pins_comes_first. Related-place labels are not pinned yet (case.diag-text).
 built = true
 run = "cargo xtask test --all"
+tests = "a_code_no_case_pins_comes_first"
