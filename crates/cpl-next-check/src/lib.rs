@@ -26,6 +26,7 @@ mod assign;
 mod call;
 mod cases;
 mod counted;
+mod decided;
 mod defaults;
 mod domain;
 mod show;
@@ -803,6 +804,7 @@ struct Body {
     /// The `Indexed` read each receiver type takes, by the type and the count of domain rows
     /// then (rows are only added): every `s[i]` of one type asks the same.
     index_reads: std::cell::RefCell<HashMap<(Ty, usize), Option<decls::Member>>>,
+    decided: decided::Decided,
 }
 
 /// The fns' sets and the globals' sets a body gave members, each with the member it gave.
@@ -831,6 +833,7 @@ impl Body {
             adds: (HashMap::new(), HashMap::new()),
             impl_memo: decls::ImplMemo::default(),
             index_reads: Default::default(),
+            decided: Default::default(),
             doms,
             types: HashMap::new(),
             block_doms: Vec::new(),
@@ -1393,6 +1396,7 @@ impl<'a> Checker<'a> {
             }
             main_out.push(TStmt::Cases(count, body));
         }
+        cx.report_decided(&cx.globals.clone());
         cx.own_global_sets();
         cx.settle_records();
         cx.settle_globals();
@@ -1623,6 +1627,7 @@ impl<'a> Infer<'a> {
             .collect();
         *self.as_body.borrow_mut() = AsBody { doms };
         self.zonk_expr(&mut tf.body);
+        self.report_decided(&tf.locals);
         for l in &mut tf.locals {
             l.ty = self.zonk(&l.ty);
         }

@@ -505,7 +505,9 @@ impl<'a> Infer<'a> {
         if self.b.rhs_extent.take_if(|x| *x == at).is_some() {
             return self.extent(e, want);
         }
+        self.deciding(e);
         let v = self.expr_as_typed(e, want);
+        self.decided();
         match self.shallow(&v.ty) {
             have if have.is_int_range()
                 && want.map(|w| self.shallow(w)).as_ref() != Some(&have) =>

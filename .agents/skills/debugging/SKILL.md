@@ -47,6 +47,14 @@ so `--log query=trace@std.list.*` selects one module's queries.
 **Which impl a type took.** `--log 'impls=trace@*Ord'` prints each impl search (`impls.asked`, item
 the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `bounds` or `outranked`.
 
+**Which overload a call took.** `--log 'decls=trace@NAME'` prints a `decls.overload` event per
+call of fn NAME with more than one form and, nested, a `decls.form` per form with `why`: `chosen`,
+`later` (an earlier form fit), `required`, `label` or `count`.
+
+**Which use decided a local's type.** `--log 'check=debug@FN'` prints a `check.local` event for
+each local of FN (`main` for the top level) bound with an open type (`var q = []`): its final `ty`
+and `by`, the statement whose check solved it.
+
 **Which fns a run called.** `--log run=trace@NAME` prints a `run.call` event (`depth`) for
 each call of fn NAME on the engine, each nested in the call that made it. Fns are named as
 `dump` labels them (`push<Int>`, `f#ctx0`), so `@push*` matches every instance; `run=trace` alone

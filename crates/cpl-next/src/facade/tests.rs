@@ -224,3 +224,31 @@ fn g(a: Int; by: Int) -> Int = a * by\nprint(g(1, 2))\n";
         ]
     );
 }
+
+/// Inference is traced: each local bound with an open type names the type it got and the
+/// use that decided it, at the top level and in a fn (signals.md 4.2).
+#[test]
+fn inferred_local_names_the_use_that_decided_it() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_next_base::log::Topic::Check));
+    let src = "var q = []\nq.push((1, 0))\nfn go(n: Int) -> Int:\n    var best = []\n    \
+best.push(n * 2)\n    let s = best[0] + 1\n    s\nprint(go(2), q.len)\n";
+    let s = Session::logged(
+        Snapshot::new(World::Closed).with_file("p.cp", src),
+        keep.clone(),
+    );
+    let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+    assert_eq!(out.ok().as_deref(), Some("5 1\n"));
+    let k = keep.0.lock().unwrap();
+    let mut mine: Vec<&str> = (k.0.iter())
+        .filter(|l| l.starts_with("main ") || l.starts_with("go "))
+        .map(|l| l.as_str())
+        .collect();
+    mine.sort_unstable();
+    assert_eq!(
+        mine,
+        [
+            "go local name=best ty=List<Int> by=best.push(n * 2)",
+            "main local name=q ty=List<Tuple2<Int, Int>> by=q.push((1, 0))",
+        ]
+    );
+}

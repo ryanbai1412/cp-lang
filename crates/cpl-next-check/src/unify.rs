@@ -448,6 +448,7 @@ impl<'a> Infer<'a> {
                 if ok {
                     self.own_var(*x);
                     self.b.tys[*x] = Some(bv);
+                    self.solved(*x);
                 }
                 ok
             }
@@ -456,6 +457,7 @@ impl<'a> Infer<'a> {
                 if ok {
                     self.own_var(*y);
                     self.b.tys[*y] = Some(av);
+                    self.solved(*y);
                 }
                 ok
             }

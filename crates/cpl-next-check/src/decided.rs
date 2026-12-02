@@ -1,0 +1,124 @@
+//! Which use decided each local's type, as `log` events (signals.md 4.2): `check=debug@FN`
+//! shows `check.local` for each local of FN whose type was inferred, with the type and the
+//! expression whose check solved it (`by`). Recorded only while that log is on.
+
+use super::*;
+use cpl_next_base::log::{Level, Topic};
+use std::collections::BTreeMap;
+
+/// The outermost expression being checked, and the one that solved each type variable: a
+/// statement's whole expression says more than the literal inside it that met the type.
+#[derive(Default)]
+pub(super) struct Decided {
+    depth: usize,
+    at: Option<String>,
+    by: BTreeMap<usize, String>,
+}
+
+/// How much of a deciding expression an event shows.
+const SHOWN: usize = 80;
+
+impl Infer<'_> {
+    /// The log of the body being checked, by its fn's name (`main` at the top level).
+    fn body_log(&self) -> cpl_next_base::log::Log<'_> {
+        let name = self
+            .b
+            .decl
+            .map_or("main", |f| self.items.f(f).name.as_str());
+        self.log.at(name)
+    }
+    fn decides(&self) -> bool {
+        self.log.wants(Topic::Check, Level::Debug) && self.body_log().on(Topic::Check, Level::Debug)
+    }
+    /// Marks `e` as being checked, as the deciding expression when it is the outermost.
+    pub(super) fn deciding(&mut self, e: &next::Expr) {
+        if !self.decides() {
+            return;
+        }
+        self.b.decided.depth += 1;
+        if self.b.decided.depth > 1 {
+            return;
+        }
+        let text = e.syntax().text().to_string();
+        let shown: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        let shown = match shown.char_indices().nth(SHOWN) {
+            Some((i, _)) => format!("{}..", &shown[..i]),
+            None => shown,
+        };
+        self.b.decided.at = Some(shown);
+    }
+    pub(super) fn decided(&mut self) {
+        if self.decides() {
+            let d = &mut self.b.decided;
+            d.depth = d.depth.saturating_sub(1);
+            if d.depth == 0 {
+                d.at = None;
+            }
+        }
+    }
+    /// Notes that the expression being checked solved variable `v`.
+    pub(super) fn solved(&mut self, v: usize) {
+        if let Some(at) = &self.b.decided.at {
+            self.b.decided.by.entry(v).or_insert_with(|| at.clone());
+        }
+    }
+    /// A `check.local` event for each named local whose type, as bound, was left open for a
+    /// later use to decide (`var q = []`), naming the use that decided it.
+    pub(super) fn report_decided(&mut self, locals: &[Local]) {
+        if !self.decides() {
+            return;
+        }
+        for l in locals.iter().filter(|l| !l.synthetic && !l.temp) {
+            let Some(v) = first_var(&l.ty) else { continue };
+            let by = self.decider(v);
+            let ty = self.show(&self.zonk(&l.ty));
+            let log = self.body_log();
+            cpl_next_base::ev!(
+                log,
+                Check,
+                Debug,
+                "local",
+                name = &*l.name,
+                ty = ty,
+                by = by
+            );
+        }
+    }
+    /// The expression that solved `v` to a type, past the variables it was solved to.
+    fn decider(&self, mut v: usize) -> String {
+        while !self.b.tys.foreign(v) {
+            let Some(Ty::Var(w)) = &self.b.tys[v] else {
+                break;
+            };
+            v = *w;
+        }
+        self.b.decided.by.get(&v).cloned().unwrap_or_default()
+    }
+}
+
+/// The first type variable written in `t`, outermost and leftmost first.
+fn first_var(t: &Ty) -> Option<usize> {
+    match t {
+        Ty::Var(v) => Some(*v),
+        Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::Mut(e) | Ty::RangeTo(e, ..) => first_var(e),
+        Ty::Struct(_, ts, _) => ts.iter().find_map(first_var),
+        Ty::Fn(ps, r, _) => ps.iter().find_map(first_var).or_else(|| first_var(r)),
+        Ty::Int
+        | Ty::Range(..)
+        | Ty::RangeOf(_)
+        | Ty::AnyRange(_)
+        | Ty::RangeEnds { .. }
+        | Ty::Const(_)
+        | Ty::Bool
+        | Ty::Char
+        | Ty::U64
+        | Ty::I128
+        | Ty::F64
+        | Ty::Unit
+        | Ty::Clo(_)
+        | Ty::Param(_)
+        | Ty::Field(..)
+        | Ty::Dom(_)
+        | Ty::Error => None,
+    }
+}
