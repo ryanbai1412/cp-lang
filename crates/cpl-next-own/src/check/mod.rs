@@ -161,6 +161,11 @@ fn moves_whole(b: &Bodies, e: &Expr<Ty>) -> Option<Var> {
     let (EK::Copy(p) | EK::Move(p) | EK::Pass(p, false, _)) = &e.kind else {
         return None;
     };
+    whole(b, p)
+}
+
+/// The variable place `p` is all of: `x`, not `x.f` or a cell of `x`.
+fn whole(b: &Bodies, p: &Place<Ty>) -> Option<Var> {
     match p {
         Place::Local(_) | Place::Global(_) | Place::Named(_) => root(b, p),
         Place::Field(..)

@@ -1,6 +1,6 @@
 //! Use after move (R05.5): an owned heap local read whole into a binding, a field or a `var`
 //! parameter is gone until assigned again; reading it before then is an error.
-use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, Moved, Var};
+use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, whole, Moved, Var};
 use crate::generic::Bodies;
 use crate::shape::Shape;
 use cpl_next_base::msg::Msg;
@@ -252,6 +252,13 @@ impl<'a> Moves<'a> {
             self.moved.insert(v, at);
         }
     }
+    /// Place `p` passed whole to a `var` parameter: an owned local moves, as `take` does.
+    fn take_place(&mut self, p: &Place<Ty>, site: u32) {
+        if let Some(v) = whole(self.b, p).filter(|&v| self.movable(v)) {
+            let at = if site == 0 { self.near } else { site };
+            self.moved.insert(v, at);
+        }
+    }
     fn expr(&mut self, e: &Expr<Ty>) {
         if e.site != 0 {
             self.near = e.site;
@@ -273,8 +280,14 @@ impl<'a> Moves<'a> {
         for (k, a) in args.iter().enumerate() {
             if let (Arg::Value(x), Some(Mode::Own)) = (a, ms.get(k)) {
                 self.take(x);
+                if let EK::Pass(p, true, _) = &x.kind {
+                    self.take_place(p, x.site);
+                }
             } else if let (Arg::Value(x), Some(Mode::Read)) = (a, ms.get(k)) {
                 self.lent(x);
+            } else if let (Arg::View(p), Some(Mode::Own)) = (a, ms.get(k)) {
+                self.read(p, e.site);
+                self.take_place(p, e.site);
             } else {
                 self.arg(a, e.site);
             }
