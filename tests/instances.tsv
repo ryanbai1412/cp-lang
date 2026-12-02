@@ -2546,6 +2546,8 @@ std-seq/insert-at-len-appends.cp	36	2	36
 std-seq/insert-into-empty.cp	36	2	36
 std-seq/insert-past-len-traps.cp	36	2	36
 std-seq/insert-remove-front-middle-end.cp	67	8	67
+std-seq/inverse-empty.cp	71	4	71
+std-seq/inverse-not-bijection-traps.cp	71	4	71
 std-seq/inversions-combinations-cycle.cp	147	8	147
 std-seq/is-sorted-by-is-the-std-body.cp	69	7	69
 std-seq/is-sorted-edges.cp	51	4	51
@@ -2581,7 +2583,11 @@ std-seq/outermost-keeps-the-longest-of-a-left-end.cp	87	4	87
 std-seq/pairs-all-and-count-default.cp	79	4	79
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	95	5	95
 std-seq/partition-empty-and-all-kept.cp	46	2	46
+std-seq/perm-cycles-fixed-points.cp	67	4	67
+std-seq/perm-cycles-rejects-non-permutation.cp	66	4	66
+std-seq/perm-inverse-list-domain.cp	122	6	122
 std-seq/perm-is-a-struct-not-every-array.cp	139	5	139
+std-seq/perm-pow-zero-is-identity.cp	74	4	74
 std-seq/perm-read-repeat-traps.cp	84	2	84
 std-seq/permutations-lcs-radix-outermost.cp	200	8	200
 std-seq/pop-merge-partition-majority-bodies.cp	195	6	195
@@ -2622,6 +2628,7 @@ std-seq/seq-u10-runs.cp	100	5	100
 std-seq/seq-u11-group-by-key.cp	71	3	71
 std-seq/seq-u12-sort-by-key-cost.cp	96	4	96
 std-seq/seq-u12-sort-by-key.cp	113	5	113
+std-seq/seq-u13-sort-order-and-ranks.cp	118	5	118
 std-seq/seq-u14-windows-and-pairs-cost.cp	53	2	53
 std-seq/seq-u14-windows-and-pairs.cp	59	2	59
 std-seq/seq-u15-zip-and-items.cp	44	2	44

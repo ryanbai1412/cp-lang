@@ -16051,7 +16051,7 @@ std-seq/argmin-over-a-domain.cp	run	interp	pass
 std-seq/array-inverse-missing-image-traps.cp	check	next	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	canonical	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	engine	pass	
-std-seq/array-inverse-missing-image-traps.cp	run	interp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: inverse requires domains of equal size
+std-seq/array-inverse-missing-image-traps.cp	run	interp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: a list for `[D]T` has one element per position
 std-seq/array-inverse-of-offset-and-enum-domains.cp	check	next	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	canonical	pass	
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	cpp	pass	
@@ -16234,8 +16234,14 @@ std-seq/insert-remove-front-middle-end.cp	run	canonical	pass
 std-seq/insert-remove-front-middle-end.cp	run	cpp	pass	
 std-seq/insert-remove-front-middle-end.cp	run	engine	pass	
 std-seq/insert-remove-front-middle-end.cp	run	interp	pass	
-std-seq/inverse-empty.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/inverse-not-bijection-traps.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/inverse-empty.cp	check	next	pass	
+std-seq/inverse-empty.cp	run	canonical	pass	
+std-seq/inverse-empty.cp	run	engine	pass	
+std-seq/inverse-empty.cp	run	interp	pass	
+std-seq/inverse-not-bijection-traps.cp	check	next	pass	
+std-seq/inverse-not-bijection-traps.cp	run	canonical	pass	
+std-seq/inverse-not-bijection-traps.cp	run	engine	pass	
+std-seq/inverse-not-bijection-traps.cp	run	interp	pass	
 std-seq/inversions-combinations-cycle.cp	check	next	pass	
 std-seq/inversions-combinations-cycle.cp	run	canonical	pass	
 std-seq/inversions-combinations-cycle.cp	run	cpp	pass	
@@ -16411,15 +16417,27 @@ std-seq/partition-empty-and-all-kept.cp	run	canonical	pass
 std-seq/partition-empty-and-all-kept.cp	run	cpp	pass	
 std-seq/partition-empty-and-all-kept.cp	run	engine	pass	
 std-seq/partition-empty-and-all-kept.cp	run	interp	pass	
-std-seq/perm-cycles-fixed-points.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-cycles-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-inverse-list-domain.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/perm-cycles-fixed-points.cp	check	next	pass	
+std-seq/perm-cycles-fixed-points.cp	run	canonical	pass	
+std-seq/perm-cycles-fixed-points.cp	run	engine	pass	
+std-seq/perm-cycles-fixed-points.cp	run	interp	pass	
+std-seq/perm-cycles-rejects-non-permutation.cp	check	next	pass	
+std-seq/perm-cycles-rejects-non-permutation.cp	run	canonical	pass	
+std-seq/perm-cycles-rejects-non-permutation.cp	run	engine	pass	
+std-seq/perm-cycles-rejects-non-permutation.cp	run	interp	pass	
+std-seq/perm-inverse-list-domain.cp	check	next	pass	
+std-seq/perm-inverse-list-domain.cp	run	canonical	pass	
+std-seq/perm-inverse-list-domain.cp	run	engine	pass	
+std-seq/perm-inverse-list-domain.cp	run	interp	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	check	next	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	canonical	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	engine	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	interp	pass	
 std-seq/perm-pow-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
-std-seq/perm-pow-zero-is-identity.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/perm-pow-zero-is-identity.cp	check	next	pass	
+std-seq/perm-pow-zero-is-identity.cp	run	canonical	pass	
+std-seq/perm-pow-zero-is-identity.cp	run	engine	pass	
+std-seq/perm-pow-zero-is-identity.cp	run	interp	pass	
 std-seq/perm-rank-partition-and-inverse.cp	check	next	wrong-reject	check: program:16:1: E0606: `?T3` does not implement `Show`
 std-seq/perm-rank-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/perm-read-repeat-traps.cp	check	next	pass	
@@ -16623,7 +16641,10 @@ std-seq/seq-u12-sort-by-key.cp	run	canonical	pass
 std-seq/seq-u12-sort-by-key.cp	run	cpp	pass	
 std-seq/seq-u12-sort-by-key.cp	run	engine	pass	
 std-seq/seq-u12-sort-by-key.cp	run	interp	pass	
-std-seq/seq-u13-sort-order-and-ranks.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/seq-u13-sort-order-and-ranks.cp	check	next	pass	
+std-seq/seq-u13-sort-order-and-ranks.cp	run	canonical	pass	
+std-seq/seq-u13-sort-order-and-ranks.cp	run	engine	pass	
+std-seq/seq-u13-sort-order-and-ranks.cp	run	interp	pass	
 std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	timeout	the interpreter passed 10 s
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
@@ -17613,7 +17634,7 @@ std-tree/lazy-trees-take-stock-actions.cp	run	canonical	pass
 std-tree/lazy-trees-take-stock-actions.cp	run	cpp	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	engine	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	interp	pass	
-std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	wrong-reject	own: program:5:5: E0603: `climb` would return `par`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	timeout	the interpreter passed 10 s
 std-tree/lift-chain.cp	check	next	pass	
 std-tree/lift-chain.cp	run	canonical	pass	
 std-tree/lift-chain.cp	run	cpp	pass	
@@ -17634,7 +17655,10 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: program:107:30: E0608: `w` is used here after it was moved
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	canonical	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	engine	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	interp	pass	
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	

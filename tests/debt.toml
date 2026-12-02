@@ -118,13 +118,6 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-item = "status: std-seq/perm-inverse-list-domain.cp check next"
-reason = "ownership v2 moves a list given to a read `[V]V` param (it should lend); the checker fix needs link to handle a domain from a list's keys, owed by p1.7"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
 items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
 reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7"
 opened = "2026-12-02"

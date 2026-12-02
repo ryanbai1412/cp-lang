@@ -1161,13 +1161,12 @@ pub fn last_lt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lend
 /// traps: when `self` is not a bijection
 /// example: `[2, 0, 1].inverse() == [1, 2, 0]`
 pub fn inverse<I, V>(self: [I]V) -> [V]I:
-    assert I.count == V.count, "inverse requires domains of equal size"
-    var inv: [V]?I = None
-    for i in I:
+    var inv: [V]?I = self.keys.map(_ => None).collect()
+    for i in self.keys:
         let v = self[i]
         assert inv[v] == None, "inverse requires a bijection (duplicate image)"
         inv[v] = i
-    [V] v => inv[v]!
+    inv.map(i => i!).collect()
 
 /// Function composition: `compose(f, g)[a] == g[f[a]]`.
 ///
@@ -1187,9 +1186,9 @@ pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> lends [A]C = [A] a => g[f[a]]
 /// example: `perm_cycles([1, 0, 2]) == [[0, 1], [2]]`
 /// trap: `perm_cycles([0, 0, 1])`
 pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
-    var vis: [V]Bool = false
+    var vis: [V]Bool = self.keys.map(_ => false).collect()
     var out: List<List<V>> = []
-    for start in V:
+    for start in self.keys:
         if vis[start]: continue
         var cyc: List<V> = []
         var u = start
@@ -1210,7 +1209,7 @@ pub fn perm_cycles<V>(self: [V]V) -> List<List<V>>:
 /// example: `perm_pow([1, 2, 0], 2) == [2, 0, 1]`
 pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
     assert k >= 0, "perm_pow requires k >= 0"
-    var out = [V] v => v
+    var out: [V]V = p.keys.collect()
     for cyc in perm_cycles(p):
         let m = cyc.len
         let shift = k % m
