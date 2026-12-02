@@ -126,6 +126,14 @@ impl cpl_next_own::Cx for OwnView<'_> {
     fn declares_lends(&self, f: FnId) -> bool {
         self.0.f(f).lends.is_some()
     }
+    fn reads_key(&self, f: FnId) -> bool {
+        let tr = match self.0.f(f).owner {
+            Some(Owner::Trait(tr)) => tr,
+            Some(Owner::Impl(i)) => self.0.imp(i).trait_.tr,
+            Some(Owner::Struct(_)) | None => return false,
+        };
+        (self.0.sym("[]")).is_some_and(|op| self.0.operator_traits(op).contains(&tr))
+    }
     fn has_receiver(&self, f: FnId) -> bool {
         self.0.f(f).self_mode != SelfMode::None
     }

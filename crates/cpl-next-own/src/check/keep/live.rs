@@ -9,7 +9,7 @@ use cpl_diag::codes;
 use cpl_next_base::msg::Msg;
 use cpl_next_ir::ir::{Arg, Expr, Place, Stmt};
 use cpl_next_ty::ty::Ty;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// What a walk or a lender keeps lent for its body.
 pub(super) struct Walk {
@@ -33,6 +33,7 @@ pub(super) struct Wrote {
 pub(super) struct Flow {
     pub(super) from: BTreeMap<Var, Srcs>,
     pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
+    pub(super) relent: BTreeSet<Var>,
     pub(super) gone: bool,
 }
 
@@ -55,6 +56,7 @@ impl Flow {
             p.sort();
             p.dedup();
         }
+        f.relent.extend(o.relent);
         f
     }
 }
@@ -110,8 +112,17 @@ pub(super) fn occurrences(b: &crate::check::Bodies, ss: &[&Vec<Stmt<Ty>>]) -> BT
 
 /// The place of a lender's cell `p[k]`, and its key when that is a literal (R05.8.2).
 fn cell(lend: bool, args: &[Arg<Ty>]) -> Option<(&Place<Ty>, Option<i64>)> {
-    let (true, [Arg::View(p) | Arg::Lend(p), Arg::Value(k)]) = (lend, args) else {
+    let (true, [a, Arg::Value(k)]) = (lend, args) else {
         return None;
+    };
+    let p = match a {
+        Arg::View(p) | Arg::Lend(p) => p,
+        Arg::Value(e) => {
+            let cpl_next_ir::ir::EK::Pass(p, true, _) = &e.kind else {
+                return None;
+            };
+            p
+        }
     };
     let key = if let cpl_next_ir::ir::EK::Int(k) = k.kind {
         Some(k)
@@ -138,47 +149,59 @@ impl Keep<'_> {
         Flow {
             from: std::mem::take(&mut self.from),
             pending: std::mem::take(&mut self.pending),
+            relent: std::mem::take(&mut self.relent),
             gone: self.gone,
         }
     }
     pub(super) fn set_flow(&mut self, f: Flow) {
         self.from = f.from;
         self.pending = f.pending;
+        self.relent = f.relent;
         self.gone = f.gone;
+    }
+    /// R7 for `p = e`: a whole binding rebinds; a part is written through its binding.
+    fn assigned(&mut self, p: &Place<Ty>, e: &Expr<Ty>) {
+        let mut uses = Vec::new();
+        uses_of(e, &mut uses);
+        let whole = matches!(p, Place::Local(_) | Place::Global(_));
+        self.live_uses(&uses, e.site);
+        self.moved_out(e, e.site);
+        let Some(v) = root(self.b, p) else {
+            return;
+        };
+        if whole {
+            self.rebind(v, e);
+        } else {
+            self.used(v);
+            self.through(v, e.site);
+        }
+        self.wrote(pl(self.b, p).unwrap_or(Pl::whole(v)), e.site);
+        if whole {
+            self.viewed(v, e, &uses);
+        }
     }
     /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
     pub(super) fn live(&mut self, s: &Stmt<Ty>) {
         let mut uses = Vec::new();
         let site = match s {
-            Stmt::Assign(p, e) => {
-                uses_of(e, &mut uses);
-                let whole = matches!(p, Place::Local(_) | Place::Global(_));
-                self.live_uses(&uses, e.site);
-                self.moved_out(e, e.site);
-                if let Some(v) = root(self.b, p) {
-                    if !whole {
-                        self.used(v);
-                    }
-                    let at = pl(self.b, p).unwrap_or(Pl::whole(v));
-                    self.wrote(at, e.site);
-                    if whole {
-                        self.viewed(v, e, &uses);
-                    }
-                }
-                return;
-            }
+            Stmt::Assign(p, e) => return self.assigned(p, e),
             Stmt::Let(l, e) if !self.temp(*l) => {
                 uses_of(e, &mut uses);
                 self.live_uses(&uses, e.site);
                 self.moved_out(e, e.site);
+                self.rebind(Var::Local(*l), e);
                 self.viewed(Var::Local(*l), e, &uses);
                 return;
             }
-            Stmt::Let(_, e)
-            | Stmt::Return(Some(e))
-            | Stmt::Yield(e)
-            | Stmt::Expr(e)
-            | Stmt::Fact(e) => {
+            // A temporary holds what it views too, so a binding made from it views the same.
+            Stmt::Let(l, e) => {
+                uses_in(std::slice::from_ref(s), &mut uses);
+                self.live_uses(&uses, e.site);
+                self.rebind(Var::Local(*l), e);
+                self.viewed(Var::Local(*l), e, &uses);
+                return;
+            }
+            Stmt::Return(Some(e)) | Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => {
                 uses_in(std::slice::from_ref(s), &mut uses);
                 e.site
             }
@@ -202,6 +225,7 @@ impl Keep<'_> {
                 if let Some((p, k)) = cell(*lend, args) {
                     if let Some(at) = pl(self.b, p) {
                         self.used(at.var);
+                        self.through(at.var, *site);
                         match k {
                             Some(k) => self.write(at.cell(k), *site, false),
                             None => self.write(at, *site, false),
@@ -238,6 +262,7 @@ impl Keep<'_> {
             match u {
                 Use::Write(p) => {
                     if let Some(at) = pl(self.b, p) {
+                        self.through(at.var, site);
                         self.wrote(at, site);
                     }
                 }
@@ -307,7 +332,17 @@ impl Keep<'_> {
                 Use::Call(_) | Use::CallValue(_) => None,
             })
             .collect();
-        let v = self.views_of(&srcs, &named);
+        let mut v = self.views_of(&srcs, &named);
+        // An `s[k]` read at a literal key views only that cell (R05.8.2).
+        if let cpl_next_ir::ir::EK::Call(cpl_next_ir::ir::Target::Fn(f), args, _) = &e.kind {
+            let cut = (cell(self.b.d.reads_key(f.decl), args))
+                .and_then(|(p, k)| Some((pl(self.b, p)?, k?)));
+            if let Some((at, k)) = cut {
+                v = (v.into_iter())
+                    .map(|q| if q == at { q.cell(k) } else { q })
+                    .collect();
+            }
+        }
         self.views.insert(h, v);
     }
     /// The variables named only within `ss`: a loop body's own, which no turn passes on.
@@ -408,8 +443,11 @@ impl Keep<'_> {
         self.lent_err(site, m);
     }
     fn lent_err(&mut self, site: u32, m: String) {
+        self.err_as(codes::USED_WHILE_LENT, site, m)
+    }
+    pub(super) fn err_as(&mut self, code: cpl_diag::Code, site: u32, m: String) {
         let site = if site == 0 { self.near } else { site };
-        let m = Msg::verdict(codes::USED_WHILE_LENT, m);
+        let m = Msg::verdict(code, m);
         let at = self.f.sites.get(site as usize).cloned();
         let m = at.map_or(m.clone(), |at| Msg::at(at, m));
         if !self.errors.contains(&m) {
