@@ -6,12 +6,6 @@
 //! through the facade: lowering's generic fns, the linked instances after ownership, then
 //! canonical and optimized IR.
 //!
-//! `cpl-driver --dump-own FILE` (`dump-ir --stage borrows`) prints, for each binding ownership's
-//! reporting walk binds, the places a write to which conflicts with it (`frozen`) and the places
-//! it lends (`lent`), even when ownership rejects the program;
-//! then a `hidden copy {module}:{line}\t{fn}` row for each site where it copies a type
-//! parameter's value that is a heap value in its instance (`next_hidden_generic_copies`).
-//!
 //! `cpl-dev dump FILE [--item GLOB] [--stage S] [--diff]`: each matching fn's IR after each
 //! stage as `cpl-dump/1` JSON lines (`dump.rs`).
 //!

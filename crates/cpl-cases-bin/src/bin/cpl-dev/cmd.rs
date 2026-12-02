@@ -28,9 +28,6 @@ pub fn main(args: &[String]) {
     if args.first().is_some_and(|a| a == "dump-ir") {
         return dump_ir(&args[1..]);
     }
-    if has("--dump-own") {
-        return dump_own(&args);
-    }
     if has("--std-hash") {
         return println!("{}", cpl_driver::facade::std_hash());
     }
@@ -104,24 +101,6 @@ pub(crate) fn disk_session(args: &[String], path: &str) -> Session {
     cli::open(judged(snapshot, args), args)
 }
 
-/// `--dump-own FILE`: each binding's frozen and lent places, from ownership's own walk.
-fn dump_own(args: &[String]) {
-    let Some(path) = file(args) else {
-        eprintln!("usage: {USAGE}");
-        crate::log::exit(2);
-    };
-    let session = disk_session(args, path);
-    match session.ir(path, IrStage::Borrows) {
-        Ok(text) => drop(std::io::stdout().write_all(text.as_bytes())),
-        Err(ds) => {
-            for d in ds.iter() {
-                println!("{}", cli::shown(d, args));
-            }
-            crate::log::exit(code(session.verdict(path)));
-        }
-    }
-}
-
 /// `dump-ir --stage STAGE FILE`.
 fn dump_ir(args: &[String]) {
     let at = args.iter().position(|a| a == "--stage");
@@ -145,10 +124,10 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-dev FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--mem] [--limit N] [--text] | code FILE [--item GLOB] [--limit N] [--owned] [--text]";
+const USAGE: &str = "cpl-dev FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] [--opt-limit N] | --std-modules [MODULE] | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE | --after-all] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--deps] [--limit N] [--text] | perf FILE [--by stage|query|key] [--run [--input F]] [--mem] [--limit N] [--text] | code FILE [--item GLOB] [--limit N] [--owned] [--text]";
 
 /// The flags `cpl-dev` takes; any other is refused, never ignored.
-const FLAGS: [&str; 27] = [
+const FLAGS: [&str; 26] = [
     "--log",
     "--log-limit",
     "--text",
@@ -163,7 +142,6 @@ const FLAGS: [&str; 27] = [
     "--std",
     "--std-modules",
     "--stage",
-    "--dump-own",
     "--std-hash",
     "--item",
     "--diff",

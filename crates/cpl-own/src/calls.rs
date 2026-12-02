@@ -26,7 +26,23 @@ pub(crate) fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
             }
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| expr(x, f)),
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => expr(x, f),
-            _ => {}
+            EK::Int(_)
+            | EK::TypeValue(_)
+            | EK::F64(_)
+            | EK::Bool(_)
+            | EK::Unit
+            | EK::Copy(_)
+            | EK::Move(_)
+            | EK::Pass(..)
+            | EK::AddrOf(_)
+            | EK::Lent(_)
+            | EK::Text(_)
+            | EK::Tag(_)
+            | EK::DomLen(_)
+            | EK::DomLo(_)
+            | EK::DomHeld(_)
+            | EK::DomCounted(_)
+            | EK::HasBound(..) => {}
         }
     }
     for s in b {

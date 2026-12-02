@@ -11,14 +11,16 @@ use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ir::last::Last;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ty::ty::*;
-use std::collections::BTreeSet;
 mod check;
 mod drops;
 mod escape;
 mod generic;
 mod inputs;
 pub use drops::expand_calls;
-mod inst;
+mod cache;
+mod calls;
+mod lower;
+pub use lower::lower;
 mod lend;
 mod pointers;
 mod shape;
@@ -37,11 +39,6 @@ pub struct Pl {
     pub root: Root,
     pub path: Vec<Step>,
 }
-impl Pl {
-    fn whole(root: Root) -> Pl {
-        Pl { root, path: vec![] }
-    }
-}
 /// One step under a variable: a field, or an element at a literal key.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Step {
@@ -52,33 +49,9 @@ pub enum Step {
     At(Root),
 }
 
-#[derive(Default, Clone, PartialEq, Debug)]
-struct Fx {
-    reads: BTreeSet<Pl>,
-    writes: BTreeSet<Pl>,
-    /// Lent to something that is still running when this fn yields or lends.
-    held: BTreeSet<Pl>,
-    /// Cells lent by a lender's region (`mut a[i]`), so a second one is a second lend (R05.8.2).
-    cells: BTreeSet<Pl>,
-    /// Function values it calls whose set is a parameter of the fn.
-    calls: std::collections::HashSet<SetTy>,
-    /// It yields a value that borrows its own locals, so a walk's item lends from the walk.
-    yields_own: bool,
-}
-impl Fx {
-    fn add(&mut self, o: &Fx) {
-        self.reads.extend(o.reads.iter().cloned());
-        self.writes.extend(o.writes.iter().cloned());
-        self.held.extend(o.held.iter().cloned());
-        self.cells.extend(o.cells.iter().cloned());
-        self.calls.extend(o.calls.iter().cloned());
-        self.yields_own |= o.yields_own;
-    }
-}
-
-/// Settles each place passed to a call (`EK::Pass`) in the linked program: a copy taken in its
-/// turn where ownership found the call also writes it (R4), else a view from the call's start
-/// (R11) or a read. Then marks the params each instance reads in place (`Func::views`), and
+/// Settles each place passed to a call (`EK::Pass`) in the linked program: a view from the
+/// call's start (R11) or a read; a call that also writes the place was rejected before link
+/// (decision 783). Then marks the params each instance reads in place (`Func::views`), and
 /// places every release (`Func::drops`, `Stmt::Drop`).
 pub(crate) fn settle(p: &mut Program) {
     for f in &mut p.insts {
@@ -275,7 +248,6 @@ impl Settle {
 }
 
 pub use inputs::Cx;
-pub use inst::{after, Bound, Owned};
 pub use lend::{mark as lend_marks, LendSig, LendSigs};
 /// What one body group, as written, breaks: the `@cache` rule (R05.10.12) and the lender
 /// rule (R05.6.3), read on generic IR one body at a time, so the editor says them as typed.
@@ -284,7 +256,7 @@ pub fn written<'a>(
     funcs: impl IntoIterator<Item = &'a Func<Ty>>,
 ) -> Vec<cpl_base::msg::Msg> {
     let funcs: Vec<&Func<Ty>> = funcs.into_iter().collect();
-    let mut found = inst::cache_calls(d, &funcs);
+    let mut found = cache::cache_calls(d, &funcs);
     // A trait's required method has no body to check; each impl's has its own.
     let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.bodiless(g));
     let mut fs: Vec<_> = funcs.iter().copied().filter(bodied).collect();

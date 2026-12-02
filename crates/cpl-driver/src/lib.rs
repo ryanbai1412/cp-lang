@@ -285,18 +285,15 @@ pub enum IrStage {
     Owned,
     Canonical,
     Optimized,
-    /// Not IR: each binding's frozen and lent places, from ownership's reporting walk.
-    Borrows,
 }
 
 impl IrStage {
     /// Each stage, by the name `--stage` takes.
-    const NAMES: [(&str, IrStage); 5] = [
+    const NAMES: [(&str, IrStage); 4] = [
         ("raw", IrStage::Raw),
         ("owned", IrStage::Owned),
         ("canonical", IrStage::Canonical),
         ("optimized", IrStage::Optimized),
-        ("borrows", IrStage::Borrows),
     ];
 
     pub fn named(name: &str) -> Option<IrStage> {
@@ -350,8 +347,6 @@ pub(crate) struct Compiled {
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
 pub(crate) struct Front {
     loaded: modules::Loaded,
-    /// What the parser could not read; a later layer says nothing there.
-    rejected: Vec<SourceId>,
     d: std::sync::Arc<decls::Decls>,
     t: std::sync::Arc<check::BodyAnswer>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
@@ -361,9 +356,9 @@ pub(crate) struct Front {
     fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
     domains: check::Domains,
     diags: Vec<Diag>,
-    /// The program linked and its ownership decided, where it checked clean and the caller
+    /// The program linked and lowered by ownership, where it checked clean and the caller
     /// asked for it.
-    linked: Option<(inst::Program, own::Owned)>,
+    linked: Option<inst::Program>,
 }
 
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
@@ -471,10 +466,10 @@ impl<'a> Reached<'a> {
         values: &dyn check::Consts,
         fns: &[ir::FuncKey],
         events: bool,
-    ) -> (inst::Program, Vec<inst::Reach>, own::Owned) {
+    ) -> (inst::Program, Vec<inst::Reach>) {
         let (mut prog, reach) = self.link(trace, values, fns, events);
-        let owned = own::after(&inputs::OwnView(self.items), &mut prog);
-        (prog, reach, owned)
+        own::lower(&mut prog);
+        (prog, reach)
     }
     fn link(
         &self,
@@ -797,19 +792,6 @@ pub(crate) fn roots(fns: &[ir::FuncKey], globals: usize) -> inst::Roots {
     }
 }
 
-/// Link, then ownership on the linked instances (contract 4), where the program checked clean:
-/// the program, its copies settled, and ownership's diagnostics.
-fn back(f: &mut Front) -> Option<(inst::Program, Vec<Diag>, own::Owned)> {
-    let (prog, mut owned) = f.linked.take()?;
-    let diags = staged(
-        Stage::Own,
-        &std::mem::take(&mut owned.errors),
-        &f.loaded,
-        &f.rejected,
-    );
-    Some((prog, diags, owned))
-}
-
 /// `judge` is the judge the snapshot is built for; it is the tool's to resolve (contract 0).
 /// `link` asks for the program linked where it checked clean, with events or not.
 fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Front, DbError> {
@@ -890,7 +872,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
     let linked = match link {
         Some(events) if clean => {
-            let (prog, reach, owned) = reached.build(
+            let (prog, reach) = reached.build(
                 cpl_items::views::Marks::role_fns(&*d, decls::Role::Trace),
                 &values,
                 &root_fns,
@@ -906,7 +888,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             let Said { checked, lowered } = said;
             out.extend(diags(Stage::Check, &checked));
             out.extend(diags(Stage::Lower, &lowered));
-            (checked.is_empty() && lowered.is_empty()).then_some((prog, owned))
+            (checked.is_empty() && lowered.is_empty()).then_some(prog)
         }
         _ => None,
     };
@@ -918,7 +900,6 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.sort_by_key(Diag::order);
     Ok(Front {
         loaded,
-        rejected,
         d,
         t,
         top,
@@ -989,11 +970,9 @@ pub(crate) fn compile(
     opt_limit: Option<usize>,
 ) -> Result<Compiled, Vec<Diag>> {
     let mut f = front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
-    let Some((mut prog, own, _)) = back(&mut f) else {
+    let Some(mut prog) = f.linked.take() else {
         return Err(f.diags);
     };
-    f.diags.extend(own);
-    f.diags.sort_by_key(Diag::order);
     if !f.diags.is_empty() {
         return Err(f.diags);
     }
@@ -1042,36 +1021,6 @@ pub(crate) fn compile(
     })
 }
 
-/// `b` as `--dump-own` prints it: the fn and instance, the binding, its frozen and lent places,
-/// each named by its variable (`$` and an index for a temp) and then its path.
-fn bound_line(p: &inst::Program, globals: &[String], b: &own::Bound) -> String {
-    let f = &p.insts[b.inst];
-    let place = |pl: &own::Pl| {
-        let mut out = match pl.root {
-            own::Root::Local(l) => match f.names.get(l).filter(|n| !n.is_empty()) {
-                Some(n) => n.clone(),
-                None => format!("${l}"),
-            },
-            own::Root::Global(g) => (globals.get(g).cloned()).unwrap_or_else(|| format!("$g{g}")),
-        };
-        for s in &pl.path {
-            match s {
-                own::Step::Field(k) => out.push_str(&format!(".{k}")),
-                own::Step::Key(k) => out.push_str(&format!("[{k}]")),
-                own::Step::At(r) => out.push_str(&format!("[{r:?}]")),
-            }
-        }
-        out
-    };
-    let all = |ps: &[own::Pl]| ps.iter().map(place).collect::<Vec<_>>().join(", ");
-    let local = place(&own::Pl {
-        root: b.local,
-        path: Vec::new(),
-    });
-    let (fr, le) = (all(&b.frozen), all(&b.lent));
-    format!("{}#{} {local}: frozen [{fr}] lent [{le}]\n", f.name, b.inst)
-}
-
 /// What `compile` checks and lowers, unit by unit, and every diagnostic: the editor's view of a
 /// program that need not compile.
 pub(crate) fn units(
@@ -1080,7 +1029,7 @@ pub(crate) fn units(
     judge: Option<&Judge>,
     checks: Checks,
 ) -> (Vec<Unit>, Vec<Diag>) {
-    let mut f = match front(
+    let f = match front(
         db,
         root,
         &Build::program(judge.cloned(), checks),
@@ -1089,10 +1038,6 @@ pub(crate) fn units(
         Ok(f) => f,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
-    if let Some((_, own, _)) = back(&mut f) {
-        f.diags.extend(own);
-        f.diags.sort_by_key(Diag::order);
-    }
     let fns = f.d.fns.ids().filter(|id| {
         let fd = f.d.f(*id);
         // A derived impl's methods are made, not written: they are the struct's.

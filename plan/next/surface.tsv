@@ -715,10 +715,6 @@ crates/cpl-opt/src/lib.rs	struct Inputs
 crates/cpl-opt/src/lib.rs	struct Shared
 crates/cpl-own/src/drops.rs	fn expand_calls
 crates/cpl-own/src/inputs.rs	trait Cx
-crates/cpl-own/src/inst.rs	struct Bound
-crates/cpl-own/src/inst.rs	struct Owned
-crates/cpl-own/src/inst.rs	use after::after
-crates/cpl-own/src/inst/after.rs	fn after
 crates/cpl-own/src/lend.rs	fn mark
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
@@ -729,8 +725,9 @@ crates/cpl-own/src/lib.rs	fn written
 crates/cpl-own/src/lib.rs	struct Pl
 crates/cpl-own/src/lib.rs	use drops::expand_calls
 crates/cpl-own/src/lib.rs	use inputs::Cx
-crates/cpl-own/src/lib.rs	use inst::{after, Bound, Owned}
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
+crates/cpl-own/src/lib.rs	use lower::lower
+crates/cpl-own/src/lower.rs	fn lower
 crates/cpl-syntax/src/ast.rs	enum ArmBody
 crates/cpl-syntax/src/ast.rs	enum AssignOp
 crates/cpl-syntax/src/ast.rs	enum BlockEntry

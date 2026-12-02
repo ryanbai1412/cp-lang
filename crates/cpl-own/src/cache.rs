@@ -1,6 +1,11 @@
 //! The `@cache` rule on bodies as written.
 
 use super::*;
+use crate::calls::calls_in;
+use crate::shape::Stage;
+use cpl_base::msg::Msg;
+use cpl_diag::codes;
+use cpl_ir::ir::FuncKey;
 
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
@@ -68,13 +73,24 @@ fn holding<T: Stage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut 
                     calls_in(body, &mut |t, c| match (t, c) {
                         (_, Some(c)) => out.push(c.site),
                         (Target::Value(v), None) => out.push(v.site),
-                        _ => {}
+                        (_, None) => {}
                     });
                 } else {
                     holding(body, lent, out);
                 }
             }
-            _ => {}
+            Stmt::Let(..)
+            | Stmt::Assign(..)
+            | Stmt::Expr(_)
+            | Stmt::Yield(_)
+            | Stmt::Fact(_)
+            | Stmt::Return(_)
+            | Stmt::Check { .. }
+            | Stmt::Event(_)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::LendOut(_)
+            | Stmt::Drop(_) => {}
         }
     }
 }

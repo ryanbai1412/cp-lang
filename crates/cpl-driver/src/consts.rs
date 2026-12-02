@@ -492,16 +492,13 @@ impl<'a> Run<'a> {
         let reached = crate::Reached::run(&keyed, self.build, d, &run)?;
         // Only what the constants read is linked: a fn whose signature names a constant still
         // being worked out (`fn f(x: Mod<P>) -> Mod<P>` while `P` is) has no instance yet.
-        let (mut prog, reach, owned) = reached.build(
+        let (mut prog, reach) = reached.build(
             cpl_items::views::Marks::role_fns(d, cpl_items::decls::Role::Trace),
             &consts,
             &[],
             false,
         );
         if reach.iter().any(|r| reached.said(r) != Default::default()) {
-            return Ok(None);
-        }
-        if !owned.errors.is_empty() {
             return Ok(None);
         }
         let Ok(canon) = crate::canonical(d, d, &mut prog, false) else {

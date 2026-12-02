@@ -25,7 +25,7 @@ pub struct Dumped {
 
 impl Session {
     /// `file`'s fns after `stage`, by label; lowering's are the generic fns the program
-    /// instantiates. Ownership's record (`IrStage::Borrows`) is not IR and has none.
+    /// instantiates.
     pub fn dump(&self, file: &str, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
         let built = self.program(file, &Entry::Program);
         let Some(front) = self.front(file) else {
@@ -69,7 +69,6 @@ impl Session {
             IrStage::Owned => linked(&prog.insts),
             IrStage::Canonical => linked(&p.0.canon),
             IrStage::Optimized => linked(&p.0.opt),
-            IrStage::Borrows => Vec::new(),
         };
         out.sort();
         Ok(unique(out))

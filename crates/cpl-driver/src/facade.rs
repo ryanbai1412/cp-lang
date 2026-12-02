@@ -25,9 +25,7 @@ use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
 use crate::view::{items, types, TypedAt};
 pub use crate::view::{Item, Type, Unit};
-use crate::{
-    bound_line, std_unchecked, units, Compiled, Diag, Form, Front, IrStage, Outcome, Roots, Stage,
-};
+use crate::{std_unchecked, units, Compiled, Diag, Form, Front, IrStage, Outcome, Roots, Stage};
 use cpl_db::db::{Db, DbError};
 
 /// The only input of every query (contract 0): the files, where the libraries they use are
@@ -446,44 +444,6 @@ impl Session {
             IrStage::Raw | IrStage::Owned | IrStage::Canonical | IrStage::Optimized => {
                 let fs = self.dump(file, stage)?;
                 fs.into_iter().map(|d| d.text + "\n").collect()
-            }
-            // Ownership's own record, so also for a program ownership rejects.
-            IrStage::Borrows => {
-                let Some((id, _, _)) = self.file(file) else {
-                    return Err(Arc::from(Vec::new()));
-                };
-                let Ok(mut w) = self.work(id) else {
-                    return Err(Arc::from(Vec::new()));
-                };
-                let h = &self.snapshot.0;
-                w.std(h).map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                let build = Build::program(h.judge.clone(), h.checks);
-                let mut f = crate::front(&w.db, id, &build, Some(false))
-                    .map_err(|e| Arc::from(vec![Diag::internal(&e)]))?;
-                match crate::back(&mut f) {
-                    Some((prog, _, owned)) => {
-                        let globals: Vec<String> =
-                            f.t.typed.locals.iter().map(|g| g.name.clone()).collect();
-                        // Where own copies a type parameter's value that is a heap value in
-                        // its instance: `next_hidden_generic_copies`' rows.
-                        let mut hidden: Vec<String> = (owned.hidden_generic_copies.iter())
-                            .map(|&(i, site)| {
-                                let fun = &prog.insts[i];
-                                let at = &fun.sites[site as usize];
-                                let m = f.loaded.text_of(at);
-                                let (line, _) = m.line_col(m.span(at).start);
-                                format!("hidden copy {}:{line}\t{}\n", m.name, fun.name)
-                            })
-                            .collect();
-                        hidden.sort();
-                        hidden.dedup();
-                        (owned.binds.iter())
-                            .map(|b| bound_line(&prog, &globals, b))
-                            .chain(hidden)
-                            .collect()
-                    }
-                    None => return Err(Arc::from(f.diags)),
-                }
             }
         })
     }
