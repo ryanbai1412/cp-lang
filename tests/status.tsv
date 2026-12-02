@@ -14374,6 +14374,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	canonical	pass	
+std-lazy/seq-fold-bulk-edits-match-brute.cp	run	cpp	no-cxx	g++ failed on aa401b3f63b8468f.cpp: | aa401b3f63b8468f.cpp: In function ‘S6 f114(S6)’: | aa401b3f63b8468f.cpp:5777:13: error: no match for ‘operator=’ (operand 
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	engine	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	interp	pass	
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
@@ -14808,6 +14809,7 @@ std-matrix/min-plus-at-the-entry-bound.cp	run	engine	pass
 std-matrix/min-plus-at-the-entry-bound.cp	run	interp	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	check	next	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	canonical	pass	
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	cpp	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	engine	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	interp	pass	
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	check	next	pass	

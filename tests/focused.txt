@@ -60,7 +60,7 @@ core-05/lent-source-not-moved.cp
 core-05/local-fns-calling-each-other-capture-their-fn.cp
 core-05/move-is-per-body.cp
 core-05/mut-place-excludes-reads.cp
-core-05/param-unchanged-by-a-callee-writing-its-source.cp
+core-05/a-global-passed-to-a-fn-whose-callee-writes-it-is-two-accesses.cp
 core-05/rb1-q08-swap-unproven-distinct.cp
 core-05/slices-proved-apart.cp
 core-05/store-clone-in-top-level-var.cp
