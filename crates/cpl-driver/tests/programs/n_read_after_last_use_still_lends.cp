@@ -1,11 +1,11 @@
-// expect: E0603
-// rule: R05.5.3
-// `out` is read after `Some(out)`, so that call is not its last use and `r` lends it.
+// expect: E0608
+// rule: R05.2.2
+// `Some(out)` moves `out` (a constructor takes its argument), so reading it after is E0608.
 fn g(n: Int) -> ?List<Int>:
     var out = [n]
     let r = Some(out)
-    print(out.len)
-    return r // <- here
+    print(out.len) // <- here
+    return r
 print(match g(2):
     Some(xs) => xs.len
     None => 0)
