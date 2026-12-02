@@ -887,7 +887,7 @@ trace = "n/a: emits no trace event of its own"
 [[form]]
 id = "ir:EK::Copy"
 lower = "crates/cpl-link/src/canon.rs crates/cpl-link/src/events.rs crates/cpl-link/src/lib.rs crates/cpl-link/src/rows.rs crates/cpl-lower/src/captures.rs crates/cpl-lower/src/intrinsic.rs crates/cpl-lower/src/lib.rs"
-own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/keep/holds.rs crates/cpl-own/src/check/keep/live.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/check/unequal.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/inst.rs crates/cpl-own/src/inst/bind.rs crates/cpl-own/src/inst/lent.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lib.rs crates/cpl-own/src/pointers.rs"
+own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/cells.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/keep/holds.rs crates/cpl-own/src/check/keep/live.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/check/unequal.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/inst.rs crates/cpl-own/src/inst/bind.rs crates/cpl-own/src/inst/lent.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lib.rs crates/cpl-own/src/pointers.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"

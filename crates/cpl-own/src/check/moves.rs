@@ -37,6 +37,8 @@ pub(super) struct Moves<'a> {
     caps: std::collections::BTreeMap<Var, BTreeSet<Var>>,
     /// (fn value, what it reaches, where that moved): an error if the fn value is used again.
     pending: Vec<(Var, Var, u32)>,
+    /// Temps lowering saved a copied variable in, each standing for that variable.
+    alias: std::collections::BTreeMap<usize, Var>,
 }
 
 impl<'a> Moves<'a> {
@@ -51,6 +53,7 @@ impl<'a> Moves<'a> {
             fx: super::conflicts::Conflicts::new(b, i),
             caps: Default::default(),
             pending: Vec::new(),
+            alias: Default::default(),
             b,
             f,
             main: i == b.main(),
@@ -69,6 +72,13 @@ impl<'a> Moves<'a> {
     }
     /// Whether moving `v` ends it: an owned heap value with a name. A fn reads top-level
     /// state lent (R05.11.1); only the file body owns it.
+    /// The variable `v` stands for: itself, or what a temp holding its copy saved.
+    fn source(&self, v: Var) -> Var {
+        match v {
+            Var::Local(l) => self.alias.get(&l).copied().unwrap_or(v),
+            Var::Global(_) => v,
+        }
+    }
     fn movable(&self, v: Var) -> bool {
         match v {
             Var::Local(l) => {
@@ -91,27 +101,36 @@ impl<'a> Moves<'a> {
             self.stmt(s);
         }
     }
+    /// `let l = e`. A temp lowering saved a passed operand in reads it for the call (R11), as
+    /// the operand would. One holding a copied variable stands for it and moves it only when
+    /// the temp moves, so a tuple built for a read parameter lends what it wraps (R05.7.11).
+    fn bind(&mut self, l: usize, e: &Expr<Ty>) {
+        if self.f.temps.get(l).copied().unwrap_or(false) {
+            if let EK::Pass(..) = &e.kind {
+                return self.expr(e);
+            }
+            if let EK::Copy(p) = &e.kind {
+                if let Some(v) = whole(self.b, p) {
+                    self.expr(e);
+                    self.alias.insert(l, v);
+                    return;
+                }
+            }
+        }
+        self.take(e);
+        self.moved.remove(&Var::Local(l));
+        self.held(Var::Local(l), e);
+    }
     fn stmt(&mut self, s: &Stmt<Ty>) {
         match s {
-            // A temp lowering saved a passed operand in reads it for the call (R11), as the
-            // operand itself would: the call keeps or copies it, the save never moves it.
-            Stmt::Let(
-                l,
-                e @ Expr {
-                    kind: EK::Pass(..), ..
-                },
-            ) if self.f.temps.get(*l).copied().unwrap_or(false) => {
-                self.expr(e);
-            }
-            Stmt::Let(l, e) => {
-                self.take(e);
-                self.moved.remove(&Var::Local(*l));
-                self.held(Var::Local(*l), e);
-            }
+            Stmt::Let(l, e) => self.bind(*l, e),
             Stmt::Assign(p, e) => {
                 self.take(e);
                 match p {
                     Place::Local(_) | Place::Global(_) | Place::Named(_) => {
+                        if let Place::Local(l) = p {
+                            self.alias.remove(l);
+                        }
                         if let Some(v) = root(self.b, p) {
                             self.moved.remove(&v);
                             self.held(v, e);
@@ -260,7 +279,8 @@ impl<'a> Moves<'a> {
     /// `e` evaluated into a binding, a field or out of the fn: a whole owned local moves.
     fn take(&mut self, e: &Expr<Ty>) {
         self.expr(e);
-        if let Some(v) = moves_whole(self.b, e).filter(|&v| self.movable(v)) {
+        let v = moves_whole(self.b, e).map(|v| self.source(v));
+        if let Some(v) = v.filter(|&v| self.movable(v)) {
             let at = if e.site == 0 { self.near } else { e.site };
             let log = self.b.log.at(&self.f.name);
             cpl_base::ev!(
@@ -277,7 +297,8 @@ impl<'a> Moves<'a> {
     }
     /// Place `p` passed whole to a `var` parameter: an owned local moves, as `take` does.
     fn take_place(&mut self, p: &Place<Ty>, site: u32) {
-        if let Some(v) = whole(self.b, p).filter(|&v| self.movable(v)) {
+        let v = whole(self.b, p).map(|v| self.source(v));
+        if let Some(v) = v.filter(|&v| self.movable(v)) {
             let at = if site == 0 { self.near } else { site };
             let log = self.b.log.at(&self.f.name);
             cpl_base::ev!(
@@ -407,7 +428,9 @@ impl<'a> Moves<'a> {
         }
     }
     fn read(&mut self, p: &Place<Ty>, site: u32) {
-        let Some(v) = root(self.b, p) else { return };
+        let Some(v) = root(self.b, p).map(|v| self.source(v)) else {
+            return;
+        };
         self.used(v, site);
         let Some(moved_at) = self.moved.remove(&v) else {
             return;
