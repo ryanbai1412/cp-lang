@@ -16,6 +16,7 @@ mod land;
 mod links;
 mod loopbench;
 mod metrics;
+mod perfdiff;
 mod req;
 mod rules;
 mod runbin;
@@ -56,6 +57,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        --after-all adds each optimizer pass
   query FILE NAME[@GLOB] [--deps]      query NAME's answers once FILE is built, as JSON lines
   perf FILE [--by stage|key]           each query's own and total time building FILE, as JSON lines
+  perf FILE --diff REV [--runs N]      the same rows on REV's build against this checkout's,
+                                       the most own time gained first
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
@@ -77,6 +80,7 @@ fn main() -> ExitCode {
             &root,
             &[&["query".to_string()], rest].concat(),
         )),
+        Some("perf") if rest.iter().any(|a| a == "--diff") => Some(perfdiff::main(&root, rest)),
         Some("perf") => Some(runbin::main(&root, &[&["perf".to_string()], rest].concat())),
         Some("why") => Some(why::main(&root, rest)),
         _ => None,

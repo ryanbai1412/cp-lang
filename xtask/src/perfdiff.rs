@@ -1,0 +1,264 @@
+//! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--runs N] [--limit N] [--text]`:
+//! FILE's compile time on REV's build against this checkout's (signals.md 7a), one
+//! `cpl-perf-diff/1` record per row, the most own time gained first. REV builds in its own
+//! worktree (`target/rev/<sha>`) into one shared `target/rev-build`, so another REV rebuilds
+//! incrementally. Each build runs N times (default 3) and a row keeps its least time, which
+//! takes out most load noise.
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const RUNS: usize = 3;
+const LIMIT: usize = 30;
+
+/// (stage, query, key) to (self_us, total_us).
+type Rows = BTreeMap<(String, String, String), (u64, u64)>;
+
+pub fn main(root: &Path, args: &[String]) -> u8 {
+    let usage = || {
+        eprintln!("usage: cargo xtask perf FILE --diff REV [--by stage|query|key] [--runs N] [--limit N] [--text]");
+        2
+    };
+    let value = |flag: &str| (args.iter().position(|a| a == flag)).map(|i| args.get(i + 1));
+    let valued =
+        |i: usize| i > 0 && ["--diff", "--by", "--runs", "--limit"].contains(&args[i - 1].as_str());
+    let pos: Vec<&String> = (args.iter().enumerate())
+        .filter(|(i, a)| !a.starts_with("--") && !valued(*i))
+        .map(|(_, a)| a)
+        .collect();
+    let (Some(Some(rev)), &[file]) = (value("--diff"), &pos[..]) else {
+        return usage();
+    };
+    let count = |flag: &str, default: usize| match value(flag) {
+        None => Some(default),
+        Some(v) => v.and_then(|v| v.parse().ok()).filter(|&n| n > 0),
+    };
+    let (Some(runs), Some(limit)) = (count("--runs", RUNS), count("--limit", LIMIT)) else {
+        return usage();
+    };
+    let by = match value("--by") {
+        None => "query",
+        Some(Some(b)) if ["stage", "query", "key"].contains(&b.as_str()) => b.as_str(),
+        Some(_) => return usage(),
+    };
+    let Ok(file) = std::fs::canonicalize(file) else {
+        eprintln!("perf: no file {file}");
+        return 2;
+    };
+    let commit = format!("{rev}^{{commit}}");
+    let Some(sha) = crate::output(root, "git", &["rev-parse", "--verify", "-q", &commit]) else {
+        eprintln!("perf: {rev} names no commit");
+        return 2;
+    };
+    let sha = sha.trim();
+    let Some(head) = built(root, root, None) else {
+        eprintln!("perf: this checkout's cpl-next doesn't build");
+        return 1;
+    };
+    let Some(base) = rev_binary(root, sha) else {
+        eprintln!("perf: {rev}'s cpl-next doesn't build (see the cargo output above)");
+        return 1;
+    };
+    let wt = root.join("target/rev").join(sha);
+    let (Some(old), Some(new)) = (
+        timed(&base, &wt, &file, by, runs),
+        timed(&head, root, &file, by, runs),
+    ) else {
+        eprintln!("perf: a build ran no `perf` (it landed in 92758b861; --by stage in fb5e85ba9)");
+        return 1;
+    };
+    let text = args.iter().any(|a| a == "--text");
+    print(&ranked(&old, &new), sha, by, limit, text);
+    0
+}
+
+/// `cpl-next` built from `src` into `target` (the default when `None`), or `None`.
+fn built(root: &Path, src: &Path, target: Option<&Path>) -> Option<PathBuf> {
+    let mut cmd = Command::new("cargo");
+    cmd.args(["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"]);
+    cmd.current_dir(src);
+    let dir = match target {
+        Some(t) => {
+            cmd.env("CARGO_TARGET_DIR", t);
+            t.to_path_buf()
+        }
+        None => std::env::var_os("CARGO_TARGET_DIR").map_or(root.join("target"), Into::into),
+    };
+    cmd.status()
+        .ok()?
+        .success()
+        .then(|| dir.join("debug/cpl-next"))
+}
+
+/// REV's `cpl-next`, from a worktree at `target/rev/<sha>` made once.
+fn rev_binary(root: &Path, sha: &str) -> Option<PathBuf> {
+    let wt = root.join("target/rev").join(sha);
+    if !wt.join("Cargo.toml").exists() {
+        let path = wt.to_string_lossy();
+        crate::output(
+            root,
+            "git",
+            &["worktree", "add", "-q", "--detach", &path, sha],
+        )?;
+    }
+    built(root, &wt, Some(&root.join("target/rev-build")))
+}
+
+/// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
+/// `dir` (the checkout `bin` was built from, so it doesn't refuse as stale).
+fn timed(bin: &Path, dir: &Path, file: &Path, by: &str, runs: usize) -> Option<Rows> {
+    let mut rows = Rows::new();
+    for _ in 0..runs {
+        let out = Command::new(bin)
+            .args([
+                "perf",
+                &file.to_string_lossy(),
+                "--by",
+                by,
+                "--limit",
+                "1000000",
+            ])
+            .current_dir(dir)
+            .output()
+            .ok()?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let got = parse(&text);
+        if got.is_empty() {
+            return None;
+        }
+        for (k, (s, t)) in got {
+            let r = rows.entry(k).or_insert((u64::MAX, u64::MAX));
+            *r = (r.0.min(s), r.1.min(t));
+        }
+    }
+    Some(rows)
+}
+
+/// The `cpl-perf/1` records of `text`.
+fn parse(text: &str) -> Rows {
+    let mut rows = Rows::new();
+    for line in text
+        .lines()
+        .filter(|l| l.contains("\"schema\":\"cpl-perf/1\""))
+    {
+        let s = |f: &str| field(line, f).unwrap_or_default();
+        let n = |f: &str| s(f).parse().unwrap_or(0);
+        rows.insert(
+            (s("stage"), s("query"), s("key")),
+            (n("self_us"), n("total_us")),
+        );
+    }
+    rows
+}
+
+/// Field `name` of a flat JSON object: a string unescaped, a number or `null` (`""`) as text.
+fn field(line: &str, name: &str) -> Option<String> {
+    let at = line.find(&format!("\"{name}\":"))? + name.len() + 3;
+    let rest = &line[at..];
+    let Some(body) = rest.strip_prefix('"') else {
+        let end = rest.find([',', '}']).unwrap_or(rest.len());
+        return Some(rest[..end].trim().replace("null", ""));
+    };
+    let mut out = String::new();
+    let mut chars = body.chars();
+    while let Some(c) = chars.next() {
+        match (c, c == '\\') {
+            ('"', _) => return Some(out),
+            (_, true) => match chars.next()? {
+                'n' => out.push('\n'),
+                'u' => {
+                    let hex: String = chars.by_ref().take(4).collect();
+                    out.push(char::from_u32(u32::from_str_radix(&hex, 16).ok()?)?);
+                }
+                e => out.push(e),
+            },
+            (c, false) => out.push(c),
+        }
+    }
+    None
+}
+
+/// One row of the comparison: its name, then base and new (self, total).
+type Change = (String, String, String, (u64, u64), (u64, u64));
+
+/// Every row in either build, the most own time gained first; a row one build lacks counts 0.
+fn ranked(old: &Rows, new: &Rows) -> Vec<Change> {
+    let keys: std::collections::BTreeSet<_> = old.keys().chain(new.keys()).collect();
+    let mut out: Vec<Change> = (keys.into_iter())
+        .map(|k| {
+            let get = |r: &Rows| r.get(k).copied().unwrap_or((0, 0));
+            (k.0.clone(), k.1.clone(), k.2.clone(), get(old), get(new))
+        })
+        .collect();
+    let gain = |c: &Change| i128::from(c.4 .0) - i128::from(c.3 .0);
+    out.sort_by(|a, b| {
+        gain(b)
+            .cmp(&gain(a))
+            .then_with(|| (&a.0, &a.1, &a.2).cmp(&(&b.0, &b.1, &b.2)))
+    });
+    out
+}
+
+fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
+    let q = |s: &str| match s {
+        "" => "null".to_string(),
+        s => format!("{s:?}"),
+    };
+    if !text {
+        println!(
+            "{{\"schema\":\"cpl-id/1\",\"base\":{},\"by\":{}}}",
+            q(sha),
+            q(by)
+        );
+    }
+    for (stage, query, key, (bs, bt), (s, t)) in rows.iter().take(limit) {
+        let d = i128::from(*s) - i128::from(*bs);
+        match text {
+            true => println!("{d:>+10}us self  {bs:>9} -> {s:>9}  {stage} {query} {key}"),
+            false => println!(
+                "{{\"schema\":\"cpl-perf-diff/1\",\"stage\":{},\"query\":{},\"key\":{},\"base_self_us\":{bs},\"self_us\":{s},\"delta_self_us\":{d},\"base_total_us\":{bt},\"total_us\":{t}}}",
+                q(stage), q(query), q(key)
+            ),
+        }
+    }
+    let sum = |f: fn(&Change) -> u64| rows.iter().map(f).sum::<u64>();
+    let (base, head) = (sum(|c| c.3 .0), sum(|c| c.4 .0));
+    let shown = rows.len().min(limit);
+    let next = match by {
+        "key" => "--log 'query=trace@ITEM': one key's tree",
+        _ => "--by key: the keys behind each row",
+    };
+    match text {
+        true => println!("[end] {shown} records, {} dropped (limit {limit}) base_self_us={base} self_us={head} {next}", rows.len() - shown),
+        false => println!(
+            "{{\"schema\":\"cpl-end/1\",\"records\":{shown},\"dropped\":{},\"limit\":{limit},\"base_self_us\":{base},\"self_us\":{head},\"next\":{next:?}}}",
+            rows.len() - shown
+        ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_that_got_slower_comes_first_and_escapes_read_back() {
+        let line = |q: &str, k: &str, s: u64| {
+            format!("{{\"schema\":\"cpl-perf/1\",\"stage\":\"check\",\"query\":\"{q}\",\"key\":{k},\"self_us\":{s},\"total_us\":{s},\"computes\":1,\"hits\":0}}")
+        };
+        let old = parse(&[line("a", "null", 50), line("b", "\"f \\\"x\\\"\"", 10)].join("\n"));
+        let new = parse(
+            &[
+                line("a", "null", 40),
+                line("b", "\"f \\\"x\\\"\"", 90),
+                line("c", "null", 5),
+            ]
+            .join("\n"),
+        );
+        let order: Vec<(String, String)> =
+            ranked(&old, &new).into_iter().map(|c| (c.1, c.2)).collect();
+        let want =
+            [("b", "f \"x\""), ("c", ""), ("a", "")].map(|(q, k)| (q.to_string(), k.to_string()));
+        assert_eq!(order, want);
+    }
+}

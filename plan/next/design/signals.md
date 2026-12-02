@@ -326,7 +326,7 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   (`self_us`, `total_us`) at the database chokepoint, so a stage, a query or one key that got
   slow is found without a profiler. `xtask perf FILE` prints the top rows by self time
   (landed: `cpl-perf/1`, `--by key`, on a one-thread build; times from the timing sink rather
-  than log fields) and `--diff REV` compares two builds on the same file (not built). Times are measured in the driver; stages
+  than log fields) and `--diff REV` compares two builds on the same file (landed: `cpl-perf-diff/1`, most own time gained first; REV builds in `target/rev/<sha>` into a shared `target/rev-build`, each build runs `--runs N` times and keeps a row's least time). Times are measured in the driver; stages
   read no clocks (the sink stamps events).
 - **Generated code:** per fn, counts of what lowering and the optimizer inserted or kept (copies,
   bounds checks, allocations, calls not inlined), from the same chokepoints as the events, and
