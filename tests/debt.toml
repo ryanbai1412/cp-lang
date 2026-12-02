@@ -19,49 +19,6 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-item = "metric: work.bag.keys"
-reason = "p1.5a grew it 7640 -> 7750 (08fe33fcd onward): std checks clean, so more of it is checked, plus view windows (R07.4.17); unnoticed while CI was red. p1.7 splits own::check/own::lower, which reworks these queries: cut it back or re-decide the baseline there"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "metric: work.noip02p4.keys"
-reason = "p1.5a grew it 6782 -> 6892, with work.bag.keys: std checked clean and view windows (R07.4.17). Cut back or re-decided at p1.7"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "metric: work.bag.cpp-bytes"
-reason = "p1.5a grew it 533940 -> 539678: List/Array key windows (ownership.md, the view design) and std fixes. own::lower's pointer slot (p1.7) changes what the C++ carries: cut back or re-decided there"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "metric: work.noip02p4.cpp-bytes"
-reason = "p1.5a grew it 161507 -> 166273, with work.bag.cpp-bytes: List/Array key windows. Cut back or re-decided at p1.7"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-items = "status: traits/Versioned/PersistentLazySegTree--get.cp check next; status: traits/Versioned/PersistentSegTree--get.cp check next"
-reason = "IR verifier argument-type: a Version<PersistentSegTree> whose tree holds closure sets reaches a param whose written type gives that nested struct no set slots (sets []); only type parameters and a param's own struct carry sets today. Owed by p1.7 with the lent shapes of written param types (ownership.md 3b.1)"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "status: next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp check next"
-reason = "decision 763's explicit result lends replace decision 758's inference in p1.7.2 (lent type-argument marks)"
-opened = "2026-12-01"
-step = "p1.7"
-renewals = 0
-
-
-[[debt]]
 items = "status: tools-judge/release-run-gets-a-large-judge-stack.cp check next; status: tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp check next"
 reason = "their pass was false: a release run on a judge that bans threads gets only the judge's stack, but the bare C++ the runner builds always runs on a 1 GB thread; unbuilt until `cpl run --release` builds with the judge (p1.8 debug/release)"
 opened = "2026-12-02"
@@ -70,73 +27,52 @@ renewals = 0
 
 [[debt]]
 item = "status: core-07/overlapping-mut-views.cp check next"
-reason = "a mut view through a domain range (`mut a[..V(3).r]`) is no longer lent as a place (E0302): mut views are refused until a view place exists through check, lower and every backend (todo: Place for a window)"
+reason = "a mut view through a domain range (`mut a[..V(3).r]`) is no longer lent as a place (E0302): mut views are refused until a view place exists through check, lower and every backend (todo: Place for a window). Renewed at the p1.7 exit: a view place through check, lower and every backend is phase-1 parity (p1.8: every remaining phase-1 row built)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: core-05/overlapping-mut-slices-conflict.cp check next"
-reason = "a mut range view passed to a mut parameter is refused (E0302) until a view place exists through check, lower and every backend"
+reason = "a mut range view passed to a mut parameter is refused (E0302) until a view place exists through check, lower and every backend. Renewed at the p1.7 exit: phase-1 parity (p1.8)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 item = "status: core-05/let-field-then-conditional-reassign.cp run interp"
-reason = "the case runner refuses every `// copies:` header until the copy census of lowered IR is its oracle (own::lower, p1.7.5)"
+reason = "the case runner refuses every `// copies:` header until the copy census of lowered IR is its oracle (own::lower, p1.7.5). Renewed at the p1.7 exit: p1.7 closed without building it; phase-1 parity (p1.8)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
-items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
-reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7"
+items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
+reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7. Renewed at the p1.7 exit: the interp budget under load is p1.8 debug/release"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 items = "status: std-graph/free-fns-infer-v-from-a-closure.cp check next"
-reason = "was unbuilt and now reaches a later stage: `let (C:, comp:) = scc(..)` at top level is E0203. Owed by p1.7"
+reason = "was unbuilt and now reaches a later stage: `let (C:, comp:) = scc(..)` at top level is E0203. Owed by p1.7. Renewed at the p1.7 exit: a compiler gap, library parity (p1.8)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 items = "status: core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp run interp; status: std-dp/backtrack-prune-root.cp run interp; status: std-models/dp-step.cp run interp"
-reason = "first interp rows for the cases, wrong output where engine and canonical pass: the interp prints `3 some` for a mut method on a cell field (on main before ?mut), and drops `step.prune()` on a generator's yielded step (backtrack was unbuilt); owed by p1.7"
+reason = "first interp rows for the cases, wrong output where engine and canonical pass: the interp prints `3 some` for a mut method on a cell field (on main before ?mut), and drops `step.prune()` on a generator's yielded step (backtrack was unbuilt); owed by p1.7. Renewed at the p1.7 exit: interp bugs p1.7 did not fix; phase-1 parity (p1.8)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-items = "counter: std-rand/sample-alone-loads-no-seq.cp; counter: std-strings/find-all-domain-keys.cp; counter: std-strings/find-all-wildcard-on-domain-all-wild.cp; counter: std-strings/find-all-wildcard-yields-keys.cp; counter: std-strings/string-algorithms-over-domain-array.cp"
-reason = "rekey builds through keys.map(..).collect(), so a list's keys link (was unbuilt; 1-12 more instances a case). Owed by p1.7"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "status: std-lazy/lazy-treap-splice-back-empty.cp check next"
-reason = "LazyTreap.split_at builds its result from self's fn fields, which R05.10.4 counts as keeping self; passed only under the reverted copied-closure rule, back to its earlier wrong-reject until Ryan settles fn-field copies"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-items = "metric: work.bag.fns; metric: work.bag.insts; metric: work.noip02p4.fns; metric: work.noip02p4.insts"
-reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std ownership-v2 rewrite on 12-02, already at 8d36b008e; not bisected. own::lower replaces the instance walk at p1.7: cut back or re-decide there"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 items = "status: core-07/windows-are-views.cp run cpp; status: core-07/windows-chunks-keep-keys.cp run cpp; status: std-seq/chunks-uneven-and-empty.cp run cpp; status: std-seq/windows-k-at-and-past-len.cp run cpp; status: std-seq/windows-longer-than-list.cp run cpp; status: std-seq/windows-of-empty.cp run cpp"
-reason = "C++ fails to compile: a generator closure walking `windows`/`chunks` of a lent list yields `Slice<lent S>`, but lend.rs leaves the Gen item type unmarked, so the consumer takes `Slice<S>`. Since 31a5c8a4a lent read-only lists. Lent marks must flow through Gen types; own::lower owes it"
+reason = "C++ fails to compile: a generator closure walking `windows`/`chunks` of a lent list yields `Slice<lent S>`, but lend.rs leaves the Gen item type unmarked, so the consumer takes `Slice<S>`. Since 31a5c8a4a lent read-only lists. Lent marks must flow through Gen types; own::lower owes it. Renewed at the p1.7 exit: still no-cxx at p1.7 exit: lent marks still come from bodies (lend.rs), not signatures; phase-1 parity (p1.8)"
 opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
+step = "p1.8"
+renewals = 1
 
 [[debt]]
 items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
