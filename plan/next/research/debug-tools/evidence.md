@@ -61,6 +61,26 @@ symptom.
 - **H. Compile-time performance** (not in this week's evidence; `loopbench` and `xtask work`
   cover it today).
 
+## Commit history (scripted, 2026-12-01)
+
+Since the new pipeline began (2026-11-22): 2867 commits touch `crates/cpl-next*`,
+`crates/cpl-cases*`, `xtask`, `std`, `spec/core`; 202 have fix-like subjects; 74 of those touch
+compiler or tooling code (`core-fixes.tsv`). Over the whole repo,
+1269 of 15570 commits are fix-like (`fixes.tsv`, keyword-classified; 769 unclassified, so
+keyword classes are only a rough guide). Read by hand, the 74 core fixes fall into:
+
+| Pattern | Count | Examples | Failed property | Level that would stop it |
+|---|---|---|---|---|
+| Ledger churn: syncing `std-unchecked.tsv`, wrong-verdict lists, passing lists after a fix | ~14 | 0a5b18160, 90ec98021, 7274d6ea9, cc947141f, 987a57d96, d337f7b43, 2774e08d0, f73721026, 1185cea1b | Fast, True | prevent: derive lists from runs, never hand-sync |
+| Stringly state: behaviour from names or debug text | 5 | 312f121df (`$` temporaries), c47252cba, 9a83a058a, 7f8ac4252 (lambda sets from debug text), fc695a9a1 (`std.` prefix) | True | prevent: typed flags; arch `no-name-gates` (exists) |
+| Fixpoint and cycle bugs | 4 | 70fd9586e (round cap), bcfa68f0f, 1b5ba3b8c, bb4c7da81 | Complete | detect: verifier + generated recursive programs |
+| Std bodies wrong under new rules | 7 | ec4d7da38, 5c834edc3, c4816e7b0, 53e0fb602, 7d370af76, e0cdc7ba5, 7653eccd6 | Pinpointed | explain: grouped diagnostics with origins |
+| Reverts of designs or changes | 6 | e44810d77, 431714b64, 8ef491996, a4e2d3b7c | Fast | detect earlier: focused run before landing |
+| Tooling drift: unstable `--fix`, stale CI filters, hung case, duplicated lines | 6 | 953fd12ab, 064f3f650, fa6f4dd11, 21e631312, a4e2d3b7c, 3df2d30d5 | True | prevent: idempotent generators with tests |
+| Panics as errors, debug knob removed | 2 | d64082571, 80f9fd582 | Pinpointed | explain: events and origins |
+| Checker rule fixes (verdicts) | ~25 | 1df7326d3, 2d6c11a94, 303ab074b, 9657bff0e, 727e3684d | Pinpointed | explain: `--log`, origins, facts |
+| Broke something else, fixed after | 1 | 64eda7c14 | Fast | detect: focused run covers dependants |
+
 ## Classes by failed signal property (design.md §0)
 
 | Property | Classes |

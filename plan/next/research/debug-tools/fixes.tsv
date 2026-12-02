@@ -1,0 +1,1270 @@
+hash	date	class	area	files	subject
+d2e669ab8	2026-12-02	other	design	2	design: debugging aims at true, complete, fast, pinpointed signals
+dbbac9ca3	2026-12-02	other	design	2	design: debugging tools aim at cheap bugs: prevent, detect, explain
+024d7a77f	2026-12-02	other	design	2	design: debugging tools evidence, requirements and design
+1d1ff7029	2026-12-02	A stale/mismatch	tools	4	tools: refuse a stale cpl-next and add xtask run
+9cabf081f	2026-12-01	F std	stdlib	2	stdlib: read a suffix table's cut by index as its stored fold
+1df7326d3	2026-12-01	other	check	3	check: leave an impl argument built of unfixed parts to its bound
+953fd12ab	2026-12-01	I tooling/ci	tools	2	tools: keep forms.toml stable across --fix
+064f3f650	2026-12-01	I tooling/ci	tools	2	tools: keep debt-owed metrics at their baseline on --fix
+b82c638b3	2026-12-01	other	check(ir)	4	check(ir): name each verifier fault's rule and seed a fixture per rule
+e23bb9864	2026-12-01	G nondeterminism	plan	1	plan: tie interpreter-speed timeouts to p1.8's debug/release row
+6908d44b3	2026-12-01	B wrong verdict	stdlib	5	stdlib: fix the matrix, mod, poly and derive diagnostics
+c68923cf8	2026-12-01	I tooling/ci	check	1	check: record status rows for the prefix-read and arity cases
+52caf3684	2026-12-01	other	check	9	check: read a Prefix by cut or by position
+fa6f4dd11	2026-12-01	A stale/mismatch	ci	2	ci: give conform shards 12 min and reject stale nextest filters
+8c1902fde	2026-12-01	I tooling/ci	tools	6	tools: add xtask cases, a prefix or --changed conformance run
+d5193d33c	2026-12-01	I tooling/ci	factory	4	factory: add xtask exit; restore two scripts other scripts import
+f73721026	2026-12-01	other	check	2	check: list a11-rebase and the new core-06 coerce case as wrong
+e44810d77	2026-12-01	G nondeterminism	revert	20	revert: undo the v3 design and ci split (32ef769ac, 8e3abc92d)
+247846838	2026-12-01	I tooling/ci	ci	3	ci: restore the ratchet part until xtask covers its counters
+a1d9042b8	2026-12-01	other	revert	7	revert: v2 review edits; the review goes to the plan's author
+8698e17f6	2026-11-30	other	plan	1	plan: sign the handoff baseline raises of the repaired detectors
+bb4c7da81	2026-11-30	other	check	4	check: make a cycle through a non-fixpoint query an error
+1b5ba3b8c	2026-11-29	other	check(own)	4	check(own): mark a recursive cycle's lends to their least fixpoint
+1a2c716bf	2026-11-29	other	revert	9	revert: take back the old-pipeline growth of four signed commits
+431714b64	2026-11-29	H perf	revert(next)	8	revert(next): a run-time list's open [D]T domain (a691d6ed9)
+408531f06	2026-11-29	A stale/mismatch	factory	1	factory: restore explain_copy_mismatches' baseline to its measured 3
+e0cce994c	2026-11-29	F std	stdlib	3	stdlib: regenerate std-unchecked.tsv after the fields revert
+8ef491996	2026-11-29	other	revert	54	revert: walk a value's fields with `fields(...)`, per instance (2aae268cf)
+1a2758b59	2026-11-29	other	docs(std)	3	docs(std): fix seq, lazy and memo module outlines
+ec4d7da38	2026-11-29	F std	stdlib(strings)	9	stdlib(strings): fix std.strings's own check errors
+5c834edc3	2026-11-29	F std	stdlib(prefix)	7	stdlib(prefix): fix std.prefix's own check errors
+312f121df	2026-11-29	other	check(own)	18	check(own): mark temporaries in IR, not by a `$` name prefix
+c4816e7b0	2026-11-29	F std	stdlib(dp)	7	stdlib(dp): fix std.dp's own check errors
+53e0fb602	2026-11-29	F std	stdlib(tree)	7	stdlib(tree): fix std.tree's own check errors
+9d843b08c	2026-11-29	A stale/mismatch	ci	8	ci: prune stale fingerprints before stamping the cached target
+7d370af76	2026-11-29	F std	stdlib(flow)	5	stdlib(flow): fix std's own mistakes in its bodies
+e0cdc7ba5	2026-11-29	F std	stdlib(geometry)	4	stdlib(geometry): fix std's own mistakes in its test bodies
+19d0e65d5	2026-11-29	I tooling/ci	ci	3	ci: fix the checks gate's workflow-lint and a CI-only ratchet test
+4f71c8d2d	2026-11-29	A stale/mismatch	factory	3	factory: regenerate stale generated files in pre-push, not refuse
+7d364732c	2026-11-29	I tooling/ci	factory	2	factory: let a Regressed: case admit its facade rows
+04bf21905	2026-11-29	other	plan	1	plan: tighten next_std_eager_errors to what std's import fixes measure
+70fd9586e	2026-11-29	other	check(link)	7	check(link): grow closure sets to their fixpoint without a round cap
+0a5b18160	2026-11-29	H perf	check(next)	1	check(next): list std.timetree as checked after the statement-match fix
+80983d4af	2026-11-29	I tooling/ci	factory(next)	1	factory(next): lower the std-unchecked baselines after the alias fix
+90ec98021	2026-11-29	other	check(next)	1	check(next): record std-unchecked after the body type alias fix
+2774e08d0	2026-11-29	F std	stdlib	2	stdlib: list the 24 std-site cases the bounds and IndexOp fixes pass
+aac9c2741	2026-11-29	I tooling/ci	factory	2	factory: admit a Regressed: case or signed ids on any push
+2c7844027	2026-11-29	A stale/mismatch	site	2	site: delete the frozen-crate budget restore
+245fe980a	2026-11-29	other	revert	1	revert: keep cpl fix's spelling fixes in the checked path (e465a2de9)
+905539ceb	2026-11-29	other	lint	4	lint: apply the language parser's removed-syntax fixes in cpl fix
+7abcb6e5a	2026-11-29	I tooling/ci	factory	1	factory: record the merge's 25 regressed case ids with their causes
+e465a2de9	2026-11-29	other	lsp	1	lsp: apply cpl-next's spelling fixes first in cpl fix
+1f20d67a3	2026-11-29	I tooling/ci	factory(ratchet)	2	factory(ratchet): read a regen's Regressed: rows with error-typed.txt
+f8a0328ae	2026-11-29	A stale/mismatch	plan	1	plan: sign the merge's frozen edits, the revert and its raises
+3ae033b91	2026-11-29	A stale/mismatch	revert	3	revert: put the frozen parser's lowercase type args back at 25e709fde^
+b8213d927	2026-11-28	I tooling/ci	factory	2	factory: let a Regressed: cause land with the change it explains
+bcfa68f0f	2026-11-28	other	check(link)	4	check(link): grow closure sets to a fixpoint before making instances
+e46499893	2026-11-28	I tooling/ci	factory	1	factory: restore cpl_check's wasm budget to its measured 322992
+b85e4069a	2026-11-28	A stale/mismatch	factory	5	factory: let a signed row restore a frozen crate's budget once
+f02639de4	2026-11-28	A stale/mismatch	factory	1	factory: name the fits fix's frozen row by its frozen-crate patch id
+97aef0b80	2026-11-28	A stale/mismatch	factory	1	factory: sign the frozen fits fix for af8ac67c1's corpus regression
+85966c2d4	2026-11-28	other	spec	3	spec: list the silent unknown 3f2787eb1's case fix exposed
+854ff4898	2026-11-28	other	plan	1	plan: sign the silent unknown 3f2787eb1's case fix exposed
+e7dca911d	2026-11-28	other	lsp	1	lsp: give each fixture that differs a row new_reds can judge
+7291bda4d	2026-11-28	other	lsp	1	lsp: name a fixture's std target from the std the server opens
+e4318514e	2026-11-28	I tooling/ci	factory	3	factory: admit the old pipeline's ?P comparison fix by its patch id
+dfdfa900c	2026-11-28	I tooling/ci	factory	2	factory: admit the old pipeline's Some(x) fix by its patch id
+7653eccd6	2026-11-28	F std	stdlib	2	stdlib: bound the suffix-array element type by Ord
+98bea768b	2026-11-28	I tooling/ci	factory(ratchet)	4	factory(ratchet): count std-prefix and named-constant name compares
+05175bd44	2026-11-28	other	port(next)	4	port(next): write -> lends mut in four lender programs, through cpl fix
+7274d6ea9	2026-11-28	other	check(next)	1	check(next): sync std-quiet with what the stack's domain fixes stop hiding
+cc947141f	2026-11-28	other	check(next)	1	check(next): sync std-unchecked after the implied-domain fixes
+987a57d96	2026-11-28	other	check(next)	2	check(next): sync std-unchecked and drop the smoke red the fresh-domain fix clears
+5f5a863fb	2026-11-28	I tooling/ci	factory	3	factory: count debug-text logic, host-stack growth and std's eager errors
+7f8ac4252	2026-11-28	other	check(link)	4	check(link): read a lambda's named sets off its IR, not its debug text
+fc695a9a1	2026-11-28	other	check(next)	6	check(next): find a use fix's std modules by layer, not a `std.` prefix
+d337f7b43	2026-11-28	F std	stdlib	1	stdlib: sync std-unchecked after the trait-call and record-trait fixes
+7cdff50f8	2026-11-28	other	revert	2	revert: make sum a default method of Seq
+2d6c11a94	2026-11-28	B wrong verdict	check(next)	3	check(next): a call whose result-only type parameter nothing fixes is E0806
+9595b2131	2026-11-28	other	check(next)	10	check(next): apply clippy's mechanical fixes across check
+dbc7411c6	2026-11-28	other	check	5	check: port literal, prefix, binary, compare and unwrap to the tree
+c47252cba	2026-11-28	other	check	14	check: mark checker temporaries with Local.synthetic, not a name prefix
+99b85c961	2026-11-28	I tooling/ci	factory(land)	2	factory(land): give the land tests' fixture commits a Lane: trailer
+9a83a058a	2026-11-28	other	check	8	check: mark anonymous domains with a flag, not a name prefix
+da2985bc5	2026-11-28	other	codegen(next)	3	codegen(next): check a fixed smoke sample's C++ passes g++
+64eda7c14	2026-11-28	G nondeterminism	codegen(next)	4	codegen(next): fix traced builds that 204b27ba3 broke
+4855c2827	2026-11-28	G nondeterminism	syntax	5	syntax: parse prefix op fns, struct lets, value args, brace layout
+b16a2fced	2026-11-28	B wrong verdict	syntax	21	syntax: reject ::<, fn(V) -> V and bare lends with E0503 fixes
+5b2d64951	2026-11-28	B wrong verdict	syntax	6	syntax: a second `for` in a comprehension is E0503, fixed to `,`
+89aec4e72	2026-11-28	I tooling/ci	factory(ratchet)	1	factory(ratchet): restore old_pipeline_lines to the pinned std's 213697
+d7560b581	2026-11-28	other	syntax	17	syntax: report colon match arms with a fix that writes =>
+4fb4c9b17	2026-11-28	F std	stdlib	6	stdlib: std.prefix checks as an ordinary library
+d64082571	2026-11-28	E crash	check(next)	1	check(next): answer db errors as DbError, not a panic
+468a37a59	2026-11-28	A stale/mismatch	factory(ratchet)	4	factory(ratchet): build a stale cpl and leave case-wide runs to ci
+0c0359f05	2026-11-28	D wrong output	factory(ratchet)	8	factory(ratchet): forbid a case on two lists, gate wrong outputs per case
+9657bff0e	2026-11-27	other	check(next)	24	check(next): fix a `_` result by checking its body on demand
+98d53c40a	2026-11-27	I tooling/ci	factory(next)	3	factory(next): list the 35 wrong verdicts S14 exposes
+e7fd45570	2026-11-27	I tooling/ci	factory(next)	4	factory(next): keep a has/lacks case's wrong verdict wrong (S14)
+422431081	2026-11-27	I tooling/ci	factory	3	factory: fix the ratchet and land tests main broke
+75b79c893	2026-11-27	other	design(next)	1	design(next): a missed window re-forecasts, it never reverts
+6c57ca6ab	2026-11-27	G nondeterminism	factory(next)	2	factory(next): let an exposed or named split or wrong-accept enter its set
+5741cf5b3	2026-11-27	I tooling/ci	factory(next)	3	factory(next): fail a case leaving passing.txt; let pre-commit see Regressed
+bce5508b0	2026-11-27	I tooling/ci	factory(next)	2	factory(next): let a list regeneration name the regressions it found
+8955d207f	2026-11-27	B wrong verdict	check(next)	2	check(next): a ? in a condition offers to treat None as false
+285dcfb7c	2026-11-27	I tooling/ci	tools(facade)	3	tools(facade): complete lists the scope names a prefix starts
+152149266	2026-11-27	other	check(next)	17	check(next): verify IR at each stage in debug builds
+11adb3fb3	2026-11-27	other	check(next)	1	check(next): link's bound fixing says when two impls fit one bound
+9c74afeb7	2026-11-27	I tooling/ci	factory	2	factory: count compiler comparisons of text against fixed names
+67a14a64c	2026-11-27	G nondeterminism	factory(next)	3	factory(next): gate wrong-accepts and split runs by case, not count
+ea4cb6f13	2026-11-27	other	check(next)	5	check(next): take a literal as a position where a bound fixes its domain
+720b6fb99	2026-11-27	C wrong accept	factory(next)	1	factory(next): raise next_wrong, next_wrong_accepts, next_std_unchecked
+5dc7bf16e	2026-11-27	I tooling/ci	factory(next)	1	factory(next): raise next_wrong 987 -> 998 for exposed wrong cases
+047a5c26a	2026-11-27	I tooling/ci	factory(next)	1	factory(next): raise next_wrong 922 -> 987 for exposed wrong cases
+80f9fd582	2026-11-27	other	check(next)	1	check(next): drop own's CPL_OWN_DUMP debug knob
+a4e2d3b7c	2026-11-27	other	revert(tests)	1	revert(tests): undo passing.txt lines c8a52e381 duplicated
+303ab074b	2026-11-27	other	check(next)	13	check(next): a trait fn's own type params are fixed per call
+9beb3347f	2026-11-27	other	check	5	check: postfix ? with its extent (R02.4.7)
+d15fdbdb5	2026-11-27	other	check	7	check: a list literal's positions are the [D]T domain nothing else fixes
+42194e817	2026-11-27	other	plan(next)	1	plan(next): list the cases abs and the field-copy fix pass
+4b3f065f6	2026-11-27	other	diag(next)	25	diag(next): a verdict's code is a field of Msg, not a text prefix
+1185cea1b	2026-11-27	other	check(next)	1	check(next): list the Bitset operator trait cases as wrong
+9b5494d6b	2026-11-27	other	check(next)	8	check(next): open-ended cut pieces and wrong-domain keys
+1c10a1f42	2026-11-27	I tooling/ci	factory(next)	3	factory(next): refuse wrong->refused moves and count core's privileges
+444ea3508	2026-11-27	I tooling/ci	factory(next)	2	factory(next): next_wrong may rise by cases a refusal hid on main
+3df2d30d5	2026-11-27	E crash	factory(next)	3	factory(next): an id listed twice fails; diag.rs no longer licenses next_wrong
+f3b804560	2026-11-27	B wrong verdict	check(next)	1	check(next): drop a wrong-reject line for a case that is now refused
+fff5bb0fd	2026-11-26	other	design(next)	1	design(next): stage exits for editing, broken code, budgets; engine gap
+727e3684d	2026-11-26	other	check	7	check: give lambda parameters the types their call context fixes
+dcf7644a1	2026-11-26	I tooling/ci	factory	3	factory: freeze the old pipeline and count name prefixes in cpl-next
+dc6c91c20	2026-11-26	F std	stdlib	2	stdlib: give a list's Prefix the all its domain twin has
+31788f530	2026-11-25	other	lint	12	lint: judge a fix by a layer of the session, not a handed-in check
+bebfdebc6	2026-11-25	I tooling/ci	tools	5	tools: keep the checked fix's name through the facade
+8f0b4868a	2026-11-24	other	lint	5	lint: state neg_mod_fixup as a std @lint on divmod
+2adecc09c	2026-11-24	other	revert	20	revert: run vm fn and closure calls on heap frames
+c082387ca	2026-11-24	other	lint	2	lint: write a library fix's min= / max= as the operator, not std's name
+ebb456f58	2026-11-24	C wrong accept	lint	1	lint: borrow a matcher's repeated holes and keep a fix's holes in vecs
+b88c2afc7	2026-11-24	I tooling/ci	factory	1	factory: tighten corpus_max_short to 5 after max-case fixes
+2d7550ac0	2026-11-24	E crash	factory	3	factory: stop std mutants on a slow, crashed or red-test baseline
+4b804addf	2026-11-24	other	lint	3	lint: report each fix round once, not once per fix
+465afd240	2026-11-24	F std	stdlib	1	stdlib: restore segtree's two trap examples
+b1132772d	2026-11-24	other	lint	2	lint: keep a std @lint's message to the first line of its fix
+59e415733	2026-11-24	C wrong accept	lint	5	lint: let an @lint name its fix's element after its hole's singular
+d5e32304d	2026-11-24	other	interp	18	interp: compile sort, print and debug in value position to vm ops
+c125c28f3	2026-11-24	A stale/mismatch	port(cf2062h)	2	port(cf2062h): drop the tuned twin, and tighten perf_twins_stale to 4
+c1f478462	2026-11-24	other	codegen	4	codegen: work out a closure's fixed quotients once, as captures
+2859978bc	2026-11-24	other	port(cf2178h)	1	port(cf2178h): name the distance type of fixed_cost_paths
+c000982fe	2026-11-24	G nondeterminism	factory	2	factory: try a new red alone at the tip before refusing; a race is flaky
+d9cc281b8	2026-11-24	other	port(v02-snapshot)	2	port(v02-snapshot): migrate var-bound globals with cpl fix
+2b4cd3335	2026-11-24	other	docs	2	docs: let v0.2 snapshots change only through cpl fix migrations
+885ee5bbd	2026-11-24	other	spec	1	spec: run the one-session std regression on the vm and c++ build
+278228f8c	2026-11-24	I tooling/ci	ci	2	ci: restore the land-lock queue reverted in 466bceb15
+c457bd860	2026-11-24	A stale/mismatch	factory	2	factory: never take a live land lock; stale is at least 120 s
+3d1c61e8e	2026-11-24	other	lint	6	lint: state the prefix-sum idiom as std @lint
+4ade27416	2026-11-24	other	lint	5	lint: let an @lint's fix rewrite later reads of a name it declares
+466bceb15	2026-11-24	other	revert	2	revert: drop the land-lock queue, keep the fail-closed lock
+257c614dc	2026-11-24	I tooling/ci	tools	1	tools: record fix_behavior under 30 s, ceiling 33
+ba1a764fd	2026-11-24	other	cli	4	cli: shard fix_behavior by path and run cases on their input header
+165cca367	2026-11-24	E crash	interp	2	interp: search sorted runs and less without a panic path
+932409072	2026-11-24	E crash	check	5	check: reject a stepped slice with the walk as its fix
+7edf9fb66	2026-11-24	other	lint	3	lint: let a no-fix @lint report in the program's fn of its name
+97e64cd49	2026-11-24	A stale/mismatch	factory	1	factory: tighten perf_twins_stale to 5 after dropping 23 stale twins
+9e4f44467	2026-11-24	I tooling/ci	factory(ratchet)	1	factory(ratchet): restore vm_fallbacks to its measured 61
+75515a86e	2026-11-24	other	codegen(ir)	7	codegen(ir): restore a closure's outer cx by the frame that pushed it
+fc4402185	2026-11-24	other	cli	1	cli: check golden fixes in process on every core
+0c2c796d9	2026-11-24	other	cli	1	cli: run fixed programs in process on every core
+f9b35a25f	2026-11-24	other	lsp	3	lsp: re-pin the fixtures for sorted's new docs and Action.compose_in
+e919725ef	2026-11-24	other	lsp	1	lsp: re-pin the completion fixture for Action.replaces and tally
+84e59dded	2026-11-24	other	cli	3	cli: check recovery's fixes in the thread's shared session
+31e2e4977	2026-11-24	other	revert	5	revert: hold every wasm crate to its parent again (f1b267dc8)
+af792b1b1	2026-11-24	D wrong output	factory	2	factory: hold conformance_wrong_output at a hard zero
+decdde748	2026-11-24	D wrong output	factory(ratchet)	2	factory(ratchet): hold conformance_wrong_output at zero
+3ce6db426	2026-11-24	other	lint	11	lint: state spelled.rs's gcd, pow, digit, pair, prefix lints in std
+1b3f0108c	2026-11-24	F std	stdlib	5	stdlib: keep a rolling hash's prefixes and powers as two pair lists
+6582d1970	2026-11-24	C wrong accept	lint	3	lint: let an @lint hole name a field, an unfixed lint drop calls
+2ad51b995	2026-11-24	I tooling/ci	revert	16	revert: diag: say the key lookup when a map or set is searched
+fe98fedf6	2026-11-24	other	revert	11	revert: codegen: free a list of main after the loop that last walks it
+c52df4505	2026-11-24	C wrong accept	lint	4	lint: show a std @lint finding a wider fix keeps, fill labelled holes
+170582a49	2026-11-24	C wrong accept	lint	3	lint: end a no-fix @lint finding before its statement hole
+3c6e6a143	2026-11-24	other	frictions(ioi10p3)	3	frictions(ioi10p3): keep the prefix fill loop until table prefix is fast
+0ba56cac0	2026-11-24	other	frictions	19	frictions: restore 19 review scores whose friction has a dream
+324dc592e	2026-11-24	other	lint	4	lint: check a std @lint fix that declares a typed name again
+e76e9fa47	2026-11-24	other	check	9	check: prefix(a) is Prefix(a), the word std's @word(prefix) states
+ea14a0423	2026-11-24	other	codegen	4	codegen: frame asks uses/ for a suffix's lets, loops and stores
+ecd7cb0ad	2026-11-24	A stale/mismatch	lint	3	lint: move stale entry skip to a std @lint on dijkstra
+f79b265cd	2026-11-24	other	revert(ctsc04p4)	1	revert(ctsc04p4): sort by distance inside the loop again
+536a940e5	2026-11-24	other	codegen	7	codegen: scope asks uses/ for fixed-array flow
+02424d494	2026-11-24	other	check(ir)	9	check(ir): move foreign typo fixes into lower/foreign/
+3bdbc9a10	2026-11-24	other	check	8	check: Prefix(a) on a list builds the shape new(a: List<T>) states
+fbd14ddc0	2026-11-24	other	diag	16	diag: say every interpreter-bug trap through one interp row
+75203b24b	2026-11-24	other	diag	1	diag: apply a fix that several errors share only once
+098999648	2026-11-24	E crash	check	4	check: drop NameMap's panicking index for its get
+977e67939	2026-11-24	other	check	1	check: name axis_part's range fact as a broken invariant
+e1ae17fd2	2026-11-24	F std	stdlib	1	stdlib: share SortedBag's leaf linking and count fills once in fix
+146249289	2026-11-24	other	interp	1	interp: name every expr kind in fallback tags, not by its Debug text
+3da26d977	2026-11-24	other	diag	6	diag: fix `!` and `?? d` on a non-optional by dropping them
+3bd0d42a5	2026-11-24	other	lint	8	lint: let a std @lint fix to a compound assignment like max=
+4b3b43e1d	2026-11-24	B wrong verdict	diag	1	diag: require every golden diagnostic's fix to parse once applied
+2cea84a46	2026-11-24	E crash	stress	8	stress: answer every panic path with an error or a type
+6b45d8a44	2026-11-24	I tooling/ci	factory(ratchet)	3	factory(ratchet): count a const a record's fix adds as a shared binding
+494fb331d	2026-11-24	other	lint	3	lint: end an @lint fix at its run's last token, keep the next line
+505acc0c5	2026-11-24	other	check	1	check: outline quietly's save and restore
+0235c44dd	2026-11-24	E crash	cli	1	cli: fail an interactor run whose pipes are missing instead of panicking
+523da331b	2026-11-24	other	frictions(atcoder_dp_w)	1	frictions(atcoder_dp_w): mark the size warning fixed
+ffc104832	2026-11-24	other	lint	1	lint: read a no_fix record's @lint test result from its message
+81ba11b3e	2026-11-24	other	codegen	1	codegen: stop join_index through broken_invariant
+c32b0e771	2026-11-24	other	codegen	4	codegen: stop through invariant::broken_invariant for lowering's facts
+84202ea7e	2026-11-24	E crash	ci	1	ci: prune a crashed base worktree before wasm-warm adds it again
+f53659cc1	2026-11-24	other	port(cco16p2)	1	port(cco16p2): add the collinear inputs the accepted c++ got wrong
+5df4a1aa0	2026-11-24	other	lint	3	lint: give a std @lint no fix when its record says no_fix
+13c14e655	2026-11-24	H perf	tools	3	tools: run fix_actions and lsp_parity in-process, a shard at a time
+cca2f8b12	2026-11-24	B wrong verdict	lsp	1	lsp: compute fix-all only when a diagnostic has a fix
+47cbd0d24	2026-11-24	other	cli	3	cli: share each thread's checker database across check, lint and fix
+f9a064e74	2026-11-24	B wrong verdict	tools	3	tools: drop explain-copies counter false positives, count lent reads
+b663a0137	2026-11-24	other	port(cf2002e)	1	port(cf2002e): print each prefix's strength as it is found
+7f9d97331	2026-11-24	A stale/mismatch	frictions	10	frictions: refresh 5 stale friction reports to the current ports
+5b2f73f6e	2026-11-24	E crash	check	5	check: read a CPL_STD_DIR that has no prelude without panicking
+9313643fc	2026-11-24	A stale/mismatch	frictions	10	frictions: rescore unreported debt, refresh stale where lines
+d77664664	2026-11-24	A stale/mismatch	frictions	8	frictions: correct 4 stale reports in ccc18s5..cco03p4
+c24b03b38	2026-11-24	other	frictions(atcoder_dp_r)	2	frictions(atcoder_dp_r): mark the Mat product cost fixed at 0.96x
+03df0a912	2026-11-24	I tooling/ci	factory	2	factory: build the counter-tool fixture's package path from parts
+e2e4cf790	2026-11-24	other	spec	7	spec: drop debug build and functor from the prose the glossary bans
+25639e8cf	2026-11-24	I tooling/ci	factory	2	factory: skip script test fixtures in the corpus dangling-path check
+999877282	2026-11-24	other	lint	17	lint: apply every fix through cpl fix's checked rounds
+8972f63c3	2026-11-24	E crash	factory	2	factory: report a raised list baseline instead of crashing on it
+5211cfddb	2026-11-24	other	plan(idioms)	1	plan(idioms): mark cco24p2's header audit line fixed
+7654b2ae9	2026-11-24	other	frictions	32	frictions: fix and report dream/port gaps for cf2211g..cf2268d
+8ac7b7d8e	2026-11-24	other	frictions	23	frictions: fix and report dream/port gaps for cf2183c..cf2211c1
+1455a0f02	2026-11-24	other	docs(tools)	1	docs(tools): name fix_actions as the code-action register check
+fff50c0cf	2026-11-24	B wrong verdict	lsp	4	lsp: offer quick fixes on every diagnostic the editor publishes
+f4a985296	2026-11-24	other	frictions	30	frictions: score 12 reviews in sac22cc3p5..ucrpc21g and fix three ports
+e1b66359b	2026-11-24	other	revert	18	revert: select impls by unifying their self-type pattern
+9abf6cea3	2026-11-24	A stale/mismatch	ci	2	ci: hand the land rerun no stale cpl copy
+9f954d09f	2026-11-24	A stale/mismatch	ci	4	ci: check the ratchet's cpl through corpus.py's dep-info staleness
+aa6c0dad8	2026-11-24	B wrong verdict	ci	1	ci: hold explain-copies at zero false claims
+00dcf4867	2026-11-24	A stale/mismatch	factory	2	factory: leave git's HEAD out of a cpl's staleness inputs
+ebc036ee7	2026-11-24	F std	stdlib	1	stdlib: index dp's Knuth test prefix by cut number
+f5ca735d9	2026-11-24	A stale/mismatch	factory	3	factory: say rebase when a stale branch fails the ratchet or corpus
+0ce1f20e7	2026-11-24	other	frictions	19	frictions: report noip22p3..shoi16p3 and fix three ports
+dea347d63	2026-11-24	other	diag	3	diag: say a library @lint's fix through a registry row
+5253b7466	2026-11-24	other	frictions(cf2165c)	1	frictions(cf2165c): re-measure after std max_k's O(k) fix
+0e5729efd	2026-11-24	other	port(ioi25)	4	port(ioi25): re-review the four ports after the author's fixes
+cd0499acd	2026-11-24	A stale/mismatch	factory	2	factory: judge a stale cpl by the dep-info cargo writes beside it
+17f22e114	2026-11-24	I tooling/ci	ci	5	ci: fix acceptance.yml parse, lint every workflow in the checks gate
+51be273fd	2026-11-24	other	frictions(ioi25_worldmap)	1	frictions(ioi25_worldmap): record cpl run grader lookup, fixed by 68f20b8be
+56bfe4ed7	2026-11-24	other	stress	7	stress: give the json report a view that marks the first wrong call
+9cac49920	2026-11-24	other	lsp	1	lsp: give the builtin hover fixture a HashMap and a HashSet
+fbed8d10d	2026-11-24	H perf	port(ioi25)	17	port(ioi25): fix the cold-review findings and speed triples part ii
+750cf97d4	2026-11-24	F std	stdlib	1	stdlib: point the print escapes at the suite fix as landed
+3f841e4b2	2026-11-24	F std	stdlib	1	stdlib: record the suite fix of the three print escapes
+efed6b25f	2026-11-24	I tooling/ci	ci	4	ci: run the site and debugger-loop checks through just
+b146abe6c	2026-11-24	other	docs	1	docs: announce the removed _Prefix2/_PrefixList/_Diff2 std names
+93e61a879	2026-11-24	other	lint	4	lint: read the prefix array's index set from checker facts
+fb1c7f2ac	2026-11-24	F std	stdlib	4	stdlib: use max= for self-updates and fix window's else if
+46cff36ce	2026-11-24	I tooling/ci	ci	6	ci: run the gate, tests, os, vscode and debugger loop through just
+d42b6c862	2026-11-24	other	docs	2	docs: announce the removed _Prefix2/_PrefixList/_Diff2 std names
+d6cc73ff0	2026-11-24	F std	stdlib	6	stdlib: take adjacency from std and fix its into: Bitset form
+f557db503	2026-11-24	I tooling/ci	factory	4	factory: build the last fixture package paths from parts
+2640172fe	2026-11-24	I tooling/ci	factory	1	factory: find corpus make in the conform part by prefix, not exact args
+363953b76	2026-11-24	other	port(cf2237i1)	6	port(cf2237i1): fix the dream's n bound and pack its dp by depth
+0b03201c0	2026-11-24	F std	stdlib	6	stdlib: fix a stock action's tags through std Acts impls
+31f0c56e6	2026-11-24	E crash	tools	4	tools: count renamed panic wrappers and name invariant stops (R16)
+309c0fcdc	2026-11-24	I tooling/ci	factory	8	factory: build fixture package paths rather than name missing ones
+17bde1923	2026-11-24	A stale/mismatch	check	1	check: drop the stale ! on fold(min) in a differential test
+5978b83e3	2026-11-24	other	cli	1	cli: make cases only for the ports cpl fix edits in fix_behavior
+2e0832d86	2026-11-24	other	editors	1	editors: restore the BUILTIN_VALUES table land.sh dropped
+5971beadd	2026-11-24	other	codegen	2	codegen: read a fixed-size array into the std::array it is held in
+5d9e9339d	2026-11-24	other	codegen	5	codegen: hold fixed-size arrays through domain guards and row sinks
+08e213283	2026-11-24	A stale/mismatch	tools	2	tools: test that --check fails on a stale failing record
+d9d813ba3	2026-11-24	A stale/mismatch	factory	1	factory: rebuild the stale corpus index
+8b27ca947	2026-11-24	H perf	codegen	1	codegen: give the runtime sorted a fixed-array overload
+6ca85c272	2026-11-24	other	lint	1	lint: drop an unnecessary u32 cast in the euclid fix
+98f219c67	2026-11-24	A stale/mismatch	ci	1	ci: stop the commit tier suggesting just gen for stale files
+404f61d69	2026-11-24	H perf	bench	5	bench: time free shuffle, SuffixArray.lcp and persistent versions read within
+0ea92c105	2026-11-24	other	diag	2	diag: retarget two fixtures acc1e5330 made valid programs
+6d73844e2	2026-11-24	other	codegen	7	codegen: drop the sign fix-up of a non-negative dividend
+df8853d66	2026-11-24	other	codegen	21	codegen: hold an array over a fixed-size domain as a std::array
+446ebd2ae	2026-11-24	H perf	port(cco21p5)	1	port(cco21p5): restore the one-line cut pointer loop in perf
+f3d919290	2026-11-24	other	codegen	19	codegen: stream input and output through one fixed chunk each
+77a65fc09	2026-11-24	A stale/mismatch	interp(trace)	7	interp(trace): re-record six goldens saved with a stale type error
+2613d4574	2026-11-24	F std	stdlib	2	stdlib: answer SuffixArray lcp queries with LinearRmq
+5472f9da2	2026-11-24	other	port(ioi25_triples)	2	port(ioi25_triples): fix the dream to build and agree with the model
+55843f955	2026-11-24	other	check	1	check: list a prefix's methods on a member it really lacks
+0d49bf916	2026-11-24	other	bench	7	bench: scale heap, marks, seq, prefix and strings walks
+78dc6aa04	2026-11-24	F std	stdlib	2	stdlib: walk a suffix Prefix from each position to the end
+03f5d6b44	2026-11-24	other	port(cf2152d)	1	port(cf2152d): sum ops and trades in one prefix
+cde194fbe	2026-11-24	other	port(ioi06p2)	1	port(ioi06p2): fill the prefix sums while reading the heights
+5b21098ed	2026-11-24	other	check	3	check: run four ignored tests against their v0.3 fixtures
+c485b890e	2026-11-24	other	port	11	port: seed noi05p3 and replace its broken accepted C++
+c08f40e98	2026-11-24	other	port(cco20p6)	6	port(cco20p6): add tests, generator and a fixed reference
+acc1e5330	2026-11-24	F std	stdlib	8	stdlib: walk a Prefix as its running folds
+efeca2ff7	2026-11-24	other	port(cf2211g)	1	port(cf2211g): sweep the prefix once instead of storing it
+c4fac36e7	2026-11-24	A stale/mismatch	ci	2	ci: regenerate every gen.toml entry and fail when one stays stale
+090f06765	2026-11-24	other	diag	1	diag: record member_typos golden as the error fixes leave it
+55e5b642d	2026-11-24	H perf	factory	2	factory: make only each fix_behavior shard's corpus cases, one at a time
+7d20f5032	2026-11-24	other	diag	1	diag: re-record member_typos fix golden for find and Bool output
+3c3286be1	2026-11-24	B wrong verdict	codegen	3	codegen: stop a comparison chain at its first false link
+eb1dc39a4	2026-11-24	other	port	5	port: seed ioi18p3 and noi05p2; drop noi05p2's wrong AC
+121ab8877	2026-11-24	other	port(cf2261d2)	1	port(cf2261d2): take prefix xors and keys in place when tuned
+5d2c702e0	2026-11-24	other	diag	151	diag: drive every foreign-habit help and fix from cpl_diag::habits rows
+56a7b57d8	2026-11-24	E crash	port(cco05p6)	6	port(cco05p6): drop the AC that crashes at the statement's bounds
+688f951d7	2026-11-24	I tooling/ci	factory	2	factory: make fix_behavior's corpus cases before reading them
+34c91938f	2026-11-24	H perf	bench	6	bench: time marks, prefix and fenwick fns
+57072accb	2026-11-24	other	port	9	port: move oly20practice139, yac1p4, sdoi17r1p2 onto fixed std/core
+8b7a9e8cc	2026-11-24	H perf	port(cf2062e2)	1	port(cf2062e2): sweep prefix and suffix maxima in perf.cp
+591003344	2026-11-24	A stale/mismatch	port	7	port: re-record seven dreams staled by codegen and fold edits
+b66009729	2026-11-24	H perf	port	4	port: fix slow max cases in nccc10s3 and noi16p4
+fd47db592	2026-11-24	F std	stdlib	2	stdlib: back SuffixArray lcp queries with a block RMQ
+c1b80b50c	2026-11-24	F std	stdlib	3	stdlib: model flow networks and graph misc; fix add_both paths and cuts
+b7bf3f9b3	2026-11-24	F std	stdlib	2	stdlib: model graph cuts and spanning trees; fix spanning_forest doc
+6ad997fc3	2026-11-24	F std	stdlib	3	stdlib: model word automata; fix palindromic tree contains
+b7b02a940	2026-11-24	F std	stdlib	2	stdlib: model string hashes and suffix structures
+2f6949470	2026-11-24	F std	stdlib	1	stdlib: add a prefix and difference-array model case
+742f19f0d	2026-11-24	A stale/mismatch	ci	1	ci: print one summary line for stale generated files in the commit tier
+116b5de47	2026-11-24	other	port(noi03p1)	5	port(noi03p1): list every one-stick fix in one comprehension
+61371837a	2026-11-24	other	port(ioi21p4)	2	port(ioi21p4): map each place to its base pair once for the prefixes
+2ce152bdc	2026-11-24	H perf	stress	3	stress: assert time to bug and kill corpus mutants in their rows
+82f59af9a	2026-11-24	other	bench	10	bench: scale every strings fn; fix the costs they disproved
+7014c0074	2026-11-24	H perf	bench	2	bench: let a timed line give its fn its own fixed and let symbols
+6eb39b6d6	2026-11-24	other	port	4	port: fix max findings in cf2159b and cf2187d
+f037139a8	2026-11-24	C wrong accept	lint	9	lint: apply a fix only if the whole of cpl check still passes
+891c36f6a	2026-11-24	E crash	stdlib	2	stdlib: model lattice geometry and fix closest_pair ties
+e8b95d051	2026-11-24	F std	stdlib	1	stdlib: run prefix empty: labels; empty fold of Prefix(list) is zero
+18d8071d0	2026-11-24	F std	stdlib	2	stdlib: run matrix edge labels as claims, fix empty BitMat.inverse
+edb59a26b	2026-11-24	other	port(cf2187f2)	1	port(cf2187f2): prefix-sum the chain in place
+0d2631af3	2026-11-24	H perf	port(cf2084e)	1	port(cf2084e): add perf.cp with a plain narrow prefix and tally
+36b6342ae	2026-11-24	F std	stdlib	8	stdlib: model segtree types; fix lazy clear and walk tags
+6c0e83e87	2026-11-24	other	spec	2	spec: lower conformance baselines to 12 failing, 1 wrong
+c807cff7b	2026-11-24	other	port(apio09p2)	2	port(apio09p2): restore the dream, now verified against the c++
+0b57ec1c8	2026-11-24	F std	stdlib	4	stdlib: move the _real matrix examples onto Mat; fix their callers
+95c99aa08	2026-11-24	other	spec	1	spec: reserve decision 545 for debugger
+02b4ada94	2026-11-24	A stale/mismatch	stdlib(segtree)	2	stdlib(segtree): close stale SegTree.new and apply_all gaps
+db3861711	2026-11-24	A stale/mismatch	stdlib(graph)	2	stdlib(graph): drop stale blocked markers on graph free fns
+a140c31e5	2026-11-24	A stale/mismatch	stdlib	4	stdlib: close stale mo, bag and beats gaps with cases
+a4ce70c86	2026-11-24	A stale/mismatch	ci	10	ci: run tests once with no retries; hard-gate stale_arch_paths
+03a631c29	2026-11-24	other	revert	1	revert: restore cpl_check's wasm budget to 293,700
+d9b7e6a29	2026-11-24	other	stress	5	stress: explain a part's first wrong call in browser stress too
+3f225894a	2026-11-24	A stale/mismatch	port	3	port: rebuild 10 stale meta.json indexes
+ee90a12f4	2026-11-24	F std	stdlib(prefix)	2	stdlib(prefix): compare the new fold before taking it, not a copy
+b16e8912f	2026-11-24	other	judge	1	judge: write the interactor fixture's run log without crlf
+c5a265ba0	2026-11-24	other	spec	3	spec: fix two core-05 lend cases that expected the wrong thing
+fe024c8e5	2026-11-24	other	port(mccc4j3)	6	port(mccc4j3): find the balance spot from a typed prefix of scores
+d455e57fb	2026-11-24	other	port	5	port: fix max-case findings in cf2062e2 and ioi12p4
+d0b0021b8	2026-11-24	other	port	3	port: fix max findings in nccc10s4 and noi14p4
+8be69bb9a	2026-11-24	other	port(cf2062h)	2	port(cf2062h): count stars in a box with a 2-D Prefix
+a917da203	2026-11-24	other	port	4	port: restore headers of cco17p1 cco17p5 cco18p1 cco18p2
+51fa16089	2026-11-24	other	port(ioi99p2)	3	port(ioi99p2): cover hidden codes by a cut DP over latest prefix starts
+81243d791	2026-11-24	F std	stdlib	4	stdlib: make SuffixArray generic over its elements
+ab9dba5b2	2026-11-24	other	lsp	2	lsp: bless fixtures for cost facts and std's renamed members
+16d6700f5	2026-11-24	other	port(ioi21p4)	6	port(ioi21p4): count DNA swaps from nine typed prefix counts
+7e626ce32	2026-11-24	other	port(cf2245f)	2	port(cf2245f): inline the runs as a prefix of sizes and an owner table
+a5b4646d1	2026-11-24	other	diag	1	diag: cpl fix drops a fix that trades its error for an unfixable kind
+166d6df9f	2026-11-24	F std	stdlib	3	stdlib: keep Prefix.of_rev_scan public, Rev.scan calls it from std.seq
+d48491fc8	2026-11-24	D wrong output	spec	2	spec: lower conformance baselines to 22 failing, 2 wrong output
+9fe804ac6	2026-11-24	I tooling/ci	factory	2	factory: tighten improved baselines; codemods_outside_fix hard zero
+bb473713f	2026-11-24	I tooling/ci	port(acceptance)	7	port(acceptance): cpl fix partition_point to bsearch; name fixable CEs
+4fe2957f5	2026-11-24	I tooling/ci	factory(spec)	15	factory(spec): move sigs and case-bugs into spec-gate.py
+6b6ff2c42	2026-11-24	other	spec	1	spec: restore the ops-ranges block markers a rebase dropped
+c52f93b84	2026-11-24	other	port(noimps22p5)	4	port(noimps22p5): add max-case generator, judge against a fixed original
+c6ae70d5d	2026-11-24	other	port(ucup4s24f)	2	port(ucup4s24f): read a list prefix with cut(i)
+65e21561c	2026-11-24	other	port(cf2138f)	1	port(cf2138f): record the dream's agreement after the tree-map fix
+e79be78eb	2026-11-24	other	port	9	port: add generators for seven packages, fix noi20p4 and noi15p3
+06cdc8c41	2026-11-24	F std	stdlib	18	stdlib: fix the remaining std lint findings outside tree and poly
+a5fda7312	2026-11-24	F std	stdlib	1	stdlib: fix the seq lint findings
+912cdfe37	2026-11-24	F std	stdlib	6	stdlib: pow's op: is named-only; pow(a, k, m) gets the pow_mod fix
+32d776207	2026-11-24	G nondeterminism	factory(spec)	12	factory(spec): move flakes, speed and tool-rules into spec-gate.py
+9da1bbf49	2026-11-24	D wrong output	spec	2	spec: lower conformance baselines to 27 failing, 3 wrong output
+e7ca7df05	2026-11-24	other	check	6	check: give the list-of-lists arc-test fix its home in call dispatch
+00e8c68d1	2026-11-24	I tooling/ci	factory	2	factory: give the ratchet cli test fixture a scaling board
+c657b5d81	2026-11-24	F std	stdlib	3	stdlib: fix the graph lint findings
+3c33809cb	2026-11-24	other	diag	3	diag: fix a missing method to the free fn that takes the receiver
+2c26eeee3	2026-11-24	F std	stdlib	3	stdlib: fix the flow lint findings
+6677928bd	2026-11-24	B wrong verdict	diag	7	diag: reject a negative literal key with E0321 and fix to a.last!
+9c76b9935	2026-11-24	F std	stdlib	3	stdlib: fix the strings lint findings
+a7bf7c951	2026-11-24	other	diag	3	diag: fix an is-pattern seen by a comprehension element to if let
+37ca3033a	2026-11-24	other	port(apio09p2)	1	port(apio09p2): name .rev.scan in the notes, not suffix_fold
+be5e24125	2026-11-24	F std	stdlib	3	stdlib: fix the geometry lint findings
+2dddde295	2026-11-24	F std	stdlib	20	stdlib: delete suffix_fold now that a.rev.scan folds suffixes
+5ed8f6124	2026-11-24	I tooling/ci	factory	2	factory: conformance-bugcatch reads known failures from the scoreboard
+a2b0744b3	2026-11-24	I tooling/ci	factory	5	factory: web_skip_only and todo_fixme to hard 0, or_true 45 -> 39
+789b6bcd6	2026-11-24	other	port	6	port: give ucup5s02f a generator and fix cf2222e's n bound
+3b2669a44	2026-11-24	F std	stdlib	1	stdlib: drop the empty-string early return in suffix_tree_edges
+f475c74c9	2026-11-24	I tooling/ci	factory	3	factory: restore HARD_ZERO, rebound to one counter by 7f3720f93
+3c08c4b15	2026-11-24	I tooling/ci	factory	1	factory: conformance-bugcatch reads known failures from the scoreboard
+173fe5daa	2026-11-24	F std	stdlib	9	stdlib: apply the safe lint fixes across std
+b45837cb6	2026-11-24	other	port	15	port: re-port aac4p6 abc478e abc479e in v0.3 style, fix atcoder_dp_r
+4694e777e	2026-11-24	A stale/mismatch	stdlib	3	stdlib: drop the stale each and Mat over: gaps lines
+fe8f6ec69	2026-11-24	other	diag	20	diag: rewrite removed std spellings through cpl fix
+e44e652d1	2026-11-24	G nondeterminism	spec	2	spec: run each staged case twice and block a flake
+0a43eb1a1	2026-11-24	F std	stdlib	1	stdlib: build only sa, rank and lcp for suffix_tree_edges
+6441cf471	2026-11-24	I tooling/ci	factory	2	factory: make a broken toolchain a verify error, not a failed dream
+75dd83559	2026-11-24	other	check	10	check: type xs.scan(op) as the free form's Prefix<I, T>
+4c7a7a6d8	2026-11-24	other	port(ioi18p2)	5	port(ioi18p2): count rectangle seat prefixes with a min-count tree
+b1fd82a6f	2026-11-24	F std	stdlib	1	stdlib: one tuple stack in suffix_tree_edges
+e86cb8f8d	2026-11-24	other	spec	2	spec: cases for one suffix spelling and std-declared idiom lints
+3cdbbf31a	2026-11-24	A stale/mismatch	stdlib	3	stdlib: drop four stale gaps lines and fold two repeated ones
+ad283f8ea	2026-11-24	G nondeterminism	check	2	check: fix a one-char Str split separator to its Char
+8617d58eb	2026-11-24	other	spec	5	spec: suffix_fold and prefix_excl go; idiom lints live in std
+51d0e8fc8	2026-11-24	F std	stdlib	1	stdlib: guard a suffix table's prefix subtraction by T: Sub
+829b96a7c	2026-11-24	F std	stdlib	2	stdlib: Garner steps compute in Mod; prefix tests call .sum()
+91e2bf95e	2026-11-24	A stale/mismatch	stdlib	4	stdlib: run the covering doc example; drop 12 stale site list lines
+1e8c1a663	2026-11-24	other	port	892	port: freeze the v0.2 ports as a regression snapshot
+a90a78492	2026-11-24	F std	stdlib	2	stdlib: declare scan on Rev so a.rev.scan gives suffix folds again
+35898acaf	2026-11-24	other	port(etsr23r2p2)	5	port(etsr23r2p2): saturated product and prefix-sum DPs for fewest signs
+d4cffa798	2026-11-24	F std	stdlib	1	stdlib: give Prefix a suffix-table mode built by of_rev_scan
+cb91056a2	2026-11-24	A stale/mismatch	stdlib	4	stdlib: give rekey a body and drop four more stale gaps lines
+cf58648bf	2026-11-24	other	port	8	port: fix the last known-failing ports, make port-check a hard gate
+8f9c496f7	2026-11-24	A stale/mismatch	stdlib	13	stdlib: drop 35 stale gaps lines, each pinned by a case or doc example
+c1045a7c4	2026-11-24	other	lint	2	lint: re-check each fix round, dropping fixes that add checker errors
+57c2a5edb	2026-11-24	other	diag	4	diag: fix `while t--:` and an Int `n & 1` condition
+e93bdd752	2026-11-24	other	port(cf2006d)	1	port(cf2006d): fix the negative answers and keep the sides in a table
+f799d632f	2026-11-24	other	lint	2	lint: test fix_removed_syntax, witness and balanced
+a17dbfe75	2026-11-24	I tooling/ci	tools	21	tools: name --json keys by one rule: unit suffixes, counts, path, ok
+55f38819b	2026-11-24	other	diag	6	diag: fix c++ container values and python stdin rebinding
+e35cb599d	2026-11-24	other	diag	2	diag: fix a compound assignment to a list last
+dceabc6f1	2026-11-24	other	diag	8	diag: point a list front pop at deque and fix assigning to last
+97f7e6d6f	2026-11-24	other	spec	4	spec: record a.rev.scan as the suffix fold, a known compiler gap
+6a5ec7840	2026-11-24	F std	stdlib	14	stdlib: make is_permutation, prefix_excl and sorted set ops methods
+f7a4a8f63	2026-11-24	other	docs(product)	7	docs(product): fmt, lint and fix surface docs and use cases
+ea4f3a36f	2026-11-24	F std	stdlib	3	stdlib: respell wrong-way partition_point predicates in parity tests
+6f9e94c54	2026-11-24	other	diag	2	diag: move the constructor-argument fix next to construct
+c5adfe881	2026-11-24	other	diag	6	diag: fix a constructor given one positional its new doesn't take
+4a6e2c97e	2026-11-24	other	diag	4	diag: fix c++'s priority_queue declarations and top()
+0f041d7c1	2026-11-24	I tooling/ci	stdlib	8	stdlib: trap a wrong-way predicate in first_true, bsearch, partition_point
+a01ddfb46	2026-11-24	B wrong verdict	port(cf2159d2)	1	port(cf2159d2): search the stack with a false-then-true test
+1d67549ac	2026-11-24	other	diag	5	diag: fix c++'s string::npos and python's heapq calls
+e49573c82	2026-11-24	other	diag	7	diag: fix c++'s erase(unique), setprecision, return 0 and defaultdict(int)
+ababf4c00	2026-11-24	other	diag	3	diag: fix c++'s one-argument resize
+8f658cb75	2026-11-24	other	diag	6	diag: fix c's 1LL, c++'s fast-i/o lines and python's math.ceil(a / b)
+3ad558485	2026-11-24	other	diag	9	diag: fix c++'s find != end, greater<>() and python's max default
+4531c311a	2026-11-24	other	stress	4	stress: mark a toolchain bug in json and plant one end to end
+db155d5cf	2026-11-24	A stale/mismatch	stdlib	4	stdlib: fix std #test fns that went stale with no gate
+fbc0efdf1	2026-11-24	other	diag	4	diag: fix python's single-quoted strings
+9c1a53ba7	2026-11-24	B wrong verdict	factory	1	factory: hold explain's false copy claims at 13
+748fa69cc	2026-11-24	other	diag	4	diag: fix c++'s range for loop
+4822511f8	2026-11-24	F std	stdlib	10	stdlib: return ?Int from Poly.deg and SuffixAutomaton.first_pos
+2f557355b	2026-11-24	other	diag	13	diag: fix c++ positions, sort greater, str tests and bool print
+c7c1ed9cd	2026-11-24	other	port(cf2159e)	1	port(cf2159e): decode queries and read prefixes like the port
+28e577bb6	2026-11-24	other	diag	2	diag: fix python's join over a string's characters
+40f4ef2d5	2026-11-24	other	diag	6	diag: fix c++ accumulate, lower_bound, popcount and python bisect
+61c463693	2026-11-24	G nondeterminism	diag	7	diag: fix c++'s braced pair argument and map insert
+e4dfe08f7	2026-11-24	other	port(cf2021d)	2	port(cf2021d): sweep dream's running extremes instead of prefix_min
+b014c1897	2026-11-24	G nondeterminism	revert	3	revert: return children as a slice of the bfs order again
+0846a0b99	2026-11-24	other	port	2	port: clone wtf26b dream's DP table before the suffix pass
+281d8fa0b	2026-11-24	F std	stdlib	2	stdlib: read a filling Prefix by cut or position, as a built one
+97bafeddc	2026-11-24	other	diag	8	diag: fix scanf, INT_MAX and c++ & arguments
+abd74fcd4	2026-11-24	other	lsp	2	lsp: keep the library-lint quick-fix test with the other fixes
+9d903c27d	2026-11-24	other	port	2	port: fix cf2147f dream's segment-tree merge
+ca0e23e2d	2026-11-24	other	diag	4	diag: fix c++ string(n, c), to_string(x) and stoi(s)
+d5529fc3c	2026-11-24	other	diag	4	diag: fix chained cin, cout lines and plain printf
+884a78e3d	2026-11-24	D wrong output	port	2	port: fix cf2129e dream's prefix degrees and its kth off-by-one
+b6fd2d494	2026-11-24	other	lint	1	lint: drop cf2262d dream from KNOWN_WORSE now its fix adds no error
+f54f762d7	2026-11-24	other	diag	7	diag: remove python and c++ header lines with one fix
+0741f401f	2026-11-24	other	stress	9	stress: blame a checker or interactor that traps on its own bug
+43d029000	2026-11-24	other	diag	7	diag: fix python's {}, {1, 2} and dict() to cp spellings
+6e0e35c54	2026-11-24	G nondeterminism	stdlib(prefix)	3	stdlib(prefix): store each scan fold at the cut after it in walk order
+0a3b71122	2026-11-24	B wrong verdict	check	3	check: reject a list literal of the wrong length for a constant domain
+304ac47f0	2026-11-24	other	diag	1	diag: drop unknown-name echoes of names a syntax fix declares
+ac882370d	2026-11-24	F std	stdlib(prefix)	1	stdlib(prefix): show Prefix.at reading a built table by position
+8b3925d28	2026-11-24	other	revert	5	revert: return Rooted.children as a generator again
+303d8615f	2026-11-24	G nondeterminism	diag	2	diag: fix python's n, m = map(int, input().split()) to a tuple read
+405857ae0	2026-11-24	other	port	2	port: take cf2101e dream's suffix bests with a loop
+48efeb395	2026-11-24	A stale/mismatch	stdlib	2	stdlib: repair stale tree and graph tests
+66d62ee99	2026-11-23	F std	stdlib(prefix)	2	stdlib(prefix): read Prefix.at's position example off a scan
+8b27edded	2026-11-23	G nondeterminism	spec(tools)	7	spec(tools): give trace and debug features ids, count tool ids right
+5f333b9b3	2026-11-23	other	diag	2	diag: fix python's " ".join(map(str, a)) to " ".join(a)
+120d2c47e	2026-11-23	other	port	2	port: move cf2183h dream to scan prefix sums
+4fa74ebde	2026-11-23	other	diag	4	diag: fix python's a.index(x) to a.find(x)!
+967da32d7	2026-11-23	other	diag	1	diag: name SuffixArray.new in the std provenance golden
+6ee262760	2026-11-23	other	port	4	port: move two dreams to suffix_fold, cf2150f to Rooted.meet
+52d8ccbc8	2026-11-23	G nondeterminism	diag	3	diag: fix python's line.split() to split(' ')
+aa3fe7324	2026-11-23	other	port	2	port: move cf2124g dream to suffix_fold over cut tables
+6f3df59bc	2026-11-23	other	port	1	port: sum cf2237a dream's prefix minima through scan's prefix
+601de0bfb	2026-11-23	F std	stdlib(prefix)	1	stdlib(prefix): trap in first_ge/first_gt when the prefix can fall
+e7cbedd22	2026-11-23	other	port	2	port: write cf2066b dream's suffix mex as a reverse sweep
+1c0a6e31d	2026-11-23	other	diag	5	diag: fix python's float("inf"), print(*a) and range(n - 1, -1, -1)
+c9587550a	2026-11-23	other	diag	1	diag: give an unknown callee its iterator pair's fix alone
+69f7e1645	2026-11-23	other	diag	4	diag: fix c++'s *max_element(a.begin(), a.end()) to a.max()!
+f6ebe4e04	2026-11-23	other	diag	3	diag: fix c casts to Int(x) and F64(x)
+245af6791	2026-11-23	other	spec	1	spec: case for the contains fix on a lone list in
+26216ec08	2026-11-23	other	diag	2	diag: fix python's int(x) of a float or a char by its type
+0349f1936	2026-11-23	other	diag	3	diag: fix c++'s m.count(k) on a map or set to k in m
+4f4983279	2026-11-23	other	diag	3	diag: fix c++'s memset and make_pair
+c44540c7b	2026-11-23	other	port	6	port: move 5 dreams onto Prefix.fold and ?-typed domain ends
+cd0080f62	2026-11-23	other	diag	2	diag: fix python's input() to read_line()
+3462e16ea	2026-11-23	other	diag	3	diag: fix python's "{:.2f}".format(x) to "{x:.2f}"
+35378ac68	2026-11-23	other	spec	5	spec: fix case lines counted from the header, add two interp traps
+5827da92e	2026-11-23	other	diag	5	diag: fix python's "ab" * 3; drop `cpl run` from unknown-value errors
+744832907	2026-11-23	other	diag	2	diag: fix python's math.sqrt(x), math.gcd and math.pow
+11b452f9e	2026-11-23	A stale/mismatch	stdlib	1	stdlib: fix count_below asserts left stale by an earlier remove
+16387cd37	2026-11-23	H perf	plan(perf)	1	plan(perf): log the size and merged-closure general fixes owed
+25d1d84b2	2026-11-23	other	diag	9	diag: fix python's int, stepped range, pop(i), get(k, d); true L0608
+d30033470	2026-11-23	other	diag	6	diag: fix a count passed to read and a char compared with a str
+5d647237b	2026-11-23	other	lint	1	lint: nested map_contains_then_index fixes bind distinct names
+848c5b858	2026-11-23	other	diag	8	diag: fix c++ cin, endl, iterator pairs and an optional index
+941f58698	2026-11-23	other	diag	5	diag: fix python's swap and three-argument pow
+cc4dfe4f2	2026-11-23	other	diag	6	diag: restore str and join help, offer no method a list cannot take
+ae0ce4882	2026-11-23	G nondeterminism	interp(trace)	3	interp(trace): re-record 3 traces after Prefix gained Show
+b18d12154	2026-11-23	other	spec	1	spec: fix the changelog gate's checklist anchor
+bb24a9bc5	2026-11-23	other	revert	2	revert: drop nextest's 4-min test limit (0bee9dae0, 1dc115fff)
+23ac6661d	2026-11-23	F std	stdlib(prefix)	3	stdlib(prefix): show a Prefix as its cut values
+3440290a1	2026-11-23	other	plan	1	plan: log the vm_fallbacks rise from the lent-closure revert
+74ddeab8f	2026-11-23	other	revert	9	revert: run calls with a lent arg and a fn-valued param on the vm
+da427a954	2026-11-23	F std	stdlib(seq)	5	stdlib(seq): trap on a non-permutation, drop unrun debug-trap promises
+e185eee07	2026-11-23	other	site	1	site: drop two mutants the stdlib and compiler fixes now kill
+cd8d5fc3e	2026-11-23	F std	stdlib(prefix)	4	stdlib(prefix): trap on a range read of a non-sum scan
+c5cf305b9	2026-11-23	G nondeterminism	ci	6	ci: retry a failed test once and name every flaky one
+af8dddf04	2026-11-23	I tooling/ci	ci	5	ci: check that every gate failure says how to fix it
+4bbccddd5	2026-11-23	other	port(cf2222d)	1	port(cf2222d): read the prefix before i at its cut
+193751230	2026-11-23	other	site	2	site: drop fixed doc examples from the list instead of failing
+f3424b4a1	2026-11-23	other	site	4	site: test that editor lints and fixes match cpl lint
+0e1b2df87	2026-11-23	G nondeterminism	spec	8	spec: a view is kept like any lent value; flake and gap-age reports
+3e9f95f4f	2026-11-23	other	docs(debugger)	1	docs(debugger): name register checks by full path
+e300333eb	2026-11-23	I tooling/ci	tools(conform)	3	tools(conform): fail a fix that leaves a formatted file unformatted
+74f0d19f6	2026-11-23	G nondeterminism	diag	3	diag: fuzz the front end for crashes and nondeterminism
+675c40568	2026-11-23	I tooling/ci	tools(conform)	9	tools(conform): check corpus output after cpl fix and cpl fmt
+014c53d32	2026-11-23	A stale/mismatch	ci	3	ci: open an issue when main CI stops finishing or edge goes stale
+cd10f807f	2026-11-23	I tooling/ci	plan(debugger)	6	plan(debugger): fold README and ARCHITECTURE into the handbook
+d522c5ff2	2026-11-23	other	port(cf2022e1)	1	port(cf2022e1): restore the destructuring lambda
+d1caa39cd	2026-11-23	other	diag	7	diag: make cpl fix converge on a glued token like `::` for `:`
+8bf28635e	2026-11-23	other	lint	6	lint: test that every record fix converges and is formatted
+4a7516b37	2026-11-23	other	diag	1	diag: test the is_empty-to-len fix on Window, which has no is_empty
+1a073bffc	2026-11-23	other	port(ucup5s05f)	2	port(ucup5s05f): add a tuned variant after orig.cpp's prefix-product pass
+b4e71a37e	2026-11-23	other	docs(handbook)	7	docs(handbook): debugger docs overview first, rules in a checklist
+b193730de	2026-11-23	other	docs(handbook)	3	docs(handbook): fold compiler rules into a guideline, fix register
+38cc94e4b	2026-11-23	other	port(btoi19p5)	1	port(btoi19p5): take List of a .rev where prefix_matches needs Indexed
+489564344	2026-11-23	I tooling/ci	factory(spec)	2	factory(spec): run the case-bug check's tests in the gate
+1ed82fbf2	2026-11-23	I tooling/ci	factory(spec)	3	factory(spec): flag failing cases that look like case bugs
+e7d75b8a4	2026-11-23	other	plan(handbook)	2	plan(handbook): add the debugger design doc
+9b4b5d3c9	2026-11-23	other	plan(handbook)	2	plan(handbook): add the debugger domain charter and quality register
+3a6bffc6e	2026-11-23	A stale/mismatch	spec	5	spec: fix five cases with stale max/min or trap lines
+e334031e2	2026-11-23	other	spec	2	spec: fold a prefix piece in piece-into-fold
+ac2bf4e13	2026-11-23	other	spec	6	spec: fix four cases that contradicted the spec
+06babb1fb	2026-11-23	other	spec	2	spec: pin the free-fn-as-method fix-it
+0b6e3c579	2026-11-23	D wrong output	stress	3	stress: follow a wrong value through the test that let its line run
+d78d7db5b	2026-11-23	other	editors	1	editors: expect fix-all after the quick fixes in the vscode lsp test
+6d017c8dd	2026-11-23	D wrong output	stress	3	stress: follow a wrong value to what its last line read
+f939ab353	2026-11-23	other	lsp	3	lsp: pick an error's fix in the server's database, not a scratch one
+542af9426	2026-11-23	D wrong output	stress	6	stress: trail a wrong value to the output it prints, and constant returns
+3f0f54e21	2026-11-23	other	revert	1	revert: keep the sliding-min record on pop() until std lands pop(x)
+d2ad6130c	2026-11-23	other	lsp	5	lsp: run cpl fix, fix-all and the playground through one fix path
+5d0673826	2026-11-23	other	interp	1	interp: fix the wasm build after lending parts on the vm
+beebf71e1	2026-11-23	other	spec	10	spec: give Window one pop(x) and fix the tuple-vertex dijkstra case
+dd0f45451	2026-11-23	other	diag	6	diag: ask for the type in s.parse() and fix it to parse<T>()
+f69f58eb4	2026-11-23	D wrong output	stress	6	stress: follow a wrong output to what it prints when no variable differs
+04c022fc1	2026-11-23	A stale/mismatch	spec	11	spec: triage rebuild round 33 and pin its bugs
+5876dba0f	2026-11-23	other	lint	2	lint: name lint_analysis the one lint entry; fix/fix_at go test-only
+db4f211ec	2026-11-23	other	lsp	5	lsp: make fix-all apply error fixes through cpl_ir::fix
+ca96acd4e	2026-11-23	other	lsp	2	lsp: run fix-all in the server's own database
+e0e1bdba9	2026-11-23	other	lint	2	lint: fix in a warm database; drop the fresh-database helpers
+67bede51c	2026-11-23	I tooling/ci	ci	5	ci: bisect each red main run and verify the culprit's revert
+de0d1c34f	2026-11-23	other	site	1	site: regenerate cpl-types.ts for the wasm fix api
+3b47f9e32	2026-11-23	other	port(ioi10p3)	3	port(ioi10p3): add a tuned variant with one narrow prefix table
+b504d4b69	2026-11-23	G nondeterminism	wasm	2	wasm: list max_by_is_max_with_by in fix-all's known gaps; order observe
+bd8be671a	2026-11-23	G nondeterminism	wasm	4	wasm: hold the playground's trace and fix-all to the cli's
+2c76ae10b	2026-11-23	other	port(ioi05p2)	22	port(ioi05p2): fix flipped compose, pieces over cut ordinals, add tests
+d65133d35	2026-11-23	other	diag	10	diag: give the playground cpl fix through the shared fix path
+1c3619140	2026-11-23	other	plan	1	plan: name cpl_ir::fix as the one fix entry in B6
+7eea8dac9	2026-11-23	other	lint	13	lint: retire L0510 by_twin for the checker's by: fix
+ebea73d60	2026-11-23	other	diag	11	diag: make cpl_ir::fix the one fix path for cli and editor
+b37214db8	2026-11-23	G nondeterminism	plan(debugger)	1	plan(debugger): name the one trace entry and what folds into it
+7a117274c	2026-11-23	other	stress	7	stress: say where a wrong call made its value and what leaked into it
+6025b80a0	2026-11-23	other	diag	4	diag: give is_sorted_by, runs_by and group_by the by: fix
+5a47646b5	2026-11-23	other	spec	2	spec: pin the const and elif fix-its
+75c571b5d	2026-11-23	other	port(dmpg16g2)	2	port(dmpg16g2): number letters, push leaving cells, fix N bound
+66c9167f2	2026-11-23	A stale/mismatch	port(apio09p2)	25	port(apio09p2): fix stale spec.cp, add sample and generated tests
+b6d645907	2026-11-23	other	port(cco18p4)	47	port(cco18p4): add interactor, gen and transcript tests; fix bounds
+1077a0d28	2026-11-23	F std	stdlib	1	stdlib: walk the other side of common_prefix_len as any Seq
+c0d5b5f1b	2026-11-23	B wrong verdict	lint	13	lint: retire L0515 sorted_range_method for the checker's E0203 fix
+f5bcdbf57	2026-11-23	other	port(ceoi17p2)	21	port(ceoi17p2): add tests and rewrite spec on Prefix.first_ge
+aa51aca7e	2026-11-23	A stale/mismatch	plan	2	plan: retract a Fenwick2D report caused by a stale std build
+e3a0c24a8	2026-11-23	other	port(cco16p4)	19	port(cco16p4): add tests, tally canonical edges, fix bounds
+3f00eb379	2026-11-23	E crash	spec	2	spec: mark implemented lint rows and fix floor-mod advice
+99ef2533e	2026-11-23	other	spec	1	spec: record bug-catch round 17
+1241be959	2026-11-23	B wrong verdict	lint	15	lint: retire L0205 pow_method for the checker's E0203 fix
+c74cdf821	2026-11-23	other	port(ccc04s5)	3	port(ccc04s5): per-column up/down sweeps over ?Int, fix column bound
+c5ff842da	2026-11-23	other	stress	35	stress: show where a wrong answer's debug run stops; count planted lines named
+b7031f9c5	2026-11-23	B wrong verdict	lint	12	lint: retire L0513 prefix_twin for the checker's E0201/E0204 fixes
+3386bd8b4	2026-11-23	C wrong accept	spec	6	spec: accept case for R09.4.5, fix position arithmetic in new cases
+3a7be1893	2026-11-23	G nondeterminism	interp	1	interp: never save a crash as a program's trace
+0efee86d5	2026-11-23	B wrong verdict	lint	13	lint: retire L0206 getter_parens for the checker's E0304 fix
+34cf038d5	2026-11-23	F std	stdlib	5	stdlib: add fixed-width BitTrie with counts and absorb
+6fcfcb5d5	2026-11-23	other	spec	1	spec: list map-view-lazy-index-and-len as a known gap after a VM regression
+99e615919	2026-11-23	other	lsp	7	lsp: prefer the quick fix that cpl fix applies
+7f6946738	2026-11-23	other	diag	4	diag: put an unclosed bracket's closer before an infix line
+b8eadc858	2026-11-23	other	check	169	check: retire K/to_idx/from_idx for count/ord/nth with fixes
+a2b575e78	2026-11-23	other	diag	6	diag: base recovery on every clean spec.cp; fix the inner-closer cascade
+1a0e67516	2026-11-23	B wrong verdict	check	4	check: give E0305 on a view key its nth and source-key fixes
+1a9fab8f3	2026-11-23	other	diag	2	diag: test that every golden fix names something that exists
+3e4e0ca06	2026-11-23	B wrong verdict	check	2	check: test that the e0304 fix drops a getter's parens
+4efc46103	2026-11-23	other	diag	17	diag: fix BLOCKERS run-6 rows 79, 97, 142, 167, 176
+134be800f	2026-11-23	other	bench	7	bench: seed an io-flush bug, a judge verdict left unread
+da08c192f	2026-11-23	other	spec	1	spec: record bug-catch round 16
+4327f7e15	2026-11-23	other	port(cf2261g)	3	port(cf2261g): name groups, fixed child rows, absorb merge
+ae9d57012	2026-11-23	other	port(ucup5s05f)	4	port(ucup5s05f): use std suffix_tree_edges and power_sums
+a8fb08ad3	2026-11-23	other	port(cf2180f2)	4	port(cf2180f2): sweep as stops<I, J>, Prefix and counts over cuts
+f1b1bfa41	2026-11-23	other	port	5	port: apply safe lint fixes in 5 ports
+26d0ac682	2026-11-23	G nondeterminism	cli	1	cli: split fix_behavior into 16 shards
+bacd9b86b	2026-11-23	other	editors(jetbrains)	1	editors(jetbrains): test a lint warning and its quick fix via lsp4ij
+d5f5d8a09	2026-11-23	other	spec	3	spec: drop lend gaps compiler fixed; add judge-build assert case
+42cc76114	2026-11-23	other	spec	3	spec: add case for the impl Index old-name fix
+92b5dd5cc	2026-11-23	other	spec	9	spec: add round 26 bug cases for 64 KiB output, copies, product graphs
+e496fae32	2026-11-23	B wrong verdict	diag	1	diag: E0605 trigger uses the count name its old-name fix moves to
+e419c3bca	2026-11-23	other	lint	1	lint: batch fix_behavior's cpl fix per shard, run ports' smallest tests
+6b6b064ef	2026-11-23	other	cli	1	cli: check each file once per fix pass in cpl fix
+b756c1af9	2026-11-23	other	spec	10	spec: settle run 6 rows 1, 134 and 172; record bug-catch round 15
+2b6e74bfb	2026-11-23	A stale/mismatch	spec	28	spec: triage rebuild round 26; fix line numbers on 16 trap cases
+262b230b5	2026-11-23	other	check	9	check: migrate impl Index users to count/ord/nth with a quick fix
+c6c73a4bf	2026-11-23	other	lint	15	lint: restore the imports tests pin by line or need
+a1e673c72	2026-11-23	other	lint	2	lint: run the ports with tests through the fix-behaviour test
+8a4ae9915	2026-11-23	other	lint	7	lint: make every fix keep behaviour on the runnable corpus
+47a27a937	2026-11-23	other	lint	2	lint: test that every quick fix keeps what the program does
+ed634a3a4	2026-11-23	other	lint	4	lint: keep behaviour in the pow and hoisted-inverse fixes
+c72d7d86d	2026-11-23	I tooling/ci	factory	2	factory: judge acceptance regressions in parallel with -j
+f65fa2d89	2026-11-23	A stale/mismatch	spec	18	spec: triage rebuild round 24 and fix three case expectations
+d5a37ef16	2026-11-23	other	judge	54	judge: keep run 5's solutions as rejudged regression cases
+ff65413aa	2026-11-23	other	plan	1	plan: record bug-catch round 14
+13711b692	2026-11-23	H perf	plan(debugger)	2	plan(debugger): time tech-debt's checkpoint shapes
+84ed12933	2026-11-23	B wrong verdict	judge	4	judge: reject the output when a @check returns false
+78655ba8f	2026-11-23	I tooling/ci	factory	1	factory: spell re.MULTILINE in bug-catch
+cf548640f	2026-11-23	H perf	factory	3	factory: count perf-domain commits as optimisations in bug-catch
+e8377ad56	2026-11-23	F std	stdlib(seq)	2	stdlib(seq): apply cpl lint --fix to seq.cp
+7b0d38b34	2026-11-23	F std	stdlib(geometry)	1	stdlib(geometry): restore the lexicographic min in least_rotation
+5a59906bc	2026-11-23	other	spec	4	spec: cover the type-alias walk and is_empty help from bug-catch 14
+fb6200447	2026-11-23	F std	stdlib(prefix)	1	stdlib(prefix): test a position's value with fold(i..=i), not the removed get
+733159a32	2026-11-23	other	lint	33	lint: apply the min=/max= fix across the repo
+496e92f72	2026-11-23	other	spec	3	spec: fix a case's at-line and spell out how case lines count
+fddcf8da4	2026-11-23	other	lint	32	lint: apply the generic-call spelling fix across the repo
+64e891d34	2026-11-23	F std	stdlib	2	stdlib: pack lcp and position in the suffix array's sparse table
+e9eba1319	2026-11-23	I tooling/ci	factory	2	factory: label optimisation reverts apart from missed fixes in bugcatch
+8c686f6ee	2026-11-23	other	lint	8	lint: name the exact argmax call and fix the domain form
+f8bac21a3	2026-11-23	F std	stdlib	7	stdlib: import collect where the lint fix wrote .collect()
+4c7432acf	2026-11-23	other	lint	28	lint: fix copy_comprehension where the iterable is a List or array
+0a340a028	2026-11-23	A stale/mismatch	factory	1	factory: warn, not block, on stale generated files and a missing wasm32
+df5e7ef09	2026-11-23	G nondeterminism	cli	1	cli: expect cpl fix to chain a split range check
+1d3d3b25b	2026-11-23	F std	stdlib	3	stdlib: fix SegTree.of, refresh and dual get doc examples
+c3e3c464d	2026-11-23	F std	stdlib	5	stdlib: fix counting_sort and boruvka doc examples
+79b4db75d	2026-11-23	other	spec	6	spec: add cases for list getters and fixed arrays
+9d539783a	2026-11-23	G nondeterminism	lint	39	lint: fix a split range check into one chained comparison
+7773d2bc8	2026-11-23	F std	stdlib	2	stdlib: collect() the two copies lint --fix left in dp and math
+3d565b981	2026-11-23	other	spec	5	spec: add a bug-catch case for domain bounds
+5e36edc18	2026-11-23	F std	stdlib	30	stdlib: apply cpl lint --fix to std
+37289af3a	2026-11-23	other	lint	15	lint: apply the safe lint fixes to the corpus problem specs
+97e1e34d4	2026-11-23	B wrong verdict	check	9	check: std false positives; ratchet cpl check std/ errors toward 0
+5ff852eef	2026-11-23	other	port	6	port: fix ioi15p5, aac4p2, coci12c1p4 found by the header audit
+fc775ba19	2026-11-23	other	cli	2	cli: fix two windows tests the powershell step had hidden
+f174eae8a	2026-11-23	other	check	15	check: read count-prefixed List rows; tables over tuple-alias axes
+dbe8e9d85	2026-11-23	other	plan(spec)	1	plan(spec): record bug-catch round 11
+a96315f4b	2026-11-23	A stale/mismatch	site	1	site: the snippet gate warns about a stale cpl instead of rebuilding
+e191cc5d7	2026-11-23	other	lint	5	lint: fix contains_then_add where the map's type makes += start at 0
+b743e6949	2026-11-23	B wrong verdict	plan	1	plan: ask diagnostics for a first-wrong-call code
+9cf836f12	2026-11-23	A stale/mismatch	factory	1	factory: port-check --update builds cpl first, refuses a stale one
+2f8046d67	2026-11-23	other	diag	28	diag: print(opt) fix-it, test programs unwrap, rubric batch
+7f2abf712	2026-11-23	other	lint	11	lint: write Prefix(a) in every prefix-table help and fix
+1299f9668	2026-11-23	other	interp	19	interp: checkpoints and resume for debugger replay
+dec83b141	2026-11-23	other	port(noi15p5)	3	port(noi15p5): use SuffixArray
+a76aaf682	2026-11-23	other	plan(lint-fmt)	2	plan(lint-fmt): map get borrows on main, so L0594's fix is not a copy
+6c43d6eba	2026-11-23	other	editors(jetbrains)	5	editors(jetbrains): draw the first wrong call on its source line
+d0286b39c	2026-11-23	other	diag	3	diag: one error with a removal fix for a semicolon after a decorator
+6c998ce5b	2026-11-23	D wrong output	diag	3	diag: cpl fixes for overflow, zero division, input and recursion traps
+fbba19f05	2026-11-23	other	port(ioi07p2)	4	port(ioi07p2): build the flood sketch and fix its outer face
+8ba6a4f4a	2026-11-23	I tooling/ci	ci	1	ci: apply machine-fixable clippy lints in the regen job
+e758f95e7	2026-11-23	other	editors	10	editors: show the first wrong call in neovim and jetbrains
+4f6b4ab58	2026-11-23	other	spec	5	spec: cases for bug-catch r11 misses 6491db226 and c82f71a1e
+a0f554e10	2026-11-23	B wrong verdict	spec	2	spec: exercise 33 rejects with E0602; case for bug-catch miss d420e7c8
+2bd63e67b	2026-11-23	other	spec	2	spec: cases for bug-catch r11 misses e1daa8b89 and d648e6711
+8d22578c1	2026-11-23	A stale/mismatch	plan(diagnostics)	3	plan(diagnostics): checkpoint; file stale trap locals with debugger
+e897e534f	2026-11-23	other	editors(vscode)	7	editors(vscode): show the first wrong call from cpl stress
+940094892	2026-11-23	other	lint	10	lint: quick fixes in a CRLF file write CRLF
+32e03b5ac	2026-11-23	other	spec	4	spec: pin .items on a temporary, a missed bug-catch fix
+65b557290	2026-11-23	other	port(nccc10s3)	3	port(nccc10s3): use SuffixArray.find_all
+f90444a58	2026-11-23	other	port	4	port: rethink noi07p1 over [V, V]?Int, fix noi01p5 halves
+b9e14b2c5	2026-11-23	other	port	5	port: fix dropped reversal in egoi22p3, use sweep result in ioi09p2
+c02ba3bc8	2026-11-23	other	diag	3	diag: gate the broken-ports fix rate over recoverable copies
+6491db226	2026-11-23	other	check	4	check: fix sum over a range to fold where the type folds
+c82f71a1e	2026-11-23	other	check	5	check: fix a pair pattern over runs to each value and its count
+606ae1aa2	2026-11-23	other	plan(tools)	1	plan(tools): route lsp type-definition regression from acceptance ci
+bd5aa18f8	2026-11-23	I tooling/ci	lint	4	lint: search-loop help is the exact any/all call its fix writes
+4c4b1da9d	2026-11-23	other	port	5	port: fix btoi19p4 knapsack domain, unwrap ioi21p4 last
+19b0e001a	2026-11-23	other	port	8	port: suffix_array.sa, unit return, precision, word input in four ports
+28ca9a329	2026-11-23	other	check	20	check: walk a type alias as its aliased type; fix is_empty to len == 0
+754328e04	2026-11-23	other	site	11	site: fix what the cold read tripped on
+13b5627ab	2026-11-23	G nondeterminism	plan(spec)	1	plan(spec): owe an interp depth limit for the deep-recursion flake
+056e8f90c	2026-11-23	other	diag	26	diag: keep only the optional respelling in migrated fixtures
+1f4492dd3	2026-11-23	other	port	6	port: prefix_fold, domain-range pens, zip workaround in three ports
+734f96c2f	2026-11-23	other	cli	1	cli: fix test variable renamed by the some(/none migration
+df324ff3f	2026-11-23	other	codegen	1	codegen: restore bounds.rs code the optional migration rewrote
+835de99a1	2026-11-23	B wrong verdict	check	168	check: make some(/none an E0503 with a fix and migrate every use
+01a208956	2026-11-23	A stale/mismatch	spec	13	spec: euclidean division, List(s) conversion, prefix cases from rebuild 8
+6b1f6b049	2026-11-23	A stale/mismatch	spec	21	spec: rebuild 8 triage, 1.5e5 is Int, release bug-catch round
+f079ebc26	2026-11-23	other	lint	4	lint: a prefix-sum difference is not a binomial by hand
+42232bc77	2026-11-23	other	port	6	port: fix lent suffix, gen length, Strip.len in three ports
+e254eb449	2026-11-23	other	lint	68	lint: every lint has a machine fix or says why not
+84e6b8a58	2026-11-23	G nondeterminism	plan(debugger)	1	plan(debugger): trace budget, least of 7 runs, and where the time goes
+20e76d32e	2026-11-23	other	stress	5	stress: cpl locate names the wrong call of the part
+8352fb80f	2026-11-23	I tooling/ci	ci	5	ci: un-quarantine vscode and cli; fix their two failures
+106860d78	2026-11-23	other	plan(spec)	2	plan(spec): record bug-catch round 9
+128a57315	2026-11-23	other	port	10	port: fix dp_g arcs, ccc00s5 rounding, aac4p2 first_true
+7e2fec74c	2026-11-23	other	stress	6	stress: say "first wrong call" for a part, fix cpl-interp test build
+b1ebfb334	2026-11-23	other	stress	7	stress: show the solution's own steps in its wrong call
+656be5964	2026-11-23	I tooling/ci	factory	2	factory: run every bug-catch tree under HEAD's conformance runner
+d9baf5f88	2026-11-23	other	spec	2	spec: pin Prefix over a List with Int cuts
+6716d99f7	2026-11-23	other	port	10	port: AddMax to SegTree act: add, where to assert, fix max()! ??
+22af730a0	2026-11-23	other	stress	5	stress: name the wrong call of a part without --explain
+13bf3128d	2026-11-23	other	stress	4	stress: explain a recursive part by its innermost wrong call
+6b6908597	2026-11-23	I tooling/ci	tools	3	tools: fix test expectations for the @check hint; fetch points at companion
+6b1e90209	2026-11-23	E crash	factory	1	factory: fix conformance-subset crash when a supported row has failures
+4a7108e48	2026-11-23	I tooling/ci	ci	5	ci: fix four main reds; regen heals vs code name tables
+8029baf48	2026-11-23	other	Revert "fmt	2	Revert "fmt: break a long operator chain after its loosest operators"
+5767239a2	2026-11-23	other	diag	9	diag: optional range ends say so and fix to the domain or to !
+5f87f9ae5	2026-11-23	I tooling/ci	tools	8	tools: match yes/no in any case and point a wrong answer at @check
+a5b452e9b	2026-11-23	other	diag	12	diag: max_by fixes to max(by:), a plain parameter is told to take mut
+ad906a036	2026-11-23	other	port	30	port: restore none: named args the optional codemod renamed; dmopc20c4p3 fold
+de7dd54ce	2026-11-23	other	diag	15	diag: fixes for if let on a position offset, range type as domain, const
+f777bdb1d	2026-11-23	other	port	22	port: second pass of checker-guided fixes on newly reached errors
+d2b892815	2026-11-23	other	port	14	port: Prefix/Fenwick .sum to .fold, x.cyc(k) to D.wrap(x.ord + k), first_where to find
+97cf73c08	2026-11-23	A stale/mismatch	site	3	site: wasm.mjs rebuilds a stale wasm build
+734ad2502	2026-11-23	other	plan(infra)	1	plan(infra): rollout rules: throughput first, check in, revert on harm
+8d3d47bb1	2026-11-23	I tooling/ci	tools(conform)	3	tools(conform): an edited doc example is a rename, not a regression
+d4b1987aa	2026-11-23	D wrong output	plan(tech-debt)	2	plan(tech-debt): audit row 1 missed range_sum result overflow; worklog fix
+498cac8cc	2026-11-23	other	stress	7	stress: stop on a solution that never ends, seed a complexity bug
+1d1e3a742	2026-11-23	other	revert	4	revert: closures forwarding to one fn as one devirt target (b7cc0e0d9)
+a08e26be0	2026-11-23	I tooling/ci	port	10	port: mut arguments, bsearch_last -> last_true, Prefix.sum -> fold
+3b7ee7faa	2026-11-23	A stale/mismatch	port	12	port: unwrap List.last, var fields, C.count, K.wrap in stale ports
+a479ea806	2026-11-23	other	editors	4	editors: smoke a lint's page link and quick fix in neovim and lsp
+9e05a32e3	2026-11-23	other	editors	4	editors: fix windows neovim and vs code lens smokes on ci
+98d80b7f8	2026-11-23	A stale/mismatch	ci	4	ci: stale derived files warn on main; regen goes red instead
+a74b33edb	2026-11-23	A stale/mismatch	lint	12	lint: flag the hand-written stale heap entry skip, point at dijkstra
+eb3d3a088	2026-11-23	other	plan(debugger)	3	plan(debugger): milestone 1 criteria pass, start replay
+75d70513d	2026-11-23	I tooling/ci	tools(doc)	9	tools(doc): intra-doc links resolved by cpl doc, broken ones fail
+972703259	2026-11-23	A stale/mismatch	plan(idioms)	1	plan(idioms): owe infra the stale-generated-file gate fix
+e9409d954	2026-11-23	other	revert	7	revert: type alias of domains is the product domain (25df73353)
+59e653a75	2026-11-23	other	diag	5	diag: max(gen) fix writes xs.map(..).max()!, which parses
+c2237808e	2026-11-23	other	editors	3	editors: test stepping back in the VS Code debugger
+9a7f1c437	2026-11-23	other	fmt	1	fmt: format grid_step fix
+71dc4bc6b	2026-11-23	other	lint	1	lint: fix clippy redundant pattern match in grid_step
+714e6cb78	2026-11-23	other	bench	8	bench: seed the three cold-run bugs into the stress benchmark
+269f22374	2026-11-23	C wrong accept	docs	4	docs: teach the whole wrong-answer loop in the stress guide
+4e0e1d6b8	2026-11-23	other	lint	6	lint: teach prefix() on a running total stored each step
+9766f4b13	2026-11-23	I tooling/ci	ci	7	ci: os hourly, cancel superseded os/debugger runs; fix cpl-ir clippy
+b9c24c392	2026-11-23	I tooling/ci	ci	1	ci: run the debugger loop on lane/debugger and through VS Code
+b82a1f2fc	2026-11-23	other	lint	12	lint: flag lists of lists for a fixed grid, suggest [n, m]T
+3c4480379	2026-11-23	other	lint	12	lint: flag floor(sqrt(n)) on an Int, fix to n.isqrt
+674a2ad29	2026-11-23	other	lint	8	lint: newcomer fixes that check, and chmax-if beside a comment
+bc3b253e9	2026-11-23	other	plan(idioms)	2	plan(idioms): file two silent wrong answers from acceptance run 1
+5abcdf6c1	2026-11-23	A stale/mismatch	editors	5	editors: fix the stale vs code fixture and gate the vscode ci job
+6d97170ff	2026-11-23	G nondeterminism	revert	6	revert: diag: give brace-bodied fn and struct the brace fix
+ef96e2748	2026-11-23	A stale/mismatch	spec	2	spec: subset check runs cpl-conform instead of a stale scoreboard
+fbe89aa27	2026-11-23	other	diag	7	diag: say the loop bound to fix in index and input traps
+3e6406b73	2026-11-23	other	lint	10	lint: helps and fixes may only name what cpl check knows
+83090f385	2026-11-23	B wrong verdict	spec(conformance)	3	spec(conformance): fix line offset in the record-pattern reject case
+49f1fb201	2026-11-23	F std	stdlib(graph)	2	stdlib(graph): fix arborescence clone calls and dfs example names
+0dcc955fd	2026-11-23	I tooling/ci	factory	4	factory: fix script-test reds from land.sh checks and neovim includes
+ffbd596ed	2026-11-23	other	plan(debugger)	2	plan(debugger): replay is milestone 1.5, right after the loop
+676398e52	2026-11-23	other	plan(product)	1	plan(product): debugger replay is milestone 1.5
+f1d984220	2026-11-23	other	plan(debugger)	4	plan(debugger): add jetbrains to the milestone 1 loop
+4ac45c055	2026-11-23	other	plan(debugger)	3	plan(debugger): milestone 1 for the deadline, platforms and neovim
+69305d11b	2026-11-23	other	cli	3	cli: fix bare cpl test and cpl report --last after the newest-file default
+db6e2ca7b	2026-11-23	G nondeterminism	diag	6	diag: give brace-bodied fn and struct the brace fix
+208d8908a	2026-11-23	G nondeterminism	plan(debugger)	3	plan(debugger): milestone 1 section and plan order
+f2dd5f552	2026-11-23	other	revert	2	revert: drop the conflict markers aac7e0da8 and b5b4a1183 left
+e3ebf89d8	2026-11-23	F std	stdlib(dsu)	2	stdlib(dsu): fix examples that return a position as an Int
+4d989ce6e	2026-11-23	other	port(noip21p3)	6	port(noip21p3): read inclusive prefix sums from prefix_fold
+a5fb89151	2026-11-23	other	lint	15	lint: add neg_mod_fixup (L0527): % is Euclidean, drop the + m guard
+48eae45d8	2026-11-23	other	revert	2	revert: drop the conflict marker d07eccc88 left in decisions.md
+49d610103	2026-11-23	other	port(ucup5s05f)	3	port(ucup5s05f): read lcp from SuffixArray
+9593ca215	2026-11-23	other	diag	5	diag: interpolate both names in a str plus int fix
+66d63d319	2026-11-23	B wrong verdict	spec(conformance)	7	spec(conformance): // file: fixtures for tool cases; R11.3.1 reject case
+9e29b77eb	2026-11-23	I tooling/ci	port(cf2124g)	3	port(cf2124g): replace suffix_scan and bsearch_last
+45bd5b36a	2026-11-23	other	plan(spec)	5	plan(spec): bug-catch 23 of 25 measurable fixes caught
+ebece2600	2026-11-23	other	port(cf2187f2)	3	port(cf2187f2): replace scan_in_place with scan and prefix
+a480eaae7	2026-11-23	other	diag	5	diag: read java's `x -> e` as a lambda with the `=>` fix
+137dfa040	2026-11-23	other	port(cf2101e)	3	port(cf2101e): replace suffix_scan_in_place with a reverse loop
+86a447656	2026-11-23	other	port(cf2101d, cf2262a2)	4	port(cf2101d, cf2262a2): replace suffix_scan_in_place with suffix_fold
+07768a080	2026-11-23	other	diag	5	diag: fix Python's List[Int] type brackets to List<Int>
+e7341235d	2026-11-23	other	diag	2	diag: fix two clippy errors in the typo fixes
+14c6ea6cf	2026-11-23	G nondeterminism	revert	13	revert: port(nccc10s4): specify by brute force over line orders
+a5077bad3	2026-11-23	other	diag	6	diag: fix str(x) and x.to_string() to an interpolation
+59a42f661	2026-11-23	other	diag	5	diag: fix Python's range(n) to 0..n
+87d23c36f	2026-11-23	other	diag	11	diag: fix a one-character string where a Char is wanted
+05f1b7d9e	2026-11-23	other	diag	4	diag: fix JavaScript toFixed to a float interpolation
+c4d5ce394	2026-11-23	other	revert	5	revert: codegen: reserve a comprehension list from its source size
+3763a973e	2026-11-23	other	diag	5	diag: fix Rust's Vec<T> type to List<T>
+419b9eacc	2026-11-23	other	plan(debugger)	6	plan(debugger): decide the open debugger questions
+3c357f9fe	2026-11-23	A stale/mismatch	spec	2	spec: regenerate stale conformance COVERAGE.md
+e18612992	2026-11-23	other	diag	6	diag: fix Rust's [x; n] to the fill [n].filled(x)
+345a3b804	2026-11-23	other	diag	7	diag: fix Swift's [K: V]() to Map<K, V>() with one error
+270fe2ee6	2026-11-23	A stale/mismatch	spec	3	spec: regenerate stale conformance COVERAGE.md
+a357cc34d	2026-11-23	other	diag	5	diag: fix Python's ord(c) and chr(i) to Int(c) and Char(i)
+3b4557519	2026-11-23	other	revert	14	revert: span back to the compiler builtin, ports use its hull form
+b3f15950e	2026-11-23	other	diag	6	diag: read Rust's println! as one error with the print fix
+1101e3af4	2026-11-23	other	diag	5	diag: one error with the -> T fix for a return in an untyped fn
+48b4bf051	2026-11-23	E crash	diag	7	diag: fix number .max(y) to max(x, y) and .slice(a, b) to [a..b]
+1aed1a78c	2026-11-23	G nondeterminism	diag	2	diag: keep a struct literal fix free of brace spacing
+c88d7557b	2026-11-23	other	revert	15	revert: counts back to the compiler builtin until generators stream
+ff66e4166	2026-11-23	other	diag	5	diag: fix Python's xs.join(sep) to sep.join(xs)
+8c9a099c9	2026-11-23	other	bench	3	bench: seq/scan uses v0.3 scan and suffix_fold
+57468ee03	2026-11-23	other	diag	5	diag: fix a sort's reverse: argument to desc:
+49d85d2ea	2026-11-23	other	diag	4	diag: fix .len on a lazy sequence to .count()
+a545a6ab9	2026-11-23	other	diag	10	diag: fix Rust unwrap to ! and drop iter() and chars()
+5198641e2	2026-11-23	other	diag	5	diag: move a postfix optional's ? to the front, with the fix
+b9bb30b4e	2026-11-23	A stale/mismatch	spec	3	spec: regenerate stale conformance COVERAGE.md
+9ecc1dd28	2026-11-23	I tooling/ci	factory	2	factory: bugcatch measures old fixes with HEAD's runner over the CLI
+152b9ec8d	2026-11-23	other	diag	5	diag: drop a C++/Rust & from a type, with the fix
+49a329497	2026-11-23	other	diag	7	diag: read a Rust closure |x| as x => with the fix
+88e1dc941	2026-11-23	other	diag	4	diag: fix int(input()) to read<Int>() as one error
+ec36ea05c	2026-11-23	other	plan(idioms)	1	plan(idioms): ask debugger to generate enum and struct reads
+807797937	2026-11-23	E crash	diag	4	diag: fix substr and substring to a slice
+1e11ad50c	2026-11-23	other	diag	6	diag: fix s.upper() on a Str to s.to_upper()
+0c08741bc	2026-11-23	other	diag	5	diag: fix a tuple's t[0] to t.0
+1609e589c	2026-11-23	other	diag	4	diag: read a range's step k as by k, with the fix
+fe5f8bcc7	2026-11-23	other	plan(idioms)	1	plan(idioms): ask stdlib for partition_point on a Prefix
+f0a930169	2026-11-23	other	plan(idioms)	2	plan(idioms): file range printing bug and nccc10s4 triage
+aa973237c	2026-11-23	other	diag	3	diag: fix a one-argument max(xs) to xs.max()!
+be25d7ab6	2026-11-23	other	plan(spec)	1	plan(spec): log why 15 bug-catch fixes are unmeasured
+43aff8e14	2026-11-23	other	diag	3	diag: fix a java s.charAt(i) to s[i]
+302f5f272	2026-11-23	other	plan(spec)	4	plan(spec): bug-catch 13 of 13 revertible fixes caught
+fc95d182e	2026-11-23	other	diag	3	diag: fix a python xs[::-1] to xs.rev
+241221df9	2026-11-23	other	port	7	port: fix enum syntax in 3 corpus specs and yac7p3's labelling
+00c1579e3	2026-11-23	other	diag	3	diag: read a statement-ending i-- as i -= 1, with the fix
+7ff7decee	2026-11-23	other	diag	4	diag: read x is None and x is not None as == and !=, with fixes
+9822f9885	2026-11-23	other	diag	3	diag: fix a free pow(a, b) to a ** b
+03798af0f	2026-11-23	G nondeterminism	plan(debugger)	6	plan(debugger): set the +20% trace and 5x-of-C++ interpreter targets
+1f0ec2416	2026-11-23	other	diag	5	diag: read a if c else b as an inline if, with the fix
+e10882653	2026-11-23	other	plan(compiler)	1	plan(compiler): log Mod modulus fix and Gen/Hash design
+2951de716	2026-11-23	other	port(cf2180f2)	5	port(cf2180f2): add to the v0.3 set; apply v0.3 fixes to 3 more
+000835430	2026-11-23	other	diag	4	diag: fix enumerate(xs) and reversed(xs) to xs.items and xs.rev
+26f4184a0	2026-11-23	other	diag	4	diag: read for i, x in as a tuple pattern, with the parentheses fix
+1408a6ce8	2026-11-23	other	port	43	port: apply safe lint fixes across the v0.3 ports
+efcaaad92	2026-11-23	other	diag	4	diag: read lambda x:, f-strings and do headers as ours, with fixes
+934d4b6e7	2026-11-23	F std	stdlib	4	stdlib: fix doc examples that call methods cpl lacks
+118bacd41	2026-11-23	other	diag	5	diag: read let a, b = t as a tuple pattern, with the parentheses fix
+52aae47bd	2026-11-23	other	diag	5	diag: read a header ending in then as ending in :, with the fix
+22a4bb0f5	2026-11-23	other	diag	4	diag: read name=value arguments as named, with the : fix
+524f0ad91	2026-11-23	other	diag	3	diag: read python's // as division inside brackets, with the / fix
+1aff9cdbb	2026-11-23	other	plan(compiler)	4	plan(compiler): request old decorator fixture moves and Prefix cuts
+6c0c0b776	2026-11-23	other	diag	4	diag: read for (x in xs) and for x of xs, with fixes
+83dfaa661	2026-11-23	other	port(cf2207f,cf2152g)	3	port(cf2207f,cf2152g): apply v0.3 fixes
+fe8d2c6d7	2026-11-23	E crash	diag	5	diag: read a python slice as a range, with the .. fix
+5c389d757	2026-11-23	other	plan(compiler)	1	plan(compiler): log min/max, pow and Subset.set fixes
+612799b45	2026-11-23	other	revert	3	revert: stdlib prefix first_ge trap (f89b7fb27)
+82a3f8cdf	2026-11-23	F std	stdlib	5	stdlib: correct four std conformance cases that broke spec rules
+9be2aa2b0	2026-11-23	other	diag	5	diag: read switch and case as match arms, with fixes
+0994e9d73	2026-11-23	A stale/mismatch	factory	3	factory: land.sh regenerates stale skill pages and coverage
+67a0df9d4	2026-11-23	F std	stdlib	4	stdlib: regenerate coverage and the prefix skill page
+f89b7fb27	2026-11-23	F std	stdlib	2	stdlib: trap in prefix first_ge on a falling table in checked builds
+e2542299e	2026-11-23	other	diag	6	diag: report a c-style for header once, with a range fix
+0b8c9891f	2026-11-23	A stale/mismatch	stdlib	6	stdlib: regenerate the stale seq and strings skill pages
+cc42001b4	2026-11-23	other	revert	17	revert: spec library-file conformance cases (1a632121c)
+be1d103dc	2026-11-23	other	diag	3	diag: map double and float to F64 in the type-name fix
+b5357af36	2026-11-23	other	diag	3	diag: read another language's type names as ours, with a fix
+7166b3db3	2026-11-23	other	plan(tools)	2	plan(tools): ask debugger for cpl locate's part bisection
+46d9b3519	2026-11-23	other	diag	4	diag: make the else-if fix apply past a file's first item
+104f41c5c	2026-11-23	other	diag	6	diag: read c's ternary as an inline if, one error and a fix
+be8afa3e9	2026-11-23	I tooling/ci	factory	3	factory: bugcatch builds cpl so tool cases count; generic yields case
+28aadef2a	2026-11-23	other	spec	6	spec: fix ?V roots in trees rationale; keyword list is a text fence
+f5a3a4f58	2026-11-23	other	plan(infra)	1	plan(infra): log the latest sheriff fixes
+caada3574	2026-11-23	B wrong verdict	diag	3	diag: keep the disjoint-parts law in E0601; name string_fix for clippy
+b2c4aaff5	2026-11-23	other	port(cf2262a1)	4	port(cf2262a1): fold coverage with prefix, add checker and valid gen
+7d1df65e5	2026-11-23	other	plan(stdlib)	1	plan(stdlib): request matching Prefix indexing to the scan doc
+4ea1f5af5	2026-11-23	other	plan(spec)	4	plan(spec): bug-catch rerun, 11/13 caught
+fb64c15ad	2026-11-23	other	plan(infra)	1	plan(infra): log the hover fixture and skill regen
+17adb635f	2026-11-23	A stale/mismatch	spec	10	spec: fix rebuild-5 contradictions inside spec/
+f268ef58e	2026-11-23	other	lsp	2	lsp: bless the hover fixture for L0210
+2b4f03dd1	2026-11-23	other	port(cf2237i1)	4	port(cf2237i1): fix the generator, the n bound and the dp layout
+a26f83392	2026-11-23	F std	stdlib	2	stdlib: README names fold(r), not sum(r), on Fenwick and Prefix
+d8cdded47	2026-11-23	F std	stdlib	10	stdlib: re-land the non-Range module test fixes from 1d53c2d2f
+4bd1752f2	2026-11-23	other	spec(lib)	4	spec(lib): scan comes from std.prefix
+be94a7cd4	2026-11-23	other	lint	2	lint: lock in two stdlib warnings fixed
+d2584f8d8	2026-11-23	A stale/mismatch	plan(spec)	1	plan(spec): note stale spellings in std graph tests
+1bc2beaaa	2026-11-23	other	plan(infra)	1	plan(infra): log the stdlib range-member revert
+a3828c705	2026-11-23	other	revert	14	revert: stdlib Range-member rewrites that cpl run cannot run
+8ef0a5687	2026-11-23	other	plan(idioms)	1	plan(idioms): report std range-bound regression to stdlib
+99cc1e295	2026-11-23	other	plan(infra)	1	plan(infra): log the cxx cache cpu key and sheriff fixes
+831acc726	2026-11-23	F std	stdlib(strings)	3	stdlib(strings): check empty z and prefix functions by length
+1ad3b97ce	2026-11-23	C wrong accept	diag	5	diag: double the whole operator in the broken-ports mutation
+bfa28cf73	2026-11-23	other	diag	6	diag: fix a fn whose = is followed by an indented block
+f074a5b0c	2026-11-23	G nondeterminism	diag	3	diag: place the braced-map fix relative to its item
+cc92c01ce	2026-11-23	other	diag	6	diag: give the .pow(e) error the ** fix its help promised
+7f339f422	2026-11-23	F std	stdlib(geometry)	4	stdlib(geometry): make the module and its tests compile; apply lint fixes
+27d4408f0	2026-11-23	G nondeterminism	diag	7	diag: report a braced map as a rejected spelling with a fix
+697fa08a6	2026-11-23	other	plan(stdlib)	1	plan(stdlib): log the mod_sqrt and bit fixes
+1073a73d0	2026-11-23	other	cli	8	cli: cpl fix --json reports what it applied and what is left
+fd8a3656b	2026-11-23	B wrong verdict	plan(diagnostics)	1	plan(diagnostics): record that the 80% fix-it bar needs placeholders
+7278b36e4	2026-11-23	other	diag	4	diag: offer var for a fixed field on a one-line struct
+e720762e0	2026-11-23	other	diag	4	diag: fix a non-Bool condition by comparing it with zero or None
+f9bb48b7a	2026-11-23	other	cli	2	cli: walk checked fixes with iter_mut for clippy
+decaa70fb	2026-11-23	other	cli	5	cli: move check and fix into their own module
+6aaf53e47	2026-11-23	B wrong verdict	plan(diagnostics)	1	plan(diagnostics): record why doubled-operator copies stay unfixed
+6ae1659c9	2026-11-23	other	docs(debugger)	4	docs(debugger): recapture the viewer screenshots on the current build
+505ce8b05	2026-11-23	other	plan(infra)	1	plan(infra): log the vscode and coverage sheriff fixes
+7383f9135	2026-11-23	other	cli	7	cli: cpl fix keeps the ranked fix that type-checks
+04c4acf07	2026-11-23	other	plan(debugger)	1	plan(debugger): refresh measured metrics
+a93d9de1d	2026-11-23	other	docs(debugger)	5	docs(debugger): spell the demos' brutes @alt(program)
+d2b99426f	2026-11-23	other	plan(debugger)	2	plan(debugger): ask site about the VM in the playground, with its size
+5d1ea2af7	2026-11-23	other	plan(spec)	3	plan(spec): bugcatch note on 701193ef, repro asked of compiler
+ad6621647	2026-11-23	other	plan(debugger)	1	plan(debugger): log the browser test on CI and a clippy fix
+a69ec0da2	2026-11-23	G nondeterminism	plan(debugger)	2	plan(debugger): measure a line-only recorder for trace replay
+e6bc76075	2026-11-23	other	lint	3	lint: gate fixes against checker errors on dream ports too
+7d786ee0f	2026-11-23	G nondeterminism	plan(spec)	4	plan(spec): bugcatch 9/10 with the suite timeout
+d0a3a105b	2026-11-23	other	plan(lint-fmt)	1	plan(lint-fmt): fixes are idempotent on every tracked file
+300038797	2026-11-23	E crash	plan(lint-fmt)	1	plan(lint-fmt): lint --fix is ICE-free on every tracked file
+c7ae41d64	2026-11-23	other	plan(lint-fmt)	1	plan(lint-fmt): run-based fix check is not measurable yet
+4175a94f8	2026-11-23	other	plan(lint-fmt)	2	plan(lint-fmt): track fixes that add checker errors
+2f6e9d437	2026-11-23	other	lint	1	lint: gate that fixes never add checker errors on idiomatic code
+cdbfb15c2	2026-11-23	other	plan(lint-fmt)	1	plan(lint-fmt): log the first_true fix and spec sweep
+5ddba8c5a	2026-11-23	other	plan(lint-fmt)	2	plan(lint-fmt): dream fix sweep is safe but for one file
+224a55a5b	2026-11-23	other	plan(lint-fmt)	3	plan(lint-fmt): fix-span and find typing requests
+2fc586956	2026-11-23	other	lint	2	lint: skip fixes whose edits fall outside the source
+3668a7a12	2026-11-23	C wrong accept	port	13	port: fix count and scan reads that went silently wrong on v0.3
+a33f0725f	2026-11-23	other	diag	9	diag: offer var on the declaration of an assigned fixed field
+937f9641f	2026-11-23	F std	stdlib	6	stdlib: write Layers.below and Rooted.events, fix Rooted.tour
+cdd8317e1	2026-11-23	H perf	spec(conformance)	2	spec(conformance): time out a hung bugcatch suite run
+df856b803	2026-11-23	other	spec(lib)	5	spec(lib): fix two examples against std and core
+a85166355	2026-11-23	other	port(cf2066b)	2	port(cf2066b): read prefix minima with .prefix, not integer index
+f1bac5f0a	2026-11-23	B wrong verdict	plan(compiler)	1	plan(compiler): answer the debugger and diagnostics queue
+23d540cfd	2026-11-23	other	plan(debugger)	1	plan(debugger): correct the observed-run cost in the replay design
+cacca83d5	2026-11-23	other	plan(debugger)	2	plan(debugger): ask compiler for interp snapshot and restore
+ccca82e76	2026-11-23	G nondeterminism	plan(debugger)	2	plan(debugger): propose tracing by replay to meet the trace budget
+2f3432f5b	2026-11-23	other	revert	2	revert: Fenwick.fold back to r.start and r.end
+1111dbaca	2026-11-23	B wrong verdict	revert	5	revert: check: reject a fn value whose omitted parameter has no default
+bae0b2894	2026-11-23	other	plan(debugger)	1	plan(debugger): record the line-cache null result
+4b1675003	2026-11-23	other	plan(lint-fmt)	2	plan(lint-fmt): ask idioms to apply 20 corpus lint fixes
+4943491c7	2026-11-23	other	plan(debugger)	2	plan(debugger): hold the gen branch and ask compiler for a Gen mechanism
+cde2fc599	2026-11-23	G nondeterminism	revert	6	revert: stdlib DynamicOrderTree.kth weighted-median selection
+92674aa7f	2026-11-23	other	plan(spec)	4	plan(spec): record the bug-catch rate, 8 of 10 fixes caught
+ef74c7d06	2026-11-23	other	plan(debugger)	1	plan(debugger): note the superseded branch tips before deleting them
+2731b3fdf	2026-11-23	other	diag	6	diag: list each spot a missing closer may go as a fix
+44964fb0e	2026-11-23	other	spec	6	spec: run more lib blocks and fix two example spellings
+28009bbba	2026-11-23	other	spec	3	spec: fix two lib/geometry programs that did not check
+7b21a953c	2026-11-23	E crash	plan(compiler)	1	plan(compiler): log a.at place and the mut-slice key bug
+48bde9dc8	2026-11-23	G nondeterminism	stress	4	stress: render each debugging demo trace in headless chrome
+9a513742b	2026-11-23	other	diag	7	diag: golden fixes for the closer placements
+eecfa9989	2026-11-23	B wrong verdict	plan(diagnostics)	2	plan(diagnostics): design checked fix candidates for cpl fix
+b70478f1f	2026-11-23	other	plan(debugger)	1	plan(debugger): log that a plain read flushes for an interactor
+682167123	2026-11-23	other	bench	3	bench: say why io-flush and complexity have no seeded bug
+a1a3b15d0	2026-11-22	other	plan(compiler)	2	plan(compiler): log op-value, own-method, map-key and keyed() fixes
+13b69ec3f	2026-11-23	G nondeterminism	lsp	8	lsp: split completion, quick-fix and rename tests out of tests.rs
+61d24a042	2026-11-23	B wrong verdict	diag	2	diag: add Diagnostic::fix and use it to bring call.rs back under its cap
+91386a299	2026-11-22	H perf	plan(perf)	2	plan(perf): log the ranges/mo branch fix, ask compiler to fold let bounds
+c635c1b31	2026-11-23	other	plan(debugger)	1	plan(debugger): log the direct-pushed landings
+870ca03de	2026-11-23	I tooling/ci	factory	4	factory: restore the statement fetcher the docs-only eval calls
+3bf1546b9	2026-11-22	I tooling/ci	factory(dryrun)	4	factory(dryrun): fix the p19 judge's protocol and p20's input bounds
+f99724727	2026-11-23	other	lint	5	lint: test the spec lint list and record fixes against the registry
+da45282b8	2026-11-22	I tooling/ci	factory(test)	1	factory(test): run the land.sh tests with no git config and a fixed identity
+f9ec18818	2026-11-23	other	spec(conformance)	1	spec(conformance): make bugcatch's subprocess checks explicit
+c10ff6e8a	2026-11-23	other	spec(conformance)	1	spec(conformance): measure a fix at its own commit when it won't revert
+eb58f88a0	2026-11-22	H perf	plan(tech-debt)	2	plan(tech-debt): cold review the perf and debugger diffs
+442e21d92	2026-11-22	other	bench	5	bench: seed a floating-point floor-division bug
+85b7bae40	2026-11-22	other	bench	6	bench: seed a wrong-modulus and an index-space bug
+b62102fd6	2026-11-22	G nondeterminism	plan(debugger)	2	plan(debugger): ask compiler for the trace observer trait
+4ddaa403b	2026-11-22	B wrong verdict	plan(diagnostics)	2	plan(diagnostics): log the E0104 and E0705 fix-its, ask infra to read cpl explain
+3868923ec	2026-11-22	other	diag	1	diag: fix a fixed-width type name to the range it means
+b482dbe9a	2026-11-22	other	diag	1	diag: fix `else if` to `elif` and `(+, max)` to `each(+, max)`
+d669a5cec	2026-11-22	other	plan(stdlib)	1	plan(stdlib): log the graph test bodies and the blocks fix
+8afe59889	2026-11-22	F std	stdlib(graph)	2	stdlib(graph): test fixed costs, early stop, closure graphs and blocks
+072c046bd	2026-11-22	F std	stdlib(graph)	5	stdlib(graph): write eight traversal and cut tests, fix euler_walk
+887d217e1	2026-11-22	F std	stdlib(flow)	4	stdlib(flow): write max_closure and the flow tests, fix gomory_hu
+32eb3b1ce	2026-11-22	G nondeterminism	spec(conformance)	1	spec(conformance): retry a fix revert three-way before skipping it
+4b8c36512	2026-11-22	other	spec(conformance)	1	spec(conformance): add the bug-catch-rate script
+54e5edd84	2026-11-22	G nondeterminism	spec	17	spec: rule on empty subsets, compose order and grid Prefix
+45312b996	2026-11-22	other	plan(tools)	1	plan(tools): log the definition fix and the usage-table move
+2a35d4801	2026-11-22	other	plan(debugger)	2	plan(debugger): log the landings, ask infra to gate the viewer tests
+4a8fb9ec9	2026-11-22	other	bench	24	bench: every seeded bug names its bug class
+baf29433f	2026-11-22	other	docs(debugging)	1	docs(debugging): recapture the vs code step-back screenshot
+a75e484ef	2026-11-22	other	diag	3	diag: fix a condition's bare `=` to `==`, skip a second `:`
+ee34dac8e	2026-11-22	E crash	plan(compiler)	1	plan(compiler): log the keyed-view, enum, slice and fresh-domain fixes
+2182b4921	2026-11-22	B wrong verdict	diag	4	diag: put the E0101 fix where the closer belongs
+71bba90bc	2026-11-22	other	cli	3	cli: test doc, fix, judge, judges and new end to end
+ed16ef0cc	2026-11-22	I tooling/ci	ci	3	ci: open a revert pull request when main turns red
+9cc784417	2026-11-22	F std	stdlib	3	stdlib: give lazy, seq and prefix test bodies; trap select on bad k
+d707fefd5	2026-11-22	H perf	bench	3	bench: add v0.3 perf harness, fix two zero-cost pairs for v0.3
+eb4ea2739	2026-11-22	A stale/mismatch	plan(tech-debt)	2	plan(tech-debt): file the stale builtin catalog rows and a same-text E0302
+204bc2dd4	2026-11-22	other	check	6	check: Prefix(a) on an [R, C] array builds the 2-D shape
+cf8f8db6b	2026-11-22	other	check, ir	6	check, ir: move prelude fn facts and prefix() into their own modules
+963614f6c	2026-11-22	other	plan(tech-debt)	3	plan(tech-debt): cold review of the debugger and spec packets
+97b761cbc	2026-11-22	A stale/mismatch	factory(tech-debt)	5	factory(tech-debt): gate stale architecture paths, count spec_edition
+99b3dbb48	2026-11-22	other	cli	4	cli: run the debugging demos and dap tests as v0.3
+5de719df1	2026-11-22	other	diag	14	diag: share the did-you-mean fix and suggest spec-member typos
+524b7e8e8	2026-11-22	other	syntax	3	syntax: recover !in as not in with a fix-it
+75cdfbfde	2026-11-22	other	diag	5	diag: attach declare-with-var fix-it for immutable views and slices
+ba59fe622	2026-11-22	other	plan(debugger)	11	plan(debugger): review packet
+7bf4d7493	2026-11-22	other	spec(conformance)	2	spec(conformance): fix the expect headers of two malformed cases
+1985c9558	2026-11-22	other	site	2	site: fix the two snippets that imported deleted 0.2 libraries
+879c43b41	2026-11-22	other	docs	3	docs: crop machine paths and desktop out of debugging screenshots
+c27dcdeb6	2026-11-22	A stale/mismatch	factory	2	factory: heartbeat land lock, auto-expire stale locks, queue fairly
+a85454ab9	2026-11-22	other	spec(conformance)	22	spec(conformance): add seq, prefix, segtree and fenwick edge cases
+b79d93b26	2026-11-22	other	spec(conformance)	1	spec(conformance): fix Int min in to-str and P.first! in pieces-no-cuts
+ea8b265f8	2026-11-22	other	site	17	site: fix examples for the stricter 0.3 checker and label spec-only code
+0dd2fae5d	2026-11-22	F std	stdlib(strings)	2	stdlib(strings): implement SuffixAutomaton.kth_substring
+1d2652cbc	2026-11-22	F std	stdlib(strings)	2	stdlib(strings): implement suffix_tree_edges
+ea103bd38	2026-11-22	other	ir(lower)	2	ir(lower): unify generic aliases, defer elem fallback, fix new() inference
+632c70b1b	2026-11-22	other	ir(lower)	2	ir(lower): fix empty array literals and tuple/some comparison hints
+26df7a034	2026-11-22	E crash	ir(lower)	2	ir(lower): lower Slice<S> to view types and fix windows/chunks
+701193ef1	2026-11-22	other	ir(lower)	2	ir(lower): fix 2-arg min/max shadowing and expr-bodied yields fns
+6ff109c18	2026-11-22	F std	stdlib(strings)	2	stdlib(strings): implement SuffixArray.rank_range, find_all, count
+c4a874426	2026-11-22	F std	stdlib(strings)	2	stdlib(strings): implement z_function, prefix_function, prefix_matches, max_rotation
+d656ebea1	2026-11-22	other	spec(conformance)	7	spec(conformance): add suffix automaton, palindromic tree and suffix tree edges
+dec875ef3	2026-11-22	F std	stdlib	1	stdlib: write slope prefix/suffix max, slide_max, argmax and mirrors
+5a8dfb80a	2026-11-22	other	check	12	check: support record spread prefixes and row/edged trait unification
+a16ac6111	2026-11-22	B wrong verdict	syntax	1	syntax: E0007 on 'ab' offers "ab" as a fix-it
+7f1fba0bd	2026-11-22	B wrong verdict	check	1	check: E0803 offers (cond) ?? false as a fix-it, which the rule allows
+d0b2b761f	2026-11-22	other	diag	2	diag: give 0.3 lint entries fixes that check in both editions
+9f6b04274	2026-11-22	I tooling/ci	stdlib	4	stdlib: fix search, aliens and add_range doc examples
+894bc738c	2026-11-22	D wrong output	spec(conformance)	6	spec(conformance): fix off-by-1 expect line numbers in 6 cases
+ab3c0d1cf	2026-11-22	I tooling/ci	tools(conform)	2	tools(conform): update scoreboard and fix generic-method-call var field
+b4e61d886	2026-11-22	B wrong verdict	check,syntax,interp	11	check,syntax,interp: fix post-rebase regressions in patterns, ranges, and diagnostics
+fab14a7a3	2026-11-22	other	syntax	3	syntax: move leading-dot float check to parser and fix Cast::Raw U64
+1ee10529a	2026-11-22	other	site	10	site: add a cheat sheet and fix dead links in the guides
+2d871b06c	2026-11-22	H perf	bench	1	bench: time tracing on the three debugging demos
+7ae1860bd	2026-11-22	other	spec(conformance)	5	spec(conformance): add scan, prefix_fold, count_le and refresh cases
+1c67205a2	2026-11-22	I tooling/ci	factory	2	factory: delete obsolete scripts/fix-spelling-drift.py
+bfcbc89ec	2026-11-22	E crash	check	4	check: cost read<T>() and a choice of fixed text as O(1)
+f8d4ba458	2026-11-22	other	check	5	check: gate v0.3 rules on CPL_SPEC and fix builtin trait impls
+309e146eb	2026-11-22	F std	stdlib	41	stdlib: give bag, heap, deque, interval, prefix and sparse bodies
+288816f45	2026-11-22	F std	stdlib	2	stdlib: give prefix folds, SweepAdd and ArithDiff bodies
+9bf4490bd	2026-11-22	other	diag	4	diag: fix-its for comparison chains and var lambdas, typo triggers
+c1b7760eb	2026-11-22	B wrong verdict	diag	2	diag: code input running out as R0501, fix the E0406 example
+35cdade0d	2026-11-22	other	diag	7	diag: report a misspelt method or broken annotation once
+3e184173d	2026-11-22	other	lsp	3	lsp: show what each fixed-size part takes when a value has none
+b1a6c667a	2026-11-22	other	site	3	site: report which snippets run in 0.3 mode and show Prefix.fold in the hero
+b9b4ec312	2026-11-22	A stale/mismatch	site(web)	18	site(web): rebuild the landing around syntax, library and debugging
+c7f8d8d80	2026-11-22	G nondeterminism	tools(conform)	4	tools(conform): fix diff parallel flake and key docs by example hash
+8ec7f9420	2026-11-22	H perf	docs	4	docs: add the time-travel debugging demo walkthrough
+a6b808698	2026-11-22	other	editors	5	editors: replay a call from the call stack or a lens while debugging
+24db1eaab	2026-11-22	other	examples	4	examples: add planted-bug debugging demos
+1f8a547c7	2026-11-22	F std	stdlib(strings)	5	stdlib(strings): give SuffixArray and Palindromes bodies
+231932a37	2026-11-22	F std	stdlib(matrix)	2	stdlib(matrix): give BitMat and PrefixXorBasis bodies
+152ffd38c	2026-11-22	other	interp	1	interp: fix isqrt infinite loop on i64::MAX
+f897a0f06	2026-11-22	E crash	cli	7	cli: add cpl report bug-report command, ICE crash bundles, and issue template
+472f9ce1a	2026-11-22	other	bench	2	bench: add A5 stress budget test (<10s on 3 planted bugs)
+a3159f234	2026-11-22	other	stress	7	stress: support @alt/@check and fix multitest interactor spec
+f9aa202d6	2026-11-22	other	plan	1	plan: add edit, re-run and call replay to debugging
+8ad5b5aae	2026-11-22	other	plan	1	plan: make debugging and stress testing first-class concerns
+2fa8ace63	2026-11-22	other	port(cf2101f)	2	port(cf2101f): fix header sentence, bound n: 1..=3000
+961182e37	2026-11-22	H perf	factory	1	factory: count a check-time warning as prevented in bug replay
+d703adc8c	2026-11-22	F std	stdlib	3	stdlib: key z_function and prefix_function by their input's keys
+fcbe77f6c	2026-11-22	A stale/mismatch	design	9	design: fix rebuild holes, batch 3 (reading, patterns, grammar)
+d0cc9e19d	2026-11-22	A stale/mismatch	design	40	design: fix rebuild contradictions, batch 2
+d1fd8811a	2026-11-22	A stale/mismatch	design	25	design: fix rebuild holes in None, not, enums, lending, checks
+cd85a73a7	2026-11-22	other	plan	1	plan: add edit, re-run and call replay to debugging
+78bdb32b4	2026-11-22	other	plan	1	plan: make debugging and stress testing first-class concerns
+52b937205	2026-11-22	other	port(cf2101f)	2	port(cf2101f): fix header sentence, bound n: 1..=3000
+417df8e0e	2026-11-22	H perf	factory	1	factory: count a check-time warning as prevented in bug replay
+9f92c9650	2026-11-22	F std	stdlib	3	stdlib: key z_function and prefix_function by their input's keys
+210df345f	2026-11-22	A stale/mismatch	design	9	design: fix rebuild holes, batch 3 (reading, patterns, grammar)
+7ffbe97ce	2026-11-22	A stale/mismatch	design	40	design: fix rebuild contradictions, batch 2
+7c2780a25	2026-11-22	A stale/mismatch	design	25	design: fix rebuild holes in None, not, enums, lending, checks
+cd8f058c6	2026-11-22	other	port(cf2157f)	3	port(cf2157f): pure emit_jumps without globals/sentinels, fix dream chunk_by
+b088d32dd	2026-11-22	other	spec	8	spec: SortedRange view stubs, Counter<K> default, fix merge marker
+fe1a1a068	2026-11-22	other	spec	4	spec: fix four chapter 5 to 7 conformance cases
+73dfb41ad	2026-11-22	other	port(cf2211g)	3	port(cf2211g): add dream, diff helper, a.sum(), prefix-average header
+541ff7a09	2026-11-22	other	spec	1	spec: lower doc baseline after bitset, matrix, poly, prefix docs
+b34a46df0	2026-11-22	other	spec	2	spec: prefix meets the doc standard
+f35d18331	2026-11-22	I tooling/ci	factory	7	factory: conformance runner; fix case headers to the 0.3 casing
+92ddb2858	2026-11-22	other	design	9	design: add read_all(until:) and group(of:); fix four ports' idioms
+87a282bad	2026-11-22	other	port(wtf26b)	3	port(wtf26b): restructure to O(n^4) via suffix sums, explain seed
+3b679b177	2026-11-22	other	check	12	check: cost print and read of fixed-size values as O(1)
+e9fd3d967	2026-11-22	other	port(cf2096e)	3	port(cf2096e): add dream, [0..n]Char, derive inversion + parity fix
+e4fbe2d39	2026-11-22	other	port(cf2135a)	3	port(cf2135a): add dream, derive suffix DP and inds invariant, bound inputs
+3c2e6deb9	2026-11-22	other	port(cf2137f)	3	port(cf2137f): add dream, derive lo/stack/contribution, fix §111 guard
+58e47d992	2026-11-22	I tooling/ci	design	1	design: fix hillclimb ledger entry placement
+ee72cac8a	2026-11-22	other	port(cf2183g)	4	port(cf2183g): single Pos = 1..=4*n bound, fix gen n=2 bound, explain v >= 1
+0662f7dfe	2026-11-22	other	design	12	design: hill-climb ccc dreams; SuffixArray constructor stub
+4bc1410c1	2026-11-22	other	port(cf2183c)	3	port(cf2183c): fix max(2a+b, a+2b)-1 derivation in header
+88e0a3b1c	2026-11-22	other	design	25	design: hill-climb first eight dreams and the stub fixes they forced
+33123b3ad	2026-11-22	other	port(wtf26b)	2	port(wtf26b): add dream, bound inputs, and derive 3D suffix DP
+b0a485a18	2026-11-22	other	port(cf2262a2)	2	port(cf2262a2): add dream and use suffix_scan_in_place
+544918a46	2026-11-22	B wrong verdict	port(cf2187c)	2	port(cf2187c): restore assert p != i in dream for E0601
+bc39771c3	2026-11-22	other	port(cf2183g)	2	port(cf2183g): add dream and fix out-of-bounds idx/ans[i+1]
+1cbf93065	2026-11-22	other	port(cf2180h1)	3	port(cf2180h1): add dream, derive prefix_xor, and read typed query table
+8902a44e5	2026-11-22	other	port(cf2245f)	3	port(cf2245f): use prefix() and typed State(owner: Pos)
+cf7c740d3	2026-11-22	other	port(noi09p4)	4	port(noi09p4): add dream, fix needs direction, bound Row/Col
+8d7b9c780	2026-11-21	other	port(cf2178h)	2	port(cf2178h): use .ord and named-arg shorthand in fixed_cost_paths
+604c7583a	2026-11-21	B wrong verdict	port(yac6p6)	3	port(yac6p6): use fn empty_cell() to fix E0607 move reuse
+b3c59c8b0	2026-11-21	other	port(cco20p5)	2	port(cco20p5): fix bit.prefix(l) in dream
+6888db346	2026-11-21	other	design	1	design: spell out the prefix dp loop bound
+690179be9	2026-11-21	other	port(cco20p5)	3	port(cco20p5): fix mut args in dream, unify pick_min and tuple best in answer_at
+ffcbf1a85	2026-11-21	other	lsp	1	lsp: update cf2084c fixture snippet after port rewrite
+c9fdeea0a	2026-11-21	other	port(cf2178h)	3	port(cf2178h): use fixed_cost_paths
+727b8799b	2026-11-21	other	codegen	3	codegen: drop what only fed a dropped field, to a fixed point
+7e55f37b7	2026-11-21	other	port(cf2229e)	5	port(cf2229e): derive root.prev! exclusion, use max fold and Prefix<V, Z> in dream
+a0abc0593	2026-11-21	other	port(agc077c)	2	port(agc077c): align port with 4/5 dream, kill L0503 (0 regressions)
+ffc04d7b1	2026-11-21	other	port(ucup5s02h)	2	port(ucup5s02h): derive never_weakest, fix max_by=/if-let and hull_pairs type
+efaf9b863	2026-11-21	other	syntax	3	syntax: read `let mut` as `var`, with the fix
+f81d8754f	2026-11-21	I tooling/ci	ci	1	ci: run the fix-it scoreboard after the parallel tests
+9220710c7	2026-11-21	other	plan	1	plan: update dream and fix-it numbers after the cascade fix
+a12bdcc97	2026-11-21	I tooling/ci	plan	1	plan: refresh front-end status with dream and fix-it numbers
+64f068c62	2026-11-21	other	diag	22	diag: add cpl fix and quick fixes for let, members and domains
+050e54998	2026-11-21	other	syntax	5	syntax: report c spellings with the cp spelling as a fix
+124b95418	2026-11-21	other	port(cf2255e2)	2	port(cf2255e2): import DualSegTree/MaxSub, fix block/enum syntax in dream
+83164a447	2026-11-21	other	port(cf2255e1)	2	port(cf2255e1): import DualSegTree/MaxSub, fix block/enum syntax in dream
+1ba7c37da	2026-11-21	other	design	1	design: log suffix-after-position iteration as open
+f148c1712	2026-11-21	other	Revert "design(spec)	4	Revert "design(spec): a range has cut ends and position elements, r.cuts"
+5c593e898	2026-11-21	other	port(ucup5s02h)	2	port(ucup5s02h): fix ** power and define pull, never_weakest, hull_pairs
+53205d6dd	2026-11-21	other	port(cf2229g)	2	port(cf2229g): drop where guard, fix Side table ctors, name pending window
+08a5ef4e3	2026-11-21	other	design(spec)	4	design(spec): merge window and flows, fix gold dream spellings
+36e22a885	2026-11-21	other	design(spec)	0	design(spec): merge strings, add std.rand, fix gold dream spellings
+6ddebcf8e	2026-11-21	other	design(strings)	2	design(strings): unify suffix_array(s) -> SuffixArray and occ_counts
+d3da38490	2026-11-21	other	design(spec)	7	design(spec): decide gold-tier syntax and fix gold dreams to accepted forms
+75567c82d	2026-11-21	other	check(ranges)	8	check(ranges): fix Bounds<D> ranges, cut targets, and Domain as Range
+ffb5c623a	2026-11-21	other	port(math)	3	port(math): fix remaining math/algebra dream imports and xor spelling
+801ecb05a	2026-11-21	other	lsp	14	lsp: snapshot fixture tests with cursor markers for every request
+d3ae59e9a	2026-11-21	other	design(trees)	3	design(trees): add PermTree.node view; fix cf2187f1/f2 variants
+5e5b41f67	2026-11-21	other	port(cf2237h)	4	port(cf2237h): fix the dream's owed parse errors
+cb1d63aa7	2026-11-21	other	port(cf2066b)	3	port(cf2066b): method scan for the prefix minimum
+ace4dc12d	2026-11-21	A stale/mismatch	factory(scoreboard)	2	factory(scoreboard): keep the hook's git env out of taste-stale lookups
+b21f66a73	2026-11-21	F std	stdlib(strings)	4	stdlib(strings): unchecked z/prefix, narrow Hash2D tables, log bench friction
+4d0dce17a	2026-11-21	other	syntax	79	syntax: punning decision, L0209 codemod + migration, and 5 dream fixes
+8519f6737	2026-11-21	other	editors(jetbrains)	3	editors(jetbrains): run the platform tests in --full and fix two of them
+e0f2c521d	2026-11-21	other	port(ucup5s05f)	4	port(ucup5s05f): add dream, List stack, suffix_tree_edges helper
+2f3d15755	2026-11-21	other	port(cf2222g)	5	port(cf2222g): add dream, editorial header, t.subtree(excl), Prefix
+1f5a8d54a	2026-11-21	I tooling/ci	factory	1	factory: compare corpus ASTs with compact Debug in the fmt test
+f69a1ce46	2026-11-21	other	port(wtf26d)	2	port(wtf26d): pure can_place, sorted suffix zip, block optimality proof
+53288255f	2026-11-21	other	port(cf2124g)	2	port(cf2124g): O(n) suffix_scan(max), cap break + proof, syntax fixes
+e9f9115c0	2026-11-21	A stale/mismatch	bench	3	bench: fix taste review parser and add taste_stale/unreviewed
+aa24849f7	2026-11-21	other	bench(prefix)	35	bench(prefix): add matched C++17 benches, L0521 lint, and codegen opts
+fedbff7f4	2026-11-21	other	lsp	3	lsp: fuzz every request on broken ports for internal errors
+0436d5343	2026-11-21	other	port(cf2157f)	3	port(cf2157f): reverse-lex cheapest_tuples + prefix-group jumps
+fb3ed5ba2	2026-11-21	other	syntax	8	syntax: indented if/let/chain, dream fixes, Option A label design
+30774e759	2026-11-21	other	port(cf2124g)	3	port(cf2124g): prove dominance, suffix_max_pos, blk.cuts dream
+0b0581250	2026-11-21	F std	stdlib(prefix)	20	stdlib(prefix): add append-only Prefix.filling across 1D/2D/List
+a79980d90	2026-11-21	G nondeterminism	factory	3	factory: split a failing train to land its passing prefix
+fc07ad0b4	2026-11-21	other	port(cf2135e2)	5	port(cf2135e2): port the dream and fix its Int power
+f8b71c9b7	2026-11-21	F std	stdlib(seq)	2	stdlib(seq): delegate scan/suffix_scan to scan_in_place (0.98x)
+1679a110a	2026-11-21	other	bench	3	bench: keep cap0 in the dinic fixture, log flow codegen frictions
+ccb125c71	2026-11-21	other	port(cf1943b)	4	port(cf1943b): port the dream's period tests over differs prefixes
+790800913	2026-11-21	F std	stdlib(seq)	17	stdlib(seq): fix cut-indexed scan, add scan/rotate bench, triage dreams
+222200fd7	2026-11-21	I tooling/ci	lint	42	lint: flag hand-rolled answer searches as L0520 and fix them
+cc395265c	2026-11-21	I tooling/ci	port(cf2124e)	3	port(cf2124e): dream = port with prefix search + immutable b
+4803bddc1	2026-11-21	G nondeterminism	stdlib(graph)	5	stdlib(graph): settle fixed_cost_paths by cursors into the order
+fa094c1ad	2026-11-21	other	port(cf2066b)	4	port(cf2066b): drop getter parens on items, follow it in lsp fixtures
+179e84271	2026-11-21	other	port(cf2066b)	4	port(cf2066b): rewrite around the kept zero and suffix mex
+b56558b21	2026-11-21	I tooling/ci	port(cf2124g)	4	port(cf2124g): block view + bsearch_last dream; scan + prefix in port
+e809ab052	2026-11-21	H perf	bench(stress)	3	bench(stress): time wrong solutions to every judged port
+930a3a213	2026-11-21	A stale/mismatch	stdlib	3	stdlib: trap a stale FlowGraph.min_cut, test flow over product domains
+1f34c2963	2026-11-21	other	codegen	8	codegen: lower constant-length fixed arrays and loop literals to std::array
+fc8849371	2026-11-21	other	bench(stress)	4	bench(stress): decide seeded bugs by seed and case count, not clock
+4d53350b7	2026-11-21	I tooling/ci	ci	3	ci: restore the site bundle's compiler cap to 2,100,000 bytes
+fb0cba38f	2026-11-21	other	port(cf2089b2)	4	port(cf2089b2): std.seq.rotate_left, single pop, suffix-sum first
+17b94e3d6	2026-11-21	I tooling/ci	port(cf2178d)	3	port(cf2178d): domain Pos, bsearch_last + prefix, single plan() helper
+89f0c5b23	2026-11-21	A stale/mismatch	factory(scoreboard)	3	factory(scoreboard): fail stale reviewed-rewrite baselines with update hint
+28a21a0b8	2026-11-21	other	docs	17	docs: fix writable-from-docs gaps, add Range.halves, fix Bitset.of
+660eac32c	2026-11-21	F std	stdlib(prefix)	34	stdlib(prefix): unify prefix(a)/Prefix and Diff across shapes
+cb5dd01af	2026-11-21	other	lsp	2	lsp: gate keystroke p95 on the largest ports and a broken file
+8c2bff75b	2026-11-21	F std	stdlib(seq)	8	stdlib(seq): preserve index domains in fixed-array .map
+6f630c2db	2026-11-21	D wrong output	bench(stress)	24	bench(stress): seed ten bugs across multitest, overflow and range ends
+0397e681a	2026-11-21	other	syntax	49	syntax: rename Range .lo/.hi to .start/.end with type-directed fix
+3c73f0b43	2026-11-21	other	lsp	6	lsp: reach options get a quick fix and signature help
+5be875304	2026-11-21	other	interp	3	interp: fix Do pinning, lazy yields, judge fns, and custom Ord cmp
+d2b024bfb	2026-11-21	F std	stdlib(strings)	6	stdlib(strings): method common_prefix/suffix_len + 0.88x rolling_hash
+2b3e23aa0	2026-11-21	other	port(cf2089b2)	3	port(cf2089b2): add dream, prefix() cut, Deposit struct, reverse budget loop
+b7016e25a	2026-11-21	other	lsp	6	lsp: fix-all runs cpl fix, removed-syntax rewrites first
+8ee0f4768	2026-11-21	other	lsp	5	lsp: publish lints with cpl fix quick fixes and a fix-all action
+12eabddbd	2026-11-21	G nondeterminism	port	5	port: adopt prefix_matches/borders in btoi19p5, ctsc06p1 + fix tail pending
+648505a64	2026-11-21	other	port(cf2053i1)	8	port(cf2053i1): scan the reachable prefix-sum interval
+4d9e17294	2026-11-21	I tooling/ci	ci	2	ci: add pre-push conflict-marker/JSON/build check and fix tmLanguage
+eb511535b	2026-11-21	other	syntax	26	syntax: built-in getters without parentheses + L0206 cpl fix
+fea06e368	2026-11-21	other	codegen	7	codegen: construct fixed-size Row fields without temp std::vector
+4a2a5f411	2026-11-21	other	diag	9	diag: let a trait name its own fix with @on_unimplemented
+b0312c35b	2026-11-21	other	docs	11	docs: fix 11 wfd doc gaps and lift pass rate to 48/55 (87.3%)
+e0529e077	2026-11-21	other	port(noi09p4)	2	port(noi09p4): use peel and max_closure, fix the brute's cycles
+f04183c69	2026-11-21	F std	stdlib(seq)	29	stdlib(seq): unify prefix with L0513, fix prev_less range and docs
+4cd66b28d	2026-11-21	other	port(cf2089c2)	3	port(cf2089c2): add dream, Pos domain, pure cyclic_window_sum via prefix1
+9ff80df30	2026-11-21	other	port(cf2150d)	3	port(cf2150d): add dream, std.prefix.prefix1, named trapezoid sums, typed bounds
+6fa256ded	2026-11-21	other	port(seq)	10	port(seq): adopt argmax and prefix_n in 5 ports, document _in_place
+9e542bca8	2026-11-21	other	docs	18	docs: enforce canonical spellings across docs and fix wfd doc gaps
+cb239dd8f	2026-11-21	I tooling/ci	port(cf2178d)	3	port(cf2178d): add dream, Pos domain, std.prefix.prefix1 + bsearch_last
+6dbe8e3e1	2026-11-21	other	lint	5	lint: add L0415 loop_invariant_mod_div with cpl fix
+fbceb1d1d	2026-11-21	other	port(agc077a)	3	port(agc077a): add dream, Pos domain, std.prefix.prefix1, unified count_b
+030d53b20	2026-11-21	other	lint	9	lint: add cpl fix codemods for domain seq spellings and migrate dreams
+ce8e6acf7	2026-11-21	other	port(cf2180f1)	4	port(cf2180f1): name floor and wall odds, column prefix, export dream
+b0b798c93	2026-11-21	other	port(cf2178h)	1	port(cf2178h): refresh measurements after fixed_cost_paths extraction
+faf8e2da5	2026-11-21	other	port(cf2135e1)	2	port(cf2135e1): add dream, Step domain, std.prefix.Diff1, editorial header
+928910a8d	2026-11-21	other	diag	6	diag: fix stray characters and doubled operators in one click
+95b439546	2026-11-21	other	site	5	site: fix the two site test failures and gate on test_site.py
+5dc714548	2026-11-21	A stale/mismatch	codegen	3	codegen: prune unused struct show_fn and clean stale site html
+d30433ec2	2026-11-21	F std	stdlib	5	stdlib: add until: early exit to bfs, bfs01, dijkstra, fixed_cost_paths
+6045f494f	2026-11-21	I tooling/ci	stdlib	26	stdlib: replace _by twins with by:, add L0510, fix wide bsearch
+a0e620d26	2026-11-21	other	site	3	site: restore the 2,600,000-byte bundle cap
+391ba8f15	2026-11-21	other	port(cf2066d2)	4	port(cf2066d2): rewrite dream and port with read(none: 0) and prefix1
+3a1087ca9	2026-11-21	other	lint	6	lint: add L0204 turbofish warning, cpl fix, provisional wrap-lines
+0f94acadb	2026-11-21	I tooling/ci	bench	119	bench: grow bug-replay (63), revision (10), add spelling-drift ratchet
+1d27b8483	2026-11-21	E crash	port(cf1146h)	12	port(cf1146h): satanic panic via triangle containment and bitsets
+005d54e02	2026-11-21	other	port(cf1909g)	12	port(cf1909g): pumping lemma via common prefix-suffix and period
+adf5e052a	2026-11-21	other	bench	33	bench: add bug-replay & revision suites and dream-gap leaderboard
+628a5e544	2026-11-21	other	port(cf2178h)	2	port(cf2178h): extract fixed_cost_paths, derive moves.len, align dream
+0f8882082	2026-11-21	other	docs	7	docs: add gold-standard From C++ guide, Idioms page, and wfd fixes
+e6688511d	2026-11-21	G nondeterminism	port(cf2183f)	6	port(cf2183f): preorder 2d suffix-sum dp over matching chain pairs
+f74fa3aa8	2026-11-21	other	port(cf2180f1)	6	port(cf2180f1): rolling corner-state sweep with 2d prefix of stops
+328757cf9	2026-11-21	other	bench(stress)	3	bench(stress): seed a graph reachability bug
+1a5d507d0	2026-11-21	other	docs	11	docs: add writable-from-docs harness and fix 5 gaps from audit
+0958565a3	2026-11-21	other	port(cf2066c)	7	port(cf2066c): rethink as a sparse xor-prefix map dp
+2b4123810	2026-11-21	other	bench(stress)	3	bench(stress): seed a tree bug and write shrunk edges low end first
+daeb6e299	2026-11-21	other	plan(stress)	2	plan(stress): record the benchmark and the shrinker fixes
+0f32b9332	2026-11-21	other	bench(stress)	10	bench(stress): add a seeded-bug benchmark run in the gate
+22e792eba	2026-11-21	other	check	6	check: keep names from a broken declaration bound
+0f7b6d9a7	2026-11-21	other	docs	5	docs: add 61-code error & lint index with verified trigger/fix pairs in fast gate
+603e7873e	2026-11-21	other	Port cf2262b	6	Port cf2262b: prefix maxima and the few champions that eat; friction report
+8b555c231	2026-11-21	other	docs	6	docs: audit §11, fix cheat-sheet 250-line budget, gate docs examples in check.sh --fast
+c5dcfa035	2026-11-21	G nondeterminism	DOMAINS §6	1	DOMAINS §6: audit interpreter, debugger and traces against plan/50
+211b8f13e	2026-11-21	other	AGENTS.md	1	AGENTS.md: the full goals, P0 bug classes, design rules and how every agent works
+94b2c3639	2026-11-21	A stale/mismatch	Parts of arrays indexed from 1, stepped named domains, stale rows out	22	Parts of arrays indexed from 1, stepped named domains, stale rows out
+587554b59	2026-11-21	other	Ranges up to Int.MAX, debug(..) that changes nothing, grid rows as [D]T, rfind(Str) and Str in Str	27	Ranges up to Int.MAX, debug(..) that changes nothing, grid rows as [D]T, rfind(Str) and Str in Str
+1834e0aef	2026-11-21	other	ports(ecnerwala)	1	ports(ecnerwala): use inline fixed-array literals in cf2268c Ends
+7d3013a2b	2026-11-21	other	Batch #11 commit 1	15	Batch #11 commit 1: Wave #11 bugs, a range where a list is wanted, prelude names for the editor
+7162849aa	2026-11-21	B wrong verdict	Batch #10 commit 2	14	Batch #10 commit 2: input parity in the judge build, builtin catalog in cpl-check, false L0203
+1f1010155	2026-11-21	A stale/mismatch	ports	18	ports: repair 9 legacy ports with Batch #10 forms, stale_port wave 3
+66b173670	2026-11-21	A stale/mismatch	ports	49	ports: stale_port modernization wave 2 (592 -> 488)
+32a1ec693	2026-11-21	other	vscode	3	vscode: decorators complete after @ with the server running; fix d.cp fixture
+640de76e9	2026-11-21	other	ports	7	ports: repair 5 more legacy ports broken by syntax and API drift
+310256c8d	2026-11-21	other	ports	13	ports: repair 12 legacy ports broken by API drift, refresh corpus registry
+0757dcf0d	2026-11-21	other	bench	6	bench: fix --ports skipping ports added after the registry, add --tail, max-N generators for 17 more ports
+c059d6368	2026-11-20	other	ports	1	ports: broken-port repair wave 3 (mccc5j5: bit_len -> bit_width)
+5251db28f	2026-11-20	other	ports	6	ports: broken-port repair wave 3, checkpoint (6 ports build again)
+1faef0471	2026-11-20	other	docs	5	docs: record Batch 7 decisions (21.x), fix 7 + 2 trait count, add Batch 7 idioms to the cheat sheet and site
+b477a8b29	2026-11-20	A stale/mismatch	site	5	site: document Batch 4-6 idioms (folds with a monoid, runs_by, excl_fold, string helpers, Fenwick.kth, Subset.set, get_or_insert); fix stale showcase LOC
+c11393b44	2026-11-20	A stale/mismatch	local-lib	41	local-lib: cpl fmt clean, stale-port cleanup; lint: no prelude_import in library modules
+a140883d4	2026-11-20	other	Batch 6 library and fixes	16	Batch 6 library and fixes: prelude exports, optional fn tests, excl_fold, kth, Subset.set
+97631ce02	2026-11-20	other	ports	23	ports: broken-port repair wave 1 (23 ports now check and build)
+a552c421d	2026-11-20	A stale/mismatch	ports	124	ports: stale-port cleanup wave 16 (124 ports, stale_port 961 -> 819)
+8225bd9dc	2026-11-20	other	Seven wrong-answer traps stop both back ends	24	Seven wrong-answer traps stop both back ends
+1c02556a5	2026-11-20	A stale/mismatch	lint	54	lint: domain_bound_boilerplate flags only restated range ends; ports: stale-port cleanup wave 15
+c3cfd055e	2026-11-20	A stale/mismatch	ports	50	ports: stale-port cleanup wave 14 (49 ports, 146 lint hits)
+c99d57dd6	2026-11-20	other	stress, test and bench	14	stress, test and bench: say what went wrong
+3158fb681	2026-11-20	other	prefix through the names in scope; cpl lint stdlib is clean; @allow runs	15	prefix through the names in scope; cpl lint stdlib is clean; @allow runs
+72aa53998	2026-11-20	other	ports	9	ports: repair 6 pre-0.2.2 canonical ports, use list += in wave2/noip06p2
+d4ee00afe	2026-11-20	other	ports	25	ports: hand cleanup of 24 canonical ports, catalogue the 22 still broken
+ce94441ac	2026-11-20	other	Syntax batch 4	27	Syntax batch 4: op= for every type, walked sequences, checked ! in C++, graph and Mod fixes
+b86878e64	2026-11-20	A stale/mismatch	ports	9	ports: mechanical stale-port cleanup in 9 canonical ports
+187e921db	2026-11-20	A stale/mismatch	ports	24	ports: stale-port cleanup in the 40 highest-hit scout_batch ports (24 files)
+d152bf298	2026-11-20	A stale/mismatch	ports	28	ports: stale-port cleanup in wave2/ and ecnerwala/ (28 files)
+c4717ed4c	2026-11-20	A stale/mismatch	friction_lint	2	friction_lint: wave 1-3 detector rules with wa_trap/real_gap/stale_port severities
+bdca3c111	2026-11-20	I tooling/ci	research	1	research: Friction Hunter wave 4 (120 ports) and the minimal-core fix plan
+adc4b9569	2026-11-20	other	Dev profile without debuginfo, cargo nt alias, .cp friction linter	3	Dev profile without debuginfo, cargo nt alias, .cp friction linter
+d383c4ab7	2026-11-20	I tooling/ci	research	1	research: Friction Hunter wave 3 over 30 solved ports, plus broken-port root causes
+443af8b6e	2026-11-20	B wrong verdict	stdlib	23	stdlib: fmt-clean and lint cleanup; cpl-fmt and cpl-lint false positives
+657e1c695	2026-11-20	other	prefix of Mods, F64s, lists and count-indexed arrays; fix the course's dijkstra example	6	prefix of Mods, F64s, lists and count-indexed arrays; fix the course's dijkstra example
+25658bcee	2026-11-20	other	Fix what the maintainer pass found in the wide ints, @memo(into	19	Fix what the maintainer pass found in the wide ints, @memo(into:), if const and .out
+e10525926	2026-11-20	G nondeterminism	SWF(polish)	14	SWF(polish): unify the visual trace debugger
+320addd51	2026-11-20	other	Restore the `U64` and `I128` type names	5	Restore the `U64` and `I128` type names
+c285cd7e0	2026-11-20	other	proto	51	proto: implement Synthesis #3 syntax leaps and regression suite (0.2.2)
+30e4ba13c	2026-11-20	G nondeterminism	site	3	site: open the playground's live trace in the trace debugger
+773bcd00a	2026-11-20	other	site	29	site: expand CP Lang 0.2.2 interactive course, WASM fixtures, and playground presets
+4e365c2b1	2026-11-20	G nondeterminism	site	7	site: own the trace debugger and polish its UI
+85101c5e5	2026-11-20	G nondeterminism	Live traces, debug(...) checkpoints, and cpl stress with in-file judges	43	Live traces, debug(...) checkpoints, and cpl stress with in-file judges
+986fd8aa2	2026-11-20	other	Close cpl-ir lowering gaps for prefix, subsets, adjacent, List(D), and filled(none)	17	Close cpl-ir lowering gaps for prefix, subsets, adjacent, List(D), and filled(none)
+b70d28dfa	2026-11-20	other	Optimize Rooted.weighted DFS and SA-IS suffix_array, and fix ioi04p4 empty min	3	Optimize Rooted.weighted DFS and SA-IS suffix_array, and fix ioi04p4 empty min
+88afad1aa	2026-11-20	other	Reduce an Int into a Mod<P>, index a [Bool]T by a Bool, and fill a fixed-size array from a list	5	Reduce an Int into a Mod<P>, index a [Bool]T by a Bool, and fill a fixed-size array from a list
+ac9b0d1cc	2026-11-20	other	Fix two compiler bugs from the Blind Critic #5 audit	11	Fix two compiler bugs from the Blind Critic #5 audit
+bf987b767	2026-11-20	other	proto	202	proto: fix interactive flush and growing-index assign, close all 78 v2.1 cheat-sheet gaps
+c8ae5f963	2026-11-20	other	local-lib	6	local-lib: add spec discovery library and fix fixed.cp under cpl check
+1aa37e640	2026-11-20	other	proto/tests/bad	4	proto/tests/bad: restore two files the previous commit touched by accident
+bd392e3d0	2026-11-20	I tooling/ci	proto	261	proto: cheat-sheet parity suite with a strict gap ledger, P0 regression tests, assume/unchecked/one-line enums/a.raw, always-checked assert
+f63738f55	2026-11-20	other	local-lib	7	local-lib: add Fixed, Tri, Functional, Congruence and LiChaoArena
+bd707b0f0	2026-11-20	other	Blind critic 2	17	Blind critic 2: six draft-then-pivot ports and a debugging audit
+ef13a6e2f	2026-11-20	I tooling/ci	research	1	research: fix an item reference in the batch 17 backlog
+a825e49f1	2026-11-20	other	Prototype	8	Prototype: Euclidean `/=` and `%=`, word alphabets, and two fixes from ports
+2a73c20bc	2026-11-20	other	Stop on input that is not what its type says; mark L0 and L26 fixed	10	Stop on input that is not what its type says; mark L0 and L26 fixed
+8757f7710	2026-11-20	other	Fix the prototype bugs logged by scout batches 5, 6, 8 and 12	35	Fix the prototype bugs logged by scout batches 5, 6, 8 and 12
+837a1369f	2026-11-20	other	Fix the three spec and stdlib bugs cpl-prover found	10	Fix the three spec and stdlib bugs cpl-prover found
+dcb699748	2026-11-20	other	proto	56	proto: scout batch 1 friction fixes, eight sketches now pass as ports
+66bb35a85	2026-11-20	other	Ergonomics audit	64	Ergonomics audit: typed steps, open ranges, Counter, prefix sums, `f=`
+3fdab0fe6	2026-11-20	other	Add cpl-lint	16	Add cpl-lint: nine lints behind `cpl lint`, with levels and fixes
+12c7933a8	2026-11-20	other	Add the debug interpreter and the C++17 back end	79	Add the debug interpreter and the C++17 back end
+a6161b2e4	2026-11-20	other	Red-team the index, lend and Int edge cases; fix what broke	96	Red-team the index, lend and Int edge cases; fix what broke
+7b9aae567	2026-11-20	G nondeterminism	Redesign docs and trace debugger with an offline example playground	15	Redesign docs and trace debugger with an offline example playground
+2ed496ce1	2026-11-20	other	Merge the cpl-verify harness and the prototype fixes it found	0	Merge the cpl-verify harness and the prototype fixes it found
+9fe82cd80	2026-11-20	other	Fix three prototype bugs the differential fuzzer found	2	Fix three prototype bugs the differential fuzzer found
+8403823da	2026-11-20	other	Parse generator arguments and postfix unwrap	5	Parse generator arguments and postfix unwrap

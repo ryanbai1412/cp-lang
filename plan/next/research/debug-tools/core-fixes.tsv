@@ -1,0 +1,74 @@
+1d1ff7029	2026-12-02	tools: refuse a stale cpl-next and add xtask run
+1df7326d3	2026-12-01	check: leave an impl argument built of unfixed parts to its bound
+953fd12ab	2026-12-01	tools: keep forms.toml stable across --fix
+064f3f650	2026-12-01	tools: keep debt-owed metrics at their baseline on --fix
+b82c638b3	2026-12-01	check(ir): name each verifier fault's rule and seed a fixture per rule
+52caf3684	2026-12-01	check: read a Prefix by cut or by position
+fa6f4dd11	2026-12-01	ci: give conform shards 12 min and reject stale nextest filters
+8c1902fde	2026-12-01	tools: add xtask cases, a prefix or --changed conformance run
+d5193d33c	2026-12-01	factory: add xtask exit; restore two scripts other scripts import
+f73721026	2026-12-01	check: list a11-rebase and the new core-06 coerce case as wrong
+21e631312	2026-12-01	factory: name a hung conformance case and stop it at its limit
+e44810d77	2026-12-01	revert: undo the v3 design and ci split (32ef769ac, 8e3abc92d)
+bb4c7da81	2026-11-30	check: make a cycle through a non-fixpoint query an error
+1b5ba3b8c	2026-11-29	check(own): mark a recursive cycle's lends to their least fixpoint
+431714b64	2026-11-29	revert(next): a run-time list's open [D]T domain (a691d6ed9)
+e0cce994c	2026-11-29	stdlib: regenerate std-unchecked.tsv after the fields revert
+8ef491996	2026-11-29	revert: walk a value's fields with `fields(...)`, per instance (2aae268cf)
+ec4d7da38	2026-11-29	stdlib(strings): fix std.strings's own check errors
+5c834edc3	2026-11-29	stdlib(prefix): fix std.prefix's own check errors
+2146a1b4b	2026-11-29	check(next): stop copying decls tables and rewalking std per record kind
+312f121df	2026-11-29	check(own): mark temporaries in IR, not by a `$` name prefix
+c4816e7b0	2026-11-29	stdlib(dp): fix std.dp's own check errors
+53e0fb602	2026-11-29	stdlib(tree): fix std.tree's own check errors
+7d370af76	2026-11-29	stdlib(flow): fix std's own mistakes in its bodies
+e0cdc7ba5	2026-11-29	stdlib(geometry): fix std's own mistakes in its test bodies
+70fd9586e	2026-11-29	check(link): grow closure sets to their fixpoint without a round cap
+0a5b18160	2026-11-29	check(next): list std.timetree as checked after the statement-match fix
+90ec98021	2026-11-29	check(next): record std-unchecked after the body type alias fix
+2774e08d0	2026-11-29	stdlib: list the 24 std-site cases the bounds and IndexOp fixes pass
+bcfa68f0f	2026-11-28	check(link): grow closure sets to a fixpoint before making instances
+7653eccd6	2026-11-28	stdlib: bound the suffix-array element type by Ord
+05175bd44	2026-11-28	port(next): write -> lends mut in four lender programs, through cpl fix
+7274d6ea9	2026-11-28	check(next): sync std-quiet with what the stack's domain fixes stop hiding
+cc947141f	2026-11-28	check(next): sync std-unchecked after the implied-domain fixes
+987a57d96	2026-11-28	check(next): sync std-unchecked and drop the smoke red the fresh-domain fix clears
+7f8ac4252	2026-11-28	check(link): read a lambda's named sets off its IR, not its debug text
+fc695a9a1	2026-11-28	check(next): find a use fix's std modules by layer, not a `std.` prefix
+d337f7b43	2026-11-28	stdlib: sync std-unchecked after the trait-call and record-trait fixes
+2d6c11a94	2026-11-28	check(next): a call whose result-only type parameter nothing fixes is E0806
+9595b2131	2026-11-28	check(next): apply clippy's mechanical fixes across check
+dbc7411c6	2026-11-28	check: port literal, prefix, binary, compare and unwrap to the tree
+82607cb9e	2026-11-28	check(next): drop the old-syntax imports lib.rs no longer reads
+c47252cba	2026-11-28	check: mark checker temporaries with Local.synthetic, not a name prefix
+9a83a058a	2026-11-28	check: mark anonymous domains with a flag, not a name prefix
+da2985bc5	2026-11-28	codegen(next): check a fixed smoke sample's C++ passes g++
+64eda7c14	2026-11-28	codegen(next): fix traced builds that 204b27ba3 broke
+4855c2827	2026-11-28	syntax: parse prefix op fns, struct lets, value args, brace layout
+b16a2fced	2026-11-28	syntax: reject ::<, fn(V) -> V and bare lends with E0503 fixes
+5b2d64951	2026-11-28	syntax: a second `for` in a comprehension is E0503, fixed to `,`
+d7560b581	2026-11-28	syntax: report colon match arms with a fix that writes =>
+4fb4c9b17	2026-11-28	stdlib: std.prefix checks as an ordinary library
+d64082571	2026-11-28	check(next): answer db errors as DbError, not a panic
+0c0359f05	2026-11-28	factory(ratchet): forbid a case on two lists, gate wrong outputs per case
+9657bff0e	2026-11-27	check(next): fix a `_` result by checking its body on demand
+98d53c40a	2026-11-27	factory(next): list the 35 wrong verdicts S14 exposes
+e7fd45570	2026-11-27	factory(next): keep a has/lacks case's wrong verdict wrong (S14)
+8955d207f	2026-11-27	check(next): a ? in a condition offers to treat None as false
+285dcfb7c	2026-11-27	tools(facade): complete lists the scope names a prefix starts
+152149266	2026-11-27	check(next): verify IR at each stage in debug builds
+11adb3fb3	2026-11-27	check(next): link's bound fixing says when two impls fit one bound
+ea4cb6f13	2026-11-27	check(next): take a literal as a position where a bound fixes its domain
+844fc509a	2026-11-27	check(next): own marks views and lent escapes; cpp and link stop deciding
+80f9fd582	2026-11-27	check(next): drop own's CPL_OWN_DUMP debug knob
+a4e2d3b7c	2026-11-27	revert(tests): undo passing.txt lines c8a52e381 duplicated
+303ab074b	2026-11-27	check(next): a trait fn's own type params are fixed per call
+9beb3347f	2026-11-27	check: postfix ? with its extent (R02.4.7)
+d15fdbdb5	2026-11-27	check: a list literal's positions are the [D]T domain nothing else fixes
+42194e817	2026-11-27	plan(next): list the cases abs and the field-copy fix pass
+4b3f065f6	2026-11-27	diag(next): a verdict's code is a field of Msg, not a text prefix
+1185cea1b	2026-11-27	check(next): list the Bitset operator trait cases as wrong
+9b5494d6b	2026-11-27	check(next): open-ended cut pieces and wrong-domain keys
+3df2d30d5	2026-11-27	factory(next): an id listed twice fails; diag.rs no longer licenses next_wrong
+f3b804560	2026-11-27	check(next): drop a wrong-reject line for a case that is now refused
+727e3684d	2026-11-26	check: give lambda parameters the types their call context fixes
