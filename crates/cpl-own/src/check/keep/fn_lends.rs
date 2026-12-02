@@ -108,6 +108,17 @@ impl Keep<'_> {
         }
         let m = "this fn returns a value that borrows what it uses, but its fn type promises \
                  an owned result; return a `.clone()`, or write the type's result as `lends`";
+        let lambda =
+            (self.b.closure(&x.ty)).map_or_else(String::new, |j| self.b.funcs[j].name.to_string());
+        let log = self.b.log.at(&self.f.name);
+        cpl_base::ev!(
+            log,
+            Own,
+            Debug,
+            "lend.owned_slot",
+            lambda = lambda,
+            slot = format!("{slot:?}")
+        );
         self.err(site, m.to_string());
     }
     /// The fn arguments of a call, each against its parameter's declared fn type.

@@ -1317,7 +1317,7 @@ pub trait Seq<T>:
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `[1, 2, 3].sum(of: x => x * x) == 14`
     @free_form
-    fn sum<U: Zero + Add>(self, of: T -> U = x => x) -> U:
+    fn sum<U: Zero + Add>(self, of: T -> lends U = x => x) -> U:
         var out = U.zero
         for x in self: out += of(x)
         out
@@ -2905,7 +2905,7 @@ pub fn bsearch<D, T>(self: [D]T, ok: T -> Bool, last: Bool = false) -> Cut<D>:
 /// traps: a checked build may trap R0401 on unsorted input, whose search is then wrong-way;
 /// otherwise unsorted input gives an unspecified range
 /// example: `[1, 3, 3, 5].equal_range(3) == 1..3`
-pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> Range<D>:
+pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> lends K = x => x) -> Range<D>:
     let lo = (0..D.count).first_true(m => by(self[D.nth(m)]) >= target) ?? D.count
     let a = (lo..D.count).first_true(m => by(self[D.nth(m)]) > target) ?? D.count
     D.cuts.nth(lo)..D.cuts.nth(a)
@@ -2918,7 +2918,7 @@ pub fn equal_range<D, T, K: Ord>(self: [D]T, target: K, by: T -> K = x => x) -> 
 /// otherwise unsorted input gives an unspecified count
 /// example: `[1, 3, 3, 5, 8].count_in(3..6) == 3`
 /// example: `[1, 3, 3, 5, 8].count_in(4..5) == 0`
-pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) -> Int:
+pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> lends K = x => x) -> Int:
     if r.r <= r.l: return 0
     let lo = (0..D.count).first_true(m => by(self[D.nth(m)]).l >= r.l) ?? D.count
     let hi = (lo..D.count).first_true(m => by(self[D.nth(m)]).l >= r.r) ?? D.count
