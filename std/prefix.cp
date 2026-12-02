@@ -373,7 +373,7 @@ pub struct FillPrefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when that rectangle is non-empty and holds a cell not yet written
     /// example: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 1); f.set(0, 1, 2); f.set(1, 0, 3); f.prefix(2, 1) == 4`
-    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> T:
+    pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T:
         if r.ord == 0 or c.ord == 0: return T.zero
         let in_filled = if rev: next < 0 else: (r.ord - 1) * C.count + (c.ord - 1) < next
         assert in_filled
@@ -718,9 +718,9 @@ pub struct SweepAdd<D: Ordered, T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when `i` is not the next position in fill order
     /// example: `domain D = 0..3; var s = SweepAdd<D, Int>(order: FillOrder.Reverse); s.add(1..=2, 4); let a = s.advance(2); s.add(0..=1, 1); let b = s.advance(1); a == 4 and b == 5`
-    pub fn advance(mut self, i: D) -> T:
+    pub fn advance(mut self, i: D) -> T where T: Clone:
         cur += (if rev: d[i.r] else: d[i.l])
-        cur
+        cur.clone()
 
     /// The accumulated value at the most recently advanced position, as `advance` returned it.
     ///
@@ -786,7 +786,7 @@ pub struct ArithDiff<D: Ordered, T: Add + Sub + Mul<Int> + Zero>:
             s = s + e[i.l]
             val = val + d[i.l]
             out[i] = val
-            val = val + s
+            val = out[i] + s
         out
 
 impl<D: Ordered, T: Show> Show for Prefix<D, T>:
