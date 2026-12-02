@@ -27,10 +27,24 @@ impl Session {
     /// `file`'s fns after `stage`, by label; lowering's are the generic fns the program
     /// instantiates. Ownership's record (`IrStage::Borrows`) is not IR and has none.
     pub fn dump(&self, file: &str, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
-        let p = self.program(file, &Entry::Program)?;
+        let built = self.program(file, &Entry::Program);
         let Some(front) = self.front(file) else {
-            return Err(Arc::from(Vec::new()));
+            return Err(built.err().unwrap_or_else(|| Arc::from(Vec::new())));
         };
+        // Raw IR comes before ownership, so a program ownership rejects still shows every fn.
+        if let (IrStage::Raw, Err(_)) = (stage, &built) {
+            let names = Named {
+                d: &front.d,
+                insts: Vec::new(),
+            };
+            let ty = |t: &Ty| show::ty(t, &names);
+            let mut out: Vec<_> = (front.top.funcs.iter().chain(&front.written))
+                .map(|f| (label(&f.name, &f.key, ""), show::func(f, &names, &ty)))
+                .collect();
+            out.sort();
+            return Ok(unique(out));
+        }
+        let p = built?;
         let prog = &p.0.prog;
         let names = Named {
             d: &front.d,

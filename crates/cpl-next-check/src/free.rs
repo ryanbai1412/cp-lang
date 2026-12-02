@@ -54,6 +54,7 @@ pub fn free_vars(e: &TExpr, top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
         }
         TK::Field(b, _)
         | TK::Payload(b, _)
+        | TK::Unwrapped(b)
         | TK::Tag(b)
         | TK::Variant(_, b)
         | TK::Inject(b)

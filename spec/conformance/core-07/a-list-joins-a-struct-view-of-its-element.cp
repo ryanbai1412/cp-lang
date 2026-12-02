@@ -6,6 +6,6 @@ impl Seq<(Int, Int)> for Twice<A: Seq<Int>>:
     fn iter(self) -> yields (Int, Int):
         for x in a:
             yield (x, x * 10)
-fn twice<A: Seq<Int>>(a: A) -> Twice<A> = Twice(a)
+fn twice<A: Seq<Int>>(a: A) -> lends Twice<A> = Twice(a)
 let joined = [(0, 0)] + twice([4, 5])
 print(joined.len, joined[2].1)

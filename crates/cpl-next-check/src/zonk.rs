@@ -55,7 +55,7 @@ impl<'a> Infer<'a> {
                                 .next()
                                 .unwrap_or(body.span);
                             let at = self.b.item.at(span);
-                            self.b.unsolved.push((at, f.decl, i));
+                            self.b.unsolved.push((at.clone(), f.decl, i));
                         }
                         *f = self.zonk_fnref(f)
                     }
@@ -72,11 +72,25 @@ impl<'a> Infer<'a> {
             }
         }
     }
+    /// A called fn's type arguments, noting one only its result fixes that is still open.
+    fn zonk_called(&mut self, f: &mut FnRef, span: Span) {
+        let open = (0..f.targs.len()).find(|&i| {
+            matches!(self.shallow(&f.targs[i]), Ty::Var(_))
+                && super::call::only_in_result(self.items, self.rows, f.decl, i)
+        });
+        let at = self.b.item.at(span);
+        if let Some(i) = open {
+            self.b.unsolved.push((at.clone(), f.decl, i));
+        }
+        *f = self.zonk_fnref(f);
+        self.b.calls.push((at, f.decl, f.targs.clone()));
+    }
     pub(super) fn zonk_expr(&mut self, e: &mut TExpr) {
         e.ty = self.zonk(&e.ty);
         match &mut e.kind {
             TK::Field(b, _)
             | TK::Payload(b, _)
+            | TK::Unwrapped(b)
             | TK::Tag(b)
             | TK::Variant(_, b)
             | TK::Inject(b)
@@ -104,17 +118,7 @@ impl<'a> Infer<'a> {
                 self.zonk_expr(b);
             }
             TK::Call { f, recv, args } => {
-                let open = (0..f.targs.len()).find(|&i| {
-                    matches!(self.shallow(&f.targs[i]), Ty::Var(_))
-                        && super::call::only_in_result(self.items, self.rows, f.decl, i)
-                });
-                if let Some(i) = open {
-                    let at = self.b.item.at(e.span);
-                    self.b.unsolved.push((at, f.decl, i));
-                }
-                *f = self.zonk_fnref(f);
-                let at = self.b.item.at(e.span);
-                self.b.calls.push((at, f.decl, f.targs.clone()));
+                self.zonk_called(f, e.span);
                 if let Some(r) = recv {
                     self.zonk_arg(r);
                 }

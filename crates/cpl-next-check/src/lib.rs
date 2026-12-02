@@ -134,7 +134,7 @@ impl TExpr {
                 e.each(f)
             }
             TK::DomOrd(e) | TK::CharOf(e) | TK::CodeOf(e) | TK::Ordinal(e) => e.each(f),
-            TK::Variant(_, e) | TK::Tag(e) | TK::Payload(e, _) => e.each(f),
+            TK::Variant(_, e) | TK::Tag(e) | TK::Payload(e, _) | TK::Unwrapped(e) => e.each(f),
             TK::Slot(a, b) | TK::Bin(_, a, b) | TK::Cmp(_, a, b) => {
                 a.each(f);
                 b.each(f);
@@ -279,6 +279,8 @@ pub enum TK {
     Tag(Box<TExpr>),
     /// The payload of variant `i` of an enum place, which must be that variant.
     Payload(Box<TExpr>, usize),
+    /// `x!` on a place: its payload, checked present where the place is reached.
+    Unwrapped(Box<TExpr>),
     Error,
 }
 #[derive(Clone, Debug, PartialEq)]
@@ -1313,7 +1315,7 @@ impl<'a> Checker<'a> {
                     .map(|(x, _)| x.clone())
                     .collect();
                 let rest: Vec<next::Item> = items[1..].iter().map(|(_, s)| s.clone()).collect();
-                let held = place::place_held(&p, &rest);
+                let held = place::place_last(&p, &rest);
                 placed = held;
                 into.pop();
                 cx.items_placed(&items[..=held], into);

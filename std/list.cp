@@ -116,10 +116,10 @@ pub struct List<T>:
         self.truncate(k)
 
     /// Every element `x` (seq/U58).
-    pub fn fill(mut self, x: T):
+    pub fn fill(mut self, x: T) where T: Clone:
         for i in 0..hi:
             raw_take(mut buf, i)
-            raw_set(mut buf, i, x)
+            raw_set(mut buf, i, x.clone())
 
     /// An array's storage as a list: the same buffer and keys, lent, and no room to grow
     /// (R02.8.2).

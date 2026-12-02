@@ -147,7 +147,7 @@ cases = "traits/IndexGet/Map--at.cp"
 [[form]]
 id = "syntax:MapEntry"
 spec = "R07.8.1"
-check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/stmt.rs"
+check = "crates/cpl-next-check/src/expr.rs crates/cpl-next-check/src/list.rs crates/cpl-next-check/src/place.rs crates/cpl-next-check/src/stmt.rs"
 cases = "traits/IndexGet/Map--at.cp"
 
 [[form]]
@@ -321,7 +321,7 @@ cases = "core-02/question-in-condition.cp"
 [[form]]
 id = "syntax:UnwrapExpr"
 spec = "R01.8.6"
-check = "crates/cpl-next-check/src/expr.rs"
+check = "crates/cpl-next-check/src/call.rs crates/cpl-next-check/src/cell.rs crates/cpl-next-check/src/expr.rs"
 cases = "matrix/index/pair--print.cp"
 
 [[form]]
@@ -886,7 +886,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:EK::Copy"
-lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-link/src/rows.rs crates/cpl-next-lower/src/captures.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
 own = "crates/cpl-next-own/src/check/conflicts.rs crates/cpl-next-own/src/check/keep.rs crates/cpl-next-own/src/check/keep/fn_lends.rs crates/cpl-next-own/src/check/mod.rs crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/bind.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/inst/unequal.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
 verify = "crates/cpl-next-ir/src/verify.rs"
 interp = "crates/cpl-next-interp/src/lib.rs"
@@ -916,7 +916,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:EK::AddrOf"
-lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+lower = "crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/captures.rs"
 own = "crates/cpl-next-own/src/check/conflicts.rs crates/cpl-next-own/src/check/keep.rs crates/cpl-next-own/src/check/mod.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/pointers.rs"
 verify = "crates/cpl-next-ir/src/verify.rs"
 interp = "crates/cpl-next-interp/src/lib.rs"
@@ -1246,7 +1246,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:Place::Local"
-lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
+lower = "crates/cpl-next-link/src/canon.rs crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/captures.rs crates/cpl-next-lower/src/intrinsic.rs crates/cpl-next-lower/src/lib.rs"
 own = "crates/cpl-next-own/src/check/conflicts.rs crates/cpl-next-own/src/check/keep.rs crates/cpl-next-own/src/check/keep/live.rs crates/cpl-next-own/src/check/mod.rs crates/cpl-next-own/src/check/moves.rs crates/cpl-next-own/src/drops.rs crates/cpl-next-own/src/escape.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/bind.rs crates/cpl-next-own/src/inst/cache.rs crates/cpl-next-own/src/inst/lent.rs crates/cpl-next-own/src/inst/unequal.rs crates/cpl-next-own/src/lend.rs crates/cpl-next-own/src/lib.rs crates/cpl-next-own/src/pointers.rs"
 verify = "crates/cpl-next-ir/src/verify.rs"
 interp = "crates/cpl-next-interp/src/lib.rs"
@@ -1256,7 +1256,7 @@ trace = "crates/cpl-next-link/src/events.rs"
 
 [[form]]
 id = "ir:Place::Global"
-lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/lib.rs"
+lower = "crates/cpl-next-link/src/consts.rs crates/cpl-next-link/src/events.rs crates/cpl-next-link/src/lib.rs crates/cpl-next-lower/src/captures.rs crates/cpl-next-lower/src/lib.rs"
 own = "crates/cpl-next-own/src/check/conflicts.rs crates/cpl-next-own/src/check/keep.rs crates/cpl-next-own/src/check/keep/live.rs crates/cpl-next-own/src/check/mod.rs crates/cpl-next-own/src/check/moves.rs crates/cpl-next-own/src/inst.rs crates/cpl-next-own/src/inst/bind.rs crates/cpl-next-own/src/inst/unequal.rs crates/cpl-next-own/src/lend.rs"
 verify = "crates/cpl-next-ir/src/verify.rs"
 interp = "crates/cpl-next-interp/src/lib.rs"

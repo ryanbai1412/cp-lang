@@ -308,7 +308,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
 
     // Node `p`'s value with `pend`, the tags its ancestors hold, applied.
     fn seen(self, pend: ?F, p: Int, nl: Int, nr: Int) -> T:
-        let v = if p == 0: self.blank_at(nl, nr) else: t[p].clone()
+        let v = if p == 0: self.blank_at(nl, nr).clone() else: t[p].clone()
         if let f = pend:
             let w = self.width(p, nl, nr)
             if w > 0: return act!.apply(f, v, w)

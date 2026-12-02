@@ -382,7 +382,9 @@ impl<'a> Keep<'a> {
             EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, _) => {
                 let ms = modes(self.b, t);
-                self.args(args, &ms, !self.b.plain(&e.ty));
+                // A closure given to a plain-typed result is still held by it (R06.2).
+                let made = (args.iter()).any(|a| matches!(a, Arg::Value(x) if makes_closure(x)));
+                self.args(args, &ms, made || !self.b.plain(&e.ty));
                 self.owned_args(t, args);
             }
             EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len()), false),
@@ -506,17 +508,23 @@ impl<'a> Keep<'a> {
     }
     /// What the value of `e` borrows.
     fn value(&self, e: &Expr<Ty>) -> Srcs {
-        // The file body's closures name its variables, not copies of them.
-        if self.b.plain(&e.ty) && !(self.main && makes_closure(e)) {
+        // A fn value names what its closure captures in place, though its type is plain (R06.2):
+        // one read from a read parameter lends it, one from a local holds what it captured.
+        if self.b.plain(&e.ty) && !makes_closure(e) && !matches!(e.ty, Ty::Fn(..)) {
             return Srcs::new();
         }
         match &e.kind {
             // A parameter slot of a returned struct holds what the parameter holds.
-            // A heap read of a read parameter is a lend of it: no silent copy (R05.3.5).
-            EK::Copy(p) if self.read_root(p) => self.view(p),
+            // A heap read of a parameter the caller lends is a lend of it: no silent copy (R05.3.5).
+            EK::Copy(p) if self.lent_root(p) => self.view(p),
             EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.held(p),
-            // A whole binding passed on moves (or re-lends) what it holds.
-            EK::Pass(p @ Place::Local(..), ..) if !self.read_root(p) => self.held(p),
+            // A tuple part of `(a, b) = (b, a)` is copied before any place is written (R01.6.4):
+            // read from a `mut` parameter it is owned, which is how `swap` moves.
+            EK::Pass(p @ Place::Local(..), false, _) if self.mut_root(p) => self.held(p),
+            // A whole binding passed on moves (or re-lends) what it holds; top-level code's
+            // globals are its locals.
+            EK::Pass(p @ Place::Local(..), ..) if !self.lent_root(p) => self.held(p),
+            EK::Pass(p @ Place::Global(..), ..) if self.main => self.held(p),
             EK::Pass(p, ..) | EK::AddrOf(p) => self.view(p),
             EK::MakeStruct(xs) => xs.iter().flat_map(|x| self.value(x)).collect(),
             // A closure's lent capture points at the captured variable.
@@ -650,15 +658,15 @@ impl<'a> Keep<'a> {
         self.turns(&scoped, |k| k.inner(body));
         self.walks.pop();
     }
-    /// Whether `p` is reached through a read parameter.
-    fn read_root(&self, p: &Place<Ty>) -> bool {
-        matches!(root(self.b, p), Some(Var::Local(t))
-            if self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Read))
-    }
     /// Whether `p` is reached through a parameter the caller lends rather than gives.
     fn lent_root(&self, p: &Place<Ty>) -> bool {
         matches!(root(self.b, p), Some(Var::Local(t)) if self.param(t).is_some()
             && !self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Own))
+    }
+    /// Whether `p` is reached through a `mut` parameter.
+    fn mut_root(&self, p: &Place<Ty>) -> bool {
+        matches!(root(self.b, p), Some(Var::Local(t))
+            if self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Mut))
     }
     /// What a value moved into a `var` parameter borrows: what a parameter the caller
     /// lends borrows stays borrowed.

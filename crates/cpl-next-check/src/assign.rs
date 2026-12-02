@@ -428,8 +428,8 @@ impl<'a> Infer<'a> {
         }
         let mut root = &place;
         let mut cache = false;
-        while let TK::Field(b, i) = &root.kind {
-            if let Ty::Struct(sid, ..) = self.shallow(&b.ty) {
+        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
+            if let (TK::Field(_, i), Ty::Struct(sid, ..)) = (&root.kind, self.shallow(&b.ty)) {
                 {
                     let sd = self.items.s(sid);
                     cache |= sd.cached.get(*i).copied().unwrap_or(false);

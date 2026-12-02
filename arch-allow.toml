@@ -144,7 +144,7 @@
 "crates/cpl-next-check/src/member.rs" = 1600
 "crates/cpl-next-check/src/pattern.rs" = 1175
 "crates/cpl-next-check/src/range.rs" = 1100
-"crates/cpl-next-check/src/stmt.rs" = 1950
+"crates/cpl-next-check/src/stmt.rs" = 1925
 "crates/cpl-next-check/src/unify.rs" = 1750
 "crates/cpl-next-cpp/src/lib.rs" = 1075
 "crates/cpl-next-decls/src/decls.rs" = 2150
@@ -159,7 +159,7 @@
 "crates/cpl-next-engine/src/peep.rs" = 1425
 "crates/cpl-next-ir/src/ops.rs" = 1050
 "crates/cpl-next-link/src/lib.rs" = 1950
-"crates/cpl-next-lower/src/lib.rs" = 1900
+"crates/cpl-next-lower/src/lib.rs" = 1875
 "crates/cpl-next-own/src/inst.rs" = 1775
 "crates/cpl-next-own/src/lend.rs" = 825
 "crates/cpl-next-syntax/src/ast.rs" = 2350
@@ -204,7 +204,7 @@
 "crates/cpl-next-check/src/range.rs::open_ends" = 100
 "crates/cpl-next-check/src/range.rs::table" = 110
 "crates/cpl-next-check/src/recipe.rs::recipe" = 130
-"crates/cpl-next-check/src/stmt.rs::entries" = 100
+"crates/cpl-next-check/src/stmt.rs::entries" = 90
 "crates/cpl-next-check/src/stmt.rs::let_else" = 90
 "crates/cpl-next-check/src/stmt.rs::let_parts" = 110
 "crates/cpl-next-check/src/stmt.rs::stmt_kind" = 130
@@ -280,7 +280,7 @@
 "crates/cpl-next-check/src/call.rs" = 1
 "crates/cpl-next-check/src/cell.rs" = 1
 "crates/cpl-next-check/src/domain.rs" = 3
-"crates/cpl-next-check/src/expr.rs" = 4
+"crates/cpl-next-check/src/expr.rs" = 3
 "crates/cpl-next-check/src/free.rs" = 3
 "crates/cpl-next-check/src/growing.rs" = 9
 "crates/cpl-next-check/src/index.rs" = 2

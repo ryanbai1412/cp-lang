@@ -484,7 +484,7 @@ impl Infer<'_> {
         TArg::Mut(recv)
     }
     pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
-        let place = matches!(recv.kind, TK::Var(_) | TK::Field(..));
+        let place = super::cell::named_place(&recv);
         if self.items.f(m).self_mode == SelfMode::Mut {
             if !place && !self.is_error(&recv.ty) {
                 self.err(
@@ -1133,7 +1133,7 @@ impl Infer<'_> {
                 }
                 typed[k] = match slot.iter().position(|s| *s == Some(k)) {
                     Some(i) => match (formals[i].mutable, lent_index(a)) {
-                        (true, Some((ix, marked))) => {
+                        (true, Some((ix, marked, unwraps))) => {
                             let at = self.at(&ix);
                             let mut hoisted = Vec::new();
                             match self.hoist_place(&ix, &mut hoisted) {
@@ -1145,6 +1145,7 @@ impl Infer<'_> {
                                     let lend = Lend {
                                         slot: i,
                                         read: false,
+                                        unwraps,
                                         root,
                                         keys,
                                         at,
@@ -1177,7 +1178,7 @@ impl Infer<'_> {
         // R05.8.2: a read of a cell of what the call lends a cell of reaches its cell the same
         // way, so ownership sees which element each one is.
         for (k, a) in args.iter().enumerate() {
-            let (Some(TArg::Value(v)), None, Some((next::Expr::Index(ix), false))) =
+            let (Some(TArg::Value(v)), None, Some((next::Expr::Index(ix), false, 0))) =
                 (&typed[k], &lent[k], lent_index(a))
             else {
                 continue;
@@ -1200,6 +1201,7 @@ impl Infer<'_> {
                         at,
                         ty,
                         read: true,
+                        unwraps: 0,
                     },
                 ));
             }
@@ -1325,6 +1327,7 @@ impl Infer<'_> {
         }
         let inner: super::cell::InCell<'_, Self> = Box::new(move |this, cell, body| {
             let mut call = call;
+            let cell = this.payloads(cell, l.unwraps);
             if !this.unify(&cell.ty, &l.ty) {
                 let text = format!(
                     "expected `{}`, found `{}`",
@@ -1635,18 +1638,22 @@ pub(super) fn rejects(when: &[(Ty, Ty)]) -> Option<bool> {
     }
 }
 
-/// An argument for a `mut` parameter of a call written as an index, `mut a[i]`, with whether
-/// it is marked `mut`.
-/// An argument that names a place reached through a lend: an index or a lender call.
-fn lent_index(a: &CallArg) -> Option<(next::Expr, bool)> {
+/// An argument that names a place reached through a lend, an index or a lender call: that
+/// place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
+fn lent_index(a: &CallArg) -> Option<(next::Expr, bool, usize)> {
     let x = a.written()?;
     let marked = matches!(x, next::Expr::Mut(_));
-    let inner = match x {
-        next::Expr::Mut(m) => m.inner()?,
-        x => x.clone(),
+    let mut inner = match x {
+        next::Expr::Mut(m) => super::index::unparen(m.inner()?),
+        x => super::index::unparen(x.clone()),
     };
-    match super::index::unparen(inner) {
-        x @ (next::Expr::Index(_) | next::Expr::Call(_)) => Some((x, marked)),
+    let mut unwraps = 0;
+    while let next::Expr::Unwrap(u) = &inner {
+        inner = super::index::unparen(u.inner()?);
+        unwraps += 1;
+    }
+    match inner {
+        x @ (next::Expr::Index(_) | next::Expr::Call(_)) => Some((x, marked, unwraps)),
         _ => None,
     }
 }
@@ -1670,6 +1677,8 @@ pub(super) struct Lend {
     ty: Ty,
     /// A cell read by value, not lent to the parameter.
     read: bool,
+    /// How many `!`s take the payload of the cell: `mut m[i]!` (decision 776).
+    unwraps: usize,
 }
 
 /// Whether `f`'s type parameter `i` is in its result and in no parameter or `self`, nor in

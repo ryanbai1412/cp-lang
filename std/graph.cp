@@ -344,7 +344,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// traps: never
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).only(keep: v => v != 1).deg(0) == 1`
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; let h = Graph.directed(es).only(from: v => v != 1); h.deg(0) == 2 and h.deg(1) == 0`
-    pub fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends Only<V, Self> =
+    pub fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends(self, keep, from) Only<V, Self> =
         Only(self, keep, from)
 
     /// The same graph with each arc's `.w` read as `f(a)`; `.to` and `.e` pass through, so it

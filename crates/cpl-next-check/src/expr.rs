@@ -1550,18 +1550,8 @@ impl Infer<'_> {
             }
             return mk(TK::Error, Ty::Error);
         };
-        self.b.scopes.push(HashMap::new());
-        let (bind, flag, val) = self.opened(v, inner.clone());
-        self.b.scopes.pop();
-        let check = TStmt::Assert(
-            flag,
-            "the value is None".to_string(),
-            span,
-            CheckKind::Unwrap,
-        );
-        let mut stmts = bind;
-        stmts.push(check);
-        mk(TK::Block(stmts, Some(Box::new(val))), inner)
+        // On a place this is the payload place itself (decision 776).
+        mk(TK::Unwrapped(Box::new(v)), inner)
     }
 
     /// `-x`, `not x` and `~x`.

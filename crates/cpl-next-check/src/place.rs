@@ -26,7 +26,7 @@ impl Infer<'_> {
     /// The `let` that bound the root of `place`, when a `let` did.
     pub(super) fn let_root_at(&self, place: &TExpr) -> Option<cpl_next_base::ids::SourceId> {
         let mut root = place;
-        while let TK::Field(b, _) = &root.kind {
+        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
             root = b;
         }
         let TK::Var(v) = &root.kind else { return None };
@@ -66,7 +66,7 @@ impl Infer<'_> {
 
     pub(super) fn let_root(&self, place: &TExpr) -> Option<String> {
         let mut root = place;
-        while let TK::Field(b, _) = &root.kind {
+        while let TK::Field(b, _) | TK::Unwrapped(b) = &root.kind {
             root = b;
         }
         let TK::Var(v) = &root.kind else { return None };
@@ -94,7 +94,7 @@ impl Infer<'_> {
         let v = self.expr_as_typed(e, None);
         if !matches!(
             v.kind,
-            TK::Var(_) | TK::Field(..) | TK::Slot(..) | TK::Error
+            TK::Var(_) | TK::Field(..) | TK::Slot(..) | TK::Unwrapped(_) | TK::Error
         ) {
             self.err(
                 span,
@@ -107,7 +107,9 @@ impl Infer<'_> {
         }
         // A field or cell is a place only in storage a name holds: `mk().f = v` writes nothing.
         let mut root = &v;
-        while let TK::Field(b, _) | TK::Slot(b, _) | TK::Payload(b, _) = &root.kind {
+        while let TK::Field(b, _) | TK::Slot(b, _) | TK::Payload(b, _) | TK::Unwrapped(b) =
+            &root.kind
+        {
             root = b;
         }
         if !matches!(root.kind, TK::Var(_) | TK::Error) {
@@ -146,27 +148,149 @@ pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
     matches!(&place, next::Expr::Index(i) if i.indices().count() == 1).then(|| (name, place))
 }
 
-/// How many of `rest` hold the place `p` names: through the last one that mentions `p`, or a
-/// name one of those binds, so every name bound inside the lend is seen only inside it.
-pub(super) fn place_held<N: AstNode>(p: &str, rest: &[N]) -> usize {
-    let mut names = vec![p.to_string()];
-    let mut held = 0;
-    loop {
-        let seen: Vec<&str> = names.iter().map(String::as_str).collect();
-        let upto = (rest.iter())
-            .rposition(|s| visit::mentions_any(s.syntax(), &seen))
-            .map_or(0, |k| k + 1);
-        if upto == held {
-            return held;
+/// How many of `rest` a `let p = mut a[i]` lends its cell through: to the last that mentions `p`.
+pub(super) fn place_last<N: AstNode>(p: &str, rest: &[N]) -> usize {
+    (rest.iter())
+        .rposition(|s| visit::mentions_any(s.syntax(), &[p]))
+        .map_or(0, |k| k + 1)
+}
+
+/// The names the `let`s of `held` bind that a statement of `later` mentions: what the
+/// statements of a lend hand on past its end.
+pub(super) fn handed_on<N: AstNode>(held: &[N], later: &[N]) -> Vec<String> {
+    let mut names = Vec::new();
+    for s in held {
+        let n = s.syntax();
+        let lets =
+            next::LetStmt::cast(n.clone()).or_else(|| n.children().find_map(next::LetStmt::cast));
+        for pat in lets.iter().flat_map(next::LetStmt::patterns) {
+            visit::pattern_names(&pat, &mut names);
         }
-        for s in &rest[held..upto] {
-            let n = s.syntax();
-            let lets = next::LetStmt::cast(n.clone())
-                .or_else(|| n.children().find_map(next::LetStmt::cast));
-            for pat in lets.iter().flat_map(next::LetStmt::patterns) {
-                visit::pattern_names(&pat, &mut names);
+    }
+    names.retain(|n| (later.iter()).any(|s| visit::mentions_any(s.syntax(), &[n.as_str()])));
+    names.dedup();
+    names
+}
+
+/// The names a place binding's lend hands on, each with the block binding it fills and its
+/// type. A name bound inside the lend and used after it is handed on to a binding of the
+/// block's, so the lend still ends at `p`'s last use; ownership refuses one that borrows the cell.
+pub(super) type Handed = std::rc::Rc<std::cell::RefCell<Vec<(String, VarRef, Ty)>>>;
+
+/// A `Handed` list, twice: one for the lend to fill, one to read after it.
+pub(super) fn handed() -> (Handed, Handed) {
+    let h = Handed::default();
+    (std::rc::Rc::clone(&h), h)
+}
+
+impl Infer<'_> {
+    /// `inside`, the statements after `let p = mut a[i]` through `p`'s last use, run while
+    /// `a`'s `IndexedMut` lends cell `i`, with `p` naming that cell (R05.3.4).
+    pub(super) fn place_rest(
+        &mut self,
+        (n, place): (String, next::Expr),
+        at: Span,
+        inside: InPlace<'_>,
+        out: &mut Vec<TStmt>,
+    ) {
+        let next::Expr::Index(ix) = super::index::unparen(place) else {
+            return;
+        };
+        let Some((root, keys)) = self.hoist_indices(&ix, out) else {
+            return;
+        };
+        let sym = self.b.syms.of(self.syms, &n);
+        let item = self.b.item.clone();
+        let top = (self.top_keys.iter()).position(|(i, s, _)| *i == item && Some(*s) == sym);
+        self.through_cell(
+            root,
+            keys,
+            at,
+            out,
+            Box::new(move |this, cell, body| {
+                let TK::Var(v) = cell.kind else {
+                    return;
+                };
+                // At top level `p` is a top value (R02.10.3): its global is the cell's.
+                if let (Some(i), VarRef::Global(g)) = (top, v) {
+                    this.top_slots[i] = g;
+                }
+                if let Some(id) = Self::bound_slot(v) {
+                    this.scope().insert(n, id);
+                }
+                inside(this, body);
+            }),
+        );
+    }
+    /// `s`, a `let p = mut a[i]` naming `named`, then the entries `lent` its lend holds;
+    /// `later` the rest of the block.
+    pub(super) fn place_block(
+        &mut self,
+        s: &next::Stmt,
+        lent: &[next::BlockEntry],
+        later: &[next::BlockEntry],
+        named: (String, next::Expr),
+        out: &mut Vec<TStmt>,
+    ) {
+        let rest = lent.to_vec();
+        let names = handed_on(&rest, later);
+        let span = self.at(s);
+        let decl_at = out.len();
+        let (outer, outer_in) = handed();
+        let inside: InPlace<'_> = Box::new(move |this, body| {
+            let v = this.scoped_block(span, |cx, out| {
+                if let Some(v) = cx.entries(&rest, None, false, out) {
+                    out.push(TStmt::Expr(v));
+                }
+                cx.hand_on(&names, span, &outer_in, out);
+                None
+            });
+            body.push(TStmt::Expr(v));
+        });
+        self.place_rest(named, span, inside, out);
+        self.declare_handed(&outer, decl_at, span, out);
+    }
+    /// At the end of a lend, copies each name of `handed` the lend bound to a new binding of the
+    /// block's, recorded in `outer`.
+    pub(super) fn hand_on(
+        &mut self,
+        handed: &[String],
+        span: Span,
+        outer: &Handed,
+        out: &mut Vec<TStmt>,
+    ) {
+        for n in handed {
+            let Some((inner, ty)) = self.lookup(n) else {
+                continue;
+            };
+            let flags = (self.row_mut(inner)).map(|r| (r.mutable, r.fixed, r.let_at.clone()));
+            let o = self.bind(n, ty.clone());
+            if let (Some(r), Some((m, f, at))) = (self.row_mut(o), flags) {
+                (r.mutable, r.fixed, r.let_at) = (m, f, at);
+            }
+            let var = |v: VarRef| TExpr {
+                kind: TK::Var(v),
+                ty: ty.clone(),
+                span,
+            };
+            out.push(TStmt::Assign(var(o), var(inner)));
+            outer.borrow_mut().push((n.clone(), o, ty.clone()));
+        }
+    }
+    /// Declares at `at` the block bindings `outer` names, and puts them in scope.
+    pub(super) fn declare_handed(
+        &mut self,
+        outer: &Handed,
+        at: usize,
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) {
+        for (k, (n, o, ty)) in outer.take().into_iter().enumerate() {
+            let kind = TK::Unset;
+            out.insert(at + k, TStmt::Let(o, TExpr { kind, ty, span }));
+            if let Some(id) = Self::bound_slot(o) {
+                self.scope().insert(n, id);
             }
         }
-        held = upto;
     }
 }

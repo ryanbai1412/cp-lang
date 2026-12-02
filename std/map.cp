@@ -229,17 +229,17 @@ impl<T> Set<T>:
         t.n == 0
 
     /// The least element.
-    @get pub fn first(self) -> ?T:
+    @get pub fn first(self) -> lends ?T:
         t.key_at(t.edge(false))
 
     /// The greatest element.
-    @get pub fn last(self) -> ?T:
+    @get pub fn last(self) -> lends ?T:
         t.key_at(t.edge(true))
 
-    pub fn min(self) -> ?T:
+    pub fn min(self) -> lends ?T:
         t.key_at(t.edge(false))
 
-    pub fn max(self) -> ?T:
+    pub fn max(self) -> lends ?T:
         t.key_at(t.edge(true))
 
     pub fn clear(mut self):

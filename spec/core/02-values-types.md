@@ -134,6 +134,9 @@ keep source positions, as for every sequence (`04b-keys.md`). (R02.3.1)
   optional walked as zero or one element would print a value or nothing.
   To use one as a sequence, wrap it: `chain([t.parent(v)].present(),
   t.children(v))` (decision 464). (R02.4.9)
+- `x!` on a place is the payload place: `m.vals[i]! += 1`,
+  `s.slot!.push(v)` and `lend mut m.vals[i]!` write the payload in place,
+  like `xs[i]`, after the same check that it is present (decision 776). (R02.4.10)
 
 ## 2.5 Tuples and records
 

@@ -127,33 +127,29 @@ pub struct Heap<T: Ord>:
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
     fn copied(self) -> Heap<T> = Heap(xs: self.xs.collect(), lt: self.lt)
 
-    // Moves a hole down instead of swapping: one write per level, as std::priority_queue.
     fn sift_down(mut self, start: Int):
         let n = self.xs.len
-        let x = self.xs[start]
         var i = start
         while 2 * i + 1 < n:
             var c = 2 * i + 1
             if c + 1 < n and self.less(self.xs[c + 1], self.xs[c]): c += 1
-            if not self.less(self.xs[c], x): break
-            self.xs[i] = self.xs[c]
+            if not self.less(self.xs[c], self.xs[i]): break
+            self.xs.swap(i, c)
             i = c
-        self.xs[i] = x
 
     /// Push `x` into the heap.
     ///
     /// cost: \(O(\log n)\), amortized over list growth
     /// traps: never
     /// example: `var h = Heap.of([5]); h.push(2); h.peek == Some(2)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         var i = self.xs.len
         self.xs.push(x)
         while i > 0:
             let p = (i - 1) / 2
-            if not self.less(x, self.xs[p]): break
-            self.xs[i] = self.xs[p]
+            if not self.less(self.xs[i], self.xs[p]): break
+            self.xs.swap(i, p)
             i = p
-        self.xs[i] = x
 
     /// Remove and return the smallest element, or `None` if the heap is empty.
     ///
@@ -323,7 +319,7 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(4); h.peek() == Some(4)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         live.push(x)
 
     /// Schedule one copy of `x` for lazy removal (`x` must be present).
@@ -336,7 +332,7 @@ pub struct ErasableHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never in release; debug traps when `x` is found not to be present
     /// example: `var h: ErasableHeap<Int> = ErasableHeap(); h.push(1); h.push(1); h.push(3); h.remove(1); h.pop() == Some(1) and h.pop() == Some(3)`
-    pub fn remove(mut self, x: T):
+    pub fn remove(mut self, var x: T):
         dead.push(x)
 
     /// Return the smallest active element, or `None` if empty.
@@ -664,7 +660,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// cost: \(O(\log n)\), amortized over list growth
     /// traps: never
     /// example: `var h = MinMaxHeap.of([2, 5]); h.push(9); h.last == Some(9) and h.first == Some(2)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         _xs.push(x)
         let i = _xs.len - 1
         if i == 0: return
@@ -723,9 +719,7 @@ pub struct MinMaxHeap<T: Ord>:
         a < b
 
     fn swap(mut self, i: Int, j: Int):
-        let t = _xs[i]
-        _xs[i] = _xs[j]
-        _xs[j] = t
+        _xs.swap(i, j)
 
     fn max_at(self) -> Int:
         if _xs.len <= 2: return _xs.len - 1
@@ -854,7 +848,7 @@ pub struct MeldHeap<T: Ord>:
     /// cost: \(O(\log n)\) amortized
     /// traps: never
     /// example: `var h = MeldHeap.of([1, 5]); h.add_all(10); h.push(3); h.drain() == [3, 11, 15]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         _pool.push(mut _h, x)
 
     /// Push all elements of `items`.
@@ -1059,7 +1053,7 @@ pub struct MeldHeaps<T: Ord>:
     /// cost: \(O(\log n)\) amortized
     /// traps: when `h` is a stale copy (see `Meld`)
     /// example: `var p = MeldHeaps<Int>(); var h = Meld<Int>(); p.push(mut h, 3); p.push(mut h, 1); p.top(h) == Some(1) and h.len == 2`
-    pub fn push(mut self, mut h: Meld<T>, x: T):
+    pub fn push(mut self, mut h: Meld<T>, var x: T):
         self.check(h)
         let t = self.node(x)
         h = self.seal(self.merge(h._root, t), h._len + 1)
@@ -1183,7 +1177,7 @@ pub struct MeldHeaps<T: Ord>:
 
     fn key(self, t: Int) -> lends T = _nodes[t].key!
 
-    fn node(mut self, x: T) -> Int:
+    fn node(mut self, var x: T) -> Int:
         if _free >= 0:
             let t = _free
             _free = _nodes[t].l
@@ -1406,7 +1400,7 @@ pub struct MaxHeap<T: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `var h = MaxHeap.of([2]); h.push(5); h.peek == Some(5)`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         self.h.push(desc(x))
 
     /// Remove and return the largest element, or `None` when empty.
@@ -1431,7 +1425,7 @@ pub struct MaxHeap<T: Ord>:
     /// cost: \(O(\log n)\); \(O(1)\) when `x` is returned
     /// traps: never
     /// example: `var h = MaxHeap.of([4]); h.push_pop(7) == 7 and h.peek == Some(4)`
-    pub fn push_pop(mut self, x: T) -> T = self.h.push_pop(desc(x)).x
+    pub fn push_pop(mut self, var x: T) -> T = self.h.push_pop(desc(x)).x
 
     /// Pop the largest element, then push `x`; returns the popped one, or `None`
     /// (and only pushes) when empty.

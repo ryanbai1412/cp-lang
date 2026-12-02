@@ -235,12 +235,12 @@ pub struct Action<T, F>(
     /// example: `Action<Int, Int>(apply: (d, x, span) => x + d * span).compose(2, 5) == 7`
     pub fn new<M: FromOp<T>>(
         var id: F = F.zero,
-        compose: (F, F) -> F = (+),
-        apply: (F, T, Int) -> T,
+        var compose: (F, F) -> F = (+),
+        var apply: (F, T, Int) -> T,
         over: M = (+),
         commutes: Bool = false,
-        replaces: ?(F -> Bool) = None,
-        compose_in: ?((mut F, F) -> ()) = None,
+        var replaces: ?(F -> Bool) = None,
+        var compose_in: ?((mut F, F) -> ()) = None,
     ) -> Action<T, F>:
         Action(id, compose, apply, Monoid<T>.of(over), commutes, replaces, compose_in)
 

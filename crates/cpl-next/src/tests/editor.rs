@@ -186,6 +186,11 @@ fn slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
     assert!(open("print(nope)\n")
         .ir("program.cp", IrStage::Owned)
         .is_err());
+    // Raw IR comes before ownership, so a program it rejects still shows its fns.
+    let lent = open("fn f(xs: List<Int>) -> List<Int> = xs\nprint(f([1]))\n");
+    assert!(lent.ir("program.cp", IrStage::Owned).is_err());
+    let raw = lent.ir("program.cp", IrStage::Raw).unwrap();
+    assert!(raw.contains("fn f(xs: List<Int>) -> List<Int>:\n"), "{raw}");
     assert_eq!(IrStage::named("optimized"), Some(IrStage::Optimized));
     assert_eq!(IrStage::named("opt"), None);
 }

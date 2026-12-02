@@ -1,5 +1,6 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+mod captures;
 mod intrinsic;
 mod konst;
 mod show;
@@ -665,6 +666,25 @@ impl Lw<'_> {
             TK::Var(v) => self.var(*v),
             TK::Field(b, i) => Place::Field(Box::new(self.place(b, out)), *i),
             TK::Payload(b, i) => Place::Variant(Box::new(self.place(b, out)), *i),
+            TK::Unwrapped(b) => {
+                let p = self.place(b, out);
+                if self.keeps(CheckKind::Unwrap) {
+                    let flag = Expr {
+                        site: 0,
+                        kind: EK::Copy(Place::Field(Box::new(p.clone()), 0)),
+                        ty: Ty::Bool,
+                    };
+                    let cond = self.spill(flag, out);
+                    let site = self.site(e.span);
+                    out.push(Stmt::Check {
+                        kind: CheckKind::Unwrap,
+                        cond,
+                        msg: "the value is None".to_string(),
+                        site,
+                    });
+                }
+                Place::Field(Box::new(p), 1)
+            }
             TK::Slot(b, i) => {
                 let iv = self.expr(i, out);
                 let t = self.temp(Ty::Int);
@@ -710,7 +730,10 @@ impl Lw<'_> {
     /// the call also writes it (R4). A type parameter could be plain or heap, so it is not viewed.
     fn operand(&mut self, v: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
         let generic = matches!(v.ty, Ty::Param(_));
-        let viewable = matches!(v.kind, TK::Var(_) | TK::Field(..) | TK::Payload(..));
+        let viewable = matches!(
+            v.kind,
+            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Unwrapped(_)
+        );
         if !(viewable || matches!(v.kind, TK::Slot(..)))
             || !generic && v.ty.copied(&cpl_next_decls::fields::fields(self.items))
         {
@@ -795,7 +818,7 @@ impl Lw<'_> {
             }
             TK::Text(t) => mk(EK::Text(t.clone())),
             TK::Unset => mk(EK::Intr(Intr::Unset, vec![], 0)),
-            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Slot(..) => {
+            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Slot(..) | TK::Unwrapped(_) => {
                 let p = self.place(e, out);
                 mk(EK::Copy(p))
             }
@@ -1764,59 +1787,6 @@ impl Lw<'_> {
             fast: None,
         });
         Self::capture_args(caps)
-    }
-    /// How a closure holds each variable it reads from the fn around it: the place, its type,
-    /// and whether it holds the value or its address.
-    fn captured<'v>(
-        &self,
-        vars: impl Iterator<Item = &'v VarRef>,
-    ) -> Vec<(VarRef, Place<Ty>, Ty, Cap)> {
-        // What the lambda reads from the fn around it: locals not bound inside it.
-        // A binding inside a block is captured by value when the closure is made, at top level too:
-        // a loop makes a new one each time round. Only the file's own top-level bindings are shared.
-        // A `var` and a top-level binding are shared with the closure (spec R05.10.1): the capture
-        // holds its address, and ownership decides whether that is a lend, a reference or a copy.
-        let mut_locals = &self.mut_locals;
-        let is_var = |v: &VarRef| match v {
-            VarRef::Local(i) => mut_locals.get(*i).copied().unwrap_or(false),
-            VarRef::Global(_) | VarRef::Named(cpl_next_ir::whole::Named::Top(_)) => true,
-            VarRef::Named(cpl_next_ir::whole::Named::Const(_)) => false,
-        };
-        let by_ref = |v: &VarRef, p: Place<Ty>, ty: Ty| -> (VarRef, Place<Ty>, Ty, Cap) {
-            let cap = if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
-                Cap::Ptr
-            } else if is_var(v) {
-                // Ownership decides how it holds it: lent where nothing can reassign it, else
-                // by reference (`cpl_next_own::lent`).
-                Cap::Addr
-            } else {
-                Cap::Value
-            };
-            (*v, p, ty, cap)
-        };
-        vars.filter_map(|v| match (v, self.remap.get(v)) {
-            (_, Some(l)) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Global(g), None) if !self.rows[*g].top => {
-                Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
-            }
-            (VarRef::Global(_) | VarRef::Named(_), None) => None,
-        })
-        .collect()
-    }
-    /// The values a closure is made from: each capture read, or its address taken.
-    fn capture_args(caps: Vec<(VarRef, Place<Ty>, Ty, Cap)>) -> Vec<Expr<Ty>> {
-        caps.into_iter()
-            .map(|(_, p, ty, cap)| Expr {
-                site: 0,
-                kind: if cap == Cap::Addr {
-                    EK::AddrOf(p)
-                } else {
-                    EK::Copy(p)
-                },
-                ty,
-            })
-            .collect()
     }
 }
 

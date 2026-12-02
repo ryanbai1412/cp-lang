@@ -11,7 +11,7 @@ pub(super) type InCell<'a, C> = Box<dyn FnOnce(&mut C, TExpr, &mut Vec<TStmt>) +
 /// level before lends (`s[i].kid[j]`'s `kid`), innermost first, then the keys of the cell
 /// this level lends; none for a path that ends on a field (`s[i].cnt`).
 pub(super) struct Level {
-    pub(super) fields: Vec<(usize, Ty, Span)>,
+    pub(super) fields: Vec<(Step, Ty, Span)>,
     pub(super) keys: Vec<TExpr>,
 }
 /// What runs after a fill and before its place is lent, giving what runs on the place: the
@@ -590,11 +590,24 @@ impl Infer<'_> {
     }
 }
 
-/// `s[k].f.g`: the indexing a field path starts from, and how many fields the path reads.
+/// One step of a path into a cell: a field, or the payload `x!` proves present (decision 776).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Step {
+    Field(usize),
+    Unwrap,
+}
+
+/// `s[k].f!.g`: the indexing a path starts from, and how many steps the path takes.
 pub(super) fn cell_path(e: &next::Expr) -> Option<(next::IndexExpr, usize)> {
     let (mut at, mut n) = (unparen(e.clone()), 0);
-    while let next::Expr::Field(f) = at {
-        at = unparen(f.base()?);
+    loop {
+        at = if let next::Expr::Field(f) = &at {
+            unparen(f.base()?)
+        } else if let next::Expr::Unwrap(u) = &at {
+            unparen(u.inner()?)
+        } else {
+            break;
+        };
         n += 1;
     }
     match at {
@@ -603,12 +616,19 @@ pub(super) fn cell_path(e: &next::Expr) -> Option<(next::IndexExpr, usize)> {
     }
 }
 
-/// The `n` fields `probe` (a checked `s[k].f.g`) reads, innermost first, when the cell they
-/// are read from is one an `IndexedMut` lends rather than a slot of a name's storage.
-pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(usize, Ty, Span)>> {
+/// The `n` steps `probe` (a checked `s[k].f!.g`) takes, innermost first, when the cell they
+/// start from is one an `IndexedMut` lends rather than a slot of a name's storage.
+pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(Step, Ty, Span)>> {
     let (mut at, mut fields) = (probe, Vec::new());
-    while let TK::Field(b, i) = &at.kind {
-        fields.push((*i, at.ty.clone(), at.span));
+    loop {
+        let (step, b) = if let TK::Field(b, i) = &at.kind {
+            (Step::Field(*i), b)
+        } else if let TK::Unwrapped(b) = &at.kind {
+            (Step::Unwrap, b)
+        } else {
+            break;
+        };
+        fields.push((step, at.ty.clone(), at.span));
         at = b;
     }
     fields.reverse();
@@ -616,11 +636,36 @@ pub(super) fn lent_fields(probe: &TExpr, n: usize) -> Option<Vec<(usize, Ty, Spa
     (lent && fields.len() == n).then_some(fields)
 }
 
-/// `cell` with the fields `path` (innermost first) read from it.
-pub(super) fn on_fields(cell: TExpr, path: &[(usize, Ty, Span)]) -> TExpr {
-    (path.iter()).fold(cell, |b, (i, ty, span)| TExpr {
-        kind: TK::Field(Box::new(b), *i),
+/// `cell` with the steps `path` (innermost first) taken from it.
+pub(super) fn on_fields(cell: TExpr, path: &[(Step, Ty, Span)]) -> TExpr {
+    (path.iter()).fold(cell, |b, (step, ty, span)| TExpr {
+        kind: match step {
+            Step::Field(i) => TK::Field(Box::new(b), *i),
+            Step::Unwrap => TK::Unwrapped(Box::new(b)),
+        },
         ty: ty.clone(),
         span: *span,
     })
+}
+
+/// Whether `e` names storage a mutable method can write: `s.slot!.push(v)` writes the payload
+/// of a named optional (decision 776).
+pub(super) fn named_place(e: &TExpr) -> bool {
+    matches!(e.kind, TK::Var(_) | TK::Field(..))
+        || matches!(&e.kind, TK::Unwrapped(b) if named_place(b))
+}
+
+impl Infer<'_> {
+    /// The payload place `n` `!`s take of `cell`: `mut m[i]!` (decision 776).
+    pub(super) fn payloads(&mut self, cell: TExpr, n: usize) -> TExpr {
+        (0..n).fold(cell, |c, _| {
+            let ty = self.optional_of(&c.ty).unwrap_or(Ty::Error);
+            let span = c.span;
+            TExpr {
+                kind: TK::Unwrapped(Box::new(c)),
+                ty,
+                span,
+            }
+        })
+    }
 }

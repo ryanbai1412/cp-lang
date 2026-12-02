@@ -3,7 +3,7 @@ use crate::views::Signatures;
 use cpl_next_ty::ty::{FnId, Ty};
 
 /// The parameters a call to `f` lends to its result, receiver first, from its signature: the
-/// heap ones it declares `lends` (R05.6.1), else each whose type is a type parameter the result
+/// heap or fn ones it declares `lends` (R05.6.1), else each whose type is a type parameter the result
 /// type holds, each fn value over one, and, for a result whose type is a type parameter, each
 /// that holds it: the result may be a cell of it (R05.5.3).
 pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
@@ -25,7 +25,8 @@ pub fn lends(d: &dyn Signatures, f: FnId) -> std::collections::BTreeSet<usize> {
         .collect();
     (tys.iter().enumerate())
         .filter(|(i, t)| match &fd.lends {
-            Some(ls) => ls.contains(i) && !t.copied(&crate::fields::fields(d)),
+            // A named fn value lends what its captures borrow (decision 772).
+            Some(ls) => ls.contains(i) && (!t.copied(&parts) || holds_fn(t, 0)),
             None => {
                 let mut ps = std::collections::BTreeSet::new();
                 params_in(t, &mut ps);

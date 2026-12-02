@@ -2,7 +2,7 @@
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
 
 use super::call::CallArg;
-use super::place::{place_binding, place_held, InPlace};
+use super::place::{place_binding, place_last, InPlace};
 use super::*;
 use cpl_next_base::unbuilt::Unbuilt;
 use cpl_next_syntax::grammar::Decorator;
@@ -267,7 +267,7 @@ impl<'a> Infer<'a> {
         })
     }
     /// A block's entries in order, the last expression its value when `valued`.
-    fn entries(
+    pub(super) fn entries(
         &mut self,
         entries: &[next::BlockEntry],
         want: Option<&Ty>,
@@ -330,16 +330,11 @@ impl<'a> Infer<'a> {
             // hold is refused below with the bare `mut`.
             let unit = want.is_none_or(|w| self.shallow(w) == Ty::Unit);
             let named = place_binding(s)
-                .map(|n| (place_held(&n.0, &entries[i + 1..]), n))
+                .map(|n| (place_last(&n.0, &entries[i + 1..]), n))
                 .filter(|(held, _)| unit || i + 1 + held < entries.len());
             if let Some((held, named)) = named {
-                let rest = entries[i + 1..i + 1 + held].to_vec();
-                let span = self.at(s);
-                let inside: InPlace<'_> = Box::new(move |this, body| {
-                    let v = this.scoped_block(span, |cx, out| cx.entries(&rest, None, false, out));
-                    body.push(TStmt::Expr(v));
-                });
-                self.place_rest(named, span, inside, out);
+                let (lent, later) = entries[i + 1..].split_at(held);
+                self.place_block(s, lent, later, named, out);
                 placed = i + 1 + held;
                 continue;
             }
@@ -417,44 +412,6 @@ impl<'a> Infer<'a> {
             },
         );
     }
-    /// `inside`, the statements after `let p = mut a[i]` through `p`'s last use, run while
-    /// `a`'s `IndexedMut` lends cell `i`, with `p` naming that cell (R05.3.4).
-    pub(super) fn place_rest(
-        &mut self,
-        (n, place): (String, next::Expr),
-        at: Span,
-        inside: InPlace<'_>,
-        out: &mut Vec<TStmt>,
-    ) {
-        let next::Expr::Index(ix) = super::index::unparen(place) else {
-            return;
-        };
-        let Some((root, keys)) = self.hoist_indices(&ix, out) else {
-            return;
-        };
-        let sym = self.b.syms.of(self.syms, &n);
-        let item = self.b.item.clone();
-        let top = (self.top_keys.iter()).position(|(i, s, _)| *i == item && Some(*s) == sym);
-        self.through_cell(
-            root,
-            keys,
-            at,
-            out,
-            Box::new(move |this, cell, body| {
-                let TK::Var(v) = cell.kind else {
-                    return;
-                };
-                // At top level `p` is a top value (R02.10.3): its global is the cell's.
-                if let (Some(i), VarRef::Global(g)) = (top, v) {
-                    this.top_slots[i] = g;
-                }
-                if let Some(id) = Self::bound_slot(v) {
-                    this.scope().insert(n, id);
-                }
-                inside(this, body);
-            }),
-        );
-    }
     /// Top-level items, each from its own item, with what a `let p = mut a[i]` among them
     /// holds run inside its lend.
     pub(super) fn items_placed(&mut self, items: &[(ItemId, next::Item)], out: &mut Vec<TStmt>) {
@@ -468,7 +425,7 @@ impl<'a> Infer<'a> {
                 continue;
             };
             let rest: Vec<next::Item> = items[k..].iter().map(|(_, s)| s.clone()).collect();
-            let held = place_held(&named.0, &rest);
+            let held = place_last(&named.0, &rest);
             let inner = items[k..k + held].to_vec();
             let at = self.at(s);
             // The held items stay top-level items: their `let`s fill their own top values.
@@ -1258,17 +1215,26 @@ impl<'a> Infer<'a> {
             }
             Some((true, t)) => {
                 // `lend mut s[k]` of a cell that is no slot lends on the cell `s`'s `IndexMut`
-                // lends (R12.4.6).
-                if let next::Expr::Index(ix) = super::index::unparen(place.clone()) {
+                // lends (R12.4.6), and `lend mut s[k].f!` a step of that cell (R02.4.10).
+                let lent = match super::index::unparen(place.clone()) {
+                    next::Expr::Index(ix) => Some((ix, 0)),
+                    p => super::cell::cell_path(&p),
+                };
+                if let Some((ix, n)) = lent {
                     let seen = self.errors.len();
                     let probe = self.expr_as_typed(place, None);
                     self.errors.truncate(seen);
-                    if !matches!(probe.kind, TK::Slot(..)) {
+                    let steps = match n {
+                        0 => (!matches!(probe.kind, TK::Slot(..))).then(Vec::new),
+                        n => super::cell::lent_fields(&probe, n),
+                    };
+                    if let Some(steps) = steps {
                         let Some((root, keys)) = self.hoist_indices(&ix, out) else {
                             return;
                         };
                         let inner = move |cx: &mut Self, cell: TExpr, out: &mut Vec<TStmt>| {
-                            cx.lend_out(cell, &t, span, out)
+                            let p = super::cell::on_fields(cell, &steps);
+                            cx.lend_out(p, &t, span, out)
                         };
                         return self.through_cell(root, keys, span, out, Box::new(inner));
                     }
