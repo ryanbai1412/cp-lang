@@ -1073,7 +1073,7 @@ pub struct Rope<D, T: Clone>:
         var v = val[t].clone()
         if let x = f:
             if let m = mg: v = m(x, v)
-            else: v = x
+            else: v = x.clone()
         out.push(v)
         self.peek(b, f, r, mut out)
 
@@ -1242,7 +1242,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
     /// example: `SeqFold<Int>(+).total == 0`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3], mirror: x => x); s.reverse(0..2); s.items.collect() == [2, 1, 3] and s.fold(0..1) == 2`
     /// example: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`
-    pub fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), act: ?Action<T, F> = None, mirror: ?(T -> T) = None, lift: E -> T = x => x) -> SeqFold<T, F, E>:
+    pub fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), var act: ?Action<T, F> = None, var mirror: ?(T -> T) = None, var lift: E -> T = x => x) -> SeqFold<T, F, E>:
         var s = SeqFold<T, F, E>.blank(Monoid<T>.of(op), act, mirror, lift)
         s.root = s.build(xs)
         s

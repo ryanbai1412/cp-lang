@@ -14027,10 +14027,10 @@ std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:725:20: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
+std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:730:20: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
 std-lazy/lazytreap-bodies.cp	check	next	wrong-reject	own: std.lazy:694:13: E0602: `self` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
-std-lazy/rope-lazy-treap-to-array-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1077:9: E0603: a value that borrows `self` would be stored in `out`, which outlives it; store a `.clone()`
-std-lazy/rope-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1077:9: E0603: a value that borrows `self` would be stored in `out`, which outlives it; store a `.clone()`
+std-lazy/rope-lazy-treap-to-array-matches-brute.cp	check	next	wrong-reject	own: program:28:13: E0608: `a` is used here after it was moved
+std-lazy/rope-matches-brute.cp	check	next	wrong-reject	own: program:7:15: E0608: `a0` is used here after it was moved
 std-lazy/rope-query-path-reads-pending-tags.cp	check	next	pass	
 std-lazy/rope-query-path-reads-pending-tags.cp	run	canonical	pass	
 std-lazy/rope-query-path-reads-pending-tags.cp	run	cpp	pass	
