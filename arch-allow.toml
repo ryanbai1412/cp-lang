@@ -145,7 +145,7 @@
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
 "crates/cpl-check/src/fields.rs::fields_walk" = 120
 "crates/cpl-check/src/free.rs::free_vars" = 110
-"crates/cpl-check/src/lambda.rs::lambda_of" = 210
+"crates/cpl-check/src/lambda.rs::lambda_of" = 200
 "crates/cpl-check/src/lib.rs::check_fn" = 210
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/lib.rs::new" = 100
@@ -378,7 +378,7 @@
 "crates/cpl-link/src/lib.rs" = 20
 "crates/cpl-link/src/sets.rs" = 2
 "crates/cpl-link/src/share.rs" = 2
-"crates/cpl-lower/src/lib.rs" = 16
+"crates/cpl-lower/src/lib.rs" = 15
 "crates/cpl-ops/src/lib.rs" = 4
 "crates/cpl-ops/src/rules.rs" = 2
 "crates/cpl-opt/src/facts.rs" = 13

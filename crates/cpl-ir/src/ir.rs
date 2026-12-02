@@ -333,6 +333,9 @@ pub struct Func<T: IrStage> {
     pub guards: Vec<Guard>,
     /// Set by link on an instance: per local, what its type is in the generic fn.
     pub declared: Vec<Declared>,
+    /// For a lambda: put where a written fn type promises an owned result (decision 782), so
+    /// its result may not borrow what it uses.
+    pub owned_result: bool,
 }
 
 /// What a local's type is in the generic fn an instance comes from, which instancing

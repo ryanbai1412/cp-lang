@@ -220,6 +220,7 @@ fn value_only(f: &Func<Ty>) -> Func<CTy> {
         shown: f.shown.clone(),
         guards: Vec::new(),
         fast: None,
+        owned_result: f.owned_result,
         declared: Vec::new(),
     }
 }
@@ -624,6 +625,7 @@ impl Link<'_> {
             shown: f.shown.clone(),
             guards: Vec::new(),
             fast: f.fast,
+            owned_result: f.owned_result,
             declared: (f.locals.iter())
                 .map(|t| Declared::of(t, self.structs_in))
                 .collect(),

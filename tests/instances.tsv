@@ -822,6 +822,8 @@ core-05/view-assigned-into-typed-var.cp	53	2	53
 core-05/view-take-keeps-a-read-lend.cp	90	3	90
 core-05/walk-body-cannot-touch-mut-source.cp	41	2	41
 core-05/walk-body-reads-source.cp	35	2	35
+core-05/written-local-fn-type-promises-an-owned-result.cp	39	3	39
+core-05/written-local-lends-fn-type-may-lend.cp	39	3	39
 core-06/a-documented-decorator-is-accepted.cp	28	1	28
 core-06/a-label-never-fills-a-skipped-position.cp	29	1	29
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	44	2	44

@@ -1025,6 +1025,7 @@ impl<'a> Infer<'a> {
             self.b.recur = Some(n.to_string());
         }
         let v = self.expr(init, cell.as_ref().or(declared));
+        self.mark_owned(&v, declared);
         self.b.recur = None;
         // `var a: [V]Int = 0` fills every slot: it is `Array.filled(0)`.
         let fill = match (declared, self.array_id()) {

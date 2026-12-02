@@ -444,6 +444,8 @@ pub struct LambdaInfo {
     pub written: Vec<(String, Option<next::Type>)>,
     /// A `move` closure: it holds its own copy of each capture, moved in (R05.10.15).
     pub moving: bool,
+    /// Put where a written fn type promises an owned result (decision 782).
+    pub owned: bool,
 }
 /// A range with run-time ends: the variables that hold them, each inclusive; `None` is an open end.
 #[derive(Clone)]

@@ -29,6 +29,7 @@ fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         origins: vec![0],
         shown: "t".into(),
         guards: Vec::new(),
+        owned_result: false,
         declared: Vec::new(),
         fast: None,
     }

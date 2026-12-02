@@ -70,6 +70,7 @@ impl Infer<'_> {
                 yields: None,
                 written,
                 moving: false,
+                owned: false,
             });
             let own = fd.name().map_or_else(String::new, |t| t.text().to_string());
             let at = self.at(fd).start;

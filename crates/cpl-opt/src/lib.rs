@@ -365,6 +365,7 @@ mod tests {
             shown: String::new(),
             fast: None,
             guards: vec![],
+            owned_result: false,
             declared: vec![],
         }
     }

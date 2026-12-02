@@ -52,6 +52,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
             ret: fd.ret.clone(),
             region: None,
             guards: Vec::new(),
+            owned_result: false,
             declared: Vec::new(),
             fast: None,
             line: lw.lines.program_line(&fd.span),

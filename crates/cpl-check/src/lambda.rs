@@ -330,21 +330,7 @@ impl<'a> Infer<'a> {
         self.b.ret = ret.clone();
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).
         // A nested `fn` was made before its block was checked; it also sees its siblings.
-        let (id, group) = match pre {
-            Some(id) => (id, self.lambdas[&id].group.clone()),
-            None => {
-                let id = self.new_lambda(LambdaInfo {
-                    params: ptys.clone(),
-                    ret: ret.clone(),
-                    owner: self.b.decl,
-                    group: Vec::new(),
-                    yields: None,
-                    written: Vec::new(),
-                    moving: false,
-                });
-                (id, Vec::new())
-            }
-        };
+        let (id, group) = self.lambda_id(pre, &ptys, &ret);
         let outer_selves = self.b.selves.len();
         let depth = self.b.scopes.len();
         if let Some(name) = me {
@@ -410,6 +396,7 @@ impl<'a> Infer<'a> {
                 yields: None,
                 written,
                 moving,
+                owned: false,
             },
         );
         mk(
@@ -607,6 +594,41 @@ impl LamBody<'_, '_> {
             LamBody::Arm(next::ArmBody::Block(b)) => b.never_ends(todo),
             LamBody::Fn(b) => b.never_ends(todo),
             LamBody::Arm(next::ArmBody::Stmt(_)) | LamBody::Built(_) | LamBody::Ready(_) => false,
+        }
+    }
+}
+
+impl<'a> Infer<'a> {
+    /// The lambda being made: a nested `fn`'s, made before its block with its group, or a new one.
+    fn lambda_id(
+        &mut self,
+        pre: Option<LambdaId>,
+        ptys: &[Ty],
+        ret: &Ty,
+    ) -> (LambdaId, Vec<LambdaId>) {
+        if let Some(id) = pre {
+            return (id, self.lambdas[&id].group.clone());
+        }
+        let id = self.new_lambda(LambdaInfo {
+            params: ptys.to_vec(),
+            ret: ret.clone(),
+            owner: self.b.decl,
+            group: Vec::new(),
+            yields: None,
+            written: Vec::new(),
+            moving: false,
+            owned: false,
+        });
+        (id, Vec::new())
+    }
+    /// A lambda a `let` puts where its written fn type is wanted promises an owned result
+    /// unless that type says `lends` (decision 782).
+    pub(super) fn mark_owned(&mut self, v: &TExpr, declared: Option<&Ty>) {
+        let (TK::Lambda { id, .. }, Some(Ty::Fn(_, r, _))) = (&v.kind, declared) else {
+            return;
+        };
+        if let (false, Some(l)) = (matches!(**r, Ty::Lends(_)), self.lambdas.get_mut(id)) {
+            l.owned = true;
         }
     }
 }

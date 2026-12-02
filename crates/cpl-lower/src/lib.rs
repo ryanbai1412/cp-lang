@@ -13,12 +13,13 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_check::*;
 use cpl_ir::ir::ends;
 use cpl_ir::ir::*;
-use cpl_items::decls::{FnDecl, Owner, SelfMode};
+use cpl_items::decls::SelfMode;
 use cpl_items::diag::Msg;
 use cpl_items::views::Signatures;
 use cpl_ty::intr::*;
 use cpl_ty::ty::*;
 pub use konst::lower_const;
+use show::shown_name;
 use std::collections::{BTreeSet, HashMap};
 
 struct Lw<'a> {
@@ -141,6 +142,7 @@ pub fn lower(
             maker: None,
             shown: "top level".into(),
             guards: Vec::new(),
+            owned_result: false,
             declared: Vec::new(),
             fast: None,
         },
@@ -269,6 +271,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         maker: None,
         shown: shown_name(items, fd),
         guards: Vec::new(),
+        owned_result: false,
         declared: Vec::new(),
         fast: fd.fast.as_deref().map(|n| {
             cpl_ir::ops::Intrinsic::named(n)
@@ -1540,6 +1543,7 @@ impl Lw<'_> {
                     maker: None,
                     shown: "case".into(),
                     guards: Vec::new(),
+                    owned_result: false,
                     declared: Vec::new(),
                     fast: None,
                 });
@@ -1762,6 +1766,7 @@ impl Lw<'_> {
             maker: Some(self.key.clone()),
             shown: "lambda".into(),
             guards: self.guards.clone(),
+            owned_result: info.owned,
             declared: Vec::new(),
             fast: None,
         });
@@ -1776,23 +1781,6 @@ enum Cap {
     Value,
     Addr,
     Ptr,
-}
-
-/// What a trap's call stack calls a declared fn: its name after its owner's, `Box.at`.
-fn shown_name(d: &dyn Signatures, fd: &FnDecl) -> String {
-    let owner = match &fd.owner {
-        Some(Owner::Struct(s)) => Some(&d.s(*s).name),
-        Some(Owner::Trait(t)) => Some(&d.t(*t).name),
-        Some(Owner::Impl(i)) => match &d.imp(*i).for_ {
-            Ty::Struct(s, ..) => Some(&d.s(*s).name),
-            _ => None,
-        },
-        None => None,
-    };
-    match owner {
-        Some(o) => format!("{o}.{}", fd.name),
-        None => fd.name.clone(),
-    }
 }
 
 /// The place of what no item holds: the program's file as a whole.

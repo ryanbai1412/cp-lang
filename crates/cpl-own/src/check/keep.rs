@@ -370,10 +370,15 @@ impl<'a> Keep<'a> {
         for s in srcs {
             let n = self.src_name(s);
             let m = match s {
-                Src::Caller(_) | Src::Static if self.lambda => {
+                Src::Caller(_) | Src::Static if self.lambda && !self.f.owned_result => {
                     self.returns_lent = true;
                     continue;
                 }
+                Src::Caller(_) | Src::Static if self.lambda => format!(
+                    "this lambda would return a value that borrows {n}, but the fn type written \
+                     for it promises an owned result; return a `.clone()`, or write the type's \
+                     result as `lends`"
+                ),
                 Src::Static => continue,
                 Src::Caller(l) if self.param(l).is_some_and(|k| self.lends_out.contains(&k)) => {
                     continue

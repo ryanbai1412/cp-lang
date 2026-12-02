@@ -4247,6 +4247,11 @@ core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/write-through-a-lent-var-rejects.cp	check	next	pass	E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: program:14:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
+core-05/written-local-fn-type-promises-an-owned-result.cp	check	next	pass	E0603: this lambda would return a value that borrows top-level state, but the fn type written for it promises an owned result; return a `.clone()`, or write the
+core-05/written-local-lends-fn-type-may-lend.cp	check	next	pass	
+core-05/written-local-lends-fn-type-may-lend.cp	run	canonical	pass	
+core-05/written-local-lends-fn-type-may-lend.cp	run	engine	pass	
+core-05/written-local-lends-fn-type-may-lend.cp	run	interp	pass	
 core-05/yields-param-is-rejected.cp	check	next	pass	E0503: a parameter can't be `yields`; it is lent, `mut` or `var`, and only a fn's result yields
 core-06/a-coerce-applies-at-a-missing-operator.cp	check	next	wrong-reject	check: program:8:7: E0606: `Box` does not implement `Add`
 core-06/a-coerce-from-a-built-in-type-stays-a-mismatch.cp	check	next	pass	E0302: expected `Meters`, found `Int`

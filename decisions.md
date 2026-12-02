@@ -10587,3 +10587,10 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** std implements `Index` (so `Domain`) and `Finite` for `Char`: `Char.count` is 128, `c.ord` is its code, `Char.nth(k)` the char with code `k`. It is not `Ordered`.
 - **Why.** std's alphabet structures (`Trie<A>`, `AhoCorasick<A>`, `PalindromicTree<A>`) and their docs take `Char` as the alphabet, and a `Char` already traps outside `0..=127`; without the impl `Trie<Char>` checked and then failed at link.
 - **Reverse.** Delete the impl; alphabets become declared ranges (`domain L = 'a'..='z'`).
+
+## 782. A written fn type promises an owned result everywhere, locals too (check, 2026-12-02)
+
+- **Decision.** Replaces 779. A fn type the program writes, `A -> R`, promises an owned result wherever it is written: a parameter, a field, a fn's result, and a `let`'s annotation. `let g: Int -> List<Int> = v => a[v]` is E0603; write `Int -> lends List<Int>`, `.clone()`, or leave the type out. Only a fn type nobody writes (a `let` without an annotation, a join of closures) lends when a fn put in it does. R05.10.18.
+- **Why.** Ryan: one meaning for a written type is more consistent than a local exception; the checker marks a lambda put where a written local fn type is wanted.
+- **Reverse.** Restore 779: drop `LambdaInfo::owned` / `Func::owned_result`.
+
