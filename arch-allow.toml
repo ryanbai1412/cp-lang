@@ -384,7 +384,7 @@
 "crates/cpl-opt/src/facts.rs" = 13
 "crates/cpl-opt/src/lib.rs" = 5
 "crates/cpl-own/src/drops.rs" = 8
-"crates/cpl-own/src/escape.rs" = 7
+"crates/cpl-own/src/escape.rs" = 3
 "crates/cpl-own/src/generic.rs" = 4
 "crates/cpl-own/src/inst.rs" = 22
 "crates/cpl-own/src/inst/cache.rs" = 2

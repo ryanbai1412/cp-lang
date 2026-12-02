@@ -361,18 +361,12 @@ pub fn item_lends<'a>(
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
     let b = generic::Bodies::new(d, log, funcs, tys, &rows);
-    // A type parameter's storage is the caller's (R05.5.3): its body's errors are instance-only.
-    let concrete = |i: usize| {
-        let mut ps = BTreeSet::new();
-        b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
-        ps.is_empty()
-    };
     let sums = inst::lends_of(d, &b, &rows, &outside.0);
     let mut errors = Vec::new();
     for i in 0..b.funcs.len() {
         errors.extend(check::body(&b, i).into_iter().map(|m| (i, m)));
     }
-    for i in (0..b.funcs.len()).filter(|&i| concrete(i)) {
+    for i in 0..b.funcs.len() {
         errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
     }
     let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));

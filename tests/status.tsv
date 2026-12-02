@@ -5632,8 +5632,8 @@ core-07/with-prev.cp	check	next	pass
 core-07/with-prev.cp	run	canonical	pass	
 core-07/with-prev.cp	run	engine	pass	
 core-07/with-prev.cp	run	interp	pass	
-core-07/yielded-closure-collected-escapes.cp	check	next	pass	E0603: `into` returns a function that uses a `var` of the fn that made it; the variable is gone by then
-core-07/yielded-closure-in-struct-collected-escapes.cp	check	next	pass	E0603: `into` returns a function that uses a `var` of the fn that made it; the variable is gone by then
+core-07/yielded-closure-collected-escapes.cp	check	next	pass	E0603: a generator that yields functions using its `var`s is kept as a value here, so they can outlive it; walk it with a `for`
+core-07/yielded-closure-in-struct-collected-escapes.cp	check	next	pass	E0603: a generator that yields functions using its `var`s is kept as a value here, so they can outlive it; walk it with a `for`
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	check	next	pass	
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	run	canonical	pass	
 core-07/yielded-closure-in-struct-field-writes-generator-local.cp	run	engine	pass	

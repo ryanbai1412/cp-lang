@@ -1,12 +1,10 @@
-//! Every path through a lender lends (R05.6.3), checked on each generic fn before link, and
-//! no closure that shares a `var` outlives its frame (R05.10), checked over the linked
-//! instances once own has walked them.
+//! Every path through a lender lends (R05.6.3), and no closure that shares a `var` outlives its
+//! frame (R05.10): both checked on each generic fn before link.
 
-use crate::inputs::Cx;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Func, FuncKey, IrStage, Stmt, Target, EK};
-use cpl_ir::prog::{CTy, InstKey, Program};
+use cpl_ty::ty::Ty;
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
 /// (R05.6.3). A path that leaves without one would lose the caller's write.
@@ -72,106 +70,38 @@ pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
     bad
 }
 
-/// A closure that shares a `var` of the fn around it is lent: it cannot be returned (spec R05.10).
-/// Nor can it be stored through a `mut` parameter.
-pub(crate) fn escape(d: &dyn Cx, p: &Program) -> Vec<Msg> {
-    // `made` keeps the closures the returning fn itself makes: one passed in through a
-    // container's `new` or `at` captures what its maker's frame holds, which outlives them.
-    fn holds_ref(
-        p: &Program,
-        t: &CTy,
-        seen: &mut Vec<CTy>,
-        made: &dyn Fn(&InstKey) -> bool,
-    ) -> bool {
-        if seen.contains(t) {
-            return false;
-        }
-        seen.push(t.clone());
-        match t {
-            CTy::Ref(_) => true,
-            CTy::Raw(e) => holds_ref(p, e, seen, made),
-            CTy::Struct(..) => p.parts(t).iter().any(|f| holds_ref(p, f, seen, made)),
-            CTy::Fn(_, _, ms) => ms
-                .iter()
-                .any(|k| holds_ref(p, &CTy::Clo(Box::new(k.clone())), seen, made)),
-            CTy::Clo(k) if made(k) => p.captures(k).iter().any(|c| holds_ref(p, c, seen, made)),
-            _ => false,
-        }
-    }
-    let mut bad = Vec::new();
-    let yielded = yielded_closures(d, p);
-    // A non-generic body's escapes are said before link (`escape_item`).
-    let generic = crate::inst::generic_insts(p);
-    for (me, f) in p.insts.iter().enumerate().filter(|(i, _)| generic[*i]) {
-        let owner = match f.key {
-            FuncKey::Decl(g) | FuncKey::Ctx(g, _) => Some(g),
-            _ => None,
-        };
-        // A generator's frame ends with its walk, so a closure it yields outlives it anywhere.
-        let made = |k: &InstKey| match (owner, &k.func) {
-            (Some(g), FuncKey::Lambda(_)) => {
-                let o = (p.index.get(k)).and_then(|&i| p.insts.get(i)?.maker.as_ref()?.decl());
-                o == Some(g) || o.is_some_and(|o| d.generator(o)) && yielded.contains(k)
-            }
-            (Some(_), _) => false,
-            (None, _) => true,
-        };
-        // Said where the fn makes the closure, or else where it is called.
-        let at = |bad: &mut Vec<Msg>, m: String| {
-            let made_here = |e: &Expr<CTy>| {
-                matches!((&e.kind, &e.ty), (EK::MakeClosure(_), CTy::Clo(k))
-                    if made(k) && p.captures(k).iter().any(|c| matches!(c, CTy::Ref(_))))
-            };
-            let calls_me =
-                |e: &Expr<CTy>| matches!(&e.kind, EK::Call(Target::Inst(j), ..) if *j == me);
-            let site = (site_of(&f.body, &made_here).and_then(|i| f.sites.get(i))).or_else(|| {
-                (p.insts.iter())
-                    .find_map(|g| site_of(&g.body, &calls_me).and_then(|i| g.sites.get(i)))
-            });
-            let m = Msg::verdict(codes::LENT_ESCAPES, m);
-            bad.push(match site {
-                Some(s) => Msg::at(s.clone(), m),
-                None => m,
-            });
-        };
-        if holds_ref(p, &f.ret, &mut Vec::new(), &made) {
-            // A lambda's lowered name is no name the program wrote.
-            let who = match f.key {
-                FuncKey::Lambda(_) => "this lambda".to_string(),
-                _ => format!("`{}`", f.name),
-            };
-            at(&mut bad, format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then"));
-        }
-        // What a `mut` parameter holds is the caller's, so a closure stored there outlives this fn too.
-        let stored = (f.params.iter().filter(|(_, m)| m.lent())).any(|(l, _)| {
-            let t = match &f.locals[*l] {
-                CTy::Ref(t) => t,
-                t => t,
-            };
-            owner.is_some() && holds_ref(p, t, &mut Vec::new(), &made)
-        });
-        if stored {
-            at(&mut bad, format!("`{}` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns", f.name));
-        }
-    }
-    bad
-}
-
 /// R05.10 before link: a fn that returns, or stores through a `mut` parameter, a fn value it made
 /// from a lambda that captures one of its `var`s by reference. Which closures a fn-typed result
 /// holds is closed at link, so this reads the lambdas the fn itself makes.
 pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
     use crate::shape::Shape;
-    use cpl_ty::ty::Ty;
-    fn holds_fn(t: &Ty) -> bool {
-        match t {
-            Ty::Fn(..) | Ty::Clo(_) => true,
-            Ty::Struct(_, ts, _) => ts.iter().any(holds_fn),
-            Ty::Ref(t) | Ty::Mut(t) | Ty::Raw(t) => holds_fn(t),
-            _ => false,
-        }
-    }
+    let holds_fn = |t: &Ty| b.has_fn(t, 0);
     let Some(f) = b.get(i) else { return Vec::new() };
+    let yields_refs = |j: usize| {
+        (b.get(j)).is_some_and(|g| {
+            g.key.decl().is_some_and(|d| b.d.generator(d))
+                && yields_fn(b, &g.body)
+                && site_of(&g.body, &|e| by_ref_in(g, e)).is_some()
+        })
+    };
+    let walks_refs = |j: usize| {
+        (b.get(j)).is_some_and(|g| {
+            let mut ts = Vec::new();
+            walked(&g.body, &mut ts);
+            ts.iter().any(|t| b.direct(t).is_some_and(yields_refs))
+        })
+    };
+    let made = |e: &Expr<Ty>| {
+        if let EK::Call(t, ..) = &e.kind {
+            return b.direct(t).is_some_and(yields_refs);
+        }
+        matches!(&e.kind, EK::MakeClosure(_)) && b.closure(&e.ty).is_some_and(walks_refs)
+    };
+    let mut bad = Vec::new();
+    if let Some(site) = site_of(&f.body, &made).and_then(|s| f.sites.get(s)) {
+        let m = "a generator that yields functions using its `var`s is kept as a value here, so they can outlive it; walk it with a `for`".to_string();
+        bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
+    }
     let own = |l: &usize| !f.params.iter().any(|(p, _)| p == l);
     let by_ref = |e: &Expr<Ty>| match &e.kind {
         EK::MakeClosure(xs) => (xs.iter())
@@ -179,13 +109,12 @@ pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
         _ => false,
     };
     let Some(site) = site_of(&f.body, &by_ref).and_then(|s| f.sites.get(s)) else {
-        return Vec::new();
+        return bad;
     };
     let who = match f.key {
         FuncKey::Lambda(_) => "this lambda".to_string(),
         _ => format!("`{}`", f.name),
     };
-    let mut bad = Vec::new();
     if holds_fn(&f.ret) {
         let m = format!("{who} returns a function that uses a `var` of the fn that made it; the variable is gone by then");
         bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
@@ -195,6 +124,46 @@ pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
         bad.push(Msg::at(site.clone(), Msg::verdict(codes::LENT_ESCAPES, m)));
     }
     bad
+}
+
+// A closure over a fn's own `var`, made in body `g`.
+fn by_ref_in(g: &Func<Ty>, e: &Expr<Ty>) -> bool {
+    let own = |l: &usize| !g.params.iter().any(|(p, _)| p == l);
+    matches!(&e.kind, EK::MakeClosure(xs) if xs.iter()
+        .any(|x| matches!(&x.kind, EK::AddrOf(cpl_ir::ir::Place::Local(l)) if own(l))))
+}
+
+// A generator that yields closures over its own `var`s: a value of it, unlike a `for` over
+// it, can keep them after its frame ends (R05.10.2).
+// Whether body `ss` yields a value that can hold a fn.
+fn yields_fn(b: &crate::generic::Bodies, ss: &[Stmt<Ty>]) -> bool {
+    ss.iter().any(|s| {
+        if let Stmt::Yield(e) = s {
+            return b.has_fn(&e.ty, 0);
+        }
+        if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+            return yields_fn(b, x) || yields_fn(b, y);
+        }
+        if let Stmt::Switch(_, arms) = s {
+            return arms.iter().any(|a| yields_fn(b, a));
+        }
+        matches!(s, Stmt::Region { body, .. } if yields_fn(b, body))
+    })
+}
+
+// A generator value is a closure whose body walks the generator called.
+fn walked<'s>(ss: &'s [Stmt<Ty>], out: &mut Vec<&'s Target<Ty>>) {
+    for s in ss {
+        if let Stmt::Region { target, body, .. } = s {
+            out.push(target);
+            walked(body, out);
+        } else if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+            walked(x, out);
+            walked(y, out);
+        } else if let Stmt::Switch(_, arms) = s {
+            arms.iter().for_each(|a| walked(a, out));
+        }
+    }
 }
 
 /// The site of the first expression of `b` that `hit` takes, outermost first.
@@ -251,75 +220,4 @@ fn site_of<T: IrStage>(b: &[Stmt<T>], hit: &dyn Fn(&Expr<T>) -> bool) -> Option<
         Stmt::Event(cpl_ir::ir::EventPoint { vals: xs, .. }) => xs.iter().find_map(|x| ex(x, hit)),
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => None,
     })
-}
-
-/// The closures some generator instance yields, and those they capture.
-fn yielded_closures(d: &dyn Cx, p: &Program) -> Vec<InstKey> {
-    let mut out = Vec::new();
-    let gens = (p.insts.iter()).filter(|f| f.key.decl().is_some_and(|g| d.generator(g)));
-    for f in gens {
-        let mut tys = Vec::new();
-        yields(&f.body, &mut tys);
-        tys.iter().for_each(|t| closures_in(p, t, &mut out, 0));
-    }
-    out
-}
-
-/// The types of the values body `b` yields.
-fn yields(b: &[Stmt<CTy>], out: &mut Vec<CTy>) {
-    for s in b {
-        match s {
-            Stmt::Yield(e) => out.push(e.ty.clone()),
-            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                yields(x, out);
-                yields(y, out);
-            }
-            Stmt::Switch(_, arms) => arms.iter().for_each(|a| yields(a, out)),
-            Stmt::Region { body, .. } => yields(body, out),
-            Stmt::Let(..)
-            | Stmt::Assign(..)
-            | Stmt::Expr(_)
-            | Stmt::Fact(_)
-            | Stmt::Check { .. }
-            | Stmt::Return(_)
-            | Stmt::Event(_)
-            | Stmt::LendOut(_)
-            | Stmt::Drop(_)
-            | Stmt::Break
-            | Stmt::Continue => {}
-        }
-    }
-}
-
-/// The closures a value of `t` may hold, and those they capture.
-fn closures_in(p: &Program, t: &CTy, out: &mut Vec<InstKey>, depth: usize) {
-    if depth > 8 {
-        return;
-    }
-    let mut go = |t: &CTy| closures_in(p, t, out, depth + 1);
-    match t {
-        CTy::Raw(e) | CTy::Ref(e) | CTy::Lent(e) => go(e),
-        CTy::Struct(..) => p.parts(t).iter().for_each(go),
-        CTy::Fn(_, _, ms) => (ms.iter()).for_each(|k| go(&CTy::Clo(Box::new(k.clone())))),
-        CTy::Clo(k) => {
-            if !out.contains(k) {
-                out.push((**k).clone());
-                p.captures(k)
-                    .iter()
-                    .for_each(|c| closures_in(p, c, out, depth + 1));
-            }
-        }
-        CTy::Int
-        | CTy::Bool
-        | CTy::Char
-        | CTy::U64
-        | CTy::I128
-        | CTy::F64
-        | CTy::Unit
-        | CTy::Dom(_)
-        | CTy::Range(..)
-        | CTy::RangeTo(..)
-        | CTy::Const(_)
-        | CTy::Error => {}
-    }
 }

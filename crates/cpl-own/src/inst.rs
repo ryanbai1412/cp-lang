@@ -3,7 +3,6 @@
 //! of its parameters and of globals (`Fx`), and which parameters it keeps. A call names its
 //! instance (`Target::Inst`), and a call through a fn value calls each closure of its set, so
 //! nothing here widens a set or folds a trait's impls.
-use crate::escape::escape;
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape, Stage};
 use crate::{overlap, Fx, Pl, Root, Step};
@@ -1120,7 +1119,6 @@ mod cache;
 mod calls;
 mod lent;
 pub use after::after;
-pub(crate) use after::generic_insts;
 pub(crate) use cache::cache_calls;
 pub(crate) use calls::calls_in;
 

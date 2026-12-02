@@ -16,10 +16,7 @@ pub fn after(d: &dyn Cx, p: &mut Program) -> Owned {
     p.errors
         .extend(all(&p.insts, Stage::Instances, &fast, p.globals.len()));
     let rows = p.global_rows.clone();
-    let mut owned = run(d, p, &rows);
-    if p.errors.is_empty() {
-        owned.errors.extend(escape(d, p));
-    }
+    let owned = run(d, p, &rows);
     if p.errors.is_empty() && owned.errors.is_empty() {
         crate::pointers::keep(p, &owned.binds);
     }
@@ -27,15 +24,6 @@ pub fn after(d: &dyn Cx, p: &mut Program) -> Owned {
     let raw = instances(&p.insts, Stage::Raw, p.globals.len());
     p.errors.extend(raw);
     owned
-}
-
-/// Which instances have type or set arguments.
-pub(crate) fn generic_insts(p: &Program) -> Vec<bool> {
-    let mut out = vec![false; p.insts.len()];
-    for (k, &i) in &p.index {
-        out[i] |= !k.targs.is_empty() || !k.sets.is_empty();
-    }
-    out
 }
 
 fn run(d: &dyn Cx, p: &Program, globals: &[cpl_ir::ir::GlobalRow]) -> Owned {
