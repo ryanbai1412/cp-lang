@@ -28,7 +28,8 @@ line that made each diagnostic. Then `--log check@ITEM` for check errors, or
 **Ownership error.** `--log own` prints each lend error with its body and code.
 
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope; a
-memoized answer prints nothing.
+memoized answer prints nothing. A key names its item by path and its other parts as fields,
+so `--log query=trace@std.list.*` selects one module's queries.
 
 **Many rows regressed.** Group by diagnostic code and origin before reading single cases;
 rerun a suspicious row alone before calling it flaky.

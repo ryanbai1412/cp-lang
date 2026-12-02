@@ -5,6 +5,7 @@ pub mod ids;
 pub mod log;
 pub mod msg;
 pub mod ops;
+pub mod show;
 pub mod sym;
 pub mod tool;
 pub mod unbuilt;

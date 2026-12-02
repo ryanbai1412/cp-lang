@@ -151,7 +151,7 @@ fn a_cycle_is_an_error_at_each_key_whichever_is_asked_first() {
     let cycle = |k: u32| {
         Err(DbError::Cycle {
             query: "loop",
-            key: k.to_string(),
+            key: format!("n={k}"),
         })
     };
     for first in [0, 1] {
@@ -169,7 +169,7 @@ fn a_cycle_error_read_fails_its_reader_unless_the_reader_says_it() {
     let db = Db::default();
     let cycle = Err(DbError::Cycle {
         query: "loop",
-        key: "0".to_string(),
+        key: "n=0".to_string(),
     });
     assert_eq!(db.get::<Swallow>(&false), cycle);
     assert_eq!(db.get::<Swallow>(&true), Ok(0));

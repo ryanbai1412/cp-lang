@@ -20,6 +20,7 @@ crates/cpl-next-base/src/lib.rs	mod ids
 crates/cpl-next-base/src/lib.rs	mod log
 crates/cpl-next-base/src/lib.rs	mod msg
 crates/cpl-next-base/src/lib.rs	mod ops
+crates/cpl-next-base/src/lib.rs	mod show
 crates/cpl-next-base/src/lib.rs	mod sym
 crates/cpl-next-base/src/lib.rs	mod tool
 crates/cpl-next-base/src/lib.rs	mod unbuilt
@@ -36,6 +37,12 @@ crates/cpl-next-base/src/msg.rs	struct Origin
 crates/cpl-next-base/src/ops.rs	enum BinOp
 crates/cpl-next-base/src/ops.rs	enum CmpOp
 crates/cpl-next-base/src/ops.rs	enum UnOp
+crates/cpl-next-base/src/show.rs	fn item_path
+crates/cpl-next-base/src/show.rs	fn path_of
+crates/cpl-next-base/src/show.rs	struct NoNames
+crates/cpl-next-base/src/show.rs	struct Shown
+crates/cpl-next-base/src/show.rs	trait Names
+crates/cpl-next-base/src/show.rs	trait Show
 crates/cpl-next-base/src/sym.rs	fn hash
 crates/cpl-next-base/src/sym.rs	struct Sym
 crates/cpl-next-base/src/tool.rs	enum Layer
@@ -114,6 +121,7 @@ crates/cpl-next-db/src/db.rs	struct Db
 crates/cpl-next-db/src/db.rs	struct Shared
 crates/cpl-next-db/src/db.rs	trait Input
 crates/cpl-next-db/src/db.rs	trait Query
+crates/cpl-next-db/src/db.rs	type Namer
 crates/cpl-next-db/src/lib.rs	mod db
 crates/cpl-next-decls/src/attrs.rs	enum DeclKind
 crates/cpl-next-decls/src/attrs.rs	use cpl_next_syntax::grammar::Decorator
@@ -691,6 +699,7 @@ crates/cpl-next-ty/src/lib.rs	mod intr
 crates/cpl-next-ty/src/lib.rs	mod order
 crates/cpl-next-ty/src/lib.rs	mod prim
 crates/cpl-next-ty/src/lib.rs	mod roles
+crates/cpl-next-ty/src/lib.rs	mod show
 crates/cpl-next-ty/src/lib.rs	mod ty
 crates/cpl-next-ty/src/order.rs	fn sort_in
 crates/cpl-next-ty/src/order.rs	trait Keys
@@ -698,6 +707,7 @@ crates/cpl-next-ty/src/order.rs	trait Ordered
 crates/cpl-next-ty/src/prim.rs	const RAW
 crates/cpl-next-ty/src/prim.rs	enum Prim
 crates/cpl-next-ty/src/roles.rs	enum Role
+crates/cpl-next-ty/src/show.rs	fn ty_text
 crates/cpl-next-ty/src/ty.rs	enum BodyOf
 crates/cpl-next-ty/src/ty.rs	enum CloRef
 crates/cpl-next-ty/src/ty.rs	enum ConstArg

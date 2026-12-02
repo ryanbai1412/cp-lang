@@ -349,7 +349,7 @@ impl Query for ItemLends {
                 Own,
                 Debug,
                 "lend.error",
-                body = format!("{k:?}"),
+                body = db.shown(k).text(),
                 code = m.code.0,
                 text = &m.text
             );

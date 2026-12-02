@@ -5,4 +5,5 @@ pub mod intr;
 pub mod order;
 pub mod prim;
 pub mod roles;
+pub mod show;
 pub mod ty;

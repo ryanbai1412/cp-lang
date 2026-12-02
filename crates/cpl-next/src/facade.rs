@@ -292,7 +292,7 @@ impl Session {
         sink: Arc<dyn cpl_next_base::log::Sink + Send + Sync>,
     ) -> Session {
         let work = Work {
-            db: Db::logged(sink),
+            db: Db::logged(sink).named(crate::show::namer()),
             ..Work::default()
         };
         Session {

@@ -98,3 +98,48 @@ fn slow_a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
         assert_eq!(alone, after, "{own}");
     }
 }
+
+/// Every logged query key names its items by path and its parts by field, never by an item
+/// number or `Debug` text (signals.md 1a): what an agent filters `--log query@ITEM` on.
+#[test]
+fn logged_query_keys_name_items_by_path() {
+    use cpl_next_base::log::{Event, Level, Sink, Topic};
+    #[derive(Default)]
+    struct Keep(Mutex<Vec<String>>);
+    impl Sink for Keep {
+        fn on(&self, topic: Topic, _: Level, _: Option<&str>) -> bool {
+            topic == Topic::Query
+        }
+        fn wants(&self, topic: Topic, _: Level) -> bool {
+            topic == Topic::Query
+        }
+        fn emit(&self, e: &Event<'_>) {
+            let fields: Vec<String> = e.fields.iter().map(|(k, v)| format!("{k}={v}")).collect();
+            let line = format!("{} {}", e.item.unwrap_or(""), fields.join(" "));
+            self.0.lock().unwrap().push(line);
+        }
+    }
+    let keep = Arc::new(Keep::default());
+    let src = "fn twice(x: Int) -> Int = x * 2\nprint(twice(3))\n";
+    let s = Session::logged(
+        Snapshot::new(World::Closed).with_file("p.cp", src),
+        keep.clone(),
+    );
+    let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+    assert_eq!(out.ok().as_deref(), Some("6\n"));
+    let lines = keep.0.lock().unwrap();
+    let bad: Vec<&String> = (lines.iter())
+        .filter(|l| l.contains("ItemNo") || l.contains('#') || l.contains("FileId"))
+        .collect();
+    assert!(
+        bad.is_empty(),
+        "{} of {} unnamed: {:?}",
+        bad.len(),
+        lines.len(),
+        &bad[..bad.len().min(5)]
+    );
+    assert!(
+        lines.iter().any(|l| l.contains("twice")),
+        "no key names `twice`"
+    );
+}

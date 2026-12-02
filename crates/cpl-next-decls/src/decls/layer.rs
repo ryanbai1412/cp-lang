@@ -200,6 +200,10 @@ impl<I: Numbered, T> Keyed<I, T> {
         let k = self.next_key(item);
         I::of(self.ids.intern(&k))
     }
+    /// Item number `no`'s key, when this table numbered it.
+    pub fn key_of(&self, no: ItemNo) -> Option<&ItemKey> {
+        self.ids.get_key(no)
+    }
     pub fn key(&self, i: I) -> &ItemKey {
         self.ids.key(i.no())
     }

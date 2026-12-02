@@ -28,6 +28,7 @@ mod cases;
 mod counted;
 mod defaults;
 mod domain;
+mod show;
 pub use domain::Domains;
 mod entry;
 mod expr;

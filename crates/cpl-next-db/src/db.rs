@@ -8,7 +8,9 @@ use std::hash::Hash;
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 
+use cpl_next_base::ids::ItemNo;
 use cpl_next_base::log::{Level, Log, Scope, Sink, Topic};
+use cpl_next_base::show::{Names, NoNames, Show, Shown};
 
 /// Why the database could not answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,7 +32,8 @@ impl std::fmt::Display for DbError {
 
 /// A query: a pure fn from a key to an answer, computed through `Db::get` alone.
 pub trait Query: 'static {
-    type Key: Clone + Eq + Hash + std::fmt::Debug + Send + Sync + 'static;
+    /// `Show`, never `Debug`: a key reads to an agent by item path (signals.md 1a).
+    type Key: Clone + Eq + Hash + Show + Send + Sync + 'static;
     type Value: Clone + Eq + Send + Sync + 'static;
     /// The name a count of recomputations reports.
     const NAME: &'static str;
@@ -166,18 +169,26 @@ fn computing<'d, Q: Query>(db: &'d Db, key: &Q::Key) -> Option<Scope<'d>> {
     if !log.wants(Topic::Query, Level::Trace) {
         return None;
     }
-    let key = format!("{key:?}");
-    let at = log.at(&key);
+    let shown = Shown::of(key, &DbNames(db));
+    let at = shown.item.as_deref().map_or(log, |i| log.at(i));
     at.on(Topic::Query, Level::Trace).then(|| {
-        at.emit(Topic::Query, Level::Trace, Q::NAME, &[]);
+        at.emit(Topic::Query, Level::Trace, Q::NAME, &shown.fields);
         log.open()
     })
+}
+
+/// Names from the driver's namer, which reads only answers already held (`Db::peek_all`).
+struct DbNames<'a>(&'a Db);
+impl Names for DbNames<'_> {
+    fn item(&self, no: ItemNo) -> Option<String> {
+        self.0.names.as_ref()?(self.0, no)
+    }
 }
 
 fn cycle_error<Q: Query>(key: &Q::Key) -> DbError {
     DbError::Cycle {
         query: Q::NAME,
-        key: format!("{key:?}"),
+        key: Shown::of(key, &NoNames).text(),
     }
 }
 
@@ -227,7 +238,12 @@ pub struct Db {
     state: Mutex<State>,
     /// Where computing queries log (plan/next/design/signals.md 4.2); `None` logs nothing.
     log: Option<Arc<dyn Sink + Send + Sync>>,
+    /// Item paths for logged keys; `None` shows item numbers.
+    names: Option<Namer>,
 }
+
+/// Item `no`'s path, from answers `db` already holds.
+pub type Namer = Arc<dyn Fn(&Db, ItemNo) -> Option<String> + Send + Sync>;
 
 struct InputMarker<I>(std::marker::PhantomData<I>);
 /// The revision each removed input key was removed in.
@@ -269,7 +285,39 @@ impl Db {
         Db {
             state: Mutex::new(state),
             log: self.log.clone(),
+            names: self.names.clone(),
         }
+    }
+
+    /// This database, naming logged keys' items through `names`.
+    pub fn named(self, names: Namer) -> Db {
+        Db {
+            names: Some(names),
+            ..self
+        }
+    }
+
+    /// `t` as a log field shows it, items named by this database's namer.
+    pub fn shown<T: Show + ?Sized>(&self, t: &T) -> Shown {
+        Shown::of(t, &DbNames(self))
+    }
+
+    /// Every settled answer `Q` holds, computing and recording nothing: what a namer reads.
+    pub fn peek_all<Q: Query>(&self) -> Vec<Q::Value> {
+        let mut st = self.lock();
+        let Some(t) = st.memos.get_mut(&TypeId::of::<Q>()) else {
+            return Vec::new();
+        };
+        let Some(table) = t
+            .as_any_mut()
+            .downcast_mut::<HashMap<Q::Key, Memo<Answer<Q>>>>()
+        else {
+            return Vec::new();
+        };
+        (table.values())
+            .filter(|m| m.provisional.is_none())
+            .filter_map(|m| m.value.clone().ok())
+            .collect()
     }
 
     /// A database whose computations log to `sink`. Only computing a query emits: a memo hit

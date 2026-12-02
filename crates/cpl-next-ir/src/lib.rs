@@ -6,6 +6,7 @@ use cpl_next_ty::ty;
 pub mod ir;
 pub mod last;
 pub mod layout;
+mod named;
 pub mod ops;
 pub mod order;
 pub mod prog;
