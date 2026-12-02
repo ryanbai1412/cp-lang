@@ -6,23 +6,23 @@ use std.poly.{Poly}
 
 type Z = Mod<998244353>
 
-fn horner_shift<T: Div>(f: Poly<T>, c: T) -> Poly<T>:
+fn horner_shift<T: Add + Sub + Mul + Div + One + Zero + Eq + Clone>(f: Poly<T>, c: T) -> Poly<T>:
     var acc = Poly<T>.zero
-    for i in (0..f.len).rev: acc = acc * Poly([c, T.one]) + Poly([f.c[i]])
+    for i in (0..f.len).rev: acc = acc * Poly([c.clone(), T.one]) + Poly([f.c[i].clone()])
     acc.truncated(f.len)
 
-fn long_div<T: Div + Sub>(a: Poly<T>, b: Poly<T>) -> Poly<T>:
+fn long_div<T: Add + Sub + Mul + Div + Zero + Eq + Clone>(a: Poly<T>, b: Poly<T>) -> Poly<T>:
     let db = b.deg()!
     let da = a.deg()!
-    var r = a.c
+    var r = a.c.clone()
     var q = List.filled(da - db + 1, T.zero)
     for i in (0..=da - db).rev:
         let f = r[i + db] / b.c[db]
-        q[i] = f
+        q[i] = f.clone()
         for j in 0..=db: r[i + j] = r[i + j] - f * b.c[j]
     Poly(q)
 
-fn same<T: Div>(a: Poly<T>, b: Poly<T>) -> Bool:
+fn same<T: Div + Eq + Zero>(a: Poly<T>, b: Poly<T>) -> Bool:
     a.len == b.len and all(a.at(i) == b.at(i) for i in 0..a.len)
 
 let fz = Poly<Z>([Z((i * 7919 + 13) % 1000) for i in 0..300])

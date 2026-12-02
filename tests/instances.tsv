@@ -2374,7 +2374,9 @@ std-poly/bernoulli-table-zero-is-one.cp	116	4	116
 std-poly/big.cp	255	8	255
 std-poly/binomial-transform-and-inverse.cp	266	8	266
 std-poly/combinatorial-tables.cp	264	8	264
+std-poly/generic-shift-div-match-brute.cp	340	10	340
 std-poly/partition-table-zero-is-one.cp	115	4	115
+std-poly/poly-series-methods.cp	321	12	321
 std-poly/pow-sqrt-import-by-name.cp	248	8	248
 std-poly/series.cp	275	8	275
 std-poly/stirling1-row-zero-is-one.cp	247	8	247

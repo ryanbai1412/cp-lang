@@ -15406,7 +15406,7 @@ std-persistent/versions-live-in-the-value.cp	check	next	pass
 std-persistent/versions-live-in-the-value.cp	run	canonical	pass	
 std-persistent/versions-live-in-the-value.cp	run	engine	pass	
 std-persistent/versions-live-in-the-value.cp	run	interp	pass	
-std-poly/advanced-free-fns-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-poly/advanced-free-fns-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	
 std-poly/basics.cp	run	engine	pass	
@@ -15439,12 +15439,18 @@ std-poly/combinatorial-tables.cp	check	next	pass
 std-poly/combinatorial-tables.cp	run	canonical	pass	
 std-poly/combinatorial-tables.cp	run	engine	pass	
 std-poly/combinatorial-tables.cp	run	interp	pass	
-std-poly/generic-shift-div-match-brute.cp	check	next	wrong-reject	check: program:11:51: E0606: `T.one` needs a bound on `T` that gives `one`, and `T` has no bound that does (R08.2.2)
+std-poly/generic-shift-div-match-brute.cp	check	next	pass	
+std-poly/generic-shift-div-match-brute.cp	run	canonical	pass	
+std-poly/generic-shift-div-match-brute.cp	run	engine	pass	
+std-poly/generic-shift-div-match-brute.cp	run	interp	pass	
 std-poly/partition-table-zero-is-one.cp	check	next	pass	
 std-poly/partition-table-zero-is-one.cp	run	canonical	pass	
 std-poly/partition-table-zero-is-one.cp	run	engine	pass	
 std-poly/partition-table-zero-is-one.cp	run	interp	pass	
-std-poly/poly-series-methods.cp	check	next	wrong-reject	check: program:5:40: E0302: expected `Str`, found `Int`
+std-poly/poly-series-methods.cp	check	next	pass	
+std-poly/poly-series-methods.cp	run	canonical	pass	
+std-poly/poly-series-methods.cp	run	engine	pass	
+std-poly/poly-series-methods.cp	run	interp	pass	
 std-poly/pow-sqrt-import-by-name.cp	check	next	pass	
 std-poly/pow-sqrt-import-by-name.cp	run	canonical	pass	
 std-poly/pow-sqrt-import-by-name.cp	run	engine	pass	
@@ -15462,7 +15468,7 @@ std-poly/stirling2-row-zero-is-one.cp	check	next	pass
 std-poly/stirling2-row-zero-is-one.cp	run	canonical	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	engine	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	interp	pass	
-std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: expected 1 arguments, found 2
 std-prefix/built-prefix-at-position-folds-through.cp	check	next	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass	
