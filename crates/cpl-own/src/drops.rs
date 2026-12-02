@@ -189,7 +189,8 @@ impl Placer<'_> {
     }
     /// `p = e` releases what `p` held. It does so first when computing `e` cannot read `p`;
     /// else `e` goes to a temporary first, which also keeps the order in which `e` and an
-    /// index of `p` trap, and then moves into `p`.
+    /// index of `p` trap, and then moves into `p`. A backend may count a move as one more
+    /// holder (the engine does), so the temporary is still dropped.
     fn overwrite(&mut self, p: Place, e: Expr<CTy>, local: bool, out: &mut Vec<Stmt<CTy>>) {
         let set = |p: Place, e| match p {
             Place::Local(l) if local => Stmt::Let(l, e),
@@ -211,6 +212,7 @@ impl Placer<'_> {
         out.push(Stmt::Let(t, e));
         out.push(Stmt::Drop(p.clone()));
         out.push(set(p, moved));
+        out.push(Stmt::Drop(Place::Local(t)));
     }
     fn temp(&mut self, t: &CTy) -> usize {
         self.locals.push(t.clone());
@@ -434,10 +436,12 @@ mod tests {
             "0 = 1", //
             "3 = 0",
             "drop 0",
-            "0 = move 3", //
+            "0 = move 3",
+            "drop 3", //
             "4 = 0",
             "drop field",
             "field = move 4",
+            "drop 4",
         ];
         assert_eq!(got, want);
         assert_eq!(locals.len(), 5);
