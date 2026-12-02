@@ -194,7 +194,7 @@ impl<'a> Keep<'a> {
                 ..
             } => {
                 self.near = *site;
-                self.args(args, &[]);
+                self.args(args, &[], false);
                 let v = Var::Local(*var);
                 self.born(v, self.depth + 1);
                 let srcs = if *lend {
@@ -207,10 +207,7 @@ impl<'a> Keep<'a> {
                 }
                 let walked = self.lent_by(&(0..args.len()).collect(), args);
                 let walked = self.walked(&walked, *lend, args);
-                self.walks.push((walked, *lend));
-                let scoped = self.scoped(&[body]);
-                self.turns(&scoped, |k| k.inner(body));
-                self.walks.pop();
+                self.walk_body(walked, *lend, body);
             }
             Stmt::Return(None) => self.gone = true,
             Stmt::Break
@@ -385,11 +382,11 @@ impl<'a> Keep<'a> {
             EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, _) => {
                 let ms = modes(self.b, t);
-                self.args(args, &ms);
+                self.args(args, &ms, !self.b.plain(&e.ty));
                 self.owned_args(t, args);
             }
-            EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len())),
-            EK::CallValue(_, args, _) => self.args(args, &[]),
+            EK::Intr(i, args, _) => self.args(args, &intr_modes(*i, args.len()), false),
+            EK::CallValue(_, args, _) => self.args(args, &[], false),
             EK::Int(_)
             | EK::TypeValue(_)
             | EK::F64(_)
@@ -440,7 +437,8 @@ impl<'a> Keep<'a> {
             | EK::CallValue(..) => self.value(x),
         }
     }
-    fn args(&mut self, args: &[Arg<Ty>], ms: &[Mode]) {
+    /// The arguments of a call whose result can hold what its `var` arguments borrow when `ret`.
+    fn args(&mut self, args: &[Arg<Ty>], ms: &[Mode], ret: bool) {
         for (k, a) in args.iter().enumerate() {
             let owns = ms.get(k) == Some(&Mode::Own);
             let (srcs, site) = match a {
@@ -456,15 +454,16 @@ impl<'a> Keep<'a> {
                 Arg::View(p) if owns => (self.view(p), self.near),
                 Arg::View(_) | Arg::Lend(_) => continue,
             };
-            // A callee keeps an owned value only in what it writes, so a borrowing one stores
-            // into each place lent to it (R8): `a.push(by(x))` makes `a` borrow `by`.
+            // A callee keeps an owned value only in what it writes or returns, so a borrowing
+            // one stores into each place lent to it (R8): `a.push(by(x))` makes `a` borrow `by`,
+            // and `Some(x)` borrows what `x` does (R05.7.2).
             let into: Vec<&Place<Ty>> = (args.iter())
                 .filter_map(|a| if let Arg::Lend(p) = a { Some(p) } else { None })
                 .collect();
             if srcs.iter().all(|s| *s == Src::Static) {
                 continue;
             }
-            if into.is_empty() {
+            if into.is_empty() && !ret {
                 let s = *srcs
                     .iter()
                     .find(|s| **s != Src::Static)
@@ -561,7 +560,7 @@ impl<'a> Keep<'a> {
                 } else if self.b.d.declares_lends(f) {
                     self.lent_by(&self.b.d.lends(f), args)
                 } else {
-                    Srcs::new()
+                    self.moved_in(&modes(self.b, t), args)
                 }
             }
             EK::Int(_)
@@ -626,6 +625,45 @@ impl<'a> Keep<'a> {
             return None;
         }
         Some(self.lent_by(&self.b.d.lends(f), args))
+    }
+    /// The body of a walk or a lender, with what it lends held for the whole body.
+    fn walk_body(
+        &mut self,
+        walked: Vec<crate::check::conflicts::Pl>,
+        lend: bool,
+        body: &Vec<Stmt<Ty>>,
+    ) {
+        let scoped = self.scoped(&[body]);
+        self.walks.push((walked, lend));
+        self.turns(&scoped, |k| k.inner(body));
+        self.walks.pop();
+    }
+    /// Whether `p` is reached through a parameter the caller lends rather than gives.
+    fn lent_root(&self, p: &Place<Ty>) -> bool {
+        matches!(root(self.b, p), Some(Var::Local(t)) if self.param(t).is_some()
+            && !self.f.params.iter().any(|&(l, m)| l == t && m == Mode::Own))
+    }
+    /// What a value moved into a `var` parameter borrows: what a parameter the caller
+    /// lends borrows stays borrowed.
+    fn moved(&self, x: &Expr<Ty>) -> Srcs {
+        if let EK::Pass(p, ..) | EK::Copy(p) | EK::Move(p) = &x.kind {
+            if self.lent_root(p) {
+                return self.view(p);
+            }
+        }
+        self.given(x)
+    }
+    /// What the `var` arguments of a call borrow, which its result may hold (R05.7.2).
+    fn moved_in(&self, ms: &[Mode], args: &[Arg<Ty>]) -> Srcs {
+        (args.iter().zip(ms))
+            .filter(|(_, m)| **m == Mode::Own)
+            .flat_map(|(a, _)| match a {
+                Arg::Value(x) => self.moved(x),
+                Arg::View(p) => self.view(p),
+                Arg::Lend(_) => Srcs::new(),
+            })
+            .filter(|s| *s != Src::Static)
+            .collect()
     }
     /// The declaration whose signature a call to `t` follows: the fn, or the trait's method.
     fn decl(&self, t: &Target<Ty>) -> Option<FnId> {
