@@ -16,8 +16,9 @@ fn slow_a_std_group_checked_alone_says_what_each_module_does() {
             .map(|(m, ds)| (m, text(&ds)))
             .collect();
     assert!(
-        whole.values().any(|ds| !ds.is_empty()),
-        "std says nothing to compare"
+        whole.len() > 30,
+        "std has {} modules to compare",
+        whole.len()
     );
     let groups = db.get::<crate::front::StdComponents>(&()).unwrap();
     let mut wrong = Vec::new();

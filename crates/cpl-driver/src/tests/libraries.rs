@@ -249,9 +249,8 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(ran > 30, "{ran} cases");
-    // No std module's layer is made twice: each group once, and std's merge once.
-    let groups = db.get::<crate::front::StdComponents>(&()).unwrap().len();
+    // No std module's layer is made twice: a build reads std's declarations in one pass.
     let made = db.computed();
-    assert_eq!(made.get("std_group"), Some(&groups), "{made:?}");
+    assert_eq!(made.get("std_group"), None, "{made:?}");
     assert_eq!(made.get("std_decls"), Some(&1), "{made:?}");
 }
