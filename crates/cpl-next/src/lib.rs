@@ -590,6 +590,9 @@ impl<'a> Reached<'a> {
 }
 
 impl inst::Reachable for Reached<'_> {
+    fn log(&self) -> cpl_next_base::log::Log<'_> {
+        check::Keyed::log(self.keyed)
+    }
     fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
         let (keyed, build) = (self.keyed, &self.build);
         match k {

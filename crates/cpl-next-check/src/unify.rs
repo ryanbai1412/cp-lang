@@ -429,7 +429,7 @@ impl<'a> Infer<'a> {
             _ => false,
         }
     }
-    pub(super) fn unify(&mut self, a: &Ty, b: &Ty) -> bool {
+    pub(super) fn unify_now(&mut self, a: &Ty, b: &Ty) -> bool {
         // A variable takes the other side as written, so a copy's parameter stays one.
         let (av, bv) = (self.shallow_var(a), self.shallow_var(b));
         let (a, b) = (self.shallow(&av), self.shallow(&bv));

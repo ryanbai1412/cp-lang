@@ -64,6 +64,7 @@ mod place;
 mod question;
 mod range;
 mod recipe;
+mod report;
 mod stmt;
 mod synth;
 mod targs;
@@ -667,6 +668,7 @@ struct Infer<'a> {
     /// What checking the body at hand keeps: a body checked inside another one's check (a
     /// `_` result its caller needs, R02.9.3) gets its own.
     b: Body,
+    log: cpl_next_base::log::Log<'a>,
 }
 
 struct Body {
@@ -998,6 +1000,7 @@ impl<'a> Checker<'a> {
         } = v;
         let top_values = top.top_values(program);
         let cx = Infer {
+            log: keyed.log(),
             values: consts,
             keyed,
             checks_kept: checks,
@@ -1481,22 +1484,6 @@ impl<'a> Infer<'a> {
     }
     fn is_error(&self, t: &Ty) -> bool {
         self.shallow(t) == Ty::Error
-    }
-    #[track_caller]
-    fn err(&mut self, span: Span, msg: impl Into<Msg>) {
-        self.err_help(span, msg, None);
-    }
-    #[track_caller]
-    fn err_help(&mut self, span: Span, msg: impl Into<Msg>, help: Option<String>) {
-        self.err_help_at(self.b.item.at(span), msg, help);
-    }
-    #[track_caller]
-    fn err_help_at(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) {
-        let mut msg = Msg::at(at, msg);
-        if help.is_some() {
-            msg.help = help;
-        }
-        self.errors.push(msg);
     }
     /// The source text `span` covers.
     fn text(&self, span: Span) -> &'a str {

@@ -127,12 +127,12 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--log-json] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
 const FLAGS: [&str; 15] = [
     "--log",
-    "--log-json",
+    "--text",
     "--engine",
     "--cpp",
     "--check",

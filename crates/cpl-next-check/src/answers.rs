@@ -141,6 +141,10 @@ pub fn walks_fields(
 /// The answers of other bodies a check reads by key (structure.md change 1b), so its answer
 /// does not depend on which bodies were checked before it.
 pub trait Keyed {
+    /// Where the check's events go: nowhere unless the driver logs (signals.md 4.2).
+    fn log(&self) -> cpl_next_base::log::Log<'_> {
+        cpl_next_base::log::Log::OFF
+    }
     /// The result the body of `-> _` fn `f` fixes (R02.9.3), checked alone, with no `_` left:
     /// `None` when it fixes none, `f` declares none to fix or `f` is in a cycle of such fns,
     /// whose calls read the result as declared.

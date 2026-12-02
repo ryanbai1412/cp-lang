@@ -17,6 +17,7 @@ use origins::number_origins;
 use sets::{Added, Frame, Gather, Grown, Read};
 
 mod inputs;
+mod log;
 mod reach;
 mod rows;
 pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
@@ -695,6 +696,7 @@ impl Link<'_> {
         let i = match self.index.get(&k) {
             Some(i) => *i,
             None => {
+                self.log_instance(&k);
                 self.keys.push(k.clone());
                 self.index.insert(k, self.keys.len() - 1);
                 self.keys.len() - 1

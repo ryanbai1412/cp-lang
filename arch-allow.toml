@@ -117,7 +117,7 @@
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375
 "crates/cpl-next/src/front.rs" = 825
 "crates/cpl-next/src/lib.rs" = 1675
-"crates/cpl-next/src/linked.rs" = 1025
+"crates/cpl-next/src/linked.rs" = 950
 "crates/cpl-next/src/tests.rs" = 1375
 
 [fn-lines]

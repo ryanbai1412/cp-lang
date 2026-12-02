@@ -24,6 +24,10 @@ pub struct Reached {
 /// that link asks for once. Nothing is said or kept here: what a reached body says is its
 /// answer's, read by the key link returns it under ([`Reach`]).
 pub trait Reachable {
+    /// Where link's events go: nowhere unless the driver logs (signals.md 4.2).
+    fn log(&self) -> cpl_next_base::log::Log<'_> {
+        cpl_next_base::log::Log::OFF
+    }
     /// The body `k` names: a declared fn, a context copy or a library const.
     fn body(&self, k: &FuncKey) -> Option<Arc<Reached>>;
     /// The instance of `g`, a fn walking a type parameter's fields (R08.2.13), at `targs`,
@@ -139,6 +143,17 @@ impl crate::Link<'_> {
                 let reach = Reach::Instance(g, ask.1.clone(), Via::default());
                 self.reached.borrow_mut().push(reach);
                 let made = self.bodies.instance(g, &ask.1);
+                let log = self.bodies.log();
+                let log = log.at(self.d.fn_name(g));
+                let copy = made.as_ref().map(|(c, _)| *c);
+                cpl_next_base::ev!(
+                    log,
+                    Link,
+                    Debug,
+                    "instance.copy",
+                    targs = format!("{:?}", ask.1),
+                    copied = copy.is_some()
+                );
                 let c = made.map(|(c, r)| {
                     self.absorb(&r);
                     let mut made = self.made.borrow_mut();

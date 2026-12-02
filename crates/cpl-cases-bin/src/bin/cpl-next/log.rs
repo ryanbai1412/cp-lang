@@ -1,6 +1,6 @@
-//! `--log TOPIC[=LEVEL][@ITEM],...`: which compiler events `cpl-next` prints to stderr, as
-//! indented text or, with `--log-json`, one `cpl-log/1` JSON object per line
-//! (plan/next/design/signals.md 4.2). `all` is every topic; the level defaults to `debug`;
+//! `--log TOPIC[=LEVEL][@ITEM],...`: which compiler events `cpl-next` prints to stderr: one
+//! `cpl-log/1` JSON object per line after a `cpl-id/1` identity line, or with `--text` the same
+//! events indented for a person (plan/next/design/signals.md 1a, 4.2). `all` is every topic; the level defaults to `debug`;
 //! `ITEM` matches the event's item, `*` standing for any run of characters.
 use cpl_next_base::log::{Event, Level, Sink, Topic, Val};
 use std::io::Write;
@@ -33,7 +33,14 @@ pub fn sink(args: &[String]) -> Option<Arc<Shown>> {
             std::process::exit(2)
         }));
     }
-    let json = args.iter().any(|a| a == "--log-json");
+    let json = !args.iter().any(|a| a == "--text");
+    if json {
+        let id = format!(
+            "{{\"schema\":\"cpl-id/1\",\"build\":\"{}\"}}",
+            env!("CPL_BUILD_ID")
+        );
+        let _ = writeln!(std::io::stderr().lock(), "{id}");
+    }
     let depth = AtomicUsize::new(0);
     (!filters.is_empty()).then(|| {
         Arc::new(Shown {
