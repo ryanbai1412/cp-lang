@@ -1088,6 +1088,24 @@ jobs:
       - name: --max inputs against research/corpus-max-short.json
         run: just corpus-max-short --cpl target/ci/cpl -j "$(nproc)"
 
+  # ci.yml's own wall time on main's recent finished runs; fails at 10 min (check ci.wall).
+  ci-wall:
+    name: ci wall time
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-wall
+      - name: CI wall time
+        run: cargo xtask ci-wall
+
   # Compiler fns no case reaches, per crate (signals.md 7b; check signals.code-coverage).
   coverage:
     name: code coverage

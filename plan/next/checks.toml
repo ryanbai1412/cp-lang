@@ -228,10 +228,12 @@ run = "cargo xtask arch"
 [[check]]
 id = "ci.wall"
 step = "p1.3"
-tier = "blocking"
+tier = "nightly"
 oracle = "the blocking workflow's own wall time < 10 min, read from the run and recorded in the trend file"
-# Not run: no workflow calls `cargo xtask ci-wall` (it reads runs through `gh`).
-built = false
+# Nightly's ci-wall job reads main's finished ci.yml runs through `gh` (a run can't time
+# itself while it runs); the local trend file is written by hand runs.
+built = true
+run = "cargo xtask ci-wall"
 
 [[check]]
 id = "req.linked"
