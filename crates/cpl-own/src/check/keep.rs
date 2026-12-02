@@ -80,6 +80,8 @@ pub(super) struct Keep<'a> {
     cells: BTreeSet<Var>,
     /// The lender cells each value re-lends: a write through one is a write to what it lends.
     via: BTreeMap<Var, BTreeSet<Var>>,
+    /// The sites whose write to a variable is a move out of it.
+    moves: BTreeSet<u32>,
     /// How often each variable is named or bound in the body.
     seen: BTreeMap<Var, usize>,
     /// Whether this path has returned.
@@ -124,6 +126,7 @@ impl<'a> Keep<'a> {
             relent: BTreeSet::new(),
             cells: BTreeSet::new(),
             via: BTreeMap::new(),
+            moves: BTreeSet::new(),
             seen: live::occurrences(b, &[&f.body]),
             gone: false,
             errors: Vec::new(),

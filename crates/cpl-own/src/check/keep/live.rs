@@ -298,10 +298,14 @@ impl Keep<'_> {
     }
     /// A value moved out of a whole variable that owns it ends what borrows it (R05.7.6).
     pub(super) fn moved_out(&mut self, e: &Expr<Ty>, site: u32) {
-        if self.b.plain(&e.ty) {
+        // A lending fn value that borrows nothing lends from itself: it owns heap captures, so
+        // it only moves (R05.10.16) and a copy of it ends what it lends.
+        let owning_fn = matches!(e.kind, cpl_ir::ir::EK::Copy(_)) && self.lends_fn(&e.ty);
+        if self.b.plain(&e.ty) && !owning_fn {
             return;
         }
         if let Some(v) = moves_whole(self.b, e).filter(|v| !self.from.contains_key(v)) {
+            self.moves.insert(site);
             self.wrote(Pl::whole(v), site);
         }
     }
@@ -388,8 +392,13 @@ impl Keep<'_> {
         let Some(w) = self.pending.remove(&h).and_then(|w| w.first().copied()) else {
             return;
         };
+        let how = if self.moves.contains(&w.site) {
+            "moved"
+        } else {
+            "written"
+        };
         let m = format!(
-            "{} is written here, but {} borrows it and is used after; use {} first or write a `.clone()`",
+            "{} is {how} here, but {} borrows it and is used after; use {} first or write a `.clone()`",
             self.name(w.src),
             self.name(h),
             self.name(h)
