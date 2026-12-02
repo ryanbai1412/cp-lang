@@ -194,9 +194,10 @@ impl Query for Held {
     }
 }
 
-/// A key one thread is computing is not a cycle for another thread that reads it.
+/// A key one thread is computing is not a cycle for another thread that reads it: the reader
+/// waits for that answer, and the key is computed once.
 #[test]
-fn another_threads_query_is_not_a_cycle() {
+fn another_threads_query_is_awaited_not_a_cycle() {
     use std::sync::atomic::Ordering::SeqCst;
     let db = Db::default();
     std::thread::scope(|scope| {
@@ -204,9 +205,103 @@ fn another_threads_query_is_not_a_cycle() {
         while !ENTERED.load(SeqCst) {
             std::thread::yield_now();
         }
-        let second = db.get::<Held>(&());
-        RELEASED.store(true, SeqCst);
-        assert_eq!(second, Ok(7));
+        scope.spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            RELEASED.store(true, SeqCst);
+        });
+        assert_eq!(db.get::<Held>(&()), Ok(7));
         assert_eq!(first.join().unwrap(), Ok(7));
     });
+    assert_eq!(db.computed().get("held"), Some(&1));
+}
+
+struct Fan;
+impl Query for Fan {
+    type Key = u32;
+    type Value = u32;
+    const NAME: &'static str = "fan";
+    /// Key 0 starts threads that all read key 1; key 2's threads read key 2 itself.
+    fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
+        match k {
+            0 => Ok(db
+                .each(&[1u32; 8], |db, k| db.get::<Fan>(k))
+                .into_iter()
+                .flatten()
+                .sum()),
+            2 => Ok(db
+                .each(&[2u32], |db, k| db.get::<Fan>(k).unwrap_or(5))
+                .iter()
+                .sum()),
+            _ => Ok(1),
+        }
+    }
+}
+
+/// The driver's threads, as `Db::spawning` takes them.
+struct Threads;
+impl Spawn for Threads {
+    fn all<'s>(&self, jobs: Vec<Box<dyn FnOnce() + Send + 's>>) {
+        std::thread::scope(|s| jobs.into_iter().for_each(|j| drop(s.spawn(j))));
+    }
+}
+
+/// Threads `each` starts share keys: each key is computed once.
+#[test]
+fn threads_started_by_each_compute_a_shared_key_once() {
+    let db = Db::default().spawning(Arc::new(Threads));
+    assert_eq!(db.get::<Fan>(&0), Ok(8));
+    assert_eq!(db.computed().get("fan"), Some(&2));
+}
+
+/// A started thread reading the key its starter computes gets a cycle, never a deadlock.
+#[test]
+fn a_started_thread_reading_its_starters_key_is_a_cycle() {
+    let db = Db::default().spawning(Arc::new(Threads));
+    assert_eq!(db.get::<Fan>(&2), Ok(5));
+}
+
+struct Spread;
+impl Query for Spread {
+    type Key = u32;
+    type Value = u32;
+    const NAME: &'static str = "spread";
+    /// Key 0 reads keys 1 to 16 side by side; each sleeps an amount that inverts its order.
+    fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
+        if *k == 0 {
+            let keys: Vec<u32> = (1..=16).collect();
+            return Ok(db
+                .each(&keys, |db, k| db.get::<Spread>(k))
+                .into_iter()
+                .flatten()
+                .sum());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(u64::from(17 - k)));
+        Ok(*k)
+    }
+}
+
+/// A logging database's `each` logs in item order, whatever order threads would have run in.
+#[test]
+fn logs_of_started_threads_read_in_item_order() {
+    use cpl_next_base::log::{Event, Level, Sink, Topic};
+    #[derive(Default)]
+    struct Keep(std::sync::Mutex<Vec<String>>);
+    impl Sink for Keep {
+        fn on(&self, _: Topic, _: Level, _: Option<&str>) -> bool {
+            true
+        }
+        fn emit(&self, e: &Event<'_>) {
+            let n = e
+                .fields
+                .iter()
+                .map(|(_, v)| v.to_string())
+                .collect::<String>();
+            self.0.lock().unwrap().push(n);
+        }
+    }
+    let keep = Arc::new(Keep::default());
+    let db = Db::logged(keep.clone()).spawning(Arc::new(Threads));
+    assert_eq!(db.get::<Spread>(&0), Ok(136));
+    let want: Vec<String> = (0..=16).map(|k| k.to_string()).collect();
+    assert_eq!(*keep.0.lock().unwrap(), want);
 }

@@ -5,7 +5,7 @@
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::hash::Hash;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 
 use cpl_next_base::ids::ItemNo;
@@ -81,6 +81,7 @@ struct State {
     computed: HashMap<&'static str, usize>,
     /// Each computed query's name, by type.
     names: HashMap<TypeId, &'static str>,
+    waits: flight::Waits,
 }
 
 /// The queries one thread is computing, innermost last.
@@ -236,10 +237,14 @@ fn faulted<V>(value: Result<V, DbError>, active: Option<&Active>) -> Result<V, D
 #[derive(Default)]
 pub struct Db {
     state: Mutex<State>,
+    /// Signalled when a key in flight is answered.
+    landed: Condvar,
     /// Where computing queries log (plan/next/design/signals.md 4.2); `None` logs nothing.
     log: Option<Arc<dyn Sink + Send + Sync>>,
     /// Item paths for logged keys; `None` shows item numbers.
     names: Option<Namer>,
+    /// The driver's threads, which `each` runs on; `None` runs it in order.
+    spawn: Option<Arc<dyn Spawn>>,
 }
 
 /// Item `no`'s path, from answers `db` already holds.
@@ -281,11 +286,22 @@ impl Db {
             threads: HashMap::new(),
             computed: st.computed.clone(),
             names: st.names.clone(),
+            waits: flight::Waits::default(),
         };
         Db {
             state: Mutex::new(state),
+            landed: Condvar::new(),
             log: self.log.clone(),
             names: self.names.clone(),
+            spawn: self.spawn.clone(),
+        }
+    }
+
+    /// This database, running `each` on `spawn`'s threads.
+    pub fn spawning(self, spawn: Arc<dyn Spawn>) -> Db {
+        Db {
+            spawn: Some(spawn),
+            ..self
         }
     }
 
@@ -498,37 +514,27 @@ impl Db {
             }
         };
         if let Some((value, deps, verified, changed)) = &held {
-            if *verified == rev {
-                return (value.clone(), *changed);
-            }
-            let mut st = self.lock();
-            st.stack().frames.push(Vec::new());
-            st.stack().active.push(Active::new(t, key.clone()));
-            drop(st);
-            let fresh = deps.iter().all(|d| d(self) <= *verified);
-            self.lock().pop();
-            if fresh {
-                let mut st = self.lock();
-                if let Ok(Some(m)) =
-                    Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key))
-                {
-                    m.verified = rev;
-                }
+            if *verified == rev || self.still_fresh::<Q>(key, deps, *verified, rev) {
                 return (value.clone(), *changed);
             }
         }
-        {
-            let mut st = self.lock();
-            st.stack().frames.push(Vec::new());
-            st.stack().active.push(Active::new(t, key.clone()));
-            *st.computed.entry(Q::NAME).or_default() += 1;
-            st.names.insert(t, Q::NAME);
+        if let Some(read) = self.claim::<Q>(key, rev) {
+            return read;
         }
+        let mut landing = Landing {
+            db: self,
+            t,
+            key,
+            done: false,
+        };
         let value = {
             let _scope = computing::<Q>(self, key);
             Q::compute(self, key)
         };
         let mut st = self.lock();
+        st.waits.land(t, key);
+        landing.done = true;
+        self.landed.notify_all();
         let (deps, active, depth) = st.pop();
         let value = faulted(value, active.as_ref());
         let changed = match &held {
@@ -571,6 +577,54 @@ impl Db {
             Ok(None) => (value, changed),
             Err(e) => (Err(e), u64::MAX),
         }
+    }
+
+    /// Whether nothing `key`'s answer read changed since `verified`; then it is verified at `rev`.
+    fn still_fresh<Q: Query>(&self, key: &Q::Key, deps: &[Dep], verified: u64, rev: u64) -> bool {
+        let t = TypeId::of::<Q>();
+        let mut st = self.lock();
+        st.stack().frames.push(Vec::new());
+        st.stack().active.push(Active::new(t, key.clone()));
+        drop(st);
+        let fresh = deps.iter().all(|d| d(self) <= verified);
+        let mut st = self.lock();
+        st.pop();
+        if fresh {
+            if let Ok(Some(m)) =
+                Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.get_mut(key))
+            {
+                m.verified = rev;
+            }
+        }
+        fresh
+    }
+
+    /// Starts computing `key` on this thread, or the answer to read instead: another thread's,
+    /// once it lands, or the cycle error when the thread computing it waits for this one.
+    fn claim<Q: Query>(&self, key: &Q::Key, rev: u64) -> Option<(Answer<Q>, u64)> {
+        let t = TypeId::of::<Q>();
+        let mut st = self.lock();
+        // Another thread may have answered it since this one looked.
+        let answered = (Self::table::<Q::Key, Answer<Q>>(&mut st, t).ok())
+            .and_then(|table| table.get(key))
+            .is_some_and(|m| m.verified == rev && m.provisional.is_none());
+        if answered {
+            drop(st);
+            return Some(self.fetch::<Q>(key));
+        }
+        match st.waits.ask(t, key) {
+            Ask::Compute | Ask::Alone => {}
+            Ask::Cycle => return Some((Err(cycle_error::<Q>(key)), u64::MAX)),
+            Ask::Wait(owner) => {
+                self.wait_for(st, owner, t, key);
+                return Some(self.fetch::<Q>(key));
+            }
+        }
+        st.stack().frames.push(Vec::new());
+        st.stack().active.push(Active::new(t, key.clone()));
+        *st.computed.entry(Q::NAME).or_default() += 1;
+        st.names.insert(t, Q::NAME);
+        None
     }
 
     /// Answers a finished cycle's keys the same whichever was asked first: a key of a query
@@ -671,6 +725,10 @@ impl<T: PartialEq> PartialEq for Shared<T> {
 }
 
 impl<T: PartialEq> Eq for Shared<T> {}
+
+mod flight;
+pub use flight::Spawn;
+use flight::{Ask, Landing};
 
 #[cfg(test)]
 // Tests run the database from several threads; stage purity binds the library, not its tests.

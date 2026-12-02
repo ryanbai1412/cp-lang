@@ -167,7 +167,7 @@
 "crates/cpl-next-cpp/src/lib.rs::block" = 180
 "crates/cpl-next-cpp/src/lib.rs::emit" = 120
 "crates/cpl-next-cpp/src/lib.rs::expr" = 110
-"crates/cpl-next-db/src/db.rs::fetch" = 130
+"crates/cpl-next-db/src/db.rs::fetch" = 120
 "crates/cpl-next-decls/src/decls.rs::add_fn" = 510
 "crates/cpl-next-decls/src/decls.rs::outer_view" = 120
 "crates/cpl-next-decls/src/decls.rs::rest_forms" = 150

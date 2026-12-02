@@ -122,6 +122,8 @@ crates/cpl-next-db/src/db.rs	struct Shared
 crates/cpl-next-db/src/db.rs	trait Input
 crates/cpl-next-db/src/db.rs	trait Query
 crates/cpl-next-db/src/db.rs	type Namer
+crates/cpl-next-db/src/db.rs	use flight::Spawn
+crates/cpl-next-db/src/db/flight.rs	trait Spawn
 crates/cpl-next-db/src/lib.rs	mod db
 crates/cpl-next-decls/src/attrs.rs	enum DeclKind
 crates/cpl-next-decls/src/attrs.rs	use cpl_next_syntax::grammar::Decorator

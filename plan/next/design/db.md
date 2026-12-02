@@ -84,6 +84,12 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
 - One writer (`Workspace::apply`), many readers (`Snapshot`). A write increments the revision and
   sets a cancel flag; readers check it at every query boundary and unwind with `Cancelled`.
 - Native: independent `body_check`s run in parallel. Wasm: single thread, same answers.
+- A query computes independent keys in parallel only through `Db::each`, which owns the threads.
+  A thread that asks for a key another thread is computing waits for that answer, so each key is
+  computed once and a run's events don't depend on scheduling. A started thread asking for a key
+  its starter computes gets the cycle answer; a wait that would close a loop of waiting threads
+  computes alone instead (`db/flight.rs`). A logging database runs `each` in item order on one
+  thread, so a log is the same in every run.
 - No query reads the clock, environment, files or threads directly (G2).
 
 ## 5a. Invariants

@@ -76,11 +76,7 @@ impl Query for StdIndexed {
     fn compute(db: &Db, _: &()) -> Result<StdIndex, DbError> {
         let names = db.input::<StdModules>(&())?.unwrap_or_default();
         // Each module is parsed alone, so they are parsed side by side first.
-        std::thread::scope(|scope| {
-            for n in names.iter() {
-                scope.spawn(move || db.get::<StdParsed>(n));
-            }
-        });
+        db.each(&names[..], |db, n| db.get::<StdParsed>(n));
         let modules = (names.iter())
             .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p))
             .collect::<Result<Vec<_>, _>>()?;
@@ -308,10 +304,8 @@ impl cpl_next_decls::decls::Cx for DbStd<'_> {
 pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
     let names = db.get::<StdIndexed>(&())?.names;
     // Each module is read alone, so they are read side by side first.
-    std::thread::scope(|scope| {
-        for n in names.iter() {
-            scope.spawn(move || (db.get::<StdRead>(n), db.get::<StdRecords>(n)));
-        }
+    db.each(&names[..], |db, n| {
+        (db.get::<StdRead>(n), db.get::<StdRecords>(n))
     });
     let mods = (names.iter())
         .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p.module()))

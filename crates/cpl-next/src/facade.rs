@@ -240,7 +240,6 @@ fn roots(h: &Held, file: &FileId) -> Roots {
 
 /// What a session and every session [`Session::at`] makes from it share: one database, the
 /// snapshot files its inputs hold now, and the library files it read from disk.
-#[derive(Default)]
 struct Work {
     db: Db,
     files: Vec<(FileId, Text)>,
@@ -250,6 +249,17 @@ struct Work {
 }
 
 type StdTexts = Arc<[(String, Arc<str>)]>;
+
+impl Default for Work {
+    fn default() -> Work {
+        Work {
+            db: Db::default().spawning(Arc::new(crate::threads::Threads)),
+            files: Vec::new(),
+            read: Vec::new(),
+            std: None,
+        }
+    }
+}
 
 impl Work {
     /// Sets the std of `h` as the database's inputs, which `std_decls()` reads.
@@ -292,7 +302,8 @@ impl Session {
         sink: Arc<dyn cpl_next_base::log::Sink + Send + Sync>,
     ) -> Session {
         let work = Work {
-            db: Db::logged(sink).named(crate::show::namer()),
+            db: (Db::logged(sink).named(crate::show::namer()))
+                .spawning(Arc::new(crate::threads::Threads)),
             ..Work::default()
         };
         Session {

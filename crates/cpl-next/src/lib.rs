@@ -16,6 +16,7 @@ pub mod linked;
 mod marks;
 mod said;
 mod show;
+mod threads;
 pub mod trace;
 
 pub(crate) use crate::check_cx::CheckCx;
