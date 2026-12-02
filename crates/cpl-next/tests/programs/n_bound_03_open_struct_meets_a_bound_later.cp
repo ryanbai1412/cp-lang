@@ -5,8 +5,7 @@
 // fixes them.
 use std.window.{Window}
 use std.seq.{Track}
-fn feed<St: Track<Int>>(s: St) -> Int:
-    var st = s
+fn feed<St: Track<Int>>(var st: St) -> Int:
     st.push(2)
     st.push(1)
     st.pop(2)

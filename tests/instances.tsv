@@ -1478,6 +1478,7 @@ next/c_lam_03_closure_to_a_concrete_trait_call.cp	36	2	36
 next/d_cut_02_half_open_domain_cut_ends.cp	53	5	53
 next/k15_rec_closure_ref.cp	34	3	34
 next/n_bits_01_shifts_powers_and_not.cp	39	7	39
+next/n_bound_03_open_struct_meets_a_bound_later.cp	55	2	55
 next/n_cut_table_generic.cp	62	4	62
 next/n_domain_product_named.cp	70	4	70
 next/n_enum_01_values_and_order.cp	51	8	51
@@ -1488,6 +1489,9 @@ next/n_lends_01_result_lent_until_last_use.cp	36	2	36
 next/n_lends_03_body_lends_its_place.cp	42	2	42
 next/n_lends_05_every_path_lends.cp	37	2	37
 next/n_lends_result_is_lent.cp	59	3	59
+next/n_libdom_01_impl_index_is_a_domain.cp	57	5	57
+next/n_libdom_02_nth_outside_count_traps.cp	32	1	32
+next/n_libdom_04_ordered_steps.cp	56	4	56
 next/n_memo_04_clear_empties_the_cache.cp	47	2	47
 next/n_op_02_bit_operator_traits_and_one.cp	54	7	54
 next/n_optional_literal_fields.cp	32	3	32
