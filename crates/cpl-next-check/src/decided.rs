@@ -84,6 +84,51 @@ impl Infer<'_> {
             );
         }
     }
+    /// A named local whose final type holds an error that no diagnostic since `errs` explains
+    /// is a checker bug, said at its `let` rather than as a link error far away (fuzz seed 76:
+    /// `List(List(xs))` left its items an error).
+    pub(super) fn unexplained_errors(&mut self, locals: &[Local], errs: usize) {
+        if self.errors.len() > errs {
+            return;
+        }
+        let bad = locals.iter().filter(|l| !l.synthetic && !l.temp);
+        let Some(l) = bad.into_iter().find(|l| self.mentions_error(&l.ty)) else {
+            return;
+        };
+        let what = format!(
+            "`{}`'s type `{}` holds an error no diagnostic explains",
+            l.name,
+            self.show(&l.ty)
+        );
+        let log = self.body_log();
+        cpl_next_base::ev!(
+            log,
+            Check,
+            Debug,
+            "unexplained",
+            name = &*l.name,
+            ty = self.show(&l.ty)
+        );
+        let msg = match &l.let_at {
+            Some(at) => Msg::at(at.clone(), Msg::internal(what)),
+            None => Msg::internal(what),
+        };
+        self.errors.push(msg);
+    }
+    /// `unexplained_errors` for the top level, over the globals of the `let`s this run `ran`:
+    /// a constant's run and a tool build's left-out lines fill none of the others.
+    pub(super) fn unexplained_top(
+        &mut self,
+        globals: &[Local],
+        ran: &dyn Fn(&ItemId) -> bool,
+        errs: usize,
+    ) {
+        let kept: Vec<Local> = (self.top_keys.iter().zip(&self.top_slots))
+            .filter(|((item, ..), _)| ran(item))
+            .filter_map(|(_, &g)| globals.get(g).cloned())
+            .collect();
+        self.unexplained_errors(&kept, errs);
+    }
     /// The expression that solved `v` to a type, past the variables it was solved to.
     fn decider(&self, mut v: usize) -> String {
         while !self.b.tys.foreign(v) {

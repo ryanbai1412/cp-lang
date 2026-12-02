@@ -1432,6 +1432,8 @@ impl<'a> Checker<'a> {
         for g in &mut globals {
             g.ty = cx.zonk(&g.ty);
         }
+        let ran = |item: &ItemId| top.contains(item) && !left_out.contains(item);
+        cx.unexplained_top(&globals, &ran, errs);
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
@@ -1865,6 +1867,7 @@ impl<'a> Infer<'a> {
         self.zonk_fn(&mut out);
         self.settle_records();
         self.unfixed_targs(errs);
+        self.unexplained_errors(&out.locals, errs);
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
         self.b.decl = None;
