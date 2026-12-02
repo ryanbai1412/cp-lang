@@ -40,7 +40,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         }
     };
     let crates = ws::crates(root);
-    let found = measure(root, &arch, &crates, base);
+    let found = measure(root, &arch, &crates);
     let allow_path = root.join("arch-allow.toml");
     let allowed = allow::parse(&std::fs::read_to_string(&allow_path).unwrap_or_default());
     let mut ok = true;
@@ -199,7 +199,6 @@ fn hint(rule: &str) -> &'static str {
         "file-lines" => "split the file: at most 800 lines in a compiler crate (architecture.md, size caps)",
         "fn-lines" => "split the fn: at most 80 lines in a compiler crate (architecture.md, size caps)",
         "driver-surface" => "cpl-dev/src/lib.rs exposes only `pub mod api;` (01)",
-        "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
         "rule-uncovered" => "a spec rule no case cites; add a case with `// rule:` (case.conformance)",
@@ -234,20 +233,14 @@ fn add(f: &mut Found, rule: &str, key: String, n: usize) {
     }
 }
 
-fn measure(
-    root: &Path,
-    arch: &Arch,
-    crates: &BTreeMap<String, Crate>,
-    base: Option<&str>,
-) -> Found {
+fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found {
     let mut f = Found::new();
     for (doc, _) in crate::exit::dead_doc_scripts(root) {
         add(&mut f, "doc-dead-scripts", doc, 1);
     }
-    let (tools, shared, old, infra) = (
+    let (tools, shared, infra) = (
         arch.group("tools"),
         arch.group("shared"),
-        arch.group("old"),
         arch.group("infra"),
     );
     for (name, c) in crates {
@@ -283,7 +276,7 @@ fn measure(
             for d in c.deps.difference(&shared) {
                 add(&mut f, "arch-deps", format!("{name} -> {d}"), 1);
             }
-        } else if !old.contains(name) && !infra.contains(name) {
+        } else if !infra.contains(name) {
             add(&mut f, "unclassified", name.clone(), 1);
         }
     }
@@ -386,31 +379,6 @@ fn measure(
             "crates/cpl-driver/src/lib.rs".into(),
             n,
         );
-    }
-    if let Some(base) = base {
-        let dirs: Vec<String> = old
-            .iter()
-            .filter_map(|o| crates.get(o))
-            .map(|c| rel(&c.dir))
-            .collect();
-        let mut args = vec!["diff", "--numstat", base, "--"];
-        args.extend(dirs.iter().map(String::as_str));
-        for line in crate::output(root, "git", &args)
-            .unwrap_or_default()
-            .lines()
-        {
-            let mut parts = line.split('\t');
-            let added: usize = parts.next().and_then(|a| a.parse().ok()).unwrap_or(0);
-            let removed: usize = parts.next().and_then(|a| a.parse().ok()).unwrap_or(0);
-            if let Some(path) = parts.next() {
-                add(
-                    &mut f,
-                    "frozen",
-                    path.to_string(),
-                    added.saturating_sub(removed),
-                );
-            }
-        }
     }
     f
 }
