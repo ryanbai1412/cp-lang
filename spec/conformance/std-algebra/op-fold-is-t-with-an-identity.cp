@@ -2,7 +2,7 @@
 // rule: std.algebra.Op
 // `M.Fold` is `T` for an op with an identity and `?T`, `None` on nothing, for one without (decision 456).
 use std.algebra.{Op, Monoid}
-fn total<T, M: Op<T>>(m: M, xs: List<T>) -> lends(m) M.Fold:
+fn total<T: Clone, M: Op<T>>(m: M, xs: List<T>) -> lends(m) M.Fold:
     let f = m.folds()
     var acc = f.id
     for x in xs: acc = f.op(acc, m.lift(x))
