@@ -5,7 +5,7 @@ domain E = 0..2
 let reqs: [E](u: V, v: V) = [(u: 0, v: 2), (u: 2, v: 1)]
 fn f():
     var left = 1
-    while let y = (if left > 0: smallest_topo(Graph.directed(reqs)) else: None):
+    while let y = (if left > 0: smallest_topo(Graph.directed(reqs)).clone() else: None):
         left -= 1
         print(y)
 f()

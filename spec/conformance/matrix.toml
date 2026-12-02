@@ -218,7 +218,7 @@ body = "let y = $e else: $leave\nprint(y)"
 body = "if let y = $e:\n    print(y)"
 
 [optional.form.while_let]
-body = "var left = 1\nwhile let y = (if left > 0: $e else: None):\n    left -= 1\n    print(y)"
+body = "var left = 1\nwhile let y = (if left > 0: $e.clone() else: None):\n    left -= 1\n    print(y)"
 
 [optional.form.match]
 body = "match $e:\n    Some(y) => print(y)\n    None => print(0)"
@@ -252,7 +252,7 @@ show = "u.all"
 v = "0"
 
 [generic.row.user]
-decl = "struct Box<T, F = Int>:\n    x: ?T\n    pub fn empty() -> Box<T, F> = Box<T, F>(None)\n    pub fn same(self) -> Box<T, F> = self"
+decl = "struct Box<T, F = Int>:\n    x: ?T\n    pub fn empty() -> Box<T, F> = Box<T, F>(None)\n    pub fn same(self) -> lends Box<T, F> = self"
 base = "Box"
 full = "Box<Int, Int>"
 explicit = "Box<Int>"
