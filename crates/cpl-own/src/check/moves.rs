@@ -21,6 +21,8 @@ pub(super) struct Moves<'a> {
     /// Whether the body is the file body, which owns the top-level bindings.
     main: bool,
     moved: Moved,
+    /// Moved locals of which only this field path moved: their other fields stay readable.
+    partial: std::collections::BTreeMap<Var, Vec<usize>>,
     /// Locals the body never owns: lent parameters, captures, lent loop items.
     lent: BTreeSet<usize>,
     /// No path reaches the statement being walked: it follows a `return`, `break` or
@@ -62,6 +64,7 @@ impl<'a> Moves<'a> {
             f,
             main: i == b.main(),
             moved: Moved::new(),
+            partial: Default::default(),
             lent,
             dead: false,
             loops: Vec::new(),
@@ -139,6 +142,7 @@ impl<'a> Moves<'a> {
         }
         self.take(e);
         self.moved.remove(&Var::Local(l));
+        self.partial.remove(&Var::Local(l));
         self.held(Var::Local(l), e);
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
@@ -153,9 +157,11 @@ impl<'a> Moves<'a> {
                         }
                         if let Some(v) = root(self.b, p) {
                             self.moved.remove(&v);
+                            self.partial.remove(&v);
                             self.held(v, e);
                         }
                     }
+                    Place::Field(..) if self.refills(p) => {}
                     Place::Field(..)
                     | Place::Variant(..)
                     | Place::Deref(_)
@@ -227,12 +233,16 @@ impl<'a> Moves<'a> {
     /// goes on moved it.
     fn branches(&mut self, arms: &[&Vec<Stmt<Ty>>]) {
         let start = self.moved.clone();
+        let start_partial = self.partial.clone();
         let mut out: Option<Moved> = None;
+        let mut went = Vec::new();
         for a in arms {
             self.moved = start.clone();
+            self.partial = start_partial.clone();
             self.dead = false;
             self.block(a);
             if !self.dead {
+                went.push((self.moved.clone(), self.partial.clone()));
                 let out = out.get_or_insert_with(Moved::new);
                 for (&v, &at) in &self.moved {
                     out.entry(v).or_insert(at);
@@ -241,6 +251,16 @@ impl<'a> Moves<'a> {
         }
         self.dead = out.is_none();
         self.moved = out.unwrap_or_default();
+        // A path counts as the only part moved when every arm that moved the local moved it.
+        self.partial = (self.moved.keys())
+            .filter_map(|v| {
+                let mut qs = (went.iter())
+                    .filter(|(m, _)| m.contains_key(v))
+                    .map(|(_, p)| p.get(v));
+                let q = qs.next()??;
+                qs.all(|x| x == Some(q)).then(|| (*v, q.clone()))
+            })
+            .collect();
     }
     /// A loop's body runs again with what its runs moved, until that settles; then once
     /// more, reporting. A local the body binds, `item` included, is fresh each run.
@@ -255,6 +275,7 @@ impl<'a> Moves<'a> {
             fresh.extend(v.filter(|v| self.first.get(v).is_some_and(|f| std::ptr::eq(*f, s))));
         }
         let report = std::mem::replace(&mut self.report, false);
+        let start_partial = self.partial.clone();
         let mut head = self.moved.clone();
         self.loops.push(Exits::default());
         loop {
@@ -286,6 +307,9 @@ impl<'a> Moves<'a> {
         for (v, at) in exits.breaks {
             self.moved.entry(v).or_insert(at);
         }
+        // A path the loop moved counts as the whole local: its runs may move different ones.
+        self.partial = start_partial;
+        self.partial.retain(|v, _| self.moved.contains_key(v));
     }
     fn run_once(
         &mut self,
@@ -318,6 +342,7 @@ impl<'a> Moves<'a> {
                 site = at
             );
             self.moved.insert(v, at);
+            self.partial.remove(&v);
             self.captured(v, at);
         }
     }
@@ -336,8 +361,54 @@ impl<'a> Moves<'a> {
                 site = at
             );
             self.moved.insert(v, at);
+            self.partial.remove(&v);
             self.captured(v, at);
         }
+    }
+    /// Field path `p` of an owned local taken into a struct field: the path moves, and the
+    /// local is gone as a whole until refilled, while its other fields stay readable.
+    fn take_path(&mut self, p: &Place<Ty>, ty: &Ty, site: u32) {
+        let Some((v, path)) = field_path(self.b, p) else {
+            return;
+        };
+        let v = self.source(v);
+        if path.is_empty() || !self.b.stores(ty) || !self.movable(v) || self.moved.contains_key(&v)
+        {
+            return;
+        }
+        let at = if site == 0 { self.near } else { site };
+        let log = self.b.log.at(&self.f.name);
+        cpl_base::ev!(
+            log,
+            Own,
+            Debug,
+            "move path",
+            var = super::var_name(self.b, self.f, v),
+            site = at
+        );
+        self.moved.insert(v, at);
+        self.partial.insert(v, path);
+    }
+    /// `p` is a field path disjoint from the only path of `v` that moved.
+    fn apart(&self, p: &Place<Ty>, v: Var) -> bool {
+        let (Some(q), Some((_, pp))) = (self.partial.get(&v), field_path(self.b, p)) else {
+            return false;
+        };
+        let n = q.len().min(pp.len());
+        q[..n] != pp[..n]
+    }
+    /// Assigning `p` refills the only path of its local that moved.
+    fn refills(&mut self, p: &Place<Ty>) -> bool {
+        let Some((v, path)) = field_path(self.b, p) else {
+            return false;
+        };
+        let v = self.source(v);
+        if self.partial.get(&v) != Some(&path) {
+            return false;
+        }
+        self.partial.remove(&v);
+        self.moved.remove(&v);
+        true
     }
     fn expr(&mut self, e: &Expr<Ty>) {
         if e.site != 0 {
@@ -349,6 +420,9 @@ impl<'a> Moves<'a> {
         let (subs, args) = parts(e);
         for x in subs {
             self.take(x);
+            if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, false, _) = &x.kind {
+                self.take_path(p, &x.ty, x.site);
+            }
         }
         let ms = if let EK::Call(t, ..) = &e.kind {
             modes(self.b, t)
@@ -458,9 +532,13 @@ impl<'a> Moves<'a> {
             return;
         };
         self.used(v, site);
+        if self.moved.contains_key(&v) && self.apart(p, v) {
+            return;
+        }
         let Some(moved_at) = self.moved.remove(&v) else {
             return;
         };
+        self.partial.remove(&v);
         if !self.report {
             return;
         }
@@ -552,5 +630,18 @@ fn binds(b: &[Stmt<Ty>], out: &mut BTreeSet<Var>) {
             | Stmt::Event(_)
             | Stmt::Fact(_) => {}
         }
+    }
+}
+
+/// `p` as a variable and the field indices under it, outermost first: `a.f.g` is `(a, [f, g])`.
+fn field_path(b: &Bodies, p: &Place<Ty>) -> Option<(Var, Vec<usize>)> {
+    match p {
+        Place::Field(inner, k) => {
+            let (v, mut path) = field_path(b, inner)?;
+            path.push(*k);
+            Some((v, path))
+        }
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => Some((root(b, p)?, Vec::new())),
+        Place::Variant(..) | Place::Deref(_) | Place::Slot(..) | Place::Through(_) => None,
     }
 }

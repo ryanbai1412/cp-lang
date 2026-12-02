@@ -36,7 +36,7 @@ var bad = ""
 for k in 0..h.n:
     if bad != "": break
     let x = P(rng.int(-2, 2), words[rng.int(0, 4)], rng.int(-2, 2))
-    let y = if rng.chance(0.3): P(x.a, x.s, x.c) else: P(rng.int(-2, 2), words[rng.int(0, 4)], rng.int(-2, 2))
+    let y = if rng.chance(0.3): P(x.a, x.s.clone(), x.c) else: P(rng.int(-2, 2), words[rng.int(0, 4)], rng.int(-2, 2))
     let same = x.a == y.a and x.s == y.s and x.c == y.c
     if eq_fields(x, y) != same: bad = "op {k}: eq_fields({show_fields(x)}, {show_fields(y)})"
     elif lt_fields(x, y) != want_lt(x, y): bad = "op {k}: lt_fields({show_fields(x)}, {show_fields(y)})"

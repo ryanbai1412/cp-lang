@@ -1781,8 +1781,8 @@ core-03/range-proof-within-fn.cp	run	cpp	pass
 core-03/range-proof-within-fn.cp	run	engine	pass	
 core-03/range-proof-within-fn.cp	run	interp	pass	
 core-03/range-store-traps.cp	check	next	wrong-reject	check: program:3:19: E0302: expected `Array<0..=2, 0..=9>`, found `Array<0..3, Int>`
-core-03/range-type-param-conversion-traps.cp	check	next	wrong-reject	check: program:5:9: E0606: `K` does not implement `Hash`
-core-03/range-type-param-converts.cp	check	next	wrong-reject	check: program:5:9: E0606: `K` does not implement `Hash`
+core-03/range-type-param-conversion-traps.cp	check	next	wrong-reject	check: program:5:9: E0606: `1..=10` does not implement `Add`
+core-03/range-type-param-converts.cp	check	next	wrong-reject	check: program:5:9: E0606: `0..=10` does not implement `Add`
 core-03/range-value-is-int-in-arithmetic.cp	check	next	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	canonical	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	cpp	pass	
@@ -3210,6 +3210,10 @@ core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	check	next	pass
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	canonical	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	engine	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	interp	pass	
+core-05/a-field-moved-leaves-the-others.cp	check	next	pass	
+core-05/a-field-moved-leaves-the-others.cp	run	canonical	pass	
+core-05/a-field-moved-leaves-the-others.cp	run	engine	pass	
+core-05/a-field-moved-leaves-the-others.cp	run	interp	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	check	next	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	canonical	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	engine	pass	
@@ -7529,7 +7533,10 @@ core-11/items-hoist.cp	check	next	pass
 core-11/items-hoist.cp	run	canonical	pass	
 core-11/items-hoist.cp	run	engine	pass	
 core-11/items-hoist.cp	run	interp	pass	
-core-11/lib-table-fns-need-no-import.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+core-11/lib-table-fns-need-no-import.cp	check	next	pass	
+core-11/lib-table-fns-need-no-import.cp	run	canonical	pass	
+core-11/lib-table-fns-need-no-import.cp	run	engine	pass	
+core-11/lib-table-fns-need-no-import.cp	run	interp	pass	
 core-11/library-module-no-prelude.cp	check	next	wrong-error	wanted E0201 on line 9, got: check: kit.m:1:21: E0201: no `gcd` in scope
 core-11/library-module-uses-std.cp	check	next	pass	
 core-11/library-module-uses-std.cp	run	canonical	pass	
@@ -7781,7 +7788,7 @@ core-12/params-are-lent.cp	run	canonical	pass
 core-12/params-are-lent.cp	run	cpp	pass	
 core-12/params-are-lent.cp	run	engine	pass	
 core-12/params-are-lent.cp	run	interp	pass	
-core-12/record-update-moves.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
+core-12/record-update-moves.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 core-12/rev-of-a-bidir-only-struct.cp	check	next	pass	
 core-12/rev-of-a-bidir-only-struct.cp	run	canonical	pass	
 core-12/rev-of-a-bidir-only-struct.cp	run	cpp	pass	
@@ -8180,7 +8187,7 @@ matrix/index/compress--find.cp	check	next	unbuilt	check: slice: a top-level doma
 matrix/index/compress--first.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 matrix/index/compress--for.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 matrix/index/compress--int.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--memo.cp	check	next	unbuilt	check: program:3:1: E0606: `D` does not implement `Hash`
+matrix/index/compress--memo.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 matrix/index/compress--min_by.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 matrix/index/compress--next.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 matrix/index/compress--optional.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
@@ -8233,7 +8240,10 @@ matrix/index/cuts--int.cp	run	canonical	pass
 matrix/index/cuts--int.cp	run	cpp	pass	
 matrix/index/cuts--int.cp	run	engine	pass	
 matrix/index/cuts--int.cp	run	interp	pass	
-matrix/index/cuts--memo.cp	check	next	wrong-reject	check: program:3:1: E0606: `Cut<V>` does not implement `Hash`
+matrix/index/cuts--memo.cp	check	next	pass	
+matrix/index/cuts--memo.cp	run	canonical	pass	
+matrix/index/cuts--memo.cp	run	engine	pass	
+matrix/index/cuts--memo.cp	run	interp	pass	
 matrix/index/cuts--min_by.cp	check	next	pass	
 matrix/index/cuts--min_by.cp	run	canonical	pass	
 matrix/index/cuts--min_by.cp	run	engine	pass	
@@ -8320,7 +8330,10 @@ matrix/index/enum--int.cp	check	next	pass
 matrix/index/enum--int.cp	run	canonical	pass	
 matrix/index/enum--int.cp	run	engine	pass	
 matrix/index/enum--int.cp	run	interp	pass	
-matrix/index/enum--memo.cp	check	next	wrong-reject	check: program:3:1: E0606: `D` does not implement `Hash`
+matrix/index/enum--memo.cp	check	next	pass	
+matrix/index/enum--memo.cp	run	canonical	pass	
+matrix/index/enum--memo.cp	run	engine	pass	
+matrix/index/enum--memo.cp	run	interp	pass	
 matrix/index/enum--min_by.cp	check	next	pass	
 matrix/index/enum--min_by.cp	run	canonical	pass	
 matrix/index/enum--min_by.cp	run	cpp	pass	
@@ -8398,7 +8411,10 @@ matrix/index/pair--int.cp	run	canonical	pass
 matrix/index/pair--int.cp	run	cpp	pass	
 matrix/index/pair--int.cp	run	engine	pass	
 matrix/index/pair--int.cp	run	interp	pass	
-matrix/index/pair--memo.cp	check	next	wrong-reject	check: program:3:1: E0606: `Pair<V>` does not implement `Hash`
+matrix/index/pair--memo.cp	check	next	pass	
+matrix/index/pair--memo.cp	run	canonical	pass	
+matrix/index/pair--memo.cp	run	engine	pass	
+matrix/index/pair--memo.cp	run	interp	pass	
 matrix/index/pair--min_by.cp	check	next	pass	
 matrix/index/pair--min_by.cp	run	canonical	pass	
 matrix/index/pair--min_by.cp	run	cpp	pass	
@@ -8474,7 +8490,10 @@ matrix/index/plain--int.cp	run	canonical	pass
 matrix/index/plain--int.cp	run	cpp	pass	
 matrix/index/plain--int.cp	run	engine	pass	
 matrix/index/plain--int.cp	run	interp	pass	
-matrix/index/plain--memo.cp	check	next	wrong-reject	check: program:3:1: E0606: `D` does not implement `Hash`
+matrix/index/plain--memo.cp	check	next	pass	
+matrix/index/plain--memo.cp	run	canonical	pass	
+matrix/index/plain--memo.cp	run	engine	pass	
+matrix/index/plain--memo.cp	run	interp	pass	
 matrix/index/plain--min_by.cp	check	next	pass	
 matrix/index/plain--min_by.cp	run	canonical	pass	
 matrix/index/plain--min_by.cp	run	cpp	pass	
@@ -8558,7 +8577,10 @@ matrix/index/product--int.cp	run	canonical	pass
 matrix/index/product--int.cp	run	cpp	pass	
 matrix/index/product--int.cp	run	engine	pass	
 matrix/index/product--int.cp	run	interp	pass	
-matrix/index/product--memo.cp	check	next	wrong-reject	check: program:5:1: E0606: `R` does not implement `Hash`
+matrix/index/product--memo.cp	check	next	pass	
+matrix/index/product--memo.cp	run	canonical	pass	
+matrix/index/product--memo.cp	run	engine	pass	
+matrix/index/product--memo.cp	run	interp	pass	
 matrix/index/product--min_by.cp	check	next	pass	
 matrix/index/product--min_by.cp	run	canonical	pass	
 matrix/index/product--min_by.cp	run	cpp	pass	
@@ -8639,7 +8661,10 @@ matrix/index/subset--int.cp	run	canonical	pass
 matrix/index/subset--int.cp	run	cpp	pass	
 matrix/index/subset--int.cp	run	engine	pass	
 matrix/index/subset--int.cp	run	interp	pass	
-matrix/index/subset--memo.cp	check	next	wrong-reject	check: program:3:1: E0606: `Subset<B>` does not implement `Hash`
+matrix/index/subset--memo.cp	check	next	pass	
+matrix/index/subset--memo.cp	run	canonical	pass	
+matrix/index/subset--memo.cp	run	engine	pass	
+matrix/index/subset--memo.cp	run	interp	pass	
 matrix/index/subset--min_by.cp	check	next	pass	
 matrix/index/subset--min_by.cp	run	canonical	pass	
 matrix/index/subset--min_by.cp	run	engine	pass	
@@ -9198,7 +9223,7 @@ next/a_eq_03_derived_structs.cp	run	engine	pass
 next/a_eq_03_derived_structs.cp	run	interp	pass	
 next/a_esc_01_closure_into_global.cp	check	next	pass	E0603: a value that borrows `c` would be stored in top-level state, which outlives it; store a `.clone()`
 next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `b`, which outlives it; store a `.clone()`
-next/a_esc_03_yielded_closure_kept.cp	check	next	pass	
+next/a_esc_03_yielded_closure_kept.cp	check	next	wrong-accept	wanted E0603 on line 10, ran and printed: 
 next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: `make` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 next/a_esc_05_closure_via_second_closure.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_esc_06_closure_in_returned_list.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
@@ -10937,7 +10962,7 @@ next/n_own_02_a_fresh_view_arg_keeps_effect_order.cp	run	canonical	pass
 next/n_own_02_a_fresh_view_arg_keeps_effect_order.cp	run	cpp	pass	
 next/n_own_02_a_fresh_view_arg_keeps_effect_order.cp	run	engine	pass	
 next/n_own_02_a_fresh_view_arg_keeps_effect_order.cp	run	interp	pass	
-next/n_own_06_struct_field_takes_the_path.cp	check	next	pass	
+next/n_own_06_struct_field_takes_the_path.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
 next/n_own_07_field_moves_are_per_path.cp	check	next	pass	
 next/n_own_07_field_moves_are_per_path.cp	run	canonical	pass	
 next/n_own_07_field_moves_are_per_path.cp	run	engine	pass	
@@ -14330,10 +14355,7 @@ std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	check	next	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	run	canonical	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	run	engine	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	run	interp	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:730:20: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
 std-lazy/lazytreap-bodies.cp	check	next	pass	
 std-lazy/lazytreap-bodies.cp	run	canonical	pass	
 std-lazy/lazytreap-bodies.cp	run	engine	pass	
@@ -14353,7 +14375,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	own: std.lazy:1349:9: E0603: `split_at` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
-std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	check: std.lazy:1540:20: E0606: `F` does not implement `Clone`
+std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -15559,7 +15581,10 @@ std-models/strings-hash.cp	run	cpp	pass
 std-models/strings-hash.cp	run	engine	pass	
 std-models/strings-hash.cp	run	interp	pass	
 std-models/strings-match.cp	check	next	wrong-reject	own: program:77:18: E0608: `pm` is used here after it was moved
-std-models/strings-suffix.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
+std-models/strings-suffix.cp	check	next	pass	
+std-models/strings-suffix.cp	run	canonical	pass	
+std-models/strings-suffix.cp	run	engine	pass	
+std-models/strings-suffix.cp	run	interp	pass	
 std-models/strings-text.cp	check	next	pass	
 std-models/strings-text.cp	run	canonical	pass	
 std-models/strings-text.cp	run	engine	pass	
@@ -18000,8 +18025,14 @@ std-timetree/timetree-add-range-matches-add-interval.cp	run	canonical	pass
 std-timetree/timetree-add-range-matches-add-interval.cp	run	cpp	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	engine	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	interp	pass	
-std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Eq`
-std-timetree/timetree-walk-matches-steps.cp	check	next	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
+std-timetree/timetree-walk-1.cp	check	next	pass	
+std-timetree/timetree-walk-1.cp	run	canonical	pass	
+std-timetree/timetree-walk-1.cp	run	engine	pass	
+std-timetree/timetree-walk-1.cp	run	interp	pass	
+std-timetree/timetree-walk-matches-steps.cp	check	next	pass	
+std-timetree/timetree-walk-matches-steps.cp	run	canonical	pass	
+std-timetree/timetree-walk-matches-steps.cp	run	engine	pass	
+std-timetree/timetree-walk-matches-steps.cp	run	interp	pass	
 std-tree/arcs-keep-edge-fields.cp	check	next	pass	
 std-tree/arcs-keep-edge-fields.cp	run	canonical	pass	
 std-tree/arcs-keep-edge-fields.cp	run	cpp	pass	
