@@ -240,7 +240,6 @@ pub(super) fn name_trait(
         TraitDecl {
             derived: t.attrs.iter().any(|x| x.attr == Decorator::Derive),
             plain: roles(&t.attrs).any(|(_, r)| r == Some(Role::Plain)),
-            copies_fns: roles(&t.attrs).any(|(_, r)| r == Some(Role::Clone)),
             name,
             module: mid,
             alias: t.alias,

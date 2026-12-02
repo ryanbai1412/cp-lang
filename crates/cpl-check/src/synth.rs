@@ -75,13 +75,8 @@ impl<'a> Infer<'a> {
             }
             SynthBody::EachField { method, fields } => {
                 let ty = self.shallow(&first.ty);
-                let clone = tr.is_some_and(|t| self.items.t(t).copies_fns);
-                self.made_struct(&ty, fields, span, |cx, n, t| {
+                self.made_struct(&ty, fields, span, |cx, n, _| {
                     let x = cx.field_named(&first, n, span);
-                    // A fn field copies: a struct holding a closure clones normally (R05.10.16).
-                    if clone && matches!(t, Ty::Fn(..)) {
-                        return x;
-                    }
                     cx.method_named(x, (*method, tr), Vec::new(), span)
                 })
             }
