@@ -7302,7 +7302,10 @@ core-10/show-impl-struct.cp	run	canonical	pass
 core-10/show-impl-struct.cp	run	cpp	pass	
 core-10/show-impl-struct.cp	run	engine	pass	
 core-10/show-impl-struct.cp	run	interp	pass	
-core-10/spec-block-multitest-sieve.cp	check	next	timeout	the interpreter passed 10 s
+core-10/spec-block-multitest-sieve.cp	check	next	pass	
+core-10/spec-block-multitest-sieve.cp	run	canonical	pass	
+core-10/spec-block-multitest-sieve.cp	run	engine	pass	
+core-10/spec-block-multitest-sieve.cp	run	interp	pass	
 core-10/test-position-kept-below-multitest.cp	check	next	pass	
 core-10/test-position-kept-below-multitest.cp	run	canonical	pass	
 core-10/test-position-kept-below-multitest.cp	run	cpp	pass	
@@ -12062,6 +12065,7 @@ std-beats/beats-second-extremes-start-midway.cp	run	interp	pass
 std-beats/historic-beats-matches-brute.cp	check	next	pass	
 std-beats/historic-beats-matches-brute.cp	run	canonical	pass	
 std-beats/historic-beats-matches-brute.cp	run	engine	pass	
+std-beats/historic-beats-matches-brute.cp	run	interp	pass	
 std-beats/historic-beats-to-array-matches-brute.cp	check	next	pass	
 std-beats/historic-beats-to-array-matches-brute.cp	run	canonical	pass	
 std-beats/historic-beats-to-array-matches-brute.cp	run	engine	pass	
