@@ -103,7 +103,7 @@ core-01/chain-ok.cp	run	canonical	pass
 core-01/chain-ok.cp	run	cpp	pass	
 core-01/chain-ok.cp	run	engine	pass	
 core-01/chain-ok.cp	run	interp	pass	
-core-01/chain-with-in.cp	check	next	pass	
+core-01/chain-with-in.cp	check	next	pass	E0111: chained comparisons cannot contain `in` or `not in`
 core-01/char-escapes.cp	check	next	pass	
 core-01/char-escapes.cp	run	canonical	pass	
 core-01/char-escapes.cp	run	cpp	pass	
@@ -828,7 +828,7 @@ core-01/unchecked-block-runs.cp	run	canonical	pass
 core-01/unchecked-block-runs.cp	run	cpp	pass	
 core-01/unchecked-block-runs.cp	run	engine	pass	
 core-01/unchecked-block-runs.cp	run	interp	pass	
-core-01/unchecked-not-expression.cp	check	next	pass	
+core-01/unchecked-not-expression.cp	check	next	pass	E0102: expected an expression, found `unchecked`
 core-01/unclosed-paren.cp	check	next	pass	
 core-01/unindented-nested-header-one-error.cp	check	next	wrong-error	wanted E0104 on line 7, got: syntax: program:6:12: E0103: expected a statement after `:`, found the end of the line
 core-01/unterminated-string.cp	check	next	pass	
@@ -1629,7 +1629,7 @@ core-03/mod-array-fills-from-int-literal.cp	run	canonical	pass
 core-03/mod-array-fills-from-int-literal.cp	run	cpp	pass	
 core-03/mod-array-fills-from-int-literal.cp	run	engine	pass	
 core-03/mod-array-fills-from-int-literal.cp	run	interp	pass	
-core-03/mod-assign-other-modulus.cp	check	next	pass	
+core-03/mod-assign-other-modulus.cp	check	next	pass	E0302: expected `Mod<11>`, found `Mod<7>`
 core-03/mod-closed.cp	check	next	pass	
 core-03/mod-closed.cp	run	canonical	pass	
 core-03/mod-closed.cp	run	cpp	pass	
@@ -2200,7 +2200,7 @@ core-04/e1-list-copy-fix.cp	run	canonical	pass
 core-04/e1-list-copy-fix.cp	run	cpp	pass	
 core-04/e1-list-copy-fix.cp	run	engine	pass	
 core-04/e1-list-copy-fix.cp	run	interp	pass	
-core-04/e1-list-param-rejects-slice.cp	check	next	pass	
+core-04/e1-list-param-rejects-slice.cp	check	next	pass	E0302: expected `List<Int>`, found `Slice<List<Int>>`
 core-04/e2-table-keyed-like-input.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-04/empty-array-literal-fits-empty-domain.cp	check	next	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	canonical	pass	
@@ -2418,7 +2418,7 @@ core-04/into-int-reads-current-fields.cp	run	canonical	pass
 core-04/into-int-reads-current-fields.cp	run	cpp	pass	
 core-04/into-int-reads-current-fields.cp	run	engine	pass	
 core-04/into-int-reads-current-fields.cp	run	interp	pass	
-core-04/keyed-counter-is-not-a-key.cp	check	next	pass	
+core-04/keyed-counter-is-not-a-key.cp	check	next	pass	E0301: an `Int` indexes a `[V]` array: write `V(i)`
 core-04/keys-of-domain-keyed-array.cp	check	next	pass	
 core-04/keys-of-domain-keyed-array.cp	run	canonical	pass	
 core-04/keys-of-domain-keyed-array.cp	run	cpp	pass	
@@ -4351,7 +4351,7 @@ core-06/lint-needs-from-and-to.cp	check	next	pass
 core-06/lint-not-on-a-fn.cp	check	next	pass	
 core-06/lint-to-does-not-call-the-fn.cp	check	next	pass	
 core-06/lint-to-does-not-parse.cp	check	next	pass	
-core-06/lint-to-drops-a-hole.cp	check	next	pass	
+core-06/lint-to-drops-a-hole.cp	check	next	pass	E0505: `to` of `@lint(mul_by_hand)` drops `y`, which `from` matches = help: use every parameter `from` matches in `to`, so the fix keeps what the code computes
 core-06/lint-when-not-a-bound.cp	check	next	pass	
 core-06/list-has-no-indices.cp	check	next	pass	
 core-06/memo-array-jagged.cp	check	next	pass	
@@ -4401,7 +4401,7 @@ core-06/nested-generator-walks-restart.cp	run	interp	pass
 core-06/no-mut-fn-marker.cp	check	next	pass	
 core-06/no-overload-by-type.cp	check	next	pass	
 core-06/operator-is-fn.cp	check	next	wrong-reject	check: program:7:9: E0606: `Frac` does not implement `Add`
-core-06/operator-on-a-fn-for-a-trait-operator.cp	check	next	pass	
+core-06/operator-on-a-fn-for-a-trait-operator.cp	check	next	pass	E0505: `@operator("+")` on a fn, but a trait already gives `+` = help: `+` is its `@operator` trait's: impl that trait
 core-06/overloaded-fn-value-needs-a-fn-type.cp	check	next	pass	
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	check	next	pass	
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	run	canonical	pass	
@@ -4450,7 +4450,7 @@ core-06/reject-inherited-decided-per-call.cp	run	engine	pass
 core-06/reject-inherited-decided-per-call.cp	run	interp	pass	
 core-06/reject-inherited-through-two-generic-fns.cp	check	next	pass	
 core-06/reject-needs-a-default.cp	check	next	pass	
-core-06/reject-when-names-type-parameters.cp	check	next	pass	
+core-06/reject-when-names-type-parameters.cp	check	next	pass	E0505: `@reject` takes `when: T = Type`, each `T` a type parameter of the fn, joined by `and`
 core-06/returned-closure-cannot-capture-a-list-parameter.cp	check	next	pass	
 core-06/returned-closure-copies-a-local-closure.cp	check	next	pass	
 core-06/returned-closure-copies-a-local-closure.cp	run	canonical	pass	
@@ -4653,7 +4653,7 @@ core-07/count-any-all.cp	check	next	pass
 core-07/count-any-all.cp	run	canonical	pass	
 core-07/count-any-all.cp	run	engine	pass	
 core-07/count-any-all.cp	run	interp	pass	
-core-07/count-of-bools-free-form.cp	check	next	pass	
+core-07/count-of-bools-free-form.cp	check	next	pass	E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
 core-07/count-of-bools-needs-a-predicate.cp	check	next	pass	
 core-07/count-of-bools-with-predicate.cp	check	next	pass	
 core-07/count-of-bools-with-predicate.cp	run	canonical	pass	
@@ -5303,7 +5303,7 @@ core-07/view-of-a-temporary-copied-is-owned.cp	run	cpp	pass
 core-07/view-of-a-temporary-copied-is-owned.cp	run	engine	pass	
 core-07/view-of-a-temporary-copied-is-owned.cp	run	interp	pass	
 core-07/view-of-a-temporary-in-a-var.cp	check	next	pass	
-core-07/view-of-a-temporary-outlives-it.cp	check	next	pass	
+core-07/view-of-a-temporary-outlives-it.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
 core-07/view-of-a-temporary-used-in-its-statement.cp	check	next	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	canonical	pass	
 core-07/view-of-a-temporary-used-in-its-statement.cp	run	cpp	pass	
@@ -7455,7 +7455,7 @@ core-12/params-are-lent.cp	run	canonical	pass
 core-12/params-are-lent.cp	run	cpp	pass	
 core-12/params-are-lent.cp	run	engine	pass	
 core-12/params-are-lent.cp	run	interp	pass	
-core-12/record-update-moves.cp	check	next	pass	
+core-12/record-update-moves.cp	check	next	pass	E0608: `a` was moved into another binding; use `.clone()` there to keep both
 core-12/rev-of-a-bidir-only-struct.cp	check	next	pass	
 core-12/rev-of-a-bidir-only-struct.cp	run	canonical	pass	
 core-12/rev-of-a-bidir-only-struct.cp	run	cpp	pass	
@@ -8870,7 +8870,7 @@ next/a_eq_03_derived_structs.cp	run	interp	pass
 next/a_esc_01_closure_into_global.cp	check	next	pass	
 next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	
 next/a_esc_03_yielded_closure_kept.cp	check	next	pass	
-next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	
+next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
 next/a_esc_05_closure_via_second_closure.cp	check	next	pass	
 next/a_esc_06_closure_in_returned_list.cp	check	next	pass	
 next/a_esc_07_joined_closure_returned.cp	check	next	pass	
@@ -9084,7 +9084,7 @@ next/a_own_05_move_in_branch_then_use.cp	check	next	pass
 next/a_own_06_move_in_loop.cp	check	next	wrong-error	wanted E0608 on line 8, got: own: program:7:5: E0608: `a` is moved inside a loop, so the next turn would use it after the move
 next/a_own_07_mut_arg_and_captured_write.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7113_0_0` and lent to it for writing in the same call
 next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	
-next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	
+next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
 next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	
 next/a_own_11_push_while_walked.cp	check	next	pass	
 next/a_own_12_push_while_walked_via_closure.cp	check	next	pass	
@@ -9676,7 +9676,7 @@ next/n_cascade_02_method_of_an_error.cp	check	next	pass
 next/n_cascade_03_type_built_from_an_error.cp	check	next	pass	
 next/n_cascade_04_index_by_an_error.cp	check	next	pass	
 next/n_cascade_05_result_of_a_failed_bound.cp	check	next	pass	
-next/n_cascade_06_index_of_a_type_built_from_an_error.cp	check	next	pass	
+next/n_cascade_06_index_of_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_07_domain_bound_from_an_error.cp	check	next	wrong-output	printed though lacked ["unknown type"]
 next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	
 next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	
@@ -9744,7 +9744,7 @@ next/n_const_01_value_worked_out_once.cp	run	canonical	pass
 next/n_const_01_value_worked_out_once.cp	run	cpp	pass	
 next/n_const_01_value_worked_out_once.cp	run	engine	pass	
 next/n_const_01_value_worked_out_once.cp	run	interp	pass	
-next/n_const_02_cycle_is_an_error.cp	check	next	pass	
+next/n_const_02_cycle_is_an_error.cp	check	next	pass	E0209: this constant reads itself while it is worked out, so it has no value
 next/n_const_03_trap_is_a_compile_error.cp	check	next	pass	
 next/n_const_04_step_budget.cp	check	next	pass	
 next/n_const_05_std_const_read_by_an_instance.cp	check	next	pass	
@@ -10154,7 +10154,7 @@ next/n_generator_through_bound.cp	check	next	pass
 next/n_generator_through_bound.cp	run	canonical	pass	
 next/n_generator_through_bound.cp	run	engine	pass	
 next/n_generator_through_bound.cp	run	interp	pass	
-next/n_generic_01_bound_free_member_names_its_bound.cp	check	next	pass	
+next/n_generic_01_bound_free_member_names_its_bound.cp	check	next	pass	E0606: `T.MIN` needs a bound on `T` that gives `MIN`, and `T` has none (R08.2.2) = help: write `T: Bounded`
 next/n_generic_02_two_bounds_give_one_static_member.cp	check	next	pass	
 next/n_generic_03_two_stated_bounds_fit.cp	check	next	pass	
 next/n_grid_col.cp	check	next	pass	
@@ -10217,7 +10217,7 @@ next/n_impl_09_spelled_out_params_of_any_length.cp	check	next	pass
 next/n_impl_09_spelled_out_params_of_any_length.cp	run	canonical	pass	
 next/n_impl_09_spelled_out_params_of_any_length.cp	run	engine	pass	
 next/n_impl_09_spelled_out_params_of_any_length.cp	run	interp	pass	
-next/n_impl_10_two_traits_give_one_method.cp	check	next	pass	
+next/n_impl_10_two_traits_give_one_method.cp	check	next	pass	E0701: `5.hi` is ambiguous: both `P` and `Q` give `Int` a `hi` = help: name the trait: `P.hi(5)`
 next/n_impl_11_expected_type_picks_the_impl.cp	check	next	pass	
 next/n_impl_11_expected_type_picks_the_impl.cp	run	canonical	pass	
 next/n_impl_11_expected_type_picks_the_impl.cp	run	engine	pass	
@@ -10446,7 +10446,7 @@ next/n_list_02_move_within.cp	check	next	pass
 next/n_list_02_move_within.cp	run	canonical	pass	
 next/n_list_02_move_within.cp	run	engine	pass	
 next/n_list_02_move_within.cp	run	interp	pass	
-next/n_list_03_let_receiver.cp	check	next	pass	
+next/n_list_03_let_receiver.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 next/n_list_add_01_joins_any_seq.cp	check	next	pass	
 next/n_list_add_01_joins_any_seq.cp	run	canonical	pass	
 next/n_list_add_01_joins_any_seq.cp	run	cpp	pass	
@@ -11155,7 +11155,7 @@ next/o17_lend_field_read_sibling.cp	run	canonical	pass
 next/o17_lend_field_read_sibling.cp	run	engine	pass	
 next/o17_lend_field_read_sibling.cp	run	interp	pass	
 next/o18_lend_self_append.cp	check	next	pass	
-next/o20_lend_twice_scalar.cp	check	next	pass	
+next/o20_lend_twice_scalar.cp	check	next	pass	E0601: `x` is lent for writing twice in the same call
 next/o21_lender_assign_reads_same.cp	check	next	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
 next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent twice, once for writing: this writes it while its cell is lent
 next/o23_lender_local_var_direct.cp	check	next	pass	
@@ -15961,7 +15961,7 @@ std-seq/rekey-std-body-over-declared-domain.cp	run	canonical	pass
 std-seq/rekey-std-body-over-declared-domain.cp	run	cpp	pass	
 std-seq/rekey-std-body-over-declared-domain.cp	run	engine	pass	
 std-seq/rekey-std-body-over-declared-domain.cp	run	interp	pass	
-std-seq/rekey-takes-a-range-not-stepped-keys.cp	check	next	pass	
+std-seq/rekey-takes-a-range-not-stepped-keys.cp	check	next	pass	E0302: expected `Range<_>`, found `StepKeys`
 std-seq/rev-getter-view-lends-its-source.cp	check	next	pass	
 std-seq/rev-piece-walks-backward.cp	check	next	pass	
 std-seq/rev-piece-walks-backward.cp	run	canonical	pass	
@@ -17373,7 +17373,7 @@ tools-bundle/vendor-copies-pinned-libraries.cp	check	next	unbuilt	`cpl vendor {c
 tools-cli/check-json-error.cp	check	next	unbuilt	`cpl check --json`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 tools-cli/check-json-shape.cp	check	next	unbuilt	`cpl check --json`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 tools-cli/exit-0-no-errors.cp	check	next	pass	
-tools-cli/exit-1-on-errors.cp	check	next	pass	
+tools-cli/exit-1-on-errors.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
 tools-cli/exit-2-usage.cp	check	next	unbuilt	`cpl check --no-such-flag`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 tools-cli/exit-3-trap.cp	check	next	pass	
 tools-cli/exit-3-trap.cp	run	canonical	pass	
