@@ -3214,10 +3214,6 @@ core-05/a-field-moved-leaves-the-others.cp	check	next	pass
 core-05/a-field-moved-leaves-the-others.cp	run	canonical	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	engine	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	interp	pass	
-core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	check	next	pass	
-core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	canonical	pass	
-core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	engine	pass	
-core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	interp	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	check	next	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	canonical	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	engine	pass	
@@ -3272,10 +3268,6 @@ core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
-core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	check	next	pass	
-core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	canonical	pass	
-core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	engine	pass	
-core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	interp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	check	next	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	canonical	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	engine	pass	
@@ -3693,7 +3685,6 @@ core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	canonical	pass
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	engine	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	interp	pass	
 core-05/fn-stores-lent-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
-core-05/fn-var-binding-a-collected-global-is-a-move.cp	check	next	pass	E0608: `blocks` is top-level state this fn reads lent; binding it would move it out, so `.clone()` it
 core-05/fn-var-binding-a-collected-global-lends.cp	check	next	pass	E0403: `left` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/fn-var-binding-a-global-lends.cp	check	next	pass	E0403: `xs` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/fn-writes-through-a-lent-top-level-binding.cp	check	next	pass	E0403: `b` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy

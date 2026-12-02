@@ -14,7 +14,7 @@ std.dsu	0
 std.fenwick	0
 std.flow	0
 std.geometry	0
-std.graph	2
+std.graph	0
 std.grid	0
 std.hash	0
 std.hashmap	0
@@ -22,13 +22,13 @@ std.heap	0
 std.interval	0
 std.io	0
 std.laws	0
-std.lazy	0
+std.lazy	3
 std.list	0
 std.literal	0
 std.map	0
 std.marks	0
 std.math	0
-std.matrix	0
+std.matrix	2
 std.mem	0
 std.memo	0
 std.mo	0
