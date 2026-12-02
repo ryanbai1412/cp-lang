@@ -214,7 +214,6 @@
 "crates/cpl-items/src/synth.rs::module_derived" = 130
 "crates/cpl-link/src/canon.rs::canon_block" = 130
 "crates/cpl-link/src/events.rs::block" = 90
-"crates/cpl-link/src/lib.rs::block" = 90
 "crates/cpl-link/src/lib.rs::expr" = 110
 "crates/cpl-link/src/lib.rs::link" = 230
 "crates/cpl-link/src/lib.rs::thread_values" = 180

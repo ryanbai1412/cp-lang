@@ -289,6 +289,7 @@ core-02/write-into-a-var-field-of-a-list-element.cp	48	3	48
 core-02/write-through-a-field-of-a-list-element.cp	78	7	78
 core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	75	9	75
 core-03/a-list-or-handle-of-itself-is-fine.cp	47	3	47
+core-03/a-type-param-that-is-int-converts-every-integer.cp	71	3	71
 core-03/abs-of-int.cp	29	2	29
 core-03/byte-slot-is-range.cp	39	2	39
 core-03/domain-width-roundtrip.cp	40	2	40
@@ -1955,8 +1956,11 @@ std-grid/dir4.cp	58	3	58
 std-grid/ray-from-edge-empty.cp	62	3	62
 std-grid/transposed.cp	58	3	58
 std-hashmap/counter-absorb-1.cp	83	3	83
+std-hashmap/counter-add-1.cp	74	3	74
+std-hashmap/counter-add-2.cp	75	3	75
 std-hashmap/counter-clear-1.cp	74	3	74
 std-hashmap/counter-contains-1.cp	70	3	70
+std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	79	3	79
 std-hashmap/counter-get-1.cp	72	3	72
 std-hashmap/counter-is-a-std-struct-a-user-may-shadow.cp	27	1	27
 std-hashmap/counter-is_empty-1.cp	71	3	71
@@ -1965,8 +1969,13 @@ std-hashmap/counter-keys-1.cp	100	4	100
 std-hashmap/counter-len-1.cp	71	3	71
 std-hashmap/counter-most_common-1.cp	119	5	119
 std-hashmap/counter-most_common-2.cp	125	5	125
+std-hashmap/counter-named-init-reads-for-missing-keys.cp	71	3	71
+std-hashmap/counter-new-1.cp	75	3	75
 std-hashmap/counter-of-1.cp	73	3	73
+std-hashmap/counter-of-a-list-counts.cp	74	3	74
 std-hashmap/counter-remove-1.cp	75	3	75
+std-hashmap/counter-reserve-keeps-counts.cp	72	3	72
+std-hashmap/counter-shows-in-key-order.cp	177	6	177
 std-hashmap/counter-take-1.cp	74	3	74
 std-hashmap/counter-total-1.cp	75	3	75
 std-hashmap/counter-values-1.cp	100	4	100
@@ -2246,6 +2255,7 @@ std-models/bucket.cp	99	3	99
 std-models/centroids.cp	218	9	218
 std-models/check-value.cp	41	2	41
 std-models/contains.cp	76	3	76
+std-models/counter.cp	227	8	227
 std-models/deque.cp	95	3	95
 std-models/derive.cp	81	3	81
 std-models/domain-try-nth.cp	71	2	71
@@ -2337,6 +2347,7 @@ std-models/seq-fold.cp	155	6	155
 std-models/seq-len.cp	73	3	73
 std-models/seq-mutate.cp	207	7	207
 std-models/seq-perm.cp	235	9	235
+std-models/seq-reduce.cp	366	8	366
 std-models/seq-sorted-lookup.cp	156	8	156
 std-models/seq-unzip.cp	96	3	96
 std-models/shuffle.cp	133	5	133
@@ -2513,6 +2524,7 @@ std-seq/count-1.cp	38	2	38
 std-seq/count-in-wrong-way-traps-checked.cp	132	10	132
 std-seq/count-on-bools-counts-every-element.cp	51	3	51
 std-seq/cycle-on-list-literal.cp	48	2	48
+std-seq/dedup-first-some-tally-group.cp	153	6	153
 std-seq/deduped-edges.cp	45	3	45
 std-seq/drop-past-len-is-empty.cp	53	2	53
 std-seq/drop_while-1.cp	44	2	44
@@ -2554,6 +2566,7 @@ std-seq/majority-none.cp	49	2	49
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	37	2	37
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	53	2	53
 std-seq/max-min-take-any-count.cp	38	2	38
+std-seq/maximal-empty.cp	89	3	89
 std-seq/maximal-window-sum.cp	79	2	79
 std-seq/mean-empty-none.cp	45	2	45
 std-seq/method-after-std-import.cp	55	2	55
@@ -2570,6 +2583,8 @@ std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	95	5	95
 std-seq/partition-empty-and-all-kept.cp	46	2	46
 std-seq/perm-is-a-struct-not-every-array.cp	139	5	139
 std-seq/perm-read-repeat-traps.cp	84	2	84
+std-seq/permutations-lcs-radix-outermost.cp	200	8	200
+std-seq/pop-merge-partition-majority-bodies.cp	195	6	195
 std-seq/pop-while-all.cp	41	2	41
 std-seq/positional-rev-and-domain-zip.cp	87	4	87
 std-seq/prelude-find-resolves-to-seq.cp	62	2	62
@@ -2588,6 +2603,7 @@ std-seq/rev-piece-walks-backward.cp	102	4	102
 std-seq/rev-view-shows-in-walk-order.cp	53	2	53
 std-seq/rfind-no-match.cp	45	2	45
 std-seq/rfind-through-bidir-on-each-sequence.cp	93	4	93
+std-seq/ring-maximal-minimal-match-brute.cp	145	6	145
 std-seq/ring-step-next-prev-from.cp	64	6	64
 std-seq/ring-windows-are-a-bidir-view.cp	72	3	72
 std-seq/rotate-left-euclidean.cp	51	2	51
@@ -2629,11 +2645,13 @@ std-seq/seq-u34-kth-and-top-k.cp	88	3	88
 std-seq/seq-u35-majority.cp	48	3	48
 std-seq/seq-u36-fold-without-identity.cp	35	2	35
 std-seq/seq-u38-prefix-excl-method.cp	126	4	126
+std-seq/seq-u41-frequency-counts.cp	72	3	72
 std-seq/seq-u42-pieces-over-domain.cp	58	3	58
 std-seq/seq-u44-take-drop-while.cp	74	3	74
 std-seq/seq-u45-step.cp	61	2	61
 std-seq/seq-u46-user-ord.cp	90	4	90
 std-seq/seq-u50-combinations-subsets.cp	76	4	76
+std-seq/seq-u51-linear-sorts.cp	77	3	77
 std-seq/seq-u53-dedup-unsorted.cp	72	4	72
 std-seq/seq-u55-sorted-set-ops-methods.cp	50	3	50
 std-seq/seq-u56-map-filter.cp	49	2	49
@@ -2674,6 +2692,7 @@ std-seq/sum-of-rev-piece.cp	68	2	68
 std-seq/take-last-k.cp	66	2	66
 std-seq/take-last-past-len.cp	61	2	61
 std-seq/take_while-1.cp	44	2	44
+std-seq/tally-unseen-reads-zero.cp	101	3	101
 std-seq/valleys-match-brute.cp	94	5	94
 std-seq/views-hand-back-their-source.cp	74	5	74
 std-seq/views-keep-their-source-through-impl-bounds.cp	56	2	56

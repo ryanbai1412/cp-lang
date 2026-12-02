@@ -1571,6 +1571,10 @@ core-03/a-list-or-handle-of-itself-is-fine.cp	run	cpp	pass
 core-03/a-list-or-handle-of-itself-is-fine.cp	run	engine	pass	
 core-03/a-list-or-handle-of-itself-is-fine.cp	run	interp	pass	
 core-03/a-struct-never-holds-itself.cp	check	next	pass	E0322: a `N` would hold another `N` inline, so it has no size; keep the others in a list and hold an index
+core-03/a-type-param-that-is-int-converts-every-integer.cp	check	next	pass	
+core-03/a-type-param-that-is-int-converts-every-integer.cp	run	canonical	pass	
+core-03/a-type-param-that-is-int-converts-every-integer.cp	run	engine	pass	
+core-03/a-type-param-that-is-int-converts-every-integer.cp	run	interp	pass	
 core-03/abs-of-int.cp	check	next	pass	
 core-03/abs-of-int.cp	run	canonical	pass	
 core-03/abs-of-int.cp	run	cpp	pass	
@@ -13430,8 +13434,14 @@ std-hashmap/counter-absorb-1.cp	check	next	pass
 std-hashmap/counter-absorb-1.cp	run	canonical	pass	
 std-hashmap/counter-absorb-1.cp	run	engine	pass	
 std-hashmap/counter-absorb-1.cp	run	interp	pass	
-std-hashmap/counter-add-1.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-add-2.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-hashmap/counter-add-1.cp	check	next	pass	
+std-hashmap/counter-add-1.cp	run	canonical	pass	
+std-hashmap/counter-add-1.cp	run	engine	pass	
+std-hashmap/counter-add-1.cp	run	interp	pass	
+std-hashmap/counter-add-2.cp	check	next	pass	
+std-hashmap/counter-add-2.cp	run	canonical	pass	
+std-hashmap/counter-add-2.cp	run	engine	pass	
+std-hashmap/counter-add-2.cp	run	interp	pass	
 std-hashmap/counter-clear-1.cp	check	next	pass	
 std-hashmap/counter-clear-1.cp	run	canonical	pass	
 std-hashmap/counter-clear-1.cp	run	engine	pass	
@@ -13440,7 +13450,10 @@ std-hashmap/counter-contains-1.cp	check	next	pass
 std-hashmap/counter-contains-1.cp	run	canonical	pass	
 std-hashmap/counter-contains-1.cp	run	engine	pass	
 std-hashmap/counter-contains-1.cp	run	interp	pass	
-std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	check	next	pass	
+std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	run	canonical	pass	
+std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	run	engine	pass	
+std-hashmap/counter-from-the-prelude-is-the-std-struct.cp	run	interp	pass	
 std-hashmap/counter-get-1.cp	check	next	pass	
 std-hashmap/counter-get-1.cp	run	canonical	pass	
 std-hashmap/counter-get-1.cp	run	engine	pass	
@@ -13474,19 +13487,34 @@ std-hashmap/counter-most_common-2.cp	check	next	pass
 std-hashmap/counter-most_common-2.cp	run	canonical	pass	
 std-hashmap/counter-most_common-2.cp	run	engine	pass	
 std-hashmap/counter-most_common-2.cp	run	interp	pass	
-std-hashmap/counter-named-init-reads-for-missing-keys.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-new-1.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-hashmap/counter-named-init-reads-for-missing-keys.cp	check	next	pass	
+std-hashmap/counter-named-init-reads-for-missing-keys.cp	run	canonical	pass	
+std-hashmap/counter-named-init-reads-for-missing-keys.cp	run	engine	pass	
+std-hashmap/counter-named-init-reads-for-missing-keys.cp	run	interp	pass	
+std-hashmap/counter-new-1.cp	check	next	pass	
+std-hashmap/counter-new-1.cp	run	canonical	pass	
+std-hashmap/counter-new-1.cp	run	engine	pass	
+std-hashmap/counter-new-1.cp	run	interp	pass	
 std-hashmap/counter-of-1.cp	check	next	pass	
 std-hashmap/counter-of-1.cp	run	canonical	pass	
 std-hashmap/counter-of-1.cp	run	engine	pass	
 std-hashmap/counter-of-1.cp	run	interp	pass	
-std-hashmap/counter-of-a-list-counts.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-hashmap/counter-of-a-list-counts.cp	check	next	pass	
+std-hashmap/counter-of-a-list-counts.cp	run	canonical	pass	
+std-hashmap/counter-of-a-list-counts.cp	run	engine	pass	
+std-hashmap/counter-of-a-list-counts.cp	run	interp	pass	
 std-hashmap/counter-remove-1.cp	check	next	pass	
 std-hashmap/counter-remove-1.cp	run	canonical	pass	
 std-hashmap/counter-remove-1.cp	run	engine	pass	
 std-hashmap/counter-remove-1.cp	run	interp	pass	
-std-hashmap/counter-reserve-keeps-counts.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-std-hashmap/counter-shows-in-key-order.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-hashmap/counter-reserve-keeps-counts.cp	check	next	pass	
+std-hashmap/counter-reserve-keeps-counts.cp	run	canonical	pass	
+std-hashmap/counter-reserve-keeps-counts.cp	run	engine	pass	
+std-hashmap/counter-reserve-keeps-counts.cp	run	interp	pass	
+std-hashmap/counter-shows-in-key-order.cp	check	next	pass	
+std-hashmap/counter-shows-in-key-order.cp	run	canonical	pass	
+std-hashmap/counter-shows-in-key-order.cp	run	engine	pass	
+std-hashmap/counter-shows-in-key-order.cp	run	interp	pass	
 std-hashmap/counter-take-1.cp	check	next	pass	
 std-hashmap/counter-take-1.cp	run	canonical	pass	
 std-hashmap/counter-take-1.cp	run	engine	pass	
@@ -14815,7 +14843,10 @@ std-models/contains.cp	run	canonical	pass
 std-models/contains.cp	run	cpp	pass	
 std-models/contains.cp	run	engine	pass	
 std-models/contains.cp	run	interp	pass	
-std-models/counter.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-models/counter.cp	check	next	pass	
+std-models/counter.cp	run	canonical	pass	
+std-models/counter.cp	run	engine	pass	
+std-models/counter.cp	run	interp	pass	
 std-models/deque.cp	check	next	pass	
 std-models/deque.cp	run	canonical	pass	
 std-models/deque.cp	run	engine	pass	
@@ -15224,7 +15255,10 @@ std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(
 std-models/seq-perm.cp	check	next	pass	
 std-models/seq-perm.cp	run	canonical	pass	
 std-models/seq-perm.cp	run	engine	pass	
-std-models/seq-reduce.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-models/seq-reduce.cp	check	next	pass	
+std-models/seq-reduce.cp	run	canonical	pass	
+std-models/seq-reduce.cp	run	engine	pass	
+std-models/seq-reduce.cp	run	interp	pass	
 std-models/seq-reverse.cp	check	next	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
 std-models/seq-sorted-lookup.cp	check	next	pass	
 std-models/seq-sorted-lookup.cp	run	canonical	pass	
@@ -16089,7 +16123,10 @@ std-seq/cycle-on-list-literal.cp	check	next	pass
 std-seq/cycle-on-list-literal.cp	run	canonical	pass	
 std-seq/cycle-on-list-literal.cp	run	engine	pass	
 std-seq/cycle-on-list-literal.cp	run	interp	pass	
-std-seq/dedup-first-some-tally-group.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-seq/dedup-first-some-tally-group.cp	check	next	pass	
+std-seq/dedup-first-some-tally-group.cp	run	canonical	pass	
+std-seq/dedup-first-some-tally-group.cp	run	engine	pass	
+std-seq/dedup-first-some-tally-group.cp	run	interp	pass	
 std-seq/deduped-edges.cp	check	next	pass	
 std-seq/deduped-edges.cp	run	canonical	pass	
 std-seq/deduped-edges.cp	run	engine	pass	
@@ -16297,7 +16334,10 @@ std-seq/max-min-take-any-count.cp	check	next	pass
 std-seq/max-min-take-any-count.cp	run	canonical	pass	
 std-seq/max-min-take-any-count.cp	run	engine	pass	
 std-seq/max-min-take-any-count.cp	run	interp	pass	
-std-seq/maximal-empty.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-seq/maximal-empty.cp	check	next	pass	
+std-seq/maximal-empty.cp	run	canonical	pass	
+std-seq/maximal-empty.cp	run	engine	pass	
+std-seq/maximal-empty.cp	run	interp	pass	
 std-seq/maximal-window-sum.cp	check	next	pass	
 std-seq/maximal-window-sum.cp	run	canonical	pass	
 std-seq/maximal-window-sum.cp	run	engine	pass	
@@ -16387,10 +16427,16 @@ std-seq/perm-read-repeat-traps.cp	run	canonical	pass
 std-seq/perm-read-repeat-traps.cp	run	engine	pass	
 std-seq/perm-read-repeat-traps.cp	run	interp	pass	
 std-seq/perm-sign-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/permutations-lcs-radix-outermost.cp	check	next	unbuilt	link: slice: `radix_sort` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-seq/permutations-lcs-radix-outermost.cp	check	next	pass	
+std-seq/permutations-lcs-radix-outermost.cp	run	canonical	pass	
+std-seq/permutations-lcs-radix-outermost.cp	run	engine	pass	
+std-seq/permutations-lcs-radix-outermost.cp	run	interp	pass	
 std-seq/pieces-cut-outside-traps.cp	check	next	unbuilt	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/pieces-no-cuts.cp	check	next	unbuilt	check: program:4:25: E0606: `List<Int>` does not implement `Seq`
-std-seq/pop-merge-partition-majority-bodies.cp	check	next	unbuilt	link: slice: `stable_partition_in_place` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such a
+std-seq/pop-merge-partition-majority-bodies.cp	check	next	pass	
+std-seq/pop-merge-partition-majority-bodies.cp	run	canonical	pass	
+std-seq/pop-merge-partition-majority-bodies.cp	run	engine	pass	
+std-seq/pop-merge-partition-majority-bodies.cp	run	interp	pass	
 std-seq/pop-while-all.cp	check	next	pass	
 std-seq/pop-while-all.cp	run	canonical	pass	
 std-seq/pop-while-all.cp	run	cpp	pass	
@@ -16480,7 +16526,10 @@ std-seq/rfind-through-bidir-on-each-sequence.cp	run	canonical	pass
 std-seq/rfind-through-bidir-on-each-sequence.cp	run	cpp	pass	
 std-seq/rfind-through-bidir-on-each-sequence.cp	run	engine	pass	
 std-seq/rfind-through-bidir-on-each-sequence.cp	run	interp	pass	
-std-seq/ring-maximal-minimal-match-brute.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-seq/ring-maximal-minimal-match-brute.cp	check	next	pass	
+std-seq/ring-maximal-minimal-match-brute.cp	run	canonical	pass	
+std-seq/ring-maximal-minimal-match-brute.cp	run	engine	pass	
+std-seq/ring-maximal-minimal-match-brute.cp	run	interp	pass	
 std-seq/ring-one-item-next-prev.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/ring-span-windows-cyclic-sum.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/ring-step-full-turn-is-identity.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
@@ -16684,7 +16733,10 @@ std-seq/seq-u38-prefix-excl-method.cp	run	canonical	pass
 std-seq/seq-u38-prefix-excl-method.cp	run	engine	pass	
 std-seq/seq-u38-prefix-excl-method.cp	run	interp	pass	
 std-seq/seq-u39-combined-scan.cp	check	next	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
-std-seq/seq-u41-frequency-counts.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-seq/seq-u41-frequency-counts.cp	check	next	pass	
+std-seq/seq-u41-frequency-counts.cp	run	canonical	pass	
+std-seq/seq-u41-frequency-counts.cp	run	engine	pass	
+std-seq/seq-u41-frequency-counts.cp	run	interp	pass	
 std-seq/seq-u42-pieces-over-domain.cp	check	next	pass	
 std-seq/seq-u42-pieces-over-domain.cp	run	canonical	pass	
 std-seq/seq-u42-pieces-over-domain.cp	run	cpp	pass	
@@ -16712,7 +16764,10 @@ std-seq/seq-u50-combinations-subsets.cp	run	canonical	pass
 std-seq/seq-u50-combinations-subsets.cp	run	cpp	pass	
 std-seq/seq-u50-combinations-subsets.cp	run	engine	pass	
 std-seq/seq-u50-combinations-subsets.cp	run	interp	pass	
-std-seq/seq-u51-linear-sorts.cp	check	next	unbuilt	link: slice: `radix_sort` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-seq/seq-u51-linear-sorts.cp	check	next	pass	
+std-seq/seq-u51-linear-sorts.cp	run	canonical	pass	
+std-seq/seq-u51-linear-sorts.cp	run	engine	pass	
+std-seq/seq-u51-linear-sorts.cp	run	interp	pass	
 std-seq/seq-u52-compress-method.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-seq/seq-u53-dedup-unsorted.cp	check	next	pass	
 std-seq/seq-u53-dedup-unsorted.cp	run	canonical	pass	
@@ -16926,7 +16981,10 @@ std-seq/take_while-1.cp	check	next	pass
 std-seq/take_while-1.cp	run	canonical	pass	
 std-seq/take_while-1.cp	run	engine	pass	
 std-seq/take_while-1.cp	run	interp	pass	
-std-seq/tally-unseen-reads-zero.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+std-seq/tally-unseen-reads-zero.cp	check	next	pass	
+std-seq/tally-unseen-reads-zero.cp	run	canonical	pass	
+std-seq/tally-unseen-reads-zero.cp	run	engine	pass	
+std-seq/tally-unseen-reads-zero.cp	run	interp	pass	
 std-seq/valleys-match-brute.cp	check	next	pass	
 std-seq/valleys-match-brute.cp	run	canonical	pass	
 std-seq/valleys-match-brute.cp	run	engine	pass	

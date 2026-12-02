@@ -22,6 +22,7 @@ mod reach;
 mod rows;
 pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
 mod canon;
+mod checks;
 mod consts;
 mod events;
 mod origins;
@@ -1021,12 +1022,7 @@ impl Link<'_> {
                     cond,
                     msg,
                     site,
-                } => Stmt::Check {
-                    kind: *kind,
-                    cond: self.expr(cond, env),
-                    msg: msg.clone(),
-                    site: *site,
-                },
+                } => self.check(*kind, cond, msg, *site, env),
                 Stmt::Yield(e) => Stmt::Yield(self.expr(e, env)),
                 Stmt::LendOut(p) => Stmt::LendOut(self.numbered(p)),
                 Stmt::Drop(p) => Stmt::Drop(self.numbered(p)),
@@ -1314,6 +1310,8 @@ impl Link<'_> {
             },
             EK::DomLo(t) => match self.targ(t, env) {
                 CTy::Range(lo, _) | CTy::RangeTo(_, _, lo, _) => EK::Int(lo),
+                // `Int`'s positions are its integers, each its own place: `Int.nth(k) == k`.
+                CTy::Int => EK::Int(0),
                 t => EK::DomLo(t),
             },
             EK::DomHeld(t) => match self.targ(t, env) {
