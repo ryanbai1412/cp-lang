@@ -159,6 +159,27 @@ impl Infer<'_> {
         self.coercion(have, want)?;
         self.marks.coercion(*h, *w, true)
     }
+    /// A receiver converted to `m`'s `self` type `st` unless it is one (`direct`): a read-only
+    /// `self` lends it (R05.3.1).
+    pub(super) fn coerce_recv(&mut self, m: FnId, recv: TExpr, st: &Ty, direct: bool) -> TExpr {
+        let fd = self.items.f(m);
+        if direct {
+            recv
+        } else if fd.self_mode == cpl_items::decls::SelfMode::Value && !fd.self_owned {
+            self.coerce_read(recv, st)
+        } else {
+            self.coerce(recv, st)
+        }
+    }
+    /// `v` converted to `want` for a slot that only reads it: by the lending `@coerce` fn when
+    /// there is one (R05.3.1).
+    pub(super) fn coerce_read(&mut self, v: TExpr, want: &Ty) -> TExpr {
+        let (have, w) = (self.shallow(&v.ty), self.shallow(want));
+        match self.lent_coercion(&have, &w) {
+            Some(f) => self.coerce_by(f, v, &w),
+            None => self.coerce(v, want),
+        }
+    }
     /// Whether `d` is a counted axis, `0..n`: an anonymous range from 0 (R02.8.2).
     fn counts_from_zero(&self, d: &Ty) -> bool {
         let d = self.shallow(d);

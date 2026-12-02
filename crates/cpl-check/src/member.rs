@@ -1359,7 +1359,7 @@ impl<'a> Infer<'a> {
                 let direct = !(scalar || clo) && self.unify(&recv.ty, &st);
                 let coerced = !(scalar || clo || direct) && self.coercion(&recv_ty, &st).is_some();
                 if scalar || clo || direct || coerced {
-                    let recv = if direct { recv } else { self.coerce(recv, &st) };
+                    let recv = self.coerce_recv(fid, recv, &st, direct);
                     let fd = self.items.f(fid);
                     if call.is_none() && !fd.getter {
                         self.err(

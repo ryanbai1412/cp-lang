@@ -116,10 +116,7 @@ impl Infer<'_> {
             return TArg::Value(v);
         }
         self.unify(t, want);
-        if let Some(f) = self.lent_coercion(&have, &want_s) {
-            return TArg::Value(self.coerce_by(f, v, &want_s));
-        }
-        TArg::Value(self.coerce(v, want))
+        TArg::Value(self.coerce_read(v, want))
     }
 
     /// The body's own read-only `[K]T` parameter whose template `t` is: its position, its type
