@@ -20,7 +20,7 @@
   5,280 rows: 4,453 pass, 598 wrong-reject, 129 wrong-error, 31 wrong-output, 11 wrong-trap,
   3 wrong-accept, 30 timeout, 2 error-typed, 19 bad-header, 3 split. 5,069 `.cp` files under
   spec/conformance. Wrong-rejects are mostly ownership errors in std generic bodies
-  (plan/handoff.md "Phase 1").
+  (the deleted plan/handoff.md "Phase 1", in git history).
 - **Unbuilt surface:** 95 `Unbuilt::` sites in compiler crates (top kinds: Expression 10,
   TableOverIndex 7, Statement 6, Decorator 5, Operator 4, BoundNotNamed 4, Intrinsic 3). Each is
   a feature the new pipeline refuses with "not built yet".

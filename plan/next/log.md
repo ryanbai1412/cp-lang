@@ -34,3 +34,6 @@ true: `debug.trace`, `debug.replay-overhead` -> trace; `cli.run-latency` -> cli;
 A role (`@role(print)` etc.) has exactly one provider in a program's scope; two is a diagnostic
 with a `hiding` fix, none is a diagnostic naming the import. Rejected: first provider wins
 (silent, privileges import order) and std-preferred (violates "no privileged stdlib").
+- 2026-12-02 Ryan: Devin owns the migration; no one uses the tools, so main may break and regress on the way to the end state.
+- 2026-12-02 Ryan approved: delete the old pipeline and old tools now and rebuild the tools on the api (no checker-parity gate, no per-tool port); site, playground and release are off until rebuilt.
+- 2026-12-02 p2.9 done out of order (e0ff40be7, 62db08504): 472k lines deleted; `cpl-next-*` renamed to contract names; the case runner's binary is `cpl-dev`.

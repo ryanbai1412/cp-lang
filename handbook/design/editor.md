@@ -156,4 +156,4 @@ targets and current numbers are in `plan/domains/tools/metrics.toml`.
 ## Changes
 
 - 2026-11-23: first version, from the tools lane's old architecture notes and
-  `plan/rearchitecture.md` (one analysis pipeline).
+  `plan/next/migration.md` (one analysis pipeline).

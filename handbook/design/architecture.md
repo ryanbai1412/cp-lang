@@ -6,7 +6,7 @@ This is the architecture we would build if no code existed. It decides
 every design question; today's code never does. When a piece of code
 doesn't fit, that piece is rewritten rather than the target bent around it.
 [`overview.md`](overview.md) is the short version; the steps from today's
-code to this target are in `plan/rearchitecture.md`.
+code to this target are in `plan/next/migration.md`.
 
 ## What shapes the design
 

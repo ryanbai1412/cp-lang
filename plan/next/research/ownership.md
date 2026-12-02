@@ -25,7 +25,7 @@
 - **Case state** (`tests/status.tsv`, stale-seeded): `ownership/` + `core-05/` = 297 rows,
   240 pass, 28 wrong-reject, 29 wrong-error. 12 cases mention `gap` (757–761 work).
 - Two WIP branches (`devin/own-keeps-plain`, `devin/copy-std-wip`), one commit each
-  (plan/handoff.md lines 66–104).
+  (the deleted plan/handoff.md lines 66–104, in git history).
 
 ## Measured
 
