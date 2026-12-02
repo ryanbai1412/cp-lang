@@ -728,6 +728,10 @@ A fn reads top-level state lent, as it reads a parameter: `let b = g` and
 `var b = g` lend `g` (R05.3.6), and writing through `b` is E0403, since it
 owns nothing; `var b = g.clone()` is the copy. (R05.11.1)
 
+Passing `g` to a fn that writes `g` is two accesses in one call, one of
+them a write (R10), so `f(g)` is E0602 there and `f(g.clone())` passes
+a copy (decision 783). (R05.11.1)
+
 ## 12. How to evaluate a snippet
 
 1. **Mark each binding** owned or lent (R6). For lent ones, note the

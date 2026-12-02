@@ -298,6 +298,7 @@ impl<'a> Conflicts<'a> {
         if let Some(g) = g {
             callee.add(&self.value(g));
         }
+        self.written_arg(site, &callee, args);
         let mut brought = callee.clone();
         parts
             .iter()
@@ -320,6 +321,31 @@ impl<'a> Conflicts<'a> {
                 codes::USED_WHILE_LENT
             };
             self.err_as(code, site, format!("{n} is lent while this call runs, and a closure it runs uses it; one of the two writes it"));
+        }
+    }
+    /// R10: a place lent to a call whose fn writes it, through its captures or top-level state,
+    /// is one call accessing it twice, and one of the two writes it (R9).
+    fn written_arg(&mut self, site: u32, callee: &Touch, args: &[Arg<Ty>]) {
+        for a in args {
+            let Arg::Value(Expr {
+                kind: EK::Pass(p, _, _),
+                ty,
+                ..
+            }) = a
+            else {
+                continue;
+            };
+            let Some(q) = (!self.b.plain(ty)).then(|| pl(self.b, p)).flatten() else {
+                continue;
+            };
+            if callee.writes.iter().any(|w| w.overlaps(&q)) {
+                let n = var_name(self.b, self.f, q.var);
+                self.err(
+                    site,
+                    format!("{n} is lent to this call, and the fn it calls writes it"),
+                );
+                return;
+            }
         }
     }
     /// A generator or lender call: its arguments are held while `body` runs; a lender that is

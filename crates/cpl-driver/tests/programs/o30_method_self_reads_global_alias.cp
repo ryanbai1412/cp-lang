@@ -1,6 +1,7 @@
-// expect: ok, output "6 0"
-// (spec) R4: a value argument the call also writes is copied in (conformance core-05/param-unchanged-by-a-callee-writing-its-source).
-// self is the global; the method writes the global by name while holding self by value.
+// expect: E0602
+// rule: 05.11.1
+// The call reads the passed place through its parameter and its fn writes that place (R10):
+// two accesses, one a write, so it is E0602 (decision 783); a `.clone()` argument passes.
 struct S:
     xs: List<Int>
     fn sum_then_clear(self) -> Int:
@@ -10,4 +11,4 @@ struct S:
             g = S([])
         t
 var g = S([1, 2, 3])
-print(g.sum_then_clear(), g.xs.len)
+print(g.sum_then_clear(), g.xs.len) // <- here

@@ -3224,6 +3224,13 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	cpp	pass
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	engine	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass	
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
+core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	check	next	pass	
+core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	canonical	pass	
+core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	engine	pass	
+core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	interp	pass	
+core-05/a-global-passed-to-a-fn-that-writes-it-is-two-accesses.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
+core-05/a-global-passed-to-a-fn-whose-callee-writes-it-is-two-accesses.cp	check	next	pass	E0602: `a` is lent to this call, and the fn it calls writes it
+core-05/a-global-passed-to-a-generic-fn-that-writes-it-is-two-accesses.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	check	next	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	canonical	pass	
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	cpp	pass	
@@ -3254,6 +3261,7 @@ core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	check	next	pass
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	canonical	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	engine	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	interp	wrong-output	wanted "3 none", got "3 some\n"
+core-05/a-param-from-a-global-its-fn-writes-is-two-accesses.cp	check	next	pass	E0602: `a` is lent to this call, and the fn it calls writes it
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	check	next	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	canonical	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	engine	pass	
@@ -5913,7 +5921,7 @@ core-08/default-method-override-once.cp	run	canonical	pass
 core-08/default-method-override-once.cp	run	cpp	pass	
 core-08/default-method-override-once.cp	run	engine	pass	
 core-08/default-method-override-once.cp	run	interp	pass	
-core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:9:42: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:14:17: E0606: `E` does not implement `Clone`
 core-08/derive-needs-fields.cp	check	next	pass	E0606: `F` has no `impl Eq`, which `==` needs (R08.1.5)
 core-08/derived-bounds-follow-field-impls.cp	check	next	pass	
 core-08/derived-bounds-follow-field-impls.cp	run	canonical	pass	
@@ -6390,7 +6398,7 @@ core-08/static-fn-explicit-args.cp	run	cpp	pass
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
 core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
-core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:21:17: E0606: `E` does not implement `Clone`
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`
@@ -7853,8 +7861,8 @@ core-13/a-field-nothing-reads-is-not-observable.cp	run	canonical	pass
 core-13/a-field-nothing-reads-is-not-observable.cp	run	engine	pass	
 core-13/a-field-nothing-reads-is-not-observable.cp	run	interp	pass	
 core-13/big-runtime-array.cp	check	next	pass	
-core-13/big-runtime-array.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
-core-13/big-runtime-array.cp	run	engine	pass	engine: events uncompared: traced past budget
+core-13/big-runtime-array.cp	run	canonical	pass	
+core-13/big-runtime-array.cp	run	engine	pass	
 core-13/big-runtime-array.cp	run	interp	pass	
 core-13/build-over-32kb-fails-on-every-judge.cp	check	next	unbuilt	`cpl build -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-13/build-warns-near-size-limit.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -7936,10 +7944,10 @@ core-13/position-value.cp	run	canonical	pass
 core-13/position-value.cp	run	cpp	pass	
 core-13/position-value.cp	run	engine	pass	
 core-13/position-value.cp	run	interp	pass	
-core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
+core-13/recursive-fn-cold-branch-binds-a-sorted-key.cp	check	next	wrong-reject	own: program:13:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-13/recursive-fn-cold-branch-binds-its-sort-key.cp	check	next	unbuilt	check: program:9:19: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 core-13/recursive-fn-cold-branch-own-frame.cp	check	next	wrong-reject	check: program:14:9: E0302: expected `List<Int>`, found `Mapped<List<Int>, Int, Int>`
-core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
+core-13/recursive-fn-cold-tail-sorts-by-key.cp	check	next	wrong-reject	own: program:9:16: E0603: `best` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 core-13/recursive-generator-break.cp	check	next	pass	
 core-13/recursive-generator-break.cp	run	canonical	pass	
 core-13/recursive-generator-break.cp	run	cpp	pass	
@@ -9041,29 +9049,14 @@ matrix/optional/std_generic--while_let_top.cp	run	canonical	pass
 matrix/optional/std_generic--while_let_top.cp	run	cpp	pass	
 matrix/optional/std_generic--while_let_top.cp	run	engine	pass	
 matrix/optional/std_generic--while_let_top.cp	run	interp	pass	
-next/a_alias_01_value_param_source_written_via_lambda.cp	check	next	pass	
-next/a_alias_01_value_param_source_written_via_lambda.cp	run	canonical	pass	
-next/a_alias_01_value_param_source_written_via_lambda.cp	run	engine	pass	
-next/a_alias_01_value_param_source_written_via_lambda.cp	run	interp	pass	
-next/a_alias_02_through_fn_value.cp	check	next	pass	
-next/a_alias_02_through_fn_value.cp	run	canonical	pass	
+next/a_alias_01_value_param_source_written_via_lambda.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
+next/a_alias_02_through_fn_value.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
 next/a_alias_02_through_fn_value.cp	run	cpp	pass	
-next/a_alias_02_through_fn_value.cp	run	engine	pass	
-next/a_alias_02_through_fn_value.cp	run	interp	pass	
-next/a_alias_03_write_two_calls_deep.cp	check	next	pass	
-next/a_alias_03_write_two_calls_deep.cp	run	canonical	pass	
-next/a_alias_03_write_two_calls_deep.cp	run	engine	pass	
-next/a_alias_03_write_two_calls_deep.cp	run	interp	pass	
-next/a_alias_04_struct_field_source.cp	check	next	pass	
-next/a_alias_04_struct_field_source.cp	run	canonical	pass	
+next/a_alias_03_write_two_calls_deep.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
+next/a_alias_04_struct_field_source.cp	check	next	pass	E0602: `s` is lent to this call, and the fn it calls writes it
 next/a_alias_04_struct_field_source.cp	run	cpp	pass	
-next/a_alias_04_struct_field_source.cp	run	engine	pass	
-next/a_alias_04_struct_field_source.cp	run	interp	pass	
-next/a_alias_05_source_reassigned.cp	check	next	pass	
-next/a_alias_05_source_reassigned.cp	run	canonical	pass	
+next/a_alias_05_source_reassigned.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
 next/a_alias_05_source_reassigned.cp	run	cpp	pass	
-next/a_alias_05_source_reassigned.cp	run	engine	pass	
-next/a_alias_05_source_reassigned.cp	run	interp	pass	
 next/a_alias_07_method_self_by_value.cp	check	next	pass	
 next/a_alias_07_method_self_by_value.cp	run	canonical	pass	
 next/a_alias_07_method_self_by_value.cp	run	cpp	pass	
@@ -9433,10 +9426,7 @@ next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: `make`
 next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	E0603: `fill` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns
 next/a_own_11_push_while_walked.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/a_own_12_push_while_walked_via_closure.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
-next/a_own_13_value_param_callee_writes_source.cp	check	next	pass	
-next/a_own_13_value_param_callee_writes_source.cp	run	canonical	pass	
-next/a_own_13_value_param_callee_writes_source.cp	run	engine	pass	
-next/a_own_13_value_param_callee_writes_source.cp	run	interp	pass	
+next/a_own_13_value_param_callee_writes_source.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
 next/a_own_14_write_while_view_control.cp	check	next	pass	E0602: `xs` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
 next/a_own_15_lambda_returns_borrowing_closure.cp	check	next	pass	E0603: this lambda would return a value that borrows `xs`, which is gone when it returns; return a `.clone()`
 next/a_own_16_push_while_walked_in_lambda.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
@@ -9461,11 +9451,8 @@ next/a_own_23_cell_write_of_a_view_of_the_container.cp	run	canonical	pass
 next/a_own_23_cell_write_of_a_view_of_the_container.cp	run	cpp	pass	
 next/a_own_23_cell_write_of_a_view_of_the_container.cp	run	engine	pass	
 next/a_own_23_cell_write_of_a_view_of_the_container.cp	run	interp	pass	
-next/a_own_24_copy_in_its_turn.cp	check	next	pass	
-next/a_own_24_copy_in_its_turn.cp	run	canonical	pass	
+next/a_own_24_copy_in_its_turn.cp	check	next	pass	E0602: `xs` is lent to this call, and the fn it calls writes it
 next/a_own_24_copy_in_its_turn.cp	run	cpp	pass	
-next/a_own_24_copy_in_its_turn.cp	run	engine	pass	
-next/a_own_24_copy_in_its_turn.cp	run	interp	pass	
 next/a_own_25_nested_fn_writes_a_capture_a_view_lends.cp	check	next	pass	E0602: `xs` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp	check	next	pass	E0603: `heads` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 next/a_range_rt_01_store_above_end.cp	check	next	pass	
@@ -11532,11 +11519,8 @@ next/o29_struct_value_callee_writes_global.cp	run	canonical	pass
 next/o29_struct_value_callee_writes_global.cp	run	cpp	pass	
 next/o29_struct_value_callee_writes_global.cp	run	engine	pass	
 next/o29_struct_value_callee_writes_global.cp	run	interp	pass	
-next/o30_method_self_reads_global_alias.cp	check	next	pass	
-next/o30_method_self_reads_global_alias.cp	run	canonical	pass	
+next/o30_method_self_reads_global_alias.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
 next/o30_method_self_reads_global_alias.cp	run	cpp	pass	
-next/o30_method_self_reads_global_alias.cp	run	engine	pass	
-next/o30_method_self_reads_global_alias.cp	run	interp	pass	
 next/q01_optional_unwrap_and_default.cp	check	next	pass	
 next/q01_optional_unwrap_and_default.cp	run	canonical	pass	
 next/q01_optional_unwrap_and_default.cp	run	cpp	pass	
@@ -11624,11 +11608,8 @@ next/t11_hof.cp	run	canonical	pass
 next/t11_hof.cp	run	cpp	pass	
 next/t11_hof.cp	run	engine	pass	
 next/t11_hof.cp	run	interp	pass	
-next/t12_alias.cp	check	next	pass	
-next/t12_alias.cp	run	canonical	pass	
+next/t12_alias.cp	check	next	pass	E0602: `log` is lent to this call, and the fn it calls writes it
 next/t12_alias.cp	run	cpp	pass	
-next/t12_alias.cp	run	engine	pass	
-next/t12_alias.cp	run	interp	pass	
 next/t13_domain.cp	check	next	pass	
 next/t13_domain.cp	run	canonical	pass	
 next/t13_domain.cp	run	cpp	pass	
@@ -15171,7 +15152,7 @@ std-models/geometry-3d.cp	check	next	pass
 std-models/geometry-3d.cp	run	canonical	pass	
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
-std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302: expected `Int`, found `F64`
+std-models/geometry-area.cp	check	next	timeout	the interpreter passed 10 s
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	
 std-models/geometry-float.cp	run	engine	pass	
@@ -15197,7 +15178,7 @@ std-models/graph-paths.cp	check	next	pass
 std-models/graph-paths.cp	run	canonical	pass	
 std-models/graph-paths.cp	run	engine	pass	
 std-models/graph-paths.cp	run	interp	pass	
-std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
+std-models/graph-structure.cp	check	next	wrong-reject	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	pass	
 std-models/graph-trees.cp	run	canonical	pass	
 std-models/graph-trees.cp	run	engine	pass	

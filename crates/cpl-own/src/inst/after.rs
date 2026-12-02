@@ -20,7 +20,7 @@ pub fn after(d: &dyn Cx, p: &mut Program) -> Owned {
     if p.errors.is_empty() && owned.errors.is_empty() {
         crate::pointers::keep(p, &owned.binds);
     }
-    crate::place_copies(p, &owned.copies);
+    crate::settle(p);
     let raw = instances(&p.insts, Stage::Raw, p.globals.len());
     p.errors.extend(raw);
     owned
@@ -36,7 +36,6 @@ fn run(d: &dyn Cx, p: &Program, globals: &[cpl_ir::ir::GlobalRow]) -> Owned {
     }
     Owned {
         errors: vec![],
-        copies: w.copies,
         binds: w.binds,
         hidden_generic_copies: w.hidden,
     }

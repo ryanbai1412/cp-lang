@@ -7,11 +7,11 @@
 //! with the field path kept, so `p.a` and `p.b` do not overlap (R05.8.1). A call through a
 //! function value is the join of the closures its set can hold; a set that is a parameter
 //! of the fn stays symbolic in the summary and is filled in at each call.
-use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Site, Stmt, Target, EK};
+use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ir::last::Last;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ty::ty::*;
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 mod check;
 mod drops;
 mod escape;
@@ -51,12 +51,6 @@ pub enum Step {
     /// two keys differ (`if i != j`, R05.8.2).
     At(Root),
 }
-/// A summary through a call that recurses on a field (`Desc<Desc<T>>`'s `lt` calling `T`'s) would
-/// name ever deeper places; past this depth it names the place holding them, which overlaps all.
-fn overlap(a: &Pl, b: &Pl) -> bool {
-    let same = |x: &Step, y: &Step| x == y || matches!((x, y), (Step::At(_), _) | (_, Step::At(_)));
-    a.root == b.root && a.path.iter().zip(&b.path).all(|(x, y)| same(x, y))
-}
 
 #[derive(Default, Clone, PartialEq, Debug)]
 struct Fx {
@@ -86,14 +80,9 @@ impl Fx {
 /// turn where ownership found the call also writes it (R4), else a view from the call's start
 /// (R11) or a read. Then marks the params each instance reads in place (`Func::views`), and
 /// places every release (`Func::drops`, `Stmt::Drop`).
-pub(crate) fn place_copies(p: &mut Program, copies: &BTreeSet<(usize, Site)>) {
-    for (i, f) in p.insts.iter_mut().enumerate() {
-        Settle {
-            locals: &mut f.locals,
-            copy: |s: Site| copies.contains(&(i, s)),
-            saved: HashMap::new(),
-        }
-        .block(&mut f.body);
+pub(crate) fn settle(p: &mut Program) {
+    for f in &mut p.insts {
+        Settle.block(&mut f.body);
     }
     let views: Vec<Vec<bool>> = p.insts.iter().map(|f| views(p, f)).collect();
     for (f, v) in p.insts.iter_mut().zip(views) {
@@ -198,22 +187,16 @@ fn views(p: &Program, f: &Func<CTy>) -> Vec<bool> {
         .map(|(l, m)| *m == Mode::Read && !sets(&f.body, *l) && !p.plain(&f.locals[*l]))
         .collect()
 }
-struct Settle<'a, C> {
-    locals: &'a mut Vec<CTy>,
-    copy: C,
-    /// A passed place saved before a later operand ran, by site: the temporary its copy is in.
-    saved: HashMap<Site, usize>,
-}
-impl<C: Fn(Site) -> bool> Settle<'_, C> {
+/// A passed place is viewed where it can be and read in place otherwise: no call copies one
+/// in (R4, decision 783).
+struct Settle;
+impl Settle {
     fn block(&mut self, b: &mut Vec<Stmt<CTy>>) {
         for mut st in std::mem::take(b) {
-            if let Stmt::Let(t, e) = &mut st {
-                if let EK::Pass(p, view, s) = &e.kind {
-                    if *view && !(self.copy)(*s) {
-                        continue;
-                    }
+            if let Stmt::Let(_, e) = &mut st {
+                if let EK::Pass(p, view, _) = &e.kind {
                     if *view {
-                        self.saved.insert(*s, *t);
+                        continue;
                     }
                     e.kind = EK::Copy(p.clone());
                     b.push(st);
@@ -266,33 +249,14 @@ impl<C: Fn(Site) -> bool> Settle<'_, C> {
         for a in xs {
             let Arg::Value(v) = a else { continue };
             match &v.kind {
-                EK::Pass(p, true, s) if !(self.copy)(*s) => *a = Arg::View(p.clone()),
-                EK::Pass(_, true, s) if self.saved.contains_key(s) => {
-                    v.kind = EK::Copy(Place::Local(self.saved[s]));
-                }
+                EK::Pass(p, true, _) => *a = Arg::View(p.clone()),
                 _ => self.expr(v, pre),
             }
         }
     }
     fn expr(&mut self, e: &mut Expr<CTy>, pre: &mut Vec<Stmt<CTy>>) {
-        if let EK::Pass(p, _, s) = &e.kind {
-            let p = p.clone();
-            e.kind = if (self.copy)(*s) {
-                let t = self.locals.len();
-                self.locals.push(e.ty.clone());
-                let ty = e.ty.clone();
-                pre.push(Stmt::Let(
-                    t,
-                    Expr {
-                        site: 0,
-                        kind: EK::Copy(p),
-                        ty,
-                    },
-                ));
-                EK::Copy(Place::Local(t))
-            } else {
-                EK::Copy(p)
-            };
+        if let EK::Pass(p, _, _) = &e.kind {
+            e.kind = EK::Copy(p.clone());
             return;
         }
         match &mut e.kind {

@@ -122,7 +122,7 @@
 "crates/cpl-items/src/views.rs" = 825
 "crates/cpl-link/src/lib.rs" = 1950
 "crates/cpl-lower/src/lib.rs" = 1850
-"crates/cpl-own/src/inst.rs" = 1275
+"crates/cpl-own/src/inst.rs" = 1250
 "crates/cpl-own/src/lend.rs" = 825
 "crates/cpl-syntax/src/ast.rs" = 2350
 "crates/cpl-syntax/src/lexer.rs" = 1625
@@ -222,7 +222,7 @@
 "crates/cpl-lower/src/lib.rs::lower" = 100
 "crates/cpl-lower/src/lib.rs::stmt" = 290
 "crates/cpl-opt/src/facts.rs::block" = 100
-"crates/cpl-own/src/inst.rs::call" = 230
+"crates/cpl-own/src/inst.rs::call" = 210
 "crates/cpl-own/src/inst.rs::sources" = 90
 "crates/cpl-own/src/inst.rs::stmt" = 250
 "crates/cpl-syntax/src/lexer.rs::foreign_header" = 90
@@ -282,7 +282,7 @@
 "crates/cpl-own/src/drops.rs" = 1
 "crates/cpl-own/src/inst.rs" = 2
 "crates/cpl-own/src/lend.rs" = 8
-"crates/cpl-own/src/lib.rs" = 3
+"crates/cpl-own/src/lib.rs" = 1
 "crates/cpl-ty/src/ty.rs" = 3
 
 [no-name-gates]

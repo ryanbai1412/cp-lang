@@ -10594,3 +10594,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Why.** Ryan: one meaning for a written type is more consistent than a local exception; the checker marks a lambda put where a written local fn type is wanted.
 - **Reverse.** Restore 779: drop `LambdaInfo::owned` / `Func::owned_result`.
 
+
+## 783. A place lent to a call whose fn writes it is E0602, not a hidden copy (check, 2026-12-02)
+
+- **Decision.** `var a = [1, 2]; fn f(xs: List<Int>): a.push(3)` then `f(a)` is E0602: the call reads `a` through `xs` and its fn writes `a` (R10), and one of the two is a write (R9). Write `f(a.clone())`. This replaces the v1 rule that copied such an argument in after link. R05.11.1.
+- **Why.** R4 says a parameter is lent with no copy; the copy was a hidden cost picked per instance after link, the last legality-shaped choice the old instance walk made. Checked on the generic body before link, it needs no `own::lower` copy at all.
+- **Reverse.** Restore the R4 copy site set in `Walk::call` and drop `Conflicts::written_arg`.

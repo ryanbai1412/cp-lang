@@ -5,7 +5,7 @@
 //! nothing here widens a set or folds a trait's impls.
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape, Stage};
-use crate::{overlap, Fx, Pl, Root, Step};
+use crate::{Fx, Pl, Root, Step};
 use bind::fields_only;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
@@ -41,7 +41,6 @@ pub(crate) struct Walk<'a, T: Stage> {
     pub literals: BTreeSet<usize>,
     /// The instances that are methods: what their result views is cut from the receiver.
     pub receivers: BTreeSet<usize>,
-    pub copies: BTreeSet<(usize, Site)>,
     /// The reads R05.2.2's type-parameter copy makes a deep copy of at a heap instance.
     hidden: BTreeSet<(usize, Site)>,
     pub last: cpl_ir::last::Last,
@@ -306,20 +305,19 @@ impl<T: Stage> Walk<'_, T> {
         self.keep(storage, &what);
     }
     /// The places the value of `e` lends: a borrowed binding, or what a binding was given.
-    /// What `place_copies` makes of an argument: a viewable place not copied in is viewed.
+    /// What `settle` makes of an argument: a viewable place is viewed.
     fn settle_arg<'a>(&self, a: &'a Arg<T>) -> Cow<'a, Arg<T>> {
         match a {
             Arg::Value(Expr {
-                kind: EK::Pass(p, true, s),
+                kind: EK::Pass(p, true, _),
                 ..
-            }) if !self.copies.contains(&(self.cur, *s)) => Cow::Owned(Arg::View(p.clone())),
+            }) => Cow::Owned(Arg::View(p.clone())),
             a => Cow::Borrowed(a),
         }
     }
-    /// A passed place the walk copies in is fresh; any other reads as the place itself.
+    /// A passed place reads as the place itself.
     fn unpass<'e>(&self, e: &'e Expr<T>) -> Option<Cow<'e, Expr<T>>> {
         match &e.kind {
-            EK::Pass(_, _, s) if self.copies.contains(&(self.cur, *s)) => None,
             EK::Pass(p, ..) => Some(Cow::Owned(Expr {
                 kind: EK::Copy(p.clone()),
                 ..e.clone()
@@ -636,26 +634,6 @@ impl<T: Stage> Walk<'_, T> {
             other.reads.extend(sum.fx.reads.iter().filter_map(map));
             other.writes.extend(sum.fx.writes.iter().filter_map(map));
         }
-        // R4: the callee keeps the value it was called with, so a passed place the call also
-        // writes is copied in; any other is viewed.
-        let mut copied = vec![false; args.len()];
-        for (i, (a, p)) in args.iter().zip(&places).enumerate() {
-            let (
-                Arg::Value(Expr {
-                    kind: EK::Pass(_, _, s),
-                    ty,
-                    ..
-                }),
-                Some(p),
-            ) = (a, p)
-            else {
-                continue;
-            };
-            if !self.p.plain(ty) && other.writes.iter().any(|w| overlap(w, p)) {
-                copied[i] = true;
-                self.copies.insert((self.cur, *s));
-            }
-        }
         let args: Vec<Arg<T>> = args
             .iter()
             .map(|a| self.settle_arg(a).into_owned())
@@ -663,7 +641,7 @@ impl<T: Stage> Walk<'_, T> {
         let args = &args[..];
         let viewed = |i: usize| match &args[i] {
             Arg::View(_) => true,
-            Arg::Value(v) => matches!(v.kind, EK::Pass(_, true, _)) && !copied[i],
+            Arg::Value(v) => matches!(v.kind, EK::Pass(_, true, _)),
             Arg::Lend(_) => false,
         };
         let (mut lent, mut held): (BTreeSet<Pl>, BTreeSet<Pl>) = Default::default();
@@ -684,8 +662,7 @@ impl<T: Stage> Walk<'_, T> {
         }
         let mut kept = BTreeSet::new();
         for (i, a) in args.iter().enumerate() {
-            // A copy holds nothing of the place it was made from.
-            if !keeps.contains(&i) || copied[i] {
+            if !keeps.contains(&i) {
                 continue;
             }
             // A parameter of a type parameter's type that a callee keeps is kept by this fn too,
@@ -1079,7 +1056,6 @@ fn walker<'a, T: Stage>(
         borrowed: BTreeSet::new(),
         literals,
         receivers,
-        copies: BTreeSet::new(),
         hidden: BTreeSet::new(),
         last: cpl_ir::last::Last::default(),
         report: false,
@@ -1198,12 +1174,11 @@ impl<T: Stage> Walk<'_, T> {
 }
 
 /// A binding or a field path under one: a place a value moves out of whole.
-/// What ownership decides: its errors, and which passed places (`EK::Pass`, by instance and
-/// site) are copies (`place_copies`).
+/// What ownership decides after link: the bindings that keep a lent place and the hidden copies
+/// of generic values.
 #[derive(Default)]
 pub struct Owned {
     pub errors: Vec<Msg>,
-    pub copies: BTreeSet<(usize, Site)>,
     pub binds: Vec<Bound>,
     /// Each (instance, site) where a value of a type parameter's type, a heap value in that
     /// instance, is copied rather than moved or lent (R05.2.2): `next_hidden_generic_copies`.
