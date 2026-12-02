@@ -91,6 +91,7 @@ impl Infer<'_> {
             args,
             var,
             lend: false,
+            bound: false,
             body: unit(TK::Block(vec![TStmt::Yield(item)], None)),
         };
         let id = self.new_lambda(LambdaInfo {
@@ -233,6 +234,7 @@ impl Infer<'_> {
             args: Vec::new(),
             var,
             lend: false,
+            bound: false,
             body,
         });
     }

@@ -263,6 +263,7 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
         inner: InCell<'_, Self>,
     ) {
+        let place_bound = self.place_bound;
         self.lent_to_write(&b, span);
         // A cell of a place that was diagnosed is the error: its index is not fitted to it.
         if self.mentions_error(&b.ty) {
@@ -334,6 +335,7 @@ impl Infer<'_> {
             args: vec![TArg::Value(i)],
             var,
             lend: true,
+            bound: place_bound,
             body: TExpr {
                 kind: TK::Block(body, None),
                 ty: Ty::Unit,

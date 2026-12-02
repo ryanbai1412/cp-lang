@@ -83,6 +83,7 @@ impl<'a> Infer<'a> {
             args,
             var,
             lend: false,
+            bound: false,
             body,
         });
     }
@@ -126,6 +127,7 @@ impl<'a> Infer<'a> {
             args,
             var,
             lend: false,
+            bound: false,
             body,
         });
     }
@@ -178,6 +180,7 @@ impl<'a> Infer<'a> {
             args: Vec::new(),
             var,
             lend: false,
+            bound: false,
             body,
         });
     }

@@ -240,6 +240,9 @@ pub enum Stmt<T: IrStage> {
         args: Vec<Arg<T>>,
         var: usize,
         lend: bool,
+        /// A place binding's lend (`let p = mut a[i]`): it holds across the statements through
+        /// `p`'s last use, not just one call's arguments (R05.7.7).
+        bound: bool,
         body: Vec<Stmt<T>>,
         site: Site,
         /// The node of the source loop's body, where a message on the whole walk is placed.

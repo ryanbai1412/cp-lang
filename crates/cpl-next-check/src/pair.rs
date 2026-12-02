@@ -136,6 +136,7 @@ impl Infer<'_> {
             args,
             var,
             lend: true,
+            bound: false,
             body,
         });
     }

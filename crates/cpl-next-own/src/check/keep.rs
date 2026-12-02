@@ -194,6 +194,7 @@ impl<'a> Keep<'a> {
                 body,
                 var,
                 lend,
+                bound,
                 site,
                 ..
             } => {
@@ -218,7 +219,7 @@ impl<'a> Keep<'a> {
                     self.from.insert(v, srcs);
                 }
                 let walked = self.lent_by(&(0..args.len()).collect(), args);
-                let w = self.walk(&walked, *lend, args);
+                let w = self.walk(&walked, (*lend, *bound), args);
                 self.walk_body(w, body);
             }
             Stmt::Return(None) => self.gone = true,
@@ -659,7 +660,7 @@ impl<'a> Keep<'a> {
     }
     /// The body of a walk or a lender, with what it lends held for the whole body.
     /// What a walk or lender with arguments `args` keeps lent, and what of it for writing.
-    fn walk(&self, srcs: &Srcs, cell: bool, args: &[Arg<Ty>]) -> live::Walk {
+    fn walk(&self, srcs: &Srcs, (cell, bound): (bool, bool), args: &[Arg<Ty>]) -> live::Walk {
         let at = self.walked(srcs, cell, args);
         let lent: Vec<Var> = (args.iter())
             .filter_map(|a| match a {
@@ -671,7 +672,12 @@ impl<'a> Keep<'a> {
             .filter(|q| lent.contains(&q.var))
             .cloned()
             .collect();
-        live::Walk { at, cell, writes }
+        live::Walk {
+            at,
+            cell,
+            bound,
+            writes,
+        }
     }
     fn walk_body(&mut self, w: live::Walk, body: &Vec<Stmt<Ty>>) {
         let scoped = self.scoped(&[body]);

@@ -1255,6 +1255,7 @@ impl<T: Stage> Walk<'_, T> {
                 body_site,
                 site,
                 lend,
+                bound: _,
             } => {
                 let cs = self.callees(target, None);
                 // Only a lender's item is a cell of what it is given (R05.8.2).

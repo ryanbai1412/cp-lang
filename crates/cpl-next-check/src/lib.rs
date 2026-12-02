@@ -332,6 +332,8 @@ pub enum TStmt {
         args: Vec<TArg>,
         var: VarRef,
         lend: bool,
+        /// A place binding's cell: it is held through the binding's last use (R05.7.7).
+        bound: bool,
         body: TExpr,
     },
 }
@@ -644,6 +646,8 @@ struct Infer<'a> {
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
     /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
     top_slots: Vec<LocalId>,
+    /// Lending the path of a place binding (`let p = mut a[i]`): its cells are bound (R05.7.7).
+    place_bound: bool,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
     /// What the top level and each body put in a global's set (`SetTy::Global`).
     global_adds: HashMap<(usize, usize), Vec<Member>>,
@@ -1064,6 +1068,7 @@ impl<'a> Checker<'a> {
                 .collect(),
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
+            place_bound: false,
             param_adds: HashMap::new(),
             global_adds: HashMap::new(),
             added: Default::default(),

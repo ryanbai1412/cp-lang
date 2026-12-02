@@ -261,7 +261,7 @@
 "crates/cpl-next-lower/src/lib.rs::expr" = 510
 "crates/cpl-next-lower/src/lib.rs::lambda" = 160
 "crates/cpl-next-lower/src/lib.rs::lower" = 100
-"crates/cpl-next-lower/src/lib.rs::stmt" = 300
+"crates/cpl-next-lower/src/lib.rs::stmt" = 290
 "crates/cpl-next-opt/src/facts.rs::block" = 100
 "crates/cpl-next-own/src/inst.rs::call" = 290
 "crates/cpl-next-own/src/inst.rs::sources" = 90
@@ -415,7 +415,7 @@
 "crates/cpl-next-link/src/lib.rs" = 20
 "crates/cpl-next-link/src/sets.rs" = 2
 "crates/cpl-next-link/src/share.rs" = 2
-"crates/cpl-next-lower/src/lib.rs" = 17
+"crates/cpl-next-lower/src/lib.rs" = 16
 "crates/cpl-next-ops/src/lib.rs" = 4
 "crates/cpl-next-ops/src/rules.rs" = 2
 "crates/cpl-next-opt/src/facts.rs" = 13

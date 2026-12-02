@@ -3,6 +3,7 @@
 mod captures;
 mod intrinsic;
 mod konst;
+mod region;
 mod show;
 use cpl_next_base::build::{CheckName, Checks};
 use cpl_next_base::ids::Span;
@@ -1565,6 +1566,7 @@ impl Lw<'_> {
                 args,
                 var,
                 lend,
+                bound,
                 body,
             } => {
                 // A `for` is at the line of what it runs over.
@@ -1574,29 +1576,7 @@ impl Lw<'_> {
                     None => self.site(body.span),
                 };
                 let a = self.args(recv.as_deref(), args, out);
-                // The bound variable is always a local of this fn: for a lend it stands for the callee's place.
-                // Inside a lambda it is already one of the lambda's own locals, numbered there.
-                let remapped = self.remap.get(var).copied();
-                let ty = match (var, remapped) {
-                    (_, Some(r)) => self.locals[r].clone(),
-                    (VarRef::Local(l), None) if !self.in_main => self.locals[*l].clone(),
-                    (VarRef::Local(l), None) => self.locals.get(*l).cloned().unwrap_or(Ty::Error),
-                    (VarRef::Global(g), None) => self.globals[*g].clone(),
-                    (VarRef::Named(_), None) => {
-                        self.errors
-                            .push(Msg::internal("a const bound in a body".to_string()));
-                        Ty::Error
-                    }
-                };
-                let l = match (var, remapped) {
-                    (_, Some(r)) => r,
-                    (VarRef::Local(l), None) if !self.in_main => *l,
-                    _ => {
-                        let l = self.temp(ty.clone());
-                        self.remap.insert(*var, l);
-                        l
-                    }
-                };
+                let l = self.region_local(var);
                 let body_site = self.site(body.span);
                 let mut b = Vec::new();
                 let v = self.expr(body, &mut b);
@@ -1623,6 +1603,7 @@ impl Lw<'_> {
                     args: a,
                     var: l,
                     lend: *lend,
+                    bound: *bound,
                     body: b,
                     site,
                     body_site,

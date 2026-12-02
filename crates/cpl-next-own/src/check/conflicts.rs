@@ -165,12 +165,15 @@ impl<'a> Conflicts<'a> {
                 args,
                 body,
                 site,
+                bound,
                 ..
             } => {
                 self.args(args);
                 self.call(*site, Some(target), None, args);
                 let mut held = Touch::default();
-                for a in args {
+                // A place binding's cell is held across statements: a clash with it is a use
+                // while lent, the keep check's (R05.7.7).
+                for a in args.iter().filter(|_| !*bound) {
                     match a {
                         Arg::View(p) => held.reads.extend(pl(self.b, p)),
                         Arg::Lend(p) => held.writes.extend(pl(self.b, p)),
@@ -262,9 +265,20 @@ impl<'a> Conflicts<'a> {
         if let Some(v) = inner_clash(&callee, &parts) {
             let n = var_name(self.b, self.f, v);
             self.err(site, format!("{n} is lent to this call, and a closure it runs uses it too; one of the two writes it"));
-        } else if let Some(v) = self.held.iter().find_map(|h| brought.clash(h)) {
+        } else if let Some((v, h)) = self
+            .held
+            .iter()
+            .find_map(|h| brought.clash(h).map(|v| (v, h)))
+        {
             let n = var_name(self.b, self.f, v);
-            self.err(site, format!("{n} is lent while this call runs, and a closure it runs uses it; one of the two writes it"));
+            // Both writing it lends it twice for writing (R05.10.3); else it is used while lent.
+            let both = (h.writes.iter()).any(|p| brought.writes.iter().any(|q| p.overlaps(q)));
+            let code = if both {
+                codes::LENT_TWICE
+            } else {
+                codes::USED_WHILE_LENT
+            };
+            self.err_as(code, site, format!("{n} is lent while this call runs, and a closure it runs uses it; one of the two writes it"));
         }
     }
     fn part(&self, a: &Arg<Ty>) -> Part {
@@ -405,7 +419,10 @@ impl<'a> Conflicts<'a> {
         }
     }
     fn err(&mut self, site: u32, m: String) {
-        let m = Msg::verdict(codes::USED_WHILE_LENT, m);
+        self.err_as(codes::USED_WHILE_LENT, site, m);
+    }
+    fn err_as(&mut self, code: cpl_diag::Code, site: u32, m: String) {
+        let m = Msg::verdict(code, m);
         let at = self.f.sites.get(site as usize).cloned();
         self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
     }

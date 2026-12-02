@@ -221,12 +221,14 @@ impl Infer<'_> {
         let sym = self.b.syms.of(self.syms, &n);
         let item = self.b.item.clone();
         let top = (self.top_keys.iter()).position(|(i, s, _)| *i == item && Some(*s) == sym);
+        self.place_bound = true;
         self.through_cell(
             root,
             keys,
             at,
             out,
             Box::new(move |this, cell, body| {
+                this.place_bound = false;
                 let TK::Var(v) = cell.kind else {
                     return;
                 };
@@ -240,6 +242,7 @@ impl Infer<'_> {
                 inside(this, body);
             }),
         );
+        self.place_bound = false;
     }
     /// `s`, a `let p = mut a[i]` naming `named`, then the entries `lent` its lend holds;
     /// `later` the rest of the block.

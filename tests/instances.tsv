@@ -686,7 +686,6 @@ core-05/field-read-in-a-loop-is-not-moved.cp	35	2	35
 core-05/file-body-var-holds-lent.cp	74	2	74
 core-05/fn-field-call-changes-nothing.cp	36	4	36
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	38	2	38
-core-05/fn-var-binding-a-collected-global-is-a-move.cp	130	9	130
 core-05/fn-var-binding-a-global-lends.cp	53	2	53
 core-05/generator-lend-ends-at-last-use.cp	40	2	40
 core-05/generic-result-at-plain-type-lends-nothing.cp	34	2	34

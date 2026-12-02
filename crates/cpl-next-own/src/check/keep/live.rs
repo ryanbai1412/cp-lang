@@ -16,6 +16,9 @@ pub(super) struct Walk {
     pub(super) at: Vec<Pl>,
     /// A lender's cell rather than a loop.
     pub(super) cell: bool,
+    /// A place binding's cell, held across statements; another cell's lend lasts one call,
+    /// whose clashes are the lend conflict check's (R05.7.7, R9).
+    pub(super) bound: bool,
     /// What of `at` is lent for writing, which the body may not read either (R05.7.7).
     pub(super) writes: Vec<Pl>,
 }
@@ -227,8 +230,8 @@ impl Keep<'_> {
                         self.used(at.var);
                         self.through(at.var, *site);
                         match k {
-                            Some(k) => self.write(at.cell(k), *site, false),
-                            None => self.write(at, *site, false),
+                            Some(k) => self.wrote(at.cell(k), *site),
+                            None => self.wrote(at, *site),
                         }
                     }
                     uses_args(&args[1..], &mut uses);
@@ -389,15 +392,12 @@ impl Keep<'_> {
         );
         self.lent_err(w.site, m);
     }
-    /// A write to `v`: wrong inside a walk of it, and pending for every value borrowing it.
+    /// A write to `at`: wrong inside a walk of it or a place binding's cell, and pending for
+    /// every value borrowing it.
     fn wrote(&mut self, at: Pl, site: u32) {
-        self.write(at, site, true)
-    }
-    /// A write to `at`, checked against the cells lent around it only when `cells`.
-    fn write(&mut self, at: Pl, site: u32, cells: bool) {
         let v = at.var;
         let walk = (self.walks.iter())
-            .filter(|w| cells || !w.cell)
+            .filter(|w| !w.cell || w.bound)
             .find(|w| w.at.iter().any(|q| q.overlaps(&at)));
         if let Some(w) = walk {
             let m = match w.cell {
@@ -417,9 +417,13 @@ impl Keep<'_> {
             // A temporary lives within its statement, whose order R11 fixes.
             .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
             // A closure uses its captures in place at each call, so it holds no lend (R06.2).
-            .filter(|(h, _)| !matches!(h, Var::Local(l) if matches!(self.f.locals.get(*l), Some(Ty::Fn(..) | Ty::Clo(_)))))
+            .filter(|(h, _)| !self.closure(**h))
             .filter(|(h, s)| **h != v && s.iter().any(|s| hit(s, v)))
-            .filter(|(h, _)| self.views.get(h).is_none_or(|w| w.iter().any(|q| q.overlaps(&at))))
+            .filter(|(h, _)| {
+                self.views
+                    .get(h)
+                    .is_none_or(|w| w.iter().any(|q| q.overlaps(&at)))
+            })
             .map(|(h, _)| *h)
             .collect();
         for h in holders {
@@ -428,6 +432,14 @@ impl Keep<'_> {
                 p.push(Wrote { site, src: v });
             }
         }
+    }
+    /// Whether `v` holds a fn value.
+    fn closure(&self, v: Var) -> bool {
+        let ty = match v {
+            Var::Local(l) => self.f.locals.get(l),
+            Var::Global(g) => self.b.global(g),
+        };
+        matches!(ty, Some(Ty::Fn(..) | Ty::Clo(_)))
     }
     /// A read of `at`: wrong inside a walk or cell that lends it for writing (R05.7.7).
     fn read(&mut self, at: Pl, site: u32) {
