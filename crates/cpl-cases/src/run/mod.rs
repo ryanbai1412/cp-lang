@@ -343,13 +343,13 @@ pub fn record(r: &Record) -> Result<(), String> {
             }
         }
     }
-    gone.iter()
-        .for_each(|key| println!("gone: {key}: its row is dropped"));
     let bless = r.bless;
     off.extend(crate::counts::settle(root, &counted, bless, |c| {
         on_disk.contains(c)
     }));
     let merged = status::merge(&listed, &got, &gone, bless, &owed);
+    (gone.iter().filter(|k| !merged.contains_key(*k)))
+        .for_each(|key| println!("gone: {key}: its row is dropped"));
     if merged != listed {
         std::fs::write(&path, status::render(&merged)).unwrap();
     }

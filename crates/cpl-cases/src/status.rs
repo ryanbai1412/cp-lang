@@ -190,7 +190,15 @@ pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool, owed: &BTreeS
             out.insert(key.clone(), row.clone());
         }
     }
-    for key in gone {
+    // A case with a refused worse row keeps its other rows: a check that now times out makes
+    // no run rows, and that must not erase the run rows it had.
+    let refused: BTreeSet<&str> = (got.iter())
+        .filter(|(k, r)| {
+            !bless && !owed.contains(*k) && compare(listed.get(*k), r) == Change::Worse
+        })
+        .map(|(k, _)| k.case.as_str())
+        .collect();
+    for key in gone.iter().filter(|k| !refused.contains(k.case.as_str())) {
         out.remove(key);
     }
     out
@@ -244,6 +252,21 @@ mod tests {
         .into();
         let owed = BTreeSet::from([key("b", "interp")]);
         assert_eq!(worsened(&old, &new, &owed), [key("a", "interp")]);
+    }
+
+    #[test]
+    fn a_case_that_got_worse_keeps_the_rows_it_no_longer_makes() {
+        let check = Key::new("a", "check", "next");
+        let listed: Rows = [
+            (check.clone(), row("pass")),
+            (key("a", "interp"), row("pass")),
+        ]
+        .into();
+        let got: Rows = [(check.clone(), row("timeout"))].into();
+        let gone = gone(&listed, &got, |_| true);
+        assert_eq!(merge(&listed, &got, &gone, false, &BTreeSet::new()), listed);
+        let blessed = merge(&listed, &got, &gone, true, &BTreeSet::new());
+        assert_eq!(blessed, [(check, row("timeout"))].into());
     }
 
     #[test]
