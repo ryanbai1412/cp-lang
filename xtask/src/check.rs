@@ -7,7 +7,7 @@ use std::time::Instant;
 
 pub fn main(root: &Path, _args: &[String]) -> bool {
     let start = Instant::now();
-    let files = changed(root);
+    let files = with_includers(root, changed(root));
     let mut ok = step("arch", || crate::arch::check(root, None, true, false));
     let rs: Vec<&str> = (files.iter())
         .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
@@ -128,6 +128,49 @@ pub fn compiler(name: &str) -> bool {
     name.starts_with("cpl-next")
 }
 
+/// `files` plus each crate file that pulls one of them in with `#[path = ...]`, so a change to
+/// a shared source also lints and tests the crates that compile it.
+fn with_includers(root: &Path, mut files: BTreeSet<String>) -> BTreeSet<String> {
+    let mut more = Vec::new();
+    for c in ws::crates(root).values() {
+        for f in ws::tree(&c.dir, "rs", &[]) {
+            let rel = f.strip_prefix(root).unwrap_or(&f).display().to_string();
+            let text = std::fs::read_to_string(&f).unwrap_or_default();
+            if path_includes(&rel, &text).iter().any(|i| files.contains(i)) {
+                more.push(rel);
+            }
+        }
+    }
+    files.extend(more);
+    files
+}
+
+/// The files `text` (at `rel`) names in `#[path = "..."]`, relative to the repo root.
+fn path_includes(rel: &str, text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for l in text.lines() {
+        let Some(p) = l.trim().strip_prefix("#[path = \"") else {
+            continue;
+        };
+        let Some(p) = p.strip_suffix("\"]") else {
+            continue;
+        };
+        let mut parts: Vec<&str> = rel.split('/').collect();
+        parts.pop();
+        for seg in p.split('/') {
+            match seg {
+                ".." => {
+                    parts.pop();
+                }
+                "." => {}
+                s => parts.push(s),
+            }
+        }
+        out.push(parts.join("/"));
+    }
+    out
+}
+
 /// The crates whose code `files` touch directly.
 fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
@@ -180,5 +223,16 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
             return hit;
         }
         hit.extend(more);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_path_include_names_the_shared_file_from_the_root() {
+        let text = "#[cfg(test)]\n#[path = \"../../cpl-cases/src/run/cxx.rs\"]\nmod cxx;\n";
+        let got = super::path_includes("crates/cpl-next-cpp/src/lib.rs", text);
+        assert_eq!(got, ["crates/cpl-cases/src/run/cxx.rs"]);
+        assert!(super::path_includes("a/b.rs", "mod x;\n").is_empty());
     }
 }
