@@ -139,11 +139,27 @@ const FORMS: [(&str, Option<Form>); 3] = [
 /// A compiled case: its program, and its `@interactor`'s by name.
 type Built = (Arc<Program>, Option<(String, Arc<Program>)>);
 
+/// A worker whose runner is killed stops at once, not after the case it is compiling: a
+/// killed run leaves no worker behind still using the cores.
+fn exit_with_parent() {
+    #[cfg(unix)]
+    {
+        let parent = std::os::unix::process::parent_id();
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_millis(200));
+            if std::os::unix::process::parent_id() != parent {
+                std::process::exit(101);
+            }
+        });
+    }
+}
+
 /// The file the warm session checks std beside, before any case.
 const WARM: &str = "<warm>.cp";
 
 /// `--all`: every case on stdin compiled against one check of std.
 fn every_case(limit: Duration, events: bool, args: &[String]) {
+    exit_with_parent();
     let std = judged(std_in_use(Snapshot::new(World::Disk), args), args);
     let after = |flag: &str| {
         let at = args.iter().position(|a| a == flag)?;
