@@ -101,6 +101,16 @@ pub struct List<T>:
         swap(mut out, mut self)
         out
 
+    /// Every element in order, moved out, with `[]` left in its place (R05.6.5): the items it
+    /// yields are owned, so a loop over it keeps them with no `.clone()`.
+    ///
+    /// cost: \(O(n)\)
+    /// traps: never
+    /// example: `var xs = [1, 2]; let ys = [x for x in xs.drain()]; xs.len == 0 and ys == [1, 2]`
+    pub fn drain(mut self) -> yields T:
+        var out = self.take()
+        for i in out.lo..out.hi: yield raw_take(mut out.buf, i)
+
     pub fn truncate(mut self, k: Int):
         check_key(0 <= k)
         if k < hi: hi = k

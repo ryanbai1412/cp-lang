@@ -225,7 +225,10 @@ pub fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T
         if t == Transform.Linear:
             if let c = T.product(a, b):
                 if not cyclic: return c
-                return [if k + na < c.len: c[k] + c[k + na] else: c[k] for k in 0..na]
+                var out = c
+                for k in 0..out.len - na: out[k] = out[k] + out[k + na]
+                out.truncate(na)
+                return out
     let n_out = if cyclic: na else: on.len(na, nb)
     var out = List.filled(n_out, T.zero)
     for i in 0..na:
@@ -520,7 +523,7 @@ fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: Li
         for j in 0..b.len:
             let v = mul.op(a[i], b[j])
             acc[i + j] = if let c = acc[i + j]: Some(add.op(c, v)) else: Some(v)
-    [x! for x in acc]
+    [x! for x in acc.drain()]
 
 /// `shape: Both`: merges the slope sequences of two convex (or concave) inputs.
 fn curved_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>) -> List<T>:

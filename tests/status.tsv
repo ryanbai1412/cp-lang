@@ -3453,6 +3453,10 @@ core-05/disjoint-fields.cp	check	next	pass
 core-05/disjoint-fields.cp	run	canonical	pass	
 core-05/disjoint-fields.cp	run	engine	pass	
 core-05/disjoint-fields.cp	run	interp	pass	
+core-05/drain-yields-owned-items.cp	check	next	pass	
+core-05/drain-yields-owned-items.cp	run	canonical	pass	
+core-05/drain-yields-owned-items.cp	run	engine	pass	
+core-05/drain-yields-owned-items.cp	run	interp	pass	
 core-05/element-field-let-then-sibling-read.cp	check	next	pass	
 core-05/element-field-let-then-sibling-read.cp	run	canonical	pass	
 core-05/element-field-let-then-sibling-read.cp	run	cpp	pass	

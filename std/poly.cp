@@ -549,14 +549,14 @@ fn half_gcd<P>(a0: List<Mod<P>>, b0: List<Mod<P>>) -> (
 ):
     let one: List<Mod<P>> = [Mod<P>(1)]
     let zero: List<Mod<P>> = []
-    let id = (one, zero, zero, one)
+    let id = (one.clone(), zero.clone(), zero.clone(), one.clone())
     let m = a0.len / 2
     if b0.len - 1 < m: return id
     let r = half_gcd(drop_low(a0, m), drop_low(b0, m))
     let (a, b) = hgcd_apply(r, a0, b0)
     if b.len - 1 < m: return r
     let (q, rem) = div_mod(a, b)
-    let step = (zero, one, one, poly_add(zero, q, Mod<P>(-1)))
+    let step = (zero.clone(), one.clone(), one, poly_add(zero, q, Mod<P>(-1)))
     let r2 = hgcd_mul(step, r)
     let k = 2 * m - (b.len - 1)
     if k <= 0 or b.len - k >= a0.len: return r2
