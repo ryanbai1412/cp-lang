@@ -7,6 +7,7 @@ mod ciwall;
 mod contracts;
 mod coverage;
 mod debt;
+mod derived;
 mod exit;
 mod forms;
 mod full;

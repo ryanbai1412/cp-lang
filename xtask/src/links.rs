@@ -13,7 +13,7 @@ const TESTING: &str = "plan/next/design/testing.md";
 const AGENTS_MAX_LINES: usize = 150;
 const CHECK_FIELDS: [&str; 5] = ["id", "step", "tier", "oracle", "built"];
 
-type Table = Vec<(String, String)>;
+pub type Table = Vec<(String, String)>;
 
 /// Each `[[check]]`'s fields, in file order.
 fn checks(text: &str) -> Vec<Table> {
@@ -21,7 +21,7 @@ fn checks(text: &str) -> Vec<Table> {
 }
 
 /// Each `header` table's `key = value` fields, in file order; other tables are skipped.
-fn tables(text: &str, header: &str) -> Vec<Table> {
+pub fn tables(text: &str, header: &str) -> Vec<Table> {
     let mut out: Vec<Table> = Vec::new();
     let mut inside = false;
     for line in text.lines().map(str::trim) {
@@ -42,7 +42,7 @@ fn tables(text: &str, header: &str) -> Vec<Table> {
     out
 }
 
-fn field<'a>(t: &'a Table, k: &str) -> Option<&'a str> {
+pub fn field<'a>(t: &'a Table, k: &str) -> Option<&'a str> {
     t.iter().find(|(f, _)| f == k).map(|(_, v)| v.as_str())
 }
 

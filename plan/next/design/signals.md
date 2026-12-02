@@ -128,7 +128,9 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
 5. **Run outputs** go to `target/runs/<build>-<config>/`, never `/tmp`; `xtask` prints the path.
 
 ### 3.3 Derived files
-`plan/next/derived.toml` lists every generated file, its generator and its kind:
+`plan/next/derived.toml` lists every generated file, its generator, its kind and its check
+(landed: `xtask arch` fails when a tool's `fs::write` names a committed file with no row, or a
+pure row is not regenerated; the merge driver and law tests are not built):
 - **Pure** (`forms.toml`, `surface.tsv`, `STATUS.md`, `std-unchecked.tsv` once it is computed
   by a check-only pass): `cargo xtask arch` regenerates each in memory and fails on a
   difference, naming the command to run. Generation must stay within the `xtask check` budget;

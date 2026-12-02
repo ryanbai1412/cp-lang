@@ -1,0 +1,74 @@
+# Every committed file a tool writes (signals.md 3.3; check derived.listed). Kinds:
+#   pure      `cargo xtask arch` regenerates it in memory and fails on a difference
+#   script    a hook script regenerates and compares it (old pipeline, deleted in phase 2)
+#   measured  a conformance or work run measures it; CI is the authority
+#   trend     a run appends a row; history, never regenerated
+#   ledger    judgement keyed by id (not derived); its check guards duplicates and expiry
+# `by` is the command that rewrites the file; `check` is its id in checks.toml.
+
+[[file]]
+path = "forms.toml"
+kind = "pure"
+by = "cargo xtask arch --fix"
+check = "forms.sync"
+
+[[file]]
+path = "plan/next/surface.tsv"
+kind = "pure"
+by = "cargo xtask arch --fix"
+check = "arch.surface"
+
+[[file]]
+path = "tests/metrics.toml"
+kind = "pure"
+by = "cargo xtask arch --fix"
+check = "ratchet.per-commit"
+
+[[file]]
+path = "plan/next/gap.md"
+# Line counts move with every edit; regenerated at step exits, not per commit.
+kind = "measured"
+by = "cargo xtask gap --fix"
+check = "gap.facts"
+
+[[file]]
+path = "plan/STATUS.md"
+kind = "script"
+by = "just status"
+check = "derived.listed"
+
+[[file]]
+path = "tests/status.tsv"
+kind = "measured"
+by = "cargo xtask cases"
+check = "case.conformance"
+
+[[file]]
+path = "tests/instances.tsv"
+kind = "measured"
+by = "cargo xtask cases"
+check = "counter.instances"
+
+[[file]]
+path = "plan/next/ci-wall.tsv"
+kind = "trend"
+by = "cargo xtask ciwall"
+check = "ci.wall"
+
+[[file]]
+path = "plan/next/loop.tsv"
+kind = "trend"
+by = "cargo xtask loopbench"
+check = "bench.loop"
+
+[[file]]
+path = "tests/debt.toml"
+kind = "ledger"
+by = "hand"
+check = "ledger.expiry"
+
+[[file]]
+path = "plan/next/steps.tsv"
+kind = "ledger"
+by = "cargo xtask step"
+check = "step.open"
