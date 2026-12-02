@@ -169,7 +169,7 @@ fn why(args: Vec<String>) -> ExitCode {
             ExitCode::from(u8::from(failing))
         }
         Why::Unknown(why) => usage(&format!(
-            "{why}: pass a case id or a part only one id holds"
+            "{why}: pass a case id, a part only one id holds, or a .cp file"
         )),
     }
 }

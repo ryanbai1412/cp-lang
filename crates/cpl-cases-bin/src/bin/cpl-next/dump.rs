@@ -47,8 +47,13 @@ pub fn main(args: &[String]) {
     };
     let mut out = Out::new(args, limit);
     let session = crate::cmd::disk_session(args, path);
+    // A program the front end rejects has no IR to show: its diagnostics, then where to look.
     let fail = |ds: std::sync::Arc<[cpl_next::Diag]>| -> ! {
         ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
+        out.end(
+            &[("diags", ds.len().to_string())],
+            &rejected_next(path, &item),
+        );
         exit(code(session.verdict(path)))
     };
     let mut by_stage: Vec<(String, Vec<Dumped>)> = Vec::new();
@@ -168,9 +173,26 @@ fn changed(b: &str, n: &str) -> Vec<String> {
     out
 }
 
+/// Where a dump of a rejected program sends you: the checker's decisions and its answers.
+fn rejected_next(path: &str, item: &str) -> String {
+    format!(
+        "rejected before IR; see what the checker decided: cargo xtask run {path} --check --log check=debug@{item}, or its answers: cargo xtask query {path} body@{item}"
+    )
+}
+
 #[cfg(test)]
 mod tests {
-    use super::changed;
+    use super::{changed, rejected_next};
+
+    #[test]
+    fn a_rejected_dump_names_a_log_and_a_query_for_its_item() {
+        let next = rejected_next("a.cp", "main");
+        assert!(
+            next.contains("cargo xtask run a.cp --check --log check=debug@main"),
+            "{next}"
+        );
+        assert!(next.contains("cargo xtask query a.cp body@main"), "{next}");
+    }
 
     #[test]
     fn a_diff_names_each_lost_and_gained_line() {

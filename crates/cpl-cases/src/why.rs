@@ -23,10 +23,19 @@ pub enum Why {
 
 pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     let all = crate::run::all_cases(root);
-    let matched: Vec<&(String, std::path::PathBuf)> = match all.iter().find(|(id, _)| id == case) {
-        Some(c) => vec![c],
-        None => all.iter().filter(|(id, _)| id.contains(case)).collect(),
-    };
+    let file = [Path::new(case).to_path_buf(), root.join(case)]
+        .into_iter()
+        .find(|p| p.is_file() && case.ends_with(".cp"));
+    let named = file.map(|p| {
+        let id = p.strip_prefix(root).unwrap_or(&p).display().to_string();
+        (id, p)
+    });
+    let matched: Vec<&(String, std::path::PathBuf)> =
+        match (&named, all.iter().find(|(id, _)| id == case)) {
+            (Some(f), _) => vec![f],
+            (None, Some(c)) => vec![c],
+            (None, None) => all.iter().filter(|(id, _)| id.contains(case)).collect(),
+        };
     let (id, path) = match matched.as_slice() {
         [one] => (&one.0, &one.1),
         [] => return Why::Unknown(format!("no case id holds `{case}`")),
@@ -77,20 +86,26 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
         .display()
         .to_string();
     let first = text.lines().next().unwrap_or("");
-    let first = first.trim_start_matches("//").trim();
-    let expect = first.strip_prefix("expect:").unwrap_or(first).trim();
+    let expect = (first.trim_start_matches("//").trim())
+        .strip_prefix("expect:")
+        .map(str::trim);
     let good = passed.then(|| listed_at(root)).flatten();
     let mut next = vec![
         format!("cargo xtask run {rel} --check --log diag,unify,impls=trace"),
         format!("cargo xtask dump {rel} --item '*' --diff"),
     ];
-    next.extend(finding_next(&rel, expect, code.as_deref(), good.as_deref()));
+    next.extend(finding_next(
+        &rel,
+        expect.unwrap_or(""),
+        code.as_deref(),
+        good.as_deref(),
+    ));
     let next: Vec<String> = next.iter().map(|n| quote(n)).collect();
     let out = format!(
         "{id_line}\n{{\"schema\":\"cpl-why/1\",\"case\":{},\"file\":{},\"expect\":{},\"rows\":[{}],\"last_run\":{last_id},\"last_run_stale\":{},\"rerun\":{rerun},\"next\":[{}]}}\n",
         quote(id),
         quote(&rel),
-        quote(expect),
+        expect.map_or("null".to_string(), quote),
         rows.join(","),
         last_stale.is_some(),
         next.join(",")
@@ -255,6 +270,33 @@ mod tests {
             "no case id holds `no-such-case-anywhere`"
         );
         assert!(msg("core-01/").contains("cases match `core-01/`: core-01/"));
+    }
+
+    #[test]
+    fn a_file_no_case_list_holds_is_shown_by_its_path() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let dir = root.join("target/why-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("found.cp"), "// expect: output 1\nprint(1)\n").unwrap();
+        let Why::Found(out, _) = why(&root, "target/why-test/found.cp", Path::new("/nonexistent"))
+        else {
+            panic!("a file is a case")
+        };
+        assert!(
+            out.contains(r#""case":"target/why-test/found.cp""#),
+            "{out}"
+        );
+        assert!(out.contains(r#""rows":[]"#), "{out}");
+        assert!(out.contains(r#""expect":"output 1""#), "{out}");
+        std::fs::write(dir.join("bare.cp"), "fn main():\n    print(1)\n").unwrap();
+        let Why::Found(out, _) = why(&root, "target/why-test/bare.cp", Path::new("/nonexistent"))
+        else {
+            panic!("a file is a case")
+        };
+        assert!(
+            out.contains(r#""expect":null"#),
+            "a first line is no expectation: {out}"
+        );
     }
 
     #[test]
