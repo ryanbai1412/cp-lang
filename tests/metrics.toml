@@ -6,7 +6,7 @@ old-pipeline-lines = { value = 0, direction = "down" }
 work.bag.cpp-bytes = { value = 533940, direction = "down" }
 work.bag.fns = { value = 323, direction = "down" }
 work.bag.insts = { value = 323, direction = "down" }
-work.bag.keys = { value = 7640, direction = "down" }
+work.bag.keys = { value = 7406, direction = "down" }
 work.bag.widest = { value = 13, direction = "down" }
 work.noip02p4.cpp-bytes = { value = 161507, direction = "down" }
 work.noip02p4.fns = { value = 174, direction = "down" }
