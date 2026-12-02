@@ -15828,7 +15828,10 @@ std-search/search-bodies.cp	run	canonical	pass
 std-search/search-bodies.cp	run	cpp	pass	
 std-search/search-bodies.cp	run	engine	pass	
 std-search/search-bodies.cp	run	interp	pass	
-std-search/split-best-empty-groups.cp	check	next	wrong-reject	check: program:3:61: E0302: expected `Int`, found `Cut<Int>`
+std-search/split-best-empty-groups.cp	check	next	pass	
+std-search/split-best-empty-groups.cp	run	canonical	pass	
+std-search/split-best-empty-groups.cp	run	engine	pass	
+std-search/split-best-empty-groups.cp	run	interp	pass	
 std-search/split-best-multi-group.cp	check	next	pass	
 std-search/split-best-multi-group.cp	run	canonical	pass	
 std-search/split-best-multi-group.cp	run	cpp	pass	
@@ -16187,7 +16190,10 @@ std-seq/compose-empty.cp	run	interp	pass
 std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:5:63: E0305: `Compressed<C, Int>` is not indexed: it has no `Indexed` impl
 std-seq/compressed-slice-empty.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-seq/compressed-try-index-of-missing.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-seq/contains-walks-any-seq-of-an-eq-element.cp	check	next	wrong-reject	check: program:19:11: E0606: `Everything` does not implement `Contains`
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	check	next	pass	
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	canonical	pass	
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	engine	pass	
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	interp	pass	
 std-seq/count-1.cp	check	next	pass	
 std-seq/count-1.cp	run	canonical	pass	
 std-seq/count-1.cp	run	engine	pass	
@@ -16474,7 +16480,10 @@ std-seq/min-of-empty-list-is-none.cp	run	canonical	pass
 std-seq/min-of-empty-list-is-none.cp	run	cpp	pass	
 std-seq/min-of-empty-list-is-none.cp	run	engine	pass	
 std-seq/min-of-empty-list-is-none.cp	run	interp	pass	
-std-seq/minimal-never-ok-is-none.cp	check	next	wrong-reject	check: program:3:100: E0302: expected `Mapped<Array<_, ?Range<_>>, ?Range<_>, ?Int>`, found `List<?_>`
+std-seq/minimal-never-ok-is-none.cp	check	next	pass	
+std-seq/minimal-never-ok-is-none.cp	run	canonical	pass	
+std-seq/minimal-never-ok-is-none.cp	run	engine	pass	
+std-seq/minimal-never-ok-is-none.cp	run	interp	pass	
 std-seq/minmax-empty-and-ties.cp	check	next	pass	
 std-seq/minmax-empty-and-ties.cp	run	canonical	pass	
 std-seq/minmax-empty-and-ties.cp	run	cpp	pass	
@@ -16682,7 +16691,10 @@ std-seq/runs-lengths-and-by.cp	run	engine	pass
 std-seq/runs-lengths-and-by.cp	run	interp	pass	
 std-seq/runs-link-and-by.cp	check	next	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
 std-seq/runs-linked-empty-and-single.cp	check	next	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
-std-seq/search-at-the-ends-stays-total.cp	check	next	wrong-reject	link: E9999: no impl provides `write_all` for this type
+std-seq/search-at-the-ends-stays-total.cp	check	next	pass	
+std-seq/search-at-the-ends-stays-total.cp	run	canonical	pass	
+std-seq/search-at-the-ends-stays-total.cp	run	engine	pass	
+std-seq/search-at-the-ends-stays-total.cp	run	interp	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	check	next	wrong-reject	check: program:14:23: E0302: expected `Cut<Int>`, found `Int`
 std-seq/select-empty-traps.cp	check	next	pass	
 std-seq/select-empty-traps.cp	run	canonical	pass	
@@ -16966,7 +16978,10 @@ std-seq/slice-items-come-from-its-keyed-impl.cp	run	canonical	pass
 std-seq/slice-items-come-from-its-keyed-impl.cp	run	cpp	pass	
 std-seq/slice-items-come-from-its-keyed-impl.cp	run	engine	pass	
 std-seq/slice-items-come-from-its-keyed-impl.cp	run	interp	pass	
-std-seq/slice-keys-len-is-empty.cp	check	next	wrong-reject	check: program:12:18: E0203: `D` has no member `idx`
+std-seq/slice-keys-len-is-empty.cp	check	next	pass	
+std-seq/slice-keys-len-is-empty.cp	run	canonical	pass	
+std-seq/slice-keys-len-is-empty.cp	run	engine	pass	
+std-seq/slice-keys-len-is-empty.cp	run	interp	pass	
 std-seq/slice-max-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 std-seq/slice-runs-maximal-minimal.cp	check	next	wrong-reject	check: program:4:7: E0203: `()` has no `iter`
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	check	next	pass	
@@ -16989,13 +17004,19 @@ std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	canonical	pass
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	cpp	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	engine	pass	
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	run	interp	wrong-output	wanted R0001 on line 4, ran to the end
-std-seq/sort-cmp-orders-by-a-comparator.cp	check	next	wrong-reject	check: program:16:7: E0201: no `sorted` in scope
+std-seq/sort-cmp-orders-by-a-comparator.cp	check	next	pass	
+std-seq/sort-cmp-orders-by-a-comparator.cp	run	canonical	pass	
+std-seq/sort-cmp-orders-by-a-comparator.cp	run	engine	pass	
+std-seq/sort-cmp-orders-by-a-comparator.cp	run	interp	pass	
 std-seq/sort-key-unpacks-its-element.cp	check	next	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	canonical	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	cpp	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	engine	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	interp	pass	
-std-seq/sort-sorted-last.cp	check	next	wrong-reject	check: program:18:9: E0201: no `sorted` in scope
+std-seq/sort-sorted-last.cp	check	next	pass	
+std-seq/sort-sorted-last.cp	run	canonical	pass	
+std-seq/sort-sorted-last.cp	run	engine	pass	
+std-seq/sort-sorted-last.cp	run	interp	pass	
 std-seq/span-backwards-traps.cp	check	next	pass	
 std-seq/span-backwards-traps.cp	run	canonical	pass	
 std-seq/span-backwards-traps.cp	run	cpp	pass	
@@ -17090,8 +17111,14 @@ std-seq/sum-of-rev-piece.cp	run	canonical	pass
 std-seq/sum-of-rev-piece.cp	run	cpp	pass	
 std-seq/sum-of-rev-piece.cp	run	engine	pass	
 std-seq/sum-of-rev-piece.cp	run	interp	pass	
-std-seq/swap-at-list-in-place.cp	check	next	wrong-reject	check: program:4:1: E0203: `List<Int>` has no member `swap_at`
-std-seq/swap-at-same-key.cp	check	next	wrong-reject	check: program:3:1: E0203: `List<Int>` has no member `swap_at`
+std-seq/swap-at-list-in-place.cp	check	next	pass	
+std-seq/swap-at-list-in-place.cp	run	canonical	pass	
+std-seq/swap-at-list-in-place.cp	run	engine	pass	
+std-seq/swap-at-list-in-place.cp	run	interp	pass	
+std-seq/swap-at-same-key.cp	check	next	pass	
+std-seq/swap-at-same-key.cp	run	canonical	pass	
+std-seq/swap-at-same-key.cp	run	engine	pass	
+std-seq/swap-at-same-key.cp	run	interp	pass	
 std-seq/take-drop-drop-last-clamped.cp	check	next	wrong-reject	check: program:7:58: E0606: `Gen<Int>` does not implement `Indexed`
 std-seq/take-last-k.cp	check	next	pass	
 std-seq/take-last-k.cp	run	canonical	pass	
@@ -17604,7 +17631,10 @@ std-subset/for-walks-members.cp	run	canonical	pass
 std-subset/for-walks-members.cp	run	cpp	pass	
 std-subset/for-walks-members.cp	run	engine	pass	
 std-subset/for-walks-members.cp	run	interp	pass	
-std-subset/generic-domain-subsets-are-std-subsets.cp	check	next	wrong-reject	check: program:10:12: E0606: `D` does not implement `Domain`
+std-subset/generic-domain-subsets-are-std-subsets.cp	check	next	pass	
+std-subset/generic-domain-subsets-are-std-subsets.cp	run	canonical	pass	
+std-subset/generic-domain-subsets-are-std-subsets.cp	run	engine	pass	
+std-subset/generic-domain-subsets-are-std-subsets.cp	run	interp	pass	
 std-subset/index-by-other-domain-subset.cp	check	next	pass	E0301: a `Subset<C>` indexes a `[Subset<B>]` array: index it with a `Subset<B>`
 std-subset/items-walks-members.cp	check	next	pass	
 std-subset/items-walks-members.cp	run	canonical	pass	
@@ -18037,8 +18067,14 @@ std-window/fn-type-mut-param.cp	run	canonical	pass
 std-window/fn-type-mut-param.cp	run	cpp	pass	
 std-window/fn-type-mut-param.cp	run	engine	pass	
 std-window/fn-type-mut-param.cp	run	interp	pass	
-std-window/sweep-empty-sits-at-its-cut.cp	check	next	wrong-reject	check: program:10:9: E0606: `Sum` does not implement `Track`
-std-window/sweep-move-feeds-track.cp	check	next	wrong-reject	check: program:10:10: E0606: `Sum` does not implement `Track`
+std-window/sweep-empty-sits-at-its-cut.cp	check	next	pass	
+std-window/sweep-empty-sits-at-its-cut.cp	run	canonical	pass	
+std-window/sweep-empty-sits-at-its-cut.cp	run	engine	pass	
+std-window/sweep-empty-sits-at-its-cut.cp	run	interp	pass	
+std-window/sweep-move-feeds-track.cp	check	next	pass	
+std-window/sweep-move-feeds-track.cp	run	canonical	pass	
+std-window/sweep-move-feeds-track.cp	run	engine	pass	
+std-window/sweep-move-feeds-track.cp	run	interp	pass	
 std-window/track-infers-element-from-sequence.cp	check	next	pass	
 std-window/track-infers-element-from-sequence.cp	run	canonical	pass	
 std-window/track-infers-element-from-sequence.cp	run	engine	split	engine: exit Some(3):  ev set a 1

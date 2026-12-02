@@ -1224,7 +1224,7 @@ pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
 /// traps: never
 /// example: `var a = [1, 2]; a.swap_at(0, 1); a == [2, 1]`
 /// empty: `domain D = 0..0; var a: [D]Int = []; a.swap_at(D.first!, D.first!); a == []` (traps R0301)
-pub fn swap_at<D, T>(mut self: [D]T, i: D, j: D):
+pub fn swap_at<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: D, j: D):
     if i != j: (self[i], self[j]) = (self[j], self[i])
 
 /// Swap positions `i` and `j` of any `IndexedMut`, counted from 0, in place; a no-op when

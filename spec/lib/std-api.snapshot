@@ -1770,7 +1770,7 @@ std/seq.cp: subsequences<S: Indexed, T>(self: S) -> yields SubseqStep<T>
 std/seq.cp: subtract<T>(mut self: Set<T>, o: Set<T>)
 std/seq.cp: sum<S: Seq<T>, T, U>(self: S, of: T -> U = x => x) -> U
 std/seq.cp: swap<A>(self: (A, A)) -> (A, A)
-std/seq.cp: swap_at<D, T>(mut self: [D]T, i: D, j: D)
+std/seq.cp: swap_at<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: D, j: D)
 std/seq.cp: take<S: Indexed>(self: S, k: Len) -> Slice<S>
 std/seq.cp: take_all<T>(mut self: List<T>) -> List<T>
 std/seq.cp: take_last<S: Indexed>(self: S, k: Len) -> Slice<S>

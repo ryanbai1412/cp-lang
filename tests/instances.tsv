@@ -2471,6 +2471,7 @@ std-search/real-bsearch-1.cp	35	2	35
 std-search/real-bsearch-2.cp	33	2	33
 std-search/real-bsearch-is-a-range-method.cp	57	3	57
 std-search/search-bodies.cp	92	3	92
+std-search/split-best-empty-groups.cp	77	3	77
 std-search/split-best-multi-group.cp	89	4	89
 std-search/split-best-orders-by-best.cp	80	3	80
 std-search/ternary_max-1.cp	53	2	53
@@ -2549,6 +2550,7 @@ std-seq/chunks-on-generic-indexed.cp	65	2	65
 std-seq/chunks-uneven-and-empty.cp	65	2	65
 std-seq/collect-1.cp	45	2	45
 std-seq/compose-empty.cp	49	2	49
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	71	6	71
 std-seq/count-1.cp	38	2	38
 std-seq/count-in-wrong-way-traps-checked.cp	132	10	132
 std-seq/count-on-bools-counts-every-element.cp	51	3	51
@@ -2609,6 +2611,7 @@ std-seq/min-k-max-k-match-a-sort.cp	129	6	129
 std-seq/min-k-past-len.cp	66	3	66
 std-seq/min-max-by-tuple-field-shorthand.cp	43	2	43
 std-seq/min-of-empty-list-is-none.cp	36	2	36
+std-seq/minimal-never-ok-is-none.cp	105	3	105
 std-seq/minmax-empty-and-ties.cp	83	8	83
 std-seq/nearest-smaller-same-and-perm-bodies.cp	274	12	274
 std-seq/next-permutation-last-wraps.cp	64	2	64
@@ -2651,6 +2654,7 @@ std-seq/ring-windows-are-a-bidir-view.cp	72	3	72
 std-seq/rotate-left-euclidean.cp	51	2	51
 std-seq/rotated-left-past-length.cp	47	3	47
 std-seq/runs-lengths-and-by.cp	67	2	67
+std-seq/search-at-the-ends-stays-total.cp	84	7	84
 std-seq/select-empty-traps.cp	50	2	50
 std-seq/select-k-past-len-traps.cp	51	2	51
 std-seq/select-last-is-max.cp	51	2	51
@@ -2710,11 +2714,14 @@ std-seq/shift-positions-and-cuts.cp	76	5	76
 std-seq/sized-and-keyed-through-std-impls.cp	64	6	64
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	66	7	66
 std-seq/slice-items-come-from-its-keyed-impl.cp	80	3	80
+std-seq/slice-keys-len-is-empty.cp	93	5	93
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	159	12	159
 std-seq/sort-by-key-types-its-lambda.cp	111	5	111
 std-seq/sort-cmp-needs-no-ord.cp	56	2	56
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	48	2	48
+std-seq/sort-cmp-orders-by-a-comparator.cp	154	6	154
 std-seq/sort-key-unpacks-its-element.cp	76	4	76
+std-seq/sort-sorted-last.cp	162	7	162
 std-seq/span-backwards-traps.cp	35	1	35
 std-seq/span-of-two-cuts-is-the-range-between.cp	63	4	63
 std-seq/split-on-a-value.cp	100	4	100
@@ -2733,6 +2740,8 @@ std-seq/strview-runs.cp	67	3	67
 std-seq/sum-1.cp	40	2	40
 std-seq/sum-of-has-the-mapped-type.cp	57	3	57
 std-seq/sum-of-rev-piece.cp	68	2	68
+std-seq/swap-at-list-in-place.cp	39	2	39
+std-seq/swap-at-same-key.cp	39	2	39
 std-seq/take-last-k.cp	66	2	66
 std-seq/take-last-past-len.cp	61	2	61
 std-seq/take_while-1.cp	44	2	44
@@ -2838,6 +2847,7 @@ std-subset/enum-subsets-is-a-domain.cp	49	2	49
 std-subset/enum-subsets-walk-in-mask-order.cp	50	2	50
 std-subset/folds-take-its-members.cp	56	2	56
 std-subset/for-walks-members.cp	52	2	52
+std-subset/generic-domain-subsets-are-std-subsets.cp	61	2	61
 std-subset/items-walks-members.cp	35	1	35
 std-subset/of-takes-any-seq-of-members.cp	62	2	62
 std-subset/shift-complement-and-walks.cp	68	7	68
@@ -2929,6 +2939,8 @@ std-tree/sub-at-matches-rerooting.cp	140	11	140
 std-tree/up-lift-changes-type.cp	141	10	141
 std-window/every-track-state-feeds-maximal.cp	206	6	206
 std-window/fn-type-mut-param.cp	36	2	36
+std-window/sweep-empty-sits-at-its-cut.cp	64	3	64
+std-window/sweep-move-feeds-track.cp	73	5	73
 std-window/track-infers-element-from-sequence.cp	66	3	66
 std-window/track-push-pop-back-to-init.cp	32	1	32
 std-window/track-push-pop-restores.cp	32	1	32
