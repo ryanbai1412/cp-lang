@@ -257,6 +257,9 @@ impl Keep<'_> {
         g: Option<&Expr<Ty>>,
         site: u32,
     ) {
+        for v in crate::check::conflicts::call_reads(self.b, self.at, t, g) {
+            self.used(v);
+        }
         for v in crate::check::conflicts::call_writes(self.b, self.at, t, g) {
             self.wrote(Pl::whole(v), site);
         }

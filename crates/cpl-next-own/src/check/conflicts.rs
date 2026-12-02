@@ -532,6 +532,29 @@ pub(super) fn call_writes(
     t: Option<&Target<Ty>>,
     g: Option<&Expr<Ty>>,
 ) -> Vec<Var> {
+    call_touch(b, i, t, g)
+        .writes
+        .iter()
+        .map(|p| p.var)
+        .collect()
+}
+
+/// The variables of body `i` a call reads through what the called fn, or the fn value `g`,
+/// reaches: a closure uses its captures in place at each call (R06.2).
+pub(super) fn call_reads(
+    b: &Bodies,
+    i: usize,
+    t: Option<&Target<Ty>>,
+    g: Option<&Expr<Ty>>,
+) -> Vec<Var> {
+    let touch = call_touch(b, i, t, g);
+    (touch.reads.iter().chain(&touch.writes))
+        .map(|p| p.var)
+        .collect()
+}
+
+/// What a call to `t`, or through the fn value `g`, from body `i` reads and writes.
+fn call_touch(b: &Bodies, i: usize, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>) -> Touch {
     let c = Conflicts::new(b, i);
     let mut touch = match t.and_then(|t| b.direct(t)) {
         Some(j) => c.body_touch(j, &[], &mut BTreeSet::new()),
@@ -540,7 +563,7 @@ pub(super) fn call_writes(
     if let Some(g) = g {
         touch.add(&c.value(g));
     }
-    touch.writes.iter().map(|p| p.var).collect()
+    touch
 }
 
 pub(super) fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {
