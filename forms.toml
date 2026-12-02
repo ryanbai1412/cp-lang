@@ -897,7 +897,7 @@ trace = "crates/cpl-link/src/events.rs"
 [[form]]
 id = "ir:EK::Move"
 lower = "crates/cpl-link/src/lib.rs crates/cpl-link/src/rows.rs crates/cpl-lower/src/captures.rs"
-own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lib.rs"
+own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/fn_lends.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lib.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"

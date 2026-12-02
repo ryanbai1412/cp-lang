@@ -189,7 +189,7 @@ impl Placer<'_> {
     }
     /// `p = e` releases what `p` held. It does so first when computing `e` cannot read `p`;
     /// else `e` goes to a temporary first, which also keeps the order in which `e` and an
-    /// index of `p` trap.
+    /// index of `p` trap, and then moves into `p`.
     fn overwrite(&mut self, p: Place, e: Expr<CTy>, local: bool, out: &mut Vec<Stmt<CTy>>) {
         let set = |p: Place, e| match p {
             Place::Local(l) if local => Stmt::Let(l, e),
@@ -203,15 +203,14 @@ impl Placer<'_> {
             }
         }
         let t = self.temp(&e.ty);
-        let copy = Expr {
-            kind: EK::Copy(Place::Local(t)),
+        let moved = Expr {
+            kind: EK::Move(Place::Local(t)),
             ty: e.ty.clone(),
             site: e.site,
         };
         out.push(Stmt::Let(t, e));
         out.push(Stmt::Drop(p.clone()));
-        out.push(set(p, copy));
-        out.push(Stmt::Drop(Place::Local(t)));
+        out.push(set(p, moved));
     }
     fn temp(&mut self, t: &CTy) -> usize {
         self.locals.push(t.clone());
@@ -394,6 +393,7 @@ mod tests {
         };
         let of = |e: &Expr<CTy>| match &e.kind {
             EK::Copy(p) => at(p),
+            EK::Move(p) => format!("move {}", at(p)),
             _ => "?".into(),
         };
         match s {
@@ -406,7 +406,8 @@ mod tests {
     }
 
     /// A discarded value is dropped in a temporary; an overwrite drops the old value first,
-    /// unless the new value reads it or the place is more than a local.
+    /// unless the new value reads it or the place is more than a local, when the new value is
+    /// computed into a temporary that then moves in.
     #[test]
     fn every_release_is_a_drop_where_it_happens() {
         let heap = CTy::Raw(Box::new(CTy::Int));
@@ -433,12 +434,10 @@ mod tests {
             "0 = 1", //
             "3 = 0",
             "drop 0",
-            "0 = 3",
-            "drop 3", //
+            "0 = move 3", //
             "4 = 0",
             "drop field",
-            "field = 4",
-            "drop 4",
+            "field = move 4",
         ];
         assert_eq!(got, want);
         assert_eq!(locals.len(), 5);
