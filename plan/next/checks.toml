@@ -931,3 +931,24 @@ step = "p1.7"
 tier = "commit"
 oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; the debugging skill's commands exist"
 built = false
+
+[[check]]
+id = "signals.perf"
+step = "p1.7"
+tier = "commit"
+oracle = "a planted slow query and a planted inserted copy are named first by `xtask perf --diff`"
+built = false
+
+[[check]]
+id = "signals.health"
+step = "p1.7"
+tier = "commit"
+oracle = "a planted flaky case lands in the flake ledger; a planted unexercised rule is listed"
+built = false
+
+[[check]]
+id = "signals.diag-quality"
+step = "p1.7"
+tier = "commit"
+oracle = "every error case pins a message; `xtask diags` lists a planted unproduced code"
+built = false

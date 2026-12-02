@@ -635,3 +635,27 @@ need = "Every signals tool is built for agents first: JSON lines by default with
 proof = "test"
 check = "signals.agent"
 component = "signals"
+
+[[req]]
+id = "signals.perf"
+source = "Ryan"
+need = "One call names where compile time, generated-code time and memory go on a file, and what made them worse between two builds."
+proof = "test"
+check = "signals.perf"
+component = "signals"
+
+[[req]]
+id = "signals.health"
+source = "Ryan"
+need = "Flaky and near-limit cases are listed before they mislead, and spec rules and compiler code no case exercises are listed."
+proof = "test"
+check = "signals.health"
+component = "signals"
+
+[[req]]
+id = "signals.diag-quality"
+source = "Ryan"
+need = "Every error case pins its message, span and fix, and one call lists each diagnostic code's coverage and quality."
+proof = "test"
+check = "signals.diag-quality"
+component = "signals"
