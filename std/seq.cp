@@ -660,7 +660,7 @@ pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> lends(self) (List<A>, List<B>):
 /// cost: \(O(\log n)\)
 /// traps: never
 /// example: `var m: Map<Str, Int> = Map(); m.get_or_insert("a", 7) == 7 and m.get_or_insert("a", 9) == 7`
-pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, var v: V) -> V where K: Clone:
+pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, var v: V) -> lends V where K: Clone:
     if not (k in self): self[k] = v
     self[k]
 
