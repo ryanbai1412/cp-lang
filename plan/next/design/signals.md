@@ -302,9 +302,10 @@ fail a case instead of passing.
   verdict and code with `cause` null; `why` names the matching cause; `xtask signals cause`
   and `cases --causes` list them. The skill's rule: whoever fixes a new failure class adds its
   classifier, as they add its event.
-- `xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and blocks
-  and unwraps blocks while the run still says TEXT (built: `cpl_cases::reduce`). Not yet:
-  expression-level deletion and the origin, oracle-trap and backend-mismatch predicates.
+- `xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and blocks,
+  unwraps blocks and replaces a parenthesized `(a op b)` by an operand while the run still says
+  TEXT (built: `cpl_cases::reduce`). Not yet: the origin, oracle-trap and backend-mismatch
+  predicates.
 - `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
   lowering/opt after the N-th transform to find the one that breaks output (opt-bisect-limit).
 

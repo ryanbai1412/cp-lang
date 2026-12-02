@@ -1,10 +1,12 @@
 //! `cargo xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]`: the smallest
-//! program, by whole lines and blocks, that still makes its run say TEXT (signals.md 6).
+//! program, by lines, blocks and parenthesized expressions, that still makes its run say TEXT
+//! (signals.md 6).
 //!
 //! The reduction is greedy and deterministic: it deletes halves, then quarters, down to single
 //! lines and whole blocks (a line and every line indented under it), then unwraps blocks (drops
-//! a `:` header and dedents its body), and repeats until no step keeps the predicate. Every
-//! candidate it keeps satisfied the predicate, so the result does too.
+//! a `:` header and dedents its body), then replaces a parenthesized `(a op b)` by one operand
+//! or drops its parentheses, and repeats until no step keeps the predicate. Every candidate it
+//! keeps satisfied the predicate, so the result does too.
 
 /// Leading spaces.
 fn indent(line: &str) -> usize {
@@ -37,6 +39,91 @@ fn unwrapped(lines: &[String], i: usize) -> Option<Vec<String>> {
         .iter()
         .map(|l| l.get(by.min(indent(l))..).unwrap_or("").to_string());
     Some([&lines[..i], &body.collect::<Vec<_>>()[..], &lines[end..]].concat())
+}
+
+/// The binary operators an operand is split at, spaced as programs write them.
+const OPS: [&str; 15] = [
+    " or ", " and ", " == ", " != ", " <= ", " >= ", " < ", " > ", " + ", " - ", " * ", " / ",
+    " % ", " << ", " >> ",
+];
+
+/// The index of the `)` matching the `(` at `open`.
+fn closing(b: &[u8], open: usize) -> Option<usize> {
+    let mut depth = 0;
+    for (j, &c) in b.iter().enumerate().skip(open) {
+        depth += i32::from(c == b'(') - i32::from(c == b')');
+        if depth == 0 {
+            return Some(j);
+        }
+    }
+    None
+}
+
+/// `inner`'s operands at its outermost binary operator, or `None` when it has none or a
+/// top-level comma (a tuple).
+fn operands(inner: &str) -> Option<Vec<&str>> {
+    let b = inner.as_bytes();
+    let (mut depth, mut cuts) = (0, Vec::new());
+    let mut j = 0;
+    while j < b.len() {
+        match b[j] {
+            b'(' | b'[' => depth += 1,
+            b')' | b']' => depth -= 1,
+            b',' if depth == 0 => return None,
+            b'"' => j += inner[j + 1..].find('"').map_or(b.len(), |k| k + 1),
+            _ => {}
+        }
+        if depth == 0 {
+            if let Some(op) = OPS.iter().find(|op| inner[j..].starts_with(**op)) {
+                cuts.push((j, op.len()));
+                j += op.len();
+                continue;
+            }
+        }
+        j += 1;
+    }
+    let mut out = Vec::new();
+    let mut from = 0;
+    for (at, len) in cuts {
+        out.push(&inner[from..at]);
+        from = at + len;
+    }
+    out.push(&inner[from..]);
+    (out.len() > 1).then_some(out)
+}
+
+/// `line` with one parenthesized expression made smaller: replaced by one of its operands, or
+/// without its parentheses. A call's parentheses stay around the operand it keeps; a tuple's
+/// are left alone.
+fn smaller_exprs(line: &str) -> Vec<String> {
+    let b = line.as_bytes();
+    let mut out = Vec::new();
+    for (i, _) in line.match_indices('(') {
+        let call = i > 0 && (b[i - 1].is_ascii_alphanumeric() || b"_])".contains(&b[i - 1]));
+        let Some(j) = closing(b, i) else {
+            continue;
+        };
+        let inner = &line[i + 1..j];
+        let Some(parts) = operands(inner) else {
+            continue;
+        };
+        let (keep, after) = if call { (i + 1, j) } else { (i, j + 1) };
+        let spliced = |by: &str| format!("{}{by}{}", &line[..keep], &line[after..]);
+        for p in parts {
+            let p = p.trim();
+            let grouped = p.starts_with('(') && closing(p.as_bytes(), 0) == Some(p.len() - 1);
+            let bare = call || grouped || !p.contains(' ');
+            out.push(spliced(&if bare {
+                p.to_string()
+            } else {
+                format!("({p})")
+            }));
+        }
+        if !call {
+            out.push(spliced(inner));
+        }
+    }
+    out
 }
 
 fn joined(lines: &[String]) -> String {
@@ -87,7 +174,17 @@ pub fn reduce(text: &str, keep: &mut dyn FnMut(&str) -> bool) -> Option<Reduced>
                 i += 1;
             }
         }
-        if lines.len() == before {
+        let mut changed = false;
+        for i in 0..lines.len() {
+            while smaller_exprs(&lines[i]).into_iter().any(|c| {
+                let mut cand = lines.clone();
+                cand[i] = c;
+                try_(cand, &mut lines, &mut tests)
+            }) {
+                changed = true;
+            }
+        }
+        if lines.len() == before && !changed {
             return Some(Reduced {
                 text: joined(&lines),
                 tests,
@@ -160,6 +257,17 @@ mod tests {
         let out = report("ID", "f.cp", "a\nb\nc\n", Some((&r, "o.cp")));
         assert_eq!(out[1], "{\"schema\":\"cpl-reduce/1\",\"from\":\"f.cp\",\"out\":\"o.cp\",\"lines\":1,\"was\":3,\"tests\":9,\"next\":\"cargo xtask run o.cp\"}");
         assert!(report("ID", "f.cp", "", None)[1].contains("\"kept\":false"));
+    }
+
+    #[test]
+    fn an_expression_shrinks_to_the_operand_that_keeps_the_predicate() {
+        let text = "print(yes(((6 < -6) and (v5 <= -6)) or l7.any(p8 => (p8 >= p8))))\n";
+        let mut keep = |t: &str| t.contains("l7.any(") && t.contains("print(");
+        let r = reduce(text, &mut keep).unwrap();
+        assert_eq!(r.text, "print(yes(l7.any(p8 => p8)))\n");
+        assert_eq!(smaller_exprs("f(a + b, c)"), Vec::<String>::new());
+        assert_eq!(smaller_exprs("(1, 2 + 3)"), Vec::<String>::new());
+        assert_eq!(smaller_exprs("x = (a + (b * c))")[1], "x = (b * c)");
     }
 
     #[test]
