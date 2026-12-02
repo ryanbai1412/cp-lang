@@ -753,6 +753,7 @@ crates/cpl-next/src/dump.rs	struct Dumped
 crates/cpl-next/src/dump.rs	type Passes
 crates/cpl-next/src/facade.rs	enum Verdict
 crates/cpl-next/src/facade.rs	fn std_hash
+crates/cpl-next/src/facade.rs	struct Grown
 crates/cpl-next/src/facade.rs	struct Program
 crates/cpl-next/src/facade.rs	struct Session
 crates/cpl-next/src/facade.rs	struct Snapshot

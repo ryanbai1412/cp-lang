@@ -5,11 +5,15 @@
 //! time first; each query names its stage (`Query::STAGE`). `self_us` is a computation less the queries it computed inside it, `total_us` includes
 //! them, `hits` counts answers read from the memo table. The build runs on one thread so own
 //! times add up to the build; naming each key is counted in the caller's own time. The end
-//! record carries the wall time. The clock is read here, in the driver: stages read none.
+//! record carries the wall time, the process's peak memory (`peak_kb`) and, for a build, what
+//! the program grew into (`insts`, `widest`, `fns`, `cpp_bytes`); the C++ emission is timed
+//! as stage `emit`. `--mem` charges each row `grew_kb`, how far the peak rose while its own code
+//! ran (rows add up to the build's rise), at the cost of reading `/proc` at each scope's edges.
+//! The clock is read here, in the driver: stages read none.
 use crate::cli::{judged, std_in_use};
 use crate::log::{exit, quote, val};
 use crate::out::{limit, Out};
-use cpl_next::facade::{Entry, Session, Snapshot, World};
+use cpl_next::facade::{Entry, Grown, Program, Session, Snapshot, World};
 use cpl_next_base::log::{Event, Level, Sink, Topic, Val};
 use cpl_next_ir::run::RunLog;
 use std::cell::RefCell;
@@ -27,32 +31,56 @@ struct Cost {
     hits: u64,
     self_us: u128,
     total_us: u128,
+    grew_kb: u64,
 }
 
 struct Frame {
     key: Key,
     start: Instant,
     inner: u128,
+    grew: u64,
 }
 
 thread_local! {
     /// The query whose scope opens next on this thread: its event comes just before.
     static PENDING: RefCell<Option<Key>> = const { RefCell::new(None) };
     static STACK: RefCell<Vec<Frame>> = const { RefCell::new(Vec::new()) };
+    /// The process's peak memory when it was last read, with `--mem`.
+    static PEAK: RefCell<u64> = const { RefCell::new(0) };
+}
+
+/// This process's peak resident memory so far in kilobytes (`VmHWM`), 0 where `/proc` doesn't say.
+fn peak_kb() -> u64 {
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let line = status.lines().find(|l| l.starts_with("VmHWM:"));
+    line.and_then(|l| l.split_whitespace().nth(1)?.parse().ok())
+        .unwrap_or(0)
+}
+
+/// How far the peak rose since the last call.
+fn peak_rise() -> u64 {
+    let now = peak_kb();
+    PEAK.with(|p| now.saturating_sub(std::mem::replace(&mut *p.borrow_mut(), now)))
 }
 
 /// A sink that prints nothing and times each scope of one topic: a query's computation, or
 /// with `--run` a fn call.
 struct Timed {
     topic: Topic,
+    /// Whether to read the peak memory at each scope's edges, to charge each row its rise.
+    mem: bool,
     rows: Mutex<BTreeMap<Key, Cost>>,
     stages: Mutex<BTreeMap<String, String>>,
 }
 
 impl Timed {
-    fn new(topic: Topic) -> Timed {
+    fn new(topic: Topic, mem: bool) -> Timed {
+        if mem {
+            peak_rise();
+        }
         Timed {
             topic,
+            mem,
             rows: Mutex::default(),
             stages: Mutex::default(),
         }
@@ -103,18 +131,27 @@ impl Sink for Timed {
             let key = PENDING
                 .with(|p| p.borrow_mut().take())
                 .unwrap_or_else(|| ("?".into(), String::new()));
+            let rise = if self.mem { peak_rise() } else { 0 };
             let start = Instant::now();
             return STACK.with(|s| {
-                s.borrow_mut().push(Frame {
+                let mut s = s.borrow_mut();
+                if let Some(parent) = s.last_mut() {
+                    parent.grew += rise;
+                }
+                s.push(Frame {
                     key,
                     start,
                     inner: 0,
+                    grew: 0,
                 })
             });
         }
-        let Some(f) = STACK.with(|s| s.borrow_mut().pop()) else {
+        let Some(mut f) = STACK.with(|s| s.borrow_mut().pop()) else {
             return;
         };
+        if self.mem {
+            f.grew += peak_rise();
+        }
         let total = f.start.elapsed().as_micros();
         // A recursive call's time is already in its outer call's total: count it once.
         let outer = STACK.with(|s| {
@@ -128,6 +165,7 @@ impl Sink for Timed {
             c.computes += 1;
             c.self_us += total.saturating_sub(f.inner);
             c.total_us += if outer { 0 } else { total };
+            c.grew_kb += f.grew;
         });
     }
 }
@@ -160,6 +198,7 @@ fn ranked(
         r.hits += c.hits;
         r.self_us += c.self_us;
         r.total_us += c.total_us;
+        r.grew_kb += c.grew_kb;
     }
     let mut out: Vec<(Key, Cost)> = out.into_iter().collect();
     out.sort_by(|a, b| b.1.self_us.cmp(&a.1.self_us).then_with(|| a.0.cmp(&b.0)));
@@ -168,7 +207,9 @@ fn ranked(
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {
-        eprintln!("usage: cpl-next perf FILE [--by stage|query|key] [--limit N] [--text]");
+        eprintln!(
+            "usage: cpl-next perf FILE [--by stage|query|key] [--run [--input F]] [--mem] [--limit N] [--text]"
+        );
         exit(2)
     };
     let valued = |i: usize| i > 0 && ["--limit", "--by", "--input"].contains(&args[i - 1].as_str());
@@ -196,14 +237,19 @@ pub fn main(args: &[String]) {
         exit(2)
     });
     let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
+    let mem = args.iter().any(|a| a == "--mem");
+    let mut size = Vec::new();
     let (timed, built, wall, trapped) = match run {
-        true => timed_run(args, path, judged(snapshot, args)),
+        true => timed_run(args, path, judged(snapshot, args), mem),
         false => {
-            let timed = Arc::new(Timed::new(Topic::Query));
+            let timed = Arc::new(Timed::new(Topic::Query, mem));
             let session = Session::timed(judged(snapshot, args), timed.clone());
             let start = Instant::now();
-            let built = session.program(path, &Entry::Program).is_ok();
-            (timed, built, start.elapsed().as_micros(), false)
+            let program = session.program(path, &Entry::Program).ok();
+            if let Some(program) = &program {
+                size = emitted(&timed, program, mem);
+            }
+            (timed, program.is_some(), start.elapsed().as_micros(), false)
         }
     };
     let stages = timed
@@ -226,6 +272,7 @@ pub fn main(args: &[String]) {
             hits,
             self_us,
             total_us,
+            grew_kb,
         } = c;
         let (stage, query) = match by {
             By::Stage => (q.as_str(), None),
@@ -234,13 +281,15 @@ pub fn main(args: &[String]) {
         let key = (by == By::Key).then_some(k.as_str());
         match out.json {
             true => println!(
-                "{{\"schema\":\"cpl-perf/1\",\"stage\":{},\"query\":{},\"key\":{},\"self_us\":{self_us},\"total_us\":{total_us},\"computes\":{computes},\"hits\":{hits}}}",
+                "{{\"schema\":\"cpl-perf/1\",\"stage\":{},\"query\":{},\"key\":{},\"self_us\":{self_us},\"total_us\":{total_us},\"computes\":{computes},\"hits\":{hits},\"grew_kb\":{}}}",
                 quote(stage),
                 query.map_or("null".into(), quote),
                 key.map_or("null".into(), quote),
+                if mem { grew_kb.to_string() } else { "null".into() },
             ),
             false => println!(
-                "{self_us:>9}us self {total_us:>9}us total {computes:>6} computed {hits:>6} hits  {stage}{}{}",
+                "{self_us:>9}us self {total_us:>9}us total {computes:>6} computed {hits:>6} hits {}  {stage}{}{}",
+                if mem { format!("{grew_kb:>7}kb grew") } else { String::new() },
                 query.map_or(String::new(), |q| format!(" {q}")),
                 key.map_or(String::new(), |k| format!(" {k}")),
             ),
@@ -254,21 +303,54 @@ pub fn main(args: &[String]) {
         (By::Key, _) => "raise --limit".into(),
     };
     let own: u128 = rows.iter().map(|(_, c)| c.self_us).sum();
-    let extra = [
+    let mut extra = vec![
         ("built", built.to_string()),
         ("trapped", trapped.to_string()),
         ("wall_us", wall.to_string()),
         ("self_us", own.to_string()),
         ("rows", rows.len().to_string()),
+        ("peak_kb", peak_kb().to_string()),
     ];
+    extra.extend(size);
     out.end(&extra, &next);
+}
+
+/// Emits `program`'s C++, timed as stage `emit`'s one query `cpp`, and what the program grew
+/// into: its instances, the most of one generic item, its fns and the C++'s bytes.
+fn emitted(timed: &Timed, program: &Program, mem: bool) -> Vec<(&'static str, String)> {
+    let start = Instant::now();
+    let cpp = program.cpp();
+    let took = start.elapsed().as_micros();
+    let grew = if mem { peak_rise() } else { 0 };
+    (timed.stages.lock().unwrap_or_else(|e| e.into_inner())).insert("cpp".into(), "emit".into());
+    timed.add(("cpp".into(), String::new()), |c| {
+        *c = Cost {
+            computes: 1,
+            self_us: took,
+            total_us: took,
+            grew_kb: grew,
+            ..Cost::default()
+        }
+    });
+    let Grown { insts, widest, fns } = program.grown();
+    vec![
+        ("insts", insts.to_string()),
+        ("widest", widest.to_string()),
+        ("fns", fns.to_string()),
+        ("cpp_bytes", cpp.len().to_string()),
+    ]
 }
 
 /// Builds FILE untimed, then runs it once on the engine with `--input F` (or stdin) as its
 /// input, timing each fn call: its rows, whether it built, the run's wall time and whether it
 /// trapped. The program's output is kept, not printed.
-fn timed_run(args: &[String], path: &str, snapshot: Snapshot) -> (Arc<Timed>, bool, u128, bool) {
-    let timed = Arc::new(Timed::new(Topic::Run));
+fn timed_run(
+    args: &[String],
+    path: &str,
+    snapshot: Snapshot,
+    mem: bool,
+) -> (Arc<Timed>, bool, u128, bool) {
+    let timed = Arc::new(Timed::new(Topic::Run, mem));
     let session = Session::open(snapshot);
     let Ok(program) = session.program(path, &Entry::Program) else {
         return (timed, false, 0, false);
@@ -322,11 +404,29 @@ mod tests {
         s.emit(&e);
     }
 
+    /// The peak's rise is charged to the scope whose own code allocated, not to its parent.
+    #[test]
+    fn mem_charges_a_rise_to_the_scope_that_allocated() {
+        let s = Timed::new(Topic::Run, true);
+        ev(&s, "call", "outer", false);
+        s.scope(true);
+        ev(&s, "call", "inner", false);
+        s.scope(true);
+        let big = vec![1u8; 128 << 20];
+        s.scope(false);
+        s.scope(false);
+        assert_eq!(big.iter().map(|&b| u64::from(b)).sum::<u64>(), 128 << 20);
+        let rows = s.rows.lock().unwrap();
+        let grew = |k: &str| rows[&("call".to_string(), k.to_string())].grew_kb;
+        assert!(grew("inner") >= 100_000, "{}", grew("inner"));
+        assert!(grew("outer") < 10_000, "{}", grew("outer"));
+    }
+
     /// A run's calls are keyed by fn label alone, whatever their depth, under stage `run`, and a
     /// recursive call adds to its fn's own time but not again to its total.
     #[test]
     fn a_runs_calls_are_one_row_per_fn_at_any_depth() {
-        let s = Timed::new(Topic::Run);
+        let s = Timed::new(Topic::Run, false);
         for depth in [0, 1] {
             let fields = [("depth", Val::Int(depth))];
             s.emit(&Event {
@@ -351,7 +451,7 @@ mod tests {
 
     #[test]
     fn own_time_leaves_out_the_queries_computed_inside() {
-        let s = Timed::new(Topic::Query);
+        let s = Timed::new(Topic::Query, false);
         ev(&s, "outer", "a", false);
         s.scope(true);
         std::thread::sleep(std::time::Duration::from_millis(2));

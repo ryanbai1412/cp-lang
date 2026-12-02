@@ -337,7 +337,10 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   `perf FILE --run [--input F]`, `cpl-perf/1` rows under stage `run`, one per fn, which
   `perf --diff REV --run` compares too). Answers
   "why is this program slower than the C++ I would write".
-- **Memory:** peak RSS per stage, instance counts and emitted size, as `loopbench` rows.
+- **Memory:** peak RSS per stage, instance counts and emitted size (landed in `perf FILE`: its
+  `cpl-end/1` record carries `peak_kb`, `insts`, `widest`, `fns` and `cpp_bytes`, the C++ emission
+  is the `emit` stage's `cpp` row, and `--mem` charges each row `grew_kb`, how far the process's
+  peak rose while its own code ran).
 - **Regressions:** `loopbench` rows carry identity (3); a row past its budget names the first
   query or fn whose cost grew.
 

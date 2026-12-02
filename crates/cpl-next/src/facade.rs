@@ -143,6 +143,15 @@ pub enum Verdict {
 /// A checked and built program: what it runs and what it prints as C++.
 pub struct Program(pub(crate) Compiled);
 
+/// What a program grew into: its instances, the most of any one generic item, and the fns the
+/// engine and the C++ run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grown {
+    pub insts: usize,
+    pub widest: usize,
+    pub fns: usize,
+}
+
 impl Program {
     /// Runs on the engine, on the calling thread.
     pub fn run(&self, input: &str) -> Outcome {
@@ -178,17 +187,24 @@ impl Program {
         self.0.cpp()
     }
 
-    /// What the program grew into, `NAME<TAB>N` a line (check counter.instances): its
-    /// instances, the most of any one generic item, and the fns the engine and the C++ run.
-    pub fn counts(&self) -> String {
+    /// What the program grew into (check counter.instances).
+    pub fn grown(&self) -> Grown {
         let insts = &self.0.prog.insts;
         let mut per: HashMap<_, usize> = HashMap::new();
         insts
             .iter()
             .for_each(|f| *per.entry(&f.key).or_default() += 1);
-        let widest = per.values().max().copied().unwrap_or(0);
-        let (n, fns) = (insts.len(), self.0.opt.len());
-        format!("insts\t{n}\nwidest\t{widest}\nfns\t{fns}\n")
+        Grown {
+            insts: insts.len(),
+            widest: per.values().max().copied().unwrap_or(0),
+            fns: self.0.opt.len(),
+        }
+    }
+
+    /// [`Program::grown`] as `NAME<TAB>N` lines.
+    pub fn counts(&self) -> String {
+        let Grown { insts, widest, fns } = self.grown();
+        format!("insts\t{insts}\nwidest\t{widest}\nfns\t{fns}\n")
     }
 
     /// Everything that decides how the program runs, as text (`Compiled::emitted`).
