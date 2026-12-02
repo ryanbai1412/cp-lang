@@ -1212,7 +1212,7 @@ pub struct Rope<D, T: Clone>:
 ///
 /// Tags come from an `Action<T, F>` whose `apply(f, x, span)` acts on each element independently
 /// (it is a homomorphism of the fold, as every `Action` is), so a tag and a reversal commute.
-pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T):
+pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T):
     lc: List<0..=2_147_483_647>
     rc: List<0..=2_147_483_647>
     pri: List<0..=2_147_483_647>
@@ -1242,7 +1242,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
     /// example: `SeqFold<Int>(+).total == 0`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3], mirror: x => x); s.reverse(0..2); s.items.collect() == [2, 1, 3] and s.fold(0..1) == 2`
     /// example: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`
-    pub fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), var act: ?Action<T, F> = None, var mirror: ?(T -> T) = None, var lift: E -> T = x => x) -> SeqFold<T, F, E>:
+    pub fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), var act: ?Action<T, F> = None, var mirror: ?(T -> T) = None, var lift: E -> T = x => x) -> SeqFold<T, F, E> where E: Clone:
         var s = SeqFold<T, F, E>.blank(Monoid<T>.of(op), act, mirror, lift)
         s.root = s.build(xs)
         s
@@ -1287,7 +1287,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
     /// cost: \(O(\log n)\) expected
     /// traps: never
     /// example: `var s = SeqFold<Int>(max); s.push(3); s.push(7); s.total == 7`
-    pub fn push(mut self, x: E):
+    pub fn push(mut self, var x: E):
         root = self.join(root, self.leaf(x))
 
     /// Insert `x` so that it becomes the element at position `pos`; `pos == len` appends.
@@ -1295,7 +1295,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos > len`
     /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "c"]); s.insert_at(1, "b"); s.total == "abc"`
-    pub fn insert_at(mut self, pos: 0.., x: E):
+    pub fn insert_at(mut self, pos: 0.., var x: E):
         assert 0 <= pos <= self.len, "`insert_at` position out of range"
         let (a, b) = self.cut(root, pos)
         root = self.join(self.join(a, self.leaf(x)), b)
@@ -1307,7 +1307,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); s.insert_many(1, List<Int>()); s.items.collect() == [1, 2]`
     /// traps: when `pos < 0` or `pos > len`
     /// example: `var s = SeqFold<Int>(+, [1, 2]); s.insert_many(1, [7, 8, 9]); s.items.collect() == [1, 7, 8, 9, 2] and s.fold(1..4) == 24`
-    pub fn insert_many<S: Seq<E>>(mut self, pos: 0.., xs: S):
+    pub fn insert_many<S: Seq<E>>(mut self, pos: 0.., xs: S) where E: Clone:
         assert 0 <= pos <= self.len, "`insert_many` position out of range"
         let (a, b) = self.cut(root, pos)
         root = self.join(self.join(a, self.build(xs)), b)
@@ -1336,7 +1336,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); let t = s.split_at(2); t.is_empty and s.len == 2`
     /// traps: when `k < 0` or `k > len`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3]); let t = s.split_at(1); s.items.collect() == [1] and t.items.collect() == [2, 3] and t.total == 5`
-    pub fn split_at(mut self, k: 0..) -> SeqFold<T, F, E>:
+    pub fn split_at(mut self, k: 0..) -> SeqFold<T, F, E> where E: Clone:
         assert 0 <= k <= self.len, "`split_at` position out of range"
         let (a, b) = self.cut(root, k)
         var xs: List<E> = []
@@ -1452,7 +1452,7 @@ pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, m
             if let f = own[u]: return a.apply(f, x, 1)
         x
 
-    fn blank(var m: Monoid<T>, var act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T) -> SeqFold<T, F, E> =
+    fn blank(var m: Monoid<T>, var act: ?Action<T, F>, var mirror: ?(T -> T), var lift: E -> T) -> SeqFold<T, F, E> =
         SeqFold<T, F, E>(m, act, mirror, lift, [0], [0], [0], [0], [], [None], [m.id], [m.id], [None], [false], 0, Rng(48), [])
 
     // A treap of `xs` in order, in O(len): a Cartesian-tree stack keeps the right spine, so each

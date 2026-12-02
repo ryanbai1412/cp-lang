@@ -1742,7 +1742,7 @@ pub struct MergeTrees<D, Z: Add + Mul + Clone>:
         _nodes[u].tag *= k
 
     fn down(mut self, u: Int) where Z: One:
-        let k = _nodes[u].tag
+        let k = _nodes[u].tag.clone()
         self.scale_node(_nodes[u].l, k)
         self.scale_node(_nodes[u].r, k)
         _nodes[u].tag = Z.one
@@ -1758,7 +1758,7 @@ pub struct MergeTrees<D, Z: Add + Mul + Clone>:
         (_nodes[c].l, _nodes[c].r) = if k < (lo + hi) / 2: (w, 0) else: (0, w)
         _nodes[c].tag = Z.one
 
-    fn put(mut self, u: Int, lo: Int, hi: Int, k: Int, v: Z) -> Int where Z: One:
+    fn put(mut self, u: Int, lo: Int, hi: Int, k: Int, var v: Z) -> Int where Z: One:
         if u == 0: return self.chain(k, v)
         if lo + 1 == hi:
             _nodes[u].sm = v
@@ -1845,7 +1845,7 @@ pub struct MergeTrees<D, Z: Add + Mul + Clone>:
     /// cost: \(O(\log \lvert D \rvert)\) time and new nodes
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.total(t) == 7`
-    pub fn set(mut self, mut t: MergeTree<D>, x: D, v: Z) where Z: One:
+    pub fn set(mut self, mut t: MergeTree<D>, x: D, var v: Z) where Z: One:
         t.root = self.put(t.root, 0, D.count, x.ord, v)
 
     /// The sum of `t` over the positions in `r`.

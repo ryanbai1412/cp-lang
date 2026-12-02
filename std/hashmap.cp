@@ -432,7 +432,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
     /// traps: never (overflow wraps in release, traps in debug)
     /// example: `Counter.of([1, 1, 2]).total() == 3`
     pub fn total(self) -> V where V: Zero:
-        let t = V.zero + sum(v for (_, v) in m.items)
+        let t = V.zero + sum(v.clone() for (_, v) in m.items)
         t
 
     /// Top `k` entries sorted by descending value.
@@ -447,7 +447,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
     /// example: `Counter.of([3, 1, 3, 2, 1, 3]).most_common(2) == [(3, 3), (1, 2)]`
     /// example: `Counter.of(['b', 'a']).most_common(5) == [('a', 1), ('b', 1)]`
     pub fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord, V: Clone:
-        var es: List<(K, V)> = [(k, v) for (k, v) in m.items]
+        var es: List<(K, V)> = [(k.clone(), v.clone()) for (k, v) in m.items]
         es = es.sorted(by: e => e.0)
         es = es.sorted(by: e => desc(e.1))
         let out: List<(K, V)> = [es[i].clone() for i in 0..min(k, es.len)]
@@ -587,10 +587,10 @@ fn flat_map_shows_by_key():
 /// example: `[1, 1, 2].tally()[7] == 0`
 @lint(counter_by_map, from: "var m: Map<K, Int> = Map()\nfor x in self:\n    m[x] += 1", to: "let m = self.tally()", holes: "K")
 @lint(counter_by_map, from: "var m: HashMap<K, Int> = HashMap()\nfor x in self:\n    m[x] += 1", to: "let m = self.tally()", holes: "K")
-pub fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(self: S, by: T -> K = x => x) -> Counter<K, Int>:
+pub fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(self: S, by: T -> lends K = x => x) -> Counter<K, Int>:
     var out = Counter<K, Int>()
     for x in self:
-        out.add(by(x), 1)
+        out.add(by(x).clone(), 1)
     out
 
 /// `push(x)` adds 1 to `x`'s count and `pop(x)` takes 1 away, so `len` is the number of distinct
