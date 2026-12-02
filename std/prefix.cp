@@ -627,12 +627,12 @@ pub struct Diff<D: Ordered, T: Add + Sub + Zero>:
     /// order: keyed by `D`
     /// traps: never
     /// example: `domain D = 0..3; var d = Diff<D, Int>(); d.add(0..=1, 2); d.finish()[D(1)] == 2 and d.finish()[D(2)] == 0`
-    pub fn finish(self) -> [D]T:
+    pub fn finish(self) -> [D]T where T: Clone:
         var out: [D]T = T.zero
         var cur = T.zero
         for i in D:
             cur = cur + d[i.l]
-            out[i] = cur
+            out[i] = cur.clone()
         out
 
 /// The 2-D difference array `Diff<R, C, T>`: \(O(1)\) rectangle `add`, \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.
