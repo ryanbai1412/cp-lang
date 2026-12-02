@@ -17056,13 +17056,16 @@ std-seq/step-at-off-stride-traps.cp	check	next	pass
 std-seq/step-at-off-stride-traps.cp	run	canonical	pass	
 std-seq/step-at-off-stride-traps.cp	run	cpp	pass	
 std-seq/step-at-off-stride-traps.cp	run	engine	pass	
-std-seq/step-at-off-stride-traps.cp	run	interp	wrong-trap	wanted R0101 on line 5, got: trap: R0401: line 5: assertion failed
+std-seq/step-at-off-stride-traps.cp	run	interp	pass	
 std-seq/step-at-reads-source-keys.cp	check	next	pass	
 std-seq/step-at-reads-source-keys.cp	run	canonical	pass	
 std-seq/step-at-reads-source-keys.cp	run	cpp	pass	
 std-seq/step-at-reads-source-keys.cp	run	engine	pass	
 std-seq/step-at-reads-source-keys.cp	run	interp	pass	
-std-seq/step-keys-at-the-edges.cp	check	next	wrong-reject	check: program:6:86: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
+std-seq/step-keys-at-the-edges.cp	check	next	pass	
+std-seq/step-keys-at-the-edges.cp	run	canonical	pass	
+std-seq/step-keys-at-the-edges.cp	run	engine	pass	
+std-seq/step-keys-at-the-edges.cp	run	interp	pass	
 std-seq/step-keys-on-a-domain.cp	check	next	pass	
 std-seq/step-keys-on-a-domain.cp	run	canonical	pass	
 std-seq/step-keys-on-a-domain.cp	run	engine	pass	
@@ -17084,7 +17087,10 @@ std-seq/step-past-the-end-and-of-empty.cp	run	canonical	pass
 std-seq/step-past-the-end-and-of-empty.cp	run	cpp	pass	
 std-seq/step-past-the-end-and-of-empty.cp	run	engine	pass	
 std-seq/step-past-the-end-and-of-empty.cp	run	interp	pass	
-std-seq/step-read-past-the-last-stride-traps.cp	check	next	wrong-reject	check: program:6:7: E0305: `Stepped<List<Int>, Int>` is not indexed: it has no `Indexed` impl
+std-seq/step-read-past-the-last-stride-traps.cp	check	next	pass	
+std-seq/step-read-past-the-last-stride-traps.cp	run	canonical	pass	
+std-seq/step-read-past-the-last-stride-traps.cp	run	engine	pass	
+std-seq/step-read-past-the-last-stride-traps.cp	run	interp	pass	
 std-seq/step-view-len-and-nth.cp	check	next	pass	
 std-seq/step-view-len-and-nth.cp	run	canonical	pass	
 std-seq/step-view-len-and-nth.cp	run	cpp	pass	
@@ -17128,7 +17134,10 @@ std-seq/swap-at-same-key.cp	check	next	pass
 std-seq/swap-at-same-key.cp	run	canonical	pass	
 std-seq/swap-at-same-key.cp	run	engine	pass	
 std-seq/swap-at-same-key.cp	run	interp	pass	
-std-seq/take-drop-drop-last-clamped.cp	check	next	wrong-reject	check: program:7:58: E0606: `Gen<Int>` does not implement `Indexed`
+std-seq/take-drop-drop-last-clamped.cp	check	next	pass	
+std-seq/take-drop-drop-last-clamped.cp	run	canonical	pass	
+std-seq/take-drop-drop-last-clamped.cp	run	engine	pass	
+std-seq/take-drop-drop-last-clamped.cp	run	interp	pass	
 std-seq/take-last-k.cp	check	next	pass	
 std-seq/take-last-k.cp	run	canonical	pass	
 std-seq/take-last-k.cp	run	cpp	pass	
@@ -18125,7 +18134,10 @@ std-window/window-expire-unkeyed-traps.cp	run	canonical	pass
 std-window/window-expire-unkeyed-traps.cp	run	cpp	pass	
 std-window/window-expire-unkeyed-traps.cp	run	engine	pass	
 std-window/window-expire-unkeyed-traps.cp	run	interp	pass	
-std-window/window-fold-picks-op-strategy.cp	check	next	wrong-reject	check: program:6:7: E0606: `Gen<Int>` does not implement `Indexed`
+std-window/window-fold-picks-op-strategy.cp	check	next	pass	
+std-window/window-fold-picks-op-strategy.cp	run	canonical	pass	
+std-window/window-fold-picks-op-strategy.cp	run	engine	pass	
+std-window/window-fold-picks-op-strategy.cp	run	interp	pass	
 std-window/window-min-after-pop.cp	check	next	pass	
 std-window/window-min-after-pop.cp	run	canonical	pass	
 std-window/window-min-after-pop.cp	run	cpp	pass	

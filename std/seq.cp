@@ -1686,6 +1686,23 @@ pub trait Seq<T>:
 @role(recipe) pub struct Gen<T>:
     run: () -> ()
 
+    /// \(O(1)\) per step. The first `k` values a walk yields, as a walk that stops pulling after
+    /// them (R07.7.3).
+    pub fn take(self, k: Len) -> yields T:
+        var left = k
+        if left <= 0: return
+        for x in self:
+            yield x
+            left -= 1
+            if left == 0: return
+
+    /// \(O(1)\) per step. What a walk yields after its first `k` values (R07.7.3).
+    pub fn drop(self, k: Len) -> yields T:
+        var left = k
+        for x in self:
+            if left > 0: left -= 1
+            else: yield x
+
 impl Seq<T> for Gen<T>:
     fn iter(self) -> yields lends T:
         for x in self: yield x
@@ -2476,7 +2493,7 @@ pub struct Stepped<S: Positional<T>, T>(pub src: S, pub k: Int, pub from: Int = 
     /// traps: unless `i` is a key the stride visits (`first`, `first + k`, ...), naming them
     /// example: `[10, 20, 30, 40, 50].step(2).at(4) == 50`
     pub fn at<K>(self, i: K) -> lends T where S: Indexed<K, T>:
-        assert i in self.keys
+        check_key(i in self.keys)
         src.at(i)
 
     /// \(O(1)\). The source keys the walk visits: `i in a.step(2).keys` tests the stride.
@@ -4754,6 +4771,10 @@ impl Show for Rect<R, C, T: Show>:
 impl<S: Positional<T>, T> Seq<T> for Stepped<S, T>:
     fn iter(self) -> yields lends T:
         for j in 0..self.len: yield self.nth(j)
+
+/// `s.step(k)[i]` reads source key `i`, which must be on the stride (R04a.9.3).
+impl<S: Indexed<K, T>, K, T> IndexGet<K, T> for Stepped<S, T>:
+    fn at(self, k: K) -> lends T = self.at(k)
 
 impl<S: Positional<T>, T> Bidir<T> for Stepped<S, T>:
     fn iter_rev(self) -> yields lends T:

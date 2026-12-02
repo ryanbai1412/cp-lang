@@ -2732,10 +2732,12 @@ std-seq/split-on-separator-predicate.cp	72	2	72
 std-seq/std-containers-walk-through-seq.cp	101	4	101
 std-seq/step-at-off-stride-traps.cp	44	2	44
 std-seq/step-at-reads-source-keys.cp	71	3	71
+std-seq/step-keys-at-the-edges.cp	72	7	72
 std-seq/step-keys-on-a-domain.cp	56	4	56
 std-seq/step-keys-past-the-end.cp	55	4	55
 std-seq/step-keys-test-the-stride.cp	57	5	57
 std-seq/step-past-the-end-and-of-empty.cp	48	5	48
+std-seq/step-read-past-the-last-stride-traps.cp	45	2	45
 std-seq/step-view-len-and-nth.cp	45	3	45
 std-seq/step-view-reverses.cp	50	2	50
 std-seq/step-views-keep-element-type.cp	89	3	89
@@ -2745,6 +2747,7 @@ std-seq/sum-of-has-the-mapped-type.cp	57	3	57
 std-seq/sum-of-rev-piece.cp	68	2	68
 std-seq/swap-at-list-in-place.cp	39	2	39
 std-seq/swap-at-same-key.cp	39	2	39
+std-seq/take-drop-drop-last-clamped.cp	65	4	65
 std-seq/take-last-k.cp	66	2	66
 std-seq/take-last-past-len.cp	61	2	61
 std-seq/take_while-1.cp	44	2	44
@@ -2952,6 +2955,7 @@ std-window/undoing-no-push-keeps-state.cp	56	5	56
 std-window/undoing-push-pop-dsu.cp	97	5	97
 std-window/window-expire-by-place.cp	79	2	79
 std-window/window-expire-unkeyed-traps.cp	30	2	30
+std-window/window-fold-picks-op-strategy.cp	108	3	108
 std-window/window-min-after-pop.cp	58	2	58
 std-window/window-pop-checks-front.cp	56	2	56
 std-window/window-pop-empty-traps.cp	54	2	54
