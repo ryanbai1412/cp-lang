@@ -88,6 +88,15 @@ impl Ordered for Int:
     @get fn next(self, k: Int = 1) -> ?Int = Some(self + k)
     @get fn prev(self, k: Int = 1) -> ?Int = Some(self - k)
 
+/// `Char` is a domain of its 128 codes, so an alphabet needs no declared range: `Trie<Char>`,
+/// `[Char]Int`. Like any `Index` type it has no order of its own; `'a'..='z'` has one.
+impl Index for Char:
+    @get fn count() -> Int = 128
+    @get fn ord(self) -> Int = Int(self)
+    fn nth(k: Int) -> Char = Char(k)
+
+impl Finite for Char
+
 /// A range type is a domain of its own positions, not `Int`'s: `(1..=3).at(9)` is `None`.
 impl Domain for _..=_
 

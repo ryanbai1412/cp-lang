@@ -111,7 +111,9 @@ and `.before`. Every core domain (a count, a range, a `Char` range, an enum,
 `Int`, cuts, and a tuple or record of ordered domains) is `Ordered`; a type
 that implements `Index` is only a `Domain`, so it never gets an order it does
 not have. A generic body that steps bounds `D: Ordered`: under `D: Domain`,
-`d.next` is E0203 and the message names `Ordered`. (R04.2.31)
+`d.next` is E0203 and the message names `Ordered`. `Char` implements `Index`
+in std, its 128 codes its positions, so `Trie<Char>` and `[Char]Int` need no
+declared alphabet (decision 781). (R04.2.31)
 
 `domain V = e` counts its positions from `e`: an `Int` count, a range of
 `Int`s, a list, array or string (one position per element), a struct that

@@ -10581,3 +10581,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** R05.10.10 (C2: only a struct's own methods write its `@cache` field) is error E0610, emitted by the checker on every write path; lint L0609 and its `spec/checker-lints` entry are gone.
 - **Why.** C2 is one of the rules that make `@cache` memory-safe, and the spec lists it as checked by the compiler; a warn-level lint the contestant may ignore can't carry that.
 - **Reverse.** Renumber back to L0609 and restore `spec/checker-lints/cache_field_written_outside`.
+
+## 781. `Char` is an `Index` domain of its 128 codes (stdlib, 2026-12-02)
+
+- **Decision.** std implements `Index` (so `Domain`) and `Finite` for `Char`: `Char.count` is 128, `c.ord` is its code, `Char.nth(k)` the char with code `k`. It is not `Ordered`.
+- **Why.** std's alphabet structures (`Trie<A>`, `AhoCorasick<A>`, `PalindromicTree<A>`) and their docs take `Char` as the alphabet, and a `Char` already traps outside `0..=127`; without the impl `Trie<Char>` checked and then failed at link.
+- **Reverse.** Delete the impl; alphabets become declared ranges (`domain L = 'a'..='z'`).

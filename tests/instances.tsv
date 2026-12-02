@@ -343,6 +343,7 @@ core-03/window-plus-over-ranged-is-int.cp	55	3	55
 core-04/a-domain-counts-a-list-of-elements.cp	33	2	33
 core-04/a-part-or-a-built-value-returned.cp	37	2	37
 core-04/a1-walk-fold.cp	44	2	44
+core-04/a11-rebase-reads-from-zero.cp	50	2	50
 core-04/a2-compare-by-order.cp	53	1	53
 core-04/a4-zip-offsets.cp	49	2	49
 core-04/a7-consume-front.cp	61	2	61
@@ -2323,6 +2324,7 @@ std-models/sortedset.cp	254	7	254
 std-models/sparse.cp	162	4	162
 std-models/sparse2d.cp	125	4	125
 std-models/spec.cp	240	10	240
+std-models/strings-automata.cp	373	12	373
 std-models/strings-hash.cp	253	7	253
 std-models/subset.cp	125	4	125
 std-models/todo.cp	28	1	28
@@ -2671,7 +2673,9 @@ std-sparse/idempotent-sum-false.cp	45	2	45
 std-sparse/sparse-bodies.cp	108	6	108
 std-spec/guess-at-extends-a-recurrence.cp	82	5	82
 std-spec/law-checkers-name-the-first-witness.cp	59	7	59
+std-strings/aho-words-at-root-is-empty.cp	83	5	83
 std-strings/case-trim.cp	48	1	48
+std-strings/char-alphabet-domain.cp	72	4	72
 std-strings/char-tests-run-std-bodies.cp	56	5	56
 std-strings/chars.cp	60	7	60
 std-strings/common-prefix-len-of-rev.cp	39	1	39
@@ -2686,6 +2690,8 @@ std-strings/find-all-wildcard-yields-keys.cp	86	3	86
 std-strings/hash-token-is-a-std-impl-per-type.cp	50	7	50
 std-strings/is-palindrome-empty-and-one.cp	41	3	41
 std-strings/is-palindrome-trivial.cp	41	3	41
+std-strings/kmp-automaton-pattern-longer-than-text.cp	51	3	51
+std-strings/kmp-rolling-hash61-lcs-all.cp	194	9	194
 std-strings/lcs-all-no-words-is-zero.cp	94	7	94
 std-strings/lcs-all-one-word-is-its-length.cp	95	7	95
 std-strings/lcs-all-with-empty-string-is-zero.cp	95	7	95
@@ -2696,6 +2702,8 @@ std-strings/max-rotation-all-same.cp	48	1	48
 std-strings/overlap-full-and-none.cp	47	2	47
 std-strings/palindromes-empty-range-and-whole.cp	58	2	58
 std-strings/palindromes.cp	76	4	76
+std-strings/palindromic-tree-empty-root-lengths.cp	62	3	62
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	60	3	60
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	95	5	95
 std-strings/parse-int-bad-base-traps.cp	38	1	38
 std-strings/parse-int-signs-and-empty.cp	44	4	44
@@ -2723,8 +2731,15 @@ std-strings/split-trailing-and-leading.cp	56	2	56
 std-strings/split.cp	68	2	68
 std-strings/starts-ends-longer-pattern.cp	42	3	42
 std-strings/string-algorithms-over-domain-array.cp	116	5	116
+std-strings/suffix-automaton-kth-past-count-is-none.cp	92	5	92
+std-strings/suffix-automaton-kth-values.cp	99	5	99
+std-strings/suffix-automaton-root-shortest-and-first-pos.cp	71	4	71
+std-strings/suffix-automaton-topo-order-empty.cp	84	5	84
 std-strings/suffix-tree-edges-aa-and-distinct.cp	130	5	130
 std-strings/suffix-tree-edges-empty.cp	109	5	109
+std-strings/trie-count-prefix-empty.cp	53	3	53
+std-strings/trie-ends-at-duplicate-word.cp	53	3	53
+std-strings/trie-nodes-size-a-per-node-table.cp	71	5	71
 std-subset/empty-subset-is-named.cp	42	2	42
 std-subset/enum-subsets-is-a-domain.cp	49	2	49
 std-subset/enum-subsets-walk-in-mask-order.cp	50	2	50

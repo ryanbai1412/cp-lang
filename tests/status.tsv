@@ -1854,7 +1854,10 @@ core-04/a1-walk-fold.cp	run	canonical	pass
 core-04/a1-walk-fold.cp	run	cpp	pass	
 core-04/a1-walk-fold.cp	run	engine	pass	
 core-04/a1-walk-fold.cp	run	interp	pass	
-core-04/a11-rebase-reads-from-zero.cp	check	next	wrong-reject	own: program:5:7: E0602: `s` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-04/a11-rebase-reads-from-zero.cp	check	next	pass	
+core-04/a11-rebase-reads-from-zero.cp	run	canonical	pass	
+core-04/a11-rebase-reads-from-zero.cp	run	engine	pass	
+core-04/a11-rebase-reads-from-zero.cp	run	interp	pass	
 core-04/a2-compare-by-order.cp	check	next	pass	
 core-04/a2-compare-by-order.cp	run	canonical	pass	
 core-04/a2-compare-by-order.cp	run	cpp	pass	
@@ -15199,7 +15202,10 @@ std-models/spec.cp	check	next	pass
 std-models/spec.cp	run	canonical	pass	
 std-models/spec.cp	run	engine	pass	
 std-models/spec.cp	run	interp	pass	
-std-models/strings-automata.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-models/strings-automata.cp	check	next	pass	
+std-models/strings-automata.cp	run	canonical	pass	
+std-models/strings-automata.cp	run	engine	pass	
+std-models/strings-automata.cp	run	interp	pass	
 std-models/strings-hash.cp	check	next	pass	
 std-models/strings-hash.cp	run	canonical	pass	
 std-models/strings-hash.cp	run	cpp	pass	
@@ -16969,14 +16975,20 @@ std-spec/law-checkers-name-the-first-witness.cp	run	canonical	pass
 std-spec/law-checkers-name-the-first-witness.cp	run	cpp	pass	
 std-spec/law-checkers-name-the-first-witness.cp	run	engine	pass	
 std-spec/law-checkers-name-the-first-witness.cp	run	interp	pass	
-std-strings/aho-words-at-root-is-empty.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/aho-words-at-root-is-empty.cp	check	next	pass	
+std-strings/aho-words-at-root-is-empty.cp	run	canonical	pass	
+std-strings/aho-words-at-root-is-empty.cp	run	engine	pass	
+std-strings/aho-words-at-root-is-empty.cp	run	interp	pass	
 std-strings/automata.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Int`, found `Char`
 std-strings/case-trim.cp	check	next	pass	
 std-strings/case-trim.cp	run	canonical	pass	
 std-strings/case-trim.cp	run	cpp	pass	
 std-strings/case-trim.cp	run	engine	pass	
 std-strings/case-trim.cp	run	interp	pass	
-std-strings/char-alphabet-domain.cp	check	next	wrong-reject	check: program:5:7: E0201: no `Char` in scope, and not in the stdlib (yet)
+std-strings/char-alphabet-domain.cp	check	next	pass	
+std-strings/char-alphabet-domain.cp	run	canonical	pass	
+std-strings/char-alphabet-domain.cp	run	engine	pass	
+std-strings/char-alphabet-domain.cp	run	interp	pass	
 std-strings/char-tests-run-std-bodies.cp	check	next	pass	
 std-strings/char-tests-run-std-bodies.cp	run	canonical	pass	
 std-strings/char-tests-run-std-bodies.cp	run	cpp	pass	
@@ -17048,8 +17060,14 @@ std-strings/is-palindrome-trivial.cp	run	cpp	pass
 std-strings/is-palindrome-trivial.cp	run	engine	pass	
 std-strings/is-palindrome-trivial.cp	run	interp	pass	
 std-strings/join-replace.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/kmp-automaton-pattern-longer-than-text.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/kmp-rolling-hash61-lcs-all.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/kmp-automaton-pattern-longer-than-text.cp	check	next	pass	
+std-strings/kmp-automaton-pattern-longer-than-text.cp	run	canonical	pass	
+std-strings/kmp-automaton-pattern-longer-than-text.cp	run	engine	pass	
+std-strings/kmp-automaton-pattern-longer-than-text.cp	run	interp	pass	
+std-strings/kmp-rolling-hash61-lcs-all.cp	check	next	pass	
+std-strings/kmp-rolling-hash61-lcs-all.cp	run	canonical	pass	
+std-strings/kmp-rolling-hash61-lcs-all.cp	run	engine	pass	
+std-strings/kmp-rolling-hash61-lcs-all.cp	run	interp	pass	
 std-strings/lcs-all-no-words-is-zero.cp	check	next	pass	
 std-strings/lcs-all-no-words-is-zero.cp	run	canonical	pass	
 std-strings/lcs-all-no-words-is-zero.cp	run	engine	pass	
@@ -17099,8 +17117,14 @@ std-strings/palindromes.cp	run	canonical	pass
 std-strings/palindromes.cp	run	cpp	pass	
 std-strings/palindromes.cp	run	engine	pass	
 std-strings/palindromes.cp	run	interp	pass	
-std-strings/palindromic-tree-empty-root-lengths.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/palindromic-tree-empty-root-lengths.cp	check	next	pass	
+std-strings/palindromic-tree-empty-root-lengths.cp	run	canonical	pass	
+std-strings/palindromic-tree-empty-root-lengths.cp	run	engine	pass	
+std-strings/palindromic-tree-empty-root-lengths.cp	run	interp	pass	
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	pass	
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	run	canonical	pass	
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	run	engine	pass	
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	run	interp	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	check	next	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	canonical	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	cpp	pass	
@@ -17238,10 +17262,22 @@ std-strings/suffix-array-keeps-elements.cp	check	next	unbuilt	link: slice: `Doma
 std-strings/suffix-array-rank-range-find-count.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
-std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/suffix-automaton-kth-values.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/suffix-automaton-root-shortest-and-first-pos.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/suffix-automaton-topo-order-empty.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	pass	
+std-strings/suffix-automaton-kth-past-count-is-none.cp	run	canonical	pass	
+std-strings/suffix-automaton-kth-past-count-is-none.cp	run	engine	pass	
+std-strings/suffix-automaton-kth-past-count-is-none.cp	run	interp	pass	
+std-strings/suffix-automaton-kth-values.cp	check	next	pass	
+std-strings/suffix-automaton-kth-values.cp	run	canonical	pass	
+std-strings/suffix-automaton-kth-values.cp	run	engine	pass	
+std-strings/suffix-automaton-kth-values.cp	run	interp	pass	
+std-strings/suffix-automaton-root-shortest-and-first-pos.cp	check	next	pass	
+std-strings/suffix-automaton-root-shortest-and-first-pos.cp	run	canonical	pass	
+std-strings/suffix-automaton-root-shortest-and-first-pos.cp	run	engine	pass	
+std-strings/suffix-automaton-root-shortest-and-first-pos.cp	run	interp	pass	
+std-strings/suffix-automaton-topo-order-empty.cp	check	next	pass	
+std-strings/suffix-automaton-topo-order-empty.cp	run	canonical	pass	
+std-strings/suffix-automaton-topo-order-empty.cp	run	engine	pass	
+std-strings/suffix-automaton-topo-order-empty.cp	run	interp	pass	
 std-strings/suffix-tree-edges-aa-and-distinct.cp	check	next	pass	
 std-strings/suffix-tree-edges-aa-and-distinct.cp	run	canonical	pass	
 std-strings/suffix-tree-edges-aa-and-distinct.cp	run	engine	pass	
@@ -17251,9 +17287,18 @@ std-strings/suffix-tree-edges-empty.cp	run	canonical	pass
 std-strings/suffix-tree-edges-empty.cp	run	cpp	pass	
 std-strings/suffix-tree-edges-empty.cp	run	engine	pass	
 std-strings/suffix-tree-edges-empty.cp	run	interp	pass	
-std-strings/trie-count-prefix-empty.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/trie-ends-at-duplicate-word.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/trie-nodes-size-a-per-node-table.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/trie-count-prefix-empty.cp	check	next	pass	
+std-strings/trie-count-prefix-empty.cp	run	canonical	pass	
+std-strings/trie-count-prefix-empty.cp	run	engine	pass	
+std-strings/trie-count-prefix-empty.cp	run	interp	pass	
+std-strings/trie-ends-at-duplicate-word.cp	check	next	pass	
+std-strings/trie-ends-at-duplicate-word.cp	run	canonical	pass	
+std-strings/trie-ends-at-duplicate-word.cp	run	engine	pass	
+std-strings/trie-ends-at-duplicate-word.cp	run	interp	pass	
+std-strings/trie-nodes-size-a-per-node-table.cp	check	next	pass	
+std-strings/trie-nodes-size-a-per-node-table.cp	run	canonical	pass	
+std-strings/trie-nodes-size-a-per-node-table.cp	run	engine	pass	
+std-strings/trie-nodes-size-a-per-node-table.cp	run	interp	pass	
 std-strings/z-and-prefix-function-keep-generic-keys.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/z-function-single-and-uniform.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/z-prefix-matches-max-rotation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
