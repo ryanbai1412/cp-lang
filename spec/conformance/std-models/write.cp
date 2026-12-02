@@ -49,7 +49,7 @@ var text = ""
 for _ in 0..n:
     let kind = draw(mut s, 0, 7)
     let has_sep = draw(mut s, 0, 1) == 1
-    let sep = [", ", "", "-", "\n"][draw(mut s, 0, 3)]
+    let sep = [", ", "", "-", "\n"][draw(mut s, 0, 3)].clone()
     let gap = if has_sep: sep.clone() else: " "
     let x = big(mut s)
     let y = big(mut s)

@@ -552,11 +552,12 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         id
 
     fn build_list(mut self, vals: List<T>, nl: Int, nr: Int) -> Int:
-        if nr - nl == 1: return self.push_node(0, 0, vals[nl], act.id)
+        if nr - nl == 1: return self.push_node(0, 0, vals[nl].clone(), act.id.clone())
         let mid = (nl + nr) / 2
         let lc = self.build_list(vals, nl, mid)
         let rc = self.build_list(vals, mid, nr)
-        self.push_node(lc, rc, act.over.op(val[lc], val[rc]), act.id)
+        let v = act.over.op(val[lc], val[rc])
+        self.push_node(lc, rc, v, act.id.clone())
 
     fn tagged(mut self, u: Int, span: Int, f: F) -> Int:
         self.push_node(left[u], right[u], act.apply(f, val[u], span), act.compose(f, tag[u]))
@@ -567,7 +568,8 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         let mid = (nl + nr) / 2
         let lc = self.apply_rec(self.tagged(left[u], mid - nl, tag[u]), nl, mid, ql, qr, f)
         let rc = self.apply_rec(self.tagged(right[u], nr - mid, tag[u]), mid, nr, ql, qr, f)
-        self.push_node(lc, rc, act.over.op(val[lc], val[rc]), act.id)
+        let v = act.over.op(val[lc], val[rc])
+        self.push_node(lc, rc, v, act.id.clone())
 
     fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, var x: T) -> Int:
         if nr - nl == 1: return self.push_node(0, 0, x, act.id)
@@ -576,7 +578,8 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         var rc = self.tagged(right[u], nr - mid, tag[u])
         if idx < mid: lc = self.set_rec(lc, nl, mid, idx, x)
         else: rc = self.set_rec(rc, mid, nr, idx, x)
-        self.push_node(lc, rc, act.over.op(val[lc], val[rc]), act.id)
+        let v = act.over.op(val[lc], val[rc])
+        self.push_node(lc, rc, v, act.id.clone())
 
     // `acc` holds the tags of the ancestors of `u`, which are newer than every tag below them.
     fn fold_rec(self, u: Int, nl: Int, nr: Int, ql: Int, qr: Int, acc: F) -> lends T:

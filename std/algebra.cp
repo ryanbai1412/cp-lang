@@ -42,7 +42,7 @@ pub struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> lends T = unr
     /// traps: when the monoid was made without `rev:`
     /// example: `Monoid<Int>.of(+).reversed(5) == 5`
     /// trap: `Monoid<Int>(0, +).reversed(5)`
-    pub fn reversed(self, x: T) -> lends T = rev(x)
+    pub fn reversed(self, x: T) -> lends(self, x) T = rev(x)
 
     /// `self` with the law `op(a, b) == op(b, a)` stated, so folds may reorder and lazy tags
     /// skip push-down; `cpl stress` samples the law like any other.

@@ -118,7 +118,7 @@ for k in 0..n:
                 if let v = best[i][e]:
                     if b == None or v < b!: b = Some(v)
             opt.push(b!)
-        let p = monge_path(nodes, cost)
+        let p = monge_path(nodes.clone(), cost)
         if p.val != opt[m - 1] or p.count < 0 or p.count >= m or best[m - 1][p.count] != Some(p.val):
             bad = "op {k}: monge_path = ({p.val}, {p.count}) want {opt[m - 1]}"
         let ps = monge_paths(nodes.clone(), cost)

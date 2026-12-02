@@ -136,7 +136,7 @@ for k in 0..n:
     elif op == 3:
         let dg = rng.int(0, 3)
         let co = [rng.int(-3, 3) for _ in 0..=dg]
-        let ys = if rng.chance(0.3): xs else: [(0..=dg).map(e => co[e] * x ** e).sum() for x in 0..m]
+        let ys = if rng.chance(0.3): xs.clone() else: [(0..=dg).map(e => co[e] * x ** e).sum() for x in 0..m]
         let df = [ys[i + 1] - ys[i] for i in 0..ys.len - 1]
         if differences(ys) != df: bad = "op {k}: differences({ys}) = {differences(ys)}"
         let nw = newton(ys)

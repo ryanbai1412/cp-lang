@@ -1381,13 +1381,13 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); s.fold(1..1) == 0`
     /// traps: when a non-empty `r` reaches outside `0..len`
     /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.fold(1..3) == "bc"`
-    pub fn fold(mut self, r: Range<Int>) -> T:
+    pub fn fold(mut self, r: Range<Int>) -> T where T: Clone:
         let (lo, hi) = (Int(r.start), Int(r.start) + r.len)
-        if lo == hi: return m.id
+        if lo == hi: return m.id.clone()
         assert 0 <= lo <= hi <= self.len, "`fold` out of range"
         let (a, bc) = self.cut(root, lo)
         let (b, c) = self.cut(bc, hi - lo)
-        let out = fwd[b]
+        let out = fwd[b].clone()
         root = self.join(self.join(a, b), c)
         out
 
@@ -1537,7 +1537,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
             self.flip(lc[u])
             self.flip(rc[u])
             rev[u] = false
-        if let f = tag[u]:
+        if let f = tag[u].clone():
             self.put(lc[u], f)
             self.put(rc[u], f)
             tag[u] = None

@@ -34,3 +34,5 @@ impl Clone for Bool:
     fn clone(a) = a
 impl<D: Domain> Clone for D:
     fn clone(a) = a
+impl Clone for ():
+    fn clone(a) = a

@@ -14038,7 +14038,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
-std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1386:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1499:41: E0608: `y` is used here after it was moved
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -14854,7 +14854,7 @@ std-models/io.cp	check	next	pass
 std-models/io.cp	run	canonical	pass	
 std-models/io.cp	run	engine	pass	
 std-models/io.cp	run	interp	pass	
-std-models/jump-tree.cp	check	next	wrong-reject	check: program:69:14: E0606: `()` does not implement `Clone`
+std-models/jump-tree.cp	check	next	wrong-reject	check: program:25:10: E0606: `Slice<List<>>` does not implement `Add`
 std-models/kruskal-tree.cp	check	next	pass	
 std-models/kruskal-tree.cp	run	canonical	pass	
 std-models/kruskal-tree.cp	run	cpp	pass	
@@ -15295,9 +15295,9 @@ std-persistent/parena-handles-stay-valid.cp	run	canonical	pass
 std-persistent/parena-handles-stay-valid.cp	run	cpp	pass	
 std-persistent/parena-handles-stay-valid.cp	run	engine	pass	
 std-persistent/parena-handles-stay-valid.cp	run	interp	pass	
-std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: std.persistent:659:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a co
-std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: std.persistent:659:29: E0603: `fold` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a co
-std-persistent/persistent-walks-match-brute.cp	check	next	wrong-reject	own: std.persistent:345:38: E0603: `lw` would return `acc`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: program:17:52: E0608: `a3` is used here after it was moved
+std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: program:16:15: E0608: `a0` is used here after it was moved
+std-persistent/persistent-walks-match-brute.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
 std-persistent/pmultiset-fresh-per-test-case.cp	check	next	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	canonical	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	cpp	pass	
@@ -17262,7 +17262,7 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: std.tree:3808:9: E0603: `new` would return a value that borrows `val`, which is gone when it returns; return a `.clone()`
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: program:37:54: E0608: `w` is used here after it was moved
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -17340,7 +17340,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: std.tree:2478:9: E0608: `val` is used here after it was moved
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: program:107:30: E0608: `w` is used here after it was moved
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	

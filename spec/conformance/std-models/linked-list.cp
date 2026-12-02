@@ -29,7 +29,7 @@ for k in 0..n:
         if l.pop_front() != want: bad = "op {k}: pop_front"
     elif op == 4 or op == 5:
         let b = [rng.int(0, 99) for _ in 0..rng.int(0, 4)]
-        var o = if b.len == 1 and x % 2 == 0: LinkedList.of(b[0]) else: LinkedList.from_list(b)
+        var o = if b.len == 1 and x % 2 == 0: LinkedList.of(b[0]) else: LinkedList.from_list(b.clone())
         if op == 4:
             l.splice_back(mut o)
             a = a + b

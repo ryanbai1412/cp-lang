@@ -445,7 +445,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
         op: M,
         lift: (T, V, V) -> U = (x, c, p) => x,
         finish: (U, V) -> T,
-    ) -> [V]T:
+    ) -> [V]T where T: Clone:
         let mon = Monoid<U>.of(op)
         var dn: [V]?T = None
         for p in Pre.rev:
@@ -455,7 +455,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 let c = bfs[i]
                 acc = mon.op(acc, lift(dn[c]!, c, v))
             dn[v] = Some(finish(acc, v))
-        [V] v => dn[v]!
+        [V] v => dn[v]!.clone()
 
     /// [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over
     /// neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
@@ -492,7 +492,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
         op: M,
         lift: (T, V, V) -> U = (x, c, p) => x,
         finish: (U, V) -> T,
-    ) -> [V]T:
+    ) -> [V]T where T: Clone:
         let mon = Monoid<U>.of(op)
         var dn: [V]?T = None
         for p in Pre.rev:
@@ -523,7 +523,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
                 suf = mon.op(below, suf)
                 j -= 1
             dn[v] = Some(finish(pre[m], v))
-        [V] v => dn[v]!
+        [V] v => dn[v]!.clone()
 
     /// The isomorphism class of every subtree: `of[a] == of[b]` exactly when the subtrees of `a` and
     /// `b` are the same rooted tree up to reordering children.
@@ -1984,7 +1984,7 @@ pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
             while let y = stack.pop():
                 if let p = up[y]: dep[y] = dep[p] + 1
                 state[y] = 2
-        var jmp = [up]
+        var jmp = [up.clone()]
         var val = [e]
         var k = 1
         while (1 << k) <= V.count:
@@ -3533,7 +3533,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
             [None for _ in V],
             [None for _ in V],
             [None for _ in V],
-            [val[v] for v in V],
+            [val[v].clone() for v in V],
             [1 for _ in V],
             Map(),
             [],
@@ -3811,7 +3811,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
             [None for _ in V],
             [None for _ in V],
             [None for _ in V],
-            [val[v] for v in V],
+            [val[v].clone() for v in V],
             [1 for _ in V],
             [act.id for _ in V],
             Map(),
@@ -3886,7 +3886,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
         var tags: List<F> = [act.id for _ in 0..V.count]
         var stack: List<(Int, F)> = [(x, act.id) for x in 0..lc.len if pa[x] == None]
         while let (x, f) = stack.pop():
-            if x < V.count: tags[x] = f
+            if x < V.count: tags[x] = f.clone()
             let g = act.compose(f, lz[x])
             if let c = lc[x]: stack.push((c, g))
             if let c = rc[x]: stack.push((c, g))
@@ -4025,15 +4025,15 @@ pub struct KruskalTree<V, N, W: Ord>:
     /// order: keyed by `N`
     /// traps: never
     /// example: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); let c = kt.up(+, leaf: v => 1); c[kt.reach(2, 3)] == 2 and c[kt.leaf[0]] == 1`
-    pub fn up<T, M: FromOp<T>>(self, op: M, leaf: V -> T) -> [N]T:
+    pub fn up<T, M: FromOp<T>>(self, op: M, leaf: V -> T) -> [N]T where T: Clone:
         let m = Monoid<T>.of(op)
         var acc: [N]?T = None
         for v in V: acc[self.leaf[v]] = Some(leaf(v))
         for x in N:
             if let p = links.parent(x):
-                let c = acc[x]!
+                let c = acc[x]!.clone()
                 acc[p] = if let a = acc[p]: Some(m.op(a, c)) else: Some(c)
-        [N] x => acc[x]!
+        [N] x => acc[x]!.clone()
 
     /// The least possible largest edge weight on a path from `a` to `b`: the weight of their
     /// lowest common ancestor. `None` when they are not connected, and at `a == b`.
@@ -4060,7 +4060,7 @@ pub struct KruskalTree<V, N, W: Ord>:
 /// ties: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 1, v: 2, w: 1), (u: 0, v: 1, w: 1)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.tree.parent(kt.leaf[1]) == kt.tree.parent(kt.leaf[2])`
 /// traps: never
 /// example: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); N.count == 5 and kt.bottleneck(0, 2) == Some(5)`
-pub fn kruskal_tree<V, E, W: Ord, R: (u: V, v: V, ..)>(edges: [E]R, w: E -> W) -> (
+pub fn kruskal_tree<V, E, W: Ord + Clone, R: (u: V, v: V, ..)>(edges: [E]R, w: E -> W) -> (
     domain N,
     KruskalTree<V, N, W>,
 ):
@@ -4091,7 +4091,7 @@ pub fn kruskal_tree<V, E, W: Ord, R: (u: V, v: V, ..)>(edges: [E]R, w: E -> W) -
         N,
         KruskalTree<V, N, W>(
             [V] v => N.nth(v.ord),
-            [N] x => weight[x.ord],
+            [N] x => weight[x.ord].clone(),
             [N] x => key[x.ord],
             links,
         ),

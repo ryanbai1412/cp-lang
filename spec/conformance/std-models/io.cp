@@ -19,7 +19,7 @@ for k in 0..n:
     let ok = rng.chance(0.5)
     let (t, f) = words[rng.int(0, 2)]
     if yes(ok) != (if ok: "YES" else: "NO"): bad = "op {k}: yes"
-    elif yes(ok, answers: Some((t.clone(), f.clone()))) != (if ok: t else: f): bad = "op {k}: yes(answers: {t}/{f})"
+    elif yes(ok, answers: Some((t.clone(), f.clone()))) != (if ok: t.clone() else: f.clone()): bad = "op {k}: yes(answers: {t}/{f})"
     else:
         with io(answers: ("Yes", "No")):
             if yes(ok) != (if ok: "Yes" else: "No"): bad = "op {k}: yes under io(answers:)"
