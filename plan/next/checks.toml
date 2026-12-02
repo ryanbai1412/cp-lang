@@ -963,7 +963,10 @@ id = "signals.health"
 step = "p1.7"
 tier = "commit"
 oracle = "a planted flaky case lands in the flake ledger; a planted unexercised rule is listed"
-built = false
+# Built: cpl-cases health.rs a_planted_flaky_case_and_a_near_case_are_listed (flaky and margin
+# rows); unexercised rules are arch's rule-uncovered (xtask coverage.rs). Compiler-code
+# coverage (cargo llvm-cov in CI) is not built yet.
+built = true
 
 [[check]]
 id = "signals.diag-quality"

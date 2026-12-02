@@ -347,9 +347,15 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
 ## 7b. Suite health
 
 - Each result row records its time and its margin to the limit; a case near its limit is listed
-  before it flakes.
+  before it flakes (landed: `xtask health`, a `cpl-margin/1` record per case past half its
+  limit in the last run's `times.tsv`, slowest first, after the run's `cpl-id/1` and a
+  `cpl-stale/1` when another build made it).
 - A row whose verdict differs across reruns of the same identity goes to a flake ledger and
-  stops counting as a regression until fixed.
+  stops counting as a regression until fixed (landed: each run writes `flaky.jsonl`, a
+  `cpl-flaky/1` per kept verdict its audit rerun disagreed with (`how: audit`) and per listed
+  pass that timed out on a full machine and passed alone (`how: load`); `xtask health` lists
+  them and exits 1. It stops counting only through a `tests/debt.toml` row, the one escape from
+  a ratchet, so no second ledger can grow unreviewed).
 - Coverage: which spec rules (R-ids) and which compiler fns no case exercises, from case tags
   and `cargo llvm-cov` in CI.
 

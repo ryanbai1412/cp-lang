@@ -39,6 +39,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)
   cases --diff [--all] [--limit N]     the last run's worse rows grouped by cause (--causes lists them)
+  health [--limit N]                   the last case run's cases near their time limit and cases
+                                       whose verdict moved within one build, as JSON lines
   why CASE                             one case: its rows, causes and a rerun alone, as JSON
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   bench-loop                           the warm loop: rebuild, crate tests, hook, into
@@ -93,6 +95,20 @@ fn main() -> ExitCode {
         }
         Some("code") => Some(runbin::main(&root, &[&["code".to_string()], rest].concat())),
         Some("why") => Some(why::main(&root, rest)),
+        Some("health") => {
+            let mut cmd = vec![
+                "run",
+                "-q",
+                "-p",
+                "cpl-cases",
+                "--bin",
+                "cpl-cases",
+                "--",
+                "health",
+            ];
+            cmd.extend(rest.iter().map(String::as_str));
+            Some(status(&root, "cargo", &cmd))
+        }
         _ => None,
     };
     if let Some(code) = wrapped {

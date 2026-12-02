@@ -150,6 +150,11 @@ pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>
         if timed_out && passing.contains(&cases[*i].0) {
             let started = std::time::Instant::now();
             let rows = rows_within(&cases[*i].1, None);
+            if !rows.iter().any(|r| r.verdict == "timeout") {
+                let now = rows.iter().map(|r| r.verdict).collect::<Vec<_>>().join(",");
+                let line = crate::health::flaky(&cases[*i].0, "load", "timeout", &now);
+                LOAD_FLAKY.lock().unwrap().push(line);
+            }
             *v = (rows, v.1 + started.elapsed());
         }
     }
@@ -284,6 +289,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ("status.tsv", &status::render(&got)),
         ("queue.txt", &queue),
         ("id.txt", &crate::ident::line(&cfg().root, cfg().cxx)),
+        (crate::health::FLAKY, &flaky_lines()),
     ] {
         std::fs::write(found.join(name), text).unwrap();
     }
@@ -351,7 +357,8 @@ pub fn record(r: &Record) -> Result<(), String> {
             cache::dir().display()
         );
         off.extend(
-            (cache::MISMATCHED.lock().unwrap().iter()).map(|m| format!("cache-mismatch: {m}")),
+            (cache::MISMATCHED.lock().unwrap().iter())
+                .map(|(c, kept, ran)| format!("cache-mismatch: {c}: kept {kept} but ran {ran}")),
         );
     }
     if !cfg().cxx {
@@ -368,6 +375,18 @@ pub fn record(r: &Record) -> Result<(), String> {
         crate::counts::INSTANCES,
         off.join("\n")
     ))
+}
+
+/// The listed passes this run saw time out on a full machine and pass alone, as `cpl-flaky/1`.
+static LOAD_FLAKY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// This run's `cpl-flaky/1` records: load timeouts, then kept verdicts a rerun disagreed with.
+fn flaky_lines() -> String {
+    let load = LOAD_FLAKY.lock().unwrap().clone();
+    let audit = (cache::MISMATCHED.lock().unwrap().iter())
+        .map(|(c, kept, ran)| crate::health::flaky(c, "audit", kept, ran))
+        .collect::<Vec<_>>();
+    load.into_iter().chain(audit).map(|l| l + "\n").collect()
 }
 
 /// Budget of check bench.focused-front, per case on a full machine, in ms: run, and kept. A

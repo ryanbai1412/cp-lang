@@ -6,6 +6,7 @@
 //! cpl-cases diff [--all] [--limit N]
 //! cpl-cases causes
 //! cpl-cases why CASE --bin BIN
+//! cpl-cases health [--limit N]
 //! cpl-cases front FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
@@ -21,6 +22,8 @@
 //! `only/` when newer) got worse than `tests/status.tsv`, or with `--all` every failing row of
 //! `tests/status.tsv`, as `cpl-triage/1` JSON lines; it exits 1 when there is a row. `causes`
 //! lists the causes. `why` shows one case (`cpl_cases::why`); it exits 1 when a listed row fails.
+//! `health` reports whether the last run's signals hold (`cpl_cases::health`): cases near
+//! their time limit and cases whose verdict moved within one build; it exits 1 when one is flaky.
 //! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
 //! and max over all their cases and the slowest five (check bench.corpus-front).
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
@@ -43,6 +46,9 @@ fn main() -> ExitCode {
     }
     if std::env::args().nth(1).as_deref() == Some("diff") {
         return diff(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("health") {
+        return health(std::env::args().skip(2).collect());
     }
     if std::env::args().nth(1).as_deref() == Some("why") {
         return why(std::env::args().skip(2).collect());
@@ -124,6 +130,38 @@ fn why(args: Vec<String>) -> ExitCode {
             "{why}: pass a case id or a part only one id holds"
         )),
     }
+}
+
+/// `health [--limit N]`: the last run's near-limit and flaky cases (`cpl_cases::health`).
+fn health(args: Vec<String>) -> ExitCode {
+    use cpl_cases::health::{report, Run, FLAKY};
+    let rows = match args.iter().position(|a| a == "--limit") {
+        Some(i) => match args.get(i + 1).and_then(|n| n.parse().ok()) {
+            Some(n) => n,
+            None => return usage("--limit needs a number"),
+        },
+        None => 20,
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let last = ["target/cpl-next", "target/cpl-next/only"]
+        .map(|d| root.join(d))
+        .into_iter()
+        .filter_map(|d| Some((d.join("id.txt").metadata().ok()?.modified().ok()?, d)))
+        .max();
+    let Some((_, dir)) = last else {
+        return usage("no case run yet: run `cargo xtask cases` first");
+    };
+    let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap_or_default();
+    let (id, times, flaky) = (cpl_cases::ident::read(&dir), read("times.tsv"), read(FLAKY));
+    let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
+    let run = Run {
+        id: &id,
+        times: &times,
+        flaky: &flaky,
+    };
+    let out = report(&run, &now, run::LIMIT.as_millis() as u64, rows);
+    out.iter().for_each(|l| println!("{l}"));
+    ExitCode::from(u8::from(flaky.contains("cpl-flaky/1")))
 }
 
 /// `diff [--all] [--limit N]`: the rows to triage, grouped by cause.
@@ -306,7 +344,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]");
     ExitCode::from(2)
 }
 

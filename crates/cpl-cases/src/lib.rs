@@ -6,6 +6,7 @@ pub mod build_id;
 pub mod counts;
 pub mod determinism;
 pub mod header;
+pub mod health;
 pub mod ident;
 
 /// The crate whose binaries (`cpl-next`, `cpl-harness`) case runs drive and identify.

@@ -56,6 +56,12 @@ record per fn of the optimized program, most heap copies first: `copies` (deep c
 heap value), `moves`, `drops`, `bounds`, `checks`, `allocs` and `calls` left uninlined. A fn with
 a surprising copy is then `xtask dump FILE --item FN --stage optimized`.
 
+**Can the suite be trusted.** `cargo xtask health` reads the last case run: a `cpl-margin/1` per
+case past half its time limit (slowest first) and a `cpl-flaky/1` per case whose verdict moved
+within one build (`how: audit` a kept verdict rerun disagreed, `how: load` a pass that timed out
+under load); it exits 1 on a flaky case. Fix a flaky case's cause; only a `tests/debt.toml` row
+stops it counting as a regression.
+
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all
 it read. A key names its item by path and its other parts as fields,

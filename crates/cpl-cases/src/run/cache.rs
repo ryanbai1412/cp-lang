@@ -25,7 +25,8 @@ const CXX_ONLY: [&str; 1] = ["cpl-next-cpp"];
 pub static HITS: AtomicUsize = AtomicUsize::new(0);
 pub static RUNS: AtomicUsize = AtomicUsize::new(0);
 pub static AUDITED: AtomicUsize = AtomicUsize::new(0);
-pub static MISMATCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// Each case whose rerun disagreed with its kept verdicts: its path, the kept ones, the new ones.
+pub static MISMATCHED: Mutex<Vec<(String, String, String)>> = Mutex::new(Vec::new());
 
 /// The build this run's rows depend on: the harness's sources and std, without [`CXX_ONLY`]
 /// unless the run builds C++, and the runner's own sources, since they judge the rows.
@@ -68,11 +69,11 @@ pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
         let fresh = run();
         if fresh != kept.rows {
             let shown = |r: &[Said]| r.iter().map(|s| s.verdict).collect::<Vec<_>>().join(",");
-            MISMATCHED.lock().unwrap().push(format!(
-                "{}: kept {} but ran {}",
-                case.display(),
+            let at = case.strip_prefix(&cfg().root).unwrap_or(case);
+            MISMATCHED.lock().unwrap().push((
+                at.display().to_string(),
                 shown(&kept.rows),
-                shown(&fresh)
+                shown(&fresh),
             ));
         }
         return fresh;
