@@ -62,6 +62,9 @@ pub fn main(args: &[String]) {
                 for (q, k) in r.read.iter().take(if deps { READS } else { 0 }) {
                     println!("  reads {q}({})", k.text());
                 }
+                if deps && r.read.len() > READS {
+                    println!("  [+{} more reads]", r.read.len() - READS);
+                }
             }
         }
     }
@@ -69,7 +72,9 @@ pub fn main(args: &[String]) {
         (0, _) => {
             let some: Vec<String> = rows.iter().take(20).map(|r| r.key.text()).collect();
             format!(
-                "no key of `{name}` matches `{keys}`; some that do exist: {}",
+                "no key of `{name}` matches `{keys}`; {} of {} that do exist: {}",
+                some.len(),
+                rows.len(),
                 some.join(" | ")
             )
         }

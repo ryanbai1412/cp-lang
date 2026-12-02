@@ -124,9 +124,11 @@ fn end(out: &Out, matched: usize, glob: &str, by_stage: &[(String, Vec<Dumped>)]
             .collect();
         all.sort();
         all.dedup();
+        let n = all.len();
         let some: Vec<&str> = all.into_iter().take(20).collect();
         format!(
-            "no fn matches --item {glob}; some that exist: {}",
+            "no fn matches --item {glob}; {} of {n} that exist: {}",
+            some.len(),
             some.join(", ")
         )
     } else if out.dropped() > 0 {

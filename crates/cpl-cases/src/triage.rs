@@ -188,7 +188,7 @@ pub fn groups<'a>(rows: impl IntoIterator<Item = Changed<'a>>) -> Vec<Group<'a>>
 }
 
 /// The groups as `cpl-triage/1` JSON lines, at most `limit` of them, each with up to 3 sample
-/// rows and, when `changes`, how many rows went from each verdict to each; then `cpl-end/1`.
+/// rows (`sample_dropped` the rest) and, when `changes`, how many rows went from each verdict to each; then `cpl-end/1`.
 pub fn render(groups: &[Group], limit: usize, changes: bool) -> String {
     let (mut out, show) = (String::new(), changes);
     for g in groups.iter().take(limit) {
@@ -221,11 +221,12 @@ pub fn render(groups: &[Group], limit: usize, changes: bool) -> String {
         };
         let code = g.code.map_or("null".into(), quote);
         out += &format!(
-            "{{\"schema\":\"cpl-triage/1\",\"cause\":{cause},\"fix\":{fix},\"verdict\":{},\"code\":{code},\"rows\":{},\"changes\":{{{}}},\"sample\":[{}]}}\n",
+            "{{\"schema\":\"cpl-triage/1\",\"cause\":{cause},\"fix\":{fix},\"verdict\":{},\"code\":{code},\"rows\":{},\"changes\":{{{}}},\"sample\":[{}],\"sample_dropped\":{}}}\n",
             quote(g.verdict),
             g.rows.len(),
             changes.join(","),
-            sample.join(",")
+            sample.join(","),
+            g.rows.len() - sample.len()
         );
     }
     let rows: usize = groups.iter().map(|g| g.rows.len()).sum();
@@ -360,8 +361,8 @@ mod tests {
             now: &now,
             origin,
         }]);
-        assert!(
-            render(&g, 5, false).contains(r#""origin":"crates/cpl-next-check/src/call.rs:129""#)
-        );
+        let shown = render(&g, 5, false);
+        assert!(shown.contains(r#""origin":"crates/cpl-next-check/src/call.rs:129""#));
+        assert!(shown.contains(r#""sample_dropped":0"#));
     }
 }
