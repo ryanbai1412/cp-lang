@@ -18159,6 +18159,7 @@ std-tree/link-cut-self-connected.cp	run	engine	pass
 std-tree/link-cut-self-connected.cp	run	interp	pass	
 std-tree/linkcut-make-root-isolated.cp	check	next	pass	
 std-tree/linkcut-make-root-isolated.cp	run	canonical	pass	
+std-tree/linkcut-make-root-isolated.cp	run	cpp	pass	
 std-tree/linkcut-make-root-isolated.cp	run	engine	pass	
 std-tree/linkcut-make-root-isolated.cp	run	interp	pass	
 std-tree/order-walks-parents-first.cp	check	next	pass	

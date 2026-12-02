@@ -209,15 +209,16 @@ struct Fr {
 }
 
 impl Lw<'_> {
-    /// Marks a declared fn's body (or the top level's): its held parameters are those its
-    /// signature lends.
+    /// Marks a declared fn's body (or the top level's): its held parameters are the read ones
+    /// its signature lends.
     fn decl_body(&mut self, k: &FuncKey) {
         let held = match k {
             FuncKey::Decl(id) | FuncKey::Ctx(id, _) => {
                 let holds = self.d.lends(*id);
                 let Some(f) = self.funcs.get(k) else { return };
+                // A `var` parameter is the body's own: what it holds is stored, not lent.
                 (f.params.iter().enumerate())
-                    .filter(|(i, _)| holds.contains(i))
+                    .filter(|&(i, &(_, m))| holds.contains(&i) && m != Mode::Own)
                     .map(|(_, (l, _))| *l)
                     .collect()
             }
@@ -426,9 +427,10 @@ impl Lw<'_> {
                     }
                 }
             }
-            // A held argument that lives in a place is lent; a fresh one is moved in.
+            // A held argument that lives in a place is lent; a fresh one, or one a `var`
+            // parameter takes, is moved in.
             if let Ty::Param(k) = decl {
-                if holds.contains(&i) && placed(a) {
+                if holds.contains(&i) && placed(a) && modes.get(i) != Some(&Mode::Own) {
                     if let Some(t) = f.targs.get_mut(*k).filter(|t| !matches!(t, Ty::Lent(_))) {
                         *t = Ty::Lent(Box::new(t.clone()));
                     }
