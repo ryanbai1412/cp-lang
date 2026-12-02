@@ -1990,12 +1990,15 @@ core-04/b1-rekey-domain.cp	run	interp	pass
 core-04/b1-rekey-generic-table.cp	check	next	pass	
 core-04/b1-rekey-generic-table.cp	run	canonical	pass	
 core-04/b1-rekey-generic-table.cp	run	engine	pass	
+core-04/b1-rekey-generic-table.cp	run	interp	wrong-output	wanted "2 0\n3 10\n4 20", got "0 0\n1 10\n2 20\n"
 core-04/b1-rekey-length-mismatch.cp	check	next	pass	
 core-04/b1-rekey-length-mismatch.cp	run	canonical	pass	
 core-04/b1-rekey-length-mismatch.cp	run	engine	pass	
+core-04/b1-rekey-length-mismatch.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
 core-04/b1-rekey-list.cp	check	next	pass	
 core-04/b1-rekey-list.cp	run	canonical	pass	
 core-04/b1-rekey-list.cp	run	engine	pass	
+core-04/b1-rekey-list.cp	run	interp	wrong-trap	trap: R0101: line 4: key outside the sequence
 core-04/b1-rekey-slice.cp	check	next	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b1-slice-first-and-nth-no-lint.cp	check	next	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	canonical	pass	
@@ -2024,9 +2027,11 @@ core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203:
 core-04/b5-prefix-matches-keyed-slice.cp	check	next	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	canonical	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	engine	pass	
+core-04/b5-prefix-matches-keyed-slice.cp	run	interp	wrong-output	wanted "301 402 501", got "1 102 201\n"
 core-04/b5-z-function-keyed-slice.cp	check	next	pass	
 core-04/b5-z-function-keyed-slice.cp	run	canonical	pass	
 core-04/b5-z-function-keyed-slice.cp	run	engine	pass	
+core-04/b5-z-function-keyed-slice.cp	run	interp	wrong-output	wanted "204 300 402 500", got "4 100 202 300\n"
 core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
 core-04/bare-dotdot-outside-index.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 core-04/bare-full-range-as-index-and-argument.cp	check	next	pass	
@@ -2277,6 +2282,7 @@ core-04/e1-list-param-rejects-slice.cp	check	next	pass	E0302: expected `List<Int
 core-04/e2-table-keyed-like-input.cp	check	next	pass	
 core-04/e2-table-keyed-like-input.cp	run	canonical	pass	
 core-04/e2-table-keyed-like-input.cp	run	engine	pass	
+core-04/e2-table-keyed-like-input.cp	run	interp	wrong-trap	trap: R0101: line 7: key outside the sequence
 core-04/empty-array-literal-fits-empty-domain.cp	check	next	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	canonical	pass	
 core-04/empty-array-literal-fits-empty-domain.cp	run	cpp	pass	
@@ -2787,6 +2793,7 @@ core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	interp	pass
 core-04/prefix-function-keyed.cp	check	next	pass	
 core-04/prefix-function-keyed.cp	run	canonical	pass	
 core-04/prefix-function-keyed.cp	run	engine	pass	
+core-04/prefix-function-keyed.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
 core-04/prod-call-traps.cp	check	next	pass	
 core-04/prod-call-traps.cp	run	canonical	pass	
@@ -3027,9 +3034,11 @@ core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	E0302: expec
 core-04/rekey-length-mismatch-traps.cp	check	next	pass	
 core-04/rekey-length-mismatch-traps.cp	run	canonical	pass	
 core-04/rekey-length-mismatch-traps.cp	run	engine	pass	
+core-04/rekey-length-mismatch-traps.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
 core-04/rekey-onto-range.cp	check	next	pass	
 core-04/rekey-onto-range.cp	run	canonical	pass	
 core-04/rekey-onto-range.cp	run	engine	pass	
+core-04/rekey-onto-range.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
 core-04/reversed-range-empty.cp	check	next	pass	
 core-04/reversed-range-empty.cp	run	canonical	pass	
@@ -3167,6 +3176,7 @@ core-04/wrap-negative-is-euclidean.cp	run	interp	pass
 core-04/z-function-of-slice-keyed-like-input-traps.cp	check	next	pass	
 core-04/z-function-of-slice-keyed-like-input-traps.cp	run	canonical	pass	
 core-04/z-function-of-slice-keyed-like-input-traps.cp	run	engine	pass	
+core-04/z-function-of-slice-keyed-like-input-traps.cp	run	interp	wrong-output	wanted R0101 on line 5, ran to the end
 core-04/zip-keyed-by-first.cp	check	next	pass	
 core-04/zip-keyed-by-first.cp	run	canonical	pass	
 core-04/zip-keyed-by-first.cp	run	cpp	pass	
@@ -15477,6 +15487,7 @@ std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(
 std-models/seq-perm.cp	check	next	pass	
 std-models/seq-perm.cp	run	canonical	pass	
 std-models/seq-perm.cp	run	engine	pass	
+std-models/seq-perm.cp	run	interp	wrong-output	wanted "ok", got "op 3: subsequences prune at 0 2 3 2 of 0 2 3 1 4\n"
 std-models/seq-reduce.cp	check	next	pass	
 std-models/seq-reduce.cp	run	canonical	pass	
 std-models/seq-reduce.cp	run	engine	pass	
@@ -15503,6 +15514,7 @@ std-models/seq-unzip.cp	run	interp	pass
 std-models/seq-views.cp	check	next	pass	
 std-models/seq-views.cp	run	canonical	pass	
 std-models/seq-views.cp	run	engine	pass	
+std-models/seq-views.cp	run	interp	wrong-trap	trap: R0101: line 77: key outside the sequence
 std-models/shuffle.cp	check	next	pass	
 std-models/shuffle.cp	run	canonical	pass	
 std-models/shuffle.cp	run	cpp	pass	
@@ -16116,6 +16128,7 @@ std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	engine	pass	
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	interp	wrong-trap	trap: R0101: line 22: key outside the sequence
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
@@ -16188,6 +16201,7 @@ std-segtree/new-bare-op-positional.cp	run	interp	pass
 std-segtree/new-from-array-literal.cp	check	next	pass	
 std-segtree/new-from-array-literal.cp	run	canonical	pass	
 std-segtree/new-from-array-literal.cp	run	engine	pass	
+std-segtree/new-from-array-literal.cp	run	interp	wrong-output	wanted "1\n6", got "9223372036854775807\n0\n"
 std-segtree/new-over-a-range-type-has-its-count.cp	check	next	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	canonical	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	cpp	pass	
@@ -16851,6 +16865,7 @@ std-seq/reduce-1.cp	run	interp	pass
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	check	next	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	canonical	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	engine	pass	
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 std-seq/rekey-length-mismatch-traps.cp	check	next	pass	
 std-seq/rekey-length-mismatch-traps.cp	run	canonical	pass	
 std-seq/rekey-length-mismatch-traps.cp	run	cpp	pass	
