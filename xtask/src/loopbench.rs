@@ -30,7 +30,7 @@ fn measure(root: &Path, original: &str) -> Option<[f64; 3]> {
     let rebuild = timed(
         root,
         "cargo",
-        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"],
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-dev"],
     )?;
     edit(2)?;
     let crate_loop = timed(
@@ -52,7 +52,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
     if !crate::run(
         root,
         "cargo",
-        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"],
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-dev"],
     ) {
         return false;
     }

@@ -69,11 +69,11 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
     };
     let sha = sha.trim();
     let profile = (args.iter().any(|a| a == "--release")).then_some(OPTIMIZED);
-    let Some(head) = built(root, root, "cpl-driver", None, profile) else {
+    let Some(head) = built(root, root, "cpl-dev", None, profile) else {
         eprintln!("perf: this checkout's cpl-driver doesn't build");
         return 1;
     };
-    let Some(base) = rev_binary(root, sha, "cpl-driver", profile) else {
+    let Some(base) = rev_binary(root, sha, "cpl-dev", profile) else {
         eprintln!("perf: {rev}'s cpl-driver doesn't build (see the cargo output above)");
         return 1;
     };

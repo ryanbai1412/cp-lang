@@ -196,8 +196,8 @@ fn hint(rule: &str) -> &'static str {
         "text-decisions" => {
             "decide from structure (a token kind, a role, an id), not a literal prefix or Debug text (arch.no-text-decisions)"
         }
-        "file-lines" => "split the file: at most 800 lines in a cpl-driver crate (architecture.md, size caps)",
-        "fn-lines" => "split the fn: at most 80 lines in a cpl-driver crate (architecture.md, size caps)",
+        "file-lines" => "split the file: at most 800 lines in a compiler crate (architecture.md, size caps)",
+        "fn-lines" => "split the fn: at most 80 lines in a compiler crate (architecture.md, size caps)",
         "driver-surface" => "cpl-dev/src/lib.rs exposes only `pub mod api;` (01)",
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",

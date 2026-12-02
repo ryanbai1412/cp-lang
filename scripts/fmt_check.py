@@ -149,7 +149,7 @@ def run_next(cpl_driver, cwd, path, stdin=b"", check=True):
 
 def compare(cpl, scratch, path, original, base=ROOT):
     if next_owns(path, original):
-        cpl_driver = os.path.join(os.path.dirname(cpl), "cpl-driver")
+        cpl_driver = os.path.join(os.path.dirname(cpl), "cpl-dev")
         check = lambda cwd: run_next(cpl_driver, cwd, path)
         execute = lambda cwd, stdin: run_next(cpl_driver, cwd, path, stdin, check=False)
     else:

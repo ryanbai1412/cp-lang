@@ -208,7 +208,7 @@ fn flags(cmd: &str) -> Vec<Record> {
         .map(|f| {
             (
                 "flag",
-                vec![("tool", "cpl-driver".to_string()), ("name", f.to_string())],
+                vec![("tool", "cpl-dev".to_string()), ("name", f.to_string())],
             )
         })
         .collect()

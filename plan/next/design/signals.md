@@ -320,7 +320,7 @@ fail a case instead of passing.
   first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
   that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range
   skips left open (built: `xtask/src/bisect.rs`, `cpl-cases shows`). `xtask bisect FILE --opt`
-  with the same flags bisects `cpl-driver --opt-limit N` (only the optimizer's first N transforms,
+  with the same flags bisects `cpl-dev --opt-limit N` (only the optimizer's first N transforms,
   pass `k % 4` of instance `k / 4`) on this checkout's build into `cpl-bisect/1` naming the
   transform and its `fn:pass` (opt-bisect-limit; built: `cpl-cases opt`). Not yet: lowering's
   transforms. `why` names the reduce

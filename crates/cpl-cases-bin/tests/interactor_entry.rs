@@ -91,7 +91,7 @@ fn every_interactor_runs_alike_on_each_runner_and_as_its_case_says() {
             (Err(ds), _) | (_, Err(ds)) if ds.iter().any(|d| d.is_refusal()) => continue,
             (Err(ds), _) | (_, Err(ds)) => {
                 let codes: Vec<_> = ds.iter().map(|d| d.diagnostic().code.0).collect();
-                failures.push(format!("{}: cpl-driver rejects it: {codes:?}", case.id));
+                failures.push(format!("{}: the compiler rejects it: {codes:?}", case.id));
                 continue;
             }
         };
@@ -130,7 +130,7 @@ fn every_interactor_runs_alike_on_each_runner_and_as_its_case_says() {
     }
     assert!(
         seen > 0,
-        "no conformance case has an `@interactor` cpl-driver builds"
+        "no conformance case has an `@interactor` the compiler builds"
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

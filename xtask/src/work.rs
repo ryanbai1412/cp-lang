@@ -20,7 +20,7 @@ const RUNS: usize = 5;
 pub fn main(root: &Path, args: &[String]) -> bool {
     let has = |f: &str| args.iter().any(|a| a == f);
     let release = has("--time");
-    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"];
+    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-dev"];
     if release {
         build.push("--release");
     }

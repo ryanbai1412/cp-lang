@@ -35,7 +35,7 @@ impl Snapshot {
     fn text(&self, file: &FileId) -> Option<&Text>
     fn files(&self) -> impl Iterator<Item = (&FileId, &Text)>
     fn world(&self) -> World
-    fn with_std_dir(&self, dir: &Path) -> Snapshot      // `cpl-driver --std DIR`
+    fn with_std_dir(&self, dir: &Path) -> Snapshot      // `cpl-dev --std DIR`
     fn traced(&self) -> Snapshot                         // runs report semantic events
     fn with_bodies(&self) -> Snapshot                    // `@fast` fns run their CP bodies
 }

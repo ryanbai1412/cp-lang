@@ -9,7 +9,7 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
 
 /// [`main`] on a build in cargo profile `profile` (`dev` when `None`).
 pub fn main_in(root: &Path, args: &[String], profile: Option<&str>) -> u8 {
-    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"];
+    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-dev"];
     build.extend(profile.map(|p| ["--profile", p]).into_iter().flatten());
     if !crate::run(root, "cargo", &build) {
         eprintln!("run: build failed");
@@ -17,7 +17,7 @@ pub fn main_in(root: &Path, args: &[String], profile: Option<&str>) -> u8 {
     }
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or(root.join("target"), Into::into);
     let dir = profile.unwrap_or("debug");
-    let status = std::process::Command::new(Path::new(&target).join(dir).join("cpl-driver"))
+    let status = std::process::Command::new(Path::new(&target).join(dir).join("cpl-dev"))
         .args(args)
         .status();
     let code = status.ok().and_then(|s| s.code());

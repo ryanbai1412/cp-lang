@@ -77,7 +77,7 @@ when `cpl-interp` is deleted.
 ## Landings
 
 1. Typed `EventPoint`, marks, `At` from the stream, with the
-   interpreter and the engine agreeing; `cpl-driver --trace` prints it.
+   interpreter and the engine agreeing; `cpl-dev --trace` prints it.
 2. The facade's `trace` and `source` queries (with lane E).
 3. `Bind`/`Write` values for composite types under the one `show`
    rule; the trap's site as `SourceId`, not a line.

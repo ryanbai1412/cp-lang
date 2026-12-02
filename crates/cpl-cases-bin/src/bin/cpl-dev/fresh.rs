@@ -96,10 +96,10 @@ mod tests {
 
     #[test]
     fn only_a_copy_under_target_frozen_is_frozen() {
-        assert!(frozen(Path::new("/r/target/frozen/ab12/cpl-driver")));
+        assert!(frozen(Path::new("/r/target/frozen/ab12/cpl-dev")));
         assert!(!frozen(Path::new("/r/target/debug/cpl-dev")));
-        assert!(!frozen(Path::new("/tmp/frozen/x/cpl-driver")));
-        assert!(!frozen(Path::new("/tmp/cpl-driver")));
+        assert!(!frozen(Path::new("/tmp/frozen/x/cpl-dev")));
+        assert!(!frozen(Path::new("/tmp/cpl-dev")));
     }
 
     #[test]

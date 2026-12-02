@@ -143,7 +143,7 @@ def std_main(args) -> int:
     print(f"mutation-score: {len(mutants)} std mutant(s)", flush=True)
     if not mutants:
         return 0
-    sm.run_all(mutants, sm.Runner(str(args.bin / "cpl-driver")), int(args.jobs), out)
+    sm.run_all(mutants, sm.Runner(str(args.bin / "cpl-dev")), int(args.jobs), out)
     return report(out, args.min)
 
 

@@ -52,7 +52,7 @@ fn every_test_fn_runs_alike_on_each_runner() {
                 Err(ds) if ds.iter().any(|d| d.is_refusal()) => continue,
                 Err(ds) => {
                     let codes: Vec<_> = ds.iter().map(|d| d.diagnostic().code.0).collect();
-                    failures.push(format!("{at}: cpl-driver rejects it: {codes:?}"));
+                    failures.push(format!("{at}: the compiler rejects it: {codes:?}"));
                     continue;
                 }
             };
@@ -81,7 +81,7 @@ fn every_test_fn_runs_alike_on_each_runner() {
     }
     assert!(
         seen > 0,
-        "no conformance case has a `@test` fn cpl-driver builds"
+        "no conformance case has a `@test` fn the compiler builds"
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
