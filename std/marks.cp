@@ -10,7 +10,7 @@
 
 use std.interval.{IntervalMap}
 use std.range.{Len}
-use std.seq.{Seq}
+use std.seq.{IndexGet, Seq}
 use std.hash.{Hash, HashMap}
 
 const MAX_GEN = 2_000_000_000
@@ -682,6 +682,20 @@ impl Show for SparseSet<D>:
             if not out.is_empty: out += " "
             out += "{v}"
         out
+
+/// `arena[id]`: the node behind `id`, as `get`.
+impl<T> IndexGet<Id<T>, T> for Arena<T>:
+    fn at(self, id: Id<T>) -> lends T = _xs[id.raw]
+
+/// `arena[id]` as a place, as `at`.
+impl<T> IndexMut<Id<T>, T> for Arena<T>:
+    fn at(mut self, id: Id<T>) -> lends mut T:
+        lend mut _xs[id.raw]
+
+/// `arena[id] = x`, as `set`.
+impl<T> IndexSet<Id<T>, T> for Arena<T>:
+    fn set(mut self, id: Id<T>, var x: T):
+        _xs[id.raw] = x
 
 impl Show for Arena<T: Show>:
     fn show(a):

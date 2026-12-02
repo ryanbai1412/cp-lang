@@ -4,7 +4,8 @@
 //! example: `var s: SortedSet<Int> = SortedSet(); s.add(5); s.add(2); s.add(9); s.nth(1) == 5 and s.rank(9) == 2`
 
 use std.math.{ceil_sqrt}
-use std.seq.{Seq, Track, sum}
+use std.raw.{check_key}
+use std.seq.{IndexGet, Seq, Track, sum}
 
 /// Read-only handle to one key's slot in a `SortedBag<K>`, valid until the bag's next `add`,
 /// `remove` or `clear`, because a B+tree change may move keys between leaves (decision 579).
@@ -1831,6 +1832,24 @@ pub struct SortedMap<K: Ord + Clone, V>:
             while s >= 0:
                 yield self.val(s)
                 s = ks.step(s, false)
+
+/// `m[k]`: `k`'s value; traps when `k` is absent (`m.get(k)` is the `?V`).
+impl<K: Ord + Clone, V> IndexGet<K, V> for SortedMap<K, V>:
+    fn at(self, k: K) -> lends V:
+        let s = ks.find(k)
+        check_key(s >= 0)
+        self.val(s)
+
+/// `m[k]` as a place: an absent `k` starts at `V.default()`, so `m[k] += 1` counts.
+impl<K: Ord + Clone, V: Default> IndexMut<K, V> for SortedMap<K, V>:
+    fn at(mut self, k: K) -> lends mut V:
+        if ks.find(k) < 0: self.set(k, V.default())
+        lend mut self.vals[ks.vid(ks.find(k))]!
+
+/// `m[k] = v` inserts or replaces.
+impl<K: Ord + Clone, V> IndexSet<K, V> for SortedMap<K, V>:
+    fn set(mut self, k: K, var v: V):
+        self.set(k, v)
 
 impl<K: Ord + Clone, V> Contains<K> for SortedMap<K, V>:
     /// Whether `k` is present.
