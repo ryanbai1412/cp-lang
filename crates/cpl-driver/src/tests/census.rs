@@ -59,3 +59,19 @@ fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
     };
     assert_eq!((n(true).copies, n(false).copies), (1, 0));
 }
+
+/// A list literal's builder slot, named by no fn but the entry and copied into its binding at
+/// its last read, moves there after the optimizer's `last` (design p1.7.6 rule 2).
+#[test]
+fn a_copy_at_the_last_read_of_a_slot_only_the_entry_names_becomes_a_move() {
+    let src = "var a = [1, 2]\na.push(3)\nprint(a.len)\n";
+    let snap = crate::facade::Snapshot::new(crate::facade::World::Closed);
+    let s = crate::facade::Session::open(snap.with_file("program.cp", src));
+    let main = |owned| {
+        let rows = s
+            .census("program.cp", owned)
+            .unwrap_or_else(|ds| panic!("{ds:?}"));
+        rows.into_iter().find(|(l, _)| l == "main").expect("main").1
+    };
+    assert_eq!((main(true).copies, main(false).copies), (1, 0));
+}

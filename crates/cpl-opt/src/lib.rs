@@ -1,12 +1,13 @@
 //! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
 //! checks the facts prove left out (`facts`), each scalar global only the entry names made
 //! one of its locals, each local bound to a copy of a part nothing writes read in place
-//! (`borrow`), each flag a branch sets only for the next branch to test folded into the
+//! (`borrow`), each copy of a variable at its last read a move (`last`), each flag a branch sets only for the next branch to test folded into the
 //! first, then each plain temporary that only carries a value to the next statement forwarded
 //! into it. The reference interpreter runs canonical
 //! IR, so the suite compares the two on every case.
 mod borrow;
 pub mod facts;
+mod last;
 
 use cpl_base::ev;
 use cpl_base::log::{Level, Log, Topic};
@@ -46,7 +47,7 @@ impl Shared {
 
 /// Each instance's passes, in order. Transform `k` of a program (`--opt-limit`, which runs only
 /// the first N) is pass `k % 4` of instance `k / 4`.
-pub const PASSES: [&str; 5] = ["facts", "localize", "borrow", "fold", "forward"];
+pub const PASSES: [&str; 6] = ["facts", "localize", "borrow", "last", "fold", "forward"];
 
 /// Instance and pass of a program's transform `k`.
 pub fn transform(k: usize) -> (usize, &'static str) {
@@ -93,6 +94,15 @@ pub fn optimize_one(
         true => pass(log, keep, "borrow", &mut f, |f| borrow::borrow(f, v.plain)),
         false => keep("borrow", &f),
     }
+    let globals = (i == v.main).then_some((v.globals, &v.shared.named));
+    let vars = last::Vars {
+        plain: v.plain,
+        globals,
+    };
+    match runs(3) {
+        true => pass(log, keep, "last", &mut f, |f| last::last(f, &vars)),
+        false => keep("last", &f),
+    }
     let mut uses = vec![0usize; f.locals.len()];
     for (l, _) in &f.params {
         uses[*l] = usize::MAX;
@@ -105,12 +115,12 @@ pub fn optimize_one(
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    match runs(3) {
+    match runs(4) {
         true => pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags)),
         false => keep("fold", &f),
     }
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    match runs(4) {
+    match runs(5) {
         true => pass(log, keep, "forward", &mut f, |f| {
             forward(&mut f.body, &uses, &plain)
         }),

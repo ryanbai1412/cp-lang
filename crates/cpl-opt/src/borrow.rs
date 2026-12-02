@@ -91,18 +91,23 @@ fn collect(b: &[Stmt<CTy>], lets: &mut [usize], found: &mut Vec<(usize, Place<CT
 
 /// `b` without local `l`'s `let`s and drops.
 fn strip(b: &mut Vec<Stmt<CTy>>, l: usize) {
-    b.retain(|s| {
+    retain(b, &|s| {
         !matches!(s, Stmt::Let(x, _) if *x == l)
             && !matches!(s, Stmt::Drop(p) if p.local() == Some(l))
     });
+}
+
+/// `b` with only the statements `keep` keeps, at every depth.
+pub(crate) fn retain(b: &mut Vec<Stmt<CTy>>, keep: &dyn Fn(&Stmt<CTy>) -> bool) {
+    b.retain(keep);
     for s in b {
         match s {
             Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
-                strip(x, l);
-                strip(y, l);
+                retain(x, keep);
+                retain(y, keep);
             }
-            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| strip(a, l)),
-            Stmt::Region { body, .. } => strip(body, l),
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| retain(a, keep)),
+            Stmt::Region { body, .. } => retain(body, keep),
             Stmt::Let(..)
             | Stmt::Assign(..)
             | Stmt::Expr(_)
@@ -121,35 +126,45 @@ fn strip(b: &mut Vec<Stmt<CTy>>, l: usize) {
 
 /// Whether `b` moves local `l` or a part of it.
 fn moves(b: &[Stmt<CTy>], l: usize) -> bool {
-    let e = |e: &Expr<CTy>| moved(e, l);
+    any_expr(
+        b,
+        &|e| matches!(&e.kind, EK::Move(p) if p.local() == Some(l)),
+    )
+}
+
+/// Whether `is` holds of an expression of `b`, at any depth.
+pub(crate) fn any_expr(b: &[Stmt<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
+    let e = |e: &Expr<CTy>| any_in(e, is);
     b.iter().any(|s| match s {
         Stmt::Let(_, x) | Stmt::Assign(_, x) | Stmt::Expr(x) | Stmt::Yield(x) | Stmt::Fact(x) => {
             e(x)
         }
         Stmt::Return(x) => x.as_ref().is_some_and(e),
-        Stmt::If(c, x, y) => e(c) || moves(x, l) || moves(y, l),
-        Stmt::Loop(x, y, _) => moves(x, l) || moves(y, l),
-        Stmt::Switch(c, arms) => e(c) || arms.iter().any(|a| moves(a, l)),
+        Stmt::If(c, x, y) => e(c) || any_expr(x, is) || any_expr(y, is),
+        Stmt::Loop(x, y, _) => any_expr(x, is) || any_expr(y, is),
+        Stmt::Switch(c, arms) => e(c) || arms.iter().any(|a| any_expr(a, is)),
         Stmt::Check { cond, .. } => e(cond),
         Stmt::Event(EventPoint { vals, .. }) => vals.iter().any(e),
-        Stmt::Region { args, body, .. } => args_move(args, l) || moves(body, l),
+        Stmt::Region { args, body, .. } => any_arg(args, is) || any_expr(body, is),
         Stmt::LendOut(_) | Stmt::Drop(_) | Stmt::Break | Stmt::Continue => false,
     })
 }
-fn moved(e: &Expr<CTy>, l: usize) -> bool {
-    match &e.kind {
-        EK::Move(p) => p.local() == Some(l),
-        EK::Intr(_, xs, _) | EK::Call(_, xs, _) => args_move(xs, l),
-        EK::CallValue(f, xs, _) => moved(f, l) || args_move(xs, l),
-        EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().any(|x| moved(x, l)),
-        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => moved(x, l),
-        EK::Int(_) | EK::TypeValue(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Copy(_) => false,
-        EK::Pass(..) | EK::AddrOf(_) | EK::Lent(_) | EK::Text(_) | EK::Tag(_) => false,
-        EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) | EK::HasBound(..) => {
-            false
+fn any_in(e: &Expr<CTy>, is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
+    is(e)
+        || match &e.kind {
+            EK::Intr(_, xs, _) | EK::Call(_, xs, _) => any_arg(xs, is),
+            EK::CallValue(f, xs, _) => any_in(f, is) || any_arg(xs, is),
+            EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().any(|x| any_in(x, is)),
+            EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => any_in(x, is),
+            EK::Int(_) | EK::TypeValue(_) | EK::F64(_) | EK::Bool(_) | EK::Unit | EK::Copy(_) => {
+                false
+            }
+            EK::Move(_) | EK::Pass(..) | EK::AddrOf(_) | EK::Lent(_) | EK::Text(_) => false,
+            EK::Tag(_) | EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => false,
+            EK::HasBound(..) => false,
         }
-    }
 }
-fn args_move(xs: &[Arg<CTy>], l: usize) -> bool {
-    xs.iter().any(|a| matches!(a, Arg::Value(v) if moved(v, l)))
+fn any_arg(xs: &[Arg<CTy>], is: &dyn Fn(&Expr<CTy>) -> bool) -> bool {
+    xs.iter()
+        .any(|a| matches!(a, Arg::Value(v) if any_in(v, is)))
 }
