@@ -965,6 +965,10 @@ core-02/counted-array-comprehension.cp	run	engine	pass
 core-02/counted-array-comprehension.cp	run	interp	pass	
 core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push`
 core-02/counted-arrays-share-keys.cp	check	next	wrong-reject	check: program:8:33: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
+core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	check	next	pass	
+core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	canonical	pass	
+core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	engine	pass	
+core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	interp	pass	
 core-02/ctor-missing-field.cp	check	next	pass	E0303: expected 3 arguments, found 2
 core-02/custom-constructor-takes-temporary.cp	check	next	pass	
 core-02/custom-constructor-takes-temporary.cp	run	canonical	pass	
@@ -3718,6 +3722,10 @@ core-05/lent-var-reassigned-from-itself.cp	check	next	pass
 core-05/lent-var-reassigned-from-itself.cp	run	canonical	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	engine	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	interp	pass	
+core-05/lent-walk-item-used-twice-moves-nothing.cp	check	next	pass	
+core-05/lent-walk-item-used-twice-moves-nothing.cp	run	canonical	pass	
+core-05/lent-walk-item-used-twice-moves-nothing.cp	run	engine	pass	
+core-05/lent-walk-item-used-twice-moves-nothing.cp	run	interp	pass	
 core-05/let-binds-once.cp	check	next	pass	
 core-05/let-binds-once.cp	run	canonical	pass	
 core-05/let-binds-once.cp	run	engine	pass	

@@ -156,7 +156,10 @@ impl<'a> Moves<'a> {
                 for a in args {
                     self.arg(a, *site);
                 }
-                if *lend {
+                // A lender's cell and a `yields lends` walk's item are lent: using one moves nothing.
+                let lent_item = matches!(target, Target::Fn(r)
+                    if self.b.d.generator(r.decl) && self.b.d.declares_lends(r.decl));
+                if *lend || lent_item {
                     self.lent.insert(*var);
                 }
                 let var = &Var::Local(*var);
