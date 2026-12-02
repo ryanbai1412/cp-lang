@@ -333,7 +333,9 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   (landed: `cpl-next code FILE` / `xtask code FILE`, one `cpl-code/1` record per fn of the
   optimized program with `copies`, `moves`, `drops`, `bounds`, `checks`, `allocs`, `calls`,
   most copies first; counted on the IR the backends run by `cpl_next_ir::census`), and
-  the engine's per-fn call counts and time on one input (`run.call` with `self_us`). Answers
+  the engine's per-fn call counts and time on one input (`run.call` with `self_us`; landed:
+  `perf FILE --run [--input F]`, `cpl-perf/1` rows under stage `run`, one per fn, which
+  `perf --diff REV --run` compares too). Answers
   "why is this program slower than the C++ I would write".
 - **Memory:** peak RSS per stage, instance counts and emitted size, as `loopbench` rows.
 - **Regressions:** `loopbench` rows carry identity (3); a row past its budget names the first

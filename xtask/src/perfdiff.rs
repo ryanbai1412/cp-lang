@@ -1,4 +1,4 @@
-//! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--runs N] [--limit N] [--text]
+//! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--run [--input F]] [--runs N] [--limit N] [--text]
 //! [--release]`:
 //! FILE's compile time on REV's build against this checkout's (signals.md 7a), one
 //! `cpl-perf-diff/1` record per row, the most own time gained first. REV builds in its own
@@ -25,8 +25,9 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         2
     };
     let value = |flag: &str| (args.iter().position(|a| a == flag)).map(|i| args.get(i + 1));
-    let valued =
-        |i: usize| i > 0 && ["--diff", "--by", "--runs", "--limit"].contains(&args[i - 1].as_str());
+    let valued = |i: usize| {
+        i > 0 && ["--diff", "--by", "--runs", "--limit", "--input"].contains(&args[i - 1].as_str())
+    };
     let pos: Vec<&String> = (args.iter().enumerate())
         .filter(|(i, a)| !a.starts_with("--") && !valued(*i))
         .map(|(_, a)| a)
@@ -42,6 +43,7 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         return usage();
     };
     let by = match value("--by") {
+        None if args.iter().any(|a| a == "--run") => "key",
         None => "query",
         Some(Some(b)) if ["stage", "query", "key"].contains(&b.as_str()) => b.as_str(),
         Some(_) => return usage(),
@@ -50,6 +52,16 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         eprintln!("perf: no file {file}");
         return 2;
     };
+    // `--run` times a run per fn; both builds read the same input, by its absolute path.
+    let mut run: Vec<String> = Vec::new();
+    if args.iter().any(|a| a == "--run") {
+        run.push("--run".into());
+        match value("--input").map(|v| v.map(std::fs::canonicalize)) {
+            None => {}
+            Some(Some(Ok(f))) => run.extend(["--input".into(), f.to_string_lossy().into_owned()]),
+            Some(_) => return usage(),
+        }
+    }
     let commit = format!("{rev}^{{commit}}");
     let Some(sha) = crate::output(root, "git", &["rev-parse", "--verify", "-q", &commit]) else {
         eprintln!("perf: {rev} names no commit");
@@ -66,12 +78,23 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         return 1;
     };
     let wt = root.join("target/rev").join(sha);
-    let (Some(old), Some(new)) = (
-        timed(&base, &wt, &file, by, runs),
-        timed(&head, root, &file, by, runs),
-    ) else {
-        eprintln!("perf: a build ran no `perf` (it landed in 92758b861; --by stage in fb5e85ba9)");
-        return 1;
+    let timings = (
+        timed(&base, &wt, &file, (by, &run), runs),
+        timed(&head, root, &file, (by, &run), runs),
+    );
+    let (old, new) = match timings {
+        (Ok(old), Ok(new)) => (old, new),
+        (Err(why), _) => {
+            eprintln!("perf: {rev}'s build gave no rows: {why}");
+            eprintln!(
+                "  (`perf` landed in 92758b861, `--by stage` in fb5e85ba9, `--run` after them)"
+            );
+            return 1;
+        }
+        (_, Err(why)) => {
+            eprintln!("perf: this checkout's build gave no rows: {why}");
+            return 1;
+        }
     };
     let text = args.iter().any(|a| a == "--text");
     print(&ranked(&old, &new), sha, by, limit, text);
@@ -113,8 +136,16 @@ fn rev_binary(root: &Path, sha: &str, profile: Option<&str>) -> Option<PathBuf> 
 }
 
 /// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
-/// `dir` (the checkout `bin` was built from, so it doesn't refuse as stale).
-fn timed(bin: &Path, dir: &Path, file: &Path, by: &str, runs: usize) -> Option<Rows> {
+/// `dir` (the checkout `bin` was built from, so it doesn't refuse as stale); or why it gave none:
+/// the first line `bin` wrote to stderr.
+fn timed(
+    bin: &Path,
+    dir: &Path,
+    file: &Path,
+    how: (&str, &[String]),
+    runs: usize,
+) -> Result<Rows, String> {
+    let (by, run) = how;
     let mut rows = Rows::new();
     for _ in 0..runs {
         let out = Command::new(bin)
@@ -126,20 +157,23 @@ fn timed(bin: &Path, dir: &Path, file: &Path, by: &str, runs: usize) -> Option<R
                 "--limit",
                 "1000000",
             ])
+            .args(run)
+            .stdin(std::process::Stdio::null())
             .current_dir(dir)
             .output()
-            .ok()?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        let got = parse(&text);
+            .map_err(|e| format!("{}: {e}", bin.display()))?;
+        let got = parse(&String::from_utf8_lossy(&out.stdout));
         if got.is_empty() {
-            return None;
+            let err = String::from_utf8_lossy(&out.stderr);
+            let line = err.lines().next().unwrap_or("nothing on stderr");
+            return Err(format!("exit {:?}: {line}", out.status.code()));
         }
         for (k, (s, t)) in got {
             let r = rows.entry(k).or_insert((u64::MAX, u64::MAX));
             *r = (r.0.min(s), r.1.min(t));
         }
     }
-    Some(rows)
+    Ok(rows)
 }
 
 /// The `cpl-perf/1` records of `text`.

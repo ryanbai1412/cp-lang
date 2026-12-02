@@ -45,6 +45,8 @@ query does not show by parts yet is its `Debug` text under `debug`, cut at 4000 
 thread and prints a `cpl-perf/1` record per query, most own time first: `self_us` (less the
 queries computed inside), `total_us`, `computes`, `hits`. `--by key` splits each query by key.
 The `cpl-end/1` record has `wall_us`; a slow key's tree is `--log 'query=trace@ITEM'`.
+`--run [--input F]` instead runs FILE once on the engine and gives a row per fn called (`key` the
+fn, `computes` its calls); `--diff REV --run` finds the fn a change made slower.
 
 **What the generated code costs.** `cargo xtask code FILE [--item GLOB]` prints a `cpl-code/1`
 record per fn of the optimized program, most heap copies first: `copies` (deep copies of a

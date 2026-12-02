@@ -1,5 +1,7 @@
 //! `cpl-next perf FILE [--by stage|query|key] [--limit N] [--text]`: where FILE's build spends its
-//! time (signals.md 7a), one `cpl-perf/1` record per query (or per stage, or per key), most own
+//! time (signals.md 7a); with `--run [--input F]`, where one run of it on the engine does, one
+//! row per fn (`query` "call", `key` the fn's label) by default; a recursive fn's total counts
+//! its outermost calls, and each time includes the cost of reading the clock per call. Otherwise one `cpl-perf/1` record per query (or per stage, or per key), most own
 //! time first; each query names its stage (`Query::STAGE`). `self_us` is a computation less the queries it computed inside it, `total_us` includes
 //! them, `hits` counts answers read from the memo table. The build runs on one thread so own
 //! times add up to the build; naming each key is counted in the caller's own time. The end
@@ -9,6 +11,7 @@ use crate::log::{exit, quote, val};
 use crate::out::{limit, Out};
 use cpl_next::facade::{Entry, Session, Snapshot, World};
 use cpl_next_base::log::{Event, Level, Sink, Topic, Val};
+use cpl_next_ir::run::RunLog;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -38,14 +41,23 @@ thread_local! {
     static STACK: RefCell<Vec<Frame>> = const { RefCell::new(Vec::new()) };
 }
 
-/// A sink that prints nothing and times each query scope.
-#[derive(Default)]
+/// A sink that prints nothing and times each scope of one topic: a query's computation, or
+/// with `--run` a fn call.
 struct Timed {
+    topic: Topic,
     rows: Mutex<BTreeMap<Key, Cost>>,
     stages: Mutex<BTreeMap<String, String>>,
 }
 
 impl Timed {
+    fn new(topic: Topic) -> Timed {
+        Timed {
+            topic,
+            rows: Mutex::default(),
+            stages: Mutex::default(),
+        }
+    }
+
     fn add(&self, key: Key, f: impl FnOnce(&mut Cost)) {
         let mut rows = self.rows.lock().unwrap_or_else(|e| e.into_inner());
         f(rows.entry(key).or_default());
@@ -54,25 +66,27 @@ impl Timed {
 
 impl Sink for Timed {
     fn on(&self, t: Topic, _: Level, _: Option<&str>) -> bool {
-        t == Topic::Query
+        t == self.topic
     }
 
     fn wants(&self, t: Topic, _: Level) -> bool {
-        t == Topic::Query
+        t == self.topic
     }
 
     fn emit(&self, e: &Event<'_>) {
         let hit = (e.fields.iter()).any(|(k, v)| *k == "hit" && matches!(v, Val::Bool(true)));
-        if let Some((_, v)) = e.fields.iter().find(|(k, _)| *k == "stage") {
+        let stage = match e.fields.iter().find(|(k, _)| *k == "stage") {
+            Some((_, v)) => Some(v.to_string()),
+            None => (self.topic == Topic::Run).then(|| "run".to_string()),
+        };
+        if let Some(stage) = stage {
             let mut stages = self.stages.lock().unwrap_or_else(|e| e.into_inner());
-            stages
-                .entry(e.what.to_string())
-                .or_insert_with(|| v.to_string());
+            stages.entry(e.what.to_string()).or_insert(stage);
         }
         let parts = (e
             .fields
             .iter()
-            .filter(|(k, _)| !["hit", "stage"].contains(k)))
+            .filter(|(k, _)| !["hit", "stage", "depth"].contains(k)))
         .map(|(k, v)| format!(" {k}={}", val(v)));
         let key = (
             e.what.to_string(),
@@ -102,15 +116,18 @@ impl Sink for Timed {
             return;
         };
         let total = f.start.elapsed().as_micros();
-        STACK.with(|s| {
-            if let Some(parent) = s.borrow_mut().last_mut() {
+        // A recursive call's time is already in its outer call's total: count it once.
+        let outer = STACK.with(|s| {
+            let mut s = s.borrow_mut();
+            if let Some(parent) = s.last_mut() {
                 parent.inner += total;
             }
+            s.iter().any(|g| g.key == f.key)
         });
         self.add(f.key, |c| {
             c.computes += 1;
             c.self_us += total.saturating_sub(f.inner);
-            c.total_us += total;
+            c.total_us += if outer { 0 } else { total };
         });
     }
 }
@@ -154,16 +171,18 @@ pub fn main(args: &[String]) {
         eprintln!("usage: cpl-next perf FILE [--by stage|query|key] [--limit N] [--text]");
         exit(2)
     };
-    let valued = |i: usize| i > 0 && ["--limit", "--by"].contains(&args[i - 1].as_str());
+    let valued = |i: usize| i > 0 && ["--limit", "--by", "--input"].contains(&args[i - 1].as_str());
     let pos: Vec<&String> = (args.iter().enumerate())
         .filter(|(i, a)| !a.starts_with("--") && !valued(*i))
         .map(|(_, a)| a)
         .collect();
+    let run = args.iter().any(|a| a == "--run");
     let by = args
         .iter()
         .position(|a| a == "--by")
         .map(|i| args.get(i + 1).map(String::as_str));
     let by = match by {
+        None if run => By::Key,
         None | Some(Some("query")) => By::Query,
         Some(Some("stage")) => By::Stage,
         Some(Some("key")) => By::Key,
@@ -177,11 +196,16 @@ pub fn main(args: &[String]) {
         exit(2)
     });
     let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
-    let timed = Arc::new(Timed::default());
-    let session = Session::timed(judged(snapshot, args), timed.clone());
-    let start = Instant::now();
-    let built = session.program(path, &Entry::Program).is_ok();
-    let wall = start.elapsed().as_micros();
+    let (timed, built, wall, trapped) = match run {
+        true => timed_run(args, path, judged(snapshot, args)),
+        false => {
+            let timed = Arc::new(Timed::new(Topic::Query));
+            let session = Session::timed(judged(snapshot, args), timed.clone());
+            let start = Instant::now();
+            let built = session.program(path, &Entry::Program).is_ok();
+            (timed, built, start.elapsed().as_micros(), false)
+        }
+    };
     let stages = timed
         .stages
         .lock()
@@ -223,6 +247,7 @@ pub fn main(args: &[String]) {
         }
     }
     let next = match (by, out.dropped()) {
+        (_, _) if run => format!("cpl-next code {path} --item FN: what a slow fn's code does"),
         (By::Stage, _) => format!("cpl-next perf {path}: the queries behind each stage"),
         (By::Query, _) => format!("cpl-next perf {path} --by key: the keys behind each query; --log 'query=trace@ITEM': one key's tree"),
         (By::Key, 0) => String::new(),
@@ -231,11 +256,52 @@ pub fn main(args: &[String]) {
     let own: u128 = rows.iter().map(|(_, c)| c.self_us).sum();
     let extra = [
         ("built", built.to_string()),
+        ("trapped", trapped.to_string()),
         ("wall_us", wall.to_string()),
         ("self_us", own.to_string()),
         ("rows", rows.len().to_string()),
     ];
     out.end(&extra, &next);
+}
+
+/// Builds FILE untimed, then runs it once on the engine with `--input F` (or stdin) as its
+/// input, timing each fn call: its rows, whether it built, the run's wall time and whether it
+/// trapped. The program's output is kept, not printed.
+fn timed_run(args: &[String], path: &str, snapshot: Snapshot) -> (Arc<Timed>, bool, u128, bool) {
+    let timed = Arc::new(Timed::new(Topic::Run));
+    let session = Session::open(snapshot);
+    let Ok(program) = session.program(path, &Entry::Program) else {
+        return (timed, false, 0, false);
+    };
+    let at = args.iter().position(|a| a == "--input");
+    let input = match at.map(|i| args.get(i + 1)) {
+        Some(Some(f)) => std::fs::read(f).unwrap_or_else(|e| {
+            eprintln!("{f}: {e}");
+            exit(2)
+        }),
+        Some(None) => {
+            eprintln!("cpl-next perf: --input needs a file");
+            exit(2)
+        }
+        None => {
+            let mut b = Vec::new();
+            let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut b);
+            b
+        }
+    };
+    let mut ri = program.input(&String::from_utf8_lossy(&input));
+    ri.log = Some(RunLog {
+        sink: timed.clone(),
+        labels: session.labels(path),
+    });
+    let start = Instant::now();
+    let outcome = program.run_on(ri);
+    (
+        timed,
+        true,
+        start.elapsed().as_micros(),
+        outcome.trap.is_some(),
+    )
 }
 
 #[cfg(test)]
@@ -256,9 +322,36 @@ mod tests {
         s.emit(&e);
     }
 
+    /// A run's calls are keyed by fn label alone, whatever their depth, under stage `run`, and a
+    /// recursive call adds to its fn's own time but not again to its total.
+    #[test]
+    fn a_runs_calls_are_one_row_per_fn_at_any_depth() {
+        let s = Timed::new(Topic::Run);
+        for depth in [0, 1] {
+            let fields = [("depth", Val::Int(depth))];
+            s.emit(&Event {
+                topic: Topic::Run,
+                level: Level::Trace,
+                item: Some("go"),
+                what: "call",
+                fields: &fields,
+                origin: Origin::here(),
+            });
+            s.scope(true);
+        }
+        s.scope(false);
+        s.scope(false);
+        let rows = s.rows.lock().unwrap();
+        let go = rows[&("call".to_string(), "go".to_string())];
+        assert_eq!((rows.len(), go.computes), (1, 2));
+        // The inner call is inside the outer one: its time is counted in the total once.
+        assert_eq!(go.total_us, go.self_us);
+        assert_eq!(s.stages.lock().unwrap()["call"], "run");
+    }
+
     #[test]
     fn own_time_leaves_out_the_queries_computed_inside() {
-        let s = Timed::default();
+        let s = Timed::new(Topic::Query);
         ev(&s, "outer", "a", false);
         s.scope(true);
         std::thread::sleep(std::time::Duration::from_millis(2));
