@@ -49,7 +49,7 @@ pub(super) struct Keep<'a> {
     /// This body's index in `b`.
     at: usize,
     f: &'a Func<Ty>,
-    /// Whether this is the file body, whose top-level variables are its own locals.
+    /// Whether this is the file body or its multitest case, whose top-level variables are its own.
     main: bool,
     depth: usize,
     births: usize,
@@ -112,7 +112,7 @@ impl<'a> Keep<'a> {
             b,
             at: i,
             f,
-            main: matches!(f.key, FuncKey::Main),
+            main: matches!(f.key, FuncKey::Main | FuncKey::Case),
             depth: 0,
             births: 0,
             life: BTreeMap::new(),
