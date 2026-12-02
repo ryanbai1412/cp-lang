@@ -329,4 +329,6 @@ impl<'t> Parser<'t> {
     }
 }
 #[cfg(test)]
+// The tests read fixture files; stage purity binds the library, not its tests.
+#[allow(clippy::disallowed_methods)]
 mod tests;

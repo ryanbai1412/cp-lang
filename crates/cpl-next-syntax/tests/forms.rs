@@ -1,6 +1,8 @@
 //! The `cases` column of `forms.toml` (check forms.sync): each surface form's cases hold it,
 //! read by parsing them. `CPL_FORMS_FIX=1` fills each `gap` cell with the smallest clean
 //! conformance case that holds the form.
+// An integration test reads fixtures; stage purity binds the library, not its tests.
+#![allow(clippy::disallowed_macros, clippy::disallowed_methods)]
 
 use cpl_next_syntax::parse;
 use std::collections::{BTreeMap, BTreeSet};

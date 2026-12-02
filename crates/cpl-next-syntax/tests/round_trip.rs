@@ -1,6 +1,8 @@
 //! Every byte of every CP Lang file in the repository survives the tree:
 //! the conformance suite, the std library, the cpl-next test programs,
 //! the corpus and the lint specs.
+// An integration test reads fixtures; stage purity binds the library, not its tests.
+#![allow(clippy::disallowed_macros, clippy::disallowed_methods)]
 
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{lex, parse, NodeKind};

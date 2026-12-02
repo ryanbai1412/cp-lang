@@ -1,5 +1,7 @@
 //! Embeds the text of every module of the source tree's `std/` in the compiler, so no run
 //! reads a std directory unless its host names one.
+// A build script runs at build time, outside every stage, so stage purity doesn't bind it.
+#![allow(clippy::disallowed_macros, clippy::disallowed_methods)]
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

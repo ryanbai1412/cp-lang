@@ -178,7 +178,8 @@ fn hint(rule: &str) -> &'static str {
     match rule {
         "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
         "purity" => {
-            "layer crates are pure: no fs/env/process/net/thread/clock/print/global state (01, P1)"
+            "layer crates are pure: no fs/env/process/net/thread/clock/print/global state (01, P1); \
+             each has a copy of plan/next/clippy-stage.toml as clippy.toml"
         }
         "hash-order" => {
             "use BTreeMap/IndexMap or a sorted Vec; HashMap order must not reach an answer (01)"
@@ -247,6 +248,12 @@ fn measure(
                     || layer.rank >= 12;
                 if !fine {
                     add(&mut f, "arch-deps", format!("{name} -dev-> {d}"), 1);
+                }
+            }
+            if (1..=10).contains(&layer.rank) {
+                let conf = |p: &Path| std::fs::read_to_string(p).ok();
+                if conf(&c.dir.join("clippy.toml")) != conf(&root.join(STAGE_CLIPPY)) {
+                    add(&mut f, "purity", format!("{name}/clippy.toml"), 1);
                 }
             }
         } else if tools.contains(name) {
@@ -413,6 +420,9 @@ fn ids_without_ord(text: &str) -> usize {
     n
 }
 
+/// The clippy config every stage crate carries as its `clippy.toml` (check arch.purity).
+const STAGE_CLIPPY: &str = "plan/next/clippy-stage.toml";
+
 const PURITY: &[&str] = &[
     "std::fs",
     "std::env",
@@ -429,6 +439,7 @@ const PURITY: &[&str] = &[
     "thread_local!",
     "static mut ",
     "Mutex",
+    "clippy::disallowed",
 ];
 
 /// The names std declares (`fn`, `struct`, `trait`, `enum`, `type` at a line's start), which a

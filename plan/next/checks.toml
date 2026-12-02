@@ -141,7 +141,9 @@ built = true
 id = "arch.purity"
 step = "p1.3"
 tier = "commit"
-oracle = "clippy disallowed APIs/types in stage crates (no IO, clocks, env, HashMap iteration order); runs in seconds"
+oracle = "clippy disallowed macros/methods in stage crates (no IO, clocks, env, print, threads), from plan/next/clippy-stage.toml copied as each stage crate's clippy.toml; xtask arch fails on a missing or different copy and counts PURITY lines and hash-order uses"
+# Built: clippy lists (CI clippy -D warnings, xtask check), copy check and PURITY count in
+# xtask/src/arch.rs. Not covered: HashMap iteration order reaching an answer beyond the count.
 built = true
 
 [[check]]

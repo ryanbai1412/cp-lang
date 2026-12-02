@@ -1,0 +1,16 @@
+# Stage purity (check arch.purity): copied into every stage crate as clippy.toml; `cargo xtask
+# arch` fails when a copy differs. Stages return data; the driver does all IO.
+disallowed-macros = [
+    "std::print", "std::println", "std::eprint", "std::eprintln", "std::dbg",
+    "std::thread_local",
+]
+disallowed-methods = [
+    "std::env::var", "std::env::var_os", "std::env::vars", "std::env::args",
+    "std::env::current_dir", "std::env::current_exe",
+    "std::fs::read", "std::fs::read_to_string", "std::fs::write", "std::fs::read_dir",
+    "std::fs::metadata", "std::fs::File::open", "std::fs::File::create",
+    "std::io::stdin", "std::io::stdout", "std::io::stderr",
+    "std::process::Command::new", "std::process::exit",
+    "std::thread::spawn", "std::thread::scope",
+    "std::time::Instant::now", "std::time::SystemTime::now",
+]

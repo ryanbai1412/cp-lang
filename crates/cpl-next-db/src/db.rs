@@ -582,6 +582,8 @@ impl<T: PartialEq> PartialEq for Shared<T> {
 impl<T: PartialEq> Eq for Shared<T> {}
 
 #[cfg(test)]
+// Tests run the database from several threads; stage purity binds the library, not its tests.
+#[allow(clippy::disallowed_methods)]
 mod tests {
     use super::*;
 
