@@ -12369,7 +12369,10 @@ std-dp/monge-paths-match-quadratic-dp.cp	run	canonical	pass
 std-dp/monge-paths-match-quadratic-dp.cp	run	cpp	pass	
 std-dp/monge-paths-match-quadratic-dp.cp	run	engine	pass	
 std-dp/monge-paths-match-quadratic-dp.cp	run	interp	pass	
-std-dp/monotone-hull-matches-scan.cp	check	next	wrong-reject	check: program:19:14: E0201: no `sorted` in scope
+std-dp/monotone-hull-matches-scan.cp	check	next	pass	
+std-dp/monotone-hull-matches-scan.cp	run	canonical	pass	
+std-dp/monotone-hull-matches-scan.cp	run	engine	pass	
+std-dp/monotone-hull-matches-scan.cp	run	interp	pass	
 std-dp/monotone-hull-ties-go-to-the-least-tag.cp	check	next	pass	
 std-dp/monotone-hull-ties-go-to-the-least-tag.cp	run	canonical	pass	
 std-dp/monotone-hull-ties-go-to-the-least-tag.cp	run	engine	pass	
@@ -12771,7 +12774,10 @@ std-geometry/diameter2-single-point.cp	check	next	pass
 std-geometry/diameter2-single-point.cp	run	canonical	pass	
 std-geometry/diameter2-single-point.cp	run	engine	pass	
 std-geometry/diameter2-single-point.cp	run	interp	pass	
-std-geometry/float-and-sweep.cp	check	next	wrong-reject	check: program:54:41: E0302: expected `Cut<Int>`, found `Int`
+std-geometry/float-and-sweep.cp	check	next	pass	
+std-geometry/float-and-sweep.cp	run	canonical	pass	
+std-geometry/float-and-sweep.cp	run	engine	pass	
+std-geometry/float-and-sweep.cp	run	interp	pass	
 std-geometry/free-dot-and-cross-are-public.cp	check	next	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	canonical	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	engine	pass	
@@ -14529,7 +14535,10 @@ std-math/sieve-phi-mobius-edges.cp	run	canonical	pass
 std-math/sieve-phi-mobius-edges.cp	run	cpp	pass	
 std-math/sieve-phi-mobius-edges.cp	run	engine	pass	
 std-math/sieve-phi-mobius-edges.cp	run	interp	pass	
-std-math/sieve-primes-at-word-edges.cp	check	next	wrong-reject	check: program:14:8: E0203: `List<0..=2000000000>` has no member `to_list`
+std-math/sieve-primes-at-word-edges.cp	check	next	pass	
+std-math/sieve-primes-at-word-edges.cp	run	canonical	pass	
+std-math/sieve-primes-at-word-edges.cp	run	engine	pass	
+std-math/sieve-primes-at-word-edges.cp	run	interp	pass	
 std-math/sieve-small-bounds.cp	check	next	pass	
 std-math/sieve-small-bounds.cp	run	canonical	pass	
 std-math/sieve-small-bounds.cp	run	cpp	pass	
@@ -14680,7 +14689,10 @@ std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	canonical	pass
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	cpp	pass	
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	engine	pass	
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	interp	pass	
-std-matrix/sum-adds-under-its-semiring.cp	check	next	wrong-reject	check: program:12:7: E0606: `?Int` does not implement `Zero`
+std-matrix/sum-adds-under-its-semiring.cp	check	next	pass	
+std-matrix/sum-adds-under-its-semiring.cp	run	canonical	pass	
+std-matrix/sum-adds-under-its-semiring.cp	run	engine	pass	
+std-matrix/sum-adds-under-its-semiring.cp	run	interp	pass	
 std-matrix/transpose-of-a-row.cp	check	next	pass	
 std-matrix/transpose-of-a-row.cp	run	canonical	pass	
 std-matrix/transpose-of-a-row.cp	run	cpp	pass	
@@ -15636,9 +15648,18 @@ std-prefix/built-prefix-at-position-folds-through.cp	run	interp	pass
 std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<a range with run-time ends, Int>`
 std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<_, Int>`
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
-std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	wrong-reject	check: program:7:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	check	next	wrong-reject	check: program:7:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/filling-reads-like-a-built-prefix.cp	check	next	wrong-reject	check: program:8:7: E0305: `FillPrefix<V, Int>` is not indexed: it has no `Indexed` impl
+std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	pass	
+std-prefix/filling-read-past-the-written-cells-traps.cp	run	canonical	pass	
+std-prefix/filling-read-past-the-written-cells-traps.cp	run	engine	pass	
+std-prefix/filling-read-past-the-written-cells-traps.cp	run	interp	pass	
+std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	check	next	pass	
+std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	run	canonical	pass	
+std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	run	engine	pass	
+std-prefix/filling-reads-at-the-first-cut-and-after-a-negative.cp	run	interp	pass	
+std-prefix/filling-reads-like-a-built-prefix.cp	check	next	pass	
+std-prefix/filling-reads-like-a-built-prefix.cp	run	canonical	pass	
+std-prefix/filling-reads-like-a-built-prefix.cp	run	engine	pass	
+std-prefix/filling-reads-like-a-built-prefix.cp	run	interp	pass	
 std-prefix/filling-types-come-with-prefix.cp	check	next	wrong-reject	check: program:3:8: E0204: unknown type `FillPrefix`
 std-prefix/first-ge-at-total.cp	check	next	pass	
 std-prefix/first-ge-at-total.cp	run	canonical	pass	
@@ -15657,7 +15678,10 @@ std-prefix/own-fill-order-is-not-replaced.cp	run	canonical	pass
 std-prefix/own-fill-order-is-not-replaced.cp	run	cpp	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	engine	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	interp	pass	
-std-prefix/prefix-bodies.cp	check	next	wrong-reject	check: program:7:39: E0201: no `FillOrder` in scope
+std-prefix/prefix-bodies.cp	check	next	pass	
+std-prefix/prefix-bodies.cp	run	canonical	pass	
+std-prefix/prefix-bodies.cp	run	engine	pass	
+std-prefix/prefix-bodies.cp	run	interp	pass	
 std-prefix/prefix-on-grid-is-2d.cp	check	next	wrong-reject	check: program:6:7: E0303: expected 1 arguments, found 2
 std-prefix/prefix-over-list.cp	check	next	pass	
 std-prefix/prefix-over-list.cp	run	canonical	pass	
@@ -15675,7 +15699,10 @@ std-prefix/rev-scan-folds-right-of-each-cut.cp	run	interp	pass
 std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-empty-list.cp	check	next	wrong-reject	check: program:5:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
+std-prefix/scan-empty-list.cp	check	next	pass	
+std-prefix/scan-empty-list.cp	run	canonical	pass	
+std-prefix/scan-empty-list.cp	run	engine	pass	
+std-prefix/scan-empty-list.cp	run	interp	pass	
 std-prefix/scan-fn-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-index-by-another-domain.cp	check	next	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
@@ -15688,7 +15715,10 @@ std-prefix/scan-max-of-bounded.cp	check	next	pass
 std-prefix/scan-max-of-bounded.cp	run	canonical	pass	
 std-prefix/scan-max-of-bounded.cp	run	engine	pass	
 std-prefix/scan-max-of-bounded.cp	run	interp	pass	
-std-prefix/scan-min-range-fold-traps.cp	check	next	wrong-reject	check: program:6:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
+std-prefix/scan-min-range-fold-traps.cp	check	next	pass	
+std-prefix/scan-min-range-fold-traps.cp	run	canonical	pass	
+std-prefix/scan-min-range-fold-traps.cp	run	engine	pass	
+std-prefix/scan-min-range-fold-traps.cp	run	interp	pass	
 std-prefix/scan-of-list-int-is-cut.cp	check	next	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	canonical	pass	
 std-prefix/scan-of-list-int-is-cut.cp	run	cpp	pass	
@@ -15696,7 +15726,10 @@ std-prefix/scan-of-list-int-is-cut.cp	run	engine	pass
 std-prefix/scan-of-list-int-is-cut.cp	run	interp	pass	
 std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 std-prefix/scan-owns-its-table.cp	check	next	wrong-reject	check: program:7:9: E0203: `Slice<List<Int>>` has no member `scan`
-std-prefix/scan-prefix-ends.cp	check	next	wrong-reject	check: program:3:16: E0302: expected `Cut<0..3>`, found `Int`
+std-prefix/scan-prefix-ends.cp	check	next	pass	
+std-prefix/scan-prefix-ends.cp	run	canonical	pass	
+std-prefix/scan-prefix-ends.cp	run	engine	pass	
+std-prefix/scan-prefix-ends.cp	run	interp	pass	
 std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-sums-are-int.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=1000000000` does not implement `Add`
 std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`

@@ -11,7 +11,7 @@ fn trial(x: Int) -> Bool:
 var bad: List<(Int, Int)> = []
 for n in 0..=400:
     let s = Sieve(n)
-    if s.primes.to_list() != [x for x in 0..=n if trial(x)]: bad.push((n, -1))
+    if s.primes != [x for x in 0..=n if trial(x)]: bad.push((n, -1))
     for x in 0..=n:
         if s.is_prime(x) != trial(x): bad.push((n, x))
 print(if bad.len == 0: "ok" else: "bad {bad[0]}")

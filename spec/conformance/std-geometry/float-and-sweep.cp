@@ -51,6 +51,6 @@ for _ in 0..60:
     var brute = 0
     for x in 0..12:
         for y in 0..12:
-            if rs.any(r => r.x.start <= x and x < r.x.end and r.y.start <= y and y < r.y.end): brute += 1
+            if rs.any(r => r.x.contains(x) and r.y.contains(y)): brute += 1
     if rects_union_area(rs) != brute: ok = false
 print(yes(ok))

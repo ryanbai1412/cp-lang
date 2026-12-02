@@ -16,7 +16,7 @@ var ok = true
 for _ in 0..200:
     let use_max = rng.int(0, 1) == 1
     var hh = if use_max: MonotoneHull<Int>(max) else: MonotoneHull<Int>(min)
-    var ks = sorted([rng.int(-6, 6) for _ in 0..rng.int(1, 8)])
+    var ks = [rng.int(-6, 6) for _ in 0..rng.int(1, 8)].sorted()
     if not use_max: ks = ks.reversed()
     var lines: List<Line> = []
     for k in ks:
