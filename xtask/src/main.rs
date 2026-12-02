@@ -22,6 +22,7 @@ mod signals;
 mod skill;
 mod suites;
 mod surface;
+mod traced;
 mod work;
 mod ws;
 

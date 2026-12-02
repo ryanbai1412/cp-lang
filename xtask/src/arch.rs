@@ -206,6 +206,9 @@ fn hint(rule: &str) -> &'static str {
         "wildcard-arms" => {
             "name every variant: a `_ =>` arm lets a new form compile unhandled (guardrails G2)"
         }
+        "untraced" => {
+            "call queries through Db::get and run optimizer passes through `pass`, which trace them (arch.traced)"
+        }
         "unclassified" => "add the crate to arch.toml",
         _ => "see handbook/design/v2/08-enforcement.md",
     }
@@ -296,6 +299,8 @@ fn measure(
                 count_lines(&text, |l| l.contains("// shim:")),
             );
             if name.starts_with("cpl-next") {
+                let n = crate::traced::bypasses(name, &key, &code);
+                add(&mut f, "untraced", key.clone(), n);
                 add(
                     &mut f,
                     "wildcard-arms",

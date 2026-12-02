@@ -593,7 +593,7 @@ id = "signals.log"
 source = "Ryan"
 need = "Any stage decision for one item can be shown with `--log topic=level@item` without editing the compiler; stages emit only through an explicit sink."
 proof = "test"
-check = "signals.log"
+check = "signals.log, arch.traced"
 component = "signals"
 
 [[req]]

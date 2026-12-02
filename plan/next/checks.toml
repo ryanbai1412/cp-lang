@@ -147,6 +147,14 @@ oracle = "clippy disallowed macros/methods in stage crates (no IO, clocks, env, 
 built = true
 
 [[check]]
+id = "arch.traced"
+step = "p1.3"
+tier = "commit"
+oracle = "compiler work goes through the chokepoints that trace it: no query `compute` call outside cpl-next-db, and `optimize_one` hands the fn to a pass only inside `pass`"
+# Built: xtask/src/traced.rs, rule `untraced` in xtask arch, with tests.
+built = true
+
+[[check]]
 id = "ratchet.per-commit"
 step = "p1.3"
 tier = "blocking"
