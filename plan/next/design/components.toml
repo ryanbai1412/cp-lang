@@ -22,6 +22,7 @@ web = "web.md"             # docs, wasm, site, playground
 distribution = "distribution.md"  # config schema, release, platforms, install
 testing = "testing.md"     # suites, case runner, status file
 guardrails = "guardrails.md"
+signals = "signals.md"     # identity, logs, stage dumps, queries, triage, fuzzing
 
 
 # Design phase per component. Phase 1 docs must be implementation-ready; later docs are sketches
@@ -35,6 +36,7 @@ items = 1
 db = 1
 testing = 1
 guardrails = 1
+signals = 1
 syntax = 2
 diagnostics = 2
 api = 2

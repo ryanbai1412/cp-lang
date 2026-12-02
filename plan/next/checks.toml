@@ -871,3 +871,45 @@ step = "p1.8"
 tier = "commit"
 oracle = "every row of testing.md's capability grid names a check in checks.toml, or `—` where the design says it is a review"
 built = true
+
+[[check]]
+id = "signals.identity"
+step = "p1.7"
+tier = "commit"
+oracle = "per artifact kind, a test that a mismatched identity is refused"
+built = false
+
+[[check]]
+id = "signals.log"
+step = "p1.7"
+tier = "commit"
+oracle = "a recording sink never changes a stage answer; cached and recomputed answers agree; filters select one item"
+built = false
+
+[[check]]
+id = "signals.dump"
+step = "p1.7"
+tier = "commit"
+oracle = "golden per-stage dumps for a small program; every stage has a dump and a verifier"
+built = false
+
+[[check]]
+id = "signals.query"
+step = "p1.7"
+tier = "commit"
+oracle = "every registered query has structured output; golden dumps with --deps"
+built = false
+
+[[check]]
+id = "signals.triage"
+step = "p1.7"
+tier = "commit"
+oracle = "xtask why and cases --diff against fixture status pairs with known causes"
+built = false
+
+[[check]]
+id = "signals.fuzz"
+step = "p1.7"
+tier = "commit"
+oracle = "fixed seeds reproduce; reducer keeps its predicate; a planted backend disagreement is found"
+built = false

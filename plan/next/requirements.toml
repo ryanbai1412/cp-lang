@@ -577,3 +577,53 @@ need = "No process step exists for coordinating several owners (signoffs, lanes,
 proof = "arch"
 check = "arch.agents-rules"
 component = "guardrails"
+
+# Development-loop signals (design/signals.md), from Ryan's messages of 2026-12-01.
+
+[[req]]
+id = "signals.identity"
+source = "Ryan"
+need = "Every binary, generated file, cache and report carries a build, inputs and config identity, and every consumer refuses a mismatch."
+proof = "test"
+check = "signals.identity"
+component = "signals"
+
+[[req]]
+id = "signals.log"
+source = "Ryan"
+need = "Any stage decision for one item can be shown with `--log topic=level@item` without editing the compiler; stages emit only through an explicit sink."
+proof = "test"
+check = "signals.log"
+component = "signals"
+
+[[req]]
+id = "signals.dump"
+source = "Ryan"
+need = "The IR of one item can be printed after any stage, or diffed across all stages, with IR verification at each boundary."
+proof = "test"
+check = "signals.dump"
+component = "signals"
+
+[[req]]
+id = "signals.query"
+source = "Ryan"
+need = "The value of any registered query for any key can be printed, with the dependency tree it read."
+proof = "test"
+check = "signals.query"
+component = "signals"
+
+[[req]]
+id = "signals.triage"
+source = "Ryan"
+need = "`xtask why CASE` explains one case in one command, and `xtask cases --diff` groups regressions by cause."
+proof = "test"
+check = "signals.triage"
+component = "signals"
+
+[[req]]
+id = "signals.fuzz"
+source = "Ryan"
+need = "Generated and mutated programs are checked across backends and oracles; every finding reproduces from its seed and is reduced to a candidate case."
+proof = "test"
+check = "signals.fuzz"
+component = "signals"
