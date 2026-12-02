@@ -18,6 +18,7 @@ fn db_with(text: &str) -> (Db, BuildKey) {
         judge: None,
         checks: Checks::CHECKED,
         entry: cpl_next_base::build::Entry::Program,
+        opt_limit: None,
     };
     (db, job)
 }

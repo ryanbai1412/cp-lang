@@ -84,6 +84,10 @@ pub fn program_and_judge(
     if has(args, "--bodies") {
         snapshot = snapshot.with_bodies();
     }
+    let limit = opt_limit(args);
+    if let Some(n) = limit {
+        snapshot = snapshot.with_opt_limit(n);
+    }
     let session = open(snapshot, args);
     let built = |entry: &Entry| match session.program(path, entry) {
         Ok(c) => c,
@@ -104,6 +108,13 @@ pub fn program_and_judge(
         }
     };
     let c = built(&Entry::Program);
+    if let Some(n) = limit {
+        let (all, last) = c.transforms();
+        let last = last.map_or("null".into(), |l| format!("{l:?}"));
+        eprintln!(
+            "{{\"schema\":\"cpl-opt-limit/1\",\"limit\":{n},\"transforms\":{all},\"last\":{last}}}"
+        );
+    }
     crate::log::label_with(args, || session.labels(path));
     if has(args, "--work") {
         work(&session, &c);
@@ -169,8 +180,9 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 8] = [
+const VALUED: [&str; 9] = [
     "--log",
+    "--opt-limit",
     "--log-limit",
     "--std",
     "--judge",
@@ -200,6 +212,19 @@ pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
 pub fn file(args: &[String]) -> Option<&String> {
     let value = |i: usize| i > 0 && VALUED.contains(&args[i - 1].as_str());
     (args.iter().enumerate()).find_map(|(i, a)| (!a.starts_with("--") && !value(i)).then_some(a))
+}
+
+/// `--opt-limit N`: run only the optimizer's first N transforms, saying on stderr how many there
+/// are and which ran last (`cpl-opt-limit/1`), for `xtask bisect --opt`.
+fn opt_limit(args: &[String]) -> Option<usize> {
+    let i = args.iter().position(|a| a == "--opt-limit")?;
+    match args.get(i + 1).map(|n| n.parse()) {
+        Some(Ok(n)) => Some(n),
+        _ => {
+            eprintln!("cpl-next: --opt-limit takes a count");
+            crate::log::exit(2);
+        }
+    }
 }
 
 /// `snapshot` built for the judge `--judge NAME=MB` names; the caller resolves it.

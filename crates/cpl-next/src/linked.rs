@@ -31,6 +31,8 @@ pub struct BuildKey {
     pub checks: Checks,
     /// Where the run starts, so a test's build and the program's never share a link.
     pub entry: Entry,
+    /// Only the optimizer's first N transforms run (`--opt-limit`).
+    pub opt_limit: Option<usize>,
 }
 
 pub use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared};
@@ -73,6 +75,7 @@ impl Query for Linked {
                 checks: job.checks,
                 entry: job.entry.clone(),
             },
+            job.opt_limit,
         );
         Ok(Built(
             (built.map(|mut c| {

@@ -80,6 +80,7 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        --origin FILE:LINE | --differ ON) [--exit N] [--on ON]
   bisect FILE --good REV [--bad REV]   the first commit whose build shows reduce's FINDING,
        FINDING                         as one cpl-bisect/1 record; background: a build per try
+  bisect FILE --opt FINDING            the optimizer transform (fn:pass) that first shows it
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)

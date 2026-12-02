@@ -40,6 +40,9 @@ impl Show for BuildKey {
                 out.field(k, Val::Bool(true));
             }
         }
+        if let Some(n) = self.opt_limit {
+            out.field("opt_limit", Val::Int(n as i64));
+        }
     }
 }
 

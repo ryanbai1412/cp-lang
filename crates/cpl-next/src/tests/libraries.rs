@@ -183,7 +183,7 @@ fn slow_a_std_module_copied_into_a_library_behaves_as_std() {
     let said = |src: &str, roots: &Roots| -> String {
         let root = program(&db, src, roots);
         let build = Build::program(None, Checks::CHECKED);
-        let shown = match crate::compile(&db, &root, false, &build) {
+        let shown = match crate::compile(&db, &root, false, &build, None) {
             Ok(c) => {
                 let (a, b) = (raw(&c), c.run(""));
                 format!(

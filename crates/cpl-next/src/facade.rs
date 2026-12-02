@@ -46,6 +46,7 @@ struct Held {
     bodies: bool,
     judge: Option<Judge>,
     checks: Checks,
+    opt_limit: Option<usize>,
 }
 
 impl Snapshot {
@@ -59,6 +60,7 @@ impl Snapshot {
             bodies: false,
             judge: None,
             checks: Checks::CHECKED,
+            opt_limit: None,
         }))
     }
 
@@ -121,6 +123,11 @@ impl Snapshot {
     /// `with checks(..: on)` and the judge's `release_checks:` keep (contract 0).
     pub fn with_checks(&self, checks: Checks) -> Snapshot {
         self.changed(|h| h.checks = checks)
+    }
+
+    /// This snapshot built running only the optimizer's first `n` transforms (`--opt-limit`).
+    pub fn with_opt_limit(&self, n: usize) -> Snapshot {
+        self.changed(|h| h.opt_limit = Some(n))
     }
 
     fn changed(&self, change: impl FnOnce(&mut Held)) -> Snapshot {
@@ -225,6 +232,11 @@ impl Program {
 
     pub fn proved(&self) -> &[cpl_next_ir::ir::Proved] {
         self.0.proved()
+    }
+
+    /// The optimizer's transforms, and with `--opt-limit N` the last one run, as `fn:pass`.
+    pub fn transforms(&self) -> (usize, Option<&str>) {
+        (self.0.transforms, self.0.last_transform.as_deref())
     }
 
     /// The instances holding an error type, which the checker should have refused or resolved.
@@ -431,6 +443,7 @@ impl Session {
             judge: h.judge.clone(),
             checks: h.checks,
             entry: entry.clone(),
+            opt_limit: h.opt_limit,
         };
         match self.work(id).and_then(|w| w.db.get::<Linked>(&job)) {
             Ok(Built(built)) => built,

@@ -42,6 +42,15 @@ impl Shared {
     }
 }
 
+/// Each instance's passes, in order. Transform `k` of a program (`--opt-limit`, which runs only
+/// the first N) is pass `k % 4` of instance `k / 4`.
+pub const PASSES: [&str; 4] = ["facts", "localize", "fold", "forward"];
+
+/// Instance and pass of a program's transform `k`.
+pub fn transform(k: usize) -> (usize, &'static str) {
+    (k / PASSES.len(), PASSES[k % PASSES.len()])
+}
+
 /// What optimizing one instance reads, by name: the program's `Shared` part, the globals'
 /// types, the entry, and whether a type is plain.
 pub struct Inputs<'a> {
@@ -53,21 +62,26 @@ pub struct Inputs<'a> {
 
 /// Instance `i`'s optimized IR from its canonical IR `f`, and the checks it proves. With
 /// `opt=debug`, each pass says whether it changed the fn (`opt.pass`); `cpl-next dump --diff`
-/// shows how. `keep` gets the fn after each pass, every pass named for every fn.
+/// shows how. `keep` gets the fn after each pass, every pass named for every fn; a pass `runs`
+/// refuses (by its index in [`PASSES`]) leaves the fn as it is.
 pub fn optimize_one(
     i: usize,
     f: &Func<CTy>,
     v: &Inputs,
     log: Log,
+    runs: &dyn Fn(usize) -> bool,
     keep: &mut dyn FnMut(&'static str, &Func<CTy>),
 ) -> (Func<CTy>, Vec<Proved>) {
-    let (mut f, proved) = facts::prove(i, f, &v.shared.facts);
+    let (mut f, proved) = match runs(0) {
+        true => facts::prove(i, f, &v.shared.facts),
+        false => (f.clone(), Vec::new()),
+    };
     if log.on(Topic::Opt, Level::Debug) {
         let n = proved.len();
         ev!(log, Opt, Debug, "pass", pass = "facts", proved = n);
     }
     keep("facts", &f);
-    match i == v.main {
+    match i == v.main && runs(1) {
         true => pass(log, keep, "localize", &mut f, |f| {
             localize(f, v.globals, &v.shared.named)
         }),
@@ -85,11 +99,17 @@ pub fn optimize_one(
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags));
+    match runs(2) {
+        true => pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags)),
+        false => keep("fold", &f),
+    }
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    pass(log, keep, "forward", &mut f, |f| {
-        forward(&mut f.body, &uses, &plain)
-    });
+    match runs(3) {
+        true => pass(log, keep, "forward", &mut f, |f| {
+            forward(&mut f.body, &uses, &plain)
+        }),
+        false => keep("forward", &f),
+    }
     (f, proved)
 }
 
@@ -136,7 +156,10 @@ pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static st
         (funcs.iter().enumerate())
             .map(|(i, f)| {
                 let mut after = Vec::new();
-                optimize_one(i, f, v, Log::OFF, &mut |n, g| after.push((n, g.clone())));
+                let all = |_| true;
+                optimize_one(i, f, v, Log::OFF, &all, &mut |n, g| {
+                    after.push((n, g.clone()))
+                });
                 after
             })
             .collect()
@@ -144,12 +167,14 @@ pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static st
 }
 
 /// Every instance of `p` optimized, each from its own canonical IR and the join of their
-/// `Shared` parts; `label` names instance `i` in the log.
+/// `Shared` parts; `label` names instance `i` in the log. With `limit`, only the program's first
+/// `limit` transforms run ([`transform`]), so a bisect over it names the pass that breaks a run.
 pub fn optimize(
     funcs: &[Func<CTy>],
     p: &Program,
     log: Log,
     label: &dyn Fn(usize) -> String,
+    limit: Option<usize>,
 ) -> (Vec<Func<CTy>>, Vec<Proved>) {
     with_inputs(funcs, p, |v| {
         let mut proved = Vec::new();
@@ -157,7 +182,8 @@ pub fn optimize(
             .map(|(i, f)| {
                 let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
                 let at = name.as_deref().map_or(log, |n| log.at(n));
-                let (o, mut pr) = optimize_one(i, f, v, at, &mut |_, _| {});
+                let runs = |j: usize| limit.is_none_or(|n| i * PASSES.len() + j < n);
+                let (o, mut pr) = optimize_one(i, f, v, at, &runs, &mut |_, _| {});
                 proved.append(&mut pr);
                 o
             })
@@ -351,9 +377,36 @@ mod tests {
                 main: 0,
                 plain: &plain,
             };
-            let (m, _) = optimize_one(0, &main, &v, Log::OFF, &mut |_, _| {});
+            let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|_| true, &mut |_, _| {});
             assert_eq!(m.locals.len() == 1, names, "{m:?}");
         }
+    }
+
+    #[test]
+    fn a_pass_the_limit_refuses_leaves_the_fn_as_it_was() {
+        let int = |p: Place| Expr {
+            kind: EK::Copy(p),
+            ty: CTy::Int,
+            site: 0,
+        };
+        let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
+        let mut shared = Shared::default();
+        shared.add(&Shared::of(0, &main, 0));
+        let plain = |_: &CTy| true;
+        let v = Inputs {
+            shared: &shared,
+            globals: &[CTy::Int],
+            main: 0,
+            plain: &plain,
+        };
+        let localize = PASSES.iter().position(|p| *p == "localize").unwrap();
+        let mut seen = Vec::new();
+        let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|j| j != localize, &mut |n, _| {
+            seen.push(n)
+        });
+        assert_eq!(m.locals, main.locals);
+        assert_eq!(seen, PASSES);
+        assert_eq!(transform(5), (1, "localize"));
     }
 
     #[test]

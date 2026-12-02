@@ -28,6 +28,8 @@ pub struct Finding<'a> {
     pub exit: Option<i32>,
     pub on: Backend<'a>,
     pub differ: Option<Backend<'a>>,
+    /// `--opt-limit N`: each compiling backend runs only the optimizer's first N transforms.
+    pub limit: Option<&'a str>,
     pub probe: PathBuf,
     pub allowed: Option<BTreeSet<String>>,
 }
@@ -57,6 +59,7 @@ impl<'a> Finding<'a> {
             }
             None => None,
         };
+        let limit = after("--opt-limit");
         let allowed = None;
         Ok(Finding {
             bin,
@@ -65,6 +68,7 @@ impl<'a> Finding<'a> {
             exit,
             on,
             differ,
+            limit,
             probe,
             allowed,
         })
@@ -75,6 +79,9 @@ impl<'a> Finding<'a> {
         std::fs::write(&self.probe, text).expect("the probe's folder is writable");
         let mut cmd = std::process::Command::new(self.bin);
         cmd.arg(&self.probe).args(flags);
+        if let Some(n) = self.limit.filter(|_| flags != ["--raw"]) {
+            cmd.args(["--opt-limit", n]);
+        }
         run::run_within(cmd, b"", run::LIMIT)
     }
 
@@ -108,6 +115,20 @@ impl<'a> Finding<'a> {
     pub fn cxx(&self) -> bool {
         self.on.0 == "cpp" || self.differ.is_some_and(|d| d.0 == "cpp")
     }
+}
+
+/// The first of transforms `0..n` whose run shows a finding, when running none doesn't and
+/// running all does: `shows(k)` runs the first `k`.
+pub fn first_breaking(n: usize, shows: &mut dyn FnMut(usize) -> bool) -> usize {
+    let (mut clean, mut broken) = (0, n);
+    while broken - clean > 1 {
+        let mid = clean + (broken - clean) / 2;
+        match shows(mid) {
+            true => broken = mid,
+            false => clean = mid,
+        }
+    }
+    broken - 1
 }
 
 /// Whether a `--json` diagnostic in `out` came from compiler line `at` (`oblige.rs:42`, or
@@ -153,6 +174,19 @@ mod tests {
             Finding::parse(&e, p).err().unwrap(),
             "--exit takes a number"
         );
+    }
+
+    #[test]
+    fn the_first_breaking_transform_is_found_in_a_log_of_runs() {
+        for planted in [0, 1, 50, 111] {
+            let mut tried = 0;
+            let k = first_breaking(112, &mut |n| {
+                tried += 1;
+                n > planted
+            });
+            assert_eq!(k, planted);
+            assert!(tried <= 7, "{planted}: {tried} runs");
+        }
     }
 
     #[test]

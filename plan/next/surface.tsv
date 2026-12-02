@@ -582,9 +582,11 @@ crates/cpl-next-ops/src/rules.rs	const WIDE_U64_LAST
 crates/cpl-next-ops/src/rules.rs	fn cpp
 crates/cpl-next-opt/src/facts.rs	fn prove
 crates/cpl-next-opt/src/facts.rs	struct Globals
+crates/cpl-next-opt/src/lib.rs	const PASSES
 crates/cpl-next-opt/src/lib.rs	fn optimize
 crates/cpl-next-opt/src/lib.rs	fn optimize_one
 crates/cpl-next-opt/src/lib.rs	fn optimize_passes
+crates/cpl-next-opt/src/lib.rs	fn transform
 crates/cpl-next-opt/src/lib.rs	mod facts
 crates/cpl-next-opt/src/lib.rs	struct Inputs
 crates/cpl-next-opt/src/lib.rs	struct Shared

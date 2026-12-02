@@ -332,6 +332,9 @@ pub(crate) struct Compiled {
     proved: Vec<cpl_next_ir::ir::Proved>,
     /// What a run may use, from the snapshot's judge.
     limits: Limits,
+    /// The optimizer's transforms (`cpl_next_opt::transform`), and under a limit the last run.
+    transforms: usize,
+    last_transform: Option<String>,
 }
 
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
@@ -1149,12 +1152,14 @@ pub(crate) fn canonical(
     Ok(canon)
 }
 
-/// `events` adds the semantic events to the program, for both the interpreter and the C++.
+/// `events` adds the semantic events to the program, for both the interpreter and the C++;
+/// `opt_limit` runs only the optimizer's first N transforms.
 pub(crate) fn compile(
     db: &Db,
     root: &FileId,
     events: bool,
     build: &Build,
+    opt_limit: Option<usize>,
 ) -> Result<Compiled, Vec<Diag>> {
     let mut f = front(db, root, build, Some(events)).map_err(|e| vec![Diag::internal(&e)])?;
     let Some((mut prog, own, _)) = back(&mut f) else {
@@ -1173,7 +1178,12 @@ pub(crate) fn compile(
     let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| link(&es))?;
     let labels = std::sync::OnceLock::new();
     let label = |i: usize| labels.get_or_init(|| dump::inst_labels(&prog, &f.d))[i].clone();
-    let (opt, proved) = cpl_next_opt::optimize(&canon, &prog, db.log(), &label);
+    let (opt, proved) = cpl_next_opt::optimize(&canon, &prog, db.log(), &label, opt_limit);
+    let transforms = canon.len() * cpl_next_opt::PASSES.len();
+    let last_transform = (opt_limit.filter(|&n| n > 0))
+        .map(|n| cpl_next_opt::transform(n.min(transforms).max(1) - 1))
+        .filter(|&(i, _)| i < canon.len())
+        .map(|(i, pass)| format!("{}:{pass}", label(i)));
     {
         use cpl_next_ir::verify::{accounted, instances, Stage};
         let g = prog.globals.len();
@@ -1200,6 +1210,8 @@ pub(crate) fn compile(
         opt,
         proved,
         limits: Limits::of(build.judge.as_ref()),
+        transforms,
+        last_transform,
     })
 }
 

@@ -76,7 +76,9 @@ disagreement, `--differ engine|cpp` keeps programs that run cleanly on both and 
 To keep one wrong decision rather than its code, `--origin oblige.rs:42` keeps programs whose
 check reports a diagnostic that compiler line made (the `origin` in `why`'s rerun).
 `cargo xtask bisect FILE --good REV [--bad REV]` with the same finding flags names the first
-commit whose build shows it (`cpl-bisect/1`); run it in the background, it builds per try. Make the reduced program a case before
+commit whose build shows it (`cpl-bisect/1`); run it in the background, it builds per try.
+When the engine or C++ is wrong and the interpreter right, `cargo xtask bisect FILE --opt --differ
+engine` names the optimizer transform (`fn:pass`) that breaks it, from `cpl-next --opt-limit N`. Make the reduced program a case before
 fixing it.
 
 **Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`

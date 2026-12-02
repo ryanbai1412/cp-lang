@@ -73,6 +73,9 @@ fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("reduce") {
         return reduce(std::env::args().skip(2).collect());
     }
+    if std::env::args().nth(1).as_deref() == Some("opt") {
+        return opt(std::env::args().skip(2).collect());
+    }
     if std::env::args().nth(1).as_deref() == Some("shows") {
         return shows(std::env::args().skip(2).collect());
     }
@@ -379,6 +382,77 @@ fn shows(args: Vec<String>) -> ExitCode {
     let shown = finding.shown(&text);
     let _ = std::fs::remove_file(&probe);
     ExitCode::from(u8::from(shown))
+}
+
+/// `opt FILE FINDING --bin HARNESS` (`xtask bisect FILE --opt`): the optimizer transform whose
+/// run first shows the finding, from runs under `--opt-limit N`, as one `cpl-bisect/1` record.
+fn opt(args: Vec<String>) -> ExitCode {
+    use cpl_cases::shows::{first_breaking, Finding};
+    let Some(file) = args.first() else {
+        return usage("opt needs FILE and a finding");
+    };
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return usage(&format!("{file}: unreadable"));
+    };
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/reduce");
+    let _ = std::fs::create_dir_all(&dir);
+    let probe = dir.join(format!("opt-{}.cp", std::process::id()));
+    let mut limited: Vec<String> = args.clone();
+    limited.extend(["--opt-limit".into(), String::new()]);
+    let at = limited.len() - 1;
+    let mut shows = |n: usize| -> Result<(bool, String), String> {
+        limited[at] = n.to_string();
+        let f = Finding::parse(&limited, probe.clone())?;
+        let built = match (f.on, f.differ) {
+            (("interp", _), Some((_, o))) => o,
+            (("interp", _), None) => return Err("--on interp runs no optimizer".into()),
+            ((_, o), _) => o,
+        };
+        let said = f.run(&text, built).stderr;
+        Ok((f.shown(&text), said))
+    };
+    let transforms = |said: &str| -> Option<(usize, String)> {
+        let line = said.lines().find(|l| l.contains("\"cpl-opt-limit/1\""))?;
+        let v = cpl_json::parse(line).ok()?;
+        let last = v
+            .get("last")
+            .and_then(|l| l.as_str())
+            .unwrap_or("")
+            .to_string();
+        Some((v.get("transforms")?.as_u64()? as usize, last))
+    };
+    let ends = |why: &str| {
+        println!("{{\"schema\":\"cpl-end/1\",\"records\":0,\"why\":{why:?}}}");
+        ExitCode::from(2)
+    };
+    let all = match shows(usize::MAX) {
+        Err(why) => return usage(&format!("opt {why}")),
+        Ok((false, _)) => return ends("the run with every transform doesn't show the finding"),
+        Ok((true, said)) => match transforms(&said) {
+            Some((n, _)) => n,
+            None => return ends("the harness doesn't take --opt-limit"),
+        },
+    };
+    if !matches!(shows(0), Ok((false, _))) {
+        let _ = std::fs::remove_file(&probe);
+        return ends("the run with no transform already shows the finding");
+    }
+    let mut tried = 2;
+    let k = first_breaking(all, &mut |n| {
+        tried += 1;
+        matches!(shows(n), Ok((true, _)))
+    });
+    let said = shows(k + 1).map(|s| s.1).unwrap_or_default();
+    let _ = std::fs::remove_file(&probe);
+    let at = transforms(&said).map(|t| t.1).unwrap_or_default();
+    let item = at.rsplit_once(':').map_or(at.as_str(), |(f, _)| f);
+    let next = format!("cargo xtask dump {file} --item '{item}' --after-all --diff");
+    println!(
+        "{{\"schema\":\"cpl-bisect/1\",\"transform\":{},\"of\":{all},\"at\":{at:?},\"tried\":{tried},\"next\":{next:?}}}",
+        k + 1
+    );
+    println!("{{\"schema\":\"cpl-end/1\",\"records\":1}}");
+    ExitCode::from(1)
 }
 
 /// `diff [--all] [--limit N]`: the rows to triage, grouped by cause.

@@ -26,7 +26,13 @@ pub(crate) fn warm() -> Db {
         let db = Db::default();
         crate::linked::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
         let root = program(&db, "print(1)\n", &Roots::std());
-        let _ = crate::compile(&db, &root, false, &Build::program(None, Checks::CHECKED));
+        let _ = crate::compile(
+            &db,
+            &root,
+            false,
+            &Build::program(None, Checks::CHECKED),
+            None,
+        );
         db
     });
     db.fork()
@@ -61,7 +67,13 @@ fn compile(
     checks: Checks,
 ) -> Result<Compiled, Vec<Diag>> {
     let (db, root) = alone(src, roots);
-    crate::compile(&db, &root, events, &Build::program(judge.cloned(), checks))
+    crate::compile(
+        &db,
+        &root,
+        events,
+        &Build::program(judge.cloned(), checks),
+        None,
+    )
 }
 
 mod census;
@@ -1238,6 +1250,7 @@ fn slow_ids_numbered_in_reverse_change_no_output() {
             &root,
             true,
             &Build::program(None, Checks::CHECKED),
+            None,
         ))
     };
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../spec/conformance/");
