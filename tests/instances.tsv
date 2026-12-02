@@ -716,6 +716,7 @@ core-05/let-binds-once.cp	29	2	29
 core-05/let-bound-element-lends-only-it.cp	41	3	41
 core-05/let-field-survives-push-then-reassign.cp	36	2	36
 core-05/let-field-then-conditional-reassign.cp	37	2	37
+core-05/list-read-as-a-read-only-array-param-lends.cp	38	2	38
 core-05/local-fn-called-in-a-lambda-arg.cp	72	5	72
 core-05/local-fn-capture-lent-or-kept.cp	56	3	56
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	55	2	55

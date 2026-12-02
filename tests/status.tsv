@@ -1851,7 +1851,7 @@ core-04/a1-walk-fold.cp	run	canonical	pass
 core-04/a1-walk-fold.cp	run	cpp	pass	
 core-04/a1-walk-fold.cp	run	engine	pass	
 core-04/a1-walk-fold.cp	run	interp	pass	
-core-04/a11-rebase-reads-from-zero.cp	check	next	wrong-reject	own: program:5:7: E0602: `s` is written here while `w`, which borrows it, is still used
+core-04/a11-rebase-reads-from-zero.cp	check	next	wrong-reject	own: program:5:7: E0602: `s` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-04/a2-compare-by-order.cp	check	next	pass	
 core-04/a2-compare-by-order.cp	run	canonical	pass	
 core-04/a2-compare-by-order.cp	run	cpp	pass	
@@ -2033,7 +2033,7 @@ core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass
 core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 0 ev set s 
 core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
 core-04/char-domain-word-read-outside-traps.cp	run	interp	wrong-trap	wanted R0102 on line 6, got: trap: internal: line 6: operands of kinds the operation does not take
-core-04/char-domain-word-read.cp	check	next	wrong-reject	link: E9999: Instances IR: Seq.count: a break or continue outside a loop [stray-break]
+core-04/char-domain-word-read.cp	check	next	wrong-reject	check: program:6:1: E9999: `s`'s type `Array<<error>, Letter>` holds an error no diagnostic explains
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
@@ -2305,7 +2305,7 @@ core-04/for-from-zero-to-int.cp	run	canonical	pass
 core-04/for-from-zero-to-int.cp	run	cpp	pass	
 core-04/for-from-zero-to-int.cp	run	engine	pass	
 core-04/for-from-zero-to-int.cp	run	interp	pass	
-core-04/for-over-grid-rows-keeps-the-grid-lent.cp	check	next	wrong-error	wanted E0602 on line 8, got: own: program:7:1: E0602: `g` is lent to `each` for the whole loop, and the loop body writes it
+core-04/for-over-grid-rows-keeps-the-grid-lent.cp	check	next	pass	E0602: `g` is lent to the loop this is in; it can't change while the loop walks it
 core-04/from-ord-after-a-checked-one-still-traps.cp	check	next	pass	
 core-04/from-ord-after-a-checked-one-still-traps.cp	run	canonical	pass	
 core-04/from-ord-after-a-checked-one-still-traps.cp	run	cpp	pass	
@@ -2372,7 +2372,7 @@ core-04/grid-row-binding-is-a-view.cp	check	next	pass
 core-04/grid-row-binding-is-a-view.cp	run	canonical	pass	
 core-04/grid-row-binding-is-a-view.cp	run	engine	pass	
 core-04/grid-row-binding-is-a-view.cp	run	interp	pass	
-core-04/grid-row-from-rows-lends-the-grid.cp	check	next	pass	E0602: `g` is written here while `r0`, which borrows it, is still used
+core-04/grid-row-from-rows-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `r0` borrows it and is used after; use `r0` first or write a `.clone()`
 core-04/grid-row-view-keys-are-columns.cp	check	next	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	canonical	pass	
 core-04/grid-row-view-keys-are-columns.cp	run	cpp	pass	
@@ -2381,7 +2381,7 @@ core-04/grid-row-view-keys-are-columns.cp	run	interp	pass
 core-04/grid-row-written-writes-the-grid.cp	check	next	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-04/grid-rows-cols-views.cp	check	next	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
 core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `GridRows<Row, Col, Int>` cannot be called
-core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here while `rows`, which borrows it, is still used
+core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `rows` borrows it and is used after; use `rows` first or write a `.clone()`
 core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
 core-04/h-drop-take-keys.cp	check	next	pass	
 core-04/h-drop-take-keys.cp	run	canonical	pass	
@@ -3732,6 +3732,10 @@ core-05/let-field-then-conditional-reassign.cp	run	engine	pass
 core-05/let-heap-element-lends-no-copy.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
+core-05/list-read-as-a-read-only-array-param-lends.cp	check	next	pass	
+core-05/list-read-as-a-read-only-array-param-lends.cp	run	canonical	pass	
+core-05/list-read-as-a-read-only-array-param-lends.cp	run	engine	pass	
+core-05/list-read-as-a-read-only-array-param-lends.cp	run	interp	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	check	next	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	run	canonical	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	run	engine	pass	
