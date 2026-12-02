@@ -265,8 +265,8 @@ pub struct ErasableHeap<T: Ord>:
     pub fn new<K: Ord>(by: ?(T -> K) = None) -> ErasableHeap<T>:
         ErasableHeap(Heap.new(by:), Heap.new(by:))
 
-    // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> ErasableHeap<T> = ErasableHeap(self.live.copied(), self.dead.copied())
+    // An owned copy to pop: `collect` clones each element.
+    fn copied(self) -> ErasableHeap<T> where T: Clone = ErasableHeap(self.live.copied(), self.dead.copied())
 
     /// Number of active elements in the heap.
     ///
@@ -855,8 +855,8 @@ pub struct MeldHeap<T: Ord>:
     /// empty: `var h = MeldHeap.of([4]); h.push_all([]); h.drain() == [4]`
     /// traps: never
     /// example: `var h = MeldHeap.of([4]); h.push_all([3, 1]); h.drain() == [1, 3, 4]`
-    pub fn push_all(mut self, items: Seq<T>):
-        for x in items: _pool.push(mut _h, x)
+    pub fn push_all(mut self, items: Seq<T>) where T: Clone:
+        for x in items: _pool.push(mut _h, x.clone())
 
     /// Remove and return the smallest element, or `None` if empty.
     ///
@@ -1065,8 +1065,8 @@ pub struct MeldHeaps<T: Ord>:
     /// empty: `var p = MeldHeaps<Int>(); var h = p.of([4]); p.push_all(mut h, []); p.drain(mut h) == [4]`
     /// traps: when `h` is a stale copy (see `Meld`)
     /// example: `var p = MeldHeaps<Int>(); var h = p.of([4]); p.push_all(mut h, [3, 1]); p.drain(mut h) == [1, 3, 4]`
-    pub fn push_all(mut self, mut h: Meld<T>, items: Seq<T>):
-        for x in items: self.push(mut h, x)
+    pub fn push_all(mut self, mut h: Meld<T>, items: Seq<T>) where T: Clone:
+        for x in items: self.push(mut h, x.clone())
 
     /// Remove and return the smallest element of `h`, or `None` if it is empty.
     ///
@@ -1280,8 +1280,8 @@ fn heap_of_and_erasable_and_indexed_heaps():
     let xs = [(i * 37 + 11) % 101 - 50 for i in 0..35]
     var sorted_xs = xs.clone()
     sorted_xs.sort()
-    var hmin: MinHeap<Int> = Heap.of(xs)
-    var hmax: MaxHeap<Int> = MaxHeap.of(xs)
+    var hmin: MinHeap<Int> = Heap.of(xs.clone())
+    var hmax: MaxHeap<Int> = MaxHeap.of(xs.clone())
     for i in 0..xs.len:
         assert hmin.pop() == sorted_xs[i]
         assert hmax.pop() == sorted_xs[xs.len - 1 - i]
