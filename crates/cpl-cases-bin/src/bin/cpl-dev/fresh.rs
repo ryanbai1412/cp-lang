@@ -35,7 +35,15 @@ pub fn refuse_if_stale() {
         crate::log::exit(cpl_ir::run::EXIT_STALE);
     }
     let built = exe.metadata().and_then(|m| m.modified()).ok();
+    // A test module is not in the binary, so editing one leaves it current.
+    let test = |f: &Path| {
+        f.file_name().is_some_and(|n| n == "tests.rs")
+            || f.components().any(|c| c.as_os_str() == "tests")
+    };
     let changed = |f: &Path| {
+        if cargo_out && test(f) {
+            return false;
+        }
         let modified = f.metadata().and_then(|m| m.modified()).ok();
         !cargo_out || matches!((modified, built), (Some(t), Some(b)) if t > b)
     };
