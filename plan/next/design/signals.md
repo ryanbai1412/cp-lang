@@ -252,6 +252,14 @@ fail a case instead of passing.
 - `xtask why CASE`: one report for one case: identity, expected vs actual verdict, the
   diagnostic and its origin, a rerun alone, the reduced program, and (when the case passed at
   some earlier build in the result cache) the bisected commit.
+- **Causes are a registry anyone extends** (Ryan: triage must be "super easy" to add to). A
+  classifier is a pure fn over one case's structured result (verdict, code, origin, events,
+  facts, dumps) that returns a cause id (`own.view-param`) and a one-line fix pointer. Adding
+  one is a file plus a table row, with two fixture cases: one it must claim, one it must not.
+  `cases --diff` groups by cause first and lists unclaimed rows as `unclassified`; `why` names
+  the matching classifier; `xtask signals classifier` lists them; a check fails when a
+  classifier lacks its fixtures. The skill's rule: whoever fixes a new failure class adds its
+  classifier, as they add its event.
 - `xtask reduce CASE --keep '<predicate>'` deletes statements/items/expressions while the
   predicate (same verdict and origin, oracle trap, backend mismatch) holds.
 - `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
