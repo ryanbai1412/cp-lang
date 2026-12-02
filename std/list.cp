@@ -181,6 +181,15 @@ impl<D: Domain, T: Eq> Eq for Array<D, T>:
             if raw_get(a.buf, a.lo + i) != raw_get(b.buf, b.lo + i): return false
         true
 
+/// Cell by cell in walk order, a prefix first, as a list (R08.1.5), so a table keys a `Map`.
+impl<D: Domain, T: Ord> Ord for Array<D, T>:
+    fn lt(a, b):
+        let n = if a.len < b.len: a.len else: b.len
+        for i in 0..n:
+            let (x, y) = (raw_get(a.buf, a.lo + i), raw_get(b.buf, b.lo + i))
+            if x != y: return x < y
+        a.len < b.len
+
 /// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10); a lent
 /// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
 @coerce
