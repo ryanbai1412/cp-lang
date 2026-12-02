@@ -32,8 +32,8 @@ for k in 1..=n:
     elif op == 1:
         o.reverse(r)
         s.reverse(r)
-        a = a[..lo] + a[lo..hi].rev + a[hi..]
-        b = b[..lo] + b[lo..hi].rev + b[hi..]
+        a = a[..lo].to_list() + a[lo..hi].rev + a[hi..]
+        b = b[..lo].to_list() + b[lo..hi].rev + b[hi..]
     elif op == 2:
         o.set(R(i), (k, x))
         s.set(R(i), x)

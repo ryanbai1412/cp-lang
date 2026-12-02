@@ -22,7 +22,7 @@ fn bpath(par: [V]?V, a: V, b: V) -> ?List<V>:
     while not cb.contains(ca[i]): i += 1
     var j = 0
     while cb[j] != ca[i]: j += 1
-    Some(ca[..=i] + cb[..j].rev.collect())
+    Some(ca[..=i].to_list() + cb[..j].rev.collect())
 var j = JumpTree<V>()
 var par: [V]?V = None
 var lone: [V]Bool = true

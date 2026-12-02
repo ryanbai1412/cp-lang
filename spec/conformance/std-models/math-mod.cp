@@ -94,13 +94,13 @@ for k in 0..n:
             if got != None: bad = "op {k}: linear_diophantine({a}, {b}, {c}) has no solution"
         elif got == None: bad = "op {k}: linear_diophantine({a}, {b}, {c}) missed"
         else:
-            let s = got
+            let s = got!
             let canon = if b != 0: 0 <= s.x0 < abs(b / g) else: s.x0 == c / a and s.y0 == 0
             if a * s.x0 + b * s.y0 != c or s.step_x != b / g or s.step_y != a / g or not canon:
                 bad = "op {k}: linear_diophantine({a}, {b}, {c}) = {s}"
     elif op == 9:
         let sols = [x for x in 0..m if md(a * x - b, m) == 0]
-        let want = if sols.len == 0: None else: Some((sols[0], m / sols.len))
+        let want = if sols.len == 0: None else: Some((r: sols[0], step: m / sols.len))
         let ok = sols.len == 0 or all(md(sols[i] - sols[0], m / sols.len) == 0 for i in 0..sols.len)
         if not ok or linear_congruence(a, b, m) != want: bad = "op {k}: linear_congruence({a}, {b}, {m})"
     elif op == 10:

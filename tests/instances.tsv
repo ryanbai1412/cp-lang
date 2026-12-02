@@ -2290,6 +2290,7 @@ std-models/deque.cp	95	3	95
 std-models/derive.cp	81	3	81
 std-models/domain-try-nth.cp	71	2	71
 std-models/dp-opt.cp	209	11	209
+std-models/dsu-parity-potential.cp	218	9	218
 std-models/dsu-rollback-persistent.cp	172	8	172
 std-models/dsu.cp	213	8	213
 std-models/dyn-bitset.cp	165	4	165
@@ -2322,6 +2323,7 @@ std-models/input.cp	88	3	88
 std-models/interactor.cp	50	1	50
 std-models/interval.cp	253	6	253
 std-models/io.cp	88	3	88
+std-models/jump-tree.cp	231	9	231
 std-models/kruskal-tree.cp	335	15	335
 std-models/laws.cp	209	13	209
 std-models/lines.cp	234	13	234
@@ -2332,6 +2334,8 @@ std-models/logical.cp	76	2	76
 std-models/map.cp	184	5	184
 std-models/marks.cp	241	10	241
 std-models/math-bits.cp	71	2	71
+std-models/math-int.cp	137	3	137
+std-models/math-mod.cp	201	7	201
 std-models/math-prime.cp	221	6	221
 std-models/math-ratio.cp	158	5	158
 std-models/math-round.cp	79	3	79
@@ -2346,6 +2350,7 @@ std-models/merge-sort-tree.cp	137	5	137
 std-models/merge-trees.cp	139	5	139
 std-models/mo.cp	374	16	374
 std-models/mod.cp	259	10	259
+std-models/ntt-convolve.cp	507	12	507
 std-models/ntt-index-op-transform.cp	53	5	53
 std-models/ntt-transforms.cp	138	4	138
 std-models/opt.cp	70	2	70
@@ -2355,12 +2360,14 @@ std-models/perm.cp	156	5	156
 std-models/persistent-array.cp	103	5	103
 std-models/persistent-lazy.cp	139	5	139
 std-models/persistent-segtree.cp	159	5	159
+std-models/pmultiset.cp	189	8	189
 std-models/poly-algebra.cp	311	9	311
 std-models/poly-eval.cp	340	9	340
 std-models/poly-series.cp	360	10	360
 std-models/poly-tables.cp	289	9	289
 std-models/polygon-triangulate.cp	285	11	285
 std-models/preferred-paths.cp	180	9	180
+std-models/prefix.cp	191	3	191
 std-models/print-read.cp	59	2	59
 std-models/rand-uniform-gen.cp	59	2	59
 std-models/range-kth.cp	150	5	150
@@ -2370,6 +2377,7 @@ std-models/range.cp	177	4	177
 std-models/ranges.cp	104	9	104
 std-models/raw.cp	65	4	65
 std-models/rng.cp	161	6	161
+std-models/rope.cp	179	4	179
 std-models/search.cp	266	9	266
 std-models/segtree.cp	236	4	236
 std-models/segtree2d.cp	114	3	114
@@ -2379,17 +2387,21 @@ std-models/seq-mutate.cp	207	7	207
 std-models/seq-perm.cp	235	9	235
 std-models/seq-reduce.cp	366	8	366
 std-models/seq-sorted-lookup.cp	156	8	156
+std-models/seq-sorted.cp	572	16	572
+std-models/seq-stack.cp	694	21	694
 std-models/seq-unzip.cp	96	3	96
 std-models/shuffle.cp	133	5	133
 std-models/slope.cp	203	6	203
 std-models/sortedmap.cp	248	7	248
 std-models/sortedset.cp	254	7	254
+std-models/sparse-interval.cp	244	8	244
 std-models/sparse.cp	162	4	162
 std-models/sparse2d.cp	125	4	125
 std-models/spec.cp	240	10	240
 std-models/strings-automata.cp	373	12	373
 std-models/strings-hash.cp	253	7	253
 std-models/subset.cp	125	4	125
+std-models/timetree.cp	170	6	170
 std-models/todo.cp	28	1	28
 std-models/wavelet-matrix.cp	139	4	139
 std-models/window.cp	302	7	302

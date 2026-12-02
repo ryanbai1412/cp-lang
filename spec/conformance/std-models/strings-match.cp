@@ -34,7 +34,7 @@ let n = read<Int>()
 var rng = Rng(seed0)
 var bad = ""
 for k in 0..n:
-    let ab = ["ab", "abc", "a"][rng.int(0, 2)]
+    let ab = ["ab", "abc", "a"][rng.int(0, 2)].clone()
     let s = Str([ab[rng.int(0, ab.len - 1)] for _ in 0..rng.int(0, 10)])
     let p = Str([ab[rng.int(0, ab.len - 1)] for _ in 0..rng.int(0, 3)])
     let m = s.len
@@ -87,7 +87,7 @@ for k in 0..n:
             if r - l > best.1 - best.0 and is_palindrome(cut(s, l, r)): best = (l, r)
     let (ql, qr) = (rng.int(0, m), rng.int(0, m))
     let (l, r) = (min(ql, qr), max(ql, qr))
-    if pal.len != m or pal.is_empty != (m == 0) or pal.odd != odd: bad = "op {k}: manacher({s}).odd"
+    if pal.len != m or pal.is_empty != (m == 0) or pal.odd != [x for x in odd]: bad = "op {k}: manacher({s}).odd"
     elif (0..m).any(i => pal.longest_at(i) != 2 * odd[i] - 1): bad = "op {k}: longest_at on {s}"
     elif (0..=m).any(i => pal.longest_between(i) != (if i == m: 0 else: 2 * even[i])): bad = "op {k}: longest_between on {s}"
     elif pal.is_palindrome(l..r) != is_palindrome(cut(s, l, r)): bad = "op {k}: Palindromes.is_palindrome({l}..{r}) on {s}"

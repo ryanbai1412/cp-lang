@@ -22,7 +22,8 @@
 // The plain-Int helpers of std.math against loops: seeded random arguments (mostly small,
 // sometimes near the edges), each fn compared with its obvious brute force. Reads `seed n`;
 // prints the first op that differs.
-use std.math.{ceil_sqrt, iroot, choose, choose2, ext_gcd, fixed, splitmix64, bit_len}
+use std.math.{ceil_sqrt, iroot, choose, choose2, ext_gcd, fixed, bit_len}
+use std.hash.{splitmix64}
 use std.rand.{Rng}
 
 fn brute_gcd(a: Int, b: Int) -> Int:

@@ -196,18 +196,18 @@ for k in 0..n:
         var cells = 0
         for x in -6..12:
             for y in -6..12:
-                if rects.any(r => r.x.start <= x < r.x.end and r.y.start <= y < r.y.end): cells += 1
+                if rects.any(r => r.x.start.ord <= x < r.x.end.ord and r.y.start.ord <= y < r.y.end.ord): cells += 1
         if rects_union_area(rects) != cells: bad = "op {k}: rects_union_area({rects}) want {cells}"
         for i in 0..rects.len:
             let r = rects[i]
             let o = rects[(i + 1) % rects.len]
-            let w = max(r.x.end - r.x.start, 0)
-            let h = max(r.y.end - r.y.start, 0)
+            let w = max(r.x.end.ord - r.x.start.ord, 0)
+            let h = max(r.y.end.ord - r.y.start.ord, 0)
             let p = rp(mut rng, 8)
-            let lo = Rect(max(r.x.start, o.x.start)..min(r.x.end, o.x.end), max(r.y.start, o.y.start)..min(r.y.end, o.y.end))
-            let meets = lo.x.start < lo.x.end and lo.y.start < lo.y.end
+            let lo = Rect(max(r.x.start.ord, o.x.start.ord)..min(r.x.end.ord, o.x.end.ord), max(r.y.start.ord, o.y.start.ord)..min(r.y.end.ord, o.y.end.ord))
+            let meets = lo.x.start.ord < lo.x.end.ord and lo.y.start.ord < lo.y.end.ord
             if r.area != w * h or r.is_empty != (w * h == 0): bad = "op {k}: area of {r}"
-            elif r.contains(p) != (r.x.start <= p.x < r.x.end and r.y.start <= p.y < r.y.end): bad = "op {k}: {r} contains {p}"
+            elif r.contains(p) != (r.x.start.ord <= p.x < r.x.end.ord and r.y.start.ord <= p.y < r.y.end.ord): bad = "op {k}: {r} contains {p}"
             elif r.intersect(o) != (if meets: Some(lo) else: None): bad = "op {k}: {r} intersect {o}"
     else:
         if ps.len == 0:
@@ -223,7 +223,7 @@ for k in 0..n:
             let (xr, yr) = (x0..x0 + rng.int(0, 7), y0..y0 + rng.int(0, 7))
             var want: List<Int> = []
             for j in 0..30:
-                if alive[j] and xr.start <= ps_pts[j].x < xr.end and yr.start <= ps_pts[j].y < yr.end:
+                if alive[j] and xr.start.ord <= ps_pts[j].x < xr.end.ord and yr.start.ord <= ps_pts[j].y < yr.end.ord:
                     want.push(j)
                     alive[j] = false
             if ps.drain(xr, yr).sorted() != want: bad = "op {k}: drain({xr}, {yr})"

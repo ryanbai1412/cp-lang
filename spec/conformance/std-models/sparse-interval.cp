@@ -31,7 +31,7 @@ fn set_runs(b: List<Bool>) -> List<(Int, Int)>:
             i += 1
     out
 
-fn ends(r: Range<Int>) -> (Int, Int) = (r.start, r.end)
+fn ends(r: Range<Int>) -> (Int, Int) = (r.start.ord, r.end.ord)
 
 let seed0 = read<Int>()
 let n = read<Int>()

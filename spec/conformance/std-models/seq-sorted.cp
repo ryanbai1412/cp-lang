@@ -60,10 +60,10 @@ for op in 0..n:
     elif a.sorted_union(b) != uni: why = "sorted_union {a} {b}"
     elif a.sorted_intersect(b) != inter: why = "sorted_intersect {a} {b}"
     elif a.sorted_diff(b) != diff: why = "sorted_diff {a} {b}"
-    elif kway_merge([a, b, c]) != three: why = "kway_merge {a} {b} {c}"
+    elif kway_merge([a.clone(), b.clone(), c.clone()]) != three: why = "kway_merge {a} {b} {c}"
     elif a.first_gt(t) != gt: why = "first_gt {a} {t}"
     elif a.last_lt(t) != lt: why = "last_lt {a} {t}"
-    elif a.equal_range(t).len != eq.len or (eq.len > 0 and a.equal_range(t).collect() != eq): why = "equal_range {a} {t}"
+    elif a.equal_range(t).len != eq.len or (eq.len > 0 and [w.ord for w in a.equal_range(t)] != eq): why = "equal_range {a} {t}"
     elif a.count_in(lo..hi) != inr: why = "count_in {a} {lo}..{hi}"
     elif [w.ord for w in span(wcut(lo2), wcut(lo2 + len2))] != [lo2 + j for j in 0..len2]: why = "span {lo2} {len2}"
     if why == "":
@@ -124,10 +124,10 @@ for op in 0..n:
     if why == "":
         let ln = rng.int(0, 8)
         let cuts = [rng.int(0, ln) for _ in 0..rng.int(0, 4)]
-        let (domain P, piece) = (0..ln).pieces(cuts:)
+        let (domain P, piece) = (0..ln).pieces(cuts: [Cut<Int>(c) for c in cuts])
         let ends = [x for x in 0..=ln if x == 0 or x == ln or occ(cuts, x) > 0]
         let want = if ln == 0: [] else: [(ends[j], ends[j + 1]) for j in 0..ends.len - 1]
-        let got = [(piece[p].l, piece[p].r) for p in P]
+        let got = [(Int(piece[p].l), Int(piece[p].r)) for p in P]
         if got != want: why = "pieces 0..{ln} cuts {cuts}: {got}"
         elif ln > 0:
             let x = rng.int(0, ends.len - 1)

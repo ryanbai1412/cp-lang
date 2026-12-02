@@ -24,7 +24,7 @@ fn bpath(par: [V]?V, a: V, b: V) -> List<V>:
     while not cb.contains(ca[i]): i += 1
     var j = 0
     while cb[j] != ca[i]: j += 1
-    ca[..=i] + cb[..j].rev.collect()
+    ca[..=i].to_list() + cb[..j].rev.collect()
 fn sorted(xs: List<V>) -> List<V>:
     var ys = xs.clone()
     ys.sort()

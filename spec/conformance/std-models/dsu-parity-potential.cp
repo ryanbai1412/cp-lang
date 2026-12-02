@@ -60,10 +60,10 @@ for k in 0..n:
                     pot[i] += shift
         if got != want: bad = "op {k}: potential unite {a} {b} {d}"
     elif op == 2:
-        marks.push((p.mark(), q.mark(), proot, side, pbad, qroot, pot, qbad))
+        marks.push((p.mark(), q.mark(), proot.clone(), side.clone(), pbad, qroot.clone(), pot.clone(), qbad))
     elif op == 3 and marks.len > 0:
         let i = rng.int(0, marks.len - 1)
-        let (mp, mq, r0, s0, b0, r1, o1, b1) = marks[i]
+        let (mp, mq, r0, s0, b0, r1, o1, b1) = marks[i].clone()
         p.undo_to(mp)
         q.undo_to(mq)
         (proot, side, pbad, qroot, pot, qbad) = (r0, s0, b0, r1, o1, b1)

@@ -16,7 +16,7 @@ fn cut(s: Str, lo: Int, hi: Int) -> Str = Str([s[j] for j in lo..hi])
 fn at(s: Str, i: Int, p: Str) -> Bool = 0 <= i and i + p.len <= s.len and cut(s, i, i + p.len) == p
 fn uniq(xs: List<Str>) -> List<Str>:
     let ys = xs.sorted()
-    [ys[i] for i in 0..ys.len if i == 0 or ys[i] != ys[i - 1]]
+    [ys[i].clone() for i in 0..ys.len if i == 0 or ys[i] != ys[i - 1]]
 fn subs(s: Str) -> List<Str> = [cut(s, l, r) for l in 0..s.len, r in l + 1..=s.len]
 fn cmp(a: Str, b: Str) -> Int = if a < b: -1 elif a == b: 0 else: 1
 fn ends(s: Str, w: Str) -> List<Int> = [i + w.len - 1 for i in 0..s.len if at(s, i, w)]
@@ -57,20 +57,20 @@ for k in 0..n:
     let near = [r for r in 0..m if lcpb(order[r], i0) >= len]
     let (ra, rb) = (rng.int(0, m - 1), rng.int(0, m - 1))
     let rr = min(ra, rb)..max(ra, rb) + 1
-    let lr = [lcpb(order[rr.start], order[x]) for x in rr].min()!
+    let lr = [lcpb(order[rr.start.ord], order[x]) for x in rr].min()!
     if sa.lcp_between(i, j) != lcpb(i, j): bad = "op {k}: lcp_between({i}, {j}) of {s}"
     elif sa.compare(l1, e1, l2, e2) != cmp(cut(s, l1, e1), cut(s, l2, e2)): bad = "op {k}: compare of {s}"
     elif sa.lcp_range(i0, len) != near[0]..near.last! + 1: bad = "op {k}: lcp_range({i0}, {len}) of {s}"
     elif sa.lcp_of_ranks(rr) != lr: bad = "op {k}: lcp_of_ranks of {s}"
-    elif rr.len >= 2 and sa.split(rr) != (rr.start + 1..rr.end).filter(x => sa.lcp[x - 1] == lr).min()!: bad = "op {k}: split of {s}"
+    elif rr.len >= 2 and sa.split(rr) != (rr.start.ord + 1..rr.end.ord).filter(x => sa.lcp[x - 1] == lr).min()!: bad = "op {k}: split of {s}"
     if bad != "": break
     let q = rng.int(0, all.len)
     let kd = sa.kth_distinct(q)
-    if (kd == None) != (q == all.len) or (q < all.len and cut(s, kd!.start, kd!.end) != all[q]): bad = "op {k}: kth_distinct({q}) of {s}"
+    if (kd == None) != (q == all.len) or (q < all.len and cut(s, kd!.start.ord, kd!.end.ord) != all[q]): bad = "op {k}: kth_distinct({q}) of {s}"
     let edges = suffix_tree_edges(s)
     if sum(e.edge_len for e in edges) != all.len: bad = "op {k}: suffix_tree_edges total of {s}"
     for e in edges:
-        let w = cut(s, order[e.rank_range.start], order[e.rank_range.start] + e.parent_len + e.edge_len)
+        let w = cut(s, order[e.rank_range.start.ord], order[e.rank_range.start.ord] + e.parent_len + e.edge_len)
         if e.edge_len <= 0 or e.bottom_size != e.top_size + e.edge_len or sa.rank_range(w) != e.rank_range: bad = "op {k}: edge {w} of {s}"
     if bad != "": break
     let w = Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 3)])
@@ -113,7 +113,7 @@ for k in 0..n:
     for x in s: g2.push(x)
     let both = uniq(subs(s) + subs(o))
     if g.distinct() != both.len or g2.distinct() != both.len or g.contains(w) != (has or ends(o, w).len > 0): bad = "op {k}: add_word/reset {s} {o}"
-    let words = [s, o, Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 6)])][0..rng.int(1, 3)]
+    let words = [s.clone(), o.clone(), Str(["abc"[rng.int(0, 2)] for _ in 0..rng.int(0, 6)])][0..rng.int(1, 3)].to_list()
     let common = [u.len for u in all if words.all(x => ends(x, u).len > 0)]
     if lcs_all(words) != (common.max() ?? 0): bad = "op {k}: lcs_all"
     if bad != "": break

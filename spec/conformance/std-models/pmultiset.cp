@@ -37,7 +37,7 @@ for k in 0..n:
         var at = -1
         for q in 0..b.len:
             if at < 0 and b[q] == x: at = q
-        if at >= 0: b = b[..at] + b[at + 1..]
+        if at >= 0: b = b[..at].to_list() + b[at + 1..]
     b.sort()
     bs.push(b)
     let y = rng.int(-5, 30)

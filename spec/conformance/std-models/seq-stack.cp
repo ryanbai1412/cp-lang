@@ -34,7 +34,7 @@ fn cart(a: List<Int>, lo: Int, hi: Int, min_root: Bool, mut par: List<Int>, up: 
     let _ = cart(a, m + 1, hi, min_root, mut par, m)
     m
 
-fn opt(x: ?Int) -> Int = x ?? -1
+fn opt<D: Domain>(x: ?D) -> Int = if let Some(v) = x: v.ord else: -1
 
 let seed = read<Int>()
 let n = read<Int>()
@@ -104,9 +104,9 @@ for op in 0..n:
         for l in 1..len:
             for r in l + 1..len:
                 if (l..r).all(j => a[j] < a[l - 1] and a[j] < a[r]): vw.push((l, r))
-        let vg = [(v.l, v.r) for v in a.valleys()]
+        let vg = [(Int(v.l), Int(v.r)) for v in a.valleys()]
         let sp = a.spans()
-        let sp_ok = (0..len).all(i => (sp[i].l, sp[i].r) == ((0..i).filter(j => a[j] <= a[i]).last.map(j => j + 1) ?? 0, (i + 1..len).filter(j => a[j] < a[i]).first ?? len))
+        let sp_ok = (0..len).all(i => (Int(sp[i].l), Int(sp[i].r)) == ((0..i).filter(j => a[j] <= a[i]).last.map(j => j + 1) ?? 0, (i + 1..len).filter(j => a[j] < a[i]).first ?? len))
         let sm = rng.int(0, 1) == 1
         let ps = a.prev_smaller(strict: sm)
         let ns = a.next_smaller(strict: sm)
@@ -122,12 +122,12 @@ for op in 0..n:
             let r = l + w
             if not rs.any(o => o.0 <= l and r <= o.0 + o.1 and (o.0, o.0 + o.1) != (l, r)) and not ow.any(o => o == (l, r)): ow.push((l, r))
         ow.sort()
-        let og = [(o.l, o.r) for o in rr.outermost()]
+        let og = [(Int(o.l), Int(o.r)) for o in rr.outermost()]
         let cap = rng.int(4, 9)
         let mx = a.maximal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state <= cap)
-        let mx_ok = (0..len).all(r => (mx[r].l, mx[r].r) == ((0..=r).filter(l => (l..=r).map(j => a[j]).sum() <= cap).first!, r + 1))
+        let mx_ok = (0..len).all(r => (Int(mx[r].l), Int(mx[r].r)) == ((0..=r).filter(l => (l..=r).map(j => a[j]).sum() <= cap).first!, r + 1))
         let mn = a.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= cap)
-        let mn_ok = (0..len).all(r => (if let w = mn[r]: (w.l, w.r) else: (-1, -1)) == (if let l = (0..=r).filter(l => (l..=r).map(j => a[j]).sum() >= cap).last: (l, r + 1) else: (-1, -1)))
+        let mn_ok = (0..len).all(r => (if let w = mn[r]: (Int(w.l), Int(w.r)) else: (-1, -1)) == (if let l = (0..=r).filter(l => (l..=r).map(j => a[j]).sum() >= cap).last: (l, r + 1) else: (-1, -1)))
         if not ct_ok: why = "cartesian_tree {a} min_root {yes(min_root)}"
         elif vg != vw: why = "valleys {a}"
         elif not sp_ok: why = "spans {a}"

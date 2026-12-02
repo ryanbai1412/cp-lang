@@ -109,7 +109,7 @@ for k in 0..n:
     let num = Str([("-+0123456789aZ "[rng.int(0, 14)]) for _ in 0..rng.int(0, 4)]) + Str(["0123456789"[rng.int(0, 9)] for _ in 0..rng.int(0, 21)])
     let base = [10, 16, 36, 2][rng.int(0, 3)]
     if num.parse_int(base: base) != digits_of(num, base): bad = "op {k}: parse_int({num}, base: {base})"
-    elif num.parse<Int>() != (if num.split_whitespace().len == 1: digits_of(num.trim(), 10) else: None) and "+" not in num and num.len <= 18: bad = "op {k}: parse<Int>({num})"
+    elif num.parse<Int>() != (if num.split_whitespace().len == 1: digits_of(num.trim(), 10) else: None) and not num.contains('+') and num.len <= 18: bad = "op {k}: parse<Int>({num})"
     if bad != "": break
     let off = rng.int(0, s.len)
     var first: ?Int = None
