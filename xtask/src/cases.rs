@@ -82,7 +82,10 @@ pub fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
     let frozen = root.join("target/frozen");
     let dir = frozen.join(id.trim());
     let bin = dir.join("cpl-harness");
-    if !bin.exists() {
+    // A build id names the sources the build script hashed; a link after it from other sources
+    // (a tree edited during the build) must not hide behind the copy already there.
+    let mtime = |p: &Path| std::fs::metadata(p).and_then(|m| m.modified()).ok();
+    if !bin.exists() || mtime(Path::new(&built)) > mtime(&bin) {
         let part = dir.join("cpl-harness.part");
         let copied = std::fs::create_dir_all(&dir)
             .and_then(|_| std::fs::copy(&built, &part))
