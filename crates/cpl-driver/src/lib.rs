@@ -456,10 +456,9 @@ impl<'a> Reached<'a> {
     }
     /// The run linked from its top level's fns, the fns `fns` and every global, with
     /// events or not, `trace` the fns filling `@role(trace)`: the program and what link reached.
-    /// The run linked from its top level's fns, the fns `fns` and every global, and its
-    /// ownership decided once, after link, over the top level and every body link reached:
-    /// the program, what link reached and ownership's answer. Every build reaches its
-    /// program this way.
+    /// The run linked from its top level's fns, the fns `fns` and every global, verified, and
+    /// lowered by `own::lower` (ownership was decided before link): the program and what link
+    /// reached. Every build reaches its program this way.
     pub(crate) fn build(
         &self,
         trace: &[ty::FnId],
@@ -467,8 +466,21 @@ impl<'a> Reached<'a> {
         fns: &[ir::FuncKey],
         events: bool,
     ) -> (inst::Program, Vec<inst::Reach>) {
+        use cpl_ir::verify::{all, callees, instances, Stage};
         let (mut prog, reach) = self.link(trace, values, fns, events);
-        own::lower(&mut prog);
+        // A program link rejected can be partial (it stops at an instantiation that does not
+        // end), so there is nothing sound to verify or lower; link's error is the answer.
+        if prog.errors.is_empty() {
+            let fast = callees(&prog.insts);
+            let n = prog.globals.len();
+            prog.errors
+                .extend(all(&prog.insts, Stage::Instances, &fast, n));
+        }
+        if prog.errors.is_empty() {
+            own::lower(&mut prog);
+            let n = prog.globals.len();
+            prog.errors.extend(instances(&prog.insts, Stage::Raw, n));
+        }
         (prog, reach)
     }
     fn link(

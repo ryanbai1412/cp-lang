@@ -141,6 +141,14 @@ built = true
 run = "coverage::callee_edits"
 
 [[check]]
+id = "own.lower-only"
+step = "p1.7"
+tier = "exit"
+oracle = "cpl-own has no instance walk or post-link summary; own::lower returns nothing and its files touch no error list; build calls it once"
+built = true
+run = "coverage::own_stages"
+
+[[check]]
 id = "case.user-impls"
 step = "p1.8"
 tier = "blocking"

@@ -140,6 +140,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         "p1.7" => {
             out.extend(crate::coverage::ownership_rules(root));
             out.extend(crate::coverage::callee_edits(root));
+            out.extend(crate::coverage::own_stages(root));
         }
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.9" => out.extend(crate::links::phase_unproven(root, 2)),

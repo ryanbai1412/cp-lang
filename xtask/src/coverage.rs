@@ -128,6 +128,56 @@ pub fn ownership_rules(root: &Path) -> Vec<String> {
     ownership_gaps(&doc, &cases, &read(&root.join(STATUS)))
 }
 
+/// p1.7's shape: ownership decides before link and only lowers after it. No instance walk or
+/// summary is left in cpl-own, `own::lower` returns nothing and its files never touch an error
+/// list, and every build calls it once.
+pub fn own_stages(root: &Path) -> Vec<String> {
+    let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
+    let src = root.join("crates/cpl-own/src");
+    let mut out = Vec::new();
+    for gone in ["inst.rs", "inst"] {
+        if src.join(gone).exists() {
+            out.push(format!("cpl-own/src/{gone}: the instance walk is back"));
+        }
+    }
+    let mut files = Vec::new();
+    walk(&src, "rs", &mut files);
+    let word = |text: &str, w: &str| {
+        (text.match_indices(w)).any(|(i, _)| {
+            let ok = |c: Option<char>| !c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+            ok(text[..i].chars().next_back()) && ok(text[i + w.len()..].chars().next())
+        })
+    };
+    for f in &files {
+        let text = read(f);
+        let name = f.strip_prefix(root).unwrap_or(f).display();
+        for w in ["Summary", "Sums", "Bound", "Owned", "fns_called", "after"] {
+            if word(&text, &format!("struct {w}")) || word(&text, &format!("fn {w}")) {
+                out.push(format!("{name}: `{w}` is a post-link ownership summary"));
+            }
+        }
+    }
+    let lower = read(&src.join("lower.rs"));
+    if !lower.contains("pub fn lower(p: &mut Program) {") {
+        out.push(
+            "cpl-own/src/lower.rs: `own::lower` must take the program and return nothing".into(),
+        );
+    }
+    for f in ["lower.rs", "pointers.rs", "drops.rs"] {
+        let text = read(&src.join(f));
+        if word(&text, "errors") || word(&text, "Msg") {
+            out.push(format!(
+                "cpl-own/src/{f}: lowering rejects; legality belongs to own::check"
+            ));
+        }
+    }
+    let driver = read(&root.join("crates/cpl-driver/src/lib.rs"));
+    if driver.matches("own::lower(&mut prog)").count() != 1 {
+        out.push("cpl-driver/src/lib.rs: `build` must call `own::lower` exactly once".into());
+    }
+    out
+}
+
 /// The callee-edit test (p1.7.7): each `callee-edit/NAME.a.cp` has a twin `NAME.b.cp` that
 /// differs only in a callee's body, between `// callee: begin` and `// callee: end`, with the
 /// same signature line. Both must pass their one expectation: no caller's verdict moved.

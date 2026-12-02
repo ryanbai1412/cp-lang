@@ -381,7 +381,6 @@
 "crates/cpl-own/src/escape.rs" = 3
 "crates/cpl-own/src/generic.rs" = 1
 "crates/cpl-own/src/lend.rs" = 16
-"crates/cpl-own/src/lib.rs" = 6
 "crates/cpl-own/src/pointers.rs" = 9
 "crates/cpl-own/src/shape.rs" = 1
 "crates/cpl-syntax/src/ast.rs" = 8
