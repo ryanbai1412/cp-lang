@@ -796,7 +796,14 @@ impl Emit<'_> {
                 Stmt::If(e, ..) | Stmt::Switch(e, _) | Stmt::Return(Some(e)) => Some(e),
                 _ => None,
             };
-            let line = read.map_or(0, |e| self.trap_line(e));
+            // A call in a `return` runs other lines like any call; the caller's own `around`
+            // restores `cpl_at` once it returns.
+            let mut line = read.map_or(0, |e| self.trap_line(e));
+            if let (0, Stmt::Return(Some(e))) = (line, st) {
+                if let EK::Call(_, _, site) = &e.kind {
+                    line = self.line(*site);
+                }
+            }
             if line != 0 && around.is_none() {
                 put_line!(s, "{pad}cpl_at = {line};");
             }

@@ -6253,7 +6253,7 @@ core-09/acos-outside-domain-trap.cp	run	canonical	pass
 core-09/acos-outside-domain-trap.cp	run	cpp	pass	
 core-09/acos-outside-domain-trap.cp	run	engine	pass	
 core-09/acos-outside-domain-trap.cp	run	interp	pass	
-core-09/allow-attribute-removed.cp	check	next	pass	
+core-09/allow-attribute-removed.cp	check	next	pass	E0503: `@allow` was removed in CP Lang 0.3; lints are contexts = help: write `with lint(float_equality: allow)` as the first line of the body, or around the sta
 core-09/asin-outside-domain-trap.cp	check	next	pass	
 core-09/asin-outside-domain-trap.cp	run	canonical	pass	
 core-09/asin-outside-domain-trap.cp	run	cpp	pass	
@@ -6266,6 +6266,7 @@ core-09/assert-after-64k-of-output-prints-it-first.cp	run	engine	pass
 core-09/assert-after-64k-of-output-prints-it-first.cp	run	interp	pass	
 core-09/assert-of-a-key-test-passes-on-a-key.cp	check	next	pass	
 core-09/assert-of-a-key-test-passes-on-a-key.cp	run	canonical	pass	
+core-09/assert-of-a-key-test-passes-on-a-key.cp	run	cpp	pass	
 core-09/assert-of-a-key-test-passes-on-a-key.cp	run	engine	pass	
 core-09/assert-of-a-key-test-passes-on-a-key.cp	run	interp	pass	
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	check	next	pass	
@@ -6275,6 +6276,7 @@ core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	engine	pass
 core-09/assert-of-only-a-key-test-traps-as-an-index.cp	run	interp	wrong-trap	wanted R0101 on line 4, got: trap: R0401: line 4: assertion failed
 core-09/assert-passes.cp	check	next	pass	
 core-09/assert-passes.cp	run	canonical	pass	
+core-09/assert-passes.cp	run	cpp	pass	
 core-09/assert-passes.cp	run	engine	pass	
 core-09/assert-passes.cp	run	interp	pass	
 core-09/assert-trap.cp	check	next	pass	
@@ -6295,6 +6297,7 @@ core-09/asserts-on-block-traps-in-release.cp	run	engine	pass
 core-09/asserts-on-block-traps-in-release.cp	run	interp	wrong-output	missing ["need 3, got 2"]
 core-09/checked-build-calls-user-fn-once.cp	check	next	pass	
 core-09/checked-build-calls-user-fn-once.cp	run	canonical	pass	
+core-09/checked-build-calls-user-fn-once.cp	run	cpp	pass	
 core-09/checked-build-calls-user-fn-once.cp	run	engine	pass	
 core-09/checked-build-calls-user-fn-once.cp	run	interp	pass	
 core-09/checked-index-trap.cp	check	next	pass	
@@ -6324,10 +6327,12 @@ core-09/checks-on-block-runs.cp	run	engine	pass
 core-09/checks-on-block-runs.cp	run	interp	pass	
 core-09/checks-on-block.cp	check	next	pass	
 core-09/checks-on-block.cp	run	canonical	pass	
+core-09/checks-on-block.cp	run	cpp	pass	
 core-09/checks-on-block.cp	run	engine	pass	
 core-09/checks-on-block.cp	run	interp	pass	
 core-09/context-call-arg-override.cp	check	next	pass	
 core-09/context-call-arg-override.cp	run	canonical	pass	
+core-09/context-call-arg-override.cp	run	cpp	pass	
 core-09/context-call-arg-override.cp	run	engine	pass	
 core-09/context-call-arg-override.cp	run	interp	pass	
 core-09/context-constant-value.cp	check	next	pass	
@@ -6345,13 +6350,15 @@ core-09/context-nested-with.cp	run	canonical	pass
 core-09/context-nested-with.cp	run	cpp	pass	
 core-09/context-nested-with.cp	run	engine	pass	
 core-09/context-nested-with.cp	run	interp	pass	
-core-09/context-not-constant.cp	check	next	pass	
+core-09/context-not-constant.cp	check	next	pass	E0801: `io.sep` is set to a constant
 core-09/context-not-seen-by-callee.cp	check	next	pass	
 core-09/context-not-seen-by-callee.cp	run	canonical	pass	
+core-09/context-not-seen-by-callee.cp	run	cpp	pass	
 core-09/context-not-seen-by-callee.cp	run	engine	pass	
 core-09/context-not-seen-by-callee.cp	run	interp	pass	
 core-09/context-precedence.cp	check	next	pass	
 core-09/context-precedence.cp	run	canonical	pass	
+core-09/context-precedence.cp	run	cpp	pass	
 core-09/context-precedence.cp	run	engine	pass	
 core-09/context-precedence.cp	run	interp	pass	
 core-09/context-uses-inferred-for-lambda.cp	check	next	pass	
@@ -6365,6 +6372,7 @@ core-09/context-uses-two-values.cp	run	cpp	pass
 core-09/context-uses-two-values.cp	run	engine	pass	
 core-09/context-uses-two-values.cp	run	interp	pass	
 core-09/deep-recursion-trap.cp	check	next	pass	
+core-09/deep-recursion-trap.cp	run	cpp	pass	
 core-09/deep-recursion-trap.cp	run	interp	unbuilt	
 core-09/division-by-zero-trap.cp	check	next	pass	
 core-09/division-by-zero-trap.cp	run	canonical	pass	
@@ -6378,6 +6386,7 @@ core-09/division-nonzero-ok.cp	run	engine	pass
 core-09/division-nonzero-ok.cp	run	interp	pass	
 core-09/domain-conversion-in-range.cp	check	next	pass	
 core-09/domain-conversion-in-range.cp	run	canonical	pass	
+core-09/domain-conversion-in-range.cp	run	cpp	pass	
 core-09/domain-conversion-in-range.cp	run	engine	pass	
 core-09/domain-conversion-in-range.cp	run	interp	pass	
 core-09/domain-conversion-trap.cp	check	next	pass	
@@ -6403,12 +6412,14 @@ core-09/float-intrinsics-take-an-int.cp	run	engine	pass
 core-09/float-intrinsics-take-an-int.cp	run	interp	pass	
 core-09/library-assert-holds-in-limit.cp	check	next	pass	
 core-09/library-assert-holds-in-limit.cp	run	canonical	pass	
+core-09/library-assert-holds-in-limit.cp	run	cpp	pass	
 core-09/library-assert-holds-in-limit.cp	run	engine	pass	
 core-09/library-assert-holds-in-limit.cp	run	interp	pass	
 core-09/lint-allowed.cp	check	next	unbuilt	check: program:3:1: slice: statement WithStmt
 core-09/lint-fires.cp	check	next	unbuilt	a lint
 core-09/ln-of-a-negative-traps.cp	check	next	pass	
 core-09/ln-of-a-negative-traps.cp	run	canonical	pass	
+core-09/ln-of-a-negative-traps.cp	run	cpp	pass	
 core-09/ln-of-a-negative-traps.cp	run	engine	pass	
 core-09/ln-of-a-negative-traps.cp	run	interp	pass	
 core-09/ln-of-negative-trap.cp	check	next	pass	
@@ -6418,10 +6429,12 @@ core-09/ln-of-negative-trap.cp	run	engine	pass
 core-09/ln-of-negative-trap.cp	run	interp	pass	
 core-09/overflow-not-reached.cp	check	next	pass	
 core-09/overflow-not-reached.cp	run	canonical	pass	
+core-09/overflow-not-reached.cp	run	cpp	pass	
 core-09/overflow-not-reached.cp	run	engine	pass	
 core-09/overflow-not-reached.cp	run	interp	pass	
 core-09/overflow-trap.cp	check	next	pass	
 core-09/overflow-trap.cp	run	canonical	pass	
+core-09/overflow-trap.cp	run	cpp	pass	
 core-09/overflow-trap.cp	run	engine	pass	
 core-09/overflow-trap.cp	run	interp	pass	
 core-09/range-store-proved.cp	check	next	pass	
@@ -6434,13 +6447,14 @@ core-09/range-store-trap.cp	run	canonical	pass
 core-09/range-store-trap.cp	run	cpp	pass	
 core-09/range-store-trap.cp	run	engine	pass	
 core-09/range-store-trap.cp	run	interp	pass	
-core-09/rb1-q40-with-must-come-first.cp	check	next	pass	
+core-09/rb1-q40-with-must-come-first.cp	check	next	pass	E0802: a bare `with` line comes first in its block
 core-09/release-division-by-zero-fallback.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 core-09/release-list-index-unchecked.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-09/release-overflow-wraps.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 core-09/release-skips-assert.cp	check	next	unbuilt	`cpl run --release --checks none`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 core-09/sqrt-negative-trap.cp	check	next	pass	
 core-09/sqrt-negative-trap.cp	run	canonical	pass	
+core-09/sqrt-negative-trap.cp	run	cpp	pass	
 core-09/sqrt-negative-trap.cp	run	engine	pass	
 core-09/sqrt-negative-trap.cp	run	interp	pass	
 core-09/standard-and-user-contexts.cp	check	next	unbuilt	check: program:8:1: slice: statement WithStmt
@@ -6469,7 +6483,7 @@ core-09/unchecked-block.cp	run	canonical	pass
 core-09/unchecked-block.cp	run	cpp	pass	
 core-09/unchecked-block.cp	run	engine	pass	
 core-09/unchecked-block.cp	run	interp	pass	
-core-09/unchecked-is-statement.cp	check	next	pass	
+core-09/unchecked-is-statement.cp	check	next	pass	E0102: expected an expression, found `unchecked`
 core-09/unknown-lint-field.cp	check	next	unbuilt	a lint
 core-09/unwrap-none-trap.cp	check	next	pass	
 core-09/unwrap-none-trap.cp	run	canonical	pass	
@@ -6483,10 +6497,12 @@ core-09/unwrap-some-ok.cp	run	engine	pass
 core-09/unwrap-some-ok.cp	run	interp	pass	
 core-09/user-context-lexical-without-uses.cp	check	next	pass	
 core-09/user-context-lexical-without-uses.cp	run	canonical	pass	
+core-09/user-context-lexical-without-uses.cp	run	cpp	pass	
 core-09/user-context-lexical-without-uses.cp	run	engine	pass	
 core-09/user-context-lexical-without-uses.cp	run	interp	pass	
 core-09/uses-not-inferred-top-level.cp	check	next	pass	
 core-09/uses-not-inferred-top-level.cp	run	canonical	pass	
+core-09/uses-not-inferred-top-level.cp	run	cpp	pass	
 core-09/uses-not-inferred-top-level.cp	run	engine	pass	
 core-09/uses-not-inferred-top-level.cp	run	interp	pass	
 core-09/uses-through-a-bound.cp	check	next	pass	
@@ -6494,7 +6510,7 @@ core-09/uses-through-a-bound.cp	run	canonical	pass
 core-09/uses-through-a-bound.cp	run	cpp	pass	
 core-09/uses-through-a-bound.cp	run	engine	pass	
 core-09/uses-through-a-bound.cp	run	interp	pass	
-core-09/with-not-first.cp	check	next	pass	
+core-09/with-not-first.cp	check	next	pass	E0802: a bare `with` line comes first in its block
 core-10/a-last-token-the-input-ends-in-reads-whole.cp	check	next	pass	
 core-10/a-last-token-the-input-ends-in-reads-whole.cp	run	canonical	pass	
 core-10/a-last-token-the-input-ends-in-reads-whole.cp	run	cpp	pass	
@@ -10436,9 +10452,10 @@ next/n_libdom_02_nth_outside_count_traps.cp	run	canonical	pass
 next/n_libdom_02_nth_outside_count_traps.cp	run	cpp	pass	
 next/n_libdom_02_nth_outside_count_traps.cp	run	engine	pass	
 next/n_libdom_02_nth_outside_count_traps.cp	run	interp	pass	
-next/n_libdom_03_count_reads_no_var.cp	check	next	pass	
+next/n_libdom_03_count_reads_no_var.cp	check	next	pass	E0605: an impl's `let` is frozen where the impl is declared, and `n` is a `var`: freeze it first with `let`
 next/n_libdom_04_ordered_steps.cp	check	next	pass	
 next/n_libdom_04_ordered_steps.cp	run	canonical	pass	
+next/n_libdom_04_ordered_steps.cp	run	cpp	pass	
 next/n_libdom_04_ordered_steps.cp	run	engine	pass	
 next/n_libdom_04_ordered_steps.cp	run	interp	pass	
 next/n_library_const.cp	check	next	pass	
@@ -17444,8 +17461,12 @@ tools-judge/judge-line-picks-codeforces.cp	check	next	unbuilt	`cpl build -o -`: 
 tools-judge/no-judge-is-generic.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/profile-time-fits-a-fast-program.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
 tools-judge/profile-time-is-the-default-time-limit.cp	check	next	unbuilt	`cpl test {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
-tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	unbuilt	
-tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	unbuilt	
+tools-judge/release-run-gets-a-large-judge-stack.cp	check	next	pass	
+tools-judge/release-run-gets-a-large-judge-stack.cp	run	cpp	pass	
+tools-judge/release-run-gets-a-large-judge-stack.cp	run	interp	unbuilt	
+tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	check	next	pass	
+tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	run	cpp	pass	
+tools-judge/release-run-gets-the-judges-stack-and-crashes-like-it.cp	run	interp	wrong-output	wanted a trap, ran to the end
 tools-judge/size-over-the-source-limit-is-an-error.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/size-warns-above-half-a-small-source-limit.cp	check	next	unbuilt	`cpl build --judge tiny -o /dev/null`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 tools-judge/unknown-isa-judge-has-no-target-pragma.cp	check	next	unbuilt	`cpl build --judge far -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
