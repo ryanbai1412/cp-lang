@@ -12,6 +12,7 @@ mod derived;
 mod exit;
 mod forms;
 mod full;
+mod fuzz;
 mod gap;
 mod land;
 mod links;
@@ -101,6 +102,8 @@ fn main() -> ExitCode {
         }
         Some("code") => Some(runbin::main(&root, &[&["code".to_string()], rest].concat())),
         Some("why") => Some(why::main(&root, rest)),
+        Some("fuzz") => Some(fuzz::main(&root, "fuzz", rest)),
+        Some("reduce") => Some(fuzz::main(&root, "reduce", rest)),
         Some("health") => Some(cases_bin(&root, "health", rest)),
         Some("coverage") => Some(codecov::main(&root, rest)),
         Some("diags") => Some(cases_bin(&root, "diags", rest)),

@@ -62,6 +62,16 @@ within one build (`how: audit` a kept verdict rerun disagreed, `how: load` a pas
 under load); it exits 1 on a flaky case. Fix a flaky case's cause; only a `tests/debt.toml` row
 stops it counting as a regression.
 
+**Do the backends agree.** `cargo xtask fuzz [--seed S] [--count N] [--cxx]` writes the program of
+each seed (valid by construction: it checks, never traps, reads no input) and runs it on the
+reference interpreter, the engine and, with `--cxx`, the C++. A `cpl-fuzz/1` per finding names
+`kind` (`rejected`, `trap`, `refused`, `crash`, `timeout`, `no-cxx`, `mismatch`), the backend it happened `on` and the
+kept program under `target/fuzz/`; its `next` reduces it (or replays the seed, for a disagreement).
+`cargo xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and
+blocks and unwraps blocks while the run still says TEXT (use a diagnostic code, not a line
+number), and writes the result to `target/reduce/`. Make the reduced program a case before
+fixing it.
+
 **Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`
 pins, front end only, and fails past check bench.focused-front's budget (60 s cold, 10 s kept);
 `cargo xtask health` then names the slowest. Replace a pinned id only when its case is deleted.

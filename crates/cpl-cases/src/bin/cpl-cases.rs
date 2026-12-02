@@ -67,6 +67,20 @@ fn main() -> ExitCode {
         print!("{}", cpl_cases::triage::listed());
         return ExitCode::SUCCESS;
     }
+    if std::env::args().nth(1).as_deref() == Some("fuzz") {
+        return fuzz(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("reduce") {
+        return reduce(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("gen") {
+        let seed = std::env::args().nth(2).and_then(|s| s.parse().ok());
+        let Some(seed) = seed else {
+            return usage("gen needs a SEED");
+        };
+        print!("{}", cpl_cases::fuzz::gen::program(seed));
+        return ExitCode::SUCCESS;
+    }
     if std::env::args().nth(1).as_deref() == Some("front") {
         return front(std::env::args().skip(2).collect());
     }
@@ -259,6 +273,110 @@ fn health(args: Vec<String>) -> ExitCode {
     let out = report(&run, &now, run::LIMIT.as_millis() as u64, rows);
     out.iter().for_each(|l| println!("{l}"));
     ExitCode::from(u8::from(flaky.contains("cpl-flaky/1")))
+}
+
+/// `fuzz --bin HARNESS [--seed S] [--count N] [--cxx] [--limit N]`: generated programs on
+/// every backend, compared.
+fn fuzz(args: Vec<String>) -> ExitCode {
+    use cpl_cases::fuzz::{report, run, Cfg};
+    let num = |flag: &str, default: u64| match args.iter().position(|a| a == flag) {
+        None => Some(default),
+        Some(i) => args.get(i + 1)?.parse().ok(),
+    };
+    let (Some(seed), Some(count), Some(rows)) =
+        (num("--seed", 0), num("--count", 200), limit(&args, 20))
+    else {
+        return usage("--seed, --count and --limit take a number");
+    };
+    let Some(bin) = args
+        .iter()
+        .position(|a| a == "--bin")
+        .and_then(|i| args.get(i + 1))
+    else {
+        return usage("fuzz needs --bin HARNESS");
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = root.canonicalize().unwrap_or(root);
+    let cxx = args.iter().any(|a| a == "--cxx");
+    let cfg = Cfg {
+        bin: bin.into(),
+        dir: root.join("target/fuzz"),
+        cxx,
+        limit: run::LIMIT,
+    };
+    if let Err(e) = std::fs::create_dir_all(&cfg.dir) {
+        return usage(&format!("{}: {e}", cfg.dir.display()));
+    }
+    let found = run(&cfg, seed..seed + count);
+    let id = cpl_cases::ident::line(&root, cxx);
+    report(&id, &cfg.dir, &found, count, rows)
+        .iter()
+        .for_each(|l| println!("{l}"));
+    ExitCode::from(u8::from(!found.is_empty()))
+}
+
+/// `reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp] --bin HARNESS`: the smallest
+/// program whose run still says TEXT (and exits N) with no diagnostic code FILE's run lacks,
+/// written to `target/reduce/`.
+fn reduce(args: Vec<String>) -> ExitCode {
+    let after = |flag: &str| {
+        let i = args.iter().position(|a| a == flag)?;
+        args.get(i + 1).map(String::as_str)
+    };
+    let (Some(file), Some(has), Some(bin)) = (args.first(), after("--has"), after("--bin")) else {
+        return usage("reduce needs FILE --has TEXT");
+    };
+    let exit: Option<i32> = match after("--exit").map(str::parse) {
+        Some(Ok(n)) => Some(n),
+        Some(Err(_)) => return usage("--exit takes a number"),
+        None => None,
+    };
+    let flags: &[&str] = match after("--on").unwrap_or("interp") {
+        "interp" => &["--raw"],
+        "engine" => &[],
+        "cpp" => &["--cpp"],
+        _ => return usage("--on takes interp, engine or cpp"),
+    };
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return usage(&format!("{file}: unreadable"));
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = root.canonicalize().unwrap_or(root);
+    let dir = root.join("target/reduce");
+    let _ = std::fs::create_dir_all(&dir);
+    let stem = std::path::Path::new(file)
+        .file_stem()
+        .map_or("case".into(), |s| s.to_string_lossy());
+    let probe = dir.join(format!("{stem}.try.cp"));
+    let said = |t: &str| {
+        std::fs::write(&probe, t).expect("target/reduce is writable");
+        let mut cmd = std::process::Command::new(bin);
+        cmd.arg(&probe).args(flags);
+        let r = run::run_within(cmd, b"", run::LIMIT);
+        (r.status, format!("{}{}", r.stdout, r.stderr))
+    };
+    let first = said(&text).1;
+    let allowed = cpl_cases::reduce::codes(&first);
+    let mut keep = |t: &str| {
+        let (status, out) = said(t);
+        exit.is_none_or(|e| status == Some(e))
+            && out.contains(has)
+            && cpl_cases::reduce::codes(&out).is_subset(&allowed)
+    };
+    let found = cpl_cases::reduce::reduce(&text, &mut keep);
+    let _ = std::fs::remove_file(&probe);
+    let id = cpl_cases::ident::line(&root, flags == ["--cpp"]);
+    let out = dir.join(format!("{stem}.cp"));
+    if let Some(r) = &found {
+        if let Err(e) = std::fs::write(&out, &r.text) {
+            return usage(&format!("{}: {e}", out.display()));
+        }
+    }
+    let out = out.display().to_string();
+    let got = found.as_ref().map(|r| (r, out.as_str()));
+    let lines = cpl_cases::reduce::report(&id, file, &text, got);
+    lines.iter().for_each(|l| println!("{l}"));
+    ExitCode::from(u8::from(found.is_none()))
 }
 
 /// `diff [--all] [--limit N]`: the rows to triage, grouped by cause.

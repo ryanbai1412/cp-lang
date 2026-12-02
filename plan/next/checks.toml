@@ -978,8 +978,18 @@ built = false
 [[check]]
 id = "signals.fuzz"
 step = "p1.7"
+tier = "nightly"
+oracle = "fixed seeds reproduce; a planted backend disagreement, refusal, trap or timeout is found and names its backend"
+# Built: cpl-cases fuzz/mod.rs a_planted_backend_disagreement_is_found and its neighbours;
+# nightly's fuzz job runs generated programs on the reference interpreter, engine and C++.
+built = true
+run = "cargo xtask fuzz --cxx"
+
+[[check]]
+id = "signals.reduce"
+step = "p1.7"
 tier = "commit"
-oracle = "fixed seeds reproduce; reducer keeps its predicate; a planted backend disagreement is found"
+oracle = "the reducer's output still satisfies its predicate and is no larger; bisect names a planted breaking commit"
 built = false
 
 [[check]]

@@ -7,12 +7,14 @@ pub mod codecov;
 pub mod counts;
 pub mod determinism;
 pub mod diags;
+pub mod fuzz;
 pub mod header;
 pub mod health;
 pub mod ident;
 
 /// The crate whose binaries (`cpl-next`, `cpl-harness`) case runs drive and identify.
 pub const HARNESS: &str = "cpl-cases-bin";
+pub mod reduce;
 pub mod run;
 pub mod shard;
 pub mod status;
