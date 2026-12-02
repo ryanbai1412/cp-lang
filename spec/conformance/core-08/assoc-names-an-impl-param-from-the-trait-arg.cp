@@ -8,5 +8,5 @@ struct E3(k: Int)
 impl<T> Op3<T> for E3:
     type Fold = T
     fn lift(self, var x: T) -> T = x
-fn mk<M: Op3<E>, E>(op: M, a: List<E>) -> List<M.Fold> = [op.lift(x) for x in a]
+fn mk<M: Op3<E>, E>(op: M, var a: List<E>) -> List<M.Fold> = [op.lift(x) for x in a.drain()]
 print(mk(E3(0), [4, 5]))

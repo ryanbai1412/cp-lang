@@ -11,7 +11,7 @@ struct Plain()
 impl<T> Fo<T> for Plain:
     type Fold = T
     fn lift(self, var x: T) -> T = x
-fn go<M: Fo<T>, T>(x: T, m: M = Wrap()) -> M.Fold = m.lift(x)
+fn go<M: Fo<T>, T>(var x: T, m: M = Wrap()) -> M.Fold = m.lift(x)
 let a = go(3, Wrap())
 let b: Int = go(4, Plain())
 let c = go(5)
