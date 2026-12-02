@@ -75,20 +75,25 @@ beats one that needs three calls or 80 KB.
 
 From `evidence.md` (21 session episodes, 74 hand-read core fixes, 1269 keyword-classified):
 
-| Class | Property | Remedy | Section |
-|---|---|---|---|
-| Artifact from other code/data/config (binary, std, generated file, cache, log, commit) | True | prevent: identity on every artifact, checked by every consumer | 3 |
-| Hand-synced ledgers and lists drift (14 of 74 core fixes) | True, Fast | prevent: derived files are regenerated, never edited; check by regeneration | 3.3 |
-| Non-idempotent generators, stale filters, duplicated lines | True | detect: generator laws tested (`--fix` twice is a no-op) | 3.3 |
-| Behaviour keyed on names or debug text (5 fixes) | True | prevent: typed flags; arch rule against `format!("{:?}")` in decisions | 8 |
-| Flaky rows (parallel splits, timeouts under load) | True | detect: rerun changed rows alone before reporting | 6 |
-| Wrong accepts, silent copies, skipped IR variants, rules without cases | Complete | detect: oracles (differential, dynamic ownership), copy accounting, exhaustive-match lint, coverage grid | 5 |
-| Fixpoint/cycle bugs, crashes | Complete | detect: IR verifier between stages, completeness checks, generated programs | 5 |
-| Agents sharing a checkout or target dir replace binaries mid-run | True | prevent: per-worktree target dir, atomic frozen copies with a lock | 3.2 |
-| CI config drift: a check or suite runs in no job, stale filters | Complete | prevent: CI matrix generated from `checks.toml` and `tests/suites.toml` | 8 |
-| Nondeterministic counters (cycle settling order, `db.rs:352`) | True | prevent: deterministic settling order | 4.2 |
-| Slow loops: 4-5 min focused runs, arch errors at commit, CI-only C++ | Fast | budgets + result cache + checks in `xtask check` | 7 |
-| "818 rows worse", wrong error with no rule, unreduced crash | Pinpointed | origins, events, facts, grouping, reducer, bisect | 4, 6 |
+`Class` names the trailer a fix commit carries (`Class: stale-artifact`, or `other` when no row
+fits); `Checks` are the checks that prevent or detect the class. `cargo xtask evidence` reads this
+table, so a new class is a new row here (`signals.class-trailer`).
+
+| Class | Failure | Property | Remedy | Section | Checks |
+|---|---|---|---|---|---|
+| `stale-artifact` | Artifact from other code/data/config (binary, std, generated file, cache, log, commit) | True | prevent: identity on every artifact, checked by every consumer | 3 | signals.identity, signals.artifact |
+| `ledger-drift` | Hand-synced ledgers and lists drift (14 of 74 core fixes) | True, Fast | prevent: derived files are regenerated, never edited; check by regeneration | 3.3 | derived.listed |
+| `generator` | Non-idempotent generators, stale filters, duplicated lines | True | detect: generator laws tested (`--fix` twice is a no-op) | 3.3 | derived.idempotent |
+| `text-decision` | Behaviour keyed on names or debug text (5 fixes) | True | prevent: typed flags; arch rule against literal text tests and `Debug` comparisons | 8 | arch.no-text-decisions |
+| `flaky` | Flaky rows (parallel splits, timeouts under load) | True | detect: rerun changed rows alone before reporting | 6 | signals.health |
+| `wrong-accept` | Wrong accepts, silent copies, skipped IR variants, rules without cases | Complete | detect: oracles (differential, dynamic ownership), copy accounting, exhaustive-match lint, coverage grid | 5 | signals.fuzz, case.ownership-rules |
+| `crash` | Fixpoint/cycle bugs, crashes | Complete | detect: IR verifier between stages, completeness checks, generated programs | 5 | ir.seeded-invalid, signals.fuzz |
+| `shared-target` | Agents sharing a checkout or target dir replace binaries mid-run | True | prevent: per-worktree target dir, atomic frozen copies with a lock | 3.2 | signals.identity |
+| `ci-drift` | CI config drift: a check or suite runs in no job, stale filters | Complete | prevent: CI matrix generated from `checks.toml` and `tests/suites.toml` | 8 | suite.declared |
+| `nondeterminism` | Nondeterministic counters (cycle settling order, `db.rs:352`) | True | prevent: deterministic settling order | 4.2 | case.determinism |
+| `slow-loop` | Slow loops: 4-5 min focused runs, arch errors at commit, CI-only C++ | Fast | budgets + result cache + checks in `xtask check` | 7 | bench.focused-front |
+| `unpinpointed` | "818 rows worse", wrong error with no rule, unreduced crash | Pinpointed | origins, events, facts, grouping, reducer, bisect | 4, 6 | signals.triage, signals.reduce |
+| `misleading-signal` | A signal says something false, vague or nondeterministic: a dropped diagnostic, Rust debug text, a wall-time field compared, the wrong cause named | True, Pinpointed | prevent: typed records (`Show`), the agent contract test, causes named by the code that knows them | 1a | signals.agent, signals.query |
 
 ## 3. Identity model (true signals)
 
@@ -415,9 +420,10 @@ Each is an arch or test check, named in `plan/next/checks.toml`:
 - Every case-runner report and xtask summary prints the identity (`signals.identity`,
   `signals.agent`).
 - Facts and events can't change answers (`signals.log`'s equivalence test; facts with p1.7).
-- Every `fix` commit carries a `Class: <class>` trailer (from the section 2 list), checked by the
-  hook; `xtask evidence` tallies trailers from git, and any class seen 3+ times in a month
-  without a prevent/detect check becomes a todo (`signals.class-trailer`, not built).
+- A commit whose summary starts with `fix` carries a `Class: <class>` trailer naming a section 2
+  row (or `other`), checked by the commit-msg hook (`cargo xtask commit-msg`); `cargo xtask
+  evidence [--days N]` tallies trailers from git, and a class seen 3+ times in the window with
+  no built check, or `other` seen 3+ times, is a `todo` record (`signals.class-trailer`).
 - Logging and facts are on in native builds (one branch when off) and behind a feature that is
   off for wasm, whose size budget is unmeasured (`signals.wasm-log`, not built).
 

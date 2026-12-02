@@ -10,3 +10,5 @@ if [ "${#subject}" -gt 72 ]; then
     echo "commit-msg: subject is ${#subject} characters; at most 72" >&2
     exit 1
 fi
+# A `fix` commit names its failure class (check signals.class-trailer).
+exec cargo xtask commit-msg "$1"

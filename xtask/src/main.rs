@@ -11,6 +11,7 @@ mod contracts;
 mod coverage;
 mod debt;
 mod derived;
+mod evidence;
 mod exit;
 mod forms;
 mod full;
@@ -61,6 +62,9 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        of the built binaries
   gap [--fix]                          plan/next/gap.md's crate line counts, measured
   land                                 rebase on origin/main, arch --base origin/main, push
+  evidence [--days N]                  the last N days' `Class:` trailers per failure class, a
+                                       todo for a recurring class no built check covers (JSON lines)
+  commit-msg FILE                      the commit-msg hook's check: a `fix` commit names its class
   req [--list]                         requirements and use cases: shape check and summary
   run ARGS                             build cpl-next from this checkout, then run it on ARGS
   dump FILE [--item GLOB] [--stage S]  each matching fn's IR after each stage, as JSON lines;
@@ -137,6 +141,8 @@ fn main() -> ExitCode {
         Some("req") => req::main(&root, rest),
         Some("signals") => signals::main(&root, rest),
         Some("exit") => exit::main(&root, rest),
+        Some("evidence") => evidence::main(&root, rest),
+        Some("commit-msg") => evidence::commit_msg_main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),
         _ => {

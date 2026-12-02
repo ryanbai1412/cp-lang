@@ -1121,9 +1121,11 @@ run = "cargo xtask arch"
 [[check]]
 id = "signals.class-trailer"
 step = "p1.7"
-tier = "commit"
+tier = "blocking"
 oracle = "every `fix` commit carries a `Class:` trailer from signals.md section 2; `xtask evidence` tallies them and a class seen 3+ times a month with no check becomes a todo"
-built = false
+built = true
+run = "cargo xtask test --all"
+tests = "every_class_row_is_read_and_names_checks_that_exist, a_fix_needs_a_known_class_and_other_commits_need_none, a_recurring_class_with_no_built_check_is_a_todo"
 
 [[check]]
 id = "signals.wasm-log"
