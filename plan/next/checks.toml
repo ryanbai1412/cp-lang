@@ -133,6 +133,14 @@ built = true
 run = "coverage::ownership_rules"
 
 [[check]]
+id = "case.callee-edit"
+step = "p1.7"
+tier = "exit"
+oracle = "each callee-edit case's twin edits only a callee's body, not its signature, and both pass the same expectation"
+built = true
+run = "coverage::callee_edits"
+
+[[check]]
 id = "case.user-impls"
 step = "p1.8"
 tier = "blocking"

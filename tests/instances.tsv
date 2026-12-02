@@ -1,4 +1,6 @@
 case	insts	widest	fns
+callee-edit/owned-result.a.cp	42	3	42
+callee-edit/owned-result.b.cp	38	3	38
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	41	3	41
 core-01/a-literal-builds-a-programs-own-type.cp	33	3	33
 core-01/a-parenthesized-pattern-is-its-pattern.cp	34	2	34

@@ -137,7 +137,10 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
                     .map(|c| format!("{c}: the IR verifier refuses it")),
             );
         }
-        "p1.7" => out.extend(crate::coverage::ownership_rules(root)),
+        "p1.7" => {
+            out.extend(crate::coverage::ownership_rules(root));
+            out.extend(crate::coverage::callee_edits(root));
+        }
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.9" => out.extend(crate::links::phase_unproven(root, 2)),
         // Their checks.toml rows are the whole exit.

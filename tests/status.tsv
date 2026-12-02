@@ -1,4 +1,18 @@
 case	stage	config	verdict	note
+callee-edit/generic-lends.a.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/generic-lends.b.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/lends-result.a.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/lends-result.b.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/mut-param.a.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/mut-param.b.cp	check	next	pass	E0602: `xs` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+callee-edit/owned-result.a.cp	check	next	pass	
+callee-edit/owned-result.a.cp	run	canonical	pass	
+callee-edit/owned-result.a.cp	run	engine	pass	
+callee-edit/owned-result.a.cp	run	interp	pass	
+callee-edit/owned-result.b.cp	check	next	pass	
+callee-edit/owned-result.b.cp	run	canonical	pass	
+callee-edit/owned-result.b.cp	run	engine	pass	
+callee-edit/owned-result.b.cp	run	interp	pass	
 core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	E0410: `continue` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the 
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	check	next	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	canonical	pass	

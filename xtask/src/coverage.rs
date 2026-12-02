@@ -128,6 +128,73 @@ pub fn ownership_rules(root: &Path) -> Vec<String> {
     ownership_gaps(&doc, &cases, &read(&root.join(STATUS)))
 }
 
+/// The callee-edit test (p1.7.7): each `callee-edit/NAME.a.cp` has a twin `NAME.b.cp` that
+/// differs only in a callee's body, between `// callee: begin` and `// callee: end`, with the
+/// same signature line. Both must pass their one expectation: no caller's verdict moved.
+pub fn callee_edits(root: &Path) -> Vec<String> {
+    let mut paths = Vec::new();
+    walk(
+        &root.join(CASE_DIRS[0]).join("callee-edit"),
+        "cp",
+        &mut paths,
+    );
+    let read = |p: &Path| std::fs::read_to_string(p).unwrap_or_default();
+    let status = read(&root.join(STATUS));
+    let passes =
+        |k: &str| (status.lines()).any(|l| l.starts_with(&format!("{k}\tcheck\tnext\tpass")));
+    let twins: Vec<_> = (paths.iter())
+        .filter(|p| p.to_string_lossy().ends_with(".a.cp"))
+        .collect();
+    let mut out = Vec::new();
+    if twins.len() < 4 {
+        out.push(format!(
+            "callee-edit: {} twins, at least 4 wanted",
+            twins.len()
+        ));
+    }
+    for a in twins {
+        let b = std::path::PathBuf::from(a.to_string_lossy().replace(".a.cp", ".b.cp"));
+        let (key, (ta, tb)) = (status_key(root, a), (read(a), read(&b)));
+        out.extend(callee_edit_gap(&ta, &tb).map(|g| format!("{key}: {g}")));
+        for k in [key, status_key(root, &b)] {
+            if !passes(&k) {
+                out.push(format!("{k}: its check verdict is not the expected one"));
+            }
+        }
+    }
+    out
+}
+
+/// What keeps `b` from being `a` with only a callee's body edited.
+fn callee_edit_gap(a: &str, b: &str) -> Option<&'static str> {
+    let split = |t: &str| {
+        let (mut on, mut caller, mut callee) = (false, Vec::new(), Vec::new());
+        for l in t.lines() {
+            match l.trim() {
+                "// callee: begin" => on = true,
+                "// callee: end" => on = false,
+                _ if on => callee.push(l.to_string()),
+                _ if l.starts_with("// ") && !l.starts_with("// expect:") => {}
+                _ => caller.push(l.to_string()),
+            }
+        }
+        (caller, callee)
+    };
+    let sig = |c: &[String]| (c.first()).map(|l| l.split(" = ").next().unwrap_or(l).to_string());
+    let ((ca, fa), (cb, fb)) = (split(a), split(b));
+    if b.is_empty() {
+        Some("it has no `.b.cp` twin")
+    } else if fa.is_empty() || fa == fb {
+        Some("its twin must edit a callee's body")
+    } else if sig(&fa) != sig(&fb) {
+        Some("its twin changes the callee's signature")
+    } else if ca != cb {
+        Some("its twin changes more than a callee's body")
+    } else {
+        None
+    }
+}
+
 /// Cases another engine runs apart from the interpreter. A `run engine` or `run canonical` row
 /// is judged against the interpreter's own run, not the expectation: `pass` means equal exit,
 /// stdout and stderr (so the same first trap code), and `split` means they differ.
@@ -165,6 +232,15 @@ mod tests {
                       b\trun\tinterp\twrong-output\t\nb\trun\tengine\tpass\t\n\
                       c\trun\tcanonical\tsplit\t\nc\trun\tengine\tsplit\t\nd\trun\tcpp\tsplit\t\n";
         assert_eq!(disagreements(status), ["a", "c"]);
+    }
+
+    #[test]
+    fn a_callee_edit_changes_only_a_body() {
+        let a = "// expect: E0602\n// callee: begin\nfn f(a: L) -> lends T = a[0]\n// callee: end\nf(x)\n";
+        assert_eq!(callee_edit_gap(a, &a.replace("a[0]", "a[1]")), None);
+        assert!(callee_edit_gap(a, &a.replace("lends T", "T")).is_some());
+        assert!(callee_edit_gap(a, &a.replace("f(x)", "f(y)")).is_some());
+        assert!(callee_edit_gap(a, a).is_some());
     }
 
     #[test]
