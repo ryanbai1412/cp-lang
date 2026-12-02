@@ -14811,7 +14811,10 @@ std-models/flip.cp	check	next	pass
 std-models/flip.cp	run	canonical	pass	
 std-models/flip.cp	run	engine	pass	
 std-models/flip.cp	run	interp	pass	
-std-models/flow-matching.cp	check	next	timeout	the interpreter passed 10 s
+std-models/flow-matching.cp	check	next	pass	
+std-models/flow-matching.cp	run	canonical	pass	
+std-models/flow-matching.cp	run	engine	pass	
+std-models/flow-matching.cp	run	interp	pass	
 std-models/flow-network.cp	check	next	pass	
 std-models/flow-network.cp	run	canonical	pass	
 std-models/flow-network.cp	run	engine	pass	
@@ -14844,13 +14847,22 @@ std-models/geometry-area.cp	check	next	wrong-reject	check: program:170:37: E0302
 std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E0201: no `sort` in scope
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
-std-models/geometry-planar.cp	check	next	timeout	the interpreter passed 10 s
-std-models/graph-cuts.cp	check	next	timeout	the interpreter passed 10 s
+std-models/geometry-planar.cp	check	next	pass	
+std-models/geometry-planar.cp	run	canonical	pass	
+std-models/geometry-planar.cp	run	engine	pass	
+std-models/geometry-planar.cp	run	interp	pass	
+std-models/graph-cuts.cp	check	next	pass	
+std-models/graph-cuts.cp	run	canonical	pass	
+std-models/graph-cuts.cp	run	engine	pass	
+std-models/graph-cuts.cp	run	interp	pass	
 std-models/graph-misc.cp	check	next	pass	
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	
 std-models/graph-misc.cp	run	interp	pass	
-std-models/graph-paths.cp	check	next	timeout	the interpreter passed 10 s
+std-models/graph-paths.cp	check	next	pass	
+std-models/graph-paths.cp	run	canonical	pass	
+std-models/graph-paths.cp	run	engine	pass	
+std-models/graph-paths.cp	run	interp	pass	
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
@@ -14858,7 +14870,10 @@ std-models/grid.cp	run	canonical	pass
 std-models/grid.cp	run	cpp	pass	
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
-std-models/hash.cp	check	next	wrong-reject	check: std.seq:333:55: E0606: `T` does not implement `Clone`
+std-models/hash.cp	check	next	pass	
+std-models/hash.cp	run	canonical	pass	
+std-models/hash.cp	run	engine	pass	
+std-models/hash.cp	run	interp	pass	
 std-models/heaps.cp	check	next	pass	
 std-models/heaps.cp	run	canonical	pass	
 std-models/heaps.cp	run	engine	pass	
@@ -14898,7 +14913,10 @@ std-models/laws.cp	check	next	pass
 std-models/laws.cp	run	canonical	pass	
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
-std-models/lines.cp	check	next	timeout	the interpreter passed 10 s
+std-models/lines.cp	check	next	pass	
+std-models/lines.cp	run	canonical	pass	
+std-models/lines.cp	run	engine	pass	
+std-models/lines.cp	run	interp	pass	
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
 std-models/link-cut.cp	run	engine	pass	
@@ -15039,9 +15057,18 @@ std-models/persistent-segtree.cp	run	engine	pass
 std-models/persistent-segtree.cp	run	interp	pass	
 std-models/persistent-version-within.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.items: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(8979134356591
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
-std-models/poly-algebra.cp	check	next	timeout	the interpreter passed 10 s
-std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-models/poly-series.cp	check	next	wrong-reject	own: std.poly:993:57: E0608: `half` is used here after it was moved
+std-models/poly-algebra.cp	check	next	pass	
+std-models/poly-algebra.cp	run	canonical	pass	
+std-models/poly-algebra.cp	run	engine	pass	
+std-models/poly-algebra.cp	run	interp	pass	
+std-models/poly-eval.cp	check	next	pass	
+std-models/poly-eval.cp	run	canonical	pass	
+std-models/poly-eval.cp	run	engine	pass	
+std-models/poly-eval.cp	run	interp	pass	
+std-models/poly-series.cp	check	next	pass	
+std-models/poly-series.cp	run	canonical	pass	
+std-models/poly-series.cp	run	engine	pass	
+std-models/poly-series.cp	run	interp	pass	
 std-models/poly-tables.cp	check	next	pass	
 std-models/poly-tables.cp	run	canonical	pass	
 std-models/poly-tables.cp	run	engine	pass	
@@ -15160,7 +15187,10 @@ std-models/sortedset.cp	run	canonical	pass
 std-models/sortedset.cp	run	engine	pass	
 std-models/sortedset.cp	run	interp	pass	
 std-models/sparse-interval.cp	check	next	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
-std-models/sparse.cp	check	next	timeout	the interpreter passed 10 s
+std-models/sparse.cp	check	next	pass	
+std-models/sparse.cp	run	canonical	pass	
+std-models/sparse.cp	run	engine	pass	
+std-models/sparse.cp	run	interp	pass	
 std-models/sparse2d.cp	check	next	pass	
 std-models/sparse2d.cp	run	canonical	pass	
 std-models/sparse2d.cp	run	engine	pass	
@@ -15390,7 +15420,10 @@ std-poly/bernoulli-table-zero-is-one.cp	run	canonical	pass
 std-poly/bernoulli-table-zero-is-one.cp	run	cpp	pass	
 std-poly/bernoulli-table-zero-is-one.cp	run	engine	pass	
 std-poly/bernoulli-table-zero-is-one.cp	run	interp	pass	
-std-poly/big.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-poly/big.cp	check	next	pass	
+std-poly/big.cp	run	canonical	pass	
+std-poly/big.cp	run	engine	pass	
+std-poly/big.cp	run	interp	pass	
 std-poly/binomial-transform-and-inverse.cp	check	next	pass	
 std-poly/binomial-transform-and-inverse.cp	run	canonical	pass	
 std-poly/binomial-transform-and-inverse.cp	run	cpp	pass	
@@ -15410,7 +15443,10 @@ std-poly/pow-sqrt-import-by-name.cp	check	next	pass
 std-poly/pow-sqrt-import-by-name.cp	run	canonical	pass	
 std-poly/pow-sqrt-import-by-name.cp	run	engine	pass	
 std-poly/pow-sqrt-import-by-name.cp	run	interp	pass	
-std-poly/series.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-poly/series.cp	check	next	pass	
+std-poly/series.cp	run	canonical	pass	
+std-poly/series.cp	run	engine	pass	
+std-poly/series.cp	run	interp	pass	
 std-poly/stirling1-row-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-poly/stirling1-row-zero-is-one.cp	check	next	pass	
 std-poly/stirling1-row-zero-is-one.cp	run	canonical	pass	

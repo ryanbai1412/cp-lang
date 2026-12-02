@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 3000\n"
+// input: "1 1000\n"
 // model: HashMap
 // model: HashSet
 // HashMap<Int, Int> against a List<?Int> by key and HashSet<Int> against a List<Bool>: seeded

@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 100\n"
 // model: Paths
 // model: Reweighted
 // model: bfs

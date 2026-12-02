@@ -125,7 +125,7 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-models/sparse.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-models/hash.cp check next; status: std-models/lines.cp check next; status: std-models/poly-algebra.cp check next"
+items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
 reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7"
 opened = "2026-12-02"
 step = "p1.7"

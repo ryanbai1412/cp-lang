@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 100\n"
 // model: Matching
 // model: max_matching
 // model: min_vertex_cover

@@ -311,7 +311,7 @@ pub fn sqrt<P>(a: List<Mod<P>>, n: Len) -> ?List<Mod<P>>:
 /// example: `[5].eval(100) == 5`
 pub fn eval<S: Indexed<D, T>, D: Domain, T>(self: S, x: T) -> T where T: Zero + Add + Mul:
     var acc = T.zero
-    for i in (0..self.len).rev: acc = acc * x + self[i]
+    for k in (0..self.len).rev: acc = acc * x + self.nth(k)
     acc
 
 fn trim_poly<P>(a: List<Mod<P>>) -> List<Mod<P>>:

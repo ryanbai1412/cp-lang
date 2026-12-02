@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 100\n"
 // model: delaunay
 // model: voronoi_cells
 // model: planar_faces

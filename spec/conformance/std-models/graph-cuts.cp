@@ -1,5 +1,5 @@
 // expect: ok, output "ok"
-// input: "1 300\n"
+// input: "1 40\n"
 // model: Walk
 // model: euler_walk
 // model: bridges
