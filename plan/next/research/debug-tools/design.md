@@ -1,6 +1,7 @@
 # Development-loop signals: design (v2)
 
-Status: proposal for review. Replaces the first draft (d2e669ab8). Evidence: `evidence.md`,
+Status: proposal, revised after an adversarial review (section 12). Replaces the first draft
+(d2e669ab8). Evidence: `evidence.md`,
 `core-fixes.tsv`, `fixes.tsv`. Prior art read from sources: `prior-art.md`.
 
 ## 1. Goal and scope
@@ -34,7 +35,10 @@ From `evidence.md` (21 session episodes, 74 hand-read core fixes, 1269 keyword-c
 | Behaviour keyed on names or debug text (5 fixes) | True | prevent: typed flags; arch rule against `format!("{:?}")` in decisions | 8 |
 | Flaky rows (parallel splits, timeouts under load) | True | detect: rerun changed rows alone before reporting | 6 |
 | Wrong accepts, silent copies, skipped IR variants, rules without cases | Complete | detect: oracles (differential, dynamic ownership), copy accounting, exhaustive-match lint, coverage grid | 5 |
-| Fixpoint/cycle bugs, crashes | Complete | detect: IR verifier between stages, generated programs | 5 |
+| Fixpoint/cycle bugs, crashes | Complete | detect: IR verifier between stages, completeness checks, generated programs | 5 |
+| Agents sharing a checkout or target dir replace binaries mid-run | True | prevent: per-worktree target dir, atomic frozen copies with a lock | 3.2 |
+| CI config drift: a check or suite runs in no job, stale filters | Complete | prevent: CI matrix generated from `checks.toml` and `tests/suites.toml` | 8 |
+| Nondeterministic counters (cycle settling order, `db.rs:352`) | True | prevent: deterministic settling order | 4.2 |
 | Slow loops: 4-5 min focused runs, arch errors at commit, CI-only C++ | Fast | budgets + result cache + checks in `xtask check` | 7 |
 | "818 rows worse", wrong error with no rule, unreduced crash | Pinpointed | origins, events, facts, grouping, reducer, bisect | 4, 6 |
 
@@ -42,34 +46,48 @@ From `evidence.md` (21 session episodes, 74 hand-read core fixes, 1269 keyword-c
 
 ### 3.1 Model
 An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
-- `build`: hash of compiler + std sources (`cpl_cases::build_id`, exists).
+- `build`: hash of compiler + std sources (`crates/cpl-cases/src/build_id.rs`, exists), plus
+  `rust-toolchain.toml`, the cargo profile and RUSTFLAGS, and the C++ compiler version.
 - `inputs`: hash of the artifact's own inputs (case file, std on disk, generator inputs).
 - `config`: hash of every option that changes output (stage, `--std`, `CPL_NEXT_FRONT`,
   engine/C++, flags). Options are an enum the driver hashes, so adding one can't be forgotten.
-- `tree`: `git describe --always --dirty` plus the checkout root (worktree).
+  Environment variables the tools read are an allowlist in `cpl-env`; the driver fails on a
+  `CPL_*` variable outside it.
+- `tree`: `git describe --always --dirty` plus the checkout root (worktree). It is printed,
+  never hashed into cache keys (a key with it would miss on every commit).
 
 ### 3.2 Rules
 1. **Binaries** embed `build` and their checkout root; they refuse to run when either mismatches
-   (landed: `fresh.rs`). The LSP server does the same and reports its identity in
-   `serverInfo`.
+   (landed for `cpl-next` only: `crates/cpl-cases-bin/src/bin/cpl-next/fresh.rs`). The same
+   check moves into a shared crate used by every binary: cli, LSP (which reports its identity
+   in `serverInfo`), and frozen copies.
 2. **One front door:** `cargo xtask run|cases|dump|reduce|bisect` builds what it uses first.
-   Long runs use frozen copies under `target/frozen/<build>/` (landed for cases).
+   Long runs use frozen copies under `target/frozen/<build>/` (landed for cases), written by
+   atomic rename and held with a lock file while a run uses them. Each worktree gets its own
+   `CARGO_TARGET_DIR` by default, so another agent's build can't replace a binary mid-run.
 3. **Every report** (case summary, `xtask` output, CI shard log, an agent's progress report)
    starts with the identity line. A number without one is not evidence.
-4. **Caches** are keyed by the full identity; a lookup with any field different misses. CI runs
-   1% of cached rows uncached and fails on a difference (detects cache bugs).
+4. **Caches** are keyed by `build`+`inputs`+`config`; any difference misses. CI reruns a
+   deterministic rotating slice of cached rows uncached (the whole cache weekly) and every row
+   whose config is new, failing on a difference.
 5. **Run outputs** go to `target/runs/<build>-<config>/`, never `/tmp`; `xtask` prints the path.
 
 ### 3.3 Derived files
-Every generated file (`status.tsv`, `std-unchecked.tsv`, `surface.tsv`, `forms.toml`,
-`STATUS.md`, baselines) is listed in `plan/next/derived.toml` with its generator. Rules:
-- First line: `# derived by <cmd> from <inputs-hash>; do not edit`.
-- `cargo xtask arch` regenerates each in memory and fails on a difference, naming the
-  generator to run. Hand-edits and stale files are therefore impossible to land.
-- Each generator has two law tests: running it twice changes nothing; its output is
-  independent of hash order and thread count.
-- Ledgers that record *judgement* (wrong-verdict lists, debt) are not derived; they are keyed
-  by case id and checked for duplicates and expiry (exists: `ledger.expiry`).
+`plan/next/derived.toml` lists every generated file, its generator and its kind:
+- **Pure** (`forms.toml`, `surface.tsv`, `STATUS.md`, `std-unchecked.tsv` once it is computed
+  by a check-only pass): `cargo xtask arch` regenerates each in memory and fails on a
+  difference, naming the command to run. Generation must stay within the `xtask check` budget;
+  a file that can't is measured, not pure.
+- **Measured** (`status.tsv`, baselines: they need a conformance run): CI is the authority. Its
+  run measures them and fails when the committed file differs; locally, the producing run's
+  identity is kept in `target/derived/<file>.id`, and `xtask` warns when a committed measured
+  file is older than its last local run.
+- Committed files carry no hashes (they would conflict on every rebase); provenance stays in
+  `target/`. Derived files get a merge driver that regenerates instead of merging text.
+- Each generator has two law tests: running it twice changes nothing; output is independent of
+  hash order and thread count.
+- Ledgers that record *judgement* (wrong-verdict lists, debt, flake rows) are not derived; they
+  are keyed by case id and checked for duplicates and expiry (exists: `ledger.expiry`).
 
 ## 4. Seeing decisions (pinpointed signals)
 
@@ -77,7 +95,8 @@ Every generated file (`status.tsv`, `std-unchecked.tsv`, `surface.tsv`, `forms.t
 Every `Msg` records the compiler `file:line` that made it (`#[track_caller]`), shown by
 `--log diag` and stored in case results. Add `--stop-at E0302[@file:line]`: the driver passes a
 flag in the stage context and the stage panics at that diagnostic's creation, giving a
-backtrace (rustc's `-Z treat-err-as-bug`).
+backtrace (rustc's `-Z treat-err-as-bug`). The driver allows it only for one item on one
+thread, so it never kills a parallel worker or the LSP.
 
 ### 4.2 Events
 **API** (in `cpl-next-base::log`, no dependencies):
@@ -89,10 +108,15 @@ pub struct Event<'a> { pub topic: Topic, pub level: Level, pub item: Option<&'a 
                        pub fields: &'a [(&'static str, Val<'a>)], pub origin: Origin }
 ```
 Stages take `Log` from their context and call `log.ev(topic, level, "lend born", &[...])` and
-`let _g = log.enter(topic, item)` for nesting. `Topic` is a `&'static str` from a registry
-(`plan/next/topics.toml`: stage, area, one-line meaning); an arch check rejects unregistered
-topics. Stages never read filters, print or install anything (arch.purity, extended to ban
-`eprintln!`/`dbg!` in stage crates).
+`let _g = log.enter(topic, item)` for nesting. `Topic` is an enum generated from
+`plan/next/topics.toml` (stage, area, one-line meaning), so an unregistered topic doesn't
+compile. Stages never read filters, print or install anything.
+
+**Purity enforcement:** today `arch.purity` is a ratcheted text count (`xtask/src/arch.rs`,
+`PURITY` list), not the clippy check `checks.toml` claims, and it misses print macros,
+`std::io::stderr()`, aliases and HashMap order. It becomes clippy `disallowed_macros`,
+`disallowed_methods` and `disallowed_types` for stage crates, required to be zero, and the
+check is marked unbuilt until then.
 
 **Why not `tracing` in stages:** its dispatcher is global state (forbidden in stages), its
 callsite filter cache is process-wide, and memoized queries would log only on first compute.
@@ -100,9 +124,15 @@ The explicit handle is testable (a test passes a `Vec` sink and asserts on event
 may forward events to `tracing` for the LSP.
 
 **Queries and caching:** a memoized answer emits nothing. When a filter selects a query key,
-the driver computes that key in a forked `Db` with memo bypass for the selected keys, so the
-log is complete for what you asked about and normal runs pay nothing. Events never feed
-answers (a test runs the suite with a sink that records everything and compares answers).
+the driver forks the `Db` and drops the memos of the selected key, its dependencies within the
+same stage, and every member of any cycle among them (a cycle settles together, never one
+member against memoized others). `Db` gains this `forget` operation; it doesn't exist today
+(`fork` copies every memo). A test checks that each recomputed answer equals the memoized
+one. Events never feed answers: `Sink::on` is the only value stages read, and a test runs
+cases under random filter subsets and compares answers with logging off.
+
+**Determinism:** cycle members settle in sorted key order, so answers, logs and the `--work`
+counters are the same for any thread count (today the round count varies, `db.rs:352`).
 
 **Parallelism:** events are buffered per task and flushed in item order, so logs are
 deterministic; `--log-threads` adds task ids.
@@ -119,10 +149,12 @@ each stage changed. The IR verifier runs between every pair of stages in debug b
 every `xtask` run (exists, 152149266); a failure names the stage that broke the invariant.
 
 ### 4.4 Facts
-Each analysis returns its decisions as data through a separate on-demand query
-(`check_facts`, `own_facts`, `link_facts`, `lower_facts`) that runs the same code with a
-recording `Record` implementation; the normal path uses a no-op one, so facts can't drift
-from behaviour. Schema `cpl-facts/1`, per item:
+Each analysis already returns some facts with its answer (`OwnResult.facts` in the ownership
+design). That stays the only channel: the normal query returns one facts struct per stage, the
+same data the stage decided from, so facts can't drift from behaviour. Detail that is costly to
+keep (per-statement live sets, inference steps) is filled only when the driver asks for
+`Detail::Full`, which is part of the query key. No second implementation, no generic
+recorder doubling stage codegen. Schema `cpl-facts/1`, per item:
 - check: type of each expression and binding, each inference step's source.
 - own: each lend (born/dies, sources, kind), live set per statement, argument modes, writes and
   conflicts, moves, and the rule that decided each error.
@@ -138,22 +170,29 @@ fail a case instead of passing.
 2. **Dynamic ownership oracle** (Miri's model): the reference interpreter, in `--check-own`
    mode, tracks per-place lend and move state and traps on a write through a live read lend,
    a read after move, or a lend that outlives its source. A program the checker accepts and the
-   oracle traps on is a wrong accept, found mechanically.
+   oracle traps on is a wrong accept. Like Miri it only sees executed paths, so each soundness
+   case must carry an input that reaches the violation (checked: the oracle traps on the
+   case's own negative twin).
 3. **Copy accounting:** the interpreter counts deep copies; a case's `//# copies:` must match.
 4. **Generator:** `xtask gen own --rule R05.7 --n 500` builds small programs over the
    rule × value-kind × context grid and runs checker vs oracle. Background or CI only.
 5. **Coverage grid:** every spec rule × kind × context cell has a case; `xtask arch` fails on
    an empty cell. Same pattern for other chapters as they are gridded.
-6. **Exhaustiveness:** an arch lint rejects `_ =>` arms on IR enums in stage crates, so a new
-   variant can't be skipped silently.
+6. **Exhaustiveness:** clippy `wildcard_enum_match_arm` on IR enums in stage crates, ratcheted
+   to zero (the review counted 688 `_ =>` arms in compiler crates), so a new variant can't be
+   skipped silently.
+7. **Completeness checks for fixpoints:** each fixpoint (closure sets, instances, lends) has a
+   debug-build check that one more round changes nothing; a truncated set is well-formed IR
+   that the verifier alone would pass.
 
 ## 6. Triage (pinpointed reports)
 
 - Each case result records verdict, code, origin, first std site and identity.
 - `xtask cases --diff` groups changed rows by (old → new verdict, code, origin, std site),
   largest group first: "600 of 818: E0602 from own/check/keep.rs:212 at std/list.cp:308".
-- Rows that changed are rerun alone, serially, before the report; rows that differ are marked
-  flaky and reported separately, never mixed into regressions.
+- Up to 50 changed rows are rerun alone before the report. A row that passes alone still counts
+  as failing until a flake row with an expiry exists in the ledger, so load-only timeouts and
+  stack problems can't vanish as "flaky". Every row records its time margin to the limit.
 - `xtask reduce CASE --keep '<predicate>'` deletes statements/items/expressions while the
   predicate (same verdict and origin, oracle trap, backend mismatch) holds.
 - `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
@@ -161,49 +200,62 @@ fail a case instead of passing.
 
 ## 7. Budgets (fast signals)
 
-| Loop | Budget | How |
+Targets come from `plan/next/requirements.toml`; the measured baseline is where the ratchet
+starts. `loopbench` gets a row per loop now, before the tools land.
+
+| Loop | Target | Measured now |
 |---|---|---|
-| `cpl-next FILE --check`, one small file | < 300 ms | existing work; S0 |
-| Same with `--log`/`--explain` on one item | < 2 s | memo bypass only for selected keys |
-| `xtask run` after a one-line stage edit | < 15 s | incremental build |
-| Focused front-end run (~300 cases) | < 60 s; cached rerun < 10 s | result cache keyed by identity |
-| `xtask check` incl. arch | < 60 s | arch moves into check |
-| Reduce, bisect | < 5 min, background | frozen binaries |
-| Generator / full suites | CI or background | never waited on |
-`loopbench` records each budget; going over one is a status row like any other.
+| `cpl-next FILE --check`, `print(1)` | 150 ms (`front.check-latency`) | 0.70 s release (gap.md) |
+| Same with `--log`/facts on one item | target + 1 s | - |
+| Rebuild after a one-line stage edit | 10 s | 12.7-16 s dev (spikes.md S-rebuild) |
+| Focused front-end run (~300 cases) | 60 s; cached rerun 10 s | 4-5 min for 748 cases |
+| `xtask check` incl. arch | 60 s | arch at commit only |
+| Reduce, bisect | 5 min, background | - |
+| Generator, full suites | CI or background | - |
 
 ## 8. Guardrails (so the system can't decay)
 
 Each is an arch or test check, named in `plan/next/checks.toml`:
-- Stage crates: no print/env/IO/global state (extend arch.purity to print macros).
-- Every topic registered; every derived file listed and regenerated by arch.
+- Stage crates: no print/env/IO/global state, by clippy disallowed lists at zero (4.2).
+- Topics are a generated enum; every derived file is listed and pure ones regenerated by arch.
+- The CI matrix is generated from `checks.toml` and `tests/suites.toml`; a check or suite with
+  no job fails `xtask arch`.
+- `std::fs::write`/`File::create` are banned in xtask and the case runner outside `artifact`.
 - Every generator has idempotence and order-independence tests.
-- No IR `_ =>` arms in stage crates; no decisions from `{:?}` text or name prefixes.
+- No IR `_ =>` arms in stage crates; no decisions from text: a test-backed rule that stage
+  code never calls `format!`/`to_string`/`starts_with` on names or `Debug` output to decide.
 - Every artifact writer goes through one `artifact::write` that adds the header.
 - Every case-runner report and xtask summary prints the identity (test on output).
 - Facts and events can't change answers (equivalence test).
-- Every fixed bug adds an `evidence.md` row (class, property, how found, time, remedy level);
-  a monthly review turns any class seen 3+ times into a new prevent/detect check.
+- Every `fix` commit carries a `Class: <class>` trailer (from the section 2 list), checked by the
+  hook; `xtask evidence` tallies trailers from git, and any class seen 3+ times in a month
+  without a prevent/detect check becomes a todo.
+- Logging and facts are on in native builds (one branch when off) and behind a feature that is
+  off for wasm, whose size budget is unmeasured.
 
 ## 9. Replay against history
 
-| Episode | Before | With this design |
-|---|---|---|
-| Stale `target/debug/cpl-next` after `cargo build -p cpl-next` | 15 min | refused at start (landed) |
-| Stale reference interpreter in runner | ~30 min | runner freezes both from one build (landed) |
-| Std read index silently copying (`r.len` prints stale 2) | hours | `//# copies: 0` case fails; `own_facts` shows the copy and its reason |
-| 985 false errors from coarse liveness | ~1 h of `eprintln!` | `xtask cases --diff` → one group; `--log own=debug@f` shows the lend's live range |
-| "818 rows worse" | manual grouping | `--diff` groups by origin and std site |
-| 24 wrong accepts invisible until old checker off | unknown | `--check-own` oracle traps on each; generator finds new ones |
-| Flaky split rows reported as regressions | repeated reruns | rerun-alone marks them flaky |
-| Lambda sets read from debug text (7f8ac4252) | bug in prod | arch lint rejects `{:?}`-based decisions |
-| Closure-set round cap (70fd9586e) | silent truncation | verifier + generated recursive programs |
-| `--fix` unstable (953fd12ab, 064f3f650) | churn commits | generator law test fails |
-| Ledger hand-syncs (14 commits) | a commit per fix | derived files regenerate; judgement ledgers keyed and checked |
-| Arch violations found at commit | late rework | arch runs in `xtask check` |
-| Wrong E0302 from unknown rule | grep for message | `--log diag` origin (landed) |
-Gaps the replay leaves: performance regressions (left to `loopbench`), and semantic
-spec mistakes, which only review and cases catch.
+Claims are what each mechanism would do; each row is verified for real when its tool lands.
+
+| Episode | Before | With this design | Level |
+|---|---|---|---|
+| Stale `target/debug/cpl-next` after `cargo build -p cpl-next` | 15 min | refused at start (landed, `cpl-next` only; other binaries in 3.2) | prevent |
+| Stale reference interpreter in runner | ~30 min | runner freezes both from one build (landed) | prevent |
+| Std read index silently copying (`r.len` prints stale 2) | hours | `lower` facts list the copy; once a `//# copies: 0` case exists, it fails | explain, then detect |
+| 985 false errors from coarse liveness | ~1 h of `eprintln!` | `--diff` groups them; `--log own=debug@f` recomputes `f` and its in-stage dependencies | pinpoint |
+| "818 rows worse" | manual grouping | `--diff` groups by origin and std site | pinpoint |
+| 24 wrong accepts hidden behind the old checker | unknown | the oracle traps on those whose case input reaches the violation; count to be measured | detect (partial) |
+| Flaky split rows | repeated reruns | rerun-alone shows the difference; the row stays failing until a flake row exists | pinpoint |
+| Lambda sets read from debug text (7f8ac4252) | bug landed | text-decision rule (8) | prevent |
+| Closure-set round cap (70fd9586e) | silent truncation | fixpoint completeness check (5.7) | detect |
+| `--fix` unstable (953fd12ab, 064f3f650) | churn commits | generator law test | detect |
+| Ledger hand-syncs (12 of 74 core fixes mention ledgers) | a commit per fix | pure files regenerate; measured ones come from CI; judgement rows stay manual | prevent (partial) |
+| Stale CI filter (fa6f4dd11) | CI-only failure | CI matrix generated from checks and suites | prevent |
+| Arch violations found at commit | late rework | arch runs in `xtask check` | fast |
+| Wrong E0302 from unknown rule | grep for message | `--log diag` origin (landed) | pinpoint |
+
+Gaps: performance regressions (left to `loopbench`), spec mistakes (review and cases only),
+and ownership violations on paths no case executes (the generator narrows this, never closes it).
 
 ## 10. Versioning and failure behaviour
 
@@ -216,12 +268,32 @@ spec mistakes, which only review and cases catch.
 
 ## 11. Build order
 
-Already landed: stale-binary refusal + `xtask run`, run identity, diagnostic origins.
-1. Identity on derived files and caches; arch regeneration check; generator law tests (½ day).
-2. `Log` API, topic registry, driver filters, memo bypass, `--stop-at` (1 day).
-3. `xtask dump --after-all --diff`; IR-arm lint (½ day).
-4. Triage: result rows with origin, `--diff` grouping, rerun-alone, result cache (1 day).
-5. Facts queries for own and lower, `//# copies:` (1 day, with p1.7).
-6. Dynamic ownership oracle, generator, coverage grid (2-3 days, p1.7 soundness).
-7. Reducer and bisect (1 day).
+Already landed: stale-binary refusal + `xtask run` (`cpl-next` only), run identity, diagnostic
+origins.
+1. Guardrail base (1 day): purity as clippy lists at zero; CI matrix generated from checks;
+   `loopbench` baseline rows for section 7; `Class:` trailer hook.
+2. Identity (1 day): shared freshness crate for every binary; toolchain/profile/C++/env in
+   identity; per-worktree target and locked frozen copies; `derived.toml` with pure-file
+   regeneration, measured-file provenance and generator law tests; result cache keys.
+3. Events (1 day): generated `Topic` enum, `Log` API, driver filters, `Db::forget`,
+   deterministic cycle settling, `--stop-at`, equivalence tests.
+4. Dumps (½ day): `xtask dump --after-all --diff`; wildcard-arm lint ratchet.
+5. Triage (1 day): result rows with origin and time margin, `--diff` grouping, rerun-alone,
+   flake ledger, result cache with rotating audit.
+6. Facts (1 day, with p1.7): `Detail` levels on own and lower facts, `//# copies:`.
+7. Oracles (2-3 days, p1.7 soundness): dynamic ownership oracle, generator, coverage grid,
+   fixpoint completeness checks.
+8. Reducer and bisect (1 day).
 Each lands with its tests and guardrail checks, and its replay row is verified for real.
+
+## 12. Adversarial review (e9b5c28c5) and resolution
+
+A child session reviewed v2 against the code: 2 blockers, 11 major, 6 minor. All are folded in:
+cache keys without `tree` (3.2); pure vs measured derived files (3.3); no hashes in committed
+files (3.3); purity as clippy lists, check marked unbuilt (4.2); `Db::forget` over in-stage
+dependencies and whole cycles (4.2); facts through the normal query only (4.4); flaky rows stay
+failing (6); toolchain, profile, C++ and env in identity (3.1); per-worktree targets and locked
+frozen copies (3.2); CI matrix from checks (8); deterministic cycle settling (4.2); budgets from
+requirements with measured baselines (7); replay claims narrowed (9); paths cited; generated
+topic enum, `fs::write` ban and random-filter equivalence test (4.2, 8); rotating cache audit
+(3.2); `Class:` commit trailers (8); `--stop-at` single-threaded (4.1); wasm feature (8).
