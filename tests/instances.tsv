@@ -376,7 +376,8 @@ core-04/c1-source-key-into-view.cp	46	2	46
 core-04/c2-nested-slice.cp	53	2	53
 core-04/c3-halves-index-source.cp	62	2	62
 core-04/char-domain-position-to-char.cp	42	4	42
-core-04/char-domain-word-read-outside-traps.cp	59	2	59
+core-04/char-domain-word-read-outside-traps.cp	54	2	54
+core-04/char-domain-word-read.cp	62	3	62
 core-04/collect-keeps-keys.cp	49	2	49
 core-04/cut-from-int-is-count.cp	54	2	54
 core-04/cut-int-any-base.cp	35	2	35
@@ -713,6 +714,7 @@ core-05/lent-optional-unwrap-ends-at-last-use.cp	38	2	38
 core-05/lent-through-a-recursive-pair-other-order.cp	51	2	51
 core-05/lent-through-a-recursive-pair.cp	51	2	51
 core-05/lent-var-reassigned-from-itself.cp	56	2	56
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	50	4	50
 core-05/lent-walk-item-used-twice-moves-nothing.cp	49	4	49
 core-05/let-binds-once.cp	29	2	29
 core-05/let-bound-element-lends-only-it.cp	41	3	41

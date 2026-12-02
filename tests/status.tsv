@@ -2031,12 +2031,15 @@ core-04/char-domain-position-to-char.cp	run	canonical	pass
 core-04/char-domain-position-to-char.cp	run	cpp	pass	
 core-04/char-domain-position-to-char.cp	run	engine	pass	
 core-04/char-domain-position-to-char.cp	run	interp	pass	
-core-04/char-domain-word-read-outside-traps.cp	check	next	error-typed	
+core-04/char-domain-word-read-outside-traps.cp	check	next	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 0 ev set s 
 core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
-core-04/char-domain-word-read-outside-traps.cp	run	interp	wrong-trap	wanted R0102 on line 6, got: trap: internal: line 6: operands of kinds the operation does not take
-core-04/char-domain-word-read.cp	check	next	wrong-reject	check: program:6:1: E9999: `s`'s type `Array<<error>, Letter>` holds an error no diagnostic explains
+core-04/char-domain-word-read-outside-traps.cp	run	interp	pass	
+core-04/char-domain-word-read.cp	check	next	pass	
+core-04/char-domain-word-read.cp	run	canonical	pass	
+core-04/char-domain-word-read.cp	run	engine	pass	
+core-04/char-domain-word-read.cp	run	interp	pass	
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
@@ -3334,13 +3337,14 @@ core-05/closure-b-lazy-view-reads-live.cp	run	canonical	pass
 core-05/closure-b-lazy-view-reads-live.cp	run	engine	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	interp	pass	
 core-05/closure-b-lends-fn-type-callee-returns.cp	check	next	pass	E0603: `first` would return `f`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
-core-05/closure-b-lends-fn-type-move-keeps-closure.cp	check	next	wrong-error	wanted E0602 on line 10, got: syntax: program:7:19: E0107: expected the end of the line, found `=>`
+core-05/closure-b-lends-fn-type-local-binding-lends.cp	check	next	pass	E0602: `a` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+core-05/closure-b-lends-fn-type-move-keeps-closure.cp	check	next	pass	E0602: `f` is moved here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/closure-b-lends-fn-type-owned-slot.cp	check	next	pass	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 core-05/closure-b-lends-fn-type-reads-live.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	engine	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	interp	pass	
-core-05/closure-b-lends-fn-type-set-lends.cp	check	next	wrong-accept	wanted E0602 on line 10, ran and printed: 2
+core-05/closure-b-lends-fn-type-set-lends.cp	check	next	pass	E0602: `a` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/closure-b-lends-fn-type-sort-key.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	canonical	pass	
 core-05/closure-b-lends-fn-type-sort-key.cp	run	engine	pass	
@@ -3706,7 +3710,7 @@ core-05/lent-optional-unwrap-ends-at-last-use.cp	run	interp	pass
 core-05/lent-optional-unwrap-into-var-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/lent-optional-unwrap-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/lent-optional-unwrapped-later-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
-core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is moved here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/lent-storage-declared-before-its-source.cp	check	next	wrong-reject	own: program:10:16: E0603: a value that borrows `s` would be stored in `words`, which outlives it; store a `.clone()`
 core-05/lent-through-a-recursive-pair-other-order.cp	check	next	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	canonical	pass	
@@ -3722,6 +3726,10 @@ core-05/lent-var-reassigned-from-itself.cp	check	next	pass
 core-05/lent-var-reassigned-from-itself.cp	run	canonical	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	engine	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	interp	pass	
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	check	next	pass	
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	canonical	pass	
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	engine	pass	
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	interp	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	check	next	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	run	canonical	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	run	engine	pass	
@@ -3739,6 +3747,7 @@ core-05/let-cannot-assign.cp	check	next	pass	E0401: `x` is bound by `let` and ca
 core-05/let-field-survives-push-then-reassign.cp	check	next	pass	E0602: `s` is written here, but `old` borrows it and is used after; use `old` first or write a `.clone()`
 core-05/let-field-then-conditional-reassign.cp	check	next	pass	
 core-05/let-field-then-conditional-reassign.cp	run	canonical	pass	
+core-05/let-field-then-conditional-reassign.cp	run	cpp	pass	
 core-05/let-field-then-conditional-reassign.cp	run	engine	pass	
 core-05/let-heap-element-lends-no-copy.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
@@ -3789,6 +3798,7 @@ core-05/map-entry-set-under-a-user-ord-or-cached-key.cp	check	next	wrong-reject	
 core-05/map-entry-var-binding-lends.cp	check	next	pass	E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/map-entry-var-copies.cp	check	next	pass	
 core-05/map-entry-var-copies.cp	run	canonical	pass	
+core-05/map-entry-var-copies.cp	run	cpp	pass	
 core-05/map-entry-var-copies.cp	run	engine	pass	
 core-05/map-entry-var-copies.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/map-walk-lends-entry-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -3821,7 +3831,7 @@ core-05/move-is-per-body.cp	run	canonical	pass
 core-05/move-is-per-body.cp	run	cpp	pass	
 core-05/move-is-per-body.cp	run	engine	pass	
 core-05/move-is-per-body.cp	run	interp	pass	
-core-05/move-while-view-lent.cp	check	next	pass	E0602: `xs` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+core-05/move-while-view-lent.cp	check	next	pass	E0602: `xs` is moved here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/mut-and-read-maybe-same.cp	check	next	pass	E0601: `c` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/mut-and-read-proven-apart.cp	check	next	pass	
 core-05/mut-and-read-proven-apart.cp	run	canonical	pass	
@@ -4171,7 +4181,7 @@ core-05/view-assigned-into-typed-var.cp	run	engine	pass
 core-05/view-assigned-into-typed-var.cp	run	interp	pass	
 core-05/view-blocks-write.cp	check	next	pass	E0602: `xs` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
 core-05/view-held-across-push.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
-core-05/view-held-then-source-moved.cp	check	next	pass	E0602: `a` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
+core-05/view-held-then-source-moved.cp	check	next	pass	E0602: `a` is moved here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-05/view-take-keeps-a-read-lend.cp	check	next	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	canonical	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	engine	pass	
@@ -4182,6 +4192,7 @@ core-05/walk-body-reads-source.cp	check	next	pass
 core-05/walk-body-reads-source.cp	run	canonical	pass	
 core-05/walk-body-reads-source.cp	run	engine	pass	
 core-05/walk-body-reads-source.cp	run	interp	pass	
+core-05/walk-item-of-a-temporary-not-kept-past-the-loop.cp	check	next	pass	E0603: a value that borrows `r` would be stored in `last`, which outlives it; store a `.clone()`
 core-05/windows-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/write-through-a-lends-mut-call-copies-no-node.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/write-through-a-lends-mut-call.cp	check	next	unbuilt	check: program:12:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment

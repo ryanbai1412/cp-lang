@@ -82,12 +82,6 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-item = "status: core-04/char-domain-word-read.cp check next"
-reason = "an instance of Seq.count over inline `[domain S]` keys holds an error type (recorded error-typed: the checker should refuse or resolve it); it now reaches the IR verifier as stray-break instead of passing check. Same bug, a louder verdict; owed by p1.8 with the other checker gaps"
-opened = "2026-12-01"
-step = "p1.8"
-renewals = 0
-[[debt]]
 item = "status: next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp check next"
 reason = "decision 763's explicit result lends replace decision 758's inference in p1.7.2 (lent type-argument marks)"
 opened = "2026-12-01"
