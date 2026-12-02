@@ -2481,10 +2481,10 @@ pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
             [V] _ => None,
             [V] _ => None,
             [V] _ => false,
-            val,
+            val.clone(),
             val,
             [V] _ => 1,
-            [V] _ => act.id,
+            [V] _ => act.id.clone(),
             [],
         )
 
@@ -3659,7 +3659,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
         act.compose_onto(mut lz[x], f)
 
     fn push(mut self, x: Int):
-        let f = lz[x]
+        let f = lz[x].clone()
         if let c = lc[x]: self.put(c, f)
         if let c = rc[x]: self.put(c, f)
         lz[x] = act.id

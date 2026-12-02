@@ -1028,7 +1028,7 @@ pub struct MergeSortTree<D, T>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_in(1..4, 1, 4) == 3`
     /// example: `MergeSortTree([3, 1, 4, 1, 5]).count_in(0..5, 4, 3) == 0`
-    pub fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord:
+    pub fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord, T: Clone:
         if lo_v > hi_v: return 0
         self.count_le(r, hi_v) - self.count_lt(r, lo_v)
 
@@ -1545,7 +1545,7 @@ pub struct DynamicOrderTree<D, T>:
     /// empty: `DynamicOrderTree([3, 1, 4]).count_in(1..1, 0, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `DynamicOrderTree([3, 1, 4]).count_in(0..3, 1, 3) == 2`
-    pub fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord:
+    pub fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord, T: Clone:
         if hi_v < lo_v: return 0
         self.span_count(r, hi_v, true) - self.span_count(r, lo_v, false)
 

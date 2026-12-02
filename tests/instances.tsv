@@ -2341,6 +2341,8 @@ std-segtree/assign-add-overwrites-then-adds.cp	235	6	235
 std-segtree/closure-param-reads-all.cp	93	3	93
 std-segtree/commuting-action-skips-push-down.cp	191	4	191
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	157	4	157
+std-segtree/dynamic-order-tree-matches-brute.cp	193	4	193
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	164	4	164
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	135	4	135
 std-segtree/lazy-affine-and-add.cp	213	7	213
 std-segtree/lazy-reads-do-not-push.cp	202	6	202
@@ -2362,6 +2364,7 @@ std-segtree/segtree-empty-fold-is-identity.cp	107	3	107
 std-segtree/segtree-right-while-false-on-identity-traps.cp	91	3	91
 std-segtree/segtree-right-while-to-the-end.cp	95	3	95
 std-segtree/segtree2d-matches-brute.cp	119	4	119
+std-segtree/stock-actions-fix-tags-through-acts.cp	366	9	366
 std-segtree/tag-into-untagged-node-matches-brute.cp	231	6	231
 std-segtree/typed-bare-op-first.cp	75	3	75
 std-segtree/wavelet-matrix-matches-sort.cp	144	7	144

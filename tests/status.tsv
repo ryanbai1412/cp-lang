@@ -15633,7 +15633,9 @@ std-segtree/dynamic-order-tree-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass	
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1550:9: E0606: `T` does not implement `Clone`
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	pass	
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	canonical	pass	
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
@@ -15742,7 +15744,10 @@ std-segtree/segtree2d-matches-brute.cp	check	next	pass
 std-segtree/segtree2d-matches-brute.cp	run	canonical	pass	
 std-segtree/segtree2d-matches-brute.cp	run	engine	pass	
 std-segtree/segtree2d-matches-brute.cp	run	interp	pass	
-std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2478:9: E0608: `val` is used here after it was moved
+std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	pass	
+std-segtree/stock-actions-fix-tags-through-acts.cp	run	canonical	pass	
+std-segtree/stock-actions-fix-tags-through-acts.cp	run	engine	pass	
+std-segtree/stock-actions-fix-tags-through-acts.cp	run	interp	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	run	canonical	pass	
 std-segtree/tag-into-untagged-node-matches-brute.cp	run	engine	pass	
