@@ -3258,6 +3258,10 @@ core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
+core-05/a-struct-holding-a-closure-clones.cp	check	next	pass	
+core-05/a-struct-holding-a-closure-clones.cp	run	canonical	pass	
+core-05/a-struct-holding-a-closure-clones.cp	run	engine	pass	
+core-05/a-struct-holding-a-closure-clones.cp	run	interp	pass	
 core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	check	next	pass	
 core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	canonical	pass	
 core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	engine	pass	
@@ -5908,7 +5912,7 @@ core-08/default-method-override-once.cp	run	canonical	pass
 core-08/default-method-override-once.cp	run	cpp	pass	
 core-08/default-method-override-once.cp	run	engine	pass	
 core-08/default-method-override-once.cp	run	interp	pass	
-core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:9:42: E0606: `T.zero` needs a bound on `T` that gives `zero`, and `T` has none (R08.2.2)
+core-08/defaulted-op-param-folds-by-its-impl.cp	check	next	wrong-reject	check: program:14:17: E0606: `E` does not implement `Clone`
 core-08/derive-needs-fields.cp	check	next	pass	E0606: `F` has no `impl Eq`, which `==` needs (R08.1.5)
 core-08/derived-bounds-follow-field-impls.cp	check	next	pass	
 core-08/derived-bounds-follow-field-impls.cp	run	canonical	pass	
@@ -6071,7 +6075,7 @@ core-08/if-bound-builtin-impl.cp	run	canonical	pass
 core-08/if-bound-builtin-impl.cp	run	cpp	pass	
 core-08/if-bound-builtin-impl.cp	run	engine	pass	
 core-08/if-bound-builtin-impl.cp	run	interp	pass	
-core-08/if-bound-domain.cp	check	next	wrong-reject	check: program:15:9: E0606: `K` does not implement `Hash`
+core-08/if-bound-domain.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 core-08/if-bound-field-trait-record.cp	check	next	pass	
 core-08/if-bound-field-trait-record.cp	run	canonical	pass	
 core-08/if-bound-field-trait-record.cp	run	cpp	pass	
@@ -6385,7 +6389,7 @@ core-08/static-fn-explicit-args.cp	run	cpp	pass
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
 core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
-core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:21:17: E0606: `E` does not implement `Clone`
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`

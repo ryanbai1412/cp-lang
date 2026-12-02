@@ -501,7 +501,12 @@ impl<'a> Impls<'a> {
                 args: r.args.clone(),
             });
         let asks: Vec<TraitRef> = std::iter::once(r.clone()).chain(supers).collect();
+        // A fn field copies: a struct holding a closure clones normally (R05.10.16).
+        let copied = |t: &Ty| matches!(t, Ty::Fn(..)) && self.items.t(r.tr).copies_fns;
         for ((_, t), cached) in sd.fields.iter().zip(&sd.cached) {
+            if copied(t) {
+                continue;
+            }
             if (caches || !*cached) && !asks.iter().all(|a| self.needs(t, a, &mut out, 32)) {
                 return None;
             }
