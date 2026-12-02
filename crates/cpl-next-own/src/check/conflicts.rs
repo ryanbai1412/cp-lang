@@ -14,13 +14,19 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// A variable, or a field path into it: `s.a` and `s.b` are apart (R05.10.3).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-struct Pl {
-    var: Var,
+pub(super) struct Pl {
+    pub(super) var: Var,
     path: Vec<usize>,
 }
 
 impl Pl {
-    fn overlaps(&self, o: &Pl) -> bool {
+    pub(super) fn whole(var: Var) -> Pl {
+        Pl {
+            var,
+            path: Vec::new(),
+        }
+    }
+    pub(super) fn overlaps(&self, o: &Pl) -> bool {
         self.var == o.var && self.path.iter().zip(&o.path).all(|(a, b)| a == b)
     }
 }
@@ -48,7 +54,7 @@ fn pl_open(b: &Bodies, p: &Place<Ty>) -> Option<(Pl, bool)> {
     }
 }
 
-fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
+pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
     pl_open(b, p).map(|(x, _)| x)
 }
 
@@ -91,6 +97,8 @@ pub(super) enum Use<'e> {
     Read(&'e Place<Ty>),
     Write(&'e Place<Ty>),
     Call(&'e Target<Ty>),
+    /// A call through a fn value.
+    CallValue(&'e Expr<Ty>),
 }
 
 pub(super) struct Conflicts<'a> {
@@ -365,6 +373,7 @@ impl<'a> Conflicts<'a> {
                         t.add(&self.body_touch(k, &[], seen));
                     }
                 }
+                Use::CallValue(_) => {}
             }
         }
         t
@@ -467,7 +476,7 @@ pub(super) fn uses_in<'e>(ss: &'e [Stmt<Ty>], out: &mut Vec<Use<'e>>) {
     }
 }
 
-fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
+pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
     out.extend(named(e).into_iter().map(Use::Read));
     match &e.kind {
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| uses_of(x, out)),
@@ -478,6 +487,7 @@ fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
         }
         EK::Intr(_, args, _) => uses_args(args, out),
         EK::CallValue(g, args, _) => {
+            out.push(Use::CallValue(g));
             uses_of(g, out);
             uses_args(args, out);
         }
@@ -501,7 +511,26 @@ fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
     }
 }
 
-fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {
+/// The variables of body `i` a call writes through what the called fn, or the fn value `g`,
+/// reaches: its captures and top-level state, through any depth of calls (R10).
+pub(super) fn call_writes(
+    b: &Bodies,
+    i: usize,
+    t: Option<&Target<Ty>>,
+    g: Option<&Expr<Ty>>,
+) -> Vec<Var> {
+    let c = Conflicts::new(b, i);
+    let mut touch = match t.and_then(|t| b.direct(t)) {
+        Some(j) => c.body_touch(j, &[], &mut BTreeSet::new()),
+        None => Touch::default(),
+    };
+    if let Some(g) = g {
+        touch.add(&c.value(g));
+    }
+    touch.writes.iter().map(|p| p.var).collect()
+}
+
+pub(super) fn uses_args<'e>(args: &'e [Arg<Ty>], out: &mut Vec<Use<'e>>) {
     for a in args {
         match a {
             Arg::View(p) => out.push(Use::Read(p)),

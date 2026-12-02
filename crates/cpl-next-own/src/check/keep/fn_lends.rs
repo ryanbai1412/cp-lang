@@ -5,7 +5,7 @@ use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
 use crate::shape::Shape;
-use cpl_next_ir::ir::{Arg, Expr, Place, Target, EK};
+use cpl_next_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_next_ty::ty::Ty;
 use std::collections::BTreeSet;
 
@@ -42,15 +42,17 @@ impl Keep<'_> {
         let Some(j) = self.b.closure(t) else {
             return Srcs::new();
         };
-        if !self.body_lends(j) {
-            return Srcs::new();
-        }
         let mut uses = Vec::new();
-        uses_in(&self.b.funcs[j].body, &mut uses);
+        if self.body_lends(j) {
+            uses_in(&self.b.funcs[j].body, &mut uses);
+        } else {
+            // A generator's body holds what it walks for as long as the value lives (R05.7.3).
+            walked_args(&self.b.funcs[j].body, &mut uses);
+        }
         (uses.into_iter())
             .filter_map(|u| match u {
                 Use::Read(p) | Use::Write(p) => self.global_src(p),
-                Use::Call(_) => None,
+                Use::Call(_) | Use::CallValue(_) => None,
             })
             .collect()
     }
@@ -94,6 +96,35 @@ impl Keep<'_> {
             if let Arg::Value(x) = a {
                 self.owned_slot(x, ty, x.site);
             }
+        }
+    }
+}
+
+/// The places the walks in `ss` lend to their generators.
+fn walked_args<'e>(ss: &'e [Stmt<Ty>], out: &mut Vec<Use<'e>>) {
+    for s in ss {
+        match s {
+            Stmt::Region { args, body, .. } => {
+                crate::check::conflicts::uses_args(args, out);
+                walked_args(body, out);
+            }
+            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
+                walked_args(a, out);
+                walked_args(b, out);
+            }
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| walked_args(a, out)),
+            Stmt::Let(..)
+            | Stmt::Assign(..)
+            | Stmt::Expr(_)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::Return(_)
+            | Stmt::Check { .. }
+            | Stmt::Yield(_)
+            | Stmt::LendOut(_)
+            | Stmt::Drop(_)
+            | Stmt::Event(_)
+            | Stmt::Fact(_) => {}
         }
     }
 }
