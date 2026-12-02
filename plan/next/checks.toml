@@ -1093,9 +1093,12 @@ tests = "a_code_no_case_pins_comes_first"
 [[check]]
 id = "signals.artifact"
 step = "p1.7"
-tier = "commit"
-oracle = "xtask and the case runner write files only through `artifact::write`, which adds the identity header; a raw fs::write or File::create there fails arch"
-built = false
+tier = "blocking"
+oracle = "xtask and the case runner write files only through `artifact::write` (atomic: temp file, then rename) or `artifact::open` (logs, locks); clippy bans fs::write, File::create and OpenOptions::open there, so derived.listed's scan for `artifact::write` sees every writer"
+# Identity headers stay with each report's writer (signals.identity): committed pure files must not carry a build id.
+built = true
+run = "cargo xtask test --all"
+tests = "write_replaces_whole_and_leaves_no_temp, writes_follow_join_and_let_bindings"
 
 [[check]]
 id = "derived.idempotent"

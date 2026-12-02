@@ -74,7 +74,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
     for (id, sha, c, s) in runs.iter().rev().filter(|r| !known.contains(r.0.as_str())) {
         text += &format!("{id}\t{sha}\t{c}\t{s}\n");
     }
-    if text != old && std::fs::write(&path, &text).is_err() {
+    if text != old && crate::artifact::write(&path, &text).is_err() {
         return false;
     }
     let Some((id, sha, c, s)) = runs.first() else {

@@ -141,7 +141,7 @@ pub fn check(
     let next = advanced(&recorded, &measured);
     if next != recorded {
         if fix && out.is_empty() {
-            let _ = std::fs::write(&path, render(&next));
+            let _ = crate::artifact::write(&path, render(&next));
             eprintln!("arch: wrote {METRICS}");
         } else if out.is_empty() {
             out.push(format!(

@@ -102,7 +102,7 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
         eprintln!("arch: {e}");
     }
     if seed || (fix && (lowered || dropped)) {
-        let _ = std::fs::write(&allow_path, allow::render(&next));
+        let _ = crate::artifact::write(&allow_path, allow::render(&next));
         eprintln!("arch: wrote arch-allow.toml");
     } else if lowered || dropped {
         eprintln!("arch: some counts dropped; `cargo xtask arch --fix` lowers arch-allow.toml");

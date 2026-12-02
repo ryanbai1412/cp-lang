@@ -430,7 +430,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!("xtask-p15-{}", std::process::id()));
         let src = root.join("crates/cpl-next-check/src");
         std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("oblige.rs"), "fn head_impl() {}").unwrap();
+        crate::artifact::write(src.join("oblige.rs"), "fn head_impl() {}").unwrap();
         let open = super::crate_shape(&root);
         std::fs::remove_dir_all(&root).unwrap();
         assert!(

@@ -49,7 +49,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         return false;
     }
     let log = dest.join("log");
-    let Ok((out, err)) = std::fs::File::create(&log).and_then(|f| Ok((f.try_clone()?, f))) else {
+    let Ok((out, err)) = crate::artifact::open(&log).and_then(|f| Ok((f.try_clone()?, f))) else {
         eprintln!("full: cannot write {}", log.display());
         return false;
     };
@@ -76,7 +76,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         .spawn();
     match child {
         Ok(c) => {
-            let _ = std::fs::write(&pgid, c.id().to_string());
+            let _ = crate::artifact::write(&pgid, c.id().to_string());
             eprintln!(
                 "full: running {name} as pid {}; log {}",
                 c.id(),

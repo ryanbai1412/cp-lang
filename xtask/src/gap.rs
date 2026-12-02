@@ -106,7 +106,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     let (fresh, stale) = regenerate(&text, &measure(root));
     stale.iter().for_each(|s| println!("{s}"));
     if fix && !stale.is_empty() {
-        return std::fs::write(&path, fresh).is_ok();
+        return crate::artifact::write(&path, fresh).is_ok();
     }
     stale.is_empty() || fix
 }

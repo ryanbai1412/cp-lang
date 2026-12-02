@@ -76,7 +76,7 @@ impl<'a> Finding<'a> {
 
     /// `text`'s run on `flags`.
     pub fn run(&self, text: &str, flags: &[&str]) -> run::Ran {
-        std::fs::write(&self.probe, text).expect("the probe's folder is writable");
+        crate::artifact::write(&self.probe, text).expect("the probe's folder is writable");
         let mut cmd = std::process::Command::new(self.bin);
         cmd.arg(&self.probe).args(flags);
         if let Some(n) = self.limit.filter(|_| flags != ["--raw"]) {

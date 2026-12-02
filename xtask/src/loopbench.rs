@@ -20,7 +20,7 @@ fn timed(root: &Path, cmd: &str, args: &[&str]) -> Option<f64> {
 fn measure(root: &Path, original: &str) -> Option<[f64; 3]> {
     let path = root.join(EDITED);
     let edit = |n: u32| {
-        std::fs::write(
+        crate::artifact::write(
             &path,
             format!("{original}#[doc(hidden)]\npub const LOOP_BENCH: u32 = {n};\n"),
         )
@@ -38,7 +38,7 @@ fn measure(root: &Path, original: &str) -> Option<[f64; 3]> {
         "cargo",
         &["nextest", "run", "--cargo-quiet", "-p", "cpl-next-check"],
     )?;
-    std::fs::write(&path, original).ok()?;
+    crate::artifact::write(&path, original).ok()?;
     let hook = timed(root, ".githooks/pre-commit", &[])?;
     Some([rebuild, crate_loop, hook])
 }
@@ -57,7 +57,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         return false;
     }
     let got = measure(root, &original);
-    let restored = std::fs::write(&path, &original).is_ok();
+    let restored = crate::artifact::write(&path, &original).is_ok();
     let Some(times) = got else {
         eprintln!("bench-loop: a step failed");
         return false;
@@ -73,7 +73,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         times[1],
         times[2]
     );
-    let mut ok = restored && std::fs::write(&trend, text).is_ok();
+    let mut ok = restored && crate::artifact::write(&trend, text).is_ok();
     for ((name, budget), t) in BUDGETS.iter().zip(times) {
         let over = t >= *budget;
         ok &= !over;

@@ -75,7 +75,7 @@ fn problems(rows: &[Table], ids: &BTreeSet<String>, exists: &dyn Fn(&str) -> boo
     out
 }
 
-/// Each (source file, committed data file) pair a writer tool's `fs::write` names.
+/// Each (source file, committed data file) pair a writer tool's `artifact::write` names.
 fn written(root: &Path) -> Vec<(String, String)> {
     let mut files = Vec::new();
     for dir in WRITERS {
@@ -129,16 +129,16 @@ fn consts(text: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// The data files `text` writes: `fs::write(root.join(NAME), ..)`, or `fs::write(&p, ..)` after
+/// The data files `text` writes: `artifact::write(root.join(NAME), ..)`, or `artifact::write(&p, ..)` after
 /// `let p = root.join(NAME)`, where NAME is a path constant ending in a data extension.
 fn writes(text: &str, value: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out = Vec::new();
     for (i, l) in lines.iter().enumerate() {
-        let Some(at) = l.find("fs::write(") else {
+        let Some(at) = l.find("artifact::write(") else {
             continue;
         };
-        let arg = l[at + 10..].split(',').next().unwrap_or("").trim();
+        let arg = l[at + 16..].split(',').next().unwrap_or("").trim();
         let arg = arg.trim_start_matches('&');
         let joined = |s: &str| {
             let s = &s[s.find("join(")? + 5..];
@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn writes_follow_join_and_let_bindings() {
-        let text = "const A: &str = \"plan/a.tsv\";\nconst B: &str = \"src/x.rs\";\nconst C: &str = \"c.md\";\nfn f() {\n    std::fs::write(root.join(A), s);\n    let path = root.join(B);\n    std::fs::write(&path, s);\n    let out = root.join(C);\n    let _ = std::fs::write(&out, s);\n    std::fs::write(dir.join(name), s);\n}\n";
+        let text = "const A: &str = \"plan/a.tsv\";\nconst B: &str = \"src/x.rs\";\nconst C: &str = \"c.md\";\nfn f() {\n    crate::artifact::write(root.join(A), s);\n    let path = root.join(B);\n    crate::artifact::write(&path, s);\n    let out = root.join(C);\n    let _ = crate::artifact::write(&out, s);\n    crate::artifact::write(dir.join(name), s);\n}\n";
         let c = consts(text);
         let found = writes(text, &|n| c.get(n).cloned());
         assert_eq!(found, ["plan/a.tsv", "c.md"]);
@@ -228,7 +228,7 @@ mod tests {
         for f in ["z.rs", "sub/m.rs", "a.rs", "target/t.rs", "b.md"] {
             let p = dir.join(f);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, "").unwrap();
+            crate::artifact::write(p, "").unwrap();
         }
         let got: Vec<String> = (crate::ws::tree(&dir, "rs", &[]).iter())
             .map(|p| p.strip_prefix(&dir).unwrap().display().to_string())

@@ -81,7 +81,7 @@ pub fn build(cpp: &[u8], flags: &[&str]) -> Result<(PathBuf, String), String> {
     )
     .replace(|c: char| !c.is_ascii_alphanumeric() && c != '.', "");
     let (tmp_source, tmp_binary) = (cache.join(format!("{unique}.cpp")), cache.join(&unique));
-    std::fs::write(&tmp_source, cpp).map_err(|e| e.to_string())?;
+    crate::artifact::write(&tmp_source, cpp).map_err(|e| e.to_string())?;
     let compiled = Command::new("g++")
         .args(flags)
         .arg("-o")
@@ -98,7 +98,7 @@ pub fn build(cpp: &[u8], flags: &[&str]) -> Result<(PathBuf, String), String> {
         return Err(format!("g++ failed on {key}.cpp:\n{named}"));
     }
     let tmp_said = cache.join(format!("{unique}.stderr"));
-    std::fs::write(&tmp_said, &warnings).map_err(|e| e.to_string())?;
+    crate::artifact::write(&tmp_said, &warnings).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp_binary, &binary).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp_source, &source).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp_said, &said).map_err(|e| e.to_string())?;
@@ -148,12 +148,10 @@ fn eviction_drops_the_least_recently_used_builds_first() {
             format!("{key}.cpp"),
             format!("{key}.stderr"),
         ] {
-            std::fs::write(dir.join(&name), [0u8; 100]).unwrap();
+            crate::artifact::write(dir.join(&name), [0u8; 100]).unwrap();
         }
         let used = SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1000 * (i as u64 + 1));
-        std::fs::File::options()
-            .append(true)
-            .open(dir.join(key))
+        std::fs::File::open(dir.join(key))
             .unwrap()
             .set_modified(used)
             .unwrap();

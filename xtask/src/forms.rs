@@ -366,7 +366,7 @@ pub fn check(root: &Path, fix: bool) -> Vec<String> {
     }
     if fix {
         m.rows = next;
-        let _ = std::fs::write(&path, render(&m));
+        let _ = crate::artifact::write(&path, render(&m));
         return Vec::new();
     }
     out

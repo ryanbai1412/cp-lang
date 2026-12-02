@@ -277,7 +277,7 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let dir = root.join("target/why-test");
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("found.cp"), "// expect: output 1\nprint(1)\n").unwrap();
+        crate::artifact::write(dir.join("found.cp"), "// expect: output 1\nprint(1)\n").unwrap();
         let Why::Found(out, _) = why(&root, "target/why-test/found.cp", Path::new("/nonexistent"))
         else {
             panic!("a file is a case")
@@ -288,7 +288,7 @@ mod tests {
         );
         assert!(out.contains(r#""rows":[]"#), "{out}");
         assert!(out.contains(r#""expect":"output 1""#), "{out}");
-        std::fs::write(dir.join("bare.cp"), "fn main():\n    print(1)\n").unwrap();
+        crate::artifact::write(dir.join("bare.cp"), "fn main():\n    print(1)\n").unwrap();
         let Why::Found(out, _) = why(&root, "target/why-test/bare.cp", Path::new("/nonexistent"))
         else {
             panic!("a file is a case")

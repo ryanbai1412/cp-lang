@@ -85,7 +85,7 @@ fn count(root: &Path, bin: &str, fix: bool) -> Vec<String> {
     if next != recorded && out.is_empty() {
         match fix {
             true => {
-                let _ = std::fs::write(&path, metrics::render(&next));
+                let _ = crate::artifact::write(&path, metrics::render(&next));
                 eprintln!("work: wrote {METRICS}");
             }
             false => out.push(format!(

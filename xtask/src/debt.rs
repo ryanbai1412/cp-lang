@@ -306,7 +306,7 @@ pub fn step_main(root: &Path, args: &[String]) -> bool {
         .chain(rows.iter().map(|(s, a, e)| format!("{s}\t{a}\t{e}")))
         .map(|l| l + "\n")
         .collect();
-    std::fs::write(&path, text).is_ok()
+    crate::artifact::write(&path, text).is_ok()
 }
 
 #[cfg(test)]

@@ -86,7 +86,7 @@ pub struct Cfg {
 /// The program of `seed` run on every backend, and its finding.
 pub fn one(cfg: &Cfg, seed: u64) -> Option<Finding> {
     let file = cfg.dir.join(format!("{seed}.cp"));
-    std::fs::write(&file, gen::program(seed)).expect("the fuzz dir is writable");
+    crate::artifact::write(&file, gen::program(seed)).expect("the fuzz dir is writable");
     let run = |flags: &[&str]| {
         let mut cmd = Command::new(&cfg.bin);
         cmd.arg(&file).args(flags);

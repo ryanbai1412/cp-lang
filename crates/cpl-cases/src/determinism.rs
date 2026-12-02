@@ -73,7 +73,8 @@ pub fn pass(
                     let (path, dir) = (paths[i], case_dir(out, &cases[i].0));
                     let text = std::fs::read_to_string(path).unwrap_or_default();
                     let ok = std::fs::create_dir_all(&dir).is_ok()
-                        && std::fs::write(dir.join("in"), crate::header_input(&text)).is_ok();
+                        && crate::artifact::write(dir.join("in"), crate::header_input(&text))
+                            .is_ok();
                     match ok.then(|| worker.finished(path, &dir)) {
                         Some(Ended::Done) => done.lock().unwrap()[i] = true,
                         Some(Ended::Died | Ended::Stuck) => {
@@ -123,15 +124,15 @@ mod tests {
         let (a, b) = (t.join("a"), t.join("b"));
         for d in [&a, &b] {
             std::fs::create_dir_all(d).unwrap();
-            std::fs::write(d.join("c++"), "int main(){}").unwrap();
+            crate::artifact::write(d.join("c++"), "int main(){}").unwrap();
         }
         assert_eq!(first_difference(&a, &b, |_| true), None);
-        std::fs::write(b.join("raw.out"), "1").unwrap();
+        crate::artifact::write(b.join("raw.out"), "1").unwrap();
         assert_eq!(
             first_difference(&a, &b, |_| true).as_deref(),
             Some("raw.out")
         );
-        std::fs::write(a.join("raw.out"), "2").unwrap();
+        crate::artifact::write(a.join("raw.out"), "2").unwrap();
         assert_eq!(
             first_difference(&a, &b, |_| true).as_deref(),
             Some("raw.out")

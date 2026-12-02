@@ -402,14 +402,14 @@ Each is an arch or test check, named in `plan/next/checks.toml`:
 - The CI matrix is checked against `checks.toml` and `tests/suites.toml`: a built check whose
   tier's runner never runs its command, or names tests that command doesn't reach, and a suite
   with no job fail `xtask arch` (`suite.declared`).
-- `std::fs::write`/`File::create` are banned in xtask and the case runner outside `artifact`
-  (`signals.artifact`, not built).
-- Every generator has idempotence and order-independence tests (`derived.idempotent`, not built).
+- `std::fs::write`/`File::create`/`OpenOptions::open` are banned by clippy in xtask and the case
+  runner outside `artifact`, whose `write` is atomic (temp file, then rename); `derived.listed`
+  scans for `artifact::write`, so no writer escapes it (`signals.artifact`).
+- Every generator gives the same bytes run twice, and `fs::read_dir` is banned in xtask outside
+  `ws::listed`, which sorts, so input order cannot matter (`derived.idempotent`).
 - No IR `_ =>` arms in stage crates; no decisions from text: a test-backed rule that stage
   code never calls `format!`/`to_string`/`starts_with` on names or `Debug` output to decide (`_ =>`: arch's wildcard-arms rule;
   text decisions: `arch.no-text-decisions`, not built).
-- Every artifact writer goes through one `artifact::write` that adds the header
-  (`signals.artifact`).
 - Every case-runner report and xtask summary prints the identity (`signals.identity`,
   `signals.agent`).
 - Facts and events can't change answers (`signals.log`'s equivalence test; facts with p1.7).

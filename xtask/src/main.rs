@@ -1,6 +1,7 @@
 //! `cargo xtask`: the repository's checks and dev loop (handbook/design/v2/08, 09).
 mod allow;
 mod arch;
+mod artifact;
 mod bisect;
 mod cases;
 mod check;

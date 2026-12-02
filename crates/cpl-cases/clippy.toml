@@ -1,0 +1,6 @@
+# Files are written only through `artifact` (check signals.artifact).
+disallowed-methods = [
+    { path = "std::fs::write", reason = "use artifact::write, which is atomic" },
+    { path = "std::fs::File::create", reason = "use artifact::write, or artifact::open for a log" },
+    { path = "std::fs::OpenOptions::open", reason = "use artifact::write, or artifact::open for a log" },
+]

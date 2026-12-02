@@ -60,7 +60,7 @@ pub fn check(root: &Path, crates: &BTreeMap<String, Crate>, fix: bool) -> Vec<St
         return vec![];
     }
     if fix {
-        let _ = std::fs::write(&path, &now);
+        let _ = crate::artifact::write(&path, &now);
         eprintln!("arch: wrote {SURFACE}");
         return vec![];
     }

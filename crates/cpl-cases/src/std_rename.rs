@@ -63,7 +63,7 @@ fn renamed_std(std: &Path, to: &Path, module: &str) -> bool {
             }
         } else if let Ok(text) = std::fs::read_to_string(&path) {
             let _ = std::fs::create_dir_all(to);
-            let _ = std::fs::write(target, rewrite(&text, module));
+            let _ = crate::artifact::write(target, rewrite(&text, module));
         }
     }
     found
@@ -93,7 +93,7 @@ pub fn check(
         }
         let copy = case_dir(&out.join("cases"), id).join(path.file_name().unwrap_or_default());
         let _ = std::fs::create_dir_all(copy.parent().unwrap_or(out));
-        let _ = std::fs::write(&copy, new);
+        let _ = crate::artifact::write(&copy, new);
         paths_b.push(copy);
     }
     let order: Vec<usize> = (0..cases.len()).collect();

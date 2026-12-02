@@ -283,7 +283,7 @@ pub fn record(r: &Record) -> Result<(), String> {
             .filter(|(_, p)| kept.contains(&fnv(&std::fs::read(p).unwrap_or_default())))
             .map(|(id, _)| format!("{id}\n"))
             .collect();
-        std::fs::write(found.join("kept.txt"), &kept).unwrap();
+        crate::artifact::write(found.join("kept.txt"), &kept).unwrap();
     }
     let front = front_times(&cases);
     let counted: crate::counts::Rows = {
@@ -302,7 +302,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ("id.txt", &crate::ident::line(&cfg().root, cfg().cxx)),
         (crate::health::FLAKY, &flaky_lines()),
     ] {
-        std::fs::write(found.join(name), text).unwrap();
+        crate::artifact::write(found.join(name), text).unwrap();
     }
 
     let path = root.join(STATUS);
@@ -351,7 +351,7 @@ pub fn record(r: &Record) -> Result<(), String> {
     (gone.iter().filter(|k| !merged.contains_key(*k)))
         .for_each(|key| println!("gone: {key}: its row is dropped"));
     if merged != listed {
-        std::fs::write(&path, status::render(&merged)).unwrap();
+        crate::artifact::write(&path, status::render(&merged)).unwrap();
     }
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     (status::by_case(&got).values())

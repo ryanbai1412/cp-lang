@@ -352,7 +352,7 @@ fn reduce(args: Vec<String>) -> ExitCode {
     let id = cpl_cases::ident::line(&root, finding.cxx());
     let out = dir.join(format!("{stem}.cp"));
     if let Some(r) = &found {
-        if let Err(e) = std::fs::write(&out, &r.text) {
+        if let Err(e) = cpl_cases::artifact::write(&out, &r.text) {
             return usage(&format!("{}: {e}", out.display()));
         }
     }
@@ -558,7 +558,7 @@ fn merge(args: Vec<String>) -> ExitCode {
     let changed = (merged.iter())
         .filter(|(k, r)| listed.get(*k) != Some(*r))
         .count();
-    if let Err(e) = std::fs::write(&path, status::render(&merged)) {
+    if let Err(e) = cpl_cases::artifact::write(&path, status::render(&merged)) {
         return usage(&format!("{}: {e}", path.display()));
     }
     println!(

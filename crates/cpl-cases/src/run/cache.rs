@@ -245,10 +245,7 @@ fn keep(file: &Path, case: &Path, text_key: u64, rows: &[Said]) {
         out += &format!("row\t{stage}\t{config}\t{verdict}\t{origin}\t{d}\n");
     }
     let _ = std::fs::create_dir_all(file.parent().unwrap());
-    let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
-    if std::fs::write(&tmp, out).is_ok() {
-        let _ = std::fs::rename(&tmp, file);
-    }
+    let _ = crate::artifact::write(file, out);
 }
 
 fn read(text: &str) -> Option<Kept> {

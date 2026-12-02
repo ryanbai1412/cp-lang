@@ -157,15 +157,7 @@ pub fn run_kept_on(
         b.extend_from_slice(input);
         b.extend_from_slice(ran.stdout.as_bytes());
         b.extend_from_slice(ran.stderr.as_bytes());
-        let tmp = runs.join(format!(
-            "{}.{}.{:?}",
-            kept.file_name().unwrap().to_str().unwrap(),
-            std::process::id(),
-            std::thread::current().id()
-        ));
-        let _ = std::fs::create_dir_all(&runs)
-            .and_then(|()| std::fs::write(&tmp, &b))
-            .and_then(|()| std::fs::rename(&tmp, &kept));
+        let _ = std::fs::create_dir_all(&runs).and_then(|()| crate::artifact::write(&kept, &b));
     }
     ran
 }

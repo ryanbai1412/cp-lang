@@ -108,7 +108,7 @@ pub fn settle(root: &Path, got: &Rows, bless: bool, kept: impl Fn(&str) -> bool)
     let owed = owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
     let merged = merge(&listed, got, bless, &owed, kept);
     if merged != listed {
-        let _ = std::fs::write(&path, render(&merged));
+        let _ = crate::artifact::write(&path, render(&merged));
     }
     let grown = worse(&listed, got);
     grown

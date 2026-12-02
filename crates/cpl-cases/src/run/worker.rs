@@ -240,7 +240,7 @@ impl<'a> Forms<'a> {
             .join("target/cpl-next/forms")
             .join(format!("{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("the forms directory is made");
-        std::fs::write(dir.join("in"), input).expect("the input is written");
+        crate::artifact::write(dir.join("in"), input).expect("the input is written");
         if limit == LIMIT {
             WORKER.with_borrow_mut(|w| {
                 match w.get_or_insert_with(Worker::new).finished(path, &dir) {
@@ -253,7 +253,8 @@ impl<'a> Forms<'a> {
                     }
                     Ended::Stuck => {
                         *w = None;
-                        std::fs::write(dir.join("timeout"), "").expect("the timeout is kept");
+                        crate::artifact::write(dir.join("timeout"), "")
+                            .expect("the timeout is kept");
                     }
                 }
             });

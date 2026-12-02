@@ -143,7 +143,7 @@ fn out_dir(profile: Option<&str>) -> &str {
 pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> Option<PathBuf> {
     let build = root.join("target/rev-build");
     std::fs::create_dir_all(&build).ok()?;
-    let lock = std::fs::File::create(root.join("target/rev-build.lock")).ok()?;
+    let lock = crate::artifact::open(root.join("target/rev-build.lock")).ok()?;
     lock.lock().ok()?;
     let wt = root.join("target/rev").join(sha);
     if !wt.join("Cargo.toml").exists() {

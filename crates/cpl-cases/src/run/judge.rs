@@ -253,7 +253,7 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
     let dir = cfg().root.join("target/cpl-next/scratch").join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;
+    crate::artifact::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;
     for spec in files {
         let (rel, body) = (spec.split_once(char::is_whitespace))
             .ok_or("`// file:` needs a path and a quoted body")?;
@@ -264,7 +264,7 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         }
         let at = dir.join(rel);
         std::fs::create_dir_all(at.parent().unwrap()).map_err(|e| e.to_string())?;
-        std::fs::write(&at, unquote(body.trim())).map_err(|e| e.to_string())?;
+        crate::artifact::write(&at, unquote(body.trim())).map_err(|e| e.to_string())?;
     }
     Ok(Some(dir))
 }
