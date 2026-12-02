@@ -185,13 +185,13 @@ impl<D: Domain, T: Eq> Eq for Array<D, T>:
 /// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).
 @coerce
 fn array_of_list<D: Domain, T>(var xs: List<T>) -> [D]T:
-    assert xs.hi == D.count, "a list for `[D]T` has one element per position"
+    assert D.fills(xs.hi), "a list for `[D]T` has one element per position"
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A list read where a read-only `[D]T` is: a view of its buffer, which it lends (R05.3.1).
 @coerce
 fn array_view_of_list<D: Domain, T>(xs: List<T>) -> lends [D]T:
-    assert xs.hi == D.count, "a list for `[D]T` has one element per position"
+    assert D.fills(xs.hi), "a list for `[D]T` has one element per position"
     Array(xs.buf, xs.lo, xs.hi)
 
 /// A counted array where a `List<T>` is read: the same storage and keys `0..n`, lent, with no

@@ -32,6 +32,9 @@ pub trait Domain:
         var m: [Self]Bool = false
         for v in xs: m[v] = true
         m
+    /// `D.fills(n)`: whether `n` values, one per position, fill it, as a list read as `[D]T`
+    /// must (R02.8.2).
+    fn fills(n: Int) -> Bool = n == Self.count
     /// `v.ord`: how many positions come before `v` in the walk (R04.2.15).
     @get fn ord(self) -> Int = @intrinsic("dom_ord")
 
@@ -82,6 +85,8 @@ impl<T: Index> Domain for T:
 /// `Int` is a domain: its integers are its positions (R04.2.18), every one of them.
 impl Domain for Int:
     fn try_nth(k: Int) -> ?Int = Some(k)
+    /// A list's keys are `0..n` for any `n`, so a list reads as `[Int]T` whatever its length.
+    fn fills(n: Int) -> Bool = true
 
 impl Ordered for Int:
     fn at(x: Int) -> ?Int = x
