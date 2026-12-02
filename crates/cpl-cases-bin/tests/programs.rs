@@ -365,7 +365,7 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
     let files = std::fs::read_dir(dir)
         .expect("the case directory reads")
         .map(|e| e.unwrap().path());
-    let out = files
+    let mut out: BTreeMap<String, String> = files
         .map(|f| {
             (
                 f.file_name().unwrap().to_string_lossy().into_owned(),
@@ -374,6 +374,13 @@ fn worker_files(w: &mut Worker, path: &Path, dir: &Path) -> BTreeMap<String, Str
         })
         .collect();
     let _ = std::fs::remove_dir_all(dir);
+    // A wall time, not a result: two runs of one case differ in it.
+    if let Some(ms) = out.remove("front.ms") {
+        assert!(
+            ms.parse::<u64>().is_ok(),
+            "front.ms is a count of ms: {ms:?}"
+        );
+    }
     out
 }
 
