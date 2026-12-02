@@ -163,7 +163,7 @@ pub struct WideRange<T: Wide>:
         if k == 0: None else: Some(T.narrow(b))
 
     /// The same values, last first.
-    @get pub fn rev(self) -> WideRange<T>:
+    @get pub fn rev(self) -> lends WideRange<T>:
         let (a, b, k) = walk_of(self)
         if k == 0: self else: WideRange(T.narrow(b), T.narrow(a), true, -k)
 

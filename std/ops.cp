@@ -137,8 +137,8 @@ pub trait Alike<T>:
     /// The smallest of `m` and the fields, the first of equal ones.
     fn min_with(self, m: T) -> T
 impl<T: Ord> Alike<T> for ():
-    fn max_with(self, m: T) -> T = m
-    fn min_with(self, m: T) -> T = m
+    fn max_with(self, var m: T) -> T = m
+    fn min_with(self, var m: T) -> T = m
 /// `()` has one value, so it equals itself and is never less: a tag nothing carries (R08.1.5).
 impl Eq for ():
     fn eq(self, other: ()) -> Bool = true

@@ -246,7 +246,7 @@ impl<T> Set<T>:
         t.clear()
 
     /// The elements in order.
-    pub fn sorted(self) -> List<T>:
+    pub fn sorted(self) -> lends List<T>:
         var out: List<T> = []
         for i in t.nodes(): out.push(t.keys[i])
         out
@@ -270,16 +270,16 @@ impl<T: Ord> Set<T>:
     pub fn set(mut self, var x: T, on: Bool):
         if on: t.put(x, ()) else: t.drop(x)
 
-    pub fn first_ge(self, x: T) -> ?T:
+    pub fn first_ge(self, x: T) -> lends ?T:
         t.key_at(t.above(x, true))
 
-    pub fn first_gt(self, x: T) -> ?T:
+    pub fn first_gt(self, x: T) -> lends ?T:
         t.key_at(t.above(x, false))
 
-    pub fn last_le(self, x: T) -> ?T:
+    pub fn last_le(self, x: T) -> lends ?T:
         t.key_at(t.below(x, true))
 
-    pub fn last_lt(self, x: T) -> ?T:
+    pub fn last_lt(self, x: T) -> lends ?T:
         t.key_at(t.below(x, false))
 
     /// Removes and returns the least element.

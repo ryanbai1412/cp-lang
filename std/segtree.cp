@@ -670,7 +670,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `SegTree(+, [1]).monoid.id == 0`
-    @get pub fn monoid(self) -> Monoid<T> = m
+    @get pub fn monoid(self) -> lends Monoid<T> = m
 
     /// The fold of `r`, or `None` when `r` is empty; for operations whose identity is only a
     /// sentinel.
@@ -1796,7 +1796,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
                 (u, lo) = (_nodes[u].r, mid)
         s
 
-    fn part(self, u: Int, lo: Int, hi: Int, a: Int, b: Int) -> Z where Z: Zero:
+    fn part(self, u: Int, lo: Int, hi: Int, a: Int, b: Int) -> lends Z where Z: Zero:
         if u == 0 or b <= lo or hi <= a: return Z.zero
         if a <= lo and hi <= b: return _nodes[u].sm
         if _nodes[u].r == MERGE_CHAIN:

@@ -26,7 +26,7 @@ pub struct SparseTable<D, T>(op: (T, T) -> T):
     /// order: the table keeps the domain `D` of `a`
     /// traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
     /// example: `SparseTable(min, [3, 1, 4]).fold(0..3) == 1`
-    pub fn new(op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>:
+    pub fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>:
         let n = D.count
         if n == 0: return SparseTable(op, 0, [])
         let levels = bit_width(n)
@@ -193,7 +193,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).try_fold(2..2) == None`
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).try_fold(0..2) == Some(4)`
-    pub fn try_fold(self, r: Range<D>) -> ?T:
+    pub fn try_fold(self, r: Range<D>) -> lends ?T:
         if r.is_empty: return None
         Some(self.fold(r))
 
@@ -202,7 +202,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// traps: when `i` is outside `D`
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).get(0) == 3`
-    pub fn get(self, i: D) -> T:
+    pub fn get(self, i: D) -> lends T:
         unchecked: return table[i.ord]
 
     /// The fold of every position of `D`, left to right; `fold(D.all)`.
@@ -211,7 +211,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// empty: `let a: List<Int> = []; DisjointSparseTable((x, y) => x + y, a).all == 0` (traps R0401)
     /// traps: when `D` is empty
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).all == 8`
-    @get pub fn all(self) -> T:
+    @get pub fn all(self) -> lends T:
         assert n > 0
         let r1 = n - 1
         if r1 == 0:
@@ -405,7 +405,7 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `LinearRmq([3, 1]).try_best(1..1) == None`
     /// example: `LinearRmq([3, 1]).try_best(0..2) == Some(1)`
-    pub fn try_best(self, r: Range<D>) -> ?T:
+    pub fn try_best(self, r: Range<D>) -> lends ?T:
         let (lo, hi) = r.ends
         if lo >= hi: None else: Some(self.best(r))
 

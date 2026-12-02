@@ -100,7 +100,7 @@ pub trait FromOp<T>:
 pub enum Extreme = Min | Max
 
 impl<T> FromOp<T> for Monoid<T>:
-    fn monoid(self) -> Monoid<T> = self
+    fn monoid(self) -> lends Monoid<T> = self
 
 impl<T> FromOp<T> for Comm<T>:
     fn monoid(self) -> Monoid<T> = Monoid(m.id, m.op, x => x)
@@ -150,7 +150,7 @@ impl<T: Ord> FromOp<?T> for type_of(min):
     fn extreme(self) -> ?Extreme = Some(Extreme.Min)
 
 /// `f` of `a` and `b` when both are present, else whichever is (R02.4.6).
-fn present<T>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:
+fn present<T>(var a: ?T, var b: ?T, f: (T, T) -> T) -> ?T:
     if let Some(x) = a:
         if let Some(y) = b:
             return Some(f(x, y))
@@ -168,7 +168,7 @@ pub trait GroupOp<T>:
     fn group(self) -> Group<T>
 
 impl<T> GroupOp<T> for Group<T>:
-    fn group(self) -> Group<T> = self
+    fn group(self) -> lends Group<T> = self
 
 impl<T: Add + Sub + Zero> GroupOp<T> for type_of(+):
     fn group(self) -> Group<T> = Group(T.zero, (a, b) => a + b, a => T.zero - a)
@@ -252,7 +252,7 @@ pub struct Action<T, F>(
     pub fn compose_onto(self, mut old: F, new: F):
         if let c = compose_in: c(mut old, new) else: old = compose(new, old)
 
-    fn composed_in(self, new: F, old: F) -> F:
+    fn composed_in(self, new: F, var old: F) -> F:
         var f = old
         self.compose_onto(mut f, new)
         f
@@ -272,7 +272,7 @@ pub trait Acts<T, F>:
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, F>
 
 impl<T, F> Acts<T, F> for Action<T, F>:
-    fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, F> = self
+    fn action(self, over: Monoid<T>, sums: Bool) -> lends Action<T, F> = self
 
 impl<T> Acts<T, T> for AddAction:
     fn action(self, over: Monoid<T>, sums: Bool) -> Action<T, T> where T: Zero + Add + Mul<Int>:
@@ -562,7 +562,7 @@ pub struct Semigroup<T>(pub op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[Some(5), Some(2)].fold(Semigroup((a: Int, b: Int) => a - b).opt()) == Some(3)`
-    pub fn opt(self) -> Monoid<?T> = op.opt()
+    pub fn opt(self) -> lends Monoid<?T> = op.opt()
 
 /// \(O(1)\) construction. Associative operation with identity and inverse (`inv`),
 /// for generalized Fenwick trees and difference structures.
@@ -855,10 +855,10 @@ pub trait Op<T>:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T
     /// The op on folds, with the fold of nothing as its identity.
-    fn folds(self) -> Monoid<Self.Fold> =
+    fn folds(self) -> lends Monoid<Self.Fold> =
         Monoid(None, (a: ?T, b: ?T) => if let x = a: (if let y = b: Some(self.op(x, y)) else: a) else: b)
     /// The fold of the single value `x`.
-    fn lift(self, x: T) -> Self.Fold = Some(x)
+    fn lift(self, var x: T) -> Self.Fold = Some(x)
 
 impl<T> Op<T> for Monoid<T>:
     type Fold = T

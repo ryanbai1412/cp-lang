@@ -213,7 +213,7 @@ pub struct DsuOf<V, T>:
     /// cost: \(O(n)\) calls of `init`; two `[V]` arrays
     /// traps: never
     /// example: `let d = DsuOf<0..3, Int>(init: v => v + 1, join: (x, y) => x + y); d.get(2) == 3`
-    pub fn new(init: (V) -> T, join: (T, T) -> T) -> DsuOf<V, T> =
+    pub fn new(init: (V) -> T, var join: (T, T) -> T) -> DsuOf<V, T> =
         DsuOf(List.filled(V.count, -1), [V] v => init(v), join, V.count, [], [], false)
 
     fn find_root(self, v: V) -> V:
@@ -574,7 +574,7 @@ pub struct PotentialDsu<V, W = Int>:
     /// traps: never
     /// example: `var d = PotentialDsu<0..3>(); d.unite(0, 1, 5); d.find(1) == (root: 0, offset: 5)`
     /// example: `let d = PotentialDsu<0..3>(); d.find(2) == (root: 2, offset: 0)`
-    pub fn find(self, v: V) -> (root: V, offset: W):
+    pub fn find(self, v: V) -> lends(self) (root: V, offset: W):
         var x = v
         var d = g.id
         while up[x] != x:

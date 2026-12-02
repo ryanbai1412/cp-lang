@@ -77,7 +77,7 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     /// of `b` is written last)
     /// example: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f.prefix(1) == 5`
     /// example: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.prefix(0) == 0`
-    pub fn prefix(self, b: Cut<D>) -> T:
+    pub fn prefix(self, b: Cut<D>) -> lends T:
         if b.ord == 0: return T.zero
         let in_filled = if rev: next < 0 else: b.ord <= next
         assert in_filled
@@ -281,7 +281,7 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: on a table from `scan(f)` with `f` other than `+`
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.suffix(1) == 5`
     /// trap: `[3, 1, 4].scan(max).suffix(1)`
-    pub fn suffix(self, b: Cut<D>) -> T where T: Sub:
+    pub fn suffix(self, b: Cut<D>) -> lends T where T: Sub:
         if back: return self.p[b]
         assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
         self.all - self.p[b]
@@ -482,7 +482,7 @@ pub struct FillPrefix<T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when `k` is not in `0..=n`, or one of the first `k` values is not yet written
     /// example: `var f = Prefix<Int>.filling(3); f.set(0, 3); f.set(1, 1); f.cut(1) == 3`
-    pub fn cut(self, k: Int) -> T:
+    pub fn cut(self, k: Int) -> lends T:
         if k == 0: return T.zero
         let in_filled = if rev: next < 0 else: k <= next
         assert in_filled
@@ -557,7 +557,7 @@ pub struct Prefix<T: Add + Sub + Zero>:
     /// empty: `Prefix<Int>([]).all == 0`
     /// traps: never
     /// example: `Prefix<Int>([3, 1, 4]).all == 8`
-    @get pub fn all(self) -> T = self.p.last!
+    @get pub fn all(self) -> lends T = self.p.last!
 
 /// Prefix monoid folds of `a`, indexed by `Cut<D>`: `p[b]` is the fold of `..b`,
 /// with `p[D.cuts.nth(0)] == m.id`. \(O(n)\).
@@ -714,7 +714,7 @@ pub struct SweepAdd<D: Ordered, T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when no position has been advanced yet
     /// example: `domain D = 0..3; var s = SweepAdd<D, Int>(); s.add(0..=0, 7); s.advance(0); s.current == 7`
-    @get pub fn current(self) -> T:
+    @get pub fn current(self) -> lends T:
         cur
 
 /// \(O(\lvert D \rvert)\) space. Second-order offline difference array for arithmetic-progression range adds:

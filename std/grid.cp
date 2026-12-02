@@ -162,7 +162,7 @@ impl Dir for Dir8:
 /// traps: never
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(2)).up == Some((R(0), C(2)))`
 /// example: `domain R = 0..3; domain C = 0..3; (R(0), C(2)).up == None`
-@get pub fn up<R: Ordered, C: Ordered>(self: (R, C)) -> ?(R, C):
+@get pub fn up<R: Ordered, C: Ordered>(self: (R, C)) -> lends ?(R, C):
     if let r = self.0.prev: (r, self.1) else: None
 
 /// The cell one row down from `self`, or `None` on the bottom row. A getter, like `r.next`.
@@ -171,7 +171,7 @@ impl Dir for Dir8:
 /// traps: never
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(2)).down == Some((R(2), C(2)))`
 /// example: `domain R = 0..3; domain C = 0..3; (R(2), C(2)).down == None`
-@get pub fn down<R: Ordered, C: Ordered>(self: (R, C)) -> ?(R, C):
+@get pub fn down<R: Ordered, C: Ordered>(self: (R, C)) -> lends ?(R, C):
     if let r = self.0.next: (r, self.1) else: None
 
 /// The cell one column left of `self`, or `None` in the first column. A getter, like `r.prev`.
@@ -180,7 +180,7 @@ impl Dir for Dir8:
 /// traps: never
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(2)).left == Some((R(1), C(1)))`
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(0)).left == None`
-@get pub fn left<R: Ordered, C: Ordered>(self: (R, C)) -> ?(R, C):
+@get pub fn left<R: Ordered, C: Ordered>(self: (R, C)) -> lends ?(R, C):
     if let c = self.1.prev: (self.0, c) else: None
 
 /// The cell one column right of `self`, or `None` in the last column. A getter, like `r.next`.
@@ -189,7 +189,7 @@ impl Dir for Dir8:
 /// traps: never
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).right == Some((R(1), C(2)))`
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(2)).right == None`
-@get pub fn right<R: Ordered, C: Ordered>(self: (R, C)) -> ?(R, C):
+@get pub fn right<R: Ordered, C: Ordered>(self: (R, C)) -> lends ?(R, C):
     if let c = self.1.next: (self.0, c) else: None
 
 /// The cell one step from `self` in direction `d` (a `Dir4` or a `Dir8`), or `None` when that
@@ -274,7 +274,7 @@ pub fn ray<R: Ordered, C: Ordered, D: Dir>(self: (R, C), d: D) -> yields (R, C):
 /// A grid comes from the built-in `[R, C].filled(x)` (or `let g: [R, C]Int = 0`), not a
 /// list of lists: one block, indexed `g[r, c]`.
 @lint(nested_list_grid, from: "[[c for _ in 0..m] for _ in 0..n]", to: "[n, m].filled(c)", holes: "c, m, n", builtin: "filled")
-pub fn transposed<R, C, T>(self: [R, C]T) -> [C, R]T = [C, R] (c, r) => self[r, c]
+pub fn transposed<R, C, T>(self: [R, C]T) -> lends [C, R]T = [C, R] (c, r) => self[r, c]
 
 /// \(O(1)\). Every row of `g` as a view keyed by `R`: `g.rows[r]` is `g[r]` (R04b.1.12).
 ///
@@ -354,7 +354,7 @@ impl<R: Domain, C: Domain, T> Keyed<R, Row<R, C, T>> for GridRows<R, C, T>:
         for r in R: yield (r, self.g[r])
 
 impl<R: Domain, C: Domain, T> Positional<Row<R, C, T>> for GridRows<R, C, T>:
-    fn nth(self, i: Int) -> Row<R, C, T>:
+    fn nth(self, i: Int) -> lends Row<R, C, T>:
         let r = R.nth((0..R.count)[i])
         self.g[r]
 

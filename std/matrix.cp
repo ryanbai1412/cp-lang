@@ -47,7 +47,7 @@ pub struct Mat<T: Clone>:
     /// traps: never
     ///
     /// example: `domain R = 0..2; domain C = 0..3; Mat([R, C] (r, c) => 10 * Int(r) + Int(c)).get(1, 2) == 12`
-    pub fn new<R, C>(a: [R, C]T) -> Mat<T>:
+    pub fn new<R, C>(var a: [R, C]T) -> Mat<T>:
         var d = List<T>()
         for r in R:
             for c in C: d.push(a[r, c])
@@ -76,7 +76,7 @@ pub struct Mat<T: Clone>:
     /// empty: `let e: List<List<Int>> = []; let m = Mat<Int>.of(e); m.rows == 0 and m.cols == 0`
     /// traps: when the rows differ in length
     /// example: `let m = Mat<Int>.of([[1, 2, 3], [4, 5, 6]]); m.get(1, 2) == 6 and m.get(0, 1) == 2`
-    pub fn of(rows: List<List<T>>) -> Mat<T>:
+    pub fn of(var rows: List<List<T>>) -> Mat<T>:
         let cols = if rows.is_empty: 0 else: rows[0].len
         var d = List<T>()
         for row in rows:
@@ -146,7 +146,7 @@ pub struct Mat<T: Clone>:
         assert rows >= 0 and cols >= 0 and data.len == rows * cols
         Mat(rows, cols, data.collect())
 
-    fn unit(n: Int, r: ?Ring<T>) -> Mat<T>:
+    fn unit(n: Int, var r: ?Ring<T>) -> Mat<T>:
         if T: Zero:
             if T: One:
                 if let g = r: return Mat<T>.eye_in(n, g)
@@ -166,7 +166,7 @@ pub struct Mat<T: Clone>:
         assert a.rows == b.rows and a.cols == b.cols
         Mat(a.rows, a.cols, [a.cells[i] - b.cells[i] for i in 0..a.cells.len])
 
-    fn product_of(a: Mat<T>, b: Mat<T>) -> Mat<T>:
+    fn product_of(var a: Mat<T>, b: Mat<T>) -> Mat<T>:
         assert a.cols == b.rows, "matrix dimensions do not match for multiplication"
         let (r, m, c) = (a.rows, a.cols, b.cols)
         if T: Add:
@@ -246,7 +246,7 @@ pub struct Mat<T: Clone>:
     /// traps: never
     /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).sum() == 10`
     /// example: `domain V = 0..2; Mat([V, V] (i, j) => Some(Int(i) + Int(j)), over: Semiring(max, +)).sum() == Some(2)`
-    pub fn sum(self) -> T where T: Zero:
+    pub fn sum(self) -> lends T where T: Zero:
         if T: Add:
             if ring == None:
                 var s = T.zero
@@ -834,7 +834,7 @@ pub trait Lifted<W>:
     fn cast(g: Ring<?W>) -> Ring<Self>
 
 impl<W> Lifted<W> for ?W:
-    fn cast(g: Ring<?W>) -> Ring<?W> = g
+    fn cast(var g: Ring<?W>) -> Ring<?W> = g
 
 // The semiring `over` on `?W`, with the flat tropical product when `over` is max-plus or
 // min-plus over a `W` that has one.
@@ -1187,7 +1187,7 @@ pub struct MatPow<T>:
     /// order: indexed by row
     /// traps: when `e` is not in `0..=max_exp` or `v.len != n`
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(0, [1, 0]) == [1, 0]`
-    pub fn apply_pow(self, e: Int, v: List<T>) -> List<T> where T: Zero:
+    pub fn apply_pow(self, e: Int, var v: List<T>) -> List<T> where T: Zero:
         assert 0 <= e and (e == 0 or e < (1 << _pw.len))
         var out = v
         for k in 0.._pw.len:

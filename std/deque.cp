@@ -360,7 +360,7 @@ pub struct LinkedList<T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `LinkedList.of(5).each().collect() == [5]`
-    pub fn of(x: T) -> LinkedList<T>:
+    pub fn of(var x: T) -> LinkedList<T>:
         var l = LinkedList<T>.new()
         l.push(x)
         l
@@ -371,7 +371,7 @@ pub struct LinkedList<T>:
     /// empty: `LinkedList<Int>.from_list([]).len == 0`
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).each().collect() == [1, 2]`
-    pub fn from_list(xs: List<T>) -> LinkedList<T>:
+    pub fn from_list(var xs: List<T>) -> LinkedList<T>:
         var l = LinkedList<T>.new()
         for x in xs: l.push(x)
         l
@@ -399,7 +399,7 @@ pub struct LinkedList<T>:
     /// ties: `LinkedList.from_list([4, 4]).first == Some(4)`
     /// traps: never
     /// example: `LinkedList.from_list([1, 2]).first == Some(1)`
-    @get pub fn first(self) -> ?T:
+    @get pub fn first(self) -> lends ?T:
         if head < 0: None else: Some(val[head])
 
     /// The back element, or `None` when the list is empty (as `Deque.last`).
@@ -570,7 +570,7 @@ impl<T> ListLiteral<T> for Deque<T>:
 /// `q[i]` reads the `i`-th element from the front and `q[i] = x` writes it, in \(O(1)\)
 /// (R12.4.5).
 impl<T> Positional<T> for Deque<T>:
-    fn nth(self, k: Int) -> T = self.get(k)
+    fn nth(self, k: Int) -> lends T = self.get(k)
 impl<T> IndexGet<Int, T> for Deque<T>:
     fn at(self, i: Int) -> lends T = self.get(i)
 impl<T> Keyed<Int, T> for Deque<T>:

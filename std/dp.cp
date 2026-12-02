@@ -60,7 +60,7 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
     /// order: no sequence is returned; coordinates run in `over`'s order
     /// traps: when `over` is empty
     /// example: `LiChao(min, over: 0..=10).at(5) == None`
-    pub fn new(pick: (K, K) -> K, over: Range<Int>) -> LiChao<L, K>:
+    pub fn new(var pick: (K, K) -> K, over: Range<Int>) -> LiChao<L, K>:
         assert over.len > 0, "`LiChao` needs a non-empty `over`"
         LiChao(pick, Int(over.start), Int(over.start) + over.len - 1, [None], [0], [0])
 
@@ -110,7 +110,7 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
     /// ties: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 4)); let l = t.line_at(2); l == Some(Line(1, 0)) or l == Some(Line(-1, 4))`
     /// traps: when `x` is not in `over`
     /// example: `var t = LiChao(min, over: 0..=10); t.add(Line(1, 0)); t.add(Line(-1, 6)); t.line_at(8) == Some(Line(-1, 6))`
-    pub fn line_at(self, x: Int) -> ?L where K: Eq:
+    pub fn line_at(self, x: Int) -> lends ?L where K: Eq:
         assert lo <= x <= hi
         var best: ?(line: L, val: K) = None
         var (i, l, r) = (0, lo, hi)
@@ -532,7 +532,7 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
     /// cost: \(O(1)\)
     /// traps: when `i < 0` or `i >= len`
     /// example: `var p = MongePath([0, 1, 2], (a, b) => (b - a) * (b - a)); p.next(); p.val(1) == 1`
-    pub fn val(self, i: 0..) -> K where K: Zero:
+    pub fn val(self, i: 0..) -> lends K where K: Zero:
         assert 0 <= i < self.len
         if i == 0: K.zero else: vals[i]
     /// The number of nodes reached so far, `nodes.first` included, so a fresh `MongePath` has `len == 1`.

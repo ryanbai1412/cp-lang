@@ -1440,7 +1440,7 @@ pub struct DirichletSum<T: Add + Sub + Mul + Div + Clone>:
     /// empty: `var ds = DirichletSum<Int>(10, [], m => m, m => m * (m + 1) / 2); ds.sum(10) == 32`
     /// traps: when `n < 0`
     /// example: `var ds = DirichletSum<Int>(10, [0, 1, 1, 2, 2], m => m, m => m * (m + 1) / 2); ds.sum(10) == 32`
-    pub fn new(n: 0.., f_small: List<T>, g_sum: Int -> T, fg_sum: Int -> T) -> DirichletSum<T> where T: Zero:
+    pub fn new(n: 0.., f_small: List<T>, var g_sum: Int -> T, fg_sum: Int -> T) -> DirichletSum<T> where T: Zero:
         assert n >= 0, "DirichletSum requires n >= 0"
         var pre = List.filled(max(f_small.len, 1), T.zero)
         for k in 1..f_small.len: pre[k] = pre[k - 1] + f_small[k]

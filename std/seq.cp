@@ -34,7 +34,7 @@ pub struct Perm<V>(p: [V]V):
         Perm<V>(p)
 
     /// `p` as it is, already known to be a permutation.
-    fn known(p: [V]V) -> Perm<V> = Perm<V>(p)
+    fn known(var p: [V]V) -> Perm<V> = Perm<V>(p)
 
     /// \(O(n)\). The inverse permutation: `q[p[v]] == v`.
     ///
@@ -397,7 +397,7 @@ pub fn record_highs<D, T, K: Ord>(self: [D]T, by: T -> lends K = x => x) -> yiel
 /// order: first-seen order; a new `List`, keyed from 0
 /// traps: never
 /// example: `[3, 1, 3, 2, 1].distinct() == [3, 1, 2]`
-pub fn distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> List<T>:
+pub fn distinct<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> lends List<T>:
     var seen = HashSet<K>()
     let out: List<T> = [x for x in self if seen.add(by(x))]
     out
@@ -647,7 +647,7 @@ pub fn zip<A: Seq<T>, B: Positional<U>, T, U>(a: A, b: B) -> lends Zipped<A, B, 
 /// order: the order of `self`, keyed from 0
 /// traps: never
 /// example: `[(1, 'a'), (2, 'b')].unzip() == ([1, 2], ['a', 'b'])`
-pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> (List<A>, List<B>):
+pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> lends(self) (List<A>, List<B>):
     var (xs, ys): (List<A>, List<B>) = ([], [])
     for (x, y) in self:
         xs.push(x)
@@ -879,7 +879,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `let (domain C, xs) = compress([30, 10]); xs.get(C.first!) == 10`
-    pub fn get(self, i: D) -> T = vals[i]
+    pub fn get(self, i: D) -> lends T = vals[i]
 
     /// The compressed values over a range `r` of `xs.D`, as a list.
     ///
@@ -888,7 +888,7 @@ pub struct Compressed<D, T>(vals: [D]T):
     /// order: increasing values; a new `List`, keyed from 0
     /// traps: never
     /// example: `let (domain C, xs) = compress([3, 1, 2]); xs.slice(C.all) == [1, 2, 3]`
-    pub fn slice(self, r: Range<D>) -> List<T> = [vals[i] for i in r]
+    pub fn slice(self, r: Range<D>) -> lends List<T> = [vals[i] for i in r]
 
     /// How many distinct values there are.
     ///
@@ -1060,7 +1060,7 @@ pub fn covering<P, D>(self: [P]Range<D>, r: Range<D>) -> Range<P>:
 /// order: the list's order, keyed by the fresh domain
 /// traps: never
 /// example: `let (domain I, xs) = [7, 8].with_domain(); xs[I.first!] == 7`
-pub fn with_domain<T>(self: List<T>) -> (domain I, [I]T):
+pub fn with_domain<T>(self: List<T>) -> lends(self) (domain I, [I]T):
     domain I = 0..self.len
     (I, [I] i => self[i.ord])
 
@@ -1168,7 +1168,7 @@ pub fn inverse<I, V>(self: [I]V) -> [V]I:
 /// order: keyed by `A`
 /// traps: never
 /// example: `domain D = 0..2; let f: [D]D = [1, 0]; let g: [D]Int = [5, 6]; compose(f, g) == [6, 5]`
-pub fn compose<A, B, C>(f: [A]B, g: [B]C) -> [A]C = [A] a => g[f[a]]
+pub fn compose<A, B, C>(f: [A]B, var g: [B]C) -> [A]C = [A] a => g[f[a]]
 
 /// Disjoint cycle decomposition of permutation `p`, each cycle starting at its smallest element.
 ///
@@ -1242,7 +1242,7 @@ pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
 /// order: a new `List`, keyed from 0
 /// traps: when `n < 0` or `n >= 2^31`
 /// example: `[1, 2, 3].resized(5, 0) == [1, 2, 3, 0, 0]`
-pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> = [
+pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> lends List<T> = [
     if i < self.len: self.nth(i) else: fill for i in 0..n
 ]
 
@@ -1433,7 +1433,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[5, 1, 4].minmax() == Some((1, 5))`
     /// example: `[(2, 'a'), (1, 'b'), (2, 'c')].minmax(by: .0) == Some(((1, 'b'), (2, 'a')))`
-    fn minmax<K: Ord>(self, by: T -> lends K = x => x) -> ?(T, T) where T: Clone:
+    fn minmax<K: Ord>(self, by: T -> lends K = x => x) -> lends ?(T, T) where T: Clone:
         var best: ?(T, T) = None
         for x in self:
             if let (lo, hi) = best:
@@ -1500,7 +1500,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
     @free_form
-    fn min_count<K: Ord>(self, by: T -> lends K = x => x) -> ?(val: T, count: Int):
+    fn min_count<K: Ord>(self, by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1522,7 +1522,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
     @free_form
-    fn max_count<K: Ord>(self, by: T -> lends K = x => x) -> ?(val: T, count: Int):
+    fn max_count<K: Ord>(self, by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1546,7 +1546,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[2, 1, 2].majority() == Some((val: 2, count: 2))`
     @free_form
-    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> ?(val: T, count: Int):
+    fn majority(self, eq: (T, T) -> Bool = (a, b) => a == b) -> lends ?(val: T, count: Int):
         var chain: List<T> = []
         var same: List<T> = []
         for x in self:
@@ -2092,7 +2092,7 @@ impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
         (i, src.at(i))
 
 impl IndexGet<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn at(self, i: D) -> (D, T) = (i, src.at(i))
+    fn at(self, i: D) -> lends(self) (D, T) = (i, src.at(i))
 impl Indexed<D, (D, T)> for Items<S: Indexed<D, T>>:
     @get fn keys(self) -> Range<D> = src.keys
 
@@ -2184,7 +2184,7 @@ pub fn take_last<S: Indexed>(self: S, k: Len) -> lends Slice<S> = piece(
 /// empty: `let a: List<Int> = []; a.nth(0) == 0` (traps R0101)
 /// traps: when `k` is not in `0..self.len`
 /// example: `[5, 6, 7][1..].nth(0) == 6`
-pub fn nth<S: Indexed<D, T>, D: Domain, T>(self: S, k: Int) -> T = self.at(self.keys.nth(k))
+pub fn nth<S: Indexed<D, T>, D: Domain, T>(self: S, k: Int) -> lends T = self.at(self.keys.nth(k))
 
 impl<S: Indexed<K, T>, K: Domain, T> Seq<T> for Slice<S>:
     fn iter(self) -> yields lends T:
@@ -2658,7 +2658,7 @@ pub fn present<S: Seq<?U>, U>(self: S) -> yields U:
 /// order: input order
 /// traps: never
 /// example: `[Some(1), None].all_some() == None`
-pub fn all_some<S: Seq<?U>, U>(self: S) -> ?List<U>:
+pub fn all_some<S: Seq<?U>, U>(self: S) -> lends ?List<U>:
     var out: List<U> = []
     for x in self:
         if let y = x: out.push(y)
@@ -2927,7 +2927,7 @@ pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:
@@ -2946,7 +2946,7 @@ pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_intersect([2, 2, 4]) == [2, 2]`
-pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
+pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len and j < b.len:
@@ -2967,7 +2967,7 @@ pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(se
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_diff([2]) == [1, 2, 3]`
-pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> List<T>:
+pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
     var out: List<T> = []
     var j = 0
     for i in 0..self.len:
@@ -3562,7 +3562,7 @@ pub struct MonoStack<D, T>(keep_smaller: Bool = true, strict: Bool = true):
     /// traps: never
     /// example: `var s = MonoStack<Int, Int>(); s.push(3, 8); s.top == Some((index: 3, val: 8))`
     /// ties: `var s = MonoStack<Int, Int>(strict: false); s.push(0, 5); s.push(1, 5); s.top == Some((index: 1, val: 5))`
-    @get pub fn top(self) -> ?(index: D, val: T):
+    @get pub fn top(self) -> lends ?(index: D, val: T):
         if idx.len == 0: None else: Some((index: idx.last!, val: vals.last!))
     /// \(O(1)\). Current stack depth.
     ///
@@ -4111,7 +4111,7 @@ fn scan_prod_and_rotate_method_syntax():
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `(u: 1, v: 2).swap == (u: 2, v: 1)`
-@get pub fn swap<A>(self: (A, A)) -> (A, A):
+@get pub fn swap<A>(self: (A, A)) -> lends(self) (A, A):
     let (a, b) = self
     (b, a)
 

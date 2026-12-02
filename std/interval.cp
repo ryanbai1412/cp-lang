@@ -34,7 +34,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// empty: `IntervalMap<0..0, Int>(0).runs == 0`
     /// traps: never
     /// example: `IntervalMap<0..5, Int>(0).runs == 1`
-    pub fn new(init: T) -> IntervalMap<D, T>:
+    pub fn new(var init: T) -> IntervalMap<D, T>:
         var m = Map<Int, (hi: Int, val: T)>()
         if D.count > 0: m[0] = (hi: D.count, val: init)
         IntervalMap(m)
@@ -46,7 +46,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// order: positions keep the domain `D` of `a`
     /// traps: never
     /// example: `IntervalMap.from([1, 1, 2]).runs == 2`
-    pub fn from(a: [D]T) -> IntervalMap<D, T> where T: Eq:
+    pub fn from(var a: [D]T) -> IntervalMap<D, T> where T: Eq:
         var m = Map<Int, (hi: Int, val: T)>()
         if D.count == 0: return IntervalMap(m)
         var lo = 0
@@ -84,7 +84,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// traps: when `i` is outside `D`
     /// example: `IntervalMap.from([1, 1, 2]).run_at(1).range == 0..2`
     /// example: `IntervalMap.from([1, 1, 2]).run_at(1).val == 1`
-    pub fn run_at(self, i: D) -> (range: Range<D>, val: T):
+    pub fn run_at(self, i: D) -> lends(self) (range: Range<D>, val: T):
         let (lo, seg) = segs.last_le(i.ord)!
         (range: D.nth(lo).l..D.nth(seg.hi - 1).r, val: seg.val)
 
@@ -330,7 +330,7 @@ pub struct IntervalSet<D: Ordered>:
     /// traps: when `from` is outside `D`
     /// example: `var s = IntervalSet<0..10>(); s.add(5..7); s.next_covered(2) == Some(5)`
     /// example: `var s = IntervalSet<0..10>(); s.add(5..7); s.next_covered(7) == None`
-    pub fn next_covered(self, from: D) -> ?D:
+    pub fn next_covered(self, var from: D) -> ?D:
         let x = from.ord
         if self.contains(from): return Some(from)
         if let (l, _) = segs.first_gt(x): return Some(D.nth(l))
@@ -608,7 +608,7 @@ pub struct SparseIntervalMap<T: Clone>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.get(4) == 1`
-    pub fn get(self, i: Int) -> T:
+    pub fn get(self, i: Int) -> lends T:
         assert lo <= i < hi, "`get` coordinate outside the map"
         segs.last_le(i)!.1.val
 

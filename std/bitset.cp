@@ -255,7 +255,7 @@ pub struct Bitset<D>:
     /// ties: `domain D = 0..10; Bitset<D>.of([D(1), D(3), D(8)]).rfind(d => Int(d) < 9) == Some(D(8))`
     /// traps: never (beyond what `pred` traps on)
     /// example: `domain D = 0..10; Bitset<D>.of([D(1), D(3), D(8)]).rfind(d => Int(d) < 8) == Some(D(3))`
-    pub fn rfind(self, pred: D -> Bool) -> ?D:
+    pub fn rfind(self, pred: D -> Bool) -> lends ?D:
         for v in self.each_rev():
             if pred(v): return v
         None

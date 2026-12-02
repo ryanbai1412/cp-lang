@@ -422,7 +422,7 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`; `f` runs in `t.Pre` order
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.down(0, (d, v) => d + 1) == [1, 2, 2, 3, 3]`
-    pub fn down<T>(self, init: T, f: (T, V) -> T) -> [V]T:
+    pub fn down<T>(self, var init: T, f: (T, V) -> T) -> [V]T:
         var out = [V] v => init
         for p in Pre:
             let v = at[p]
@@ -1963,7 +1963,7 @@ pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
     /// cost: \(O(n \log n)\) time and memory
     /// traps: when the parent links have a cycle
     /// example: `domain V = 0..4; let par: [V]?(V, Int) = [None, Some((0, 5)), Some((1, 2)), Some((1, 7))]; let l = Lift(par, op: (x, y) => x + y, identity: 0); l.fold(2, up_to: 0) == 7 and l.depth(3) == 2`
-    pub fn new(par: [V]?(V, T), op: (T, T) -> T, var identity: T) -> Lift<V, T>:
+    pub fn new(par: [V]?(V, T), var op: (T, T) -> T, var identity: T) -> Lift<V, T>:
         var up: [V]?V = None
         var e: [V]T = identity
         for v in V:
@@ -3061,7 +3061,7 @@ pub struct PermTree<I: Ordered, V: Ordered, Node>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain I = 0..3; let p: [I]I = [1, 0, 2]; let pt = PermTree(p); pt.node(pt.leaf(1)) == PermNode.Leaf(1) and pt.node(pt.root) == PermNode.Inner(pt.left(pt.root), pt.leaf(2), PermKind.Incr)`
-    pub fn node(self, v: Node) -> PermNode<I, Node>:
+    pub fn node(self, v: Node) -> lends PermNode<I, Node>:
         if kind[v] == Leaf: PermNode.Leaf(first[v]) else: PermNode.Inner(l[v], r[v], kind[v])
 
     /// The leaf of position `i`.
@@ -3602,7 +3602,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.get(3) == 4`
-    pub fn get(self, v: V) -> T = val[v]
+    pub fn get(self, v: V) -> lends T = val[v]
 
     /// Replaces the value at `v`.
     ///
@@ -4041,7 +4041,7 @@ pub struct KruskalTree<V, N, W: Ord>:
     /// cost: \(O(\log n)\)
     /// traps: never
     /// example: `domain V = 0..3; let es: [0..2](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 1, v: 2, w: 3)]; let (domain N, kt) = kruskal_tree(es, w: e => es[e].w); kt.bottleneck(0, 2) == Some(5) and kt.bottleneck(1, 2) == Some(3) and kt.bottleneck(0, 0) == None`
-    pub fn bottleneck(self, a: V, b: V) -> ?W:
+    pub fn bottleneck(self, a: V, b: V) -> lends ?W:
         if a == b: return None
         if let c = links.lca(leaf[a], leaf[b]): w[c]
         else: None

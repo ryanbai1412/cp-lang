@@ -1089,7 +1089,7 @@ pub struct Rope<D, T: Clone>:
     /// traps: when neither or both of `a` and `fill` are given
     /// example: `var t = Rope([1, 2, 3]); t.to_array() == [1, 2, 3]`
     /// example: `var t = Rope<0..2, Int>(fill: 7); t.get(1) == 7`
-    pub fn new(a: ?[D]T = None, fill: ?T = None, merge: ?((T, T) -> T) = None) -> Rope<D, T>:
+    pub fn new(var a: ?[D]T = None, fill: ?T = None, merge: ?((T, T) -> T) = None) -> Rope<D, T>:
         var r = Rope<D, T>(n: 0, mg: merge)
         assert a == None or fill == None
         var stack: List<Int> = []
@@ -1280,7 +1280,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
     /// empty: `SeqFold<Int>(min).total == Int.MAX`
     /// traps: never
     /// example: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c"]); s.reverse(0..2); s.total == "bac"`
-    @get pub fn total(self) -> T = fwd[root]
+    @get pub fn total(self) -> lends T = fwd[root]
 
     /// Append `x` at the end.
     ///
@@ -1452,7 +1452,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
             if let f = own[u]: return a.apply(f, x, 1)
         x
 
-    fn blank(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T) -> SeqFold<T, F, E> =
+    fn blank(var m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T) -> SeqFold<T, F, E> =
         SeqFold<T, F, E>(m, act, mirror, lift, [0], [0], [0], [0], [], [None], [m.id], [m.id], [None], [false], 0, Rng(48), [])
 
     // A treap of `xs` in order, in O(len): a Cartesian-tree stack keeps the right spine, so each
@@ -1580,7 +1580,7 @@ impl Show for SeqFold<T, F, E>:
     fn show(s) = "{s.len} elements"
 
 // Tag `f` applied after tag `t`, either of them possibly absent.
-fn after<T, F>(a: Action<T, F>, f: ?F, t: ?F) -> ?F =
+fn after<T, F>(a: Action<T, F>, var f: ?F, t: ?F) -> ?F =
     if let h = f: (if let o = t: Some(a.compose(h, o)) else: Some(h)) else: t
 
 @test

@@ -154,7 +154,7 @@ pub struct MarkMap<D, T>:
     /// cost: \(O(1)\)
     /// traps: when `v` is outside `D`
     /// example: `var m = MarkMap<0..5, Int>(0); m.set(2, 9); m.get(2) == Some(9) and m.get(3) == None`
-    pub fn get(self, v: D) -> ?T = if stamp[v] == gen: vals[v] else: None
+    pub fn get(self, v: D) -> lends ?T = if stamp[v] == gen: vals[v] else: None
 
     /// Give `v` the value `val`, adding `v` when it is absent and overwriting it otherwise.
     ///

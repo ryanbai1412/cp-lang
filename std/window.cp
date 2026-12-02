@@ -223,7 +223,7 @@ pub struct Tracked<S, T>(pub state: S, add: (mut S, T) -> (), remove: (mut S, T)
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `track(7, (mut s, x) => s += x, (mut s, x) => s -= x).state == 7`
-    @get pub fn state(self) -> S = state
+    @get pub fn state(self) -> lends S = state
 
 /// A structure that can return to an earlier state, newest change first: `Dsu`, `ParityDsu`,
 /// `WeightedDsu`, `DsuWith`, `RollbackArray`, and any user struct with these two methods.
@@ -333,7 +333,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(2))); u.state.same(V(2), V(0))`
-pub fn undoing<S: Undo, T>(var state: S, add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
+pub fn undoing<S: Undo, T>(var state: S, var add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
 
 /// A movable range over `D` feeding a `Track`, for Mo and divide-and-conquer DP. Moving
 /// expands before shrinking. \(O(\lvert \mathit{change} \rvert)\) pushes and pops per move.
@@ -349,7 +349,7 @@ pub struct Sweep<D: Domain, S: Track<D>>(pub state: S):
     /// traps: never (beyond what `state.push` traps on)
     /// example: `domain D = 0..5; let s = Sweep<D, Counter<D, Int>>(Counter<D, Int>()); s.range.len == 0`
     /// example: `domain D = 0..5; let s = Sweep<D, Counter<D, Int>>(Counter<D, Int>(), start: Some(1..3)); s.range == 1..3`
-    pub fn new(state: S, start: ?Range<D> = None) -> Sweep<D, S>:
+    pub fn new(var state: S, start: ?Range<D> = None) -> Sweep<D, S>:
         var s = Sweep<D, S>(state, lo: 0, hi: 0)
         if let r = start: s.move(r)
         s

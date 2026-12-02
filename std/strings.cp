@@ -119,7 +119,7 @@ impl Needle<Char> for Str:
     fn needle(self) -> List<Char> = [c for c in self]
 
 impl<T> Needle<T> for List<T>:
-    fn needle(self) -> List<T> = self
+    fn needle(self) -> lends List<T> = self
 
 /// The lowercase letter of an ASCII capital; any other character is returned as it is.
 ///

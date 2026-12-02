@@ -255,7 +255,7 @@ impl Add for Str:
 /// `xs + s`: a new list, `xs`'s elements then the ones `s` walks, of a list, a view or any other
 /// sequence (R02.3.3, R04a.2.3). \(O(|xs| + |s|)\).
 impl<T: Clone, S: Seq<T>> Add<S> for List<T>:
-    fn add(self, other: S) -> List<T>:
+    fn add(self, var other: S) -> List<T>:
         var out = List<T>()
         for x in self: out.push(x.clone())
         for x in other: out.push(x)
@@ -384,7 +384,7 @@ impl Into<Str> for Char:
 
 /// `List(s)`: a new list of `s`'s elements in walk order. \(O(n)\) (R07.8.1).
 impl<S: Seq<T>, T> Into<List<T>> for S:
-    fn into(self) -> List<T>:
+    fn into(self) -> lends List<T>:
         var xs = List<T>()
         for x in self: xs.push(x)
         xs

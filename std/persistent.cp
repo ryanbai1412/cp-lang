@@ -253,7 +253,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
                 nl = mid
         val[u]
 
-    fn fold_rec(self, u: Int, nl: Int, nr: Int, ql: Int, qr: Int) -> T:
+    fn fold_rec(self, u: Int, nl: Int, nr: Int, ql: Int, qr: Int) -> lends T:
         if u == 0 or qr <= nl or nr <= ql: return m.id
         if ql <= nl and nr <= qr: return val[u]
         let mid = (nl + nr) / 2
@@ -267,7 +267,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
     /// traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.fold(t.base, 1..3) == 5`
     /// example: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.fold(t.base, 2..2) == 0`
-    pub fn fold(self, v: Version<PersistentSegTree<D, T>>, r: Range<D>) -> T:
+    pub fn fold(self, v: Version<PersistentSegTree<D, T>>, r: Range<D>) -> lends T:
         let (lo, hi) = r.ends
         if lo == hi: return m.id
         self.fold_rec(v.root, 0, D.count, lo, hi)
@@ -311,7 +311,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         let (p, _, _) = self.rw(v.root, 0, D.count, from.ord, ok, m.id)
         D.cuts.nth(max(p, from.ord))
 
-    fn rw(self, u: Int, nl: Int, nr: Int, l: Int, ok: T -> Bool, acc: T) -> (Int, T, Bool):
+    fn rw(self, u: Int, nl: Int, nr: Int, l: Int, ok: T -> Bool, var acc: T) -> (Int, T, Bool):
         if nr <= l or u == 0: return (nr, acc, false)
         if l <= nl:
             let c = m.op(acc, val[u])
@@ -341,7 +341,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         let (p, _, _) = self.lw(v.root, 0, D.count, to.ord, ok, m.id)
         D.cuts.nth(min(p, to.ord))
 
-    fn lw(self, u: Int, nl: Int, nr: Int, h: Int, ok: T -> Bool, acc: T) -> (Int, T, Bool):
+    fn lw(self, u: Int, nl: Int, nr: Int, h: Int, ok: T -> Bool, var acc: T) -> (Int, T, Bool):
         if h <= nl or u == 0: return (nl, acc, false)
         if nr <= h:
             let c = m.op(val[u], acc)
@@ -673,7 +673,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     /// empty: `var t = PersistentLazySegTree<0..0, Int, Int>(Action<Int, Int>(apply: (d, x, span) => x + d * span)); t.all(t.base) == 0`
     /// traps: when `v` did not come from this tree
     /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); let v = t.apply(t.base, 0..3, 2); t.all(v) == 12`
-    pub fn all(self, v: Version<PersistentLazySegTree<D, T, F>>) -> T:
+    pub fn all(self, v: Version<PersistentLazySegTree<D, T, F>>) -> lends T:
         val[v.root]
 
 /// Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
@@ -715,7 +715,7 @@ pub struct PersistentArray<D, T: Clone>:
     /// traps: when both or neither of `a:` and `fill:` are given
     /// example: `var p = PersistentArray<0..3, Int>(fill: 7); p.get(p.base, 0) == 7`
     /// trap: `PersistentArray<0..3, Int>()`
-    pub fn new(a: ?[D]T = None, fill: ?T = None) -> PersistentArray<D, T>:
+    pub fn new(var a: ?[D]T = None, fill: ?T = None) -> PersistentArray<D, T>:
         var p = PersistentArray<D, T>([0], [0], [], 0)
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
@@ -1017,7 +1017,7 @@ impl Show for PArena<T: Show>:
         out
 
 impl<D: Domain, T: Sub> Versioned<D, T> for PersistentSegTree<D, T>:
-    fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> T = self.get(v, i)
+    fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> lends T = self.get(v, i)
 
 impl<D: Domain, T, F> Versioned<D, T> for PersistentLazySegTree<D, T, F>:
     fn get(self, v: Version<PersistentLazySegTree<D, T, F>>, i: D) -> T = self.get(v, i)

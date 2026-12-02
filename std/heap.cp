@@ -388,7 +388,7 @@ pub struct IndexedHeap<D: Domain, K: Ord>:
         IndexedHeap([], [D] _ => -1, [D] _ => None)
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> IndexedHeap<D, K> = IndexedHeap(self.heap.collect(), [D] d => self.pos[d], [D] d => self.keys[d])
+    fn copied(self) -> lends IndexedHeap<D, K> = IndexedHeap(self.heap.collect(), [D] d => self.pos[d], [D] d => self.keys[d])
 
     /// Number of keys currently in the heap.
     ///
@@ -827,7 +827,7 @@ pub struct MeldHeap<T: Ord>:
     /// empty: `MeldHeap<Int>().peek == None`
     /// traps: never
     /// example: `var h = MeldHeap.of([4, 2]); h.add_all(1); h.peek == Some(3)`
-    @get pub fn peek(self) -> ?T = _pool.top(_h)
+    @get pub fn peek(self) -> lends ?T = _pool.top(_h)
 
     /// The smallest element, or `None` if empty (alias for `peek`).
     ///
@@ -1437,7 +1437,7 @@ pub struct MaxHeap<T: Ord>:
     /// traps: never
     /// example: `var h = MaxHeap.of([4]); h.replace_top(1) == Some(4) and h.peek == Some(1)`
     /// example: `var h = MaxHeap<Int>(); h.replace_top(4) == None and h.peek == Some(4)`
-    pub fn replace_top(mut self, x: T) -> ?T:
+    pub fn replace_top(mut self, var x: T) -> ?T:
         if let d = self.h.replace_top(desc(x)): return Some(d.x)
         None
 
