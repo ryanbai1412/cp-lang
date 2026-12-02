@@ -326,7 +326,7 @@ fn fuzz(args: Vec<String>) -> ExitCode {
 /// shows the finding with no diagnostic code FILE's run lacks, written to `target/reduce/`.
 fn reduce(args: Vec<String>) -> ExitCode {
     let Some(file) = args.first() else {
-        return usage("reduce needs FILE and --has TEXT or --differ ON");
+        return usage("reduce needs FILE and --has TEXT, --origin AT or --differ ON");
     };
     let Ok(text) = std::fs::read_to_string(file) else {
         return usage(&format!("{file}: unreadable"));
@@ -364,7 +364,7 @@ fn reduce(args: Vec<String>) -> ExitCode {
 /// (bisect's test of one commit's harness).
 fn shows(args: Vec<String>) -> ExitCode {
     let Some(file) = args.first() else {
-        return usage("shows needs FILE and --has TEXT or --differ ON");
+        return usage("shows needs FILE and --has TEXT, --origin AT or --differ ON");
     };
     let Ok(text) = std::fs::read_to_string(file) else {
         return usage(&format!("{file}: unreadable"));

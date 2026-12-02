@@ -1,6 +1,6 @@
 //! The finding a program's run shows, shared by `reduce` (keep while it shows) and `bisect`
-//! (`cpl-cases shows`: the first commit whose build shows it): from `(--has TEXT | --differ ON)
-//! [--exit N] [--on interp|engine|cpp] --bin HARNESS`.
+//! (`cpl-cases shows`: the first commit whose build shows it): from `(--has TEXT | --origin AT |
+//! --differ ON) [--exit N] [--on interp|engine|cpp] --bin HARNESS`.
 use crate::run;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -18,11 +18,13 @@ fn backend(on: &str) -> Option<Backend<'_>> {
     Some((on, flags))
 }
 
-/// The run on `on` says `has` and exits `exit`, or runs cleanly on both `on` and `differ` and
-/// prints differently; with `allowed`, it also prints no diagnostic code outside it.
+/// The run on `on` says `has` and exits `exit`, a check reports a diagnostic the compiler line
+/// `origin` made, or it runs cleanly on both `on` and `differ` and prints differently; with
+/// `allowed`, it also prints no diagnostic code outside it.
 pub struct Finding<'a> {
     pub bin: &'a str,
     pub has: Option<&'a str>,
+    pub origin: Option<&'a str>,
     pub exit: Option<i32>,
     pub on: Backend<'a>,
     pub differ: Option<Backend<'a>>,
@@ -39,6 +41,7 @@ impl<'a> Finding<'a> {
         };
         let bin = after("--bin").ok_or("needs --bin HARNESS")?;
         let has = after("--has");
+        let origin = after("--origin");
         let exit = match after("--exit").map(str::parse) {
             Some(Ok(n)) => Some(n),
             Some(Err(_)) => return Err("--exit takes a number".into()),
@@ -49,13 +52,16 @@ impl<'a> Finding<'a> {
         let differ = match after("--differ").map(backend) {
             Some(Some(d)) if d.0 != on.0 => Some(d),
             Some(_) => return Err("--differ names interp, engine or cpp, not --on".into()),
-            None if has.is_none() => return Err("needs --has TEXT or --differ ON".into()),
+            None if has.is_none() && origin.is_none() => {
+                return Err("needs --has TEXT, --origin AT or --differ ON".into())
+            }
             None => None,
         };
         let allowed = None;
         Ok(Finding {
             bin,
             has,
+            origin,
             exit,
             on,
             differ,
@@ -80,10 +86,15 @@ impl<'a> Finding<'a> {
         let says = self.exit.is_none_or(|e| r.status == Some(e))
             && self.has.is_none_or(|h| out.contains(h))
             && !crate::reduce::codes(&out).iter().any(fresh);
-        says && self.differ.is_none_or(|(_, o)| {
-            let d = self.run(text, o);
-            r.status == Some(0) && d.status == Some(0) && d.stdout != r.stdout
-        })
+        let made = || {
+            let c = self.run(text, &["--check", "--json"]);
+            self.origin.is_none_or(|at| made_by(&c.stdout, at))
+        };
+        says && made()
+            && self.differ.is_none_or(|(_, o)| {
+                let d = self.run(text, o);
+                r.status == Some(0) && d.status == Some(0) && d.stdout != r.stdout
+            })
     }
 
     /// Only the diagnostic codes `text`'s run prints may appear from now on.
@@ -97,6 +108,18 @@ impl<'a> Finding<'a> {
     pub fn cxx(&self) -> bool {
         self.on.0 == "cpp" || self.differ.is_some_and(|d| d.0 == "cpp")
     }
+}
+
+/// Whether a `--json` diagnostic in `out` came from compiler line `at` (`oblige.rs:42`, or
+/// any suffix of its `origin`).
+fn made_by(out: &str, at: &str) -> bool {
+    (out.lines())
+        .filter_map(|l| cpl_json::parse(l).ok())
+        .any(|d| {
+            d.get("origin")
+                .and_then(|o| o.as_str())
+                .is_some_and(|o| o.ends_with(at))
+        })
 }
 
 #[cfg(test)]
@@ -120,13 +143,23 @@ mod tests {
             "f.cp --bin h",
             "f.cp --differ interp --bin h",
             "f.cp --has E0606",
+            "f.cp --exit 1 --bin h",
         ] {
             assert!(Finding::parse(&args(bad), p.clone()).is_err(), "{bad}");
         }
+        assert!(Finding::parse(&args("f.cp --origin oblige.rs:9 --bin h"), p.clone()).is_ok());
         let e = args("f.cp --has E0606 --exit x --bin h");
         assert_eq!(
             Finding::parse(&e, p).err().unwrap(),
             "--exit takes a number"
         );
+    }
+
+    #[test]
+    fn an_origin_matches_the_end_of_a_diagnostics_compiler_line() {
+        let out = "{\"code\":\"E0606\",\"origin\":\"crates/cpl-next-check/src/oblige.rs:42\"}\nnot json\n";
+        assert!(made_by(out, "oblige.rs:42"));
+        assert!(!made_by(out, "oblige.rs:4"));
+        assert!(!made_by("{\"code\":\"E1\"}", "oblige.rs:42"));
     }
 }

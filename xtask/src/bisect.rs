@@ -1,6 +1,6 @@
 //! `cargo xtask bisect FILE --good REV [--bad REV] FINDING`: the first commit on the first-parent
 //! line from GOOD to BAD (default HEAD) whose `cpl-harness` makes FILE show FINDING
-//! (`cpl_cases::shows`: `--has TEXT` or `--differ ON`, with `--exit N` and `--on ON`), as one
+//! (`cpl_cases::shows`: `--has TEXT`, `--origin AT` or `--differ ON`, with `--exit N` and `--on ON`), as one
 //! `cpl-bisect/1` record (signals.md 6). Each tried commit builds in its own worktree into the
 //! shared `target/rev-build`, as `perf --diff` does, and one that doesn't build is skipped. Run it
 //! in the background: each build takes up to a minute.
@@ -50,7 +50,7 @@ fn q(s: &str) -> String {
 
 pub fn main(root: &Path, args: &[String]) -> u8 {
     let usage = |why: &str| {
-        eprintln!("bisect: {why}\nusage: cargo xtask bisect FILE --good REV [--bad REV] (--has TEXT | --differ ON) [--exit N] [--on ON]");
+        eprintln!("bisect: {why}\nusage: cargo xtask bisect FILE --good REV [--bad REV] (--has TEXT | --origin AT | --differ ON) [--exit N] [--on ON]");
         2
     };
     let value = |flag: &str| {

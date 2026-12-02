@@ -304,8 +304,10 @@ fail a case instead of passing.
   classifier, as they add its event.
 - `xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and blocks,
   unwraps blocks and replaces a parenthesized `(a op b)` by an operand while the run still says
-  TEXT, or with `--differ BACKEND` while both backends run cleanly and print differently (built:
-  `cpl_cases::reduce`). Not yet: the origin and oracle-trap predicates.
+  TEXT, with `--origin FILE:LINE` while a check reports a diagnostic that compiler line made, or
+  with `--differ BACKEND` while both backends run cleanly and print differently (built:
+  `cpl_cases::reduce`, `cpl_cases::shows`). Not yet: the oracle-trap predicate, which waits for
+  the ownership oracle (p1.7).
 - `xtask bisect FILE --good REV [--bad REV]` with `reduce`'s finding flags bisects the
   first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
   that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range

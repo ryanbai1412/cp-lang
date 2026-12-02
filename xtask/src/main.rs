@@ -75,10 +75,11 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        the most own time gained first
   fuzz [--seed S] [--count N] [--cxx]  generated programs on every backend; a cpl-fuzz/1 per
        [--for SECS] [--limit N]        finding, kept under target/fuzz/
-  reduce FILE (--has TEXT | --differ ON) the smallest program that still shows the finding,
-       [--exit N] [--on ON]            written to target/reduce/
-  bisect FILE --good REV [--bad REV]   the first commit whose build shows reduce's finding,
-       (--has TEXT | --differ ON)      as one cpl-bisect/1 record; background: a build per try
+  reduce FILE FINDING                  the smallest program that still shows the finding,
+                                       written to target/reduce/; FINDING is (--has TEXT |
+                                       --origin FILE:LINE | --differ ON) [--exit N] [--on ON]
+  bisect FILE --good REV [--bad REV]   the first commit whose build shows reduce's FINDING,
+       FINDING                         as one cpl-bisect/1 record; background: a build per try
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
