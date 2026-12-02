@@ -8,4 +8,4 @@ let g: [R, C]Int = 1
 let h: [S, C]Int = 1
 print(g.rows.each().count())
 print(h.rows.each().count())
-print(h.rows.each().first()!)
+print(h.rows.each().first!)

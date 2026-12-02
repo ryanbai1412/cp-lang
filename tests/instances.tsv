@@ -1861,6 +1861,7 @@ std-geometry/vec-rot-by-unit-x-is-identity.cp	32	1	32
 std-geometry/vec.cp	86	8	86
 std-graph/a-vertex-and-an-arc-record-are-targets.cp	41	3	41
 std-graph/adjacency-is-directed-over-any-walk.cp	60	3	60
+std-graph/adjacency-list-contains.cp	78	3	78
 std-graph/adjacency-list-deg.cp	106	3	106
 std-graph/arborescence.cp	129	7	129
 std-graph/arc-of-a-list-table-is-its-element.cp	94	4	94
@@ -1931,11 +1932,13 @@ std-graph/peel-empty-domain.cp	58	3	58
 std-graph/peel-self-loop-removes-nothing.cp	61	3	61
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	130	8	130
 std-graph/reachable-dedup-sources.cp	63	3	63
+std-graph/reweighted-runs-std-next-impl.cp	82	3	82
 std-graph/scc-times.cp	134	8	134
 std-graph/small.cp	294	10	294
 std-graph/smallest-topo-cycle-none.cp	71	3	71
 std-graph/spanning-forest-two-components.cp	104	5	104
 std-graph/spanning-tree-disconnected-traps.cp	145	10	145
+std-graph/target-and-next-answer-every-graph-form.cp	104	8	104
 std-graph/topo-cycle-none.cp	70	3	70
 std-graph/topo-self-loop.cp	59	3	59
 std-graph/triangles-none-on-square.cp	75	4	75
@@ -1953,7 +1956,10 @@ std-grid/adj-at-corner.cp	76	5	76
 std-grid/adj.cp	72	5	72
 std-grid/dir4-up-down-deltas.cp	55	5	55
 std-grid/dir4.cp	58	3	58
+std-grid/dir8.cp	72	4	72
 std-grid/ray-from-edge-empty.cp	62	3	62
+std-grid/rows-each-fixed-width-cells.cp	78	3	78
+std-grid/transposed-single-row.cp	60	3	60
 std-grid/transposed.cp	58	3	58
 std-hashmap/counter-absorb-1.cp	83	3	83
 std-hashmap/counter-add-1.cp	74	3	74

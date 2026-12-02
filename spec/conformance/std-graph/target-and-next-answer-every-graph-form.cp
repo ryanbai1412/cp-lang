@@ -14,5 +14,5 @@ print(deg(g, V(0)), deg(f, V(2)), deg(w, V(0)))
 print(V(2).to, 5.to, w[V(0)][0].to)
 domain R = 0..2
 domain P = (R, R)
-let p = P(R(1), R(0))
+let p = P((1, 0))
 print(yes(p.to == p), p.to)

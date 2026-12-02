@@ -6,7 +6,8 @@
 domain V = 1..=3
 domain E = 1..=2
 let es: [E](u: V, v: V, len: Int) = [(u: 1, v: 2, len: 5), (u: 2, v: 3, len: 12)]
-let g = Graph.undirected(es).weighted(a => es[a.e].len)
+let base = Graph.undirected(es)
+let g = base.weighted(a => es[a.e].len)
 let t = Rooted(g, 1)
 print(t.dist(1, 3), t.depth(3))
 let a = g.out(1).collect()[0]

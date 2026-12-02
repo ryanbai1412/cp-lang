@@ -1,17 +1,18 @@
 // expect: ok, output "YES"
 // The graph.cp @test bodies run as a program: `cpl test` on std files does not yet see built-in `Next` impls.
 use std.graph.{cut_vertices}
+use std.seq.{sorted}
 
 fn random_edges<V, E>() -> [E](u: V, v: V):
     [E] e => (u: V.nth(rand(0, V.count - 1)), v: V.nth(rand(0, V.count - 1)))
 
-fn linked<V, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
+fn linked<V: Eq, E>(edges: [E](u: V, v: V), a: V, b: V, skip: ?E, gone: ?V) -> Bool:
     var d = Dsu<V>()
     for e in E:
         if e != skip and edges[e].u != gone and edges[e].v != gone: d.unite(edges[e].u, edges[e].v)
     d.same(a, b)
 
-fn extend<V>(edges: List<(V, V)>, directed: Bool, mut used: List<Bool>, at: V, done: Int) -> Bool:
+fn extend<V: Eq>(edges: List<(V, V)>, directed: Bool, mut used: List<Bool>, at: V, done: Int) -> Bool:
     if done == edges.len: return true
     for i in 0..edges.len:
         if used[i]: continue
@@ -25,7 +26,7 @@ fn extend<V>(edges: List<(V, V)>, directed: Bool, mut used: List<Bool>, at: V, d
             used[i] = false
     false
 
-fn has_walk<V>(edges: List<(V, V)>, directed: Bool) -> Bool:
+fn has_walk<V: Eq>(edges: List<(V, V)>, directed: Bool) -> Bool:
     if edges.is_empty: return true
     for (u, v) in edges:
         for s in (if directed: [u] else: [u, v]):
@@ -33,7 +34,7 @@ fn has_walk<V>(edges: List<(V, V)>, directed: Bool) -> Bool:
             if extend(edges, directed, mut used, s, 0): return true
     false
 
-fn follows<V>(edges: List<(V, V)>, walk: List<Int>, directed: Bool, start: V) -> Bool:
+fn follows<V: Eq>(edges: List<(V, V)>, walk: List<Int>, directed: Bool, start: V) -> Bool:
     var at = start
     for i in walk:
         let (u, v) = edges[i]

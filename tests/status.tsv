@@ -12601,7 +12601,10 @@ std-flow/arcs.cp	check	next	pass
 std-flow/arcs.cp	run	canonical	pass	
 std-flow/arcs.cp	run	engine	pass	
 std-flow/arcs.cp	run	interp	pass	
-std-flow/best-matching-matches-brute-force.cp	check	next	timeout	the interpreter passed 10 s
+std-flow/best-matching-matches-brute-force.cp	check	next	pass	
+std-flow/best-matching-matches-brute-force.cp	run	canonical	pass	
+std-flow/best-matching-matches-brute-force.cp	run	engine	pass	
+std-flow/best-matching-matches-brute-force.cp	run	interp	pass	
 std-flow/cancel-cycles-negative-cycle.cp	check	next	pass	
 std-flow/cancel-cycles-negative-cycle.cp	run	canonical	pass	
 std-flow/cancel-cycles-negative-cycle.cp	run	cpp	pass	
@@ -12960,7 +12963,10 @@ std-graph/adjacency-is-directed-over-any-walk.cp	run	canonical	pass
 std-graph/adjacency-is-directed-over-any-walk.cp	run	cpp	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	engine	pass	
 std-graph/adjacency-is-directed-over-any-walk.cp	run	interp	pass	
-std-graph/adjacency-list-contains.cp	check	next	wrong-reject	check: program:7:28: E0302: expected `(to: V, e: 0..=1)`, found `V`
+std-graph/adjacency-list-contains.cp	check	next	pass	
+std-graph/adjacency-list-contains.cp	run	canonical	pass	
+std-graph/adjacency-list-contains.cp	run	engine	pass	
+std-graph/adjacency-list-contains.cp	run	interp	pass	
 std-graph/adjacency-list-deg.cp	check	next	pass	
 std-graph/adjacency-list-deg.cp	run	canonical	pass	
 std-graph/adjacency-list-deg.cp	run	cpp	pass	
@@ -13310,7 +13316,10 @@ std-graph/reachable-dedup-sources.cp	run	engine	pass
 std-graph/reachable-dedup-sources.cp	run	interp	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/reweighted-runs-std-next-impl.cp	check	next	wrong-reject	check: program:13:29: E0203: `G.Arc` has no member `w`
+std-graph/reweighted-runs-std-next-impl.cp	check	next	pass	
+std-graph/reweighted-runs-std-next-impl.cp	run	canonical	pass	
+std-graph/reweighted-runs-std-next-impl.cp	run	engine	pass	
+std-graph/reweighted-runs-std-next-impl.cp	run	interp	pass	
 std-graph/scc-singletons.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-graph/scc-times.cp	check	next	pass	
 std-graph/scc-times.cp	run	canonical	pass	
@@ -13335,7 +13344,10 @@ std-graph/spanning-tree-disconnected-traps.cp	check	next	pass
 std-graph/spanning-tree-disconnected-traps.cp	run	canonical	pass	
 std-graph/spanning-tree-disconnected-traps.cp	run	engine	pass	
 std-graph/spanning-tree-disconnected-traps.cp	run	interp	pass	
-std-graph/target-and-next-answer-every-graph-form.cp	check	next	wrong-reject	check: program:17:9: E0304: `Range<Tuple2<R, R>>` cannot be called
+std-graph/target-and-next-answer-every-graph-form.cp	check	next	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	run	canonical	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	run	engine	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	run	interp	pass	
 std-graph/topo-cycle-none.cp	check	next	pass	
 std-graph/topo-cycle-none.cp	run	canonical	pass	
 std-graph/topo-cycle-none.cp	run	engine	pass	
@@ -13345,7 +13357,7 @@ std-graph/topo-self-loop.cp	run	canonical	pass
 std-graph/topo-self-loop.cp	run	cpp	pass	
 std-graph/topo-self-loop.cp	run	engine	pass	
 std-graph/topo-self-loop.cp	run	interp	pass	
-std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:20:12: E0606: `V` has no `impl Eq`, which `==` needs (R08.1.5)
+std-graph/traversals-paths-and-cuts-match-brute.cp	check	next	wrong-reject	check: program:182:22: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/triangles-none-on-square.cp	check	next	pass	
 std-graph/triangles-none-on-square.cp	run	canonical	pass	
 std-graph/triangles-none-on-square.cp	run	cpp	pass	
@@ -13396,7 +13408,7 @@ std-graph/undirected-unweighted-has-deg.cp	run	canonical	pass
 std-graph/undirected-unweighted-has-deg.cp	run	engine	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	interp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	unbuilt	link: slice: `Chain.out` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:14:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:15:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-grid/adj-at-corner.cp	check	next	pass	
 std-grid/adj-at-corner.cp	run	canonical	pass	
 std-grid/adj-at-corner.cp	run	cpp	pass	
@@ -13416,16 +13428,25 @@ std-grid/dir4.cp	check	next	pass
 std-grid/dir4.cp	run	canonical	pass	
 std-grid/dir4.cp	run	engine	pass	
 std-grid/dir4.cp	run	interp	pass	
-std-grid/dir8.cp	check	next	wrong-reject	check: program:2:43: E0302: expected `Mapped<List<Dir8>, Dir8, Tuple2<Int, Int>>`, found `List<Tuple2<Int, Int>>`
+std-grid/dir8.cp	check	next	pass	
+std-grid/dir8.cp	run	canonical	pass	
+std-grid/dir8.cp	run	engine	pass	
+std-grid/dir8.cp	run	interp	pass	
 std-grid/neighbour-getter-in-if-let-and.cp	check	next	wrong-reject	check: program:15:12: E0606: `Tuple2<R, C>` does not implement `Indexed`
 std-grid/ray-from-edge-empty.cp	check	next	pass	
 std-grid/ray-from-edge-empty.cp	run	canonical	pass	
 std-grid/ray-from-edge-empty.cp	run	cpp	pass	
 std-grid/ray-from-edge-empty.cp	run	engine	pass	
 std-grid/ray-from-edge-empty.cp	run	interp	pass	
-std-grid/rows-each-fixed-width-cells.cp	check	next	wrong-reject	check: program:11:7: E0304: `?Row<S, C, Int>` cannot be called
+std-grid/rows-each-fixed-width-cells.cp	check	next	pass	
+std-grid/rows-each-fixed-width-cells.cp	run	canonical	pass	
+std-grid/rows-each-fixed-width-cells.cp	run	engine	pass	
+std-grid/rows-each-fixed-width-cells.cp	run	interp	pass	
 std-grid/step-on-product-domain-position.cp	check	next	wrong-reject	check: program:7:20: E0606: `Tuple2<, >` does not implement `Indexed`
-std-grid/transposed-single-row.cp	check	next	wrong-reject	check: program:7:7: E0203: `Range<C>` has no member `size`
+std-grid/transposed-single-row.cp	check	next	pass	
+std-grid/transposed-single-row.cp	run	canonical	pass	
+std-grid/transposed-single-row.cp	run	engine	pass	
+std-grid/transposed-single-row.cp	run	interp	pass	
 std-grid/transposed.cp	check	next	pass	
 std-grid/transposed.cp	run	canonical	pass	
 std-grid/transposed.cp	run	engine	pass	
