@@ -30,22 +30,22 @@ for round in 0..30:
         if k == 0:
             let ys = [rand(-9, 9) for _ in 0..rand(0, 5)]
             s.insert_many(lo, [MaxSub.of(y) for y in ys])
-            xs = xs[0..lo] + ys + xs[lo..xs.len]
+            xs = xs[0..lo].to_list() + ys + xs[lo..xs.len].to_list()
         elif k == 1:
             s.erase_range(lo..hi)
-            xs = xs[0..lo] + xs[hi..xs.len]
+            xs = xs[0..lo].to_list() + xs[hi..xs.len].to_list()
         elif k == 2:
             var tail = s.split_at(lo)
             if s.len != lo or tail.len != xs.len - lo: ok = false
             s.splice(0, mut tail)
-            xs = xs[lo..xs.len] + xs[0..lo]
+            xs = xs[lo..xs.len].to_list() + xs[0..lo].to_list()
         elif k == 3:
             let c = rand(-9, 9)
             s.apply(lo..hi, Some(c))
             for i in lo..hi: xs[i] = c
         elif k == 4:
             s.reverse(lo..hi)
-            var mid = xs[lo..hi]
+            var mid = xs[lo..hi].to_list()
             mid.reverse()
             for i in lo..hi: xs[i] = mid[i - lo]
         elif s.fold(lo..hi) != brute(xs, lo, hi): ok = false

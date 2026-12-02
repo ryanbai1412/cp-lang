@@ -14203,7 +14203,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	canonical	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	cpp	pass	
 std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass	
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
-std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
+std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	own: std.lazy:1349:9: E0603: `split_at` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
 std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	check: std.lazy:1540:20: E0606: `F` does not implement `Clone`
 std-marks/arena-alloc-1.cp	check	next	pass	
@@ -15886,7 +15886,10 @@ std-segtree/commuting-action-skips-push-down.cp	check	next	pass
 std-segtree/commuting-action-skips-push-down.cp	run	canonical	pass	
 std-segtree/commuting-action-skips-push-down.cp	run	engine	pass	
 std-segtree/commuting-action-skips-push-down.cp	run	interp	pass	
-std-segtree/dual-add-point-read.cp	check	next	wrong-reject	check: program:7:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-segtree/dual-add-point-read.cp	check	next	pass	
+std-segtree/dual-add-point-read.cp	run	canonical	pass	
+std-segtree/dual-add-point-read.cp	run	engine	pass	
+std-segtree/dual-add-point-read.cp	run	interp	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	check	next	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	engine	pass	
@@ -15902,7 +15905,10 @@ std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	n
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	interp	pass	
-std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	wrong-reject	check: program:7:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	pass	
+std-segtree/lazy-add-replaces-range-fenwick.cp	run	canonical	pass	
+std-segtree/lazy-add-replaces-range-fenwick.cp	run	engine	pass	
+std-segtree/lazy-add-replaces-range-fenwick.cp	run	interp	pass	
 std-segtree/lazy-affine-and-add.cp	check	next	pass	
 std-segtree/lazy-affine-and-add.cp	run	canonical	pass	
 std-segtree/lazy-affine-and-add.cp	run	engine	pass	
@@ -15923,7 +15929,10 @@ std-segtree/merge-seg-singleton-dead.cp	check	next	pass
 std-segtree/merge-seg-singleton-dead.cp	run	canonical	pass	
 std-segtree/merge-seg-singleton-dead.cp	run	engine	pass	
 std-segtree/merge-seg-singleton-dead.cp	run	interp	pass	
-std-segtree/merge-segs-first-ge-is-read-only.cp	check	next	wrong-reject	check: program:30:23: E0303: expected 1 arguments, found 0
+std-segtree/merge-segs-first-ge-is-read-only.cp	check	next	pass	
+std-segtree/merge-segs-first-ge-is-read-only.cp	run	canonical	pass	
+std-segtree/merge-segs-first-ge-is-read-only.cp	run	engine	pass	
+std-segtree/merge-segs-first-ge-is-read-only.cp	run	interp	pass	
 std-segtree/merge-segs-share-nodes.cp	check	next	pass	
 std-segtree/merge-segs-share-nodes.cp	run	canonical	pass	
 std-segtree/merge-segs-share-nodes.cp	run	engine	pass	
@@ -17699,7 +17708,7 @@ std-timetree/timetree-add-range-matches-add-interval.cp	run	canonical	pass
 std-timetree/timetree-add-range-matches-add-interval.cp	run	cpp	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	engine	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	interp	pass	
-std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Clone`
+std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Eq`
 std-timetree/timetree-walk-matches-steps.cp	check	next	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	check	next	pass	
 std-tree/arcs-keep-edge-fields.cp	run	canonical	pass	
@@ -17781,6 +17790,8 @@ std-tree/lazy-trees-take-stock-actions.cp	run	cpp	pass
 std-tree/lazy-trees-take-stock-actions.cp	run	engine	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	interp	pass	
 std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	canonical	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	engine	pass	
 std-tree/lca-table-and-jump-while-match-climbing.cp	run	interp	pass	
 std-tree/lift-chain.cp	check	next	pass	
 std-tree/lift-chain.cp	run	canonical	pass	

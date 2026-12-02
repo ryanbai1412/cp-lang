@@ -4,4 +4,4 @@ domain V = 0..5
 let a: [V]Int = [1, 2, 3, 4, 5]
 var d = SegTree(a: a, act: add)
 d.apply(0..2, 5)
-print(d[1], d[4])
+print(d[V(1)], d[V(4)])

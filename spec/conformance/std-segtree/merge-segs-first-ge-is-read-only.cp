@@ -27,6 +27,6 @@ for trial in 0..30:
             let first = [d for d in D if want[k][d] and d >= x].first
             if p.first_ge(segs[k], x) != first: ok = false
             let r = D(lo)..D(hi)
-            let any = any(want[k][d] for d in D if lo <= d.ord < hi)
+            let any = D.any(d => want[k][d] and lo <= d.ord < hi)
             if p.any_in(segs[k], r) != any: ok = false
 print(yes(ok))
