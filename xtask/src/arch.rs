@@ -193,6 +193,9 @@ fn hint(rule: &str) -> &'static str {
         }
         "ids-by-value" => "a semantic id is a by-value key deriving Ord (11-amendments V2-A1)",
         "no-name-gates" => "no behaviour from names after parsing: use a declared role (03)",
+        "text-decisions" => {
+            "decide from structure (a token kind, a role, an id), not a literal prefix or Debug text (arch.no-text-decisions)"
+        }
         "file-lines" => "split the file: at most 800 lines in a cpl-next crate (architecture.md, size caps)",
         "fn-lines" => "split the fn: at most 80 lines in a cpl-next crate (architecture.md, size caps)",
         "driver-surface" => "cpl-next/src/lib.rs exposes only `pub mod api;` (01)",
@@ -345,6 +348,8 @@ fn measure(
                         !is_spelling(l) && NAME_GATES.iter().any(|p| l.contains(p))
                     });
                     add(&mut f, "no-name-gates", key.clone(), n);
+                    let n = count_lines(&code, |l| !is_spelling(l) && decides_from_text(l));
+                    add(&mut f, "text-decisions", key.clone(), n);
                     let n: usize = (code.lines())
                         .map(|l| literals(l).filter(|w| std_names.contains(*w)).count())
                         .sum();
@@ -514,6 +519,31 @@ const NAME_GATES: &[&str] = &[
     "(\"std.",
     "\"std::",
 ];
+
+/// A line that tests text against a literal, or tests `Debug` output (check
+/// arch.no-text-decisions): after parsing, a stage decides from structure (a token kind, a role,
+/// an id), never from how something is spelled or printed.
+fn decides_from_text(line: &str) -> bool {
+    const TESTS: [&str; 5] = [
+        "starts_with(\"",
+        "ends_with(\"",
+        "strip_prefix(\"",
+        "strip_suffix(\"",
+        ".contains(\"",
+    ];
+    let debug = line.contains(":?}") || line.contains("{:?");
+    let compares = [
+        "==",
+        "!=",
+        ".contains(",
+        "starts_with(",
+        "ends_with(",
+        "match ",
+    ]
+    .iter()
+    .any(|c| line.contains(c));
+    TESTS.iter().any(|t| line.contains(t)) || (debug && compares)
+}
 
 /// A row of a table spelling an enum (`Role::Core => "core",`): it names the variant, it does
 /// not gate behaviour on a name.
@@ -688,6 +718,25 @@ fn strip_trailing_comment(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_decisions_are_literal_prefix_tests_and_debug_comparisons() {
+        for l in [
+            "if !text.starts_with(\"Self.\") {",
+            "let a = t.strip_prefix(\"Self.\")?;",
+            "if format!(\"{ty:?}\") == want {",
+            "(n.contains(\"$\")).then_some(1)",
+        ] {
+            assert!(decides_from_text(l), "{l}");
+        }
+        for l in [
+            "let s = text.starts_with(|c: char| c.is_ascii_uppercase());",
+            "let text = format!(\"bounds `{t:?}`\");",
+            "Role::Core => \"core\",",
+        ] {
+            assert!(is_spelling(l) || !decides_from_text(l), "{l}");
+        }
+    }
 
     #[test]
     fn code_after_a_test_only_item_is_still_checked() {

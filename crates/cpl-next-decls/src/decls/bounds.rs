@@ -73,7 +73,7 @@ pub(super) fn bound_ref(
         for (a, w) in &t.wheres {
             let arc = (out[start..].iter().filter(|(p, _)| *p == i)).find_map(|(_, s)| {
                 let st = &d.traits[s.tr];
-                let a = d.syms.text(*a).strip_prefix("Self.")?;
+                let a = d.syms.text(*a);
                 let k = st.assoc.iter().position(|n| n == a)?;
                 s.args.get(st.defaults.len() - st.assoc.len() + k).cloned()
             });

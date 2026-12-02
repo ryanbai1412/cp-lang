@@ -267,13 +267,13 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         .collect();
     let wheres: Vec<(Sym, TraitRef)> = (t.wheres.iter())
         .filter_map(|b| {
-            let text = tables.syms.text(b.param);
-            if !text.starts_with("Self.") {
+            let Some(assoc) = b.assoc else {
+                let text = tables.syms.text(b.written);
                 let text = format!("a trait alias's `where` bounds `Self.A`, not `{text}`");
                 errors.push(Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, text));
                 return None;
-            }
-            Some((b.param, trait_ref(&mut cx, &b.tr, &mut errors)?))
+            };
+            Some((assoc, trait_ref(&mut cx, &b.tr, &mut errors)?))
         })
         .collect();
     d.traits[id].defaults = defaults;

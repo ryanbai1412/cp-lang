@@ -1115,7 +1115,8 @@ id = "arch.no-text-decisions"
 step = "p1.7"
 tier = "commit"
 oracle = "stage code never decides from a name's text or Debug output (format!/to_string/starts_with on them), outside a test-backed allowlist that only falls"
-built = false
+built = true
+run = "cargo xtask arch"
 
 [[check]]
 id = "signals.class-trailer"

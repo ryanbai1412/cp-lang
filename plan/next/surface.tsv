@@ -176,6 +176,7 @@ crates/cpl-next-decls/src/decls.rs	use marks::MarkIndex
 crates/cpl-next-decls/src/decls.rs	use members::{method_for, self_fits, shaped_member, with_defaults}
 crates/cpl-next-decls/src/decls.rs	use overload::{
 crates/cpl-next-decls/src/decls.rs	use tyconv::{
+crates/cpl-next-decls/src/decls/alias_where.rs	struct AliasWhere
 crates/cpl-next-decls/src/decls/attr_rules.rs	fn check
 crates/cpl-next-decls/src/decls/attr_rules.rs	fn check_form
 crates/cpl-next-decls/src/decls/attr_rules.rs	fn form_lints

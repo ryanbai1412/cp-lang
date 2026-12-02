@@ -13,6 +13,7 @@ pub use marks::MarkIndex;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+mod alias_where;
 pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
@@ -225,8 +226,8 @@ pub struct TraitDecl {
     pub alias: bool,
     /// Its supertraits, in its own type parameters (R08.1.1).
     pub supers: Vec<TraitRef>,
-    /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has,
-    /// as written (`Self.Arc`), and its bound in `Self` and the alias's parameters.
+    /// An alias's `where Self.Arc: Weighted<W>`: the associated type one of its supertraits has
+    /// (`Arc`), and its bound in `Self` and the alias's parameters.
     pub wheres: Vec<(Sym, TraitRef)>,
     /// Its `law`s by name, each a `Bool` fn of `self` and the law's parameters (R08.3.1).
     pub laws: Vec<(Sym, FnId)>,

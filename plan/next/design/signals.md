@@ -407,9 +407,11 @@ Each is an arch or test check, named in `plan/next/checks.toml`:
   scans for `artifact::write`, so no writer escapes it (`signals.artifact`).
 - Every generator gives the same bytes run twice, and `fs::read_dir` is banned in xtask outside
   `ws::listed`, which sorts, so input order cannot matter (`derived.idempotent`).
-- No IR `_ =>` arms in stage crates; no decisions from text: a test-backed rule that stage
-  code never calls `format!`/`to_string`/`starts_with` on names or `Debug` output to decide (`_ =>`: arch's wildcard-arms rule;
-  text decisions: `arch.no-text-decisions`, not built).
+- No IR `_ =>` arms in stage crates (arch's wildcard-arms rule). No decisions from text: stage
+  code never tests a string against a literal (`starts_with("…")`, `strip_prefix("…")`,
+  `contains("…")`) or compares `Debug` output; it decides from a token kind, role or id. A
+  trait alias's `where Self.Arc` is read from the path's segments for this reason
+  (`arch.no-text-decisions`).
 - Every case-runner report and xtask summary prints the identity (`signals.identity`,
   `signals.agent`).
 - Facts and events can't change answers (`signals.log`'s equivalence test; facts with p1.7).
