@@ -18,6 +18,16 @@ pub fn refuse_if_stale() {
         return;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let here = std::env::current_dir().ok().and_then(|d| checkout_of(&d));
+    if let Some(here) = here.filter(|h| !same_dir(h, &root)) {
+        eprintln!(
+            "cpl-next: {} was built from {}, but you are in {}; run `cargo xtask run ARGS` here",
+            exe.display(),
+            root.display(),
+            here.display()
+        );
+        std::process::exit(2);
+    }
     let Ok(built) = exe.metadata().and_then(|m| m.modified()) else {
         return;
     };
@@ -43,4 +53,34 @@ pub fn refuse_if_stale() {
         exe.display()
     );
     std::process::exit(2);
+}
+
+/// The cp-lang checkout `dir` is inside: the nearest ancestor holding `crates/cpl-cases-bin`.
+fn checkout_of(dir: &Path) -> Option<std::path::PathBuf> {
+    dir.ancestors()
+        .find(|a| a.join("crates/cpl-cases-bin/Cargo.toml").is_file())
+        .map(Path::to_path_buf)
+}
+
+fn same_dir(a: &Path, b: &Path) -> bool {
+    a.canonicalize()
+        .ok()
+        .is_some_and(|a| b.canonicalize().ok() == Some(a))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_dir_inside_this_checkout_is_this_checkout() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let inside = root.join("std");
+        assert!(checkout_of(&inside).is_some_and(|c| same_dir(&c, &root)));
+    }
+
+    #[test]
+    fn a_dir_outside_any_checkout_is_none() {
+        assert_eq!(checkout_of(Path::new("/")), None);
+    }
 }

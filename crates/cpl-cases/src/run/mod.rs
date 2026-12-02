@@ -330,6 +330,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         .for_each(|r| *counts.entry(r.verdict.as_str()).or_default() += 1);
     let counts: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
     println!("cpl-next: {} cases: {}", cases.len(), counts.join(", "));
+    println!("from: {}", identity(&cfg().root, cfg().cxx));
     println!("unbuilt, by cause (all in {}/queue.txt):", found.display());
     queue.lines().take(10).for_each(|l| println!("  {l}"));
     // One row per case that got worse, so a land onto a main already worse is refused for the
@@ -400,4 +401,23 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
                 .map(|n| format!("next/{n}")),
         })
         .collect()
+}
+
+/// What produced a run's numbers, printed under them so a reported count names its build: the
+/// checkout's build id, whether C++ ran, and the commit with `-dirty` for uncommitted edits.
+pub fn identity(root: &Path, cxx: bool) -> String {
+    let describe = std::process::Command::new("git")
+        .args(["describe", "--always", "--dirty"])
+        .current_dir(root)
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|d| !d.is_empty())
+        .unwrap_or_else(|| "no git".into());
+    let forms = if cxx {
+        "with C++"
+    } else {
+        "front end and engines"
+    };
+    format!("build {} at {describe}, {forms}", crate::build_id::of(root))
 }
