@@ -66,10 +66,23 @@ fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root();
     let rest = args.get(1..).unwrap_or(&[]);
+    // A wrapper exits with the code of what it wraps (signals.md 1a, item 7).
+    let wrapped = match args.first().map(String::as_str) {
+        Some("run") => Some(runbin::main(&root, rest)),
+        Some("dump") => Some(runbin::main(&root, &[&["dump".to_string()], rest].concat())),
+        Some("query") => Some(runbin::main(
+            &root,
+            &[&["query".to_string()], rest].concat(),
+        )),
+        Some("why") => Some(why::main(&root, rest)),
+        _ => None,
+    };
+    if let Some(code) = wrapped {
+        return ExitCode::from(code);
+    }
     let ok = match args.first().map(String::as_str) {
         Some("arch") => arch::main(&root, rest),
         Some("cases") => cases::main(&root, rest),
-        Some("why") => why::main(&root, rest),
         Some("bench-loop") => loopbench::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("ci-wall") => ciwall::main(&root, rest),
@@ -79,16 +92,13 @@ fn main() -> ExitCode {
         Some("gap") => gap::main(&root, rest),
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
-        Some("run") => runbin::main(&root, rest),
         Some("signals") => signals::main(&root, rest),
-        Some("dump") => runbin::main(&root, &[&["dump".to_string()], rest].concat()),
-        Some("query") => runbin::main(&root, &[&["query".to_string()], rest].concat()),
         Some("exit") => exit::main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
-            false
+            return ExitCode::from(2);
         }
     };
     if ok {
@@ -119,10 +129,20 @@ pub fn output(root: &std::path::Path, cmd: &str, args: &[&str]) -> Option<String
 
 /// Runs `cmd` in `root` with inherited output; whether it succeeded.
 pub fn run(root: &std::path::Path, cmd: &str, args: &[&str]) -> bool {
-    std::process::Command::new(cmd)
+    status(root, cmd, args) == 0
+}
+
+/// Exit code 101: the tool itself failed (signals.md 1a, item 7).
+pub const EXIT_INTERNAL: u8 = 101;
+
+/// The exit code of `cmd args` run in `root`; `EXIT_INTERNAL` when it can't start or a signal
+/// ended it.
+pub fn status(root: &std::path::Path, cmd: &str, args: &[&str]) -> u8 {
+    let s = std::process::Command::new(cmd)
         .args(args)
         .current_dir(root)
-        .status()
-        .map(|s| s.success())
-        .unwrap_or(false)
+        .status();
+    let code = s.ok().and_then(|s| s.code());
+    code.and_then(|c| u8::try_from(c).ok())
+        .unwrap_or(EXIT_INTERNAL)
 }

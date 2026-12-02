@@ -7,7 +7,7 @@ mod build_id;
 
 use std::path::Path;
 
-/// Exits 2 with what to run when this binary is `target/<profile>/cpl-next` and the checkout it
+/// Exits `EXIT_STALE` with what to run when this binary is `target/<profile>/cpl-next` and the checkout it
 /// was built from now holds other sources. A newer file whose text is unchanged is not stale.
 pub fn refuse_if_stale() {
     let Ok(exe) = std::env::current_exe() else {
@@ -26,7 +26,7 @@ pub fn refuse_if_stale() {
             root.display(),
             here.display()
         );
-        crate::log::exit(2);
+        crate::log::exit(cpl_next_ir::run::EXIT_STALE);
     }
     let Ok(built) = exe.metadata().and_then(|m| m.modified()) else {
         return;
@@ -52,7 +52,7 @@ pub fn refuse_if_stale() {
          cpl-cases-bin`) so it has your edits",
         exe.display()
     );
-    crate::log::exit(2);
+    crate::log::exit(cpl_next_ir::run::EXIT_STALE);
 }
 
 /// The cp-lang checkout `dir` is inside: the nearest ancestor holding `crates/cpl-cases-bin`.

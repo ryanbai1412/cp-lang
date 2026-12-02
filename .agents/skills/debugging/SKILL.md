@@ -89,6 +89,11 @@ line that emits it), query, IR stage, `cpl-next` flag and output schema.
 `--log TOPIC[=LEVEL][@ITEM],...`, repeatable. Topics: query, parse, decls, unify, impls, check,
 own, lower, link, opt, emit, run, diag, or `all`. Levels: info, debug (default), trace. `ITEM`
 is a glob (`*`) over item names. An unknown topic or level exits listing both.
+
+**Exit codes** are one table for every command: 0 nothing found, 1 a finding (rejected,
+mismatch, failed check), 2 usage, 3 the program trapped, 4 a form the compiler refuses, 6 a host
+stack cut short, 7 a stale or mismatched binary (it ran nothing: rebuild with `cargo xtask run`),
+101 internal. `xtask run|dump|query|why` exit with their child's code.
 At most `--log-limit N` events print (default 10000). The last line is a `cpl-end/1` record
 with `records` and `dropped`; when `dropped` is above 0, narrow by `@ITEM` before raising the limit.
 

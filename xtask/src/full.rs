@@ -44,11 +44,9 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("full: {}: {e}", dest.display());
         return false;
     }
-    for (from, to) in [(test.clone(), "programs")] {
-        if let Err(e) = std::fs::copy(&from, dest.join(to)) {
-            eprintln!("full: copy {}: {e}", from.display());
-            return false;
-        }
+    if let Err(e) = std::fs::copy(&test, dest.join("programs")) {
+        eprintln!("full: copy {}: {e}", test.display());
+        return false;
     }
     let log = dest.join("log");
     let Ok((out, err)) = std::fs::File::create(&log).and_then(|f| Ok((f.try_clone()?, f))) else {

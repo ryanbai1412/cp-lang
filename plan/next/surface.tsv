@@ -475,6 +475,7 @@ crates/cpl-next-ir/src/prog.rs	type CSet
 crates/cpl-next-ir/src/run.rs	const EXIT_HOST_OVERFLOW
 crates/cpl-next-ir/src/run.rs	const EXIT_REFUSED
 crates/cpl-next-ir/src/run.rs	const EXIT_REJECTED
+crates/cpl-next-ir/src/run.rs	const EXIT_STALE
 crates/cpl-next-ir/src/run.rs	const EXIT_TRAPPED
 crates/cpl-next-ir/src/run.rs	const HOST_PER_COUNTED
 crates/cpl-next-ir/src/run.rs	const HOST_PER_COUNTED_ASAN

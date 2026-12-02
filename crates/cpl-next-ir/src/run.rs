@@ -253,6 +253,9 @@ pub const EXIT_REJECTED: i32 = 1;
 pub const EXIT_TRAPPED: i32 = 3;
 pub const EXIT_REFUSED: i32 = 4;
 pub const EXIT_HOST_OVERFLOW: i32 = 6;
+/// The binary was built from other sources or another checkout than the ones it is run on
+/// (signals.md 1a, item 7); it ran nothing.
+pub const EXIT_STALE: i32 = 7;
 /// How a run ends when its host, not the program, fails it, with the exit code and line the
 /// engine and the C++ give: a host stack the machine will not give, or one the run outgrew.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

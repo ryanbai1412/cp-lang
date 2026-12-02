@@ -56,8 +56,11 @@ text. So every tool follows one output contract, and the human view is derived f
 6. **One call answers the question:** `why`, `cases --diff` and `query --deps` return the
    evidence an agent would otherwise fetch in follow-up calls, and every finding carries the
    exact `next` command that drills into it.
-7. **Exit codes mean something:** 0 nothing found, 1 a finding (mismatch, failure, trap),
-   2 usage, 3 refused (stale or mismatched identity), 4 internal error.
+7. **Exit codes mean something,** one table with the product CLI's (spec/tools/cli.md,
+   `cpl_next_ir::run::EXIT_*`): 0 nothing found, 1 a finding (rejected, mismatch, failed
+   check), 2 usage, 3 the program trapped, 4 a form the compiler refuses, 6 a host stack cut
+   short, 7 refused for stale or mismatched identity (ran nothing), 101 internal error (a
+   panic). A wrapper (`xtask run|dump|query|why`) exits with its child's code.
 8. **Self-describing:** `cargo xtask signals` lists topics, event kinds, stages, queries,
    schemas and commands as JSON, generated from the registries, so an agent needs no source
    reading to discover what it can ask.
