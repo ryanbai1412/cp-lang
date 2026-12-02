@@ -325,7 +325,7 @@ pub struct Undoing<S: Undo, T>(pub state: S, add: (mut S, T) -> ()):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `domain V = 0..3; let u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); not u.state.same(V(0), V(1))`
-    @get pub fn state(self) -> S = state
+    @get pub fn state(self) -> lends S = state
 
 /// `Undoing` over `state`, holding no elements; see there. `state` is taken as the base: the
 /// window never undoes past it.

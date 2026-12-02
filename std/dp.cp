@@ -410,7 +410,7 @@ pub fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> 
 /// order: both lists are indexed like `nodes`
 /// traps: when `nodes` is empty
 /// example: `monge_paths([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: [0, 1, 2], prev: [0, 0, 1])`
-pub fn monge_paths<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>) where K: Clone:
+pub fn monge_paths<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>) where K: Clone:
     assert nodes.len > 0
     var p = MongePath(nodes, cost)
     var prev = [0]

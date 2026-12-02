@@ -910,7 +910,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: when `n < 0` or `n >= 2^31`
     /// example: `Poly<Int>([1, 2, 3]).truncated(2).len == 2`
     /// example: `Poly<Int>([1]).truncated(3).at(2) == 0`
-    pub fn truncated(self, n: Len) -> Poly<T> where T: Zero:
+    pub fn truncated(self, n: Len) -> lends Poly<T> where T: Zero:
         Poly([self.at(i) for i in 0..n])
 
     /// The multiplicative inverse mod `x^n` (`self[0] != 0`), as the free `inv`.

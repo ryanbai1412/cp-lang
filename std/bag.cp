@@ -1340,7 +1340,7 @@ pub struct SortedSet<K: Ord + Clone>:
     /// example: `SortedSet.of([1, 3, 7]).range(..7).last == Some(3)`
     pub fn range(self, r: Range<K>) -> lends SortedRange<K> = bag.range(r)
 
-    fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> ?K = bag.range_first(lo, hi, hi_inc)
+    fn range_first(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K = bag.range_first(lo, hi, hi_inc)
 
     fn range_last(self, lo: ?K, hi: ?K, hi_inc: Bool) -> lends ?K = bag.range_last(lo, hi, hi_inc)
 
@@ -1545,7 +1545,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(1, "b"); m.first == Some((1, "b")) and m.len == 1`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.first == Some((1, "a"))`
-    @get pub fn first(self) -> ?(K, V):
+    @get pub fn first(self) -> lends ?(K, V):
         self.entry(ks.edge(false))
 
     /// Largest `(key, val)` pair, or `None` if empty. \(O(1)\), kept current by every update.
@@ -1555,7 +1555,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(2, "a"); m.set(2, "b"); m.last == Some((2, "b")) and m.len == 1`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.last == Some((3, "c"))`
-    @get pub fn last(self) -> ?(K, V):
+    @get pub fn last(self) -> lends ?(K, V):
         self.entry(ks.edge(true))
 
     /// Remove and return the smallest `(key, val)` pair, or `None`.
@@ -1637,7 +1637,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.nth(0) == None`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.nth(1) == Some((3, "c")) and m.nth(2) == None`
-    pub fn nth(self, i: Int) -> ?(K, V):
+    pub fn nth(self, i: Int) -> lends ?(K, V):
         self.entry(ks.slot_at(i))
 
     /// Smallest entry where monotone `ok(k, v)` becomes true, or `None`.
@@ -1877,7 +1877,7 @@ pub struct AugSortedBag<K: Ord, T>:
         for j in a + 1..b: acc = op(acc, self.part(n, h, j))
         acc
 
-    fn node_fold(self, n: Int, h: Int) -> T = self.fold_of(n, h, 0, bag.fill(n))
+    fn node_fold(self, n: Int, h: Int) -> lends T = self.fold_of(n, h, 0, bag.fill(n))
 
     fn route(self, n: Int, x: K) -> Int = bag.at(n, 1, x, true) - 1
 
@@ -1912,14 +1912,14 @@ pub struct AugSortedBag<K: Ord, T>:
         if bag.root >= 0: self.refold_at(bag.root, bag.height, x, wide)
 
     // The fold of the keys `< x` (`<= x` with `le`) under node `n` at height `h`.
-    fn prefix(self, n: Int, h: Int, x: K, le: Bool) -> T:
+    fn prefix(self, n: Int, h: Int, x: K, le: Bool) -> lends T:
         if h == 0: return self.fold_of(n, 0, 0, bag.at(n, 0, x, le))
         let i = self.route(n, x)
         let below = self.prefix(bag.kid(n, i), h - 1, x, le)
         return if i == 0: below else: op(self.fold_of(n, h, 0, i), below)
 
     // The fold of the keys `>= x` (`> x` with `gt`) under node `n` at height `h`.
-    fn suffix(self, n: Int, h: Int, x: K, gt: Bool) -> T:
+    fn suffix(self, n: Int, h: Int, x: K, gt: Bool) -> lends T:
         let f = bag.fill(n)
         if h == 0: return self.fold_of(n, 0, bag.at(n, 0, x, gt), f)
         let i = self.route(n, x)
@@ -1931,7 +1931,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.all == 0`
-    pub fn new(var op: (T, T) -> T, id: T, leaf: K -> T) -> AugSortedBag<K, T> = AugSortedBag<K, T>(
+    pub fn new(var op: (T, T) -> T, var id: T, leaf: K -> T) -> AugSortedBag<K, T> = AugSortedBag<K, T>(
         bag: SortedBag<K>.new(),
         op:,
         id:,
@@ -2119,7 +2119,7 @@ pub struct AugSortedBag<K: Ord, T>:
         self.span(lo, hi, false)
 
     // The fold of the keys from `lo` up to `hi`, `hi` included with `le`, on a nonempty bag.
-    fn span(self, lo: K, hi: K, le: Bool) -> T:
+    fn span(self, lo: K, hi: K, le: Bool) -> lends T:
         var n = bag.root
         var h = bag.height
         unchecked:
@@ -2154,7 +2154,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.all == 0`
-    pub fn new(op: (T, T) -> T, id: T, leaf: K -> T) -> AugSortedSet<K, T> = AugSortedSet<K, T>(
+    pub fn new(var op: (T, T) -> T, id: T, leaf: K -> T) -> AugSortedSet<K, T> = AugSortedSet<K, T>(
         _len: 0,
         bag: AugSortedBag(op, id, leaf),
     )
@@ -2247,7 +2247,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.fold_lt(5) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_lt(5) == 4`
-    pub fn fold_lt(self, hi: K) -> T = bag.fold_lt(hi)
+    pub fn fold_lt(self, hi: K) -> lends T = bag.fold_lt(hi)
 
     /// Fold keys `<= hi`.
     ///
@@ -2255,7 +2255,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.fold_le(5) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_le(5) == 9`
-    pub fn fold_le(self, hi: K) -> T = bag.fold_le(hi)
+    pub fn fold_le(self, hi: K) -> lends T = bag.fold_le(hi)
 
     /// Fold keys `>= lo`.
     ///
@@ -2263,7 +2263,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.fold_ge(0) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_ge(3) == 8`
-    pub fn fold_ge(self, lo: K) -> T = bag.fold_ge(lo)
+    pub fn fold_ge(self, lo: K) -> lends T = bag.fold_ge(lo)
 
     /// Fold keys `> lo`.
     ///
@@ -2271,7 +2271,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.fold_gt(0) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_gt(3) == 5`
-    pub fn fold_gt(self, lo: K) -> T = bag.fold_gt(lo)
+    pub fn fold_gt(self, lo: K) -> lends T = bag.fold_gt(lo)
 
     /// Fold the keys in `keys`, in ascending order; the one fold for any ordered range (`a..b`,
     /// `a..=b`, `..b`, `a..`), so `s.fold(..b)` is a prefix sum when `op` is `+`.
@@ -2280,7 +2280,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); let e = s.fold(0..9); s.add(3); e == 0 and s.fold(3..3) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold(..5) == 4 and s.fold(3..) == 8`
-    pub fn fold(self, keys: Range<K>) -> T = bag.fold(keys)
+    pub fn fold(self, keys: Range<K>) -> lends T = bag.fold(keys)
 
     /// Fold keys in `[lo, hi)`.
     ///
@@ -2290,7 +2290,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); let e = s.fold_between(0, 9); s.add(3); e == 0 and s.fold_between(4, 2) == 0`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(1); s.add(3); s.add(5); s.fold_between(1, 5) == 4 and s.fold_between(4, 2) == 0`
-    pub fn fold_between(self, lo: K, hi: K) -> T = bag.fold_between(lo, hi)
+    pub fn fold_between(self, lo: K, hi: K) -> lends T = bag.fold_between(lo, hi)
 
 impl<K: Ord, T> Contains<K> for AugSortedSet<K, T>:
     /// Whether `x` is present.

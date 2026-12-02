@@ -618,7 +618,7 @@ pub struct SparseIntervalMap<T: Clone>:
     /// order: the run's coordinates in ascending order
     /// traps: when `i` is outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.run_at(7).range == 5..10`
-    pub fn run_at(self, i: Int) -> (range: Range<Int>, val: T):
+    pub fn run_at(self, i: Int) -> lends(self) (range: Range<Int>, val: T):
         assert lo <= i < hi, "`run_at` coordinate outside the map"
         let (s, seg) = segs.last_le(i)!
         (range: s..seg.hi, val: seg.val)

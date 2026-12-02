@@ -391,7 +391,7 @@ impl<R: Domain, C: Domain, T> Keyed<C, Slice<Col<R, C, T>>> for GridCols<R, C, T
         for c in C: yield (c, self.g[.., c])
 
 impl<R: Domain, C: Domain, T> Positional<Slice<Col<R, C, T>>> for GridCols<R, C, T>:
-    fn nth(self, i: Int) -> Slice<Col<R, C, T>>:
+    fn nth(self, i: Int) -> lends Slice<Col<R, C, T>>:
         let c = C.nth((0..C.count)[i])
         self.g[.., c]
 

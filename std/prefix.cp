@@ -89,7 +89,7 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when a position left of `c` is not yet written
     /// example: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f[D(1)] == 12`
-    pub fn at(self, c: Cut<D>) -> T = self.prefix(c)
+    pub fn at(self, c: Cut<D>) -> lends T = self.prefix(c)
 
     /// The sum of the first `k` positions, whatever `D`'s base: `prefix` at the cut `k` positions
     /// in. An `Int` index `f[k]` is an error (E0320); this is how a count reads the table.
@@ -97,7 +97,7 @@ pub struct FillPrefix<D: Ordered, T: Add + Sub + Zero>:
     /// cost: \(O(1)\)
     /// traps: when `k` is not in `0..=D.count`, or a position among the first `k` is not yet written
     /// example: `domain D = 1..=3; var f = Prefix<D, Int>.filling(); f.set(1, 5); f.set(2, 7); f.cut(2) == 12`
-    pub fn cut(self, k: Int) -> T = self.prefix(D.cuts.nth(k))
+    pub fn cut(self, k: Int) -> lends T = self.prefix(D.cuts.nth(k))
 
     /// The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty.
     ///
@@ -167,7 +167,7 @@ pub struct Prefix<D: Ordered, T>:
     @lint(hand_rolled_prefix_sum, from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + xs[c]", to: "let p = Prefix(xs)", reads: "p[b] -> p.prefix(b)", holes: "K, D, xs")
     @lint(hand_rolled_prefix_sum, from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + e", to: "let p = Prefix([D] c => e)", reads: "p[b] -> p.prefix(b)", holes: "K, D, e")
     @lint(hand_rolled_prefix_sum, from: "for c in D:\n    p[c.r] = p[c.l] + e", advice: "let p = Prefix([D] c => e)", holes: "D, p, e")
-    pub fn prefix(self, b: Cut<D>) -> T:
+    pub fn prefix(self, b: Cut<D>) -> lends T:
         if back:
             assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
             if T: Sub:

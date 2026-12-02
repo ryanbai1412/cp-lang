@@ -1242,7 +1242,7 @@ pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
 /// order: a new `List`, keyed from 0
 /// traps: when `n < 0` or `n >= 2^31`
 /// example: `[1, 2, 3].resized(5, 0) == [1, 2, 3, 0, 0]`
-pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> lends List<T> = [
+pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, var fill: T) -> lends List<T> = [
     if i < self.len: self.nth(i) else: fill for i in 0..n
 ]
 
@@ -1500,7 +1500,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
     @free_form
-    fn min_count<K: Ord>(self, by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
+    fn min_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1522,7 +1522,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
     @free_form
-    fn max_count<K: Ord>(self, by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
+    fn max_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -2035,7 +2035,7 @@ pub struct Rev<S>(base: S):
     pub fn drop_last<D, T>(self, k: Len = 1) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop(k).rev
 
 impl Positional<T> for Rev<S: Indexed<D, T>>:
-    fn nth(self, k: Int) -> T = self.src.nth(self.src.len - 1 - k)
+    fn nth(self, k: Int) -> lends T = self.src.nth(self.src.len - 1 - k)
 
 impl Seq<T> for Rev<S: Bidir<T>>:
     fn iter(self) -> yields lends T:
@@ -2092,7 +2092,7 @@ impl Positional<(D, T)> for Items<S: Indexed<D, T>>:
         (i, src.at(i))
 
 impl IndexGet<D, (D, T)> for Items<S: Indexed<D, T>>:
-    fn at(self, i: D) -> lends(self) (D, T) = (i, src.at(i))
+    fn at(self, var i: D) -> lends(self) (D, T) = (i, src.at(i))
 impl Indexed<D, (D, T)> for Items<S: Indexed<D, T>>:
     @get fn keys(self) -> Range<D> = src.keys
 
@@ -2927,7 +2927,7 @@ pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> K = x => x) 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, b: B) -> lends List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord>(self: A, var b: B) -> lends List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:

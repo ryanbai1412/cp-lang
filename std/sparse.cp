@@ -132,7 +132,7 @@ pub struct DisjointSparseTable<D, T>(op: (T, T) -> T):
     /// order: the table keeps the domain `D` of `a`; folds run in domain order
     /// traps: never (a non-associative `op` gives unspecified folds)
     /// example: `DisjointSparseTable((a, b) => a + b, [3, 1, 4]).fold(0..3) == 8`
-    pub fn new(op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>:
+    pub fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>:
         let n = D.count
         if n == 0: return DisjointSparseTable(op, 0, [])
         let levels = if n <= 1: 1 else: bit_width(n - 1)

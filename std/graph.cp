@@ -354,7 +354,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// cost: \(O(1)\) to make; `f` runs on every arc read
     /// traps: never
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; dijkstra(Graph.directed(es).weighted(a => 5), from: [(V(0), 0)])[2] == Some(10)`
-    pub fn weighted<E, W>(self, f: A -> W) -> lends Reweighted<V, E, A, W> where A: Edged<E> =
+    pub fn weighted<E, W>(self, var f: A -> W) -> lends Reweighted<V, E, A, W> where A: Edged<E> =
         Reweighted(self, f)
 
     /// True when some arc `u -> v` exists. A scan of `u`'s arcs, not a lookup.

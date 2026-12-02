@@ -1855,7 +1855,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// empty: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.sum(t, D(3)..D(3)) == 0`
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.set(mut t, D(6), 2); p.sum(t, D(0)..D(4)) == 5 and p.sum(t, D(4)..D(4)) == 0`
-    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z where Z: One + Zero:
+    pub fn sum(self, t: MergeTree<D>, r: Range<D>) -> lends Z where Z: One + Zero:
         let (lo, hi) = r.ends
         if lo == 0: self.prefix(t.root, hi) else: self.part(t.root, 0, D.count, lo, hi)
 
@@ -1864,7 +1864,7 @@ pub struct MergeTrees<D, Z: Add + Mul>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: never
     /// example: `domain D = 0..8; var p = MergeTrees<D, Int>(); var t = MergeTree<D>(); p.set(mut t, D(3), 5); p.get(t, D(3)) == 5 and p.get(t, D(4)) == 0`
-    pub fn get(self, t: MergeTree<D>, x: D) -> Z where Z: Zero = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
+    pub fn get(self, t: MergeTree<D>, x: D) -> lends Z where Z: Zero = self.part(t.root, 0, D.count, x.ord, x.ord + 1)
 
     /// The sum of every value of `t`.
     ///
@@ -2024,7 +2024,7 @@ fn an_in_place_compose_matches_a_plain_array():
     assert st.all == a.sum()
 
 impl<D: Positions, T, F> RangeFold<D, T> for SegTree<D, T, F>:
-    @get fn monoid(self) -> Monoid<T> = self.monoid
+    @get fn monoid(self) -> lends Monoid<T> = self.monoid
     fn fold(self, r: Range<D>) -> T = self.fold(r)
 
 impl<D: Positions, T, F> RangeApply<D, F> for SegTree<D, T, F>:

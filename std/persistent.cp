@@ -579,7 +579,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         self.push_node(lc, rc, act.over.op(val[lc], val[rc]), act.id)
 
     // `acc` holds the tags of the ancestors of `u`, which are newer than every tag below them.
-    fn fold_rec(self, u: Int, nl: Int, nr: Int, ql: Int, qr: Int, acc: F) -> T:
+    fn fold_rec(self, u: Int, nl: Int, nr: Int, ql: Int, qr: Int, acc: F) -> lends T:
         if qr <= nl or nr <= ql: return act.over.id
         if ql <= nl and nr <= qr: return act.apply(acc, val[u], nr - nl)
         let mid = (nl + nr) / 2
@@ -654,7 +654,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     /// empty: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); t.fold(t.base, 1..1) == 0`
     /// traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
     /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); let v = t.apply(t.base, 1..3, 1); t.fold(v, 1..3) == 7`
-    pub fn fold(self, v: Version<PersistentLazySegTree<D, T, F>>, r: Range<D>) -> T:
+    pub fn fold(self, v: Version<PersistentLazySegTree<D, T, F>>, r: Range<D>) -> lends T:
         let (lo, hi) = r.ends
         if lo == hi: return act.over.id
         self.fold_rec(v.root, 0, D.count, lo, hi, act.id)
@@ -715,7 +715,7 @@ pub struct PersistentArray<D, T: Clone>:
     /// traps: when both or neither of `a:` and `fill:` are given
     /// example: `var p = PersistentArray<0..3, Int>(fill: 7); p.get(p.base, 0) == 7`
     /// trap: `PersistentArray<0..3, Int>()`
-    pub fn new(var a: ?[D]T = None, fill: ?T = None) -> PersistentArray<D, T>:
+    pub fn new(var a: ?[D]T = None, var fill: ?T = None) -> PersistentArray<D, T>:
         var p = PersistentArray<D, T>([0], [0], [], 0)
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
@@ -1023,7 +1023,7 @@ impl<D: Domain, T, F> Versioned<D, T> for PersistentLazySegTree<D, T, F>:
     fn get(self, v: Version<PersistentLazySegTree<D, T, F>>, i: D) -> T = self.get(v, i)
 
 impl<D: Domain, T> Versioned<D, T> for PersistentArray<D, T>:
-    fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> T = self.get(v, i)
+    fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> lends T = self.get(v, i)
 
 impl Show for VersionWithin<S: Versioned<D, T>, D: Domain, T: Show>:
     /// The version's values in key order, space-separated.

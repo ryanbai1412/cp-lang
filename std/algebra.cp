@@ -60,8 +60,8 @@ pub struct Comm<T>(pub m: Monoid<T>):
 impl<T> Op<T> for Comm<T>:
     type Fold = T
     fn op(self, a: T, b: T) -> T = m.op(a, b)
-    fn folds(self) -> Monoid<T> = m
-    fn lift(self, x: T) -> T = x
+    fn folds(self) -> lends Monoid<T> = m
+    fn lift(self, var x: T) -> T = x
 
 impl<T> HasId<T> for Comm<T>:
     @get fn id(self) = m.id
@@ -103,7 +103,7 @@ impl<T> FromOp<T> for Monoid<T>:
     fn monoid(self) -> lends Monoid<T> = self
 
 impl<T> FromOp<T> for Comm<T>:
-    fn monoid(self) -> Monoid<T> = Monoid(m.id, m.op, x => x)
+    fn monoid(self) -> lends Monoid<T> = Monoid(m.id, m.op, x => x)
 
 impl<T: Add + Zero> FromOp<T> for type_of(+):
     fn monoid(self) -> Monoid<T> = Monoid(T.zero, (a, b) => a + b, x => x)

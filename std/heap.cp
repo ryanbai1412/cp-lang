@@ -839,7 +839,7 @@ pub struct MeldHeap<T: Ord>:
     /// traps: never
     /// see: `peek`
     /// example: `MeldHeap.of([4, 2]).top == Some(2)`
-    @get pub fn top(self) -> ?T = self.peek
+    @get pub fn top(self) -> lends ?T = self.peek
 
     /// Push `x` into the heap.
     ///
@@ -1379,7 +1379,7 @@ pub struct MaxHeap<T: Ord>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `MaxHeap.of([3, 9, 2]).peek == Some(9)`
-    @get pub fn peek(self) -> ?T:
+    @get pub fn peek(self) -> lends ?T:
         if let d = self.h.peek: return Some(d.x)
         None
 
