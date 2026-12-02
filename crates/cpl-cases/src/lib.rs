@@ -5,6 +5,7 @@
 pub mod build_id;
 pub mod counts;
 pub mod determinism;
+pub mod diags;
 pub mod header;
 pub mod health;
 pub mod ident;

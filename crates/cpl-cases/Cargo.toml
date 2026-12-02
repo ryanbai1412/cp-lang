@@ -6,6 +6,7 @@ edition.workspace = true
 publish.workspace = true
 
 [dependencies]
+cpl-diag.workspace = true
 cpl-env.workspace = true
 cpl-json.workspace = true
 cpl-judge.workspace = true

@@ -317,7 +317,12 @@ pub fn record(r: &Record) -> Result<(), String> {
     for (key, row) in &got {
         let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());
         match status::compare(listed.get(key), row) {
-            status::Change::Same => {}
+            status::Change::Same => match listed.get(key) {
+                Some(l) if l.note != row.note && key.stage == "check" && row.verdict == "pass" => {
+                    println!("said: {key}: {} -> {}", l.note, row.note)
+                }
+                _ => {}
+            },
             status::Change::Better => println!("better: {key}: {was} -> {}", row.verdict),
             status::Change::Worse if owed.contains(key) => {
                 println!("owed: {key}: {was} -> {} (tests/debt.toml)", row.verdict)

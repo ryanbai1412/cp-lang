@@ -16,6 +16,7 @@ dependencies = [
 name = "cpl-cases"
 version = "0.3.0"
 dependencies = [
+ "cpl-diag",
  "cpl-env",
  "cpl-json",
  "cpl-judge",

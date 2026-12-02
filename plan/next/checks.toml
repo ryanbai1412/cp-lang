@@ -973,4 +973,7 @@ id = "signals.diag-quality"
 step = "p1.7"
 tier = "commit"
 oracle = "every error case pins a message; `xtask diags` lists a planted unproduced code"
-built = false
+# Built: a passing error case's check row pins `CODE: message = help: ...` in tests/status.tsv
+# (a change prints `said:` and shows in the diff); cpl-cases diags.rs
+# a_code_no_case_pins_comes_first. Related-place labels are not pinned yet (case.diag-text).
+built = true

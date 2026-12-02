@@ -361,10 +361,13 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
 
 ## 7c. Diagnostic quality
 
-- Every error case pins its message, span and fix (`//# error:`), so a worse message is a
-  status-row change, not a silent drift.
+- Every error case pins its message, span and fix, so a worse message is a status-row change,
+  not a silent drift (landed: a passing error case's check row in `tests/status.tsv` holds
+  `CODE: message = help: ...`; the span is already its `// <- here` line; a run prints `said:`
+  per changed message. Labels and fixes are not pinned yet).
 - `xtask diags` lists each diagnostic code with its case count, median message length, whether
-  it has a fix, and codes no case produces.
+  it has a fix, and codes no case produces (landed: `cpl-diag-code/1` per registered code, codes
+  no case pins first, counting help lines as the fix).
 - Triage classifiers (6) cover diagnostic regressions the same as wrong verdicts.
 
 ## 8. Guardrails and invariants (so the system can't decay)

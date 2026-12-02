@@ -62,6 +62,12 @@ within one build (`how: audit` a kept verdict rerun disagreed, `how: load` a pas
 under load); it exits 1 on a flaky case. Fix a flaky case's cause; only a `tests/debt.toml` row
 stops it counting as a regression.
 
+**Are the errors good.** A passing error case's check row in `tests/status.tsv` pins the
+diagnostic it got (`CODE: message = help: ...`); a run prints `said: KEY: OLD -> NEW` per changed
+message, so review the wording change in the diff. `cargo xtask diags` gives a
+`cpl-diag-code/1` per registered code (cases, median message length, help lines), codes no case
+pins first: write a case for one before changing its message.
+
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all
 it read. A key names its item by path and its other parts as fields,

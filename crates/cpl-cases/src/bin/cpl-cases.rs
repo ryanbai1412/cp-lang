@@ -7,6 +7,7 @@
 //! cpl-cases causes
 //! cpl-cases why CASE --bin BIN
 //! cpl-cases health [--limit N]
+//! cpl-cases diags [--limit N]
 //! cpl-cases front FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
@@ -24,6 +25,7 @@
 //! lists the causes. `why` shows one case (`cpl_cases::why`); it exits 1 when a listed row fails.
 //! `health` reports whether the last run's signals hold (`cpl_cases::health`): cases near
 //! their time limit and cases whose verdict moved within one build; it exits 1 when one is flaky.
+//! `diags` reports each diagnostic code's pinned cases (`cpl_cases::diags`), codes none pins first.
 //! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
 //! and max over all their cases and the slowest five (check bench.corpus-front).
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
@@ -46,6 +48,9 @@ fn main() -> ExitCode {
     }
     if std::env::args().nth(1).as_deref() == Some("diff") {
         return diff(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("diags") {
+        return diags(std::env::args().skip(2).collect());
     }
     if std::env::args().nth(1).as_deref() == Some("health") {
         return health(std::env::args().skip(2).collect());
@@ -130,6 +135,24 @@ fn why(args: Vec<String>) -> ExitCode {
             "{why}: pass a case id or a part only one id holds"
         )),
     }
+}
+
+/// `diags [--limit N]`: each diagnostic code's pinned cases (`cpl_cases::diags`).
+fn diags(args: Vec<String>) -> ExitCode {
+    let limit = match args.iter().position(|a| a == "--limit") {
+        Some(i) => match args.get(i + 1).and_then(|n| n.parse().ok()) {
+            Some(n) => n,
+            None => return usage("--limit needs a number"),
+        },
+        None => 30,
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let rows = cpl_cases::status::read(&root.join("tests/status.tsv"));
+    let codes: Vec<&str> = cpl_diag::REGISTRY.iter().map(|c| c.code.0).collect();
+    cpl_cases::diags::report(&rows, &codes, limit)
+        .iter()
+        .for_each(|l| println!("{l}"));
+    ExitCode::SUCCESS
 }
 
 /// `health [--limit N]`: the last run's near-limit and flaky cases (`cpl_cases::health`).
@@ -344,7 +367,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
     ExitCode::from(2)
 }
 

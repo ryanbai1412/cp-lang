@@ -378,9 +378,15 @@ pub fn judged(
     if raw.status == Some(1) {
         let said = match &expect {
             // A trap the checker finds when it works out a constant (R01.6.1).
-            Expect::Diag { code, line } | Expect::Trap { code, line } if on_line(code, *line) => {
-                check(passed, String::new())
+            Expect::Diag { code, line } if on_line(code, *line) => {
+                let d = diags
+                    .iter()
+                    .find(|d| on_the_program(d) == Some((*line, code)));
+                let field = |k: &str| d.and_then(|d| d.get(k)?.as_str());
+                let message = field("message").unwrap_or("");
+                check(passed, crate::diags::pinned(code, message, field("help")))
             }
+            Expect::Trap { code, line } if on_line(code, *line) => check(passed, String::new()),
             Expect::Exit(1) => check(passed, String::new()),
             Expect::Diag { code, line } => check(
                 "wrong-error",
