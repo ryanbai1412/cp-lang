@@ -710,9 +710,7 @@ pub struct MinMaxHeap<T: Ord>:
     /// traps: never
     /// example: `var h = MinMaxHeap.of([2]); let t = h.take(); h.is_empty and t.first == Some(2)`
     pub fn take(mut self) -> MinMaxHeap<T>:
-        let out = MinMaxHeap(_xs:, lt:)
-        _xs = []
-        out
+        MinMaxHeap(_xs: _xs.take(), lt:)
 
     fn less(self, a: T, b: T) -> Bool:
         if let f = lt: return f(a, b)
@@ -1525,9 +1523,8 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     /// example: `var s: Settle<Char, Int> = Settle(best: max); s.offer('a', 5); s.offer('b', 3); s.pop() == Some(('a', 5))`
     pub fn pop(mut self) -> ?(K, P) where P: Eq, K: Clone:
         while q.len > 0:
-            let (p, k) = q[0]
             q.swap(0, q.len - 1)
-            let _ = q.pop()
+            let (p, k) = q.pop()!
             self.sift_down()
             if done.get(k) == None and cur.get(k) == Some(p):
                 done[k] = true

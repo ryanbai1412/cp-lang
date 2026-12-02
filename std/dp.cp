@@ -411,11 +411,12 @@ pub fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> 
 /// traps: when `nodes` is empty
 /// example: `monge_paths([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: [0, 1, 2], prev: [0, 0, 1])`
 pub fn monge_paths<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>) where K: Clone:
-    assert nodes.len > 0
+    let n = nodes.len
+    assert n > 0
     var p = MongePath(nodes, cost)
     var prev = [0]
-    while p.len < nodes.len: prev.push(p.next().prev)
-    (val: [p.val(i) for i in 0..nodes.len], prev:)
+    while p.len < n: prev.push(p.next().prev)
+    (val: [p.val(i) for i in 0..n], prev:)
 
 /// \(O(1)\) per step; the next cut's optimum after \(O(1)\) amortized calls of `cost`.
 /// `monge_path` one node at a time, for a DP whose next weight depends on the
