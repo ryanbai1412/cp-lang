@@ -152,10 +152,26 @@ pub(super) fn place_binding(s: &next::Stmt) -> Option<(String, next::Expr)> {
 }
 
 /// How many of `rest` a `let p = mut a[i]` lends its cell through: to the last that mentions `p`.
+/// A place binding inside the lend can't be handed on as a value, so the lend holds its uses too.
 pub(super) fn place_last<N: AstNode>(p: &str, rest: &[N]) -> usize {
-    (rest.iter())
-        .rposition(|s| visit::mentions_any(s.syntax(), &[p]))
-        .map_or(0, |k| k + 1)
+    let last = |p: &str| {
+        (rest.iter())
+            .rposition(|s| visit::mentions_any(s.syntax(), &[p]))
+            .map_or(0, |k| k + 1)
+    };
+    let mut held = last(p);
+    let mut k = 0;
+    while k < held {
+        let n = rest[k].syntax();
+        let inner = next::LetStmt::cast(n.clone())
+            .or_else(|| n.children().find_map(next::LetStmt::cast))
+            .and_then(|l| place_binding(&next::Stmt::Let(l)));
+        if let Some((q, _)) = inner {
+            held = held.max(last(&q));
+        }
+        k += 1;
+    }
+    held
 }
 
 /// The names the `let`s of `held` bind that a statement of `later` mentions: what the
