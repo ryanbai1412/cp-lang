@@ -16,14 +16,7 @@ pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let mut code = String::new();
     for dir in [XTASK, CLI, CASES] {
-        let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .collect();
-        files.sort();
-        for f in files {
+        for f in crate::ws::listed(&root.join(dir)) {
             code += &std::fs::read_to_string(f).unwrap_or_default();
         }
     }

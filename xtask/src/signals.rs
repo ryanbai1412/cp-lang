@@ -75,18 +75,11 @@ fn records(root: &Path) -> Vec<Record> {
 
 /// Every `.rs` file under `dir`, test files left out.
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
-        if p.is_dir() && !matches!(name, "tests" | "target") {
-            walk(&p, out);
-        } else if name.ends_with(".rs") && name != "tests.rs" {
-            out.push(p);
-        }
-    }
+    out.extend(
+        crate::ws::tree(dir, "rs", &["tests"])
+            .into_iter()
+            .filter(|p| !p.ends_with("tests.rs")),
+    );
 }
 
 fn commands(main: &str) -> Vec<Record> {

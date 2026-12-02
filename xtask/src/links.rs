@@ -223,19 +223,8 @@ fn reach(run: &str) -> Result<Option<Vec<Vec<String>>>, String> {
 
 /// Every `#[test]` fn under `crates/` and `xtask/`: its name and the crates that define one.
 fn test_fns(root: &Path) -> BTreeMap<String, BTreeSet<String>> {
-    fn walk(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-        for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-            let p = e.path();
-            if p.is_dir() && p.file_name().is_some_and(|n| n != "target") {
-                walk(&p, out);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
-            }
-        }
-    }
-    let mut files = Vec::new();
-    walk(&root.join("crates"), &mut files);
-    walk(&root.join("xtask"), &mut files);
+    let files =
+        (["crates", "xtask"].iter()).flat_map(|d| crate::ws::tree(&root.join(d), "rs", &[]));
     let mut out: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for f in files {
         let rel = f

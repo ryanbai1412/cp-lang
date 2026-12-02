@@ -231,14 +231,9 @@ fn crate_shape(root: &Path) -> Vec<String> {
     if root.join("crates/cpl-prim").exists() {
         out.push("crates/cpl-prim still exists (merged into cpl-next-ops and cpl-next-ty)".into());
     }
-    for dir in std::fs::read_dir(root.join("crates"))
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        let name = dir.file_name().to_string_lossy().into_owned();
-        if name.starts_with("cpl-next") && read(&dir.path().join("Cargo.toml")).contains("cpl-rt.")
-        {
+    for dir in crate::ws::listed(&root.join("crates")) {
+        let name = (dir.file_name()).map_or(String::new(), |n| n.to_string_lossy().into_owned());
+        if name.starts_with("cpl-next") && read(&dir.join("Cargo.toml")).contains("cpl-rt.") {
             out.push(format!(
                 "{name} depends on cpl-rt, the old pipeline's frozen copy"
             ));
@@ -415,24 +410,7 @@ fn imports(text: &str, m: &str) -> bool {
 
 /// Files under `dir` with extension `ext` (any when empty), skipping `target`.
 pub fn files(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
-    let mut out = Vec::new();
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return out;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            if p.file_name()
-                .is_some_and(|n| n != "target" && n != "__pycache__")
-            {
-                out.extend(files(&p, ext));
-            }
-        } else if ext.is_empty() || p.extension().is_some_and(|x| x == ext) {
-            out.push(p);
-        }
-    }
-    out.sort();
-    out
+    crate::ws::tree(dir, ext, &[])
 }
 
 fn read(p: &Path) -> String {

@@ -115,14 +115,7 @@ fn written(root: &Path) -> Vec<(String, String)> {
 }
 
 fn rust_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            rust_files(&p, out);
-        } else if p.extension().is_some_and(|x| x == "rs") {
-            out.push(p);
-        }
-    }
+    out.extend(crate::ws::tree(dir, "rs", &[]));
 }
 
 /// `const NAME: &str = "value";` items.
@@ -204,5 +197,43 @@ mod tests {
         assert!(p.iter().any(|s| s.contains("z.tsv: check")), "{p:?}");
         assert!(p.iter().any(|s| s.contains("z.tsv: listed twice")), "{p:?}");
         assert!(!p.iter().any(|s| s.contains("forms.toml")), "{p:?}");
+    }
+
+    /// Check derived.idempotent: each pure generator gives the same bytes run twice. Input order
+    /// cannot matter: xtask lists directories only through `ws::listed`, which sorts (clippy bans
+    /// `fs::read_dir` elsewhere), and the next test pins that.
+    #[test]
+    fn pure_generators_give_the_same_bytes_twice() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let crates = crate::ws::crates(root);
+        assert_eq!(
+            crate::surface::measure(root, &crates),
+            crate::surface::measure(root, &crates)
+        );
+        let arch = std::fs::read_to_string(root.join("arch.toml")).unwrap();
+        let groups = crate::rules::Arch::parse(&arch).unwrap().groups;
+        let metrics = || crate::metrics::render(&crate::metrics::measure(root, &groups));
+        assert_eq!(metrics(), metrics());
+        assert_eq!(
+            crate::forms::check(root, false),
+            crate::forms::check(root, false)
+        );
+        assert_eq!(REGENERATED.len(), 3, "a new pure generator joins this test");
+    }
+
+    #[test]
+    fn listing_is_in_name_order_whatever_the_creation_order() {
+        let dir = std::env::temp_dir().join(format!("xtask-tree-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        for f in ["z.rs", "sub/m.rs", "a.rs", "target/t.rs", "b.md"] {
+            let p = dir.join(f);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "").unwrap();
+        }
+        let got: Vec<String> = (crate::ws::tree(&dir, "rs", &[]).iter())
+            .map(|p| p.strip_prefix(&dir).unwrap().display().to_string())
+            .collect();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got, ["a.rs", "sub/m.rs", "z.rs"]);
     }
 }

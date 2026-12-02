@@ -1102,7 +1102,10 @@ id = "derived.idempotent"
 step = "p1.7"
 tier = "blocking"
 oracle = "every generator in derived.toml writes the same bytes run twice and in any input order"
-built = false
+# By construction for order: xtask lists directories only through ws::listed (sorted); clippy bans fs::read_dir.
+built = true
+run = "cargo xtask test --all"
+tests = "pure_generators_give_the_same_bytes_twice, listing_is_in_name_order_whatever_the_creation_order"
 
 [[check]]
 id = "arch.no-text-decisions"

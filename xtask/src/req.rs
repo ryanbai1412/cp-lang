@@ -160,23 +160,7 @@ fn evidence_crates(evidence: &str) -> BTreeSet<String> {
 }
 
 fn product_docs(root: &Path) -> Vec<PathBuf> {
-    fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return;
-        };
-        for e in entries.flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                walk(&p, out);
-            } else if p.extension().is_some_and(|x| x == "md") {
-                out.push(p);
-            }
-        }
-    }
-    let mut out = Vec::new();
-    walk(&root.join(PRODUCT), &mut out);
-    out.sort();
-    out
+    crate::ws::tree(&root.join(PRODUCT), "md", &[])
 }
 
 pub fn main(root: &Path, args: &[String]) -> bool {

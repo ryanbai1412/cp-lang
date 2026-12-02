@@ -93,16 +93,8 @@ pub fn freeze(root: &Path, json: &str) -> Option<PathBuf> {
         }
     }
     let _ = std::fs::write(dir.join("used"), "");
-    let mut old: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(&frozen)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| {
-            Some((
-                e.path().join("used").metadata().ok()?.modified().ok()?,
-                e.path(),
-            ))
-        })
+    let mut old: Vec<(std::time::SystemTime, PathBuf)> = (crate::ws::listed(&frozen).into_iter())
+        .filter_map(|p| Some((p.join("used").metadata().ok()?.modified().ok()?, p)))
         .collect();
     old.sort();
     old.reverse();

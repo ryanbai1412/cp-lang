@@ -1,0 +1,5 @@
+# Generated files (check derived.idempotent): xtask lists a directory only through
+# `ws::listed`, which sorts, so nothing it writes depends on file-system order.
+disallowed-methods = [
+    { path = "std::fs::read_dir", reason = "use ws::listed or ws::tree, which sort" },
+]

@@ -10,17 +10,7 @@ const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-next/tests/program
 const STATUS: &str = "tests/status.tsv";
 
 fn walk(dir: &Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            walk(&p, ext, out);
-        } else if p.extension().is_some_and(|x| x == ext) {
-            out.push(p);
-        }
-    }
+    out.extend(crate::ws::tree(dir, ext, &[]));
 }
 
 /// Rule ids `text` defines: `(R` id `)` or `(R` id `, permits)`, an id being a two-digit

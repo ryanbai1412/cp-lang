@@ -13,9 +13,7 @@ pub struct Crate {
 }
 
 pub fn crates(root: &Path) -> BTreeMap<String, Crate> {
-    let mut dirs: Vec<PathBuf> = std::fs::read_dir(root.join("crates"))
-        .map(|d| d.filter_map(|e| e.ok()).map(|e| e.path()).collect())
-        .unwrap_or_default();
+    let mut dirs = listed(&root.join("crates"));
     dirs.push(root.join("xtask"));
     let mut raw = Vec::new();
     for dir in dirs {
@@ -104,21 +102,33 @@ fn dependencies(text: &str, names: &BTreeSet<String>) -> (BTreeSet<String>, BTre
 
 /// The `.rs` files under `dir/src`, sorted.
 pub fn sources(dir: &Path) -> Vec<PathBuf> {
+    tree(&dir.join("src"), "rs", &[])
+}
+
+/// The entries of `dir`, sorted: the one place xtask lists a directory, so nothing it writes
+/// or says depends on the order the file system returns them (check derived.idempotent).
+#[allow(clippy::disallowed_methods)]
+pub fn listed(dir: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = (std::fs::read_dir(dir).into_iter().flatten().flatten())
+        .map(|e| e.path())
+        .collect();
+    out.sort();
+    out
+}
+
+/// The files under `dir` with extension `ext` (any when empty), sorted, not looking in a
+/// `target`, `__pycache__` or `skip` directory.
+pub fn tree(dir: &Path, ext: &str, skip: &[&str]) -> Vec<PathBuf> {
     let mut out = Vec::new();
-    let mut stack = vec![dir.join("src")];
-    while let Some(d) = stack.pop() {
-        let Ok(rd) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in rd.flatten() {
-            let p = e.path();
-            if p.is_dir() {
-                stack.push(p);
-            } else if p.extension().is_some_and(|x| x == "rs") {
-                out.push(p);
+    for p in listed(dir) {
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+        if p.is_dir() {
+            if !matches!(name, "target" | "__pycache__") && !skip.contains(&name) {
+                out.extend(tree(&p, ext, skip));
             }
+        } else if ext.is_empty() || p.extension().is_some_and(|x| x == ext) {
+            out.push(p);
         }
     }
-    out.sort();
     out
 }

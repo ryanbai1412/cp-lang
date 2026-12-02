@@ -16,11 +16,9 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         eprintln!("coverage: `cargo llvm-cov show-env` failed; install cargo-llvm-cov and run `rustup component add llvm-tools-preview`");
         return crate::EXIT_INTERNAL;
     };
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        (entries.flatten())
-            .filter(|e| e.path().extension().is_some_and(|x| x == "profraw"))
-            .for_each(|e| drop(std::fs::remove_file(e.path())));
-    }
+    (crate::ws::listed(&dir).into_iter())
+        .filter(|p| p.extension().is_some_and(|x| x == "profraw"))
+        .for_each(|p| drop(std::fs::remove_file(p)));
     let build = ["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-harness"];
     if !ok(
         Command::new("cargo").args(build).envs(env.iter().cloned()),
