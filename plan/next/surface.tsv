@@ -581,6 +581,7 @@ crates/cpl-next-opt/src/facts.rs	fn prove
 crates/cpl-next-opt/src/facts.rs	struct Globals
 crates/cpl-next-opt/src/lib.rs	fn optimize
 crates/cpl-next-opt/src/lib.rs	fn optimize_one
+crates/cpl-next-opt/src/lib.rs	fn optimize_passes
 crates/cpl-next-opt/src/lib.rs	mod facts
 crates/cpl-next-opt/src/lib.rs	struct Inputs
 crates/cpl-next-opt/src/lib.rs	struct Shared
@@ -746,6 +747,7 @@ crates/cpl-next-ty/src/ty.rs	struct TopValueId
 crates/cpl-next-ty/src/ty.rs	struct TraitId
 crates/cpl-next-ty/src/ty.rs	type LocalId
 crates/cpl-next/src/dump.rs	struct Dumped
+crates/cpl-next/src/dump.rs	type Passes
 crates/cpl-next/src/facade.rs	enum Verdict
 crates/cpl-next/src/facade.rs	fn std_hash
 crates/cpl-next/src/facade.rs	struct Program

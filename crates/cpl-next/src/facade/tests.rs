@@ -274,3 +274,27 @@ at(xs, 5) + 1\nprint(go([1, 2]))\n";
     assert!(t.contains("line=2") && t.contains("depth="), "{t}");
     assert!(t.contains("go:4"), "{t}");
 }
+
+#[test]
+fn the_last_pass_dumped_is_the_optimized_ir() {
+    let src = "fn twice(n: Int) -> Int:\n    let a = n + n\n    a\nvar t = 0\nfor i in 0..3:\n    t += twice(i)\nprint(t)\n";
+    let s = Session::open(Snapshot::new(World::Closed).with_file("p.cp", src));
+    let Ok(passes) = s.dump_passes("p.cp") else {
+        panic!("builds")
+    };
+    let names: Vec<&str> = passes.iter().map(|(n, _)| *n).collect();
+    assert_eq!(names, ["facts", "localize", "fold", "forward"]);
+    let Ok(opt) = s.dump("p.cp", IrStage::Optimized) else {
+        panic!("builds")
+    };
+    let last = &passes[3].1;
+    assert_eq!(last.len(), opt.len());
+    for (a, b) in last.iter().zip(&opt) {
+        assert_eq!((&a.item, &a.text), (&b.item, &b.text));
+    }
+    assert!(
+        opt.iter().any(|f| f.item == "twice"),
+        "{:?}",
+        opt.iter().map(|f| &f.item).collect::<Vec<_>>()
+    );
+}

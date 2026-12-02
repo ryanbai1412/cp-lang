@@ -30,7 +30,9 @@ line that made each diagnostic. Then `--log check@ITEM` for check errors, or
 **What a stage did to a fn.** `cargo xtask dump FILE --item GLOB [--stage S] [--diff]` prints
 each matching fn after raw, owned, canonical and optimized IR (`cpl-dump/1`). Labels are the
 same at every stage (`push<Int>`, `f#ctx1`); `--diff` keeps only the lines each stage changed
-(`+N:`/`-N:`) and drops stages that changed nothing. No match: the `cpl-end/1` record's `next`
+(`+N:`/`-N:`) and drops stages that changed nothing. `--after-all` replaces `optimized` with
+the fn after each optimizer pass (`opt.facts`, `opt.localize`, `opt.fold`, `opt.forward`), so
+`--after-all --diff` names the pass that made a change. No match: the `cpl-end/1` record's `next`
 lists labels that exist. At most `--limit N` records (default 200).
 
 **What a query answered.** `cargo xtask query FILE NAME[@GLOB]` builds FILE, then prints each

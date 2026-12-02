@@ -51,7 +51,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   req [--list]                         requirements and use cases: shape check and summary
   run ARGS                             build cpl-next from this checkout, then run it on ARGS
   dump FILE [--item GLOB] [--stage S]  each matching fn's IR after each stage, as JSON lines;
-                                       --diff keeps only what each stage changed
+                                       --diff keeps only what each stage changed;
+                                       --after-all adds each optimizer pass
   query FILE NAME[@GLOB] [--deps]      query NAME's answers once FILE is built, as JSON lines
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas

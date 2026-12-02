@@ -1,5 +1,6 @@
-//! `cpl-next dump FILE [--item GLOB] [--stage S] [--diff] [--limit N] [--text]`: each fn whose
-//! label matches GLOB, after each stage (or only S), as `cpl-dump/1` JSON lines between a
+//! `cpl-next dump FILE [--item GLOB] [--stage S | --after-all] [--diff] [--limit N] [--text]`:
+//! each fn whose label matches GLOB, after each stage (or only S; with `--after-all` after each
+//! optimizer pass, `opt.PASS`, in place of `optimized`), as `cpl-dump/1` JSON lines between a
 //! `cpl-id/1` and a `cpl-end/1` record (signals.md 1a, 4.3). A fn's stages are adjacent, in
 //! pipeline order. `--diff` gives each later stage only the lines it changed, and leaves out a
 //! stage that changed nothing.
@@ -20,10 +21,13 @@ const LIMIT: usize = 200;
 pub fn main(args: &[String]) {
     let value = |f: &str| (args.iter().position(|a| a == f)).map(|i| args.get(i + 1));
     let usage = || -> ! {
-        eprintln!("usage: cpl-next dump FILE [--item GLOB] [--stage raw|owned|canonical|optimized] [--diff] [--limit N] [--text]");
+        eprintln!("usage: cpl-next dump FILE [--item GLOB] [--stage raw|owned|canonical|optimized | --after-all] [--diff] [--limit N] [--text]");
         exit(2)
     };
+    let after_all = args.iter().any(|a| a == "--after-all");
     let stages: Vec<_> = match value("--stage") {
+        Some(_) if after_all => usage(),
+        None if after_all => STAGES[..3].to_vec(),
         None => STAGES.to_vec(),
         Some(s) => match STAGES.iter().find(|(n, _)| Some(&n.to_string()) == s) {
             Some(st) => vec![*st],
@@ -40,14 +44,21 @@ pub fn main(args: &[String]) {
     };
     let Some(path) = file(args) else { usage() };
     let session = crate::cmd::disk_session(args, path);
-    let mut by_stage = Vec::new();
+    let fail = |ds: std::sync::Arc<[cpl_next::Diag]>| -> ! {
+        ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
+        exit(code(session.verdict(path)))
+    };
+    let mut by_stage: Vec<(String, Vec<Dumped>)> = Vec::new();
     for (name, stage) in &stages {
         match session.dump(path, *stage) {
-            Ok(fs) => by_stage.push((*name, fs)),
-            Err(ds) => {
-                ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
-                exit(code(session.verdict(path)));
-            }
+            Ok(fs) => by_stage.push((name.to_string(), fs)),
+            Err(ds) => fail(ds),
+        }
+    }
+    if after_all {
+        match session.dump_passes(path) {
+            Ok(ps) => by_stage.extend(ps.into_iter().map(|(n, fs)| (format!("opt.{n}"), fs))),
+            Err(ds) => fail(ds),
         }
     }
     let mut out = Out::new(args, limit);
@@ -104,7 +115,7 @@ fn record(out: &mut Out, item: &str, stage: &str, what: &str, lines: &[String]) 
 }
 
 /// The end record: on no match, the labels there are.
-fn end(out: &Out, matched: usize, glob: &str, by_stage: &[(&str, Vec<Dumped>)]) {
+fn end(out: &Out, matched: usize, glob: &str, by_stage: &[(String, Vec<Dumped>)]) {
     let next = if matched == 0 {
         let mut all: Vec<&str> = (by_stage.iter())
             .flat_map(|(_, fs)| fs.iter().map(|f| f.item.as_str()))

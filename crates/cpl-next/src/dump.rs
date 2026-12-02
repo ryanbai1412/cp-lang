@@ -13,6 +13,9 @@ use cpl_next_ty::ty::{FnId, StructId, Ty};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+/// Each optimizer pass by name, in pass order, with every fn after it.
+pub type Passes = Vec<(&'static str, Vec<Dumped>)>;
+
 /// One fn after one stage.
 pub struct Dumped {
     pub item: String,
@@ -59,6 +62,38 @@ impl Session {
 }
 
 impl Session {
+    /// `file`'s instances after each optimizer pass, by pass name in pass order, each labelled
+    /// as [`Session::dump`] labels it (`dump --after-all`).
+    pub fn dump_passes(&self, file: &str) -> Result<Passes, Arc<[Diag]>> {
+        let p = self.program(file, &Entry::Program)?;
+        let Some(front) = self.front(file) else {
+            return Err(Arc::from(Vec::new()));
+        };
+        let prog = &p.0.prog;
+        let names = Named {
+            d: &front.d,
+            insts: inst_labels(prog, &front.d),
+        };
+        let ty = |t: &CTy| show::cty(t, &names);
+        let mut out: Vec<(&'static str, Vec<(String, String)>)> = Vec::new();
+        for (i, after) in cpl_next_opt::optimize_passes(&p.0.canon, prog)
+            .iter()
+            .enumerate()
+        {
+            for (k, (pass, f)) in after.iter().enumerate() {
+                if out.len() <= k {
+                    out.push((pass, Vec::new()));
+                }
+                out[k].1.push((names.inst(i), show::func(f, &names, &ty)));
+            }
+        }
+        let sorted = |mut fs: Vec<(String, String)>| {
+            fs.sort();
+            unique(fs)
+        };
+        Ok(out.into_iter().map(|(n, fs)| (n, sorted(fs))).collect())
+    }
+
     /// Each instance of `file`'s program labelled as [`Session::dump`] labels it, by index: what
     /// a run reports its calls by (`RunLog::labels`). Empty when `file` doesn't build.
     pub fn labels(&self, file: &str) -> Arc<[String]> {

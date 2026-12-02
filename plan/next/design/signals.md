@@ -218,7 +218,9 @@ or pass that skips its chokepoint.
 ### 4.3 Stage dumps
 `cargo xtask dump FILE --item f [--stage S | --after-all] [--diff]` prints `f` after each
 stage (Go `GOSSAFUNC`, LLVM `-print-after-all -filter-print-funcs`). `--diff` shows only what
-each stage changed. The IR verifier runs between every pair of stages in debug builds and in
+each stage changed. `--after-all` (landed) splits `optimized` into the fn after each optimizer
+pass (`opt.facts`, `opt.localize`, `opt.fold`, `opt.forward`), kept by the same `pass` wrapper
+that traces it, so a new pass is dumped as well as traced. The IR verifier runs between every pair of stages in debug builds and in
 every `xtask` run (exists, 152149266); a failure names the stage that broke the invariant.
 
 ### 4.3a Query results
