@@ -15,7 +15,7 @@ core traits.
   newest first, each with its C++ original, runtime ratio, and friction report
   (contestant tokens median **0.50x** stripped C++; C++ runtime **p50 0.99x**;
   dream gap across 27 `dream/*.cp` ports: **11,825** port vs **7,639** dream
-  tokens, median **1.33x**, p90 **2.53x**, ratcheted in `crates/cpl-conform` / `just conform`).
+  tokens, median **1.33x**, p90 **2.53x**).
 - [Domains](plan/DOMAINS.md): each part of the project, its success
   criteria, plan and worklog.
 - [Decisions](decisions.md) and [retros](research/retros/): design calls with
@@ -127,8 +127,8 @@ $ curl https://mise.run | sh && eval "$(~/.local/bin/mise activate bash)"
 $ mise trust && mise install   # the pinned tools
 $ pnpm install                 # web/ and editors/vscode/
 $ uv sync                      # the Python scripts
-$ just hooks                   # pre-commit runs the fast gate
-$ just check                   # the fast gate: clippy, tests, corpus, site snippets
+$ scripts/install-hooks.sh     # the pre-commit hook
+$ cargo xtask check            # the fast gate
 ```
 
 On macOS some fast-gate tests fail (the emitted C++ leans on libstdc++);
@@ -136,58 +136,26 @@ Linux is the reference.
 
 ## Quickstart
 
-Build the Rust toolchain and run a program in the debug interpreter:
+The compiler is mid-migration (`handbook/design/next/migration.md`): the
+user-facing tools (`cpl`, the language server, lint, stress, the playground)
+were deleted with the old pipeline and are being rebuilt on the new one.
+Until then the dev binary runs a program:
 
 ```text
-$ cargo build -p cpl-cli
-$ printf '3\n1 4 6\n' | target/debug/cpl run web/content/landing/hero/optional.cp
+$ cargo build -p cpl-cases-bin --bin cpl-dev
+$ printf '3\n1 4 6\n' | target/debug/cpl-dev web/content/landing/hero/optional.cp
 6
-$ target/debug/cpl build web/content/landing/hero/optional.cp -o -    # the C++17 to submit
-$ target/debug/cpl run web/content/landing/hero/optional.cp --release  # run that C++, built with g++ -O2
-$ target/debug/cpl build web/content/landing/hero/optional.cp --checked # also build it with sanitizers
-$ target/debug/cpl --help                                   # check, fmt, lint, test, stress, lsp, ...
-```
-
-Compile a corpus
-port:
-
-```text
-$ target/debug/cpl build corpus/problems/aac4p2/port.cp -o - # the C++17 for one port
-```
-
-Install the VS Code extension (highlighting, snippets and the `cpl lsp`
-client):
-
-```text
-$ cd editors/vscode && npm install && npm run package
-$ code --install-extension cp-lang.vsix
-```
-
-Neovim, Emacs and Helix use the same server; their setups
-are in `editors/README.md`.
-
-Build the website (course, guides, reference and playground) as static
-files. The compiler runs in the browser as WebAssembly, so it needs no
-backend:
-
-```text
-$ rustup target add wasm32-unknown-unknown
-$ scripts/build-wasm.sh                                      # writes dist/wasm/
-$ pnpm install --frozen-lockfile && pnpm --filter cp-lang-web build   # writes web/out/
+$ target/debug/cpl-dev web/content/landing/hero/optional.cp --engine   # the fast engine
+$ target/debug/cpl-dev web/content/landing/hero/optional.cp --cpp      # through emitted C++
+$ cargo xtask cases core-05 std-seq                                     # conformance rows by prefix
 ```
 
 ## Status
 
-0.2.2 is a locked specification, and the Rust compiler (`crates/`) is
-its implementation; the playground and the VS Code extension run that
-same compiler. It checks, runs and builds the whole standard library and
-the sample library. `crates/cpl-cli/tests/corpus.rs` checks the corpus
-ports and the prototype's tests; the files it does not pass yet are listed
-there as `PENDING` or `NOT_BUILT`, and
-[`research/archive/frictions/friction-queue.md`](research/archive/frictions/friction-queue.md) says what each
-one waits on. The example above runs in the interpreter and as
-emitted C++.
-The docs site labels every snippet as either runnable or specification.
+The new pipeline (syntax, items, check, ownership, lower, link, optimize,
+then the interpreter, engine and C++ backends) is the only one. Where each
+conformance row stands is in `tests/status.tsv`; a row that got worse has a
+`tests/debt.toml` entry naming the step that repays it.
 
 ## Repository map
 
@@ -215,26 +183,16 @@ The docs site labels every snippet as either runnable or specification.
 
 ## Contributing
 
-Work goes straight to `main`; keep it green. There is no hosted CI, so
-the checks run on your machine. Turn on the pre-commit hook once per
-clone:
+Work goes straight to `main`. The loop, in `AGENTS.md`: `cargo xtask check`
+(the local fast gate, under a minute), commit (the hook takes seconds:
+public-history scan, rustfmt, `cargo xtask arch`), then `cargo xtask land`,
+which rebases on `origin/main` and pushes. Turn the hook on once per clone:
 
 ```text
-$ just hooks                          # git commit now runs scripts/check.sh --fast
+$ scripts/install-hooks.sh
 ```
 
-`scripts/check.sh --fast` takes under a minute on a warm build: it
-refuses staged `dist/` output and secrets, then runs clippy with warnings
-as errors, the workspace tests (with `cargo nextest` when it is
-installed), the library tests, `cpl fmt --check stdlib` and the friction
-lint (its rule tests, and no `wa_trap` hit in the ports). It leaves out
-the slow prototype fuzz test and the timing budget tests. Before pushing
-a change to the prototype, the WebAssembly build or the VS Code
-extension, run the slow suites too:
-
-```text
-$ scripts/check.sh --full             # adds the prover fuzzer, the budget tests, the wasm smoke test and the VS Code tests
-```
+Full suites run in CI, or locally in the background with `cargo xtask full`.
 
 ## License
 
