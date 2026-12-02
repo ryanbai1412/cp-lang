@@ -2,9 +2,11 @@
 //! (`cpl-next dump`, signals.md 4.3): `name`, then `<type args>` for an instance, then `#ctx2`
 //! or `#lent1` for a numbered copy.
 use crate::facade::{Entry, Session};
-use crate::{Diag, IrStage};
+use crate::{Diag, IrStage, Outcome};
+use cpl_next_base::log::Log;
 use cpl_next_decls::decls::Decls;
 use cpl_next_ir::ir::{Func, FuncKey};
+use cpl_next_ir::run::RunLog;
 use cpl_next_ir::show::{self, Names as _};
 use cpl_next_link::CTy;
 use cpl_next_ty::ty::{FnId, StructId, Ty};
@@ -154,3 +156,37 @@ impl show::Names for Named<'_> {
         (self.insts.get(i).cloned()).unwrap_or_else(|| format!("inst{i}"))
     }
 }
+
+impl crate::Compiled {
+    /// A run that trapped is a `run.trap` event under `run=debug@FN`, FN the fn it trapped in:
+    /// its code, line and message, and the calls it left, innermost first, each by the label
+    /// `dump` gives it and the line running in it (signals.md, automatic tracing).
+    pub(crate) fn trapped(&self, log: Option<RunLog>, out: Outcome) -> Outcome {
+        let (Some(l), Some(t)) = (log, &out.trap) else {
+            return out;
+        };
+        let label = |f: usize| {
+            let name = self.prog.insts.get(f).map(|g| &g.name);
+            l.labels.get(f).or(name).cloned().unwrap_or_default()
+        };
+        let inner = t.calls.first().map_or(String::new(), |&(f, _)| label(f));
+        let at = |&(f, o): &(usize, u32)| format!("{}:{}", label(f), self.line(o));
+        let stack: Vec<String> = t.calls.iter().take(TRAP_FRAMES).map(at).collect();
+        let log = Log::to(&*l.sink).at(&inner);
+        cpl_next_base::ev!(
+            log,
+            Run,
+            Debug,
+            "trap",
+            code = t.code(),
+            line = self.line(t.origin),
+            msg = &t.msg,
+            stack = stack.join(" <- "),
+            depth = t.calls.len()
+        );
+        out
+    }
+}
+
+/// How many of a trap's calls its event lists; `depth` gives how many there were.
+const TRAP_FRAMES: usize = 32;

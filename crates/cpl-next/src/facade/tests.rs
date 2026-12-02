@@ -252,3 +252,25 @@ best.push(n * 2)\n    let s = best[0] + 1\n    s\nprint(go(2), q.len)\n";
         ]
     );
 }
+
+/// A logged run that traps says where, as one `run.trap` event with the calls it left,
+/// innermost first, each at its line (signals.md, automatic tracing).
+#[test]
+fn a_logged_trap_names_its_calls() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_next_base::log::Topic::Run));
+    let src = "fn at(xs: List<Int>, i: Int) -> Int:\n    xs[i]\nfn go(xs: List<Int>) -> Int:\n    \
+at(xs, 5) + 1\nprint(go([1, 2]))\n";
+    let s = Session::open(Snapshot::new(World::Closed).with_file("p.cp", src));
+    let Ok(p) = s.program("p.cp", &Entry::Program) else {
+        panic!("builds")
+    };
+    let mut input = p.0.input("");
+    input.log = Some(cpl_next_ir::run::RunLog::to(keep.clone()));
+    assert!(p.run_on(input).trap.is_some());
+    let k = keep.0.lock().unwrap();
+    let traps: Vec<&String> = k.0.iter().filter(|l| l.contains(" trap ")).collect();
+    assert_eq!(traps.len(), 1, "{:?}", k.0);
+    let t = traps[0];
+    assert!(t.contains("line=2") && t.contains("depth="), "{t}");
+    assert!(t.contains("go:4"), "{t}");
+}

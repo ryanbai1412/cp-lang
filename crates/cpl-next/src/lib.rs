@@ -1574,7 +1574,8 @@ impl Compiled {
 
     /// Runs `input` on the engine, on the calling thread.
     pub fn run_on(&self, input: RunInput) -> Outcome {
-        cpl_next_engine::run(&self.prog, &self.opt, input)
+        let log = input.log.clone();
+        self.trapped(log, cpl_next_engine::run(&self.prog, &self.opt, input))
     }
 
     /// A run that reads `from` as the program reads and writes `to` as it flushes, under the

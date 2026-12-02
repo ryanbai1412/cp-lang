@@ -60,6 +60,10 @@ each call of fn NAME on the engine, each nested in the call that made it. Fns ar
 `dump` labels them (`push<Int>`, `f#ctx0`), so `@push*` matches every instance; `run=trace` alone
 traces every call, std's included (cap it with `--log-limit`). Inlined fns no longer appear.
 
+**Where a run trapped.** `--log run=debug` (or `run=debug@FN`, FN the fn it trapped in) prints
+one `run.trap` event: `code`, `line`, `msg`, and `stack`, the calls it left innermost first as
+`LABEL:LINE`, with `depth` their count. Std frames are kept, unlike the stderr call stack.
+
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per
 instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME --diff` then shows how.
 
