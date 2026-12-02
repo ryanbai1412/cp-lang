@@ -58,6 +58,7 @@ fn records(root: &Path) -> Vec<Record> {
     }
     out.extend(events);
     out.extend(queries);
+    out.extend(causes(&read("crates/cpl-cases/src/triage.rs")));
     let cmd = read("crates/cpl-cases-bin/src/bin/cpl-next/cmd.rs");
     out.extend(stages(&cmd));
     out.extend(flags(&cmd));
@@ -156,6 +157,26 @@ fn query_names(file: &str, code: &str) -> Vec<Record> {
                 vec![
                     ("name", name.to_string()),
                     ("origin", format!("{file}:{}", i + 1)),
+                ],
+            ))
+        })
+        .collect()
+}
+
+/// Each triage cause (`cargo xtask cases --diff`), from its `id:` line in the registry.
+fn causes(code: &str) -> Vec<Record> {
+    let code = code.split("#[cfg(test)]").next().unwrap_or("");
+    (code.lines().enumerate())
+        .filter_map(|(i, l)| {
+            let id = l.trim().strip_prefix("id: \"")?.strip_suffix("\",")?;
+            Some((
+                "cause",
+                vec![
+                    ("id", id.to_string()),
+                    (
+                        "origin",
+                        format!("crates/cpl-cases/src/triage.rs:{}", i + 1),
+                    ),
                 ],
             ))
         })

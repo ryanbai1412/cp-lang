@@ -913,6 +913,8 @@ id = "signals.triage"
 step = "p1.7"
 tier = "commit"
 oracle = "xtask why and cases --diff against fixture status pairs with known causes"
+# Partly built: cause registry with fixture tests (crates/cpl-cases/src/triage.rs), `cases --diff
+# [--all]` and `--causes`. Not yet: `why CASE`, rerun alone, result cache, origin in rows.
 built = false
 
 [[check]]

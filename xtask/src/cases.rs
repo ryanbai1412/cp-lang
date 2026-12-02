@@ -1,4 +1,6 @@
 //! `cargo xtask cases [--changed] [--cxx] [--bless] [PART..]`: the hot loop's conformance run.
+//! `--diff [--all] [--limit N]` triages the last run's worse rows by cause instead, and
+//! `--causes` lists the causes (`cpl_cases::triage`).
 //! It builds `cpl-harness`, freezes a copy under `target/frozen/<build id>/` and runs the cases
 //! through that copy, so edits and rebuilds during the run never change what it judges; the
 //! runner refuses a binary whose build id is not the checkout's. Front end and engines only
@@ -6,6 +8,29 @@
 use std::path::{Path, PathBuf};
 
 pub fn main(root: &Path, args: &[String]) -> bool {
+    if args.iter().any(|a| a == "--diff" || a == "--causes") {
+        let sub = if args.iter().any(|a| a == "--causes") {
+            "causes"
+        } else {
+            "diff"
+        };
+        let mut cmd = vec![
+            "run",
+            "-q",
+            "-p",
+            "cpl-cases",
+            "--bin",
+            "cpl-cases",
+            "--",
+            sub,
+        ];
+        cmd.extend(
+            args.iter()
+                .map(String::as_str)
+                .filter(|a| !matches!(*a, "--diff" | "--causes")),
+        );
+        return crate::run(root, "cargo", &cmd);
+    }
     let build = [
         "build",
         "-q",

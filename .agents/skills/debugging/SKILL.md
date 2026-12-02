@@ -50,8 +50,13 @@ the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `boun
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per
 instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME --diff` then shows how.
 
-**Many rows regressed.** Group by diagnostic code and origin before reading single cases;
-rerun a suspicious row alone before calling it flaky.
+**Many rows regressed.** `cargo xtask cases --diff` groups the rows the last run got worse by
+cause, largest group first (`cpl-triage/1`: `cause`, `fix`, `rows`, `changes`, 3 `sample`
+rows); `--all` groups every failing row of `tests/status.tsv`. Rows no cause claims group by
+verdict and `code` with `cause` null. Read the biggest group's `fix` before single cases;
+rerun a suspicious row alone before calling it flaky. When you fix a failure class no cause
+names, add one to `crates/cpl-cases/src/triage.rs` with a fixture row it claims and one it
+leaves (`cargo xtask cases --causes` lists them).
 
 ## Topics and filters
 

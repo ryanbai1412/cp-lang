@@ -278,6 +278,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ("times.tsv", &times),
         ("status.tsv", &status::render(&got)),
         ("queue.txt", &queue),
+        ("id.txt", &identity(&cfg().root, cfg().cxx)),
     ] {
         std::fs::write(found.join(name), text).unwrap();
     }

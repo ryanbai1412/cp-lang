@@ -35,6 +35,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   cases [--changed] [--cxx] [--bless] [PART..]
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)
+  cases --diff [--all] [--limit N]     the last run's worse rows grouped by cause (--causes lists them)
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   bench-loop                           the warm loop: rebuild, crate tests, hook, into
                                        plan/next/loop.tsv (budgets 20/60/10 s)

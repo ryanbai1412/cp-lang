@@ -10,6 +10,7 @@ pub mod run;
 pub mod shard;
 pub mod status;
 pub mod std_rename;
+pub mod triage;
 
 use std::path::{Path, PathBuf};
 

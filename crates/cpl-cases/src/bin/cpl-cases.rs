@@ -3,6 +3,8 @@
 //! cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
+//! cpl-cases diff [--all] [--limit N]
+//! cpl-cases causes
 //! cpl-cases front FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
@@ -14,6 +16,10 @@
 //! it records their counts in `tests/instances.tsv` instead (check counter.instances). `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
+//! `diff` groups by cause (`cpl_cases::triage`) the rows the last run (`target/cpl-next/`, or
+//! `only/` when newer) got worse than `tests/status.tsv`, or with `--all` every failing row of
+//! `tests/status.tsv`, as `cpl-triage/1` JSON lines; it exits 1 when there is a row. `causes`
+//! lists the causes.
 //! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
 //! and max over all their cases and the slowest five (check bench.corpus-front).
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
@@ -33,6 +39,13 @@ fn main() -> ExitCode {
             Some(base) => worse(&base),
             None => usage("worse needs the BASE commit"),
         };
+    }
+    if std::env::args().nth(1).as_deref() == Some("diff") {
+        return diff(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("causes") {
+        print!("{}", cpl_cases::triage::listed());
+        return ExitCode::SUCCESS;
     }
     if std::env::args().nth(1).as_deref() == Some("front") {
         return front(std::env::args().skip(2).collect());
@@ -82,6 +95,55 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// `diff [--all] [--limit N]`: the rows to triage, grouped by cause.
+fn diff(args: Vec<String>) -> ExitCode {
+    use cpl_cases::{status, triage};
+    let all = args.iter().any(|a| a == "--all");
+    let limit = match args.iter().position(|a| a == "--limit") {
+        Some(i) => match args.get(i + 1).and_then(|n| n.parse().ok()) {
+            Some(n) => n,
+            None => return usage("--limit needs a number"),
+        },
+        None => 20,
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let listed = status::read(&root.join("tests/status.tsv"));
+    let run = ["target/cpl-next", "target/cpl-next/only"]
+        .map(|d| root.join(d))
+        .into_iter()
+        .filter_map(|d| Some((d.join("status.tsv").metadata().ok()?.modified().ok()?, d)))
+        .max();
+    let (got, from) = match (all, run) {
+        (true, _) => (listed.clone(), "tests/status.tsv".to_string()),
+        (false, Some((_, d))) => {
+            let id = std::fs::read_to_string(d.join("id.txt")).unwrap_or_default();
+            (status::read(&d.join("status.tsv")), id.trim().to_string())
+        }
+        (false, None) => {
+            return usage("no run to diff: run `cargo xtask cases` first, or pass --all")
+        }
+    };
+    let changed = (got.iter()).filter_map(|(key, now)| {
+        let was = listed.get(key);
+        let worse = match all {
+            true => now.verdict != "pass",
+            false => status::compare(was, now) == status::Change::Worse,
+        };
+        worse.then(|| triage::Changed {
+            key,
+            was: was.filter(|_| !all),
+            now,
+        })
+    });
+    let groups = triage::groups(changed);
+    println!("{{\"schema\":\"cpl-id/1\",\"run\":{:?}}}", from);
+    print!("{}", triage::render(&groups, limit, !all));
+    match groups.is_empty() {
+        true => ExitCode::SUCCESS,
+        false => ExitCode::FAILURE,
     }
 }
 
@@ -208,7 +270,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes");
     ExitCode::from(2)
 }
 
