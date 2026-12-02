@@ -246,14 +246,15 @@ pub struct Mat<T: Clone>:
     /// traps: never
     /// example: `Mat<Int>.from_rows([[1, 2], [3, 4]]).sum() == 10`
     /// example: `domain V = 0..2; Mat([V, V] (i, j) => Some(Int(i) + Int(j)), over: Semiring(max, +)).sum() == Some(2)`
-    pub fn sum(self) -> lends T where T: Zero:
-        if T: Add:
-            if ring == None:
-                var s = T.zero
-                for x in cells: s = s + x
-                return s
+    pub fn sum(self) -> T:
+        if ring == None:
+            if T: Zero:
+                if T: Add:
+                    var s = T.zero
+                    for x in cells: s = s + x
+                    return s
         let r = ring!
-        var s = r.zero
+        var s = r.zero.clone()
         for x in self.data: s = r.plus(s, x)
         s
 
