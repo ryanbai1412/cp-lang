@@ -4,10 +4,10 @@
 use std.algebra.{Op, Monoid}
 struct Tree<T>(m: Monoid<T>):
     t: List<T>
-    pub fn new<M: Op<E>, E>(op: M, a: ?List<E> = None) -> Tree<M.Fold>:
+    pub fn new<M: Op<E>, E: Clone>(op: M, a: ?List<E> = None) -> lends(op) Tree<M.Fold>:
         let m = op.folds()
-        if let xs = a: return Tree<M.Fold>(m, [op.lift(x) for x in xs])
-        Tree<M.Fold>(m, [m.id])
+        if let xs = a: return Tree<M.Fold>(m, [op.lift(x.clone()) for x in xs])
+        Tree<M.Fold>(m, List<M.Fold>())
     @get pub fn all(self) -> T = t.fold(m)
 struct B<D, T>(t: List<T>):
     fn new<M: Op<E>, E>(m: M, a: ?List<E> = None) -> B<D, M.Fold> = B<D, M.Fold>([])

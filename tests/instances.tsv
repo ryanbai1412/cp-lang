@@ -1061,7 +1061,7 @@ core-08/a-type-name-answers-its-static-trait-fns.cp	34	1	34
 core-08/a-value-parameter-takes-its-ints-getters.cp	34	1	34
 core-08/a-variant-named-like-a-trait-does-not-hide-it.cp	36	3	36
 core-08/alias-bound-names-its-traits-assoc-type.cp	34	2	34
-core-08/alias-where-binds-its-parameter-from-the-arc.cp	52	3	52
+core-08/alias-where-binds-its-parameter-from-the-arc.cp	47	3	47
 core-08/an-alias-answers-its-types-static-fns.cp	33	1	33
 core-08/an-impl-for-a-struct-assumes-its-bounds.cp	44	3	44
 core-08/an-impl-restating-its-structs-bound-keeps-one.cp	43	3	43
@@ -1176,7 +1176,7 @@ core-08/row-without.cp	29	1	29
 core-08/same-module-receivers-of-other-arity-overload.cp	31	2	31
 core-08/self-default-getter-met-by-its-type.cp	33	2	33
 core-08/seq-supertraits-come-from-std.cp	49	3	49
-core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	62	3	62
+core-08/static-ctor-at-a-generic-bound-takes-the-monoid-impl.cp	56	3	56
 core-08/static-fn-default-param.cp	27	1	27
 core-08/static-fn-explicit-args.cp	31	1	31
 core-08/struct-bound-met-where-built.cp	34	2	34

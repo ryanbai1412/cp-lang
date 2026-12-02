@@ -2,7 +2,7 @@
 // rule: 08.2.3
 // A fn value given to a trait's fn called through a bound reaches the impl's fn, and a closure
 // the impl stores in its result keeps the fn values it was built over.
-struct Act<T>(f: T -> T, m: Monoid<T>)
+struct Act<T>(f: T -> lends T, m: Monoid<T>)
 trait Mk<T>:
     fn mk(self, var over: Monoid<T>, twice: Bool) -> Act<T>
     fn run(self, g: T -> T, x: T) -> T = g(x)
