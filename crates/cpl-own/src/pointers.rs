@@ -2,16 +2,14 @@
 //! through a lent slot under a parameter is the caller's place (R05.5.3): where ownership
 //! holds a binding as a view of a parameter, the binding is a pointer to that place, not a
 //! copy of it, so a view cut from it stays valid after the call returns.
-use crate::inst::Bound;
-use crate::Root;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_ir::prog::{CTy, Program};
 use std::collections::BTreeSet;
 
 /// Turns each instance whose result is always read through a lent slot under a parameter
-/// into one that returns the pointer, and each binding ownership holds as a view of a
-/// parameter, set once from such a read, into a pointer read through.
-pub(crate) fn keep(p: &mut Program, binds: &[Bound]) {
+/// into one that returns the pointer, and each binding that views only the parameters,
+/// set once from such a read, into a pointer read through.
+pub(crate) fn keep(p: &mut Program) {
     let lending: BTreeSet<usize> = (0..p.insts.len()).filter(|&i| returns_lent(p, i)).collect();
     for &i in &lending {
         let f = &mut p.insts[i];
@@ -25,7 +23,7 @@ pub(crate) fn keep(p: &mut Program, binds: &[Bound]) {
         });
     }
     for i in 0..p.insts.len() {
-        let views = views(p, i, binds, &lending);
+        let views = views(p, i, &lending);
         let f = &mut p.insts[i];
         for &l in &views {
             f.locals[l] = CTy::Lent(Box::new(f.locals[l].clone()));
@@ -83,12 +81,27 @@ fn each_return(b: &mut [Stmt<CTy>], f: &mut impl FnMut(&mut Expr<CTy>)) {
 
 /// The locals of instance `i` that become pointers: set once, from a read through a lent
 /// slot under a parameter or from a call that returns one, never written or lent after,
-/// and held by ownership as lending only the parameters.
-fn views(p: &Program, i: usize, binds: &[Bound], lending: &BTreeSet<usize>) -> BTreeSet<usize> {
+/// and built only from the parameters' places (or plain values).
+fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeSet<usize> {
     let f = &p.insts[i];
     let params = params(p, i);
     let mut lets: Vec<(usize, bool)> = Vec::new();
+    let mut shaped: BTreeSet<usize> = BTreeSet::new();
     let mut touched = BTreeSet::new();
+    let from = |xs: &[Arg<CTy>]| {
+        let place = |a: &Arg<CTy>| match a {
+            Arg::Lend(q) | Arg::View(q) => Some(q.clone()),
+            Arg::Value(Expr {
+                kind: EK::Copy(q) | EK::Pass(q, ..),
+                ..
+            }) => Some(q.clone()),
+            Arg::Value(_) => None,
+        };
+        let roots: Vec<Option<usize>> = xs.iter().filter_map(place).map(|q| q.local()).collect();
+        let param = |r: &Option<usize>| r.is_some_and(|r| params.contains(&r));
+        let fine = |r: &Option<usize>| param(r) || r.is_some_and(|r| p.plain(&f.locals[r]));
+        roots.iter().any(param) && roots.iter().all(fine)
+    };
     scan(&f.body, &mut |s| match s {
         Stmt::Let(l, e) => {
             let lent = match &e.kind {
@@ -96,6 +109,13 @@ fn views(p: &Program, i: usize, binds: &[Bound], lending: &BTreeSet<usize>) -> B
                 EK::Call(Target::Inst(j), ..) => lending.contains(j),
                 _ => false,
             };
+            // What the binding can lend: a read through a parameter, or a call's result,
+            // which lends only what the call was given (R8).
+            let from_params =
+                matches!(&e.kind, EK::Copy(_)) || matches!(&e.kind, EK::Call(_, xs, _) if from(xs));
+            if from_params {
+                shaped.insert(*l);
+            }
             lets.push((*l, lent));
         }
         Stmt::Assign(q, _) | Stmt::LendOut(q) => touched.extend(q.local()),
@@ -115,16 +135,6 @@ fn views(p: &Program, i: usize, binds: &[Bound], lending: &BTreeSet<usize>) -> B
         }
         _ => {}
     });
-    let held = |l: usize| {
-        binds.iter().any(|b| {
-            b.inst == i
-                && b.local == Root::Local(l)
-                && !b.lent.is_empty()
-                && b.lent
-                    .iter()
-                    .all(|q| matches!(q.root, Root::Local(r) if params.contains(&r)))
-        })
-    };
     let mut out = BTreeSet::new();
     for &(l, lent) in &lets {
         let once = lets.iter().filter(|(x, _)| *x == l).count() == 1;
@@ -134,7 +144,7 @@ fn views(p: &Program, i: usize, binds: &[Bound], lending: &BTreeSet<usize>) -> B
             && !touched.contains(&l)
             && !p.plain(t)
             && !matches!(t, CTy::Lent(_))
-            && held(l)
+            && shaped.contains(&l)
         {
             out.insert(l);
         }

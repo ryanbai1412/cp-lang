@@ -18,7 +18,7 @@ pub fn after(d: &dyn Cx, p: &mut Program) -> Owned {
     let rows = p.global_rows.clone();
     let owned = run(d, p, &rows);
     if p.errors.is_empty() && owned.errors.is_empty() {
-        crate::pointers::keep(p, &owned.binds);
+        crate::pointers::keep(p);
     }
     crate::settle(p);
     let raw = instances(&p.insts, Stage::Raw, p.globals.len());
