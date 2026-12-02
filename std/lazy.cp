@@ -1433,16 +1433,16 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
 
     // Each element of `u` in order, with the whole tag it carries once every pending tag is pushed
     // down; `tags` stays empty without `act:`.
-    fn emit_raw(self, u: Int, f: ?F, flip: Bool, mut xs: List<E>, mut tags: List<?F>):
+    fn emit_raw(self, u: Int, f: ?F, flip: Bool, mut xs: List<E>, mut tags: List<?F>) where E: Clone:
         if u == 0: return
         let r = flip != rev[u]
-        var g = f
+        var g = f.clone()
         if let a = act:
-            g = after(a, f, tag[u])
+            g = after(a, f.clone(), tag[u].clone())
         let (first, second) = if r: (rc[u], lc[u]) else: (lc[u], rc[u])
         self.emit_raw(first, g, r, mut xs, mut tags)
-        xs.push(val[u - 1])
-        if let a = act: tags.push(after(a, f, own[u]))
+        xs.push(val[u - 1].clone())
+        if let a = act: tags.push(after(a, f.clone(), own[u].clone()))
         self.emit_raw(second, g, r, mut xs, mut tags)
 
     // The fold of node `u`'s own element under its own tag.
