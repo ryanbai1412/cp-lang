@@ -597,6 +597,7 @@ core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	38	2	38
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	42	2	42
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	29	1	29
 core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	60	3	60
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	40	2	40
 core-05/a-main-file-top-level-var-is-allowed.cp	28	1	28
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	42	3	42
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	40	2	40
@@ -2506,9 +2507,11 @@ std-seq/chain-head-runs-once.cp	87	3	87
 std-seq/chunks-on-generic-indexed.cp	65	2	65
 std-seq/chunks-uneven-and-empty.cp	65	2	65
 std-seq/collect-1.cp	45	2	45
+std-seq/compose-empty.cp	49	2	49
 std-seq/count-1.cp	38	2	38
 std-seq/count-in-wrong-way-traps-checked.cp	132	10	132
 std-seq/count-on-bools-counts-every-element.cp	51	3	51
+std-seq/cycle-on-list-literal.cp	48	2	48
 std-seq/deduped-edges.cp	45	3	45
 std-seq/drop-past-len-is-empty.cp	53	2	53
 std-seq/drop_while-1.cp	44	2	44

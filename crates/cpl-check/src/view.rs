@@ -74,7 +74,23 @@ impl Infer<'_> {
     pub(super) fn formal_arg(&mut self, a: &CallArg, formal: &Formal<'_>) -> TArg {
         match (&formal.indexed, formal.mutable) {
             (Some((want, array)), false) => self.indexed_arg(a, want, &formal.ty, *array),
+            (None, false) if !formal.owned => self.read_arg(a, &formal.ty),
             (Some(_), true) | (None, _) => self.arg(a, &formal.ty, formal.mutable),
+        }
+    }
+
+    /// The written argument `a` to a read-only parameter `want`: by the lending `@coerce` fn
+    /// when there is one, so a list read as `[V]V` is lent, not moved (R05.3.1).
+    fn read_arg(&mut self, a: &CallArg, want: &Ty) -> TArg {
+        match &a.value {
+            ArgValue::Written(x) if !matches!(x, next::Expr::Mut(_)) => {
+                let v = self.expr(x, Some(want));
+                let v = self.lift_item(v, want);
+                TArg::Value(self.coerce_read(v, want))
+            }
+            ArgValue::Written(_) | ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => {
+                self.arg(a, want, false)
+            }
         }
     }
 
@@ -100,7 +116,7 @@ impl Infer<'_> {
             ArgValue::Checked(_) | ArgValue::Punned | ArgValue::Missing => None,
         };
         let Some(x) = written else {
-            let v = self.arg(a, want, false);
+            let v = self.read_arg(a, want);
             self.unify(t, want);
             return v;
         };

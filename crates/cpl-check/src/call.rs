@@ -394,7 +394,7 @@ impl Infer<'_> {
                         let st = sub.ty(&st);
                         let st = self.fresh_sets(&st);
                         let e = self.arg_expr(a, Some(&st));
-                        let e = self.coerce(e, &st);
+                        let e = self.coerce_recv(d, e, &st, false);
                         let recv = self.recv_arg(d, e, span);
                         self.call_fn(f, Some(recv), &args[1..], span, want)
                     }
@@ -758,6 +758,7 @@ impl Infer<'_> {
                         written: sig.get(k).and_then(|s| s.1.clone()),
                         ty,
                         mutable,
+                        owned: false,
                         grows: false,
                         indexed: None,
                         named_only: false,
@@ -796,6 +797,8 @@ pub(super) struct Formal<'d> {
     pub written: Option<next::Type>,
     pub ty: Ty,
     pub mutable: bool,
+    /// A `var` parameter, which takes ownership of its argument.
+    pub owned: bool,
     /// Written `List<T>` or `Str`: a lent view does not fill it (R07.4.17).
     pub grows: bool,
     /// A read-only `[K]T` as the call has it; true when the callee reads it as the array.
@@ -1526,6 +1529,7 @@ impl Infer<'_> {
                 written: p.written.clone(),
                 ty: sub.ty(&p.ty),
                 mutable: p.mutable,
+                owned: p.owned,
                 grows: self.grows(&p.ty),
                 indexed: p.indexed.as_ref().map(|t| (sub.ty(t), arrays[k])),
                 named_only: p.named_only,

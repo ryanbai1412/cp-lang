@@ -3167,6 +3167,10 @@ core-05/a-let-lists-element-cannot-be-assigned.cp	check	next	pass	E0401: `xs` is
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-let-lists-element-has-no-cell-to-write.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-library-module-top-level-var-rejects.cp	check	next	pass	E0611: a top-level `var` is allowed only in the program's main file; make it a `let`, or pass the state to the fns that change it
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	check	next	pass	
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	canonical	pass	
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	engine	pass	
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	interp	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	check	next	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	canonical	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	engine	pass	
@@ -16059,7 +16063,10 @@ std-seq/collect-1.cp	run	canonical	pass
 std-seq/collect-1.cp	run	cpp	pass	
 std-seq/collect-1.cp	run	engine	pass	
 std-seq/collect-1.cp	run	interp	pass	
-std-seq/compose-empty.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/compose-empty.cp	check	next	pass	
+std-seq/compose-empty.cp	run	canonical	pass	
+std-seq/compose-empty.cp	run	engine	pass	
+std-seq/compose-empty.cp	run	interp	pass	
 std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:5:63: E0305: `Compressed<C, Int>` is not indexed: it has no `Indexed` impl
 std-seq/compressed-slice-empty.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 std-seq/compressed-try-index-of-missing.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
@@ -16078,7 +16085,10 @@ std-seq/count-on-bools-counts-every-element.cp	run	engine	pass
 std-seq/count-on-bools-counts-every-element.cp	run	interp	pass	
 std-seq/covering-end-not-a-cut-traps.cp	check	next	unbuilt	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/covering-matches-brute.cp	check	next	unbuilt	check: program:6:29: E0606: `List<Int>` does not implement `Seq`
-std-seq/cycle-on-list-literal.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/cycle-on-list-literal.cp	check	next	pass	
+std-seq/cycle-on-list-literal.cp	run	canonical	pass	
+std-seq/cycle-on-list-literal.cp	run	engine	pass	
+std-seq/cycle-on-list-literal.cp	run	interp	pass	
 std-seq/dedup-first-some-tally-group.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-seq/deduped-edges.cp	check	next	pass	
 std-seq/deduped-edges.cp	run	canonical	pass	
@@ -16363,7 +16373,7 @@ std-seq/partition-empty-and-all-kept.cp	run	engine	pass
 std-seq/partition-empty-and-all-kept.cp	run	interp	pass	
 std-seq/perm-cycles-fixed-points.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/perm-cycles-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/perm-inverse-list-domain.cp	check	next	wrong-reject	own: program:5:64: E0608: `p` is used here after it was moved
+std-seq/perm-inverse-list-domain.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/perm-is-a-struct-not-every-array.cp	check	next	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	canonical	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	engine	pass	
