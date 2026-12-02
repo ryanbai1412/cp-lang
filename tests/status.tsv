@@ -13088,7 +13088,7 @@ std-graph/dag-fold-single-vertex.cp	run	canonical	pass
 std-graph/dag-fold-single-vertex.cp	run	engine	pass	
 std-graph/dag-fold-single-vertex.cp	run	interp	pass	
 std-graph/dfs-from-nothing-is-empty.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-graph/dfs-shared-seen-is-not-copied.cp	check	next	unbuilt	check: program:5:25: E0203: `V` has no member `idx`
+std-graph/dfs-shared-seen-is-not-copied.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/dfs-shares-seen.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-graph/dial-source-and-unreachable.cp	check	next	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
