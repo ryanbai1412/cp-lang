@@ -24,7 +24,8 @@ pub enum V {
     U64(u64),
     I128(i128),
     F64(f64),
-    Agg(Vec<V>),
+    /// A struct's fields, shared until one is written, as storage is.
+    Agg(Rc<Vec<V>>),
     /// Storage is shared until written, so a copy costs nothing until then.
     Raw(Rc<Vec<V>>),
     Clo(usize, Vec<V>),
@@ -206,7 +207,8 @@ impl<'a> Machine<'a> {
             Place::Global(i) => &mut self.globals[*i],
             Place::Named(c) => match *c {},
             Place::Field(b, i) => match self.place(fp, b)? {
-                V::Agg(fs) | V::Clo(_, fs) => &mut fs[*i],
+                V::Agg(fs) => &mut Rc::make_mut(fs)[*i],
+                V::Clo(_, fs) => &mut fs[*i],
                 _ => return broken("field of a value of another kind"),
             },
             // A lent slot holds its source's shared storage, so reading through it is the slot.
@@ -476,7 +478,7 @@ impl<'a> Machine<'a> {
                 for x in xs {
                     fs.push(self.expr(x, fp)?);
                 }
-                V::Agg(fs)
+                V::Agg(Rc::new(fs))
             }
             EK::MakeClosure(xs) => {
                 let mut fs = Vec::with_capacity(xs.len());
@@ -529,8 +531,15 @@ impl<'a> Machine<'a> {
     }
     fn intr(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize, ty: &CTy) -> R<V> {
         if ops::on_scalars(op) {
-            let xs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
-            let Some(v) = model::scalar(op, &xs) else {
+            // Every scalar operation takes at most three operands: no allocation per operation.
+            let mut xs: [V; 3] = Default::default();
+            let Some(held) = xs.get_mut(..args.len()) else {
+                return broken("a scalar operation with more than three operands");
+            };
+            for (x, a) in held.iter_mut().zip(args) {
+                *x = self.arg(a, fp)?;
+            }
+            let Some(v) = model::scalar(op, &xs[..args.len()]) else {
                 return broken("operands of kinds the operation does not take");
             };
             return v.map_err(|t| model::fault(t).into());
