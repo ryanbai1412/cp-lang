@@ -8,12 +8,15 @@ use crate::front::items::Source;
 use crate::{compile, Diag};
 use cpl_next_base::build::{Build, Checks, Entry, Judge};
 use cpl_next_base::ids::FileId;
+use cpl_next_base::log::Topic;
 use cpl_next_db::db::{Db, DbError, Query};
 
 pub use crate::front::set_std;
 mod const_queries;
+mod lowered;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};
 pub(crate) use const_queries::{MarkedRunTop, RunTop};
+pub use lowered::*;
 use std::sync::Arc;
 
 /// What a build is of: the root file, and each setting that changes the program built from it.
@@ -56,6 +59,7 @@ impl Query for Linked {
     type Key = BuildKey;
     type Value = Built;
     const NAME: &'static str = "program";
+    const STAGE: Topic = Topic::Link;
     fn compute(db: &Db, job: &BuildKey) -> Result<Built, DbError> {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
@@ -90,6 +94,7 @@ impl Query for Top {
     type Key = (FileId, Build);
     type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "top";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = crate::front::load(db, root);
@@ -117,6 +122,7 @@ impl Query for Tops {
     type Key = (FileId, Build);
     type Value = Arc<[(cpl_next_ty::ty::TopValueId, crate::check::Local)]>;
     const NAME: &'static str = "tops";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = db.get::<Top>(&(root.clone(), build.clone()))?;
         Ok((top.0.typed.locals.iter())
@@ -141,6 +147,7 @@ impl Query for Ret {
     type Key = (Scope, Build, cpl_next_ty::ty::FnId);
     type Value = Option<cpl_next_ty::ty::Ty>;
     const NAME: &'static str = "ret";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
         let (d, loaded) = match scope {
             Scope::Program(root) => (db.get::<Declared>(root)?.0, crate::front::load(db, root)),
@@ -173,6 +180,7 @@ impl Query for PerInstance {
     type Key = (Scope, Build, cpl_next_ty::ty::FnId);
     type Value = bool;
     const NAME: &'static str = "per_instance";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         let loaded = loaded(db, scope);
@@ -194,6 +202,7 @@ impl Query for Body {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<Shared<crate::check::BodyAnswer>>;
     const NAME: &'static str = "body";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         let a = fresh_inside(db, scope, build, *tops, |c| c.finish_body(*f))?;
         Ok(a.map(|a| Shared(Arc::new(a))))
@@ -207,6 +216,7 @@ impl Query for Uses {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<Shared<crate::check::Uses>>;
     const NAME: &'static str = "uses";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         // The `body` answer at the same `tops`, so a body is checked once for both.
         let build = build.clone();
@@ -228,6 +238,7 @@ impl Query for Requires {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Shared<crate::check::Inherited>;
     const NAME: &'static str = "requires";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
         let Some(uses) = db.get::<Uses>(key)? else {
             return Ok(Shared(Arc::default()));
@@ -250,6 +261,7 @@ impl Query for RetCycle {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "ret_cycle";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         let uses =
             |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
@@ -265,6 +277,7 @@ impl Query for Growing {
     type Value =
         Shared<std::collections::BTreeMap<cpl_next_ty::ty::FnId, Vec<cpl_next_decls::diag::Msg>>>;
     const NAME: &'static str = "growing";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
         let uses =
             |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
@@ -295,6 +308,7 @@ impl Query for ItemLends {
     type Key = (Scope, Build, bool);
     type Value = Shared<ItemLendsOf>;
     const NAME: &'static str = "item_lends";
+    const STAGE: Topic = Topic::Own;
     fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
         use cpl_next_ir::ir::FuncKey;
         let d = declared(db, scope)?;
@@ -371,6 +385,7 @@ impl Query for Expansive {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Vec<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "expansive";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
         let all = db.get::<Growing>(&(scope.clone(), build.clone(), *tops))?;
         Ok(all.0.get(f).cloned().unwrap_or_default())
@@ -390,6 +405,7 @@ impl Query for Instance {
     );
     type Value = Shared<crate::check::InstanceAnswer>;
     const NAME: &'static str = "instance";
+    const STAGE: Topic = Topic::Check;
     fn compute(
         db: &Db,
         (scope, build, tops, k, targs): &Self::Key,
@@ -411,6 +427,7 @@ impl Query for Lends {
     type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
     type Value = Option<crate::own::LendSig>;
     const NAME: &'static str = "lends";
+    const STAGE: Topic = Topic::Own;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(marked(db, key)?.and_then(|(_, mut sigs)| sigs.remove(&key.3)))
     }
@@ -452,227 +469,6 @@ fn marked(
     };
     let sigs = crate::lend_marks(&*d, &mut group, &mut globals, &mutable, &lends);
     Ok(Some((group, sigs)))
-}
-
-/// `lowered(scope, build, tops, f)`: fn `f`'s body lowered from its own `body` answer alone, as
-/// generic IR not marked yet: its fn, the lambdas it makes and lowering's errors (structure.md
-/// S3: lower is a fn of one answer).
-pub struct Lowered;
-impl Query for Lowered {
-    type Key = (Scope, Build, bool, cpl_next_ty::ty::FnId);
-    type Value = Option<Shared<crate::lower::Lowered>>;
-    const NAME: &'static str = "lowered";
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
-        let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), *tops, *f))? else {
-            return Ok(None);
-        };
-        let a = a.0;
-        let key = cpl_next_ir::ir::FuncKey::Decl(*f);
-        let lambdas = a.lambdas.iter().cloned().collect();
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
-            crate::lower::lower_copy(v, key, *f, &a.typed)
-        })?;
-        Ok(Some(Shared(Arc::new(low))))
-    }
-}
-
-/// `lowered_instance(..)`: the copy an `instance` answer made, lowered from that answer alone;
-/// `None` where it made none (another call made the copy first, or it grows).
-pub struct LoweredInstance;
-impl Query for LoweredInstance {
-    type Key = <Instance as Query>::Key;
-    type Value = Option<Shared<crate::lower::Lowered>>;
-    const NAME: &'static str = "lowered_instance";
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let a = db.get::<Instance>(key)?.0;
-        let (scope, build, tops, k, _) = key;
-        let d = declared(db, scope)?;
-        let (Some(c), Some(tf), Some(g)) = (a.copy, &a.typed, k.fn_id(&*d)) else {
-            return Ok(None);
-        };
-        let lambdas = a.lambdas.iter().cloned().collect();
-        let k = cpl_next_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
-            crate::lower::lower_copy(v, k, g, tf)
-        })?;
-        Ok(Some(Shared(Arc::new(low))))
-    }
-}
-
-/// `lowered_const(scope, c)`: library const `c`'s initializer lowered from its `const_value`
-/// answer alone, to run before main into the const's global.
-pub struct LoweredConst;
-impl Query for LoweredConst {
-    type Key = (Scope, Build, cpl_next_base::ids::ItemNo);
-    type Value = Option<Shared<crate::lower::Lowered>>;
-    const NAME: &'static str = "lowered_const";
-    fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
-        let Some(a) = db.get::<ConstValue>(&(scope.clone(), build.clone(), *c))? else {
-            return Ok(None);
-        };
-        let a = a.0;
-        let build = build.clone();
-        // A library const is checked alone, reading no top-level value (`const_value`).
-        let low = lower_in(db, scope, &build, false, &a.lambdas, |v| {
-            crate::lower::lower_const(v, *c, &a.row, &a.typed)
-        })?;
-        Ok(Some(Shared(Arc::new(low))))
-    }
-}
-
-/// The globals a check of `scope` reads, by global: each top-level value as `global` answers
-/// it where the check reads the top level (`tops`), else as written, its type not known.
-fn read_globals(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    tops: bool,
-) -> Result<Vec<crate::check::Local>, DbError> {
-    let d = declared(db, scope)?;
-    let program = cpl_next_decls::views::TopLevel::top_values(&*d, d.program);
-    let mut out = Vec::new();
-    for t in program {
-        let read = match (scope, tops) {
-            (Scope::Program(root), true) => {
-                db.get::<Global>(&(root.clone(), build.clone(), t.id))?
-            }
-            _ => None,
-        };
-        out.push(read.unwrap_or_else(|| crate::check::top_global(&d.syms, t)));
-    }
-    Ok(out)
-}
-
-/// What `lower` makes of one answer of `scope`: lowered against the globals as that answer read
-/// them (`tops`) and the lambdas it checked.
-fn lower_in(
-    db: &Db,
-    scope: &Scope,
-    build: &Build,
-    tops: bool,
-    lambdas: &std::collections::HashMap<cpl_next_ty::ty::LambdaId, crate::check::LambdaInfo>,
-    lower: impl FnOnce(&crate::lower::ItemIn) -> crate::lower::Lowered,
-) -> Result<crate::lower::Lowered, DbError> {
-    let globals = &read_globals(db, scope, build, tops)?[..];
-    let d = declared(db, scope)?;
-    let loaded = loaded(db, scope);
-    let tys: Vec<cpl_next_ty::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
-    let checked = |g| crate::check::has_body(&*d, g);
-    let v = crate::lower::ItemIn {
-        items: &*d,
-        facts: &*d,
-        lines: &loaded,
-        globals: &tys,
-        rows: globals,
-        checked: &checked,
-        lambdas,
-        checks: build.checks,
-    };
-    Ok(lower(&v))
-}
-
-/// `lowered_top(root, build)`: the program's top level lowered, unmarked.
-pub struct LoweredTop;
-impl Query for LoweredTop {
-    type Key = (FileId, Build);
-    type Value = Shared<crate::lower::Lowered>;
-    const NAME: &'static str = "lowered_top";
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
-        let d = db.get::<Declared>(root)?.0;
-        let loaded = crate::front::load(db, root);
-        let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
-        let keyed = DbKeyed::program(db, root, build);
-        let values = keyed.values();
-        Ok(Shared(Arc::new(crate::lower::lower(
-            &*d,
-            &t,
-            build.checks,
-            &values,
-            &loaded,
-        ))))
-    }
-}
-
-/// The program's top level lowered and marked lent where it lends ([`crate::mark_top`]).
-fn marked_top(db: &Db, root: &FileId, build: &Build) -> Result<crate::lower::Lowered, DbError> {
-    let d = db.get::<Declared>(root)?.0;
-    let mut top = (*db.get::<LoweredTop>(&(root.clone(), build.clone()))?.0).clone();
-    crate::mark_top(&*d, &mut top, &DbKeyed::program(db, root, build).lends());
-    Ok(top)
-}
-
-/// `marked_globals(root, build)`: the globals' types as the program's top level, lowered and
-/// marked, leaves them, for a body that reads them. It settles with the `lends` of the fns
-/// the top level calls, from no marks; a value compared by structure, so the settling ends.
-pub struct MarkedGlobals;
-impl Query for MarkedGlobals {
-    type Key = (FileId, Build);
-    type Value = Option<Vec<cpl_next_ty::ty::Ty>>;
-    const NAME: &'static str = "marked_globals";
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
-        let top = marked_top(db, root, build)?;
-        Ok(Some(top.globals.iter().map(|g| g.ty.clone()).collect()))
-    }
-    fn bottom(_: &Self::Key) -> Option<Self::Value> {
-        Some(None)
-    }
-}
-
-/// `marked_top(root, build)`: the top level lowered and marked, against the settled lends.
-pub struct MarkedTop;
-impl Query for MarkedTop {
-    type Key = (FileId, Build);
-    type Value = Shared<crate::lower::Lowered>;
-    const NAME: &'static str = "marked_top";
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
-        Ok(Shared(Arc::new(marked_top(db, root, build)?)))
-    }
-}
-
-/// What each fn lends, as the `lends` answers of one scope and build say.
-pub(crate) struct DbLends<'a> {
-    db: &'a Db,
-    scope: Scope,
-    build: Build,
-    tops: bool,
-}
-impl crate::own::LendSigs for DbLends<'_> {
-    fn sig(&self, f: cpl_next_ty::ty::FnId) -> Option<crate::own::LendSig> {
-        let key = (self.scope.clone(), self.build.clone(), self.tops, f);
-        answered(self.db.get::<Lends>(&key))
-    }
-}
-
-/// `copy(scope, build, tops, ask)`: the context copy `ask` names checked alone. A copy's frames
-/// are expressions of the body that asks for it, so its key is the ask.
-pub struct CopyBody;
-impl Query for CopyBody {
-    type Key = (Scope, Build, bool, crate::check::CopyAsk);
-    type Value = Shared<crate::check::BodyAnswer>;
-    const NAME: &'static str = "copy";
-    fn compute(db: &Db, (scope, build, tops, ask): &Self::Key) -> Result<Self::Value, DbError> {
-        let a = fresh_inside(db, scope, build, *tops, |c| c.finish_copy(ask))?;
-        Ok(Shared(Arc::new(a)))
-    }
-}
-
-/// `lowered_copy(..)`: the context copy `ask` names lowered from its `copy` answer alone.
-pub struct LoweredCopy;
-impl Query for LoweredCopy {
-    type Key = <CopyBody as Query>::Key;
-    type Value = Shared<crate::lower::Lowered>;
-    const NAME: &'static str = "lowered_copy";
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
-        let a = db.get::<CopyBody>(key)?.0;
-        let (scope, build, tops, ask) = key;
-        let (g, c) = ask.copy();
-        let lambdas = a.lambdas.iter().cloned().collect();
-        let k = cpl_next_ir::ir::FuncKey::Ctx(g, c);
-        let low = lower_in(db, scope, build, *tops, &lambdas, |v| {
-            crate::lower::lower_copy(v, k, g, &a.typed)
-        })?;
-        Ok(Shared(Arc::new(low)))
-    }
 }
 
 /// What `answer` makes of a fresh checker of `scope` that checks nothing it does not ask for,
@@ -934,6 +730,7 @@ impl Query for Global {
     type Key = (FileId, Build, cpl_next_ty::ty::TopValueId);
     type Value = Option<crate::check::Local>;
     const NAME: &'static str = "global";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (root, build, id): &Self::Key) -> Result<Self::Value, DbError> {
         let tops = db.get::<Tops>(&(root.clone(), build.clone()))?;
         Ok(tops.iter().find(|t| t.0 == *id).map(|t| t.1.clone()))

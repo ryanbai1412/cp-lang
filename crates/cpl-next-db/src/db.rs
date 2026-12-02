@@ -9,7 +9,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 
 use cpl_next_base::ids::ItemNo;
-use cpl_next_base::log::{Log, Sink};
+use cpl_next_base::log::{Log, Sink, Topic};
 use cpl_next_base::show::{Names, NoNames, Show, Shown};
 
 /// Why the database could not answer.
@@ -37,6 +37,8 @@ pub trait Query: 'static {
     type Value: Clone + Eq + std::fmt::Debug + Send + Sync + 'static;
     /// The name a count of recomputations reports.
     const NAME: &'static str;
+    /// The stage whose work this is, as `perf --by stage` and query trace events report it.
+    const STAGE: Topic;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError>;
     /// How an answer reads in `cpl-next query`. The default is its `Debug` text under
     /// `debug`, until the query shows its parts as fields as its key does.

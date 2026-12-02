@@ -2,6 +2,7 @@
 //! declarations, each keyed by the scope it is of.
 use crate::front::{self as modules, StdDecls};
 use cpl_next_base::ids::FileId;
+use cpl_next_base::log::Topic;
 use cpl_next_db::db::{Db, DbError, Query, Shared};
 use cpl_next_decls::decls::{self, Decls};
 use std::sync::Arc;
@@ -22,6 +23,7 @@ impl Query for Declared {
     type Key = FileId;
     type Value = Shared<Decls>;
     const NAME: &'static str = "decls";
+    const STAGE: Topic = Topic::Decls;
     fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = crate::front::load(db, root);
@@ -36,6 +38,7 @@ impl Query for StdDeclared {
     type Key = ();
     type Value = Shared<Decls>;
     const NAME: &'static str = "std_declared";
+    const STAGE: Topic = Topic::Decls;
     fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = crate::front::load_std(db);

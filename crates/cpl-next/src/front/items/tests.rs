@@ -1,5 +1,6 @@
 //! An edit to one item changes only that item's answers.
 use super::*;
+use cpl_next_base::log::Topic;
 
 /// What a body query reads of an item: its hash.
 struct Hashed;
@@ -7,6 +8,7 @@ impl Query for Hashed {
     type Key = ItemId;
     type Value = Option<u64>;
     const NAME: &'static str = "hashed";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(db.get::<ItemOf>(id)?.map(|i| i.hash))
     }

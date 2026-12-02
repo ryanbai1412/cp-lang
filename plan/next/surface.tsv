@@ -758,19 +758,23 @@ crates/cpl-next/src/facade.rs	use cpl_next_base::ids::FileId
 crates/cpl-next/src/facade.rs	use cpl_next_base::tool::{Definition, Layer, Root, Text, World}
 crates/cpl-next/src/facade.rs	use cpl_next_db::db::Row
 crates/cpl-next/src/facade.rs	use crate::dump::Dumped
+crates/cpl-next/src/front.rs	fn load
+crates/cpl-next/src/front.rs	fn load_std
+crates/cpl-next/src/front.rs	fn set_std
 crates/cpl-next/src/front.rs	mod host
 crates/cpl-next/src/front.rs	mod items
 crates/cpl-next/src/front.rs	mod queries
-crates/cpl-next/src/front.rs	struct StdDecls
 crates/cpl-next/src/front.rs	struct StdForms
 crates/cpl-next/src/front.rs	struct StdImports
 crates/cpl-next/src/front.rs	struct StdIndex
 crates/cpl-next/src/front.rs	struct StdIndexed
+crates/cpl-next/src/front.rs	struct StdKeysSalt
 crates/cpl-next/src/front.rs	struct StdModule
 crates/cpl-next/src/front.rs	struct StdModules
 crates/cpl-next/src/front.rs	struct StdParsed
 crates/cpl-next/src/front.rs	struct StdRead
 crates/cpl-next/src/front.rs	struct StdUses
+crates/cpl-next/src/front.rs	use std_decls::*
 crates/cpl-next/src/front/host.rs	fn libs
 crates/cpl-next/src/front/host.rs	fn std_texts
 crates/cpl-next/src/front/items.rs	struct FileNodes
@@ -790,6 +794,7 @@ crates/cpl-next/src/front/queries.rs	fn declared
 crates/cpl-next/src/front/queries.rs	fn loaded
 crates/cpl-next/src/front/queries.rs	struct Declared
 crates/cpl-next/src/front/queries.rs	struct StdDeclared
+crates/cpl-next/src/front/std_decls.rs	struct StdDecls
 crates/cpl-next/src/interact.rs	fn judged
 crates/cpl-next/src/interact.rs	fn verdict
 crates/cpl-next/src/interact.rs	struct Ruling
@@ -809,7 +814,6 @@ crates/cpl-next/src/lib.rs	use modules::Roots
 crates/cpl-next/src/linked.rs	struct Body
 crates/cpl-next/src/linked.rs	struct BuildKey
 crates/cpl-next/src/linked.rs	struct Built
-crates/cpl-next/src/linked.rs	struct CopyBody
 crates/cpl-next/src/linked.rs	struct Expansive
 crates/cpl-next/src/linked.rs	struct Global
 crates/cpl-next/src/linked.rs	struct Growing
@@ -818,13 +822,6 @@ crates/cpl-next/src/linked.rs	struct ItemLends
 crates/cpl-next/src/linked.rs	struct ItemLendsOf
 crates/cpl-next/src/linked.rs	struct Lends
 crates/cpl-next/src/linked.rs	struct Linked
-crates/cpl-next/src/linked.rs	struct Lowered
-crates/cpl-next/src/linked.rs	struct LoweredConst
-crates/cpl-next/src/linked.rs	struct LoweredCopy
-crates/cpl-next/src/linked.rs	struct LoweredInstance
-crates/cpl-next/src/linked.rs	struct LoweredTop
-crates/cpl-next/src/linked.rs	struct MarkedGlobals
-crates/cpl-next/src/linked.rs	struct MarkedTop
 crates/cpl-next/src/linked.rs	struct PerInstance
 crates/cpl-next/src/linked.rs	struct Requires
 crates/cpl-next/src/linked.rs	struct Ret
@@ -836,10 +833,19 @@ crates/cpl-next/src/linked.rs	use const_queries::{ConstAt, ConstBatch, ConstRead
 crates/cpl-next/src/linked.rs	use cpl_next_db::db::Shared
 crates/cpl-next/src/linked.rs	use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared}
 crates/cpl-next/src/linked.rs	use crate::front::set_std
+crates/cpl-next/src/linked.rs	use lowered::*
 crates/cpl-next/src/linked/const_queries.rs	struct ConstAt
 crates/cpl-next/src/linked/const_queries.rs	struct ConstBatch
 crates/cpl-next/src/linked/const_queries.rs	struct ConstReads
 crates/cpl-next/src/linked/const_queries.rs	struct ConstValue
+crates/cpl-next/src/linked/lowered.rs	struct CopyBody
+crates/cpl-next/src/linked/lowered.rs	struct Lowered
+crates/cpl-next/src/linked/lowered.rs	struct LoweredConst
+crates/cpl-next/src/linked/lowered.rs	struct LoweredCopy
+crates/cpl-next/src/linked/lowered.rs	struct LoweredInstance
+crates/cpl-next/src/linked/lowered.rs	struct LoweredTop
+crates/cpl-next/src/linked/lowered.rs	struct MarkedGlobals
+crates/cpl-next/src/linked/lowered.rs	struct MarkedTop
 crates/cpl-next/src/trace.rs	fn trace
 crates/cpl-next/src/trace.rs	struct Call
 crates/cpl-next/src/trace.rs	struct Recording

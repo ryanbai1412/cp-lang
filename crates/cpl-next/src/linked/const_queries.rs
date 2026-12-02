@@ -2,6 +2,7 @@
 //! const checked alone, and the runs that evaluate constant expressions (`crate::consts`).
 use super::{declared, loaded, DbKeyed, Scope, Shared};
 use cpl_next_base::build::Build;
+use cpl_next_base::log::Topic;
 use cpl_next_db::db::{Db, DbError, Query};
 use std::sync::Arc;
 
@@ -12,6 +13,7 @@ impl Query for ConstValue {
     type Key = (Scope, Build, cpl_next_base::ids::ItemNo);
     type Value = Option<Shared<crate::check::ConstAnswer>>;
     const NAME: &'static str = "const_value";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         let loaded = loaded(db, scope);
@@ -47,6 +49,7 @@ impl Query for ConstAt {
     );
     type Value = crate::consts::Value;
     const NAME: &'static str = "const_at";
+    const STAGE: Topic = Topic::Run;
     fn compute(
         db: &Db,
         (scope, build, tops, running, at): &Self::Key,
@@ -61,6 +64,7 @@ impl Query for RunTop {
     type Key = crate::consts::RunKey;
     type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "run_top";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(crate::consts::run_top(db, run)?)))
     }
@@ -73,6 +77,7 @@ impl Query for MarkedRunTop {
     type Key = crate::consts::RunKey;
     type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "marked_run_top";
+    const STAGE: Topic = Topic::Own;
     fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(crate::consts::marked_run_top(db, run)?)))
     }
@@ -85,6 +90,7 @@ impl Query for ConstBatch {
     type Key = (Scope, Build, bool);
     type Value = Arc<std::collections::BTreeMap<crate::consts::Key, crate::consts::Value>>;
     const NAME: &'static str = "const_batch";
+    const STAGE: Topic = Topic::Run;
     fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Arc::new(crate::consts::const_batch(
             db, scope, build, *tops,
@@ -99,6 +105,7 @@ impl Query for ConstReads {
     type Key = (Scope, crate::consts::Key);
     type Value = Arc<std::collections::BTreeSet<crate::consts::Key>>;
     const NAME: &'static str = "const_reads";
+    const STAGE: Topic = Topic::Check;
     fn compute(db: &Db, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Arc::new(crate::consts::const_reads(db, scope, key)?))
     }

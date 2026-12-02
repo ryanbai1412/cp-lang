@@ -146,16 +146,22 @@ fn event_kinds(file: &str, code: &str) -> Vec<Record> {
 }
 
 fn query_names(file: &str, code: &str) -> Vec<Record> {
-    (code.lines().enumerate())
+    let lines: Vec<&str> = code.lines().collect();
+    (lines.iter().enumerate())
         .filter_map(|(i, l)| {
             let name = l
                 .trim()
                 .strip_prefix("const NAME: &'static str = \"")?
                 .strip_suffix("\";")?;
+            let stage = (lines.get(i + 1))
+                .and_then(|n| n.trim().strip_prefix("const STAGE: Topic = Topic::"))
+                .and_then(|n| n.strip_suffix(';'))
+                .unwrap_or("?");
             Some((
                 "query",
                 vec![
                     ("name", name.to_string()),
+                    ("stage", stage.to_lowercase()),
                     ("origin", format!("{file}:{}", i + 1)),
                 ],
             ))

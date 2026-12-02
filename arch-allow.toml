@@ -115,9 +115,7 @@
 "crates/cpl-next-syntax/src/parser/expr.rs" = 1000
 "crates/cpl-next-syntax/src/parser/item.rs" = 900
 "crates/cpl-next-syntax/src/parser/tests.rs" = 1375
-"crates/cpl-next/src/front.rs" = 825
 "crates/cpl-next/src/lib.rs" = 1675
-"crates/cpl-next/src/linked.rs" = 950
 "crates/cpl-next/src/tests.rs" = 1375
 
 [fn-lines]
@@ -406,4 +404,4 @@
 "crates/cpl-next/src/front/items.rs" = 2
 "crates/cpl-next/src/inputs.rs" = 2
 "crates/cpl-next/src/lib.rs" = 2
-"crates/cpl-next/src/linked.rs" = 3
+"crates/cpl-next/src/linked.rs" = 2

@@ -18,7 +18,9 @@ pub(super) fn computing<'d, Q: Query>(db: &'d Db, key: &Q::Key) -> Option<Scope<
     let shown = Shown::of(key, &DbNames(db));
     let at = shown.item.as_deref().map_or(log, |i| log.at(i));
     at.on(Topic::Query, Level::Trace).then(|| {
-        at.emit(Topic::Query, Level::Trace, Q::NAME, &shown.fields);
+        let mut fields = shown.fields;
+        fields.push(("stage", Val::Str(Q::STAGE.name())));
+        at.emit(Topic::Query, Level::Trace, Q::NAME, &fields);
         log.open()
     })
 }
@@ -55,6 +57,7 @@ pub(super) fn hit<Q: Query>(db: &Db, key: &Q::Key) {
     let at = shown.item.as_deref().map_or(log, |i| log.at(i));
     if at.on(Topic::Query, Level::Trace) {
         let mut fields = shown.fields;
+        fields.push(("stage", Val::Str(Q::STAGE.name())));
         fields.push(("hit", Val::Bool(true)));
         at.emit(Topic::Query, Level::Trace, Q::NAME, &fields);
     }

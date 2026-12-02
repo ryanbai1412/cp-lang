@@ -1,6 +1,6 @@
-//! `cpl-next perf FILE [--by query|key] [--limit N] [--text]`: where FILE's build spends its time
-//! (signals.md 7a), one `cpl-perf/1` record per query (or per key with `--by key`), most own time
-//! first. `self_us` is a computation less the queries it computed inside it, `total_us` includes
+//! `cpl-next perf FILE [--by stage|query|key] [--limit N] [--text]`: where FILE's build spends its
+//! time (signals.md 7a), one `cpl-perf/1` record per query (or per stage, or per key), most own
+//! time first; each query names its stage (`Query::STAGE`). `self_us` is a computation less the queries it computed inside it, `total_us` includes
 //! them, `hits` counts answers read from the memo table. The build runs on one thread so own
 //! times add up to the build; naming each key is counted in the caller's own time. The end
 //! record carries the wall time. The clock is read here, in the driver: stages read none.
@@ -42,6 +42,7 @@ thread_local! {
 #[derive(Default)]
 struct Timed {
     rows: Mutex<BTreeMap<Key, Cost>>,
+    stages: Mutex<BTreeMap<String, String>>,
 }
 
 impl Timed {
@@ -62,8 +63,17 @@ impl Sink for Timed {
 
     fn emit(&self, e: &Event<'_>) {
         let hit = (e.fields.iter()).any(|(k, v)| *k == "hit" && matches!(v, Val::Bool(true)));
-        let parts =
-            (e.fields.iter().filter(|(k, _)| *k != "hit")).map(|(k, v)| format!(" {k}={}", val(v)));
+        if let Some((_, v)) = e.fields.iter().find(|(k, _)| *k == "stage") {
+            let mut stages = self.stages.lock().unwrap_or_else(|e| e.into_inner());
+            stages
+                .entry(e.what.to_string())
+                .or_insert_with(|| v.to_string());
+        }
+        let parts = (e
+            .fields
+            .iter()
+            .filter(|(k, _)| !["hit", "stage"].contains(k)))
+        .map(|(k, v)| format!(" {k}={}", val(v)));
         let key = (
             e.what.to_string(),
             format!("{}{}", e.item.unwrap_or(""), parts.collect::<String>()),
@@ -105,13 +115,30 @@ impl Sink for Timed {
     }
 }
 
-/// The rows by query (`key` empty) or by key, most own time first.
-fn ranked(rows: &BTreeMap<Key, Cost>, by_key: bool) -> Vec<(Key, Cost)> {
+#[derive(Clone, Copy, PartialEq)]
+enum By {
+    Stage,
+    Query,
+    Key,
+}
+
+/// The rows by stage (`(stage, "")`), by query (`(query, "")`) or by key, most own time first.
+fn ranked(
+    rows: &BTreeMap<Key, Cost>,
+    stages: &BTreeMap<String, String>,
+    by: By,
+) -> Vec<(Key, Cost)> {
     let mut out: BTreeMap<Key, Cost> = BTreeMap::new();
     for ((q, k), c) in rows {
-        let r = out
-            .entry((q.clone(), if by_key { k.clone() } else { String::new() }))
-            .or_default();
+        let group = match by {
+            By::Stage => (
+                stages.get(q).cloned().unwrap_or_else(|| "?".into()),
+                String::new(),
+            ),
+            By::Query => (q.clone(), String::new()),
+            By::Key => (q.clone(), k.clone()),
+        };
+        let r = out.entry(group).or_default();
         r.computes += c.computes;
         r.hits += c.hits;
         r.self_us += c.self_us;
@@ -124,7 +151,7 @@ fn ranked(rows: &BTreeMap<Key, Cost>, by_key: bool) -> Vec<(Key, Cost)> {
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {
-        eprintln!("usage: cpl-next perf FILE [--by query|key] [--limit N] [--text]");
+        eprintln!("usage: cpl-next perf FILE [--by stage|query|key] [--limit N] [--text]");
         exit(2)
     };
     let valued = |i: usize| i > 0 && ["--limit", "--by"].contains(&args[i - 1].as_str());
@@ -136,9 +163,10 @@ pub fn main(args: &[String]) {
         .iter()
         .position(|a| a == "--by")
         .map(|i| args.get(i + 1).map(String::as_str));
-    let by_key = match by {
-        None | Some(Some("query")) => false,
-        Some(Some("key")) => true,
+    let by = match by {
+        None | Some(Some("query")) => By::Query,
+        Some(Some("stage")) => By::Stage,
+        Some(Some("key")) => By::Key,
         Some(_) => usage(),
     };
     let (&[path], Some(limit)) = (&pos[..], limit(args, LIMIT)) else {
@@ -154,9 +182,15 @@ pub fn main(args: &[String]) {
     let start = Instant::now();
     let built = session.program(path, &Entry::Program).is_ok();
     let wall = start.elapsed().as_micros();
+    let stages = timed
+        .stages
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
     let rows = ranked(
         &timed.rows.lock().unwrap_or_else(|e| e.into_inner()),
-        by_key,
+        &stages,
+        by,
     );
     let mut out = Out::new(args, limit);
     for ((q, k), c) in &rows {
@@ -169,19 +203,30 @@ pub fn main(args: &[String]) {
             self_us,
             total_us,
         } = c;
+        let (stage, query) = match by {
+            By::Stage => (q.as_str(), None),
+            _ => (stages.get(q).map_or("?", String::as_str), Some(q.as_str())),
+        };
+        let key = (by == By::Key).then_some(k.as_str());
         match out.json {
             true => println!(
-                "{{\"schema\":\"cpl-perf/1\",\"query\":{},\"key\":{},\"self_us\":{self_us},\"total_us\":{total_us},\"computes\":{computes},\"hits\":{hits}}}",
-                quote(q),
-                if by_key { quote(k) } else { "null".into() }
+                "{{\"schema\":\"cpl-perf/1\",\"stage\":{},\"query\":{},\"key\":{},\"self_us\":{self_us},\"total_us\":{total_us},\"computes\":{computes},\"hits\":{hits}}}",
+                quote(stage),
+                query.map_or("null".into(), quote),
+                key.map_or("null".into(), quote),
             ),
-            false => println!("{self_us:>9}us self {total_us:>9}us total {computes:>6} computed {hits:>6} hits  {q}{}", if by_key { format!(" {k}") } else { String::new() }),
+            false => println!(
+                "{self_us:>9}us self {total_us:>9}us total {computes:>6} computed {hits:>6} hits  {stage}{}{}",
+                query.map_or(String::new(), |q| format!(" {q}")),
+                key.map_or(String::new(), |k| format!(" {k}")),
+            ),
         }
     }
-    let next = match (by_key, out.dropped()) {
-        (false, _) => format!("cpl-next perf {path} --by key: the keys behind each query; --log 'query=trace@ITEM': one key's tree"),
-        (true, 0) => String::new(),
-        (true, _) => "raise --limit".into(),
+    let next = match (by, out.dropped()) {
+        (By::Stage, _) => format!("cpl-next perf {path}: the queries behind each stage"),
+        (By::Query, _) => format!("cpl-next perf {path} --by key: the keys behind each query; --log 'query=trace@ITEM': one key's tree"),
+        (By::Key, 0) => String::new(),
+        (By::Key, _) => "raise --limit".into(),
     };
     let own: u128 = rows.iter().map(|(_, c)| c.self_us).sum();
     let extra = [
@@ -199,13 +244,13 @@ mod tests {
     use cpl_next_base::msg::Origin;
 
     fn ev(s: &Timed, what: &'static str, item: &str, hit: bool) {
-        let fields = [("hit", Val::Bool(hit))];
+        let fields = [("stage", Val::Str("check")), ("hit", Val::Bool(hit))];
         let e = Event {
             topic: Topic::Query,
             level: Level::Trace,
             item: Some(item),
             what,
-            fields: if hit { &fields } else { &[] },
+            fields: if hit { &fields } else { &fields[..1] },
             origin: Origin::here(),
         };
         s.emit(&e);
@@ -223,7 +268,8 @@ mod tests {
         s.scope(false);
         ev(&s, "inner", "b", true);
         s.scope(false);
-        let rows = ranked(&s.rows.lock().unwrap(), false);
+        let stages = s.stages.lock().unwrap().clone();
+        let rows = ranked(&s.rows.lock().unwrap(), &stages, By::Query);
         let get = |q: &str| rows.iter().find(|r| r.0 .0 == q).unwrap().1;
         let (o, i) = (get("outer"), get("inner"));
         assert_eq!((o.computes, i.computes, i.hits), (1, 1, 1));
@@ -231,5 +277,11 @@ mod tests {
         assert_eq!(o.total_us - o.self_us, i.total_us);
         assert!(o.self_us >= 2_000);
         assert_eq!(rows[0].0 .0, "inner", "most own time first");
+        let staged = ranked(&s.rows.lock().unwrap(), &stages, By::Stage);
+        assert_eq!(staged.len(), 1);
+        assert_eq!(
+            (staged[0].0 .0.as_str(), staged[0].1.self_us),
+            ("check", o.self_us + i.self_us)
+        );
     }
 }

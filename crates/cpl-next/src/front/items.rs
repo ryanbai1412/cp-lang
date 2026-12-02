@@ -6,6 +6,7 @@
 use cpl_diag::Diagnostic;
 use cpl_next_base::ids::FileId;
 use cpl_next_base::ids::ItemId;
+use cpl_next_base::log::Topic;
 use cpl_next_db::db::{Db, DbError, Input, Query};
 use cpl_next_syntax::ast::{self, AstNode};
 use cpl_next_syntax::{GreenNode, SyntaxNode};
@@ -40,6 +41,7 @@ impl Query for ModuleFile {
     type Key = (FileId, Arc<str>);
     type Value = Option<FileId>;
     const NAME: &'static str = "module_file";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, (root, module): &Self::Key) -> Result<Self::Value, DbError> {
         let Some((lib, rest)) = module.split_once('.') else {
             return Ok(None);
@@ -115,6 +117,7 @@ impl Query for Parse {
     type Key = FileId;
     type Value = Option<Parsed>;
     const NAME: &'static str = "parse";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, file: &FileId) -> Result<Self::Value, DbError> {
         let text = db.input::<Source>(file)?;
         Ok(text.map(|t| {
@@ -166,6 +169,7 @@ impl Query for ItemNodes {
     type Key = (FileId, Arc<str>);
     type Value = FileNodes;
     const NAME: &'static str = "item_nodes";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, of: &Self::Key) -> Result<Self::Value, DbError> {
         let nodes: Arc<[_]> = (item_nodes(db, of)?.into_iter())
             .map(|(id, n)| (id, n.green().clone(), n.span().start))
@@ -188,6 +192,7 @@ impl Query for Items {
     type Key = (FileId, Arc<str>);
     type Value = Vec<ItemId>;
     const NAME: &'static str = "items";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, of: &Self::Key) -> Result<Self::Value, DbError> {
         Ok((db.get::<ItemNodes>(of)?.nodes.iter())
             .map(|(id, ..)| id.clone())
@@ -216,6 +221,7 @@ impl Query for ItemOf {
     type Key = ItemId;
     type Value = Option<Item>;
     const NAME: &'static str = "item";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(node(db, id)?.map(|(green, _)| {
             let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -235,6 +241,7 @@ impl Query for ItemAt {
     type Key = ItemId;
     type Value = Option<u32>;
     const NAME: &'static str = "item_at";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(node(db, id)?.map(|(_, at)| at))
     }

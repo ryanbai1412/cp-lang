@@ -4,10 +4,13 @@
 pub mod host;
 pub mod items;
 pub mod queries;
+mod std_decls;
+pub use std_decls::*;
 
 use cpl_diag::Span;
 use cpl_next_base::ids::FileId;
 use cpl_next_base::ids::{ItemId, SourceId};
+use cpl_next_base::log::Topic;
 use cpl_next_db::db::{Db, DbError, Input, Query, Shared};
 use cpl_next_decls::decls::Role;
 use cpl_next_decls::diag::Msg;
@@ -43,6 +46,7 @@ impl Query for StdParsed {
     type Key = String;
     type Value = StdModule;
     const NAME: &'static str = "std_parsed";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, name: &String) -> Result<StdModule, DbError> {
         let p = match db.input::<Source>(&std_file(name)) {
             Ok(Some(_)) => Parsed::read(db, std_file(name), name)
@@ -73,6 +77,7 @@ impl Query for StdIndexed {
     type Key = ();
     type Value = StdIndex;
     const NAME: &'static str = "std_index";
+    const STAGE: Topic = Topic::Decls;
     fn compute(db: &Db, _: &()) -> Result<StdIndex, DbError> {
         let names = db.input::<StdModules>(&())?.unwrap_or_default();
         // Each module is parsed alone, so they are parsed side by side first.
@@ -123,6 +128,7 @@ impl Query for StdRead {
     type Key = String;
     type Value = StdForms;
     const NAME: &'static str = "std_read";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, name: &String) -> Result<StdForms, DbError> {
         let StdModule(p) = db.get::<StdParsed>(name)?;
         Ok(StdForms(Arc::new(
@@ -138,6 +144,7 @@ impl Query for StdImports {
     type Key = String;
     type Value = StdUses;
     const NAME: &'static str = "std_imports";
+    const STAGE: Topic = Topic::Parse;
     fn compute(db: &Db, name: &String) -> Result<StdUses, DbError> {
         let StdModule(p) = db.get::<StdParsed>(name)?;
         Ok(StdUses(
@@ -201,152 +208,6 @@ impl Parsed {
             unread,
             inline: Vec::new(),
         }
-    }
-}
-
-/// `std_decls()`: std's declarations, prepared from every module's `std_read` in one pass.
-pub struct StdDecls;
-impl Query for StdDecls {
-    type Key = ();
-    type Value = Shared<cpl_next_decls::decls::Prepared>;
-    const NAME: &'static str = "std_decls";
-    fn compute(db: &Db, _: &()) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
-        let (mods, reads, records) = std_reads(db)?;
-        let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
-        Ok(Shared(Arc::new(cpl_next_decls::decls::read::prepare_read(
-            &mods, &reads, &records, salt,
-        ))))
-    }
-}
-
-/// `std_group(c)`: group `c` of [`StdComponents`], its modules' declarations made alone over the
-/// merge of the groups it reads (contract 02, "Std groups"). Builds read std in one pass now;
-/// the tests keep the by-groups path to hold the two equal.
-#[cfg(test)]
-pub struct StdGroupDecls;
-#[cfg(test)]
-impl Query for StdGroupDecls {
-    type Key = usize;
-    type Value = Shared<cpl_next_decls::decls::Prepared>;
-    const NAME: &'static str = "std_group";
-    fn compute(db: &Db, c: &usize) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
-        Ok(Shared(Arc::new(cpl_next_decls::decls::prepare_group(
-            &DbStd(db),
-            *c,
-        )?)))
-    }
-}
-
-/// `std_variadics(module)`: each fn of std's module `module` with a last `..xs` parameter,
-/// with its other labels (`records::variadic_fns`). It reads only signatures.
-pub struct StdVariadics;
-impl Query for StdVariadics {
-    type Key = String;
-    type Value = StdFixed;
-    const NAME: &'static str = "std_variadics";
-    fn compute(db: &Db, name: &String) -> Result<StdFixed, DbError> {
-        let StdModule(p) = db.get::<StdParsed>(name)?;
-        Ok(StdFixed(
-            cpl_next_decls::records::variadic_fns(&p.module()).into(),
-        ))
-    }
-}
-
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct StdFixed(pub Arc<[(String, Vec<String>)]>);
-
-/// `std_records(module)`: the record shapes, `without` forms and rows std's module `module`
-/// writes, bodies too, so a body edit that writes none new gives an equal answer.
-pub struct StdRecords;
-impl Query for StdRecords {
-    type Key = String;
-    type Value = StdWritten;
-    const NAME: &'static str = "std_records";
-    fn compute(db: &Db, name: &String) -> Result<StdWritten, DbError> {
-        let names = db.get::<StdIndexed>(&())?.names;
-        let fns = (names.iter())
-            .map(|n| db.get::<StdVariadics>(n).map(|StdFixed(f)| f))
-            .collect::<Result<Vec<_>, _>>()?;
-        let variadics: Vec<_> = fns.iter().flat_map(|f| f.iter().cloned()).collect();
-        let StdModule(p) = db.get::<StdParsed>(name)?;
-        let m = p.module();
-        Ok(StdWritten(Arc::new(cpl_next_decls::records::written(
-            std::slice::from_ref(&m),
-            &variadics,
-        ))))
-    }
-}
-
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct StdWritten(pub Arc<cpl_next_decls::records::Written>);
-
-/// `db` as what making std's declarations reads.
-#[cfg(test)]
-pub(crate) struct DbStd<'a>(pub &'a Db);
-#[cfg(test)]
-impl cpl_next_decls::decls::Cx for DbStd<'_> {
-    type Error = DbError;
-    fn components(&self) -> Result<Arc<[StdComponent]>, DbError> {
-        self.0.get::<StdComponents>(&())
-    }
-    fn reads(&self) -> Result<StdReads, DbError> {
-        std_reads(self.0)
-    }
-    fn salt(&self) -> Result<u64, DbError> {
-        Ok(self.0.input::<StdKeysSalt>(&())?.unwrap_or(0))
-    }
-    fn group(&self, c: usize) -> Result<Arc<cpl_next_decls::decls::Prepared>, DbError> {
-        Ok(self.0.get::<StdGroupDecls>(&c)?.0)
-    }
-}
-
-/// Each std module of `db` and its `std_read`, in `StdModules` order.
-pub(crate) fn std_reads(db: &Db) -> Result<StdReads, DbError> {
-    let names = db.get::<StdIndexed>(&())?.names;
-    // Each module is read alone, so they are read side by side first.
-    db.each(&names[..], |db, n| {
-        (db.get::<StdRead>(n), db.get::<StdRecords>(n))
-    });
-    let mods = (names.iter())
-        .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p.module()))
-        .collect::<Result<_, _>>()?;
-    let reads = (names.iter())
-        .map(|n| db.get::<StdRead>(n).map(|StdForms(r)| r))
-        .collect::<Result<_, _>>()?;
-    let records = (names.iter())
-        .map(|n| db.get::<StdRecords>(n).map(|StdWritten(r)| r))
-        .collect::<Result<_, _>>()?;
-    Ok((mods, reads, records))
-}
-
-/// `std_components`: std's modules grouped so each group's declarations are made alone, over
-/// the groups it imports. A module's edges are what it names: its `use`s, and the core, whose
-/// names every module has (R11.6). A group is one cycle of those edges, or one module in none;
-/// the groups come imports first, ties by their first module's place in `StdModules`.
-pub struct StdComponents;
-impl Query for StdComponents {
-    type Key = ();
-    type Value = Arc<[StdComponent]>;
-    const NAME: &'static str = "std_components";
-    fn compute(db: &Db, _: &()) -> Result<Arc<[StdComponent]>, DbError> {
-        let std = db.get::<StdIndexed>(&())?;
-        let n = std.names.len();
-        let mut edges = vec![Vec::new(); n];
-        for (i, e) in edges.iter_mut().enumerate() {
-            let StdUses(uses) = db.get::<StdImports>(&std.names[i])?;
-            // `use a.b.{C}` reads module `a.b`, and so does `use a.b.C`.
-            let module = |m: &str| match std.index.get(m) {
-                Some(&j) => Some(j),
-                None => m
-                    .rsplit_once('.')
-                    .and_then(|(p, _)| std.index.get(p).copied()),
-            };
-            e.extend(uses.iter().filter_map(|(m, _)| module(m)));
-            e.extend(std.core.filter(|&c| c != i));
-            e.sort_unstable();
-            e.dedup();
-        }
-        Ok(components(&edges).into())
     }
 }
 
@@ -419,11 +280,7 @@ fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
     let mut items = items.into_iter().map(|(i, _)| i);
     let mut inline = Vec::new();
     while let Some(it) = items.next() {
-        let inner = it.item.decl().and_then(|d| match d {
-            ast::Decl::Mod(m) => Some(m),
-            _ => None,
-        });
-        if let Some(m) = inner {
+        if let Some(ast::Decl::Mod(m)) = it.item.decl() {
             take_mod(&m, &mut items, module, &mut inline);
         }
         out.items.push(it);
@@ -488,14 +345,48 @@ fn unread(item: &SyntaxNode) -> impl Iterator<Item = Span> {
     let mut out = Vec::new();
     let mut stack: Vec<SyntaxNode> = item.children().collect();
     while let Some(n) = stack.pop() {
-        match n.kind() {
-            NodeKind::Item => {}
-            NodeKind::Error => out.push(n.span()),
-            _ => stack.extend(n.children()),
+        if n.kind() == NodeKind::Error {
+            out.push(n.span());
+        } else if n.kind() != NodeKind::Item {
+            stack.extend(n.children());
         }
     }
     out.sort_by_key(|s| (s.start, s.end));
     out.into_iter()
+}
+
+/// A module `load` reached: std's, by index, or a library's, read from its file.
+enum Got {
+    Std(usize),
+    Lib(Parsed),
+}
+
+/// `load`'s walk over `use` lines: the modules still to read, those seen, each `use` edge and
+/// where it is written, the modules reached, and the names no module answers.
+#[derive(Default)]
+struct Walk {
+    queue: VecDeque<(String, Option<SourceId>)>,
+    seen: HashSet<String>,
+    edges: Vec<(String, String, Option<SourceId>)>,
+    got: Vec<Got>,
+    missing: Vec<(String, Option<SourceId>)>,
+}
+
+impl Walk {
+    /// An inline module is loaded with its file; what it names is loaded as the file's is.
+    fn inline(&mut self, p: &Parsed) {
+        self.seen.extend(p.inline.iter().map(|(m, _, _)| m.clone()));
+        for (m, _, items) in &p.inline {
+            for (to, _, at) in uses(items) {
+                // `use a.f` names an item of the inline module `a`.
+                let module = (to.rsplit_once('.'))
+                    .filter(|(a, _)| !self.seen.contains(&to) && self.seen.contains(*a))
+                    .map_or_else(|| to.clone(), |(a, _)| a.to_string());
+                self.edges.push((m.clone(), module, Some(at.clone())));
+                self.queue.push_back((to, Some(at)));
+            }
+        }
+    }
 }
 
 /// The program in file `root` and every module it reaches from `std` and the libraries `db`'s
@@ -503,10 +394,6 @@ fn unread(item: &SyntaxNode) -> impl Iterator<Item = Span> {
 /// re-parses only the file it touches. It only reads `db`: a file without a `Source` is in
 /// `Loaded::missing`.
 pub fn load(db: &Db, root: &FileId) -> Loaded {
-    enum Got {
-        Std(usize),
-        Lib(Parsed),
-    }
     let mut errors = Vec::new();
     let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
         errors.push(Msg::internal(e.to_string()));
@@ -521,66 +408,71 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
             )),
         })
         .collect();
-    let prelude = std.prelude.clone();
     let mut missing_files: Vec<(String, PathBuf)> = Vec::new();
     let program = Parsed::read(db, root.clone(), PROGRAM).unwrap_or_else(|| {
         missing_files.push((PROGRAM.into(), PathBuf::from(root.path())));
         Parsed::empty(PROGRAM, Default::default())
     });
+    let walk = walk(db, root, &std, &program, (&mut errors, &mut missing_files));
+    if let Some((m, at)) = cycle(&walk.edges) {
+        let text = Msg::verdict(cpl_diag::codes::UNRESOLVED_MODULE, format!("`{m}` is in an import cycle; two modules that need each other are one module (R11.2.2)"));
+        errors.push(match at {
+            Some(at) => Msg::at(at.clone(), text),
+            None => text,
+        });
+    }
+    assemble(std, &std_modules, program, walk, (errors, missing_files))
+}
+
+/// Walks the `use` lines from `program`, the prelude and the core to every module they reach,
+/// pushing to `out` the errors it meets and the files it could not read.
+fn walk(
+    db: &Db,
+    root: &FileId,
+    std: &StdIndex,
+    program: &Parsed,
+    out: (&mut Vec<Msg>, &mut Vec<(String, PathBuf)>),
+) -> Walk {
+    let (errors, missing_files) = out;
     let lib_file = |m: &str| {
         db.get::<ModuleFile>(&(root.clone(), m.into()))
             .ok()
             .flatten()
     };
     // A module and, for the program's own `use` lines, where it is named.
-    let mut queue: VecDeque<(String, Option<SourceId>)> = uses(&program.items)
-        .map(|(m, _, at)| (m, Some(at)))
-        .collect();
-    let mut seen = HashSet::new();
-    // A module and another its `use` lines name, and where.
-    let mut edges: Vec<(String, String, Option<SourceId>)> = Vec::new();
-    // An inline module is loaded with its file; what it names is loaded as the file's is.
-    let inline =
-        |p: &Parsed, queue: &mut VecDeque<_>, edges: &mut Vec<_>, seen: &mut HashSet<String>| {
-            seen.extend(p.inline.iter().map(|(m, _, _)| m.clone()));
-            for (m, _, items) in &p.inline {
-                for (to, _, at) in uses(items) {
-                    // `use a.f` names an item of the inline module `a`.
-                    let module = match to.rsplit_once('.') {
-                        Some((a, _)) if !seen.contains(&to) && seen.contains(a) => a.to_string(),
-                        _ => to.clone(),
-                    };
-                    edges.push((m.clone(), module, Some(at.clone())));
-                    queue.push_back((to, Some(at)));
-                }
-            }
-        };
-    inline(&program, &mut queue, &mut edges, &mut seen);
-    let mut from_prelude: Vec<&String> = prelude.values().collect();
+    let mut w = Walk {
+        queue: uses(&program.items)
+            .map(|(m, _, at)| (m, Some(at)))
+            .collect(),
+        ..Walk::default()
+    };
+    w.inline(program);
+    let mut from_prelude: Vec<&String> = std.prelude.values().collect();
     from_prelude.sort();
     from_prelude.dedup();
-    queue.extend(from_prelude.into_iter().map(|m| (m.clone(), None)));
+    w.queue
+        .extend(from_prelude.into_iter().map(|m| (m.clone(), None)));
     // A module std read ahead is taken from it; any other is read from its root's file.
     let exists = |m: &str| {
         std.index.contains_key(m)
             || lib_file(m).is_some_and(|f| matches!(db.input::<Source>(&f), Ok(Some(_))))
     };
-    let mut got: Vec<Got> = Vec::new();
-    let mut missing: Vec<(String, Option<SourceId>)> = Vec::new();
     // A std module's `use` lines are its `std_imports`, which no edit off them changes.
-    let std_uses = |i: usize| {
-        db.get::<StdImports>(&std.names[i])
-            .map(|StdUses(u)| u.to_vec())
+    let std_uses = |i: usize, errors: &mut Vec<Msg>| {
+        let got = db
+            .get::<StdImports>(&std.names[i])
+            .map(|StdUses(u)| u.to_vec());
+        got.unwrap_or_else(|e| {
+            errors.push(Msg::internal(e.to_string()));
+            Vec::new()
+        })
     };
     // The core's traits name std types (`Ord`'s `cmp` returns `std.algebra`'s `Ordering`).
-    let core_uses = std.core.map(std_uses).unwrap_or(Ok(Vec::new()));
-    let core_uses = core_uses.unwrap_or_else(|e| {
-        errors.push(Msg::internal(e.to_string()));
-        Vec::new()
-    });
-    queue.extend(core_uses.into_iter().map(|(to, _)| (to, None)));
-    while let Some((m, at)) = queue.pop_front() {
-        if !seen.insert(m.clone()) {
+    let core_uses = std.core.map(|c| std_uses(c, errors)).unwrap_or_default();
+    w.queue
+        .extend(core_uses.into_iter().map(|(to, _)| (to, None)));
+    while let Some((m, at)) = w.queue.pop_front() {
+        if !w.seen.insert(m.clone()) {
             continue;
         }
         let g = match std.index.get(&m) {
@@ -595,37 +487,41 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
         };
         let Some(g) = g else {
             // `use std.rand.Rng` is an item of `std.rand`.
-            match m.rsplit_once('.') {
-                Some((module, _)) if exists(module) || seen.contains(module) => {
-                    queue.push_back((module.to_string(), at))
-                }
-                _ => missing.push((m, at)),
+            let item_of = (m.rsplit_once('.'))
+                .filter(|(module, _)| exists(module) || w.seen.contains(*module))
+                .map(|(module, _)| module.to_string());
+            match item_of {
+                Some(module) => w.queue.push_back((module, at)),
+                None => w.missing.push((m, at)),
             }
             continue;
         };
         let used = match &g {
-            Got::Std(i) => std_uses(*i).unwrap_or_else(|e| {
-                errors.push(Msg::internal(e.to_string()));
-                Vec::new()
-            }),
+            Got::Std(i) => std_uses(*i, errors),
             Got::Lib(p) => uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
         };
         for (to, at) in used {
-            edges.push((m.clone(), to.clone(), Some(at)));
-            queue.push_back((to, None));
+            w.edges.push((m.clone(), to.clone(), Some(at)));
+            w.queue.push_back((to, None));
         }
         if let Got::Lib(p) = &g {
-            inline(p, &mut queue, &mut edges, &mut seen);
+            w.inline(p);
         }
-        got.push(g);
+        w.got.push(g);
     }
-    if let Some((m, at)) = cycle(&edges) {
-        let text = Msg::verdict(cpl_diag::codes::UNRESOLVED_MODULE, format!("`{m}` is in an import cycle; two modules that need each other are one module (R11.2.2)"));
-        errors.push(match at {
-            Some(at) => Msg::at(at.clone(), text),
-            None => text,
-        });
-    }
+    w
+}
+
+/// The modules `walk` reached, std's first, then each library's and the program's, with
+/// what each could not read and the modules no file answers.
+fn assemble(
+    std: StdIndex,
+    std_modules: &[Arc<Parsed>],
+    program: Parsed,
+    walk: Walk,
+    out: (Vec<Msg>, Vec<(String, PathBuf)>),
+) -> Loaded {
+    let (mut errors, missing_files) = out;
     let mut texts: Vec<Text> = std_modules.iter().map(|p| p.text.clone()).collect();
     let mut modules: Vec<Module> = std_modules.iter().map(|p| p.module()).collect();
     let mut seen = vec![false; modules.len()];
@@ -638,7 +534,7 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
         poisoned.extend(p.unread.1.iter().cloned());
     };
     let mut libs = Vec::new();
-    for g in got {
+    for g in walk.got {
         match g {
             Got::Std(i) => {
                 seen[i] = true;
@@ -660,7 +556,7 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
         }
     }
     let code = cpl_diag::codes::UNRESOLVED_MODULE;
-    for (m, a) in missing {
+    for (m, a) in walk.missing {
         let text = Msg::verdict(code, format!("no module `{m}`"));
         errors.push(match a {
             Some(a) => Msg::at(a, text),
@@ -674,7 +570,7 @@ pub fn load(db: &Db, root: &FileId) -> Loaded {
             .collect(),
         texts,
         seen,
-        prelude,
+        prelude: std.prelude,
         errors,
         poisoned,
         missing: missing_files,
@@ -730,6 +626,7 @@ mod tests {
         type Key = ();
         type Value = usize;
         const NAME: &'static str = "reads_unset";
+        const STAGE: Topic = Topic::Decls;
         fn compute(db: &Db, _: &()) -> Result<usize, DbError> {
             let nowhere = FileId::new("nowhere.cp");
             Ok([

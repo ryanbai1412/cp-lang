@@ -1,4 +1,5 @@
 use super::*;
+use cpl_next_base::log::Topic;
 
 struct Num;
 impl Input for Num {
@@ -10,6 +11,7 @@ impl Query for Total {
     type Key = ();
     type Value = i64;
     const NAME: &'static str = "total";
+    const STAGE: Topic = Topic::Query;
     fn compute(db: &Db, _: &()) -> Result<i64, DbError> {
         Ok(db.input::<Num>(&1)?.unwrap_or(0) + db.input::<Num>(&2)?.unwrap_or(0))
     }
@@ -19,6 +21,7 @@ impl Query for Twice {
     type Key = ();
     type Value = i64;
     const NAME: &'static str = "twice";
+    const STAGE: Topic = Topic::Query;
     fn compute(db: &Db, _: &()) -> Result<i64, DbError> {
         Ok(db.get::<Total>(&())? * 2)
     }
@@ -28,6 +31,7 @@ impl Query for Loop {
     type Key = u32;
     type Value = u32;
     const NAME: &'static str = "loop";
+    const STAGE: Topic = Topic::Query;
     fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
         Ok(db.get::<Loop>(&(k ^ 1))? + 1)
     }
@@ -39,6 +43,7 @@ impl Query for Swallow {
     type Key = bool;
     type Value = u32;
     const NAME: &'static str = "swallow";
+    const STAGE: Topic = Topic::Query;
     fn compute(db: &Db, says: &bool) -> Result<u32, DbError> {
         let got = match says {
             true => db.read_cycle::<Loop>(&0),
@@ -53,6 +58,7 @@ impl Query for Reach {
     type Key = u32;
     type Value = Vec<u32>;
     const NAME: &'static str = "reach";
+    const STAGE: Topic = Topic::Query;
     fn compute(db: &Db, k: &u32) -> Result<Vec<u32>, DbError> {
         let next: &[u32] = match k {
             0 => &[1],
@@ -183,6 +189,7 @@ impl Query for Held {
     type Key = ();
     type Value = u32;
     const NAME: &'static str = "held";
+    const STAGE: Topic = Topic::Query;
     fn compute(_: &Db, _: &()) -> Result<u32, DbError> {
         use std::sync::atomic::Ordering::SeqCst;
         if !ENTERED.swap(true, SeqCst) {
@@ -220,6 +227,7 @@ impl Query for Fan {
     type Key = u32;
     type Value = u32;
     const NAME: &'static str = "fan";
+    const STAGE: Topic = Topic::Query;
     /// Key 0 starts threads that all read key 1; key 2's threads read key 2 itself.
     fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
         match k {
@@ -265,6 +273,7 @@ impl Query for Spread {
     type Key = u32;
     type Value = u32;
     const NAME: &'static str = "spread";
+    const STAGE: Topic = Topic::Query;
     /// Key 0 reads keys 1 to 16 side by side; each sleeps an amount that inverts its order.
     fn compute(db: &Db, k: &u32) -> Result<u32, DbError> {
         if *k == 0 {
@@ -294,6 +303,7 @@ fn logs_of_started_threads_read_in_item_order() {
             let n = e
                 .fields
                 .iter()
+                .filter(|(k, _)| *k != "stage")
                 .map(|(_, v)| v.to_string())
                 .collect::<String>();
             self.0.lock().unwrap().push(n);
