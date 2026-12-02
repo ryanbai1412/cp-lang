@@ -15,6 +15,8 @@ Decisions and evidence, newest last. One line each; details live in the commit.
 - 2026-12-01 Stage 3: every requirement has one owning design, generated from requirements.toml `component`; moved std.views-never-copy to std and lang.std-ordinary to check.
 - 2026-12-01 Ryan: old-solution compatibility across upgrades is out of scope for now (journeys F10 dropped).
 - 2026-12-01 Ryan: no users; no compatibility constraints anywhere (process.md standing constraint).
+- 2026-12-01 Ryan approved inference (774, 775) and `x!` on a place (776); decisions recorded.
+- 2026-12-01 Ryan: build the whole signals toolkit (`design/signals.md`) before resuming p1.7; p1.7 resume state in `research/ownership-v2/p17-plan.md`, code on `wip/p1.7`.
 
 ## 2026-12-01: requirements name target components directly
 
