@@ -1,6 +1,7 @@
 //! Kept verdicts (plan/next/design/signals.md, "Caches"): a case's rows, reused while nothing
-//! they depend on changed. The key is the build its rows depend on, the run's config and the
-//! case's text, which holds every `// file:` it reads too. A row that depends on the machine's
+//! they depend on changed. The key is the build its rows depend on, the run's config, and the
+//! case's path and text; the text holds every `// file:` it reads too, and two cases with the
+//! same text still get their own rows. A row that depends on the machine's
 //! load (a timeout) is never kept. A deterministic slice of hits, a different one each build,
 //! is run again and must agree, so a key narrower than what the rows read shows up as
 //! `cache-mismatch` instead of hiding a regression. `cpl-cases --fresh` runs every case.
@@ -27,11 +28,13 @@ pub static AUDITED: AtomicUsize = AtomicUsize::new(0);
 pub static MISMATCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
 /// The build this run's rows depend on: the harness's sources and std, without [`CXX_ONLY`]
-/// unless the run builds C++.
+/// unless the run builds C++, and the runner's own sources, since they judge the rows.
 pub fn build() -> &'static str {
     static BUILD: LazyLock<String> = LazyLock::new(|| {
         let skip: &[&str] = if cfg().cxx { &[] } else { &CXX_ONLY };
-        crate::build_id::of_without(&cfg().root, crate::HARNESS, skip)
+        let compiler = crate::build_id::of_without(&cfg().root, crate::HARNESS, skip);
+        let runner = crate::build_id::of_without(&cfg().root, "cpl-cases", &[]);
+        format!("{:016x}", fnv(format!("{compiler}{runner}").as_bytes()))
     });
     &BUILD
 }
@@ -50,13 +53,13 @@ pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
     static PRUNE: std::sync::Once = std::sync::Once::new();
     PRUNE.call_once(|| prune(&dir()));
     let text = std::fs::read(case).unwrap_or_default();
-    let key = fnv(&text);
+    let (key, typed) = (key(case, &text), fnv(&text));
     let file = dir().join(format!("{key:016x}"));
     let kept = std::fs::read_to_string(&file).ok().and_then(|t| read(&t));
     let Some(kept) = kept else {
         RUNS.fetch_add(1, Relaxed);
         let rows = run();
-        keep(&file, case, key, &rows);
+        keep(&file, case, typed, &rows);
         return rows;
     };
     HITS.fetch_add(1, Relaxed);
@@ -75,12 +78,21 @@ pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
         return fresh;
     }
     if kept.typed {
-        ERROR_TYPED.lock().unwrap().insert(key);
+        ERROR_TYPED.lock().unwrap().insert(typed);
     }
     if let Some(c) = kept.counts {
         COUNTS.lock().unwrap().insert(case.to_path_buf(), c);
     }
     kept.rows
+}
+
+/// The case's path under the repo root, then its bytes.
+fn key(case: &Path, text: &[u8]) -> u64 {
+    let rel = case.strip_prefix(&cfg().root).unwrap_or(case);
+    let mut bytes = rel.to_string_lossy().into_owned().into_bytes();
+    bytes.push(0);
+    bytes.extend(text);
+    fnv(&bytes)
 }
 
 /// Deletes all but the [`BUILDS`] newest builds' verdict folders beside `own`, never `own`.
@@ -105,11 +117,11 @@ struct Kept {
     counts: Option<crate::counts::Counts>,
 }
 
-fn keep(file: &Path, case: &Path, key: u64, rows: &[Said]) {
+fn keep(file: &Path, case: &Path, text_key: u64, rows: &[Said]) {
     if rows.iter().any(|r| r.verdict == "timeout") {
         return;
     }
-    let typed = ERROR_TYPED.lock().unwrap().contains(&key);
+    let typed = ERROR_TYPED.lock().unwrap().contains(&text_key);
     let mut out = format!("{SCHEMA}\ntyped\t{}\n", u8::from(typed));
     if let Some(c) = COUNTS.lock().unwrap().get(case) {
         out += &format!("counts\t{}\t{}\t{}\n", c[0], c[1], c[2]);
