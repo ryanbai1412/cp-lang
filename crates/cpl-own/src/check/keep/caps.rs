@@ -57,6 +57,22 @@ impl Keep<'_> {
             .filter(|s| *s != Src::Static)
             .collect()
     }
+    /// What a call of a closure lends from its captures: the captured variables themselves, so
+    /// the result keeps them from changing while it is used (R05.10.18).
+    pub(super) fn uncaptured(&self, srcs: Srcs) -> Srcs {
+        (srcs.into_iter())
+            .map(|s| match s {
+                Src::Caps(Var::Local(l)) if self.param(l).is_none() => Src::Local(l),
+                Src::Caps(Var::Global(g)) => Src::Global(g),
+                Src::Caller(_)
+                | Src::Local(_)
+                | Src::Global(_)
+                | Src::Temp
+                | Src::Static
+                | Src::Caps(_) => s,
+            })
+            .collect()
+    }
     /// The parameter local a place starts at, when it starts at one.
     pub(super) fn param_of(&self, p: &Place<Ty>) -> Option<usize> {
         match root(self.b, p) {
@@ -92,4 +108,16 @@ pub(super) fn makes_closure(e: &Expr<Ty>) -> bool {
         | EK::Intr(..)
         | EK::CallValue(..) => false,
     }
+}
+
+/// What a closure's lent capture borrows: a local or global it captures stays its owner's to
+/// write between the closure's uses; a caller's lend stays a lend of the caller's.
+pub(super) fn captured(srcs: Srcs) -> Srcs {
+    (srcs.into_iter())
+        .map(|s| match s {
+            Src::Local(l) => Src::Caps(Var::Local(l)),
+            Src::Global(g) => Src::Caps(Var::Global(g)),
+            Src::Caller(_) | Src::Temp | Src::Static | Src::Caps(_) => s,
+        })
+        .collect()
 }

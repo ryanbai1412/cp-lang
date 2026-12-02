@@ -86,11 +86,12 @@ impl Keep<'_> {
     /// What a call through the lending fn value `g` borrows: what `g` holds (or `g` itself,
     /// for a fn that owns its captures) and the call's heap arguments.
     pub(super) fn lent_call(&self, g: &Expr<Ty>, args: &[Arg<Ty>]) -> Srcs {
-        let mut s = if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) | EK::Lent(p) = &g.kind {
+        let s = if let EK::Copy(p) | EK::Move(p) | EK::Pass(p, ..) | EK::Lent(p) = &g.kind {
             self.view(p)
         } else {
             self.value(g)
         };
+        let mut s = self.uncaptured(s);
         let from: BTreeSet<usize> = (args.iter().enumerate())
             .filter(|(_, a)| !matches!(a, Arg::Value(x) if self.b.plain(&x.ty)))
             .map(|(k, _)| k)

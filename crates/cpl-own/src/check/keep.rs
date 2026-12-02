@@ -593,10 +593,11 @@ impl<'a> Keep<'a> {
             EK::Pass(p @ Place::Global(..), ..) if self.main => self.held(p),
             EK::Pass(p, ..) | EK::AddrOf(p) => self.view(p),
             EK::MakeStruct(xs) => xs.iter().flat_map(|x| self.value(x)).collect(),
-            // A closure's lent capture points at the captured variable.
+            // A closure's lent capture points at the captured variable, which it reads in place
+            // at each call: it may change between uses (R05.10.14).
             EK::MakeClosure(xs) => (xs.iter())
                 .flat_map(|x| match &x.kind {
-                    EK::Lent(p) => self.view(p),
+                    EK::Lent(p) | EK::AddrOf(p) => caps::captured(self.view(p)),
                     EK::Int(_)
                     | EK::TypeValue(_)
                     | EK::F64(_)
@@ -612,7 +613,6 @@ impl<'a> Keep<'a> {
                     | EK::Copy(_)
                     | EK::Move(_)
                     | EK::Pass(..)
-                    | EK::AddrOf(_)
                     | EK::MakeStruct(_)
                     | EK::MakeClosure(_)
                     | EK::Inject(_)
