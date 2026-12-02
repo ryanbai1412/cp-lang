@@ -156,7 +156,7 @@ fn a_logged_run_reports_each_call_nested() {
     };
     let calls = Arc::new(Calls::of("f"));
     let mut input = p.0.input("");
-    input.log = Some(calls.clone());
+    input.log = Some(cpl_next_ir::run::RunLog::to(calls.clone()));
     assert_eq!(p.run_on(input).output, "2\n");
     // The optimizer may inline the outermost call, so check the shape, not the count.
     let seen = calls.nested();

@@ -37,14 +37,30 @@ pub struct RunInput {
     /// Where the run reports each fn call (`--log run=trace@F`); `None` reports nothing.
     pub log: Option<RunLog>,
 }
-/// Where a run reports what it does.
-pub type RunLog = Arc<dyn Sink + Send + Sync>;
+/// Where a run reports what it does, and the label it reports each fn by.
+#[derive(Clone)]
+pub struct RunLog {
+    pub sink: Arc<dyn Sink + Send + Sync>,
+    /// Each fn's label by its index, as `dump` names it (`push<Int>`); a fn without one is
+    /// reported by its `Func::name`.
+    pub labels: Arc<[String]>,
+}
+
+impl RunLog {
+    /// Reports to `sink`, each fn by its `Func::name`.
+    pub fn to(sink: Arc<dyn Sink + Send + Sync>) -> RunLog {
+        RunLog {
+            sink,
+            labels: Arc::from([]),
+        }
+    }
+}
 
 /// The fn calls a run reports, the same in every backend (signals.md, automatic tracing): each
 /// call of a fn the log wants is a `run.call` event and a scope the calls it makes nest in. Which
 /// fns the log wants is decided once, so a run nobody watches pays one bounds check per call.
 pub struct Calls {
-    sink: Option<RunLog>,
+    sink: Option<Arc<dyn Sink + Send + Sync>>,
     names: Vec<String>,
     on: Vec<bool>,
 }
@@ -58,15 +74,17 @@ impl Calls {
 
     /// The calls of `funcs`, by index, that `log` wants.
     pub fn new<T: IrStage>(log: Option<RunLog>, funcs: &[Func<T>]) -> Calls {
-        let Some(sink) = log else {
+        let Some(RunLog { sink, labels }) = log else {
             return Calls::OFF;
         };
-        let wants = |f: &Func<T>| Log::to(&*sink).at(&f.name).on(Topic::Run, Level::Trace);
-        let on: Vec<bool> = funcs.iter().map(wants).collect();
+        let names: Vec<String> = (funcs.iter().enumerate())
+            .map(|(i, f)| labels.get(i).unwrap_or(&f.name).clone())
+            .collect();
+        let wants = |n: &String| Log::to(&*sink).at(n).on(Topic::Run, Level::Trace);
+        let on: Vec<bool> = names.iter().map(wants).collect();
         if !on.contains(&true) {
             return Calls::OFF;
         }
-        let names = funcs.iter().map(|f| f.name.clone()).collect();
         Calls {
             sink: Some(sink),
             names,

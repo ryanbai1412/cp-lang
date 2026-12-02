@@ -101,7 +101,11 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
    `CARGO_TARGET_DIR` by default, so another agent's build can't replace a binary mid-run.
 3. **Every report** (case summary, `xtask` output, CI shard log, an agent's progress report)
    starts with the identity line. A number without one is not evidence.
-4. **Caches** are keyed by `build`+`inputs`+`config`; any difference misses. CI reruns a
+4. **Caches** are keyed by `build`+`inputs`+`config`; any difference misses. A cached row's
+   `build` hashes only the crates its result depends on: a check-only row (front end) uses the
+   front-end crates' hash, so editing lowering, the optimizer, the engine or the C++ emitter keeps
+   its hits, and a run row uses the whole build. Rows cached while the compiler is edited are
+   what makes a focused rerun fast (§9), so a key wider than its dependencies is a bug. CI reruns a
    deterministic rotating slice of cached rows uncached (the whole cache weekly) and every row
    whose config is new, failing on a difference.
 5. **Run outputs** go to `target/runs/<build>-<config>/`, never `/tmp`; `xtask` prints the path.

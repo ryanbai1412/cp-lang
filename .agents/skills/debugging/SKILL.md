@@ -48,7 +48,8 @@ so `--log query=trace@std.list.*` selects one module's queries.
 the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `bounds` or `outranked`.
 
 **Which fns a run called.** `--log run=trace@NAME` prints a `run.call` event (`depth`) for
-each call of fn NAME on the engine, each nested in the call that made it; `run=trace` alone
+each call of fn NAME on the engine, each nested in the call that made it. Fns are named as
+`dump` labels them (`push<Int>`, `f#ctx0`), so `@push*` matches every instance; `run=trace` alone
 traces every call, std's included (cap it with `--log-limit`). Inlined fns no longer appear.
 
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per

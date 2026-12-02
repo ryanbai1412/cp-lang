@@ -56,6 +56,17 @@ impl Session {
     }
 }
 
+impl Session {
+    /// Each instance of `file`'s program labelled as [`Session::dump`] labels it, by index: what
+    /// a run reports its calls by (`RunLog::labels`). Empty when `file` doesn't build.
+    pub fn labels(&self, file: &str) -> Arc<[String]> {
+        let (Ok(p), Some(front)) = (self.program(file, &Entry::Program), self.front(file)) else {
+            return Arc::from([]);
+        };
+        Arc::from(inst_labels(&p.0.prog, &front.d))
+    }
+}
+
 /// Each instance's label, by its index: what a linked call names.
 pub(crate) fn inst_labels(prog: &cpl_next_link::Program, d: &Decls) -> Vec<String> {
     let names = Named {

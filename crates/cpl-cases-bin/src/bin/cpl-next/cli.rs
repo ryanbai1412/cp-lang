@@ -104,6 +104,7 @@ pub fn program_and_judge(
         }
     };
     let c = built(&Entry::Program);
+    crate::log::label_with(args, || session.labels(path));
     if has(args, "--work") {
         work(&session, &c);
     }

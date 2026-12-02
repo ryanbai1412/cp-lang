@@ -5,6 +5,7 @@
 //! `--log-limit N` events print (default 10000); the last line, a `cpl-end/1` record, counts what
 //! printed and what the limit dropped.
 use cpl_next_base::log::{Event, Level, Sink, Topic, Val};
+use cpl_next_ir::run::RunLog;
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -45,9 +46,21 @@ pub fn sink(args: &[String]) -> Option<Arc<Shown>> {
     SINK.get_or_init(|| made(args)).clone()
 }
 
-/// The sink as a run reports to it (`RunInput::log`).
-pub fn run_log(args: &[String]) -> Option<Arc<dyn Sink + Send + Sync>> {
-    sink(args).map(|s| s as Arc<dyn Sink + Send + Sync>)
+/// Each fn's label, by index, in the program `cpl-next` built (`Session::labels`).
+static LABELS: OnceLock<Arc<[String]>> = OnceLock::new();
+
+/// Under `--log`, keeps `labels()` for the runs to report each fn by.
+pub fn label_with(args: &[String], labels: impl FnOnce() -> Arc<[String]>) {
+    if sink(args).is_some() {
+        LABELS.get_or_init(labels);
+    }
+}
+
+/// The sink as a run reports to it (`RunInput::log`), each fn by the label `label_with` kept.
+pub fn run_log(args: &[String]) -> Option<RunLog> {
+    let sink = sink(args)? as Arc<dyn Sink + Send + Sync>;
+    let labels = LABELS.get().cloned().unwrap_or_else(|| Arc::from([]));
+    Some(RunLog { sink, labels })
 }
 
 fn made(args: &[String]) -> Option<Arc<Shown>> {

@@ -304,7 +304,7 @@ fn the_interpreter_reports_each_call_nested() {
     let (p, fs) = c.form(Form::Raw);
     let calls = std::sync::Arc::new(Calls::of("f"));
     let mut input = RunInput::fixed("");
-    input.log = Some(calls.clone());
+    input.log = Some(cpl_next_ir::run::RunLog::to(calls.clone()));
     let o = cpl_next_interp::run(p, fs, input).expect("within the oracle's depth");
     assert_eq!(o.output, "2\n");
     assert_eq!(calls.nested(), 3);
