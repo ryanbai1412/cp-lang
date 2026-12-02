@@ -44,11 +44,16 @@ fn run(d: &dyn Cx, p: &Program, globals: &[cpl_next_ir::ir::GlobalRow]) -> Owned
     w.settle(&order);
     w.report = true;
     let generic = generic_insts(p);
-    let lend = [codes::USED_WHILE_LENT.0, codes::LENT_ESCAPES.0];
+    // `own::check` says these for every body; instances add nothing to them.
+    let lend = [
+        codes::USED_WHILE_LENT.0,
+        codes::LENT_ESCAPES.0,
+        codes::USE_AFTER_MOVE.0,
+    ];
     for &i in &order {
         let before = w.errors.len();
         w.instance(i);
-        // A body's own lend errors are said before link (`item_lends`); a generic body is
+        // A body's own lend and move errors are said before link (`item_lends`); a generic body is
         // checked once where it is written, against signatures (R05.5.3), so its instances
         // say nothing.
         let mut at = 0;

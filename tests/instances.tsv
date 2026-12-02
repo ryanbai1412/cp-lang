@@ -215,6 +215,7 @@ core-02/local-range-type-runtime-bound.cp	47	1	47
 core-02/long-str-literal-is-shared-and-copied-on-write.cp	55	7	55
 core-02/lowercase-none-local-beside-none-named-arg.cp	37	2	37
 core-02/min-assign-none.cp	27	1	27
+core-02/move-into-ctor-receiver-then-use.cp	33	2	33
 core-02/move-into-ctor-receiver.cp	32	2	32
 core-02/nested-optional.cp	30	2	30
 core-02/none-names-a-param-and-a-field.cp	39	3	39
@@ -603,6 +604,7 @@ core-05/a-user-method-on-self-does-not-change-its-receiver.cp	38	2	38
 core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	38	2	38
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	60	3	60
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	59	3	59
+core-05/an-optional-read-param-lends-its-argument.cp	45	2	45
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	43	2	43
 core-05/bits-field-user-struct.cp	74	5	74
 core-05/cache-field-method-call-grows.cp	37	2	37
@@ -684,6 +686,8 @@ core-05/field-read-in-a-loop-is-not-moved.cp	35	2	35
 core-05/file-body-var-holds-lent.cp	74	2	74
 core-05/fn-field-call-changes-nothing.cp	36	4	36
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	38	2	38
+core-05/fn-var-binding-a-collected-global-is-a-move.cp	130	9	130
+core-05/fn-var-binding-a-global-lends.cp	53	2	53
 core-05/generator-lend-ends-at-last-use.cp	40	2	40
 core-05/generic-result-at-plain-type-lends-nothing.cp	34	2	34
 core-05/generic-wrapper-of-a-plain-value-lends-nothing.cp	42	2	42
@@ -726,6 +730,7 @@ core-05/match-payload-outlives-a-fn-writing-its-global-scrutinee.cp	31	2	31
 core-05/match-payload-outlives-reassigning-its-scrutinee.cp	60	8	60
 core-05/memo-captures-let.cp	59	3	59
 core-05/method-returning-a-copied-list-struct-is-owned.cp	38	2	38
+core-05/move-in-loop-second-iteration.cp	36	3	36
 core-05/move-is-per-body.cp	36	2	36
 core-05/mut-and-read-proven-apart.cp	36	2	36
 core-05/mut-bool-element-is-written-back.cp	64	4	64
@@ -1432,6 +1437,7 @@ core-12/intrinsic-runs-the-same-on-both-engines.cp	38	4	38
 core-12/keyed-argmax.cp	49	2	49
 core-12/lends-return.cp	38	2	38
 core-12/params-are-lent.cp	41	2	41
+core-12/record-update-moves.cp	32	2	32
 core-12/rev-of-a-bidir-only-struct.cp	61	3	61
 core-12/row-bound-reads-named-field.cp	28	1	28
 core-12/seq-ops-on-generator.cp	40	1	40
@@ -1584,6 +1590,13 @@ std-bag/cursor-at-missing-key.cp	102	3	102
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	111	4	111
 std-bag/sortedbag-last_true-2.cp	97	3	97
 std-bag/stale-cursor-traps-after-the-bag-empties.cp	76	2	76
+std-beats/beats-assign-div-mod-match-brute.cp	103	2	103
+std-beats/beats-bodies-examples.cp	133	4	133
+std-beats/beats-op-sets-match-brute.cp	112	2	112
+std-beats/beats-second-extremes-start-midway.cp	114	2	114
+std-beats/historic-beats-matches-brute.cp	126	6	126
+std-beats/historic-beats-to-array-matches-brute.cp	124	3	124
+std-beats/queries-read-without-pushing.cp	97	2	97
 std-deque/deque-pop_front_while-1.cp	49	2	49
 std-derive/hash-fields-derives-a-structs-hash.cp	83	4	83
 std-dp/knuth-zero-and-one.cp	72	4	72
@@ -1863,6 +1876,7 @@ std-mod/big-mul.cp	39	2	39
 std-mod/mod-comb-modulus-one.cp	97	4	97
 std-models/algebra.cp	314	14	314
 std-models/bag.cp	323	13	323
+std-models/beats.cp	143	2	143
 std-models/bitset.cp	220	5	220
 std-models/bucket.cp	99	3	99
 std-models/centroids.cp	214	9	214
@@ -1892,6 +1906,7 @@ std-models/graph-misc.cp	292	13	292
 std-models/graph-paths.cp	457	17	457
 std-models/grid.cp	224	7	224
 std-models/hash.cp	198	7	198
+std-models/historic-beats.cp	134	3	134
 std-models/indexed-heap.cp	223	9	223
 std-models/input.cp	88	3	88
 std-models/interactor.cp	50	1	50
@@ -1985,6 +2000,7 @@ std-segtree/segtree-array-and-fill-traps.cp	63	3	63
 std-segtree/segtree-empty-fold-is-identity.cp	107	3	107
 std-segtree/segtree-right-while-false-on-identity-traps.cp	91	3	91
 std-segtree/segtree-right-while-to-the-end.cp	95	3	95
+std-segtree/typed-bare-op-first.cp	75	3	75
 std-segtree/wavelet-matrix-matches-sort.cp	144	7	144
 std-seq/a-bidir-struct-of-its-own-has-last.cp	40	4	40
 std-seq/a-generic-seq-converts-to-list-beside-str.cp	46	2	46

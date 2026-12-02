@@ -273,10 +273,30 @@ impl<'a> Moves<'a> {
         for (k, a) in args.iter().enumerate() {
             if let (Arg::Value(x), Some(Mode::Own)) = (a, ms.get(k)) {
                 self.take(x);
+            } else if let (Arg::Value(x), Some(Mode::Read)) = (a, ms.get(k)) {
+                self.lent(x);
             } else {
                 self.arg(a, e.site);
             }
         }
+    }
+    /// A value built only to lend to a read parameter, like the `Some(a)` an optional one
+    /// takes: what it wraps is lent for the call, not moved (R05.7.2).
+    fn lent(&mut self, x: &Expr<Ty>) {
+        let wraps = matches!(
+            x.kind,
+            EK::MakeStruct(_) | EK::Inject(_) | EK::Widen(_) | EK::MakeUnion(..)
+        );
+        if !wraps {
+            return self.expr(x);
+        }
+        if x.site != 0 {
+            self.near = x.site;
+        }
+        for p in named(x) {
+            self.read(p, x.site);
+        }
+        parts(x).0.into_iter().for_each(|s| self.lent(s));
     }
     fn arg(&mut self, a: &Arg<Ty>, site: u32) {
         match a {

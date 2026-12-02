@@ -700,7 +700,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
             for p in 0..has_lz.len:
                 lz[p] = f.id
                 has_lz[p] = false
-        for i in 0..size: t[size + i] = if i < D.count(): v else: m.id
+        for i in 0..size: t[size + i] = if i < D.count(): v.clone() else: m.id
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
 
     /// The values of the canonical nodes that exactly cover `r`: the maximal aligned blocks of the
@@ -725,7 +725,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
                     continue
                 let down = self.below(pend, p)
                 let mid = (nl + nr) / 2
-                stack.push((self.kid(p, true), mid, nr, down))
+                stack.push((self.kid(p, true), mid, nr, down.clone()))
                 stack.push((self.kid(p, false), nl, mid, down))
             return
         var (l, h) = (lo + size, hi + size)
