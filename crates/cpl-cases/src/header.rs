@@ -5,8 +5,16 @@
 pub enum Expect {
     Ok,
     OkOutput(String),
-    Diag { code: String, line: usize },
-    Trap { code: String, line: usize },
+    /// `module` is `program` for the case's own text, else the `// file:` module it's marked in.
+    Diag {
+        code: String,
+        module: String,
+        line: usize,
+    },
+    Trap {
+        code: String,
+        line: usize,
+    },
     Exit(i32),
 }
 
@@ -131,16 +139,18 @@ pub fn parse_header(text: &str) -> Result<Expect, String> {
     if !is_diag_code(code) || parts.len() > 2 || (parts.len() == 2 && !tag_ok(parts[1])) {
         return Err(bad());
     }
-    let line = match marks.as_slice() {
-        [line] => *line,
-        [] => {
+    let in_files = marked_in_files(text);
+    let (module, line) = match (marks.as_slice(), in_files.as_slice()) {
+        ([line], []) => ("program".to_string(), *line),
+        ([], [(m, line)]) if !code.starts_with('R') => (m.clone(), *line),
+        ([], []) => {
             return Err(format!(
                 "`// expect: {spec}` needs the line it points at to end with `{HERE}`"
             ))
         }
-        more => {
+        (more, files) => {
             return Err(format!(
-                "`{HERE}` marks lines {more:?}; mark only the line `{code}` points at"
+                "`{HERE}` marks lines {more:?} and {files:?} of `// file:` bodies; mark only the line `{code}` points at"
             ))
         }
     };
@@ -148,8 +158,21 @@ pub fn parse_header(text: &str) -> Result<Expect, String> {
     Ok(if code.starts_with('R') {
         Expect::Trap { code, line }
     } else {
-        Expect::Diag { code, line }
+        Expect::Diag { code, module, line }
     })
+}
+
+/// The `// <- here` lines of the `// file: PATH "TEXT"` bodies, each with the module its body is
+/// (`kit/m.cp` is `kit.m`): a diagnostic a library module gets is marked in its own text.
+fn marked_in_files(text: &str) -> Vec<(String, usize)> {
+    (header_values(text, "file:").into_iter())
+        .filter_map(|v| v.split_once(char::is_whitespace))
+        .flat_map(|(rel, body)| {
+            let module = rel.strip_suffix(".cp").unwrap_or(rel).replace('/', ".");
+            let lines = marked_lines(&unquote(body.trim()));
+            lines.into_iter().map(move |l| (module.clone(), l))
+        })
+        .collect()
 }
 
 /// `E0601`, or the name of a library's `@lint` (`square_by_hand`, R06.4.9).
@@ -210,6 +233,7 @@ mod tests {
             exp,
             Expect::Diag {
                 code: "E0601".into(),
+                module: "program".into(),
                 line: 4,
             }
         );
@@ -230,7 +254,21 @@ mod tests {
             exp,
             Expect::Diag {
                 code: "square_by_hand".into(),
+                module: "program".into(),
                 line: 2,
+            }
+        );
+
+        let lib =
+            "// expect: E0611\n// file: kit/m.cp \"var t = 0 // <- here\\n\"\nuse kit.m.{g}\n";
+        let exp = parse_header(lib).unwrap();
+        let module = "kit.m".into();
+        assert_eq!(
+            exp,
+            Expect::Diag {
+                code: "E0611".into(),
+                module,
+                line: 1
             }
         );
 

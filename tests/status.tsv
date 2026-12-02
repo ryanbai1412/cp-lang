@@ -3159,6 +3159,7 @@ core-05/a-lambda-calls-a-generic-fn-at-its-captured-view.cp	run	interp	pass
 core-05/a-let-lists-element-cannot-be-assigned.cp	check	next	pass	E0401: `xs` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-let-lists-element-has-no-cell-for-a-mut-method.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
 core-05/a-let-lists-element-has-no-cell-to-write.cp	check	next	pass	E0401: `ns` is bound by `let` and cannot be assigned; declare it with `var`
+core-05/a-library-module-top-level-var-rejects.cp	check	next	pass	E0611: a top-level `var` is allowed only in the program's main file; make it a `let`, or pass the state to the fns that change it
 core-05/a-main-file-top-level-var-is-allowed.cp	check	next	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	canonical	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	engine	pass	
@@ -6248,7 +6249,7 @@ core-08/static-fn-explicit-args.cp	run	cpp	pass
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
 core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
-core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:27:1: E9999: `p`'s type `Tree<Int, Tuple2<<error>, <error>>>` holds an error no diagnostic explains
+core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`
@@ -7325,7 +7326,7 @@ core-11/a-filler-name-gives-no-role.cp	run	canonical	pass
 core-11/a-filler-name-gives-no-role.cp	run	cpp	pass	
 core-11/a-filler-name-gives-no-role.cp	run	engine	pass	
 core-11/a-filler-name-gives-no-role.cp	run	interp	pass	
-core-11/a-program-optional-is-not-the-option.cp	check	next	pass	
+core-11/a-program-optional-is-not-the-option.cp	check	next	pass	E0302: expected `Optional`, found `?Int`
 core-11/a-program-write-is-not-the-write-role.cp	check	next	pass	
 core-11/a-program-write-is-not-the-write-role.cp	run	canonical	pass	
 core-11/a-program-write-is-not-the-write-role.cp	run	cpp	pass	
@@ -7343,7 +7344,7 @@ core-11/bit-builtins.cp	run	engine	pass
 core-11/bit-builtins.cp	run	interp	pass	
 core-11/build-shakes-unused-std-fn.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-11/build-with-pinned-compiler.cp	check	next	unbuilt	`cpl build -o - --compiler 0.3.0`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-11/common-local-name-not-prelude.cp	check	next	pass	
+core-11/common-local-name-not-prelude.cp	check	next	pass	E0201: no `ans` in scope = help: did you mean `abs`?
 core-11/compiler-stamp.cp	check	next	pass	
 core-11/compiler-stamp.cp	run	canonical	pass	
 core-11/compiler-stamp.cp	run	cpp	pass	
@@ -7371,7 +7372,7 @@ core-11/for-walks-a-bound-through-the-iteration-role.cp	run	canonical	pass
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	cpp	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	engine	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	interp	pass	
-core-11/free-name-needs-import.cp	check	next	pass	
+core-11/free-name-needs-import.cp	check	next	pass	E0201: no `trim` in scope
 core-11/inline-mod-comment-lines-keep-the-body.cp	check	next	unbuilt	check: program:6:5: slice: a fn with no body
 core-11/inline-mod-sees-prelude.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
 core-11/inline-mod-use-std.cp	check	next	unbuilt	check: program:6:5: slice: a fn with no body
@@ -7418,7 +7419,7 @@ core-11/method-of-non-prelude-fn.cp	run	canonical	pass
 core-11/method-of-non-prelude-fn.cp	run	engine	pass	
 core-11/method-of-non-prelude-fn.cp	run	interp	pass	
 core-11/migrate-rewrites-a-removed-spelling.cp	check	next	unbuilt	`cpl migrate`: a subcommand with no row in migration.md's stage 5 table
-core-11/min-is-the-binary-builtin.cp	check	next	pass	
+core-11/min-is-the-binary-builtin.cp	check	next	pass	E0303: no argument for `b`
 core-11/min-max-beside-seq-min.cp	check	next	pass	
 core-11/min-max-beside-seq-min.cp	run	canonical	pass	
 core-11/min-max-beside-seq-min.cp	run	cpp	pass	
@@ -7432,7 +7433,7 @@ core-11/mod-fn-named-like-a-std-method.cp	check	next	unbuilt	check: program:5:5:
 core-11/mod-private.cp	check	next	unbuilt	check: program:6:7: E0207: `g` is private to module `m`
 core-11/mod-pub.cp	check	next	unbuilt	check: program:4:5: slice: a fn with no body
 core-11/mod-uses-sibling.cp	check	next	unbuilt	check: program:4:5: slice: a fn with no body
-core-11/module-cycle.cp	check	next	pass	
+core-11/module-cycle.cp	check	next	pass	E0206: `a` is in an import cycle; two modules that need each other are one module (R11.2.2)
 core-11/own-fn-max-shadows-binary-builtin.cp	check	next	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	canonical	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	cpp	pass	
@@ -7493,7 +7494,7 @@ core-11/use-std-paths.cp	run	canonical	pass
 core-11/use-std-paths.cp	run	cpp	pass	
 core-11/use-std-paths.cp	run	engine	pass	
 core-11/use-std-paths.cp	run	interp	pass	
-core-11/use-unknown-module.cp	check	next	pass	
+core-11/use-unknown-module.cp	check	next	pass	E0206: no module `std.nonesuch`
 core-12/a-bound-reads-its-roles-off-the-trait.cp	check	next	pass	
 core-12/a-bound-reads-its-roles-off-the-trait.cp	run	canonical	pass	
 core-12/a-bound-reads-its-roles-off-the-trait.cp	run	engine	pass	

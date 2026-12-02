@@ -53,7 +53,9 @@ must contain after the run, so a case can check the edits `cpl fix` or
 `cpl fmt` made. The copy blanks those three kinds of line so a tool that
 echoes the source can't match them. Each `// file: <path> "..."` line (tool cases only)
 writes one more file, escaped like `// input:`, at that path below the
-scratch directory before the run: a `cp.toml` and a library module, say.
+scratch directory before the run: a `cp.toml` and a library module, say. A
+diagnostic in a library module is marked in that `// file:` body instead
+(`"var t = 0 // <- here\n"`), and the case wants it in that module (`kit/m.cp` is `kit.m`).
 
 A `// copies: N` header line states how many deep copies the case's
 judge C++ makes (none without the line; `N` above 0, at most one line).

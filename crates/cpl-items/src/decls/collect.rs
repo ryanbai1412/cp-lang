@@ -13,6 +13,7 @@ use cpl_syntax::ast::AstNode as _;
 use cpl_syntax::grammar::RoleMember;
 
 mod merge;
+mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
 
 /// What each module declares, by name, and which of those names it exports.
@@ -304,6 +305,11 @@ fn layer(
         match *m == d.program {
             true => d.errors.extend(found),
             false => d.module_errors[m.0].extend(found),
+        }
+    }
+    for (mi, forms) in read.iter().enumerate() {
+        if building[mi] && ModId(mi) != d.program {
+            d.module_errors[mi].extend(top_vars::module_vars(forms));
         }
     }
     if is_program {
@@ -678,6 +684,8 @@ fn layer(
                         },
                     );
                 }
+                // E0611 says it (`top_vars`).
+                Form::Stmt(cpl_syntax::ast::Stmt::Let(l)) if mid != d.program && l.is_var() => {}
                 other if mid != d.program => {
                     let e = Unbuilt::LibraryItem {
                         kind: other.kind().to_string(),

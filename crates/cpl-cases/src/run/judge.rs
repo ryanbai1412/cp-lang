@@ -69,10 +69,24 @@ pub fn header_key(line: &str) -> Option<&str> {
 /// A verdict on the case's own file, from `cpl-driver --json`: the line its span starts on and
 /// its code. A refusal, or a place in a library, is `None`.
 pub fn on_the_program(diag: &cpl_json::Value) -> Option<(usize, &str)> {
+    let (file, line, code) = placed(diag)?;
+    (file == "program").then_some((line, code))
+}
+
+/// A coded diagnostic's module (`program` for the case's own text), line and code.
+fn placed(diag: &cpl_json::Value) -> Option<(&str, usize, &str)> {
     let field = |k: &str| diag.get(k);
-    (field("file")?.as_str()? == "program" && field("refusal")?.is_null()).then_some(())?;
+    field("refusal")?.is_null().then_some(())?;
     let line = field("start")?.get("line")?.as_u64()? as usize;
-    Some((line, field("code")?.as_str()?))
+    Some((field("file")?.as_str()?, line, field("code")?.as_str()?))
+}
+
+/// Where a case wants its diagnostic, as a verdict's detail says it.
+fn at(module: &str, line: usize) -> String {
+    match module {
+        "program" => format!("line {line}"),
+        m => format!("line {line} of {m}"),
+    }
 }
 
 /// A rejection's `--json` lines, and `ran` with what they say in place of them.
@@ -422,36 +436,41 @@ fn decide(
     }
     let printed = format!("{}{}", raw.stdout, raw.stderr);
     let passed = if deep { "too-deep" } else { "pass" };
-    let on_line = |code: &str, line: usize| {
+    let on_line = |module: &str, code: &str, line: usize| {
         diags
             .iter()
-            .any(|d| on_the_program(d) == Some((line, code)))
+            .any(|d| placed(d) == Some((module, line, code)))
     };
     if raw.status == Some(1) {
         let said = match &expect {
             // A trap the checker finds when it works out a constant (R01.6.1).
-            Expect::Diag { code, line } if on_line(code, *line) => {
-                let d = diags
-                    .iter()
-                    .find(|d| on_the_program(d) == Some((*line, code)));
+            Expect::Diag { code, module, line } if on_line(module, code, *line) => {
+                let d = (diags.iter()).find(|d| placed(d) == Some((module, *line, code)));
                 let field = |k: &str| d.and_then(|d| d.get(k)?.as_str());
                 let message = field("message").unwrap_or("");
                 check(passed, crate::diags::pinned(code, message, field("help")))
             }
-            Expect::Trap { code, line } if on_line(code, *line) => check(passed, String::new()),
+            Expect::Trap { code, line } if on_line("program", code, *line) => {
+                check(passed, String::new())
+            }
             Expect::Exit(1) => check(passed, String::new()),
-            Expect::Diag { code, line } => check(
+            Expect::Diag { code, module, line } => check(
                 "wrong-error",
-                format!("wanted {code} on line {line}, got: {}", first(&raw.stdout)),
+                format!(
+                    "wanted {code} on {}, got: {}",
+                    at(module, *line),
+                    first(&raw.stdout)
+                ),
             ),
             _ => check("wrong-reject", first(&raw.stdout)),
         };
         return (vec![said], printed, raw.stdout.clone());
     }
     match &expect {
-        Expect::Diag { code, line } => {
+        Expect::Diag { code, module, line } => {
             let d = format!(
-                "wanted {code} on line {line}, ran and printed: {}",
+                "wanted {code} on {}, ran and printed: {}",
+                at(module, *line),
                 first(&raw.stdout)
             );
             return alone(check("wrong-accept", d));

@@ -317,6 +317,7 @@ pub mod codes {
     pub const USE_AFTER_MOVE: Code = Code("E0608");
     /// A `move` closure writes what it owns. (R05.10.15)
     pub const MOVE_CAPTURE_WRITTEN: Code = Code("E0609");
+    pub const MODULE_TOP_VAR: Code = Code("E0611");
     pub const OVERLOAD_BY_TYPE: Code = Code("E0702");
 
     /// A position of a per-test domain kept in a name declared above `@!multitest`. (R02.9.2)

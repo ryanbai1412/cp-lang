@@ -714,7 +714,7 @@ struct's name never does.
 ## 11. Top-level state
 
 A top-level `var` is allowed only in the program's main file; a module
-that declares one is an error, so a library fn touches only its arguments,
+that declares one is an error (E0611), so a library fn touches only its arguments,
 its captures and top-level `let`s (decision 761). (R05.11.2)
 
 The file body is a fn (decision 6.1). Top-level `let`s are visible to

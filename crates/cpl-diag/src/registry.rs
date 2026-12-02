@@ -722,6 +722,16 @@ pub const REGISTRY: &[CodeInfo] = &[
         input: "",
     },
     CodeInfo {
+        code: Code("E0611"),
+        title: "A top-level `var` in a library module",
+        summary: "A module other than the program's main file declares a top-level `var`.",
+        explanation: "Only the program's main file may hold top-level state, so a library fn touches only its arguments, its captures and top-level `let`s, and calling it twice does the same thing. Make it a `let`, or pass the state to the fns that change it.",
+        trigger: "var total = 0\npub fn add(x: Int):\n    total += x\n",
+        fix: "pub fn add(mut total: Int, x: Int):\n    total += x\n",
+        mode: "check",
+        input: "",
+    },
+    CodeInfo {
         code: Code("W0101"),
         title: "Unused expression value",
         summary: "A standalone statement computed a value and discarded it.",
