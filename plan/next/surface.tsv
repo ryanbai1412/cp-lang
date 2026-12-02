@@ -25,6 +25,7 @@ crates/cpl-next-base/src/lib.rs	mod unbuilt
 crates/cpl-next-base/src/msg.rs	enum Stage
 crates/cpl-next-base/src/msg.rs	struct Fix
 crates/cpl-next-base/src/msg.rs	struct Msg
+crates/cpl-next-base/src/msg.rs	struct Origin
 crates/cpl-next-base/src/ops.rs	enum BinOp
 crates/cpl-next-base/src/ops.rs	enum CmpOp
 crates/cpl-next-base/src/ops.rs	enum UnOp

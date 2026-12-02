@@ -99,7 +99,7 @@ fn dump_own(args: &[String]) {
         Ok(text) => drop(std::io::stdout().write_all(text.as_bytes())),
         Err(ds) => {
             for d in ds.iter() {
-                println!("{d}");
+                println!("{}", cli::shown(d, args));
             }
             std::process::exit(code(session.verdict(path)));
         }
@@ -122,17 +122,18 @@ fn dump_ir(args: &[String]) {
         Ok(text) => drop(std::io::stdout().write_all(text.as_bytes())),
         Err(ds) => {
             for d in ds.iter() {
-                println!("{d}");
+                println!("{}", cli::shown(d, args));
             }
             std::process::exit(code(session.verdict(path)));
         }
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log diag] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 13] = [
+const FLAGS: [&str; 14] = [
+    "--log",
     "--engine",
     "--cpp",
     "--check",

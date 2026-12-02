@@ -91,7 +91,7 @@ pub fn program_and_judge(
             for d in ds.iter() {
                 match has(args, "--json") {
                     true => println!("{}", d.json()),
-                    false => eprintln!("{d}"),
+                    false => eprintln!("{}", shown(d, args)),
                 }
             }
             // The file's verdict is its program's; a judge it cannot build fails the run too.
@@ -168,9 +168,18 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 4] = ["--std", "--judge", "--within", "--stage"];
+const VALUED: [&str; 5] = ["--log", "--std", "--judge", "--within", "--stage"];
 
 /// The one argument that is neither a flag nor a flag's value.
+/// `d` as printed; under `--log diag` with the compiler line that made it.
+pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
+    let logs = |i: usize| args[i] == "--log" && args.get(i + 1).is_some_and(|t| t == "diag");
+    match (d.origin.as_deref(), (0..args.len()).any(logs)) {
+        (Some(o), true) => format!("{d}\n  = from: {o}"),
+        _ => d.to_string(),
+    }
+}
+
 pub fn file(args: &[String]) -> Option<&String> {
     let value = |i: usize| i > 0 && VALUED.contains(&args[i - 1].as_str());
     (args.iter().enumerate()).find_map(|(i, a)| (!a.starts_with("--") && !value(i)).then_some(a))

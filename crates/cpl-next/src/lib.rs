@@ -76,6 +76,8 @@ pub struct Diag {
     pub fixes: Vec<cpl_diag::Fix>,
     /// The text of `at.file`.
     src: Option<std::sync::Arc<str>>,
+    /// The compiler line that made it (`file:line`), when a layer made it.
+    pub origin: Option<String>,
 }
 
 impl Diag {
@@ -92,6 +94,7 @@ impl Diag {
             labels: Vec::new(),
             fixes: Vec::new(),
             src: None,
+            origin: None,
         }
     }
 
@@ -190,6 +193,7 @@ impl Diag {
                 })
                 .collect(),
             src,
+            origin: Some(format!("{}:{}", m.origin.0.file(), m.origin.0.line())),
         }
     }
 }

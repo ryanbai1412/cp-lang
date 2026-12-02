@@ -1482,12 +1482,15 @@ impl<'a> Infer<'a> {
     fn is_error(&self, t: &Ty) -> bool {
         self.shallow(t) == Ty::Error
     }
+    #[track_caller]
     fn err(&mut self, span: Span, msg: impl Into<Msg>) {
         self.err_help(span, msg, None);
     }
+    #[track_caller]
     fn err_help(&mut self, span: Span, msg: impl Into<Msg>, help: Option<String>) {
         self.err_help_at(self.b.item.at(span), msg, help);
     }
+    #[track_caller]
     fn err_help_at(&mut self, at: SourceId, msg: impl Into<Msg>, help: Option<String>) {
         let mut msg = Msg::at(at, msg);
         if help.is_some() {

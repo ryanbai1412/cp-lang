@@ -24,6 +24,38 @@ pub struct Msg {
     pub labels: Vec<(SourceId, String)>,
     /// Edits that would make the program what was likely meant.
     pub fixes: Vec<Fix>,
+    /// The compiler line that made it, so a wrong diagnostic names the rule that fired.
+    pub origin: Origin,
+}
+
+/// Where in the compiler a diagnostic was made (rustc's `-Z track-diagnostics`). It never
+/// tells two diagnostics apart: every origin is equal to every other.
+#[derive(Clone, Copy, Debug)]
+pub struct Origin(pub &'static core::panic::Location<'static>);
+
+impl Origin {
+    /// The caller's line; a helper that makes diagnostics marks itself `#[track_caller]`.
+    #[track_caller]
+    pub fn here() -> Origin {
+        Origin(core::panic::Location::caller())
+    }
+}
+
+impl PartialEq for Origin {
+    fn eq(&self, _: &Origin) -> bool {
+        true
+    }
+}
+impl Eq for Origin {}
+impl PartialOrd for Origin {
+    fn partial_cmp(&self, o: &Origin) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(o))
+    }
+}
+impl Ord for Origin {
+    fn cmp(&self, _: &Origin) -> std::cmp::Ordering {
+        std::cmp::Ordering::Equal
+    }
 }
 
 /// An edit set that makes the program what was likely meant: apply them all.
@@ -34,10 +66,17 @@ pub struct Fix {
 }
 
 impl Msg {
+    /// `m` placed at `at`. A message made through `Into` (a refusal) takes its origin from
+    /// here, since the std blanket `into` hides the line that asked for it.
+    #[track_caller]
     pub fn at(at: SourceId, m: impl Into<Msg>) -> Msg {
+        let m = m.into();
+        let ours = m.origin.0.file().starts_with("crates/");
+        let origin = if ours { m.origin } else { Origin::here() };
         Msg {
             at: Some(at),
-            ..m.into()
+            origin,
+            ..m
         }
     }
     /// A library's message with no place yet names the module it is from.
@@ -60,6 +99,7 @@ impl Msg {
 
 impl Msg {
     /// The program breaks the rule `code` names.
+    #[track_caller]
     pub fn verdict(code: Code, text: impl Into<String>) -> Msg {
         Msg {
             code,
@@ -70,6 +110,7 @@ impl Msg {
 
 impl Msg {
     /// The pipeline is at fault, not the program: no rule names it.
+    #[track_caller]
     pub fn internal(text: impl Into<String>) -> Msg {
         Msg {
             at: None,
@@ -81,11 +122,13 @@ impl Msg {
             help: None,
             labels: Vec::new(),
             fixes: Vec::new(),
+            origin: Origin::here(),
         }
     }
 }
 
 impl From<Unbuilt> for Msg {
+    #[track_caller]
     fn from(u: Unbuilt) -> Msg {
         Msg {
             refusal: Some(u),
@@ -116,5 +159,20 @@ impl Stage {
             Stage::Lower => "lower",
             Stage::Link => "link",
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_msg_records_the_line_that_made_it_but_compares_without_it() {
+        let (a, line) = (Msg::internal("x"), line!());
+        let b = Msg::internal("x");
+        assert!(a.origin.0.file().ends_with("msg.rs"));
+        assert_eq!(a.origin.0.line(), line);
+        assert_ne!(b.origin.0.line(), line);
+        assert_eq!(a, b);
     }
 }
