@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn Cx,
+    /// Where the checks say their decisions (`--log own`).
+    pub log: cpl_base::log::Log<'a>,
     pub funcs: Vec<&'a Func<Ty>>,
     index: BTreeMap<FuncKey, usize>,
     globals: Vec<Ty>,
@@ -23,6 +25,7 @@ pub(crate) struct Bodies<'a> {
 impl<'a> Bodies<'a> {
     pub fn new(
         d: &'a dyn Cx,
+        log: cpl_base::log::Log<'a>,
         funcs: Vec<&'a Func<Ty>>,
         globals: Vec<Ty>,
         rows: &'a [cpl_ir::ir::GlobalRow],
@@ -34,6 +37,7 @@ impl<'a> Bodies<'a> {
         let main = (funcs.iter().position(|f| f.key == FuncKey::Main)).unwrap_or(usize::MAX);
         Bodies {
             d,
+            log,
             funcs,
             index,
             globals,

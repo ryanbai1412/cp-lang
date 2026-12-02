@@ -379,7 +379,7 @@ impl Query for ItemLends {
         }
         let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
         let view = crate::inputs::OwnView(&*d);
-        let (sums, said) = cpl_own::item_lends(&view, &outside, funcs, &globals);
+        let (sums, said) = cpl_own::item_lends(&view, db.log(), &outside, funcs, &globals);
         for (k, m) in &said {
             let log = db.log();
             cpl_base::ev!(

@@ -21,8 +21,8 @@ cpl-own.workspace = true
 cpl-lower.workspace = true
 cpl-link.workspace = true
 cpl-cpp.workspace = true
-cpl-interp.workspace = true
 cpl-engine.workspace = true
 
 [dev-dependencies]
+cpl-interp.workspace = true
 cpl-cases.workspace = true

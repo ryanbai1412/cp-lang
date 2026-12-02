@@ -2,7 +2,7 @@
 //! parameter (lent by the caller), a local it views, a temporary, or top-level state. A value
 //! may be stored only where every source outlives the storage, returned only from parameters
 //! the signature's `lends` names, and never given to a parameter that takes ownership.
-use super::{intr_modes, modes, root, Var};
+use super::{intr_modes, modes, root, var_name, Var};
 use crate::generic::Bodies;
 use crate::shape::Shape;
 use cpl_base::msg::Msg;
@@ -339,9 +339,32 @@ impl<'a> Keep<'a> {
         s.depth > at.depth || (s.depth == at.depth && s.birth > at.birth)
     }
     fn set(&mut self, v: Var, srcs: Srcs, whole: bool) {
+        let named = !matches!(v, Var::Local(t) if self.temp(t));
+        if named && !srcs.is_empty() {
+            let names: Vec<String> = srcs.iter().map(|s| self.src_name(*s)).collect();
+            let log = self.b.log.at(&self.f.name);
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "lend.born",
+                var = var_name(self.b, self.f, v),
+                srcs = names.join(" "),
+                whole = whole
+            );
+        }
         if whole {
             if srcs.is_empty() {
-                self.from.remove(&v);
+                if self.from.remove(&v).is_some() {
+                    let log = self.b.log.at(&self.f.name);
+                    cpl_base::ev!(
+                        log,
+                        Own,
+                        Debug,
+                        "lend.dead",
+                        var = var_name(self.b, self.f, v)
+                    );
+                }
             } else {
                 self.from.insert(v, srcs);
             }

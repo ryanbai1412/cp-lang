@@ -249,6 +249,15 @@ impl<'a> Moves<'a> {
         self.expr(e);
         if let Some(v) = moves_whole(self.b, e).filter(|&v| self.movable(v)) {
             let at = if e.site == 0 { self.near } else { e.site };
+            let log = self.b.log.at(&self.f.name);
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "move",
+                var = super::var_name(self.b, self.f, v),
+                site = at
+            );
             self.moved.insert(v, at);
         }
     }
@@ -256,6 +265,15 @@ impl<'a> Moves<'a> {
     fn take_place(&mut self, p: &Place<Ty>, site: u32) {
         if let Some(v) = whole(self.b, p).filter(|&v| self.movable(v)) {
             let at = if site == 0 { self.near } else { site };
+            let log = self.b.log.at(&self.f.name);
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "move",
+                var = super::var_name(self.b, self.f, v),
+                site = at
+            );
             self.moved.insert(v, at);
         }
     }

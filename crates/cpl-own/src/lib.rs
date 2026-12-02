@@ -362,15 +362,16 @@ impl Eq for Sums {}
 /// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
 /// said per item before link (R7), each with its body's key; and what each body among `funcs`
 /// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
-pub fn item_lends(
-    d: &dyn Cx,
+pub fn item_lends<'a>(
+    d: &'a dyn Cx,
+    log: cpl_base::log::Log<'a>,
     outside: &Sums,
-    funcs: Vec<&Func<Ty>>,
+    funcs: Vec<&'a Func<Ty>>,
     globals: &[cpl_ir::ir::GlobalDecl<Ty>],
 ) -> (Sums, Vec<(cpl_ir::ir::FuncKey, cpl_base::msg::Msg)>) {
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
-    let b = generic::Bodies::new(d, funcs, tys, &rows);
+    let b = generic::Bodies::new(d, log, funcs, tys, &rows);
     // A type parameter's storage is the caller's (R05.5.3): its body's errors are instance-only.
     let concrete = |i: usize| {
         let mut ps = BTreeSet::new();
