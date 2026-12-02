@@ -1,7 +1,7 @@
 //! Link's decisions as `log` events (plan/next/design/signals.md 4.2).
 use crate::Link;
 use cpl_next_ir::ir::FuncKey;
-use cpl_next_ir::prog::InstKey;
+use cpl_next_ir::prog::{CTy, InstKey};
 
 impl Link<'_> {
     /// A new instance: `link=debug@ITEM` shows its type arguments and what kind of fn it is.
@@ -22,7 +22,9 @@ impl Link<'_> {
             Link,
             Debug,
             "instance",
-            targs = format!("{:?}", k.targs),
+            targs = self
+                .d
+                .shown(&k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>()),
             kind = kind
         );
     }

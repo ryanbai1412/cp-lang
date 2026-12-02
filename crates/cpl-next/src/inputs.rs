@@ -150,6 +150,14 @@ impl cpl_next_link::LinkInputs for LinkView<'_> {
     fn fn_name(&self, f: FnId) -> &str {
         &self.d.f(f).name
     }
+    fn shown(&self, ts: &[Ty]) -> String {
+        let names = crate::show::ItemPaths(self.d);
+        let ts: Vec<String> = ts
+            .iter()
+            .map(|t| cpl_next_ty::show::ty_text(t, &names))
+            .collect();
+        format!("[{}]", ts.join(", "))
+    }
     fn fn_span(&self, f: FnId) -> SourceId {
         self.d.f(f).span.clone()
     }

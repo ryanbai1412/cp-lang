@@ -28,6 +28,8 @@ pub struct ImplHead<'a> {
 pub trait LinkInputs: cpl_next_ir::order::Keys {
     /// Fn `f`'s name, for messages.
     fn fn_name(&self, f: FnId) -> &str;
+    /// Types `ts` as a log field shows them: the language's syntax, items by path.
+    fn shown(&self, ts: &[Ty]) -> String;
     /// Where fn `f` is declared.
     fn fn_span(&self, f: FnId) -> SourceId;
     /// The trait fn `f` is declared in, when it is a trait's fn.

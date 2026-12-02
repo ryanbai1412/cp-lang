@@ -266,6 +266,7 @@ crates/cpl-next-decls/src/lib.rs	mod items
 crates/cpl-next-decls/src/lib.rs	mod lends
 crates/cpl-next-decls/src/lib.rs	mod modules
 crates/cpl-next-decls/src/lib.rs	mod ops
+crates/cpl-next-decls/src/lib.rs	mod paths
 crates/cpl-next-decls/src/lib.rs	mod records
 crates/cpl-next-decls/src/lib.rs	mod solve
 crates/cpl-next-decls/src/lib.rs	mod sym
@@ -293,6 +294,7 @@ crates/cpl-next-decls/src/modules.rs	use cpl_next_base::ids::PROGRAM
 crates/cpl-next-decls/src/ops.rs	fn bin_intr
 crates/cpl-next-decls/src/ops.rs	fn fold
 crates/cpl-next-decls/src/ops.rs	fn un_intr
+crates/cpl-next-decls/src/paths.rs	trait Paths
 crates/cpl-next-decls/src/records.rs	fn derived
 crates/cpl-next-decls/src/records.rs	fn domain_impls
 crates/cpl-next-decls/src/records.rs	fn name

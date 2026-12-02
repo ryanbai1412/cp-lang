@@ -194,7 +194,7 @@ impl ItemErrors for Decls {
 }
 
 /// One declared item by its id: a layer that reads only these holds no whole-program value.
-pub trait Items: Texts {
+pub trait Items: Texts + crate::paths::Paths {
     /// The signature ranges filled after the top-level `let` of `item`.
     fn ranges_after(&self, item: &cpl_next_base::ids::ItemId) -> Vec<&crate::decls::TopRange>;
     fn f(&self, id: FnId) -> &FnDecl;

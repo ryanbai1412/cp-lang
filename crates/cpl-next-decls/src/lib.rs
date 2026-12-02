@@ -13,6 +13,7 @@ mod laws;
 pub mod lends;
 pub mod modules;
 pub mod ops;
+pub mod paths;
 pub mod records;
 pub mod solve;
 pub mod sym;

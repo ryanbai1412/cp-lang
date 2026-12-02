@@ -151,7 +151,7 @@ impl crate::Link<'_> {
                     Link,
                     Debug,
                     "instance.copy",
-                    targs = format!("{:?}", ask.1),
+                    targs = self.d.shown(&ask.1),
                     copied = copy.is_some()
                 );
                 let c = made.map(|(c, r)| {

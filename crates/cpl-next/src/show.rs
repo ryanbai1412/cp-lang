@@ -5,8 +5,9 @@ use crate::front::queries::{Declared, StdDeclared};
 use crate::linked::BuildKey;
 use cpl_next_base::ids::ItemNo;
 use cpl_next_base::log::Val;
-use cpl_next_base::show::{path_of, Names, Show, Shown};
+use cpl_next_base::show::{Names, Show, Shown};
 use cpl_next_db::db::{Db, Namer};
+use cpl_next_decls::paths::Paths;
 use std::sync::Arc;
 
 /// Names an item number by the declarations already computed, std's and each program's.
@@ -14,17 +15,16 @@ pub(crate) fn namer() -> Namer {
     Arc::new(|db: &Db, no: ItemNo| {
         let mut all = db.peek_all::<StdDeclared>();
         all.extend(db.peek_all::<Declared>());
-        all.iter().find_map(|d| {
-            let d = &d.0;
-            (d.fns.key_of(no))
-                .or_else(|| d.structs.key_of(no))
-                .or_else(|| d.traits.key_of(no))
-                .or_else(|| d.impls.key_of(no))
-                .or_else(|| d.consts.key_of(no))
-                .or_else(|| d.contexts.key_of(no))
-                .map(|k| path_of(&k.item))
-        })
+        all.iter().find_map(|d| d.0.path(no))
     })
+}
+
+/// Item paths from one program's declarations.
+pub(crate) struct ItemPaths<'a>(pub(crate) &'a dyn cpl_next_decls::views::Items);
+impl Names for ItemPaths<'_> {
+    fn item(&self, no: ItemNo) -> Option<String> {
+        self.0.path(no)
+    }
 }
 
 impl Show for Scope {
