@@ -1063,30 +1063,6 @@ fn walker<'a, T: Stage>(
     }
 }
 
-/// What the bodies among `b` that `outside` does not answer do to their callers' places,
-/// settled.
-pub(crate) fn lends_of(
-    d: &dyn Cx,
-    b: &crate::generic::Bodies,
-    rows: &[cpl_ir::ir::GlobalRow],
-    outside: &std::collections::BTreeMap<FuncKey, Summary>,
-) -> std::collections::BTreeMap<FuncKey, Summary> {
-    let mut w = walker(d, b as &dyn Shape<Ty>, rows);
-    let key = |i: usize| &b.funcs[i].key;
-    for i in 0..b.funcs.len() {
-        if let Some(s) = outside.get(key(i)) {
-            w.sums.insert(i, s.clone());
-        }
-    }
-    let order: Vec<usize> = (w.order().into_iter())
-        .filter(|&i| !outside.contains_key(key(i)))
-        .collect();
-    w.settle(&order);
-    (order.iter())
-        .filter_map(|&i| Some((key(i).clone(), w.sums.get(&i)?.clone())))
-        .collect()
-}
-
 mod after;
 mod bind;
 mod body;

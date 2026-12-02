@@ -118,7 +118,6 @@ impl Show for crate::linked::Built {
 }
 impl Show for crate::linked::ItemLendsOf {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
-        self.sums.show(names, out);
         out.seq("errors", self.errors.values().flatten(), names);
     }
 }

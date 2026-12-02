@@ -728,7 +728,6 @@ crates/cpl-own/src/lib.rs	fn fns_called
 crates/cpl-own/src/lib.rs	fn item_lends
 crates/cpl-own/src/lib.rs	fn written
 crates/cpl-own/src/lib.rs	struct Pl
-crates/cpl-own/src/lib.rs	struct Sums
 crates/cpl-own/src/lib.rs	use drops::expand_calls
 crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use inst::{after, Bound, Owned}

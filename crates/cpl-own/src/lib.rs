@@ -306,26 +306,17 @@ pub fn fns_called(funcs: &[&Func<Ty>]) -> BTreeSet<FnId> {
     out
 }
 
-/// What each body of a scope does to its callers' places, by key, settled once for the scopes
-/// that call into it.
-#[derive(Clone, Default, PartialEq)]
-pub struct Sums(std::collections::BTreeMap<cpl_ir::ir::FuncKey, inst::Summary>);
-impl Eq for Sums {}
-
 /// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
-/// said per item before link (R7), each with its body's key; and what each body among `funcs`
-/// does to its callers' places. `outside`: what a scope `funcs` calls into says of its bodies.
+/// said per item before link (R7), each with its body's key.
 pub fn item_lends<'a>(
     d: &'a dyn Cx,
     log: cpl_base::log::Log<'a>,
-    outside: &Sums,
     funcs: Vec<&'a Func<Ty>>,
     globals: &[cpl_ir::ir::GlobalDecl<Ty>],
-) -> (Sums, Vec<(cpl_ir::ir::FuncKey, cpl_base::msg::Msg)>) {
+) -> Vec<(cpl_ir::ir::FuncKey, cpl_base::msg::Msg)> {
     let tys = globals.iter().map(|g| g.ty.clone()).collect();
     let rows: Vec<_> = globals.iter().map(|g| g.row.clone()).collect();
     let b = generic::Bodies::new(d, log, funcs, tys, &rows);
-    let sums = inst::lends_of(d, &b, &rows, &outside.0);
     let mut errors = Vec::new();
     for i in 0..b.funcs.len() {
         errors.extend(check::body(&b, i).into_iter().map(|m| (i, m)));
@@ -334,5 +325,5 @@ pub fn item_lends<'a>(
         errors.extend(escape::escape_item(&b, i).into_iter().map(|m| (i, m)));
     }
     let keyed = errors.into_iter().map(|(i, m)| (b.funcs[i].key.clone(), m));
-    (Sums(sums), keyed.collect())
+    keyed.collect()
 }

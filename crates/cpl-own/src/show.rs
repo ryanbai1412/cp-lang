@@ -1,6 +1,5 @@
-//! Lend signatures and sums by their parts, for `cpl-dev query`.
+//! Lend signatures by their parts, for `cpl-dev query`.
 use crate::lend::LendSig;
-use crate::Sums;
 use cpl_base::log::Val;
 use cpl_base::show::{Names, Show, Shown};
 use cpl_ir::ir::Mode;
@@ -23,12 +22,5 @@ impl Show for LendSig {
         if let Some(y) = &self.yields {
             out.field("yields", Val::Text(ty_text(y, names)));
         }
-    }
-}
-
-/// How many bodies it sums.
-impl Show for Sums {
-    fn show(&self, _: &dyn Names, out: &mut Shown) {
-        out.count("bodies", self.0.len());
     }
 }

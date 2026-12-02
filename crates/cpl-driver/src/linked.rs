@@ -320,7 +320,6 @@ impl Query for Growing {
 pub struct ItemLends;
 #[derive(Clone, PartialEq, Eq)]
 pub struct ItemLendsOf {
-    pub sums: cpl_own::Sums,
     pub errors: std::collections::BTreeMap<Option<cpl_ty::ty::FnId>, Vec<cpl_items::diag::Msg>>,
 }
 impl Query for ItemLends {
@@ -369,7 +368,6 @@ impl Query for ItemLends {
                 }
             }
         }
-        let outside = cpl_own::Sums::default();
         let mut owner: std::collections::HashMap<FuncKey, Option<cpl_ty::ty::FnId>> =
             Default::default();
         for (g, l) in &groups {
@@ -379,7 +377,7 @@ impl Query for ItemLends {
         }
         let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
         let view = crate::inputs::OwnView(&*d);
-        let (sums, said) = cpl_own::item_lends(&view, db.log(), &outside, funcs, &globals);
+        let said = cpl_own::item_lends(&view, db.log(), funcs, &globals);
         for (k, m) in &said {
             let log = db.log();
             cpl_base::ev!(
@@ -399,7 +397,7 @@ impl Query for ItemLends {
                 .or_default()
                 .push(m);
         }
-        Ok(Shared(Arc::new(ItemLendsOf { sums, errors })))
+        Ok(Shared(Arc::new(ItemLendsOf { errors })))
     }
 }
 
