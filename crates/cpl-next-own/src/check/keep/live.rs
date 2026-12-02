@@ -11,6 +11,15 @@ use cpl_next_ir::ir::{Arg, Expr, Place, Stmt};
 use cpl_next_ty::ty::Ty;
 use std::collections::BTreeMap;
 
+/// What a walk or a lender keeps lent for its body.
+pub(super) struct Walk {
+    pub(super) at: Vec<Pl>,
+    /// A lender's cell rather than a loop.
+    pub(super) cell: bool,
+    /// What of `at` is lent for writing, which the body may not read either (R05.7.7).
+    pub(super) writes: Vec<Pl>,
+}
+
 /// A write to a source of a lent value, waiting for the value's next use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Wrote {
@@ -234,7 +243,11 @@ impl Keep<'_> {
                 }
                 Use::Call(t) => self.call_writes(Some(t), None, site),
                 Use::CallValue(g) => self.call_writes(None, Some(g), site),
-                Use::Read(_) => {}
+                Use::Read(p) => {
+                    if let Some(at) = pl(self.b, p) {
+                        self.read(at, site);
+                    }
+                }
             }
         }
     }
@@ -346,10 +359,10 @@ impl Keep<'_> {
     fn write(&mut self, at: Pl, site: u32, cells: bool) {
         let v = at.var;
         let walk = (self.walks.iter())
-            .filter(|(_, lend)| cells || !lend)
-            .find(|(w, _)| w.iter().any(|q| q.overlaps(&at)));
-        if let Some((_, lend)) = walk {
-            let m = match lend {
+            .filter(|w| cells || !w.cell)
+            .find(|w| w.at.iter().any(|q| q.overlaps(&at)));
+        if let Some(w) = walk {
+            let m = match w.cell {
                 true => format!(
                     "{} is lent to the cell this is inside; it can't change while that cell is in use",
                     self.name(v)
@@ -377,6 +390,19 @@ impl Keep<'_> {
                 p.push(Wrote { site, src: v });
             }
         }
+    }
+    /// A read of `at`: wrong inside a walk or cell that lends it for writing (R05.7.7).
+    fn read(&mut self, at: Pl, site: u32) {
+        let walk = (self.walks.iter()).find(|w| w.writes.iter().any(|q| q.overlaps(&at)));
+        let Some(w) = walk else {
+            return;
+        };
+        let what = if w.cell { "cell" } else { "loop" };
+        let m = format!(
+            "{} is lent for writing to the {what} this is in; it can't be read until that ends",
+            self.name(at.var)
+        );
+        self.lent_err(site, m);
     }
     fn lent_err(&mut self, site: u32, m: String) {
         let site = if site == 0 { self.near } else { site };

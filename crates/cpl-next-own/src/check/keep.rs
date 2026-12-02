@@ -68,7 +68,7 @@ pub(super) struct Keep<'a> {
     pending: BTreeMap<Var, Vec<live::Wrote>>,
     /// What the walks around this point lend for their whole body, and whether each is a
     /// lender's cell rather than a loop.
-    walks: Vec<(Vec<crate::check::conflicts::Pl>, bool)>,
+    walks: Vec<live::Walk>,
     /// The places each lent value views, where its making shows them.
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
     /// How often each variable is named or bound in the body.
@@ -206,8 +206,8 @@ impl<'a> Keep<'a> {
                     self.from.insert(v, srcs);
                 }
                 let walked = self.lent_by(&(0..args.len()).collect(), args);
-                let walked = self.walked(&walked, *lend, args);
-                self.walk_body(walked, *lend, body);
+                let w = self.walk(&walked, *lend, args);
+                self.walk_body(w, body);
             }
             Stmt::Return(None) => self.gone = true,
             Stmt::Break
@@ -627,14 +627,24 @@ impl<'a> Keep<'a> {
         Some(self.lent_by(&self.b.d.lends(f), args))
     }
     /// The body of a walk or a lender, with what it lends held for the whole body.
-    fn walk_body(
-        &mut self,
-        walked: Vec<crate::check::conflicts::Pl>,
-        lend: bool,
-        body: &Vec<Stmt<Ty>>,
-    ) {
+    /// What a walk or lender with arguments `args` keeps lent, and what of it for writing.
+    fn walk(&self, srcs: &Srcs, cell: bool, args: &[Arg<Ty>]) -> live::Walk {
+        let at = self.walked(srcs, cell, args);
+        let lent: Vec<Var> = (args.iter())
+            .filter_map(|a| match a {
+                Arg::Lend(p) => root(self.b, p),
+                Arg::View(_) | Arg::Value(_) => None,
+            })
+            .collect();
+        let writes = (at.iter())
+            .filter(|q| lent.contains(&q.var))
+            .cloned()
+            .collect();
+        live::Walk { at, cell, writes }
+    }
+    fn walk_body(&mut self, w: live::Walk, body: &Vec<Stmt<Ty>>) {
         let scoped = self.scoped(&[body]);
-        self.walks.push((walked, lend));
+        self.walks.push(w);
         self.turns(&scoped, |k| k.inner(body));
         self.walks.pop();
     }
