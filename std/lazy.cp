@@ -32,9 +32,9 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
     /// traps: never (an `m` without a known identity is a compile-time error)
     /// example: `Flip.op(+).op(Flip(1, 0), Flip(0, 1)).now == 1`
     /// example: `Flip.op(+).id.flipped == 0`
-    pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>>:
+    pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>> where T: Clone:
         let b = Monoid<T>.of(m)
-        Monoid(Flip(b.id, b.id), move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
+        Monoid(Flip(b.id.clone(), b.id.clone()), move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
 
 impl<T: Clone> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
