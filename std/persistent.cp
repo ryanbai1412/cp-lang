@@ -184,7 +184,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
     @get pub fn base(self) -> Version<PersistentSegTree<D, T>>:
         Version<PersistentSegTree<D, T>>(base_root)
 
-    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, x: T) -> Int:
+    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, var x: T) -> Int:
         if nr - nl == 1: return self.push_node(0, 0, x)
         let mid = (nl + nr) / 2
         if idx < mid:
@@ -543,7 +543,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     tag: List<F>
     var base_root: Int
 
-    fn push_node(mut self, l: Int, r: Int, v: T, f: F) -> Int:
+    fn push_node(mut self, l: Int, r: Int, var v: T, var f: F) -> Int:
         let id = val.len
         left.push(l)
         right.push(r)
@@ -569,7 +569,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         let rc = self.apply_rec(self.tagged(right[u], nr - mid, tag[u]), mid, nr, ql, qr, f)
         self.push_node(lc, rc, act.over.op(val[lc], val[rc]), act.id)
 
-    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, x: T) -> Int:
+    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, var x: T) -> Int:
         if nr - nl == 1: return self.push_node(0, 0, x, act.id)
         let mid = (nl + nr) / 2
         var lc = self.tagged(left[u], mid - nl, tag[u])
@@ -698,7 +698,7 @@ pub struct PersistentArray<D, T: Clone>:
         let rc = self.build_list(vals, mid, nr)
         self.push_node(lc, rc, vals[nl].clone())
 
-    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, x: T) -> Int:
+    fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, var x: T) -> Int:
         if nr - nl == 1: return self.push_node(0, 0, x.clone())
         let mid = (nl + nr) / 2
         if idx < mid: return self.push_node(
@@ -719,10 +719,10 @@ pub struct PersistentArray<D, T: Clone>:
         var p = PersistentArray<D, T>([0], [0], [], 0)
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
-            if D.count > 0: p.val.push(init[D.nth(0)])
+            if D.count > 0: p.val.push(init[D.nth(0)].clone())
             if D.count > 0: p.base_root = p.build_list([init[i] for i in D], 0, D.count)
         elif let v = fill:
-            p.val.push(v)
+            p.val.push(v.clone())
             if D.count > 0: p.base_root = p.build_list(List.filled(D.count, v), 0, D.count)
         else:
             assert false, "pass `a:` or `fill:`"

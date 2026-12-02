@@ -261,7 +261,7 @@ pub fn mo_rollback<D, M, R>(
                 add(D.nth(p))
             res[i] = Some(answer(i))
             undo(m)
-    [x! for x in res]
+    [x! for x in res.drain()]
 
 /// Mo's algorithm with point updates: query `i` asks about `queries[i].range` after the first
 /// `queries[i].time` updates, `updates[0..time]`, have been applied.
@@ -332,7 +332,7 @@ pub fn mo_with_updates<D, U, R>(
             t -= 1
             undo_update(updates[t], w)
         res[qi] = Some(answer(qi))
-    [x! for x in res]
+    [x! for x in res.drain()]
 
 @test
 fn mo_order_and_steps_answer_distinct_counts():

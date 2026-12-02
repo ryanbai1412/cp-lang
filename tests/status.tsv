@@ -3489,7 +3489,7 @@ core-05/exercise-03-plain-record-copies.cp	check	next	pass
 core-05/exercise-03-plain-record-copies.cp	run	canonical	pass	
 core-05/exercise-03-plain-record-copies.cp	run	engine	pass	
 core-05/exercise-03-plain-record-copies.cp	run	interp	pass	
-core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: std.list:83:22: E0603: a value that borrows `xs` would be stored in `self`, which outlives it; store a `.clone()`
+core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:5:5: E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/exercise-05-mut-of-let.cp	check	next	pass	E0403: `b` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/exercise-06-view-dies-before-write.cp	check	next	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	canonical	pass	

@@ -1440,7 +1440,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     fn entry(self, s: Int) -> lends ?(K, V):
         unchecked: return if s >= 0: (ks.keys[s], self.val(s)) else: None
 
-    fn at(self, c: ?BagCursor) -> ?(K, V) = self.entry(if let x = c: x.id else: -1)
+    fn at(self, c: ?BagCursor) -> lends ?(K, V) = self.entry(if let x = c: x.id else: -1)
 
     fn swap(mut self, mut o: SortedMap<K, V>):
         let mine = SortedMap(ks.take(), vals.take(), vfree.take())
@@ -1592,7 +1592,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "a"); m.set(3, "b"); m.first_ge(2) == Some((3, "b"))`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(3, "c"); m.first_ge(2) == Some((3, "c")) and m.first_ge(3) == Some((3, "c"))`
-    pub fn first_ge(self, k: K) -> ?(K, V):
+    pub fn first_ge(self, k: K) -> lends ?(K, V):
         self.at(ks.cursor_ge(k))
 
     /// Smallest entry with key `> k`, or `None`.
@@ -1602,7 +1602,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "a"); m.set(3, "b"); m.first_gt(2) == Some((3, "b"))`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(3, "c"); m.first_gt(1) == Some((3, "c")) and m.first_gt(3) == None`
-    pub fn first_gt(self, k: K) -> ?(K, V):
+    pub fn first_gt(self, k: K) -> lends ?(K, V):
         self.at(ks.cursor_gt(k))
 
     /// Largest entry with key `<= k`, or `None`.
@@ -1612,7 +1612,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "a"); m.set(3, "b"); m.last_le(4) == Some((3, "b"))`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(3, "c"); m.last_le(2) == Some((1, "a")) and m.last_le(0) == None`
-    pub fn last_le(self, k: K) -> ?(K, V):
+    pub fn last_le(self, k: K) -> lends ?(K, V):
         self.at(ks.cursor_le(k))
 
     /// Largest entry with key `< k`, or `None`.
@@ -1622,7 +1622,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// ties: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "a"); m.set(3, "b"); m.last_lt(4) == Some((3, "b"))`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(3, "c"); m.last_lt(3) == Some((1, "a")) and m.last_lt(1) == None`
-    pub fn last_lt(self, k: K) -> ?(K, V):
+    pub fn last_lt(self, k: K) -> lends ?(K, V):
         self.at(ks.cursor_lt(k))
 
     /// Number of entries with key strictly less than `k`.
@@ -1939,7 +1939,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.all == 0`
-    pub fn new(var op: (T, T) -> T, var id: T, leaf: K -> T) -> AugSortedBag<K, T> = AugSortedBag<K, T>(
+    pub fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedBag<K, T> = AugSortedBag<K, T>(
         bag: SortedBag<K>.new(),
         op:,
         id:,
@@ -2162,7 +2162,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.all == 0`
-    pub fn new(var op: (T, T) -> T, id: T, leaf: K -> T) -> AugSortedSet<K, T> = AugSortedSet<K, T>(
+    pub fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedSet<K, T> = AugSortedSet<K, T>(
         _len: 0,
         bag: AugSortedBag(op, id, leaf),
     )
@@ -2845,7 +2845,7 @@ pub struct SortedRange<K: Ord + Clone>:
     /// ties: `let b = SortedBag.of([1, 3, 3]); b.range(2..5).first == Some(3) and b.range(3..=3).first == Some(3) and b.range(..=1).first == Some(1) and b.range(..1).first == None`
     /// traps: never
     /// example: `SortedSet.of([1, 3, 7]).range(2..).first == Some(3)`
-    @get pub fn first(self) -> ?K = bag.range_first(lo, hi, hi_inc)
+    @get pub fn first(self) -> lends ?K = bag.range_first(lo, hi, hi_inc)
 
     /// The largest key in the range.
     ///
@@ -2854,7 +2854,7 @@ pub struct SortedRange<K: Ord + Clone>:
     /// ties: `let b = SortedBag.of([3, 3, 5]); b.range(2..5).last == Some(3) and b.range(3..4).last == Some(3) and b.range(5..).last == Some(5) and b.range(..=3).last == Some(3)`
     /// traps: never
     /// example: `SortedSet.of([1, 3, 7]).range(..=6).last == Some(3)`
-    @get pub fn last(self) -> ?K = bag.range_last(lo, hi, hi_inc)
+    @get pub fn last(self) -> lends ?K = bag.range_last(lo, hi, hi_inc)
 
     /// The number of keys in the range, counting copies.
     ///

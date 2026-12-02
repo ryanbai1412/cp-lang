@@ -1242,7 +1242,7 @@ fn pops_in_sorted_order():
 @test
 fn desc_gives_a_mixed_order():
     var h = MinHeap<(Int, Desc<Str>)>()
-    for (d, name) in [(2, "b"), (1, "a"), (2, "z"), (1, "m")]: h.push((d, desc(name)))
+    for (d, name) in [(2, "b"), (1, "a"), (2, "z"), (1, "m")]: h.push((d, desc(name.clone())))
     var out: List<Str> = []
     while let (d, name) = h.pop(): out.push(name.x)
     assert out == ["m", "a", "z", "b"]
@@ -1327,7 +1327,7 @@ fn heap_of_and_erasable_and_indexed_heaps():
 /// `Heap<T>()`: pops the smallest first.
 pub type MinHeap<T> = Heap<T>
 
-impl<T: Ord> Seq<T> for MaxHeap<T>:
+impl<T: Ord + Clone> Seq<T> for MaxHeap<T>:
     /// Visit every element in pop order; `for x in h` uses this.
     ///
     /// cost: \(O(n \log n)\) in total: it pops a copy, and `self` is unchanged
@@ -1356,7 +1356,7 @@ pub struct MaxHeap<T: Ord>:
     /// empty: `MaxHeap<Int>.of([]).len == 0`
     /// traps: never
     /// example: `var h = MaxHeap.of([3, 1, 2]); h.pop() == Some(3) and h.len == 2`
-    pub fn of(var xs: List<T>) -> MaxHeap<T> = MaxHeap(h: Heap<Desc<T>>.of([desc(x) for x in xs]))
+    pub fn of(var xs: List<T>) -> MaxHeap<T> = MaxHeap(h: Heap<Desc<T>>.of([desc(x) for x in xs.drain()]))
 
     /// Number of elements currently in the heap.
     ///
@@ -1499,7 +1499,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     /// cost: \(O(\log n)\) amortized, `n` the offers so far
     /// traps: never
     /// example: `var s: Settle<Char, Int> = Settle(); s.offer('a', 5); s.offer('a', 2); s.offer('a', 4); s.get('a') == Some(2)`
-    pub fn offer(mut self, k: K, p: P) where P: Eq, K: Clone:
+    pub fn offer(mut self, k: K, var p: P) where P: Eq + Clone, K: Clone:
         if done.get(k) != None: return
         if let old = cur.get(k):
             let b = best(old, p)
@@ -1507,7 +1507,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
             cur[k] = b
         else:
             cur[k] = p
-        q.push((cur[k], k))
+        q.push((cur[k].clone(), k.clone()))
         self.sift_up(q.len - 1)
     /// Settle and return the unsettled key whose priority is best, with that priority, or
     /// `None` when every offered key has settled.
@@ -1526,7 +1526,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
             q.swap(0, q.len - 1)
             let (p, k) = q.pop()!
             self.sift_down()
-            if done.get(k) == None and cur.get(k) == Some(p):
+            if done.get(k) == None and (if let c = cur.get(k): c == p else: false):
                 done[k] = true
                 return Some((k, p))
         None
@@ -1566,7 +1566,7 @@ fn heaps_walk_in_pop_order_and_show():
     let empty: Heap<Int> = Heap()
     assert empty.each().collect().is_empty and "{empty}" == ""
 
-impl Show for Heap<T: Ord + Show>:
+impl Show for Heap<T: Ord + Show + Clone>:
     fn show(h):
         var out = ""
         for x in h.each():
@@ -1574,7 +1574,7 @@ impl Show for Heap<T: Ord + Show>:
             out += "{x}"
         out
 
-impl Show for ErasableHeap<T: Ord + Show>:
+impl Show for ErasableHeap<T: Ord + Show + Clone>:
     fn show(h):
         var out = ""
         for x in h.each():
@@ -1590,7 +1590,7 @@ impl Show for IndexedHeap<D, K: Ord + Show>:
             out += "{v}={k}"
         out
 
-impl Show for MinMaxHeap<T: Ord + Show>:
+impl Show for MinMaxHeap<T: Ord + Show + Clone>:
     fn show(h):
         var out = ""
         for x in h.each():
@@ -1606,7 +1606,7 @@ impl Show for MeldHeap<T: Ord + Show>:
             out += "{x}"
         out
 
-impl Show for MaxHeap<T: Ord + Show>:
+impl Show for MaxHeap<T: Ord + Show + Clone>:
     fn show(h):
         var out = ""
         for x in h.each():

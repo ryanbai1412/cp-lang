@@ -239,7 +239,7 @@ pub struct SparseTable2D<R, C, T>(op: (T, T) -> T):
     /// order: the table keeps the domains `R` and `C` of `a`
     /// traps: never (a non-idempotent `op` gives unspecified folds)
     /// example: `SparseTable2D(max, [2, 2] (r, c) => r * 2 + c).fold(0..2, 0..2) == 3`
-    pub fn new(op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>:
+    pub fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>:
         let (h, w) = (R.count, C.count)
         if h == 0 or w == 0: return SparseTable2D(op, [], h, w, 0, 0)
         let (lr, lc) = (bit_width(h), bit_width(w))

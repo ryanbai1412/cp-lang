@@ -78,9 +78,9 @@ pub struct List<T>:
         raw_set(mut buf, i, x)
         old
 
-    pub fn extend(mut self, xs: List<T>):
+    pub fn extend(mut self, var xs: List<T>):
         self.reserve(hi + xs.len)
-        for x in xs: self.push(x)
+        for x in xs.drain(): self.push(x)
 
     @get pub fn is_empty(self) -> Bool:
         hi == lo
@@ -258,7 +258,7 @@ impl<T: Clone, S: Seq<T>> Add<S> for List<T>:
     fn add(self, var other: S) -> List<T>:
         var out = List<T>()
         for x in self: out.push(x.clone())
-        for x in other: out.push(x)
+        for x in other: out.push(x.clone())
         out
 
 fn str_concat(a: Str, b: Str) -> Str:
