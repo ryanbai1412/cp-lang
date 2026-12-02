@@ -6,12 +6,14 @@ use std::path::Path;
 const SKILL: &str = ".agents/skills/debugging/SKILL.md";
 const XTASK: &str = "xtask/src";
 const CLI: &str = "crates/cpl-cases-bin/src/bin/cpl-next";
+/// `xtask cases|why|health|diags` pass their flags through to `cpl-cases`, which reads them.
+const CASES: &str = "crates/cpl-cases/src/bin";
 const TOPICS: &str = "crates/cpl-next-base/src/log.rs";
 
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let mut code = String::new();
-    for dir in [XTASK, CLI] {
+    for dir in [XTASK, CLI, CASES] {
         let mut files: Vec<_> = std::fs::read_dir(root.join(dir))
             .into_iter()
             .flatten()
@@ -26,7 +28,8 @@ pub fn check(root: &Path) -> Vec<String> {
     errors(&read(SKILL), &code, &read(TOPICS))
 }
 
-/// What `skill` names that `code` (xtask and the `cpl-next` CLI) or the topic table lacks.
+/// What `skill` names that `code` (xtask, the `cpl-next` CLI and `cpl-cases`) or the topic table
+/// lacks.
 fn errors(skill: &str, code: &str, topics: &str) -> Vec<String> {
     let mut out = Vec::new();
     let words: Vec<&str> = skill
@@ -52,7 +55,7 @@ fn errors(skill: &str, code: &str, topics: &str) -> Vec<String> {
     for f in flags {
         if !code.contains(&format!("\"{f}\"")) {
             out.push(format!(
-                "{SKILL}: flag `{f}` is not read by xtask or cpl-next (signals.agent)"
+                "{SKILL}: flag `{f}` is not read by xtask, cpl-next or cpl-cases (signals.agent)"
             ));
         }
     }

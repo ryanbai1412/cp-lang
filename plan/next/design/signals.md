@@ -317,7 +317,7 @@ starts. `loopbench` gets a row per loop now, before the tools land.
 | `cpl-next FILE --check`, `print(1)` | 150 ms (`front.check-latency`) | 0.70 s release (gap.md) |
 | Same with `--log`/facts on one item | target + 1 s | - |
 | Rebuild after a one-line stage edit | 10 s | 12.7-16 s dev (spikes.md S-rebuild) |
-| Focused front-end run (~300 cases) | 60 s; cached rerun 10 s (bench.focused-front: 200 ms a case run, 33 ms a case kept) | 4-5 min for 748 cases, uncached |
+| Focused front-end run (`xtask cases --focused`, the ~300 cases of `tests/focused.txt`) | 60 s; cached rerun 10 s (bench.focused-front: 200 ms a case run, 33 ms a case kept; over fails the run) | 4-5 min for 748 cases, uncached |
 | `xtask check` incl. arch | 60 s | arch at commit only |
 | Reduce, bisect | 5 min, background | - |
 | Generator, full suites | CI or background | - |

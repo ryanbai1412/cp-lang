@@ -4,7 +4,8 @@
 //! same text still get their own rows. A row that depends on the machine's
 //! load (a timeout) is never kept. A deterministic slice of hits, a different one each build,
 //! is run again and must agree, so a key narrower than what the rows read shows up as
-//! `cache-mismatch` instead of hiding a regression. `cpl-cases --fresh` runs every case.
+//! `cache-mismatch` instead of hiding a regression. `cpl-cases --fresh` runs every case,
+//! and keeps what it ran.
 use super::judge::Said;
 use super::worker::{COUNTS, ERROR_TYPED};
 use super::{cfg, fnv};
@@ -48,15 +49,16 @@ pub fn dir() -> PathBuf {
 
 /// `case`'s rows: kept ones when the key matches, else `run`'s, kept for next time.
 pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
-    if !cfg().cache {
-        return run();
-    }
     static PRUNE: std::sync::Once = std::sync::Once::new();
     PRUNE.call_once(|| prune(&dir()));
     let text = std::fs::read(case).unwrap_or_default();
     let (key, typed) = (key(case, &text), fnv(&text));
     let file = dir().join(format!("{key:016x}"));
-    let kept = std::fs::read_to_string(&file).ok().and_then(|t| read(&t));
+    // `--fresh` reads nothing kept but still keeps what it ran, so the next run is quick.
+    let kept = (cfg().cache)
+        .then(|| std::fs::read_to_string(&file).ok())
+        .flatten()
+        .and_then(|t| read(&t));
     let Some(kept) = kept else {
         RUNS.fetch_add(1, Relaxed);
         let rows = run();

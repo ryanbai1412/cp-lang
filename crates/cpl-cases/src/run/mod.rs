@@ -4,6 +4,9 @@
 
 pub mod cache;
 pub mod cxx;
+mod focused;
+use focused::focused_line;
+pub use focused::{focused, FOCUSED};
 mod judge;
 pub mod parallel;
 mod proc;
@@ -76,6 +79,8 @@ pub struct Record {
     pub shard: Option<(u64, u64)>,
     /// Write every row, worse ones too (`CPL_BLESS`).
     pub bless: bool,
+    /// The pinned corpus ([`FOCUSED`]): an over-budget run fails (check bench.focused-front).
+    pub focused: bool,
 }
 
 /// Every case's verdict, from the repository root (`support/status.rs`).
@@ -372,10 +377,16 @@ pub fn record(r: &Record) -> Result<(), String> {
                 .map(|(c, kept, ran)| format!("cache-mismatch: {c}: kept {kept} but ran {ran}")),
         );
     }
+    let mut over = None;
     if !cfg().cxx {
-        println!("{}", focused_line(cases.len(), started.elapsed()));
+        let (line, is_over) = focused_line(cases.len(), started.elapsed());
+        println!("{line}");
+        over = (r.focused && is_over).then_some(line);
     }
     off.iter().for_each(|l| println!("{}", finding(l)));
+    if let Some(line) = over.filter(|_| off.is_empty() || bless) {
+        return Err(format!("{line}: the focused corpus ran past its budget; `cargo xtask health` names its slowest cases"));
+    }
     if bless || off.is_empty() {
         return Ok(());
     }
@@ -398,19 +409,6 @@ fn flaky_lines() -> String {
         .map(|(c, kept, ran)| crate::health::flaky(c, "audit", kept, ran))
         .collect::<Vec<_>>();
     load.into_iter().chain(audit).map(|l| l + "\n").collect()
-}
-
-/// Budget of check bench.focused-front, per case on a full machine, in ms: run, and kept. A
-/// focused front-end run of 300 cases takes at most 60 s, its rerun with nothing changed 10 s.
-const FOCUSED_MS: (u64, u64) = (200, 33);
-
-/// A front-end run's wall time against [`FOCUSED_MS`] for the cases it ran and kept.
-fn focused_line(cases: usize, wall: Duration) -> String {
-    let kept = cache::HITS.load(std::sync::atomic::Ordering::Relaxed) as u64;
-    let ran = (cases as u64).saturating_sub(kept);
-    let budget = Duration::from_millis(ran * FOCUSED_MS.0 + kept * FOCUSED_MS.1);
-    let verdict = if wall > budget { "over" } else { "within" };
-    format!("budget bench.focused-front: {cases} cases, {kept} kept, in {wall:.1?}: {verdict} {budget:.1?}")
 }
 
 /// Budgets of check bench.corpus-front: front-end p95 and max over the corpus, in ms.

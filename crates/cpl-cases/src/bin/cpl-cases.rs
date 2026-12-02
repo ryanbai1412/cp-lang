@@ -1,6 +1,6 @@
 //! `cpl-cases`: the case runner from the command line, as `cargo xtask cases` calls it.
 //!
-//! cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]
+//! cpl-cases --bin BIN [--cxx] [--bless] [--changed|--focused] [--fresh] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases diff [--all] [--limit N]
@@ -14,6 +14,8 @@
 //!
 //! Runs the cases whose ids contain a PART (every case without one), or with `--changed` the
 //! case files changed since origin/main, and records their rows in `tests/status.tsv`.
+//! `--focused` runs the pinned corpus of `tests/focused.txt` and fails over its budget
+//! (check bench.focused-front).
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
 //! artifacts, which hold the C++ rows a local run never builds; given shards' `instances.tsv`,
 //! it records their counts in `tests/instances.tsv` instead (check counter.instances). `worse` fails when a commit in
@@ -70,7 +72,8 @@ fn main() -> ExitCode {
     }
     let mut args = std::env::args().skip(1);
     let (mut bin, mut parts) = (None, Vec::new());
-    let (mut cxx, mut bless, mut changed, mut fresh) = (false, false, false, false);
+    let (mut cxx, mut bless, mut changed, mut fresh, mut focused) =
+        (false, false, false, false, false);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--bin" => bin = args.next().map(PathBuf::from),
@@ -78,6 +81,7 @@ fn main() -> ExitCode {
             "--bless" => bless = true,
             "--changed" => changed = true,
             "--fresh" => fresh = true,
+            "--focused" => focused = true,
             _ if a.starts_with("--") => return usage(&format!("unknown flag {a}")),
             _ => parts.push(a),
         }
@@ -87,7 +91,16 @@ fn main() -> ExitCode {
     };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let root = root.canonicalize().expect("the checkout's root");
-    let listed = changed.then(|| run::changed(&root));
+    if focused && (cxx || changed) {
+        return usage("--focused is a front-end run of its own corpus: no --cxx or --changed");
+    }
+    let listed = match focused {
+        true => match run::focused(&root) {
+            Ok(ids) => Some(ids),
+            Err(e) => return usage(&e),
+        },
+        false => changed.then(|| run::changed(&root)),
+    };
     if listed.as_ref().is_some_and(|ids| ids.is_empty()) {
         println!("cpl-cases: no case file changed since origin/main");
         return ExitCode::SUCCESS;
@@ -106,6 +119,7 @@ fn main() -> ExitCode {
         listed,
         shard,
         bless,
+        focused,
     }) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
@@ -374,7 +388,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed|--focused] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN\n       cpl-cases health [--limit N]\n       cpl-cases diags [--limit N]");
     ExitCode::from(2)
 }
 

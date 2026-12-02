@@ -75,8 +75,9 @@ id = "bench.focused-front"
 step = "p1.3b"
 tier = "local"
 oracle = "a front-end case run takes at most 200 ms a case it runs and 33 ms a case it keeps from the result cache: 60 s for ~300 cases, 10 s rerun unchanged"
-# Built: `cpl-cases run` prints `budget bench.focused-front: ...` (run/mod.rs focused_line)
-# over run/cache.rs, which keeps verdicts per case under target/runs/<build>-<config>/.
+# Built: `cargo xtask cases --focused` runs the ~300 cases tests/focused.txt pins (run/focused.rs)
+# and fails over budget; any front-end run prints its `budget bench.focused-front: ...` line.
+# Verdicts are kept per case under target/runs/<build>-<config>/ (run/cache.rs).
 built = true
 
 [[check]]

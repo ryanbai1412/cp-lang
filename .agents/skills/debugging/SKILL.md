@@ -62,6 +62,10 @@ within one build (`how: audit` a kept verdict rerun disagreed, `how: load` a pas
 under load); it exits 1 on a flaky case. Fix a flaky case's cause; only a `tests/debt.toml` row
 stops it counting as a regression.
 
+**Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`
+pins, front end only, and fails past check bench.focused-front's budget (60 s cold, 10 s kept);
+`cargo xtask health` then names the slowest. Replace a pinned id only when its case is deleted.
+
 **Are the errors good.** A passing error case's check row in `tests/status.tsv` pins the
 diagnostic it got (`CODE: message = help: ...`); a run prints `said: KEY: OLD -> NEW` per changed
 message, so review the wording change in the diff. `cargo xtask diags` gives a
