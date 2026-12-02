@@ -592,7 +592,7 @@ pub struct SparseIntervalMap<T: Clone>:
     pub fn new(lo: Int, hi: Int, var init: T) -> SparseIntervalMap<T>:
         assert lo <= hi, "`SparseIntervalMap` needs `lo <= hi`"
         var m = Map<Int, (hi: Int, val: T)>()
-        if lo < hi: m[lo] = (hi:, val: init)
+        if lo < hi: m[lo] = (hi:, val: init.clone())
         SparseIntervalMap(init, lo, hi, m)
 
     /// The number of maximal runs of equal values.
