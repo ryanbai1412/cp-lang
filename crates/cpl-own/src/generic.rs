@@ -98,7 +98,6 @@ impl<'a> Bodies<'a> {
         });
         fed.get(&(g, k)).cloned().unwrap_or_default()
     }
-    /// Global `g`'s binding facts.
     /// Whether a value of type `t` can hold a fn value.
     pub(crate) fn has_fn(&self, t: &Ty, depth: usize) -> bool {
         if depth > 8 {
@@ -116,6 +115,7 @@ impl<'a> Bodies<'a> {
         }
         false
     }
+    /// Global `g`'s binding facts.
     pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {
         self.rows.get(g)
     }

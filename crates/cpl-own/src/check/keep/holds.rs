@@ -34,7 +34,7 @@ impl Keep<'_> {
                 Src::Local(l) => of(Var::Local(l)),
                 Src::Global(g) => of(Var::Global(g)),
                 Src::Temp => Srcs::new(),
-                Src::Caller(_) | Src::Static => BTreeSet::from([s]),
+                Src::Caller(_) | Src::Static | Src::Caps(_) => BTreeSet::from([s]),
             })
             .collect()
     }

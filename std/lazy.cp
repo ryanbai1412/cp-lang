@@ -50,13 +50,14 @@ impl<T: Clone> Acts<Flip<T>, Bool> for FlipAction:
 /// example: `flip_action(+).compose(true, true) == false`
 pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool> where T: Clone:
     let k = Monoid<T>.of(m)
+    let op = k.op
     Action<Flip<T>, Bool>(
         id: false,
         compose: (f, g) => f != g,
         apply: (f, x, span) => if f: Flip(x.flipped.clone(), x.now.clone()) else: x.clone(),
         over: Monoid<Flip<T>>(
             Flip(k.id, k.id),
-            (x, y) => Flip(k.op(x.now, y.now), k.op(x.flipped, y.flipped)),
+            (x, y) => Flip(op(x.now, y.now), op(x.flipped, y.flipped)),
         ),
     )
 
@@ -1336,7 +1337,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
     /// empty: `var s = SeqFold<Int>(+, [1, 2]); let t = s.split_at(2); t.is_empty and s.len == 2`
     /// traps: when `k < 0` or `k > len`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3]); let t = s.split_at(1); s.items.collect() == [1] and t.items.collect() == [2, 3] and t.total == 5`
-    pub fn split_at(mut self, k: 0..) -> SeqFold<T, F, E> where E: Clone:
+    pub fn split_at(mut self, k: 0..) -> SeqFold<T, F, E> where E: Clone, T: Clone, F: Clone:
         assert 0 <= k <= self.len, "`split_at` position out of range"
         let (a, b) = self.cut(root, k)
         var xs: List<E> = []
@@ -1344,7 +1345,7 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
         self.emit_raw(b, None, false, mut xs, mut tags)
         self.recycle(b)
         root = a
-        var out = SeqFold<T, F, E>.blank(m, act, mirror, lift)
+        var out = SeqFold<T, F, E>.blank(m.clone(), act.clone(), mirror, lift)
         out.root = out.build(xs, tags)
         out
 

@@ -467,7 +467,11 @@ value, so an outer closure copies it in the same way.
 
 A closure passed to a fn is a parameter there, so the callee can call it
 but not keep it, which is why every closure argument is inlined and
-costs nothing (R05.10.4). Only constructors keep closures.
+costs nothing (R05.10.4). Only constructors keep closures. A fn copied
+out of a parameter, such as `self.apply_fn`, points at the closure's
+captures, not at the parameter, so `split_at(mut self, k) -> LazyTreap`
+can build its result from `self`'s fns and still change `self`; the
+result can't outlive those captures (decision 784).
 
 ### 10. Push generators, so loops keep their control flow
 

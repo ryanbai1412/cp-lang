@@ -10600,3 +10600,10 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** `var a = [1, 2]; fn f(xs: List<Int>): a.push(3)` then `f(a)` is E0602: the call reads `a` through `xs` and its fn writes `a` (R10), and one of the two is a write (R9). Write `f(a.clone())`. This replaces the v1 rule that copied such an argument in after link. R05.11.1.
 - **Why.** R4 says a parameter is lent with no copy; the copy was a hidden cost picked per instance after link, the last legality-shaped choice the old instance walk made. Checked on the generic body before link, it needs no `own::lower` copy at all.
 - **Reverse.** Restore the R4 copy site set in `Walk::call` and drop `Conflicts::written_arg`.
+
+
+## 784. A fn copied out of a parameter borrows its captures, not the parameter (check, 2026-12-02) — Ryan to review
+
+- **Decision.** `fn split_at(mut self, k) -> LazyTreap<T, F>` may build its result from `self.apply_fn` and still write `self`, with no `lends`: a fn copied out of a parameter borrows what its closure captures, which outlives the call, not the parameter. At the call, a result whose type can hold a fn holds what the closures among the lent arguments capture: it can't be returned or stored past them, but they stay writable between uses (R05.10.14). Storing such a fn in a place that outlives its captures (`out.push(f)` into a `mut` parameter) stays E0603. A derived `Clone` copies every field that copies, so a struct with `?(F -> Bool)` fields clones (R05.10.16). R05.10.4.
+- **Why.** Under the literal R05.10.4 a struct built from `self`'s fns borrowed `self`, so `LazyTreap.split_at`, `SeqFold.split_at` and `Mat`'s `*` and `**` needed `lends(self)`, which is wrong for them, or `var self`, which makes `a * b` consume `a`. The closure's captures are what the copy actually points at. Ryan left the call to Devin.
+- **Reverse.** Drop `Src::Caps` and `Keep::fn_caps` in cpl-own; give the four std fns `var` receivers.

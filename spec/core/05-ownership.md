@@ -579,6 +579,11 @@ that takes them and can go anywhere.
 - **Arguments.** A closure passed to a fn is a parameter there (R4): the
   callee can call it, and keeps it only when its result says `lends` naming
   that parameter (`fn filter(self, p: T -> Bool) -> lends(self, p) ..`).
+  A fn copied out of a parameter, such as a field of `self`, borrows what
+  the closure captures, not the parameter: a result built from it needs no
+  `lends`, the parameter stays free to change, and at the call the result
+  holds what the closures among the lent arguments capture, so it can't
+  outlive those (decision 784).
   The callee reaches a closure argument's captures only by calling it, so
   closure arguments of one call don't conflict with each other, only with
   the call's other arguments, unless one can be handed another: a closure

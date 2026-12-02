@@ -144,7 +144,7 @@ fn src_var(s: &Src) -> Option<Var> {
     match s {
         Src::Local(l) | Src::Caller(l) => Some(Var::Local(*l)),
         Src::Global(g) => Some(Var::Global(*g)),
-        Src::Temp | Src::Static => None,
+        Src::Temp | Src::Static | Src::Caps(_) => None,
     }
 }
 

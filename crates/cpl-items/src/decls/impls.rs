@@ -501,7 +501,14 @@ impl<'a> Impls<'a> {
                 args: r.args.clone(),
             });
         let asks: Vec<TraitRef> = std::iter::once(r.clone()).chain(supers).collect();
+        // A field that copies, such as a fn or `?(A -> B)`, needs no `Clone`: a struct holding a
+        // closure clones normally (R05.10.16).
+        let fields = crate::fields::fields(self.items);
+        let copied = |t: &Ty| self.items.t(r.tr).copies_fns && t.copied(&fields);
         for ((_, t), cached) in sd.fields.iter().zip(&sd.cached) {
+            if copied(t) {
+                continue;
+            }
             if (caches || !*cached) && !asks.iter().all(|a| self.needs(t, a, &mut out, 32)) {
                 return None;
             }

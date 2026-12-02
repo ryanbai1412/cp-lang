@@ -257,6 +257,9 @@ pub struct TraitDecl {
     pub derived: bool,
     /// `@role(plain)`, `Copy`: met by exactly the plain types, by shape (R05.2.4).
     pub plain: bool,
+    /// `@role(clone)`: derived field by field; a field that copies, such as a fn, copies
+    /// (R05.10.16).
+    pub copies_fns: bool,
     /// Its members whose default is `= self`: an impl whose `Self` is the member's type takes
     /// it, and to any other impl the member is required (R08.1.1, decision 714).
     pub self_defaults: Vec<Sym>,

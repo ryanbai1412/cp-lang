@@ -110,6 +110,9 @@ pub struct Mat<T: Clone>:
         Mat(rows, cols, cells, ring)
 
     // `cells` in `ring`'s sentinel form, when the ring has one and every entry converts.
+    // Field by field: the derived `Clone` drops a lifted ring's `peek` and `form` (todo).
+    fn copied(self) -> Mat<T> = Mat(rows, cols, cells.clone(), ring.clone(), raw.clone())
+
     fn sentinel_of(ring: ?Ring<T>, cells: List<T>) -> ?List<Int>:
         if let g = ring:
             if let form = g.form: return form(cells)
@@ -166,7 +169,7 @@ pub struct Mat<T: Clone>:
         assert a.rows == b.rows and a.cols == b.cols
         Mat(a.rows, a.cols, [a.cells[i] - b.cells[i] for i in 0..a.cells.len])
 
-    fn product_of(var a: Mat<T>, b: Mat<T>) -> Mat<T>:
+    fn product_of(a: Mat<T>, b: Mat<T>) -> Mat<T>:
         assert a.cols == b.rows, "matrix dimensions do not match for multiplication"
         let (r, m, c) = (a.rows, a.cols, b.cols)
         if T: Add:
@@ -196,7 +199,7 @@ pub struct Mat<T: Clone>:
                 m,
                 c,
                 g.most,
-            ): return Mat(r, c, [], a.ring, out)
+            ): return Mat(r, c, [], a.ring.clone(), out)
             if a.sentinel or b.sentinel:
                 return Mat<T>.product_of(Mat(r, m, a.data, a.ring), Mat(m, c, b.data, b.ring))
         var acc = List.filled(r * c, g.zero)
@@ -209,7 +212,7 @@ pub struct Mat<T: Clone>:
                     acc[i * c + j],
                     g.times(f, b.cells[k * c + j]),
                 )
-        Mat(r, c, acc, a.ring)
+        Mat(r, c, acc, a.ring.clone())
 
     /// Build a matrix from a list of equal-length rows: `grid[r][c]` is entry `(r, c)`.
     ///
@@ -771,8 +774,8 @@ impl Mul for Mat<T>:
 impl Pow for Mat<T>:
     fn pow(a, e: Int) -> Mat<T>:
         assert a.rows == a.cols and e >= 0
-        var base = a
-        var acc = Mat<T>.unit(a.rows, a.ring)
+        var base = a.copied()
+        var acc = Mat<T>.unit(a.rows, a.ring.clone())
         var k = e
         while k > 0:
             if (k & 1) == 1: acc *= base

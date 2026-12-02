@@ -12,6 +12,7 @@ use cpl_ty::ty::{FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod cache;
+mod caps;
 mod fn_lends;
 mod holds;
 mod live;
@@ -33,6 +34,10 @@ enum Src {
     Temp,
     /// State that outlives every body that reads it: top-level state seen from a fn.
     Static,
+    /// What a held fn captures (R05.10.2, R05.10.14): it lives as long as the variable, which
+    /// stays free to change between uses. A parameter's outlives the call, so a fn copied out
+    /// of it may be returned without `lends`.
+    Caps(Var),
 }
 
 type Srcs = BTreeSet<Src>;
@@ -321,6 +326,8 @@ impl<'a> Keep<'a> {
         });
         let short = srcs.iter().find(|s| match s {
             Src::Caller(_) | Src::Static => false,
+            Src::Caps(Var::Local(l)) if self.param(*l).is_some() => false,
+            Src::Caps(v) => self.outlived(*v, at),
             Src::Temp => true,
             Src::Local(l) => self.outlived(Var::Local(*l), at),
             Src::Global(g) => self.outlived(Var::Global(*g), at),
@@ -338,6 +345,8 @@ impl<'a> Keep<'a> {
         s.depth > at.depth || (s.depth == at.depth && s.birth > at.birth)
     }
     fn set(&mut self, v: Var, srcs: Srcs, whole: bool) {
+        // A value lives as long as itself: what its own fns capture is already its own.
+        let srcs: Srcs = srcs.into_iter().filter(|s| *s != Src::Caps(v)).collect();
         let named = !matches!(v, Var::Local(t) if self.temp(t));
         if named && !srcs.is_empty() {
             let names: Vec<String> = srcs.iter().map(|s| self.src_name(*s)).collect();
@@ -375,6 +384,7 @@ impl<'a> Keep<'a> {
         for s in srcs {
             let n = self.src_name(s);
             let m = match s {
+                Src::Caps(Var::Local(l)) if self.param(l).is_some() => continue,
                 Src::Caller(_) | Src::Static if self.lambda && !self.f.owned_result => {
                     self.returns_lent = true;
                     continue;
@@ -393,7 +403,7 @@ impl<'a> Keep<'a> {
                      naming it; return a `.clone()` to give back a copy",
                     self.who()
                 ),
-                Src::Local(_) | Src::Global(_) | Src::Temp => format!(
+                Src::Local(_) | Src::Global(_) | Src::Caps(_) | Src::Temp => format!(
                     "{} would return a value that borrows {n}, which is gone when it \
                      returns; return a `.clone()`",
                     self.who()
@@ -409,11 +419,13 @@ impl<'a> Keep<'a> {
                 "{target} would keep a view of a temporary, which dies at the end of its \
                  statement; keep a `.clone()`"
             ),
-            Src::Caller(_) | Src::Local(_) | Src::Global(_) | Src::Static => format!(
-                "a value that borrows {} would be stored in {target}, which outlives it; \
+            Src::Caller(_) | Src::Local(_) | Src::Global(_) | Src::Static | Src::Caps(_) => {
+                format!(
+                    "a value that borrows {} would be stored in {target}, which outlives it; \
                  store a `.clone()`",
-                self.src_name(s)
-            ),
+                    self.src_name(s)
+                )
+            }
         };
         self.err(site, m);
     }
@@ -431,7 +443,8 @@ impl<'a> Keep<'a> {
             EK::Call(t, args, _) => {
                 let ms = modes(self.b, t);
                 // A closure given to a plain-typed result is still held by it (R06.2).
-                let made = (args.iter()).any(|a| matches!(a, Arg::Value(x) if makes_closure(x)));
+                let made =
+                    (args.iter()).any(|a| matches!(a, Arg::Value(x) if caps::makes_closure(x)));
                 self.args(args, &ms, made || !self.b.plain(&e.ty));
                 self.owned_args(t, args);
             }
@@ -558,10 +571,14 @@ impl<'a> Keep<'a> {
     fn value(&self, e: &Expr<Ty>) -> Srcs {
         // A fn value names what its closure captures in place, though its type is plain (R06.2):
         // one read from a read parameter lends it, one from a local holds what it captured.
-        if self.b.plain(&e.ty) && !makes_closure(e) && !matches!(e.ty, Ty::Fn(..)) {
+        let fns = matches!(e.ty, Ty::Fn(..));
+        if self.b.plain(&e.ty) && !caps::makes_closure(e) && !fns {
             return Srcs::new();
         }
         match &e.kind {
+            EK::Copy(p) | EK::Pass(p, ..) if fns && self.param_of(p).is_some() => {
+                BTreeSet::from([Src::Caps(Var::Local(self.param_of(p).expect("checked")))])
+            }
             // A parameter slot of a returned struct holds what the parameter holds.
             // A heap read of a parameter the caller lends is a lend of it: no silent copy (R05.3.5).
             EK::Copy(p) if self.lent_root(p) => self.view(p),
@@ -619,7 +636,7 @@ impl<'a> Keep<'a> {
                 } else if self.b.d.declares_lends(f) {
                     self.lent_by(&self.b.d.lends(f), args)
                 } else {
-                    self.moved_in(&modes(self.b, t), args)
+                    self.called(t, args, &e.ty)
                 }
             }
             EK::Int(_)
@@ -714,26 +731,6 @@ impl<'a> Keep<'a> {
     }
     /// What a value moved into a `var` parameter borrows: what a parameter the caller
     /// lends borrows stays borrowed.
-    fn moved(&self, x: &Expr<Ty>) -> Srcs {
-        if let EK::Pass(p, ..) | EK::Copy(p) | EK::Move(p) = &x.kind {
-            if self.lent_root(p) {
-                return self.view(p);
-            }
-        }
-        self.given(x)
-    }
-    /// What the `var` arguments of a call borrow, which its result may hold (R05.7.2).
-    fn moved_in(&self, ms: &[Mode], args: &[Arg<Ty>]) -> Srcs {
-        (args.iter().zip(ms))
-            .filter(|(_, m)| **m == Mode::Own)
-            .flat_map(|(a, _)| match a {
-                Arg::Value(x) => self.moved(x),
-                Arg::View(p) => self.view(p),
-                Arg::Lend(_) => Srcs::new(),
-            })
-            .filter(|s| *s != Src::Static)
-            .collect()
-    }
     /// The declaration whose signature a call to `t` follows: the fn, or the trait's method.
     fn decl(&self, t: &Target<Ty>) -> Option<FnId> {
         self.b.decl_of(t)
@@ -747,6 +744,10 @@ impl<'a> Keep<'a> {
             Src::Global(g) => self.name(Var::Global(g)),
             Src::Temp => "a temporary".to_string(),
             Src::Static => "top-level state".to_string(),
+            Src::Caps(v @ Var::Local(l)) if self.param(l).is_some() => {
+                format!("what {} captures", self.name(v))
+            }
+            Src::Caps(v) => self.name(v),
         }
     }
     fn who(&self) -> String {
@@ -768,33 +769,5 @@ impl<'a> Keep<'a> {
         if !self.errors.contains(&m) {
             self.errors.push(m);
         }
-    }
-}
-
-fn makes_closure(e: &Expr<Ty>) -> bool {
-    match &e.kind {
-        EK::MakeClosure(_) => true,
-        EK::MakeStruct(xs) => xs.iter().any(makes_closure),
-        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => makes_closure(x),
-        EK::Int(_)
-        | EK::TypeValue(_)
-        | EK::F64(_)
-        | EK::Bool(_)
-        | EK::Unit
-        | EK::Text(_)
-        | EK::DomLen(_)
-        | EK::DomLo(_)
-        | EK::DomHeld(_)
-        | EK::DomCounted(_)
-        | EK::HasBound(..)
-        | EK::Tag(_)
-        | EK::Copy(_)
-        | EK::Move(_)
-        | EK::Pass(..)
-        | EK::AddrOf(_)
-        | EK::Lent(_)
-        | EK::Call(..)
-        | EK::Intr(..)
-        | EK::CallValue(..) => false,
     }
 }
