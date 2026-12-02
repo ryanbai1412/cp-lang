@@ -9,7 +9,10 @@ impl Query for StdDecls {
     type Value = Shared<cpl_next_decls::decls::Prepared>;
     const NAME: &'static str = "std_decls";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, _: &()) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        _: &(),
+    ) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
         let (mods, reads, records) = std_reads(db)?;
         let salt = db.input::<StdKeysSalt>(&())?.unwrap_or(0);
         Ok(Shared(Arc::new(cpl_next_decls::decls::read::prepare_read(
@@ -29,7 +32,10 @@ impl Query for StdGroupDecls {
     type Value = Shared<cpl_next_decls::decls::Prepared>;
     const NAME: &'static str = "std_group";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, c: &usize) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        c: &usize,
+    ) -> Result<Shared<cpl_next_decls::decls::Prepared>, DbError> {
         Ok(Shared(Arc::new(cpl_next_decls::decls::prepare_group(
             &DbStd(db),
             *c,
@@ -45,7 +51,7 @@ impl Query for StdVariadics {
     type Value = StdFixed;
     const NAME: &'static str = "std_variadics";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, name: &String) -> Result<StdFixed, DbError> {
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdFixed, DbError> {
         let StdModule(p) = db.get::<StdParsed>(name)?;
         Ok(StdFixed(
             cpl_next_decls::records::variadic_fns(&p.module()).into(),
@@ -64,7 +70,7 @@ impl Query for StdRecords {
     type Value = StdWritten;
     const NAME: &'static str = "std_records";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, name: &String) -> Result<StdWritten, DbError> {
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdWritten, DbError> {
         let names = db.get::<StdIndexed>(&())?.names;
         let fns = (names.iter())
             .map(|n| db.get::<StdVariadics>(n).map(|StdFixed(f)| f))
@@ -131,7 +137,7 @@ impl Query for StdComponents {
     type Value = Arc<[StdComponent]>;
     const NAME: &'static str = "std_components";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, _: &()) -> Result<Arc<[StdComponent]>, DbError> {
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Arc<[StdComponent]>, DbError> {
         let std = db.get::<StdIndexed>(&())?;
         let n = std.names.len();
         let mut edges = vec![Vec::new(); n];

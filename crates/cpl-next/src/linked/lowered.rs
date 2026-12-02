@@ -11,7 +11,10 @@ impl Query for Lowered {
     type Value = Option<Shared<crate::lower::Lowered>>;
     const NAME: &'static str = "lowered";
     const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), *tops, *f))? else {
             return Ok(None);
         };
@@ -33,7 +36,7 @@ impl Query for LoweredInstance {
     type Value = Option<Shared<crate::lower::Lowered>>;
     const NAME: &'static str = "lowered_instance";
     const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
         let a = db.get::<Instance>(key)?.0;
         let (scope, build, tops, k, _) = key;
         let d = declared(db, scope)?;
@@ -57,7 +60,10 @@ impl Query for LoweredConst {
     type Value = Option<Shared<crate::lower::Lowered>>;
     const NAME: &'static str = "lowered_const";
     const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, c): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let Some(a) = db.get::<ConstValue>(&(scope.clone(), build.clone(), *c))? else {
             return Ok(None);
         };
@@ -129,7 +135,7 @@ impl Query for LoweredTop {
     type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "lowered_top";
     const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = crate::front::load(db, root);
         let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
@@ -166,7 +172,7 @@ impl Query for MarkedGlobals {
     type Value = Option<Vec<cpl_next_ty::ty::Ty>>;
     const NAME: &'static str = "marked_globals";
     const STAGE: Topic = Topic::Own;
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = marked_top(db, root, build)?;
         Ok(Some(top.globals.iter().map(|g| g.ty.clone()).collect()))
     }
@@ -182,7 +188,7 @@ impl Query for MarkedTop {
     type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "marked_top";
     const STAGE: Topic = Topic::Own;
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(marked_top(db, root, build)?)))
     }
 }
@@ -209,7 +215,10 @@ impl Query for CopyBody {
     type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "copy";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops, ask): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, ask): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let a = fresh_inside(db, scope, build, *tops, |c| c.finish_copy(ask))?;
         Ok(Shared(Arc::new(a)))
     }
@@ -222,7 +231,7 @@ impl Query for LoweredCopy {
     type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "lowered_copy";
     const STAGE: Topic = Topic::Lower;
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
         let a = db.get::<CopyBody>(key)?.0;
         let (scope, build, tops, ask) = key;
         let (g, c) = ask.copy();

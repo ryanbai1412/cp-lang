@@ -9,7 +9,7 @@ use crate::{compile, Diag};
 use cpl_next_base::build::{Build, Checks, Entry, Judge};
 use cpl_next_base::ids::FileId;
 use cpl_next_base::log::Topic;
-use cpl_next_db::db::{Db, DbError, Query};
+use cpl_next_db::db::{Computing, Db, DbError, Query};
 
 pub use crate::front::set_std;
 mod const_queries;
@@ -62,7 +62,7 @@ impl Query for Linked {
     type Value = Built;
     const NAME: &'static str = "program";
     const STAGE: Topic = Topic::Link;
-    fn compute(db: &Db, job: &BuildKey) -> Result<Built, DbError> {
+    fn compute(db: &Computing<Self>, job: &BuildKey) -> Result<Built, DbError> {
         if db.input::<Source>(&job.root)?.is_none() {
             return Ok(Built(Err(Arc::from(Vec::new()))));
         }
@@ -98,7 +98,7 @@ impl Query for Top {
     type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "top";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
         let loaded = crate::front::load(db, root);
         let keyed = DbKeyed::alone(db, Scope::Program(root.clone()), build);
@@ -126,7 +126,7 @@ impl Query for Tops {
     type Value = Arc<[(cpl_next_ty::ty::TopValueId, crate::check::Local)]>;
     const NAME: &'static str = "tops";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let top = db.get::<Top>(&(root.clone(), build.clone()))?;
         Ok((top.0.typed.locals.iter())
             .filter_map(|l| Some((l.binds?, l.clone())))
@@ -151,7 +151,10 @@ impl Query for Ret {
     type Value = Option<cpl_next_ty::ty::Ty>;
     const NAME: &'static str = "ret";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let (d, loaded) = match scope {
             Scope::Program(root) => (db.get::<Declared>(root)?.0, crate::front::load(db, root)),
             Scope::Std => (db.get::<StdDeclared>(&())?.0, crate::front::load_std(db)),
@@ -184,7 +187,10 @@ impl Query for PerInstance {
     type Value = bool;
     const NAME: &'static str = "per_instance";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         let loaded = loaded(db, scope);
         if !crate::check::walks_fields(&*d, &*d, &*d, &loaded, *f) {
@@ -206,7 +212,10 @@ impl Query for Body {
     type Value = Option<Shared<crate::check::BodyAnswer>>;
     const NAME: &'static str = "body";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let a = fresh_inside(db, scope, build, *tops, |c| c.finish_body(*f))?;
         Ok(a.map(|a| Shared(Arc::new(a))))
     }
@@ -220,7 +229,10 @@ impl Query for Uses {
     type Value = Option<Shared<crate::check::Uses>>;
     const NAME: &'static str = "uses";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         // The `body` answer at the same `tops`, so a body is checked once for both.
         let build = build.clone();
         let a = db
@@ -242,7 +254,7 @@ impl Query for Requires {
     type Value = Shared<crate::check::Inherited>;
     const NAME: &'static str = "requires";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
         let Some(uses) = db.get::<Uses>(key)? else {
             return Ok(Shared(Arc::default()));
         };
@@ -265,7 +277,10 @@ impl Query for RetCycle {
     type Value = Option<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "ret_cycle";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let uses =
             |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
         Ok(crate::check::ret_cycle(*f, &uses))
@@ -281,7 +296,10 @@ impl Query for Growing {
         Shared<std::collections::BTreeMap<cpl_next_ty::ty::FnId, Vec<cpl_next_decls::diag::Msg>>>;
     const NAME: &'static str = "growing";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let uses =
             |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
         let d = declared(db, scope)?;
@@ -312,7 +330,10 @@ impl Query for ItemLends {
     type Value = Shared<ItemLendsOf>;
     const NAME: &'static str = "item_lends";
     const STAGE: Topic = Topic::Own;
-    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         use cpl_next_ir::ir::FuncKey;
         let d = declared(db, scope)?;
         let mut groups: Vec<(Option<cpl_next_ty::ty::FnId>, Vec<cpl_next_ir::ir::Func<_>>)> =
@@ -389,7 +410,10 @@ impl Query for Expansive {
     type Value = Vec<cpl_next_decls::diag::Msg>;
     const NAME: &'static str = "expansive";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, tops, f): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops, f): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let all = db.get::<Growing>(&(scope.clone(), build.clone(), *tops))?;
         Ok(all.0.get(f).cloned().unwrap_or_default())
     }
@@ -410,7 +434,7 @@ impl Query for Instance {
     const NAME: &'static str = "instance";
     const STAGE: Topic = Topic::Check;
     fn compute(
-        db: &Db,
+        db: &Computing<Self>,
         (scope, build, tops, k, targs): &Self::Key,
     ) -> Result<Self::Value, DbError> {
         let given = crate::check_cx::lambdas_named(db, scope, build, *tops, targs)?;
@@ -431,7 +455,7 @@ impl Query for Lends {
     type Value = Option<crate::own::LendSig>;
     const NAME: &'static str = "lends";
     const STAGE: Topic = Topic::Own;
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(marked(db, key)?.and_then(|(_, mut sigs)| sigs.remove(&key.3)))
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {
@@ -734,7 +758,10 @@ impl Query for Global {
     type Value = Option<crate::check::Local>;
     const NAME: &'static str = "global";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (root, build, id): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (root, build, id): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let tops = db.get::<Tops>(&(root.clone(), build.clone()))?;
         Ok(tops.iter().find(|t| t.0 == *id).map(|t| t.1.clone()))
     }

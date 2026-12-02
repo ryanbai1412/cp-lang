@@ -117,6 +117,7 @@ crates/cpl-next-check/src/unify.rs	fn show_ty
 crates/cpl-next-cpp/src/lib.rs	const GLUE
 crates/cpl-next-cpp/src/lib.rs	fn emit
 crates/cpl-next-db/src/db.rs	enum DbError
+crates/cpl-next-db/src/db.rs	struct Computing
 crates/cpl-next-db/src/db.rs	struct Db
 crates/cpl-next-db/src/db.rs	struct Shared
 crates/cpl-next-db/src/db.rs	trait Input

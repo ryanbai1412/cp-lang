@@ -177,8 +177,9 @@ run = "cargo clippy --workspace --all-targets -- -D warnings"
 id = "arch.traced"
 step = "p1.3"
 tier = "commit"
-oracle = "compiler work goes through the chokepoints that trace it: no query `compute` call outside cpl-next-db, and `optimize_one` hands the fn to a pass only inside `pass`"
-# Built: xtask/src/traced.rs, rule `untraced` in xtask arch, with tests.
+oracle = "compiler work goes through the chokepoints that trace it: a query computes only through Db (`compute` takes a `Computing` only cpl-next-db makes), and `optimize_one` hands the fn to a pass only inside `pass`"
+# Built: `Computing` in crates/cpl-next-db/src/db.rs (a type error, no grep); xtask/src/traced.rs, rule
+# `untraced` in xtask arch, for passes, with tests.
 built = true
 run = "cargo xtask arch"
 

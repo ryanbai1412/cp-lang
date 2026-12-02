@@ -30,6 +30,17 @@ impl std::fmt::Display for DbError {
     }
 }
 
+/// The database as `Q::compute` sees it. Only `Db` makes one, for the query it is computing, so
+/// no code computes a query around the cache and the trace (arch.traced).
+pub struct Computing<'a, Q: ?Sized>(&'a Db, std::marker::PhantomData<fn(&Q)>);
+
+impl<Q: ?Sized> std::ops::Deref for Computing<'_, Q> {
+    type Target = Db;
+    fn deref(&self) -> &Db {
+        self.0
+    }
+}
+
 /// A query: a pure fn from a key to an answer, computed through `Db::get` alone.
 pub trait Query: 'static {
     /// `Show`, never `Debug`: a key reads to an agent by item path (signals.md 1a).
@@ -39,7 +50,7 @@ pub trait Query: 'static {
     const NAME: &'static str;
     /// The stage whose work this is, as `perf --by stage` and query trace events report it.
     const STAGE: Topic;
-    fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError>;
+    fn compute(db: &Computing<Self>, key: &Self::Key) -> Result<Self::Value, DbError>;
     /// How an answer reads in `cpl-next query`. The default is its `Debug` text under
     /// `debug`, until the query shows its parts as fields as its key does.
     fn show_value(v: &Self::Value, _names: &dyn Names, out: &mut Shown) {
@@ -504,7 +515,7 @@ impl Db {
         };
         let value = {
             let _scope = computing::<Q>(self, key);
-            Q::compute(self, key)
+            Q::compute(&Computing(self, std::marker::PhantomData), key)
         };
         let mut st = self.lock();
         st.waits.land(t, key);
@@ -669,7 +680,7 @@ impl<Q: Query> Member for MemberOf<Q> {
         }
         let value = {
             let _scope = computing::<Q>(db, &self.0);
-            Q::compute(db, &self.0)
+            Q::compute(&Computing(db, std::marker::PhantomData), &self.0)
         };
         let (deps, active, _) = db.lock().pop();
         db.put::<Q>(&self.0, faulted(value, active.as_ref()), Some(deps))

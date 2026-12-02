@@ -3,7 +3,7 @@
 use super::{declared, loaded, DbKeyed, Scope, Shared};
 use cpl_next_base::build::Build;
 use cpl_next_base::log::Topic;
-use cpl_next_db::db::{Db, DbError, Query};
+use cpl_next_db::db::{Computing, DbError, Query};
 use std::sync::Arc;
 
 /// `const_value(root, c)`: library const `c` checked alone, whichever body reads it
@@ -14,7 +14,10 @@ impl Query for ConstValue {
     type Value = Option<Shared<crate::check::ConstAnswer>>;
     const NAME: &'static str = "const_value";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, build, c): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, c): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
         let loaded = loaded(db, scope);
         let build = build.clone();
@@ -51,7 +54,7 @@ impl Query for ConstAt {
     const NAME: &'static str = "const_at";
     const STAGE: Topic = Topic::Run;
     fn compute(
-        db: &Db,
+        db: &Computing<Self>,
         (scope, build, tops, running, at): &Self::Key,
     ) -> Result<Self::Value, DbError> {
         crate::consts::const_at(db, scope, build, *tops, running, at)
@@ -65,7 +68,7 @@ impl Query for RunTop {
     type Value = Shared<crate::check::BodyAnswer>;
     const NAME: &'static str = "run_top";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, run: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(crate::consts::run_top(db, run)?)))
     }
 }
@@ -78,7 +81,7 @@ impl Query for MarkedRunTop {
     type Value = Shared<crate::lower::Lowered>;
     const NAME: &'static str = "marked_run_top";
     const STAGE: Topic = Topic::Own;
-    fn compute(db: &Db, run: &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, run: &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Shared(Arc::new(crate::consts::marked_run_top(db, run)?)))
     }
 }
@@ -91,7 +94,10 @@ impl Query for ConstBatch {
     type Value = Arc<std::collections::BTreeMap<crate::consts::Key, crate::consts::Value>>;
     const NAME: &'static str = "const_batch";
     const STAGE: Topic = Topic::Run;
-    fn compute(db: &Db, (scope, build, tops): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(
+        db: &Computing<Self>,
+        (scope, build, tops): &Self::Key,
+    ) -> Result<Self::Value, DbError> {
         Ok(Arc::new(crate::consts::const_batch(
             db, scope, build, *tops,
         )?))
@@ -106,7 +112,7 @@ impl Query for ConstReads {
     type Value = Arc<std::collections::BTreeSet<crate::consts::Key>>;
     const NAME: &'static str = "const_reads";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, (scope, key): &Self::Key) -> Result<Self::Value, DbError> {
         Ok(Arc::new(crate::consts::const_reads(db, scope, key)?))
     }
     fn bottom(_: &Self::Key) -> Option<Self::Value> {

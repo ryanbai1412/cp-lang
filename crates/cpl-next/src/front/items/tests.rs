@@ -9,7 +9,7 @@ impl Query for Hashed {
     type Value = Option<u64>;
     const NAME: &'static str = "hashed";
     const STAGE: Topic = Topic::Check;
-    fn compute(db: &Db, id: &ItemId) -> Result<Self::Value, DbError> {
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(db.get::<ItemOf>(id)?.map(|i| i.hash))
     }
 }

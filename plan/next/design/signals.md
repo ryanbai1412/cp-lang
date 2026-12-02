@@ -217,8 +217,9 @@ why it lost (`decls.overload`, `form`, `why=chosen|later|required|label|count`, 
 `decls::overload`, which takes the log so no caller can skip it), and each fn call a run makes, nested in its
 caller, the same in the engine and the interpreter (`run.call`, through `RunInput::log` and
 `cpl_next_ir::run::Calls`). Ownership lend events go in `own::check` when
-p1.7 moves legality there, not in the per-instance pass it deletes. `arch.traced` fails a query
-or pass that skips its chokepoint.
+p1.7 moves legality there, not in the per-instance pass it deletes. A query that skips its
+chokepoint is a type error: `compute` takes a `Computing` only the database makes. `arch.traced`
+fails an optimizer pass that skips `pass`.
 
 ### 4.3 Stage dumps
 `cargo xtask dump FILE --item f [--stage S | --after-all] [--diff]` prints `f` after each

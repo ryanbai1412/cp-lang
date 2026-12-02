@@ -3,7 +3,7 @@
 use crate::front::{self as modules, StdDecls};
 use cpl_next_base::ids::FileId;
 use cpl_next_base::log::Topic;
-use cpl_next_db::db::{Db, DbError, Query, Shared};
+use cpl_next_db::db::{Computing, Db, DbError, Query, Shared};
 use cpl_next_decls::decls::{self, Decls};
 use std::sync::Arc;
 
@@ -24,7 +24,7 @@ impl Query for Declared {
     type Value = Shared<Decls>;
     const NAME: &'static str = "decls";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, root: &FileId) -> Result<Shared<Decls>, DbError> {
+    fn compute(db: &Computing<Self>, root: &FileId) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = crate::front::load(db, root);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);
@@ -39,7 +39,7 @@ impl Query for StdDeclared {
     type Value = Shared<Decls>;
     const NAME: &'static str = "std_declared";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, (): &()) -> Result<Shared<Decls>, DbError> {
+    fn compute(db: &Computing<Self>, (): &()) -> Result<Shared<Decls>, DbError> {
         let std = db.get::<StdDecls>(&())?;
         let l = crate::front::load_std(db);
         let d = decls::collect(&std.0, &l.modules, &l.seen, &l.prelude);

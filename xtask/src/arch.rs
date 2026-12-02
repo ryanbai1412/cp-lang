@@ -308,7 +308,7 @@ fn measure(
                 count_lines(&text, |l| l.contains("// shim:")),
             );
             if name.starts_with("cpl-next") {
-                let n = crate::traced::bypasses(name, &key, &code);
+                let n = crate::traced::bypasses(&key, &code);
                 add(&mut f, "untraced", key.clone(), n);
                 add(
                     &mut f,

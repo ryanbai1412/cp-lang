@@ -11,7 +11,7 @@ use cpl_diag::Span;
 use cpl_next_base::ids::FileId;
 use cpl_next_base::ids::{ItemId, SourceId};
 use cpl_next_base::log::Topic;
-use cpl_next_db::db::{Db, DbError, Input, Query, Shared};
+use cpl_next_db::db::{Computing, Db, DbError, Input, Query, Shared};
 use cpl_next_decls::decls::Role;
 use cpl_next_decls::diag::Msg;
 use cpl_next_decls::modules::*;
@@ -47,7 +47,7 @@ impl Query for StdParsed {
     type Value = StdModule;
     const NAME: &'static str = "std_parsed";
     const STAGE: Topic = Topic::Parse;
-    fn compute(db: &Db, name: &String) -> Result<StdModule, DbError> {
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdModule, DbError> {
         let p = match db.input::<Source>(&std_file(name)) {
             Ok(Some(_)) => Parsed::read(db, std_file(name), name)
                 .unwrap_or_else(|| Parsed::empty(name, Default::default())),
@@ -78,7 +78,7 @@ impl Query for StdIndexed {
     type Value = StdIndex;
     const NAME: &'static str = "std_index";
     const STAGE: Topic = Topic::Decls;
-    fn compute(db: &Db, _: &()) -> Result<StdIndex, DbError> {
+    fn compute(db: &Computing<Self>, _: &()) -> Result<StdIndex, DbError> {
         let names = db.input::<StdModules>(&())?.unwrap_or_default();
         // Each module is parsed alone, so they are parsed side by side first.
         db.each(&names[..], |db, n| db.get::<StdParsed>(n));
@@ -129,7 +129,7 @@ impl Query for StdRead {
     type Value = StdForms;
     const NAME: &'static str = "std_read";
     const STAGE: Topic = Topic::Parse;
-    fn compute(db: &Db, name: &String) -> Result<StdForms, DbError> {
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdForms, DbError> {
         let StdModule(p) = db.get::<StdParsed>(name)?;
         Ok(StdForms(Arc::new(
             cpl_next_decls::decls::read::read_module(&p.module()),
@@ -145,7 +145,7 @@ impl Query for StdImports {
     type Value = StdUses;
     const NAME: &'static str = "std_imports";
     const STAGE: Topic = Topic::Parse;
-    fn compute(db: &Db, name: &String) -> Result<StdUses, DbError> {
+    fn compute(db: &Computing<Self>, name: &String) -> Result<StdUses, DbError> {
         let StdModule(p) = db.get::<StdParsed>(name)?;
         Ok(StdUses(
             uses(&p.items).map(|(to, _, at)| (to, at)).collect(),
@@ -627,7 +627,7 @@ mod tests {
         type Value = usize;
         const NAME: &'static str = "reads_unset";
         const STAGE: Topic = Topic::Decls;
-        fn compute(db: &Db, _: &()) -> Result<usize, DbError> {
+        fn compute(db: &Computing<Self>, _: &()) -> Result<usize, DbError> {
             let nowhere = FileId::new("nowhere.cp");
             Ok([
                 db.input::<Source>(&nowhere)?.is_some(),
