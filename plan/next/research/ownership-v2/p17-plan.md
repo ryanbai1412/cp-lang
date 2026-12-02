@@ -22,8 +22,10 @@ Each step opens alone and closes on its exit check. Re-plan if a step exceeds 2x
 **Code:** on main since 326a76f62; the old pipeline is gone (p2.9, e0ff40be7), so every row
 below is the new pipeline's. core-05 check rows (main ffd3ea48f): 337 pass, 2 wrong accepts,
 8 wrong errors, 14 wrong rejects, 41 unbuilt. `std_clean`: 557 diagnostics (331 E0603, 83 E0608,
-72 E0606, 64 E0602), the std rewrite of step 6. `--log own@FN` shows `lend.born`, `lend.dead`
-and `move` (item 1, conflicts still to add).
+72 E0606, 64 E0602), the std rewrite of step 6. `--log own@FN` shows `lend.born`, `lend.dead`,
+`move` and `conflict.*` (item 1). Item 2 done (2e3f5c25a): `own::check` is the only conflict
+classifier; the instance walk only settles summaries, copies and binds. Full suite after: 4350
+pass, 905 wrong rejects, 15 wrong accepts, 436 unbuilt.
 
 **Next, in order:**
 1. Lend born/dead/conflict events and per-fn facts in `own::check` before more rule fixes:
