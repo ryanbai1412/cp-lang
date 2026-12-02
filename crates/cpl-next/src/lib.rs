@@ -150,6 +150,7 @@ impl Diag {
             ("module", self.module.as_deref()),
             ("text", Some(shown.as_str())),
             ("refusal", refusal.as_deref()),
+            ("origin", self.origin.as_deref()),
         ];
         cpl_diag::json::line(&self.diagnostic(), &lines, &own)
     }

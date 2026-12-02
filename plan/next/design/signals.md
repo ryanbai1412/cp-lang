@@ -261,12 +261,13 @@ fail a case instead of passing.
   diagnostic and its origin, a rerun alone, the reduced program, and (when the case passed at
   some earlier build in the result cache) the bisected commit.
 - **Causes are a registry anyone extends** (Ryan: triage must be "super easy" to add to). A
-  classifier is a pure fn over one case's structured result (verdict, code, origin, events,
-  facts, dumps) that returns a cause id (`own.view-param`) and a one-line fix pointer. Adding
-  one is a file plus a table row, with two fixture cases: one it must claim, one it must not.
-  `cases --diff` groups by cause first and lists unclaimed rows as `unclassified`; `why` names
-  the matching classifier; `xtask signals classifier` lists them; a check fails when a
-  classifier lacks its fixtures. The skill's rule: whoever fixes a new failure class adds its
+  cause is a pure test over one case's structured result (stage, verdict, note and code today;
+  origin, events and facts as rows carry them) with a stable id (`own.view-param`) and a
+  one-line fix pointer. Adding one is one `CAUSES` entry in `crates/cpl-cases/src/triage.rs`
+  with fixture rows: at least one it must claim and one it must leave; the registry's test
+  fails a cause without both. `cases --diff` groups by cause first and unclaimed rows by
+  verdict and code with `cause` null; `why` names the matching cause; `xtask signals cause`
+  and `cases --causes` list them. The skill's rule: whoever fixes a new failure class adds its
   classifier, as they add its event.
 - `xtask reduce CASE --keep '<predicate>'` deletes statements/items/expressions while the
   predicate (same verdict and origin, oracle trap, backend mismatch) holds.

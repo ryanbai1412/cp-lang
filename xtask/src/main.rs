@@ -23,6 +23,7 @@ mod skill;
 mod suites;
 mod surface;
 mod traced;
+mod why;
 mod work;
 mod ws;
 
@@ -36,6 +37,7 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)
   cases --diff [--all] [--limit N]     the last run's worse rows grouped by cause (--causes lists them)
+  why CASE                             one case: its rows, causes and a rerun alone, as JSON
   test [CRATE..]                       nextest (fast profile) on the given or affected crates
   bench-loop                           the warm loop: rebuild, crate tests, hook, into
                                        plan/next/loop.tsv (budgets 20/60/10 s)
@@ -67,6 +69,7 @@ fn main() -> ExitCode {
     let ok = match args.first().map(String::as_str) {
         Some("arch") => arch::main(&root, rest),
         Some("cases") => cases::main(&root, rest),
+        Some("why") => why::main(&root, rest),
         Some("bench-loop") => loopbench::main(&root, rest),
         Some("check") => check::main(&root, rest),
         Some("ci-wall") => ciwall::main(&root, rest),

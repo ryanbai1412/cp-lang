@@ -50,6 +50,12 @@ the trait) and, nested, every candidate impl with `why`: `chosen`, `head`, `boun
 **Which optimizer pass changed a fn.** `--log opt@NAME` prints one `opt.pass` event per pass per
 instance (`changed`, or `proved` for facts); `cargo xtask dump FILE --item NAME --diff` then shows how.
 
+**Why one case fails.** `cargo xtask why CASE` (a case id or a part only one id holds) prints
+`cpl-why/1`: the case's expectation, each listed and last-run row with its `cause` and `fix`,
+and a `rerun` of the case alone (`ms`, `exit`, each diagnostic's `code`, `line` and the
+compiler `origin` that made it, `output_ok` for a case that expects output), then `next`
+commands. A listed row passes but the rerun fails, or the reverse: the row is stale or flaky.
+
 **Many rows regressed.** `cargo xtask cases --diff` groups the rows the last run got worse by
 cause, largest group first (`cpl-triage/1`: `cause`, `fix`, `rows`, `changes`, 3 `sample`
 rows); `--all` groups every failing row of `tests/status.tsv`. Rows no cause claims group by

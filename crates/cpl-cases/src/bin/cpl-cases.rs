@@ -5,6 +5,7 @@
 //! cpl-cases worse BASE
 //! cpl-cases diff [--all] [--limit N]
 //! cpl-cases causes
+//! cpl-cases why CASE --bin BIN
 //! cpl-cases front FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
@@ -19,7 +20,7 @@
 //! `diff` groups by cause (`cpl_cases::triage`) the rows the last run (`target/cpl-next/`, or
 //! `only/` when newer) got worse than `tests/status.tsv`, or with `--all` every failing row of
 //! `tests/status.tsv`, as `cpl-triage/1` JSON lines; it exits 1 when there is a row. `causes`
-//! lists the causes.
+//! lists the causes. `why` shows one case (`cpl_cases::why`); it exits 1 when a listed row fails.
 //! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
 //! and max over all their cases and the slowest five (check bench.corpus-front).
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
@@ -42,6 +43,9 @@ fn main() -> ExitCode {
     }
     if std::env::args().nth(1).as_deref() == Some("diff") {
         return diff(std::env::args().skip(2).collect());
+    }
+    if std::env::args().nth(1).as_deref() == Some("why") {
+        return why(std::env::args().skip(2).collect());
     }
     if std::env::args().nth(1).as_deref() == Some("causes") {
         print!("{}", cpl_cases::triage::listed());
@@ -95,6 +99,28 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// `why CASE --bin BIN`: one case, its rows and a rerun alone.
+fn why(args: Vec<String>) -> ExitCode {
+    use cpl_cases::why::Why;
+    let bin = (args.iter().position(|a| a == "--bin")).and_then(|i| args.get(i + 1));
+    let case = (args.iter().enumerate())
+        .find(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--bin"))
+        .map(|(_, a)| a);
+    let (Some(case), Some(bin)) = (case, bin) else {
+        return usage("why needs CASE and --bin BIN");
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    match cpl_cases::why::why(&root, case, std::path::Path::new(bin)) {
+        Why::Found(out, failing) => {
+            print!("{out}");
+            ExitCode::from(u8::from(failing))
+        }
+        Why::Unknown(why) => usage(&format!(
+            "{why}: pass a case id or a part only one id holds"
+        )),
     }
 }
 
@@ -270,7 +296,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN");
     ExitCode::from(2)
 }
 

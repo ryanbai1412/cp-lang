@@ -247,7 +247,7 @@ pub fn listed() -> String {
         .collect()
 }
 
-fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     let mut q = String::from('"');
     for c in s.chars() {
         match c {

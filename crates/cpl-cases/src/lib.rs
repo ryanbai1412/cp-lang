@@ -11,6 +11,7 @@ pub mod shard;
 pub mod status;
 pub mod std_rename;
 pub mod triage;
+pub mod why;
 
 use std::path::{Path, PathBuf};
 
