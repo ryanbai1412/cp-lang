@@ -48,12 +48,12 @@ impl<T> Acts<Flip<T>, Bool> for FlipAction:
 /// traps: never
 /// example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
 /// example: `flip_action(+).compose(true, true) == false`
-pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool>:
+pub fn flip_action<T, M: FromOp<T>>(m: M) -> Action<Flip<T>, Bool> where T: Clone:
     let k = Monoid<T>.of(m)
     Action<Flip<T>, Bool>(
         id: false,
         compose: (f, g) => f != g,
-        apply: (f, x, span) => if f: Flip(x.flipped, x.now) else: x,
+        apply: (f, x, span) => if f: Flip(x.flipped.clone(), x.now.clone()) else: x.clone(),
         over: Monoid<Flip<T>>(
             Flip(k.id, k.id),
             (x, y) => Flip(k.op(x.now, y.now), k.op(x.flipped, y.flipped)),
