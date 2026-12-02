@@ -53,6 +53,10 @@ pub fn main(args: &[String]) {
         }
         return;
     }
+    if let [_, extra, ..] = cli::positional(&args)[..] {
+        eprintln!("cpl-next: one FILE, but `{extra}` too; usage: {USAGE}");
+        crate::log::exit(2);
+    }
     let (c, judge) = cli::program_and_judge(&args, USAGE);
     if has("--check") {
         return;

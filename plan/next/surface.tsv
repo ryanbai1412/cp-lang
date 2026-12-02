@@ -475,6 +475,7 @@ crates/cpl-next-ir/src/prog.rs	fn stores
 crates/cpl-next-ir/src/prog.rs	struct InstKey
 crates/cpl-next-ir/src/prog.rs	struct Program
 crates/cpl-next-ir/src/prog.rs	type CSet
+crates/cpl-next-ir/src/run.rs	const EXIT_BROKEN_PIPE
 crates/cpl-next-ir/src/run.rs	const EXIT_HOST_OVERFLOW
 crates/cpl-next-ir/src/run.rs	const EXIT_REFUSED
 crates/cpl-next-ir/src/run.rs	const EXIT_REJECTED

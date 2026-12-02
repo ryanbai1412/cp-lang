@@ -18,7 +18,8 @@ pub fn main(args: &[String]) {
         Some(Some(g)) => g.clone(),
         Some(None) => usage(),
     };
-    let (Some(limit), Some(path)) = (limit(args, LIMIT), file(args)) else {
+    let one = crate::cli::positional(args).len() == 1;
+    let (Some(limit), Some(path), true) = (limit(args, LIMIT), file(args), one) else {
         usage()
     };
     let session = crate::cmd::disk_session(args, path);

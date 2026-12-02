@@ -42,7 +42,10 @@ pub fn main(args: &[String]) {
     let Some(limit) = limit(args, LIMIT) else {
         usage()
     };
-    let Some(path) = file(args) else { usage() };
+    let (Some(path), 1) = (file(args), cli::positional(args).len()) else {
+        usage()
+    };
+    let mut out = Out::new(args, limit);
     let session = crate::cmd::disk_session(args, path);
     let fail = |ds: std::sync::Arc<[cpl_next::Diag]>| -> ! {
         ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
@@ -61,7 +64,6 @@ pub fn main(args: &[String]) {
             Err(ds) => fail(ds),
         }
     }
-    let mut out = Out::new(args, limit);
     let mut items: Vec<&str> = (by_stage.iter())
         .flat_map(|(_, fs)| fs.iter().map(|f| f.item.as_str()))
         .filter(|i| glob(&item, i))

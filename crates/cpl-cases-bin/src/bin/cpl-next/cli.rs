@@ -22,7 +22,10 @@ pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T 
             .stack_size(usize::try_from(limits.stack).unwrap_or(usize::MAX))
             .spawn_scoped(s, f);
         match spawned {
-            Ok(t) => t.join().unwrap_or_else(|_| crate::log::exit(101)),
+            Ok(t) => t.join().unwrap_or_else(|p| match broken_pipe(&*p) {
+                true => std::process::exit(cpl_next_ir::run::EXIT_BROKEN_PIPE),
+                false => crate::log::exit(101),
+            }),
             Err(e) => {
                 let refused = HostFailure::Refused;
                 eprintln!(
@@ -180,8 +183,10 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 9] = [
+const VALUED: [&str; 11] = [
     "--log",
+    "--by",
+    "--input",
     "--opt-limit",
     "--log-limit",
     "--std",
@@ -210,8 +215,25 @@ pub fn shown(d: &cpl_next::Diag, args: &[String]) -> String {
 }
 
 pub fn file(args: &[String]) -> Option<&String> {
+    positional(args).first().copied()
+}
+
+/// The arguments that are neither a flag nor a valued flag's value: a command checks their
+/// count, so a stray word is refused, never ignored.
+pub fn positional(args: &[String]) -> Vec<&String> {
     let value = |i: usize| i > 0 && VALUED.contains(&args[i - 1].as_str());
-    (args.iter().enumerate()).find_map(|(i, a)| (!a.starts_with("--") && !value(i)).then_some(a))
+    (args.iter().enumerate())
+        .filter(|&(i, a)| !a.starts_with("--") && !value(i))
+        .map(|(_, a)| a)
+        .collect()
+}
+
+/// Whether a panic is std's on a write to a closed stdout or stderr (`cpl-next .. | head`):
+/// the reader left, which is no internal error.
+pub fn broken_pipe(payload: &(dyn std::any::Any + Send)) -> bool {
+    let text = (payload.downcast_ref::<String>().map(String::as_str))
+        .or_else(|| payload.downcast_ref::<&str>().copied());
+    text.is_some_and(|t| t.starts_with("failed printing to std") && t.contains("Broken pipe"))
 }
 
 /// `--opt-limit N`: run only the optimizer's first N transforms, saying on stderr how many there
@@ -255,5 +277,34 @@ pub fn std_in_use(snapshot: Snapshot, args: &[String]) -> Snapshot {
     match at.and_then(|i| args.get(i + 1)) {
         Some(dir) => snapshot.with_std_dir(Path::new(dir)),
         None => snapshot,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(s: &str) -> Vec<String> {
+        s.split_whitespace().map(String::from).collect()
+    }
+
+    #[test]
+    fn a_valued_flag_s_value_is_no_positional_and_a_stray_word_is() {
+        let a = args("a.cp --by stage --input in.txt --limit 3");
+        assert_eq!(positional(&a), vec!["a.cp"]);
+        assert_eq!(file(&a).map(String::as_str), Some("a.cp"));
+        assert_eq!(positional(&args("a.cp b.cp --check")).len(), 2);
+    }
+
+    #[test]
+    fn only_std_s_write_to_a_closed_pipe_is_a_broken_pipe() {
+        let closed: Box<dyn std::any::Any + Send> = Box::new(String::from(
+            "failed printing to stdout: Broken pipe (os error 32)",
+        ));
+        assert!(broken_pipe(&*closed));
+        let other: Box<dyn std::any::Any + Send> = Box::new("index out of bounds");
+        assert!(!broken_pipe(&*other));
+        let named: Box<dyn std::any::Any + Send> = Box::new(String::from("Broken pipe in a fn"));
+        assert!(!broken_pipe(&*named));
     }
 }

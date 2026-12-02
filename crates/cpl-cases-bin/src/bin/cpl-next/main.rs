@@ -37,6 +37,12 @@ mod perf;
 mod query;
 
 fn main() {
+    let shown = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        if !cli::broken_pipe(info.payload()) {
+            shown(info)
+        }
+    }));
     fresh::refuse_if_stale();
     let args: Vec<String> = std::env::args().skip(1).collect();
     cli::on_run_stack(cli::limits(&args), || cmd::main(&args));

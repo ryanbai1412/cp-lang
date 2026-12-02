@@ -84,11 +84,8 @@ fn made(args: &[String]) -> Option<Arc<Shown>> {
             std::process::exit(2)
         }
     };
-    if json && !filters.is_empty() {
-        let id = format!(
-            "{{\"schema\":\"cpl-id/1\",\"build\":\"{}\"}}",
-            env!("CPL_BUILD_ID")
-        );
+    if !filters.is_empty() {
+        let id = crate::out::id_line(args, json);
         let _ = writeln!(std::io::stderr().lock(), "{id}");
     }
     (!filters.is_empty()).then(|| Arc::new(Shown::new(filters, json, limit)))

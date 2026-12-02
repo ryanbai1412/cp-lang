@@ -1,6 +1,6 @@
 //! The bounded JSON-lines output every `cpl-next` dump shares (signals.md 1a): a `cpl-id/1`
 //! record first, at most `limit` records, then a `cpl-end/1` record with the counts and the
-//! command that shows more. `--text` prints the same records for a person, and no id.
+//! command that shows more. `--text` prints the same records for a person, after `[id] `.
 use crate::log::quote;
 
 pub struct Out {
@@ -14,10 +14,7 @@ impl Out {
     /// Prints the id record.
     pub fn new(args: &[String], limit: usize) -> Out {
         let json = !args.iter().any(|a| a == "--text");
-        if json {
-            let id = env!("CPL_BUILD_ID");
-            println!("{{\"schema\":\"cpl-id/1\",\"build\":\"{id}\"}}");
-        }
+        println!("{}", id_line(args, json));
         Out {
             json,
             limit,
@@ -59,6 +56,39 @@ impl Out {
             quote(next)
         );
     }
+}
+
+/// The `cpl-id/1` record every `cpl-next` output starts with (signals.md 3.1): the build, the
+/// checkout, profile and rustc it was built from, the input file and its bytes' hash, and the
+/// arguments. `--text` prints the same record after `[id] `.
+pub fn id_line(args: &[String], json: bool) -> String {
+    let file = crate::cli::file(args);
+    let input = (file.and_then(|f| std::fs::read(f).ok()))
+        .map_or("null".into(), |b| quote(&format!("{:016x}", fnv(&b))));
+    let config: Vec<&str> = (args.iter())
+        .filter(|a| Some(*a) != file)
+        .map(String::as_str)
+        .collect();
+    let line = format!(
+        "{{\"schema\":\"cpl-id/1\",\"build\":{},\"root\":{},\"profile\":{},\"rustc\":{},\"file\":{},\"input\":{input},\"config\":{}}}",
+        quote(env!("CPL_BUILD_ID")),
+        quote(env!("CPL_BUILD_ROOT")),
+        quote(env!("CPL_BUILD_PROFILE")),
+        quote(env!("CPL_BUILD_RUSTC")),
+        file.map_or("null".into(), |f| quote(f)),
+        quote(&config.join(" "))
+    );
+    match json {
+        true => line,
+        false => format!("[id] {line}"),
+    }
+}
+
+/// FNV-1a over `bytes`: an input's identity, not a security hash.
+fn fnv(bytes: &[u8]) -> u64 {
+    (bytes.iter()).fold(0xcbf2_9ce4_8422_2325, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    })
 }
 
 /// `--limit N`, or `default`; `None` for a value that is not a count.

@@ -15,6 +15,14 @@ fn main() {
     for f in ["Cargo.toml", "Cargo.lock"] {
         println!("cargo:rerun-if-changed={}", root.join(f).display());
     }
+    let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+    let version = (std::process::Command::new(rustc).arg("-V").output())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    println!("cargo:rustc-env=CPL_BUILD_RUSTC={version}");
+    println!("cargo:rustc-env=CPL_BUILD_ROOT={}", root.display());
+    let profile = std::env::var("PROFILE").unwrap_or_default();
+    println!("cargo:rustc-env=CPL_BUILD_PROFILE={profile}");
     println!(
         "cargo:rustc-env=CPL_BUILD_ID={}",
         build_id::of(&root, "cpl-cases-bin")
