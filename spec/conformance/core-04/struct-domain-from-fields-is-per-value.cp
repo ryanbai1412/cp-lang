@@ -3,7 +3,7 @@
 // A struct domain sized from its fields is each value's own: `w.Idx` counts `w`'s items.
 struct Wrap<T>(xs: List<T>):
     domain Idx = 0..xs.len
-    fn at(self, i: Idx) -> T = xs[i.ord]
+    fn at(self, i: Idx) -> lends T = xs[i.ord]
 let w = Wrap([5, 6, 7])
 let v = Wrap([1, 2])
 print(w.Idx.count, v.Idx.count)
