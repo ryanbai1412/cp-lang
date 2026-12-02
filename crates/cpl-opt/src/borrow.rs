@@ -1,5 +1,6 @@
 //! `borrow`: a local of storage bound once to a copy of a part of a variable nothing writes,
-//! and itself never written, moved or addressed, reads that part where it is: the copy and its
+//! and itself never written, moved or addressed, where nothing writes a part of that variable
+//! that may overlap it, reads that part where it is: the copy and its
 //! drop go (ownership-v2 design, p1.7.6 rule 3). `if let Some(s) = sep` on a read param is one.
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
@@ -11,7 +12,7 @@ pub(crate) fn borrow(f: &mut Func<CTy>, plain: &dyn Fn(&CTy) -> bool) {
         strip(&mut body, l);
         let root = p.local().unwrap_or(l);
         let kept = [sets(&body, l), addressed(&body, l), moves(&body, l)];
-        if kept.contains(&true) || sets(&body, root) || addressed(&body, root) {
+        if kept.contains(&true) || written(&body, root, &p) || addressed(&body, root) {
             continue;
         }
         visit_places(&mut body, &mut |q| {
@@ -44,6 +45,66 @@ fn next(
     })?;
     tried[pick.0] = true;
     Some(pick)
+}
+
+/// Whether `b` binds local `root` or writes, moves, drops or lends out a part of it that may
+/// overlap `p`.
+fn written(b: &[Stmt<CTy>], root: usize, p: &Place<CTy>) -> bool {
+    let hit = |q: &Place<CTy>| q.local() == Some(root) && !apart(q, p);
+    let lends = |xs: &[Arg<CTy>]| xs.iter().any(|a| matches!(a, Arg::Lend(q) if hit(q)));
+    any_stmt(b, &|s| {
+        matches!(s, Stmt::Let(x, _) if *x == root)
+            || matches!(s, Stmt::Assign(q, _) | Stmt::LendOut(q) | Stmt::Drop(q) if hit(q))
+            || matches!(s, Stmt::Region { args, .. } if lends(args))
+    }) || any_expr(b, &|e| {
+        matches!(&e.kind, EK::Move(q) | EK::AddrOf(q) if hit(q))
+            || matches!(&e.kind, EK::Call(_, xs, _) | EK::Intr(_, xs, _) | EK::CallValue(_, xs, _) if lends(xs))
+    })
+}
+
+/// Whether two places of one variable part at a field, so neither holds the other.
+fn apart(q: &Place<CTy>, p: &Place<CTy>) -> bool {
+    let (q, p) = (path(q), path(p));
+    let common = q.iter().zip(&p).find(|(a, b)| a != b);
+    matches!(common, Some((Some((true, a)), Some((true, b)))) if a != b)
+}
+
+/// A place's steps from its variable out: a field `(true, i)`, a variant `(false, i)`, or
+/// another step.
+fn path(p: &Place<CTy>) -> Vec<Option<(bool, usize)>> {
+    let (b, step) = match p {
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => return Vec::new(),
+        Place::Field(b, i) => (b, Some((true, *i))),
+        Place::Variant(b, i) => (b, Some((false, *i))),
+        Place::Deref(b) | Place::Slot(b, _) | Place::Through(b) => (b, None),
+    };
+    let mut v = path(b);
+    v.push(step);
+    v
+}
+
+/// Whether `is` holds of a statement of `b`, at any depth.
+fn any_stmt(b: &[Stmt<CTy>], is: &dyn Fn(&Stmt<CTy>) -> bool) -> bool {
+    b.iter().any(|s| {
+        is(s)
+            || match s {
+                Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => any_stmt(x, is) || any_stmt(y, is),
+                Stmt::Switch(_, arms) => arms.iter().any(|a| any_stmt(a, is)),
+                Stmt::Region { body, .. } => any_stmt(body, is),
+                Stmt::Let(..)
+                | Stmt::Assign(..)
+                | Stmt::Expr(_)
+                | Stmt::Break
+                | Stmt::Continue
+                | Stmt::Return(_)
+                | Stmt::Check { .. }
+                | Stmt::Yield(_)
+                | Stmt::LendOut(_)
+                | Stmt::Drop(_)
+                | Stmt::Event(_)
+                | Stmt::Fact(_) => false,
+            }
+    })
 }
 
 /// A local with fields and variants over it, nothing a write elsewhere could reach.

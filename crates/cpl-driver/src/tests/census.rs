@@ -43,21 +43,37 @@ fn the_census_counts_a_copy_a_bounds_check_and_an_allocation() {
     );
 }
 
-/// A local bound to a part of a read param it never writes reads that part in place: the
-/// copy ownership lowering writes is gone after the optimizer's `borrow` (design p1.7.6 rule 3).
+/// A local bound to a part of a param that nothing overlapping it writes reads that part in
+/// place: the copy ownership lowering writes is gone after the optimizer's `borrow` (design
+/// p1.7.6 rule 3). A write to another field leaves it a borrow; a write to the field, even once the local is
+/// dead, keeps the copy.
 #[test]
 fn a_copy_of_a_lent_part_never_written_becomes_a_read_in_place() {
-    let src = "fn n(o: ?Str) -> Int:\n    if let Some(s) = o: return s.len\n    0\n\
-               print(n(Some(\"ab\")), n(None))\n";
-    let snap = crate::facade::Snapshot::new(crate::facade::World::Closed);
-    let s = crate::facade::Session::open(snap.with_file("program.cp", src));
-    let n = |owned| {
-        let rows = s
-            .census("program.cp", owned)
-            .unwrap_or_else(|ds| panic!("{ds:?}"));
-        rows.into_iter().find(|(l, _)| l == "n").expect("n").1
+    let read = "fn n(o: ?Str) -> Int:\n    if let Some(s) = o: return s.len\n    0\n\
+                print(n(Some(\"ab\")), n(None))\n";
+    let fields = |w: &str| {
+        format!(
+            "struct P:\n    var s: ?Str\n    var n: Int\nfn n(mut p: P) -> Int:\n\
+             \x20   if let Some(s) = p.s:\n        let k = s.len\n        {w}\n        return k + p.n\n    0\n\
+             var p = P(Some(\"ab\"), 0)\nprint(n(mut p), p.n)\n"
+        )
     };
-    assert_eq!((n(true).copies, n(false).copies), (1, 0));
+    let cases = [
+        (read.to_string(), 0),
+        (fields("p.n += 1"), 0),
+        (fields("p.s = None"), 1),
+    ];
+    for (src, after) in cases {
+        let snap = crate::facade::Snapshot::new(crate::facade::World::Closed);
+        let s = crate::facade::Session::open(snap.with_file("program.cp", &src));
+        let n = |owned| {
+            let rows = s
+                .census("program.cp", owned)
+                .unwrap_or_else(|ds| panic!("{ds:?}"));
+            rows.into_iter().find(|(l, _)| l == "n").expect("n").1
+        };
+        assert_eq!((n(true).copies, n(false).copies), (1, after), "{src}");
+    }
 }
 
 /// A list literal's builder slot, named by no fn but the entry and copied into its binding at
