@@ -46,17 +46,17 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// order: positions keep the domain `D` of `a`
     /// traps: never
     /// example: `IntervalMap.from([1, 1, 2]).runs == 2`
-    pub fn from(var a: [D]T) -> IntervalMap<D, T> where T: Eq:
+    pub fn from(a: [D]T) -> IntervalMap<D, T> where T: Eq:
         var m = Map<Int, (hi: Int, val: T)>()
         if D.count == 0: return IntervalMap(m)
         var lo = 0
-        var cur = a[D.nth(0)]
+        var cur = a[D.nth(0)].clone()
         for idx in 1..D.count:
             let v = a[D.nth(idx)]
             if v != cur:
                 m[lo] = (hi: idx, val: cur)
                 lo = idx
-                cur = v
+                cur = v.clone()
         m[lo] = (hi: D.count, val: cur)
         IntervalMap(m)
 
@@ -101,14 +101,14 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.runs == 3`
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.assign(1..3, 0); m.runs == 1`
     /// example: `var m = IntervalMap.from([1, 1, 2, 2]); var old: List<Int> = []; m.assign(1..3, 9, on_old: (_, v) => old.push(v)); old == [1, 2]`
-    pub fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq:
+    pub fn assign(mut self, r: Range<D>, var val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq:
         let (lo, hi) = r.ends
         if lo >= hi: return
         var new_lo = lo
         var new_hi = hi
         var check_left = true
         var check_right = true
-        if let (sl, seg) = segs.last_le(lo):
+        if let (sl, seg) = segs.last_le(lo).clone():
             if seg.hi >= hi:
                 on_old(r, seg.val)
                 if seg.val == val: return
@@ -152,7 +152,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
                 if pseg.val == val:
                     new_lo = pl
         if check_right:
-            if let nseg = segs.get(new_hi):
+            if let nseg = segs.get(new_hi).clone():
                 if nseg.val == val:
                     let _ = segs.remove(new_hi)
                     new_hi = nseg.hi
@@ -163,7 +163,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 2]); m.assign_point(0, 5) == 1 and m.get(0) == 5`
-    pub fn assign_point(mut self, i: D, val: T) -> T where T: Eq:
+    pub fn assign_point(mut self, i: D, var val: T) -> T where T: Eq:
         var old: ?T = None
         fn record(_: Range<D>, v: T): old = v
         self.assign(i.l..i.r, val, on_old: record)
@@ -175,7 +175,7 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// cost: \(O(\log \mathit{runs})\)
     /// traps: when `i` is outside `D`
     /// example: `var m = IntervalMap.from([1, 1]); m.set(1, 3); m.runs == 2`
-    pub fn set(mut self, i: D, val: T) where T: Eq:
+    pub fn set(mut self, i: D, var val: T) where T: Eq:
         self.assign(i.l..i.r, val)
 
     /// Every run overlapping `r`, clipped to `r`, with its value. Clipping can make the first and
@@ -572,14 +572,14 @@ pub struct SparseIntervalMap<T: Clone>:
     segs: Map<Int, (hi: Int, val: T)>
 
     fn split(mut self, x: Int):
-        if let (s, seg) = segs.last_le(x):
+        if let (s, seg) = segs.last_le(x).clone():
             if s < x < seg.hi:
                 segs[s] = (hi: x, val: seg.val.clone())
                 segs[x] = (hi: seg.hi, val: seg.val.clone())
 
     fn merge_at(mut self, x: Int) where T: Eq:
-        if let cur = segs.get(x):
-            if let (pl, p) = segs.last_lt(x):
+        if let cur = segs.get(x).clone():
+            if let (pl, p) = segs.last_lt(x).clone():
                 if p.hi == x and p.val == cur.val:
                     let _ = segs.remove(x)
                     segs[pl] = (hi: cur.hi, val: p.val)
@@ -633,7 +633,7 @@ pub struct SparseIntervalMap<T: Clone>:
     /// traps: when a non-empty `r` reaches outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.assign(5..7, 1); m.runs == 3`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); var old: List<Int> = []; m.assign(4..6, 2, on_old: (_, v) => old.push(v)); old == [1, 0]`
-    pub fn assign(mut self, r: Range<Int>, val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq:
+    pub fn assign(mut self, r: Range<Int>, var val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq:
         let (a, b) = (Int(r.start), Int(r.start) + r.len)
         if a >= b: return
         assert lo <= a and b <= hi, "`assign` range outside the map"
@@ -666,7 +666,7 @@ pub struct SparseIntervalMap<T: Clone>:
         var starts: List<Int> = []
         var pos = a
         while pos < b:
-            let seg = segs.get(pos)!
+            let seg = segs.get(pos)!.clone()
             segs[pos] = (hi: seg.hi, val: f(seg.val))
             starts.push(pos)
             pos = seg.hi

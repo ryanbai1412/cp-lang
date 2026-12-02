@@ -407,7 +407,10 @@ fn subproduct_tree<P>(xs: List<Mod<P>>) -> List<List<Mod<P>>>:
 /// example: `type Z = Mod<998244353>; let r: List<Z> = [1, 2]; prod_linear(r) == [Z(2), Z(-3), Z(1)]`
 pub fn prod_linear<P>(roots: List<Mod<P>>) -> List<Mod<P>>:
     if roots.is_empty: return [Mod<P>(1)]
-    subproduct_tree(roots)[1]
+    var t = subproduct_tree(roots)
+    var out: List<Mod<P>> = []
+    swap(mut out, mut t[1])
+    out
 
 /// The Taylor shift `a(x + c)`, of length `a.len`.
 ///

@@ -1982,6 +1982,10 @@ std-heap/minmaxheap-reserve-1.cp	51	2	51
 std-heap/minmaxheap-stress.cp	86	3	86
 std-heap/minmaxheap-take-1.cp	54	2	54
 std-heap/push-all-takes-any-seq.cp	131	5	131
+std-interval/assign-point-returns-old.cp	99	3	99
+std-interval/interval-bodies.cp	227	14	227
+std-interval/interval-map-new-single-run.cp	59	3	59
+std-interval/sparse-interval-map-matches-array.cp	200	12	200
 std-interval/sparseintervalset-add-1.cp	78	3	78
 std-interval/sparseintervalset-contains-1.cp	76	3	76
 std-interval/sparseintervalset-covered-1.cp	76	3	76
@@ -2209,6 +2213,8 @@ std-models/perm.cp	156	5	156
 std-models/persistent-array.cp	103	5	103
 std-models/persistent-lazy.cp	139	5	139
 std-models/persistent-segtree.cp	159	5	159
+std-models/poly-algebra.cp	311	9	311
+std-models/poly-tables.cp	289	9	289
 std-models/polygon-triangulate.cp	285	11	285
 std-models/preferred-paths.cp	177	9	177
 std-models/print-read.cp	59	2	59
@@ -2262,10 +2268,16 @@ std-persistent/parena-get-out-of-range-traps.cp	37	2	37
 std-persistent/parena-handles-stay-valid.cp	75	7	75
 std-persistent/pmultiset-fresh-per-test-case.cp	98	3	98
 std-persistent/pmultiset-matches-brute.cp	91	4	91
+std-poly/basics.cp	106	3	106
 std-poly/bell-table-n-at-modulus-traps.cp	113	4	113
 std-poly/bell-table-zero-is-one.cp	118	4	118
 std-poly/bernoulli-table-zero-is-one.cp	116	4	116
+std-poly/binomial-transform-and-inverse.cp	266	8	266
+std-poly/combinatorial-tables.cp	264	8	264
 std-poly/partition-table-zero-is-one.cp	115	4	115
+std-poly/pow-sqrt-import-by-name.cp	248	8	248
+std-poly/stirling1-row-zero-is-one.cp	247	8	247
+std-poly/stirling2-row-zero-is-one.cp	237	7	237
 std-prefix/built-prefix-at-position-folds-through.cp	56	2	56
 std-prefix/first-ge-at-total.cp	85	2	85
 std-prefix/first-ge-negative-element-traps.cp	78	2	78
