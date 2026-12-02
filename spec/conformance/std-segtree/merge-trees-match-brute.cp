@@ -36,6 +36,6 @@ for round in 0..60:
         if p.get(m, x) != want[x]: ok = false
     for l in 0..=13:
         for r in l..=13:
-            if p.sum(m, D.cuts[l]..D.cuts[r]) != sum(want[x] for x in D if l <= x.ord < r): ok = false
+            if p.sum(m, D.cuts(l)..D.cuts(r)) != sum(want[x] for x in D if l <= x.ord < r): ok = false
     if p.total(m) != sum(want[x] for x in D): ok = false
 print(if ok: "ok" else: "mismatch")

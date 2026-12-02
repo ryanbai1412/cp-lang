@@ -25,5 +25,5 @@ for _ in 0..300:
     var s = sets[i]
     let got = p.first_alive(mut s, x => not dead[x])
     let best = want[i].filter(x => not dead[K(x)]).min()
-    if got.map(x => x.idx) == best: ok += 1
+    if got.map(x => x.ord) == best: ok += 1
 print("ok", ok)

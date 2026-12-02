@@ -39,7 +39,7 @@ for round in 0..40:
             if p.get(t, x) != a[x]: ok = false
         for l in 0..=11:
             for r in l..=11:
-                if p.sum(t, D.cuts[l]..D.cuts[r]) != sum(
+                if p.sum(t, D.cuts(l)..D.cuts(r)) != sum(
                     a[x] for x in D if l <= x.ord < r
                 ): ok = false
         if p.total(t) != sum(a[x] for x in D): ok = false

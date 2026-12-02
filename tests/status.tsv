@@ -15871,7 +15871,7 @@ std-segtree/commuting-action-skips-push-down.cp	check	next	pass
 std-segtree/commuting-action-skips-push-down.cp	run	canonical	pass	
 std-segtree/commuting-action-skips-push-down.cp	run	engine	pass	
 std-segtree/commuting-action-skips-push-down.cp	run	interp	pass	
-std-segtree/dual-add-point-read.cp	check	next	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/dual-add-point-read.cp	check	next	wrong-reject	check: program:7:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	check	next	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	engine	pass	
@@ -15887,7 +15887,7 @@ std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	n
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	interp	pass	
-std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
+std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	wrong-reject	check: program:7:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-segtree/lazy-affine-and-add.cp	check	next	pass	
 std-segtree/lazy-affine-and-add.cp	run	canonical	pass	
 std-segtree/lazy-affine-and-add.cp	run	engine	pass	
@@ -15896,17 +15896,35 @@ std-segtree/lazy-reads-do-not-push.cp	check	next	pass
 std-segtree/lazy-reads-do-not-push.cp	run	canonical	pass	
 std-segtree/lazy-reads-do-not-push.cp	run	engine	pass	
 std-segtree/lazy-reads-do-not-push.cp	run	interp	pass	
-std-segtree/max-identity-is-range-alias-low-end.cp	check	next	wrong-reject	check: program:7:1: E0305: `SegTree<0..=3, -10..=10, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
-std-segtree/merge-seg-merge-and-prune.cp	check	next	wrong-reject	check: program:7:35: E0203: `K` has no member `idx`
-std-segtree/merge-seg-singleton-dead.cp	check	next	wrong-reject	check: program:6:37: E0203: `K` has no member `idx`
+std-segtree/max-identity-is-range-alias-low-end.cp	check	next	pass	
+std-segtree/max-identity-is-range-alias-low-end.cp	run	canonical	pass	
+std-segtree/max-identity-is-range-alias-low-end.cp	run	engine	pass	
+std-segtree/max-identity-is-range-alias-low-end.cp	run	interp	pass	
+std-segtree/merge-seg-merge-and-prune.cp	check	next	pass	
+std-segtree/merge-seg-merge-and-prune.cp	run	canonical	pass	
+std-segtree/merge-seg-merge-and-prune.cp	run	engine	pass	
+std-segtree/merge-seg-merge-and-prune.cp	run	interp	pass	
+std-segtree/merge-seg-singleton-dead.cp	check	next	pass	
+std-segtree/merge-seg-singleton-dead.cp	run	canonical	pass	
+std-segtree/merge-seg-singleton-dead.cp	run	engine	pass	
+std-segtree/merge-seg-singleton-dead.cp	run	interp	pass	
 std-segtree/merge-segs-first-ge-is-read-only.cp	check	next	wrong-reject	check: program:30:23: E0303: expected 1 arguments, found 0
-std-segtree/merge-segs-share-nodes.cp	check	next	wrong-reject	check: program:28:21: E0203: `K` has no member `idx`
+std-segtree/merge-segs-share-nodes.cp	check	next	pass	
+std-segtree/merge-segs-share-nodes.cp	run	canonical	pass	
+std-segtree/merge-segs-share-nodes.cp	run	engine	pass	
+std-segtree/merge-segs-share-nodes.cp	run	interp	pass	
 std-segtree/merge-sort-tree-count-le-edges.cp	check	next	pass	
 std-segtree/merge-sort-tree-count-le-edges.cp	run	canonical	pass	
 std-segtree/merge-sort-tree-count-le-edges.cp	run	engine	pass	
 std-segtree/merge-sort-tree-count-le-edges.cp	run	interp	pass	
-std-segtree/merge-trees-chained-match-brute.cp	check	next	wrong-reject	check: program:42:36: E0302: expected `Cut<D>`, found `Int`
-std-segtree/merge-trees-match-brute.cp	check	next	wrong-reject	check: program:39:32: E0302: expected `Cut<D>`, found `Int`
+std-segtree/merge-trees-chained-match-brute.cp	check	next	pass	
+std-segtree/merge-trees-chained-match-brute.cp	run	canonical	pass	
+std-segtree/merge-trees-chained-match-brute.cp	run	engine	pass	
+std-segtree/merge-trees-chained-match-brute.cp	run	interp	pass	
+std-segtree/merge-trees-match-brute.cp	check	next	pass	
+std-segtree/merge-trees-match-brute.cp	run	canonical	pass	
+std-segtree/merge-trees-match-brute.cp	run	engine	pass	
+std-segtree/merge-trees-match-brute.cp	run	interp	pass	
 std-segtree/mergesorttree-bodies.cp	check	next	pass	
 std-segtree/mergesorttree-bodies.cp	run	canonical	pass	
 std-segtree/mergesorttree-bodies.cp	run	cpp	pass	
@@ -15928,7 +15946,9 @@ std-segtree/new-bare-op-positional.cp	check	next	pass
 std-segtree/new-bare-op-positional.cp	run	canonical	pass	
 std-segtree/new-bare-op-positional.cp	run	engine	pass	
 std-segtree/new-bare-op-positional.cp	run	interp	pass	
-std-segtree/new-from-array-literal.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-segtree/new-from-array-literal.cp	check	next	pass	
+std-segtree/new-from-array-literal.cp	run	canonical	pass	
+std-segtree/new-from-array-literal.cp	run	engine	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	check	next	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	canonical	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	cpp	pass	
@@ -17622,7 +17642,10 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	pass	
+std-tree/euler-tour-trees-match-a-brute-forest.cp	run	canonical	pass	
+std-tree/euler-tour-trees-match-a-brute-forest.cp	run	engine	pass	
+std-tree/euler-tour-trees-match-a-brute-forest.cp	run	interp	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -17679,14 +17702,21 @@ std-tree/lazy-trees-take-stock-actions.cp	run	canonical	pass
 std-tree/lazy-trees-take-stock-actions.cp	run	cpp	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	engine	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	interp	pass	
-std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	interp	pass	
 std-tree/lift-chain.cp	check	next	pass	
 std-tree/lift-chain.cp	run	canonical	pass	
 std-tree/lift-chain.cp	run	cpp	pass	
 std-tree/lift-chain.cp	run	engine	pass	
 std-tree/lift-chain.cp	run	interp	pass	
-std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	check	next	wrong-reject	check: program:6:21: E0203: `V` has no member `idx`
-std-tree/lift-of-takes-its-domain-from-the-lambda.cp	check	next	wrong-reject	check: program:6:31: E0203: `V` has no member `idx`
+std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	check	next	pass	
+std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	run	canonical	pass	
+std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	run	engine	pass	
+std-tree/lift-of-an-unannotated-lambda-takes-the-indexed-domain.cp	run	interp	pass	
+std-tree/lift-of-takes-its-domain-from-the-lambda.cp	check	next	pass	
+std-tree/lift-of-takes-its-domain-from-the-lambda.cp	run	canonical	pass	
+std-tree/lift-of-takes-its-domain-from-the-lambda.cp	run	engine	pass	
+std-tree/lift-of-takes-its-domain-from-the-lambda.cp	run	interp	pass	
 std-tree/lift-of-unit-links.cp	check	next	pass	
 std-tree/lift-of-unit-links.cp	run	canonical	pass	
 std-tree/lift-of-unit-links.cp	run	engine	pass	
