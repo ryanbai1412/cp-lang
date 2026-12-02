@@ -199,15 +199,23 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T>(mut self: S; cmp: (T, T) -> Bool)
 
 // `sort(cmp:)`'s body, apart so that no key type is solved for it: `T` needs no `Ord`.
 fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bool):
+    // Sorts positions, then moves each element along its permutation cycle: no element is copied.
     let n = self.len
     let ks = self.keys
-    var a: List<T> = [self[k] for k in ks]
-    var b: List<T> = [self[k] for k in ks]
-    let in_a = merge_passes(mut a, mut b, n, before)
-    var t = 0
-    for k in ks:
-        self[k] = if in_a: a[t] else: b[t]
-        t += 1
+    var a: List<Int> = [i for i in 0..n]
+    var b: List<Int> = [i for i in 0..n]
+    let in_a = merge_passes(mut a, mut b, n, (i, j) => before(self[ks.nth(i)], self[ks.nth(j)]))
+    let to = if in_a: a else: b
+    var done = [false for i in 0..n]
+    for s in 0..n:
+        var j = s
+        while not done[j]:
+            done[j] = true
+            let nx = to[j]
+            if nx != s:
+                let (p, q) = (ks.nth(j), ks.nth(nx))
+                (self[p], self[q]) = (self[q], self[p])
+            j = nx
 
 /// Sort `self` in place by `by`; descending is a key, `by: x => desc(x)`. Stable: equal keys keep their order.
 /// When no single key orders the elements (an exchange argument, an angle), `cmp: (a, b) => Bool` says
@@ -1218,10 +1226,7 @@ pub fn perm_pow<V>(p: [V]V, k: 0..) -> [V]V:
 /// example: `var a = [1, 2]; a.swap_at(0, 1); a == [2, 1]`
 /// empty: `domain D = 0..0; var a: [D]Int = []; a.swap_at(D.first!, D.first!); a == []` (traps R0301)
 pub fn swap_at<D, T>(mut self: [D]T, i: D, j: D):
-    if i == j: return
-    let t = self[i]
-    self[i] = self[j]
-    self[j] = t
+    if i != j: (self[i], self[j]) = (self[j], self[i])
 
 /// Swap positions `i` and `j` of any `IndexedMut`, counted from 0, in place; a no-op when
 /// `i == j`.
