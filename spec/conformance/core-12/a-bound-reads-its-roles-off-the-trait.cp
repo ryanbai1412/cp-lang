@@ -17,7 +17,7 @@ fn first_walked<S: Walk<U>, U>(s: S) -> ?U:
 print(first_walked(Bag(xs: [7, 8]))!)
 trait Table<T>: Positional<T>
 impl Table<Int> for List<Int>
-fn mid<S: Table<U>, U>(s: S) -> U = s.nth(s.len / 2)
+fn mid<S: Table<U>, U>(s: S) -> lends U = s.nth(s.len / 2)
 print(mid([5, 6, 7]))
-fn at<S: Indexed<K, U>, K, U>(s: S, k: K) -> U = s.at(k)
+fn at<S: Indexed<K, U>, K, U>(s: S, k: K) -> lends U = s.at(k)
 print(at([8, 9], 1))
