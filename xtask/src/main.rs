@@ -55,7 +55,7 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        --diff keeps only what each stage changed;
                                        --after-all adds each optimizer pass
   query FILE NAME[@GLOB] [--deps]      query NAME's answers once FILE is built, as JSON lines
-  perf FILE [--by key]                 each query's own and total time building FILE, as JSON lines
+  perf FILE [--by stage|key]           each query's own and total time building FILE, as JSON lines
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
