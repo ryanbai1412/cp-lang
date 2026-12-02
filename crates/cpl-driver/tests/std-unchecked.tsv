@@ -22,13 +22,13 @@ std.heap	0
 std.interval	0
 std.io	0
 std.laws	0
-std.lazy	3
+std.lazy	0
 std.list	0
 std.literal	0
 std.map	0
 std.marks	0
 std.math	0
-std.matrix	2
+std.matrix	0
 std.mem	0
 std.memo	0
 std.mo	0
