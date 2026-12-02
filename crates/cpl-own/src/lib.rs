@@ -57,15 +57,6 @@ fn overlap(a: &Pl, b: &Pl) -> bool {
     let same = |x: &Step, y: &Step| x == y || matches!((x, y), (Step::At(_), _) | (_, Step::At(_)));
     a.root == b.root && a.path.iter().zip(&b.path).all(|(x, y)| same(x, y))
 }
-/// Whether `a` and `b` are elements at keys the walk knows differ: `ne` holds the pairs of
-/// locals a condition proved unequal.
-fn apart(ne: &[(Root, Root)], a: &Pl, b: &Pl) -> bool {
-    let first = a.path.iter().zip(&b.path).find(|(x, y)| x != y);
-    match first {
-        Some((Step::At(x), Step::At(y))) => ne.contains(&(*x, *y)) || ne.contains(&(*y, *x)),
-        _ => false,
-    }
-}
 
 #[derive(Default, Clone, PartialEq, Debug)]
 struct Fx {
@@ -378,7 +369,7 @@ pub fn item_lends<'a>(
         b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
         ps.is_empty()
     };
-    let (sums, _old) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
+    let sums = inst::lends_of(d, &b, &rows, &outside.0);
     let mut errors = Vec::new();
     for i in 0..b.funcs.len() {
         errors.extend(check::body(&b, i).into_iter().map(|m| (i, m)));

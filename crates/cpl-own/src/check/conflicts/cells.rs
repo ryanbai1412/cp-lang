@@ -2,8 +2,8 @@
 //! their keys are known to differ (R05.8.2): a lender's `with` regions nest, and a condition
 //! (`if i != j`) proves keys apart until either is assigned.
 use super::{Conflicts, Pl};
+use crate::check::unequal::unequal;
 use crate::check::{root, var_name, Var};
-use crate::inst::unequal::unequal;
 use crate::shape::Shape;
 use crate::Root;
 use cpl_diag::codes;

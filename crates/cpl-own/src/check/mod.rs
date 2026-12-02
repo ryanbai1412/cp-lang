@@ -10,6 +10,7 @@ use cpl_ty::ty::Ty;
 mod conflicts;
 mod keep;
 mod moves;
+mod unequal;
 
 /// The ownership errors of body `i` of `b`.
 pub(crate) fn body(b: &Bodies, i: usize) -> Vec<Msg> {
