@@ -1168,7 +1168,7 @@ pub struct MatPow<T>:
     /// cost: \(O(n^3 \log \mathit{max\_exp})\) time, \(O(n^2 \log \mathit{max\_exp})\) space
     /// traps: when `a` is not square or `max_exp < 0`
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(5, [1, 0]) == [8, 5]`
-    pub fn new(a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero:
+    pub fn new(a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero, T: Clone:
         assert a.rows == a.cols and max_exp >= 0
         let n = a.rows
         var pw = List<Mat<T>>()
@@ -1187,7 +1187,7 @@ pub struct MatPow<T>:
     /// order: indexed by row
     /// traps: when `e` is not in `0..=max_exp` or `v.len != n`
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(0, [1, 0]) == [1, 0]`
-    pub fn apply_pow(self, e: Int, var v: List<T>) -> List<T> where T: Zero:
+    pub fn apply_pow(self, e: Int, var v: List<T>) -> List<T> where T: Zero, T: Clone:
         assert 0 <= e and (e == 0 or e < (1 << _pw.len))
         var out = v
         for k in 0.._pw.len:

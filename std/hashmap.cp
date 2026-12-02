@@ -446,7 +446,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default = Int>:
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `Counter.of([3, 1, 3, 2, 1, 3]).most_common(2) == [(3, 3), (1, 2)]`
     /// example: `Counter.of(['b', 'a']).most_common(5) == [('a', 1), ('b', 1)]`
-    pub fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord:
+    pub fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord, V: Clone:
         var es: List<(K, V)> = [(k, v) for (k, v) in m.items]
         es = es.sorted(by: e => e.0)
         es = es.sorted(by: e => desc(e.1))
@@ -503,7 +503,7 @@ impl<K: Hash + Eq + Clone, V: Add + Eq + Default> Contains<K> for Counter<K, V>:
 /// example: `var c = Counter.of([2, 1, 2]); c.push(1); c[1] == 2`
 @lint(counter_by_map, from: "var m: Map<K, Int> = Map()\nfor y in xs:\n    m[x] = (m.get(x) ?? 0) + 1", to: "var m = Counter<K>()\nfor y in xs:\n    m.push(x)", holes: "K, xs")
 @lint(counter_by_map, from: "var m: HashMap<K, Int> = HashMap()\nfor y in xs:\n    m[x] = (m.get(x) ?? 0) + 1", to: "var m = Counter<K>()\nfor y in xs:\n    m.push(x)", holes: "K, xs")
-pub fn push<K: Hash + Eq>(mut self: Counter<K, Int>, x: K):
+pub fn push<K: Hash + Eq>(mut self: Counter<K, Int>, x: K) where K: Clone:
     self.add(x, 1)
 
 /// Count one fewer `x`: `c.add(x, -1)`, the undo of `push`.
@@ -511,7 +511,7 @@ pub fn push<K: Hash + Eq>(mut self: Counter<K, Int>, x: K):
 /// cost: \(O(1)\) expected
 /// traps: never
 /// example: `var c = Counter.of([2, 1, 2]); c.pop(2); c[2] == 1`
-pub fn pop<K: Hash + Eq>(mut self: Counter<K, Int>, x: K):
+pub fn pop<K: Hash + Eq>(mut self: Counter<K, Int>, x: K) where K: Clone:
     self.add(x, -1)
 
 @test
@@ -608,7 +608,7 @@ fn tally_counts_each_key():
 
 /// A Counter prints `k=v` in key order on both engines, not in hash order: \(O(n \log n)\).
 impl Show for Counter<K: Hash + Eq + Clone + Ord + Show, V: Add + Eq + Default + Show>:
-    fn show(c):
+    fn show(c) where V: Clone:
         var out = ""
         for (k, v) in c.items.sorted(by: e => e.0):
             if not out.is_empty: out += ", "

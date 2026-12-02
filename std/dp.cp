@@ -410,7 +410,7 @@ pub fn monge_path<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> 
 /// order: both lists are indexed like `nodes`
 /// traps: when `nodes` is empty
 /// example: `monge_paths([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: [0, 1, 2], prev: [0, 0, 1])`
-pub fn monge_paths<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>):
+pub fn monge_paths<N, K: Add + Ord + Zero>(nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>) where K: Clone:
     assert nodes.len > 0
     var p = MongePath(nodes, cost)
     var prev = [0]
@@ -693,7 +693,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// ties: `var h = MonotoneHull<()>(min); h.add(Line(1, 0)); h.add(Line(-1, 2)); h.at_next(1) == Some(1)`
     /// traps: when `x` is less than the previous `best_next` or `at_next` argument
     /// example: `var h = MonotoneHull<()>(min); h.add(Line(2, 0)); h.add(Line(-1, 3)); h.at_next(0) == Some(0) and h.at_next(2) == Some(1)`
-    pub fn at_next(mut self, x: Int) -> ?Int:
+    pub fn at_next(mut self, x: Int) -> ?Int where P: Clone:
         if let b = self.best_next(x): Some(b.val) else: None
     /// The number of lines kept on the hull (dominated lines are not counted).
     ///

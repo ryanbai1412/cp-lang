@@ -1341,7 +1341,7 @@ pub struct SuffixArray<T: Ord + Clone>:
 /// empty: `suffix_array("").sa == []`
 /// traps: never
 /// example: `suffix_array([3, 1, 2]).sa == [1, 2, 0]`
-pub fn suffix_array<S: Indexed<K, T>, K, T: Ord>(s: S) -> SuffixArray<T> = SuffixArray.new(s)
+pub fn suffix_array<S: Indexed<K, T>, K, T: Ord>(s: S) -> SuffixArray<T> where T: Clone = SuffixArray.new(s)
 
 /// \(O(1)\) value. One edge of the compressed suffix tree of a sequence, built in \(O(n)\) from SA + LCP.
 pub struct SuffixTreeEdge(
@@ -1401,7 +1401,7 @@ pub fn suffix_tree_edges<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<SuffixTreeEd
 /// traps: never
 /// example: `lyndon_runs("aabaab") == [(0, 2, 1), (0, 6, 3), (3, 5, 1)]`
 /// example: `lyndon_runs("abc") == []`
-pub fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(l: Int, r: Int, period: Int)>:
+pub fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(l: Int, r: Int, period: Int)> where T: Clone:
     let n = s.len
     if n < 2: return []
     let fwd = [s.nth(i) for i in 0..n]

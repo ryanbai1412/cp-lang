@@ -1438,7 +1438,7 @@ pub struct DynamicOrderTree<D, T>:
         i => if le: vs[i] > x else: vs[i] >= x
     ) ?? vs.len
 
-    fn bump(mut self, i: Int, x: T, put: Bool) where T: Ord:
+    fn bump(mut self, i: Int, x: T, put: Bool) where T: Ord, T: Clone:
         if ranked:
             let b = self.rank_of(x, false)
             assert b < vs.len and
@@ -1457,7 +1457,7 @@ pub struct DynamicOrderTree<D, T>:
             else: bit[j].remove(x)
             j += j & -j
 
-    fn below(self, end: Int, x: T, le: Bool) -> Int where T: Ord:
+    fn below(self, end: Int, x: T, le: Bool) -> Int where T: Ord, T: Clone:
         var acc = 0
         var j = end
         if ranked:
@@ -1558,7 +1558,7 @@ pub struct DynamicOrderTree<D, T>:
     /// traps: when `k < 0`, or a non-empty `r` reaches outside `D`
     /// example: `DynamicOrderTree([3, 1, 4]).kth(0..3, 1) == Some(3)`
     /// example: `DynamicOrderTree([3, 1, 4]).kth(0..3, 3) == None`
-    pub fn kth(self, r: Range<D>, k: 0..) -> lends ?T where T: Ord:
+    pub fn kth(self, r: Range<D>, k: 0..) -> lends ?T where T: Ord, T: Clone:
         assert k >= 0, "`kth` takes `k >= 0`"
         if k >= r.len: return None
         if ranked: return self.walk(r, k)

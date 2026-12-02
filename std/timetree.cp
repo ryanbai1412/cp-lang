@@ -257,7 +257,7 @@ pub fn offline_over<E, M, R>(
     apply: E -> (),
     answer: Int -> R,
     undo: M -> (),
-) -> List<R>:
+) -> List<R> where E: Clone:
     var tt = TimeTree<E>.new(q)
     for ev in items:
         let (lo, hi) = by(ev)

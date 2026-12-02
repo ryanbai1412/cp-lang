@@ -868,7 +868,7 @@ pub struct LazyForest<T, F>:
         var compose: (F, F) -> F,
         var split: (F, Int) -> (F, F) = (f, _) => (f, f),
         var mirror: (F, Int) -> F = (f, _) => f,
-    ) -> LazyForest<T, F> = LazyForest<T, F>(t: LazyTreap<T, F>.new(apply, compose, split:, mirror:))
+    ) -> LazyForest<T, F> where F: Clone, T: Clone = LazyForest<T, F>(t: LazyTreap<T, F>.new(apply, compose, split:, mirror:))
 
     /// A new empty sequence.
     ///
@@ -888,14 +888,14 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(1)\)
     /// traps: when `s` is not from this forest
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.len(s) == 3`
-    pub fn len(self, s: ForestSeq) -> Int = t.sz_of(self.at(s))
+    pub fn len(self, s: ForestSeq) -> Int where F: Clone, T: Clone = t.sz_of(self.at(s))
 
     /// Append `x` to the end of `s`.
     ///
     /// cost: \(O(\log n)\) expected
     /// traps: when `s` is not from this forest, or the forest reaches `2^31` nodes
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.push(s, 4); f.to_list(s) == [1, 2, 3, 4]`
-    pub fn push(mut self, s: ForestSeq, x: T):
+    pub fn push(mut self, s: ForestSeq, x: T) where F: Clone, T: Clone:
         t.root = self.at(s)
         t.push(x)
         roots[s.id] = t.root
@@ -906,7 +906,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `k < 0` or `k > len(s)`
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); let u = f.split_at(s, 1); f.to_list(s) == [1] and f.to_list(u) == [2, 3]`
-    pub fn split_at(mut self, s: ForestSeq, k: 0..) -> ForestSeq:
+    pub fn split_at(mut self, s: ForestSeq, k: 0..) -> ForestSeq where F: Clone, T: Clone:
         let u = self.at(s)
         assert 0 <= k <= t.sz_of(u), "`split_at` position out of range"
         let (a, b) = t.split_pos(u, k)
@@ -919,7 +919,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `other` is `s`, or either is not from this forest
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); let u = f.split_at(s, 1); f.append(u, s); f.to_list(u) == [2, 3, 1] and f.len(s) == 0`
-    pub fn append(mut self, s: ForestSeq, other: ForestSeq):
+    pub fn append(mut self, s: ForestSeq, other: ForestSeq) where F: Clone, T: Clone:
         assert s.id != other.id, "`append` of a sequence onto itself"
         let b = self.at(other)
         roots[s.id] = t.merge(self.at(s), b)
@@ -930,7 +930,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: unless `0 <= r.lo <= r.hi <= len(s)`
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.apply(s, 1..3, 10); f.to_list(s) == [1, 12, 13]`
-    pub fn apply(mut self, s: ForestSeq, r: Range<Int>, f: F):
+    pub fn apply(mut self, s: ForestSeq, r: Range<Int>, f: F) where F: Clone, T: Clone:
         t.root = self.at(s)
         t.apply(r, f)
         roots[s.id] = t.root
@@ -940,7 +940,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: unless `0 <= r.lo <= r.hi <= len(s)`
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.reverse(s, 0..3); f.to_list(s) == [3, 2, 1]`
-    pub fn reverse(mut self, s: ForestSeq, r: Range<Int>):
+    pub fn reverse(mut self, s: ForestSeq, r: Range<Int>) where F: Clone, T: Clone:
         t.root = self.at(s)
         t.reverse(r)
         roots[s.id] = t.root
@@ -950,7 +950,7 @@ pub struct LazyForest<T, F>:
     /// cost: \(O(\log n)\) expected
     /// traps: when `pos < 0` or `pos >= len(s)`
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.get(s, 2) == 3`
-    pub fn get(mut self, s: ForestSeq, pos: 0..) -> T:
+    pub fn get(mut self, s: ForestSeq, pos: 0..) -> T where F: Clone, T: Clone:
         t.root = self.at(s)
         let v = t.get(pos)
         roots[s.id] = t.root
@@ -962,7 +962,7 @@ pub struct LazyForest<T, F>:
     /// order: sequence order
     /// traps: when `s` is not from this forest
     /// example: `var f = LazyForest<Int, Int>(apply: (v, k, g) => v + g, compose: (g, h) => g + h); let s = f.seq(); for x in [1, 2, 3]: f.push(s, x); f.to_list(s) == [1, 2, 3]`
-    pub fn to_list(self, s: ForestSeq) -> List<T>:
+    pub fn to_list(self, s: ForestSeq) -> List<T> where F: Clone, T: Clone:
         let u = self.at(s)
         var out: List<T> = []
         t.walk(u, None, false, t.sz_of(u), mut out)

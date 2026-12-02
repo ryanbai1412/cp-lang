@@ -408,7 +408,7 @@ pub struct RangeKth<D, T>:
     /// order: queries take ranges of `a`'s domain
     /// traps: never
     /// example: `RangeKth([5, 1, 4, 2]).kth(0..4, 0) == 1`
-    pub fn new(a: [D]T) -> RangeKth<D, T> where T: Ord:
+    pub fn new(a: [D]T) -> RangeKth<D, T> where T: Ord, T: Clone:
         let vals = deduped(sorted([a[i] for i in D]))
         let m = vals.len
         var rk = RangeKth(vals, [KthNode(0, 0, 0)], [0])

@@ -476,7 +476,7 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// order: each vertex's new arcs by original source in vertex order, then input order
     /// traps: never
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).transpose().out(3).collect() == [(to: 1, e: 2), (to: 2, e: 3)]`
-    pub fn transpose(self) -> Graph<V, A>:
+    pub fn transpose(self) -> Graph<V, A> where A: Clone:
         var tstart: [V.cuts]Len = 0
         for a in arcs: tstart[V.cuts(a.to.ord)] += 1
         for c in V.cuts:

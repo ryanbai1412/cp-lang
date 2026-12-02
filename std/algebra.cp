@@ -562,7 +562,7 @@ pub struct Semigroup<T>(pub op: (T, T) -> T):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `[Some(5), Some(2)].fold(Semigroup((a: Int, b: Int) => a - b).opt()) == Some(3)`
-    pub fn opt(self) -> lends Monoid<?T> = op.opt()
+    pub fn opt(self) -> lends Monoid<?T> where T: Clone = op.opt()
 
 /// \(O(1)\) construction. Associative operation with identity and inverse (`inv`),
 /// for generalized Fenwick trees and difference structures.

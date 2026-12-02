@@ -317,7 +317,7 @@ pub fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> lends K = x => x) -
 /// cost: \(O(n \log n)\) calls of `cmp`
 /// traps: in `cpl run` and `--checked`, when `cmp` is not a strict weak order
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
-pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>:
+pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T> where T: Clone:
     var out: List<T> = self.collect()
     sort_cmp(mut out, cmp)
     out
@@ -330,7 +330,7 @@ pub fn sorted<S: Seq<T>, T>(self: S; cmp: (T, T) -> Bool) -> List<T>:
 /// traps: never
 /// example: `[1, 2, 3].reversed() == [3, 2, 1]`
 @lint(reverse_index, from: "[self[self.len - 1 - i] for i in 0..self.len]", to: "self.reversed()")
-pub fn reversed<S: Bidir<T>, T>(self: S) -> List<T> = self.rev.collect()
+pub fn reversed<S: Bidir<T>, T>(self: S) -> List<T> where T: Clone = self.rev.collect()
 
 /// \(O(n)\). Reverse `self` in place (or only the subrange `range` when given; prefer `self[l..r].reverse()`).
 /// Works on any `IndexedMut` (`List<T>`, `[D]T`, `MutView<T>`, `Str`).
@@ -660,7 +660,7 @@ pub fn unzip<S: Seq<(A, B)>, A, B>(self: S) -> lends(self) (List<A>, List<B>):
 /// cost: \(O(\log n)\)
 /// traps: never
 /// example: `var m: Map<Str, Int> = Map(); m.get_or_insert("a", 7) == 7 and m.get_or_insert("a", 9) == 7`
-pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, var v: V) -> V:
+pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, var v: V) -> V where K: Clone:
     if not (k in self): self[k] = v
     self[k]
 
@@ -670,7 +670,7 @@ pub fn get_or_insert<K: Ord, V>(mut self: Map<K, V>, k: K, var v: V) -> V:
 /// cost: \(O(\log n)\), plus one call of `f`
 /// traps: never
 /// example: `var c: Map<Char, Int> = Map(); c.update('x', 0, v => v + 1); c['x'] == 1`
-pub fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: V -> V):
+pub fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: V -> V) where K: Clone:
     self[k] = f(self.get(k) ?? init)
 
 /// Add every element of `o` to `self` in place: `self | o`, named as on `Bitset`.
@@ -990,7 +990,7 @@ pub struct Compressed<D, T>(vals: [D]T):
 /// order: increasing values, indexed by the fresh domain `C`
 /// traps: never
 /// example: `let (domain C, xs) = compress([30, 10, 30]); xs.len == 2 and xs.index_of(30) == C.last!`
-pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>):
+pub fn compress<S: Seq<T>, T: Ord>(self: S) -> (domain C, Compressed<C, T>) where T: Clone:
     var raw: List<T> = self.collect()
     raw.sort()
     var uniq: List<T> = []
@@ -3072,7 +3072,7 @@ pub fn counting_sort<S: IndexedMut<D, T>, D: Domain, T, K>(mut self: S, by: T ->
 /// traps: never
 /// example: `[1, 2, 2].is_permutation([2, 1, 2]) == true`
 /// example: `[2, 0, 1].is_permutation(0..3) == true`
-pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq>(self: A, b: B) -> Bool:
+pub fn is_permutation<A: Seq<T>, B: Seq<T>, T: Hash + Eq>(self: A, b: B) -> Bool where T: Clone:
     var left = HashMap<T, Int>()
     var n = 0
     for x in self:
@@ -4583,7 +4583,7 @@ pub fn next_smaller<D, T, K: Ord>(self: [D]T, by: T -> K = x => x, strict: Bool 
 /// order: keyed by `D`
 /// traps: never
 /// example: `[1, 2, 1].prev_same() == [None, None, Some(0)]`
-pub fn prev_same<D, T, K: Hash + Eq>(self: [D]T, by: T -> K = x => x) -> [D]?D:
+pub fn prev_same<D, T, K: Hash + Eq>(self: [D]T, by: T -> K = x => x) -> [D]?D where K: Clone:
     var out: [D]?D = None
     var seen = HashMap<K, D>()
     for i in D:
@@ -4599,7 +4599,7 @@ pub fn prev_same<D, T, K: Hash + Eq>(self: [D]T, by: T -> K = x => x) -> [D]?D:
 /// order: keyed by `D`
 /// traps: never
 /// example: `[1, 2, 1].next_same() == [Some(2), None, None]`
-pub fn next_same<D, T, K: Hash + Eq>(self: [D]T, by: T -> K = x => x) -> [D]?D:
+pub fn next_same<D, T, K: Hash + Eq>(self: [D]T, by: T -> K = x => x) -> [D]?D where K: Clone:
     var out: [D]?D = None
     var seen = HashMap<K, D>()
     for j in (0..D.count).rev:

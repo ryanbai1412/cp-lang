@@ -1839,7 +1839,7 @@ impl<K: Ord, T> Seq<K> for AugSortedBag<K, T>:
     /// order: ascending, each key repeated by its count
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.each().collect() == [1, 3, 3]`
-    fn iter(self) -> yields lends K:
+    fn iter(self) -> yields lends K where K: Clone:
         for (k, c) in bag.entries():
             for _ in 0..c: yield k
 

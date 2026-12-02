@@ -125,7 +125,7 @@ pub struct Heap<T: Ord>:
         a < b
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> Heap<T> = Heap(xs: self.xs.collect(), lt: self.lt)
+    fn copied(self) -> Heap<T> where T: Clone = Heap(xs: self.xs.collect(), lt: self.lt)
 
     fn sift_down(mut self, start: Int):
         let n = self.xs.len
@@ -583,7 +583,7 @@ pub struct MinMaxHeap<T: Ord>:
         MinMaxHeap(_xs: [], lt: None)
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> MinMaxHeap<T> = MinMaxHeap(_xs: self._xs.collect(), lt: self.lt)
+    fn copied(self) -> MinMaxHeap<T> where T: Clone = MinMaxHeap(_xs: self._xs.collect(), lt: self.lt)
 
     /// Build a `MinMaxHeap<T>` from `xs` in linear time.
     ///
@@ -1136,7 +1136,7 @@ pub struct MeldHeaps<T: Ord>:
     // shape and pending offsets are kept, so the copy is a heap here. Each stacked node carries
     // the new index of its parent and which side it hangs on, and links itself in when it lands.
     // Costs \(O(\mathit{h.len})\).
-    fn adopt(mut self, from: MeldHeaps<T>, h: Meld<T>) -> Meld<T>:
+    fn adopt(mut self, from: MeldHeaps<T>, h: Meld<T>) -> Meld<T> where T: Clone:
         from.check(h)
         if h._root < 0: return Meld()
         let base = _nodes.len
@@ -1447,7 +1447,7 @@ pub struct MaxHeap<T: Ord>:
     /// empty: `var h = MaxHeap.of([2]); h.push_all([]); h.len == 1 and h.peek == Some(2)`
     /// traps: never
     /// example: `var h = MaxHeap<Int>(); h.push_all([3, 8]); h.peek == Some(8)`
-    pub fn push_all(mut self, items: Seq<T>):
+    pub fn push_all(mut self, items: Seq<T>) where T: Clone:
         self.h.push_all([desc(x) for x in items])
 
     /// Pop and yield every element, largest first, leaving the heap empty.
@@ -1501,7 +1501,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     /// cost: \(O(\log n)\) amortized, `n` the offers so far
     /// traps: never
     /// example: `var s: Settle<Char, Int> = Settle(); s.offer('a', 5); s.offer('a', 2); s.offer('a', 4); s.get('a') == Some(2)`
-    pub fn offer(mut self, k: K, p: P) where P: Eq:
+    pub fn offer(mut self, k: K, p: P) where P: Eq, K: Clone:
         if done.get(k) != None: return
         if let old = cur.get(k):
             let b = best(old, p)
@@ -1523,7 +1523,7 @@ pub struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min):
     /// example: `var s: Settle<Char, Int> = Settle(); s.offer('a', 5); s.offer('b', 3); s.pop() == Some(('b', 3)) and s.settled('b')`
     /// example: `var s: Settle<Char, Int> = Settle(); s.offer('b', 3); s.pop(); s.offer('b', 1); s.pop() == None`
     /// example: `var s: Settle<Char, Int> = Settle(best: max); s.offer('a', 5); s.offer('b', 3); s.pop() == Some(('a', 5))`
-    pub fn pop(mut self) -> ?(K, P) where P: Eq:
+    pub fn pop(mut self) -> ?(K, P) where P: Eq, K: Clone:
         while q.len > 0:
             let (p, k) = q[0]
             q.swap(0, q.len - 1)
