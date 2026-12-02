@@ -1,6 +1,6 @@
 //! Use after move (R05.5): an owned heap local read whole into a binding, a field or a `var`
 //! parameter is gone until assigned again; reading it before then is an error.
-use super::{is_compound, modes, moves_whole, named, parts, root, Moved, Var};
+use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, Moved, Var};
 use crate::generic::Bodies;
 use crate::shape::Shape;
 use cpl_next_base::msg::Msg;
@@ -263,10 +263,10 @@ impl<'a> Moves<'a> {
         for x in subs {
             self.take(x);
         }
-        let ms = if let EK::Call(t, ..) = &e.kind {
-            modes(self.b, t)
-        } else {
-            Vec::new()
+        let ms = match &e.kind {
+            EK::Call(t, ..) => modes(self.b, t),
+            EK::Intr(i, args, _) => intr_modes(*i, args.len()),
+            _ => Vec::new(),
         };
         for (k, a) in args.iter().enumerate() {
             if let (Arg::Value(x), Some(Mode::Own)) = (a, ms.get(k)) {

@@ -111,7 +111,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\) amortized; a full ring doubles
     /// traps: never
     /// example: `var q = Deque.of([1]); q.push(2); q.to_list() == [1, 2]`
-    pub fn push(mut self, x: T):
+    pub fn push(mut self, var x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
             self.grow_to(cap)
@@ -125,7 +125,7 @@ pub struct Deque<T>:
     /// cost: \(O(1)\) amortized; a full ring doubles
     /// traps: never
     /// example: `var q = Deque.of([1]); q.push_front(0); q.to_list() == [0, 1]`
-    pub fn push_front(mut self, x: T):
+    pub fn push_front(mut self, var x: T):
         if n > mask:
             let cap = if mask < 0: want else: 2 * (mask + 1)
             self.grow_to(cap)
@@ -564,7 +564,7 @@ impl<T> ListLiteral<T> for Deque<T>:
         q.reserve(k)
         q
 
-    fn push(mut self, x: T):
+    fn push(mut self, var x: T):
         self.push(x)
 
 /// `q[i]` reads the `i`-th element from the front and `q[i] = x` writes it, in \(O(1)\)
