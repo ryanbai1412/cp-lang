@@ -7,9 +7,9 @@ use std.rand.{Rng}
 domain Q = 0..30
 var rng = Rng(5)
 let a: [Q]Int = [Q] _ => rng.int(0, 9)
-var st = PersistentSegTree<Q, Int>(+, a: a)
-var lz = PersistentLazySegTree<Q, Int, Int>(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: a)
-var pa = PersistentArray<Q, Int>(a: a)
+var st = PersistentSegTree<Q, Int>(+, a: a.clone())
+var lz = PersistentLazySegTree<Q, Int, Int>(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: a.clone())
+var pa = PersistentArray<Q, Int>(a: a.clone())
 var (sv, lv, pv) = ([st.base], [lz.base], [pa.base])
 var (sb, lb, pb) = ([[a[i] for i in Q]], [[a[i] for i in Q]], [[a[i] for i in Q]])
 fn agrees<S: Versioned<Q, Int>>(w: VersionWithin<S, Q, Int>, b: List<Int>) -> Bool:

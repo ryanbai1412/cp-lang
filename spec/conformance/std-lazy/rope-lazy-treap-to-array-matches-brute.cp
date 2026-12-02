@@ -7,8 +7,8 @@ var x = 3
 var a = [I] i => i.ord * 3
 var b = [I] i => i.ord * 3
 var c: List<Int> = [i * 3 for i in 0..11]
-var add = Rope(a, merge: (t, v) => t + v)
-var put = Rope(b)
+var add = Rope(a.clone(), merge: (t, v) => t + v)
+var put = Rope(b.clone())
 var tr = LazyTreap<Int, Int>(apply: (v, k, f) => v + f, compose: (g, f) => g + f)
 for v in c: tr.push(v)
 var bad = 0

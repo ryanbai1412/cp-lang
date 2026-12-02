@@ -27,14 +27,14 @@ fn drop_one(mut l: List<V>, x: V):
 
 for _ in 0..30:
     var w: [V]Int = [V] _ => rand(-5, 5)
-    var et = EulerTourTree(+, a: Some(w))
+    var et = EulerTourTree(+, a: Some(w.clone()))
     let add = Action<Int, Int>(
         0,
         (f, g) => f + g,
         (d, x, n) => x + d * n,
         Monoid<Int>(0, (a, b) => a + b),
     )
-    var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w))
+    var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w.clone()))
     var adj: [V]List<V> = [V] _ => []
     var edges: List<(V, V)> = []
     for _ in 0..200:
@@ -70,7 +70,7 @@ for _ in 0..30:
             lz.apply_sub(a, b, d)
             for y in side:
                 w[y] += d
-            et = EulerTourTree(+, a: Some(w))
+            et = EulerTourTree(+, a: Some(w.clone()))
             for (p, q) in edges: et.link(p, q)
             assert lz.fold_sub(a, b) == sum([w[y] for y in side])
         elif op == 4:

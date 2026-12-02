@@ -74,7 +74,7 @@ fn lazy_link_cut_matches_a_brute_forest():
         (d, x, n) => x + d * n,
         Monoid<Int>(0, (a, b) => a + b, x => x),
     )
-    var lct = LazyLinkCut<V, Int, Int>.new(add, Some(w))
+    var lct = LazyLinkCut<V, Int, Int>.new(add, Some(w.clone()))
     var adj: [V]List<V> = []
     for _ in 0..400:
         let u = V(rng.int(1, 9))

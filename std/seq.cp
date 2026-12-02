@@ -687,8 +687,8 @@ pub fn update<K: Ord, V>(mut self: Map<K, V>, k: K, init: V, f: V -> V) where K:
 /// empty: `var s: Set<Int> = Set(); s.insert(1); let t: Set<Int> = Set(); s.union(t); s.sorted() == [1]`
 /// traps: never
 /// example: `var s: Set<Int> = Set(); s.insert(1); var t: Set<Int> = Set(); t.insert(2); s.union(t); s.sorted() == [1, 2]`
-pub fn union<T: Ord>(mut self: Set<T>, o: Set<T>):
-    for x in o: self.insert(x)
+pub fn union<T: Ord + Clone>(mut self: Set<T>, o: Set<T>):
+    for x in o: self.insert(x.clone())
 
 /// Keep only the elements of `self` that are also in `o`, in place: `self & o`, named as on `Bitset`.
 ///
@@ -696,8 +696,8 @@ pub fn union<T: Ord>(mut self: Set<T>, o: Set<T>):
 /// empty: `var s: Set<Int> = Set(); s.insert(1); let t: Set<Int> = Set(); s.intersect(t); s.sorted() == []`
 /// traps: never
 /// example: `var s: Set<Int> = Set(); s.insert(1); s.insert(2); var t: Set<Int> = Set(); t.insert(2); s.intersect(t); s.sorted() == [2]`
-pub fn intersect<T: Ord>(mut self: Set<T>, o: Set<T>):
-    let gone = [x for x in self if not o.contains(x)]
+pub fn intersect<T: Ord + Clone>(mut self: Set<T>, o: Set<T>):
+    let gone = [x.clone() for x in self if not o.contains(x)]
     for x in gone: self.remove(x)
 
 /// Take every element of `o` out of `self` in place: `self - o`, named as on `Bitset`.

@@ -1403,7 +1403,7 @@ pub fn dirichlet_convolve<T: Add + Mul + Zero>(a: List<T>, b: List<T>, n: 0..) -
 /// order: `b[k]` at key `k`, `k` in `0..=n`; a new `List`
 /// traps: when `n < 0`, `a.len < n + 1`, or `a[1]` is not invertible
 /// example: `dirichlet_inv([0, 1, 1, 1, 1, 1, 1], 6) == [0, 1, -1, -1, 0, -1, 1]`
-pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One>(a: List<T>, n: 0..) -> List<T> where T: Add + Eq:
+pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One + Clone>(a: List<T>, n: 0..) -> List<T> where T: Add + Eq:
     assert n >= 0, "dirichlet_inv requires n >= 0"
     var b = List.filled(n + 1, T.zero)
     if n == 0: return b
@@ -1412,7 +1412,7 @@ pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One>(a: List<T>, n: 0..) -> Lis
     assert inv1 * a[1] == T.one, "dirichlet_inv requires an invertible a[1]"
     var acc = List.filled(n + 1, T.zero)
     for k in 1..=n:
-        b[k] = if k == 1: inv1 else: T.zero - inv1 * acc[k]
+        b[k] = if k == 1: inv1.clone() else: T.zero - inv1 * acc[k]
         for d in 2..=n / k:
             acc[d * k] += a[d] * b[k]
     b
@@ -1465,8 +1465,8 @@ pub struct DirichletSum<T: Add + Sub + Mul + Div + Clone>:
     /// example: `var ds = DirichletSum<Int>(10, [0, 1, 1, 2, 2], m => m, m => m * (m + 1) / 2); ds.sum(0) == 0`
     pub fn sum(mut self, m: Int) -> T where T: One + Eq:
         assert 0 <= m <= self.n, "DirichletSum.sum requires m in 0..=n"
-        if m < self.pre.len: return self.pre[m]
-        if let v = self.memo.get(m): return v
+        if m < self.pre.len: return self.pre[m].clone()
+        if let v = self.memo.get(m): return v.clone()
         let inv1 = T.one / self.g1
         assert inv1 * self.g1 == T.one, "DirichletSum requires an invertible g(1)"
         var r = (self.fg_sum)(m)

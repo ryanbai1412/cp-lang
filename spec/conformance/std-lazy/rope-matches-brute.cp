@@ -2,24 +2,24 @@
 use std.lazy.{Rope}
 domain U = 0..3
 let a0: [U]Int = [1, 2, 3]
-var s1 = Rope(a0)
+var s1 = Rope(a0.clone())
 print(s1.to_array())
-var s2 = Rope(a0, merge: (t, x) => t + x)
+var s2 = Rope(a0.clone(), merge: (t, x) => t + x)
 s2.apply(U(1)..=U(2), 10)
 print(s2.to_array())
-var s3 = Rope(a0)
+var s3 = Rope(a0.clone())
 s3.apply(U(0)..U(2), 7)
 print(s3.to_array())
-var s4 = Rope(a0)
+var s4 = Rope(a0.clone())
 s4.reverse(U(0)..=U(2))
 print(s4.get(U(0)))
-var s5 = Rope(a0)
+var s5 = Rope(a0.clone())
 s5.reverse(U(1)..=U(2))
 print(s5.get(U(1)))
-var s6 = Rope(a0)
+var s6 = Rope(a0.clone())
 s6.set(U(1), 9)
 print(s6.to_array())
-var s7 = Rope(a0)
+var s7 = Rope(a0.clone())
 s7.reverse(U(0)..U(2))
 print(s7.to_array())
 domain V = 0..40
@@ -30,7 +30,7 @@ fn rnd(mut seed: Int, k: Int) -> Int:
 var a: [V]Int = 0
 for i in V: a[i] = rnd(mut seed, 100)
 var ref = [a[i] for i in V]
-var ro = Rope(a, merge: (t, x) => t + x)
+var ro = Rope(a.clone(), merge: (t, x) => t + x)
 var ok = true
 for step in 0..2000:
     let op = rnd(mut seed, 4)
@@ -59,7 +59,7 @@ let out = ro.to_array()
 for i in V:
     if out[i] != ref[i.ord]: ok = false
 print(yes(ok))
-var ov = Rope(a)
+var ov = Rope(a.clone())
 ov.apply(V(3)..=V(10), 5)
 ov.reverse(V(0)..=V(20))
 ov.apply(V(0)..=V(4), 1)

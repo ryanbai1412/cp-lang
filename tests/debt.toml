@@ -123,3 +123,10 @@ reason = "ownership v2 moves a list given to a read `[V]V` param (it should lend
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0
+
+[[debt]]
+item = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next"
+reason = "the case now checks under ownership v2 (was wrong-reject) but the interp passes 10 s on its brute forest; the engine runs it in 2.6 s, owed by p1.7"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0

@@ -7,9 +7,9 @@ let add_sum = Action<Int, Int>(0, (f, g) => f + g, (d, x, span) => x + d * span,
 var rng = Rng(11)
 var a0: [N]Int = 0
 for i in N: a0[i] = rng.int(-9, 9)
-var t = PersistentLazySegTree<N, Int, ?Int>(assign_sum, a: a0)
-var u = PersistentLazySegTree<N, Int, Int>(add_sum, a: a0)
-var p = PersistentArray<N, Int>(a: a0)
+var t = PersistentLazySegTree<N, Int, ?Int>(assign_sum, a: a0.clone())
+var u = PersistentLazySegTree<N, Int, Int>(add_sum, a: a0.clone())
+var p = PersistentArray<N, Int>(a: a0.clone())
 var vs = [t.base]
 var us = [u.base]
 var ps = [p.base]

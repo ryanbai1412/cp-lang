@@ -690,7 +690,7 @@ pub struct LazyTreap<T: Clone, F: Clone>(
         let (b, c) = self.split_pos(bc, 1)
         root = self.merge(a, c)
         unchecked:
-            let v = nodes[b!].val
+            let v = nodes[b!].val.clone()
             self.tidy()
             return v
 

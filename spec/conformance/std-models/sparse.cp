@@ -41,9 +41,9 @@ for k in 0..n:
     let i = rng.int(0, 149)
     a[i] = rng.int(0, 20)
     let arr: [V]Int = [V] v => a[v.ord]
-    let st = SparseTable<V, Int>(min, arr)
+    let st = SparseTable<V, Int>(min, arr.clone())
     let dst = DisjointSparseTable<V, (Int, Int)>(then, [V] v => aff(a[v.ord]))
-    let lm = LinearRmq(arr)
+    let lm = LinearRmq(arr.clone())
     let lx = LinearRmq(arr, before: (x, y) => x > y)
     let lo = rng.int(0, 150)
     let hi = rng.int(lo, 150)

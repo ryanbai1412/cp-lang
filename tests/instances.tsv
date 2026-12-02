@@ -2067,7 +2067,11 @@ std-lazy/lazy-forest-split-past-len-traps.cp	67	3	67
 std-lazy/lazy-treap-apply-range-empty.cp	68	3	68
 std-lazy/lazy-treap-insert-at-ends.cp	67	3	67
 std-lazy/lazy-treap-insert-sorted-dups.cp	67	3	67
+std-lazy/lazy-treap-reverse-matches-brute.cp	101	3	101
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	89	3	89
+std-lazy/lazytreap-bodies.cp	103	4	103
+std-lazy/rope-lazy-treap-to-array-matches-brute.cp	164	5	164
+std-lazy/rope-matches-brute.cp	150	4	150
 std-lazy/rope-query-path-reads-pending-tags.cp	109	3	109
 std-lazy/seq-fold-matches-brute.cp	132	6	132
 std-marks/arena-alloc-1.cp	51	4	51
@@ -2338,6 +2342,8 @@ std-pair/symmetric-fills-both-halves.cp	92	4	92
 std-pair/two-positions-index-a-pair-table.cp	56	3	56
 std-persistent/parena-get-out-of-range-traps.cp	37	2	37
 std-persistent/parena-handles-stay-valid.cp	75	7	75
+std-persistent/persistent-bodies.cp	140	7	140
+std-persistent/persistent-versions-match-brute.cp	152	8	152
 std-persistent/persistent-walks-match-brute.cp	127	5	127
 std-persistent/pmultiset-fresh-per-test-case.cp	98	3	98
 std-persistent/pmultiset-matches-brute.cp	91	4	91
@@ -2586,6 +2592,7 @@ std-seq/seq-u61-deque-ends.cp	38	3	38
 std-seq/seq-u63-two-folds-one-pass.cp	44	2	44
 std-seq/seq-u65-construct.cp	58	3	58
 std-seq/seq-u9-fold-seed.cp	41	2	41
+std-seq/set-union-intersect-subtract.cp	111	3	111
 std-seq/shift-positions-and-cuts.cp	76	5	76
 std-seq/sized-and-keyed-through-std-impls.cp	64	6	64
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	66	7	66
@@ -2736,6 +2743,7 @@ std-tree/lift-chain.cp	103	4	103
 std-tree/lift-of-unit-links.cp	101	5	101
 std-tree/lift.cp	114	5	114
 std-tree/link-cut-cut-missing-edge-traps.cp	69	5	69
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	285	12	285
 std-tree/link-cut-link-existing-traps.cp	68	5	68
 std-tree/link-cut-relink-after-cut.cp	101	6	101
 std-tree/link-cut-self-connected.cp	96	6	96

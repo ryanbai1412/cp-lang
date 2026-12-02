@@ -58,7 +58,7 @@ for k in 0..n:
         made = [""]
         if trie.nodes != 1 or trie.len != 0 or not trie.is_empty: bad = "op {k}: Trie.clear"
     elif bag.len == 0 or rng.chance(0.55):
-        let v = trie.add(w)
+        let v = trie.add(w.clone())
         bag.push(w.clone())
         made = uniq(made + [cut(w, 0, j) for j in 0..=w.len])
         if trie.find(w) != Some(v): bad = "op {k}: Trie.add({w})"
