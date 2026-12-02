@@ -267,6 +267,13 @@ impl<'a> Keep<'a> {
             .get(l)
             .is_none_or(|n| n.is_empty() || n.starts_with('%') || n.starts_with('$') && n != MEMO)
     }
+    /// Whether `v` is a temporary the compiler made: a local, or in the file body a global.
+    fn temp_var(&self, v: Var) -> bool {
+        match v {
+            Var::Local(l) => self.temp(l),
+            Var::Global(g) => self.main && self.b.row(g).is_some_and(|r| r.temp),
+        }
+    }
     fn param(&self, l: usize) -> Option<usize> {
         (self.f.params.iter().position(|&(p, _)| p == l))
             .filter(|&k| k >= self.f.n_captures)

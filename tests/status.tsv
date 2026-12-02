@@ -3461,6 +3461,10 @@ core-05/constructor-takes-clone.cp	run	engine	pass
 core-05/constructor-takes-clone.cp	run	interp	pass	
 core-05/copies-in-two-fns-stay-apart.cp	check	next	wrong-reject	own: program:20:1: E0403: `w` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/ctor-built-for-a-var-param-moves-its-fields.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
+core-05/destructured-top-level-tuple-owns-its-parts.cp	check	next	pass	
+core-05/destructured-top-level-tuple-owns-its-parts.cp	run	canonical	pass	
+core-05/destructured-top-level-tuple-owns-its-parts.cp	run	engine	pass	
+core-05/destructured-top-level-tuple-owns-its-parts.cp	run	interp	pass	
 core-05/disjoint-fields.cp	check	next	pass	
 core-05/disjoint-fields.cp	run	canonical	pass	
 core-05/disjoint-fields.cp	run	engine	pass	

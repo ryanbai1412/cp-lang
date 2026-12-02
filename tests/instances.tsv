@@ -666,6 +666,7 @@ core-05/closure-param-read-twice.cp	87	3	87
 core-05/closure-returned-by-move.cp	29	1	29
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	43	2	43
 core-05/constructor-takes-clone.cp	37	2	37
+core-05/destructured-top-level-tuple-owns-its-parts.cp	41	2	41
 core-05/disjoint-fields.cp	36	2	36
 core-05/drain-yields-owned-items.cp	66	4	66
 core-05/element-field-let-then-sibling-read.cp	46	3	46
@@ -2351,7 +2352,7 @@ std-segtree/mergesorttree-bodies.cp	78	6	78
 std-segtree/new-acts-on-a-domain-with-no-op.cp	121	3	121
 std-segtree/new-acts-over-an-int-range-with-no-op.cp	110	3	110
 std-segtree/new-apply-all-and-at.cp	179	3	179
-std-segtree/new-bare-op-positional.cp	135	3	135
+std-segtree/new-bare-op-positional.cp	136	3	136
 std-segtree/new-over-a-range-type-has-its-count.cp	111	3	111
 std-segtree/of-explicit-args-decide-type.cp	96	3	96
 std-segtree/over-a-domains-cuts.cp	129	3	129
@@ -2359,6 +2360,7 @@ std-segtree/over-makes-nodes-on-first-touch.cp	163	3	163
 std-segtree/refresh-after-two-writes.cp	101	3	101
 std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	141	4	141
 std-segtree/right-left-while-match-brute.cp	100	3	100
+std-segtree/right-while-lends-str-parts.cp	97	4	97
 std-segtree/segtree-array-and-fill-traps.cp	63	3	63
 std-segtree/segtree-empty-fold-is-identity.cp	107	3	107
 std-segtree/segtree-right-while-false-on-identity-traps.cp	91	3	91
