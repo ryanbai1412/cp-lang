@@ -17,45 +17,31 @@ the parked std clones and `Clone` bounds, the `cell_of` patch, every fix to body
 
 Each step opens alone and closes on its exit check. Re-plan if a step exceeds 2x its estimate.
 
-## Status and how to resume (2026-12-01)
+## Status and how to resume (2026-12-02)
 
-**Paused** while the development-loop signals tooling (`plan/next/design/signals.md`) is built;
-Ryan: "please go build all of this before going back to work on ownership". Not green, not sound.
-
-**Code:** branch `wip/p1.7`, 4 commits on `024d7a77f`, each marked "not green" (focused suites
-regress, arch violations open). Resume by rebasing it onto `origin/main` and landing on main;
-Ryan allows a red main during the migration, but every regression gets a `tests/debt.toml` row.
-Other backups, none needed to resume: `wip/p1.7-park` (pre-v2 tree, do not use),
-`wip/p173-fn-lends` (pre-rebase copy of `wip/p1.7`), `wip/stash-own-wip` (own inputs and
-closure-doc edits), `wip/stash-generic-exp` (instance-count experiment),
-`wip/stash-indexed-params`.
-
-**Done:** v2 design and decisions 763-776, spec ch. 5/6, about 45 closure cases; generic bodies
-are checked once where written and instances report no errors; fn-type `lends` (772) on the
-type side; `check::body` runs on every body; live-lend tracking (`check/live.rs`,
-field-precise). With the old per-instance errors off, wrong accepts fell from 89 to 24.
-
-**By step:** p1.7.1-p1.7.2 mostly done; p1.7.3 and p1.7.4 in progress; p1.7.5-p1.7.7 not started.
+**Code:** branch `devin/p1.7` (24 commits on main `c2f216238`, not green). core-05 check rows:
+337 pass, 2 wrong accepts, 9 wrong errors, 16 wrong rejects, 38 unbuilt; about half the
+failures are check-stage gaps (user `at`/`get` indexing, `Default`, range types), not ownership.
+The next std batch (`List.drain`, NTT `acc.drain()`, more `-> lends` accessors and clones) is
+not on the branch; redo it under step 6.
 
 **Next, in order:**
-1. The 24 wrong accepts. Most are E0603 escapes: std's storing fns (`push`, `insert`, about 80)
-   take read params and store them; under signatures they must say `var x: T` (intrinsics
-   already carry their modes in `own::check`). Make the std suite check every std body, not only
-   bodies a case reaches.
-2. Std rewrite (p1.7.4): the `var` sinks, plus 93 sites that relied on silent copies, each an
-   explicit move-out or `.clone()`. Decide how to move out of dead pool/ring slots (deque
-   `pop`, `SortedMap.remove`, `MeldHeaps.pop`, marks/map remove): `List<?T>` slots, a std
-   raw-backed pool, or `List.replace`. `std/matrix` `lifted` ring ops return a read param.
-3. Implement 776 (`x!` place), then finish the optional-slot maps.
-4. Move the remaining legality errors out of `inst::lends_of` into `check/conflicts.rs`, rename
-   the instance pass to `own::lower` (p1.7.5) and delete the per-instance checker.
-5. Known checker gaps: closure-set slots treated as owned (false E0603); retained-result E0602
-   lives in the old path; `lends mut` in a fn type isn't rejected; the `body_lends` cache
-   ignores the nesting cutoff; 770's several-heap-params error for non-methods; `for x in
-   adj[c]: c = x` false E0602; `.clone()` on an unbounded `T` reports `Domain` not `Clone`.
-6. Gate (p1.7.7): the rule x kind x context grid with a coverage check (21 chapter-5 rules
-   have no case today), adversarial cases, zero wrong accepts.
+1. Lend born/dead/conflict events and per-fn facts in `own::check` before more rule fixes:
+   without them every "why this code" needs prints and a cold 402-case run.
+2. Make `own::check` the only conflict classifier: `inst.rs` and `check/conflicts.rs` both
+   decide E0601/E0602 today and disagree. Rule: both writing is E0601, else E0602.
+3. Place-binding lends (`let p = mut a[i]`): `Stmt::Region.bound` holds the cell through `p`'s
+   last use (checker `place.rs::place_last`); write the rule's cases before changing it.
+4. Wrong accepts: copying a move closure while its lending result lives
+   (closure-b-lends-fn-type-move-keeps-closure); a lambda assigned to a `-> lends` fn type isn't
+   inferred as lending (closure-b-lends-fn-type-set-lends); read-relend-of-mut-lend-blocks-writes.
+5. A `var` holding a lent value is one bool (`keep/holds.rs` `relent`): too coarse. An indexed
+   cell must not be written through; a `lends Parser` result's own `var` fields must stay
+   writable (copies-in-two-fns-stay-apart now wrong-rejects with E0403).
+6. Std rewrite (p1.7.4), add `List.drain() -> yields T` (drain-yields-owned-items), then
+   p1.7.5 (`own::lower`, delete the per-instance checker) and the p1.7.7 grid gate.
 
-**Loop:** `cargo xtask cases closure-b core-05 std` in the background (about 4-5 min), then
-compare with `tests/status.tsv`. Use `cargo xtask run ARGS` for manual runs, never a bare
-`target/debug/cpl-next`.
+**Loop:** `cargo xtask cases core-05` in the background (~2.5 min, cold after any checker edit);
+it prints only rows that changed against `tests/status.tsv`. Manual runs:
+`target/debug/cpl-next FILE --check --text` after `cargo build -p cpl-cases-bin` (it refuses a
+stale binary), `cpl-next dump FILE --stage raw --text` for the IR ownership sees.
