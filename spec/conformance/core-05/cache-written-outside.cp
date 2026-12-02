@@ -1,4 +1,4 @@
-// expect: L0609
+// expect: E0610
 // rule: 05.10.10
 struct Dsu:
     @cache parent: List<Int>

@@ -131,5 +131,4 @@ those, then run `just gen`. `cpl explain <code>` prints a lint's page.
 | L0606 | wide_array | a large `[n]Int` whose every write fits a narrower range |
 | L0607 | padding | over 20% of a large array's element is padding |
 | L0608 | missing_parens / parens_on_o1 | `xs.sum`: a member that does work takes `()` |
-| L0609 | cache_field_written_outside | an `@cache` field written outside its type's methods |
 | L0610 | mut_param_unused | a `mut` parameter the fn never changes; take it without `mut` |

@@ -10575,3 +10575,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** A fn type whose closures one body (or the top level) puts in it, a binding's or a join's (`let f = if c: (v => a[v]) else: (v => [v])`), lends when any of them returns a lend, written result or not; only a boundary's fn type (a parameter, a field, a fn's result) promises an owned result. R05.10.18.
 - **Why.** 772 says a closure set lends if any member does, but a written local annotation and an inferred join have the same type; ownership sees every member of a local set, and only at a boundary does a body rely on the written result, so that is where E0603 belongs. One rule, no written-vs-inferred flag in the type.
 - **Reverse.** A local `let f: A -> R` promises an owned result too (needs a written/inferred mark on fn types).
+
+## 780. Writing a `@cache` field outside its type is E0610, not lint L0609 (check, 2026-12-02)
+
+- **Decision.** R05.10.10 (C2: only a struct's own methods write its `@cache` field) is error E0610, emitted by the checker on every write path; lint L0609 and its `spec/checker-lints` entry are gone.
+- **Why.** C2 is one of the rules that make `@cache` memory-safe, and the spec lists it as checked by the compiler; a warn-level lint the contestant may ignore can't carry that.
+- **Reverse.** Renumber back to L0609 and restore `spec/checker-lints/cache_field_written_outside`.

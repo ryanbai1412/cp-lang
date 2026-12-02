@@ -3252,7 +3252,7 @@ core-05/cache-write-through-read-self.cp	run	canonical	pass
 core-05/cache-write-through-read-self.cp	run	cpp	pass	
 core-05/cache-write-through-read-self.cp	run	engine	pass	
 core-05/cache-write-through-read-self.cp	run	interp	pass	
-core-05/cache-written-outside.cp	check	next	unbuilt	a lint
+core-05/cache-written-outside.cp	check	next	pass	E0610: a `@cache` field is written only by its type's own methods
 core-05/call-effect-through-fn.cp	check	next	pass	E0602: `a` is written here, but `part` borrows it and is used after; use `part` first or write a `.clone()`
 core-05/call-mut-element-and-read-maybe-same.cp	check	next	pass	E0601: `c` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/call-mut-element-and-read-proven-apart.cp	check	next	pass	

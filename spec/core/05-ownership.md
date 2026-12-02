@@ -659,7 +659,7 @@ Checked by the compiler (these make it memory-safe):
   borrows the field, so no outside view can see it change (as with Rust's
   `Cell`). (R05.10.9)
 - **C2. Only the struct's own methods write it.** Outside code can't, even
-  through `mut`. (R05.10.10)
+  through `mut` (E0610). (R05.10.10)
 - **C3. Inside the struct, a cache write is a `mut` access to the field.**
   A method walking `self.parent` can't call `self.find` partway through.
   Only callers are relaxed. (R05.10.11)
