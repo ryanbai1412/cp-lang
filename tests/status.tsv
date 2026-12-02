@@ -3188,6 +3188,11 @@ core-04/zip-view-sizes-and-walks-back.cp	run	canonical	pass
 core-04/zip-view-sizes-and-walks-back.cp	run	cpp	pass	
 core-04/zip-view-sizes-and-walks-back.cp	run	engine	pass	
 core-04/zip-view-sizes-and-walks-back.cp	run	interp	pass	
+core-05/a-captured-var-written-between-a-holders-uses.cp	check	next	pass	
+core-05/a-captured-var-written-between-a-holders-uses.cp	run	canonical	pass	
+core-05/a-captured-var-written-between-a-holders-uses.cp	run	cpp	pass	
+core-05/a-captured-var-written-between-a-holders-uses.cp	run	engine	pass	
+core-05/a-captured-var-written-between-a-holders-uses.cp	run	interp	pass	
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	check	next	pass	
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	run	canonical	pass	
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	run	cpp	pass	
@@ -3280,6 +3285,11 @@ core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	check	next	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	canonical	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	cpp	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	engine	pass	
+core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	interp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	check	next	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	canonical	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	engine	pass	
@@ -14798,6 +14808,7 @@ std-matrix/min-plus-at-the-entry-bound.cp	run	engine	pass
 std-matrix/min-plus-at-the-entry-bound.cp	run	interp	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	check	next	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	canonical	pass	
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	engine	pass	
 std-matrix/min-plus-gaps-fold-in-a-segtree.cp	run	interp	pass	
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	check	next	pass	
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	run	canonical	pass	
