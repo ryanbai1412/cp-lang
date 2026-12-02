@@ -7638,7 +7638,10 @@ core-12/a-bound-reads-its-roles-off-the-trait.cp	check	next	pass
 core-12/a-bound-reads-its-roles-off-the-trait.cp	run	canonical	pass	
 core-12/a-bound-reads-its-roles-off-the-trait.cp	run	engine	pass	
 core-12/a-bound-reads-its-roles-off-the-trait.cp	run	interp	pass	
-core-12/a-call-binds-what-a-bound-names.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+core-12/a-call-binds-what-a-bound-names.cp	check	next	pass	
+core-12/a-call-binds-what-a-bound-names.cp	run	canonical	pass	
+core-12/a-call-binds-what-a-bound-names.cp	run	engine	pass	
+core-12/a-call-binds-what-a-bound-names.cp	run	interp	pass	
 core-12/a-call-bound-result-is-checked.cp	check	next	pass	E0302: expected `Str`, found `Counter<Int, Int>`
 core-12/aka-on-a-user-fn-runs.cp	check	next	pass	
 core-12/aka-on-a-user-fn-runs.cp	run	canonical	pass	
@@ -9186,7 +9189,7 @@ next/a_eq_03_derived_structs.cp	run	interp	pass
 next/a_esc_01_closure_into_global.cp	check	next	pass	E0603: a value that borrows `c` would be stored in top-level state, which outlives it; store a `.clone()`
 next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `b`, which outlives it; store a `.clone()`
 next/a_esc_03_yielded_closure_kept.cp	check	next	pass	
-next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
+next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: `make` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 next/a_esc_05_closure_via_second_closure.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_esc_06_closure_in_returned_list.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_esc_07_joined_closure_returned.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
@@ -11071,7 +11074,7 @@ next/n_read_06_parts_held_to_their_ranges.cp	check	next	pass
 next/n_read_06_parts_held_to_their_ranges.cp	run	canonical	pass	
 next/n_read_06_parts_held_to_their_ranges.cp	run	engine	pass	
 next/n_read_06_parts_held_to_their_ranges.cp	run	interp	pass	
-next/n_read_after_last_use_still_lends.cp	check	next	pass	
+next/n_read_after_last_use_still_lends.cp	check	next	pass	E0608: `out` is used here after it was moved = help: write `out.clone()` where it moved to keep both
 next/n_read_base_01_tuple_parts_and_strings_take_the_base.cp	check	next	pass	
 next/n_read_base_01_tuple_parts_and_strings_take_the_base.cp	run	canonical	pass	
 next/n_read_base_01_tuple_parts_and_strings_take_the_base.cp	run	cpp	pass	
@@ -15159,7 +15162,10 @@ std-models/graph-paths.cp	run	canonical	pass
 std-models/graph-paths.cp	run	engine	pass	
 std-models/graph-paths.cp	run	interp	pass	
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
-std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
+std-models/graph-trees.cp	check	next	pass	
+std-models/graph-trees.cp	run	canonical	pass	
+std-models/graph-trees.cp	run	engine	pass	
+std-models/graph-trees.cp	run	interp	pass	
 std-models/grid.cp	check	next	pass	
 std-models/grid.cp	run	canonical	pass	
 std-models/grid.cp	run	cpp	pass	
@@ -15494,7 +15500,9 @@ std-models/seq-unzip.cp	run	canonical	pass
 std-models/seq-unzip.cp	run	cpp	pass	
 std-models/seq-unzip.cp	run	engine	pass	
 std-models/seq-unzip.cp	run	interp	pass	
-std-models/seq-views.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-models/seq-views.cp	check	next	pass	
+std-models/seq-views.cp	run	canonical	pass	
+std-models/seq-views.cp	run	engine	pass	
 std-models/shuffle.cp	check	next	pass	
 std-models/shuffle.cp	run	canonical	pass	
 std-models/shuffle.cp	run	cpp	pass	
@@ -15540,7 +15548,10 @@ std-models/strings-hash.cp	run	engine	pass
 std-models/strings-hash.cp	run	interp	pass	
 std-models/strings-match.cp	check	next	wrong-reject	own: program:77:18: E0608: `pm` is used here after it was moved
 std-models/strings-suffix.cp	check	next	wrong-reject	own: std.strings:1157:9: E0603: `new` would return a value that borrows `lcp`, which is gone when it returns; return a `.clone()`
-std-models/strings-text.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-models/strings-text.cp	check	next	pass	
+std-models/strings-text.cp	run	canonical	pass	
+std-models/strings-text.cp	run	engine	pass	
+std-models/strings-text.cp	run	interp	pass	
 std-models/subset.cp	check	next	pass	
 std-models/subset.cp	run	canonical	pass	
 std-models/subset.cp	run	cpp	pass	

@@ -1468,6 +1468,7 @@ core-11/strings-table-in-prelude.cp	61	2	61
 core-11/two-meaning-module-is-qualified.cp	66	3	66
 core-11/use-std-paths.cp	28	1	28
 core-12/a-bound-reads-its-roles-off-the-trait.cp	41	2	41
+core-12/a-call-binds-what-a-bound-names.cp	100	4	100
 core-12/aka-on-a-user-fn-runs.cp	47	1	47
 core-12/aka-on-an-operator-fn-keeps-own-methods.cp	32	3	32
 core-12/aka-on-an-operator-trait-keeps-own-methods.cp	32	3	32
@@ -2817,6 +2818,7 @@ std-models/geometry-planar.cp	603	27	603
 std-models/graph-cuts.cp	558	25	558
 std-models/graph-misc.cp	292	13	292
 std-models/graph-paths.cp	457	17	457
+std-models/graph-trees.cp	287	13	287
 std-models/grid.cp	228	7	228
 std-models/hash.cp	198	6	198
 std-models/heaps.cp	273	16	273
@@ -2893,6 +2895,7 @@ std-models/seq-sorted-lookup.cp	156	8	156
 std-models/seq-sorted.cp	572	16	572
 std-models/seq-stack.cp	694	21	694
 std-models/seq-unzip.cp	96	3	96
+std-models/seq-views.cp	232	16	232
 std-models/shuffle.cp	133	5	133
 std-models/slope.cp	203	6	203
 std-models/sortedmap.cp	248	7	248
@@ -2903,6 +2906,8 @@ std-models/sparse2d.cp	125	4	125
 std-models/spec.cp	240	10	240
 std-models/strings-automata.cp	373	12	373
 std-models/strings-hash.cp	253	7	253
+std-models/strings-suffix.cp	429	15	429
+std-models/strings-text.cp	178	3	178
 std-models/subset.cp	125	4	125
 std-models/timetree.cp	170	6	170
 std-models/todo.cp	28	1	28
