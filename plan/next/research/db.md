@@ -8,10 +8,10 @@
 
 ## Today
 
-- `cpl-next-db` 785 lines, 7 tests: revisions, absent inputs, rerun only on changed reads,
+- `cpl-db` 785 lines, 7 tests: revisions, absent inputs, rerun only on changed reads,
   fixpoint cycles settle order-independently, cycle errors, cross-thread queries
-  (`#[test]` names in `crates/cpl-next-db/src`). No cancellation (`grep cancel` empty).
-- 53 queries (`impl Query for` across crates/cpl-next*): item queries in db (`Parse`,
+  (`#[test]` names in `crates/cpl-db/src`). No cancellation (`grep cancel` empty).
+- 53 queries (`impl Query for` across crates/cpl-driver*): item queries in db (`Parse`,
   `ItemNodes`, `Items`, `ItemOf`, `ItemAt`, `ModuleFile`), std queries (9, std note), and
   link/lower/own/const queries keyed per item or instance (`Lowered`, `LoweredInstance`,
   `Instance`, `ItemLends`, `Lends`, `CopyBody`, `ConstValue`, `RunTop`, ...).
@@ -21,7 +21,7 @@
   diagnostics returned with answers; whole-program steps never reject; per-instance caching
   after link; cancellation at query boundaries; bodies hold no positions. Order-of-work steps
   1–6; the store is step 3 of "Std's answers on disk", conditional on a measurement.
-- Driver: `cpl-next` crate, 14k lines with tests; `front()` (`lib.rs:816`) builds the whole
+- Driver: `cpl-dev` crate, 14k lines with tests; `front()` (`lib.rs:816`) builds the whole
   front end per root, with `back()`, `canonical()`, `compile()`; plus tool-facing analyses
   (`items`, `types`, `units`, `std_unchecked*`).
 

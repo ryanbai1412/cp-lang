@@ -1,4 +1,4 @@
-# id	owner	what cpl-next said
+# id	owner	what cpl-driver said
 algebra.Action.of: `Action<Int, Int>.of(add, +).apply(2, 10, 3) == 16`	A	link: E9999: internal: a function value is widened to a set that lacks it
 algebra.each: `[(1, 5), (2, 3)].fold(each(+, max)) == (3, 5)`	A	check: std.algebra:895:42: E0201: unknown name `fields`
 algebra.each: `[(n: 1, hi: 5), (n: 2, hi: 3)].fold(each(n: +, hi: max)).hi == 5`	A	check: program:2:44: E0310: no `fn each` takes `n:` and `hi:`

@@ -118,7 +118,7 @@ recorded `leave`. Report `Same` or `Diverged { first differing event, both value
 | recording overhead vs untraced engine run | <= +20% (`debug.replay-overhead`) | nightly; blocking: events per op counter |
 | reverse step | < 100 ms on a 10^7-event run | nightly |
 | recording size | header + input bytes; derived stream < 16 bytes per event after interning | nightly |
-| crate size | < 5,000 lines (today `dap.rs` 1,359 + trace/live in CLI + `cpl-next/src/trace.rs`) | G4 |
+| crate size | < 5,000 lines (today `dap.rs` 1,359 + trace/live in CLI + `cpl-driver/src/trace.rs`) | G4 |
 
 ## 7. Tests
 

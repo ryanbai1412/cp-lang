@@ -26,7 +26,7 @@ pub fn corpus_and_conformance(repo: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Whether the old pipeline runs `path`: a case headed `// engines: next` is one only cpl-next
+/// Whether the old pipeline runs `path`: a case headed `// engines: next` is one only cpl-driver
 /// runs (cpl-conform's routing), so the old pipeline's harnesses skip it through that header
 /// rather than meet a case its frozen crates can't build (core-08's blanket-impl default
 /// overflows the frozen lowerer's stack and aborts the whole test binary).

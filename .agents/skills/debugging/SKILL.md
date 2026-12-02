@@ -12,7 +12,7 @@ the same records for a person. Prefer a filter over reading more output.
 ## First: is the signal true?
 
 - Run the compiler only through `cargo xtask run ARGS` (it builds first). A bare
-  `target/debug/cpl-next` refuses to run when it is older than its sources or from another
+  `target/debug/cpl-dev` refuses to run when it is older than its sources or from another
   worktree; never work around the refusal.
 - Quote numbers only with the identity line of the run that produced them.
 
@@ -78,7 +78,7 @@ check reports a diagnostic that compiler line made (the `origin` in `why`'s reru
 `cargo xtask bisect FILE --good REV [--bad REV]` with the same finding flags names the first
 commit whose build shows it (`cpl-bisect/1`); run it in the background, it builds per try.
 When the engine or C++ is wrong and the interpreter right, `cargo xtask bisect FILE --opt --differ
-engine` names the optimizer transform (`fn:pass`) that breaks it, from `cpl-next --opt-limit N`. Make the reduced program a case before
+engine` names the optimizer transform (`fn:pass`) that breaks it, from `cpl-driver --opt-limit N`. Make the reduced program a case before
 fixing it.
 
 **Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`
@@ -144,7 +144,7 @@ leaves (`cargo xtask cases --causes` lists them).
 ## Topics and filters
 
 `cargo xtask signals [KIND]` lists, as JSON lines, every command, topic, event kind (with the
-line that emits it), query, IR stage, `cpl-next` flag and output schema.
+line that emits it), query, IR stage, `cpl-dev` flag and output schema.
 
 `--log TOPIC[=LEVEL][@ITEM],...`, repeatable. Topics: query, parse, decls, unify, impls, check,
 own, lower, link, opt, emit, run, diag, or `all`. Levels: info, debug (default), trace. `ITEM`
@@ -161,7 +161,7 @@ with `records` and `dropped`; when `dropped` is above 0, narrow by `@ITEM` befor
 
 - Never add `eprintln!` to a stage crate (clippy rejects it). Add an `ev!` event for the
   general decision, and keep it after the fix:
-  `cpl_next_base::ev!(log, Own, Debug, "lend.born", var = x, srcs = n);`
+  `cpl_base::ev!(log, Own, Debug, "lend.born", var = x, srcs = n);`
   The kind is a stable dotted id; values go in typed fields, never prose.
-- A new decision point that needs a topic gets one in `cpl-next-base/src/log.rs`.
+- A new decision point that needs a topic gets one in `cpl-base/src/log.rs`.
 - Every fixed bug lands with the case or test that would have caught it.

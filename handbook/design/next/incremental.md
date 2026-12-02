@@ -6,7 +6,7 @@ are true by construction rather than by care.
 
 ## Why now
 
-The pipeline today is one batch call (`front` in `crates/cpl-next`):
+The pipeline today is one batch call (`front` in `crates/cpl-dev`):
 load every module into one offset space, collect every declaration,
 check every body, lower everything, and re-run the whole thing when a
 method turns out to need another std module. Each layer takes the
@@ -246,7 +246,7 @@ are independent, so the database checks them on a thread pool.
 
 ## The engine
 
-The engine is the repo's own `cpl-next-db`: early cutoff, and cycles
+The engine is the repo's own `cpl-db`: early cutoff, and cycles
 that settle as a least fixpoint from a query's `Query::bottom` answer,
 or, for a query that has none, are an error at each of their keys,
 never a quiet default. A query that reads an error answers it too,
@@ -257,7 +257,7 @@ depends on it.
 
 Layer crates do not depend on the database. Each exports plain functions
 over small views: `check_body(sigs: &dyn Signatures, item: &ItemSyntax)
--> TypedBody`. `Signatures` is a trait in `cpl-next-decls`; the
+-> TypedBody`. `Signatures` is a trait in `cpl-items`; the
 database implements it by calling the `signature` query, and a test
 implements it with a map. So the layers stay unit-testable, and the
 database is the only place that knows what depends on what.
@@ -336,14 +336,14 @@ views) and `Roots`, the ids of the build's fns and globals. Each view
 answers one item by id and none lists a whole table, so the database
 serves it unchanged; until then `Decls`, the lowered map, `SetAdds` and
 `Answers` implement them. `link_reads_check` follows the data: a line of
-cpl-next-link holding `Whole`, `Deferred`, `SetAdds` or a whole-program
+cpl-link holding `Whole`, `Deferred`, `SetAdds` or a whole-program
 value, directly or through a holder struct, counts. `own::link` stays on
 `next_whole_program_inputs` until it takes the views too. At that point an edit to one body redoes only that body's
 `body`, `generic` and `lent`, its instances and their `owned`, and then
 link. The count gate checks this.
 
 Order:
-1. The views and their map implementations in `cpl-next-decls`. Then
+1. The views and their map implementations in `cpl-items`. Then
    `cycles`, `plain`, `fresh_dom`, `supertraits_unmet` and `body_type`
    read them. That takes the counter from 13 to 6.
    `Decls` implementing a view is the stand-in until the database serves

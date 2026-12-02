@@ -24,17 +24,12 @@ const AUDIT: u64 = 32;
 const BUILDS: usize = 16;
 /// The crates only a `--cxx` run's rows read: a front-end run's key leaves them out, so an
 /// edit to the C++ emitter keeps every front-end verdict.
-const CXX_ONLY: [&str; 1] = ["cpl-next-cpp"];
+const CXX_ONLY: [&str; 1] = ["cpl-cpp"];
 /// The crates a compile reaches only once the front end accepts: `compile` returns the front
 /// end's and link's diagnostics before it optimizes, and nothing runs a rejected program.
-const PAST_FRONT: [&str; 4] = [
-    "cpl-next-opt",
-    "cpl-next-engine",
-    "cpl-next-interp",
-    "cpl-next-cpp",
-];
+const PAST_FRONT: [&str; 4] = ["cpl-opt", "cpl-engine", "cpl-interp", "cpl-cpp"];
 /// Where the IR verifier, which checks optimized IR too, says what it found.
-const VERIFIER: &str = "crates/cpl-next-ir/";
+const VERIFIER: &str = "crates/cpl-ir/";
 
 pub static HITS: AtomicUsize = AtomicUsize::new(0);
 pub static RUNS: AtomicUsize = AtomicUsize::new(0);
@@ -356,11 +351,11 @@ mod tests {
             detail: String::new(),
             origin: origin.into(),
         };
-        let check = "crates/cpl-next-check/src/expr.rs:95";
+        let check = "crates/cpl-check/src/expr.rs:95";
         assert!(front_rejected(&[row("check", check)]));
         assert!(front_rejected(&[row(
             "check",
-            "crates/cpl-next-own/src/check.rs:9"
+            "crates/cpl-own/src/check.rs:9"
         )]));
         assert!(
             !front_rejected(&[row("check", check), row("run", "")]),
@@ -370,14 +365,14 @@ mod tests {
             !front_rejected(&[row("check", "")]),
             "accepted, or never compiled"
         );
-        let verify = "crates/cpl-next-ir/src/verify.rs:225";
+        let verify = "crates/cpl-ir/src/verify.rs:225";
         assert!(
             !front_rejected(&[row("check", verify)]),
             "the verifier reads optimized IR"
         );
         assert!(!front_rejected(&[row(
             "check",
-            "crates/cpl-next-opt/src/lib.rs:3"
+            "crates/cpl-opt/src/lib.rs:3"
         )]));
     }
 }

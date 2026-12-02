@@ -1,6 +1,6 @@
 # Building the new pipeline
 
-Read this before every change to `crates/cpl-next*`, `std/` or the
+Read this before every change to `crates/cpl-driver*`, `std/` or the
 spec. Each rule names the shortcut it prevents. Every shortcut it lists
 was found in the new pipeline and became cleanup work (shortcut audit,
 2026-11-27). The design is in `handbook/design/architecture.md` and
@@ -51,7 +51,7 @@ still took shortcuts and so we still get cooked."
 11. **Debt is counted structurally, from the first line** (migration
     rule 12). A new kind of shortcut ships with its hard-zero counter in
     `scripts/debt-ratchet.py`. Counters match structure, not names, so
-    a rename can't evade them, and they cover every `cpl-next*` crate.
+    a rename can't evade them, and they cover every `cpl-driver*` crate.
 12. **Reuse carries its deletion** (rule 13), and **what you replace is
     deleted in the same landing**.
 13. **No "for now".** Code isn't written to be replaced. If you can't

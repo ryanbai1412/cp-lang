@@ -5,7 +5,7 @@ use super::*;
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-/// The judge a case is built for, as `cpl-next --judge` takes it: the harness resolves it the
+/// The judge a case is built for, as `cpl-driver --judge` takes it: the harness resolves it the
 /// way a build does, from the `cp.toml` a `// file:` header put beside the case, or else as
 /// one with no project config; the compiler only reads it.
 pub fn judge(path: &Path) -> Option<String> {
@@ -17,7 +17,7 @@ pub fn judge(path: &Path) -> Option<String> {
     Some(format!("{}={}", p.name, p.memory_mb))
 }
 
-/// `cpl-harness FILE FLAGS`: a `cpl-next` command, or a reference interpreter's run (`--raw`,
+/// `cpl-harness FILE FLAGS`: a `cpl-dev` command, or a reference interpreter's run (`--raw`,
 /// `--canonical`).
 pub fn next(path: &Path, flags: &[&str], input: &[u8], limit: Duration) -> Ran {
     let mut cmd = Command::new(&cfg().bin);
@@ -62,7 +62,7 @@ impl Worker {
 
     /// A worker that reuses kept runs under `key` (`CPL_NEXT_KEEP`), or runs every case if none.
     pub fn keeping(limit: Duration, key: Option<&str>) -> Worker {
-        let root = cfg().root.join("target/cpl-next/kept");
+        let root = cfg().root.join("target/cpl-driver/kept");
         let kept = key.map(|key| {
             [
                 "--keep".into(),
@@ -194,9 +194,9 @@ pub fn runtime_key() -> String {
     let here = cfg().root.clone();
     let mut files = Vec::new();
     for part in [
-        "crates/cpl-next-interp",
-        "crates/cpl-next-engine",
-        "crates/cpl-next-ir",
+        "crates/cpl-interp",
+        "crates/cpl-engine",
+        "crates/cpl-ir",
         "crates/cpl-cases-bin/src/bin",
         "Cargo.lock",
     ] {
@@ -237,7 +237,7 @@ impl<'a> Forms<'a> {
         let n = N.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = cfg()
             .root
-            .join("target/cpl-next/forms")
+            .join("target/cpl-driver/forms")
             .join(format!("{}-{n}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("the forms directory is made");
         crate::artifact::write(dir.join("in"), input).expect("the input is written");

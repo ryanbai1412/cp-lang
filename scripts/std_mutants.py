@@ -2,14 +2,14 @@
 
 A mutant is one edit at one std code line: a comparison loosened or flipped, `and`
 for `or`, `+` for `-`, `true` for `false`, a `not` dropped. It is written to a scratch
-copy of std/ that `cpl-next --std` reads, so no rebuild is needed. std/ is written for
-cpl-next, so its cases run there: the file's `spec/conformance/std-<file>/` cases, then
+copy of std/ that `cpl-driver --std` reads, so no rebuild is needed. std/ is written for
+cpl-driver, so its cases run there: the file's `spec/conformance/std-<file>/` cases, then
 the `spec/conformance/std-models/` cases naming a type or item of the file.
 
 A module is measured only when every one of its cases passes on unmutated std; any other
 module is `unmeasured`, with its mutant count, and none of its mutants is scored. A mutant
 is caught when a case gives a wrong output, a wrong trap or a wrong exit against that
-passing run; one cpl-next rejects, refuses or fails inside on is unviable, one past its
+passing run; one cpl-driver rejects, refuses or fails inside on is unviable, one past its
 time limit timed out, and neither is scored. Driven by `scripts/mutation-score.py --std`.
 """
 from __future__ import annotations
@@ -174,8 +174,8 @@ def test_fn_lines(lines: list[str]) -> set[int]:
 EXPECT = re.compile(r"^// expect: (.*)$", re.M)
 INPUT = re.compile(r'^// input: "(.*)"$', re.M)
 ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\"}
-# `cpl-next`'s exits: a run, a rejected program, a trap. Any other is a refusal (4) or a
-# failure inside cpl-next, which says nothing of the mutant.
+# `cpl-dev`'s exits: a run, a rejected program, a trap. Any other is a refusal (4) or a
+# failure inside cpl-driver, which says nothing of the mutant.
 RAN, REJECTED, TRAPPED = 0, 1, 3
 
 
@@ -194,7 +194,7 @@ def expectation(text: str) -> tuple[str, str | None]:
 
 
 class Run(NamedTuple):
-    """One `cpl-next` run: its exit (None past the time limit), stdout and stderr."""
+    """One `cpl-dev` run: its exit (None past the time limit), stdout and stderr."""
     code: int | None
     out: str
     err: str
@@ -237,10 +237,10 @@ class Case(NamedTuple):
 
 
 class Runner:
-    """Runs a module's cases on cpl-next against a std directory."""
+    """Runs a module's cases on cpl-driver against a std directory."""
 
-    def __init__(self, cpl_next: str, timeout: float = 120):
-        self.cpl_next, self.timeout = cpl_next, timeout
+    def __init__(self, cpl_driver: str, timeout: float = 120):
+        self.cpl_driver, self.timeout = cpl_driver, timeout
         self.base = STD
         self.texts: list[tuple[Path, str, set[str]]] = []
         self.found: dict[str, list[Case]] = {}
@@ -275,7 +275,7 @@ class Runner:
     def run(self, case: Case, std: Path, limit: float) -> Run:
         env = {**os.environ, "RUST_MIN_STACK": str(64 << 20)}
         try:
-            r = subprocess.run([self.cpl_next, str(case.path), "--std", str(std)], input=case.input, cwd=ROOT,
+            r = subprocess.run([self.cpl_driver, str(case.path), "--std", str(std)], input=case.input, cwd=ROOT,
                                env=env, capture_output=True, text=True, timeout=limit)
             return Run(r.returncode, r.stdout, r.stderr)
         except subprocess.TimeoutExpired:

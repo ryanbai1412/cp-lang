@@ -29,20 +29,20 @@ export function cplBin() {
   return bin;
 }
 
-// The `cpl-next` the std doc examples run on (site/R1): $CPL_NEXT, else the repo's
+// The `cpl-dev` the std doc examples run on (site/R1): $CPL_NEXT, else the repo's
 // ci, release or debug build, rebuilt here when older than std/ or crates/.
 export function cplNextBin() {
   if (process.env.CPL_NEXT) return process.env.CPL_NEXT;
   const profiles = [['ci', ['--profile', 'ci']], ['release', ['--release']], ['debug', []]];
-  const found = profiles.map(([p, flags]) => [join(repo, 'target', p, 'cpl-next'), flags]).find(([b]) => existsSync(b));
-  if (!found) return 'cpl-next';
+  const found = profiles.map(([p, flags]) => [join(repo, 'target', p, 'cpl-driver'), flags]).find(([b]) => existsSync(b));
+  if (!found) return 'cpl-driver';
   const [bin, flags] = found;
   const built = statSync(bin).mtimeMs;
   const sources = execFileSync('git', ['ls-files', 'std', 'crates'], { cwd: repo, encoding: 'utf8' }).split('\n');
   const newer = sources.find((f) => f && existsSync(join(repo, f)) && statSync(join(repo, f)).mtimeMs > built);
   if (newer) {
     console.error(`${bin} is older than ${newer}; rebuilding it`);
-    execFileSync('cargo', ['build', '-q', ...flags, '--bin', 'cpl-next'], { cwd: repo, stdio: ['ignore', 2, 2] });
+    execFileSync('cargo', ['build', '-q', ...flags, '--bin', 'cpl-driver'], { cwd: repo, stdio: ['ignore', 2, 2] });
     const now = new Date();
     utimesSync(bin, now, now);
   }

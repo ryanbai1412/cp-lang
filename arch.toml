@@ -2,15 +2,15 @@
 # and the only workspace crates it may depend on. `cargo xtask arch` compares every
 # Cargo.toml against this; a crate not listed here or in a group fails as unclassified.
 
-[cpl-next-base]
+[cpl-base]
 rank = 1
 deps = ["cpl-diag"]
 
-[cpl-next-syntax]
+[cpl-syntax]
 rank = 2
-deps = ["cpl-next-base", "cpl-diag"]
+deps = ["cpl-base", "cpl-diag"]
 
-[cpl-next-db]
+[cpl-db]
 rank = 2
 deps = []
 purity_exempt = ["Mutex", "std::thread"]
@@ -19,64 +19,64 @@ purity_exempt = ["Mutex", "std::thread"]
 rank = 1
 deps = []
 
-[cpl-next-ty]
+[cpl-ty]
 rank = 3
-deps = ["cpl-next-base", "cpl-diag"]
+deps = ["cpl-base", "cpl-diag"]
 
-[cpl-next-ops]
+[cpl-ops]
 rank = 4
-deps = ["cpl-next-ty", "cpl-diag"]
+deps = ["cpl-ty", "cpl-diag"]
 
-[cpl-next-decls]
+[cpl-items]
 rank = 5
-deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-ops", "cpl-diag"]
+deps = ["cpl-base", "cpl-syntax", "cpl-ty", "cpl-ops", "cpl-diag"]
 
-[cpl-next-check]
+[cpl-check]
 rank = 6
-deps = ["cpl-next-base", "cpl-next-syntax", "cpl-next-ty", "cpl-next-ops", "cpl-next-decls", "cpl-diag"]
+deps = ["cpl-base", "cpl-syntax", "cpl-ty", "cpl-ops", "cpl-items", "cpl-diag"]
 
-[cpl-next-ir]
+[cpl-ir]
 rank = 6
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ops"]
+deps = ["cpl-base", "cpl-ty", "cpl-ops"]
 
-[cpl-next-lower]
+[cpl-lower]
 rank = 7
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-decls", "cpl-next-check", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-items", "cpl-check", "cpl-ir"]
 
-[cpl-next-link]
+[cpl-link]
 rank = 8
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-own]
+[cpl-own]
 rank = 9
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-opt]
+[cpl-opt]
 rank = 10
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-interp]
+[cpl-interp]
 rank = 11
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-engine]
+[cpl-engine]
 rank = 11
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-cpp]
+[cpl-cpp]
 rank = 11
-deps = ["cpl-next-base", "cpl-next-ty", "cpl-next-ir"]
+deps = ["cpl-base", "cpl-ty", "cpl-ir"]
 
-[cpl-next-testkit]
+[cpl-testkit]
 rank = 12
-deps = ["cpl-next"]
+deps = ["cpl-driver"]
 
-[cpl-next]
+[cpl-driver]
 rank = 12
 deps = [
-    "cpl-next-base", "cpl-next-syntax", "cpl-next-db", "cpl-next-ty", "cpl-next-decls",
-    "cpl-next-check", "cpl-next-ir", "cpl-next-lower", "cpl-next-link", "cpl-next-own",
-    "cpl-next-opt", "cpl-next-interp", "cpl-next-engine", "cpl-next-cpp", "cpl-std",
+    "cpl-base", "cpl-syntax", "cpl-db", "cpl-ty", "cpl-items",
+    "cpl-check", "cpl-ir", "cpl-lower", "cpl-link", "cpl-own",
+    "cpl-opt", "cpl-interp", "cpl-engine", "cpl-cpp", "cpl-std",
     "cpl-config", "cpl-diag",
 ]
 
@@ -84,10 +84,10 @@ deps = [
 # never a dependency of a shipped one.
 [cpl-cases-bin]
 rank = 14
-deps = ["cpl-next", "cpl-next-base", "cpl-next-ir", "cpl-next-interp"]
+deps = ["cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
 
 [tools]
-compiler_deps = ["cpl-next-syntax"]
+compiler_deps = ["cpl-syntax"]
 
 [group.tools]
 members = ["cpl-fmt"]

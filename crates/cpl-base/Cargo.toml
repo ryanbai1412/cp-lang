@@ -1,0 +1,9 @@
+[package]
+name = "cpl-base"
+description = "Stable identities, interning and messages shared by every cpl-driver layer (handbook/design/v2/01-crates.md, rank 1)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-diag.workspace = true

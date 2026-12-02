@@ -17,23 +17,23 @@ and only along the edges listed in the table below.
 |---|---|---|---|
 | 0 | `cpl-diag` (exists) | `Span`, `Diagnostic`, rendering of a diagnostic to text | anything compiler-specific |
 | 0 | `cpl-prim` (exists) | wrapping/checked integer and float primitives shared by every backend | IR types |
-| 1 | `cpl-next-base` (new) | `FileId`, `ModulePath`, `ItemId`, `SourceId`, `LocalIx`, `StableHasher`, `Interner<K>`, `Text`, `Msg`/`Fix`/`Stage`/`Code`, `Unbuilt`, `BuildSettings`, `JudgeProfile`, `Entry` | logic beyond constructors, hashing and display |
-| 2 | `cpl-next-syntax` | lexer, lossless green/red tree, parser with recovery, typed AST views, doc comments | names resolution, types |
-| 2 | `cpl-next-db` | the generic query engine: `Query`, `Input`, `Db`, cycles, early cutoff, dependency recording, revision counters | any compiler type (it is generic over `Query`) |
-| 3 | `cpl-next-ty` (new) | `Ty` (generic types), `CTy` (concrete types), interned semantic handles (`FnId`, `TypeId`, `TraitId`, `DomId`, `LambdaId`, `GlobalId`), `Intr` (the intrinsic enum) with its type signature, `CheckKind`, `Role` | syntax nodes, IR nodes |
-| 4 | `cpl-next-decls` | module loading plan, item trees, scopes, signatures, impl index and coherence, records, roles, synthesized items | bodies (it never reads one), the database |
-| 5 | `cpl-next-check` | the typed tree, body and instance answers, inference, conversions, pattern exhaustiveness, typing diagnostics | IR, ownership decisions, instance discovery |
-| 5 | `cpl-next-ir` | IR node kinds (`Func<T>`, `Stmt`, `Expr`, `Place`), stages, the intrinsic table (semantics + C++ text), `ops` (one meaning per operation), layouts, the IR verifier, IR printer | inference, name lookup |
-| 6 | `cpl-next-lower` | typed answer → generic IR | diagnostics, re-resolution, re-inference |
-| 7 | `cpl-next-link` | roots → instances, function-value set closure, global initialization order, growth detection | checker types, decls types |
-| 8 | `cpl-next-own` | copy/move/lend/drop decisions over linked instances, ownership diagnostics | type inference |
-| 9 | `cpl-next-opt` (new) | canonical rewrites, event instrumentation, facts and proofs (`Proved`/`Estimated`), check removal, inlining, instance sharing | backend-specific code |
-| 10 | `cpl-next-interp` | reference interpreter over `Canonical` | anything an engine or C++ reads |
-| 10 | `cpl-next-engine` | register-VM compiler and executor over `Optimized` | anything from interp or cpp |
-| 10 | `cpl-next-cpp` | C++17 emitter over `Optimized` + `JudgeProfile` | anything from interp or engine |
-| 11 | `cpl-next` | the driver: queries over the `Db`, implementations of every `*Inputs` trait, `Session`, the `api` module | semantic decisions (a `match` over IR, types or syntax kinds beyond dispatch) |
-| 12 | `cpl-facade` (exists; re-pointed) | the tool API: `Session`, `Snapshot`, `Program`, `Outcome`, `Diag`, hover/complete/goto/explain queries | compiler internals; it re-exports `cpl_next::api` types wrapped in `cpl-contract` shapes |
-| 13 | tools | `cpl-cli`, `cpl-lsp`, `cpl-lint`, `cpl-fmt`, `cpl-doc`, `cpl-stress`, `cpl-contest`, `cpl-judge`, `cpl-wasm`, `cpl-conform` | any `cpl-next-*` crate other than `cpl-next-syntax` |
+| 1 | `cpl-base` (new) | `FileId`, `ModulePath`, `ItemId`, `SourceId`, `LocalIx`, `StableHasher`, `Interner<K>`, `Text`, `Msg`/`Fix`/`Stage`/`Code`, `Unbuilt`, `BuildSettings`, `JudgeProfile`, `Entry` | logic beyond constructors, hashing and display |
+| 2 | `cpl-syntax` | lexer, lossless green/red tree, parser with recovery, typed AST views, doc comments | names resolution, types |
+| 2 | `cpl-db` | the generic query engine: `Query`, `Input`, `Db`, cycles, early cutoff, dependency recording, revision counters | any compiler type (it is generic over `Query`) |
+| 3 | `cpl-ty` (new) | `Ty` (generic types), `CTy` (concrete types), interned semantic handles (`FnId`, `TypeId`, `TraitId`, `DomId`, `LambdaId`, `GlobalId`), `Intr` (the intrinsic enum) with its type signature, `CheckKind`, `Role` | syntax nodes, IR nodes |
+| 4 | `cpl-items` | module loading plan, item trees, scopes, signatures, impl index and coherence, records, roles, synthesized items | bodies (it never reads one), the database |
+| 5 | `cpl-check` | the typed tree, body and instance answers, inference, conversions, pattern exhaustiveness, typing diagnostics | IR, ownership decisions, instance discovery |
+| 5 | `cpl-ir` | IR node kinds (`Func<T>`, `Stmt`, `Expr`, `Place`), stages, the intrinsic table (semantics + C++ text), `ops` (one meaning per operation), layouts, the IR verifier, IR printer | inference, name lookup |
+| 6 | `cpl-lower` | typed answer → generic IR | diagnostics, re-resolution, re-inference |
+| 7 | `cpl-link` | roots → instances, function-value set closure, global initialization order, growth detection | checker types, decls types |
+| 8 | `cpl-own` | copy/move/lend/drop decisions over linked instances, ownership diagnostics | type inference |
+| 9 | `cpl-opt` (new) | canonical rewrites, event instrumentation, facts and proofs (`Proved`/`Estimated`), check removal, inlining, instance sharing | backend-specific code |
+| 10 | `cpl-interp` | reference interpreter over `Canonical` | anything an engine or C++ reads |
+| 10 | `cpl-engine` | register-VM compiler and executor over `Optimized` | anything from interp or cpp |
+| 10 | `cpl-cpp` | C++17 emitter over `Optimized` + `JudgeProfile` | anything from interp or engine |
+| 11 | `cpl-dev` | the driver: queries over the `Db`, implementations of every `*Inputs` trait, `Session`, the `api` module | semantic decisions (a `match` over IR, types or syntax kinds beyond dispatch) |
+| 12 | `cpl-facade` (exists; re-pointed) | the tool API: `Session`, `Snapshot`, `Program`, `Outcome`, `Diag`, hover/complete/goto/explain queries | compiler internals; it re-exports `cpl_driver::api` types wrapped in `cpl-contract` shapes |
+| 13 | tools | `cpl-cli`, `cpl-lsp`, `cpl-lint`, `cpl-fmt`, `cpl-doc`, `cpl-stress`, `cpl-contest`, `cpl-judge`, `cpl-wasm`, `cpl-conform` | any `cpl-next-*` crate other than `cpl-syntax` |
 
 Plain-data shared crates usable by tools (rank 0, no compiler deps):
 `cpl-contract`, `cpl-json`, `cpl-config`, `cpl-env`, `cpl-corpus`, `cpl-wait`.
@@ -43,30 +43,30 @@ Plain-data shared crates usable by tools (rank 0, no compiler deps):
 Normal (non-dev) dependencies. Anything not listed is forbidden.
 
 ```text
-cpl-next-base    -> cpl-diag
-cpl-next-syntax  -> cpl-next-base, cpl-diag
-cpl-next-db      -> (none)
-cpl-next-ty      -> cpl-next-base, cpl-prim, cpl-diag
-cpl-next-decls   -> cpl-next-base, cpl-next-syntax, cpl-next-ty, cpl-diag
-cpl-next-check   -> cpl-next-base, cpl-next-syntax, cpl-next-ty, cpl-next-decls, cpl-diag
-cpl-next-ir      -> cpl-next-base, cpl-next-ty, cpl-prim
-cpl-next-lower   -> cpl-next-base, cpl-next-ty, cpl-next-decls, cpl-next-check, cpl-next-ir
-cpl-next-link    -> cpl-next-base, cpl-next-ty, cpl-next-ir
-cpl-next-own     -> cpl-next-base, cpl-next-ty, cpl-next-ir
-cpl-next-opt     -> cpl-next-base, cpl-next-ty, cpl-next-ir, cpl-prim
-cpl-next-interp  -> cpl-next-base, cpl-next-ty, cpl-next-ir, cpl-prim
-cpl-next-engine  -> cpl-next-base, cpl-next-ty, cpl-next-ir, cpl-prim
-cpl-next-cpp     -> cpl-next-base, cpl-next-ty, cpl-next-ir
-cpl-next         -> every cpl-next-* crate, cpl-next-db, cpl-config, cpl-contract, cpl-diag
-cpl-facade       -> cpl-next, cpl-contract, cpl-diag, cpl-json
-tools            -> cpl-facade, cpl-next-syntax, plain-data shared crates, other tools
+cpl-base    -> cpl-diag
+cpl-syntax  -> cpl-base, cpl-diag
+cpl-db      -> (none)
+cpl-ty      -> cpl-base, cpl-prim, cpl-diag
+cpl-items   -> cpl-base, cpl-syntax, cpl-ty, cpl-diag
+cpl-check   -> cpl-base, cpl-syntax, cpl-ty, cpl-items, cpl-diag
+cpl-ir      -> cpl-base, cpl-ty, cpl-prim
+cpl-lower   -> cpl-base, cpl-ty, cpl-items, cpl-check, cpl-ir
+cpl-link    -> cpl-base, cpl-ty, cpl-ir
+cpl-own     -> cpl-base, cpl-ty, cpl-ir
+cpl-opt     -> cpl-base, cpl-ty, cpl-ir, cpl-prim
+cpl-interp  -> cpl-base, cpl-ty, cpl-ir, cpl-prim
+cpl-engine  -> cpl-base, cpl-ty, cpl-ir, cpl-prim
+cpl-cpp     -> cpl-base, cpl-ty, cpl-ir
+cpl-driver         -> every cpl-next-* crate, cpl-db, cpl-config, cpl-contract, cpl-diag
+cpl-facade       -> cpl-driver, cpl-contract, cpl-diag, cpl-json
+tools            -> cpl-facade, cpl-syntax, plain-data shared crates, other tools
                     (cpl-wasm -> cpl-cli is removed: shared CLI logic moves into a lib both use)
 ```
 
 Dev-dependencies: a layer crate may dev-depend on any crate of lower rank
-and on `cpl-next-testkit` (new, rank 11): fixtures that build a `Db` from
+and on `cpl-testkit` (new, rank 11): fixtures that build a `Db` from
 source text so a layer's unit test can get its real inputs. No layer crate
-dev-depends on `cpl-next` or anything above it.
+dev-depends on `cpl-dev` or anything above it.
 
 Notable consequences, each deliberate:
 
@@ -74,8 +74,8 @@ Notable consequences, each deliberate:
   node. They cannot lower, decide ownership, or emit code. Constant
   evaluation is a query in the driver that runs the ordinary pipeline
   (05, constants).
-- **No layer sees the database.** Only `cpl-next` depends on
-  `cpl-next-db`. A layer cannot read a query it did not declare in its
+- **No layer sees the database.** Only `cpl-dev` depends on
+  `cpl-db`. A layer cannot read a query it did not declare in its
   `*Inputs` trait; adding a dependency means changing a reviewed trait.
 - **Link, own, opt and the backends cannot see declarations.** What they
   need from declarations (impl choice for a concrete type, a fn's lend
@@ -87,7 +87,7 @@ Notable consequences, each deliberate:
   is missing an answer.
 - **Backends are siblings.** No backend can call another; their agreement
   is a test, not shared code. Shared operation meaning lives in
-  `cpl-next-ir::ops` and the intrinsic table.
+  `cpl-ir::ops` and the intrinsic table.
 
 ## Purity of layer crates (rule P1)
 
@@ -96,7 +96,7 @@ Every crate of rank 1–10 is a pure library:
 - No `std::fs`, `std::env`, `std::process`, `std::net`, `std::thread`,
   `std::time::{Instant, SystemTime}`, no `rand`, no `println!`/`eprintln!`/
   `dbg!`, no `static mut`, `thread_local!`, `OnceLock`/`LazyLock` holding
-  mutable state, no `Mutex` outside `cpl-next-db`.
+  mutable state, no `Mutex` outside `cpl-db`.
 - No `std::collections::HashMap`/`HashSet` in types that are part of an
   answer or whose iteration order reaches an answer: answers use `Vec`
   sorted by a stable key, `BTreeMap`, or `IndexMap` with insertion in a
@@ -116,10 +116,10 @@ in parallel test harnesses with identical results.
 - Each layer crate's `lib.rs` declares its public surface explicitly:
   the answer types, the `*Inputs` trait and the entry fns. Everything
   else is `pub(crate)`.
-- `cpl-next`'s `lib.rs` contains exactly `pub mod api;` plus private
-  modules. Tests that need internals live in `cpl-next/src/**/tests.rs`
+- `cpl-dev`'s `lib.rs` contains exactly `pub mod api;` plus private
+  modules. Tests that need internals live in `cpl-driver/src/**/tests.rs`
   (unit tests) or use `api`.
-- `cpl-facade` is the only crate that names `cpl_next::api`.
+- `cpl-facade` is the only crate that names `cpl_driver::api`.
 
 ## Size limits
 

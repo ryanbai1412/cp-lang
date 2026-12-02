@@ -66,7 +66,7 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        todo for a recurring class no built check covers (JSON lines)
   commit-msg FILE                      the commit-msg hook's check: a `fix` commit names its class
   req [--list]                         requirements and use cases: shape check and summary
-  run ARGS                             build cpl-next from this checkout, then run it on ARGS
+  run ARGS                             build cpl-driver from this checkout, then run it on ARGS
   dump FILE [--item GLOB] [--stage S]  each matching fn's IR after each stage, as JSON lines;
                                        --diff keeps only what each stage changed;
                                        --after-all adds each optimizer pass

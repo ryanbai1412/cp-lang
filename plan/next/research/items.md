@@ -9,14 +9,14 @@
 
 ## Today
 
-- Crate `cpl-next-decls`, 14.5k lines (crates/cpl-next-decls/src/lib.rs: "contract 2"). Largest files:
+- Crate `cpl-items`, 14.5k lines (crates/cpl-items/src/lib.rs: "contract 2"). Largest files:
   `decls.rs` 2,225, `decls/collect.rs` 1,700 (at the file cap), `tyconv.rs` 1,450, `impls.rs` 1,394,
   `synth.rs` 1,009 (desugared bodies), `forms.rs` 942, `views.rs` 843.
 - Contract: handbook/design/next/contracts/02-declarations.md. It names two queries owned only
   here: `lookup_member` and `solve`. Code: `Impls::lookup_member` (`decls/impls.rs:344`) and
   impl choice (`impls.rs:400 impl_choices`, `584 best`, `653 choose`, `664 holds`). The checker
-  still keeps its own member table read (`cpl-next-check/src/member.rs:32 member_of` over a
-  `HashMap<Sym, FnId>`) and its own bound solver (`cpl-next-check/src/oblige.rs:51 solve`),
+  still keeps its own member table read (`cpl-check/src/member.rs:32 member_of` over a
+  `HashMap<Sym, FnId>`) and its own bound solver (`cpl-check/src/oblige.rs:51 solve`),
   so "no consumer resolves a member by its own search" is not literally true.
 - `Decls` (`decls.rs:617`) is one wide struct with about 40 accessor methods
   (`operator_fn`, `literal_trait`, `domain_getter`, `iteration_walk`, `memo_word`, ...): a
@@ -29,22 +29,22 @@
   (`collect.rs:1047`). One slot per role means a user library cannot supply a second
   `Optional` or `print`; it can replace std's only if std's is absent.
 - **Std-name branching:** string literals naming std types appear once outside tests in all
-  compiler crates (`cpl-next-check`: 1; decls, own, lower, link, opt, cpp, engine, interp: 0).
+  compiler crates (`cpl-check`: 1; decls, own, lower, link, opt, cpp, engine, interp: 0).
 - **Ids and names:** `ItemNo` from an append-only interner; `Sym` = SipHash of the text
   (contract 02 "Ids", "Names"); no `Ord` on either; tested by renumbered seeding.
 - **Std groups:** contract 02 "Std groups" describes per-group building. Since commit
   632725464 (this session) production builds std in one pass; `StdGroupDecls`, `DbStd`,
   `prepare_by_groups`, `prepare_group` are now used only by tests
-  (`crates/cpl-next/src/tests/std_groups.rs`) and the compiler warns they are dead.
+  (`crates/cpl-driver/src/tests/std_groups.rs`) and the compiler warns they are dead.
 - Errors: per-item `ItemErrors` (`decls.rs:512`), reported only when a program reaches the item.
 
 ## Measured
 
-- `cpl-next --check` of `print(1)`: 0.79 s / 1.00 s wall, 234 MB RSS (two runs, release).
+- `cpl-driver --check` of `print(1)`: 0.79 s / 1.00 s wall, 234 MB RSS (two runs, release).
   Earlier profile this session: std declarations are most of it (3.0 s before the one-pass
   change, 1.4 s after, then 0.70 s). Target `front.check-latency` 150 ms.
 - Unit tests in decls: see the check note for the test-shape problem; equivalence and
-  renumbering tests exist in `crates/cpl-next/src/tests/`.
+  renumbering tests exist in `crates/cpl-driver/src/tests/`.
 
 ## Defects
 

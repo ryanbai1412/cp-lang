@@ -32,7 +32,7 @@ budget_s = 600
 reqs = []
 cmd = "cargo xtask cases --cxx"
 ci = "every_case_has_its_recorded_status"
-files = ["spec/conformance/**", "crates/cpl-next/tests/programs/**", "crates/cpl-cases/**"]
+files = ["spec/conformance/**", "crates/cpl-driver/tests/programs/**", "crates/cpl-cases/**"]
 
 [[suite]]
 id = "cpl-diag.tests"
@@ -44,13 +44,13 @@ cmd = "cargo nextest run -p cpl-diag"
 files = ["crates/cpl-diag/tests/*.rs"]
 
 [[suite]]
-id = "cpl-next.tests"
+id = "cpl-driver.tests"
 component = "driver"
 tier = "C"
 budget_s = 600
 reqs = []
-cmd = "cargo nextest run -p cpl-next"
-files = ["crates/cpl-next/tests/*.rs"]
+cmd = "cargo nextest run -p cpl-driver"
+files = ["crates/cpl-driver/tests/*.rs"]
 
 [[suite]]
 id = "cpl-cases-bin.tests"
@@ -62,22 +62,22 @@ cmd = "cargo nextest run -p cpl-cases-bin -E 'not binary_id(cpl-cases-bin::progr
 files = ["crates/cpl-cases-bin/tests/*.rs"]
 
 [[suite]]
-id = "cpl-next-interp.tests"
+id = "cpl-interp.tests"
 component = "interp"
 tier = "C"
 budget_s = 60
 reqs = []
-cmd = "cargo nextest run -p cpl-next-interp"
-files = ["crates/cpl-next-interp/tests/*.rs"]
+cmd = "cargo nextest run -p cpl-interp"
+files = ["crates/cpl-interp/tests/*.rs"]
 
 [[suite]]
-id = "cpl-next-syntax.tests"
+id = "cpl-syntax.tests"
 component = "syntax"
 tier = "C"
 budget_s = 60
 reqs = []
-cmd = "cargo nextest run -p cpl-next-syntax"
-files = ["crates/cpl-next-syntax/tests/*.rs"]
+cmd = "cargo nextest run -p cpl-syntax"
+files = ["crates/cpl-syntax/tests/*.rs"]
 
 [[suite]]
 id = "scripts.tests"

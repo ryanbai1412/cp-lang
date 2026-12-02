@@ -2,7 +2,7 @@
 
 Draft, 2026-11-30. Each idiom is labeled **accept** or **reject** from the requirements
 (step 1), not from today's spec. "Spec" is what chapter 5 says today; "impl" is what
-`cpl-next` on main did (measured once, before we moved to text only). The 306 cases in
+`cpl-dev` on main did (measured once, before we moved to text only). The 306 cases in
 `spec/conformance/core-05` are the second half of the corpus: they already carry labels.
 
 ## A. Must accept

@@ -1,6 +1,6 @@
 //! Check `std.clean`: std checks on the new pipeline with zero diagnostics, in every module.
 
-use cpl_next::facade::{Session, Snapshot, World};
+use cpl_driver::facade::{Session, Snapshot, World};
 use std::path::Path;
 
 #[test]

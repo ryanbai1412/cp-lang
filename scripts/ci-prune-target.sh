@@ -3,7 +3,7 @@
 # claims every unit in target/ is current at HEAD, but a job builds only some
 # profiles and feature sets. A unit of a crate changed since the restored base
 # that this job didn't rebuild is stale, and back-dated sources would make
-# cargo trust it next run (PR #13 and #16 built cpl-next-check against a
+# cargo trust it next run (PR #13 and #16 built cpl-check against a
 # pre-Interactor cpl-diag). Its fingerprint goes, so cargo rebuilds it.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"

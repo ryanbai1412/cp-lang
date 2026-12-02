@@ -191,7 +191,8 @@ mod tests {
 
     #[test]
     fn an_origin_matches_the_end_of_a_diagnostics_compiler_line() {
-        let out = "{\"code\":\"E0606\",\"origin\":\"crates/cpl-next-check/src/oblige.rs:42\"}\nnot json\n";
+        let out =
+            "{\"code\":\"E0606\",\"origin\":\"crates/cpl-check/src/oblige.rs:42\"}\nnot json\n";
         assert!(made_by(out, "oblige.rs:42"));
         assert!(!made_by(out, "oblige.rs:4"));
         assert!(!made_by("{\"code\":\"E1\"}", "oblige.rs:42"));

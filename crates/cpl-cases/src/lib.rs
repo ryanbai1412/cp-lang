@@ -13,7 +13,7 @@ pub mod header;
 pub mod health;
 pub mod ident;
 
-/// The crate whose binaries (`cpl-next`, `cpl-harness`) case runs drive and identify.
+/// The crate whose binaries (`cpl-dev`, `cpl-harness`) case runs drive and identify.
 pub const HARNESS: &str = "cpl-cases-bin";
 pub mod reduce;
 pub mod run;

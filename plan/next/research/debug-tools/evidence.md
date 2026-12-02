@@ -20,7 +20,7 @@ symptom.
 
 | # | Episode | Class | How it was found | Cost | What would have cut it |
 |---|---|---|---|---|---|
-| E1 | `cargo build -p cpl-next` left `target/debug/cpl-next` (package `cpl-cases-bin`) stale; a checker fix "did nothing" | A stale artifact | binary mtime, after ~10 probes | 15 min | binary refuses when stale (landed 1d1ff7029) |
+| E1 | `cargo build -p cpl-dev` left `target/debug/cpl-dev` (package `cpl-cases-bin`) stale; a checker fix "did nothing" | A stale artifact | binary mtime, after ~10 probes | 15 min | binary refuses when stale (landed 1d1ff7029) |
 | E2 | the case runner's oracle binary was stale; "11 better, 0 worse" was really 177 worse | A | rebuilt both, reran 2963 cases | ~25% of 1.5 h, plus wrong reports to Ryan | build identity checked by the runner (7ed2b1727) |
 | E3 | rebuilds silently left a stale binary (earlier day) | A | timestamps | unknown | same as E1 |
 | E4 | shared `CARGO_TARGET_DIR`: binary and std from another worktree | A | `strings` on the binary | unknown | identity names its checkout |
@@ -63,7 +63,7 @@ symptom.
 
 ## Commit history (scripted, 2026-12-01)
 
-Since the new pipeline began (2026-11-22): 2867 commits touch `crates/cpl-next*`,
+Since the new pipeline began (2026-11-22): 2867 commits touch `crates/cpl-driver*`,
 `crates/cpl-cases*`, `xtask`, `std`, `spec/core`; 202 have fix-like subjects; 74 of those touch
 compiler or tooling code (`core-fixes.tsv`). Over the whole repo,
 1269 of 15570 commits are fix-like (`fixes.tsv`, keyword-classified; 769 unclassified, so

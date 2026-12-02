@@ -9,17 +9,6 @@ const STEPS: [&str; 23] = [
     "p1.9", "p2.1", "p2.2", "p2.3", "p2.4", "p2.5", "p2.6", "p2.7", "p2.8", "p2.9", "p2.10",
     "p2.11",
 ];
-const OLD_CRATES: [&str; 9] = [
-    "cpl-syntax",
-    "cpl-check",
-    "cpl-ir",
-    "cpl-interp",
-    "cpl-codegen",
-    "cpl-prover",
-    "cpl-facade",
-    "cpl-contract",
-    "cpl-conform",
-];
 const STATUS: &str = "tests/status.tsv";
 const STATUS_HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
 /// The crates p1.4 takes out of the driver's manifest, dev-dependencies included.
@@ -33,18 +22,17 @@ const DRIVER_DROPS: [&str; 6] = [
 ];
 /// Where p1.5 puts each layer's context trait (db.md): only the driver implements them.
 const CONTEXTS: [(&str, &str); 3] = [
-    ("items", "crates/cpl-next-decls/src/decls/collect/merge.rs"),
-    ("check", "crates/cpl-next-check/src/lib.rs"),
-    ("own", "crates/cpl-next-own/src/inputs.rs"),
+    ("items", "crates/cpl-items/src/decls/collect/merge.rs"),
+    ("check", "crates/cpl-check/src/lib.rs"),
+    ("own", "crates/cpl-own/src/inputs.rs"),
 ];
-/// The searches p1.5 moves from the checker into `cpl-next-decls::solve` (items.md).
+/// The searches p1.5 moves from the checker into `cpl-items::solve` (items.md).
 const MOVED_SEARCHES: [&str; 4] = [
     "fn ret_cycles",
     "fn head_impl",
     "fn result_sccs",
     "fn blanket_holds",
 ];
-const PORTED_TOOLS: [&str; 6] = ["cli", "contest", "doc", "stress", "lsp", "lint"];
 
 pub fn main(root: &Path, args: &[String]) -> bool {
     let steps: Vec<&str> = match args.first().map(String::as_str) {
@@ -78,8 +66,8 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             out.extend(key_set(root));
             out.extend(agreement(root));
             for old in [
-                "crates/cpl-next/tests/passing.txt",
-                "crates/cpl-next/tests/wrong.tsv",
+                "crates/cpl-driver/tests/passing.txt",
+                "crates/cpl-driver/tests/wrong.tsv",
             ] {
                 if root.join(old).exists() {
                     out.push(format!("{old}: an old list still exists"));
@@ -112,15 +100,17 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             }
         }
         "p1.4" => {
-            let manifest = read(&root.join("crates/cpl-next/Cargo.toml"));
+            let manifest = read(&root.join("crates/cpl-driver/Cargo.toml"));
             for dep in DRIVER_DROPS {
                 if manifest.contains(&format!("{dep}.workspace")) {
-                    out.push(format!("cpl-next still depends on {dep}"));
+                    out.push(format!("cpl-driver still depends on {dep}"));
                 }
             }
             for bin in ["src/main.rs", "src/bin"] {
-                if root.join("crates/cpl-next").join(bin).exists() {
-                    out.push(format!("crates/cpl-next/{bin}: the driver holds a binary"));
+                if root.join("crates/cpl-driver").join(bin).exists() {
+                    out.push(format!(
+                        "crates/cpl-driver/{bin}: the driver holds a binary"
+                    ));
                 }
             }
         }
@@ -149,33 +139,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         }
         "p1.7" => out.extend(crate::coverage::ownership_rules(root)),
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
-        "p2.7" => {
-            if read(&root.join("crates/cpl-fmt/Cargo.toml")).contains("cpl-syntax") {
-                out.push("cpl-fmt still depends on cpl-syntax".into());
-            }
-            for tool in PORTED_TOOLS {
-                let src = root.join(format!("crates/cpl-{tool}"));
-                let uses: usize = (files(&src, "rs").iter())
-                    .map(|f| {
-                        let t = read(f);
-                        t.matches("cpl_syntax::").count() + t.matches("today::").count()
-                    })
-                    .sum();
-                if uses > 0 {
-                    out.push(format!(
-                        "cpl-{tool}: {uses} uses of the old AST or `today::`"
-                    ));
-                }
-            }
-        }
-        "p2.9" => {
-            out.extend(crate::links::phase_unproven(root, 2));
-            for name in OLD_CRATES {
-                if root.join("crates").join(name).exists() {
-                    out.push(format!("crates/{name} still exists"));
-                }
-            }
-        }
+        "p2.9" => out.extend(crate::links::phase_unproven(root, 2)),
         // Their checks.toml rows are the whole exit.
         "p1.9" | "p2.10" | "p2.11" => {}
         _ if STEPS.contains(&step) => out.push(format!("no automated check yet: see {MIGRATION}")),
@@ -184,7 +148,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
     out
 }
 
-/// The verifier's stages, as a fault's message names them (cpl-next-ir's `verify::Stage`).
+/// The verifier's stages, as a fault's message names them (cpl-ir's `verify::Stage`).
 const IR_STAGES: [&str; 5] = ["Generic", "Instances", "Raw", "Canonical", "Optimized"];
 
 /// p1.5a's named rows: view coercion (R07.4.17, R07.5.11), the derived laws and `laws_hold`.
@@ -223,32 +187,24 @@ fn rows_unpassed(root: &Path, cases: &[&str]) -> Vec<String> {
     out
 }
 
-/// The cases on disk (`spec/conformance/**.cp`, cpl-next's `tests/programs/*.cp`) against the
+/// The cases on disk (`spec/conformance/**.cp`, cpl-driver's `tests/programs/*.cp`) against the
 /// cases `tests/status.tsv` has rows for: the two sets are equal, and the file is long format.
 /// p1.5: one primitive table, a context trait per layer, the searches in items.
 fn crate_shape(root: &Path) -> Vec<String> {
     let mut out = Vec::new();
     if root.join("crates/cpl-prim").exists() {
-        out.push("crates/cpl-prim still exists (merged into cpl-next-ops and cpl-next-ty)".into());
-    }
-    for dir in crate::ws::listed(&root.join("crates")) {
-        let name = (dir.file_name()).map_or(String::new(), |n| n.to_string_lossy().into_owned());
-        if name.starts_with("cpl-next") && read(&dir.join("Cargo.toml")).contains("cpl-rt.") {
-            out.push(format!(
-                "{name} depends on cpl-rt, the old pipeline's frozen copy"
-            ));
-        }
+        out.push("crates/cpl-prim still exists (merged into cpl-ops and cpl-ty)".into());
     }
     for (layer, file) in CONTEXTS {
         if !read(&root.join(file)).contains("pub trait Cx") {
             out.push(format!("{file}: no `{layer}::Cx` context trait"));
         }
     }
-    for f in files(&root.join("crates/cpl-next-check/src"), "rs") {
+    for f in files(&root.join("crates/cpl-check/src"), "rs") {
         let text = read(&f);
         for search in MOVED_SEARCHES.iter().filter(|s| text.contains(**s)) {
             out.push(format!(
-                "{}: `{search}` belongs in cpl-next-decls::solve",
+                "{}: `{search}` belongs in cpl-items::solve",
                 rel(root, &f)
             ));
         }
@@ -267,7 +223,7 @@ fn key_set(root: &Path) -> Vec<String> {
         .filter_map(|l| l.split('\t').next())
         .collect();
     let conf = root.join("spec/conformance");
-    let own = root.join("crates/cpl-next/tests/programs");
+    let own = root.join("crates/cpl-driver/tests/programs");
     let disk: std::collections::BTreeSet<String> = (files(&conf, "cp").iter())
         .map(|p| rel(&conf, p))
         .chain((files(&own, "cp").iter()).map(|p| format!("next/{}", rel(&own, p))))
@@ -429,7 +385,7 @@ mod tests {
     #[test]
     fn a_search_left_in_the_checker_holds_p1_5_open() {
         let root = std::env::temp_dir().join(format!("xtask-p15-{}", std::process::id()));
-        let src = root.join("crates/cpl-next-check/src");
+        let src = root.join("crates/cpl-check/src");
         std::fs::create_dir_all(&src).unwrap();
         crate::artifact::write(src.join("oblige.rs"), "fn head_impl() {}").unwrap();
         let open = super::crate_shape(&root);

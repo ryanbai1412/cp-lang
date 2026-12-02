@@ -9,20 +9,20 @@
 //!
 //! Each case's verdict is a row of `tests/status.tsv` at the repository root
 //! (`cpl_cases::status`): a run prints only the rows that changed, writes better ones back,
-//! and fails on a worse one. What it found is written to `target/cpl-next/`.
+//! and fails on a worse one. What it found is written to `target/cpl-driver/`.
 //!
 //! The runner itself is `cpl_cases::run`; these tests drive it and pin its behaviour.
 
 use cpl_cases::run::{self, cfg, cxx, parallel, *};
 use cpl_cases::shard::{in_shard, shard_spec};
 use cpl_cases::{header_values, parse_header, status, Expect};
-use cpl_next::facade::{Session, Snapshot, Verdict, World};
+use cpl_driver::facade::{Session, Snapshot, Verdict, World};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-// The allocator cpl-next ships with: the in-process checks run on it as the binaries do.
+// The allocator cpl-driver ships with: the in-process checks run on it as the binaries do.
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
@@ -42,7 +42,7 @@ fn setup() {
     });
 }
 
-/// Every case by id: the conformance suite's and cpl-next's own, sorted.
+/// Every case by id: the conformance suite's and cpl-driver's own, sorted.
 fn all_cases() -> Vec<(String, PathBuf)> {
     run::all_cases(&cfg().root)
 }
@@ -231,7 +231,7 @@ fn a_misplaced_case_is_one_row_named_by_id_and_kind() {
 const GUARDED_SUITES: [&str; 3] = ["core-05/", "core-06/", "std-seq/"];
 
 /// The ids of `tests/old-parser-accepts.txt`: ruled forms (decision 13) the old parser still
-/// accepts on main, so cpl-next on main accepts them too until slice 2 parses with its own.
+/// accepts on main, so cpl-driver on main accepts them too until slice 2 parses with its own.
 fn old_parser_accepts(here: &Path) -> std::collections::BTreeSet<String> {
     let root = here.parent().and_then(Path::parent).unwrap();
     let text =
@@ -244,7 +244,7 @@ fn old_parser_accepts(here: &Path) -> std::collections::BTreeSet<String> {
 }
 
 /// The commit tier's wrong-accept guard: every `// expect: E…` case of [`GUARDED_SUITES`] that
-/// passing.txt lists, bar the old parser's ruled accepts, is checked by cpl-next's checker alone,
+/// passing.txt lists, bar the old parser's ruled accepts, is checked by cpl-driver's checker alone,
 /// nothing run, and none may be accepted. A wrong error is the full run's to judge, as is a case
 /// the lists already hold as wrong.
 #[test]
@@ -298,7 +298,7 @@ fn guarded_rejections_stay_rejected() {
     accepted.sort();
     assert!(
         accepted.is_empty(),
-        "cpl-next now accepts {} case(s) that expect an error, of {} guarded: {}",
+        "cpl-driver now accepts {} case(s) that expect an error, of {} guarded: {}",
         accepted.len(),
         cases.len(),
         accepted.join(", ")
@@ -549,7 +549,7 @@ fn fast_ops_agree_with_their_bodies() {
         "@fast fns no input reaches: {uncovered:?}"
     );
     assert!(!fns.is_empty(), "std has no @fast fn: the scan is broken");
-    let dir = here.join("../../target/cpl-next/scratch/fast-ops");
+    let dir = here.join("../../target/cpl-driver/scratch/fast-ops");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("fast.cp");
     std::fs::write(&path, fast_program(&fns)).unwrap();
@@ -600,7 +600,7 @@ fn a_named_lint_is_a_lint() {
 fn a_case_judge_comes_from_its_own_cp_toml() {
     setup();
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let dir = here.join("../../target/cpl-next/scratch/judge-of-a-case");
+    let dir = here.join("../../target/cpl-driver/scratch/judge-of-a-case");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let case = dir.join("case.cp");
@@ -621,7 +621,7 @@ fn a_case_judge_comes_from_its_own_cp_toml() {
 fn a_trap_names_its_line_without_trace() {
     setup();
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let dir = here.join("../../target/cpl-next/scratch/trap-lines");
+    let dir = here.join("../../target/cpl-driver/scratch/trap-lines");
     std::fs::create_dir_all(&dir).unwrap();
     let bodies = [
         (
@@ -658,7 +658,7 @@ fn a_trap_names_its_line_without_trace() {
 fn a_traced_cpp_run_writes_its_whole_trace() {
     setup();
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let dir = here.join("../../target/cpl-next/scratch/trace-flush");
+    let dir = here.join("../../target/cpl-driver/scratch/trace-flush");
     std::fs::create_dir_all(&dir).unwrap();
     let ends = [("exits", "0"), ("traps", "10 / n")];
     for (name, end) in ends {
@@ -738,7 +738,7 @@ fn the_smoke_sample_gives_cpp_gxx_accepts() {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .collect();
     let cases: BTreeMap<String, PathBuf> = all_cases().into_iter().collect();
-    let dir = here.join("../../target/cpl-next/scratch/smoke");
+    let dir = here.join("../../target/cpl-driver/scratch/smoke");
     std::fs::create_dir_all(&dir).unwrap();
     let bad = parallel::parallel(&ids, |id| {
         let path = cases
@@ -897,7 +897,7 @@ fn fast_program(fns: &[FastFn]) -> String {
     p
 }
 
-/// Each *(next)* code of spec/diagnostics.md, which only cpl-next emits, has a registry trigger
+/// Each *(next)* code of spec/diagnostics.md, which only cpl-driver emits, has a registry trigger
 /// that reports exactly it here and a fix that clears it; cpl-cli's catalogue test holds old
 /// cpl's codes to the same.
 #[test]
@@ -912,7 +912,7 @@ fn next_codes_have_an_exact_trigger_and_a_clean_fix() {
         })
         .collect();
     assert!(!codes.is_empty(), "no *(next)* code: the scan is broken");
-    let dir = here.join("../../target/cpl-next/scratch/next-codes");
+    let dir = here.join("../../target/cpl-driver/scratch/next-codes");
     std::fs::create_dir_all(&dir).unwrap();
     let reported = |name: &str, src: &str, input: &str| -> Vec<String> {
         let path = dir.join(format!("{name}.cp"));

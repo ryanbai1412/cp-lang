@@ -1,15 +1,15 @@
-//! A `cpl-next` needs no checkout: it reads the std it carries wherever it runs, even inside
+//! A `cpl-dev` needs no checkout: it reads the std it carries wherever it runs, even inside
 //! another checkout with its own `std/`, and a std directory only when `--std` names one.
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const BIN: &str = env!("CARGO_BIN_EXE_cpl-next");
+const BIN: &str = env!("CARGO_BIN_EXE_cpl-dev");
 
 /// A directory looking like another cp-lang checkout, whose `std/` holds only `probe`.
 fn elsewhere(tag: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!("cpl-next-std-{tag}-{}", std::process::id()));
-    let marker = root.join("crates/cpl-next-decls/src/modules.rs");
+    let marker = root.join("crates/cpl-items/src/modules.rs");
     std::fs::create_dir_all(marker.parent().unwrap()).unwrap();
     std::fs::write(&marker, "").unwrap();
     std::fs::create_dir_all(root.join("std")).unwrap();

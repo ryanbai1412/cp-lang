@@ -23,15 +23,15 @@
   | cpl-wasm | 2,659 | 24 | 0 | 0 |
   | cpl-fmt | 3,806 | 0 | 0 (new syntax only) | 0 |
 
-- **New facade** `crates/cpl-next/src/facade.rs` (631 lines): `Snapshot` (immutable, `with_file`,
+- **New facade** `crates/cpl-driver/src/facade.rs` (631 lines): `Snapshot` (immutable, `with_file`,
   `with_std_dir`, `with_judge`, `with_checks`, `traced`), `Session` (`program`, `ir`,
   `diagnostics(upto: Layer)`, `units`, `hover`, `type_at`, `types_in`, `complete`, `definition`,
   `std_unchecked`, `verdict`), `Program` (`run`, `run_on`, `streamed`, `cpp`, `emitted`,
-  `proved`, `error_typed`). Exposes internal types (`cpl_next_ir::run::RunInput`,
+  `proved`, `error_typed`). Exposes internal types (`cpl_ir::run::RunInput`,
   `cpl_diag::Span`, `ir::Proved`) in its signatures.
 - Missing compared with what tools use: references, rename, signature help, inlay hints, code
   actions/fixes, semantic tokens, explain/cost, input model for stress, trace replay, lint facts,
-  doc items. (Earlier count this session: 13 of 36 facade names tools use exist in cpl-next.)
+  doc items. (Earlier count this session: 13 of 36 facade names tools use exist in cpl-driver.)
 - JSON: `cpl-json` is a zero-dependency RFC 8259 value/parser/deterministic writer; no schema
   file or schema test exists (`grep schema` finds none).
 
@@ -55,7 +55,7 @@
 
 1. API types: own plain data types (spans as file+offsets, types as rendered text + ids) so
    tools and wasm never see compiler crates.
-2. Syntax for tools: lint and fmt need trees. Expose `cpl-next-syntax` as an allowed tool
+2. Syntax for tools: lint and fmt need trees. Expose `cpl-syntax` as an allowed tool
    dependency (it is pure and stable) or wrap it.
 3. One JSON schema for diagnostics, hover, run results, generated from API types and
    snapshot-tested.

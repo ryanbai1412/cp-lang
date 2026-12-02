@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Runs every corpus case through cpl-next; prints expect vs got.
-bin=${CPL_NEXT:-target/debug/cpl-next}
+# Runs every corpus case through cpl-driver; prints expect vs got.
+bin=${CPL_NEXT:-target/debug/cpl-dev}
 for f in research/ownership-redesign/corpus/*.cp; do
   exp=$(sed -n 's#^// expect: ##p' "$f" | head -1)
   out=$(timeout 30 "$bin" "$f" 2>&1 | head -3)

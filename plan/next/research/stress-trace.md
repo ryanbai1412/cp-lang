@@ -12,7 +12,7 @@
   1,244, `judge.rs` 1,107, `spec.rs` 1,076, `cli.rs` 1,021, `spec/syntax.rs` 929. Uses
   `cpl_syntax::` 56 times and 32 `cpl_facade::` names: its input model is derived from the old
   AST, not from checker types.
-- Trace: `cpl-next/src/trace.rs` 139 lines in the new driver; the CLI's trace, live view and
+- Trace: `cpl-driver/src/trace.rs` 139 lines in the new driver; the CLI's trace, live view and
   DAP debugger (`cpl-cli/src/trace.rs`, `live.rs`, `dap.rs` 1,359) run on the old pipeline.
 - Spec: spec/tools/stress.md 25 lines, spec/tools/trace-debug.md 46 lines: thin compared with
   the code.
@@ -26,7 +26,7 @@
 1. Input model lives in stress over old syntax instead of in the checker (check note,
    `debug.input-model`).
 2. Trace/replay/DAP are old-pipeline only; the new engine emits events
-   (`crates/cpl-next/src/tests/events.rs`) but nothing consumes them in tools.
+   (`crates/cpl-driver/src/tests/events.rs`) but nothing consumes them in tools.
 3. Spec is far thinner than behaviour; tests are the real spec.
 
 ## Questions for design

@@ -1,5 +1,5 @@
 //! `cargo xtask work [--fix] [--time]`: the reference files' deterministic work (check
-//! counter.check-work): each one's query keys and emitted C++ bytes, from `cpl-next FILE
+//! counter.check-work): each one's query keys and emitted C++ bytes, from `cpl-dev FILE
 //! --work`, as `work.REF.keys` and `work.REF.cpp-bytes` rows of `tests/metrics.toml`, which
 //! may only fall, with its instance counts (counter.instances) as `work.REF.insts`, `.widest`
 //! and `.fns`. Keys, not query runs: how many rounds a cycle takes to settle varies with
@@ -20,18 +20,18 @@ const RUNS: usize = 5;
 pub fn main(root: &Path, args: &[String]) -> bool {
     let has = |f: &str| args.iter().any(|a| a == f);
     let release = has("--time");
-    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"];
+    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"];
     if release {
         build.push("--release");
     }
     if !crate::run(root, "cargo", &build) {
-        eprintln!("work: cpl-next did not build");
+        eprintln!("work: cpl-driver did not build");
         return false;
     }
     let bin = root.join(if release {
-        "target/release/cpl-next"
+        "target/release/cpl-dev"
     } else {
-        "target/debug/cpl-next"
+        "target/debug/cpl-dev"
     });
     let bin = bin.to_string_lossy().into_owned();
     let out = match release {
@@ -49,7 +49,7 @@ fn measure(root: &Path, bin: &str) -> Result<Metrics, String> {
     let mut m = Metrics::new();
     for (name, file) in REFERENCES {
         let text = crate::output(root, bin, &[file, "--work"])
-            .ok_or_else(|| format!("{file}: `cpl-next --work` failed"))?;
+            .ok_or_else(|| format!("{file}: `cpl-driver --work` failed"))?;
         for line in text.lines() {
             let Some((k, v)) = line.split_once('\t') else {
                 continue;

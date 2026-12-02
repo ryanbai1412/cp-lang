@@ -16,8 +16,8 @@ S < 2 h, M about half a day, L a day or more.
 | items, check | refactor in place | 38k lines that mostly survive; conformance verdicts are the gate |
 | own | refactor in place | two one-commit branches plus a written fix; gate is `case.ownership-rules` |
 | ir | refactor in place | add stage types and verifiers; verifier runs on every case |
-| driver (cpl-next) | refactor in place | remove upward edges and tool code |
-| api (cpl-facade) | rewrite beside, swap per tool | old facade re-exports old internals; new one starts from cpl-next/facade.rs |
+| driver (cpl-driver) | refactor in place | remove upward edges and tool code |
+| api (cpl-facade) | rewrite beside, swap per tool | old facade re-exports old internals; new one starts from cpl-driver/facade.rs |
 | cli, lsp, contest, lint, stress, doc, wasm | re-plumb in place, one tool at a time | their tests are the gate; internals redesign is phase 4 |
 | old pipeline | delete | after every tool's gate passes |
 
@@ -36,14 +36,14 @@ before the api, renames only at deletion.
 | p1.2 cases | `cases` crate: one case format, one runner through the driver, long-format status, `xtask cases --changed`; interp vs engine agreement on every case; cli's `cpl-conform` edge moves to cases | p1.1 | L | `case.conformance`: same key set and count, no verdict worse; `case.agree`; one-prefix loop < 30 s |
 | p1.3 guardrails | per-commit ratchets; `tests/debt.toml` (rows carry `opened`, `step`, `renewals` <= 2; a row tied to a step expires at that step's exit); `xtask step start/exit` writing `steps.tsv`; `xtask gap`; arch contracts, purity, std-name ban, wildcard allowlist, suite/req/exit links; AGENTS.md rules cite checks; new hook replaces `guard.py`; delete `ci_unstick.py`, `retry.*`; `ci.yml` < 10 min, one `nightly.yml` that opens debt rows | p1.2 | L | every p1.3 row in checks.toml built; hook < 10 s |
 | p1.3b measuring sticks | cold-check bench, check work counter, corpus front-end bench, emitted-bytes and engine-op counters: before any refactor they watch | p1.3 | M | `bench.check-cold`, `counter.check-work`, `bench.corpus-front` built and recorded |
-| p1.4 driver | cpl-next drops facade, conform, judge, contract, env, wait edges; its CLI, oracle bin and lists move to cases or go | p1.3b | M | `arch.contracts` |
+| p1.4 driver | cpl-driver drops facade, conform, judge, contract, env, wait edges; its CLI, oracle bin and lists move to cases or go | p1.3b | M | `arch.contracts` |
 | p1.5 crate shape | merge ops/prim/rt; `items::Cx`, `check::Cx`, `own::Cx`; unify/solve move to items; `result_type(scc)`. Names stay `cpl-next-*` (renamed at p2.9) | p1.4 | L | `arch.contracts`; status and counters no worse |
 | p1.5a checker progress | view coercion (`Coercion::View`, ownership.md 3c) and the remaining std diagnostics | p1.5 | M | `std.clean`; the named view-coercion rows pass |
 | p1.6 IR stages | `Func<S>` stage types, verifier after every pass, `forms.toml` with sync check, instance counters | p1.5 | M | `ir.seeded-invalid`; verifier passes on every case; `counter.instances`; forms sync |
 | p1.7 ownership | ownership v2 (decision 763) in six steps, `plan/next/research/ownership-v2/p17-plan.md`: signatures, lent type-argument marks, body rules, std, lower, gate; `own::check` the only error path | p1.6 | L | `case.ownership-rules`; generated rule x kind x context grid; callee-edit test; corpus `own` rows no worse per (case, stage, config) |
 | p1.7a backend session | `Backend::start -> Session` (run, step, snapshot/restore, cancel, call) over interp and engine | p1.6 | M | `case.session-agree` |
 | p1.8 other phase-1 checks | diag metrics, debug/release, input model, user impls, library parity, C++ speed bench | p1.3 | L | every remaining phase-1 row built |
-| p1.9 parallel front end | `cpl-next-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
+| p1.9 parallel front end | `cpl-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
 | p2.1 api | api core + api-edit, api-run (on sessions), api-doc; one JSON schema; one edit engine; edit counter | p1.5, p1.7a | L | `test.json-schema`; `counter.edit-work`; tool-to-old-crate edge count printed, falling from here on |
 | p2.2 editor gates | corpus completion replay, hover-types, broken files, cursor cases; bar measured on the old pipeline over files both pipelines accept, that subset ratcheted upward | p1.2 | M | the four checks built; bars recorded |
 | p2.3 cli, contest | re-plumb onto api; `judges.toml` replaces hard-coded judges in the same change; drop `migrate`; absorb wait, env | p2.1 | L | `test.cli-commands`, `test.layout`, `case.no-cxx`, `case.multitest-interactive` |

@@ -109,7 +109,7 @@ algorithm uses a CFG derived on the fly from the structured IR; the IR itself st
 
 ## 9. Differences from prior designs and code
 
-Compared after drafting with contracts 04–06, `representation.md` and `crates/cpl-next-ir`
+Compared after drafting with contracts 04–06, `representation.md` and `crates/cpl-ir`
 (verifiers exist and are kept, research/ir.md).
 
 | Prior | This draft before comparison | Decision |

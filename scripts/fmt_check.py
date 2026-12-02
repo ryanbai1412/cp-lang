@@ -13,7 +13,7 @@ tree, then checks:
    standard output and diagnostic codes on its first sample input (the
    `// input:` header, `<stem>.in`, `<stem>.tests/*.in` or `tests/*.in`
    beside it), or on empty input. A `std/` module or an `engines: next` case
-   is cpl-next's to judge, against the tree's own std: the frozen `cpl` reads
+   is cpl-driver's to judge, against the tree's own std: the frozen `cpl` reads
    std as it was pinned, so its verdict on today's std says nothing.
 
 A file the lexer rejects is reported by `cpl fmt` and left alone, so it
@@ -37,7 +37,7 @@ import threading
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CODE = re.compile(r"\b[ERLW]\d{4}\b")
 RUN_TIMEOUT = 20
-# One cpl-next run checks all of std (`std_diagnostics`).
+# One cpl-driver run checks all of std (`std_diagnostics`).
 STD_TIMEOUT = 300
 
 
@@ -107,7 +107,7 @@ NEXT_CASE = re.compile(r"^// engines: next\b", re.M)
 
 
 def next_owns(path, original):
-    """Whether cpl-next, not the frozen `cpl`, judges `path` (see the module doc)."""
+    """Whether cpl-driver, not the frozen `cpl`, judges `path` (see the module doc)."""
     return path.startswith("std/") or bool(NEXT_CASE.search(original))
 
 
@@ -115,32 +115,32 @@ _STD_LOCK = threading.Lock()
 _STD_RUNS = {}
 
 
-def std_diagnostics(cpl_next, cwd):
-    """Every std module's diagnostics in `cwd`'s own `std/`, from one cpl-next run per tree: std is
+def std_diagnostics(cpl_driver, cwd):
+    """Every std module's diagnostics in `cwd`'s own `std/`, from one cpl-driver run per tree: std is
     checked whole either way, so a run per module would repeat it for each changed file."""
     with _STD_LOCK:
-        if (cpl_next, cwd) not in _STD_RUNS:
+        if (cpl_driver, cwd) not in _STD_RUNS:
             try:
-                p = subprocess.run([cpl_next, "--std-modules", "std", "--std", "std"], cwd=cwd,
+                p = subprocess.run([cpl_driver, "--std-modules", "std", "--std", "std"], cwd=cwd,
                                    capture_output=True, timeout=STD_TIMEOUT)
-                _STD_RUNS[cpl_next, cwd] = p.returncode, p.stdout.decode(errors="replace").splitlines()
+                _STD_RUNS[cpl_driver, cwd] = p.returncode, p.stdout.decode(errors="replace").splitlines()
             except subprocess.TimeoutExpired:
-                _STD_RUNS[cpl_next, cwd] = None  # timeout fails: compare reports a None
-        return _STD_RUNS[cpl_next, cwd]
+                _STD_RUNS[cpl_driver, cwd] = None  # timeout fails: compare reports a None
+        return _STD_RUNS[cpl_driver, cwd]
 
 
-def run_next(cpl_next, cwd, path, stdin=b"", check=True):
-    """`run`'s answer from cpl-next, reading std from `cwd`'s own `std/`."""
+def run_next(cpl_driver, cwd, path, stdin=b"", check=True):
+    """`run`'s answer from cpl-driver, reading std from `cwd`'s own `std/`."""
     if path.startswith("std/"):
         module = "std." + path.removeprefix("std/").removesuffix(".cp").replace("/", ".")
-        got = std_diagnostics(cpl_next, cwd)
+        got = std_diagnostics(cpl_driver, cwd)
         if got is None:
             return None
         out = [line for line in got[1] if line.startswith(module + ": ")]
         return got[0], b"", sorted(CODE.findall("\n".join(out)))
     argv = [path, "--std", "std"] + ["--check"] * check
     try:
-        p = subprocess.run([cpl_next] + argv, cwd=cwd, input=stdin, capture_output=True, timeout=RUN_TIMEOUT)
+        p = subprocess.run([cpl_driver] + argv, cwd=cwd, input=stdin, capture_output=True, timeout=RUN_TIMEOUT)
     except subprocess.TimeoutExpired:
         return None  # timeout fails: compare reports a None
     err = p.stderr.decode(errors="replace") + p.stdout.decode(errors="replace") * check
@@ -149,9 +149,9 @@ def run_next(cpl_next, cwd, path, stdin=b"", check=True):
 
 def compare(cpl, scratch, path, original, base=ROOT):
     if next_owns(path, original):
-        cpl_next = os.path.join(os.path.dirname(cpl), "cpl-next")
-        check = lambda cwd: run_next(cpl_next, cwd, path)
-        execute = lambda cwd, stdin: run_next(cpl_next, cwd, path, stdin, check=False)
+        cpl_driver = os.path.join(os.path.dirname(cpl), "cpl-driver")
+        check = lambda cwd: run_next(cpl_driver, cwd, path)
+        execute = lambda cwd, stdin: run_next(cpl_driver, cwd, path, stdin, check=False)
     else:
         check = lambda cwd: run(cpl, cwd, ["check", path])
         execute = lambda cwd, stdin: run(cpl, cwd, ["run", path], stdin)

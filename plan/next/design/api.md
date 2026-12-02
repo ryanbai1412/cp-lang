@@ -229,7 +229,7 @@ Plain data, `Clone + Eq + Debug + ToJson + FromJson`:
 ## 10. Differences from prior designs and code
 
 Compared after drafting with `handbook/design/next/contracts/09-facade.md` (contract 9), the old
-`cpl-facade` and `crates/cpl-next/src/facade.rs`.
+`cpl-facade` and `crates/cpl-driver/src/facade.rs`.
 
 | Prior | This draft before comparison | Decision |
 |---|---|---|

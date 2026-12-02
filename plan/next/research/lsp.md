@@ -37,7 +37,7 @@
 
 ## Defects
 
-1. Every editor test runs on the old pipeline; none exercises cpl-next.
+1. Every editor test runs on the old pipeline; none exercises cpl-driver.
 2. Property tests use only the 100 hill-climb ports, not the 1,570-file corpus or conformance.
 3. Wall-clock assertions in tests.
 4. Missing api surface for references, rename, signature help, inlay hints, quick fixes,

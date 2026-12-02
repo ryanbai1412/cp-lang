@@ -1,0 +1,13 @@
+[package]
+name = "cpl-cpp"
+description = "The new pipeline's C++ emitter: the optimized instance IR to one C++ file (contract 7). Reachable from cpl-driver only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-ir.workspace = true
+
+[dev-dependencies]
+cpl-ty.workspace = true
+cpl-env.workspace = true

@@ -7,14 +7,14 @@ Status: findings plus a proposal for phase 2 order, 2026-11-30.
 **Every user-facing tool runs on the old pipeline.** `cpl-cli`, `cpl-lsp`, `cpl-lint`,
 `cpl-stress`, `cpl-wasm`, `cpl-contest`, `cpl-doc` and `cpl-conform` all depend on
 `cpl-facade`, which depends on `cpl-check`, `cpl-ir`, `cpl-codegen` and `cpl-interp`. The new
-pipeline (`cpl-next*`) is reached only through its own binary and tests. The LSP reads
-`cpl-next-syntax` in three places (cost, outline, completion), nothing deeper.
+pipeline (`cpl-driver*`) is reached only through its own binary and tests. The LSP reads
+`cpl-syntax` in three places (cost, outline, completion), nothing deeper.
 
 | | Crates | Lines |
 |---|---|---|
 | Old compiler | `cpl-ir` 55.9k, `cpl-codegen` 55.2k, `cpl-check` 47.3k, `cpl-interp` 46.0k, `cpl-syntax` 16.5k, `cpl-facade` 2.8k | ~224k |
 | Tools on it | `cpl-cli` 44.6k, `cpl-lint` 23.8k, `cpl-stress` 18.4k, `cpl-lsp` 18.3k, others | ~120k |
-| New compiler | `cpl-next*`, 16 crates | ~92k |
+| New compiler | `cpl-driver*`, 16 crates | ~92k |
 
 ## What that costs
 
@@ -26,7 +26,7 @@ pipeline (`cpl-next*`) is reached only through its own binary and tests. The LSP
 
 ## Proposal: port the tools in order of what users touch
 
-1. **`cpl-api`**, built from today's `cpl-next` driver and `facade.rs` (doc 07 of the v2 design).
+1. **`cpl-api`**, built from today's `cpl-dev` driver and `facade.rs` (doc 07 of the v2 design).
 2. **CLI run/build/test on `cpl-api`**, behind a flag, then the default once its parity suite is
    green (the conformance lists, plus the judge-style runs).
 3. **LSP on `cpl-api`**, with the tool suites (hover everywhere, `.` completion, goto, prefixes,

@@ -1,5 +1,5 @@
 //! `cargo xtask bench-loop`: the warm agent loop's three timings (check bench.loop), appended to
-//! `plan/next/loop.tsv`: a one-line edit to a compiler stage then a `cpl-next` rebuild (< 20 s),
+//! `plan/next/loop.tsv`: a one-line edit to a compiler stage then a `cpl-dev` rebuild (< 20 s),
 //! the same edit then that crate's tests (< 60 s), and the commit hook (< 10 s). Run it warm,
 //! after one build; it restores the edited file whatever happens. The edit adds a public
 //! item, so every crate downstream of the stage rebuilds, as after a real change.
@@ -8,7 +8,7 @@ use std::time::Instant;
 
 pub const TREND: &str = "plan/next/loop.tsv";
 const HEADER: &str = "commit\trebuild_s\tcrate_loop_s\thook_s";
-const EDITED: &str = "crates/cpl-next-check/src/lib.rs";
+const EDITED: &str = "crates/cpl-check/src/lib.rs";
 const BUDGETS: [(&str, f64); 3] = [("rebuild", 20.0), ("crate loop", 60.0), ("hook", 10.0)];
 
 /// Seconds `cmd args` took, or `None` when it failed.
@@ -30,13 +30,13 @@ fn measure(root: &Path, original: &str) -> Option<[f64; 3]> {
     let rebuild = timed(
         root,
         "cargo",
-        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"],
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"],
     )?;
     edit(2)?;
     let crate_loop = timed(
         root,
         "cargo",
-        &["nextest", "run", "--cargo-quiet", "-p", "cpl-next-check"],
+        &["nextest", "run", "--cargo-quiet", "-p", "cpl-check"],
     )?;
     crate::artifact::write(&path, original).ok()?;
     let hook = timed(root, ".githooks/pre-commit", &[])?;
@@ -52,7 +52,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
     if !crate::run(
         root,
         "cargo",
-        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"],
+        &["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-driver"],
     ) {
         return false;
     }

@@ -29,7 +29,7 @@ class CpLexerTest {
 
     @Test
     fun `the keywords are the compiler's`() {
-        val grammar = File(repo, "crates/cpl-next-syntax/src/grammar.rs").readText()
+        val grammar = File(repo, "crates/cpl-syntax/src/grammar.rs").readText()
         val body = grammar.substringAfter("pub const KEYWORD_KINDS").substringBefore("];")
         val compiler = Regex("\\(\"([a-z]+)\",").findAll(body).map { it.groupValues[1] }.toSortedSet()
         assertTrue("found the keywords", compiler.size > 20)

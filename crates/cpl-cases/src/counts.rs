@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const INSTANCES: &str = "tests/instances.tsv";
-/// The counts, in a row's order, as `cpl-next --work` and a worker's `counts` file name them.
+/// The counts, in a row's order, as `cpl-driver --work` and a worker's `counts` file name them.
 pub const NAMES: [&str; 3] = ["insts", "widest", "fns"];
 
 pub type Counts = [u64; 3];

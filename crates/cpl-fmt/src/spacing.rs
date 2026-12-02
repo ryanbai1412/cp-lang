@@ -6,7 +6,7 @@
 //! had a space there.
 
 use crate::Tok;
-use cpl_next_syntax::TokenKind as K;
+use cpl_syntax::TokenKind as K;
 
 /// What a token is doing, where its kind alone does not say.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -385,7 +385,7 @@ fn fuses(prev: &Tok, next: &Tok) -> bool {
         return false;
     }
     let joined = format!("{}{}", prev.text, next.text);
-    let lexed = cpl_next_syntax::lex(&joined);
+    let lexed = cpl_syntax::lex(&joined);
     let kinds: Vec<K> = lexed
         .tokens
         .iter()

@@ -72,8 +72,8 @@ enum Tier { Proved, Checked, Promised, Trusted }
 ### The program as a whole (slice)
 
 Beside its fns, lowering hands link two whole-program tables and the diagnostics it holds back, both in
-`cpl-next-ir`, so link reads no typed tree (`link_reads_check` is 0, and
-no crate past lowering depends on `cpl-next-check`):
+`cpl-ir`, so link reads no typed tree (`link_reads_check` is 0, and
+no crate past lowering depends on `cpl-check`):
 
 ```rust
 struct SetAdds { params: Map<(FnId, Slot), SetTy>, calls: List<(FnRef, Slot)>, live: List<bool> }  // what `SetTy::AddedAt` resolves to

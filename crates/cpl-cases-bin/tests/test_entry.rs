@@ -4,8 +4,8 @@
 use cpl_cases::run::cxx;
 
 use cpl_cases::{discover, parse_header, Expect};
-use cpl_next::facade::{file_roots, Entry, Root, Session, Snapshot, World};
-use cpl_next::Form;
+use cpl_driver::facade::{file_roots, Entry, Root, Session, Snapshot, World};
+use cpl_driver::Form;
 use std::path::Path;
 
 /// Whether a test ran to its end, and what it printed.
@@ -52,13 +52,13 @@ fn every_test_fn_runs_alike_on_each_runner() {
                 Err(ds) if ds.iter().any(|d| d.is_refusal()) => continue,
                 Err(ds) => {
                     let codes: Vec<_> = ds.iter().map(|d| d.diagnostic().code.0).collect();
-                    failures.push(format!("{at}: cpl-next rejects it: {codes:?}"));
+                    failures.push(format!("{at}: cpl-driver rejects it: {codes:?}"));
                     continue;
                 }
             };
             seen += 1;
             let (form, fs) = p.form(Form::Raw);
-            let raw = cpl_next_interp::run(form, fs, p.input(""))
+            let raw = cpl_interp::run(form, fs, p.input(""))
                 .ok()
                 .map(|o| (o.trap.is_none(), o.output));
             let engine = p.run("");
@@ -81,7 +81,7 @@ fn every_test_fn_runs_alike_on_each_runner() {
     }
     assert!(
         seen > 0,
-        "no conformance case has a `@test` fn cpl-next builds"
+        "no conformance case has a `@test` fn cpl-driver builds"
     );
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

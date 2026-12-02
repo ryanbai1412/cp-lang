@@ -368,14 +368,14 @@ mod tests {
             format!("[[suite]]\nid = \"{id}\"\ntier = \"{tier}\"\ncmd = \"{cmd}\"\n")
         };
         let text = [
-            suite("next", "C", "cargo nextest run -p cpl-next"),
+            suite("next", "C", "cargo nextest run -p cpl-driver"),
             suite("named", "C", "python3 x.py"),
             suite("old", "C", "cargo nextest run -p cpl-old"),
             suite("old-nightly", "N", "cargo nextest run -p cpl-old"),
             suite("lost", "N", "node y.mjs"),
         ]
         .concat();
-        let tested = BTreeSet::from(["cpl-next".to_string()]);
+        let tested = BTreeSet::from(["cpl-driver".to_string()]);
         let flows = Flows {
             ci: "run: cargo xtask test --all\nrun: python3 x.py\n",
             nightly: "",

@@ -1,11 +1,11 @@
 //! The tests' harness binary, never shipped, and the one binary the case runner drives: every
-//! `cpl-next` command, plus the reference interpreter the tests hold the engine and the C++ to.
+//! `cpl-dev` command, plus the reference interpreter the tests hold the engine and the C++ to.
 //! `cpl-harness --build-id` prints the hash of the sources it was built from
 //! (`cpl_cases::build_id`), which the runner checks against the checkout.
 //!
 //! `cpl-harness FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB]
 //! [--std DIR]` runs FILE on stdin and stdout, streamed, on the reference interpreter, over the raw or the
-//! canonical instances; it exits as `cpl-next` does.
+//! canonical instances; it exits as `cpl-dev` does.
 //!
 //! `cpl-harness --all --within MS [--trace]` reads std once and then, for each
 //! `FILE<TAB>DIR[<TAB>JUDGE=MB]` line on stdin, compiles FILE against it and runs it on
@@ -19,26 +19,26 @@
 //! judge runs the program. With `--trace` each form then runs again traced, writing
 //! `NAME.events`; past its budget (`TRACED` times a run's) it writes `events.timeout` and ends
 //! the process, which skips the event comparison and leaves the verdicts standing.
-#[path = "cpl-next/cli.rs"]
+#[path = "cpl-dev/cli.rs"]
 mod cli;
-#[path = "cpl-next/cmd.rs"]
+#[path = "cpl-dev/cmd.rs"]
 mod cmd;
-#[path = "cpl-next/code.rs"]
+#[path = "cpl-dev/code.rs"]
 mod code;
-#[path = "cpl-next/dump.rs"]
+#[path = "cpl-dev/dump.rs"]
 mod dump;
-#[path = "cpl-next/log.rs"]
+#[path = "cpl-dev/log.rs"]
 mod log;
-#[path = "cpl-next/out.rs"]
+#[path = "cpl-dev/out.rs"]
 mod out;
-#[path = "cpl-next/perf.rs"]
+#[path = "cpl-dev/perf.rs"]
 mod perf;
-#[path = "cpl-next/query.rs"]
+#[path = "cpl-dev/query.rs"]
 mod query;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};
-use cpl_next::facade::{Entry, Program, Session, Snapshot, World};
-use cpl_next::Form;
+use cpl_driver::facade::{Entry, Program, Session, Snapshot, World};
+use cpl_driver::Form;
 use std::io::{BufRead, Write};
 use std::path::Path;
 use std::sync::mpsc::RecvTimeoutError;
@@ -81,7 +81,7 @@ fn one(args: &[String]) {
     let (c, judge) = cli::program_and_judge(args, USAGE);
     let run = |c: &Program, input| {
         let (p, fs) = c.form(form);
-        cpl_next_interp::run(p, fs, input).unwrap_or_else(|_| {
+        cpl_interp::run(p, fs, input).unwrap_or_else(|_| {
             eprintln!("{TOO_DEEP}");
             std::process::exit(5);
         })
@@ -91,7 +91,7 @@ fn one(args: &[String]) {
         let mut hidden = Vec::new();
         let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut hidden);
         let echo = Box::new(std::io::stdout());
-        let r = cpl_next::interact::judged(&c, &judge.1, &hidden, echo, &run);
+        let r = cpl_driver::interact::judged(&c, &judge.1, &hidden, echo, &run);
         let r = r.unwrap_or_else(|e| {
             eprintln!("cpl-harness: {e}");
             std::process::exit(2);
@@ -103,7 +103,7 @@ fn one(args: &[String]) {
         }
         return;
     }
-    // Output goes to stdout as the program flushes and reads, as `cpl-next`'s does.
+    // Output goes to stdout as the program flushes and reads, as `cpl-dev`'s does.
     let o = run(
         &c,
         c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout())),
@@ -119,9 +119,9 @@ fn oracle(
     c: &Program,
     form: Form,
     input: &str,
-) -> Result<cpl_next::Outcome, cpl_next_interp::TooDeep> {
+) -> Result<cpl_driver::Outcome, cpl_interp::TooDeep> {
     let (p, fs) = c.form(form);
-    cpl_next_interp::run(p, fs, c.input(input))
+    cpl_interp::run(p, fs, c.input(input))
 }
 
 /// A traced run's budget, in untraced runs': showing a value runs its `trace` fn in CP, so a
@@ -200,7 +200,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             // now rather than when the harness gives up on the worker.
             let compiled = watchdog(limit, dir.join("timeout"));
             // A file with an `@interactor` runs against it (R06.4.3).
-            let interactor = match cpl_next::facade::interactor(&src) {
+            let interactor = match cpl_driver::facade::interactor(&src) {
                 None => Ok(None),
                 Some(n) => {
                     (session.program(path, &Entry::Interactor(n.clone()))).map(|j| Some((n, j)))
@@ -211,7 +211,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             let traced = || -> Option<Built> {
                 let session = warm.at(traced.clone()?);
                 let program = session.program(path, &Entry::Program).ok()?;
-                let interactor = match cpl_next::facade::interactor(&src) {
+                let interactor = match cpl_driver::facade::interactor(&src) {
                     None => None,
                     Some(n) => Some((
                         n.clone(),
@@ -321,7 +321,7 @@ fn copied(from: &Path, to: &Path) -> bool {
 
 fn write(dir: &Path, name: &str, text: &str) {
     if let Err(e) = std::fs::write(dir.join(name), text) {
-        eprintln!("cpl-next: {}: {e}", dir.display());
+        eprintln!("cpl-dev: {}: {e}", dir.display());
         std::process::exit(2);
     }
 }
@@ -342,7 +342,7 @@ fn every_form(
     for (name, form) in FORMS {
         let (out, said, code) = match run_form((c, interactor), form, input) {
             Ok((o, said)) => (o.output, said, if o.trap.is_some() { "3" } else { "0" }),
-            Err(cpl_next_interp::TooDeep) => (String::new(), format!("{TOO_DEEP}\n"), "5"),
+            Err(cpl_interp::TooDeep) => (String::new(), format!("{TOO_DEEP}\n"), "5"),
         };
         write(&format!("{name}.out"), &out);
         write(&format!("{name}.err"), &said);
@@ -368,7 +368,7 @@ fn event_forms(traced: &dyn Fn() -> Option<Built>, dir: &Path, budget: Duration,
     for (name, form) in FORMS {
         let events = match run_form((&c, interactor.as_ref()), form, input) {
             Ok((o, _)) => cli::events(&c, &o),
-            Err(cpl_next_interp::TooDeep) => format!("{TOO_DEEP}\n"),
+            Err(cpl_interp::TooDeep) => format!("{TOO_DEEP}\n"),
         };
         write(dir, &format!("{name}.events"), &events);
         let _ = done.send(());
@@ -397,7 +397,7 @@ fn run_form(
     (c, interactor): (&Program, Option<&(String, Arc<Program>)>),
     form: Option<Form>,
     input: &str,
-) -> Result<(cpl_next::Outcome, String), cpl_next_interp::TooDeep> {
+) -> Result<(cpl_driver::Outcome, String), cpl_interp::TooDeep> {
     match (form, interactor) {
         (form, Some(judge)) => against(c, judge, form, input),
         (Some(form), None) => oracle(c, form, input).map(|o| {
@@ -419,15 +419,15 @@ fn against(
     judge: &(String, Arc<Program>),
     form: Option<Form>,
     input: &str,
-) -> Result<(cpl_next::Outcome, String), cpl_next_interp::TooDeep> {
+) -> Result<(cpl_driver::Outcome, String), cpl_interp::TooDeep> {
     let deep = std::sync::atomic::AtomicBool::new(false);
     let run = |p: &Program, i| match form {
         None => p.run_on(i),
         Some(form) => {
             let (prog, fs) = p.form(form);
-            cpl_next_interp::run(prog, fs, i).unwrap_or_else(|_| {
+            cpl_interp::run(prog, fs, i).unwrap_or_else(|_| {
                 deep.store(true, std::sync::atomic::Ordering::Relaxed);
-                cpl_next::Outcome {
+                cpl_driver::Outcome {
                     events: Vec::new(),
                     output: String::new(),
                     trap: None,
@@ -436,20 +436,20 @@ fn against(
         }
     };
     let sink = Box::new(std::io::sink());
-    let r = cpl_next::interact::judged(c, &judge.1, input.as_bytes(), sink, &run);
+    let r = cpl_driver::interact::judged(c, &judge.1, input.as_bytes(), sink, &run);
     let r = r.unwrap_or_else(|e| {
         eprintln!("cpl-harness: {e}");
         std::process::exit(2);
     });
     if deep.into_inner() {
-        return Err(cpl_next_interp::TooDeep);
+        return Err(cpl_interp::TooDeep);
     }
     let (said, failed) = cli::ruled(c, judge, &r);
-    let cpl_next::interact::Ruling {
+    let cpl_driver::interact::Ruling {
         solution, judge, ..
     } = r;
     let trap = failed.and(solution.trap.or(judge.trap));
-    let o = cpl_next::Outcome {
+    let o = cpl_driver::Outcome {
         trap,
         events: solution.events,
         output: solution.output,

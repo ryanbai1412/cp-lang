@@ -11,13 +11,13 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 pub const FORMS: &str = "forms.toml";
-const SYNTAX: &str = "crates/cpl-next-syntax/src";
-const IR: &str = "crates/cpl-next-ir/src/ir.rs";
+const SYNTAX: &str = "crates/cpl-syntax/src";
+const IR: &str = "crates/cpl-ir/src/ir.rs";
 const IR_ENUMS: [&str; 3] = ["EK", "Stmt", "Place"];
 /// Categories whose variants name their node unqualified, as `Type::Fn(f)`; `Decl` is also
 /// read as `D`, as `use ast::Decl as D` names it.
 const BARE: [&str; 3] = ["Type", "Decl", "Pattern"];
-const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-next/tests/programs"];
+const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-driver/tests/programs"];
 
 /// A `[[column]]` or `[[form]]` table: its keys' one-line string values, in file order.
 type Table = Vec<(String, String)>;
@@ -382,10 +382,7 @@ mod tests {
         assert!(mentions("x = EK::Int(1)", &n("EK::Int")));
         assert!(!mentions("EK::IntoIter", &n("EK::Int")));
         assert!(!mentions("TEK::Int", &n("EK::Int")));
-        assert!(mentions(
-            "cpl_next_syntax::ast::BinExpr",
-            &n("ast::BinExpr")
-        ));
+        assert!(mentions("cpl_syntax::ast::BinExpr", &n("ast::BinExpr")));
         let text = "pub enum K {\n    /// doc\n    A,\n    B(u8),\n}\npub enum L {\n    C,\n}\n";
         assert_eq!(variants(text, "K"), ["A", "B"]);
     }

@@ -12,7 +12,7 @@ pub fn limit_of(text: &str) -> Duration {
         .fold(LIMIT, Duration::max)
 }
 
-/// What a case asks cpl-next for: a run, or only the checks.
+/// What a case asks cpl-driver for: a run, or only the checks.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Ask {
     Run,
@@ -20,7 +20,7 @@ pub enum Ask {
 }
 
 /// `// tool: run` and `check`, each on the case, are the pipeline's own queries; every other
-/// tool or flag needs a facade query cpl-next has not got (`build` is `emit_cpp(profile)`,
+/// tool or flag needs a facade query cpl-driver has not got (`build` is `emit_cpp(profile)`,
 /// whose judge banner and size check are not the bare C++ `--cpp` prints).
 pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
     let Some(args) = tool else {
@@ -66,7 +66,7 @@ pub fn header_key(line: &str) -> Option<&str> {
         .then_some(key)
 }
 
-/// A verdict on the case's own file, from `cpl-next --json`: the line its span starts on and
+/// A verdict on the case's own file, from `cpl-driver --json`: the line its span starts on and
 /// its code. A refusal, or a place in a library, is `None`.
 pub fn on_the_program(diag: &cpl_json::Value) -> Option<(usize, &str)> {
     let field = |k: &str| diag.get(k);
@@ -123,7 +123,7 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
     };
     let header = || text.lines().take_while(|l| l.starts_with("//"));
     let limit = limit.unwrap_or_else(|| limit_of(&text));
-    // A `// before:` tool writes files only a later tool reads, so one cpl-next has is no step.
+    // A `// before:` tool writes files only a later tool reads, so one cpl-driver has is no step.
     if let Some(e) = (header_values(&text, "before:").into_iter()).find_map(|b| ask(Some(b)).err())
     {
         return vec![check("refused", format!("before: {e}"))];
@@ -234,7 +234,7 @@ pub fn text_checks(
 }
 
 /// A lint's expectation: an `L` code or a named lint such as `prefix_totals_list`, which no
-/// cpl-next query reports yet.
+/// cpl-dev query reports yet.
 pub fn is_lint(code: &str) -> bool {
     code.starts_with('L') || code.starts_with(|c: char| c.is_ascii_lowercase())
 }
@@ -250,7 +250,7 @@ pub fn beside_its_files(path: &Path, text: &str) -> Result<Option<PathBuf>, Stri
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect::<Vec<_>>()
         .join("-");
-    let dir = cfg().root.join("target/cpl-next/scratch").join(name);
+    let dir = cfg().root.join("target/cpl-driver/scratch").join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     crate::artifact::write(dir.join(path.file_name().unwrap()), text).map_err(|e| e.to_string())?;

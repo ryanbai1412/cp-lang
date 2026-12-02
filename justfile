@@ -53,8 +53,8 @@ test *args:
 # Run only the zero-cost abstraction benchmark suite.
 # Run only the corpus runtime benchmark suite (writes research/perf/corpus-p95-results.json).
 # Alias for `just conform`.
-# This tree's cpl and cpl-next with the std each reads, in one dir (bin.yml keeps main's per SHA).
-# Main's cpl and cpl-next as CI built them at SHA, run on that SHA's std; prints their dir.
+# This tree's cpl and cpl-driver with the std each reads, in one dir (bin.yml keeps main's per SHA).
+# Main's cpl and cpl-driver as CI built them at SHA, run on that SHA's std; prints their dir.
 # Before a job stamps target/.ci-sha: drop the fingerprints of changed crates it didn't rebuild (CI: ci.yml).
 ci-prune-target:
     bash scripts/ci-prune-target.sh

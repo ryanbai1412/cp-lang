@@ -391,7 +391,7 @@ tests in 388 files).
 | Every syntax form reaches every tool | `tool_matrix.rs` | no meta-coverage row | 2.14 row |
 | Errors never point into std | `std_spans.rs` | failure list for diagnostics was user-file only | 2.2 row |
 | Foreign-language habits | `newcomer.rs` | mutation operators were generic | habit operators in I5 |
-| Op × place matrix against an independent model | `overflow_matrix.rs`, `cpl-next-interp/tests/model.rs` | backends treated as whole programs only | 2.5 row |
+| Op × place matrix against an independent model | `overflow_matrix.rs`, `cpl-interp/tests/model.rs` | backends treated as whole programs only | 2.5 row |
 | Lint planted into real code, lint speed | `plant_tests.rs`, `speed_tests.rs` | lint failures listed per record only | 2.10 rows |
 | Editor grammars, lenses, import, organize imports | `highlight_agrees.rs`, lsp `lenses`, `import.rs`, `imports.rs` | feature list taken from `editor.features` only, not the spec | features enumerated from `spec/tools/lsp.md` in the LSP design |
 | CLI failure UX, crash bundles, install/update | `failures.rs`, `report.rs`, `toolchain.rs` | commands' failure paths not enumerated | 2.9 rows |

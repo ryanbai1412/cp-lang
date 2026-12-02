@@ -1,7 +1,7 @@
-# cpl-next architecture, version 2
+# cpl-driver architecture, version 2
 
 **Status:** draft 2026-11-30 (Devin, for Ryan). Supersedes
-`handbook/design/next/*` and the cpl-next parts of
+`handbook/design/next/*` and the cpl-driver parts of
 `handbook/design/architecture.md` once landed; until the migration plan's
 step 0 lands, where they disagree this directory wins.
 
@@ -35,23 +35,23 @@ was open it is made, with the reason, so nobody re-decides it.
  Snapshot (files, std, cp.toml, build settings)          immutable, cheap to clone
    │  inputs of
    ▼
- Db (cpl-next-db) ── memoized pure queries, early cutoff, the only state in the compiler
+ Db (cpl-db) ── memoized pure queries, early cutoff, the only state in the compiler
    │
    │  FRONT END: per file / per item, everything an editor needs
-   ├─ parse(FileId)            -> Parse            cpl-next-syntax   lossless tree + errors
-   ├─ item_tree(ModuleId)      -> ItemTree         cpl-next-decls    names, kinds, ItemIds
-   ├─ scope(ModuleId)          -> Scope            cpl-next-decls    what each name means
-   ├─ signature(ItemId)        -> Signature        cpl-next-decls    never reads a body
-   ├─ impls(TraitId)           -> ImplIndex        cpl-next-decls    coherence per trait
-   ├─ body(ItemId)             -> BodyAnswer       cpl-next-check    typed tree + diags
-   ├─ instance(ItemId, Targs)  -> BodyAnswer       cpl-next-check    only per-instance fns
+   ├─ parse(FileId)            -> Parse            cpl-syntax   lossless tree + errors
+   ├─ item_tree(ModuleId)      -> ItemTree         cpl-items    names, kinds, ItemIds
+   ├─ scope(ModuleId)          -> Scope            cpl-items    what each name means
+   ├─ signature(ItemId)        -> Signature        cpl-items    never reads a body
+   ├─ impls(TraitId)           -> ImplIndex        cpl-items    coherence per trait
+   ├─ body(ItemId)             -> BodyAnswer       cpl-check    typed tree + diags
+   ├─ instance(ItemId, Targs)  -> BodyAnswer       cpl-check    only per-instance fns
    │
    │  MIDDLE END: per answer, then per build
-   ├─ lowered(AnswerKey)       -> Lowered          cpl-next-lower    generic IR, pure translation
-   ├─ program(BuildKey)        -> Linked           cpl-next-link     instances, fn-value sets, globals
-   ├─ owned(BuildKey)          -> Owned            cpl-next-own      every copy/move/lend/drop
-   ├─ canonical(BuildKey)      -> Canonical        cpl-next-opt      required rewrites, events
-   ├─ optimized(BuildKey)      -> Optimized        cpl-next-opt      proofs, check removal, inlining
+   ├─ lowered(AnswerKey)       -> Lowered          cpl-lower    generic IR, pure translation
+   ├─ program(BuildKey)        -> Linked           cpl-link     instances, fn-value sets, globals
+   ├─ owned(BuildKey)          -> Owned            cpl-own      every copy/move/lend/drop
+   ├─ canonical(BuildKey)      -> Canonical        cpl-opt      required rewrites, events
+   ├─ optimized(BuildKey)      -> Optimized        cpl-opt      proofs, check removal, inlining
    │
    │  BACK END: siblings, each reads one stage, none reads another
    ├─ interp::run(&Canonical, RunInput, &mut dyn Sink) -> Outcome    reference model
@@ -59,7 +59,7 @@ was open it is made, with the reason, so nobody re-decides it.
    └─ cpp::emit(&Optimized, &JudgeProfile) -> CppFile                    the submission
    │
    ▼
- cpl-next (driver): implements every layer's `*Inputs` trait over the Db, exposes `api` only
+ cpl-driver (driver): implements every layer's `*Inputs` trait over the Db, exposes `api` only
    ▼
  cpl-facade: Session/Snapshot API every tool uses (CLI, LSP, lint, fmt, doc, stress, trace, wasm)
 ```

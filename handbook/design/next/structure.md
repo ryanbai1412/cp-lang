@@ -23,11 +23,11 @@ row was read on main.
 |---|---|---|---|
 | W1 | Check finds generic instances itself, walking the whole program from its top calls (`Walk`, `Cx::instances`, `reaching`, `explore`, `instance_of`) inside its fixpoint loop | check `instances.rs`, `lib.rs` | Instances are link's fact (contract 5). One edit rechecks everything |
 | W2 | `Instances::answer` keeps the finished check context, or a copied `Seed` of it. Fixed: link's bodies, context copies and instances are each answered by a fresh checker (`body`, `instance`) | `instances.rs` | An answer depends on every body checked before it |
-| W3 | Lower and the driver relay check's verdicts to link: `Func.instances`, `ctx_impls`, the domain table, `dom_rows`, global rows, struct field types (`Generic.structs`), settled set adds | lower `lib.rs`; `cpl-next/src/lib.rs:441-450` (`rows: &f.t.dom_rows` goes straight from check to link) | Two layers own each fact |
+| W3 | Lower and the driver relay check's verdicts to link: `Func.instances`, `ctx_impls`, the domain table, `dom_rows`, global rows, struct field types (`Generic.structs`), settled set adds | lower `lib.rs`; `cpl-driver/src/lib.rs:441-450` (`rows: &f.t.dom_rows` goes straight from check to link) | Two layers own each fact |
 | W4 | Check settles function-value sets for the program (`param_adds`, `call_adds`, `global_adds`, keyed by `FnId`) | check set fixpoint, `lib.rs:473-478` | Sets are closed over instances, which only link has |
 | W5 | Ownership runs twice: `own::before` on generic IR, `own::after` on instances | own `lib.rs:300-336`, `inst.rs` | Ownership decides once, after link |
 | W6 | Check decides three copies (`TK::Owned`) | `assign.rs:319,388`, `index.rs:927`; arms in `free.rs:61`, `lib.rs:109`, `zonk.rs:84`, lower `lib.rs:1015` | Copy, lend and move are ownership's |
-| W7 | Two pipeline drivers, build and constants; constants pass ownership an empty struct map, and `Evaluator` holds all of `Decls`, `main` and a batch | `cpl-next/src/lib.rs` `back`, `consts.rs` | One pipeline, one set of inputs |
+| W7 | Two pipeline drivers, build and constants; constants pass ownership an empty struct map, and `Evaluator` holds all of `Decls`, `main` and a batch | `cpl-driver/src/lib.rs` `back`, `consts.rs` | One pipeline, one set of inputs |
 | W8 | About 38 sites across 9 files ask "is this the program or std": `of_program`, `in_program`, `ours`, `quiet`, `is_program`, `== d.program`, `Kind::Std`, the `ModId(usize::MAX)` sentinel; `next_library_gates` counts 6 of them | collect, check, lower, link `events.rs:20`, engine `peep.rs`, the facade | Std is an ordinary library |
 | W9 | Link caps instance growth at 400 (`LIMIT`) | link `lib.rs:82` | A cap is a guess. Growth is an error with its chain |
 | W10 | Operators reach blanket impls through a checker-only search (`op_struct_meets`, check's `has_impl`) and a second channel, the `@from_op` decorator | check `from_op.rs`, `decls.rs:547`, `views.rs:91` | One impl search (R08.1.2) |
@@ -40,22 +40,22 @@ row was read on main.
 
 ```text
 snapshot
-  └─ syntax(file)                                       cpl-next-syntax
+  └─ syntax(file)                                       cpl-syntax
   └─ decls: scope, signature, impls, fields(StructId),
-            domain(DomId), roles, entry(ModId)          cpl-next-decls
-  └─ body(BodyKey) ───────────────▶ BodyAnswer           cpl-next-check  generic, per body
-  └─ instance(BodyKey, targs) ────▶ InstanceAnswer       cpl-next-check  per instance, only for
+            domain(DomId), roles, entry(ModId)          cpl-items
+  └─ body(BodyKey) ───────────────▶ BodyAnswer           cpl-check  generic, per body
+  └─ instance(BodyKey, targs) ────▶ InstanceAnswer       cpl-check  per instance, only for
                                                                          bodies that walk a type's fields
-  └─ lower(answer) ───────────────▶ Lowered              cpl-next-lower  per answer
-  └─ link(roots) ─────────────────▶ Program (raw)        cpl-next-link   asks for instances, closes sets
-  └─ own(program) ────────────────▶ Owned                cpl-next-own    once, after link
+  └─ lower(answer) ───────────────▶ Lowered              cpl-lower  per answer
+  └─ link(roots) ─────────────────▶ Program (raw)        cpl-link   asks for instances, closes sets
+  └─ own(program) ────────────────▶ Owned                cpl-own    once, after link
   └─ canonical ▶ optimized ▶ engine | C++ | reference interpreter
 ```
 
-Every arrow is a `cpl-next-db` query: a pure function of its key and the
+Every arrow is a `cpl-db` query: a pure function of its key and the
 queries it reads. There is no second cache shape (a memo map in a
 driver); `Instances.answers` becomes the `instance` query. The driver
-(`cpl-next`) owns no fact: it names the roots and wires queries together.
+(`cpl-dev`) owns no fact: it names the roots and wires queries together.
 
 ### Who owns each fact
 
@@ -93,7 +93,7 @@ are an internal error, so `FnId`, `StructId` and `TraitId` in `Ty::Struct`,
 still numbered by order: the `Global` slots.
 
 ```rust
-// cpl-next-check
+// cpl-check
 struct BodyKey { of: BodyOf, frames: Vec<CtxSetting>, at_impl: Option<SourceId> }
 enum BodyOf {
     Fn(ItemKey),        // ItemKey: an item and the fn's place among the fns it writes
@@ -205,22 +205,22 @@ struct SetFlows {
     calls: Vec<(CallId, Callee)>,   // Callee: a BodyKey, or a trait member link resolves per instance
 }
 
-// cpl-next-lower: one answer in, its fns out
+// cpl-lower: one answer in, its fns out
 fn lower(item: &ItemIn, answer: &BodyAnswer | &InstanceAnswer) -> Lowered
 struct Lowered { key: AnswerKey, funcs: Vec<Func<Ty>> }   // its fn, its lambdas, the value-intrinsic fns it names
 // Func gains: sets: SetFlows, holds: Holds, needs_instance, kinds: Vec<LocalKind>
 
-// cpl-next-link
+// cpl-link
 struct Inputs<'a> {
     decls: &'a dyn LinkViews,                       // items, names, fields, domain(DomId), impls
     lowered: &'a dyn Fn(&AnswerKey) -> Arc<Lowered>, // lower(body(..)) or lower(instance(..))
 }
 fn link(v: Inputs, roots: &Roots) -> Program
 
-// cpl-next-own
+// cpl-own
 fn own(d: &dyn Signatures, p: &mut Program) -> Owned   // Owned.copies: each copy, its rule, its site
 
-// cpl-next: one driver
+// cpl-dev: one driver
 fn build(snap: &Snapshot, roots: Roots, want: Want) -> Result<Built, BuildError>
 enum BuildError { Diagnostics(Diagnostics), Cycle(Vec<ConstKey>) }
 ```
@@ -336,7 +336,7 @@ shape; 1b takes the from-scratch one instead:
 ### 2. Link asks for instances; the old walk goes (W1, W9 in part)
 
 ```rust
-// cpl-next-link: one worklist for instances and sets (change 4 adds the sets)
+// cpl-link: one worklist for instances and sets (change 4 adds the sets)
 let mut queue: VecDeque<InstKey> = roots.into();
 while let Some(key) = queue.pop_front() {
     if !self.intern(&key) { continue; }
@@ -377,7 +377,7 @@ chain cases, the full compare.
 Delete: `TStmt::Domain` collection in lower, `Whole`, `Generic.domains`,
 `Generic.globals[..].row`, `Generic.structs`, `Typed` field types,
 `t.dom_rows` in link's inputs, the facade's `fresh_doms` seeding
-(`cpl-next/src/lib.rs:378-381`), own's field rebuild (`lent.rs:86`).
+(`cpl-driver/src/lib.rs:378-381`), own's field rebuild (`lent.rs:86`).
 Struct-field verification moves from own to decls. Test: each domain
 kind on three runners, top `var` and cell rows.
 
@@ -522,7 +522,7 @@ S8, std alone vs whole, a build reaching an untyped library body.
 - **Deterministic by construction.** A map whose iteration reaches an
   answer, IR or output is ordered (`BTreeMap`, or insertion order of a
   deterministic walk). A lint rejects iterating a `HashMap` in
-  `cpl-next*`; `next_hash_order_reads` reaches 0 and the lint replaces it.
+  `cpl-driver*`; `next_hash_order_reads` reaches 0 and the lint replaces it.
 
 ## Order
 

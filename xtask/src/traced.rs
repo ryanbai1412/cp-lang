@@ -6,7 +6,7 @@
 /// Places in one file's code where `optimize_one` hands the fn to an optimizer pass outside
 /// `pass` (which says whether the pass changed it).
 pub fn bypasses(key: &str, code: &str) -> usize {
-    match key.ends_with("cpl-next-opt/src/lib.rs") {
+    match key.ends_with("cpl-opt/src/lib.rs") {
         true => body_of(code, "fn optimize_one(").map_or(0, unpassed),
         false => 0,
     }
@@ -65,7 +65,7 @@ mod tests {
 
     #[test]
     fn an_optimizer_pass_outside_pass_is_a_bypass() {
-        let key = "crates/cpl-next-opt/src/lib.rs";
+        let key = "crates/cpl-opt/src/lib.rs";
         let traced = "fn optimize_one(f: F) {\n    pass(log, \"fold\", &mut f, |f| fold(&mut f.body));\n    visit_places(&mut f.body, &mut |p| n += 1);\n}\n";
         assert_eq!(bypasses(key, traced), 0);
         let skipped =

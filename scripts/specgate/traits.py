@@ -140,7 +140,7 @@ def case_text(c, frozen=True):
         head.append(f'// input: "{c["input"]}"')
     if "rule" in c:
         head.append(f"// rule: {c['rule']}")
-    # A claim the pinned std lacks runs only where std as it is is read: cpl-next.
+    # A claim the pinned std lacks runs only where std as it is is read: cpl-driver.
     if "engines" in c or not frozen:
         head.append(f"// engines: {c.get('engines', 'next')}")
     return "\n".join(head) + "\n" + c["code"].strip("\n") + "\n"

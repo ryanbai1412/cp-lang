@@ -1,6 +1,6 @@
 # 05. Middle end: lower, link, own, opt
 
-## 5.1 Lower (`cpl-next-lower`)
+## 5.1 Lower (`cpl-lower`)
 
 A pure translation of one answer into generic IR.
 
@@ -19,7 +19,7 @@ copied from `TExpr::ty`); no reading of other answers except the unit's own
 (a lambda's body is in its owner's answer). `Lowered` contains only IR: no
 checker types cross into link (W3/W4 relay fields are deleted).
 
-## 5.2 Link (`cpl-next-link`)
+## 5.2 Link (`cpl-link`)
 
 Owns: which instances exist, what every fn-value set holds, global
 initialization order, and the generic-growth error.
@@ -64,7 +64,7 @@ Algorithm (fixed so it is the same in every implementation):
 
 Link never rejects a program the checker accepted except for `GrowthChain`.
 
-## 5.3 Own (`cpl-next-own`)
+## 5.3 Own (`cpl-own`)
 
 Runs once, after link, over concrete IR (S6). Decides every `Mode` and
 inserts every `Drop`.
@@ -81,7 +81,7 @@ file's diagnostics on the program path (not the typing path). Rule: a
 program own rejects is one the spec says is ill-formed; `own` never
 "fixes" by inserting copies the spec doesn't define.
 
-## 5.4 Opt (`cpl-next-opt`)
+## 5.4 Opt (`cpl-opt`)
 
 ```rust
 pub struct Canonical { program: Owned, events: EventTable }  // required rewrites done

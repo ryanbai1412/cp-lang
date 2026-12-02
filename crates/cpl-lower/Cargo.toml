@@ -1,0 +1,13 @@
+[package]
+name = "cpl-lower"
+description = "The new pipeline's lowering: the typed tree to the generic IR (contract 4). Reachable from cpl-driver only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-ty.workspace = true
+cpl-base.workspace = true
+cpl-ir.workspace = true
+cpl-items.workspace = true
+cpl-check.workspace = true

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Refuse a cpl-next binary whose embedded std isn't the checkout's (coordinator 07:17).
+"""Refuse a cpl-driver binary whose embedded std isn't the checkout's (coordinator 07:17).
 
 A shared CARGO_TARGET_DIR keeps whichever checkout's std/ it last built from, so a bisect or a
-list run could measure one tree's compiler with another tree's std. `cpl-next --std-hash` prints
+list run could measure one tree's compiler with another tree's std. `cpl-driver --std-hash` prints
 the hash of the std it carries; `tree_hash` computes the same for a checkout's `std/`.
 
     next_std_hash.py BINARY [ROOT]   exits 1, saying both hashes, when they differ

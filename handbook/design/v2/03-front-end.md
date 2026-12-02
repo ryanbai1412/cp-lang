@@ -3,7 +3,7 @@
 The front end answers, per item, everything an editor needs and everything
 lowering needs. It has no IR (01). Its three crates and their contracts:
 
-## 3.1 Syntax (`cpl-next-syntax`)
+## 3.1 Syntax (`cpl-syntax`)
 
 Owns: tokens, the lossless tree, recovery, typed AST views, doc comments.
 
@@ -30,7 +30,7 @@ Invariants:
 - `cpl-fmt` and highlighting read this crate directly; it is the only
   compiler crate tools may depend on.
 
-## 3.2 Declarations (`cpl-next-decls`)
+## 3.2 Declarations (`cpl-items`)
 
 Owns: which modules a program loads, what every name means at item level,
 every signature, the impl index and coherence, records, roles, synthesized
@@ -91,7 +91,7 @@ Rules:
   `ItemId`s with `Disamb::Synth(kind)` and source-free signatures; their
   bodies are ordinary `body` answers built from a `SynthBody` template.
 
-## 3.3 Checker (`cpl-next-check`)
+## 3.3 Checker (`cpl-check`)
 
 Owns: every type, every resolved callee, every conversion, every implicit
 operation, pattern exhaustiveness, inferred return types, and all typing

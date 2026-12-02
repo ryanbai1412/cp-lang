@@ -1,0 +1,463 @@
+//! Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the
+//! checks the facts prove left out (`facts`), each scalar global only the entry names made
+//! one of its locals, each flag a branch sets only for the next branch to test folded into the
+//! first, then each plain temporary that only carries a value to the next statement forwarded
+//! into it. The reference interpreter runs canonical
+//! IR, so the suite compares the two on every case.
+pub mod facts;
+
+use cpl_base::ev;
+use cpl_base::log::{Level, Log, Topic};
+use cpl_ir::ir::*;
+use cpl_ir::prog::{CTy, Program};
+use std::collections::BTreeSet;
+
+/// What every instance's optimization reads of the whole program (`incremental.md`,
+/// `optimized(instance)`): the globals the proofs read, and the globals a fn other than the entry
+/// names, which stay globals. Each instance has its part; the program's is their join.
+#[derive(Default, Clone, PartialEq, Debug)]
+pub struct Shared {
+    pub facts: facts::Globals,
+    pub named: BTreeSet<usize>,
+}
+impl Shared {
+    /// Instance `i`'s part, `main` the entry.
+    pub fn of(i: usize, f: &Func<CTy>, main: usize) -> Shared {
+        let mut named = BTreeSet::new();
+        if i != main {
+            visit_places(&mut f.body.clone(), &mut |p| {
+                if let Place::Global(g) = p.root_mut() {
+                    named.insert(*g);
+                }
+            });
+        }
+        Shared {
+            facts: facts::Globals::of(i, f, main),
+            named,
+        }
+    }
+    pub fn add(&mut self, o: &Shared) {
+        self.facts.add(&o.facts);
+        self.named.extend(&o.named);
+    }
+}
+
+/// Each instance's passes, in order. Transform `k` of a program (`--opt-limit`, which runs only
+/// the first N) is pass `k % 4` of instance `k / 4`.
+pub const PASSES: [&str; 4] = ["facts", "localize", "fold", "forward"];
+
+/// Instance and pass of a program's transform `k`.
+pub fn transform(k: usize) -> (usize, &'static str) {
+    (k / PASSES.len(), PASSES[k % PASSES.len()])
+}
+
+/// What optimizing one instance reads, by name: the program's `Shared` part, the globals'
+/// types, the entry, and whether a type is plain.
+pub struct Inputs<'a> {
+    pub shared: &'a Shared,
+    pub globals: &'a [CTy],
+    pub main: usize,
+    pub plain: &'a dyn Fn(&CTy) -> bool,
+}
+
+/// Instance `i`'s optimized IR from its canonical IR `f`, and the checks it proves. With
+/// `opt=debug`, each pass says whether it changed the fn (`opt.pass`); `cpl-dev dump --diff`
+/// shows how. `keep` gets the fn after each pass, every pass named for every fn; a pass `runs`
+/// refuses (by its index in [`PASSES`]) leaves the fn as it is.
+pub fn optimize_one(
+    i: usize,
+    f: &Func<CTy>,
+    v: &Inputs,
+    log: Log,
+    runs: &dyn Fn(usize) -> bool,
+    keep: &mut dyn FnMut(&'static str, &Func<CTy>),
+) -> (Func<CTy>, Vec<Proved>) {
+    let (mut f, proved) = match runs(0) {
+        true => facts::prove(i, f, &v.shared.facts),
+        false => (f.clone(), Vec::new()),
+    };
+    if log.on(Topic::Opt, Level::Debug) {
+        let n = proved.len();
+        ev!(log, Opt, Debug, "pass", pass = "facts", proved = n);
+    }
+    keep("facts", &f);
+    match i == v.main && runs(1) {
+        true => pass(log, keep, "localize", &mut f, |f| {
+            localize(f, v.globals, &v.shared.named)
+        }),
+        false => keep("localize", &f),
+    }
+    let mut uses = vec![0usize; f.locals.len()];
+    for (l, _) in &f.params {
+        uses[*l] = usize::MAX;
+    }
+    visit_places(&mut f.body, &mut |p| {
+        if let Place::Local(l) = p.root_mut() {
+            uses[*l] = uses[*l].saturating_add(1);
+        }
+    });
+    let flags: Vec<bool> = (f.locals.iter().zip(&uses))
+        .map(|(t, &n)| *t == CTy::Bool && n == 3)
+        .collect();
+    match runs(2) {
+        true => pass(log, keep, "fold", &mut f, |f| fold(&mut f.body, &flags)),
+        false => keep("fold", &f),
+    }
+    let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
+    match runs(3) {
+        true => pass(log, keep, "forward", &mut f, |f| {
+            forward(&mut f.body, &uses, &plain)
+        }),
+        false => keep("forward", &f),
+    }
+    (f, proved)
+}
+
+/// Runs `run` on `f`, then hands `keep` the result; when the log wants it, says whether it
+/// changed `f`.
+fn pass(
+    log: Log,
+    keep: &mut dyn FnMut(&'static str, &Func<CTy>),
+    name: &'static str,
+    f: &mut Func<CTy>,
+    run: impl FnOnce(&mut Func<CTy>),
+) {
+    match log.on(Topic::Opt, Level::Debug) {
+        false => run(f),
+        true => {
+            let before = f.body.clone();
+            run(f);
+            let changed = f.body != before;
+            ev!(log, Opt, Debug, "pass", pass = name, changed = changed);
+        }
+    }
+    keep(name, f);
+}
+
+/// What [`optimize_one`] reads of `p` and its canonical `funcs`, handed to `k`.
+fn with_inputs<R>(funcs: &[Func<CTy>], p: &Program, k: impl FnOnce(&Inputs) -> R) -> R {
+    let mut shared = Shared::default();
+    for (i, f) in funcs.iter().enumerate() {
+        shared.add(&Shared::of(i, f, p.main));
+    }
+    let plain = |t: &CTy| p.plain(t);
+    k(&Inputs {
+        shared: &shared,
+        globals: &p.globals,
+        main: p.main,
+        plain: &plain,
+    })
+}
+
+/// Each instance of `p` after each pass, in pass order (`cpl-dev dump --after-all`); the last
+/// is what [`optimize`] gives.
+pub fn optimize_passes(funcs: &[Func<CTy>], p: &Program) -> Vec<Vec<(&'static str, Func<CTy>)>> {
+    with_inputs(funcs, p, |v| {
+        (funcs.iter().enumerate())
+            .map(|(i, f)| {
+                let mut after = Vec::new();
+                let all = |_| true;
+                optimize_one(i, f, v, Log::OFF, &all, &mut |n, g| {
+                    after.push((n, g.clone()))
+                });
+                after
+            })
+            .collect()
+    })
+}
+
+/// Every instance of `p` optimized, each from its own canonical IR and the join of their
+/// `Shared` parts; `label` names instance `i` in the log. With `limit`, only the program's first
+/// `limit` transforms run ([`transform`]), so a bisect over it names the pass that breaks a run.
+pub fn optimize(
+    funcs: &[Func<CTy>],
+    p: &Program,
+    log: Log,
+    label: &dyn Fn(usize) -> String,
+    limit: Option<usize>,
+) -> (Vec<Func<CTy>>, Vec<Proved>) {
+    with_inputs(funcs, p, |v| {
+        let mut proved = Vec::new();
+        let out = (funcs.iter().enumerate())
+            .map(|(i, f)| {
+                let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
+                let at = name.as_deref().map_or(log, |n| log.at(n));
+                let runs = |j: usize| limit.is_none_or(|n| i * PASSES.len() + j < n);
+                let (o, mut pr) = optimize_one(i, f, v, at, &runs, &mut |_, _| {});
+                proved.append(&mut pr);
+                o
+            })
+            .collect();
+        (out, proved)
+    })
+}
+
+/// A scalar global no fn but the entry names is a local of the entry `m`: the entry runs once,
+/// so its frame holds it as long as the program, and it starts zero as a global does. A global
+/// with storage stays one, as ownership places no release for it in the entry's frame.
+fn localize(m: &mut Func<CTy>, globals: &[CTy], named: &BTreeSet<usize>) {
+    let mut local: Vec<Option<usize>> = globals.iter().map(|_| None).collect();
+    visit_places(&mut m.body, &mut |p| {
+        if let Place::Global(g) = *p.root_mut() {
+            if named.contains(&g) || !scalar(&globals[g]) {
+                return;
+            }
+            let l = *local[g].get_or_insert_with(|| {
+                m.locals.push(globals[g].clone());
+                m.locals.len() - 1
+            });
+            *p.root_mut() = Place::Local(l);
+        }
+    });
+}
+
+fn scalar(t: &CTy) -> bool {
+    matches!(
+        t,
+        CTy::Int | CTy::Bool | CTy::Char | CTy::U64 | CTy::I128 | CTy::F64 | CTy::Dom(_)
+    )
+}
+
+/// `if c: A; f = a else: B; f = !a` then `if f: X else: Y` becomes `if c: A; X else: B; Y`
+/// (or `Y`, `X` when `a` is false): `f` is a `Bool` named only by the two sets and the test.
+fn fold(b: &mut Vec<Stmt<CTy>>, flags: &[bool]) {
+    let set = |s: Option<&Stmt<CTy>>| match s {
+        Some(Stmt::Assign(
+            Place::Local(f),
+            Expr {
+                kind: EK::Bool(v), ..
+            },
+        )) if flags[*f] => Some((*f, *v)),
+        _ => None,
+    };
+    let mut i = 0;
+    while i < b.len() {
+        let (head, tail) = b.split_at_mut(i + 1);
+        if let (Stmt::If(_, x, y), Some(Stmt::If(t, xx, yy))) = (&mut head[i], tail.first_mut()) {
+            if let (Some((f, a)), Some((g, z)), EK::Copy(Place::Local(h))) =
+                (set(x.last()), set(y.last()), &t.kind)
+            {
+                if f == g && f == *h && a != z {
+                    let (xx, yy) = (std::mem::take(xx), std::mem::take(yy));
+                    let (to_x, to_y) = if a { (xx, yy) } else { (yy, xx) };
+                    x.pop();
+                    y.pop();
+                    x.extend(to_x);
+                    y.extend(to_y);
+                    b.remove(i + 1);
+                    continue;
+                }
+            }
+        }
+        match &mut b[i] {
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                fold(x, flags);
+                fold(y, flags);
+            }
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| fold(a, flags)),
+            Stmt::Region { body, .. } => fold(body, flags),
+            _ => {}
+        }
+        i += 1;
+    }
+}
+
+/// `Let(t, e)` and a next statement that only reads `t` once become that statement on `e`,
+/// evaluated where `t` was: `t` is plain (it holds neither storage nor an address, so no count
+/// or lend is lost) and named nowhere else, and the place assigned is
+/// reached by fields alone, so finding it reads nothing `e` could change.
+fn forward(b: &mut Vec<Stmt<CTy>>, uses: &[usize], plain: &[bool]) {
+    let once = |e: &Expr<CTy>| match &e.kind {
+        EK::Copy(Place::Local(t)) if uses[*t] == 2 && plain[*t] => Some(*t),
+        _ => None,
+    };
+    let mut i = 0;
+    while i < b.len() {
+        match &mut b[i] {
+            Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => {
+                forward(x, uses, plain);
+                forward(y, uses, plain);
+            }
+            Stmt::Switch(_, arms) => arms.iter_mut().for_each(|a| forward(a, uses, plain)),
+            Stmt::Region { body, .. } => forward(body, uses, plain),
+            _ => {}
+        }
+        let fixed = match b.get(i + 1) {
+            Some(Stmt::Assign(p, _)) => by_fields(p),
+            _ => true,
+        };
+        let (head, tail) = b.split_at_mut(i + 1);
+        if let (
+            Stmt::Let(t, v),
+            Some(Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Return(Some(e))),
+        ) = (&mut head[i], tail.first_mut())
+        {
+            // A value of another type than its temporary's (a domain's `Int`) keeps the temporary.
+            if fixed && once(e) == Some(*t) && v.ty == e.ty {
+                std::mem::swap(v, e);
+                b.remove(i);
+                continue;
+            }
+        }
+        i += 1;
+    }
+}
+
+/// Whether `p` is a local or global or a field of one, through lent slots at most.
+fn by_fields(p: &Place) -> bool {
+    match p {
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => true,
+        Place::Field(b, _) | Place::Through(b) => by_fields(b),
+        Place::Variant(..) | Place::Deref(_) | Place::Slot(..) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn e(kind: EK<CTy>) -> Expr<CTy> {
+        Expr {
+            kind,
+            ty: CTy::Bool,
+            site: 0,
+        }
+    }
+    fn set(f: usize, v: bool) -> Stmt<CTy> {
+        Stmt::Assign(Place::Local(f), e(EK::Bool(v)))
+    }
+
+    fn func(body: Vec<Stmt<CTy>>) -> Func<CTy> {
+        Func {
+            key: FuncKey::Main,
+            name: String::new(),
+            params: vec![],
+            n_captures: 0,
+            maker: None,
+            locals: vec![CTy::Int],
+            names: vec![],
+            vars: vec![],
+            temps: vec![],
+            views: vec![],
+            drops: vec![],
+            body,
+            ret: CTy::Int,
+            region: None,
+            line: 0,
+            sites: vec![],
+            origins: vec![],
+            shown: String::new(),
+            fast: None,
+            guards: vec![],
+            declared: vec![],
+        }
+    }
+
+    #[test]
+    fn a_global_another_fn_names_stays_a_global_and_one_it_does_not_becomes_a_local() {
+        let int = |p: Place| Expr {
+            kind: EK::Copy(p),
+            ty: CTy::Int,
+            site: 0,
+        };
+        let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
+        for names in [false, true] {
+            let other = func(match names {
+                true => vec![Stmt::Expr(int(Place::Global(0)))],
+                false => vec![Stmt::Expr(int(Place::Local(0)))],
+            });
+            let mut shared = Shared::default();
+            for (i, f) in [&main, &other].into_iter().enumerate() {
+                shared.add(&Shared::of(i, f, 0));
+            }
+            let plain = |_: &CTy| true;
+            let v = Inputs {
+                shared: &shared,
+                globals: &[CTy::Int],
+                main: 0,
+                plain: &plain,
+            };
+            let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|_| true, &mut |_, _| {});
+            assert_eq!(m.locals.len() == 1, names, "{m:?}");
+        }
+    }
+
+    #[test]
+    fn a_pass_the_limit_refuses_leaves_the_fn_as_it_was() {
+        let int = |p: Place| Expr {
+            kind: EK::Copy(p),
+            ty: CTy::Int,
+            site: 0,
+        };
+        let main = func(vec![Stmt::Assign(Place::Global(0), int(Place::Local(0)))]);
+        let mut shared = Shared::default();
+        shared.add(&Shared::of(0, &main, 0));
+        let plain = |_: &CTy| true;
+        let v = Inputs {
+            shared: &shared,
+            globals: &[CTy::Int],
+            main: 0,
+            plain: &plain,
+        };
+        let localize = PASSES.iter().position(|p| *p == "localize").unwrap();
+        let mut seen = Vec::new();
+        let (m, _) = optimize_one(0, &main, &v, Log::OFF, &|j| j != localize, &mut |n, _| {
+            seen.push(n)
+        });
+        assert_eq!(m.locals, main.locals);
+        assert_eq!(seen, PASSES);
+        assert_eq!(transform(5), (1, "localize"));
+    }
+
+    #[test]
+    fn a_flag_set_for_the_next_branch_folds_into_the_first() {
+        let mut b = vec![
+            Stmt::If(
+                e(EK::Copy(Place::Local(0))),
+                vec![set(1, false)],
+                vec![set(1, true)],
+            ),
+            Stmt::If(
+                e(EK::Copy(Place::Local(1))),
+                vec![Stmt::Break],
+                vec![Stmt::Continue],
+            ),
+        ];
+        fold(&mut b, &[false, true]);
+        let [Stmt::If(_, x, y)] = &b[..] else {
+            panic!("not folded: {b:?}")
+        };
+        assert!(matches!(&x[..], [Stmt::Continue]) && matches!(&y[..], [Stmt::Break]));
+    }
+
+    #[test]
+    fn a_temporary_of_another_type_than_its_value_stays() {
+        let int = Expr {
+            ty: CTy::Int,
+            ..e(EK::Int(1))
+        };
+        let mut b = vec![
+            Stmt::Let(0, int),
+            Stmt::Return(Some(e(EK::Copy(Place::Local(0))))),
+        ];
+        forward(&mut b, &[2], &[true]);
+        assert_eq!(b.len(), 2);
+        b[0] = Stmt::Let(0, e(EK::Bool(true)));
+        forward(&mut b, &[2], &[true]);
+        assert!(matches!(&b[..], [Stmt::Return(Some(x))] if x.kind == EK::Bool(true)));
+    }
+
+    #[test]
+    fn a_flag_read_elsewhere_stays() {
+        let mut b = vec![
+            Stmt::If(
+                e(EK::Copy(Place::Local(0))),
+                vec![set(1, true)],
+                vec![set(1, false)],
+            ),
+            Stmt::If(e(EK::Copy(Place::Local(1))), vec![Stmt::Break], vec![]),
+        ];
+        fold(&mut b, &[false, false]);
+        assert_eq!(b.len(), 2);
+    }
+}

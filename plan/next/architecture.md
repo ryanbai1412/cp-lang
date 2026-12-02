@@ -86,7 +86,7 @@ brackets where it differs.
 | `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty |
 | `db` | memoised queries, revisions, early cutoff, cancellation | - | base |
 | `syntax` | lossless tree, trivia, error recovery, item boundaries | text -> tree | base |
-| `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-next-decls] | trees -> declarations | base, ty, ops, syntax |
+| `items` | names, modules, `use`, signatures, impls, roles, library declarations [cpl-items] | trees -> declarations | base, ty, ops, syntax |
 | `check` | types, traits, domains, ranges, facts with provenance, the input model, one error per cause | declarations, body -> typed body | items and below |
 | `own` | ownership: legality per generic item, explicit copies/drops per instance | generic IR + signatures -> errors, facts; instance IR -> owned IR | items, ir |
 | `ir` | the IR and its per-stage verifier | - | base, ty, ops |
@@ -96,7 +96,7 @@ brackets where it differs.
 | `interp` | the reference meaning | owned IR, input -> output, trap | ir |
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
-| `driver` | every query definition and snapshot input (std, libraries, config) [cpl-next] | snapshot -> answers | compiler contracts, db |
+| `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db |
 | `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json |
 | `diag` | the diagnostic code registry and rendering | - | json |
 | `std` | std module texts as data | - | - |
@@ -175,12 +175,12 @@ Mechanical, each under a second, run in the hook and CI:
 
 ## What this keeps, changes and deletes against today
 
-Keeps, because the requirements force it: the cpl-next stage split, the
+Keeps, because the requirements force it: the cpl-driver stage split, the
 query database with early cutoff, queries defined in one driver crate,
 std as snapshot data, the arch check, the decision log.
 
 Changes:
-- The driver (`cpl-next`, 14k lines) today also holds a CLI, trace, oracle
+- The driver (`cpl-dev`, 14k lines) today also holds a CLI, trace, oracle
   binary and test lists, and depends *up* on `cpl-facade`, `cpl-judge` and
   `cpl-conform`. It becomes only query wiring; the rest moves to `api`,
   tools or `xtask`.

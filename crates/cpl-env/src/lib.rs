@@ -113,27 +113,27 @@ vars! {
     CHROME = "CPL_CHROME";
     /// The engines (comma-separated, or `all`) the highlighting agreement test must run, not skip.
     HIGHLIGHT = "CPL_HIGHLIGHT";
-    /// Comma-separated parts of case ids: cpl-next's conformance test runs only the cases whose
+    /// Comma-separated parts of case ids: cpl-driver's conformance test runs only the cases whose
     /// id holds one, for a quick local loop; the commit gate and CI always run every case.
     NEXT_ONLY = "CPL_NEXT_ONLY";
-    /// A file of case ids, one per line: cpl-next's conformance test runs exactly those cases
+    /// A file of case ids, one per line: cpl-driver's conformance test runs exactly those cases
     /// (a list of changed cases, say); like `CPL_NEXT_ONLY`, a quick
     /// loop's, never the gate's.
     NEXT_CASES = "CPL_NEXT_CASES";
-    /// Set (to anything): cpl-next's conformance test also builds and runs each case's C++ under
+    /// Set (to anything): cpl-driver's conformance test also builds and runs each case's C++ under
     /// the sanitizers. Without it a run judges the front end and the engines only and leaves the
     /// C++ rows of `tests/status.tsv` alone. CI sets it; locally only a prefix loop over a change
     /// to the C++ emitter or its runtime does.
     NEXT_CXX = "CPL_NEXT_CXX";
-    /// `i/n`: cpl-next's conformance test runs the i-th of n shards of the cases, split by a hash
+    /// `i/n`: cpl-driver's conformance test runs the i-th of n shards of the cases, split by a hash
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.
     NEXT_SHARD = "CPL_NEXT_SHARD";
     /// Set (to anything): the facade agreement test's child, which answers the old facade's
     /// queries for each case path on its stdin, so an old-pipeline crash costs one case.
     FACADE_OLD_CHILD = "CPL_FACADE_OLD_CHILD";
-    /// Set (to anything): cpl-next's conformance test reuses a kept run of each case whose
-    /// emitted code, input and runtime crates are unchanged (`target/cpl-next/kept/`), and lists
+    /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
+    /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists
     /// the cases it reused in `kept.txt`; lists from such a run are not a full run's.
     NEXT_KEEP = "CPL_NEXT_KEEP";
     /// `1`: conformance runs the release `cpl` binary.

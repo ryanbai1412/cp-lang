@@ -1,4 +1,4 @@
-# Handoff: phase 1 and phase 2 of the cpl-next re-architecture
+# Handoff: phase 1 and phase 2 of the cpl-driver re-architecture
 
 State on 2026-11-30 (late), for the next session. Time-bound: delete or
 rewrite this file once its open items are done. The design lives in
@@ -35,7 +35,7 @@ where the work stands and what to do next.
 The blocking `ci` workflow has failed on `main` since at least
 2026-12-01 04:56 UTC (all 16 `conform` shards, `test`, `static`), before
 the 755–762 spec commits. The conformance lists
-(`crates/cpl-next/tests/passing.txt`, `wrong.tsv`, ...) are stale against
+(`crates/cpl-driver/tests/passing.txt`, `wrong.tsv`, ...) are stale against
 `main`'s own binary. The likely start is the per-item ownership walk
 (`66056b285`, and the commit before it that added `ItemLends`). Cases
 listed as passing that fail on a clean `main` binary include
@@ -43,7 +43,7 @@ listed as passing that fail on a clean `main` binary include
 `std-lazy/lazytreap-bodies` and `std-lazy/lazy-treap-splice-back-empty`.
 
 To get green: run the inventory on clean `main`
-(`cargo nextest run -p cpl-next every_case_has_its_recorded_status
+(`cargo nextest run -p cpl-driver every_case_has_its_recorded_status
 --no-fail-fast`, about 10 minutes on one machine), land the fixes below,
 then move only the rows whose new verdict you checked by hand. Do not
 re-list a case to make the suite green without checking its verdict.
@@ -123,7 +123,7 @@ checker bugs.
 ## Phase 2
 
 Plan: `research/phase-2/plan.md`. In short: cut the facade and the
-conformance harness over to cpl-next in one change ("not built yet"
+conformance harness over to cpl-driver in one change ("not built yet"
 errors, never an old answer), delete the five old compiler crates the
 next commit (one optional old/new discovery sweep before), then fill in
 by contest loop: F1 check/run/build/submit, F2 editor queries (hover,

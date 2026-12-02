@@ -14,14 +14,14 @@
   `crates/cpl-ir/src/lower/call.rs`).
 - Loaded as ordinary snapshot data through queries `StdParsed`, `StdIndexed`, `StdRead`,
   `StdImports`, `StdDecls`, `StdVariadics`, `StdRecords`, `StdComponents`, `StdDeclared`
-  (`impl Query for` in crates/cpl-next*). `cpl-std` provides the files and a hash
-  (`cpl-next --std-hash`).
-- Std bodies are checked by the new pipeline: `cpl-next --std-modules`
-  (`crates/cpl-next/src/main.rs:45`, facade `std_unchecked`).
+  (`impl Query for` in crates/cpl-driver*). `cpl-std` provides the files and a hash
+  (`cpl-driver --std-hash`).
+- Std bodies are checked by the new pipeline: `cpl-driver --std-modules`
+  (`crates/cpl-driver/src/main.rs:45`, facade `std_unchecked`).
 
 ## Measured
 
-- `cpl-next --std-modules`: 9.4 s, 981 MB RSS; **190 diagnostics in 15 of 62 modules**: seq 44,
+- `cpl-driver --std-modules`: 9.4 s, 981 MB RSS; **190 diagnostics in 15 of 62 modules**: seq 44,
   prefix 40, poly 29, algebra 25, graph 16, segtree 8, dp 6, lazy 5, others fewer.
   So about a quarter of std modules do not yet pass the new checker/ownership.
 - Std declarations dominate `print(1)` latency (items note).

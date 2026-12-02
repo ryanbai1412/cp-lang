@@ -119,7 +119,7 @@ back. The fn takes no parameters or one `mut Interactor`, and returns
 lines, not the solution's `let`, `var` and `domain` lines, then calls it.
 Built as C++, the judge reads the hidden test from the file its first
 argument names and talks to the solution on stdin and stdout, so the
-interpreter, the engine and the C++ judge alike (decision 727). cpl-next
+interpreter, the engine and the C++ judge alike (decision 727). cpl-driver
 does not build a judge under `@!multitest` yet and refuses it.
 
 ## Laws

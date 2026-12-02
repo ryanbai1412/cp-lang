@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Layer {
     pub rank: u32,
     pub deps: BTreeSet<String>,
-    /// Purity patterns this crate may use (`cpl-next-db` holds the only Mutex).
+    /// Purity patterns this crate may use (`cpl-db` holds the only Mutex).
     pub purity_exempt: Vec<String>,
 }
 

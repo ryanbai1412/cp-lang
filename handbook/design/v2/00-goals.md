@@ -54,13 +54,13 @@ can check that no journey is left without an owner.
   local runs and submission.
 - No macro system. Synthesized items (derives, memo) are produced by
   `decls` from declared roles.
-- No salsa migration. Our `cpl-next-db` is 1.2k lines, already has
+- No salsa migration. Our `cpl-db` is 1.2k lines, already has
   cycle fixpoints with a declared bottom and early cutoff; it stays.
 
 ## What "done" means
 
 The end state and its numbers are in [10-plan.md](10-plan.md#end-state). In
 short: the old pipeline crates are deleted, every tool is on `cpl-facade`
-backed by `cpl-next`, the crate graph check and the rule checks in
+backed by `cpl-dev`, the crate graph check and the rule checks in
 [08-enforcement.md](08-enforcement.md) have empty allowlists, and the local
 fast gate is under 60 s.

@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--std", action="store_true",
                         help="mutate std/*.cp and score std's own suites (scripts/std_mutants.py)")
     parser.add_argument("--bin", type=Path, default=ROOT / "target/release",
-                        help="with --std: the directory holding the cpl-next to run")
+                        help="with --std: the directory holding the cpl-driver to run")
     args = parser.parse_args(argv)
     if args.report:
         return report(args.report, args.min)
@@ -143,7 +143,7 @@ def std_main(args) -> int:
     print(f"mutation-score: {len(mutants)} std mutant(s)", flush=True)
     if not mutants:
         return 0
-    sm.run_all(mutants, sm.Runner(str(args.bin / "cpl-next")), int(args.jobs), out)
+    sm.run_all(mutants, sm.Runner(str(args.bin / "cpl-driver")), int(args.jobs), out)
     return report(out, args.min)
 
 

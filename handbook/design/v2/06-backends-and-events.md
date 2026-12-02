@@ -1,12 +1,12 @@
 # 06. Backends and the event stream
 
 Three sibling crates read instance IR. They share no code except through
-`cpl-next-ir` (node kinds, `ops`, intrinsic table). Their agreement is a
+`cpl-ir` (node kinds, `ops`, intrinsic table). Their agreement is a
 test (`engine-agreement`), never shared logic.
 
 ## Common run interface
 
-All types in `cpl-next-base` (plain data), so tools can name them via the API.
+All types in `cpl-base` (plain data), so tools can name them via the API.
 
 ```rust
 pub struct RunInput { stdin: Bytes, peer: Option<PeerSpec>, limits: Limits, seed: u64, entry_args: Vec<Value> }
@@ -24,7 +24,7 @@ A program is immutable and shareable across threads; a run owns all its
 state. Nothing survives a run. Runs are deterministic for equal
 `(program, RunInput)`; randomness comes only from `seed`.
 
-## Reference interpreter (`cpl-next-interp`)
+## Reference interpreter (`cpl-interp`)
 
 - Reads `Canonical` (not raw: the required rewrites define meaning such as
   check placement; running canonical keeps one meaning).
@@ -34,7 +34,7 @@ state. Nothing survives a run. Runs are deterministic for equal
   the browser playground when the engine isn't built for wasm.
 - Speed is not a goal; correctness is. Target: < 2,000 lines.
 
-## Engine (`cpl-next-engine`)
+## Engine (`cpl-engine`)
 
 - Reads `Optimized`. `compile(&Optimized) -> Code` (register bytecode with
   layouts from `Layouts`), `Code::run(&RunInput, &mut dyn Sink) -> Outcome`.
@@ -43,7 +43,7 @@ state. Nothing survives a run. Runs are deterministic for equal
 - Peephole/superinstruction work stays inside the engine and may assume
   nothing the IR doesn't state.
 
-## C++ emitter (`cpl-next-cpp`)
+## C++ emitter (`cpl-cpp`)
 
 - `emit(&Optimized, &JudgeProfile) -> CppFile { text: String, size: usize, headers: Vec<&str> }`.
 - Self-contained C++17, one file, byte-deterministic, functions in
@@ -84,7 +84,7 @@ pub struct Recording { snapshot_hash: u64, input: RunInput, compiler: Version, e
 ## Showing values: one rule
 
 ```rust
-pub fn show(v: &Value, ty: &CTy, layouts: &Layouts, budget: Budget) -> Shown;  // in cpl-next-ir
+pub fn show(v: &Value, ty: &CTy, layouts: &Layouts, budget: Budget) -> Shown;  // in cpl-ir
 pub struct Shown { text: String, parts: Vec<(Label, Shown)>, elided: Option<u64> }
 ```
 

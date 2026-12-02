@@ -5,12 +5,12 @@ use std::path::Path;
 
 const SKILL: &str = ".agents/skills/debugging/SKILL.md";
 const XTASK: &str = "xtask/src";
-const CLI: &str = "crates/cpl-cases-bin/src/bin/cpl-next";
+const CLI: &str = "crates/cpl-cases-bin/src/bin/cpl-dev";
 /// `xtask cases|why|health|diags` pass their flags through to `cpl-cases`, which reads them.
 const CASES: &str = "crates/cpl-cases/src/bin";
 /// `reduce` and `shows` read their finding flags through `cpl_cases::shows`.
 const SHOWS: &str = "crates/cpl-cases/src/shows.rs";
-const TOPICS: &str = "crates/cpl-next-base/src/log.rs";
+const TOPICS: &str = "crates/cpl-base/src/log.rs";
 
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
@@ -24,7 +24,7 @@ pub fn check(root: &Path) -> Vec<String> {
     errors(&read(SKILL), &code, &read(TOPICS))
 }
 
-/// What `skill` names that `code` (xtask, the `cpl-next` CLI and `cpl-cases`) or the topic table
+/// What `skill` names that `code` (xtask, the `cpl-dev` CLI and `cpl-cases`) or the topic table
 /// lacks.
 fn errors(skill: &str, code: &str, topics: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -51,7 +51,7 @@ fn errors(skill: &str, code: &str, topics: &str) -> Vec<String> {
     for f in flags {
         if !code.contains(&format!("\"{f}\"")) {
             out.push(format!(
-                "{SKILL}: flag `{f}` is not read by xtask, cpl-next or cpl-cases (signals.agent)"
+                "{SKILL}: flag `{f}` is not read by xtask, cpl-driver or cpl-cases (signals.agent)"
             ));
         }
     }

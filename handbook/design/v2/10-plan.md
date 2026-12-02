@@ -7,7 +7,7 @@ green on its own; each step's exit is a number a command prints.
 
 ## Step 0: adopt this design
 
-- Land `handbook/design/v2/`. Mark `handbook/design/next/` and the cpl-next
+- Land `handbook/design/v2/`. Mark `handbook/design/next/` and the cpl-driver
   parts of `architecture.md` superseded (banner at top + link here); move
   `next/structure.md`'s still-useful history to `research/design-history/`.
 - Point `AGENTS.md` and `handbook/README.md` at v2 and at the new loop (09).
@@ -34,29 +34,29 @@ green on its own; each step's exit is a number a command prints.
 
 ## Step 2: crate skeleton (01)
 
-1. Create `cpl-next-base`: move `ids.rs`, `msg.rs`, `build.rs` (and `Unbuilt`)
-   out of `cpl-next-ir`. Temporary `pub use` shims marked `// shim:`.
-2. Create `cpl-next-ty`: move `ty.rs` (`Ty`, `CTy`, handles), `Intr` and its
+1. Create `cpl-base`: move `ids.rs`, `msg.rs`, `build.rs` (and `Unbuilt`)
+   out of `cpl-ir`. Temporary `pub use` shims marked `// shim:`.
+2. Create `cpl-ty`: move `ty.rs` (`Ty`, `CTy`, handles), `Intr` and its
    signature, `CheckKind`, `Role`. Remove `Ord` from handles; fix sorts to
    use `ItemId`.
-3. Create `cpl-next-opt`: move `facts.rs`, `link::canon`, `link::events`,
+3. Create `cpl-opt`: move `facts.rs`, `link::canon`, `link::events`,
    `ir::order`/optimization passes into it; define `PASSES`.
-4. Create `cpl-next-testkit`.
-5. Make `cpl-next-db` generic (move its compiler-specific inputs to the
+4. Create `cpl-testkit`.
+5. Make `cpl-db` generic (move its compiler-specific inputs to the
    driver); remove its deps.
-- **Exit:** `arch-allow.toml [shims]` empty; `cargo tree -p cpl-next-db`
+- **Exit:** `arch-allow.toml [shims]` empty; `cargo tree -p cpl-db`
   shows no workspace deps; front-end crates no longer depend on
-  `cpl-next-ir` except via allowlisted edges listed for step 4.
+  `cpl-ir` except via allowlisted edges listed for step 4.
 
 ## Step 3: layers over input traits (02)
 
 1. `decls`: move `queries.rs` into the driver; define `DeclInputs`; drop
-   the `cpl-next-db` and `cpl-config` deps.
+   the `cpl-db` and `cpl-config` deps.
 2. `check`: `BodyInputs` as in 02; `body`/`instance` pure fns; `Cx` built
    per call and dropped.
-3. `lower`: `LowerInputs`; drop the `cpl-next-syntax` dep.
-4. `link`: `LinkInputs`; drop the `cpl-next-decls` dep.
-5. `own`: `OwnInputs`; drop the `cpl-next-decls` dep.
+3. `lower`: `LowerInputs`; drop the `cpl-syntax` dep.
+4. `link`: `LinkInputs`; drop the `cpl-items` dep.
+5. `own`: `OwnInputs`; drop the `cpl-items` dep.
 - **Exit:** `[arch-deps]` section of `arch-allow.toml` empty for every
   rank 1–10 crate.
 
@@ -88,7 +88,7 @@ Fixes W1, W2, W5, W6, W10–W13 of the old Phase-1 list.
    gates).
 4. Link growth detection replaces the instance cap.
 5. Own runs once (delete own-before sites).
-- **Exit:** `rg "of_program|iteration cap|MAX_INST" crates/cpl-next*` empty;
+- **Exit:** `rg "of_program|iteration cap|MAX_INST" crates/cpl-driver*` empty;
   `[no-name-gates]` empty; determinism suite passes.
 
 ## Step 6: correctness backlog
@@ -101,7 +101,7 @@ architecture work; it continues in parallel with steps 7–9.
 
 ## Step 7: the switch (07)
 
-Re-point `cpl-facade` at `cpl_next::api`, query by query: diagnostics,
+Re-point `cpl-facade` at `cpl_driver::api`, query by query: diagnostics,
 units/hover/complete, program/run, cpp, explain. Then `cpl-wasm` stops
 depending on `cpl-cli`.
 - **Exit:** `cargo tree -p cpl-facade` contains no old-pipeline crate.

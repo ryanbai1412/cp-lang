@@ -11,13 +11,13 @@
 
 | Crate | Lines | Tests | Role (crate doc) |
 |---|---|---|---|
-| `cpl-next-interp` | 1,264 | 3 | reference interpreter over raw-instance and canonical IR; scalar ops written from the spec, not from `ops` |
-| `cpl-next-engine` | 4,695 | 13 | fast engine over optimized IR: registers, flat word memory, counted heap; runs its own code verifier (`exec.rs:180`) |
-| `cpl-next-cpp` | 1,589 | 3 | C++ printer over canonical IR, "no decision of its own" |
-| `cpl-next-ops` | 615 (+ `rules.rs` 378) | 0 | the intrinsic table; std declares 53 `@intrinsic` fns |
+| `cpl-interp` | 1,264 | 3 | reference interpreter over raw-instance and canonical IR; scalar ops written from the spec, not from `ops` |
+| `cpl-engine` | 4,695 | 13 | fast engine over optimized IR: registers, flat word memory, counted heap; runs its own code verifier (`exec.rs:180`) |
+| `cpl-cpp` | 1,589 | 3 | C++ printer over canonical IR, "no decision of its own" |
+| `cpl-ops` | 615 (+ `rules.rs` 378) | 0 | the intrinsic table; std declares 53 `@intrinsic` fns |
 | `cpl-judge` | 1,381 | — | judge profiles: compiler, flags, platform, stack, source limit; `// judge:`, `cp.toml`, `--judge` |
 
-- Agreement: `crates/cpl-next/tests/programs.rs` runs every case on interpreter and engine and
+- Agreement: `crates/cpl-driver/tests/programs.rs` runs every case on interpreter and engine and
   compares output, events and trap; the C++ stage is built with
   `-std=c++17 -O1 -g -fsanitize=address,undefined` (`programs.rs:46 CXX_FLAGS`) and compared
   too. C++ is built only with `CPL_NEXT_CXX=1` (CI sets it).
@@ -26,7 +26,7 @@
 ## Measured
 
 - **Emitted C++ size (new pipeline)**: 29 passing cases sampled every 150th row of
-  `tests/status.tsv` (`cpl-next <case> --cpp | wc -c`): median 52.6 KB, p90 90.1 KB, max
+  `tests/status.tsv` (`cpl-driver <case> --cpp | wc -c`): median 52.6 KB, p90 90.1 KB, max
   151.5 KB; `std-models/ntt-transforms.cp` emits 218.4 KB. The 64 KB limit is broken by a
   large share of ordinary cases. The old pipeline's largest over 670 ports was 33.6 KB
   (research/perf/corpus-p95-report.md).
@@ -36,7 +36,7 @@
 - **Runtime vs hand-written C++**: the only measurement is on the old pipeline (`cpl` 0.2.2,
   2026-11-24): 343 ports, p95 2.61x, 125 of 322 timed ports at or over 1.1x: **not met**
   (corpus-p95-report.md). `bench/*.py` all drive the old `cpl` binary; nothing measures
-  cpl-next's C++ or engine speed.
+  cpl-driver's C++ or engine speed.
 
 ## Defects
 

@@ -90,7 +90,7 @@ tree, only its file offset.
 ## 8. Differences from prior designs and code
 
 Compared after drafting with contract 01, `handbook/design/next/syntax.md` and
-`cpl-next-syntax` (research/syntax.md).
+`cpl-syntax` (research/syntax.md).
 
 | Prior | This draft before comparison | Decision |
 |---|---|---|

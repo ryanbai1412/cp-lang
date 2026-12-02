@@ -108,9 +108,9 @@ pub fn finding(misplaced: &str) -> String {
     format!("cpl-finding: every_case_has_its_recorded_status {id} {kind} +1")
 }
 
-/// Every case by id: the conformance suite's and cpl-next's own, sorted.
+/// Every case by id: the conformance suite's and cpl-driver's own, sorted.
 pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
-    let here = root.join("crates/cpl-next");
+    let here = root.join("crates/cpl-driver");
     let mut cases: Vec<(String, PathBuf)> = discover(root, None)
         .into_iter()
         .map(|c| (c.id, c.path))
@@ -132,7 +132,8 @@ pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
 /// Each case's verdict and how long it took, the cases the last full run timed slowest started
 /// first, so no slow case is left running alone at the end.
 pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>, Duration)> {
-    let last = std::fs::read_to_string(root.join("target/cpl-next/times.tsv")).unwrap_or_default();
+    let last =
+        std::fs::read_to_string(root.join("target/cpl-driver/times.tsv")).unwrap_or_default();
     let last: BTreeMap<&str, u64> = (last.lines())
         .filter_map(|l| l.split_once('\t'))
         .filter_map(|(id, ms)| Some((id, ms.trim().parse().ok()?)))
@@ -205,7 +206,7 @@ pub fn queue(refused: &str) -> String {
 }
 
 /// Runs the cases `r` picks, records their rows in [`STATUS`] (better rows, and with `bless`
-/// every row) and writes what it found to `target/cpl-next/`: an error lists the rows that got
+/// every row) and writes what it found to `target/cpl-driver/`: an error lists the rows that got
 /// worse than the status file says.
 pub fn record(r: &Record) -> Result<(), String> {
     let started = std::time::Instant::now();
@@ -263,9 +264,9 @@ pub fn record(r: &Record) -> Result<(), String> {
         }
     }
     let found = root.join(match (&only, shard) {
-        (Some(_), _) => "target/cpl-next/only".to_string(),
-        (None, Some((i, n))) => format!("target/cpl-next/shard-{i}-of-{n}"),
-        (None, None) => "target/cpl-next".to_string(),
+        (Some(_), _) => "target/cpl-driver/only".to_string(),
+        (None, Some((i, n))) => format!("target/cpl-driver/shard-{i}-of-{n}"),
+        (None, None) => "target/cpl-driver".to_string(),
     });
     std::fs::create_dir_all(&found).unwrap();
     let queue = queue(&refused);
@@ -357,7 +358,7 @@ pub fn record(r: &Record) -> Result<(), String> {
     (status::by_case(&got).values())
         .for_each(|r| *counts.entry(r.verdict.as_str()).or_default() += 1);
     let counts: Vec<String> = counts.iter().map(|(s, n)| format!("{n} {s}")).collect();
-    println!("cpl-next: {} cases: {}", cases.len(), counts.join(", "));
+    println!("cpl-dev: {} cases: {}", cases.len(), counts.join(", "));
     println!("from: {}", crate::ident::line(&cfg().root, cfg().cxx));
     println!("unbuilt, by cause (all in {}/queue.txt):", found.display());
     queue.lines().take(10).for_each(|l| println!("  {l}"));
@@ -459,7 +460,7 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
         .filter(|f| f.ends_with(".cp") && root.join(f).is_file())
         .filter_map(|f| match f.strip_prefix("spec/conformance/") {
             Some(id) => Some(id.to_string()),
-            None => (f.strip_prefix("crates/cpl-next/tests/programs/"))
+            None => (f.strip_prefix("crates/cpl-driver/tests/programs/"))
                 .filter(|n| !n.contains('/'))
                 .map(|n| format!("next/{n}")),
         })

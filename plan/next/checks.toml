@@ -67,7 +67,7 @@ id = "counter.check-work"
 step = "p1.3b"
 tier = "blocking"
 oracle = "deterministic query-execution and node counts for the reference files do not rise"
-# Built: `cpl-next FILE --work` prints query keys (deterministic; query runs vary with cycle
+# Built: `cpl-dev FILE --work` prints query keys (deterministic; query runs vary with cycle
 # settling order) and C++ bytes; `cargo xtask work` ratchets them in tests/metrics.toml (CI test job).
 built = true
 run = "cargo xtask work"
@@ -177,8 +177,8 @@ run = "cargo clippy --workspace --all-targets -- -D warnings"
 id = "arch.traced"
 step = "p1.3"
 tier = "commit"
-oracle = "compiler work goes through the chokepoints that trace it: a query computes only through Db (`compute` takes a `Computing` only cpl-next-db makes), and `optimize_one` hands the fn to a pass only inside `pass`"
-# Built: `Computing` in crates/cpl-next-db/src/db.rs (a type error, no grep); xtask/src/traced.rs, rule
+oracle = "compiler work goes through the chokepoints that trace it: a query computes only through Db (`compute` takes a `Computing` only cpl-db makes), and `optimize_one` hands the fn to a pass only inside `pass`"
+# Built: `Computing` in crates/cpl-db/src/db.rs (a type error, no grep); xtask/src/traced.rs, rule
 # `untraced` in xtask arch, for passes, with tests.
 built = true
 run = "cargo xtask arch"
@@ -429,7 +429,7 @@ tier = "blocking"
 oracle = "checking std on the new pipeline gives zero diagnostics"
 # cpl-cases-bin's tests/std_clean.rs, run with the crate's tests on every push.
 built = true
-run = "cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "std_checks_with_no_diagnostics"
 step = "p1.5a"
 
@@ -437,7 +437,7 @@ step = "p1.5a"
 id = "ir.seeded-invalid"
 tier = "blocking"
 oracle = "each seeded-invalid IR fixture is rejected by exactly the verifier rule it names"
-# cpl-next-ir's verify::tests::each_seeded_invalid_fixture_breaks_exactly_its_rule; the
+# cpl-ir's verify::tests::each_seeded_invalid_fixture_breaks_exactly_its_rule; the
 # fixture match has no wildcard, so a new verify::Rule needs its fixture to compile.
 built = true
 run = "cargo xtask test --all"
@@ -459,7 +459,7 @@ id = "forms.sync"
 tier = "blocking"
 oracle = "forms.toml has one row per NodeKind and EK/Stmt/Place variant, a cell per column, file cells in step with the code, real rules and cases; gaps only fall"
 # xtask/src/forms.rs in `xtask arch` (forms-gaps in tests/metrics.toml); the cases column by
-# crates/cpl-next-syntax/tests/forms.rs.
+# crates/cpl-syntax/tests/forms.rs.
 built = true
 run = "cargo xtask arch"
 step = "p1.6"
@@ -948,14 +948,14 @@ tier = "blocking"
 oracle = "a binary from other sources, another checkout or a copy is refused (exit 7), a frozen copy is not; a case run, report or kept verdict from another build is labelled stale or missed; every tool's output names its build first"
 # The LSP only reports its build until it moves onto the api: signals.identity-lsp.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "a_dir_inside_this_checkout_is_this_checkout, only_a_copy_under_target_frozen_is_frozen, a_report_from_another_build_or_none_is_stale, a_variable_that_can_change_a_verdict_is_in_the_key_and_a_case_picker_is_not, every_tool_prints_identity_first_records_then_its_end"
 
 [[check]]
 id = "signals.identity-lsp"
 step = "p2.4"
 tier = "blocking"
-oracle = "the LSP refuses to serve from a build other than its checkout's, as cpl-next does"
+oracle = "the LSP refuses to serve from a build other than its checkout's, as cpl-driver does"
 built = false
 
 [[check]]
@@ -964,7 +964,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "a sink wanting every event changes no answer; a direct emit and ev! obey the filter, which selects by topic, level and item; an unwanted event builds no fields"
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "logging_every_event_changes_no_answer, a_direct_emit_obeys_the_filter, an_unwanted_event_builds_no_fields, filters_select_by_topic_level_and_item, logged_query_keys_name_items_by_path"
 
 [[check]]
@@ -974,7 +974,7 @@ tier = "blocking"
 oracle = "every IR stage dumps a small program; the last pass dumped is the optimized IR; a rejected program dumps its diagnostics and where to look; --diff names each changed line"
 # Not claimed: byte-golden dumps (they would churn with every IR edit) or a verifier per stage.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics, the_last_pass_dumped_is_the_optimized_ir, a_rejected_dump_names_a_log_and_a_query_for_its_item, a_diff_names_each_lost_and_gained_line"
 
 [[check]]
@@ -984,7 +984,7 @@ tier = "blocking"
 oracle = "every registered query's keys and values print by parts (`Show`), never as Debug text; --deps names what each answer read"
 # By construction: Query::Value and Input::Key require Show and there is no Debug fallback.
 built = true
-run = "cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "every_held_answer_shows_by_parts, every_tool_prints_identity_first_records_then_its_end"
 
 [[check]]
@@ -1022,7 +1022,7 @@ oracle = "the reducer's output still satisfies its predicate and is no larger; b
 # reduce.rs the_result_keeps_its_predicate_and_drops_the_rest and
 # an_expression_shrinks_to_the_operand_that_keeps_the_predicate; xtask bisect.rs
 # bisect_names_a_planted_breaking_commit and a_commit_that_does_not_build_is_skipped_and_can_leave_a_range.
-# shows.rs the_first_breaking_transform_is_found_in_a_log_of_runs; cpl-next-opt
+# shows.rs the_first_breaking_transform_is_found_in_a_log_of_runs; cpl-opt
 # a_pass_the_limit_refuses_leaves_the_fn_as_it_was (bisect --opt over --opt-limit).
 built = true
 run = "cargo xtask test --all"
@@ -1034,7 +1034,7 @@ step = "p1.7"
 tier = "blocking"
 oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; --text keeps both; a stray word is refused; a closed pipe exits 141; the debugging skill's commands exist"
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "every_tool_prints_identity_first_records_then_its_end, text_output_keeps_the_identity_and_end_lines, a_valued_flag_s_value_is_no_positional_and_a_stray_word_is, only_std_s_write_to_a_closed_pipe_is_a_broken_pipe, a_missing_command_flag_or_topic_is_named"
 
 [[check]]
@@ -1043,9 +1043,9 @@ step = "p1.7"
 tier = "blocking"
 oracle = "a planted slow query is the first `perf` row and a gained row the first `perf --diff` row; a planted copy grows only its fn's census and the clone it instantiates"
 # Built: perf.rs a_planted_slow_key_ranks_first, perfdiff.rs a_row_that_got_slower_comes_first,
-# cpl-next tests/census.rs (the planted clone). Unit level: a real two-build diff is too slow here.
+# cpl-driver tests/census.rs (the planted clone). Unit level: a real two-build diff is too slow here.
 built = true
-run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-next -p cpl-cases-bin"
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
 tests = "a_planted_slow_key_ranks_first, a_row_that_got_slower_comes_first_and_escapes_read_back, the_census_counts_a_copy_a_bounds_check_and_an_allocation"
 
 [[check]]

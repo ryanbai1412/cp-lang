@@ -4,14 +4,14 @@ Repo `ryanbai1412/cp-lang` @ `a3582345e` (main). Reviewer read the product docs 
 
 **Labels.** *Verified* = I checked it in the docs/spec text or the code, or measured it. *Inferred* = my reasoning from the design, not shown by a test or measurement.
 
-**Measurements (this VM, debug build, `target/debug/cpl-next`):**
+**Measurements (this VM, debug build, `target/debug/cpl-dev`):**
 
 | What | Result |
 |---|---|
-| `cpl-next /tmp/p1.cp --cpp \| wc -c` for `print(1)` | **39,666 bytes** (requirement `cpp.size`: ≤ 32 KB) |
-| `cpl-next --check print(1)` wall, debug | 7.7 s (the author measured 0.74–0.8 s on release; the budget is 150 ms) |
+| `cpl-driver /tmp/p1.cp --cpp \| wc -c` for `print(1)` | **39,666 bytes** (requirement `cpp.size`: ≤ 32 KB) |
+| `cpl-driver --check print(1)` wall, debug | 7.7 s (the author measured 0.74–0.8 s on release; the budget is 150 ms) |
 | `requirements.toml` entries with `check = ""` | **68 of 68** |
-| Source lines (`src/**/*.rs`) | check 23,343 · decls 14,486 · syntax 12,984 · driver `cpl-next` 10,492 · own 4,787 · engine 4,695 · ir 4,132 · link 3,596 · lower 2,008 · cpp 1,589 · interp 935 · opt 885 · db 785 · ops 615 · lsp 13,418 · lint 23,467 · stress 17,940 · cli 12,187 · wasm 1,195 |
+| Source lines (`src/**/*.rs`) | check 23,343 · decls 14,486 · syntax 12,984 · driver `cpl-dev` 10,492 · own 4,787 · engine 4,695 · ir 4,132 · link 3,596 · lower 2,008 · cpp 1,589 · interp 935 · opt 885 · db 785 · ops 615 · lsp 13,418 · lint 23,467 · stress 17,940 · cli 12,187 · wasm 1,195 |
 
 Severity: **Critical** = migration built on this breaks correctness or the gate. **High** = a contradiction or loophole that lets the target drift or fail its own requirements. **Medium** = a real gap with a contained blast radius. **Low** = hygiene.
 
@@ -88,7 +88,7 @@ AGENTS.md says "Main stays green". `requirements.toml` has `eng.plan-executable`
 ### H4. The std artifact sits inside the build, which conflicts with the 20 s rebuild loop and leaves the shipped path untested in dev. *Inferred (with measured inputs)*
 **Docs:** `design/db.md` §4; `design/std.md` §3a; `design/distribution.md` §8 ("dev builds may read `--std <dir>`"); `requirements.toml` `loop.rebuild` (< 20 s).
 **Problem:** The release embeds a std artifact built by running the compiler on std. If the artifact is built in `build.rs`/xtask on each compiler change, a one-line compiler edit pays a std check, which the author measured at 9.4 s and 981 MB. Together with linking a 19–40 MB debug binary, that leaves `loop.rebuild` almost no headroom. If dev builds instead use `--std <dir>`, then dev and tests exercise a different load path from what ships, and the artifact's serialization of every IR and type struct is tested only by release. The artifact cache is keyed by compiler version, so it is invalidated on every rebuild either way.
-**Evidence:** the db/std/distribution sections; research summary item 2 (9.4 s, 981 MB); debug binary sizes 19.4 MB (`cpl-next`) and 40.7 MB (`cpl`).
+**Evidence:** the db/std/distribution sections; research summary item 2 (9.4 s, 981 MB); debug binary sizes 19.4 MB (`cpl-dev`) and 40.7 MB (`cpl`).
 **Fix:** Key the artifact by (std source hash, artifact-schema hash), not by compiler build. Make one load path in dev and release (always the artifact; `--std` only rebuilds it). Add a blocking round-trip test: artifact load equals a fresh check. Measure `loop.rebuild` now with the planned artifact step.
 
 ### H5. Whole-program steps both "never reject" and report user errors. *Verified*
@@ -117,7 +117,7 @@ Agents optimize against the check they see.
 ### H8. Query ownership is stated three ways. *Verified*
 **Docs:** `architecture.md` §Shape item 2 ("Driver … the only place that defines queries", layer crates do not see the db); `design/db.md` §2a line 40 ("Compiler crates define queries with `Query` impls; only the driver registers them"); `design/items.md` §2 and `design/check.md` §4a (signatures take `db: &Db`).
 **Problem:** If layer crates take `&Db`, they depend on `cpl-db`, and the "pure, no db" layering and its crate-edge guard are fiction. If they do not, the item and check signatures are wrong. This decides crate edges, test isolation (`check.md` §5 "testing the checker in isolation") and incrementality.
-**Evidence:** the line references; arch.toml today gives `cpl-next-check` no `cpl-next-db` edge.
+**Evidence:** the line references; arch.toml today gives `cpl-check` no `cpl-db` edge.
 **Fix:** Pick one rule. The pattern that matches the purity goal: layer crates expose pure functions over an `Inputs` trait they define (`trait CheckCx { fn signature(&self, ItemId) -> Arc<Signature>; … }`), and the driver implements those traits with queries. Write the rule into `arch.toml` (no layer crate depends on db).
 
 ---
@@ -178,7 +178,7 @@ Agents optimize against the check they see.
 
 ## Low
 
-- **L1** `architecture.md` §What this keeps: "driver (`cpl-next`, 14k lines)". `src` is 10,492 lines (14k presumably counts bins and tests). Numbers in the doc that are never checked go stale. *Verified.* Fix: generate them (`xtask loc`).
+- **L1** `architecture.md` §What this keeps: "driver (`cpl-dev`, 14k lines)". `src` is 10,492 lines (14k presumably counts bins and tests). Numbers in the doc that are never checked go stale. *Verified.* Fix: generate them (`xtask loc`).
 - **L2** Guardrail 5 (`architecture.md`): "a new `pub` item … needs the arch file to list it". Editing the arch file is as cheap as adding the `pub`. *Inferred.* Fix: a public-surface snapshot diff that needs a `log.md` decision id.
 - **L3** `guardrails.md` §7 keeps the `frozen` and `shims` rules "until the old pipeline is deleted", with no expiry check. *Verified.* Fix: an `xtask exit` check that fails while they are still present after the phase.
 - **L4** `syntax.md` item splitting at "column 0 outside brackets" bakes a layout rule into the language. It is fine, but say so in the spec (it is a lexical rule users can trip on). *Inferred.*

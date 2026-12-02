@@ -4,7 +4,7 @@
     research/acceptance/regress.py [cpl] [-j N]       every run under solutions/
     research/acceptance/regress.py [cpl] --only cf2285d
     research/acceptance/regress.py [cpl] --shard 2/3     every third, from the second (CI)
-    research/acceptance/regress.py cpl-next --lists research/acceptance/next-failing.tsv
+    research/acceptance/regress.py cpl-driver --lists research/acceptance/next-failing.tsv
 
 `solutions/<run>/<os>/<id>.cp` are the files an agent submitted; `solutions/<run>/repro/
 <id>-<what>.cp` are drafts that exposed a blocker (each says which in its first line).
@@ -72,7 +72,7 @@ def main(argv):
 
 
 def kind(v):
-    """A verdict's class, the part a list row holds: `AC`, `TLE`, `WA`, `CE (cpl-next --cpp)`..."""
+    """A verdict's class, the part a list row holds: `AC`, `TLE`, `WA`, `CE (cpl-driver --cpp)`..."""
     return v.split(" (", 1)[0].split(":", 1)[0] if not v.startswith("CE") else v.split(":", 1)[0]
 
 

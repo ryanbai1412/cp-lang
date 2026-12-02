@@ -15,7 +15,7 @@ const repo = dirname(web);
 const out = join(web, 'content/docs/ref');
 const blob = 'https://github.com/ryanbai1412/cp-lang/blob/main';
 const cpl = cplBin();
-// The examples run on cpl-next, the migration target; `cpl` only reads the docs.
+// The examples run on cpl-driver, the migration target; `cpl` only reads the docs.
 const cplNext = cplNextBin();
 const failingList = join(web, 'doc-examples-failing.tsv');
 
@@ -444,12 +444,12 @@ for (const [module, list] of Object.entries(items)) {
   list.sort((a, b) => a[0] - b[0]);
   writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));
 }
-// site/R1: every std example runs on cpl-next. One it refuses or gets wrong is a gap,
+// site/R1: every std example runs on cpl-driver. One it refuses or gets wrong is a gap,
 // listed in doc-examples-failing.tsv with the lane that owns its module and what
-// cpl-next said; debt-ratchet.py counts the rows (next_doc_examples_failing,
+// cpl-driver said; debt-ratchet.py counts the rows (next_doc_examples_failing,
 // shrink-only). The build fails on a failing example the list lacks or a row
 // whose example now runs; GEN_REF_WRITE=1 rewrites the list from this run.
-const header = '# id\towner\twhat cpl-next said';
+const header = '# id\towner\twhat cpl-driver said';
 const listed = new Map(
   (existsSync(failingList) ? readFileSync(failingList, 'utf8').split('\n') : [])
     .filter((l) => l.trim() && !l.startsWith('#'))
@@ -478,9 +478,9 @@ if (process.env.GEN_REF_WRITE) {
 }
 console.log(`ref: ${specPages} spec pages, ${modules.length} library modules, ${index.length} items; examples: ${ctx.ran.size} programs, ${ctx.failing.length} shown static (listed in ${failingList.slice(repo.length + 1)})`);
 if (!process.env.GEN_REF_WRITE && unlisted.length)
-  console.error(`gen-ref: ${unlisted.length} std doc examples cpl-next refuses or gets wrong that ${failingList.slice(repo.length + 1)} doesn't list (fix them; GEN_REF_WRITE=1 lists them, a signed raise):\n${unlisted.map(([id, what]) => `${id}\n    ${what}`).join('\n')}`);
+  console.error(`gen-ref: ${unlisted.length} std doc examples cpl-driver refuses or gets wrong that ${failingList.slice(repo.length + 1)} doesn't list (fix them; GEN_REF_WRITE=1 lists them, a signed raise):\n${unlisted.map(([id, what]) => `${id}\n    ${what}`).join('\n')}`);
 if (!process.env.GEN_REF_WRITE && fixed.length)
-  console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl-next; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
+  console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl-driver; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
 if (ctx.unstructured.length) console.error(`gen-ref: ${ctx.unstructured.length} std entries don't render as structure (site/R4):\n${ctx.unstructured.slice(0, 20).join('\n')}`);
 if ((!process.env.GEN_REF_WRITE && (unlisted.length || fixed.length)) || ctx.unstructured.length) process.exit(1);
 if (mathErrors.length) {

@@ -4235,7 +4235,7 @@ print(min(6, 2, 7, 9, 1, 3), min(3, 1, 9, 7, 2, 6))
 out = "1 1"
 
 # Required cases for std's claims that the gate found uncovered: each trait method with no
-# default, or a default the impl rewrites. Outputs agree on cpl-harness --raw and cpl-next --engine.
+# default, or a default the impl rewrites. Outputs agree on cpl-harness --raw and cpl-driver --engine.
 
 [case."Bidir/Col/iter_rev"]
 code = """

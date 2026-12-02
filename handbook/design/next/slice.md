@@ -1,7 +1,7 @@
 # The thin slice
 
-**Status:** 2026-11-25. Lives in `crates/cpl-next`. The commit gate runs it on
-every conformance case; `crates/cpl-next/tests/passing.txt` and `wrong.tsv`
+**Status:** 2026-11-25. Lives in `crates/cpl-dev`. The commit gate runs it on
+every conformance case; `crates/cpl-driver/tests/passing.txt` and `wrong.tsv`
 are the current counts.
 
 The slice is real code through every layer after the parser, for a

@@ -1,13 +1,13 @@
-# After phase 1: delete the old pipeline, then hill-climb on cpl-next
+# After phase 1: delete the old pipeline, then hill-climb on cpl-driver
 
 Scratch draft, uncommitted. Revised after Ryan (2026-11-30): nobody uses the
 old pipeline, so it is not a benchmark for anything. Delete it as soon as
-possible; from then on correctness is measured by the three cpl-next engines
+possible; from then on correctness is measured by the three cpl-driver engines
 agreeing with each other and with reference C++, plus a comprehensive test
 suite. UX polish (CLI output, error wording) stays out of scope.
 
 **Exit:** the old compiler crates are gone, every tool goes through one API
-backed by `cpl-next`, and every requirement in section 1 has a suite in CI
+backed by `cpl-dev`, and every requirement in section 1 has a suite in CI
 that reports its number against its target.
 
 ## Five priorities (Ryan asked, 2026-11-30)
@@ -15,7 +15,7 @@ that reports its number against its target.
 1. **The old pipeline gone fast:** facade cut over and five old crates deleted in the first session after phase 1, no fallbacks.
 2. **Correctness you can trust:** three engines agree on every case, every corpus port matches `orig.cpp`, cross-engine fuzzing.
 3. **C++ as fast as hand-written:** runtime targets against `orig.cpp`, always within 32 KB; measured first.
-4. **The contest loop end to end on cpl-next:** check, run, test, build, submit, every problem shape and judge, then the editor.
+4. **The contest loop end to end on cpl-driver:** check, run, test, build, submit, every problem shape and judge, then the editor.
 5. **Every requirement measured:** one generated table of requirement, target and number, from CI.
 
 ## How implementation decisions are made
@@ -100,7 +100,7 @@ playground.
 
 **So 208k of the 225k lines are reachable only through `cpl-facade` and
 `cpl-conform`.** Switch those two and five crates can be deleted the same day.
-`cpl-syntax` goes once fmt, lint and the tools read `cpl-next-syntax`.
+`cpl-syntax` goes once fmt, lint and the tools read `cpl-syntax`.
 
 ---
 
@@ -108,10 +108,10 @@ playground.
 
 No parity phase and no per-query migration with a fallback. Instead:
 
-1. **Cut over the facade in one change.** Every facade query calls `cpl_next::api`.
-   A query cpl-next can't answer yet returns a located "not built yet" error
+1. **Cut over the facade in one change.** Every facade query calls `cpl_driver::api`.
+   A query cpl-driver can't answer yet returns a located "not built yet" error
    naming its row in the fill-in table, never a silent old answer.
-2. **Retarget `cpl-conform` at cpl-next** and delete what only compared old with
+2. **Retarget `cpl-conform` at cpl-driver** and delete what only compared old with
    new: `facade_agreement.rs`, `facade-disagreements.tsv`, the old scoreboards.
 3. **Delete `cpl-check`, `cpl-ir`, `cpl-interp`, `cpl-codegen` and `cpl-prover`** in
    the next commit. Their history stays in git. An optional one-time sweep
@@ -119,7 +119,7 @@ No parity phase and no per-query migration with a fallback. Instead:
    finding becomes a test or a deliberate drop.
 4. **Fill in the missing queries,** ordered by the contest loop, each landing with
    its suite (section 4).
-5. **Move fmt, lint and the tools to `cpl-next-syntax`,** delete `cpl-syntax`, and
+5. **Move fmt, lint and the tools to `cpl-syntax`,** delete `cpl-syntax`, and
    rename `cpl-next-X` to `cpl-X`.
 
 Tools lose features briefly between steps 1 and 4. That's acceptable because
@@ -131,7 +131,7 @@ than the last step.
 | # | Query group | Unblocks | Suite it lands with |
 |---|---|---|---|
 | F1 | check, run, test, build, submit (judge profiles, size limit, problem shapes) | the contest loop, corpus and every benchmark | conformance; corpus vs `orig.cpp`; judge suite; size gate |
-| F2 | editor: diagnostics, hover, completion (dot completion on cpl-next is missing), definition, references, rename | the LSP | LSP feature suite, keystroke latency, and a "cursed edits" suite: random `.`, token deletions and split lines in corpus ports, hover and completion still right within 50 ms |
+| F2 | editor: diagnostics, hover, completion (dot completion on cpl-driver is missing), definition, references, rename | the LSP | LSP feature suite, keystroke latency, and a "cursed edits" suite: random `.`, token deletions and split lines in corpus ports, hover and completion still right within 50 ms |
 | F3 | stress: entries by role, input schema, limits and cancel, shrinking, `locate` | finding wrong answers | seeded-bug suite |
 | F4 | trace, replay, DAP | debugging | trace format and overhead; DAP script tests |
 | F5 | explain, profile, cover, lint's typed facts, doc | the rest of the CLI | per-command end-to-end tests |
@@ -151,14 +151,14 @@ requirement, its target and today's number. CI runs it at the right cadence.
   - Program fuzzing: generated well-typed programs run in all three engines. This finds disagreements nobody wrote a case for.
 - **Output:** the size gate over every corpus and bench program at 32 KB; g++ with each judge profile's flags; the determinism double build.
 - **Performance:** runtime and memory of emitted C++ against `orig.cpp` and the `bench/` pairs, with p50, p95 and max; zero-cost pairs; Library Checker std; engine against `-O2`; check, run and editor latency; trace overhead; wasm size.
-- **Diagnostics:** the existing scoreboards (first error, fix-its, cascades, registry), pointed at cpl-next.
+- **Diagnostics:** the existing scoreboards (first error, fix-its, cascades, registry), pointed at cpl-driver.
 - **Tools:** each command's end-to-end tests; the LSP feature suite; stress seeded bugs; DAP scripts.
 
 ---
 
 ## 5. Pre-mortem
 
-- **Emitted C++ slower or bigger than the targets.** `cpl-next-opt` is 0.9k
+- **Emitted C++ slower or bigger than the targets.** `cpl-opt` is 0.9k
   lines. This shows up on the first corpus run against `orig.cpp` and is the
   largest unknown. The answer is optimizer work, not keeping the old codegen.
 - **A missing query stays missing.** The "not built yet" errors are counted in the
@@ -176,12 +176,12 @@ requirement, its target and today's number. CI runs it at the right cadence.
 
 | Stage | Work | Exit |
 |---|---|---|
-| **P2.0 Cut over** | facade and `cpl-conform` on cpl-next; parity tests deleted; optional sweep | `cargo tree -p cpl-facade` has no old crate |
+| **P2.0 Cut over** | facade and `cpl-conform` on cpl-driver; parity tests deleted; optional sweep | `cargo tree -p cpl-facade` has no old crate |
 | **P2.1 Delete** | remove the five old compiler crates | about 208k lines gone, CI green |
 | **P2.2 Measure** | `cargo xtask measure` and the generated table | every section 1 row has a number |
 | **P2.3 Fill in** | F1–F6, each with its suite | no "not built yet" errors left |
 | **P2.4 Hill-climb** | correctness and performance toward target, by the table | every row at target, or a logged gap with an owner |
-| **P2.5 Finish** | tools on `cpl-next-syntax`, delete `cpl-syntax`, rename crates | one compiler, final crate names |
+| **P2.5 Finish** | tools on `cpl-syntax`, delete `cpl-syntax`, rename crates | one compiler, final crate names |
 
 P2.0 and P2.1 take about a session once phase 1 is done. P2.3 and P2.4 overlap
 and are most of the work: the corpus run in P2.2 decides how much optimizer
@@ -189,7 +189,7 @@ work P2.4 needs.
 
 ### What you'll see at the end
 
-- One compiler, about 225k old lines gone, every tool and the playground on cpl-next.
+- One compiler, about 225k old lines gone, every tool and the playground on cpl-driver.
 - One generated table: every requirement, its target, its number, from CI.
 - The three engines agreeing on every case and corpus test, and matching `orig.cpp`.
 - Every C++ file within 32 KB, deterministic, building on every judge profile.

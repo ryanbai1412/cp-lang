@@ -1,11 +1,11 @@
 # Phase 2: everyone on the new architecture
 
 Scratch draft, uncommitted. Phase 2 moves every tool from the old pipeline onto
-`cpl-next`, with every functional requirement met and measured. UX polish is
+`cpl-dev`, with every functional requirement met and measured. UX polish is
 out of scope (Ryan, 2026-11-30): the CLI keeps its current output, not a redesign.
 
 **Exit:** the old pipeline crates are deleted, every tool goes through one API
-backed by `cpl-next`, and every requirement below is measured on `cpl-next`
+backed by `cpl-dev`, and every requirement below is measured on `cpl-dev`
 by a suite that runs in CI, at its target or a logged gap.
 
 The doc follows the five exercises, then the plan.
@@ -23,7 +23,7 @@ unless marked *next*.
 | Requirement | Bar | Suite | Today |
 |---|---|---|---|
 | Conformance | every case passes, or is a documented refusal | `cpl-conform conformance` | *next*: 4,455 of 5,068 pass; 824 wrong, 85 refused |
-| Backends agree | interpreter = engine = C++, byte-equal output and same first failing check, on every corpus case | `full.yml` C++ job; `cpl-next/tests/programs.rs` (697 programs) | old: 2,624/2,657; *next*: programs suite only |
+| Backends agree | interpreter = engine = C++, byte-equal output and same first failing check, on every corpus case | `full.yml` C++ job; `cpl-driver/tests/programs.rs` (697 programs) | old: 2,624/2,657; *next*: programs suite only |
 | Determinism | same input gives byte-identical C++ | determinism double build | adopted only "once R4 starts" |
 | Spec blocks, std doc examples | all pass or pending | `spec-blocks`; std doc examples (2,699) | not split by pipeline |
 | Std | 832/832 std cases; std interpreter = C++ 757/757 | std conformance | old |
@@ -82,7 +82,7 @@ Every one of the 26 `cpl` commands in `spec/tools/cli.md` works with `--help`,
 ## 2. What still runs on the old pipeline
 
 **Every user-facing tool.** `cpl-facade` (2.4k lines) is the only door, and it
-wraps the old pipeline: it has zero references to `cpl_next`.
+wraps the old pipeline: it has zero references to `cpl_driver`.
 
 | Tool crate | Lines | Needs from the compiler |
 |---|---|---|
@@ -107,16 +107,16 @@ The facade's surface, which the new API must answer, is grouped as:
 - **Trace:** recording, replay, call-at-step.
 - **C++:** profiles, size bars, grader header, explain choices.
 
-`cpl_next::api` (07) already has the program path and diagnostics. Which editor,
+`cpl_driver::api` (07) already has the program path and diagnostics. Which editor,
 trace and explain queries exist end to end is still to be verified per query.
 
 ---
 
 ## 3. Requirement → suite map: the gaps
 
-1. **No performance number is measured on `cpl-next`.** Every runtime, size and
+1. **No performance number is measured on `cpl-dev`.** Every runtime, size and
    latency figure above is the old pipeline's: `bench/` has no reference to
-   `cpl-next`. This is the largest unknown in phase 2. `cpl-next-opt` is 0.9k
+   `cpl-dev`. This is the largest unknown in phase 2. `cpl-opt` is 0.9k
    lines against the old codegen's 55k, so emitted-C++ speed may well regress.
 2. **Agreement on the corpus** (interpreter = engine = C++ over 1,108 problems) runs
    on old. *next* has only its 697-program suite.
@@ -129,7 +129,7 @@ trace and explain queries exist end to end is still to be verified per query.
 6. **The end-state table was deleted** with `plan/END-STATE.md` (48c9b2bcb). Its
    numbers now live only in `10-plan.md` prose, with nothing generating them.
 
-**The fix is to point the harnesses at `cpl-next`:** `bench/`, corpus,
+**The fix is to point the harnesses at `cpl-dev`:** `bench/`, corpus,
 judge, LSP latency and the diagnostics scoreboards measure the new pipeline
 against the targets directly, and one generated table shows each number
 against its target. The old pipeline is not a bar (Ryan, 2026-11-30): it is
@@ -177,7 +177,7 @@ the arch rule that tools reach the compiler only through the facade.
 
 | Stage | Work | Exit |
 |---|---|---|
-| **P2.0 Measure** | point every harness at `cpl-next`; generated next/target table back in `plan/`; one discovery diff of old vs new over the corpus, each difference turned into a test or a deliberate drop | every row of section 1 has a next number and a target |
+| **P2.0 Measure** | point every harness at `cpl-dev`; generated next/target table back in `plan/`; one discovery diff of old vs new over the corpus, each difference turned into a test or a deliberate drop | every row of section 1 has a next number and a target |
 | **P2.1 Correctness** | conformance toward 100%; the discovery diff's tests green; corpus agreement interpreter = engine = C++ on next | the correctness rows at target |
 | **P2.2 Performance** | emitted-C++ runtime and size on the perf set and corpus; compile and edit latency; engine speed | each performance row at target, or a logged gap |
 | **P2.3 Switch the facade** | query by query, each when its suites are green against the targets: diagnostics → editor → run/test → C++/build/submit → stress/trace/replay (event sink, `input_schema`) → explain → lint's typed facts; wasm off `cpl-cli` | `cargo tree -p cpl-facade` has no old crate |
@@ -189,7 +189,7 @@ are green, so tools move gradually, not in one big bang.
 
 ### What you'll see at the end of phase 2
 
-- One compiler: about 225k lines deleted; every tool, the playground and the editors run `cpl-next`.
+- One compiler: about 225k lines deleted; every tool, the playground and the editors run `cpl-dev`.
 - A generated table with every functional requirement, its target and its number, from suites in CI.
 - Every row at its target, or a logged gap with an owner.
 - Interpreter = engine = C++ on the whole corpus, deterministic C++.

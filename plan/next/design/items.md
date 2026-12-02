@@ -113,9 +113,9 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 
 ## 9. Differences from prior designs and code
 
-- Today `cpl-next-decls` 14.5k lines; the grouped-std code (`StdGroupDecls`, `DbStd`,
+- Today `cpl-items` 14.5k lines; the grouped-std code (`StdGroupDecls`, `DbStd`,
   `prepare_by_groups`) is dead in production and is deleted.
-- Member lookup and bound solving move wholly here; `cpl-next-check/src/member.rs` and
+- Member lookup and bound solving move wholly here; `cpl-check/src/member.rs` and
   `oblige.rs` searches go.
 - Roles become per-program with conflict detection instead of one global slot each.
 - Items errors reported at declaration, not on reach.

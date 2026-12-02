@@ -1,4 +1,4 @@
-1d1ff7029	2026-12-02	tools: refuse a stale cpl-next and add xtask run
+1d1ff7029	2026-12-02	tools: refuse a stale cpl-driver and add xtask run
 1df7326d3	2026-12-01	check: leave an impl argument built of unfixed parts to its bound
 953fd12ab	2026-12-01	tools: keep forms.toml stable across --fix
 064f3f650	2026-12-01	tools: keep debt-owed metrics at their baseline on --fix

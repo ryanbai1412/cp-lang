@@ -23,9 +23,9 @@ fix it (shard, sample, cache) rather than tolerating it.
 ## Test layout and tiers
 
 - **Unit tests** live next to code (`#[cfg(test)] mod tests`) and use
-  `cpl-next-testkit` (a `Db` built from inline source) or `ir::parse` for
+  `cpl-testkit` (a `Db` built from inline source) or `ir::parse` for
   backend tests. They must run in < 1 s per crate.
-- **Integration suites** are files under `crates/cpl-next/tests/`; each is
+- **Integration suites** are files under `crates/cpl-driver/tests/`; each is
   one nextest binary. A suite that takes > 10 s marks its slow part with the
   `slow_` test-name prefix.
 - **Conformance** cases stay in `spec/conformance/**.cp` with `.out`/`.err`

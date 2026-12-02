@@ -98,9 +98,9 @@ fn ok(cmd: &mut Command, root: &Path) -> bool {
 mod tests {
     #[test]
     fn report_flags_go_to_the_report_and_the_rest_to_the_cases() {
-        let args = ["--crate", "cpl-next-own", "core-05", "--limit", "5"].map(String::from);
+        let args = ["--crate", "cpl-own", "core-05", "--limit", "5"].map(String::from);
         let (report, cases) = super::split(&args);
-        assert_eq!(report, ["--crate", "cpl-next-own", "--limit", "5"]);
+        assert_eq!(report, ["--crate", "cpl-own", "--limit", "5"]);
         assert_eq!(cases, ["core-05"]);
     }
 

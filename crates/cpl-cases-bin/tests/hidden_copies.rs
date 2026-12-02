@@ -1,8 +1,8 @@
 //! Own's hidden generic copies over the std model and core-05 ownership cases: each site the
 //! Borrows IR reports must be listed in `tests/hidden-generic-copies.txt`.
 
-use cpl_next::facade::{Session, Snapshot, World};
-use cpl_next::IrStage;
+use cpl_driver::facade::{Session, Snapshot, World};
+use cpl_driver::IrStage;
 
 /// Where own copies a value only because its type is a type parameter's, at an instance where
 /// it is a heap value (R05.2.2): a deep copy the program text doesn't show. The integrator's full

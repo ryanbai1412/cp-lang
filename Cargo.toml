@@ -11,28 +11,28 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 cpl-config = { path = "crates/cpl-config" }
 cpl-cases = { path = "crates/cpl-cases" }
-cpl-next = { path = "crates/cpl-next" }
+cpl-driver = { path = "crates/cpl-driver" }
 cpl-diag = { path = "crates/cpl-diag" }
 cpl-env = { path = "crates/cpl-env" }
 cpl-json = { path = "crates/cpl-json" }
 cpl-corpus = { path = "crates/cpl-corpus" }
 cpl-wait = { path = "crates/cpl-wait" }
-cpl-next-base = { path = "crates/cpl-next-base" }
-cpl-next-ir = { path = "crates/cpl-next-ir" }
-cpl-next-ty = { path = "crates/cpl-next-ty" }
-cpl-next-ops = { path = "crates/cpl-next-ops" }
-cpl-next-opt = { path = "crates/cpl-next-opt" }
-cpl-next-db = { path = "crates/cpl-next-db" }
-cpl-next-syntax = { path = "crates/cpl-next-syntax" }
-cpl-next-decls = { path = "crates/cpl-next-decls" }
+cpl-base = { path = "crates/cpl-base" }
+cpl-ir = { path = "crates/cpl-ir" }
+cpl-ty = { path = "crates/cpl-ty" }
+cpl-ops = { path = "crates/cpl-ops" }
+cpl-opt = { path = "crates/cpl-opt" }
+cpl-db = { path = "crates/cpl-db" }
+cpl-syntax = { path = "crates/cpl-syntax" }
+cpl-items = { path = "crates/cpl-items" }
 cpl-std = { path = "crates/cpl-std" }
-cpl-next-check = { path = "crates/cpl-next-check" }
-cpl-next-own = { path = "crates/cpl-next-own" }
-cpl-next-lower = { path = "crates/cpl-next-lower" }
-cpl-next-link = { path = "crates/cpl-next-link" }
-cpl-next-cpp = { path = "crates/cpl-next-cpp" }
-cpl-next-interp = { path = "crates/cpl-next-interp" }
-cpl-next-engine = { path = "crates/cpl-next-engine" }
+cpl-check = { path = "crates/cpl-check" }
+cpl-own = { path = "crates/cpl-own" }
+cpl-lower = { path = "crates/cpl-lower" }
+cpl-link = { path = "crates/cpl-link" }
+cpl-cpp = { path = "crates/cpl-cpp" }
+cpl-interp = { path = "crates/cpl-interp" }
+cpl-engine = { path = "crates/cpl-engine" }
 cpl-judge = { path = "crates/cpl-judge" }
 mimalloc = "0.1.52"
 
@@ -43,42 +43,42 @@ codegen-units = 1
 # The same holds for the new pipeline's reference interpreter, which the commit
 # gate runs on every conformance case: unoptimized, two cases took 7 GB and 7 s
 # each and timed out when the rest of the gate ran beside them.
-[profile.dev.package.cpl-next-base]
+[profile.dev.package.cpl-base]
 opt-level = 1
-[profile.dev.package.cpl-next-ty]
+[profile.dev.package.cpl-ty]
 opt-level = 1
-[profile.dev.package.cpl-next-ops]
+[profile.dev.package.cpl-ops]
 opt-level = 1
-[profile.dev.package.cpl-next-opt]
+[profile.dev.package.cpl-opt]
 opt-level = 1
-[profile.dev.package.cpl-next-db]
+[profile.dev.package.cpl-db]
 opt-level = 1
-[profile.dev.package.cpl-next]
+[profile.dev.package.cpl-driver]
 opt-level = 1
-[profile.dev.package.cpl-next-ir]
+[profile.dev.package.cpl-ir]
 opt-level = 1
-[profile.dev.package.cpl-next-decls]
+[profile.dev.package.cpl-items]
 opt-level = 1
-[profile.dev.package.cpl-next-check]
+[profile.dev.package.cpl-check]
 opt-level = 1
-[profile.dev.package.cpl-next-own]
+[profile.dev.package.cpl-own]
 opt-level = 1
-[profile.dev.package.cpl-next-lower]
+[profile.dev.package.cpl-lower]
 opt-level = 1
-[profile.dev.package.cpl-next-link]
+[profile.dev.package.cpl-link]
 opt-level = 1
-[profile.dev.package.cpl-next-cpp]
+[profile.dev.package.cpl-cpp]
 opt-level = 1
-[profile.dev.package.cpl-next-interp]
+[profile.dev.package.cpl-interp]
 opt-level = 1
-[profile.dev.package.cpl-next-engine]
+[profile.dev.package.cpl-engine]
 opt-level = 1
-# The allocator the `cpl-next` and `cpl` binaries use is C; at opt-level 0 its malloc
+# The allocator the `cpl-dev` and `cpl` binaries use is C; at opt-level 0 its malloc
 # costs more than the system one it replaces.
 [profile.dev.package.libmimalloc-sys]
 opt-level = 3
 
-[profile.dev.package.cpl-next-syntax]
+[profile.dev.package.cpl-syntax]
 opt-level = 1
 
 # Every editor request maps spans to lines and walks the outline; the

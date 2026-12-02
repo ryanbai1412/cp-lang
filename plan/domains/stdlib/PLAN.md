@@ -43,7 +43,7 @@ W2 runs before W3 because writing bodies whose examples fail for a compiler reas
 
 ## General fixes owed
 
-- **Reflection over fields is unbuilt in cpl-next: `for f in fields(x)` (decision 28.1) and
+- **Reflection over fields is unbuilt in cpl-dev: `for f in fields(x)` (decision 28.1) and
   `P(e for f in fields(..))` (28.9).** `Random` is `@derive` (decision 709), so `gen<T>()` of a
   struct, record or tuple no longer needs them, but std.derive's generic `gen_fields<T>()` and
   the other `fields` walks still say "unknown name `fields`". Cases: `std-derive/gen-fields-draws-each-field`,

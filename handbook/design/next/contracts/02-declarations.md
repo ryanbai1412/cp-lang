@@ -75,7 +75,7 @@ fn solve(type_: Type, bound: Bound, env: Bounds) -> Result<ImplChoice, NoImpl | 
   modules before it declare, and a module's declarations made alone are numbered as in the
   whole. The number still depends on what was interned before, so:
   - an id is `Copy`, `Eq` and `Hash`, with no `Ord` and no `Display`;
-  - order goes through the declarations (`cpl_next_ir::order::Keys`: where each was built,
+  - order goes through the declarations (`cpl_ir::order::Keys`: where each was built,
     module order then the order it is written in), never through the number;
   - no output iterates a hash map or set keyed by an id; it sorts first, by `Keys`;
   - nothing is kept by an id: what persists names the `ItemId`.

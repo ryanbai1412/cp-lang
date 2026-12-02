@@ -282,60 +282,60 @@ cpl-lsp	crates/cpl-lsp/tests/latency.rs	8	Latency budgets for the shared front e
 cpl-lsp	crates/cpl-lsp/tests/ports.rs	2	Every hill-climb port (`corpus/hillclimb.json`), opened whole: the server publishes diagnostics, and answers hover and go-to-definition on the first use of ever
 cpl-lsp	crates/cpl-lsp/tests/semantic_tokens_agree.rs	1	Highlighting agrees with the parser, for the server: every semantic token `cpl lsp` sends for a conformance case covers exactly one name the lexer reads (`Token
 cpl-lsp	crates/cpl-lsp/tests/std_items.rs	4	Every public std item (`cpl_doc::extract` over `std/*.cp`) and every built-in member row (`cpl_facade::today::BUILTIN_MEMBERS`), used in a small program through
-cpl-next	crates/cpl-next/src/facade/tests.rs	3	
-cpl-next	crates/cpl-next/src/front.rs	3	The driver's half of contract 1: the queries that read and parse each module, std's per-module and per-group answers, and `load`, which finds the modules a prog
-cpl-next	crates/cpl-next/src/front/items/tests.rs	8	An edit to one item changes only that item's answers.
-cpl-next	crates/cpl-next/src/tests.rs	81	
-cpl-next	crates/cpl-next/src/tests/decls_impls.rs	3	Impl choice over std's declarations.
-cpl-next	crates/cpl-next/src/tests/decls_query.rs	8	`decls(root)` answers by what the declarations say, not by which parse made them: a body edit leaves the answer equal, so its readers keep theirs, and a signatu
-cpl-next	crates/cpl-next/src/tests/events.rs	8	What a traced run's events carry: their sites, the user's writes, and each value as `write` shows it (contract 8).
-cpl-next	crates/cpl-next/src/tests/global_query.rs	4	`global(root, id)` answers a top-level value from the whole top level's check, so a body checked on its own reads the same type whichever bodies or values were 
-cpl-next	crates/cpl-next/src/tests/libraries.rs	6	What a `[libs]` library declares and how it is checked: as a program's and as std's own, with no std privilege (§11.6).
-cpl-next	crates/cpl-next/src/tests/reach.rs	3	Where a declaration's errors are said: at once for the program's, where the program reaches it for a library's (§11.6).
-cpl-next	crates/cpl-next/src/tests/run_io.rs	7	Running on streamed input and output (R10.4).
-cpl-next	crates/cpl-next/src/tests/stack.rs	5	The run's stack: R0601 at its counted words, whatever the host's (R13.1.2).
-cpl-next	crates/cpl-next/src/tests/std_bodies.rs	1	Std's bodies checked a group at a time (contract 03): each group's answer is what checking every module alone, under a program that loads it, says of that modul
-cpl-next	crates/cpl-next/src/tests/std_groups.rs	4	
-cpl-next	crates/cpl-next/src/tests/std_roles.rs	1	
-cpl-next	crates/cpl-next/src/trace/tests.rs	3	A trace is one run over the db's build: calls, places and steps from its event stream.
-cpl-next	crates/cpl-next/tests/facade_agreement.rs	2	Contract 9 has one facade (blind-audit refactor #5). Each query cpl-facade and cpl-next's facade both answer is asked of both on every spec conformance case. Ea
-cpl-next	crates/cpl-next/tests/interactor_entry.rs	2	Each spec conformance case with an `@interactor`, run against it (R06.4.3), prints what the case says and ends alike on cpl-next's reference interpreter, its en
-cpl-next	crates/cpl-next/tests/programs.rs	23	Every conformance case under `spec/conformance`, and every program in `tests/programs` (the same header format), against the result its header states. The heade
-cpl-next	crates/cpl-next/tests/run_stack.rs	5	A run's stack is its judge's limit (`Limits::stack`, spec 9.6) on every backend: recursion past it traps R0601 on the engine and the C++, never crashing the hos
-cpl-next	crates/cpl-next/tests/std_modules.rs	1	Std as a program (suite 4 of plan/end-state.toml): each std module and how many diagnostics the new pipeline gives once every one of its fns is checked, not onl
-cpl-next	crates/cpl-next/tests/std_source.rs	2	A `cpl-next` needs no checkout: it reads the std it carries wherever it runs, even inside another checkout with its own `std/`, and a std directory only when `-
-cpl-next	crates/cpl-next/tests/test_entry.rs	1	Each `@test` fn of a spec conformance case, built as a test (R06.4.17), ends and prints alike on cpl-next's reference interpreter, its engine and its C++, and a
-cpl-next	crates/cpl-next/tests/tolerance.rs	1	Contract 3, "total": an error in one unit stops nothing else. Each file in `tolerance/` has errors injected into the units whose first line says `// injected`; 
-cpl-next	crates/cpl-next/tests/unshipped.rs	1	Nothing shipped links this crate. While it grows it is run by its own tests; the landing that makes `cpl` depend on it deletes the lowering, engines and emitter
-cpl-next-base	crates/cpl-next-base/src/ids.rs	1	Where a thing is, so that an edit stays local (handbook/design/next/incremental.md): an item by its path, never by a byte offset or by the order modules were lo
-cpl-next-check	crates/cpl-next-check/src/types.rs	1	The types a tool reads (contract 9): each item's table of the types its body and signature hold, and the view that answers a tool's questions about one by its i
-cpl-next-check	crates/cpl-next-check/src/unify.rs	1	Type and function-set variables: unification, coercion, display.
-cpl-next-cpp	crates/cpl-next-cpp/src/lib.rs	3	Contract 7: the C++ emitter. A printer over canonical IR: one C++ shape per node kind, and no decision of its own.
-cpl-next-db	crates/cpl-next-db/src/db.rs	7	The query database (handbook/design/next/incremental.md, "The rule" and "Early cutoff"): the snapshot sets inputs, and each query is a pure fn of the inputs and
-cpl-next-decls	crates/cpl-next-decls/src/attrs.rs	1	What each `@name` an item carries means to the declarations (R11.6). The vocabulary is `cpl_next_syntax::grammar::Decorator`, the one table the parsers share; a
-cpl-next-decls	crates/cpl-next-decls/src/decls/attr_rules.rs	2	The rules a decorator follows beyond its name: what each `@name` may sit on and what its arguments are. Collect calls `check` once per decorator, where forms re
-cpl-next-decls	crates/cpl-next-decls/src/ops.rs	1	What a written operator computes: the one map from the surface operators to the IR's operations, which constant evaluation and lowering both read.
-cpl-next-decls	crates/cpl-next-decls/src/sym.rs	3	The one table that turns a name's text into an id. Every table after it is keyed by `Sym`, so a lookup that starts from text asks here first.
-cpl-next-decls	crates/cpl-next-decls/src/views/tests.rs	1	A layer fn written against a view runs on a map as well as on the program's declarations.
-cpl-next-engine	crates/cpl-next-engine/src/exec.rs	1	Runs engine code. Registers are words of one stack; storage is counted heap objects, copied when written while shared. Flows, origins and events follow the refe
-cpl-next-engine	crates/cpl-next-engine/src/peep.rs	11	Jump cleanup over each compiled block, which statement-at-a-time compiling leaves with jumps to jumps and jumps to the next op. A jump goes straight to where it
-cpl-next-engine	crates/cpl-next-engine/src/verify.rs	1	Contract 7's engine code: what `exec` assumes of a compiled `Code`, checked before every run, so a lowering or peephole slip is a named internal fault and never
-cpl-next-interp	crates/cpl-next-interp/tests/model.rs	3	The oracle's model of each scalar op against the shared op table, on edge and seeded random operands: two derivations from the spec that must agree. A disagreem
-cpl-next-ir	crates/cpl-next-ir/src/ir.rs	1	Contract 4 and 5: one IR, used generic (`T = Ty`) and per instance (`T = CTy`). After lowering, anything that can trap or has an effect is its own statement: ex
-cpl-next-ir	crates/cpl-next-ir/src/ops.rs	6	The meaning of every operation the IR names: what it computes and how it fails. The reference interpreter and the engines call these functions, and the C++ emit
-cpl-next-ir	crates/cpl-next-ir/src/prog.rs	4	Contract 5's output: the instances of a whole program and the concrete types they use.
-cpl-next-ir	crates/cpl-next-ir/src/verify/tests.rs	14	Each stage's verifier passes a fn that keeps its contract and fails one IR built to break it.
-cpl-next-link	crates/cpl-next-link/src/inputs.rs	1	What link reads beyond the bodies, each answer by key.
-cpl-next-opt	crates/cpl-next-opt/src/lib.rs	3	Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the checks the facts prove left out (`facts`), each scalar global only the en
-cpl-next-own	crates/cpl-next-own/src/drops.rs	3	Where a value is released (R1). Ownership places every release and the runtimes only run them: a frame releases `Func::drops` when the fn leaves, and `Stmt::Dro
-cpl-next-syntax	crates/cpl-next-syntax/src/doc.rs	5	Doc comments: which lines are documentation, and what a doc says.  The one reader of `///` text. `cpl doc`, the docs site, hover, the outline and the doc-exampl
-cpl-next-syntax	crates/cpl-next-syntax/src/fall_through/tests.rs	5	
-cpl-next-syntax	crates/cpl-next-syntax/src/literal.rs	5	Values of literals.
-cpl-next-syntax	crates/cpl-next-syntax/src/ops.rs	1	The operator table: every operator's precedence and associativity, as data the expression parser reads (spec/core/01-lexical-grammar.md §1.5). A level is the sp
-cpl-next-syntax	crates/cpl-next-syntax/src/parser/tests.rs	50	
-cpl-next-syntax	crates/cpl-next-syntax/src/tests.rs	29	
-cpl-next-syntax	crates/cpl-next-syntax/tests/round_trip.rs	4	Every byte of every CP Lang file in the repository survives the tree: the conformance suite, the std library, the cpl-next test programs, the corpus and the lin
-cpl-next-ty	crates/cpl-next-ty/src/ty.rs	3	Contract "facts/types": one type representation for every layer. Var forms exist only inside the checker; `zonk` removes them.
+cpl-driver	crates/cpl-driver/src/facade/tests.rs	3	
+cpl-driver	crates/cpl-driver/src/front.rs	3	The driver's half of contract 1: the queries that read and parse each module, std's per-module and per-group answers, and `load`, which finds the modules a prog
+cpl-driver	crates/cpl-driver/src/front/items/tests.rs	8	An edit to one item changes only that item's answers.
+cpl-driver	crates/cpl-driver/src/tests.rs	81	
+cpl-driver	crates/cpl-driver/src/tests/decls_impls.rs	3	Impl choice over std's declarations.
+cpl-driver	crates/cpl-driver/src/tests/decls_query.rs	8	`decls(root)` answers by what the declarations say, not by which parse made them: a body edit leaves the answer equal, so its readers keep theirs, and a signatu
+cpl-driver	crates/cpl-driver/src/tests/events.rs	8	What a traced run's events carry: their sites, the user's writes, and each value as `write` shows it (contract 8).
+cpl-driver	crates/cpl-driver/src/tests/global_query.rs	4	`global(root, id)` answers a top-level value from the whole top level's check, so a body checked on its own reads the same type whichever bodies or values were 
+cpl-driver	crates/cpl-driver/src/tests/libraries.rs	6	What a `[libs]` library declares and how it is checked: as a program's and as std's own, with no std privilege (§11.6).
+cpl-driver	crates/cpl-driver/src/tests/reach.rs	3	Where a declaration's errors are said: at once for the program's, where the program reaches it for a library's (§11.6).
+cpl-driver	crates/cpl-driver/src/tests/run_io.rs	7	Running on streamed input and output (R10.4).
+cpl-driver	crates/cpl-driver/src/tests/stack.rs	5	The run's stack: R0601 at its counted words, whatever the host's (R13.1.2).
+cpl-driver	crates/cpl-driver/src/tests/std_bodies.rs	1	Std's bodies checked a group at a time (contract 03): each group's answer is what checking every module alone, under a program that loads it, says of that modul
+cpl-driver	crates/cpl-driver/src/tests/std_groups.rs	4	
+cpl-driver	crates/cpl-driver/src/tests/std_roles.rs	1	
+cpl-driver	crates/cpl-driver/src/trace/tests.rs	3	A trace is one run over the db's build: calls, places and steps from its event stream.
+cpl-driver	crates/cpl-driver/tests/facade_agreement.rs	2	Contract 9 has one facade (blind-audit refactor #5). Each query cpl-facade and cpl-driver's facade both answer is asked of both on every spec conformance case. Ea
+cpl-driver	crates/cpl-driver/tests/interactor_entry.rs	2	Each spec conformance case with an `@interactor`, run against it (R06.4.3), prints what the case says and ends alike on cpl-driver's reference interpreter, its en
+cpl-driver	crates/cpl-driver/tests/programs.rs	23	Every conformance case under `spec/conformance`, and every program in `tests/programs` (the same header format), against the result its header states. The heade
+cpl-driver	crates/cpl-driver/tests/run_stack.rs	5	A run's stack is its judge's limit (`Limits::stack`, spec 9.6) on every backend: recursion past it traps R0601 on the engine and the C++, never crashing the hos
+cpl-driver	crates/cpl-driver/tests/std_modules.rs	1	Std as a program (suite 4 of plan/end-state.toml): each std module and how many diagnostics the new pipeline gives once every one of its fns is checked, not onl
+cpl-driver	crates/cpl-driver/tests/std_source.rs	2	A `cpl-dev` needs no checkout: it reads the std it carries wherever it runs, even inside another checkout with its own `std/`, and a std directory only when `-
+cpl-driver	crates/cpl-driver/tests/test_entry.rs	1	Each `@test` fn of a spec conformance case, built as a test (R06.4.17), ends and prints alike on cpl-driver's reference interpreter, its engine and its C++, and a
+cpl-driver	crates/cpl-driver/tests/tolerance.rs	1	Contract 3, "total": an error in one unit stops nothing else. Each file in `tolerance/` has errors injected into the units whose first line says `// injected`; 
+cpl-driver	crates/cpl-driver/tests/unshipped.rs	1	Nothing shipped links this crate. While it grows it is run by its own tests; the landing that makes `cpl` depend on it deletes the lowering, engines and emitter
+cpl-base	crates/cpl-base/src/ids.rs	1	Where a thing is, so that an edit stays local (handbook/design/next/incremental.md): an item by its path, never by a byte offset or by the order modules were lo
+cpl-check	crates/cpl-check/src/types.rs	1	The types a tool reads (contract 9): each item's table of the types its body and signature hold, and the view that answers a tool's questions about one by its i
+cpl-check	crates/cpl-check/src/unify.rs	1	Type and function-set variables: unification, coercion, display.
+cpl-cpp	crates/cpl-cpp/src/lib.rs	3	Contract 7: the C++ emitter. A printer over canonical IR: one C++ shape per node kind, and no decision of its own.
+cpl-db	crates/cpl-db/src/db.rs	7	The query database (handbook/design/next/incremental.md, "The rule" and "Early cutoff"): the snapshot sets inputs, and each query is a pure fn of the inputs and
+cpl-items	crates/cpl-items/src/attrs.rs	1	What each `@name` an item carries means to the declarations (R11.6). The vocabulary is `cpl_syntax::grammar::Decorator`, the one table the parsers share; a
+cpl-items	crates/cpl-items/src/decls/attr_rules.rs	2	The rules a decorator follows beyond its name: what each `@name` may sit on and what its arguments are. Collect calls `check` once per decorator, where forms re
+cpl-items	crates/cpl-items/src/ops.rs	1	What a written operator computes: the one map from the surface operators to the IR's operations, which constant evaluation and lowering both read.
+cpl-items	crates/cpl-items/src/sym.rs	3	The one table that turns a name's text into an id. Every table after it is keyed by `Sym`, so a lookup that starts from text asks here first.
+cpl-items	crates/cpl-items/src/views/tests.rs	1	A layer fn written against a view runs on a map as well as on the program's declarations.
+cpl-engine	crates/cpl-engine/src/exec.rs	1	Runs engine code. Registers are words of one stack; storage is counted heap objects, copied when written while shared. Flows, origins and events follow the refe
+cpl-engine	crates/cpl-engine/src/peep.rs	11	Jump cleanup over each compiled block, which statement-at-a-time compiling leaves with jumps to jumps and jumps to the next op. A jump goes straight to where it
+cpl-engine	crates/cpl-engine/src/verify.rs	1	Contract 7's engine code: what `exec` assumes of a compiled `Code`, checked before every run, so a lowering or peephole slip is a named internal fault and never
+cpl-interp	crates/cpl-interp/tests/model.rs	3	The oracle's model of each scalar op against the shared op table, on edge and seeded random operands: two derivations from the spec that must agree. A disagreem
+cpl-ir	crates/cpl-ir/src/ir.rs	1	Contract 4 and 5: one IR, used generic (`T = Ty`) and per instance (`T = CTy`). After lowering, anything that can trap or has an effect is its own statement: ex
+cpl-ir	crates/cpl-ir/src/ops.rs	6	The meaning of every operation the IR names: what it computes and how it fails. The reference interpreter and the engines call these functions, and the C++ emit
+cpl-ir	crates/cpl-ir/src/prog.rs	4	Contract 5's output: the instances of a whole program and the concrete types they use.
+cpl-ir	crates/cpl-ir/src/verify/tests.rs	14	Each stage's verifier passes a fn that keeps its contract and fails one IR built to break it.
+cpl-link	crates/cpl-link/src/inputs.rs	1	What link reads beyond the bodies, each answer by key.
+cpl-opt	crates/cpl-opt/src/lib.rs	3	Canonical IR to optimized IR (contract 06), which the fast engine and the C++ run: the checks the facts prove left out (`facts`), each scalar global only the en
+cpl-own	crates/cpl-own/src/drops.rs	3	Where a value is released (R1). Ownership places every release and the runtimes only run them: a frame releases `Func::drops` when the fn leaves, and `Stmt::Dro
+cpl-syntax	crates/cpl-syntax/src/doc.rs	5	Doc comments: which lines are documentation, and what a doc says.  The one reader of `///` text. `cpl doc`, the docs site, hover, the outline and the doc-exampl
+cpl-syntax	crates/cpl-syntax/src/fall_through/tests.rs	5	
+cpl-syntax	crates/cpl-syntax/src/literal.rs	5	Values of literals.
+cpl-syntax	crates/cpl-syntax/src/ops.rs	1	The operator table: every operator's precedence and associativity, as data the expression parser reads (spec/core/01-lexical-grammar.md §1.5). A level is the sp
+cpl-syntax	crates/cpl-syntax/src/parser/tests.rs	50	
+cpl-syntax	crates/cpl-syntax/src/tests.rs	29	
+cpl-syntax	crates/cpl-syntax/tests/round_trip.rs	4	Every byte of every CP Lang file in the repository survives the tree: the conformance suite, the std library, the cpl-driver test programs, the corpus and the lin
+cpl-ty	crates/cpl-ty/src/ty.rs	3	Contract "facts/types": one type representation for every layer. Var forms exist only inside the checker; `zonk` removes them.
 cpl-prim	crates/cpl-prim/src/core_ty.rs	1	Core's primitive types, by the names a program writes them: below the pipeline and the contract alike, which both name them.
 cpl-prover	crates/cpl-prover/src/core.rs	2	The core logic: polynomial constraints joined by `and` and `or`.  Every surface term is lowered to this form. Negation is pushed to the atoms as the formula is 
 cpl-prover	crates/cpl-prover/src/eval.rs	7	A direct evaluator for terms.  The solver never has the last word on a failed proof: every counterexample it proposes is run through this evaluator, which share

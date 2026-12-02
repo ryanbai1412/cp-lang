@@ -79,9 +79,9 @@ fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
     ok
 }
 
-/// `cpl-next`'s unit tests share one warm std per process (`tests::warm`), so they run under
+/// `cpl-dev`'s unit tests share one warm std per process (`tests::warm`), so they run under
 /// `cargo test`, one process; nextest's process per test would check std once per test.
-const WARM: &str = "cpl-next";
+const WARM: &str = "cpl-driver";
 
 fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
     let mut ok = true;
@@ -123,9 +123,30 @@ pub fn all_tested(name: &str) -> bool {
     compiler(name) || name == "xtask" || name == "cpl-cases"
 }
 
-/// The compiler crates (`cpl-next*`): the ones a change's tests follow through dependents.
+/// The compiler crates, the driver and every stage under it (plan/next/architecture.md): the
+/// ones a change's tests follow through dependents.
+pub const COMPILER: [&str; 16] = [
+    "cpl-base",
+    "cpl-ty",
+    "cpl-ops",
+    "cpl-db",
+    "cpl-syntax",
+    "cpl-items",
+    "cpl-check",
+    "cpl-own",
+    "cpl-ir",
+    "cpl-lower",
+    "cpl-link",
+    "cpl-opt",
+    "cpl-interp",
+    "cpl-engine",
+    "cpl-cpp",
+    "cpl-driver",
+];
+
+/// Whether `name` is one of the [`COMPILER`] crates.
 pub fn compiler(name: &str) -> bool {
-    name.starts_with("cpl-next")
+    COMPILER.contains(&name)
 }
 
 /// `files` plus each crate file that pulls one of them in with `#[path = ...]`, so a change to
@@ -206,7 +227,7 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let mut hit = BTreeSet::new();
     for f in files {
         if f.starts_with("std/") || f.starts_with("spec/conformance/") {
-            hit.insert("cpl-next".to_string());
+            hit.insert("cpl-driver".to_string());
         }
         if let Some((_, name)) = dirs.iter().find(|(d, _)| f.starts_with(d.as_str())) {
             hit.insert(name.clone());
@@ -231,7 +252,7 @@ mod tests {
     #[test]
     fn a_path_include_names_the_shared_file_from_the_root() {
         let text = "#[cfg(test)]\n#[path = \"../../cpl-cases/src/run/cxx.rs\"]\nmod cxx;\n";
-        let got = super::path_includes("crates/cpl-next-cpp/src/lib.rs", text);
+        let got = super::path_includes("crates/cpl-cpp/src/lib.rs", text);
         assert_eq!(got, ["crates/cpl-cases/src/run/cxx.rs"]);
         assert!(super::path_includes("a/b.rs", "mod x;\n").is_empty());
     }

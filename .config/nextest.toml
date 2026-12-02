@@ -92,11 +92,11 @@ filter = 'binary_id(cpl-cli::budget)'
 setup = 'release-cpl'
 
 # The local fast gate (`cargo xtask check`, handbook/design/v2/09): everything but the
-# slow_-named tests, the whole-conformance binaries and cpl-next's own unit tests: those
+# slow_-named tests, the whole-conformance binaries and cpl-driver's own unit tests: those
 # share one warm std per process (tests::warm), which nextest's process per test would
 # lose, so `cargo xtask check` runs them under `cargo test --skip slow_`. CI runs all.
 [profile.fast]
-# cpl-next's lib runs under `cargo test` (one warm std per process, xtask/src/check.rs);
+# cpl-driver's lib runs under `cargo test` (one warm std per process, xtask/src/check.rs);
 # cpl-cases-bin's suites each walk a corpus (30 s+) and run in ci.yml's `test` job.
-default-filter = 'not test(/^slow_/) and not package(cpl-next) and not package(cpl-cases-bin)'
+default-filter = 'not test(/^slow_/) and not package(cpl-driver) and not package(cpl-cases-bin)'
 slow-timeout = { period = "10s", terminate-after = 3 }

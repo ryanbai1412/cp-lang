@@ -1,6 +1,6 @@
 //! `cargo xtask signals [KIND]`: everything an agent can ask the debugging tools, as JSON lines
 //! read from the registries themselves (plan/next/design/signals.md 1a, item 8): commands, log
-//! topics, event kinds, queries, IR stages, `cpl-next` flags and output schemas.
+//! topics, event kinds, queries, IR stages, `cpl-dev` flags and output schemas.
 use std::path::{Path, PathBuf};
 
 const KINDS: [&str; 7] = [
@@ -43,7 +43,7 @@ fn records(root: &Path) -> Vec<Record> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
     let mut out = Vec::new();
     out.extend(commands(&read("xtask/src/main.rs")));
-    out.extend(topics(&read("crates/cpl-next-base/src/log.rs")));
+    out.extend(topics(&read("crates/cpl-base/src/log.rs")));
     let mut sources = Vec::new();
     walk(&root.join("crates"), &mut sources);
     sources.sort();
@@ -59,7 +59,7 @@ fn records(root: &Path) -> Vec<Record> {
     out.extend(events);
     out.extend(queries);
     out.extend(causes(&read("crates/cpl-cases/src/triage.rs")));
-    let cmd = read("crates/cpl-cases-bin/src/bin/cpl-next/cmd.rs");
+    let cmd = read("crates/cpl-cases-bin/src/bin/cpl-dev/cmd.rs");
     out.extend(stages(&cmd));
     out.extend(flags(&cmd));
     let mut schemas: Vec<String> = sources
@@ -197,7 +197,7 @@ fn stages(cmd: &str) -> Vec<Record> {
         .collect()
 }
 
-/// The flags `cpl-next` takes: its `FLAGS` table.
+/// The flags `cpl-dev` takes: its `FLAGS` table.
 fn flags(cmd: &str) -> Vec<Record> {
     let Some((_, rest)) = cmd.split_once("const FLAGS") else {
         return Vec::new();
@@ -208,7 +208,7 @@ fn flags(cmd: &str) -> Vec<Record> {
         .map(|f| {
             (
                 "flag",
-                vec![("tool", "cpl-next".to_string()), ("name", f.to_string())],
+                vec![("tool", "cpl-driver".to_string()), ("name", f.to_string())],
             )
         })
         .collect()
@@ -254,7 +254,7 @@ mod tests {
 
     #[test]
     fn events_are_read_with_their_topic_level_and_origin() {
-        let code = "fn f() {\n    cpl_next_base::ev!(\n        log,\n        Link,\n        Debug,\n        \"instance\",\n        k = 1\n    );\n}\n";
+        let code = "fn f() {\n    cpl_base::ev!(\n        log,\n        Link,\n        Debug,\n        \"instance\",\n        k = 1\n    );\n}\n";
         let e = event_kinds("a.rs", code);
         assert_eq!(e.len(), 1);
         assert_eq!(e[0].1[2], ("what", "link.instance".to_string()));
@@ -263,9 +263,9 @@ mod tests {
 
     #[test]
     fn stages_flags_and_schemas_come_from_their_tables() {
-        let cmd = "usage: cpl-next dump-ir --stage raw|owned|canonical FILE\nconst FLAGS: [&str; 2] = [\n    \"--log\",\n    \"--text\",\n];";
+        let cmd = "usage: cpl-dev dump-ir --stage raw|owned|canonical FILE\nconst FLAGS: [&str; 2] = [\n    \"--log\",\n    \"--text\",\n];";
         assert_eq!(stages(cmd).len(), 3);
         assert_eq!(flags(cmd).len(), 2);
-        assert_eq!(schema_names("\"cpl-log/1\" cpl-next x"), ["cpl-log/1"]);
+        assert_eq!(schema_names("\"cpl-log/1\" cpl-driver x"), ["cpl-log/1"]);
     }
 }

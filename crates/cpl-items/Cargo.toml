@@ -1,0 +1,13 @@
+[package]
+name = "cpl-items"
+description = "The new pipeline's declarations: modules and what each name means. Reachable from cpl-driver only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-ty.workspace = true
+cpl-base.workspace = true
+cpl-diag.workspace = true
+cpl-ops.workspace = true
+cpl-syntax.workspace = true

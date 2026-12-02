@@ -21,7 +21,7 @@
 //! it records their counts in `tests/instances.tsv` instead (check counter.instances). `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
-//! `diff` groups by cause (`cpl_cases::triage`) the rows the last run (`target/cpl-next/`, or
+//! `diff` groups by cause (`cpl_cases::triage`) the rows the last run (`target/cpl-driver/`, or
 //! `only/` when newer) got worse than `tests/status.tsv`, or with `--all` every failing row of
 //! `tests/status.tsv`, as `cpl-triage/1` JSON lines; it exits 1 when there is a row. `causes`
 //! lists the causes. `why` shows one case (`cpl_cases::why`); it exits 1 when a listed row fails.
@@ -203,7 +203,7 @@ fn limit(args: &[String], default: usize) -> Option<usize> {
 
 /// The folder of the last case run, full or `--only`.
 fn last_run(root: &std::path::Path) -> Option<PathBuf> {
-    let last = ["target/cpl-next", "target/cpl-next/only"]
+    let last = ["target/cpl-driver", "target/cpl-driver/only"]
         .map(|d| root.join(d))
         .into_iter()
         .filter_map(|d| Some((d.join("id.txt").metadata().ok()?.modified().ok()?, d)))
@@ -468,7 +468,7 @@ fn diff(args: Vec<String>) -> ExitCode {
     };
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let listed = status::read(&root.join("tests/status.tsv"));
-    let run = ["target/cpl-next", "target/cpl-next/only"]
+    let run = ["target/cpl-driver", "target/cpl-driver/only"]
         .map(|d| root.join(d))
         .into_iter()
         .filter_map(|d| Some((d.join("status.tsv").metadata().ok()?.modified().ok()?, d)))
@@ -668,7 +668,7 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
     let cases: Vec<_> = (run::all_cases(&root).into_iter())
         .filter(|(id, _)| parts.is_empty() || parts.iter().any(|p| id.contains(p)))
         .collect();
-    let out = root.join("target/cpl-next").join(mode);
+    let out = root.join("target/cpl-driver").join(mode);
     run::init(run::Config {
         root: root.clone(),
         bin,

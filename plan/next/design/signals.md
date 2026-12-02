@@ -57,7 +57,7 @@ text. So every tool follows one output contract, and the human view is derived f
    evidence an agent would otherwise fetch in follow-up calls, and every finding carries the
    exact `next` command that drills into it.
 7. **Exit codes mean something,** one table with the product CLI's (spec/tools/cli.md,
-   `cpl_next_ir::run::EXIT_*`): 0 nothing found, 1 a finding (rejected, mismatch, failed
+   `cpl_ir::run::EXIT_*`): 0 nothing found, 1 a finding (rejected, mismatch, failed
    check), 2 usage, 3 the program trapped, 4 a form the compiler refuses, 6 a host stack cut
    short, 7 refused for stale or mismatched identity (ran nothing), 101 internal error (a
    panic). A wrapper (`xtask run|dump|query|why`) exits with its child's code.
@@ -111,7 +111,7 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
 
 ### 3.2 Rules
 1. **Binaries** embed `build` and their checkout root; they refuse to run when either mismatches
-   (landed for `cpl-next` only: `crates/cpl-cases-bin/src/bin/cpl-next/fresh.rs`). The same
+   (landed for `cpl-dev` only: `crates/cpl-cases-bin/src/bin/cpl-dev/fresh.rs`). The same
    check moves into a shared crate used by every binary: cli, LSP, and frozen copies. The
    hash is per binary crate (`build_id::of(root, crate)`); the LSP reports its own as
    `serverInfo.version` `<pkg>+<build>` (landed), but does not yet refuse a mismatch.
@@ -164,7 +164,7 @@ backtrace (rustc's `-Z treat-err-as-bug`). The driver allows it only for one ite
 thread, so it never kills a parallel worker or the LSP.
 
 ### 4.2 Events
-**API** (in `cpl-next-base::log`, no dependencies):
+**API** (in `cpl-base::log`, no dependencies):
 ```rust
 pub struct Log<'a>(Option<&'a dyn Sink>);           // None: every call is one branch
 pub trait Sink: Sync { fn on(&self, t: Topic, l: Level) -> bool; fn emit(&self, e: &Event); }
@@ -183,7 +183,7 @@ list, which does include print macros), not the clippy check `checks.toml` claim
 `disallowed_methods` and `disallowed_types` for stage crates, required to be zero, and the
 check is marked unbuilt until then. Spike result: a per-crate `clippy.toml` with
 `disallowed-macros`/`disallowed-methods` catches `eprintln!` and `std::env::var` in
-`cpl-next-check`; clippy on that crate takes 12 s.
+`cpl-check`; clippy on that crate takes 12 s.
 
 **Why not `tracing` in stages:** its dispatcher is global state (forbidden in stages), its
 callsite filter cache is process-wide, and memoized queries would log only on first compute.
@@ -215,13 +215,13 @@ deterministic; `--log-threads` adds task ids.
 
 **Automatic tracing.** Events come first from the few places every decision passes through,
 so new code is traced without a log line of its own: each query computed and each answer read
-from the cache (`query`, `hit=true`, in `cpl-next-db`), each optimizer pass per fn (`opt.pass`,
+from the cache (`query`, `hit=true`, in `cpl-db`), each optimizer pass per fn (`opt.pass`,
 `changed`), each impl search with every candidate and why it lost (`impls.asked`,
 `candidate`, `why=chosen|head|bounds|outranked`), each overload choice with every form and
 why it lost (`decls.overload`, `form`, `why=chosen|later|required|label|count`, inside
 `decls::overload`, which takes the log so no caller can skip it), and each fn call a run makes, nested in its
 caller, the same in the engine and the interpreter (`run.call`, through `RunInput::log` and
-`cpl_next_ir::run::Calls`). Ownership lend events go in `own::check` when
+`cpl_ir::run::Calls`). Ownership lend events go in `own::check` when
 p1.7 moves legality there, not in the per-instance pass it deletes. A query that skips its
 chokepoint is a type error: `compute` takes a `Computing` only the database makes. `arch.traced`
 fails an optimizer pass that skips `pass`.
@@ -320,7 +320,7 @@ fail a case instead of passing.
   first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
   that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range
   skips left open (built: `xtask/src/bisect.rs`, `cpl-cases shows`). `xtask bisect FILE --opt`
-  with the same flags bisects `cpl-next --opt-limit N` (only the optimizer's first N transforms,
+  with the same flags bisects `cpl-driver --opt-limit N` (only the optimizer's first N transforms,
   pass `k % 4` of instance `k / 4`) on this checkout's build into `cpl-bisect/1` naming the
   transform and its `fn:pass` (opt-bisect-limit; built: `cpl-cases opt`). Not yet: lowering's
   transforms. `why` names the reduce
@@ -334,7 +334,7 @@ starts. `loopbench` gets a row per loop now, before the tools land.
 
 | Loop | Target | Measured now |
 |---|---|---|
-| `cpl-next FILE --check`, `print(1)` | 150 ms (`front.check-latency`) | 0.70 s release (gap.md) |
+| `cpl-dev FILE --check`, `print(1)` | 150 ms (`front.check-latency`) | 0.70 s release (gap.md) |
 | Same with `--log`/facts on one item | target + 1 s | - |
 | Rebuild after a one-line stage edit | 10 s | 12.7-16 s dev (spikes.md S-rebuild) |
 | Focused front-end run (`xtask cases --focused`, the ~300 cases of `tests/focused.txt`) | 60 s; cached rerun 10 s (bench.focused-front: 200 ms a case run, 33 ms a case kept; over fails the run) | 4-5 min for 748 cases, uncached |
@@ -353,9 +353,9 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   read no clocks (the sink stamps events).
 - **Generated code:** per fn, counts of what lowering and the optimizer inserted or kept (copies,
   bounds checks, allocations, calls not inlined), from the same chokepoints as the events
-  (landed: `cpl-next code FILE` / `xtask code FILE`, one `cpl-code/1` record per fn of the
+  (landed: `cpl-dev code FILE` / `xtask code FILE`, one `cpl-code/1` record per fn of the
   optimized program with `copies`, `moves`, `drops`, `bounds`, `checks`, `allocs`, `calls`,
-  most copies first; counted on the IR the backends run by `cpl_next_ir::census`), and
+  most copies first; counted on the IR the backends run by `cpl_ir::census`), and
   the engine's per-fn call counts and time on one input (`run.call` with `self_us`; landed:
   `perf FILE --run [--input F]`, `cpl-perf/1` rows under stage `run`, one per fn, which
   `perf --diff REV --run` compares too). Answers
@@ -433,7 +433,7 @@ Claims are what each mechanism would do; each row is verified for real when its 
 
 | Episode | Before | With this design | Level |
 |---|---|---|---|
-| Stale `target/debug/cpl-next` after `cargo build -p cpl-next` | 15 min | refused at start (landed, `cpl-next` only; other binaries in 3.2) | prevent |
+| Stale `target/debug/cpl-dev` after `cargo build -p cpl-dev` | 15 min | refused at start (landed, `cpl-dev` only; other binaries in 3.2) | prevent |
 | Stale reference interpreter in runner | ~30 min | runner freezes both from one build (landed) | prevent |
 | Std read index silently copying (`r.len` prints stale 2) | hours | `lower` facts list the copy; once a `//# copies: 0` case exists, it fails | explain, then detect |
 | 985 false errors from coarse liveness | ~1 h of `eprintln!` | `--diff` groups them; `--log own=debug@f` recomputes `f` and its in-stage dependencies | pinpoint |
@@ -464,7 +464,7 @@ and ownership violations on paths no case executes (the generator narrows this, 
 
 ## 11. Build order
 
-Already landed: stale-binary refusal + `xtask run` (`cpl-next` only), run identity, diagnostic
+Already landed: stale-binary refusal + `xtask run` (`cpl-dev` only), run identity, diagnostic
 origins.
 0. Agent contract (½ day): JSON-default output, dotted event kinds, `Show` for query keys and
    values, `xtask signals`, the debugging skill and its drift test. Every later tool is built

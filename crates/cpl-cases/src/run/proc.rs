@@ -100,7 +100,7 @@ pub fn fnv(bytes: &[u8]) -> u64 {
 }
 
 /// `bin` run on `input`, or the same run kept from before: the same binary bytes on the same
-/// input give the same run. Kept under `target/cpl-next/runs` by a hash of both, with the
+/// input give the same run. Kept under `target/cpl-driver/runs` by a hash of both, with the
 /// input itself, compared before a hit; written under a name of its own and renamed, so
 /// concurrent suites never read half a run. A run killed at the limit is not kept.
 /// A tool test's run, which panics if the limit killed it, so a cut-off run's partial output
@@ -126,7 +126,7 @@ pub fn run_kept_on(
     input: &[u8],
     limit: Duration,
 ) -> Ran {
-    let runs = cfg().root.join("target/cpl-next/runs");
+    let runs = cfg().root.join("target/cpl-driver/runs");
     let binary = std::fs::read(bin).expect("the built binary is readable");
     let stack = judge.map(|j| j.ulimit()).unwrap_or_default();
     let kept = runs.join(format!(

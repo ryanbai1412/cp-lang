@@ -70,7 +70,7 @@ gates. 26 of the 52 planned checks are built.
 - **S9. A tool reaching compiler internals instead of the API.** **Open** until
   `arch.tools-api-only` (p2.1).
 - **S10. Check growing its own impl matcher instead of asking items.** **Open.** Already logged.
-  Proposed: impl-matching fns live only in `cpl-next-decls`, checked by the one-owner scan
+  Proposed: impl-matching fns live only in `cpl-items`, checked by the one-owner scan
   (S1).
 - **S11. A stage taking on another stage's job.** For example, `own::lower` (non-diagnostic by
   design) starts emitting errors, or the linker starts rejecting programs. **Open.** Proposed:
@@ -79,11 +79,11 @@ gates. 26 of the 52 planned checks are built.
 - **S12. A pass skipping the verifier, or hand-built IR that bypasses stage types.**
   **Guarded:** the verifier runs after every pass, and `ir.seeded-invalid` proves each rule
   fires.
-- **S13. Logic creeping into the driver.** The driver should only wire queries; `cpl-next` is
+- **S13. Logic creeping into the driver.** The driver should only wire queries; `cpl-dev` is
   9.9k lines today, with 168 `unwrap`s and 169 `expect`s. **Partial:** `driver-surface` checks
   only the public surface. Proposed:
   - a driver line budget;
-  - no `match` on IR or syntax node types inside `cpl-next`.
+  - no `match` on IR or syntax node types inside `cpl-dev`.
 - **S14. Environment knobs read inside the compiler.** **Guarded:** `arch.purity` covers
   compiler crates. Tools are unguarded.
 
@@ -203,7 +203,7 @@ gates. 26 of the 52 planned checks are built.
 - **S43. Errors swallowed with `unwrap_or_default`, `.ok()`, `let _ =` or `_ => {}`.**
   **Partial:** `wildcard-arms` covers `_ =>` (112 allowlisted); the others are uncounted.
   Proposed: ratchet a count of those forms in layer crates.
-- **S44. Crashes instead of diagnostics.** `cpl-next-syntax` has 144 `unwrap`s and 37
+- **S44. Crashes instead of diagnostics.** `cpl-syntax` has 144 `unwrap`s and 37
   `panic!`/`unreachable!`; the driver has 168 `unwrap`s. **Open.** Proposed:
   - deny clippy `unwrap_used`/`expect_used` in layer crates, with an allowlist ratchet;
   - a nightly fuzz of syntax and check on mutated corpus files.
@@ -247,7 +247,7 @@ gates. 26 of the 52 planned checks are built.
   - a case's `gap:` comment requires a non-passing status row, and a pass removes it;
   - `TODO`/`FIXME` count in layer crates held at its current number and falling.
 - **S58. Edits to the old pipeline.** **Guarded:** `frozen`, until deletion at p2.9.
-- **S59. Unused dependencies.** Present today: `cpl-next-interp` is listed as a dependency but
+- **S59. Unused dependencies.** Present today: `cpl-interp` is listed as a dependency but
   only tests use it. **Open.** Proposed: `cargo machete` in CI.
 - **S60. Shims that never go.** **Guarded:** `shims` is counted.
 

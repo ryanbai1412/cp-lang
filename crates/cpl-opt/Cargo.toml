@@ -1,0 +1,11 @@
+[package]
+name = "cpl-opt"
+description = "Canonical IR to optimized IR: the facts, the checks they prove and the optional passes (handbook/design/v2/05-middle-end.md, rank 9)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-base.workspace = true
+cpl-ir.workspace = true
+cpl-ty.workspace = true

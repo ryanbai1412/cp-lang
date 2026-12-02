@@ -525,8 +525,8 @@ fn is_formatted_agrees_with_format() {
 /// so two parsed ASTs can be compared for structural equivalence.
 /// An item's tokens without layout, trivia or trailing commas: what the
 /// formatter may not change.
-fn significant(item: &cpl_next_syntax::SyntaxNode) -> String {
-    use cpl_next_syntax::TokenKind as K;
+fn significant(item: &cpl_syntax::SyntaxNode) -> String {
+    use cpl_syntax::TokenKind as K;
     let tokens: Vec<_> = (item.tokens())
         .filter(|t| {
             !matches!(
@@ -601,8 +601,8 @@ fn formats_the_whole_corpus() {
             "{} is not stable",
             file.display()
         );
-        let p_src = cpl_next_syntax::parse(&src);
-        let p_out = cpl_next_syntax::parse(&out);
+        let p_src = cpl_syntax::parse(&src);
+        let p_out = cpl_syntax::parse(&out);
         assert_eq!(
             p_src.diagnostics.len(),
             p_out.diagnostics.len(),
@@ -612,7 +612,7 @@ fn formats_the_whole_corpus() {
         if p_src.diagnostics.is_empty() {
             // The same items, except that each run of `use` items may be
             // reordered.
-            let ast = |p: &cpl_next_syntax::SyntaxFile| {
+            let ast = |p: &cpl_syntax::SyntaxFile| {
                 let mut items: Vec<String> = p.items().map(|item| significant(&item)).collect();
                 let is_use = |s: &String| s.starts_with("use ");
                 let mut i = 0;
@@ -1006,7 +1006,7 @@ fn a_style_changes_only_the_widths() {
     assert_eq!(format_with(&out, &narrow).unwrap(), out);
     // Back to the default style gives the default layout.
     assert_eq!(format(&out).unwrap(), fmt(src));
-    assert!(cpl_next_syntax::parse(&out).diagnostics.is_empty());
+    assert!(cpl_syntax::parse(&out).diagnostics.is_empty());
 }
 
 #[test]

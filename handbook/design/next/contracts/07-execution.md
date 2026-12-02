@@ -54,7 +54,7 @@ struct JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_w
   in its place gives what the body gives on every input; the op is an
   optimisation, never a second meaning.
 - Ownership places every release: `Func::drops` at frame exit and
-  `Stmt::Drop` at a discarded value and an overwrite (cpl-next-own).
+  `Stmt::Drop` at a discarded value and an overwrite (cpl-own).
   A backend runs each one and places none of its own. A lent or viewed
   (`Func::views`) param is the caller's value, so it is never in
   `Func::drops`: a fresh value given to a viewed param is set in a
@@ -111,7 +111,7 @@ struct JudgeProfile { compiler, flags, limits, kept_checks, size_limit, grader_w
   edge and seeded random words; the reference interpreter (body), the
   engine and the C++ with the op, and both with `--bodies` agree.
   `fast_unchecked` counts the `@fast` fns it cannot call (0).
-- Engine code: `verify::code` (cpl-next-engine) checks every compiled
+- Engine code: `verify::code` (cpl-engine) checks every compiled
   `Code` before it runs, so every programs.rs case runs it, in release
   too. Each block runs in the frame of the fn whose body or region body
   it is; every register, place and layout an op names lies in that

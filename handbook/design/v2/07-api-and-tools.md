@@ -5,14 +5,14 @@
 ```text
 tools (cli, lsp, lint, doc, stress, contest, wasm, conform)
    └── cpl-facade      Session/Snapshot/Program/Diag in cpl-contract shapes; the only compiler door
-         └── cpl-next::api   the driver's public module; only cpl-facade names it
+         └── cpl-driver::api   the driver's public module; only cpl-facade names it
                └── queries over Db -> layer crates
 ```
 
 Today `cpl-facade` wraps the old pipeline. The switch (10, step 7) replaces
-its internals query by query with `cpl_next::api`; tool code does not change.
+its internals query by query with `cpl_driver::api`; tool code does not change.
 
-## `cpl_next::api` (the driver's whole public surface)
+## `cpl_driver::api` (the driver's whole public surface)
 
 ```rust
 pub struct Session { db: Db, snapshot: Snapshot }
@@ -71,7 +71,7 @@ impl Diag { pub fn render(&self, files: &Files) -> String; pub fn json(&self) ->
 | `cpl trace` / debugger | `run` with a recording `Sink`, `Recording` replay | its own interpreter |
 | `cpl explain` | `facts`, `units` | estimate costs itself |
 | LSP | typing-path queries, `program` on save for own diagnostics | hold its own parse state beyond `Session` |
-| `cpl fmt` | `cpl-next-syntax` directly | semantic reads |
+| `cpl fmt` | `cpl-syntax` directly | semantic reads |
 | `cpl lint` | syntax + `units` (typed info) through the facade | its own type inference |
 | `cpl-wasm` | the same facade compiled to wasm32 (Reference backend, or engine when built) | depend on `cpl-cli` |
 

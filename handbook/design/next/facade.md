@@ -1,7 +1,7 @@
 # The new pipeline's facade
 
 **Status:** 2026-11-27, written by lane E; not yet reviewed. It says
-what contract 9 looks like over `crates/cpl-next` while that pipeline
+what contract 9 looks like over `crates/cpl-dev` while that pipeline
 grows, which views each query reads, and the order tools move onto it.
 
 ## Why a second front door, and why not for long
@@ -12,11 +12,11 @@ The new pipeline cannot sit behind it yet: migration rule 5 keeps the
 new back half reachable from the test harness only until the switching
 landing, and `cpl-facade` ships.
 
-So `cpl-next` gets the same front door, `cpl_next::facade`, with
+So `cpl-dev` gets the same front door, `cpl_driver::facade`, with
 contract 9's names and shapes. Every tool of the new pipeline (its
 CLI, the judge output `tests/programs.rs` reads, trace, `--all`, the
 tolerance and std-module tests) uses it and nothing else. The
-switching landing then puts `cpl_next::facade` behind `cpl-facade`'s
+switching landing then puts `cpl_driver::facade` behind `cpl-facade`'s
 `Session`, query by query, and tools do not change.
 
 ## What crosses
@@ -35,7 +35,7 @@ impl Snapshot {
     fn text(&self, file: &FileId) -> Option<&Text>
     fn files(&self) -> impl Iterator<Item = (&FileId, &Text)>
     fn world(&self) -> World
-    fn with_std_dir(&self, dir: &Path) -> Snapshot      // `cpl-next --std DIR`
+    fn with_std_dir(&self, dir: &Path) -> Snapshot      // `cpl-driver --std DIR`
     fn traced(&self) -> Snapshot                         // runs report semantic events
     fn with_bodies(&self) -> Snapshot                    // `@fast` fns run their CP bodies
 }
@@ -94,9 +94,9 @@ signature above does not change when the view lands.
 About 66 of `facade_today_uses`' lines are lsp and lint reading the old
 checker (`cpl-check`) directly: its `Analysis`, `Facts` and `Ty`, and its
 built-in member tables. Each has a facade query to take its place,
-answered from cpl-next's views. None of them is wrapped over `cpl-check`
+answered from cpl-driver's views. None of them is wrapped over `cpl-check`
 in the meantime: a facade name for an old checker item only renames it,
-so the lines leave `today` when their query is answered from cpl-next.
+so the lines leave `today` when their query is answered from cpl-driver.
 
 | `today` items | Query | Reads |
 |---|---|---|
@@ -134,9 +134,9 @@ impls by hand.
 
 `layout(at)` waits on the backend. The old `represent` is the old
 checker's own model of storage, and nothing ties it to the C++ the judge
-runs. cpl-next-cpp decides no layout in one place today: a type's
+runs. cpl-cpp decides no layout in one place today: a type's
 storage is whatever its emitted C++ struct is. The query is answered once
-cpl-next-cpp has a layout table, one fn deciding each instance's storage
+cpl-cpp has a layout table, one fn deciding each instance's storage
 (width, where an optional keeps `None`, field offsets) that the emitter
 and the facade both read. A second Rust model of `sizeof` beside the
 emitter is not built.
@@ -280,10 +280,10 @@ fn entries(&self) -> Vec<(Role, Item)>        // Role: Test, Alt, Check, Interac
   whole stream is too long; lane H's `Recording` holds it.
 
 Landings, each building its piece whole: (1) the types in
-`cpl-next-ir::run`, with `Fixed`/`Stream` and every limit on both the
+`cpl-ir::run`, with `Fixed`/`Stream` and every limit on both the
 interpreter and the engine; (2) `Peer`, `Transcript` and `Stalled`;
 (3) `Entry::Call` and `entries()`; (4) `Session::run` on the facade, and
-the cpl-next CLI and harness move onto it.
+the cpl-driver CLI and harness move onto it.
 
 ## Must never
 
@@ -296,7 +296,7 @@ the cpl-next CLI and harness move onto it.
 
 ## Order of work
 
-1. The facade module and the `cpl-next` binary onto it: run, `--check`,
+1. The facade module and the `cpl-dev` binary onto it: run, `--check`,
    `--cpp`, `--json`, `--trace`, `--all`. The exit rule moves into
    `verdict`.
 2. The crate's own tests (`tolerance.rs`, `std_modules.rs`, the lib
@@ -311,7 +311,7 @@ the cpl-next CLI and harness move onto it.
 ## Open
 
 - A snapshot holds std's texts: the ones the binary carries, which
-  `cpl-next-decls`'s build script embeds from `std/`, or the ones in the
+  `cpl-items`'s build script embeds from `std/`, or the ones in the
   directory a host names (`--std DIR`), read when it is named. No run reads
   a directory it isn't given or looks for a checkout, and `std()` builds `Std` from them as database sources. An
   editor's unsaved std edit still needs a `with_std_file`, the way

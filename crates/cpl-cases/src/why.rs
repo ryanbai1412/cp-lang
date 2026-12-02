@@ -50,8 +50,8 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     };
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let listed = status::read(&root.join("tests/status.tsv"));
-    let last = status::read(&root.join("target/cpl-next/status.tsv"));
-    let last_id = crate::ident::read(&root.join("target/cpl-next"));
+    let last = status::read(&root.join("target/cpl-driver/status.tsv"));
+    let last_id = crate::ident::read(&root.join("target/cpl-driver"));
     let now = crate::build_id::of(root, crate::HARNESS);
     let last_stale = crate::ident::stale(&last_id, &now, "cargo xtask cases --changed");
     let (id_line, rerun, code) = rerun(bin, path, &text);

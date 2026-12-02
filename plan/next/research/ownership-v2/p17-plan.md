@@ -43,5 +43,5 @@ not on the branch; redo it under step 6.
 
 **Loop:** `cargo xtask cases core-05` in the background (~2.5 min, cold after any checker edit);
 it prints only rows that changed against `tests/status.tsv`. Manual runs:
-`target/debug/cpl-next FILE --check --text` after `cargo build -p cpl-cases-bin` (it refuses a
-stale binary), `cpl-next dump FILE --stage raw --text` for the IR ownership sees.
+`target/debug/cpl-dev FILE --check --text` after `cargo build -p cpl-cases-bin` (it refuses a
+stale binary), `cpl-dev dump FILE --stage raw --text` for the IR ownership sees.

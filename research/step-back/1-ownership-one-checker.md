@@ -1,10 +1,10 @@
 # 1. Ownership: one checker, not two
 
-Status: proposal, 2026-11-30. Scope: compiler architecture (`cpl-next-own`), phase 1.
+Status: proposal, 2026-11-30. Scope: compiler architecture (`cpl-own`), phase 1.
 
 ## What it looks like today
 
-`cpl-next-own` is 4,806 lines. Most of it is one walker (`inst.rs`, 1,911 lines; its `Walk`
+`cpl-own` is 4,806 lines. Most of it is one walker (`inst.rs`, 1,911 lines; its `Walk`
 struct has about 35 fields of state). The walker runs over two different "shapes" through the
 `Shape` trait (`shape.rs`):
 
@@ -63,7 +63,7 @@ or drop is fixed in the plan. That rule goes in the "where does a fix go" table.
 1. Land the `Copy` change: std rewrites (`swap`/`take`/returning removed values), domain
    parameters plain, generic bodies reported per item.
 2. Remove the post-link lend errors and the hidden generic copies. `own` drops `cpl-diag`.
-3. Split the crate: `cpl-next-own-check` (per item) and `cpl-next-own` (plan); CI edge forbids
+3. Split the crate: `cpl-next-own-check` (per item) and `cpl-own` (plan); CI edge forbids
    the plan crate from `cpl-diag`.
 4. Std summaries once (`Scope::Std`), reused through `outside`.
 5. Burn down the known false positives with a test each (`min=` on a captured list, `a11-rebase`).

@@ -3,8 +3,8 @@
     uv run python scripts/status.py           write it (`just status`)
     uv run python scripts/status.py --check   fail if it is stale (commit tier, via gen.py)
     uv run python scripts/status.py --causes [DIR [N]]   the N (10) commonest causes of the
-        cases not passing in DIR's lists (a run's `target/cpl-next`; by default the committed
-        `crates/cpl-next/tests`), each with the lane that last changed its site
+        cases not passing in DIR's lists (a run's `target/cpl-dev`; by default the committed
+        `crates/cpl-driver/tests`), each with the lane that last changed its site
 
 Reads `plan/domains/*/metrics.toml` (the recorded `today`, not a fresh run;
 each metric's `command` re-measures it) and the "Open" section of
@@ -116,7 +116,7 @@ def render():
     return "\n".join(out) + "\n"
 
 
-LISTS = ROOT / "crates" / "cpl-next" / "tests"
+LISTS = ROOT / "crates" / "cpl-driver" / "tests"
 CODE_RE = re.compile(r"\b([ERW]\d{4})\b")
 STD_SITE_RE = re.compile(r"\bstd\.([a-z_.]+):(\d+)")
 
@@ -152,13 +152,13 @@ def cause(outcome: str, detail: str) -> tuple[str, str]:
 
 
 def site_lane(code: str, site: str) -> str:
-    """The Lane trailer of the last commit at a cause's site: its std file, or else the cpl-next
+    """The Lane trailer of the last commit at a cause's site: its std file, or else the compiler
     sources that use the cpl-diag constant naming its code."""
     git = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=False).stdout
     paths = [site.split(":")[0]] if site else []
     const = re.search(rf"pub const (\w+): Code = Code\(\"{code}\"\)", git("show", "HEAD:crates/cpl-diag/src/lib.rs"))
     if not paths and const:
-        paths = git("grep", "-lw", const.group(1), "--", "crates/cpl-next*/src/*").split()
+        paths = git("grep", "-lw", const.group(1), "--", "crates/*/src/*").split()
     if not paths:
         return "?"
     return git("log", "-1", "--format=%(trailers:key=Lane,valueonly,separator=)", "--", *paths).strip() or "?"

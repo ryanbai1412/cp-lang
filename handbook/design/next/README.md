@@ -1,6 +1,6 @@
 # CP Lang architecture: the doc set
 
-> **Superseded (2026-11-30)** for cpl-next by [`handbook/design/v2/`](../v2/README.md). Where they disagree, v2 wins; this page stays as history until step 0 of v2's plan moves it to `research/design-history/`.
+> **Superseded (2026-11-30)** for cpl-driver by [`handbook/design/v2/`](../v2/README.md). Where they disagree, v2 wins; this page stays as history until step 0 of v2's plan moves it to `research/design-history/`.
 
 **Status:** started 2026-11-24, from the fourth draft of `design.md`.
 Unaudited. `design.md` stays the full argument until every section of

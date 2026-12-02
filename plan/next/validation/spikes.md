@@ -2,11 +2,11 @@
 
 Throwaway measurements of load-bearing assumptions. Scripts live outside the repo
 (a scratch directory); results and commands are recorded here. Binary:
-`target/release/cpl-next` built 2026-12-01.
+`target/release/cpl-dev` built 2026-12-01.
 
 ## S-cpp-size: where emitted C++ bytes go
 
-Command: `cpl-next FILE --cpp`, attributed by the `// <fn name>` comment before each emitted fn.
+Command: `cpl-dev FILE --cpp`, attributed by the `// <fn name>` comment before each emitted fn.
 
 | Program | Total | Fixed prelude (runtime, includes, host stack tables) | Largest pieces |
 |---|---|---|---|
@@ -44,14 +44,14 @@ section 6 observability), which is itself a design requirement confirmed here.
 
 ## S-speed: new-pipeline C++ runtime vs the original C++
 
-Running `bench/corpus_p95_bench.py` against `cpl-next --cpp` through a shim (`build SRC -o OUT`)
+Running `bench/corpus_p95_bench.py` against `cpl-driver --cpp` through a shim (`build SRC -o OUT`)
 over 969 candidate ports. Found on the way: the harness itself is broken (`label` shadowed by a
 loop variable, `UnboundLocalError` on every port; imports `max_n_audit`, which no longer
 exists). Result pending.
 
 ## S-cold-run: cold `cpl run` of `print(1)`
 
-`cpl-next p1.cp` (interpreter) 0.82–0.90 s, 256–269 MB RSS; nearly all of it is the std
+`cpl-driver p1.cp` (interpreter) 0.82–0.90 s, 256–269 MB RSS; nearly all of it is the std
 declaration floor measured above. Budget `cli.run-latency` (300 ms warm, 200-line file) cannot
 be met cold without the std artifact; with it, the remaining per-file cost is parse + check of
 the user's items. Conclusion: the artifact is load-bearing for cli, wasm and the case runner,
@@ -69,12 +69,12 @@ item-table serialization that the plan builds anyway.
 ## S-rebuild: one-line edit to binary (`loop.rebuild`, budget 20 s)
 
 Measured (as of 28ce92a39, this VM, warm target dir) by appending a `pub fn` to a crate's
-`lib.rs` and rebuilding the `cpl-next` bins:
+`lib.rs` and rebuilding the `cpl-dev` bins:
 
 | Crate edited | dev profile | release profile (thin LTO, 1 codegen unit) |
 |---|---|---|
-| `cpl-next-check` | 14.5 s, 12.7 s | 65.5 s |
-| `cpl-next-syntax` | 16.0 s, 3.1 s | not measured |
+| `cpl-check` | 14.5 s, 12.7 s | 65.5 s |
+| `cpl-syntax` | 16.0 s, 3.1 s | not measured |
 
 Findings: the dev loop meets 20 s today, barely; release cannot and must not be in the loop
 (benches only). Today's `cpl` binary (`cpl-cli`) does not depend on any `cpl-next-*` crate, so

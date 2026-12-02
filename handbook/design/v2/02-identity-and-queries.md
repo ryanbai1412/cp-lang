@@ -6,7 +6,7 @@ Everything the compiler knows arrives through a `Snapshot`. Nothing reads a
 file, an environment variable or the clock.
 
 ```rust
-// cpl-next (driver), re-exported through api
+// cpl-driver (driver), re-exported through api
 pub struct Snapshot {                      // Arc inside; clone is O(1); never mutated in place
     files:    BTreeMap<FileId, Text>,      // user files the session knows
     std:      StdSource,                   // std's module texts + content hash, read once by the tool
@@ -38,7 +38,7 @@ snapshot; the bound is one round per file.
 
 ## Identity
 
-All ids live in `cpl-next-base` and are plain values with `Ord`.
+All ids live in `cpl-base` and are plain values with `Ord`.
 
 ```rust
 pub struct FileId(Arc<str>);               // normalized path or "mem:<name>" for unsaved buffers
@@ -61,7 +61,7 @@ Rules:
 - **No byte offsets in identity.** Spans inside an item are relative to the
   item's start. The absolute span is `spans(ItemId) -> SpanTable`, the only
   query a blank line above an item invalidates.
-- **Ids are by value (V2-A1).** Semantic handles from `cpl-next-ty`
+- **Ids are by value (V2-A1).** Semantic handles from `cpl-ty`
   (`FnId` etc.) are `struct X(ItemNo)`, the stable hash of the item's key, and
   derive `Ord`; an interner is only ever a private cache. Any
   ordered output (instance numbering, C++ function order, diagnostics) is
@@ -75,7 +75,7 @@ Rules:
 
 ## The database
 
-`cpl-next-db` stays as built (memoization, dependency recording, early
+`cpl-db` stays as built (memoization, dependency recording, early
 cutoff, cycle fixpoint with declared bottom). Additions in step 2 of the
 plan:
 
@@ -97,7 +97,7 @@ needs, and a pure fn over it. The driver implements the trait by calling
 queries. This is the core pattern of the whole compiler.
 
 ```rust
-// cpl-next-check
+// cpl-check
 pub trait BodyInputs {
     fn build(&self) -> &BuildSettings;
     fn syntax(&self, item: &ItemId) -> Arc<ItemSyntax>;
@@ -111,11 +111,11 @@ pub trait BodyInputs {
 pub fn body(i: &dyn BodyInputs, item: &ItemId) -> BodyAnswer;
 pub fn instance(i: &dyn BodyInputs, item: &ItemId, targs: &Targs) -> BodyAnswer;
 
-// cpl-next (driver)
+// cpl-driver (driver)
 struct Body; impl Query for Body {
     type Key = ItemId; type Value = Arc<BodyAnswer>; const NAME: &str = "body";
     fn compute(db: &Db, k: &ItemId) -> Result<Arc<BodyAnswer>, DbError> {
-        Ok(Arc::new(cpl_next_check::body(&DbInputs(db), k)))
+        Ok(Arc::new(cpl_check::body(&DbInputs(db), k)))
     }
 }
 ```

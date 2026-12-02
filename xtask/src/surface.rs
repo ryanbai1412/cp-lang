@@ -1,5 +1,5 @@
 //! The compiler crates' public surface (check arch.contracts, visibility): every top-level
-//! `pub` item of a `cpl-next*` crate, one line each, in `plan/next/surface.tsv`. A commit that
+//! `pub` item of a compiler crate (`check::COMPILER`), one line each, in `plan/next/surface.tsv`. A commit that
 //! adds or drops one shows it there for review; `cargo xtask arch --fix` rewrites the file and
 //! CI's arch (without `--fix`) fails while it is stale.
 use crate::ws::{self, Crate};
@@ -32,7 +32,7 @@ pub fn item(line: &str) -> Option<String> {
 /// The surface as `surface.tsv` holds it: `file<TAB>item`, sorted.
 pub fn measure(root: &Path, crates: &BTreeMap<String, Crate>) -> String {
     let mut lines = Vec::new();
-    for c in crates.values().filter(|c| c.name.starts_with("cpl-next")) {
+    for c in crates.values().filter(|c| crate::check::compiler(&c.name)) {
         for file in ws::sources(&c.dir) {
             let Ok(text) = std::fs::read_to_string(&file) else {
                 continue;

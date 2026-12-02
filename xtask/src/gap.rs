@@ -36,7 +36,7 @@ fn thousands(n: usize) -> String {
     out
 }
 
-/// The crates a Today cell names: `cpl-next-link, -opt` is `cpl-next-link` and `cpl-next-opt`.
+/// The crates a Today cell names: `cpl-link, -opt` is `cpl-link` and `cpl-opt`.
 fn named(cell: &str) -> Vec<String> {
     let parts: Vec<&str> = cell.split(',').map(str::trim).collect();
     let first = parts.first().copied().unwrap_or("");
@@ -118,19 +118,16 @@ mod tests {
     #[test]
     fn a_row_gets_its_crates_lines_by_the_one_method() {
         let facts: BTreeMap<String, (usize, usize)> = [
-            ("cpl-next-link".to_string(), (3596, 0)),
-            ("cpl-next-opt".to_string(), (885, 12)),
+            ("cpl-link".to_string(), (3596, 0)),
+            ("cpl-opt".to_string(), (885, 12)),
         ]
         .into();
-        assert_eq!(
-            named("cpl-next-link, -opt"),
-            ["cpl-next-link", "cpl-next-opt"]
-        );
-        let md = "| Today | Lines | V |\n|---|---|---|\n| cpl-next-link, -opt | 1 | keep |\n| nope | 2 | x |\n\ntext\n";
+        assert_eq!(named("cpl-link, -opt"), ["cpl-link", "cpl-opt"]);
+        let md = "| Today | Lines | V |\n|---|---|---|\n| cpl-link, -opt | 1 | keep |\n| nope | 2 | x |\n\ntext\n";
         let (out, stale) = regenerate(md, &facts);
         assert_eq!(stale.len(), 1);
         assert!(
-            out.contains("| cpl-next-link, -opt | 3,596 + 885/12 | keep |"),
+            out.contains("| cpl-link, -opt | 3,596 + 885/12 | keep |"),
             "{out}"
         );
         assert!(out.contains("| nope | 2 | x |"));

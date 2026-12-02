@@ -8,7 +8,7 @@
 
 use crate::spacing::{self, Role};
 use crate::{Comment, Style, Tok};
-use cpl_next_syntax::{Lexed, TokenKind as K};
+use cpl_syntax::{Lexed, TokenKind as K};
 
 /// A bracket with no commas in it is opened up only when what it holds is
 /// at least this wide.

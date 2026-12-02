@@ -239,7 +239,7 @@ which moves wholly into `check`; `pointers.rs`, `drops.rs` map onto `lower` (b) 
 ## 8. Differences from prior designs and code
 
 Compared after drafting with `representation.md` (summaries, modes), `v2/12-reorder.md` (R7,
-phase-1 exit), spec chapter 5 and `cpl-next-own` (4,787 lines, research/ownership.md).
+phase-1 exit), spec chapter 5 and `cpl-own` (4,787 lines, research/ownership.md).
 
 | Prior | This draft before comparison | Decision |
 |---|---|---|

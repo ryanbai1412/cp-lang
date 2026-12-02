@@ -10,7 +10,7 @@
 
 ## Today
 
-- Crate `cpl-next-check`, 23.3k lines in 37 flat modules (`lib.rs` 2,002, `stmt.rs` 1,955,
+- Crate `cpl-check`, 23.3k lines in 37 flat modules (`lib.rs` 2,002, `stmt.rs` 1,955,
   `expr.rs` 1,904, `unify.rs` 1,827, `call.rs` 1,730, `member.rs` 1,603, ...). Contract:
   handbook/design/next/contracts/03-typed-tree.md ("one result per unit", "total", "accepted
   means complete", "generic bodies checked once").
@@ -25,12 +25,12 @@
   TableOverIndex 7, Statement 6, Decorator 5, Operator 4, BoundNotNamed 4, Intrinsic 3). Each is
   a feature the new pipeline refuses with "not built yet".
 - **Diagnostics:** the old `cpl-diag` crate (group.shared in arch.toml) is a dependency of 8
-  cpl-next crates including `base` and `ty`; it holds the code registry (`registry.rs`), message
+  cpl-driver crates including `base` and `ty`; it holds the code registry (`registry.rs`), message
   tables (`msgs/`), habits, rendering, JSON and fixes. So the new compiler's error model is the
   old pipeline's crate.
 - **Cost/explain:** `cpl explain` lives in cpl-cli over the old pipeline
   (`crates/cpl-cli/src/lib.rs:1868 explain_file_shows_view_representations_and_costs`);
-  cpl-next has no facts or cost engine (only `Fact`/`explain` words in `check/lib.rs`,
+  cpl-driver has no facts or cost engine (only `Fact`/`explain` words in `check/lib.rs`,
   `base/msg.rs`). The input model for stress likewise lives in the old pipeline.
 - The contract's own "Open" list (lambda recheck cost, `used_later`, function-value sets,
   reflection over fields) is unresolved; round 5 moved function-value sets to link.

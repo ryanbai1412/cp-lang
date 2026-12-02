@@ -6,18 +6,18 @@ over `Decls` before then (migration rule 11).
 
 ## The problem
 
-`crates/cpl-next/src/consts.rs` is a hidden layer. Its `Evaluator`
+`crates/cpl-driver/src/consts.rs` is a hidden layer. Its `Evaluator`
 holds the whole program (`Decls`, `Loaded`), rewrites a constant into
 an old-AST `let` (`cpl_syntax::ast`), and runs lower, own and the
 engine from the orchestrator to get its value. The checker asks it
-through `check::Consts`. So `cpl-next` holds a layer, constant
+through `check::Consts`. So `cpl-dev` holds a layer, constant
 evaluation reads the old tree, and every constant re-lowers the program.
 
 ## The layer
 
-- A crate, `cpl-next-consts`, after `cpl-next-engine` in the layer
-  order: it depends on `cpl-next-db`, `cpl-next-ir`, `cpl-next-lower`,
-  `cpl-next-own` and `cpl-next-engine`, and defines its query there,
+- A crate, `cpl-next-consts`, after `cpl-engine` in the layer
+  order: it depends on `cpl-db`, `cpl-ir`, `cpl-lower`,
+  `cpl-own` and `cpl-engine`, and defines its query there,
   as each layer defines its own.
 - The query is `const_value(SourceId) -> Result<Option<Scalar>,
   ConstError>`. `SourceId` is item-relative and stable, and inline
@@ -36,7 +36,7 @@ evaluation reads the old tree, and every constant re-lowers the program.
 ## Counter (hard zero)
 
 `next_hidden_const_evaluators`: each `impl .. Consts for` and each call
-of `cpl_next_engine::eval` in a cpl-next* crate other than
+of `cpl_engine::eval` in a cpl-driver* crate other than
 `cpl-next-consts` and the engine. It is 2 today (`consts.rs`'s impl
 and its `eval`), and reaches 0 in the landing that adds the crate and
 deletes `consts.rs` (rule 13).

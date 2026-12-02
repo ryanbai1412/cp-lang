@@ -106,7 +106,7 @@ missing `d.tests/`, unreadable `cp.toml`: one diagnostic each with the path and 
 
 ## 9. Differences from prior designs and code
 
-- Two CLIs today (`cpl`, `cpl-next`); one after the cutover, `cpl-next`'s flags become
+- Two CLIs today (`cpl`, `cpl-dev`); one after the cutover, `cpl-dev`'s flags become
   `cpl check/run/build` and `dump-ir` moves to an `xtask` debug command.
 - `cpl-cli` depends on `cpl-syntax` (12 uses) and 35 facade names; the design depends on the
   api only, plus tool entry points.

@@ -2,7 +2,7 @@ hash	date	class	area	files	subject
 d2e669ab8	2026-12-02	other	design	2	design: debugging aims at true, complete, fast, pinpointed signals
 dbbac9ca3	2026-12-02	other	design	2	design: debugging tools aim at cheap bugs: prevent, detect, explain
 024d7a77f	2026-12-02	other	design	2	design: debugging tools evidence, requirements and design
-1d1ff7029	2026-12-02	A stale/mismatch	tools	4	tools: refuse a stale cpl-next and add xtask run
+1d1ff7029	2026-12-02	A stale/mismatch	tools	4	tools: refuse a stale cpl-driver and add xtask run
 9cabf081f	2026-12-01	F std	stdlib	2	stdlib: read a suffix table's cut by index as its stored fold
 1df7326d3	2026-12-01	other	check	3	check: leave an impl argument built of unfixed parts to its bound
 953fd12ab	2026-12-01	I tooling/ci	tools	2	tools: keep forms.toml stable across --fix
@@ -50,7 +50,7 @@ aac9c2741	2026-11-29	I tooling/ci	factory	2	factory: admit a Regressed: case or 
 245fe980a	2026-11-29	other	revert	1	revert: keep cpl fix's spelling fixes in the checked path (e465a2de9)
 905539ceb	2026-11-29	other	lint	4	lint: apply the language parser's removed-syntax fixes in cpl fix
 7abcb6e5a	2026-11-29	I tooling/ci	factory	1	factory: record the merge's 25 regressed case ids with their causes
-e465a2de9	2026-11-29	other	lsp	1	lsp: apply cpl-next's spelling fixes first in cpl fix
+e465a2de9	2026-11-29	other	lsp	1	lsp: apply cpl-driver's spelling fixes first in cpl fix
 1f20d67a3	2026-11-29	I tooling/ci	factory(ratchet)	2	factory(ratchet): read a regen's Regressed: rows with error-typed.txt
 f8a0328ae	2026-11-29	A stale/mismatch	plan	1	plan: sign the merge's frozen edits, the revert and its raises
 3ae033b91	2026-11-29	A stale/mismatch	revert	3	revert: put the frozen parser's lowercase type args back at 25e709fde^
@@ -127,7 +127,7 @@ d15fdbdb5	2026-11-27	other	check	7	check: a list literal's positions are the [D]
 f3b804560	2026-11-27	B wrong verdict	check(next)	1	check(next): drop a wrong-reject line for a case that is now refused
 fff5bb0fd	2026-11-26	other	design(next)	1	design(next): stage exits for editing, broken code, budgets; engine gap
 727e3684d	2026-11-26	other	check	7	check: give lambda parameters the types their call context fixes
-dcf7644a1	2026-11-26	I tooling/ci	factory	3	factory: freeze the old pipeline and count name prefixes in cpl-next
+dcf7644a1	2026-11-26	I tooling/ci	factory	3	factory: freeze the old pipeline and count name prefixes in cpl-driver
 dc6c91c20	2026-11-26	F std	stdlib	2	stdlib: give a list's Prefix the all its domain twin has
 31788f530	2026-11-25	other	lint	12	lint: judge a fix by a layer of the session, not a handed-in check
 bebfdebc6	2026-11-25	I tooling/ci	tools	5	tools: keep the checked fix's name through the facade

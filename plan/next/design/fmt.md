@@ -114,7 +114,7 @@ of a file, compare others), broken-file cases, CLI/LSP parity is structural (one
 
 ## 9. Differences from prior designs and code
 
-Already ported to `cpl-next-syntax` this session (86 tests pass). Missing today: locality and
+Already ported to `cpl-syntax` this session (86 tests pass). Missing today: locality and
 token-preservation properties over the whole corpus; range formatting by item.
 
 - Kept: the layout rules and both knobs; depends only on syntax and config (already true).

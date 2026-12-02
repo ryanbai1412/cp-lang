@@ -206,7 +206,7 @@ argument type gets its own instance, so `a.map(f)` is read in place and a slice 
 
 ## 9. Differences from prior designs and code
 
-Compared after drafting with contracts 02 and 03 and `cpl-next-check` (23.3k lines, 2 unit
+Compared after drafting with contracts 02 and 03 and `cpl-check` (23.3k lines, 2 unit
 tests, research/check.md).
 
 | Prior | This draft before comparison | Decision |

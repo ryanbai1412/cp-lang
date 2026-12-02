@@ -16,7 +16,7 @@
   "cpl_judge": 5900,
   "cpl_lint": 128000,
   "cpl_lsp": 67500,
-  "cpl_next_syntax": 21200,
+  "cpl_syntax": 21200,
   "cpl_rt": 500,
   "cpl_syntax": 134005,
   "cpl_wasm": 7400,

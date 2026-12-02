@@ -25,9 +25,9 @@ def ids(name):
 
 
 def next_compiler(cpl):
-    """Whether `cpl` is cpl-next, which writes its C++ to stdout with `--cpp` (the product path
+    """Whether `cpl` is cpl-driver, which writes its C++ to stdout with `--cpp` (the product path
     the switch ships), not the old `cpl build`."""
-    return Path(cpl).name.startswith("cpl-next")
+    return Path(cpl).name.startswith("cpl-driver")
 
 
 def verdict(cpl, src, pid, tmp, judge=None):
@@ -37,7 +37,7 @@ def verdict(cpl, src, pid, tmp, judge=None):
         if r.returncode == 0:
             cpp.write_text(r.stdout)
         else:
-            return "CE (cpl-next --cpp): " + (r.stderr or r.stdout).strip().split("\n")[0]
+            return "CE (cpl-driver --cpp): " + (r.stderr or r.stdout).strip().split("\n")[0]
     else:
         r = subprocess.run([cpl, "build", *(["--judge", judge] if judge else []), str(src), "-o", str(cpp)], capture_output=True, text=True)
         if r.returncode != 0:

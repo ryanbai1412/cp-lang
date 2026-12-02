@@ -18,11 +18,11 @@ one place.
   and a place counted from the item's start. Today that place is the
   node's item-relative span. At syntax.md step 3 it becomes the node's
   preorder index, `(ItemId, index)`; that change is inside
-  `cpl_next_ir::ids` and lowering's `site`, and no event consumer
+  `cpl_ir::ids` and lowering's `site`, and no event consumer
   changes with it. No event names a byte offset, a line or a bytecode
   offset.
 - `At { call: CallPath, site, nth }` (contract 8) is computed **once,
-  from the stream**, by one fn in `cpl_next_ir::run`: the engines emit
+  from the stream**, by one fn in `cpl_ir::run`: the engines emit
   events in order and never count visits themselves, so every engine
   gives the same `At` by construction.
 - A trap names its **origin**: the number link gives each site of the
@@ -54,7 +54,7 @@ contract 8's later backend, and the debugger runs the engine (round 5).
 
 ## The facade
 
-`cpl-next`'s facade (lane E) gets the queries tools read, so no tool
+`cpl-dev`'s facade (lane E) gets the queries tools read, so no tool
 names an engine:
 
 - `Session::trace(input) -> Recording`: the run's stream with its `At`s.
@@ -77,7 +77,7 @@ when `cpl-interp` is deleted.
 ## Landings
 
 1. Typed `EventPoint`, marks, `At` from the stream, with the
-   interpreter and the engine agreeing; `cpl-next --trace` prints it.
+   interpreter and the engine agreeing; `cpl-driver --trace` prints it.
 2. The facade's `trace` and `source` queries (with lane E).
 3. `Bind`/`Write` values for composite types under the one `show`
    rule; the trap's site as `SourceId`, not a line.

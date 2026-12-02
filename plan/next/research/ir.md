@@ -10,20 +10,20 @@
 
 | Crate | Lines | Tests (`#[test]`) | Role (crate doc) |
 |---|---|---|---|
-| `cpl-next-ir` | 4,132 | 25 | types every layer shares; generic and canonical IR; linked program; op meanings |
-| `cpl-next-lower` | 2,008 (lib.rs 1,949) | 0 | typed tree -> generic IR, "no inference, no solver, no lookup" |
-| `cpl-next-link` | 3,596 (lib.rs 1,993) | 1 | generic IR -> instances; function-value sets from the whole program |
-| `cpl-next-opt` | 885 | 3 | canonical -> optimized: checks proved away (`facts.rs` 561), scalar globals to locals, flag folding, temp forwarding |
+| `cpl-ir` | 4,132 | 25 | types every layer shares; generic and canonical IR; linked program; op meanings |
+| `cpl-lower` | 2,008 (lib.rs 1,949) | 0 | typed tree -> generic IR, "no inference, no solver, no lookup" |
+| `cpl-link` | 3,596 (lib.rs 1,993) | 1 | generic IR -> instances; function-value sets from the whole program |
+| `cpl-opt` | 885 | 3 | canonical -> optimized: checks proved away (`facts.rs` 561), scalar globals to locals, flag folding, temp forwarding |
 
-- **One IR type, stage-indexed** by `IrStage` (`cpl-next-ir/src/ir.rs:87`; implemented for `Ty`
+- **One IR type, stage-indexed** by `IrStage` (`cpl-ir/src/ir.rs:87`; implemented for `Ty`
   generic and `prog::CTy` canonical). Not separate data types per stage.
-- **Verifiers exist:** `cpl-next-ir/src/verify.rs` (598 lines, 312 lines of tests) checks each
+- **Verifiers exist:** `cpl-ir/src/verify.rs` (598 lines, 312 lines of tests) checks each
   stage's promises and "runs after every stage in a debug build, which the programs test runs".
   Called from lower (`lower/src/lib.rs:174 verify::all(.., Stage::Generic ..)`), own
-  (`inst/after.rs:8`), the driver (`cpl-next/src/lib.rs:1188`) and the engine
+  (`inst/after.rs:8`), the driver (`cpl-driver/src/lib.rs:1188`) and the engine
   (`engine/src/exec.rs:180`).
 - Facts used by opt live in `opt/facts.rs`, not in check: range facts are recomputed on IR.
-- **Driver glue holds pipeline logic:** `cpl-next/src/lib.rs` (1,684 lines) wires
+- **Driver glue holds pipeline logic:** `cpl-driver/src/lib.rs` (1,684 lines) wires
   front/back/canonical/compile and also computes std-unchecked reports, item tables, types for
   hover (`types`, `units`, `items`); `linked.rs` (1,019) runs ownership marking. The driver is
   14k lines including tests (`tests.rs` 2,127, over its arch cap of 1,200 by allowlist).

@@ -348,12 +348,12 @@ mod tests {
 
     #[test]
     fn a_runs_origin_reaches_its_row_and_the_sample() {
-        let text = "a.cp\tcheck\tnext\tcrates/cpl-next-check/src/call.rs:129\nbroken line\n";
+        let text = "a.cp\tcheck\tnext\tcrates/cpl-check/src/call.rs:129\nbroken line\n";
         let origins = origins(text);
         let k = Key::new("a.cp", "check", "next");
         assert_eq!(origins.len(), 1);
         let origin = origins.get(&k).map_or("", String::as_str);
-        assert_eq!(origin, "crates/cpl-next-check/src/call.rs:129");
+        assert_eq!(origin, "crates/cpl-check/src/call.rs:129");
         let now = Row::new("wrong-reject", "check: program:1:1: E0806: no");
         let g = groups([Changed {
             key: &k,
@@ -362,7 +362,7 @@ mod tests {
             origin,
         }]);
         let shown = render(&g, 5, false);
-        assert!(shown.contains(r#""origin":"crates/cpl-next-check/src/call.rs:129""#));
+        assert!(shown.contains(r#""origin":"crates/cpl-check/src/call.rs:129""#));
         assert!(shown.contains(r#""sample_dropped":0"#));
     }
 }

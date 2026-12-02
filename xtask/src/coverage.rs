@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-next/tests/programs"];
+const CASE_DIRS: [&str; 2] = ["spec/conformance", "crates/cpl-driver/tests/programs"];
 const STATUS: &str = "tests/status.tsv";
 
 fn walk(dir: &Path, ext: &str, out: &mut Vec<std::path::PathBuf>) {

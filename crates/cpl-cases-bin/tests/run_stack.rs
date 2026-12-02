@@ -5,7 +5,7 @@
 
 use cpl_cases::run::cxx;
 
-use cpl_next_ir::run::{HostFailure, EXIT_HOST_OVERFLOW, EXIT_REFUSED};
+use cpl_ir::run::{HostFailure, EXIT_HOST_OVERFLOW, EXIT_REFUSED};
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
 
@@ -73,7 +73,7 @@ fn said(o: &Output) -> String {
 fn recursion_past_the_judges_stack_traps_r0601_on_every_backend() {
     let path = case();
     let file = path.to_str().unwrap();
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     let oracle = env!("CARGO_BIN_EXE_cpl-harness");
     let cpp = run(next, &[file, "--cpp", "--judge", JUDGE], "", None);
     assert!(cpp.status.success(), "{}", said(&cpp));
@@ -109,7 +109,7 @@ fn recursion_past_the_judges_stack_traps_r0601_on_every_backend() {
 fn a_stack_the_machine_will_not_give_is_an_error_not_a_crash() {
     let path = case();
     let file = path.to_str().unwrap();
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     // 8 GB of address space, as on a CI runner: the generic judge's stack fits, and the
     // recursion grows past the thread's stack until the run's count stops it.
     let limit = Some(8 << 20);
@@ -149,7 +149,7 @@ fn the_cpp_runs_out_of_stack_at_the_engines_call_under_every_build() {
 /// With all of `Limits::host_stack` given, the count runs out first on every build: the C++
 /// traps R0601 at the engine's call, its trace line for line the engine's.
 fn runs_out_at_the_engines_call(file: &str) {
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     let cpp = run(
         next,
         &[file, "--cpp", "--trace", "--judge", JUDGE],
@@ -191,7 +191,7 @@ fn runs_out_at_the_engines_call(file: &str) {
 
 /// The C++ built from `file` at `JUDGE`, by g++ -O2.
 fn built(file: &str) -> String {
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     let cpp = run(next, &[file, "--cpp", "--judge", JUDGE], "", None);
     assert!(cpp.status.success(), "{}", said(&cpp));
     let flags = ["-std=c++17", "-O2", "-w", "-pthread", "-x", "c++"];
@@ -203,12 +203,12 @@ fn built(file: &str) -> String {
 fn a_host_stack_cut_short_overflows_by_name_never_at_another_call() {
     let path = case_of("prints", PRINTS);
     let file = path.to_str().unwrap();
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     let bin = built(file);
     // 40 MB of address space: the machine gives the C++ less than the `Limits::host_stack` it
     // asks, more than the judge's 16 MB but under the 4 times it this recursion's frames take.
     let tight = Some(40_000);
-    let judge = cpl_next_ir::run::Limits {
+    let judge = cpl_ir::run::Limits {
         stack: 16 << 20,
         memory: 16 << 20,
     };
@@ -322,8 +322,8 @@ fn cyclic_fns(cpp: &str) -> Vec<(String, u64)> {
 
 #[test]
 fn a_recursive_fns_host_frame_is_within_limits_share_of_its_count() {
-    use cpl_next_ir::run::{HOST_PER_COUNTED, HOST_PER_COUNTED_ASAN};
-    let next = env!("CARGO_BIN_EXE_cpl-next");
+    use cpl_ir::run::{HOST_PER_COUNTED, HOST_PER_COUNTED_ASAN};
+    let next = env!("CARGO_BIN_EXE_cpl-dev");
     let corpus = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec/conformance");
     let mut files: Vec<PathBuf> = RECURSIVE.iter().map(|c| corpus.join(c)).collect();
     files.extend([case(), case_of("prints", PRINTS)]);

@@ -116,19 +116,13 @@ mod tests {
     fn may_use_expands_below_and_groups() {
         let doc = "| Contract | Owns | Reads | May use |\n|---|---|---|---|\n\
             | `base` | ids | - | - |\n| `ty` | types | - | base |\n\
-            | `items` | names [cpl-next-decls] | - | ty |\n| `check` | t | - | items and below |\n\
+            | `items` | names [cpl-items] | - | ty |\n| `check` | t | - | items and below |\n\
             | `cpp` | c | - | ty |\n| `cli` | bin | - | check, tools |\n| `wasm` | w | - | cli |\n";
-        let crates: BTreeSet<String> = [
-            "cpl-next-base",
-            "cpl-next-ty",
-            "cpl-next-decls",
-            "cpl-next-check",
-            "cpl-cli",
-        ]
-        .map(String::from)
-        .into();
+        let crates: BTreeSet<String> = ["cpl-base", "cpl-ty", "cpl-items", "cpl-check", "cpl-cli"]
+            .map(String::from)
+            .into();
         let t = parse(doc, &crates);
-        assert_eq!(t.owner["cpl-next-decls"], "items");
+        assert_eq!(t.owner["cpl-items"], "items");
         let check: Vec<&str> = t.may_use["check"].iter().map(String::as_str).collect();
         assert_eq!(check, ["base", "check", "items", "ty"]);
         assert!(t.may_use["cli"].contains("wasm") && t.may_use["cli"].contains("ty"));

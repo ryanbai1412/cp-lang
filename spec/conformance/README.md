@@ -34,7 +34,7 @@ A case whose run must exhaust a budget before it traps (deep recursion)
 may raise its run's time limit with `// timeout: <secs>`; a value below the
 runner's default (`CPL_CONFORM_CASE_TIMEOUT`, 20 s) has no effect.
 A case for std the frozen `cpl` lacks says `// engines: next`: the runner
-checks and runs it with the `cpl-next` built beside it, on its interpreter
+checks and runs it with the `cpl-dev` built beside it, on its interpreter
 (`--raw`) and its engine (`--engine`), which must print the same.
 
 A case for a rule only a tool can show names the tool in a header line
@@ -47,7 +47,7 @@ the marked line in the output, and `exit N` (tool cases only) wants that exit
 status (`spec/tools/cli.md`). Each `// has: "..."` line names text the
 output must contain and each `// lacks: "..."` line text it must not;
 a `// last: "..."` line is standard output's last line, for output too long to
-write out (cpl-next's programs test reads it);
+write out (cpl-driver's programs test reads it);
 each `// rewritten: "..."` line (tool cases only) text the case file
 must contain after the run, so a case can check the edits `cpl fix` or
 `cpl fmt` made. The copy blanks those three kinds of line so a tool that

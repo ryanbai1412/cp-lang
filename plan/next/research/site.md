@@ -13,7 +13,7 @@
 - `cpl-doc` 2,890 lines, 40 tests: docs from `///` comments; uses old and new syntax.
 - `web/`: Next.js site (`app/`, `content/`, `worker/`, `tests/*.mjs` for completion parity,
   diagnostics, lint fixes, a11y). `site.yml` runs on `workflow_run` and cron `23,53 * * * *`.
-- `web/doc-examples-failing.tsv`: **754 doc examples fail on cpl-next** (755 lines incl.
+- `web/doc-examples-failing.tsv`: **754 doc examples fail on cpl-driver** (755 lines incl.
   header), e.g. `algebra.each` fails with `E0201 unknown name fields` inside std.
 
 ## Measured

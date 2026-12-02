@@ -13,6 +13,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpl-base"
+version = "0.3.0"
+dependencies = [
+ "cpl-diag",
+]
+
+[[package]]
 name = "cpl-cases"
 version = "0.3.0"
 dependencies = [
@@ -27,15 +34,27 @@ dependencies = [
 name = "cpl-cases-bin"
 version = "0.3.0"
 dependencies = [
+ "cpl-base",
  "cpl-cases",
  "cpl-diag",
+ "cpl-driver",
  "cpl-env",
+ "cpl-interp",
+ "cpl-ir",
  "cpl-json",
- "cpl-next",
- "cpl-next-base",
- "cpl-next-interp",
- "cpl-next-ir",
  "mimalloc",
+]
+
+[[package]]
+name = "cpl-check"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+ "cpl-items",
+ "cpl-ops",
+ "cpl-syntax",
+ "cpl-ty",
 ]
 
 [[package]]
@@ -47,10 +66,58 @@ name = "cpl-corpus"
 version = "0.3.0"
 
 [[package]]
+name = "cpl-cpp"
+version = "0.3.0"
+dependencies = [
+ "cpl-env",
+ "cpl-ir",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-db"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+]
+
+[[package]]
 name = "cpl-diag"
 version = "0.3.0"
 dependencies = [
  "cpl-json",
+]
+
+[[package]]
+name = "cpl-driver"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-cases",
+ "cpl-check",
+ "cpl-config",
+ "cpl-cpp",
+ "cpl-db",
+ "cpl-diag",
+ "cpl-engine",
+ "cpl-interp",
+ "cpl-ir",
+ "cpl-items",
+ "cpl-link",
+ "cpl-lower",
+ "cpl-opt",
+ "cpl-own",
+ "cpl-std",
+ "cpl-syntax",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-engine"
+version = "0.3.0"
+dependencies = [
+ "cpl-ir",
+ "cpl-ty",
 ]
 
 [[package]]
@@ -64,7 +131,36 @@ dependencies = [
  "cpl-config",
  "cpl-corpus",
  "cpl-diag",
- "cpl-next-syntax",
+ "cpl-syntax",
+]
+
+[[package]]
+name = "cpl-interp"
+version = "0.3.0"
+dependencies = [
+ "cpl-ir",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-ir"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+ "cpl-ops",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-items"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+ "cpl-ops",
+ "cpl-syntax",
+ "cpl-ty",
 ]
 
 [[package]]
@@ -80,167 +176,71 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-next"
+name = "cpl-link"
 version = "0.3.0"
 dependencies = [
- "cpl-cases",
- "cpl-config",
- "cpl-diag",
- "cpl-next-base",
- "cpl-next-check",
- "cpl-next-cpp",
- "cpl-next-db",
- "cpl-next-decls",
- "cpl-next-engine",
- "cpl-next-interp",
- "cpl-next-ir",
- "cpl-next-link",
- "cpl-next-lower",
- "cpl-next-opt",
- "cpl-next-own",
- "cpl-next-syntax",
- "cpl-next-ty",
- "cpl-std",
+ "cpl-base",
+ "cpl-ir",
+ "cpl-ty",
 ]
 
 [[package]]
-name = "cpl-next-base"
+name = "cpl-lower"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-check",
+ "cpl-ir",
+ "cpl-items",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-ops"
 version = "0.3.0"
 dependencies = [
  "cpl-diag",
+ "cpl-ty",
 ]
 
 [[package]]
-name = "cpl-next-check"
+name = "cpl-opt"
 version = "0.3.0"
 dependencies = [
+ "cpl-base",
+ "cpl-ir",
+ "cpl-ty",
+]
+
+[[package]]
+name = "cpl-own"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
  "cpl-diag",
- "cpl-next-base",
- "cpl-next-decls",
- "cpl-next-ops",
- "cpl-next-syntax",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-cpp"
-version = "0.3.0"
-dependencies = [
- "cpl-env",
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-db"
-version = "0.3.0"
-dependencies = [
- "cpl-next-base",
-]
-
-[[package]]
-name = "cpl-next-decls"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-base",
- "cpl-next-ops",
- "cpl-next-syntax",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-engine"
-version = "0.3.0"
-dependencies = [
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-interp"
-version = "0.3.0"
-dependencies = [
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-ir"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-base",
- "cpl-next-ops",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-link"
-version = "0.3.0"
-dependencies = [
- "cpl-next-base",
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-lower"
-version = "0.3.0"
-dependencies = [
- "cpl-next-base",
- "cpl-next-check",
- "cpl-next-decls",
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-ops"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-opt"
-version = "0.3.0"
-dependencies = [
- "cpl-next-base",
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-own"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-base",
- "cpl-next-ir",
- "cpl-next-ty",
-]
-
-[[package]]
-name = "cpl-next-syntax"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-base",
-]
-
-[[package]]
-name = "cpl-next-ty"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-base",
+ "cpl-ir",
+ "cpl-ty",
 ]
 
 [[package]]
 name = "cpl-std"
 version = "0.3.0"
+
+[[package]]
+name = "cpl-syntax"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+]
+
+[[package]]
+name = "cpl-ty"
+version = "0.3.0"
+dependencies = [
+ "cpl-base",
+ "cpl-diag",
+]
 
 [[package]]
 name = "cpl-wait"

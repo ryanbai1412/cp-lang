@@ -1,0 +1,10 @@
+[package]
+name = "cpl-ty"
+description = "The semantic types every cpl-driver layer shares: Ty, the handles and primitives (handbook/design/v2/01-crates.md, rank 3)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-diag.workspace = true
+cpl-base.workspace = true

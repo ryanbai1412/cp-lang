@@ -2,7 +2,7 @@
 
 **Status:** 2026-11-27, lane J. Design for contract 1
 (`contracts/01-syntax.md`) and migration stage 8's first half: one
-lexer and one parser, in `crates/cpl-next-syntax`, under every reader.
+lexer and one parser, in `crates/cpl-syntax`, under every reader.
 
 ## Summary
 
@@ -15,7 +15,7 @@ text ─▶ lex (every byte a token) ─▶ split items ─▶ parse each item �
 One parser exists in the repository from the switching landing on.
 `cpl-syntax` keeps its AST types, and its `parse_file` becomes a
 lowering of the new tree, so the old pipeline, the tools and the not
-yet migrated cpl-next readers all read the one parser. No old parser
+yet migrated cpl-driver readers all read the one parser. No old parser
 survives beside the new one (migration rules 5 and 10).
 
 ## Tree shape
@@ -146,10 +146,10 @@ replaces.
    every unaffected item, and the nodes around each error, still parse.
 3. The typed view, item ids and node indexes.
 4. Readers move one at a time, each deleting its `cpl_syntax` use:
-   `cpl-next-decls` (modules, items, signatures), then
-   `cpl-next-check`, `-lower`, `-link`, `cpl-next`.
+   `cpl-items` (modules, items, signatures), then
+   `cpl-check`, `-lower`, `-link`, `cpl-dev`.
    `next_syntax_old_refs` in `scripts/debt-ratchet.py` counts the
-   cpl-next source lines naming `cpl_syntax`; it only shrinks, to 0.
+   cpl-driver source lines naming `cpl_syntax`; it only shrinks, to 0.
 5. At stage 8 the lints, formatter and editor read the tree, and the
    lowering and `cpl-syntax` are deleted with the old pipeline.
 
@@ -166,10 +166,10 @@ language, and the new crate owns it.
 
 ## Calls
 
-- `cpl-next-syntax` depends on `cpl-diag` only, for spans and the one
+- `cpl-syntax` depends on `cpl-diag` only, for spans and the one
   diagnostic code table; it is not a compiler crate. Nor is it a path to
   switch, so `cpl-syntax` may depend on it (`tests/unshipped.rs` exempts
-  it). Its code counts like any `cpl-next` crate's: every keyword and
+  it). Its code counts like any `cpl-dev` crate's: every keyword and
   foreign keyword is spelled once, as a row of `grammar.rs`'s tables, and
   the lexer looks words up there, so no code compares text with a fixed
   word.

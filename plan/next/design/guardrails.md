@@ -129,7 +129,7 @@ hook and `v2/08-enforcement.md`'s allowlist rules.
 
 | Prior (built) | This draft before comparison | Decision |
 |---|---|---|
-| Rules `arch-deps`, `purity` (per-crate exempt patterns; db holds the only Mutex), `hash-order`, `file-size` (1,200 lines in cpl-next crates), allowlist counts only fall, `--base` comparison | G1, G2, G4, G6 | same; keep the implementation, extend it |
+| Rules `arch-deps`, `purity` (per-crate exempt patterns; db holds the only Mutex), `hash-order`, `file-size` (1,200 lines in cpl-driver crates), allowlist counts only fall, `--base` comparison | G1, G2, G4, G6 | same; keep the implementation, extend it |
 | `ids-by-value`: semantic ids are by-value keys deriving `Ord` | not covered | adopt (determinism) |
 | `no-name-gates`: no behaviour from names after parsing; use a declared role | in check/std designs only | adopt as a guardrail row; 9 known sites |
 | `driver-surface`: driver exposes only `pub mod api` | public-surface snapshot | keep both: driver rule now, per-crate surface snapshots later (std has one: `std-api.snapshot`) |

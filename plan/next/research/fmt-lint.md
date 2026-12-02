@@ -9,7 +9,7 @@
 ## Today
 
 - `cpl-fmt` 3,806 lines (`layout.rs` 923, `spacing.rs` 429, tests 1,216), 86 tests; depends only
-  on `cpl-config`, `cpl-diag`, `cpl-next-syntax` (Cargo.toml). Already on the new syntax tree
+  on `cpl-config`, `cpl-diag`, `cpl-syntax` (Cargo.toml). Already on the new syntax tree
   (ported this session, commit history).
 - `cpl-lint` 23,825 lines, 263 tests, 39 rule files under `src/rules/`; `library.rs` 1,392
   (`@lint` from libraries), `fix.rs` 281, `facts.rs` 47, `recheck.rs` 133. Uses

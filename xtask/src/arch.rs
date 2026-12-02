@@ -196,9 +196,9 @@ fn hint(rule: &str) -> &'static str {
         "text-decisions" => {
             "decide from structure (a token kind, a role, an id), not a literal prefix or Debug text (arch.no-text-decisions)"
         }
-        "file-lines" => "split the file: at most 800 lines in a cpl-next crate (architecture.md, size caps)",
-        "fn-lines" => "split the fn: at most 80 lines in a cpl-next crate (architecture.md, size caps)",
-        "driver-surface" => "cpl-next/src/lib.rs exposes only `pub mod api;` (01)",
+        "file-lines" => "split the file: at most 800 lines in a cpl-driver crate (architecture.md, size caps)",
+        "fn-lines" => "split the fn: at most 80 lines in a cpl-driver crate (architecture.md, size caps)",
+        "driver-surface" => "cpl-dev/src/lib.rs exposes only `pub mod api;` (01)",
         "frozen" => "the old pipeline takes deletions only (10)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
@@ -259,7 +259,7 @@ fn measure(
                 let fine = arch
                     .layers
                     .get(d)
-                    .is_some_and(|l| l.rank < layer.rank || d == "cpl-next-testkit")
+                    .is_some_and(|l| l.rank < layer.rank || d == "cpl-testkit")
                     || shared.contains(d)
                     || layer.rank >= 12;
                 if !fine {
@@ -310,7 +310,7 @@ fn measure(
                 key.clone(),
                 count_lines(&text, |l| l.contains("// shim:")),
             );
-            if name.starts_with("cpl-next") {
+            if rank.is_some_and(|r| r <= DRIVER_RANK) {
                 let n = crate::traced::bypasses(&key, &code);
                 add(&mut f, "untraced", key.clone(), n);
                 add(
@@ -376,14 +376,14 @@ fn measure(
             add(&mut f, "ids-by-value", rel(&file), ids_without_ord(&text));
         }
     }
-    if let Ok(lib) = std::fs::read_to_string(root.join("crates/cpl-next/src/lib.rs")) {
+    if let Ok(lib) = std::fs::read_to_string(root.join("crates/cpl-driver/src/lib.rs")) {
         let n = count_lines(&non_test_code(Path::new("lib.rs"), &lib), |l| {
             l.starts_with("pub ") && l.trim() != "pub mod api;"
         });
         add(
             &mut f,
             "driver-surface",
-            "crates/cpl-next/src/lib.rs".into(),
+            "crates/cpl-driver/src/lib.rs".into(),
             n,
         );
     }
@@ -416,7 +416,7 @@ fn measure(
 }
 
 /// Crates defining the ids every answer is keyed by.
-const ID_CRATES: &[&str] = &["cpl-next-base", "cpl-next-ty"];
+const ID_CRATES: &[&str] = &["cpl-base", "cpl-ty"];
 
 /// `pub struct …Id` definitions whose derive list lacks `Ord`: an id must sort by what it
 /// names, so ordered output never depends on discovery or interning order.
@@ -508,6 +508,9 @@ fn literals(line: &str) -> impl Iterator<Item = &str> {
         .step_by(2)
         .filter(|w| !w.is_empty() && w.chars().all(|c| c.is_alphanumeric() || c == '_'))
 }
+
+/// The driver's rank in arch.toml: it and every crate under it are the compiler.
+const DRIVER_RANK: u32 = 12;
 
 const NAME_GATES: &[&str] = &[
     "== \"",

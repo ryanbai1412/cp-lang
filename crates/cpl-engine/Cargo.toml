@@ -1,0 +1,10 @@
+[package]
+name = "cpl-engine"
+description = "The new pipeline's fast engine: canonical IR on registers and flat memory. Reachable from cpl-driver only."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+cpl-ir.workspace = true
+cpl-ty.workspace = true

@@ -6,7 +6,7 @@ rule and the fix; one diagnostic per root cause. Codes marked *(0.3)*
 are specified here and not yet emitted; the rest are emitted by
 `cpl` (`crates/cpl-diag`, `crates/cpl-lint`). A *(retired)* code is never emitted
 and never reused; a *(reserved)* one is kept for a check that reports
-under another code today. A *(next)* code is emitted by `cpl-next` only,
+under another code today. A *(next)* code is emitted by `cpl-dev` only,
 until it ships as `cpl`; its trigger runs there and must not fire on old
 `cpl`. `crates/cpl-cli/tests/catalogue.rs` holds the
 table to the compiler: every emitted code has a trigger that produces

@@ -10,12 +10,12 @@
 
 ## Today
 
-- Crate `cpl-next-own`, 4,787 lines: `inst.rs` 1,910, `lend.rs` 805, `drops.rs` 553,
+- Crate `cpl-own`, 4,787 lines: `inst.rs` 1,910, `lend.rs` 805, `drops.rs` 553,
   `pointers.rs` 316, `escape.rs` 255, `generic.rs` 179 (lib.rs doc: spec ch. 5, R7, R9, R10, R12).
   Depends on `ty`, `base`, `ir` and the old `cpl-diag` (Cargo.toml).
 - Two passes in two places: `lend` runs per body **before** link, driven from the driver
-  (`crates/cpl-next/src/linked.rs:443 item_lends`); `inst` runs per linked instance **after**
-  link (`crates/cpl-next/src/lib.rs:1157 inst::canonicalize(prog, &expand_calls)`). R7 (handoff
+  (`crates/cpl-driver/src/linked.rs:443 item_lends`); `inst` runs per linked instance **after**
+  link (`crates/cpl-driver/src/lib.rs:1157 inst::canonicalize(prog, &expand_calls)`). R7 (handoff
   "Phase 1" item 4) wants legality once per generic body and only copies/drops after link.
 - Spec chapter 5 is 1,172 lines with 61 rule ids; the handbook chapter is 731 lines.
 - **Rule coverage by cases:** 59/61 chapter-5 rule ids are cited by a `// rule:` header; missing

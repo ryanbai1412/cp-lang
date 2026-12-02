@@ -15,9 +15,9 @@
   tests in 388 files. Old pipeline crates hold 1,610 (codegen 720, check 370, interp 183, syntax
   168, prover 124, ir 39, rt 6) and are deleted with it. Tools hold 1,471 (cli 586, lint 263,
   lsp 187, stress 146, fmt 86, conform 78, contest 63, doc 40, wasm 22). The new compiler
-  crates hold about 180 unit tests outside `cpl-next` (syntax 99, ir 25, engine 13, decls 8,
-  db 7; check 2, lower 0, link 1) plus `cpl-next`'s 186, whose main test is the case runner
-  `crates/cpl-next/tests/programs.rs`.
+  crates hold about 180 unit tests outside `cpl-dev` (syntax 99, ir 25, engine 13, decls 8,
+  db 7; check 2, lower 0, link 1) plus `cpl-dev`'s 186, whose main test is the case runner
+  `crates/cpl-driver/tests/programs.rs`.
 - **Cases**: 5,069 conformance `.cp` files; status in `tests/status.tsv` (parked, uncommitted
   migration) seeded from the old lists; plus 754 failing doc examples in
   `web/doc-examples-failing.tsv` and lint cases in two places.
@@ -35,7 +35,7 @@
 
 ## Measured
 
-- `cargo xtask arch`: 0.73 s warm. `cargo test -q -p cpl-next-syntax`: 6.9 s warm.
+- `cargo xtask arch`: 0.73 s warm. `cargo test -q -p cpl-syntax`: 6.9 s warm.
 - Recorded CI test times (research/perf/ci-test-times.json, 620 tests): six tests take 95–128 s
   each (cli `front_end_fuzz`, `seeded_bugs`, `differential`; lint `corpus_tests` x2,
   `plant_tests`).

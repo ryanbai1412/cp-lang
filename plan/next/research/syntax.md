@@ -10,7 +10,7 @@
 
 ## Today
 
-- **Two full parsers exist.** `crates/cpl-next-syntax` (13.1k lines, 1.4k of them tests) and the old
+- **Two full parsers exist.** `crates/cpl-syntax` (13.1k lines, 1.4k of them tests) and the old
   `crates/cpl-syntax` (16.7k lines, with its own lexer, parser, AST and foreign-language parsers
   `parser/foreign/{c,python}.rs`). The design (`handbook/design/next/syntax.md`, "Migration order"
   step 2) said the old parser would become a lowering of the new tree; that never happened.
@@ -18,9 +18,9 @@
   `crates/cpl-syntax/src/{decorators,library_lint,stress}.rs`).
 - **Old-parser users:** cpl-check, cpl-ir, cpl-cli, cpl-conform, cpl-contest, cpl-doc, cpl-lint,
   cpl-lsp, cpl-stress (Cargo.toml). All die or port with the old pipeline (m6/m7).
-- **New-parser users:** cpl-next-decls (106 refs, 66 through `ast`), cpl-next-check (47), cpl-next (15),
+- **New-parser users:** cpl-items (106 refs, 66 through `ast`), cpl-check (47), cpl-driver (15),
   cpl-fmt (18, ported this session), cpl-lsp (8), cpl-conform (2), cpl-doc (1), cpl-lint (1).
-- **Shape** (crates/cpl-next-syntax/src/lib.rs): `lex` (layout lexer, trivia via `Lexed::lossless`),
+- **Shape** (crates/cpl-syntax/src/lib.rs): `lex` (layout lexer, trivia via `Lexed::lossless`),
   `split_items` (items are the incremental unit), `parse` -> `SyntaxFile` (green/red tree in
   `tree.rs`, 372 lines, no `rowan`), typed view `ast.rs` (2.3k lines), tables `grammar.rs`, `ops.rs`,
   readers `doc.rs` (the one `///` reader), `fall_through.rs` (E0409), `literal.rs`, `visit.rs`.
@@ -31,17 +31,17 @@
   `stmt.rs:80`), so syntax depends on the old `cpl-diag` crate (Cargo.toml) and on its message
   tables, including the "habits" (foreign-language hints).
 - **Desugaring:** the design wants one `desugar` module; instead desugaring is in decls
-  (`crates/cpl-next-decls/src/{synth,decls}.rs` name it) and check reads raw `ast` nodes.
+  (`crates/cpl-items/src/{synth,decls}.rs` name it) and check reads raw `ast` nodes.
 - **Incremental:** the driver parses the program per item; an item's green node and its
   item-relative spans are unchanged by an edit above it (test
-  `crates/cpl-next/src/front.rs` `an_item_above_leaves_the_path_and_spans_of_those_below`).
-- **Facade** re-parses text itself (`crates/cpl-next/src/facade.rs:609`), outside the db.
+  `crates/cpl-driver/src/front.rs` `an_item_above_leaves_the_path_and_spans_of_those_below`).
+- **Facade** re-parses text itself (`crates/cpl-driver/src/facade.rs:609`), outside the db.
 
 ## Measured
 
 - Round trip over every `.cp` in the repo (conformance 5,069 files / 2.0 MB, std 63 / 2.5 MB,
-  cpl-next tests 702 / 0.3 MB, corpus 1,570 / 2.5 MB, lint specs 351): all byte-exact;
-  `cargo test --release -p cpl-next-syntax --test round_trip`: 4 tests, 0.69 s (about 10 MB/s,
+  cpl-driver tests 702 / 0.3 MB, corpus 1,570 / 2.5 MB, lint specs 351): all byte-exact;
+  `cargo test --release -p cpl-syntax --test round_trip`: 4 tests, 0.69 s (about 10 MB/s,
   4 threads). Parse time is not a bottleneck for the 150 ms / 50 ms targets.
 - Tests: 50 parser tests, 29 crate tests, 4 round-trip tests. No fuzzing, no mutation round trip,
   no seeded-mistake corpus for `diag.first-on-broken-line`.

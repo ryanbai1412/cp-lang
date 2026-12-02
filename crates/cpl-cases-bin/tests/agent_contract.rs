@@ -1,4 +1,4 @@
-//! Every `cpl-next` tool an agent reads (`dump`, `query`, `perf`, `code`) keeps the machine
+//! Every `cpl-dev` tool an agent reads (`dump`, `query`, `perf`, `code`) keeps the machine
 //! contract (signals.md 1a, check signals.agent): by default each line is a JSON record with a
 //! `schema`, the first the run's `cpl-id/1` identity and the last its `cpl-end/1` count, a
 //! rejected program included; `--text` keeps the identity and end lines, labelled.
@@ -15,7 +15,7 @@ fn file(name: &str, source: &str) -> PathBuf {
 }
 
 fn lines(args: &[&str]) -> (Option<i32>, Vec<String>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cpl-next"))
+    let out = Command::new(env!("CARGO_BIN_EXE_cpl-dev"))
         .args(args)
         .output()
         .unwrap();
