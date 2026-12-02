@@ -80,9 +80,11 @@ impl Keep<'_> {
             | Place::Through(_) => !temp,
         }
     }
-    /// A write through `v`: wrong while it holds a lent value, as it owns nothing (R05.3.8).
+    /// A write through `v`: wrong while it holds a lent value, as it owns nothing (R05.3.8). A
+    /// temporary the compiler binds to a cell is that cell, so a write through it writes there.
     pub(super) fn through(&mut self, v: Var, site: u32) {
-        if self.relent.contains(&v) {
+        let temp = matches!(v, Var::Local(l) if self.temp(l));
+        if !temp && self.relent.contains(&v) {
             let m = format!(
                 "{} holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy",
                 self.name(v)

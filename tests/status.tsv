@@ -3169,6 +3169,9 @@ core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	canonical	pass
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	cpp	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	engine	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	interp	pass	
+core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	check	next	pass	
+core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	canonical	pass	
+core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	engine	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	check	next	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	canonical	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	engine	pass	
