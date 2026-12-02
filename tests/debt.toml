@@ -95,3 +95,24 @@ reason = "their pass was false: a release run on a judge that bans threads gets 
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
+
+[[debt]]
+item = "status: core-07/overlapping-mut-views.cp check next"
+reason = "a mut view through a domain range (`mut a[..V(3).r]`) is no longer lent as a place (E0302): mut views are refused until a view place exists through check, lower and every backend (todo: Place for a window)"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "status: core-05/overlapping-mut-slices-conflict.cp check next"
+reason = "a mut range view passed to a mut parameter is refused (E0302) until a view place exists through check, lower and every backend"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0
+
+[[debt]]
+item = "status: core-05/let-field-then-conditional-reassign.cp run interp"
+reason = "the case runner refuses every `// copies:` header until the copy census of lowered IR is its oracle (own::lower, p1.7.5)"
+opened = "2026-12-02"
+step = "p1.7"
+renewals = 0

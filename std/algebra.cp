@@ -863,26 +863,26 @@ pub trait Op<T>:
 impl<T> Op<T> for Monoid<T>:
     type Fold = T
     fn op(self, a: T, b: T) -> T = self.op(a, b)
-    fn folds(self) -> Monoid<T> = self
-    fn lift(self, x: T) -> T = x
+    fn folds(self) -> lends Monoid<T> = self
+    fn lift(self, var x: T) -> T = x
 
 impl<T> Op<T> for Group<T>:
     type Fold = T
     fn op(self, a: T, b: T) -> T = self.op(a, b)
-    fn folds(self) -> Monoid<T> = Monoid(self.id, self.op)
-    fn lift(self, x: T) -> T = x
+    fn folds(self) -> lends Monoid<T> = Monoid(self.id, self.op)
+    fn lift(self, var x: T) -> T = x
 
 impl<T: Clone> Op<T> for Semigroup<T>:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T = self.op(a, b)
-    fn folds(self) -> Monoid<?T> = self.opt()
-    fn lift(self, x: T) -> ?T = Some(x)
+    fn folds(self) -> lends Monoid<?T> = self.opt()
+    fn lift(self, var x: T) -> ?T = Some(x)
 
 impl<T: Clone> Op<T> for (T, T) -> T:
     type Fold = ?T
     fn op(self, a: T, b: T) -> T = self(a, b)
-    fn folds(self) -> Monoid<?T> = self.opt()
-    fn lift(self, x: T) -> ?T = Some(x)
+    fn folds(self) -> lends Monoid<?T> = self.opt()
+    fn lift(self, var x: T) -> ?T = Some(x)
 
 /// The identity of an operation. Law: `op(id, a) == a == op(a, id)`.
 pub trait HasId<T>:

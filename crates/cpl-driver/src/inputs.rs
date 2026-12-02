@@ -27,6 +27,21 @@ impl cpl_ir::order::Keys for OwnView<'_> {
 }
 
 impl OwnView<'_> {
+    /// Whether a bound on `tr` makes a type plain: `Plain` or `Positions`, or a trait over one
+    /// (`D: Ordered`, R05.2.4).
+    fn plain_trait(&self, tr: cpl_ty::ty::TraitId) -> bool {
+        let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
+        let (mut todo, mut seen) = (vec![tr], BTreeSet::new());
+        while let Some(t) = todo.pop() {
+            if plain.contains(&Some(t)) {
+                return true;
+            }
+            if seen.insert(t) {
+                todo.extend(self.0.t(t).supers.iter().map(|s| s.tr));
+            }
+        }
+        false
+    }
     /// The type parameters `t` passes where a struct's parameter is bounded plain.
     fn domain_params(&self, t: &Ty, plain: &dyn Fn(&TraitRef) -> bool, out: &mut BTreeSet<usize>) {
         let Ty::Struct(s, args, _) = t else {
@@ -64,8 +79,7 @@ impl cpl_own::Cx for OwnView<'_> {
         .collect()
     }
     fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
-        let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
-        let is_plain = |b: &TraitRef| plain.contains(&Some(b.tr));
+        let is_plain = |b: &TraitRef| self.plain_trait(b.tr);
         let fd = self.0.f(f);
         let mut out: BTreeSet<usize> = (fd.bounds.iter().chain(&fd.implied))
             .filter(|(_, b)| is_plain(b))
@@ -91,8 +105,7 @@ impl cpl_own::Cx for OwnView<'_> {
         out
     }
     fn domains_in(&self, t: &Ty, out: &mut BTreeSet<usize>) {
-        let plain = [Role::Plain, Role::Positions].map(|r| self.0.role_trait(r));
-        self.domain_params(t, &|b: &TraitRef| plain.contains(&Some(b.tr)), out);
+        self.domain_params(t, &|b: &TraitRef| self.plain_trait(b.tr), out);
     }
     fn lends(&self, f: FnId) -> BTreeSet<usize> {
         cpl_items::lends::lends(self.0, f)

@@ -292,8 +292,8 @@ pub struct SortedBag<K: Ord + Clone>:
     /// traps: never; an `ok` that is not false-then-true gives an unspecified answer
     /// example: `var b = SortedBag.of([1, 4, 4, 6]); b.take_first(x => x >= 3) == Some(4) and b.to_list() == [1, 4, 6]`
     /// example: `var b = SortedBag.of([1]); b.take_first(x => x >= 3) == None and b.len == 1`
-    pub fn take_first(mut self, ok: K -> Bool) -> ?K:
-        let x = self.first_true(ok)
+    pub fn take_first(mut self, ok: K -> Bool) -> ?K where K: Clone:
+        let x = self.first_true(ok).clone()
         if let v = x: let _ = self.remove(v)
         x
 
@@ -491,7 +491,7 @@ pub struct SortedBag<K: Ord + Clone>:
     /// example: `var b = SortedBag.of([1, 2, 2, 5, 8]); b.drain(after: 1, while: x => x < 5) == [2, 2] and b.to_list() == [1, 5, 8]`
     /// example: `var b = SortedBag.of([1, 2, 5, 8]); b.drain(before: 8, while: x => x > 1) == [5, 2] and b.to_list() == [1, 8]`
     /// example: `var b = SortedBag.of([1, 2, 5]); b.drain(while: x => x < 3) == [1, 2]`
-    pub fn drain(mut self; after: ?K = None, before: ?K = None, while ok: K -> Bool) -> List<K>:
+    pub fn drain(mut self; after: ?K = None, before: ?K = None, while ok: K -> Bool) -> List<K> where K: Clone:
         assert not (
             after != None and before != None
         ), "drain takes either after: or before:, not both"
@@ -499,18 +499,21 @@ pub struct SortedBag<K: Ord + Clone>:
         if let b = before:
             while let x = self.key_at(self.le(b, false)):
                 if not ok(x): break
-                let _ = self.remove(x)
-                out.push(x)
+                let k = x.clone()
+                let _ = self.remove(k)
+                out.push(k)
         elif let a = after:
             while let x = self.key_at(self.ge(a, false)):
                 if not ok(x): break
-                let _ = self.remove(x)
-                out.push(x)
+                let k = x.clone()
+                let _ = self.remove(k)
+                out.push(k)
         else:
             while let x = self.first:
                 if not ok(x): break
-                let _ = self.remove(x)
-                out.push(x)
+                let k = x.clone()
+                let _ = self.remove(k)
+                out.push(k)
         out
 
     /// Cursor to the smallest key, or `None` when empty.
@@ -691,7 +694,7 @@ pub struct SortedBag<K: Ord + Clone>:
     /// empty: `var b = SortedBag<Int>(); let hi = b.split_at(3); b.len == 0 and hi.len == 0`
     /// traps: never
     /// example: `var b = SortedBag.of([1, 3, 3, 5]); let hi = b.split_at(3); b.to_list() == [1] and hi.to_list() == [3, 3, 5]`
-    pub fn split_at(mut self, k: K) -> SortedBag<K>:
+    pub fn split_at(mut self, k: K) -> SortedBag<K> where K: Clone:
         var out = SortedBag<K>.new()
         var moved: List<(K, Int)> = []
         let low = self.rank(k) < total - self.rank(k)
@@ -701,7 +704,7 @@ pub struct SortedBag<K: Ord + Clone>:
             while s >= 0:
                 let (x, c) = if low: (out.keys[s], out.ws[s]) else: (keys[s], ws[s])
                 if low and not (x < k): break
-                moved.push((x, c))
+                moved.push((x.clone(), c))
                 s = if low: out.step(s, false) else: self.step(s, false)
         for (x, c) in moved:
             if low:
@@ -1393,7 +1396,7 @@ pub struct SortedSet<K: Ord + Clone>:
     /// cost: as `SortedBag.join`
     /// traps: when both are non-empty and `self.last >= other.first`
     /// example: `var a = SortedSet.of([1, 2]); a.join(SortedSet.of([4])); a.to_list() == [1, 2, 4]`
-    pub fn join(mut self, other: SortedSet<K>) = bag.join(other.bag)
+    pub fn join(mut self, var other: SortedSet<K>) = bag.join(other.bag)
 
     /// Merge all keys of `other` into `self` (small-to-large, emptying `other`).
     ///
@@ -1564,10 +1567,11 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.pop_first() == None`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.pop_first() == Some((1, "a")) and m.len == 1`
-    pub fn pop_first(mut self) -> ?(K, V):
-        let e = self.entry(ks.edge(false))
-        if let (k, _) = e: let _ = self.remove(k)
-        e
+    pub fn pop_first(mut self) -> ?(K, V) where K: Clone:
+        let Some((k, _)) = self.entry(ks.edge(false)) else: return None
+        let k = k.clone()
+        let v = self.remove(k)!
+        Some((k, v))
 
     /// Remove and return the largest `(key, val)` pair, or `None`.
     ///
@@ -1575,10 +1579,11 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// empty: `var m: SortedMap<Int, Str> = SortedMap(); m.pop_last() == None`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(3, "c"); m.set(1, "a"); m.pop_last() == Some((3, "c")) and m.len == 1`
-    pub fn pop_last(mut self) -> ?(K, V):
-        let e = self.entry(ks.edge(true))
-        if let (k, _) = e: let _ = self.remove(k)
-        e
+    pub fn pop_last(mut self) -> ?(K, V) where K: Clone:
+        let Some((k, _)) = self.entry(ks.edge(true)) else: return None
+        let k = k.clone()
+        let v = self.remove(k)!
+        Some((k, v))
 
     /// Smallest entry with key `>= k`, or `None`.
     ///
@@ -1690,7 +1695,7 @@ pub struct SortedMap<K: Ord + Clone, V>:
         mut self; after: ?K = None,
         before: ?K = None,
         while ok: (K, V) -> Bool
-    ) -> List<(K, V)>:
+    ) -> List<(K, V)> where K: Clone:
         assert not (
             after != None and before != None
         ), "drain takes either after: or before:, not both"
@@ -1702,7 +1707,8 @@ pub struct SortedMap<K: Ord + Clone, V>:
             ) else: ks.edge(false)
             let (k, v) = self.entry(s) ?? break
             if not ok(k, v): break
-            let _ = self.remove(k)
+            let k = k.clone()
+            let v = self.remove(k)!
             out.push((k, v))
         out
 
@@ -1714,17 +1720,19 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// empty: `var m: SortedMap<Int, Str> = SortedMap(); let hi = m.split_at(3); m.len == 0 and hi.len == 0`
     /// traps: never
     /// example: `var m: SortedMap<Int, Str> = SortedMap(); m.set(1, "a"); m.set(3, "c"); let hi = m.split_at(2); m.len == 1 and hi.first == Some((3, "c"))`
-    pub fn split_at(mut self, k: K) -> SortedMap<K, V>:
+    pub fn split_at(mut self, k: K) -> SortedMap<K, V> where K: Clone:
         var out = SortedMap<K, V>.new()
         let r = ks.rank(k)
         if r < ks.len - r:
             self.swap(mut out)
-            while let (x, v) = out.first, x < k:
-                let _ = out.remove(x)
+            while let (x, _) = out.first, x < k:
+                let x = x.clone()
+                let v = out.remove(x)!
                 self.set(x, v)
         else:
-            while let (x, v) = self.last, not (x < k):
-                let _ = self.remove(x)
+            while let (x, _) = self.last, not (x < k):
+                let x = x.clone()
+                let v = self.remove(x)!
                 out.set(x, v)
         out
 
@@ -2013,7 +2021,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.nth(0) == None`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.nth(2) == Some(3) and b.nth(3) == None`
-    pub fn nth(self, i: Int) -> ?K = bag.nth(i)
+    pub fn nth(self, i: Int) -> lends ?K = bag.nth(i)
 
     /// Smallest element, or `None`. \(O(1)\), kept current by every update.
     ///
@@ -2022,7 +2030,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// ties: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(1); b.first == Some(1)`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.first == Some(1)`
-    @get pub fn first(self) -> ?K = bag.first
+    @get pub fn first(self) -> lends ?K = bag.first
 
     /// Largest element, or `None`. \(O(1)\), kept current by every update.
     ///
@@ -2031,7 +2039,7 @@ pub struct AugSortedBag<K: Ord, T>:
     /// ties: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.last == Some(3)`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.last == Some(3)`
-    @get pub fn last(self) -> ?K = bag.last
+    @get pub fn last(self) -> lends ?K = bag.last
 
     /// Fold elements with key `< hi`.
     ///
@@ -2221,7 +2229,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// empty: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.nth(0) == None`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.nth(1) == Some(3) and s.nth(2) == None`
-    pub fn nth(self, i: Int) -> ?K = bag.nth(i)
+    pub fn nth(self, i: Int) -> lends ?K = bag.nth(i)
 
     /// Smallest key, or `None`. \(O(1)\), kept current by every update.
     ///
@@ -2230,7 +2238,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// ties: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.add(1); s.first == Some(1) and s.len == 2`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.first == Some(1)`
-    @get pub fn first(self) -> ?K = bag.first
+    @get pub fn first(self) -> lends ?K = bag.first
 
     /// Largest key, or `None`. \(O(1)\), kept current by every update.
     ///
@@ -2239,7 +2247,7 @@ pub struct AugSortedSet<K: Ord, T>:
     /// ties: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.add(3); s.last == Some(3) and s.len == 2`
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.add(3); s.add(1); s.last == Some(3)`
-    @get pub fn last(self) -> ?K = bag.last
+    @get pub fn last(self) -> lends ?K = bag.last
 
     /// Fold keys `< hi`.
     ///

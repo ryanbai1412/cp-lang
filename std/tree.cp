@@ -422,8 +422,8 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// order: keyed by `V`; `f` runs in `t.Pre` order
     /// traps: never
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); t.down(0, (d, v) => d + 1) == [1, 2, 2, 3, 3]`
-    pub fn down<T>(self, var init: T, f: (T, V) -> T) -> [V]T:
-        var out = [V] v => init
+    pub fn down<T>(self, var init: T, f: (T, V) -> T) -> [V]T where T: Clone:
+        var out = [V] v => init.clone()
         for p in Pre:
             let v = at[p]
             if let q = par[v]: out[v] = f(out[q], v)
@@ -2788,7 +2788,7 @@ fn lazy_link_cut_matches_a_brute_forest():
         (d, x, n) => x + d * n,
         Monoid<Int>(0, (a, b) => a + b, x => x),
     )
-    var lct = LazyLinkCut<V, Int, Int>.new(add, Some(w))
+    var lct = LazyLinkCut<V, Int, Int>.new(add, Some(w.clone()))
     var adj: [V]List<V> = []
     for _ in 0..400:
         let u = V(rng.int(1, 9))
@@ -2887,14 +2887,14 @@ fn euler_tour_trees_match_a_brute_forest():
     domain V = 0..9
     for _ in 0..30:
         var w: [V]Int = [V] _ => rand(-5, 5)
-        var et = EulerTourTree(+, a: Some(w))
+        var et = EulerTourTree(+, a: Some(w.clone()))
         let add = Action<Int, Int>(
             0,
             (f, g) => f + g,
             (d, x, n) => x + d * n,
             Monoid<Int>(0, (a, b) => a + b),
         )
-        var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w))
+        var lz = LazyEulerTourTree<V, Int, Int>.new(add, Some(w.clone()))
         var adj: [V]List<V> = [V] _ => []
         var edges: List<(V, V)> = []
         for _ in 0..200:

@@ -1552,6 +1552,7 @@ next/n_show_04_structs_show_their_fields.cp	100	13	100
 next/n_struct_default_type_arg.cp	35	2	35
 next/n_tyargs_value_01_generic_domain_named.cp	87	7	87
 next/n_yes_01_yes_takes_answer_words.cp	41	4	41
+next/q04_str_is_a_library_type.cp	93	12	93
 next/r05_range_read_contract.cp	47	1	47
 ownership/fn-named-assign-after.cp	47	2	47
 ownership/fn-named-let.cp	45	2	45
