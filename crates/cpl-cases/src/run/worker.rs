@@ -149,6 +149,17 @@ pub enum Ended {
     Stuck,
 }
 
+/// What the terminal says of a case its worker's watchdog stopped: the `timeout` file names
+/// whether the compile or a run passed the limit.
+pub fn timed_out(path: &Path, stage: &str) -> String {
+    let what = if stage == "compile" {
+        "compiled"
+    } else {
+        "ran"
+    };
+    format!("timeout: {} {what} past {LIMIT:?}", path.display())
+}
+
 /// A line on the terminal now, past the test harness's capture, for a run that is going wrong.
 pub fn say(line: &str) {
     let _ = writeln!(std::io::stderr(), "{line}");
@@ -236,11 +247,8 @@ impl<'a> Forms<'a> {
                     Ended::Done => {}
                     Ended::Died => {
                         *w = None;
-                        if dir.join("timeout").exists() {
-                            say(&format!(
-                                "timeout: {} compiled past {LIMIT:?}",
-                                path.display()
-                            ));
+                        if let Ok(stage) = std::fs::read_to_string(dir.join("timeout")) {
+                            say(&timed_out(path, &stage));
                         }
                     }
                     Ended::Stuck => {
@@ -346,5 +354,17 @@ impl<'a> Forms<'a> {
 impl Drop for Forms<'_> {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    #[test]
+    fn a_timeout_names_the_stage_that_passed_the_limit() {
+        let case = Path::new("a.cp");
+        assert!(super::timed_out(case, "compile").contains("a.cp compiled past"));
+        assert!(super::timed_out(case, "run").contains("a.cp ran past"));
     }
 }

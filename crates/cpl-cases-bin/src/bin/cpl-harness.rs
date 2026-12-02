@@ -261,13 +261,13 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
     }
 }
 
-/// A compile watchdog: unless the sender is dropped within `limit`, it writes `stopped` and
-/// ends the process.
+/// A compile watchdog: unless the sender is dropped within `limit`, it writes `compile` to
+/// `stopped` and ends the process.
 fn watchdog(limit: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Sender<()> {
     let (compiled, compiling) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || {
         if let Err(RecvTimeoutError::Timeout) = compiling.recv_timeout(limit) {
-            let _ = std::fs::write(&stopped, "");
+            let _ = std::fs::write(&stopped, "compile");
             std::process::exit(0)
         }
     });
@@ -376,14 +376,14 @@ fn event_forms(traced: &dyn Fn() -> Option<Built>, dir: &Path, budget: Duration,
 }
 
 /// A watchdog over runs that each send on the returned channel when done: a run that passes
-/// `budget` writes `stopped` and ends the process.
+/// `budget` writes `run` to `stopped` and ends the process.
 fn form_watchdog(budget: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Sender<()> {
     let (done, finished) = std::sync::mpsc::channel::<()>();
     std::thread::spawn(move || loop {
         match finished.recv_timeout(budget) {
             Ok(()) => {}
             Err(RecvTimeoutError::Timeout) => {
-                let _ = std::fs::write(&stopped, "");
+                let _ = std::fs::write(&stopped, "run");
                 std::process::exit(0)
             }
             Err(RecvTimeoutError::Disconnected) => return,
