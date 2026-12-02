@@ -2,7 +2,7 @@
 // rule: 02.9.3
 struct S<V, P>:
     at: [P]V
-fn mk<V>(r: V, k: Int) -> S<V, _>:
+fn mk<V: Copy>(r: V, k: Int) -> S<V, _>:
     domain P = 0..k
     S<V, P>([P] _ => r)
 domain V = 0..3

@@ -3,7 +3,7 @@
 // A `_` anywhere in the return type, here inside a record, is filled from the body's value.
 struct S<V, P>:
     at: [P]V
-fn mk<V>(r: V, k: Int) -> (s: S<V, _>, k: Int):
+fn mk<V: Copy>(r: V, k: Int) -> (s: S<V, _>, k: Int):
     domain P = 0..k
     (s: S([P] _ => r), k:)
 domain V = 0..5
