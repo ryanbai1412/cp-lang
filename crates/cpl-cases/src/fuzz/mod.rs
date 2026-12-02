@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// What went wrong with one seed's program.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,6 +79,8 @@ pub struct Cfg {
     pub dir: PathBuf,
     pub cxx: bool,
     pub limit: Duration,
+    /// No seed starts after this, so a run fits its job's time and still reports what it checked.
+    pub until: Option<Instant>,
 }
 
 /// The program of `seed` run on every backend, and its finding.
@@ -119,13 +121,18 @@ pub fn one(cfg: &Cfg, seed: u64) -> Option<Finding> {
 }
 
 /// Every seed in `seeds` on all threads; the findings by seed.
-pub fn run(cfg: &Cfg, seeds: std::ops::Range<u64>) -> Vec<Finding> {
+/// The findings of the seeds run, and how many ran: a prefix of `seeds`, all of it unless
+/// `cfg.until` passed first.
+pub fn run(cfg: &Cfg, seeds: std::ops::Range<u64>) -> (Vec<Finding>, u64) {
     let next = AtomicU64::new(seeds.start);
     let found = Mutex::new(Vec::new());
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     std::thread::scope(|s| {
         for _ in 0..threads {
             s.spawn(|| loop {
+                if cfg.until.is_some_and(|u| Instant::now() >= u) {
+                    break;
+                }
                 let seed = next.fetch_add(1, Ordering::Relaxed);
                 if seed >= seeds.end {
                     break;
@@ -138,7 +145,8 @@ pub fn run(cfg: &Cfg, seeds: std::ops::Range<u64>) -> Vec<Finding> {
     });
     let mut out = found.into_inner().unwrap();
     out.sort_by_key(|f| f.seed);
-    out
+    let ran = next.into_inner().min(seeds.end) - seeds.start;
+    (out, ran)
 }
 
 /// The command that shrinks a finding's program to what still shows it; a disagreement, which
@@ -157,7 +165,14 @@ fn next(f: &Finding, file: &str) -> String {
 }
 
 /// JSON lines: `id`, one `cpl-fuzz/1` per finding up to `limit`, then `cpl-end/1`.
-pub fn report(id: &str, dir: &Path, found: &[Finding], seeds: u64, limit: usize) -> Vec<String> {
+/// `seeds` of the `asked` from `start` ran; a short run's end names the command for the rest.
+pub fn report(
+    id: &str,
+    dir: &Path,
+    found: &[Finding],
+    (start, seeds, asked): (u64, u64, u64),
+    limit: usize,
+) -> Vec<String> {
     let mut out = vec![id.to_string()];
     for f in found.iter().take(limit) {
         let file = dir.join(format!("{}.cp", f.seed)).display().to_string();
@@ -172,10 +187,19 @@ pub fn report(id: &str, dir: &Path, found: &[Finding], seeds: u64, limit: usize)
         ));
     }
     let shown = found.len().min(limit);
+    let rest = (seeds < asked).then(|| {
+        let more = format!(
+            "cargo xtask fuzz --seed {} --count {}",
+            start + seeds,
+            asked - seeds
+        );
+        format!(",\"next\":{}", quote(&more))
+    });
     out.push(format!(
-        "{{\"schema\":\"cpl-end/1\",\"records\":{shown},\"seeds\":{seeds},\"findings\":{},\"dropped\":{}}}",
+        "{{\"schema\":\"cpl-end/1\",\"records\":{shown},\"seeds\":{seeds},\"asked\":{asked},\"findings\":{},\"dropped\":{}{}}}",
         found.len(),
-        found.len() - shown
+        found.len() - shown,
+        rest.unwrap_or_default()
     ));
     out
 }
@@ -255,7 +279,7 @@ mod tests {
             "{\"schema\":\"cpl-id/1\"}",
             Path::new("t"),
             &[f(1), f(2), f(3)],
-            9,
+            (0, 9, 9),
             2,
         );
         assert_eq!(out.len(), 4);
@@ -270,6 +294,20 @@ mod tests {
             next(&typed, "t/4.cp"),
             "cargo xtask reduce t/4.cp --has E0606 --on interp"
         );
-        assert!(out[3].ends_with("\"seeds\":9,\"findings\":3,\"dropped\":1}"));
+        assert!(out[3].ends_with("\"seeds\":9,\"asked\":9,\"findings\":3,\"dropped\":1}"));
+        let short = report("{}", Path::new("t"), &[], (5, 3, 10), 2);
+        assert!(short[1].ends_with(",\"next\":\"cargo xtask fuzz --seed 8 --count 7\"}"));
+    }
+
+    #[test]
+    fn a_run_past_its_time_starts_no_seed_and_says_so() {
+        let cfg = Cfg {
+            bin: "no-such-harness".into(),
+            dir: "t".into(),
+            cxx: false,
+            limit: Duration::from_secs(1),
+            until: Some(Instant::now()),
+        };
+        assert_eq!(run(&cfg, 3..9), (Vec::new(), 0));
     }
 }

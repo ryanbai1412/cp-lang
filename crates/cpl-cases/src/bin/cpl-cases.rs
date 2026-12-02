@@ -275,7 +275,7 @@ fn health(args: Vec<String>) -> ExitCode {
     ExitCode::from(u8::from(flaky.contains("cpl-flaky/1")))
 }
 
-/// `fuzz --bin HARNESS [--seed S] [--count N] [--cxx] [--limit N]`: generated programs on
+/// `fuzz --bin HARNESS [--seed S] [--count N] [--for SECS] [--cxx] [--limit N]`: generated programs on
 /// every backend, compared.
 fn fuzz(args: Vec<String>) -> ExitCode {
     use cpl_cases::fuzz::{report, run, Cfg};
@@ -283,10 +283,13 @@ fn fuzz(args: Vec<String>) -> ExitCode {
         None => Some(default),
         Some(i) => args.get(i + 1)?.parse().ok(),
     };
-    let (Some(seed), Some(count), Some(rows)) =
-        (num("--seed", 0), num("--count", 200), limit(&args, 20))
-    else {
-        return usage("--seed, --count and --limit take a number");
+    let (Some(seed), Some(count), Some(secs), Some(rows)) = (
+        num("--seed", 0),
+        num("--count", 200),
+        num("--for", 0),
+        limit(&args, 20),
+    ) else {
+        return usage("--seed, --count, --for and --limit take a number");
     };
     let Some(bin) = args
         .iter()
@@ -303,13 +306,14 @@ fn fuzz(args: Vec<String>) -> ExitCode {
         dir: root.join("target/fuzz"),
         cxx,
         limit: run::LIMIT,
+        until: (secs > 0).then(|| std::time::Instant::now() + std::time::Duration::from_secs(secs)),
     };
     if let Err(e) = std::fs::create_dir_all(&cfg.dir) {
         return usage(&format!("{}: {e}", cfg.dir.display()));
     }
-    let found = run(&cfg, seed..seed + count);
+    let (found, ran) = run(&cfg, seed..seed + count);
     let id = cpl_cases::ident::line(&root, cxx);
-    report(&id, &cfg.dir, &found, count, rows)
+    report(&id, &cfg.dir, &found, (seed, ran, count), rows)
         .iter()
         .for_each(|l| println!("{l}"));
     ExitCode::from(u8::from(!found.is_empty()))

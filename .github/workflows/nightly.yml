@@ -1141,7 +1141,7 @@ jobs:
           shared-key: fuzz
       - name: Fuzz
         shell: bash  # -o pipefail: tee keeps the report and the exit code
-        run: mkdir -p target && cargo xtask fuzz --cxx --seed "$(( $(date +%s) / 86400 * 2000 ))" --count 2000 --limit 200 | tee target/fuzz-report.jsonl
+        run: mkdir -p target && cargo xtask fuzz --cxx --seed "$(( $(date +%s) / 86400 * 2000 ))" --count 2000 --for 3000 --limit 200 | tee target/fuzz-report.jsonl
       - uses: actions/upload-artifact@v4
         if: always()
         with:
