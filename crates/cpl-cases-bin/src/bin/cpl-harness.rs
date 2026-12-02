@@ -29,6 +29,8 @@ mod dump;
 mod log;
 #[path = "cpl-next/out.rs"]
 mod out;
+#[path = "cpl-next/perf.rs"]
+mod perf;
 #[path = "cpl-next/query.rs"]
 mod query;
 

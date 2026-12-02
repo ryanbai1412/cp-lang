@@ -41,6 +41,11 @@ answer query NAME holds whose key item matches GLOB (`cpl-query/1`: `key` and `v
 query does not show by parts yet is its `Debug` text under `debug`, cut at 4000 characters.
 `--deps` adds `read`: each query or input that answer read, in order (at most 100).
 
+**Where compile time goes.** `cargo xtask perf FILE [--by key] [--limit N]` builds FILE on one
+thread and prints a `cpl-perf/1` record per query, most own time first: `self_us` (less the
+queries computed inside), `total_us`, `computes`, `hits`. `--by key` splits each query by key.
+The `cpl-end/1` record has `wall_us`; a slow key's tree is `--log 'query=trace@ITEM'`.
+
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all
 it read. A key names its item by path and its other parts as fields,

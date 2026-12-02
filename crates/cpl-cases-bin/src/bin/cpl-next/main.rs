@@ -18,6 +18,9 @@
 //! `cpl-next query FILE NAME[@GLOB]`: the answers query NAME holds once FILE is built, as
 //! `cpl-query/1` JSON lines (`query.rs`).
 //!
+//! `cpl-next perf FILE [--by key]`: each query's own and total time building FILE, as
+//! `cpl-perf/1` JSON lines (`perf.rs`).
+//!
 //! The reference interpreter, the oracle the tests hold the engine and the C++ to, is not in
 //! this binary: the tests run it through `cpl-harness`.
 mod cli;
@@ -26,6 +29,7 @@ mod dump;
 mod fresh;
 mod log;
 mod out;
+mod perf;
 mod query;
 
 fn main() {
