@@ -1,0 +1,99 @@
+//! `cpl-next query FILE NAME[@GLOB] [--limit N] [--text]`: the answers query NAME holds once
+//! FILE is built, one `cpl-query/1` record per key whose item (or, for a key with none, whose
+//! text) matches GLOB, by key text (signals.md 4.4). A key's item is its path, its other parts
+//! fields; a value its query has not yet learnt to show by parts is its `Debug` text under
+//! `debug`, cut at `CUT` characters.
+use crate::log::{exit, glob, quote, val};
+use crate::out::{limit, Out};
+use cpl_next::facade::Row;
+use cpl_next_base::log::Val;
+use cpl_next_base::show::Shown;
+
+const LIMIT: usize = 200;
+const CUT: usize = 4000;
+
+pub fn main(args: &[String]) {
+    let usage = || -> ! {
+        eprintln!("usage: cpl-next query FILE NAME[@GLOB] [--limit N] [--text]");
+        exit(2)
+    };
+    let pos: Vec<&String> = (args.iter().enumerate())
+        .filter(|(i, a)| !a.starts_with("--") && (*i == 0 || args[i - 1] != "--limit"))
+        .map(|(_, a)| a)
+        .collect();
+    let (&[path, spec], Some(limit)) = (&pos[..], limit(args, LIMIT)) else {
+        usage()
+    };
+    let (name, keys) = spec.split_once('@').unwrap_or((spec, "*"));
+    let session = crate::cmd::disk_session(args, path);
+    let rows = session.query(path, name);
+    let mut out = Out::new(args, limit);
+    let rows = match rows {
+        Ok(rows) => rows,
+        Err(names) => {
+            let next = format!(
+                "no query `{name}` holds answers; these do: {}",
+                names.join(", ")
+            );
+            out.end(&[("keys", "0".into())], &next);
+            exit(2)
+        }
+    };
+    let matched: Vec<&Row> = (rows.iter())
+        .filter(|r| glob(keys, r.key.item.as_deref().unwrap_or(&r.key.text())))
+        .collect();
+    for r in &matched {
+        if !out.room() {
+            continue;
+        }
+        match out.json {
+            true => println!(
+                "{{\"schema\":\"cpl-query/1\",\"query\":{},\"key\":{},\"value\":{}}}",
+                quote(name),
+                json(&r.key),
+                json(&r.value)
+            ),
+            false => println!("{name}({}) = {}", r.key.text(), cut(&r.value).text()),
+        }
+    }
+    let next = match (matched.len(), out.dropped()) {
+        (0, _) => {
+            let some: Vec<String> = rows.iter().take(20).map(|r| r.key.text()).collect();
+            format!(
+                "no key of `{name}` matches `{keys}`; some that do exist: {}",
+                some.join(" | ")
+            )
+        }
+        (_, 0) => String::new(),
+        _ => format!("narrow with {name}@GLOB, or raise --limit"),
+    };
+    let extra = [
+        ("keys", matched.len().to_string()),
+        ("held", rows.len().to_string()),
+    ];
+    out.end(&extra, &next);
+}
+
+/// A shown key or value as a JSON object: `item`, then its fields, long text cut.
+fn json(s: &Shown) -> String {
+    let s = cut(s);
+    let item = s.item.as_deref().map_or("null".to_string(), quote);
+    let fields: Vec<String> = (s.fields.iter())
+        .map(|(k, v)| format!(",{}:{}", quote(k), val(v)))
+        .collect();
+    format!("{{\"item\":{item}{}}}", fields.concat())
+}
+
+fn cut(s: &Shown) -> Shown {
+    let cut = |v: &Val<'static>| match v {
+        Val::Text(t) if t.chars().count() > CUT => {
+            let kept: String = t.chars().take(CUT).collect();
+            Val::Text(format!("{kept}… ({} more chars)", t.chars().count() - CUT))
+        }
+        v => v.clone(),
+    };
+    Shown {
+        item: s.item.clone(),
+        fields: s.fields.iter().map(|(k, v)| (*k, cut(v))).collect(),
+    }
+}

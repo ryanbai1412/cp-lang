@@ -5,6 +5,8 @@
 //! stage that changed nothing.
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
+use crate::out::{limit, Out};
+use cpl_next::facade::Dumped;
 use cpl_next::IrStage;
 
 const STAGES: [(&str, IrStage); 4] = [
@@ -33,9 +35,8 @@ pub fn main(args: &[String]) {
         Some(Some(g)) => g.clone(),
         Some(None) => usage(),
     };
-    let limit = match value("--limit") {
-        None => LIMIT,
-        Some(n) => n.and_then(|n| n.parse().ok()).unwrap_or_else(|| usage()),
+    let Some(limit) = limit(args, LIMIT) else {
+        usage()
     };
     let Some(path) = file(args) else { usage() };
     let session = crate::cmd::disk_session(args, path);
@@ -49,13 +50,7 @@ pub fn main(args: &[String]) {
             }
         }
     }
-    let mut out = Out {
-        json: !args.iter().any(|a| a == "--text"),
-        limit,
-        printed: 0,
-        dropped: 0,
-    };
-    out.id();
+    let mut out = Out::new(args, limit);
     let mut items: Vec<&str> = (by_stage.iter())
         .flat_map(|(_, fs)| fs.iter().map(|f| f.item.as_str()))
         .filter(|i| glob(&item, i))
@@ -69,88 +64,64 @@ pub fn main(args: &[String]) {
             let now = fs.iter().find(|f| f.item == *it).map(|f| f.text.as_str());
             match (diff, before, now) {
                 (true, Some(b), Some(n)) if b == n => {}
-                (true, Some(b), Some(n)) => out.record(it, stage, "diff", &changed(b, n)),
-                (_, _, Some(n)) => out.record(
+                (true, Some(b), Some(n)) => record(&mut out, it, stage, "diff", &changed(b, n)),
+                (_, _, Some(n)) => record(
+                    &mut out,
                     it,
                     stage,
                     "ir",
                     &n.lines().map(String::from).collect::<Vec<_>>(),
                 ),
-                (_, Some(_), None) => out.record(it, stage, "gone", &[]),
+                (_, Some(_), None) => record(&mut out, it, stage, "gone", &[]),
                 (_, None, None) => {}
             }
             before = now.or(before);
         }
     }
-    out.end(items.len(), &item, &by_stage);
+    end(&out, items.len(), &item, &by_stage);
 }
 
-struct Out {
-    json: bool,
-    limit: usize,
-    printed: usize,
-    dropped: usize,
+fn record(out: &mut Out, item: &str, stage: &str, what: &str, lines: &[String]) {
+    if !out.room() {
+        return;
+    }
+    if !out.json {
+        println!("== {item} @ {stage} ({what})");
+        return lines.iter().for_each(|l| println!("{l}"));
+    }
+    let body = match what {
+        "gone" => "\"gone\":true".to_string(),
+        _ => format!(
+            "{}:[{}]",
+            quote(what),
+            lines.iter().map(|l| quote(l)).collect::<Vec<_>>().join(",")
+        ),
+    };
+    println!(
+        "{{\"schema\":\"cpl-dump/1\",\"item\":{},\"stage\":\"{stage}\",{body}}}",
+        quote(item)
+    );
 }
 
-impl Out {
-    fn id(&self) {
-        if self.json {
-            println!(
-                "{{\"schema\":\"cpl-id/1\",\"build\":\"{}\"}}",
-                env!("CPL_BUILD_ID")
-            );
-        }
-    }
-
-    fn record(&mut self, item: &str, stage: &str, what: &str, lines: &[String]) {
-        if self.printed == self.limit {
-            self.dropped += 1;
-            return;
-        }
-        self.printed += 1;
-        if !self.json {
-            println!("== {item} @ {stage} ({what})");
-            return lines.iter().for_each(|l| println!("{l}"));
-        }
-        let body = match what {
-            "gone" => "\"gone\":true".to_string(),
-            _ => format!(
-                "{}:[{}]",
-                quote(what),
-                lines.iter().map(|l| quote(l)).collect::<Vec<_>>().join(",")
-            ),
-        };
-        println!(
-            "{{\"schema\":\"cpl-dump/1\",\"item\":{},\"stage\":\"{stage}\",{body}}}",
-            quote(item)
-        );
-    }
-
-    fn end(&self, matched: usize, glob: &str, by_stage: &[(&str, Vec<cpl_next::facade::Dumped>)]) {
-        let next = if matched == 0 {
-            let mut all: Vec<&str> = (by_stage.iter())
-                .flat_map(|(_, fs)| fs.iter().map(|f| f.item.as_str()))
-                .collect();
-            all.sort();
-            all.dedup();
-            let some: Vec<&str> = all.into_iter().take(20).collect();
-            format!(
-                "no fn matches --item {glob}; some that exist: {}",
-                some.join(", ")
-            )
-        } else if self.dropped > 0 {
-            "narrow with --item GLOB or --stage S, or raise --limit".to_string()
-        } else {
-            String::new()
-        };
-        match self.json {
-            true => println!(
-                "{{\"schema\":\"cpl-end/1\",\"records\":{},\"dropped\":{},\"limit\":{},\"items\":{matched},\"next\":{}}}",
-                self.printed, self.dropped, self.limit, quote(&next)
-            ),
-            false => println!("[end] {} records, {} dropped (limit {}), {matched} items {next}", self.printed, self.dropped, self.limit),
-        }
-    }
+/// The end record: on no match, the labels there are.
+fn end(out: &Out, matched: usize, glob: &str, by_stage: &[(&str, Vec<Dumped>)]) {
+    let next = if matched == 0 {
+        let mut all: Vec<&str> = (by_stage.iter())
+            .flat_map(|(_, fs)| fs.iter().map(|f| f.item.as_str()))
+            .collect();
+        all.sort();
+        all.dedup();
+        let some: Vec<&str> = all.into_iter().take(20).collect();
+        format!(
+            "no fn matches --item {glob}; some that exist: {}",
+            some.join(", ")
+        )
+    } else if out.dropped() > 0 {
+        "narrow with --item GLOB or --stage S, or raise --limit".to_string()
+    } else {
+        String::new()
+    };
+    out.end(&[("items", matched.to_string())], &next);
 }
 
 /// The lines `b` loses (`-N: text`, `N` its line in `b`) and `n` gains (`+N: text`), from their

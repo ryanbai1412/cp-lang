@@ -48,6 +48,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   run ARGS                             build cpl-next from this checkout, then run it on ARGS
   dump FILE [--item GLOB] [--stage S]  each matching fn's IR after each stage, as JSON lines;
                                        --diff keeps only what each stage changed
+  query FILE NAME[@GLOB]               query NAME's answers once FILE is built, as JSON lines
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
@@ -76,6 +77,7 @@ fn main() -> ExitCode {
         Some("run") => runbin::main(&root, rest),
         Some("signals") => signals::main(&root, rest),
         Some("dump") => runbin::main(&root, &[&["dump".to_string()], rest].concat()),
+        Some("query") => runbin::main(&root, &[&["query".to_string()], rest].concat()),
         Some("exit") => exit::main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),

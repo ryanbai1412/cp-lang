@@ -15,6 +15,9 @@
 //! `cpl-next dump FILE [--item GLOB] [--stage S] [--diff]`: each matching fn's IR after each
 //! stage as `cpl-dump/1` JSON lines (`dump.rs`).
 //!
+//! `cpl-next query FILE NAME[@GLOB]`: the answers query NAME holds once FILE is built, as
+//! `cpl-query/1` JSON lines (`query.rs`).
+//!
 //! The reference interpreter, the oracle the tests hold the engine and the C++ to, is not in
 //! this binary: the tests run it through `cpl-harness`.
 mod cli;
@@ -22,6 +25,8 @@ mod cmd;
 mod dump;
 mod fresh;
 mod log;
+mod out;
+mod query;
 
 fn main() {
     fresh::refuse_if_stale();

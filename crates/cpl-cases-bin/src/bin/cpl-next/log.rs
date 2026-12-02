@@ -207,13 +207,8 @@ fn text(e: &Event<'_>, depth: usize) -> String {
 }
 
 fn json(e: &Event<'_>, depth: usize) -> String {
-    let value = |v: &Val<'_>| match v {
-        Val::Int(n) => n.to_string(),
-        Val::Bool(b) => b.to_string(),
-        v => quote(&v.to_string()),
-    };
     let fields: Vec<String> = (e.fields.iter())
-        .map(|(k, v)| format!("{}:{}", quote(k), value(v)))
+        .map(|(k, v)| format!("{}:{}", quote(k), val(v)))
         .collect();
     let o = e.origin.0;
     format!(
@@ -225,6 +220,15 @@ fn json(e: &Event<'_>, depth: usize) -> String {
         fields.join(","),
         quote(&format!("{}:{}", o.file(), o.line()))
     )
+}
+
+/// A field's value as JSON: a number or bool as itself, anything else a string.
+pub(crate) fn val(v: &Val<'_>) -> String {
+    match v {
+        Val::Int(n) => n.to_string(),
+        Val::Bool(b) => b.to_string(),
+        v => quote(&v.to_string()),
+    }
 }
 
 pub(crate) fn quote(s: &str) -> String {

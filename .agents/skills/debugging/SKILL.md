@@ -33,8 +33,14 @@ same at every stage (`push<Int>`, `f#ctx1`); `--diff` keeps only the lines each 
 (`+N:`/`-N:`) and drops stages that changed nothing. No match: the `cpl-end/1` record's `next`
 lists labels that exist. At most `--limit N` records (default 200).
 
-**Which queries ran.** `--log query=trace` prints every computed query as a nested scope; a
-memoized answer prints nothing. A key names its item by path and its other parts as fields,
+**What a query answered.** `cargo xtask query FILE NAME[@GLOB]` builds FILE, then prints each
+answer query NAME holds whose key item matches GLOB (`cpl-query/1`: `key` and `value`, each an
+`item` plus fields). An unknown NAME: `next` lists the queries that hold answers. A value its
+query does not show by parts yet is its `Debug` text under `debug`, cut at 4000 characters.
+
+**Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
+each answer read from the memo table as the same event with `hit=true`, so a scope lists all
+it read. A key names its item by path and its other parts as fields,
 so `--log query=trace@std.list.*` selects one module's queries.
 
 **Many rows regressed.** Group by diagnostic code and origin before reading single cases;

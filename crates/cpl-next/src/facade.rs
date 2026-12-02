@@ -14,6 +14,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 pub use crate::dump::Dumped;
 pub use cpl_next_base::build::{Checks, Entry};
+pub use cpl_next_db::db::Row;
 
 /// The hash of the std this build carries (`cpl-next --std-hash`).
 pub fn std_hash() -> String {
@@ -241,8 +242,8 @@ fn roots(h: &Held, file: &FileId) -> Roots {
 
 /// What a session and every session [`Session::at`] makes from it share: one database, the
 /// snapshot files its inputs hold now, and the library files it read from disk.
-struct Work {
-    db: Db,
+pub(crate) struct Work {
+    pub(crate) db: Db,
     files: Vec<(FileId, Text)>,
     read: Vec<FileId>,
     /// The std texts last set, so an unchanged std is not compared text by text again.
@@ -254,7 +255,8 @@ type StdTexts = Arc<[(String, Arc<str>)]>;
 impl Default for Work {
     fn default() -> Work {
         Work {
-            db: Db::default().spawning(Arc::new(crate::threads::Threads)),
+            db: (Db::default().named(crate::show::namer()))
+                .spawning(Arc::new(crate::threads::Threads)),
             files: Vec::new(),
             read: Vec::new(),
             std: None,
@@ -326,6 +328,11 @@ impl Session {
     /// program `root` uses that can be read. Only the inputs that differ from what it held
     /// change: a file's text that changed, a file that went, a library file that changed on
     /// disk.
+    /// The shared database as it is, its inputs unchanged.
+    pub(crate) fn held(&self) -> MutexGuard<'_, Work> {
+        self.work.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn work(&self, root: &FileId) -> Result<MutexGuard<'_, Work>, DbError> {
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
         let h = &self.snapshot.0;

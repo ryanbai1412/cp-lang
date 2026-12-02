@@ -9,7 +9,7 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 
 use cpl_next_base::ids::ItemNo;
-use cpl_next_base::log::{Level, Log, Scope, Sink, Topic};
+use cpl_next_base::log::{Log, Sink};
 use cpl_next_base::show::{Names, NoNames, Show, Shown};
 
 /// Why the database could not answer.
@@ -34,10 +34,15 @@ impl std::fmt::Display for DbError {
 pub trait Query: 'static {
     /// `Show`, never `Debug`: a key reads to an agent by item path (signals.md 1a).
     type Key: Clone + Eq + Hash + Show + Send + Sync + 'static;
-    type Value: Clone + Eq + Send + Sync + 'static;
+    type Value: Clone + Eq + std::fmt::Debug + Send + Sync + 'static;
     /// The name a count of recomputations reports.
     const NAME: &'static str;
     fn compute(db: &Db, key: &Self::Key) -> Result<Self::Value, DbError>;
+    /// How an answer reads in `cpl-next query`. The default is its `Debug` text under
+    /// `debug`, until the query shows its parts as fields as its key does.
+    fn show_value(v: &Self::Value, _names: &dyn Names, out: &mut Shown) {
+        out.field("debug", cpl_next_base::log::Val::Text(format!("{v:?}")));
+    }
     /// The least answer a cycle of this query's keys grows from, for a query whose answer may
     /// depend on itself. A cycle is every key between a key's two entries, and every key that
     /// read one of theirs before the cycle settled: whichever key was asked first, the same
@@ -81,6 +86,8 @@ struct State {
     computed: HashMap<&'static str, usize>,
     /// Each computed query's name, by type.
     names: HashMap<TypeId, &'static str>,
+    /// How each computed query's table is shown, by type.
+    rows: HashMap<TypeId, rows::Rows>,
     waits: flight::Waits,
 }
 
@@ -162,29 +169,6 @@ trait Member: Send {
 }
 
 struct MemberOf<Q: Query>(Q::Key);
-
-/// Opens a `query` scope while `Q` computes at `key`, when the log wants it; what the
-/// computation emits nests inside.
-fn computing<'d, Q: Query>(db: &'d Db, key: &Q::Key) -> Option<Scope<'d>> {
-    let log = db.log();
-    if !log.wants(Topic::Query, Level::Trace) {
-        return None;
-    }
-    let shown = Shown::of(key, &DbNames(db));
-    let at = shown.item.as_deref().map_or(log, |i| log.at(i));
-    at.on(Topic::Query, Level::Trace).then(|| {
-        at.emit(Topic::Query, Level::Trace, Q::NAME, &shown.fields);
-        log.open()
-    })
-}
-
-/// Names from the driver's namer, which reads only answers already held (`Db::peek_all`).
-struct DbNames<'a>(&'a Db);
-impl Names for DbNames<'_> {
-    fn item(&self, no: ItemNo) -> Option<String> {
-        self.0.names.as_ref()?(self.0, no)
-    }
-}
 
 fn cycle_error<Q: Query>(key: &Q::Key) -> DbError {
     DbError::Cycle {
@@ -286,6 +270,7 @@ impl Db {
             threads: HashMap::new(),
             computed: st.computed.clone(),
             names: st.names.clone(),
+            rows: st.rows.clone(),
             waits: flight::Waits::default(),
         };
         Db {
@@ -435,7 +420,11 @@ impl Db {
     /// `key`'s answer, as `get` gives it, for a reader that says a cycle through `Q` itself: a
     /// cycle error it reads leaves the reader's own answer as its compute makes it.
     pub fn read_cycle<Q: Query>(&self, key: &Q::Key) -> Answer<Q> {
+        let hit = trace::held::<Q>(self, key);
         let (value, _) = self.fetch::<Q>(key);
+        if hit {
+            trace::hit::<Q>(self, key);
+        }
         let k = key.clone();
         let dep: Dep = Arc::new(move |db: &Db| db.fetch::<Q>(&k).1);
         if let Some(f) = self.lock().frame() {
@@ -624,6 +613,7 @@ impl Db {
         st.stack().active.push(Active::new(t, key.clone()));
         *st.computed.entry(Q::NAME).or_default() += 1;
         st.names.insert(t, Q::NAME);
+        st.rows.insert(t, rows::rows_of::<Q>);
         None
     }
 
@@ -712,6 +702,13 @@ impl<Q: Query> Member for MemberOf<Q> {
 /// readers' answers (early cutoff). A float that is not equal to itself only reruns readers.
 pub struct Shared<T>(pub std::sync::Arc<T>);
 
+/// Only its type: a shared answer is a whole table, which its query shows by parts.
+impl<T> std::fmt::Debug for Shared<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Shared<{}>", std::any::type_name::<T>())
+    }
+}
+
 impl<T> Clone for Shared<T> {
     fn clone(&self) -> Self {
         Shared(self.0.clone())
@@ -727,8 +724,12 @@ impl<T: PartialEq> PartialEq for Shared<T> {
 impl<T: PartialEq> Eq for Shared<T> {}
 
 mod flight;
+mod rows;
+mod trace;
 pub use flight::Spawn;
 use flight::{Ask, Landing};
+pub use rows::Row;
+use trace::{computing, DbNames};
 
 #[cfg(test)]
 // Tests run the database from several threads; stage purity binds the library, not its tests.

@@ -305,3 +305,21 @@ fn logs_of_started_threads_read_in_item_order() {
     let want: Vec<String> = (0..=16).map(|k| k.to_string()).collect();
     assert_eq!(*keep.0.lock().unwrap(), want);
 }
+
+#[test]
+fn rows_show_every_held_answer_without_computing_one() {
+    let db = Db::default();
+    db.set::<Num>(1, 3).unwrap();
+    db.set::<Num>(2, 4).unwrap();
+    assert_eq!(db.rows("twice"), None);
+    assert_eq!(db.get::<Twice>(&()), Ok(14));
+    assert_eq!(db.queries(), ["total", "twice"]);
+    let value = |name: &str| db.rows(name).unwrap()[0].value.text();
+    assert_eq!(
+        (value("total"), value("twice")),
+        ("debug=7".into(), "debug=14".into())
+    );
+    assert!(db.get::<Loop>(&0).is_err());
+    let looped = db.rows("loop").unwrap();
+    assert!(looped.iter().all(|r| r.value.fields[0].0 == "error"));
+}

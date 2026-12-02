@@ -15,6 +15,8 @@ mod inputs;
 pub mod interact;
 pub mod linked;
 mod marks;
+mod opaque;
+mod query;
 mod said;
 mod show;
 mod threads;
