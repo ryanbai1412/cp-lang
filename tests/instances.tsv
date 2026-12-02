@@ -2011,6 +2011,7 @@ std-hashmap/hashmap-of-pairs-builds.cp	67	4	67
 std-hashmap/hashset-of-a-list-holds-its-elements.cp	62	4	62
 std-hashmap/nested-in-two-maps-same-key.cp	59	3	59
 std-hashmap/reserve-keeps-entries.cp	139	4	139
+std-hashmap/table-keys-a-map.cp	149	6	149
 std-heap/drain-break-keeps-the-rest.cp	46	2	46
 std-heap/erasableheap-clear-1.cp	55	2	55
 std-heap/erasableheap-is_empty-1.cp	49	2	49

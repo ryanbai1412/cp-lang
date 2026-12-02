@@ -11766,7 +11766,7 @@ std-bag/aug-fold-takes-any-range.cp	run	canonical	pass
 std-bag/aug-fold-takes-any-range.cp	run	cpp	pass	
 std-bag/aug-fold-takes-any-range.cp	run	engine	pass	
 std-bag/aug-fold-takes-any-range.cp	run	interp	pass	
-std-bag/aug-sorted-bag-set-match-brute.cp	check	next	wrong-reject	check: program:14:72: E0302: expected `Str`, found `Int`
+std-bag/aug-sorted-bag-set-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-bag/bucket-count-below-zero-traps.cp	check	next	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	canonical	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	cpp	pass	
@@ -12130,7 +12130,7 @@ std-bitset/dyn-ops.cp	run	canonical	pass
 std-bitset/dyn-ops.cp	run	cpp	pass	
 std-bitset/dyn-ops.cp	run	engine	pass	
 std-bitset/dyn-ops.cp	run	interp	pass	
-std-bitset/folds-take-its-positions.cp	check	next	wrong-reject	check: program:7:27: E0203: `S` has no member `label`
+std-bitset/folds-take-its-positions.cp	check	next	wrong-reject	check: program:8:10: E0310: no `fn max` takes `by:`
 std-bitset/or-with-empty-is-self.cp	check	next	pass	
 std-bitset/or-with-empty-is-self.cp	run	canonical	pass	
 std-bitset/or-with-empty-is-self.cp	run	engine	pass	
@@ -13666,7 +13666,10 @@ std-hashmap/reserve-keeps-entries.cp	check	next	pass
 std-hashmap/reserve-keeps-entries.cp	run	canonical	pass	
 std-hashmap/reserve-keeps-entries.cp	run	engine	pass	
 std-hashmap/reserve-keeps-entries.cp	run	interp	pass	
-std-hashmap/table-keys-a-map.cp	check	next	wrong-reject	check: program:10:1: E0606: `Array<Tuple2<R, C>, ?P>` does not implement `Ord`
+std-hashmap/table-keys-a-map.cp	check	next	pass	
+std-hashmap/table-keys-a-map.cp	run	canonical	pass	
+std-hashmap/table-keys-a-map.cp	run	engine	pass	
+std-hashmap/table-keys-a-map.cp	run	interp	pass	
 std-heap/drain-break-keeps-the-rest.cp	check	next	pass	
 std-heap/drain-break-keeps-the-rest.cp	run	canonical	pass	
 std-heap/drain-break-keeps-the-rest.cp	run	cpp	pass	
@@ -13921,7 +13924,7 @@ std-heap/meld-heaps-share-a-pool.cp	check	next	pass
 std-heap/meld-heaps-share-a-pool.cp	run	canonical	pass	
 std-heap/meld-heaps-share-a-pool.cp	run	engine	pass	
 std-heap/meld-heaps-share-a-pool.cp	run	interp	pass	
-std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	wrong-reject	check: program:23:29: E0203: `is_sorted` is a method: call it with `()`
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	timeout	the interpreter passed 10 s
 std-heap/meld-stale-copy-after-reuse-traps.cp	check	next	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	canonical	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	engine	pass	
