@@ -44,10 +44,12 @@ pub enum Role {
     /// over it (R07.5.11).
     Indexed,
     Plain,
+    /// The explicit deep copy (`Clone`, R05.2.2): a call of its method is a heap copy.
+    Clone,
 }
 
 impl Role {
-    pub const ALL: [Role; 39] = [
+    pub const ALL: [Role; 40] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -87,6 +89,7 @@ impl Role {
         Role::Views,
         Role::Indexed,
         Role::Plain,
+        Role::Clone,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -132,6 +135,7 @@ impl Role {
             Role::Views => "views",
             Role::Indexed => "indexed",
             Role::Plain => "plain",
+            Role::Clone => "clone",
         }
     }
 }

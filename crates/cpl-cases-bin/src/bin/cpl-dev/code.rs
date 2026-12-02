@@ -1,6 +1,6 @@
-//! `cpl-dev code FILE [--item GLOB] [--limit N] [--text]`: what each fn of FILE's optimized
-//! program does that costs at run time (signals.md 7a, "Generated code"), one `cpl-code/1`
-//! record per fn whose label matches GLOB: heap copies, moves, drops, bounds and other checks,
+//! `cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--text]`: what each fn of FILE's
+//! optimized program (`--owned`: ownership's output, before `opt`) does that costs at run time
+//! (signals.md 7a, "Generated code"), one `cpl-code/1` record per fn whose label matches GLOB: heap copies, moves, drops, bounds and other checks,
 //! allocations and calls left in. The most copies first, then allocations, then calls.
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
@@ -10,7 +10,7 @@ const LIMIT: usize = 50;
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {
-        eprintln!("usage: cpl-dev code FILE [--item GLOB] [--limit N] [--text]");
+        eprintln!("usage: cpl-dev code FILE [--item GLOB] [--limit N] [--owned] [--text]");
         exit(2)
     };
     let item = match (args.iter().position(|a| a == "--item")).map(|i| args.get(i + 1)) {
@@ -23,7 +23,7 @@ pub fn main(args: &[String]) {
         usage()
     };
     let session = crate::cmd::disk_session(args, path);
-    let mut rows = match session.census(path) {
+    let mut rows = match session.census(path, args.iter().any(|a| a == "--owned")) {
         Ok(rows) => rows,
         Err(ds) => {
             ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));

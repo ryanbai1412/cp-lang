@@ -142,8 +142,6 @@ fn moves_in(b: &mut [Stmt<CTy>], last: &mut Last, movable: &[bool], kept: &[Vec<
             .filter(|&l| movable[l])
             .collect();
         match s {
-            // C++ already moves a returned local.
-            Stmt::Return(Some(e)) if matches!(e.kind, EK::Copy(Place::Local(_))) => {}
             Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Return(Some(e)) => {
                 moves_expr(e, &lasts, kept)
             }

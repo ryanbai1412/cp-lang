@@ -532,6 +532,8 @@ pub struct Roles {
     pub indexed: Option<TraitId>,
     /// `T: Copy`: holds for exactly the plain types, by shape, never by a written impl (R05.2.4).
     pub plain: Option<TraitId>,
+    /// `Clone`: the explicit deep copy; a call of its method is a heap copy (R05.2.2).
+    pub clone: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches

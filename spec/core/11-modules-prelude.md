@@ -146,6 +146,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `counted` | `Sized` | the trait whose one fn counts the positions of `domain V = xs` (R04.2.29) |
 | `views` | `Window` | the trait a lent `Slice<S>` reads as an `S` through, whose getter is the key past a value's last: a list where `[D]T` is wanted keys `0..` it (R07.4.17) |
 | `indexed` | `Indexed` | the trait a read-only `[K]T` parameter's argument meets: the parameter is a template over it, so a view or `a.map(f)` is read in place (R07.5.11) |
+| `clone` | `Clone` | the explicit deep copy: a call of its method on a type that holds storage is a heap copy, which `cpl-dev code` counts (R05.2.2) |
 | `range_bounds` | `RangeEnds<D>` | the trait whose first and second fns give the cuts `[r]T` covers (R04b.1.5) |
 | `endpoint` | `Endpoint` | the trait on a range's end type whose associated type `Range` is the struct `lo..hi` is: `Range<D>` for a domain `D`, `RealRange` for `F64` (decision 456) |
 | `tuple` | `Tuple1<A>`, `Tuple2<A, B>` and the rest | the struct an n-tuple of its field count is, one filler per field count |

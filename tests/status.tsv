@@ -3749,6 +3749,7 @@ core-05/let-field-then-conditional-reassign.cp	check	next	pass
 core-05/let-field-then-conditional-reassign.cp	run	canonical	pass	
 core-05/let-field-then-conditional-reassign.cp	run	cpp	pass	
 core-05/let-field-then-conditional-reassign.cp	run	engine	pass	
+core-05/let-field-then-conditional-reassign.cp	run	interp	unbuilt	a `// copies:` count: ownership reports none
 core-05/let-heap-element-lends-no-copy.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbuilt	check: program:15:1: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
@@ -3930,7 +3931,7 @@ core-05/op-assign-reads-its-own-place-first.cp	run	engine	pass
 core-05/op-assign-reads-its-own-place-first.cp	run	interp	pass	
 core-05/optional-mut-param-needs-a-mut-argument.cp	check	next	unbuilt	decls: slice: type Mut
 core-05/optional-mut-param-writes-the-callers-place.cp	check	next	unbuilt	decls: slice: type Mut
-core-05/overlapping-mut-slices-conflict.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
+core-05/overlapping-mut-slices-conflict.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
 core-05/own-mut-self-fn-into-walked-row.cp	check	next	pass	E0602: `rows` is lent to the loop this is in; it can't change while the loop walks it
 core-05/own-swap-is-not-the-mutator.cp	check	next	pass	
 core-05/own-swap-is-not-the-mutator.cp	run	canonical	pass	

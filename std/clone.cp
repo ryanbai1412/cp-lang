@@ -7,6 +7,7 @@
 /// `x.clone()`: the explicit deep copy, O(size) (R05.2.2). Tuples, records and structs whose
 /// fields all have it get it field by field unless they write their own (R08.1.6).
 @derive
+@role(clone)
 pub trait Clone:
     /// A deep copy of `self`: changing one never changes the other.
     fn clone(self) -> Self

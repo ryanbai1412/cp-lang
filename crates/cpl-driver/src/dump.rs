@@ -120,16 +120,27 @@ impl Session {
 }
 
 impl Session {
-    /// Each instance of `file`'s optimized program, labelled as [`Session::dump`] labels it,
-    /// with what its code costs at run time (`cpl-dev code`), by label.
-    pub fn census(&self, file: &str) -> Result<Vec<(String, Census)>, Arc<[Diag]>> {
+    /// Each instance of `file`'s optimized program, or with `owned` of ownership's output before
+    /// `opt`, labelled as [`Session::dump`] labels it, with what its code costs at run time
+    /// (`cpl-dev code`), by label.
+    pub fn census(&self, file: &str, owned: bool) -> Result<Vec<(String, Census)>, Arc<[Diag]>> {
         let p = self.program(file, &Entry::Program)?;
         let Some(front) = self.front(file) else {
             return Err(Arc::from(Vec::new()));
         };
         let labels = inst_labels(&p.0.prog, &front.d);
-        let mut out: Vec<(String, Census)> = (p.0.opt.iter().zip(labels))
-            .map(|(f, l)| (l, census::of(f, &p.0.prog)))
+        let clone = front.d.roles.clone;
+        let clones: std::collections::BTreeSet<usize> = (p.0.prog.index.iter())
+            .filter(|(k, _)| {
+                let owner = k.func.decl().and_then(|f| front.d.f(f).owner);
+                matches!(owner, Some(cpl_items::decls::Owner::Impl(i))
+                    if Some(cpl_items::views::Items::imp(&*front.d, i).trait_.tr) == clone)
+            })
+            .map(|(_, &i)| i)
+            .collect();
+        let fs = if owned { &p.0.prog.insts } else { &p.0.opt };
+        let mut out: Vec<(String, Census)> = (fs.iter().zip(labels))
+            .map(|(f, l)| (l, census::of(f, &p.0.prog, &clones)))
             .collect();
         out.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(out)

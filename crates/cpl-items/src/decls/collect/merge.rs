@@ -264,6 +264,7 @@ impl Decls {
             views: t(&|r| r.views),
             indexed: t(&|r| r.indexed),
             plain: t(&|r| r.plain),
+            clone: t(&|r| r.clone),
         }
     }
 

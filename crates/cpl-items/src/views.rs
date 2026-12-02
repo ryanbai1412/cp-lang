@@ -12,8 +12,7 @@ use cpl_base::msg::Msg;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
 
-/// The part of the signatures a written type is converted against, each table read by key.
-/// Decls reads it while it is still building the rest of the signatures.
+/// What a written type is converted against, each table read by key, while Decls still builds.
 pub trait TypeTables: Texts + Shapes + RoleStructs {
     fn alias(&self, id: AliasId) -> &AliasDecl;
     fn konst(&self, id: ConstId) -> &LibConst;
@@ -536,6 +535,7 @@ impl RoleRows for Decls {
             Role::Views => self.roles.views,
             Role::Indexed => self.roles.indexed,
             Role::Plain => self.roles.plain,
+            Role::Clone => self.roles.clone,
             _ => None,
         }
     }
