@@ -10540,3 +10540,20 @@ and C's seven Rev cases once the Rev commit lands.
   language review (2026-12-01).
 - **Amends** 148. **Reverse.** Skip both in release again; gate on the `cpp.speed` bench.
 
+## 774. A local's type comes from every use in its fn; untyped local fn params (check, 2026-12-01)
+
+- **Decision.** Inside a fn, every open part of a type is a variable solved by every use in the fn, nested closures and fns included; `None`, `[]`, `Map()` and `read()` are ordinary open types. Unannotated lambda and nested-fn parameters take fresh variables, and their body is checked at the first call or pass in the same fn. A local fn has one type (no let-polymorphism): `id(1); id("a")` is an error saying to write a generic `fn`. A member use (`x.len`, `x.f`, `x[i]`) needs the type fixed by the code above, else E0806 with the annotation as the fix. Top-level variables are typed by the file body only. Conflicts name both lines. Item signatures stay written.
+- **Why.** Ryan (2026-12-01): "we generally should be more aggressive with auto inferring types wherever possible"; he approved this ("yup sounds good"). 266 corpus files spell out a local's type today, and `auto f = [&]` lambdas appear in 1,343 of Ryan's 3,807 C++ files. The member-use rule is Rust's and keeps checking linear with no backtracking. Proposal and edge cases: `plan/next/research/inference/proposal.md`.
+- **Supersedes** 131. **Reverse.** Annotate open locals again.
+
+## 775. Integer literals take the numeric type their uses fix (check, 2026-12-01)
+
+- **Decision.** An integer literal becomes `Int`, `I128`, `U64`, a range, `Mod<P>` or `F64` as its uses in the fn fix, and `Int` when nothing does: `var t = 0; t += 0.5` makes `t` an `F64`, `var s = 0; s += m` makes `s` a `Mod`. A literal is not a conversion; converting an `Int` value stays explicit (R02.11.1).
+- **Why.** Ryan approved (2026-12-01, "yup sounds good"). Writing `0.0` or `Mod(0)` for an accumulator is pure ceremony; the value-level rule that keeps conversions visible is unchanged. `plan/next/research/inference/proposal.md` section 5.3.
+- **Reverse.** Literals default to `Int` unless written otherwise.
+
+## 776. `x!` on a place is a place (check, 2026-12-01)
+
+- **Decision.** Unwrapping an optional place yields its payload place: `m.vals[i]! += 1` and `lend mut m.vals[i]!` write the payload in place, like `xs[i]`. On `None` it traps naming the place (773).
+- **Why.** Ryan approved (2026-12-01, "yes."). Std's optional-slot maps need it; without it they need a take-and-put-back helper, and `xs[i].f!` binds a hidden temporary that hides the lend source.
+- **Reverse.** A take-and-put-back helper for optional slots.
