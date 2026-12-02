@@ -121,6 +121,8 @@ pub(super) struct Conflicts<'a> {
     f: &'a Func<Ty>,
     /// What the lends of the regions the walk is inside hold.
     held: Vec<Touch>,
+    /// What the lender regions the walk is inside lend, each for its whole body.
+    lent: Vec<Touch>,
     /// What using each variable's closure, or the closures its value holds, touches.
     vals: BTreeMap<Var, Touch>,
     /// The cells the lender regions the walk is inside lend.
@@ -137,6 +139,7 @@ impl<'a> Conflicts<'a> {
             b,
             f,
             held: Vec::new(),
+            lent: Vec::new(),
             vals: BTreeMap::new(),
             cells: Vec::new(),
             ne: Vec::new(),
@@ -198,30 +201,7 @@ impl<'a> Conflicts<'a> {
                 bound,
                 lend,
                 ..
-            } => {
-                self.args(args);
-                self.call(*site, Some(target), None, args);
-                let mut held = Touch::default();
-                // A place binding's cell is held across statements: a clash with it is a use
-                // while lent, the keep check's (R05.7.7).
-                for a in args.iter().filter(|_| !*bound) {
-                    match a {
-                        Arg::View(p) => held.reads.extend(pl(self.b, p)),
-                        Arg::Lend(p) => held.writes.extend(pl(self.b, p)),
-                        Arg::Value(_) => {}
-                    }
-                }
-                self.held.push(held);
-                let cell = (*lend && !*bound).then(|| self.cell(args)).flatten();
-                if let Some(c) = &cell {
-                    self.lend_cell(*site, c);
-                }
-                let n = self.cells.len();
-                self.cells.extend(cell);
-                self.block(body);
-                self.cells.truncate(n);
-                self.held.pop();
-            }
+            } => self.region(*site, target, args, body, *bound, *lend && !*bound),
             Stmt::Event(EventPoint { vals, .. }) => vals.iter().for_each(|x| self.expr(x)),
             Stmt::Return(None)
             | Stmt::Break
@@ -248,15 +228,18 @@ impl<'a> Conflicts<'a> {
             EK::Call(t, args, site) => {
                 self.args(args);
                 self.call(*site, Some(t), None, args);
+                self.in_lender(*site, args);
             }
             EK::Intr(_, args, site) => {
                 self.args(args);
                 self.call(*site, None, None, args);
+                self.in_lender(*site, args);
             }
             EK::CallValue(g, args, site) => {
                 self.expr(g);
                 self.args(args);
                 self.call(*site, None, Some(g), args);
+                self.in_lender(*site, args);
             }
             EK::Int(_)
             | EK::TypeValue(_)
@@ -319,6 +302,76 @@ impl<'a> Conflicts<'a> {
             };
             self.err_as(code, site, format!("{n} is lent while this call runs, and a closure it runs uses it; one of the two writes it"));
         }
+    }
+    /// A generator or lender call: its arguments are held while `body` runs; a lender that is
+    /// no place binding (`sole`) lends them, and its cell, for the whole body.
+    fn region(
+        &mut self,
+        site: u32,
+        target: &Target<Ty>,
+        args: &[Arg<Ty>],
+        body: &[Stmt<Ty>],
+        bound: bool,
+        sole: bool,
+    ) {
+        self.args(args);
+        self.call(site, Some(target), None, args);
+        let mut held = Touch::default();
+        // A place binding's cell is held across statements: a clash with it is a use
+        // while lent, the keep check's (R05.7.7).
+        for a in args.iter().filter(|_| !bound) {
+            match a {
+                Arg::View(p) => held.reads.extend(pl(self.b, p)),
+                Arg::Lend(p) => held.writes.extend(pl(self.b, p)),
+                Arg::Value(_) => {}
+            }
+        }
+        self.lent.extend(sole.then(|| held.clone()));
+        self.held.push(held);
+        let cell = sole.then(|| self.cell(args)).flatten();
+        if let Some(c) = &cell {
+            self.lend_cell(site, c);
+        }
+        let n = self.cells.len();
+        self.cells.extend(cell);
+        self.block(body);
+        self.cells.truncate(n);
+        self.held.pop();
+        if sole {
+            self.lent.pop();
+        }
+    }
+    /// A call inside a lender's body that uses what the lender lends (R05.10.3).
+    /// A cell argument is the cells rule's, which knows keys proven apart.
+    fn in_lender(&mut self, site: u32, args: &[Arg<Ty>]) {
+        let mut direct = Touch::default();
+        for a in args {
+            match a {
+                Arg::Lend(p) if !cells::in_cell(p) => direct.writes.extend(pl(self.b, p)),
+                Arg::View(p) if !cells::in_cell(p) => direct.reads.extend(pl(self.b, p)),
+                Arg::Lend(_) | Arg::View(_) | Arg::Value(_) => {}
+            }
+        }
+        let Some((v, h)) = (self.lent.iter()).find_map(|h| direct.clash(h).map(|v| (v, h))) else {
+            return;
+        };
+        let n = var_name(self.b, self.f, v);
+        let both = (h.writes.iter()).any(|p| direct.writes.iter().any(|q| p.overlaps(q)));
+        let code = if both {
+            codes::LENT_TWICE
+        } else {
+            codes::USED_WHILE_LENT
+        };
+        let log = self.b.log.at(&self.f.name);
+        cpl_base::ev!(
+            log,
+            Own,
+            Debug,
+            "conflict.lender",
+            var = n.as_str(),
+            site = site
+        );
+        self.err_as(code, site, format!("{n} is lent by the lender this runs in, and this call uses it; one of the two writes it"));
     }
     fn part(&self, a: &Arg<Ty>) -> Part {
         let plain = |touch| Part {

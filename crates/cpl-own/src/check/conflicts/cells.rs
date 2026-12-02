@@ -4,6 +4,7 @@
 use super::{Conflicts, Pl};
 use crate::check::{root, var_name, Var};
 use crate::inst::unequal::unequal;
+use crate::shape::Shape;
 use crate::Root;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt, EK};
@@ -27,7 +28,7 @@ pub(super) struct Cell {
 }
 
 /// Whether `p` is in a cell of some container.
-fn in_cell(p: &Place<Ty>) -> bool {
+pub(super) fn in_cell(p: &Place<Ty>) -> bool {
     match p {
         Place::Slot(..) => true,
         Place::Field(q, _) | Place::Variant(q, _) | Place::Deref(q) | Place::Through(q) => {
@@ -126,6 +127,12 @@ impl Conflicts<'_> {
             let (p, writes) = match a {
                 Arg::Lend(p) => (p, true),
                 Arg::View(p) => (p, false),
+                // A heap place passed is read for the call, as a view is (R4).
+                Arg::Value(Expr {
+                    kind: EK::Pass(p, ..),
+                    ty,
+                    ..
+                }) if !self.b.plain(ty) => (p, false),
                 Arg::Value(_) => continue,
             };
             let Some(q) = (!in_cell(p)).then(|| super::pl(self.b, p)).flatten() else {
