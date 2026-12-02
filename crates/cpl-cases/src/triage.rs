@@ -21,8 +21,7 @@ impl<'a> Seen<'a> {
         (n.match_indices('E'))
             .filter(|(i, _)| !n[..*i].ends_with(|c: char| c.is_alphanumeric()))
             .filter_map(|(i, _)| n.get(i..i + 5))
-            .filter(|c| c[1..].bytes().all(|b| b.is_ascii_digit()))
-            .last()
+            .rfind(|c| c[1..].bytes().all(|b| b.is_ascii_digit()))
     }
     fn coded(&self, prefix: &str) -> bool {
         self.code().is_some_and(|c| c.starts_with(prefix))

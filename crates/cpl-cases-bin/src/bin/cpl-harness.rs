@@ -23,8 +23,14 @@
 mod cli;
 #[path = "cpl-next/cmd.rs"]
 mod cmd;
+#[path = "cpl-next/dump.rs"]
+mod dump;
 #[path = "cpl-next/log.rs"]
 mod log;
+#[path = "cpl-next/out.rs"]
+mod out;
+#[path = "cpl-next/query.rs"]
+mod query;
 
 use cli::{code, has, judge_given, judged, said, std_in_use};
 use cpl_next::facade::{Entry, Program, Session, Snapshot, World};
