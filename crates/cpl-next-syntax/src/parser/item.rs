@@ -17,7 +17,7 @@ impl Parser<'_> {
             T::Ident => {
                 let word = crate::grammar::contextual(self.nth_text(k));
                 matches!(word, Some(W::Mod) if self.nth(k + 1) == T::Ident)
-                    || matches!(word, Some(W::Extern) if self.nth(k + 1) == T::Fn)
+                    || matches!(word, Some(W::Extern | W::Move) if self.nth(k + 1) == T::Fn)
                     || matches!(word, Some(W::Context) if self.nth(k + 1) == T::Ident)
             }
             _ => false,
@@ -52,6 +52,7 @@ impl Parser<'_> {
             T::Const => self.const_decl(at),
             T::Type => self.type_alias(at, NodeKind::TypeAlias),
             T::Domain => self.domain_decl(at),
+            T::Ident if self.nth_word(k) == Some(W::Move) => self.fn_decl(at),
             T::Ident if self.nth_word(k) == Some(W::Extern) => {
                 self.start_at(at, NodeKind::ExternDecl);
                 self.bump();
@@ -267,6 +268,9 @@ impl Parser<'_> {
     pub(super) fn fn_decl(&mut self, at: Checkpoint) {
         self.start_at(at, NodeKind::FnDecl);
         self.eat(T::Pub);
+        if self.word() == Some(W::Move) {
+            self.bump();
+        }
         self.bump();
         if ops::prefix(self.peek()).is_some() && self.nth(1) == T::LParen {
             // `fn -(a: V) -> V`: a prefix operator (R12).

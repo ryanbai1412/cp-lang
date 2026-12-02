@@ -652,6 +652,7 @@ impl<'a> Infer<'a> {
             });
         }
         let ret = l.ret().map(|t| self.body_ty(&t, &mut pre));
+        self.b.moving = l.is_move();
         let v = self.lambda_of(params, ret, LamBody::Arm(body), want, span);
         block(pre, v)
     }

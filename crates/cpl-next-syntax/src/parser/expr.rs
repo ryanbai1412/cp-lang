@@ -42,13 +42,19 @@ impl Parser<'_> {
         }
     }
 
-    /// `x =>` or `(...) =>` / `(...) ->`.
+    /// Whether a `move` starts the lambda ahead: `move x =>` or `move (...) =>`.
+    fn move_ahead(&self) -> bool {
+        self.word() == Some(Contextual::Move) && matches!(self.nth(1), T::Ident | T::LParen)
+    }
+
+    /// `x =>` or `(...) =>` / `(...) ->`, maybe after `move`.
     fn lambda_ahead(&self) -> bool {
-        match self.peek() {
-            T::Ident => self.nth(1) == T::FatArrow,
+        let k = usize::from(self.move_ahead());
+        match self.nth(k) {
+            T::Ident => self.nth(k + 1) == T::FatArrow,
             T::LParen => {
                 let mut depth = 0usize;
-                for n in 0.. {
+                for n in k.. {
                     match self.nth(n) {
                         T::LParen | T::LBracket | T::LBrace => depth += 1,
                         T::RParen | T::RBracket | T::RBrace => {
@@ -69,6 +75,9 @@ impl Parser<'_> {
 
     fn lambda(&mut self) {
         self.start(NodeKind::LambdaExpr);
+        if self.move_ahead() {
+            self.bump();
+        }
         if self.at(T::LParen) {
             self.list(
                 NodeKind::ParamList,

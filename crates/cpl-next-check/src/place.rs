@@ -54,6 +54,9 @@ impl Infer<'_> {
         code: cpl_diag::Code,
         cannot: &str,
     ) -> Option<Msg> {
+        if let Some(msg) = self.owned_capture_written(place) {
+            return Some(msg);
+        }
         let name = self.let_root(place)?;
         let text = match self.let_root_at(place) {
             Some(_) => format!("`{name}` is bound by `let`{cannot}; declare it with `var`"),

@@ -7,6 +7,7 @@ impl Lw<'_> {
     pub(super) fn captured<'v>(
         &self,
         vars: impl Iterator<Item = &'v VarRef>,
+        moving: bool,
     ) -> Vec<(VarRef, Place<Ty>, Ty, Cap)> {
         // What the lambda reads from the fn around it: locals not bound inside it.
         // A binding inside a block is captured by value when the closure is made, at top level too:
@@ -25,7 +26,10 @@ impl Lw<'_> {
             VarRef::Named(cpl_next_ir::whole::Named::Const(_)) => false,
         };
         let by_ref = |v: &VarRef, p: Place<Ty>, ty: Ty| -> (VarRef, Place<Ty>, Ty, Cap) {
-            let cap = if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
+            // A `move` closure holds its own copy of each capture (R05.10.15).
+            let cap = if moving {
+                Cap::Value
+            } else if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
                 Cap::Ptr
             } else if is_var(v) {
                 // Ownership decides how it holds it: lent where nothing can reassign it, else
@@ -39,22 +43,28 @@ impl Lw<'_> {
         vars.filter_map(|v| match (v, self.remap.get(v)) {
             (_, Some(l)) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
             (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Global(g), None) if !self.rows[*g].top => {
+            (VarRef::Global(g), None) if moving || !self.rows[*g].top => {
                 Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
             }
             (VarRef::Global(_) | VarRef::Named(_), None) => None,
         })
         .collect()
     }
-    /// The values a closure is made from: each capture read, or its address taken.
-    pub(super) fn capture_args(caps: Vec<(VarRef, Place<Ty>, Ty, Cap)>) -> Vec<Expr<Ty>> {
+    /// The values a closure is made from: each capture read, or its address taken; a `move`
+    /// closure takes each heap capture over (R05.10.15).
+    pub(super) fn capture_args(
+        &self,
+        caps: Vec<(VarRef, Place<Ty>, Ty, Cap)>,
+        moving: bool,
+    ) -> Vec<Expr<Ty>> {
+        let fields = cpl_next_decls::fields::fields(self.items);
         caps.into_iter()
             .map(|(_, p, ty, cap)| Expr {
                 site: 0,
-                kind: if cap == Cap::Addr {
-                    EK::AddrOf(p)
-                } else {
-                    EK::Copy(p)
+                kind: match cap {
+                    Cap::Addr => EK::AddrOf(p),
+                    Cap::Value | Cap::Ptr if moving && !ty.copied(&fields) => EK::Move(p),
+                    Cap::Value | Cap::Ptr => EK::Copy(p),
                 },
                 ty,
             })

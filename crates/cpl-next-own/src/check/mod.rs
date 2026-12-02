@@ -115,10 +115,16 @@ fn named(e: &Expr<Ty>) -> Vec<&Place<Ty>> {
 }
 
 /// The sub-expressions an expression moves into its value, and the arguments it passes. A
-/// closure's captures are read here: which of them it owns is the closure check's call.
+/// closure's captures are read here, except a `move` closure's, which it takes over (R05.10.15).
 fn parts(e: &Expr<Ty>) -> (Vec<&Expr<Ty>>, &[Arg<Ty>]) {
     match &e.kind {
         EK::MakeStruct(xs) => (xs.iter().collect(), &[]),
+        EK::MakeClosure(xs) => (
+            xs.iter()
+                .filter(|x| matches!(x.kind, EK::Move(_)))
+                .collect(),
+            &[],
+        ),
         EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => (vec![&**x], &[]),
         EK::Intr(_, args, _) | EK::Call(_, args, _) => (Vec::new(), args),
         EK::CallValue(_, args, _) => (Vec::new(), args),
@@ -138,8 +144,7 @@ fn parts(e: &Expr<Ty>) -> (Vec<&Expr<Ty>>, &[Arg<Ty>]) {
         | EK::Pass(..)
         | EK::AddrOf(_)
         | EK::Lent(_)
-        | EK::Tag(_)
-        | EK::MakeClosure(_) => (Vec::new(), &[]),
+        | EK::Tag(_) => (Vec::new(), &[]),
     }
 }
 

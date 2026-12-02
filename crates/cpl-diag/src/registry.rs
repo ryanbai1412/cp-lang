@@ -702,6 +702,16 @@ pub const REGISTRY: &[CodeInfo] = &[
         input: "",
     },
     CodeInfo {
+        code: Code("E0609"),
+        title: "Move closure writes what it owns",
+        summary: "A `move` closure wrote a variable it captured.",
+        explanation: "A `move` closure owns its captures and only reads them: a fn type doesn't say whether a call writes, so a callee could re-enter it mid-write. Keep state that changes across calls in a struct with a `mut` method.",
+        trigger: "fn counter() -> (() -> Int):\n    var c = 0\n    move fn next() -> Int:\n        c += 1\n        c\n    next\nprint(counter()())\n",
+        fix: "struct Counter:\n    c: Int\nfn next(mut self: Counter) -> Int:\n    self.c += 1\n    self.c\nvar k = Counter(0)\nprint(k.next())\n",
+        mode: "check",
+        input: "",
+    },
+    CodeInfo {
         code: Code("W0101"),
         title: "Unused expression value",
         summary: "A standalone statement computed a value and discarded it.",

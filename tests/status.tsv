@@ -1563,7 +1563,7 @@ core-03/a-list-or-handle-of-itself-is-fine.cp	run	canonical	pass
 core-03/a-list-or-handle-of-itself-is-fine.cp	run	cpp	pass	
 core-03/a-list-or-handle-of-itself-is-fine.cp	run	engine	pass	
 core-03/a-list-or-handle-of-itself-is-fine.cp	run	interp	pass	
-core-03/a-struct-never-holds-itself.cp	check	next	pass	
+core-03/a-struct-never-holds-itself.cp	check	next	pass	E0322: a `N` would hold another `N` inline, so it has no size; keep the others in a list and hold an index
 core-03/abs-of-int.cp	check	next	pass	
 core-03/abs-of-int.cp	run	canonical	pass	
 core-03/abs-of-int.cp	run	cpp	pass	
@@ -1574,13 +1574,13 @@ core-03/byte-slot-is-range.cp	check	next	pass
 core-03/byte-slot-is-range.cp	run	canonical	pass	
 core-03/byte-slot-is-range.cp	run	engine	pass	
 core-03/byte-slot-is-range.cp	run	interp	pass	
-core-03/const-range-store.cp	check	next	pass	
+core-03/const-range-store.cp	check	next	pass	E0902: 10 is out of range for `0..=9`
 core-03/domain-width-roundtrip.cp	check	next	pass	
 core-03/domain-width-roundtrip.cp	run	canonical	pass	
 core-03/domain-width-roundtrip.cp	run	engine	pass	
 core-03/domain-width-roundtrip.cp	run	interp	pass	
 core-03/fenwick-range-elements-widen.cp	check	next	wrong-reject	check: program:6:7: E0606: `1..=1000000000` does not implement `Add`
-core-03/field-bound-from-input.cp	check	next	pass	
+core-03/field-bound-from-input.cp	check	next	pass	E0316: `a: 0..=n`: a field's bounds are fixed before input is read, but `n` is only known when the program runs
 core-03/filled-from-constant-widens.cp	check	next	pass	
 core-03/filled-from-constant-widens.cp	run	canonical	pass	
 core-03/filled-from-constant-widens.cp	run	engine	pass	
@@ -1649,13 +1649,13 @@ core-03/locals-wide.cp	run	canonical	pass
 core-03/locals-wide.cp	run	cpp	pass	
 core-03/locals-wide.cp	run	engine	pass	
 core-03/locals-wide.cp	run	interp	pass	
-core-03/memory-over-profile.cp	check	next	pass	
+core-03/memory-over-profile.cp	check	next	pass	E0904: `a` takes 7629 MB at the input bounds, over the 256 MB limit on generic
 core-03/memory-within-profile.cp	check	next	pass	
 core-03/memory-within-profile.cp	run	canonical	pass	
 core-03/memory-within-profile.cp	run	cpp	pass	
 core-03/memory-within-profile.cp	run	engine	pass	
 core-03/memory-within-profile.cp	run	interp	pass	
-core-03/mod-arg-other-modulus.cp	check	next	pass	
+core-03/mod-arg-other-modulus.cp	check	next	pass	E0302: expected `Mod<11>`, found `Mod<7>`
 core-03/mod-array-fills-from-int-literal.cp	check	next	pass	
 core-03/mod-array-fills-from-int-literal.cp	run	canonical	pass	
 core-03/mod-array-fills-from-int-literal.cp	run	cpp	pass	
@@ -1763,7 +1763,7 @@ core-03/range-value-is-int-in-arithmetic.cp	run	canonical	pass
 core-03/range-value-is-int-in-arithmetic.cp	run	cpp	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	engine	pass	
 core-03/range-value-is-int-in-arithmetic.cp	run	interp	pass	
-core-03/ranged-return-const.cp	check	next	pass	
+core-03/ranged-return-const.cp	check	next	pass	E0902: 12 is out of range for `0..=9`
 core-03/ranged-return-stmt-traps.cp	check	next	pass	
 core-03/ranged-return-stmt-traps.cp	run	canonical	pass	
 core-03/ranged-return-stmt-traps.cp	run	cpp	pass	
@@ -1773,7 +1773,7 @@ core-03/ranged-return-traps.cp	check	next	pass
 core-03/ranged-return-traps.cp	run	canonical	pass	
 core-03/ranged-return-traps.cp	run	engine	pass	
 core-03/ranged-return-traps.cp	run	interp	pass	
-core-03/rb1-q30-const-range-store.cp	check	next	pass	
+core-03/rb1-q30-const-range-store.cp	check	next	pass	E0902: 11 is out of range for `0..=10`
 core-03/rb1-q31-range-store-traps-checked.cp	check	next	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	canonical	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	engine	pass	
@@ -1824,7 +1824,7 @@ core-03/struct-niche.cp	run	canonical	pass
 core-03/struct-niche.cp	run	cpp	pass	
 core-03/struct-niche.cp	run	engine	pass	
 core-03/struct-niche.cp	run	interp	pass	
-core-03/structs-holding-each-other-is-an-error.cp	check	next	pass	
+core-03/structs-holding-each-other-is-an-error.cp	check	next	pass	E0322: a `A` would hold another `A` inline, so it has no size; keep the others in a list and hold an index
 core-03/tag-byte-enum.cp	check	next	pass	
 core-03/tag-byte-enum.cp	run	canonical	pass	
 core-03/tag-byte-enum.cp	run	cpp	pass	
@@ -3336,12 +3336,30 @@ core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass
 core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
 core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `$list` would be stored in `fs`, which outlives it; store a `.clone()`
-core-05/closure-b-move-cannot-take-a-param.cp	check	next	wrong-error	wanted E0603 on line 6, got: syntax: program:6:13: E0107: expected the end of the line, found `=>`
-core-05/closure-b-move-closure-cannot-write.cp	check	next	wrong-error	wanted E0609 on line 7, got: syntax: program:6:10: E0107: expected the end of the line, found `fn`
-core-05/closure-b-move-closure-has-no-clone.cp	check	next	wrong-error	wanted E0606 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
-core-05/closure-b-move-closures-in-a-list.cp	check	next	wrong-reject	syntax: program:8:26: E0103: expected `)` to close the argument list, found `=>`
-core-05/closure-b-move-copies-plain-var.cp	check	next	wrong-reject	syntax: program:6:23: E0107: expected the end of the line, found `=>`
-core-05/closure-b-move-returns-owned-capture.cp	check	next	wrong-reject	syntax: program:6:10: E0107: expected the end of the line, found a name
+core-05/closure-b-move-cannot-take-a-param.cp	check	next	pass	E0603: `keep` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+core-05/closure-b-move-closure-cannot-write.cp	check	next	pass	E0609: `c` belongs to this `move` closure, which only reads what it owns; keep changing state in a struct with a `mut` method (R05.10.15)
+core-05/closure-b-move-closure-has-no-clone.cp	check	next	pass	E0606: fn values implement no trait, so they have no `clone`: one with no heap captures copies as it is; make an owning one again where a second is needed (R05.
+core-05/closure-b-move-closures-in-a-list.cp	check	next	pass	
+core-05/closure-b-move-closures-in-a-list.cp	run	canonical	pass	
+core-05/closure-b-move-closures-in-a-list.cp	run	engine	pass	
+core-05/closure-b-move-closures-in-a-list.cp	run	interp	pass	
+core-05/closure-b-move-copies-plain-var.cp	check	next	pass	
+core-05/closure-b-move-copies-plain-var.cp	run	canonical	pass	
+core-05/closure-b-move-copies-plain-var.cp	run	engine	pass	
+core-05/closure-b-move-copies-plain-var.cp	run	interp	pass	
+core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	check	next	pass	
+core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	canonical	pass	
+core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	engine	pass	
+core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	interp	pass	
+core-05/closure-b-move-returns-owned-capture.cp	check	next	pass	
+core-05/closure-b-move-returns-owned-capture.cp	run	canonical	pass	
+core-05/closure-b-move-returns-owned-capture.cp	run	engine	pass	
+core-05/closure-b-move-returns-owned-capture.cp	run	interp	pass	
+core-05/closure-b-move-takes-a-top-level-binding.cp	check	next	pass	
+core-05/closure-b-move-takes-a-top-level-binding.cp	run	canonical	pass	
+core-05/closure-b-move-takes-a-top-level-binding.cp	run	engine	pass	
+core-05/closure-b-move-takes-a-top-level-binding.cp	run	interp	pass	
+core-05/closure-b-move-takes-its-capture.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/closure-b-mutual-recursion.cp	check	next	pass	
 core-05/closure-b-mutual-recursion.cp	run	canonical	pass	
 core-05/closure-b-mutual-recursion.cp	run	engine	pass	
@@ -3367,8 +3385,11 @@ core-05/closure-b-siblings-share-written-state.cp	check	next	pass
 core-05/closure-b-siblings-share-written-state.cp	run	canonical	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	engine	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	interp	pass	
-core-05/closure-b-two-closures-one-type.cp	check	next	wrong-reject	syntax: program:6:21: E0107: expected the end of the line, found a name
-core-05/closure-b-use-after-move-capture.cp	check	next	wrong-error	wanted E0608 on line 6, got: syntax: program:5:17: E0107: expected the end of the line, found `=>`
+core-05/closure-b-two-closures-one-type.cp	check	next	pass	
+core-05/closure-b-two-closures-one-type.cp	run	canonical	pass	
+core-05/closure-b-two-closures-one-type.cp	run	engine	pass	
+core-05/closure-b-two-closures-one-type.cp	run	interp	pass	
+core-05/closure-b-use-after-move-capture.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/closure-capture-blocks-push.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-capture-ends-then-push.cp	check	next	pass	
 core-05/closure-capture-ends-then-push.cp	run	canonical	pass	
@@ -3388,7 +3409,10 @@ core-05/closure-captures-locally.cp	run	interp	pass
 core-05/closure-capturing-a-parameter-not-returned.cp	check	next	pass	E0603: `size` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	E0602: `xs` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-05/closure-lends-captured-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-05/closure-moves-heap-local-at-last-use.cp	check	next	wrong-reject	syntax: program:7:10: E0107: expected the end of the line, found a name
+core-05/closure-moves-heap-local-at-last-use.cp	check	next	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	canonical	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	engine	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	interp	pass	
 core-05/closure-not-at-last-use-stays-lent.cp	check	next	pass	E0603: `f` would return a value that borrows `xs`, which is gone when it returns; return a `.clone()`
 core-05/closure-over-a-local-var-is-lent.cp	check	next	pass	E0603: `counter` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 core-05/closure-param-read-twice.cp	check	next	pass	
@@ -6166,7 +6190,7 @@ core-08/static-fn-explicit-args.cp	run	cpp	pass
 core-08/static-fn-explicit-args.cp	run	engine	pass	
 core-08/static-fn-explicit-args.cp	run	interp	pass	
 core-08/static-fn-struct-generic-from-lambda-body.cp	check	next	wrong-reject	check: program:6:29: E0203: `V` has no member `idx`
-core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:23:41: E0302: expected `T`, found `M.Fold`
+core-08/struct-arg-reaches-new-bound-args.cp	check	next	wrong-reject	check: program:27:1: E9999: `p`'s type `Tree<Int, Tuple2<<error>, <error>>>` holds an error no diagnostic explains
 core-08/struct-bound-assoc-type-reaches-methods.cp	check	next	wrong-reject	check: program:11:16: E0606: `a function` does not implement `Op`
 core-08/struct-bound-checked-where-built.cp	check	next	pass	E0606: `Str` does not implement `Tg`
 core-08/struct-bound-checked-where-written.cp	check	next	pass	E0606: `Str` does not implement `Tg`
@@ -9178,7 +9202,7 @@ next/a_own_05_move_in_branch_then_use.cp	check	next	pass
 next/a_own_06_move_in_loop.cp	check	next	wrong-error	wanted E0608 on line 8, got: own: program:7:5: E0608: `a` is moved inside a loop, so the next turn would use it after the move
 next/a_own_07_mut_arg_and_captured_write.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7113_0_0` and lent to it for writing in the same call
 next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	
-next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
+next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	
 next/a_own_11_push_while_walked.cp	check	next	pass	
 next/a_own_12_push_while_walked_via_closure.cp	check	next	pass	
@@ -11403,7 +11427,7 @@ next/t19_recursive_gen.cp	run	canonical	pass
 next/t19_recursive_gen.cp	run	cpp	pass	
 next/t19_recursive_gen.cp	run	engine	pass	
 next/t19_recursive_gen.cp	run	interp	pass	
-next/t20_walk_and_push.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:6:1: E0602: `log` is lent to `each` for the whole loop, and the loop body writes it
+next/t20_walk_and_push.cp	check	next	pass	E0602: `log` is lent to the loop this is in; it can't change while the loop walks it
 next/t21_through_fn_value.cp	check	next	pass	
 next/t22_reads_ok.cp	check	next	pass	
 next/t22_reads_ok.cp	run	canonical	pass	
@@ -11937,7 +11961,7 @@ std-bag/sum-needs-element-zero.cp	check	next	pass
 std-beats/beats-assign-div-mod-match-brute.cp	check	next	wrong-reject	own: program:17:9: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-beats/beats-bodies-examples.cp	check	next	wrong-reject	own: program:8:21: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-beats/beats-op-sets-match-brute.cp	check	next	wrong-reject	own: program:25:26: E0608: `a` was moved into another binding; use `.clone()` there to keep both
-std-beats/beats-second-extremes-start-midway.cp	check	next	wrong-reject	own: program:25:25: E0608: `a` was moved into another binding; use `.clone()` there to keep both
+std-beats/beats-second-extremes-start-midway.cp	check	next	wrong-reject	own: program:25:25: E0608: `a` is used here after it was moved
 std-beats/historic-beats-matches-brute.cp	check	next	wrong-reject	own: program:12:31: E0608: `b51` was moved into another binding; use `.clone()` there to keep both
 std-beats/historic-beats-to-array-matches-brute.cp	check	next	wrong-reject	own: program:23:34: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-beats/queries-read-without-pushing.cp	check	next	wrong-reject	own: program:23:36: E0608: `a` was moved into another binding; use `.clone()` there to keep both
@@ -13912,7 +13936,7 @@ std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	canonical	pass
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	cpp	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass	
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
-std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: program:7:1: E0603: a value that borrows `u` is stored in `t`, which outlives `u`
+std-lazy/lazy-treap-splice-back-empty.cp	check	next	wrong-reject	own: std.lazy:462:9: E0603: `new` would return `apply`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-lazy/lazytreap-bodies.cp	check	next	wrong-reject	own: program:8:24: E0608: `t` was moved into another binding; use `.clone()` there to keep both
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	check	next	wrong-reject	own: program:28:13: E0608: `a` was moved into another binding; use `.clone()` there to keep both
 std-lazy/rope-matches-brute.cp	check	next	wrong-reject	own: program:7:15: E0608: `a0` was moved into another binding; use `.clone()` there to keep both
@@ -15175,7 +15199,7 @@ std-persistent/versions-fresh-per-test-case.cp	run	canonical	pass
 std-persistent/versions-fresh-per-test-case.cp	run	cpp	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	engine	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	interp	pass	
-std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: program:7:41: E0608: `z` was moved into another binding; use `.clone()` there to keep both
+std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: program:7:41: E0608: `z` is used here after it was moved
 std-poly/advanced-free-fns-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	

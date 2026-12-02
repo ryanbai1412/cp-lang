@@ -627,6 +627,13 @@ impl Arg {
 }
 
 impl FnDecl {
+    /// `move fn f()`: a nested fn that owns what it captures (R05.10.15).
+    pub fn is_move(&self) -> bool {
+        own_tokens(&self.0)
+            .take_while(|t| t.kind() != TokenKind::Fn)
+            .any(|t| is_word(&t, Contextual::Move))
+    }
+
     pub fn op_name(&self) -> Option<OpFnName> {
         child(&self.0)
     }
@@ -2069,6 +2076,13 @@ impl ParamList {
 }
 
 impl LambdaExpr {
+    /// `move x => ..`: the closure owns what it captures (R05.10.15).
+    pub fn is_move(&self) -> bool {
+        own_tokens(&self.0)
+            .next()
+            .is_some_and(|t| is_word(&t, Contextual::Move))
+    }
+
     pub fn params(&self) -> Option<ParamList> {
         child(&self.0)
     }

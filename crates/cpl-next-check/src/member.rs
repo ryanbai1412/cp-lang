@@ -185,11 +185,9 @@ impl<'a> Infer<'a> {
             Some(format!("keep one `use` of `{n}`, or call it by its module")),
         );
     }
-    /// `x.f(a)` where `f` is a fn without `self` in scope: the call it means is `f(x, a)`
-    /// (R06.1.2).
     /// The one trait that declares `name` and extends a trait `rt` has while `rt` lacks it, as
     /// `Ordered` extends `Domain` with `.next` (R04.2.31): naming it says what to bound or impl.
-    fn lacked_trait_help(&self, rt: &Ty, name: Called<'_>) -> Option<String> {
+    pub(super) fn lacked_trait_help(&self, rt: &Ty, name: Called<'_>) -> Option<String> {
         let sym = name.sym?;
         let extends = |a: TraitId, b: TraitId| {
             let mut todo = vec![a];
@@ -252,31 +250,10 @@ impl<'a> Infer<'a> {
                 && (fd.self_ty.as_ref()).is_some_and(|st| self.coercion(rt, st).is_some())
         })
     }
-    fn free_fn_help(
-        &self,
-        base: Span,
-        name: Called<'_>,
-        call: Option<&[CallArg]>,
-    ) -> Option<String> {
-        let args = call?;
-        let Some(decls::Named::Fn(f)) = self.named(self.b.module, name.text) else {
-            return None;
-        };
-        if self.items.f(f).self_ty.is_some() {
-            return None;
-        }
-        let mut written = vec![self.text(base).to_string()];
-        written.extend(args.iter().map(|a| self.text(a.at).to_string()));
-        let m = &name.text;
-        Some(format!(
-            "`{m}` is a free fn, not a method: `{m}({})`",
-            written.join(", ")
-        ))
-    }
     /// `a.pow(e)` where `pow` is the fn of an `@operator` trait whose `@aka` names it: the
     /// operator is its one spelling, so the name is E0203 with the operator as the fix
     /// (R12.13.2, R01.11.1).
-    fn operator_by_name(
+    pub(super) fn operator_by_name(
         &self,
         found: &decls::Member,
         base: Span,
@@ -305,37 +282,6 @@ impl<'a> Infer<'a> {
         let text = format!("`{}` is what `{op}` calls: write the operator", name.text);
         let msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
         Some((msg, format!("write `{fix}`")))
-    }
-    /// `x.m(..)` where a fn the receiver has declares `@aka(m)` or `@was(m)`: the call it means.
-    /// The name `@was` gives back is said in an E0503 (R06.4.11).
-    fn renamed(
-        &self,
-        rt: &Ty,
-        base: Span,
-        name: Called<'_>,
-        call: Option<&[CallArg]>,
-    ) -> Option<(Option<String>, String)> {
-        let m = &name.text;
-        let f = (self.syms.get(m))
-            .map_or_else(Vec::new, |s| self.methods.renamed_from(s))
-            .into_iter()
-            .find_map(|id| {
-                let f = self.items.f(id);
-                (self.member_named(rt, self.syms.get(&f.name)).is_some()
-                    || decls::self_fits(self.items, id, rt))
-                .then_some(f)
-            })?;
-        let now = &f.name;
-        // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`.
-        let mut written = self.text(Span::new(base.start, name.span.start)).to_owned() + now;
-        if let Some(args) = call {
-            let args: Vec<&str> = args.iter().map(|a| self.text(a.at)).collect();
-            written = format!("{written}({})", args.join(", "));
-        }
-        match f.was.iter().any(|w| w == m) {
-            true => Some((Some(now.clone()), format!("write `{written}`"))),
-            false => Some((None, format!("`{m}` is spelled `{now}`: `{written}`"))),
-        }
     }
     /// A fn this module declares with a `self` of the receiver's own type is never called when
     /// the type has a member of its name: the member is found first (R08.1.4).
@@ -1484,43 +1430,7 @@ impl<'a> Infer<'a> {
                 if self.array_member(&rt, &name) {
                     return self.member_on(recv, name, call, span, want, written_targs);
                 }
-                if let Some((was, help)) = self.renamed(&rt, recv.span, name, call) {
-                    let (code, text) = match was {
-                        Some(now) => (
-                            cpl_diag::codes::REMOVED_SYNTAX,
-                            cpl_diag::msgs::check::REMOVED_SYNTAX_IS_GONE_IN_0
-                                .say(&[&name.text, &now]),
-                        ),
-                        None => (
-                            cpl_diag::codes::UNKNOWN_FIELD,
-                            format!("`{}` has no member `{}`", self.show(&rt), name.text),
-                        ),
-                    };
-                    self.err_help(span, Msg::verdict(code, text), Some(help));
-                    return TExpr {
-                        kind: TK::Error,
-                        ty: Ty::Error,
-                        span,
-                    };
-                }
-                if self.mentions_error(&rt) {
-                    return Self::error_node(span);
-                }
-                let help = (self.free_fn_help(recv.span, name, call))
-                    .or_else(|| self.lacked_trait_help(&rt, name));
-                self.err_help(
-                    span,
-                    Msg::verdict(
-                        cpl_diag::codes::UNKNOWN_FIELD,
-                        format!("`{}` has no member `{}`", self.show(&rt), name.text),
-                    ),
-                    help,
-                );
-                TExpr {
-                    kind: TK::Error,
-                    ty: Ty::Error,
-                    span,
-                }
+                self.no_member(recv.span, &rt, name, call, span)
             }
         }
     }

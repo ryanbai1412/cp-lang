@@ -916,8 +916,9 @@ impl Lw<'_> {
                 // of it set by now (R06.1.7).
                 _ if self.group_free.contains_key(id) => {
                     let vars = self.group_free[id].clone();
-                    let caps = self.captured(vars.iter());
-                    mk(EK::MakeClosure(Self::capture_args(caps)))
+                    let moving = self.infos.get(id).is_some_and(|i| i.moving);
+                    let caps = self.captured(vars.iter(), moving);
+                    mk(EK::MakeClosure(self.capture_args(caps, moving)))
                 }
                 _ => {
                     (self.errors).push(Unbuilt::LambdaNamesOuter.into());
@@ -1632,6 +1633,7 @@ impl Lw<'_> {
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
         let info = &self.infos[&id];
+        let moving = info.moving;
         let mut used = BTreeSet::new();
         let mut bound: BTreeSet<VarRef> = BTreeSet::new();
         free_vars(body, self.in_main, &mut used, &mut bound);
@@ -1666,6 +1668,7 @@ impl Lw<'_> {
         let caps = self.captured(
             used.iter()
                 .filter(|v| !bound.contains(v) && !param_refs.contains(v)),
+            moving,
         );
         // The lambda's body is lowered with its own local table: captures first, then parameters.
         let outer_locals = std::mem::take(&mut self.locals);
@@ -1786,7 +1789,7 @@ impl Lw<'_> {
             declared: Vec::new(),
             fast: None,
         });
-        Self::capture_args(caps)
+        self.capture_args(caps, moving)
     }
 }
 

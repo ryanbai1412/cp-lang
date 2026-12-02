@@ -1,0 +1,124 @@
+//! A member the receiver's type does not have: what the name likely meant (R08.1.4).
+use super::call::CallArg;
+use super::member::Called;
+use super::*;
+
+impl<'a> Infer<'a> {
+    /// `x.m` where `x`'s type has no member `m`: the error, with the fix the name points to.
+    pub(super) fn no_member(
+        &mut self,
+        base: Span,
+        rt: &Ty,
+        name: Called,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> TExpr {
+        if let Some((was, help)) = self.renamed(rt, base, name, call) {
+            let (code, text) = match was {
+                Some(now) => (
+                    cpl_diag::codes::REMOVED_SYNTAX,
+                    cpl_diag::msgs::check::REMOVED_SYNTAX_IS_GONE_IN_0.say(&[&name.text, &now]),
+                ),
+                None => (
+                    cpl_diag::codes::UNKNOWN_FIELD,
+                    format!("`{}` has no member `{}`", self.show(rt), name.text),
+                ),
+            };
+            self.err_help(span, Msg::verdict(code, text), Some(help));
+            return TExpr {
+                kind: TK::Error,
+                ty: Ty::Error,
+                span,
+            };
+        }
+        if self.mentions_error(rt) {
+            return Self::error_node(span);
+        }
+        // A fn value implements no trait (R05.10.16): `f.clone()` names a trait method it lacks.
+        let traits = name.sym.map(|n| self.methods.traits_declaring(n));
+        if matches!(self.shallow(rt), Ty::Clo(_) | Ty::Fn(..))
+            && traits.is_some_and(|t| !t.is_empty())
+        {
+            let text = format!(
+                "fn values implement no trait, so they have no `{}`: one with no heap captures \
+                 copies as it is; make an owning one again where a second is needed (R05.10.16)",
+                name.text
+            );
+            self.err_help(
+                span,
+                Msg::verdict(cpl_diag::codes::MISSING_IMPL, text),
+                None,
+            );
+            return Self::error_node(span);
+        }
+        let help =
+            (self.free_fn_help(base, name, call)).or_else(|| self.lacked_trait_help(rt, name));
+        self.err_help(
+            span,
+            Msg::verdict(
+                cpl_diag::codes::UNKNOWN_FIELD,
+                format!("`{}` has no member `{}`", self.show(rt), name.text),
+            ),
+            help,
+        );
+        TExpr {
+            kind: TK::Error,
+            ty: Ty::Error,
+            span,
+        }
+    }
+    /// `x.f(a)` where `f` is a fn without `self` in scope: the call it means is `f(x, a)`
+    /// (R06.1.2).
+    pub(super) fn free_fn_help(
+        &self,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+    ) -> Option<String> {
+        let args = call?;
+        let Some(decls::Named::Fn(f)) = self.named(self.b.module, name.text) else {
+            return None;
+        };
+        if self.items.f(f).self_ty.is_some() {
+            return None;
+        }
+        let mut written = vec![self.text(base).to_string()];
+        written.extend(args.iter().map(|a| self.text(a.at).to_string()));
+        let m = &name.text;
+        Some(format!(
+            "`{m}` is a free fn, not a method: `{m}({})`",
+            written.join(", ")
+        ))
+    }
+    /// `x.m(..)` where a fn the receiver has declares `@aka(m)` or `@was(m)`: the call it means.
+    /// The name `@was` gives back is said in an E0503 (R06.4.11).
+    fn renamed(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+    ) -> Option<(Option<String>, String)> {
+        let m = &name.text;
+        let f = (self.syms.get(m))
+            .map_or_else(Vec::new, |s| self.methods.renamed_from(s))
+            .into_iter()
+            .find_map(|id| {
+                let f = self.items.f(id);
+                (self.member_named(rt, self.syms.get(&f.name)).is_some()
+                    || decls::self_fits(self.items, id, rt))
+                .then_some(f)
+            })?;
+        let now = &f.name;
+        // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`.
+        let mut written = self.text(Span::new(base.start, name.span.start)).to_owned() + now;
+        if let Some(args) = call {
+            let args: Vec<&str> = args.iter().map(|a| self.text(a.at)).collect();
+            written = format!("{written}({})", args.join(", "));
+        }
+        match f.was.iter().any(|w| w == m) {
+            true => Some((Some(now.clone()), format!("write `{written}`"))),
+            false => Some((None, format!("`{m}` is spelled `{now}`: `{written}`"))),
+        }
+    }
+}

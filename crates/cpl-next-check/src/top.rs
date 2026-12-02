@@ -185,3 +185,27 @@ pub(super) fn konst(e: &next::Expr) -> String {
         .collect();
     words.join(" ")
 }
+
+/// The syntax of each of the program's top-level items `main`, in order.
+pub(super) fn statements(
+    bodies: &dyn views::Bodies,
+    items: &[ItemId],
+) -> Vec<(ItemId, next::Item)> {
+    (items.iter())
+        .filter_map(|id| Some((id.clone(), bodies.item(id)?)))
+        .collect()
+}
+
+/// The name of the `const` item `item` is, when `e` is its value.
+pub(super) fn const_name(item: &next::Item, e: &next::Expr) -> Option<String> {
+    let Some(next::Decl::Const(c)) = item.decl() else {
+        return None;
+    };
+    let value = c.value()?;
+    (value.syntax().span() == e.syntax().span()).then_some(c.name()?.text().to_string())
+}
+
+/// Whether `e` holds a `yield` of its own.
+pub(super) fn yields_in(e: &next::Expr) -> bool {
+    (e.syntax().descendants()).any(|n| next::YieldStmt::cast(n).is_some())
+}

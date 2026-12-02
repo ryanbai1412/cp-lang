@@ -100,6 +100,7 @@ impl Infer<'_> {
             group: Vec::new(),
             yields: Some(elem.clone()),
             written: Vec::new(),
+            moving: false,
         });
         let lambda = TExpr {
             kind: TK::Lambda {
@@ -153,6 +154,7 @@ impl Infer<'_> {
             group: Vec::new(),
             yields: None,
             written: Vec::new(),
+            moving: false,
         });
         self.b.scopes.push(HashMap::new());
         let mut ids = Vec::new();

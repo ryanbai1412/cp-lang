@@ -106,6 +106,7 @@ impl Infer<'_> {
             group: Vec::new(),
             yields: None,
             written: Vec::new(),
+            moving: false,
         });
         for id in [body_id, wrap_id] {
             if let Some(l) = self.lambdas.get_mut(&id) {

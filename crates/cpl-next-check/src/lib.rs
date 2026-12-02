@@ -56,8 +56,10 @@ mod list;
 mod loops;
 mod member;
 mod memo;
+mod missing;
 mod name;
 mod nest;
+mod nested;
 use nest::Vars;
 mod multitest;
 mod oblige;
@@ -437,6 +439,8 @@ pub struct LambdaInfo {
     /// A nested `fn` with a jagged parameter: each parameter's name, and its written range when
     /// jagged; empty otherwise.
     pub written: Vec<(String, Option<next::Type>)>,
+    /// A `move` closure: it holds its own copy of each capture, moved in (R05.10.15).
+    pub moving: bool,
 }
 /// A range with run-time ends: the variables that hold them, each inclusive; `None` is an open end.
 #[derive(Clone)]
@@ -737,6 +741,10 @@ struct Body {
     /// The name a `let` binds the lambda being checked to; and the lambdas whose bodies see
     /// their own name, with the scope their parameters live in.
     recur: Option<String>,
+    /// Whether the lambda about to be made is a `move` one (R05.10.15).
+    moving: bool,
+    /// In a `move` closure: the first variable it binds; those before it are what it owns.
+    move_floor: Option<VarRef>,
     selves: Vec<(String, LambdaId, usize)>,
     /// The nested `fn`s of the blocks being checked, by the offset of their statement; and the
     /// one whose lambda is being made.
@@ -868,6 +876,8 @@ impl Body {
             indexed_again: None,
             kept: None,
             recur: None,
+            moving: false,
+            move_floor: None,
             selves: Vec::new(),
             group: Vec::new(),
             ahead: Vec::new(),
@@ -1212,7 +1222,7 @@ impl<'a> Checker<'a> {
         let mut cases: Option<(Option<TExpr>, Vec<TStmt>)> = None;
         // A `const` with a scalar value, and a domain whose ends have values, hoist; one read at
         // run time runs where it is written (R11.1.1).
-        let main = statements(cx.bodies, &top);
+        let main = top::statements(cx.bodies, &top);
         let lifted: Vec<Option<Option<Scalar>>> = (main.iter())
             .map(|(off, s)| {
                 cx.b.item = off.clone();
@@ -1350,7 +1360,7 @@ impl<'a> Checker<'a> {
             cx.b.item = at.item.clone();
             main_out.push(TStmt::Item(at.item.clone()));
             let span = cx.at(&e);
-            let name = const_name(&item, &e);
+            let name = top::const_name(&item, &e);
             let var = cx.let_name(name.as_deref().unwrap_or(HELD), &e, span, &mut main_out);
             if let (None, VarRef::Global(g)) = (&name, var) {
                 cx.globals[g].temp = true;
@@ -1800,7 +1810,7 @@ impl<'a> Infer<'a> {
             // A generator's one expression is the sequence it yields, or, when it yields itself
             // (`= match k: 0: yield 1 ...`), its body (R07.2.10).
             Some(next::FnBody::Expr(e)) if matches!(f.region, Some((false, _))) => {
-                if yields_in(e) {
+                if top::yields_in(e) {
                     self.tail_block(&[], Some(e), Some(&ret))
                 } else {
                     let span = self.at(e);
@@ -1896,24 +1906,8 @@ impl<'a> Infer<'a> {
     }
 }
 
-/// The syntax of each of the program's top-level items `main`, in order.
-fn statements(bodies: &dyn views::Bodies, items: &[ItemId]) -> Vec<(ItemId, next::Item)> {
-    (items.iter())
-        .filter_map(|id| Some((id.clone(), bodies.item(id)?)))
-        .collect()
-}
-
 /// The name of a value `Checker::value` binds that is no `const`'s: no program can write it.
 const HELD: &str = "$value";
-
-/// The name of the `const` item `item` is, when `e` is its value.
-fn const_name(item: &next::Item, e: &next::Expr) -> Option<String> {
-    let Some(next::Decl::Const(c)) = item.decl() else {
-        return None;
-    };
-    let value = c.value()?;
-    (value.syntax().span() == e.syntax().span()).then_some(c.name()?.text().to_string())
-}
 
 /// The one name pattern `p` binds when it is a bare name, as `x` in `let x = ..`.
 pub fn plain_name(p: &next::Pattern) -> Option<String> {
@@ -1925,23 +1919,6 @@ pub fn plain_name(p: &next::Pattern) -> Option<String> {
         return None;
     };
     Some(name.text().to_string())
-}
-
-/// Whether the `@!multitest` `m` reads a count of cases: `(until_eof)` does not. `None` for
-/// arguments it does not take.
-fn case_count(m: &next::Directive) -> Option<bool> {
-    let args: Vec<next::Arg> = m.args().map_or_else(Vec::new, |a| a.args().collect());
-    let until_eof = |a: &next::Arg| {
-        a.label().is_none()
-            && !a.is_mut()
-            && matches!(a.value(), Some(next::Expr::Name(n))
-                if n.ident().is_some_and(|t| t.text() == "until_eof"))
-    };
-    match &args[..] {
-        [] => Some(true),
-        [a] if until_eof(a) => Some(false),
-        [..] => None,
-    }
 }
 
 /// The names a body binds that no declaration gave. A name's id is its text's, as a
@@ -1994,7 +1971,19 @@ impl cpl_next_decls::sym::SymLookup for BodyNames<'_> {
     }
 }
 
-/// Whether `e` holds a `yield` of its own.
-fn yields_in(e: &next::Expr) -> bool {
-    (e.syntax().descendants()).any(|n| next::YieldStmt::cast(n).is_some())
+/// Whether the `@!multitest` `m` reads a count of cases: `(until_eof)` does not. `None` for
+/// arguments it does not take.
+fn case_count(m: &next::Directive) -> Option<bool> {
+    let args: Vec<next::Arg> = m.args().map_or_else(Vec::new, |a| a.args().collect());
+    let until_eof = |a: &next::Arg| {
+        a.label().is_none()
+            && !a.is_mut()
+            && matches!(a.value(), Some(next::Expr::Name(n))
+                if n.ident().is_some_and(|t| t.text() == "until_eof"))
+    };
+    match &args[..] {
+        [] => Some(true),
+        [a] if until_eof(a) => Some(false),
+        [..] => None,
+    }
 }

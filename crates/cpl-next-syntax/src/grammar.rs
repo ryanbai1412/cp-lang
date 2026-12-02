@@ -124,6 +124,8 @@ pub enum Contextual {
     Do,
     /// `yield from xs` yields each value of `xs`.
     From,
+    /// `move x => ..`: a closure that owns what it captures (R05.10.15).
+    Move,
 }
 
 /// Each contextual word and how it is spelled.
@@ -153,6 +155,7 @@ pub const CONTEXTUAL: &[(&str, Contextual)] = &[
     ("trusted", Contextual::Trusted),
     ("do", Contextual::Do),
     ("from", Contextual::From),
+    ("move", Contextual::Move),
     ("without", Contextual::Without),
     ("type_of", Contextual::TypeOf),
 ];
