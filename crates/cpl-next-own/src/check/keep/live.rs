@@ -1,0 +1,334 @@
+//! A lent value keeps its sources lent until its last use (R05.7.6). A write to a source is
+//! an error once the value borrowing it is used after the write; a walk keeps what it walks
+//! lent for its whole body (R05.9.1). A statement's reads come before its writes (R11).
+use super::{Keep, Src, Srcs};
+use crate::check::conflicts::{pl, uses_args, uses_in, uses_of, Pl, Use};
+use crate::check::{moves_whole, root, Var};
+use crate::shape::Shape;
+use cpl_diag::codes;
+use cpl_next_base::msg::Msg;
+use cpl_next_ir::ir::{Arg, Expr, Place, Stmt};
+use cpl_next_ty::ty::Ty;
+use std::collections::BTreeMap;
+
+/// A write to a source of a lent value, waiting for the value's next use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Wrote {
+    site: u32,
+    src: Var,
+}
+
+/// What one path through a body knows at a point: what each value borrows, the writes its
+/// borrowed values have not been used since, and whether the path has returned.
+#[derive(Clone, Default)]
+pub(super) struct Flow {
+    pub(super) from: BTreeMap<Var, Srcs>,
+    pub(super) pending: BTreeMap<Var, Vec<Wrote>>,
+    pub(super) gone: bool,
+}
+
+impl Flow {
+    /// Where two paths meet: a returned path brings nothing.
+    pub(super) fn join(self, o: Flow) -> Flow {
+        if self.gone {
+            return o;
+        }
+        if o.gone {
+            return self;
+        }
+        let mut f = self;
+        for (v, s) in o.from {
+            f.from.entry(v).or_default().extend(s);
+        }
+        for (v, w) in o.pending {
+            let p = f.pending.entry(v).or_default();
+            p.extend(w);
+            p.sort();
+            p.dedup();
+        }
+        f
+    }
+}
+
+/// How often each variable is named or bound in `ss`.
+pub(super) fn occurrences(b: &crate::check::Bodies, ss: &[&Vec<Stmt<Ty>>]) -> BTreeMap<Var, usize> {
+    fn binds(ss: &[Stmt<Ty>], out: &mut BTreeMap<Var, usize>) {
+        for s in ss {
+            match s {
+                Stmt::Let(l, _) => *out.entry(Var::Local(*l)).or_default() += 1,
+                Stmt::If(_, a, b) => {
+                    binds(a, out);
+                    binds(b, out);
+                }
+                Stmt::Switch(_, arms) => arms.iter().for_each(|a| binds(a, out)),
+                Stmt::Loop(a, b, _) => {
+                    binds(a, out);
+                    binds(b, out);
+                }
+                Stmt::Region { var, body, .. } => {
+                    *out.entry(Var::Local(*var)).or_default() += 1;
+                    binds(body, out);
+                }
+                Stmt::Assign(..)
+                | Stmt::Expr(_)
+                | Stmt::Break
+                | Stmt::Continue
+                | Stmt::Return(_)
+                | Stmt::Check { .. }
+                | Stmt::Yield(_)
+                | Stmt::LendOut(_)
+                | Stmt::Drop(_)
+                | Stmt::Event(_)
+                | Stmt::Fact(_) => {}
+            }
+        }
+    }
+    let mut out = BTreeMap::new();
+    for s in ss {
+        binds(s, &mut out);
+        let mut uses = Vec::new();
+        uses_in(s, &mut uses);
+        for u in uses {
+            if let Use::Read(p) | Use::Write(p) = u {
+                if let Some(v) = root(b, p) {
+                    *out.entry(v).or_default() += 1;
+                }
+            }
+        }
+    }
+    out
+}
+
+fn src_var(s: &Src) -> Option<Var> {
+    match s {
+        Src::Local(l) | Src::Caller(l) => Some(Var::Local(*l)),
+        Src::Global(g) => Some(Var::Global(*g)),
+        Src::Temp | Src::Static => None,
+    }
+}
+
+fn hit(s: &Src, v: Var) -> bool {
+    src_var(s) == Some(v)
+}
+
+impl Keep<'_> {
+    pub(super) fn flow(&mut self) -> Flow {
+        Flow {
+            from: std::mem::take(&mut self.from),
+            pending: std::mem::take(&mut self.pending),
+            gone: self.gone,
+        }
+    }
+    pub(super) fn set_flow(&mut self, f: Flow) {
+        self.from = f.from;
+        self.pending = f.pending;
+        self.gone = f.gone;
+    }
+    /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
+    pub(super) fn live(&mut self, s: &Stmt<Ty>) {
+        let mut uses = Vec::new();
+        let site = match s {
+            Stmt::Assign(p, e) => {
+                uses_of(e, &mut uses);
+                let whole = matches!(p, Place::Local(_) | Place::Global(_));
+                self.live_uses(&uses, e.site);
+                self.moved_out(e, e.site);
+                if let Some(v) = root(self.b, p) {
+                    if !whole {
+                        self.used(v);
+                    }
+                    let at = pl(self.b, p).unwrap_or(Pl::whole(v));
+                    self.wrote(at, e.site);
+                    if whole {
+                        self.viewed(v, e, &uses);
+                    }
+                }
+                return;
+            }
+            Stmt::Let(l, e) if !self.temp(*l) => {
+                uses_of(e, &mut uses);
+                self.live_uses(&uses, e.site);
+                self.moved_out(e, e.site);
+                self.viewed(Var::Local(*l), e, &uses);
+                return;
+            }
+            Stmt::Let(_, e)
+            | Stmt::Return(Some(e))
+            | Stmt::Yield(e)
+            | Stmt::Expr(e)
+            | Stmt::Fact(e) => {
+                uses_in(std::slice::from_ref(s), &mut uses);
+                e.site
+            }
+            Stmt::If(c, ..) | Stmt::Switch(c, _) | Stmt::Check { cond: c, .. } => {
+                uses_of(c, &mut uses);
+                c.site
+            }
+            Stmt::Region {
+                target, args, site, ..
+            } => {
+                // Walking a generator value uses it.
+                if let cpl_next_ir::ir::Target::Value(g) = target {
+                    uses_of(g, &mut uses);
+                }
+                uses_args(args, &mut uses);
+                *site
+            }
+            Stmt::LendOut(p) => {
+                uses.push(Use::Read(p));
+                0
+            }
+            Stmt::Loop(..)
+            | Stmt::Return(None)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::Drop(_)
+            | Stmt::Event(_) => return,
+        };
+        self.live_uses(&uses, site);
+    }
+    fn live_uses(&mut self, uses: &[Use], site: u32) {
+        for u in uses {
+            if let Use::Read(p) | Use::Write(p) = u {
+                if let Some(v) = root(self.b, p) {
+                    self.used(v);
+                }
+            }
+        }
+        for u in uses {
+            match u {
+                Use::Write(p) => {
+                    if let Some(at) = pl(self.b, p) {
+                        self.wrote(at, site);
+                    }
+                }
+                Use::Call(t) => self.call_writes(Some(t), None, site),
+                Use::CallValue(g) => self.call_writes(None, Some(g), site),
+                Use::Read(_) => {}
+            }
+        }
+    }
+    fn call_writes(
+        &mut self,
+        t: Option<&cpl_next_ir::ir::Target<Ty>>,
+        g: Option<&Expr<Ty>>,
+        site: u32,
+    ) {
+        for v in crate::check::conflicts::call_writes(self.b, self.at, t, g) {
+            self.wrote(Pl::whole(v), site);
+        }
+    }
+    /// A value moved out of a whole variable that owns it ends what borrows it (R05.7.6).
+    pub(super) fn moved_out(&mut self, e: &Expr<Ty>, site: u32) {
+        if self.b.plain(&e.ty) {
+            return;
+        }
+        if let Some(v) = moves_whole(self.b, e).filter(|v| !self.from.contains_key(v)) {
+            self.wrote(Pl::whole(v), site);
+        }
+    }
+    /// The places a value borrowing `srcs` views, from the places its making names: a field
+    /// of a source is apart from the source's other fields (R05.8.1).
+    fn views_of(&self, srcs: &Srcs, named: &[&Place<Ty>]) -> Vec<Pl> {
+        let pls: Vec<Pl> = named.iter().filter_map(|p| pl(self.b, p)).collect();
+        let mut out = Vec::new();
+        for v in srcs.iter().filter_map(src_var) {
+            let direct: Vec<Pl> = pls.iter().filter(|q| q.var == v).cloned().collect();
+            let through: Vec<Pl> = (pls.iter())
+                .filter_map(|q| self.views.get(&q.var))
+                .flatten()
+                .filter(|q| q.var == v)
+                .cloned()
+                .collect();
+            if direct.is_empty() && through.is_empty() {
+                out.push(Pl::whole(v));
+            } else {
+                out.extend(direct.into_iter().chain(through));
+            }
+        }
+        out
+    }
+    fn viewed(&mut self, h: Var, e: &Expr<Ty>, uses: &[Use]) {
+        self.pending.remove(&h);
+        let srcs = self.value(e);
+        if srcs.is_empty() {
+            self.views.remove(&h);
+            return;
+        }
+        let named: Vec<&Place<Ty>> = (uses.iter())
+            .filter_map(|u| match u {
+                Use::Read(p) | Use::Write(p) => Some(*p),
+                Use::Call(_) | Use::CallValue(_) => None,
+            })
+            .collect();
+        let v = self.views_of(&srcs, &named);
+        self.views.insert(h, v);
+    }
+    /// The variables named only within `ss`: a loop body's own, which no turn passes on.
+    pub(super) fn scoped(&self, ss: &[&Vec<Stmt<Ty>>]) -> Vec<Var> {
+        (occurrences(self.b, ss).into_iter())
+            .filter(|(v, n)| self.seen.get(v) == Some(n))
+            .map(|(v, _)| v)
+            .collect()
+    }
+    /// The places a walk with arguments `args` keeps lent for its body.
+    pub(super) fn walked(&self, srcs: &Srcs, args: &[Arg<Ty>]) -> Vec<Pl> {
+        let mut named = Vec::new();
+        for a in args {
+            match a {
+                Arg::View(p) | Arg::Lend(p) => named.push(p),
+                Arg::Value(x) => named.extend(crate::check::named(x)),
+            }
+        }
+        self.views_of(srcs, &named)
+    }
+    /// A use of `h`: every write to its sources since it was set was too early.
+    fn used(&mut self, h: Var) {
+        let Some(w) = self.pending.remove(&h).and_then(|w| w.first().copied()) else {
+            return;
+        };
+        let m = format!(
+            "{} is written here, but {} borrows it and is used after; use {} first or write a `.clone()`",
+            self.name(w.src),
+            self.name(h),
+            self.name(h)
+        );
+        self.lent_err(w.site, m);
+    }
+    /// A write to `v`: wrong inside a walk of it, and pending for every value borrowing it.
+    fn wrote(&mut self, at: Pl, site: u32) {
+        let v = at.var;
+        if self.walks.iter().any(|w| w.iter().any(|q| q.overlaps(&at))) {
+            let m = format!(
+                "{} is lent to the loop this is in; it can't change while the loop walks it",
+                self.name(v)
+            );
+            self.lent_err(site, m);
+            return;
+        }
+        let holders: Vec<Var> = (self.from.iter())
+            // A temporary lives within its statement, whose order R11 fixes.
+            .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
+            // A closure uses its captures in place at each call, so it holds no lend (R06.2).
+            .filter(|(h, _)| !matches!(h, Var::Local(l) if matches!(self.f.locals.get(*l), Some(Ty::Fn(..) | Ty::Clo(_)))))
+            .filter(|(h, s)| **h != v && s.iter().any(|s| hit(s, v)))
+            .filter(|(h, _)| self.views.get(h).is_none_or(|w| w.iter().any(|q| q.overlaps(&at))))
+            .map(|(h, _)| *h)
+            .collect();
+        for h in holders {
+            let p = self.pending.entry(h).or_default();
+            if !p.iter().any(|w| w.site == site && w.src == v) {
+                p.push(Wrote { site, src: v });
+            }
+        }
+    }
+    fn lent_err(&mut self, site: u32, m: String) {
+        let site = if site == 0 { self.near } else { site };
+        let m = Msg::verdict(codes::USED_WHILE_LENT, m);
+        let at = self.f.sites.get(site as usize).cloned();
+        let m = at.map_or(m.clone(), |at| Msg::at(at, m));
+        if !self.errors.contains(&m) {
+            self.errors.push(m);
+        }
+    }
+}
