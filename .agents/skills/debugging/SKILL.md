@@ -37,6 +37,7 @@ lists labels that exist. At most `--limit N` records (default 200).
 answer query NAME holds whose key item matches GLOB (`cpl-query/1`: `key` and `value`, each an
 `item` plus fields). An unknown NAME: `next` lists the queries that hold answers. A value its
 query does not show by parts yet is its `Debug` text under `debug`, cut at 4000 characters.
+`--deps` adds `read`: each query or input that answer read, in order (at most 100).
 
 **Which queries ran.** `--log query=trace` prints every computed query as a nested scope, and
 each answer read from the memo table as the same event with `hit=true`, so a scope lists all

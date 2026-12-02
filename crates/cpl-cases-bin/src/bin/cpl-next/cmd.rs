@@ -133,10 +133,10 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--limit N] [--text]";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE] [--diff] [--limit N] [--text] | query FILE NAME[@GLOB] [--deps] [--limit N] [--text]";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 19] = [
+const FLAGS: [&str; 20] = [
     "--log",
     "--log-limit",
     "--text",
@@ -155,5 +155,6 @@ const FLAGS: [&str; 19] = [
     "--std-hash",
     "--item",
     "--diff",
+    "--deps",
     "--limit",
 ];

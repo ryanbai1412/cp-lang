@@ -323,3 +323,18 @@ fn rows_show_every_held_answer_without_computing_one() {
     let looped = db.rows("loop").unwrap();
     assert!(looped.iter().all(|r| r.value.fields[0].0 == "error"));
 }
+
+#[test]
+fn rows_name_what_each_answer_read_in_order() {
+    let db = Db::default();
+    db.set::<Num>(1, 3).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(6));
+    let read = |name: &str| -> Vec<String> {
+        let row = db.rows(name).unwrap().remove(0);
+        (row.read.iter())
+            .map(|(q, k)| format!("{q}({})", k.text()))
+            .collect()
+    };
+    assert_eq!(read("twice"), ["total()"]);
+    assert_eq!(read("total"), ["Num(debug=1)", "Num(debug=2)"]);
+}

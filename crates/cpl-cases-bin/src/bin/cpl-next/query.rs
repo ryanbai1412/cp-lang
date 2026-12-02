@@ -1,6 +1,7 @@
-//! `cpl-next query FILE NAME[@GLOB] [--limit N] [--text]`: the answers query NAME holds once
-//! FILE is built, one `cpl-query/1` record per key whose item (or, for a key with none, whose
-//! text) matches GLOB, by key text (signals.md 4.4). A key's item is its path, its other parts
+//! `cpl-next query FILE NAME[@GLOB] [--deps] [--limit N] [--text]`: the answers query NAME holds
+//! once FILE is built, one `cpl-query/1` record per key whose item (or, for a key with none, whose
+//! text) matches GLOB, by key text (signals.md 4.4). `--deps` adds `read`: each query or input
+//! the answer read, in order, at most `READS` of them. A key's item is its path, its other parts
 //! fields; a value its query has not yet learnt to show by parts is its `Debug` text under
 //! `debug`, cut at `CUT` characters.
 use crate::log::{exit, glob, quote, val};
@@ -11,10 +12,11 @@ use cpl_next_base::show::Shown;
 
 const LIMIT: usize = 200;
 const CUT: usize = 4000;
+const READS: usize = 100;
 
 pub fn main(args: &[String]) {
     let usage = || -> ! {
-        eprintln!("usage: cpl-next query FILE NAME[@GLOB] [--limit N] [--text]");
+        eprintln!("usage: cpl-next query FILE NAME[@GLOB] [--deps] [--limit N] [--text]");
         exit(2)
     };
     let pos: Vec<&String> = (args.iter().enumerate())
@@ -25,6 +27,7 @@ pub fn main(args: &[String]) {
         usage()
     };
     let (name, keys) = spec.split_once('@').unwrap_or((spec, "*"));
+    let deps = args.iter().any(|a| a == "--deps");
     let session = crate::cmd::disk_session(args, path);
     let rows = session.query(path, name);
     let mut out = Out::new(args, limit);
@@ -48,12 +51,18 @@ pub fn main(args: &[String]) {
         }
         match out.json {
             true => println!(
-                "{{\"schema\":\"cpl-query/1\",\"query\":{},\"key\":{},\"value\":{}}}",
+                "{{\"schema\":\"cpl-query/1\",\"query\":{},\"key\":{},\"value\":{}{}}}",
                 quote(name),
                 json(&r.key),
-                json(&r.value)
+                json(&r.value),
+                if deps { reads(r) } else { String::new() }
             ),
-            false => println!("{name}({}) = {}", r.key.text(), cut(&r.value).text()),
+            false => {
+                println!("{name}({}) = {}", r.key.text(), cut(&r.value).text());
+                for (q, k) in r.read.iter().take(if deps { READS } else { 0 }) {
+                    println!("  reads {q}({})", k.text());
+                }
+            }
         }
     }
     let next = match (matched.len(), out.dropped()) {
@@ -72,6 +81,15 @@ pub fn main(args: &[String]) {
         ("held", rows.len().to_string()),
     ];
     out.end(&extra, &next);
+}
+
+/// `,"read":[{"query":Q,"key":K},..]`, and `"read_dropped":N` past `READS`.
+fn reads(r: &Row) -> String {
+    let each: Vec<String> = (r.read.iter().take(READS))
+        .map(|(q, k)| format!("{{\"query\":{},\"key\":{}}}", quote(q), json(k)))
+        .collect();
+    let dropped = r.read.len().saturating_sub(READS);
+    format!(",\"read\":[{}],\"read_dropped\":{dropped}", each.join(","))
 }
 
 /// A shown key or value as a JSON object: `item`, then its fields, long text cut.

@@ -61,9 +61,6 @@ pub trait Input: 'static {
     type Value: Clone + Eq + Send + Sync + 'static;
 }
 
-/// The revision a read answer last changed in; `u64::MAX` when it can no longer be read.
-type Dep = Arc<dyn Fn(&Db) -> u64 + Send + Sync>;
-
 #[derive(Clone)]
 struct Memo<V> {
     value: V,
@@ -389,19 +386,7 @@ impl Db {
         let mut st = self.lock();
         let value =
             (Self::table::<I::Key, I::Value>(&mut st, t)?.get(key)).map(|m| m.value.clone());
-        let k = key.clone();
-        let dep: Dep = Arc::new(move |db: &Db| {
-            let mut st = db.lock();
-            match Self::table::<I::Key, I::Value>(&mut st, TypeId::of::<InputMarker<I>>()) {
-                Ok(t) if t.contains_key(&k) => t.get(&k).map_or(u64::MAX, |m| m.changed),
-                Ok(_) => match Self::table::<I::Key, ()>(&mut st, TypeId::of::<RemovedMarker<I>>())
-                {
-                    Ok(gone) => gone.get(&k).map_or(0, |m| m.changed),
-                    Err(_) => u64::MAX,
-                },
-                Err(_) => u64::MAX,
-            }
-        });
+        let dep: Dep = Arc::new(dep::InputRead::<I>(key.clone()));
         if let Some(f) = st.frame() {
             f.push(dep);
         }
@@ -425,8 +410,7 @@ impl Db {
         if hit {
             trace::hit::<Q>(self, key);
         }
-        let k = key.clone();
-        let dep: Dep = Arc::new(move |db: &Db| db.fetch::<Q>(&k).1);
+        let dep: Dep = Arc::new(dep::QueryRead::<Q>(key.clone()));
         if let Some(f) = self.lock().frame() {
             f.push(dep);
         }
@@ -575,7 +559,7 @@ impl Db {
         st.stack().frames.push(Vec::new());
         st.stack().active.push(Active::new(t, key.clone()));
         drop(st);
-        let fresh = deps.iter().all(|d| d(self) <= verified);
+        let fresh = deps.iter().all(|d| d.changed(self) <= verified);
         let mut st = self.lock();
         st.pop();
         if fresh {
@@ -723,9 +707,11 @@ impl<T: PartialEq> PartialEq for Shared<T> {
 
 impl<T: PartialEq> Eq for Shared<T> {}
 
+mod dep;
 mod flight;
 mod rows;
 mod trace;
+use dep::Dep;
 pub use flight::Spawn;
 use flight::{Ask, Landing};
 pub use rows::Row;

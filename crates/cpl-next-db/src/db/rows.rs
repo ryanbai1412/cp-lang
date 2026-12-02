@@ -1,16 +1,17 @@
 //! Every settled answer a query holds, as an agent reads it (`cpl-next query`, signals.md 4.4).
 //! Showing reads only held answers, so it computes and records nothing.
-use super::{Answer, Db, DbNames, Memo, Query};
+use super::{Answer, Db, DbNames, Dep, Memo, Query};
 use cpl_next_base::log::Val;
 use cpl_next_base::show::{Names, Shown};
 use std::any::Any;
 use std::collections::HashMap;
 
-/// One held answer: its key and its value, as shown.
+/// One held answer: its key, its value, and each query or input it read in order, as shown.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Row {
     pub key: Shown,
     pub value: Shown,
+    pub read: Vec<(&'static str, Shown)>,
 }
 
 /// A table's answers, copied under the state lock and shown once it is released, since naming
@@ -21,19 +22,21 @@ type Copied = Box<dyn FnOnce(&dyn Names) -> Vec<Row>>;
 pub(super) type Rows = fn(&mut dyn Any) -> Copied;
 
 pub(super) fn rows_of<Q: Query>(t: &mut dyn Any) -> Copied {
-    let held: Vec<(Q::Key, Answer<Q>)> = (t.downcast_mut::<HashMap<Q::Key, Memo<Answer<Q>>>>())
+    type Held<Q> = (<Q as Query>::Key, Answer<Q>, Vec<Dep>);
+    let held: Vec<Held<Q>> = (t.downcast_mut::<HashMap<Q::Key, Memo<Answer<Q>>>>())
         .map(|m| {
             (m.iter())
                 .filter(|(_, m)| m.provisional.is_none())
-                .map(|(k, m)| (k.clone(), m.value.clone()))
+                .map(|(k, m)| (k.clone(), m.value.clone(), m.deps.clone()))
                 .collect()
         })
         .unwrap_or_default();
     Box::new(move |n| {
         (held.iter())
-            .map(|(k, v)| Row {
+            .map(|(k, v, deps)| Row {
                 key: Shown::of(k, n),
                 value: value::<Q>(v, n),
+                read: deps.iter().map(|d| d.named(n)).collect(),
             })
             .collect()
     })
