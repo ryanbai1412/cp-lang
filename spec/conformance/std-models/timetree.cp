@@ -23,7 +23,7 @@ for k in 0..n:
         if rng.int(0, 1) == 0: tt.add_interval(lo, hi, i)
         else: tt.add_range(lo..max(lo, hi), i)
         spans.push((lo, max(lo, hi)))
-    let want = [sorted([i for i in 0..spans.len if spans[i].0 <= t < spans[i].1]) for t in 0..q]
+    let want = [[i for i in 0..spans.len if spans[i].0 <= t < spans[i].1].sorted() for t in 0..q]
     var live: List<Int> = []
     var seen: List<List<Int>> = []
     var applied: List<Int> = []
@@ -34,7 +34,7 @@ for k in 0..n:
                 applied.push(id)
             Query(t) =>
                 if t != seen.len: bad = "op {k}: query {t} out of order"
-                seen.push(sorted(live))
+                seen.push(live.sorted())
             Undo =>
                 if live.len == 0: bad = "op {k}: undo with nothing applied"
                 else: live.pop()
@@ -46,7 +46,7 @@ for k in 0..n:
     let ran = tt.run(
         mark: () => stack.len,
         apply: e => stack.push(e),
-        answer: _ => sorted(stack),
+        answer: _ => stack.sorted(),
         undo: m =>
             while stack.len > m: stack.pop()
     )
@@ -56,7 +56,7 @@ for k in 0..n:
         by: i => spans[i],
         mark: () => stack.len,
         apply: e => stack.push(e),
-        answer: _ => sorted(stack),
+        answer: _ => stack.sorted(),
         undo: m =>
             while stack.len > m: stack.pop()
     )

@@ -26,6 +26,12 @@ impl Clone for TimeStep:
         Query(t) => TimeStep.Query(t)
         Undo => TimeStep.Undo
 
+impl Eq for TimeStep:
+    fn eq(a, b) = match a:
+        Apply(x) => (if let TimeStep.Apply(y) = b: x == y else: false)
+        Query(x) => (if let TimeStep.Query(y) = b: x == y else: false)
+        Undo => (if let TimeStep.Undo = b: true else: false)
+
 /// Offline segment tree over time `[0, q)` holding events of type `E` active on half-open
 /// ranges `[lo, hi)`.
 pub struct TimeTree<E: Clone>:
