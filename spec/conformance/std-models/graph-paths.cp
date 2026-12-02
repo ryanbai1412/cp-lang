@@ -63,7 +63,8 @@ for k in 0..n:
     let es: [E](u: V, v: V, w: Int) = [E] e => (u: V(eu[e.ord]), v: V(ev[e.ord]), w: ew[e.ord])
     let plain: [E](u: V, v: V) = [E] e => (u: V(eu[e.ord]), v: V(ev[e.ord]))
     let g = Graph.directed(es)
-    let rw = Graph.directed(plain).weighted(a => ew[a.e.ord])
+    let pg = Graph.directed(plain)
+    let rw = pg.weighted(a => ew[a.e.ord])
     let s = rng.int(0, 5)
     let s2 = rng.int(0, 5)
     let d0 = rng.int(0, 3)
@@ -133,7 +134,7 @@ for k in 0..n:
         if let q = runs[r]:
             let zero = r >= 3
             let w = if zero: relax(eu, ev, ew, [(s, 0), (s2, 0)], false, 6)! else: want!
-            let base = if zero: [(s, 0), (s2, 0)] else: src
+            let base = if zero: [(s, 0), (s2, 0)] else: src.clone()
             for v in V:
                 if q[v] != opt(w[v.ord]): bad = "op {k}: search {r} dist {v}"
                 elif let path = q.path(v):

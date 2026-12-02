@@ -1,7 +1,7 @@
 // expect: ok, output "YES"
-fn climb<V>(par: [V]?V, v: V) -> List<V>:
-    var out: List<V> = [v]
-    while let p = par[out[out.len - 1]]: out.push(p)
+fn climb<V: Clone>(par: [V]?V, v: V) -> List<V>:
+    var out: List<V> = [v.clone()]
+    while let p = par[out[out.len - 1]]: out.push(p.clone())
     out
 var ok = true
 for trial in 0..30:

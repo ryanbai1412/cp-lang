@@ -3324,8 +3324,8 @@ struct AcBuckets<A>:
     fn add(mut self, word: List<A>):
         var group: List<List<A>> = [word]
         while not pats.is_empty and pats.last!.len == group.len:
-            for w in pats.last!: group.push(w)
-            let _ = pats.pop()
+            var top = pats.pop()!
+            for w in top.drain(): group.push(w)
             let _ = acs.pop()
             let _ = hits.pop()
         let ac = AhoCorasick<A>(group)

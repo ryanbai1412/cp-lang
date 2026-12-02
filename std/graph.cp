@@ -1502,7 +1502,7 @@ pub fn fixed_cost_paths<S, M, W: Add + Ord + Zero>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])![1] == Some(2)`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)]) == None`
-pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
+pub fn bellman_ford<V, W: Add + Ord + Clone, G: WeightedNext<V, W>>(
     g: G,
     from: Seq<(V, W)>,
 ) -> ?Paths<V, W, G.Arc>:
@@ -1515,7 +1515,7 @@ pub fn bellman_ford<V, W: Add + Ord, G: WeightedNext<V, W>>(
     for round in 0..V.count:
         var changed = false
         for u in V:
-            if let du = dist[u]:
+            if let du = dist[u].clone():
                 for a in g.out(u):
                     let nd = du + a.w
                     if dist[a.to] == None or nd < dist[a.to]!:

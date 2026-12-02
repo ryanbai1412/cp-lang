@@ -63,7 +63,7 @@ for k in 0..n:
         made = uniq(made + [cut(w, 0, j) for j in 0..=w.len])
         if trie.find(w) != Some(v): bad = "op {k}: Trie.add({w})"
     else:
-        let x = if rng.chance(0.7): bag[rng.int(0, bag.len - 1)] else: w
+        let x = if rng.chance(0.7): bag[rng.int(0, bag.len - 1)] else: w.clone()
         let i = (0..bag.len).filter(j => bag[j] == x).min()
         if trie.remove(x) != (i != None): bad = "op {k}: Trie.remove({x})"
         if let j = i: bag = [bag[y] for y in 0..bag.len if y != j]
@@ -95,7 +95,7 @@ for k in 0..n:
     let ac = AhoCorasick<Char>(ps)
     let pre = uniq([cut(p, 0, j) for p in ps, j in 0..=p.len])
     let sof = (x: Str) => walk(ac, x)
-    let best = (x: Str) => [cut(x, i, x.len) for i in 0..=x.len if pre.contains(cut(x, i, x.len))][0]
+    let best = (x: Str) => [cut(x, i, x.len) for i in 0..=x.len if pre.contains(cut(x, i, x.len))][0].clone()
     let byend = (x: Str) => (0..ps.len).filter(p => suf(x, ps[p])).sorted(by: p => (-ps[p].len, p))
     var hits = List<(at: Int, pattern: Int)>()
     var bfs = [""]
@@ -105,7 +105,7 @@ for k in 0..n:
         bfs = bfs + lvl
     for e in 0..=text.len:
         for p in byend(cut(text, 0, e)): hits.push((at: e - ps[p].len, pattern: p))
-    if ac.root != 0 or ac.len != pre.len or ac.fail_order() != bfs.map(sof).collect(): bad = "op {k}: AhoCorasick.len/fail_order"
+    if ac.root != 0 or ac.len != pre.len or ac.fail_order() != bfs.map(x => sof(x)).collect(): bad = "op {k}: AhoCorasick.len/fail_order"
     elif ac.find_all(text).collect() != hits or ac.counts(text) != [occ(text, p) for p in ps]: bad = "op {k}: AhoCorasick.find_all({text})"
     elif (0..ps.len).any(p => ac.pattern_state(p) != sof(ps[p])): bad = "op {k}: AhoCorasick.pattern_state"
     if bad != "": break

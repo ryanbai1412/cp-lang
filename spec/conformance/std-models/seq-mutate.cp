@@ -117,7 +117,7 @@ for op in 0..n:
         for w in seen:
             if (fwd and lex_less(before, w)) or (not fwd and lex_less(w, before)):
                 if best == None or (fwd and lex_less(w, best!)) or (not fwd and lex_less(best!, w)):
-                    best = Some(w)
+                    best = Some(w.clone())
         let moved = if fwd: p.next_permutation() else: p.prev_permutation()
         let want = best ?? (if fwd: before.sorted() else: before.sorted().rev.collect())
         if moved != (best != None) or p != want: why = "{if fwd: "next" else: "prev"}_permutation {before}"

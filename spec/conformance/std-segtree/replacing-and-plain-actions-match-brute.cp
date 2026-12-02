@@ -7,9 +7,9 @@ var ok = true
 for trial in 0..30:
     domain V = 0..rand(1, 24)
     var b: [V]Int = [V] _ => rand(-9, 9)
-    var c = b
+    var c = b.clone()
     let plain = Action<Int, ?Int>(None, (nf, of) => nf ?? of, (f, v, span) => if let x = f: x * span else: v, over: +)
-    var set = SegTree(+, b, act: assign)
+    var set = SegTree(+, b.clone(), act: assign)
     var keep = SegTree(+, b, act: plain)
     var add_t = SegTree(+, b, act: add)
     var mx = SegTree(max, b, act: assign)

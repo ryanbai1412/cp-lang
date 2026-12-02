@@ -3102,7 +3102,7 @@ fn planar_walk_sorted(ps: List<Pt>, edges: List<(Int, Int)>) -> PlanarWalk:
     var rank = List.filled(raw.len, 0)
     for i in 0..order.len: rank[order[i]] = i
     for h in 0..walk.face_of.len: walk.face_of[h] = rank[walk.face_of[h]]
-    walk.faces = [raw[f] for f in order]
+    walk.faces = [raw[f].clone() for f in order]
     walk
 
 fn least_rotation(cyc: List<Int>) -> List<Int>:

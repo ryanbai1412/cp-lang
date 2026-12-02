@@ -4,7 +4,7 @@ print(yes((0..5).halve() == Some((0..2, 2..5))), yes((3..4).halve() == None), h0
 domain D = 0..5
 let (a, b) = D.all.halve()!
 print(a.len, b.len)
-print(yes([1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]))
+print(yes([1, 2].subsequences().map(s => s.items.clone()).collect() == [[], [1], [1, 2], [2]]))
 print([s.items for s in [1, 2, 3].subsequences()])
 print([s.items.len for s in "".subsequences()])
 var bg = SortedBag.of([1]); bg.reserve(100); print(bg.to_list())

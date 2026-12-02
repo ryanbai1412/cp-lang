@@ -30,7 +30,7 @@ fn set_folds(s: AugSortedSet<Int, List<Int>>, lo: Int, hi: Int) -> List<List<Int
     [s.all, s.fold_lt(hi), s.fold_le(hi), s.fold_ge(lo), s.fold_gt(lo), s.fold(lo..hi), s.fold(lo..=hi), s.fold_between(lo, hi)]
 
 fn want_folds(a: List<Int>, lo: Int, hi: Int) -> List<List<Int>> =
-    [a, [y for y in a if y < hi], [y for y in a if y <= hi], [y for y in a if y >= lo], [y for y in a if y > lo],
+    [a.clone(), [y for y in a if y < hi], [y for y in a if y <= hi], [y for y in a if y >= lo], [y for y in a if y > lo],
      [y for y in a if lo <= y and y < hi], [y for y in a if lo <= y and y <= hi], [y for y in a if lo <= y and y < hi]]
 
 let seed0 = read<Int>()

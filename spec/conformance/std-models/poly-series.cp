@@ -179,7 +179,7 @@ for k in 0..n:
         elif Poly<Z>(l).log(m).c != log_b(l, m): bad = "op {k}: Poly({l}).log({m})"
         elif Poly<Z>(e).exp(m).c != exp_b(e, m): bad = "op {k}: Poly({e}).exp({m})"
         elif p.pow(kk, m).c != pow_b(u, kk, m): bad = "op {k}: Poly({u}).pow({kk}, {m})"
-        elif not sqrt_ok(mul(h, h, 2 * h.len), m, Poly<Z>(mul(h, h, 2 * h.len)).sqrt(m).map(s => s.c)): bad = "op {k}: Poly({h}^2).sqrt({m})"
+        elif not sqrt_ok(mul(h, h, 2 * h.len), m, Poly<Z>(mul(h, h, 2 * h.len)).sqrt(m).map(s => s.c.clone())): bad = "op {k}: Poly({h}^2).sqrt({m})"
     if bad != "":
         break
 print(if bad == "": "ok" else: bad)

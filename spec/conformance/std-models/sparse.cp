@@ -44,7 +44,7 @@ for k in 0..n:
     let st = SparseTable<V, Int>(min, arr.clone())
     let dst = DisjointSparseTable<V, (Int, Int)>(then, [V] v => aff(a[v.ord]))
     let lm = LinearRmq(arr.clone())
-    let lx = LinearRmq(arr, before: (x, y) => x > y)
+    let lx = LinearRmq(arr.clone(), before: (x, y) => x > y)
     let lo = rng.int(0, 150)
     let hi = rng.int(lo, 150)
     let r: Range<V> = V.cuts.nth(lo)..V.cuts.nth(hi)
