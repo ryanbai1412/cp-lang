@@ -32,6 +32,11 @@ pub(super) struct Moves<'a> {
     /// Off while a loop's body is walked to its fixpoint, so each error is said once.
     report: bool,
     pub(super) errors: Vec<Msg>,
+    /// What the fn values each variable holds reach when called.
+    fx: super::conflicts::Conflicts<'a>,
+    caps: std::collections::BTreeMap<Var, BTreeSet<Var>>,
+    /// (fn value, what it reaches, where that moved): an error if the fn value is used again.
+    pending: Vec<(Var, Var, u32)>,
 }
 
 impl<'a> Moves<'a> {
@@ -43,6 +48,9 @@ impl<'a> Moves<'a> {
             .map(|(_, &(l, _))| l)
             .collect();
         Moves {
+            fx: super::conflicts::Conflicts::new(b, i),
+            caps: Default::default(),
+            pending: Vec::new(),
             b,
             f,
             main: i == b.main(),
@@ -98,6 +106,7 @@ impl<'a> Moves<'a> {
             Stmt::Let(l, e) => {
                 self.take(e);
                 self.moved.remove(&Var::Local(*l));
+                self.held(Var::Local(*l), e);
             }
             Stmt::Assign(p, e) => {
                 self.take(e);
@@ -105,6 +114,7 @@ impl<'a> Moves<'a> {
                     Place::Local(_) | Place::Global(_) | Place::Named(_) => {
                         if let Some(v) = root(self.b, p) {
                             self.moved.remove(&v);
+                            self.held(v, e);
                         }
                     }
                     Place::Field(..)
@@ -259,6 +269,7 @@ impl<'a> Moves<'a> {
                 site = at
             );
             self.moved.insert(v, at);
+            self.captured(v, at);
         }
     }
     /// Place `p` passed whole to a `var` parameter: an owned local moves, as `take` does.
@@ -275,6 +286,7 @@ impl<'a> Moves<'a> {
                 site = at
             );
             self.moved.insert(v, at);
+            self.captured(v, at);
         }
     }
     fn expr(&mut self, e: &Expr<Ty>) {
@@ -329,6 +341,62 @@ impl<'a> Moves<'a> {
         }
         parts(x).0.into_iter().for_each(|s| self.lent(s));
     }
+    /// `v` now holds `e`: what calling it reaches is `e`'s.
+    fn held(&mut self, v: Var, e: &Expr<Ty>) {
+        let mut r = self.fx.reach(e);
+        r.remove(&v);
+        self.pending.retain(|&(c, ..)| c != v);
+        match r.is_empty() {
+            true => self.caps.remove(&v),
+            false => self.caps.insert(v, r),
+        };
+    }
+    /// `v` moved at `at`: each fn value reaching it may no longer be used.
+    fn captured(&mut self, v: Var, at: u32) {
+        let by: Vec<Var> = (self.caps.iter())
+            .filter(|(_, r)| r.contains(&v))
+            .map(|(c, _)| *c)
+            .collect();
+        for c in by {
+            if !self.pending.contains(&(c, v, at)) {
+                self.pending.push((c, v, at));
+            }
+        }
+    }
+    /// Fn value `c` is used: a value it reaches that moved is E0607, said where it moved.
+    fn used(&mut self, c: Var, site: u32) {
+        let (hit, rest): (Vec<_>, Vec<_>) = self.pending.drain(..).partition(|p| p.0 == c);
+        self.pending = rest;
+        if !self.report {
+            return;
+        }
+        for (_, v, at) in hit {
+            let (n, bn) = (
+                super::var_name(self.b, self.f, v),
+                super::var_name(self.b, self.f, c),
+            );
+            let log = self.b.log.at(&self.f.name);
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "conflict.captured",
+                var = n.as_str(),
+                by = bn.as_str(),
+                site = at
+            );
+            let mut m = Msg::verdict(
+                cpl_diag::codes::MOVED_WHILE_CAPTURED,
+                format!("{n} is moved here while {bn}, which uses it, is still used"),
+            );
+            let site = if site == 0 { self.near } else { site };
+            if let Some(u) = self.f.sites.get(site as usize) {
+                m.labels.push((u.clone(), format!("{bn} is used here")));
+            }
+            let at = self.f.sites.get(at as usize).cloned();
+            self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
+        }
+    }
     fn arg(&mut self, a: &Arg<Ty>, site: u32) {
         match a {
             Arg::Value(x) => self.expr(x),
@@ -337,6 +405,7 @@ impl<'a> Moves<'a> {
     }
     fn read(&mut self, p: &Place<Ty>, site: u32) {
         let Some(v) = root(self.b, p) else { return };
+        self.used(v, site);
         let Some(moved_at) = self.moved.remove(&v) else {
             return;
         };

@@ -11,6 +11,7 @@ use cpl_ir::ir::{Arg, Expr, Func, FuncKey, Mode, Place, Stmt, Target, EK};
 use cpl_ty::ty::{FnId, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod cache;
 mod fn_lends;
 mod holds;
 mod live;
@@ -167,8 +168,7 @@ impl<'a> Keep<'a> {
                 self.store(p, srcs, e.site);
             }
             Stmt::Return(Some(e)) => {
-                self.expr(e);
-                let srcs = self.value(e);
+                let srcs = self.returned(e);
                 self.ret(srcs, e.site);
                 self.gone = true;
             }

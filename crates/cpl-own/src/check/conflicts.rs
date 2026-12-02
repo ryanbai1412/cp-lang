@@ -355,6 +355,12 @@ impl<'a> Conflicts<'a> {
         }
     }
     /// What using the value of `e` touches through the closures it is or holds (R05.10.14).
+    /// The variables calling the fn values `e` holds reaches: moving one while `e` lives
+    /// leaves the call a moved-out value (E0607).
+    pub(super) fn reach(&self, e: &Expr<Ty>) -> BTreeSet<Var> {
+        let t = self.value(e);
+        t.reads.iter().chain(&t.writes).map(|p| p.var).collect()
+    }
     fn value(&self, e: &Expr<Ty>) -> Touch {
         match &e.kind {
             EK::MakeClosure(xs) => match self.b.closure(&e.ty) {
