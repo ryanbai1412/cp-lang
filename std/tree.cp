@@ -2120,7 +2120,7 @@ pub struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T):
 /// A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set vertex
 /// values along paths, by a link-cut tree (splay trees over preferred paths). Values fold
 /// with `op`, read backwards by its monoid's `rev` as for `Rooted.fold_path`. Every operation is amortized \(O(\log n)\).
-pub struct LinkCut<V, T>(m: Monoid<T>):
+pub struct LinkCut<V, T: Clone>(m: Monoid<T>):
     lc: [V]?V
     rc: [V]?V
     pa: [V]?V
@@ -2157,7 +2157,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
         if let p = pa[x]: lc[p] != Some(x) and rc[p] != Some(x) else: true
 
     fn turn(mut self, x: V):
-        let r = m.reversed(agg[x])
+        let r = m.reversed(agg[x]).clone()
         agg[x] = r
         flip[x] = not flip[x]
 
@@ -2331,7 +2331,7 @@ pub struct LinkCut<V, T>(m: Monoid<T>):
     pub fn fold_path(mut self, u: V, v: V) -> T:
         self.make_root(u)
         let _ = self.access(v)
-        agg[v]
+        agg[v].clone()
 
     /// The number of edges between `a` and `b`; `None` across trees.
     ///
@@ -3386,7 +3386,7 @@ pub struct LcaTable<V>:
 /// (a balanced sequence of each tree's tour). Where `LinkCut` folds paths, this folds
 /// components. Values fold with `op`, which must commute. Every operation is expected
 /// \(O(\log n)\).
-pub struct EulerTourTree<V, T>(m: Monoid<T>):
+pub struct EulerTourTree<V, T: Clone>(m: Monoid<T>):
     val: [V]T
     // One splay node per vertex (node `v.ord`) and per arc of a tree edge; each tree is the
     // sequence of its tour. `agg` folds the vertex nodes below, `cnt` counts them.
@@ -3402,7 +3402,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     fn own(self, x: Int) -> lends T = if x < V.count: val[V.nth(x)] else: m.id
 
     fn pull(mut self, x: Int):
-        var s = self.own(x)
+        var s = self.own(x).clone()
         var k = if x < V.count: 1 else: 0
         if let c = lc[x]:
             s = m.op(agg[c], s)
@@ -3631,7 +3631,7 @@ pub struct EulerTourTree<V, T>(m: Monoid<T>):
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = EulerTourTree(+, a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_sub(1, 2) == 3 and et.fold_sub(2, 1) == 3`
     pub fn fold_sub(mut self, v: V, away: V) -> T:
         let y = self.side(away.ord, v.ord)
-        let s = agg[y]
+        let s = agg[y].clone()
         self.splay(v.ord)
         s
 
@@ -3665,7 +3665,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
         lz[x] = act.id
 
     fn pull(mut self, x: Int):
-        var s = self.own(x)
+        var s = self.own(x).clone()
         var k = if x < V.count: 1 else: 0
         if let c = lc[x]:
             s = act.over.op(agg[c], s)

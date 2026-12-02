@@ -1752,7 +1752,8 @@ pub struct SortedMap<K: Ord + Clone, V>:
             ) = other.first: assert a <
                 b, "`join` needs every key of `self` below every key of `other`"
         if self.len < other.len: self.swap(mut other)
-        for (x, v) in other.items: self.set(x, v)
+        var moved = other.drain(while: (_, _) => true)
+        for (x, v) in moved.drain(): self.set(x, v)
 
     /// Merge all entries of `other` into `self` (emptying `other`), combining collisions with `join` or overwriting.
     ///
@@ -1769,7 +1770,8 @@ pub struct SortedMap<K: Ord + Clone, V>:
         if small.len > self.len:
             self.swap(mut small)
             flip = true
-        for (k, v) in small.items:
+        var moved = small.drain(while: (_, _) => true)
+        for (k, v) in moved.drain():
             let s = ks.find(k)
             if s < 0:
                 self.set(k, v)
@@ -1866,10 +1868,13 @@ pub struct AugSortedBag<K: Ord, T>:
 
     // `c` copies of `v` folded together, by doubling.
     fn times(self, var v: T, c: Int) -> T:
-        if c == 1: return v
-        let h = self.times(v, c / 2)
-        let d = op(h, h)
-        if c % 2 == 1: op(d, v) else: d
+        var acc = op(id, id)
+        var n = c
+        while n > 0:
+            if n % 2 == 1: acc = op(acc, v)
+            n /= 2
+            if n > 0: v = op(v, v)
+        acc
 
     // The fold of entry `j` of node `n` at height `h`: a child's fold, or `leaf(k)` per copy.
     fn part(self, n: Int, h: Int, j: Int) -> lends T:

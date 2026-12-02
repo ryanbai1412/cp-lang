@@ -14042,7 +14042,7 @@ std-lazy/rope-query-path-reads-pending-tags.cp	run	engine	pass
 std-lazy/rope-query-path-reads-pending-tags.cp	run	interp	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	check	next	wrong-reject	check: program:33:18: E0606: `Slice<List<Int>>` does not implement `Add`
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
-std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1499:41: E0608: `y` is used here after it was moved
+std-lazy/seq-fold-matches-brute.cp	check	next	wrong-reject	own: std.lazy:1301:39: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -15301,7 +15301,10 @@ std-persistent/parena-handles-stay-valid.cp	run	engine	pass
 std-persistent/parena-handles-stay-valid.cp	run	interp	pass	
 std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: program:17:52: E0608: `a3` is used here after it was moved
 std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: program:16:15: E0608: `a0` is used here after it was moved
-std-persistent/persistent-walks-match-brute.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
+std-persistent/persistent-walks-match-brute.cp	check	next	pass	
+std-persistent/persistent-walks-match-brute.cp	run	canonical	pass	
+std-persistent/persistent-walks-match-brute.cp	run	engine	pass	
+std-persistent/persistent-walks-match-brute.cp	run	interp	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	check	next	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	canonical	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	cpp	pass	
@@ -15321,7 +15324,10 @@ std-persistent/versions-fresh-per-test-case.cp	run	canonical	pass
 std-persistent/versions-fresh-per-test-case.cp	run	cpp	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	engine	pass	
 std-persistent/versions-fresh-per-test-case.cp	run	interp	pass	
-std-persistent/versions-live-in-the-value.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
+std-persistent/versions-live-in-the-value.cp	check	next	pass	
+std-persistent/versions-live-in-the-value.cp	run	canonical	pass	
+std-persistent/versions-live-in-the-value.cp	run	engine	pass	
+std-persistent/versions-live-in-the-value.cp	run	interp	pass	
 std-poly/advanced-free-fns-match-brute.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	

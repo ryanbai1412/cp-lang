@@ -1712,7 +1712,7 @@ struct MergeNode<Z>:
 /// min-convolution. A tree costs nodes only where it has been `set`, and a position set alone in a
 /// subtree costs one node until a `set` or `merge` reaches below it; the nodes live in one list,
 /// node 0 being the shared all-zero tree.
-pub struct MergeTrees<D, Z: Add + Mul>:
+pub struct MergeTrees<D, Z: Add + Mul + Clone>:
     _nodes: List<MergeNode<Z>>
 
     /// An empty pool.
@@ -1747,14 +1747,14 @@ pub struct MergeTrees<D, Z: Add + Mul>:
         self.scale_node(_nodes[u].r, k)
         _nodes[u].tag = Z.one
 
-    fn chain(mut self, k: Int, v: Z) -> Int where Z: One:
+    fn chain(mut self, k: Int, var v: Z) -> Int where Z: One:
         _nodes.push(MergeNode(l: k, r: MERGE_CHAIN, sm: v, tag: Z.one))
         _nodes.len - 1
 
     // Gives the chain node c over lo..hi one child, the chain one level down.
     fn split(mut self, c: Int, lo: Int, hi: Int) where Z: One:
         let k = _nodes[c].l
-        let w = self.chain(k, _nodes[c].sm)
+        let w = self.chain(k, _nodes[c].sm.clone())
         (_nodes[c].l, _nodes[c].r) = if k < (lo + hi) / 2: (w, 0) else: (0, w)
         _nodes[c].tag = Z.one
 
@@ -1832,10 +1832,9 @@ pub struct MergeTrees<D, Z: Add + Mul>:
         if ca: self.split(a, lo, hi) else: self.down(a)
         if cb: self.split(b, lo, hi) else: self.down(b)
         let mid = (lo + hi) / 2
-        let la = _nodes[_nodes[a].l].sm
-        let lb = _nodes[_nodes[b].l].sm
+        let (ra, rb) = (pa + _nodes[_nodes[a].l].sm, pb + _nodes[_nodes[b].l].sm)
         let l = self.join(_nodes[a].l, _nodes[b].l, lo, mid, pa, pb, leaf)
-        let r = self.join(_nodes[a].r, _nodes[b].r, mid, hi, pa + la, pb + lb, leaf)
+        let r = self.join(_nodes[a].r, _nodes[b].r, mid, hi, ra, rb, leaf)
         _nodes[a].l = l
         _nodes[a].r = r
         _nodes[a].sm = _nodes[l].sm + _nodes[r].sm

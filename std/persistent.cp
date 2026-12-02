@@ -135,7 +135,7 @@ pub struct VersionWithin<S: Versioned<D, T>, D: Domain, T>(store: S, v: Version<
 
 /// Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 /// `set` and `update` return a new `Version` in \(O(\log n)\) time and memory; `fold` and `get` take \(O(\log n)\).
-pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
+pub struct PersistentSegTree<D, T: Sub + Clone>(m: Monoid<T>):
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
@@ -154,7 +154,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
             if D.count > 0:
-                let vals = [init[i] for i in D]
+                let vals = [init[i].clone() for i in D]
                 pst.base_root = pst.build_list(vals, 0, D.count)
         elif let v = fill:
             if D.count > 0:
@@ -170,7 +170,7 @@ pub struct PersistentSegTree<D, T: Sub>(m: Monoid<T>):
         id
 
     fn build_list(mut self, vals: List<T>, nl: Int, nr: Int) -> Int:
-        if nr - nl == 1: return self.push_node(0, 0, vals[nl])
+        if nr - nl == 1: return self.push_node(0, 0, vals[nl].clone())
         let mid = (nl + nr) / 2
         let lc = self.build_list(vals, nl, mid)
         let rc = self.build_list(vals, mid, nr)

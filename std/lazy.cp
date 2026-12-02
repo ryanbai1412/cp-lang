@@ -1212,7 +1212,7 @@ pub struct Rope<D, T: Clone>:
 ///
 /// Tags come from an `Action<T, F>` whose `apply(f, x, span)` acts on each element independently
 /// (it is a homomorphism of the fold, as every `Action` is), so a tag and a reversal commute.
-pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T):
+pub struct SeqFold<T: Clone, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T):
     lc: List<0..=2_147_483_647>
     rc: List<0..=2_147_483_647>
     pri: List<0..=2_147_483_647>
@@ -1458,11 +1458,11 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
     // A treap of `xs` in order, in O(len): a Cartesian-tree stack keeps the right spine, so each
     // new node takes the run it pops as its left child.
     // `tags`, when given, are the elements' own tags, one each.
-    fn build<S: Seq<E>>(mut self, xs: S, tags: List<?F> = []) -> Int:
+    fn build<S: Seq<E>>(mut self, xs: S, tags: List<?F> = []) -> Int where E: Clone:
         var spine: List<Int> = []
         var i = 0
         for x in xs:
-            let u = self.leaf(x)
+            let u = self.leaf(x.clone())
             if i < tags.len: own[u] = tags[i]
             i += 1
             var below = 0
@@ -1486,7 +1486,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
                 todo.push(rc[x])
                 free.push(x)
 
-    fn leaf(mut self, x: E) -> Int:
+    fn leaf(mut self, var x: E) -> Int:
         let y = lift(x)
         if let u = free.pop():
             lc[u] = 0
@@ -1495,7 +1495,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
             sz[u] = 1
             val[u - 1] = x
             if act != None: own[u] = None
-            fwd[u] = y
+            fwd[u] = y.clone()
             if mirror == None: bwd[u] = y
             tag[u] = None
             rev[u] = false
@@ -1506,7 +1506,7 @@ pub struct SeqFold<T, F = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: 
         sz.push(1)
         val.push(x)
         if act != None: own.push(None)
-        fwd.push(y)
+        fwd.push(y.clone())
         if mirror == None: bwd.push(y)
         tag.push(None)
         rev.push(false)
