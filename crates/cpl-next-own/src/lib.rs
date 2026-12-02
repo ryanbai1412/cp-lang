@@ -380,7 +380,8 @@ pub fn item_lends(
         b.funcs[i].locals.iter().for_each(|t| params_in(t, &mut ps));
         ps.is_empty()
     };
-    let (sums, mut errors) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
+    let (sums, _old) = inst::lends_of(d, &b, &rows, &outside.0, &concrete);
+    let mut errors = Vec::new();
     for i in 0..b.funcs.len() {
         errors.extend(check::body(&b, i).into_iter().map(|m| (i, m)));
     }

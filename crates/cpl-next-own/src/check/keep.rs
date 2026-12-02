@@ -12,6 +12,7 @@ use cpl_next_ty::ty::Ty;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod fn_lends;
+mod live;
 
 /// The table a `@memo` fn keeps: named like a hoisted temporary, but it lives as long as the fn.
 const MEMO: &str = "$memo";
@@ -43,6 +44,8 @@ struct Life {
 
 pub(super) struct Keep<'a> {
     b: &'a Bodies<'a>,
+    /// This body's index in `b`.
+    at: usize,
     f: &'a Func<Ty>,
     /// Whether this is the file body, whose top-level variables are its own locals.
     main: bool,
@@ -61,6 +64,16 @@ pub(super) struct Keep<'a> {
     /// How many lambda checks this one sits inside.
     nest: u8,
     near: u32,
+    /// Writes to sources of lent values, by the value, not yet followed by its use.
+    pending: BTreeMap<Var, Vec<live::Wrote>>,
+    /// What the walks around this point lend for their whole body.
+    walks: Vec<Vec<crate::check::conflicts::Pl>>,
+    /// The places each lent value views, where its making shows them.
+    views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
+    /// How often each variable is named or bound in the body.
+    seen: BTreeMap<Var, usize>,
+    /// Whether this path has returned.
+    gone: bool,
     pub(super) errors: Vec<Msg>,
 }
 
@@ -83,6 +96,7 @@ impl<'a> Keep<'a> {
         };
         let mut k = Keep {
             b,
+            at: i,
             f,
             main: matches!(f.key, FuncKey::Main),
             depth: 0,
@@ -94,6 +108,11 @@ impl<'a> Keep<'a> {
             returns_lent: false,
             nest: 0,
             near: 0,
+            pending: BTreeMap::new(),
+            walks: Vec::new(),
+            views: BTreeMap::new(),
+            seen: live::occurrences(b, &[&f.body]),
+            gone: false,
             errors: Vec::new(),
         };
         for (n, &(l, m)) in f.params.iter().enumerate() {
@@ -126,6 +145,7 @@ impl<'a> Keep<'a> {
         *self.life.entry(v).or_insert(l)
     }
     fn stmt(&mut self, s: &Stmt<Ty>) {
+        self.live(s);
         match s {
             Stmt::Let(l, e) => {
                 self.expr(e);
@@ -145,20 +165,23 @@ impl<'a> Keep<'a> {
                 self.expr(e);
                 let srcs = self.value(e);
                 self.ret(srcs, e.site);
+                self.gone = true;
             }
             Stmt::Yield(e) | Stmt::Expr(e) | Stmt::Fact(e) => self.expr(e),
             Stmt::If(c, a, b) => {
                 self.expr(c);
-                self.inner(a);
-                self.inner(b);
+                self.paths(&[a, b]);
             }
             Stmt::Switch(c, arms) => {
                 self.expr(c);
-                arms.iter().for_each(|a| self.inner(a));
+                self.paths(&arms.iter().collect::<Vec<_>>());
             }
             Stmt::Loop(body, step, _) => {
-                self.inner(body);
-                self.inner(step);
+                let scoped = self.scoped(&[body, step]);
+                self.turns(&scoped, |k| {
+                    k.inner(body);
+                    k.inner(step);
+                });
             }
             Stmt::Region {
                 target,
@@ -181,16 +204,56 @@ impl<'a> Keep<'a> {
                 if !srcs.is_empty() {
                     self.from.insert(v, srcs);
                 }
-                self.inner(body);
+                let walked = self.lent_by(&(0..args.len()).collect(), args);
+                let walked = self.walked(&walked, args);
+                self.walks.push(walked);
+                let scoped = self.scoped(&[body]);
+                self.turns(&scoped, |k| k.inner(body));
+                self.walks.pop();
             }
-            Stmt::Return(None)
-            | Stmt::Break
+            Stmt::Return(None) => self.gone = true,
+            Stmt::Break
             | Stmt::Continue
             | Stmt::Check { .. }
             | Stmt::LendOut(_)
             | Stmt::Drop(_)
             | Stmt::Event(_) => {}
         }
+    }
+    /// Blocks only one of which runs: each starts from here, and they meet after.
+    fn paths(&mut self, arms: &[&Vec<Stmt<Ty>>]) {
+        let start = self.flow();
+        let mut end: Option<live::Flow> = None;
+        for a in arms {
+            self.set_flow(start.clone());
+            self.inner(a);
+            let f = self.flow();
+            end = Some(match end {
+                Some(e) => e.join(f),
+                None => f,
+            });
+        }
+        let mut end = end.unwrap_or(start.clone());
+        if arms.len() < 2 {
+            end = end.join(start);
+        }
+        self.set_flow(end);
+    }
+    /// A body that runs any number of times: twice, so what one turn leaves meets the next.
+    /// A variable in `scoped` lives within one turn, so its pending writes end with it.
+    fn turns(&mut self, scoped: &[Var], mut run: impl FnMut(&mut Self)) {
+        let start = self.flow();
+        self.set_flow(start.clone());
+        run(self);
+        scoped.iter().for_each(|v| _ = self.pending.remove(v));
+        let once = self.flow();
+        self.set_flow(start.clone().join(once));
+        run(self);
+        scoped.iter().for_each(|v| _ = self.pending.remove(v));
+        let twice = self.flow();
+        let mut end = start.join(twice);
+        end.gone = false;
+        self.set_flow(end);
     }
     fn temp(&self, l: usize) -> bool {
         self.f
@@ -387,6 +450,7 @@ impl<'a> Keep<'a> {
             if ms.get(k) != Some(&Mode::Own) || keeps.get(k) == Some(&true) {
                 continue;
             }
+            self.moved_out(x, x.site);
             let srcs = self.given(x);
             if let Some(s) = srcs.into_iter().find(|s| *s != Src::Static) {
                 let m = format!(
@@ -424,7 +488,8 @@ impl<'a> Keep<'a> {
     }
     /// What the value of `e` borrows.
     fn value(&self, e: &Expr<Ty>) -> Srcs {
-        if self.b.plain(&e.ty) {
+        // The file body's closures name its variables, not copies of them.
+        if self.b.plain(&e.ty) && !(self.main && makes_closure(e)) {
             return Srcs::new();
         }
         match &e.kind {
@@ -468,7 +533,10 @@ impl<'a> Keep<'a> {
             EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => self.value(x),
             EK::CallValue(g, args, _) if self.lends_fn(&g.ty) => self.lent_call(g, args),
             EK::Call(t @ Target::Fn(r), args, _) => {
-                let mut srcs = if self.b.d.declares_lends(r.decl) {
+                // A generator value holds what it walks (R05.7.3).
+                let mut srcs = if self.b.d.generator(r.decl) {
+                    self.lent_by(&(0..args.len()).collect(), args)
+                } else if self.b.d.declares_lends(r.decl) {
                     self.lent_by(&self.b.d.lends(r.decl), args)
                 } else {
                     Srcs::new()
@@ -568,6 +636,37 @@ impl<'a> Keep<'a> {
         let site = if site == 0 { self.near } else { site };
         let m = Msg::verdict(codes::LENT_ESCAPES, m);
         let at = self.f.sites.get(site as usize).cloned();
-        self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
+        let m = at.map_or(m.clone(), |at| Msg::at(at, m));
+        if !self.errors.contains(&m) {
+            self.errors.push(m);
+        }
+    }
+}
+
+fn makes_closure(e: &Expr<Ty>) -> bool {
+    match &e.kind {
+        EK::MakeClosure(_) => true,
+        EK::MakeStruct(xs) => xs.iter().any(makes_closure),
+        EK::Inject(x) | EK::Widen(x) | EK::MakeUnion(_, x) => makes_closure(x),
+        EK::Int(_)
+        | EK::TypeValue(_)
+        | EK::F64(_)
+        | EK::Bool(_)
+        | EK::Unit
+        | EK::Text(_)
+        | EK::DomLen(_)
+        | EK::DomLo(_)
+        | EK::DomHeld(_)
+        | EK::DomCounted(_)
+        | EK::HasBound(..)
+        | EK::Tag(_)
+        | EK::Copy(_)
+        | EK::Move(_)
+        | EK::Pass(..)
+        | EK::AddrOf(_)
+        | EK::Lent(_)
+        | EK::Call(..)
+        | EK::Intr(..)
+        | EK::CallValue(..) => false,
     }
 }
