@@ -376,6 +376,7 @@ dependencies = [
 name = "cpl-next-opt"
 version = "0.3.0"
 dependencies = [
+ "cpl-next-base",
  "cpl-next-ir",
  "cpl-next-ty",
 ]

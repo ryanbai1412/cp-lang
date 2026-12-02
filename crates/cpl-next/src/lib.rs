@@ -1168,7 +1168,9 @@ pub(crate) fn compile(
             .collect()
     };
     let canon = canonical(&*f.d, &*f.d, &mut prog, events).map_err(|es| link(&es))?;
-    let (opt, proved) = cpl_next_opt::optimize(&canon, &prog);
+    let labels = std::sync::OnceLock::new();
+    let label = |i: usize| labels.get_or_init(|| dump::inst_labels(&prog, &f.d))[i].clone();
+    let (opt, proved) = cpl_next_opt::optimize(&canon, &prog, db.log(), &label);
     {
         use cpl_next_ir::verify::{accounted, instances, Stage};
         let g = prog.globals.len();

@@ -57,7 +57,7 @@ impl Session {
 }
 
 /// Each instance's label, by its index: what a linked call names.
-fn inst_labels(prog: &cpl_next_link::Program, d: &Decls) -> Vec<String> {
+pub(crate) fn inst_labels(prog: &cpl_next_link::Program, d: &Decls) -> Vec<String> {
     let names = Named {
         d,
         insts: Vec::new(),

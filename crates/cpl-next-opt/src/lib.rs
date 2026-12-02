@@ -6,6 +6,8 @@
 //! IR, so the suite compares the two on every case.
 pub mod facts;
 
+use cpl_next_base::ev;
+use cpl_next_base::log::{Level, Log, Topic};
 use cpl_next_ir::ir::*;
 use cpl_next_ir::prog::{CTy, Program};
 use std::collections::BTreeSet;
@@ -49,11 +51,19 @@ pub struct Inputs<'a> {
     pub plain: &'a dyn Fn(&CTy) -> bool,
 }
 
-/// Instance `i`'s optimized IR from its canonical IR `f`, and the checks it proves.
-pub fn optimize_one(i: usize, f: &Func<CTy>, v: &Inputs) -> (Func<CTy>, Vec<Proved>) {
+/// Instance `i`'s optimized IR from its canonical IR `f`, and the checks it proves. With
+/// `opt=debug`, each pass says whether it changed the fn (`opt.pass`); `cpl-next dump --diff`
+/// shows how.
+pub fn optimize_one(i: usize, f: &Func<CTy>, v: &Inputs, log: Log) -> (Func<CTy>, Vec<Proved>) {
     let (mut f, proved) = facts::prove(i, f, &v.shared.facts);
+    if log.on(Topic::Opt, Level::Debug) {
+        let n = proved.len();
+        ev!(log, Opt, Debug, "pass", pass = "facts", proved = n);
+    }
     if i == v.main {
-        localize(&mut f, v.globals, &v.shared.named);
+        pass(log, "localize", &mut f, |f| {
+            localize(f, v.globals, &v.shared.named)
+        });
     }
     let mut uses = vec![0usize; f.locals.len()];
     for (l, _) in &f.params {
@@ -67,15 +77,33 @@ pub fn optimize_one(i: usize, f: &Func<CTy>, v: &Inputs) -> (Func<CTy>, Vec<Prov
     let flags: Vec<bool> = (f.locals.iter().zip(&uses))
         .map(|(t, &n)| *t == CTy::Bool && n == 3)
         .collect();
-    fold(&mut f.body, &flags);
+    pass(log, "fold", &mut f, |f| fold(&mut f.body, &flags));
     let plain: Vec<bool> = f.locals.iter().map(|t| (v.plain)(t)).collect();
-    forward(&mut f.body, &uses, &plain);
+    pass(log, "forward", &mut f, |f| {
+        forward(&mut f.body, &uses, &plain)
+    });
     (f, proved)
 }
 
+/// Runs `run` on `f`; when the log wants it, says whether it changed `f`.
+fn pass(log: Log, name: &'static str, f: &mut Func<CTy>, run: impl FnOnce(&mut Func<CTy>)) {
+    if !log.on(Topic::Opt, Level::Debug) {
+        return run(f);
+    }
+    let before = f.body.clone();
+    run(f);
+    let changed = f.body != before;
+    ev!(log, Opt, Debug, "pass", pass = name, changed = changed);
+}
+
 /// Every instance of `p` optimized, each from its own canonical IR and the join of their
-/// `Shared` parts.
-pub fn optimize(funcs: &[Func<CTy>], p: &Program) -> (Vec<Func<CTy>>, Vec<Proved>) {
+/// `Shared` parts; `label` names instance `i` in the log.
+pub fn optimize(
+    funcs: &[Func<CTy>],
+    p: &Program,
+    log: Log,
+    label: &dyn Fn(usize) -> String,
+) -> (Vec<Func<CTy>>, Vec<Proved>) {
     let mut shared = Shared::default();
     for (i, f) in funcs.iter().enumerate() {
         shared.add(&Shared::of(i, f, p.main));
@@ -90,7 +118,9 @@ pub fn optimize(funcs: &[Func<CTy>], p: &Program) -> (Vec<Func<CTy>>, Vec<Proved
     let mut proved = Vec::new();
     let out = (funcs.iter().enumerate())
         .map(|(i, f)| {
-            let (o, mut pr) = optimize_one(i, f, &v);
+            let name = log.wants(Topic::Opt, Level::Debug).then(|| label(i));
+            let at = name.as_deref().map_or(log, |n| log.at(n));
+            let (o, mut pr) = optimize_one(i, f, &v, at);
             proved.append(&mut pr);
             o
         })
@@ -283,7 +313,7 @@ mod tests {
                 main: 0,
                 plain: &plain,
             };
-            let (m, _) = optimize_one(0, &main, &v);
+            let (m, _) = optimize_one(0, &main, &v, Log::OFF);
             assert_eq!(m.locals.len() == 1, names, "{m:?}");
         }
     }
