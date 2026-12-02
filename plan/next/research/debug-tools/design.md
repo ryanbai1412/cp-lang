@@ -112,11 +112,13 @@ Stages take `Log` from their context and call `log.ev(topic, level, "lend born",
 `plan/next/topics.toml` (stage, area, one-line meaning), so an unregistered topic doesn't
 compile. Stages never read filters, print or install anything.
 
-**Purity enforcement:** today `arch.purity` is a ratcheted text count (`xtask/src/arch.rs`,
-`PURITY` list), not the clippy check `checks.toml` claims, and it misses print macros,
-`std::io::stderr()`, aliases and HashMap order. It becomes clippy `disallowed_macros`,
+**Purity enforcement:** today `arch.purity` is a text count (`xtask/src/arch.rs`, `PURITY`
+list, which does include print macros), not the clippy check `checks.toml` claims; it misses
+`std::io::stderr()`, `use` aliases and calls through re-exports. It becomes clippy `disallowed_macros`,
 `disallowed_methods` and `disallowed_types` for stage crates, required to be zero, and the
-check is marked unbuilt until then.
+check is marked unbuilt until then. Spike result: a per-crate `clippy.toml` with
+`disallowed-macros`/`disallowed-methods` catches `eprintln!` and `std::env::var` in
+`cpl-next-check`; clippy on that crate takes 12 s.
 
 **Why not `tracing` in stages:** its dispatcher is global state (forbidden in stages), its
 callsite filter cache is process-wide, and memoized queries would log only on first compute.
@@ -124,15 +126,19 @@ The explicit handle is testable (a test passes a `Vec` sink and asserts on event
 may forward events to `tracing` for the LSP.
 
 **Queries and caching:** a memoized answer emits nothing. When a filter selects a query key,
-the driver forks the `Db` and drops the memos of the selected key, its dependencies within the
-same stage, and every member of any cycle among them (a cycle settles together, never one
-member against memoized others). `Db` gains this `forget` operation; it doesn't exist today
-(`fork` copies every memo). A test checks that each recomputed answer equals the memoized
+the driver forks the `Db` and drops every memo of the selected stage's query types
+(`Db::forget_query::<Q>()`, new). Spike result: memo dependencies are opaque closures that
+record revisions, not keys, so per-key dependency closures can't be computed; dropping whole
+query types is simple and sound, and a cycle's members all recompute together. Earlier stages
+stay memoized and silent, which is what a stage filter asks for. One file's stage recompute
+is well under the 1 s logging budget (to be measured in `loopbench`). A test checks that each recomputed answer equals the memoized
 one. Events never feed answers: `Sink::on` is the only value stages read, and a test runs
 cases under random filter subsets and compares answers with logging off.
 
-**Determinism:** cycle members settle in sorted key order, so answers, logs and the `--work`
-counters are the same for any thread count (today the round count varies, `db.rs:352`).
+**Determinism:** cycle members already settle in a stable order (`Member::order`: query name,
+then stable key hash), but the number of rounds still depends on which thread enters the cycle
+first (`db.rs:352`), so `computed()` varies. Budgets and counters use `keys()` and logical work
+counters, which don't; logs print rounds only at `trace` level.
 
 **Parallelism:** events are buffered per task and flushed in item order, so logs are
 deterministic; `--log-threads` adds task ids.
@@ -147,6 +153,18 @@ deterministic; `--log-threads` adds task ids.
 stage (Go `GOSSAFUNC`, LLVM `-print-after-all -filter-print-funcs`). `--diff` shows only what
 each stage changed. The IR verifier runs between every pair of stages in debug builds and in
 every `xtask` run (exists, 152149266); a failure names the stage that broke the invariant.
+
+### 4.3a Query results
+`cargo xtask query FILE <query>@<key-regex>` (for example `decls@List`, `own@main`) prints the
+answer of any registered query and, with `--deps`, the tree of queries it read. Every query's
+`Value` implements a `Show` trait (structured, versioned output, not `Debug` text), enforced by
+the `Query` trait bound.
+
+### 4.3b Logging rule
+Decision points log first (unify, impl search, link instances, lend birth and death, lowering
+inserts); the rest as bugs touch it. When debugging, add events, keep them, and write them for
+the general decision, not the one bug. An `eprintln!` in a stage fails clippy (4.2), so the
+only way to look inside a stage is a lasting event. AGENTS.md states the rule with its check.
 
 ### 4.4 Facts
 Each analysis already returns some facts with its answer (`OwnResult.facts` in the ownership
@@ -174,7 +192,11 @@ fail a case instead of passing.
    case must carry an input that reaches the violation (checked: the oracle traps on the
    case's own negative twin).
 3. **Copy accounting:** the interpreter counts deep copies; a case's `//# copies:` must match.
-4. **Generator:** `xtask gen own --rule R05.7 --n 500` builds small programs over the
+4. **Whole-language fuzzing:** generated well-typed programs run on interpreter, engine and C++
+   and must agree; mutated corpus files must never crash a stage (an internal error is a
+   finding); every finding is reduced (6) and stored as a candidate case under
+   `tests/fuzz/found/`. Background or nightly; seeds are recorded so a finding replays.
+5. **Ownership generator:** `xtask gen own --rule R05.7 --n 500` builds small programs over the
    rule × value-kind × context grid and runs checker vs oracle. Background or CI only.
 5. **Coverage grid:** every spec rule × kind × context cell has a case; `xtask arch` fails on
    an empty cell. Same pattern for other chapters as they are gridded.
@@ -193,6 +215,9 @@ fail a case instead of passing.
 - Up to 50 changed rows are rerun alone before the report. A row that passes alone still counts
   as failing until a flake row with an expiry exists in the ledger, so load-only timeouts and
   stack problems can't vanish as "flaky". Every row records its time margin to the limit.
+- `xtask why CASE`: one report for one case: identity, expected vs actual verdict, the
+  diagnostic and its origin, a rerun alone, the reduced program, and (when the case passed at
+  some earlier build in the result cache) the bisected commit.
 - `xtask reduce CASE --keep '<predicate>'` deletes statements/items/expressions while the
   predicate (same verdict and origin, oracle trap, backend mismatch) holds.
 - `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
