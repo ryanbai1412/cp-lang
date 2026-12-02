@@ -12,7 +12,9 @@ pub(super) struct TraitSig {
     pub(super) self_mode: SelfMode,
     pub(super) params: Vec<Ty>,
     pub(super) ret: Ty,
-    /// The trait fn's result slots, which `ret` names when the impl's fn writes no result.
+    /// The trait fn's own set parameters, the impl's fn's after the impl's.
+    pub(super) sets: usize,
+    /// The trait fn's result slots, which `ret` names.
     pub(super) ret_sets: usize,
     /// What the trait fn's result lends, which an impl's fn writing no result keeps.
     pub(super) lends: Option<Vec<usize>>,
@@ -456,11 +458,13 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             let td = d.f(tm);
             let mut tys = vec![for_.clone()];
             tys.extend(tref.args.iter().cloned());
+            let sets: Vec<SetTy> = (0..td.n_sets).map(|j| SetTy::Param(n_sets + j)).collect();
             let sub = Subst {
                 tys: &tys,
-                sets: &[],
+                sets: &sets,
             };
             TraitSig {
+                sets: td.n_sets,
                 self_mode: td.self_mode,
                 params: td.params.iter().map(|p| sub.ty(&p.ty)).collect(),
                 ret: sub.ty(&td.ret),

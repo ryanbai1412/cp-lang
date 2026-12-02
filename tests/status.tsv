@@ -5652,12 +5652,12 @@ core-07/while-adapters.cp	run	engine	pass
 core-07/while-adapters.cp	run	interp	pass	
 core-07/windows-are-views.cp	check	next	pass	
 core-07/windows-are-views.cp	run	canonical	pass	
-core-07/windows-are-views.cp	run	cpp	pass	
+core-07/windows-are-views.cp	run	cpp	no-cxx	g++ failed on 1352e697d029c08b.cpp: | 1352e697d029c08b.cpp: In instantiation of ‘int f1(B&&) [with B = f60<f58<f55(S4, S10&, const S15&)::<lambda(int64_t)>&>(S4
 core-07/windows-are-views.cp	run	engine	pass	
 core-07/windows-are-views.cp	run	interp	pass	
 core-07/windows-chunks-keep-keys.cp	check	next	pass	
 core-07/windows-chunks-keep-keys.cp	run	canonical	pass	
-core-07/windows-chunks-keep-keys.cp	run	cpp	pass	
+core-07/windows-chunks-keep-keys.cp	run	cpp	no-cxx	g++ failed on 089caeeace4a72f5.cpp: | 089caeeace4a72f5.cpp: In instantiation of ‘int f8(B&&) [with B = f25<f10(S15, U18)::<lambda(S21)>&>(S15, f10(S15, U18)::<l
 core-07/windows-chunks-keep-keys.cp	run	engine	pass	
 core-07/windows-chunks-keep-keys.cp	run	interp	pass	
 core-07/with-prev.cp	check	next	pass	
@@ -5773,6 +5773,17 @@ core-08/an-alias-answers-its-types-static-fns.cp	run	canonical	pass
 core-08/an-alias-answers-its-types-static-fns.cp	run	cpp	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	engine	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	interp	pass	
+core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	check	next	pass	
+core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	canonical	pass	
+core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	cpp	pass	
+core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	engine	pass	
+core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	interp	pass	
+core-08/an-impl-fn-param-unlike-the-traits-is-e0302.cp	check	next	pass	E0302: `read`'s parameter `t` is not the type its trait's fn gives it (R08.1.2)
+core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	check	next	pass	
+core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	run	canonical	pass	
+core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	run	cpp	pass	
+core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	run	engine	pass	
+core-08/an-impl-fn-writing-its-self-type-takes-its-closures.cp	run	interp	pass	
 core-08/an-impl-for-a-struct-assumes-its-bounds.cp	check	next	pass	
 core-08/an-impl-for-a-struct-assumes-its-bounds.cp	run	canonical	pass	
 core-08/an-impl-for-a-struct-assumes-its-bounds.cp	run	cpp	pass	
@@ -14358,6 +14369,7 @@ std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	engine	pass
 std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	run	interp	pass	
 std-lazy/lazy-treap-splice-back-empty.cp	check	next	pass	
 std-lazy/lazy-treap-splice-back-empty.cp	run	canonical	pass	
+std-lazy/lazy-treap-splice-back-empty.cp	run	cpp	pass	
 std-lazy/lazy-treap-splice-back-empty.cp	run	engine	pass	
 std-lazy/lazy-treap-splice-back-empty.cp	run	interp	pass	
 std-lazy/lazytreap-bodies.cp	check	next	pass	
@@ -15415,7 +15427,10 @@ std-models/persistent-segtree.cp	check	next	pass
 std-models/persistent-segtree.cp	run	canonical	pass	
 std-models/persistent-segtree.cp	run	engine	pass	
 std-models/persistent-segtree.cp	run	interp	pass	
-std-models/persistent-version-within.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.items: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(8979134356591
+std-models/persistent-version-within.cp	check	next	pass	
+std-models/persistent-version-within.cp	run	canonical	pass	
+std-models/persistent-version-within.cp	run	engine	pass	
+std-models/persistent-version-within.cp	run	interp	pass	
 std-models/pmultiset.cp	check	next	pass	
 std-models/pmultiset.cp	run	canonical	pass	
 std-models/pmultiset.cp	run	engine	pass	
@@ -16452,7 +16467,7 @@ std-seq/chunks-on-generic-indexed.cp	run	engine	pass
 std-seq/chunks-on-generic-indexed.cp	run	interp	pass	
 std-seq/chunks-uneven-and-empty.cp	check	next	pass	
 std-seq/chunks-uneven-and-empty.cp	run	canonical	pass	
-std-seq/chunks-uneven-and-empty.cp	run	cpp	pass	
+std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on bb9ed9cf7dad45bf.cpp: | bb9ed9cf7dad45bf.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
 std-seq/chunks-uneven-and-empty.cp	run	engine	pass	
 std-seq/chunks-uneven-and-empty.cp	run	interp	pass	
 std-seq/chunks-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -17448,16 +17463,17 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	run	engine	pass
 std-seq/views-keep-their-source-through-impl-bounds.cp	run	interp	pass	
 std-seq/windows-k-at-and-past-len.cp	check	next	pass	
 std-seq/windows-k-at-and-past-len.cp	run	canonical	pass	
-std-seq/windows-k-at-and-past-len.cp	run	cpp	pass	
+std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 7bb1c1e5e2615202.cpp: | 7bb1c1e5e2615202.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
 std-seq/windows-k-at-and-past-len.cp	run	engine	pass	
 std-seq/windows-k-at-and-past-len.cp	run	interp	pass	
 std-seq/windows-longer-than-list.cp	check	next	pass	
 std-seq/windows-longer-than-list.cp	run	canonical	pass	
-std-seq/windows-longer-than-list.cp	run	cpp	pass	
+std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on d5c2b41f72c930cb.cpp: | d5c2b41f72c930cb.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
 std-seq/windows-longer-than-list.cp	run	engine	pass	
 std-seq/windows-longer-than-list.cp	run	interp	pass	
 std-seq/windows-of-empty.cp	check	next	pass	
 std-seq/windows-of-empty.cp	run	canonical	pass	
+std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on d459e644d81e2c98.cpp: | d459e644d81e2c98.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
 std-seq/windows-of-empty.cp	run	engine	pass	
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -17882,7 +17898,7 @@ std-strings/str-find-rfind.cp	run	engine	pass
 std-strings/str-find-rfind.cp	run	interp	pass	
 std-strings/string-algorithms-over-domain-array.cp	check	next	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	canonical	pass	
-std-strings/string-algorithms-over-domain-array.cp	run	cpp	split	C++: exit Some(3): 3 1 ev set a baba
+std-strings/string-algorithms-over-domain-array.cp	run	cpp	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	engine	pass	
 std-strings/string-algorithms-over-domain-array.cp	run	interp	pass	
 std-strings/suffix-array-brute.cp	check	next	pass	
@@ -21514,8 +21530,16 @@ traits/Versioned/PersistentArray--get.cp	run	canonical	pass
 traits/Versioned/PersistentArray--get.cp	run	cpp	pass	
 traits/Versioned/PersistentArray--get.cp	run	engine	pass	
 traits/Versioned/PersistentArray--get.cp	run	interp	pass	
-traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(1458740171
-traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(89791343565915
+traits/Versioned/PersistentLazySegTree--get.cp	check	next	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	run	canonical	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	run	cpp	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	run	engine	pass	
+traits/Versioned/PersistentLazySegTree--get.cp	run	interp	pass	
+traits/Versioned/PersistentSegTree--get.cp	check	next	pass	
+traits/Versioned/PersistentSegTree--get.cp	run	canonical	pass	
+traits/Versioned/PersistentSegTree--get.cp	run	cpp	pass	
+traits/Versioned/PersistentSegTree--get.cp	run	engine	pass	
+traits/Versioned/PersistentSegTree--get.cp	run	interp	pass	
 traits/Zero/MaxSub--zero.cp	check	next	pass	
 traits/Zero/MaxSub--zero.cp	run	canonical	pass	
 traits/Zero/MaxSub--zero.cp	run	cpp	pass	

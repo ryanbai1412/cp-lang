@@ -103,7 +103,10 @@ changing a body without changing its signature never changes what a call
 may do. A `T` moves like a heap value unless the signature says `T: Copy`
 (R05.2.4, decision 755), and a walk's needs are a field-wise bound such as
 `where fields(P): Eq` (R08.2.13, decision 756). The editor offers the bound
-the checker wants as a fix.
+the checker wants as a fix. An impl's fn restates its trait fn's signature:
+what it leaves out, closures included, is the trait's, and a type it writes
+that differs from the trait's is an error at the impl, not in a later
+generic call (decision 785).
 
 **Lost.** C++ templates (check on instantiation) and C++20 concepts as an
 opt-in: when bounds are optional, library code skips them and the error
@@ -361,3 +364,4 @@ print(total(a), a[0].u)
 ## Changes
 
 - 2026-11-23: first version.
+- 2026-12-02: an impl's fn restates its trait fn's signature (decision 785).

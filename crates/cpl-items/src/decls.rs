@@ -32,6 +32,7 @@ mod members;
 mod names;
 mod overload;
 pub mod read;
+mod restate;
 mod rests;
 mod result;
 mod shapes;
@@ -1432,7 +1433,18 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         let ty = match (&p.ty, from_trait, &jagged) {
             // `k: 0..=n`: the range its ends reach over the earlier parameters' (R06.4.1).
             (_, _, Some(((lo, hi), _))) => Ty::Range(*lo, *hi),
-            (Some(t), _, None) => shapes::param_ty(&mut cx, t, &mut errors),
+            (Some(t), tr, None) => {
+                let w = shapes::param_ty(&mut cx, t, &mut errors);
+                let what = || format!("`{fname}`'s parameter `{}`", d.syms.text(p.name));
+                restate::ty(
+                    w,
+                    tr.as_ref(),
+                    outer_sets,
+                    item.at(p.name_span),
+                    &what,
+                    &mut errors,
+                )
+            }
             (None, Some(t), None) => t,
             (None, None, None) => {
                 errors.push(untyped(item.at(p.name_span), d.syms.text(p.name)));
@@ -1455,34 +1467,33 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             opt_mut: shapes::opt_mut(&p.ty),
         });
     }
-    let n_sets = cx.next_set.unwrap_or(0);
+    let n_sets = sig
+        .as_ref()
+        .map_or(cx.next_set.unwrap_or(0), |s| outer_sets + s.sets);
     // A fn type in a result is "whatever this fn returns": filled in after the body is checked.
     cx.next_set = None;
     cx.ret_slots = Some(0);
-    // `-> (domain C, [C]T)`: each `domain C` is a domain of its own, which the result names.
+    let (binders, fresh) = result::fresh_doms(d, &item, f, &fname);
     let mut ret_doms = doms.clone();
-    let binders = forms::fresh_binders(f.ret.as_ref());
-    for (_, c) in &binders {
-        let t = d.new_dom(&item);
-        if let Ty::Dom(i) = t.clone() {
-            d.fresh_doms.push((i, format!("{fname}.{c}")));
-        }
-        let k = d.syms.intern(&format!("${}", d.fresh_doms.len()));
-        d.top_doms.insert(k, t.clone());
-        ret_doms.insert(d.syms.intern(c), t);
-    }
+    ret_doms.extend(fresh);
     cx.doms = tyconv::Doms::of(&ret_doms);
     let receiver = (self_mode != SelfMode::None).then_some(self_name);
     let lent = result::receiver_lent(f);
     let (ret, region, lends) =
         match result::of(&mut cx, f, receiver, &param_syms, &item, &mut errors) {
-            Some(r) => (r.ret, r.region, r.lends),
+            Some(r) => {
+                let what = || format!("`{fname}`'s result");
+                let tr = sig.as_ref().map(|s| &s.ret);
+                let ret = restate::ty(r.ret, tr, outer_sets, item.at(f.span), &what, &mut errors);
+                (ret, r.region, r.lends)
+            }
             None => {
                 let lent = lent.or_else(|| sig.as_ref().and_then(|s| s.lends.clone()));
                 (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, lent)
             }
         };
-    let n_ret_sets = (sig.as_ref().filter(|_| f.ret.is_none()))
+    let n_ret_sets = sig
+        .as_ref()
         .map_or(cx.ret_slots.unwrap_or(0), |s| s.ret_sets);
     let (mut bounds, mut implied) = (Vec::new(), Vec::new());
     let mut nth_bound: HashMap<Sym, usize> = HashMap::new();
@@ -1497,28 +1508,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             None => 1,
         };
     }
-    // Each `without` the signature takes of a row-bound parameter bounds it by that form's trait.
-    let mut seen_rows = Vec::new();
-    for (i, form, args) in rows.take() {
-        let Some(((r, _), (tr, j))) = rest_traits
-            .iter()
-            .find(|((r, g), _)| generics.get(i) == Some(r) && *g == form)
-        else {
-            continue;
-        };
-        if seen_rows.contains(&(*r, *j)) {
-            continue;
-        }
-        seen_rows.push((*r, *j));
-        bound_ref(
-            d,
-            TraitRef { tr: *tr, args },
-            i,
-            (*r, *j),
-            &hidden,
-            (&mut bounds, &mut implied),
-        );
-    }
+    let out = (&mut bounds, &mut implied);
+    bounds::row_bounds(d, rows.take(), &rest_traits, &generics, &hidden, out);
     indexed::apply(d, &tpls, &mut params, &hidden, (&mut bounds, &mut implied));
     // A decorator changes meaning, so one the slice does not implement refuses the program; it is
     // never skipped.

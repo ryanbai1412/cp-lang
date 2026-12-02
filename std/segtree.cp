@@ -31,7 +31,7 @@ impl Positions for _..=_:
 impl Positions for Int:
     fn count() -> Int = 0
     fn at(k: Int) -> Int = k
-    fn cut(k: Int) -> Int = k
+    fn cut(k: Int) -> Cut<Int> = Cut(k)
 
 /// Point update and range fold. The operation is a bare operator (`+`, `*`, `^`, `&`, `|`,
 /// `min`, `max`, `gcd`) or your own `Monoid(id, op)`: `SegTree<V, Int>(max, a)`,

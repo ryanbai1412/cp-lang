@@ -128,3 +128,35 @@ pub(super) fn bound_ref(
     out.push((i, r));
     1
 }
+
+/// Each `without` the signature takes of a row-bound parameter bounds it by that form's trait,
+/// once per trait.
+pub(super) fn row_bounds(
+    d: &Decls,
+    rows: Vec<tyconv::Row>,
+    rest_traits: &[((Sym, crate::records::Form), (TraitId, usize))],
+    generics: &[Sym],
+    hidden: &Hidden,
+    (out, implied): (&mut Bounds, &mut Bounds),
+) {
+    let mut seen = Vec::new();
+    for (i, form, args) in rows {
+        let row = |((r, g), _): &&((Sym, _), _)| generics.get(i) == Some(r) && *g == form;
+        let Some(((r, _), (tr, j))) = rest_traits.iter().find(row) else {
+            continue;
+        };
+        let key = (*r, *j);
+        if seen.contains(&key) {
+            continue;
+        }
+        seen.push(key);
+        bound_ref(
+            d,
+            TraitRef { tr: *tr, args },
+            i,
+            key,
+            hidden,
+            (out, implied),
+        );
+    }
+}

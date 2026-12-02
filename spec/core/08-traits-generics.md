@@ -70,7 +70,12 @@ impl Ord for Frac:
   impl with a written head whose bounds fail is E0606, never a fall back to
   an impl of a lower rank. Its body holds only the members of the trait
   and its supertraits: any other name is E0203 (`Sized` has no fn `totl`), with the closest member or
-  a move to `impl T:` as help. (R08.1.2)
+  a move to `impl T:` as help. An impl's fn restates its trait fn's
+  signature in the impl's terms: a parameter or result type it leaves out
+  is the trait's, and one it writes takes the trait's closures wherever it
+  can't name them, so `fn read(self, t: Tag<Box2>)` for the trait's `t:
+  Tag<Self>` holds `self`'s closures. A written type naming a different
+  type from the trait's (`Tag<Int>`) is E0302 (decision 785). (R08.1.2)
 - Inherent methods (`impl T:` or methods in a struct body) live in the
   type's module only. (R08.1.3)
 - Method lookup: inherent first, then traits in scope that the type
