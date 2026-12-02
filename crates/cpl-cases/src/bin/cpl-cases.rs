@@ -73,6 +73,9 @@ fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("reduce") {
         return reduce(std::env::args().skip(2).collect());
     }
+    if std::env::args().nth(1).as_deref() == Some("shows") {
+        return shows(std::env::args().skip(2).collect());
+    }
     if std::env::args().nth(1).as_deref() == Some("gen") {
         let seed = std::env::args().nth(2).and_then(|s| s.parse().ok());
         let Some(seed) = seed else {
@@ -319,45 +322,12 @@ fn fuzz(args: Vec<String>) -> ExitCode {
     ExitCode::from(u8::from(!found.is_empty()))
 }
 
-/// `reduce FILE (--has TEXT | --differ engine|cpp) [--exit N] [--on interp|engine|cpp] --bin
-/// HARNESS`: the smallest program whose run still says TEXT (and exits N), or that still runs
-/// cleanly on both `--on` and `--differ` and prints differently, with no diagnostic code FILE's
-/// run lacks, written to `target/reduce/`.
+/// `reduce FILE FINDING --bin HARNESS` (`cpl_cases::shows`): the smallest program that still
+/// shows the finding with no diagnostic code FILE's run lacks, written to `target/reduce/`.
 fn reduce(args: Vec<String>) -> ExitCode {
-    let after = |flag: &str| {
-        let i = args.iter().position(|a| a == flag)?;
-        args.get(i + 1).map(String::as_str)
+    let Some(file) = args.first() else {
+        return usage("reduce needs FILE and --has TEXT or --differ ON");
     };
-    let backend = |on: &str| -> Option<&'static [&'static str]> {
-        match on {
-            "interp" => Some(&["--raw"]),
-            "engine" => Some(&[]),
-            "cpp" => Some(&["--cpp"]),
-            _ => None,
-        }
-    };
-    let (has, differ) = (after("--has"), after("--differ"));
-    let (Some(file), Some(bin)) = (args.first(), after("--bin")) else {
-        return usage("reduce needs FILE --has TEXT or FILE --differ ON");
-    };
-    let other = match differ.map(backend) {
-        Some(Some(f)) => Some(f),
-        Some(None) => return usage("--differ takes interp, engine or cpp"),
-        None if has.is_none() => return usage("reduce needs --has TEXT or --differ ON"),
-        None => None,
-    };
-    let exit: Option<i32> = match after("--exit").map(str::parse) {
-        Some(Ok(n)) => Some(n),
-        Some(Err(_)) => return usage("--exit takes a number"),
-        None => None,
-    };
-    let on = after("--on").unwrap_or("interp");
-    let Some(flags) = backend(on) else {
-        return usage("--on takes interp, engine or cpp");
-    };
-    if differ == Some(on) {
-        return usage("--differ names a backend other than --on");
-    }
     let Ok(text) = std::fs::read_to_string(file) else {
         return usage(&format!("{file}: unreadable"));
     };
@@ -369,29 +339,14 @@ fn reduce(args: Vec<String>) -> ExitCode {
         .file_stem()
         .map_or("case".into(), |s| s.to_string_lossy());
     let probe = dir.join(format!("{stem}.try.cp"));
-    let said = |t: &str, flags: &[&str]| {
-        std::fs::write(&probe, t).expect("target/reduce is writable");
-        let mut cmd = std::process::Command::new(bin);
-        cmd.arg(&probe).args(flags);
-        run::run_within(cmd, b"", run::LIMIT)
+    let mut finding = match cpl_cases::shows::Finding::parse(&args, probe.clone()) {
+        Ok(f) => f,
+        Err(why) => return usage(&format!("reduce {why}")),
     };
-    let all = |r: &run::Ran| format!("{}{}", r.stdout, r.stderr);
-    let first = all(&said(&text, flags));
-    let allowed = cpl_cases::reduce::codes(&first);
-    let mut keep = |t: &str| {
-        let r = said(t, flags);
-        let out = all(&r);
-        let says = exit.is_none_or(|e| r.status == Some(e))
-            && has.is_none_or(|h| out.contains(h))
-            && cpl_cases::reduce::codes(&out).is_subset(&allowed);
-        says && other.is_none_or(|o| {
-            let d = said(t, o);
-            r.status == Some(0) && d.status == Some(0) && d.stdout != r.stdout
-        })
-    };
-    let found = cpl_cases::reduce::reduce(&text, &mut keep);
+    finding.allow_only(&text);
+    let found = cpl_cases::reduce::reduce(&text, &mut |t| finding.shown(t));
     let _ = std::fs::remove_file(&probe);
-    let id = cpl_cases::ident::line(&root, [on, differ.unwrap_or(on)].contains(&"cpp"));
+    let id = cpl_cases::ident::line(&root, finding.cxx());
     let out = dir.join(format!("{stem}.cp"));
     if let Some(r) = &found {
         if let Err(e) = std::fs::write(&out, &r.text) {
@@ -403,6 +358,27 @@ fn reduce(args: Vec<String>) -> ExitCode {
     let lines = cpl_cases::reduce::report(&id, file, &text, got);
     lines.iter().for_each(|l| println!("{l}"));
     ExitCode::from(u8::from(found.is_none()))
+}
+
+/// `shows FILE FINDING --bin HARNESS`: exit 1 when FILE's run shows the finding, 0 when not
+/// (bisect's test of one commit's harness).
+fn shows(args: Vec<String>) -> ExitCode {
+    let Some(file) = args.first() else {
+        return usage("shows needs FILE and --has TEXT or --differ ON");
+    };
+    let Ok(text) = std::fs::read_to_string(file) else {
+        return usage(&format!("{file}: unreadable"));
+    };
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/reduce");
+    let _ = std::fs::create_dir_all(&dir);
+    let probe = dir.join(format!("shows-{}.cp", std::process::id()));
+    let finding = match cpl_cases::shows::Finding::parse(&args, probe.clone()) {
+        Ok(f) => f,
+        Err(why) => return usage(&format!("shows {why}")),
+    };
+    let shown = finding.shown(&text);
+    let _ = std::fs::remove_file(&probe);
+    ExitCode::from(u8::from(shown))
 }
 
 /// `diff [--all] [--limit N]`: the rows to triage, grouped by cause.

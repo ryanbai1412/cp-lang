@@ -1,6 +1,7 @@
 //! `cargo xtask`: the repository's checks and dev loop (handbook/design/v2/08, 09).
 mod allow;
 mod arch;
+mod bisect;
 mod cases;
 mod check;
 mod ciwall;
@@ -72,6 +73,12 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        in its optimized code, as JSON lines
   perf FILE --diff REV [--runs N]      the same rows on REV's build against this checkout's,
                                        the most own time gained first
+  fuzz [--seed S] [--count N] [--cxx]  generated programs on every backend; a cpl-fuzz/1 per
+       [--for SECS] [--limit N]        finding, kept under target/fuzz/
+  reduce FILE (--has TEXT | --differ ON) the smallest program that still shows the finding,
+       [--exit N] [--on ON]            written to target/reduce/
+  bisect FILE --good REV [--bad REV]   the first commit whose build shows reduce's finding,
+       (--has TEXT | --differ ON)      as one cpl-bisect/1 record; background: a build per try
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
@@ -104,6 +111,7 @@ fn main() -> ExitCode {
         Some("why") => Some(why::main(&root, rest)),
         Some("fuzz") => Some(fuzz::main(&root, "fuzz", rest)),
         Some("reduce") => Some(fuzz::main(&root, "reduce", rest)),
+        Some("bisect") => Some(bisect::main(&root, rest)),
         Some("health") => Some(cases_bin(&root, "health", rest)),
         Some("coverage") => Some(codecov::main(&root, rest)),
         Some("diags") => Some(cases_bin(&root, "diags", rest)),

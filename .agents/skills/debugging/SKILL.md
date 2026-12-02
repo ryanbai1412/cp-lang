@@ -72,7 +72,9 @@ With `--for SECS` no seed starts after SECS; a short run's `cpl-end/1` says how 
 `cargo xtask reduce FILE --has TEXT [--exit N] [--on interp|engine|cpp]` deletes lines and
 blocks, unwraps blocks and shrinks `(a op b)` to an operand while the run still says TEXT (use a
 diagnostic code, not a line number), and writes the result to `target/reduce/`. For a backend
-disagreement, `--differ engine|cpp` keeps programs that run cleanly on both and print differently. Make the reduced program a case before
+disagreement, `--differ engine|cpp` keeps programs that run cleanly on both and print differently.
+`cargo xtask bisect FILE --good REV [--bad REV]` with the same finding flags names the first
+commit whose build shows it (`cpl-bisect/1`); run it in the background, it builds per try. Make the reduced program a case before
 fixing it.
 
 **Is the loop still fast.** `cargo xtask cases --focused` runs the ~300 cases `tests/focused.txt`

@@ -306,8 +306,11 @@ fail a case instead of passing.
   unwraps blocks and replaces a parenthesized `(a op b)` by an operand while the run still says
   TEXT, or with `--differ BACKEND` while both backends run cleanly and print differently (built:
   `cpl_cases::reduce`). Not yet: the origin and oracle-trap predicates.
-- `xtask bisect CASE` bisects commits on the frozen-binary cache; `--stage-limit N` stops
-  lowering/opt after the N-th transform to find the one that breaks output (opt-bisect-limit).
+- `xtask bisect FILE --good REV [--bad REV]` with `reduce`'s finding flags bisects the
+  first-parent commits, each built in its own worktree into the shared `target/rev-build` (one
+  that doesn't build is skipped), into one `cpl-bisect/1` record: the first commit, or the range
+  skips left open (built: `xtask/src/bisect.rs`, `cpl-cases shows`). Not yet: `--stage-limit N`
+  to stop lowering/opt after the N-th transform (opt-bisect-limit), and `why` calling it.
 
 ## 7. Budgets (fast signals)
 

@@ -988,9 +988,13 @@ run = "cargo xtask fuzz --cxx"
 [[check]]
 id = "signals.reduce"
 step = "p1.7"
-tier = "commit"
+tier = "blocking"
 oracle = "the reducer's output still satisfies its predicate and is no larger; bisect names a planted breaking commit"
-built = false
+# reduce.rs the_result_keeps_its_predicate_and_drops_the_rest and
+# an_expression_shrinks_to_the_operand_that_keeps_the_predicate; xtask bisect.rs
+# bisect_names_a_planted_breaking_commit and a_commit_that_does_not_build_is_skipped_and_can_leave_a_range.
+built = true
+run = "cargo xtask test --all"
 
 [[check]]
 id = "signals.agent"

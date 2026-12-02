@@ -17,6 +17,7 @@ pub const HARNESS: &str = "cpl-cases-bin";
 pub mod reduce;
 pub mod run;
 pub mod shard;
+pub mod shows;
 pub mod status;
 pub mod std_rename;
 pub mod triage;

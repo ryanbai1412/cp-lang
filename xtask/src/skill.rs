@@ -8,6 +8,8 @@ const XTASK: &str = "xtask/src";
 const CLI: &str = "crates/cpl-cases-bin/src/bin/cpl-next";
 /// `xtask cases|why|health|diags` pass their flags through to `cpl-cases`, which reads them.
 const CASES: &str = "crates/cpl-cases/src/bin";
+/// `reduce` and `shows` read their finding flags through `cpl_cases::shows`.
+const SHOWS: &str = "crates/cpl-cases/src/shows.rs";
 const TOPICS: &str = "crates/cpl-next-base/src/log.rs";
 
 pub fn check(root: &Path) -> Vec<String> {
@@ -25,6 +27,7 @@ pub fn check(root: &Path) -> Vec<String> {
             code += &std::fs::read_to_string(f).unwrap_or_default();
         }
     }
+    code += &read(SHOWS);
     errors(&read(SKILL), &code, &read(TOPICS))
 }
 

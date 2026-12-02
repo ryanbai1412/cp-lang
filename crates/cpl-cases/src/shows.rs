@@ -1,0 +1,132 @@
+//! The finding a program's run shows, shared by `reduce` (keep while it shows) and `bisect`
+//! (`cpl-cases shows`: the first commit whose build shows it): from `(--has TEXT | --differ ON)
+//! [--exit N] [--on interp|engine|cpp] --bin HARNESS`.
+use crate::run;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+/// A backend's name and the harness flags that select it.
+pub type Backend<'a> = (&'a str, &'static [&'static str]);
+
+fn backend(on: &str) -> Option<Backend<'_>> {
+    let flags: &'static [&'static str] = match on {
+        "interp" => &["--raw"],
+        "engine" => &[],
+        "cpp" => &["--cpp"],
+        _ => return None,
+    };
+    Some((on, flags))
+}
+
+/// The run on `on` says `has` and exits `exit`, or runs cleanly on both `on` and `differ` and
+/// prints differently; with `allowed`, it also prints no diagnostic code outside it.
+pub struct Finding<'a> {
+    pub bin: &'a str,
+    pub has: Option<&'a str>,
+    pub exit: Option<i32>,
+    pub on: Backend<'a>,
+    pub differ: Option<Backend<'a>>,
+    pub probe: PathBuf,
+    pub allowed: Option<BTreeSet<String>>,
+}
+
+impl<'a> Finding<'a> {
+    /// The finding `args` name, run by writing each program to `probe`; or the usage error.
+    pub fn parse(args: &'a [String], probe: PathBuf) -> Result<Self, String> {
+        let after = |flag: &str| {
+            let i = args.iter().position(|a| a == flag)?;
+            args.get(i + 1).map(String::as_str)
+        };
+        let bin = after("--bin").ok_or("needs --bin HARNESS")?;
+        let has = after("--has");
+        let exit = match after("--exit").map(str::parse) {
+            Some(Ok(n)) => Some(n),
+            Some(Err(_)) => return Err("--exit takes a number".into()),
+            None => None,
+        };
+        let on = backend(after("--on").unwrap_or("interp"));
+        let on = on.ok_or("--on takes interp, engine or cpp")?;
+        let differ = match after("--differ").map(backend) {
+            Some(Some(d)) if d.0 != on.0 => Some(d),
+            Some(_) => return Err("--differ names interp, engine or cpp, not --on".into()),
+            None if has.is_none() => return Err("needs --has TEXT or --differ ON".into()),
+            None => None,
+        };
+        let allowed = None;
+        Ok(Finding {
+            bin,
+            has,
+            exit,
+            on,
+            differ,
+            probe,
+            allowed,
+        })
+    }
+
+    /// `text`'s run on `flags`.
+    pub fn run(&self, text: &str, flags: &[&str]) -> run::Ran {
+        std::fs::write(&self.probe, text).expect("the probe's folder is writable");
+        let mut cmd = std::process::Command::new(self.bin);
+        cmd.arg(&self.probe).args(flags);
+        run::run_within(cmd, b"", run::LIMIT)
+    }
+
+    /// Whether `text`'s run shows the finding.
+    pub fn shown(&self, text: &str) -> bool {
+        let r = self.run(text, self.on.1);
+        let out = format!("{}{}", r.stdout, r.stderr);
+        let fresh = |c: &&str| self.allowed.as_ref().is_some_and(|a| !a.contains(*c));
+        let says = self.exit.is_none_or(|e| r.status == Some(e))
+            && self.has.is_none_or(|h| out.contains(h))
+            && !crate::reduce::codes(&out).iter().any(fresh);
+        says && self.differ.is_none_or(|(_, o)| {
+            let d = self.run(text, o);
+            r.status == Some(0) && d.status == Some(0) && d.stdout != r.stdout
+        })
+    }
+
+    /// Only the diagnostic codes `text`'s run prints may appear from now on.
+    pub fn allow_only(&mut self, text: &str) {
+        let r = self.run(text, self.on.1);
+        let out = format!("{}{}", r.stdout, r.stderr);
+        let codes = crate::reduce::codes(&out).into_iter().map(String::from);
+        self.allowed = Some(codes.collect());
+    }
+
+    pub fn cxx(&self) -> bool {
+        self.on.0 == "cpp" || self.differ.is_some_and(|d| d.0 == "cpp")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(s: &str) -> Vec<String> {
+        s.split(' ').map(String::from).collect()
+    }
+
+    #[test]
+    fn a_finding_needs_a_text_or_a_second_backend_other_than_its_own() {
+        let p = PathBuf::from("p.cp");
+        let ok = args("f.cp --differ cpp --bin h");
+        let f = Finding::parse(&ok, p.clone()).unwrap();
+        assert_eq!(
+            (f.on.0, f.differ.map(|d| d.0), f.cxx()),
+            ("interp", Some("cpp"), true)
+        );
+        for bad in [
+            "f.cp --bin h",
+            "f.cp --differ interp --bin h",
+            "f.cp --has E0606",
+        ] {
+            assert!(Finding::parse(&args(bad), p.clone()).is_err(), "{bad}");
+        }
+        let e = args("f.cp --has E0606 --exit x --bin h");
+        assert_eq!(
+            Finding::parse(&e, p).err().unwrap(),
+            "--exit takes a number"
+        );
+    }
+}

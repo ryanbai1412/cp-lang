@@ -69,11 +69,11 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
     };
     let sha = sha.trim();
     let profile = (args.iter().any(|a| a == "--release")).then_some(OPTIMIZED);
-    let Some(head) = built(root, root, None, profile) else {
+    let Some(head) = built(root, root, "cpl-next", None, profile) else {
         eprintln!("perf: this checkout's cpl-next doesn't build");
         return 1;
     };
-    let Some(base) = rev_binary(root, sha, profile) else {
+    let Some(base) = rev_binary(root, sha, "cpl-next", profile) else {
         eprintln!("perf: {rev}'s cpl-next doesn't build (see the cargo output above)");
         return 1;
     };
@@ -101,11 +101,17 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
     0
 }
 
-/// `cpl-next` built from `src` into `target` (the default when `None`) in cargo profile
-/// `profile` (`dev` when `None`), or `None`.
-fn built(root: &Path, src: &Path, target: Option<&Path>, profile: Option<&str>) -> Option<PathBuf> {
+/// `cpl-cases-bin`'s `bin` built from `src` into `target` (the default when `None`) in cargo
+/// profile `profile` (`dev` when `None`), or `None`.
+fn built(
+    root: &Path,
+    src: &Path,
+    bin: &str,
+    target: Option<&Path>,
+    profile: Option<&str>,
+) -> Option<PathBuf> {
     let mut cmd = Command::new("cargo");
-    cmd.args(["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"]);
+    cmd.args(["build", "-q", "-p", "cpl-cases-bin", "--bin", bin]);
     cmd.args(profile.map(|p| ["--profile", p]).into_iter().flatten());
     cmd.current_dir(src);
     let dir = match target {
@@ -118,11 +124,11 @@ fn built(root: &Path, src: &Path, target: Option<&Path>, profile: Option<&str>) 
     cmd.status()
         .ok()?
         .success()
-        .then(|| dir.join("debug/cpl-next"))
+        .then(|| dir.join("debug").join(bin))
 }
 
-/// REV's `cpl-next`, from a worktree at `target/rev/<sha>` made once.
-fn rev_binary(root: &Path, sha: &str, profile: Option<&str>) -> Option<PathBuf> {
+/// REV's `bin`, from a worktree at `target/rev/<sha>` made once.
+pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> Option<PathBuf> {
     let wt = root.join("target/rev").join(sha);
     if !wt.join("Cargo.toml").exists() {
         let path = wt.to_string_lossy();
@@ -132,7 +138,13 @@ fn rev_binary(root: &Path, sha: &str, profile: Option<&str>) -> Option<PathBuf> 
             &["worktree", "add", "-q", "--detach", &path, sha],
         )?;
     }
-    built(root, &wt, Some(&root.join("target/rev-build")), profile)
+    built(
+        root,
+        &wt,
+        bin,
+        Some(&root.join("target/rev-build")),
+        profile,
+    )
 }
 
 /// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
