@@ -1,15 +1,15 @@
-//! A build's identity: one hash over every source `cpl-harness` is built from, which its build
-//! script embeds and the runner recomputes from the checkout, so a run never drives a binary
+//! A build's identity: one hash over every source a binary crate (`cpl-cases-bin`, `cpl-lsp`)
+//! is built from, which its build script embeds and the runner recomputes from the checkout, so a run never drives a binary
 //! built from other sources than the ones it judges. Std-only: cpl-cases-bin's build script
 //! includes this file.
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-/// The crates cpl-cases-bin builds from, itself included: each `cpl-*` dependency, build
-/// dependency or target dependency followed through its crate's `Cargo.toml`.
-pub fn crates(root: &Path) -> BTreeSet<String> {
+/// The crates `top` builds from, itself included: each `cpl-*` dependency, build dependency or
+/// target dependency followed through its crate's `Cargo.toml`.
+pub fn crates(root: &Path, top: &str) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
-    let mut todo = vec!["cpl-cases-bin".to_string()];
+    let mut todo = vec![top.to_string()];
     while let Some(c) = todo.pop() {
         if !found.insert(c.clone()) {
             continue;
@@ -33,8 +33,8 @@ pub fn crates(root: &Path) -> BTreeSet<String> {
 }
 
 /// The directories whose files a build reads: each crate's, and `std/`, which cpl-std embeds.
-pub fn dirs(root: &Path) -> Vec<PathBuf> {
-    let crates = crates(root)
+pub fn dirs(root: &Path, top: &str) -> Vec<PathBuf> {
+    let crates = crates(root, top)
         .into_iter()
         .map(|c| root.join("crates").join(c));
     crates.chain([root.join("std")]).collect()
@@ -42,7 +42,7 @@ pub fn dirs(root: &Path) -> Vec<PathBuf> {
 
 /// Every file a build reads, sorted: [`dirs`]' files outside `tests/`, `benches/` and
 /// `target/`, and the workspace's `Cargo.toml` and `Cargo.lock`.
-pub fn files(root: &Path) -> Vec<PathBuf> {
+pub fn files(root: &Path, top: &str) -> Vec<PathBuf> {
     fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
@@ -60,7 +60,7 @@ pub fn files(root: &Path) -> Vec<PathBuf> {
         }
     }
     let mut out = vec![root.join("Cargo.toml"), root.join("Cargo.lock")];
-    for d in dirs(root) {
+    for d in dirs(root, top) {
         walk(&d, &mut out);
     }
     out.sort();
@@ -68,9 +68,9 @@ pub fn files(root: &Path) -> Vec<PathBuf> {
 }
 
 /// FNV-1a 64 over each of [`files`]' path below `root` and text, each ended by a NUL.
-pub fn of(root: &Path) -> String {
+pub fn of(root: &Path, top: &str) -> String {
     let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for path in files(root) {
+    for path in files(root, top) {
         let name = path.strip_prefix(root).unwrap_or(&path).to_string_lossy();
         let text = std::fs::read(&path).unwrap_or_default();
         for b in name.bytes().chain([0]).chain(text).chain([0]) {

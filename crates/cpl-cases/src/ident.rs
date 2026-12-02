@@ -19,7 +19,7 @@ pub fn line(root: &Path, cxx: bool) -> String {
     let config = if cxx { "cxx" } else { "front" };
     format!(
         "{{\"schema\":\"cpl-id/1\",\"build\":{},\"tree\":{},\"root\":{},\"config\":{}}}",
-        quote(&crate::build_id::of(root)),
+        quote(&crate::build_id::of(root, crate::HARNESS)),
         quote(&tree),
         quote(&at.display().to_string()),
         quote(config)
@@ -65,7 +65,7 @@ mod tests {
     fn a_runs_line_names_the_checkouts_build() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let l = line(&root, false);
-        let now = crate::build_id::of(&root);
+        let now = crate::build_id::of(&root, crate::HARNESS);
         assert_eq!(build_of(&l).as_deref(), Some(now.as_str()), "{l}");
         assert!(l.contains("\"config\":\"front\""), "{l}");
         assert_eq!(stale(&l, &now, "rerun"), None);

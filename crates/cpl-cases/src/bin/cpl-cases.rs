@@ -169,7 +169,7 @@ fn diff(args: Vec<String>) -> ExitCode {
         true => println!("{{\"schema\":\"cpl-id/1\",\"run\":{from:?}}}"),
         false => {
             println!("{from}");
-            let now = cpl_cases::build_id::of(&root);
+            let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
             let rerun = "cargo xtask cases --changed";
             cpl_cases::ident::stale(&from, &now, rerun).inspect(|s| println!("{s}"));
         }

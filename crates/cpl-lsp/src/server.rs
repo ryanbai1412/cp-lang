@@ -1343,7 +1343,10 @@ fn capabilities() -> Value {
             "serverInfo",
             obj([
                 ("name", "cpl".into()),
-                ("version", env!("CARGO_PKG_VERSION").into()),
+                (
+                    "version",
+                    concat!(env!("CARGO_PKG_VERSION"), "+", env!("CPL_BUILD_ID")).into(),
+                ),
             ]),
         ),
     ]);

@@ -107,8 +107,9 @@ An **identity** is `cpl-id/1 build=<b> inputs=<i> config=<c> tree=<t>`:
 ### 3.2 Rules
 1. **Binaries** embed `build` and their checkout root; they refuse to run when either mismatches
    (landed for `cpl-next` only: `crates/cpl-cases-bin/src/bin/cpl-next/fresh.rs`). The same
-   check moves into a shared crate used by every binary: cli, LSP (which reports its identity
-   in `serverInfo`), and frozen copies.
+   check moves into a shared crate used by every binary: cli, LSP, and frozen copies. The
+   hash is per binary crate (`build_id::of(root, crate)`); the LSP reports its own as
+   `serverInfo.version` `<pkg>+<build>` (landed), but does not yet refuse a mismatch.
 2. **One front door:** `cargo xtask run|cases|dump|reduce|bisect` builds what it uses first.
    Long runs use frozen copies under `target/frozen/<build>/` (landed for cases), written by
    atomic rename and held with a lock file while a run uses them. Each worktree gets its own

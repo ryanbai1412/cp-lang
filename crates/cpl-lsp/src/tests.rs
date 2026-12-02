@@ -142,6 +142,10 @@ fn initialize_announces_what_the_server_can_do() {
         reply[0].at(&["result", "serverInfo", "name"]).as_str(),
         Some("cpl")
     );
+    let version = reply[0].at(&["result", "serverInfo", "version"]).as_str();
+    let build = version.and_then(|v| v.split_once('+')).map(|(_, b)| b);
+    assert_eq!(build, Some(env!("CPL_BUILD_ID")), "{version:?}");
+    assert!(build.is_some_and(|b| b.len() == 16), "{version:?}");
 }
 
 #[test]

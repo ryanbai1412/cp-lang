@@ -8,7 +8,7 @@ pub fn same_build(bin: &Path, root: &Path) -> Result<(), String> {
     let out = Command::new(bin).arg("--build-id").output();
     let out = out.map_err(|e| format!("{}: {e}", bin.display()))?;
     let built = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    let tree = crate::build_id::of(root);
+    let tree = crate::build_id::of(root, crate::HARNESS);
     match built == tree {
         true => Ok(()),
         false => Err(format!(

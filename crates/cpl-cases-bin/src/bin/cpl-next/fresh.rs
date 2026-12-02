@@ -5,6 +5,9 @@
 #[path = "../../../../cpl-cases/src/build_id.rs"]
 mod build_id;
 
+/// The crate this binary is built from, whose sources its identity hashes.
+const HARNESS: &str = "cpl-cases-bin";
+
 use std::path::Path;
 
 /// Exits `EXIT_STALE` with what to run when this binary is `target/<profile>/cpl-next` and the checkout it
@@ -36,10 +39,13 @@ pub fn refuse_if_stale() {
             .and_then(|m| m.modified())
             .is_ok_and(|t| t > built)
     };
-    let Some(newer) = build_id::files(&root).into_iter().find(|f| changed(f)) else {
+    let Some(newer) = build_id::files(&root, HARNESS)
+        .into_iter()
+        .find(|f| changed(f))
+    else {
         return;
     };
-    if build_id::of(&root) == env!("CPL_BUILD_ID") {
+    if build_id::of(&root, HARNESS) == env!("CPL_BUILD_ID") {
         return;
     }
     let newer = newer

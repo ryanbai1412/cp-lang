@@ -43,7 +43,7 @@ pub fn why(root: &Path, case: &str, bin: &Path) -> Why {
     let listed = status::read(&root.join("tests/status.tsv"));
     let last = status::read(&root.join("target/cpl-next/status.tsv"));
     let last_id = crate::ident::read(&root.join("target/cpl-next"));
-    let now = crate::build_id::of(root);
+    let now = crate::build_id::of(root, crate::HARNESS);
     let last_stale = crate::ident::stale(&last_id, &now, "cargo xtask cases --changed");
     let (id_line, rerun) = rerun(bin, path, &text);
     let mut failing = false;
