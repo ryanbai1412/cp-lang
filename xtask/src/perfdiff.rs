@@ -124,11 +124,27 @@ fn built(
     cmd.status()
         .ok()?
         .success()
-        .then(|| dir.join("debug").join(bin))
+        .then(|| dir.join(out_dir(profile)).join(bin))
 }
 
-/// REV's `bin`, from a worktree at `target/rev/<sha>` made once.
+/// The folder under a target dir that cargo writes `profile`'s binaries to.
+fn out_dir(profile: Option<&str>) -> &str {
+    match profile {
+        None | Some("dev" | "test") => "debug",
+        Some("bench") => "release",
+        Some(p) => p,
+    }
+}
+
+/// REV's `bin`, from a worktree at `target/rev/<sha>` made once, frozen at
+/// `target/rev/<sha>/target/frozen/<sha>[-profile]/`. Every REV shares `target/rev-build` so it
+/// rebuilds incrementally; a lock on it spans the build and the copy, so a concurrent bisect or
+/// `perf --diff` can't swap another REV's binary in between.
 pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> Option<PathBuf> {
+    let build = root.join("target/rev-build");
+    std::fs::create_dir_all(&build).ok()?;
+    let lock = std::fs::File::create(root.join("target/rev-build.lock")).ok()?;
+    lock.lock().ok()?;
     let wt = root.join("target/rev").join(sha);
     if !wt.join("Cargo.toml").exists() {
         let path = wt.to_string_lossy();
@@ -138,13 +154,12 @@ pub fn rev_binary(root: &Path, sha: &str, bin: &str, profile: Option<&str>) -> O
             &["worktree", "add", "-q", "--detach", &path, sha],
         )?;
     }
-    built(
-        root,
-        &wt,
-        bin,
-        Some(&root.join("target/rev-build")),
-        profile,
-    )
+    let made = built(root, &wt, bin, Some(&build), profile)?;
+    let label = profile.map_or(sha.to_string(), |p| format!("{sha}-{p}"));
+    let kept = wt.join("target/frozen").join(label).join(bin);
+    std::fs::create_dir_all(kept.parent()?).ok()?;
+    std::fs::copy(&made, &kept).ok()?;
+    Some(kept)
 }
 
 /// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
@@ -305,6 +320,13 @@ fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_profile_s_binary_is_in_its_own_folder() {
+        assert_eq!(out_dir(None), "debug");
+        assert_eq!(out_dir(Some(OPTIMIZED)), "ci");
+        assert_eq!(out_dir(Some("release")), "release");
+    }
 
     #[test]
     fn a_slower_run_fn_points_at_its_generated_code() {
