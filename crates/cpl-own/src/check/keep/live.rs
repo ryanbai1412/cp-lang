@@ -293,6 +293,18 @@ impl Keep<'_> {
             self.used(v);
         }
         for v in crate::check::conflicts::call_writes(self.b, self.at, t, g) {
+            let log = self.b.log.at(&self.f.name);
+            let callee = t
+                .and_then(|t| self.b.direct(t))
+                .map(|j| self.b.funcs[j].name.to_string());
+            cpl_base::ev!(
+                log,
+                Own,
+                Debug,
+                "call.wrote",
+                var = self.name(v),
+                callee = callee.unwrap_or_default()
+            );
             self.wrote(Pl::whole(v), site);
         }
     }

@@ -39,6 +39,9 @@ pub(super) struct Moves<'a> {
     pending: Vec<(Var, Var, u32)>,
     /// Temps lowering saved a copied variable in, each standing for that variable.
     alias: std::collections::BTreeMap<usize, Var>,
+    /// The file body's top-level bindings, each with the statement that first assigns it: one
+    /// first assigned inside a loop is bound afresh each time round, as a local's `let` is.
+    first: std::collections::BTreeMap<Var, &'a Stmt<Ty>>,
 }
 
 impl<'a> Moves<'a> {
@@ -54,6 +57,7 @@ impl<'a> Moves<'a> {
             caps: Default::default(),
             pending: Vec::new(),
             alias: Default::default(),
+            first: Default::default(),
             b,
             f,
             main: i == b.main(),
@@ -68,6 +72,15 @@ impl<'a> Moves<'a> {
     }
     pub(super) fn run(&mut self) {
         let f = self.f;
+        if self.main {
+            let mut all = Vec::new();
+            each_stmt(&f.body, &mut all);
+            for s in all {
+                if let Some(v) = self.global_set(s) {
+                    self.first.entry(v).or_insert(s);
+                }
+            }
+        }
         self.block(&f.body);
     }
     /// Whether moving `v` ends it: an owned heap value with a name. A fn reads top-level
@@ -78,6 +91,13 @@ impl<'a> Moves<'a> {
             Var::Local(l) => self.alias.get(&l).copied().unwrap_or(v),
             Var::Global(_) => v,
         }
+    }
+    /// The top-level binding `s` assigns whole, if any.
+    fn global_set(&self, s: &Stmt<Ty>) -> Option<Var> {
+        let Stmt::Assign(p @ Place::Global(_), _) = s else {
+            return None;
+        };
+        root(self.b, p)
     }
     fn movable(&self, v: Var) -> bool {
         match v {
@@ -228,6 +248,12 @@ impl<'a> Moves<'a> {
         let mut fresh = BTreeSet::new();
         binds(body, &mut fresh);
         fresh.extend(item);
+        let mut inner = Vec::new();
+        each_stmt(body, &mut inner);
+        for s in inner {
+            let v = self.global_set(s);
+            fresh.extend(v.filter(|v| self.first.get(v).is_some_and(|f| std::ptr::eq(*f, s))));
+        }
         let report = std::mem::replace(&mut self.report, false);
         let mut head = self.moved.clone();
         self.loops.push(Exits::default());
@@ -461,6 +487,33 @@ impl<'a> Moves<'a> {
         }
         let at = self.f.sites.get(site as usize).cloned();
         self.errors.push(at.map_or(m.clone(), |at| Msg::at(at, m)));
+    }
+}
+
+/// Each statement of `b`, in nested blocks too, in order.
+fn each_stmt<'s>(b: &'s [Stmt<Ty>], out: &mut Vec<&'s Stmt<Ty>>) {
+    for s in b {
+        out.push(s);
+        match s {
+            Stmt::If(_, a, b) | Stmt::Loop(a, b, _) => {
+                each_stmt(a, out);
+                each_stmt(b, out);
+            }
+            Stmt::Switch(_, arms) => arms.iter().for_each(|a| each_stmt(a, out)),
+            Stmt::Region { body, .. } => each_stmt(body, out),
+            Stmt::Let(..)
+            | Stmt::Assign(..)
+            | Stmt::Expr(_)
+            | Stmt::Break
+            | Stmt::Continue
+            | Stmt::Return(_)
+            | Stmt::Check { .. }
+            | Stmt::Yield(_)
+            | Stmt::LendOut(_)
+            | Stmt::Drop(_)
+            | Stmt::Event(_)
+            | Stmt::Fact(_) => {}
+        }
     }
 }
 
