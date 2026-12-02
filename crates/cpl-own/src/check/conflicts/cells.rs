@@ -26,6 +26,17 @@ pub(super) struct Cell {
     writes: bool,
 }
 
+/// Whether `p` is in a cell of some container.
+fn in_cell(p: &Place<Ty>) -> bool {
+    match p {
+        Place::Slot(..) => true,
+        Place::Field(q, _) | Place::Variant(q, _) | Place::Deref(q) | Place::Through(q) => {
+            in_cell(q)
+        }
+        Place::Local(_) | Place::Global(_) | Place::Named(_) => false,
+    }
+}
+
 fn var(r: Root) -> Var {
     match r {
         Root::Local(l) => Var::Local(l),
@@ -104,6 +115,41 @@ impl Conflicts<'_> {
                      lend them where their keys are known to differ (`if i != j`)"
                 ),
             );
+        }
+    }
+    /// R05.8.1: a call is one access to its arguments, so a place lent to it for writing must
+    /// not also be passed to it, lent or read. A cell's place is its whole container, which
+    /// `lend_cell` keys instead.
+    pub(super) fn twice_in_call(&mut self, site: u32, args: &[Arg<Ty>]) {
+        let mut seen: Vec<(Pl, bool)> = Vec::new();
+        for a in args {
+            let (p, writes) = match a {
+                Arg::Lend(p) => (p, true),
+                Arg::View(p) => (p, false),
+                Arg::Value(_) => continue,
+            };
+            let Some(q) = (!in_cell(p)).then(|| super::pl(self.b, p)).flatten() else {
+                continue;
+            };
+            let hit = (seen.iter()).find(|(o, w)| (writes || *w) && o.overlaps(&q));
+            if let Some(&(_, w)) = hit {
+                let n = var_name(self.b, self.f, q.var);
+                let how = match writes && w {
+                    true => "lent for writing twice in the same call",
+                    false => "lent for writing and also passed in the same call",
+                };
+                let log = self.b.log.at(&self.f.name);
+                cpl_base::ev!(
+                    log,
+                    Own,
+                    Debug,
+                    "conflict.args",
+                    var = n.as_str(),
+                    site = site
+                );
+                self.err_as(codes::LENT_TWICE, site, format!("{n} is {how}"));
+            }
+            seen.push((q, writes));
         }
     }
     /// The pairs condition `c` proves unequal where it holds and where it fails.

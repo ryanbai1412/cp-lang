@@ -287,6 +287,7 @@ impl<'a> Conflicts<'a> {
     /// R10 for what closures bring: the called fn's captures, a called value's, and each
     /// closure argument's, against the call's other arguments and the lends it runs inside.
     fn call(&mut self, site: u32, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>, args: &[Arg<Ty>]) {
+        self.twice_in_call(site, args);
         let parts: Vec<Part> = args.iter().map(|a| self.part(a)).collect();
         let mut callee = match t.and_then(|t| self.b.direct(t)) {
             Some(j) => self.body_touch(j, &[], &mut BTreeSet::new()),
