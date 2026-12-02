@@ -83,6 +83,7 @@ impl Infer<'_> {
                 // takes, which can fix them (`Mon<?T>: Fold<Int>` by `impl<T> Fold<T> for Mon<T>`).
                 let partial = self.unknown(&t);
                 if partial && !matches!(self.shallow(&t), Ty::Struct(..)) {
+                    self.trace_bound("bound", &t, &r, "waits: its type is open");
                     self.b.obligations.push((t, r, span, why));
                     waiting += 1;
                     continue;
@@ -95,27 +96,30 @@ impl Infer<'_> {
                 }
                 if partial {
                     let Some((k, _)) = solve::head_impl(&self.impls(), &t, &r) else {
+                        self.trace_bound("bound", &open, &r, "waits: no one impl's head fits");
                         self.b.obligations.push((t, r, span, why));
                         continue;
                     };
-                    // Its arguments are `open`'s own, not the zonked `t`'s: an open part of it
-                    // stays open, with its sets.
-                    let targs = vec![Ty::Error; self.impls().imp(k).generics.len()];
-                    if self.take_impl(k, targs, &r, span.clone(), Some(&open)) {
+                    if self.took_head(k, &open, &r, span.clone()) {
                         continue;
                     }
                 }
+                // Known as written, not as zonked: zonking reads an open argument as the error, so
+                // `Into<List<?u>>` would be met again as the `Into<List<?t>>` met before it.
+                let known = !self.unknown(&open) && !r.args.iter().any(|a| self.unknown(a));
                 let (args, r) = self.met_as(&r);
-                let known = !self.unknown(&t) && !args.iter().any(|a| self.unknown(a));
                 let key = (known && !self.items.t(r.tr).alias)
                     .then(|| (t.clone(), TraitRef { tr: r.tr, args }));
                 let found = if !key.as_ref().is_some_and(|k| met.contains(k)) {
                     self.meet(&t, &open, &r, span.clone())
                 } else if self.impls().holds(&t, &r) {
+                    self.trace_bound("bound", &t, &r, "met again");
                     continue;
                 } else {
                     Some(false)
                 };
+                let got = found.map_or("waits", |m| if m { "met" } else { "unmet" });
+                self.trace_bound("bound", &t, &r, got);
                 match found {
                     Some(true) => met.extend(key),
                     Some(false) if self.mentions_error(&t) => self.poison(&r),
@@ -251,6 +255,19 @@ impl Infer<'_> {
     }
     /// `r`'s arguments as solved, and `r` to meet: a copy's field of a parameter is met as the
     /// type it reads as, and an open argument stays open, for the impl to fix.
+    /// Takes impl `k` by its head alone for a bound whose type is open. Its arguments are
+    /// `open`'s own, not the zonked type's: an open part of it stays open, with its sets.
+    fn took_head(&mut self, k: ImplIdx, open: &Ty, r: &TraitRef, span: SourceId) -> bool {
+        let targs = vec![Ty::Error; self.impls().imp(k).generics.len()];
+        let took = self.take_impl(k, targs, r, span, Some(open));
+        let got = if took {
+            "met by its head"
+        } else {
+            "head failed"
+        };
+        self.trace_bound("bound", open, r, got);
+        took
+    }
     fn met_as(&self, r: &TraitRef) -> (Vec<Ty>, TraitRef) {
         let args: Vec<Ty> = (r.args.iter())
             .map(|a| self.zonk(&self.concrete(a)))
@@ -636,59 +653,6 @@ impl Infer<'_> {
         solve::blanket_holds(self.items, have, tr)
     }
     /// The traits the fn being checked bounds its type parameter `i` by, with their supertraits (R08.1.1).
-    /// `if T: Tr<A>:`: a test of `T` against the bound, which each instance decides (R08.2.9).
-    pub(super) fn has_bound(&mut self, c: &next::BoundCond, span: Span) -> TExpr {
-        let error = TExpr {
-            kind: TK::Error,
-            ty: Ty::Error,
-            span,
-        };
-        let mut pre = Vec::new();
-        let Some(subject) = c.subject() else {
-            return error;
-        };
-        let t = self.body_ty(&subject, &mut pre);
-        let mut bounds = c
-            .bound()
-            .into_iter()
-            .flat_map(|b| b.types().collect::<Vec<_>>());
-        let (Some(next::Type::Path(bound)), None) = (bounds.next(), bounds.next()) else {
-            self.err(span, Unbuilt::BoundNotNamed);
-            return error;
-        };
-        let name: Vec<String> = bound.segments().map(|s| s.text().to_string()).collect();
-        let name = name.join(".");
-        let found = self
-            .syms
-            .get(&name)
-            .and_then(|n| self.names.named(self.b.module, n));
-        let Some(decls::Named::Trait(tr)) = found else {
-            let code = cpl_diag::codes::UNKNOWN_TYPE;
-            let at = self.at(&bound);
-            self.err(at, Msg::verdict(code, format!("unknown trait `{name}`")));
-            return error;
-        };
-        let written: Vec<next::GenericArg> = bound
-            .generic_args()
-            .map_or_else(Vec::new, |g| g.args().collect());
-        let mut args = Vec::new();
-        for a in written {
-            let next::GenericArg::Type(a) = a else {
-                self.err(span, Unbuilt::BoundNotNamed);
-                return error;
-            };
-            args.push(self.body_ty_open(&a, &[], &mut pre, true));
-        }
-        let r = decls::with_defaults(self.items, TraitRef { tr, args }, &t);
-        if t == Ty::Error {
-            return error;
-        }
-        TExpr {
-            kind: TK::HasBound(t, r),
-            ty: Ty::Bool,
-            span,
-        }
-    }
     pub(super) fn bound_traits(&self, i: usize) -> Vec<TraitRef> {
         self.bounds_of(i, true)
     }

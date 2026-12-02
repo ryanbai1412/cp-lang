@@ -52,6 +52,7 @@ impl Infer<'_> {
             tr,
             args: vec![to.clone()],
         };
+        self.trace_bound("bound", &v.ty, &r, "asked");
         self.b
             .obligations
             .push((v.ty.clone(), r.clone(), self.b.item.at(span), why));

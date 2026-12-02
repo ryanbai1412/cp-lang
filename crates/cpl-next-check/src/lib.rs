@@ -36,6 +36,7 @@ mod expr;
 mod fields;
 mod free;
 mod growing;
+mod has_bound;
 mod requires;
 pub use free::{free_vars, group_free};
 pub use growing::{growing, Grows};

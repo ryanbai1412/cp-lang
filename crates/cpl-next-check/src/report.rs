@@ -6,7 +6,7 @@ impl Infer<'_> {
     /// Unifies `a` with `b`, showing the pair and the outcome at `unify=trace`.
     pub(super) fn unify(&mut self, a: &Ty, b: &Ty) -> bool {
         let ok = self.unify_now(a, b);
-        let log = self.log;
+        let log = self.body_log();
         cpl_next_base::ev!(
             log,
             Unify,
@@ -17,6 +17,22 @@ impl Infer<'_> {
             ok = ok
         );
         ok
+    }
+    /// A bound the solver took up, with what became of it, at `check=trace`.
+    pub(super) fn trace_bound(&self, what: &'static str, t: &Ty, r: &decls::TraitRef, got: &str) {
+        let log = self.body_log();
+        cpl_next_base::ev!(
+            log,
+            Check,
+            Trace,
+            what,
+            ty = self.show(t),
+            tr = &*self.items.t(r.tr).name,
+            args = (r.args.iter().map(|a| self.show(a)))
+                .collect::<Vec<_>>()
+                .join(", "),
+            got = got
+        );
     }
     #[track_caller]
     pub(super) fn err(&mut self, span: Span, msg: impl Into<Msg>) {

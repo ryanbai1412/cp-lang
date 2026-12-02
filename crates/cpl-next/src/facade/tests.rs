@@ -240,7 +240,7 @@ best.push(n * 2)\n    let s = best[0] + 1\n    s\nprint(go(2), q.len)\n";
     assert_eq!(out.ok().as_deref(), Some("5 1\n"));
     let k = keep.0.lock().unwrap();
     let mut mine: Vec<&str> = (k.0.iter())
-        .filter(|l| l.starts_with("main ") || l.starts_with("go "))
+        .filter(|l| l.starts_with("main local ") || l.starts_with("go local "))
         .map(|l| l.as_str())
         .collect();
     mine.sort_unstable();
@@ -251,6 +251,45 @@ best.push(n * 2)\n    let s = best[0] + 1\n    s\nprint(go(2), q.len)\n";
             "main local name=q ty=List<Tuple2<Int, Int>> by=q.push((1, 0))",
         ]
     );
+}
+
+/// Each bound the solver takes up is traced with what became of it, so one met by mistake as
+/// a bound met before shows (fuzz seed 76: `List(List(xs))` left its items an error).
+#[test]
+fn each_conversion_bound_is_met_on_its_own() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_next_base::log::Topic::Check));
+    let src = "let l2 = [1, 2]\nlet l3 = List(l2)\nlet l4 = List(l3)\nprint(l4)\n";
+    let s = Session::logged(
+        Snapshot::new(World::Closed).with_file("p.cp", src),
+        keep.clone(),
+    );
+    let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+    assert_eq!(out.ok().as_deref(), Some("1 2\n"));
+    let k = keep.0.lock().unwrap();
+    let into: Vec<&str> = (k.0.iter())
+        .filter(|l| l.starts_with("main bound") && l.contains(" tr=Into "))
+        .map(|l| l.as_str())
+        .collect();
+    let got = |g: &str| into.iter().filter(|l| l.ends_with(g)).count();
+    assert_eq!(got("got=asked"), 2, "{into:?}");
+    assert_eq!(got("got=met") + got("got=met by its head"), 2, "{into:?}");
+    assert_eq!(got("got=met again"), 0, "{into:?}");
+}
+
+/// A unified pair names the item it was unified in, so `--log unify=trace@ITEM` selects it.
+#[test]
+fn a_unified_pair_names_its_item() {
+    let keep = Arc::new(Keep(Mutex::default(), cpl_next_base::log::Topic::Unify));
+    let src = "fn go(n: Int) -> Int:\n    let m = n + 1\n    m\nprint(go(1))\n";
+    let s = Session::logged(
+        Snapshot::new(World::Closed).with_file("p.cp", src),
+        keep.clone(),
+    );
+    let out = s.program("p.cp", &Entry::Program).map(|p| p.run("").output);
+    assert_eq!(out.ok().as_deref(), Some("2\n"));
+    let k = keep.0.lock().unwrap();
+    assert!(k.0.iter().any(|l| l.starts_with("go pair")), "{:?}", k.0);
+    assert!(!k.0.iter().any(|l| l.starts_with(" pair")), "{:?}", k.0);
 }
 
 /// A logged run that traps says where, as one `run.trap` event with the calls it left,

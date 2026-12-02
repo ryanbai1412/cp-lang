@@ -1124,6 +1124,10 @@ core-02/int-of-bool.cp	run	cpp	pass
 core-02/int-of-bool.cp	run	engine	pass	
 core-02/int-of-bool.cp	run	interp	pass	
 core-02/large-local-array.cp	check	next	wrong-reject	check: program:4:27: E0302: expected `Array<0..=3999999, Int>`, found `Array<0..4000000, Int>`
+core-02/len-of-a-twice-converted-list.cp	check	next	pass	
+core-02/len-of-a-twice-converted-list.cp	run	canonical	pass	
+core-02/len-of-a-twice-converted-list.cp	run	engine	pass	
+core-02/len-of-a-twice-converted-list.cp	run	interp	pass	
 core-02/lends-not-in-types.cp	check	next	wrong-error	wanted E0105 on line 6, got: syntax: program:6:8: E0103: expected a type, found `lends`
 core-02/let-destructures-unwrapped-tuple.cp	check	next	pass	
 core-02/let-destructures-unwrapped-tuple.cp	run	canonical	pass	
@@ -1138,6 +1142,10 @@ core-02/let-keeps-range.cp	check	next	pass	E0902: 12 is out of range for `0..=9`
 core-02/lift-add.cp	check	next	wrong-reject	check: program:5:7: E0606: `?Int` does not implement `Add`
 core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/lifted-sum-not-int.cp	check	next	pass	E0302: expected `Int`, found `?Int`
+core-02/list-of-a-converted-list-infers.cp	check	next	pass	
+core-02/list-of-a-converted-list-infers.cp	run	canonical	pass	
+core-02/list-of-a-converted-list-infers.cp	run	engine	pass	
+core-02/list-of-a-converted-list-infers.cp	run	interp	pass	
 core-02/list-of-str-is-chars.cp	check	next	pass	
 core-02/list-of-str-is-chars.cp	run	canonical	pass	
 core-02/list-of-str-is-chars.cp	run	cpp	pass	
@@ -1471,6 +1479,10 @@ core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	engine	pass
 core-02/tuple-literal-keeps-a-local-two-items-read.cp	run	interp	pass	
 core-02/tuple-pattern-opens-a-readable-struct.cp	check	next	wrong-reject	check: program:7:5: E0302: a tuple pattern of 2 cannot match a `P`
 core-02/tuple-pattern-opens-no-other-struct.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `List<Int>`
+core-02/two-conversions-of-one-list-infer.cp	check	next	pass	
+core-02/two-conversions-of-one-list-infer.cp	run	canonical	pass	
+core-02/two-conversions-of-one-list-infer.cp	run	engine	pass	
+core-02/two-conversions-of-one-list-infer.cp	run	interp	pass	
 core-02/type-alias-walks-as-its-type.cp	check	next	pass	
 core-02/type-alias-walks-as-its-type.cp	run	canonical	pass	
 core-02/type-alias-walks-as-its-type.cp	run	cpp	pass	

@@ -20,7 +20,7 @@ const SHOWN: usize = 80;
 
 impl Infer<'_> {
     /// The log of the body being checked, by its fn's name (`main` at the top level).
-    fn body_log(&self) -> cpl_next_base::log::Log<'_> {
+    pub(super) fn body_log(&self) -> cpl_next_base::log::Log<'_> {
         let name = self
             .b
             .decl
