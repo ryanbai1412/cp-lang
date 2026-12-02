@@ -1,6 +1,7 @@
 //! Kept verdicts (plan/next/design/signals.md, "Caches"): a case's rows, reused while nothing
-//! they depend on changed. The key is the build its rows depend on, the run's config, and the
-//! case's path and text; the text holds every `// file:` it reads too, and two cases with the
+//! they depend on changed. The key is the build its rows depend on (sources, toolchain, profile,
+//! g++ for a C++ run, and the `CPL_*` variables that can change a verdict), the run's config, and
+//! the case's path and text; the text holds every `// file:` it reads too, and two cases with the
 //! same text still get their own rows. A row that depends on the machine's
 //! load (a timeout) is never kept. A deterministic slice of hits, a different one each build,
 //! is run again and must agree, so a key narrower than what the rows read shows up as
@@ -60,7 +61,59 @@ fn front_build() -> &'static str {
 fn id_without(skip: &[&str]) -> String {
     let compiler = crate::build_id::of_without(&cfg().root, crate::HARNESS, skip);
     let runner = crate::build_id::of_without(&cfg().root, "cpl-cases", &[]);
-    format!("{:016x}", fnv(format!("{compiler}{runner}").as_bytes()))
+    let machine = machine();
+    format!(
+        "{:016x}",
+        fnv(format!("{compiler}{runner}{machine}").as_bytes())
+    )
+}
+
+/// The `CPL_*` variables that only pick which cases run, or where a cache or report lives; every
+/// other one set is in the key, so a new variable can split the cache but never stale it.
+const NOT_VERDICT: [cpl_env::Var; 9] = [
+    cpl_env::NEXT_ONLY,
+    cpl_env::NEXT_CASES,
+    cpl_env::NEXT_SHARD,
+    cpl_env::NEXT_KEEP,
+    cpl_env::NEXT_CXX,
+    cpl_env::CXX_CACHE_DIR,
+    cpl_env::CACHE,
+    cpl_env::CRASH_DIR,
+    cpl_env::BLESS,
+];
+
+/// What rows depend on besides sources: the rustc that builds the harness, the harness's profile
+/// (its folder under `target/`), g++ when the run builds C++, and the variables [`env_key`] keeps.
+fn machine() -> String {
+    let rustc = std::process::Command::new("rustc")
+        .arg("-V")
+        .current_dir(&cfg().root)
+        .output()
+        .map(|o| o.stdout)
+        .unwrap_or_default();
+    let profile = cfg().bin.parent().and_then(Path::file_name);
+    let gxx: &[u8] = if cfg().cxx {
+        super::cxx::gxx_version()
+    } else {
+        &[]
+    };
+    let vars = cpl_env::ALL
+        .iter()
+        .filter_map(|v| Some((v.name(), v.text()?)));
+    format!(
+        "{}|{profile:?}|{}|{}",
+        String::from_utf8_lossy(&rustc).trim(),
+        String::from_utf8_lossy(gxx).lines().next().unwrap_or(""),
+        env_key(vars)
+    )
+}
+
+/// `name=value;` for each set variable that can change a verdict, in the order given.
+fn env_key<'a>(vars: impl Iterator<Item = (&'a str, String)>) -> String {
+    let skip = |n: &str| NOT_VERDICT.iter().any(|v| v.name() == n);
+    (vars.filter(|(n, _)| !skip(n)))
+        .map(|(n, v)| format!("{n}={v};"))
+        .collect()
 }
 
 fn config() -> &'static str {
@@ -260,6 +313,19 @@ fn intern(word: &str) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_variable_that_can_change_a_verdict_is_in_the_key_and_a_case_picker_is_not() {
+        let vars = [
+            ("CPL_NEXT_ONLY", "core-01".to_string()),
+            ("CPL_STD_DIR", "/tmp/std".to_string()),
+            ("CPL_CONFORM_CXXFLAGS", "-O0".to_string()),
+        ];
+        assert_eq!(
+            env_key(vars.into_iter()),
+            "CPL_STD_DIR=/tmp/std;CPL_CONFORM_CXXFLAGS=-O0;"
+        );
+    }
 
     #[test]
     fn a_kept_verdict_reads_back_as_written() {

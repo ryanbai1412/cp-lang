@@ -26,7 +26,7 @@ fn cache_dir() -> PathBuf {
 }
 
 /// What `g++ --version` prints, so a compiler upgrade rebuilds every binary.
-fn gxx_version() -> &'static [u8] {
+pub fn gxx_version() -> &'static [u8] {
     static VERSION: OnceLock<Vec<u8>> = OnceLock::new();
     VERSION.get_or_init(|| {
         Command::new("g++")
