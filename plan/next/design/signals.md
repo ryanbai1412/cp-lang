@@ -360,7 +360,10 @@ Perf is debugged like a wrong result: one call names where the cost is and what 
   them and exits 1. It stops counting only through a `tests/debt.toml` row, the one escape from
   a ratchet, so no second ledger can grow unreviewed).
 - Coverage: which spec rules (R-ids) and which compiler fns no case exercises, from case tags
-  and `cargo llvm-cov` in CI.
+  and `cargo llvm-cov` (landed: arch's `rule-uncovered` for rules; `cargo xtask coverage
+  [--crate C] [--all]` runs the cases on an instrumented `cpl-harness` in `target/cov` and
+  prints a `cpl-cov/1` per crate, least reached first, and a `cpl-unreached/1` per fn no case
+  reached, by `file:line`; nightly runs it over every case).
 
 ## 7c. Diagnostic quality
 

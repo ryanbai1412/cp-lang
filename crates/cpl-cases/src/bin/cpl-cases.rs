@@ -57,6 +57,9 @@ fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("health") {
         return health(std::env::args().skip(2).collect());
     }
+    if std::env::args().nth(1).as_deref() == Some("coverage") {
+        return coverage(std::env::args().skip(2).collect());
+    }
     if std::env::args().nth(1).as_deref() == Some("why") {
         return why(std::env::args().skip(2).collect());
     }
@@ -170,22 +173,79 @@ fn diags(args: Vec<String>) -> ExitCode {
 }
 
 /// `health [--limit N]`: the last run's near-limit and flaky cases (`cpl_cases::health`).
-fn health(args: Vec<String>) -> ExitCode {
-    use cpl_cases::health::{report, Run, FLAKY};
-    let rows = match args.iter().position(|a| a == "--limit") {
-        Some(i) => match args.get(i + 1).and_then(|n| n.parse().ok()) {
-            Some(n) => n,
-            None => return usage("--limit needs a number"),
-        },
-        None => 20,
-    };
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+/// `--limit N`'s N, else `default`; `None` when N isn't a number.
+fn limit(args: &[String], default: usize) -> Option<usize> {
+    match args.iter().position(|a| a == "--limit") {
+        Some(i) => args.get(i + 1).and_then(|n| n.parse().ok()),
+        None => Some(default),
+    }
+}
+
+/// The folder of the last case run, full or `--only`.
+fn last_run(root: &std::path::Path) -> Option<PathBuf> {
     let last = ["target/cpl-next", "target/cpl-next/only"]
         .map(|d| root.join(d))
         .into_iter()
         .filter_map(|d| Some((d.join("id.txt").metadata().ok()?.modified().ok()?, d)))
         .max();
-    let Some((_, dir)) = last else {
+    last.map(|(_, d)| d)
+}
+
+fn coverage(args: Vec<String>) -> ExitCode {
+    use cpl_cases::codecov::{fns, report, Run};
+    let Some(rows) = limit(&args, 40) else {
+        return usage("--limit needs a number");
+    };
+    let krate = args
+        .iter()
+        .position(|a| a == "--crate")
+        .map(|i| args.get(i + 1));
+    let krate = match krate {
+        Some(None) => return usage("--crate needs a crate name"),
+        Some(Some(k)) => Some(k.as_str()),
+        None => None,
+    };
+    let Some(path) = args.first().filter(|a| !a.starts_with("--")) else {
+        return usage("coverage needs the `cargo llvm-cov report --json` file");
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let cov = match std::fs::read_to_string(path).map(|t| cpl_json::parse(&t)) {
+        Ok(Ok(cov)) => cov,
+        Ok(Err(e)) => return usage(&format!("{path}: {e}")),
+        Err(e) => return usage(&format!("{path}: {e}")),
+    };
+    let Some(dir) = last_run(&root) else {
+        return usage("no case run yet: run `cargo xtask coverage`");
+    };
+    let id = cpl_cases::ident::read(&dir);
+    let now = cpl_cases::build_id::of(&root, cpl_cases::HARNESS);
+    let abs = root.canonicalize().unwrap_or(root.clone());
+    let line = |file: &str, n: u64| {
+        let text = std::fs::read_to_string(root.join(file)).unwrap_or_default();
+        text.lines()
+            .nth(n.saturating_sub(1) as usize)
+            .unwrap_or("")
+            .to_string()
+    };
+    let run = Run {
+        id: &id,
+        now: &now,
+        line: &line,
+    };
+    let fns = fns(&cov, &abs.to_string_lossy());
+    report(&fns, &run, krate, rows)
+        .iter()
+        .for_each(|l| println!("{l}"));
+    ExitCode::SUCCESS
+}
+
+fn health(args: Vec<String>) -> ExitCode {
+    use cpl_cases::health::{report, Run, FLAKY};
+    let Some(rows) = limit(&args, 20) else {
+        return usage("--limit needs a number");
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let Some(dir) = last_run(&root) else {
         return usage("no case run yet: run `cargo xtask cases` first");
     };
     let read = |f: &str| std::fs::read_to_string(dir.join(f)).unwrap_or_default();

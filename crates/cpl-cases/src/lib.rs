@@ -3,6 +3,7 @@
 //! (plan/next/design/testing.md).
 
 pub mod build_id;
+pub mod codecov;
 pub mod counts;
 pub mod determinism;
 pub mod diags;

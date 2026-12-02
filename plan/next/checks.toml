@@ -1004,9 +1004,19 @@ tier = "blocking"
 oracle = "a planted flaky case lands in the flake ledger; a planted unexercised rule is listed"
 # Built: cpl-cases health.rs a_planted_flaky_case_and_a_near_case_are_listed (flaky and margin
 # rows); unexercised rules are arch's rule-uncovered (xtask coverage.rs). Compiler-code
-# coverage (cargo llvm-cov in CI) is not built yet.
+# coverage is signals.code-coverage.
 built = true
 run = "cargo xtask test --all"
+
+[[check]]
+id = "signals.code-coverage"
+step = "p1.7"
+tier = "nightly"
+oracle = "a planted fn no case reaches is listed under its crate, which ranks first"
+# Built: cpl-cases codecov.rs a_planted_unreached_fn_is_named_and_its_crate_ranks_first;
+# nightly's coverage job runs every case on an instrumented build (`cargo xtask coverage`).
+built = true
+run = "cargo xtask coverage --all"
 
 [[check]]
 id = "signals.diag-quality"

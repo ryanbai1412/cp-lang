@@ -1088,6 +1088,27 @@ jobs:
       - name: --max inputs against research/corpus-max-short.json
         run: just corpus-max-short --cpl target/ci/cpl -j "$(nproc)"
 
+  # Compiler fns no case reaches, per crate (signals.md 7b; check signals.code-coverage).
+  coverage:
+    name: code coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          add: component add llvm-tools-preview
+          shared-key: coverage
+      - uses: ./.github/actions/install-tools
+        with:
+          tools: cargo-llvm-cov@0.9.2
+      - name: Coverage
+        run: cargo xtask coverage --all --limit 200 | tee target/cov/report.jsonl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code-coverage
+          path: target/cov/report.jsonl
+
   # Mutation score: one-line compiler mutants against the conformance suite
   # (handbook/guidelines/conformance-checklist.md, conformance/R9).
   mutants:

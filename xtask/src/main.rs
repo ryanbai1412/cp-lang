@@ -4,6 +4,7 @@ mod arch;
 mod cases;
 mod check;
 mod ciwall;
+mod codecov;
 mod contracts;
 mod coverage;
 mod debt;
@@ -41,6 +42,9 @@ const USAGE: &str = "usage: cargo xtask <command>
   cases --diff [--all] [--limit N]     the last run's worse rows grouped by cause (--causes lists them)
   health [--limit N]                   the last case run's cases near their time limit and cases
                                        whose verdict moved within one build, as JSON lines
+  coverage [--crate C] [--limit N] [--all|CASE ARGS..]
+                                       compiler fns no case reaches, per crate, as JSON lines: the
+                                       cases (--focused unless given) on an instrumented build
   diags [--limit N]                    each diagnostic code's pinned error cases, codes no case pins
                                        first, as JSON lines
   why CASE                             one case: its rows, causes and a rerun alone, as JSON
@@ -98,6 +102,7 @@ fn main() -> ExitCode {
         Some("code") => Some(runbin::main(&root, &[&["code".to_string()], rest].concat())),
         Some("why") => Some(why::main(&root, rest)),
         Some("health") => Some(cases_bin(&root, "health", rest)),
+        Some("coverage") => Some(codecov::main(&root, rest)),
         Some("diags") => Some(cases_bin(&root, "diags", rest)),
         _ => None,
     };
@@ -162,7 +167,7 @@ pub const EXIT_INTERNAL: u8 = 101;
 /// The exit code of `cmd args` run in `root`; `EXIT_INTERNAL` when it can't start or a signal
 /// ended it.
 /// `cpl-cases SUB REST..`, its exit code passed through.
-fn cases_bin(root: &std::path::Path, sub: &str, rest: &[String]) -> u8 {
+pub fn cases_bin(root: &std::path::Path, sub: &str, rest: &[String]) -> u8 {
     let mut cmd = vec![
         "run",
         "-q",
