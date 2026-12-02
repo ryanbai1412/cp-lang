@@ -2340,6 +2340,7 @@ std-search/ternary_min-3.cp	51	2	51
 std-segtree/assign-add-overwrites-then-adds.cp	235	6	235
 std-segtree/closure-param-reads-all.cp	93	3	93
 std-segtree/commuting-action-skips-push-down.cp	191	4	191
+std-segtree/dynamic-order-tree-kth-matches-brute.cp	157	4	157
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	135	4	135
 std-segtree/lazy-affine-and-add.cp	213	7	213
 std-segtree/lazy-reads-do-not-push.cp	202	6	202

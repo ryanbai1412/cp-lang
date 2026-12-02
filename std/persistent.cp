@@ -572,7 +572,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
         self.push_node(lc, rc, v, act.id.clone())
 
     fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, var x: T) -> Int:
-        if nr - nl == 1: return self.push_node(0, 0, x, act.id)
+        if nr - nl == 1: return self.push_node(0, 0, x, act.id.clone())
         let mid = (nl + nr) / 2
         var lc = self.tagged(left[u], mid - nl, tag[u])
         var rc = self.tagged(right[u], nr - mid, tag[u])
@@ -668,7 +668,7 @@ pub struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>):
     /// traps: when `i` is not in `D`, or `v` did not come from this tree
     /// example: `var t = PersistentLazySegTree(Action<Int, Int>(apply: (d, x, span) => x + d * span), a: [1, 2, 3]); let v = t.apply(t.base, 1..3, 1); t.get(v, 1) == 3 and t.get(t.base, 1) == 2`
     pub fn get(self, v: Version<PersistentLazySegTree<D, T, F>>, i: D) -> T:
-        self.fold_rec(v.root, 0, D.count, i.ord, i.ord + 1, act.id)
+        self.fold_rec(v.root, 0, D.count, i.ord, i.ord + 1, act.id.clone()).clone()
 
     /// The fold of every position in version `v`, read from its root.
     ///

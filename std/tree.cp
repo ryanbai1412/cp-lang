@@ -2492,7 +2492,7 @@ pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
         if let p = pa[x]: lc[p] != Some(x) and rc[p] != Some(x) else: true
 
     fn turn(mut self, x: V):
-        let r = act.over.reversed(agg[x])
+        let r = act.over.reversed(agg[x]).clone()
         agg[x] = r
         flip[x] = not flip[x]
 
@@ -3649,7 +3649,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     free: List<Int>
     stk: List<Int>
 
-    fn own(self, x: Int) -> T = if x < V.count: val[V.nth(x)] else: act.over.id
+    fn own(self, x: Int) -> T = if x < V.count: val[V.nth(x)].clone() else: act.over.id.clone()
 
     fn put(mut self, x: Int, f: F):
         if x < V.count:
@@ -3888,7 +3888,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
         while let (x, f) = stack.pop():
             if x < V.count: tags[x] = f.clone()
             let g = act.compose(f, lz[x])
-            if let c = lc[x]: stack.push((c, g))
+            if let c = lc[x]: stack.push((c, g.clone()))
             if let c = rc[x]: stack.push((c, g))
         [V] v => act.apply(tags[v.ord], val[v], 1)
 
@@ -3918,7 +3918,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_tree(0) == 6`
     pub fn fold_tree(mut self, v: V) -> T:
         self.splay(v.ord)
-        agg[v.ord]
+        agg[v.ord].clone()
 
     /// The fold over `v`'s side of the edge `v`-`away`.
     ///
@@ -3927,7 +3927,7 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     /// example: `domain V = 0..4; let vals: [V]Int = [1, 2, 3, 4]; var et = LazyEulerTourTree(Action<Int, Int>(apply: (d, x, n) => x + d * n), a: Some(vals)); et.link(0, 1); et.link(1, 2); et.fold_sub(1, 2) == 3`
     pub fn fold_sub(mut self, v: V, away: V) -> T:
         let y = self.side(away.ord, v.ord)
-        let s = agg[y]
+        let s = agg[y].clone()
         self.splay(v.ord)
         s
 

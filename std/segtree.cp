@@ -1480,7 +1480,7 @@ pub struct DynamicOrderTree<D, T>:
 
     fn ends(self, r: Range<D>) -> (Int, Int) = (r.first!.ord, r.last!.ord + 1)
 
-    fn span_count(self, r: Range<D>, x: T, le: Bool) -> Int where T: Ord:
+    fn span_count(self, r: Range<D>, x: T, le: Bool) -> Int where T: Ord, T: Clone:
         if r.is_empty: return 0
         let (lo, hi) = self.ends(r)
         self.below(hi, x, le) - self.below(lo, x, le)
@@ -1537,7 +1537,7 @@ pub struct DynamicOrderTree<D, T>:
     /// empty: `DynamicOrderTree([3, 1, 4]).count_lt(1..1, 9) == 0`
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `DynamicOrderTree([3, 1, 4]).count_lt(1..3, 4) == 1`
-    pub fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord = self.span_count(r, x, false)
+    pub fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord, T: Clone = self.span_count(r, x, false)
 
     /// The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.
     ///
