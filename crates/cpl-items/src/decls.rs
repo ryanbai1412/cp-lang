@@ -1858,10 +1858,6 @@ fn untyped(at: SourceId, name: &str) -> Msg {
 
 type Hidden = Vec<(HiddenOf, std::ops::Range<usize>)>;
 
-/// The `(to: X, ..R without (u, v))` a signature writes, through its aliases, of a parameter `R`
-/// whose row bound has those fields: `R`'s record without them is then a parameter of the
-/// signature, bounded by that form's trait (R08.4.1).
-
 /// The parameters each bound that leaves its trait's arguments out takes, at `generics`' end:
 /// `heads` holds each bound's parameter, its place among that parameter's bounds, its trait and
 /// how many arguments it writes.

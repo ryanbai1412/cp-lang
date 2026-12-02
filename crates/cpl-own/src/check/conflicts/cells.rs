@@ -160,7 +160,7 @@ impl Conflicts<'_> {
         }
     }
     /// The pairs condition `c` proves unequal where it holds and where it fails.
-    pub(super) fn unequal(c: &Expr<Ty>) -> (Option<(Var, Var)>, Option<(Var, Var)>) {
+    pub(super) fn unequal(c: &Expr<Ty>) -> (Proved, Proved) {
         let u = unequal(c);
         let pair = |p: Option<(Root, Root)>| p.map(|(x, y)| (var(x), var(y)));
         (pair(u.holds), pair(u.fails))
@@ -200,3 +200,6 @@ impl Conflicts<'_> {
         }
     }
 }
+
+/// A pair of vars a condition proves unequal, if any.
+type Proved = Option<(Var, Var)>;

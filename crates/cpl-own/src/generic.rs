@@ -7,6 +7,9 @@ use cpl_ir::ir::{Expr, Func, FuncKey, Target, EK};
 use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The fn values put in each global's sets, by (global, set).
+type Fed = BTreeMap<(usize, usize), Vec<Ty>>;
+
 pub(crate) struct Bodies<'a> {
     pub d: &'a dyn Cx,
     /// Where the checks say their decisions (`--log own`).
@@ -21,7 +24,7 @@ pub(crate) struct Bodies<'a> {
     /// Whether each lambda body's result borrows what it uses, once asked (R05.10.18).
     pub lends: std::cell::RefCell<BTreeMap<usize, bool>>,
     /// The fn values the bodies put in each global's sets, once asked (R05.10.17).
-    fed: std::cell::RefCell<Option<BTreeMap<(usize, usize), Vec<Ty>>>>,
+    fed: std::cell::RefCell<Option<Fed>>,
     /// Whether each global's set holds a fn whose result borrows, once asked (R05.10.18).
     pub set_lends: std::cell::RefCell<BTreeMap<(usize, usize), bool>>,
 }
