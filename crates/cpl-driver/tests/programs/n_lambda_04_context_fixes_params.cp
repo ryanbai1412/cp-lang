@@ -3,7 +3,7 @@
 // A lambda's unwritten parameter types come from where it is passed: a later argument can fix
 // them, and a type parameter nothing else fixes gives them `Int`.
 fn apply<T, U>(f: T -> U, x: T) -> U = f(x)
-fn ap<X>(op: X) -> X = op
+fn ap<X>(var op: X) -> X = op
 struct P:
     a: Int
     b: Int

@@ -17,7 +17,7 @@ impl Src for A:
     fn get(self) -> Int = self.x
 fn first<S: Src>(s: S) -> S.Item = s.get()
 fn labelled<S: Src>(s: S) -> Int = s.get().label()
-fn count<S: Src>(s: S, c: S.Count) -> S.Count = c
+fn count<S: Src>(s: S, var c: S.Count) -> S.Count = c
 print(first(A(3)))
 print(labelled(A(3)), labelled(A(4)))
 print(count(A(3), 5))

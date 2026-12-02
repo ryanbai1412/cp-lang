@@ -6,7 +6,7 @@
 struct Tagged<V, P>:
     at: [P]V
     fn size(self) -> Int = P.count
-    fn last(self) -> V = at[P.nth(P.count - 1)]
+    fn last(self) -> lends V = at[P.nth(P.count - 1)]
 fn make<V: Domain>(from: V, k: Int) -> Tagged<V, _>:
     domain O = 0..k
     Tagged<V, O>(at: [O] o => V.nth(from.ord + o.ord))

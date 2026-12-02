@@ -2,9 +2,9 @@
 // rule: R06.1.8
 // A declared fn passed where fewer parameters are wanted: its defaults fill the rest.
 fn bump(x: Int, by: Int = 10) -> Int = x + by
-fn wrap<T>(x: T, n: Int = 3, m: Int = 2) -> List<T>:
-    var out = [x]
-    for i in 1..n - m: out.push(x)
+fn wrap<T: Clone>(x: T, n: Int = 3, m: Int = 2) -> List<T>:
+    var out = [x.clone()]
+    for i in 1..n - m: out.push(x.clone())
     out
 fn scale(x: Int; by: Int = 3) -> Int = x * by
 fn ap(f: (Int, Int) -> Int, a: Int, b: Int) -> Int = f(a, b)

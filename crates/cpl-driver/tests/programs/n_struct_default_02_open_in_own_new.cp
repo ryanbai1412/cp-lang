@@ -7,7 +7,7 @@ use std.default.Default
 pub struct B<K, V: Default = Int>:
     n: Int
     init: V
-    pub fn new(xs: List<K>; init: V = V.default()) -> B<K, V> = B(xs.len - 1, init)
+    pub fn new(xs: List<K>; var init: V = V.default()) -> B<K, V> = B(xs.len - 1, init)
 let b = B([1])
 print(b.n, b.init)
 let c = B([1, 2], init: "x")

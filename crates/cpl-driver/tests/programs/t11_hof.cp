@@ -8,7 +8,7 @@ fn fold(xs: List<Int>, init: Int, f: (Int, Int) -> Int) -> Int:
     var acc = init
     for i in 0..xs.len: acc = f(acc, xs[i])
     acc
-fn compose(f: Int -> Int, g: Int -> Int) -> Int -> Int = x => g(f(x))
+fn compose(var f: Int -> Int, var g: Int -> Int) -> Int -> Int = move x => g(f(x))
 let n: Int = read()
 let k: Int = read()
 var xs: List<Int> = []

@@ -2,7 +2,7 @@
 // rule: R05.10.2
 // A body that makes two set parameters one set, by holding either fn in one `var`, has its
 // callers pass one set for both, so a call joins its two arguments' sets.
-fn pick(a: Int -> Int, b: Int -> Int, c: Bool) -> Int -> Int:
+fn pick(a: Int -> Int, b: Int -> Int, c: Bool) -> lends(a, b) Int -> Int:
     var x = a
     if c: x = b
     x

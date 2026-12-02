@@ -6,7 +6,7 @@ struct Holder<S>:
     s: S
     t: Int
 
-fn wrap<S: Sized>(s: S) -> Holder<S> = Holder(s, s.len)
+fn wrap<S: Sized>(s: S) -> lends Holder<S> = Holder(s, s.len)
 
 let xs = [1, 2, 3, 4]
 let h = wrap(xs[1..4])

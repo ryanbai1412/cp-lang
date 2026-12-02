@@ -22,9 +22,7 @@ for i in 0..n:
     var none: List<Int> = []
     kids.push(none)
 for i in 1..n:
-    var k = kids[(i - 1) / 2]
-    k.push(i)
-    kids[(i - 1) / 2] = k
+    kids[(i - 1) / 2].push(i)
 let t = Tree(kids)
 var line = 0
 for x in t.walk(0):

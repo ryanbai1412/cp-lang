@@ -1,6 +1,6 @@
 // expect: ok, output "3 2"
 // A kept plain argument copies; an owned heap one moves in once and is not used after.
-fn put<T>(mut into: List<T>, x: T):
+fn put<T>(mut into: List<T>, var x: T):
     into.push(x)
 var ns: List<Int> = []
 let k = 4

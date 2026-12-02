@@ -7,9 +7,9 @@ fn keys_of<S: Indexed<D, T>, D: Domain, T>(s: S) -> List<D>:
     var ks: List<D> = []
     for k in s.keys: ks.push(k)
     ks
-fn firsts<S: Indexed<D, T>, D: Domain, T>(s: S) -> List<T>:
+fn firsts<S: Indexed<D, T>, D: Domain, T: Clone>(s: S) -> List<T>:
     var xs: List<T> = []
-    for k in s.keys: xs.push(s[k])
+    for k in s.keys: xs.push(s[k].clone())
     xs
 var a = [3, 1, 2]
 print(keys_of(a))

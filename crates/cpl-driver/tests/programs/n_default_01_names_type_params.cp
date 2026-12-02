@@ -9,8 +9,8 @@ impl Seed for Int:
     @get fn seed() -> Int = 7
 struct Cell<F: Seed>(v: F)
 impl<F: Seed> Cell<F>:
-    fn make(v: F = F.seed) -> Cell<F> = Cell(v)
-fn first<F: Seed>(x: F = F.seed) -> F = x
+    fn make(var v: F = F.seed) -> Cell<F> = Cell(v)
+fn first<F: Seed>(var x: F = F.seed) -> F = x
 print(Int.zero, U64.zero)
 print(Cell<Int>.make().v)
 let a = Action<Int, Int>(apply: (d, x, span) => x + d * span)

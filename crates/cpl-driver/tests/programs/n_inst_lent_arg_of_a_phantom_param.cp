@@ -5,7 +5,7 @@ struct Tag<S>(n: Int)
 struct Within<S>(store: S, t: Tag<S>)
 struct Bag(xs: List<Int>)
 impl<S> Tag<S>:
-    fn within(self, store: S) -> Within<S> = Within(store, self)
+    fn within(self, store: S) -> lends(store) Within<S> = Within(store, self)
 let b = Bag([1, 2])
 let t = Tag<Bag>(10)
 let w = t.within(b)

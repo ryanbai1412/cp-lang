@@ -1,6 +1,6 @@
 // expect: ok, output "304"
-// (spec) R4: a value argument the call also writes is copied in (conformance core-05/param-unchanged-by-a-callee-writing-its-source).
-// The closure writes a var that is also passed by value to the fn that calls the closure.
+// R10: a call may not lend an argument its closure writes, so the callee's own value is a `.clone()`.
+// The closure writes a var whose copy is passed by value to the fn that calls the closure.
 fn apply(xs: List<Int>, f: () -> ()) -> Int:
     let a = xs.len
     f()
@@ -12,5 +12,5 @@ fn apply(xs: List<Int>, f: () -> ()) -> Int:
 fn go() -> Int:
     var xs: List<Int> = [1, 2, 3]
     let grow = () => xs.push(7)
-    apply(xs, grow)
+    apply(xs.clone(), grow)
 print(go())

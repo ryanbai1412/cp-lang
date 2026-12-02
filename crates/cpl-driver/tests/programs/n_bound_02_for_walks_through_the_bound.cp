@@ -12,7 +12,7 @@ fn total<S: Seq<Int>>(s: S) -> Int:
     for x in s: t += x
     t
 
-fn wrap<S: Seq<Int>>(s: S) -> Holder<S>:
+fn wrap<S: Seq<Int>>(s: S) -> lends Holder<S>:
     Holder(s, total(s))
 
 let xs = [1, 2, 3, 4]

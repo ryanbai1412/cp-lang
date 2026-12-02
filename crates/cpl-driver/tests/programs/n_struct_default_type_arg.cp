@@ -5,7 +5,7 @@
 struct Pair<A, B = A>:
     a: A
     b: B
-    pub fn of(x: A, y: B) -> Pair<A, B> = Pair<A, B>(x, y)
+    pub fn of(var x: A, var y: B) -> Pair<A, B> = Pair<A, B>(x, y)
 struct Tagged<T, N = Int>:
     v: T
     n: N

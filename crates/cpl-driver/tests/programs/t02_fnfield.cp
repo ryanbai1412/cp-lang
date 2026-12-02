@@ -1,14 +1,14 @@
 // expect: ok, output "54\n-40"
 // input: "4 3\n"
 // A function value in a field of a generic struct: three closures reach one field.
-struct Tab<T>:
+struct Tab<T: Clone>:
     a: List<T>
     var total: T
     var op: (T, T) -> T
 
-    fn at(mut self, i: Int, x: T):
+    fn at(mut self, i: Int, var x: T):
         a[i] = x
-        var r = a[i]
+        var r = a[i].clone()
         for j in 0..a.len:
             if j != i: r = op(r, a[j])
         total = r

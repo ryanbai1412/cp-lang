@@ -6,7 +6,7 @@ trait Pick<T>:
     fn pick(self, a: T, b: T) -> T
 impl<T> Pick<T> for (T, T) -> T:
     fn pick(self, a: T, b: T) -> T = self(a, b)
-fn best<T, P: Pick<T>>(xs: List<T>, p: P) -> T:
+fn best<T, P: Pick<T>>(xs: List<T>, p: P) -> lends(xs) T:
     var b = xs[0]
     for x in xs: b = p.pick(b, x)
     b
