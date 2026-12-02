@@ -3321,7 +3321,7 @@ struct AcBuckets<A>:
     acs: List<AhoCorasick<A>>
     hits: List<List<Int>>
 
-    fn add(mut self, word: List<A>):
+    fn add(mut self, var word: List<A>):
         var group: List<List<A>> = [word]
         while not pats.is_empty and pats.last!.len == group.len:
             var top = pats.pop()!

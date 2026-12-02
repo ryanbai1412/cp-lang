@@ -125,29 +125,8 @@ step = "p1.7"
 renewals = 0
 
 [[debt]]
-item = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next"
-reason = "the case now checks under ownership v2 (was wrong-reject) but the interp passes 10 s on its brute forest; the engine runs it in 2.6 s, owed by p1.7"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "status: std-models/sparse.cp check next"
-reason = "the case now checks under ownership v2 (was wrong-reject) but the interp passes 10 s under parallel load; the engine runs it in seconds, owed by p1.7"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "status: std-tree/lca-table-and-jump-while-match-climbing.cp check next"
-reason = "the case now checks under ownership v2 (was wrong-reject) but the interp passes 10 s under parallel load; the engine runs it in seconds, owed by p1.7"
-opened = "2026-12-02"
-step = "p1.7"
-renewals = 0
-
-[[debt]]
-item = "status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next"
-reason = "the case now checks under ownership v2 (was wrong-reject) but the interp passes 10 s under parallel load; the engine runs it in seconds, owed by p1.7"
+items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-models/sparse.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-models/hash.cp check next; status: std-models/lines.cp check next; status: std-models/poly-algebra.cp check next"
+reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7"
 opened = "2026-12-02"
 step = "p1.7"
 renewals = 0

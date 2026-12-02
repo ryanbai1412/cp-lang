@@ -3182,6 +3182,10 @@ core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	canonical	pass
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	engine	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	interp	pass	
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:7: E0310: no `fn sorted` takes 
+core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass	
+core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
+core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
+core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	check	next	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	canonical	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	engine	pass	
@@ -14713,7 +14717,10 @@ std-models/algebra.cp	check	next	pass
 std-models/algebra.cp	run	canonical	pass	
 std-models/algebra.cp	run	engine	pass	
 std-models/algebra.cp	run	interp	pass	
-std-models/augbag.cp	check	next	wrong-reject	own: program:30:5: E0603: `set_folds` would return `s`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-models/augbag.cp	check	next	pass	
+std-models/augbag.cp	run	canonical	pass	
+std-models/augbag.cp	run	engine	pass	
+std-models/augbag.cp	run	interp	pass	
 std-models/bag.cp	check	next	pass	
 std-models/bag.cp	run	canonical	pass	
 std-models/bag.cp	run	engine	pass	
@@ -14843,7 +14850,7 @@ std-models/graph-misc.cp	check	next	pass
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	
 std-models/graph-misc.cp	run	interp	pass	
-std-models/graph-paths.cp	check	next	wrong-reject	own: std.graph:2277:39: E0608: `a` is used here after it was moved
+std-models/graph-paths.cp	check	next	timeout	the interpreter passed 10 s
 std-models/graph-structure.cp	check	next	unbuilt	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	unbuilt	check: std.graph: slice: type Mut
 std-models/grid.cp	check	next	pass	
@@ -14891,7 +14898,7 @@ std-models/laws.cp	check	next	pass
 std-models/laws.cp	run	canonical	pass	
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
-std-models/lines.cp	check	next	wrong-reject	own: std.dp:186:25: E0602: `self` is written here, but `fresh` borrows it and is used after; use `fresh` first or write a `.clone()`
+std-models/lines.cp	check	next	timeout	the interpreter passed 10 s
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
 std-models/link-cut.cp	run	engine	pass	
@@ -15032,9 +15039,9 @@ std-models/persistent-segtree.cp	run	engine	pass
 std-models/persistent-segtree.cp	run	interp	pass	
 std-models/persistent-version-within.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.items: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(8979134356591
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
-std-models/poly-algebra.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: `prod_linear` would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
+std-models/poly-algebra.cp	check	next	timeout	the interpreter passed 10 s
 std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-models/poly-series.cp	check	next	wrong-reject	own: std.poly:970:68: E0603: this lambda would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
+std-models/poly-series.cp	check	next	wrong-reject	own: std.poly:993:57: E0608: `half` is used here after it was moved
 std-models/poly-tables.cp	check	next	pass	
 std-models/poly-tables.cp	run	canonical	pass	
 std-models/poly-tables.cp	run	engine	pass	
@@ -15153,7 +15160,7 @@ std-models/sortedset.cp	run	canonical	pass
 std-models/sortedset.cp	run	engine	pass	
 std-models/sortedset.cp	run	interp	pass	
 std-models/sparse-interval.cp	check	next	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
-std-models/sparse.cp	check	next	wrong-reject	own: program:47:14: E0608: `arr` is used here after it was moved
+std-models/sparse.cp	check	next	timeout	the interpreter passed 10 s
 std-models/sparse2d.cp	check	next	pass	
 std-models/sparse2d.cp	run	canonical	pass	
 std-models/sparse2d.cp	run	engine	pass	
@@ -15162,7 +15169,7 @@ std-models/spec.cp	check	next	pass
 std-models/spec.cp	run	canonical	pass	
 std-models/spec.cp	run	engine	pass	
 std-models/spec.cp	run	interp	pass	
-std-models/strings-automata.cp	check	next	wrong-reject	own: std.strings:3339:9: E0603: a value that borrows `word` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/strings-automata.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-models/strings-hash.cp	check	next	pass	
 std-models/strings-hash.cp	run	canonical	pass	
 std-models/strings-hash.cp	run	cpp	pass	
@@ -16294,7 +16301,10 @@ std-seq/range-mid-is-a-cut.cp	check	next	pass
 std-seq/range-mid-is-a-cut.cp	run	canonical	pass	
 std-seq/range-mid-is-a-cut.cp	run	engine	pass	
 std-seq/range-mid-is-a-cut.cp	run	interp	pass	
-std-seq/rebase-runs-std-rebased.cp	check	next	wrong-reject	own: program:7:7: E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+std-seq/rebase-runs-std-rebased.cp	check	next	pass	
+std-seq/rebase-runs-std-rebased.cp	run	canonical	pass	
+std-seq/rebase-runs-std-rebased.cp	run	engine	pass	
+std-seq/rebase-runs-std-rebased.cp	run	interp	pass	
 std-seq/rebase-str-keys-from-zero.cp	check	next	pass	
 std-seq/rebase-str-keys-from-zero.cp	run	canonical	pass	
 std-seq/rebase-str-keys-from-zero.cp	run	engine	pass	

@@ -138,7 +138,7 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
     /// empty: `var t = LiChao(max, over: 0..=10); t.add(Line(0, 5), on: 3..3); t.at(3) == None`
     /// traps: when `on` reaches outside `over`
     /// example: `var t = LiChao(max, over: 0..=10); t.add(Line(0, 5), on: 2..=4); t.at(3) == Some(5) and t.at(5) == None`
-    pub fn add(mut self, line: L, on: ?Range<Int> = None) where K: Eq:
+    pub fn add(mut self, var line: L, on: ?Range<Int> = None) where K: Eq, L: Clone:
         if on == None:
             self.settle(0, lo, hi, line)
             return
@@ -150,7 +150,7 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
         while let t = todo.pop():
             let (i, l, r) = t
             if a <= l and r <= b:
-                self.settle(i, l, r, line)
+                self.settle(i, l, r, line.clone())
                 continue
             let mid = l + (r - l) / 2
             if a <= mid: todo.push((self.kid(i, false), l, mid))
@@ -170,7 +170,7 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
 
     // Keep the line better at the middle of `l..=r` here; the other one is
     // better on at most one half, and goes down into it.
-    fn settle(mut self, at: Int, lo: Int, hi: Int, line: L) where K: Eq:
+    fn settle(mut self, at: Int, lo: Int, hi: Int, var line: L) where K: Eq:
         var (i, l, r, fresh) = (at, lo, hi, line)
         unchecked:
             while true:

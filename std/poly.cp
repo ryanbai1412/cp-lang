@@ -915,8 +915,8 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: when `n < 0` or `n >= 2^31`
     /// example: `Poly<Int>([1, 2, 3]).truncated(2).len == 2`
     /// example: `Poly<Int>([1]).truncated(3).at(2) == 0`
-    pub fn truncated(self, n: Len) -> lends Poly<T> where T: Zero:
-        Poly([self.at(i) for i in 0..n])
+    pub fn truncated(self, n: Len) -> Poly<T> where T: Zero + Clone:
+        Poly([self.at(i).clone() for i in 0..n])
 
     /// The multiplicative inverse mod `x^n` (`self[0] != 0`), as the free `inv`.
     ///
@@ -990,7 +990,7 @@ pub struct Poly<T: Div>(pub c: List<T>):
         var g = Poly([r0])
         while g.len < m:
             let k = min(2 * g.len, m)
-            g = ((g + h.truncated(k) * g.inv(k)) * Poly([half])).truncated(k)
+            g = ((g + h.truncated(k) * g.inv(k)) * Poly([half.clone()])).truncated(k)
         Some(Poly([T.zero for _ in 0..d / 2] + g.c))
 
     /// The value at `x` by Horner's rule.

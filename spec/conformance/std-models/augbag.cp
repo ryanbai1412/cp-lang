@@ -24,10 +24,10 @@ fn drop1(a: List<Int>, x: Int) -> List<Int>:
     out
 
 fn folds(b: AugSortedBag<Int, List<Int>>, lo: Int, hi: Int) -> List<List<Int>> =
-    [b.all, b.fold_lt(hi), b.fold_le(hi), b.fold_ge(lo), b.fold_gt(lo), b.fold(lo..hi), b.fold(lo..=hi), b.fold_between(lo, hi)]
+    [b.all.clone(), b.fold_lt(hi).clone(), b.fold_le(hi).clone(), b.fold_ge(lo).clone(), b.fold_gt(lo).clone(), b.fold(lo..hi).clone(), b.fold(lo..=hi).clone(), b.fold_between(lo, hi).clone()]
 
 fn set_folds(s: AugSortedSet<Int, List<Int>>, lo: Int, hi: Int) -> List<List<Int>> =
-    [s.all, s.fold_lt(hi), s.fold_le(hi), s.fold_ge(lo), s.fold_gt(lo), s.fold(lo..hi), s.fold(lo..=hi), s.fold_between(lo, hi)]
+    [s.all.clone(), s.fold_lt(hi).clone(), s.fold_le(hi).clone(), s.fold_ge(lo).clone(), s.fold_gt(lo).clone(), s.fold(lo..hi).clone(), s.fold(lo..=hi).clone(), s.fold_between(lo, hi).clone()]
 
 fn want_folds(a: List<Int>, lo: Int, hi: Int) -> List<List<Int>> =
     [a.clone(), [y for y in a if y < hi], [y for y in a if y <= hi], [y for y in a if y >= lo], [y for y in a if y > lo],

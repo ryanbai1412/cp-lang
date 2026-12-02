@@ -2273,8 +2273,8 @@ pub fn dial<V, G: WeightedNext<V, Int>>(
             let nd = cur + w
             if dist[a.to] == None or nd < dist[a.to]!:
                 dist[a.to] = Some(nd)
-                back[a.to] = Some((from: u, via: a))
                 buckets[nd % nb].push(a.to)
+                back[a.to] = Some((from: u, via: a))
                 in_q += 1
     Paths(dist, back, order)
 

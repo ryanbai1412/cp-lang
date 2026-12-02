@@ -19,13 +19,13 @@ fn pal(s: Str) -> Bool = s == rev(s)
 fn occ(s: Str, w: Str) -> Int = (0..=s.len).filter(i => at(s, i, w)).count()
 fn uniq(xs: List<Str>) -> List<Str>:
     let ys = xs.sorted()
-    [ys[i] for i in 0..ys.len if i == 0 or ys[i] != ys[i - 1]]
+    [ys[i].clone() for i in 0..ys.len if i == 0 or ys[i] != ys[i - 1]]
 fn word(mut rng: Rng, hi: Int) -> Str = Str(["ab"[rng.int(0, 1)] for _ in 0..rng.int(0, hi)])
 fn walk(ac: AhoCorasick<Char>, x: Str) -> Int:
     var st = ac.root
     for c in x: st = ac.step(st, c)
     st
-fn lpps(p: Str) -> Str = [cut(p, i, p.len) for i in 1..=p.len if pal(cut(p, i, p.len))][0]
+fn lpps(p: Str) -> Str = [cut(p, i, p.len) for i in 1..=p.len if pal(cut(p, i, p.len))][0].clone()
 fn bdiff(p: Str) -> Int = p.len - lpps(p).len
 fn series(p: Str) -> ?Str:
     let q = lpps(p)
