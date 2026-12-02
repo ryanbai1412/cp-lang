@@ -998,10 +998,18 @@ tests = "every_cause_claims_its_fixtures_and_leaves_the_others, unclaimed_rows_g
 [[check]]
 id = "signals.fuzz"
 step = "p1.7"
+tier = "blocking"
+oracle = "fixed seeds reproduce; a planted backend disagreement, refusal, trap or timeout is found and names its backend; the report is bounded"
+built = true
+run = "cargo xtask test --all"
+tests = "a_seed_gives_the_same_program_every_time, a_planted_backend_disagreement_is_found, a_refusal_trap_or_timeout_names_its_backend, the_report_is_bounded_and_ends_with_its_counts, a_run_past_its_time_starts_no_seed_and_says_so"
+
+[[check]]
+id = "signals.fuzz-run"
+step = "p1.7"
 tier = "nightly"
-oracle = "fixed seeds reproduce; a planted backend disagreement, refusal, trap or timeout is found and names its backend"
-# Built: cpl-cases fuzz/mod.rs a_planted_backend_disagreement_is_found and its neighbours;
-# nightly's fuzz job runs generated programs on the reference interpreter, engine and C++.
+oracle = "2000 generated programs a night, a new seed range each night, agree on the reference interpreter, engine and C++"
+# The finder itself is signals.fuzz, blocking; this is the search, too slow for every tip.
 built = true
 run = "cargo xtask fuzz --cxx"
 
@@ -1054,10 +1062,18 @@ tests = "a_planted_flaky_case_and_a_near_case_are_listed"
 [[check]]
 id = "signals.code-coverage"
 step = "p1.7"
-tier = "nightly"
+tier = "blocking"
 oracle = "a planted fn no case reaches is listed under its crate, which ranks first"
-# Built: cpl-cases codecov.rs a_planted_unreached_fn_is_named_and_its_crate_ranks_first;
-# nightly's coverage job runs every case on an instrumented build (`cargo xtask coverage`).
+built = true
+run = "cargo xtask test --all"
+tests = "a_planted_unreached_fn_is_named_and_its_crate_ranks_first, a_line_without_fn_is_a_closure"
+
+[[check]]
+id = "signals.code-coverage-run"
+step = "p1.7"
+tier = "nightly"
+oracle = "every case runs on an instrumented build and the compiler fns none reaches are listed per crate"
+# The report itself is signals.code-coverage, blocking; the instrumented run is too slow for every tip.
 built = true
 run = "cargo xtask coverage --all"
 
