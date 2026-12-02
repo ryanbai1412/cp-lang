@@ -2266,6 +2266,7 @@ std-models/folds.cp	105	3	105
 std-models/from-op.cp	132	5	132
 std-models/gen-fields.cp	47	2	47
 std-models/geometry-3d.cp	351	14	351
+std-models/geometry-area.cp	358	13	358
 std-models/geometry-float.cp	229	7	229
 std-models/geometry-hull.cp	614	17	614
 std-models/geometry-planar.cp	603	27	603

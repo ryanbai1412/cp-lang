@@ -15224,7 +15224,7 @@ std-models/seq-order.cp	check	next	wrong-reject	check: program:124:21: E0203: `(
 std-models/seq-perm.cp	check	next	pass	
 std-models/seq-perm.cp	run	canonical	pass	
 std-models/seq-perm.cp	run	engine	pass	
-std-models/seq-reduce.cp	check	next	wrong-reject	check: program:81:83: E0606: `?Int` does not implement `Mul`
+std-models/seq-reduce.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
 std-models/seq-reverse.cp	check	next	wrong-reject	check: program:31:11: E0302: expected `Int`, found `Range<Int>`
 std-models/seq-sorted-lookup.cp	check	next	pass	
 std-models/seq-sorted-lookup.cp	run	canonical	pass	
