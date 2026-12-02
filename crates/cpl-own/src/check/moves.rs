@@ -474,9 +474,16 @@ impl<'a> Moves<'a> {
             cpl_diag::codes::USE_AFTER_MOVE,
             format!("`{name}` is used here after it was moved"),
         );
-        m.help = Some(format!(
-            "write `{name}.clone()` where it moved to keep both"
-        ));
+        let ty = match v {
+            Var::Local(l) => self.f.locals.get(l),
+            Var::Global(g) => self.b.global(g),
+        };
+        // Fn values have no `Clone` (R05.10.16).
+        m.help = Some(if matches!(ty, Some(Ty::Fn(..) | Ty::Clo(_))) {
+            "a closure that owns its heap captures only moves; make a second closure, or capture without `move` to lend them".to_string()
+        } else {
+            format!("write `{name}.clone()` where it moved to keep both")
+        });
         if let Some(at) = self
             .f
             .sites
