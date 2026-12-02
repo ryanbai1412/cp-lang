@@ -1978,7 +1978,7 @@ pub struct Rev<S>(base: S):
     /// cost: \(O(1)\)
     /// traps: unless `0 <= k < self.len`
     /// example: `[1, 2, 3].rev.nth(0) == 3`
-    pub fn nth<D, T>(self, k: Int) -> T where S: Indexed<D, T> = self.src.nth(self.src.len - 1 - k)
+    pub fn nth<D, T>(self, k: Int) -> lends T where S: Indexed<D, T> = self.src.nth(self.src.len - 1 - k)
 
     /// \(O(1)\). The cut after key `i` in this walk: the source's cut before it (R07.4.14).
     ///
@@ -2291,7 +2291,7 @@ impl<R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T>:
 @index fn row_piece<R: Domain, C: Domain, T>(
     self: [R, C]T,
     k: (R, Range<C>)
-) -> Slice<Row<R, C, T>> = Row(self, k._0)[k._1]
+) -> lends Slice<Row<R, C, T>> = Row(self, k._0)[k._1]
 
 /// \(O(1)\) to make. `g[.., c]`: column `c` of a grid `[R, C]T`, a lent view keyed by the row
 /// domain, so its keys are `R`'s positions, not offsets from 0 (R04b.1.12).
@@ -2307,7 +2307,7 @@ pub struct Col<R, C, T>(
 @index fn col<R: Domain, C: Domain, T>(
     self: [R, C]T,
     k: (Range<R>, C)
-) -> Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
+) -> lends Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
 
 impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
     fn iter(self) -> yields lends T:
