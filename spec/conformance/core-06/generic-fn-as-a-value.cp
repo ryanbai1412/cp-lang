@@ -4,7 +4,7 @@
 // also where the parameter is optional (`?(T -> K)`), and a user's generic fn works the same.
 fn pick<T, K>(x: T, by: ?(T -> K) = None) -> Int = 1
 fn pick2<T, K>(x: T, by: T -> K) -> Int = 2
-fn twice<T>(x: T) -> (T, T) = (x, x)
+fn twice<T: Clone>(x: T) -> (T, T) = (x.clone(), x.clone())
 print(pick(3, by: desc))
 print(pick2(3, by: twice))
 var h: Heap<Int> = Heap(by: desc)
