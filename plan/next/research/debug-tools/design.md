@@ -3,17 +3,34 @@
 Steps 2–5 of the process; evidence and bug classes (A–H, episodes E1–E21) are in
 `evidence.md`. Status: proposal for Ryan's review; nothing here is built except T0.1.
 
+## 0. Scope and method
+
+The goal is cheap bugs, not only debugging tools (Ryan, 2026-12-01: "making it easier also
+includes systematically preventing certain types of bugs"). For every bug class, ask in order:
+
+1. **Prevent:** can the class be made unrepresentable? (identity on every artifact; one front
+   door that builds before it runs; no silent copy because lowering may only copy what the
+   program wrote; exhaustive matches over IR variants so a pass cannot skip one.)
+2. **Detect:** if not, which mechanical check catches it at once? (IR verifier, dynamic
+   ownership oracle, copy counts in cases, rerun-alone triage, arch rules.)
+3. **Explain:** only then, which tool gets from symptom to root cause in one or two commands?
+   (events and `--log`, diagnostic origins, facts, per-fn stage view, reducer.)
+
+The search does not end with this doc. `evidence.md` is a living log: every bug fixed adds a
+row (class, how found, cost, what would have prevented it). When a class recurs, it gets a
+guardrail at the highest level above that applies, and the tool list here is updated.
+
 ## 1. Requirements
 
 Per class, the question that must be answerable, and how fast.
 
 | Class | Question | Requirement |
 |---|---|---|
-| A stale artifact | "Is this result from the code I think?" | R1: no result can come from a mismatched build, generated file, cache or config without a refusal; every reported number names its build. |
-| B wrong verdict | "Which rule fired, on what state?" | R2: for one file and one stage, show the stage's decisions and the compiler source line of every diagnostic, without editing the compiler; under 5 s. |
-| C wrong accept | "What unsound program does the checker accept?" | R3: an oracle independent of the checker flags accepted programs that alias or use-after-move at run time; generated programs feed it. |
-| D silent wrong output | "Did the program do work it didn't write?" | R4: copies, clones, moves and drops per site are countable and asserted by cases. |
-| E crash / invariant | "What is the smallest program, and where?" | R5: a panic or verifier failure prints the stage, fn and IR around it; a reducer shrinks a failing case automatically. |
+| A stale artifact | "Is this result from the code I think?" | Prevent. R1: no result can come from a mismatched build, generated file, cache or config without a refusal; every reported number names its build. |
+| B wrong verdict | "Which rule fired, on what state?" | Explain. R2: for one file and one stage, show the stage's decisions and the compiler source line of every diagnostic, without editing the compiler; under 5 s. |
+| C wrong accept | "What unsound program does the checker accept?" | Detect. R3: an oracle independent of the checker flags accepted programs that alias or use-after-move at run time; generated programs feed it. |
+| D silent wrong output | "Did the program do work it didn't write?" | Prevent + detect. R4: copies, clones, moves and drops per site are countable and asserted by cases. |
+| E crash / invariant | "What is the smallest program, and where?" | Detect + explain. R5: a panic or verifier failure prints the stage, fn and IR around it; a reducer shrinks a failing case automatically. |
 | F at scale | "How many causes behind these 800 rows?" | R6: any status diff groups rows by (code, emitting rule, std site) with counts and one example each. |
 | G nondeterminism | "Is this regression real?" | R7: the runner reruns suspicious rows alone before reporting them. |
 | all | — | R8: stage purity stays (no IO/env/global state in stages); tools cost nothing when off; every tool has a test and is reachable through `xtask` or the binary's flags. |

@@ -6,6 +6,9 @@ commits on the new pipeline (76 matching fix/revert/wrong/false, of which 22 `ch
 16 `check`, 13 `stdlib`, 3 reverts), the p1.7 session transcripts, agent memory notes, and
 `tests/status.tsv`. Times are from the transcripts, rounded.
 
+**This is a living log.** Every bug fixed appends a row to the episodes table: what happened,
+class, how it was found, cost, and what would have prevented it (see `design.md` §0).
+
 ## Where the suite stands
 
 `next` config: 4737 pass, 479 wrong-reject, 450 unbuilt, 114 wrong-error, 19 bad-header,
