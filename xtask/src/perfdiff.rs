@@ -241,6 +241,20 @@ fn ranked(old: &Rows, new: &Rows) -> Vec<Change> {
     out
 }
 
+/// The narrower call after a diff whose biggest change is `top`: a slower run-time fn's
+/// generated code, one query key's tree, or the keys behind a stage or query row.
+fn next_hint(top: Option<&Change>, by: &str) -> String {
+    match (top, by) {
+        (Some((stage, _, key, ..)), "key") if stage == "run" => {
+            format!(
+                "cargo xtask code FILE --item '{key}': the slower fn's copies, checks and calls"
+            )
+        }
+        (_, "key") => "--log 'query=trace@ITEM': one key's tree".into(),
+        _ => "--by key: the keys behind each row".into(),
+    }
+}
+
 fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
     let q = |s: &str| match s {
         "" => "null".to_string(),
@@ -266,10 +280,7 @@ fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
     let sum = |f: fn(&Change) -> u64| rows.iter().map(f).sum::<u64>();
     let (base, head) = (sum(|c| c.3 .0), sum(|c| c.4 .0));
     let shown = rows.len().min(limit);
-    let next = match by {
-        "key" => "--log 'query=trace@ITEM': one key's tree",
-        _ => "--by key: the keys behind each row",
-    };
+    let next = next_hint(rows.first(), by);
     match text {
         true => println!("[end] {shown} records, {} dropped (limit {limit}) base_self_us={base} self_us={head} {next}", rows.len() - shown),
         false => println!(
@@ -282,6 +293,15 @@ fn print(rows: &[Change], sha: &str, by: &str, limit: usize, text: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_slower_run_fn_points_at_its_generated_code() {
+        let row = |stage: &str| (stage.into(), "call".into(), "go".into(), (1, 1), (9, 9));
+        let run: Change = row("run");
+        assert!(next_hint(Some(&run), "key").contains("code FILE --item 'go'"));
+        assert!(next_hint(Some(&row("check")), "key").contains("query=trace"));
+        assert!(next_hint(None, "query").contains("--by key"));
+    }
 
     #[test]
     fn a_row_that_got_slower_comes_first_and_escapes_read_back() {
