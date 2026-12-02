@@ -403,11 +403,11 @@ impl<'a> Keep<'a> {
         }
         match &e.kind {
             EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| self.expr(x)),
-            EK::Inject(x) => {
+            EK::Inject(x) | EK::Widen(x) => {
                 self.expr(x);
                 self.owned_slot(x, &e.ty, e.site);
             }
-            EK::Widen(x) | EK::MakeUnion(_, x) => self.expr(x),
+            EK::MakeUnion(_, x) => self.expr(x),
             EK::Call(t, args, _) => {
                 let ms = modes(self.b, t);
                 // A closure given to a plain-typed result is still held by it (R06.2).

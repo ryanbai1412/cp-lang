@@ -10569,3 +10569,9 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** A struct, tuple or enum built as an argument a read parameter takes is a lent value (R05.7.2): what it wraps is lent for the call, not moved, so `B(3, xs).m()` leaves `xs` (R05.7.11). This is what `own::check` already did for `Some(a)` into a `?T` parameter; the spec now says so.
 - **Why.** The value dies at the end of the call, so nothing can alias `xs` afterwards; moving would force a `.clone()` that buys nothing.
 - **Reverse.** Building any aggregate moves its heap parts (R02.1.2), with an exception list for optionals.
+
+## 779. A fn type local to one body lends if a fn put in it does (check, 2026-12-02)
+
+- **Decision.** A fn type whose closures one body (or the top level) puts in it, a binding's or a join's (`let f = if c: (v => a[v]) else: (v => [v])`), lends when any of them returns a lend, written result or not; only a boundary's fn type (a parameter, a field, a fn's result) promises an owned result. R05.10.18.
+- **Why.** 772 says a closure set lends if any member does, but a written local annotation and an inferred join have the same type; ownership sees every member of a local set, and only at a boundary does a body rely on the written result, so that is where E0603 belongs. One rule, no written-vs-inferred flag in the type.
+- **Reverse.** A local `let f: A -> R` promises an owned result too (needs a written/inferred mark on fn types).

@@ -567,11 +567,14 @@ that takes them and can go anywhere.
   `Int -> lends List<Int>`. A call through such a value returns a read lend
   from what the call read: the fn value's captures (for a `move` closure, the
   closure itself) and the call's read arguments. Holding the result freezes
-  them (R7), and it can't outlive them (R8). Without `lends` the result is
-  owned, so a lambda returning a lend where an owned fn type is expected is
-  E0603: write `.clone()`. A fn with an owned result fits a `lends` fn type,
-  not the reverse, and a set of closures (R05.10.17) lends if any member
-  does. Fn types carry read lends only, never `lends mut` (decision 772). (R05.10.18)
+  them (R7), and it can't outlive them (R8). A fn type at a boundary (a
+  parameter, a field, a fn's result) promises an owned result without
+  `lends`, so a lambda returning a lend where one is expected is E0603:
+  write `.clone()`. A fn with an owned result fits a `lends` fn type, not
+  the reverse. A fn type local to one body or to the top level (a binding,
+  a join of closures, R05.10.17) lends if any fn put in it does (decision
+  779). Fn types carry read lends only, never `lends mut` (decision 772).
+  (R05.10.18)
 - **Arguments.** A closure passed to a fn is a parameter there (R4): the
   callee can call it, and keeps it only when its result says `lends` naming
   that parameter (`fn filter(self, p: T -> Bool) -> lends(self, p) ..`).

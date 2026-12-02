@@ -3,8 +3,8 @@
 
 use crate::inputs::Cx;
 use crate::shape::{Kind, Shape};
-use cpl_ir::ir::{Expr, Func, FuncKey, Target};
-use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, Subst, Ty};
+use cpl_ir::ir::{Expr, Func, FuncKey, Target, EK};
+use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) struct Bodies<'a> {
@@ -20,6 +20,10 @@ pub(crate) struct Bodies<'a> {
     copy: std::cell::RefCell<BTreeSet<usize>>,
     /// Whether each lambda body's result borrows what it uses, once asked (R05.10.18).
     pub lends: std::cell::RefCell<BTreeMap<usize, bool>>,
+    /// The fn values the bodies put in each global's sets, once asked (R05.10.17).
+    fed: std::cell::RefCell<Option<BTreeMap<(usize, usize), Vec<Ty>>>>,
+    /// Whether each global's set holds a fn whose result borrows, once asked (R05.10.18).
+    pub set_lends: std::cell::RefCell<BTreeMap<(usize, usize), bool>>,
 }
 
 impl<'a> Bodies<'a> {
@@ -53,7 +57,28 @@ impl<'a> Bodies<'a> {
             main,
             copy: Default::default(),
             lends: Default::default(),
+            fed: Default::default(),
+            set_lends: Default::default(),
         }
+    }
+    /// The types of the fn values the bodies put in global `g`'s `k`-th set: each closure
+    /// injected and each set widened into it.
+    pub(crate) fn fed(&self, g: usize, k: usize) -> Vec<Ty> {
+        let mut fed = self.fed.borrow_mut();
+        let fed = fed.get_or_insert_with(|| {
+            let mut out: BTreeMap<(usize, usize), Vec<Ty>> = BTreeMap::new();
+            for f in &self.funcs {
+                cpl_ir::ir::visit_exprs(f, &mut |e| {
+                    if let (EK::Inject(x) | EK::Widen(x), Ty::Fn(_, _, SetTy::Global(g, k))) =
+                        (&e.kind, &e.ty)
+                    {
+                        out.entry((*g, *k)).or_default().push(x.ty.clone());
+                    }
+                });
+            }
+            out
+        });
+        fed.get(&(g, k)).cloned().unwrap_or_default()
     }
     /// Global `g`'s binding facts.
     pub(crate) fn row(&self, g: usize) -> Option<&cpl_ir::ir::GlobalRow> {

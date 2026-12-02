@@ -6,7 +6,7 @@ use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
 use crate::shape::Shape;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
-use cpl_ty::ty::Ty;
+use cpl_ty::ty::{Member, SetTy, Ty};
 use std::collections::BTreeSet;
 
 /// How deep one lambda's check looks into the lambdas it calls; a recursive lambda lends
@@ -17,9 +17,29 @@ impl Keep<'_> {
     /// Whether a call through a fn value of type `t` returns a lend.
     pub(super) fn lends_fn(&self, t: &Ty) -> bool {
         match t {
-            Ty::Fn(_, r, _) => matches!(**r, Ty::Lends(_)),
+            Ty::Fn(_, r, s) => matches!(**r, Ty::Lends(_)) || self.set_lends(s),
             Ty::Mut(t) => self.lends_fn(t),
             t => self.b.closure(t).is_some_and(|j| self.body_lends(j)),
+        }
+    }
+    /// Whether a set the scope fills holds a fn whose result borrows (R05.10.18). A set
+    /// parameter's members are its callers', so its written result type speaks for it.
+    fn set_lends(&self, s: &SetTy) -> bool {
+        match s {
+            SetTy::Closed(ms) => ms.iter().any(|m| match m {
+                Member::Clo(c) => self.lends_fn(&Ty::Clo(Box::new(c.clone()))),
+                Member::Sub(s) => self.set_lends(s),
+            }),
+            SetTy::Global(g, k) => {
+                if let Some(&l) = self.b.set_lends.borrow().get(&(*g, *k)) {
+                    return l;
+                }
+                self.b.set_lends.borrow_mut().insert((*g, *k), false);
+                let l = self.b.fed(*g, *k).iter().any(|t| self.lends_fn(t));
+                self.b.set_lends.borrow_mut().insert((*g, *k), l);
+                l
+            }
+            SetTy::Var(_) | SetTy::Param(_) | SetTy::RetSlot(_) | SetTy::AddedAt(_) => false,
         }
     }
     /// Whether lambda body `j` returns a value borrowing its captures, its read parameters or
@@ -78,10 +98,12 @@ impl Keep<'_> {
         s.extend(self.lent_by(&from, args));
         s
     }
-    /// `x` put where fn type `slot` is wanted: a lending fn fits only a `lends` result.
+    /// `x` put where fn type `slot` is wanted: a lending fn fits only a `lends` result. A set
+    /// the scope fills (a join, a binding, a global's) lends when a member does, so takes any.
     pub(super) fn owned_slot(&mut self, x: &Expr<Ty>, slot: &Ty, site: u32) {
-        let Ty::Fn(_, r, _) = slot else { return };
-        if matches!(**r, Ty::Lends(_)) || self.b.plain(r) || !self.lends_fn(&x.ty) {
+        let Ty::Fn(_, r, s) = slot else { return };
+        let filled = matches!(s, SetTy::Closed(_) | SetTy::Global(..) | SetTy::Var(_));
+        if filled || matches!(**r, Ty::Lends(_)) || self.b.plain(r) || !self.lends_fn(&x.ty) {
             return;
         }
         let m = "this fn returns a value that borrows what it uses, but its fn type promises \
