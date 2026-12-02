@@ -22,5 +22,6 @@ mod log;
 fn main() {
     fresh::refuse_if_stale();
     let args: Vec<String> = std::env::args().skip(1).collect();
-    cli::on_run_stack(cli::limits(&args), || cmd::main(&args))
+    cli::on_run_stack(cli::limits(&args), || cmd::main(&args));
+    log::exit(0)
 }

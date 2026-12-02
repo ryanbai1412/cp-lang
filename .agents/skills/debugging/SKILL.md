@@ -39,6 +39,8 @@ rerun a suspicious row alone before calling it flaky.
 `--log TOPIC[=LEVEL][@ITEM],...`, repeatable. Topics: query, parse, decls, unify, impls, check,
 own, lower, link, opt, emit, run, diag, or `all`. Levels: info, debug (default), trace. `ITEM`
 is a glob (`*`) over item names. An unknown topic or level exits listing both.
+At most `--log-limit N` events print (default 10000). The last line is a `cpl-end/1` record
+with `records` and `dropped`; when `dropped` is above 0, narrow by `@ITEM` before raising the limit.
 
 ## Rules while debugging
 

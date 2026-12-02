@@ -26,7 +26,7 @@ pub fn refuse_if_stale() {
             root.display(),
             here.display()
         );
-        std::process::exit(2);
+        crate::log::exit(2);
     }
     let Ok(built) = exe.metadata().and_then(|m| m.modified()) else {
         return;
@@ -52,7 +52,7 @@ pub fn refuse_if_stale() {
          cpl-cases-bin`) so it has your edits",
         exe.display()
     );
-    std::process::exit(2);
+    crate::log::exit(2);
 }
 
 /// The cp-lang checkout `dir` is inside: the nearest ancestor holding `crates/cpl-cases-bin`.

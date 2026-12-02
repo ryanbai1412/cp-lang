@@ -22,7 +22,7 @@ pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T 
             .stack_size(usize::try_from(limits.stack).unwrap_or(usize::MAX))
             .spawn_scoped(s, f);
         match spawned {
-            Ok(t) => t.join().unwrap_or_else(|_| std::process::exit(101)),
+            Ok(t) => t.join().unwrap_or_else(|_| crate::log::exit(101)),
             Err(e) => {
                 let refused = HostFailure::Refused;
                 eprintln!(
@@ -30,7 +30,7 @@ pub fn on_run_stack<T: Send>(limits: Limits, f: impl FnOnce() -> T + Send) -> T 
                     refused.line(),
                     limits.stack >> 20
                 );
-                std::process::exit(refused.exit());
+                crate::log::exit(refused.exit());
             }
         }
     })
@@ -68,11 +68,11 @@ pub fn program_and_judge(
 ) -> (Arc<Program>, Option<(String, Arc<Program>)>) {
     let Some(path) = file(args) else {
         eprintln!("usage: {usage}");
-        std::process::exit(2);
+        crate::log::exit(2);
     };
     let src = std::fs::read_to_string(path).unwrap_or_else(|e| {
         eprintln!("{path}: {e}");
-        std::process::exit(2);
+        crate::log::exit(2);
     });
     let mut snapshot = judged(
         std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src),
@@ -96,7 +96,7 @@ pub fn program_and_judge(
             }
             // The file's verdict is its program's; a judge it cannot build fails the run too.
             let refused = ds.iter().any(|d| d.is_refusal());
-            std::process::exit(match (code(session.verdict(path)), refused) {
+            crate::log::exit(match (code(session.verdict(path)), refused) {
                 (0, true) => EXIT_REFUSED,
                 (0, false) => EXIT_REJECTED,
                 (c, _) => c,
@@ -126,7 +126,7 @@ fn work(session: &Session, c: &Program) -> ! {
     }
     println!("queries\t{total}\ncpp-bytes\t{}", c.cpp().len());
     print!("{}", c.counts());
-    std::process::exit(0)
+    crate::log::exit(0)
 }
 
 /// 1: the program is rejected. 4: refused, which says nothing about the program, never the
@@ -168,7 +168,14 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 5] = ["--log", "--std", "--judge", "--within", "--stage"];
+const VALUED: [&str; 6] = [
+    "--log",
+    "--log-limit",
+    "--std",
+    "--judge",
+    "--within",
+    "--stage",
+];
 
 /// A session for `snapshot`, logging to stderr what `--log` asks for.
 pub fn open(snapshot: Snapshot, args: &[String]) -> Session {
@@ -202,7 +209,7 @@ pub fn judged(snapshot: Snapshot, args: &[String]) -> Snapshot {
         Some((_, Some((name, mb)))) => snapshot.with_judge(name, mb),
         Some((j, None)) => {
             eprintln!("cpl-next: `--judge {j}` is not NAME=MB");
-            std::process::exit(2);
+            crate::log::exit(2);
         }
         None => snapshot,
     }

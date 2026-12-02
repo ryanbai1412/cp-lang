@@ -1,11 +1,16 @@
 //! `--log TOPIC[=LEVEL][@ITEM],...`: which compiler events `cpl-next` prints to stderr: one
 //! `cpl-log/1` JSON object per line after a `cpl-id/1` identity line, or with `--text` the same
 //! events indented for a person (plan/next/design/signals.md 1a, 4.2). `all` is every topic; the level defaults to `debug`;
-//! `ITEM` matches the event's item, `*` standing for any run of characters.
+//! `ITEM` matches the event's item, `*` standing for any run of characters. At most
+//! `--log-limit N` events print (default 10000); the last line, a `cpl-end/1` record, counts what
+//! printed and what the limit dropped.
 use cpl_next_base::log::{Event, Level, Sink, Topic, Val};
 use std::io::Write;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
+
+/// What `--log` prints by default before it drops events, so one call stays readable.
+const LIMIT: usize = 10_000;
 
 struct Filter {
     /// `None` for `all`.
@@ -18,11 +23,29 @@ pub struct Shown {
     filters: Vec<Filter>,
     json: bool,
     depth: AtomicUsize,
+    limit: usize,
+    printed: AtomicUsize,
+    dropped: AtomicUsize,
+}
+
+/// The process's one sink, made from its arguments the first time it is asked for.
+static SINK: OnceLock<Option<Arc<Shown>>> = OnceLock::new();
+
+/// Exits with `code` after the sink's `cpl-end/1` record: every exit goes through here.
+pub fn exit(code: i32) -> ! {
+    if let Some(s) = SINK.get().and_then(Option::as_ref) {
+        let _ = writeln!(std::io::stderr().lock(), "{}", s.end());
+    }
+    std::process::exit(code)
 }
 
 /// The sink `args` ask for, or `None` without `--log`. A topic or level that doesn't exist
 /// exits with the list of both.
 pub fn sink(args: &[String]) -> Option<Arc<Shown>> {
+    SINK.get_or_init(|| made(args)).clone()
+}
+
+fn made(args: &[String]) -> Option<Arc<Shown>> {
     let specs = (0..args.len())
         .filter(|&i| args[i] == "--log")
         .filter_map(|i| args.get(i + 1));
@@ -34,21 +57,53 @@ pub fn sink(args: &[String]) -> Option<Arc<Shown>> {
         }));
     }
     let json = !args.iter().any(|a| a == "--text");
-    if json {
+    let at = args.iter().position(|a| a == "--log-limit");
+    let limit = match at.map(|i| args.get(i + 1).and_then(|n| n.parse().ok())) {
+        None => LIMIT,
+        Some(Some(n)) => n,
+        Some(None) => {
+            eprintln!("cpl-next: --log-limit takes a count");
+            std::process::exit(2)
+        }
+    };
+    if json && !filters.is_empty() {
         let id = format!(
             "{{\"schema\":\"cpl-id/1\",\"build\":\"{}\"}}",
             env!("CPL_BUILD_ID")
         );
         let _ = writeln!(std::io::stderr().lock(), "{id}");
     }
-    let depth = AtomicUsize::new(0);
-    (!filters.is_empty()).then(|| {
-        Arc::new(Shown {
+    (!filters.is_empty()).then(|| Arc::new(Shown::new(filters, json, limit)))
+}
+
+impl Shown {
+    fn new(filters: Vec<Filter>, json: bool, limit: usize) -> Shown {
+        Shown {
             filters,
             json,
-            depth,
-        })
-    })
+            depth: AtomicUsize::new(0),
+            limit,
+            printed: AtomicUsize::new(0),
+            dropped: AtomicUsize::new(0),
+        }
+    }
+
+    /// The last line: how many events printed, how many the limit dropped, and how to see them.
+    fn end(&self) -> String {
+        let (printed, dropped) = (
+            self.printed.load(Ordering::Relaxed),
+            self.dropped.load(Ordering::Relaxed),
+        );
+        let next = "narrow with --log TOPIC@ITEM, or raise --log-limit";
+        match self.json {
+            true => format!(
+                "{{\"schema\":\"cpl-end/1\",\"records\":{printed},\"dropped\":{dropped},\"limit\":{},\"next\":{}}}",
+                self.limit,
+                quote(if dropped > 0 { next } else { "" })
+            ),
+            false => format!("[end] {printed} events, {dropped} dropped (limit {})", self.limit),
+        }
+    }
 }
 
 /// Whether `--log` asks for diagnostics' compiler lines.
@@ -114,6 +169,11 @@ impl Sink for Shown {
     }
 
     fn emit(&self, e: &Event<'_>) {
+        if self.printed.fetch_add(1, Ordering::Relaxed) >= self.limit {
+            self.printed.fetch_sub(1, Ordering::Relaxed);
+            self.dropped.fetch_add(1, Ordering::Relaxed);
+            return;
+        }
         let depth = self.depth.load(Ordering::Relaxed);
         let line = if self.json {
             json(e, depth)
@@ -189,11 +249,29 @@ mod tests {
 
     fn shown(spec: &str) -> Shown {
         let filters = spec.split(',').map(|p| parse(p).unwrap()).collect();
-        Shown {
-            filters,
-            json: false,
-            depth: AtomicUsize::new(0),
+        Shown::new(filters, false, LIMIT)
+    }
+
+    #[test]
+    fn the_limit_drops_events_and_the_end_record_counts_them() {
+        let filters = vec![parse("all").unwrap()];
+        let s = Shown::new(filters, true, 2);
+        for _ in 0..5 {
+            s.emit(&Event {
+                topic: Topic::Link,
+                level: Level::Debug,
+                item: None,
+                what: "x",
+                fields: &[],
+                origin: Origin(std::panic::Location::caller()),
+            });
         }
+        let end = s.end();
+        assert!(
+            end.contains("\"records\":2,\"dropped\":3,\"limit\":2"),
+            "{end}"
+        );
+        assert!(end.contains("--log-limit"), "{end}");
     }
 
     #[test]

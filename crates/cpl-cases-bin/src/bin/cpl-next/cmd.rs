@@ -10,7 +10,7 @@ pub fn main(args: &[String]) {
     let args = args.to_vec();
     if let Some(f) = (args.iter()).find(|a| a.starts_with("--") && !FLAGS.contains(&a.as_str())) {
         eprintln!("cpl-next: no flag `{f}`; usage: {USAGE}");
-        std::process::exit(2);
+        crate::log::exit(2);
     }
     let has = |f: &str| has(&args, f);
     if args.first().is_some_and(|a| a == "dump-ir") {
@@ -58,12 +58,12 @@ pub fn main(args: &[String]) {
         let r = cpl_next::interact::judged(&c, &judge.1, &hidden, echo, &run);
         let r = r.unwrap_or_else(|e| {
             eprintln!("cpl-next: {e}");
-            std::process::exit(2);
+            crate::log::exit(2);
         });
         let (said, failed) = cli::ruled(&c, judge, &r);
         eprint!("{said}");
         if let Some(code) = failed {
-            std::process::exit(code);
+            crate::log::exit(code);
         }
         return;
     }
@@ -72,7 +72,7 @@ pub fn main(args: &[String]) {
     let c = &*c;
     eprint!("{}", said(c, &o));
     if o.trap.is_some() {
-        std::process::exit(cpl_next_ir::run::EXIT_TRAPPED);
+        crate::log::exit(cpl_next_ir::run::EXIT_TRAPPED);
     }
 }
 
@@ -80,7 +80,7 @@ pub fn main(args: &[String]) {
 fn disk_session(args: &[String], path: &str) -> Session {
     let src = std::fs::read_to_string(path).unwrap_or_else(|e| {
         eprintln!("{path}: {e}");
-        std::process::exit(2);
+        crate::log::exit(2);
     });
     let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
     cli::open(judged(snapshot, args), args)
@@ -90,7 +90,7 @@ fn disk_session(args: &[String], path: &str) -> Session {
 fn dump_own(args: &[String]) {
     let Some(path) = file(args) else {
         eprintln!("usage: {USAGE}");
-        std::process::exit(2);
+        crate::log::exit(2);
     };
     let session = disk_session(args, path);
     match session.ir(path, IrStage::Borrows) {
@@ -99,7 +99,7 @@ fn dump_own(args: &[String]) {
             for d in ds.iter() {
                 println!("{}", cli::shown(d, args));
             }
-            std::process::exit(code(session.verdict(path)));
+            crate::log::exit(code(session.verdict(path)));
         }
     }
 }
@@ -112,7 +112,7 @@ fn dump_ir(args: &[String]) {
         .and_then(|s| IrStage::named(s));
     let (Some(stage), Some(path)) = (stage, file(args)) else {
         eprintln!("usage: cpl-next dump-ir --stage raw|owned|canonical|optimized FILE");
-        std::process::exit(2);
+        crate::log::exit(2);
     };
     let session = disk_session(args, path);
     match session.ir(path, stage) {
@@ -122,16 +122,17 @@ fn dump_ir(args: &[String]) {
             for d in ds.iter() {
                 println!("{}", cli::shown(d, args));
             }
-            std::process::exit(code(session.verdict(path)));
+            crate::log::exit(code(session.verdict(path)));
         }
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 15] = [
+const FLAGS: [&str; 16] = [
     "--log",
+    "--log-limit",
     "--text",
     "--engine",
     "--cpp",
