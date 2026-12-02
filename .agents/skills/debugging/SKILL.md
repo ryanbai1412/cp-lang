@@ -1,0 +1,49 @@
+---
+name: debugging
+description: Debug the CP Lang compiler and its tools. Use when a case fails, the checker wrongly accepts or rejects a program, a stage crashes, backends disagree, many status rows regress, or a result looks stale.
+---
+
+# Debugging CP Lang
+
+Every signal must be true, complete, fast and pinpointed (plan/next/design/signals.md). Tools
+print JSON lines by default: the first line is the identity (`cpl-id/1`), and `--text` shows
+the same records for a person. Prefer a filter over reading more output.
+
+## First: is the signal true?
+
+- Run the compiler only through `cargo xtask run ARGS` (it builds first). A bare
+  `target/debug/cpl-next` refuses to run when it is older than its sources or from another
+  worktree; never work around the refusal.
+- Quote numbers only with the identity line of the run that produced them.
+
+## By failure class
+
+**Wrong reject or wrong error.** `cargo xtask run FILE --check --log diag` names the compiler
+line that made each diagnostic. Then `--log check@ITEM` for check errors, or
+`--log unify=trace@ITEM` for every type pair unified (`ok` false marks the mismatch).
+
+**Wrong instance, missing body, link error.** `--log link@ITEM` prints each instance
+(`link.instance`) and per-instance copy (`link.instance.copy`) for fns matching the glob.
+
+**Ownership error.** `--log own` prints each lend error with its body and code.
+
+**Which queries ran.** `--log query=trace` prints every computed query as a nested scope; a
+memoized answer prints nothing.
+
+**Many rows regressed.** Group by diagnostic code and origin before reading single cases;
+rerun a suspicious row alone before calling it flaky.
+
+## Topics and filters
+
+`--log TOPIC[=LEVEL][@ITEM],...`, repeatable. Topics: query, parse, decls, unify, impls, check,
+own, lower, link, opt, emit, run, diag, or `all`. Levels: info, debug (default), trace. `ITEM`
+is a glob (`*`) over item names. An unknown topic or level exits listing both.
+
+## Rules while debugging
+
+- Never add `eprintln!` to a stage crate (clippy rejects it). Add an `ev!` event for the
+  general decision, and keep it after the fix:
+  `cpl_next_base::ev!(log, Own, Debug, "lend.born", var = x, srcs = n);`
+  The kind is a stable dotted id; values go in typed fields, never prose.
+- A new decision point that needs a topic gets one in `cpl-next-base/src/log.rs`.
+- Every fixed bug lands with the case or test that would have caught it.

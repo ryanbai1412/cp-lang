@@ -627,3 +627,11 @@ need = "Generated and mutated programs are checked across backends and oracles; 
 proof = "test"
 check = "signals.fuzz"
 component = "signals"
+
+[[req]]
+id = "signals.agent"
+source = "Ryan"
+need = "Every signals tool is built for agents first: JSON lines by default with identity, stable names, bounded output and fixed exit codes; a repo debugging skill names only commands that exist."
+proof = "test"
+check = "signals.agent"
+component = "signals"

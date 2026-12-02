@@ -913,3 +913,10 @@ step = "p1.7"
 tier = "commit"
 oracle = "fixed seeds reproduce; reducer keeps its predicate; a planted backend disagreement is found"
 built = false
+
+[[check]]
+id = "signals.agent"
+step = "p1.7"
+tier = "commit"
+oracle = "each tool's default output is JSON lines, identity first, end record last, no Debug text; the debugging skill's commands exist"
+built = false
