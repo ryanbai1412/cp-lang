@@ -357,7 +357,7 @@ pub struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>:
     /// example: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c['x'] == 2`
     /// example: `var c: Counter<Char, Int> = Counter(); c.add('x', 2); c.add('x', -2); c.len == 0`
     pub fn add(mut self, k: K, delta: V) where V: Eq:
-        if init != V(0):
+        if init != V.default():
             self.set(k, self.get(k) + delta)
             return
         // `+=` starts an absent key at `V(0)`, which is `init` here: one lookup.
