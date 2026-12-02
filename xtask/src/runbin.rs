@@ -4,13 +4,20 @@ use std::path::Path;
 
 /// `cpl-next`'s exit code, or 1 when it doesn't build.
 pub fn main(root: &Path, args: &[String]) -> u8 {
-    let build = ["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"];
+    main_in(root, args, None)
+}
+
+/// [`main`] on a build in cargo profile `profile` (`dev` when `None`).
+pub fn main_in(root: &Path, args: &[String], profile: Option<&str>) -> u8 {
+    let mut build = vec!["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"];
+    build.extend(profile.map(|p| ["--profile", p]).into_iter().flatten());
     if !crate::run(root, "cargo", &build) {
         eprintln!("run: build failed");
         return 1;
     }
     let target = std::env::var_os("CARGO_TARGET_DIR").map_or(root.join("target"), Into::into);
-    let status = std::process::Command::new(Path::new(&target).join("debug/cpl-next"))
+    let dir = profile.unwrap_or("debug");
+    let status = std::process::Command::new(Path::new(&target).join(dir).join("cpl-next"))
         .args(args)
         .status();
     let code = status.ok().and_then(|s| s.code());

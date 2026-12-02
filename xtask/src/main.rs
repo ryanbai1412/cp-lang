@@ -56,7 +56,8 @@ const USAGE: &str = "usage: cargo xtask <command>
                                        --diff keeps only what each stage changed;
                                        --after-all adds each optimizer pass
   query FILE NAME[@GLOB] [--deps]      query NAME's answers once FILE is built, as JSON lines
-  perf FILE [--by stage|key]           each query's own and total time building FILE, as JSON lines
+  perf FILE [--by stage|key]           each query's own and total time building FILE, as JSON lines;
+       [--release]                     --release times an optimized build (cargo profile ci)
   perf FILE --diff REV [--runs N]      the same rows on REV's build against this checkout's,
                                        the most own time gained first
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
@@ -81,7 +82,12 @@ fn main() -> ExitCode {
             &[&["query".to_string()], rest].concat(),
         )),
         Some("perf") if rest.iter().any(|a| a == "--diff") => Some(perfdiff::main(&root, rest)),
-        Some("perf") => Some(runbin::main(&root, &[&["perf".to_string()], rest].concat())),
+        Some("perf") => {
+            let rest: Vec<String> = rest.iter().filter(|a| *a != "--release").cloned().collect();
+            let profile = (rest.len() < args.len() - 1).then_some(perfdiff::OPTIMIZED);
+            let args = [&["perf".to_string()], &rest[..]].concat();
+            Some(runbin::main_in(&root, &args, profile))
+        }
         Some("why") => Some(why::main(&root, rest)),
         _ => None,
     };

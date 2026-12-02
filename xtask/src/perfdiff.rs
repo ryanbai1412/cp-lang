@@ -1,14 +1,19 @@
-//! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--runs N] [--limit N] [--text]`:
+//! `cargo xtask perf FILE --diff REV [--by stage|query|key] [--runs N] [--limit N] [--text]
+//! [--release]`:
 //! FILE's compile time on REV's build against this checkout's (signals.md 7a), one
 //! `cpl-perf-diff/1` record per row, the most own time gained first. REV builds in its own
 //! worktree (`target/rev/<sha>`) into one shared `target/rev-build`, so another REV rebuilds
 //! incrementally. Each build runs N times (default 3) and a row keeps its least time, which
-//! takes out most load noise.
+//! takes out most load noise. `--release` times both on [`OPTIMIZED`] builds.
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const RUNS: usize = 3;
+
+/// The cargo profile `--release` times: release's opt-level without its slow link-time
+/// optimization (Cargo.toml), so a timed build doesn't take minutes.
+pub const OPTIMIZED: &str = "ci";
 const LIMIT: usize = 30;
 
 /// (stage, query, key) to (self_us, total_us).
@@ -51,11 +56,12 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
         return 2;
     };
     let sha = sha.trim();
-    let Some(head) = built(root, root, None) else {
+    let profile = (args.iter().any(|a| a == "--release")).then_some(OPTIMIZED);
+    let Some(head) = built(root, root, None, profile) else {
         eprintln!("perf: this checkout's cpl-next doesn't build");
         return 1;
     };
-    let Some(base) = rev_binary(root, sha) else {
+    let Some(base) = rev_binary(root, sha, profile) else {
         eprintln!("perf: {rev}'s cpl-next doesn't build (see the cargo output above)");
         return 1;
     };
@@ -72,10 +78,12 @@ pub fn main(root: &Path, args: &[String]) -> u8 {
     0
 }
 
-/// `cpl-next` built from `src` into `target` (the default when `None`), or `None`.
-fn built(root: &Path, src: &Path, target: Option<&Path>) -> Option<PathBuf> {
+/// `cpl-next` built from `src` into `target` (the default when `None`) in cargo profile
+/// `profile` (`dev` when `None`), or `None`.
+fn built(root: &Path, src: &Path, target: Option<&Path>, profile: Option<&str>) -> Option<PathBuf> {
     let mut cmd = Command::new("cargo");
     cmd.args(["build", "-q", "-p", "cpl-cases-bin", "--bin", "cpl-next"]);
+    cmd.args(profile.map(|p| ["--profile", p]).into_iter().flatten());
     cmd.current_dir(src);
     let dir = match target {
         Some(t) => {
@@ -91,7 +99,7 @@ fn built(root: &Path, src: &Path, target: Option<&Path>) -> Option<PathBuf> {
 }
 
 /// REV's `cpl-next`, from a worktree at `target/rev/<sha>` made once.
-fn rev_binary(root: &Path, sha: &str) -> Option<PathBuf> {
+fn rev_binary(root: &Path, sha: &str, profile: Option<&str>) -> Option<PathBuf> {
     let wt = root.join("target/rev").join(sha);
     if !wt.join("Cargo.toml").exists() {
         let path = wt.to_string_lossy();
@@ -101,7 +109,7 @@ fn rev_binary(root: &Path, sha: &str) -> Option<PathBuf> {
             &["worktree", "add", "-q", "--detach", &path, sha],
         )?;
     }
-    built(root, &wt, Some(&root.join("target/rev-build")))
+    built(root, &wt, Some(&root.join("target/rev-build")), profile)
 }
 
 /// Each row's least own and total time over `runs` runs of `bin perf FILE --by BY`, run in
