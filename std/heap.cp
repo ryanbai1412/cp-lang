@@ -216,8 +216,8 @@ pub struct Heap<T: Ord>:
     /// empty: `var h = Heap.of([4]); h.push_all([]); h.len == 1`
     /// traps: never
     /// example: `var h = Heap.of([4]); h.push_all([3, 1]); h.peek == Some(1) and h.len == 3`
-    pub fn push_all(mut self, items: Seq<T>):
-        for x in items: self.push(x)
+    pub fn push_all(mut self, items: Seq<T>) where T: Clone:
+        for x in items: self.push(x.clone())
 
     /// Pop and yield all elements in ascending order, leaving the heap empty.
     ///

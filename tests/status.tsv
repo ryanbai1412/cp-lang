@@ -11677,7 +11677,7 @@ std-algebra/user-ord-reduce-by-max-and-min.cp	run	canonical	pass
 std-algebra/user-ord-reduce-by-max-and-min.cp	run	cpp	pass	
 std-algebra/user-ord-reduce-by-max-and-min.cp	run	engine	pass	
 std-algebra/user-ord-reduce-by-max-and-min.cp	run	interp	pass	
-std-bag/add-many-negative-traps.cp	check	next	pass	
+std-bag/add-many-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-bag/add-many-zero.cp	check	next	pass	
 std-bag/add-many-zero.cp	run	canonical	pass	
 std-bag/add-many-zero.cp	run	engine	pass	
@@ -11767,7 +11767,7 @@ std-bag/range-view-at-the-edges.cp	run	canonical	pass
 std-bag/range-view-at-the-edges.cp	run	cpp	pass	
 std-bag/range-view-at-the-edges.cp	run	engine	pass	
 std-bag/range-view-at-the-edges.cp	run	interp	wrong-trap	trap: R0202: line 5: integer overflow
-std-bag/range-view-keeps-the-bag-lent.cp	check	next	pass	
+std-bag/range-view-keeps-the-bag-lent.cp	check	next	pass	E0602: `b` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 std-bag/range-views-in-sequence.cp	check	next	pass	
 std-bag/range-views-in-sequence.cp	run	canonical	pass	
 std-bag/range-views-in-sequence.cp	run	cpp	pass	
@@ -11780,7 +11780,7 @@ std-bag/remove-all-missing-is-zero.cp	run	engine	pass
 std-bag/remove-all-missing-is-zero.cp	run	interp	pass	
 std-bag/reserve-keeps-contents.cp	check	next	wrong-reject	check: program:13:1: E0305: `SortedMap<Int, Str>` has no `IndexedMut` impl, so `[]` on it is not a place
 std-bag/set-and-map-range-are-the-std-sorted-range.cp	check	next	wrong-reject	check: program:7:27: E0203: `Set<Int>` has no member `range`
-std-bag/sorted-bag-add-many-negative-traps.cp	check	next	pass	
+std-bag/sorted-bag-add-many-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-bag/sorted-bag-add-many-zero.cp	check	next	pass	
 std-bag/sorted-bag-add-many-zero.cp	run	canonical	pass	
 std-bag/sorted-bag-add-many-zero.cp	run	cpp	pass	
@@ -11791,7 +11791,7 @@ std-bag/sorted-bag-duplicates.cp	run	canonical	pass
 std-bag/sorted-bag-duplicates.cp	run	cpp	pass	
 std-bag/sorted-bag-duplicates.cp	run	engine	pass	
 std-bag/sorted-bag-duplicates.cp	run	interp	pass	
-std-bag/sorted-bag-of-a-list-is-rejected.cp	check	next	pass	
+std-bag/sorted-bag-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedBag`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedBag>` to convert it
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	check	next	pass	
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	run	canonical	pass	
 std-bag/sorted-bag-prints-and-walks-its-elements.cp	run	cpp	pass	
@@ -11817,12 +11817,12 @@ std-bag/sorted-map-neighbours.cp	run	canonical	pass
 std-bag/sorted-map-neighbours.cp	run	cpp	pass	
 std-bag/sorted-map-neighbours.cp	run	engine	pass	
 std-bag/sorted-map-neighbours.cp	run	interp	pass	
-std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	
+std-bag/sorted-map-of-pairs-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedMap`'s `new` takes nothing, and `List<Tuple2<Int, Int>>` has no `impl Into<SortedMap>` to convert it
 std-bag/sorted-map-pop-drain.cp	check	next	pass	
 std-bag/sorted-map-pop-drain.cp	run	canonical	pass	
 std-bag/sorted-map-pop-drain.cp	run	engine	pass	
 std-bag/sorted-map-pop-drain.cp	run	interp	pass	
-std-bag/sorted-set-of-a-list-is-rejected.cp	check	next	pass	
+std-bag/sorted-set-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `SortedSet`'s `new` takes nothing, and `List<Int>` has no `impl Into<SortedSet>` to convert it
 std-bag/sorted-set-pop-empty.cp	check	next	pass	
 std-bag/sorted-set-pop-empty.cp	run	canonical	pass	
 std-bag/sorted-set-pop-empty.cp	run	cpp	pass	
@@ -11977,7 +11977,7 @@ std-bag/stale-cursor-traps-after-the-bag-empties.cp	check	next	pass
 std-bag/stale-cursor-traps-after-the-bag-empties.cp	run	canonical	pass	
 std-bag/stale-cursor-traps-after-the-bag-empties.cp	run	engine	pass	
 std-bag/stale-cursor-traps-after-the-bag-empties.cp	run	interp	pass	
-std-bag/sum-needs-element-zero.cp	check	next	pass	
+std-bag/sum-needs-element-zero.cp	check	next	pass	E0606: `Str` does not implement `Zero`
 std-beats/beats-assign-div-mod-match-brute.cp	check	next	pass	
 std-beats/beats-assign-div-mod-match-brute.cp	run	canonical	pass	
 std-beats/beats-assign-div-mod-match-brute.cp	run	engine	pass	
@@ -12005,19 +12005,22 @@ std-beats/queries-read-without-pushing.cp	check	next	pass
 std-beats/queries-read-without-pushing.cp	run	canonical	pass	
 std-beats/queries-read-without-pushing.cp	run	engine	pass	
 std-beats/queries-read-without-pushing.cp	run	interp	pass	
-std-bitset/a-domain-is-no-bitset.cp	check	next	pass	
+std-bitset/a-domain-is-no-bitset.cp	check	next	pass	E0302: expected `Bitset<D>`, found `Range<D>`
 std-bitset/and-of-disjoint-is-empty.cp	check	next	pass	
 std-bitset/and-of-disjoint-is-empty.cp	run	canonical	pass	
 std-bitset/and-of-disjoint-is-empty.cp	run	cpp	pass	
 std-bitset/and-of-disjoint-is-empty.cp	run	engine	pass	
 std-bitset/and-of-disjoint-is-empty.cp	run	interp	pass	
-std-bitset/bit-trie.cp	check	next	unbuilt	check: std.bitset:1387:13: slice: `for` takes `name in lo..hi`
+std-bitset/bit-trie.cp	check	next	pass	
+std-bitset/bit-trie.cp	run	canonical	pass	
+std-bitset/bit-trie.cp	run	engine	pass	
+std-bitset/bit-trie.cp	run	interp	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	check	next	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	canonical	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	cpp	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	engine	pass	
 std-bitset/bitor-bitand-bitxor-empty.cp	run	interp	pass	
-std-bitset/bitset-of-an-int-is-rejected.cp	check	next	pass	
+std-bitset/bitset-of-an-int-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Bitset`'s `new` takes nothing, and `Int` has no `impl Into<Bitset>` to convert it
 std-bitset/bitxor-self-is-empty.cp	check	next	pass	
 std-bitset/bitxor-self-is-empty.cp	run	canonical	pass	
 std-bitset/bitxor-self-is-empty.cp	run	cpp	pass	
@@ -12130,7 +12133,7 @@ std-deque/deque-len-1.cp	run	canonical	pass
 std-deque/deque-len-1.cp	run	cpp	pass	
 std-deque/deque-len-1.cp	run	engine	pass	
 std-deque/deque-len-1.cp	run	interp	pass	
-std-deque/deque-of-a-list-is-rejected.cp	check	next	pass	
+std-deque/deque-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Deque`'s `new` takes nothing, and `List<Int>` has no `impl Into<Deque>` to convert it
 std-deque/deque-pop_front_while-1.cp	check	next	pass	
 std-deque/deque-pop_front_while-1.cp	run	canonical	pass	
 std-deque/deque-pop_front_while-1.cp	run	cpp	pass	
@@ -12163,7 +12166,7 @@ std-deque/deque-to_list-1.cp	check	next	pass
 std-deque/deque-to_list-1.cp	run	canonical	pass	
 std-deque/deque-to_list-1.cp	run	engine	pass	
 std-deque/deque-to_list-1.cp	run	interp	pass	
-std-deque/linked-list-of-a-list-is-rejected.cp	check	next	pass	
+std-deque/linked-list-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `LinkedList`'s `new` takes nothing, and `List<Int>` has no `impl Into<LinkedList>` to convert it
 std-deque/linked-list-reverse-is-its-own.cp	check	next	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	canonical	pass	
 std-deque/linked-list-reverse-is-its-own.cp	run	engine	pass	
@@ -12200,7 +12203,7 @@ std-deque/splice-moves-the-shorter-list.cp	run	canonical	pass
 std-deque/splice-moves-the-shorter-list.cp	run	cpp	pass	
 std-deque/splice-moves-the-shorter-list.cp	run	engine	pass	
 std-deque/splice-moves-the-shorter-list.cp	run	interp	pass	
-std-derive/float-part-is-not-structural-hash.cp	check	next	pass	
+std-derive/float-part-is-not-structural-hash.cp	check	next	pass	E0606: `F64` does not implement `Hash`
 std-derive/gen-fields-draws-bool-fields.cp	check	next	pass	
 std-derive/gen-fields-draws-bool-fields.cp	run	canonical	pass	
 std-derive/gen-fields-draws-bool-fields.cp	run	cpp	pass	
@@ -12221,7 +12224,7 @@ std-derive/impl-calls-field-derives.cp	run	cpp	pass
 std-derive/impl-calls-field-derives.cp	run	engine	pass	
 std-derive/impl-calls-field-derives.cp	run	interp	pass	
 std-derive/structural-hash-comes-from-parts-and-impls.cp	check	next	unbuilt	check: program:11:21: E0606: `P` does not implement `Hash`
-std-derive/structural-hash-skips-f64.cp	check	next	pass	
+std-derive/structural-hash-skips-f64.cp	check	next	pass	E0606: `F64` does not implement `Hash`
 std-dp/aliens-convex-exact-count.cp	check	next	pass	
 std-dp/aliens-convex-exact-count.cp	run	canonical	pass	
 std-dp/aliens-convex-exact-count.cp	run	cpp	pass	
@@ -12247,7 +12250,7 @@ std-dp/interval-ranges-empty-traps.cp	check	next	pass
 std-dp/interval-ranges-empty-traps.cp	run	canonical	pass	
 std-dp/interval-ranges-empty-traps.cp	run	engine	pass	
 std-dp/interval-ranges-empty-traps.cp	run	interp	pass	
-std-dp/knuth-negative-traps.cp	check	next	pass	
+std-dp/knuth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 std-dp/knuth-three-cuts.cp	check	next	pass	
 std-dp/knuth-three-cuts.cp	run	canonical	pass	
 std-dp/knuth-three-cuts.cp	run	cpp	pass	
@@ -12292,7 +12295,7 @@ std-dp/monotone-minima-empty-shapes.cp	run	canonical	pass
 std-dp/monotone-minima-empty-shapes.cp	run	cpp	pass	
 std-dp/monotone-minima-empty-shapes.cp	run	engine	pass	
 std-dp/monotone-minima-empty-shapes.cp	run	interp	pass	
-std-dp/monotone-minima-negative-traps.cp	check	next	pass	
+std-dp/monotone-minima-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 std-dp/monotone-minima-ties-take-leftmost.cp	check	next	pass	
 std-dp/monotone-minima-ties-take-leftmost.cp	run	canonical	pass	
 std-dp/monotone-minima-ties-take-leftmost.cp	run	cpp	pass	
@@ -12332,7 +12335,7 @@ std-dsu/dsu-empty-domain-no-roots.cp	run	canonical	pass
 std-dsu/dsu-empty-domain-no-roots.cp	run	cpp	pass	
 std-dsu/dsu-empty-domain-no-roots.cp	run	engine	pass	
 std-dsu/dsu-empty-domain-no-roots.cp	run	interp	pass	
-std-dsu/dsu-of-a-size-is-rejected.cp	check	next	pass	
+std-dsu/dsu-of-a-size-is-rejected.cp	check	next	pass	E0302: expected `Bool`, found `Int`
 std-dsu/dsu-undo-to-undone-mark-traps.cp	check	next	pass	
 std-dsu/dsu-undo-to-undone-mark-traps.cp	run	canonical	pass	
 std-dsu/dsu-undo-to-undone-mark-traps.cp	run	engine	pass	
@@ -12454,7 +12457,7 @@ std-fenwick/fenwick-kth-at-and-past-total.cp	run	canonical	pass
 std-fenwick/fenwick-kth-at-and-past-total.cp	run	cpp	pass	
 std-fenwick/fenwick-kth-at-and-past-total.cp	run	engine	pass	
 std-fenwick/fenwick-kth-at-and-past-total.cp	run	interp	pass	
-std-fenwick/fenwick-kth-zero-traps.cp	check	next	pass	
+std-fenwick/fenwick-kth-zero-traps.cp	check	next	pass	E0902: 0 is out of range for `1..`
 std-fenwick/fenwick2d-range-type-arguments.cp	check	next	pass	
 std-fenwick/fenwick2d-range-type-arguments.cp	run	canonical	pass	
 std-fenwick/fenwick2d-range-type-arguments.cp	run	cpp	pass	
@@ -12678,7 +12681,10 @@ std-geometry/free-dot-and-cross-are-public.cp	check	next	pass
 std-geometry/free-dot-and-cross-are-public.cp	run	canonical	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	engine	pass	
 std-geometry/free-dot-and-cross-are-public.cp	run	interp	pass	
-std-geometry/half-planes.cp	check	next	timeout	the interpreter passed 10 s
+std-geometry/half-planes.cp	check	next	pass	
+std-geometry/half-planes.cp	run	canonical	pass	
+std-geometry/half-planes.cp	run	engine	pass	
+std-geometry/half-planes.cp	run	interp	pass	
 std-geometry/hull-extreme-empty-traps.cp	check	next	pass	
 std-geometry/hull-extreme-empty-traps.cp	run	canonical	pass	
 std-geometry/hull-extreme-empty-traps.cp	run	cpp	pass	
@@ -12796,7 +12802,7 @@ std-geometry/polygon-triangulate-clockwise-traps.cp	run	canonical	pass
 std-geometry/polygon-triangulate-clockwise-traps.cp	run	cpp	pass	
 std-geometry/polygon-triangulate-clockwise-traps.cp	run	engine	pass	
 std-geometry/polygon-triangulate-clockwise-traps.cp	run	interp	pass	
-std-geometry/pt-dot-method-is-the-free-fn.cp	check	next	pass	
+std-geometry/pt-dot-method-is-the-free-fn.cp	check	next	pass	E0203: `Pt` has no member `dot` = help: `dot` is a free fn, not a method: `dot(Pt(1, 2), Pt(3, 4))`
 std-geometry/pt.cp	check	next	pass	
 std-geometry/pt.cp	run	canonical	pass	
 std-geometry/pt.cp	run	cpp	pass	
@@ -13914,7 +13920,7 @@ std-journeys/dsu.cp	run	engine	pass
 std-journeys/dsu.cp	run	interp	pass	
 std-journeys/fenwick.cp	check	next	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
 std-journeys/hash-map.cp	check	next	wrong-reject	check: program:12:7: E0304: `Gen<Tuple2<Char, Int>>` cannot be called
-std-journeys/seg-tree.cp	check	next	timeout	the interpreter passed 10 s
+std-journeys/seg-tree.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-journeys/sorted-bag.cp	check	next	pass	
 std-journeys/sorted-bag.cp	run	canonical	pass	
 std-journeys/sorted-bag.cp	run	cpp	pass	
@@ -14076,8 +14082,8 @@ std-marks/interner-new-1.cp	check	next	pass
 std-marks/interner-new-1.cp	run	canonical	pass	
 std-marks/interner-new-1.cp	run	engine	pass	
 std-marks/interner-new-1.cp	run	interp	pass	
-std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	
-std-marks/interner-prints-in-id-order.cp	check	next	wrong-reject	own: program:6:53: E0603: a value that borrows `w` is stored in `names`, which outlives `w`
+std-marks/interner-of-a-list-is-rejected.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Interner`'s `new` takes nothing, and `List<Int>` has no `impl Into<Interner>` to convert it
+std-marks/interner-prints-in-id-order.cp	check	next	wrong-reject	own: std.marks:261:9: E0603: a value that borrows `k` would be stored in `self`, which outlives it; store a `.clone()`
 std-marks/interner-reserve-1.cp	check	next	pass	
 std-marks/interner-reserve-1.cp	run	canonical	pass	
 std-marks/interner-reserve-1.cp	run	engine	pass	
@@ -14152,7 +14158,7 @@ std-math/digits-base.cp	check	next	pass
 std-math/digits-base.cp	run	canonical	pass	
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
-std-math/dirichlet-du-min25-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-math/dirichlet-du-min25-match-brute.cp	check	next	wrong-reject	own: std.math:1481:9: E0608: `res` is used here after it was moved
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -14398,13 +14404,13 @@ std-matrix/max-plus-product-entries-change-after-a-product.cp	run	canonical	pass
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	cpp	pass	
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	engine	pass	
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	interp	pass	
-std-matrix/max-plus-products-match-the-loop.cp	check	next	timeout	the interpreter passed 10 s
+std-matrix/max-plus-products-match-the-loop.cp	check	next	wrong-reject	own: std.matrix:870:9: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the typ
 std-matrix/min-plus-at-the-entry-bound.cp	check	next	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	canonical	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	cpp	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	engine	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	run	interp	pass	
-std-matrix/min-plus-gaps-fold-in-a-segtree.cp	check	next	timeout	the interpreter passed 10 s
+std-matrix/min-plus-gaps-fold-in-a-segtree.cp	check	next	wrong-reject	check: program:13:10: E0606: `Mat<?Int>` does not implement `Clone`
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	check	next	pass	
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	run	canonical	pass	
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	run	cpp	pass	
@@ -14429,7 +14435,7 @@ std-matrix/of-nested-rows-counts-walks.cp	run	canonical	pass
 std-matrix/of-nested-rows-counts-walks.cp	run	cpp	pass	
 std-matrix/of-nested-rows-counts-walks.cp	run	engine	pass	
 std-matrix/of-nested-rows-counts-walks.cp	run	interp	pass	
-std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp	check	next	pass	
+std-matrix/plain-entries-under-a-non-default-semiring-name-lifted.cp	check	next	pass	E0606: `Int` does not implement `Lifted`
 std-matrix/product-identity-of-size.cp	check	next	pass	
 std-matrix/product-identity-of-size.cp	run	canonical	pass	
 std-matrix/product-identity-of-size.cp	run	cpp	pass	
@@ -14491,13 +14497,13 @@ std-mod/a-const-names-the-modulus.cp	check	next	pass
 std-mod/a-const-names-the-modulus.cp	run	canonical	pass	
 std-mod/a-const-names-the-modulus.cp	run	engine	pass	
 std-mod/a-const-names-the-modulus.cp	run	interp	pass	
-std-mod/a-const-read-through-its-own-field-is-refused.cp	check	next	wrong-error	wanted E0302 on line 10, got: link: db: E9999: query const_at((Program(FileId("spec/conformance/std-mod/a-const-read-through-its-own-field-is-refused.cp")), Bui
+std-mod/a-const-read-through-its-own-field-is-refused.cp	check	next	wrong-error	wanted E0302 on line 10, got: link: db: E9999: query const_at(program.P file=spec/conformance/std-mod/a-const-read-through-its-own-field-is-refused.cp flag=fals
 std-mod/a-constant-expression-is-the-modulus.cp	check	next	pass	
 std-mod/a-constant-expression-is-the-modulus.cp	run	canonical	pass	
 std-mod/a-constant-expression-is-the-modulus.cp	run	cpp	pass	
 std-mod/a-constant-expression-is-the-modulus.cp	run	engine	pass	
 std-mod/a-constant-expression-is-the-modulus.cp	run	interp	pass	
-std-mod/a-runtime-modulus-in-a-field-is-refused.cp	check	next	pass	
+std-mod/a-runtime-modulus-in-a-field-is-refused.cp	check	next	pass	E0302: `p` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(p)`
 std-mod/arith.cp	check	next	pass	
 std-mod/arith.cp	run	canonical	pass	
 std-mod/arith.cp	run	cpp	pass	
@@ -14536,7 +14542,7 @@ std-mod/comb-catalan-derange-small.cp	run	canonical	pass
 std-mod/comb-catalan-derange-small.cp	run	cpp	pass	
 std-mod/comb-catalan-derange-small.cp	run	engine	pass	
 std-mod/comb-catalan-derange-small.cp	run	interp	pass	
-std-mod/comb-catalan-negative-traps.cp	check	next	pass	
+std-mod/comb-catalan-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-mod/comb-choose-lucas-small-prime.cp	check	next	pass	
 std-mod/comb-choose-lucas-small-prime.cp	run	canonical	pass	
 std-mod/comb-choose-lucas-small-prime.cp	run	cpp	pass	
@@ -14547,7 +14553,7 @@ std-mod/comb-choose-outside-range.cp	run	canonical	pass
 std-mod/comb-choose-outside-range.cp	run	cpp	pass	
 std-mod/comb-choose-outside-range.cp	run	engine	pass	
 std-mod/comb-choose-outside-range.cp	run	interp	pass	
-std-mod/comb-fact-negative-traps.cp	check	next	pass	
+std-mod/comb-fact-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
 std-mod/comb-fact-zero-and-at-p.cp	check	next	pass	
 std-mod/comb-fact-zero-and-at-p.cp	run	canonical	pass	
 std-mod/comb-fact-zero-and-at-p.cp	run	engine	pass	
@@ -14751,7 +14757,7 @@ std-models/geometry-float.cp	check	next	wrong-reject	check: program:105:13: E020
 std-models/geometry-hull.cp	check	next	wrong-reject	check: program:38:5: E0201: no `sort` in scope
 std-models/geometry-lattice.cp	check	next	wrong-reject	check: program:110:9: E0201: no `sort` in scope
 std-models/geometry-planar.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
-std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:3406:31: E0602: `h` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
+std-models/graph-cuts.cp	check	next	wrong-reject	own: std.graph:872:23: E0603: a value that borrows `a` would be stored in `stk_nbrs`, which outlives it; store a `.clone()`
 std-models/graph-misc.cp	check	next	pass	
 std-models/graph-misc.cp	run	canonical	pass	
 std-models/graph-misc.cp	run	engine	pass	
@@ -14765,7 +14771,7 @@ std-models/grid.cp	run	cpp	pass
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
 std-models/hash.cp	check	next	wrong-reject	check: std.seq:333:55: E0606: `T` does not implement `Clone`
-std-models/heaps.cp	check	next	wrong-reject	own: std.heap:220:25: E0603: a value that borrows `items` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/heaps.cp	check	next	wrong-reject	own: std.heap:714:15: E0602: `self` is written here, but `out` borrows it and is used after; use `out` first or write a `.clone()`
 std-models/historic-beats.cp	check	next	pass	
 std-models/historic-beats.cp	run	canonical	pass	
 std-models/historic-beats.cp	run	engine	pass	
@@ -14801,7 +14807,7 @@ std-models/laws.cp	check	next	pass
 std-models/laws.cp	run	canonical	pass	
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
-std-models/lines.cp	check	next	wrong-reject	own: std.dp:679:9: E0603: `best_next` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-models/lines.cp	check	next	wrong-reject	own: std.dp:185:21: E0602: `self` is written here, but `old` borrows it and is used after; use `old` first or write a `.clone()`
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
 std-models/link-cut.cp	run	engine	pass	
@@ -14937,12 +14943,12 @@ std-models/persistent-segtree.cp	check	next	pass
 std-models/persistent-segtree.cp	run	canonical	pass	
 std-models/persistent-segtree.cp	run	engine	pass	
 std-models/persistent-segtree.cp	run	interp	pass	
-std-models/persistent-version-within.cp	check	next	wrong-reject	own: std.persistent:690:9: E0603: a value that borrows `v` would be stored in `self`, which outlives it; store a `.clone()`
+std-models/persistent-version-within.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
 std-models/pmultiset.cp	check	next	wrong-reject	check: program:40:25: E0606: `Slice<List<Int>>` does not implement `Add`
 std-models/poly-algebra.cp	check	next	wrong-reject	own: program:49:40: E0603: `y` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-models/poly-eval.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
 std-models/poly-series.cp	check	next	wrong-reject	own: program:182:93: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type'
-std-models/poly-tables.cp	check	next	wrong-reject	own: std.ntt:29:17: E0602: `a` is written here, but `tmp` borrows it and is used after; use `tmp` first or write a `.clone()`
+std-models/poly-tables.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-models/polygon-triangulate.cp	check	next	pass	
 std-models/polygon-triangulate.cp	run	canonical	pass	
 std-models/polygon-triangulate.cp	run	engine	pass	
@@ -14999,8 +15005,11 @@ std-models/search.cp	check	next	pass
 std-models/search.cp	run	canonical	pass	
 std-models/search.cp	run	engine	pass	
 std-models/search.cp	run	interp	pass	
-std-models/segtree.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
-std-models/segtree2d.cp	check	next	wrong-reject	own: std.segtree:1147:57: E0608: `v` is used here after it was moved
+std-models/segtree.cp	check	next	pass	
+std-models/segtree.cp	run	canonical	pass	
+std-models/segtree.cp	run	engine	pass	
+std-models/segtree.cp	run	interp	pass	
+std-models/segtree2d.cp	check	next	wrong-reject	check: std.segtree:1146:68: E0606: `T` does not implement `Domain`
 std-models/seq-fold.cp	check	next	pass	
 std-models/seq-fold.cp	run	canonical	pass	
 std-models/seq-fold.cp	run	engine	pass	
@@ -15048,7 +15057,7 @@ std-models/sortedset.cp	run	canonical	pass
 std-models/sortedset.cp	run	engine	pass	
 std-models/sortedset.cp	run	interp	pass	
 std-models/sparse-interval.cp	check	next	wrong-reject	check: program:34:41: E0302: expected `Int`, found `Cut<Int>`
-std-models/sparse.cp	check	next	wrong-reject	own: std.sparse:397:9: E0603: `best` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-models/sparse.cp	check	next	wrong-reject	own: std.sparse:410:9: E0603: `try_best` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
 std-models/sparse2d.cp	check	next	pass	
 std-models/sparse2d.cp	run	canonical	pass	
 std-models/sparse2d.cp	run	engine	pass	
@@ -15223,8 +15232,8 @@ std-persistent/parena-handles-stay-valid.cp	run	canonical	pass
 std-persistent/parena-handles-stay-valid.cp	run	cpp	pass	
 std-persistent/parena-handles-stay-valid.cp	run	engine	pass	
 std-persistent/parena-handles-stay-valid.cp	run	interp	pass	
-std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: std.persistent:690:9: E0603: a value that borrows `v` would be stored in `self`, which outlives it; store a `.clone()`
-std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: std.persistent:690:9: E0603: a value that borrows `v` would be stored in `self`, which outlives it; store a `.clone()`
+std-persistent/persistent-bodies.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
+std-persistent/persistent-versions-match-brute.cp	check	next	wrong-reject	own: std.persistent:605:63: E0608: `act` is used here after it was moved
 std-persistent/persistent-walks-match-brute.cp	check	next	wrong-reject	own: std.persistent:345:38: E0603: `lw` would return `acc`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-persistent/pmultiset-fresh-per-test-case.cp	check	next	pass	
 std-persistent/pmultiset-fresh-per-test-case.cp	run	canonical	pass	
@@ -15272,7 +15281,7 @@ std-poly/binomial-transform-and-inverse.cp	run	canonical	pass
 std-poly/binomial-transform-and-inverse.cp	run	cpp	pass	
 std-poly/binomial-transform-and-inverse.cp	run	engine	pass	
 std-poly/binomial-transform-and-inverse.cp	run	interp	pass	
-std-poly/combinatorial-tables.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
+std-poly/combinatorial-tables.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-poly/generic-shift-div-match-brute.cp	check	next	wrong-reject	check: program:11:51: E0606: `T.one` needs a bound on `T` that gives `one`, and `T` has no bound that does (R08.2.2)
 std-poly/partition-table-zero-is-one.cp	check	next	pass	
 std-poly/partition-table-zero-is-one.cp	run	canonical	pass	
@@ -15284,8 +15293,8 @@ std-poly/pow-sqrt-import-by-name.cp	run	canonical	pass
 std-poly/pow-sqrt-import-by-name.cp	run	engine	pass	
 std-poly/pow-sqrt-import-by-name.cp	run	interp	pass	
 std-poly/series.cp	check	next	unbuilt	link: slice: `eval` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
-std-poly/stirling1-row-negative-traps.cp	check	next	pass	
-std-poly/stirling1-row-zero-is-one.cp	check	next	wrong-reject	own: std.poly:410:5: E0603: this returns a value that borrows a local value: a local value is gone when the fn returns
+std-poly/stirling1-row-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
+std-poly/stirling1-row-zero-is-one.cp	check	next	wrong-reject	own: std.ntt:605:29: E0603: `u` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-poly/stirling2-row-zero-is-one.cp	check	next	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	canonical	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	engine	pass	
@@ -15314,7 +15323,7 @@ std-prefix/first-ge-negative-element-traps.cp	run	cpp	pass
 std-prefix/first-ge-negative-element-traps.cp	run	engine	pass	
 std-prefix/first-ge-negative-element-traps.cp	run	interp	pass	
 std-prefix/grid-prefix-takes-two-ranges.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:14: E0302: expected `Range<Tuple2<R, C>>`, found `Range<Int>`
-std-prefix/list-shape-prefix-was-cut.cp	check	next	pass	
+std-prefix/list-shape-prefix-was-cut.cp	check	next	pass	E0503: `.prefix` is gone in 0.3; it is `.cut` = help: write `p.cut(2)`
 std-prefix/own-fill-order-is-not-replaced.cp	check	next	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	canonical	pass	
 std-prefix/own-fill-order-is-not-replaced.cp	run	cpp	pass	
@@ -15339,10 +15348,10 @@ std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9
 std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-empty-list.cp	check	next	wrong-reject	check: program:5:16: E0302: expected `Cut<a range with run-time ends>`, found `Int`
-std-prefix/scan-fn-int-index-is-an-error.cp	check	next	pass	
-std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	pass	
+std-prefix/scan-fn-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
+std-prefix/scan-fn-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-index-by-another-domain.cp	check	next	wrong-error	wanted E0302 on line 8, got: check: program:8:7: E0305: `Prefix<I, Int>` is not indexed: it has no `Indexed` impl
-std-prefix/scan-int-index-is-an-error.cp	check	next	pass	
+std-prefix/scan-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-int-index-is-cut.cp	check	next	pass	
 std-prefix/scan-int-index-is-cut.cp	run	canonical	pass	
 std-prefix/scan-int-index-is-cut.cp	run	engine	pass	
@@ -15360,10 +15369,10 @@ std-prefix/scan-of-list-int-is-cut.cp	run	interp	pass
 std-prefix/scan-of-strings-keeps-no-copy-of-the-fold.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 std-prefix/scan-owns-its-table.cp	check	next	wrong-reject	check: program:7:9: E0203: `Slice<List<Int>>` has no member `scan`
 std-prefix/scan-prefix-ends.cp	check	next	wrong-reject	check: program:3:16: E0302: expected `Cut<0..3>`, found `Int`
-std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	
+std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
 std-prefix/scan-sums-are-int.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=1000000000` does not implement `Add`
 std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
-std-prefix/was-diff1-names-diff.cp	check	next	pass	
+std-prefix/was-diff1-names-diff.cp	check	next	pass	E0201: no `Diff1` in scope = help: did you mean `Diff`?
 std-prefix/was-prefix2-names-prefix.cp	check	next	wrong-error	wanted E0204 on line 3, got: decls: E0204: unknown type `Prefix2`
 std-prefix/word-on-strings-names-the-written-type.cp	check	next	wrong-error	wanted E0606 on line 4, got: check: program:4:9: E0201: no `prefix` in scope
 std-rand/chance-pick.cp	check	next	pass	
@@ -15380,7 +15389,7 @@ std-rand/derive-draws-a-user-struct-field-by-field.cp	run	canonical	pass
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	cpp	pass	
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	engine	pass	
 std-rand/derive-draws-a-user-struct-field-by-field.cp	run	interp	pass	
-std-rand/derive-field-without-random-is-e0606.cp	check	next	pass	
+std-rand/derive-field-without-random-is-e0606.cp	check	next	pass	E0606: `S` does not implement `Random` = help: `Random` is derived field by field, and field `name: Str` does not implement it
 std-rand/float-in-unit-interval.cp	check	next	pass	
 std-rand/float-in-unit-interval.cp	run	canonical	pass	
 std-rand/float-in-unit-interval.cp	run	engine	pass	
@@ -15425,7 +15434,7 @@ std-rand/shuffle-single-and-empty.cp	run	canonical	pass
 std-rand/shuffle-single-and-empty.cp	run	engine	pass	
 std-rand/shuffle-single-and-empty.cp	run	interp	pass	
 std-rand/shuffled-help-names-rng-shuffle.cp	check	next	wrong-output	missing ["rng.shuffle(mut ys)"]
-std-range/len-param-past-2-31-is-a-compile-error.cp	check	next	pass	
+std-range/len-param-past-2-31-is-a-compile-error.cp	check	next	pass	E0902: 2147483648 is out of range for `0..=2147483647`
 std-range/len-param-past-2-31-traps-at-the-call.cp	check	next	pass	
 std-range/len-param-past-2-31-traps-at-the-call.cp	run	canonical	pass	
 std-range/len-param-past-2-31-traps-at-the-call.cp	run	cpp	pass	
@@ -15443,8 +15452,8 @@ std-range/u64-range-runs-to-its-greatest-value.cp	run	interp	pass
 std-search/bsearch-found-follows-the-range-type.cp	check	next	pass	
 std-search/bsearch-found-follows-the-range-type.cp	run	canonical	pass	
 std-search/bsearch-found-follows-the-range-type.cp	run	engine	pass	
-std-search/bsearch-found-follows-the-range-type.cp	run	interp	wrong-output	wanted "4 4 1 1\n1.5000000000 2.0000000000 1\n", got "4 4 1 1\n1.5000000000 2.0000000000 1\nev set v 4\nev set w 4\nev set c 8\nev set d 4\nev set hi 1.50000000
-std-search/bsearch-steps-on-a-discrete-range-traps.cp	check	next	pass	
+std-search/bsearch-found-follows-the-range-type.cp	run	interp	pass	
+std-search/bsearch-steps-on-a-discrete-range-traps.cp	check	next	pass	E0310: no `fn bsearch` takes `steps:`
 std-search/dinkelbach-1.cp	check	next	pass	
 std-search/dinkelbach-1.cp	run	canonical	pass	
 std-search/dinkelbach-1.cp	run	cpp	pass	
@@ -15531,7 +15540,10 @@ std-search/ternary_min-3.cp	run	canonical	pass
 std-search/ternary_min-3.cp	run	cpp	pass	
 std-search/ternary_min-3.cp	run	engine	pass	
 std-search/ternary_min-3.cp	run	interp	pass	
-std-segtree/assign-add-overwrites-then-adds.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-segtree/assign-add-overwrites-then-adds.cp	check	next	pass	
+std-segtree/assign-add-overwrites-then-adds.cp	run	canonical	pass	
+std-segtree/assign-add-overwrites-then-adds.cp	run	engine	pass	
+std-segtree/assign-add-overwrites-then-adds.cp	run	interp	pass	
 std-segtree/closure-folds-optional-monoid-folds-plain.cp	check	next	wrong-reject	check: program:6:11: E0606: `a function` does not implement `FromOp`
 std-segtree/closure-op-picks-index.cp	check	next	wrong-reject	check: program:5:10: E0606: `a function` does not implement `FromOp`
 std-segtree/closure-param-reads-all.cp	check	next	pass	
@@ -15539,7 +15551,10 @@ std-segtree/closure-param-reads-all.cp	run	canonical	pass
 std-segtree/closure-param-reads-all.cp	run	cpp	pass	
 std-segtree/closure-param-reads-all.cp	run	engine	pass	
 std-segtree/closure-param-reads-all.cp	run	interp	pass	
-std-segtree/commuting-action-skips-push-down.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-segtree/commuting-action-skips-push-down.cp	check	next	pass	
+std-segtree/commuting-action-skips-push-down.cp	run	canonical	pass	
+std-segtree/commuting-action-skips-push-down.cp	run	engine	pass	
+std-segtree/commuting-action-skips-push-down.cp	run	interp	pass	
 std-segtree/dual-add-point-read.cp	check	next	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	check	next	pass	
 std-segtree/dynamic-order-tree-kth-matches-brute.cp	run	canonical	pass	
@@ -15549,14 +15564,20 @@ std-segtree/dynamic-order-tree-matches-brute.cp	check	next	pass
 std-segtree/dynamic-order-tree-matches-brute.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-matches-brute.cp	run	interp	pass	
-std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	own: std.segtree:1509:20: E0603: `new` would return `a`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-segtree/dynamic-order-tree-with-values-matches-brute.cp	check	next	wrong-reject	own: std.bag:789:21: E0603: a value that borrows `x` would be stored in `self`, which outlives it; store a `.clone()`
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	check	next	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	canonical	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	engine	pass	
 std-segtree/dynamic-order-tree-with-values-traps-on-an-unlisted-value.cp	run	interp	pass	
 std-segtree/lazy-add-replaces-range-fenwick.cp	check	next	wrong-reject	check: program:7:7: E0305: `SegTree<V, Int, Int>` is not indexed: it has no `Indexed` impl
-std-segtree/lazy-affine-and-add.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
-std-segtree/lazy-reads-do-not-push.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-segtree/lazy-affine-and-add.cp	check	next	pass	
+std-segtree/lazy-affine-and-add.cp	run	canonical	pass	
+std-segtree/lazy-affine-and-add.cp	run	engine	pass	
+std-segtree/lazy-affine-and-add.cp	run	interp	pass	
+std-segtree/lazy-reads-do-not-push.cp	check	next	pass	
+std-segtree/lazy-reads-do-not-push.cp	run	canonical	pass	
+std-segtree/lazy-reads-do-not-push.cp	run	engine	pass	
+std-segtree/lazy-reads-do-not-push.cp	run	interp	pass	
 std-segtree/max-identity-is-range-alias-low-end.cp	check	next	wrong-reject	check: program:7:1: E0305: `SegTree<0..=3, -10..=10, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 std-segtree/merge-seg-merge-and-prune.cp	check	next	wrong-reject	check: program:7:35: E0203: `K` has no member `idx`
 std-segtree/merge-seg-singleton-dead.cp	check	next	wrong-reject	check: program:6:37: E0203: `K` has no member `idx`
@@ -15573,9 +15594,18 @@ std-segtree/mergesorttree-bodies.cp	run	canonical	pass
 std-segtree/mergesorttree-bodies.cp	run	cpp	pass	
 std-segtree/mergesorttree-bodies.cp	run	engine	pass	
 std-segtree/mergesorttree-bodies.cp	run	interp	pass	
-std-segtree/new-acts-on-a-domain-with-no-op.cp	check	next	wrong-reject	own: std.segtree:101:36: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the t
-std-segtree/new-acts-over-an-int-range-with-no-op.cp	check	next	wrong-reject	own: std.segtree:139:9: E0603: `sparse` would return `m`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
-std-segtree/new-apply-all-and-at.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-segtree/new-acts-on-a-domain-with-no-op.cp	check	next	pass	
+std-segtree/new-acts-on-a-domain-with-no-op.cp	run	canonical	pass	
+std-segtree/new-acts-on-a-domain-with-no-op.cp	run	engine	pass	
+std-segtree/new-acts-on-a-domain-with-no-op.cp	run	interp	pass	
+std-segtree/new-acts-over-an-int-range-with-no-op.cp	check	next	pass	
+std-segtree/new-acts-over-an-int-range-with-no-op.cp	run	canonical	pass	
+std-segtree/new-acts-over-an-int-range-with-no-op.cp	run	engine	pass	
+std-segtree/new-acts-over-an-int-range-with-no-op.cp	run	interp	pass	
+std-segtree/new-apply-all-and-at.cp	check	next	pass	
+std-segtree/new-apply-all-and-at.cp	run	canonical	pass	
+std-segtree/new-apply-all-and-at.cp	run	engine	pass	
+std-segtree/new-apply-all-and-at.cp	run	interp	pass	
 std-segtree/new-bare-op-positional.cp	check	next	pass	
 std-segtree/new-bare-op-positional.cp	run	canonical	pass	
 std-segtree/new-bare-op-positional.cp	run	engine	pass	
@@ -15597,14 +15627,20 @@ std-segtree/over-a-domains-cuts.cp	run	canonical	pass
 std-segtree/over-a-domains-cuts.cp	run	cpp	pass	
 std-segtree/over-a-domains-cuts.cp	run	engine	pass	
 std-segtree/over-a-domains-cuts.cp	run	interp	pass	
-std-segtree/over-makes-nodes-on-first-touch.cp	check	next	wrong-reject	own: std.segtree:139:9: E0603: `sparse` would return `m`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
+std-segtree/over-makes-nodes-on-first-touch.cp	check	next	pass	
+std-segtree/over-makes-nodes-on-first-touch.cp	run	canonical	pass	
+std-segtree/over-makes-nodes-on-first-touch.cp	run	engine	pass	
+std-segtree/over-makes-nodes-on-first-touch.cp	run	interp	pass	
 std-segtree/refresh-after-two-writes.cp	check	next	pass	
 std-segtree/refresh-after-two-writes.cp	run	canonical	pass	
 std-segtree/refresh-after-two-writes.cp	run	cpp	pass	
 std-segtree/refresh-after-two-writes.cp	run	engine	pass	
 std-segtree/refresh-after-two-writes.cp	run	interp	pass	
 std-segtree/replaces-true-on-id-breaks-the-law.cp	check	next	wrong-reject	link: E9999: internal: a function value is put in a set that lacks it
-std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	wrong-reject	own: std.segtree:283:13: E0602: `self` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	check	next	pass	
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	run	canonical	pass	
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	run	engine	pass	
+std-segtree/replacing-action-folds-an-empty-range-to-the-identity.cp	run	interp	pass	
 std-segtree/replacing-and-plain-actions-match-brute.cp	check	next	wrong-reject	own: program:12:26: E0608: `b` is used here after it was moved
 std-segtree/right-left-while-match-brute.cp	check	next	pass	
 std-segtree/right-left-while-match-brute.cp	run	canonical	pass	
@@ -15633,9 +15669,12 @@ std-segtree/segtree-right-while-to-the-end.cp	check	next	pass
 std-segtree/segtree-right-while-to-the-end.cp	run	canonical	pass	
 std-segtree/segtree-right-while-to-the-end.cp	run	engine	pass	
 std-segtree/segtree-right-while-to-the-end.cp	run	interp	pass	
-std-segtree/segtree2d-matches-brute.cp	check	next	wrong-reject	own: std.segtree:1147:57: E0608: `v` is used here after it was moved
-std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2526:9: E0602: `self` is written here, but `s` borrows it and is used after; use `s` first or write a `.clone()`
-std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	wrong-reject	own: std.segtree:101:36: E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the t
+std-segtree/segtree2d-matches-brute.cp	check	next	wrong-reject	check: std.segtree:1146:68: E0606: `T` does not implement `Domain`
+std-segtree/stock-actions-fix-tags-through-acts.cp	check	next	wrong-reject	own: std.tree:2678:9: E0603: `fold_path` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
+std-segtree/tag-into-untagged-node-matches-brute.cp	check	next	pass	
+std-segtree/tag-into-untagged-node-matches-brute.cp	run	canonical	pass	
+std-segtree/tag-into-untagged-node-matches-brute.cp	run	engine	pass	
+std-segtree/tag-into-untagged-node-matches-brute.cp	run	interp	pass	
 std-segtree/typed-bare-op-first.cp	check	next	pass	
 std-segtree/typed-bare-op-first.cp	run	canonical	pass	
 std-segtree/typed-bare-op-first.cp	run	engine	pass	
@@ -16883,8 +16922,8 @@ std-strings/palindromes.cp	run	canonical	pass
 std-strings/palindromes.cp	run	cpp	pass	
 std-strings/palindromes.cp	run	engine	pass	
 std-strings/palindromes.cp	run	interp	pass	
-std-strings/palindromic-tree-empty-root-lengths.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/palindromic-tree-empty-root-lengths.cp	check	next	wrong-reject	own: std.strings:2540:9: E0603: a value that borrows `a` would be stored in `self`, which outlives it; store a `.clone()`
+std-strings/palindromic-tree-pal-len-past-states-traps.cp	check	next	wrong-reject	own: std.strings:2540:9: E0603: a value that borrows `a` would be stored in `self`, which outlives it; store a `.clone()`
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	check	next	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	canonical	pass	
 std-strings/palindromic-tree-pop-matches-fresh-build.cp	run	cpp	pass	
@@ -17021,9 +17060,9 @@ std-strings/suffix-array-brute.cp	check	next	unbuilt	link: slice: `Domain.count`
 std-strings/suffix-array-keeps-elements.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array-rank-range-find-count.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/suffix-array.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	
-std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
-std-strings/suffix-automaton-kth-values.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+std-strings/suffix-automaton-kth-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
+std-strings/suffix-automaton-kth-past-count-is-none.cp	check	next	wrong-reject	own: std.strings:2434:34: E0603: `kth_substring` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give ba
+std-strings/suffix-automaton-kth-values.cp	check	next	wrong-reject	own: std.strings:2434:34: E0603: `kth_substring` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give ba
 std-strings/suffix-automaton-root-shortest-and-first-pos.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-automaton-topo-order-empty.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
 std-strings/suffix-tree-edges-aa-and-distinct.cp	check	next	pass	
@@ -17042,7 +17081,7 @@ std-strings/z-and-prefix-function-keep-generic-keys.cp	check	next	unbuilt	link: 
 std-strings/z-function-single-and-uniform.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-strings/z-prefix-matches-max-rotation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-subset/braces-are-not-a-subset.cp	check	next	wrong-error	wanted E0301 on line 4, got: check: program:4:6: E0302: expected `Subset<B>`, found `()`
-std-subset/empty-braces-is-empty-subset.cp	check	next	pass	
+std-subset/empty-braces-is-empty-subset.cp	check	next	pass	E0302: expected `Subset<B>`, found `()`
 std-subset/empty-subset-is-named.cp	check	next	pass	
 std-subset/empty-subset-is-named.cp	run	canonical	pass	
 std-subset/empty-subset-is-named.cp	run	engine	pass	
@@ -17066,7 +17105,7 @@ std-subset/for-walks-members.cp	run	cpp	pass
 std-subset/for-walks-members.cp	run	engine	pass	
 std-subset/for-walks-members.cp	run	interp	pass	
 std-subset/generic-domain-subsets-are-std-subsets.cp	check	next	wrong-reject	check: program:10:12: E0606: `D` does not implement `Domain`
-std-subset/index-by-other-domain-subset.cp	check	next	pass	
+std-subset/index-by-other-domain-subset.cp	check	next	pass	E0301: a `Subset<C>` indexes a `[Subset<B>]` array: index it with a `Subset<B>`
 std-subset/items-walks-members.cp	check	next	pass	
 std-subset/items-walks-members.cp	run	canonical	pass	
 std-subset/items-walks-members.cp	run	engine	pass	
@@ -17130,7 +17169,7 @@ std-timetree/timetree-add-range-matches-add-interval.cp	run	canonical	pass
 std-timetree/timetree-add-range-matches-add-interval.cp	run	cpp	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	engine	pass	
 std-timetree/timetree-add-range-matches-add-interval.cp	run	interp	pass	
-std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Eq`
+std-timetree/timetree-walk-1.cp	check	next	wrong-reject	check: program:3:11: E0606: `TimeStep` does not implement `Clone`
 std-timetree/timetree-walk-matches-steps.cp	check	next	wrong-reject	check: program:10:25: E0606: `TimeStep` does not implement `Eq`
 std-tree/arcs-keep-edge-fields.cp	check	next	pass	
 std-tree/arcs-keep-edge-fields.cp	run	canonical	pass	
@@ -17151,7 +17190,7 @@ std-tree/centroids-single-vertex.cp	run	cpp	pass
 std-tree/centroids-single-vertex.cp	run	engine	pass	
 std-tree/centroids-single-vertex.cp	run	interp	pass	
 std-tree/dfs-tree.cp	check	next	unbuilt	check: std.graph: slice: type Mut
-std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/euler-tour-trees-match-a-brute-forest.cp	check	next	wrong-reject	own: std.tree:3808:9: E0603: `new` would return `a`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-tree/excl-fold-matches-folds-without-each-child.cp	check	next	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	canonical	pass	
 std-tree/excl-fold-matches-folds-without-each-child.cp	run	cpp	pass	
@@ -17197,7 +17236,7 @@ std-tree/kruskal-tree-up-matches-brute.cp	run	canonical	pass
 std-tree/kruskal-tree-up-matches-brute.cp	run	cpp	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	engine	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	interp	pass	
-std-tree/layers-below-and-events-match-brute.cp	check	next	unbuilt	check: program:20:12: slice: derived `Eq` for `Visit<V, V>`
+std-tree/layers-below-and-events-match-brute.cp	check	next	unbuilt	check: program:13:16: E0606: `Visit<V, V>` does not implement `Clone`
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	check	next	pass	
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	run	canonical	pass	
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	run	cpp	pass	
@@ -17208,7 +17247,7 @@ std-tree/lazy-trees-take-stock-actions.cp	run	canonical	pass
 std-tree/lazy-trees-take-stock-actions.cp	run	cpp	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	engine	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	interp	pass	
-std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	wrong-reject	own: program:5:5: E0603: `climb` would return `par`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 std-tree/lift-chain.cp	check	next	pass	
 std-tree/lift-chain.cp	run	canonical	pass	
 std-tree/lift-chain.cp	run	cpp	pass	
@@ -17229,7 +17268,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	wrong-reject	own: std.tree:2678:9: E0603: `fold_path` would return `self`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a cop
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	

@@ -97,9 +97,10 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// traps: when both `a` and `fill` are given, or neither is
     /// example: `var d = SegTree(a: [1, 2, 3], act: add); d.apply(1..3, 5); d.get(1) == 7`
     pub fn new<A: Acts<T, F>>(; a: ?[D]T = None, fill: ?T = None, act: A) -> SegTree<D, T, F>:
-        let seed = if let init = a: init[D.at(0)] else: fill!
-        let left = Monoid<T>(seed, (x, _) => x)
-        var st = SegTree<D, T, F>.build_lazy(left, a, fill, Action<T, F>.of(act, left))
+        let seed = if let init = a: init[D.at(0)].clone() else: fill!.clone()
+        let left = Monoid<T>(seed, (x, _) => x.clone())
+        let resolved = Action<T, F>.of(act, left)
+        var st = SegTree<D, T, F>.build_lazy(left, a, fill, resolved)
         st.dual = true
         st
 
@@ -126,12 +127,13 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     /// traps: on any position outside `lo..hi`, or with no `fill`
     /// example: `var d = SegTree<Int, Int>(over: 0..1_000_000_000, fill: 0, act: add); d.apply(3..9, 4); d.get(5) == 4`
     pub fn new<A: Acts<T, F>>(; over: Range<Int>, fill: ?T = None, act: A) -> SegTree<D, T, F>:
-        let left = Monoid<T>(fill!, (x, _) => x)
-        var st = SegTree<D, T, F>.sparse(left, over, fill, Some(Action<T, F>.of(act, left)))
+        let left = Monoid<T>(fill!.clone(), (x, _) => x.clone())
+        let resolved = Action<T, F>.of(act, left)
+        var st = SegTree<D, T, F>.sparse(left, over, fill, Some(resolved))
         st.dual = true
         st
 
-    fn sparse(m: Monoid<T>, over: Range<Int>, fill: ?T, act: ?Action<T, F>) -> SegTree<D, T, F>:
+    fn sparse(var m: Monoid<T>, over: Range<Int>, fill: ?T, var act: ?Action<T, F>) -> SegTree<D, T, F>:
         let (lo, hi) = over.ends
         let size = bit_ceil(max(hi - lo, 1))
         var st = SegTree<D, T, F>(m, [], [], [], size, ctz(size), act, None) with base: lo, n: hi - lo
@@ -142,17 +144,17 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
     // and `part[k]` the fold of the `n mod 2^k` fill values under the node of width `2^k` that
     // straddles `n`, so an untouched node's value is known without making it.
     fn seed(mut self, fill: ?T):
-        let v = fill ?? m.id
+        let v = (fill ?? m.id).clone()
         blank = [v]
-        part = [m.id]
+        part = [m.id.clone()]
         for k in 0..log:
             blank.push(m.op(blank[k], blank[k]))
-            part.push(if n.bit(k): m.op(blank[k], part[k]) else: part[k])
-        t = [m.id]
+            part.push(if n.bit(k): m.op(blank[k], part[k]) else: part[k].clone())
+        t = [m.id.clone()]
         lc = [0]
         rc = [0]
         if let f = act:
-            lz = [f.id]
+            lz = [f.id.clone()]
             has_lz = [false]
         let _ = self.grow(0, size)
 
@@ -237,7 +239,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         var t = List.filled(2 * size, m.id)
         if let init = a:
             assert fill == None, "pass either `a` or `fill`, not both"
-            for i in 0..D.count(): t[size + i] = init[D.at(i)]
+            for i in 0..D.count(): t[size + i] = init[D.at(i)].clone()
         elif let v = fill:
             for i in 0..D.count(): t[size + i] = v.clone()
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
@@ -248,7 +250,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         var t = List.filled(2 * size, m.id)
         if let init = a:
             assert fill == None, "pass either `a` or `fill`, not both"
-            for i in 0..D.count(): t[size + i] = init[D.at(i)]
+            for i in 0..D.count(): t[size + i] = init[D.at(i)].clone()
         elif let v = fill:
             for i in 0..D.count(): t[size + i] = v.clone()
         for p in (1..size).rev: t[p] = m.op(t[2 * p], t[2 * p + 1])
@@ -279,7 +281,7 @@ pub struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>):
         unchecked:
             if not has_lz[p]: return
             has_lz[p] = false
-            let f = lz[p]
+            let f = lz[p].clone()
             self.put(l, f, wl, leaf)
             self.put(r, f, wr, leaf)
 
@@ -1141,17 +1143,17 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
         if let init = a:
             assert fill == None, "pass either `a:` or `fill:`, not both"
             for r in R:
-                for c in C: g.t[(h + r.ord) * 2 * w + w + c.ord] = init[r, c]
+                for c in C: g.t[(h + r.ord) * 2 * w + w + c.ord] = init[r, c].clone()
         elif let v = fill:
             for i in h..2 * h:
-                for j in w..2 * w: g.t[i * 2 * w + j] = v
+                for j in w..2 * w: g.t[i * 2 * w + j] = v.clone()
         for i in h..2 * h:
-            for j in (1..w).rev: g.t[i * 2 * w + j] = m.op(
+            for j in (1..w).rev: g.t[i * 2 * w + j] = g.m.op(
                 g.t[i * 2 * w + 2 * j],
                 g.t[i * 2 * w + 2 * j + 1],
             )
         for i in (1..h).rev:
-            for j in 1..2 * w: g.t[i * 2 * w + j] = m.op(
+            for j in 1..2 * w: g.t[i * 2 * w + j] = g.m.op(
                 g.t[2 * i * 2 * w + j],
                 g.t[(2 * i + 1) * 2 * w + j],
             )
@@ -1162,7 +1164,7 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
     /// cost: \(O(1)\)
     /// traps: when `r` is outside `R` or `c` is outside `C`
     /// example: `var g = SegTree2D<0..3, 0..3, Int>(+, fill: 1); g.set(1, 2, 7); g.get(1, 2) == 7`
-    pub fn get(self, r: R, c: C) -> T:
+    pub fn get(self, r: R, c: C) -> lends T:
         t[(R.count + r.ord) * 2 * C.count + C.count + c.ord]
 
     /// Make cell `(r, c)` hold `x`.
@@ -1224,7 +1226,7 @@ pub struct SegTree2D<R, C, T>(m: Monoid<T>):
     /// empty: `SegTree2D<0..2, 0..0, Int>(+).all == 0`
     /// traps: never
     /// example: `var g = SegTree2D<0..2, 0..2, Int>(max, fill: 0); g.set(1, 0, 8); g.all == 8`
-    @get pub fn all(self) -> T:
+    @get pub fn all(self) -> lends T:
         if R.count == 0 or C.count == 0: m.id else: t[2 * C.count + 1]
 
 /// Wavelet matrix over non-negative integer values: \(O(\log V)\) range k-th smallest, frequency,
@@ -1496,7 +1498,7 @@ pub struct DynamicOrderTree<D, T>:
     /// example: `DynamicOrderTree([3, 1, 4]).count_lt(0..3, 4) == 2`
     /// example: `DynamicOrderTree([3, 1, 4], values: [1, 3, 4, 9]).kth(0..3, 2) == Some(4)`
     pub fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord + Clone:
-        let val = [a[i] for i in D]
+        let val = [a[i].clone() for i in D]
         if let given = values:
             var vs = List<T>()
             for x in given.sorted():

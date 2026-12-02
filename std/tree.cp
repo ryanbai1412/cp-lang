@@ -2451,7 +2451,7 @@ pub struct PreferredPaths<V>:
 /// a path and folds paths, under the same `Action` as `SegTree(op, a, act:)`. Reversing a path must not
 /// change how a tag acts, `apply(f, x.rev(), k) == apply(f, x, k).rev()`, which holds for every
 /// commutative `over`. Every operation is amortized \(O(\log n)\). Memory is about twice `LinkCut`'s.
-pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
+pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     lc: [V]?V
     rc: [V]?V
     pa: [V]?V
@@ -2509,13 +2509,13 @@ pub struct LazyLinkCut<V, T, F>(act: Action<T, F>):
             if let c = lc[x]: self.turn(c)
             if let c = rc[x]: self.turn(c)
             flip[x] = false
-        let f = lz[x]
+        let f = lz[x].clone()
         if let c = lc[x]: self.put(c, f)
         if let c = rc[x]: self.put(c, f)
         lz[x] = act.id
 
     fn pull(mut self, x: V):
-        var s = val[x]
+        var s = val[x].clone()
         var k = 1
         if let c = lc[x]:
             s = act.over.op(agg[c], s)

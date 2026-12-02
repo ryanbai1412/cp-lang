@@ -3361,7 +3361,7 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
     total: W,
     parent: [V]?E,
 ):
@@ -3402,7 +3402,7 @@ pub fn arborescence<V, E, W: Add + Sub + Zero + Ord, R: (u: V, v: V, w: W, ..)>(
             if heap[u] < 0: return None
             let top = heap[u]
             arb_push(mut h, top)
-            let w = h.w[top]
+            let w = h.w[top].clone()
             if h.l[top] >= 0: h.lazy[h.l[top]] -= w
             if h.r[top] >= 0: h.lazy[h.r[top]] -= w
             heap[u] = arb_merge(mut h, h.l[top], h.r[top])

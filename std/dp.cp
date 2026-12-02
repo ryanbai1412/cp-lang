@@ -665,7 +665,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// ties: `var h = MonotoneHull<Int>(min); h.add(Line(1, 0), tag: 7); h.add(Line(-1, 2), tag: 3); h.best_next(1) == Some((val: 1, tag: 3))`
     /// traps: when `x` is less than the previous `best_next` or `at_next` argument
     /// example: `var h = MonotoneHull<Int>(min); h.add(Line(1, 0), tag: 7); h.add(Line(-1, 2), tag: 3); h.best_next(1) == Some((val: 1, tag: 3))`
-    pub fn best_next(mut self, x: Int) -> ?(val: Int, tag: P):
+    pub fn best_next(mut self, x: Int) -> ?(val: Int, tag: P) where P: Clone:
         assert last == None or x >= last!, "`best_next`/`at_next` need a non-decreasing `x`"
         last = Some(x)
         if ks.is_empty: return None
@@ -676,7 +676,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
         while ptr + 1 < ks.len and self.val_at(ptr + 1, x) == val:
             ptr += 1
             if tags[ptr] < tags[least]: least = ptr
-        Some((val: self.sign() * val, tag: tags[least]))
+        Some((val: self.sign() * val, tag: tags[least].clone()))
     /// The best value at any `x`, by binary search on the hull; `None` when empty.
     ///
     /// cost: \(O(\log n)\)

@@ -677,13 +677,13 @@ pub struct PersistentLazySegTree<D, T, F>(act: Action<T, F>):
 
 /// Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
 /// \(O(q \log \lvert D \rvert)\) space.
-pub struct PersistentArray<D, T>:
+pub struct PersistentArray<D, T: Clone>:
     left: List<0..=2_000_000_000>
     right: List<0..=2_000_000_000>
     val: List<T>
     var base_root: Int
 
-    fn push_node(mut self, l: Int, r: Int, v: T) -> Int:
+    fn push_node(mut self, l: Int, r: Int, var v: T) -> Int:
         let id = val.len
         left.push(l)
         right.push(r)
@@ -691,21 +691,21 @@ pub struct PersistentArray<D, T>:
         id
 
     fn build_list(mut self, vals: List<T>, nl: Int, nr: Int) -> Int:
-        if nr - nl == 1: return self.push_node(0, 0, vals[nl])
+        if nr - nl == 1: return self.push_node(0, 0, vals[nl].clone())
         let mid = (nl + nr) / 2
         let lc = self.build_list(vals, nl, mid)
         let rc = self.build_list(vals, mid, nr)
-        self.push_node(lc, rc, vals[nl])
+        self.push_node(lc, rc, vals[nl].clone())
 
     fn set_rec(mut self, u: Int, nl: Int, nr: Int, idx: Int, x: T) -> Int:
-        if nr - nl == 1: return self.push_node(0, 0, x)
+        if nr - nl == 1: return self.push_node(0, 0, x.clone())
         let mid = (nl + nr) / 2
         if idx < mid: return self.push_node(
             self.set_rec(left[u], nl, mid, idx, x),
             right[u],
-            val[u],
+            val[u].clone(),
         )
-        self.push_node(left[u], self.set_rec(right[u], mid, nr, idx, x), val[u])
+        self.push_node(left[u], self.set_rec(right[u], mid, nr, idx, x), val[u].clone())
 
     /// Build version 0 over `D` from `a:` or a uniform `fill:`, and keep it as `base`.
     ///

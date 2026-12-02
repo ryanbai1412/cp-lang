@@ -393,7 +393,7 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     /// ties: `LinearRmq([(2, 'a'), (1, 'b'), (1, 'c')], before: (x, y) => x.0 < y.0).best(0..3) == (1, 'b')`
     /// traps: when `r` is empty or reaches outside `D`
     /// example: `LinearRmq([3, 1, 4], before: (x, y) => x > y).best(0..3) == 4`
-    pub fn best(self, r: Range<D>) -> T:
+    pub fn best(self, r: Range<D>) -> lends T:
         values[self.argbest(r)]
 
 
