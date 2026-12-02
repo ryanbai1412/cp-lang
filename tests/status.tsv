@@ -14844,7 +14844,10 @@ std-models/grid.cp	run	cpp	pass
 std-models/grid.cp	run	engine	pass	
 std-models/grid.cp	run	interp	pass	
 std-models/hash.cp	check	next	wrong-reject	check: std.seq:333:55: E0606: `T` does not implement `Clone`
-std-models/heaps.cp	check	next	wrong-reject	own: program:86:13: E0608: `ga` is used here after it was moved
+std-models/heaps.cp	check	next	pass	
+std-models/heaps.cp	run	canonical	pass	
+std-models/heaps.cp	run	engine	pass	
+std-models/heaps.cp	run	interp	pass	
 std-models/historic-beats.cp	check	next	pass	
 std-models/historic-beats.cp	run	canonical	pass	
 std-models/historic-beats.cp	run	engine	pass	

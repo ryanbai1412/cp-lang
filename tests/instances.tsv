@@ -2244,6 +2244,7 @@ std-models/graph-misc.cp	292	13	292
 std-models/graph-paths.cp	457	17	457
 std-models/grid.cp	228	7	228
 std-models/hash.cp	198	6	198
+std-models/heaps.cp	273	16	273
 std-models/historic-beats.cp	134	3	134
 std-models/indexed-heap.cp	225	9	225
 std-models/input.cp	88	3	88

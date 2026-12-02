@@ -126,9 +126,9 @@ for k in 0..n:
                 hb.clear()
                 ga = []
             else:
-                g = MaxHeap.of(ga)
+                g = MaxHeap.of(ga.clone())
                 g.reserve(ga.len + x)
-                hb = Heap.of(ga, by: x => -x)
+                hb = Heap.of(ga.clone(), by: x => -x)
         if bad == "" and (g.len != ga.len or g.is_empty != (ga.len == 0) or g.peek != ga.last or g.each().collect() != rev(ga)):
             bad = "op {k}: MaxHeap {g.each().collect()} want {rev(ga)}"
         if bad == "" and (hb.len != ga.len or hb.peek != ga.last or hb.each().collect() != rev(ga)):
