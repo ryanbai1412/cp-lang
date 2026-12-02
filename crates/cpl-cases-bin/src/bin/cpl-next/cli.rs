@@ -168,13 +168,15 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 6] = [
+const VALUED: [&str; 8] = [
     "--log",
     "--log-limit",
     "--std",
     "--judge",
     "--within",
     "--stage",
+    "--item",
+    "--limit",
 ];
 
 /// A session for `snapshot`, logging to stderr what `--log` asks for.

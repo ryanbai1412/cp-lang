@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
+pub use crate::dump::Dumped;
 pub use cpl_next_base::build::{Checks, Entry};
 
 /// The hash of the std this build carries (`cpl-next --std-hash`).
@@ -22,8 +23,8 @@ pub fn std_hash() -> String {
 use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
 use crate::{
-    bound_line, dumped, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage,
-    Item, Outcome, Roots, Stage, Type, TypedAt, Unit,
+    bound_line, items, std_unchecked, types, units, Compiled, Diag, Form, Front, IrStage, Item,
+    Outcome, Roots, Stage, Type, TypedAt, Unit,
 };
 use cpl_next_db::db::{Db, DbError};
 
@@ -397,32 +398,14 @@ impl Session {
         }
     }
 
-    /// `file`'s IR at `stage`, for tracing a layer by eye (`cpl-next dump-ir`): lowering's
-    /// fns the program instantiates, by name, and each later stage's in instance order, which
-    /// is what a call names.
+    /// `file`'s IR at `stage` as one text (`cpl-next dump-ir`): [`Session::dump`]'s fns in
+    /// label order.
     pub fn ir(&self, file: &str, stage: IrStage) -> Result<String, Arc<[Diag]>> {
-        let program = || self.program(file, &Entry::Program);
         Ok(match stage {
-            IrStage::Raw => {
-                let p = program()?;
-                let Some(front) = self.front(file) else {
-                    return Err(Arc::from(Vec::new()));
-                };
-                let reached: std::collections::HashSet<_> =
-                    p.0.prog.insts.iter().map(|f| &f.key).collect();
-                let mut fs: Vec<_> = (front.top.funcs.iter().chain(&front.written))
-                    .filter(|f| reached.contains(&f.key))
-                    .collect();
-                fs.sort_by_cached_key(|f| (f.name.clone(), format!("{:?}", f.key)));
-                let names = DeclNames(&*front.d);
-                let ty = |t: &cpl_next_ty::ty::Ty| cpl_next_ir::show::ty(t, &names);
-                fs.iter()
-                    .map(|f| cpl_next_ir::show::func(f, &names, &ty) + "\n")
-                    .collect()
+            IrStage::Raw | IrStage::Owned | IrStage::Canonical | IrStage::Optimized => {
+                let fs = self.dump(file, stage)?;
+                fs.into_iter().map(|d| d.text + "\n").collect()
             }
-            IrStage::Owned => dumped(&program()?.0.prog.insts),
-            IrStage::Canonical => dumped(&program()?.0.canon),
-            IrStage::Optimized => dumped(&program()?.0.opt),
             // Ownership's own record, so also for a program ownership rejects.
             IrStage::Borrows => {
                 let Some((id, _, _)) = self.file(file) else {
@@ -497,7 +480,7 @@ impl Session {
     }
 
     /// `file`'s checked front half, which hover, definition and types read.
-    fn front(&self, file: &str) -> Option<&Front> {
+    pub(crate) fn front(&self, file: &str) -> Option<&Front> {
         let (id, _, f) = self.file(file)?;
         if let Some(front) = f.front.get() {
             return Some(front);
@@ -683,15 +666,4 @@ pub fn interactor(text: &str) -> Option<String> {
         Root::Interactor(name) => Some(name),
         _ => None,
     })
-}
-
-/// Fns and structs by their declared names, for IR as text.
-struct DeclNames<'a>(&'a cpl_next_decls::decls::Decls);
-impl cpl_next_ir::show::Names for DeclNames<'_> {
-    fn func(&self, f: cpl_next_ty::ty::FnId) -> String {
-        self.0.f(f).name.clone()
-    }
-    fn strukt(&self, s: cpl_next_ty::ty::StructId) -> String {
-        self.0.s(s).name.clone()
-    }
 }

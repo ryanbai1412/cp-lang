@@ -1,0 +1,145 @@
+//! Each fn's IR after a stage, under a label that names the same fn at every stage
+//! (`cpl-next dump`, signals.md 4.3): `name`, then `<type args>` for an instance, then `#ctx2`
+//! or `#lent1` for a numbered copy.
+use crate::facade::{Entry, Session};
+use crate::{Diag, IrStage};
+use cpl_next_decls::decls::Decls;
+use cpl_next_ir::ir::{Func, FuncKey};
+use cpl_next_ir::show::{self, Names as _};
+use cpl_next_link::CTy;
+use cpl_next_ty::ty::{FnId, StructId, Ty};
+use std::collections::HashMap;
+use std::sync::Arc;
+
+/// One fn after one stage.
+pub struct Dumped {
+    pub item: String,
+    pub text: String,
+}
+
+impl Session {
+    /// `file`'s fns after `stage`, by label; lowering's are the generic fns the program
+    /// instantiates. Ownership's record (`IrStage::Borrows`) is not IR and has none.
+    pub fn dump(&self, file: &str, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
+        let p = self.program(file, &Entry::Program)?;
+        let Some(front) = self.front(file) else {
+            return Err(Arc::from(Vec::new()));
+        };
+        let prog = &p.0.prog;
+        let names = Named {
+            d: &front.d,
+            insts: inst_labels(prog, &front.d),
+        };
+        let linked = |fs: &[Func<CTy>]| {
+            let ty = |t: &CTy| show::cty(t, &names);
+            (fs.iter().enumerate())
+                .map(|(i, f)| (names.inst(i), show::func(f, &names, &ty)))
+                .collect::<Vec<_>>()
+        };
+        let mut out = match stage {
+            IrStage::Raw => {
+                let reached: std::collections::HashSet<_> =
+                    prog.insts.iter().map(|f| &f.key).collect();
+                let ty = |t: &Ty| show::ty(t, &names);
+                (front.top.funcs.iter().chain(&front.written))
+                    .filter(|f| reached.contains(&f.key))
+                    .map(|f| (label(&f.name, &f.key, ""), show::func(f, &names, &ty)))
+                    .collect()
+            }
+            IrStage::Owned => linked(&prog.insts),
+            IrStage::Canonical => linked(&p.0.canon),
+            IrStage::Optimized => linked(&p.0.opt),
+            IrStage::Borrows => Vec::new(),
+        };
+        out.sort();
+        Ok(unique(out))
+    }
+}
+
+/// Each instance's label, by its index: what a linked call names.
+fn inst_labels(prog: &cpl_next_link::Program, d: &Decls) -> Vec<String> {
+    let names = Named {
+        d,
+        insts: Vec::new(),
+    };
+    let mut targs = vec![None::<String>; prog.insts.len()];
+    for (k, &i) in &prog.index {
+        let ts: Vec<String> = k.targs.iter().map(|t| show::cty(t, &names)).collect();
+        let t = if ts.is_empty() {
+            String::new()
+        } else {
+            format!("<{}>", ts.join(", "))
+        };
+        // Two keys for one instance: the smaller text, whatever order the map gives them in.
+        if targs[i].as_ref().is_none_or(|old| t < *old) {
+            targs[i] = Some(t);
+        }
+    }
+    let labels = (prog.insts.iter().zip(targs))
+        .map(|(f, t)| label(&f.name, &f.key, &t.unwrap_or_default()))
+        .collect();
+    unique_labels(labels)
+}
+
+fn label(name: &str, key: &FuncKey, targs: &str) -> String {
+    match key {
+        FuncKey::Ctx(_, k) => format!("{name}{targs}#ctx{k}"),
+        FuncKey::Lent(_, k) => format!("{name}{targs}#lent{k}"),
+        FuncKey::Main
+        | FuncKey::Case
+        | FuncKey::Decl(_)
+        | FuncKey::Lambda(_)
+        | FuncKey::Const(_) => format!("{name}{targs}"),
+    }
+}
+
+/// `labels` with a repeated one numbered by its place among its namesakes: `f#2`.
+fn unique_labels(labels: Vec<String>) -> Vec<String> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let total = labels
+        .iter()
+        .fold(HashMap::<&str, usize>::new(), |mut m, l| {
+            *m.entry(l).or_default() += 1;
+            m
+        });
+    let renamed: Vec<String> = (labels.iter())
+        .map(|l| {
+            let n = seen.entry(l.clone()).or_default();
+            *n += 1;
+            if total[l.as_str()] > 1 {
+                format!("{l}#{n}")
+            } else {
+                l.clone()
+            }
+        })
+        .collect();
+    renamed
+}
+
+fn unique(fs: Vec<(String, String)>) -> Vec<Dumped> {
+    let (items, texts): (Vec<String>, Vec<String>) = fs.into_iter().unzip();
+    (unique_labels(items).into_iter().zip(texts))
+        .map(|(item, text)| Dumped { item, text })
+        .collect()
+}
+
+/// Fns and structs by their declared names, linked calls by instance label.
+pub(crate) struct Named<'a> {
+    pub(crate) d: &'a Decls,
+    pub(crate) insts: Vec<String>,
+}
+
+impl show::Names for Named<'_> {
+    fn func(&self, f: FnId) -> String {
+        self.d.f(f).name.clone()
+    }
+    fn strukt(&self, s: StructId) -> String {
+        self.d.s(s).name.clone()
+    }
+    fn sym(&self, s: cpl_next_base::sym::Sym) -> String {
+        self.d.text(s).to_string()
+    }
+    fn inst(&self, i: usize) -> String {
+        (self.insts.get(i).cloned()).unwrap_or_else(|| format!("inst{i}"))
+    }
+}

@@ -492,6 +492,7 @@ crates/cpl-next-ir/src/run.rs	struct Storage
 crates/cpl-next-ir/src/run.rs	struct Trap
 crates/cpl-next-ir/src/run.rs	struct Value
 crates/cpl-next-ir/src/run.rs	struct Written
+crates/cpl-next-ir/src/show.rs	fn cty
 crates/cpl-next-ir/src/show.rs	fn func
 crates/cpl-next-ir/src/show.rs	fn ty
 crates/cpl-next-ir/src/show.rs	trait Names
@@ -737,6 +738,7 @@ crates/cpl-next-ty/src/ty.rs	struct Subst
 crates/cpl-next-ty/src/ty.rs	struct TopValueId
 crates/cpl-next-ty/src/ty.rs	struct TraitId
 crates/cpl-next-ty/src/ty.rs	type LocalId
+crates/cpl-next/src/dump.rs	struct Dumped
 crates/cpl-next/src/facade.rs	enum Verdict
 crates/cpl-next/src/facade.rs	fn std_hash
 crates/cpl-next/src/facade.rs	struct Program
@@ -745,6 +747,7 @@ crates/cpl-next/src/facade.rs	struct Snapshot
 crates/cpl-next/src/facade.rs	use cpl_next_base::build::{Checks, Entry}
 crates/cpl-next/src/facade.rs	use cpl_next_base::ids::FileId
 crates/cpl-next/src/facade.rs	use cpl_next_base::tool::{Definition, Layer, Root, Text, World}
+crates/cpl-next/src/facade.rs	use crate::dump::Dumped
 crates/cpl-next/src/front.rs	mod host
 crates/cpl-next/src/front.rs	mod items
 crates/cpl-next/src/front.rs	mod queries

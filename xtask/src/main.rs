@@ -46,6 +46,8 @@ const USAGE: &str = "usage: cargo xtask <command>
   land                                 rebase on origin/main, arch --base origin/main, push
   req [--list]                         requirements and use cases: shape check and summary
   run ARGS                             build cpl-next from this checkout, then run it on ARGS
+  dump FILE [--item GLOB] [--stage S]  each matching fn's IR after each stage, as JSON lines;
+                                       --diff keeps only what each stage changed
   signals [KIND]                       what the debugging tools can be asked, as JSON lines:
                                        commands, topics, events, queries, stages, flags, schemas
   exit [STEP|--all]                    a migration step's exit check (plan/next/migration.md)
@@ -73,6 +75,7 @@ fn main() -> ExitCode {
         Some("req") => req::main(&root, rest),
         Some("run") => runbin::main(&root, rest),
         Some("signals") => signals::main(&root, rest),
+        Some("dump") => runbin::main(&root, &[&["dump".to_string()], rest].concat()),
         Some("exit") => exit::main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),

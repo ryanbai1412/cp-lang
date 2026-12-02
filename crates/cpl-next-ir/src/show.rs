@@ -1,6 +1,7 @@
 //! IR as text, a line per statement, for reading a stage by eye (`cpl-next dump-ir`) and for
 //! tests that pin a body's shape. Names come from the caller; ids stand in without them.
 use crate::ir::*;
+use crate::prog::CTy;
 use crate::ty::{FnId, StructId, Ty};
 use std::fmt::Write;
 
@@ -11,6 +12,14 @@ pub trait Names {
     }
     fn strukt(&self, s: StructId) -> String {
         format!("{s:?}")
+    }
+    /// A method's name.
+    fn sym(&self, s: crate::sym::Sym) -> String {
+        format!("{s:?}")
+    }
+    /// What a linked call (`Target::Inst`) names.
+    fn inst(&self, i: usize) -> String {
+        format!("inst{i}")
     }
 }
 
@@ -44,6 +53,31 @@ pub fn ty(t: &Ty, n: &dyn Names) -> String {
         | Ty::RangeEnds { .. }
         | Ty::Const(_)
         | Ty::Dom(_) => format!("{t:?}"),
+    }
+}
+
+/// A linked type as a signature writes it.
+pub fn cty(t: &CTy, n: &dyn Names) -> String {
+    let list = |ts: &[CTy]| ts.iter().map(|t| cty(t, n)).collect::<Vec<_>>().join(", ");
+    match t {
+        CTy::Int => "Int".into(),
+        CTy::Bool => "Bool".into(),
+        CTy::Char => "Char".into(),
+        CTy::U64 => "U64".into(),
+        CTy::I128 => "I128".into(),
+        CTy::F64 => "F64".into(),
+        CTy::Unit => "()".into(),
+        CTy::Raw(t) => format!("Raw<{}>", cty(t, n)),
+        CTy::Ref(t) => format!("&{}", cty(t, n)),
+        CTy::Lent(t) => format!("lent {}", cty(t, n)),
+        CTy::Struct(s, ts, _) if ts.is_empty() => n.strukt(*s),
+        CTy::Struct(s, ts, _) => format!("{}<{}>", n.strukt(*s), list(ts)),
+        CTy::Fn(ps, r, _) => format!("({}) -> {}", list(ps), cty(r, n)),
+        CTy::Clo(_) => "<closure>".into(),
+        CTy::Range(lo, hi) => format!("{lo}..={hi}"),
+        CTy::Const(k) => k.to_string(),
+        CTy::Error => "error".into(),
+        CTy::Dom(_) | CTy::RangeTo(..) => format!("{t:?}"),
     }
 }
 
@@ -100,9 +134,9 @@ impl<T: IrStage> Shower<'_, T> {
             Target::Trait {
                 method, self_ty, ..
             } => {
-                format!("({}).{method:?}", (self.t)(self_ty))
+                format!("({}).{}", (self.t)(self_ty), self.n.sym(*method))
             }
-            Target::Inst(i) => format!("inst{i}"),
+            Target::Inst(i) => self.n.inst(*i),
             Target::Value(e) => format!("({})", self.expr(e)),
         }
     }

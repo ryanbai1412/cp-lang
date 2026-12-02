@@ -8,6 +8,7 @@
 
 mod check_cx;
 mod consts;
+mod dump;
 pub mod facade;
 mod front;
 mod inputs;
@@ -291,12 +292,6 @@ impl IrStage {
 }
 
 /// Each of `fs` as its `Debug` shows it, one after another.
-fn dumped<'a, T: ir::IrStage + std::fmt::Debug + 'a>(
-    fs: impl IntoIterator<Item = &'a ir::Func<T>>,
-) -> String {
-    fs.into_iter().map(|f| format!("{f:#?}\n")).collect()
-}
-
 /// `p`'s tables, each sorted by its keys in `items`' order: the part of `emitted` that is
 /// hash maps, fixed once where the declarations are at hand.
 fn tables(p: &inst::Program, items: &dyn cpl_next_decls::views::Items) -> String {

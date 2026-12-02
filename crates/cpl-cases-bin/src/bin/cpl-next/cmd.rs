@@ -13,6 +13,9 @@ pub fn main(args: &[String]) {
         crate::log::exit(2);
     }
     let has = |f: &str| has(&args, f);
+    if args.first().is_some_and(|a| a == "dump") {
+        return crate::dump::main(&args[1..]);
+    }
     if args.first().is_some_and(|a| a == "dump-ir") {
         return dump_ir(&args[1..]);
     }
@@ -77,7 +80,7 @@ pub fn main(args: &[String]) {
 }
 
 /// A session over FILE as it is on disk, with `--std` and `--judge` applied.
-fn disk_session(args: &[String], path: &str) -> Session {
+pub(crate) fn disk_session(args: &[String], path: &str) -> Session {
     let src = std::fs::read_to_string(path).unwrap_or_else(|e| {
         eprintln!("{path}: {e}");
         crate::log::exit(2);
@@ -127,10 +130,10 @@ fn dump_ir(args: &[String]) {
     }
 }
 
-const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE";
+const USAGE: &str = "cpl-next FILE [--engine] [--cpp] [--check] [--work] [--json] [--trace] [--bodies] [--log TOPIC[=LEVEL][@ITEM],..] [--text] [--log-limit N] [--judge NAME=MB] [--std DIR] | --std-modules [MODULE] | --dump-own FILE | --std-hash | dump-ir --stage STAGE FILE | dump FILE [--item GLOB] [--stage STAGE] [--diff] [--limit N] [--text]";
 
 /// The flags `cpl-next` takes; any other is refused, never ignored.
-const FLAGS: [&str; 16] = [
+const FLAGS: [&str; 19] = [
     "--log",
     "--log-limit",
     "--text",
@@ -147,4 +150,7 @@ const FLAGS: [&str; 16] = [
     "--stage",
     "--dump-own",
     "--std-hash",
+    "--item",
+    "--diff",
+    "--limit",
 ];

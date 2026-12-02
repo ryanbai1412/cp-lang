@@ -140,7 +140,7 @@ fn help() -> String {
 }
 
 /// Whether `s` matches `p`, where `*` in `p` matches any run of characters.
-fn glob(p: &str, s: &str) -> bool {
+pub(crate) fn glob(p: &str, s: &str) -> bool {
     match p.split_once('*') {
         None => p == s,
         Some((head, tail)) => s.strip_prefix(head).is_some_and(|rest| {
@@ -227,7 +227,7 @@ fn json(e: &Event<'_>, depth: usize) -> String {
     )
 }
 
-fn quote(s: &str) -> String {
+pub(crate) fn quote(s: &str) -> String {
     let mut o = String::from('"');
     for c in s.chars() {
         match c {

@@ -174,7 +174,10 @@ fn slow_dump_ir_prints_each_stage_and_a_rejections_diagnostics() {
     assert!(raw.contains(" = twice(3)\n"), "{raw}");
     for stage in [IrStage::Owned, IrStage::Canonical, IrStage::Optimized] {
         let text = s.ir("program.cp", stage).unwrap();
-        assert!(text.contains("\"twice\""), "{stage:?}: {text}");
+        assert!(
+            text.contains("fn twice(n: Int) -> Int:\n"),
+            "{stage:?}: {text}"
+        );
     }
     assert_ne!(
         s.ir("program.cp", IrStage::Raw).unwrap(),
