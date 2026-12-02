@@ -2,6 +2,7 @@
 //! its header into rows of `tests/status.tsv` (plan/next/design/testing.md). [`init`] names the
 //! binaries and the checkout once per process; everything after reads that [`Config`].
 
+pub mod cache;
 pub mod cxx;
 mod judge;
 pub mod parallel;
@@ -33,6 +34,9 @@ pub struct Config {
     pub cxx: bool,
     /// Reuse runs kept under the runtime's source hash (`CPL_NEXT_KEEP`).
     pub keep: bool,
+    /// Reuse verdicts kept under the build they depend on ([`cache`]); `cpl-cases --fresh`
+    /// turns it off.
+    pub cache: bool,
 }
 
 static CONFIG: OnceLock<Config> = OnceLock::new();
@@ -49,8 +53,8 @@ pub fn init(config: Config) {
         "cpl_cases::run::init twice, differently"
     );
     assert_eq!(
-        (&set.bin, set.cxx, set.keep),
-        (&config.bin, config.cxx, config.keep),
+        (&set.bin, set.cxx, set.keep, set.cache),
+        (&config.bin, config.cxx, config.keep, config.cache),
         "cpl_cases::run::init twice, differently"
     );
 }
@@ -133,7 +137,7 @@ pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>
     order.sort_by_key(|&i| std::cmp::Reverse(took(&cases[i].0)));
     let ran = parallel::parallel(&order, |&i| {
         let started = std::time::Instant::now();
-        let rows = rows_within(&cases[i].1, None);
+        let rows = cache::rows(&cases[i].1, || rows_within(&cases[i].1, None));
         (rows, started.elapsed())
     });
     let mut verdicts: Vec<_> = order.into_iter().zip(ran).collect();
@@ -194,6 +198,7 @@ pub fn queue(refused: &str) -> String {
 /// every row) and writes what it found to `target/cpl-next/`: an error lists the rows that got
 /// worse than the status file says.
 pub fn record(r: &Record) -> Result<(), String> {
+    let started = std::time::Instant::now();
     let root = cfg().root.as_path();
     let all = all_cases(root);
     let mut cases = all.clone();
@@ -336,6 +341,22 @@ pub fn record(r: &Record) -> Result<(), String> {
     queue.lines().take(10).for_each(|l| println!("  {l}"));
     // One row per case that got worse, so a land onto a main already worse is refused for the
     // rows it adds, not let through as "red at the base too" (new_reds.py).
+    if cfg().cache {
+        let n = |a: &std::sync::atomic::AtomicUsize| a.load(std::sync::atomic::Ordering::Relaxed);
+        println!(
+            "cache: {} kept, {} ran, {} kept ones rerun and compared; in {}",
+            n(&cache::HITS),
+            n(&cache::RUNS),
+            n(&cache::AUDITED),
+            cache::dir().display()
+        );
+        off.extend(
+            (cache::MISMATCHED.lock().unwrap().iter()).map(|m| format!("cache-mismatch: {m}")),
+        );
+    }
+    if !cfg().cxx {
+        println!("{}", focused_line(cases.len(), started.elapsed()));
+    }
     off.iter().for_each(|l| println!("{}", finding(l)));
     if bless || off.is_empty() {
         return Ok(());
@@ -347,6 +368,19 @@ pub fn record(r: &Record) -> Result<(), String> {
         crate::counts::INSTANCES,
         off.join("\n")
     ))
+}
+
+/// Budget of check bench.focused-front, per case on a full machine, in ms: run, and kept. A
+/// focused front-end run of 300 cases takes at most 60 s, its rerun with nothing changed 10 s.
+const FOCUSED_MS: (u64, u64) = (200, 33);
+
+/// A front-end run's wall time against [`FOCUSED_MS`] for the cases it ran and kept.
+fn focused_line(cases: usize, wall: Duration) -> String {
+    let kept = cache::HITS.load(std::sync::atomic::Ordering::Relaxed) as u64;
+    let ran = (cases as u64).saturating_sub(kept);
+    let budget = Duration::from_millis(ran * FOCUSED_MS.0 + kept * FOCUSED_MS.1);
+    let verdict = if wall > budget { "over" } else { "within" };
+    format!("budget bench.focused-front: {cases} cases, {kept} kept, in {wall:.1?}: {verdict} {budget:.1?}")
 }
 
 /// Budgets of check bench.corpus-front: front-end p95 and max over the corpus, in ms.

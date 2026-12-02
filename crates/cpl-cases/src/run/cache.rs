@@ -1,0 +1,191 @@
+//! Kept verdicts (plan/next/design/signals.md, "Caches"): a case's rows, reused while nothing
+//! they depend on changed. The key is the build its rows depend on, the run's config and the
+//! case's text, which holds every `// file:` it reads too. A row that depends on the machine's
+//! load (a timeout) is never kept. A deterministic slice of hits, a different one each build,
+//! is run again and must agree, so a key narrower than what the rows read shows up as
+//! `cache-mismatch` instead of hiding a regression. `cpl-cases --fresh` runs every case.
+use super::judge::Said;
+use super::worker::{COUNTS, ERROR_TYPED};
+use super::{cfg, fnv};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::{LazyLock, Mutex};
+
+const SCHEMA: &str = "cpl-verdict/1";
+/// One hit in this many is run again and compared.
+const AUDIT: u64 = 32;
+/// The crates only a `--cxx` run's rows read: a front-end run's key leaves them out, so an
+/// edit to the C++ emitter keeps every front-end verdict.
+const CXX_ONLY: [&str; 1] = ["cpl-next-cpp"];
+
+pub static HITS: AtomicUsize = AtomicUsize::new(0);
+pub static RUNS: AtomicUsize = AtomicUsize::new(0);
+pub static AUDITED: AtomicUsize = AtomicUsize::new(0);
+pub static MISMATCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// The build this run's rows depend on: the harness's sources and std, without [`CXX_ONLY`]
+/// unless the run builds C++.
+pub fn build() -> &'static str {
+    static BUILD: LazyLock<String> = LazyLock::new(|| {
+        let skip: &[&str] = if cfg().cxx { &[] } else { &CXX_ONLY };
+        crate::build_id::of_without(&cfg().root, crate::HARNESS, skip)
+    });
+    &BUILD
+}
+
+/// Where this run's verdicts are kept: `target/runs/<build>-<config>/`.
+pub fn dir() -> PathBuf {
+    let config = if cfg().cxx { "cxx" } else { "front" };
+    (cfg().root).join(format!("target/runs/{}-{config}", build()))
+}
+
+/// `case`'s rows: kept ones when the key matches, else `run`'s, kept for next time.
+pub fn rows(case: &Path, run: impl Fn() -> Vec<Said>) -> Vec<Said> {
+    if !cfg().cache {
+        return run();
+    }
+    let text = std::fs::read(case).unwrap_or_default();
+    let key = fnv(&text);
+    let file = dir().join(format!("{key:016x}"));
+    let kept = std::fs::read_to_string(&file).ok().and_then(|t| read(&t));
+    let Some(kept) = kept else {
+        RUNS.fetch_add(1, Relaxed);
+        let rows = run();
+        keep(&file, case, key, &rows);
+        return rows;
+    };
+    HITS.fetch_add(1, Relaxed);
+    if fnv(format!("{key:016x}{}", build()).as_bytes()).is_multiple_of(AUDIT) {
+        AUDITED.fetch_add(1, Relaxed);
+        let fresh = run();
+        if fresh != kept.rows {
+            let shown = |r: &[Said]| r.iter().map(|s| s.verdict).collect::<Vec<_>>().join(",");
+            MISMATCHED.lock().unwrap().push(format!(
+                "{}: kept {} but ran {}",
+                case.display(),
+                shown(&kept.rows),
+                shown(&fresh)
+            ));
+        }
+        return fresh;
+    }
+    if kept.typed {
+        ERROR_TYPED.lock().unwrap().insert(key);
+    }
+    if let Some(c) = kept.counts {
+        COUNTS.lock().unwrap().insert(case.to_path_buf(), c);
+    }
+    kept.rows
+}
+
+struct Kept {
+    rows: Vec<Said>,
+    typed: bool,
+    counts: Option<crate::counts::Counts>,
+}
+
+fn keep(file: &Path, case: &Path, key: u64, rows: &[Said]) {
+    if rows.iter().any(|r| r.verdict == "timeout") {
+        return;
+    }
+    let typed = ERROR_TYPED.lock().unwrap().contains(&key);
+    let mut out = format!("{SCHEMA}\ntyped\t{}\n", u8::from(typed));
+    if let Some(c) = COUNTS.lock().unwrap().get(case) {
+        out += &format!("counts\t{}\t{}\t{}\n", c[0], c[1], c[2]);
+    }
+    for r in rows {
+        let d = (r.detail.replace('\\', "\\\\").replace('\n', "\\n")).replace('\t', "\\t");
+        out += &format!("row\t{}\t{}\t{}\t{d}\n", r.stage, r.config, r.verdict);
+    }
+    let _ = std::fs::create_dir_all(file.parent().unwrap());
+    let tmp = file.with_extension(format!("{}.tmp", std::process::id()));
+    if std::fs::write(&tmp, out).is_ok() {
+        let _ = std::fs::rename(&tmp, file);
+    }
+}
+
+fn read(text: &str) -> Option<Kept> {
+    let mut lines = text.lines();
+    (lines.next()? == SCHEMA).then_some(())?;
+    let mut kept = Kept {
+        rows: Vec::new(),
+        typed: false,
+        counts: None,
+    };
+    for line in lines {
+        let cells: Vec<&str> = line.splitn(5, '\t').collect();
+        match cells[..] {
+            ["typed", t] => kept.typed = t == "1",
+            ["counts", ..] => {
+                let n: Vec<u64> = cells[1..].iter().filter_map(|c| c.parse().ok()).collect();
+                kept.counts = Some(n.try_into().ok()?);
+            }
+            ["row", stage, config, verdict, detail] => kept.rows.push(Said {
+                stage: intern(stage),
+                config: intern(config),
+                verdict: intern(verdict),
+                detail: unescape(detail),
+            }),
+            _ => return None,
+        }
+    }
+    (!kept.rows.is_empty()).then_some(kept)
+}
+
+fn unescape(d: &str) -> String {
+    let mut out = String::with_capacity(d.len());
+    let mut chars = d.chars();
+    while let Some(c) = chars.next() {
+        match (c, c == '\\') {
+            (_, true) => match chars.next() {
+                Some('n') => out.push('\n'),
+                Some('t') => out.push('\t'),
+                Some(o) => out.push(o),
+                None => {}
+            },
+            _ => out.push(c),
+        }
+    }
+    out
+}
+
+/// A kept row's stage, config or verdict as the `&'static str` a [`Said`] holds: each distinct
+/// word is leaked once, and there are a few dozen.
+fn intern(word: &str) -> &'static str {
+    static WORDS: Mutex<BTreeSet<&'static str>> = Mutex::new(BTreeSet::new());
+    let mut words = WORDS.lock().unwrap();
+    if let Some(w) = words.get(word) {
+        return w;
+    }
+    let w: &'static str = Box::leak(word.to_string().into_boxed_str());
+    words.insert(w);
+    w
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_kept_verdict_reads_back_as_written() {
+        let said = |v: &'static str, d: &str| Said {
+            stage: "run",
+            config: "next",
+            verdict: v,
+            detail: d.into(),
+        };
+        let rows = vec![said("pass", ""), said("wrong-output", "a\tb\nc \\n")];
+        let dir = std::env::temp_dir().join(format!("cpl-verdict-{}", std::process::id()));
+        let file = dir.join("k");
+        std::fs::create_dir_all(&dir).unwrap();
+        keep(&file, Path::new("nowhere.cp"), 7, &rows);
+        let kept = read(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!((kept.rows, kept.typed, kept.counts), (rows, false, None));
+        keep(&file, Path::new("nowhere.cp"), 7, &[said("timeout", "")]);
+        let still = read(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(still.rows[0].verdict, "pass", "a timeout is never kept");
+        assert!(read("cpl-verdict/0\nrow\trun\tnext\tpass\t\n").is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

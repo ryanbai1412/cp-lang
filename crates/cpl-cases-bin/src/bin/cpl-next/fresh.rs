@@ -39,7 +39,7 @@ pub fn refuse_if_stale() {
             .and_then(|m| m.modified())
             .is_ok_and(|t| t > built)
     };
-    let Some(newer) = build_id::files(&root, HARNESS)
+    let Some(newer) = build_id::files_without(&root, HARNESS, &[])
         .into_iter()
         .find(|f| changed(f))
     else {

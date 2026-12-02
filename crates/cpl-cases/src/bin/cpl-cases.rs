@@ -1,6 +1,6 @@
 //! `cpl-cases`: the case runner from the command line, as `cargo xtask cases` calls it.
 //!
-//! cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]
+//! cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]
 //! cpl-cases merge [--bless] FILE...
 //! cpl-cases worse BASE
 //! cpl-cases diff [--all] [--limit N]
@@ -59,13 +59,14 @@ fn main() -> ExitCode {
     }
     let mut args = std::env::args().skip(1);
     let (mut bin, mut parts) = (None, Vec::new());
-    let (mut cxx, mut bless, mut changed) = (false, false, false);
+    let (mut cxx, mut bless, mut changed, mut fresh) = (false, false, false, false);
     while let Some(a) = args.next() {
         match a.as_str() {
             "--bin" => bin = args.next().map(PathBuf::from),
             "--cxx" => cxx = true,
             "--bless" => bless = true,
             "--changed" => changed = true,
+            "--fresh" => fresh = true,
             _ if a.starts_with("--") => return usage(&format!("unknown flag {a}")),
             _ => parts.push(a),
         }
@@ -85,6 +86,7 @@ fn main() -> ExitCode {
         bin,
         cxx,
         keep: false,
+        cache: !fresh,
     });
     let only = (!parts.is_empty()).then(|| parts.join(","));
     let shard = None;
@@ -304,7 +306,7 @@ fn worse(base: &str) -> ExitCode {
 }
 
 fn usage(why: &str) -> ExitCode {
-    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN");
+    eprintln!("cpl-cases: {why}\nusage: cpl-cases --bin BIN [--cxx] [--bless] [--changed] [--fresh] [PART,...]\n       cpl-cases merge [--bless] FILE...\n       cpl-cases worse BASE\n       cpl-cases diff [--all] [--limit N]\n       cpl-cases causes\n       cpl-cases why CASE --bin BIN");
     ExitCode::from(2)
 }
 
@@ -336,6 +338,7 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
         bin,
         cxx: false,
         keep: false,
+        cache: false,
     });
     let workers = std::thread::available_parallelism().map_or(4, |n| n.get());
     let (splits, unfinished) = match &module {

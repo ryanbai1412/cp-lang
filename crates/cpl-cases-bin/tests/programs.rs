@@ -38,6 +38,7 @@ fn setup() {
         bin: bin("CPL_HARNESS", env!("CARGO_BIN_EXE_cpl-harness")),
         cxx: cpl_env::NEXT_CXX.is_set(),
         keep: cpl_env::NEXT_KEEP.is_set(),
+        cache: false,
     });
 }
 
