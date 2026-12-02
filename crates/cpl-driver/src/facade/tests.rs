@@ -317,11 +317,14 @@ fn the_last_pass_dumped_is_the_optimized_ir() {
         panic!("builds")
     };
     let names: Vec<&str> = passes.iter().map(|(n, _)| *n).collect();
-    assert_eq!(names, ["facts", "localize", "fold", "forward"]);
+    assert_eq!(
+        names,
+        ["facts", "localize", "borrow", "last", "fold", "forward"]
+    );
     let Ok(opt) = s.dump("p.cp", IrStage::Optimized) else {
         panic!("builds")
     };
-    let last = &passes[3].1;
+    let last = &passes[passes.len() - 1].1;
     assert_eq!(last.len(), opt.len());
     for (a, b) in last.iter().zip(&opt) {
         assert_eq!((&a.item, &a.text), (&b.item, &b.text));

@@ -1293,7 +1293,7 @@ fn owns_answer_is_the_same_on_every_build() {
     });
     assert_eq!(runs.len(), 20);
     let want = [
-        "own: program:17:9: E0602: `b` is written here while `x`, which borrows it, is still used",
+        "own: program:17:9: E0602: `b` is written here, but `x` borrows it and is used after; use `x` first or write a `.clone()`",
     ];
     for r in &runs {
         assert_eq!(r, &want);

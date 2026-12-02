@@ -143,7 +143,15 @@ fn verdict(src: &str) -> String {
 /// A cell the checker gets wrong today, with the p1.7 step that fixes it.
 fn known(r: &Rule, k: &Kind) -> Option<&'static str> {
     match (k.name, r.heap) {
-        ("T", Some(_)) if !matches!(r.name, "use after move" | "move in a loop") => {
+        ("T", Some(_))
+            if !matches!(
+                r.name,
+                "use after move"
+                    | "move in a loop"
+                    | "move into a list"
+                    | "write while an item is lent"
+            ) =>
+        {
             Some("p1.7.2: `own::check` checks a generic body where it is defined")
         }
         ("T:Copy", _) if r.name == "clone then use" => Some("p1.7.4: `T: Copy` gives `Clone`"),
