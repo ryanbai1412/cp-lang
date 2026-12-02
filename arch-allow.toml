@@ -75,6 +75,58 @@
 "cpl-wasm -> cpl-lint" = 1
 "cpl-wasm -> cpl-stress" = 1
 
+[doc-dead-scripts]
+"REPO.md" = 1
+"handbook/design/architecture-invariants.md" = 2
+"handbook/design/architecture.md" = 1
+"handbook/design/codegen.md" = 1
+"handbook/design/editor.md" = 1
+"handbook/design/infra.md" = 5
+"handbook/design/lint-fmt.md" = 1
+"handbook/design/next/building.md" = 3
+"handbook/design/next/migration.md" = 2
+"handbook/design/next/structure.md" = 1
+"handbook/design/next/syntax.md" = 1
+"handbook/design/overview.md" = 1
+"handbook/design/repo.md" = 3
+"handbook/design/sources-of-truth.md" = 1
+"handbook/design/std-mechanisms.md" = 1
+"handbook/design/v2/09-ci-and-dev-loop.md" = 2
+"handbook/design/v2/10-plan.md" = 2
+"handbook/design/v2/12-reorder.md" = 1
+"handbook/domains/compiler.md" = 2
+"handbook/domains/debugger.md" = 1
+"handbook/domains/idioms.md" = 2
+"handbook/domains/infra.md" = 7
+"handbook/domains/lint-fmt.md" = 3
+"handbook/domains/perf.md" = 1
+"handbook/domains/site.md" = 2
+"handbook/domains/spec.md" = 3
+"handbook/domains/stdlib.md" = 3
+"handbook/domains/tech-debt.md" = 4
+"handbook/domains/tools.md" = 2
+"handbook/guidelines/ci-checklist.md" = 8
+"handbook/guidelines/ci.md" = 1
+"handbook/guidelines/commands-checklist.md" = 1
+"handbook/guidelines/compiler-changes-checklist.md" = 1
+"handbook/guidelines/conformance-checklist.md" = 1
+"handbook/guidelines/lints-checklist.md" = 1
+"handbook/guidelines/performance-checklist.md" = 1
+"handbook/guidelines/problem-packages-checklist.md" = 1
+"handbook/guidelines/site-checklist.md" = 1
+"handbook/guidelines/spec-rules-checklist.md" = 1
+"handbook/guidelines/std-api-checklist.md" = 1
+"handbook/guidelines/std-docs-checklist.md" = 1
+"handbook/process/quality.md" = 1
+"handbook/product/cli/lint-usecases.md" = 1
+"handbook/product/site/README.md" = 1
+"handbook/rfcs/0004-target-architecture.md" = 1
+"spec/SUBSET.md" = 1
+"spec/conformance/README.md" = 1
+"spec/conformance/REMOVED.md" = 1
+"spec/conformance/matrix.toml" = 1
+"spec/core/06-control-functions.md" = 1
+
 [driver-surface]
 "crates/cpl-next/src/lib.rs" = 13
 

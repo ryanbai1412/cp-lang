@@ -180,6 +180,10 @@ fn allowance(rule: &str, n: usize) -> usize {
 fn hint(rule: &str) -> &'static str {
     match rule {
         "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
+        "doc-dead-scripts" => {
+            "a live doc names a deleted script: name what replaced it, or say nothing does \
+             (arch.no-dead)"
+        }
         "purity" => {
             "layer crates are pure: no fs/env/process/net/thread/clock/print/global state (01, P1); \
              each has a copy of plan/next/clippy-stage.toml as clippy.toml"
@@ -234,6 +238,9 @@ fn measure(
     base: Option<&str>,
 ) -> Found {
     let mut f = Found::new();
+    for (doc, _) in crate::exit::dead_doc_scripts(root) {
+        add(&mut f, "doc-dead-scripts", doc, 1);
+    }
     let (tools, shared, old, infra) = (
         arch.group("tools"),
         arch.group("shared"),

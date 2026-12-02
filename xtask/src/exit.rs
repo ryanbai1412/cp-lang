@@ -356,18 +356,28 @@ pub fn unreferenced_scripts(root: &Path) -> Vec<String> {
 /// Each `scripts/...` file a workflow, hook, justfile recipe or xtask names that doesn't exist
 /// (arch.no-dead's other half: a deleted script leaves its callers failing only when they run).
 pub fn missing_scripts(root: &Path) -> Vec<String> {
-    let texts = [".github", ".githooks", "xtask/src"]
-        .iter()
+    let found = dead_refs(root, &[".github", ".githooks", "xtask/src"], &["justfile"]);
+    (found.into_iter())
+        .map(|(at, named)| format!("{at} names {named}, which doesn't exist (arch.no-dead)"))
+        .collect()
+}
+
+/// Each live doc's `(file, script)` naming a deleted script: a check the doc says runs and
+/// nothing does. Ratcheted per file in `arch-allow.toml` (`doc-dead-scripts`).
+pub fn dead_doc_scripts(root: &Path) -> Vec<(String, String)> {
+    dead_refs(root, &["handbook", "spec"], &["AGENTS.md", "REPO.md"])
+}
+
+fn dead_refs(root: &Path, dirs: &[&str], top: &[&str]) -> Vec<(String, String)> {
+    let texts = (dirs.iter())
         .flat_map(|d| files(&root.join(d), ""))
-        .chain([root.join("justfile")]);
+        .chain(top.iter().map(|f| root.join(f)));
     let mut out = std::collections::BTreeSet::new();
     for f in texts {
         let at = rel(root, &f);
         for named in script_paths(&read(&f)) {
             if !root.join(&named).exists() {
-                out.insert(format!(
-                    "{at} names {named}, which doesn't exist (arch.no-dead)"
-                ));
+                out.insert((at.clone(), named));
             }
         }
     }
