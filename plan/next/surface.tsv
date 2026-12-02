@@ -724,7 +724,6 @@ crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
 crates/cpl-own/src/lib.rs	enum Root
 crates/cpl-own/src/lib.rs	enum Step
-crates/cpl-own/src/lib.rs	fn fns_called
 crates/cpl-own/src/lib.rs	fn item_lends
 crates/cpl-own/src/lib.rs	fn written
 crates/cpl-own/src/lib.rs	struct Pl

@@ -293,19 +293,6 @@ pub fn written<'a>(
     found
 }
 
-/// The fns `funcs` call by name: the bodies their lend walk reads what they do to its places.
-pub fn fns_called(funcs: &[&Func<Ty>]) -> BTreeSet<FnId> {
-    let mut out = BTreeSet::new();
-    for f in funcs {
-        inst::calls_in(&f.body, &mut |t, _| {
-            if let Target::Fn(r) = t {
-                out.insert(r.decl);
-            }
-        });
-    }
-    out
-}
-
 /// The lend errors (E0602, E0603) of the bodies among `funcs` that name no type parameter,
 /// said per item before link (R7), each with its body's key.
 pub fn item_lends<'a>(

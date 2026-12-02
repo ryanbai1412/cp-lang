@@ -357,17 +357,6 @@ impl Query for ItemLends {
                 Vec::new()
             }
         };
-        let mut seen = std::collections::BTreeSet::new();
-        let mut at = 0;
-        while at < groups.len() {
-            let fs: Vec<_> = groups[at].1.iter().collect();
-            at += 1;
-            for g in cpl_own::fns_called(&fs) {
-                if of_std.contains(&g) && seen.insert(g) {
-                    groups.extend(marked_fns(&Scope::Std, g)?.map(|l| (Some(g), l)));
-                }
-            }
-        }
         let mut owner: std::collections::HashMap<FuncKey, Option<cpl_ty::ty::FnId>> =
             Default::default();
         for (g, l) in &groups {
