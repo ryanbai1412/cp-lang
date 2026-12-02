@@ -270,8 +270,7 @@ pub struct Flows<'a> {
 /// Each suite its tier's workflow never runs: a C suite ci.yml doesn't reach, an N suite
 /// neither workflow does. A workflow reaches a suite that it names by `cmd` (or by `ci`, the
 /// command CI runs in its place), a `cargo nextest run -p X` suite whose crate `xtask test
-/// --all` or an explicit `-p X` covers, and in nightly.yml, whose gate runs
-/// `scripts/check.sh --fast`, any workspace test or script unit test.
+/// --all` or an explicit `-p X` covers.
 pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
     let mut out = Vec::new();
     for t in tables(text) {
@@ -293,11 +292,9 @@ pub fn unreached(text: &str, flows: &Flows) -> Vec<String> {
                 flows.tested.contains(k) && flows.ci.contains("cargo xtask test --all")
                     || flows.ci.contains(&format!("-p {k} "))
             });
-        let fast = flows.nightly.contains("scripts/check.sh --fast")
-            && (krate.is_some() || cmd.starts_with("python3 -m unittest"));
         let (ok, flow) = match tier {
             Some("C") => (in_ci, CI),
-            Some("N") => (in_ci || named(flows.nightly) || fast, NIGHTLY),
+            Some("N") => (in_ci || named(flows.nightly), NIGHTLY),
             _ => continue,
         };
         if !ok {
@@ -381,12 +378,15 @@ mod tests {
         let tested = BTreeSet::from(["cpl-next".to_string()]);
         let flows = Flows {
             ci: "run: cargo xtask test --all\nrun: python3 x.py\n",
-            nightly: "run: scripts/check.sh --fast\n",
+            nightly: "",
             tested: &tested,
         };
         let e = unreached(&text, &flows);
-        assert_eq!(e.len(), 2, "{e:?}");
-        assert!(e[0].contains("suite old is tier C") && e[1].contains("suite lost is tier N"));
+        assert_eq!(e.len(), 3, "{e:?}");
+        assert!(e[0].contains("suite old is tier C"));
+        assert!(
+            e[1].contains("suite old-nightly is tier N") && e[2].contains("suite lost is tier N")
+        );
     }
 
     #[test]

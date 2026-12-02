@@ -35,33 +35,6 @@ ci = "every_case_has_its_recorded_status"
 files = ["spec/conformance/**", "crates/cpl-next/tests/programs/**", "crates/cpl-cases/**"]
 
 [[suite]]
-id = "cpl-check.tests"
-component = "old"
-tier = "N"
-budget_s = 600
-reqs = []
-cmd = "cargo nextest run -p cpl-check"
-files = ["crates/cpl-check/tests/*.rs"]
-
-[[suite]]
-id = "cpl-cli.tests"
-component = "cli"
-tier = "N"
-budget_s = 900
-reqs = []
-cmd = "cargo nextest run -p cpl-cli"
-files = ["crates/cpl-cli/tests/*.rs"]
-
-[[suite]]
-id = "cpl-conform.tests"
-component = "old"
-tier = "N"
-budget_s = 600
-reqs = []
-cmd = "cargo nextest run -p cpl-conform"
-files = ["crates/cpl-conform/tests/*.rs"]
-
-[[suite]]
 id = "cpl-diag.tests"
 component = "diag"
 tier = "N"
@@ -69,42 +42,6 @@ budget_s = 60
 reqs = []
 cmd = "cargo nextest run -p cpl-diag"
 files = ["crates/cpl-diag/tests/*.rs"]
-
-[[suite]]
-id = "cpl-facade.tests"
-component = "api"
-tier = "N"
-budget_s = 300
-reqs = []
-cmd = "cargo nextest run -p cpl-facade"
-files = ["crates/cpl-facade/tests/*.rs"]
-
-[[suite]]
-id = "cpl-interp.tests"
-component = "old"
-tier = "N"
-budget_s = 300
-reqs = []
-cmd = "cargo nextest run -p cpl-interp"
-files = ["crates/cpl-interp/tests/*.rs"]
-
-[[suite]]
-id = "cpl-ir.tests"
-component = "old"
-tier = "N"
-budget_s = 120
-reqs = []
-cmd = "cargo nextest run -p cpl-ir"
-files = ["crates/cpl-ir/tests/*.rs"]
-
-[[suite]]
-id = "cpl-lsp.tests"
-component = "lsp"
-tier = "N"
-budget_s = 600
-reqs = []
-cmd = "cargo nextest run -p cpl-lsp"
-files = ["crates/cpl-lsp/tests/*.rs"]
 
 [[suite]]
 id = "cpl-next.tests"
@@ -141,33 +78,6 @@ budget_s = 60
 reqs = []
 cmd = "cargo nextest run -p cpl-next-syntax"
 files = ["crates/cpl-next-syntax/tests/*.rs"]
-
-[[suite]]
-id = "cpl-prover.tests"
-component = "old"
-tier = "N"
-budget_s = 300
-reqs = []
-cmd = "cargo nextest run -p cpl-prover"
-files = ["crates/cpl-prover/tests/*.rs"]
-
-[[suite]]
-id = "cpl-stress.tests"
-component = "stress"
-tier = "N"
-budget_s = 300
-reqs = []
-cmd = "cargo nextest run -p cpl-stress"
-files = ["crates/cpl-stress/tests/*.rs"]
-
-[[suite]]
-id = "cpl-wasm.tests"
-component = "wasm"
-tier = "N"
-budget_s = 300
-reqs = []
-cmd = "cargo nextest run -p cpl-wasm"
-files = ["crates/cpl-wasm/tests/*.rs"]
 
 [[suite]]
 id = "scripts.tests"

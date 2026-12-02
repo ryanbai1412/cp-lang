@@ -1,5 +1,0 @@
-"variables":{"stdout":{"name":"stdout","type":"what the program printed, a line at a time","kind":"json"},"st":{"name":"st","type":"Str","kind":"scalar"}},"runs":{"fast":{"label":"cpl run","steps":[{"id":0,"line":1,"label":"let st = \"hello\"","stage":"main","values":{"stdout":[],"st":"hello"},"locals":{},"frames":[{"fn":"main","line":1}]},
-{"id":1,"line":2,"label":"print → hellohello 2 -1 YES YES NO","stage":"main","values":{"stdout":["hellohello 2 -1 YES YES NO"],"st":"hello"},"locals":{},"checkpoint":"print 1","frames":[{"fn":"main","line":2}]},
-{"id":2,"line":10,"label":"print → 0 YES NO","stage":"main","values":{"stdout":["hellohello 2 -1 YES YES NO","0 YES NO"],"st":"hello"},"locals":{},"checkpoint":"print 2","frames":[{"fn":"main","line":10}]},
-{"id":3,"line":10,"label":"the program ended","stage":"main","values":{"stdout":["hellohello 2 -1 YES YES NO","0 YES NO"],"st":"hello"},"locals":{},"checkpoint":"end","frames":[{"fn":"main","line":10}]}]}}}
-stderr:

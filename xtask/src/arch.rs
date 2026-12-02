@@ -485,21 +485,20 @@ fn std_item_names(root: &Path) -> std::collections::BTreeSet<String> {
             }
         }
     }
-    for dir in ["std", "crates/cpl-check/frozen/std"] {
-        for file in crate::exit::files(&root.join(dir), "cp") {
-            let text = std::fs::read_to_string(&file).unwrap_or_default();
-            ids.extend(text.lines().flat_map(intrinsic_ids).map(str::to_owned));
-        }
+    for file in crate::exit::files(&root.join("std"), "cp") {
+        let text = std::fs::read_to_string(&file).unwrap_or_default();
+        ids.extend(text.lines().flat_map(intrinsic_ids).map(str::to_owned));
     }
     &out - &ids
 }
 
 /// The ids a std line names with `@intrinsic("id")`: the intrinsic table, which the rule's
 /// remedy points to, so a stage spelling one names an intrinsic, not a std item.
+/// The primitive ids a std line names: `@intrinsic("id")` and `@fast(id)`.
 fn intrinsic_ids(line: &str) -> impl Iterator<Item = &str> {
-    line.split("@intrinsic(\"")
-        .skip(1)
-        .filter_map(|r| r.split('"').next())
+    let intrinsic = (line.split("@intrinsic(\"").skip(1)).filter_map(|r| r.split('"').next());
+    let fast = (line.split("@fast(").skip(1)).filter_map(|r| r.split(')').next());
+    intrinsic.chain(fast)
 }
 
 /// The string literals on a line that are bare identifiers: `"len"`, not `"a len"`.

@@ -1,8 +1,0 @@
-error[E0203]: a `Range<0..p>` has no method `max_by`
-  --> max_by_is_max_with_by.cp:3:16
-  |
-3 | let j = (0..p).max_by(i => a[i])
-  |                ^^^^^^
-  = help: write `.max(by: ..)`: options are named arguments, so there is one `max` and no `_by` twin
-
-max_by_is_max_with_by.cp: 1 error

@@ -1,8 +1,0 @@
-error[E0203]: a `?Int` has no method `unwrap`
-  --> optional_unwrap.cp:1:42
-  |
-1 | fn best(xs: List<Int>) -> Int = xs.max().unwrap()
-  |                                          ^^^^^^
-  = help: `x!` unwraps an optional, trapping on `None` at this place (R02.4.2)
-
-optional_unwrap.cp: 1 error

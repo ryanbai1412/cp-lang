@@ -7,11 +7,11 @@ filter = 'test(every_port_is_written_for_every_judge_within_its_limit) | test(fo
 priority = 100
 
 [[profile.default.overrides]]
-filter = 'test(/^native_profile_counts_what_the_interpreter_counts_/) | test(=run_matches_cpl_run) | test(golden_runaway_recursion_summarizes_deep_call_stack) | test(the_libraries_ports_and_passing_tests_check_clean)'
+filter = 'test(/^native_profile_counts_what_the_interpreter_counts_/) | test(golden_runaway_recursion_summarizes_deep_call_stack) | test(the_libraries_ports_and_passing_tests_check_clean)'
 priority = 50
 
 [[profile.default.overrides]]
-filter = 'test(every_generated_input_is_one_the_programs_reader_accepts) | test(every_row_of_the_catalog_runs_with_the_type_it_names) | test(stress_finds_every_seeded_bug_and_shrinks_it_to_the_minimal_input) | test(=build_matches_cpl_build) | test(deep_recursion_runs_on_the_stack_each_judge_gives) | test(every_runtime_error_of_cpl_run_stops_the_judge_build_too) | test(swaps_truncations_fills_and_repeats_at_the_edges)'
+filter = 'test(every_generated_input_is_one_the_programs_reader_accepts) | test(every_row_of_the_catalog_runs_with_the_type_it_names) | test(stress_finds_every_seeded_bug_and_shrinks_it_to_the_minimal_input) | test(deep_recursion_runs_on_the_stack_each_judge_gives) | test(every_runtime_error_of_cpl_run_stops_the_judge_build_too) | test(swaps_truncations_fills_and_repeats_at_the_edges)'
 priority = 20
 
 # These time every LSP request against a budget and run one server per core;
@@ -25,13 +25,7 @@ threads-required = 'num-cpus'
 # rest of the suite two cases that take 2 s alone went past it (deep
 # recursion on the interpreter's 16 GB stack). Give it the machine.
 [[profile.default.overrides]]
-filter = 'binary_id(cpl-cases-bin::programs) | binary_id(cpl-cases-bin::facade_agreement)'
-threads-required = 'num-cpus'
-
-# std's @test fns each fail past the judge's 2 s limit; beside the rest of
-# the suite three went past it on a 4-core runner (CI run 45311869328).
-[[profile.default.overrides]]
-filter = 'test(=std_own_tests_pass)'
+filter = 'binary_id(cpl-cases-bin::programs)'
 threads-required = 'num-cpus'
 
 # Each shard of these runs one thread per core over its files; beside the

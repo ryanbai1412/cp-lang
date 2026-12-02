@@ -86,22 +86,14 @@ deps = [
 rank = 14
 deps = ["cpl-next", "cpl-next-base", "cpl-next-ir", "cpl-next-interp"]
 
-[cpl-facade]
-rank = 13
-deps = ["cpl-next", "cpl-next-base", "cpl-diag", "cpl-json"]
-
 [tools]
-compiler_deps = ["cpl-facade", "cpl-next-syntax"]
+compiler_deps = ["cpl-next-syntax"]
 
 [group.tools]
-members = ["cpl-cli", "cpl-conform", "cpl-contest", "cpl-doc", "cpl-fmt", "cpl-lint", "cpl-lsp", "cpl-stress", "cpl-wasm"]
+members = ["cpl-fmt"]
 
 [group.shared]
 members = ["cpl-cases", "cpl-config", "cpl-corpus", "cpl-diag", "cpl-env", "cpl-json", "cpl-judge", "cpl-wait"]
-
-# The old pipeline: frozen (deletions only) until step 8 of 10-plan.md deletes it.
-[group.old]
-members = ["cpl-syntax", "cpl-check", "cpl-ir", "cpl-interp", "cpl-codegen", "cpl-prover", "cpl-rt"]
 
 [group.infra]
 members = ["xtask"]

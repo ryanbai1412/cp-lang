@@ -1,8 +1,0 @@
-error[E0504]: not implemented yet: a wrap line, `--- with f() ---` (see spec/core/09-contexts-checks.md §9.1)
-  --> planned_a_wrap_line_with_f.cp:2:1
-  |
-2 | --- with go() ---
-  | ^^^^^^^^^^^^^^^^^
-  = help: pass the rest as a closure, `f(() => …)`; for multitest/interactive use `@!multitest` or `@!interactive`
-
-planned_a_wrap_line_with_f.cp: 1 error

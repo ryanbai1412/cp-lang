@@ -1,3 +1,0 @@
-# `cpl check std/<file>.cp` errors per std file, ratcheted down to 0.
-# A count may only drop: lower it here when std gets cleaner. A file not
-# listed must check clean.

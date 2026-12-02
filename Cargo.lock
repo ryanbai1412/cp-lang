@@ -30,7 +30,6 @@ dependencies = [
  "cpl-cases",
  "cpl-diag",
  "cpl-env",
- "cpl-facade",
  "cpl-json",
  "cpl-next",
  "cpl-next-base",
@@ -40,94 +39,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-check"
-version = "0.3.0"
-dependencies = [
- "cpl-config",
- "cpl-diag",
- "cpl-env",
- "cpl-judge",
- "cpl-prover",
- "cpl-rt",
- "cpl-syntax",
-]
-
-[[package]]
-name = "cpl-cli"
-version = "0.3.0"
-dependencies = [
- "cpl-cases",
- "cpl-contest",
- "cpl-corpus",
- "cpl-diag",
- "cpl-doc",
- "cpl-env",
- "cpl-facade",
- "cpl-fmt",
- "cpl-json",
- "cpl-judge",
- "cpl-lint",
- "cpl-lsp",
- "cpl-next-syntax",
- "cpl-stress",
- "cpl-syntax",
- "cpl-wait",
- "mimalloc",
-]
-
-[[package]]
-name = "cpl-codegen"
-version = "0.3.0"
-dependencies = [
- "cpl-check",
- "cpl-diag",
- "cpl-ir",
- "cpl-rt",
-]
-
-[[package]]
 name = "cpl-config"
 version = "0.3.0"
-
-[[package]]
-name = "cpl-conform"
-version = "0.3.0"
-dependencies = [
- "cpl-cases",
- "cpl-check",
- "cpl-codegen",
- "cpl-contest",
- "cpl-corpus",
- "cpl-diag",
- "cpl-env",
- "cpl-facade",
- "cpl-fmt",
- "cpl-interp",
- "cpl-ir",
- "cpl-json",
- "cpl-lint",
- "cpl-next-syntax",
- "cpl-stress",
- "cpl-syntax",
- "cpl-wait",
-]
-
-[[package]]
-name = "cpl-contest"
-version = "0.3.0"
-dependencies = [
- "cpl-config",
- "cpl-corpus",
- "cpl-diag",
- "cpl-env",
- "cpl-facade",
- "cpl-json",
- "cpl-judge",
- "cpl-lint",
- "cpl-stress",
- "cpl-syntax",
- "cpl-wait",
-]
 
 [[package]]
 name = "cpl-corpus"
@@ -141,32 +54,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-doc"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-facade",
- "cpl-json",
- "cpl-next-syntax",
- "cpl-syntax",
-]
-
-[[package]]
 name = "cpl-env"
 version = "0.3.0"
-
-[[package]]
-name = "cpl-facade"
-version = "0.3.0"
-dependencies = [
- "cpl-check",
- "cpl-codegen",
- "cpl-diag",
- "cpl-interp",
- "cpl-ir",
- "cpl-json",
- "cpl-next-base",
-]
 
 [[package]]
 name = "cpl-fmt"
@@ -179,29 +68,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-interp"
-version = "0.3.0"
-dependencies = [
- "cpl-check",
- "cpl-diag",
- "cpl-env",
- "cpl-ir",
- "cpl-json",
- "cpl-rt",
-]
-
-[[package]]
-name = "cpl-ir"
-version = "0.3.0"
-dependencies = [
- "cpl-check",
- "cpl-diag",
- "cpl-interp",
- "cpl-rt",
- "cpl-syntax",
-]
-
-[[package]]
 name = "cpl-json"
 version = "0.3.0"
 
@@ -211,42 +77,6 @@ version = "0.3.0"
 dependencies = [
  "cpl-config",
  "cpl-env",
-]
-
-[[package]]
-name = "cpl-lint"
-version = "0.3.0"
-dependencies = [
- "cpl-config",
- "cpl-corpus",
- "cpl-diag",
- "cpl-env",
- "cpl-facade",
- "cpl-fmt",
- "cpl-json",
- "cpl-next-syntax",
- "cpl-syntax",
-]
-
-[[package]]
-name = "cpl-lsp"
-version = "0.3.0"
-dependencies = [
- "cpl-config",
- "cpl-contest",
- "cpl-corpus",
- "cpl-diag",
- "cpl-doc",
- "cpl-env",
- "cpl-facade",
- "cpl-fmt",
- "cpl-json",
- "cpl-judge",
- "cpl-lint",
- "cpl-next-syntax",
- "cpl-syntax",
- "cpl-wait",
- "mimalloc",
 ]
 
 [[package]]
@@ -409,59 +239,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "cpl-prover"
-version = "0.3.0"
-
-[[package]]
-name = "cpl-rt"
-version = "0.3.0"
-dependencies = [
- "cpl-next-ops",
-]
-
-[[package]]
 name = "cpl-std"
 version = "0.3.0"
 
 [[package]]
-name = "cpl-stress"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-env",
- "cpl-facade",
- "cpl-json",
- "cpl-judge",
- "cpl-lint",
- "cpl-syntax",
- "cpl-wait",
-]
-
-[[package]]
-name = "cpl-syntax"
-version = "0.3.0"
-dependencies = [
- "cpl-diag",
- "cpl-next-syntax",
-]
-
-[[package]]
 name = "cpl-wait"
 version = "0.3.0"
-
-[[package]]
-name = "cpl-wasm"
-version = "0.3.0"
-dependencies = [
- "cpl-cli",
- "cpl-diag",
- "cpl-facade",
- "cpl-json",
- "cpl-judge",
- "cpl-lint",
- "cpl-lsp",
- "cpl-stress",
-]
 
 [[package]]
 name = "find-msvc-tools"

@@ -335,6 +335,7 @@ pub fn unreferenced_scripts(root: &Path) -> Vec<String> {
         let others = texts.iter().filter(|(p, _)| *p != own);
         let used = others.into_iter().any(|(p, text)| {
             text.contains(file)
+                || (file.starts_with("test_") && text.contains("-p test_*.py"))
                 || stem.is_some_and(|m| imports(text, m))
                 || package.as_ref().is_some_and(|dir| {
                     let dir_name = &dir["scripts/".len()..dir.len() - 1];

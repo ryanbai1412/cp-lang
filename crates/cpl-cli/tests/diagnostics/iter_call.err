@@ -1,8 +1,0 @@
-error[E0203]: a `Str` has no method `chars`
-  --> iter_call.cp:2:12
-  |
-2 | for c in s.chars():
-  |            ^^^^^
-  = help: a list or string is iterated as it is: `for x in xs`
-
-iter_call.cp: 1 error

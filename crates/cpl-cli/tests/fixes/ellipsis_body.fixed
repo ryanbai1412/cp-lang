@@ -1,3 +1,0 @@
-fn count_slow(xs: List<Int>) -> Int: todo
-for x in [1, 2]: todo
-print(1)

@@ -1,2 +1,0 @@
-let p = (1, 2)
-print(p.first)  // <- here

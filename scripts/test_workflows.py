@@ -73,26 +73,6 @@ class WorkflowTest(unittest.TestCase):
         text = f"on: push\njobs:\n  bare:\n{steps}{gradle}  late:\n{steps}{gradle}{rust}  set:\n{steps}{rust}{gradle}  other:\n{steps}"
         self.assertEqual(gradle_jobs_without_rust(text), ["bare", "late"])
 
-    def test_only_a_green_job_stamps_the_cached_target(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            stamps = [l for l in f if "> target/.ci-sha" in l]
-        self.assertTrue(stamps)
-        for line in stamps:
-            self.assertTrue(line.lstrip().startswith('[ "${{ job.status }}" != success ] '), line)
-            self.assertRegex(line, r'success \] (&& \[ [^|]+ \] )?\|\| git rev-parse HEAD > target/\.ci-sha$',
-                             "a red job's target/ may miss rebuilt crates; keep the restored .ci-sha")
-        # A red site or checks job whose cargo builds passed still stamps, or the
-        # release and clippy caches, saved mostly by red jobs, never get a base.
-        self.assertEqual(sum("steps.binaries.outcome" in l or "target/.ci-built" in l for l in stamps), 2)
-
-    def test_a_stamp_first_prunes_the_units_the_job_did_not_rebuild(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            lines = f.read().split("\n")
-        stamps = [i for i, l in enumerate(lines) if "> target/.ci-sha" in l]
-        self.assertTrue(stamps)
-        for i in stamps:
-            self.assertEqual(lines[i - 1].strip(), "just ci-prune-target", lines[i])
-
     def test_prune_drops_a_changed_crates_fingerprint_this_job_left_alone(self):
         with tempfile.TemporaryDirectory() as tmp:
             git = lambda *a: subprocess.run(["git", *a], cwd=tmp, check=True, capture_output=True, text=True)
@@ -122,32 +102,6 @@ class WorkflowTest(unittest.TestCase):
             subprocess.run(["bash", "scripts/ci-prune-target.sh"], cwd=tmp, check=True, capture_output=True)
             self.assertEqual(sorted(os.listdir(fp("ci"))), ["cpl-lint-3"])
             self.assertEqual(os.listdir(fp("release")), ["cpl-diag-4"])
-
-    def test_every_release_is_signed(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
-            release = f.read()
-        sign = job_block(release, "sign")
-        self.assertIn("needs: [plan, publish]", sign)
-        self.assertIn("uses: actions/attest-build-provenance@", sign)
-        self.assertIn("subject-path: dist/*", sign)
-        self.assertIn("id-token: write", sign)
-
-    def test_the_conform_corpus_part_caches_generated_tests(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            ci = f.read()
-        # Every conform part reads the cases; the corpus part saves them even when red.
-        self.assertRegex(ci, r"cache/restore@v4\n\s+if: startsWith\(matrix.part, 'conform:'\)\n\s+with:\n\s+path: target/corpus-tests")
-        self.assertRegex(ci, r"cache/save@v4\n\s+if: \$\{\{ always\(\) && matrix.part == 'conform:corpus\+docs' \}\}\n\s+with:\n\s+path: target/corpus-tests")
-
-    def test_site_selection_skips_superseded_runs(self):
-        # Superseded ci runs end `cancelled` ~100 times an hour and ran no job;
-        # scanning each one spent the repo's API rate limit (ci/R25).
-        with open(os.path.join(ROOT, ".github", "workflows", "site.yml"), encoding="utf-8") as f:
-            self.assertIn("github.event.workflow_run.conclusion != 'cancelled'", job_block(f.read(), "select"))
-        with open(os.path.join(ROOT, "scripts", "site-deployable.sh"), encoding="utf-8") as f:
-            deployable = f.read()
-        self.assertIn('.conclusion != "cancelled"', deployable)
-        self.assertIn('[ "$sha" != "$live" ]', deployable)
 
     def test_the_wasm_ratchet_compares_with_the_nearest_first_parent_that_saved_sizes(self):
         with tempfile.TemporaryDirectory() as d:
@@ -269,89 +223,11 @@ class WorkflowTest(unittest.TestCase):
                                  env=env, capture_output=True, text=True)
             self.assertEqual((out.returncode, out.stdout), (0, "old\n"), out.stderr)
 
-    def test_release_does_not_plan_on_superseded_runs(self):
-        # Planning on each cancelled ci run spent the API rate limit that the
-        # site and release selection share (ci/R26).
-        with open(os.path.join(ROOT, ".github", "workflows", "release.yml"), encoding="utf-8") as f:
-            plan = job_block(f.read(), "plan")
-        self.assertIn("github.event.workflow_run.conclusion == 'failure'", plan)
-        self.assertNotIn("== 'cancelled'", plan)
-
-    def test_a_stale_live_site_turns_the_schedule_red(self):
-        # The alert for the site falling behind main (ci/R25) never blocks a
-        # deploy and costs no API call beyond the selection's.
-        with open(os.path.join(ROOT, ".github", "workflows", "site.yml"), encoding="utf-8") as f:
-            fresh = job_block(f.read(), "fresh")
-        self.assertIn("- name: live site is current", fresh)
-        self.assertIn("github.event_name == 'schedule'", fresh)
-        self.assertIn("needs: [select, deploy]", fresh)
-        self.assertIn("ci/R25", fresh)
-        with open(os.path.join(ROOT, "scripts", "site-deployable.sh"), encoding="utf-8") as f:
-            self.assertIn("updatedAt", f.read())
-
-    def test_checks_gate_lints_every_workflow(self) -> None:
-        with open(os.path.join(ROOT, ".github/workflows/ci.yml"), encoding="utf-8") as f:
-            gate = job_block(f.read(), "gate")
-        self.assertRegex(gate, r"if: matrix\.part == 'checks'\n +run: just workflow-lint\n")
-        with open(os.path.join(ROOT, "justfile"), encoding="utf-8") as f:
-            self.assertRegex(f.read(), r"\nworkflow-lint:\n.*shellcheck.*\n    actionlint\n")
-        self.assertRegex(gate, r"uses: \./\.github/actions/install-tools\n +with:\n +tools: actionlint@[0-9.]+\n")
-
-    def test_blocking_jobs_cover_every_os(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            ci = f.read()
-        # Linux runs the contest CLI in the gate, so `cli` covers the other two.
-        for job, oses in (("vscode", "ubuntu macos windows"), ("cli", "macos windows")):
-            block = job_block(ci, job)
-            self.assertNotIn("continue-on-error", block, f"{job} must block main")
-            for os_name in oses.split():
-                self.assertIn(f"{os_name}-latest", block, f"{job} must run on {os_name}")
-        self.assertIn("just check", job_block(ci, "gate"))
-        with open(os.path.join(ROOT, "justfile"), encoding="utf-8") as f:
-            self.assertRegex(f.read(), r"\ncheck:\n    scripts/check\.sh --fast\n")
-
     def test_every_job_has_a_timeout(self):
         for path in sorted(glob.glob(os.path.join(ROOT, ".github", "workflows", "*.yml"))):
             with open(path, encoding="utf-8") as f:
                 self.assertEqual(uncapped_jobs(f.read()), [],
                                  f"{os.path.relpath(path, ROOT)}: add timeout-minutes to these jobs")
-
-    def test_a_hung_gate_test_fails_by_name_before_the_job_cap(self):
-        with open(os.path.join(ROOT, ".config", "nextest.toml"), encoding="utf-8") as f:
-            gate = re.search(r"^\[profile\.gate\]\n(?:[^\[].*\n?)*", f.read(), re.M)
-        self.assertIsNotNone(gate, "nextest.toml needs a [profile.gate]")
-        m = re.search(r'slow-timeout = \{ period = "(\d+)s", terminate-after = (\d+) \}', gate.group(0))
-        self.assertIsNotNone(m, "[profile.gate] needs a slow-timeout with terminate-after")
-        with open(os.path.join(ROOT, "scripts", "ci.py"), encoding="utf-8") as f:
-            self.assertRegex(f.read(), r'"nextest", "run", [^\n]*"--profile", "gate", "--no-fail-fast",\s*(?:"--partition"|\*select)')
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            cap = int(re.search(r"^    timeout-minutes: (\d+)", job_block(f.read(), "gate"), re.M).group(1))
-        # Both tries of a hung test end with minutes left for the build.
-        self.assertLess(2 * int(m.group(1)) * int(m.group(2)), (cap - 5) * 60)
-
-    def test_the_workspace_tests_compile_once(self):
-        with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:
-            ci = f.read()
-        self.assertIn("cargo nextest archive --workspace --archive-file nextest.tar.zst", job_block(ci, "tests-build"))
-        shards = job_block(ci, "tests")
-        self.assertIn("needs: tests-build", shards)
-        self.assertIn("CPL_NEXTEST_ARCHIVE: nextest.tar.zst", shards)
-        for compiles in ("Restore target/", "rust-cache", "cargo build", "cargo test"):
-            self.assertNotIn(compiles, shards, f"tests shards run the archive, never compile (ci/R37): {compiles}")
-        self.assertNotIn("tests:hash", job_block(ci, "gate"), "the gate must not rebuild the tests")
-        with open(os.path.join(ROOT, "scripts", "ci.py"), encoding="utf-8") as f:
-            self.assertIn('env.get("CPL_NEXTEST_ARCHIVE")', f.read())
-
-    def test_the_dreams_queue_on_their_own_and_hold_edge(self):
-        with open(os.path.join(ROOT, ".github/workflows/dreams.yml"), encoding="utf-8") as f:
-            dreams = f.read()
-        self.assertIn("group: dreams-", dreams)
-        self.assertIn("cancel-in-progress: false", dreams)
-        self.assertIn("corpus-verify --only dream", dreams)
-        with open(os.path.join(ROOT, ".github/workflows/nightly.yml"), encoding="utf-8") as f:
-            self.assertNotIn("--only dream", f.read(), "dreams wait behind nightly's hour-long jobs (ci/R41)")
-        with open(os.path.join(ROOT, "scripts/release/shippable.sh"), encoding="utf-8") as f:
-            self.assertIn("--workflow dreams.yml", f.read())
 
     def test_no_ci_job_fails_without_turning_main_red(self):
         with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as f:

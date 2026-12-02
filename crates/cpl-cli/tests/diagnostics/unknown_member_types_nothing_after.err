@@ -1,8 +1,0 @@
-error[E0203]: a `[V]V` has no method `invers`
-  --> unknown_member_types_nothing_after.cp:3:17
-  |
-3 | let pos = order.invers()
-  |                 ^^^^^^
-  = help: did you mean `inverse`?
-
-unknown_member_types_nothing_after.cp: 1 error
