@@ -13,7 +13,7 @@ for t in 0..60:
         x += seed % 5
         xs.push(x)
     let c = (a: Int, b: Int) => (b - a) * (b - a) + 3
-    let got = monge_paths(xs, c)
+    let got = monge_paths(xs.clone(), c)
     var best = [0 for _ in 0..n]
     for i in 1..n:
         best[i] = best[0] + c(xs[0], xs[i])

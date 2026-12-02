@@ -50,7 +50,7 @@ pub struct Mat<T: Clone>:
     pub fn new<R, C>(var a: [R, C]T) -> Mat<T>:
         var d = List<T>()
         for r in R:
-            for c in C: d.push(a[r, c])
+            for c in C: d.push(a[r, c].clone())
         Mat(R.count, C.count, d)
 
     /// A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over:
@@ -81,7 +81,7 @@ pub struct Mat<T: Clone>:
         var d = List<T>()
         for row in rows:
             assert row.len == cols, "Mat.of requires rows of equal length"
-            for x in row: d.push(x)
+            for x in row: d.push(x.clone())
         Mat(rows.len, cols, d)
 
     /// A `rows x cols` matrix with every entry `fill`, multiplied under `T`'s own `+` and `*`.
@@ -582,7 +582,7 @@ pub struct Mat<T: Clone>:
             for c in col..cols: m[r * cols + c] *= inv_l
             for i in 0..rows:
                 if i == r: continue
-                let f = m[i * cols + col]
+                let f = m[i * cols + col].clone()
                 if f == T.zero: continue
                 for c in col..cols: m[i * cols + c] -= f * m[r * cols + c]
             pivots.push(col)
@@ -723,8 +723,8 @@ pub struct Mat<T: Clone>:
             let inv = self.inverse()!
             return Mat(n, n, [d * x for x in inv.cells])
         if k < n - 1: return Mat<T>.zeros(n, n)
-        let x = self.solve_space(List.filled(n, T.zero))!.1[0]
-        let y = self.transpose().solve_space(List.filled(n, T.zero))!.1[0]
+        let x = self.solve_space(List.filled(n, T.zero))!.1[0].clone()
+        let y = self.transpose().solve_space(List.filled(n, T.zero))!.1[0].clone()
         var r = 0
         while x[r] == T.zero: r += 1
         var c = 0
@@ -1168,7 +1168,7 @@ pub struct MatPow<T>:
     /// cost: \(O(n^3 \log \mathit{max\_exp})\) time, \(O(n^2 \log \mathit{max\_exp})\) space
     /// traps: when `a` is not square or `max_exp < 0`
     /// example: `let p = MatPow(Mat<Int>.from_rows([[1, 1], [1, 0]]), 10); p.apply_pow(5, [1, 0]) == [8, 5]`
-    pub fn new(a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero, T: Clone:
+    pub fn new(var a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero, T: Clone:
         assert a.rows == a.cols and max_exp >= 0
         let n = a.rows
         var pw = List<Mat<T>>()

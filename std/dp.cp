@@ -177,13 +177,10 @@ pub struct LiChao<L: LineAt<K> = Line, K = Int>(pick: (K, K) -> K, lo: Int, hi: 
                 if lines[i] == None:
                     lines[i] = fresh
                     return
-                let old = lines[i]!
                 let mid = l + (r - l) / 2
-                let left_wins = self.wins(fresh.at(l), old.at(l))
-                let mid_wins = self.wins(fresh.at(mid), old.at(mid))
-                if mid_wins:
-                    lines[i] = fresh
-                    fresh = old
+                let left_wins = self.wins(fresh.at(l), lines[i]!.at(l))
+                let mid_wins = self.wins(fresh.at(mid), lines[i]!.at(mid))
+                if mid_wins: swap(mut fresh, mut lines[i]!)
                 if l == r: return
                 if left_wins != mid_wins:
                     i = self.kid(i, false)
@@ -320,26 +317,25 @@ pub fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>:
 /// trap: `aliens(0, lam => (val: lam, count: 1), lambdas: 0..5)`
 pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?L.Range = None) -> L:
     assert k >= 0
-    let (one, two, lk) = (L.from_int(1), L.from_int(2), L.from_int(k))
     var lo = L.from_int(-1)
-    var hi = one
+    var hi = L.from_int(1)
     if let r = lambdas:
         (lo, hi) = L.ends_of(r)!
     else:
-        while solve(hi).count > k: hi *= two
+        while solve(hi).count > k: hi *= L.from_int(2)
         while true:
             let at = solve(lo)
-            if at.count == k: return at.val - lo * lk
+            if at.count == k: return at.val - lo * L.from_int(k)
             if at.count > k: break
-            lo *= two
+            lo *= L.from_int(2)
     assert solve(hi).count <= k
     while lo < hi:
-        let mid = lo + (hi - lo) / two
+        let mid = lo + (hi - lo) / L.from_int(2)
         let at = solve(mid)
-        if at.count == k: return at.val - mid * lk
+        if at.count == k: return at.val - mid * L.from_int(k)
         if at.count < k: hi = mid
-        else: lo = mid + one
-    solve(lo).val - lo * lk
+        else: lo = mid + L.from_int(1)
+    solve(lo).val - lo * L.from_int(k)
 
 /// Every subset sum of `xs`, one per subset (repeats kept), sorted ascending: the half of a
 /// meet-in-the-middle. Built by merging, not by sorting.
@@ -472,12 +468,12 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
             let r = inp >> l
             let col = if l == 0: inp else: sc[l - 1][r]
             if l == top:
-                (nv, nc) = (if l == 0: (vals[col] + self.w(col, 0 + 1)) else: sv[l - 1][r], col)
+                (nv, nc) = (if l == 0: (vals[col] + self.w(col, 0 + 1)) else: sv[l - 1][r].clone(), col)
                 l -= 1
                 break
             if r % 2 == 1:
                 let row = ((r + 1) << l) - 1
-                let pv = if l == 0: (vals[col] + self.w(col, row + 1)) else: sv[l - 1][r]
+                let pv = if l == 0: (vals[col] + self.w(col, row + 1)) else: sv[l - 1][r].clone()
                 if bat[l] == r or pv <= bv[l]:
                     (bv[l], bc[l], bat[l]) = (pv, col, r)
             let keep = (r + 1) / 2
@@ -646,7 +642,7 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// cost: \(O(1)\) amortized
     /// traps: when the slope goes back
     /// example: `var h = MonotoneHull<()>(min); h.add(Line(2, 0)); h.add(Line(-1, 3)); h.at(0) == Some(0) and h.at(2) == Some(1)`
-    pub fn add(mut self, line: Line, tag: P = ()):
+    pub fn add(mut self, line: Line, var tag: P = ()):
         let s = self.sign()
         let (k, m) = (s * line.k, s * line.m)
         let n = ks.len

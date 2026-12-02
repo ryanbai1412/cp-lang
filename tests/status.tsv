@@ -14864,7 +14864,7 @@ std-models/laws.cp	check	next	pass
 std-models/laws.cp	run	canonical	pass	
 std-models/laws.cp	run	engine	pass	
 std-models/laws.cp	run	interp	pass	
-std-models/lines.cp	check	next	wrong-reject	own: std.dp:185:21: E0602: `self` is written here, but `old` borrows it and is used after; use `old` first or write a `.clone()`
+std-models/lines.cp	check	next	wrong-reject	own: std.dp:186:25: E0602: `self` is written here, but `fresh` borrows it and is used after; use `fresh` first or write a `.clone()`
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
 std-models/link-cut.cp	run	engine	pass	
