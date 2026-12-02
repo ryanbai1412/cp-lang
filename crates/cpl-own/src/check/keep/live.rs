@@ -181,6 +181,7 @@ impl Keep<'_> {
         };
         if whole {
             self.rebind(v, e);
+            self.bind_fns(v, e);
         } else {
             self.used(v);
             self.through(v, e.site);
@@ -194,8 +195,9 @@ impl Keep<'_> {
     /// R7 for the uses statement `s` makes itself, not those of the blocks it holds.
     pub(super) fn live(&mut self, s: &Stmt<Ty>) {
         let mut uses = Vec::new();
-        if let Stmt::Let(_, e) = s {
+        if let Stmt::Let(l, e) = s {
             self.reads(e);
+            self.bind_fns(Var::Local(*l), e);
         }
         let site = match s {
             Stmt::Assign(p, e) => return self.assigned(p, e),
@@ -292,11 +294,20 @@ impl Keep<'_> {
             }
         }
     }
+    /// Records what calling `v`'s closures touches now that it holds the value of `e`.
+    fn bind_fns(&mut self, v: Var, e: &Expr<Ty>) {
+        let t = crate::check::conflicts::bound_touch(self.b, self.at, &self.fn_vals, e);
+        if t.is_empty() {
+            self.fn_vals.remove(&v);
+        } else {
+            self.fn_vals.insert(v, t);
+        }
+    }
     fn call_writes(&mut self, t: Option<&cpl_ir::ir::Target<Ty>>, g: Option<&Expr<Ty>>, site: u32) {
-        for v in crate::check::conflicts::call_reads(self.b, self.at, t, g) {
+        for v in crate::check::conflicts::call_reads(self.b, self.at, &self.fn_vals, t, g) {
             self.used(v);
         }
-        for v in crate::check::conflicts::call_writes(self.b, self.at, t, g) {
+        for v in crate::check::conflicts::call_writes(self.b, self.at, &self.fn_vals, t, g) {
             let log = self.b.log.at(&self.f.name);
             let callee = t
                 .and_then(|t| self.b.direct(t))
@@ -309,7 +320,9 @@ impl Keep<'_> {
                 var = self.name(v),
                 callee = callee.unwrap_or_default()
             );
+            self.via_fn = true;
             self.wrote(Pl::whole(v), site);
+            self.via_fn = false;
         }
     }
     /// A value moved out of a whole variable that owns it ends what borrows it (R05.7.6).
@@ -503,6 +516,9 @@ impl Keep<'_> {
             .filter(|(h, _)| !matches!(h, Var::Local(l) if self.temp(*l)))
             // A closure uses its captures in place at each call, so it holds no lend (R06.2).
             .filter(|(h, _)| !self.closure(**h))
+            // A holder of closures uses their captures at each use, so a call writing one through
+            // them writes between uses (R05.10.14).
+            .filter(|(h, _)| !(self.via_fn && self.holds_fns(**h)))
             .filter(|(h, s)| {
                 let direct = s.iter().any(|s| hit(s, v))
                     && (self.views.get(h)).is_none_or(|w| w.iter().any(|q| q.overlaps(&at)));
@@ -564,6 +580,13 @@ impl Keep<'_> {
         self.via.insert(v, cells);
     }
     /// Whether `v` holds a fn value.
+    fn holds_fns(&self, v: Var) -> bool {
+        let ty = match v {
+            Var::Local(l) => self.f.locals.get(l),
+            Var::Global(g) => self.b.global(g),
+        };
+        ty.is_some_and(|t| self.b.has_fn(t, 0))
+    }
     fn closure(&self, v: Var) -> bool {
         let ty = match v {
             Var::Local(l) => self.f.locals.get(l),

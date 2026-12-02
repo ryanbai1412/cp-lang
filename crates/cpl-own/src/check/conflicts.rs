@@ -94,13 +94,13 @@ pub(super) fn pl(b: &Bodies, p: &Place<Ty>) -> Option<Pl> {
 
 /// The places a use reads and writes.
 #[derive(Clone, Default, Debug)]
-struct Touch {
+pub(super) struct Touch {
     reads: BTreeSet<Pl>,
     writes: BTreeSet<Pl>,
 }
 
 impl Touch {
-    fn is_empty(&self) -> bool {
+    pub(super) fn is_empty(&self) -> bool {
         self.reads.is_empty() && self.writes.is_empty()
     }
     fn add(&mut self, o: &Touch) {
@@ -674,10 +674,11 @@ pub(super) fn uses_of<'e>(e: &'e Expr<Ty>, out: &mut Vec<Use<'e>>) {
 pub(super) fn call_writes(
     b: &Bodies,
     i: usize,
+    vals: &BTreeMap<Var, Touch>,
     t: Option<&Target<Ty>>,
     g: Option<&Expr<Ty>>,
 ) -> Vec<Var> {
-    call_touch(b, i, t, g)
+    call_touch(b, i, vals, t, g)
         .writes
         .iter()
         .map(|p| p.var)
@@ -689,18 +690,40 @@ pub(super) fn call_writes(
 pub(super) fn call_reads(
     b: &Bodies,
     i: usize,
+    vals: &BTreeMap<Var, Touch>,
     t: Option<&Target<Ty>>,
     g: Option<&Expr<Ty>>,
 ) -> Vec<Var> {
-    let touch = call_touch(b, i, t, g);
+    let touch = call_touch(b, i, vals, t, g);
     (touch.reads.iter().chain(&touch.writes))
         .map(|p| p.var)
         .collect()
 }
 
-/// What a call to `t`, or through the fn value `g`, from body `i` reads and writes.
-fn call_touch(b: &Bodies, i: usize, t: Option<&Target<Ty>>, g: Option<&Expr<Ty>>) -> Touch {
-    let c = Conflicts::new(b, i);
+/// What using the value of `e` in body `i` touches through the closures it holds, where `vals`
+/// says what each variable's closures touch: what a binding of it records.
+pub(super) fn bound_touch(
+    b: &Bodies,
+    i: usize,
+    vals: &BTreeMap<Var, Touch>,
+    e: &Expr<Ty>,
+) -> Touch {
+    let mut c = Conflicts::new(b, i);
+    c.vals = vals.clone();
+    c.value(e)
+}
+
+/// What a call to `t`, or through the fn value `g`, from body `i` reads and writes; `vals` as
+/// in `bound_touch`.
+fn call_touch(
+    b: &Bodies,
+    i: usize,
+    vals: &BTreeMap<Var, Touch>,
+    t: Option<&Target<Ty>>,
+    g: Option<&Expr<Ty>>,
+) -> Touch {
+    let mut c = Conflicts::new(b, i);
+    c.vals = vals.clone();
     let mut touch = match t.and_then(|t| b.direct(t)) {
         Some(j) => c.body_touch(j, &[], &mut BTreeSet::new()),
         None => Touch::default(),

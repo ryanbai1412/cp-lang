@@ -37,8 +37,7 @@ enum Src {
 
 type Srcs = BTreeSet<Src>;
 
-/// When storage dies: the block depth it was declared at, then the order of declaration
-/// (a later declaration in the same block dies first).
+/// When storage dies: its block depth, then declaration order (later in a block dies first).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Life {
     depth: usize,
@@ -61,21 +60,21 @@ pub(super) struct Keep<'a> {
     lends_out: BTreeSet<usize>,
     /// Whether this is a lambda, whose result may borrow what it uses (R05.10.18).
     lambda: bool,
-    /// Whether this lambda returns a value borrowing its captures, read parameters or
-    /// top-level state.
+    /// Whether this lambda returns a value borrowing its captures, params or top-level state.
     returns_lent: bool,
     /// How many lambda checks this one sits inside.
     nest: u8,
     near: u32,
     /// Writes to sources of lent values, by the value, not yet followed by its use.
     pending: BTreeMap<Var, Vec<live::Wrote>>,
-    /// What the walks around this point lend for their whole body, and whether each is a
-    /// lender's cell rather than a loop.
+    /// What the walks around this point lend for their body; each a lender's cell or a loop.
     walks: Vec<live::Walk>,
     /// The places each lent value views, where its making shows them.
     views: BTreeMap<Var, Vec<crate::check::conflicts::Pl>>,
-    /// Where the body last read each place into a value, for the label of a write that ends
-    /// what borrows it.
+    /// What calling each variable's closures touches, as its binding records (R06.2).
+    fn_vals: BTreeMap<Var, crate::check::conflicts::Touch>,
+    via_fn: bool,
+    /// Where the body last read each place into a value: the label of a write it conflicts with.
     read_at: BTreeMap<crate::check::conflicts::Pl, u32>,
     /// The bindings holding a lent value, which own nothing to write through (R05.3.8).
     relent: BTreeSet<Var>,
@@ -126,6 +125,8 @@ impl<'a> Keep<'a> {
             pending: BTreeMap::new(),
             walks: Vec::new(),
             views: BTreeMap::new(),
+            fn_vals: BTreeMap::new(),
+            via_fn: false,
             read_at: BTreeMap::new(),
             relent: BTreeSet::new(),
             cells: BTreeSet::new(),

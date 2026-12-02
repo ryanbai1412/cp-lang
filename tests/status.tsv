@@ -9063,18 +9063,18 @@ next/a_arr_02_filled_and_eq.cp	run	canonical	pass
 next/a_arr_02_filled_and_eq.cp	run	cpp	pass	
 next/a_arr_02_filled_and_eq.cp	run	engine	pass	
 next/a_arr_02_filled_and_eq.cp	run	interp	pass	
-next/a_check_06_assign_to_let.cp	check	next	pass	
-next/a_check_07_bool_into_int.cp	check	next	pass	
-next/a_check_08_wrong_arg_count.cp	check	next	pass	
-next/a_check_09_missing_impl.cp	check	next	pass	
-next/a_check_10_member_hides_own_fn.cp	check	next	pass	
-next/a_check_11_bool_caret.cp	check	next	pass	
-next/a_check_12_bool_bar.cp	check	next	pass	
-next/a_check_13_param_needs_type.cp	check	next	pass	
-next/a_check_14_free_fn_as_method.cp	check	next	pass	
-next/a_check_15_aka_names_the_fn.cp	check	next	pass	
-next/a_check_16_was_names_the_fn.cp	check	next	pass	
-next/a_check_17_ranged_cells_help.cp	check	next	pass	
+next/a_check_06_assign_to_let.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
+next/a_check_07_bool_into_int.cp	check	next	pass	E0302: expected `Int`, found `Bool`
+next/a_check_08_wrong_arg_count.cp	check	next	pass	E0303: expected 2 arguments, found 1
+next/a_check_09_missing_impl.cp	check	next	pass	E0606: `Int` does not implement `Sz`
+next/a_check_10_member_hides_own_fn.cp	check	next	pass	E0701: `T(3).foo` never calls the `fn foo` that takes it: `T.foo` is the type's own member, and members are found before extension fns = help: rename the fn, or
+next/a_check_11_bool_caret.cp	check	next	pass	E0309: `^` can't combine a Bool and a Bool = help: two Bools differ by `!=`
+next/a_check_12_bool_bar.cp	check	next	pass	E0309: `|` can't combine a Bool and a Bool = help: on `Bool`s, `|` is `or`
+next/a_check_13_param_needs_type.cp	check	next	pass	E0204: parameter `pre` needs a type
+next/a_check_14_free_fn_as_method.cp	check	next	pass	E0203: `Int` has no member `twice` = help: `twice` is a free fn, not a method: `twice(k, 2)`
+next/a_check_15_aka_names_the_fn.cp	check	next	pass	E0203: `Bag` has no member `size` = help: `size` is spelled `count`: `Bag([1, 2]).count()`
+next/a_check_16_was_names_the_fn.cp	check	next	pass	E0503: `.total` is gone in 0.3; it is `.weight` = help: write `Bag([1, 2]).weight()`
+next/a_check_17_ranged_cells_help.cp	check	next	pass	E0302: expected `List<0..=9>`, found `List<Int>` = help: check each element into the range: `[x for x in g()]`
 next/a_clos_01_list_captured_by_reference.cp	check	next	pass	
 next/a_clos_01_list_captured_by_reference.cp	run	canonical	pass	
 next/a_clos_01_list_captured_by_reference.cp	run	cpp	pass	
@@ -9183,17 +9183,17 @@ next/a_eq_03_derived_structs.cp	run	canonical	pass
 next/a_eq_03_derived_structs.cp	run	cpp	pass	
 next/a_eq_03_derived_structs.cp	run	engine	pass	
 next/a_eq_03_derived_structs.cp	run	interp	pass	
-next/a_esc_01_closure_into_global.cp	check	next	pass	
-next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	
+next/a_esc_01_closure_into_global.cp	check	next	pass	E0603: a value that borrows `c` would be stored in top-level state, which outlives it; store a `.clone()`
+next/a_esc_02_closure_into_mut_param_field.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `b`, which outlives it; store a `.clone()`
 next/a_esc_03_yielded_closure_kept.cp	check	next	pass	
 next/a_esc_04_closure_in_returned_tuple.cp	check	next	pass	E0603: this returns a value that borrows `c`: `c` is gone when the fn returns
-next/a_esc_05_closure_via_second_closure.cp	check	next	pass	
-next/a_esc_06_closure_in_returned_list.cp	check	next	pass	
-next/a_esc_07_joined_closure_returned.cp	check	next	pass	
-next/a_esc_08_closure_over_mut_param_into_global.cp	check	next	pass	
-next/a_esc_09_from_lambda_body_into_global.cp	check	next	pass	
-next/a_esc_10_from_lambda_body_into_outer_var.cp	check	next	pass	
-next/a_esc_11_from_lambda_body_list_capture.cp	check	next	pass	
+next/a_esc_05_closure_via_second_closure.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
+next/a_esc_06_closure_in_returned_list.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
+next/a_esc_07_joined_closure_returned.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
+next/a_esc_08_closure_over_mut_param_into_global.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
+next/a_esc_09_from_lambda_body_into_global.cp	check	next	pass	E0603: a value that borrows `c` would be stored in top-level state, which outlives it; store a `.clone()`
+next/a_esc_10_from_lambda_body_into_outer_var.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `keep`, which outlives it; store a `.clone()`
+next/a_esc_11_from_lambda_body_list_capture.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in `keep`, which outlives it; store a `.clone()`
 next/a_gen_02_recursive_generator.cp	check	next	pass	
 next/a_gen_02_recursive_generator.cp	run	canonical	pass	
 next/a_gen_02_recursive_generator.cp	run	cpp	pass	
@@ -9312,7 +9312,7 @@ next/a_io_06_print_list_and_value.cp	run	canonical	pass
 next/a_io_06_print_list_and_value.cp	run	cpp	pass	
 next/a_io_06_print_list_and_value.cp	run	engine	pass	
 next/a_io_06_print_list_and_value.cp	run	interp	pass	
-next/a_keep_01_generic_fn_keeps_its_arg.cp	check	next	wrong-error	wanted E0608 on line 9, got: own: program:8:1: E0608: `xs` is moved inside a loop, so the next turn would use it after the move
+next/a_keep_01_generic_fn_keeps_its_arg.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 next/a_keep_02_kept_plain_and_moved_once.cp	check	next	pass	
 next/a_keep_02_kept_plain_and_moved_once.cp	run	canonical	pass	
 next/a_keep_02_kept_plain_and_moved_once.cp	run	cpp	pass	
@@ -9391,34 +9391,34 @@ next/a_ord_04_wrapper_nested.cp	check	next	pass
 next/a_ord_04_wrapper_nested.cp	run	canonical	pass	
 next/a_ord_04_wrapper_nested.cp	run	engine	pass	
 next/a_ord_04_wrapper_nested.cp	run	interp	pass	
-next/a_ord_05_unbound_param.cp	check	next	pass	
-next/a_own_01_use_after_move_in_lambda.cp	check	next	pass	
-next/a_own_02_nested_closure_returned.cp	check	next	pass	
-next/a_own_03_write_while_view_in_lambda.cp	check	next	pass	
-next/a_own_04_moved_while_captured.cp	check	next	pass	
-next/a_own_05_move_in_branch_then_use.cp	check	next	pass	
-next/a_own_06_move_in_loop.cp	check	next	wrong-error	wanted E0608 on line 8, got: own: program:7:5: E0608: `a` is moved inside a loop, so the next turn would use it after the move
-next/a_own_07_mut_arg_and_captured_write.cp	check	next	wrong-error	wanted E0602 on line 7, got: own: program:7:5: E0601: `a` is passed to `lambda7113_0_0` and lent to it for writing in the same call
-next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	
+next/a_ord_05_unbound_param.cp	check	next	pass	E0606: `T` has no `impl Ord`, which `<` needs (R08.1.5)
+next/a_own_01_use_after_move_in_lambda.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
+next/a_own_02_nested_closure_returned.cp	check	next	pass	E0603: `make` returns a function that uses a `var` of the fn that made it; the variable is gone by then
+next/a_own_03_write_while_view_in_lambda.cp	check	next	pass	E0602: `xs` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+next/a_own_04_moved_while_captured.cp	check	next	pass	E0607: `xs` is moved here while `n`, which uses it, is still used
+next/a_own_05_move_in_branch_then_use.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
+next/a_own_06_move_in_loop.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
+next/a_own_07_mut_arg_and_captured_write.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
+next/a_own_08_one_place_lent_mut_twice.cp	check	next	pass	E0601: `xs` is lent for writing twice in the same call
 next/a_own_09_struct_with_lent_closure_returned.cp	check	next	pass	E0603: `make` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
-next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	
-next/a_own_11_push_while_walked.cp	check	next	pass	
-next/a_own_12_push_while_walked_via_closure.cp	check	next	pass	
+next/a_own_10_lent_closure_stored_through_mut_param.cp	check	next	pass	E0603: `fill` stores a function that uses one of its `var`s through a `mut` parameter; the variable is gone when it returns
+next/a_own_11_push_while_walked.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+next/a_own_12_push_while_walked_via_closure.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/a_own_13_value_param_callee_writes_source.cp	check	next	pass	
 next/a_own_13_value_param_callee_writes_source.cp	run	canonical	pass	
 next/a_own_13_value_param_callee_writes_source.cp	run	engine	pass	
 next/a_own_13_value_param_callee_writes_source.cp	run	interp	pass	
-next/a_own_14_write_while_view_control.cp	check	next	pass	
-next/a_own_15_lambda_returns_borrowing_closure.cp	check	next	pass	
-next/a_own_16_push_while_walked_in_lambda.cp	check	next	pass	
-next/a_own_17_lent_mut_twice_in_lambda.cp	check	next	pass	
-next/a_own_18_moved_while_captured_in_lambda.cp	check	next	pass	
+next/a_own_14_write_while_view_control.cp	check	next	pass	E0602: `xs` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
+next/a_own_15_lambda_returns_borrowing_closure.cp	check	next	pass	E0603: this lambda would return a value that borrows `xs`, which is gone when it returns; return a `.clone()`
+next/a_own_16_push_while_walked_in_lambda.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+next/a_own_17_lent_mut_twice_in_lambda.cp	check	next	pass	E0601: `xs` is lent for writing twice in the same call
+next/a_own_18_moved_while_captured_in_lambda.cp	check	next	pass	E0607: `xs` is moved here while `n`, which uses it, is still used
 next/a_own_19_generic_return_lends.cp	check	next	pass	
 next/a_own_19_generic_return_lends.cp	run	canonical	pass	
 next/a_own_19_generic_return_lends.cp	run	cpp	pass	
 next/a_own_19_generic_return_lends.cp	run	engine	pass	
 next/a_own_19_generic_return_lends.cp	run	interp	pass	
-next/a_own_20_get_of_heap_element_lends.cp	check	next	pass	
+next/a_own_20_get_of_heap_element_lends.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
 next/a_own_21_get_of_plain_element_copies.cp	check	next	pass	
 next/a_own_21_get_of_plain_element_copies.cp	run	canonical	pass	
 next/a_own_21_get_of_plain_element_copies.cp	run	engine	pass	
@@ -9437,8 +9437,8 @@ next/a_own_24_copy_in_its_turn.cp	run	canonical	pass
 next/a_own_24_copy_in_its_turn.cp	run	cpp	pass	
 next/a_own_24_copy_in_its_turn.cp	run	engine	pass	
 next/a_own_24_copy_in_its_turn.cp	run	interp	pass	
-next/a_own_25_nested_fn_writes_a_capture_a_view_lends.cp	check	next	pass	
-next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp	check	next	wrong-accept	wanted E0603 on line 8, ran and printed: 1
+next/a_own_25_nested_fn_writes_a_capture_a_view_lends.cp	check	next	pass	E0602: `xs` is written here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
+next/a_own_26_owned_generic_result_cannot_keep_a_lend.cp	check	next	pass	E0603: `heads` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 next/a_range_rt_01_store_above_end.cp	check	next	pass	
 next/a_range_rt_01_store_above_end.cp	run	canonical	pass	
 next/a_range_rt_01_store_above_end.cp	run	cpp	pass	
@@ -9511,7 +9511,7 @@ next/a_trait_03_extension_fn_with_bound.cp	check	next	pass
 next/a_trait_03_extension_fn_with_bound.cp	run	canonical	pass	
 next/a_trait_03_extension_fn_with_bound.cp	run	engine	pass	
 next/a_trait_03_extension_fn_with_bound.cp	run	interp	pass	
-next/a_trait_04_missing_impl.cp	check	next	pass	
+next/a_trait_04_missing_impl.cp	check	next	pass	E0606: `Int` does not implement `Get`
 next/a_trait_05_bound_fixes_trait_arg.cp	check	next	pass	
 next/a_trait_05_bound_fixes_trait_arg.cp	run	canonical	pass	
 next/a_trait_05_bound_fixes_trait_arg.cp	run	cpp	pass	
@@ -9710,7 +9710,7 @@ next/d16_empty_domain_cast.cp	run	canonical	pass
 next/d16_empty_domain_cast.cp	run	cpp	pass	
 next/d16_empty_domain_cast.cp	run	engine	pass	
 next/d16_empty_domain_cast.cp	run	interp	pass	
-next/d17_literal_never_a_position.cp	check	next	pass	
+next/d17_literal_never_a_position.cp	check	next	pass	E0902: `1` is never a position of `V`
 next/d_cut_01_int_cut_neighbours.cp	check	next	pass	
 next/d_cut_01_int_cut_neighbours.cp	run	canonical	pass	
 next/d_cut_01_int_cut_neighbours.cp	run	engine	pass	
@@ -9797,13 +9797,13 @@ next/d_synth_03_derived_eq.cp	run	canonical	pass
 next/d_synth_03_derived_eq.cp	run	cpp	pass	
 next/d_synth_03_derived_eq.cp	run	engine	pass	
 next/d_synth_03_derived_eq.cp	run	interp	pass	
-next/k01_escape_global_list.cp	check	next	pass	
-next/k02_escape_global_var.cp	check	next	pass	
-next/k03_escape_mut_param.cp	check	next	pass	
-next/k04_escape_struct_ret.cp	check	next	pass	
-next/k05_escape_tuple_ret.cp	check	next	pass	
-next/k06_loop_var_fresh.cp	check	next	pass	
-next/k07_loop_var_fresh_top.cp	check	next	pass	
+next/k01_escape_global_list.cp	check	next	pass	E0603: a value that borrows `k` would be stored in top-level state, which outlives it; store a `.clone()`
+next/k02_escape_global_var.cp	check	next	pass	E0603: a value that borrows `k` would be stored in top-level state, which outlives it; store a `.clone()`
+next/k03_escape_mut_param.cp	check	next	pass	E0603: a value that borrows `k` would be stored in `out`, which outlives it; store a `.clone()`
+next/k04_escape_struct_ret.cp	check	next	pass	E0603: `mk` would return a value that borrows `k`, which is gone when it returns; return a `.clone()`
+next/k05_escape_tuple_ret.cp	check	next	pass	E0603: `mk` would return a value that borrows `k`, which is gone when it returns; return a `.clone()`
+next/k06_loop_var_fresh.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `fs`, which outlives it; store a `.clone()`
+next/k07_loop_var_fresh_top.cp	check	next	pass	E0603: a value that borrows `c` would be stored in `fs`, which outlives it; store a `.clone()`
 next/k08_counter_pair.cp	check	next	pass	
 next/k08_counter_pair.cp	run	canonical	pass	
 next/k08_counter_pair.cp	run	cpp	pass	
@@ -9843,13 +9843,13 @@ next/k15_rec_closure_ref.cp	run	canonical	pass
 next/k15_rec_closure_ref.cp	run	cpp	pass	
 next/k15_rec_closure_ref.cp	run	engine	pass	
 next/k15_rec_closure_ref.cp	run	interp	pass	
-next/k16_ref_to_walked_list.cp	check	next	wrong-error	wanted E0602 on line 9, got: own: program:8:5: E0602: `xs` is lent to `each` for the whole loop, and the loop body writes it
+next/k16_ref_to_walked_list.cp	check	next	pass	E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
 next/k17_ref_arg_alias.cp	check	next	pass	
 next/k17_ref_arg_alias.cp	run	canonical	pass	
 next/k17_ref_arg_alias.cp	run	cpp	pass	
 next/k17_ref_arg_alias.cp	run	engine	pass	
 next/k17_ref_arg_alias.cp	run	interp	pass	
-next/k18_ref_and_mut_lend.cp	check	next	pass	
+next/k18_ref_and_mut_lend.cp	check	next	pass	E0602: `xs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 next/k19_ref_scalar_stale_read.cp	check	next	pass	
 next/k19_ref_scalar_stale_read.cp	run	canonical	pass	
 next/k19_ref_scalar_stale_read.cp	run	engine	pass	
@@ -9911,8 +9911,8 @@ next/n_assoc_type.cp	run	canonical	pass
 next/n_assoc_type.cp	run	cpp	pass	
 next/n_assoc_type.cp	run	engine	pass	
 next/n_assoc_type.cp	run	interp	pass	
-next/n_assoc_type_bound_unmet.cp	check	next	pass	
-next/n_assoc_type_missing.cp	check	next	pass	
+next/n_assoc_type_bound_unmet.cp	check	next	pass	E0606: `impl Src` chooses a type for `Item` with no `impl Label` (R08.1.1)
+next/n_assoc_type_missing.cp	check	next	pass	E0606: `impl Src` does not say its associated type `Item` (R08.1.9)
 next/n_bits_01_shifts_powers_and_not.cp	check	next	pass	
 next/n_bits_01_shifts_powers_and_not.cp	run	canonical	pass	
 next/n_bits_01_shifts_powers_and_not.cp	run	engine	pass	
@@ -9987,17 +9987,17 @@ next/n_by_on_walk.cp	run	canonical	pass
 next/n_by_on_walk.cp	run	cpp	pass	
 next/n_by_on_walk.cp	run	engine	pass	
 next/n_by_on_walk.cp	run	interp	pass	
-next/n_cascade_01_member_of_an_error.cp	check	next	pass	
-next/n_cascade_02_method_of_an_error.cp	check	next	pass	
-next/n_cascade_03_type_built_from_an_error.cp	check	next	pass	
-next/n_cascade_04_index_by_an_error.cp	check	next	pass	
-next/n_cascade_05_result_of_a_failed_bound.cp	check	next	pass	
+next/n_cascade_01_member_of_an_error.cp	check	next	pass	E0203: `List<Int>` has no member `nosuch`
+next/n_cascade_02_method_of_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_03_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
+next/n_cascade_04_index_by_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
+next/n_cascade_05_result_of_a_failed_bound.cp	check	next	pass	E0606: `Int` does not implement `Seq`
 next/n_cascade_06_index_of_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_07_domain_bound_from_an_error.cp	check	next	wrong-output	printed though lacked ["unknown type"]
-next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	
-next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	
-next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	
-next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	
+next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
+next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: expected 1 arguments, found 2
+next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
+next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	cpp	pass	
@@ -10040,7 +10040,7 @@ next/n_clone_01_clone_is_an_ordinary_trait.cp	check	next	pass
 next/n_clone_01_clone_is_an_ordinary_trait.cp	run	canonical	pass	
 next/n_clone_01_clone_is_an_ordinary_trait.cp	run	engine	pass	
 next/n_clone_01_clone_is_an_ordinary_trait.cp	run	interp	pass	
-next/n_closure_arg_kept_in_mut_param.cp	check	next	pass	
+next/n_closure_arg_kept_in_mut_param.cp	check	next	pass	E0603: a value that borrows `f` would be stored in `out`, which outlives it; store a `.clone()`
 next/n_coerce_01_list_literal_is_its_positions.cp	check	next	pass	
 next/n_coerce_01_list_literal_is_its_positions.cp	run	canonical	pass	
 next/n_coerce_01_list_literal_is_its_positions.cp	run	cpp	pass	
@@ -10062,7 +10062,7 @@ next/n_const_01_value_worked_out_once.cp	run	engine	pass
 next/n_const_01_value_worked_out_once.cp	run	interp	pass	
 next/n_const_02_cycle_is_an_error.cp	check	next	pass	E0209: this constant reads itself while it is worked out, so it has no value
 next/n_const_03_trap_is_a_compile_error.cp	check	next	pass	
-next/n_const_04_step_budget.cp	check	next	pass	
+next/n_const_04_step_budget.cp	check	next	pass	E0211: working out this constant took more than 10000000 steps; compute it at run time with `let`
 next/n_const_05_std_const_read_by_an_instance.cp	check	next	pass	
 next/n_const_05_std_const_read_by_an_instance.cp	run	canonical	pass	
 next/n_const_05_std_const_read_by_an_instance.cp	run	cpp	pass	
@@ -10107,7 +10107,7 @@ next/n_convert_04_enum_of_no_value_traps.cp	check	next	pass
 next/n_convert_04_enum_of_no_value_traps.cp	run	canonical	pass	
 next/n_convert_04_enum_of_no_value_traps.cp	run	engine	pass	
 next/n_convert_04_enum_of_no_value_traps.cp	run	interp	pass	
-next/n_convert_05_no_into_impl_is_a_mismatch.cp	check	next	pass	
+next/n_convert_05_no_into_impl_is_a_mismatch.cp	check	next	pass	E0302: expected `Int`, found `Cell` = help: `Cell` converts to `Int` only by its own impl: write `impl Into<Int> for Cell`
 next/n_count_axis.cp	check	next	pass	
 next/n_count_axis.cp	run	canonical	pass	
 next/n_count_axis.cp	run	cpp	pass	
@@ -10147,7 +10147,7 @@ next/n_cut_window.cp	check	next	pass
 next/n_cut_window.cp	run	canonical	pass	
 next/n_cut_window.cp	run	cpp	pass	
 next/n_cut_window.cp	run	engine	pass	
-next/n_cut_window.cp	run	interp	wrong-trap	trap: R0102: line 9: a position past the domain's end
+next/n_cut_window.cp	run	interp	pass	
 next/n_default_01_names_type_params.cp	check	next	pass	
 next/n_default_01_names_type_params.cp	run	canonical	pass	
 next/n_default_01_names_type_params.cp	run	engine	pass	
@@ -10177,12 +10177,12 @@ next/n_domain_cuts.cp	run	canonical	pass
 next/n_domain_cuts.cp	run	cpp	pass	
 next/n_domain_cuts.cp	run	engine	pass	
 next/n_domain_cuts.cp	run	interp	pass	
-next/n_domain_cuts_closed.cp	check	next	pass	
+next/n_domain_cuts_closed.cp	check	next	pass	E0302: a closed range of `Cut<V>` is no piece of positions: write `j..i` (R04.4.6)
 next/n_domain_cuts_open.cp	check	next	pass	
 next/n_domain_cuts_open.cp	run	canonical	pass	
 next/n_domain_cuts_open.cp	run	engine	pass	
 next/n_domain_cuts_open.cp	run	interp	pass	
-next/n_domain_cuts_open_closed.cp	check	next	pass	
+next/n_domain_cuts_open_closed.cp	check	next	pass	E0302: a closed range of `Cut<V>` is no piece of positions: write `j..i` (R04.4.6)
 next/n_domain_members.cp	check	next	pass	
 next/n_domain_members.cp	run	canonical	pass	
 next/n_domain_members.cp	run	cpp	pass	
@@ -10321,24 +10321,24 @@ next/n_enum_01_values_and_order.cp	run	canonical	pass
 next/n_enum_01_values_and_order.cp	run	cpp	pass	
 next/n_enum_01_values_and_order.cp	run	engine	pass	
 next/n_enum_01_values_and_order.cp	run	interp	pass	
-next/n_enum_02_level_tags_removed.cp	check	next	pass	
+next/n_enum_02_level_tags_removed.cp	check	next	pass	E0503: an enum-level `@tags(...)` was removed; write `@tag(..)` on each variant = help: write `enum Dir = @tag("U") Up | @tag("D") Down`
 next/n_enum_domain.cp	check	next	pass	
 next/n_enum_domain.cp	run	canonical	pass	
 next/n_enum_domain.cp	run	engine	pass	
 next/n_enum_domain.cp	run	interp	pass	
-next/n_eq_01_optional_fn_is_not_eq.cp	check	next	pass	
+next/n_eq_01_optional_fn_is_not_eq.cp	check	next	pass	E0606: `(Int) -> Int` does not implement `Eq`
 next/n_eq_02_none_value_tests_presence.cp	check	next	pass	
 next/n_eq_02_none_value_tests_presence.cp	run	canonical	pass	
 next/n_eq_02_none_value_tests_presence.cp	run	cpp	pass	
 next/n_eq_02_none_value_tests_presence.cp	run	engine	pass	
 next/n_eq_02_none_value_tests_presence.cp	run	interp	pass	
-next/n_eq_03_var_none_is_not_presence.cp	check	next	pass	
+next/n_eq_03_var_none_is_not_presence.cp	check	next	pass	E0606: `(Int) -> Int` does not implement `Eq`
 next/n_f64_01_arith_compare_print.cp	check	next	pass	
 next/n_f64_01_arith_compare_print.cp	run	canonical	pass	
 next/n_f64_01_arith_compare_print.cp	run	cpp	pass	
 next/n_f64_01_arith_compare_print.cp	run	engine	pass	
 next/n_f64_01_arith_compare_print.cp	run	interp	pass	
-next/n_f64_02_inexact_literal_rejected.cp	check	next	pass	
+next/n_f64_02_inexact_literal_rejected.cp	check	next	pass	E0302: `F64` cannot hold 9007199254740993 exactly: write `F64(9007199254740993)`
 next/n_f64_03_precision_and_specs.cp	check	next	pass	
 next/n_f64_03_precision_and_specs.cp	run	canonical	pass	
 next/n_f64_03_precision_and_specs.cp	run	engine	pass	
@@ -10362,8 +10362,8 @@ next/n_fill_nested_01_every_cell.cp	run	canonical	pass
 next/n_fill_nested_01_every_cell.cp	run	cpp	pass	
 next/n_fill_nested_01_every_cell.cp	run	engine	pass	
 next/n_fill_nested_01_every_cell.cp	run	interp	pass	
-next/n_finite_01_any_range_impl_head.cp	check	next	pass	
-next/n_fn_ends_01_nested_fn_needs_a_value.cp	check	next	pass	
+next/n_finite_01_any_range_impl_head.cp	check	next	pass	E0606: `Int` does not implement `Ends`
+next/n_fn_ends_01_nested_fn_needs_a_value.cp	check	next	pass	E0409: this loop can end, and then `inner` ends without a value = help: give `inner` an Int for when the loop ends, after it; `todo` stands for a value not writ
 next/n_fn_ends_02_every_path_gives_a_value.cp	check	next	pass	
 next/n_fn_ends_02_every_path_gives_a_value.cp	run	canonical	pass	
 next/n_fn_ends_02_every_path_gives_a_value.cp	run	cpp	pass	
@@ -10450,7 +10450,7 @@ next/n_gen_01_stored_walked_twice.cp	run	canonical	pass
 next/n_gen_01_stored_walked_twice.cp	run	cpp	pass	
 next/n_gen_01_stored_walked_twice.cp	run	engine	pass	
 next/n_gen_01_stored_walked_twice.cp	run	interp	pass	
-next/n_gen_02_lent_then_mutated.cp	check	next	pass	
+next/n_gen_02_lent_then_mutated.cp	check	next	pass	E0602: `xs` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
 next/n_gen_04_recursive_break.cp	check	next	pass	
 next/n_gen_04_recursive_break.cp	run	canonical	pass	
 next/n_gen_04_recursive_break.cp	run	cpp	pass	
@@ -10471,8 +10471,8 @@ next/n_generator_through_bound.cp	run	canonical	pass
 next/n_generator_through_bound.cp	run	engine	pass	
 next/n_generator_through_bound.cp	run	interp	pass	
 next/n_generic_01_bound_free_member_names_its_bound.cp	check	next	pass	E0606: `T.MIN` needs a bound on `T` that gives `MIN`, and `T` has none (R08.2.2) = help: write `T: Bounded`
-next/n_generic_02_two_bounds_give_one_static_member.cp	check	next	pass	
-next/n_generic_03_two_stated_bounds_fit.cp	check	next	pass	
+next/n_generic_02_two_bounds_give_one_static_member.cp	check	next	pass	E0701: `T.z` is ambiguous: both `P` and `Q` give `T` a `z` = help: name the trait: `P.z()`
+next/n_generic_03_two_stated_bounds_fit.cp	check	next	pass	E0701: `T` has 2 impls of `Cv` that fit here: write the trait's arguments
 next/n_grid_col.cp	check	next	pass	
 next/n_grid_col.cp	run	canonical	pass	
 next/n_grid_col.cp	run	cpp	pass	
@@ -10492,20 +10492,20 @@ next/n_grid_views.cp	run	canonical	pass
 next/n_grid_views.cp	run	cpp	pass	
 next/n_grid_views.cp	run	engine	pass	
 next/n_grid_views.cp	run	interp	pass	
-next/n_growing_type_through_two_fns.cp	check	next	pass	
+next/n_growing_type_through_two_fns.cp	check	next	pass	E0319: `a` calls itself at a type that grows on every call: `a<U>` needs `a<List<U>>`, and so on without end = help: a generic fn is compiled once per type: rec
 next/n_i128_pow_past_int.cp	check	next	pass	
 next/n_i128_pow_past_int.cp	run	canonical	pass	
 next/n_i128_pow_past_int.cp	run	cpp	pass	
 next/n_i128_pow_past_int.cp	run	engine	pass	
 next/n_i128_pow_past_int.cp	run	interp	pass	
-next/n_if_01_none_branch_takes_the_other_type.cp	check	next	wrong-reject	check: program:16:52: E0806: nothing here says what `None` is an optional of; write the type
-next/n_impl_01_inherent_outside_its_module.cp	check	next	pass	
+next/n_if_01_none_branch_takes_the_other_type.cp	check	next	wrong-reject	own: program:6:29: E0608: `xs` is used here after it was moved
+next/n_impl_01_inherent_outside_its_module.cp	check	next	pass	E0501: `List` is declared in another module; its inherent methods live there
 next/n_impl_03_trait_args_pick_the_impl.cp	check	next	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	canonical	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	cpp	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	engine	pass	
 next/n_impl_03_trait_args_pick_the_impl.cp	run	interp	pass	
-next/n_impl_04_impls_overlap_only_at_equal_trait_args.cp	check	next	pass	
+next/n_impl_04_impls_overlap_only_at_equal_trait_args.cp	check	next	pass	E0202: a second impl of `Tag` for one type (R08.1.2)
 next/n_impl_05_fn_item_meets_a_fn_types_impl.cp	check	next	pass	
 next/n_impl_05_fn_item_meets_a_fn_types_impl.cp	run	canonical	pass	
 next/n_impl_05_fn_item_meets_a_fn_types_impl.cp	run	engine	pass	
@@ -10519,7 +10519,7 @@ next/n_impl_06_closure_held_in_a_name_meets_a_fn_types_impl.cp	check	next	pass
 next/n_impl_06_closure_held_in_a_name_meets_a_fn_types_impl.cp	run	canonical	pass	
 next/n_impl_06_closure_held_in_a_name_meets_a_fn_types_impl.cp	run	engine	pass	
 next/n_impl_06_closure_held_in_a_name_meets_a_fn_types_impl.cp	run	interp	pass	
-next/n_impl_06_two_blankets_overlap.cp	check	next	pass	
+next/n_impl_06_two_blankets_overlap.cp	check	next	pass	E0202: a second impl of `Shown` for one type (R08.1.2)
 next/n_impl_07_shaped_header.cp	check	next	pass	
 next/n_impl_07_shaped_header.cp	run	canonical	pass	
 next/n_impl_07_shaped_header.cp	run	engine	pass	
@@ -10538,8 +10538,8 @@ next/n_impl_11_expected_type_picks_the_impl.cp	check	next	pass
 next/n_impl_11_expected_type_picks_the_impl.cp	run	canonical	pass	
 next/n_impl_11_expected_type_picks_the_impl.cp	run	engine	pass	
 next/n_impl_11_expected_type_picks_the_impl.cp	run	interp	pass	
-next/n_impl_12_two_fitting_impls_are_ambiguous.cp	check	next	pass	
-next/n_impl_13_two_bounds_give_one_method.cp	check	next	pass	
+next/n_impl_12_two_fitting_impls_are_ambiguous.cp	check	next	pass	E0701: `Int` has 2 impls of `Cv` that fit here: write the trait's arguments
+next/n_impl_13_two_bounds_give_one_method.cp	check	next	pass	E0701: `x.hi` is ambiguous: both `P` and `Q` give `T` a `hi` = help: name the trait: `P.hi(x)`
 next/n_impl_14_expected_type_picks_a_bound.cp	check	next	pass	
 next/n_impl_14_expected_type_picks_a_bound.cp	run	canonical	pass	
 next/n_impl_14_expected_type_picks_a_bound.cp	run	cpp	pass	
@@ -10555,13 +10555,13 @@ next/n_impl_16_a_bounded_impl_is_chosen_by_its_head.cp	run	canonical	pass
 next/n_impl_16_a_bounded_impl_is_chosen_by_its_head.cp	run	cpp	pass	
 next/n_impl_16_a_bounded_impl_is_chosen_by_its_head.cp	run	engine	pass	
 next/n_impl_16_a_bounded_impl_is_chosen_by_its_head.cp	run	interp	pass	
-next/n_impl_17_an_unmet_bound_on_the_chosen_impl_is_e0606.cp	check	next	pass	
+next/n_impl_17_an_unmet_bound_on_the_chosen_impl_is_e0606.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	check	next	pass	
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	run	canonical	pass	
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	run	cpp	pass	
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	run	engine	pass	
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	run	interp	pass	
-next/n_impl_19_two_blankets_whose_bounds_both_hold_overlap.cp	check	next	pass	
+next/n_impl_19_two_blankets_whose_bounds_both_hold_overlap.cp	check	next	pass	E0202: a second impl of `Shown` for one type (R08.1.2)
 next/n_in_01_membership_through_contains.cp	check	next	pass	
 next/n_in_01_membership_through_contains.cp	run	canonical	pass	
 next/n_in_01_membership_through_contains.cp	run	cpp	pass	
@@ -10582,7 +10582,7 @@ next/n_index_03_list_key_outside_traps.cp	run	canonical	pass
 next/n_index_03_list_key_outside_traps.cp	run	cpp	pass	
 next/n_index_03_list_key_outside_traps.cp	run	engine	pass	
 next/n_index_03_list_key_outside_traps.cp	run	interp	pass	
-next/n_index_wrong_domain.cp	check	next	pass	
+next/n_index_wrong_domain.cp	check	next	pass	E0301: a `Col` indexes a `[Row]` array: index it with a `Row`
 next/n_inherent_impl.cp	check	next	pass	
 next/n_inherent_impl.cp	run	canonical	pass	
 next/n_inherent_impl.cp	run	engine	pass	
@@ -10597,7 +10597,7 @@ next/n_into_01_list_of_a_seq_converts.cp	run	canonical	pass
 next/n_into_01_list_of_a_seq_converts.cp	run	cpp	pass	
 next/n_into_01_list_of_a_seq_converts.cp	run	engine	pass	
 next/n_into_01_list_of_a_seq_converts.cp	run	interp	pass	
-next/n_into_02_new_taking_nothing_with_no_conversion_rejects.cp	check	next	pass	
+next/n_into_02_new_taking_nothing_with_no_conversion_rejects.cp	check	next	pass	E0303: expected 0 arguments, found 1 = help: `Tally`'s `new` takes nothing, and `List<Int>` has no `impl Into<Tally>` to convert it
 next/n_intr_01_word_bit_counts.cp	check	next	pass	
 next/n_intr_01_word_bit_counts.cp	run	canonical	pass	
 next/n_intr_01_word_bit_counts.cp	run	cpp	pass	
@@ -10613,7 +10613,7 @@ next/n_intr_02_word_bodies_agree_with_their_ops.cp	run	canonical	pass
 next/n_intr_02_word_bodies_agree_with_their_ops.cp	run	cpp	pass	
 next/n_intr_02_word_bodies_agree_with_their_ops.cp	run	engine	pass	
 next/n_intr_02_word_bodies_agree_with_their_ops.cp	run	interp	pass	
-next/n_intrinsic_has_its_entry_signature.cp	check	next	pass	
+next/n_intrinsic_has_its_entry_signature.cp	check	next	pass	E0210: `sqrt` is `(Int|F64) -> F64`; `both` must have that signature
 next/n_jagged_params.cp	check	next	pass	
 next/n_jagged_params.cp	run	canonical	pass	
 next/n_jagged_params.cp	run	cpp	pass	
@@ -10628,7 +10628,7 @@ next/n_jagged_params_traps.cp	run	canonical	pass
 next/n_jagged_params_traps.cp	run	cpp	pass	
 next/n_jagged_params_traps.cp	run	engine	pass	
 next/n_jagged_params_traps.cp	run	interp	pass	
-next/n_judge_01_array_past_the_judges_memory.cp	check	next	pass	
+next/n_judge_01_array_past_the_judges_memory.cp	check	next	pass	E0904: `a` takes 762 MB at the input bounds, over the 256 MB limit on generic
 next/n_keep_01_min_max_assign.cp	check	next	pass	
 next/n_keep_01_min_max_assign.cp	run	canonical	pass	
 next/n_keep_01_min_max_assign.cp	run	cpp	pass	
@@ -10693,19 +10693,19 @@ next/n_lends_01_result_lent_until_last_use.cp	run	canonical	pass
 next/n_lends_01_result_lent_until_last_use.cp	run	cpp	pass	
 next/n_lends_01_result_lent_until_last_use.cp	run	engine	pass	
 next/n_lends_01_result_lent_until_last_use.cp	run	interp	pass	
-next/n_lends_02_write_before_last_use.cp	check	next	pass	
+next/n_lends_02_write_before_last_use.cp	check	next	pass	E0602: `b` is written here, but `c` borrows it and is used after; use `c` first or write a `.clone()`
 next/n_lends_03_body_lends_its_place.cp	check	next	pass	
 next/n_lends_03_body_lends_its_place.cp	run	canonical	pass	
 next/n_lends_03_body_lends_its_place.cp	run	cpp	pass	
 next/n_lends_03_body_lends_its_place.cp	run	engine	pass	
 next/n_lends_03_body_lends_its_place.cp	run	interp	pass	
-next/n_lends_04_block_body_must_lend.cp	check	next	pass	
+next/n_lends_04_block_body_must_lend.cp	check	next	pass	E0604: `first` is declared `lends mut`, so every path through it ends in `lend mut place`; a body that leaves without one would lose the caller's write (R05.6.3
 next/n_lends_05_every_path_lends.cp	check	next	pass	
 next/n_lends_05_every_path_lends.cp	run	canonical	pass	
 next/n_lends_05_every_path_lends.cp	run	cpp	pass	
 next/n_lends_05_every_path_lends.cp	run	engine	pass	
 next/n_lends_05_every_path_lends.cp	run	interp	pass	
-next/n_lends_06_generator_yields_no_place.cp	check	next	pass	
+next/n_lends_06_generator_yields_no_place.cp	check	next	pass	E0604: a generator yields owned or read-lent items, not places
 next/n_lends_result_is_lent.cp	check	next	pass	
 next/n_lends_result_is_lent.cp	run	canonical	pass	
 next/n_lends_result_is_lent.cp	run	cpp	pass	
@@ -10777,7 +10777,7 @@ next/n_literal_position_by_bound_order.cp	check	next	pass
 next/n_literal_position_by_bound_order.cp	run	canonical	pass	
 next/n_literal_position_by_bound_order.cp	run	engine	pass	
 next/n_literal_position_by_bound_order.cp	run	interp	pass	
-next/n_literal_position_by_bound_order_bad.cp	check	next	pass	
+next/n_literal_position_by_bound_order_bad.cp	check	next	pass	E0902: `3` is never a position of `V`
 next/n_load_01_a_method_of_an_unspelled_prelude_module.cp	check	next	pass	
 next/n_load_01_a_method_of_an_unspelled_prelude_module.cp	run	canonical	pass	
 next/n_load_01_a_method_of_an_unspelled_prelude_module.cp	run	cpp	pass	
@@ -10801,13 +10801,13 @@ next/n_map_01_map_literals.cp	run	canonical	pass
 next/n_map_01_map_literals.cp	run	cpp	pass	
 next/n_map_01_map_literals.cp	run	engine	pass	
 next/n_map_01_map_literals.cp	run	interp	pass	
-next/n_marker_01_a_second_cuts_struct_is_a_duplicate.cp	check	next	pass	
+next/n_marker_01_a_second_cuts_struct_is_a_duplicate.cp	check	next	pass	E0202: a second declaration marked `@role(cuts)`
 next/n_marker_02_a_library_writes_a_marker.cp	check	next	pass	E0202: a second declaration marked `@operator`
 next/n_marker_03_literals_build_the_marked_structs.cp	check	next	pass	
 next/n_marker_03_literals_build_the_marked_structs.cp	run	canonical	pass	
 next/n_marker_03_literals_build_the_marked_structs.cp	run	engine	pass	
 next/n_marker_03_literals_build_the_marked_structs.cp	run	interp	pass	
-next/n_marker_04_a_second_str_struct_is_a_duplicate.cp	check	next	pass	
+next/n_marker_04_a_second_str_struct_is_a_duplicate.cp	check	next	pass	E0202: a second declaration marked `@role(str)`
 next/n_math_01_float_fns.cp	check	next	pass	
 next/n_math_01_float_fns.cp	run	canonical	pass	
 next/n_math_01_float_fns.cp	run	cpp	pass	
@@ -10831,12 +10831,12 @@ next/n_memo_02_nested_memo_fn_per_block.cp	check	next	pass
 next/n_memo_02_nested_memo_fn_per_block.cp	run	canonical	pass	
 next/n_memo_02_nested_memo_fn_per_block.cp	run	engine	pass	
 next/n_memo_02_nested_memo_fn_per_block.cp	run	interp	pass	
-next/n_memo_03_captured_var_written_while_cached.cp	check	next	pass	
+next/n_memo_03_captured_var_written_while_cached.cp	check	next	pass	E0311: `k` is written while the cache of `@memo` fn `g`, which reads it, lives
 next/n_memo_04_clear_empties_the_cache.cp	check	next	pass	
 next/n_memo_04_clear_empties_the_cache.cp	run	canonical	pass	
 next/n_memo_04_clear_empties_the_cache.cp	run	engine	pass	
 next/n_memo_04_clear_empties_the_cache.cp	run	interp	pass	
-next/n_memo_05_bare_memo_is_an_error.cp	check	next	pass	
+next/n_memo_05_bare_memo_is_an_error.cp	check	next	pass	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
 next/n_memo_06_array_table_per_range_type.cp	check	next	pass	
 next/n_memo_06_array_table_per_range_type.cp	run	canonical	pass	
 next/n_memo_06_array_table_per_range_type.cp	run	cpp	pass	
@@ -10847,7 +10847,7 @@ next/n_memo_07_block_clear_through_the_fn.cp	run	canonical	pass
 next/n_memo_07_block_clear_through_the_fn.cp	run	cpp	pass	
 next/n_memo_07_block_clear_through_the_fn.cp	run	engine	pass	
 next/n_memo_07_block_clear_through_the_fn.cp	run	interp	pass	
-next/n_memo_08_table_without_impl_is_an_error.cp	check	next	pass	
+next/n_memo_08_table_without_impl_is_an_error.cp	check	next	pass	E0327: `@memo_table` struct `Slow` has no impl of `MemoTable`; write `impl MemoTable<K, R> for Slow<K, R>:` holding its `get` and `set`
 next/n_method_01_range_self_takes_an_int.cp	check	next	pass	
 next/n_method_01_range_self_takes_an_int.cp	run	canonical	pass	
 next/n_method_01_range_self_takes_an_int.cp	run	engine	pass	
@@ -10861,7 +10861,7 @@ next/n_named_arg_pack_lends_names.cp	check	next	pass
 next/n_named_arg_pack_lends_names.cp	run	canonical	pass	
 next/n_named_arg_pack_lends_names.cp	run	engine	pass	
 next/n_named_arg_pack_lends_names.cp	run	interp	pass	
-next/n_nested_02_capture_unset_at_call.cp	check	next	pass	
+next/n_nested_02_capture_unset_at_call.cp	check	next	pass	E0205: `h` uses `k`, which is not set yet where `h` is called
 next/n_nested_03_hoisted_call.cp	check	next	pass	
 next/n_nested_03_hoisted_call.cp	run	canonical	pass	
 next/n_nested_03_hoisted_call.cp	run	cpp	pass	
@@ -11008,8 +11008,8 @@ next/n_range_03_domain_value_ends.cp	run	canonical	pass
 next/n_range_03_domain_value_ends.cp	run	cpp	pass	
 next/n_range_03_domain_value_ends.cp	run	engine	pass	
 next/n_range_03_domain_value_ends.cp	run	interp	pass	
-next/n_range_04_bare_dotdot_needs_a_place.cp	check	next	pass	
-next/n_range_05_bare_dotdot_walk.cp	check	next	pass	
+next/n_range_04_bare_dotdot_needs_a_place.cp	check	next	pass	E0302: `..` takes its domain from its place, so it stands only as an index or an argument
+next/n_range_05_bare_dotdot_walk.cp	check	next	pass	E0102: a bare `..` means all of a dimension, so it only goes inside `[...]` = help: name what to walk: `for x in D` or `for i in 0..n`
 next/n_range_eq.cp	check	next	pass	
 next/n_range_eq.cp	run	canonical	pass	
 next/n_range_eq.cp	run	cpp	pass	
@@ -11024,7 +11024,7 @@ next/n_range_literal_cut_end.cp	check	next	pass
 next/n_range_literal_cut_end.cp	run	canonical	pass	
 next/n_range_literal_cut_end.cp	run	engine	pass	
 next/n_range_literal_cut_end.cp	run	interp	pass	
-next/n_range_literal_cut_past.cp	check	next	pass	
+next/n_range_literal_cut_past.cp	check	next	pass	E0902: `6` is never a cut of `C`
 next/n_range_literal_positions.cp	check	next	pass	
 next/n_range_literal_positions.cp	run	canonical	pass	
 next/n_range_literal_positions.cp	run	engine	pass	
@@ -11115,7 +11115,7 @@ next/n_row_02_row_without.cp	run	canonical	pass
 next/n_row_02_row_without.cp	run	cpp	pass	
 next/n_row_02_row_without.cp	run	engine	pass	
 next/n_row_02_row_without.cp	run	interp	pass	
-next/n_row_03_row_without_missing.cp	check	next	pass	
+next/n_row_03_row_without_missing.cp	check	next	pass	E0203: `without` drops a field the row bound lacks (R08.4.4)
 next/n_row_04_without_is_met_by_its_impl.cp	check	next	pass	
 next/n_row_04_without_is_met_by_its_impl.cp	run	canonical	pass	
 next/n_row_04_without_is_met_by_its_impl.cp	run	engine	pass	
@@ -11160,7 +11160,7 @@ next/n_show_02_a_type_shows_by_its_impl.cp	check	next	pass
 next/n_show_02_a_type_shows_by_its_impl.cp	run	canonical	pass	
 next/n_show_02_a_type_shows_by_its_impl.cp	run	engine	pass	
 next/n_show_02_a_type_shows_by_its_impl.cp	run	interp	pass	
-next/n_show_03_bool_is_not_show.cp	check	next	pass	
+next/n_show_03_bool_is_not_show.cp	check	next	pass	E0606: `Bool` does not implement `Show`
 next/n_show_04_structs_show_their_fields.cp	check	next	pass	
 next/n_show_04_structs_show_their_fields.cp	run	canonical	pass	
 next/n_show_04_structs_show_their_fields.cp	run	cpp	pass	
@@ -11170,7 +11170,10 @@ next/n_show_05_an_enum_shows_its_variant_name.cp	check	next	pass
 next/n_show_05_an_enum_shows_its_variant_name.cp	run	canonical	pass	
 next/n_show_05_an_enum_shows_its_variant_name.cp	run	engine	pass	
 next/n_show_05_an_enum_shows_its_variant_name.cp	run	interp	pass	
-next/n_show_06_a_view_shows_its_elements.cp	check	next	wrong-reject	own: program:8:9: E0603: `t` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
+next/n_show_06_a_view_shows_its_elements.cp	check	next	pass	
+next/n_show_06_a_view_shows_its_elements.cp	run	canonical	pass	
+next/n_show_06_a_view_shows_its_elements.cp	run	engine	pass	
+next/n_show_06_a_view_shows_its_elements.cp	run	interp	pass	
 next/n_show_07_print_takes_many_values.cp	check	next	pass	
 next/n_show_07_print_takes_many_values.cp	run	canonical	pass	
 next/n_show_07_print_takes_many_values.cp	run	cpp	pass	
@@ -11210,7 +11213,10 @@ next/n_slice_05_nested_view_keeps_source_keys.cp	run	canonical	pass
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	cpp	pass	
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	engine	pass	
 next/n_slice_05_nested_view_keeps_source_keys.cp	run	interp	pass	
-next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	check	next	timeout	the interpreter passed 10 s
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	check	next	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	canonical	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	engine	pass	
+next/n_slice_06_slicing_in_a_loop_is_constant_time.cp	run	interp	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	check	next	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	run	canonical	pass	
 next/n_slice_07_range_cut_is_a_sub_range.cp	run	cpp	pass	
@@ -11275,7 +11281,7 @@ next/n_targs_01_written.cp	run	canonical	pass
 next/n_targs_01_written.cp	run	cpp	pass	
 next/n_targs_01_written.cp	run	engine	pass	
 next/n_targs_01_written.cp	run	interp	pass	
-next/n_targs_02_field_takes_none.cp	check	next	pass	
+next/n_targs_02_field_takes_none.cp	check	next	pass	E0302: `f` takes no type arguments
 next/n_temp_values_are_kept_whole.cp	check	next	pass	
 next/n_temp_values_are_kept_whole.cp	run	canonical	pass	
 next/n_temp_values_are_kept_whole.cp	run	cpp	pass	
@@ -11311,7 +11317,7 @@ next/n_trait_call_01.cp	run	canonical	pass
 next/n_trait_call_01.cp	run	cpp	pass	
 next/n_trait_call_01.cp	run	engine	pass	
 next/n_trait_call_01.cp	run	interp	pass	
-next/n_trait_call_02_no_impl.cp	check	next	pass	
+next/n_trait_call_02_no_impl.cp	check	next	pass	E0606: `T` has no impl of `A` with a `m`
 next/n_trait_static_fn.cp	check	next	pass	
 next/n_trait_static_fn.cp	run	canonical	pass	
 next/n_trait_static_fn.cp	run	cpp	pass	
@@ -11378,13 +11384,13 @@ next/n_unchecked_wraps.cp	run	canonical	pass
 next/n_unchecked_wraps.cp	run	cpp	pass	
 next/n_unchecked_wraps.cp	run	engine	pass	
 next/n_unchecked_wraps.cp	run	interp	pass	
-next/n_unimpl_01_trait_names_its_code_and_help.cp	check	next	pass	
+next/n_unimpl_01_trait_names_its_code_and_help.cp	check	next	pass	E0311: `Int` does not implement `Dense` = help: a dense table needs finitely many keys, and `Int` has no end
 next/n_use_01_a_module_named_without_names.cp	check	next	pass	
 next/n_use_01_a_module_named_without_names.cp	run	canonical	pass	
 next/n_use_01_a_module_named_without_names.cp	run	cpp	pass	
 next/n_use_01_a_module_named_without_names.cp	run	engine	pass	
 next/n_use_01_a_module_named_without_names.cp	run	interp	pass	
-next/n_use_two_imports_ambiguous.cp	check	next	pass	
+next/n_use_two_imports_ambiguous.cp	check	next	pass	E0701: two `use` lines import `tot`, and neither is more specific = help: keep one `use` of `tot`, or call it by its module
 next/n_variadic_01_positional_and_named.cp	check	next	wrong-reject	check: program:8:9: E0310: no `fn pack` takes `n:` and `s:`
 next/n_variadic_02_mixed_args.cp	check	next	wrong-error	wanted E0303 on line 5, got: check: program:5:9: E0310: no `fn pack` takes `n:`
 next/n_variadic_03_min_max_of_values.cp	check	next	pass	
@@ -11392,7 +11398,7 @@ next/n_variadic_03_min_max_of_values.cp	run	canonical	pass
 next/n_variadic_03_min_max_of_values.cp	run	cpp	pass	
 next/n_variadic_03_min_max_of_values.cp	run	engine	pass	
 next/n_variadic_03_min_max_of_values.cp	run	interp	pass	
-next/n_variadic_04_min_max_need_one_type.cp	check	next	pass	
+next/n_variadic_04_min_max_need_one_type.cp	check	next	pass	E0606: `Tuple1<Str>` does not implement `Alike`
 next/n_variadic_05_generator_is_the_method_fold.cp	check	next	pass	
 next/n_variadic_05_generator_is_the_method_fold.cp	run	canonical	pass	
 next/n_variadic_05_generator_is_the_method_fold.cp	run	cpp	pass	
@@ -11439,24 +11445,24 @@ next/o04_gen_writes_global_body_reads.cp	run	canonical	pass
 next/o04_gen_writes_global_body_reads.cp	run	cpp	pass	
 next/o04_gen_writes_global_body_reads.cp	run	engine	pass	
 next/o04_gen_writes_global_body_reads.cp	run	interp	pass	
-next/o05_gen_body_writes_unrelated_field.cp	check	next	pass	
-next/o06_method_gen_self_field_write.cp	check	next	pass	
+next/o05_gen_body_writes_unrelated_field.cp	check	next	pass	E0405: field `St.b` is fixed (not `var`) and cannot be assigned
+next/o06_method_gen_self_field_write.cp	check	next	pass	E0405: field `St.b` is fixed (not `var`) and cannot be assigned
 next/o07_for_field_write_sibling.cp	check	next	pass	
 next/o07_for_field_write_sibling.cp	run	canonical	pass	
 next/o07_for_field_write_sibling.cp	run	cpp	pass	
 next/o07_for_field_write_sibling.cp	run	engine	pass	
 next/o07_for_field_write_sibling.cp	run	interp	pass	
-next/o08_walk_copy_then_write.cp	check	next	pass	
-next/o09_gen_arg_expr_copy.cp	check	next	pass	
+next/o08_walk_copy_then_write.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
+next/o09_gen_arg_expr_copy.cp	check	next	pass	E0603: `ident` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 next/o10_nested_gen_same_list.cp	check	next	pass	
 next/o10_nested_gen_same_list.cp	run	canonical	pass	
 next/o10_nested_gen_same_list.cp	run	cpp	pass	
 next/o10_nested_gen_same_list.cp	run	engine	pass	
 next/o10_nested_gen_same_list.cp	run	interp	pass	
 next/o11_gen_through_fn_value_writes.cp	check	next	wrong-accept	wanted E0602 on line 11, ran and printed: 6 3
-next/o12_gen_in_gen_body_writes_outer.cp	check	next	wrong-error	wanted E0602 on line 11, got: own: program:10:5: E0602: `xs` is lent to `dbl` for the whole loop, and the loop body writes it
-next/o13_gen_mut_arg.cp	check	next	pass	
-next/o14_gen_local_struct_field_alias.cp	check	next	wrong-error	wanted E0602 on line 9, got: own: program:8:5: E0602: `w` is lent to `each` for the whole loop, and the loop body writes it
+next/o12_gen_in_gen_body_writes_outer.cp	check	next	wrong-error	wanted E0602 on line 11, got: own: program:12:20: E0602: `xs` is lent to the loop this is in; it can't change while the loop walks it
+next/o13_gen_mut_arg.cp	check	next	pass	E0602: `xs` is lent for writing to the loop this is in; it can't be read until that ends
+next/o14_gen_local_struct_field_alias.cp	check	next	pass	E0602: `w` is lent to the loop this is in; it can't change while the loop walks it
 next/o15_gen_closure_ref_write.cp	check	next	pass	
 next/o15_gen_closure_ref_write.cp	run	canonical	pass	
 next/o15_gen_closure_ref_write.cp	run	cpp	pass	
@@ -11471,23 +11477,23 @@ next/o17_lend_field_read_sibling.cp	check	next	pass
 next/o17_lend_field_read_sibling.cp	run	canonical	pass	
 next/o17_lend_field_read_sibling.cp	run	engine	pass	
 next/o17_lend_field_read_sibling.cp	run	interp	pass	
-next/o18_lend_self_append.cp	check	next	pass	
+next/o18_lend_self_append.cp	check	next	pass	E0601: `xs` is lent for writing and also passed in the same call
 next/o20_lend_twice_scalar.cp	check	next	pass	E0601: `x` is lent for writing twice in the same call
-next/o21_lender_assign_reads_same.cp	check	next	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent to `at` for writing while its cell is in use, and this uses it
-next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent twice, once for writing: this writes it while its cell is lent
-next/o23_lender_local_var_direct.cp	check	next	pass	
+next/o21_lender_assign_reads_same.cp	check	next	wrong-error	wanted E0604 on line 13, got: own: program:13:15: E0602: `s` is lent for writing to the cell this is in; it can't be read until that ends
+next/o22_lender_body_writes_lender_self.cp	check	next	wrong-error	wanted E0604 on line 14, got: own: program:14:16: E0601: `s` is lent by the lender this runs in, and this call uses it; one of the two writes it
+next/o23_lender_local_var_direct.cp	check	next	pass	E0405: field `C.hits` is fixed (not `var`) and cannot be assigned
 next/o24_lender_nested_two_structs.cp	check	next	pass	
 next/o24_lender_nested_two_structs.cp	run	canonical	pass	
 next/o24_lender_nested_two_structs.cp	run	cpp	pass	
 next/o24_lender_nested_two_structs.cp	run	engine	pass	
 next/o24_lender_nested_two_structs.cp	run	interp	pass	
-next/o25_lender_global_fn_writes.cp	check	next	pass	
+next/o25_lender_global_fn_writes.cp	check	next	pass	E0405: field `C.n` is fixed (not `var`) and cannot be assigned
 next/o26_mut_global_callee_reads_other.cp	check	next	pass	
 next/o26_mut_global_callee_reads_other.cp	run	canonical	pass	
 next/o26_mut_global_callee_reads_other.cp	run	cpp	pass	
 next/o26_mut_global_callee_reads_other.cp	run	engine	pass	
 next/o26_mut_global_callee_reads_other.cp	run	interp	pass	
-next/o27_mut_global_callee_reads_same.cp	check	next	wrong-error	wanted E0601 on line 6, got: own: program:6:1: E0602: `a` is lent for writing, and the call also reaches it another way
+next/o27_mut_global_callee_reads_same.cp	check	next	wrong-error	wanted E0601 on line 6, got: own: program:6:1: E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 next/o28_value_global_callee_writes_same_scalar.cp	check	next	pass	
 next/o28_value_global_callee_writes_same_scalar.cp	run	canonical	pass	
 next/o28_value_global_callee_writes_same_scalar.cp	run	engine	pass	
@@ -11558,9 +11564,9 @@ next/t02_fnfield.cp	check	next	pass
 next/t02_fnfield.cp	run	canonical	pass	
 next/t02_fnfield.cp	run	engine	pass	
 next/t02_fnfield.cp	run	interp	pass	
-next/t03_list_of_fns.cp	check	next	wrong-reject	own: program:7:1: E0602: `hs` is lent for writing, and the call also reaches it another way
+next/t03_list_of_fns.cp	check	next	wrong-reject	own: program:7:1: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 next/t04_selfcapture.cp	check	next	bad-header	`// expect: E0000` needs the line it points at to end with `// <- here`
-next/t05_recursive_closure.cp	check	next	pass	
+next/t05_recursive_closure.cp	check	next	pass	E0319: `solve` passes itself a closure that holds its own function argument: every call needs a new copy of `solve`, and so on without end = help: a generic fn 
 next/t06_overflow.cp	check	next	pass	
 next/t06_overflow.cp	run	canonical	pass	
 next/t06_overflow.cp	run	cpp	pass	
@@ -11609,7 +11615,7 @@ next/t15_domain_block.cp	run	canonical	pass
 next/t15_domain_block.cp	run	cpp	pass	
 next/t15_domain_block.cp	run	engine	pass	
 next/t15_domain_block.cp	run	interp	pass	
-next/t16_add_to_param.cp	check	next	pass	
+next/t16_add_to_param.cp	check	next	pass	E0603: `add` would return `fs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
 next/t17_generator.cp	check	next	pass	
 next/t17_generator.cp	run	canonical	pass	
 next/t17_generator.cp	run	cpp	pass	
@@ -11626,7 +11632,7 @@ next/t19_recursive_gen.cp	run	cpp	pass
 next/t19_recursive_gen.cp	run	engine	pass	
 next/t19_recursive_gen.cp	run	interp	pass	
 next/t20_walk_and_push.cp	check	next	pass	E0602: `log` is lent to the loop this is in; it can't change while the loop walks it
-next/t21_through_fn_value.cp	check	next	pass	
+next/t21_through_fn_value.cp	check	next	pass	E0602: `log` is lent to the loop this is in; it can't change while the loop walks it
 next/t22_reads_ok.cp	check	next	pass	
 next/t22_reads_ok.cp	run	canonical	pass	
 next/t22_reads_ok.cp	run	cpp	pass	
@@ -11642,12 +11648,15 @@ next/t25_tuples.cp	run	canonical	pass
 next/t25_tuples.cp	run	cpp	pass	
 next/t25_tuples.cp	run	engine	pass	
 next/t25_tuples.cp	run	interp	pass	
-next/t26_capture_escape.cp	check	next	pass	
+next/t26_capture_escape.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `out`, which outlives it; store a `.clone()`
 next/t27_cap_ref.cp	check	next	pass	
 next/t27_cap_ref.cp	run	canonical	pass	
 next/t27_cap_ref.cp	run	engine	pass	
 next/t27_cap_ref.cp	run	interp	pass	
-next/t28_cap_ref2.cp	check	next	wrong-reject	own: program:7:5: E0602: `cnt` is written here while `inc`, which borrows it, is still used
+next/t28_cap_ref2.cp	check	next	pass	
+next/t28_cap_ref2.cp	run	canonical	pass	
+next/t28_cap_ref2.cp	run	engine	pass	
+next/t28_cap_ref2.cp	run	interp	pass	
 next/t29_cap_stale.cp	check	next	pass	
 next/t29_cap_stale.cp	run	canonical	pass	
 next/t29_cap_stale.cp	run	cpp	pass	
@@ -11657,18 +11666,18 @@ ownership/fn-named-assign-after.cp	check	next	pass
 ownership/fn-named-assign-after.cp	run	canonical	pass	
 ownership/fn-named-assign-after.cp	run	engine	pass	
 ownership/fn-named-assign-after.cp	run	interp	pass	
-ownership/fn-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` is stored in `w`, which outlives `a`
+ownership/fn-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `w`, which outlives it; store a `.clone()`
 ownership/fn-named-let.cp	check	next	pass	
 ownership/fn-named-let.cp	run	canonical	pass	
 ownership/fn-named-let.cp	run	cpp	pass	
 ownership/fn-named-let.cp	run	engine	pass	
 ownership/fn-named-let.cp	run	interp	pass	
-ownership/fn-named-out.cp	check	next	pass	E0603: a value that borrows `a` is stored in `ps`, which outlives `a`
+ownership/fn-named-out.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
 ownership/fn-named-push-after.cp	check	next	pass	
 ownership/fn-named-push-after.cp	run	canonical	pass	
 ownership/fn-named-push-after.cp	run	engine	pass	
 ownership/fn-named-push-after.cp	run	interp	pass	
-ownership/fn-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` is stored in `ps`, which outlives `a`
+ownership/fn-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
 ownership/fn-named-var.cp	check	next	pass	
 ownership/fn-named-var.cp	run	canonical	pass	
 ownership/fn-named-var.cp	run	cpp	pass	
@@ -11683,7 +11692,7 @@ ownership/fn-param-let.cp	run	canonical	pass
 ownership/fn-param-let.cp	run	cpp	pass	
 ownership/fn-param-let.cp	run	engine	pass	
 ownership/fn-param-let.cp	run	interp	pass	
-ownership/fn-param-out.cp	check	next	pass	E0603: a value that borrows `a` is stored in `ps`, which outlives `a`
+ownership/fn-param-out.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
 ownership/fn-param-push-after.cp	check	next	pass	
 ownership/fn-param-push-after.cp	run	canonical	pass	
 ownership/fn-param-push-after.cp	run	engine	pass	
@@ -11693,16 +11702,16 @@ ownership/fn-param-var.cp	run	canonical	pass
 ownership/fn-param-var.cp	run	cpp	pass	
 ownership/fn-param-var.cp	run	engine	pass	
 ownership/fn-param-var.cp	run	interp	pass	
-ownership/fn-temp-assign-after.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/fn-temp-let.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/fn-temp-out.cp	check	next	pass	E0603: `ps` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/fn-temp-push-after.cp	check	next	pass	E0603: `ps` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/fn-temp-var.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
+ownership/fn-temp-assign-after.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/fn-temp-let.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/fn-temp-out.cp	check	next	pass	E0603: `ps` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/fn-temp-push-after.cp	check	next	pass	E0603: `ps` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/fn-temp-var.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 ownership/top-named-assign-after.cp	check	next	pass	
 ownership/top-named-assign-after.cp	run	canonical	pass	
 ownership/top-named-assign-after.cp	run	engine	pass	
 ownership/top-named-assign-after.cp	run	interp	pass	
-ownership/top-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` is stored in `w`, which outlives `a`
+ownership/top-named-assign-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `w`, which outlives it; store a `.clone()`
 ownership/top-named-let.cp	check	next	pass	
 ownership/top-named-let.cp	run	canonical	pass	
 ownership/top-named-let.cp	run	cpp	pass	
@@ -11712,15 +11721,15 @@ ownership/top-named-push-after.cp	check	next	pass
 ownership/top-named-push-after.cp	run	canonical	pass	
 ownership/top-named-push-after.cp	run	engine	pass	
 ownership/top-named-push-after.cp	run	interp	pass	
-ownership/top-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` is stored in `ps`, which outlives `a`
+ownership/top-named-push-before.cp	check	next	pass	E0603: a value that borrows `a` would be stored in `ps`, which outlives it; store a `.clone()`
 ownership/top-named-var.cp	check	next	pass	
 ownership/top-named-var.cp	run	canonical	pass	
 ownership/top-named-var.cp	run	engine	pass	
 ownership/top-named-var.cp	run	interp	pass	
-ownership/top-temp-assign-after.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/top-temp-let.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/top-temp-push-after.cp	check	next	pass	E0603: `ps` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
-ownership/top-temp-var.cp	check	next	pass	E0603: `w` keeps a view of a temporary, which dies at the end of its statement; copy it with List(...)
+ownership/top-temp-assign-after.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/top-temp-let.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/top-temp-push-after.cp	check	next	pass	E0603: `ps` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+ownership/top-temp-var.cp	check	next	pass	E0603: `w` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
 std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	check	next	pass	
 std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	run	canonical	pass	
 std-algebra/a-group-with-a-one-sided-identity-breaks-its-laws.cp	run	engine	pass	
@@ -19988,7 +19997,10 @@ traits/Positional/Deque--nth.cp	check	next	pass
 traits/Positional/Deque--nth.cp	run	canonical	pass	
 traits/Positional/Deque--nth.cp	run	engine	pass	
 traits/Positional/Deque--nth.cp	run	interp	pass	
-traits/Positional/Items--nth.cp	check	next	unbuilt	link: slice: `Items.nth` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+traits/Positional/Items--nth.cp	check	next	pass	
+traits/Positional/Items--nth.cp	run	canonical	pass	
+traits/Positional/Items--nth.cp	run	engine	pass	
+traits/Positional/Items--nth.cp	run	interp	pass	
 traits/Positional/List--nth.cp	check	next	pass	
 traits/Positional/List--nth.cp	run	canonical	pass	
 traits/Positional/List--nth.cp	run	cpp	pass	
@@ -20419,7 +20431,10 @@ traits/Seq/Zipped--iter.cp	run	canonical	pass
 traits/Seq/Zipped--iter.cp	run	cpp	pass	
 traits/Seq/Zipped--iter.cp	run	engine	pass	
 traits/Seq/Zipped--iter.cp	run	interp	pass	
-traits/Show/AhoCorasick--show.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/AhoCorasick--show.cp	check	next	pass	
+traits/Show/AhoCorasick--show.cp	run	canonical	pass	
+traits/Show/AhoCorasick--show.cp	run	engine	pass	
+traits/Show/AhoCorasick--show.cp	run	interp	pass	
 traits/Show/Arena--show.cp	check	next	pass	
 traits/Show/Arena--show.cp	run	canonical	pass	
 traits/Show/Arena--show.cp	run	engine	pass	
@@ -20519,7 +20534,10 @@ traits/Show/CostFlow--show.cp	check	next	pass
 traits/Show/CostFlow--show.cp	run	canonical	pass	
 traits/Show/CostFlow--show.cp	run	engine	pass	
 traits/Show/CostFlow--show.cp	run	interp	pass	
-traits/Show/Counter--show.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+traits/Show/Counter--show.cp	check	next	pass	
+traits/Show/Counter--show.cp	run	canonical	pass	
+traits/Show/Counter--show.cp	run	engine	pass	
+traits/Show/Counter--show.cp	run	interp	pass	
 traits/Show/Deque--show.cp	check	next	pass	
 traits/Show/Deque--show.cp	run	canonical	pass	
 traits/Show/Deque--show.cp	run	engine	pass	
@@ -20679,7 +20697,10 @@ traits/Show/IntervalSet--show.cp	run	canonical	pass
 traits/Show/IntervalSet--show.cp	run	cpp	pass	
 traits/Show/IntervalSet--show.cp	run	engine	pass	
 traits/Show/IntervalSet--show.cp	run	interp	pass	
-traits/Show/KmpAutomaton--show.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/KmpAutomaton--show.cp	check	next	pass	
+traits/Show/KmpAutomaton--show.cp	run	canonical	pass	
+traits/Show/KmpAutomaton--show.cp	run	engine	pass	
+traits/Show/KmpAutomaton--show.cp	run	interp	pass	
 traits/Show/LazyEulerTourTree--show.cp	check	next	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	canonical	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	engine	pass	
@@ -20850,7 +20871,10 @@ traits/Show/Palindromes--show.cp	check	next	pass
 traits/Show/Palindromes--show.cp	run	canonical	pass	
 traits/Show/Palindromes--show.cp	run	engine	pass	
 traits/Show/Palindromes--show.cp	run	interp	pass	
-traits/Show/PalindromicTree--show.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/PalindromicTree--show.cp	check	next	pass	
+traits/Show/PalindromicTree--show.cp	run	canonical	pass	
+traits/Show/PalindromicTree--show.cp	run	engine	pass	
+traits/Show/PalindromicTree--show.cp	run	interp	pass	
 traits/Show/Paths--show.cp	check	next	pass	
 traits/Show/Paths--show.cp	run	canonical	pass	
 traits/Show/Paths--show.cp	run	cpp	pass	
@@ -20945,7 +20969,10 @@ traits/Show/Rect--show.cp	run	canonical	pass
 traits/Show/Rect--show.cp	run	cpp	pass	
 traits/Show/Rect--show.cp	run	engine	pass	
 traits/Show/Rect--show.cp	run	interp	pass	
-traits/Show/RelaxedConvolve--show.cp	check	next	wrong-reject	check: program:4:10: E0302: `RelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/RelaxedConvolve--show.cp	check	next	pass	
+traits/Show/RelaxedConvolve--show.cp	run	canonical	pass	
+traits/Show/RelaxedConvolve--show.cp	run	engine	pass	
+traits/Show/RelaxedConvolve--show.cp	run	interp	pass	
 traits/Show/Rev--show.cp	check	next	pass	
 traits/Show/Rev--show.cp	run	canonical	pass	
 traits/Show/Rev--show.cp	run	engine	pass	
@@ -20985,7 +21012,10 @@ traits/Show/SegTree2D--show.cp	check	next	pass
 traits/Show/SegTree2D--show.cp	run	canonical	pass	
 traits/Show/SegTree2D--show.cp	run	engine	pass	
 traits/Show/SegTree2D--show.cp	run	interp	pass	
-traits/Show/SemiRelaxedConvolve--show.cp	check	next	wrong-reject	check: program:4:10: E0302: `SemiRelaxedConvolve`'s parameter 1 is a type, so its argument can't be a constant
+traits/Show/SemiRelaxedConvolve--show.cp	check	next	pass	
+traits/Show/SemiRelaxedConvolve--show.cp	run	canonical	pass	
+traits/Show/SemiRelaxedConvolve--show.cp	run	engine	pass	
+traits/Show/SemiRelaxedConvolve--show.cp	run	interp	pass	
 traits/Show/SeqFold--show.cp	check	next	pass	
 traits/Show/SeqFold--show.cp	run	canonical	pass	
 traits/Show/SeqFold--show.cp	run	engine	pass	
@@ -21065,13 +21095,19 @@ traits/Show/Subset--show.cp	check	next	pass
 traits/Show/Subset--show.cp	run	canonical	pass	
 traits/Show/Subset--show.cp	run	engine	pass	
 traits/Show/Subset--show.cp	run	interp	pass	
-traits/Show/SuffixArray--show.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+traits/Show/SuffixArray--show.cp	check	next	pass	
+traits/Show/SuffixArray--show.cp	run	canonical	pass	
+traits/Show/SuffixArray--show.cp	run	engine	pass	
+traits/Show/SuffixArray--show.cp	run	interp	pass	
 traits/Show/SweepAdd--show.cp	check	next	pass	
 traits/Show/SweepAdd--show.cp	run	canonical	pass	
 traits/Show/SweepAdd--show.cp	run	cpp	pass	
 traits/Show/SweepAdd--show.cp	run	engine	pass	
 traits/Show/SweepAdd--show.cp	run	interp	pass	
-traits/Show/Trie--show.cp	check	next	wrong-reject	link: E9999: no impl provides `count` for this type
+traits/Show/Trie--show.cp	check	next	pass	
+traits/Show/Trie--show.cp	run	canonical	pass	
+traits/Show/Trie--show.cp	run	engine	pass	
+traits/Show/Trie--show.cp	run	interp	pass	
 traits/Show/Tuple1--show.cp	check	next	pass	
 traits/Show/Tuple1--show.cp	run	canonical	pass	
 traits/Show/Tuple1--show.cp	run	engine	pass	
@@ -21313,8 +21349,14 @@ traits/Sub/Vec3--sub.cp	run	canonical	pass
 traits/Sub/Vec3--sub.cp	run	cpp	pass	
 traits/Sub/Vec3--sub.cp	run	engine	pass	
 traits/Sub/Vec3--sub.cp	run	interp	pass	
-traits/Track/Counter--pop.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
-traits/Track/Counter--push.cp	check	next	unbuilt	link: slice: `Counter.new` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's key
+traits/Track/Counter--pop.cp	check	next	pass	
+traits/Track/Counter--pop.cp	run	canonical	pass	
+traits/Track/Counter--pop.cp	run	engine	pass	
+traits/Track/Counter--pop.cp	run	interp	pass	
+traits/Track/Counter--push.cp	check	next	pass	
+traits/Track/Counter--push.cp	run	canonical	pass	
+traits/Track/Counter--push.cp	run	engine	pass	
+traits/Track/Counter--push.cp	run	interp	pass	
 traits/Track/SortedBag--pop.cp	check	next	pass	
 traits/Track/SortedBag--pop.cp	run	canonical	pass	
 traits/Track/SortedBag--pop.cp	run	engine	pass	
@@ -21396,8 +21438,8 @@ traits/Versioned/PersistentArray--get.cp	run	canonical	pass
 traits/Versioned/PersistentArray--get.cp	run	cpp	pass	
 traits/Versioned/PersistentArray--get.cp	run	engine	pass	
 traits/Versioned/PersistentArray--get.cp	run	interp	pass	
-traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	own: std.persistent:555:33: E0601: `self` is lent for writing and also passed in the same call
-traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	own: std.persistent:173:54: E0603: a value that borrows `vals` would be stored in `self`, which outlives it; store a `.clone()`
+traits/Versioned/PersistentLazySegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentLazySegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(1458740171
+traits/Versioned/PersistentSegTree--get.cp	check	next	wrong-reject	link: E9999: Raw IR: VersionWithin.iter: PersistentSegTree.get's param 1, a Struct(StructId(ItemNo(9999238354889621041)), [Struct(StructId(ItemNo(89791343565915
 traits/Zero/MaxSub--zero.cp	check	next	pass	
 traits/Zero/MaxSub--zero.cp	run	canonical	pass	
 traits/Zero/MaxSub--zero.cp	run	cpp	pass	
