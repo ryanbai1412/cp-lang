@@ -84,8 +84,9 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
 - Profile `[profile.wasm] inherits = "release", panic = "abort", opt-level = "z"`, with a
   panic hook that keeps the message in the module's memory (`cpl_panic_ptr/len()`), which the
   worker reads after the trap. The worker knows the message it was handling, and before each
-  tick the module records the job's `{method, uri, version}` (`cpl_busy_ptr/len()`), so a trap
-  in either names the `(method, uri, version)` that panicked.
+  tick the module records the job's `{method, uri, version, id}` (`cpl_busy_ptr/len()`), so a
+  trap in either names the `(method, uri, version)` that panicked, and the worker answers the
+  request `id` it was on (if any) with a JSON-RPC `-32603` error, so the editor never waits on it.
 - After a trap the page always creates a fresh instance and replays open documents.
 - On replay the worker first sends `cpl/skip {textDocument: {uri, version}}` for the pair that panicked; the
   server answers that pair's jobs with an internal-error diagnostic instead of running them.

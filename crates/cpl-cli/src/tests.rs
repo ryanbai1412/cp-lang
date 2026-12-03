@@ -328,3 +328,21 @@ fn doc_needs_json_and_takes_std_or_files() {
     assert!(args(&["doc", "--format", "json"]).std);
     assert!(!args(&["doc", "--json", "a.cp"]).std);
 }
+
+/// A compiler panic while answering a request still answers it, with an internal error, so the
+/// editor never waits on it; the document version it was on is skipped (audit B3).
+#[test]
+fn a_request_the_compiler_panics_on_gets_an_internal_error() {
+    let mut server = cpl_lsp::Server::new(cpl_api::Workspace::closed());
+    let id = cpl_json::Value::Int(7.into());
+    let replies = crate::lsp::guarded(&mut server, |_| panic!("bug"), None, Some(id.clone()));
+    let [reply] = &replies[..] else {
+        panic!("{replies:?}")
+    };
+    assert_eq!(reply.get("id"), Some(&id));
+    assert_eq!(
+        reply.at(&["error", "code"]).as_i64(),
+        Some(-32603),
+        "{reply:?}"
+    );
+}

@@ -27,13 +27,15 @@ enum Job {
     Apply,
     /// Publishes one open document's diagnostics at the revision the last `Apply` made.
     Diagnose(String),
-    /// Answers request `id`'s `cpl/run` of a document at the version it was asked at.
-    /// Answers request `id` from the syntax of a document at the revision before it.
+    /// Answers request `id` from the syntax of a document at the revision before it, if the
+    /// document is still at `version`, the one the request's positions were read against.
     Answer {
         id: Value,
         uri: String,
+        version: i32,
         ask: structure::Ask,
     },
+    /// Answers request `id`'s `cpl/run` of a document at the version it was asked at.
     Run {
         id: Value,
         uri: String,
@@ -43,11 +45,13 @@ enum Job {
 }
 
 /// A job's method and the document version it is for (`Server::next`).
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub struct Work<'a> {
     pub method: &'static str,
     pub uri: &'a str,
     pub version: i32,
+    /// The request the work answers, which a panic must still answer.
+    pub id: Option<&'a Value>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -155,8 +159,14 @@ impl Server {
                 match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
                     Some((uri, d)) => match structure::Ask::of(m, params, d, self.enc) {
                         Some(ask) => {
-                            let uri = uri.to_string();
-                            self.queue.push_back(Job::Answer { id, uri, ask });
+                            let (uri, version) = (uri.to_string(), d.version);
+                            let job = Job::Answer {
+                                id,
+                                uri,
+                                version,
+                                ask,
+                            };
+                            self.queue.push_back(job);
                             return None;
                         }
                         None => Err((INVALID_PARAMS, "the range is outside the document")),
@@ -330,10 +340,18 @@ impl Server {
                 self.queue.extend(open);
                 Vec::new()
             }
-            Some(Job::Answer { id, uri, ask }) => {
+            Some(Job::Answer {
+                id,
+                uri,
+                version,
+                ask,
+            }) => {
                 let snapshot = self.ws.snapshot();
                 let answer = match self.docs.get(&uri) {
                     None => Err((INVALID_PARAMS, "the document is not open")),
+                    Some(d) if d.version != version => {
+                        Err((CONTENT_MODIFIED, "the document changed since the request"))
+                    }
                     Some(d) => Ok(match snapshot.file(&d.file) {
                         Some(file) => {
                             let at = structure::At {
@@ -419,17 +437,18 @@ impl Server {
     /// The document version the next `tick` works on, for a host that must name it if the
     /// compiler panics (`cpl/skip`, web.md 4); none for work on no one document.
     pub fn next(&self) -> Option<Work<'_>> {
-        let (method, uri) = match self.queue.front()? {
+        let (method, uri, id) = match self.queue.front()? {
             Job::Apply => return None,
-            Job::Diagnose(uri) => ("textDocument/publishDiagnostics", uri),
-            Job::Run { uri, .. } => ("cpl/run", uri),
-            Job::Answer { uri, ask, .. } => (ask.method(), uri),
+            Job::Diagnose(uri) => ("textDocument/publishDiagnostics", uri, None),
+            Job::Run { uri, id, .. } => ("cpl/run", uri, Some(id)),
+            Job::Answer { uri, ask, id, .. } => (ask.method(), uri, Some(id)),
         };
         let version = self.docs.get(uri)?.version;
         Some(Work {
             method,
             uri,
             version,
+            id,
         })
     }
 

@@ -29,7 +29,7 @@ export class CplError extends Error {
 const about = (message, versions) => {
   const doc = message.params?.textDocument;
   if (typeof doc?.uri !== "string") return null;
-  return { method: message.method, uri: doc.uri, version: doc.version ?? versions.get(doc.uri) ?? null };
+  return { method: message.method, uri: doc.uri, version: doc.version ?? versions.get(doc.uri) ?? null, id: message.id ?? null };
 };
 
 const WASM = new URL("./cpl.wasm", import.meta.url);

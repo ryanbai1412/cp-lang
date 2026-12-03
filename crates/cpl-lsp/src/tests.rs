@@ -288,6 +288,7 @@ fn next_names_the_document_version_the_next_tick_works_on() {
         method: "textDocument/publishDiagnostics",
         uri: "untitled:a",
         version: 1,
+        id: None,
     };
     assert_eq!(s.next(), Some(work));
 }
@@ -386,6 +387,29 @@ fn actions(s: &mut Server, id: i64, line: u32, only: &str) -> Value {
         .find(|m| m.at(&["id"]).as_i64() == Some(id))
         .unwrap();
     reply.at(&["result"]).clone()
+}
+
+/// A request's range is read against the text it was sent on; an edit before it is answered
+/// makes the answer `ContentModified`, never edits at offsets into the newer text (audit B4).
+#[test]
+fn an_edit_before_a_queued_request_is_answered_makes_it_content_modified() {
+    let mut s = started();
+    open(&mut s, "let count = 1\nprint(cuont)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:a"},"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":99}},"context":{"diagnostics":[]}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let start = r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#;
+    change(&mut s, 2, start, "\\n\\n");
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(9))
+        .unwrap();
+    assert_eq!(
+        reply.at(&["error", "code"]).as_i64(),
+        Some(-32801),
+        "{reply:?}"
+    );
 }
 
 #[test]

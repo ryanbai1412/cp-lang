@@ -3,11 +3,12 @@
 
 export type LspMessage = Record<string, unknown>;
 
-/** The document version a panic was working on. */
+/** The document version a panic was working on, and the request it was answering, if any. */
 export interface Failed {
   method: string;
   uri: string;
   version: number | null;
+  id: number | string | null;
 }
 
 export declare class CplError extends Error {

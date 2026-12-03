@@ -42,7 +42,8 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
         let replies = match event {
             Some(Event::Message(msg)) => {
                 stop_runs(&msg, &runs);
-                let replies = guarded(&mut server, |s| s.handle(&msg), skip_for(&msg));
+                let asked = msg.get("method").and(msg.get("id")).cloned();
+                let replies = guarded(&mut server, |s| s.handle(&msg), skip_for(&msg), asked);
                 if let Err(e) = write(out, &replies) {
                     return e;
                 }
@@ -77,8 +78,10 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
                     Vec::new()
                 }
                 None => {
-                    let skip = server.next().map(|w| skip(w.uri, w.version));
-                    guarded(&mut server, Server::tick, skip)
+                    let work = server.next();
+                    let skip = work.as_ref().map(|w| skip(w.uri, w.version));
+                    let asked = work.and_then(|w| w.id.cloned());
+                    guarded(&mut server, Server::tick, skip, asked)
                 }
             },
         };
@@ -88,22 +91,25 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
     }
 }
 
-/// `f` on the server; if the compiler panics, the server is told to skip the document version
-/// it was on (`cpl/skip`, as the wasm host does), so the same version does not panic again.
-fn guarded(
+/// `f` on the server; if the compiler panics, request `asked` (if `f` was answering one) gets an
+/// internal error, so the editor never waits on it, and the server is told to skip the document
+/// version it was on (`cpl/skip`, as the wasm host does), so the same version does not panic again.
+pub(crate) fn guarded(
     server: &mut Server,
     f: impl FnOnce(&mut Server) -> Vec<Value>,
     skip: Option<Value>,
+    asked: Option<Value>,
 ) -> Vec<Value> {
-    match catch_unwind(AssertUnwindSafe(|| f(server))) {
-        Ok(replies) => replies,
-        Err(_) => match skip {
-            Some(skip) => {
-                catch_unwind(AssertUnwindSafe(|| server.handle(&skip))).unwrap_or_default()
-            }
-            None => Vec::new(),
-        },
+    if let Ok(replies) = catch_unwind(AssertUnwindSafe(|| f(server))) {
+        return replies;
     }
+    let failed =
+        asked.map(|id| error(id, INTERNAL_ERROR, "the compiler hit a bug on this request"));
+    let skipped = skip.map(|skip| catch_unwind(AssertUnwindSafe(|| server.handle(&skip))));
+    failed
+        .into_iter()
+        .chain(skipped.into_iter().flat_map(Result::unwrap_or_default))
+        .collect()
 }
 
 fn skip(uri: &str, version: i32) -> Value {

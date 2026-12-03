@@ -10,8 +10,8 @@
 //! The module owns every buffer; a pointer is good until the next call. Built with
 //! `panic = "abort"`, a compiler bug ends the call as a trap; its message is kept for
 //! `cpl_panic_ptr()`/`cpl_panic_len()`, what the trapped tick was working on (JSON
-//! `{method, uri, version}` or `null`) for `cpl_busy_ptr()`/`cpl_busy_len()`, and the host makes
-//! a new instance (web.md 4).
+//! `{method, uri, version, id}` or `null`) for `cpl_busy_ptr()`/`cpl_busy_len()`, and the host
+//! answers request `id` with an internal error and makes a new instance (web.md 4).
 use cpl_lsp::{messages, Server};
 use std::cell::RefCell;
 

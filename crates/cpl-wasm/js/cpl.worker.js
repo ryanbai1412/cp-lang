@@ -21,6 +21,9 @@ async function pump() {
   } catch (e) {
     lang = null;
     inbox.length = 0;
+    // The request the compiler trapped on still gets an answer, so the editor never waits on it.
+    const id = e.failed?.id;
+    if (id !== undefined && id !== null) post([{ jsonrpc: "2.0", id, error: { code: -32603, message: "the compiler hit a bug on this request" } }]);
     self.postMessage({ panic: e.message, kind: e.kind ?? "panic", failed: e.failed ?? null });
     return;
   }
