@@ -12,7 +12,7 @@
 // original: corpus/submissions/4843416.cpp
 // Bounds: fishes: 1..=5e5; kinds: 1..=fishes; m: 2..=30000; fish.len: 1..=1e9; fish.kind: 1..=kinds
 let (fishes, kinds, m): (1..=5e5, 1..=fishes, 2..=30000) = read()
-type Z = Mod<m>
+type Z = Mod(m)
 domain Kind = 1..=kinds
 let fish: [fishes](len: 1..=1e9, kind: Kind) = read()
 
