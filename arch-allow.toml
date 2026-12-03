@@ -356,7 +356,7 @@
 "crates/cpl-items/src/decls/names.rs" = 3
 "crates/cpl-items/src/decls/structs.rs" = 2
 "crates/cpl-items/src/decls/trait_impl.rs" = 7
-"crates/cpl-items/src/decls/tyconv.rs" = 19
+"crates/cpl-items/src/decls/tyconv.rs" = 18
 "crates/cpl-items/src/decls/value_params.rs" = 3
 "crates/cpl-items/src/fields.rs" = 1
 "crates/cpl-items/src/modules.rs" = 2

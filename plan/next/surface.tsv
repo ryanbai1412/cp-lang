@@ -637,7 +637,6 @@ crates/cpl-items/src/decls/read.rs	use super::collect::prepare_read
 crates/cpl-items/src/decls/shapes.rs	struct Shape
 crates/cpl-items/src/decls/tyconv.rs	fn alias_type
 crates/cpl-items/src/decls/tyconv.rs	fn body_type
-crates/cpl-items/src/decls/tyconv.rs	fn literal_int
 crates/cpl-items/src/decls/tyconv.rs	fn prim_type
 crates/cpl-items/src/decls/tyconv.rs	fn range_type
 crates/cpl-items/src/decls/tyconv.rs	fn static_axis
@@ -645,7 +644,9 @@ crates/cpl-items/src/decls/tyconv.rs	fn struct_args
 crates/cpl-items/src/decls/tyconv.rs	fn takes_values
 crates/cpl-items/src/decls/tyconv.rs	fn targ_kinds
 crates/cpl-items/src/decls/tyconv.rs	struct Doms
+crates/cpl-items/src/decls/tyconv.rs	use konst::literal_int
 crates/cpl-items/src/decls/tyconv.rs	use scope::{BodyScope, TypeName, TypeNames}
+crates/cpl-items/src/decls/tyconv/konst.rs	fn literal_int
 crates/cpl-items/src/decls/tyconv/scope.rs	enum TypeName
 crates/cpl-items/src/decls/tyconv/scope.rs	struct BodyScope
 crates/cpl-items/src/decls/tyconv/scope.rs	type TypeNames

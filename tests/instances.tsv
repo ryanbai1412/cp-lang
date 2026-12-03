@@ -251,6 +251,7 @@ core-02/plain-element-copies.cp	44	3	44
 core-02/question-extent-let-stays-optional.cp	29	2	29
 core-02/question-extent.cp	27	1	27
 core-02/range-alias-ends-are-its-min-and-max.cp	50	5	50
+core-02/range-end-constant-names-a-constant.cp	29	2	29
 core-02/range-storage-type.cp	27	1	27
 core-02/range-type-arguments-index-a-2d-segtree.cp	55	2	55
 core-02/ranged-param-after-a-param-named-self-traps.cp	48	1	48

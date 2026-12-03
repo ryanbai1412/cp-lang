@@ -1376,6 +1376,10 @@ core-02/range-alias-ends-are-its-min-and-max.cp	run	cpp	pass
 core-02/range-alias-ends-are-its-min-and-max.cp	run	engine	pass	
 core-02/range-alias-ends-are-its-min-and-max.cp	run	interp	pass	
 core-02/range-alias-has-its-ranges-ends.cp	check	next	wrong-reject	check: program:5:21: E0701: `-10..=10` has `count` from `Domain` and from `Positions`: say which, as `Domain.count` (R08.1.4)
+core-02/range-end-constant-names-a-constant.cp	check	next	pass	
+core-02/range-end-constant-names-a-constant.cp	run	canonical	pass	
+core-02/range-end-constant-names-a-constant.cp	run	engine	pass	
+core-02/range-end-constant-names-a-constant.cp	run	interp	pass	
 core-02/range-storage-type.cp	check	next	pass	
 core-02/range-storage-type.cp	run	canonical	pass	
 core-02/range-storage-type.cp	run	cpp	pass	

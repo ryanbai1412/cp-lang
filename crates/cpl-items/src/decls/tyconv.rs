@@ -16,8 +16,12 @@ use cpl_ty::ty::{ConstArg, End};
 
 /// A body's axis and range types the checker gave, by item-relative span.
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
+mod konst;
 mod scope;
 mod tables;
+
+pub(super) use konst::const_int;
+pub use konst::literal_int;
 pub(super) use scope::see_aliases;
 pub use scope::{BodyScope, TypeName, TypeNames};
 
@@ -928,25 +932,6 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
         });
     }
     Some(at)
-}
-
-/// The integer a constant expression is: literals, `+ - *`, and a `const` written as one
-/// (`0..=CAP` with `const CAP = 2_000_000_000`).
-pub(super) fn const_int(cx: &TyCx, e: &Expr) -> Option<i64> {
-    let konst = |n: Sym| match (cx.names)(n) {
-        Some(Named::Const(c)) => Some((c, const_value(&cx.env.konst(c).init, &|_| None)?)),
-        _ => None,
-    };
-    const_value(e, &|t: &SyntaxToken| {
-        let (c, k) = konst(cx.syms.get(t.text())?)?;
-        scope::see_value(cx, t, scope::TypeName::Const(c));
-        Some(k)
-    })
-}
-
-/// The integer a constant expression of literals is.
-pub fn literal_int(e: &Expr) -> Option<i64> {
-    const_value(e, &|_| None)
 }
 
 /// The integer `e` is, with each name's value from `name`.
