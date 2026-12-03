@@ -253,6 +253,10 @@ fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
         ["doc", "examples", "items", "links", "name", "path", "prose", "start"]
     );
     assert_eq!(text(seq, "path"), "std/seq.cp");
+    for m in ms {
+        let prose = text(m, "prose");
+        assert!(!prose.contains("example:"), "{}: {prose}", text(m, "name"));
+    }
     let item = list(seq, "items")
         .iter()
         .find(|i| text(i, "name") == "bsearch")

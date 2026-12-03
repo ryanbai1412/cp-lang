@@ -18,7 +18,7 @@ pub struct DocModule {
     pub path: String,
     /// Its `//!` block.
     pub doc: String,
-    /// The block less its `start:` line.
+    /// The block less its `start:` and `example:` lines.
     pub prose: String,
     /// The names the block's `start:` line says to read first.
     pub start: Vec<String>,
@@ -118,8 +118,9 @@ pub(crate) fn module<'a>(
     let items: Vec<DocItem> =
         (items.filter_map(|(base, i)| item(text, base, i, &prelude))).collect();
     let doc = module_doc(text);
-    let (prose, start) = outline(&doc);
-    let examples = DocText::parse(&doc).examples;
+    let parsed = DocText::parse(&doc);
+    let (prose, start) = outline(&parsed.prose);
+    let examples = parsed.examples;
     DocModule {
         name: name.to_string(),
         path: path.to_string(),
@@ -155,8 +156,9 @@ const BUILTIN: &str = include_str!("builtin.doc");
 /// The names in every program's scope that no module declares: core's primitive types.
 pub(crate) fn builtin() -> DocModule {
     let doc = module_doc(BUILTIN);
-    let (prose, start) = outline(&doc);
-    let examples = DocText::parse(&doc).examples;
+    let parsed = DocText::parse(&doc);
+    let (prose, start) = outline(&parsed.prose);
+    let examples = parsed.examples;
     let items = (cpl_ty::prim::Prim::ALL.into_iter())
         .map(|p| {
             let signature = format!("type {}", p.name());
