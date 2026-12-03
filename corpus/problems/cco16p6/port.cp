@@ -38,8 +38,7 @@ var base = n
 var top = n  // the highest bucket below `rich` that may be non-empty
 for (i, v) in votes.items:
     let need = v - 1
-    let cut =
-        if need == 0: base - 1
+    let cut = if need == 0: base - 1
         else: st.right_while(Bucket(base - 1).l, t => t.count < need).ord
     let bought = st.fold(Bucket(base - 1)..=Bucket(cut))
     let extra = bought.count - need

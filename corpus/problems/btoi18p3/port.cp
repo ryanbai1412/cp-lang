@@ -104,8 +104,7 @@ fn in_box() -> Cell:
     while let d = beside(c).find(d => height(d) > height(c)): c = d
     c
 
-let found: Cell =
-    if m == 1 and k == 1: (on_line(), 0, 0)
+let found: Cell = if m == 1 and k == 1: (on_line(), 0, 0)
     elif q >= 100_000: in_box()
     else:
         let (x, y) = on_sheet(0, 0, n - 1, m - 1, None)!

@@ -82,8 +82,7 @@ fn alone(t: T) -> Bool =
         (lo: lo[tops[Int(t)]], hi: hi[tops[Int(t)]]),
     )
 
-let answer: ?[Wire]Bool =
-    if T.count % 2 == 0 or T.count == 1:
+let answer: ?[Wire]Bool = if T.count % 2 == 0 or T.count == 1:
         spread(t => Int(t) % 2 == 1)
     elif T.count == 3:
         T.first_some(b => spread(t => T.wrap(t.ord - b.ord).ord % 2 == 0))

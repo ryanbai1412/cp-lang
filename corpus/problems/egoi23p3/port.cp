@@ -46,7 +46,6 @@ fn row_probe(r: Int) -> Str = "v".repeat(r) + ">".repeat(w)
 let fallback = ">vv<^v" + ">".repeat(w) + "^v" + "<".repeat(w) + "^^" + ">".repeat(w)
 
 let swept = ask([(r, c) for r in Row, c in Col if (r, c) != start], snake)
-let found =
-    if swept.len == 1: swept
+let found = if swept.len == 1: swept
     else: ask(swept, (0..h).map(row_probe).find(m => tells_apart(swept, m)) ?? fallback)
 print("!", found[0].0, found[0].1)

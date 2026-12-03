@@ -17,8 +17,7 @@ for me in G if me != G.first!:
     let ranking: [me.ord]G = read()
     var liked: [G]Bool = false
     for g in ranking[0..(me.ord + 1) / 2]: liked[g] = true
-    let at =
-        if liked[line.first!]: 0
+    let at = if liked[line.first!]: 0
         elif liked[line.last!]: line.len
         else: (0..line.len - 1).find(j => liked[line[j]] and liked[line[j + 1]])! + 1
     line.insert(at, me)

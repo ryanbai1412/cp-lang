@@ -33,8 +33,7 @@ for r in 0..=slack + shines:
     if r >= slack: level.push(lv[r - slack, 0])
     for s in (0..=shines).rev:
         for k in (0..n).rev:
-            let miss =
-                if k > 0: lv[s, k - 1]
+            let miss = if k > 0: lv[s, k - 1]
                 elif s > 0: max(lv[s - 1, n - 1], lv[s, 0])
                 else: 1.0
             lv[s, k] = p * lv[max(s - 1, 0), k] + (1.0 - p) * miss
