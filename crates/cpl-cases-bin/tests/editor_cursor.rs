@@ -65,7 +65,7 @@ struct Got {
 }
 
 fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
-    let (text, cursors) = cursors(src);
+    let (text, cursors) = cursors(&code(src));
     let mut ws = Workspace::closed();
     let file = FileId::new("golden.cp");
     ws.apply(vec![Change::SetText {
@@ -149,13 +149,19 @@ fn expectations(src: &str) -> BTreeMap<String, String> {
         .collect()
 }
 
-/// `src` with its answer lines rewritten from `got`, after the code.
-fn blessed(src: &str, got: &Got) -> String {
+/// `src` without its answer lines: what the answers are of, so rewriting them moves no offset.
+fn code(src: &str) -> String {
     let kept = src
         .lines()
         .filter(|l| !key_of(l).is_some_and(|(k, _)| answer_key(k)));
     let mut out = kept.collect::<Vec<_>>().join("\n").trim_end().to_string();
     out.push('\n');
+    out
+}
+
+/// `src` with its answer lines rewritten from `got`, after the code.
+fn blessed(src: &str, got: &Got) -> String {
+    let mut out = code(src);
     for (key, value) in &got.lines {
         out.push_str(&format!("// {key}: {value}\n"));
     }
