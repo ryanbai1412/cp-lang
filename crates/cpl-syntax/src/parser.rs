@@ -281,9 +281,14 @@ impl<'t> Parser<'t> {
     /// belongs to an enclosing construct, else an `Error` node holding it.
     /// One diagnostic either way.
     fn recover(&mut self, code: Code, wanted: &str) {
+        self.recover_as(NodeKind::Missing, code, wanted);
+    }
+
+    /// As `recover`, with `missing` the node when nothing is written.
+    fn recover_as(&mut self, missing: NodeKind, code: Code, wanted: &str) {
         self.error_here(code, wanted);
         if CLOSERS.contains(&self.peek()) || self.peek().starts_statement() {
-            self.start(NodeKind::Missing);
+            self.start(missing);
         } else {
             self.start(NodeKind::Error);
             self.bump();

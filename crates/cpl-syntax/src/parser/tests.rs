@@ -61,7 +61,7 @@ fn a_broken_operand_keeps_the_rest_of_the_expression() {
     assert_eq!(errors, 1, "{tree}");
     assert_eq!(
         tree,
-        "BinExpr(CallExpr(NameRef(f) ArgList(( Arg(BinExpr(NameRef(a) + Missing())) , Arg(NameRef(b)) ))) * Literal(2))"
+        "BinExpr(CallExpr(NameRef(f) ArgList(( Arg(BinExpr(NameRef(a) + MissingExpr())) , Arg(NameRef(b)) ))) * Literal(2))"
     );
     // A token that cannot start an operand is skipped into an `Error` node.
     let (tree, errors) = expr("[1, ., 3]");
@@ -214,7 +214,7 @@ fn a_broken_statement_keeps_its_block_and_neighbours() {
     assert_eq!(errors, 2, "{got:#?}");
     assert_eq!(got.len(), 3, "{got:#?}");
     assert!(
-        got[1].contains("BinExpr(NameRef(a) + Missing())"),
+        got[1].contains("BinExpr(NameRef(a) + MissingExpr())"),
         "{}",
         got[1]
     );
@@ -229,7 +229,7 @@ fn a_broken_statement_keeps_its_block_and_neighbours() {
         got[1]
     );
     assert!(
-        got[1].contains("AssignStmt(NameRef(z) = Missing())"),
+        got[1].contains("AssignStmt(NameRef(z) = MissingExpr())"),
         "{}",
         got[1]
     );

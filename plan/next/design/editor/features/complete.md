@@ -75,11 +75,17 @@ ends before the name and its innermost scope holds the cursor; the latest binder
 shadows the others. Top-level values are seen after their binder. A bare name that names
 nothing also offers the fns and consts of the module's view (its own, imported and prelude
 names), which the checker records in `Wanted::Value { offered }`; a local hides a fn of its
-name. Open, each closed before completion leaves draft:
+name. Where a value is missing (`let a = |`, `a + |`), the parser leaves a `MissingExpr` node
+and the checker records the same hole there. With nothing typed every name fits, so a name
+declared in this file ranks before a library's; members still rank by kind. A `let` binder is seen after its statement, so
+`let x = x|` offers an outer `x`, not itself. Open, each closed before completion leaves
+draft:
 - Types, structs, enum variants and domains in a name being typed: they need resolution
-  variants of their own (resolution.md §6). A cursor with no name token yet (after `(` or
-  `= `); a bare name that resolves (`tot|` once `total` exists) offers only the scopes'
-  names; `let x = x|` offers `x`.
+  variants of their own (resolution.md §6). A bare name that resolves (`tot|` once `total`
+  exists) offers only the scopes' names.
+- A cursor where the syntax is whole but a value may go: an empty argument list `g(|)`, after
+  a trailing comma `[a, |]`. They need the cursor's syntax context and the module's names
+  once per file rather than per hole.
 - A name that follows a `.` is told from a bare one by the text before it; it should be the
   syntax node's kind, with the golden cursor cases (testing.md).
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's

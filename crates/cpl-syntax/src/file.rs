@@ -29,6 +29,9 @@ pub enum NodeKind {
     Interp,
     /// `_` where a value goes: an end of `_..=_`.
     HoleExpr,
+    /// An expression not written where one goes, as in `g(` or `let a =`: zero width,
+    /// already reported. The editor completes there.
+    MissingExpr,
     /// A name used as a value: `x`, `self`.
     NameRef,
     /// `(e)`.
@@ -269,6 +272,7 @@ pub(crate) const WORDS: [(NodeKind, &str); NodeKind::Members as usize + 1] = [
     (NodeKind::Literal, "a literal"),
     (NodeKind::Interp, "a `{x}` in a string"),
     (NodeKind::HoleExpr, "a `_` value"),
+    (NodeKind::MissingExpr, "a missing expression"),
     (NodeKind::NameRef, "a name"),
     (NodeKind::ParenExpr, "an expression in parentheses"),
     (NodeKind::TupleExpr, "a tuple"),

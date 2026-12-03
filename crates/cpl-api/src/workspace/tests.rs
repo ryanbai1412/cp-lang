@@ -425,6 +425,31 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
 }
 
 #[test]
+fn completion_offers_names_where_none_is_typed_yet() {
+    let head = "fn tzz(n: Int) -> Int:\n    n\nfn f(count: Int) -> Int:\n    let total = 1\n";
+    let mut failed = Vec::new();
+    for (tail, cursor) in [
+        ("    let a = \n    total\n", "= "),
+        ("    let a = total + \n    total\n", "+ "),
+        ("    let a = -\n    total\n", "-"),
+    ] {
+        let src = format!("{head}{tail}");
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, &src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let at = (src.rfind(cursor).unwrap() + cursor.len()) as u32;
+        let got = api.complete(at).unwrap();
+        let labels: Vec<_> = got.items.iter().map(|c| c.label.as_str()).collect();
+        let fits = labels.get(..2) == Some(&["total", "count"][..]) && labels.contains(&"tzz");
+        if !fits {
+            failed.push(format!("{tail:?}: {:?}", labels.get(..5)));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}
+
+#[test]
 fn completion_cuts_at_its_cap() {
     let names: Vec<_> = (0..crate::MAX_ITEMS + 5)
         .map(|i| format!("m{i:03}"))
@@ -433,6 +458,7 @@ fn completion_cuts_at_its_cap() {
         name,
         kind: crate::CompletionKind::Method,
         shown: None,
+        own: true,
     });
     let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
     assert!(got.truncated);

@@ -132,7 +132,7 @@ impl Infer<'_> {
         self.no_value(span)
     }
     /// A bare name that names nothing: an error node, with the names it could be.
-    fn no_value(&mut self, span: Span) -> TExpr {
+    pub(super) fn no_value(&mut self, span: Span) -> TExpr {
         let offered = self.names_offered();
         self.unresolved(span, Wanted::Value { offered })
     }

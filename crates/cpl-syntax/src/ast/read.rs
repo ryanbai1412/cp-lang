@@ -1,0 +1,64 @@
+//! How a view reads its node: its children and its own tokens, trivia left out.
+
+use super::AstNode;
+use crate::file::NodeKind;
+use crate::grammar::{contextual, Contextual};
+use crate::token::TokenKind;
+use crate::tree::{SyntaxElement, SyntaxNode, SyntaxToken};
+
+pub(super) fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
+    node.children().find_map(N::cast)
+}
+
+pub(super) fn children<'a, N: AstNode + 'a>(node: &'a SyntaxNode) -> impl Iterator<Item = N> + 'a {
+    node.children().filter_map(N::cast)
+}
+
+/// `node`'s own tokens, trivia left out.
+pub(super) fn own_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + '_ {
+    node.children_with_tokens().filter_map(|e| match e {
+        SyntaxElement::Token(t) => (!t.kind().is_trivia()).then_some(t),
+        SyntaxElement::Node(_) => None,
+    })
+}
+
+pub(super) fn own_token(node: &SyntaxNode, kind: TokenKind) -> Option<SyntaxToken> {
+    own_tokens(node).find(|t| t.kind() == kind)
+}
+
+pub(super) fn has(node: &SyntaxNode, kind: TokenKind) -> bool {
+    own_token(node, kind).is_some()
+}
+
+pub(super) fn is_word(t: &SyntaxToken, word: Contextual) -> bool {
+    t.kind() == TokenKind::Ident && contextual(t.text()) == Some(word)
+}
+
+/// The first `N` child after `node`'s own `kind` token.
+pub(super) fn after<N: AstNode>(node: &SyntaxNode, kind: TokenKind) -> Option<N> {
+    let at = own_token(node, kind)?.span().end;
+    node.children()
+        .filter(|n| n.span().start >= at)
+        .find_map(N::cast)
+}
+
+/// The first `N` child before `node`'s own `kind` token, or anywhere when
+/// there is no such token.
+pub(super) fn before<N: AstNode>(node: &SyntaxNode, kind: TokenKind) -> Option<N> {
+    let end = own_token(node, kind).map_or(u32::MAX, |t| t.span().start);
+    node.children()
+        .take_while(|n| n.span().start < end)
+        .find_map(N::cast)
+}
+
+/// The `Ident` of `node`'s `Name` child: `None` when the name is missing.
+pub(super) fn name_of(node: &SyntaxNode) -> Option<SyntaxToken> {
+    names_in(node).next()
+}
+
+/// The `Ident` of each of `node`'s `Name` children.
+pub(super) fn names_in(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + '_ {
+    node.children()
+        .filter(|n| n.kind() == NodeKind::Name)
+        .filter_map(|n| n.tokens().find(|t| t.kind() == TokenKind::Ident))
+}

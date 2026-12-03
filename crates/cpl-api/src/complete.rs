@@ -74,6 +74,8 @@ pub(crate) struct Candidate<'a> {
     pub(crate) name: &'a str,
     pub(crate) kind: CompletionKind,
     pub(crate) shown: Option<&'a host::Shown>,
+    /// Declared in this file, as every local is: it ranks before a library's names.
+    pub(crate) own: bool,
 }
 
 impl<'a> Candidate<'a> {
@@ -89,16 +91,17 @@ impl<'a> Candidate<'a> {
             name: &o.name,
             kind,
             shown,
+            own: o.own,
         }
     }
 }
 
 /// The locals, params and top-level values seen at `at`, in a name starting at `from`: each
-/// binder before `from` whose innermost scope holds `at`, the latest binder of a name
+/// binder seen from before `from` whose innermost scope holds `at`, the latest binder of a name
 /// shadowing the others (editor/resolution.md §5).
 fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
     let mut by_name = std::collections::BTreeMap::new();
-    for n in (index.names.iter()).filter(|n| n.declares && n.at.end <= from) {
+    for n in (index.names.iter()).filter(|n| n.declares && n.seen_from < from) {
         let Some((name, kind, top)) = n.decl.as_ref().and_then(binder) else {
             continue;
         };
@@ -106,7 +109,15 @@ fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
         let scope = index.scopes.iter().rev().find(holds);
         if top || scope.is_some_and(|s| s.start <= at && at <= s.end) {
             let shown = n.shown.as_deref();
-            by_name.insert(name, Candidate { name, kind, shown });
+            by_name.insert(
+                name,
+                Candidate {
+                    name,
+                    kind,
+                    shown,
+                    own: true,
+                },
+            );
         }
     }
     by_name.into_values().collect()
@@ -134,7 +145,7 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
     let mut fits: Vec<_> = (candidates.into_iter())
         .filter_map(|c| Some((fit(prefix, c.name)?, c)))
         .collect();
-    fits.sort_by(|a, b| (a.0, a.1.kind, a.1.name).cmp(&(b.0, b.1.kind, b.1.name)));
+    fits.sort_by_key(|(fit, c)| (*fit, !c.own, c.kind, c.name));
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
         .map(|((_, c), sort)| Completion {

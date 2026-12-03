@@ -24,6 +24,8 @@ pub struct Indexed {
     pub decl: Option<DeclKey>,
     /// It is the declaration's own name, not a use of it.
     pub declares: bool,
+    /// Where a declared name is first seen: after its `let` statement, else after the name.
+    pub seen_from: u32,
     /// It is the variable an assignment writes: `a` of `a[i] += 1`.
     pub written: bool,
     /// What hover shows of it; `None` where it shows nothing.
@@ -47,6 +49,9 @@ pub struct Offer {
     pub name: String,
     pub kind: OfferKind,
     pub shown: Option<Arc<Shown>>,
+    /// A module-level name declared in the file being edited: it ranks before a library's.
+    /// Members rank by kind alone.
+    pub own: bool,
 }
 
 /// What a hole's offer names: a member after `recv.`, or a module-level name.
@@ -104,6 +109,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             at: shifted(n.at, start),
             decl: Some(n.decl.clone()),
             declares: true,
+            seen_from: start + n.at.end,
             written: false,
             shown: None,
             offered: None,
@@ -165,10 +171,18 @@ fn body(
         let Some(start) = db.get::<ItemAt>(&r.item)? else {
             continue;
         };
+        let declares = matches!(r.to, Resolution::Binds(_));
+        let syntax = match declares {
+            true => db
+                .get::<ItemOf>(&r.item)?
+                .map(|i| SyntaxNode::new_root(i.green)),
+            false => None,
+        };
         out.push(Indexed {
             at: shifted(r.at, start),
             decl: keys.of(&r.to),
-            declares: matches!(r.to, Resolution::Binds(_)),
+            declares,
+            seen_from: start + seen_from(syntax.as_ref(), r.at),
             written: false,
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
@@ -270,6 +284,8 @@ impl<'a> Keys<'a> {
                 OfferKind::Fn
             },
             shown: self.shown(&o.to),
+            own: !member
+                && matches!(self.of(&o.to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM),
         };
         Some(offered.iter().map(offer).collect())
     }
@@ -577,6 +593,14 @@ fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
 
 fn item_path(id: &ItemId) -> ItemPath {
     ItemPath::new(&id.module, &id.name, None)
+}
+
+/// Where binder `at` of item `syntax` is first seen: after its `let` statement, so `let x = x`
+/// reads an outer `x`, else after the binder.
+fn seen_from(syntax: Option<&SyntaxNode>, at: Span) -> u32 {
+    let binder = syntax.and_then(|s| s.tokens().find(|t| t.span() == at));
+    let stmt = binder.and_then(|t| t.parent().ancestors().find_map(ast::LetStmt::cast));
+    stmt.map_or(at.end, |s| s.syntax().span().end)
 }
 
 fn shifted(at: Span, start: u32) -> Span {

@@ -591,6 +591,7 @@ impl<'a> Infer<'a> {
             next::Expr::Return(r) => self.leaving(next::Stmt::Return(r.clone()), want, span),
             next::Expr::Break(b) => self.leaving(next::Stmt::Break(b.clone()), want, span),
             next::Expr::Continue(c) => self.leaving(next::Stmt::Continue(c.clone()), want, span),
+            next::Expr::Missing(_) => self.no_value(span),
             next::Expr::Hole(_)
             | next::Expr::Intrinsic(_)
             | next::Expr::Mut(_)

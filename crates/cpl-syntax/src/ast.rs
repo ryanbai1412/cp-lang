@@ -5,12 +5,15 @@
 //! the views of its kinds.
 
 use crate::file::NodeKind;
-use crate::grammar::{contextual, Contextual};
+use crate::grammar::Contextual;
 use crate::literal::{self, FmtSpec};
 use crate::ops::{self, BinOp, CmpOp, UnOp};
 use crate::token::TokenKind;
 use crate::tree::{SyntaxElement, SyntaxNode, SyntaxToken};
 use cpl_diag::Span;
+use read::{after, before, child, children, has, is_word, name_of, own_token, own_tokens};
+
+mod read;
 
 pub trait AstNode: Sized {
     fn cast(node: SyntaxNode) -> Option<Self>;
@@ -170,6 +173,7 @@ nodes! {
     Interp,
     NameRef,
     HoleExpr,
+    MissingExpr,
     ParenExpr,
     TupleExpr,
     ListExpr,
@@ -289,6 +293,7 @@ category! {
         Literal(Literal),
         Name(NameRef),
         Hole(HoleExpr),
+        Missing(MissingExpr),
         Paren(ParenExpr),
         Tuple(TupleExpr),
         List(ListExpr),
@@ -369,63 +374,6 @@ impl AstNode for GenericArg {
 pub enum FnBody {
     Block(Block),
     Expr(Expr),
-}
-
-fn child<N: AstNode>(node: &SyntaxNode) -> Option<N> {
-    node.children().find_map(N::cast)
-}
-
-fn children<'a, N: AstNode + 'a>(node: &'a SyntaxNode) -> impl Iterator<Item = N> + 'a {
-    node.children().filter_map(N::cast)
-}
-
-/// `node`'s own tokens, trivia left out.
-fn own_tokens(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + '_ {
-    node.children_with_tokens().filter_map(|e| match e {
-        SyntaxElement::Token(t) if !t.kind().is_trivia() => Some(t),
-        _ => None,
-    })
-}
-
-fn own_token(node: &SyntaxNode, kind: TokenKind) -> Option<SyntaxToken> {
-    own_tokens(node).find(|t| t.kind() == kind)
-}
-
-fn has(node: &SyntaxNode, kind: TokenKind) -> bool {
-    own_token(node, kind).is_some()
-}
-
-fn is_word(t: &SyntaxToken, word: Contextual) -> bool {
-    t.kind() == TokenKind::Ident && contextual(t.text()) == Some(word)
-}
-
-/// The first `N` child after `node`'s own `kind` token.
-fn after<N: AstNode>(node: &SyntaxNode, kind: TokenKind) -> Option<N> {
-    let at = own_token(node, kind)?.span().end;
-    node.children()
-        .filter(|n| n.span().start >= at)
-        .find_map(N::cast)
-}
-
-/// The first `N` child before `node`'s own `kind` token, or anywhere when
-/// there is no such token.
-fn before<N: AstNode>(node: &SyntaxNode, kind: TokenKind) -> Option<N> {
-    let end = own_token(node, kind).map_or(u32::MAX, |t| t.span().start);
-    node.children()
-        .take_while(|n| n.span().start < end)
-        .find_map(N::cast)
-}
-
-/// The `Ident` of `node`'s `Name` child: `None` when the name is missing.
-fn name_of(node: &SyntaxNode) -> Option<SyntaxToken> {
-    names_in(node).next()
-}
-
-/// The `Ident` of each of `node`'s `Name` children.
-fn names_in(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> + '_ {
-    node.children()
-        .filter(|n| n.kind() == NodeKind::Name)
-        .filter_map(|n| n.tokens().find(|t| t.kind() == TokenKind::Ident))
 }
 
 macro_rules! named {

@@ -674,7 +674,7 @@ impl Parser<'_> {
             }
             T::LParen => self.paren(),
             T::LBracket => self.bracket(),
-            _ => self.recover(codes::EXPECTED_EXPR, "an expression"),
+            _ => self.recover_as(NodeKind::MissingExpr, codes::EXPECTED_EXPR, "an expression"),
         }
     }
 
