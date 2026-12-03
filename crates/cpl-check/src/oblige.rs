@@ -111,7 +111,9 @@ impl Infer<'_> {
                     .then(|| (t.clone(), TraitRef { tr: r.tr, args }));
                 let found = if !key.as_ref().is_some_and(|k| met.contains(k)) {
                     self.meet(&t, &open, &r, span.clone())
-                } else if self.impls().holds(&t, &r) {
+                // Checked as keyed, with each constant argument's value: `Mod<P>`'s self is
+                // zonked to `Mod<998244353>`, and its written `Add<Mod<P>>` must read so too.
+                } else if self.impls().holds(&t, key.as_ref().map_or(&r, |(_, k)| k)) {
                     self.trace_bound("bound", &t, &r, "met again");
                     continue;
                 } else {

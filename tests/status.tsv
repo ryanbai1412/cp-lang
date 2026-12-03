@@ -1822,6 +1822,10 @@ core-03/mod-closed.cp	run	canonical	pass
 core-03/mod-closed.cp	run	cpp	pass	
 core-03/mod-closed.cp	run	engine	pass	
 core-03/mod-closed.cp	run	interp	pass	
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	check	next	pass	
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	canonical	pass	
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	engine	pass	
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	interp	pass	
 core-03/mod-two-moduli-dont-mix.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:7: E0606: `Mod<7>` does not implement `Add`
 core-03/multi-payload-enum.cp	check	next	pass	
 core-03/multi-payload-enum.cp	run	canonical	pass	

@@ -335,6 +335,7 @@ core-03/locals-wide.cp	27	1	27
 core-03/memory-within-profile.cp	56	2	56
 core-03/mod-array-fills-from-int-literal.cp	45	2	45
 core-03/mod-closed.cp	37	2	37
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	49	3	49
 core-03/multi-payload-enum.cp	39	3	39
 core-03/named-width-fits.cp	28	1	28
 core-03/named-width-traps.cp	2	1	2
@@ -3036,7 +3037,7 @@ std-mod/a-const-modulus-in-a-field.cp	28	1	28
 std-mod/a-const-modulus-in-a-variant-field.cp	28	1	28
 std-mod/a-const-names-the-modulus.cp	31	2	31
 std-mod/a-constant-expression-is-the-modulus.cp	31	2	31
-std-mod/arith.cp	86	8	86
+std-mod/arith.cp	83	8	83
 std-mod/barrett-reduces-without-division.cp	51	6	51
 std-mod/barrett.cp	38	5	38
 std-mod/big-mul.cp	39	2	39
@@ -3055,7 +3056,7 @@ std-mod/comb-takes-any-residue-type.cp	73	4	73
 std-mod/div-and-a-negative-power-take-the-inverse.cp	49	3	49
 std-mod/int-operand-converts.cp	49	3	49
 std-mod/literal-fills-mod-array.cp	47	2	47
-std-mod/log-inv-all.cp	99	4	99
+std-mod/log-inv-all.cp	96	4	96
 std-mod/mod-comb-k-past-n.cp	97	4	97
 std-mod/mod-comb-modulus-one.cp	97	4	97
 std-mod/mod-inv-all-empty.cp	47	2	47
