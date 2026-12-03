@@ -90,3 +90,87 @@ fn lsp_input_ending_before_exit_exits_1() {
     drop(child.stdin.take());
     assert_eq!(child.wait().unwrap().code(), Some(1));
 }
+
+/// Reads one framed message.
+fn next_frame(out: &mut impl std::io::BufRead) -> String {
+    let mut len = 0;
+    loop {
+        let mut line = String::new();
+        assert!(out.read_line(&mut line).unwrap() > 0, "the server hung up");
+        match line.trim_end() {
+            "" => break,
+            h => {
+                if let Some(n) = h.strip_prefix("Content-Length: ") {
+                    len = n.parse().unwrap();
+                }
+            }
+        }
+    }
+    let mut body = vec![0; len];
+    out.read_exact(&mut body).unwrap();
+    String::from_utf8(body).unwrap()
+}
+
+#[cfg(target_os = "linux")]
+fn resident_kb(pid: u32) -> u64 {
+    let status = std::fs::read_to_string(format!("/proc/{pid}/status")).unwrap();
+    let line = status.lines().find(|l| l.starts_with("VmRSS:")).unwrap();
+    line.split_whitespace().nth(1).unwrap().parse().unwrap()
+}
+
+/// One server opening, running and closing many programs stays about the size it was after the
+/// first few: a closed document's answers go with it.
+#[cfg(target_os = "linux")]
+#[test]
+fn lsp_memory_stays_bounded_across_closed_documents() {
+    let mut child = Command::new(CPL)
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let mut out = std::io::BufReader::new(child.stdout.take().unwrap());
+    let mut send = |m: &str| stdin.write_all(frame(m).as_bytes()).unwrap();
+    send(r#"{"jsonrpc":"2.0","id":0,"method":"initialize","params":{"capabilities":{}}}"#);
+    send(r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#);
+    let mut cycle = |i: usize| {
+        let uri = format!("file:///t/p{i}.cp");
+        let text = format!("fn f(x: Int) -> Int:\\n    return x + {i}\\n\\nprint(f(1))\\n");
+        send(&format!(
+            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"cpl","version":1,"text":"{text}"}}}}}}"#
+        ));
+        send(&format!(
+            r#"{{"jsonrpc":"2.0","id":{},"method":"cpl/run","params":{{"textDocument":{{"uri":"{uri}"}}}}}}"#,
+            i + 1
+        ));
+        let id = format!(r#""id":{}"#, i + 1);
+        let reply = loop {
+            let m = next_frame(&mut out);
+            if m.contains(&id) {
+                break m;
+            }
+        };
+        assert!(
+            reply.contains(&format!(r#""stdout":"{}\n""#, i + 1)),
+            "{reply}"
+        );
+        send(&format!(
+            r#"{{"jsonrpc":"2.0","method":"textDocument/didClose","params":{{"textDocument":{{"uri":"{uri}"}}}}}}"#
+        ));
+    };
+    for i in 0..10 {
+        cycle(i);
+    }
+    let early = resident_kb(child.id());
+    for i in 10..70 {
+        cycle(i);
+    }
+    let late = resident_kb(child.id());
+    drop(stdin);
+    child.wait().unwrap();
+    assert!(
+        late < early + 32 * 1024,
+        "{early} kB after 10 programs, {late} kB after 70"
+    );
+}

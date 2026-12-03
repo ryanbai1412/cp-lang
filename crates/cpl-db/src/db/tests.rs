@@ -92,6 +92,23 @@ fn a_removed_input_is_read_as_absent() {
     assert_eq!(db.computed().get(Total::NAME), Some(&2));
 }
 
+/// Removing an input drops the answers that read it, and the answers that read those, and
+/// keeps the rest: a database open for long holds only the answers of what it still has.
+#[test]
+fn a_removed_inputs_answers_are_dropped() {
+    let db = Db::default();
+    db.set::<Num>(1, 5).unwrap();
+    db.set::<Num>(2, 7).unwrap();
+    db.set::<Num>(3, 1).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(24));
+    db.remove::<Num>(&3).unwrap();
+    assert_eq!(db.keys().get(Twice::NAME), Some(&1));
+    db.remove::<Num>(&2).unwrap();
+    assert_eq!(db.keys().get(Total::NAME), Some(&0));
+    assert_eq!(db.keys().get(Twice::NAME), Some(&0));
+    assert_eq!(db.get::<Twice>(&()), Ok(10));
+}
+
 /// A key read as absent stays read until it is set: other inputs changing reruns nothing,
 /// and setting it, or removing it once set, does.
 #[test]

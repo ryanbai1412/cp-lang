@@ -513,3 +513,41 @@ fn completion_survives_unfinished_calls_and_brackets() {
     }
     assert!(failed.is_empty(), "{failed:#?}");
 }
+
+/// A removed file's answers go with it: opening, checking, running and closing many programs
+/// in one workspace leaves about as many answers held as after the first.
+#[test]
+fn a_removed_files_answers_are_dropped() {
+    let mut ws = Workspace::closed();
+    let cycle = |ws: &mut Workspace, i: usize| {
+        let f = FileId::new(&format!("p{i}.cp"));
+        let src = format!("fn f(x: Int) -> Int:\n    return x + {i}\n\nprint(f(read()))\n");
+        ws.apply(vec![text(&f, &src)]);
+        let s = ws.snapshot();
+        assert_eq!(
+            s.file(&f).unwrap().diagnostics(Depth::Full).unwrap(),
+            vec![]
+        );
+        let input = crate::RunInput {
+            stdin: b"1\n".to_vec(),
+            limits: Default::default(),
+        };
+        let ran = s
+            .program(&f)
+            .unwrap()
+            .unwrap()
+            .run(input, &Default::default());
+        assert_eq!(ran.stdout, format!("{}\n", 1 + i).into_bytes());
+        ws.apply(vec![Change::Remove { file: f }]);
+    };
+    let held = |ws: &Workspace| ws.db.keys();
+    cycle(&mut ws, 0);
+    let one = held(&ws);
+    for i in 1..=8 {
+        cycle(&mut ws, i);
+    }
+    let grew: Vec<_> = (held(&ws).into_iter())
+        .filter(|(q, n)| *n > one.get(q).copied().unwrap_or(0))
+        .collect();
+    assert_eq!(grew, vec![], "answers held after 1 program: {one:?}");
+}

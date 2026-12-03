@@ -2,7 +2,9 @@
 //! nothing it read has, and names itself, so `cpl-dev query --deps` lists it (signals.md 4.4).
 use super::{Db, Input, InputMarker, Query, RemovedMarker};
 use cpl_base::show::{Names, Shown};
-use std::any::TypeId;
+use std::any::{Any, TypeId};
+use std::collections::{HashMap, HashSet};
+use std::hash::Hash;
 use std::sync::Arc;
 
 pub(super) trait Read: Send + Sync {
@@ -10,6 +12,33 @@ pub(super) trait Read: Send + Sync {
     fn changed(&self, db: &Db) -> u64;
     /// The query or input read, and its key as shown.
     fn named(&self, names: &dyn Names) -> (&'static str, Shown);
+    /// Whether what it read is in `dead`.
+    fn dead(&self, dead: &Dead) -> bool;
+}
+
+/// Keys whose answers are dropped, by query or input type: a `HashSet` of that type's keys.
+pub(super) type Dead = HashMap<TypeId, Box<dyn Any + Send>>;
+
+/// Adds `keys` of type `t` to `dead`; whether there were any.
+pub(super) fn bury<K: Eq + Hash + Send + 'static>(
+    dead: &mut Dead,
+    t: TypeId,
+    keys: Vec<K>,
+) -> bool {
+    if keys.is_empty() {
+        return false;
+    }
+    let set = dead
+        .entry(t)
+        .or_insert_with(|| Box::new(HashSet::<K>::new()));
+    if let Some(set) = set.downcast_mut::<HashSet<K>>() {
+        set.extend(keys);
+    }
+    true
+}
+
+fn holds<K: Eq + Hash + 'static>(dead: &Dead, t: TypeId, key: &K) -> bool {
+    (dead.get(&t).and_then(|s| s.downcast_ref::<HashSet<K>>())).is_some_and(|s| s.contains(key))
 }
 
 pub(super) type Dep = Arc<dyn Read>;
@@ -22,6 +51,9 @@ impl<Q: Query> Read for QueryRead<Q> {
     }
     fn named(&self, names: &dyn Names) -> (&'static str, Shown) {
         (Q::NAME, Shown::of(&self.0, names))
+    }
+    fn dead(&self, dead: &Dead) -> bool {
+        holds(dead, TypeId::of::<Q>(), &self.0)
     }
 }
 
@@ -48,5 +80,8 @@ impl<I: Input> Read for InputRead<I> {
             name.rsplit("::").next().unwrap_or(name),
             Shown::of(&self.0, names),
         )
+    }
+    fn dead(&self, dead: &Dead) -> bool {
+        holds(dead, TypeId::of::<InputMarker<I>>(), &self.0)
     }
 }

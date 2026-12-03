@@ -110,9 +110,14 @@ trait Table: Any + Send {
     fn unsettle(&mut self, owner: ThreadId);
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn len(&self) -> usize;
+    /// Drops the answers that read a key of `dead`, adding their keys to it under `me`;
+    /// whether it dropped any.
+    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead) -> bool;
 }
 
-impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, Memo<V>> {
+impl<K: Clone + Eq + Hash + Send + 'static, V: Clone + Send + 'static> Table
+    for HashMap<K, Memo<V>>
+{
     fn fork(&self) -> Box<dyn Table> {
         Box::new(self.clone())
     }
@@ -124,6 +129,16 @@ impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, 
     }
     fn len(&self) -> usize {
         HashMap::len(self)
+    }
+    fn sweep(&mut self, me: TypeId, dead: &mut dep::Dead) -> bool {
+        let gone: Vec<K> = (self.iter())
+            .filter(|(_, m)| m.deps.iter().any(|d| d.dead(dead)))
+            .map(|(k, _)| k.clone())
+            .collect();
+        for k in &gone {
+            self.remove(k);
+        }
+        dep::bury(dead, me, gone)
     }
 }
 
@@ -383,7 +398,9 @@ impl Db {
         Ok(())
     }
 
-    /// Removes input `key`: a query that read it reads it as absent.
+    /// Removes input `key`: a query that read it reads it as absent. Every answer that read it,
+    /// and every answer that read one of those, is dropped: a removed file's answers would
+    /// otherwise be held for as long as the database (decisions.md 798).
     pub fn remove<I: Input>(&self, key: &I::Key) -> Result<(), DbError> {
         let mut st = self.lock();
         let t = TypeId::of::<InputMarker<I>>();
@@ -402,6 +419,9 @@ impl Db {
                 provisional: None,
             };
             Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
+            let mut dead = dep::Dead::new();
+            dep::bury(&mut dead, t, vec![key.clone()]);
+            while (st.memos.iter_mut()).fold(false, |any, (t, m)| m.sweep(*t, &mut dead) | any) {}
         }
         Ok(())
     }

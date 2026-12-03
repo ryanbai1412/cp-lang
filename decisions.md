@@ -10711,3 +10711,14 @@ and the editor had no hole to complete at. No program in the corpus, std or test
 with a member `.`; chains wrap with the `.` leading the line (R01.2.4). So a line-ending `.`
 now has a missing name and one EXPECTED_TOKEN error, and the next line keeps its tokens.
 Reverse: drop the line check in `field_name`, if trailing-dot chains inside brackets are wanted.
+
+## 798. cpl-db drops a removed input's answers when it is removed (tools, 2026-12-03)
+
+`Db::remove` left a removed input's dependent memos in their tables: they could never be read
+again (their file is gone) but stayed for the database's life, so one `cpl lsp` grew about
+4 MB per closed document and the site's gen-ref pool restarted servers to stay in memory. Now
+`remove` drops, under its write, every memo that read the removed key, and every memo that read
+one of those, until none is left; a memo that read no dropped key is kept. A dropped key is
+recomputed if asked again, as if never asked. This walks every memo's deps once a round, which
+is milliseconds against a closed document's check. Reverse: a revision-based collector (drop
+memos not verified for some revisions), if a remove ever needs to keep answers for a re-open.
