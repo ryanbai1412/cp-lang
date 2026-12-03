@@ -27,7 +27,8 @@ fn settle(p: &mut Program) {
 }
 
 /// The last read of an owned local's heap value moves it (R05.5.3): `EK::Move`. A local whose
-/// address a closure or a lent slot holds, or a param the caller keeps, is only ever copied.
+/// address a closure or a lent slot holds, a param the caller keeps, or a lent item is only
+/// ever copied.
 fn mark_moves(p: &mut Program) {
     // Per fn, its params the caller keeps: a `var` param is a lend and a viewed one is read
     // where the caller has it, so an argument passed to either is never moved.
@@ -38,14 +39,17 @@ fn mark_moves(p: &mut Program) {
                 .collect()
         })
         .collect();
+    let lent = crate::drops::lent_items(p);
     let mut insts = std::mem::take(&mut p.insts);
     for f in &mut insts {
+        let items = crate::drops::lent_vars(&f.body, &lent);
         let movable: Vec<bool> = (0..f.locals.len())
             .map(|l| {
                 let kept = (f.params.iter().zip(&f.views))
                     .any(|(&(x, m), &view)| x == l && (m.lent() || view));
                 let t = &f.locals[l];
                 !kept
+                    && !items.contains(&l)
                     && !p.plain(t)
                     && !matches!(t, CTy::Lent(_) | CTy::Ref(_))
                     && !cpl_ir::ir::addressed(&f.body, l)

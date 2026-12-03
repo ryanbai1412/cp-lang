@@ -312,8 +312,8 @@ pub struct Func<T: IrStage> {
     pub drops: Vec<usize>,
     pub body: Vec<Stmt<T>>,
     pub ret: T,
-    /// Set for a generator (`false`) or a lender (`true`): what it hands to the caller's code.
-    pub region: Option<(bool, T)>,
+    /// Set for a generator or a lender: how it hands the caller's code a value, and its type.
+    pub region: Option<(Hands, T)>,
     /// Where it is written: its line in the user's file, 0 inside std (`Site`).
     pub line: u32,
     /// Where each of its sites (`Site`) is.
@@ -660,6 +660,29 @@ fn breaks<T: IrStage>(stmts: &[Stmt<T>]) -> bool {
         Stmt::Region { body, .. } => breaks(body),
         _ => false,
     })
+}
+
+/// How a generator or lender hands the caller's code its value (R05.9.2).
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum Hands {
+    /// `yields T`: each item moves into the loop variable, which the caller then owns.
+    Owned,
+    /// `yields lends T`: each item is borrowed from what the walk lends; the caller never
+    /// releases it.
+    Lent,
+    /// `lends T`: a lender's cell, the caller's code reading and writing it in place.
+    Cell,
+}
+
+impl Hands {
+    /// How a fn declared a lender (`cell`) or a generator, its items lent or not, hands.
+    pub fn of(cell: bool, lends: bool) -> Hands {
+        match (cell, lends) {
+            (true, _) => Hands::Cell,
+            (false, true) => Hands::Lent,
+            (false, false) => Hands::Owned,
+        }
+    }
 }
 
 #[cfg(test)]

@@ -46,7 +46,8 @@ pub(crate) fn lenders_lend<'a>(
     }
     let mut bad = Vec::new();
     for f in funcs {
-        if !matches!(f.region, Some((true, _))) || gap(&f.body) == (false, false) {
+        if !matches!(f.region, Some((cpl_ir::ir::Hands::Cell, _))) || gap(&f.body) == (false, false)
+        {
             continue;
         }
         let last = f.body.last().map(std::slice::from_ref).unwrap_or_default();

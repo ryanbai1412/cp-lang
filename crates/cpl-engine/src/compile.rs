@@ -101,9 +101,12 @@ pub(crate) enum Op {
         lend: bool,
         jumps: Jumps,
     },
+    /// Hands the caller's region the value in `s`: an owned item replaces, and releases, the
+    /// one its variable held; a lent one is only read.
     Yield {
         s: Reg,
         lay: Lay,
+        owned: bool,
     },
     LendOut {
         p: u32,
@@ -744,7 +747,8 @@ impl Fc<'_> {
                 let s = self.temp(n);
                 self.expr(e, s);
                 let lay = self.lay(&e.ty);
-                self.ops.push(Op::Yield { s, lay });
+                let owned = !matches!(self.f.region, Some((Hands::Lent, _)));
+                self.ops.push(Op::Yield { s, lay, owned });
             }
             Stmt::Drop(p) => {
                 let ty = self.place_ty(p);
@@ -1427,7 +1431,7 @@ impl<'a> Fc<'a> {
     /// of the body leaves.
     fn inlinable_with_body(&self, f: usize, body: &[Stmt<CTy>]) -> bool {
         let g = &self.funcs[f];
-        matches!(g.region, Some((true, _)))
+        matches!(g.region, Some((Hands::Cell, _)))
             && f != self.c.main as usize
             && !self.inlining.contains(&f)
             && self.inlining.len() < 4

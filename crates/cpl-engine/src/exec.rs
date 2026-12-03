@@ -765,16 +765,11 @@ impl M<'_> {
                     )?;
                     return Ok(None);
                 }
-                Op::Yield { s, lay } => {
+                Op::Yield { s, lay, owned } => {
                     let Some(rg) = self.frames[fr].region else {
                         return broken("yield with no caller code");
                     };
-                    let v = self.frames[rg.fr].fp + rg.var as usize;
-                    self.release(lay, Loc::stack(v));
-                    let n = self.size(lay);
-                    self.stack.copy_within(r(s)..r(s) + n, v);
-                    let was = std::mem::replace(&mut self.cur, rg.fr);
-                    self.push(rg.body, rg.fr, Then::Region { was });
+                    self.hand(rg, r(s), lay, owned);
                     return Ok(None);
                 }
                 Op::LendOut { p, lay } => {

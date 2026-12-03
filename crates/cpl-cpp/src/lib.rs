@@ -568,13 +568,13 @@ impl Emit<'_> {
                 }
             })
             .collect();
-        if let Some((lend, t)) = &f.region {
+        if let Some((hands, t)) = &f.region {
             let mut ps = ps;
             if self.recursive[i] {
                 ps.push(format!(
                     "cpl_body<{}{}> body",
                     self.names[t],
-                    if *lend { "&" } else { "" }
+                    if *hands == Hands::Cell { "&" } else { "" }
                 ));
                 return format!("static int f{i}({})", ps.join(", "));
             }

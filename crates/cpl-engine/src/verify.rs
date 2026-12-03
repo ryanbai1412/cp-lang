@@ -165,7 +165,7 @@ fn block(c: &Code, b: usize, frame: u32, body: bool) -> Result<(), String> {
                 call(i, k)?;
                 regs(i, &[(var, 1)])?;
             }
-            Op::Yield { s, lay: l } => regs(i, &[(s, c.lays.size[l as usize])])?,
+            Op::Yield { s, lay: l, .. } => regs(i, &[(s, c.lays.size[l as usize])])?,
             Op::Showing { d } => regs(i, &[(d, 1)])?,
             Op::Leave(Leave::Break | Leave::Continue) if !body => {
                 return Err(format!(

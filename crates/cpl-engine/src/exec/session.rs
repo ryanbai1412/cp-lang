@@ -496,3 +496,18 @@ pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, 
         State::Ready | State::Running => Err(Stop::Budget),
     }
 }
+
+impl M<'_> {
+    /// Hands region `rg` the item at stack word `s` and runs its body: an owned item replaces,
+    /// and releases, the one its variable held; a lent one is only read (R05.9.2).
+    pub(super) fn hand(&mut self, rg: RegionAt, s: usize, lay: Lay, owned: bool) {
+        let v = self.frames[rg.fr].fp + rg.var as usize;
+        if owned {
+            self.release(lay, Loc::stack(v));
+        }
+        let n = self.size(lay);
+        self.stack.copy_within(s..s + n, v);
+        let was = std::mem::replace(&mut self.cur, rg.fr);
+        self.push(rg.body, rg.fr, Then::Region { was });
+    }
+}

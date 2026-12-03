@@ -2,7 +2,7 @@
 //! them: a frame releases `Func::drops` when the fn leaves, and `Stmt::Drop` releases a
 //! discarded value and the value an overwrite replaces.
 
-use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Place, Stmt, Target, EK};
+use cpl_ir::ir::{addressed, pure, visit_places, Arg, Expr, Hands, Place, Stmt, Target, EK};
 use cpl_ir::prog::{stores, CTy, InstKey, Program};
 use std::collections::HashMap;
 
@@ -18,12 +18,17 @@ pub(crate) fn place(p: &mut Program) {
                 .collect()
         })
         .collect();
+    let lent = lent_items(p);
     let mut insts = std::mem::take(&mut p.insts);
     for f in &mut insts {
         let stores = |t: &CTy| stores(&|s| p.parts(s), &|k| caps.get(k).cloned(), t);
-        // A lent or viewed param is the caller's value: the caller releases it.
+        // A lent or viewed param is the caller's value: the caller releases it. A lent item
+        // is the walked source's.
+        let items = lent_vars(&f.body, &lent);
         let borrowed = |l: usize| {
-            (f.params.iter().zip(&f.views)).any(|(&(x, m), &view)| x == l && (m.lent() || view))
+            items.contains(&l)
+                || (f.params.iter().zip(&f.views))
+                    .any(|(&(x, m), &view)| x == l && (m.lent() || view))
         };
         let owned: Vec<bool> = (f.locals.iter().enumerate())
             .map(|(l, t)| !borrowed(l) && stores(t))
@@ -48,6 +53,49 @@ pub(crate) fn place(p: &mut Program) {
         f.body = body;
     }
     p.insts = insts;
+}
+
+/// Per instance, whether it is a generator whose items are lent (`yields lends T`).
+pub(crate) fn lent_items(p: &Program) -> Vec<bool> {
+    (p.insts.iter())
+        .map(|f| matches!(f.region, Some((Hands::Lent, _))))
+        .collect()
+}
+
+/// The loop variables of the walks in `b` whose items are lent (R05.9.2): each item stays the
+/// walked source's, so the walk's body neither releases nor moves it.
+pub(crate) fn lent_vars(b: &[Stmt<CTy>], lent: &[bool]) -> Vec<usize> {
+    let mut out = Vec::new();
+    let mut todo: Vec<&[Stmt<CTy>]> = vec![b];
+    while let Some(b) = todo.pop() {
+        for s in b {
+            match s {
+                Stmt::Region {
+                    target, var, body, ..
+                } => {
+                    if matches!(target, Target::Inst(i) if lent.get(*i) == Some(&true)) {
+                        out.push(*var);
+                    }
+                    todo.push(body);
+                }
+                Stmt::If(_, x, y) | Stmt::Loop(x, y, _) => todo.extend([&x[..], &y[..]]),
+                Stmt::Switch(_, arms) => todo.extend(arms.iter().map(|a| &a[..])),
+                Stmt::Let(..)
+                | Stmt::Assign(..)
+                | Stmt::Expr(_)
+                | Stmt::Return(_)
+                | Stmt::Check { .. }
+                | Stmt::Yield(_)
+                | Stmt::Fact(_)
+                | Stmt::LendOut(_)
+                | Stmt::Drop(_)
+                | Stmt::Event(_)
+                | Stmt::Break
+                | Stmt::Continue => {}
+            }
+        }
+    }
+    out
 }
 
 /// An instance's index and its captures: whether its body views one (`Func::views`), and its

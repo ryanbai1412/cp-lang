@@ -266,6 +266,7 @@ crates/cpl-ir/src/ir.rs	enum Arg
 crates/cpl-ir/src/ir.rs	enum EK
 crates/cpl-ir/src/ir.rs	enum EventKind
 crates/cpl-ir/src/ir.rs	enum FuncKey
+crates/cpl-ir/src/ir.rs	enum Hands
 crates/cpl-ir/src/ir.rs	enum NoNamed
 crates/cpl-ir/src/ir.rs	enum Place
 crates/cpl-ir/src/ir.rs	enum Stmt

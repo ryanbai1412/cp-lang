@@ -271,6 +271,18 @@ fn the_engine_and_the_cpp_release_every_value_ownership_made() {
     assert!(held > 0, "a missing release is seen");
 }
 
+/// A `yields lends` walk's items stay its source's: the walker releases none, so the engine
+/// ends holding nothing. Each item of `windows` is a view of `a`, which `collect` then clones.
+#[test]
+fn the_engine_releases_no_lent_item_a_walk_hands_it() {
+    let src = "let a = [1, 2, 3]\nprint(a.windows(3).collect().len, a.windows(4).collect().len)\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let (run, held) =
+        cpl_engine::Engine::new(&c.prog, &c.opt).run_held(cpl_engine::RunInput::fixed(""));
+    assert!(run.trap.is_none());
+    assert_eq!((run.output.as_str(), held), ("1 0\n", 0));
+}
+
 /// A fn's sites are its own: one written above it leaves its sites and their places as
 /// they were.
 #[test]
