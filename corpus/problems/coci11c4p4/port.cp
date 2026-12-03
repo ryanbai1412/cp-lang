@@ -26,7 +26,7 @@ fn rank(i: I) -> Rank:
     for side in [i.prev, i.next]:
         if let j = side: pull += if old[i] > old[j]: 1 else: -1
     let falling = pull > 0 or (pull == 0 and old[i.prev!] > old[i])
-    (pull, falling, if falling: -i.idx else: i.idx)
+    (pull, falling, if falling: -i.ord else: i.ord)
 
 var fence: [I]Int = 0
 for (i, b) in zip(I.collect().sorted(by: rank), boards.sorted()): fence[i] = b

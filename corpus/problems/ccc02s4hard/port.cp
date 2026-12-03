@@ -55,5 +55,5 @@ for i in (0..n).rev:
 print("Total Time:", dp[Cut.first!])
 var at = Cut.first!
 while at != Cut.last!:
-    print([p.name for p in people[at.idx..next[at].idx]])
+    print([p.name for p in people[at.ord..next[at].ord]])
     at = next[at]

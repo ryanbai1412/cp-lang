@@ -15,7 +15,7 @@ use std.heap.{Meld, MeldHeaps}
 let n: 1..=1e6 = read()
 domain V = 0..n
 let t: [V]0..=2e9 = read()
-fn x(i: V) -> Int = t[i] - i.idx
+fn x(i: V) -> Int = t[i] - i.ord
 type Key = -2_000_000_000..=1_000_000  // -x
 
 struct Block(from: V, to: V, len: Int, low: Meld<Key>)
@@ -38,4 +38,4 @@ for b in blocks:
     for i in b.from..=b.to: cost += abs(x(i) + pool.top(b.low)!)
 print(cost)
 for b in blocks:
-    for i in b.from..=b.to: print(i.idx - pool.top(b.low)!)
+    for i in b.from..=b.to: print(i.ord - pool.top(b.low)!)

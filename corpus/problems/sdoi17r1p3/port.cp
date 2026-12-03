@@ -20,12 +20,12 @@ type Counts = [Residue]Z
 fn convolve(a: Counts, b: Counts) -> Counts:
     var c: Counts = 0
     for i in Residue:
-        for j in Residue: c[Residue((i.idx + j.idx) % p)] += a[i] * b[j]
+        for j in Residue: c[Residue((i.ord + j.ord) % p)] += a[i] * b[j]
     c
 
-let cyclic = Monoid<Counts>([Residue] r => Z(if r.idx == 0: 1 else: 0), convolve)
+let cyclic = Monoid<Counts>([Residue] r => Z(if r.ord == 0: 1 else: 0), convolve)
 // m / p whole cycles hold every residue once; the rest are 1..=m % p
-let all: Counts = [Residue] r => Z(m / p + (if 1 <= r.idx and r.idx <= m % p: 1 else: 0))
+let all: Counts = [Residue] r => Z(m / p + (if 1 <= r.ord and r.ord <= m % p: 1 else: 0))
 var plain = all.clone()
 for q in primes_in(2, m + 1): plain[Residue(q % p)] -= 1
 let zero = Residue(0)

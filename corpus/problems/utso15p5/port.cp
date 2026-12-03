@@ -27,7 +27,7 @@ fn both(a: Top, b: Top) -> Top:
     (hi, [x for x in [a.hi, a.lo, b.hi, b.lo] if x < hi].max() ?? 0)
 
 domain Link = 0..kept.len
-let links = [Link] i => kept[i.idx]
+let links = [Link] i => kept[i.ord]
 
 if kept.len < n - 1:
     print(-1)

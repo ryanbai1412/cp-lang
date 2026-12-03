@@ -27,7 +27,7 @@ let enter = leave.transpose()
 // Each road, then two chain nodes per road end per pass. Ideally
 // `domain Node = Road + Aux`, but sum domains don't construct yet.
 domain Node = [9 * m]
-let at = (r: Road) => Node(r.idx)
+let at = (r: Road) => Node(r.ord)
 var arcs = List<(from: Node, arc: (to: Node, w: Int))>()
 var used = 0
 for x in V:

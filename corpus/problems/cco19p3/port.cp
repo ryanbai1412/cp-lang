@@ -19,7 +19,7 @@ domain Kid = 2..=n  // every city but the first has a parent
 let a: [V]1..=1e4 = read()
 
 fn random_parents() -> [Kid]V:
-    [Kid] v => V(rand(1, v.idx + 1))
+    [Kid] v => V(rand(1, v.ord + 1))
 
 let parent: [Kid]V = read(gen: random_parents)
 let t = Rooted.from_parents([V] v => Kid.at(Int(v)).map(k => parent[k]))

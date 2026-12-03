@@ -17,9 +17,9 @@ domain Pitch = 1..=m
 var tune: [Note]Pitch = Pitch.first!
 var left = k
 for i in Note:
-    let most = min(i.idx + 1, m)
-    let take = min(most, left - (n - 1 - i.idx))
+    let most = min(i.ord + 1, m)
+    let take = min(most, left - (n - 1 - i.ord))
     if take < 1: break
-    tune[i] = if take == most: Pitch.nth(i.idx % m) else: tune[Note.at(i - take)!]  // repeat the note `take` back
+    tune[i] = if take == most: Pitch.nth(i.ord % m) else: tune[Note.at(i - take)!]  // repeat the note `take` back
     left -= take
 if left == 0: print(tune) else: print(-1)

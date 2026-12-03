@@ -14,8 +14,8 @@ let d: 1..=100 = ask("GetD")
 domain Span = 0..n  // one less than the candidate levels left
 var drops: [Span]Int = 0
 var up: [Span]Int = 0  // where the first sample goes, above the lowest candidate
-for s in Span if s.idx > 0:
-    let (cost, i) = min((1 + max(i, drops[Span(s.idx - i - 1)]), i) for i in 0..s.idx)!
+for s in Span if s.ord > 0:
+    let (cost, i) = min((1 + max(i, drops[Span(s.ord - i - 1)]), i) for i in 0..s.ord)!
     drops[s] = cost
     up[s] = i
 assert drops[Span.last!] <= d

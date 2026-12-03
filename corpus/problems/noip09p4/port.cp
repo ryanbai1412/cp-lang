@@ -19,8 +19,8 @@ var in_row: [Line]Digits = Digits.empty  // the digits already placed in each ro
 var in_col: [Line]Digits = Digits.empty
 var in_box: [Box]Digits = Digits.empty
 
-fn box_of(r: Line, c: Line) -> Box: Box(r.idx / 3 * 3 + c.idx / 3)  // WISH L12: (r, c).block(3, 3)
-fn worth(r: Line, c: Line) -> Int: 10 - max(abs(r.idx - 4), abs(c.idx - 4))
+fn box_of(r: Line, c: Line) -> Box: Box(r.ord / 3 * 3 + c.ord / 3)  // WISH L12: (r, c).block(3, 3)
+fn worth(r: Line, c: Line) -> Int: 10 - max(abs(r.ord - 4), abs(c.ord - 4))
 
 fn fits(r: Line, c: Line, d: Digit) -> Bool: d not in in_row[r] | in_col[c] | in_box[box_of(r, c)]
 

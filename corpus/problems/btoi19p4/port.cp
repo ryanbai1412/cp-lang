@@ -26,11 +26,11 @@ fn least_waste() -> ?Int:
     variety[Paid(0)] = Some(0)
     for b in hours:
         for p in Paid.rev:
-            if let q = Paid.at(p.idx - b):
+            if let q = Paid.at(p.ord - b):
                 if let v = variety[q]: variety[p] max= Some(v + min(b, n))
     let work = need.sum()
-    let hired = Paid.find(p => p.idx >= work and (variety[p] ?? 0) >= n * k) else: return None
-    Some(hired.idx - work)
+    let hired = Paid.find(p => p.ord >= work and (variety[p] ?? 0) >= n * k) else: return None
+    Some(hired.ord - work)
 
 if let waste = least_waste(): print(waste)
 else: print("Impossible")
