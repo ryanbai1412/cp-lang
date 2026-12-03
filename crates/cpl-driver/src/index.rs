@@ -43,8 +43,8 @@ pub struct Index {
     pub names: Vec<Indexed>,
     /// Sorted by start, an outer scope before the scopes it holds.
     pub scopes: Vec<Span>,
-    /// The fns, consts, structs, enums and bare variants a bare name may name: the program
-    /// module's view, its own, imported and std's, by name.
+    /// The fns, consts, structs, enums, bare variants and top-level domains a bare name may
+    /// name: the program module's view, its own, imported and std's, by name.
     pub module: Vec<Offer>,
 }
 
@@ -70,6 +70,8 @@ pub enum OfferKind {
     Enum,
     /// An enum's variant named bare (R02.7.1).
     Variant,
+    /// A top-level `domain` line's name (R02.9).
+    Domain,
 }
 
 /// What hover shows of a name (editor/features/hover.md §1).
@@ -659,12 +661,19 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         shown: keys.shows.variant(e, i),
         own: in_program(&d.s(e).item),
     });
-    // A variant's payload struct is in the view as `Shape.Circle`: no bare name names it.
+    // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
+    // bare name names either.
+    let domains = d.top_doms.keys().map(|k| Offer {
+        name: d.text(*k).to_string(),
+        kind: OfferKind::Domain,
+        shown: None,
+        own: true,
+    });
     let ident = |o: &Offer| {
         let word = |c: char| c.is_alphanumeric() || c == '_';
         o.name.starts_with(|c: char| c.is_alphabetic() || c == '_') && o.name.chars().all(word)
     };
-    let mut offers: Vec<_> = named.chain(variants).filter(ident).collect();
+    let mut offers: Vec<_> = named.chain(variants).chain(domains).filter(ident).collect();
     offers.sort_by(|a, b| a.name.cmp(&b.name));
     offers
 }

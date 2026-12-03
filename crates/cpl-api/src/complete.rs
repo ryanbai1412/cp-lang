@@ -42,6 +42,7 @@ pub enum CompletionKind {
     Struct,
     Enum,
     Variant,
+    Domain,
 }
 
 /// How a label matches the typed prefix, best first (complete.md §3).
@@ -100,6 +101,7 @@ impl<'a> Candidate<'a> {
             host::OfferKind::Struct => CompletionKind::Struct,
             host::OfferKind::Enum => CompletionKind::Enum,
             host::OfferKind::Variant => CompletionKind::Variant,
+            host::OfferKind::Domain => CompletionKind::Domain,
         };
         let shown = o.shown.as_deref();
         Candidate {

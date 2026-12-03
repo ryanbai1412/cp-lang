@@ -3,14 +3,17 @@ enum Shape:
     Circle(r: Int)
     Square(side: Int)
 enum Dir = North | South
+domain Vtx = 1..=6
 fn f() -> Int:
     let p = Po‸1
     let s = Ci‸2
     let t = Sh‸3
     let d = N‸4
+    let v = Vt‸5
     1
 // expect 1: Point, PotentialDsu, Pos, polygon_area, polygon_cut, popcount ...
 // expect 2: Circle, circle_circle_tangents, circle_intersect, circle_line_intersect, circle_tangents, circles_union_area ...
 // expect 3: Shape, shuffle, South, ends_with, floyd_warshall, flush ...
 // expect 4: North, Neg, Neither, next_permutation, ntt, Point ...
-// expect-diags: E0201@134..136, E0201@149..151, E0201@164..166, E0201@179..180
+// expect 5: Vtx, divisors_from_factors, min_vertex_cover, prev_permutation, primitive_root, sieve_multiplicative ...
+// expect-diags: E0201@153..155, E0201@168..170, E0201@183..185, E0201@198..199, E0201@212..214

@@ -265,7 +265,7 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
         CompletionKind::Local | CompletionKind::Param => 6,
         CompletionKind::Function => 3,
         CompletionKind::Constant => 21,
-        CompletionKind::Struct => 22,
+        CompletionKind::Struct | CompletionKind::Domain => 22,
         CompletionKind::Enum => 13,
         CompletionKind::Variant => 20,
     };
