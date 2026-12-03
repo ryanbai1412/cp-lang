@@ -368,6 +368,32 @@ fn doc_of_a_file_reads_its_items_and_broken_input_rcli_doc() {
 }
 
 #[test]
+fn doc_reads_a_declaration_the_same_however_it_is_laid_out_rcli_doc() {
+    let d = dir("doc-layout");
+    let one = file(
+        &d,
+        "one.cp",
+        b"/// A point.\npub struct P<T>(x: T, y: Int)\n\nfn f(a: Int, b: Int) -> Int = a\n",
+    );
+    let broken = file(&d, "broken.cp", b"/// A point.\npub struct P<T>(\n    x: T,\n    y: Int,\n)\n\nfn f(\n    a: Int,\n    b: Int,\n) -> Int = a\n");
+    let r = cpl(&["doc", "--format", "json", &one, &broken], "");
+    assert_eq!(r.exit(), Exit::Ok);
+    let ms = modules(&r);
+    for m in ms {
+        let p = &list(m, "items")[0];
+        assert_eq!(text(p, "signature"), "pub struct P<T>(x: T, y: Int)");
+        assert_eq!(text(p, "summary"), "A point.");
+        for field in list(p, "members") {
+            assert_eq!(text(field, "doc"), "", "{}", text(m, "name"));
+        }
+        assert_eq!(
+            text(&list(m, "items")[1], "signature"),
+            "fn f(a: Int, b: Int) -> Int"
+        );
+    }
+}
+
+#[test]
 fn doc_needs_json_and_takes_std_or_files() {
     let parse =
         |argv: &[&str]| Args::parse(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>());

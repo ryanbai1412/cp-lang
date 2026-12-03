@@ -235,7 +235,7 @@ fn item(text: &str, base: u32, it: &ast::Item, prelude: &dyn Fn(&str) -> bool) -
     };
     let from = at(decl.syntax().span()).start as usize;
     let signature = match &decl {
-        D::Fn(f) => squeeze(slice(text, at(f.signature_span()))),
+        D::Fn(f) => flat(slice(text, at(f.signature_span()))),
         D::Struct(_)
         | D::Enum(_)
         | D::Trait(_)
@@ -262,7 +262,7 @@ fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
     let at = |s: Span| Span::new(s.start + base, s.end + base);
     let one = |kind, name: Option<cpl_syntax::SyntaxToken>, span: Span, node: Span| {
         let name = name?.text().to_string();
-        let s = squeeze(slice(text, at(span)));
+        let s = flat(slice(text, at(span)));
         Some(entry(text, kind, name, s, at(node).start as usize))
     };
     let (variants, fields, block, public) = match decl {
@@ -297,7 +297,21 @@ fn members(text: &str, base: u32, decl: &ast::Decl) -> Vec<DocItem> {
 }
 
 fn entry(text: &str, kind: &'static str, name: String, signature: String, at: usize) -> DocItem {
-    let doc = doc_above(text, at);
+    // Only a declaration that opens its line has the doc above it: a field of a one-line
+    // `struct P(x: Int)` does not take the struct's.
+    let line_start = text
+        .get(..at)
+        .unwrap_or("")
+        .rfind('\n')
+        .map_or(0, |i| i + 1);
+    let opens_line = text
+        .get(line_start..at)
+        .is_some_and(|s| s.trim().is_empty());
+    let doc = if opens_line {
+        doc_above(text, at)
+    } else {
+        String::new()
+    };
     let head = text.get(..at).unwrap_or("");
     let decorators = (text.get(at..).unwrap_or("").lines())
         .take_while(|l| l.trim_start().starts_with('@'))
@@ -360,17 +374,29 @@ fn aliases<'t>(decorators: &[ast::Decorator], text: impl Fn(Span) -> &'t str) ->
         .collect()
 }
 
-/// The declaration's line at byte `at`, less a trailing `:`.
+/// The declaration's line at byte `at`, less a trailing `:`; a head whose brackets break across
+/// lines is read back onto one, as `struct P(\n    x: Int,\n)` reads `struct P(x: Int)`.
 pub(crate) fn head(text: &str, at: usize) -> String {
     let from = text
         .get(..at)
         .unwrap_or("")
         .rfind('\n')
         .map_or(0, |i| i + 1);
-    let line = (text[from..].lines())
-        .find(|l| !l.trim_start().starts_with('@') && doc_line(l).is_none())
-        .unwrap_or("");
-    squeeze(line.trim_end().trim_end_matches(':'))
+    let lines = (text[from..].lines())
+        .skip_while(|l| l.trim_start().starts_with('@') || doc_line(l).is_some());
+    let mut joined = String::new();
+    let mut depth = 0i32;
+    for line in lines {
+        let line = line.split(" //").next().unwrap_or(line);
+        joined.push_str(line);
+        joined.push('\n');
+        depth += line.matches(['(', '[', '{']).count() as i32;
+        depth -= line.matches([')', ']', '}']).count() as i32;
+        if depth <= 0 {
+            break;
+        }
+    }
+    flat(joined.trim_end().trim_end_matches(':'))
 }
 
 /// The text `s` covers; empty for a span the text does not hold.
@@ -380,6 +406,23 @@ fn slice(text: &str, s: Span) -> &str {
 
 fn squeeze(text: &str) -> String {
     text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// A signature on one line however it is laid out: no space inside its brackets, and no comma
+/// a line break left before a closer.
+fn flat(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for word in text.split_whitespace() {
+        let closes = word.starts_with([')', ']', '}']);
+        if closes && out.ends_with(',') && text.contains('\n') {
+            out.pop();
+        }
+        if !(out.is_empty() || out.ends_with(['(', '[', '{']) || closes) {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    out
 }
 
 /// Fills each doc's links: every ``[`text`](path)`` whose path's first segment is an item of one
