@@ -1,7 +1,7 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Local, Resolution, TypedFn};
+use crate::check::{Local, Resolution, TypedFn, Wanted};
 use crate::front::items::{ItemAt, ItemNames, ItemOf, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
@@ -27,6 +27,17 @@ pub struct Indexed {
     /// It is the variable an assignment writes: `a` of `a[i] += 1`.
     pub written: bool,
     /// What hover shows of it; `None` where it shows nothing.
+    pub shown: Option<Arc<Shown>>,
+    /// At a member hole (`recv.`, or a name `recv` lacks), the members `recv` offers there.
+    pub offered: Option<Arc<[Offer]>>,
+}
+
+/// A member a hole offers (editor/features/complete.md §1a).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Offer {
+    pub name: String,
+    /// A field, not a method.
+    pub field: bool,
     pub shown: Option<Arc<Shown>>,
 }
 
@@ -75,6 +86,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
             declares: true,
             written: false,
             shown: None,
+            offered: None,
         }));
     }
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
@@ -126,6 +138,7 @@ fn body(db: &Db, keys: &Keys, out: &mut Vec<Indexed>) -> Result<(), DbError> {
             declares: matches!(r.to, Resolution::Binds(_)),
             written: false,
             shown: keys.shown(&r.to),
+            offered: keys.offered(&r.to),
         });
     }
     Ok(())
@@ -203,6 +216,22 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
+    }
+
+    /// The members a hole that resolved to `to` offers; `None` off a member hole.
+    fn offered(&self, to: &Resolution) -> Option<Arc<[Offer]>> {
+        let Resolution::Error {
+            wanted: Wanted::Member { offered, .. },
+        } = to
+        else {
+            return None;
+        };
+        let offer = |o: &crate::check::Offered| Offer {
+            name: o.name.clone(),
+            field: matches!(o.to, Resolution::Field { .. }),
+            shown: self.shown(&o.to),
+        };
+        Some(offered.iter().map(offer).collect())
     }
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {

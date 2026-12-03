@@ -95,9 +95,25 @@ impl Infer<'_> {
         let decls::Named::Fn(fn_) = self.extension(rt, name)? else {
             return None;
         };
-        decls::self_fits(self.items, fn_, rt).then_some(Resolution::Method {
+        let fits = decls::self_fits(self.items, fn_, rt) && self.self_bounds_met(fn_, rt);
+        fits.then_some(Resolution::Method {
             fn_,
             targs: Vec::new(),
         })
+    }
+
+    /// Whether `rt` meets the bounds of the generic `self` of `fn_`: a library method on every
+    /// `S: Seq<T>` is no member of a struct with no `Seq` impl, though its lookup finds it.
+    fn self_bounds_met(&self, fn_: FnId, rt: &Ty) -> bool {
+        let f = self.items.f(fn_);
+        let Some(Ty::Param(p)) = &f.self_ty else {
+            return true;
+        };
+        let on_self = f.bounds.iter().filter(|(i, _)| i == p);
+        let met = |r: &TraitRef| match rt {
+            Ty::Param(i) => self.bound_traits(*i).iter().any(|b| b.tr == r.tr),
+            other => self.impls().has_impl(other, r.tr),
+        };
+        on_self.into_iter().all(|(_, r)| met(r))
     }
 }

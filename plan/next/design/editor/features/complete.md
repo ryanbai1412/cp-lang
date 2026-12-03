@@ -61,6 +61,20 @@ Every label is a name legal at the cursor, and inserting it yields no `E0201` th
 (`api.complete-legal`, 100%); locals and params in scope are always offered; an empty prefix
 never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)`).
 
+## 5a. Built so far, and what is not yet
+
+Built (2026-12-03): the member context, both `recv.` and a name `recv` lacks (`recv.pre`), as
+`FileApi::complete` and its tests. A generic `self` counts as fitting only when the receiver
+meets its bounds (`S: Seq<T>` needs a `Seq` impl), as the call would demand. Open, each
+closed before completion leaves draft:
+- Ranking has prefix match, field before method, then label. Context fit needs the hole's
+  expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
+- A member name that resolves (`p.norm|`) records no offers, so asking there offers nothing;
+  an editor filters the list it got at `p.`. Recording offers at every member is too costly;
+  the answer is computing them on demand in the body's context.
+- `insert` and `edits` are `(Span, String)` until `TextEdit` lands in cpl-diag (core.md §8).
+- The identifier, type, `use`, literal-field and pattern contexts.
+
 ## 6. Acceptance and budgets
 
 Golden cases `tests/editor/complete/` per context; `corpus.completion-replay`: replaying corpus

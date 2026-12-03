@@ -1,6 +1,6 @@
 //! Workspace revisions, snapshots and diagnostics by depth (core.md §3).
 use super::{Change, Depth, Workspace};
-use cpl_diag::FileId;
+use cpl_diag::{FileId, Span};
 
 fn set(ws: &mut Workspace, text: &str) -> FileId {
     let file = FileId::new("program.cp");
@@ -341,4 +341,58 @@ fn uses_tell_the_declaration_writes_and_reads() {
         (at("    s\n", 4), Read),
     ];
     assert_eq!(uses, want);
+}
+
+#[test]
+fn completion_offers_a_holes_members_best_first() {
+    let src = "struct P(x: Int, yx: Int, Xs: Int)\nimpl P:\n    fn norm(self) -> Int:\n        self.x\nfn use_it(p: P) -> Int:\n    let a = p.\n    p.X\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let after = |s: &str| (src.find(s).unwrap() + s.len()) as u32;
+    let labels = |at: u32| {
+        let got = api.complete(at).unwrap();
+        assert!(!got.truncated);
+        (got.items.iter())
+            .map(|c| c.label.clone())
+            .collect::<Vec<_>>()
+    };
+    let members = labels(after("= p."));
+    assert_eq!(members[..3], ["Xs", "x", "yx"], "fields first");
+    assert!(members.contains(&"norm".to_string()), "{members:?}");
+    assert!(
+        !members.contains(&"adjacent".to_string()),
+        "a Seq's: {members:?}"
+    );
+    let at = after("p.X");
+    assert_eq!(
+        labels(at),
+        ["Xs", "x", "yx"],
+        "prefix, caseless, subsequence"
+    );
+    let first = api.complete(at).unwrap().items.remove(0);
+    assert_eq!(first.insert, (Span::new(at - 1, at), "Xs".to_string()));
+    assert_eq!(first.kind, crate::CompletionKind::Field);
+    assert_eq!(first.detail, "P.Xs: Int");
+    let items = api.complete(after("= p.")).unwrap().items;
+    let norm = items.iter().find(|c| c.label == "norm").unwrap();
+    assert_eq!(norm.detail, "fn norm(self) -> Int");
+    assert!(labels(after("fn use")).is_empty(), "off a hole");
+    assert!(labels(u32::MAX).is_empty(), "past the text");
+}
+
+#[test]
+fn completion_cuts_at_its_cap() {
+    let offer = |i: usize| cpl_driver::host::Offer {
+        name: format!("m{i:03}"),
+        field: false,
+        shown: None,
+    };
+    let offered: Vec<_> = (0..crate::MAX_ITEMS + 5).map(offer).collect();
+    let got = crate::complete::ranked("m", Span::new(0, 1), &offered);
+    assert!(got.truncated);
+    assert_eq!(got.items.len(), crate::MAX_ITEMS);
+    assert_eq!(got.items[0].label, "m000");
+    assert_eq!(got.items[199].sort, 199);
 }

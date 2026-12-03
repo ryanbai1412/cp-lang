@@ -229,7 +229,7 @@ crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
-crates/cpl-driver/src/host.rs	use crate::index::Indexed
+crates/cpl-driver/src/host.rs	use crate::index::{Indexed, Offer}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
@@ -237,6 +237,7 @@ crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	struct Indexed
+crates/cpl-driver/src/index.rs	struct Offer
 crates/cpl-driver/src/index.rs	struct Shown
 crates/cpl-driver/src/interact.rs	fn judged
 crates/cpl-driver/src/interact.rs	fn verdict

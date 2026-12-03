@@ -415,6 +415,12 @@ impl FileApi<'_> {
             .collect())
     }
 
+    /// What completion offers at `at` (editor/features/complete.md): at a member hole, the
+    /// members its receiver offers, best first; nothing elsewhere yet.
+    pub fn complete(&self, at: u32) -> Answer<crate::Completions> {
+        Ok(crate::complete::complete(self.text, self.names()?, at))
+    }
+
     /// The declaration the name at `at` names: what go to definition reads.
     pub fn declaration_at(&self, at: u32) -> Answer<Option<DeclRef>> {
         Ok(self.name_at(at)?.map(|(_, decl)| decl))
