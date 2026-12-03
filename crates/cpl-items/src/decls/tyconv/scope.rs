@@ -65,6 +65,22 @@ pub enum TypeName {
     Alias(AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
     Core(crate::decls::CoreType),
+    /// `u` of `(u: V, v: V)`: field `.1` of that record struct.
+    Field(StructId, usize),
+}
+
+/// Records each label of record type `fields` as the field of record struct `d` it names.
+pub(super) fn see_fields(cx: &TyCx, d: StructId, fields: &[next::RecordTypeField]) {
+    let Some(seen) = cx.seen else {
+        return;
+    };
+    let order = cx.env.record_fields(d).unwrap_or_default();
+    for n in fields.iter().filter_map(|f| f.name()) {
+        let i = (cx.syms.get(n.text())).and_then(|s| order.iter().position(|o| *o == s));
+        if let Some(i) = i {
+            seen.borrow_mut().push((n.span(), TypeName::Field(d, i)));
+        }
+    }
 }
 
 /// Records what the last of `segs` names, when `n` names an alias, a domain, a core type or a

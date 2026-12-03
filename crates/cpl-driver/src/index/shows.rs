@@ -145,6 +145,15 @@ impl<'a> Shows<'a> {
                 (Some(DeclKey::Item(item_path(item))), self.named(item))
             }
             decls::TypeName::Core(c) => (Some(DeclKey::Item(core_path(*c))), Some(core(*c))),
+            decls::TypeName::Field(s, i) => {
+                let st = d.s(*s);
+                let name = st.fields.get(*i).map(|(n, _)| d.text(*n).to_string());
+                let key = name.map(|name| DeclKey::Field {
+                    owner: item_path(&st.item),
+                    name,
+                });
+                (key, self.field(*s, *i))
+            }
         }
     }
 

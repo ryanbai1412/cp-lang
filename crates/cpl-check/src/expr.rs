@@ -761,7 +761,9 @@ impl<'a> Infer<'a> {
         let args: Vec<CallArg> = (fields.iter().zip(&names))
             .map(|(f, n)| CallArg::labelled(Some(n.clone()), f.value(), self.at(f)))
             .collect();
-        self.call_named(CalleeName::unwritten(&callee), &[], &args, span, want)
+        let v = self.call_named(CalleeName::unwritten(&callee), &[], &args, span, want);
+        self.resolve_record_fields(&fields, &v.ty);
+        v
     }
     /// `base.name`: a domain a type owns, or a member of the value.
     fn field_value(&mut self, f: &next::FieldExpr, want: Option<&Ty>, span: Span) -> TExpr {

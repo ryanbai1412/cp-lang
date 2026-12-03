@@ -195,7 +195,7 @@ cases = "core-08/row-duplicate-field.cp"
 [[form]]
 id = "syntax:RecordField"
 spec = "R02.5.1"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/resolved.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
 cases = "core-08/row-duplicate-field.cp"
 
 [[form]]
@@ -609,7 +609,7 @@ cases = "core-08/record-exact-fields.cp"
 [[form]]
 id = "syntax:RecordTypeField"
 spec = "R02.5.1"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/decls/tyconv/scope.rs crates/cpl-items/src/names.rs crates/cpl-items/src/records.rs"
 cases = "core-08/record-exact-fields.cp"
 
 [[form]]

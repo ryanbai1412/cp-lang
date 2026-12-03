@@ -76,14 +76,15 @@ pub enum TypeRef {
     Core(decls::CoreType),
 }
 
-impl TypeRef {
+impl Resolution {
     /// What a name written in a type names.
-    pub fn of(name: decls::TypeName) -> TypeRef {
+    pub fn written(name: decls::TypeName) -> Resolution {
         match name {
-            decls::TypeName::Struct(s) => TypeRef::Struct(s),
-            decls::TypeName::Domain(i) => TypeRef::Domain(i),
-            decls::TypeName::Alias(a) => TypeRef::Alias(a),
-            decls::TypeName::Core(c) => TypeRef::Core(c),
+            decls::TypeName::Struct(s) => Resolution::Type(TypeRef::Struct(s)),
+            decls::TypeName::Domain(i) => Resolution::Type(TypeRef::Domain(i)),
+            decls::TypeName::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
+            decls::TypeName::Core(c) => Resolution::Type(TypeRef::Core(c)),
+            decls::TypeName::Field(struct_, index) => Resolution::Field { struct_, index },
         }
     }
 }
@@ -362,6 +363,19 @@ impl Infer<'_> {
     pub(super) fn resolve_alias(&mut self, at: Option<Span>, a: decls::AliasId) {
         if let Some(at) = at {
             self.resolve(at, Resolution::Type(TypeRef::Alias(a)));
+        }
+    }
+    /// Records each label of a record literal as the field of record `ty` it sets.
+    pub(super) fn resolve_record_fields(&mut self, fields: &[next::RecordField], ty: &Ty) {
+        let Ty::Struct(d, ..) = self.shallow(ty) else {
+            return;
+        };
+        for n in fields.iter().filter_map(|f| f.name()) {
+            let syms = self.syms;
+            let i = (self.items.s(d).fields.iter()).position(|(s, _)| syms.text(*s) == n.text());
+            if let Some(index) = i {
+                self.resolve(n.span(), Resolution::Field { struct_: d, index });
+            }
         }
     }
     /// Records that the name at `at` names the domain `t`, when `t` is one.

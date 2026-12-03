@@ -958,3 +958,24 @@ fn hover_shows_a_type_before_its_fn_and_a_test_fold() {
         hover("any").title
     );
 }
+
+#[test]
+fn hover_shows_a_record_field_where_its_type_or_value_names_it() {
+    let src = "let e: (u: Int, v: Int) = (u: 1, v: 2)\nprint(e.u + e.v)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let field = |at: usize| api.hover(at as u32).unwrap().map(|h| h.title);
+    let (written, set_, read) = (
+        src.find("u:").unwrap(),
+        src.find("u: 1").unwrap(),
+        src.find("e.u").unwrap() + 2,
+    );
+    assert_eq!(field(written), field(read));
+    assert_eq!(field(set_), field(read));
+    assert!(field(read).is_some());
+    let (_, decl) = api.name_at(written as u32).unwrap().unwrap();
+    let uses = api.uses(&decl).unwrap();
+    assert_eq!(uses.len(), 3, "{uses:?}");
+}

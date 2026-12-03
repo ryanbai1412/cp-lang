@@ -799,6 +799,7 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
     let Some(d) = record_named(cx, &names) else {
         return unbuilt("Record", errors);
     };
+    scope::see_fields(cx, d, &fields);
     let a = (fields.iter())
         .map(|f| f.ty().map_or(Ty::Error, |x| conv(cx, &x, errors)))
         .collect();

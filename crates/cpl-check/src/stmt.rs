@@ -1539,7 +1539,7 @@ impl<'a> Infer<'a> {
         };
         let (ty, errs) = decls::body_type(&at, &axes, t, arg);
         for (at, name) in seen.take() {
-            self.resolve(at, Resolution::Type(TypeRef::of(name)));
+            self.resolve(at, Resolution::written(name));
         }
         for e in errs {
             self.err(span, e);
