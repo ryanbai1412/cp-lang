@@ -4,6 +4,6 @@ let es: [0..m](u: V, v: V) = read()
 let g = Graph.directed(es)
 var len: [V]Int = 0
 for u in topo(g)!:
-    for v in g[u]:
-        len[v] max= len[u] + 1
+    for arc in g[u]:
+        len[arc.to] max= len[u] + 1
 print(len.max()!)

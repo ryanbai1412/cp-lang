@@ -67,7 +67,7 @@ struct Rect:
 impl Area for Rect:
     fn area(self) -> Int = self.w * self.h
 
-fn larger<T: Ord>(a: T, b: T) -> T = if a > b: a else: b
+fn larger<T: Ord>(a: T, b: T) -> lends(a, b) T = if a > b: a else: b
 fn total<T: Area>(xs: List<T>) -> Int = sum(x.area() for x in xs)
 
 print(larger(3, 7), larger("ab", "b"))

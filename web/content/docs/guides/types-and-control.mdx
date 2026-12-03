@@ -11,7 +11,8 @@ Every value is declared with one of three bindings:
 
 ```cp
 let n = 10                 // immutable value (cannot be reassigned)
-var ans = 0, ways = 1      // multi-binding on one line
+var ans = 0
+var ways = 1
 const MOD = 1_000_000_007  // compile-time constant, inlined everywhere
 ```
 
@@ -164,7 +165,7 @@ let sign = if x >= 0: 1 else: -1
 ```cp
 fn first() -> ?Int: 2
 fn second(a: Int) -> ?Int: a + 1
-if let a = first(), let b = second(a) and a + b > 0:
+if let a = first(), let b = second(a), a + b > 0:
     print(a + b)
 
 enum Event:
@@ -187,7 +188,7 @@ A parameter marked `lazy` has a nullary function type, and the caller writes the
 expression itself; the fn runs it by calling the parameter, zero or more times:
 
 ```cp
-fn or_else<T>(a: ?T, lazy d: () -> T) -> T:
+fn or_else<T>(a: ?T, d: () -> T) -> lends(a) T:
     if let v = a:
         return v
     d()
@@ -195,7 +196,7 @@ fn or_else<T>(a: ?T, lazy d: () -> T) -> T:
 fn solve(k: Int) -> Int = k * k
 
 let cached: ?Int = None
-print(or_else(cached, solve(4)))  // `solve(4)` runs only because `cached` is None
+print(or_else(cached, () => solve(4)))  // `solve(4)` runs only because `cached` is None
 ```
 
 A lambda `() => e` is accepted too.
@@ -231,11 +232,12 @@ For many arguments of one type, take a `List<T>` and pass `[a, b, c]`.
 - **Closures & nested functions:** Short expressions use arrow lambdas (`x => x * 2`, `(a, b) => a + b`). Multi-line local helpers that mutate enclosing variables use plain nested `fn` declarations:
 
 ```cp
-var total = 0, step = 1
+var total = 0
+var step = 1
 repeat 4:
     total += step
     step *= 2
-loop:
+while true:
     if total >= 15: break
     total += 1
 let evens = [x for x in 0..8 if x % 2 == 0]

@@ -40,7 +40,7 @@ let n: 1..=10 = read()
 domain V = 1..=n
 let a: [V]Int = read()
 
-@memo
+@memo(array)
 fn best(i: V) -> Int:
     if let j = i.next:
         return max(a[i], a[i] + best(j))

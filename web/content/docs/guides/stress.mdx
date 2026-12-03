@@ -114,13 +114,13 @@ fn judge():
 For interactive problems, declare `@!interactive` and write an `@interactor fn` taking `mut sol: Interactor`. Hidden test data is read inside `@interactor` using typed `read()`, so `cpl stress` generates and shrinks hidden inputs too:
 
 ```cp status=runs
-@!interactive
+let wire = Wire()
 let n: 1..=20 = read()
 var lo = 1
 var hi = n
 while lo < hi:
     let mid = (lo + hi) / 2
-    let ans: Int = ask("?", mid)
+    let ans: Int = wire.ask("? {mid}")
     if ans == 1: hi = mid else: lo = mid + 1
 print("!", lo)
 

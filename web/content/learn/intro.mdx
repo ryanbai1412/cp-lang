@@ -148,14 +148,14 @@ for r in rows: print(r.name, r.score)
 
 ## 6. Strings and output
 
-`Str` holds the text and `Char` one character; `c - 'a'` is a number:
+`Str` holds the text and `Char` one character; `Int(c) - Int('a')` is its number:
 
 ```cp run input="hello\n"
 let s: Str = read()
 var cnt: [0..26]Int = 0
-for c in s: cnt[c - 'a'] += 1
+for c in s: cnt[Int(c) - Int('a')] += 1
 for k in 0..26 if cnt[k] > 0:
-    print('a' + k, cnt[k])
+    print(Char(Int('a') + k), cnt[k])
 ```
 
 `for ... if ...:` filters a loop in its header. `print` takes options, so most output

@@ -5,7 +5,7 @@ for _ in 0..m:
     let (u, v): (V, V) = read()
     out[u].push(v)
 
-@memo
+@memo(array)
 fn paths(v: V) -> Mod<1_000_000_007>:
     if v == V(n):
         return 1

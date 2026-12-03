@@ -5,7 +5,7 @@ description: "Overview of all std modules plus local library packaging and recip
 
 The standard library is written in ordinary CP Lang rather than hardwired into the compiler. Every container shares one uniform vocabulary — `.len`, `.is_empty`, `.clear()`, `.take()` (an `O(1)` move-out leaving the container empty) — and compiles down to flat, tree-shaken C++17.
 
-The prelude auto-imports common types and helpers (capped at 80 names), including `bfs`, `topo`, `peel`, and `resized`; the examples below need no imports for those names.
+The prelude auto-imports common types and helpers (capped at 80 names), including `bfs`, `topo` and `peel`; the examples below need no imports for those names.
 
 ## Standard library modules
 
@@ -37,14 +37,14 @@ items.sort(by: x => (x.cost, desc(x.value)))
 
 ## Search, sorting, and sequence helpers
 
-`Deque.of(xs)` starts a queue from a list in front-to-back order. `a.resized(n, fill)` returns a new list, truncated or padded to length `n` in O(n); it does not mutate `a`. The same prelude helper can be called as `resized(a, n, fill)`:
+`Deque.of(xs)` starts a queue from a list in front-to-back order. `a.resized(n, fill)` returns a new list, truncated or padded to length `n` in O(n); it does not mutate `a`. It is a method, so call it on the list:
 
 ```cp
 let xs = [1, 2]
-var q = Deque.of(xs)
+var q = Deque.of(xs.clone())
 print(q.pop_front()!, q.pop_front()!)  // 1 2
 print(xs.resized(4, 0))                // 1 2 0 0
-print(resized(xs, 1, 0), xs)           // 1, then the unchanged 1 2
+print(xs.resized(1, 0), xs)           // 1, then the unchanged 1 2
 ```
 
 Answer-space binary search uses two free functions (`F64` ranges take `steps: 80`), both returning `?I`:

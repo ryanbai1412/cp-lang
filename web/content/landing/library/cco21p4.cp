@@ -3,7 +3,8 @@ domain V = 1..=n
 domain Road = [m]
 let roads = read<[Road](u: V, v: V, r: 0..=1e9, p: 0..=1e9)>()
 let doomed = V.mask(Graph.directed(roads).transpose().peel())
-let g = Graph.directed(roads).only(v => not doomed[v])
+let all = Graph.directed(roads)
+let g = all.only(v => not doomed[v])
 let into = g.transpose()
 var left = [V] u => g.deg(u)
 var need = Settle<Road, Int>(best: max)

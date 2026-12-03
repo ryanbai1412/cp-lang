@@ -72,12 +72,12 @@ A plain nested `fn` can read and mutate captured outer `var` bindings directlyâ€
 
 ```cp
 domain V = 1..=4
-let g = Graph.undirected([(V(1), V(2)), (V(2), V(3)), (V(2), V(4))])
+let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(2), v: V(3)), (u: V(2), v: V(4))])
 var vis: [V]Bool = false
 fn dfs(u: V):
     vis[u] = true
-    for v in g[u] if not vis[v]:
-        dfs(v)
+    for arc in g[u] if not vis[arc.to]:
+        dfs(arc.to)
 dfs(V(1))
 print(vis.count(x => x))
 ```

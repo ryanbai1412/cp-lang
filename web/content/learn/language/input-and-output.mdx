@@ -38,8 +38,8 @@ let q: 1..=10 = read()
 var total = 0
 for _ in 0..q:
     match read<Cmd>():
-        Add(x): total += x
-        Ask: print(total)
+        Add(x) => total += x
+        Ask => print(total)
 ```
 
 `read_all<T>()` reads to the end of input for statements that give no count. Input lines may end in

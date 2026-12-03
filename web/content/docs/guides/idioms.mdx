@@ -164,15 +164,15 @@ print(count.len, dp.len, sorted[0])
 
 ### Strings and characters
 
-A `Str` is ASCII: `s[i]` is a `Char`, and `c - 'a'` is an `Int`. Compare characters with two comparisons. A slice is a view; `.to_str()` copies it when it must outlive the string or be appended.
+A `Str` is ASCII: `s[i]` is a `Char`, and `Int(c) - Int('a')` is its offset. Compare characters with two comparisons. A slice is a view; `Str(slice)` copies it when it must outlive the string or be appended.
 
 ```cp input="banana\n"
 let s: Str = read()
 let c = s[0]
-fn head(s: Str, k: Int) -> Str: s[..k].to_str()
+fn head(s: Str, k: Int) -> Str: Str(s[..k])
 var out = ""
-out += s[2..4].to_str()
-print(s.len, yes('a' <= c and c <= 'z'), c - 'a', head(s, 3), out)
+out += Str(s[2..4])
+print(s.len, yes('a' <= c and c <= 'z'), Int(c) - Int('a'), head(s, 3), out)
 ```
 
 ### Printing
@@ -232,7 +232,7 @@ The modulus is part of the type. `**` is power and `.inv` is the inverse.
 ```cp
 type Z = Mod<998244353>
 let z = Z(3)
-print(z, z ** 2, z.inv * z)
+print(z, z ** 2, z.inv() * z)
 ```
 
 ### Swap, reverse, adjacent pairs
@@ -254,14 +254,14 @@ print(a, b)
 
 ### Clearing between tests
 
-`fill` resets an array in place.
+Assigning `[D].filled(x)` resets a whole array.
 
 ```cp
 var a: [0..4]Int = 7
 var seen: [0..4]?Int = None
 seen[1] = 3
-a.fill(0)
-seen.fill(None)
+a = [0..4].filled(0)
+seen = [0..4].filled(None)
 print(a, seen[1] ?? -1)
 ```
 

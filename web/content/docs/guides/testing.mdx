@@ -11,7 +11,7 @@ Annotate a pure recursive function with `@memo` to cache its results over any `I
 
 ```cp
 domain V = 0..20
-@memo
+@memo(array)
 fn dp(u: V, used: Bool) -> Int:
     if u == V(0): return if used: 1 else: 0
     let prev = u.prev!
@@ -84,7 +84,7 @@ This complete sum program uses `print()` inside `@gen` to produce test input. Fo
 When you have a slow `@alt` solution and want to check whether a sequence obeys a linear recurrence or whether a DP transition satisfies monotonicity, convexity (Aliens/WQS), or the quadrangle inequality (Knuth / divide-and-conquer DP), `std.spec` and local spec helpers let you test hypotheses empirically on small inputs before writing the fast algorithm:
 
 ```cp
-@memo
+@memo(array)
 fn tilings(n: 0..=12) -> Int:
     if n == 0: return 1
     if n % 2 == 1: return 0

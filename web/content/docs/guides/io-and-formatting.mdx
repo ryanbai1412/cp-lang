@@ -7,10 +7,10 @@ Contest programs spend a surprising share of their code reading structured input
 
 ## Typed `read()`
 
-The target type drives `read()`. Always put the type on the binding (`let k: Int = read()`) — never pass a type name like `read(Int)` (only a range literal `read(1..=2e5)` or `read(none: -1)` is accepted as an argument). `read()` can fill a fixed-size array (`let a: [0..n]Int = read()`, `let a: [V]Int = read()`), **never** a dynamic `List<Int>` (whose length is unknown at compile time). Reading scalars, tuples, records, fixed-size arrays, grids, and strings uses one uniform call:
+The target type drives `read()`. Always put the type on the binding (`let k: Int = read()`) — never pass a type name like `read(Int)` (only `read(none: -1)` is accepted as an argument). `read()` can fill a fixed-size array (`let a: [0..n]Int = read()`, `let a: [V]Int = read()`), **never** a dynamic `List<Int>` (whose length is unknown at compile time). Reading scalars, tuples, records, fixed-size arrays, grids, and strings uses one uniform call:
 
 ```cp
-let n = read(1..=2e5)  // ranged read shorthand (checked in run & C++)
+let n: 1..=2e5 = read()  // ranged read (checked)
 let m: 0..=2e5 = read()
 let (l, r): (Int, Int) = read()
 domain V = 1..=n
@@ -30,16 +30,16 @@ Range bounds can reference earlier `let` bindings (`let k: 1..=n = read()`), and
 When a problem uses a sentinel integer like `-1` or `0` to mean "no parent" or "missing", decode it into `?T` directly at the boundary with `read(none: sentinel)`:
 
 ```cp
-let n = read(1..=2e5)
+let n: 1..=2e5 = read()
 domain V = 1..=n
 let parent: [V]?V = [V] _ => read(none: -1)
 print(parent, none: "-1")
 ```
 
-For problems that terminate on a sentinel value, write an ordinary `loop:`:
+For problems that terminate on a sentinel value, write `while true:`:
 
 ```cp
-loop:
+while true:
     let (n, m): (Int, Int) = read()
     if (n, m) == (0, 0): break  // stops when (0, 0) is read
     print(n + m)
@@ -66,7 +66,7 @@ let grid: [Row, Col]Char = read()
 for r in Row:
     for c in Col:
         let ch = grid[r, c]
-        assert ch in ".#SE"
+        assert ".#SE".contains(ch)
         let cell = match ch:
             '.' => Empty
             '#' => Wall
@@ -144,8 +144,9 @@ Three rules make `@!multitest` effortless:
 In interactive problems, forgetting `flush` causes Idleness Limit Exceeded. Put `@!interactive` at the top of the file to flush every `print(...)` automatically, or use `ask(...)` — it prints the query, flushes stdout automatically, and parses the judge's reply into the expected type:
 
 ```cp
+let wire = Wire()
 fn at_least(x: Int) -> Bool:
-    let reply: Str = ask("?", x, limit: 30)
+    let reply: Str = wire.ask("? {x}")
     reply == ">="
 let ans = (1..=1_000_000_000).first_true(at_least)!
 print("!", ans)

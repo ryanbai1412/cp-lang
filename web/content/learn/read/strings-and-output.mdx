@@ -15,18 +15,18 @@ O(1) and is exactly the i-th character of the input.
 let s: Str = read()
 print(s.len, s[0], s[s.len - 1])
 print(s.count(c => c == 'a'))
-print(yes(s.starts_with("ban")), s.find("an") ?? -1)
+print(yes(s.starts_with("ban")), s.find_all("an").first ?? -1)
 ```
 
 A character minus `'a'` is its position in the alphabet, and
-`'a' + k` goes back:
+`Char(Int('a') + k)` goes back:
 
 ```cp run input="hello\n"
 let s: Str = read()
 var cnt: [0..26]Int = 0
-for c in s: cnt[c - 'a'] += 1
+for c in s: cnt[Int(c) - Int('a')] += 1
 for k in 0..26 if cnt[k] > 0:
-    print('a' + k, cnt[k])
+    print(Char(Int('a') + k), cnt[k])
 ```
 
 ## Building text

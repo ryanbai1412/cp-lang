@@ -37,15 +37,19 @@ The current toolchain supports these operations directly:
 - Building: `var out = ""`, `out.push(c)`, and `out += t`. String repetition with `*` is not yet implemented; append in a loop.
 - Prefix matching: guard the length, then compare `s[..prefix.len] == prefix`. For input, `read()` parses whitespace-delimited typed tokens.
 - Character arithmetic & tests: `c - '0'`, `c - 'a'`, `'A' + (c - 'a')`; test ranges with `'a' <= c and c <= 'z'` (`..=` ranges are `Int`-only, not `Char`).
-- Nominal character domains: `let s: [domain S]Char = read()` introduces `S` (`let`, not `var`); for a mutable character array, read `let raw: Str = read()`, declare `domain S = 0..raw.len`, and copy into `var s: [S]Char = [S] i => raw[i.ord]`.
+- Nominal character domains: read `let raw: Str = read()`, declare `domain S = 0..raw.len`, and copy into `var s: [S]Char = [S] i => raw[i.ord]`.
 
 ## Opt-in nominal character domains
 
-When you are writing a two-string DP (such as LCS or edit distance) and want the compiler to forbid mixing an index into string `a` with an index into string `b`, opt into a nominal character domain `[domain A]Char`:
+When you are writing a two-string DP (such as LCS or edit distance) and want the compiler to forbid mixing an index into string `a` with an index into string `b`, give each string its own domain and copy it into a `[A]Char`:
 
 ```cp
-let a: [domain A]Char = read()
-let b: [domain B]Char = read()
+let ra: Str = read()
+let rb: Str = read()
+domain A = 0..ra.len
+domain B = 0..rb.len
+let a: [A]Char = [A] i => ra[i.ord]
+let b: [B]Char = [B] j => rb[j.ord]
 
 var dp: [A.cuts, B.cuts]Int = 0
 for i in A:
@@ -71,11 +75,11 @@ The standard library provides `z_function(s)`, `prefix_function(s)`, `palindrome
 
 ## Prefix, suffix, and search helpers
 
-`Str` has `.starts_with(p)`, `.ends_with(p)`, `.find(p) -> ?Int` (first match of a `Char` or `Str`), `.rfind(p) -> ?Int` (last match of a `Char` or `Str`), substring membership `sub in s`, and `s.find_all(p)` (every match start, overlaps included). `Char` has `.lower`, `.upper`, and `.digit` for `'0'..='9'`. All of them are in the prelude.
+`Str` has `.starts_with(p)`, `.ends_with(p)`, `.contains(c)` for a `Char`, and `s.find_all(p)` (every match start, overlaps included); a substring test is `s.find_all(sub).first != None`. `Char` has `.lower`, `.upper`, and `.digit` for `'0'..='9'`. All of them are in the prelude.
 
 ```cp
 let s: Str = "banana"
-print(yes(s.starts_with("ba")), yes(s.ends_with("na")), yes("an" in s))  // YES YES YES
-print(s.find("an")!, s.rfind("an")!, s.rfind('a')!)                      // 1 3 5
+print(yes(s.starts_with("ba")), yes(s.ends_with("na")), yes(s.find_all("an").first != None))  // YES YES YES
+print(s.find_all("an").first!, s.find_all("an").max()!, s.find_all("a").max()!)  // 1 3 5
 print('a'.upper, 'Q'.lower)                                              // A q
 ```

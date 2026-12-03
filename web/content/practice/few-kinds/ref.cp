@@ -6,10 +6,10 @@ var lo = 0
 var best = 1
 for (hi, x) in a.items:
     if have.get(x) == 0: distinct += 1
-    have[x] += 1
+    have.add(x, 1)
     while distinct > k:
         let y = a[lo]
-        have[y] -= 1
+        have.add(y, -1)
         if have.get(y) == 0: distinct -= 1
         lo += 1
     best max= hi - lo + 1

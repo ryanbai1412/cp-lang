@@ -1,7 +1,9 @@
 let (n, k) = read<(1..=500, 1..=1_000_000_000)>()
 domain V = [n]
-let narrow = read<[Pair<V>]0..=1_000_000_000>().map(x => Some(k - x)).symmetric(diag: None)
-let wide = read<[Pair<V>]0..=1_000_000_000>().map(Some).symmetric(diag: None)
+let lo = read<[Pair<V>]0..=1_000_000_000>()
+let hi = read<[Pair<V>]0..=1_000_000_000>()
+let narrow = ([Pair<V>] p => Some(k - lo[p])).symmetric(diag: None)
+let wide = ([Pair<V>] p => Some(hi[p])).symmetric(diag: None)
 let widest = Semiring(max, min)
 let narrowest = Semiring(min, max)
 fn fits(u: V, v: V) -> Bool = (wide[u, v] ?? -1) >= (narrow[u, v] ?? inf)
