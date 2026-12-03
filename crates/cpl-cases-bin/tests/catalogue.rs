@@ -11,7 +11,11 @@ use std::path::Path;
 const MULTI_FILE: [&str; 1] = ["E0611"];
 
 fn root() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap()
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
 }
 
 /// Codes spec/diagnostics.md marks as not emitted by this compiler.
@@ -22,8 +26,10 @@ fn unemitted() -> BTreeSet<String> {
             let cells: Vec<&str> = l.split('|').map(str::trim).collect();
             let code = cells.get(1)?.trim_matches('`');
             let marked = ["*(0.3)*", "*(retired)*", "*(reserved)*"];
-            (marked.iter().any(|m| cells.get(2).is_some_and(|c| c.contains(m))))
-                .then(|| code.to_string())
+            (marked
+                .iter()
+                .any(|m| cells.get(2).is_some_and(|c| c.contains(m))))
+            .then(|| code.to_string())
         })
         .collect()
 }
@@ -54,7 +60,10 @@ fn codes(snapshot: &cpl_api::Snapshot, info: &CodeInfo, part: &str) -> Vec<Strin
         if let Ok(program) = program {
             let input = RunInput {
                 stdin: info.input.as_bytes().to_vec(),
-                limits: Limits { steps: 100_000_000, output: 1 << 20 },
+                limits: Limits {
+                    steps: 100_000_000,
+                    output: 1 << 20,
+                },
             };
             if let RunEnd::Trap { code, .. } = program.run(input, &Cancel::default()).end {
                 out.push(code.to_string());
@@ -67,11 +76,17 @@ fn codes(snapshot: &cpl_api::Snapshot, info: &CodeInfo, part: &str) -> Vec<Strin
 #[test]
 fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
     // Lint codes come back with `cpl lint` in release 2 (tests/debt.toml: /lints).
-    let entries: Vec<&CodeInfo> = REGISTRY.iter().filter(|i| !i.code.0.starts_with('L')).collect();
+    let entries: Vec<&CodeInfo> = REGISTRY
+        .iter()
+        .filter(|i| !i.code.0.starts_with('L'))
+        .collect();
     let mut changes = Vec::new();
     for info in &entries {
         for (part, text) in [("trigger", info.trigger), ("fix", info.fix)] {
-            changes.push(Change::SetText { file: file(info, part), text: text.into() });
+            changes.push(Change::SetText {
+                file: file(info, part),
+                text: text.into(),
+            });
         }
     }
     let mut ws = Workspace::disk();
@@ -81,7 +96,11 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
     let mut wrong = Vec::new();
     for info in &entries {
         let code = info.code.0;
-        let fix = if info.fix.is_empty() { Vec::new() } else { codes(&snapshot, info, "fix") };
+        let fix = if info.fix.is_empty() {
+            Vec::new()
+        } else {
+            codes(&snapshot, info, "fix")
+        };
         let silent = matches!(info.mode, "reserved" | "internal")
             || unemitted.contains(code)
             || MULTI_FILE.contains(&code);
@@ -91,7 +110,9 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
             let trigger = codes(&snapshot, info, "trigger");
             let ok = trigger == [code] && fix.is_empty();
             if !ok && !owed.contains(code) {
-                wrong.push(format!("{code}: trigger gives {trigger:?}, fix gives {fix:?}"));
+                wrong.push(format!(
+                    "{code}: trigger gives {trigger:?}, fix gives {fix:?}"
+                ));
             }
             ok
         };
@@ -99,13 +120,21 @@ fn every_emitted_code_has_an_exact_trigger_and_a_clean_fix() {
             wrong.push(format!("{code}: fix gives {fix:?}"));
         }
         if ok && owed.contains(code) {
-            wrong.push(format!("{code} passes now: drop it from its tests/debt.toml item"));
+            wrong.push(format!(
+                "{code} passes now: drop it from its tests/debt.toml item"
+            ));
         }
     }
     for code in &owed {
         if !entries.iter().any(|i| i.code.0 == code) {
-            wrong.push(format!("tests/debt.toml owes {code}, which the registry lacks"));
+            wrong.push(format!(
+                "tests/debt.toml owes {code}, which the registry lacks"
+            ));
         }
     }
-    assert!(wrong.is_empty(), "registry examples off:\n{}", wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "registry examples off:\n{}",
+        wrong.join("\n")
+    );
 }
