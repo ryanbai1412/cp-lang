@@ -812,6 +812,7 @@ fn layer(
         let item = a.at.item.clone();
         d.aliases.push(&item, a);
     }
+    super::tyconv::see_aliases(&mut d, aliases_from);
     for (id, a) in d.aliases.ids().zip(d.aliases.iter()).skip(aliases_from) {
         if alias_cycle(&d, &d.syms, id) {
             d.module_errors[a.module.0].push(Msg::at(

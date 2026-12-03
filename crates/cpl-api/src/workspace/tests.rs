@@ -979,3 +979,26 @@ fn hover_shows_a_record_field_where_its_type_or_value_names_it() {
     let uses = api.uses(&decl).unwrap();
     assert_eq!(uses.len(), 3, "{uses:?}");
 }
+
+#[test]
+fn hover_shows_the_types_an_alias_writes() {
+    let src = "struct P(x: Int)\ntype Z = Mod<998244353>\ntype Q = (P, Z)\nlet q: Q = (P(1), Z(2))\nprint(q.0.x)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let hover = |s: &str| {
+        api.hover(src.find(s).unwrap() as u32)
+            .unwrap()
+            .unwrap()
+            .title
+    };
+    assert!(hover("Mod<").contains("Mod"), "{}", hover("Mod<"));
+    assert!(hover("P, Z").contains("struct P"), "{}", hover("P, Z"));
+    assert!(hover("Z)\n").contains("Z"), "{}", hover("Z)\n"));
+    let (_, decl) = api
+        .name_at(src.find("P, Z").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert_eq!(api.uses(&decl).unwrap().len(), 3);
+}

@@ -592,8 +592,8 @@ pub struct Decls {
     pub structs: Keyed<StructId, StructDecl>,
     pub traits: Keyed<TraitId, TraitDecl>,
     pub impls: Keyed<ImplId, ImplDecl>,
-    /// Per impl: where its header names a struct, a domain or an alias, item-relative.
-    pub impl_type_names: Vec<(ModId, ItemId, TypeNames)>,
+    /// Per impl and alias: where its header or type names a struct, domain or alias, item-relative.
+    pub item_type_names: Vec<(ModId, ItemId, TypeNames)>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
     pub views: Layer<Arc<View>>,

@@ -723,7 +723,7 @@ cases = "core-08/generic-checked-at-definition.cp"
 [[form]]
 id = "syntax:Bound"
 spec = "R08.2.1"
-check = "crates/cpl-check/src/call.rs crates/cpl-check/src/has_bound.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs"
+check = "crates/cpl-check/src/call.rs crates/cpl-check/src/has_bound.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/decls/tyconv/scope.rs"
 cases = "core-03/no-user-niche-trait.cp"
 
 [[form]]

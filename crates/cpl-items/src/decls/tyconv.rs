@@ -18,6 +18,7 @@ use cpl_ty::ty::{ConstArg, End};
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
 mod scope;
 mod tables;
+pub(super) use scope::see_aliases;
 pub use scope::{BodyScope, TypeName, TypeNames};
 
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).

@@ -107,3 +107,41 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     };
     seen.borrow_mut().push((last.span(), found));
 }
+
+/// Records what each name the program's aliases from `from` on write in their types names,
+/// read once where each is declared: a use of one expands it unrecorded.
+pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
+    let ids: Vec<AliasId> = (d.aliases.ids().skip(from))
+        .filter(|&a| d.aliases[a].program)
+        .collect();
+    let tables = d.tables();
+    for id in ids {
+        let decl = tables.alias(id);
+        let doms = d.doms_in(decl.module);
+        let seen = std::cell::RefCell::new(Vec::new());
+        let mut cx = TyCx {
+            axes: None,
+            names: &|n: Sym| decl.names.get(&n).copied(),
+            env: &tables,
+            syms: &tables.syms,
+            item: Some(decl.at.item.clone()),
+            generics: &decl.generics,
+            outer: &decl.generics,
+            args: None,
+            expanding: vec![id],
+            doms: Doms::of(&doms),
+            scoped: &unscoped,
+            self_ty: None,
+            self_name: None,
+            rows: None,
+            ret_slots: None,
+            next_set: Some(0),
+            top_ranges: None,
+            seen: Some(&seen),
+        };
+        // What is wrong in it is said at its uses, and as E0323 for a cycle.
+        conv(&mut cx, &decl.ty, &mut Vec::new());
+        let names = (decl.module, decl.at.item.clone(), seen.take());
+        d.item_type_names.push(names);
+    }
+}

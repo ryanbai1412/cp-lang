@@ -491,7 +491,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
     (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));
     let generics = generics.iter().map(|g| d.text(*g).to_string()).collect();
-    d.impl_type_names.push((mid, item.clone(), seen.take()));
+    d.item_type_names.push((mid, item.clone(), seen.take()));
     d.push_impl(ImplDecl {
         trait_: tref,
         generics,
