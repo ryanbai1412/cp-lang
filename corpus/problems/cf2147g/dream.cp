@@ -23,7 +23,7 @@ for p in pset:
     for (q, eq) in factor(p - 1):
         tot_qs[q] += eq
 
-for x in xs: tot /= x
+for x in xs: tot /= Z(x)
 for (q, e) in tot_qs:
     let inv_q = Z(q).inv()
     let prob_no_q = inv_q ** e

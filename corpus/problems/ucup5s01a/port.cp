@@ -52,4 +52,4 @@ for z in 0..m:
             next[i + 1, j] += v * (n + z - i - j)
     dp = next
 
-print(sum(dp[i, 0] / i for i in 1..=n + m) / (0..m).map(z => Z(n + z)).prod())
+print(sum(dp[i, 0] / Z(i) for i in 1..=n + m) / (0..m).map(z => Z(n + z)).prod())

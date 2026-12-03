@@ -26,7 +26,7 @@ let size = bit_ceil(2 * n)
 var w = List.filled(size, Z(0))
 for d in 1..n: w[d] = comb.catalan(d) * comb.catalan(n - d)
 ntt(mut w)
-let scale = Z(1) / size
+let scale = Z(1) / Z(size)
 var ans: Z = 0
 for b in 0..BITS:
     var a = List.filled(size, Z(0))

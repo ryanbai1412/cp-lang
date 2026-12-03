@@ -33,7 +33,7 @@ fn double_even(st: State, v: Z) -> State =
         mid: None,
     )
 
-fn total_value(st: State) -> Z = ((st.p2 - 1) / st.len + st.p2 / 2) * st.sum / 2
+fn total_value(st: State) -> Z = ((st.p2 - 1) / st.len + st.p2 / Z(2)) * st.sum / Z(2)
 
 @!multitest
 let q: 1..=1_000_000 = read()

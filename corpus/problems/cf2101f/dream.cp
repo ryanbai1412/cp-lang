@@ -65,4 +65,4 @@ for centre in Node:
             blue_depths * pow2[c] + outermost_blue * d,
         )
         inside *= pow3[c]
-print(ans / 2)
+print(ans / Z(2))
