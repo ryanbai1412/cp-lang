@@ -19,7 +19,7 @@ var a: [Cell]Cell = read()
 let b: [Cell]Cell = read()
 
 enum Phase:
-    Detour(Cell)
+    Detour(c: Cell)
     Sweep
     Finish
 
@@ -73,7 +73,7 @@ fn plan() -> ?(start: Cell, ops: List<Op>):
         match op:
             Op.Jump => cur = a[cur]
             Op.Inc => a[cur] = a[cur].offset(1)!
-    (low, ops)
+    (start: low, ops: ops)
 
 if let (start, ops) = plan():
     print(ops.len, start)

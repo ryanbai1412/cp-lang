@@ -31,7 +31,7 @@ fn first_state(t: Int) -> Int = if t == 0: 0 else: 1 + before.cut(t - 1)
 enum Step:
     Low
     High
-    Child(Int)
+    Child(i: Int)
 // v's walk down the tree: the child it takes at each depth, then the endpoint it is
 fn path(v: Int) -> List<Step>:
     var out: List<Step> = []

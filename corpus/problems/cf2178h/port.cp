@@ -14,8 +14,8 @@ use std.graph.{fixed_cost_paths}
 
 domain T = 0..3
 enum Move:
-    Create(T)
-    Double(1..=3)
+    Create(t: T)
+    Double(k: 1..=3)
 
 @!multitest
 let x: [T]1..=500_000 = read()

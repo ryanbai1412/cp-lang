@@ -18,7 +18,7 @@
 //   `Detour(t) -> Sweep -> Finish`: first jumping to `t` until `t` is `Finish`,
 //   then jumping to any unfinished cell `a[cur] < cur`, and finally raising
 //   `a[cur]` to `b[cur]` and exiting along `b[cur]`.
-enum Op: Inc = 1, Jump = 2
+enum Op = Inc | Jump
 
 @!multitest
 let n: 1..=2000 = read()
@@ -27,7 +27,7 @@ var a: [Cell]Cell = read()
 let b: [Cell]Cell = read()
 
 enum Phase:
-    Detour(Cell)
+    Detour(c: Cell)
     Sweep
     Finish
 
@@ -81,10 +81,10 @@ fn plan() -> ?(start: Cell, ops: List<Op>):
         match op:
             Op.Jump => cur = a[cur]
             Op.Inc => a[cur] = a[cur].next!
-    (low, ops)
+    (start: low, ops: ops)
 
 if let (start, ops) = plan():
     print(ops.len, start)
-    print([Int(op) for op in ops])
+    print([Int(op) + 1 for op in ops])
 else:
     print(-1)

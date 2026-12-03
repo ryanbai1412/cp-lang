@@ -20,7 +20,7 @@ let black = [Row, Col] (r, c) => grid[r, c] == '#'
 enum Node:
     Src
     Snk
-    Cell(Row, Col)
+    Cell(r: Row, c: Col)
 var g = FlowGraph<Node>()
 for (r, c) in Square if black[r, c]:
     let up = if let rp = r.prev, black[rp, c]: Node.Cell(rp, c) else: Node.Src
