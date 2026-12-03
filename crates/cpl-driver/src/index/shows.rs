@@ -124,43 +124,6 @@ impl<'a> Shows<'a> {
         self.named(&self.d.s(s).item)
     }
 
-    /// What a name written in a type declares, and what hover shows of it.
-    pub(super) fn type_name(
-        &self,
-        name: &decls::TypeName,
-    ) -> (Option<DeclKey>, Option<Arc<Shown>>) {
-        let d = self.d;
-        match name {
-            decls::TypeName::Struct(s) => (
-                Some(DeclKey::Item(item_path(&d.s(*s).item))),
-                self.struct_(*s),
-            ),
-            decls::TypeName::Domain(i) => {
-                let decl = top_domain(d, i);
-                let shown = decl.as_ref().and_then(|_| self.named(&i.item));
-                (decl, shown)
-            }
-            decls::TypeName::Alias(a) => {
-                let item = &d.aliases[*a].at.item;
-                (Some(DeclKey::Item(item_path(item))), self.named(item))
-            }
-            decls::TypeName::Core(c) => (Some(DeclKey::Item(core_path(*c))), Some(core(*c))),
-            decls::TypeName::Const(c) => {
-                let item = &d.consts[*c].item;
-                (Some(DeclKey::Item(item_path(item))), self.named(item))
-            }
-            decls::TypeName::Field(s, i) => {
-                let st = d.s(*s);
-                let name = st.fields.get(*i).map(|(n, _)| d.text(*n).to_string());
-                let key = name.map(|name| DeclKey::Field {
-                    owner: item_path(&st.item),
-                    name,
-                });
-                (key, self.field(*s, *i))
-            }
-        }
-    }
-
     /// Item `item` by the line that declares it: a struct, an alias, a const or a top-level domain.
     pub(super) fn named(&self, item: &ItemId) -> Option<Arc<Shown>> {
         let at = self.name_at(item, &DeclKey::Item(item_path(item)))?;

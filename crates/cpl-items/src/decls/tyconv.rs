@@ -535,7 +535,7 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             if let [seg] = &p.segments().collect::<Vec<_>>()[..] {
                 let s = cx.syms.get(seg.text());
                 if let Some(Named::Const(c)) = s.and_then(|s| (cx.names)(s)) {
-                    scope::see_const(cx, seg, c);
+                    scope::see_value(cx, seg, scope::TypeName::Const(c));
                     let k = cx.env.konst(c);
                     return Ty::Const(ConstArg::At(k.item.at(k.init.syntax().span())));
                 }
@@ -869,6 +869,7 @@ fn end(cx: &TyCx, e: &Expr) -> Option<End> {
         return Some(End::Of(Box::new(param(cx, i))));
     }
     let (id, v) = cx.env.top_value(cx.syms.get(k.text())?)?;
+    scope::see_value(cx, &k, scope::TypeName::Top(id));
     (!v.mutable).then_some(End::Global {
         id,
         within: v.within,
@@ -932,10 +933,14 @@ fn top_range(cx: &TyCx, re: &next::RangeExpr) -> Option<SourceId> {
 /// (`0..=CAP` with `const CAP = 2_000_000_000`).
 pub(super) fn const_int(cx: &TyCx, e: &Expr) -> Option<i64> {
     let konst = |n: Sym| match (cx.names)(n) {
-        Some(Named::Const(c)) => const_value(&cx.env.konst(c).init, &|_| None),
+        Some(Named::Const(c)) => Some((c, const_value(&cx.env.konst(c).init, &|_| None)?)),
         _ => None,
     };
-    const_value(e, &|t: &SyntaxToken| konst(cx.syms.get(t.text())?))
+    const_value(e, &|t: &SyntaxToken| {
+        let (c, k) = konst(cx.syms.get(t.text())?)?;
+        scope::see_value(cx, t, scope::TypeName::Const(c));
+        Some(k)
+    })
 }
 
 /// The integer a constant expression of literals is.

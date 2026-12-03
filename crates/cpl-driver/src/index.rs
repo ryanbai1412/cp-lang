@@ -229,8 +229,8 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             body(db, &keys, &mut out, &mut scopes)?;
         }
     }
-    signature_types(db, &d, program, &shows, &mut out)?;
     let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
+    signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
     kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
@@ -263,34 +263,35 @@ fn signature_types(
     db: &Db,
     d: &Decls,
     program: Option<decls::ModId>,
-    shows: &Shows,
+    keys: &Keys,
     out: &mut Vec<Indexed>,
 ) -> Result<(), DbError> {
     let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     for fd in program_fns.map(|f| d.f(f)) {
         if let Some(start) = db.get::<ItemAt>(&fd.item)? {
-            type_uses(shows, start, &fd.type_names, out);
+            type_uses(keys, start, &fd.type_names, out);
         }
     }
     let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
     for sd in program_structs.map(|s| d.s(s)) {
         if let Some(start) = db.get::<ItemAt>(&sd.item)? {
-            type_uses(shows, start, &sd.type_names, out);
+            type_uses(keys, start, &sd.type_names, out);
         }
     }
     let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
     for (_, item, names) in program_items {
         if let Some(start) = db.get::<ItemAt>(item)? {
-            type_uses(shows, start, names, out);
+            type_uses(keys, start, names, out);
         }
     }
     Ok(())
 }
 
 /// The types `names`, item-relative to an item at `start`, name, as uses of their declarations.
-fn type_uses(shows: &Shows, start: u32, names: &[(Span, decls::TypeName)], out: &mut Vec<Indexed>) {
+fn type_uses(keys: &Keys, start: u32, names: &[(Span, decls::TypeName)], out: &mut Vec<Indexed>) {
     for (at, name) in names {
-        let (decl, shown) = shows.type_name(name);
+        let to = Resolution::written(name.clone());
+        let (decl, shown) = (keys.of(&to), keys.shown(&to));
         out.push(Indexed {
             at: shifted(*at, start),
             decl,

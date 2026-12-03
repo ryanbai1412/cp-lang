@@ -67,14 +67,16 @@ pub enum TypeName {
     Core(crate::decls::CoreType),
     /// `u` of `(u: V, v: V)`: field `.1` of that record struct.
     Field(StructId, usize),
-    /// `P1` of `Mod<P1>`: a const as a type argument.
+    /// `P1` of `Mod<P1>` or `0..P1`: a const as a type argument or range end.
     Const(ConstId),
+    /// `n` of `0..=n`: a top-level value as a range end.
+    Top(cpl_ty::ty::TopValueId),
 }
 
-/// Records that `name`, written in a type, names const `c`.
-pub(super) fn see_const(cx: &TyCx, name: &SyntaxToken, c: ConstId) {
+/// Records that `name`, written in a type, names value `v`.
+pub(super) fn see_value(cx: &TyCx, name: &SyntaxToken, v: TypeName) {
     if let Some(seen) = cx.seen {
-        seen.borrow_mut().push((name.span(), TypeName::Const(c)));
+        seen.borrow_mut().push((name.span(), v));
     }
 }
 

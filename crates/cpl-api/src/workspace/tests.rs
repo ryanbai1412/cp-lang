@@ -1030,3 +1030,24 @@ fn rename_of_a_const_writes_its_uses_in_types_too() {
     let edits = api.rename(&decl, "MOE").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace("MOD", "MOE"));
 }
+
+#[test]
+fn a_value_ending_a_range_type_is_a_use_of_it() {
+    let src = "const CAP = 9\nlet n: Int = read()\nlet a: [n](need: 0..=n, p: 0..CAP) = read()\nprint(n, CAP, a[0].need)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let uses = |at: usize| {
+        let (_, decl) = api.name_at(at as u32).unwrap().unwrap();
+        api.uses(&decl).unwrap().len()
+    };
+    assert_eq!(uses(src.find("=n,").unwrap() + 1), 4);
+    assert_eq!(uses(src.find("CAP)").unwrap()), 3);
+    let title = api
+        .hover(src.find("CAP)").unwrap() as u32)
+        .unwrap()
+        .unwrap()
+        .title;
+    assert!(title.contains("const CAP"), "{title}");
+}
