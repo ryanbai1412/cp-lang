@@ -800,3 +800,25 @@ fn a_std_names_declaration_is_in_its_module_text() {
         .unwrap();
     assert_eq!((local.std, local.at.map(|(f, _)| f)), (false, Some(file)));
 }
+
+#[test]
+fn hover_shows_an_alias_and_a_domain_by_their_lines() {
+    let src = "let n: 1..=9 = read()\n/// The cities.\ndomain City = 1..=n\ntype Cost = (City, Int)\nfn f(c: City) -> Cost = (c, 1)\nprint(f(City.first!).1)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let title = |s: &str| {
+        let h = api.hover(src.find(s).unwrap() as u32).unwrap()?;
+        Some((h.title, h.docs))
+    };
+    let city = Some((
+        "domain City = 1..=n".to_string(),
+        Some("The cities.".to_string()),
+    ));
+    let cost = Some(("type Cost = (City, Int)".to_string(), None));
+    assert_eq!(title("City = "), city, "a domain's declaration");
+    assert_eq!(title("City) ->"), city, "a domain written in a type");
+    assert_eq!(title("Cost = "), cost, "an alias's declaration");
+    assert_eq!(title("Cost = (c"), cost, "an alias written in a type");
+}

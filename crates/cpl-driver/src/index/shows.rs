@@ -9,6 +9,8 @@ pub(super) struct Shows<'a> {
     loaded: &'a Loaded,
     fns: HashMap<ItemPath, ty::FnId>,
     structs: HashMap<ItemPath, ty::StructId>,
+    /// The program's aliases and top-level domains.
+    types: HashMap<ItemPath, ItemId>,
 }
 
 impl<'a> Shows<'a> {
@@ -26,12 +28,21 @@ impl<'a> Shows<'a> {
             .filter(|&s| Some(d.s(s).module) == program)
             .map(|s| (item_path(&d.s(s).item), s))
             .collect();
+        let aliases = (d.aliases.iter())
+            .filter(|a| Some(a.module) == program)
+            .map(|a| a.at.item.clone());
+        let domains = (d.top_doms.values()).filter_map(|t| {
+            let Ty::Dom(i) = t else { return None };
+            Some(i.item.clone())
+        });
+        let types = aliases.chain(domains).map(|i| (item_path(&i), i)).collect();
         Shows {
             db,
             d,
             loaded,
             fns,
             structs,
+            types,
         }
     }
 
@@ -42,7 +53,7 @@ impl<'a> Shows<'a> {
             DeclKey::Item(p) => match (self.fns.get(p), self.structs.get(p)) {
                 (Some(f), _) => Some(self.fn_(*f, &[])),
                 (None, Some(s)) => self.struct_(*s),
-                (None, None) => None,
+                (None, None) => self.named(self.types.get(p)?),
             },
             DeclKey::Param { fn_, name } => {
                 let p = d
@@ -108,8 +119,35 @@ impl<'a> Shows<'a> {
     }
 
     pub(super) fn struct_(&self, s: ty::StructId) -> Option<Arc<Shown>> {
-        let st = self.d.s(s);
-        let at = self.name_at(&st.item, &DeclKey::Item(item_path(&st.item)))?;
+        self.named(&self.d.s(s).item)
+    }
+
+    /// What a name written in a type declares, and what hover shows of it.
+    pub(super) fn type_name(
+        &self,
+        name: &decls::TypeName,
+    ) -> (Option<DeclKey>, Option<Arc<Shown>>) {
+        let d = self.d;
+        match name {
+            decls::TypeName::Struct(s) => (
+                Some(DeclKey::Item(item_path(&d.s(*s).item))),
+                self.struct_(*s),
+            ),
+            decls::TypeName::Domain(i) => {
+                let decl = top_domain(d, i);
+                let shown = decl.as_ref().and_then(|_| self.named(&i.item));
+                (decl, shown)
+            }
+            decls::TypeName::Alias(a) => {
+                let item = &d.aliases[*a].at.item;
+                (Some(DeclKey::Item(item_path(item))), self.named(item))
+            }
+        }
+    }
+
+    /// Item `item` by the line that declares it: a struct, an alias or a top-level domain.
+    pub(super) fn named(&self, item: &ItemId) -> Option<Arc<Shown>> {
+        let at = self.name_at(item, &DeclKey::Item(item_path(item)))?;
         let (title, docs) = self.written(&at);
         Some(Arc::new(Shown {
             title,

@@ -254,43 +254,28 @@ fn signature_types(
     let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     for fd in program_fns.map(|f| d.f(f)) {
         if let Some(start) = db.get::<ItemAt>(&fd.item)? {
-            type_uses(d, shows, start, &fd.type_names, out);
+            type_uses(shows, start, &fd.type_names, out);
         }
     }
     let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
     for sd in program_structs.map(|s| d.s(s)) {
         if let Some(start) = db.get::<ItemAt>(&sd.item)? {
-            type_uses(d, shows, start, &sd.type_names, out);
+            type_uses(shows, start, &sd.type_names, out);
         }
     }
     let program_impls = (d.impl_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
     for (_, item, names) in program_impls {
         if let Some(start) = db.get::<ItemAt>(item)? {
-            type_uses(d, shows, start, names, out);
+            type_uses(shows, start, names, out);
         }
     }
     Ok(())
 }
 
 /// The types `names`, item-relative to an item at `start`, name, as uses of their declarations.
-fn type_uses(
-    d: &Decls,
-    shows: &Shows,
-    start: u32,
-    names: &[(Span, decls::TypeName)],
-    out: &mut Vec<Indexed>,
-) {
+fn type_uses(shows: &Shows, start: u32, names: &[(Span, decls::TypeName)], out: &mut Vec<Indexed>) {
     for (at, name) in names {
-        let (decl, shown) = match name {
-            decls::TypeName::Struct(s) => (
-                Some(DeclKey::Item(item_path(&d.s(*s).item))),
-                shows.struct_(*s),
-            ),
-            decls::TypeName::Domain(i) => (top_domain(d, i), None),
-            decls::TypeName::Alias(a) => {
-                (Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))), None)
-            }
-        };
+        let (decl, shown) = shows.type_name(name);
         out.push(Indexed {
             at: shifted(*at, start),
             decl,
@@ -443,7 +428,8 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
-            R::Type(TypeRef::Domain(_) | TypeRef::Alias(_)) => None,
+            R::Type(TypeRef::Domain(i)) => top_domain(self.d, i).and(self.shows.named(&i.item)),
+            R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Const(_) | R::TypeValue { .. } | R::Param { .. } | R::Error { .. } => None,
         }
     }
