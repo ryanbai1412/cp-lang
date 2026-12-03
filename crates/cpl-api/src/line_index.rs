@@ -100,7 +100,7 @@ impl LineIndex {
     /// The offset of a UTF-8 position, clamped and rounded down like `from_utf16`.
     pub fn from_utf8(&self, line: u32, col: u32) -> Option<u32> {
         let (start, end) = self.bounds(line)?;
-        Some(self.settle((start + col).min(end)))
+        Some(self.settle(start.saturating_add(col).min(end)))
     }
 
     fn bounds(&self, line: u32) -> Option<(u32, u32)> {

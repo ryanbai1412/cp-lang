@@ -50,6 +50,9 @@ fn columns_past_the_end_clamp_and_lines_past_the_end_are_none() {
     assert_eq!(ix.from_utf16(0, 99), Some(2));
     assert_eq!(ix.from_utf8(1, 99), Some(5));
     assert_eq!(ix.from_utf16(2, 0), None);
+    assert_eq!(ix.from_utf8(1, u32::MAX), Some(5));
+    assert_eq!(ix.from_utf16(1, u32::MAX), Some(5));
+    assert_eq!(ix.from_utf8(u32::MAX, u32::MAX), None);
 }
 
 #[test]
