@@ -21,6 +21,12 @@ pub fn read<T: Read>(base: Int = io.base, none: ?Int = None) -> T uses io:
     var input = Input.stdin(base, none)
     T.read(mut input)
 
+/// `read<T>(gen: f)`: the same read as `read<T>()`; `cpl stress` draws this value by running `f`
+/// when the type holds less than `f` makes, a tree or a rising list (R10.2.11).
+@input
+pub fn read<T: Read>(; gen: () -> T, base: Int = io.base, none: ?Int = None) -> T uses io =
+    read(base: base, none: none)
+
 /// `read<T>(from: s)`: a `T` read with `s` as the whole input, by the same `Read` impls as
 /// `read<T>()`; `None` on a bad, out-of-range, missing or leftover token. Standard input is
 /// untouched (R10.2.4).

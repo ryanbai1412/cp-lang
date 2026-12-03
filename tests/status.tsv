@@ -7548,6 +7548,10 @@ core-10/read-from-a-string.cp	check	next	pass
 core-10/read-from-a-string.cp	run	canonical	pass	
 core-10/read-from-a-string.cp	run	engine	pass	
 core-10/read-from-a-string.cp	run	interp	pass	
+core-10/read-gen-reads-as-read.cp	check	next	pass	
+core-10/read-gen-reads-as-read.cp	run	canonical	pass	
+core-10/read-gen-reads-as-read.cp	run	engine	pass	
+core-10/read-gen-reads-as-read.cp	run	interp	pass	
 core-10/read-good-token.cp	check	next	pass	
 core-10/read-good-token.cp	run	canonical	pass	
 core-10/read-good-token.cp	run	engine	pass	

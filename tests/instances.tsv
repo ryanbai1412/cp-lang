@@ -1449,6 +1449,7 @@ core-10/read-empty-input-traps.cp	47	1	47
 core-10/read-enum-by-tag.cp	113	8	113
 core-10/read-explicit-domain-unshifted.cp	51	1	51
 core-10/read-from-a-string.cp	82	5	82
+core-10/read-gen-reads-as-read.cp	78	2	78
 core-10/read-good-token.cp	47	1	47
 core-10/read-i128-too-big-traps-release.cp	46	1	46
 core-10/read-i128-too-big-traps.cp	46	1	46
