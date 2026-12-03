@@ -57,6 +57,10 @@ pub enum Resolution {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Wanted {
     Value,
+    /// A member of `recv`, after `recv.` with no name yet.
+    Member {
+        recv: Ty,
+    },
 }
 
 /// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
@@ -160,6 +164,17 @@ impl Infer<'_> {
         out
     }
 
+    /// `a.` with no name yet: the receiver still checks, and the hole right after the `.`
+    /// records what it accepts, a member of the receiver's type (editor/resolution.md §6).
+    pub(super) fn member_hole(&mut self, base: Option<next::Expr>, span: Span) -> TExpr {
+        if let Some(base) = base {
+            let recv = self.expr(&base, None).ty;
+            let wanted = Wanted::Member { recv };
+            self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
+        }
+        Self::error_node(span)
+    }
+
     /// The error node of a name looked up and not found, recorded with what its place accepts.
     pub(super) fn unresolved(&mut self, at: Span, wanted: Wanted) -> TExpr {
         self.resolve(at, Resolution::Error { wanted });
@@ -173,6 +188,12 @@ impl Infer<'_> {
                 for t in targs.iter_mut() {
                     *t = self.zonk(t);
                 }
+            }
+            if let Resolution::Error {
+                wanted: Wanted::Member { recv },
+            } = &mut r.to
+            {
+                *recv = self.zonk(recv);
             }
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());

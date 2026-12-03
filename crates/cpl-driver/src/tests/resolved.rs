@@ -178,3 +178,23 @@ fn a_binder_and_its_uses_name_one_variable() {
     ];
     assert_eq!(got, want);
 }
+
+/// `a.` with no name yet records a hole right after the `.` that wants a member of `a`'s type,
+/// which completion reads (editor/resolution.md §6).
+#[test]
+fn a_member_hole_records_the_receivers_type() {
+    let src = "struct P(x: Int, y: Int)\nfn use_it(p: P) -> Int:\n    let a = p.\n    1\nprint(use_it(P(x: 1, y: 2)))\n";
+    let typed = checked(src, "use_it");
+    let after = (src.find("p.\n").unwrap() + 2 - src.find("fn use_it").unwrap()) as u32;
+    let holes: Vec<_> = (typed.resolved.iter())
+        .filter_map(|r| match &r.to {
+            check::Resolution::Error {
+                wanted: check::Wanted::Member { recv },
+            } => Some((r.at, recv.clone())),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(holes.len(), 1, "{:?}", typed.resolved);
+    assert_eq!(holes[0].0, cpl_diag::Span::new(after, after));
+    assert!(matches!(holes[0].1, ty::Ty::Struct(..)), "{:?}", holes[0].1);
+}
