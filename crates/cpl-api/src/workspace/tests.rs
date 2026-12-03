@@ -623,3 +623,17 @@ fn rename_of_an_older_answer_finds_the_declaration_again() {
     let stale = gone.file(&file).unwrap().rename(&decl, "t").unwrap();
     assert_eq!(stale, Err(super::RenameError::Stale));
 }
+
+/// A struct renamed is renamed where a signature or an annotation writes its name, and where a
+/// call builds it.
+#[test]
+fn rename_of_a_struct_writes_its_type_names() {
+    let src = "struct P:\n    x: Int\nfn f(p: P) -> P:\n    let q: P = P(x: p.x)\n    q\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(7).unwrap().unwrap();
+    let edits = api.rename(&decl, "Point").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace('P', "Point"));
+}

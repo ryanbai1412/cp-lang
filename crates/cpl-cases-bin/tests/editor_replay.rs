@@ -255,9 +255,9 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
 
 /// Declarations renamed per solution, spread over it.
 const RENAMES: usize = 8;
-/// The least share renamed and back; a type's name misses while the names written in types
-/// are not yet the checker's facts (navigation.md §5). Only goes up.
-const RENAME_FLOOR: f64 = 0.86;
+/// The least share renamed and back; a top-level domain's name misses while its uses are not
+/// yet names (navigation.md §5). Only goes up.
+const RENAME_FLOOR: f64 = 0.87;
 /// A name no solution writes.
 const FRESH: &str = "renamed_here";
 

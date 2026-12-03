@@ -637,8 +637,9 @@ crates/cpl-items/src/decls/tyconv.rs	fn static_axis
 crates/cpl-items/src/decls/tyconv.rs	fn struct_args
 crates/cpl-items/src/decls/tyconv.rs	fn takes_values
 crates/cpl-items/src/decls/tyconv.rs	fn targ_kinds
-crates/cpl-items/src/decls/tyconv.rs	struct BodyScope
 crates/cpl-items/src/decls/tyconv.rs	struct Doms
+crates/cpl-items/src/decls/tyconv.rs	use scope::BodyScope
+crates/cpl-items/src/decls/tyconv/scope.rs	struct BodyScope
 crates/cpl-items/src/diag.rs	enum Kind
 crates/cpl-items/src/diag.rs	fn kind_of
 crates/cpl-items/src/diag.rs	use cpl_base::msg::Msg

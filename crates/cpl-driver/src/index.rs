@@ -207,6 +207,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             body(db, &keys, &mut out, &mut scopes)?;
         }
     }
+    signature_types(db, &d, program, &shows, &mut out)?;
     let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
@@ -222,6 +223,36 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         scopes,
         module,
     })
+}
+
+/// The struct names each program fn's signature writes, as uses of the struct.
+fn signature_types(
+    db: &Db,
+    d: &Decls,
+    program: Option<decls::ModId>,
+    shows: &Shows,
+    out: &mut Vec<Indexed>,
+) -> Result<(), DbError> {
+    let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
+    for fd in program_fns.map(|f| d.f(f)) {
+        let Some(start) = db.get::<ItemAt>(&fd.item)? else {
+            continue;
+        };
+        for &(at, s) in &fd.type_names {
+            out.push(Indexed {
+                at: shifted(at, start),
+                decl: Some(DeclKey::Item(item_path(&d.s(s).item))),
+                declares: false,
+                member: false,
+                seen_from: start + at.end,
+                written: false,
+                shown: shows.struct_(s),
+                offered: None,
+                overloads: None,
+            });
+        }
+    }
+    Ok(())
 }
 
 /// Each name token of the checked body `keys` reads, in the program's file.

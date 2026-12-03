@@ -89,6 +89,8 @@ pub enum Body {
 #[derive(Clone, PartialEq)]
 pub struct FnDecl {
     pub name: String,
+    /// Where its signature names a struct, item-relative, for the editor.
+    pub type_names: Vec<(Span, StructId)>,
     /// The struct, trait or impl it sits in.
     pub owner: Option<Owner>,
     pub self_mode: SelfMode,
@@ -1310,14 +1312,6 @@ fn trait_typed(
     out
 }
 
-/// How a receiver is taken: written `mut`, or `mut` in the trait signature it implements.
-fn receiver_mode(p: &forms::ParamForm, sig: Option<&trait_impl::TraitSig>) -> SelfMode {
-    match p.mutable || sig.is_some_and(|s| s.self_mode == SelfMode::Mut) {
-        true => SelfMode::Mut,
-        false => SelfMode::Value,
-    }
-}
-
 fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: Within) -> FnId {
     use crate::attrs::{DeclKind, Decorator};
     use forms::{BodyForm, TyForm};
@@ -1377,8 +1371,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let jag = crate::synth::jagged(&jag_in);
     let self_name = outer_self.is_some().then(|| d.syms.intern("Self"));
     let tables = d.tables();
-    let rows = std::cell::RefCell::new(Vec::new());
-    let top_ranges = std::cell::RefCell::new(Vec::new());
+    let (rows, top_ranges, seen) = Default::default();
     let mut cx = TyCx {
         axes: None,
         names: &named,
@@ -1397,6 +1390,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         ret_slots: None,
         next_set: Some(outer_sets),
         top_ranges: Some(&top_ranges),
+        seen: Some(&seen),
     };
     let mut errors = Vec::new();
     let mut self_mode = SelfMode::None;
@@ -1410,7 +1404,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         if p.is_self || (k == 0 && sig_takes_self) {
             self_name = p.name;
             self_owned = p.owned;
-            self_mode = receiver_mode(p, sig.as_ref());
+            self_mode = trait_impl::receiver_mode(p, sig.as_ref());
             // A free fn's `self` says what it extends (R08.1.4).
             self_ty = match (&outer_self, &p.ty) {
                 (Some(t), _) => Some(t.clone()),
@@ -1765,6 +1759,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     d.fns.push(
         &item.clone(),
         FnDecl {
+            type_names: seen.take(),
             made: (0, 0),
             at,
             name: fname.clone(),

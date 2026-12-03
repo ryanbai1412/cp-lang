@@ -130,6 +130,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        seen: None,
     };
     let for_ = match range_param {
         Some(i) => Ty::Param(i),
@@ -710,4 +711,12 @@ fn home_trait_ref<'a>(
         r.args = args.iter().map(|a| conv_form(cx, a, errors)).collect();
     }
     Some(r)
+}
+
+/// How a receiver is taken: written `mut`, or `mut` in the trait signature it implements.
+pub(super) fn receiver_mode(p: &forms::ParamForm, sig: Option<&TraitSig>) -> SelfMode {
+    match p.mutable || sig.is_some_and(|s| s.self_mode == SelfMode::Mut) {
+        true => SelfMode::Mut,
+        false => SelfMode::Value,
+    }
 }

@@ -14,7 +14,11 @@ use cpl_syntax::tree::SyntaxToken;
 use cpl_syntax::TokenKind;
 use cpl_ty::ty::{ConstArg, End};
 
+/// A body's axis and range types the checker gave, by item-relative span.
+pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
+mod scope;
 mod tables;
+pub use scope::BodyScope;
 
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
 pub(crate) fn by_arity(
@@ -116,6 +120,9 @@ pub(super) struct TyCx<'a> {
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
     /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
     pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
+    /// Where a name the type writes names a struct, item-relative, for the editor; `None` where
+    /// nothing records.
+    pub(super) seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, StructId)>>>,
 }
 
 /// The set for one function type written here: a parameter of the signature, a result slot, or a
@@ -185,6 +192,7 @@ pub(super) fn alias(
         ret_slots: cx.ret_slots,
         next_set: cx.next_set,
         top_ranges: cx.top_ranges,
+        seen: None,
     };
     let t = conv(&mut inner, &decl.ty, errors);
     (cx.ret_slots, cx.next_set) = (inner.ret_slots, inner.next_set);
@@ -642,9 +650,25 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
         }
     }
     match cx.syms.get(&text) {
-        Some(n) => named(cx, n, a, errors),
+        Some(n) => {
+            see(cx, segs, n);
+            named(cx, n, a, errors)
+        }
         // `t.Pre`: a domain the binding `t` owns, which no declaration names (R02.9.3).
         None => (cx.scoped)(&text).unwrap_or_else(|| unknown(&text, errors)),
+    }
+}
+
+/// Records that the last of `segs` names the struct `n` names here, where `cx` records.
+fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
+    let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
+        return;
+    };
+    if cx.generics.contains(&n) || cx.self_name == Some(n) {
+        return;
+    }
+    if let Some(Named::Struct(s)) = (cx.names)(n) {
+        seen.borrow_mut().push((last.span(), s));
     }
 }
 
@@ -1150,6 +1174,7 @@ pub fn static_axis(
         doms,
         scoped: &unscoped,
         item: None,
+        seen: None,
     };
     at.run(|cx, _| static_range(cx, re)).0
 }
@@ -1171,55 +1196,6 @@ pub fn struct_args(sigs: &dyn TypeTables, d: StructId, mut a: Vec<Ty>) -> (Struc
 /// parameters it doesn't write, so they arrive as the checker's fresh types, not as syntax.
 pub fn alias_type(at: &BodyScope, id: AliasId, args: Vec<Ty>) -> (Ty, Vec<Msg>) {
     at.run(|cx, errors| alias(cx, id, &at.tables.alias(id).name, args, errors))
-}
-
-/// What a type written in a body is read against: its module's names, the body's type
-/// parameters, and the domains it has in scope.
-pub struct BodyScope<'a> {
-    pub tables: &'a dyn TypeTables,
-    pub names: &'a dyn Names,
-    pub syms: &'a dyn crate::sym::SymLookup,
-    pub m: ModId,
-    pub generics: &'a [Sym],
-    pub doms: Doms<'a>,
-    pub scoped: &'a dyn Fn(&str) -> Option<Ty>,
-    /// The item the body is in, where a constant type argument it writes is found.
-    pub item: Option<ItemId>,
-}
-
-impl BodyScope<'_> {
-    fn run<R>(&self, f: impl FnOnce(&mut TyCx, &mut Vec<Msg>) -> R) -> (R, Vec<Msg>) {
-        self.run_at(None, f)
-    }
-    fn run_at<R>(
-        &self,
-        axes: Option<&HashMap<cpl_diag::Span, Ty>>,
-        f: impl FnOnce(&mut TyCx, &mut Vec<Msg>) -> R,
-    ) -> (R, Vec<Msg>) {
-        let mut errors = Vec::new();
-        let names = |n: Sym| self.names.named(self.m, n);
-        let mut cx = TyCx {
-            axes,
-            names: &names,
-            env: self.tables,
-            syms: self.syms,
-            item: self.item.clone(),
-            generics: self.generics,
-            outer: self.generics,
-            args: None,
-            expanding: Vec::new(),
-            doms: self.doms,
-            scoped: self.scoped,
-            self_ty: None,
-            self_name: None,
-            rows: None,
-            ret_slots: None,
-            next_set: None,
-            top_ranges: None,
-        };
-        let r = f(&mut cx, &mut errors);
-        (r, errors)
-    }
 }
 
 /// `[0..V.count - 1]T`: an axis ending at a domain's count, keyed by that range type (R04.3.4).

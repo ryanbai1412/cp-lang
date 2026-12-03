@@ -48,10 +48,15 @@ renamed files on a fork of the snapshot's database and keeps the edit only if ev
 one to one with the old program's and the diagnostics' codes are unchanged; anything else is
 `Conflict` at the first difference. `RenameError` adds `Internal` for a compiler failure on the
 renamed program; `Conflict` carries only `at`. Replay: `corpus.rename` (`editor_replay.rs`),
-70 of 81 corpus declarations renamed and back.
+see Open below.
 
 An argument's label names its parameter (`Resolution::Param`) or, in a constructor, its field,
 when the label is the parameter's name; a param renamed renames the labels of its calls.
 
-Open: the type names written in signatures and annotations are not recorded as names yet, so
-renaming a type is refused as a conflict, never done partly.
+A struct's name written in a fn's signature or a body's annotation is a name too: type
+conversion records it (`TyCx::seen`), a signature keeps it in `FnDecl::type_names` and a body
+as `Resolution::Type`.
+
+Open: a top-level domain's uses (`[City]Int`, `for g in Group`) and type names in struct
+fields, impl headers and aliases are not names yet, so renaming one is refused as a conflict,
+never done partly. 71 of 81 corpus declarations rename and back; all 10 misses are domains.

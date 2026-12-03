@@ -47,6 +47,7 @@ pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        seen: None,
     };
     let mut errors = Vec::new();
     for f in &sd.fields {
@@ -86,6 +87,7 @@ pub(super) fn struct_defaults(
         ret_slots: None,
         next_set: None,
         top_ranges: None,
+        seen: None,
     };
     let mut errors = Vec::new();
     let tys = (sd.generic_defaults.iter())
@@ -118,6 +120,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        seen: None,
     };
     let mut errors = Vec::new();
     let mut fields: Vec<(Sym, Ty)> = Vec::new();
@@ -245,6 +248,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         ret_slots: None,
         next_set: None,
         top_ranges: None,
+        seen: None,
     };
     let mut errors = Vec::new();
     let mut defaults: Vec<Option<Ty>> = (t.generic_defaults.iter())
