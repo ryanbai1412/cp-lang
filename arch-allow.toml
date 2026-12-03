@@ -109,7 +109,7 @@
 "crates/cpl-cpp/src/lib.rs" = 1050
 "crates/cpl-driver/src/lib.rs" = 1225
 "crates/cpl-driver/src/tests.rs" = 1375
-"crates/cpl-engine/src/compile.rs" = 1650
+"crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
 "crates/cpl-ir/src/ops.rs" = 950

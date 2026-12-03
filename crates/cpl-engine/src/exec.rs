@@ -1025,7 +1025,7 @@ mod tests {
     }
 
     fn variants() -> Vec<String> {
-        let src = include_str!("compile.rs");
+        let src = include_str!("compile/op.rs");
         let start = src.find("pub(crate) enum Op {").unwrap_or(0);
         let body = &src[start..];
         let body = &body[..body.find("\n}\n").unwrap_or(body.len())];
