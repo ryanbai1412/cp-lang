@@ -479,6 +479,17 @@ impl Session {
             .collect()
     }
 
+    /// Every front-half diagnostic of `file` and the layer that found it: each layer through
+    /// ownership checking, never link (editor features/diagnostics.md 1).
+    pub fn checked(&self, file: &str) -> Vec<(Stage, Diagnostic)> {
+        let Some(front) = self.front(file) else {
+            return Vec::new();
+        };
+        (front.diags.iter())
+            .map(|d| (d.stage, d.diagnostic()))
+            .collect()
+    }
+
     /// Each fn `file` declares and each of its statements, with its diagnostics, and every
     /// diagnostic of it: the editor's view of a program that need not compile.
     pub fn units(&self, file: &str) -> (&[Unit], &[Diag]) {

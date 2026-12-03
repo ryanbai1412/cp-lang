@@ -7,3 +7,5 @@ publish.workspace = true
 license.workspace = true
 
 [dependencies]
+cpl-diag.workspace = true
+cpl-driver.workspace = true

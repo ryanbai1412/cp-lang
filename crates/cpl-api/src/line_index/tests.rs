@@ -1,4 +1,4 @@
-//! `LineIndex` round trips (check api.line-index) on texts with every line break, astral and
+//! `LineIndex` round trips on texts with every line break, astral and
 //! combining chars, and empty lines.
 use super::LineIndex;
 
