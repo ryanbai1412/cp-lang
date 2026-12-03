@@ -53,31 +53,18 @@ pub(crate) fn decided(
         .map_or_else(Vec::new, |i| i.decided.clone())
 }
 
-/// What lowering says of a body group, then what the group breaks as written.
-pub(crate) fn lowered_said(
-    d: &dyn cpl_items::views::Signatures,
-    l: &lower::Lowered,
-) -> Vec<diag::Msg> {
-    let mut out = l.errors.clone();
-    out.extend(own::written(&inputs::OwnView(d), &l.funcs));
-    out
-}
-
 /// Each of `fns` in `scope`, answered alone and said: its body's errors and what is said of it
 /// beyond them, each once.
 pub(crate) fn said_alone(
     db: &Db,
     (scope, build): (&linked::Scope, &Build),
-    (items, sigs): (
-        &dyn cpl_items::views::Items,
-        &dyn cpl_items::views::Signatures,
-    ),
+    items: &dyn cpl_items::views::Items,
     facts: &dyn cpl_items::views::FnFacts,
     keyed: &dyn check::Keyed,
     fns: Vec<ty::FnId>,
 ) -> Result<Vec<diag::Msg>, DbError> {
     let mut said: Vec<diag::Msg> = Vec::new();
-    let lends = db.get::<linked::ItemLends>(&(scope.clone(), build.clone(), true))?;
+    let lends = db.get::<linked::OwnCheck>(&(scope.clone(), build.clone(), true))?;
     for id in fns.into_iter().filter(|&id| answered_alone(items, id)) {
         let Some(a) = db.get::<linked::Body>(&(scope.clone(), build.clone(), true, id))? else {
             continue;
@@ -86,7 +73,7 @@ pub(crate) fn said_alone(
         let more = (a.0.msgs.iter().cloned())
             .chain(fn_said(keyed, facts, id))
             .chain(decided(keyed, id, &a.0.typed))
-            .chain(low.map_or_else(Vec::new, |l| lowered_said(sigs, &l.0)))
+            .chain(low.map_or_else(Vec::new, |l| l.0.errors.clone()))
             .chain(lends.0.errors.get(&Some(id)).into_iter().flatten().cloned());
         for m in more {
             if !said.contains(&m) {

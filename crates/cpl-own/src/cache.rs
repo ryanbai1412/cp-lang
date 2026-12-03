@@ -9,7 +9,7 @@ use cpl_ir::ir::FuncKey;
 /// R05.10.12: a method holding a lend into a `@cache` field of `self` calls no fn value, which
 /// could reach the struct and write the field under that lend. A rule on the body as written, so
 /// it reads generic IR: an uncalled method has no instance.
-pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<Msg> {
+pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<(FuncKey, Msg)> {
     let mut fs = funcs.to_vec();
     fs.sort_by(|a, b| cpl_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
     let mut out = Vec::new();
@@ -42,6 +42,7 @@ pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<Msg> {
                 g.sites[site as usize].clone(),
                 Msg::verdict(codes::USED_WHILE_LENT, msg),
             );
+            let e = (k.clone(), e);
             if !out.contains(&e) {
                 out.push(e);
             }

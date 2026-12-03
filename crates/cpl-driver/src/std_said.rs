@@ -120,14 +120,7 @@ fn std_group_said(
     let fns = (d.fns.ids())
         .filter(|&id| at.contains(&d.f(id).module))
         .collect();
-    let said = match said::said_alone(
-        db,
-        (&linked::Scope::Std, &build),
-        (&*d, &*d),
-        &*d,
-        &keyed,
-        fns,
-    ) {
+    let said = match said::said_alone(db, (&linked::Scope::Std, &build), &*d, &*d, &keyed, fns) {
         Ok(said) => said,
         Err(e) => return (Vec::new(), vec![Diag::internal(&e)]),
     };
@@ -177,7 +170,7 @@ fn std_unchecked_in(
     let fns = (d.fns.ids())
         .filter(|&id| at == Some(d.f(id).module))
         .collect();
-    let said = match said::said_alone(db, (&scope, &build), (&*d, &*d), &*d, &keyed, fns) {
+    let said = match said::said_alone(db, (&scope, &build), &*d, &*d, &keyed, fns) {
         Ok(said) => said,
         Err(e) => return vec![Diag::internal(&e)],
     };

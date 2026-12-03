@@ -116,7 +116,7 @@ impl Show for crate::linked::Built {
         }
     }
 }
-impl Show for crate::linked::ItemLendsOf {
+impl Show for crate::linked::OwnErrors {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         out.seq("errors", self.errors.values().flatten(), names);
     }

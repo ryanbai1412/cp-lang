@@ -314,18 +314,17 @@ impl Query for Growing {
     }
 }
 
-/// `item_lends(scope, build, tops)`: the lend errors of each body of `scope` that names no type
-/// parameter, by fn (`None`: the top level), said before link (R7), and what each of its bodies
-/// does to its callers' places, which a program's bodies read of std's.
-pub struct ItemLends;
+/// `own_check(scope, build, tops)`: the ownership errors of each body of `scope`, by fn (`None`:
+/// the top level), each body checked once before link (R7).
+pub struct OwnCheck;
 #[derive(Clone, PartialEq, Eq)]
-pub struct ItemLendsOf {
+pub struct OwnErrors {
     pub errors: std::collections::BTreeMap<Option<cpl_ty::ty::FnId>, Vec<cpl_items::diag::Msg>>,
 }
-impl Query for ItemLends {
+impl Query for OwnCheck {
     type Key = (Scope, Build, bool);
-    type Value = Shared<ItemLendsOf>;
-    const NAME: &'static str = "item_lends";
+    type Value = Shared<OwnErrors>;
+    const NAME: &'static str = "own_check";
     const STAGE: Topic = Topic::Own;
     fn compute(
         db: &Computing<Self>,
@@ -366,7 +365,7 @@ impl Query for ItemLends {
         }
         let funcs = groups.iter().flat_map(|(_, l)| l.iter()).collect();
         let view = crate::inputs::OwnView(&*d);
-        let said = cpl_own::item_lends(&view, db.log(), funcs, &globals);
+        let said = cpl_own::check(&view, db.log(), funcs, &globals);
         for (k, m) in &said {
             let log = db.log();
             cpl_base::ev!(
@@ -386,7 +385,7 @@ impl Query for ItemLends {
                 .or_default()
                 .push(m);
         }
-        Ok(Shared(Arc::new(ItemLendsOf { errors })))
+        Ok(Shared(Arc::new(OwnErrors { errors })))
     }
 }
 

@@ -7,7 +7,7 @@ use std::sync::Arc;
 /// How far a file is taken before its diagnostics are reported.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Layer {
-    /// Syntax, names and types: what one file says on its own.
+    /// Syntax, names, types and ownership: what one file says on its own.
     Typed,
     /// Everything `run` and `build` would reject: the typed layer, then the
     /// whole program each of the file's roles (solution, `@interactor`,

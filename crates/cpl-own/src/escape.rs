@@ -8,9 +8,9 @@ use cpl_ty::ty::Ty;
 
 /// A lender lends one place on every path through it: its one expression, or a `lend mut`
 /// (R05.6.3). A path that leaves without one would lose the caller's write.
-pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
-    funcs: impl IntoIterator<Item = &'a Func<T>>,
-) -> Vec<Msg> {
+pub(crate) fn lenders_lend<'a>(
+    funcs: impl IntoIterator<Item = &'a Func<Ty>>,
+) -> Vec<(FuncKey, Msg)> {
     /// Whether a path through `b` reaches its end, and whether one leaves the fn, unlent.
     fn gap<T: IrStage>(b: &[Stmt<T>]) -> (bool, bool) {
         let (mut on, mut left) = (true, false);
@@ -63,6 +63,7 @@ pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
             Some(s) => Msg::at(s.clone(), m),
             None => m,
         };
+        let m = (f.key.clone(), m);
         if !bad.contains(&m) {
             bad.push(m);
         }

@@ -459,7 +459,7 @@ impl Session {
         let Err(all) = self.program(file.as_ref(), &Entry::Program) else {
             return Vec::new();
         };
-        let whole = |d: &&Diag| matches!(d.stage, Stage::Own | Stage::Link);
+        let whole = |d: &&Diag| matches!(d.stage, Stage::Link);
         (all.iter())
             .filter(|d| upto != Layer::Typed || !whole(d))
             .map(Diag::diagnostic)

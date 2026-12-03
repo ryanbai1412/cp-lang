@@ -557,9 +557,7 @@ impl<'a> Reached<'a> {
     /// lowering's errors.
     pub(crate) fn said(&self, r: &inst::Reach) -> (Vec<diag::Msg>, Vec<diag::Msg>) {
         let (keyed, build) = (self.keyed, &self.build);
-        let errors = |l: Option<Arc<lower::Lowered>>| {
-            l.map_or_else(Vec::new, |l| said::lowered_said(self.items, &l))
-        };
+        let errors = |l: Option<Arc<lower::Lowered>>| l.map_or_else(Vec::new, |l| l.errors.clone());
         let of_fn = |g: ty::FnId, msgs: &[diag::Msg], tf: &check::TypedFn| {
             let mut out = msgs.to_vec();
             out.extend(said::fn_said(keyed, self.facts, g));
@@ -876,7 +874,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Check, &checked));
     out.extend(diags(Stage::Lower, &lowered));
     let scope = linked::Scope::Program(root.clone());
-    let lends = db.get::<linked::ItemLends>(&(scope, build.clone(), true))?;
+    let lends = db.get::<linked::OwnCheck>(&(scope, build.clone(), true))?;
     let lent: Vec<diag::Msg> = lends.0.errors.values().flatten().cloned().collect();
     out.extend(diags(Stage::Own, &lent));
     let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();

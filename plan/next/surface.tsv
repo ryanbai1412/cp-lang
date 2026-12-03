@@ -209,10 +209,10 @@ crates/cpl-driver/src/linked.rs	struct Expansive
 crates/cpl-driver/src/linked.rs	struct Global
 crates/cpl-driver/src/linked.rs	struct Growing
 crates/cpl-driver/src/linked.rs	struct Instance
-crates/cpl-driver/src/linked.rs	struct ItemLends
-crates/cpl-driver/src/linked.rs	struct ItemLendsOf
 crates/cpl-driver/src/linked.rs	struct Lends
 crates/cpl-driver/src/linked.rs	struct Linked
+crates/cpl-driver/src/linked.rs	struct OwnCheck
+crates/cpl-driver/src/linked.rs	struct OwnErrors
 crates/cpl-driver/src/linked.rs	struct PerInstance
 crates/cpl-driver/src/linked.rs	struct Requires
 crates/cpl-driver/src/linked.rs	struct Ret
@@ -733,8 +733,7 @@ crates/cpl-own/src/inputs.rs	trait Cx
 crates/cpl-own/src/lend.rs	fn mark
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
-crates/cpl-own/src/lib.rs	fn item_lends
-crates/cpl-own/src/lib.rs	fn written
+crates/cpl-own/src/lib.rs	fn check
 crates/cpl-own/src/lib.rs	use drops::expand_calls
 crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
