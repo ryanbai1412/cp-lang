@@ -742,11 +742,26 @@ impl<'a, 'b> Emitter<'a, 'b> {
         if nodes.iter().skip(1).any(clause) {
             return None;
         }
+        // `K: Hash + Eq` between `<` and `>` is a bound, not an operand.
+        let mut angle = 0usize;
         let ops: Vec<(u8, usize)> = nodes
             .iter()
             .enumerate()
             .filter_map(|(n, node)| match node {
-                Node::Tok(i) if n > 0 && n + 1 < nodes.len() && self.roles[*i] == Role::Plain => {
+                Node::Tok(i) if self.roles[*i] == Role::GenericOpen => {
+                    angle += 1;
+                    None
+                }
+                Node::Tok(i) if self.roles[*i] == Role::GenericClose => {
+                    angle = angle.saturating_sub(1);
+                    None
+                }
+                Node::Tok(i)
+                    if angle == 0
+                        && n > 0
+                        && n + 1 < nodes.len()
+                        && self.roles[*i] == Role::Plain =>
+                {
                     looseness(self.toks[*i].kind).map(|p| (p, n + 1))
                 }
                 _ => None,

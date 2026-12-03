@@ -34,6 +34,8 @@ pub(crate) enum Role {
     Member,
     /// The `!` of `x !in xs`, kept tight to the `in`.
     NotIn,
+    /// The `)` closing `lends(a)`: a type follows it, not a call's arguments.
+    LendsClose,
 }
 
 fn ends_value(kind: K, role: Role) -> bool {
@@ -101,6 +103,8 @@ pub(crate) fn roles(toks: &[Tok]) -> Vec<Role> {
     let mut closed_standalone = false;
     // For each open `{`, whether it lists the names of an import path.
     let mut braces: Vec<bool> = Vec::new();
+    // For each open `(`, whether it opens `lends(a)`.
+    let mut parens: Vec<bool> = Vec::new();
     for (i, tok) in toks.iter().enumerate() {
         let prev = i.checked_sub(1).map(|p| (toks[p].kind, roles[p]));
         let after_value = prev.is_some_and(|(kind, role)| ends_value(kind, role));
@@ -112,6 +116,11 @@ pub(crate) fn roles(toks: &[Tok]) -> Vec<Role> {
             _ => {}
         }
         let role = match tok.kind {
+            K::LParen => {
+                parens.push(prev.is_some_and(|(kind, _)| kind == K::Lends));
+                Role::Plain
+            }
+            K::RParen if parens.pop() == Some(true) => Role::LendsClose,
             K::LBrace => {
                 let imports = prev.is_some_and(|(kind, _)| kind == K::Dot);
                 braces.push(imports);
@@ -287,6 +296,8 @@ fn wanted_space(prev: &Tok, prev_role: Role, next: &Tok, next_role: Role) -> boo
         K::Str | K::RawStr if prev.kind == K::Ident && !next.space_before => return false,
         // `-> yields (v: V, d: Int)` names a type; `yields(x)` would read as a call.
         K::LParen if prev.kind == K::Ident && prev.text == "yields" => return true,
+        // `-> yields lends(self) (K, V)` likewise.
+        K::LParen if prev_role == Role::LendsClose => return true,
         K::LParen | K::LBracket if after_value => {
             // `[I] (i, j) => ..` is a table, `fs[i](x)` a call.
             return prev.kind == K::RBracket && next.kind == K::LParen && next.space_before;
@@ -323,7 +334,8 @@ fn wanted_space(prev: &Tok, prev_role: Role, next: &Tok, next_role: Role) -> boo
         | Role::Glued
         | Role::Word
         | Role::Member
-        | Role::NotIn => {}
+        | Role::NotIn
+        | Role::LendsClose => {}
     }
     if is_binary(prev.kind) {
         return true;

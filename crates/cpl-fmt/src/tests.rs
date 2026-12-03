@@ -875,6 +875,17 @@ fn spaces_impl_generics_lends_and_without_like_the_spec() {
         fmt("fn f(a: X, b: X) -> lends (a) X = b\n"),
         "fn f(a: X, b: X) -> lends(a) X = b\n"
     );
+    let bound = "pub fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(self: S, by: T -> lends K = x => x) -> Counter<K, Int>:\n    todo\n";
+    assert_eq!(
+        fmt(bound),
+        "pub fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(\n    self: S,\n    by: T -> lends K = x => x,\n) -> Counter<K, Int>:\n    todo\n"
+    );
+    let walk = "trait T<K, V>:\n    fn items(self) -> yields lends(self) (K, V)\n";
+    assert_eq!(fmt(walk), walk);
+    assert_eq!(
+        fmt("fn f(self) -> lends(self)(k: K, v: V) = x\n"),
+        "fn f(self) -> lends(self) (k: K, v: V) = x\n"
+    );
     assert_eq!(
         fmt("fn s<R: (u: Int, ..)>(r: R) -> (..R without(u)) = (..r without(u))\n"),
         "fn s<R: (u: Int, ..)>(r: R) -> (..R without (u)) = (..r without (u))\n"
