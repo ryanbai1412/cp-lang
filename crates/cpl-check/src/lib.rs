@@ -44,6 +44,7 @@ mod entry;
 mod expr;
 mod fields;
 mod free;
+mod getter;
 mod growing;
 mod has_bound;
 mod requires;

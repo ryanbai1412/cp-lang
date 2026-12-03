@@ -20,6 +20,22 @@ fn assigning_a_let_offers_var() {
 }
 
 #[test]
+fn a_getter_called_with_parens_offers_it_bare() {
+    let src = "let xs = [1, 2]\nprint(xs.len( ))\n";
+    let s = Opened::new(src);
+    let diags = s.program().err().expect("refused");
+    assert_eq!(diags.len(), 1, "{diags:?}");
+    let d = &diags[0];
+    assert!(d.to_string().contains("`len` is a getter"), "{d}");
+    let fix = d.fixes.first().expect("a fix");
+    assert_eq!(fix.title, "write `xs.len`");
+    let edits: Vec<_> = (fix.edits.iter())
+        .map(|(span, new)| (&src[span.start as usize..span.end as usize], new.as_str()))
+        .collect();
+    assert_eq!(edits, [("( )", "")]);
+}
+
+#[test]
 fn a_question_in_a_condition_offers_none_as_false() {
     let src = "fn first(xs: List<Int>) -> ?Bool:\n    if xs.first()? > 0:\n        return true\n    false\nprint(first([1]))\n";
     let s = Opened::new(src);

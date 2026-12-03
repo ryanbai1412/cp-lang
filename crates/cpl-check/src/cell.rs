@@ -33,7 +33,7 @@ impl Infer<'_> {
         let args = [k, v].map(CallArg::plain);
         let f = self.fnref(m, ts, ss);
         let recv = self.recv_arg(m, recv, at);
-        Some(self.call_method(f, recv, false, Some(&args), at, None))
+        Some(self.call_method(f, recv, None, Some(&args), at, None))
     }
     /// `recv[k] = v` through `[]=`, as [`Self::index_set`], with `k` and `v` already read.
     /// A container whose cell is lent or set to be written: a `let` root has none to lend
@@ -475,7 +475,7 @@ impl Infer<'_> {
         };
         let f = self.fnref(m, ts, ss);
         let recv = self.recv_arg(m, recv, span);
-        self.call_method(f, recv, false, Some(args), span, None)
+        self.call_method(f, recv, None, Some(args), span, None)
     }
     /// The root of `target`, checked as a place, and each level's keys, outer first, each read
     /// once into a temporary before any cell is lent, so `p[r] = p[p[r]]` reads `p` before

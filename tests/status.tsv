@@ -340,7 +340,7 @@ core-01/getter-no-parens.cp	run	canonical	pass
 core-01/getter-no-parens.cp	run	cpp	pass	
 core-01/getter-no-parens.cp	run	engine	pass	
 core-01/getter-no-parens.cp	run	interp	pass	
-core-01/getter-parens.cp	check	next	pass	E0304: `Int` cannot be called
+core-01/getter-parens.cp	check	next	pass	E0304: `len` is a getter, read without `()` = help: write `xs.len`
 core-01/grammar-spellings-derive.cp	check	next	pass	
 core-01/grammar-spellings-derive.cp	run	canonical	pass	
 core-01/grammar-spellings-derive.cp	run	engine	pass	
@@ -2493,7 +2493,7 @@ core-04/grid-row-view-keys-are-columns.cp	run	engine	pass
 core-04/grid-row-view-keys-are-columns.cp	run	interp	pass	
 core-04/grid-row-written-writes-the-grid.cp	check	next	wrong-reject	check: program:8:1: E0305: `Row<R, C, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 core-04/grid-rows-cols-views.cp	check	next	wrong-reject	check: program:9:14: E0301: an `Int` indexes a view keyed by `Col`: write `Col(i)`
-core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `GridRows<Row, Col, Int>` cannot be called
+core-04/grid-rows-is-a-getter.cp	check	next	pass	E0304: `rows` is a getter, read without `()` = help: write `g.rows`
 core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `rows` borrows it and is used after; use `rows` first or write a `.clone()`
 core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
 core-04/h-drop-take-keys.cp	check	next	pass	
@@ -4677,7 +4677,7 @@ core-06/get-no-parens.cp	run	canonical	pass
 core-06/get-no-parens.cp	run	cpp	pass	
 core-06/get-no-parens.cp	run	engine	pass	
 core-06/get-no-parens.cp	run	interp	pass	
-core-06/getter-called-with-parens.cp	check	next	pass	E0304: `Int` cannot be called
+core-06/getter-called-with-parens.cp	check	next	pass	E0304: `len` is a getter, read without `()` = help: write `xs.len`
 core-06/interactor-rejects-a-wrong-answer.cp	check	next	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	canonical	pass	
 core-06/interactor-rejects-a-wrong-answer.cp	run	cpp	pass	

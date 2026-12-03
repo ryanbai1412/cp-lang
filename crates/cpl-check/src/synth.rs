@@ -243,7 +243,7 @@ impl<'a> Infer<'a> {
         };
         let f = self.fnref(id, ts, ss);
         let recv = self.recv_arg(id, recv, span);
-        self.call_method(f, recv, false, Some(&args), span, None)
+        self.call_method(f, recv, None, Some(&args), span, None)
     }
 
     /// `p.m<T>()`: a value of type `t` its maker `p` reads.

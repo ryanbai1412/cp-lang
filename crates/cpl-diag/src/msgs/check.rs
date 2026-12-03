@@ -48,6 +48,8 @@ super::msgs! {
     MUT_PARAM_UNUSED = MUT_PARAM_UNUSED, "`{}` is taken `mut`, but the fn never changes it";
     MEMORY_OVER_PROFILE = MEMORY_OVER_PROFILE, "at the input bounds this takes {}, over the {} MB limit on {}: {}";
     FRESH_TYPE_LEAKS = FRESH_TYPE_LEAKS_TEST, "`{}` is declared above `@!multitest`, so a `{}` stored in it would outlive its test case";
+    GETTER_CALLED = NOT_CALLABLE, "`{}` is a getter, read without `()`";
+    READ_GETTER_BARE = NOT_CALLABLE, "write `{}`";
     PARENS_MEAN_WORK = PARENS_MEAN_WORK, "`{}` does work, but without `()` it reads like an O(1) field";
     SAME_PLACE = SAME_PLACE_READ_WRITE, "`{}` is changed on the right side of an assignment to `{}`, and {}";
     /// The `{}` reason of `SAME_PLACE` when one place holds the other.

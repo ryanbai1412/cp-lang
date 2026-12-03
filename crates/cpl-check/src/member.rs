@@ -446,7 +446,7 @@ impl<'a> Infer<'a> {
             true => self.mut_recv(recv, span),
             false => self.recv_arg(m, recv, span),
         };
-        Some(self.call_method(f, recv, false, Some(rest), span, want))
+        Some(self.call_method(f, recv, None, Some(rest), span, want))
     }
     /// `T.MIN` where no bound of `T` gives `MIN` but a trait does: a body is checked against its
     /// bounds alone (R08.2.2), so the error names the bound to write. None when no trait has a
@@ -1373,7 +1373,7 @@ impl<'a> Infer<'a> {
                     }
                     let getter = fd.getter && fd.params.is_empty();
                     let recv = self.recv_arg(fid, recv, span);
-                    let v = self.call_method(f, recv, getter, call, span, want);
+                    let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                     return self.held_to(v, ranged);
                 }
             }
@@ -1424,7 +1424,7 @@ impl<'a> Infer<'a> {
                 let ranged = self.ranged_targ(m, &mut ts);
                 let f = self.fnref(m, ts, ss);
                 let recv = self.recv_arg(m, recv, span);
-                let v = self.call_method(f, recv, getter, call, span, want);
+                let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                 self.held_to(v, ranged)
             }
             None => {

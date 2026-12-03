@@ -462,26 +462,6 @@ impl Infer<'_> {
             mk(TK::Block(pre, Some(Box::new(v))), ty)
         }
     }
-    /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
-    /// A method call; a getter with nothing to pass is read like a field, so `()` after it calls
-    /// what it reads (R01.8.7, R02.6.6).
-    pub(super) fn call_method(
-        &mut self,
-        f: FnRef,
-        recv: TArg,
-        getter: bool,
-        call: Option<&[CallArg]>,
-        span: Span,
-        want: Option<&Ty>,
-    ) -> TExpr {
-        match call {
-            Some(args) if getter => {
-                let v = self.call_fn(f, Some(recv), &[], span, None);
-                self.call_value(v, args, span)
-            }
-            _ => self.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want),
-        }
-    }
     /// The receiver of a method that changes it, lent `mut`: never a `let` binding (R05.4.2).
     pub(super) fn mut_recv(&mut self, recv: TExpr, span: Span) -> TArg {
         let cannot = ", so it cannot be lent `mut`";
@@ -490,6 +470,7 @@ impl Infer<'_> {
         }
         TArg::Mut(recv)
     }
+    /// How a method takes its receiver: a `mut self` (or a cache it fills) needs a place.
     pub(super) fn recv_arg(&mut self, m: FnId, recv: TExpr, span: Span) -> TArg {
         let place = super::cell::named_place(&recv);
         if self.items.f(m).self_mode == SelfMode::Mut {
