@@ -145,6 +145,10 @@ impl<'a> Shows<'a> {
                 (Some(DeclKey::Item(item_path(item))), self.named(item))
             }
             decls::TypeName::Core(c) => (Some(DeclKey::Item(core_path(*c))), Some(core(*c))),
+            decls::TypeName::Const(c) => {
+                let item = &d.consts[*c].item;
+                (Some(DeclKey::Item(item_path(item))), self.named(item))
+            }
             decls::TypeName::Field(s, i) => {
                 let st = d.s(*s);
                 let name = st.fields.get(*i).map(|(n, _)| d.text(*n).to_string());
@@ -157,7 +161,7 @@ impl<'a> Shows<'a> {
         }
     }
 
-    /// Item `item` by the line that declares it: a struct, an alias or a top-level domain.
+    /// Item `item` by the line that declares it: a struct, an alias, a const or a top-level domain.
     pub(super) fn named(&self, item: &ItemId) -> Option<Arc<Shown>> {
         let at = self.name_at(item, &DeclKey::Item(item_path(item)))?;
         let (title, docs) = self.written(&at);

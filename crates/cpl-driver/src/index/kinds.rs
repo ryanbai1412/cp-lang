@@ -105,8 +105,15 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
         let Ty::Dom(i) = t else { return None };
         Some((item_path(&i.item), (OfferKind::Domain, i.item.clone())))
     });
+    let consts =
+        (d.consts.iter()).map(|c| (item_path(&c.item), (OfferKind::Const, c.item.clone())));
     let mut kinds = HashMap::new();
-    for (path, (kind, item)) in fns.chain(aliases).chain(domains).chain(structs) {
+    let all = fns
+        .chain(aliases)
+        .chain(domains)
+        .chain(consts)
+        .chain(structs);
+    for (path, (kind, item)) in all {
         if kind == OfferKind::Enum {
             kinds.insert(path, (kind, item));
         } else {

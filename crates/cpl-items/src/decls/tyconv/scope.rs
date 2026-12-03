@@ -67,6 +67,15 @@ pub enum TypeName {
     Core(crate::decls::CoreType),
     /// `u` of `(u: V, v: V)`: field `.1` of that record struct.
     Field(StructId, usize),
+    /// `P1` of `Mod<P1>`: a const as a type argument.
+    Const(ConstId),
+}
+
+/// Records that `name`, written in a type, names const `c`.
+pub(super) fn see_const(cx: &TyCx, name: &SyntaxToken, c: ConstId) {
+    if let Some(seen) = cx.seen {
+        seen.borrow_mut().push((name.span(), TypeName::Const(c)));
+    }
 }
 
 /// Records each label of record type `fields` as the field of record struct `d` it names.

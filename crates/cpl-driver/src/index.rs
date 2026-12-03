@@ -18,7 +18,9 @@ use std::sync::Arc;
 
 mod kinds;
 mod shows;
+mod top;
 use shows::Shows;
+use top::{statement_key, written_name, Top};
 
 /// A name token in its file and the declaration it names: `None` for a token that resolved to
 /// nothing, or to what has no key yet (a const).
@@ -232,8 +234,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
     kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
-    out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
-    out.dedup();
+    merge(&mut out);
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
     scopes.dedup();
     Ok(Index {
@@ -241,6 +242,20 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         scopes,
         module,
     })
+}
+
+/// `out` sorted by place, one name per declaration at each: a program `const`'s is twice, its
+/// item's name and the binder the checker records.
+fn merge(out: &mut Vec<Indexed>) {
+    out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
+    out.dedup_by(|later, kept| {
+        let same = (later.at, &later.decl, later.declares) == (kept.at, &kept.decl, kept.declares);
+        if same {
+            kept.binding = kept.binding.or(later.binding);
+            kept.shown = kept.shown.take().or_else(|| later.shown.take());
+        }
+        same
+    });
 }
 
 /// The struct names each program fn's signature writes, as uses of the struct.
@@ -415,7 +430,8 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
-            R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
+            R::Const(c) => Some(DeclKey::Item(item_path(&d.consts[*c].item))),
+            R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
 
@@ -433,7 +449,8 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
-            R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
+            R::Const(c) => self.shows.named(&self.d.consts[*c].item),
+            R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
 
@@ -534,6 +551,19 @@ impl<'a> Keys<'a> {
     }
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {
+        let global = match v {
+            VarRef::Named(ty::Named::Const(c)) => {
+                return self.shows.named(&self.d.consts[decls::ConstId(*c)].item)
+            }
+            VarRef::Global(g) => Some(*g),
+            VarRef::Named(ty::Named::Top(t)) => {
+                self.top.locals.iter().position(|l| l.binds == Some(*t))
+            }
+            VarRef::Local(_) => None,
+        };
+        if let Some(item) = global.and_then(|g| self.top.const_item(g)) {
+            return self.shows.named(item);
+        }
         let (local, param) = self.var_local(v)?;
         Some(self.shows.local(local, param))
     }
@@ -566,7 +596,7 @@ impl<'a> Keys<'a> {
     }
 
     /// A variable: a fn's parameter or local, a top-level value, or a local of a top-level
-    /// statement. `self` and a library const have no key.
+    /// statement, or a const. `self` has no key.
     fn var(&self, v: &VarRef) -> Option<DeclKey> {
         match v {
             VarRef::Local(l) => self.local(*l),
@@ -575,7 +605,9 @@ impl<'a> Keys<'a> {
                 let g = self.top.locals.iter().position(|l| l.binds == Some(*t))?;
                 self.top.global(g)
             }
-            VarRef::Named(ty::Named::Const(_)) => None,
+            VarRef::Named(ty::Named::Const(c)) => Some(DeclKey::Item(item_path(
+                &self.d.consts[decls::ConstId(*c)].item,
+            ))),
         }
     }
 
@@ -591,83 +623,6 @@ impl<'a> Keys<'a> {
             binder: *self.binders.get(&l)?,
         })
     }
-}
-
-/// What the top level's check says of its variables, which every body's names read.
-struct Top<'a> {
-    typed: &'a TypedFn,
-    locals: &'a [Local],
-    /// Where each global's binder is: its statement and its offset there.
-    binders: HashMap<usize, (ItemId, u32)>,
-    statements: HashMap<ItemId, ItemPath>,
-}
-
-impl<'a> Top<'a> {
-    fn new(typed: &'a TypedFn, statements: HashMap<ItemId, ItemPath>) -> Top<'a> {
-        let mut binders = HashMap::new();
-        for r in &typed.resolved {
-            if let Resolution::Binds(VarRef::Global(g)) = r.to {
-                binders.entry(g).or_insert((r.item.clone(), r.at.start));
-            }
-        }
-        Top {
-            typed,
-            locals: &typed.locals,
-            binders,
-            statements,
-        }
-    }
-
-    /// Global `g`: a top-level value, or a local inside a top-level statement.
-    fn global(&self, g: usize) -> Option<DeclKey> {
-        let local = self.locals.get(g)?;
-        let (item, binder) = self.binders.get(&g)?;
-        let item = self.statements.get(item)?.clone();
-        let name = local.name.clone();
-        Some(match local.top {
-            true => DeclKey::TopValue { item, name },
-            false => DeclKey::Local {
-                item,
-                name,
-                binder: *binder,
-            },
-        })
-    }
-}
-
-/// The variable assignment target `e` writes: the name at its root, through fields and
-/// indices.
-fn written_name(mut e: ast::Expr) -> Option<cpl_syntax::SyntaxToken> {
-    loop {
-        if let ast::Expr::Name(n) = &e {
-            return n.ident();
-        }
-        e = if let ast::Expr::Field(f) = &e {
-            f.base()?
-        } else if let ast::Expr::Index(i) = &e {
-            i.base()?
-        } else {
-            return None;
-        };
-    }
-}
-
-/// A top-level statement's key: the name its `let` binds first, else a hash of its text.
-fn statement_key(stmt: &ast::Stmt) -> String {
-    let named = || {
-        let ast::Stmt::Let(l) = stmt else {
-            return None;
-        };
-        let Some(ast::Pattern::Path(p)) = l.patterns().next() else {
-            return None;
-        };
-        p.binding()
-    };
-    if let Some(t) = named() {
-        return format!("let {}", t.text());
-    }
-    let text = stmt.syntax().text().to_string();
-    format!("#{:016x}", ItemNo::of_key(0, &text).0)
 }
 
 /// Fn `f`'s path: a method's is its item's, then its own name (`names(item)`'s too).

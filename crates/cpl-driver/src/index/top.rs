@@ -1,0 +1,88 @@
+//! The program's top level as the index keys it: its statements and the globals they bind.
+use super::*;
+
+/// What the top level's check says of its variables, which every body's names read.
+pub(super) struct Top<'a> {
+    pub(super) typed: &'a TypedFn,
+    pub(super) locals: &'a [Local],
+    /// Where each global's binder is: its statement and its offset there.
+    binders: HashMap<usize, (ItemId, u32)>,
+    statements: HashMap<ItemId, ItemPath>,
+}
+
+impl<'a> Top<'a> {
+    pub(super) fn new(typed: &'a TypedFn, statements: HashMap<ItemId, ItemPath>) -> Top<'a> {
+        let mut binders = HashMap::new();
+        for r in &typed.resolved {
+            if let Resolution::Binds(VarRef::Global(g)) = r.to {
+                binders.entry(g).or_insert((r.item.clone(), r.at.start));
+            }
+        }
+        Top {
+            typed,
+            locals: &typed.locals,
+            binders,
+            statements,
+        }
+    }
+
+    /// The `const` item that binds global `g`: an item that is not a statement.
+    pub(super) fn const_item(&self, g: usize) -> Option<&ItemId> {
+        let (item, _) = self.binders.get(&g)?;
+        (!self.statements.contains_key(item)).then_some(item)
+    }
+
+    /// Global `g`: a top-level value, or a local inside a top-level statement.
+    pub(super) fn global(&self, g: usize) -> Option<DeclKey> {
+        let local = self.locals.get(g)?;
+        let (item, binder) = self.binders.get(&g)?;
+        let Some(item) = self.statements.get(item).cloned() else {
+            // A program `const`, which its item declares.
+            return Some(DeclKey::Item(item_path(item)));
+        };
+        let name = local.name.clone();
+        Some(match local.top {
+            true => DeclKey::TopValue { item, name },
+            false => DeclKey::Local {
+                item,
+                name,
+                binder: *binder,
+            },
+        })
+    }
+}
+
+/// The variable assignment target `e` writes: the name at its root, through fields and
+/// indices.
+pub(super) fn written_name(mut e: ast::Expr) -> Option<cpl_syntax::SyntaxToken> {
+    loop {
+        if let ast::Expr::Name(n) = &e {
+            return n.ident();
+        }
+        e = if let ast::Expr::Field(f) = &e {
+            f.base()?
+        } else if let ast::Expr::Index(i) = &e {
+            i.base()?
+        } else {
+            return None;
+        };
+    }
+}
+
+/// A top-level statement's key: the name its `let` binds first, else a hash of its text.
+pub(super) fn statement_key(stmt: &ast::Stmt) -> String {
+    let named = || {
+        let ast::Stmt::Let(l) = stmt else {
+            return None;
+        };
+        let Some(ast::Pattern::Path(p)) = l.patterns().next() else {
+            return None;
+        };
+        p.binding()
+    };
+    if let Some(t) = named() {
+        return format!("let {}", t.text());
+    }
+    let text = stmt.syntax().text().to_string();
+    format!("#{:016x}", ItemNo::of_key(0, &text).0)
+}

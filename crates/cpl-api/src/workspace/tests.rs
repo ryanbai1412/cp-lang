@@ -1002,3 +1002,31 @@ fn hover_shows_the_types_an_alias_writes() {
         .unwrap();
     assert_eq!(api.uses(&decl).unwrap().len(), 3);
 }
+
+#[test]
+fn a_const_is_a_name_with_a_declaration() {
+    let src = "const NEG = -5\nfn f() -> Int = NEG\nprint(f(), NEG)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let used = src.rfind("NEG").unwrap() as u32;
+    let title = api.hover(used).unwrap().unwrap().title;
+    assert!(title.contains("const NEG"), "{title}");
+    let (_, decl) = api.name_at(used).unwrap().unwrap();
+    assert_eq!(api.uses(&decl).unwrap().len(), 3);
+    let lit = api.highlights().unwrap();
+    assert!(lit.iter().any(|h| h.range.start == used), "{lit:?}");
+}
+
+#[test]
+fn rename_of_a_const_writes_its_uses_in_types_too() {
+    let src = "const MOD = 7\ntype Z = Mod<MOD>\nfn f() -> Int = MOD\nprint(Z(3), f(), MOD)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(6).unwrap().unwrap();
+    let edits = api.rename(&decl, "MOE").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace("MOD", "MOE"));
+}

@@ -85,6 +85,7 @@ impl Resolution {
             decls::TypeName::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
             decls::TypeName::Core(c) => Resolution::Type(TypeRef::Core(c)),
             decls::TypeName::Field(struct_, index) => Resolution::Field { struct_, index },
+            decls::TypeName::Const(c) => Resolution::Const(c),
         }
     }
 }

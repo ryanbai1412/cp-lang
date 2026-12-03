@@ -535,6 +535,7 @@ fn conv_targ(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             if let [seg] = &p.segments().collect::<Vec<_>>()[..] {
                 let s = cx.syms.get(seg.text());
                 if let Some(Named::Const(c)) = s.and_then(|s| (cx.names)(s)) {
+                    scope::see_const(cx, seg, c);
                     let k = cx.env.konst(c);
                     return Ty::Const(ConstArg::At(k.item.at(k.init.syntax().span())));
                 }
