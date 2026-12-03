@@ -12,7 +12,7 @@ use cpl_json::{obj, Value};
 use std::collections::BTreeMap;
 
 /// `lsp.md` §8's legend, append-only: a token's type and modifier bits index these.
-pub(crate) const TOKEN_TYPES: [&str; 15] = [
+pub(crate) const TOKEN_TYPES: [&str; 16] = [
     "keyword",
     "type",
     "function",
@@ -28,6 +28,7 @@ pub(crate) const TOKEN_TYPES: [&str; 15] = [
     "decorator",
     "domain",
     "typeParameter",
+    "namespace",
 ];
 pub(crate) const TOKEN_MODIFIERS: [&str; 4] =
     ["declaration", "readonly", "mutable", "defaultLibrary"];
@@ -608,6 +609,7 @@ fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
             TokenKind::EnumMember => 7,
             TokenKind::Domain => 13,
             TokenKind::TypeParameter => 14,
+            TokenKind::Namespace => 15,
         };
         let mods = [m.declaration, m.readonly, m.mutable, m.default_library];
         let mods = (mods.iter().enumerate()).fold(0, |bits, (i, on)| bits | u32::from(*on) << i);

@@ -167,6 +167,10 @@ impl Show for DeclKey {
     fn show(&self, names: &dyn Names, out: &mut Shown) {
         use DeclKey as K;
         let (kind, path, name, binder) = match self {
+            K::Module(m) => {
+                out.item(m.to_string());
+                return out.field("decl", Val::Text("module".to_string()));
+            }
             K::Item(p) => ("item", p, None, None),
             K::TopValue { item, name } => ("top_value", item, Some(name), None),
             K::Local { item, name, binder } => ("local", item, Some(name), Some(*binder)),

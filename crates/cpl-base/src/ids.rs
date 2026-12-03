@@ -131,6 +131,8 @@ pub enum DeclKey {
         name: String,
         binder: u32,
     },
+    /// A module, by its dotted name: `std.marks`.
+    Module(Arc<str>),
 }
 
 /// The number of a key: a hash of the key alone (`StableHasher`), so the same key has the same

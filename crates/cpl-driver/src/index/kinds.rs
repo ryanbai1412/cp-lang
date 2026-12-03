@@ -28,7 +28,10 @@ pub(super) fn facts(
                 n.item_kind = Some(OfferKind::Prim);
             }
         }
-        let module = &*home(key).module;
+        let module = match home(key) {
+            Home::Item(path) => &*path.module,
+            Home::Module(name) => name,
+        };
         n.std =
             module == crate::docs::BUILTIN_MODULE || std_modules.names.iter().any(|m| m == module);
     }
@@ -57,7 +60,10 @@ fn sites(
     for n in out.iter_mut() {
         let Some(key) = &n.decl else { continue };
         if !sites.contains_key(key) {
-            let site = written_at(db, loaded, items.get(home(key)).map(|(_, i)| i), key)?;
+            let site = match home(key) {
+                Home::Item(path) => written_at(db, loaded, items.get(path).map(|(_, i)| i), key)?,
+                Home::Module(name) => module_site(loaded, name),
+            };
             sites.insert(key.clone(), site);
         }
         n.site = sites[key].clone();
@@ -122,9 +128,24 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
     kinds
 }
 
-/// The item whose text declares what `key` names.
-fn home(key: &DeclKey) -> &ItemPath {
-    match key {
+/// Where a declaration is: in an item, or a module itself.
+enum Home<'a> {
+    Item(&'a ItemPath),
+    Module(&'a str),
+}
+
+/// Where module `name` starts: its file's first byte. `None` for an inline `mod name:`, whose
+/// file starts its outer module, and for a module not loaded or with no items.
+fn module_site(loaded: &Loaded, name: &str) -> Option<(FileId, Span)> {
+    let m = loaded.modules.get(*loaded.index.get(name)?)?;
+    let item = m.items.iter().next().filter(|_| m.within.is_none())?;
+    Some((item.id.file.clone(), Span::new(0, 0)))
+}
+
+/// The item whose text declares what `key` names, or the module it names.
+fn home(key: &DeclKey) -> Home<'_> {
+    Home::Item(match key {
+        DeclKey::Module(name) => return Home::Module(name),
         DeclKey::Item(path) => path,
         DeclKey::TopValue { item, .. }
         | DeclKey::Local { item, .. }
@@ -133,7 +154,7 @@ fn home(key: &DeclKey) -> &ItemPath {
         DeclKey::Generic { item, .. } => item,
         DeclKey::Field { owner, .. } | DeclKey::Variant { owner, .. } => owner,
         DeclKey::CtxField { ctx, .. } => ctx,
-    }
+    })
 }
 
 /// How alias `a` is offered: as a struct when it names one, which a call of it builds (`Z(0)`

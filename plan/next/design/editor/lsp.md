@@ -135,7 +135,7 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 ## 8. Semantic tokens
 
 Legend, append-only: types `keyword, type, function, method, property, variable, parameter,
-enumMember, number, string, comment, operator, decorator, domain, typeParameter`; modifiers `declaration,
+enumMember, number, string, comment, operator, decorator, domain, typeParameter, namespace`; modifiers `declaration,
 readonly, mutable, defaultLibrary`. Only names get tokens (the grammar colours keywords,
 literals and comments); an unresolved name gets none. Tokens are sorted, never overlap, and
 are split per line.

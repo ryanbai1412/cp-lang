@@ -195,6 +195,11 @@ fn module_doc(text: &str) -> String {
     lines.collect::<Vec<_>>().join("\n").trim().to_string()
 }
 
+/// The prose of the `//!` block opening module text `text`, as the reference shows it.
+pub(crate) fn module_prose(text: &str) -> String {
+    outline(&DocText::parse(&module_doc(text)).prose).0
+}
+
 /// A module doc's prose, and the names of its `start:` line.
 fn outline(doc: &str) -> (String, Vec<String>) {
     let mut start = Vec::new();

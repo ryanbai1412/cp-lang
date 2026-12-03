@@ -1217,3 +1217,33 @@ fn an_optional_pattern_names_the_fn_it_matches_through() {
         decl(src.find("Some(3)").unwrap())
     );
 }
+
+#[test]
+fn a_use_line_names_its_modules() {
+    let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let marks = src.find("marks").unwrap() as u32;
+    let (_, decl) = api.name_at(marks).unwrap().unwrap();
+    assert_eq!(
+        decl.key,
+        cpl_driver::host::DeclKey::Module("std.marks".into())
+    );
+    assert!(decl.std);
+    assert_eq!(
+        decl.at.as_ref().map(|(f, _)| f.path().to_string()),
+        Some("std/marks.cp".into())
+    );
+    let hover = api.hover(marks).unwrap().unwrap();
+    assert_eq!(hover.title, "mod std.marks");
+    assert!(hover.docs.is_some_and(|d| !d.is_empty()));
+    let lit = api.highlights().unwrap();
+    let kind = lit.iter().find(|h| h.range.start == marks).map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Namespace), "{lit:?}");
+    assert!(matches!(
+        api.rename(&decl, "tags").unwrap(),
+        Err(super::RenameError::NotInWorkspace)
+    ));
+}

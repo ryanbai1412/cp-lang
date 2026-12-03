@@ -100,11 +100,23 @@ impl<'a> Shows<'a> {
                     })),
                 }
             }
+            DeclKey::Module(name) => self.module(name),
             DeclKey::TopValue { .. }
             | DeclKey::Local { .. }
             | DeclKey::CtxField { .. }
             | DeclKey::Label { .. } => None,
         }
+    }
+
+    /// Module `name` by the prose of its `//!` block.
+    pub(super) fn module(&self, name: &str) -> Option<Arc<Shown>> {
+        let text = &self.loaded.texts.get(*self.loaded.index.get(name)?)?.text;
+        let prose = crate::docs::module_prose(text);
+        Some(Arc::new(Shown {
+            title: format!("mod {name}"),
+            ty: None,
+            docs: (!prose.is_empty()).then_some(prose),
+        }))
     }
 
     /// Fn `f` as declared, with the type arguments a call solved.
