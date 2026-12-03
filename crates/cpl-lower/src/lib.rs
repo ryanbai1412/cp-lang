@@ -1,6 +1,7 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
 mod captures;
+mod cond;
 mod intrinsic;
 mod konst;
 mod region;
@@ -1076,6 +1077,10 @@ impl Lw<'_> {
                 let v = mk(EK::Intr(Intr::Neg, vec![Arg::Value(v)], site));
                 self.spill(v, out)
             }
+            TK::If(c, a, b) if matches!(b.kind, TK::Unit) => {
+                self.branch(c, a, &[], out);
+                mk(EK::Unit)
+            }
             TK::If(c, a, b) => {
                 let cv = self.expr(c, out);
                 let cv = self.spill(cv, out);
@@ -1201,11 +1206,7 @@ impl Lw<'_> {
                     out.push(Stmt::Check {
                         kind,
                         cond,
-                        msg: match kind {
-                            CheckKind::Key => "key outside the array",
-                            _ => "value outside the domain",
-                        }
-                        .into(),
+                        msg: out_of_range(kind).into(),
                         site,
                     })
                 };
@@ -1375,12 +1376,7 @@ impl Lw<'_> {
             }
             TStmt::While(c, b) => {
                 let mut body = Vec::new();
-                let cv = self.expr(c, &mut body);
-                if !matches!(cv.kind, EK::Bool(true)) {
-                    body.push(Stmt::If(cv, vec![], vec![Stmt::Break]));
-                }
-                let v = self.expr(b, &mut body);
-                self.effect(v, &mut body);
+                self.branch(c, b, &[Stmt::Break], &mut body);
                 let at = self.site(b.span);
                 out.push(Stmt::Loop(body, vec![], at));
             }
@@ -1836,5 +1832,19 @@ fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>
         site,
         kind: EK::Copy(Place::Local(t)),
         ty: ret.clone(),
+    }
+}
+
+/// What a failed bounds check of `kind` says.
+fn out_of_range(kind: CheckKind) -> &'static str {
+    match kind {
+        CheckKind::Key => "key outside the array",
+        CheckKind::Domain
+        | CheckKind::RangeStore
+        | CheckKind::ReadRange
+        | CheckKind::Assert
+        | CheckKind::Unwrap
+        | CheckKind::Todo
+        | CheckKind::Untyped => "value outside the domain",
     }
 }

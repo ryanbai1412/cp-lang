@@ -892,6 +892,10 @@ core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	cpp	pa
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	engine	pass	
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	run	interp	pass	
 core-02/a-variant-value-is-not-in-the-design.cp	check	next	pass	E0504: not implemented yet: a variant's value, `Neg = -1` (not in the design) = help: leave the value out: a variant's `Int` is its position; for other numbers 
+core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	check	next	pass	
+core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	run	canonical	pass	
+core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	run	engine	pass	
+core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	run	interp	pass	
 core-02/alias-constructs.cp	check	next	unbuilt	check: program:6:7: slice: type constant type argument outside an item
 core-02/alias-cycle-is-an-error.cp	check	next	pass	E0323: type alias `A` is defined by itself, so it names no type
 core-02/alias-in-a-fn-body.cp	check	next	pass	
