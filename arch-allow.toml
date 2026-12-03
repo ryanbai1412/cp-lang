@@ -126,7 +126,6 @@
 "crates/cpl-syntax/src/ast.rs" = 2350
 "crates/cpl-syntax/src/lexer.rs" = 1625
 "crates/cpl-syntax/src/parser/expr.rs" = 1000
-"crates/cpl-syntax/src/parser/item.rs" = 900
 "crates/cpl-syntax/src/parser/tests.rs" = 1375
 
 [fn-lines]

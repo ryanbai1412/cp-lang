@@ -153,7 +153,7 @@ fn items_name_their_declarations_and_impls_list_their_methods() {
 fn a_missing_name_reads_as_none_and_the_next_item_still_parses() {
     let src = "fn = 1\nstruct S:\n    a: Int\n";
     let file = parse(src);
-    assert_eq!(file.diagnostics.len(), 2, "{:?}", file.diagnostics);
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
     assert_eq!(names(&file), [None, Some("S".to_string())]);
     assert_eq!(file.root.text(), src);
 }
@@ -707,4 +707,34 @@ fn each_node_kind_is_named_by_its_own_row() {
         NodeKind::TableFill.describe(),
         "a table filled with one value, `[n] value`"
     );
+}
+
+#[test]
+fn a_result_arrow_missing_its_dash_still_reads_the_result_and_body() {
+    let src = "fn tops(u: Int) > (a: Int, b: Int):\n    (a: u, b: u)\n";
+    let file = parse(src);
+    assert_eq!(file.root.text(), src, "lossless");
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
+    let (span, text) = file.diagnostics[0].fixes[0].edits[0].clone();
+    let fixed = format!(
+        "{}{text}{}",
+        &src[..span.start as usize],
+        &src[span.end as usize..]
+    );
+    let fixed = parse(&fixed);
+    assert!(fixed.diagnostics.is_empty(), "{:?}", fixed.diagnostics);
+    let ret = file
+        .root
+        .descendants()
+        .find(|n| n.kind() == NodeKind::RetType);
+    assert_eq!(
+        ret.map(|n| n.text().trim().to_string()).as_deref(),
+        Some("> (a: Int, b: Int)")
+    );
+}
+
+#[test]
+fn a_second_want_at_the_same_place_is_not_said() {
+    let file = parse("fn top(xs: List<) -> Int:\n    xs.len()\n");
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
 }

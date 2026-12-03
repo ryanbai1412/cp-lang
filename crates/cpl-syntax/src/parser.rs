@@ -8,6 +8,7 @@
 mod expr;
 mod item;
 mod pattern;
+mod sig;
 mod stmt;
 mod types;
 
@@ -266,8 +267,12 @@ impl<'t> Parser<'t> {
         if self.peek() == T::Error {
             return;
         }
-        let mut diag = msgs::syntax::EXPECTED_FOUND
-            .error(self.found_span(), &[&wanted, &self.peek().describe()]);
+        // A second want at the same place, with nothing read between, has the same cause.
+        let at = self.found_span();
+        if self.diagnostics.last().is_some_and(|d| d.span == at) {
+            return;
+        }
+        let mut diag = msgs::syntax::EXPECTED_FOUND.error(at, &[&wanted, &self.peek().describe()]);
         diag.code = code;
         self.diagnostics.push(diag);
     }
