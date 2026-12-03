@@ -875,3 +875,20 @@ fn hover_shows_a_call_with_written_type_arguments() {
         assert!(api.name_at(at).unwrap().is_some(), "{at}");
     }
 }
+
+#[test]
+fn hover_shows_a_getter_whose_decorator_shares_its_line() {
+    let src = "let xs = [3, 1, 2]\nfor (a, b) in xs.adjacent:\n    print(abs(a - b))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let hover = |s: &str| api.hover(src.find(s).unwrap() as u32).unwrap().unwrap();
+    for (at, head) in [
+        ("adjacent", "@get pub fn adjacent<"),
+        ("abs", "@get pub fn abs<"),
+    ] {
+        let h = hover(at);
+        assert!(h.title.starts_with(head), "{at}: {}", h.title);
+    }
+}

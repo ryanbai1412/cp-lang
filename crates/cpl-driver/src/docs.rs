@@ -387,7 +387,7 @@ pub(crate) fn head(text: &str, at: usize) -> String {
         .rfind('\n')
         .map_or(0, |i| i + 1);
     let lines = (text[from..].lines())
-        .skip_while(|l| l.trim_start().starts_with('@') || doc_line(l).is_some());
+        .skip_while(|l| cpl_syntax::doc::decorators_only(l) || doc_line(l).is_some());
     let mut joined = String::new();
     let mut depth = 0i32;
     for line in lines {

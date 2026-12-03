@@ -843,6 +843,7 @@ crates/cpl-syntax/src/ast.rs	enum StrPiece
 crates/cpl-syntax/src/ast.rs	struct LambdaParam
 crates/cpl-syntax/src/ast.rs	trait AstNode
 crates/cpl-syntax/src/doc.rs	fn big_o
+crates/cpl-syntax/src/doc.rs	fn decorators_only
 crates/cpl-syntax/src/doc.rs	fn doc_above
 crates/cpl-syntax/src/doc.rs	fn doc_line
 crates/cpl-syntax/src/doc.rs	fn split_top

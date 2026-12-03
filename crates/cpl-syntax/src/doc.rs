@@ -34,7 +34,7 @@ pub fn doc_above(text: &str, at: usize) -> String {
 
 /// Whether `line` is only decorators (`@memo`, `@check(n: 5)`), not
 /// `@get pub fn cw(self) -> Dir4 = ..`, a declaration whose doc is its own.
-fn decorators_only(line: &str) -> bool {
+pub fn decorators_only(line: &str) -> bool {
     let mut rest = line.trim();
     while let Some(after) = rest.strip_prefix('@') {
         let name = after.trim_start_matches(|c: char| c.is_alphanumeric() || c == '_');
