@@ -317,3 +317,18 @@ fn a_diagnostic_in_a_library_module_keeps_out_of_the_files_spans() {
         "{alone:?}"
     );
 }
+
+/// A type's error is said at the type, not at the file's start (recovery mutant: a fn whose
+/// result names its parameter, `-> (loc: [n]Int, ..)`).
+#[test]
+fn an_unknown_type_in_a_signature_is_said_at_the_type() {
+    let src =
+        "fn f(n: Int) -> (loc: [n]Int, k: Int):\n    (loc: [n] i => i, k: 1)\nprint(f(3).k)\n";
+    let ds = diags(src);
+    assert!(!ds.is_empty());
+    assert!(
+        ds.iter()
+            .all(|d| d.at.as_ref().is_some_and(|a| a.span.start > 0)),
+        "{ds:#?}"
+    );
+}

@@ -386,7 +386,19 @@ fn param(cx: &TyCx, i: usize) -> Ty {
     cx.args.map_or(Ty::Param(i), |a| a[i].clone())
 }
 
+/// `t` as a type; an error said with no place is placed at `t`, the innermost type it is about.
 pub(super) fn conv(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
+    let from = errors.len();
+    let ty = conv_unplaced(cx, t, errors);
+    if let Some(item) = cx.item.as_ref() {
+        for e in errors[from..].iter_mut().filter(|e| e.at.is_none()) {
+            e.at = Some(item.at(t.syntax().span()));
+        }
+    }
+    ty
+}
+
+fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     if let Some(given) = cx.axes.and_then(|a| a.get(&t.syntax().span())) {
         return given.clone();
     }
