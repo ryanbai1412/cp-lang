@@ -37,12 +37,16 @@ pub enum CompletionKind {
     Method,
     Local,
     Param,
+    TypeParam,
     Function,
     Constant,
+    /// A core type or an alias: a core type ranks before std's structs.
+    Type,
     Struct,
     Enum,
     Variant,
     Domain,
+    Trait,
 }
 
 /// How a label matches the typed prefix, best first (complete.md §3).
@@ -53,9 +57,13 @@ enum Fit {
     Subsequence,
 }
 
-/// What completion offers at byte `at` of `text`, whose name index is `index`: the members of
-/// the member hole at `at`, or the names seen at a bare name or where a value may go.
+/// What completion offers at byte `at` of `text`, whose name index is `index`: the types a type
+/// position takes, the members of the member hole at `at`, or the names seen at a bare name or
+/// where a value may go.
 pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions {
+    if let Some(t) = host::type_at(text, at) {
+        return types(text, index, &t);
+    }
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
         return match host::value_may_start(text, at) {
@@ -77,9 +85,34 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
 fn bare(text: &str, index: &host::Index, range: Span) -> Completions {
     let mut candidates = seen(index, range.start, range.end);
     let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
-    let module = index.module.iter().map(Candidate::of);
+    let module = (index.module.iter()).filter(|o| o.kind.is_value());
+    let module = module.map(Candidate::of);
     candidates.extend(module.filter(|o| !local.contains(o.name)));
     ranked(text, range, candidates)
+}
+
+/// A type position: the type parameters around it, then the types of the module's view that
+/// none hides; a bound takes the view's traits.
+fn types<'a>(text: &str, index: &'a host::Index, t: &'a host::TypeAt) -> Completions {
+    let (mut candidates, takes): (Vec<_>, fn(host::OfferKind) -> bool) = match t.slot {
+        host::TypeSlot::Type => {
+            let param = |g: &'a String| Candidate {
+                name: g,
+                kind: CompletionKind::TypeParam,
+                shown: None,
+                own: true,
+            };
+            (
+                t.generics.iter().map(param).collect(),
+                host::OfferKind::is_type,
+            )
+        }
+        host::TypeSlot::Bound => (Vec::new(), |k| k == host::OfferKind::Trait),
+    };
+    let hidden: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
+    let module = (index.module.iter()).filter(|o| takes(o.kind) && !hidden.contains(&*o.name));
+    candidates.extend(module.map(Candidate::of));
+    ranked(text, t.range, candidates)
 }
 
 /// A name completion may offer, before it is matched and ranked.
@@ -102,6 +135,8 @@ impl<'a> Candidate<'a> {
             host::OfferKind::Enum => CompletionKind::Enum,
             host::OfferKind::Variant => CompletionKind::Variant,
             host::OfferKind::Domain => CompletionKind::Domain,
+            host::OfferKind::Trait => CompletionKind::Trait,
+            host::OfferKind::Alias | host::OfferKind::Prim => CompletionKind::Type,
         };
         let shown = o.shown.as_deref();
         Candidate {

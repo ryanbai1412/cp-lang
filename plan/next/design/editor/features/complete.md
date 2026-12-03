@@ -85,7 +85,11 @@ offers an outer `x`, not itself. Open, each closed before completion leaves draf
 - A domain a body declares (`domain V = ..` inside a fn): only the checker's body scope has it.
   Top-level domains (`Decls::top_doms`), structs and enums offer from the module view; a
   variant named bare offers by the one rule the checker resolves it with
-  (`views::bare_variant`, R02.7.1). Types in type position wait for `Resolution::Type`.
+  (`views::bare_variant`, R02.7.1). A type position is the syntax's (`cursor::type_at`: a
+  written type's first name, or blanks after `x:`, `->`, `<`, `?`, `impl`, `for`, a bound's
+  `T:` or `+`); it offers the type parameters around it, then the view's types, or in a bound
+  its traits. A qualified type (`m.T`) and `Self` offer nothing yet, and hover on a type name
+  waits for `Resolution::Type`.
 - The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).

@@ -1,7 +1,7 @@
 //! The driver's side of `cpl-api`'s workspace (plan/next/design/editor/core.md §3): the database
 //! a workspace keeps, the inputs only its writer sets, and the answers read from it under a
 //! lease. Nothing here keeps an answer outside the database or reads a file while answering.
-pub use crate::cursor::value_may_start;
+pub use crate::cursor::{type_at, value_may_start, TypeAt, TypeSlot};
 pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };

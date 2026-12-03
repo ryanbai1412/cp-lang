@@ -43,8 +43,9 @@ pub struct Index {
     pub names: Vec<Indexed>,
     /// Sorted by start, an outer scope before the scopes it holds.
     pub scopes: Vec<Span>,
-    /// The fns, consts, structs, enums, bare variants and top-level domains a bare name may
-    /// name: the program module's view, its own, imported and std's, by name.
+    /// The names the program module's view holds, its own, imported and std's, by name: the
+    /// fns, consts, structs, enums, bare variants and top-level domains a bare name may name,
+    /// and the traits, aliases and core types a written type may.
     pub module: Vec<Offer>,
 }
 
@@ -72,6 +73,24 @@ pub enum OfferKind {
     Variant,
     /// A top-level `domain` line's name (R02.9).
     Domain,
+    Trait,
+    /// `type Cell = (Int, Int)` (R02.8).
+    Alias,
+    /// A core type, `Int` (contract 9's `Prim`).
+    Prim,
+}
+
+impl OfferKind {
+    /// What a bare name in an expression may name.
+    pub fn is_value(self) -> bool {
+        !matches!(self, Self::Trait | Self::Alias | Self::Prim)
+    }
+
+    /// What a written type may name.
+    pub fn is_type(self) -> bool {
+        use OfferKind::*;
+        matches!(self, Struct | Enum | Domain | Alias | Prim)
+    }
 }
 
 /// What hover shows of a name (editor/features/hover.md §1).
@@ -641,11 +660,11 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
                 };
                 (kind, keys.shows.struct_(s), in_program(&st.item))
             }
-            decls::Named::Trait(_)
-            | decls::Named::Alias(_)
-            | decls::Named::Refused(_)
-            | decls::Named::Context(_)
-            | decls::Named::Module(_) => return None,
+            decls::Named::Trait(t) => (OfferKind::Trait, None, d.traits[t].module == m),
+            decls::Named::Alias(a) => (OfferKind::Alias, None, d.aliases[a].program),
+            decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => {
+                return None
+            }
         };
         let name = d.text(sym).to_string();
         Some(Offer {
@@ -661,19 +680,27 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         shown: keys.shows.variant(e, i),
         own: in_program(&d.s(e).item),
     });
-    // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
-    // bare name names either.
     let domains = d.top_doms.keys().map(|k| Offer {
         name: d.text(*k).to_string(),
         kind: OfferKind::Domain,
         shown: None,
         own: true,
     });
+    // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
+    // bare name names either.
+    let prims = cpl_ty::prim::Prim::ALL.into_iter().map(|p| Offer {
+        name: p.name().to_string(),
+        kind: OfferKind::Prim,
+        shown: None,
+        own: false,
+    });
     let ident = |o: &Offer| {
         let word = |c: char| c.is_alphanumeric() || c == '_';
         o.name.starts_with(|c: char| c.is_alphabetic() || c == '_') && o.name.chars().all(word)
     };
-    let mut offers: Vec<_> = named.chain(variants).chain(domains).filter(ident).collect();
+    let mut offers: Vec<_> = (named.chain(variants).chain(domains).chain(prims))
+        .filter(ident)
+        .collect();
     offers.sort_by(|a, b| a.name.cmp(&b.name));
     offers
 }
