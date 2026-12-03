@@ -1968,6 +1968,7 @@ next/n_const_05_std_const_read_by_an_instance.cp	86	4	86
 next/n_const_axis_range_type.cp	77	4	77
 next/n_const_hoists.cp	35	3	35
 next/n_const_range_decl.cp	62	5	62
+next/n_const_range_end.cp	32	2	32
 next/n_const_range_end_traps.cp	27	1	27
 next/n_convert_01_core_types_convert_by_impl.cp	45	7	45
 next/n_convert_02_char_outside_ascii_traps.cp	46	1	46
@@ -2317,6 +2318,7 @@ std-algebra/min-count-folds-with-plus.cp	62	2	62
 std-algebra/minmax-is-a-std-fn.cp	46	4	46
 std-algebra/op-fold-is-t-with-an-identity.cp	62	4	62
 std-algebra/opt-lifts-any-op-to-a-monoid.cp	143	5	143
+std-algebra/opt-of-two-closures-in-one-file.cp	50	2	50
 std-algebra/pow-folds-under-any-monoid.cp	69	5	69
 std-algebra/ranged-int-folds-by-max-and-min.cp	56	2	56
 std-algebra/reversing-a-fold-with-no-rev-traps.cp	30	1	30
