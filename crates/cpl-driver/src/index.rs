@@ -45,6 +45,8 @@ pub struct Indexed {
     pub item_kind: Option<OfferKind>,
     /// It names a declaration of std's.
     pub std: bool,
+    /// Where the declaration it names writes its own name: in this file, std's or a library's.
+    pub site: Option<(FileId, Span)>,
     /// For a variable, how it was bound; the same at every name of it.
     pub binding: Option<Binding>,
 }
@@ -202,6 +204,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             overloads: None,
             item_kind: None,
             std: false,
+            site: None,
             binding: None,
         }));
     }
@@ -228,7 +231,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
-    kinds::facts(db, &d, &written, &mut out)?;
+    kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
     out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
     out.dedup();
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
@@ -300,6 +303,7 @@ fn type_uses(
             overloads: None,
             item_kind: None,
             std: false,
+            site: None,
             binding: None,
         });
     }
@@ -352,6 +356,7 @@ fn body(
             overloads: keys.overloads(&r.to),
             item_kind: None,
             std: false,
+            site: None,
             binding: keys.binding(&r.to),
         });
     }

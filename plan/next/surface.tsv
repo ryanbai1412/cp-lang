@@ -228,6 +228,7 @@ crates/cpl-driver/src/host.rs	fn retext
 crates/cpl-driver/src/host.rs	fn rows
 crates/cpl-driver/src/host.rs	fn set_file
 crates/cpl-driver/src/host.rs	fn set_std
+crates/cpl-driver/src/host.rs	fn source
 crates/cpl-driver/src/host.rs	fn std_docs
 crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts

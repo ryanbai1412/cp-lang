@@ -776,3 +776,27 @@ fn hover_on_a_one_line_fn_shows_no_body() {
     let title = api.hover(at).unwrap().unwrap().title;
     assert_eq!(title, "fn twice(v: Int) -> Int");
 }
+
+/// A std name's declaration is where std's module text writes it, which `source` reads.
+#[test]
+fn a_std_names_declaration_is_in_its_module_text() {
+    let src = "let g = gcd(4, 6)\nprint(g)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api
+        .declaration_at(src.find("gcd").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert!(decl.std);
+    let (at, span) = decl.at.unwrap();
+    assert_eq!(at.path(), "std/math.cp");
+    let text = snapshot.source(&at).unwrap().unwrap();
+    assert_eq!(&text[span.start as usize..span.end as usize], "gcd");
+    let local = api
+        .declaration_at(src.rfind('g').unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert_eq!((local.std, local.at.map(|(f, _)| f)), (false, Some(file)));
+}

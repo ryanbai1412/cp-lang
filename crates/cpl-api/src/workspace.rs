@@ -235,8 +235,10 @@ pub enum UseKind {
 pub struct DeclRef {
     pub key: host::DeclKey,
     pub revision: Revision,
-    /// Where its own name is written, when the workspace holds it.
+    /// Where its own name is written: in a workspace file, or in std's module text when `std`
+    /// (`std/graph.cp` for `std.graph`, which [`Snapshot::source`] reads).
     pub at: Option<(FileId, Span)>,
+    pub std: bool,
 }
 
 impl Snapshot {
@@ -257,6 +259,12 @@ impl Snapshot {
             Err(payload) if payload.is::<Cancelled>() => Err(Cancelled),
             Err(payload) => resume_unwind(payload),
         }
+    }
+
+    /// The text `file` holds at this snapshot: a workspace file's, or a std module's that a
+    /// [`DeclRef::at`] names.
+    pub fn source(&self, file: &FileId) -> Answer<Option<Arc<str>>> {
+        self.ask(|db| host::source(db, file))
     }
 
     /// `root` built as a program, or the diagnostics that stop it, sorted like `diagnostics`.
@@ -375,12 +383,16 @@ impl FileApi<'_> {
         let revision = self.snapshot.revision();
         let names = &self.names()?.names;
         Ok(touching(names, at).and_then(|n| {
-            let key = n.decl.clone()?;
-            let own = names
-                .iter()
-                .find(|o| o.declares && o.decl.as_ref() == Some(&key));
-            let at = own.map(|o| (self.id.clone(), o.at));
-            Some((n.at, DeclRef { key, revision, at }))
+            let (key, at, std) = (n.decl.clone()?, n.site.clone(), n.std);
+            Some((
+                n.at,
+                DeclRef {
+                    key,
+                    revision,
+                    at,
+                    std,
+                },
+            ))
         }))
     }
 

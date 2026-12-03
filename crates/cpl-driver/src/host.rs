@@ -94,6 +94,12 @@ pub fn std_texts(dir: Option<&Path>) -> StdTexts {
     crate::front::host::std_texts(dir).into()
 }
 
+/// The text `file` was given, std's module texts included; a db error, which `diagnostics`
+/// says, gives none.
+pub fn source(db: &Db, file: &FileId) -> Option<Arc<str>> {
+    db.input::<Source>(file).ok().flatten()
+}
+
 /// Sets `texts` as the database's std.
 pub fn set_std(db: &Db, texts: &StdTexts) -> Result<(), DbError> {
     crate::front::set_std(db, texts)

@@ -486,7 +486,32 @@ fn definition_answers_the_declarations_location() {
     assert_eq!(fn_.at(&["range", "start", "character"]).as_i64(), Some(3));
     let param = at(5, 1, 4);
     assert_eq!(param.at(&["range", "start", "character"]).as_i64(), Some(9));
-    assert_eq!(at(6, 3, 0), Value::Null);
+    assert_eq!(at(6, 2, 0), Value::Null);
+}
+
+/// A std name's definition is its module's `file:///std/` URI in the browser, where the site
+/// shows its docs, and nothing natively, where std is no file (lsp.md 3).
+#[test]
+fn definition_in_std_answers_its_module_uri() {
+    let ask = |mut s: Server| {
+        open(&mut s, "print(gcd(4, 6))\n");
+        let m = r#"{"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":0,"character":7}}}"#;
+        assert!(s.handle(&msg(m)).is_empty());
+        let out = drain(&mut s);
+        let reply = out.iter().find(|m| m.at(&["id"]).as_i64() == Some(4));
+        reply.unwrap().at(&["result"]).clone()
+    };
+    let browser = ask(started());
+    assert_eq!(browser.at(&["uri"]).as_str(), Some("file:///std/math.cp"));
+    assert!(browser.at(&["range", "start", "line"]).as_i64() > Some(0));
+    let mut native = Server::new(cpl_api::Workspace::closed());
+    native.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    native.handle(&msg(
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+    ));
+    assert_eq!(ask(native), Value::Null);
 }
 
 /// `hover` answers markdown with the declaration's head and doc (lsp.md 7).

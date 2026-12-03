@@ -1,26 +1,29 @@
-//! What each indexed name names: an item's kind and whether std declares it.
+//! What each indexed name names: an item's kind, whether std declares it and where.
 use super::{fn_path, item_path, Binding, Indexed, OfferKind};
-use cpl_base::ids::{DeclKey, ItemPath, Span};
+use crate::front::items::ItemNames;
+use cpl_base::ids::{DeclKey, FileId, ItemId, ItemPath, Span};
 use cpl_db::db::{Db, DbError};
 use cpl_items::decls::Decls;
+use cpl_items::modules::Loaded;
 use cpl_ty::ty::Ty;
 use std::collections::HashMap;
 
-/// Each name's `written`, from the assignment targets `written`; its `item_kind` and `std`,
-/// from what its key names; and the `binding` any name of its variable has.
+/// Each name's `written`, from the assignment targets `written`; its `item_kind`, `std` and
+/// `site`, from what its key names; and the `binding` any name of its variable has.
 pub(super) fn facts(
     db: &Db,
-    d: &Decls,
+    (d, loaded): (&Decls, &Loaded),
+    root: &FileId,
     written: &[Span],
     out: &mut [Indexed],
 ) -> Result<(), DbError> {
-    let kinds = item_kinds(d);
+    let kinds = items(d);
     let std_modules = db.get::<crate::front::StdIndexed>(&())?;
     for n in out.iter_mut() {
         n.written = !n.declares && written.contains(&n.at);
         let Some(key) = &n.decl else { continue };
         if let DeclKey::Item(path) = key {
-            n.item_kind = kinds.get(path).copied();
+            n.item_kind = kinds.get(path).map(|(kind, _)| *kind);
         }
         let module = &*home(key).module;
         n.std = std_modules.names.iter().any(|m| m == module);
@@ -31,38 +34,80 @@ pub(super) fn facts(
     for n in out.iter_mut() {
         n.binding = n.decl.as_ref().and_then(|k| bound.get(k).copied());
     }
+    sites(db, loaded, root, &kinds, out)
+}
+
+/// Each name's `site`: its declaration's name in `root` where the index holds it, else the name
+/// `names` gives of the key in the item declaring it, in that item's file.
+fn sites(
+    db: &Db,
+    loaded: &Loaded,
+    root: &FileId,
+    items: &HashMap<ItemPath, (OfferKind, ItemId)>,
+    out: &mut [Indexed],
+) -> Result<(), DbError> {
+    let mut sites: HashMap<DeclKey, Option<(FileId, Span)>> = (out.iter())
+        .filter(|n| n.declares)
+        .filter_map(|n| Some((n.decl.clone()?, Some((root.clone(), n.at)))))
+        .collect();
+    for n in out.iter_mut() {
+        let Some(key) = &n.decl else { continue };
+        if !sites.contains_key(key) {
+            let site = written_at(db, loaded, items.get(home(key)).map(|(_, i)| i), key)?;
+            sites.insert(key.clone(), site);
+        }
+        n.site = sites[key].clone();
+    }
     Ok(())
 }
 
-/// What each item a `DeclKey::Item` may name is, by its path; an enum before the payload
-/// structs of its variants.
-fn item_kinds(d: &Decls) -> HashMap<ItemPath, OfferKind> {
+/// Where `item` writes the name declaring `key`, in its file; `None` for an item not loaded.
+fn written_at(
+    db: &Db,
+    loaded: &Loaded,
+    item: Option<&ItemId>,
+    key: &DeclKey,
+) -> Result<Option<(FileId, Span)>, DbError> {
+    let Some(item) = item.filter(|i| loaded.index.contains_key(&*i.module)) else {
+        return Ok(None);
+    };
+    let names = db.get::<ItemNames>(item)?;
+    Ok(names.iter().find(|n| &n.decl == key).map(|n| {
+        let at = item.at(n.at);
+        (item.file.clone(), loaded.text_of(&at).span(&at))
+    }))
+}
+
+/// What each item a `DeclKey::Item` may name is, and which item it is, by its path; an enum
+/// before the payload structs of its variants.
+fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
     let fns = d.fns.ids().map(|f| {
         let kind = match d.f(f).owner {
             Some(_) => OfferKind::Method,
             None => OfferKind::Fn,
         };
-        (fn_path(d, f), kind)
+        (fn_path(d, f), (kind, d.f(f).item.clone()))
     });
     let structs = d.structs.iter().map(|s| {
         let kind = match s.variants.is_empty() {
             true => OfferKind::Struct,
             false => OfferKind::Enum,
         };
-        (item_path(&s.item), kind)
+        (item_path(&s.item), (kind, s.item.clone()))
     });
-    let aliases = (d.aliases.iter()).map(|a| (item_path(&a.at.item), OfferKind::Alias));
+    let aliases =
+        (d.aliases.iter()).map(|a| (item_path(&a.at.item), (OfferKind::Alias, a.at.item.clone())));
     let domains = (d.top_doms.values()).filter_map(|t| {
         let Ty::Dom(i) = t else { return None };
-        Some((item_path(&i.item), OfferKind::Domain))
+        Some((item_path(&i.item), (OfferKind::Domain, i.item.clone())))
     });
     let mut kinds = HashMap::new();
-    for (path, kind) in fns.chain(aliases).chain(domains).chain(structs) {
-        let enum_ = kind == OfferKind::Enum;
-        kinds
-            .entry(path)
-            .and_modify(|k| *k = if enum_ { kind } else { *k })
-            .or_insert(kind);
+    for (path, (kind, item)) in fns.chain(aliases).chain(domains).chain(structs) {
+        if kind == OfferKind::Enum {
+            kinds.insert(path, (kind, item));
+        } else {
+            kinds.entry(path).or_insert((kind, item));
+        }
     }
     kinds
 }

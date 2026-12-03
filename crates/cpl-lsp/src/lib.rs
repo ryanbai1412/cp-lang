@@ -80,12 +80,19 @@ pub struct Server {
     /// The document versions the compiler panicked on, whose jobs are answered without it
     /// (`cpl/skip`, web.md 4).
     skipped: BTreeSet<(String, i32)>,
+    /// The URI std's module files are under: `file:///` in the browser, so `std.graph` is
+    /// `file:///std/graph.cp` (lsp.md 3). None natively, where std is embedded and no file on
+    /// disk, so a definition in std answers nothing.
+    std_root: Option<String>,
     exit: Option<i32>,
 }
 
 impl Default for Server {
     fn default() -> Server {
-        Server::new(Workspace::closed())
+        Server {
+            std_root: Some("file:///".into()),
+            ..Server::new(Workspace::closed())
+        }
     }
 }
 
@@ -102,6 +109,7 @@ impl Server {
             closed: Vec::new(),
             published: BTreeMap::new(),
             skipped: BTreeSet::new(),
+            std_root: None,
             exit: None,
         }
     }
@@ -415,6 +423,7 @@ impl Server {
                                 enc: self.enc,
                                 versioned: self.versioned,
                                 docs: &self.docs,
+                                std_root: self.std_root.as_deref(),
                             };
                             ask.answer(&file, &at).unwrap_or(Err(STALE))
                         }

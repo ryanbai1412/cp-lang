@@ -6,7 +6,10 @@
 
 - `declaration_at(at) -> Option<DeclRef>`: the declaration the name under the cursor resolves
   to; a declaration name resolves to itself. Method calls go to the chosen candidate; a trait
-  method called through a bound goes to the trait's declaration.
+  method called through a bound goes to the trait's declaration. A std declaration's
+  `DeclRef::at` is in std's module text (`std/graph.cp`), which `Snapshot::source` reads;
+  `cpl lsp` in the browser answers it as `file:///std/graph.cp` (lsp.md §3), where the site
+  shows the item's docs, and natively answers nothing while std is embedded, not a file.
 - `uses(decl) -> Vec<Use>` (`core.md` §8): every name that resolves to `decl` across the
   snapshot's files, including the declaration (`UseKind::Decl`), reads and writes
   (`Read`/`Write`, for highlights). Trait methods: the trait declaration, every impl's method

@@ -105,6 +105,8 @@ pub(crate) struct At<'a> {
     pub(crate) versioned: bool,
     /// Every open document by URI, which a rename may edit.
     pub(crate) docs: &'a BTreeMap<String, Doc>,
+    /// The URI std's module files are under, if they are files the client can open.
+    pub(crate) std_root: Option<&'a str>,
 }
 
 impl Ask {
@@ -206,14 +208,8 @@ impl Ask {
                     .collect(),
             ),
             Ask::Definition { at: offset } => match file.declaration_at(offset)? {
-                Some(DeclRef {
-                    at: Some((f, span)),
-                    ..
-                }) if f == doc.file => obj([
-                    ("uri", to.uri.into()),
-                    ("range", at.range(span.start, span.end, enc)),
-                ]),
-                _ => Value::Null,
+                Some(decl) => location(file, &decl, to, &at)?,
+                None => Value::Null,
             },
             Ask::Signature { at: offset } => match file.signature_at(offset)? {
                 Some(help) => signature_help(&help, enc),
@@ -557,6 +553,27 @@ fn actions(d: &Diagnostic, at: &Doc, to: &At) -> Vec<Value> {
 
 /// `highlights` as LSP's relative token data: per token its line and start, each from the one
 /// before, its length, its type and its modifier bits, all in `enc`'s units.
+/// Where `decl` writes its name, as a `Location`: in this document, or in std's module text
+/// under `to.std_root`; `null` anywhere else (lsp.md 3).
+fn location(file: &FileApi, decl: &DeclRef, to: &At, at: &Doc) -> Answer<Value> {
+    let Some((f, span)) = &decl.at else {
+        return Ok(Value::Null);
+    };
+    if *f == to.doc.file {
+        let range = at.range(span.start, span.end, to.enc);
+        return Ok(obj([("uri", to.uri.into()), ("range", range)]));
+    }
+    let Some(root) = to.std_root.filter(|_| decl.std) else {
+        return Ok(Value::Null);
+    };
+    let Some(text) = file.snapshot().source(f)? else {
+        return Ok(Value::Null);
+    };
+    let range = Doc::new(f.clone(), 0, text).range(span.start, span.end, to.enc);
+    let uri = format!("{root}{}", f.path());
+    Ok(obj([("uri", uri.into()), ("range", range)]))
+}
+
 fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
     let mut data = Vec::with_capacity(highlights.len() * 5);
     let (mut line, mut start) = (0, 0);
