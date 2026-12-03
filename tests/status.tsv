@@ -1870,6 +1870,10 @@ core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass
 core-04/a-domain-counts-a-list-of-elements.cp	run	interp	pass	
 core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `F64`
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `P`
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	check	next	pass	
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	canonical	pass	
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	engine	pass	
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	interp	pass	
 core-04/a-part-or-a-built-value-returned.cp	check	next	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	canonical	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	cpp	pass	
@@ -1941,6 +1945,14 @@ core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	canonical	pass
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	cpp	pass	
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	engine	pass	
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	interp	pass	
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	check	next	pass	
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	canonical	pass	
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	engine	pass	
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	interp	pass	
+core-04/an-int-cut-past-a-lists-range-traps.cp	check	next	pass	
+core-04/an-int-cut-past-a-lists-range-traps.cp	run	canonical	pass	
+core-04/an-int-cut-past-a-lists-range-traps.cp	run	engine	pass	
+core-04/an-int-cut-past-a-lists-range-traps.cp	run	interp	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	check	next	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	canonical	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	engine	pass	
@@ -14311,7 +14323,10 @@ std-journeys/dsu.cp	run	canonical	pass
 std-journeys/dsu.cp	run	cpp	pass	
 std-journeys/dsu.cp	run	engine	pass	
 std-journeys/dsu.cp	run	interp	pass	
-std-journeys/fenwick.cp	check	next	wrong-reject	check: program:7:16: E0302: expected `Cut<0..3>`, found `Cut<Int>`
+std-journeys/fenwick.cp	check	next	pass	
+std-journeys/fenwick.cp	run	canonical	pass	
+std-journeys/fenwick.cp	run	engine	pass	
+std-journeys/fenwick.cp	run	interp	pass	
 std-journeys/hash-map.cp	check	next	pass	
 std-journeys/hash-map.cp	run	canonical	pass	
 std-journeys/hash-map.cp	run	engine	pass	
@@ -14319,7 +14334,7 @@ std-journeys/hash-map.cp	run	interp	pass
 std-journeys/seg-tree.cp	check	next	pass	
 std-journeys/seg-tree.cp	run	canonical	pass	
 std-journeys/seg-tree.cp	run	engine	pass	
-std-journeys/seg-tree.cp	run	interp	wrong-output	wanted "15\n16\n36\n2", got "15\n16\n36\n0\n"
+std-journeys/seg-tree.cp	run	interp	pass	
 std-journeys/sorted-bag.cp	check	next	pass	
 std-journeys/sorted-bag.cp	run	canonical	pass	
 std-journeys/sorted-bag.cp	run	cpp	pass	
@@ -15906,7 +15921,7 @@ std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass
 std-prefix/built-prefix-at-position-folds-through.cp	run	engine	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	interp	pass	
 std-prefix/ctor-on-list-takes-the-list-shape.cp	check	next	wrong-reject	check: program:4:22: E0302: expected `Prefix<Int>`, found `Prefix<a range with run-time ends, Int>`
-std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<_, Int>`
+std-prefix/ctor-shape-read-from-new.cp	check	next	wrong-reject	check: program:9:21: E0302: expected `Tally<Int>`, found `Tally<0..3, Int>`
 std-prefix/cut-table-by-signature-int-index-is-an-error.cp	check	next	wrong-error	wanted E0320 on line 10, got: check: program:10:7: E0305: `Counts` is not indexed: it has no `Indexed` impl
 std-prefix/filling-read-past-the-written-cells-traps.cp	check	next	pass	
 std-prefix/filling-read-past-the-written-cells-traps.cp	run	canonical	pass	
@@ -16273,7 +16288,7 @@ std-segtree/new-bare-op-positional.cp	run	interp	pass
 std-segtree/new-from-array-literal.cp	check	next	pass	
 std-segtree/new-from-array-literal.cp	run	canonical	pass	
 std-segtree/new-from-array-literal.cp	run	engine	pass	
-std-segtree/new-from-array-literal.cp	run	interp	wrong-output	wanted "1\n6", got "9223372036854775807\n0\n"
+std-segtree/new-from-array-literal.cp	run	interp	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	check	next	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	canonical	pass	
 std-segtree/new-over-a-range-type-has-its-count.cp	run	cpp	pass	
@@ -16974,10 +16989,22 @@ std-seq/ring-maximal-minimal-match-brute.cp	check	next	pass
 std-seq/ring-maximal-minimal-match-brute.cp	run	canonical	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	run	engine	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	run	interp	pass	
-std-seq/ring-one-item-next-prev.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/ring-span-windows-cyclic-sum.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/ring-step-full-turn-is-identity.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
-std-seq/ring-step-negative-wraps.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+std-seq/ring-one-item-next-prev.cp	check	next	pass	
+std-seq/ring-one-item-next-prev.cp	run	canonical	pass	
+std-seq/ring-one-item-next-prev.cp	run	engine	pass	
+std-seq/ring-one-item-next-prev.cp	run	interp	pass	
+std-seq/ring-span-windows-cyclic-sum.cp	check	next	pass	
+std-seq/ring-span-windows-cyclic-sum.cp	run	canonical	pass	
+std-seq/ring-span-windows-cyclic-sum.cp	run	engine	pass	
+std-seq/ring-span-windows-cyclic-sum.cp	run	interp	pass	
+std-seq/ring-step-full-turn-is-identity.cp	check	next	pass	
+std-seq/ring-step-full-turn-is-identity.cp	run	canonical	pass	
+std-seq/ring-step-full-turn-is-identity.cp	run	engine	pass	
+std-seq/ring-step-full-turn-is-identity.cp	run	interp	pass	
+std-seq/ring-step-negative-wraps.cp	check	next	pass	
+std-seq/ring-step-negative-wraps.cp	run	canonical	pass	
+std-seq/ring-step-negative-wraps.cp	run	engine	pass	
+std-seq/ring-step-negative-wraps.cp	run	interp	pass	
 std-seq/ring-step-next-prev-from.cp	check	next	pass	
 std-seq/ring-step-next-prev-from.cp	run	canonical	pass	
 std-seq/ring-step-next-prev-from.cp	run	cpp	pass	
@@ -21093,7 +21120,10 @@ traits/Show/Reweighted--show.cp	check	next	pass
 traits/Show/Reweighted--show.cp	run	canonical	pass	
 traits/Show/Reweighted--show.cp	run	engine	pass	
 traits/Show/Reweighted--show.cp	run	interp	pass	
-traits/Show/RingRange--show.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
+traits/Show/RingRange--show.cp	check	next	pass	
+traits/Show/RingRange--show.cp	run	canonical	pass	
+traits/Show/RingRange--show.cp	run	engine	pass	
+traits/Show/RingRange--show.cp	run	interp	pass	
 traits/Show/RingSlice--show.cp	check	next	pass	
 traits/Show/RingSlice--show.cp	run	canonical	pass	
 traits/Show/RingSlice--show.cp	run	engine	pass	

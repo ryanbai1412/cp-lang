@@ -603,7 +603,7 @@ impl Infer<'_> {
         self.oblige(&f, span);
         self.solve(false);
         let seen = self.errors.len();
-        let (mut pre, args, lends) = self.args(args, &formals, span);
+        let (doms, mut pre, args, lends) = self.args(args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         if unbuilt || self.errors.len() > seen {
@@ -628,6 +628,7 @@ impl Infer<'_> {
             }
             r => r,
         };
+        pre.splice(0..0, doms);
         let call = TExpr {
             kind: TK::Call {
                 f,
@@ -771,7 +772,7 @@ impl Infer<'_> {
                 .collect(),
         };
         let seen = self.errors.len();
-        let (mut pre, args, lends) = self.args(args, &formals, span);
+        let (mut pre, args, lends) = self.flat_args(args, &formals, span);
         if self.errors.len() > seen {
             return Self::error_node(span);
         }
@@ -1028,14 +1029,15 @@ impl Infer<'_> {
         Some(out)
     }
     /// The arguments of a call bound to its parameters: positional ones in order, named ones by
-    /// label, the rest from their defaults (R06.1.5). In parameter order; what must run first to
-    /// keep the written left-to-right order (R05.11) is in the first part.
+    /// label, the rest from their defaults (R06.1.5). In parameter order, after the declarations
+    /// of the domains its list literals settled and what must run first to keep the written
+    /// left-to-right order (R05.11).
     pub(super) fn args(
         &mut self,
         args: &[CallArg],
         formals: &[Formal<'_>],
         span: Span,
-    ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+    ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
         let packed;
         let args = match self.pack_variadic(args, formals, span) {
             Some(p) => {
@@ -1044,7 +1046,7 @@ impl Infer<'_> {
             }
             None => args,
         };
-        let seen = self.errors.len();
+        let (seen, doms) = (self.errors.len(), self.call_list_mark());
         let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
         let mut next = 0;
         let mut excess = false;
@@ -1304,7 +1306,7 @@ impl Infer<'_> {
             self.check_jagged(formals, &mut out, &mut pre);
         }
         let lends = lent.into_iter().flatten().map(|(_, l)| l).collect();
-        (pre, out, lends)
+        (self.settle_list_doms(doms), pre, out, lends)
     }
     /// `f(mut a[i])`: the call runs in the region that lends `a[i]`'s cell through its
     /// `IndexGet` role (R05.3.3), each lent index's region holding the next, so ownership

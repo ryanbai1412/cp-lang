@@ -404,6 +404,26 @@ impl Infer<'_> {
         }
         Some(m)
     }
+    /// Anonymous range `d`, when `have` is a cut of `Int` and `want` one of `d`.
+    pub(super) fn int_cut_into(&self, have: &Ty, want: &Ty) -> Option<Ty> {
+        let d = self.cut_domain(want)?;
+        (self.cut_domain(have)? == Ty::Int && self.int_cuts(&d)).then_some(d)
+    }
+    /// Cut of `Int` `e` as the cut of anonymous range `d` that `want` is, checked to be one.
+    pub(super) fn int_cut_as(&mut self, e: TExpr, d: Ty, want: Ty) -> TExpr {
+        let span = e.span;
+        let x = TExpr {
+            kind: TK::Field(Box::new(e), 0),
+            ty: Ty::Int,
+            span,
+        };
+        let k = self.cut_ordinal(d, x);
+        TExpr {
+            kind: TK::Struct(vec![k]),
+            ty: want,
+            span,
+        }
+    }
     fn is_cut(&self, t: &Ty) -> bool {
         matches!(self.shallow(t), Ty::Struct(c, ..)
             if Some(c) == self.role_structs.role_struct(Role::Cuts))

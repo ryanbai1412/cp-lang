@@ -1,5 +1,6 @@
 //! A domain's positions and a sequence's count read as `Int`s, the domain a list's count
 //! makes, and the `@coerce` fn that reads a list as `[D]T` (R04.3.4, R04.4.30, R04.8.10).
+use super::call::{CallArg, Formal, Lend};
 use super::*;
 use cpl_items::decls::Role;
 use cpl_ops::intrinsic::{DomainOp, Intrinsic};
@@ -97,6 +98,48 @@ impl Infer<'_> {
         self.unify(d, &Ty::Dom(i));
         list
     }
+    /// The positions `0..n` of a list literal of `n` elements where `[D]T` is wanted and nothing
+    /// fixed `D` (R04.4.30).
+    pub(super) fn literal_domain(&mut self, d: &Ty, n: usize, span: Span, out: &mut Vec<TStmt>) {
+        let int = |k: usize| TExpr {
+            kind: TK::Int(k as _),
+            ty: Ty::Int,
+            span,
+        };
+        let (lo, end, within) = self.typed_ends(int(0), int(n), false);
+        let shown = Shown::Ends(format!("0..{n}"));
+        let i = self.declare_anonymous(lo, end, within, shown, span, out);
+        self.unify(d, &Ty::Dom(i));
+    }
+    /// The declarations of the list literals since `mark` whose `D` nothing fixed, each set to
+    /// its positions `0..n` before its result meets anything (R04.8.10).
+    pub(super) fn settle_list_doms(&mut self, mark: usize) -> Vec<TStmt> {
+        let mut out = Vec::new();
+        for (d, n, span) in self.b.list_doms.split_off(mark) {
+            if matches!(self.shallow(&d), Ty::Var(_)) {
+                self.literal_domain(&d, n, span, &mut out);
+            }
+        }
+        out
+    }
+    /// The call's arguments as `args` binds them, after the declarations of the domains its
+    /// list literals settled.
+    pub(super) fn flat_args(
+        &mut self,
+        args: &[CallArg],
+        formals: &[Formal<'_>],
+        span: Span,
+    ) -> (Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+        let (mut doms, pre, args, lends) = self.args(args, formals, span);
+        doms.extend(pre);
+        (doms, args, lends)
+    }
+    /// Where the list literals the call being checked settles start: at its receiver's, when
+    /// one was checked before its arguments, else at its arguments'.
+    pub(super) fn call_list_mark(&mut self) -> usize {
+        let n = self.b.list_doms.len();
+        self.b.recv_doms.take().map_or(n, |m| m.min(n))
+    }
     /// `xs`'s count through its impl of the role trait `tr`'s first getter (`@role(counted)`'s
     /// `len`, `@role(views)`'s end), `xs` read once in `out`.
     pub(super) fn count_of(
@@ -160,8 +203,14 @@ impl Infer<'_> {
         self.marks.coercion(*h, *w, true)
     }
     /// A receiver converted to `m`'s `self` type `st` unless it is one (`direct`): a read-only
-    /// `self` lends it (R05.3.1).
+    /// `self` lends it (R05.3.1). A list literal's `D` there settles with the call's arguments.
     pub(super) fn coerce_recv(&mut self, m: FnId, recv: TExpr, st: &Ty, direct: bool) -> TExpr {
+        let mark = self.b.list_doms.len();
+        let e = self.coerce_self(m, recv, st, direct);
+        self.b.recv_doms = Some(mark);
+        e
+    }
+    fn coerce_self(&mut self, m: FnId, recv: TExpr, st: &Ty, direct: bool) -> TExpr {
         let fd = self.items.f(m);
         if direct {
             recv

@@ -942,7 +942,7 @@ impl Infer<'_> {
         (vec![lo, hi, int(TK::Int(1))], piece.unwrap_or(t))
     }
     /// Whether `t` is an integer range, whose cut before `x` is the `Int` `x` (R04.4.30).
-    fn int_cuts(&self, t: &Ty) -> bool {
+    pub(super) fn int_cuts(&self, t: &Ty) -> bool {
         match t {
             Ty::Dom(d) => self.domains[d].anonymous(),
             Ty::Range(..) => true,

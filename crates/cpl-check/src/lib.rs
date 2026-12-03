@@ -761,8 +761,10 @@ struct Body {
     ahead: Vec<(LambdaId, String, Span, std::collections::BTreeSet<VarRef>)>,
     nested: Option<LambdaId>,
     /// Each list literal of `n` elements made a `[D]T` whose `D` nothing has fixed yet: unless
-    /// its statement fixes it, `D` is the list's positions `0..n` (R04.4.30).
+    /// another argument of its call fixes it, `D` is the list's positions `0..n` (R04.4.30).
     list_doms: Vec<(Ty, usize, Span)>,
+    /// Where a receiver's list literals start, so they settle with its call's arguments'.
+    recv_doms: Option<usize>,
     /// Each call whose type argument was still unknown when the body was zonked, by where the
     /// call is, its fn and the parameter: nothing fixed it, so the call is E0806 (R01.3.4).
     unsolved: Vec<(SourceId, FnId, usize)>,
@@ -889,6 +891,7 @@ impl Body {
             group: Vec::new(),
             ahead: Vec::new(),
             list_doms: Vec::new(),
+            recv_doms: None,
             no_view: false,
             unsolved: Vec::new(),
             omitted: Vec::new(),

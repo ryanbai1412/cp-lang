@@ -1,7 +1,7 @@
 //! Type and function-set variables: unification, coercion, display.
 
 use super::member::Called;
-use super::variants::{from_int_call, int_conversion};
+use super::variants::int_conversion;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
 use cpl_items::decls::Role;
@@ -1111,15 +1111,12 @@ impl<'a> Infer<'a> {
             } else {
                 e
             };
-            self.reach(f);
-            let r = decls::TraitRef {
-                tr,
-                args: Vec::new(),
-            };
-            let at = self.b.item.at(span);
-            (self.b.obligations).push((want_s.clone(), r.clone(), at, Origin::Bound));
-            let ctx = self.trait_ctx(tr, &method);
-            return from_int_call(r, method, ctx, v, want_s);
+            return self.int_as_struct(v, (tr, method, f), want_s);
+        }
+        // An integer range's cut before `x` is `x` (R04.4.30): a cut of `Int` where one of an
+        // anonymous range is wanted is that cut, checked to be one of its cuts.
+        if let Some(d) = self.int_cut_into(&have, &want_s) {
+            return self.int_cut_as(e, d, want_s);
         }
         match (&have, &want_s) {
             // An anonymous range's position is its `Int` (R04.3.4).

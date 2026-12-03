@@ -9,6 +9,23 @@ use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
 
 impl Infer<'_> {
+    /// `Int` `v` as struct `to`, by the `from_int` fn `f` of its `@role(from_int)` trait `tr`.
+    pub(super) fn int_as_struct(
+        &mut self,
+        v: TExpr,
+        (tr, method, f): (TraitId, String, FnId),
+        to: Ty,
+    ) -> TExpr {
+        self.reach(f);
+        let r = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let at = self.b.item.at(v.span);
+        (self.b.obligations).push((to.clone(), r.clone(), at, Origin::Bound));
+        let ctx = self.trait_ctx(tr, &method);
+        from_int_call(r, method, ctx, v, to)
+    }
     /// `T(x)` for a core type or a payload-free enum `T`: `x`'s impl of the `@role(convert)` trait at
     /// `T` (R04.2.28, R02.7); a position's `Int` is its integer.
     pub(super) fn convert(&mut self, to: Ty, x: &next::Expr, span: Span, why: Origin) -> TExpr {
@@ -151,7 +168,7 @@ impl Infer<'_> {
             })
             .collect();
         // A constructor's parameters are not `mut`, so it lends no index.
-        let (mut pre, fields, _) = self.args(args, &formals, span);
+        let (mut pre, fields, _) = self.flat_args(args, &formals, span);
         let fields = (fields.into_iter())
             .map(|a| match a {
                 TArg::Value(v) | TArg::Mut(v) => v,

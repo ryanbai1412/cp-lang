@@ -346,6 +346,7 @@ core-03/struct-niche.cp	32	2	32
 core-03/tag-byte-enum.cp	29	2	29
 core-03/window-plus-over-ranged-is-int.cp	57	3	57
 core-04/a-domain-counts-a-list-of-elements.cp	33	2	33
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	39	2	39
 core-04/a-part-or-a-built-value-returned.cp	37	2	37
 core-04/a1-walk-fold.cp	44	2	44
 core-04/a11-rebase-reads-from-zero.cp	50	2	50
@@ -360,6 +361,8 @@ core-04/all-is-every-position-in-walk-order.cp	39	3	39
 core-04/an-array-over-an-anonymous-range-takes-int.cp	36	2	36
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	72	3	72
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	33	2	33
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	46	2	46
+core-04/an-int-cut-past-a-lists-range-traps.cp	46	2	46
 core-04/an-ordered-bound-steps-a-domain.cp	36	2	36
 core-04/anon-range-array-traps.cp	6	1	6
 core-04/anon-range-array.cp	34	1	34
@@ -2815,8 +2818,9 @@ std-io/read-all-until-sentinel.cp	66	2	66
 std-io/wire-ask-reads-reply.cp	58	3	58
 std-io/yes-and-gallop-first.cp	74	7	74
 std-journeys/dsu.cp	93	4	93
+std-journeys/fenwick.cp	72	2	72
 std-journeys/hash-map.cp	129	5	129
-std-journeys/seg-tree.cp	164	3	164
+std-journeys/seg-tree.cp	168	3	168
 std-journeys/sorted-bag.cp	169	6	169
 std-journeys/sorted-set.cp	152	6	152
 std-journeys/subset.cp	69	4	69
@@ -3247,7 +3251,7 @@ std-segtree/new-acts-on-a-domain-with-no-op.cp	122	3	122
 std-segtree/new-acts-over-an-int-range-with-no-op.cp	110	3	110
 std-segtree/new-apply-all-and-at.cp	180	3	180
 std-segtree/new-bare-op-positional.cp	138	3	138
-std-segtree/new-from-array-literal.cp	114	3	114
+std-segtree/new-from-array-literal.cp	136	3	136
 std-segtree/new-over-a-range-type-has-its-count.cp	112	3	112
 std-segtree/of-explicit-args-decide-type.cp	97	3	97
 std-segtree/over-a-domains-cuts.cp	132	3	132
@@ -3400,6 +3404,10 @@ std-seq/rev-view-shows-in-walk-order.cp	53	2	53
 std-seq/rfind-no-match.cp	45	2	45
 std-seq/rfind-through-bidir-on-each-sequence.cp	94	4	94
 std-seq/ring-maximal-minimal-match-brute.cp	145	6	145
+std-seq/ring-one-item-next-prev.cp	53	2	53
+std-seq/ring-span-windows-cyclic-sum.cp	277	20	277
+std-seq/ring-step-full-turn-is-identity.cp	39	2	39
+std-seq/ring-step-negative-wraps.cp	39	2	39
 std-seq/ring-step-next-prev-from.cp	66	6	66
 std-seq/ring-windows-are-a-bidir-view.cp	74	3	74
 std-seq/rotate-left-euclidean.cp	51	2	51
@@ -4257,6 +4265,7 @@ traits/Show/Rect--show.cp	55	3	55
 traits/Show/RelaxedConvolve--show.cp	129	4	129
 traits/Show/Rev--show.cp	41	2	41
 traits/Show/Reweighted--show.cp	93	3	93
+traits/Show/RingRange--show.cp	54	2	54
 traits/Show/RingSlice--show.cp	63	3	63
 traits/Show/Rng--show.cp	38	3	38
 traits/Show/RollbackArray--show.cp	67	3	67

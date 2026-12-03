@@ -313,7 +313,9 @@ cuts run `lo..=hi` for `lo..hi`. `(1..=5).bsearch(x => x >= 3)` is `3`,
 the first position where `ok` holds, and `Graph.directed` accepts the
 counted edges of `read<[m](u: V, v: V)>()`. R04.2.16 (`Int(c)` counts the
 positions before `c`) is for declared domains, where the two agree when
-the base is 0. (R04.4.30)
+the base is 0. A cut of `Int` goes where a cut of an anonymous domain is
+wanted, checked to be one of its cuts, as an `Int` goes where its position
+is: `SegTree(+, xs).right_while((0..0).r, ok)`. (R04.4.30)
 
 A general implicit `Into` is the C++ trap: conversions that don't show and
 overloads that turn ambiguous.
@@ -474,7 +476,7 @@ but the cut is what both shapes share, and `halve` reads as its definition).
 - `r.mid` is the middle cut, always present; `r.halve()` is `?(r.l..r.mid, r.mid..r.r)`, `None` at length <= 1. (R04.8.7)
 - Integer literals convert to positions and cuts of integer domains. (R04.8.8)
 - `V(x)` traps outside `V`; `V.at(x)` is `?V`; the pattern `V(j)` refutes. (R04.8.9)
-- A list literal for `[D]T` gives one value per cell, so `[]` fills an empty `D`; a list whose length differs from a written count is a compile error, and from a run-time count a trap. A value of the element type is a fill instead: `var out: [D]List<Int> = []` gives every cell an empty list, because `[]` is a `List<Int>` (decision 385). (R04.8.10)
+- A list literal for `[D]T` gives one value per cell, so `[]` fills an empty `D`; a list whose length differs from a written count is a compile error, and from a run-time count a trap. A list literal passed where `[D]T` is wanted sets `D` to its positions `0..n` once its call is checked, unless another argument of the call fixes `D`. A value of the element type is a fill instead: `var out: [D]List<Int> = []` gives every cell an empty list, because `[]` is a `List<Int>` (decision 385). (R04.8.10)
 
 Rejected: `.start`/`.end`/`.before`/`.after` (four words for one idea);
 `.n`/`.p` (`n` reads as a count, `p` as parent); `V.first` always trapping

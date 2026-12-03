@@ -1285,21 +1285,8 @@ impl<'a> Infer<'a> {
         let outer = std::mem::replace(&mut self.b.rhs_extent, extent);
         self.stmt_kind(s, out);
         self.b.rhs_extent = outer;
-        let mut pre = Vec::new();
-        for (d, n, span) in self.b.list_doms.split_off(mark) {
-            if !matches!(self.shallow(&d), Ty::Var(_)) {
-                continue;
-            }
-            let int = |k: usize| TExpr {
-                kind: TK::Int(k as _),
-                ty: Ty::Int,
-                span,
-            };
-            let (lo, end, within) = self.typed_ends(int(0), int(n), false);
-            let shown = Shown::Ends(format!("0..{n}"));
-            let i = self.declare_anonymous(lo, end, within, shown, span, &mut pre);
-            self.unify(&d, &Ty::Dom(i));
-        }
+        let pre = self.settle_list_doms(mark);
+        self.b.recv_doms = None;
         out.splice(at..at, pre);
     }
     fn stmt_kind(&mut self, s: &next::Stmt, out: &mut Vec<TStmt>) {

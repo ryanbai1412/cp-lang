@@ -75,8 +75,8 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp run interp; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
-reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; `SegTree(+, [1, 2, 3, 4]).right_while((0..0).r, ..)` infers D=Int from the Cut<Int> argument and builds an empty tree, so the interpreter answers 0; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
+items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
+reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 0
