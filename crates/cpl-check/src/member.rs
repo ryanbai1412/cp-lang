@@ -684,6 +684,13 @@ impl<'a> Infer<'a> {
         while tys.len() < fd.generics.len() {
             tys.push(self.new_ty());
         }
+        self.resolve_member(
+            name,
+            Resolution::Method {
+                fn_: m,
+                targs: tys.clone(),
+            },
+        );
         let sets = self.trait_sets(m);
         let sub = Subst {
             tys: &tys,

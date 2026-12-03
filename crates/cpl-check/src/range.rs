@@ -153,6 +153,13 @@ impl Infer<'_> {
         let Intrinsic::Domain(op) = op else {
             return None;
         };
+        self.resolve_member(
+            name,
+            Resolution::Method {
+                fn_: m,
+                targs: vec![dty.clone()],
+            },
+        );
         self.domain_op(dty, op, args, span)
     }
     /// The domain operation `op` of `D`, with its one `Int` argument if it takes one. The body
@@ -164,28 +171,13 @@ impl Infer<'_> {
         arg: Option<TExpr>,
         span: Span,
     ) -> Option<TExpr> {
+        let mk = |kind, ty| TExpr { kind, ty, span };
         Some(match (op, arg) {
-            (DomainOp::Count, None) => TExpr {
-                kind: TK::DomLen(dty),
-                ty: Ty::Int,
-                span,
-            },
-            (DomainOp::Nth, Some(k)) => TExpr {
-                kind: TK::DomNth(dty.clone(), Box::new(k)),
-                ty: dty,
-                span,
-            },
+            (DomainOp::Count, None) => mk(TK::DomLen(dty), Ty::Int),
+            (DomainOp::Nth, Some(k)) => mk(TK::DomNth(dty.clone(), Box::new(k)), dty),
             (DomainOp::At, Some(x)) => self.domain_at(dty, x, span),
-            (DomainOp::Counted, None) => TExpr {
-                kind: TK::DomCounted(dty),
-                ty: Ty::Bool,
-                span,
-            },
-            (DomainOp::Ord, Some(v)) => TExpr {
-                kind: TK::Ordinal(Box::new(v)),
-                ty: Ty::Int,
-                span,
-            },
+            (DomainOp::Counted, None) => mk(TK::DomCounted(dty), Ty::Bool),
+            (DomainOp::Ord, Some(v)) => mk(TK::Ordinal(Box::new(v)), Ty::Int),
             _ => return None,
         })
     }

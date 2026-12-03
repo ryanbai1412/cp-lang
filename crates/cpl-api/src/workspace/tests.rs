@@ -922,3 +922,17 @@ fn hover_shows_a_method_that_writes_a_cell() {
         .unwrap();
     assert!(h.title.contains("fn push"), "{}", h.title);
 }
+
+#[test]
+fn hover_shows_a_fn_called_on_a_type_without_self() {
+    let src = "domain I = 1..=4\nfn flip<D>(i: D) -> D = D.nth(D.count - 1 - i.ord)\nprint(flip(I.nth(1)).ord)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    for (at, k) in [("nth(D", 0), ("count", 0), ("nth(1", 0)] {
+        let at = src.match_indices(at).nth(k).unwrap().0 as u32;
+        let h = api.hover(at).unwrap();
+        assert!(h.is_some_and(|h| h.title.contains("fn ")), "{at}");
+    }
+}
