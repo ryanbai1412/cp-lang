@@ -97,7 +97,7 @@ pub enum Depth { Syntax, Full }
 |---|---|---|
 | `diagnostics` | `Syntax`: parse errors only. `Full`: every stage the file reaches, cheapest first; a stage that cannot run because an earlier one failed adds nothing. Sorted by `(span.start, code)`, no two equal. Same list as `cpl check --json`. | `api.diag-same-as-check` (every check case), `api.diag-spans-in-file` (prefixes and mutants of corpus files) |
 | `hover` | The innermost expression, binding or item name at `at`: its type text (the one printer), its declaration and its `///` doc. `None` on whitespace, comments and keywords. | `api.hover-every-token` (type equals the checker's type at every expression token of the check cases) |
-| `complete` | Candidates valid at `at`: after `.` the receiver's members (fields, methods, trait methods in scope); otherwise names in scope, std items, keywords. Filtered by the identifier prefix before `at`, ranked by `sort_key` (scope depth, then kind, then name). Each carries the edit replacing the prefix. | `api.complete-replay` (delete each identifier in the corpus sample, completing at its start finds it; recall 100%, median rank recorded) |
+| `complete` | Candidates valid at `at`: after `.` the receiver's members (fields, methods, trait methods in scope); otherwise names in scope, std items, keywords. Filtered by the identifier prefix before `at`, ranked by `sort_key` (scope depth, then kind, then name). Each carries the edit replacing the prefix. | `corpus.completion-replay` (delete each identifier in the corpus sample, completing at its start finds it; recall 100%, median rank recorded) |
 | `signature_at` | Innermost call whose parens contain `at`: label `name(p1: T1, p2: T2) -> R`, each param's byte range in the label, active param from commas before `at`. Overloaded methods: the one the checker chose, else all candidates. | `api.signature-active` |
 | `declaration_at` / `uses` | The declaration a name at `at` refers to (into std too); `uses` returns every reference in the workspace including the declaration's name span. | `api.def-uses-roundtrip` (every use's declaration lists that use) |
 | `highlights` | Classifies tokens in `range` into `Highlight` (keyword, type, function, method, field, variable, parameter, constant, domain, number, string, comment, operator, macro-like attribute). Syntax-only classes on files that do not check. | `api.highlight-total` (every non-trivia token gets one class) |
@@ -120,8 +120,8 @@ pub enum RenameError { InStd, NotAName, Collides { with: DeclRef }, Unchanged }
 
 Rename edits every `uses(decl)` span; after applying, the workspace checks with the same
 diagnostics and every former use resolves to the renamed declaration
-(`edit.rename-roundtrip` over every renamable declaration of the check cases). Fixes in
-diagnostics are `EditSet`s and apply cleanly to their snapshot (`edit.fix-applies`).
+(`corpus.rename` over every renamable declaration of the check cases). Fixes in
+diagnostics are `EditSet`s and apply cleanly to their snapshot (`test.fix-applies`).
 
 ## 6. Program calls
 
@@ -172,7 +172,7 @@ Invariants: a reply is for the revision current when its request arrived, or
 `ContentModified`; diagnostics for version v are never followed by older ones; each feature
 module is a pure mapping of an api result (at most 300 lines). Transcript tests in
 `tests/transcripts/*.jsonl` cover sync, both encodings, cancellation, version order and
-`MethodNotFound` (`lsp.transcripts`).
+`MethodNotFound` (`test.lsp-protocol`).
 
 ## 9. Browser
 
@@ -188,7 +188,7 @@ module is a pure mapping of an api result (at most 300 lines). Transcript tests 
 - Deploy: `.github/workflows/site.yml` on pushes to main touching `web/`, `crates/`, `std/`,
   `handbook/`, `spec/`: build the wasm, `pnpm --filter cp-lang-web build`, `wrangler deploy`
   with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`; a browser smoke test (open, type an
-  error, see the diagnostic, run) gates the deploy (`site.smoke`).
+  error, see the diagnostic, run) gates the deploy (`smoke.playground`).
 
 ## 10. Budgets (first release)
 

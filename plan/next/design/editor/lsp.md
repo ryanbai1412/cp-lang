@@ -142,7 +142,7 @@ advertise.
 
 ## 11. Tests
 
-Transcripts `tests/transcripts/*.jsonl` (`lsp.transcripts`): initialize, lifecycle errors,
+Transcripts `tests/transcripts/*.jsonl` (`test.lsp-protocol`): initialize, lifecycle errors,
 sync with both encodings and all three line breaks, out-of-range changes, version order,
 no-flicker diagnostics, cancellation and `ContentModified`, every §7 mapping on a fixture,
 `MethodNotFound`. The core is driven directly (no process), natively and under wasm, with

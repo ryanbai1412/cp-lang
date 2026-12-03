@@ -23,7 +23,7 @@ widens:
 
 - W1 **early cutoff per item**: an edit inside one fn body re-runs that body's `body` and
   `generic` queries and nothing else (items' signatures unchanged, so dependants keep their
-  memos). Check `bench.editor-keystroke` gates it.
+  memos). Check `bench.keystroke` gates it.
 - W2 **lazy std**: only modules reachable from the file's imports and the prelude are checked
   (cold hello world target: 300 ms native, 600 ms wasm).
 
@@ -115,15 +115,15 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
    cpl` (pinned version), `wasm-opt -Oz` (pinned), and `wasm-size` against §2's budget.
 3. Builds the site with content-hashed names for the JS shim and the wasm, long-lived cache
    headers, and `index.html` uncached, so a deploy never pairs new JS with old wasm.
-4. `wrangler versions upload`, then the Playwright smoke test (`site.smoke`) against the
+4. `wrangler versions upload`, then the Playwright smoke test (`smoke.playground`) against the
    version's preview URL, then `wrangler versions deploy` to cp-lang.org. A failing smoke
    test leaves production untouched.
 5. Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (present on the repo).
 
-`site.smoke`: load, type an error and see it within 2 s, apply its fix, complete after `.`,
+`smoke.playground`: load, type an error and see it within 2 s, apply its fix, complete after `.`,
 run a program and cancel an infinite loop, check `crossOriginIsolated` is not required.
 
 ## 7. Checks this adds to `plan/next/checks.toml`
 
-`site.smoke`, `site.wasm-pure` (structural: the wasm imports only the declared JS imports),
-`wasm.size`, `bench.wasm-editor`, `lsp.transcripts`, `lsp.wasm-agree`, `api.schema-current`.
+`smoke.playground`, `site.wasm-pure` (structural: the wasm imports only the declared JS imports),
+`wasm.size`, `bench.wasm-editor`, `test.lsp-protocol`, `lsp.wasm-agree`, `api.schema-current`.

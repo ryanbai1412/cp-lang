@@ -66,7 +66,7 @@ impl Snapshot {
   memo for it), `db.unwind-stack` (stack and claims empty after a cancelled and after a
   panicking query); arch check `api.no-swallowed-db` bans `.ok()`/`unwrap_or*` on
   `Db::get` results in compiler crates.
-- The writer waits for at most one checkpoint interval. `bench.editor-keystroke` measures the
+- The writer waits for at most one checkpoint interval. `bench.keystroke` measures the
   longest interval; a query that exceeds 20 ms between checkpoints gets one more.
 - Wasm has one thread, so nothing runs during `apply`: no unwinding is needed there (and
   wasm aborts on panic). Requests between edits are coalesced by the adapter (`lsp.md`).
@@ -137,7 +137,7 @@ Requirements this places on the compiler, each checked:
 - R3. Diagnostics per item are an answer of `body`/`generic`, never collected by a walk that
   reruns checks.
 
-Costs are measured, not assumed: `bench.editor-keystroke` (spike S5, before the build) types
+Costs are measured, not assumed: `bench.keystroke` (spike S5, before the build) types
 the 30 longest corpus solutions character by character into a native and a wasm workspace and
 records per-query time. The budgets in `web.md` are fixed from those numbers; if one stage
 misses them, this table changes before the build.
@@ -204,7 +204,7 @@ is not additive within the major version. Every message carries `"schema": [majo
 ## 10. Open
 
 - S2 (from the contract) is answered by section 3 (review 1 agrees: salsa's model, not forks).
-- S5. `bench.editor-keystroke` numbers, which fix section 4's table or change it.
+- S5. `bench.keystroke` numbers, which fix section 4's table or change it.
 - Memo retention: removed files leave stale memos; a sweep on `Remove` (drop memos whose
   key's file is gone) keeps a long session's memory flat. Measured by
   `bench.editor-session` (memory after 10k edits within 1.2x of after 100).

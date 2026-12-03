@@ -17,7 +17,7 @@
 - Diagnostics in a file come from that file's items only. An error in an imported module is
   shown in that module's file, plus one `E0207`-style note at the `use` in the importing file
   when the import itself cannot be read.
-- Sorted by `(span.start, code)`; no two equal; one per root cause (`diag.one-per-cause`).
+- Sorted by `(span.start, code)`; no two equal; one per root cause (`metric.diag-cascade`).
 - The program-level check (`api.diag-same-as-program`): for every check case,
   `Full` diagnostics of the root equal the front-half diagnostics `program(root)` reports,
   so the editor and `cpl check` cannot disagree.
@@ -31,7 +31,7 @@ made absolute by `spans(item)` (`core.md` R1). Nothing is recomputed to produce 
 ## 3. Fixes
 
 A fix is an `EditSet` with `Safety::Safe` (applying it removes the diagnostic and introduces
-none, checked by `edit.fix-applies` on every case that has one) or `NeedsChoice` (several
+none, checked by `test.fix-applies` on every case that has one) or `NeedsChoice` (several
 valid edits, such as which import to add; one action per choice, none preferred). A fix never
 edits another file in the first release.
 
@@ -54,10 +54,10 @@ gives `https://cp-lang.org/errors/<code>`; every code has a page (`diag.code-pag
 ## 6. Acceptance
 
 `api.diag-same-as-program` (all check cases), `api.diag-spans-in-file` and
-`recover.mutants` (no panic; spans valid), golden cases `tests/editor/diagnostics/`
-(one per code with a fix, plus §5), `edit.fix-applies`, `diag.code-pages`.
+`corpus.broken-files` (no panic; spans valid), golden cases `tests/editor/diagnostics/`
+(one per code with a fix, plus §5), `test.fix-applies`, `diag.code-pages`.
 
 ## 7. Budgets
 
 Native warm, keystroke inside a body to full list, 500-line file: p95 30 ms. Wasm: p95 150 ms
-for 200 lines (fixed by `bench.editor-keystroke`, `core.md` §4).
+for 200 lines (fixed by `bench.keystroke`, `core.md` §4).

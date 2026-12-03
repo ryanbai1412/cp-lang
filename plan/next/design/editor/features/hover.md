@@ -41,5 +41,5 @@ std items (title and docs from the embedded std); trait default methods (owner i
 
 ## 5. Acceptance and budgets
 
-Golden cases `tests/editor/hover/` per row of §1 and §4; `recover.hover-stable`.
+Golden cases `tests/editor/hover/` per row of §1 and §4; `corpus.hover-types`.
 Native warm p95 10 ms; wasm p95 30 ms.

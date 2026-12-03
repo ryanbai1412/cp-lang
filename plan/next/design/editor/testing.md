@@ -7,15 +7,15 @@
 
 | Layer | What | Where | Gate |
 |---|---|---|---|
-| Golden cursor cases | a `.cp` file with `|` cursors and the expected answer per cursor, per feature | `tests/editor/<feature>/*.cp` | every case, every commit (`editor.golden`) |
+| Golden cursor cases | a `.cp` file with `|` cursors and the expected answer per cursor, per feature | `tests/editor/<feature>/*.cp` | every case, every commit (`case.cursor`) |
 | Recovery families | the edit states of `recovery.md` §3, one directory per state | `tests/recovery/` | every case, every commit |
 | Mutants | structured damage of the 200 longest corpus solutions (§1a), frozen in `tests/mutations.toml` with corpus hash and seed | generated | §1a's rows |
-| Edit replay | 30 corpus solutions typed into one workspace with real editor patterns (forward typing, auto-inserted closers, backspace runs, mid-file edits, paste then undo, comment toggle, block indent), sending hover, completion, signature help, diagnostics and tokens at each step, plus out-of-order cancels and old-version requests | generated | every step equals a fresh workspace (`editor.replay-equals-fresh`), no stale reply, query counts per step recorded (`counter.edit-work`), budgets |
+| Edit replay | 30 corpus solutions typed into one workspace with real editor patterns (forward typing, auto-inserted closers, backspace runs, mid-file edits, paste then undo, comment toggle, block indent), sending hover, completion, signature help, diagnostics and tokens at each step, plus out-of-order cancels and old-version requests | generated | every step equals a fresh workspace (`corpus.edit-fresh`), no stale reply, query counts per step recorded (`counter.edit-work`), budgets |
 | Properties | `LineIndex` round trips; `apply(diff(a, b), a) == b`; rename round trip; fixes apply cleanly and remove their diagnostic | unit | every commit |
 | Fuzz | random bytes and token mutations into `Server::handle` sequences (open, change with random ranges, every request at random positions, cancel) | `cargo fuzz` target `lsp_session`, nightly | no panic, no invariant break (versions, sorted tokens, ranges in bounds) |
-| Transcripts | protocol-level JSON-RPC sessions | `tests/transcripts/` | every commit (`lsp.transcripts`) |
+| Transcripts | protocol-level JSON-RPC sessions | `tests/transcripts/` | every commit (`test.lsp-protocol`) |
 | Parity | every golden and transcript run natively and under wasm (`wasmtime`), outputs identical | CI | `lsp.wasm-agree` |
-| Browser smoke | open the site, type an error, see it, fix it with the code action, complete after `.`, run | Playwright, gates the deploy | `site.smoke` |
+| Browser smoke | open the site, type an error, see it, fix it with the code action, complete after `.`, run | Playwright, gates the deploy | `smoke.playground` |
 
 ## 1a. Damage and its oracle
 

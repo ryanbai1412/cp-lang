@@ -1156,3 +1156,241 @@ step = "p2.7"
 tier = "blocking"
 oracle = "logging and facts sit behind a feature off for wasm; the wasm size ratchet holds with it off"
 built = false
+
+[[check]]
+id = "api.complete-legal"
+step = "p2.1"
+tier = "blocking"
+oracle = "every completion label is a name legal at the cursor and inserting it yields no E0201 there; locals and params in scope always offered (100%)"
+built = false
+
+[[check]]
+id = "api.def-uses-roundtrip"
+step = "p2.1"
+tier = "blocking"
+oracle = "for every resolved name in accepted files, declaration_at then uses contains the starting span"
+built = false
+
+[[check]]
+id = "api.diag-same-as-check"
+step = "p2.1"
+tier = "blocking"
+oracle = "Full diagnostics of a file equal what `cpl check` reports for it"
+built = false
+
+[[check]]
+id = "api.diag-same-as-program"
+step = "p2.1"
+tier = "blocking"
+oracle = "for every check case, Full diagnostics of the root equal the front-half diagnostics of program(root)"
+built = false
+
+[[check]]
+id = "api.diag-spans-in-file"
+step = "p2.1"
+tier = "blocking"
+oracle = "every diagnostic span lies in its file, on char boundaries, over all cases and mutants"
+built = false
+
+[[check]]
+id = "api.fmt-same-as-cli"
+step = "p2.1"
+tier = "blocking"
+oracle = "api formatting equals `cpl fmt` on the corpus"
+built = false
+
+[[check]]
+id = "api.highlight-total"
+step = "p2.1"
+tier = "blocking"
+oracle = "every identifier token of an accepted file has a highlight kind; tokens sorted and non-overlapping"
+built = false
+
+[[check]]
+id = "api.hover-every-token"
+step = "p2.1"
+tier = "blocking"
+oracle = "every identifier of an accepted file hovers to a non-empty answer"
+built = false
+
+[[check]]
+id = "api.line-index"
+step = "p2.1"
+tier = "blocking"
+oracle = "LineIndex round-trips UTF-8 and UTF-16 positions on generated text with astral chars, CRLF, lone CR and empty lines"
+built = false
+
+[[check]]
+id = "api.no-swallowed-db"
+step = "p2.1"
+tier = "commit"
+oracle = "no compiler crate turns a DbError (cancellation included) into a default value: structural scan of .ok()/unwrap_or_default on db results"
+built = false
+
+[[check]]
+id = "api.outline-broken"
+step = "p2.1"
+tier = "blocking"
+oracle = "outline of every mutant lists every item that has a name"
+built = false
+
+[[check]]
+id = "api.parallel-agree"
+step = "p2.1"
+tier = "blocking"
+oracle = "answers from concurrent readers equal serial answers on the corpus"
+built = false
+
+[[check]]
+id = "api.schema-compatible"
+step = "p2.1"
+tier = "blocking"
+oracle = "the JSON schema only adds fields within a major version"
+built = false
+
+[[check]]
+id = "api.schema-current"
+step = "p2.1"
+tier = "commit"
+oracle = "the checked-in JSON schema equals the one generated from the api types"
+built = false
+
+[[check]]
+id = "api.signature-active"
+step = "p2.1"
+tier = "blocking"
+oracle = "at each ( and , typed in corpus replay, signature help names the callee the finished program resolves to (>= 98%)"
+built = false
+
+[[check]]
+id = "bench.editor-session"
+step = "p2.1"
+tier = "nightly"
+oracle = "native warm keystroke p95 within core.md budgets on the replay corpus"
+built = false
+
+[[check]]
+id = "bench.engine"
+step = "p2.7"
+tier = "nightly"
+oracle = "engine under wasm within 3x of native on the engine bench"
+built = false
+
+[[check]]
+id = "bench.wasm-editor"
+step = "p2.7"
+tier = "blocking"
+oracle = "Node wasm harness on the 30 replay solutions: cold start, keystroke-to-syntax and -full p50/p95, size and peak memory within web.md budgets"
+built = false
+
+[[check]]
+id = "diag.code-pages"
+step = "p2.1"
+tier = "commit"
+oracle = "every diagnostic code has an errors page"
+built = false
+
+[[check]]
+id = "fmt.comments-kept"
+step = "p2.7"
+tier = "blocking"
+oracle = "formatting keeps every comment on the corpus"
+built = false
+
+[[check]]
+id = "fmt.idempotent"
+step = "p2.7"
+tier = "blocking"
+oracle = "formatting a formatted file changes nothing on the corpus"
+built = false
+
+[[check]]
+id = "lsp.no-analysis"
+step = "p2.4"
+tier = "commit"
+oracle = "cpl-lsp modules call no compiler crate and compute no compiler fact (structural)"
+built = false
+
+[[check]]
+id = "lsp.t-initialize"
+step = "p2.4"
+tier = "blocking"
+oracle = "the initialize transcript advertises exactly the capabilities lsp.md lists"
+built = false
+
+[[check]]
+id = "lsp.wasm-agree"
+step = "p2.7"
+tier = "blocking"
+oracle = "every golden and protocol transcript gives identical output natively and under wasm"
+built = false
+
+[[check]]
+id = "perf.hostile-growth"
+step = "p2.2"
+tier = "nightly"
+oracle = "for nested closed/unclosed brackets, operator chains, many unclosed lines and an unclosed string, t(2n)/t(n) <= 2.5 at n = 1k, 2k, 4k plus an absolute ceiling per request"
+built = false
+
+[[check]]
+id = "recover.cause-local"
+step = "p2.2"
+tier = "blocking"
+oracle = "every diagnostic of a mutant intersects the damaged statement or a use of a name it declares (100%)"
+built = false
+
+[[check]]
+id = "recover.missing-typed"
+step = "p2.2"
+tier = "blocking"
+oracle = "damage points whose Missing node exists and has a type; ratcheted"
+built = false
+
+[[check]]
+id = "recover.no-internal"
+step = "p2.2"
+tier = "blocking"
+oracle = "0 E9999 over every mutant, replay step and fuzz input"
+built = false
+
+[[check]]
+id = "recover.stable-after"
+step = "p2.2"
+tier = "blocking"
+oracle = "identifiers after the damage answer as in the intact program with the damaged statement replaced by todo; ratcheted"
+built = false
+
+[[check]]
+id = "recover.stable-before"
+step = "p2.2"
+tier = "blocking"
+oracle = "identifiers of the damaged item before the damage and not reading its bindings answer exactly as intact (100%)"
+built = false
+
+[[check]]
+id = "recover.stable-cross-item"
+step = "p2.2"
+tier = "blocking"
+oracle = "identifiers in items whose signature dependencies exclude the damaged item answer exactly as intact (100%)"
+built = false
+
+[[check]]
+id = "run.agree"
+step = "p2.1"
+tier = "blocking"
+oracle = "for every run case, the api RunResult equals the case runner engine outcome"
+built = false
+
+[[check]]
+id = "run.cancel-latency"
+step = "p2.1"
+tier = "nightly"
+oracle = "cancel ends a native run within one slice: p95 50 ms"
+built = false
+
+[[check]]
+id = "site.wasm-pure"
+step = "p2.7"
+tier = "commit"
+oracle = "the wasm imports only the declared JS imports (structural)"
+built = false

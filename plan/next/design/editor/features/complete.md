@@ -49,7 +49,7 @@ never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)
 
 ## 6. Acceptance and budgets
 
-Golden cases `tests/editor/complete/` per context; `api.complete-replay`: replaying corpus
+Golden cases `tests/editor/complete/` per context; `corpus.completion-replay`: replaying corpus
 solutions, the identifier the author typed next is among the candidates at each `.` and
 identifier start in ≥ 98% of sites, median rank ≤ 3. Native warm p95 20 ms; wasm p95 60 ms;
 at most 200 items returned, `isIncomplete` when cut.

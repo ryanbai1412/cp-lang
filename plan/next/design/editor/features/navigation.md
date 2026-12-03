@@ -34,7 +34,7 @@ renaming a std name is refused.
 
 ## 4. Acceptance and budgets
 
-`edit.rename-roundtrip` (rename and back yields the original text on corpus programs, the
+`corpus.rename` (rename and back yields the original text on corpus programs, the
 program still checks with the same diagnostics), golden cases `tests/editor/navigation/`.
 definition p95 10 ms; references and rename on a 2 000-line workspace p95 50 ms native,
 150 ms wasm.
