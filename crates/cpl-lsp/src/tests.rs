@@ -596,7 +596,7 @@ fn completion_lists_a_holes_members_before_a_valid_line() {
     assert_eq!(range.at(&["start", "line"]).as_u32(), Some(2));
     assert_eq!(range.at(&["start", "character"]).as_u32(), Some(14));
     assert_eq!(range.at(&["end", "character"]).as_u32(), Some(14));
-    let m = r#"{"jsonrpc":"2.0","id":6,"method":"textDocument/completion","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":3,"character":4}}}"#;
+    let m = r#"{"jsonrpc":"2.0","id":6,"method":"textDocument/completion","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":3,"character":5}}}"#;
     assert!(s.handle(&msg(m)).is_empty());
     let out = drain(&mut s);
     let reply = out

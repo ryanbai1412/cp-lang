@@ -285,7 +285,8 @@ impl Infer<'_> {
     }
 
     /// `f(args)`, refused as `e` before it checked its arguments: each written one that names
-    /// something still checks, so those names resolve (editor/recovery.md). One that recorded a
+    /// something still checks, so those names resolve (editor/recovery.md), and what that says
+    /// is dropped, since the call would have given it the type it lacks. One that recorded a
     /// name since `from` was checked; one naming nothing records nothing, and checking it again
     /// could only repeat its errors.
     pub(super) fn check_refused_args(&mut self, c: &next::CallExpr, e: &TExpr, from: usize) {
@@ -303,7 +304,9 @@ impl Infer<'_> {
                 .iter()
                 .any(|r| at.start <= r.at.start && r.at.end <= at.end);
             if names && !seen {
+                let mark = self.mark();
                 self.expr(&x, None);
+                self.unsay(mark);
             }
         }
     }
