@@ -97,7 +97,7 @@ brackets where it differs.
 | `engine` | fast local runs, traces, replay, the execution-event model | IR, input -> output, events | ir |
 | `cpp` | one C++17 file per judge profile | canonical IR, profile -> text | ir |
 | `driver` | every query definition and snapshot input (std, libraries, config) [cpl-driver] | snapshot -> answers | compiler contracts, db |
-| `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json |
+| `api` | sessions, edits, result types, JSON shapes, the edit engine, run-many/compare and recording (in-process, shared by CLI, LSP, wasm) [cpl-facade, cpl-contract] | requests -> answers | driver, diag, json, fmt |
 | `diag` | the diagnostic code registry and rendering | - | json |
 | `std` | std module texts as data | - | - |
 | `config` | `cp.toml` schema and reading | - | - |

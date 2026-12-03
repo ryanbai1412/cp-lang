@@ -4,7 +4,19 @@
 mod line_index;
 mod run;
 mod workspace;
-pub use cpl_diag::{codes, Diagnostic, FileId, Severity, Span};
+pub use cpl_diag::registry::unbuilt;
+/// Diagnostics as `cpl check` prints them.
+pub use cpl_diag::render_all as render_diagnostics;
+pub use cpl_diag::{codes, Code, Diagnostic, FileId, Severity, Span};
+
+/// `diags` on `text` as `cpl check --json` writes them, one object each (Rcli.2).
+pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value> {
+    let lines = cpl_diag::LineIndex::new(text);
+    (diags.iter())
+        .map(|d| cpl_json::Value::Object(cpl_diag::json::diagnostic(d, &lines)))
+        .collect()
+}
+pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use workspace::{Change, Depth, FileApi, Revision, Snapshot, Workspace};

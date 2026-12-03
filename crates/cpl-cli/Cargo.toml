@@ -1,0 +1,16 @@
+[package]
+name = "cpl-cli"
+description = "The `cpl` command: check, run, fmt, doc and lsp over the api."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cpl"
+path = "src/main.rs"
+
+[dependencies]
+cpl-api.workspace = true
+cpl-json.workspace = true
+cpl-lsp.workspace = true

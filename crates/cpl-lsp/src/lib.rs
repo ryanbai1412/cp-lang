@@ -5,8 +5,9 @@ mod doc;
 pub mod messages;
 mod publish;
 mod run;
+pub use run::Running;
 
-use cpl_api::{Change, FileId, Workspace};
+use cpl_api::{Cancel, Change, FileId, Workspace};
 use cpl_json::{obj, Value};
 use doc::{Doc, Encoding};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -214,7 +215,15 @@ impl Server {
                 vec![publish::clear(&uri)]
             }
             "cpl/skip" => {
-                self.skipped.insert((uri, version));
+                // The skipped version publishes why it has no diagnostics.
+                self.skipped.insert((uri.clone(), version));
+                if !self
+                    .queue
+                    .iter()
+                    .any(|j| matches!(j, Job::Diagnose(u) if *u == uri))
+                {
+                    self.queue.push_back(Job::Diagnose(uri));
+                }
                 Vec::new()
             }
             _ => Vec::new(),
@@ -288,7 +297,7 @@ impl Server {
                 uri,
                 version,
                 input,
-            }) => vec![self.run(id, &uri, version, input)],
+            }) => vec![self.start(id, uri, version, input).run(&Cancel::default())],
             Some(Job::Diagnose(uri)) => {
                 let Some(d) = self.docs.get(&uri) else {
                     return Vec::new();
@@ -312,19 +321,42 @@ impl Server {
     }
 
     /// Runs `uri` if it is still at `version`; an edit since makes the reply `ContentModified`.
-    fn run(&mut self, id: Value, uri: &str, version: i32, input: cpl_api::RunInput) -> Value {
-        let answer = match self.docs.get(uri) {
-            None => Err((INVALID_PARAMS, "the document is not open")),
+    /// Builds a `cpl/run` against the document as it is now, ready to run anywhere.
+    fn start(&self, id: Value, uri: String, version: i32, input: cpl_api::RunInput) -> Running {
+        let stop = |e: (i64, &str)| Err(reply(id.clone(), Err(e)));
+        let work = match self.docs.get(&uri) {
+            None => stop((INVALID_PARAMS, "the document is not open")),
             Some(d) if d.version != version => {
-                Err((CONTENT_MODIFIED, "the document changed before it ran"))
+                stop((CONTENT_MODIFIED, "the document changed before it ran"))
             }
-            Some(_) if self.skipped.contains(&(uri.to_string(), version)) => Err((
+            Some(_) if self.skipped.contains(&(uri.clone(), version)) => stop((
                 INTERNAL_ERROR,
                 "the compiler stopped on this version of the document",
             )),
-            Some(d) => Ok(run::result(&self.ws.snapshot(), uri, d, self.enc, input)),
+            Some(d) => match run::build(&self.ws.snapshot(), d, self.enc) {
+                Ok(program) => Ok((program, input, d.clone(), self.enc)),
+                Err(result) => Err(reply(id.clone(), Ok(result))),
+            },
         };
-        reply(id, answer)
+        Running::new(id, uri, version, work)
+    }
+
+    /// The `cpl/run` at the front of the queue, taken off it for a host that runs programs on
+    /// their own thread (`cpl lsp`, cli.md 10.3); a host that doesn't lets `tick` run it.
+    pub fn take_run(&mut self) -> Option<Running> {
+        if !matches!(self.queue.front(), Some(Job::Run { .. })) {
+            return None;
+        }
+        let Some(Job::Run {
+            id,
+            uri,
+            version,
+            input,
+        }) = self.queue.pop_front()
+        else {
+            return None;
+        };
+        Some(self.start(id, uri, version, input))
     }
 
     /// The document version the next `tick` works on, for a host that must name it if the

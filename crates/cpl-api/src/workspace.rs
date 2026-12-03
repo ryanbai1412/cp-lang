@@ -3,6 +3,7 @@ use crate::{LineIndex, ProgramApi};
 use cpl_diag::{Diagnostic, FileId};
 use cpl_driver::facade::{Session, World};
 use cpl_driver::Stage;
+use cpl_fmt::{FormatError, Style};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -38,6 +39,16 @@ impl Workspace {
     pub fn closed() -> Workspace {
         Workspace {
             session: Session::open(cpl_driver::facade::Snapshot::new(World::Closed)),
+            files: BTreeMap::new(),
+            revision: 0,
+        }
+    }
+
+    /// No files yet; a `use` reads the folders `cp.toml` and `lib.toml` name, on disk (the CLI's
+    /// world).
+    pub fn disk() -> Workspace {
+        Workspace {
+            session: Session::open(cpl_driver::facade::Snapshot::new(World::Disk)),
             files: BTreeMap::new(),
             revision: 0,
         }
@@ -140,6 +151,11 @@ impl FileApi<'_> {
             Some(l) => l.get_or_init(|| LineIndex::new(self.text.clone())).clone(),
             None => LineIndex::new(self.text.clone()),
         }
+    }
+
+    /// The file laid out in `style`: the one formatter `cpl fmt` and the editor's formatting share.
+    pub fn format(&self, style: &Style) -> Result<String, FormatError> {
+        cpl_fmt::format_with(self.text, style)
     }
 
     /// The file's diagnostics up to `depth`, sorted by `(span.start, code)`, spans absolute.

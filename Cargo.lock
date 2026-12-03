@@ -19,6 +19,8 @@ dependencies = [
  "cpl-base",
  "cpl-diag",
  "cpl-driver",
+ "cpl-fmt",
+ "cpl-json",
 ]
 
 [[package]]
@@ -64,6 +66,15 @@ dependencies = [
  "cpl-ops",
  "cpl-syntax",
  "cpl-ty",
+]
+
+[[package]]
+name = "cpl-cli"
+version = "0.3.0"
+dependencies = [
+ "cpl-api",
+ "cpl-json",
+ "cpl-lsp",
 ]
 
 [[package]]

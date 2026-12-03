@@ -117,11 +117,17 @@ pub fn changed(root: &Path) -> BTreeSet<String> {
     out
 }
 
-/// The crates `cargo xtask test --all` tests: the compiler, xtask, and the case runner's
-/// library (`cpl-cases-bin`'s tests walk the corpus; CI runs them on their own).
+/// The crates `cargo xtask test --all` tests: the compiler, the tools over it, xtask, and the
+/// case runner's library (`cpl-cases-bin`'s tests walk the corpus; CI runs them on their own).
 pub fn all_tested(name: &str) -> bool {
-    compiler(name) || name == "xtask" || name == "cpl-cases"
+    compiler(name) || TOOLS.contains(&name) || name == "xtask" || name == "cpl-cases"
 }
+
+/// The tool crates over the driver whose own tests `cargo xtask test --all` runs; `cpl-wasm`
+/// has its own smoke suite.
+const TOOLS: [&str; 6] = [
+    "cpl-diag", "cpl-json", "cpl-fmt", "cpl-api", "cpl-lsp", "cpl-cli",
+];
 
 /// The compiler crates, the driver and every stage under it (plan/next/architecture.md): the
 /// ones a change's tests follow through dependents.

@@ -125,3 +125,12 @@ reqs = []
 cmd = "pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke"
 ci = "node web/tests/run.mjs smoke"
 files = ["web/tests/smoke.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
+
+[[suite]]
+id = "cpl-cli.tests"
+component = "cli"
+tier = "C"
+budget_s = 120
+reqs = []
+cmd = "cargo nextest run -p cpl-cli"
+files = ["crates/cpl-cli/src/tests.rs", "crates/cpl-cli/tests/process.rs"]

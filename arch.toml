@@ -97,6 +97,11 @@ deps = ["cpl-api", "cpl-json"]
 rank = 15
 deps = ["cpl-lsp"]
 
+# The `cpl` command: one module per command over the api (plan/next/design/cli.md 10).
+[cpl-cli]
+rank = 16
+deps = ["cpl-api", "cpl-lsp", "cpl-json"]
+
 # The case runner's binaries and the suites that drive them: above every compiler crate, and
 # never a dependency of a shipped one.
 [cpl-cases-bin]

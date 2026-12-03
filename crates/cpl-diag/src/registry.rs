@@ -22,6 +22,15 @@ pub struct CodeInfo {
     pub input: &'static str,
 }
 
+/// The codes that say the compiler does not build a form yet, which says nothing about the
+/// program: `cpl run` exits 4 on them alone (spec/tools/cli.md Rcli.1).
+const UNBUILT: [Code; 2] = [Code("E0501"), Code("E0705")];
+
+/// Whether `code` refuses a form the compiler does not build yet.
+pub fn unbuilt(code: Code) -> bool {
+    UNBUILT.contains(&code)
+}
+
 /// Look up a diagnostic code (e.g. `"E0301"` or `"e0301"`).
 pub fn lookup(code: &str) -> Option<&'static CodeInfo> {
     REGISTRY

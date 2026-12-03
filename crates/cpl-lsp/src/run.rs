@@ -1,7 +1,7 @@
 //! `cpl/run` (lsp.md 9): builds an open document as a program and runs it on the engine.
 use crate::doc::{Doc, Encoding};
 use crate::publish;
-use cpl_api::{Cancel, LimitKind, Limits, RunEnd, RunInput, Snapshot};
+use cpl_api::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult, Snapshot};
 use cpl_json::{obj, Value};
 
 /// The run a `cpl/run` asked for, from its params.
@@ -19,22 +19,67 @@ pub(crate) fn input(params: &Value) -> RunInput {
     }
 }
 
-/// The reply's result: the diagnostics that stop the build, or what the run did.
-pub(crate) fn result(
-    snapshot: &Snapshot,
-    uri: &str,
-    doc: &Doc,
-    enc: Encoding,
-    input: RunInput,
-) -> Value {
-    let program = match snapshot.program(&doc.file) {
-        Ok(p) => p,
-        Err(ds) => {
-            let diagnostics = publish::diagnostics(&ds, doc, enc);
-            return obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)]);
+/// The program a `cpl/run` builds, or the reply's result when the build stops it.
+pub(crate) fn build(snapshot: &Snapshot, doc: &Doc, enc: Encoding) -> Result<ProgramApi, Value> {
+    snapshot.program(&doc.file).map_err(|ds| {
+        let diagnostics = publish::diagnostics(&ds, doc, enc);
+        obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)])
+    })
+}
+
+/// A `cpl/run` taken off the queue (`Server::take_run`): built on the server's thread, run on
+/// any, so a host can run it beside the server and cancel it (cli.md 10.3).
+pub struct Running {
+    id: Value,
+    uri: String,
+    version: i32,
+    work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+}
+
+impl Running {
+    pub(crate) fn new(
+        id: Value,
+        uri: String,
+        version: i32,
+        work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
+    ) -> Running {
+        Running {
+            id,
+            uri,
+            version,
+            work,
         }
-    };
-    let ran = program.run(input, &Cancel::default());
+    }
+
+    /// The request the run answers.
+    pub fn id(&self) -> &Value {
+        &self.id
+    }
+
+    /// The document the run is of.
+    pub fn uri(&self) -> &str {
+        &self.uri
+    }
+
+    /// The document version the run is of.
+    pub fn version(&self) -> i32 {
+        self.version
+    }
+
+    /// Runs the program, stopping at the next slice once `cancel` trips, and returns the reply.
+    pub fn run(self, cancel: &Cancel) -> Value {
+        match self.work {
+            Err(reply) => reply,
+            Ok((program, input, doc, enc)) => {
+                let ran = program.run(input, cancel);
+                crate::reply(self.id, Ok(result(ran, &self.uri, &doc, enc)))
+            }
+        }
+    }
+}
+
+/// The reply's result for a finished run.
+fn result(ran: RunResult, uri: &str, doc: &Doc, enc: Encoding) -> Value {
     let stdout = String::from_utf8_lossy(&ran.stdout);
     let lossy = std::str::from_utf8(&ran.stdout).is_err();
     let mut fields = vec![

@@ -177,8 +177,9 @@ CLI JSON carries no `schema` key: Rcli.2's contract test pins the keys, and a ke
 | `fmt` | does not lex, cannot be read, or `--check` finds a change | 1 |
 | `doc` | always 0 when the files were read; syntax diagnostics go to stderr | 0 |
 
-`Exit` (section 2) is the one enum; release 1 never produces 6 or 7. `cpl_diag::CodeInfo`
-gains `unbuilt: bool` so exit 4 is decided by data, not by matching codes.
+`Exit` (section 2) is the one enum; release 1 never produces 6 or 7. The registry's
+`unbuilt(code)` names the codes that refuse a form (E0501, E0705), so exit 4 is decided in one
+place, not by each command matching codes.
 
 Broken input, every command:
 

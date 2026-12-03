@@ -1,0 +1,184 @@
+//! Argv to [`Args`] (spec/tools/cli.md Rcli.1): one place that knows each command's options.
+use cpl_api::Style;
+use std::collections::BTreeMap;
+use std::fmt;
+
+/// A command that answers with a [`crate::Report`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Command {
+    Check,
+    Run,
+    Fmt,
+    Help,
+    Version,
+}
+
+/// What argv asks for: a report, or the language server on stdio.
+#[derive(Debug)]
+pub enum Invocation {
+    Report(Args),
+    Lsp,
+}
+
+/// A usage error, about one command or about `cpl` as a whole.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Usage {
+    pub message: String,
+    pub command: Option<&'static str>,
+}
+
+impl fmt::Display for Usage {
+    /// Rcli.1: the message, then the command's usage or where the commands are listed.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "cpl: {}", self.message)?;
+        match self.command.and_then(crate::help::info) {
+            Some(info) => writeln!(f, "usage: {}", info.usage),
+            None => writeln!(f, "run `cpl --help` for the commands"),
+        }
+    }
+}
+
+/// A command's arguments, and the inputs [`crate::read`] took for it.
+#[derive(Debug)]
+pub struct Args {
+    pub command: Command,
+    /// The command `--help` is about; none for `cpl --help`.
+    pub topic: Option<&'static str>,
+    pub json: bool,
+    /// `fmt --check`: report changes, write nothing.
+    pub check: bool,
+    /// `run --steps N`: the engine stops after N steps.
+    pub steps: Option<u64>,
+    /// The paths as given: files, folders (`fmt`), `-` for stdin (`fmt`).
+    pub paths: Vec<String>,
+    /// `run`'s INPUT file; stdin when absent.
+    pub input: Option<String>,
+    /// Each file [`crate::read`] took, in order, with why it could not be read.
+    pub files: Vec<(String, Result<(), String>)>,
+    /// `run`'s input, read to the end.
+    pub stdin: Vec<u8>,
+    /// `fmt`: each file's style from the `cp.toml` nearest it.
+    pub styles: BTreeMap<String, Style>,
+}
+
+impl Args {
+    fn new(command: Command) -> Args {
+        Args {
+            command,
+            topic: None,
+            json: false,
+            check: false,
+            steps: None,
+            paths: Vec::new(),
+            input: None,
+            files: Vec::new(),
+            stdin: Vec::new(),
+            styles: BTreeMap::new(),
+        }
+    }
+
+    pub fn parse(argv: &[String]) -> Result<Invocation, Usage> {
+        let Some((first, rest)) = argv.split_first() else {
+            return Err(usage("no command given", None));
+        };
+        let command = match first.as_str() {
+            "--help" | "-h" | "help" => return help(rest).map(Invocation::Report),
+            "--version" | "-V" => Command::Version,
+            "check" => Command::Check,
+            "run" => Command::Run,
+            "fmt" => Command::Fmt,
+            "lsp" => {
+                if rest.iter().any(|a| a == "--help" || a == "-h") {
+                    let mut args = Args::new(Command::Help);
+                    args.topic = Some("lsp");
+                    return Ok(Invocation::Report(args));
+                }
+                // Editors pass `--stdio`, the transport `cpl lsp` always uses.
+                return match rest.iter().find(|a| *a != "--stdio") {
+                    None => Ok(Invocation::Lsp),
+                    Some(a) => Err(no_option("lsp", a)),
+                };
+            }
+            other => return Err(usage(format!("unknown command `{other}`"), None)),
+        };
+        let name = match command {
+            Command::Check => "check",
+            Command::Run => "run",
+            Command::Fmt => "fmt",
+            _ => "--version",
+        };
+        let mut args = Args::new(command);
+        let mut it = rest.iter();
+        while let Some(a) = it.next() {
+            use Command::*;
+            match (command, a.as_str()) {
+                (Version, a) => return Err(usage(format!("`--version` takes no `{a}`"), None)),
+                (_, "--help" | "-h") => {
+                    args.command = Help;
+                    args.topic = Some(name);
+                    return Ok(Invocation::Report(args));
+                }
+                (_, "--json") => args.json = true,
+                (_, "--format") => match it.next().map(String::as_str) {
+                    Some("json") => args.json = true,
+                    Some(f) => {
+                        return Err(usage(format!("no format `{f}`; it is `json`"), Some(name)))
+                    }
+                    None => return Err(usage("`--format` needs `json`", Some(name))),
+                },
+                (Fmt, "--check") => args.check = true,
+                (Run, "--steps") => match it.next().map(|n| n.parse::<u64>()) {
+                    Some(Ok(n)) => args.steps = Some(n),
+                    _ => return Err(usage("`--steps` needs a whole number", Some(name))),
+                },
+                (Fmt, "-") => args.paths.push(a.clone()),
+                (_, o) if o.starts_with('-') => return Err(no_option(name, o)),
+                _ => args.paths.push(a.clone()),
+            }
+        }
+        match (command, args.paths.len()) {
+            (Command::Check | Command::Fmt, 0) => {
+                return Err(usage(format!("`{name}` needs a file"), Some(name)))
+            }
+            (Command::Run, 1) => {}
+            (Command::Run, 2) => args.input = args.paths.pop(),
+            (Command::Run, _) => {
+                return Err(usage(
+                    "`run` takes a file and an optional input file",
+                    Some(name),
+                ))
+            }
+            _ => {}
+        }
+        Ok(Invocation::Report(args))
+    }
+}
+
+/// `cpl --help [--json] [COMMAND]`.
+fn help(rest: &[String]) -> Result<Args, Usage> {
+    let mut args = Args::new(Command::Help);
+    for a in rest {
+        match a.as_str() {
+            "--json" => args.json = true,
+            name => match crate::help::info(name) {
+                Some(info) if args.topic.is_none() => args.topic = Some(info.name),
+                _ => return Err(usage(format!("no command `{name}` to explain"), None)),
+            },
+        }
+    }
+    Ok(args)
+}
+
+fn usage(message: impl Into<String>, command: Option<&'static str>) -> Usage {
+    Usage {
+        message: message.into(),
+        command,
+    }
+}
+
+fn no_option(name: &'static str, option: &str) -> Usage {
+    usage(
+        format!("`{name}` has no option `{option}`; `cpl {name} --help` lists them"),
+        Some(name),
+    )
+}

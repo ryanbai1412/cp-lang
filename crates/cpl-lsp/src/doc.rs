@@ -19,6 +19,7 @@ impl Encoding {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct Doc {
     pub(crate) file: FileId,
     pub(crate) version: i32,
