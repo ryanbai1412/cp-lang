@@ -19,7 +19,7 @@
 // an unbuilt code (cpl-diag's UNBUILT) and an unexpired tests/debt.toml row names
 // `site: release 2: stress decorators`; once it runs, the attribute must go.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableParallelism, tmpdir } from 'node:os';
@@ -107,14 +107,14 @@ walk(join(web, 'content'), (p) => {
 
 const tmp = join(tmpdir(), 'cp-gate');
 // `sh` without blocking, so snippets run on every core.
-const shAsync = (args, input = '') =>
+const shAsync = (args, input = '', ms = 20000) =>
   new Promise((resolve) => {
     const p = spawn(cpl, args);
     let stdout = '';
     let stderr = '';
     p.stdout.setEncoding('utf8').on('data', (d) => (stdout += d));
     p.stderr.setEncoding('utf8').on('data', (d) => (stderr += d));
-    const timer = setTimeout(() => p.kill(), 20000);
+    const timer = setTimeout(() => p.kill(), ms);
     p.on('error', (e) => {
       clearTimeout(timer);
       resolve({ status: null, stdout, stderr: stderr + String(e) });
@@ -139,19 +139,52 @@ const asCli = (r) => {
 };
 const pool = lspPool(availableParallelism());
 const usesLib = (source) => /^\s*use lib\b/m.test(source);
-async function checkRun(s, file, stdin) {
+// Each program's `cpl/run` on its own input, and `cpl check` on every program that
+// `cpl/run` refuses or that uses a local library, both made before the gate below.
+const ranFirst = new Map();
+const checked = new Map();
+const refused = (r) => r.check.status !== 0 && r.check.stderr.startsWith('error[');
+async function checkRun(s, k, file, stdin) {
   if (!usesLib(s.source)) {
-    const r = asCli(await pool.run(s.source, stdin, 20000));
+    const r = stdin === s.stdin && ranFirst.has(k) ? ranFirst.get(k) : asCli(await pool.run(s.source, stdin, 20000));
     // `cpl/run` refuses what fails to build; `cpl check` stops before the build, so the
     // few refused programs ask it whether they check.
-    if (r.check.status === 0 || !r.check.stderr.startsWith('error[')) return r;
-    const check = await shAsync(['check', file]);
+    if (!refused(r)) return r;
+    const check = checked.get(k) ?? (await shAsync(['check', file]));
     return { check, run: check.status === 0 ? r.run : check };
   }
-  const check = await shAsync(['check', file]);
+  const check = checked.get(k) ?? (await shAsync(['check', file]));
   return { check, run: check.status === 0 ? await shAsync(['run', file], stdin) : check };
 }
-
+// `cpl check` takes many files and loads std once per call, so the refused programs
+// are checked a batch per core instead of a process each.
+async function checkBatches(ks) {
+  const dir = join(tmp, 'batch');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'cp.toml'), `[libs]\nlib = "${join(repo, 'examples/local-lib')}"\n`);
+  const file = (k) => join(dir, `f${k}.cp`);
+  for (const k of ks) writeFileSync(file(k), snippets[k].source);
+  const n = Math.min(availableParallelism(), ks.length);
+  await Promise.all(
+    Array.from({ length: n }, async (_, b) => {
+      const batch = ks.filter((_, i) => i % n === b);
+      const r = await shAsync(['check', '--json', ...batch.map(file)], '', 120000);
+      let files = null;
+      try {
+        files = JSON.parse(r.stdout).files;
+      } catch {
+        console.error(`gate: \`cpl check --json\` on ${batch.length} files gave no report (${r.stderr.trim().split('\n')[0]}); checking them one by one`);
+        return;
+      }
+      for (const [i, f] of files.entries()) {
+        const errors = (f.diagnostics ?? []).filter((d) => d.severity === 'error').map((d) => `error[${d.code}]: ${d.message.split('\n')[0]}`);
+        if (f.error) errors.push(`error: ${f.error}`);
+        checked.set(batch[i], { status: f.ok ? 0 : 1, stdout: '', stderr: errors.length ? errors.join('\n') + '\n' : '' });
+      }
+    }),
+  );
+}
 const results = {};
 let failed = 0;
 // A practice problem is a folder (starter.cp, ref.cp, tests.json with a sample),
@@ -188,7 +221,7 @@ async function gate(k, dir) {
   const file = join(dir, 'main.cp');
   writeFileSync(file, s.source);
   const first = (r) => (r.stderr || r.stdout).split('\n').find((l) => l.startsWith('error')) ?? '';
-  const { check, run: ran0 } = await checkRun(s, file, s.stdin);
+  const { check, run: ran0 } = await checkRun(s, k, file, s.stdin);
   // A fence written ```cp rejects=E0602 shows a mistake: it must fail `cpl check` with that code.
   // rejects=R0202 shows a trap: it checks, and `cpl run` on its input stops with that code.
   if (s.rejects) {
@@ -214,7 +247,7 @@ async function gate(k, dir) {
     note = run.status === 0 ? `output ${JSON.stringify(run.stdout)} != expected` : first(run);
   }
   // A fence with input runs live on the page only if it also prints with no input.
-  const live = status === 'runs' && (s.stdin ? (await checkRun(s, file, '')).run : run);
+  const live = status === 'runs' && (s.stdin ? (await checkRun(s, k, file, '')).run : run);
   const ran = Boolean(live && live.status === 0 && live.stdout.trim());
   slots[k] = { status, declared: s.declared, ...(status === 'runs' ? { ran } : { note }) };
   if (s.unbuilt) {
@@ -227,8 +260,18 @@ async function gate(k, dir) {
   }
   if (rank[status] < rank[s.declared]) short.set(k, `gate: ${s.id} is ${status}, declared ${s.declared}: ${note}`);
 }
-let next = 0;
 const fencesFrom = Date.now();
+let next = 0;
+await Promise.all(
+  Array.from({ length: Math.min(availableParallelism(), snippets.length) }, async () => {
+    while (next < snippets.length) {
+      const k = next++;
+      if (!usesLib(snippets[k].source)) ranFirst.set(k, asCli(await pool.run(snippets[k].source, snippets[k].stdin, 20000)));
+    }
+  }),
+);
+await checkBatches(snippets.map((s, k) => k).filter((k) => usesLib(snippets[k].source) || refused(ranFirst.get(k))));
+next = 0;
 await Promise.all(
   Array.from({ length: Math.min(availableParallelism(), snippets.length) }, async (_, w) => {
     const dir = join(tmp, `w${w}`);
