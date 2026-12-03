@@ -1155,3 +1155,50 @@ fn a_variant_hovers_where_its_enum_declares_it() {
     assert_eq!(title("Off\n"), "Side.Off");
     assert_eq!(title("Side ="), "enum Side = Left | Right | Off");
 }
+
+#[test]
+fn a_bound_method_on_a_type_parameter_resolves() {
+    let src = "fn flip<D: Index>(i: D) -> D = D.nth(D.count - 1 - i.ord)\ndomain V = 0..5\nprint(flip(V(1)))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = src.find("ord)").unwrap() as u32;
+    assert!(api.name_at(at).unwrap().is_some());
+    let title = api.hover(at).unwrap().unwrap().title;
+    assert!(title.contains("ord"), "{title}");
+    let lit = api.highlights().unwrap();
+    assert!(lit.iter().any(|h| h.range.start == at), "{lit:?}");
+}
+
+#[test]
+fn a_struct_const_resolves_where_it_is_read() {
+    let src = "use std.grid.{Dir4}\nlet d = Dir4.up\nprint(d.delta)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = src.find("up\n").unwrap() as u32;
+    let title = api.hover(at).unwrap().unwrap().title;
+    assert!(title.contains("up"), "{title}");
+}
+
+#[test]
+fn a_struct_const_is_its_own_declaration() {
+    let src = "struct P(x: Int):\n    const zero: P = P(0)\nlet p = P.zero\nprint(p.x)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let read = src.find("zero\n").unwrap() as u32;
+    assert_eq!(
+        api.hover(read).unwrap().unwrap().title,
+        "const zero: P = P(0)"
+    );
+    let decl = src.find("zero:").unwrap() as u32;
+    let (_, key) = api.name_at(read).unwrap().unwrap();
+    let uses = api.uses(&key).unwrap();
+    let at: Vec<u32> = uses.iter().map(|u| u.range.start).collect();
+    assert!(at.contains(&decl) && at.contains(&read), "{at:?}");
+    assert!(!at.contains(&(src.find("P(x").unwrap() as u32)), "{at:?}");
+}

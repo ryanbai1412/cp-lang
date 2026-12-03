@@ -844,6 +844,8 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         self.reach(m);
+        let targs = Vec::new();
+        self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let fd = self.items.f(m);
         let held = fd.region.is_some() && !std::mem::take(&mut self.b.allow_region);
         if held
@@ -992,13 +994,9 @@ impl<'a> Infer<'a> {
             let d = self.struct_named(self.b.module, n)?;
             Some((n, self.shapes.by_arity(d, written.len())))
         });
-        // `Dir4.up`: a struct's const.
         if let (Some((_, d)), None) = (named, call) {
-            if let Some(&c) =
-                (self.syms.get(name.text)).and_then(|n| self.items.s(d).consts.get(&n))
-            {
-                self.no_targs(name, written_targs, span);
-                return self.const_read(c, span);
+            if let Some(e) = self.struct_const(d, name, written_targs, span) {
+                return e;
             }
         }
         // `MaxSub.zero`: a self-less `@get` fn of a trait the struct implements, read without

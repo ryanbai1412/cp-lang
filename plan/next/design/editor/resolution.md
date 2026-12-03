@@ -70,7 +70,7 @@ revision is a `DeclKey`, built from paths and names only:
 
 ```rust
 pub enum DeclKey {
-    Item(ItemPath),                                  // fn, const, type, trait (overloads: path + arity)
+    Item(ItemPath),                                  // fn, const, type, trait (overloads: path + arity); a struct's const or method is named in it, `Dir4.up`
     TopValue { item: ItemPath, name: String },       // each name of `let (a, b) = ..` its own key
     Local { item: ItemPath, name: String, binder: u32 }, // binder: offset of the binder in the item's text
     Param { fn_: ItemPath, name: String },

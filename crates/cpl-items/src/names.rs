@@ -64,6 +64,12 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
             },
         });
     }
+    for c in block.iter().flat_map(|m| m.consts()) {
+        push(&mut out, c.name(), |name| {
+            let path = format!("{}.{name}", id.name);
+            DeclKey::Item(ItemPath::new(&id.module, &path, None))
+        });
+    }
     for f in block.iter().flat_map(|m| m.fns()) {
         if let Some(t) = f.name() {
             func(

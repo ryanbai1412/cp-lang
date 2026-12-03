@@ -11,6 +11,7 @@ pub(super) struct Shows<'a> {
     structs: HashMap<ItemPath, ty::StructId>,
     /// The program's aliases and top-level domains.
     types: HashMap<ItemPath, ItemId>,
+    consts: HashMap<ItemPath, decls::ConstId>,
 }
 
 impl<'a> Shows<'a> {
@@ -39,6 +40,10 @@ impl<'a> Shows<'a> {
             Some(i.item.clone())
         });
         let types = aliases.chain(domains).map(|i| (item_path(&i), i)).collect();
+        let consts = (d.consts.ids())
+            .filter(|&c| Some(d.consts[c].module) == program)
+            .map(|c| (const_path(&d.consts[c]), c))
+            .collect();
         Shows {
             db,
             d,
@@ -46,6 +51,7 @@ impl<'a> Shows<'a> {
             fns,
             structs,
             types,
+            consts,
         }
     }
 
@@ -56,7 +62,10 @@ impl<'a> Shows<'a> {
             DeclKey::Item(p) => match (self.fns.get(p), self.structs.get(p)) {
                 (Some(f), _) => Some(self.fn_(*f, &[])),
                 (None, Some(s)) => self.struct_(*s),
-                (None, None) => self.named(self.types.get(p)?),
+                (None, None) => match self.consts.get(p) {
+                    Some(c) => self.const_(*c),
+                    None => self.named(self.types.get(p)?),
+                },
             },
             DeclKey::Param { fn_, name } => {
                 let f = *self.fns.get(fn_)?;
@@ -164,6 +173,17 @@ impl<'a> Shows<'a> {
     /// Item `item` by the line that declares it: a struct, an alias, a const or a top-level domain.
     pub(super) fn named(&self, item: &ItemId) -> Option<Arc<Shown>> {
         let at = self.name_at(item, &DeclKey::Item(item_path(item)))?;
+        let (title, docs) = self.written(&at);
+        Some(Arc::new(Shown {
+            title,
+            ty: None,
+            docs,
+        }))
+    }
+
+    pub(super) fn const_(&self, c: decls::ConstId) -> Option<Arc<Shown>> {
+        let lc = &self.d.consts[c];
+        let at = self.name_at(&lc.item, &DeclKey::Item(const_path(lc)))?;
         let (title, docs) = self.written(&at);
         Some(Arc::new(Shown {
             title,

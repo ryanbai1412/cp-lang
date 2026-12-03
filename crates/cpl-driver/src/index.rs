@@ -383,7 +383,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
-            R::Const(c) => Some(DeclKey::Item(item_path(&d.consts[*c].item))),
+            R::Const(c) => Some(DeclKey::Item(const_path(&d.consts[*c]))),
             R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
@@ -403,7 +403,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
-            R::Const(c) => self.shows.named(&self.d.consts[*c].item),
+            R::Const(c) => self.shows.const_(*c),
             R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
@@ -532,9 +532,7 @@ impl<'a> Keys<'a> {
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {
         let global = match v {
-            VarRef::Named(ty::Named::Const(c)) => {
-                return self.shows.named(&self.d.consts[decls::ConstId(*c)].item)
-            }
+            VarRef::Named(ty::Named::Const(c)) => return self.shows.const_(decls::ConstId(*c)),
             VarRef::Global(g) => Some(*g),
             VarRef::Named(ty::Named::Top(t)) => {
                 self.top.locals.iter().position(|l| l.binds == Some(*t))
@@ -585,8 +583,8 @@ impl<'a> Keys<'a> {
                 let g = self.top.locals.iter().position(|l| l.binds == Some(*t))?;
                 self.top.global(g)
             }
-            VarRef::Named(ty::Named::Const(c)) => Some(DeclKey::Item(item_path(
-                &self.d.consts[decls::ConstId(*c)].item,
+            VarRef::Named(ty::Named::Const(c)) => Some(DeclKey::Item(const_path(
+                &self.d.consts[decls::ConstId(*c)],
             ))),
         }
     }
@@ -635,6 +633,12 @@ fn core_name(c: decls::CoreType) -> &'static str {
 
 fn item_path(id: &ItemId) -> ItemPath {
     ItemPath::new(&id.module, &id.name, None)
+}
+
+/// Const `c`'s path: a struct's const is named in its struct, as `Dir4.up`, the way its methods
+/// are.
+fn const_path(c: &decls::LibConst) -> ItemPath {
+    ItemPath::new(&c.item.module, &c.name, None)
 }
 
 /// The names a bare name may name in module `program`'s view, as `Index::module` holds them.

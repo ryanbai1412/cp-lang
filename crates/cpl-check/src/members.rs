@@ -297,6 +297,21 @@ impl Infer<'_> {
     }
     /// `D.m` for a `@member(m)` struct `t`, named as a value: the domain of them; `D.m(x)`
     /// converts `x` to one (R04.2.5, R04.2.17).
+    /// `Dir4.up`: struct `d`'s const `name`, read.
+    pub(super) fn struct_const(
+        &mut self,
+        d: StructId,
+        name: Called<'_>,
+        written_targs: &[Ty],
+        span: Span,
+    ) -> Option<TExpr> {
+        let n = self.syms.get(name.text)?;
+        let c = *self.items.s(d).consts.get(&n)?;
+        self.no_targs(name, written_targs, span);
+        self.resolve_member(name, Resolution::Const(c));
+        Some(self.const_read(c, span))
+    }
+
     pub(super) fn member_value(
         &mut self,
         t: Ty,

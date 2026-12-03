@@ -1,5 +1,5 @@
 //! What each indexed name names: an item's kind, whether std declares it and where.
-use super::{fn_path, item_path, Binding, Indexed, OfferKind};
+use super::{const_path, fn_path, item_path, Binding, Indexed, OfferKind};
 use crate::front::items::ItemNames;
 use cpl_base::ids::{DeclKey, FileId, ItemId, ItemPath, Span};
 use cpl_db::db::{Db, DbError};
@@ -105,8 +105,7 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
         let Ty::Dom(i) = t else { return None };
         Some((item_path(&i.item), (OfferKind::Domain, i.item.clone())))
     });
-    let consts =
-        (d.consts.iter()).map(|c| (item_path(&c.item), (OfferKind::Const, c.item.clone())));
+    let consts = (d.consts.iter()).map(|c| (const_path(c), (OfferKind::Const, c.item.clone())));
     let mut kinds = HashMap::new();
     let all = fns
         .chain(aliases)
