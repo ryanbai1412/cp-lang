@@ -395,3 +395,13 @@ fn a_body_left_unwritten_is_said_once() {
     assert_eq!(ds.len(), 1, "{ds:?}");
     assert!(ds[0].contains("E0103"), "{ds:?}");
 }
+
+/// A line between two levels stays in the inner block, and the lines after it at its
+/// indent too: the loop's `k` is still in scope there, so the indent is the one error.
+#[test]
+fn a_line_between_two_levels_stays_in_its_block() {
+    let src = "fn f(n: Int) -> Int:\n    var s = 0\n    for k in 0..n:\n            s += k\n        s += k\n        s += 1\n    s\nprint(f(2))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert!(ds[0].contains("program:5:1: E0002"), "{ds:?}");
+}

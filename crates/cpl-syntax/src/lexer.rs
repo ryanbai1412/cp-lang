@@ -113,6 +113,16 @@ impl Indents {
         }
     }
 
+    /// The level of the block enclosing the innermost one.
+    fn parent(&self) -> u32 {
+        self.outer.last().copied().unwrap_or(0)
+    }
+
+    /// Reads the innermost block's lines at `width` from here on.
+    fn relevel(&mut self, width: u32) {
+        self.top = width;
+    }
+
     fn iter(&self) -> impl Iterator<Item = u32> + '_ {
         self.outer.iter().copied().chain([self.top])
     }
@@ -567,27 +577,25 @@ impl<'a> Lexer<'a> {
             self.indents.push(width);
             self.push_empty(TokenKind::Indent, self.pos);
         } else if width < top {
-            while self.indents.top() > width {
+            while self.indents.top() > width && self.indents.parent() >= width {
                 self.indents.pop();
                 self.push_empty(TokenKind::Dedent, self.pos);
             }
-            let enclosing = self.indents.top();
-            if enclosing != width {
-                // The line sits between two levels. Treat it as part of the
-                // enclosing block it is indented past.
+            let block = self.indents.top();
+            if block != width {
+                // The line sits between two levels: it is still indented past the inner
+                // block's header, so it stays in that block, and so do the lines after it
+                // at its indent (one over-indented first line must not split a block).
                 let levels: Vec<String> = self.indents.iter().map(|w| w.to_string()).collect();
                 let span = Span::new(start as u32, self.pos as u32);
-                let fix_to = " ".repeat(enclosing as usize);
+                let fix_to = " ".repeat(block as usize);
                 self.out.diagnostics.push(
                     cpl_diag::msgs::lexer::INDENT_MATCHES_NO_BLOCK
                         .error(span, &[&width, &levels.join(" or ")])
-                        .with_help(format!(
-                            "indent it {enclosing} spaces to continue the enclosing block"
-                        ))
-                        .with_fix(format!("indent {enclosing} spaces"), span, fix_to),
+                        .with_help(format!("indent it {block} spaces to continue its block"))
+                        .with_fix(format!("indent {block} spaces"), span, fix_to),
                 );
-                self.line_indent = enclosing;
-                self.stmt_indent = enclosing;
+                self.indents.relevel(width);
                 // Which block the line belongs to is a guess, so what it
                 // says about names in scope is not reported.
                 let line_end = self.src[self.pos..]

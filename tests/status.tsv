@@ -220,7 +220,7 @@ core-01/crlf-source.cp	check	next	pass
 core-01/crlf-source.cp	run	canonical	pass	
 core-01/crlf-source.cp	run	engine	pass	
 core-01/crlf-source.cp	run	interp	pass	
-core-01/dedent-off-level.cp	check	next	pass	E0002: this line is indented 2 spaces, which matches no enclosing block (0) = help: indent it 0 spaces to continue the enclosing block
+core-01/dedent-off-level.cp	check	next	pass	E0002: this line is indented 2 spaces, which matches no enclosing block (0 or 4) = help: indent it 4 spaces to continue its block
 core-01/destructure-swaps-array-places.cp	check	next	pass	
 core-01/destructure-swaps-array-places.cp	run	canonical	pass	
 core-01/destructure-swaps-array-places.cp	run	cpp	pass	
