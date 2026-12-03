@@ -45,6 +45,15 @@ pub struct Indexed {
     pub item_kind: Option<OfferKind>,
     /// It names a declaration of std's.
     pub std: bool,
+    /// For a variable, how it was bound; the same at every name of it.
+    pub binding: Option<Binding>,
+}
+
+/// How a variable was bound: `let` never assigns it again, `var` may. A `mut` lend is neither.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Binding {
+    Let,
+    Var,
 }
 
 /// A file's name index: each name token, and each scope names are seen in, a body's or a
@@ -193,6 +202,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             overloads: None,
             item_kind: None,
             std: false,
+            binding: None,
         }));
     }
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
@@ -290,6 +300,7 @@ fn type_uses(
             overloads: None,
             item_kind: None,
             std: false,
+            binding: None,
         });
     }
 }
@@ -341,6 +352,7 @@ fn body(
             overloads: keys.overloads(&r.to),
             item_kind: None,
             std: false,
+            binding: keys.binding(&r.to),
         });
     }
     Ok(())
@@ -528,7 +540,25 @@ impl<'a> Keys<'a> {
     }
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {
-        let (local, param) = match v {
+        let (local, param) = self.var_local(v)?;
+        Some(self.shows.local(local, param))
+    }
+
+    fn binding(&self, r: &Resolution) -> Option<Binding> {
+        let (Resolution::Binds(v) | Resolution::Var(v)) = r else {
+            return None;
+        };
+        let (local, _) = self.var_local(v)?;
+        match (local.fixed, local.mutable) {
+            (true, _) => Some(Binding::Let),
+            (false, true) => Some(Binding::Var),
+            (false, false) => None,
+        }
+    }
+
+    /// The checker's record of variable `v`, and whether it is a parameter.
+    fn var_local(&self, v: &VarRef) -> Option<(&'a Local, bool)> {
+        Some(match v {
             VarRef::Local(l) => {
                 let param = self.typed.params.contains(l) || self.typed.self_local == Some(*l);
                 (self.typed.locals.get(*l)?, param)
@@ -538,8 +568,7 @@ impl<'a> Keys<'a> {
                 (self.top.locals.iter().find(|l| l.binds == Some(*t))?, false)
             }
             VarRef::Named(ty::Named::Const(_)) => return None,
-        };
-        Some(self.shows.local(local, param))
+        })
     }
 
     /// A variable: a fn's parameter or local, a top-level value, or a local of a top-level

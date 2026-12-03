@@ -561,6 +561,7 @@ fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
     let mut data = Vec::with_capacity(highlights.len() * 5);
     let (mut line, mut start) = (0, 0);
     for h in highlights {
+        let m = h.mods;
         let (l, s) = at.line_col(h.range.start, enc);
         let (_, e) = at.line_col(h.range.end, enc);
         let kind = match h.kind {
@@ -573,7 +574,8 @@ fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
             TokenKind::EnumMember => 7,
             TokenKind::Domain => 13,
         };
-        let mods = u32::from(h.mods.declaration) | u32::from(h.mods.default_library) << 3;
+        let mods = [m.declaration, m.readonly, m.mutable, m.default_library];
+        let mods = (mods.iter().enumerate()).fold(0, |bits, (i, on)| bits | u32::from(*on) << i);
         let from = if l == line { start } else { 0 };
         data.extend([l - line, s - from, e.saturating_sub(s), kind, mods]);
         (line, start) = (l, s);

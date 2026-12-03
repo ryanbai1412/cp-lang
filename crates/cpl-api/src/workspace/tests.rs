@@ -744,3 +744,22 @@ fn highlights_say_what_each_name_names() {
         ]
     );
 }
+
+/// A `let` variable is `readonly` at every name of it and a `var` one `mutable`.
+#[test]
+fn highlights_say_how_a_variable_was_bound() {
+    let src = "var t = 0\nlet c = 1\nt = t + c\nprint(t)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let got: Vec<_> = (api.highlights().unwrap().into_iter())
+        .filter(|h| h.kind == crate::TokenKind::Variable)
+        .map(|h| {
+            let text = &src[h.range.start as usize..h.range.end as usize];
+            (text, h.mods.readonly, h.mods.mutable)
+        })
+        .collect();
+    let (t, c) = (("t", false, true), ("c", true, false));
+    assert_eq!(got, [t, c, t, t, c, t]);
+}

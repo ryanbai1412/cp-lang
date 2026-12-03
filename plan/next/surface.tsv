@@ -242,7 +242,7 @@ crates/cpl-driver/src/host.rs	use crate::check::TypeFit
 crates/cpl-driver/src/host.rs	use crate::cursor::{bare_name_at, type_at, value_may_start, TypeAt, TypeSlot}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
-crates/cpl-driver/src/host.rs	use crate::index::{Index, Indexed, Offer, OfferKind, Shown, Standing}
+crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
@@ -250,6 +250,7 @@ crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::signature::{call_at, call_signature, CallAt, ParamAt}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
+crates/cpl-driver/src/index.rs	enum Binding
 crates/cpl-driver/src/index.rs	enum OfferKind
 crates/cpl-driver/src/index.rs	enum Standing
 crates/cpl-driver/src/index.rs	struct Index

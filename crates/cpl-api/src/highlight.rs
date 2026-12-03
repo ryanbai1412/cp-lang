@@ -1,6 +1,6 @@
 //! What each name of a file is, for semantic tokens (editor/features/structure.md §1).
 use cpl_diag::Span;
-use cpl_driver::host::{self, DeclKey, OfferKind};
+use cpl_driver::host::{self, Binding, DeclKey, OfferKind};
 
 /// What a name names, as `lsp.md` §8's legend says it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -20,6 +20,10 @@ pub enum TokenKind {
 pub struct TokenMods {
     /// It is the declaration's own name.
     pub declaration: bool,
+    /// A variable `let` bound: never assigned again.
+    pub readonly: bool,
+    /// A variable `var` declared.
+    pub mutable: bool,
     /// What it names, std declares.
     pub default_library: bool,
 }
@@ -43,6 +47,8 @@ pub(crate) fn highlights(index: &host::Index) -> Vec<Highlight> {
         }
         let mods = TokenMods {
             declaration: n.declares,
+            readonly: n.binding == Some(Binding::Let),
+            mutable: n.binding == Some(Binding::Var),
             default_library: n.std,
         };
         out.push(Highlight {

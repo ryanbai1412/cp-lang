@@ -12,9 +12,9 @@ adapter.
 Built: `FileApi::highlights` (`crates/cpl-api/src/highlight.rs`) and LSP `semanticTokens/full`.
 A name's kind comes from its index entry: the key's own kind, or for an item what
 `Indexed::item_kind` says it is; `declaration` marks a name that declares, `defaultLibrary` one
-naming a std declaration. Open: `readonly`/`mutable` (the index does not yet say whether a
-binder is `let` or `var`); a queued token job is answered at its revision rather than dropped
-on the next edit as `lsp.md` §6 says.
+naming a std declaration; `readonly` a variable `let` bound and `mutable` one `var` declared,
+at every name of it (a `mut` lend is neither). Open: a queued token job is answered at its
+revision rather than dropped on the next edit as `lsp.md` §6 says.
 
 ## 2. Outline and folding
 

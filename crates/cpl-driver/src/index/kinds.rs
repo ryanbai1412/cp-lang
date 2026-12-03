@@ -1,13 +1,13 @@
 //! What each indexed name names: an item's kind and whether std declares it.
-use super::{fn_path, item_path, Indexed, OfferKind};
+use super::{fn_path, item_path, Binding, Indexed, OfferKind};
 use cpl_base::ids::{DeclKey, ItemPath, Span};
 use cpl_db::db::{Db, DbError};
 use cpl_items::decls::Decls;
 use cpl_ty::ty::Ty;
 use std::collections::HashMap;
 
-/// Each name's `written`, from the assignment targets `written`, and its `item_kind` and
-/// `std`, from what its key names.
+/// Each name's `written`, from the assignment targets `written`; its `item_kind` and `std`,
+/// from what its key names; and the `binding` any name of its variable has.
 pub(super) fn facts(
     db: &Db,
     d: &Decls,
@@ -24,6 +24,12 @@ pub(super) fn facts(
         }
         let module = &*home(key).module;
         n.std = std_modules.names.iter().any(|m| m == module);
+    }
+    let bound: HashMap<DeclKey, Binding> = (out.iter())
+        .filter_map(|n| Some((n.decl.clone()?, n.binding?)))
+        .collect();
+    for n in out.iter_mut() {
+        n.binding = n.decl.as_ref().and_then(|k| bound.get(k).copied());
     }
     Ok(())
 }
