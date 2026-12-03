@@ -2,7 +2,7 @@
 //! (editor/resolution.md). Tools read these facts; none of them looks a name up again.
 
 use super::*;
-use cpl_syntax::SyntaxToken;
+use cpl_syntax::{SyntaxToken, TokenKind};
 
 /// One name token and what the committed check resolved it to (editor/resolution.md §2).
 #[derive(Clone, Debug, PartialEq)]
@@ -227,6 +227,30 @@ impl Infer<'_> {
             self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
         }
         Self::error_node(span)
+    }
+
+    /// `f(args)`, refused as `e` before it checked its arguments: each written one that names
+    /// something still checks, so those names resolve (editor/recovery.md). One that recorded a
+    /// name since `from` was checked; one naming nothing records nothing, and checking it again
+    /// could only repeat its errors.
+    pub(super) fn check_refused_args(&mut self, c: &next::CallExpr, e: &TExpr, from: usize) {
+        if !matches!(e.kind, TK::Error) || !self.recording() {
+            return;
+        }
+        let written: Vec<next::Expr> = (c.args())
+            .map(|l| l.args().filter_map(|a| a.value()).collect())
+            .unwrap_or_default();
+        for x in written {
+            let at = self.at(&x);
+            let names = x.syntax().tokens().any(|t| t.kind() == TokenKind::Ident);
+            let since = self.b.recorded.resolved.get(from..).unwrap_or_default();
+            let seen = since
+                .iter()
+                .any(|r| at.start <= r.at.start && r.at.end <= at.end);
+            if names && !seen {
+                self.expr(&x, None);
+            }
+        }
     }
 
     /// The error node of a name looked up and not found, recorded with what its place accepts.

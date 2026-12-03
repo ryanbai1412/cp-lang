@@ -134,15 +134,15 @@ struct Floor {
 
 /// Members, asked right after the `.` that triggers completion.
 const MEMBER: Floor = Floor {
-    offered: 0.83,
+    offered: 0.85,
     top5: 0.16,
-    median: 13,
+    median: 11,
 };
 /// Bare names, asked at their first keystroke. With nothing typed a bare name is asked only on
 /// demand, from a list cut at `MAX_ITEMS`, so that is not measured.
 const BARE: Floor = Floor {
     offered: 0.95,
-    top5: 0.87,
+    top5: 0.88,
     median: 1,
 };
 

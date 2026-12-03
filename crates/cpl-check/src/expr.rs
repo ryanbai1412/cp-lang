@@ -566,7 +566,7 @@ impl<'a> Infer<'a> {
             next::Expr::Bin(b) => self.bin_expr(b, want, span),
             next::Expr::Compare(c) => self.compare(c, want, span),
             next::Expr::Range(r) => self.range(r, want, span),
-            next::Expr::Call(c) => self.call_value_of(c, want, span),
+            next::Expr::Call(c) => self.call(c, want, span),
             next::Expr::Index(i) => self.index_value(i, span),
             next::Expr::Field(f) => self.field_value(f, want, span),
             next::Expr::Try(t) => match t.inner() {
@@ -883,6 +883,12 @@ impl<'a> Infer<'a> {
     }
     /// `callee(args)`: a method, a conversion into a core type or domain, a variant, a fold of
     /// a generator, a declared fn, a fn chosen by the type it returns, or a fn value.
+    fn call(&mut self, c: &next::CallExpr, want: Option<&Ty>, span: Span) -> TExpr {
+        let from = self.b.recorded.resolved.len();
+        let e = self.call_value_of(c, want, span);
+        self.check_refused_args(c, &e, from);
+        e
+    }
     fn call_value_of(&mut self, c: &next::CallExpr, want: Option<&Ty>, span: Span) -> TExpr {
         let Some(callee) = c.callee() else {
             return Self::error_node(span);
