@@ -1201,7 +1201,10 @@ id = "api.def-uses-roundtrip"
 step = "p2.1"
 tier = "blocking"
 oracle = "for every resolved name in accepted files, declaration_at then uses contains the starting span"
-built = false
+# Over 96 corpus solutions spread by path; only the accepted ones count.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_every_name_of_an_accepted_file_answers"
 
 [[check]]
 id = "api.diag-same-as-check"
@@ -1236,6 +1239,7 @@ id = "api.highlight-total"
 step = "p2.1"
 tier = "blocking"
 oracle = "every identifier token of an accepted file has a highlight kind; tokens sorted and non-overlapping"
+# Measured and ratcheted by slow_every_name_of_an_accepted_file_answers; built at 100%.
 built = false
 
 [[check]]
@@ -1243,6 +1247,7 @@ id = "api.hover-every-token"
 step = "p2.1"
 tier = "blocking"
 oracle = "every identifier of an accepted file hovers to a non-empty answer"
+# Measured and ratcheted by slow_every_name_of_an_accepted_file_answers; built at 100%.
 built = false
 
 [[check]]
