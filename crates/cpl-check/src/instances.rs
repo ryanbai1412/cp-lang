@@ -234,16 +234,17 @@ impl Infer<'_> {
         top.sort_by_key(|(r, _)| (r.copy, r.n));
         top
     }
-    /// The top level's answer read by a later body: the ranges and the axes (`[0..n]`) its
-    /// `let`s wrote, which a global's type may name, each by the globals that hold its ends,
-    /// and the lambdas it made, which a global may hold.
+    /// The top level's answer read by a later body: the ranges and the domains its `let`s
+    /// wrote, axes (`[0..n]`) and a value's fresh ones (`t`'s `Pre`), which a global's type may
+    /// name, each by the globals that hold its ends, and the lambdas it made, which a global
+    /// may hold.
     pub(super) fn read_top(&mut self, top: &BodyAnswer) {
         self.ranges.extend(top.ranges.iter().cloned());
-        let axes: Vec<_> = (top.domains.iter())
-            .filter(|(k, d)| d.anonymous() && self.domains.get(k).is_none())
+        let doms: Vec<_> = (top.domains.iter())
+            .filter(|(k, _)| self.domains.get(k).is_none())
             .cloned()
             .collect();
-        for (k, _) in &axes {
+        for (k, _) in &doms {
             if !self
                 .dom_rows
                 .iter()
@@ -252,7 +253,7 @@ impl Infer<'_> {
                 self.dom_rows.extend(self.items.dom_rows(k));
             }
         }
-        self.domains.extend(axes);
+        self.domains.extend(doms);
         // A global may hold a lambda the top level made, which a body may call.
         for (id, l) in &top.lambdas {
             self.lambdas.entry(*id).or_insert_with(|| l.clone());

@@ -863,6 +863,7 @@ core-05/take-into-other-index-loop.cp	39	3	39
 core-05/take-leaves-the-empty-value.cp	66	6	66
 core-05/top-axis-fn-index.cp	70	2	70
 core-05/top-axis-fn-out-of-range.cp	66	2	66
+core-05/top-fresh-domain-fn.cp	182	10	182
 core-05/top-lambda-fn-call.cp	56	2	56
 core-05/top-level-destructured-let-is-visible-to-fns.cp	52	3	52
 core-05/top-level-if-let-in-a-loop-binds-afresh.cp	39	3	39
