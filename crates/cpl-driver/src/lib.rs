@@ -1116,6 +1116,11 @@ impl Compiled {
         self.run_on(self.input(input))
     }
 
+    /// The engine, which starts runs of the program as sessions (contract 7).
+    pub fn engine(&self) -> cpl_engine::Engine<'_> {
+        cpl_engine::Engine::new(&self.prog, &self.opt)
+    }
+
     /// Runs `input` on the engine, on the calling thread.
     pub fn run_on(&self, input: RunInput) -> Outcome {
         let log = input.log.clone();

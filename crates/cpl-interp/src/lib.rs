@@ -9,10 +9,15 @@ use cpl_ir::ops::{self, Fault};
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::{Calls, Room, RunInput, Written};
 pub use cpl_ir::run::{Outcome, Trap};
+use cpl_ir::session::{Backend, Ran};
 use cpl_ty::intr::*;
 use std::rc::Rc;
 
 pub mod model;
+mod session;
+mod value;
+
+pub use session::Interp;
 
 #[derive(Clone, Debug, Default)]
 pub enum V {
@@ -78,6 +83,7 @@ struct Machine<'a> {
     deep: usize,
     too_deep: bool,
     calls: Calls,
+    steps: session::Steps<'a>,
 }
 type R<T> = Result<T, Trap>;
 
@@ -85,29 +91,14 @@ type R<T> = Result<T, Trap>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TooDeep;
 
-pub fn run(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> Result<Outcome, TooDeep> {
-    let calls = Calls::new(input.log.take(), funcs);
-    let mut m = Machine {
-        p,
-        funcs,
-        globals: vec![V::Unit; p.globals.len()],
-        frames: Vec::new(),
-        out: Written::to(input.out),
-        input: input.io.input(),
-        rand: ops::RAND_SEED,
-        at: 0,
-        cur: 0,
-        room: Room::new(p, input.limits),
-        deep: input.limits.oracle_depth(),
-        too_deep: false,
-        calls,
-    };
-    let trap = m.call(p.main, Vec::new(), None).err().map(|t| Trap {
-        origin: m.at,
-        calls: m.calls(),
-        ..t
-    });
-    (!m.too_deep).then(|| m.out.end(trap)).ok_or(TooDeep)
+/// One run to its end: `Interp::new(p, funcs).start(input)`, run.
+pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Result<Outcome, TooDeep> {
+    let interp = Interp::new(p, funcs);
+    let mut run = interp.start(input);
+    match run.run() {
+        Ran::TooDeep => Err(TooDeep),
+        Ran::Ended | Ran::Paused | Ran::Cancelled => Ok(run.outcome()),
+    }
 }
 
 /// The IR broke a rule the layers before this one keep. Never the program's fault. The origin
@@ -134,9 +125,15 @@ impl<'a> Machine<'a> {
         args: Vec<V>,
         region: Option<Region<'a>>,
     ) -> R<(V, Vec<V>, Option<Flow>)> {
-        self.calls.enter(f, self.frames.len());
+        // A replayed step was logged when it first ran.
+        let logged = self.live();
+        if logged {
+            self.calls.enter(f, self.frames.len());
+        }
         let ran = self.called(f, args, region);
-        self.calls.leave(f);
+        if logged {
+            self.calls.leave(f);
+        }
         ran
     }
     fn called(
@@ -145,6 +142,7 @@ impl<'a> Machine<'a> {
         args: Vec<V>,
         region: Option<Region<'a>>,
     ) -> R<(V, Vec<V>, Option<Flow>)> {
+        self.tick()?;
         let func: &'a Func<CTy> = &self.funcs[f];
         let mut locals = vec![V::Unit; func.locals.len()];
         for ((l, _), a) in func.params.iter().zip(args) {
@@ -261,6 +259,11 @@ impl<'a> Machine<'a> {
         }
         Ok(())
     }
+    /// A loop's step, then its jump back to the top, which is a step.
+    fn step_back(&mut self, step: &'a [Stmt<CTy>], fp: usize) -> R<()> {
+        self.block(step, fp)?;
+        self.tick()
+    }
     fn block(&mut self, b: &'a [Stmt<CTy>], fp: usize) -> R<Flow> {
         for s in b {
             match s {
@@ -291,7 +294,7 @@ impl<'a> Machine<'a> {
                         f @ (Flow::Return(_) | Flow::Exit(_)) => return Ok(f),
                         Flow::Normal | Flow::Continue => {}
                     }
-                    self.block(step, fp)?;
+                    self.step_back(step, fp)?;
                 },
                 Stmt::Switch(c, arms) => {
                     let V::Int(i) = self.expr(c, fp)? else {

@@ -164,6 +164,11 @@ impl Program {
         self.0.run(input)
     }
 
+    /// The engine, which starts runs of the program as sessions (contract 7).
+    pub fn engine(&self) -> cpl_engine::Engine<'_> {
+        self.0.engine()
+    }
+
     /// Runs `input` on the engine, on the calling thread.
     pub fn run_on(&self, input: cpl_ir::run::RunInput) -> Outcome {
         self.0.run_on(input)

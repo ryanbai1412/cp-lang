@@ -247,17 +247,19 @@ crates/cpl-driver/src/view.rs	struct Unit
 crates/cpl-engine/src/lib.rs	enum Stop
 crates/cpl-engine/src/lib.rs	fn eval
 crates/cpl-engine/src/lib.rs	fn run
-crates/cpl-engine/src/lib.rs	fn run_held
+crates/cpl-engine/src/lib.rs	struct Engine
 crates/cpl-engine/src/lib.rs	use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap}
 crates/cpl-interp/src/lib.rs	enum V
 crates/cpl-interp/src/lib.rs	fn run
 crates/cpl-interp/src/lib.rs	mod model
 crates/cpl-interp/src/lib.rs	struct TooDeep
 crates/cpl-interp/src/lib.rs	use cpl_ir::run::{Outcome, Trap}
+crates/cpl-interp/src/lib.rs	use session::Interp
 crates/cpl-interp/src/model.rs	enum Trap
 crates/cpl-interp/src/model.rs	fn fault
 crates/cpl-interp/src/model.rs	fn read_int
 crates/cpl-interp/src/model.rs	fn scalar
+crates/cpl-interp/src/session.rs	struct Interp
 crates/cpl-ir/src/census.rs	fn of
 crates/cpl-ir/src/census.rs	struct Census
 crates/cpl-ir/src/ir.rs	enum Arg
@@ -303,6 +305,7 @@ crates/cpl-ir/src/lib.rs	mod ops
 crates/cpl-ir/src/lib.rs	mod order
 crates/cpl-ir/src/lib.rs	mod prog
 crates/cpl-ir/src/lib.rs	mod run
+crates/cpl-ir/src/lib.rs	mod session
 crates/cpl-ir/src/lib.rs	mod show
 crates/cpl-ir/src/lib.rs	mod verify
 crates/cpl-ir/src/lib.rs	mod whole
@@ -353,12 +356,14 @@ crates/cpl-ir/src/ops.rs	fn tokens
 crates/cpl-ir/src/ops.rs	fn u64_of_int
 crates/cpl-ir/src/ops.rs	fn unary
 crates/cpl-ir/src/ops.rs	fn words
-crates/cpl-ir/src/ops.rs	struct Input
 crates/cpl-ir/src/ops.rs	struct Machine
 crates/cpl-ir/src/ops.rs	struct Sig
 crates/cpl-ir/src/ops.rs	use cpl_ops::intrinsic::{entry_fits, entry_sig, DomainOp, Intrinsic, INTRINSICS}
 crates/cpl-ir/src/ops.rs	use cpl_ops::{
 crates/cpl-ir/src/ops.rs	use cpl_ty::intr::Scalar
+crates/cpl-ir/src/ops.rs	use input::{Input, InputMark}
+crates/cpl-ir/src/ops/input.rs	struct Input
+crates/cpl-ir/src/ops/input.rs	struct InputMark
 crates/cpl-ir/src/order.rs	use cpl_ty::order::{sort_in, Keys, Ordered}
 crates/cpl-ir/src/prog.rs	enum CTy
 crates/cpl-ir/src/prog.rs	enum Growth
@@ -398,6 +403,16 @@ crates/cpl-ir/src/run.rs	struct Storage
 crates/cpl-ir/src/run.rs	struct Trap
 crates/cpl-ir/src/run.rs	struct Value
 crates/cpl-ir/src/run.rs	struct Written
+crates/cpl-ir/src/run.rs	struct WrittenMark
+crates/cpl-ir/src/session.rs	enum Called
+crates/cpl-ir/src/session.rs	enum Ran
+crates/cpl-ir/src/session.rs	fn data
+crates/cpl-ir/src/session.rs	struct Cancel
+crates/cpl-ir/src/session.rs	struct Checkpoint
+crates/cpl-ir/src/session.rs	struct Foreign
+crates/cpl-ir/src/session.rs	struct Prepared
+crates/cpl-ir/src/session.rs	trait Backend
+crates/cpl-ir/src/session.rs	trait Session
 crates/cpl-ir/src/show.rs	fn cty
 crates/cpl-ir/src/show.rs	fn func
 crates/cpl-ir/src/show.rs	fn ty

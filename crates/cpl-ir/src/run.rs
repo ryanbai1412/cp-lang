@@ -10,6 +10,7 @@ use cpl_base::log::{Level, Log, Sink, Topic};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+#[derive(Clone, Debug)]
 pub struct Trap {
     pub fault: Fault,
     /// The innermost site of the user's file that was running: its `Program::origins` number,
@@ -219,17 +220,17 @@ impl Room {
     }
 }
 /// A value handed to a run from outside it, as `Entry::Call`'s arguments (contract 7): the words
-/// `Layouts` lays its type out in, and the storages they hold. A handle word indexes `storages`.
+/// `Layouts` lays its type out in, and the storages they hold. A handle word `h` names
+/// `storages[h - 1]`; 0 names none.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Value {
     pub words: Vec<u64>,
     pub storages: Vec<Storage>,
 }
-/// One storage a `Value` holds: `len` cells of layout `lay`, `Layouts::size[lay]` words each. A
+/// One storage a `Value` holds: `len` cells, each the words its element type lays out in. A
 /// cell's handle words index the `Value`'s `storages` too.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Storage {
-    pub lay: crate::layout::Lay,
     pub len: u64,
     pub cells: Vec<u64>,
 }
@@ -376,7 +377,36 @@ pub struct Written {
     sent: usize,
 }
 
+/// What a run has written at a session's checkpoint.
+#[derive(Clone)]
+pub struct WrittenMark {
+    text: String,
+    events: Vec<Fired>,
+    marks: Vec<usize>,
+}
+
 impl Written {
+    /// What it holds now, its sink aside.
+    pub fn saved(&self) -> WrittenMark {
+        WrittenMark {
+            text: self.text.clone(),
+            events: self.events.clone(),
+            marks: self.marks.clone(),
+        }
+    }
+    /// Holds what `m` saved. The sink keeps what it was handed and is handed what is written
+    /// past what it holds again.
+    pub fn back_to(&mut self, m: &WrittenMark) {
+        self.replay(m);
+        self.sent = self.sent.min(self.text.len());
+    }
+    /// Holds what `m` saved, to be written again as it was: the sink is handed only what goes
+    /// past what it was handed.
+    pub fn replay(&mut self, m: &WrittenMark) {
+        self.text.clone_from(&m.text);
+        self.events.clone_from(&m.events);
+        self.marks.clone_from(&m.marks);
+    }
     /// Output written to `sink` as the run flushes.
     pub fn to(sink: Option<Box<dyn std::io::Write + Send>>) -> Written {
         Written {
@@ -391,6 +421,9 @@ impl Written {
             return;
         };
         let end = self.marks.first().copied().unwrap_or(self.text.len());
+        if end <= self.sent {
+            return;
+        }
         let sent =
             (sink.write_all(&self.text.as_bytes()[self.sent..end])).and_then(|()| sink.flush());
         self.sent = end;

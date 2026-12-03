@@ -109,10 +109,10 @@
 "crates/cpl-cpp/src/lib.rs" = 1075
 "crates/cpl-driver/src/lib.rs" = 1225
 "crates/cpl-driver/src/tests.rs" = 1375
-"crates/cpl-engine/src/compile.rs" = 1675
-"crates/cpl-engine/src/exec.rs" = 1200
+"crates/cpl-engine/src/compile.rs" = 1650
+"crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
-"crates/cpl-ir/src/ops.rs" = 1050
+"crates/cpl-ir/src/ops.rs" = 950
 "crates/cpl-items/src/decls.rs" = 2000
 "crates/cpl-items/src/decls/collect.rs" = 1700
 "crates/cpl-items/src/decls/forms.rs" = 950
@@ -179,12 +179,12 @@
 "crates/cpl-db/src/db.rs::fetch" = 120
 "crates/cpl-driver/src/consts.rs::batch" = 90
 "crates/cpl-driver/src/lib.rs::front" = 110
-"crates/cpl-engine/src/compile.rs::compile" = 110
+"crates/cpl-engine/src/compile.rs::compile" = 100
 "crates/cpl-engine/src/compile.rs::expr" = 90
 "crates/cpl-engine/src/compile.rs::inline" = 140
 "crates/cpl-engine/src/compile.rs::intr" = 160
 "crates/cpl-engine/src/compile.rs::stmt" = 210
-"crates/cpl-engine/src/exec.rs::run_block" = 290
+"crates/cpl-engine/src/exec.rs::run_block" = 280
 "crates/cpl-engine/src/peep.rs::effect" = 100
 "crates/cpl-engine/src/peep.rs::tidy" = 90
 "crates/cpl-engine/src/peep.rs::unread" = 90
@@ -344,7 +344,7 @@
 "crates/cpl-ir/src/ir.rs" = 7
 "crates/cpl-ir/src/last.rs" = 2
 "crates/cpl-ir/src/layout.rs" = 2
-"crates/cpl-ir/src/ops.rs" = 22
+"crates/cpl-ir/src/ops.rs" = 21
 "crates/cpl-ir/src/order.rs" = 2
 "crates/cpl-ir/src/run.rs" = 1
 "crates/cpl-ir/src/verify.rs" = 4

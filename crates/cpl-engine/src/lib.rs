@@ -14,24 +14,47 @@ use cpl_ir::ir::Func;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::Calls;
 pub use cpl_ir::run::{Io, Limits, Outcome, RunInput, Trap};
+use cpl_ir::session::{Backend, Session};
 
-/// Runs canonical IR on `input`, under its limits.
-pub fn run(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> Outcome {
-    let code = compile::compile(p, funcs);
-    let calls = Calls::new(input.log.take(), funcs);
-    exec::run(&code, input, calls)
+/// A program compiled for the engine, once: it starts any number of runs (contract 7's
+/// `Backend`).
+pub struct Engine<'p> {
+    code: compile::Code,
+    funcs: &'p [Func<CTy>],
 }
 
-/// Runs canonical IR on `input`, then releases its globals if it ended: what it did, and how
-/// many storage objects are still held, which is 0 when the drops ownership placed (contract
-/// 07) release every value it made.
-pub fn run_held(p: &Program, funcs: &[Func<CTy>], mut input: RunInput) -> (Outcome, usize) {
-    let code = compile::compile(p, funcs);
-    let calls = Calls::new(input.log.take(), funcs);
-    exec::run_held(&code, input, calls)
+impl<'p> Engine<'p> {
+    pub fn new(p: &Program, funcs: &'p [Func<CTy>]) -> Engine<'p> {
+        Engine {
+            code: compile::compile(p, funcs),
+            funcs,
+        }
+    }
+    fn run_of(&self, mut input: RunInput) -> exec::Run<'_> {
+        let calls = Calls::new(input.log.take(), self.funcs);
+        exec::Run::new(&self.code, self.funcs, Some(input), calls)
+    }
+    /// A run to its end, then its globals and kept text constants released: what it did, and
+    /// how many storage objects are still held, which ownership makes 0.
+    pub fn run_held(&self, input: RunInput) -> (Outcome, usize) {
+        exec::run_held(self.run_of(input))
+    }
 }
 
-/// How running a program for a value stopped short of it.
+impl Backend for Engine<'_> {
+    fn start(&self, input: RunInput) -> Box<dyn Session + '_> {
+        Box::new(self.run_of(input))
+    }
+}
+
+/// One run to its end: `Engine::new(p, funcs).start(input)`, run.
+pub fn run(p: &Program, funcs: &[Func<CTy>], input: RunInput) -> Outcome {
+    let engine = Engine::new(p, funcs);
+    let mut run = engine.start(input);
+    run.run();
+    run.outcome()
+}
+
 pub enum Stop {
     Trap(Trap),
     /// It took more steps than it was given.

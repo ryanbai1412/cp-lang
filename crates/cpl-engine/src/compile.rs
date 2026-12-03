@@ -6,6 +6,7 @@ use cpl_ir::ir::*;
 use cpl_ir::ops;
 use cpl_ir::prog::{CTy, Program};
 use cpl_ir::run::{Limits, Stack};
+use cpl_ir::session::Prepared;
 use cpl_ty::intr::*;
 
 /// A word offset in the running frame.
@@ -330,29 +331,16 @@ pub(crate) struct Code {
     pub main: u32,
     /// The layout of a string literal's characters.
     pub char_lay: Lay,
+    /// Which compile this is, the checkpoints of whose runs it restores.
+    pub prepared: Prepared,
 }
 
 pub(crate) fn compile(p: &Program, funcs: &[Func<CTy>]) -> Code {
     let mut c = Code {
         chains: vec![Vec::new()],
-        marks: Vec::new(),
-        origins: Vec::new(),
-        global_at: Vec::new(),
-        global_lays: Vec::new(),
         saved: vec![Vec::new()],
-        blocks: Vec::new(),
-        funcs: Vec::new(),
-        places: Vec::new(),
-        calls: Vec::new(),
-        texts: Vec::new(),
-        msgs: Vec::new(),
-        events: Vec::new(),
-        tables: Vec::new(),
-        lays: Layouts::default(),
-        globals: 0,
-        stack: Stack::default(),
         main: p.main as u32,
-        char_lay: 0,
+        ..Code::default()
     };
     c.char_lay = c.lays.of(p, &CTy::Char);
     let mut global_at = Vec::with_capacity(p.globals.len());

@@ -3,13 +3,17 @@
 //! interpreter's rules step for step.
 use crate::compile::*;
 use crate::layout::Lay;
-use crate::Stop;
 use cpl_ir::ops::{self, Fault};
-use cpl_ir::run::{Calls, Io, Limits, RunInput, Stack};
+use cpl_ir::run::{Calls, Stack};
+use cpl_ir::session::Cancel;
 
-/// Host stack a call may still take before [`SEGMENT`] more is mapped for it.
+mod session;
+use cpl_ir::layout::Shape;
+pub(crate) use session::{eval, run_held, Run};
+
 use cpl_ir::run::{Outcome, Trap, Written};
 
+#[derive(Clone)]
 struct Obj {
     rc: u32,
     elem: Lay,
@@ -17,6 +21,7 @@ struct Obj {
     words: Vec<u64>,
 }
 
+#[derive(Clone)]
 enum Flow {
     Normal,
     Break,
@@ -35,6 +40,7 @@ struct RegionAt {
     /// The region's call, whose lent places the body has back while a lend runs.
     c: u32,
 }
+#[derive(Clone)]
 struct Frame {
     fp: usize,
     /// Its fn and the frame that called it: a trap's call stack.
@@ -48,6 +54,9 @@ struct Frame {
 /// What follows when an activation's block ends.
 #[derive(Clone, Copy)]
 enum Then {
+    /// The body of a fn the session called, `main` or `Session::call`'s: its frame ends and
+    /// nothing in the program resumes.
+    Host,
     /// A fn's body: its frame ends, and the call op that ran it resumes.
     Body,
     /// A region body a generator's `yield` or a lender's `lend` runs in its caller's frame;
@@ -116,102 +125,14 @@ struct M<'a> {
     /// Whether a run with no input tried to read.
     read: bool,
     calls: Calls,
+    cancel: Cancel,
 }
+/// How many steps apart a run looks for a cancel inside one block.
+const CANCEL_EVERY: u64 = 1 << 10;
 type R<T> = Result<T, Trap>;
 
 fn broken<T>(rule: &'static str) -> R<T> {
     Err(Fault::Internal(rule).into())
-}
-
-fn start(c: &Code, input: Option<RunInput>, steps: u64, calls: Calls) -> M<'_> {
-    let closed = input.is_none();
-    let (io, limits, out) = input.map_or((Io::Fixed(Vec::new()), Limits::default(), None), |i| {
-        (i.io, i.limits, i.out)
-    });
-    M {
-        c,
-        cur: 0,
-        trail: Vec::new(),
-        stack: vec![0; c.globals as usize],
-        heap: vec![Obj {
-            rc: 0,
-            elem: 0,
-            len: 0,
-            words: Vec::new(),
-        }],
-        free: Vec::new(),
-        frames: Vec::new(),
-        acts: Vec::new(),
-        out: Written::to(out),
-        input: io.input(),
-        rand: ops::RAND_SEED,
-        at: 0,
-        texts: vec![0; c.texts.len()],
-        scratch: Vec::new(),
-        steps,
-        room: (c.stack).with(limits),
-        memory: i64::try_from(limits.memory).unwrap_or(i64::MAX),
-        closed,
-        read: false,
-        calls,
-    }
-}
-
-pub(crate) fn run(c: &Code, input: RunInput, calls: Calls) -> Outcome {
-    let (m, trap) = ran(c, input, calls);
-    m.outcome(trap)
-}
-
-/// Runs the program, then releases its globals and its kept text constants if it ended: what
-/// it did, and how many storage objects are still held. Ownership releases every value it makes, so that is 0.
-pub(crate) fn run_held(c: &Code, input: RunInput, calls: Calls) -> (Outcome, usize) {
-    let (mut m, trap) = ran(c, input, calls);
-    if trap.is_none() {
-        for (&at, &lay) in c.global_at.iter().zip(&c.global_lays) {
-            m.release(lay, Loc::stack(at as usize));
-        }
-        let texts: Vec<u32> = m.texts.iter().copied().filter(|&h| h != 0).collect();
-        m.dec(texts);
-    }
-    let held = m.heap.len() - 1 - m.free.len();
-    (m.outcome(trap), held)
-}
-
-fn ran(c: &Code, input: RunInput, calls: Calls) -> (M<'_>, Option<Trap>) {
-    let mut m = start(c, Some(input), u64::MAX, calls);
-    if let Err(rule) = crate::verify::code(c) {
-        return (m, Some(Fault::Internal(rule).into()));
-    }
-    let fp = c.globals as usize;
-    let trap = m.run_fn(c.main, fp).err().map(|t| Trap {
-        origin: m.trail_origins().first().copied().unwrap_or(0),
-        calls: m.call_stack(),
-        ..t
-    });
-    (m, trap)
-}
-
-/// Runs the program with no input for at most `steps` steps: the words global `g` holds when
-/// it ends. A read of input stops it.
-pub(crate) fn eval(c: &Code, gs: &[usize], steps: u64) -> Result<Vec<Vec<u64>>, Stop> {
-    let mut m = start(c, None, steps, Calls::OFF);
-    crate::verify::code(c).map_err(|rule| Stop::Trap(Fault::Internal(rule).into()))?;
-    match m.run_fn(c.main, c.globals as usize) {
-        Ok(_) => Ok((gs.iter())
-            .map(|&g| {
-                let at = c.global_at[g] as usize;
-                let end = (c.global_at.get(g + 1)).map_or(c.globals as usize, |&e| e as usize);
-                m.stack[at..end].to_vec()
-            })
-            .collect()),
-        Err(_) if m.read => Err(Stop::Input),
-        Err(_) if m.steps == 0 => Err(Stop::Budget),
-        Err(t) => Err(Stop::Trap(Trap {
-            origin: m.trail_origins().first().copied().unwrap_or(0),
-            calls: m.call_stack(),
-            ..t
-        })),
-    }
 }
 
 impl M<'_> {
@@ -242,13 +163,16 @@ impl M<'_> {
     fn outcome(self, trap: Option<Trap>) -> Outcome {
         self.out.end(trap)
     }
-    /// One step of the budget.
-    fn step(&mut self) -> R<()> {
-        if self.steps == 0 {
-            return broken("the step budget ran out");
-        }
+    /// One step: whether the run stops after it, its steps run out or a cancel waiting.
+    fn tick(&mut self) -> bool {
         self.steps -= 1;
-        Ok(())
+        self.steps == 0 || (self.steps.is_multiple_of(CANCEL_EVERY) && self.cancel.waiting())
+    }
+    /// `pc` to op `t`, a step if it jumps back: whether the run stops there.
+    fn jump(&mut self, pc: &mut usize, t: u32) -> bool {
+        let back = (t as usize) < *pc;
+        *pc = t as usize;
+        back && self.tick()
     }
     fn alloc(&mut self, elem: Lay, len: usize, words: Vec<u64>) -> u32 {
         let o = Obj {
@@ -471,33 +395,11 @@ impl M<'_> {
         self.c.lays.size[lay as usize] as usize
     }
 
-    /// Runs fn `f` in a frame at `fp` whose parameters are already in place, and every call it
-    /// makes, to its end: one loop over `acts`, so a CP call costs the host stack nothing and
-    /// R0601 (`Stack::enter`) is what runs out.
-    fn run_fn(&mut self, f: u32, fp: usize) -> R<()> {
-        self.enter_fn(f, 0, fp, None)?;
-        while let Some(&Act { b, mut pc, fr, .. }) = self.acts.last() {
-            let i = self.acts.len() - 1;
-            let ran = self.run_block(b, fr, &mut pc);
-            self.acts[i].pc = pc;
-            let mut flow = match ran {
-                Ok(Some(flow)) => flow,
-                Ok(None) => continue,
-                Err(t) => return Err(self.unwind(t)),
-            };
-            loop {
-                match self.finish(flow) {
-                    Ok(Some(up)) => flow = up,
-                    Ok(None) => break,
-                    Err(t) => return Err(self.unwind(t)),
-                }
-            }
-        }
-        Ok(())
-    }
     /// Fn `f`'s frame at `fp`, its parameters already in place, and its body next to run.
     fn enter_fn(&mut self, f: u32, inlined: u64, fp: usize, region: Option<RegionAt>) -> R<()> {
-        self.step()?;
+        // The step is always one of the budget: the op entering it goes back to the loop over
+        // `acts`, which stops before the next if it was the last.
+        self.steps -= 1;
         self.calls.enter(f as usize, self.frames.len());
         let fc = &self.c.funcs[f as usize];
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
@@ -540,6 +442,10 @@ impl M<'_> {
         };
         self.at = done.outside;
         match done.then {
+            Then::Host => {
+                self.leave_fn(flow)?;
+                Ok(None)
+            }
             Then::Body => {
                 let (exit, top) = self.leave_fn(flow)?;
                 let Some(&Act { b, pc, fr, .. }) = self.acts.last() else {
@@ -884,25 +790,18 @@ impl M<'_> {
                     return Ok(None);
                 }
                 Op::Jump { t } => {
-                    if (t as usize) < *pc {
-                        self.step()?;
+                    if self.jump(pc, t) {
+                        return Ok(None);
                     }
-                    *pc = t as usize
                 }
                 Op::JumpUnless { c: x, t } => {
-                    if self.stack[r(x)] == 0 {
-                        if (t as usize) < *pc {
-                            self.step()?;
-                        }
-                        *pc = t as usize;
+                    if self.stack[r(x)] == 0 && self.jump(pc, t) {
+                        return Ok(None);
                     }
                 }
                 Op::JumpIf { c: x, t } => {
-                    if self.stack[r(x)] != 0 {
-                        if (t as usize) < *pc {
-                            self.step()?;
-                        }
-                        *pc = t as usize;
+                    if self.stack[r(x)] != 0 && self.jump(pc, t) {
+                        return Ok(None);
                     }
                 }
                 Op::Switch { c: x, table } => {
