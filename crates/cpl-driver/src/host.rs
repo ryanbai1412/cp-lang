@@ -19,7 +19,7 @@ use crate::front::items::{Libraries, Source};
 use crate::linked::Linked;
 use crate::{Front, Roots, Stage};
 use cpl_base::build::Build;
-use cpl_base::ids::FileId;
+use cpl_base::ids::{FileId, PROGRAM};
 use cpl_base::log::Sink;
 use cpl_base::tool::{Root, World};
 use cpl_db::db::{Db, DbError};
@@ -154,8 +154,9 @@ pub fn checked(
     said(crate::front(db, root, &build, None).as_ref())
 }
 
-/// The diagnostics of a checked front half by stage; a db error is one internal error, never
-/// an empty list that would show broken code as clean (editor/core.md 3, audit B2).
+/// The diagnostics of a checked front half by stage, every span in the program's file; a db
+/// error is one internal error, never an empty list that would show broken code as clean
+/// (editor/core.md 3, audit B2).
 pub(crate) fn said(front: Result<&Front, &DbError>) -> Vec<(Stage, Diagnostic)> {
     let internal;
     let diags: &[Diag] = match front {
@@ -165,7 +166,37 @@ pub(crate) fn said(front: Result<&Front, &DbError>) -> Vec<(Stage, Diagnostic)> 
             &internal
         }
     };
-    (diags.iter()).map(|d| (d.stage, d.diagnostic())).collect()
+    in_program(diags)
+}
+
+/// `diags` with every span in the program's file.
+pub(crate) fn in_program(diags: &[Diag]) -> Vec<(Stage, Diagnostic)> {
+    fn elsewhere(d: &Diag) -> Option<&crate::At> {
+        d.at.as_ref().filter(|a| a.file != PROGRAM)
+    }
+    let own = diags
+        .iter()
+        .any(|d| d.at.is_some() && elsewhere(d).is_none());
+    (diags.iter())
+        .filter_map(|d| match elsewhere(d) {
+            None => Some((d.stage, d.diagnostic())),
+            Some(_) if own => None,
+            Some(at) => Some((d.stage, placed_elsewhere(d, at))),
+        })
+        .collect()
+}
+
+/// A diagnostic placed in another module, said at the start of the program's file and naming
+/// where it is: one beside a diagnostic of the program's own follows from it (recovery.md R4),
+/// and is dropped instead.
+fn placed_elsewhere(d: &Diag, at: &crate::At) -> Diagnostic {
+    Diagnostic {
+        message: format!("in `{}` at {}:{}: {}", at.file, at.line, at.col, d.message),
+        span: cpl_diag::Span::new(0, 0),
+        labels: Vec::new(),
+        fixes: Vec::new(),
+        ..d.diagnostic()
+    }
 }
 
 /// A db error as the internal-error diagnostic a tool shows for it.

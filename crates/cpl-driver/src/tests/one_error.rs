@@ -292,3 +292,28 @@ fn an_assignment_with_no_place_checks_its_value_once() {
         "{ds:#?}"
     );
 }
+
+/// A file's diagnostics have spans in it: one placed in a library module follows from the
+/// program's own and is dropped, and said alone it names where it is from the file's start.
+#[test]
+fn a_diagnostic_in_a_library_module_keeps_out_of_the_files_spans() {
+    let placed = |file: &str, start: u32| Diag {
+        at: Some(At {
+            file: file.into(),
+            span: cpl_diag::Span::new(start, start + 1),
+            line: 3,
+            col: 4,
+        }),
+        ..Diag::internal(&cpl_db::db::DbError::Table { of: "test" })
+    };
+    let (mine, std) = (placed(PROGRAM, 5), placed("std.seq", 10949));
+    let both = crate::host::in_program(&[mine.clone(), std.clone()]);
+    assert_eq!(both.len(), 1);
+    assert_eq!(both[0].1.span, cpl_diag::Span::new(5, 6));
+    let alone = crate::host::in_program(&[std]);
+    assert_eq!(alone[0].1.span, cpl_diag::Span::new(0, 0));
+    assert!(
+        alone[0].1.message.starts_with("in `std.seq` at 3:4: "),
+        "{alone:?}"
+    );
+}
