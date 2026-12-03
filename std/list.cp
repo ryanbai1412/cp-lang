@@ -166,6 +166,14 @@ pub struct Array<D: Domain, T>:
         check_key(lo <= i.ord and i.ord < hi)
         raw_get(buf, i.ord)
 
+    /// `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6). \(O(1)\)
+    pub fn swap(mut self, i: D, j: D):
+        check_key(lo <= i.ord and i.ord < hi and lo <= j.ord and j.ord < hi)
+        if i.ord != j.ord:
+            let x = raw_take(mut buf, i.ord)
+            raw_set(mut buf, i.ord, raw_take(mut buf, j.ord))
+            raw_set(mut buf, j.ord, x)
+
     pub fn each(self) -> yields lends T:
         for i in lo..hi: yield raw_get(buf, i)
 

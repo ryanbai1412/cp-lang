@@ -1357,6 +1357,16 @@ pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
     let (a, b) = (self.keys.nth(i), self.keys.nth(j))
     if a != b: (self[a], self[b]) = (self[b], self[a])
 
+/// Every element of any `IndexedMut` set to `x`, in place: a `var` array or a view of one
+/// (R07.11.1).
+///
+/// cost: \(O(n)\)
+/// empty: `var a: List<Int> = []; a[0..0].fill(1); a == []`
+/// traps: never
+/// example: `var a = [1, 2, 3]; a[1..].fill(0); a == [1, 0, 0]`
+pub fn fill<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, x: T):
+    for k in self.keys: self[k] = x.clone()
+
 /// `self` cut or padded with `fill` to length `n`: `a.resized(size, Z(0))` instead of
 /// `[if i < a.len: a[i] else: Z(0) for i in 0..size]`. Works on any `Indexed` sequence. \(O(n)\).
 ///
