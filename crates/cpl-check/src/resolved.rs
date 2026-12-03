@@ -59,7 +59,13 @@ pub enum Wanted {
     /// A value, where a bare name names none.
     Value,
     /// A member of `recv`, after `recv.` with no name yet, and the members it offers there.
-    Member { recv: Ty, offered: Vec<Offered> },
+    /// `of_type` is the struct the receiver names as a type (`P.`, `Dir.`), whose variants,
+    /// consts and fns with no `self` are members there too.
+    Member {
+        recv: Ty,
+        of_type: Option<StructId>,
+        offered: Vec<Offered>,
+    },
 }
 
 /// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
@@ -219,9 +225,16 @@ impl Infer<'_> {
     /// records what it accepts, a member of the receiver's type (editor/resolution.md §6).
     pub(super) fn member_hole(&mut self, base: Option<next::Expr>, span: Span) -> TExpr {
         if let Some(base) = base {
-            let recv = self.expr(&base, None).ty;
+            let of_type = self.type_named(&base);
+            let value =
+                of_type.is_none() || self.probe(|c| !matches!(c.expr(&base, None).ty, Ty::Error));
+            let recv = match value {
+                true => self.expr(&base, None).ty,
+                false => Ty::Error,
+            };
             let wanted = Wanted::Member {
                 recv,
+                of_type,
                 offered: Vec::new(),
             };
             self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
@@ -268,11 +281,21 @@ impl Infer<'_> {
                 }
             }
             if let Resolution::Error {
-                wanted: Wanted::Member { recv, offered },
+                wanted:
+                    Wanted::Member {
+                        recv,
+                        of_type,
+                        offered,
+                    },
             } = &mut r.to
             {
                 *recv = self.zonk(recv);
                 *offered = self.members_of(recv);
+                if let Some(d) = *of_type {
+                    offered.extend(self.probe(|c| c.statics_of(d)));
+                    offered.sort_by(|a, b| a.name.cmp(&b.name));
+                    offered.dedup_by(|a, b| a.name == b.name);
+                }
             }
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());

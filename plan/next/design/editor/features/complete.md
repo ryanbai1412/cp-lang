@@ -9,6 +9,7 @@
 | Context (syntax at `at`) | Candidates |
 |---|---|
 | after `recv.` or `recv.pre` | members by the method-lookup rule (spec R08.1.4): inherent methods and fields, methods of traits in scope that the receiver's type implements, then extension fns whose `self` the receiver fits; a member shadowing an extension fn hides it |
+| after `T.` or `T<A>.`, `T` a type's name | `T`'s variants and consts, the fns with no `self` it or a trait it has an impl of declares (`P.origin()`, `Str.default()`), as a written `T.name` finds them; plus its value's members when `T` is also a value (an enum's or domain's range) |
 | identifier in an expression | locals in scope (innermost first), params, fns and items of the module, imported items, std prelude |
 | type position (`: T`, `<T>`, `-> T`) | types, traits (in bounds), type params in scope |
 | `use` path | modules, then items of the module |
@@ -100,8 +101,8 @@ array's `]`); an array's size is a value or a domain and offers as a value; it o
   expression (`Set<|`) parse as a comparison and offer values; a domain type parameter in an
   array size (`[D]`) is not offered.
 - The golden cursor cases (testing.md) for each place above.
-- Ranking has prefix match, then how a member is written (`Standing`): read like a field (a
-  field or getter), called by name, a library method any receiver meeting its bounds has
+- Ranking has prefix match, then how a member is written (`Standing`): a variant or const
+  a type's name offers (`Dir.Up`), read like a field (a field or getter), called by name, a library method any receiver meeting its bounds has
   (`self: S`, `S: Seq<T>`), then one an `@operator` or `@derive` trait gives most types
   (`eq`, `add`, `clone`); then field before method, then label. Context
   fit needs the hole's expected type; trait vs extension needs `Resolution::Method { via }`

@@ -65,6 +65,8 @@ pub struct Offer {
 /// How a member is written, in the order completion ranks members.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Standing {
+    /// A variant or const a type's name offers: `Dir.Up`, `P.ORIGIN`.
+    Named,
     /// Read like a field: a field, or a getter (`xs.len`).
     Read,
     /// Called by name: a method of the receiver's own type or of a trait it has.
@@ -331,10 +333,15 @@ impl<'a> Keys<'a> {
         };
         let offer = |o: &crate::check::Offered| Offer {
             name: o.name.clone(),
-            kind: if let Resolution::Field { .. } = o.to {
-                OfferKind::Field
-            } else {
-                OfferKind::Method
+            kind: match o.to {
+                Resolution::Field { .. } => OfferKind::Field,
+                Resolution::Variant { .. } => OfferKind::Variant,
+                Resolution::Const(_) => OfferKind::Const,
+                Resolution::Fn { .. } => OfferKind::Fn,
+                Resolution::Binds(_) | Resolution::Var(_) | Resolution::Method { .. } => {
+                    OfferKind::Method
+                }
+                Resolution::TypeValue { .. } | Resolution::Error { .. } => OfferKind::Method,
             },
             shown: self.shown(&o.to),
             own: false,
@@ -346,6 +353,9 @@ impl<'a> Keys<'a> {
     /// How the member `to` resolves to is written (`Standing`).
     fn standing(&self, to: &Resolution) -> Standing {
         use cpl_items::views::{Items, RoleRows};
+        if let Resolution::Variant { .. } | Resolution::Const(_) = to {
+            return Standing::Named;
+        }
         if let Resolution::Field { .. } = to {
             return Standing::Read;
         }

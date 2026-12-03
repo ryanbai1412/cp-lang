@@ -33,6 +33,65 @@ impl Infer<'_> {
             .collect()
     }
 
+    /// The struct `base` names as a type, `P` or `SegTree<K, T>`, where no value has that name:
+    /// what `member` reads `Type.name` of.
+    pub(super) fn type_named(&self, base: &next::Expr) -> Option<StructId> {
+        let (n, arity) = if let next::Expr::Generic(g) = base {
+            let n = g.base().as_ref().and_then(super::member::bare_name)?;
+            (n, super::member::written_types(g).len())
+        } else {
+            (super::member::bare_name(base)?, 0)
+        };
+        let d = (self.struct_named(self.b.module, &n)).filter(|_| self.lookup(&n).is_none())?;
+        Some(self.shapes.by_arity(d, arity))
+    }
+
+    /// What `T.` offers where `T` names struct `d`, beyond its value's members: its variants,
+    /// its consts, and the fns with no `self` it or a trait it has an impl of declares
+    /// (`P.origin()`, `Str.default()`), as `type_static` finds them. Leaves type variables, so
+    /// it runs in a probe.
+    pub(super) fn statics_of(&mut self, d: StructId) -> Vec<Offered> {
+        let syms = self.syms;
+        let offer = |n: &Sym, to| Offered {
+            name: syms.text(*n).to_string(),
+            to,
+        };
+        let sd = self.items.s(d);
+        let mut out: Vec<Offered> = (sd.variants.iter().enumerate())
+            .map(|(index, (n, _))| offer(n, Resolution::Variant { enum_: d, index }))
+            .collect();
+        out.extend(
+            sd.consts
+                .iter()
+                .map(|(n, c)| offer(n, Resolution::Const(*c))),
+        );
+        let mut fns: Vec<(Sym, FnId)> = sd.methods.iter().map(|(n, f)| (*n, *f)).collect();
+        let targs = (0..sd.generics.len()).map(|_| self.new_ty()).collect();
+        let t = Ty::Struct(d, targs, Vec::new());
+        for tr in self.items.impl_traits(&t) {
+            if self.impls().trait_args(&t, tr).is_some() {
+                fns.extend(self.items.t(tr).methods.iter().map(|(n, f)| (*n, *f)));
+            }
+        }
+        let at = self.b.module;
+        out.extend(fns.into_iter().filter_map(|(n, fn_)| {
+            let f = self.items.f(fn_);
+            let member = decls::Member::Method(fn_, Vec::new(), Vec::new());
+            let hidden =
+                decls::hidden_member(self.items, self.names, &member, &t, syms.text(n), at);
+            (f.self_mode == SelfMode::None && hidden.is_none()).then(|| {
+                offer(
+                    &n,
+                    Resolution::Fn {
+                        fn_,
+                        targs: Vec::new(),
+                    },
+                )
+            })
+        }));
+        out
+    }
+
     /// Every name that could be a member of `rt`: its fields and own methods, the fns of the
     /// traits it has impls of (or a parameter's bounds), the library methods, and the module's
     /// fns with a `self`. Most are not; `member_answer` keeps those that are.

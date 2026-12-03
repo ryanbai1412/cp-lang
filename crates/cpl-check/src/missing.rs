@@ -15,6 +15,7 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let wanted = Wanted::Member {
             recv: rt.clone(),
+            of_type: None,
             offered: Vec::new(),
         };
         self.resolve_member(name, Resolution::Error { wanted });

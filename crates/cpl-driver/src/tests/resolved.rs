@@ -189,7 +189,7 @@ fn a_member_hole_records_the_receivers_type() {
     let holes: Vec<_> = (typed.resolved.iter())
         .filter_map(|r| match &r.to {
             check::Resolution::Error {
-                wanted: check::Wanted::Member { recv, offered },
+                wanted: check::Wanted::Member { recv, offered, .. },
             } => Some((r.at, recv.clone(), offered.clone())),
             _ => None,
         })
