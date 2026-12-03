@@ -142,13 +142,20 @@ are split per line.
 
 ## 9. `cpl/run`
 
-Params `{ textDocument, stdin, limits? }`. Result `{ kind: "diagnostics", diagnostics }` when
-the program does not build, or `{ kind: "ran", stdout, stdoutLossy, stderr, status:
-"exit" | "trap" | "limit", exitCode, trap?: { code, message, location? }, limit?, steps }`.
-The build is `Snapshot::program` under a lease; a build cancelled by an edit replies
-`ContentModified`. Running is resumable (`features/run.md`): natively a thread steps it and
-checks the cancel flag; in the browser the page sends `didOpen` with the text and then
-`cpl/run` to the run worker's own `Server` (`web.md` §3). `cpl/cancelRun { id }` stops it.
+Params `{ textDocument, stdin, limits?: { steps?, outputBytes? } }`; a limit is clamped to
+`[0, Limits::default()]`, the server's maxima. Result `{ kind: "diagnostics", diagnostics }`
+when the program does not build, or `{ kind: "ran", stdout, stdoutLossy, truncated, stderr,
+status: "exit" | "trap" | "limit" | "cancelled", exitCode?, trap?: { code, message,
+location? }, limit?, steps }`: `stdoutLossy` when stdout was not UTF-8 (replaced with U+FFFD),
+`truncated` when stdout passed `outputBytes` (the rest is dropped and the run goes on).
+The build is `Snapshot::program` under a lease; an edit before the run is taken supersedes it
+(`ContentModified`, §5); once taken, an edit never affects it (core.md §3). Running is
+resumable (`features/run.md`): natively a thread steps it and checks the cancel flag; in the
+browser the page sends `didOpen` with the text and then `cpl/run` to the run worker's own
+`Server` (`web.md` §3). The notification `cpl/cancelRun { id }` names the run's request: a
+queued run answers `RequestCancelled`, a started one stops at its next slice and answers
+`status: "cancelled"`. Only a host that calls `Server::allow_runs` serves `cpl/run` (native
+and the run worker); the browser's language worker answers it `MethodNotFound`.
 
 ## 10. Not in the first release
 

@@ -2,7 +2,7 @@
 //! channel; the loop hands the server every waiting message, then takes its next step, and blocks
 //! only when the server has nothing it can start (lsp.md 5). Each task the server hands out runs
 //! on its own thread, up to one per core, so messages keep flowing while it runs: an edit cancels
-//! the work it supersedes, and `cpl/cancelRun` or an edit can stop a `cpl/run`.
+//! the work it supersedes, and `cpl/cancelRun { id }` stops a started `cpl/run` (an edit does not).
 use crate::Exit;
 use cpl_api::{Cancel, Workspace};
 use cpl_json::{obj, Value};
@@ -29,10 +29,10 @@ enum Event {
     End,
 }
 
-/// A task running on its own thread; a run's `uri` and `cancel` stop it.
+/// A task running on its own thread; a run's request id and `cancel` stop it.
 struct Busy {
     key: u64,
-    run: Option<(String, Cancel)>,
+    run: Option<(Value, Cancel)>,
 }
 
 /// Serves until `exit`: 0 after `shutdown`, else 1; input ending first finishes the work, then 1.
@@ -41,6 +41,7 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
     let frames = tx.clone();
     thread::spawn(move || read(input, frames));
     let mut server = Server::new(Workspace::disk());
+    server.allow_runs();
     let workers = thread::available_parallelism().map_or(2, |n| n.get().max(2));
     let mut busy: Vec<Busy> = Vec::new();
     // Whether the server's last step could start nothing, so only an event can unblock it.
@@ -103,8 +104,8 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
                 match step {
                     Some(Step::Task(task)) => {
                         let (key, cancel, tx) = (task.key(), Cancel::default(), tx.clone());
-                        let uri = task.work().map(|w| w.uri.clone());
-                        let run = uri.filter(|_| task.runs()).map(|u| (u, cancel.clone()));
+                        let id = task.work().and_then(|w| w.id.clone());
+                        let run = id.filter(|_| task.runs()).map(|id| (id, cancel.clone()));
                         busy.push(Busy { key, run });
                         thread::spawn(move || {
                             let event = match catch_unwind(AssertUnwindSafe(|| task.run(&cancel))) {
@@ -171,18 +172,18 @@ fn skip_for(msg: &Value) -> Option<Value> {
     ))
 }
 
-/// `cpl/cancelRun`, and any change to a document, stop that document's runs.
+/// `cpl/cancelRun { id }` stops the run request `id` asked for; nothing else stops a started
+/// run (core.md 3: an edit never affects one).
 fn stop_runs(msg: &Value, busy: &[Busy]) {
-    let method = msg.get("method").and_then(Value::as_str);
-    if !matches!(
-        method,
-        Some("cpl/cancelRun" | "textDocument/didChange" | "textDocument/didClose")
-    ) {
+    if msg.get("method").and_then(Value::as_str) != Some("cpl/cancelRun") {
         return;
     }
-    let uri = msg.at(&["params", "textDocument", "uri"]).as_str();
+    let id = msg.at(&["params", "id"]);
+    if id.is_null() {
+        return;
+    }
     for (of, cancel) in busy.iter().filter_map(|b| b.run.as_ref()) {
-        if uri == Some(of.as_str()) {
+        if of == id {
             cancel.cancel();
         }
     }

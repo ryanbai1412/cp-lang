@@ -1369,6 +1369,15 @@ run = "cargo xtask test --all"
 tests = "lsp_skips_an_oversized_frame_and_keeps_serving, lsp_answers_a_header_without_a_length"
 
 [[check]]
+id = "lsp.t-run"
+step = "p2.4"
+tier = "blocking"
+oracle = "cpl/run follows lsp.md 9: cancelRun keyed by id, an edit never stops a started run, limits clamped, refused unless allowed"
+built = true
+run = "cargo xtask test --all"
+tests = "lsp_cancel_run_stops_the_run_it_names, lsp_an_edit_does_not_stop_a_started_run, run_limits_are_clamped_to_the_server_maxima, a_server_not_allowed_to_run_refuses_cpl_run, an_edit_before_the_run_starts_makes_it_content_modified"
+
+[[check]]
 id = "lsp.wasm-agree"
 step = "p2.2a"
 tier = "blocking"

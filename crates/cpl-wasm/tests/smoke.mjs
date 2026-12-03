@@ -31,6 +31,9 @@ const [fixed] = published(drain());
 assert.deepEqual([fixed.version, fixed.diagnostics], [2, []]);
 const edit = performance.now() - t;
 
+const [refused] = lang.handle({ jsonrpc: '2.0', id: 7, method: 'cpl/run', params: { textDocument: { uri: doc.uri }, stdin: '' } });
+assert.equal(refused.error.code, -32601, 'the language server runs no programs');
+
 const ran = await runHere('let n: Int = read()\nprint(n * 2)\n', '21\n', {}, bytes);
 assert.deepEqual([ran.kind, ran.status, ran.stdout], ['ran', 'exit', '42\n']);
 const looped = await runHere('var i = 0\nwhile true:\n    i += 1\n', '', { steps: 100000 }, bytes);

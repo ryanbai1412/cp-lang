@@ -3,7 +3,8 @@
 //!
 //! 1. `cpl_input(len)` returns where to write `len` bytes: one LSP message as UTF-8 JSON.
 //! 2. `cpl_handle()` takes that message; `cpl_tick()` runs one unit of queued work;
-//!    `cpl_idle()` is 1 when no work is queued.
+//!    `cpl_idle()` is 1 when no work is queued. `cpl_allow_runs()` makes the instance serve
+//!    `cpl/run`, which it refuses otherwise.
 //! 3. After `cpl_handle` or `cpl_tick`, `cpl_output_ptr()` and `cpl_output_len()` say where
 //!    the outgoing messages are: one JSON array.
 //!
@@ -69,6 +70,12 @@ pub extern "C" fn cpl_tick() {
         BUSY.with(|b| *b.borrow_mut() = messages::next(&s.server));
         s.output = messages::tick(&mut s.server);
     });
+}
+
+/// Lets this instance serve `cpl/run`: only the run worker calls it (web.md 3).
+#[no_mangle]
+pub extern "C" fn cpl_allow_runs() {
+    with(|s| s.server.allow_runs());
 }
 
 #[no_mangle]

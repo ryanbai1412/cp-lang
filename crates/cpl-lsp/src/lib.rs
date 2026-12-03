@@ -114,6 +114,8 @@ pub struct Server {
     /// The tasks taken and not yet finished, by key.
     taken: BTreeMap<u64, Taken>,
     next_key: u64,
+    /// Whether `cpl/run` is served (`allow_runs`); a language worker never runs programs.
+    runs: bool,
     /// The last diagnostics published per URI, so an unchanged list is not sent again.
     published: BTreeMap<String, Value>,
     /// The document versions the compiler panicked on, whose jobs are answered without it
@@ -147,11 +149,18 @@ impl Server {
             edits: 0,
             taken: BTreeMap::new(),
             next_key: 0,
+            runs: false,
             published: BTreeMap::new(),
             skipped: BTreeSet::new(),
             std_root: None,
             exit: None,
         }
+    }
+
+    /// Serves `cpl/run` (lsp.md 9): the native host and the browser's run worker do; the
+    /// browser's language worker does not, so no run holds back its diagnostics.
+    pub fn allow_runs(&mut self) {
+        self.runs = true;
     }
 
     /// The process exit code once `exit` arrived: 0 after `shutdown`, else 1.
@@ -188,6 +197,10 @@ impl Server {
                 Ok(Value::Null)
             }
             (State::Running, "initialize") => Err((INVALID_REQUEST, "initialized already")),
+            (State::Running, "cpl/run") if !self.runs => Err((
+                METHOD_NOT_FOUND,
+                "this server runs no programs; the run worker does",
+            )),
             (State::Running, "cpl/run") => {
                 let uri = params.at(&["textDocument", "uri"]).as_str();
                 match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
@@ -308,7 +321,7 @@ impl Server {
         if self.state != State::Running {
             return Vec::new();
         }
-        if method == "$/cancelRequest" {
+        if method == "$/cancelRequest" || method == "cpl/cancelRun" {
             return params.get("id").map_or_else(Vec::new, |id| self.cancel(id));
         }
         let doc = params.get("textDocument");

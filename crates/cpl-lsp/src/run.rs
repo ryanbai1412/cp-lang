@@ -6,17 +6,20 @@ use cpl_api::{
 };
 use cpl_json::{obj, Value};
 
-/// The run a `cpl/run` asked for, from its params.
+/// The run a `cpl/run` asked for, from its params. A client may lower the limits, never raise
+/// them past the defaults, which are the server's maxima.
 pub(crate) fn input(params: &Value) -> RunInput {
     let stdin = params.get("stdin").and_then(Value::as_str).unwrap_or("");
     let limits = params.get("limits");
     let given = |k: &str| limits.and_then(|l| l.get(k)).and_then(Value::as_i64);
-    let default = Limits::default();
+    let most = Limits::default();
+    let clamp = |n: i64, most: u64| n.clamp(0, i64::try_from(most).unwrap_or(i64::MAX)) as u64;
     RunInput {
         stdin: stdin.as_bytes().to_vec(),
         limits: Limits {
-            steps: given("steps").map_or(default.steps, |n| n.max(0) as u64),
-            output: given("outputBytes").map_or(default.output, |n| n.max(0) as usize),
+            steps: given("steps").map_or(most.steps, |n| clamp(n, most.steps)),
+            output: given("outputBytes")
+                .map_or(most.output, |n| clamp(n, most.output as u64) as usize),
         },
     }
 }

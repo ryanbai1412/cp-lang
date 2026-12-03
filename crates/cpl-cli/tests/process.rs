@@ -337,3 +337,86 @@ fn lsp_answers_a_header_without_a_length() {
     assert!(reply.contains(r#""code":-32700"#), "{reply}");
     assert_eq!(child.wait().unwrap().code(), Some(1));
 }
+
+/// `lsp.t-run`: drives one `cpl lsp` through a started run. A hover queued behind the run is
+/// answered only once the run was taken, so what follows it reaches a running program.
+fn started_run(
+    source: &str,
+) -> (
+    std::process::Child,
+    std::process::ChildStdin,
+    std::io::BufReader<std::process::ChildStdout>,
+) {
+    let mut child = Command::new(CPL)
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let stdout = std::io::BufReader::new(child.stdout.take().unwrap());
+    let text = cpl_json::escape_string(source);
+    for m in [
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#.to_string(),
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#.to_string(),
+        format!(r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"untitled:r","languageId":"cpl","version":1,"text":{text}}}}}}}"#),
+        r#"{"jsonrpc":"2.0","id":5,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:r"},"stdin":""}}"#.to_string(),
+        r#"{"jsonrpc":"2.0","id":6,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:r"},"position":{"line":0,"character":4}}}"#.to_string(),
+    ] {
+        stdin.write_all(frame(&m).as_bytes()).unwrap();
+    }
+    stdin.flush().unwrap();
+    let mut stdout = stdout;
+    while !read_frame(&mut stdout).contains(r#""id":6"#) {}
+    (child, stdin, stdout)
+}
+
+/// The reply to the run (id 5), skipping everything else.
+fn run_reply(stdout: &mut impl std::io::BufRead) -> String {
+    loop {
+        let f = read_frame(stdout);
+        if f.contains(r#""id":5"#) {
+            return f;
+        }
+    }
+}
+
+fn finish(mut child: std::process::Child, mut stdin: std::process::ChildStdin) {
+    for m in [
+        r#"{"jsonrpc":"2.0","id":99,"method":"shutdown"}"#,
+        r#"{"jsonrpc":"2.0","method":"exit"}"#,
+    ] {
+        stdin.write_all(frame(m).as_bytes()).unwrap();
+    }
+    drop(stdin);
+    assert_eq!(child.wait().unwrap().code(), Some(0));
+}
+
+#[test]
+fn lsp_cancel_run_stops_the_run_it_names() {
+    let (child, mut stdin, mut stdout) = started_run("var i = 0\nwhile true:\n    i += 1\n");
+    let other = r#"{"jsonrpc":"2.0","method":"cpl/cancelRun","params":{"id":4}}"#;
+    let cancel = r#"{"jsonrpc":"2.0","method":"cpl/cancelRun","params":{"id":5}}"#;
+    stdin.write_all(frame(other).as_bytes()).unwrap();
+    stdin.write_all(frame(cancel).as_bytes()).unwrap();
+    stdin.flush().unwrap();
+    let reply = run_reply(&mut stdout);
+    assert!(reply.contains(r#""status":"cancelled""#), "{reply}");
+    finish(child, stdin);
+}
+
+#[test]
+fn lsp_an_edit_does_not_stop_a_started_run() {
+    let source = "var i = 0\nwhile i < 3000000:\n    i += 1\nprint(i)\n";
+    let (child, mut stdin, mut stdout) = started_run(source);
+    let edit = r#"{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:r","version":2},"contentChanges":[{"text":"print(0)\n"}]}}"#;
+    stdin.write_all(frame(edit).as_bytes()).unwrap();
+    stdin.flush().unwrap();
+    let reply = run_reply(&mut stdout);
+    assert!(reply.contains(r#""status":"exit""#), "{reply}");
+    assert!(
+        reply.contains(r#""stdout":"3000000\n""#),
+        "the text it started from: {reply}"
+    );
+    finish(child, stdin);
+}

@@ -150,6 +150,13 @@ fn exit_after_shutdown_is_zero_and_otherwise_one() {
     assert_eq!(s.exit_code(), Some(0));
 }
 
+/// A started server that runs programs, as the native host and the run worker are.
+fn runner() -> Server {
+    let mut s = started();
+    s.allow_runs();
+    s
+}
+
 fn run(s: &mut Server, stdin: &str, limits: &str) -> Value {
     let stdin = cpl_json::escape_string(stdin);
     let m = format!(
@@ -163,7 +170,7 @@ fn run(s: &mut Server, stdin: &str, limits: &str) -> Value {
 
 #[test]
 fn a_run_reads_stdin_and_prints() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "let n: Int = read()\nprint(n * 2)\n");
     let r = run(&mut s, "21\n", "");
     let r = r.at(&["result"]);
@@ -175,7 +182,7 @@ fn a_run_reads_stdin_and_prints() {
 
 #[test]
 fn a_program_that_does_not_build_answers_its_diagnostics() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "let x: Int = \"a\"\nprint(x)\n");
     let r = run(&mut s, "", "");
     let r = r.at(&["result"]);
@@ -188,7 +195,7 @@ fn a_program_that_does_not_build_answers_its_diagnostics() {
 
 #[test]
 fn a_trap_names_its_code_and_the_site_it_failed_at() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "let a = [1, 2]\nprint(a[5])\n");
     let r = run(&mut s, "", "");
     let r = r.at(&["result"]);
@@ -208,7 +215,7 @@ fn a_trap_names_its_code_and_the_site_it_failed_at() {
 
 #[test]
 fn an_endless_loop_ends_at_the_step_limit() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "var i = 0\nwhile true:\n    i += 1\n");
     let r = run(&mut s, "", r#","limits":{"steps":1000}"#);
     let r = r.at(&["result"]);
@@ -218,7 +225,7 @@ fn an_endless_loop_ends_at_the_step_limit() {
 
 #[test]
 fn output_past_the_limit_is_cut() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "for i in 0..1000:\n    print(i)\n");
     let r = run(&mut s, "", r#","limits":{"outputBytes":10}"#);
     let r = r.at(&["result"]);
@@ -229,7 +236,7 @@ fn output_past_the_limit_is_cut() {
 
 #[test]
 fn an_edit_before_the_run_starts_makes_it_content_modified() {
-    let mut s = started();
+    let mut s = runner();
     open(&mut s, "print(1)\n");
     drain(&mut s);
     let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}"#;
@@ -246,7 +253,7 @@ fn an_edit_before_the_run_starts_makes_it_content_modified() {
 
 #[test]
 fn a_run_of_a_document_not_open_is_refused() {
-    let mut s = started();
+    let mut s = runner();
     let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:z"}}}"#;
     let out = s.handle(&msg(m));
     assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32602));
@@ -254,7 +261,7 @@ fn a_run_of_a_document_not_open_is_refused() {
 
 #[test]
 fn a_skipped_version_publishes_one_internal_error_and_does_not_run() {
-    let mut s = started();
+    let mut s = runner();
     let skip = r#"{"jsonrpc":"2.0","method":"cpl/skip","params":{"textDocument":{"uri":"untitled:a","version":1}}}"#;
     assert!(s.handle(&msg(skip)).is_empty());
     open(&mut s, "let x: Int = 1\nprint(x)\n");
@@ -994,4 +1001,34 @@ fn a_non_increasing_version_is_applied_and_logged() {
     let p = published(&out);
     assert_eq!(p.len(), 1, "the edit applied: {out:?}");
     assert_eq!(p[0].at(&["version"]).as_i64(), Some(1));
+}
+
+#[test]
+fn a_server_not_allowed_to_run_refuses_cpl_run() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}"#;
+    let out = s.handle(&msg(m));
+    assert_eq!(
+        out[0].at(&["error", "code"]).as_i64(),
+        Some(-32601),
+        "{out:?}"
+    );
+    assert!(drain(&mut s)
+        .iter()
+        .all(|m| m.at(&["id"]).as_i64() != Some(9)));
+}
+
+#[test]
+fn run_limits_are_clamped_to_the_server_maxima() {
+    let most = cpl_api::Limits::default();
+    let asked = |limits: &str| {
+        crate::run::input(&msg(&format!(r#"{{"stdin":"","limits":{limits}}}"#))).limits
+    };
+    let huge = asked(r#"{"steps":9223372036854775807,"outputBytes":9223372036854775807}"#);
+    assert_eq!((huge.steps, huge.output), (most.steps, most.output));
+    let low = asked(r#"{"steps":-5,"outputBytes":10}"#);
+    assert_eq!((low.steps, low.output), (0, 10));
+    let none = asked("{}");
+    assert_eq!((none.steps, none.output), (most.steps, most.output));
 }

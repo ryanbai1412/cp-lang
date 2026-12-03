@@ -91,6 +91,11 @@ export class Language {
     );
   }
 
+  /** Makes this server serve `cpl/run`; only a run worker's does (web.md 3). */
+  allowRuns() {
+    this.#x.cpl_allow_runs();
+  }
+
   /** Whether no work is queued. */
   idle() {
     return this.#dead !== null || this.#x.cpl_idle() === 1;
@@ -166,6 +171,7 @@ export function run(source, stdin = "", limits = {}) {
 export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
   const lang = await load(wasm);
   const uri = "untitled:run.cp";
+  lang.allowRuns();
   lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
   lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
   lang.handle({

@@ -9,6 +9,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 const { load, CplError } = await import(pathToFileURL(join(workerData.dir, 'cpl.js')).href);
 const lang = await load(await WebAssembly.compile(readFileSync(join(workerData.dir, 'cpl.wasm'))));
+lang.allowRuns();
 lang.handle({ jsonrpc: '2.0', id: 0, method: 'initialize', params: {} });
 lang.handle({ jsonrpc: '2.0', method: 'initialized', params: {} });
 let id = 0;
