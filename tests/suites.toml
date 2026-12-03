@@ -106,3 +106,22 @@ reqs = []
 cmd = "scripts/build-wasm.sh && node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm"
 ci = "node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm"
 files = ["crates/cpl-wasm/tests/smoke.mjs"]
+
+[[suite]]
+id = "site.unit"
+component = "site"
+tier = "C"
+budget_s = 120
+reqs = []
+cmd = "pnpm --dir web test"
+files = ["web/lib/*.test.ts", "web/scripts/*.test.mjs", "web/worker/*.test.ts", "web/tests/run.test.mjs"]
+
+[[suite]]
+id = "site.browser"
+component = "site"
+tier = "C"
+budget_s = 600
+reqs = []
+cmd = "pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke"
+ci = "node web/tests/run.mjs smoke"
+files = ["web/tests/smoke.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]

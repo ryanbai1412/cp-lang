@@ -82,6 +82,54 @@ jobs:
           w=dist/wasm/cpl.wasm
           echo "cpl.wasm: $(stat -c %s $w) bytes, $(gzip -9c $w | wc -c) gzip" >> "$GITHUB_STEP_SUMMARY"
 
+  # The site and its playground (plan/next/design/editor/web.md 6): site.yml deploys
+  # the newest commit where both of these passed (scripts/site-deployable.sh).
+  site-build:
+    name: site build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          shared-key: ci-site
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: cargo build --release -p cpl-cli
+      - run: pnpm --dir web test
+      - run: pnpm --filter cp-lang-web build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: web/out
+          retention-days: 3
+
+  site-browser:
+    name: site browser tests
+    needs: site-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: web/out
+      - run: node web/tests/run.mjs smoke
+
   # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).
   test:
     runs-on: ubuntu-latest

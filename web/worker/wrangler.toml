@@ -4,6 +4,9 @@ compatibility_date = "2026-11-01"
 # Served on cp-lang.org through a Worker custom domain, provisioned with the
 # rest of the infrastructure; no routes here.
 workers_dev = false
+# Each uploaded version gets a workers.dev preview URL, where site.yml smoke-tests it
+# before promoting it (plan/next/design/editor/web.md 6).
+preview_urls = true
 
 [assets]
 directory = "../out"

@@ -112,8 +112,10 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
 
 `.github/workflows/site.yml`, recreated:
 
-1. Runs on a push to main after the CI workflow passes for that SHA (`workflow_run`), or by
-   hand with a SHA.
+1. Runs when a CI run on main ends (`workflow_run`), on a half-hourly schedule, or by hand
+   with a SHA. It deploys the newest main commit whose `site build` and `site browser tests`
+   CI jobs passed (`scripts/site-deployable.sh`), so a red conformance shard elsewhere does not
+   hold the site back, and a red site job always does (ci/R25).
 2. Builds `cpl-wasm` (`cargo build --profile wasm`), `wasm-opt -Oz` (pinned), and checks
    `wasm.size` against §2's budget; the JS shim is hand-written (`crates/cpl-wasm/js/`).
 3. Builds the site with content-hashed names for the JS shim and the wasm, long-lived cache
