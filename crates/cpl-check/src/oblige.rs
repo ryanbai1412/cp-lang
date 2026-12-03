@@ -121,6 +121,9 @@ impl Infer<'_> {
                 self.trace_bound("bound", &t, &r, got);
                 match found {
                     Some(true) => met.extend(key),
+                    Some(false) if self.widened_targ(&open, &r) => {
+                        self.b.obligations.push((open, r, span, why))
+                    }
                     Some(false) if self.mentions_error(&t) => self.poison(&r),
                     Some(false) => {
                         self.poison(&r);

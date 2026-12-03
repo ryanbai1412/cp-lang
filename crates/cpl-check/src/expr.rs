@@ -1517,15 +1517,17 @@ impl Infer<'_> {
             return mk(TK::Error, Ty::Error);
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
-        let r = self.expr(rhs, Some(&inner));
+        let payload = inner.clone();
+        let (r, inner) = self.fallback(rhs, inner);
         let opt = l.ty.clone();
         let (r, out) = match self.optional_of(&r.ty) {
             Some(_) => (self.coerce(r, &opt), opt.clone()),
             None => (self.coerce(r, &inner), inner.clone()),
         };
         self.b.scopes.push(HashMap::new());
-        let (bind, flag, val) = self.opened(l, inner);
+        let (bind, flag, val) = self.opened(l, payload);
         self.b.scopes.pop();
+        let val = self.coerce(val, &inner);
         let val = if out == opt { self.some(val, opt) } else { val };
         let pick = mk(
             TK::If(Box::new(flag), Box::new(val), Box::new(r)),

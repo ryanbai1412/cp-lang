@@ -112,4 +112,31 @@ impl Infer<'_> {
         self.err(span, Msg::verdict(cpl_diag::codes::DROPPED_QUESTION, text));
         true
     }
+    /// The right side of `l ?? rhs` over a payload of type `inner`, and the type the `??` gives.
+    /// A range payload is read as an `Int` (R03.1.7): a fallback that may lie outside the range
+    /// makes the `??` an `Int`, and one known inside keeps the range.
+    pub(super) fn fallback(&mut self, rhs: &next::Expr, inner: Ty) -> (TExpr, Ty) {
+        if !self.shallow(&inner).is_int_range() {
+            return (self.expr(rhs, Some(&inner)), inner);
+        }
+        let r = self.expr(rhs, Some(&Ty::Int));
+        let held = self.optional_of(&r.ty).is_some() || self.held_in(&r, &inner);
+        (r, if held { inner } else { Ty::Int })
+    }
+    /// Whether `r` lies in the range type `t`: it has that type, or its value is known inside
+    /// `t`'s ends.
+    fn held_in(&self, r: &TExpr, t: &Ty) -> bool {
+        let (t, rt) = (self.shallow(t), self.shallow(&r.ty));
+        if rt == t {
+            return true;
+        }
+        let Ty::Range(lo, hi) = t else { return false };
+        let known = unify::known_range(&self.b.let_ranges, &|v| self.var_ty(v), r);
+        let typed = if let Ty::Range(a, b) = rt {
+            Some((a, b))
+        } else {
+            None
+        };
+        known.or(typed).is_some_and(|(i, j)| lo <= i && j <= hi)
+    }
 }

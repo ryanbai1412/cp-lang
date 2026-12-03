@@ -1652,12 +1652,20 @@ core-03/byte-slot-is-range.cp	check	next	pass
 core-03/byte-slot-is-range.cp	run	canonical	pass	
 core-03/byte-slot-is-range.cp	run	engine	pass	
 core-03/byte-slot-is-range.cp	run	interp	pass	
+core-03/coalesce-fallback-outside-the-range-is-int.cp	check	next	pass	
+core-03/coalesce-fallback-outside-the-range-is-int.cp	run	canonical	pass	
+core-03/coalesce-fallback-outside-the-range-is-int.cp	run	cpp	pass	
+core-03/coalesce-fallback-outside-the-range-is-int.cp	run	engine	pass	
+core-03/coalesce-fallback-outside-the-range-is-int.cp	run	interp	pass	
 core-03/const-range-store.cp	check	next	pass	E0902: 10 is out of range for `0..=9`
 core-03/domain-width-roundtrip.cp	check	next	pass	
 core-03/domain-width-roundtrip.cp	run	canonical	pass	
 core-03/domain-width-roundtrip.cp	run	engine	pass	
 core-03/domain-width-roundtrip.cp	run	interp	pass	
-core-03/fenwick-range-elements-widen.cp	check	next	wrong-reject	check: program:6:7: E0606: `1..=1000000000` does not implement `Add`
+core-03/fenwick-range-elements-widen.cp	check	next	pass	
+core-03/fenwick-range-elements-widen.cp	run	canonical	pass	
+core-03/fenwick-range-elements-widen.cp	run	engine	pass	
+core-03/fenwick-range-elements-widen.cp	run	interp	pass	
 core-03/field-bound-from-input.cp	check	next	pass	E0316: `a: 0..=n`: a field's bounds are fixed before input is read, but `n` is only known when the program runs
 core-03/filled-from-constant-widens.cp	check	next	pass	
 core-03/filled-from-constant-widens.cp	run	canonical	pass	
@@ -1799,6 +1807,11 @@ core-03/overflow-traps.cp	run	canonical	pass
 core-03/overflow-traps.cp	run	cpp	pass	
 core-03/overflow-traps.cp	run	engine	pass	
 core-03/overflow-traps.cp	run	interp	pass	
+core-03/prefix-range-elements-widen.cp	check	next	pass	
+core-03/prefix-range-elements-widen.cp	run	canonical	pass	
+core-03/prefix-range-elements-widen.cp	run	cpp	pass	
+core-03/prefix-range-elements-widen.cp	run	engine	pass	
+core-03/prefix-range-elements-widen.cp	run	interp	pass	
 core-03/proofs-cross-no-calls.cp	check	next	pass	
 core-03/proofs-cross-no-calls.cp	run	canonical	pass	
 core-03/proofs-cross-no-calls.cp	run	cpp	pass	

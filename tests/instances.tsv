@@ -297,7 +297,9 @@ core-03/a-list-or-handle-of-itself-is-fine.cp	47	3	47
 core-03/a-type-param-that-is-int-converts-every-integer.cp	71	3	71
 core-03/abs-of-int.cp	29	2	29
 core-03/byte-slot-is-range.cp	40	2	40
+core-03/coalesce-fallback-outside-the-range-is-int.cp	84	3	84
 core-03/domain-width-roundtrip.cp	41	2	41
+core-03/fenwick-range-elements-widen.cp	88	2	88
 core-03/filled-from-constant-widens.cp	43	4	43
 core-03/floor-div-zero.cp	27	1	27
 core-03/fn-fields-over-two-domains-share-a-layout.cp	33	3	33
@@ -325,6 +327,7 @@ core-03/none-test-reads-niche.cp	29	2	29
 core-03/one-payload-enum.cp	32	3	32
 core-03/optional-array-no-spare.cp	37	2	37
 core-03/overflow-traps.cp	1	1	1
+core-03/prefix-range-elements-widen.cp	90	2	90
 core-03/proofs-cross-no-calls.cp	28	1	28
 core-03/range-field-niche.cp	31	2	31
 core-03/range-local-below-start-traps.cp	27	1	27
