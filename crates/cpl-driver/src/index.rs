@@ -131,7 +131,7 @@ pub enum OfferKind {
     /// A top-level `domain` line's name (R02.9).
     Domain,
     Trait,
-    /// `type Cell = (Int, Int)` (R02.8).
+    /// `type Cell = (Int, Int)` (R02.6.2).
     Alias,
     /// A core type, `Int` (contract 9's `Prim`).
     Prim,

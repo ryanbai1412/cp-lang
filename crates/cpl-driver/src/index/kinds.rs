@@ -126,19 +126,41 @@ fn home(key: &DeclKey) -> &ItemPath {
 }
 
 /// How alias `a` is offered: as a struct when it names one, which a call of it builds (`Z(0)`
-/// for `type Z = Mod<p>`, `Cell(1, 2)` for `type Cell = (Int, Int)`, R02.8); else as a type.
+/// for `type Z = Mod<p>`, `Cell(1, 2)` for `type Cell = (Int, Int)`, R02.6.2); else as a type.
 pub(super) fn alias(d: &Decls, a: &decls::AliasDecl) -> OfferKind {
+    match builds(d, a, d.aliases.len()) {
+        true => OfferKind::Struct,
+        false => OfferKind::Alias,
+    }
+}
+
+/// Whether alias `a` names a struct, through at most `depth` aliases it names in turn: one
+/// defined by itself is E0323 and names none.
+fn builds(d: &Decls, a: &decls::AliasDecl, depth: usize) -> bool {
     use cpl_syntax::ast::Type;
-    let builds = match &a.ty {
+    use decls::Named;
+    match &a.ty {
         Type::Tuple(t) => !t.is_grouping() && !t.elems().is_empty(),
         Type::Record(_) => true,
         Type::Path(p) => {
             let mut segs = p.segments();
             let named = match (segs.next(), segs.next()) {
-                (Some(n), None) => d.syms.get(n.text()).and_then(|n| a.names.get(&n)),
+                (Some(n), None) => d.syms.get(n.text()).and_then(|n| a.names.get(&n).copied()),
                 (None, _) | (Some(_), Some(_)) => None,
             };
-            matches!(named, Some(decls::Named::Struct(s)) if d.s(*s).variants.is_empty())
+            match named {
+                Some(Named::Struct(s)) => d.s(s).variants.is_empty(),
+                Some(Named::Alias(b)) => depth > 0 && builds(d, &d.aliases[b], depth - 1),
+                Some(
+                    Named::Fn(_)
+                    | Named::Trait(_)
+                    | Named::Refused(_)
+                    | Named::Const(_)
+                    | Named::Context(_)
+                    | Named::Module(_),
+                )
+                | None => false,
+            }
         }
         Type::Alphabet(_)
         | Type::Array(_)
@@ -149,9 +171,5 @@ pub(super) fn alias(d: &Decls, a: &decls::AliasDecl) -> OfferKind {
         | Type::Optional(_)
         | Type::Range(_)
         | Type::TypeOf(_) => false,
-    };
-    match builds {
-        true => OfferKind::Struct,
-        false => OfferKind::Alias,
     }
 }
