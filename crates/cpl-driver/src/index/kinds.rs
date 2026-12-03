@@ -3,7 +3,7 @@ use super::{fn_path, item_path, Binding, Indexed, OfferKind};
 use crate::front::items::ItemNames;
 use cpl_base::ids::{DeclKey, FileId, ItemId, ItemPath, Span};
 use cpl_db::db::{Db, DbError};
-use cpl_items::decls::Decls;
+use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_ty::ty::Ty;
 use std::collections::HashMap;
@@ -122,5 +122,36 @@ fn home(key: &DeclKey) -> &ItemPath {
         DeclKey::Param { fn_, .. } => fn_,
         DeclKey::Field { owner, .. } | DeclKey::Variant { owner, .. } => owner,
         DeclKey::CtxField { ctx, .. } => ctx,
+    }
+}
+
+/// How alias `a` is offered: as a struct when it names one, which a call of it builds (`Z(0)`
+/// for `type Z = Mod<p>`, `Cell(1, 2)` for `type Cell = (Int, Int)`, R02.8); else as a type.
+pub(super) fn alias(d: &Decls, a: &decls::AliasDecl) -> OfferKind {
+    use cpl_syntax::ast::Type;
+    let builds = match &a.ty {
+        Type::Tuple(t) => !t.is_grouping() && !t.elems().is_empty(),
+        Type::Record(_) => true,
+        Type::Path(p) => {
+            let mut segs = p.segments();
+            let named = match (segs.next(), segs.next()) {
+                (Some(n), None) => d.syms.get(n.text()).and_then(|n| a.names.get(&n)),
+                (None, _) | (Some(_), Some(_)) => None,
+            };
+            matches!(named, Some(decls::Named::Struct(s)) if d.s(*s).variants.is_empty())
+        }
+        Type::Alphabet(_)
+        | Type::Array(_)
+        | Type::DomainBinder(_)
+        | Type::Fn(_)
+        | Type::Infer(_)
+        | Type::Literal(_)
+        | Type::Optional(_)
+        | Type::Range(_)
+        | Type::TypeOf(_) => false,
+    };
+    match builds {
+        true => OfferKind::Struct,
+        false => OfferKind::Alias,
     }
 }

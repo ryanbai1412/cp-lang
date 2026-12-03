@@ -731,7 +731,7 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
                 (kind, keys.shows.struct_(s), in_program(&st.item))
             }
             decls::Named::Trait(t) => (OfferKind::Trait, None, d.traits[t].module == m),
-            decls::Named::Alias(a) => (OfferKind::Alias, None, d.aliases[a].program),
+            decls::Named::Alias(a) => (kinds::alias(d, &d.aliases[a]), None, d.aliases[a].program),
             decls::Named::Refused(_) | decls::Named::Context(_) | decls::Named::Module(_) => {
                 return None
             }
