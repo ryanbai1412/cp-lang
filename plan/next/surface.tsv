@@ -110,7 +110,7 @@ crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
-crates/cpl-check/src/lib.rs	use resolved::{MemberHole, Resolution, Resolved, Scoped, Wanted}
+crates/cpl-check/src/lib.rs	use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
 crates/cpl-check/src/members.rs	enum TypeFit
@@ -122,6 +122,7 @@ crates/cpl-check/src/requires.rs	fn ret_cycle
 crates/cpl-check/src/requires.rs	struct Inherited
 crates/cpl-check/src/requires.rs	struct Uses
 crates/cpl-check/src/resolved.rs	enum Resolution
+crates/cpl-check/src/resolved.rs	enum TypeRef
 crates/cpl-check/src/resolved.rs	enum Wanted
 crates/cpl-check/src/resolved.rs	struct MemberHole
 crates/cpl-check/src/resolved.rs	struct Resolved

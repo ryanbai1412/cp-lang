@@ -23,7 +23,7 @@ use key::copy_of;
 pub use key::{body_key, BodyKey};
 pub use members::{Offered, TypeFit};
 use resolved::CalleeName;
-pub use resolved::{MemberHole, Resolution, Resolved, Scoped, Wanted};
+pub use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted};
 use std::collections::HashMap;
 use std::collections::HashSet;
 

@@ -8,7 +8,7 @@ fn h(xs: List<Int>, q: Q) -> Int:
         ‸4
     let e = pick(xs, 1)‸5
     pick(‸6
-// expect 1: nothing
+// expect 1: struct P(x: Int) @ x: Int
 // expect 2: fn pick<T>(xs: List<T>, at: Int) -> T @ at: Int
 // expect 3: nothing
 // expect 4: fn pick<T>(xs: List<T>, at: Int) -> T @ at: Int

@@ -1014,6 +1014,7 @@ impl<'a> Infer<'a> {
                 self.lookup(n).is_none(),
             ) {
                 if let Some(i) = self.variant_named(e, name.text) {
+                    self.resolve_member(name, Resolution::Variant { enum_: e, index: i });
                     self.no_targs(name, written_targs, span);
                     let mut pre = Vec::new();
                     let given: Vec<Ty> = (written.iter())

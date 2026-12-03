@@ -60,11 +60,7 @@ pub fn call_at(text: &str, at: u32) -> Option<CallAt> {
     let arg = tokens
         .filter(|t| t.kind() == TokenKind::Comma && t.span().end <= at)
         .count();
-    let label = (args.args())
-        .find(|a| {
-            let s = a.syntax().span();
-            s.start <= at && at <= s.end
-        })
+    let label = (args.args().nth(arg))
         .and_then(|a| a.label())
         .map(|t| t.text().to_string());
     Some(CallAt {
@@ -93,12 +89,18 @@ fn callee_name(e: ast::Expr) -> Option<(cpl_syntax::SyntaxToken, bool)> {
 /// What a call shows of its callee from the callee's head written on one line, as hover shows it:
 /// a fn's (`fn f(a: Int) -> Int = a`) up to its body, and where each parameter is in that, `self`
 /// included, with whether it is `self`; a struct's (`struct P(x: Int)`) whole, its fields being
-/// its constructor's parameters. `None` for any other head.
+/// its constructor's parameters; a variant's (`E.V(x: Int)`) whole, its payload's fields being
+/// its parameters. `None` for any other head.
 pub fn call_signature(head: &str) -> Option<(String, Vec<(Span, bool)>)> {
     let file = cpl_syntax::parse(head);
     let Some(f) = file.root.descendants().find_map(ast::FnDecl::cast) else {
-        let s = file.root.descendants().find_map(ast::StructDecl::cast)?;
         let label = head.trim_end();
+        let Some(s) = file.root.descendants().find_map(ast::StructDecl::cast) else {
+            let call = file.root.descendants().find_map(ast::CallExpr::cast)?;
+            let args = call.args()?;
+            let fields = (args.args()).map(|a| (a.syntax().span(), false)).collect();
+            return Some((label.to_string(), fields));
+        };
         let fields = s.fields().into_iter().map(|f| (f.syntax().span(), false));
         let fields = fields
             .filter(|(s, _)| s.end as usize <= label.len())

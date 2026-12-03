@@ -1,7 +1,7 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Local, Resolution, TypeFit, TypedFn, Wanted};
+use crate::check::{Local, Resolution, TypeFit, TypeRef, TypedFn, Wanted};
 use crate::front::items::{ItemAt, ItemNames, ItemOf, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
@@ -15,6 +15,9 @@ use cpl_ty::ty::Ty;
 use cpl_ty::ty::{self, VarRef};
 use std::collections::HashMap;
 use std::sync::Arc;
+
+mod shows;
+use shows::Shows;
 
 /// A name token in its file and the declaration it names: `None` for a token that resolved to
 /// nothing, or to what has no key yet (a const).
@@ -324,6 +327,7 @@ impl<'a> Keys<'a> {
                     name: d.text(e.variants.get(*index)?.0).to_string(),
                 })
             }
+            R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
@@ -336,6 +340,7 @@ impl<'a> Keys<'a> {
             R::Fn { fn_, targs } | R::Method { fn_, targs } => Some(self.shows.fn_(*fn_, targs)),
             R::Field { struct_, index } => self.shows.field(*struct_, *index),
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
+            R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
@@ -358,7 +363,9 @@ impl<'a> Keys<'a> {
                 Resolution::Binds(_) | Resolution::Var(_) | Resolution::Method { .. } => {
                     OfferKind::Method
                 }
-                Resolution::TypeValue { .. } | Resolution::Error { .. } => OfferKind::Method,
+                Resolution::Type(_) | Resolution::TypeValue { .. } | Resolution::Error { .. } => {
+                    OfferKind::Method
+                }
             },
             shown: self.shown(&o.to),
             own: false,
@@ -436,177 +443,6 @@ impl<'a> Keys<'a> {
             name,
             binder: *self.binders.get(&l)?,
         })
-    }
-}
-
-/// What hover shows of declarations, read from where each is written.
-struct Shows<'a> {
-    db: &'a Db,
-    d: &'a Decls,
-    loaded: &'a Loaded,
-    fns: HashMap<ItemPath, ty::FnId>,
-    structs: HashMap<ItemPath, ty::StructId>,
-}
-
-impl<'a> Shows<'a> {
-    fn new(db: &'a Db, d: &'a Decls, loaded: &'a Loaded, program: Option<decls::ModId>) -> Self {
-        let fns = (d.fns.ids())
-            .filter(|&f| Some(d.f(f).module) == program)
-            .map(|f| (fn_path(d, f), f))
-            .collect();
-        let structs = (d.structs.ids())
-            .filter(|&s| Some(d.s(s).module) == program)
-            .map(|s| (item_path(&d.s(s).item), s))
-            .collect();
-        Shows {
-            db,
-            d,
-            loaded,
-            fns,
-            structs,
-        }
-    }
-
-    /// A declaration's own name.
-    fn of_key(&self, key: &DeclKey) -> Option<Arc<Shown>> {
-        let d = self.d;
-        match key {
-            DeclKey::Item(p) => match (self.fns.get(p), self.structs.get(p)) {
-                (Some(f), _) => Some(self.fn_(*f, &[])),
-                (None, Some(s)) => self.struct_(*s),
-                (None, None) => None,
-            },
-            DeclKey::Param { fn_, name } => {
-                let p = d
-                    .f(*self.fns.get(fn_)?)
-                    .params
-                    .iter()
-                    .find(|p| &p.name == name)?;
-                let ty = self.ty(&p.ty);
-                let title = format!("{name}: {}", ty.as_deref().unwrap_or("_"));
-                Some(Arc::new(Shown {
-                    title,
-                    ty,
-                    docs: None,
-                }))
-            }
-            DeclKey::Field { owner, name } => {
-                let s = *self.structs.get(owner)?;
-                let i = d.s(s).fields.iter().position(|(f, _)| d.text(*f) == name)?;
-                self.field(s, i)
-            }
-            DeclKey::Variant { owner, name } => {
-                let e = *self.structs.get(owner)?;
-                let i = d
-                    .s(e)
-                    .variants
-                    .iter()
-                    .position(|(v, _)| d.text(*v) == name)?;
-                self.variant(e, i)
-            }
-            DeclKey::TopValue { .. }
-            | DeclKey::Local { .. }
-            | DeclKey::CtxField { .. }
-            | DeclKey::Label { .. } => None,
-        }
-    }
-
-    /// Fn `f` as declared, with the type arguments a call solved.
-    fn fn_(&self, f: ty::FnId, targs: &[Ty]) -> Arc<Shown> {
-        let decl = self.d.f(f);
-        let (title, docs) = self.written(&decl.span);
-        let generics = decl.generics.iter().map(|g| self.d.text(*g));
-        let ty = (!targs.is_empty() && targs.len() == decl.generics.len()).then(|| {
-            let ts = generics
-                .zip(targs)
-                .map(|(g, t)| format!("{g} := {}", self.text(t)));
-            ts.collect::<Vec<_>>().join(", ")
-        });
-        Arc::new(Shown { title, ty, docs })
-    }
-
-    fn local(&self, local: &Local, param: bool) -> Arc<Shown> {
-        let ty = self.ty(&local.ty);
-        let title = match (param, local.mutable) {
-            (true, _) => format!("{}: {}", local.name, ty.as_deref().unwrap_or("_")),
-            (false, true) => format!("var {}", local.name),
-            (false, false) => format!("let {}", local.name),
-        };
-        Arc::new(Shown {
-            title,
-            ty,
-            docs: None,
-        })
-    }
-
-    fn struct_(&self, s: ty::StructId) -> Option<Arc<Shown>> {
-        let st = self.d.s(s);
-        let at = self.name_at(&st.item, &DeclKey::Item(item_path(&st.item)))?;
-        let (title, docs) = self.written(&at);
-        Some(Arc::new(Shown {
-            title,
-            ty: None,
-            docs,
-        }))
-    }
-
-    fn field(&self, s: ty::StructId, i: usize) -> Option<Arc<Shown>> {
-        let st = self.d.s(s);
-        let (sym, t) = st.fields.get(i)?;
-        let name = self.d.text(*sym).to_string();
-        let title = format!("{}.{name}: {}", st.name, self.text(t));
-        let key = DeclKey::Field {
-            owner: item_path(&st.item),
-            name,
-        };
-        Some(Arc::new(Shown {
-            title,
-            ty: None,
-            docs: self.docs_of(&st.item, &key),
-        }))
-    }
-
-    fn variant(&self, e: ty::StructId, i: usize) -> Option<Arc<Shown>> {
-        let en = self.d.s(e);
-        let name = self.d.text(en.variants.get(i)?.0).to_string();
-        let title = format!("{}.{name}", en.name);
-        let key = DeclKey::Variant {
-            owner: item_path(&en.item),
-            name,
-        };
-        Some(Arc::new(Shown {
-            title,
-            ty: None,
-            docs: self.docs_of(&en.item, &key),
-        }))
-    }
-
-    /// Where `item` writes the name declaring `key`.
-    fn name_at(&self, item: &ItemId, key: &DeclKey) -> Option<SourceId> {
-        let names = self.db.get::<ItemNames>(item).ok()?;
-        names.iter().find(|n| &n.decl == key).map(|n| item.at(n.at))
-    }
-
-    fn docs_of(&self, item: &ItemId, key: &DeclKey) -> Option<String> {
-        self.written(&self.name_at(item, key)?).1
-    }
-
-    /// The declaration's line at `at` and the doc comment above it.
-    fn written(&self, at: &SourceId) -> (String, Option<String>) {
-        let text = self.loaded.text_of(at);
-        let start = text.span(at).start as usize;
-        let docs = cpl_syntax::doc::doc_above(&text.text, start);
-        let head = crate::docs::head(&text.text, start);
-        (head, (!docs.is_empty()).then_some(docs))
-    }
-
-    /// `t` as the checker's one printer writes it; `None` for an error type.
-    fn ty(&self, t: &Ty) -> Option<String> {
-        (!matches!(t, Ty::Error)).then(|| self.text(t))
-    }
-
-    fn text(&self, t: &Ty) -> String {
-        cpl_ty::show::ty_text(t, &crate::show::ItemPaths(self.d))
     }
 }
 

@@ -80,6 +80,26 @@ impl CallArg {
 }
 
 impl Infer<'_> {
+    /// `T(x)` read as `x`'s conversion to `T`, where `T`'s `new` takes nothing.
+    fn convert_ctor(
+        &mut self,
+        d: StructId,
+        mut targs: Vec<Ty>,
+        arg: &CallArg,
+        at: Option<Span>,
+        span: Span,
+    ) -> TExpr {
+        if let Some(at) = at {
+            self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
+        }
+        let (n, m) = (self.items.s(d).generics.len(), self.items.s(d).n_sets);
+        while targs.len() < n {
+            targs.push(self.new_ty());
+        }
+        let sets = (0..m).map(|_| self.new_set()).collect();
+        let v = self.arg_expr(arg, None);
+        self.convert_value(Ty::Struct(d, targs, sets), v, span, Origin::Construct)
+    }
     /// The value an argument gives; one the parser found missing is already its error.
     pub(super) fn arg_expr(&mut self, a: &CallArg, want: Option<&Ty>) -> TExpr {
         match &a.value {
@@ -348,6 +368,9 @@ impl Infer<'_> {
             }),
             _ => None,
         };
+        if let (Some(at), Named::Struct(d), None) = (callee.at, named, ctor) {
+            self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
+        }
         let v = match (ctor, named) {
             // `List(s)`: a `new` that takes nothing builds nothing from `s`, so `T(x)` is `x`'s
             // conversion to `T`, by its impl of the `@role(convert)` trait (R07.8.1, R04.2.28).
@@ -355,16 +378,7 @@ impl Infer<'_> {
                 if self.items.f(new).params.is_empty()
                     && matches!(args, [a] if a.label.is_none()) =>
             {
-                let (n, m) = (self.items.s(d).generics.len(), self.items.s(d).n_sets);
-                let mut targs = given;
-                while targs.len() < n {
-                    targs.push(self.new_ty());
-                }
-                let sets = (0..m).map(|_| self.new_set()).collect();
-                {
-                    let v = self.arg_expr(&args[0], None);
-                    self.convert_value(Ty::Struct(d, targs, sets), v, span, Origin::Construct)
-                }
+                self.convert_ctor(d, given, &args[0], callee.at, span)
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
             (Some(first), _) => {
@@ -372,6 +386,10 @@ impl Infer<'_> {
                     return Self::error_node(span);
                 };
                 let f = self.fnref(new, given, Vec::new());
+                if let Some(at) = callee.at {
+                    let targs = f.targs.clone();
+                    self.resolve(at, Resolution::Fn { fn_: new, targs });
+                }
                 self.call_fn(f, None, args, span, want)
             }
             (None, Named::Fn(d)) => {

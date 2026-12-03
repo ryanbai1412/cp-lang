@@ -43,6 +43,8 @@ pub enum Resolution {
         enum_: StructId,
         index: usize,
     },
+    /// A type named where a value goes: a constructor or conversion `T(..)`.
+    Type(TypeRef),
     /// Value parameter `param` of the fn, `P` of `Mod<P>` read as a value.
     TypeValue {
         param: usize,
@@ -51,6 +53,13 @@ pub enum Resolution {
     Error {
         wanted: Wanted,
     },
+}
+
+/// The type a name names.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TypeRef {
+    /// A struct or an enum.
+    Struct(StructId),
 }
 
 /// What an unresolved name's place accepts.

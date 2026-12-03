@@ -978,7 +978,10 @@ impl<'a> Infer<'a> {
             }
             (_, Some(n)) if self.bare_variant(n, want).is_some() => {
                 match self.bare_variant(n, want) {
-                    Some((e, i)) => self.variant(e, i, Vec::new(), &args, span),
+                    Some((e, i)) => {
+                        self.resolve(at, Resolution::Variant { enum_: e, index: i });
+                        self.variant(e, i, Vec::new(), &args, span)
+                    }
                     None => self.call_named(CalleeName::written(n, at), &[], &args, span, want),
                 }
             }

@@ -1,6 +1,6 @@
 # Feature: signature help
 
-> Status: built (2026-12-03): `FileApi::signature_at`, `textDocument/signatureHelp`, golden cases `tests/editor/signature/`. Open: a struct constructor `P(..)` and a variant `V(..)` show nothing, as the checker records no resolution for a constructor callee; the corpus replay of §3 is not built. Part of `../README.md`.
+> Status: built (2026-12-03): `FileApi::signature_at`, `textDocument/signatureHelp`, golden cases `tests/editor/signature/`. A constructor `P(..)` resolves to `Resolution::Type`, or to its `new` when `P` has one; a variant `V(..)` shows its payload's fields. Open: the corpus replay of §3 is not built. Part of `../README.md`.
 
 ## 1. Semantics
 
