@@ -7745,6 +7745,10 @@ core-11/a-filler-name-gives-no-role.cp	run	canonical	pass
 core-11/a-filler-name-gives-no-role.cp	run	cpp	pass	
 core-11/a-filler-name-gives-no-role.cp	run	engine	pass	
 core-11/a-filler-name-gives-no-role.cp	run	interp	pass	
+core-11/a-program-domain-does-not-reach-into-std.cp	check	next	pass	
+core-11/a-program-domain-does-not-reach-into-std.cp	run	canonical	pass	
+core-11/a-program-domain-does-not-reach-into-std.cp	run	engine	pass	
+core-11/a-program-domain-does-not-reach-into-std.cp	run	interp	pass	
 core-11/a-program-optional-is-not-the-option.cp	check	next	pass	E0302: expected `Optional`, found `?Int`
 core-11/a-program-write-is-not-the-write-role.cp	check	next	pass	
 core-11/a-program-write-is-not-the-write-role.cp	run	canonical	pass	

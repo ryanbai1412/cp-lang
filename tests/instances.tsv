@@ -1487,6 +1487,7 @@ core-10/tuple-reads-in-order.cp	47	1	47
 core-10/with-io-covers-multitest.cp	51	1	51
 core-10/yes-answers.cp	36	1	36
 core-11/a-filler-name-gives-no-role.cp	31	3	31
+core-11/a-program-domain-does-not-reach-into-std.cp	135	3	135
 core-11/a-program-write-is-not-the-write-role.cp	30	2	30
 core-11/binary-min-beside-imported-seq-min.cp	49	4	49
 core-11/bit-builtins.cp	39	5	39
