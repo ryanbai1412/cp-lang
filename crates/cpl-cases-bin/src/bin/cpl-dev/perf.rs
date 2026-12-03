@@ -523,7 +523,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(2));
         ev(&s, "inner", "b", false);
         s.scope(true);
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        std::thread::sleep(std::time::Duration::from_millis(50));
         s.scope(false);
         ev(&s, "inner", "b", true);
         s.scope(false);
@@ -532,7 +532,7 @@ mod tests {
         let get = |q: &str| rows.iter().find(|r| r.0 .0 == q).unwrap().1;
         let (o, i) = (get("outer"), get("inner"));
         assert_eq!((o.computes, i.computes, i.hits), (1, 1, 1));
-        assert!(i.self_us >= 5_000 && i.total_us == i.self_us);
+        assert!(i.self_us >= 50_000 && i.total_us == i.self_us);
         assert_eq!(o.total_us - o.self_us, i.total_us);
         assert!(o.self_us >= 2_000);
         assert_eq!(rows[0].0 .0, "inner", "most own time first");
