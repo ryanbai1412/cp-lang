@@ -537,12 +537,6 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> TExpr {
-        // An end that is the error says nothing of what the range holds: the range is the error.
-        if self.is_error(&first.ty) {
-            self.expr(hi, None);
-            step.map(|s| self.expr(s, None));
-            return Self::error_node(span);
-        }
         let diagnosed = self.errors.len();
         let (args, d) = match self.ord_ends(&first.ty, step) {
             Some(ord) => self.domain_range(first, hi, inclusive, want, ord, span),

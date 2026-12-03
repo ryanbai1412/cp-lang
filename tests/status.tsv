@@ -10437,8 +10437,6 @@ next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: un
 next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: expected 1 arguments, found 2
 next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
-next/n_cascade_12_member_of_an_element_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
-next/n_cascade_13_range_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	cpp	pass	
