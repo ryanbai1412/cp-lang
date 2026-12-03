@@ -62,6 +62,16 @@ impl Query for StdParsed {
 #[derive(Clone, PartialEq, Eq)]
 pub struct StdModule(Arc<Parsed>);
 
+impl StdModule {
+    pub(crate) fn text(&self) -> &Text {
+        &self.0.text
+    }
+
+    pub(crate) fn items(&self) -> &Items {
+        &self.0.items
+    }
+}
+
 /// Std's modules by name, the core first: each one's text is the `Source` of its `std_file`.
 pub struct StdModules;
 impl Input for StdModules {

@@ -5,6 +5,12 @@ mod line_index;
 mod run;
 mod workspace;
 pub use cpl_diag::registry::unbuilt;
+pub use cpl_driver::facade::{DocItem, DocLink, DocModule, Example, Facts};
+
+/// The rows of `spec/lib/inventory.md`, the alias table `cpl doc` reads.
+pub fn inventory_rows() -> Vec<cpl_driver::facade::InventoryRow> {
+    cpl_driver::facade::inventory_rows()
+}
 /// Diagnostics as `cpl check` prints them.
 pub use cpl_diag::render_all as render_diagnostics;
 pub use cpl_diag::{codes, Code, Diagnostic, FileId, Severity, Span};

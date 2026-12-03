@@ -131,6 +131,14 @@ crates/cpl-db/src/db/cancel.rs	struct Lease
 crates/cpl-db/src/db/flight.rs	trait Spawn
 crates/cpl-db/src/db/rows.rs	struct Row
 crates/cpl-db/src/lib.rs	mod db
+crates/cpl-driver/src/docs.rs	fn files
+crates/cpl-driver/src/docs.rs	fn inventory_rows
+crates/cpl-driver/src/docs.rs	struct DocItem
+crates/cpl-driver/src/docs.rs	struct DocLink
+crates/cpl-driver/src/docs.rs	struct DocModule
+crates/cpl-driver/src/docs.rs	struct StdDocs
+crates/cpl-driver/src/docs.rs	type InventoryRow
+crates/cpl-driver/src/docs.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/dump.rs	struct Dumped
 crates/cpl-driver/src/dump.rs	type Passes
 crates/cpl-driver/src/facade.rs	enum Verdict
@@ -145,6 +153,8 @@ crates/cpl-driver/src/facade.rs	use cpl_base::build::{Checks, Entry}
 crates/cpl-driver/src/facade.rs	use cpl_base::ids::FileId
 crates/cpl-driver/src/facade.rs	use cpl_base::tool::{Definition, Layer, Root, Text, World}
 crates/cpl-driver/src/facade.rs	use cpl_db::db::Row
+crates/cpl-driver/src/facade.rs	use cpl_syntax::doc::{Example, Facts}
+crates/cpl-driver/src/facade.rs	use crate::docs::{
 crates/cpl-driver/src/facade.rs	use crate::dump::Dumped
 crates/cpl-driver/src/facade.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/facade.rs	use crate::view::{Item, Type, Unit}

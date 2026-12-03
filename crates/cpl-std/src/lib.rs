@@ -2,6 +2,8 @@
 //! (`std.graph` is `std/graph.cp`). No compiler crate reads a std directory to build; the
 //! driver puts these texts into a snapshot.
 
+pub mod inventory;
+
 /// Each std module's name and text, sorted by name.
 pub const TEXTS: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/std_texts.rs"));
 

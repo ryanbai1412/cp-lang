@@ -8,6 +8,7 @@
 
 mod check_cx;
 mod consts;
+pub(crate) mod docs;
 mod dump;
 pub mod facade;
 mod front;

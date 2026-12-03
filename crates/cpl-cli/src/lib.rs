@@ -3,6 +3,7 @@
 //! `main.rs` writes the report.
 mod args;
 mod check;
+mod doc;
 mod fmt;
 mod help;
 mod input;
@@ -22,6 +23,7 @@ pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
         Command::Check => check::report(args, snapshot),
         Command::Run => run::report(args, snapshot),
         Command::Fmt => fmt::report(args, snapshot),
+        Command::Doc => doc::report(args, snapshot),
         Command::Help => help::report(args),
         Command::Version => help::version(),
     }

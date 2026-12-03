@@ -39,6 +39,14 @@ pub(crate) const COMMANDS: &[Info] = &[
                stdout. With `--check` it writes nothing and exits 1 if a file would change.",
     },
     Info {
+        name: "doc",
+        usage: "cpl doc --format json [std | FILE...]",
+        summary: "list the documented items of std or of the files",
+        json: Some("--format json"),
+        help: "Writes the modules, items, examples and links of std's documentation, or of each \
+               file's, as JSON. Exits 1 if a file cannot be read.",
+    },
+    Info {
         name: "lsp",
         usage: "cpl lsp",
         summary: "serve the language server on stdio",

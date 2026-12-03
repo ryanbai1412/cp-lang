@@ -150,10 +150,11 @@ JSON (`--json` and `--format json` are the same on every command):
 - `fmt`: `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}`.
 - `doc`: `{"modules": [{"name", "path", "doc", "prose", "start", "items", "examples",
   "links"}]}`. An item is `{"kind", "name", "signature", "doc", "prose", "facts", "line",
-  "examples", "members", "aliases", "links", "public", "prelude"}`: `kind` is one of `builtin`,
+  "examples", "members", "aliases", "links", "public", "prelude", "summary", "indexed"}`: `kind` is one of `builtin`,
   `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`, `let`, `fn`, `field`,
   `variant`; `facts` is `{"cost", "traps", "empty", "ties", "order"}`, each a string or `null`;
-  an example is `{"code", "text", "line", "block", "stdin", "expect"}`; a link is `{"text",
+  an example is `{"code", "text", "line", "block", "stdin", "expect", "setup", "expr",
+  "value"}` (its `setup; expr == value` split, as the doc-example suite reads it); a link is `{"text",
   "path", "module", "anchor"}`. A std module's `path` is `std/<module>.cp`.
 - `--help --json`: `{"commands": [{"name", "usage", "summary", "json", "help"}], "version"}`.
 
@@ -207,7 +208,7 @@ Broken input, every command:
 - Docs come from the api: `Snapshot::docs(&[FileId]) -> Vec<DocModule>` and
   `Snapshot::std_files()`, plain data in `cpl-api`. `docs` is a driver query over the items
   stage, so doc links resolve names, and hover's docs read the same `DocItem`
-  (`editor.same-answers`). Signatures come from the one type printer, not source text. Aliases
+  (`editor.same-answers`). Signatures are the declaration's head as written, the same text hover shows (decision 794). Aliases
   come from the inventory table, kept as data in `cpl-std`. The module `builtin` lists every
   name in scope with no declaration (`cpl_ty::Prim::ALL` and the items stage's builtin scope);
   `prelude` marks what `std/prelude.cp` brings in, so `language-data.js` reads `cpl doc` and

@@ -187,13 +187,15 @@ per choice it explains.
 "start", "items", "examples", "links"}]}`: a module's `prose` is its doc without
 its `start:` and `example:` lines, `start` the entry points its `start:`
 line names, in order, and a std module's `path` is `std/<module>.cp`. An item is `{"kind", "name",
-"signature", "doc", "prose", "facts", "line", "examples", "members", "aliases", "links", "public",
-"prelude"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
-`let`, `fn`, `field`, `variant`; `signature` as the type printer shows it; `facts` `{"cost", "traps",
+"signature", "doc", "summary", "prose", "facts", "line", "examples", "members", "aliases", "links",
+"public", "prelude", "indexed"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
+`let`, `fn`, `field`, `variant`; `signature` its declaration's first line as written, decorators left out and spaces squeezed, the same head hover shows; `facts` `{"cost", "traps",
 "empty", "ties", "order"}`, each a string or `null`; `members` its fields, variants and methods as
 items; `aliases` the names `spec/lib/inventory.md` gives it elsewhere (empty outside std); `prelude`
-whether `std/prelude.cp` brings it into every file. An example is `{"code", "text", "line", "block",
-"stdin", "expect"}` and a link `{"text", "path", "module", "anchor"}`. The module `builtin` lists the
+whether `std/prelude.cp` brings it into every file; `summary` its doc's first sentence; `indexed`
+whether std's index lists it (a `builtin`, `struct`, `enum`, `trait` or `fn`). An example's `setup`,
+`expr` and `value` split its code `setup; expr == value`, `value` `null` when it has no `==`. An example is `{"code", "text", "line", "block",
+"stdin", "expect", "setup", "expr", "value"}` and a link `{"text", "path", "module", "anchor"}`. The module `builtin` lists the
 names in scope with no declaration.
 `cpl test --format json` prints `{"passed_count", "case_count", "cases": [{"name",
 "verdict", "time_ms", "peak_kb", "output", "expected", "why", "explained", "outcome",

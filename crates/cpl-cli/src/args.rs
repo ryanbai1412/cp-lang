@@ -9,6 +9,7 @@ pub enum Command {
     Check,
     Run,
     Fmt,
+    Doc,
     Help,
     Version,
 }
@@ -51,6 +52,8 @@ pub struct Args {
     pub steps: Option<u64>,
     /// The paths as given: files, folders (`fmt`), `-` for stdin (`fmt`).
     pub paths: Vec<String>,
+    /// `doc std`, or `doc` with no file: std's documentation.
+    pub std: bool,
     /// `run`'s INPUT file; stdin when absent.
     pub input: Option<String>,
     /// Each file [`crate::read`] took, in order, with why it could not be read.
@@ -71,6 +74,7 @@ impl Args {
             steps: None,
             paths: Vec::new(),
             input: None,
+            std: false,
             files: Vec::new(),
             stdin: Vec::new(),
             styles: BTreeMap::new(),
@@ -87,6 +91,7 @@ impl Args {
             "check" => Command::Check,
             "run" => Command::Run,
             "fmt" => Command::Fmt,
+            "doc" => Command::Doc,
             "lsp" => {
                 if rest.iter().any(|a| a == "--help" || a == "-h") {
                     let mut args = Args::new(Command::Help);
@@ -105,6 +110,7 @@ impl Args {
             Command::Check => "check",
             Command::Run => "run",
             Command::Fmt => "fmt",
+            Command::Doc => "doc",
             _ => "--version",
         };
         let mut args = Args::new(command);
@@ -139,6 +145,14 @@ impl Args {
         match (command, args.paths.len()) {
             (Command::Check | Command::Fmt, 0) => {
                 return Err(usage(format!("`{name}` needs a file"), Some(name)))
+            }
+            (Command::Doc, _) if !args.json => {
+                return Err(usage("`doc` writes JSON; pass `--format json`", Some(name)))
+            }
+            (Command::Doc, 0) => args.std = true,
+            (Command::Doc, 1) if args.paths[0] == "std" => args.std = args.paths.pop().is_some(),
+            (Command::Doc, _) if args.paths.iter().any(|p| p == "std") => {
+                return Err(usage("`doc` takes `std` or files, not both", Some(name)))
             }
             (Command::Run, 1) => {}
             (Command::Run, 2) => args.input = args.paths.pop(),

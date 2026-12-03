@@ -8,7 +8,7 @@ import { commonSetup, layoutSignature, mathSpans, plainSpans, splitTop, texSpans
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cplBin, cplNextBin } from './cpl-bin.mjs';
+import { cplBin } from './cpl-bin.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
@@ -16,7 +16,6 @@ const out = join(web, 'content/docs/ref');
 const blob = 'https://github.com/ryanbai1412/cp-lang/blob/main';
 const cpl = cplBin();
 // The examples run on cpl-driver, the migration target; `cpl` only reads the docs.
-const cplNext = cplNextBin();
 const failingList = join(web, 'doc-examples-failing.tsv');
 
 rmSync(out, { recursive: true, force: true });
@@ -274,21 +273,21 @@ async function runAll(sources) {
   const cacheFile = join(web, 'node_modules/.cache/doc-examples-next.json');
   const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
   // A rebuilt cpl answers anew: the key names the binary, not just its path.
-  const built = existsSync(cplNext) ? `${statSync(cplNext).mtimeMs}:${statSync(cplNext).size}` : '';
-  const key = (src) => createHash('sha1').update(`${cplNext}\0${built}\0${src}`).digest('hex');
+  const built = existsSync(cpl) ? `${statSync(cpl).mtimeMs}:${statSync(cpl).size}` : '';
+  const key = (src) => createHash('sha1').update(`${cpl}\0${built}\0${src}`).digest('hex');
   const todo = [...sources].filter((src) => !(key(src) in cache));
   const dir = join(web, 'node_modules/.cache/doc-examples');
   mkdirSync(dir, { recursive: true });
   mkdirSync(dirname(cacheFile), { recursive: true });
   let next = 0;
   let ran = 0;
-  console.error(`gen-ref: running ${todo.length} of ${sources.size} doc example programs on ${cplNext}`);
+  console.error(`gen-ref: running ${todo.length} of ${sources.size} doc example programs with ${cpl} run`);
   const one = (src, i) =>
     new Promise((done) => {
       const file = join(dir, `${i % 16}.cp`);
       const [program, stdin = '', expect] = src.split('\0');
       writeFileSync(file, program);
-      const p = spawn(cplNext, [file], { stdio: ['pipe', 'ignore', 'pipe'] });
+      const p = spawn(cpl, ['run', file], { stdio: ['pipe', 'ignore', 'pipe'] });
       let stderr = '';
       p.stderr?.on('data', (d) => (stderr += d));
       p.stdin.on('error', () => {});

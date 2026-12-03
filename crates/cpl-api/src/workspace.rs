@@ -122,6 +122,20 @@ impl Snapshot {
         }
     }
 
+    /// The documentation of each of `files` the snapshot holds, in order.
+    pub fn docs(&self, files: &[FileId]) -> Vec<crate::DocModule> {
+        let texts: Vec<(&str, &str)> = (files.iter())
+            .filter_map(|f| self.0.files.get(f).map(|t| (f.path(), &**t)))
+            .collect();
+        cpl_driver::facade::doc_files(&texts)
+    }
+
+    /// Std's documentation, module by module, as `cpl doc` and the site's reference read it;
+    /// `Err` says why std could not be read.
+    pub fn std_docs(&self) -> Result<Vec<crate::DocModule>, String> {
+        self.0.session.std_docs()
+    }
+
     /// `file`'s answers, if the workspace holds it.
     pub fn file(&self, file: &FileId) -> Option<FileApi<'_>> {
         let (id, text) = self.0.files.get_key_value(file)?;

@@ -65,7 +65,7 @@ fn help_lists_every_command_with_the_spec_keys_rcli_2() {
         .iter()
         .map(|c| c.get("name").unwrap().as_str().unwrap())
         .collect();
-    assert_eq!(names, ["check", "run", "fmt", "lsp"]);
+    assert_eq!(names, ["check", "run", "fmt", "doc", "lsp"]);
     for c in cs {
         assert_eq!(keys(c), ["help", "json", "name", "summary", "usage"]);
         let name = c.get("name").unwrap().as_str().unwrap();
@@ -172,4 +172,159 @@ fn reports_are_deterministic() {
     let a = cpl(&["check", "--json", &bad], "");
     let b = cpl(&["check", "--json", &bad], "");
     assert_eq!(cpl_json::to_string(a.json()), cpl_json::to_string(b.json()));
+}
+
+fn modules(r: &Report) -> &[Value] {
+    match r.json().get("modules") {
+        Some(Value::Array(ms)) => ms,
+        other => panic!("no modules: {other:?}"),
+    }
+}
+
+fn text<'a>(v: &'a Value, key: &str) -> &'a str {
+    v.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_else(|| panic!("no {key} in {v:?}"))
+}
+
+fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
+    match v.get(key) {
+        Some(Value::Array(a)) => a,
+        other => panic!("no {key}: {other:?}"),
+    }
+}
+
+#[test]
+fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
+    let r = cpl(&["doc", "--format", "json", "std"], "");
+    assert_eq!(r.exit(), Exit::Ok);
+    let ms = modules(&r);
+    assert_eq!(text(&ms[0], "name"), "builtin");
+    let seq = ms
+        .iter()
+        .find(|m| text(m, "name") == "seq")
+        .expect("std.seq");
+    assert_eq!(
+        keys(seq),
+        ["doc", "examples", "items", "links", "name", "path", "prose", "start"]
+    );
+    assert_eq!(text(seq, "path"), "std/seq.cp");
+    let item = list(seq, "items")
+        .iter()
+        .find(|i| text(i, "name") == "bsearch")
+        .unwrap();
+    let want = [
+        "aliases",
+        "doc",
+        "examples",
+        "facts",
+        "indexed",
+        "kind",
+        "line",
+        "links",
+        "members",
+        "name",
+        "prelude",
+        "prose",
+        "public",
+        "signature",
+        "summary",
+    ];
+    assert_eq!(keys(item), want);
+    assert_eq!(
+        keys(item.get("facts").unwrap()),
+        ["cost", "empty", "order", "ties", "traps"]
+    );
+    assert!(text(item, "signature").starts_with("pub fn bsearch"));
+    let line = item.get("line").and_then(Value::as_i64).unwrap() as usize;
+    let src =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../std/seq.cp")).unwrap();
+    assert!(
+        src.lines().nth(line - 1).unwrap().contains("fn bsearch"),
+        "line {line}"
+    );
+    let aliases: Vec<_> = list(item, "aliases")
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(aliases.contains(&"partition_point"), "{aliases:?}");
+    // Every example line points at the file line its code is on.
+    for m in ms.iter().filter(|m| {
+        m.get("path")
+            .and_then(Value::as_str)
+            .is_some_and(|p| p.starts_with("std/"))
+    }) {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../").to_string() + text(m, "path");
+        let src = std::fs::read_to_string(&path).unwrap();
+        for i in list(m, "items") {
+            for e in list(i, "examples") {
+                let line = e.get("line").and_then(Value::as_i64).unwrap() as usize;
+                let at = src.lines().nth(line - 1).unwrap_or("");
+                assert!(
+                    at.trim_start().starts_with("///"),
+                    "{path}:{line} is not a doc line: {at}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn every_inventory_name_finds_its_std_spelling() {
+    let r = cpl(&["doc", "--format", "json"], "");
+    let mut named = std::collections::BTreeSet::new();
+    fn walk<'a>(i: &'a Value, out: &mut std::collections::BTreeSet<&'a str>) {
+        out.insert(text(i, "name"));
+        list(i, "members").iter().for_each(|m| walk(m, out));
+    }
+    for m in modules(&r) {
+        list(m, "items").iter().for_each(|i| walk(i, &mut named));
+    }
+    for row in cpl_api::inventory_rows() {
+        for name in row.spellings.iter().flatten() {
+            assert!(
+                named.contains(name.as_str()),
+                "inventory.md:{} names `{name}`, which std doesn't document",
+                row.line
+            );
+        }
+    }
+}
+
+#[test]
+fn doc_of_a_file_reads_its_items_and_broken_input_rcli_doc() {
+    let d = dir("doc");
+    let good = file(&d, "a.cp", b"/// Twice `n`. More.\n///\n/// example: `twice(2) == 4`\n@aka(double)\npub fn twice(n: Int) -> Int:\n    n * 2\n\nstruct P(x: Int, y: Int)\n");
+    let broken = file(&d, "b.cp", b"fn f(:\n");
+    let missing = d.join("none.cp").display().to_string();
+    let r = cpl(&["doc", "--format", "json", &good, &broken, &missing], "");
+    assert_eq!(r.exit(), Exit::Errors);
+    let ms = modules(&r);
+    assert_eq!(ms.len(), 2);
+    let twice = &list(&ms[0], "items")[0];
+    assert_eq!(text(twice, "signature"), "pub fn twice(n: Int) -> Int");
+    assert_eq!(text(twice, "summary"), "Twice `n`.");
+    assert_eq!(twice.get("line").and_then(Value::as_i64), Some(5));
+    assert_eq!(list(twice, "aliases"), [Value::from("double")]);
+    assert_eq!(twice.get("public"), Some(&Value::Bool(true)));
+    let ex = &list(twice, "examples")[0];
+    assert_eq!(ex.get("line").and_then(Value::as_i64), Some(3));
+    assert_eq!(text(ex, "expr"), "twice(2)");
+    assert_eq!(text(ex, "value"), "4");
+    let p = &list(&ms[0], "items")[1];
+    assert_eq!(text(p, "kind"), "struct");
+    assert_eq!(list(p, "members").len(), 2);
+    assert_eq!(text(&ms[1], "name"), "b");
+    let err = String::from_utf8_lossy(r.stderr()).to_string();
+    assert!(err.contains("none.cp"), "{err}");
+}
+
+#[test]
+fn doc_needs_json_and_takes_std_or_files() {
+    let parse =
+        |argv: &[&str]| Args::parse(&argv.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    assert!(parse(&["doc", "std"]).is_err());
+    assert!(parse(&["doc", "--format", "json", "std", "a.cp"]).is_err());
+    assert!(args(&["doc", "--format", "json"]).std);
+    assert!(!args(&["doc", "--json", "a.cp"]).std);
 }

@@ -2,12 +2,16 @@
 //! checks, builds and runs a program, over an immutable [`Snapshot`]. Each answer is computed
 //! once, on the first query that needs it, and never changes.
 
+pub use crate::docs::{
+    files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
+};
 use cpl_base::build::{Build, Judge};
 pub use cpl_base::ids::FileId;
 pub use cpl_base::tool::{Definition, Layer, Root, Text, World};
 use cpl_base::tool::{Hover, Typed};
 use cpl_diag::Diagnostic;
 use cpl_items::modules;
+pub use cpl_syntax::doc::{Example, Facts};
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -648,6 +652,24 @@ impl Session {
             path,
             span: item.span,
         })
+    }
+
+    /// Std's documentation, module by module in `StdModules` order, with its links filled
+    /// (plan/next/design/cli.md 10.1, `cpl doc`).
+    pub fn std_docs(&self) -> Result<Vec<crate::docs::DocModule>, String> {
+        let h = &self.snapshot.0;
+        let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
+        w.std(h).map_err(|e| e.to_string())?;
+        let index = (w.db.get::<crate::front::StdIndexed>(&())).map_err(|e| e.to_string())?;
+        let mut out = vec![crate::docs::builtin()];
+        for n in index.names.iter() {
+            let m =
+                w.db.get::<crate::docs::StdDocs>(n)
+                    .map_err(|e| e.to_string())?;
+            out.push((*m).clone());
+        }
+        crate::docs::link(&mut out);
+        Ok(out)
     }
 
     /// Each std module and the diagnostics checking every one of its fns gives, not only those

@@ -10668,3 +10668,13 @@ After review: JSON follows spec/tools/cli.md (its `run` and `doc` rows brought u
 `Exit` enum with an outcome table, broken input specified per command, `cpl lsp` runs `cpl/run`
 on its own thread and recovers panics with `cpl/skip`, and docs are a driver query hover shares.
 
+## 794. A documented signature is its declaration's head as written (docs, 2026-12-03)
+
+`cpl doc` and hover show an item's signature as its first line is written, decorators left
+out and whitespace squeezed, not reprinted from its checked types. The written head is what a
+reader copies: it keeps parameter names, defaults, `var`, named-argument order and `where`
+clauses, which a type printer would drop or have to rebuild from facts kept for nothing else;
+one text serves hover and the reference, so they cannot disagree (`editor.same-answers`).
+Types still come from the printer where no declaration is written: an expression's hover and
+an inferred `let`. Reverse: a signature printer over the declaration facts, if a written head
+ever misleads (a type alias the reader must expand).
