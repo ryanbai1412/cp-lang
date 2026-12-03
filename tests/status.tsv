@@ -8176,9 +8176,9 @@ lib-ops-ranges/fenwick-range-is-fold.cp	run	cpp	pass
 lib-ops-ranges/fenwick-range-is-fold.cp	run	engine	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	interp	pass	
 lib-ops-ranges/range-fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 5, got: check: program:5:9: E0310: no `fn new` takes `act:`
-lints/by-twin.cp	check	next	pass	
+lints/by-twin.cp	check	next	pass	E0201: no `min_by` in scope, and not in the stdlib (yet) = help: declare it first: `let min_by = todo`
 lints/copy-sort-writeback.cp	check	next	unbuilt	a lint
-lints/dimension-suffixed-prefix.cp	check	next	pass	
+lints/dimension-suffixed-prefix.cp	check	next	pass	E0201: no `prefix_n` in scope, and not in the stdlib (yet) = help: declare it first: `let prefix_n = todo`
 lints/discarded-result.cp	check	next	unbuilt	a lint
 lints/domain-keyed-map.cp	check	next	unbuilt	a lint
 lints/domain-spelling.cp	check	next	unbuilt	a lint
@@ -8207,11 +8207,11 @@ lints/none-check-unwrap.cp	check	next	unbuilt	a lint
 lints/padding.cp	check	next	unbuilt	a lint
 lints/pedantic/unproven-list-index.cp	check	next	unbuilt	a lint
 lints/position-step-by-hand.cp	check	next	unbuilt	a lint
-lints/pow-method.cp	check	next	pass	
+lints/pow-method.cp	check	next	pass	E0203: `pow` is what `**` calls: write the operator = help: write `x ** 10`
 lints/push-loop.cp	check	next	unbuilt	a lint
 lints/redundant-arg-name.cp	check	next	unbuilt	a lint
 lints/redundant-prelude-import.cp	check	next	unbuilt	a lint
-lints/removed-bound-query.cp	check	next	pass	
+lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range`
 lints/repeated-literal.cp	check	next	unbuilt	a lint
 lints/search-loop.cp	check	next	unbuilt	a lint
 lints/shadows-top-level.cp	check	next	unbuilt	a lint
