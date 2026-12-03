@@ -734,9 +734,7 @@ impl<'a> Infer<'a> {
         };
         out.push(TStmt::Let(whole, v));
         let Some((s, tys)) = self.field_tys(&read.ty) else {
-            if !self.mentions_error(&read.ty) {
-                self.err(span, Unbuilt::LetPattern);
-            }
+            self.cannot_open(p, parts.len(), callee, &read.ty, span);
             return self.bind_unknown(p, mutable, out);
         };
         let names = self.field_names(s);
@@ -746,12 +744,7 @@ impl<'a> Infer<'a> {
             && !record
             && self.shapes.tuple(parts.len()) != Some(s)
         {
-            let said = callee
-                .is_some_and(|(f, end)| self.destructure_said(f, parts.len(), &read.ty, span, end));
-            if !said {
-                let what = format!("a tuple pattern of {}", parts.len());
-                self.mismatch(span, &what, &read.ty);
-            }
+            self.cannot_open(p, parts.len(), callee, &read.ty, span);
             return self.bind_unknown(p, mutable, out);
         }
         if exact && record && names.len() != parts.len() {

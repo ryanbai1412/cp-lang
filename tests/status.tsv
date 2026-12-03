@@ -8404,6 +8404,7 @@ diagnostics/test-fn-takes-no-parameters.cp	check	next	pass	E0328: `@test` fn `t`
 diagnostics/tuple-has-no-struct-method.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `dot` = help: `dot` is a free fn, not a method: `dot(p, q)`
 diagnostics/tuple-into-record-keeps-cell-order.cp	check	next	pass	E0302: expected `Int`, found `Str`
 diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found `Tuple2<Int, Int>`
+diagnostics/tuple-pattern-on-a-domain-value.cp	check	next	pass	E0302: a tuple pattern of 2 cannot match a `U`
 diagnostics/tuple-unknown-member.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `foo`
 diagnostics/two-expressions.cp	check	next	pass	E0107: expected the end of the line, found a number
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_of` takes a `fn` declared by name, not this value
