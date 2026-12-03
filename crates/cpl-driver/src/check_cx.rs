@@ -21,8 +21,11 @@ pub(crate) struct DbBodies<'a> {
     whole: OnceLock<Loaded>,
     /// Per program item read for its lines: the line it starts on and where each later line
     /// starts within it.
-    lines: Mutex<HashMap<cpl_base::ids::ItemId, (u32, Arc<[u32]>)>>,
+    lines: Mutex<HashMap<cpl_base::ids::ItemId, ItemLines>>,
 }
+
+/// The line an item starts on, and where each later line starts within it.
+type ItemLines = (u32, Arc<[u32]>);
 
 impl<'a> DbBodies<'a> {
     pub fn new(db: &'a Db, scope: &Scope) -> DbBodies<'a> {

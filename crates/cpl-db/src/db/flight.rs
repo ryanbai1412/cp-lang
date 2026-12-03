@@ -158,8 +158,8 @@ impl Db {
                 Box::new(move || {
                     let child = std::thread::current().id();
                     self.lock().waits.parent.insert(child, me);
+                    let _started = Started(self, child);
                     let r = f(self, item);
-                    self.lock().waits.parent.remove(&child);
                     *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
                 }) as Box<dyn FnOnce() + Send + '_>
             })
@@ -169,6 +169,23 @@ impl Db {
             .map(|s| s.into_inner().unwrap_or_else(|e| e.into_inner()))
             .map(|r| r.unwrap_or_else(|| unreachable!("Spawn::all runs every job")))
             .collect()
+    }
+}
+
+/// Forgets a thread `each` started once its job ends, by return or unwinding.
+struct Started<'a>(&'a Db, ThreadId);
+
+impl Drop for Started<'_> {
+    fn drop(&mut self) {
+        self.0.lock().waits.parent.remove(&self.1);
+    }
+}
+
+#[cfg(test)]
+impl Waits {
+    /// Whether no key is in flight and no thread waits or was started.
+    pub(super) fn idle(&self) -> bool {
+        self.flying.is_empty() && self.on.is_empty() && self.parent.is_empty()
     }
 }
 

@@ -5,6 +5,7 @@
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
 use std::hash::Hash;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::ThreadId;
 
@@ -90,6 +91,10 @@ struct State {
     /// their own, so one thread's reads never land in another's frame.
     threads: HashMap<ThreadId, Stack>,
     computed: HashMap<&'static str, usize>,
+    /// The leases out ([`Db::lease`]).
+    readers: usize,
+    /// A [`Db::write`] is under way: no new lease starts.
+    writing: bool,
     /// Each computed query's name, by type.
     names: HashMap<TypeId, &'static str>,
     /// How each computed query's table is shown, by type.
@@ -101,6 +106,8 @@ struct State {
 /// One query's or input's memo table, type-erased; `fork` copies it for `Db::fork`.
 trait Table: Any + Send {
     fn fork(&self) -> Box<dyn Table>;
+    /// Drops the answers of cycles `owner` was settling.
+    fn unsettle(&mut self, owner: ThreadId);
     fn as_any_mut(&mut self) -> &mut dyn Any;
     fn len(&self) -> usize;
 }
@@ -108,6 +115,9 @@ trait Table: Any + Send {
 impl<K: Clone + Send + 'static, V: Clone + Send + 'static> Table for HashMap<K, Memo<V>> {
     fn fork(&self) -> Box<dyn Table> {
         Box::new(self.clone())
+    }
+    fn unsettle(&mut self, owner: ThreadId) {
+        self.retain(|_, m| m.provisional.is_none_or(|(o, _)| o != owner));
     }
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
@@ -229,6 +239,10 @@ pub struct Db {
     state: Mutex<State>,
     /// Signalled when a key in flight is answered.
     landed: Condvar,
+    /// Signalled when a lease or a write ends.
+    released: Condvar,
+    /// A write waits for the leases: their queries unwind at their next check.
+    cancelling: AtomicBool,
     /// Where computing queries log (plan/next/design/signals.md 4.2); `None` logs nothing.
     log: Option<Arc<dyn Sink + Send + Sync>>,
     /// Item paths for logged keys; `None` shows item numbers.
@@ -275,6 +289,8 @@ impl Db {
             memos,
             threads: HashMap::new(),
             computed: st.computed.clone(),
+            readers: 0,
+            writing: false,
             names: st.names.clone(),
             rows: st.rows.clone(),
             waits: flight::Waits::default(),
@@ -282,6 +298,8 @@ impl Db {
         Db {
             state: Mutex::new(state),
             landed: Condvar::new(),
+            released: Condvar::new(),
+            cancelling: AtomicBool::new(false),
             log: self.log.clone(),
             names: self.names.clone(),
             spawn: self.spawn.clone(),
@@ -442,6 +460,7 @@ impl Db {
 
     /// The answer and the revision it last changed in.
     fn fetch<Q: Query>(&self, key: &Q::Key) -> (Answer<Q>, u64) {
+        self.checkpoint();
         let t = TypeId::of::<Q>();
         let me = std::thread::current().id();
         let (rev, held) = {
@@ -509,10 +528,12 @@ impl Db {
             key,
             done: false,
         };
+        let mut frame = Frame::on(self);
         let value = {
             let _scope = computing::<Q>(self, key);
             Q::compute(&Computing(self, std::marker::PhantomData), key)
         };
+        frame.done = true;
         let mut st = self.lock();
         st.waits.land(t, key);
         landing.done = true;
@@ -568,7 +589,9 @@ impl Db {
         st.stack().frames.push(Vec::new());
         st.stack().active.push(Active::new(t, key.clone()));
         drop(st);
+        let mut frame = Frame::on(self);
         let fresh = deps.iter().all(|d| d.changed(self) <= verified);
+        frame.done = true;
         let mut st = self.lock();
         st.pop();
         if fresh {
@@ -617,6 +640,7 @@ impl Db {
         members.sort_by_cached_key(|m| m.order());
         members.dedup_by_key(|m| m.order());
         self.lock().stack().settling += 1;
+        let _settling = Settling(self);
         for m in members.iter().filter(|m| !m.fixpoint()) {
             m.fall_back(self);
         }
@@ -674,10 +698,12 @@ impl<Q: Query> Member for MemberOf<Q> {
                 .push(Active::new(TypeId::of::<Q>(), self.0.clone()));
             *st.computed.entry(Q::NAME).or_default() += 1;
         }
+        let mut frame = Frame { db, done: false };
         let value = {
             let _scope = computing::<Q>(db, &self.0);
             Q::compute(&Computing(db, std::marker::PhantomData), &self.0)
         };
+        frame.done = true;
         let (deps, active, _) = db.lock().pop();
         db.put::<Q>(&self.0, faulted(value, active.as_ref()), Some(deps))
     }
@@ -715,10 +741,13 @@ impl<T: PartialEq> PartialEq for Shared<T> {
 
 impl<T: PartialEq> Eq for Shared<T> {}
 
+mod cancel;
 mod dep;
 mod flight;
 mod rows;
 mod trace;
+pub use cancel::{Cancelled, Lease};
+use cancel::{Frame, Settling};
 use dep::Dep;
 pub use flight::Spawn;
 use flight::{Ask, Landing};

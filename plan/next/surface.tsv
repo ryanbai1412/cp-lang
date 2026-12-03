@@ -123,8 +123,11 @@ crates/cpl-db/src/db.rs	struct Shared
 crates/cpl-db/src/db.rs	trait Input
 crates/cpl-db/src/db.rs	trait Query
 crates/cpl-db/src/db.rs	type Namer
+crates/cpl-db/src/db.rs	use cancel::{Cancelled, Lease}
 crates/cpl-db/src/db.rs	use flight::Spawn
 crates/cpl-db/src/db.rs	use rows::Row
+crates/cpl-db/src/db/cancel.rs	struct Cancelled
+crates/cpl-db/src/db/cancel.rs	struct Lease
 crates/cpl-db/src/db/flight.rs	trait Spawn
 crates/cpl-db/src/db/rows.rs	struct Row
 crates/cpl-db/src/lib.rs	mod db

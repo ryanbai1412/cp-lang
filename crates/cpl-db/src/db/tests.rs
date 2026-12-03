@@ -348,3 +348,145 @@ fn rows_name_what_each_answer_read_in_order() {
     assert_eq!(read("twice"), ["total()"]);
     assert_eq!(read("total"), ["Num(n=1)", "Num(n=2)"]);
 }
+
+/// Keys of `Slow` whose compute has started.
+static SLOW_IN: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+/// Reads input 1, then checks in until a write cancels it: a long query.
+struct Slow;
+impl Query for Slow {
+    type Key = u32;
+    type Value = i64;
+    const NAME: &'static str = "slow";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<i64, DbError> {
+        let n = db.input::<Num>(&1)?.unwrap_or(0);
+        SLOW_IN.lock().unwrap().push(*k);
+        loop {
+            db.checkpoint();
+            std::thread::yield_now();
+            if n < 0 {
+                return Ok(n);
+            }
+        }
+    }
+}
+
+/// Key 0 asks `Slow` for keys 10 and 11 on started threads; any other key asks `Slow` for it.
+struct OverSlow;
+impl Query for OverSlow {
+    type Key = u32;
+    type Value = i64;
+    const NAME: &'static str = "over_slow";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<i64, DbError> {
+        match k {
+            0 => Ok(db
+                .each(&[10u32, 11], |db, k| db.get::<Slow>(k).unwrap_or(0))
+                .iter()
+                .sum()),
+            k => db.get::<Slow>(k),
+        }
+    }
+}
+
+/// Asks `db` for `OverSlow(key)` under a lease while a write waits for it: what it unwound
+/// with must be `Cancelled`.
+fn cancelled(db: &Db, key: u32, slow: &[u32]) {
+    std::thread::scope(|s| {
+        let reader = s.spawn(|| {
+            let _lease = db.lease();
+            let got =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| db.get::<OverSlow>(&key)));
+            got.map_err(|p| p.downcast::<Cancelled>().is_ok())
+        });
+        while !slow.iter().all(|k| SLOW_IN.lock().unwrap().contains(k)) {
+            std::thread::yield_now();
+        }
+        db.write(|db| db.set::<Num>(1, 5).unwrap());
+        assert_eq!(reader.join().unwrap(), Err(true), "unwound with Cancelled");
+    });
+    let st = db.lock();
+    assert!(
+        st.threads.is_empty() && st.waits.idle(),
+        "no frame or flight left"
+    );
+    assert_eq!(st.readers, 0);
+}
+
+/// A write cancels the query a lease is computing, waits for it, and keeps no memo of it
+/// (check db.cancel-no-memo, db.unwind-stack).
+#[test]
+fn a_write_cancels_a_leased_query_and_keeps_no_memo() {
+    let db = Db::default();
+    cancelled(&db, 1, &[1]);
+    assert_eq!(db.keys().get("slow").copied().unwrap_or(0), 0);
+    assert_eq!(db.keys().get("over_slow").copied().unwrap_or(0), 0);
+    assert_eq!(db.get::<Total>(&()), Ok(5), "the write landed");
+}
+
+/// Started threads unwind with their starter, and each leaves nothing behind.
+#[test]
+fn a_write_cancels_started_threads_too() {
+    let db = Db::default().spawning(Arc::new(Raising));
+    cancelled(&db, 0, &[10, 11]);
+    assert_eq!(db.keys().get("slow").copied().unwrap_or(0), 0);
+}
+
+/// Panics when computed: what a compiler bug does.
+struct Boom;
+impl Query for Boom {
+    type Key = ();
+    type Value = i64;
+    const NAME: &'static str = "boom";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<i64, DbError> {
+        let n = db.get::<Total>(&())?;
+        assert!(n < 0, "boom");
+        Ok(n)
+    }
+}
+struct OverBoom;
+impl Query for OverBoom {
+    type Key = ();
+    type Value = i64;
+    const NAME: &'static str = "over_boom";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<i64, DbError> {
+        db.get::<Boom>(&())
+    }
+}
+
+/// A panicking compute leaves no frame or flight, and no memo of what it was computing.
+#[test]
+fn a_panicking_query_leaves_no_frame_or_memo() {
+    let db = Db::default();
+    let got = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| db.get::<OverBoom>(&())));
+    assert!(got.is_err());
+    let st = db.lock();
+    assert!(st.threads.is_empty() && st.waits.idle());
+    drop(st);
+    assert_eq!(db.keys().get("boom").copied().unwrap_or(0), 0);
+    assert_eq!(db.keys().get("total"), Some(&1), "what it read is kept");
+}
+
+/// The driver's threads as `Spawn::all` asks: a job's panic is raised again with its payload.
+struct Raising;
+impl Spawn for Raising {
+    fn all<'s>(&self, jobs: Vec<Box<dyn FnOnce() + Send + 's>>) {
+        let raised = Mutex::new(None);
+        std::thread::scope(|s| {
+            for job in jobs {
+                let raised = &raised;
+                s.spawn(move || {
+                    if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)) {
+                        raised.lock().unwrap().get_or_insert(p);
+                    }
+                });
+            }
+        });
+        if let Some(p) = raised.into_inner().unwrap() {
+            std::panic::resume_unwind(p);
+        }
+    }
+}
