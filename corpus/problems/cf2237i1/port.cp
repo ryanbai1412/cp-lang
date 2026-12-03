@@ -27,7 +27,7 @@ fn lift(child: State, edge: Edge) -> State:
     if edge == Edge.One and child.active:
         State(1, false, true)
     else:
-        State(child.depth + if edge == Edge.One: 1 else: 0, child.active, child.resolved)
+        State(child.depth + (if edge == Edge.One: 1 else: 0), child.active, child.resolved)
 
 fn merge_edge(parent: State, child: State, edge: Edge, w: Z, mut out: List<Table>):
     let lifted = lift(child, edge)
