@@ -1,10 +1,10 @@
 // Enforces site/R1, site/R3, site/R4 (handbook/guidelines/site-checklist.md).
 // Renders the reference under content/docs/ref/ (gitignored): spec/core,
 // spec/lib and spec/tools as-is, and the library from `cpl doc --format json`.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import katex from 'katex';
-import { commonSetup, layoutSignature, mathSpans, plainSpans, splitTop, texSpans } from './doc-examples.mjs';
+import { commonSetup, mathSpans, plainSpans, splitTop, texSpans } from './doc-examples.mjs';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,21 +125,19 @@ const factOrder = ['cost', 'traps', 'empty', 'ties', 'order'];
 
 // Each `example:` line becomes a program: the module's import and the setup
 // its type's examples share (collapsed), then its own statements and
-// `print(expr)`; when the value can't be printed, `assert(expr == value)`,
-// or `assert(expr)` for an example with no value, a claim that holds.
+// `print(expr)`; when the value can't be printed, `assert expr == value`,
+// or `assert expr` for an example with no value, a claim that holds.
 // Only a program that runs is shown runnable; the rest are listed.
 function programs(e, module, shared) {
   const ownsShared = shared.length && shared.every((st, i) => e.setup[i] === st);
   const setup = [...(module === 'builtin' ? [] : [`use std.${module}.*`]), ...(ownsShared ? shared : [])].join('\n');
   const own = e.setup.slice(ownsShared ? shared.length : 0);
   // An `example:` that is prose, not code, runs nothing and is listed.
-  const claim = e.value ? `assert(${e.expr} == ${e.value})` : `assert(${e.expr})`;
+  const claim = e.value ? `assert ${e.expr} == ${e.value}` : `assert ${e.expr}`;
   // One tagged `(traps R0001)` or `(error E0309)` must stop with that code.
   if (e.code !== null && e.expect) return { e, setup, own, bodies: [[...own, claim].join('\n')] };
   const bodies = e.code === null ? [] : [[...own, `print(${e.expr})`]];
-  if (e.code === null);
-  else if (e.value) bodies.push([...own, `assert(${e.expr} == ${e.value})`]);
-  else bodies.push([...own, `assert(${e.expr})`]);
+  if (e.code !== null) bodies.push([...own, claim]);
   return { e, setup, own, bodies: bodies.map((b) => b.join('\n')) };
 }
 
@@ -231,7 +229,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
   if (!item.signature?.trim()) ctx.unstructured.push(`${where}: no signature`);
   for (const l of prose.split('\n'))
     if (/^\s*(cost|empty|order|ties|traps)\s*:/i.test(l)) ctx.unstructured.push(`${where}: a \`${l.trim().split(':')[0]}:\` line left in the prose`);
-  const lines = [`${'#'.repeat(level)} \`${name}\``, '', '```cp', layoutSignature(item.signature), '```', ''];
+  const lines = [`${'#'.repeat(level)} \`${name}\``, '', '```cp', item.signature, '```', ''];
   if (prose) lines.push(linked(ctx.math(prose, name), item.links ?? []), '');
   const params = item.kind === 'fn' ? sigParams(item.signature) : [];
   if (item.kind === 'fn' && !params.length && ownParams(item.signature ?? ''))
@@ -425,6 +423,53 @@ write(
   'meta.json',
   JSON.stringify({ title: 'Reference', pages: ['core', 'std', ...specDirs.slice(1).map(([d]) => d).filter((d) => existsSync(join(out, d)))] }, null, 2),
 );
+// Every `cp` block on the pages is `cpl fmt`'s layout of its code (signatures
+// as `cpl doc` prints them, programs as built above), one `cpl fmt` call per
+// batch; crates/cpl-fmt's docs test holds the result to it.
+function formatBlocks() {
+  const pages = [];
+  const walk = (d) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.md')) pages.push(p);
+    }
+  };
+  walk(out);
+  const tmp = join(web, 'node_modules/.cache/ref-fmt');
+  rmSync(tmp, { recursive: true, force: true });
+  mkdirSync(tmp, { recursive: true });
+  const blocks = [];
+  const texts = pages.map((p) => {
+    const lines = readFileSync(p, 'utf8').split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^(\s*)```cp\b/.exec(lines[i]);
+      if (!m) continue;
+      const end = lines.findIndex((l, j) => j > i && l.trimStart().startsWith('```'));
+      const indent = m[1];
+      const file = join(tmp, `b${blocks.length}.cp`);
+      writeFileSync(file, lines.slice(i + 1, end).map((l) => l.slice(indent.length)).join('\n') + '\n');
+      blocks.push({ lines, from: i + 1, to: end, indent, file });
+      i = end;
+    }
+    return lines;
+  });
+  const files = blocks.map((b) => b.file);
+  for (let i = 0; i < files.length; i += 500) {
+    // A block that doesn't parse (a fragment, a sketch) is left as written.
+    const r = spawnSync(cpl, ['fmt', ...files.slice(i, i + 500)], { encoding: 'utf8' });
+    if (r.error) throw r.error;
+  }
+  // Replace from the last block up, so earlier line numbers hold.
+  for (const b of blocks.reverse()) {
+    const code = readFileSync(b.file, 'utf8').replace(/\n$/, '').split('\n');
+    b.lines.splice(b.from, b.to - b.from, ...code.map((l) => (l ? b.indent + l : l)));
+  }
+  pages.forEach((p, i) => writeFileSync(p, texts[i].join('\n')));
+  rmSync(tmp, { recursive: true, force: true });
+}
+formatBlocks();
+
 // Each std item's source line, page anchor and doc text, one file per module,
 // for a site editor's hover and go to definition (the wasm build carries no
 // std doc comments).

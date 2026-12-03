@@ -46,30 +46,6 @@ export function commonSetup(examples) {
   return best;
 }
 
-// `fn f<T>( self, a: A, b: B = x, ) -> R` from `cpl doc`, laid out like
-// `cpl fmt`: on one line when it fits in `width`, else one parameter per line.
-export function layoutSignature(sig, width = 72) {
-  const open = sig.indexOf('(');
-  if (open < 0) return sig;
-  let depth = 0;
-  let close = -1;
-  for (let i = open; i < sig.length; i++) {
-    if ('([{<'.includes(sig[i]) && !(sig[i] === '<' && sig[i - 1] === ' ')) depth++;
-    else if (')]}'.includes(sig[i]) || (sig[i] === '>' && sig[i - 1] !== '-' && sig[i - 1] !== '=' && depth > 1)) depth--;
-    if (depth === 0 && sig[i] === ')') {
-      close = i;
-      break;
-    }
-  }
-  if (close < 0) return sig;
-  const head = sig.slice(0, open);
-  const params = splitTop(sig.slice(open + 1, close), ',').filter(Boolean);
-  const tail = sig.slice(close + 1).trim();
-  const one = `${head}(${params.join(', ')})${tail ? ' ' + tail : ''}`;
-  if (one.length <= width || params.length < 2) return one;
-  return `${head}(\n${params.map((p) => `    ${p},`).join('\n')}\n)${tail ? ' ' + tail : ''}`;
-}
-
 // Math in docs is LaTeX in `\( ... \)`; the site renders it with KaTeX at
 // build time as `$$...$$` (remark-math, single dollars off). Code spans and
 // fences are left alone.

@@ -40,7 +40,6 @@ marks.Marks.clear: `var m = Marks<0..5>(); m.add(1); m.add(3); m.clear(); m.is_e
 marks#module: `var m = Marks<0..5>(); m.add(3); 3 in m and m.len == 1`	B	error[E0606]: `Marks<0..=4>` does not implement `Contains`
 persistent.PersistentSegTree.left_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.left_while(t.base, 3, s => s <= 5) == 1`	B	error[E0302]: expected `Cut<0..3>`, found `Int`
 persistent.PersistentSegTree.right_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.right_while(t.base, 0, s => s <= 3) == 2`	B	error[E0302]: expected `Cut<0..3>`, found `Int`
-persistent.PMultiset.without: `var ar = PArena<PMultiset<0..10>>(); let s = PMultiset<0..10>.empty().with(mut ar, 3).with(mut ar, 3); s.without(mut ar, 3).count(ar, 3) == 1 and s.count(ar, 3) == 2`	B	error[E0307]: this condition is a `()`, not a `Bool`
 prefix.FillPrefix.prefix: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.prefix(0) == 0`	J	error[E0302]: expected `Cut<D>`, found `Int`
 prefix.FillPrefix.prefix: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 5); f.set(1, 7); f.prefix(1) == 5`	J	error[E0302]: expected `Cut<D>`, found `Int`
 prefix.FillPrefix.prefix: `domain R = 0..2; domain C = 0..2; var f = Prefix<R, C, Int>.filling(); f.set(0, 0, 1); f.set(0, 1, 2); f.set(1, 0, 3); f.prefix(2, 1) == 4`	J	error[E0302]: expected `Cut<R>`, found `Int`

@@ -106,6 +106,8 @@ jobs:
       - run: cargo build --release -p cpl-cli
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter cp-lang-web build
+      # After gen-ref: every `cp` block of the generated reference is `cpl fmt`'s layout.
+      - run: cargo test --release -p cpl-fmt --lib docs_tests
       # After the build: the LSP parity test drives the cpl.wasm it builds.
       - run: pnpm --dir web test
       - uses: actions/upload-artifact@v4
