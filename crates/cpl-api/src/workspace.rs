@@ -1,11 +1,19 @@
-//! The workspace, its revisions and the snapshots tools ask (core.md §3).
-use crate::{LineIndex, ProgramApi};
-use cpl_base::tool::{Fold, OutlineItem};
+//! The workspace, its revisions and the snapshots tools ask (core.md §3). One writer: `apply`
+//! sets the database's inputs inside `Db::write`, which first cancels and waits out every
+//! reader; a snapshot asks under a `Db::lease`, so no answer mixes two revisions, and a
+//! snapshot older than the last `apply` answers `Cancelled` instead of the newer inputs.
+use crate::{Answer, LineIndex, ProgramApi};
+use cpl_base::build::{Checks, Entry};
+use cpl_base::tool::{Fold, OutlineItem, World};
+use cpl_db::db::{Cancelled, Db, DbError};
 use cpl_diag::{Diagnostic, FileId, Span};
-use cpl_driver::facade::{Session, World};
+use cpl_driver::host;
 use cpl_driver::Stage;
 use cpl_fmt::{FormatError, Style};
 use std::collections::BTreeMap;
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, OnceLock};
 
 /// How many changes a workspace has taken: each `apply` makes one more.
@@ -19,6 +27,13 @@ pub enum Change {
     Remove { file: FileId },
 }
 
+/// Where std's texts come from; read once, in `Workspace::new`, never per query.
+#[derive(Clone, Debug)]
+pub enum StdSource {
+    Embedded,
+    Dir(PathBuf),
+}
+
 /// How far `FileApi::diagnostics` checks (features/diagnostics.md 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Depth {
@@ -30,62 +45,91 @@ pub enum Depth {
 
 /// The files a tool edits and the compiler's answers on them, kept warm across edits.
 pub struct Workspace {
-    session: Session,
+    db: Arc<Db>,
+    world: World,
     files: BTreeMap<FileId, Arc<str>>,
+    /// The library files read from disk for the files' `use`s, read again on each `apply`.
+    read: Vec<FileId>,
     revision: Revision,
+    /// The revision whose inputs the database holds, set while no reader runs.
+    committed: Arc<AtomicU64>,
+    /// The last error setting an input: a compiler bug every answer reports.
+    fault: Option<Diagnostic>,
 }
 
 impl Workspace {
-    /// No files; nothing outside the workspace is read (the browser's world).
-    pub fn closed() -> Workspace {
+    /// No files; libraries are found in `world`, std comes from `std`.
+    pub fn new(world: World, std: StdSource) -> Workspace {
+        let texts = host::std_texts(match &std {
+            StdSource::Embedded => None,
+            StdSource::Dir(dir) => Some(dir),
+        });
+        let db = Arc::new(host::db());
+        let fault = db.write(|db| host::set_std(db, &texts)).err();
         Workspace {
-            session: Session::open(cpl_driver::facade::Snapshot::new(World::Closed)),
+            db,
+            world,
             files: BTreeMap::new(),
+            read: Vec::new(),
             revision: 0,
+            committed: Arc::default(),
+            fault: fault.as_ref().map(host::internal),
         }
     }
 
+    /// No files; nothing outside the workspace is read (the browser's world).
+    pub fn closed() -> Workspace {
+        Workspace::new(World::Closed, StdSource::Embedded)
+    }
+
     /// No files yet; a `use` reads the folders `cp.toml` and `lib.toml` name, on disk (the CLI's
-    /// world).
+    /// world). The library files are read by `apply`, never while answering.
     pub fn disk() -> Workspace {
-        Workspace {
-            session: Session::open(cpl_driver::facade::Snapshot::new(World::Disk)),
-            files: BTreeMap::new(),
-            revision: 0,
-        }
+        Workspace::new(World::Disk, StdSource::Embedded)
     }
 
     /// Applies `changes` in order, as one revision.
     pub fn apply(&mut self, changes: Vec<Change>) -> Revision {
-        let mut held = self.session.snapshot().clone();
-        for c in changes {
+        self.revision += 1;
+        for c in &changes {
             match c {
-                Change::SetText { file, text } => {
-                    held = held.with_file(file.path(), &*text);
-                    self.files.insert(file, text);
-                }
-                Change::Remove { file } => {
-                    held = held.without_file(&file);
-                    self.files.remove(&file);
+                Change::SetText { file, text } => self.files.insert(file.clone(), text.clone()),
+                Change::Remove { file } => self.files.remove(file),
+            };
+        }
+        let (revision, world, committed) = (self.revision, self.world, &self.committed);
+        let roots: Vec<FileId> = self.files.keys().cloned().collect();
+        let again = std::mem::take(&mut self.read);
+        let set = self.db.write(|db| -> Result<Vec<FileId>, DbError> {
+            committed.store(revision, SeqCst);
+            for c in changes {
+                match c {
+                    Change::SetText { file, text } => host::set_file(db, &file, text, world)?,
+                    Change::Remove { file } => host::remove_file(db, &file)?,
                 }
             }
+            match world {
+                World::Disk => host::read_libraries(db, &roots, &again),
+                World::Closed => Ok(Vec::new()),
+            }
+        });
+        match set {
+            Ok(read) => self.read = read,
+            Err(e) => self.fault = Some(host::internal(&e)),
         }
-        self.session = self.session.at(held);
-        self.revision += 1;
         self.revision
     }
 
     /// The workspace as it is now; later changes do not reach it.
     pub fn snapshot(&self) -> Snapshot {
+        let per = |f: &FileId| (f.clone(), PerFile::default());
         Snapshot(Arc::new(Held {
-            session: self.session.at(self.session.snapshot().clone()),
+            db: self.db.clone(),
             files: self.files.clone(),
             revision: self.revision,
-            lines: self
-                .files
-                .keys()
-                .map(|f| (f.clone(), OnceLock::new()))
-                .collect(),
+            committed: self.committed.clone(),
+            fault: self.fault.clone(),
+            per: self.files.keys().map(per).collect(),
         }))
     }
 }
@@ -95,10 +139,19 @@ impl Workspace {
 pub struct Snapshot(Arc<Held>);
 
 struct Held {
-    session: Session,
+    db: Arc<Db>,
     files: BTreeMap<FileId, Arc<str>>,
     revision: Revision,
-    lines: BTreeMap<FileId, OnceLock<LineIndex>>,
+    committed: Arc<AtomicU64>,
+    fault: Option<Diagnostic>,
+    per: BTreeMap<FileId, PerFile>,
+}
+
+/// What a snapshot answers for one file, each computed once.
+#[derive(Default)]
+struct PerFile {
+    lines: OnceLock<LineIndex>,
+    checked: OnceLock<Vec<(Stage, Diagnostic)>>,
 }
 
 impl Snapshot {
@@ -106,21 +159,40 @@ impl Snapshot {
         self.0.revision
     }
 
+    /// `f` on the database under a lease; `Cancelled` if a newer revision was applied, before
+    /// `f` starts or while it runs. Only the `Cancelled` payload is caught: a compiler panic
+    /// goes on to the host.
+    fn ask<T>(&self, f: impl FnOnce(&Db) -> T) -> Answer<T> {
+        let _lease = self.0.db.lease();
+        if self.0.committed.load(SeqCst) != self.0.revision {
+            return Err(Cancelled);
+        }
+        match catch_unwind(AssertUnwindSafe(|| f(&self.0.db))) {
+            Ok(answer) => Ok(answer),
+            Err(payload) if payload.is::<Cancelled>() => Err(Cancelled),
+            Err(payload) => resume_unwind(payload),
+        }
+    }
+
     /// `root` built as a program, or the diagnostics that stop it, sorted like `diagnostics`.
-    pub fn program(&self, root: &FileId) -> Result<ProgramApi, Vec<Diagnostic>> {
-        let entry = cpl_base::build::Entry::Program;
-        match self.0.session.program(root.path(), &entry) {
+    pub fn program(&self, root: &FileId) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
+        let key = host::BuildKey {
+            root: root.clone(),
+            events: false,
+            bodies: false,
+            judge: None,
+            checks: Checks::CHECKED,
+            entry: Entry::Program,
+            opt_limit: None,
+        };
+        let built = self.ask(|db| host::program(db, &key))?;
+        Ok(match built {
             Ok(program) => Ok(ProgramApi {
                 program,
                 root: root.clone(),
             }),
-            Err(diags) => {
-                let mut out: Vec<Diagnostic> = diags.iter().map(|d| d.diagnostic()).collect();
-                out.sort_by_key(|d| (d.span.start, d.code.0));
-                out.dedup();
-                Err(out)
-            }
-        }
+            Err(diags) => Err(self.sorted(diags.iter().map(|d| d.diagnostic()).collect())),
+        })
     }
 
     /// The documentation of each of `files` the snapshot holds, in order.
@@ -128,13 +200,13 @@ impl Snapshot {
         let texts: Vec<(&str, &str)> = (files.iter())
             .filter_map(|f| self.0.files.get(f).map(|t| (f.path(), &**t)))
             .collect();
-        cpl_driver::facade::doc_files(&texts)
+        host::doc_files(&texts)
     }
 
     /// Std's documentation, module by module, as `cpl doc` and the site's reference read it;
     /// `Err` says why std could not be read.
-    pub fn std_docs(&self) -> Result<Vec<crate::DocModule>, String> {
-        self.0.session.std_docs()
+    pub fn std_docs(&self) -> Answer<Result<Vec<crate::DocModule>, String>> {
+        self.ask(host::std_docs)
     }
 
     /// `file`'s answers, if the workspace holds it.
@@ -144,7 +216,16 @@ impl Snapshot {
             snapshot: self,
             id,
             text,
+            per: &self.0.per[id],
         })
+    }
+
+    /// `diags` with the workspace's fault, if any, sorted by `(span.start, code)`, each once.
+    fn sorted(&self, mut diags: Vec<Diagnostic>) -> Vec<Diagnostic> {
+        diags.extend(self.0.fault.clone());
+        diags.sort_by_key(|d| (d.span.start, d.code.0));
+        diags.dedup();
+        diags
     }
 }
 
@@ -153,6 +234,7 @@ pub struct FileApi<'a> {
     snapshot: &'a Snapshot,
     id: &'a FileId,
     text: &'a Arc<str>,
+    per: &'a PerFile,
 }
 
 impl FileApi<'_> {
@@ -161,11 +243,9 @@ impl FileApi<'_> {
     }
 
     pub fn line_index(&self) -> LineIndex {
-        let lines = &self.snapshot.0.lines;
-        match lines.get(self.id) {
-            Some(l) => l.get_or_init(|| LineIndex::new(self.text.clone())).clone(),
-            None => LineIndex::new(self.text.clone()),
-        }
+        (self.per.lines)
+            .get_or_init(|| LineIndex::new(self.text.clone()))
+            .clone()
     }
 
     /// The file laid out in `style`: the one formatter `cpl fmt` and the editor's formatting share.
@@ -175,35 +255,39 @@ impl FileApi<'_> {
 
     /// The edits that format the file, smallest first-to-last line replacements; `None` on a
     /// file with syntax errors, which formatting would have to guess at (structure.md 3).
-    pub fn format_edits(&self, style: &Style) -> Option<Vec<(Span, String)>> {
-        if !self.diagnostics(Depth::Syntax).is_empty() {
-            return None;
+    pub fn format_edits(&self, style: &Style) -> Answer<Option<Vec<(Span, String)>>> {
+        if !self.diagnostics(Depth::Syntax)?.is_empty() {
+            return Ok(None);
         }
-        let new = self.format(style).ok()?;
-        Some(crate::diff::line_edits(self.text, &new))
+        let new = self.format(style).ok();
+        Ok(new.map(|new| crate::diff::line_edits(self.text, &new)))
     }
 
     /// The file's items and their members, read from its syntax, so a file whose bodies do
     /// not check still shows them (editor/features/structure.md section 2).
     pub fn outline(&self) -> Vec<OutlineItem> {
-        cpl_driver::facade::outline(self.text)
+        host::outline(self.text)
     }
 
     /// The file's indented blocks, multi-line brackets and comment runs, by line.
     pub fn folds(&self) -> Vec<Fold> {
-        cpl_driver::facade::folds(self.text)
+        host::folds(self.text)
     }
 
     /// The file's diagnostics up to `depth`, sorted by `(span.start, code)`, spans absolute.
-    pub fn diagnostics(&self, depth: Depth) -> Vec<Diagnostic> {
-        let all = self.snapshot.0.session.checked(self.id.path());
-        let mut out: Vec<Diagnostic> = (all.into_iter())
+    pub fn diagnostics(&self, depth: Depth) -> Answer<Vec<Diagnostic>> {
+        let checked = match self.per.checked.get() {
+            Some(checked) => checked,
+            None => {
+                let found =
+                    (self.snapshot).ask(|db| host::checked(db, self.id, None, Checks::CHECKED))?;
+                self.per.checked.get_or_init(|| found)
+            }
+        };
+        let kept = (checked.iter())
             .filter(|(stage, _)| depth == Depth::Full || *stage == Stage::Syntax)
-            .map(|(_, d)| d)
-            .collect();
-        out.sort_by_key(|d| (d.span.start, d.code.0));
-        out.dedup();
-        out
+            .map(|(_, d)| d.clone());
+        Ok(self.snapshot.sorted(kept.collect()))
     }
 }
 

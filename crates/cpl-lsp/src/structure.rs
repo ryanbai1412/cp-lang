@@ -2,7 +2,7 @@
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes
 //! (lsp.md 6, structure.md).
 use crate::doc::{Doc, Encoding};
-use cpl_api::{Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind};
+use cpl_api::{Answer, Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind};
 use cpl_json::{obj, Value};
 
 const METHODS: [&str; 4] = [
@@ -72,10 +72,10 @@ impl Ask {
 
     /// The answer on `file` at the revision the request was queued at; positions come from
     /// that revision's text, which a later edit may have moved past.
-    pub(crate) fn answer(self, file: &FileApi, to: &At) -> Value {
+    pub(crate) fn answer(self, file: &FileApi, to: &At) -> Answer<Value> {
         let (doc, enc) = (to.doc, to.enc);
         let at = Doc::new(doc.file.clone(), doc.version, file.text().clone());
-        match self {
+        Ok(match self {
             Ask::Symbols => {
                 Value::Array(file.outline().iter().map(|i| symbol(i, &at, enc)).collect())
             }
@@ -101,13 +101,13 @@ impl Ask {
                 end,
                 wanted: true,
             } => {
-                let ds = file.diagnostics(Depth::Full);
+                let ds = file.diagnostics(Depth::Full)?;
                 let touching = ds
                     .iter()
                     .filter(|d| d.span.start <= end && start <= d.span.end);
                 Value::Array(touching.flat_map(|d| actions(d, &at, to)).collect())
             }
-            Ask::Format => match file.format_edits(&Style::default()) {
+            Ask::Format => match file.format_edits(&Style::default())? {
                 None => Value::Null,
                 Some(edits) => Value::Array(
                     (edits.iter())
@@ -120,7 +120,7 @@ impl Ask {
                         .collect(),
                 ),
             },
-        }
+        })
     }
 }
 

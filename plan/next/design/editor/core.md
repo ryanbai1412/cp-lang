@@ -141,8 +141,13 @@ The authority is `plan/next/architecture.md` (one `cpl-api`); this retires `v2/0
 It keeps three things, moved: the input diffing of `Session::work` (into `apply`, minus its
 disk reads), `verdict`'s exit rule, and `file_roots`/`interactor` (a roots query).
 
-Open (decisions.md 795): `cpl-api` still wraps `facade::Session`. `arch.no-facade` counts the
-facade's callers and `word_at` answers; they only fall, and p2.1's exit needs both at zero.
+`cpl-api`'s `Workspace` is this section's: an `Arc<Db>` from `cpl-driver::host`, inputs set
+only in `apply` under `Db::write`, every snapshot query under a lease, `Answer<T>` at the
+boundary. `Workspace::new` takes a `World` beside the `StdSource` until `Config` lands; in the
+disk world `apply` also reads the library files the files `use`, inside the write (decisions.md
+796). Open (decisions.md 795): `cpl-cases-bin` and the driver's tests still call
+`facade::Session`, and `Depth::Settled` is unbuilt. `arch.no-facade` counts the facade's callers
+and `word_at` answers; they only fall, and p2.1's exit needs both at zero.
 
 ## 4. What one keystroke recomputes
 

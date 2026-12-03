@@ -12,7 +12,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
         let file = snapshot.file(&FileId::new(path));
         let (ok, diagnostics, error) = match (read, file) {
             (Ok(()), Some(file)) => {
-                let diags = file.diagnostics(Depth::Full);
+                let diags = crate::now(file.diagnostics(Depth::Full));
                 panel.push_str(&render_diagnostics(&diags, path, file.text()));
                 let ok = !diags.iter().any(|d| d.severity == Severity::Error);
                 (ok, diagnostics_json(&diags, file.text()), Value::Null)

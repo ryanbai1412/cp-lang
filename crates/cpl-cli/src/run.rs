@@ -22,7 +22,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     let Some(file) = snapshot.file(&FileId::new(path)) else {
         unreachable!("`read` applies every file it reads");
     };
-    let program = match snapshot.program(&FileId::new(path)) {
+    let program = match crate::now(snapshot.program(&FileId::new(path))) {
         Ok(p) => p,
         Err(diags) => {
             let errors = diags.iter().filter(|d| d.severity == Severity::Error);

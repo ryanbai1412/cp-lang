@@ -9,7 +9,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
     let mut stderr = String::new();
     let mut exit = Exit::Ok;
     let modules = match args.std {
-        true => snapshot.std_docs().unwrap_or_else(|why| {
+        true => crate::now(snapshot.std_docs()).unwrap_or_else(|why| {
             stderr.push_str(&format!("cpl: std could not be read: {why}\n"));
             exit = Exit::Internal;
             Vec::new()
@@ -20,7 +20,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
                 let id = FileId::new(path);
                 match (got, snapshot.file(&id)) {
                     (Ok(()), Some(file)) => {
-                        let diags = file.diagnostics(Depth::Syntax);
+                        let diags = crate::now(file.diagnostics(Depth::Syntax));
                         stderr.push_str(&render_diagnostics(&diags, path, file.text()));
                         read.push(id);
                     }

@@ -1,7 +1,9 @@
 //! `cpl/run` (lsp.md 9): builds an open document as a program and runs it on the engine.
 use crate::doc::{Doc, Encoding};
 use crate::publish;
-use cpl_api::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult, Snapshot};
+use cpl_api::{
+    Answer, Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult, Snapshot,
+};
 use cpl_json::{obj, Value};
 
 /// The run a `cpl/run` asked for, from its params.
@@ -20,11 +22,15 @@ pub(crate) fn input(params: &Value) -> RunInput {
 }
 
 /// The program a `cpl/run` builds, or the reply's result when the build stops it.
-pub(crate) fn build(snapshot: &Snapshot, doc: &Doc, enc: Encoding) -> Result<ProgramApi, Value> {
-    snapshot.program(&doc.file).map_err(|ds| {
+pub(crate) fn build(
+    snapshot: &Snapshot,
+    doc: &Doc,
+    enc: Encoding,
+) -> Answer<Result<ProgramApi, Value>> {
+    Ok(snapshot.program(&doc.file)?.map_err(|ds| {
         let diagnostics = publish::diagnostics(&ds, doc, enc);
         obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)])
-    })
+    }))
 }
 
 /// A `cpl/run` taken off the queue (`Server::take_run`): built on the server's thread, run on

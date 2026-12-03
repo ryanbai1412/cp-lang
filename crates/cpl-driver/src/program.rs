@@ -1,0 +1,128 @@
+//! A built program and the verdict its diagnostics give: what every tool runs, prints as C++
+//! and exits on.
+use crate::runs::Sliced;
+use crate::{Compiled, Form, Outcome};
+use std::collections::HashMap;
+
+/// What a program's diagnostics say about it, the one exit rule every tool reads.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Verdict {
+    Accepted,
+    /// A layer found an error in the program.
+    Rejected,
+    /// The pipeline does not build something the program uses; that says nothing about the
+    /// program. A syntax error rejects it whatever a later layer refused.
+    Refused,
+}
+
+/// A checked and built program: what it runs and what it prints as C++.
+pub struct Program(pub(crate) Compiled);
+
+/// What a program grew into: its instances, the most of any one generic item, and the fns the
+/// engine and the C++ run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Grown {
+    pub insts: usize,
+    pub widest: usize,
+    pub fns: usize,
+}
+
+impl Program {
+    /// Runs on the engine, on the calling thread.
+    pub fn run(&self, input: &str) -> Outcome {
+        self.0.run(input)
+    }
+
+    /// The engine, which starts runs of the program as sessions (contract 7).
+    pub fn engine(&self) -> cpl_engine::Engine<'_> {
+        self.0.engine()
+    }
+
+    /// Runs `input` on the engine, on the calling thread.
+    pub fn run_on(&self, input: cpl_ir::run::RunInput) -> Outcome {
+        self.0.run_on(input)
+    }
+
+    /// A run that reads `from` as the program reads and writes `to` as it flushes (R10.4).
+    pub fn streamed(
+        &self,
+        from: Box<dyn std::io::Read + Send>,
+        to: Box<dyn std::io::Write + Send>,
+    ) -> cpl_ir::run::RunInput {
+        self.0.streamed(from, to)
+    }
+
+    /// The span of the user's file trap `t` names; none for a trap outside it.
+    pub fn site(&self, t: &crate::Trap) -> Option<cpl_diag::Span> {
+        self.0.site(t.origin)
+    }
+
+    /// A run on the engine stepped in slices, `go_on` asked between them (`Compiled::sliced`).
+    pub fn sliced(
+        &self,
+        stdin: Vec<u8>,
+        out: Box<dyn std::io::Write + Send>,
+        slice: u64,
+        go_on: &mut dyn FnMut(u64) -> bool,
+    ) -> Sliced {
+        self.0.sliced(stdin, out, slice, go_on)
+    }
+
+    /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.
+    pub fn form(&self, form: Form) -> (&cpl_link::Program, &[cpl_ir::ir::Func<cpl_ir::prog::CTy>]) {
+        self.0.form(form)
+    }
+
+    pub fn cpp(&self) -> String {
+        self.0.cpp()
+    }
+
+    /// What the program grew into (check counter.instances).
+    pub fn grown(&self) -> Grown {
+        let insts = &self.0.prog.insts;
+        let mut per: HashMap<_, usize> = HashMap::new();
+        insts
+            .iter()
+            .for_each(|f| *per.entry(&f.key).or_default() += 1);
+        Grown {
+            insts: insts.len(),
+            widest: per.values().max().copied().unwrap_or(0),
+            fns: self.0.opt.len(),
+        }
+    }
+
+    /// [`Program::grown`] as `NAME<TAB>N` lines.
+    pub fn counts(&self) -> String {
+        let Grown { insts, widest, fns } = self.grown();
+        format!("insts\t{insts}\nwidest\t{widest}\nfns\t{fns}\n")
+    }
+
+    /// Everything that decides how the program runs, as text (`Compiled::emitted`).
+    pub fn emitted(&self) -> String {
+        self.0.emitted()
+    }
+
+    /// A run of all of `input` under the judge's limits, for any engine.
+    pub fn input(&self, input: &str) -> cpl_ir::run::RunInput {
+        self.0.input(input)
+    }
+
+    /// What trap `t` of a run writes to stderr, its lines found from the source.
+    pub fn said(&self, t: &crate::Trap) -> String {
+        self.0.said(t)
+    }
+
+    pub fn proved(&self) -> &[cpl_ir::ir::Proved] {
+        self.0.proved()
+    }
+
+    /// The optimizer's transforms, and with `--opt-limit N` the last one run, as `fn:pass`.
+    pub fn transforms(&self) -> (usize, Option<&str>) {
+        (self.0.transforms, self.0.last_transform.as_deref())
+    }
+
+    /// The instances holding an error type, which the checker should have refused or resolved.
+    pub fn error_typed(&self) -> Vec<String> {
+        self.0.error_typed()
+    }
+}

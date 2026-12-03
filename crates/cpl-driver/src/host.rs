@@ -1,0 +1,141 @@
+//! The driver's side of `cpl-api`'s workspace (plan/next/design/editor/core.md §3): the database
+//! a workspace keeps, the inputs only its writer sets, and the answers read from it under a
+//! lease. Nothing here keeps an answer outside the database or reads a file while answering.
+pub use crate::docs::{
+    files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
+};
+pub use crate::linked::BuildKey;
+pub use crate::outline::{folds, outline};
+pub use crate::program::{Grown, Program, Verdict};
+pub use crate::runs::{Sliced, Stop};
+pub use cpl_syntax::doc::{Example, Facts};
+
+use crate::front::items::{Libraries, Source};
+use crate::linked::{Built, Linked};
+use crate::{Diag, Front, Roots, Stage};
+use cpl_base::build::{Build, Checks, Judge};
+use cpl_base::ids::FileId;
+use cpl_base::tool::World;
+use cpl_db::db::{Db, DbError};
+use cpl_diag::Diagnostic;
+use std::path::Path;
+use std::sync::Arc;
+
+/// Std's texts by module name, the core first.
+pub type StdTexts = Arc<[(String, Arc<str>)]>;
+
+/// A database for a workspace, its query keys named and `Db::each` on threads.
+pub fn db() -> Db {
+    (Db::default().named(crate::show::namer())).spawning(Arc::new(crate::threads::Threads))
+}
+
+/// Std's texts: those built in, or those of the directory `dir`, read now.
+pub fn std_texts(dir: Option<&Path>) -> StdTexts {
+    crate::front::host::std_texts(dir).into()
+}
+
+/// Sets `texts` as the database's std.
+pub fn set_std(db: &Db, texts: &StdTexts) -> Result<(), DbError> {
+    crate::front::set_std(db, texts)
+}
+
+/// Sets `file`'s text, and where the libraries it uses are: the folders the `cp.toml` at or
+/// above it names on disk, or none in a closed world.
+pub fn set_file(db: &Db, file: &FileId, text: Arc<str>, world: World) -> Result<(), DbError> {
+    let roots = match world {
+        World::Disk => {
+            let dir = Path::new(file.path())
+                .parent()
+                .filter(|d| !d.as_os_str().is_empty());
+            Roots::std().with(crate::front::host::libs(dir.unwrap_or(Path::new("."))))
+        }
+        World::Closed => Roots::std(),
+    };
+    db.set::<Source>(file.clone(), text)?;
+    db.set::<Libraries>(file.clone(), roots.libraries())
+}
+
+pub fn remove_file(db: &Db, file: &FileId) -> Result<(), DbError> {
+    db.remove::<Source>(file)?;
+    db.remove::<Libraries>(file)
+}
+
+/// Reads from disk the library files `roots` use that the database lacks, after reading again
+/// each of `again` (files read before, so an edit on disk is seen); the files it holds after.
+/// Only a writer calls it: a reader never sets an input.
+pub fn read_libraries(db: &Db, roots: &[FileId], again: &[FileId]) -> Result<Vec<FileId>, DbError> {
+    let mut read = Vec::new();
+    for f in again {
+        match std::fs::read_to_string(f.path()) {
+            Ok(text) => {
+                db.set::<Source>(f.clone(), text.into())?;
+                read.push(f.clone());
+            }
+            Err(_) => db.remove::<Source>(f)?,
+        }
+    }
+    let lacks = || {
+        (roots.iter())
+            .flat_map(|r| {
+                crate::front::load(db, r)
+                    .missing
+                    .into_iter()
+                    .map(|(_, p)| p)
+            })
+            .collect()
+    };
+    read.extend(crate::read_missing(db, lacks)?);
+    Ok(read)
+}
+
+/// Every front-half diagnostic of the program `root` and the layer that found it: each layer
+/// through ownership checking, never link (editor features/diagnostics.md 1).
+pub fn checked(
+    db: &Db,
+    root: &FileId,
+    judge: Option<Judge>,
+    checks: Checks,
+) -> Vec<(Stage, Diagnostic)> {
+    let build = Build::program(judge, checks);
+    said(crate::front(db, root, &build, None).as_ref())
+}
+
+/// The diagnostics of a checked front half by stage; a db error is one internal error, never
+/// an empty list that would show broken code as clean (editor/core.md 3, audit B2).
+pub(crate) fn said(front: Result<&Front, &DbError>) -> Vec<(Stage, Diagnostic)> {
+    let internal;
+    let diags: &[Diag] = match front {
+        Ok(front) => &front.diags,
+        Err(e) => {
+            internal = [Diag::internal(e)];
+            &internal
+        }
+    };
+    (diags.iter()).map(|d| (d.stage, d.diagnostic())).collect()
+}
+
+/// A db error as the internal-error diagnostic a tool shows for it.
+pub fn internal(e: &DbError) -> Diagnostic {
+    Diag::internal(e).diagnostic()
+}
+
+/// The program `key` builds, or every diagnostic that stops it, in layer order.
+pub fn program(db: &Db, key: &BuildKey) -> Result<Arc<Program>, Arc<[Diag]>> {
+    match db.get::<Linked>(key) {
+        Ok(Built(built)) => built,
+        Err(e) => Err(Arc::from(vec![Diag::internal(&e)])),
+    }
+}
+
+/// Std's documentation, module by module in `StdModules` order, with its links filled
+/// (plan/next/design/cli.md 10.1, `cpl doc`).
+pub fn std_docs(db: &Db) -> Result<Vec<DocModule>, String> {
+    let index = (db.get::<crate::front::StdIndexed>(&())).map_err(|e| e.to_string())?;
+    let mut out = vec![crate::docs::builtin()];
+    for n in index.names.iter() {
+        let m = (db.get::<crate::docs::StdDocs>(n)).map_err(|e| e.to_string())?;
+        out.push((*m).clone());
+    }
+    crate::docs::link(&mut out);
+    Ok(out)
+}

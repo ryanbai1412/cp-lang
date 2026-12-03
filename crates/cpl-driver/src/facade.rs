@@ -27,11 +27,12 @@ pub fn std_hash() -> String {
 }
 
 use crate::front::items::{Libraries, ModuleFile, Source};
-use crate::linked::{BuildKey, Built, Linked};
+use crate::linked::BuildKey;
+pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
 use crate::view::{items, types, TypedAt};
 pub use crate::view::{Item, Type, Unit};
-use crate::{std_unchecked, units, Compiled, Diag, Form, Front, IrStage, Outcome, Roots, Stage};
+use crate::{std_unchecked, units, Diag, Front, IrStage, Roots, Stage};
 use cpl_db::db::{Db, DbError};
 
 /// The only input of every query (contract 0): the files, where the libraries they use are
@@ -141,129 +142,6 @@ impl Snapshot {
     }
 }
 
-/// What a program's diagnostics say about it, the one exit rule every tool reads.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Verdict {
-    Accepted,
-    /// A layer found an error in the program.
-    Rejected,
-    /// The pipeline does not build something the program uses; that says nothing about the
-    /// program. A syntax error rejects it whatever a later layer refused.
-    Refused,
-}
-
-/// A checked and built program: what it runs and what it prints as C++.
-pub struct Program(pub(crate) Compiled);
-
-/// What a program grew into: its instances, the most of any one generic item, and the fns the
-/// engine and the C++ run.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Grown {
-    pub insts: usize,
-    pub widest: usize,
-    pub fns: usize,
-}
-
-impl Program {
-    /// Runs on the engine, on the calling thread.
-    pub fn run(&self, input: &str) -> Outcome {
-        self.0.run(input)
-    }
-
-    /// The engine, which starts runs of the program as sessions (contract 7).
-    pub fn engine(&self) -> cpl_engine::Engine<'_> {
-        self.0.engine()
-    }
-
-    /// Runs `input` on the engine, on the calling thread.
-    pub fn run_on(&self, input: cpl_ir::run::RunInput) -> Outcome {
-        self.0.run_on(input)
-    }
-
-    /// A run that reads `from` as the program reads and writes `to` as it flushes (R10.4).
-    pub fn streamed(
-        &self,
-        from: Box<dyn std::io::Read + Send>,
-        to: Box<dyn std::io::Write + Send>,
-    ) -> cpl_ir::run::RunInput {
-        self.0.streamed(from, to)
-    }
-
-    /// The span of the user's file trap `t` names; none for a trap outside it.
-    pub fn site(&self, t: &crate::Trap) -> Option<cpl_diag::Span> {
-        self.0.site(t.origin)
-    }
-
-    /// A run on the engine stepped in slices, `go_on` asked between them (`Compiled::sliced`).
-    pub fn sliced(
-        &self,
-        stdin: Vec<u8>,
-        out: Box<dyn std::io::Write + Send>,
-        slice: u64,
-        go_on: &mut dyn FnMut(u64) -> bool,
-    ) -> Sliced {
-        self.0.sliced(stdin, out, slice, go_on)
-    }
-
-    /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.
-    pub fn form(&self, form: Form) -> (&cpl_link::Program, &[cpl_ir::ir::Func<cpl_ir::prog::CTy>]) {
-        self.0.form(form)
-    }
-
-    pub fn cpp(&self) -> String {
-        self.0.cpp()
-    }
-
-    /// What the program grew into (check counter.instances).
-    pub fn grown(&self) -> Grown {
-        let insts = &self.0.prog.insts;
-        let mut per: HashMap<_, usize> = HashMap::new();
-        insts
-            .iter()
-            .for_each(|f| *per.entry(&f.key).or_default() += 1);
-        Grown {
-            insts: insts.len(),
-            widest: per.values().max().copied().unwrap_or(0),
-            fns: self.0.opt.len(),
-        }
-    }
-
-    /// [`Program::grown`] as `NAME<TAB>N` lines.
-    pub fn counts(&self) -> String {
-        let Grown { insts, widest, fns } = self.grown();
-        format!("insts\t{insts}\nwidest\t{widest}\nfns\t{fns}\n")
-    }
-
-    /// Everything that decides how the program runs, as text (`Compiled::emitted`).
-    pub fn emitted(&self) -> String {
-        self.0.emitted()
-    }
-
-    /// A run of all of `input` under the judge's limits, for any engine.
-    pub fn input(&self, input: &str) -> cpl_ir::run::RunInput {
-        self.0.input(input)
-    }
-
-    /// What trap `t` of a run writes to stderr, its lines found from the source.
-    pub fn said(&self, t: &crate::Trap) -> String {
-        self.0.said(t)
-    }
-
-    pub fn proved(&self) -> &[cpl_ir::ir::Proved] {
-        self.0.proved()
-    }
-
-    /// The optimizer's transforms, and with `--opt-limit N` the last one run, as `fn:pass`.
-    pub fn transforms(&self) -> (usize, Option<&str>) {
-        (self.0.transforms, self.0.last_transform.as_deref())
-    }
-
-    /// The instances holding an error type, which the checker should have refused or resolved.
-    pub fn error_typed(&self) -> Vec<String> {
-        self.0.error_typed()
-    }
-}
-
 /// What a session answers for one file of its snapshot, each computed once.
 #[derive(Default)]
 struct PerFile {
@@ -303,8 +181,7 @@ type StdTexts = Arc<[(String, Arc<str>)]>;
 impl Default for Work {
     fn default() -> Work {
         Work {
-            db: (Db::default().named(crate::show::namer()))
-                .spawning(Arc::new(crate::threads::Threads)),
+            db: crate::host::db(),
             files: Vec::new(),
             read: Vec::new(),
             std: None,
@@ -471,8 +348,8 @@ impl Session {
             entry: entry.clone(),
             opt_limit: h.opt_limit,
         };
-        match self.work(id).and_then(|w| w.db.get::<Linked>(&job)) {
-            Ok(Built(built)) => built,
+        match self.work(id) {
+            Ok(w) => crate::host::program(&w.db, &job),
             Err(e) => Err(Arc::from(vec![Diag::internal(&e)])),
         }
     }
@@ -504,7 +381,7 @@ impl Session {
     /// Every front-half diagnostic of `file` and the layer that found it: each layer through
     /// ownership checking, never link (editor features/diagnostics.md 1).
     pub fn checked(&self, file: &str) -> Vec<(Stage, Diagnostic)> {
-        said(self.checked_front(file))
+        (self.checked_front(file)).map_or(Vec::new(), |f| crate::host::said(f.as_ref().copied()))
     }
 
     /// Each fn `file` declares and each of its statements, with its diagnostics, and every
@@ -663,16 +540,7 @@ impl Session {
         let h = &self.snapshot.0;
         let mut w = self.work.lock().unwrap_or_else(|e| e.into_inner());
         w.std(h).map_err(|e| e.to_string())?;
-        let index = (w.db.get::<crate::front::StdIndexed>(&())).map_err(|e| e.to_string())?;
-        let mut out = vec![crate::docs::builtin()];
-        for n in index.names.iter() {
-            let m =
-                w.db.get::<crate::docs::StdDocs>(n)
-                    .map_err(|e| e.to_string())?;
-            out.push((*m).clone());
-        }
-        crate::docs::link(&mut out);
-        Ok(out)
+        crate::host::std_docs(&w.db)
     }
 
     /// Each std module and the diagnostics checking every one of its fns gives, not only those
@@ -707,21 +575,6 @@ fn word_at(text: &str, at: usize) -> Option<(usize, &str)> {
     let end = text[at..].find(|c| !word(c)).map_or(text.len(), |i| at + i);
     let w = &text[start..end];
     (w.chars().next()?.is_ascii_alphabetic() || w.starts_with('_')).then_some((start, w))
-}
-
-/// The diagnostics of a checked front half by stage; a db error is one internal error, never
-/// an empty list that would show broken code as clean (editor/core.md 3, audit B2).
-fn said(front: Option<Result<&Front, DbError>>) -> Vec<(Stage, Diagnostic)> {
-    let internal;
-    let diags: &[Diag] = match front {
-        None => &[],
-        Some(Ok(front)) => &front.diags,
-        Some(Err(e)) => {
-            internal = [Diag::internal(&e)];
-            &internal
-        }
-    };
-    (diags.iter()).map(|d| (d.stage, d.diagnostic())).collect()
 }
 
 #[cfg(test)]

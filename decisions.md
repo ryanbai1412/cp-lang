@@ -10688,3 +10688,13 @@ and the tools bound to the facade's types. It stays visible and finite: `cargo x
 counts every line naming the facade outside `facade.rs` (`facade-uses`) and every
 `word_at` answer (`word-at`), the counts only fall (`arch.no-facade`), and p2.1's exit fails
 while either is above zero. Reverse: none; the end state is `facade.rs` deleted.
+
+## 796. In the disk world, `Workspace::apply` reads the library files a file uses (tools, 2026-12-03)
+
+core.md §3 moves `Session::work`'s input diffing into `apply` "minus its disk reads", leaving
+the host to read what `Snapshot::missing` names. Until a host loop exists, the disk world's
+`apply` reads them itself, inside `Db::write`, as the one place a file is read: a query never
+reads disk, and a reader never sets an input. It reads the files read before again on each
+`apply`, so an edit on disk is seen. The closed world (the browser) reads nothing. Reverse:
+`missing()` on `Snapshot` and the read loop in `cpl` and `cpl lsp`, if a host must control
+when disk is read (a remote workspace, a sandbox).

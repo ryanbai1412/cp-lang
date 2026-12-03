@@ -5,12 +5,16 @@ mod diff;
 mod line_index;
 mod run;
 mod workspace;
+pub use cpl_db::db::Cancelled;
 pub use cpl_diag::registry::unbuilt;
-pub use cpl_driver::facade::{DocItem, DocLink, DocModule, Example, Facts};
+pub use cpl_driver::host::{DocItem, DocLink, DocModule, Example, Facts};
+
+/// An answer, or `Cancelled` when a newer revision of the workspace was applied first.
+pub type Answer<T> = Result<T, Cancelled>;
 
 /// The rows of `spec/lib/inventory.md`, the alias table `cpl doc` reads.
-pub fn inventory_rows() -> Vec<cpl_driver::facade::InventoryRow> {
-    cpl_driver::facade::inventory_rows()
+pub fn inventory_rows() -> Vec<cpl_driver::host::InventoryRow> {
+    cpl_driver::host::inventory_rows()
 }
 /// Diagnostics as `cpl check` prints them.
 pub use cpl_diag::render_all as render_diagnostics;
@@ -27,4 +31,4 @@ pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
-pub use workspace::{Change, Depth, FileApi, Revision, Snapshot, Workspace};
+pub use workspace::{Change, Depth, FileApi, Revision, Snapshot, StdSource, Workspace};

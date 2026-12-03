@@ -17,6 +17,12 @@ pub use report::{Exit, Report};
 
 use cpl_api::Snapshot;
 
+/// An answer of the snapshot `cpl` asks: it applies every change before it asks and none
+/// while it does, so no answer is cancelled.
+pub(crate) fn now<T>(answer: cpl_api::Answer<T>) -> T {
+    answer.unwrap_or_else(|cpl_api::Cancelled| unreachable!("cpl applies no change while it asks"))
+}
+
 /// The report of `args`'s command on the files [`read`] put in `snapshot`.
 pub fn report(args: &Args, snapshot: &Snapshot) -> Report {
     match args.command {

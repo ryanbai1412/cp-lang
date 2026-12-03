@@ -17,7 +17,10 @@ fn a_clean_program_has_no_diagnostics() {
     let mut ws = Workspace::closed();
     let f = set(&mut ws, "let x = 1\nprint(x + 2)\n");
     let s = ws.snapshot();
-    assert_eq!(s.file(&f).unwrap().diagnostics(Depth::Full), vec![]);
+    assert_eq!(
+        s.file(&f).unwrap().diagnostics(Depth::Full).unwrap(),
+        vec![]
+    );
 }
 
 #[test]
@@ -26,8 +29,8 @@ fn a_type_error_is_full_but_not_syntax() {
     let f = set(&mut ws, "let x: Int = \"a\"\nprint(x)\n");
     let s = ws.snapshot();
     let file = s.file(&f).unwrap();
-    assert_eq!(file.diagnostics(Depth::Syntax), vec![]);
-    let full = file.diagnostics(Depth::Full);
+    assert_eq!(file.diagnostics(Depth::Syntax).unwrap(), vec![]);
+    let full = file.diagnostics(Depth::Full).unwrap();
     assert_eq!(full.len(), 1, "{full:?}");
     assert_eq!(&file.text()[full[0].span.start as usize..][..3], "\"a\"");
 }
@@ -37,7 +40,12 @@ fn a_parse_error_is_a_syntax_diagnostic() {
     let mut ws = Workspace::closed();
     let f = set(&mut ws, "let x = (1 +\nprint(x)\n");
     let s = ws.snapshot();
-    assert!(!s.file(&f).unwrap().diagnostics(Depth::Syntax).is_empty());
+    assert!(!s
+        .file(&f)
+        .unwrap()
+        .diagnostics(Depth::Syntax)
+        .unwrap()
+        .is_empty());
 }
 
 #[test]
@@ -48,8 +56,18 @@ fn a_snapshot_keeps_its_revision_after_an_edit() {
     set(&mut ws, "print(\"a\" + 1)\n");
     let after = ws.snapshot();
     assert_eq!((before.revision(), after.revision()), (1, 2));
-    assert_eq!(before.file(&f).unwrap().diagnostics(Depth::Full), vec![]);
-    assert!(!after.file(&f).unwrap().diagnostics(Depth::Full).is_empty());
+    let stale = before.file(&f).unwrap().diagnostics(Depth::Full);
+    assert_eq!(
+        stale,
+        Err(crate::Cancelled),
+        "an older snapshot never answers from newer inputs"
+    );
+    assert!(!after
+        .file(&f)
+        .unwrap()
+        .diagnostics(Depth::Full)
+        .unwrap()
+        .is_empty());
     assert_eq!(&**before.file(&f).unwrap().text(), "print(1)\n");
 }
 
@@ -131,15 +149,26 @@ fn format_edits_give_the_formatted_text_and_refuse_broken_files() {
     let s = ws.snapshot();
     let file = s.file(&f).unwrap();
     let mut out = text.to_string();
-    for (span, new) in file.format_edits(&style).unwrap().iter().rev() {
+    for (span, new) in file.format_edits(&style).unwrap().unwrap().iter().rev() {
         out.replace_range(span.start as usize..span.end as usize, new);
     }
     assert_eq!(out, file.format(&style).unwrap());
     let f = set(&mut ws, &out);
     assert_eq!(
-        ws.snapshot().file(&f).unwrap().format_edits(&style),
+        ws.snapshot()
+            .file(&f)
+            .unwrap()
+            .format_edits(&style)
+            .unwrap(),
         Some(vec![])
     );
     let f = set(&mut ws, "let x = (1\nprint(x)\n");
-    assert_eq!(ws.snapshot().file(&f).unwrap().format_edits(&style), None);
+    assert_eq!(
+        ws.snapshot()
+            .file(&f)
+            .unwrap()
+            .format_edits(&style)
+            .unwrap(),
+        None
+    );
 }

@@ -8,7 +8,7 @@ mod run;
 mod structure;
 pub use run::Running;
 
-use cpl_api::{Cancel, Change, FileId, Workspace};
+use cpl_api::{Cancel, Cancelled, Change, FileId, Workspace};
 use cpl_json::{obj, Value};
 use doc::{Doc, Encoding};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -20,6 +20,8 @@ const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
 const CONTENT_MODIFIED: i64 = -32801;
+/// What a request answers when a newer revision cancelled the work on it.
+const STALE: (i64, &str) = (CONTENT_MODIFIED, "a newer edit cancelled this request");
 
 /// Deferred work, run in queue order by `tick` (lsp.md 5).
 enum Job {
@@ -352,7 +354,7 @@ impl Server {
                     Some(d) if d.version != version => {
                         Err((CONTENT_MODIFIED, "the document changed since the request"))
                     }
-                    Some(d) => Ok(match snapshot.file(&d.file) {
+                    Some(d) => match snapshot.file(&d.file) {
                         Some(file) => {
                             let at = structure::At {
                                 uri: &uri,
@@ -360,10 +362,10 @@ impl Server {
                                 enc: self.enc,
                                 versioned: self.versioned,
                             };
-                            ask.answer(&file, &at)
+                            ask.answer(&file, &at).map_err(|Cancelled| STALE)
                         }
-                        None => Value::Null,
-                    }),
+                        None => Ok(Value::Null),
+                    },
                 };
                 vec![reply(id, answer)]
             }
@@ -384,7 +386,11 @@ impl Server {
                     let Some(file) = snapshot.file(&d.file) else {
                         return Vec::new();
                     };
-                    publish::diagnostics(&file.diagnostics(cpl_api::Depth::Full), d, self.enc)
+                    // A newer revision cancels it; the `Diagnose` after that revision publishes.
+                    let Ok(diags) = file.diagnostics(cpl_api::Depth::Full) else {
+                        return Vec::new();
+                    };
+                    publish::diagnostics(&diags, d, self.enc)
                 };
                 if self.published.get(&uri) == Some(&list) {
                     return Vec::new();
@@ -409,8 +415,9 @@ impl Server {
                 "the compiler stopped on this version of the document",
             )),
             Some(d) => match run::build(&self.ws.snapshot(), d, self.enc) {
-                Ok(program) => Ok((program, input, d.clone(), self.enc)),
-                Err(result) => Err(reply(id.clone(), Ok(result))),
+                Ok(Ok(program)) => Ok((program, input, d.clone(), self.enc)),
+                Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
+                Err(Cancelled) => stop(STALE),
             },
         };
         Running::new(id, uri, version, work)

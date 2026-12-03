@@ -1,7 +1,7 @@
 //! Running a built program (features/run.md): `Snapshot::program` builds, `ProgramApi::run`
 //! only runs, on the engine, stepping in slices so a cancel or a step limit ends it within one.
 use cpl_diag::{FileId, Span};
-use cpl_driver::facade::{Program, Stop};
+use cpl_driver::host::{Program, Stop};
 use std::io::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};

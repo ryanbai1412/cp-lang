@@ -97,9 +97,6 @@
 "std-window/track-infers-element-from-sequence.cp" = 1
 
 [facade-uses]
-"crates/cpl-api/src/lib.rs" = 3
-"crates/cpl-api/src/run.rs" = 1
-"crates/cpl-api/src/workspace.rs" = 6
 "crates/cpl-cases-bin/src/bin/cpl-dev/cli.rs" = 2
 "crates/cpl-cases-bin/src/bin/cpl-dev/cmd.rs" = 3
 "crates/cpl-cases-bin/src/bin/cpl-dev/dump.rs" = 1
