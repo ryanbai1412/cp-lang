@@ -20,6 +20,18 @@
 The receiver's type comes from the typed tree; when the receiver is `Error`, the result is
 empty (no guess).
 
+## 1a. Member candidates
+
+The checker resolves a member by name (`member_on`: a bound's fn for a type parameter, then
+`lookup_member` (fields, own methods, impl fns), then `extension`: a shaped impl, the module's
+own fn, `method_for`, a `@coerce`d receiver). Completion never re-implements that order: the
+items layer lists every name that could be a member of the receiver's type (its fields and
+own methods, the fns of traits it has impls of, every library method name whose `self` it
+fits, the module's fns with a `self`), and the checker answers each name through the same
+lookup a written `recv.name` takes, keeping only names that resolve, with what they resolve
+to. One checker entry, `members_of(recv, module)`, owns that answer; the driver calls it at
+the hole's recorded receiver type (`Error { wanted: Member { recv } }`, resolution.md §6).
+
 ## 2. Item shape
 
 `Completion` (`core.md` §8): `detail` is the signature or
