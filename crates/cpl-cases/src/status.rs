@@ -120,6 +120,17 @@ pub enum Change {
     Worse,
 }
 
+/// The listed row `key` is held to: its own, or with none a row of its case that timed out. A
+/// step that timed out ran none after it, so those forms were recorded by its verdict; a step
+/// near its budget lets them run on a quieter machine, and their timeout is no worse.
+pub fn baseline<'a>(listed: &'a Rows, key: &Key) -> Option<&'a Row> {
+    let case =
+        (listed.range(Key::new(&key.case, "", "")..)).take_while(|(k, _)| k.case == key.case);
+    listed
+        .get(key)
+        .or_else(|| case.map(|(_, r)| r).find(|r| r.verdict == "timeout"))
+}
+
 pub fn compare(listed: Option<&Row>, got: &Row) -> Change {
     match listed {
         Some(l) if l.verdict == got.verdict => Change::Same,
@@ -252,6 +263,22 @@ mod tests {
         .into();
         let owed = BTreeSet::from([key("b", "interp")]);
         assert_eq!(worsened(&old, &new, &owed), [key("a", "interp")]);
+    }
+
+    #[test]
+    fn a_form_after_a_step_that_timed_out_is_held_to_its_timeout() {
+        let check = Key::new("a", "check", "next");
+        let listed: Rows = [
+            (check.clone(), row("timeout")),
+            (key("b", "x"), row("pass")),
+        ]
+        .into();
+        let held = |k: &Key, v: &str| compare(baseline(&listed, k), &row(v));
+        assert_eq!(held(&key("a", "engine"), "timeout"), Change::Same);
+        assert_eq!(held(&key("a", "engine"), "wrong-output"), Change::Better);
+        assert_eq!(held(&key("b", "engine"), "timeout"), Change::Worse);
+        assert_eq!(held(&key("c", "engine"), "timeout"), Change::Worse);
+        assert_eq!(baseline(&listed, &check), listed.get(&check));
     }
 
     #[test]

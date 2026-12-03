@@ -548,8 +548,9 @@ fn merge(args: Vec<String>) -> ExitCode {
         status::owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
     let mut worse = 0;
     for (key, row) in &got {
-        if status::compare(listed.get(key), row) == status::Change::Worse && !owed.contains(key) {
-            let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());
+        let held = status::baseline(&listed, key);
+        if status::compare(held, row) == status::Change::Worse && !owed.contains(key) {
+            let was = held.map_or("no row", |r| r.verdict.as_str());
             println!("worse: {key}: {was} -> {}: {}", row.verdict, row.note);
             worse += 1;
         }

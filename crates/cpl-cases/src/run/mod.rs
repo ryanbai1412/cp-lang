@@ -327,8 +327,9 @@ pub fn record(r: &Record) -> Result<(), String> {
         .collect();
     let mut off = Vec::new();
     for (key, row) in &got {
-        let was = listed.get(key).map_or("no row", |r| r.verdict.as_str());
-        match status::compare(listed.get(key), row) {
+        let held = status::baseline(&listed, key);
+        let was = held.map_or("no row", |r| r.verdict.as_str());
+        match status::compare(held, row) {
             status::Change::Same => match listed.get(key) {
                 Some(l) if l.note != row.note && key.stage == "check" && row.verdict == "pass" => {
                     println!("said: {key}: {} -> {}", l.note, row.note)
