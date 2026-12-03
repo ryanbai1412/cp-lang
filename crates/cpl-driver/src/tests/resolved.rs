@@ -235,3 +235,19 @@ fn offered_at(typed: check::TypedFn) -> Vec<String> {
         })
         .collect()
 }
+
+/// A member name the receiver lacks records what it wanted, so completion offers the members
+/// whose names extend what was typed (complete.md §4).
+#[test]
+fn an_unknown_member_records_what_its_receiver_offers() {
+    let src = "struct P(x: Int, y: Int)\nfn use_it(p: P) -> Int:\n    p.xx\nprint(use_it(P(x: 1, y: 2)))\n";
+    let typed = checked(src, "use_it");
+    let start = src.find("fn use_it").unwrap();
+    let name = (src.find("xx").unwrap() - start) as u32;
+    let hole = (typed.resolved.iter())
+        .find(|r| matches!(r.to, check::Resolution::Error { .. }))
+        .unwrap_or_else(|| panic!("{:?}", typed.resolved));
+    assert_eq!(hole.at, cpl_diag::Span::new(name, name + 2));
+    let offered = offered_at(typed.clone());
+    assert!(offered.contains(&"x".to_string()), "{offered:?}");
+}
