@@ -135,7 +135,7 @@
 "crates/cpl-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-check/src/domain.rs::domain_stmt" = 110
 "crates/cpl-check/src/expr.rs::binary" = 90
-"crates/cpl-check/src/expr.rs::call_value_of" = 160
+"crates/cpl-check/src/expr.rs::call_value_of" = 150
 "crates/cpl-check/src/expr.rs::compare" = 120
 "crates/cpl-check/src/expr.rs::op_call" = 130
 "crates/cpl-check/src/fields.rs::fields_ctor" = 110
