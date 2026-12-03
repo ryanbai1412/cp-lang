@@ -74,18 +74,16 @@ is), the index adds each item's span so params scope to their fn, and a binder i
 ends before the name and its innermost scope holds the cursor; the latest binder of a name
 shadows the others. Top-level values are seen after their binder. A bare name that names
 nothing also offers the fns and consts of the module's view (its own, imported and prelude
-names), which the checker records in `Wanted::Value { offered }`; a local hides a fn of its
+names), which the index reads once per file (`Index::module`); a local hides a fn of its
 name. Where a value is missing (`let a = |`, `a + |`), the parser leaves a `MissingExpr` node
-and the checker records the same hole there. With nothing typed every name fits, so a name
-declared in this file ranks before a library's; members still rank by kind. A `let` binder is seen after its statement, so
-`let x = x|` offers an outer `x`, not itself. Open, each closed before completion leaves
-draft:
+and the checker records the same hole there. Where the syntax is whole but a value may go,
+just after the `(` or `,` of an argument list or the opening bracket or `,` of a list, tuple
+or parenthesis (`g(|)`, `[a, |]`), the syntax says so and the same names are offered. With
+nothing typed every name fits, so a name declared in this file ranks before a library's;
+members still rank by kind. A `let` binder is seen after its statement, so `let x = x|`
+offers an outer `x`, not itself. Open, each closed before completion leaves draft:
 - Types, structs, enum variants and domains in a name being typed: they need resolution
-  variants of their own (resolution.md §6). A bare name that resolves (`tot|` once `total`
-  exists) offers only the scopes' names.
-- A cursor where the syntax is whole but a value may go: an empty argument list `g(|)`, after
-  a trailing comma `[a, |]`. They need the cursor's syntax context and the module's names
-  once per file rather than per hole.
+  variants of their own (resolution.md §6).
 - A name that follows a `.` is told from a bare one by the text before it; it should be the
   syntax node's kind, with the golden cursor cases (testing.md).
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's

@@ -56,8 +56,8 @@ pub enum Resolution {
 /// What an unresolved name's place accepts.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Wanted {
-    /// A value, where a bare name names none, and the module-level names it could be there.
-    Value { offered: Vec<Offered> },
+    /// A value, where a bare name names none.
+    Value,
     /// A member of `recv`, after `recv.` with no name yet, and the members it offers there.
     Member { recv: Ty, offered: Vec<Offered> },
 }

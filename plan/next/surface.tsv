@@ -147,6 +147,7 @@ crates/cpl-db/src/db/cancel.rs	struct Lease
 crates/cpl-db/src/db/flight.rs	trait Spawn
 crates/cpl-db/src/db/rows.rs	struct Row
 crates/cpl-db/src/lib.rs	mod db
+crates/cpl-driver/src/cursor.rs	fn value_may_start
 crates/cpl-driver/src/docs.rs	fn files
 crates/cpl-driver/src/docs.rs	fn inventory_rows
 crates/cpl-driver/src/docs.rs	struct DocItem
@@ -228,6 +229,7 @@ crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
 crates/cpl-driver/src/host.rs	use cpl_base::ids::{DeclKey, ItemPath}
 crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
+crates/cpl-driver/src/host.rs	use crate::cursor::value_may_start
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::index::{Index, Indexed, Offer, OfferKind, Shown}

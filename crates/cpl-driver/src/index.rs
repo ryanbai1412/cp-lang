@@ -41,6 +41,9 @@ pub struct Index {
     pub names: Vec<Indexed>,
     /// Sorted by start, an outer scope before the scopes it holds.
     pub scopes: Vec<Span>,
+    /// The fns and consts a bare name may name: the program module's view, its own, imported
+    /// and std's, by name.
+    pub module: Vec<Offer>,
 }
 
 /// A name a hole offers (editor/features/complete.md §1a).
@@ -134,12 +137,9 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             body(db, &keys, &mut out, &mut scopes)?;
         }
     }
-    body(
-        db,
-        &Keys::new((&d, &shows), None, top.typed, &top),
-        &mut out,
-        &mut scopes,
-    )?;
+    let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
+    body(db, &top_keys, &mut out, &mut scopes)?;
+    let module = module_offers(&d, program, &top_keys);
     for n in out.iter_mut() {
         n.written = !n.declares && written.contains(&n.at);
     }
@@ -147,7 +147,11 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     out.dedup();
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
     scopes.dedup();
-    Ok(Index { names: out, scopes })
+    Ok(Index {
+        names: out,
+        scopes,
+        module,
+    })
 }
 
 /// Each name token of the checked body `keys` reads, in the program's file.
@@ -267,25 +271,21 @@ impl<'a> Keys<'a> {
 
     /// The members a hole that resolved to `to` offers; `None` off a member hole.
     fn offered(&self, to: &Resolution) -> Option<Arc<[Offer]>> {
-        let Resolution::Error { wanted } = to else {
+        let Resolution::Error {
+            wanted: Wanted::Member { offered, .. },
+        } = to
+        else {
             return None;
         };
-        let (Wanted::Member { offered, .. } | Wanted::Value { offered }) = wanted;
-        let member = matches!(wanted, Wanted::Member { .. });
         let offer = |o: &crate::check::Offered| Offer {
             name: o.name.clone(),
             kind: if let Resolution::Field { .. } = o.to {
                 OfferKind::Field
-            } else if let Resolution::Const(_) = o.to {
-                OfferKind::Const
-            } else if member {
-                OfferKind::Method
             } else {
-                OfferKind::Fn
+                OfferKind::Method
             },
             shown: self.shown(&o.to),
-            own: !member
-                && matches!(self.of(&o.to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM),
+            own: false,
         };
         Some(offered.iter().map(offer).collect())
     }
@@ -593,6 +593,38 @@ fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
 
 fn item_path(id: &ItemId) -> ItemPath {
     ItemPath::new(&id.module, &id.name, None)
+}
+
+/// The fns and consts module `program`'s view names, as `Index::module` holds them.
+fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<Offer> {
+    use cpl_items::views::Names;
+    let Some(m) = program else {
+        return Vec::new();
+    };
+    let mut offers: Vec<_> = (d.names(m).into_iter())
+        .filter_map(|(sym, named)| {
+            let (to, kind) = if let decls::Named::Fn(fn_) = named {
+                let targs = Vec::new();
+                (Resolution::Fn { fn_, targs }, OfferKind::Fn)
+            } else if let decls::Named::Const(c) = named {
+                (Resolution::Const(c), OfferKind::Const)
+            } else {
+                return None;
+            };
+            let name = d.text(sym).to_string();
+            let ident = name.starts_with(|c: char| c.is_alphabetic() || c == '_');
+            let own = matches!(keys.of(&to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM);
+            let shown = keys.shown(&to);
+            ident.then_some(Offer {
+                name,
+                kind,
+                shown,
+                own,
+            })
+        })
+        .collect();
+    offers.sort_by(|a, b| a.name.cmp(&b.name));
+    offers
 }
 
 /// Where binder `at` of item `syntax` is first seen: after its `let` statement, so `let x = x`

@@ -416,7 +416,8 @@ impl FileApi<'_> {
     }
 
     /// What completion offers at `at` (editor/features/complete.md): at a member hole, the
-    /// members its receiver offers, best first; nothing elsewhere yet.
+    /// members its receiver offers; at a bare name or where a value may go, the names seen
+    /// there. Best first.
     pub fn complete(&self, at: u32) -> Answer<crate::Completions> {
         Ok(crate::complete::complete(self.text, self.names()?, at))
     }

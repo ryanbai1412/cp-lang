@@ -429,6 +429,10 @@ fn completion_offers_names_where_none_is_typed_yet() {
     let head = "fn tzz(n: Int) -> Int:\n    n\nfn f(count: Int) -> Int:\n    let total = 1\n";
     let mut failed = Vec::new();
     for (tail, cursor) in [
+        ("    let a = tzz(", "tzz("),
+        ("    let a = tzz()\n    total\n", "tzz("),
+        ("    let a = [total, ]\n    total\n", ", "),
+        ("    let a = (\n    total\n", "("),
         ("    let a = \n    total\n", "= "),
         ("    let a = total + \n    total\n", "+ "),
         ("    let a = -\n    total\n", "-"),
@@ -447,6 +451,14 @@ fn completion_offers_names_where_none_is_typed_yet() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+    // A fn's params are no value: after its `(`, nothing.
+    let src = format!("{head}    total\n");
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, &src);
+    let snapshot = ws.snapshot();
+    let at = (src.find("tzz(").unwrap() + 4) as u32;
+    let got = snapshot.file(&file).unwrap().complete(at).unwrap();
+    assert_eq!(got, crate::Completions::default());
 }
 
 #[test]

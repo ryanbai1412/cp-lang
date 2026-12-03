@@ -8,6 +8,7 @@
 
 mod check_cx;
 mod consts;
+pub(crate) mod cursor;
 pub(crate) mod docs;
 mod dump;
 mod front;

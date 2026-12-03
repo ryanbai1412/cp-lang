@@ -131,36 +131,9 @@ impl Infer<'_> {
         }
         self.no_value(span)
     }
-    /// A bare name that names nothing: an error node, with the names it could be.
+    /// A bare name that names nothing: an error node.
     pub(super) fn no_value(&mut self, span: Span) -> TExpr {
-        let offered = self.names_offered();
-        self.unresolved(span, Wanted::Value { offered })
-    }
-    /// The module-level names a bare name could be here, by name: the fns and consts of the
-    /// module's view, as [`Infer::name`] resolves them. Locals are the scopes' (§5).
-    fn names_offered(&self) -> Vec<Offered> {
-        if !self.recording() {
-            return Vec::new();
-        }
-        let mut offered: Vec<_> = (self.names.names(self.b.module).into_iter())
-            .filter_map(|(sym, named)| {
-                let to = if let decls::Named::Fn(fn_) = named {
-                    Resolution::Fn {
-                        fn_,
-                        targs: Vec::new(),
-                    }
-                } else if let decls::Named::Const(c) = named {
-                    Resolution::Const(c)
-                } else {
-                    return None;
-                };
-                let name = self.shapes.text(sym).to_string();
-                let ident = name.starts_with(|c: char| c.is_alphabetic() || c == '_');
-                ident.then_some(Offered { name, to })
-            })
-            .collect();
-        offered.sort_by(|a, b| a.name.cmp(&b.name));
-        offered
+        self.unresolved(span, Wanted::Value)
     }
     /// Says `n` names nothing in scope, with the fix the likeliest meaning makes.
     fn unscoped(&mut self, n: &str, span: Span) {

@@ -50,22 +50,32 @@ enum Fit {
 }
 
 /// What completion offers at byte `at` of `text`, whose name index is `index`: the members of
-/// the member hole at `at`, or the locals and params seen at a name being typed.
+/// the member hole at `at`, or the names seen at a bare name or where a value may go.
 pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions {
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
-        return Completions::default();
+        return match host::value_may_start(text, at) {
+            true => bare(text, index, Span::new(at, at)),
+            false => Completions::default(),
+        };
     };
     let range = Span::new(name.at.start, at);
-    let offered = (name.offered.iter().flat_map(|o| o.iter())).map(Candidate::of);
     // After `recv.`: a member hole offers its members, and a member that resolved none yet.
     let before = text.get(..name.at.start as usize).unwrap_or_default();
     if before.trim_end().ends_with('.') {
-        return ranked(text, range, offered.collect());
+        let offered = name.offered.iter().flat_map(|o| o.iter());
+        return ranked(text, range, offered.map(Candidate::of).collect());
     }
-    let mut candidates = seen(index, name.at.start, at);
+    bare(text, index, range)
+}
+
+/// A bare name at `range`, or a value with nothing typed: the locals and params seen there,
+/// then the fns and consts of the module's view that no local hides.
+fn bare(text: &str, index: &host::Index, range: Span) -> Completions {
+    let mut candidates = seen(index, range.start, range.end);
     let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
-    candidates.extend(offered.filter(|o| !local.contains(o.name)));
+    let module = index.module.iter().map(Candidate::of);
+    candidates.extend(module.filter(|o| !local.contains(o.name)));
     ranked(text, range, candidates)
 }
 
