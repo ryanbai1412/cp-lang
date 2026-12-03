@@ -520,3 +520,49 @@ fn hover_answers_the_head_and_doc() {
         Some(6)
     );
 }
+
+/// `references` and `documentHighlight` list the uses of the name under the cursor, writes
+/// told apart (lsp.md 7).
+#[test]
+fn references_and_highlights_list_the_uses() {
+    let mut s = started();
+    open(
+        &mut s,
+        "fn f(k: Int) -> Int:\n    var s = k\n    s += 1\n    s\n",
+    );
+    let mut ask_at = |id: i64, method: &str, extra: &str| {
+        let m = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{"textDocument":{{"uri":"untitled:a"}},"position":{{"line":3,"character":4}}{extra}}}}}"#
+        );
+        assert!(s.handle(&msg(&m)).is_empty());
+        let out = drain(&mut s);
+        let reply = out
+            .iter()
+            .find(|m| m.at(&["id"]).as_i64() == Some(id))
+            .unwrap();
+        reply.at(&["result"]).as_array().unwrap().to_vec()
+    };
+    let lines = |vs: &[Value]| {
+        (vs.iter())
+            .map(|v| v.at(&["range", "start", "line"]).as_i64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    let refs = ask_at(
+        4,
+        "textDocument/references",
+        r#","context":{"includeDeclaration":false}"#,
+    );
+    assert_eq!(lines(&refs), [2, 3]);
+    let all = ask_at(
+        5,
+        "textDocument/references",
+        r#","context":{"includeDeclaration":true}"#,
+    );
+    assert_eq!(lines(&all), [1, 2, 3]);
+    let marks = ask_at(6, "textDocument/documentHighlight", "");
+    let kinds: Vec<_> = marks
+        .iter()
+        .map(|m| m.at(&["kind"]).as_i64().unwrap())
+        .collect();
+    assert_eq!(kinds, [2, 3, 2]);
+}

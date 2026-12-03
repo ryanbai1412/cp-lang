@@ -205,6 +205,8 @@ impl Server {
             ),
             ("hoverProvider", true.into()),
             ("definitionProvider", true.into()),
+            ("referencesProvider", true.into()),
+            ("documentHighlightProvider", true.into()),
             ("documentFormattingProvider", true.into()),
             ("documentSymbolProvider", true.into()),
             ("foldingRangeProvider", true.into()),

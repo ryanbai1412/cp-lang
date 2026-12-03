@@ -34,5 +34,6 @@ pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use workspace::{
-    Change, Config, DeclRef, Depth, FileApi, Hover, Revision, Snapshot, StdSource, Workspace,
+    Change, Config, DeclRef, Depth, FileApi, Hover, Revision, Snapshot, StdSource, Use, UseKind,
+    Workspace,
 };

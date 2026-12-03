@@ -24,6 +24,8 @@ pub struct Indexed {
     pub decl: Option<DeclKey>,
     /// It is the declaration's own name, not a use of it.
     pub declares: bool,
+    /// It is the variable an assignment writes: `a` of `a[i] += 1`.
+    pub written: bool,
     /// What hover shows of it; `None` where it shows nothing.
     pub shown: Option<Arc<Shown>>,
 }
@@ -43,12 +45,24 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
     let mut out = Vec::new();
     let mut statements = HashMap::new();
     let mut seen: HashMap<String, u32> = HashMap::new();
+    let mut written = Vec::new();
     for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
         let Some(start) = db.get::<ItemAt>(&item)? else {
             continue;
         };
-        let it = db.get::<ItemOf>(&item)?;
-        let stmt = it.and_then(|i| ast::Item::cast(SyntaxNode::new_root(i.green))?.stmt());
+        let syntax = db
+            .get::<ItemOf>(&item)?
+            .map(|i| SyntaxNode::new_root(i.green));
+        let assigns = syntax.iter().flat_map(|s| s.descendants());
+        let targets = assigns
+            .filter_map(ast::AssignStmt::cast)
+            .filter_map(|a| a.target());
+        written.extend(
+            targets
+                .filter_map(written_name)
+                .map(|t| shifted(t.span(), start)),
+        );
+        let stmt = syntax.and_then(ast::Item::cast).and_then(|i| i.stmt());
         if let Some(stmt) = stmt.filter(|_| item.name.is_empty()) {
             let key = statement_key(&stmt);
             let nth = seen.entry(key.clone()).or_default();
@@ -59,6 +73,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
             at: shifted(n.at, start),
             decl: Some(n.decl.clone()),
             declares: true,
+            written: false,
             shown: None,
         }));
     }
@@ -86,6 +101,9 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
         &Keys::new((&d, &shows), None, top.typed, &top),
         &mut out,
     )?;
+    for n in out.iter_mut() {
+        n.written = !n.declares && written.contains(&n.at);
+    }
     out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
     out.dedup();
     Ok(out)
@@ -106,6 +124,7 @@ fn body(db: &Db, keys: &Keys, out: &mut Vec<Indexed>) -> Result<(), DbError> {
             at: shifted(r.at, start),
             decl: keys.of(&r.to),
             declares: matches!(r.to, Resolution::Binds(_)),
+            written: false,
             shown: keys.shown(&r.to),
         });
     }
@@ -439,6 +458,23 @@ impl<'a> Top<'a> {
                 binder: *binder,
             },
         })
+    }
+}
+
+/// The variable assignment target `e` writes: the name at its root, through fields and
+/// indices.
+fn written_name(mut e: ast::Expr) -> Option<cpl_syntax::SyntaxToken> {
+    loop {
+        if let ast::Expr::Name(n) = &e {
+            return n.ident();
+        }
+        e = if let ast::Expr::Field(f) = &e {
+            f.base()?
+        } else if let ast::Expr::Index(i) = &e {
+            i.base()?
+        } else {
+            return None;
+        };
     }
 }
 

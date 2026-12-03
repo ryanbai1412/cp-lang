@@ -1,19 +1,23 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
-//! `definition` and `hover` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
+//! `definition`, `hover`, `references` and `documentHighlight` from its name index (lsp.md 6,
+//! 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
     Answer, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover, OutlineItem, Style, SymbolKind,
+    UseKind,
 };
 use cpl_json::{obj, Value};
 
-const METHODS: [&str; 6] = [
+const METHODS: [&str; 8] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
     "textDocument/codeAction",
     "textDocument/definition",
     "textDocument/hover",
+    "textDocument/references",
+    "textDocument/documentHighlight",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -35,6 +39,14 @@ pub(crate) enum Ask {
     },
     /// What the name at byte `at` is.
     Hover {
+        at: u32,
+    },
+    /// Every name in the document naming what the name at byte `at` names.
+    References {
+        at: u32,
+        declaration: bool,
+    },
+    Highlights {
         at: u32,
     },
 }
@@ -73,7 +85,14 @@ impl Ask {
             4 => Ask::Definition {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
-            _ => Ask::Hover {
+            5 => Ask::Hover {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            6 => Ask::References {
+                at: doc.offset(params.at(&["position"]), enc)?,
+                declaration: params.at(&["context", "includeDeclaration"]).as_bool() == Some(true),
+            },
+            _ => Ask::Highlights {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
         })
@@ -87,6 +106,8 @@ impl Ask {
             Ask::Actions { .. } => METHODS[3],
             Ask::Definition { .. } => METHODS[4],
             Ask::Hover { .. } => METHODS[5],
+            Ask::References { .. } => METHODS[6],
+            Ask::Highlights { .. } => METHODS[7],
         }
     }
 
@@ -135,6 +156,46 @@ impl Ask {
                 ]),
                 None => Value::Null,
             },
+            Ask::References {
+                at: offset,
+                declaration,
+            } => {
+                let uses = match file.declaration_at(offset)? {
+                    Some(decl) => file.uses(&decl)?,
+                    None => return Ok(Value::Null),
+                };
+                let kept = (uses.iter())
+                    .filter(|u| u.file == doc.file && (declaration || u.kind != UseKind::Decl));
+                Value::Array(
+                    kept.map(|u| {
+                        obj([
+                            ("uri", to.uri.into()),
+                            ("range", at.range(u.range.start, u.range.end, enc)),
+                        ])
+                    })
+                    .collect(),
+                )
+            }
+            Ask::Highlights { at: offset } => {
+                let uses = match file.declaration_at(offset)? {
+                    Some(decl) => file.uses(&decl)?,
+                    None => return Ok(Value::Null),
+                };
+                let here = uses.iter().filter(|u| u.file == doc.file);
+                Value::Array(
+                    here.map(|u| {
+                        let kind: i64 = match u.kind {
+                            UseKind::Write => 3,
+                            UseKind::Decl | UseKind::Read => 2,
+                        };
+                        obj([
+                            ("range", at.range(u.range.start, u.range.end, enc)),
+                            ("kind", kind.into()),
+                        ])
+                    })
+                    .collect(),
+                )
+            }
             Ask::Actions { wanted: false, .. } => Value::Array(Vec::new()),
             Ask::Actions {
                 start,

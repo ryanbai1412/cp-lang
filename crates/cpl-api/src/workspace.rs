@@ -209,6 +209,23 @@ pub struct Hover {
     pub decl: Option<DeclRef>,
 }
 
+/// A name that names a declaration (editor/features/navigation.md §1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Use {
+    pub file: FileId,
+    pub range: Span,
+    pub kind: UseKind,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UseKind {
+    /// The declaration's own name.
+    Decl,
+    Read,
+    /// The variable an assignment writes.
+    Write,
+}
+
 /// A declaration as an answer names it: its key, and the revision that answered
 /// (editor/resolution.md §2a).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -379,6 +396,23 @@ impl FileApi<'_> {
             notes: Vec::new(),
             decl: self.declaration_at(at)?,
         }))
+    }
+
+    /// Every name in this file that names `decl`, its own name included, in order.
+    pub fn uses(&self, decl: &DeclRef) -> Answer<Vec<Use>> {
+        let names = self.names()?;
+        let named = names.iter().filter(|n| n.decl.as_ref() == Some(&decl.key));
+        Ok(named
+            .map(|n| Use {
+                file: self.id.clone(),
+                range: n.at,
+                kind: match (n.declares, n.written) {
+                    (true, _) => UseKind::Decl,
+                    (false, true) => UseKind::Write,
+                    (false, false) => UseKind::Read,
+                },
+            })
+            .collect())
     }
 
     /// The declaration the name at `at` names: what go to definition reads.

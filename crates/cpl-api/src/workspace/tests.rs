@@ -317,3 +317,28 @@ fn hover_shows_signatures_types_and_docs() {
     assert_eq!(shown(at("+ k", 2)), Some(("k: Int".into(), int, None)));
     assert_eq!(shown(at("var a", 1)), None, "a keyword");
 }
+
+/// A variable's uses are its declaration, the assignments that write it and the reads, in
+/// order (editor/features/navigation.md §1).
+#[test]
+fn uses_tell_the_declaration_writes_and_reads() {
+    use super::UseKind::{Decl, Read, Write};
+    let src = "fn f(k: Int) -> Int:\n    var s = k\n    s += 1\n    s = s * 2\n    s\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let decl = api.declaration_at(at("var s", 4)).unwrap().unwrap();
+    let uses: Vec<_> = (api.uses(&decl).unwrap().into_iter())
+        .map(|u| (u.range.start, u.kind))
+        .collect();
+    let want = vec![
+        (at("var s", 4), Decl),
+        (at("s += 1", 0), Write),
+        (at("s = s", 0), Write),
+        (at("s = s", 4), Read),
+        (at("    s\n", 4), Read),
+    ];
+    assert_eq!(uses, want);
+}
