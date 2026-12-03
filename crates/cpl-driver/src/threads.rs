@@ -10,6 +10,11 @@ impl Spawn for Threads {
     fn all<'s>(&self, jobs: Vec<Box<dyn FnOnce() + Send + 's>>) {
         let cores = std::thread::available_parallelism().map_or(1, |n| n.get());
         let workers = cores.min(jobs.len());
+        // One core, or a host with no threads (the browser's wasm): the jobs run here, in order.
+        if workers <= 1 {
+            jobs.into_iter().for_each(|job| job());
+            return;
+        }
         let queue = Mutex::new(jobs.into_iter());
         let next = || queue.lock().unwrap_or_else(|e| e.into_inner()).next();
         // The first job's panic, raised again here with its own payload, so a cancelled query

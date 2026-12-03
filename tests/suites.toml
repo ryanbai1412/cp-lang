@@ -96,3 +96,13 @@ budget_s = 30
 reqs = []
 cmd = "python3 -m unittest scripts/test_workflows.py"
 files = [".github/workflows/*.yml"]
+
+[[suite]]
+id = "cpl-wasm.smoke"
+component = "lsp"
+tier = "C"
+budget_s = 300
+reqs = []
+cmd = "cargo build --profile wasm --target wasm32-unknown-unknown -p cpl-wasm && node crates/cpl-wasm/tests/smoke.mjs target/wasm32-unknown-unknown/wasm/cpl_wasm.wasm"
+ci = "node crates/cpl-wasm/tests/smoke.mjs target/wasm32-unknown-unknown/wasm/cpl_wasm.wasm"
+files = ["crates/cpl-wasm/tests/smoke.mjs"]
