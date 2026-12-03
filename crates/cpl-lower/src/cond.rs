@@ -47,10 +47,10 @@ impl Lw<'_> {
         if let TK::HasBound(b, r) = &t.kind {
             self.guards.push((b.clone(), r.tr, r.args.clone(), true));
         }
-        if ends(no) {
-            if !matches!(v.kind, EK::Bool(true)) {
-                out.push(Stmt::If(v, vec![], no.to_vec()));
-            }
+        if matches!(v.kind, EK::Bool(true)) {
+            then(self, out);
+        } else if leaves(no) {
+            out.push(Stmt::If(v, vec![], no.to_vec()));
             then(self, out);
         } else {
             let mut yes = Vec::new();
@@ -67,4 +67,10 @@ fn and(c: &TExpr) -> Option<(&TExpr, &TExpr)> {
         return None;
     };
     matches!(f.kind, TK::Bool(false)).then_some((&**t, &**rest))
+}
+
+/// Whether running `no` leaves the block it is in, so what follows a test that runs it needs no
+/// branch of its own: `while true` then stays a loop only `return` leaves.
+fn leaves(no: &[Stmt<Ty>]) -> bool {
+    ends(no) || matches!(no.last(), Some(Stmt::Break | Stmt::Continue))
 }
