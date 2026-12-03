@@ -9779,7 +9779,10 @@ next/a_multi_03_top_level_return_ends_case.cp	run	canonical	pass
 next/a_multi_03_top_level_return_ends_case.cp	run	cpp	pass	
 next/a_multi_03_top_level_return_ends_case.cp	run	engine	pass	
 next/a_multi_03_top_level_return_ends_case.cp	run	interp	pass	
-next/a_multi_04_fn_below_divider_captures_case.cp	check	next	wrong-reject	check: program:10:5: E0606: `` does not implement `Domain`
+next/a_multi_04_fn_below_divider_captures_case.cp	check	next	pass	
+next/a_multi_04_fn_below_divider_captures_case.cp	run	canonical	pass	
+next/a_multi_04_fn_below_divider_captures_case.cp	run	engine	pass	
+next/a_multi_04_fn_below_divider_captures_case.cp	run	interp	pass	
 next/a_multi_05_domain_per_case.cp	check	next	pass	
 next/a_multi_05_domain_per_case.cp	run	canonical	pass	
 next/a_multi_05_domain_per_case.cp	run	cpp	pass	
@@ -10207,7 +10210,7 @@ next/d_range_07_global_let_ends_signature_types.cp	run	cpp	pass
 next/d_range_07_global_let_ends_signature_types.cp	run	engine	pass	
 next/d_range_07_global_let_ends_signature_types.cp	run	interp	pass	
 next/d_range_08_global_let_end_narrowing_traps.cp	check	next	bad-header	`// expect: R0201` needs the line it points at to end with `// <- here`
-next/d_range_09_global_var_end_rejected.cp	check	next	wrong-error	wanted E0326 on line 5, got: decls: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
+next/d_range_09_global_var_end_rejected.cp	check	next	pass	E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
 next/d_range_10_global_let_end_fn_declared_first.cp	check	next	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	canonical	pass	
 next/d_range_10_global_let_end_fn_declared_first.cp	run	cpp	pass	
@@ -10434,6 +10437,8 @@ next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: un
 next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: expected 1 arguments, found 2
 next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
+next/n_cascade_12_member_of_an_element_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
+next/n_cascade_13_range_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	cpp	pass	
@@ -11087,7 +11092,7 @@ next/n_key_ctor_01_indices_build_the_key.cp	run	canonical	pass
 next/n_key_ctor_01_indices_build_the_key.cp	run	cpp	pass	
 next/n_key_ctor_01_indices_build_the_key.cp	run	engine	pass	
 next/n_key_ctor_01_indices_build_the_key.cp	run	interp	pass	
-next/n_kruskal_weight_needs_ord.cp	check	next	unbuilt	check: program:9:22: E0606: `P` does not implement `Ord`
+next/n_kruskal_weight_needs_ord.cp	check	next	pass	E0606: `P` does not implement `Ord`
 next/n_lambda_01_pattern_params.cp	check	next	pass	
 next/n_lambda_01_pattern_params.cp	run	canonical	pass	
 next/n_lambda_01_pattern_params.cp	run	engine	pass	
@@ -11305,7 +11310,10 @@ next/n_method_02_range_self_checks_the_receiver.cp	check	next	pass
 next/n_method_02_range_self_checks_the_receiver.cp	run	canonical	pass	
 next/n_method_02_range_self_checks_the_receiver.cp	run	engine	pass	
 next/n_method_02_range_self_checks_the_receiver.cp	run	interp	pass	
-next/n_mod_01_inline_modules.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
+next/n_mod_01_inline_modules.cp	check	next	pass	
+next/n_mod_01_inline_modules.cp	run	canonical	pass	
+next/n_mod_01_inline_modules.cp	run	engine	pass	
+next/n_mod_01_inline_modules.cp	run	interp	pass	
 next/n_named_arg_pack_lends_names.cp	check	next	pass	
 next/n_named_arg_pack_lends_names.cp	run	canonical	pass	
 next/n_named_arg_pack_lends_names.cp	run	engine	pass	
@@ -14077,7 +14085,7 @@ std-grid/rows-each-fixed-width-cells.cp	run	canonical	pass
 std-grid/rows-each-fixed-width-cells.cp	run	cpp	pass	
 std-grid/rows-each-fixed-width-cells.cp	run	engine	pass	
 std-grid/rows-each-fixed-width-cells.cp	run	interp	pass	
-std-grid/step-on-product-domain-position.cp	check	next	wrong-reject	check: program:7:20: E0606: `Tuple2<, >` does not implement `Indexed`
+std-grid/step-on-product-domain-position.cp	check	next	wrong-reject	check: program:7:20: E0606: `Tuple2<Row, Col>` does not implement `Indexed`
 std-grid/transposed-single-row.cp	check	next	pass	
 std-grid/transposed-single-row.cp	run	canonical	pass	
 std-grid/transposed-single-row.cp	run	engine	pass	

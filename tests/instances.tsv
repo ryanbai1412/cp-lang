@@ -1891,6 +1891,7 @@ next/a_mod_01_method_needs_no_import.cp	44	1	44
 next/a_multi_01_chained_compare_once.cp	49	1	49
 next/a_multi_02_state_above_and_below.cp	48	1	48
 next/a_multi_03_top_level_return_ends_case.cp	47	1	47
+next/a_multi_04_fn_below_divider_captures_case.cp	60	2	60
 next/a_multi_05_domain_per_case.cp	55	2	55
 next/a_multi_06_input_runs_out.cp	48	1	48
 next/a_multi_07_zero_cases.cp	48	1	48
@@ -2191,6 +2192,7 @@ next/n_memo_06_array_table_per_range_type.cp	66	4	66
 next/n_memo_07_block_clear_through_the_fn.cp	49	2	49
 next/n_method_01_range_self_takes_an_int.cp	35	4	35
 next/n_method_02_range_self_checks_the_receiver.cp	48	1	48
+next/n_mod_01_inline_modules.cp	40	2	40
 next/n_named_arg_pack_lends_names.cp	70	5	70
 next/n_nested_03_hoisted_call.cp	39	3	39
 next/n_nested_04_lambda_binds_inside_nested_fn.cp	57	3	57
