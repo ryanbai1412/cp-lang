@@ -725,6 +725,15 @@ impl crate::check::Keyed for DbKeyed<'_> {
     fn ret_cycle(&self, f: cpl_ty::ty::FnId) -> Option<cpl_items::diag::Msg> {
         answered(self.db.get::<RetCycle>(&self.at(f)))
     }
+    fn top(&self) -> Option<Arc<crate::check::BodyAnswer>> {
+        let Scope::Program(root) = &self.scope else {
+            return None;
+        };
+        let asked = self
+            .tops
+            .then(|| self.db.get::<Top>(&(root.clone(), self.build.clone())));
+        asked?.ok().map(|t| t.0)
+    }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {
             return None;

@@ -11,7 +11,17 @@ mod consts;
 pub(crate) use consts::*;
 
 impl<'a> Infer<'a> {
-    /// The ends of range `r`; a signature's the top level has not filled yet has none.
+    /// The ranges with run-time ends the top level writes, by the globals that hold them.
+    pub(super) fn top_written(&self) -> Vec<(cpl_ty::ty::BodyRange, RangeInfo)> {
+        let mut top: Vec<_> = (self.ranges.iter())
+            .filter(|(r, _)| r.owner == cpl_ty::ty::BodyOf::Top)
+            .map(|(r, i)| (*r, i.clone()))
+            .collect();
+        top.sort_by_key(|(r, _)| (r.copy, r.n));
+        top
+    }
+    /// The ends of range `r`; a signature's the top level has not filled yet has none, nor
+    /// does a top-level `let`'s in a check that does not read the top level's answer (`top`).
     pub(super) fn range_info(&self, r: &RangeRef) -> RangeInfo {
         let unfilled = RangeInfo {
             lo: None,
@@ -20,7 +30,7 @@ impl<'a> Infer<'a> {
         };
         match r {
             RangeRef::Top(at) => self.top_ranges.get(at).cloned().unwrap_or(unfilled),
-            RangeRef::Body(i) => self.ranges[i].clone(),
+            RangeRef::Body(i) => self.ranges.get(i).cloned().unwrap_or(unfilled),
         }
     }
     /// What `f` returns, with the `_`s its body fixed (R02.9.3), read from the `ret` answer;

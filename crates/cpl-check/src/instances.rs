@@ -100,6 +100,8 @@ pub struct BodyAnswer {
     pub needs_array: Vec<usize>,
     /// The domains its body declares or settles, each by its key.
     pub domains: Vec<(DomId, super::DomInfo)>,
+    /// The top level's: the ranges with run-time ends it writes, which a global's type may name.
+    pub ranges: Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)>,
 }
 
 impl BodyAnswer {
@@ -189,6 +191,7 @@ impl Infer<'_> {
             per_instance: false,
             needs_array: Vec::new(),
             domains: self.domains.since(before),
+            ranges: Vec::new(),
         }
     }
     /// What this checker's one body gave sets, written out as it closed: the answer's adds.

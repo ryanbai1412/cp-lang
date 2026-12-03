@@ -459,8 +459,8 @@ pub struct LambdaInfo {
     pub owned: bool,
 }
 /// A range with run-time ends: the variables that hold them, each inclusive; `None` is an open end.
-#[derive(Clone)]
-struct RangeInfo {
+#[derive(Clone, PartialEq, Debug)]
+pub struct RangeInfo {
     lo: Option<VarRef>,
     hi: Option<VarRef>,
     /// Where the type is written.
@@ -999,7 +999,7 @@ impl<'a> Checker<'a> {
             program,
         } = v;
         let top_values = top.top_values(program);
-        let cx = Infer {
+        let mut cx = Infer {
             log: keyed.log(),
             values: consts,
             keyed,
@@ -1062,6 +1062,11 @@ impl<'a> Checker<'a> {
             const_busy: HashSet::new(),
             b: Body::new(program),
         };
+        // A global's type may name a range its top-level `let` wrote: the top level's answer
+        // says which globals hold its ends.
+        if let Some(top) = keyed.top() {
+            cx.ranges.extend(top.ranges.iter().cloned());
+        }
         let errs = cx.errors.len();
         Checker {
             cx,
@@ -1471,6 +1476,7 @@ impl<'a> Checker<'a> {
             per_instance: false,
             needs_array: Vec::new(),
             domains: cx.domains.since(&Domains::default()),
+            ranges: cx.top_written(),
         };
         (top, cx)
     }

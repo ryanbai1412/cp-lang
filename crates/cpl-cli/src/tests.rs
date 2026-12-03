@@ -114,6 +114,20 @@ fn check_reports_errors_and_unreadable_files_rcli_2() {
 }
 
 #[test]
+fn a_fn_reads_a_global_typed_by_a_top_level_range() {
+    let d = dir("top-range");
+    let src = b"let n = read<Int>()\nvar xs = List(read<[n]1..=n>())\n\nfn push(x: Int):\n    xs.push(x)\n\npush(read())\nprint(xs)\n";
+    let prog = file(&d, "a.cp", src);
+    assert_eq!(cpl(&["check", &prog], "").exit(), Exit::Ok);
+    let r = cpl(&["run", &prog], "2\n1 2\n1\n");
+    assert_eq!((r.exit(), r.text()), (Exit::Ok, &b"1 2 1\n"[..]));
+    let r = cpl(&["run", &prog], "2\n1 2\n5\n");
+    assert_eq!(r.exit(), Exit::ProgramFailed);
+    let stderr = String::from_utf8_lossy(r.stderr()).into_owned();
+    assert!(stderr.contains("R0201"), "{stderr}");
+}
+
+#[test]
 fn run_exit_codes_follow_the_outcome_table() {
     let d = dir("run");
     let echo = file(&d, "echo.cp", b"print(read_line())\n");

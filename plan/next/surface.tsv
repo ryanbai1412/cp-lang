@@ -88,6 +88,7 @@ crates/cpl-check/src/lib.rs	struct DomInfo
 crates/cpl-check/src/lib.rs	struct Ids
 crates/cpl-check/src/lib.rs	struct LambdaInfo
 crates/cpl-check/src/lib.rs	struct Local
+crates/cpl-check/src/lib.rs	struct RangeInfo
 crates/cpl-check/src/lib.rs	struct TExpr
 crates/cpl-check/src/lib.rs	struct TypedFn
 crates/cpl-check/src/lib.rs	struct Views
