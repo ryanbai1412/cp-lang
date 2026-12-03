@@ -266,7 +266,10 @@ impl<'a> Infer<'a> {
         if (self.b.decl).is_some_and(|f| self.facts.value_params(f).contains(&i)) {
             return None;
         }
-        self.type_static(Ty::Param(i), name, call, span)
+        let e = self.type_static(Ty::Param(i), name, call, span)?;
+        let at = self.at(base);
+        self.resolve(at, Resolution::Type(TypeRef::Generic(i)));
+        Some(e)
     }
     /// The bound of type parameter `i` whose trait gives the fn `name` that `pick` takes:
     /// two written traits are no choice (R08.1.4), and one trait at several arguments is left open

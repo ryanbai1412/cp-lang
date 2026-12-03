@@ -71,6 +71,8 @@ pub enum TypeName {
     Const(ConstId),
     /// `n` of `0..=n`: a top-level value as a range end.
     Top(cpl_ty::ty::TopValueId),
+    /// `T` of `x: T`: the `.0`th type parameter of the item converting it.
+    Generic(usize),
 }
 
 /// Records that `name`, written in a type, names value `v`.
@@ -101,7 +103,11 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
         return;
     };
-    if cx.generics.contains(&n) || cx.self_name == Some(n) {
+    if let Some(i) = cx.generics.iter().position(|g| *g == n) {
+        seen.borrow_mut().push((last.span(), TypeName::Generic(i)));
+        return;
+    }
+    if cx.self_name == Some(n) {
         return;
     }
     let named = (cx.names)(n);

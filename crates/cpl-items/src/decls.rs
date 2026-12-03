@@ -22,6 +22,7 @@ mod collect;
 mod domains;
 mod fn_ty;
 pub(crate) mod forms;
+mod hidden;
 mod impl_trace;
 mod impls;
 mod indexed;
@@ -45,6 +46,7 @@ pub use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Pr
 pub use collect::{prepare_by_groups, prepare_group, under, Cx};
 use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
+use hidden::{hidden_params, Hidden};
 pub use impls::{
     borrowed_default, domain_rows, hidden_member, impl_rank, Choice, ImplIdx, ImplMemo, Impls, Rows,
 };
@@ -103,6 +105,8 @@ pub struct FnDecl {
     pub self_ty: Option<Ty>,
     /// Type parameters: the owner's first, then its own.
     pub generics: Vec<Sym>,
+    /// How many of `generics` are its owner's.
+    pub owner_generics: usize,
     /// Its generics that each take one value, an `Int` (`P` of `Mod<P>`, R08.2.4).
     pub value_params: Vec<usize>,
     pub bounds: Vec<(usize, TraitRef)>,
@@ -1333,8 +1337,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let desugared = trait_typed(f, outer, &named, &mut d.syms);
     let f = desugared.as_ref().unwrap_or(f);
     let fname = d.syms.text(f.name).to_string();
-    let mut generics = outer.to_vec();
-    generics.extend(f.generics.iter().copied());
+    let mut generics = [outer, &f.generics[..]].concat();
     // The bounds' traits, each the `j`th of its parameter's, then each `without` a row-bound
     // parameter's record takes, whose trait's associated type is a parameter too (R08.4.1).
     let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
@@ -1775,6 +1778,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             self_ty,
             value_params: value_params::positions(&f.value_params, &generics),
             generics,
+            owner_generics: outer.len(),
             bounds,
             implied,
             params,
@@ -1848,61 +1852,6 @@ enum HiddenOf {
 fn untyped(at: SourceId, name: &str) -> Msg {
     let m = format!("parameter `{name}` needs a type");
     Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m))
-}
-
-type Hidden = Vec<(HiddenOf, std::ops::Range<usize>)>;
-
-/// The parameters each bound that leaves its trait's arguments out takes, at `generics`' end:
-/// `heads` holds each bound's parameter, its place among that parameter's bounds, its trait and
-/// how many arguments it writes.
-fn hidden_params(
-    d: &mut Decls,
-    heads: &[(Sym, usize, TraitId, usize)],
-    generics: &mut Vec<Sym>,
-) -> Hidden {
-    let mut hidden = Vec::new();
-    for &(param, j, tr, written) in heads {
-        let n = d.traits[tr].defaults.len();
-        let first_assoc = n - d.traits[tr].assoc.len();
-        if written < n && (written >= first_assoc || d.traits[tr].defaults[written].is_none()) {
-            let k = generics.len();
-            let assoc = d.traits[tr].assoc.clone();
-            for p in written..n {
-                let name = match p.checked_sub(first_assoc) {
-                    Some(a) => format!("{}.{}", d.syms.text(param), assoc[a]),
-                    None => format!("{}.hidden", k + p - written),
-                };
-                generics.push(d.syms.intern(&name));
-            }
-            hidden.push((HiddenOf::Head(param, j), k..generics.len()));
-            // An associated type's own bound leaves that trait's associated types out too.
-            let bounds = d.traits[tr].assoc_bounds.clone();
-            for (a, ab) in bounds {
-                let p = a - 1;
-                if p < written.max(first_assoc) {
-                    continue;
-                }
-                let (bn, bassoc) = (
-                    d.traits[ab.tr].defaults.len(),
-                    d.traits[ab.tr].assoc.clone(),
-                );
-                if ab.args.len() >= bn {
-                    continue;
-                }
-                let at = generics.len();
-                let owner = d.syms.text(generics[k + p - written]).to_string();
-                for q in ab.args.len()..bn {
-                    let name = match q.checked_sub(bn - bassoc.len()) {
-                        Some(b) => format!("{owner}.{}", bassoc[b]),
-                        None => format!("{owner}.hidden{q}"),
-                    };
-                    generics.push(d.syms.intern(&name));
-                }
-                hidden.push((HiddenOf::Assoc(k + p - written, ab.tr), at..generics.len()));
-            }
-        }
-    }
-    hidden
 }
 
 /// Whether a declaration with these attributes fills role `r`.

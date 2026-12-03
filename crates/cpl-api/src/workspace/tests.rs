@@ -1051,3 +1051,21 @@ fn a_value_ending_a_range_type_is_a_use_of_it() {
         .title;
     assert!(title.contains("const CAP"), "{title}");
 }
+
+#[test]
+fn a_type_parameter_is_a_name_with_a_declaration() {
+    let src = "fn flip<D: Index>(i: D) -> D = D.nth(D.count - 1 - i.ord)\ndomain V = 0..4\nprint(flip(V(1)).ord)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let declared = src.find("D:").unwrap() as u32;
+    let (_, decl) = api.name_at(declared).unwrap().unwrap();
+    let uses = api.uses(&decl).unwrap();
+    assert_eq!(uses.len(), 5, "{uses:?}");
+    let used = src.find("D.nth").unwrap() as u32;
+    let title = api.hover(used).unwrap().unwrap().title;
+    assert_eq!(title, "D: Index");
+    let lit = api.highlights().unwrap();
+    assert!(lit.iter().any(|h| h.range.start == used), "{lit:?}");
+}

@@ -73,6 +73,21 @@ impl<'a> Shows<'a> {
                     .position(|(v, _)| d.text(*v) == name)?;
                 self.variant(e, i)
             }
+            DeclKey::Generic { item, name } => {
+                let own = |f: ty::FnId| {
+                    let fd = d.f(f);
+                    let mut gs = fd.generics.iter().enumerate().skip(fd.owner_generics);
+                    gs.find(|(_, g)| d.text(**g) == name).map(|(p, _)| p)
+                };
+                match self.fns.get(item).and_then(|&f| Some((f, own(f)?))) {
+                    Some((f, p)) => self.generic(f, p),
+                    None => Some(Arc::new(Shown {
+                        title: name.clone(),
+                        ty: None,
+                        docs: None,
+                    })),
+                }
+            }
             DeclKey::TopValue { .. }
             | DeclKey::Local { .. }
             | DeclKey::CtxField { .. }
@@ -95,6 +110,25 @@ impl<'a> Shows<'a> {
     }
 
     /// Parameter `index` of fn `f`, a std fn's included: what an argument's label names.
+    /// Type parameter `p` of fn `f`, with its bounds: `D: Index`.
+    pub(super) fn generic(&self, f: ty::FnId, p: usize) -> Option<Arc<Shown>> {
+        let (d, fd) = (self.d, self.d.f(f));
+        let name = d.text(*fd.generics.get(p)?);
+        let bounds: Vec<&str> = (fd.bounds.iter())
+            .filter(|(i, _)| *i == p)
+            .map(|(_, b)| d.traits[b.tr].name.as_str())
+            .collect();
+        let title = match bounds.is_empty() {
+            true => name.to_string(),
+            false => format!("{name}: {}", bounds.join(" + ")),
+        };
+        Some(Arc::new(Shown {
+            title,
+            ty: None,
+            docs: None,
+        }))
+    }
+
     pub(super) fn param(&self, f: ty::FnId, index: usize) -> Option<Arc<Shown>> {
         let p = self.d.f(f).params.get(index)?;
         let ty = self.ty(&p.ty);

@@ -13,6 +13,7 @@ pub enum TokenKind {
     Parameter,
     EnumMember,
     Domain,
+    TypeParameter,
 }
 
 /// How a name names it.
@@ -79,6 +80,7 @@ fn kind(key: &DeclKey, item: Option<OfferKind>) -> Option<TokenKind> {
         DeclKey::Param { .. } => TokenKind::Parameter,
         DeclKey::Field { .. } | DeclKey::CtxField { .. } => TokenKind::Property,
         DeclKey::Variant { .. } => TokenKind::EnumMember,
+        DeclKey::Generic { .. } => TokenKind::TypeParameter,
         DeclKey::Label { .. } => return None,
     })
 }

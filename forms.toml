@@ -711,7 +711,7 @@ cases = "core-05/exercise-27-lends-from-wrong-param.cp"
 [[form]]
 id = "syntax:GenericParams"
 spec = "R08.2.1"
-check = "crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/names.rs"
 cases = "core-08/generic-checked-at-definition.cp"
 
 [[form]]

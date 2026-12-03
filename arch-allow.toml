@@ -113,7 +113,7 @@
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
 "crates/cpl-ir/src/ops.rs" = 950
-"crates/cpl-items/src/decls.rs" = 2000
+"crates/cpl-items/src/decls.rs" = 1950
 "crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 950
 "crates/cpl-items/src/decls/impls.rs" = 1375

@@ -74,6 +74,8 @@ pub enum TypeRef {
     Alias(decls::AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
     Core(decls::CoreType),
+    /// The `.0`th type parameter of the fn whose body or signature writes it.
+    Generic(usize),
 }
 
 impl Resolution {
@@ -84,6 +86,7 @@ impl Resolution {
             decls::TypeName::Domain(i) => Resolution::Type(TypeRef::Domain(i)),
             decls::TypeName::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
             decls::TypeName::Core(c) => Resolution::Type(TypeRef::Core(c)),
+            decls::TypeName::Generic(p) => Resolution::Type(TypeRef::Generic(p)),
             decls::TypeName::Field(struct_, index) => Resolution::Field { struct_, index },
             decls::TypeName::Const(c) => Resolution::Const(c),
             decls::TypeName::Top(t) => Resolution::Var(VarRef::Named(cpl_ty::ty::Named::Top(t))),

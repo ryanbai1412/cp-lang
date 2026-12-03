@@ -173,6 +173,7 @@ impl Show for DeclKey {
             K::Param { fn_, name } => ("param", fn_, Some(name), None),
             K::Field { owner, name } => ("field", owner, Some(name), None),
             K::Variant { owner, name } => ("variant", owner, Some(name), None),
+            K::Generic { item, name } => ("generic", item, Some(name), None),
             K::CtxField { ctx, name } => ("ctx_field", ctx, Some(name), None),
             K::Label { item, name, binder } => ("label", item, Some(name), Some(*binder)),
         };

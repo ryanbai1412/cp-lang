@@ -35,6 +35,16 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
     if !matches!(decl, D::Impl(_)) {
         push(&mut out, item.name(), |_| DeclKey::Item(owner.clone()));
     }
+    let generics = match &decl {
+        D::Struct(s) => s.generics(),
+        D::Enum(e) => e.generics(),
+        D::Trait(t) => t.generics(),
+        D::Impl(i) => i.generics(),
+        D::TypeAlias(a) => a.generics(),
+        D::Fn(_) | D::Context(_) | D::Const(_) | D::Domain(_) => None,
+        D::Mod(_) | D::Extern(_) | D::Use(_) => None,
+    };
+    generic_params(&mut out, &owner, generics);
     for v in &variants {
         push(&mut out, v.name(), |name| DeclKey::Variant {
             owner: owner.clone(),
@@ -76,9 +86,20 @@ fn func(out: &mut Vec<Named>, module: &str, name: &str, f: &ast::FnDecl) {
         .collect();
     let path = ItemPath::new(module, name, Some(params.len() as u32));
     push(out, f.name(), |_| DeclKey::Item(path.clone()));
+    generic_params(out, &path, f.generics());
     for p in &params {
         push(out, p.name(), |name| DeclKey::Param {
             fn_: path.clone(),
+            name,
+        });
+    }
+}
+
+/// The type parameters `generics` writes, each `item`'s.
+fn generic_params(out: &mut Vec<Named>, item: &ItemPath, generics: Option<ast::GenericParams>) {
+    for g in generics.iter().flat_map(|g| g.params()) {
+        push(out, g.name(), |name| DeclKey::Generic {
+            item: item.clone(),
             name,
         });
     }

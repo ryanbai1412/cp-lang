@@ -131,6 +131,7 @@ fn home(key: &DeclKey) -> &ItemPath {
         | DeclKey::Local { item, .. }
         | DeclKey::Label { item, .. } => item,
         DeclKey::Param { fn_, .. } => fn_,
+        DeclKey::Generic { item, .. } => item,
         DeclKey::Field { owner, .. } | DeclKey::Variant { owner, .. } => owner,
         DeclKey::CtxField { ctx, .. } => ctx,
     }

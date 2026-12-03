@@ -19,8 +19,10 @@ use std::sync::Arc;
 mod kinds;
 mod shows;
 mod top;
+mod types;
 use shows::Shows;
 use top::{statement_key, written_name, Top};
+use types::{generic_key, signature_types};
 
 /// A name token in its file and the declaration it names: `None` for a token that resolved to
 /// nothing, or to what has no key yet (a const).
@@ -258,58 +260,6 @@ fn merge(out: &mut Vec<Indexed>) {
     });
 }
 
-/// The struct names each program fn's signature writes, as uses of the struct.
-fn signature_types(
-    db: &Db,
-    d: &Decls,
-    program: Option<decls::ModId>,
-    keys: &Keys,
-    out: &mut Vec<Indexed>,
-) -> Result<(), DbError> {
-    let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
-    for fd in program_fns.map(|f| d.f(f)) {
-        if let Some(start) = db.get::<ItemAt>(&fd.item)? {
-            type_uses(keys, start, &fd.type_names, out);
-        }
-    }
-    let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
-    for sd in program_structs.map(|s| d.s(s)) {
-        if let Some(start) = db.get::<ItemAt>(&sd.item)? {
-            type_uses(keys, start, &sd.type_names, out);
-        }
-    }
-    let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
-    for (_, item, names) in program_items {
-        if let Some(start) = db.get::<ItemAt>(item)? {
-            type_uses(keys, start, names, out);
-        }
-    }
-    Ok(())
-}
-
-/// The types `names`, item-relative to an item at `start`, name, as uses of their declarations.
-fn type_uses(keys: &Keys, start: u32, names: &[(Span, decls::TypeName)], out: &mut Vec<Indexed>) {
-    for (at, name) in names {
-        let to = Resolution::written(name.clone());
-        let (decl, shown) = (keys.of(&to), keys.shown(&to));
-        out.push(Indexed {
-            at: shifted(*at, start),
-            decl,
-            declares: false,
-            member: false,
-            seen_from: start + at.end,
-            written: false,
-            shown,
-            offered: None,
-            overloads: None,
-            item_kind: None,
-            std: false,
-            site: None,
-            binding: None,
-        });
-    }
-}
-
 /// Each name token of the checked body `keys` reads, in the program's file.
 fn body(
     db: &Db,
@@ -430,6 +380,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Domain(i)) => top_domain(d, i),
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
+            R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(c) => Some(DeclKey::Item(item_path(&d.consts[*c].item))),
             R::TypeValue { .. } | R::Error { .. } => None,
@@ -449,6 +400,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Domain(i)) => top_domain(self.d, i).and(self.shows.named(&i.item)),
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
+            R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
             R::Const(c) => self.shows.named(&self.d.consts[*c].item),
             R::TypeValue { .. } | R::Error { .. } => None,

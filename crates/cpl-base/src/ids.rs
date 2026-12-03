@@ -116,6 +116,12 @@ pub enum DeclKey {
         owner: ItemPath,
         name: String,
     },
+    /// A type parameter, of the item whose `<..>` writes it: a fn, or the struct, enum, trait,
+    /// impl or alias a fn sits in or that declares it.
+    Generic {
+        item: ItemPath,
+        name: String,
+    },
     CtxField {
         ctx: ItemPath,
         name: String,
