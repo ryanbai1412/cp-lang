@@ -130,12 +130,16 @@ impl Emit<'_> {
     pub(crate) fn stores(&self, t: &CTy) -> bool {
         cpl_ir::prog::stores(&|s| self.p.parts(s), &|k| Some(self.p.captures(k)), t)
     }
-    /// A call's arguments: a viewed param reads the caller's value where it is, and the caller
-    /// still releases it.
+    /// A call's arguments: a param the callee takes by reference (lent or viewed) is given the
+    /// caller's value where it is, and the caller still releases it.
     pub(crate) fn call_args(&self, f: usize, args: &[Arg<CTy>]) -> String {
-        let views = &self.funcs[f].views;
+        let g = &self.funcs[f];
+        let by_ref = |k: usize| {
+            g.views.get(k).copied().unwrap_or(false)
+                || g.params.get(k).is_some_and(|(_, m)| m.lent())
+        };
         let args: Vec<String> = (args.iter().enumerate())
-            .map(|(k, a)| match (a, views.get(k).copied().unwrap_or(false)) {
+            .map(|(k, a)| match (a, by_ref(k)) {
                 (
                     Arg::Value(Expr {
                         kind: EK::Copy(p) | EK::Move(p),
