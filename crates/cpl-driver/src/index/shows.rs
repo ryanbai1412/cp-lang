@@ -24,8 +24,11 @@ impl<'a> Shows<'a> {
             .filter(|&f| Some(d.f(f).module) == program)
             .map(|f| (fn_path(d, f), f))
             .collect();
+        let payloads: HashSet<ty::StructId> = (d.structs.ids())
+            .flat_map(|e| d.s(e).variants.iter().map(|(_, p)| *p))
+            .collect();
         let structs = (d.structs.ids())
-            .filter(|&s| Some(d.s(s).module) == program)
+            .filter(|&s| Some(d.s(s).module) == program && !payloads.contains(&s))
             .map(|s| (item_path(&d.s(s).item), s))
             .collect();
         let aliases = (d.aliases.iter())

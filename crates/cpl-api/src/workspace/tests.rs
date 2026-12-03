@@ -1137,3 +1137,21 @@ fn a_member_type_names_its_struct_and_domain() {
     let api = snapshot.file(&cut_off).unwrap();
     assert!(!api.diagnostics(Depth::Full).unwrap().is_empty());
 }
+
+#[test]
+fn a_variant_hovers_where_its_enum_declares_it() {
+    let src = "enum Side = Left | Right | Off\nfn f(s: Side) -> Int = match s:\n    Side.Left => 1\n    _ => 0\nprint(f(Side.Off))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let title = |w: &str| {
+        api.hover(src.find(w).unwrap() as u32)
+            .unwrap()
+            .unwrap()
+            .title
+    };
+    assert_eq!(title("Left |"), "Side.Left");
+    assert_eq!(title("Off\n"), "Side.Off");
+    assert_eq!(title("Side ="), "enum Side = Left | Right | Off");
+}
