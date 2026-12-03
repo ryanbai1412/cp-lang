@@ -2,6 +2,7 @@
 //! facts at the cursor, never guessed from the text around it.
 use cpl_diag::Span;
 use cpl_driver::host;
+use std::collections::BTreeSet;
 
 /// At most this many items answer; `truncated` says when more matched (complete.md §1).
 pub const MAX_ITEMS: usize = 200;
@@ -77,10 +78,27 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
     let range = Span::new(name.at.start, at);
     // After `recv.`: a member hole offers its members, and a member that resolved none yet.
     if name.member {
-        let offered = name.offered.iter().flat_map(|o| o.iter());
-        return ranked(text, range, offered.map(Candidate::of).collect());
+        let named = named_members(text, index, name.at);
+        let offered = name
+            .offered
+            .iter()
+            .flat_map(|o| o.iter())
+            .map(|o| Candidate {
+                named: named.contains(o.name.as_str()),
+                ..Candidate::of(o)
+            });
+        return ranked(text, range, offered.collect());
     }
     bare(text, index, range)
+}
+
+/// The members the file names on any receiver, but at `at`: the program's own vocabulary,
+/// which ranks a member it already uses ahead of one it never has.
+fn named_members<'a>(text: &'a str, index: &host::Index, at: Span) -> BTreeSet<&'a str> {
+    let elsewhere = |n: &&host::Indexed| n.member && n.decl.is_some() && n.at != at;
+    (index.names.iter().filter(elsewhere))
+        .filter_map(|n| text.get(n.at.start as usize..n.at.end as usize))
+        .collect()
 }
 
 /// A bare name at `range`, or a value with nothing typed: the locals and params seen there,
@@ -105,6 +123,7 @@ fn types<'a>(text: &str, index: &'a host::Index, t: &'a host::TypeAt) -> Complet
                 shown: None,
                 own: true,
                 standing: host::Standing::Called,
+                named: false,
             };
             (
                 t.generics.iter().map(param).collect(),
@@ -128,6 +147,8 @@ pub(crate) struct Candidate<'a> {
     pub(crate) own: bool,
     /// How a member is written: it ranks members.
     pub(crate) standing: host::Standing,
+    /// A member the file names elsewhere: it ranks before one it never names.
+    pub(crate) named: bool,
 }
 
 impl<'a> Candidate<'a> {
@@ -151,6 +172,7 @@ impl<'a> Candidate<'a> {
             shown,
             own: o.own,
             standing: o.standing,
+            named: false,
         }
     }
 }
@@ -176,6 +198,7 @@ fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
                     shown,
                     own: true,
                     standing: host::Standing::Called,
+                    named: false,
                 },
             );
         }
@@ -205,7 +228,7 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
     let mut fits: Vec<_> = (candidates.into_iter())
         .filter_map(|c| Some((fit(prefix, c.name)?, c)))
         .collect();
-    fits.sort_by_key(|(fit, c)| (*fit, !c.own, c.standing, c.kind, c.name));
+    fits.sort_by_key(|(fit, c)| (*fit, !c.own, !c.named, c.standing, c.kind, c.name));
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
         .map(|((_, c), sort)| Completion {

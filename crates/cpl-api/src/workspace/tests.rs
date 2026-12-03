@@ -359,7 +359,8 @@ fn completion_offers_a_holes_members_best_first() {
             .collect::<Vec<_>>()
     };
     let members = labels(after("= p."));
-    assert_eq!(members[..3], ["Xs", "x", "yx"], "fields first");
+    // `self.x` names `x` elsewhere in the file, so it leads the fields.
+    assert_eq!(members[..3], ["x", "Xs", "yx"], "named, then fields");
     assert!(members.contains(&"norm".to_string()), "{members:?}");
     assert!(
         !members.contains(&"adjacent".to_string()),
@@ -476,6 +477,7 @@ fn completion_cuts_at_its_cap() {
         shown: None,
         own: true,
         standing: cpl_driver::host::Standing::Called,
+        named: false,
     });
     let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
     assert!(got.truncated);
