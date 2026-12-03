@@ -281,7 +281,7 @@ a factorial table goes. Inside a test case, `return` ends that case.
 Write the slow, obviously correct version next to the fast one as `@alt(program)`. Here
 the fast solution is the largest `a[j] - a[i]` with `i < j`, keeping the minimum so far:
 
-```cp unbuilt="stress decorators" run input="3\n1 3 6\n"
+```cp run input="3\n1 3 6\n"
 let n: 1..=8 = read()
 let a: [0..n]1..=20 = read()
 var best = 0

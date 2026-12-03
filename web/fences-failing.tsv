@@ -10,7 +10,6 @@ content/docs/guides/indices.mdx#4	error[E0606]: `?V` does not implement `Show`
 content/docs/guides/indices.mdx#7	error[E0302]: expected `Int`, found `List<Int>`
 content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format spec
 content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
-content/landing/lib/mod.cp	error[E0311]: `V` does not implement `Finite`
 content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
 content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
 content/landing/library/ioi05p2.cp	error[E0501]: a top-level domain that is not declared
@@ -18,7 +17,6 @@ content/landing/syntax/commands.cp	error[E0501]: derived `Eq` for `Cmd`
 content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provides `get` for this type
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
-content/learn/language/multitest-state.mdx#2	error[E0311]: `V` does not implement `Finite`
 content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/language/values.mdx#5	error[E0501]: type Value
@@ -40,10 +38,6 @@ content/practice/parity-pick/ref.cp@test4	error[E0606]: `1..=1000000000` does no
 content/practice/parity-pick/ref.cp@test5	error[E0606]: `1..=1000000000` does not implement `Add`
 content/practice/parity-pick/ref.cp@test6	error[E0606]: `1..=1000000000` does not implement `Add`
 content/practice/parity-pick/ref.cp@test7	error[E0606]: `1..=1000000000` does not implement `Add`
-content/practice/plus-or-times/ref.cp@test1	error[internal]: comparison of a value of another kind
-content/practice/plus-or-times/ref.cp@test2	error[internal]: comparison of a value of another kind
-content/practice/plus-or-times/ref.cp@test3	error[internal]: comparison of a value of another kind
-content/practice/plus-or-times/ref.cp@test4	error[internal]: comparison of a value of another kind
 content/practice/range-add-min/ref.cp@test7	output "-913836388\n-1349450984\n-1592097460\n-1589849380\n-1766556205\n-2120625174\n-713283386\n-2197554352\n5072126\n-2553770281\n-2553770281\n-2821126705\n-2821126705\n-1222232694\n-206140383\n-118
 content/practice/range-gcd/ref.cp	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test1	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
@@ -75,4 +69,3 @@ content/practice/zero-sum/ref.cp@test5	error[E0606]: `-1000000000..=1000000000` 
 content/practice/zero-sum/ref.cp@test6	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
 content/practice/zero-sum/ref.cp@test7	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
 content/practice/zero-sum/ref.cp@test8	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
-content/quickstart/4-paths.cp	error[E0311]: `V` does not implement `Finite`
