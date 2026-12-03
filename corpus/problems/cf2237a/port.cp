@@ -13,4 +13,4 @@
 let n: 1..=100 = read()
 let a: [0..n]1..=1000 = read()
 let low = a.scan(min)
-print(sum(low.prefix(i) for i in 1..=n))
+print(sum(low.cut(i) for i in 1..=n))

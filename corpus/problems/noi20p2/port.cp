@@ -37,7 +37,7 @@ for u in tree.at.rev:
     pool.set(mut rt, need[u], Z(1))
     for c in tree.children(u):
         // labelling (u, c) with 1 satisfies every pair of c's subtree whose top is above c
-        let freed = pool.sum(dp[c], Dep.cuts[0]..Dep.cuts[d + 1])
+        let freed = pool.sum(dp[c], Dep.cuts(0)..Dep.cuts(d + 1))
         rt = pool.merge(rt, dp[c], (va, vb, pa, pb) => va * (pb + vb) + vb * pa, pre_b: freed)
     dp[u] = rt
 print(pool.get(dp[V.first!], Dep(0)))

@@ -9,7 +9,6 @@
 // original: corpus/submissions/5463988.cpp
 // Bounds: t: 1..=1000; asks.n, asks.m: 1..=1e6
 
-use std.prefix.{prefix_fold}
 
 type Z = Mod<1_000_000_007>
 
@@ -29,11 +28,11 @@ for d in 1..=top:
     for k in (d..=top).step(d):
         if mu[k / d] == 1: g[k] *= up
         if mu[k / d] == -1: g[k] *= down
-let upto = prefix_fold(*, g)
-let undo = [x.inv() for x in upto]
+let upto = g.scan(*)
+let undo = [upto.cut(k).inv() for k in 0..=top + 1]
 
 // the product of g over l..=r
-fn span(l: Int, r: Int) -> Z = upto[r + 1] * undo[l]
+fn span(l: Int, r: Int) -> Z = upto.cut(r + 1) * undo[l]
 
 for a in asks:
     var answer = Z.one

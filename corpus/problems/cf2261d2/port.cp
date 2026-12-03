@@ -20,7 +20,7 @@ for _ in 0..m:
     diff[l - 1] ^= key
     diff[r] ^= key
 let xors = scan(diff[0..n], ^)
-let hash = [xors.prefix(i + 1) for i in 0..n]
+let hash = [xors.cut(i + 1) for i in 0..n]
 
 var next: [0..n]?Int = None
 var (first_bad, last_bad): (?Int, ?Int) = (None, None)
