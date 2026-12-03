@@ -80,6 +80,11 @@ deps = [
     "cpl-config", "cpl-diag",
 ]
 
+# The api: the one door from a tool to the compiler (plan/next/design/editor/core.md §3b).
+[cpl-api]
+rank = 13
+deps = ["cpl-driver", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt"]
+
 # The case runner's binaries and the suites that drive them: above every compiler crate, and
 # never a dependency of a shipped one.
 [cpl-cases-bin]

@@ -1,0 +1,9 @@
+[package]
+name = "cpl-api"
+description = "The one door from a tool to the compiler: workspaces, snapshots, answers as plain data."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
