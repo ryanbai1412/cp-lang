@@ -104,6 +104,7 @@ fn types<'a>(text: &str, index: &'a host::Index, t: &'a host::TypeAt) -> Complet
                 kind: CompletionKind::TypeParam,
                 shown: None,
                 own: true,
+                general: false,
             };
             (
                 t.generics.iter().map(param).collect(),
@@ -125,6 +126,8 @@ pub(crate) struct Candidate<'a> {
     pub(crate) shown: Option<&'a host::Shown>,
     /// Declared in this file, as every local is: it ranks before a library's names.
     pub(crate) own: bool,
+    /// A library method any fitting receiver has: it ranks after the receiver's own members.
+    pub(crate) general: bool,
 }
 
 impl<'a> Candidate<'a> {
@@ -147,6 +150,7 @@ impl<'a> Candidate<'a> {
             kind,
             shown,
             own: o.own,
+            general: o.general,
         }
     }
 }
@@ -171,6 +175,7 @@ fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
                     kind,
                     shown,
                     own: true,
+                    general: false,
                 },
             );
         }
@@ -200,7 +205,7 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
     let mut fits: Vec<_> = (candidates.into_iter())
         .filter_map(|c| Some((fit(prefix, c.name)?, c)))
         .collect();
-    fits.sort_by_key(|(fit, c)| (*fit, !c.own, c.kind, c.name));
+    fits.sort_by_key(|(fit, c)| (*fit, !c.own, c.kind, c.general, c.name));
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
         .map(|((_, c), sort)| Completion {

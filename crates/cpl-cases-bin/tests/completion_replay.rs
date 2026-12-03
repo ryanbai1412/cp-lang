@@ -138,7 +138,7 @@ struct Floor {
 const MEMBER: Floor = Floor {
     offered: 0.79,
     top5: 0.12,
-    median: 69,
+    median: 29,
 };
 /// Bare names, asked at their first keystroke. With nothing typed a bare name is asked only on
 /// demand, from a list cut at `MAX_ITEMS`, so that is not measured.

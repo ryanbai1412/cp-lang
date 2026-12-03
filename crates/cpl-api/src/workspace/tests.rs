@@ -475,6 +475,7 @@ fn completion_cuts_at_its_cap() {
         kind: crate::CompletionKind::Method,
         shown: None,
         own: true,
+        general: false,
     });
     let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
     assert!(got.truncated);

@@ -100,8 +100,10 @@ array's `]`); an array's size is a value or a domain and offers as a value; it o
   expression (`Set<|`) parse as a comparison and offer values; a domain type parameter in an
   array size (`[D]`) is not offered.
 - The golden cursor cases (testing.md) for each place above.
-- Ranking has prefix match, field before method, then label. Context fit needs the hole's
-  expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
+- Ranking has prefix match, field before method, the receiver's own methods before a library
+  method any receiver meeting its bounds has (`self: S`, `S: Seq<T>`), then label. Context
+  fit needs the hole's expected type; trait vs extension needs `Resolution::Method { via }`
+  (resolution.md §6).
 - A member name that resolves (`p.norm|`) records no offers, so asking there offers nothing;
   an editor filters the list it got at `p.`. Recording offers at every member is too costly;
   the answer is computing them on demand in the body's context.

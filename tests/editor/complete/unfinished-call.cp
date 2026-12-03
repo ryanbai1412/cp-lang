@@ -3,5 +3,5 @@ fn g(a: Int, b: Int) -> Int:
     a + b
 fn f(p: P) -> Int:
     let a = g(1, p.‸
-// expect: x, y, clone, cmp, eq, gap ...
+// expect: x, y, clone, eq, gap, lt ...
 // expect-diags: E0101@96..97, E0103@102..102

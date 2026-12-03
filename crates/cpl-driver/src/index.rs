@@ -58,6 +58,9 @@ pub struct Offer {
     /// A module-level name declared in the file being edited: it ranks before a library's.
     /// Members rank by kind alone.
     pub own: bool,
+    /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`): it
+    /// ranks after the members of the receiver's own type.
+    pub general: bool,
 }
 
 /// What a hole's offer names: a member after `recv.`, or a module-level name.
@@ -322,8 +325,18 @@ impl<'a> Keys<'a> {
             },
             shown: self.shown(&o.to),
             own: false,
+            general: self.general(&o.to),
         };
         Some(offered.iter().map(offer).collect())
+    }
+
+    /// Whether `to` is a method whose `self` is a type parameter, offered to any receiver that
+    /// meets its bounds.
+    fn general(&self, to: &Resolution) -> bool {
+        let Resolution::Method { fn_, .. } = to else {
+            return false;
+        };
+        matches!(self.d.f(*fn_).self_ty, Some(Ty::Param(_)))
     }
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {
@@ -672,6 +685,7 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
             kind,
             shown,
             own,
+            general: false,
         })
     });
     let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| Offer {
@@ -679,12 +693,14 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         kind: OfferKind::Variant,
         shown: keys.shows.variant(e, i),
         own: in_program(&d.s(e).item),
+        general: false,
     });
     let domains = d.top_doms.keys().map(|k| Offer {
         name: d.text(*k).to_string(),
         kind: OfferKind::Domain,
         shown: None,
         own: true,
+        general: false,
     });
     // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
     // bare name names either.
@@ -693,6 +709,7 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         kind: OfferKind::Prim,
         shown: None,
         own: false,
+        general: false,
     });
     let ident = |o: &Offer| {
         let word = |c: char| c.is_alphanumeric() || c == '_';
