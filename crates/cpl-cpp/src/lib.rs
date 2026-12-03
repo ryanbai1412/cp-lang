@@ -409,6 +409,10 @@ impl Emit<'_> {
                     e.name(&x.ty);
                     expr(e, y);
                 }
+                // A lent value made of a place: its type may be named nowhere else.
+                EK::Lent(_) => {
+                    e.name(&x.ty);
+                }
                 EK::Inject(y) | EK::Widen(y) => expr(e, y),
                 EK::Intr(_, args, _) | EK::Call(_, args, _) => args.iter().for_each(|a| {
                     if let Arg::Value(y) = a {

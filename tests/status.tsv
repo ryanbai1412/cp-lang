@@ -5439,6 +5439,11 @@ core-07/range-slice-outside-traps.cp	run	canonical	pass
 core-07/range-slice-outside-traps.cp	run	cpp	pass	
 core-07/range-slice-outside-traps.cp	run	engine	pass	
 core-07/range-slice-outside-traps.cp	run	interp	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	check	next	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	canonical	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	cpp	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	engine	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	interp	pass	
 core-07/range-sum-closed-form-exact-near-limit.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-closed-form-traps-on-overflow.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-is-ranges-own.cp	check	next	timeout	the interpreter passed 10 s

@@ -1032,6 +1032,7 @@ core-07/pairs.cp	43	2	43
 core-07/prefix-reads-by-cut-and-position.cp	60	2	60
 core-07/prefix-scan-cuts.cp	84	4	84
 core-07/prev-permutation-walks-all.cp	56	4	56
+core-07/print-arrays-of-two-fixed-domains.cp	55	2	55
 core-07/product-pairs-every-x-with-every-y.cp	71	3	71
 core-07/range-ends-answer-min-max-count.cp	55	6	55
 core-07/range-folds-are-ranges-own.cp	47	4	47
