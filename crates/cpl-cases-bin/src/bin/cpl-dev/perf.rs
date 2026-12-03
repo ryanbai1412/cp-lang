@@ -9,6 +9,8 @@
 //! the program grew into (`insts`, `widest`, `fns`, `cpp_bytes`); the C++ emission is timed
 //! as stage `emit`. `--mem` charges each row `grew_kb`, how far the peak rose while its own code
 //! ran (rows add up to the build's rise), at the cost of reading `/proc` at each scope's edges.
+//! With `--edit F`, FILE is built once untimed and then F's text, put in FILE's place, is built
+//! timed on the same database: the work one edit costs (check bench.keystroke).
 //! The clock is read here, in the driver: stages read none.
 use crate::cli::{judged, std_in_use};
 use crate::log::{exit, quote, val};
@@ -84,6 +86,11 @@ impl Timed {
             rows: Mutex::default(),
             stages: Mutex::default(),
         }
+    }
+
+    /// Drops every row so far, so the rows after count only what follows.
+    fn forget(&self) {
+        self.rows.lock().unwrap_or_else(|e| e.into_inner()).clear();
     }
 
     fn add(&self, key: Key, f: impl FnOnce(&mut Cost)) {
@@ -208,11 +215,13 @@ fn ranked(
 pub fn main(args: &[String]) {
     let usage = || -> ! {
         eprintln!(
-            "usage: cpl-dev perf FILE [--by stage|query|key] [--run [--input F]] [--mem] [--limit N] [--text]"
+            "usage: cpl-dev perf FILE [--by stage|query|key] [--run [--input F]] [--edit F] [--mem] [--limit N] [--text]"
         );
         exit(2)
     };
-    let valued = |i: usize| i > 0 && ["--limit", "--by", "--input"].contains(&args[i - 1].as_str());
+    let valued = |i: usize| {
+        i > 0 && ["--limit", "--by", "--input", "--edit"].contains(&args[i - 1].as_str())
+    };
     let pos: Vec<&String> = (args.iter().enumerate())
         .filter(|(i, a)| !a.starts_with("--") && !valued(*i))
         .map(|(_, a)| a)
@@ -243,7 +252,12 @@ pub fn main(args: &[String]) {
         true => timed_run(args, path, judged(snapshot, args), mem),
         false => {
             let timed = Arc::new(Timed::new(Topic::Query, mem));
-            let session = Session::timed(judged(snapshot, args), timed.clone());
+            let mut session = Session::timed(judged(snapshot.clone(), args), timed.clone());
+            if let Some(edited) = edited(args) {
+                let _ = session.program(path, &Entry::Program);
+                timed.forget();
+                session = session.at(judged(snapshot.with_file(path, edited), args));
+            }
             let start = Instant::now();
             let program = session.program(path, &Entry::Program).ok();
             if let Some(program) = &program {
@@ -313,6 +327,19 @@ pub fn main(args: &[String]) {
     ];
     extra.extend(size);
     out.end(&extra, &next);
+}
+
+/// The text of `--edit F`, if given.
+fn edited(args: &[String]) -> Option<String> {
+    let at = args.iter().position(|a| a == "--edit")?;
+    let Some(path) = args.get(at + 1) else {
+        eprintln!("--edit needs a file");
+        exit(2)
+    };
+    Some(std::fs::read_to_string(path).unwrap_or_else(|e| {
+        eprintln!("{path}: {e}");
+        exit(2)
+    }))
 }
 
 /// Emits `program`'s C++, timed as stage `emit`'s one query `cpp`, and what the program grew

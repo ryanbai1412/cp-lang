@@ -183,8 +183,9 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 11] = [
+const VALUED: [&str; 12] = [
     "--log",
+    "--edit",
     "--by",
     "--input",
     "--opt-limit",

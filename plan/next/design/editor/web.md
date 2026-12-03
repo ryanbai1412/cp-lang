@@ -27,8 +27,26 @@ widens:
 - W2 **lazy std**: only modules reachable from the file's imports and the prelude are checked
   (cold hello world target: 300 ms native, 600 ms wasm).
 
-Where today's 468 ms goes is measured first (a profile of the warm edit, recorded in
-`plan/domains/perf/`), and W1/W2 are adjusted to what it shows.
+Profile of one edit inside `main_solve` of that file (`cpl-dev perf FILE --edit EDITED`,
+2026-12-03, native release, 520 ms in all):
+
+| Query | Recomputed | Own time |
+|---|---|---|
+| `link program` (whole program) | 1 | 290 ms |
+| `check body` | 140 of 140 | 101 ms |
+| `lower lowered` | 128 | 64 ms |
+| `own lends` | 6 | 29 ms |
+| `decls` | 1 | 9 ms |
+
+- The editor's `Full` never runs link or lowering (`features/diagnostics.md`), so 355 ms of
+  this is today's facade building the whole program for diagnostics (`Session::diagnostics`
+  calls `program`), not editor work.
+- Every body is rechecked on any edit, even a trailing comment: `body` reads the whole file
+  through `front::load` (the `Source` input, `parse(file)` and `decls(file)`, whose spans and
+  text move with every edit). W1 is therefore: a body check reads only its own item's syntax
+  (`item(id)`), the signatures it uses, and position-free declarations, with spans relative to
+  the item (`core.md` R1); `decls` stops holding anything an edit inside a body changes.
+  `counter.edit-work` counts recomputed bodies per scripted edit (target: 1).
 
 ## 2. Test conditions for every budget
 
