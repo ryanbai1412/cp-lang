@@ -5079,7 +5079,10 @@ core-07/comprehension-if-filter.cp	run	canonical	pass
 core-07/comprehension-if-filter.cp	run	cpp	pass	
 core-07/comprehension-if-filter.cp	run	engine	pass	
 core-07/comprehension-if-filter.cp	run	interp	pass	
-core-07/compress.cp	check	next	unbuilt	check: program:4:7: E0203: `Range<C>` has no member `size`
+core-07/compress.cp	check	next	pass	
+core-07/compress.cp	run	canonical	pass	
+core-07/compress.cp	run	engine	pass	
+core-07/compress.cp	run	interp	pass	
 core-07/computed-negative-key-traps.cp	check	next	pass	
 core-07/computed-negative-key-traps.cp	run	canonical	pass	
 core-07/computed-negative-key-traps.cp	run	cpp	pass	
@@ -5594,7 +5597,7 @@ core-07/sequence-names-are-std-types.cp	run	cpp	pass
 core-07/sequence-names-are-std-types.cp	run	engine	pass	
 core-07/sequence-names-are-std-types.cp	run	interp	pass	
 core-07/set-key-after-removal-equals-a-built-set.cp	check	next	wrong-reject	check: program:5:21: E0302: expected `OrdTree<Q, ()>`, found `List<Q>`
-core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	own: program:19:14: E0608: `a` is used here after it was moved
+core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	check: program:11:1: E0606: `Set<Int>` does not implement `Ord`
 core-07/set-orders-keys-by-their-ord.cp	check	next	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	canonical	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	cpp	pass	
@@ -16803,7 +16806,7 @@ std-seq/compose-empty.cp	check	next	pass
 std-seq/compose-empty.cp	run	canonical	pass	
 std-seq/compose-empty.cp	run	engine	pass	
 std-seq/compose-empty.cp	run	interp	pass	
-std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:5:63: E0305: `Compressed<C, Int>` is not indexed: it has no `Indexed` impl
+std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:6:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/compressed-slice-empty.cp	check	next	pass	
 std-seq/compressed-slice-empty.cp	run	canonical	pass	
 std-seq/compressed-slice-empty.cp	run	engine	pass	

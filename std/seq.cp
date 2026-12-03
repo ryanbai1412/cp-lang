@@ -5201,6 +5201,10 @@ impl<S: Positional<T>, T: Show> Show for Stepped<S, T>:
             first = false
         out
 
+impl<D, T> IndexGet<D, T> for Compressed<D, T>:
+    /// `xs[i]` is the value at index `i`, as `xs.get(i)` is.
+    fn at(self, i: D) -> lends T = vals[i]
+
 impl Show for Compressed<D, T: Show>:
     fn show(v):
         var out = ""

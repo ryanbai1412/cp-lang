@@ -973,6 +973,7 @@ core-07/collect-keeps-keys.cp	49	3	49
 core-07/collect-old-key-traps.cp	44	2	44
 core-07/combine-by-walk-order.cp	50	2	50
 core-07/comprehension-if-filter.cp	34	2	34
+core-07/compress.cp	89	3	89
 core-07/computed-negative-key-traps.cp	34	2	34
 core-07/copying-twins-stable.cp	98	5	98
 core-07/costs-show-getters-vs-calls.cp	73	3	73
