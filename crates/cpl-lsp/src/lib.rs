@@ -5,6 +5,7 @@ mod doc;
 pub mod messages;
 mod publish;
 mod run;
+mod structure;
 pub use run::Running;
 
 use cpl_api::{Cancel, Change, FileId, Workspace};
@@ -27,6 +28,12 @@ enum Job {
     /// Publishes one open document's diagnostics at the revision the last `Apply` made.
     Diagnose(String),
     /// Answers request `id`'s `cpl/run` of a document at the version it was asked at.
+    /// Answers request `id` from the syntax of a document at the revision before it.
+    Answer {
+        id: Value,
+        uri: String,
+        ask: structure::Ask,
+    },
     Run {
         id: Value,
         uri: String,
@@ -140,6 +147,17 @@ impl Server {
                     None => Err((INVALID_PARAMS, "the document is not open")),
                 }
             }
+            (State::Running, m) if structure::Ask::of(m).is_some() => {
+                let uri = params.at(&["textDocument", "uri"]).as_str();
+                match uri.filter(|u| self.docs.contains_key(*u)) {
+                    Some(uri) => {
+                        let (uri, ask) = (uri.to_string(), structure::Ask::of(m)?);
+                        self.queue.push_back(Job::Answer { id, uri, ask });
+                        return None;
+                    }
+                    None => Err((INVALID_PARAMS, "the document is not open")),
+                }
+            }
             (State::Running, _) => Err((METHOD_NOT_FOUND, "no such method")),
         };
         Some(reply(id, answer))
@@ -160,6 +178,9 @@ impl Server {
                 "textDocumentSync",
                 obj([("openClose", true.into()), ("change", Value::Int(2))]),
             ),
+            ("documentFormattingProvider", true.into()),
+            ("documentSymbolProvider", true.into()),
+            ("foldingRangeProvider", true.into()),
         ]);
         obj([
             ("capabilities", capabilities),
@@ -292,6 +313,17 @@ impl Server {
                 self.queue.extend(open);
                 Vec::new()
             }
+            Some(Job::Answer { id, uri, ask }) => {
+                let snapshot = self.ws.snapshot();
+                let answer = match self.docs.get(&uri) {
+                    None => Err((INVALID_PARAMS, "the document is not open")),
+                    Some(d) => Ok(match snapshot.file(&d.file) {
+                        Some(file) => ask.answer(&file, d, self.enc),
+                        None => Value::Null,
+                    }),
+                };
+                vec![reply(id, answer)]
+            }
             Some(Job::Run {
                 id,
                 uri,
@@ -366,6 +398,7 @@ impl Server {
             Job::Apply => return None,
             Job::Diagnose(uri) => ("textDocument/publishDiagnostics", uri),
             Job::Run { uri, .. } => ("cpl/run", uri),
+            Job::Answer { uri, ask, .. } => (ask.method(), uri),
         };
         let version = self.docs.get(uri)?.version;
         Some(Work {

@@ -1,6 +1,7 @@
 //! The workspace, its revisions and the snapshots tools ask (core.md §3).
 use crate::{LineIndex, ProgramApi};
-use cpl_diag::{Diagnostic, FileId};
+use cpl_base::tool::{Fold, OutlineItem};
+use cpl_diag::{Diagnostic, FileId, Span};
 use cpl_driver::facade::{Session, World};
 use cpl_driver::Stage;
 use cpl_fmt::{FormatError, Style};
@@ -170,6 +171,27 @@ impl FileApi<'_> {
     /// The file laid out in `style`: the one formatter `cpl fmt` and the editor's formatting share.
     pub fn format(&self, style: &Style) -> Result<String, FormatError> {
         cpl_fmt::format_with(self.text, style)
+    }
+
+    /// The edits that format the file, smallest first-to-last line replacements; `None` on a
+    /// file with syntax errors, which formatting would have to guess at (structure.md 3).
+    pub fn format_edits(&self, style: &Style) -> Option<Vec<(Span, String)>> {
+        if !self.diagnostics(Depth::Syntax).is_empty() {
+            return None;
+        }
+        let new = self.format(style).ok()?;
+        Some(crate::diff::line_edits(self.text, &new))
+    }
+
+    /// The file's items and their members, read from its syntax, so a file whose bodies do
+    /// not check still shows them (editor/features/structure.md section 2).
+    pub fn outline(&self) -> Vec<OutlineItem> {
+        cpl_driver::facade::outline(self.text)
+    }
+
+    /// The file's indented blocks, multi-line brackets and comment runs, by line.
+    pub fn folds(&self) -> Vec<Fold> {
+        cpl_driver::facade::folds(self.text)
     }
 
     /// The file's diagnostics up to `depth`, sorted by `(span.start, code)`, spans absolute.

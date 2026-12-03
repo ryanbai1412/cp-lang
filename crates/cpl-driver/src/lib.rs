@@ -16,6 +16,7 @@ mod inputs;
 pub mod interact;
 pub mod linked;
 mod marks;
+pub(crate) mod outline;
 mod query;
 mod runs;
 mod said;

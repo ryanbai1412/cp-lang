@@ -1,0 +1,98 @@
+//! Answers read from a file's syntax alone: `documentSymbol`, `foldingRange` and `formatting`
+//! (lsp.md 6, structure.md).
+use crate::doc::{Doc, Encoding};
+use cpl_api::{FileApi, FoldKind, OutlineItem, Style, SymbolKind};
+use cpl_json::{obj, Value};
+
+/// A request answered from syntax, queued behind the edits before it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Ask {
+    Symbols,
+    Folds,
+    Format,
+}
+
+impl Ask {
+    pub(crate) fn of(method: &str) -> Option<Ask> {
+        match method {
+            "textDocument/documentSymbol" => Some(Ask::Symbols),
+            "textDocument/foldingRange" => Some(Ask::Folds),
+            "textDocument/formatting" => Some(Ask::Format),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn method(self) -> &'static str {
+        match self {
+            Ask::Symbols => "textDocument/documentSymbol",
+            Ask::Folds => "textDocument/foldingRange",
+            Ask::Format => "textDocument/formatting",
+        }
+    }
+
+    /// The answer on `file` at the revision the request was queued at; positions come from
+    /// that revision's text, which a later edit may have moved past.
+    pub(crate) fn answer(self, file: &FileApi, doc: &Doc, enc: Encoding) -> Value {
+        let at = Doc::new(doc.file.clone(), doc.version, file.text().clone());
+        match self {
+            Ask::Symbols => {
+                Value::Array(file.outline().iter().map(|i| symbol(i, &at, enc)).collect())
+            }
+            Ask::Folds => Value::Array(
+                file.folds()
+                    .iter()
+                    .map(|f| {
+                        let kind = match f.kind {
+                            FoldKind::Region => "region",
+                            FoldKind::Comment => "comment",
+                        };
+                        obj([
+                            ("startLine", f.start_line.into()),
+                            ("endLine", f.end_line.into()),
+                            ("kind", kind.into()),
+                        ])
+                    })
+                    .collect(),
+            ),
+            Ask::Format => match file.format_edits(&Style::default()) {
+                None => Value::Null,
+                Some(edits) => Value::Array(
+                    (edits.iter())
+                        .map(|(span, text)| {
+                            obj([
+                                ("range", at.range(span.start, span.end, enc)),
+                                ("newText", text.as_str().into()),
+                            ])
+                        })
+                        .collect(),
+                ),
+            },
+        }
+    }
+}
+
+fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {
+    let kind: i64 = match item.kind {
+        SymbolKind::Impl => 5,
+        SymbolKind::Method => 6,
+        SymbolKind::Field => 8,
+        SymbolKind::Enum => 10,
+        SymbolKind::Trait => 11,
+        SymbolKind::Function => 12,
+        SymbolKind::Constant => 14,
+        SymbolKind::Variant => 22,
+        SymbolKind::Struct => 23,
+        SymbolKind::TypeAlias => 26,
+    };
+    let children = item.children.iter().map(|c| symbol(c, at, enc)).collect();
+    obj([
+        ("name", item.name.as_str().into()),
+        ("kind", kind.into()),
+        ("range", at.range(item.range.start, item.range.end, enc)),
+        (
+            "selectionRange",
+            at.range(item.name_range.start, item.name_range.end, enc),
+        ),
+        ("children", Value::Array(children)),
+    ])
+}

@@ -230,6 +230,9 @@ pub enum RenameError { NotInWorkspace, InvalidName, Conflict { at: (FileId, Rang
 pub struct Highlight { pub range: Range, pub kind: TokenKind, pub mods: TokenMods }  // legend: lsp.md §8
 pub struct OutlineItem { pub name: String, pub kind: SymbolKind, pub range: Range, pub name_range: Range, pub children: Vec<OutlineItem> }
 pub struct Fold { pub start_line: u32, pub end_line: u32, pub kind: FoldKind }
+// Built: OutlineItem, SymbolKind, Fold and FoldKind live in cpl-base::tool (the driver, which
+// parses, makes them; cpl-api re-exports them). `format` is built as `FileApi::format_edits`
+// returning `(Span, String)` line edits until `TextEdit` lands in cpl-diag.
 ```
 
 `Hover::notes` is empty in the first release (costs come later). Run's types are

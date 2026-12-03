@@ -1,6 +1,7 @@
 //! The one door from a tool to the compiler (plan/next/design/editor/core.md): a tool holds a
 //! `Workspace`, asks a `Snapshot` at one revision, and gets plain data back. Positions are UTF-8
 //! byte offsets into the file's text; [`LineIndex`] is the one converter to lines and columns.
+mod diff;
 mod line_index;
 mod run;
 mod workspace;
@@ -22,6 +23,7 @@ pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value
         .map(|d| cpl_json::Value::Object(cpl_diag::json::diagnostic(d, &lines)))
         .collect()
 }
+pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};

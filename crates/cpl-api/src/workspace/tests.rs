@@ -52,3 +52,94 @@ fn a_snapshot_keeps_its_revision_after_an_edit() {
     assert!(!after.file(&f).unwrap().diagnostics(Depth::Full).is_empty());
     assert_eq!(&**before.file(&f).unwrap().text(), "print(1)\n");
 }
+
+#[test]
+fn the_outline_keeps_items_around_a_broken_body() {
+    use crate::SymbolKind;
+    let mut ws = Workspace::closed();
+    let text =
+        "struct P(x: Int, y: Int)\n\nfn f(a: Int) -> Int:\n    a +\n\nenum E:\n    A\n    B\n";
+    let f = set(&mut ws, text);
+    let s = ws.snapshot();
+    let outline = s.file(&f).unwrap().outline();
+    let names: Vec<_> = outline.iter().map(|i| (i.name.as_str(), i.kind)).collect();
+    assert_eq!(
+        names,
+        [
+            ("P", SymbolKind::Struct),
+            ("f", SymbolKind::Function),
+            ("E", SymbolKind::Enum)
+        ]
+    );
+    let fields: Vec<_> = outline[0]
+        .children
+        .iter()
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(fields, ["x", "y"]);
+    let variants: Vec<_> = outline[2]
+        .children
+        .iter()
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(variants, ["A", "B"]);
+    let f_name = outline[1].name_range;
+    assert_eq!(&text[f_name.start as usize..f_name.end as usize], "f");
+}
+
+#[test]
+fn an_empty_or_one_keyword_file_has_an_empty_outline() {
+    let mut ws = Workspace::closed();
+    for text in ["", "fn", "struct", "@cache"] {
+        let f = set(&mut ws, text);
+        assert_eq!(
+            ws.snapshot().file(&f).unwrap().outline(),
+            vec![],
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn folds_cover_blocks_brackets_and_comment_runs() {
+    use crate::{Fold, FoldKind};
+    let mut ws = Workspace::closed();
+    let text = "// one\n// two\nfn f(a: Int) -> Int:\n    let v = [\n        1,\n        2,\n    ]\n    a\n\nprint(f(1))\n";
+    let f = set(&mut ws, text);
+    let folds = ws.snapshot().file(&f).unwrap().folds();
+    let fold = |start_line, end_line, kind| Fold {
+        start_line,
+        end_line,
+        kind,
+    };
+    assert_eq!(
+        folds,
+        [
+            fold(0, 1, FoldKind::Comment),
+            fold(2, 7, FoldKind::Region),
+            fold(3, 6, FoldKind::Region)
+        ]
+    );
+}
+
+#[test]
+fn format_edits_give_the_formatted_text_and_refuse_broken_files() {
+    let mut ws = Workspace::closed();
+    let style = crate::Style::default();
+    let text = "let x=1\nprint( x )\n";
+    let f = set(&mut ws, text);
+    let s = ws.snapshot();
+    let file = s.file(&f).unwrap();
+    let mut out = text.to_string();
+    for (span, new) in file.format_edits(&style).unwrap().iter().rev() {
+        out.replace_range(span.start as usize..span.end as usize, new);
+    }
+    assert_eq!(out, file.format(&style).unwrap());
+    let f = set(&mut ws, &out);
+    assert_eq!(
+        ws.snapshot().file(&f).unwrap().format_edits(&style),
+        Some(vec![])
+    );
+    let f = set(&mut ws, "let x = (1\nprint(x)\n");
+    assert_eq!(ws.snapshot().file(&f).unwrap().format_edits(&style), None);
+}

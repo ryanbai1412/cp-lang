@@ -291,3 +291,86 @@ fn next_names_the_document_version_the_next_tick_works_on() {
     };
     assert_eq!(s.next(), Some(work));
 }
+
+fn ask(s: &mut Server, id: i64, method: &str) -> Value {
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{"textDocument":{{"uri":"untitled:a"}}}}}}"#
+    );
+    assert!(s.handle(&msg(&m)).is_empty());
+    let out = drain(s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(id))
+        .unwrap();
+    reply.at(&["result"]).clone()
+}
+
+#[test]
+fn symbols_and_folds_answer_at_the_latest_edit() {
+    let mut s = started();
+    open(&mut s, "fn f() -> Int:\n    1\n");
+    change(
+        &mut s,
+        2,
+        r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#,
+        "struct P(x: Int)\\n",
+    );
+    let symbols = ask(&mut s, 5, "textDocument/documentSymbol");
+    let names: Vec<_> = (symbols.as_array().unwrap().iter())
+        .map(|i| {
+            (
+                i.at(&["name"]).as_str().unwrap(),
+                i.at(&["kind"]).as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(names, [("P", 23), ("f", 12)]);
+    let fields = symbols.as_array().unwrap()[0]
+        .at(&["children"])
+        .as_array()
+        .unwrap();
+    assert_eq!(fields[0].at(&["name"]).as_str(), Some("x"));
+    assert_eq!(fields[0].at(&["kind"]).as_i64(), Some(8));
+    assert_eq!(
+        symbols.as_array().unwrap()[1]
+            .at(&["selectionRange", "start", "line"])
+            .as_i64(),
+        Some(1)
+    );
+    let folds = ask(&mut s, 6, "textDocument/foldingRange");
+    let fold = &folds.as_array().unwrap()[0];
+    assert_eq!(
+        (
+            fold.at(&["startLine"]).as_i64(),
+            fold.at(&["endLine"]).as_i64()
+        ),
+        (Some(1), Some(2))
+    );
+}
+
+#[test]
+fn formatting_returns_edits_or_null_on_a_broken_file() {
+    let mut s = started();
+    open(&mut s, "let x=1\nprint(x)\n");
+    let edits = ask(&mut s, 5, "textDocument/formatting");
+    assert_eq!(
+        edits.as_array().unwrap()[0].at(&["newText"]).as_str(),
+        Some("let x = 1\n")
+    );
+    change(
+        &mut s,
+        2,
+        r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#,
+        "(",
+    );
+    assert_eq!(ask(&mut s, 6, "textDocument/formatting"), Value::Null);
+}
+
+#[test]
+fn a_structure_request_on_a_closed_document_is_refused() {
+    let mut s = started();
+    let out = s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":3,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"untitled:z"}}}"#,
+    ));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32602));
+}

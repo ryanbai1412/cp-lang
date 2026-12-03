@@ -121,3 +121,46 @@ impl Job {
         Job::of(Root::Program)
     }
 }
+
+/// What an outline entry declares (editor/core.md section 8).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum SymbolKind {
+    Function,
+    Struct,
+    Enum,
+    Trait,
+    TypeAlias,
+    Constant,
+    Impl,
+    Field,
+    Variant,
+    Method,
+}
+
+/// One declaration of a file and the members nested in it; `range` covers the whole
+/// declaration, `name_range` its name.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct OutlineItem {
+    pub name: String,
+    pub kind: SymbolKind,
+    pub range: Span,
+    pub name_range: Span,
+    pub children: Vec<OutlineItem>,
+}
+
+/// What a fold hides.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum FoldKind {
+    /// An indented block or a bracket spanning lines.
+    Region,
+    /// A run of comment lines.
+    Comment,
+}
+
+/// A foldable run of lines, zero-based and inclusive, `start_line < end_line`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Fold {
+    pub start_line: u32,
+    pub end_line: u32,
+    pub kind: FoldKind,
+}

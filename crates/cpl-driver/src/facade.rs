@@ -5,6 +5,7 @@
 pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
+pub use crate::outline::{folds, outline};
 use cpl_base::build::{Build, Judge};
 pub use cpl_base::ids::FileId;
 pub use cpl_base::tool::{Definition, Layer, Root, Text, World};

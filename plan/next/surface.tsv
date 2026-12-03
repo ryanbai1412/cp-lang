@@ -45,13 +45,17 @@ crates/cpl-base/src/show.rs	trait Names
 crates/cpl-base/src/show.rs	trait Show
 crates/cpl-base/src/sym.rs	fn hash
 crates/cpl-base/src/sym.rs	struct Sym
+crates/cpl-base/src/tool.rs	enum FoldKind
 crates/cpl-base/src/tool.rs	enum Layer
 crates/cpl-base/src/tool.rs	enum Root
+crates/cpl-base/src/tool.rs	enum SymbolKind
 crates/cpl-base/src/tool.rs	enum Typed
 crates/cpl-base/src/tool.rs	enum World
 crates/cpl-base/src/tool.rs	struct Definition
+crates/cpl-base/src/tool.rs	struct Fold
 crates/cpl-base/src/tool.rs	struct Hover
 crates/cpl-base/src/tool.rs	struct Job
+crates/cpl-base/src/tool.rs	struct OutlineItem
 crates/cpl-base/src/tool.rs	type Text
 crates/cpl-base/src/unbuilt.rs	enum Unbuilt
 crates/cpl-check/src/answers.rs	fn has_body
@@ -156,6 +160,7 @@ crates/cpl-driver/src/facade.rs	use cpl_db::db::Row
 crates/cpl-driver/src/facade.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/facade.rs	use crate::docs::{
 crates/cpl-driver/src/facade.rs	use crate::dump::Dumped
+crates/cpl-driver/src/facade.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/facade.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/facade.rs	use crate::view::{Item, Type, Unit}
 crates/cpl-driver/src/front.rs	fn load
@@ -253,6 +258,8 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredInstance
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
+crates/cpl-driver/src/outline.rs	fn folds
+crates/cpl-driver/src/outline.rs	fn outline
 crates/cpl-driver/src/runs.rs	enum Stop
 crates/cpl-driver/src/runs.rs	struct Sliced
 crates/cpl-driver/src/trace.rs	fn trace
