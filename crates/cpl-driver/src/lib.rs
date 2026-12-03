@@ -1,11 +1,9 @@
-//! The new pipeline: declarations, typed tree, ownership, generic IR, whole-program link,
-//! canonical IR, a reference interpreter and a C++ emitter.
+//! The compiler as queries on the database: declarations, typed tree, ownership, generic IR,
+//! whole-program link, canonical IR, the reference interpreter and the C++ emitter. `cpl`,
+//! `cpl lsp` and the wasm build reach it through `cpl-api`.
 //!
-//! It accepts a small part of the language and refuses the rest: a diagnostic with no
-//! code from `cpl-diag` is a refusal, not a verdict on the program. Nothing shipped depends on this crate: it is run by its own tests
-//! until it accepts every program, and the landing that switches `cpl` to it deletes
-//! what it replaces.
-
+//! A diagnostic with no code from `cpl-diag` is a refusal, part of the language not built yet,
+//! not a verdict on the program.
 mod check_cx;
 mod consts;
 pub(crate) mod cursor;
