@@ -1,7 +1,7 @@
 // Enforces site/R1, site/R3, site/R4 (handbook/guidelines/site-checklist.md).
 // Renders the reference under content/docs/ref/ (gitignored): spec/core,
 // spec/lib and spec/tools as-is, and the library from `cpl doc --format json`.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import katex from 'katex';
 import { commonSetup, layoutSignature, mathSpans, plainSpans, splitTop, texSpans } from './doc-examples.mjs';
@@ -9,13 +9,13 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cplBin } from './cpl-bin.mjs';
+import { lspPool } from './cpl-lsp.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
 const out = join(web, 'content/docs/ref');
 const blob = 'https://github.com/ryanbai1412/cp-lang/blob/main';
 const cpl = cplBin();
-// The examples run on cpl-driver, the migration target; `cpl` only reads the docs.
 const failingList = join(web, 'doc-examples-failing.tsv');
 
 rmSync(out, { recursive: true, force: true });
@@ -268,7 +268,7 @@ function renderItem(item, level, prefix, parentDoc, index, module, ctx, shared =
 
 const memberExamples = (item) => (item.members ?? []).flatMap((m) => ownDoc(m, item.doc).examples);
 
-// Runs every example program once, 16 at a time, remembering results by hash.
+// Runs every example program once on long-lived `cpl lsp` servers, remembering results by hash.
 async function runAll(sources) {
   const cacheFile = join(web, 'node_modules/.cache/doc-examples-next.json');
   const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
@@ -276,39 +276,27 @@ async function runAll(sources) {
   const built = existsSync(cpl) ? `${statSync(cpl).mtimeMs}:${statSync(cpl).size}` : '';
   const key = (src) => createHash('sha1').update(`${cpl}\0${built}\0${src}`).digest('hex');
   const todo = [...sources].filter((src) => !(key(src) in cache));
-  const dir = join(web, 'node_modules/.cache/doc-examples');
-  mkdirSync(dir, { recursive: true });
   mkdirSync(dirname(cacheFile), { recursive: true });
   let next = 0;
   let ran = 0;
-  console.error(`gen-ref: running ${todo.length} of ${sources.size} doc example programs with ${cpl} run`);
-  const one = (src, i) =>
-    new Promise((done) => {
-      const file = join(dir, `${i % 16}.cp`);
-      const [program, stdin = '', expect] = src.split('\0');
-      writeFileSync(file, program);
-      const p = spawn(cpl, ['run', file], { stdio: ['pipe', 'ignore', 'pipe'] });
-      let stderr = '';
-      p.stderr?.on('data', (d) => (stderr += d));
-      p.stdin.on('error', () => {});
-      p.stdin.end(stdin);
-      const timer = setTimeout(() => p.kill(), 10_000);
-      p.on('close', (code) => {
-        clearTimeout(timer);
-        const ok = expect ? code !== 0 && (stderr.includes(`${expect}:`) || stderr.includes(`[${expect}]`)) : code === 0;
-        const first = stderr.split('\n').find((l) => l.trim()) ?? (code === null ? 'timed out after 10s' : `exit ${code}`);
-        cache[key(src)] = { ok, said: ok ? '' : first.trim().replace(/\s+/g, ' ').slice(0, 200) };
-        // Saved as it goes, so an interrupted run keeps what it learned.
-        if (++ran % 64 === 0) writeFileSync(cacheFile, JSON.stringify(cache));
-        done();
-      });
-    });
-  await Promise.all(Array.from({ length: 16 }, async (_, w) => {
-    while (next < todo.length) {
-      const i = next++;
-      await one(todo[i], w);
-    }
+  const pool = lspPool();
+  console.error(`gen-ref: running ${todo.length} of ${sources.size} doc example programs on ${cpl} lsp`);
+  const one = async (src) => {
+    const [program, stdin = '', expect] = src.split('\0');
+    const r = await pool.run(program, stdin);
+    const errors = (r.diagnostics ?? []).filter((d) => d.severity === 1);
+    const stderr = r.kind === 'ran' ? r.stderr : errors.map((d) => `error[${d.code}]: ${d.message.split('\n')[0]}`).join('\n');
+    const passed = r.kind === 'ran' && r.status === 'exit' && (r.exitCode ?? 0) === 0;
+    const ok = expect ? !passed && (stderr.includes(`${expect}:`) || stderr.includes(`[${expect}]`)) : passed;
+    const said = r.kind === 'timeout' ? 'timed out after 10s' : r.kind === 'error' ? r.message : stderr.split('\n').find((l) => l.trim()) ?? `${r.status} ${r.exitCode ?? ''}`;
+    cache[key(src)] = { ok, said: ok ? '' : said.trim().replace(/\s+/g, ' ').slice(0, 200) };
+    // Saved as it goes, so an interrupted run keeps what it learned.
+    if (++ran % 64 === 0) writeFileSync(cacheFile, JSON.stringify(cache));
+  };
+  await Promise.all(Array.from({ length: 16 }, async () => {
+    while (next < todo.length) await one(todo[next++]);
   }));
+  pool.close();
   mkdirSync(dirname(cacheFile), { recursive: true });
   writeFileSync(cacheFile, JSON.stringify(cache));
   return new Map([...sources].map((src) => [src, cache[key(src)]]));
@@ -346,8 +334,12 @@ function outline(m, ctx) {
   for (const [name, item] of entries)
     if (item && (!item.summary?.trim() || /^\\\(O\(/.test(item.summary)))
       ctx.unstructured.push(`${m.name}.${name}: its summary doesn't say what it is (site/R22): ${item.summary || 'none'}`);
-  if (!purpose?.trim() || entries.length < 3 || entries.length > 5 || missing.length || !m.examples?.length)
-    ctx.unstructured.push(`${m.name}: no outline (site/R22): purpose, \`start:\` with 3 to 5 items${missing.length ? ` (no item ${missing.join(', ')})` : ''}, and an \`example:\``);
+  // A module of fewer than 3 public entries names each of them (std/README.md).
+  const owners = m.items.filter((i) => i.kind !== 'impl' && isPublic(i));
+  const all = owners.length + m.items.flatMap((i) => owners.some((o) => o.name === i.name) ? (i.members ?? []).filter((x) => x.kind !== 'impl' && (isPublic(x) || owners.some((o) => o.name === i.name && o.kind === 'trait'))) : []).length;
+  const [least, most] = all < 3 ? [all, all] : [3, 5];
+  if (!purpose?.trim() || entries.length < least || entries.length > most || missing.length || !m.examples?.length)
+    ctx.unstructured.push(`${m.name}: no outline (site/R22): purpose, \`start:\` with ${all < 3 ? `its ${all} public items` : '3 to 5 items'}${missing.length ? ` (no item ${missing.join(', ')})` : ''}, and an \`example:\``);
   const lines = [linked(ctx.math(purpose ?? '', m.name), m.links ?? []), '', '## Start here', ''];
   for (const [name, item] of entries) {
     if (!item) continue;
@@ -396,7 +388,8 @@ const ctx = {
 for (const m of modules) {
   const fields = m.items.filter((i) => i.kind === 'field' || (i.kind !== 'impl' && !isPublic(i)));
   const body = [
-    ...outline(m, ctx),
+    // `builtin` is the compiler's catalog, no std file with a `//!` block to open with.
+    ...(m.name === 'builtin' ? [] : outline(m, ctx)),
     '## Reference',
     '',
     `Generated from [${m.path}](${blob}/${m.path}) by \`cpl doc --format json\`.`,
@@ -477,9 +470,9 @@ if (process.env.GEN_REF_WRITE) {
 }
 console.log(`ref: ${specPages} spec pages, ${modules.length} library modules, ${index.length} items; examples: ${ctx.ran.size} programs, ${ctx.failing.length} shown static (listed in ${failingList.slice(repo.length + 1)})`);
 if (!process.env.GEN_REF_WRITE && unlisted.length)
-  console.error(`gen-ref: ${unlisted.length} std doc examples cpl-driver refuses or gets wrong that ${failingList.slice(repo.length + 1)} doesn't list (fix them; GEN_REF_WRITE=1 lists them, a signed raise):\n${unlisted.map(([id, what]) => `${id}\n    ${what}`).join('\n')}`);
+  console.error(`gen-ref: ${unlisted.length} std doc examples cpl refuses or gets wrong that ${failingList.slice(repo.length + 1)} doesn't list (fix them; GEN_REF_WRITE=1 lists them, a signed raise):\n${unlisted.map(([id, what]) => `${id}\n    ${what}`).join('\n')}`);
 if (!process.env.GEN_REF_WRITE && fixed.length)
-  console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl-driver; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
+  console.error(`gen-ref: ${fixed.length} listed std doc examples now run on cpl; delete their rows (GEN_REF_WRITE=1):\n${fixed.join('\n')}`);
 if (ctx.unstructured.length) console.error(`gen-ref: ${ctx.unstructured.length} std entries don't render as structure (site/R4):\n${ctx.unstructured.slice(0, 20).join('\n')}`);
 if ((!process.env.GEN_REF_WRITE && (unlisted.length || fixed.length)) || ctx.unstructured.length) process.exit(1);
 if (mathErrors.length) {

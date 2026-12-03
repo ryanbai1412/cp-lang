@@ -1,7 +1,7 @@
 //! `Clone`: the explicit deep copy (R05.2.2), and the impls of the types that copy by value.
 //! Core re-exports it, so no module imports it.
 //!
-//! start: `Clone`, `Clone.clone`
+//! start: `Clone`, `Clone.clone`, `Copy`
 //! example: `let xs = [1, 2]; var ys = xs.clone(); ys.push(3); xs.len == 2`
 
 /// `x.clone()`: the explicit deep copy, O(size) (R05.2.2). Tuples, records and structs whose

@@ -1,7 +1,7 @@
 //! `D.ranges`: a domain's non-empty ranges as a domain of their own, the keys of an interval DP
 //! table (lib/search-dp.md).
 //!
-//! start: `Piece`
+//! start: `Piece`, `Piece.len`, `Piece.splits`
 //! example: `domain V = 0..3; Piece<V>.count == 6`
 use std.domains.{check_value}
 use std.raw.{check_range}
