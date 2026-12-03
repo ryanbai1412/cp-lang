@@ -2,6 +2,7 @@
 //! no IO. A transport calls [`Server::handle`] per message and [`Server::tick`] until
 //! [`Server::idle`]; every fact comes from `cpl-api`, and this crate only maps it.
 mod doc;
+pub mod messages;
 mod publish;
 
 use cpl_api::{Change, FileId, Workspace};

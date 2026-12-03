@@ -91,6 +91,12 @@ deps = ["cpl-driver", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt"]
 rank = 14
 deps = ["cpl-api", "cpl-json"]
 
+# The compiler as a WebAssembly module: the language server behind a memory ABI
+# (plan/next/design/editor/web.md 3).
+[cpl-wasm]
+rank = 15
+deps = ["cpl-lsp"]
+
 # The case runner's binaries and the suites that drive them: above every compiler crate, and
 # never a dependency of a shipped one.
 [cpl-cases-bin]

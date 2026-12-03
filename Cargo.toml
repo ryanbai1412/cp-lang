@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 cpl-config = { path = "crates/cpl-config" }
 cpl-api = { path = "crates/cpl-api" }
+cpl-lsp = { path = "crates/cpl-lsp" }
 cpl-cases = { path = "crates/cpl-cases" }
 cpl-driver = { path = "crates/cpl-driver" }
 cpl-diag = { path = "crates/cpl-diag" }
@@ -103,6 +104,14 @@ opt-level = 1
 
 [profile.dev.package.cpl-corpus]
 opt-level = 1
+
+# The site's `cpl.wasm` (plan/next/design/editor/web.md 1): small over fast, and a panic is a
+# trap the worker restarts from.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+panic = "abort"
 
 # CI's optimized cpl (site, acceptance): what users run is `release`; this
 # builds in about two thirds of the time with the same opt-level.
