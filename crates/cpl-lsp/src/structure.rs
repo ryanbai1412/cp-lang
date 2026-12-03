@@ -1,38 +1,79 @@
-//! Answers read from a file's syntax alone: `documentSymbol`, `foldingRange` and `formatting`
+//! Answers on one document at the revision a request was queued at: `documentSymbol`,
+//! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes
 //! (lsp.md 6, structure.md).
 use crate::doc::{Doc, Encoding};
-use cpl_api::{FileApi, FoldKind, OutlineItem, Style, SymbolKind};
+use cpl_api::{Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind};
 use cpl_json::{obj, Value};
 
-/// A request answered from syntax, queued behind the edits before it.
+const METHODS: [&str; 4] = [
+    "textDocument/documentSymbol",
+    "textDocument/foldingRange",
+    "textDocument/formatting",
+    "textDocument/codeAction",
+];
+
+/// A request on one document, queued behind the edits before it.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Ask {
     Symbols,
     Folds,
     Format,
+    /// Quick fixes of the diagnostics touching `start..end`; none when the client's
+    /// `context.only` leaves out `quickfix`.
+    Actions {
+        start: u32,
+        end: u32,
+        wanted: bool,
+    },
+}
+
+/// Where an answer goes: the document, its encoding and the client's edit support.
+pub(crate) struct At<'a> {
+    pub(crate) uri: &'a str,
+    pub(crate) doc: &'a Doc,
+    pub(crate) enc: Encoding,
+    pub(crate) versioned: bool,
 }
 
 impl Ask {
-    pub(crate) fn of(method: &str) -> Option<Ask> {
-        match method {
-            "textDocument/documentSymbol" => Some(Ask::Symbols),
-            "textDocument/foldingRange" => Some(Ask::Folds),
-            "textDocument/formatting" => Some(Ask::Format),
-            _ => None,
-        }
+    pub(crate) fn named(method: &str) -> bool {
+        METHODS.contains(&method)
+    }
+
+    /// The request `method` with `params` on `doc`; `None` when its range is not in `doc`.
+    pub(crate) fn of(method: &str, params: &Value, doc: &Doc, enc: Encoding) -> Option<Ask> {
+        Some(match METHODS.iter().position(|m| *m == method)? {
+            0 => Ask::Symbols,
+            1 => Ask::Folds,
+            2 => Ask::Format,
+            _ => {
+                let start = doc.offset(params.at(&["range", "start"]), enc)?;
+                let end = doc.offset(params.at(&["range", "end"]), enc)?;
+                let only = params.at(&["context", "only"]).as_array();
+                let quick = |k: &str| k.is_empty() || k == "quickfix";
+                let wanted = only.is_none_or(|ks| ks.iter().filter_map(Value::as_str).any(quick));
+                Ask::Actions {
+                    start: start.min(end),
+                    end: start.max(end),
+                    wanted,
+                }
+            }
+        })
     }
 
     pub(crate) fn method(self) -> &'static str {
         match self {
-            Ask::Symbols => "textDocument/documentSymbol",
-            Ask::Folds => "textDocument/foldingRange",
-            Ask::Format => "textDocument/formatting",
+            Ask::Symbols => METHODS[0],
+            Ask::Folds => METHODS[1],
+            Ask::Format => METHODS[2],
+            Ask::Actions { .. } => METHODS[3],
         }
     }
 
     /// The answer on `file` at the revision the request was queued at; positions come from
     /// that revision's text, which a later edit may have moved past.
-    pub(crate) fn answer(self, file: &FileApi, doc: &Doc, enc: Encoding) -> Value {
+    pub(crate) fn answer(self, file: &FileApi, to: &At) -> Value {
+        let (doc, enc) = (to.doc, to.enc);
         let at = Doc::new(doc.file.clone(), doc.version, file.text().clone());
         match self {
             Ask::Symbols => {
@@ -54,6 +95,18 @@ impl Ask {
                     })
                     .collect(),
             ),
+            Ask::Actions { wanted: false, .. } => Value::Array(Vec::new()),
+            Ask::Actions {
+                start,
+                end,
+                wanted: true,
+            } => {
+                let ds = file.diagnostics(Depth::Full);
+                let touching = ds
+                    .iter()
+                    .filter(|d| d.span.start <= end && start <= d.span.end);
+                Value::Array(touching.flat_map(|d| actions(d, &at, to)).collect())
+            }
             Ask::Format => match file.format_edits(&Style::default()) {
                 None => Value::Null,
                 Some(edits) => Value::Array(
@@ -95,4 +148,36 @@ fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {
         ),
         ("children", Value::Array(children)),
     ])
+}
+
+/// One `quickfix` per fix of `d`, preferred when it is the only one.
+fn actions(d: &Diagnostic, at: &Doc, to: &At) -> Vec<Value> {
+    let diagnostic = crate::publish::one(d, at, to.enc);
+    (d.fixes.iter())
+        .map(|fix| {
+            let edits: Vec<Value> = (fix.edits.iter())
+                .map(|(span, text)| {
+                    obj([
+                        ("range", at.range(span.start, span.end, to.enc)),
+                        ("newText", text.as_str().into()),
+                    ])
+                })
+                .collect();
+            let edit = match to.versioned {
+                true => {
+                    let document = obj([("uri", to.uri.into()), ("version", at.version.into())]);
+                    let change = obj([("textDocument", document), ("edits", Value::Array(edits))]);
+                    obj([("documentChanges", Value::Array(vec![change]))])
+                }
+                false => obj([("changes", obj([(to.uri, Value::Array(edits))]))]),
+            };
+            obj([
+                ("title", fix.title.as_str().into()),
+                ("kind", "quickfix".into()),
+                ("diagnostics", Value::Array(vec![diagnostic.clone()])),
+                ("isPreferred", (d.fixes.len() == 1).into()),
+                ("edit", edit),
+            ])
+        })
+        .collect()
 }

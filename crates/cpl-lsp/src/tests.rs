@@ -374,3 +374,63 @@ fn a_structure_request_on_a_closed_document_is_refused() {
     ));
     assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32602));
 }
+
+fn actions(s: &mut Server, id: i64, line: u32, only: &str) -> Value {
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/codeAction","params":{{"textDocument":{{"uri":"untitled:a"}},"range":{{"start":{{"line":{line},"character":0}},"end":{{"line":{line},"character":99}}}},"context":{{"diagnostics":[]{only}}}}}}}"#
+    );
+    assert!(s.handle(&msg(&m)).is_empty());
+    let out = drain(s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(id))
+        .unwrap();
+    reply.at(&["result"]).clone()
+}
+
+#[test]
+fn a_fix_is_a_preferred_quickfix_on_its_line_only() {
+    let mut s = started();
+    open(&mut s, "let count = 1\nprint(cuont)\n");
+    let found = actions(&mut s, 5, 1, "");
+    let fix = &found.as_array().unwrap()[0];
+    assert_eq!(fix.at(&["kind"]).as_str(), Some("quickfix"));
+    assert_eq!(fix.at(&["isPreferred"]).as_bool(), Some(true));
+    let edit = &fix
+        .at(&["edit", "changes", "untitled:a"])
+        .as_array()
+        .unwrap()[0];
+    assert_eq!(edit.at(&["newText"]).as_str(), Some("count"));
+    assert_eq!(edit.at(&["range", "start", "character"]).as_i64(), Some(6));
+    assert_eq!(actions(&mut s, 6, 0, ""), Value::Array(vec![]));
+    assert_eq!(
+        actions(&mut s, 7, 1, r#","only":["refactor"]"#),
+        Value::Array(vec![])
+    );
+    assert_eq!(
+        actions(&mut s, 8, 1, r#","only":["quickfix"]"#)
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn a_client_with_document_changes_gets_a_versioned_edit() {
+    let mut s = Server::default();
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"workspace":{"workspaceEdit":{"documentChanges":true}}}}}"#,
+    ));
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+    ));
+    open(&mut s, "let count = 1\nprint(cuont)\n");
+    let found = actions(&mut s, 5, 1, "");
+    let doc = found.as_array().unwrap()[0]
+        .at(&["edit", "documentChanges"])
+        .as_array()
+        .unwrap()[0]
+        .clone();
+    assert_eq!(doc.at(&["textDocument", "version"]).as_i64(), Some(1));
+}

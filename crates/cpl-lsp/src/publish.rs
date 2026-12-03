@@ -7,7 +7,7 @@ pub(crate) fn diagnostics(ds: &[Diagnostic], doc: &Doc, enc: Encoding) -> Value 
     Value::Array(ds.iter().map(|d| one(d, doc, enc)).collect())
 }
 
-fn one(d: &Diagnostic, doc: &Doc, enc: Encoding) -> Value {
+pub(crate) fn one(d: &Diagnostic, doc: &Doc, enc: Encoding) -> Value {
     let severity = match d.severity {
         cpl_diag_severity::Error => 1,
         cpl_diag_severity::Warning => 2,

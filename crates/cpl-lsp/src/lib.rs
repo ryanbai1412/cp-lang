@@ -62,6 +62,8 @@ pub struct Server {
     docs: BTreeMap<String, Doc>,
     queue: VecDeque<Job>,
     enc: Encoding,
+    /// Whether the client takes versioned `documentChanges` in a workspace edit.
+    versioned: bool,
     state: State,
     /// Documents whose text changed, and files closed, since the last `Apply`.
     changed: BTreeSet<String>,
@@ -87,6 +89,7 @@ impl Server {
             docs: BTreeMap::new(),
             queue: VecDeque::new(),
             enc: Encoding::Utf16,
+            versioned: false,
             state: State::Fresh,
             changed: BTreeSet::new(),
             closed: Vec::new(),
@@ -147,14 +150,17 @@ impl Server {
                     None => Err((INVALID_PARAMS, "the document is not open")),
                 }
             }
-            (State::Running, m) if structure::Ask::of(m).is_some() => {
+            (State::Running, m) if structure::Ask::named(m) => {
                 let uri = params.at(&["textDocument", "uri"]).as_str();
-                match uri.filter(|u| self.docs.contains_key(*u)) {
-                    Some(uri) => {
-                        let (uri, ask) = (uri.to_string(), structure::Ask::of(m)?);
-                        self.queue.push_back(Job::Answer { id, uri, ask });
-                        return None;
-                    }
+                match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
+                    Some((uri, d)) => match structure::Ask::of(m, params, d, self.enc) {
+                        Some(ask) => {
+                            let uri = uri.to_string();
+                            self.queue.push_back(Job::Answer { id, uri, ask });
+                            return None;
+                        }
+                        None => Err((INVALID_PARAMS, "the range is outside the document")),
+                    },
                     None => Err((INVALID_PARAMS, "the document is not open")),
                 }
             }
@@ -167,6 +173,13 @@ impl Server {
         let offered = params.at(&["capabilities", "general", "positionEncodings"]);
         let utf8 =
             (offered.as_array().unwrap_or_default().iter()).any(|e| e.as_str() == Some("utf-8"));
+        let changes = [
+            "capabilities",
+            "workspace",
+            "workspaceEdit",
+            "documentChanges",
+        ];
+        self.versioned = params.at(&changes).as_bool() == Some(true);
         self.enc = if utf8 {
             Encoding::Utf8
         } else {
@@ -181,6 +194,10 @@ impl Server {
             ("documentFormattingProvider", true.into()),
             ("documentSymbolProvider", true.into()),
             ("foldingRangeProvider", true.into()),
+            (
+                "codeActionProvider",
+                obj([("codeActionKinds", Value::Array(vec!["quickfix".into()]))]),
+            ),
         ]);
         obj([
             ("capabilities", capabilities),
@@ -318,7 +335,15 @@ impl Server {
                 let answer = match self.docs.get(&uri) {
                     None => Err((INVALID_PARAMS, "the document is not open")),
                     Some(d) => Ok(match snapshot.file(&d.file) {
-                        Some(file) => ask.answer(&file, d, self.enc),
+                        Some(file) => {
+                            let at = structure::At {
+                                uri: &uri,
+                                doc: d,
+                                enc: self.enc,
+                                versioned: self.versioned,
+                            };
+                            ask.answer(&file, &at)
+                        }
                         None => Value::Null,
                     }),
                 };
