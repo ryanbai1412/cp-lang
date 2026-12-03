@@ -4,16 +4,16 @@ import { components } from 'zbsearch';
 import { source } from '@/lib/source';
 
 // The default word splitter keeps `SortedBag.last_true` whole, so a search for
-// `last_true` missed every method; index each dotted name's last part as well.
-// The owner's own heading already finds `SortedBag`, and indexing it again per
-// member pushed the index over its size cap.
+// `last_true` missed every method; index each dotted name by its last part.
+// The owner's own heading already finds `SortedBag`, and keeping the whole
+// dotted name as well (a word per member) pushed the index over its size cap.
 const words = components.tokenizer.createTokenizer({ language: 'multilingual' });
 const tokenizer = {
   language: words.language,
   normalizationCache: words.normalizationCache,
   tokenize(raw: string, language?: string, prop?: string, withCache?: boolean) {
     const tokens = words.tokenize(raw, language, prop, withCache);
-    return [...tokens, ...tokens.flatMap((t) => (t.includes('.') ? t.split('.').filter(Boolean).slice(-1) : []))];
+    return tokens.map((t) => (t.includes('.') ? (t.split('.').filter(Boolean).at(-1) ?? t) : t));
   },
 };
 
@@ -43,9 +43,12 @@ function rows(data: StructuredData): StructuredData {
 // other languages use) only: their full text made the index larger than
 // the compiler. Core chapters also keep their table rows, where each method
 // gets one line.
+// A heading repeated on one page (a trait's impls each head their own block)
+// finds nothing its first copy doesn't.
 function brief(data: StructuredData, tables: boolean): StructuredData {
+  const seen = new Set<string>();
   return {
-    headings: data.headings,
+    headings: data.headings.filter((h) => !seen.has(h.content) && seen.add(h.content)),
     contents: data.contents.flatMap((c) => {
       const r = row(c);
       if (!c.heading || c.heading === 'start-here') return [r];
