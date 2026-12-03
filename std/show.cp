@@ -343,6 +343,18 @@ pub struct Interactor():
         swap_input()
         v
 
+/// `read_output<T>()`: in a `@check` fn, the next value of the output being checked, read as
+/// `read<T>()` reads input; what runs the checker gives it that output as `Interactor.recv` reads
+/// the solution's (R06.4.3, lib/random-stress Checkers).
+///
+/// cost: the read of one `T`
+/// traps: when no output is being checked, the output ends first, or it is not a valid `T`
+pub fn read_output<T: Read>() -> T uses io:
+    swap_input()
+    let v: T = read()
+    swap_input()
+    v
+
 /// Reads take the solution's output from here, and the hidden test again after the next swap:
 /// what `Interactor.recv` reads between two (R06.4.3).
 fn swap_input() = @intrinsic("swap_input")

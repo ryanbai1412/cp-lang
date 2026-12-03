@@ -899,6 +899,7 @@ core-06/a-program-marks-its-own-derive.cp	31	2	31
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	64	2	64
 core-06/captured-fn-param-holds-each-callers-closure.cp	37	3	37
 core-06/captured-moved-after-last-use.cp	35	2	35
+core-06/check-reads-the-output-with-read-output.cp	78	3	78
 core-06/closure-reads-capture-at-call.cp	28	1	28
 core-06/closures-share-captures-across-calls-and-nesting.cp	47	3	47
 core-06/code-after-a-sometimes-leaving-statement-runs.cp	51	7	51

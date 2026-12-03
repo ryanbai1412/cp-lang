@@ -295,7 +295,7 @@ use std.hashmap.{Counter, tally}
 use std.pair.{Pair}
 use std.pieces.{Piece}
 use std.poly.{binomial_transform, eval}
-use std.show.{Interactor}
+use std.show.{Interactor, read_output}
 use std.sparse.{SparseTable}
 use std.subset.{Subset}
 use std.strings.{

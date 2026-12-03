@@ -11,7 +11,7 @@ For memoization, assertions, `debug(...)`, and the visual Trace debugger, see [M
 
 When every `read()` has a range or length type, you do not need a generator at all. Add an `@alt(program)` oracle (or `@alt(fn_name)` for a single function) and run `cpl stress solution.cp`:
 
-```cp unbuilt="stress decorators" status=runs input="3\n2 9 4\n"
+```cp status=runs input="3\n2 9 4\n"
 let n: 1..=10 = read()
 let a: [0..n]1..=100 = read()
 var best = 0
@@ -83,7 +83,7 @@ Every `rand` and `shuffle` call inside `@gen` draws from a replayable choice str
 
 For problems with multiple valid answers, write a `@check fn` that reads the solution's output with `read_output()` and asserts validity:
 
-```cp unbuilt="stress decorators" status=runs input="4\n"
+```cp status=runs input="4\n"
 let n: 1..=20 = read()
 if n % 2 == 1:
     print(-1)
@@ -95,6 +95,7 @@ else:
 
 @check
 fn judge():
+    let n: 1..=20 = read()
     if n % 2 == 1:
         let k: Int = read_output()
         assert k == -1
