@@ -30,8 +30,9 @@ pub(super) fn has(node: &SyntaxNode, kind: TokenKind) -> bool {
     own_token(node, kind).is_some()
 }
 
+/// Whether `t` is contextual `word` read as a keyword: a `Word` token, never a name spelled so.
 pub(super) fn is_word(t: &SyntaxToken, word: Contextual) -> bool {
-    t.kind() == TokenKind::Ident && contextual(t.text()) == Some(word)
+    t.kind() == TokenKind::Word && contextual(t.text()) == Some(word)
 }
 
 /// The first `N` child after `node`'s own `kind` token.

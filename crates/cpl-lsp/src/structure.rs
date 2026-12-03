@@ -600,6 +600,7 @@ fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
         let (l, s) = at.line_col(h.range.start, enc);
         let (_, e) = at.line_col(h.range.end, enc);
         let kind = match h.kind {
+            TokenKind::Keyword => 0,
             TokenKind::Type => 1,
             TokenKind::Function => 2,
             TokenKind::Method => 3,

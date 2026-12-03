@@ -754,9 +754,7 @@ impl LendSrc {
 
 impl UsesClause {
     pub fn contexts(&self) -> impl Iterator<Item = SyntaxToken> + '_ {
-        own_tokens(&self.0)
-            .filter(|t| t.kind() == TokenKind::Ident)
-            .skip(1)
+        own_tokens(&self.0).filter(|t| t.kind() == TokenKind::Ident)
     }
 }
 
@@ -1028,9 +1026,7 @@ impl ExternDecl {
 impl UseDecl {
     /// `lib.treap` in `use lib.treap.{Treap, Node}`.
     pub fn path(&self) -> impl Iterator<Item = SyntaxToken> + '_ {
-        own_tokens(&self.0)
-            .take_while(|t| !is_word(t, Contextual::As))
-            .filter(|t| t.kind() == TokenKind::Ident)
+        own_tokens(&self.0).filter(|t| t.kind() == TokenKind::Ident)
     }
 
     /// `Treap, Node` in `use lib.treap.{Treap, Node}`.
@@ -1247,7 +1243,6 @@ impl RecordRest {
     pub fn removed(&self) -> Vec<SyntaxToken> {
         own_tokens(&self.0)
             .skip_while(|t| !is_word(t, Contextual::Without))
-            .skip(1)
             .filter(|t| t.kind() == TokenKind::Ident)
             .collect()
     }
@@ -1266,7 +1261,6 @@ impl RecordTypeField {
     pub fn removed(&self) -> Vec<SyntaxToken> {
         own_tokens(&self.0)
             .skip_while(|t| !is_word(t, Contextual::Without))
-            .skip(1)
             .filter(|t| t.kind() == TokenKind::Ident)
             .collect()
     }

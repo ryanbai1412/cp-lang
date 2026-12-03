@@ -766,6 +766,41 @@ fn highlights_say_how_a_variable_was_bound() {
     assert_eq!(got, [t, c, t, t, c, t]);
 }
 
+/// A contextual word the syntax reads as a keyword is a `Keyword` token, in place among the
+/// names, and no name: no hover, no declaration; a name spelled so is still a name.
+#[test]
+fn contextual_keywords_are_highlighted_as_keywords() {
+    use crate::TokenKind as K;
+    let src = "var best = 0\nlet by = 2\nrepeat 3:\n    best max= by\nfor i in 0..9 by by:\n    print(i)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let lit = api.highlights().unwrap();
+    let got: Vec<_> = (lit.iter())
+        .map(|h| (&src[h.range.start as usize..h.range.end as usize], h.kind))
+        .filter(|(_, k)| *k == K::Keyword)
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("repeat", K::Keyword),
+            ("max", K::Keyword),
+            ("by", K::Keyword)
+        ]
+    );
+    assert!(lit.windows(2).all(|w| w[0].range.end <= w[1].range.start));
+    let repeat = src.find("repeat").unwrap() as u32;
+    assert_eq!(api.hover(repeat).unwrap(), None);
+    assert_eq!(api.declaration_at(repeat).unwrap(), None);
+    let by_name = src.rfind("by").unwrap() as u32;
+    let named = lit
+        .iter()
+        .find(|h| h.range.start == by_name)
+        .map(|h| h.kind);
+    assert_eq!(named, Some(K::Variable));
+}
+
 /// A one-line fn's hover shows its signature, not its `= body`.
 #[test]
 fn hover_on_a_one_line_fn_shows_no_body() {

@@ -13,6 +13,7 @@ mod stmt;
 mod types;
 
 use crate::file::{NodeKind, SyntaxFile};
+use crate::grammar::{contextual, Contextual};
 use crate::lexer::lex;
 use crate::token::{Token, TokenKind};
 use crate::tree::{Checkpoint, GreenBuilder, GreenNode, SyntaxNode};
@@ -227,13 +228,47 @@ impl<'t> Parser<'t> {
     }
 
     fn bump(&mut self) {
+        let kind = self.peek();
+        self.bump_as(kind);
+    }
+
+    /// Takes contextual `word`, read here as a keyword, into the tree as a `Word` token: the
+    /// one way the parser reads a contextual word as a keyword.
+    fn bump_word(&mut self, word: Contextual) {
+        debug_assert_eq!(
+            self.word(),
+            Some(word),
+            "bump_word not at `{}`",
+            word.text()
+        );
+        self.bump_as(T::Word);
+    }
+
+    fn bump_as(&mut self, kind: TokenKind) {
         self.flush();
         if let Some(t) = self.tokens.get(self.pos) {
-            self.b.token(t.kind, t.span.text(self.src));
+            self.b.token(kind, t.span.text(self.src));
             self.pos += 1;
             self.emitted = self.pos;
         }
         self.skip_trivia();
+    }
+
+    /// The contextual word the next token spells, if it is a name that spells one.
+    fn word(&self) -> Option<Contextual> {
+        self.nth_word(0)
+    }
+
+    /// The contextual word the token `n` ahead spells, if it is a name that spells one.
+    fn nth_word(&self, n: usize) -> Option<Contextual> {
+        (self.nth(n) == T::Ident)
+            .then(|| contextual(self.nth_text(n)))
+            .flatten()
+    }
+
+    fn nth_text(&self, n: usize) -> &'t str {
+        self.nth_index(n)
+            .map_or("", |i| self.tokens[i].span.text(self.src))
     }
 
     fn eat(&mut self, kind: TokenKind) -> bool {
@@ -369,3 +404,5 @@ impl<'t> Parser<'t> {
 // The tests read fixture files; stage purity binds the library, not its tests.
 #[allow(clippy::disallowed_methods)]
 mod tests;
+#[cfg(test)]
+mod word_tests;

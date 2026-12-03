@@ -10,7 +10,7 @@ use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_syntax::ast::{self, AstNode};
-use cpl_syntax::{NodeKind, SyntaxElement, SyntaxNode, SyntaxToken};
+use cpl_syntax::{NodeKind, SyntaxElement, SyntaxNode, SyntaxToken, TokenKind};
 use cpl_ty::ty::Ty;
 use cpl_ty::ty::{self, VarRef};
 use std::collections::{HashMap, HashSet};
@@ -73,6 +73,9 @@ pub struct Index {
     /// fns, consts, structs, enums, bare variants and top-level domains a bare name may name,
     /// and the traits, aliases and core types a written type may.
     pub module: Vec<Offer>,
+    /// Each contextual word the program's file reads as a keyword (`repeat` of `repeat n:`), in
+    /// order: the syntax's `Word` tokens.
+    pub keywords: Vec<Span>,
 }
 
 /// A name a hole offers (editor/features/complete.md §1a).
@@ -180,15 +183,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             .map(|i| SyntaxNode::new_root(i.green));
         // A fn's params are seen in the whole fn.
         scopes.extend((syntax.iter()).map(|s| shifted(s.span(), start)));
-        let assigns = syntax.iter().flat_map(|s| s.descendants());
-        let targets = assigns
-            .filter_map(ast::AssignStmt::cast)
-            .filter_map(|a| a.target());
-        written.extend(
-            targets
-                .filter_map(written_name)
-                .map(|t| shifted(t.span(), start)),
-        );
+        written.extend(assigned(syntax.as_ref(), start));
         let stmt = syntax.and_then(ast::Item::cast).and_then(|i| i.stmt());
         if let Some(stmt) = stmt.filter(|_| item.name.is_empty()) {
             let key = statement_key(&stmt);
@@ -244,7 +239,33 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         names: out,
         scopes,
         module,
+        keywords: keywords(db, root)?,
     })
+}
+
+/// Each name the assignments of item `syntax`, at `start`, write.
+fn assigned(syntax: Option<&SyntaxNode>, start: u32) -> impl Iterator<Item = Span> + '_ {
+    (syntax.into_iter().flat_map(|s| s.descendants()))
+        .filter_map(ast::AssignStmt::cast)
+        .filter_map(|a| a.target())
+        .filter_map(written_name)
+        .map(move |t| shifted(t.span(), start))
+}
+
+/// Each contextual word the program's items read as a keyword, in order.
+fn keywords(db: &Db, root: &FileId) -> Result<Vec<Span>, DbError> {
+    let mut out = Vec::new();
+    for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
+        let (Some(start), Some(syntax)) = (db.get::<ItemAt>(&item)?, db.get::<ItemOf>(&item)?)
+        else {
+            continue;
+        };
+        let words = SyntaxNode::new_root(syntax.green).tokens();
+        let words = words.filter(|t| t.kind() == TokenKind::Word);
+        out.extend(words.map(|t| shifted(t.span(), start)));
+    }
+    out.sort_by_key(|s| s.start);
+    Ok(out)
 }
 
 /// `out` sorted by place, one name per declaration at each: a program `const`'s is twice, its

@@ -2,7 +2,7 @@
 //! block's other statements, and a broken header's block, still parse.
 
 use super::*;
-use crate::grammar::{contextual, Contextual};
+use crate::grammar::Contextual;
 
 impl Parser<'_> {
     /// Statements up to `end`, or a `Dedent` or the end of input.
@@ -22,17 +22,8 @@ impl Parser<'_> {
     pub(super) fn trusted_ahead(&self) -> bool {
         self.at(T::At)
             && self.glued(1)
-            && self.nth(1) == T::Ident
-            && contextual(self.nth_text(1)) == Some(Contextual::Trusted)
+            && self.nth_word(1) == Some(Contextual::Trusted)
             && self.nth(2) == T::Colon
-    }
-
-    pub(super) fn word(&self) -> Option<Contextual> {
-        if self.at(T::Ident) {
-            contextual(self.text())
-        } else {
-            None
-        }
     }
 
     pub(super) fn stmt(&mut self) {
@@ -44,7 +35,7 @@ impl Parser<'_> {
             T::At if self.trusted_ahead() => {
                 self.start(NodeKind::TrustedStmt);
                 self.bump();
-                self.bump();
+                self.bump_word(Contextual::Trusted);
                 self.block();
                 self.finish();
             }
@@ -68,7 +59,7 @@ impl Parser<'_> {
             }
             T::Unchecked => self.headed(NodeKind::UncheckedStmt, |_| {}),
             T::Ident if self.word() == Some(Contextual::Repeat) && self.nth(1) != T::Eq => {
-                self.headed(NodeKind::RepeatStmt, |p| p.expr())
+                self.repeat_stmt()
             }
             T::Ident if self.word() == Some(Contextual::Guard) && self.nth(1) == T::Let => {
                 self.guard_let()
@@ -82,7 +73,7 @@ impl Parser<'_> {
                         "while true",
                     ));
                 self.start(NodeKind::WhileStmt);
-                self.bump();
+                self.bump_word(Contextual::Loop);
                 self.block();
                 self.loop_else();
                 self.finish();
@@ -90,7 +81,7 @@ impl Parser<'_> {
             // `with io(base: 1)` with no block covers the rest of the file.
             T::Ident if self.word() == Some(Contextual::With) && self.nth(1) == T::Ident => {
                 self.start(NodeKind::WithStmt);
-                self.bump();
+                self.bump_word(Contextual::With);
                 self.expr();
                 while self.eat(T::Comma) {
                     self.expr();
@@ -154,6 +145,15 @@ impl Parser<'_> {
             .is_none_or(|t| matches!(t.kind, T::Newline | T::Dedent))
     }
 
+    /// `repeat n: body`.
+    fn repeat_stmt(&mut self) {
+        self.start(NodeKind::RepeatStmt);
+        self.bump_word(Contextual::Repeat);
+        self.expr();
+        self.block();
+        self.finish();
+    }
+
     /// `keyword header block`.
     fn headed(&mut self, node: NodeKind, header: impl FnOnce(&mut Self)) {
         self.start(node);
@@ -182,7 +182,7 @@ impl Parser<'_> {
                     && matches!(self.nth(1), T::Mut | T::Ident | T::SelfKw) =>
             {
                 self.start(NodeKind::LendStmt);
-                self.bump();
+                self.bump_word(Contextual::Lend);
                 self.eat(T::Mut);
                 self.expr();
                 self.finish();
@@ -224,7 +224,7 @@ impl Parser<'_> {
                 T::Newline | T::Eof | T::Dedent | T::Semi | T::Dot | T::LParen | T::LBracket
             )
         {
-            self.bump();
+            self.bump_word(Contextual::From);
         }
         if !matches!(self.peek(), T::Newline | T::Eof | T::Dedent | T::Semi) {
             self.expr();
@@ -345,7 +345,7 @@ impl Parser<'_> {
             }
             T::Unchecked => self.headed(NodeKind::UncheckedStmt, |_| {}),
             T::Ident if self.word() == Some(Contextual::Repeat) && self.nth(1) != T::Eq => {
-                self.headed(NodeKind::RepeatStmt, |p| p.expr())
+                self.repeat_stmt()
             }
             _ => self.simple(),
         }
@@ -569,7 +569,7 @@ impl Parser<'_> {
         self.diagnostics
             .push(err.with_fix("delete `guard`", to_let, ""));
         self.start(NodeKind::Error);
-        self.bump();
+        self.bump_word(Contextual::Guard);
         self.finish();
         self.stmt();
     }
@@ -772,7 +772,7 @@ impl Parser<'_> {
         let fix = Span::new(prev, self.nth_span(1).end);
         self.diagnostics.push(err.with_fix("delete `do:`", fix, ""));
         self.start(NodeKind::Error);
-        self.bump();
+        self.bump_word(Contextual::Do);
         self.finish();
         self.block();
     }

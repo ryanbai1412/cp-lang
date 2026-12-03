@@ -1,10 +1,14 @@
-//! What each name of a file is, for semantic tokens (editor/features/structure.md §1).
+//! What each name of a file is, and where it reads a contextual word as a keyword, for
+//! semantic tokens (editor/features/structure.md §1).
 use cpl_diag::Span;
 use cpl_driver::host::{self, Binding, DeclKey, OfferKind};
 
-/// What a name names, as `lsp.md` §8's legend says it.
+/// What a name names, as `lsp.md` §8's legend says it, or a contextual word read as a keyword.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TokenKind {
+    /// A contextual word the syntax reads as a keyword, as `repeat` of `repeat n:`; the reserved
+    /// words are the editor grammar's to color.
+    Keyword,
     Type,
     Function,
     Method,
@@ -37,27 +41,35 @@ pub struct Highlight {
     pub mods: TokenMods,
 }
 
-/// Each name the index resolves, in order and never overlapping; an unresolved name has none.
+/// Each name the index resolves and each contextual word read as a keyword, in order and never
+/// overlapping; an unresolved name has none.
 pub(crate) fn highlights(index: &host::Index) -> Vec<Highlight> {
-    let mut out: Vec<Highlight> = Vec::new();
-    for n in &index.names {
-        let Some(kind) = n.decl.as_ref().and_then(|k| kind(k, n.item_kind)) else {
-            continue;
-        };
-        if out.last().is_some_and(|h| n.at.start < h.range.end) {
-            continue;
-        }
+    let names = (index.names.iter()).filter_map(|n| {
+        let kind = n.decl.as_ref().and_then(|k| kind(k, n.item_kind))?;
         let mods = TokenMods {
             declaration: n.declares,
             readonly: n.binding == Some(Binding::Let),
             mutable: n.binding == Some(Binding::Var),
             default_library: n.std,
         };
-        out.push(Highlight {
+        Some(Highlight {
             range: n.at,
             kind,
             mods,
-        });
+        })
+    });
+    let keywords = index.keywords.iter().map(|&range| Highlight {
+        range,
+        kind: TokenKind::Keyword,
+        mods: TokenMods::default(),
+    });
+    let mut all: Vec<Highlight> = names.chain(keywords).collect();
+    all.sort_by_key(|h| h.range.start);
+    let mut out: Vec<Highlight> = Vec::with_capacity(all.len());
+    for h in all {
+        if !out.last().is_some_and(|l| h.range.start < l.range.end) {
+            out.push(h);
+        }
     }
     out
 }

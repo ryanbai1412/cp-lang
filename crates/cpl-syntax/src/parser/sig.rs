@@ -9,7 +9,7 @@ impl Parser<'_> {
         self.start_at(at, NodeKind::FnDecl);
         self.eat(T::Pub);
         if self.word() == Some(W::Move) {
-            self.bump();
+            self.bump_word(W::Move);
         }
         self.bump();
         if ops::prefix(self.peek()).is_some() && self.nth(1) == T::LParen {
@@ -38,7 +38,7 @@ impl Parser<'_> {
         self.ret_or_half(true);
         if self.word() == Some(W::Uses) {
             self.start(NodeKind::UsesClause);
-            self.bump();
+            self.bump_word(W::Uses);
             self.want(T::Ident, "a context's name");
             while self.eat(T::Comma) {
                 self.want(T::Ident, "a context's name");
@@ -128,7 +128,7 @@ impl Parser<'_> {
         self.diagnostics
             .push(err.with_fix("delete `lazy`", to_name, ""));
         self.start(NodeKind::Error);
-        self.bump();
+        self.bump_word(W::Lazy);
         self.finish();
     }
 
@@ -141,7 +141,7 @@ impl Parser<'_> {
         self.diagnostics
             .push(err.with_fix("delete `yields`", to_ty, ""));
         self.start(NodeKind::Error);
-        self.bump();
+        self.bump_word(W::Yields);
         self.finish();
     }
 
@@ -192,7 +192,7 @@ impl Parser<'_> {
             self.bump();
         }
         if self.word() == Some(W::Yields) {
-            self.bump();
+            self.bump_word(W::Yields);
         }
         if self.eat(T::Lends) {
             if self.at(T::LParen) {
@@ -267,7 +267,7 @@ impl Parser<'_> {
             return;
         }
         self.start(NodeKind::WhereClause);
-        self.bump();
+        self.bump_word(W::Where);
         loop {
             self.start(NodeKind::WherePred);
             self.ty();

@@ -18,6 +18,11 @@ pub enum TokenKind {
     Char,
     /// A loop label such as `'outer`.
     Label,
+    /// A contextual word (`grammar::CONTEXTUAL`) the parser read as a keyword, as `repeat` in
+    /// `repeat n:`; its text says which. The lexer never makes one: it lexes every contextual
+    /// word as an `Ident`, and the parser retags it where it reads it as a keyword, so a tree
+    /// `Ident` is always a name.
+    Word,
 
     // Keywords.
     Let,
@@ -307,6 +312,7 @@ impl TokenKind {
             Str | RawStr | StrText => "a string",
             Char => "a character",
             Label => "a label",
+            Word => "a keyword",
             Let => "`let`",
             Var => "`var`",
             Fn => "`fn`",

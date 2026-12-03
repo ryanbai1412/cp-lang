@@ -1,7 +1,7 @@
 //! Expressions: precedence climbing over `ops`'s table.
 
 use super::*;
-use crate::grammar::{contextual, Contextual};
+use crate::grammar::Contextual;
 use crate::literal::{self, FmtSpec, StrPart};
 use crate::ops::{self, Assoc, BinOp, Kind, Level};
 
@@ -76,7 +76,7 @@ impl Parser<'_> {
     fn lambda(&mut self) {
         self.start(NodeKind::LambdaExpr);
         if self.move_ahead() {
-            self.bump();
+            self.bump_word(Contextual::Move);
         }
         if self.at(T::LParen) {
             self.list(
@@ -121,14 +121,14 @@ impl Parser<'_> {
                 top = None;
                 continue;
             }
-            if let Some(word) = self.contextual() {
+            if let Some(word) = self.word() {
                 if matches!(word, Contextual::Max | Contextual::Min)
                     && min <= Level::Compare
                     && self.nth(1) == T::Eq
                     && self.glued(1)
                 {
                     self.start_at(at, NodeKind::KeepExpr);
-                    self.bump();
+                    self.bump_word(word);
                     self.bump();
                     // `place max= expr` (01:506): an `if` or `match` value too.
                     if matches!(self.peek(), T::If | T::Match) {
@@ -142,7 +142,7 @@ impl Parser<'_> {
                 }
                 if word == Contextual::By && min <= Level::Range {
                     self.start_at(at, NodeKind::RangeExpr);
-                    self.bump();
+                    self.bump_word(word);
                     self.expr_at(Level::BitOr);
                     self.finish();
                     top = None;
@@ -276,14 +276,6 @@ impl Parser<'_> {
         self.bump();
     }
 
-    fn contextual(&self) -> Option<Contextual> {
-        if self.at(T::Ident) {
-            contextual(self.text())
-        } else {
-            None
-        }
-    }
-
     /// After a range's low end: `..` or `..=`, the high end if one is
     /// written, and `by step`.
     fn range_rest(&mut self) {
@@ -294,8 +286,8 @@ impl Parser<'_> {
         } else if inclusive {
             self.recover(codes::EXPECTED_EXPR, "the end of the range after `..=`");
         }
-        if self.contextual() == Some(Contextual::By) {
-            self.bump();
+        if self.word() == Some(Contextual::By) {
+            self.bump_word(Contextual::By);
             self.expr_at(Level::BitOr);
         }
     }
@@ -356,12 +348,12 @@ impl Parser<'_> {
                 // `x !in xs` is a foreign `not in`, not an unwrap.
                 T::Bang if !(self.nth(1) == T::In && self.glued(1)) => NodeKind::UnwrapExpr,
                 T::Ident
-                    if self.contextual() == Some(Contextual::With)
+                    if self.word() == Some(Contextual::With)
                         && self.nth(1) == T::Ident
                         && self.nth(2) == T::Colon =>
                 {
                     self.start_at(at, NodeKind::WithExpr);
-                    self.bump();
+                    self.bump_word(Contextual::With);
                     loop {
                         self.start(NodeKind::RecordField);
                         self.bump();
@@ -379,9 +371,9 @@ impl Parser<'_> {
                     self.finish();
                     continue;
                 }
-                T::Ident if self.contextual() == Some(Contextual::Is) => {
+                T::Ident if self.word() == Some(Contextual::Is) => {
                     self.start_at(at, NodeKind::IsExpr);
-                    self.bump();
+                    self.bump_word(Contextual::Is);
                     self.pattern();
                     self.finish();
                     continue;
@@ -650,21 +642,10 @@ impl Parser<'_> {
                 self.bump();
                 self.finish();
             }
-            T::At
-                if matches!(
-                    self.nth_word(1),
-                    Some(Contextual::Intrinsic | Contextual::Cpp)
-                ) =>
-            {
-                self.start(NodeKind::IntrinsicExpr);
-                self.bump();
-                self.bump();
-                if self.want(T::LParen, "`(` and a string") {
-                    self.want(T::Str, "a string");
-                    self.want(T::RParen, "`)`");
-                }
-                self.finish();
+            T::At if self.nth_word(1) == Some(Contextual::Intrinsic) => {
+                self.intrinsic(Contextual::Intrinsic)
             }
+            T::At if self.nth_word(1) == Some(Contextual::Cpp) => self.intrinsic(Contextual::Cpp),
             T::LBrace => self.block_expr(),
             T::Dot if matches!(self.nth(1), T::Int | T::Ident) => {
                 self.start(NodeKind::FieldFn);
@@ -753,6 +734,18 @@ impl Parser<'_> {
             self.expr();
             self.wrap(at, NodeKind::TableFill);
         }
+    }
+
+    /// `@intrinsic("name")` or `@cpp("code")`, with `word` the one written.
+    fn intrinsic(&mut self, word: Contextual) {
+        self.start(NodeKind::IntrinsicExpr);
+        self.bump();
+        self.bump_word(word);
+        if self.want(T::LParen, "`(` and a string") {
+            self.want(T::Str, "a string");
+            self.want(T::RParen, "`)`");
+        }
+        self.finish();
     }
 
     fn wrap(&mut self, at: Checkpoint, kind: NodeKind) {

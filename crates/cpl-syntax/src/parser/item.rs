@@ -15,7 +15,7 @@ impl Parser<'_> {
             T::Type => self.nth(k + 1) == T::Ident,
             T::Domain => self.nth(k + 1) == T::Ident,
             T::Ident => {
-                let word = crate::grammar::contextual(self.nth_text(k));
+                let word = self.nth_word(k);
                 matches!(word, Some(W::Mod) if self.nth(k + 1) == T::Ident)
                     || matches!(word, Some(W::Extern | W::Move) if self.nth(k + 1) == T::Fn)
                     || matches!(word, Some(W::Context) if self.nth(k + 1) == T::Ident)
@@ -55,7 +55,8 @@ impl Parser<'_> {
             T::Ident if self.nth_word(k) == Some(W::Move) => self.fn_decl(at),
             T::Ident if self.nth_word(k) == Some(W::Extern) => {
                 self.start_at(at, NodeKind::ExternDecl);
-                self.bump();
+                self.eat(T::Pub);
+                self.bump_word(W::Extern);
                 self.bump();
                 self.name("the extern fn's name");
                 self.params();
@@ -65,7 +66,7 @@ impl Parser<'_> {
             T::Ident if self.nth_word(k) == Some(W::Mod) => {
                 self.start_at(at, NodeKind::ModDecl);
                 self.eat(T::Pub);
-                self.bump();
+                self.bump_word(W::Mod);
                 self.name("the module's name");
                 self.mod_items();
                 self.finish();
@@ -73,7 +74,7 @@ impl Parser<'_> {
             T::Ident if self.nth_word(k) == Some(W::Context) => {
                 self.start_at(at, NodeKind::ContextDecl);
                 self.eat(T::Pub);
-                self.bump();
+                self.bump_word(W::Context);
                 self.name("the context's name");
                 if self.at(T::Colon) {
                     self.members(Self::field);
@@ -143,19 +144,6 @@ impl Parser<'_> {
         self.start(NodeKind::Name);
         self.want(T::Ident, what);
         self.finish();
-    }
-
-    pub(super) fn nth_text(&self, n: usize) -> &str {
-        self.nth_index(n)
-            .map_or("", |i| self.tokens[i].span.text(self.src))
-    }
-
-    pub(super) fn nth_word(&self, n: usize) -> Option<W> {
-        if self.nth(n) == T::Ident {
-            crate::grammar::contextual(self.nth_text(n))
-        } else {
-            None
-        }
     }
 
     pub(super) fn directive(&mut self) {
@@ -530,7 +518,7 @@ impl Parser<'_> {
     /// `law assoc(a: T, b: T) where T: Eq = e` (R08.3).
     fn law_decl(&mut self, at: Checkpoint) {
         self.start_at(at, NodeKind::LawDecl);
-        self.bump();
+        self.bump_word(W::Law);
         self.name("the law's name");
         self.params();
         self.where_clause();
@@ -603,7 +591,7 @@ impl Parser<'_> {
             self.bump();
         }
         if self.word() == Some(W::As) {
-            self.bump();
+            self.bump_word(W::As);
             self.name("the module's local name");
         }
         self.finish();

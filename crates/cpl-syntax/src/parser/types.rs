@@ -12,7 +12,7 @@ impl Parser<'_> {
         self.ty_atom();
         if self.word() == Some(Contextual::Of) && self.nth(1) == T::Str {
             self.start_at(at, NodeKind::AlphabetType);
-            self.bump();
+            self.bump_word(Contextual::Of);
             self.bump();
             self.finish();
         }
@@ -48,7 +48,7 @@ impl Parser<'_> {
             }
             T::Ident if self.word() == Some(Contextual::TypeOf) && self.nth(1) == T::LParen => {
                 self.start(NodeKind::TypeOfType);
-                self.bump();
+                self.bump_word(Contextual::TypeOf);
                 self.bump();
                 self.expr();
                 self.want(T::RParen, "`)` to close `type_of(..)`");
@@ -222,7 +222,7 @@ impl Parser<'_> {
     /// `()`, `(A, B)`, `(A) -> B`, or a record type `(lo: Int, ..R)`.
     /// `without (u, v)` after a row's rest `..R`.
     pub(super) fn row_without(&mut self) {
-        self.bump();
+        self.bump_word(Contextual::Without);
         if self.want(T::LParen, "`(` and the fields it removes") {
             loop {
                 self.want(T::Ident, "a field name");
