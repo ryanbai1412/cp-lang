@@ -925,12 +925,19 @@ core-02/alias-in-a-fn-body.cp	run	engine	pass
 core-02/alias-in-a-fn-body.cp	run	interp	pass	
 core-02/alias-inside-its-own-type-is-an-error.cp	check	next	pass	E0323: type alias `A` is defined by itself, so it names no type
 core-02/alias-is-no-impl-head.cp	check	next	pass	E0501: `Order` is a type alias, the type it names everywhere: declare `struct Order` to give it an impl of its own (R02.6.2)
+core-02/alias-reads-its-structs-getter.cp	check	next	pass	
+core-02/alias-reads-its-structs-getter.cp	run	canonical	pass	
+core-02/alias-reads-its-structs-getter.cp	run	engine	pass	
+core-02/alias-reads-its-structs-getter.cp	run	interp	pass	
 core-02/alias-right-side-names-the-outer-type.cp	check	next	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	canonical	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	cpp	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	engine	pass	
 core-02/alias-right-side-names-the-outer-type.cp	run	interp	pass	
-core-02/alias-walks-as-aliased-type.cp	check	next	wrong-reject	check: program:7:9: E0203: `Range<Subset<R>>` has no member `empty`
+core-02/alias-walks-as-aliased-type.cp	check	next	pass	
+core-02/alias-walks-as-aliased-type.cp	run	canonical	pass	
+core-02/alias-walks-as-aliased-type.cp	run	engine	pass	
+core-02/alias-walks-as-aliased-type.cp	run	interp	pass	
 core-02/and-let-is-rejected.cp	check	next	pass	E0503: a `let` condition is joined to the next one with `,`, not `and`
 core-02/and-then-skips-none.cp	check	next	pass	
 core-02/and-then-skips-none.cp	run	canonical	pass	

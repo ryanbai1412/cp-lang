@@ -471,9 +471,15 @@ impl<'a> Infer<'a> {
         if matches!(t, Ty::Error | Ty::Param(_) | Ty::Var(_)) {
             return None;
         }
-        // `type P = Pair<Int>` then `P.new(..)`: the struct's own fn before a trait's.
-        if let (Ty::Struct(d, given, _), Some(args)) = (&t, call) {
-            if let Some(m) = member_of(&self.items.s(*d).methods, name) {
+        // `type P = Pair<Int>` then `P.new(..)`, or `P.empty` of a self-less `@get` fn: the
+        // struct's own fn before a trait's.
+        if let Ty::Struct(d, given, _) = &t {
+            let own = member_of(&self.items.s(*d).methods, name);
+            let get = own.is_some_and(|m| {
+                let f = self.items.f(m);
+                f.getter && f.self_mode == SelfMode::None
+            });
+            if let (Some(m), Some(args)) = (own, call.or(get.then_some(&[][..]))) {
                 let at = name.token.then_some(name.span);
                 let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Some(Self::error_node(span));

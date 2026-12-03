@@ -171,7 +171,9 @@ core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	40	4	40
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	58	4	58
 core-02/alias-constructs.cp	42	2	42
 core-02/alias-in-a-fn-body.cp	43	2	43
+core-02/alias-reads-its-structs-getter.cp	39	3	39
 core-02/alias-right-side-names-the-outer-type.cp	42	2	42
+core-02/alias-walks-as-aliased-type.cp	46	1	46
 core-02/and-then-skips-none.cp	37	3	37
 core-02/anon-range-array-takes-int.cp	48	3	48
 core-02/array-builders.cp	45	3	45
