@@ -35,7 +35,7 @@ function server(bin) {
 }
 
 /**
- * `jobs` servers sharing one queue. `run(source, stdin, ms)` is the `cpl/run` result, or
+ * `jobs` servers sharing one queue. `run(source, stdin, ms, limits)` is the `cpl/run` result, or
  * `{ kind: "timeout" }` when it takes over `ms` (the server is then replaced).
  */
 export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBin()) {
@@ -45,14 +45,14 @@ export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBi
   const take = () => (idle.length ? Promise.resolve(idle.pop()) : new Promise((r) => queue.push(r)));
   const give = (s) => (queue.length ? queue.shift()(s) : idle.push(s));
   return {
-    async run(source, stdin = '', ms = 10_000) {
+    async run(source, stdin = '', ms = 10_000, limits = {}) {
       let s = await take();
       await s.ready;
       const uri = `file:///cpl-lsp/${++docs}.cp`;
       s.send({ method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'cpl', version: 1, text: source } } });
       let timer;
       const late = new Promise((r) => (timer = setTimeout(() => r(null), ms)));
-      const answer = await Promise.race([s.request('cpl/run', { textDocument: { uri }, stdin, limits: {} }), late]);
+      const answer = await Promise.race([s.request('cpl/run', { textDocument: { uri }, stdin, limits }), late]);
       clearTimeout(timer);
       if (answer?.result) s.send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
       else (s.p.kill(), (s = server(bin)));

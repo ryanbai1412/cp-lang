@@ -1,6 +1,8 @@
 // Enforces site/R1 (handbook/guidelines/site-checklist.md).
 // The snippet gate: every CP Lang program on the site gets its status from
-// `cpl check` and `cpl run`, never by hand. `runs`: it checks and `cpl run`
+// `cpl check` and `cpl run`, never by hand. Both are asked of long-lived `cpl lsp`
+// servers (`cpl/run` checks, then runs), which check std once where each process
+// would check it again; a fence that uses a cp.toml library runs the CLI. `runs`: it checks and `cpl run`
 // runs it (matching `.out` when given). `checks`: it passes the checker but
 // does not run yet. There is no spec status: a program the compiler doesn't
 // accept yet is a checker or std bug to fix, not a page to publish, so a
@@ -16,7 +18,7 @@
 // compiler does not build yet: it passes only while the compiler refuses it with
 // an unbuilt code (cpl-diag's UNBUILT) and an unexpired tests/debt.toml row names
 // `site: release 2: stress decorators`; once it runs, the attribute must go.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,6 +26,7 @@ import { availableParallelism, tmpdir } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { browserBuild } from './browser-build.mjs';
 import { cplBin } from './cpl-bin.mjs';
+import { lspPool } from './cpl-lsp.mjs';
 
 const web = dirname(dirname(fileURLToPath(import.meta.url)));
 const repo = dirname(web);
@@ -103,7 +106,6 @@ walk(join(web, 'content'), (p) => {
 });
 
 const tmp = join(tmpdir(), 'cp-gate');
-const sh = (args, input = '') => spawnSync(cpl, args, { input, encoding: 'utf8', timeout: 20000 });
 // `sh` without blocking, so snippets run on every core.
 const shAsync = (args, input = '') =>
   new Promise((resolve) => {
@@ -124,6 +126,31 @@ const shAsync = (args, input = '') =>
     p.stdin.on('error', () => {});
     p.stdin.end(input);
   });
+
+// A `cpl/run` result as the CLI's `cpl check` and `cpl run` would answer.
+const asCli = (r) => {
+  if (r.kind === 'ran') {
+    const said = r.trap ? `error[${r.trap.code}]: ${r.trap.message}\n` : r.limit ? `error: hit the ${JSON.stringify(r.limit)} limit\n` : '';
+    return { check: { status: 0, stdout: '', stderr: '' }, run: { status: r.status === 'exit' ? (r.exitCode ?? 0) : 1, stdout: r.stdout, stderr: said + r.stderr } };
+  }
+  const errors = r.kind === 'diagnostics' ? r.diagnostics.filter((d) => d.severity === 1).map((d) => `error[${d.code}]: ${d.message.split('\n')[0]}`) : [`error: ${r.kind === 'timeout' ? 'no answer in 20 s' : r.message}`];
+  const check = { status: 1, stdout: '', stderr: errors.join('\n') + '\n' };
+  return { check, run: check };
+};
+const pool = lspPool(availableParallelism());
+const usesLib = (source) => /^\s*use lib\b/m.test(source);
+async function checkRun(s, file, stdin) {
+  if (!usesLib(s.source)) {
+    const r = asCli(await pool.run(s.source, stdin, 20000));
+    // `cpl/run` refuses what fails to build; `cpl check` stops before the build, so the
+    // few refused programs ask it whether they check.
+    if (r.check.status === 0 || !r.check.stderr.startsWith('error[')) return r;
+    const check = await shAsync(['check', file]);
+    return { check, run: check.status === 0 ? r.run : check };
+  }
+  const check = await shAsync(['check', file]);
+  return { check, run: check.status === 0 ? await shAsync(['run', file], stdin) : check };
+}
 
 const results = {};
 let failed = 0;
@@ -158,12 +185,12 @@ async function gate(k, dir) {
   const file = join(dir, 'main.cp');
   writeFileSync(file, s.source);
   const first = (r) => (r.stderr || r.stdout).split('\n').find((l) => l.startsWith('error')) ?? '';
-  const check = await shAsync(['check', file]);
+  const { check, run: ran0 } = await checkRun(s, file, s.stdin);
   // A fence written ```cp rejects=E0602 shows a mistake: it must fail `cpl check` with that code.
   // rejects=R0202 shows a trap: it checks, and `cpl run` on its input stops with that code.
   if (s.rejects) {
     const trap = s.rejects.startsWith('R');
-    const out = trap && check.status === 0 ? await shAsync(['run', file], s.stdin) : check;
+    const out = trap ? ran0 : check;
     const got = /^error\[([ER]\d{4})\]/m.exec(out.stderr || out.stdout)?.[1];
     const ok = out.status !== 0 && got === s.rejects;
     slots[k] = { status: ok ? 'rejects' : 'fails', declared: 'rejects', ...(ok ? {} : { note: `wanted ${s.rejects}, got ${got ?? 'no error'}` }) };
@@ -172,7 +199,7 @@ async function gate(k, dir) {
     }
     return;
   }
-  const run = check.status === 0 ? await shAsync(['run', file], s.stdin) : check;
+  const run = ran0;
   if (check.status === 0) cli[k] = { stdout: run.stdout, status: run.status };
   const matches = s.expected == null || run.stdout.trimEnd() === s.expected.trimEnd();
   // A program shown with no input and no output (a starter) runs until it reads: on empty stdin, running out of input is not a failure.
@@ -186,7 +213,7 @@ async function gate(k, dir) {
     note = run.status === 0 ? `output ${JSON.stringify(run.stdout)} != expected` : first(run);
   }
   // A fence with input runs live on the page only if it also prints with no input.
-  const live = status === 'runs' && (s.stdin ? await shAsync(['run', file], '') : run);
+  const live = status === 'runs' && (s.stdin ? (await checkRun(s, file, '')).run : run);
   const ran = Boolean(live && live.status === 0 && live.stdout.trim());
   slots[k] = { status, declared: s.declared, ...(status === 'runs' ? { ran } : { note }) };
   if (s.unbuilt) {
@@ -202,6 +229,7 @@ async function gate(k, dir) {
   }
 }
 let next = 0;
+const fencesFrom = Date.now();
 await Promise.all(
   Array.from({ length: Math.min(availableParallelism(), snippets.length) }, async (_, w) => {
     const dir = join(tmp, `w${w}`);
@@ -210,13 +238,14 @@ await Promise.all(
     while (next < snippets.length) await gate(next++, dir);
   }),
 );
+console.log(`gate: ${snippets.length} programs checked and run in ${((Date.now() - fencesFrom) / 1000).toFixed(1)}s`);
 // The browser must mean what the CLI means (site/R1): every program that runs
 // gets the same stdout and the same success from cpl.wasm's `cpl/run`.
 const wasmDir = browserBuild();
 if (!wasmDir) console.log('gate: no browser build (scripts/build-wasm.sh); skipping the browser differential');
 else {
   const started = Date.now();
-  const todo = snippets.map((s, k) => k).filter((k) => cli[k] && slots[k]?.status === 'runs' && !/^\s*use lib\b/m.test(snippets[k].source));
+  const todo = snippets.map((s, k) => k).filter((k) => cli[k] && slots[k]?.status === 'runs' && !usesLib(snippets[k].source));
   const spawnWorker = () => new Worker(join(web, 'scripts/wasm-worker.mjs'), { workerData: { dir: wasmDir } });
   // A worker that gives no answer in 20 s is replaced, and the program counts
   // as too slow for the browser.
@@ -294,10 +323,17 @@ writeFileSync(
     .join('\n') + '\n',
 );
 const corpus = {};
+const corpusFrom = Date.now();
 const specs = execFileSync('uv', ['run', '--quiet', 'python', 'scripts/corpus.py', 'ls', '--file', 'spec.cp'], { cwd: repo, encoding: 'utf8' });
-for (const spec of specs.split('\n').filter(Boolean)) {
-  corpus[spec.split('/').at(-2)] = sh(['check', join(repo, spec)]).status === 0 ? 'checks' : 'spec';
-}
+// A spec reads its input, so it runs a few steps: building at all is what `checks` means.
+await Promise.all(
+  specs.split('\n').filter(Boolean).map(async (spec) => {
+    const r = await pool.run(readFileSync(join(repo, spec), 'utf8'), '', 20000, { steps: 1000 });
+    corpus[spec.split('/').at(-2)] = r.kind === 'ran' ? 'checks' : 'spec';
+  }),
+);
+pool.close();
+console.log(`gate: corpus: ${Object.keys(corpus).length} specs in ${((Date.now() - corpusFrom) / 1000).toFixed(1)}s`);
 writeFileSync(join(web, '.gate/corpus.json'), JSON.stringify(corpus, null, 2) + '\n');
 const counts = Object.values(results).reduce((c, r) => ((c[r.status] = (c[r.status] ?? 0) + 1), c), {});
 console.log(`gate: ${snippets.length} snippets`, counts, failed ? `${failed} below declared` : 'ok');
