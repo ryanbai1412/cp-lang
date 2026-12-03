@@ -127,6 +127,16 @@ ci = "node web/tests/run.mjs smoke"
 files = ["web/tests/smoke.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
 
 [[suite]]
+id = "cpl-fmt.std-clean"
+component = "fmt"
+tier = "C"
+budget_s = 30
+reqs = []
+cmd = "cargo nextest run -p cpl-fmt --test std_clean"
+ci = "cargo xtask test --all"
+files = ["crates/cpl-fmt/tests/std_clean.rs"]
+
+[[suite]]
 id = "cpl-cli.tests"
 component = "cli"
 tier = "C"

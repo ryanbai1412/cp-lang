@@ -802,6 +802,16 @@ oracle = "fmt keeps the tree modulo trivia, diagnostics and run output; it is id
 built = false
 
 [[check]]
+id = "fmt.std-clean"
+step = "p2.7"
+tier = "blocking"
+oracle = "every std/*.cp module is what `cpl fmt` makes of it"
+# cpl-fmt's tests/std_clean.rs, run with the crate's tests on every push.
+built = true
+run = "cargo xtask test --all"
+tests = "every_std_module_is_formatted"
+
+[[check]]
 id = "fmt.range"
 step = "p2.7"
 tier = "blocking"
