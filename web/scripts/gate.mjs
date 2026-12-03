@@ -12,6 +12,10 @@
 // snippet does not run), and fails when a snippet is below its declared
 // status. `ran` says whether a fence prints something when run (with empty
 // input if it has none), which is what gives it a Run button.
+// A fence written ```cp unbuilt="stress decorators" shows a designed form the
+// compiler does not build yet: it passes only while the compiler refuses it with
+// an unbuilt code (cpl-diag's UNBUILT) and an unexpired tests/debt.toml row names
+// `site: release 2: stress decorators`; once it runs, the attribute must go.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -42,6 +46,10 @@ process.on('exit', (code) => {
 });
 
 const rank = { fails: 0, checks: 1, runs: 2 };
+const unbuiltCodes = [.../const UNBUILT: \[Code; \d+\] = \[([^\]]*)\]/.exec(readFileSync(join(repo, 'crates/cpl-diag/src/registry.rs'), 'utf8'))[1].matchAll(/"([EW]\d{4})"/g)].map((m) => m[1]);
+const owed = new Set(
+  [...readFileSync(join(repo, 'tests/debt.toml'), 'utf8').matchAll(/^items? = "(.*)"$/gm)].flatMap(([, v]) => v.split(';').map((i) => i.trim())),
+);
 const snippets = [];
 
 function walk(dir, f) {
@@ -88,7 +96,8 @@ walk(join(web, 'content'), (p) => {
       const spec = /\bstatus=spec\b/.test(meta);
       const declared = rejects ? 'rejects' : (/\bstatus=(runs|checks)\b/.exec(meta)?.[1] ?? 'runs');
       const stdin = /\binput="([^"]*)"/.exec(meta)?.[1]?.replace(/\\n/g, '\n') ?? '';
-      snippets.push({ id: `${relative(web, p)}#${i}`, source: m[2], stdin, expected: null, declared, rejects, spec });
+      const unbuilt = /\bunbuilt="([^"]*)"/.exec(meta)?.[1];
+      snippets.push({ id: `${relative(web, p)}#${i}`, source: m[2], stdin, expected: null, declared, rejects, spec, unbuilt });
     }
   }
 });
@@ -180,6 +189,14 @@ async function gate(k, dir) {
   const live = status === 'runs' && (s.stdin ? await shAsync(['run', file], '') : run);
   const ran = Boolean(live && live.status === 0 && live.stdout.trim());
   slots[k] = { status, declared: s.declared, ...(status === 'runs' ? { ran } : { note }) };
+  if (s.unbuilt) {
+    const code = /^error\[([EW]\d{4})\]/m.exec(check.stderr || check.stdout)?.[1];
+    if (status === 'runs') errors.push(`gate: ${s.id} runs now: drop its unbuilt="${s.unbuilt}" and the tests/debt.toml item for it`);
+    else if (!unbuiltCodes.includes(code)) errors.push(`gate: ${s.id} is marked unbuilt="${s.unbuilt}" but fails with ${note || 'no unbuilt code'}`);
+    else if (!owed.has(`site: release 2: ${s.unbuilt}`)) errors.push(`gate: ${s.id} is unbuilt="${s.unbuilt}" but no tests/debt.toml row names \`site: release 2: ${s.unbuilt}\``);
+    else slots[k].owed = true;
+    return;
+  }
   if (rank[status] < rank[s.declared]) {
     errors.push(`gate: ${s.id} is ${status}, declared ${s.declared}: ${note}`);
   }

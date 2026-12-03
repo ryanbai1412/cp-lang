@@ -122,3 +122,10 @@ reason = "designed for release 1 (plan/next/design/editor/lsp.md 7) but the serv
 opened = "2026-12-03"
 step = "p2.2a"
 renewals = 0
+
+[[debt]]
+item = "site: release 2: stress decorators"
+reason = "@alt, @gen, @grader and @check (spec/lib/random-stress.md) come with `cpl stress` in release 2 (plan/next/design/cli.md 10.5); the nine site fences that show them are marked unbuilt=\"stress decorators\" and gate.mjs holds them to E0501 until then"
+opened = "2026-12-03"
+step = "p2.6"
+renewals = 0

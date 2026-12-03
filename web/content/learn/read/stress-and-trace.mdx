@@ -17,7 +17,7 @@ prints its own answer. `cpl build` strips it from the C++ you submit.
 Here the fast version claims the best profit is always between two
 neighbours. Press **Stress**:
 
-```cp run input="3\n1 3 6\n"
+```cp unbuilt="stress decorators" run input="3\n1 3 6\n"
 let n: 1..=8 = read()
 let a: [0..n]1..=20 = read()
 var best = 0
@@ -47,7 +47,7 @@ Small ranges in the types are what make the cases small. Check with
 Keep the smallest value so far, and the best profit is the best
 `a[i] - low`:
 
-```cp run input="3\n1 3 6\n"
+```cp unbuilt="stress decorators" run input="3\n1 3 6\n"
 let n: 1..=8 = read()
 let a: [0..n]1..=20 = read()
 var best = 0

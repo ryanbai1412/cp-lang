@@ -158,7 +158,7 @@ Passing an optional `limit:` lets the co-located `@interactor` enforce your quer
 
 For IOI-style problems where the judge supplies `main()` and calls your functions (while exposing grader callbacks), mark extern and entry functions with `@grader`:
 
-```cp
+```cp unbuilt="stress decorators"
 @grader
 fn query(l: Int, r: Int) -> Int
 

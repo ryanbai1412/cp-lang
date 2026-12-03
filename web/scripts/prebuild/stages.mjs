@@ -17,7 +17,7 @@ export const stages = [
   { name: 'gen-ref', inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/doc-examples-failing.tsv'], outputs: ['web/content/docs/ref'], env: ['GEN_REF_WRITE'] },
   { name: 'gen-tools', inputs: compiler, outputs: ['web/content/generated/cli.json'] },
   { name: 'facts', inputs: ['Cargo.toml', 'CHANGELOG.md', 'spec', 'web/content', 'web/app', 'web/components', 'web/lib', '!web/lib/facts.json'], outputs: ['web/lib/facts.json'] },
-  { name: 'gate', inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm'], outputs: ['web/.gate'] },
+  { name: 'gate', inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml'], outputs: ['web/.gate'] },
 ];
 
 // Stages that run after every other stage, one at a time (a stage that times
