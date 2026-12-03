@@ -448,6 +448,7 @@ impl Decls {
             errors: Decls::plain(ds, |d| &d.errors),
             misdeclared: Decls::plain(ds, |d| &d.misdeclared),
             item_type_names: Decls::plain(ds, |d| &d.item_type_names),
+            use_names: Decls::plain(ds, |d| &d.use_names),
             absent: Decls::plain(ds, |d| &d.absent),
             rejected_bodies: ds
                 .iter()

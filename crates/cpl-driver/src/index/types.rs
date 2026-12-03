@@ -23,6 +23,16 @@ pub(super) fn signature_types(
             type_uses(keys, start, &sd.type_names, &generic, out);
         }
     }
+    for (_, item, names) in d.use_names.iter().filter(|(m, ..)| Some(*m) == program) {
+        if let Some(start) = db.get::<ItemAt>(item)? {
+            for (at, to) in names
+                .iter()
+                .filter_map(|(at, n)| Some((*at, imported(*n)?)))
+            {
+                out.push(used(at, start, keys.of(&to), keys.shown(&to)));
+            }
+        }
+    }
     let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
     for (_, item, names) in program_items {
         if let Some(start) = db.get::<ItemAt>(item)? {
@@ -52,21 +62,7 @@ pub(super) fn type_uses(
             let to = Resolution::written(name.clone());
             (keys.of(&to), keys.shown(&to))
         };
-        out.push(Indexed {
-            at: shifted(*at, start),
-            decl,
-            declares: false,
-            member: false,
-            seen_from: start + at.end,
-            written: false,
-            shown,
-            offered: None,
-            overloads: None,
-            item_kind: None,
-            std: false,
-            site: None,
-            binding: None,
-        });
+        out.push(used(*at, start, decl, shown));
     }
 }
 
@@ -100,4 +96,38 @@ pub(super) fn item_generics(d: &Decls, item: &ItemId) -> Vec<String> {
     let alias = d.aliases.iter().find(|a| a.at.item == *item);
     let names = alias.iter().flat_map(|a| a.generics.iter());
     names.map(|g| d.text(*g).to_string()).collect()
+}
+
+/// A use, at `at` of an item at `start`, of `decl`.
+fn used(at: Span, start: u32, decl: Option<DeclKey>, shown: Option<Arc<Shown>>) -> Indexed {
+    Indexed {
+        at: shifted(at, start),
+        decl,
+        declares: false,
+        member: false,
+        seen_from: start + at.end,
+        written: false,
+        shown,
+        offered: None,
+        overloads: None,
+        item_kind: None,
+        std: false,
+        site: None,
+        binding: None,
+    }
+}
+
+/// What a `use` line names, as what a written use of it resolves to.
+fn imported(n: decls::Named) -> Option<Resolution> {
+    use decls::Named as N;
+    Some(match n {
+        N::Fn(fn_) => Resolution::Fn {
+            fn_,
+            targs: Vec::new(),
+        },
+        N::Struct(s) => Resolution::Type(TypeRef::Struct(s)),
+        N::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
+        N::Const(c) => Resolution::Const(c),
+        N::Trait(_) | N::Refused(_) | N::Context(_) | N::Module(_) => return None,
+    })
 }

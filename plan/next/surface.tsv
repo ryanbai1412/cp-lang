@@ -550,6 +550,7 @@ crates/cpl-items/src/decls.rs	struct TopValue
 crates/cpl-items/src/decls.rs	struct TraitDecl
 crates/cpl-items/src/decls.rs	struct TraitRef
 crates/cpl-items/src/decls.rs	struct Unimplemented
+crates/cpl-items/src/decls.rs	type UseNames
 crates/cpl-items/src/decls.rs	type View
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
 crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}

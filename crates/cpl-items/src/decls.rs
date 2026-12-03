@@ -25,6 +25,7 @@ pub(crate) mod forms;
 mod hidden;
 mod impl_trace;
 mod impls;
+mod imports;
 mod indexed;
 mod inherent;
 mod layer;
@@ -590,6 +591,9 @@ pub struct Absent {
     pub of: TraitId,
 }
 
+/// What each word of a `use` line names, item-relative.
+pub type UseNames = Vec<(Span, Named)>;
+
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {
     pub fns: Keyed<FnId, FnDecl>,
@@ -601,6 +605,8 @@ pub struct Decls {
     pub impls: Keyed<ImplId, ImplDecl>,
     /// Per impl and alias: where its header or type names a struct, domain or alias, item-relative.
     pub item_type_names: Vec<(ModId, ItemId, TypeNames)>,
+    /// Per `use` line: what each module of its path and each name it imports names.
+    pub use_names: Vec<(ModId, ItemId, UseNames)>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
     pub views: Layer<Arc<View>>,
@@ -1118,25 +1124,11 @@ fn outer_view(
     }
     let mut imported: HashMap<String, Named> = HashMap::new();
     for (_, s) in imports.iter().filter(|(m, _)| m.0 == mi) {
-        let (path, ns, glob, alias) = (&s.path, &s.names, &s.glob, &s.alias);
-        let module = path
-            .iter()
-            .map(String::as_str)
-            .collect::<Vec<_>>()
-            .join(".");
-        // `use std.rand.Rng` names one item of `std.rand` (R11.2.1).
-        let (module, ns) = match (index(&module), path.split_last()) {
-            (None, Some((last, init))) if ns.is_empty() && !*glob => (
-                init.iter()
-                    .map(String::as_str)
-                    .collect::<Vec<_>>()
-                    .join("."),
-                std::slice::from_ref(last),
-            ),
-            _ => (module, &ns[..]),
-        };
+        let (glob, alias) = (&s.glob, &s.alias);
         // An unknown module is the loader's to report.
-        let Some(t) = index(&module) else { continue };
+        let Some((t, module, ns)) = imports::imported_from(sc, s) else {
+            continue;
+        };
         if *glob {
             for n in &public[t] {
                 if let Some(x) = export(t, n) {

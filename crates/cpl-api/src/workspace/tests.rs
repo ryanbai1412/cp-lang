@@ -1069,3 +1069,20 @@ fn a_type_parameter_is_a_name_with_a_declaration() {
     let lit = api.highlights().unwrap();
     assert!(lit.iter().any(|h| h.range.start == used), "{lit:?}");
 }
+
+#[test]
+fn a_use_line_names_what_it_imports() {
+    let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let imported = src.find("Interner}").unwrap() as u32;
+    let used = src.find("Interner<").unwrap() as u32;
+    let decl = |at: u32| api.name_at(at).unwrap().unwrap().1;
+    assert_eq!(decl(imported), decl(used));
+    let title = api.hover(imported).unwrap().unwrap().title;
+    assert!(title.contains("Interner"), "{title}");
+    let lit = api.highlights().unwrap();
+    assert!(lit.iter().any(|h| h.range.start == imported), "{lit:?}");
+}

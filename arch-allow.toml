@@ -191,7 +191,7 @@
 "crates/cpl-ir/src/ops.rs::cpp_text" = 110
 "crates/cpl-ir/src/verify.rs::stmt" = 100
 "crates/cpl-items/src/decls.rs::add_fn" = 500
-"crates/cpl-items/src/decls.rs::outer_view" = 120
+"crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 100
 "crates/cpl-items/src/decls/collect.rs::layer" = 880
@@ -345,7 +345,7 @@
 "crates/cpl-ir/src/order.rs" = 2
 "crates/cpl-ir/src/run.rs" = 1
 "crates/cpl-ir/src/verify.rs" = 4
-"crates/cpl-items/src/decls.rs" = 14
+"crates/cpl-items/src/decls.rs" = 13
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
 "crates/cpl-items/src/decls/collect.rs" = 24
 "crates/cpl-items/src/decls/collect/merge.rs" = 1

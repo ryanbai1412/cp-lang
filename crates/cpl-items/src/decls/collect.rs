@@ -980,14 +980,12 @@ fn layer(
         core,
     };
     remake_views(&mut d, &sc, building, core_too, true);
+    super::imports::record_uses(&mut d, &sc, &built);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
     let mut bodies = HashMap::new();
     for it in built.iter().flat_map(|m| m.items.iter()) {
-        for &id in d.fns_of(&it.id) {
-            if let Some(b) = body_of(&d, id, &it.item) {
-                bodies.insert(id, b);
-            }
-        }
+        let made = (d.fns_of(&it.id).iter()).filter_map(|&f| Some((f, body_of(&d, f, &it.item)?)));
+        bodies.extend(made);
     }
     domain_params(&mut d, fns_from, &bodies);
     super::value_params::infer_values(&mut d.fns, &d.structs, &d.impls, fns_from);
