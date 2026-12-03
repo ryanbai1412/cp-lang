@@ -295,6 +295,12 @@ impl SyntaxNode {
         })
     }
 
+    /// Whether the parser could not read some of the node: it holds a `Missing` or `Error` node,
+    /// whose diagnostic the parser already said.
+    pub fn is_unread(&self) -> bool {
+        (self.descendants()).any(|n| matches!(n.kind(), NodeKind::Missing | NodeKind::Error))
+    }
+
     /// The node and every node under it, in preorder.
     pub fn descendants(&self) -> impl Iterator<Item = SyntaxNode> {
         let mut stack = vec![self.clone()];

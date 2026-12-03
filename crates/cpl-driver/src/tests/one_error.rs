@@ -346,3 +346,21 @@ fn an_unknown_type_in_a_signature_is_said_at_the_type() {
         "{ds:#?}"
     );
 }
+
+/// A type the parser could not finish is the error type, so nothing that uses it is diagnosed
+/// again: only the syntax error is said.
+#[test]
+fn a_half_written_type_is_said_once() {
+    let src = "fn top(xs: List<) -> Int:\n    xs.len()\nlet v: List<Int> = [1, 2]\nprint(top(v))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert!(ds.iter().all(|d| d.contains("E01")), "{ds:?}");
+}
+
+/// `>` for `->` keeps the fn's result type, so its uses are checked against it, not `()`.
+#[test]
+fn a_result_arrow_missing_its_dash_is_the_one_error() {
+    let src =
+        "fn tops(u: Int) > (a: Int, b: Int):\n    (a: u, b: u)\nlet t = tops(3)\nprint(t.a)\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+}

@@ -418,6 +418,10 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     if let Some(given) = cx.axes.and_then(|a| a.get(&t.syntax().span())) {
         return given.clone();
     }
+    // A type the parser could not read is the error type: the parser said why, once.
+    if t.syntax().is_unread() {
+        return Ty::Error;
+    }
     match t {
         Type::Path(p) => {
             let segs: Vec<SyntaxToken> = p.segments().collect();
