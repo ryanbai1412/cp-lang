@@ -1,6 +1,6 @@
 # Name resolution facts from today's checker
 
-> Status: draft v3 for review (2026-12-03), folding review 1's eight and review 2's six
+> Status: v4 (2026-12-03), folding review 1's eight, review 2's six and the final pass's four
 > blocking issues. Part of
 > `README.md`. Fills `check.md` §4's `TypedBody::resolved` (and the items' `names`,
 > `features/navigation.md` §2) from the current checker, so hover, definition, references,
@@ -9,13 +9,18 @@
 
 ## 1. Owners
 
-| Owner | Records | Where |
-|---|---|---|
-| **items** (`cpl-items`) | every identifier of a top-level item outside its body: signatures, `use` lines, item decorators and their arguments, `uses` clauses, generic parameter declarations, field/variant/param declarations, precondition and lend clauses, impl heads, trait method decls | `ItemNames` per item, query `names(item)` |
-| **body** (`cpl-check`) | every identifier lexically inside a body: fn bodies, const initializers, top-level statement runs, nested fn headers and their decorators, `let`/lambda annotations, written type arguments, loop labels, default-argument expressions (each checked once as its own generic body, check.md 4b.4) | `TypedFn::resolved` (the generic check only, §4) |
+Ownership is by syntax node, never by position in the text:
 
-The rule is lexical: an identifier inside a body's braces is the body's; anything else in an
-item is the items'. No identifier has two owners or none (§7 checks this).
+| Owner | Nodes | Where |
+|---|---|---|
+| **items** (`cpl-items`) | declaration names (fn, struct, enum, field, variant, param, generic param, trait, impl head, alias, const and top-level value names) and type nodes outside a body: signatures, `use` paths, `uses` clauses | `ItemNames` per item, query `names(item)` |
+| **body** (`cpl-check`) | `Block` nodes and every expression node anywhere: bodies, const initializers, top-level statement runs, default arguments, preconditions, decorator arguments; plus everything inside a block (nested fn headers, `let`/lambda annotations, written type arguments, labels) | `TypedFn::resolved` (the generic check only, §4) |
+
+Every expression is resolved by a body-like check with types, so `a.len()` in a precondition
+resolves like one in a body. A default argument is checked as its own generic body: members of
+its type parameters resolve as `ParamMember` (`id: F = F.zero`), and each per-call instance is a
+copy that records nothing (§4); what programs mean does not change. No node has two owners or
+none (§7 checks this).
 
 A tool reads both through one driver index per file (§5); neither owner recomputes the other's.
 
@@ -31,9 +36,9 @@ pub struct Resolved {
 pub enum Resolution {
     Binds(DeclKey),            // a binder: let/pattern/param/for/lambda param/nested fn name
     Var(DeclKey),              // a read or write of a binder or top-level value
-    Fn { fn_: FnId, call: Option<SourceId> },   // joins TypedFn::calls on the call's SourceId: targs
-    Method { fn_: FnId, via: Option<FnId>, call: Option<SourceId> }, // chosen fn; `via` = trait decl through a bound
-    Op { fn_: FnId, call: Option<SourceId> },   // operator spelled by name or symbol: the impl fn
+    Fn { fn_: FnId, targs: Vec<Ty> },           // targs zonked into the entry by zonk_fn
+    Method { fn_: FnId, via: Option<FnId>, targs: Vec<Ty> }, // chosen fn; `via` = trait decl through a bound
+    Op { fn_: FnId, targs: Vec<Ty> },           // operator spelled by name or symbol: the impl fn
     Field(FieldRef),           // FieldRef { struct_: StructId, index } (declaration identity)
     CtxField { ctx: CtxId, index: usize },      // `ctx.f`, `with` lines
     Param { fn_: FnId, index: usize },          // named-argument labels; also the param binder's DeclKey
@@ -46,10 +51,10 @@ pub enum Resolution {
     ParamMember { param: usize, name: String }, // member of `T` resolved per instance (`per_instance`)
     Candidates(Vec<FnId>),     // ambiguous (E0701): every candidate, for hover and signature help
     PerField(Vec<Resolution>), // a field-walk body token (`for f in fields(x)`), one answer per field
-    Label(DeclKey),            // a loop label use
+    Label(DeclKey),            // a loop label use; `'outer:` itself records Binds
     Error { wanted: Wanted },  // looked up, not found
 }
-pub enum Wanted { Value, Type, Member { recv: Ty }, Label { fn_: FnId } }
+pub enum Wanted { Value, Type, Member { recv: Ty }, ArgLabel { fn_: FnId } }
 ```
 
 ### 2a. Identity across revisions
@@ -67,11 +72,14 @@ pub enum DeclKey {
     Field { owner: ItemPath, name: String },
     Variant { owner: ItemPath, name: String },
     CtxField { ctx: ItemPath, name: String },
+    Label { item: ItemPath, name: String, binder: u32 },
 }
 ```
 
-`ItemPath` is module path plus name (plus arity for overloads; plus the first statement's name
-or text hash for a top-level statement run), never a block counter. Every `Resolution` maps to
+`ItemPath` is module path plus name (plus arity for overloads). A top-level statement run is
+keyed by its first statement's name or text hash plus its ordinal among runs with the same key,
+never a block counter. `ItemPath` is a lookup key only, never a db key, so editing a run's first
+statement loses no memos. Every `Resolution` maps to
 its `DeclKey` through one function in the driver. A `DeclRef` is a `DeclKey` plus the revision
 and a hash of the declaring item's text: if that item's text changed since, rename answers
 `Stale` and `uses` answers empty. The LSP calls `name_at` again on every request, so a stale key
@@ -81,8 +89,7 @@ Rules:
 - **R1** Exactly one entry per identifier token, from the committed generic check (§3, §4). A
   punned token is one entry with `also`; a field-walk token is one `PerField` entry. Spans of
   one item are disjoint and sorted.
-- **R2** Synthetic bindings (`temp`, `$param`, checker slots) record nothing and do not count
-  in `ordinal`.
+- **R2** Synthetic bindings (`temp`, `$param`, checker slots) record nothing.
 - **R3** Recorded where the checker decides, never recomputed by a tool: `name.rs::name` (every
   branch incl. self field, `itself` (patched to the `let` binder's key once `let_bind` makes
   it), `TypeValue`, domain, variant), `member.rs` (`member`, `member_on`, `method_call`,
@@ -110,8 +117,9 @@ Only the generic check records. Instance copies (`unify.rs::nested` with `inst`)
 copies (`copy != 0`) and `at_impl` copies of trait default methods record nothing; the trait's
 own generic check (with `Self` a parameter) records for its default methods, and copy 0 is
 always checked for `uses` fns. Debug builds assert each context copy would have recorded the
-same list. A member of a type parameter resolved per instance records `ParamMember`. Calls
-through a bound, operators and value calls get `TypedFn::calls` rows like direct calls.
+same list. A member of a type parameter resolved per instance records `ParamMember`.
+`TypedFn::calls` is unchanged: type arguments live in the entries (`zonk_fn` zonks them), so
+link and `requires.rs` read what they read today.
 
 ## 5. Driver index and API
 
@@ -119,8 +127,7 @@ through a bound, operators and value calls get `TypedFn::calls` rows like direct
   scope tree (block spans and binder offsets, recorded by the body checker beside `resolved`)
   for identifier completion.
 - `FileApi::name_at(offset) -> Option<(Range, DeclRef)>`, `declaration_at`,
-  `Snapshot::uses(&DeclRef)`. `DeclRef` wraps `DeclKey` plus the revision and the name; a
-  `DeclRef` whose key no longer names a binder of that name answers `Stale` (core.md §3a).
+  `Snapshot::uses(&DeclRef)`, with `DeclRef` and `Stale` as in §2a (core.md §3a).
 - `uses` covers every file of the workspace (open or not); a module shared by two roots is
   indexed once per root and answers are merged by `DeclKey`; a token the roots resolve
   differently is reported as a conflict, not merged.
@@ -131,8 +138,8 @@ through a bound, operators and value calls get `TypedFn::calls` rows like direct
 ## 6. Broken code
 
 - After `a.` with no name: a zero-width `Error { wanted: Member { recv } }` right after the `.`.
-- Inside an unclosed call: the callee's entry carries `call`, whose `TypedFn::calls` row has
-  the type arguments; an ambiguous callee records `Candidates`.
+- Inside an unclosed call: the callee's entry carries its `targs`; an ambiguous callee records
+  `Candidates`.
 - Identifiers inside string interpolation holes are recorded with spans inside the string token.
 
 ## 7. Tests
@@ -154,6 +161,6 @@ through a bound, operators and value calls get `TypedFn::calls` rows like direct
 
 ## 8. Build order
 
-1. `probe.rs` + lint. 2. Calls rows for trait/operator/value calls; defaults checked once.
+1. `probe.rs` + lint. 2. Defaults checked once as generic bodies, per-call copies.
 3. Body recording, `PerField`, copies. 4. Items' `names`, the driver's `DeclKey` map. 5. Driver index, `name_at`/`declaration_at`/`uses`; hover and definition move onto it.
 6. Broken-code holes and scope tree; completion and signature help.
