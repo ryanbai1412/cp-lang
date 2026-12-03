@@ -738,3 +738,50 @@ fn a_second_want_at_the_same_place_is_not_said() {
     let file = parse("fn top(xs: List<) -> Int:\n    xs.len()\n");
     assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
 }
+
+#[test]
+fn let_mut_is_said_once_and_read_as_var() {
+    let src = "let mut x = 1\nx += 1\n";
+    let file = parse(src);
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
+    let (span, text) = file.diagnostics[0].fixes[0].edits[0].clone();
+    let fixed = format!(
+        "{}{text}{}",
+        &src[..span.start as usize],
+        &src[span.end as usize..]
+    );
+    assert_eq!(fixed, "var x = 1\nx += 1\n");
+    let l = file
+        .root
+        .descendants()
+        .find_map(crate::ast::LetStmt::cast)
+        .unwrap();
+    assert!(l.is_var());
+}
+
+/// Each of `src`'s one diagnostic's fix, applied: what it gives and that it parses clean.
+fn fixed_once(src: &str) -> String {
+    let file = parse(src);
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
+    let (span, text) = file.diagnostics[0].fixes[0].edits[0].clone();
+    let fixed = format!(
+        "{}{text}{}",
+        &src[..span.start as usize],
+        &src[span.end as usize..]
+    );
+    let again = parse(&fixed);
+    assert!(again.diagnostics.is_empty(), "{:?}", again.diagnostics);
+    fixed
+}
+
+#[test]
+fn while_const_is_said_once_and_the_fix_deletes_const() {
+    let fixed = fixed_once("while const true:\n    break\n");
+    assert_eq!(fixed, "while true:\n    break\n");
+}
+
+#[test]
+fn a_binder_after_a_comma_without_let_is_said_once_and_the_fix_writes_it() {
+    let fixed = fixed_once("if let x = p, ((a, b), c) = q:\n    print(x)\n");
+    assert_eq!(fixed, "if let x = p, let ((a, b), c) = q:\n    print(x)\n");
+}

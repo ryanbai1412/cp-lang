@@ -248,7 +248,16 @@ impl Parser<'_> {
             return self.domain_let();
         }
         self.start_at(at, NodeKind::LetStmt);
+        let let_at = self.span();
         self.bump();
+        // `let mut` is the foreign spelling of `var`: said once, and read as the `var` it means.
+        if self.at(T::Mut) {
+            let both = Span::new(let_at.start, self.span().end);
+            let err = msgs::stmt::LET_MUT.error(both, &[]);
+            self.diagnostics
+                .push(err.with_fix("write `var`", both, "var"));
+            self.bump();
+        }
         self.pattern();
         while self.eat(T::Comma) {
             self.pattern();
@@ -432,8 +441,51 @@ impl Parser<'_> {
         self.start(NodeKind::Condition);
         self.cond_part();
         while self.eat(T::Comma) {
-            self.cond_part();
+            if !self.at(T::Let) && self.binder_ahead() {
+                self.binder_without_let();
+            } else {
+                self.cond_part();
+            }
         }
+        self.finish();
+    }
+
+    /// A `p = e` at the cursor, before the condition's `:`: a binder whose `let` was left out.
+    fn binder_ahead(&self) -> bool {
+        let mut depth = 0usize;
+        for n in 0.. {
+            let t = self.nth(n);
+            let closer = matches!(t, T::RParen | T::RBracket | T::RBrace);
+            if matches!(t, T::LParen | T::LBracket | T::LBrace) {
+                depth += 1;
+            } else if closer && depth > 0 {
+                depth -= 1;
+            } else if t == T::Eq {
+                return depth == 0;
+            } else if closer
+                || matches!(t, T::Newline | T::Eof)
+                || (depth == 0 && matches!(t, T::Colon | T::Comma))
+            {
+                return false;
+            }
+        }
+        unreachable!("the tokens end in `Eof`")
+    }
+
+    /// `if let x = p, (a, b) = q:`: each binder repeats `let` (R01.7.1). Said once, the fix
+    /// writes the `let`, and the binder reads as the `let` it means.
+    fn binder_without_let(&mut self) {
+        let at = self.span();
+        let err = msgs::stmt::BINDER_NEEDS_LET.error(at, &[]);
+        let fix = Span::point(at.start);
+        self.diagnostics
+            .push(err.with_fix("write `let`", fix, "let "));
+        self.start(NodeKind::LetCond);
+        self.pattern();
+        self.bump();
+        let outer = std::mem::replace(&mut self.no_and, true);
+        self.expr();
+        self.no_and = outer;
         self.finish();
     }
 
@@ -538,6 +590,17 @@ impl Parser<'_> {
             self.bump();
         }
         self.bump();
+        // `while const c`: said once, the fix deletes `const`, and `c` is still the test.
+        if self.at(T::Const) {
+            let word = self.span();
+            let err = msgs::syntax::WHILE_CONST.error(word, &[]);
+            let fix = Span::new(word.start, self.nth_span(1).start);
+            self.diagnostics
+                .push(err.with_fix("delete `const`", fix, ""));
+            self.start(NodeKind::Error);
+            self.bump();
+            self.finish();
+        }
         self.cond();
         self.block();
         self.loop_else();

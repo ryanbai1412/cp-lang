@@ -1162,9 +1162,10 @@ impl LetStmt {
         child(&self.0)
     }
 
-    /// `var x = e`: the bindings are `var` (R01.6).
+    /// `var x = e`: the bindings are `var` (R01.6). `let mut x = e`, said as a syntax error,
+    /// is read as the `var` it means.
     pub fn is_var(&self) -> bool {
-        has(&self.0, TokenKind::Var)
+        has(&self.0, TokenKind::Var) || has(&self.0, TokenKind::Mut)
     }
 
     /// `let Some(x) = e else: ...`.

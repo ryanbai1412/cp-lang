@@ -22,6 +22,7 @@ super::msgs! {
     TURBOFISH = REMOVED_SYNTAX, "type arguments follow the name directly, `f<T>`, with no `::`";
     FN_TYPE_KEYWORD = REMOVED_SYNTAX, "a fn type is written `A -> B` or `(A, B) -> C`, with no `fn`";
     LENDS_ARROW = REMOVED_SYNTAX, "a lent result follows `->`: `-> lends T`";
+    WHILE_CONST = UNEXPECTED_TOKEN, "a `while` test runs every round, so it can't be `const`";
     HALF_ARROW = EXPECTED_TOKEN, "a fn's result type follows `->`, not `>`";
     INTERACTIVE_DIRECTIVE = REMOVED_SYNTAX, "`@!multitest` is the one file directive: interactive mode is `let wire = Wire()` (R10.4)";
     SECOND_FOR = REMOVED_SYNTAX, "a comprehension's clauses are joined with `,`: `for x in xs, y in ys`";
