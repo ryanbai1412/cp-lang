@@ -180,6 +180,7 @@ core-02/array-read-count-expression.cp	74	2	74
 core-02/at-is-optional-position.cp	40	3	40
 core-02/bare-variant-reads-expected-enum.cp	38	2	38
 core-02/char-is-ordered.cp	35	2	35
+core-02/char-literal-pattern-matches.cp	47	1	47
 core-02/char-of-non-ascii-traps-every-build.cp	51	2	51
 core-02/char-of-non-ascii-traps.cp	46	1	46
 core-02/condition-is-bool.cp	27	1	27

@@ -333,7 +333,7 @@ pub fn kernel(op: Intr, first: Operand, second: Option<Operand>) -> Option<Kerne
             narrow: s.words() == 1,
         },
         (Some(_), true) => match first {
-            O::Int | O::Bool | O::U64 | O::F64 => Kernel::Cmp(first),
+            O::Int | O::Bool | O::U64 | O::F64 | O::Char => Kernel::Cmp(first),
             _ => return None,
         },
         (Some(_), false) => match first {
@@ -387,6 +387,7 @@ pub fn scalar(op: Intr, xs: &[Scalar]) -> Option<Result<Scalar, Fault>> {
         S::I128(w) => Some(w),
         S::U64(u) => Some(i128::from(u)),
         S::Bool(b) => Some(i128::from(b)),
+        S::Char(c) => Some(i128::from(c)),
         _ => None,
     };
     let cmp = compares(op);

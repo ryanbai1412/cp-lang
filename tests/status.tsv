@@ -974,6 +974,10 @@ core-02/char-is-ordered.cp	run	canonical	pass
 core-02/char-is-ordered.cp	run	cpp	pass	
 core-02/char-is-ordered.cp	run	engine	pass	
 core-02/char-is-ordered.cp	run	interp	pass	
+core-02/char-literal-pattern-matches.cp	check	next	pass	
+core-02/char-literal-pattern-matches.cp	run	canonical	pass	
+core-02/char-literal-pattern-matches.cp	run	engine	pass	
+core-02/char-literal-pattern-matches.cp	run	interp	pass	
 core-02/char-of-non-ascii-traps-every-build.cp	check	next	pass	
 core-02/char-of-non-ascii-traps-every-build.cp	run	canonical	pass	
 core-02/char-of-non-ascii-traps-every-build.cp	run	cpp	pass	
