@@ -17,7 +17,7 @@ let islands = Functional([I] i => bridge[i].to)
 
 var reach: [I]Int = 0   // longest walk from i out into its tree
 var inside: [I]Int = 0  // longest path within i's tree
-for v in sorted([v for v in I if not islands.on_cycle(v)], by: v => desc(islands.depth(v))):
+for v in [v for v in I if not islands.on_cycle(v)].sorted(by: v => desc(islands.depth(v))):
     let (p, len) = bridge[v]
     inside[p] = max(inside[p], inside[v], reach[p] + reach[v] + len)
     reach[p] max= reach[v] + len

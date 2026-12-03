@@ -55,7 +55,7 @@ for w in W:
 
 var wet_at: [Side]?Int = None
 var queue = Deque<Side>()
-for p in sorted(P, by: p => (pts[p].x, pts[p].y)):
+for p in P.sort(by: p => (pts[p].x, pts[p].y)):
     // The leftmost, then lowest, point of a group has no west or south wall:
     // outside is the face turning counter-clockwise from its north wall, or
     // from its east wall if it has no north wall.

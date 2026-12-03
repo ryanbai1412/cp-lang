@@ -15,7 +15,7 @@ use std.prefix.{prefix_fold}
 
 let n: 1..=10000 = read()
 let a: [n]1..=600 = read()
-let gaps = sorted([a[i + 1] - a[i] for i in 0..n - 1])
+let gaps = [a[i + 1] - a[i] for i in 0..n - 1].sorted()
 let height = prefix_fold(+, gaps)  // height[k]: the first k gaps together
 let top = n * (a[n - 1] - a[0])
 

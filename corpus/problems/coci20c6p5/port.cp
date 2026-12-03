@@ -39,7 +39,7 @@ fn mo_key(a: Ask) -> (Int, Int):
 
 var answer: [Ask]Int = 0
 var (lo, hi) = (0, 0)  // the window is the papers at offsets lo..hi
-for a in sorted(Ask, by: mo_key):
+for a in Ask.sort(by: mo_key):
     let (l, r) = (asks[a].l.ord, asks[a].r.ord + 1)
     while hi < r:
         enter(Paper.nth(hi))

@@ -16,7 +16,7 @@ let roads: [E](u: V, v: V, len: 0..=1e9, cost: 1..=1e9) = read()
 
 var kept: [V]List<(to: V, w: Int)> = []
 var total = 0
-for e in sorted(E, by: e => (roads[e].len, roads[e].cost)):
+for e in E.sort(by: e => (roads[e].len, roads[e].cost)):
     let (u, v, len, cost) = roads[e]
     let joined = if let d = dijkstra(
         kept,

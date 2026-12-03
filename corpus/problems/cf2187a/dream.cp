@@ -11,6 +11,6 @@
 @!multitest
 let n: 1..=200_000 = read()
 let a: [0..n]1..=10 ** 9 = read()
-let s = sorted([(a[i], i) for i in 0..n])
+let s = [(a[i], i) for i in 0..n].sorted()
 let (lo, hi) = (s[0].0, s.last!.0)
 print(min(max(x - lo, hi - x) for (i, (x, j)) in s.items if j != i) ?? -1)
