@@ -3,7 +3,6 @@ content/docs/guides/borrowing.mdx#3	error[E0501]: expression Mut
 content/docs/guides/borrowing.mdx#6	error[E0201]: no `disjoint` in scope, and not in the stdlib (yet)
 content/docs/guides/idioms.mdx#15	error[E0606]: `Set<Int>` does not implement `Default`
 content/docs/guides/indices.mdx#1	error[E0302]: expected `Array<0..=k, Int>`, found `Array<0..=k, Int>`
-content/docs/guides/indices.mdx#10	error[E0501]: a top-level domain that is not declared
 content/docs/guides/indices.mdx#12	error[E0301]: a `Tuple2<V, V>` indexes a `[E]` array: index it with a `E`
 content/docs/guides/indices.mdx#14	error[E0302]: expected `Int`, found `Tuple2<V, K>`
 content/docs/guides/indices.mdx#16	error[E0201]: no `Node` in scope, and not in the stdlib (yet)
