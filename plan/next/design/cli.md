@@ -26,7 +26,7 @@ binary that assembles them), and no tool depends on it.
 
 Command table (from `cli.commands`, one module per command, each under 300 lines):
 `new fetch check fix run test watch stress locate judge explain replay dap profile cover bench
-fmt lint build submit judges vendor doc lsp setup report self`, plus `--help --json`.
+fmt lint build submit judges vendor doc lsp setup report self`, plus `cpl --help --json`.
 
 Dropped (Ryan, 2026-12-01: "for now i dont care about it"; no users): `migrate` (it rewrites removed
 spellings for old solutions; nothing old exists). Listed for Ryan at the design checkpoint
@@ -36,7 +36,8 @@ Shared types:
 
 ```rust
 pub struct Args { pub cmd: Cmd, pub files: Vec<PathBuf>, pub json: bool, pub judge: Option<String>, .. }
-pub enum Exit { Ok = 0, Errors = 1, Usage = 2, ProgramFailed = 3, Unbuilt = 4, HostStack = 6 }
+pub enum Exit { Ok = 0, Errors = 1, Usage = 2, ProgramFailed = 3, Unbuilt = 4, HostStack = 6, Stale = 7,
+                Internal = 101, ClosedPipe = 141 }
 pub trait Report: serde::Serialize { fn text(&self) -> String; fn exit(&self) -> Exit; }
 pub struct Problem { pub source: PathBuf, pub tests: PathBuf, pub limits: Limits, pub judge: JudgeProfile }
 ```
@@ -119,59 +120,148 @@ missing `d.tests/`, unreadable `cp.toml`: one diagnostic each with the path and 
 
 The old `cpl` went with the old pipeline (`e0ff40be7`), and the site's build, docs and install
 pages depend on it. Release 1 brings `cpl` back on the api with the commands the site and a
-first user need, built to sections 1-5 so later commands only add modules.
+first user need, built to sections 1-5 so later commands only add modules. The JSON shapes are
+spec/tools/cli.md's (Rcli.2), which this release brings up to date in the same change.
 
 ### 10.1 Commands
 
-| Command | Does | JSON |
+| Command | Does |
+|---|---|
+| `cpl check [--json] FILE...` | every diagnostic of each file at `Depth::Full`, rendered by `cpl_diag::render` |
+| `cpl run [--json] [--steps N] FILE [INPUT]` | `Snapshot::program`, then `ProgramApi::run` on INPUT or stdin; the program's stdout and stderr pass through as bytes |
+| `cpl fmt [--check] [--json] PATH...` | `FileApi::format` on each `.cp` file (a folder means its `.cp` files, `-` means stdin to stdout); writes changed files unless `--check` |
+| `cpl doc --format json [std \| FILE...]` | the documented items of std or of the files |
+| `cpl lsp` | `cpl_lsp::Server` on stdio (10.3) |
+| `cpl --help [--json]`, `cpl --version` | the command table: only the commands that exist |
+
+`run` has no step limit unless `--steps N` sets one. `test`, `new`, `fetch`, `build`, `lint`,
+`stress`, `explain` and the rest come later, each as its own module; `build` is next, since it
+gives the gate its C++ check back and is the guide's main flow.
+
+JSON (`--json` and `--format json` are the same on every command):
+
+- `check`: `{"files": [{"path", "ok", "diagnostics", "error"}], "view": {"panel"}}`, each
+  diagnostic with every key Rcli.2 lists, written by `cpl_diag::json`. `error` is `null`, or why
+  the file could not be read (10.2).
+- `run`: `{"stdout", "stderr", "time_ms", "step_count", "truncated", "error"?, "view": {"panel",
+  "diagnostic"?}}`. `stdout` and `stderr` are lossy UTF-8 in JSON and raw bytes in text. `error`
+  is the trap or limit as a diagnostic, `{"line", "col"?, "code", "message", "help"?}`, the same
+  object as `view.diagnostic`. `values` and `view.lines` arrive with trace (release 2).
+- `fmt`: `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}`.
+- `doc`: `{"modules": [{"name", "path", "doc", "prose", "start", "items", "examples",
+  "links"}]}`. An item is `{"kind", "name", "signature", "doc", "prose", "facts", "line",
+  "examples", "members", "aliases", "links", "public", "prelude"}`: `kind` is one of `builtin`,
+  `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`, `let`, `fn`, `field`,
+  `variant`; `facts` is `{"cost", "traps", "empty", "ties", "order"}`, each a string or `null`;
+  an example is `{"code", "text", "line", "block", "stdin", "expect"}`; a link is `{"text",
+  "path", "module", "anchor"}`. A std module's `path` is `std/<module>.cp`.
+- `--help --json`: `{"commands": [{"name", "usage", "summary", "json", "help"}], "version"}`.
+
+CLI JSON carries no `schema` key: Rcli.2's contract test pins the keys, and a key is only added.
+
+### 10.2 Outcomes
+
+| Command | Outcome | Exit |
 |---|---|---|
-| `cpl check FILE...` | every diagnostic at `Depth::Full`, rendered as `cpl_diag` renders them | `{"files": [{"path", "ok", "diagnostics"}]}`, the diagnostic keys of Rcli.2 the api has today (`code`, `severity`, `message`, `start`, `end`, `labels`, `notes`, `help`, `fixes`, `page`) |
-| `cpl run FILE [INPUT]` | `Snapshot::program`, then `ProgramApi::run` on INPUT or stdin, stdout and stderr passed through as bytes | `{"stdout", "stderr", "steps", "end": {"kind", "code"?, "message"?, "line"?, "col"?}}` |
-| `cpl fmt [--check] FILE...` | `cpl_fmt::format`; writes files unless `--check` | `{"files": [{"path", "changed", "ok", "diagnostics", "error"}]}` |
-| `cpl doc --format json [std \| FILE...]` | the documented items of std or of the files | `{"modules": [...]}` as `spec/tools/cli.md` gives it (the site's std reference reads it) |
-| `cpl lsp` | `cpl_lsp::Server` on stdio | - |
-| `cpl --help [--json]`, `cpl --version` | the command table | `{"commands": [{"name", "usage", "summary", "json", "help"}], "version"}` |
+| all | success | 0 |
+| all | usage error (unknown command or option, wrong argument count) | 2 |
+| all | panic in `cpl` | 101 |
+| all | the reader closed stdout | 141 |
+| `check` | warnings only | 0 |
+| `check` | an error, or a file that cannot be read | 1 |
+| `run` | build errors | 1 |
+| `run` | only codes the registry marks `unbuilt` (a form the compiler does not build yet) | 4 |
+| `run` | `Exit(0)` | 0 |
+| `run` | `Exit(n)` with n ≠ 0, a trap, `Limit(Depth)` (run.md 3's stack-overflow trap) or `Limit(Steps)` | 3 |
+| `run` | Ctrl-C | 130 |
+| `fmt` | does not lex, cannot be read, or `--check` finds a change | 1 |
+| `doc` | always 0 when the files were read; syntax diagnostics go to stderr | 0 |
 
-`run` has no step or output limit by default (`--steps N` sets one); a run on a terminal
-with no INPUT reads stdin as usual. Running `d.tests/` samples, `test`, `new`, `fetch`,
-`build` and the rest come after release 1, each as its own module; until then `cpl --help`
-lists only what exists and the site's CLI pages are generated from that list.
+`Exit` (section 2) is the one enum; release 1 never produces 6 or 7. `cpl_diag::CodeInfo`
+gains `unbuilt: bool` so exit 4 is decided by data, not by matching codes.
 
-### 10.2 Structure
+Broken input, every command:
 
-- Crate `cpl-cli`, binary `cpl`. Depends on `cpl-api`, `cpl-fmt`, `cpl-lsp`, `cpl-json`; no
-  `cpl-syntax` or driver edge (section 4.5). One module per command, each a
-  `fn(&Args, &Snapshot) -> Report` with `text()`, `json()` and `exit()`; `main.rs` only parses
-  argv, reads files into a `Workspace`, and writes the report.
-- Std docs come from the api: `Snapshot::docs(&[FileId]) -> Vec<DocModule>` (api.md's
-  `std_items`, generalised to any file), plain data in `cpl-api`, built from the syntax tree
-  and `cpl_syntax::doc`. The old `cpl-doc` model (modules, items, members, facts, examples,
-  aliases) is the shape; HTML output stays out of release 1.
-- `cpl lsp`: a reader thread parses `Content-Length` frames into a channel; the main loop
-  hands every waiting message to `Server::handle`, then runs one `Server::tick` and repeats,
-  blocking on the channel only when `Server::idle()`. So an edit arriving mid-check reaches
-  the server before the next tick, as in the browser worker.
-- Exit codes are spec/tools/cli.md's: 0, 1 errors, 2 usage, 3 the program failed, 4 a form
-  the compiler does not build yet, 101 internal error, 141 closed pipe.
+- A missing file, a folder where a file is wanted, or an unreadable file: `cpl: PATH: <reason>`
+  on stderr, `ok: false` and `error` in JSON, exit 1; the other files are still answered.
+- Invalid UTF-8: the same, reason `not UTF-8 text (byte N)`. Nothing is read lossily.
+- An empty file is a program: `check` is clean, `run` exits 0 printing nothing.
+- An unterminated string, an unclosed bracket, a bad indent: `check` and `run` print the
+  diagnostics and exit 1 (`run` starts nothing); `fmt` prints them and leaves the file alone.
+- A trap prints `cpl_diag::render` of the trap as a diagnostic with its registry code
+  (`error[R0001]: ...`) on stderr, after whatever the program printed.
 
-### 10.3 Tests
+### 10.3 Structure
 
-- Command tests through the library, one per documented behaviour of the six rows above,
-  including broken input for every command (unterminated string, missing file, invalid UTF-8).
-- The JSON contract test checks every release-1 command's keys against `spec/tools/cli.md`.
-- Process smoke: argv, exit codes, stdin/stdout bytes, closed pipe, and `cpl lsp` driven over
-  stdio through `initialize`, a diagnostic, an edit that clears it, and `shutdown`.
-- All join `tests/suites.toml`.
+- Crate `cpl-cli`, binary `cpl`. Depends on `cpl-api`, `cpl-lsp` and `cpl-json` only (section
+  4.5); formatting goes through `FileApi::format(&Style)`, which `cpl-api` adds and the LSP's
+  formatting calls too, so the two never disagree. One module per command, each
+  `fn(&Args, &Snapshot) -> Report`, the report having `text()`, `json()` and `exit()`; `main.rs`
+  parses argv, reads files, applies them, and writes the report. Diagnostics are rendered from
+  `cpl_api`'s one `LineIndex`.
+- The workspace is `Workspace::disk()`: the driver's `World::Disk`, which reads the folders
+  `cp.toml` and `lib.toml` name the first time a `use` needs them. When core.md 3c's
+  `Workspace::new(Config, StdSource)` and the `missing()` loop land, `main.rs` and the lsp
+  transport switch to them; command modules take a `&Snapshot` and do not change.
+- Docs come from the api: `Snapshot::docs(&[FileId]) -> Vec<DocModule>` and
+  `Snapshot::std_files()`, plain data in `cpl-api`. `docs` is a driver query over the items
+  stage, so doc links resolve names, and hover's docs read the same `DocItem`
+  (`editor.same-answers`). Signatures come from the one type printer, not source text. Aliases
+  come from the inventory table, kept as data in `cpl-std`. The module `builtin` lists every
+  name in scope with no declaration (`cpl_ty::Prim::ALL` and the items stage's builtin scope);
+  `prelude` marks what `std/prelude.cp` brings in, so `language-data.js` reads `cpl doc` and
+  parses no Rust or `.cp`.
+- `run` buffers in release 1: `RunInput.stdin` is read to the end first and output is collected.
+  Streaming (`run_interactive`, `test`, `watch`) adds an api entry with sinks when it comes;
+  `run`'s report does not change.
+- `cpl lsp`: a reader thread parses `Content-Length` frames into a channel. The main loop hands
+  every waiting message to `Server::handle`, then runs one `Server::tick`, blocking on the
+  channel only when `Server::idle()`, so an edit arriving mid-check reaches the server before the
+  next tick, as in the browser worker. A `cpl/run` runs on its own thread holding a `Cancel`
+  and its reply comes back through the channel; `cpl/cancelRun`, or a `didChange` of that
+  document, trips the `Cancel`. `$/cancelRequest` drops queued jobs; answering a running one
+  with `ContentModified` waits for lsp.md 9's pool. Before each `tick` the loop notes
+  `Server::next()`; `handle` and `tick` run under `catch_unwind`, and after a panic the loop
+  sends the server `cpl/skip` for that document version, as the wasm host does. `exit` ends the
+  loop (0 after `shutdown`, else 1); end of input before `exit` finishes the queue and exits 1.
+  Stdout carries only frames, each batch flushed in order.
 
-### 10.4 The site build on release 1
+### 10.4 Tests
 
-`gate.mjs` checks content fences with `cpl check` and `cpl run` as before. `gen-ref` reads
-`cpl doc --format json std` and runs std examples with `cpl run`. `gen-tools` reads
-`cpl --help --json`. The stages for features cut from release 1 go with their pages:
-`lint-inputs`, `stress-parity`, `gen-debug` (trace and stress demos) and `practice-mutants`.
-`cpl doc` lists the compiler's own types (`cpl_ty::Prim`) as the module `builtin`, which
-`editors/vscode/scripts/language-data.js` reads in place of the deleted `prelude.rs`.
+Each test names the spec row it covers.
 
-There is no release workflow today (`release.yml` went with the old pipeline), so until
-distribution (`distribution.md`) is rebuilt the install pages say to build `cpl` from source
-with `cargo install --path crates/cpl-cli`, and `install.sh` is not served.
+- Command tests through the library: every row of 10.2 and every broken-input case above, for
+  each command that reads files.
+- The JSON contract test runs every release-1 command and checks its keys against
+  spec/tools/cli.md.
+- Same answers: `cpl check --json`, the LSP's published diagnostics and the wasm's agree on a
+  corpus sample (api.md O2).
+- Determinism: two runs of each command give identical bytes. `run` works with no `g++` on
+  `PATH`.
+- Every command in `cpl --help --json` dispatches; an unknown option exits 2 with Rcli.1's text.
+- Process smoke: argv, exit codes, stdin and stdout bytes, closed pipe (141), and the trap text
+  matching the gate's `^error\[R\d{4}\]`.
+- `cpl lsp` over stdio: `initialize`, a diagnostic, an edit that clears it, `cpl/run` and
+  `cpl/cancelRun`, a panic answered by `cpl/skip`, end of input without `exit`, and `shutdown`.
+- All join `tests/suites.toml` with a tier: the library tests F, the process and lsp tests C.
+
+### 10.5 The site build on release 1
+
+- `gate.mjs` checks content fences with `cpl check` and `cpl run`: a fence `runs` when it checks
+  and runs; the browser differential compares `stdout` and `ok`, with no C++. Its `cpl build`
+  status and the practice check's `cpl lint` return with those commands.
+- `gen-ref` reads `cpl doc --format json std` and runs std examples with `cpl run`;
+  `cpl-bin.mjs` drops `cpl-driver`.
+- `gen-tools` reads `cpl --help --json` and no longer writes `judges` or the stress decorators;
+  the pages and the playground's Stress button that read them go until release 2.
+- The stages for features cut from release 1 go with their pages and tests: `lint-inputs`,
+  `stress-parity`, `practice-mutants`, `gen-debug` (its `stress.json` and `trace*.html` and the
+  pages that read them), and `web/tests/diagnostics.mjs` and `lint-fixes.mjs`, which use
+  `explain` and `lint`.
+- `editors/vscode/scripts/language-data.js` reads `$CPL doc --format json std` (the binary
+  `cpl-bin.mjs` finds) instead of the deleted `prelude.rs`.
+- There is no release workflow today (`release.yml` went with the old pipeline), so until
+  distribution (`distribution.md`) is rebuilt the install pages say to build `cpl` from source
+  with `cargo install --path crates/cpl-cli`, `install.sh` is not served, and
+  `getting-started.mdx` drops `build`, `new --listen`, `test`, `self update` and the one-line
+  install until they exist.

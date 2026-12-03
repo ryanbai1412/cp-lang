@@ -10664,4 +10664,7 @@ restores `cpl` with `check`, `run`, `fmt`, `doc`, `lsp` and `--help`, built to c
 command-per-module design over `cpl-api` (cli.md section 10); other commands follow as modules.
 Rejected: patching the site's build onto `cpl-dev` or the wasm, which would leave the install
 pages offering a CLI that doesn't exist and give the site's gate a second front end to keep.
+After review: JSON follows spec/tools/cli.md (its `run` and `doc` rows brought up to date), one
+`Exit` enum with an outcome table, broken input specified per command, `cpl lsp` runs `cpl/run`
+on its own thread and recovers panics with `cpl/skip`, and docs are a driver query hover shares.
 

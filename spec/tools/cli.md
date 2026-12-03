@@ -129,13 +129,15 @@ checker lint has no `rule`). The site's lint pages read it.
 `cpl stress --list --json` prints `{"decorators"}`: the decorators that
 give a file a judge for `cpl stress`, each with its `@`, in one order.
 The editor's Stress lens and the site's Stress button read the same list.
-`cpl run --format json` prints `{"stdout", "time_ms", "values": [{"line",
-"name", "value"}], "error"?, "view": {"panel", "lines"?: [{"line", "kind", "label", "hover"?}],
-"diagnostic"?: {"line", "col"?, "code"?, "message", "help"?, "source"?}}}`: what the program printed, how long it ran and the
-top-level `values` it ended with, the trap as a diagnostic when it trapped, and the `view`: each
-line's values as a `live` line labelled with the sample (`--sample NAME`, else the input file's
-name: `i1: n = 2  m = 5`), and a trap as an `error` line and the `diagnostic`; with `--trace` it
-prints the trace instead (`tools/trace/trace-schema.json`).
+`cpl run --format json` prints `{"stdout", "stderr", "time_ms", "step_count", "truncated",
+"values": [{"line", "name", "value"}], "error"?, "view": {"panel", "lines"?: [{"line", "kind", "label", "hover"?}],
+"diagnostic"?: {"line", "col"?, "code"?, "message", "help"?, "source"?}}}`: what the program printed (lossy
+UTF-8; the text output passes the bytes through), how long and how many engine steps it ran, whether
+output was cut at a limit, the top-level `values` it ended with, the trap or limit as a diagnostic when
+it stopped on one, and the `view`: each line's values as a `live` line labelled with the sample
+(`--sample NAME`, else the input file's name: `i1: n = 2  m = 5`), and a trap as an `error` line and the
+`diagnostic`; with `--trace` it prints the trace instead (`tools/trace/trace-schema.json`). Release 1
+(plan/next/design/cli.md 10) has no `values` or `view.lines` yet; they come with trace.
 
 The view. Every report an editor shows (`--format json`) carries a `view`
 object the editor draws as is, built in Rust in one place
@@ -183,9 +185,16 @@ per code: the lint's `rule` when `mode` is `lint`, else the `input` its
 per choice it explains.
 `cpl doc --format json` prints `{"modules": [{"name", "path", "doc", "prose",
 "start", "items", "examples", "links"}]}`: a module's `prose` is its doc without
-its `start:` and `example:` lines, and `start` the entry points its `start:`
-line names, in order; each item carries its `aliases`, the names
-`spec/lib/inventory.md` gives it elsewhere (empty outside std).
+its `start:` and `example:` lines, `start` the entry points its `start:`
+line names, in order, and a std module's `path` is `std/<module>.cp`. An item is `{"kind", "name",
+"signature", "doc", "prose", "facts", "line", "examples", "members", "aliases", "links", "public",
+"prelude"}`: `kind` one of `builtin`, `domain`, `type`, `struct`, `enum`, `trait`, `impl`, `const`,
+`let`, `fn`, `field`, `variant`; `signature` as the type printer shows it; `facts` `{"cost", "traps",
+"empty", "ties", "order"}`, each a string or `null`; `members` its fields, variants and methods as
+items; `aliases` the names `spec/lib/inventory.md` gives it elsewhere (empty outside std); `prelude`
+whether `std/prelude.cp` brings it into every file. An example is `{"code", "text", "line", "block",
+"stdin", "expect"}` and a link `{"text", "path", "module", "anchor"}`. The module `builtin` lists the
+names in scope with no declaration.
 `cpl test --format json` prints `{"passed_count", "case_count", "cases": [{"name",
 "verdict", "time_ms", "peak_kb", "output", "expected", "why", "explained", "outcome",
 "message"}], "view": {"panel", "status": {"line", "ok", "label"}, "tests"}}`: each case's
