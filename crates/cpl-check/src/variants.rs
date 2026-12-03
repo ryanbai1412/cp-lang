@@ -406,28 +406,11 @@ impl Infer<'_> {
         (!self.nearer(n)).then_some((e, i))
     }
     pub(super) fn scoped_variant(&self, n: &str) -> Option<(StructId, usize)> {
-        if self.nearer(n)
-            || self.domain_named(n).is_some()
-            || matches!(
-                self.named(self.b.module, n),
-                Some(decls::Named::Fn(_) | decls::Named::Struct(_) | decls::Named::Const(_))
-            )
-        {
+        if self.nearer(n) || self.domain_named(n).is_some() {
             return None;
         }
-        let mut found: Vec<(StructId, usize)> =
-            (self.names.names(self.b.module).into_iter().map(|(_, x)| x))
-                .filter_map(|x| match x {
-                    decls::Named::Struct(e) => Some((e, self.variant_named(e, n)?)),
-                    _ => None,
-                })
-                .collect();
-        found.sort_by_key(|f| self.items.struct_place(f.0));
-        found.dedup();
-        match found[..] {
-            [one] => Some(one),
-            _ => None,
-        }
+        let name = self.syms.get(n)?;
+        cpl_items::views::bare_variant(self.names, self.shapes, self.b.module, name)
     }
 
     /// `match x: arms`: the first arm whose pattern `x` matches and whose guard holds, with the

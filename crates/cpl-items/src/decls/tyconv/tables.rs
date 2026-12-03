@@ -114,4 +114,7 @@ impl Shapes for Tables {
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
     }
+    fn variants(&self, e: StructId) -> Vec<Sym> {
+        self.structs[e].variants.iter().map(|(v, _)| *v).collect()
+    }
 }

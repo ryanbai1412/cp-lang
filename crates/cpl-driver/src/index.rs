@@ -43,8 +43,8 @@ pub struct Index {
     pub names: Vec<Indexed>,
     /// Sorted by start, an outer scope before the scopes it holds.
     pub scopes: Vec<Span>,
-    /// The fns and consts a bare name may name: the program module's view, its own, imported
-    /// and std's, by name.
+    /// The fns, consts, structs, enums and bare variants a bare name may name: the program
+    /// module's view, its own, imported and std's, by name.
     pub module: Vec<Offer>,
 }
 
@@ -66,6 +66,10 @@ pub enum OfferKind {
     Method,
     Fn,
     Const,
+    Struct,
+    Enum,
+    /// An enum's variant named bare (R02.7.1).
+    Variant,
 }
 
 /// What hover shows of a name (editor/features/hover.md §1).
@@ -606,34 +610,61 @@ fn item_path(id: &ItemId) -> ItemPath {
     ItemPath::new(&id.module, &id.name, None)
 }
 
-/// The fns and consts module `program`'s view names, as `Index::module` holds them.
+/// The names a bare name may name in module `program`'s view, as `Index::module` holds them.
 fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<Offer> {
-    use cpl_items::views::Names;
+    use cpl_items::views::{bare_variants, Names};
     let Some(m) = program else {
         return Vec::new();
     };
-    let mut offers: Vec<_> = (d.names(m).into_iter())
-        .filter_map(|(sym, named)| {
-            let (to, kind) = if let decls::Named::Fn(fn_) = named {
-                let targs = Vec::new();
-                (Resolution::Fn { fn_, targs }, OfferKind::Fn)
-            } else if let decls::Named::Const(c) = named {
-                (Resolution::Const(c), OfferKind::Const)
-            } else {
-                return None;
-            };
-            let name = d.text(sym).to_string();
-            let ident = name.starts_with(|c: char| c.is_alphabetic() || c == '_');
-            let own = matches!(keys.of(&to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM);
-            let shown = keys.shown(&to);
-            ident.then_some(Offer {
-                name,
-                kind,
-                shown,
-                own,
-            })
+    let in_program = |item: &ItemId| &*item_path(item).module == PROGRAM;
+    let item = |to: Resolution, kind| {
+        let own = matches!(keys.of(&to), Some(DeclKey::Item(p)) if &*p.module == PROGRAM);
+        Some((kind, keys.shown(&to), own))
+    };
+    let named = (d.names(m).into_iter()).filter_map(|(sym, named)| {
+        let (kind, shown, own) = match named {
+            decls::Named::Fn(fn_) => item(
+                Resolution::Fn {
+                    fn_,
+                    targs: Vec::new(),
+                },
+                OfferKind::Fn,
+            )?,
+            decls::Named::Const(c) => item(Resolution::Const(c), OfferKind::Const)?,
+            decls::Named::Struct(s) => {
+                let st = d.s(s);
+                let kind = match st.variants.is_empty() {
+                    true => OfferKind::Struct,
+                    false => OfferKind::Enum,
+                };
+                (kind, keys.shows.struct_(s), in_program(&st.item))
+            }
+            decls::Named::Trait(_)
+            | decls::Named::Alias(_)
+            | decls::Named::Refused(_)
+            | decls::Named::Context(_)
+            | decls::Named::Module(_) => return None,
+        };
+        let name = d.text(sym).to_string();
+        Some(Offer {
+            name,
+            kind,
+            shown,
+            own,
         })
-        .collect();
+    });
+    let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| Offer {
+        name: d.text(v).to_string(),
+        kind: OfferKind::Variant,
+        shown: keys.shows.variant(e, i),
+        own: in_program(&d.s(e).item),
+    });
+    // A variant's payload struct is in the view as `Shape.Circle`: no bare name names it.
+    let ident = |o: &Offer| {
+        let word = |c: char| c.is_alphanumeric() || c == '_';
+        o.name.starts_with(|c: char| c.is_alphabetic() || c == '_') && o.name.chars().all(word)
+    };
+    let mut offers: Vec<_> = named.chain(variants).filter(ident).collect();
     offers.sort_by(|a, b| a.name.cmp(&b.name));
     offers
 }

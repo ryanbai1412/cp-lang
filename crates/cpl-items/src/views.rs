@@ -8,6 +8,9 @@ use crate::decls::{
     StructDecl, Sugar, TraitDecl,
 };
 use crate::sym::Sym;
+pub use bare::{bare_variant, bare_variants};
+
+mod bare;
 use cpl_base::msg::Msg;
 use cpl_syntax::grammar::{Decorator, RoleMember};
 use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
@@ -146,6 +149,8 @@ pub trait Shapes: Texts {
     fn member(&self, m: Sym) -> Option<StructId>;
     /// Which of enum `e`'s variants is named `name`.
     fn variant(&self, e: StructId, name: Sym) -> Option<usize>;
+    /// Enum `e`'s variant names, in order; none for a struct.
+    fn variants(&self, e: StructId) -> Vec<Sym>;
     /// `Tagged<Str>` written in a body: its arguments, the defaults filling those left off.
     fn with_defaults_of(&self, s: StructId, given: &[Ty]) -> Vec<Ty> {
         let mut given = given.to_vec();
@@ -662,6 +667,9 @@ impl Shapes for Decls {
     }
     fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
         (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
+    }
+    fn variants(&self, e: StructId) -> Vec<Sym> {
+        self.structs[e].variants.iter().map(|(v, _)| *v).collect()
     }
 }
 

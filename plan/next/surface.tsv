@@ -725,7 +725,10 @@ crates/cpl-items/src/views.rs	trait Signatures
 crates/cpl-items/src/views.rs	trait Texts
 crates/cpl-items/src/views.rs	trait TopLevel
 crates/cpl-items/src/views.rs	trait TypeTables
+crates/cpl-items/src/views.rs	use bare::{bare_variant, bare_variants}
 crates/cpl-items/src/views.rs	use methods::Methods
+crates/cpl-items/src/views/bare.rs	fn bare_variant
+crates/cpl-items/src/views/bare.rs	fn bare_variants
 crates/cpl-items/src/views/methods.rs	trait Methods
 crates/cpl-link/src/canon.rs	fn canonicalize
 crates/cpl-link/src/events.rs	fn add_events

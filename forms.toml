@@ -75,7 +75,7 @@ cases = "traits/Show/Desc--show.cp"
 [[form]]
 id = "syntax:Item"
 spec = "R01.9.1"
-check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/counted.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/place.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/targs.rs crates/cpl-check/src/top.rs crates/cpl-check/src/types.rs crates/cpl-check/src/variants.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/fn_ty.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/indexed.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/items.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/modules.rs crates/cpl-items/src/names.rs crates/cpl-items/src/paths.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs crates/cpl-items/src/views.rs"
+check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/counted.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/place.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/targs.rs crates/cpl-check/src/top.rs crates/cpl-check/src/types.rs crates/cpl-check/src/variants.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/fn_ty.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/indexed.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/items.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/modules.rs crates/cpl-items/src/names.rs crates/cpl-items/src/paths.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs crates/cpl-items/src/views.rs crates/cpl-items/src/views/bare.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]
@@ -759,7 +759,7 @@ cases = "matrix/index/enum--print.cp"
 [[form]]
 id = "syntax:Variant"
 spec = "R02.7.1"
-check = "crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/names.rs"
+check = "crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/names.rs crates/cpl-items/src/views/bare.rs"
 cases = "matrix/index/enum--print.cp"
 
 [[form]]
@@ -825,7 +825,7 @@ cases = "core-11/use-unknown-module.cp"
 [[form]]
 id = "syntax:UseNames"
 spec = "R11.2.1"
-check = "crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/name.rs crates/cpl-check/src/variants.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/name.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/views/bare.rs"
 cases = "traits/Show/Ratio--show.cp"
 
 [[form]]

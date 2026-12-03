@@ -82,8 +82,10 @@ or parenthesis (`g(|)`, `[a, |]`), the syntax says so and the same names are off
 nothing typed every name fits, so a name declared in this file ranks before a library's;
 members still rank by kind. A `let` binder is seen after its statement, so `let x = x|`
 offers an outer `x`, not itself. Open, each closed before completion leaves draft:
-- Types, structs, enum variants and domains in a name being typed: they need resolution
-  variants of their own (resolution.md §6).
+- Domains in a name being typed: a top-level domain is the checker's (`b_doms`), not the
+  module view's, so the index needs it from there. Structs and enums offer from the module
+  view; a variant named bare offers by the one rule the checker resolves it with
+  (`views::bare_variant`, R02.7.1). Types in type position wait for `Resolution::Type`.
 - The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
