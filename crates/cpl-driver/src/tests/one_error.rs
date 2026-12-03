@@ -364,3 +364,24 @@ fn a_result_arrow_missing_its_dash_is_the_one_error() {
     let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
     assert_eq!(ds.len(), 1, "{ds:?}");
 }
+
+/// An unknown name in an alias's type is said in the alias, once, not at each use of it.
+#[test]
+fn an_unknown_name_in_an_alias_is_said_in_the_alias_once() {
+    let src = "type Ranked = (kd: Kindx, top: List<Int>)\nfn f(r: Ranked) -> Int = 0\n\
+               fn g(r: Ranked, s: Ranked) -> Int = 0\nprint(f((kd: 1, top: [])))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert!(ds[0].contains("program:1:20: E0204"), "{ds:?}");
+}
+
+/// A top-level `let` whose written type the parser could not read binds its global to the
+/// error type: the parser's error is the one said, not an internal one.
+#[test]
+fn a_top_let_with_a_half_written_type_is_said_once() {
+    let ds: Vec<String> = (diags("var order: List<\nprint(1)\n").iter())
+        .map(|d| d.to_string())
+        .collect();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert!(ds[0].contains("E0103"), "{ds:?}");
+}

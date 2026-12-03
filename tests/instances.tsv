@@ -142,6 +142,7 @@ core-01/snake-case-value.cp	27	1	27
 core-01/space-indent-block.cp	27	1	27
 core-01/spec-block-dist-fn.cp	28	1	28
 core-01/static-argument-value-arithmetic.cp	28	1	28
+core-01/static-expression-type-argument.cp	38	2	38
 core-01/stepped-range-is-a-value.cp	46	4	46
 core-01/stepped-range-value-walks.cp	53	4	53
 core-01/str-literal-lengths.cp	42	3	42
@@ -165,6 +166,7 @@ core-01/while-test-checks-each-round.cp	43	2	43
 core-01/while-true-break-in-the-middle.cp	34	2	34
 core-02/a-type-static-call-picks-its-overload-by-labelled-argument.cp	40	4	40
 core-02/a-while-let-name-moved-each-round-is-bound-each-round.cp	58	4	58
+core-02/alias-constructs.cp	42	2	42
 core-02/alias-in-a-fn-body.cp	43	2	43
 core-02/alias-right-side-names-the-outer-type.cp	42	2	42
 core-02/and-then-skips-none.cp	37	3	37

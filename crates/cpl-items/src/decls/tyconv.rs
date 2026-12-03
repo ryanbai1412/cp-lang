@@ -167,7 +167,8 @@ pub(super) fn alias(
         names: &|n: Sym| decl.names.get(&n).copied(),
         env,
         syms: cx.syms,
-        item: None,
+        // What is wrong in the alias's own type is said there, not at each use of it.
+        item: Some(decl.at.item.clone()),
         generics: &decl.generics,
         outer: cx.outer,
         args: Some(&a),

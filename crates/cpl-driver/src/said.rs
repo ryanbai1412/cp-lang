@@ -126,8 +126,13 @@ pub(crate) fn staged(
     let unread = |m: &&diag::Msg| {
         (m.at.as_ref()).is_some_and(|a| rejected.iter().any(|p| overlaps_in(p, a)))
     };
-    (es.iter())
-        .filter(|m| stage == Stage::Syntax || !unread(m))
-        .map(|e| Diag::new(stage, e, loaded))
-        .collect()
+    let mut out: Vec<Diag> = Vec::new();
+    for e in es.iter().filter(|m| stage == Stage::Syntax || !unread(m)) {
+        // One cause read from several places (an alias at each use) is said once.
+        let d = Diag::new(stage, e, loaded);
+        if !out.contains(&d) {
+            out.push(d);
+        }
+    }
+    out
 }
