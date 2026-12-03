@@ -17,7 +17,6 @@
 //!
 //! Customizing a graph is a lambda over `g.out(u)`; nothing is rebuilt.
 //! Unreachable is `None`. Whole-graph algorithms need `V: Domain`.
-use std.range.{Len}
 use std.algebra.{FromOp, Monoid, Semiring}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
@@ -26,6 +25,7 @@ use std.heap.{Heap, MinHeap}
 use std.math.{abs, gcd, popcount, ctz}
 use std.opt.{is_none_or}
 use std.rand.{Random, shuffle}
+use std.range.{Len}
 use std.seq.{collect, reverse, count, Seq, IndexGet, Indexed, Slice, all, any, first, sorted}
 
 /// \(O(\deg u)\) per walk of `out(u)`.
@@ -192,15 +192,33 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// traps: never
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; Graph.directed(es).out(0).collect() == [(to: 2, e: 0), (to: 1, e: 1)]`
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 2), (u: 0, v: 1)]; Graph.directed(es, keep: a => (to: a.to)).out(0).collect() == [(to: 2), (to: 1)]`
-    @lint(manual_adjacency_list, holes: "R, n, m", from: "var adj: List<List<Int>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)", to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.directed(es, keep: arc => arc.to)")
-    @lint(manual_adjacency_list, holes: "R, d, m", from: "var adj: [d]List<Int> = []\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)", to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.directed(es, keep: arc => arc.to)")
-    @lint(manual_adjacency_list, holes: "R, W, n, m", from: "var adj: List<List<(Int, Int)>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y, c): (R, R, W) = read()\n    adj[x].push((y, c))", to: "domain V = R\nlet es: [0..m](u: V, v: V, w: W) = read()\nlet adj = Graph.directed(es, keep: arc => (arc.to, arc.w))")
-    @lint(manual_adjacency_list, holes: "R, W, d, m", from: "var adj: [d]List<(Int, Int)> = []\nfor _ in 0..m:\n    let (x, y, c): (R, R, W) = read()\n    adj[x].push((y, c))", to: "domain V = R\nlet es: [0..m](u: V, v: V, w: W) = read()\nlet adj = Graph.directed(es, keep: arc => (arc.to, arc.w))")
+    @lint(
+        manual_adjacency_list,
+        holes: "R, n, m",
+        from: "var adj: List<List<Int>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.directed(es, keep: arc => arc.to)",
+    )
+    @lint(
+        manual_adjacency_list,
+        holes: "R, d, m",
+        from: "var adj: [d]List<Int> = []\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.directed(es, keep: arc => arc.to)",
+    )
+    @lint(
+        manual_adjacency_list,
+        holes: "R, W, n, m",
+        from: "var adj: List<List<(Int, Int)>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y, c): (R, R, W) = read()\n    adj[x].push((y, c))",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V, w: W) = read()\nlet adj = Graph.directed(es, keep: arc => (arc.to, arc.w))",
+    )
+    @lint(
+        manual_adjacency_list,
+        holes: "R, W, d, m",
+        from: "var adj: [d]List<(Int, Int)> = []\nfor _ in 0..m:\n    let (x, y, c): (R, R, W) = read()\n    adj[x].push((y, c))",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V, w: W) = read()\nlet adj = Graph.directed(es, keep: arc => (arc.to, arc.w))",
+    )
     pub fn directed<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(
         edges: S,
-        keep: EdgeArc<V,
-        E,
-        R> -> B = a => a,
+        keep: EdgeArc<V, E, R> -> B = a => a,
     ) -> Graph<V, B>:
         var start: [V.cuts]Len = 0
         for e in edges.keys: start[V.cuts(edges[e].u.ord)] += 1
@@ -228,15 +246,33 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// traps: never
     /// example: `domain V = 0..3; domain E = 0..2; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 1, v: 2)]; Graph.undirected(es).out(1).collect() == [(to: 0, e: 0), (to: 2, e: 1)]`
     /// example: `domain V = 0..1; domain E = 0..1; let es: [E](u: V, v: V) = [(u: 0, v: 0)]; Graph.undirected(es).deg(0) == 2`
-    @lint(manual_adjacency_list, holes: "R, n, m", from: "var adj: List<List<Int>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)\n    adj[y].push(x)", to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.undirected(es, keep: arc => arc.to)")
-    @lint(manual_adjacency_list, holes: "R, d, m", from: "var adj: [d]List<Int> = []\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)\n    adj[y].push(x)", to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.undirected(es, keep: arc => arc.to)")
-    @lint(symmetric_write, from: "g[u].push(v)\ng[v].push(u)", to: "Graph.undirected(es)", holes: "g, u, v")
-    @lint(symmetric_write, from: "g[u].push((v, w))\ng[v].push((u, w))", to: "Graph.undirected(es)", holes: "g, u, v, w")
+    @lint(
+        manual_adjacency_list,
+        holes: "R, n, m",
+        from: "var adj: List<List<Int>> = [[] for _ in 0..=n]\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)\n    adj[y].push(x)",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.undirected(es, keep: arc => arc.to)",
+    )
+    @lint(
+        manual_adjacency_list,
+        holes: "R, d, m",
+        from: "var adj: [d]List<Int> = []\nfor _ in 0..m:\n    let (x, y): (R, R) = read()\n    adj[x].push(y)\n    adj[y].push(x)",
+        to: "domain V = R\nlet es: [0..m](u: V, v: V) = read()\nlet adj = Graph.undirected(es, keep: arc => arc.to)",
+    )
+    @lint(
+        symmetric_write,
+        from: "g[u].push(v)\ng[v].push(u)",
+        to: "Graph.undirected(es)",
+        holes: "g, u, v",
+    )
+    @lint(
+        symmetric_write,
+        from: "g[u].push((v, w))\ng[v].push((u, w))",
+        to: "Graph.undirected(es)",
+        holes: "g, u, v, w",
+    )
     pub fn undirected<S: Indexed<E, R>, E, R: (u: V, v: V, ..), B: Target<V>>(
         edges: S,
-        keep: EdgeArc<V,
-        E,
-        R> -> B = a => a,
+        keep: EdgeArc<V, E, R> -> B = a => a,
     ) -> Graph<V, B>:
         var start: [V.cuts]Len = 0
         for e in edges.keys:
@@ -344,7 +380,11 @@ pub struct Graph<V: Domain, A: Target<V> = V>:
     /// traps: never
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; Graph.directed(es).only(keep: v => v != 1).deg(0) == 1`
     /// example: `domain V = 0..4; domain E = 0..4; let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2), (u: 1, v: 3), (u: 2, v: 3)]; let h = Graph.directed(es).only(from: v => v != 1); h.deg(0) == 2 and h.deg(1) == 0`
-    pub fn only(self, keep: V -> Bool = v => true, from: V -> Bool = v => true) -> lends(self, keep, from) Only<V, Self> =
+    pub fn only(
+        self,
+        keep: V -> Bool = v => true,
+        from: V -> Bool = v => true,
+    ) -> lends(self, keep, from) Only<V, Self> =
         Only(self, keep, from)
 
     /// The same graph with each arc's `.w` read as `f(a)`; `.to` and `.e` pass through, so it
@@ -943,7 +983,14 @@ pub fn two_color<V>(g: Next<V>) -> ?[V]Bool:
 @test
 fn complement_searches_match_the_explicit_complement():
     domain V = 0..6
-    let missing: [V]List<V> = [[2, 3, 4], [2, 3, 4, 5], [0, 1, 3, 4, 5], [0, 1, 2], [0, 1, 2], [1, 2]]
+    let missing: [V]List<V> = [
+        [2, 3, 4],
+        [2, 3, 4, 5],
+        [0, 1, 3, 4, 5],
+        [0, 1, 2],
+        [0, 1, 2],
+        [1, 2],
+    ]
     let explicit = [V] u => [v for v in V if v != u and not missing[u].contains(v)]
     let (domain C, comp) = components(complement(missing.clone()))
     let (domain D, want) = components(explicit)
@@ -977,9 +1024,7 @@ fn csr_keeps_edge_ids_and_order():
 @test
 fn bfs_over_a_stored_graph_and_over_a_lambda():
     domain V = 0..10
-    let next = [V] v => [
-        V.nth(x) for x in [v.ord + 1, v.ord * 2, v.ord - 3] if 0 <= x < 10
-    ]
+    let next = [V] v => [V.nth(x) for x in [v.ord + 1, v.ord * 2, v.ord - 3] if 0 <= x < 10]
     let es = [(u: v, v: w) for v in V, w in next[v]]
     let stored = bfs(Graph.directed(es), from: [V(1)])
     let lambda = bfs<V>(v => next[v], from: [V(1)])
@@ -1108,13 +1153,10 @@ fn bridges_and_cut_vertices_match_removing_them():
             var splits = false
             for a in V:
                 for b in V:
-                    if a != v and b != v and linked(edges, a, b, None, None) and not linked(
-                        edges,
-                        a,
-                        b,
-                        None,
-                        Some(v),
-                    ):
+                    if a != v and
+                            b != v and
+                            linked(edges, a, b, None, None) and
+                            not linked(edges, a, b, None, Some(v)):
                         splits = true
             assert cut[v] == splits
 
@@ -1159,9 +1201,7 @@ fn two_color_finds_a_colouring_or_an_odd_cycle():
 fn vertexless_closure_graphs_with_type_args():
     domain V = 0..6
     // arcs u -> u + 1 and u -> u + 2, given only as a closure
-    let order = peel<V>(
-        u => [v for v in V if v.ord == u.ord + 1 or v.ord == u.ord + 2]
-    )
+    let order = peel<V>(u => [v for v in V if v.ord == u.ord + 1 or v.ord == u.ord + 2])
     assert order == [V(0), V(1), V(2), V(3), V(4), V(5)]
     assert peel<V>(u => [V.nth((u.ord + 1) % 6)]) == []
 
@@ -1297,8 +1337,18 @@ impl<V, W: Add, A> IndexGet<V, ?W> for Paths<V, W, A>:
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; bfs(g, from: [V(0)], enter: (v, d) => v != 1).path(3) == Some([0, 2, 3])`
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; let p = bfs(g, from: [V(0)], until: v => v == V(1)); p[1] == Some(1) and p[2] == None`
 /// example: `domain V = 0..5; let g: [V]List<V> = [[1], [2], [3], [4], []]; let p = bfs(g, from: [V(0)], until: v => v >= V(2)); p[2] == Some(2) and p[3] == None`
-@lint(queue_head_index, from: "while head < q.len:\n    let u = q[head]\n    head += 1\n    rest", to: "bfs(next, from: [s])", holes: "q, head, rest")
-@lint(queue_head_index, from: "while head < q.len:\n    let u = q[head]\n    let v = r[head]\n    head += 1\n    rest", to: "bfs(next, from: [s])", holes: "q, r, head, rest")
+@lint(
+    queue_head_index,
+    from: "while head < q.len:\n    let u = q[head]\n    head += 1\n    rest",
+    to: "bfs(next, from: [s])",
+    holes: "q, head, rest",
+)
+@lint(
+    queue_head_index,
+    from: "while head < q.len:\n    let u = q[head]\n    let v = r[head]\n    head += 1\n    rest",
+    to: "bfs(next, from: [s])",
+    holes: "q, r, head, rest",
+)
 pub fn bfs<V, G: Next<V>>(
     g: G,
     from: Seq<V>,
@@ -1393,14 +1443,54 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; let p = dijkstra(Graph.directed(es), from: [(V(0), 0)]); p[1] == Some(3) and p.path(1) == Some([0, 2, 1])`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4)]; dijkstra(Graph.directed(es), from: [(V(0), 10)])[1] == Some(14)`
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 2)]; dijkstra(Graph.directed(es), from: [(V(0), 0)], step: max)[1] == Some(2)`
-@lint(stale_entry_skip, from: "while let (d, u) = pq.pop():\n    if d > dist[u]:\n        continue\n    rest", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist, rest")
-@lint(stale_entry_skip, from: "while let (d, u) = pq.pop():\n    if d > dist[u]!:\n        continue\n    rest", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist, rest")
-@lint(stale_entry_skip, from: "while let (d, u) = pq.pop():\n    if d != dist[u]:\n        continue\n    rest", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist, rest")
-@lint(stale_entry_skip, from: "while let (d, u) = pq.pop():\n    if d != dist[u]!:\n        continue\n    rest", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist, rest")
-@lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-@lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-@lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
-@lint(stale_entry_skip, from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue", to: "dijkstra(Graph.directed(es), from: [(s, 0)])", holes: "pq, dist")
+@lint(
+    stale_entry_skip,
+    from: "while let (d, u) = pq.pop():\n    if d > dist[u]:\n        continue\n    rest",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist, rest",
+)
+@lint(
+    stale_entry_skip,
+    from: "while let (d, u) = pq.pop():\n    if d > dist[u]!:\n        continue\n    rest",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist, rest",
+)
+@lint(
+    stale_entry_skip,
+    from: "while let (d, u) = pq.pop():\n    if d != dist[u]:\n        continue\n    rest",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist, rest",
+)
+@lint(
+    stale_entry_skip,
+    from: "while let (d, u) = pq.pop():\n    if d != dist[u]!:\n        continue\n    rest",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist, rest",
+)
+@lint(
+    stale_entry_skip,
+    from: "let (d, u) = pq.pop()!\nif d > dist[u]:\n    continue",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist",
+)
+@lint(
+    stale_entry_skip,
+    from: "let (d, u) = pq.pop()!\nif d > dist[u]!:\n    continue",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist",
+)
+@lint(
+    stale_entry_skip,
+    from: "let (d, u) = pq.pop()!\nif d != dist[u]:\n    continue",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist",
+)
+@lint(
+    stale_entry_skip,
+    from: "let (d, u) = pq.pop()!\nif d != dist[u]!:\n    continue",
+    to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
+    holes: "pq, dist",
+)
 pub fn dijkstra<V, W: Ord + Clone, G: WeightedNext<V, W>, M: FromOp<W>>(
     g: G,
     from: Seq<(V, W)>,
@@ -1554,7 +1644,10 @@ pub fn bellman_ford<V, W: Add + Ord + Clone, G: WeightedNext<V, W>>(
 /// traps: never
 /// example: `domain V = 0..3; var d: [V, V]?Int = None; d[0, 1] = Some(4); d[1, 2] = Some(1); d[0, 2] = Some(7); floyd_warshall(mut d) and d[0, 2] == Some(5) and d[2, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(1); d[1, 0] = Some(-3); not floyd_warshall(mut d)`
-pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> Bool:
+pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(
+    mut d: [V, V]?W,
+    over: Semiring<A, M> = Semiring(min, +),
+) -> Bool:
     let add = Monoid<W>.of(over.add)
     let mul = Monoid<W>.of(over.mul)
     let one = mul.id
@@ -1593,7 +1686,10 @@ pub fn floyd_warshall<V, W: Eq + Clone, A: FromOp<W>, M: FromOp<W>>(mut d: [V, V
 /// empty: `domain V = 0..0; let d: [V, V]?Int = None; d.closure() == Some(d)`
 /// traps: never
 /// example: `domain V = 0..2; var d: [V, V]?Int = None; d[0, 1] = Some(2); let c = d.closure()!; c[0, 1] == Some(2) and c[0, 0] == Some(0) and c[1, 0] == None`
-pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(self: [V, V]?W, over: Semiring<A, M> = Semiring(min, +)) -> ?[V, V]?W:
+pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(
+    self: [V, V]?W,
+    over: Semiring<A, M> = Semiring(min, +),
+) -> ?[V, V]?W:
     var d = self.clone()
     if floyd_warshall(mut d, over:): Some(d) else: None
 
@@ -1610,7 +1706,12 @@ pub fn closure<V, W: Clone + Eq, A: FromOp<W>, M: FromOp<W>>(self: [V, V]?W, ove
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1], [2], [3], [1]]; find_cycle(g) == Some([1, 2, 3])`
 /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; find_cycle(g) == None`
-@lint(cycle_by_colors, from: "var color: List<Int> = [0 for _ in 0..=n]\nvar cyc = false\nfn dfs(u: Int):\n    color[u] = 1\n    for v in g[u]:\n        if color[v] == 1:\n            cyc = true\n        elif color[v] == 0:\n            dfs(v)\n    color[u] = 2\nfor u in 1..=n:\n    if color[u] == 0:\n        dfs(u)", to: "let cyc = find_cycle(g) != None", holes: "n")
+@lint(
+    cycle_by_colors,
+    from: "var color: List<Int> = [0 for _ in 0..=n]\nvar cyc = false\nfn dfs(u: Int):\n    color[u] = 1\n    for v in g[u]:\n        if color[v] == 1:\n            cyc = true\n        elif color[v] == 0:\n            dfs(v)\n    color[u] = 2\nfor u in 1..=n:\n    if color[u] == 0:\n        dfs(u)",
+    to: "let cyc = find_cycle(g) != None",
+    holes: "n",
+)
 pub fn find_cycle<V>(g: Next<V>) -> ?List<V>:
     let out = [V] v => [a.to for a in g.out(v)]
     var state: [V]Int = 0  // 0 unseen, 1 on the dfs path, 2 finished
@@ -1928,7 +2029,8 @@ fn fixed_cost_paths_match_dijkstra_on_the_same_moves():
             step: (
                 j,
                 s,
-            ) => if s.ord + moves[j] >= 0 and s.ord + moves[j] < 20: Some(S.nth(s.ord + moves[j])) else: None,
+            ) => if s.ord + moves[j] >= 0 and s.ord + moves[j] < 20: Some(S.nth(s.ord + moves[j]))
+                else: None,
         )
         for s in S: assert got[s] == want[s]
 
@@ -1956,8 +2058,16 @@ fn until_stops_at_the_target_with_its_exact_distance():
             dijkstra(h, from: [(s, 0)]),
         )
         for t in V:
-            assert closer_settled([V] v => fb[v], [V] v => bfs(plain, from: [s], until: x => x == t)[v], t)
-            assert closer_settled([V] v => f01[v], [V] v => bfs01(g, from: [s], until: x => x == t)[v], t)
+            assert closer_settled(
+                [V] v => fb[v],
+                [V] v => bfs(plain, from: [s], until: x => x == t)[v],
+                t,
+            )
+            assert closer_settled(
+                [V] v => f01[v],
+                [V] v => bfs01(g, from: [s], until: x => x == t)[v],
+                t,
+            )
             assert closer_settled(
                 [V] v => fd[v],
                 [V] v => dijkstra(h, from: [(s, 0)], until: x => x == t)[v],
@@ -2019,9 +2129,8 @@ fn bridges_are_the_edges_whose_removal_disconnects():
         let edges = [E] e => (u: V.nth(rand(0, 5)), v: V.nth(rand(0, 5)))
         let bridge = bridges(Graph.undirected(edges))
         for e in E:
-            let rest = [V] v => [x.v for f in E if f != e, x in [edges[f]] if x.u == v] + [
-                x.u for f in E if f != e, x in [edges[f]] if x.v == v
-            ]
+            let rest = [V] v => [x.v for f in E if f != e, x in [edges[f]] if x.u == v] +
+                [x.u for f in E if f != e, x in [edges[f]] if x.v == v]
             let far = bfs<V>(v => rest[v], from: [edges[e].u])
             assert bridge[e] == (not far.reached(edges[e].v))
 
@@ -2061,7 +2170,13 @@ fn has_walk<V: Eq>(edges: List<(V, V)>, directed: Bool) -> Bool:
             if extend(edges, directed, mut used, s, 0): return true
     false
 
-fn extend<V: Eq>(edges: List<(V, V)>, directed: Bool, mut used: List<Bool>, at: V, done: Int) -> Bool:
+fn extend<V: Eq>(
+    edges: List<(V, V)>,
+    directed: Bool,
+    mut used: List<Bool>,
+    at: V,
+    done: Int,
+) -> Bool:
     if done == edges.len: return true
     for i in 0..edges.len:
         if used[i]: continue
@@ -2334,7 +2449,12 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero + Clone>(g: WeightedNext<V, W>) -> ?
 /// traps: on a negative weight
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 1)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [1, 3, 5]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 7)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [7]`
-pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(g: WeightedNext<V, W>, from: Seq<V>, to: V, k: Int) -> List<W>:
+pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(
+    g: WeightedNext<V, W>,
+    from: Seq<V>,
+    to: V,
+    k: Int,
+) -> List<W>:
     var ans = List<W>()
     if k <= 0: return ans
     var rev: [V]List<(V, W)> = []
@@ -2537,7 +2657,12 @@ pub fn smallest_topo<V>(g: Next<V>) -> ?List<V>:
 /// traps: never
 /// example: `domain V = 0..4; let g: [V]List<V> = [[1, 2], [3], [3], []]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == Some([0, 1, 1, 2])`
 /// example: `domain V = 0..2; let g: [V]List<V> = [[1], [0]]; dag_fold(g, init: v => 0, step: (x, a) => x + 1, op: max) == None`
-pub fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(g: G, init: V -> T, step: (T, G.Arc) -> T, op: M) -> ?[V]T:
+pub fn dag_fold<V, T, M: FromOp<T>, G: Next<V>>(
+    g: G,
+    init: V -> T,
+    step: (T, G.Arc) -> T,
+    op: M,
+) -> ?[V]T:
     let ord = topo(g) ?? return None
     let k = Monoid<T>.of(op)
     var val = [V] v => init(v)
@@ -3366,7 +3491,10 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: W, ..)>(
+    edges: [E]R,
+    root: V,
+) -> ?(
     total: W,
     parent: [V]?E,
 ):
@@ -3546,7 +3674,8 @@ fn min_mean_cycle_matches_every_closed_walk():
                     for u in V:
                         if let du = cur[u]:
                             for a in g.out(u):
-                                if nxt[a.to] == None or du + a.w < nxt[a.to]!: nxt[a.to] = Some(du + a.w)
+                                if nxt[a.to] == None or
+                                        du + a.w < nxt[a.to]!: nxt[a.to] = Some(du + a.w)
                     cur = nxt
                 if let c = cur[s]:
                     if best.is_none_or(b => c * b.len < b.sum * len): best = (sum: c, len:)

@@ -203,12 +203,38 @@ impl Dir for Dir8:
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).step(Dir4.up) == Some((R(0), C(1)))`
 /// example: `domain R = 0..3; domain C = 0..3; (R(0), C(1)).step(Dir4.up) == None`
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).step(Dir8.all()[3]) == Some((R(2), C(2)))`
-@lint(dx_dy_arrays, from: "let dx = [1, -1, 0, 0]\nlet dy = [0, 0, 1, -1]", to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)")
-@lint(dx_dy_arrays, from: "let dx = [-1, 1, 0, 0]\nlet dy = [0, 0, -1, 1]", to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)")
-@lint(dx_dy_arrays, from: "let dx = [-1, 0, 1, 0]\nlet dy = [0, 1, 0, -1]", to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)")
-@lint(dx_dy_arrays, from: "let dx = [0, 1, 0, -1]\nlet dy = [1, 0, -1, 0]", to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)")
-@lint(grid_neighbour_step, from: "if r > 0:\n    g[r, c] += g[r - 1, c]", to: "if let (pr, pc) = (r, c).step(Dir4.up):\n    g[r, c] += g[pr, pc]", holes: "r, c, g")
-@lint(grid_neighbour_step, from: "if c > 0:\n    g[r, c] += g[r, c - 1]", to: "if let (pr, pc) = (r, c).step(Dir4.left):\n    g[r, c] += g[pr, pc]", holes: "r, c, g")
+@lint(
+    dx_dy_arrays,
+    from: "let dx = [1, -1, 0, 0]\nlet dy = [0, 0, 1, -1]",
+    to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)",
+)
+@lint(
+    dx_dy_arrays,
+    from: "let dx = [-1, 1, 0, 0]\nlet dy = [0, 0, -1, 1]",
+    to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)",
+)
+@lint(
+    dx_dy_arrays,
+    from: "let dx = [-1, 0, 1, 0]\nlet dy = [0, 1, 0, -1]",
+    to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)",
+)
+@lint(
+    dx_dy_arrays,
+    from: "let dx = [0, 1, 0, -1]\nlet dy = [1, 0, -1, 0]",
+    to: "for dir in Dir4.all():\n    let next = (r, c).step(dir)",
+)
+@lint(
+    grid_neighbour_step,
+    from: "if r > 0:\n    g[r, c] += g[r - 1, c]",
+    to: "if let (pr, pc) = (r, c).step(Dir4.up):\n    g[r, c] += g[pr, pc]",
+    holes: "r, c, g",
+)
+@lint(
+    grid_neighbour_step,
+    from: "if c > 0:\n    g[r, c] += g[r, c - 1]",
+    to: "if let (pr, pc) = (r, c).step(Dir4.left):\n    g[r, c] += g[pr, pc]",
+    holes: "r, c, g",
+)
 pub fn step<R: Ordered, C: Ordered, D: Dir>(self: (R, C), d: D) -> ?(R, C):
     let (dr, dc) = d.delta
     let r = R.at(self.0 + dr)
@@ -240,8 +266,18 @@ pub fn ray<R: Ordered, C: Ordered, D: Dir>(self: (R, C), d: D) -> yields (R, C):
 /// traps: never
 /// example: `domain R = 0..3; domain C = 0..3; (R(1), C(1)).adj4.collect() == [(R(0), C(1)), (R(1), C(2)), (R(2), C(1)), (R(1), C(0))]`
 /// example: `domain R = 0..3; domain C = 0..3; (R(0), C(0)).adj4.collect() == [(R(0), C(1)), (R(1), C(0))]`
-@lint(grid_bounds_check, from: "if nx >= 0 and nx < h and ny >= 0 and ny < w:\n    body", to: "for (nx, ny) in (x, y).adj4:\n    body", holes: "nx, ny, h, w, body")
-@lint(grid_bounds_check, from: "if 0 <= nx and nx < h and 0 <= ny and ny < w:\n    body", to: "for (nx, ny) in (x, y).adj4:\n    body", holes: "nx, ny, h, w, body")
+@lint(
+    grid_bounds_check,
+    from: "if nx >= 0 and nx < h and ny >= 0 and ny < w:\n    body",
+    to: "for (nx, ny) in (x, y).adj4:\n    body",
+    holes: "nx, ny, h, w, body",
+)
+@lint(
+    grid_bounds_check,
+    from: "if 0 <= nx and nx < h and 0 <= ny and ny < w:\n    body",
+    to: "for (nx, ny) in (x, y).adj4:\n    body",
+    holes: "nx, ny, h, w, body",
+)
 @get pub fn adj4<R: Ordered, C: Ordered>(self: (R, C)) -> yields (R, C):
     for d in Dir4.all():
         let q = step(self, d)
@@ -273,7 +309,13 @@ pub fn ray<R: Ordered, C: Ordered, D: Dir>(self: (R, C), d: D) -> yields (R, C):
 ///
 /// A grid comes from the built-in `[R, C].filled(x)` (or `let g: [R, C]Int = 0`), not a
 /// list of lists: one block, indexed `g[r, c]`.
-@lint(nested_list_grid, from: "[[c for _ in 0..m] for _ in 0..n]", to: "[n, m].filled(c)", holes: "c, m, n", builtin: "filled")
+@lint(
+    nested_list_grid,
+    from: "[[c for _ in 0..m] for _ in 0..n]",
+    to: "[n, m].filled(c)",
+    holes: "c, m, n",
+    builtin: "filled",
+)
 pub fn transposed<R, C, T>(self: [R, C]T) -> lends [C, R]T = [C, R] (c, r) => self[r, c]
 
 /// \(O(1)\). Every row of `g` as a view keyed by `R`: `g.rows[r]` is `g[r]` (R04b.1.12).

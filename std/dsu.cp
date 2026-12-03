@@ -61,11 +61,36 @@ pub struct Dsu<V>:
     /// ties: `var d = Dsu<0..3>(); d.unite(1, 2); d.unite(0, 1); d.find(2) == 1 and d.find(0) == 1`
     /// traps: never
     /// example: `var d = Dsu<0..4>(); d.unite(2, 3); d.find(3) == 2 and d.find(0) == 0`
-    @lint(hand_rolled_dsu, from: "par[u] = root(par[u])\nreturn par[u]", to: "par.find", holes: "par, u, root")
-    @lint(hand_rolled_dsu, from: "par[u] = root(par[u])\npar[u]", to: "par.find", holes: "par, u, root")
-    @lint(hand_rolled_dsu, from: "fn root(u: V) -> V:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r", to: "par.find", holes: "par")
-    @lint(hand_rolled_dsu, from: "fn root(u: Int) -> Int:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r", to: "par.find", holes: "par")
-    @lint(hand_rolled_dsu, from: "while par[x] != x:\n    par[x] = par[par[x]]\n    x = par[x]", to: "par.find(x)", holes: "par, x")
+    @lint(
+        hand_rolled_dsu,
+        from: "par[u] = root(par[u])\nreturn par[u]",
+        to: "par.find",
+        holes: "par, u, root",
+    )
+    @lint(
+        hand_rolled_dsu,
+        from: "par[u] = root(par[u])\npar[u]",
+        to: "par.find",
+        holes: "par, u, root",
+    )
+    @lint(
+        hand_rolled_dsu,
+        from: "fn root(u: V) -> V:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r",
+        to: "par.find",
+        holes: "par",
+    )
+    @lint(
+        hand_rolled_dsu,
+        from: "fn root(u: Int) -> Int:\n    var r = u\n    while let p = par[r]: r = p\n    var x = u\n    while let p = par[x]:\n        par[x] = r\n        x = p\n    r",
+        to: "par.find",
+        holes: "par",
+    )
+    @lint(
+        hand_rolled_dsu,
+        from: "while par[x] != x:\n    par[x] = par[par[x]]\n    x = par[x]",
+        to: "par.find(x)",
+        holes: "par, x",
+    )
     pub fn find(self, v: V) -> V = V.nth(self.find_ord(v.ord))
 
     /// The present, to return to with [`undo_to`](Dsu.undo_to). The first call switches path
@@ -787,7 +812,10 @@ pub struct PersistentDsu<V>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `use std.persistent.{PArena}; domain V = 0..3; var ar = PArena<DsuNode<V>>(); let d = PersistentDsu<V>.new(mut ar).unite(mut ar, 2, 1); "{d.within(ar)}" == "0 2 2"`
-    pub fn within(self, ar: PArena<DsuNode<V>>) -> lends(self, ar) PersistentDsuWithin<V> = PersistentDsuWithin(ar, self)
+    pub fn within(
+        self,
+        ar: PArena<DsuNode<V>>,
+    ) -> lends(self, ar) PersistentDsuWithin<V> = PersistentDsuWithin(ar, self)
 
     /// The number of positions in `v`'s set, `v` included.
     ///
@@ -845,7 +873,14 @@ fn build<V>(mut ar: PArena<DsuNode<V>>, lo: Int, hi: Int) -> Id<DsuNode<V>>:
     ar.alloc(DsuNode(_l: Some(l), _r: Some(r)))
 
 // A copy of the array under `t` (over `lo..hi`) with leaf `i` replaced by `cell`.
-fn put<V>(mut ar: PArena<DsuNode<V>>, t: Id<DsuNode<V>>, lo: Int, hi: Int, i: Int, cell: DsuNode<V>) -> Id<DsuNode<V>>:
+fn put<V>(
+    mut ar: PArena<DsuNode<V>>,
+    t: Id<DsuNode<V>>,
+    lo: Int,
+    hi: Int,
+    i: Int,
+    cell: DsuNode<V>,
+) -> Id<DsuNode<V>>:
     if hi - lo <= 1: return ar.alloc(cell)
     let mid = (lo + hi) / 2
     let n = ar.get(t)
@@ -1076,7 +1111,8 @@ fn parity_matches_a_brute_colouring_and_rolls_back():
         for v in V:
             let want: ?Bool = if saved_label[u] == saved_label[v]: Some(
                 saved_side[u] != saved_side[v]
-            ) else: None
+            )
+                else: None
             assert d.diff(u, v) == want
 
 @test

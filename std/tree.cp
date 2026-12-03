@@ -124,9 +124,24 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..2; let par: [V]?V = [Some(1), Some(0)]; Rooted.from_parents(par).size(0) == 2` (traps R0301)
     /// traps: when the parents have a cycle; `try_from_parents` is for input that may
     /// example: `domain V = 0..3; let par: [V]?V = [None, Some(0), Some(1)]; let t = Rooted.from_parents(par); t.depth(2) == 2 and t.parent(1) == Some(0)`
-    @lint(depth_by_hand, from: "var d: List<Int> = [0, 0]\nfor v in 2..=n:\n    d.push(d[par[v - 2]] + 1)", to: "Rooted.from_parents(par).depth(v)", holes: "n")
-    @lint(depth_by_hand, from: "var d: List<Int> = [0, 0]\nfor v in 2..=n:\n    s\n    d.push(d[par[v - 2]] + 1)", to: "Rooted.from_parents(par).depth(v)", holes: "n, s")
-    @lint(depth_by_hand, from: "var d: T = 0\nfor k in r:\n    s\n    d[x] = d[k] + 1\n    t", to: "Rooted.from_parents(parents).depth(x)", holes: "T, r, s, x, t")
+    @lint(
+        depth_by_hand,
+        from: "var d: List<Int> = [0, 0]\nfor v in 2..=n:\n    d.push(d[par[v - 2]] + 1)",
+        to: "Rooted.from_parents(par).depth(v)",
+        holes: "n",
+    )
+    @lint(
+        depth_by_hand,
+        from: "var d: List<Int> = [0, 0]\nfor v in 2..=n:\n    s\n    d.push(d[par[v - 2]] + 1)",
+        to: "Rooted.from_parents(par).depth(v)",
+        holes: "n, s",
+    )
+    @lint(
+        depth_by_hand,
+        from: "var d: T = 0\nfor k in r:\n    s\n    d[x] = d[k] + 1\n    t",
+        to: "Rooted.from_parents(parents).depth(x)",
+        holes: "T, r, s, x, t",
+    )
     pub fn from_parents(par: [V]?V) -> Rooted<V, _, _> = Rooted.try_from_parents(par)!
 
     /// `from_parents` for parents that may not form a forest: `None` when they have a cycle.
@@ -847,7 +862,14 @@ pub struct Rooted<V, Pre: Ordered, A>:
     /// empty: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); var seg = SegTree(+, t.reorder([1, 2, 4, 8, 16]), act: add); t.apply_path(3, 3, mut seg, 5, edges: true); seg.all == 31`
     /// traps: when `a` and `b` are in different trees of a forest
     /// example: `domain V = 0..5; let adj: [V]List<V> = [[1, 2], [0, 3, 4], [0], [1], [1]]; let t = Rooted(adj, root: 0); var seg = SegTree(+, t.reorder([0, 0, 0, 0, 0]), act: add); t.apply_path(3, 2, mut seg, 5); t.fold_path(3, 2, seg) == 20 and seg.fold(t.sub(1)) == 10`
-    pub fn apply_path<S: RangeApply<Pre, F>, F>(self, a: V, b: V, mut ds: S, tag: F, edges: Bool = false):
+    pub fn apply_path<S: RangeApply<Pre, F>, F>(
+        self,
+        a: V,
+        b: V,
+        mut ds: S,
+        tag: F,
+        edges: Bool = false,
+    ):
         for c in self.chains(a, b, edges): ds.apply(c.range, tag)
 
     /// The tree squeezed down to `keys`: the keys and the lowest common ancestor of every pair, in
@@ -1838,8 +1860,18 @@ pub struct JumpTree<V>:
     /// cost: \(O(n)\)
     /// traps: never
     /// example: `domain V = 0..4; let j = JumpTree<V>(); j.parent(2) == None and j.root_of(2) == 2`
-    @lint(hand_rolled_binary_lifting, from: "for k in ks:\n    for u in us:\n        up[k][u] = up[k - 1][up[k - 1][u]]", to: "JumpTree.new()", holes: "ks, us, up")
-    @lint(hand_rolled_binary_lifting, from: "for k in ks:\n    for u in us:\n        up[k, u] = up[k - 1, up[k - 1, u]]", to: "JumpTree.new()", holes: "ks, us, up")
+    @lint(
+        hand_rolled_binary_lifting,
+        from: "for k in ks:\n    for u in us:\n        up[k][u] = up[k - 1][up[k - 1][u]]",
+        to: "JumpTree.new()",
+        holes: "ks, us, up",
+    )
+    @lint(
+        hand_rolled_binary_lifting,
+        from: "for k in ks:\n    for u in us:\n        up[k, u] = up[k - 1, up[k - 1, u]]",
+        to: "JumpTree.new()",
+        holes: "ks, us, up",
+    )
     pub fn new() -> JumpTree<V> = JumpTree([V] _ => None, [V] v => v, [V] _ => 0)
 
     /// Hangs `v`, a lone vertex not yet in any tree, below `p`, setting its skew-binary jump
@@ -2474,7 +2506,11 @@ pub struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>):
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); lc.get(1) == 0`
     /// `act` is an `Action` or a stock action (`add`, `assign`, `affine`) resolved against `over:`, as for `SegTree`.
     /// example: `domain V = 0..3; var lc = LazyLinkCut<V, Int, Int>(add); lc.link(0, 1); lc.link(1, 2); lc.apply_path(0, 2, 3); lc.fold_path(0, 2) == 9`
-    pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyLinkCut<V, T, F>:
+    pub fn new<A: Acts<T, F>, M: FromOp<T>>(
+        act: A,
+        a: ?[V]T = None,
+        over: M = (+),
+    ) -> LazyLinkCut<V, T, F>:
         let act = Action<T, F>.of(act, over)
         let val = if let init = a: [V] v => init[v].clone() else: [V] _ => act.over.id.clone()
         LazyLinkCut(
@@ -2845,7 +2881,8 @@ fn lazy_link_cut_keeps_path_order_under_assignment():
         (f, g) => f ?? g,
         (f, x, k) => if let c = f: (
             if c > 0: MaxSub.of(c).scale(k) else: MaxSub(true, c, c * k, c, c)
-        ) else: x,
+        )
+            else: x,
         over: MaxSub.monoid(),
     )
     var lct = LazyLinkCut<V, MaxSub, ?Int>.new(
@@ -2854,10 +2891,8 @@ fn lazy_link_cut_keeps_path_order_under_assignment():
     )
     for v in 2..=6: lct.link(V(v), V(v - 1))
     lct.apply_path(V(2), V(3), Some(-2))
-    assert lct.fold_path(V(1), V(6)).best == 5 and lct.fold_path(
-        V(6),
-        V(1),
-    ).total == 3 - 2 - 2 - 1 + 5 - 9
+    assert lct.fold_path(V(1), V(6)).best == 5 and
+        lct.fold_path(V(6), V(1)).total == 3 - 2 - 2 - 1 + 5 - 9
     lct.apply_path(V(5), V(4), Some(2))
     assert lct.fold_path(V(1), V(5)).best == 4 and lct.fold_path(V(4), V(2)).pre == 2
     assert lct.get(V(3)) == MaxSub.of(-2) and lct.lca(V(2), V(6), V(4)) == Some(V(4))
@@ -3186,20 +3221,15 @@ fn perm_tree_of_a_small_permutation():
     assert pt.kind[pt.root] == PermKind.Full and d == pt.leaf(3)
     assert pt.kind[a] == PermKind.Partial and
         pt.right(a) == pt.leaf(2) and
-        [i.ord for i in pt.span(a)] == [
-        0,
-        1,
-        2,
-    ]
+        [i.ord for i in pt.span(a)] == [0, 1, 2]
     let b = pt.left(a)
     assert pt.kind[b] == PermKind.Partial and pt.left(b) == pt.leaf(0) and pt.right(b) == pt.leaf(1)
     domain J = 0..3
     let q: [J]J = [0, 1, 2]
     let qt = PermTree(q)
     assert qt.kind[qt.root] == PermKind.Incr and qt.right(qt.root) == qt.leaf(2)
-    assert qt.kind[qt.left(qt.root)] == PermKind.Incr and [
-        i.ord for i in qt.span(qt.left(qt.root))
-    ] == [0, 1]
+    assert qt.kind[qt.left(qt.root)] == PermKind.Incr and
+        [i.ord for i in qt.span(qt.left(qt.root))] == [0, 1]
     let s: [J]J = [2, 1, 0]
     let st = PermTree(s)
     assert st.kind[st.root] == PermKind.Decr and st.kind[st.left(st.root)] == PermKind.Decr
@@ -3804,7 +3834,11 @@ pub struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>):
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(Action<Int, Int>(apply: (d, x, n) => x + d * n)); et.get(1) == 0`
     /// `act` is an `Action` or a stock action (`add`, `assign`, `affine`) resolved against `over:`, as for `SegTree`.
     /// example: `domain V = 0..3; var et = LazyEulerTourTree<V, Int, Int>(add); et.link(0, 1); et.apply_tree(0, 3); et.fold_tree(1) == 6`
-    pub fn new<A: Acts<T, F>, M: FromOp<T>>(act: A, a: ?[V]T = None, over: M = (+)) -> LazyEulerTourTree<V, T, F>:
+    pub fn new<A: Acts<T, F>, M: FromOp<T>>(
+        act: A,
+        a: ?[V]T = None,
+        over: M = (+),
+    ) -> LazyEulerTourTree<V, T, F>:
         let act = Action<T, F>.of(act, over)
         let val = if let init = a: [V] v => init[v].clone() else: [V] _ => act.over.id.clone()
         LazyEulerTourTree(

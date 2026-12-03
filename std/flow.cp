@@ -8,12 +8,12 @@
 //! Two networks, `FlowGraph` and `CostFlow`, share `Arc` and the accessors `flow`, `cap`,
 //! `source`, `target`. Everything whose input is a table or an edge list is a function
 //! over the caller's domains: a matching is `[L]?R`, a bounded flow is `[E]Int`.
+use std.dsu.{Dsu}
 use std.graph.{Next}
 use std.heap.{MinHeap}
-use std.dsu.{Dsu}
-use std.seq.{collect, next_permutation, all, any, sorted, sum}
 use std.math.{bit}
 use std.range.{Len}
+use std.seq.{collect, next_permutation, all, any, sorted, sum}
 
 /// A handle to one arc of a `FlowGraph`. Handles from `add` stay valid as arcs are added.
 pub struct Arc(pub id: Len):
@@ -211,7 +211,11 @@ pub struct FlowGraph<V>:
     /// example: `var g = FlowGraph<0..3>(); g.add(0, 1, Some(5)); let b = g.add(1, 2, Some(1)); g.max_flow(0, 2); g.cut_arcs(0) == [b]`
     pub fn cut_arcs(self, s: V) -> List<Arc>:
         let side = self.min_cut(s)
-        [Arc(k) for k in 0..to.len if (k % 2 == 0 or cap0[k] > 0) and side[to[k ^ 1]] and not side[to[k]]]
+        [
+            Arc(k)
+            for k in 0..to.len
+            if (k % 2 == 0 or cap0[k] > 0) and side[to[k ^ 1]] and not side[to[k]]
+        ]
 
     /// The current `s`-`t` flow split into paths, each with the amount it carries; the amounts sum
     /// to the net flow out of `s`. Cycles of flow are skipped. Does not change the flow.
@@ -1169,7 +1173,9 @@ struct Blossom:
                         if self.delta(k) == 0:
                             if self.on_found(k): return true
                         else: self.update_slack(u, st[v])
-            var d = (n + 1..=nx).filter(b => st[b] == b and side[b] == 1).map(b => lab[b] / 2).min() ?? Int.MAX
+            var d = (n + 1..=nx).filter(
+                b => st[b] == b and side[b] == 1
+            ).map(b => lab[b] / 2).min() ?? Int.MAX
             for x in 1..=nx:
                 if st[x] == x and slack[x] != 0:
                     if side[x] == -1: d min= self.delta(slack[x] * m + x)
@@ -1186,7 +1192,10 @@ struct Blossom:
             queue = []
             at = 0
             for x in 1..=nx:
-                if st[x] == x and slack[x] != 0 and st[slack[x]] != x and self.delta(slack[x] * m + x) == 0:
+                if st[x] == x and
+                        slack[x] != 0 and
+                        st[slack[x]] != x and
+                        self.delta(slack[x] * m + x) == 0:
                     if self.on_found(slack[x] * m + x): return true
             for b in n + 1..=nx:
                 if st[b] == b and side[b] == 1 and lab[b] == 0: self.expand_blossom(b)
@@ -1253,10 +1262,7 @@ pub fn max_weight_general_matching<V, E>(
     var more = true
     while more: more = g.phase()
     let total = sum(g.ew[u * m + g.mate[u]] for u in 1..=n if g.mate[u] > u)
-    (
-        total:,
-        mate: [V] v => if g.mate[v.ord + 1] == 0: None else: V.nth(g.mate[v.ord + 1] - 1),
-    )
+    (total:, mate: [V] v => if g.mate[v.ord + 1] == 0: None else: V.nth(g.mate[v.ord + 1] - 1))
 
 /// A flow `f` with `lo <= f[e] <= hi` on every arc that is conserved at every vertex, or `None`
 /// when there is None.
@@ -1464,7 +1470,8 @@ fn textbook_network():
     domain V = 0..6
     var g = FlowGraph<V>()
     let arcs = [
-        g.add(V(u), V(v), c) for (u, v, c) in [
+        g.add(V(u), V(v), c)
+        for (u, v, c) in [
             (0, 1, 16),
             (0, 2, 13),
             (1, 2, 10),
@@ -1758,11 +1765,8 @@ fn weighted_general_matching_matches_brute_force():
     domain V = 0..6
     for _ in 0..40:
         let es = [
-            (
-                u: V.nth(u),
-                v: V.nth((u + rand(1, 5)) % 6),
-                w: rand(0, 20),
-            ) for u in [rand(0, 5) for _ in 0..rand(1, 9)]
+            (u: V.nth(u), v: V.nth((u + rand(1, 5)) % 6), w: rand(0, 20))
+            for u in [rand(0, 5) for _ in 0..rand(1, 9)]
         ]
         var wt = [V] _ => [V] _ => -1
         for e in es:
@@ -1816,12 +1820,8 @@ fn bounded_flows_match_brute_force():
     var (circ, feasible) = (0, 0)
     for _ in 0..80:
         let arcs = [
-            (
-                u: V.nth(rand(0, 3)),
-                v: V.nth(rand(0, 3)),
-                lo:,
-                hi: lo + rand(0, 2),
-            ) for lo in [rand(0, 5) / 4 for _ in 0..rand(1, 6)]
+            (u: V.nth(rand(0, 3)), v: V.nth(rand(0, 3)), lo:, hi: lo + rand(0, 2))
+            for lo in [rand(0, 5) / 4 for _ in 0..rand(1, 6)]
         ]
         let every = all_bounded_flows(arcs, None, None)
         let got = circulation(arcs)
@@ -1864,10 +1864,9 @@ fn gomory_hu_tree_gives_every_pairwise_min_cut():
                             stack.push(q)
             for b in V:
                 if a == b: continue
-                let cut = (0..64)
-                    .filter(m => m.bit(a.ord) and not m.bit(b.ord))
-                    .map(m => sum(e.w for e in es if ((m >> e.u.ord) & 1) != ((m >> e.v.ord) & 1)))
-                    .min() ?? Int.MAX
+                let cut = (0..64).filter(m => m.bit(a.ord) and not m.bit(b.ord)).map(
+                    m => sum(e.w for e in es if ((m >> e.u.ord) & 1) != ((m >> e.v.ord) & 1))
+                ).min() ?? Int.MAX
                 assert seen[b] and light[b] == cut
 
 @test
@@ -1878,9 +1877,9 @@ fn global_min_cut_matches_brute_force():
             (u: V.nth(rand(0, 5)), v: V.nth(rand(0, 5)), w: rand(0, 7)) for _ in 0..rand(0, 10)
         ]
         let got = global_min_cut(es)
-        let best = (1..63)
-            .map(m => sum(e.w for e in es if ((m >> e.u.ord) & 1) != ((m >> e.v.ord) & 1)))
-            .min() ?? Int.MAX
+        let best = (1..63).map(
+            m => sum(e.w for e in es if ((m >> e.u.ord) & 1) != ((m >> e.v.ord) & 1))
+        ).min() ?? Int.MAX
         assert got.w == best
         assert V.any(v => got.side[v]) and V.any(v => not got.side[v])
         assert sum(e.w for e in es if got.side[e.u] != got.side[e.v]) == best
@@ -2408,14 +2407,7 @@ pub struct GraphicMatroid<V, E>:
     /// not m.can_add(2) and m.can_swap(0, 2)
     /// ```
     pub fn new(edges: [E](u: V, v: V)) -> lends GraphicMatroid<V, E> =
-        GraphicMatroid(
-            edges,
-            [E] _ => false,
-            [V] v => v.ord,
-            [V] _ => 0,
-            [V] _ => 0,
-            [E] _ => None,
-        )
+        GraphicMatroid(edges, [E] _ => false, [V] v => v.ord, [V] _ => 0, [V] _ => 0, [E] _ => None)
 
 impl Matroid<E> for GraphicMatroid<V, E>:
     fn rebuild(mut self, take: [E]Bool):
@@ -2520,9 +2512,8 @@ impl Matroid<E> for ColorMatroid<E, C>:
 pub fn min_cost_circulation<V, E>(
     arcs: [E](u: V, v: V, lo: Int, hi: Int, cost: Int)
 ) -> ?(cost: Int, flow: [E]Int):
-    let base = circulation(
-        [E] e => (u: arcs[e].u, v: arcs[e].v, lo: arcs[e].lo, hi: arcs[e].hi)
-    ) ?? return None
+    let base = circulation([E] e => (u: arcs[e].u, v: arcs[e].v, lo: arcs[e].lo, hi: arcs[e].hi)) ??
+        return None
     var g = CostFlow<V>()
     var up: List<Arc> = []
     var down: List<Arc> = []
@@ -2691,4 +2682,3 @@ impl Show for ColorMatroid<E, C>:
             out += "{c}: {m.used[c]}/{m.limit[c]}"
         if out.is_empty: return "no colors"
         out
-
