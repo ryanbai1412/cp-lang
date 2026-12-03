@@ -146,7 +146,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
         "p2.9" => out.extend(crate::links::phase_unproven(root, 2)),
         // Their checks.toml rows are the whole exit.
-        "p1.9" | "p2.10" | "p2.11" => {}
+        "p1.7a" | "p1.9" | "p2.10" | "p2.11" => {}
         _ if STEPS.contains(&step) => out.push(format!("no automated check yet: see {MIGRATION}")),
         _ => out.push(format!("unknown step; steps are {}", STEPS.join(", "))),
     }

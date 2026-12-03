@@ -483,8 +483,12 @@ step = "p1.6"
 [[check]]
 id = "case.session-agree"
 tier = "blocking"
-oracle = "Session::run equals the one-shot run on every case, for interp and engine"
-built = false
+oracle = "Session::run equals the one-shot run on every case, for interp and engine: run whole, in slices, cancelled and resumed, and restored from a checkpoint halfway"
+# cpl-cases-bin's tests/session_agree.rs, in ci.yml's conform shards (CPL_NEXT_SHARD). Each run
+# is compared over its first 2^18 steps, where 96% of the cases' runs end.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin --test session_agree"
+tests = "every_session_ends_as_the_one_shot_run"
 step = "p1.7a"
 
 [[check]]

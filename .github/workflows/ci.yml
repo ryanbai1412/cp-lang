@@ -81,7 +81,8 @@ jobs:
       - name: corpus-walking integration tests
         run: >-
           cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin
-          -E '(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)'
+          -E '(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
+          and not binary_id(cpl-cases-bin::session_agree)'
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}
         run: cargo xtask slowest target/nextest/gate/junit.xml >> "$GITHUB_STEP_SUMMARY" || true
@@ -129,3 +130,9 @@ jobs:
             target/cpl-driver/shard-*/front.tsv
             target/cpl-driver/shard-*/instances.tsv
           retention-days: 7
+      # case.session-agree: the shard's cases run as sessions every way, on both backends.
+      - name: sessions in shard ${{ matrix.shard }}
+        if: ${{ !cancelled() }}
+        env:
+          CPL_NEXT_SHARD: ${{ matrix.shard }}
+        run: cargo nextest run --profile gate -p cpl-cases-bin --test session_agree
