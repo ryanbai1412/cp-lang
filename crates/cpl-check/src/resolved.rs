@@ -20,6 +20,12 @@ pub struct Resolved {
 pub enum Resolution {
     /// A binder token: the local or top-level value it declares.
     Binds(VarRef),
+    /// A `domain` binder token: the domain `domain N = ..` or `let (domain N, i) = ..` declares,
+    /// and its name.
+    BindsDomain {
+        dom: cpl_ty::ty::DomId,
+        name: String,
+    },
     /// A read or write of a local, a parameter or a top-level value.
     Var(VarRef),
     /// A fn named as a value or called, with the type arguments the body solved.
@@ -229,6 +235,14 @@ impl Infer<'_> {
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
         self.resolve(name.span(), Resolution::Binds(var));
+    }
+    /// Records that binder token `name` declares the domain it now names, when it names one.
+    pub(super) fn binds_domain(&mut self, name: &SyntaxToken) {
+        let sym = self.b.syms.of(self.syms, name.text());
+        if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.doms.get(&s)).cloned() {
+            let name_ = name.text().to_string();
+            self.resolve(name.span(), Resolution::BindsDomain { dom, name: name_ });
+        }
     }
 
     /// Binds the local named by binder token `name`, recording what it declares.

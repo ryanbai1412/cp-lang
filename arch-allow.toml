@@ -133,7 +133,6 @@
 "crates/cpl-check/src/call.rs::call_of" = 220
 "crates/cpl-check/src/cell.rs::cell_method" = 100
 "crates/cpl-check/src/cell.rs::lend_cell" = 90
-"crates/cpl-check/src/domain.rs::domain_stmt" = 110
 "crates/cpl-check/src/expr.rs::binary" = 90
 "crates/cpl-check/src/expr.rs::call_value_of" = 150
 "crates/cpl-check/src/expr.rs::compare" = 120

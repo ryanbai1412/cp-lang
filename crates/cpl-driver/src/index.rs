@@ -16,10 +16,12 @@ use cpl_ty::ty::{self, VarRef};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+mod domains;
 mod kinds;
 mod shows;
 mod top;
 mod types;
+use domains::{body_domains, BodyDomains};
 use shows::Shows;
 use top::{statement_key, written_name, Top};
 use types::{generic_key, signature_types};
@@ -171,9 +173,59 @@ pub struct Shown {
 pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbError> {
     let mut out = Vec::new();
     let mut scopes = Vec::new();
+    let mut written = Vec::new();
+    let statements = item_names(db, root, (&mut out, &mut scopes, &mut written))?;
+    let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
+    let d = db.get::<Declared>(root)?.0;
+    let consts = d.consts.iter().map(|c| c.item.clone()).collect();
+    let top = Top::new(&top.0.typed, statements, consts);
+    let program = (d.module_names.iter())
+        .position(|m| m == PROGRAM)
+        .map(decls::ModId);
+    let loaded = crate::front::load(db, root);
+    let shows = Shows::new(db, &d, &loaded, program);
+    for n in out.iter_mut() {
+        n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
+    }
+    let scope = Scope::Program(root.clone());
+    let fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
+    let mut bodies = Vec::new();
+    for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
+        if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
+            bodies.push((f, a));
+        }
+    }
+    let typed = (bodies.iter()).map(|(f, a)| (Some(*f), &a.0.typed));
+    let doms = body_domains((&d, &shows), &top, typed.chain([(None, top.typed)]));
+    for (f, a) in &bodies {
+        let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, (&top, &doms));
+        body(db, &keys, &mut out, &mut scopes)?;
+    }
+    let top_keys = Keys::new((&d, &shows), None, top.typed, (&top, &doms));
+    signature_types(db, &d, program, &top_keys, &mut out)?;
+    body(db, &top_keys, &mut out, &mut scopes)?;
+    let module = module_offers(&d, program, &top_keys);
+    kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
+    merge(&mut out);
+    scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
+    scopes.dedup();
+    Ok(Index {
+        names: out,
+        scopes,
+        module,
+        keywords: keywords(db, root)?,
+    })
+}
+
+/// Each program item's own declared names into `out`, its span into `scopes`, the names its
+/// assignments write into `written`; and each top-level statement's path.
+fn item_names(
+    db: &Db,
+    root: &FileId,
+    (out, scopes, written): (&mut Vec<Indexed>, &mut Vec<Span>, &mut Vec<Span>),
+) -> Result<HashMap<ItemId, ItemPath>, DbError> {
     let mut statements = HashMap::new();
     let mut seen: HashMap<String, u32> = HashMap::new();
-    let mut written = Vec::new();
     for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
         let Some(start) = db.get::<ItemAt>(&item)? else {
             continue;
@@ -207,40 +259,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             binding: None,
         }));
     }
-    let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
-    let d = db.get::<Declared>(root)?.0;
-    let consts = d.consts.iter().map(|c| c.item.clone()).collect();
-    let top = Top::new(&top.0.typed, statements, consts);
-    let program = (d.module_names.iter())
-        .position(|m| m == PROGRAM)
-        .map(decls::ModId);
-    let loaded = crate::front::load(db, root);
-    let shows = Shows::new(db, &d, &loaded, program);
-    for n in out.iter_mut() {
-        n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
-    }
-    let scope = Scope::Program(root.clone());
-    let fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
-    for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
-        if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
-            let keys = Keys::new((&d, &shows), Some(f), &a.0.typed, &top);
-            body(db, &keys, &mut out, &mut scopes)?;
-        }
-    }
-    let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
-    signature_types(db, &d, program, &top_keys, &mut out)?;
-    body(db, &top_keys, &mut out, &mut scopes)?;
-    let module = module_offers(&d, program, &top_keys);
-    kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
-    merge(&mut out);
-    scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
-    scopes.dedup();
-    Ok(Index {
-        names: out,
-        scopes,
-        module,
-        keywords: keywords(db, root)?,
-    })
+    Ok(statements)
 }
 
 /// Each name the assignments of item `syntax`, at `start`, write.
@@ -309,7 +328,7 @@ fn body(
             roots.insert(r.item.clone(), root.map(|i| SyntaxNode::new_root(i.green)));
         }
         let token = roots[&r.item].as_ref().and_then(|s| token_at(s, r.at));
-        let declares = matches!(r.to, Resolution::Binds(_));
+        let declares = matches!(r.to, Resolution::Binds(_) | Resolution::BindsDomain { .. });
         let hole = matches!(
             &r.to,
             Resolution::Error {
@@ -347,6 +366,7 @@ struct Keys<'a> {
     /// Where each local's binder starts in the body's item.
     binders: HashMap<ty::LocalId, u32>,
     top: &'a Top<'a>,
+    doms: &'a BodyDomains,
 }
 
 impl<'a> Keys<'a> {
@@ -354,7 +374,7 @@ impl<'a> Keys<'a> {
         (d, shows): (&'a Decls, &'a Shows<'a>),
         owner: Option<ty::FnId>,
         typed: &'a TypedFn,
-        top: &'a Top<'a>,
+        (top, doms): (&'a Top<'a>, &'a BodyDomains),
     ) -> Keys<'a> {
         let binders = (typed.resolved.iter())
             .filter_map(|r| {
@@ -371,6 +391,7 @@ impl<'a> Keys<'a> {
             typed,
             binders,
             top,
+            doms,
         }
     }
 
@@ -399,7 +420,7 @@ impl<'a> Keys<'a> {
                 name: d.f(*fn_).params.get(*index)?.name.clone(),
             }),
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
-            R::Type(TypeRef::Domain(i)) => top_domain(d, i),
+            R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => self.domain(i),
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
@@ -419,7 +440,12 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
-            R::Type(TypeRef::Domain(i)) => top_domain(self.d, i).and(self.shows.named(&i.item)),
+            R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => {
+                match top_domain(self.d, i) {
+                    Some(_) => self.shows.named(&i.item),
+                    None => Some(self.doms.get(i)?.1.clone()),
+                }
+            }
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
@@ -461,6 +487,7 @@ impl<'a> Keys<'a> {
                 .map(|f| self.shows.fn_(*f, &[]))
                 .collect(),
             Resolution::Binds(_)
+            | Resolution::BindsDomain { .. }
             | Resolution::Var(_)
             | Resolution::Method { .. }
             | Resolution::Const(_)
@@ -511,6 +538,7 @@ impl<'a> Keys<'a> {
                     OfferKind::Method
                 }
                 Resolution::Type(_)
+                | Resolution::BindsDomain { .. }
                 | Resolution::TypeValue { .. }
                 | Resolution::Param { .. }
                 | Resolution::Error { .. } => OfferKind::Method,
@@ -608,6 +636,11 @@ impl<'a> Keys<'a> {
                 &self.d.consts[decls::ConstId(*c)],
             ))),
         }
+    }
+
+    /// Domain `i`'s key: a top-level one's item's, or a body's own by its binder.
+    fn domain(&self, i: &ty::DomId) -> Option<DeclKey> {
+        top_domain(self.d, i).or_else(|| Some(self.doms.get(i)?.0.clone()))
     }
 
     fn local(&self, l: ty::LocalId) -> Option<DeclKey> {

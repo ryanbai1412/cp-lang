@@ -94,6 +94,7 @@ fn kind(key: &DeclKey, item: Option<OfferKind>) -> Option<TokenKind> {
         DeclKey::Field { .. } | DeclKey::CtxField { .. } => TokenKind::Property,
         DeclKey::Variant { .. } => TokenKind::EnumMember,
         DeclKey::Generic { .. } => TokenKind::TypeParameter,
+        DeclKey::Domain { .. } => TokenKind::Domain,
         DeclKey::Module(_) => TokenKind::Namespace,
         DeclKey::Label { .. } => return None,
     })

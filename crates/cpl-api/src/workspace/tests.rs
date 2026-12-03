@@ -1312,3 +1312,36 @@ fn a_use_line_names_its_modules() {
         Err(super::RenameError::NotInWorkspace)
     ));
 }
+
+#[test]
+fn a_blocks_domain_is_a_declaration_with_uses() {
+    let src = "let n = 3\nfor _ in 0..2:\n    domain Node = 0..n\n    fn up(v: Node) -> Node = v\n    let xs: [Node]Int = 0\n    print(xs[up(Node.first!)])\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str| src.find(s).unwrap() as u32;
+    let (_, decl) = api.name_at(at("Node =")).unwrap().unwrap();
+    assert!(
+        matches!(decl.key, cpl_driver::host::DeclKey::Domain { .. }),
+        "{:?}",
+        decl.key
+    );
+    for used in [
+        at("v: Node") + 3,
+        at("-> Node") + 3,
+        at("[Node]") + 1,
+        at("Node.first"),
+    ] {
+        let (_, named) = api.name_at(used).unwrap().unwrap();
+        assert_eq!(named.key, decl.key, "at {used}");
+    }
+    let hover = api.hover(at("[Node]") + 1).unwrap().unwrap();
+    assert_eq!(hover.title, "domain Node = 0..n");
+    let lit = api.highlights().unwrap();
+    let kind = lit
+        .iter()
+        .find(|h| h.range.start == at("Node ="))
+        .map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Domain), "{lit:?}");
+}

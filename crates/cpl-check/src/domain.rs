@@ -313,22 +313,26 @@ impl Infer<'_> {
         let Some(name) = d.name() else {
             return;
         };
-        let name = name.text().to_string();
+        self.domain_def(name.text(), d, span, out);
+        self.binds_domain(&name);
+    }
+    /// `domain_stmt` for `d`, which names its domain `name`.
+    fn domain_def(&mut self, name: &str, d: &next::DomainDecl, span: Span, out: &mut Vec<TStmt>) {
         let pats: Vec<next::Pattern> = d.patterns().collect();
         let Some(def) = d.size() else {
-            return self.refuse_domain(&name, span, "a domain with no size".to_string());
+            return self.refuse_domain(name, span, "a domain with no size".to_string());
         };
         if !pats.is_empty() {
-            return self.domain_let(&name, &def, &pats, span, out);
+            return self.domain_let(name, &def, &pats, span, out);
         }
         match &def {
             next::Expr::Tuple(_) | next::Expr::Record(_) => {
-                let Some(p) = self.declare_factors(&name, &def, span, out) else {
+                let Some(p) = self.declare_factors(name, &def, span, out) else {
                     let at = self.at(&def);
                     let msg = "a product domain's parts are domains";
                     return self.err(at, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, msg));
                 };
-                let sym = self.b.syms.intern(self.syms, &name);
+                let sym = self.b.syms.intern(self.syms, name);
                 self.b.doms.insert(sym, p);
             }
             // `domain V = [n]` counts `0..n` (R04.2.29).
@@ -341,22 +345,22 @@ impl Infer<'_> {
                         span: hi.span,
                     };
                     let (lo, end, within) = self.typed_ends(lo, hi, false);
-                    let i = self.declare_domain(&name, lo, end, within, span, out);
+                    let i = self.declare_domain(name, lo, end, within, span, out);
                     self.domains[&i].counted = true;
                 }
-                Err(_) => self.other_domain(&name, &def, span, out),
+                Err(_) => self.other_domain(name, &def, span, out),
             },
             next::Expr::Range(r) if r.step().is_none() && r.walk().is_none() => {
                 match (r.lo(), r.hi()) {
                     (Some(lo), Some(hi)) => {
                         let (lo, end, within, chars) = self.domain_ends(&lo, &hi, r.is_inclusive());
-                        let i = self.declare_domain(&name, lo, end, within, span, out);
+                        let i = self.declare_domain(name, lo, end, within, span, out);
                         self.domains[&i].chars = chars;
                     }
-                    _ => self.other_domain(&name, &def, span, out),
+                    _ => self.other_domain(name, &def, span, out),
                 }
             }
-            _ => self.other_domain(&name, &def, span, out),
+            _ => self.other_domain(name, &def, span, out),
         }
     }
     /// `domain V = e` for an `e` that is not a range or a product.

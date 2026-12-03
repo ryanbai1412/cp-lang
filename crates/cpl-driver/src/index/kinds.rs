@@ -149,7 +149,8 @@ fn home(key: &DeclKey) -> Home<'_> {
         DeclKey::Item(path) => path,
         DeclKey::TopValue { item, .. }
         | DeclKey::Local { item, .. }
-        | DeclKey::Label { item, .. } => item,
+        | DeclKey::Label { item, .. }
+        | DeclKey::Domain { item, .. } => item,
         DeclKey::Param { fn_, .. } => fn_,
         DeclKey::Generic { item, .. } => item,
         DeclKey::Field { owner, .. } | DeclKey::Variant { owner, .. } => owner,

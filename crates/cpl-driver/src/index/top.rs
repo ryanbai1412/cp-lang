@@ -33,6 +33,12 @@ impl<'a> Top<'a> {
         }
     }
 
+    /// The path of the top level's item `item`: a statement's, or a program `@memo` fn's, which
+    /// the top level checks as a statement.
+    pub(super) fn statement(&self, item: &ItemId) -> ItemPath {
+        (self.statements.get(item).cloned()).unwrap_or_else(|| item_path(item))
+    }
+
     /// The `const` item that binds global `g`.
     pub(super) fn const_item(&self, g: usize) -> Option<&ItemId> {
         let (item, _) = self.binders.get(&g)?;
@@ -46,8 +52,7 @@ impl<'a> Top<'a> {
         if self.consts.contains(item) {
             return Some(DeclKey::Item(item_path(item)));
         }
-        // A statement's, or a program `@memo` fn's, which the top level checks as a statement.
-        let item = (self.statements.get(item).cloned()).unwrap_or_else(|| item_path(item));
+        let item = self.statement(item);
         let name = local.name.clone();
         Some(match local.top {
             true => DeclKey::TopValue { item, name },

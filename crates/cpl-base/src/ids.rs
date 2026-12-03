@@ -131,6 +131,13 @@ pub enum DeclKey {
         name: String,
         binder: u32,
     },
+    /// A body's own domain, by its binder: `N` of `domain N = ..` or `let (domain N, i) = ..`
+    /// in a block.
+    Domain {
+        item: ItemPath,
+        name: String,
+        binder: u32,
+    },
     /// A module, by its dotted name: `std.marks`.
     Module(Arc<str>),
 }

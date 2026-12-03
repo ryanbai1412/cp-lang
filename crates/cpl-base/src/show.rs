@@ -180,6 +180,7 @@ impl Show for DeclKey {
             K::Generic { item, name } => ("generic", item, Some(name), None),
             K::CtxField { ctx, name } => ("ctx_field", ctx, Some(name), None),
             K::Label { item, name, binder } => ("label", item, Some(name), Some(*binder)),
+            K::Domain { item, name, binder } => ("domain", item, Some(name), Some(*binder)),
         };
         path.show(names, out);
         out.field("decl", Val::Text(kind.to_string()));

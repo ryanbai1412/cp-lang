@@ -104,7 +104,8 @@ impl<'a> Shows<'a> {
             DeclKey::TopValue { .. }
             | DeclKey::Local { .. }
             | DeclKey::CtxField { .. }
-            | DeclKey::Label { .. } => None,
+            | DeclKey::Label { .. }
+            | DeclKey::Domain { .. } => None,
         }
     }
 
