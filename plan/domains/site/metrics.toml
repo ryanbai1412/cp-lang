@@ -82,12 +82,6 @@ today = 41
 target = "0; shrink-only"
 
 [[metric]]
-name = "lint_fixes_not_runnable"
-command = "node web/scripts/lint-inputs.mjs"
-today = 2
-target = 0
-
-[[metric]]
 name = "site_job_seconds"
 command = "CI site build job time; per-stage seconds are printed by web/scripts/prebuild.mjs"
 today = "about 255 s; gen-ref 46 s and gate 45 s are the slowest stages"
@@ -98,9 +92,3 @@ name = "deploy_lag_minutes"
 command = "curl -s https://cp-lang.org/version.json  # compare with the newest green main"
 today = "not measured"
 target = "<= 30"
-
-[[metric]]
-name = "practice_mutants_surviving"
-command = "node web/scripts/practice-mutants.mjs  # surviving mutants of practice ref.cp files, all listed as equivalent"
-today = "10 of 403 (8 equivalent, 2 masked by compiler/stdlib bugs)"
-target = "only equivalent mutants"

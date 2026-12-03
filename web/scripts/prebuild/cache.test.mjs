@@ -61,8 +61,7 @@ describe('prebuild cache', () => {
   it('runs a stage after every stage whose outputs it reads', () => {
     const deps = dependencies(stages);
     const after = (name) => deps.get(name).map((s) => s.name);
-    expect(after('gate')).toEqual(expect.arrayContaining(['wasm', 'gen-ref', 'lint-inputs', 'practice']));
-    expect(after('lint-inputs')).toEqual(['wasm']);
+    expect(after('gate')).toEqual(expect.arrayContaining(['wasm', 'gen-ref', 'practice']));
     expect(after('facts')).toEqual(expect.arrayContaining(['gen-ref', 'releases']));
     expect(after('wasm')).toEqual([]);
   });

@@ -16,7 +16,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { bench } from "@/lib/bench";
 import { corpus } from "@/lib/corpus";
 import {
-  debugDemo,
   heroPrograms,
   libraryPrograms,
   type Live,
@@ -55,11 +54,6 @@ const pillars = [
     href: "#library",
     title: "A powerful standard library",
     text: "Hard problems in a dozen lines.",
-  },
-  {
-    href: "#debugging",
-    title: "Easy debugging",
-    text: "Stress test, shrink, then step through time.",
   },
 ];
 
@@ -143,7 +137,6 @@ export default async function Home() {
     heroPrograms(),
     libraryPrograms(),
   ]);
-  const debug = debugDemo();
   const entries = corpus();
   const inGallery = new Set(entries.map((e) => e.problem));
   for (const s of library) if (!inGallery.has(s.id)) s.href = undefined;
@@ -226,64 +219,6 @@ export default async function Home() {
           </p>
         </div>
         <LiveTabs items={lib} />
-      </section>
-
-      <section id="debugging" className="border-t py-16">
-        <div className="mb-8 max-w-2xl space-y-2">
-          <h2 className="text-2xl font-semibold tracking-tight">
-            Find the bug in seconds
-          </h2>
-          <p className="text-muted-foreground">
-            This solution has a bug. The brute force and the generator live in
-            the same file, so one command finds a failing input, shrinks it, and
-            names the first value that differs. Then you step through both runs
-            side by side.
-          </p>
-        </div>
-        <div className="grid gap-6 lg:grid-cols-2">
-          <Runner
-            source={debug.source}
-            stdin={debug.stdin}
-            status="runs"
-            caption="Run it on the shrunk case: it prints 1, the answer is 2."
-          />
-          <div className="min-w-0 space-y-6">
-            <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-              <p className="border-b px-3 py-2 font-mono text-xs">
-                $ {debug.stress.command}
-              </p>
-              <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-xs leading-relaxed">
-                {debug.stress.output}
-              </pre>
-              <p className="border-t px-3 py-2 text-sm text-muted-foreground">
-                Real output from today&apos;s compiler, regenerated on every
-                build.
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="mt-6 overflow-hidden rounded-xl border bg-card shadow-sm">
-          <div className="flex items-center gap-2 border-b px-3 py-2 text-sm">
-            <span className="font-medium">
-              Time-travel trace of the shrunk case
-            </span>
-            <span className="text-muted-foreground">
-              solution and brute, step by step
-            </span>
-            <a
-              href="/trace-demo.html"
-              className="ml-auto text-muted-foreground hover:underline"
-            >
-              Open full screen <ArrowRight className="inline size-3.5" />
-            </a>
-          </div>
-          <iframe
-            src="/trace-demo.html"
-            title="Trace of the failing case"
-            className="h-[640px] w-full"
-            loading="lazy"
-          />
-        </div>
       </section>
 
       <section id="solutions" className="border-t py-16">

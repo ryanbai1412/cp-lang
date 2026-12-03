@@ -42,10 +42,8 @@ export type Lint = {
   before: string;
   after: string;
   nearMiss: string;
-  /** Which examples can run: they pass `cpl check`, and read no input or have one. */
+  /** Which examples can run: they pass `cpl check` and read no input. */
   runs: { before: boolean; after: boolean; nearMiss: boolean };
-  /** A random input from each example's `read()` types (scripts/lint-inputs.mjs). */
-  inputs: { before: string; after: string; nearMiss: string };
 };
 
 // Each lint record names its family (`family = "S.seq: reductions"`,
@@ -76,11 +74,8 @@ const cpl =
   process.env.CPL ?? ['target/release/cpl', 'target/debug/cpl'].map((p) => join(repoRoot, p)).find(existsSync) ?? 'cpl';
 let scratch: string | null = null;
 
-const generated = join(process.cwd(), 'content/generated/lint-inputs.json');
-const sampled: Record<string, string> = existsSync(generated) ? JSON.parse(readFileSync(generated, 'utf8')) : {};
-
-function runs(src: string, input: string): boolean {
-  if (!src || (/\bread\w*\s*(\(|<|::)/.test(src) && !input)) return false;
+function runs(src: string): boolean {
+  if (!src || /\bread\w*\s*(\(|<|::)/.test(src)) return false;
   scratch ??= mkdtempSync(join(tmpdir(), 'cpl-lints-'));
   const file = join(scratch, 'main.cp');
   writeFileSync(file, `${src}\n`);
@@ -110,7 +105,6 @@ export function lints(): Lint[] {
   const byNumber = new Map(principles().map((p) => [p.n, p]));
   const listed = spawnSync(cpl, ['lint', '--list', '--json'], { encoding: 'utf8', maxBuffer: 64 << 20 });
   if (listed.status !== 0) throw new Error(`lints: \`${cpl} lint --list --json\` failed: ${listed.stderr}`);
-  const input = (r: LintRecord, f: string) => sampled[`${r.dir}/${f}`] ?? '';
   cache = (JSON.parse(listed.stdout).lints as LintRecord[]).map((r) => ({
     name: r.name,
     dir: r.dir,
@@ -126,11 +120,10 @@ export function lints(): Lint[] {
     before: r.before,
     after: r.after,
     nearMiss: r.near_miss,
-    inputs: { before: input(r, 'before.cp'), after: input(r, 'after.cp'), nearMiss: input(r, 'near_miss.cp') },
     runs: {
-      before: runs(r.before, input(r, 'before.cp')),
-      after: runs(r.after, input(r, 'after.cp')),
-      nearMiss: runs(r.near_miss, input(r, 'near_miss.cp')),
+      before: runs(r.before),
+      after: runs(r.after),
+      nearMiss: runs(r.near_miss),
     },
   }));
   return cache;

@@ -75,9 +75,9 @@ The build fails on a page whose program misbehaves, a contradicting fact, a brok
 
 ### Shape
 
-A static site plus one Worker. `next build` (Next.js App Router, `output: 'export'`, see `web/next.config.mjs`) writes `web/out/`; the Cloudflare Worker in `web/worker/` serves it and owns the only dynamic paths, `/p/*` and `/api/*` (`web/worker/wrangler.toml`). Every compile, run, trace and stress in the browser goes through the compiler built to WebAssembly, in a Web Worker; there is no server-side compile.
+A static site plus one Worker. `next build` (Next.js App Router, `output: 'export'`, see `web/next.config.mjs`) writes `web/out/`; the Cloudflare Worker in `web/worker/` serves it and owns the only dynamic paths, `/p/*` and `/api/*` (`web/worker/wrangler.toml`). Every check and run in the browser goes through the language server built to WebAssembly (`crates/cpl-wasm`), in a Web Worker; there is no server-side compile.
 
-`prebuild` (`web/package.json`) runs, in order: `scripts/wasm.mjs`, `wasm-size.mjs`, `releases.mjs`, `gen-ref.mjs`, `gen-tools.mjs`, `gen-debug.mjs`, `gate.mjs`. A failing gate fails the build, so nothing ships with a program the compiler rejects.
+`prebuild` (`web/package.json`) runs, in order: `scripts/wasm.mjs`, `wasm-size.mjs`, `releases.mjs`, `gen-ref.mjs`, `gen-tools.mjs`, `gate.mjs`. A failing gate fails the build, so nothing ships with a program the compiler rejects.
 
 ### Modules
 
@@ -105,7 +105,7 @@ A static site plus one Worker. `next build` (Next.js App Router, `output: 'expor
 | `web/lib/layout.shared.tsx` | Site name and the one nav link list shared by every layout |
 | `web/scripts/gate.mjs` | Snippet gate: every program on the site, and the browser differential |
 | `web/scripts/gen-ref.mjs` | Reference pages from `spec/` and `cpl doc --format json` |
-| `web/scripts/gen-tools.mjs`, `gen-debug.mjs`, `releases.mjs` | CLI metadata from `cpl --help`; trace demo; release notes from `CHANGELOG.md` |
+| `web/scripts/gen-tools.mjs`, `releases.mjs` | CLI metadata from `cpl --help --json`; release notes from `CHANGELOG.md` |
 | `web/scripts/wasm.mjs` | Copies `dist/wasm` into `web/public/wasm/` |
 | `web/scripts/links.mjs` | Internal link check over `web/out` |
 | `web/worker/` | Share links: `share.ts` (snapshot format, ids, limits), `index.ts` (routes, OG tags), `share.test.ts` |
@@ -152,7 +152,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | A std entry reads as a structure | std entries with no signature, a signature that doesn't declare the entry, or a fact label left in their prose | [site/R4](../guidelines/site-checklist.md); a fact pasted above the wrong item or stated twice fails at commit time, not in the site build | `crates/cpl-doc/src/tests.rs` (`every_std_doc_states_each_fact_once_outside_its_prose`), `web/scripts/gen-ref.mjs` |
 | Std reference examples run | examples shown as static code | [site/R1](../guidelines/site-checklist.md); Generated suite: every `example:` in std docs runs (print, then `assert` fallback); a compiler change reruns them | `web/scripts/gen-ref.mjs`, which fails on any example that doesn't run |
 | Doc examples type-check where they stand | std doc examples whose types or hover differ from what the text says | [site/R21](../guidelines/site-checklist.md): examples type-check and run where they stand, and hover in them comes from the language server | `web/scripts/gen-ref.mjs`, `web/tests/intelligence.mjs` |
-| Lint pages show a runnable fix | lint pages whose "Write instead" cannot run | Typed random input from the lint's `read()` types, using the Stress generator | `web/scripts/lint-inputs.mjs`; **missing**: a ratchet on the count that cannot run |
+| Lint pages show a runnable fix | lint pages whose "Write instead" cannot run | Typed random input from the lint's `read()` types, using the Stress generator | **missing** (cut from release 1 with its command, plan/next/design/cli.md 10.5) |
 | Lint pages show the lint firing | lint pages whose "Instead of" example does not raise that lint, or whose fix still raises it | [site/R2](../guidelines/site-checklist.md): the page renders the lint's own record files, which the lint suites run | `web/lib/lints.ts`, `crates/cpl-lint/src/record_tests.rs`, `crates/cpl-lint/src/checker_tests.rs` |
 | Error pages show the error | error-code pages whose trigger does not raise its code, or whose fix does not compile | [site/R2](../guidelines/site-checklist.md): pages render `cpl explain --json`, whose triggers and fixes the catalogue suite runs | `web/lib/errors.ts`, `crates/cpl-cli/tests/catalogue.rs` |
 | Each fact is stated once | contradicting statements of install commands, the version, retired names, std module names | [site/R2](../guidelines/site-checklist.md); Single source `web/lib/facts.json` plus a contradiction gate over every page | `web/scripts/facts.mjs`, `web/scripts/facts.test.mjs` |
@@ -183,7 +183,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | Productive in under an hour | intro sections, examples that run, time for a cold reader to solve the first practice problem | Gate for the examples; process for the time | `web/scripts/gate.mjs`; **missing**: timed cold run |
 | Learn covers the ground | judged problems per level, Div 2 A to Div 1 C; chapters per topic | Count | `plan/domains/site/metrics.toml` |
 | Practice problems are judged correctly | reference solutions failing a test; starters that pass; problems missing a page, meta entry or sample | Generated suite over every problem | `web/scripts/gate.mjs` |
-| Practice tests are strong | wrong solutions the tests accept | [site/R1](../guidelines/site-checklist.md): every one-token mutant of each `ref.cp` must fail a test, unless listed with the reason no test can | `web/scripts/practice-mutants.mjs` (prebuild) |
+| Practice tests are strong | wrong solutions the tests accept | [site/R1](../guidelines/site-checklist.md): every one-token mutant of each `ref.cp` must fail a test, unless listed with the reason no test can | **missing** (cut from release 1 with its command, plan/next/design/cli.md 10.5) |
 | Hints teach before acceptance | problems without a hint linking std docs or a guide | [site/R19](../guidelines/site-checklist.md): the gate fails on a problem whose hints link nowhere | `web/scripts/gate.mjs` (site prebuild) |
 | Chapters teach the design | chapters without runnable examples and a "why, compared with X" section | Process: [Judgment rubric](#judgment-rubric) | partial: the gate checks the examples |
 | Design chapters cover the whole language | `spec/core` parts no Language chapter cites | [site/R8](../guidelines/site-checklist.md); Gate | `web/scripts/facts.mjs` |
@@ -208,7 +208,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| Live diagnostics while typing | edits whose errors appear after more than 500 ms; errors that differ from `cpl check` | [site/R6](../guidelines/site-checklist.md): for a sample of the error registry's triggers, the editor shows the code `cpl check` raises within 1.5 s of the last keystroke | `web/tests/diagnostics.mjs`, CI job `site browser tests` |
+| Live diagnostics while typing | edits whose errors appear after more than 500 ms; errors that differ from `cpl check` | [site/R6](../guidelines/site-checklist.md): for a sample of the error registry's triggers, the editor shows the code `cpl check` raises within 1.5 s of the last keystroke | **missing** (cut from release 1 with its command, plan/next/design/cli.md 10.5) |
 | Browser editor matches the language server | LSP features (hover, completion, definition, inlay hints, signature help, rename, formatting) the browser editor lacks | [site/R6](../guidelines/site-checklist.md); the server's advertised capabilities, read from the browser build, are each sent by the editor (`browser_lsp_gaps`, hard 0); tool data in `web/` is never re-derived (`site_rederived`, hard 0); **missing**: per-request answer parity on fixtures | `web/lib/lsp-parity.test.ts`, `web/tests/intelligence.mjs` |
 | Hover and completion work on every std item | std items with no full-signature hover, or no completion after `.` (including after a call) | [site/R6](../guidelines/site-checklist.md); tools generates it from the `cpl doc` extraction and `crates/cpl-wasm/tests/parity.rs` holds the browser to `cpl lsp`; **missing** until the suite lands | `crates/cpl-lsp/tests/std_items.rs` (tools) |
 | Completion works mid-edit | positions in a corpus of half-written programs where completion returns nothing | [site/R6](../guidelines/site-checklist.md): every hill-climb port retyped one identifier at a time, completion must offer the identifier typed next; recall per kind only goes up, and the browser answers as `cpl lsp` does | `crates/cpl-lsp/tests/completion_replay.rs` (tools), `crates/cpl-wasm/tests/parity.rs` |
@@ -216,7 +216,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | Inlay type hints | untyped bindings without a hint; hints that cannot be switched off | [site/R6](../guidelines/site-checklist.md); the browser test sees a hint on an untyped binding, switches hints off, reloads and sees none | `web/tests/intelligence.mjs` |
 | Typing feels like a Python editor | indentation cases | Hand-written unit suite | `web/components/editor/indent.test.ts` |
 | Highlighting matches the language | tokens the editor colours differently from the TextMate grammar | [site/R16](../guidelines/site-checklist.md): differential over `std/` and the ports, word by word | `web/components/editor/highlight-parity.test.ts` |
-| Lints and fixes in the editor | lints `cpl lint` raises that the editor does not show; quick fixes that do not apply | [site/R6](../guidelines/site-checklist.md): for a sample of the lint registry's triggers, the editor shows the code `cpl lint` raises, and clicking its fix gives the text `cpl lint`'s edits give | `web/tests/lint-fixes.mjs`, CI job `site browser tests` |
+| Lints and fixes in the editor | lints `cpl lint` raises that the editor does not show; quick fixes that do not apply | [site/R6](../guidelines/site-checklist.md): for a sample of the lint registry's triggers, the editor shows the code `cpl lint` raises, and clicking its fix gives the text `cpl lint`'s edits give | **missing** (cut from release 1 with its command, plan/next/design/cli.md 10.5) |
 | Work is not lost | edits lost on reload or navigation | [site/R12](../guidelines/site-checklist.md): every editor keeps its draft per page and starting text | `web/lib/draft.ts`, `web/tests/drafts.mjs`, CI job `site browser tests` |
 
 ### J6 and J7. Run, test, stress and trace in the browser
@@ -226,7 +226,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | Run gives the CLI's answer | programs whose browser output, trap or exit differs from `cpl run` | [site/R1](../guidelines/site-checklist.md); every program the gate runs also runs in `cpl-build.wasm`, and a different output or exit fails the build; programs too slow for the browser's time limit are listed in `web/.gate/browser-slow.json` | `web/scripts/gate.mjs`, `crates/cpl-wasm/tests/parity.rs` |
 | Runaway programs stop cleanly | infinite loops or huge output that freeze the page; time to a usable editor after a timeout | Runs in a Web Worker with a 10 s limit | `web/lib/cpl.ts`; **missing**: a browser test |
 | Traps read in source terms | traps shown without the line and local values | Shown from the wasm trap | `web/tests/smoke.mjs` (one trap) |
-| Stress finds the counterexample | planted bugs Stress misses in the browser | [site/R15](../guidelines/site-checklist.md): the browser's stress and `cpl stress` agree on verdict, shrunk input and first diverging variable for every `@alt` program, and a browser run over 20 s for 30 cases fails; time-limit counterexamples are skipped until the browser shrinks them quickly | `web/scripts/stress-parity.mjs` (site prebuild), `web/tests/smoke.mjs` |
+| Stress finds the counterexample | planted bugs Stress misses in the browser | [site/R15](../guidelines/site-checklist.md): the browser's stress and `cpl stress` agree on verdict, shrunk input and first diverging variable for every `@alt` program, and a browser run over 20 s for 30 cases fails; time-limit counterexamples are skipped until the browser shrinks them quickly | **missing** (cut from release 1 with its command, plan/next/design/cli.md 10.5) |
 | Trace opens | Trace runs that fail to open the viewer | Browser smoke | `web/tests/smoke.mjs` |
 | Build and Explain load on demand | first Build, C++ or Explain that fails to load `cpl-build.wasm` | Browser test | `web/tests/smoke.mjs` |
 | Share links stay valid | snapshot format, id and size limit regressions; old links that stop opening | Hand-written unit suite; smoke round trip | `web/worker/share.test.ts`, `web/tests/smoke.mjs` |

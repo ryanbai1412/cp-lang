@@ -11,9 +11,7 @@ const pages = (dir) =>
   );
 const meta = (html, key) => new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`).exec(html)?.[1];
 const bad = [];
-// The debugger's own HTML output, served as `cpl trace` writes it.
-const traces = ['/trace.html', '/trace-demo.html'];
-const all = pages(out).filter((f) => !traces.includes(f.slice(out.length)));
+const all = pages(out);
 for (const file of all) {
   const html = readFileSync(file, 'utf8');
   const where = file.slice(out.length);

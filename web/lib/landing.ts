@@ -147,12 +147,3 @@ export const heroPrograms = () => live('hero', hero);
 export const libraryPrograms = () => runsFirst(live('lib', lib));
 export const syntaxPrograms = () => runsFirst(live('syntax', syntax));
 export const solutionPrograms = () => runsFirst(live('library', library, true));
-
-export function debugDemo() {
-  const read = (f: string) => readFileSync(join(dir, 'debug', f), 'utf8');
-  const stress = JSON.parse(readFileSync(join(process.cwd(), 'content/generated/stress.json'), 'utf8')) as {
-    command: string;
-    output: string;
-  };
-  return { source: read('buy.cp'), stdin: read('buy.in'), stress };
-}

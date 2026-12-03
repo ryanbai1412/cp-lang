@@ -4,19 +4,19 @@
 Need: try an idea in the browser and see its output and time.
 Design: editor, input pane, Run (Cmd+Enter); the in-page compiler runs it as `cpl run` would.
 Milestone: M1-critical. Status: supported
-Evidence: integration `web/tests/smoke.mjs`; differential in `web/scripts/gate.mjs` (browser and CLI agree on 865 programs)
+Evidence: integration `web/tests/smoke.mjs`; differential in `web/scripts/gate.mjs` (browser and `cpl run` agree on stdout and success)
 
 ### play/U2: see an error while typing, as the CLI would report it
 Need: find out the program is wrong before running it.
 Design: live diagnostics with the code, message and help of `cpl check`, linked to the error page.
-Milestone: M1-critical. Status: supported
-Evidence: integration `web/tests/diagnostics.mjs`
+Milestone: M1-critical. Status: partial (the editor shows the language server's diagnostics; the browser test that compared them with `cpl check` used `cpl explain`, cut from release 1 until `cpl explain`/`lint`/`build`/`stress` return (plan/next/design/cli.md 10.5))
+Evidence: none until it returns
 
 ### play/U3: see a lint and apply its fix in place
 Need: learn the idiomatic form without leaving the editor.
 Design: lint underline, tooltip with the fix, one click applies `cpl lint`'s edits.
-Milestone: M1-differentiating. Status: supported
-Evidence: integration `web/tests/lint-fixes.mjs`
+Milestone: M1-differentiating. Status: missing (cut from release 1 until `cpl explain`/`lint`/`build`/`stress` return (plan/next/design/cli.md 10.5))
+Evidence: none until it returns
 
 ### play/U4: discover a std function while typing
 Need: find the operation you want from what you are holding.
@@ -33,8 +33,8 @@ Evidence: integration `web/tests/intelligence.mjs`
 ### play/U6: get the C++ to submit
 Need: submit to a judge that only takes C++.
 Design: a C++ tab with the one-file output of `cpl build`, copy in one click.
-Milestone: M1-critical. Status: supported
-Evidence: differential in `web/scripts/gate.mjs` (identical C++ to the CLI)
+Milestone: M1-critical. Status: missing (cut from release 1 until `cpl explain`/`lint`/`build`/`stress` return (plan/next/design/cli.md 10.5))
+Evidence: none until it returns
 
 ### play/U7: find why a run trapped or went wrong
 Need: see the state that first went wrong.
@@ -45,8 +45,8 @@ Evidence: integration `web/tests/smoke.mjs` (a trap's message, the Trace viewer 
 ### play/U8: find an input where the solution is wrong
 Need: a counterexample before rewriting.
 Design: Stress tab: solution against a brute force on generated small inputs, the first disagreement shrunk.
-Milestone: M1-differentiating. Status: partial (a TLE's first diverging loop isn't named in the browser)
-Evidence: integration `web/scripts/stress-parity.mjs` (the browser and `cpl stress` agree on every `@alt` program); `web/tests/smoke.mjs` (the Stress tab shrinks a planted bug)
+Milestone: M1-differentiating. Status: missing (cut from release 1 until `cpl explain`/`lint`/`build`/`stress` return (plan/next/design/cli.md 10.5))
+Evidence: none until it returns
 
 ### play/U9: keep the work across a reload
 Need: not lose a half-written solution.

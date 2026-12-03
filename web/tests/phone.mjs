@@ -19,7 +19,7 @@ const routes = ['/', '/docs/guides/tour', '/docs/ref/std/algebra', '/learn', '/l
   '/learn/language/traits-and-generics',
   '/learn/language/input-and-output',
   '/learn/language/modules-and-prelude',
-  '/learn/language/library-powers', '/trace.html'];
+  '/learn/language/library-powers'];
 const { page, errors } = await open();
 await page.setViewportSize({ width: 390, height: 844 });
 let bad = 0;

@@ -71,7 +71,7 @@ export function scriptClosure(file, seen = new Set()) {
   seen.add(file);
   for (const m of readFileSync(file, 'utf8').matchAll(/(?:from|import\(|new URL\()\s*['"](\.\.?\/[^'"]+)['"]/g))
     scriptClosure(join(dirname(file), m[1]), seen);
-  // A script it runs by its path, such as `join(web, 'scripts/stress-worker.mjs')`.
+  // A script it runs by its path, such as `join(web, 'scripts/wasm-worker.mjs')`.
   for (const m of readFileSync(file, 'utf8').matchAll(/['"](scripts\/[\w./-]+\.mjs)['"]/g)) scriptClosure(join(web, m[1]), seen);
   return seen;
 }
