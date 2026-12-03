@@ -9,4 +9,4 @@ impl Next<V> for Chain:
         if Int(u) + 1 < 3: yield (to: V(Int(u) + 1), w: self.w)
 let c = Chain(4)
 print([a.w for a in c.out(V(0))])
-print(dijkstra(c, from: [(V(0), 0)])[2]!)
+print(dijkstra(c, from: [(V(0), 0)])[V(2)]!)

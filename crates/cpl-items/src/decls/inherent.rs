@@ -22,12 +22,11 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
         .generic_args()
         .map(|a| a.args().collect())
         .unwrap_or_default();
-    let view = d.views[mid.0].clone();
-    let names = |n: Sym| view.get(&n).copied();
+    let named = d.type_names(mid);
     let mut generics = Vec::new();
     for a in &args {
         match a {
-            GenericArg::Type(a) => unnamed(a, &names, &mut d.syms, &mut generics),
+            GenericArg::Type(a) => unnamed(a, &named, &mut d.syms, &mut generics),
             GenericArg::Param(q) if !q.is_const() => {
                 let n = q.name().map(|n| d.syms.intern(n.text()));
                 generics.extend(n.filter(|n| !generics.contains(n)));
@@ -50,12 +49,12 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     // each fn's own, bound where the fn is called (R08.1.2).
     let mut only_bounds: Vec<Sym> = Vec::new();
     for b in &form.bounds {
-        let mut named = vec![b.param];
+        let mut written = vec![b.param];
         if let TyForm::Written(bt) = &b.tr {
-            unnamed(bt, &names, &mut d.syms, &mut named);
+            unnamed(bt, &named, &mut d.syms, &mut written);
         }
-        for n in named {
-            if !generics.contains(&n) && !only_bounds.contains(&n) && names(n).is_none() {
+        for n in written {
+            if !generics.contains(&n) && !only_bounds.contains(&n) && !named(n) {
                 only_bounds.push(n);
             }
         }
@@ -96,11 +95,10 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
 /// `impl Rev<[D]T>:` adds each fn as one whose `self` is `Rev<[D]T>`, the header's parameters
 /// its own: the struct's method for a receiver of that shape (R08.1.3).
 fn shaped_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId, form: &ImplForm) {
-    let view = d.views[mid.0].clone();
-    let names = |n: Sym| view.get(&n).copied();
+    let named = d.type_names(mid);
     let mut generics = Vec::new();
     if let TyForm::Written(target) = &form.self_ty {
-        unnamed(target, &names, &mut d.syms, &mut generics);
+        unnamed(target, &named, &mut d.syms, &mut generics);
     }
     for m in &form.methods {
         let mut f = m.clone();

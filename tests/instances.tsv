@@ -235,6 +235,7 @@ core-02/min-assign-none-identity.cp	29	1	29
 core-02/min-assign-none.cp	27	1	27
 core-02/min-max-call-optional-identity.cp	58	4	58
 core-02/move-into-ctor-receiver.cp	32	2	32
+core-02/named-struct-with-impl.cp	30	1	30
 core-02/nested-optional.cp	30	2	30
 core-02/none-names-a-param-and-a-field.cp	39	3	39
 core-02/on-destructure-fix-takes-it-apart.cp	31	2	31
@@ -2766,6 +2767,7 @@ std-graph/two-sat-xor-forces-other.cp	111	6	111
 std-graph/undirected-over-an-inline-range-edge-array.cp	136	4	136
 std-graph/undirected-takes-list-of-records.cp	70	3	70
 std-graph/undirected-unweighted-has-deg.cp	107	3	107
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	99	5	99
 std-grid/adj-at-corner.cp	76	5	76
 std-grid/adj.cp	72	5	72
 std-grid/dir4-up-down-deltas.cp	55	5	55

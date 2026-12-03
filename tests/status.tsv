@@ -1279,7 +1279,10 @@ core-02/move-into-ctor-receiver.cp	run	cpp	pass
 core-02/move-into-ctor-receiver.cp	run	engine	pass	
 core-02/move-into-ctor-receiver.cp	run	interp	pass	
 core-02/named-struct-needs-impl.cp	check	next	pass	E0606: `Arc` does not implement `Target`
-core-02/named-struct-with-impl.cp	check	next	wrong-reject	check: program:6:1: E0606: `impl Target<V> for Arc` does not give `retarget`, which `Target` has no default for (R08.1.1)
+core-02/named-struct-with-impl.cp	check	next	pass	
+core-02/named-struct-with-impl.cp	run	canonical	pass	
+core-02/named-struct-with-impl.cp	run	engine	pass	
+core-02/named-struct-with-impl.cp	run	interp	pass	
 core-02/nested-optional.cp	check	next	pass	
 core-02/nested-optional.cp	run	canonical	pass	
 core-02/nested-optional.cp	run	cpp	pass	
@@ -14054,7 +14057,10 @@ std-graph/undirected-unweighted-has-deg.cp	check	next	pass
 std-graph/undirected-unweighted-has-deg.cp	run	canonical	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	engine	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	interp	pass	
-std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	unbuilt	link: slice: `Chain.out` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's keys
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	canonical	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	engine	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	interp	pass	
 std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:15:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-grid/adj-at-corner.cp	check	next	pass	
 std-grid/adj-at-corner.cp	run	canonical	pass	

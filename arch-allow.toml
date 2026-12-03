@@ -202,7 +202,7 @@
 "crates/cpl-items/src/decls/structs.rs::struct_body" = 120
 "crates/cpl-items/src/decls/structs.rs::trait_body" = 120
 "crates/cpl-items/src/decls/trait_impl.rs::required" = 90
-"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 420
+"crates/cpl-items/src/decls/trait_impl.rs::trait_impl" = 400
 "crates/cpl-items/src/records.rs::domain_impls" = 110
 "crates/cpl-items/src/synth.rs::enum_conversions" = 150
 "crates/cpl-items/src/synth.rs::module_derived" = 110

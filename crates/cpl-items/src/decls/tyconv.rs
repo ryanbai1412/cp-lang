@@ -287,20 +287,25 @@ pub(super) fn input_bound(t: &Type, values: &[TopValue], syms: &Syms) -> Option<
     }
 }
 
+impl Decls {
+    /// Whether a single capital an impl header writes in module `m` names a type there, an
+    /// item or a top-level domain, rather than declaring a parameter (R02.10.4): under
+    /// `domain V`, `impl Next<V> for Chain` is for that domain.
+    pub(super) fn type_names(&self, m: ModId) -> impl Fn(Sym) -> bool + 'static {
+        let (view, doms) = (self.views[m.0].clone(), self.doms_in(m));
+        move |n| view.get(&n).is_some() || doms.contains_key(&n)
+    }
+}
+
 /// The single capitals a type writes that name nothing: an impl header's undeclared type
-/// parameters (R02.10.4).
-pub(crate) fn unnamed(
-    t: &Type,
-    names: &dyn Fn(Sym) -> Option<Named>,
-    syms: &mut Syms,
-    out: &mut Vec<Sym>,
-) {
+/// parameters (R02.10.4), where `named` (`Decls::type_names`) says what names a type.
+pub(crate) fn unnamed(t: &Type, named: &dyn Fn(Sym) -> bool, syms: &mut Syms, out: &mut Vec<Sym>) {
     let mut all = Vec::new();
     names_in(t, &mut all);
     for n in all {
         if n.len() == 1 && n.chars().all(|c| c.is_ascii_uppercase()) {
             let s = syms.intern(&n);
-            if names(s).is_none() && !out.contains(&s) {
+            if !named(s) && !out.contains(&s) {
                 out.push(s);
             }
         }
