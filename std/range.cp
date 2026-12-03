@@ -171,7 +171,7 @@ pub fn bsearch<D>(self: Range<D>, ok: D -> Bool, last: Bool = false) -> Cut<D>:
 /// traps: never
 /// example: `domain V = 0..6; V(0).l.shift(2..=3).len == 2 and V(0).l.shift(2..=3).first!.ord == 2`
 /// example: `domain V = 0..6; V(4).shift(-2..=9).len == 4`
-pub fn shift<D>(self: D, r: Range<Int>) -> Range<D>:
+pub fn shift<D: Domain>(self: D, r: Range<Int>) -> Range<D>:
     let n = D.count
     let lo = min(max(self.ord + r.start.ord, 0), n)
     let hi = min(max(self.ord + r.start.ord + r.len, lo), n)
@@ -185,7 +185,7 @@ pub fn shift<D>(self: D, r: Range<Int>) -> Range<D>:
 /// traps: never (a domain with a position is not empty)
 /// example: `domain V = 0..6; V(4).shift_saturating(1) == V(5) and V(4).shift_saturating(9) == V(5)`
 /// example: `domain V = 0..6; V(1).shift_saturating(-3) == V(0) and V(0).l.shift_saturating(9) == V.cuts.last!`
-pub fn shift_saturating<D>(self: D, k: Int) -> D:
+pub fn shift_saturating<D: Domain>(self: D, k: Int) -> D:
     let n = D.count
     let o = self.ord
     D.nth(if k >= n - 1 - o: n - 1 elif k <= -o: 0 else: o + k)
@@ -196,21 +196,21 @@ pub fn shift_saturating<D>(self: D, k: Int) -> D:
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 1..=6; V(5).offset(1) == Some(V(6)) and V(5).offset(2) == None and V(2).offset(-1) == Some(V(1))`
-pub fn offset<D>(self: D, k: Int) -> ?D = D.try_nth(self.ord + k)
+pub fn offset<D: Domain>(self: D, k: Int) -> ?D = D.try_nth(self.ord + k)
 
 /// The position `k` steps after `self`, or `None` past the domain's last: `v.offset(k)`.
 ///
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..6; V(4).ahead(1) == Some(V(5)) and V(4).ahead(2) == None`
-pub fn ahead<D>(self: D, k: Int) -> ?D = self.offset(k)
+pub fn ahead<D: Domain>(self: D, k: Int) -> ?D = self.offset(k)
 
 /// The position `k` steps before `self`, or `None` before the domain's first: `v.offset(-k)`.
 ///
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..6; V(1).back(1) == Some(V(0)) and V(1).back(2) == None`
-pub fn back<D>(self: D, k: Int) -> ?D = self.offset(-k)
+pub fn back<D: Domain>(self: D, k: Int) -> ?D = self.offset(-k)
 
 /// The two ends of a range as offsets, `(lo, hi)` with `lo <= hi`: what a range query walks.
 /// A range written backwards, `P(3)..P(1)`, stops the program here: no query silently answers

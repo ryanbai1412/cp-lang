@@ -9267,6 +9267,7 @@ next/a_check_14_free_fn_as_method.cp	check	next	pass	E0203: `Int` has no member 
 next/a_check_15_aka_names_the_fn.cp	check	next	pass	E0203: `Bag` has no member `size` = help: `size` is spelled `count`: `Bag([1, 2]).count()`
 next/a_check_16_was_names_the_fn.cp	check	next	pass	E0503: `.total` is gone in 0.3; it is `.weight` = help: write `Bag([1, 2]).weight()`
 next/a_check_17_ranged_cells_help.cp	check	next	pass	E0302: expected `List<0..=9>`, found `List<Int>` = help: check each element into the range: `[x for x in g()]`
+next/a_check_18_domain_step_on_struct.cp	check	next	pass	E0606: `P` does not implement `Domain`
 next/a_clos_01_list_captured_by_reference.cp	check	next	pass	
 next/a_clos_01_list_captured_by_reference.cp	run	canonical	pass	
 next/a_clos_01_list_captured_by_reference.cp	run	cpp	pass	
