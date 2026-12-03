@@ -198,8 +198,20 @@ pub fn check(root: &Path) -> Vec<String> {
         nightly: flows.nightly,
         exit: &read(EXIT),
     };
-    out.extend(unrun(&read(crate::links::CHECKS), &runners));
+    out.extend(unrun(&read(crate::links::CHECKS), &runners, None));
     out
+}
+
+/// [`unrun`] for the checks `step` builds, read from the checkout (p*'s exit).
+pub fn step_unrun(root: &Path, step: &str) -> Vec<String> {
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
+    let runners = Runners {
+        commit: &read(HOOK),
+        blocking: &read(CI),
+        nightly: &read(NIGHTLY),
+        exit: &read(EXIT),
+    };
+    unrun(&read(crate::links::CHECKS), &runners, Some(step))
 }
 
 const HOOK: &str = ".githooks/pre-commit";
@@ -215,13 +227,14 @@ pub struct Runners<'a> {
 }
 
 /// Each built check its tier's runner never runs: it names no `run`, or a `run` command the
-/// runner's text doesn't contain (whitespace folded, so a YAML `>-` block still matches).
-pub fn unrun(checks: &str, runners: &Runners) -> Vec<String> {
+/// runner's text doesn't contain (whitespace folded, so a YAML `>-` block still matches) on a
+/// line that can fail; with `step`, only the checks that step builds.
+pub fn unrun(checks: &str, runners: &Runners, step: Option<&str>) -> Vec<String> {
     let fold = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut out = Vec::new();
     for c in crate::links::tables(checks, "[[check]]") {
         let get = |k: &str| crate::links::field(&c, k);
-        if get("built") != Some("true") {
+        if get("built") != Some("true") || step.is_some_and(|s| get("step") != Some(s)) {
             continue;
         }
         let (id, tier) = (get("id").unwrap_or("?"), get("tier").unwrap_or("?"));
@@ -246,7 +259,7 @@ pub fn unrun(checks: &str, runners: &Runners) -> Vec<String> {
         if tier == "local" {
             continue;
         }
-        let text = fold(runner);
+        let text = fold(&can_fail(runner));
         for cmd in (run.split("&&").map(str::trim)).filter(|r| !text.contains(&fold(r))) {
             out.push(format!(
                 "{}: check {id} is tier {tier} but {name} never runs `{cmd}`; run it there, or give its true tier or `built = false` (suite.declared)",
@@ -255,6 +268,15 @@ pub fn unrun(checks: &str, runners: &Runners) -> Vec<String> {
         }
     }
     out
+}
+
+/// `runner` without the lines whose failure is swallowed (`|| true`): a check run there
+/// never fails, so it is not run as a check.
+fn can_fail(runner: &str) -> String {
+    (runner.lines())
+        .filter(|l| !l.trim_end().ends_with("|| true"))
+        .map(|l| format!("{l}\n"))
+        .collect()
 }
 
 const CI: &str = ".github/workflows/ci.yml";
@@ -404,24 +426,32 @@ mod tests {
                 Some("cargo nextest run -p a -p b"),
             ),
             check("lost", "blocking", true, Some("cargo xtask gone")),
-            check("half", "nightly", true, Some("x --one && x --two")),
+            check("half", "nightly", true, Some("x --one && x --two")) + "step = \"p0\"\n",
             check("bare", "nightly", true, None),
             check("unbuilt", "blocking", false, None),
             check("by-hand", "local", true, Some("anything")),
+            check("swallowed", "blocking", true, Some("cargo xtask bench")),
             check("exit", "exit", true, Some("coverage::rules")),
         ]
         .concat();
         let runners = Runners {
             commit: "cargo xtask arch\n",
-            blocking: "run: >-\n  cargo nextest run\n  -p a -p b\n",
+            blocking:
+                "run: >-\n  cargo nextest run\n  -p a -p b\nrun: cargo xtask bench >> s || true\n",
             nightly: "run: x --one\n",
             exit: "out.extend(coverage::rules(root))",
         };
-        let e = unrun(&text, &runners);
-        assert_eq!(e.len(), 3, "{e:?}");
+        let e = unrun(&text, &runners, None);
+        assert_eq!(e.len(), 4, "{e:?}");
         assert!(e[0].contains("check lost is tier blocking") && e[0].contains("cargo xtask gone"));
         assert!(e[1].contains("check half") && e[1].contains("`x --two`"));
         assert!(e[2].contains("check bare is built but names no `run`"));
+        assert!(e[3].contains("check swallowed") && e[3].contains("`cargo xtask bench`"));
+        let half = unrun(&text, &runners, Some("p0"));
+        assert!(
+            half.len() == 1 && half[0].contains("check half"),
+            "{half:?}"
+        );
     }
 
     #[test]

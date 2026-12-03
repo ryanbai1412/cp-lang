@@ -26,6 +26,13 @@ const CONTEXTS: [(&str, &str); 3] = [
     ("check", "crates/cpl-check/src/lib.rs"),
     ("own", "crates/cpl-own/src/inputs.rs"),
 ];
+/// p1.3's hook budget, in seconds.
+const HOOK_S: f64 = 10.0;
+/// The timed checks p1.3b builds, each with the command that records a result.
+const BENCHES: [(&str, &str); 2] = [
+    ("bench.check-cold", "cargo xtask work --time --record"),
+    ("bench.corpus-front", "cargo xtask front --record"),
+];
 /// The searches p1.5 moves from the checker into `cpl-items::solve` (items.md).
 const MOVED_SEARCHES: [&str; 4] = [
     "fn ret_cycles",
@@ -55,6 +62,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
 /// What still stands between `step` and its exit; empty when it passes.
 pub fn check(root: &Path, step: &str) -> Vec<String> {
     let mut out = crate::links::step_unbuilt(root, step);
+    out.extend(crate::suites::step_unrun(root, step));
     match step {
         "p1.1" => {
             out.extend(key_set(root));
@@ -88,8 +96,19 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             if workflows > 6 {
                 out.push(format!("{workflows} workflows (at most 6)"));
             }
+            let start = std::time::Instant::now();
+            let hook = crate::run(root, ".githooks/pre-commit", &[]);
+            let took = start.elapsed().as_secs_f64();
+            match hook {
+                false => out.push(".githooks/pre-commit failed".into()),
+                true if took >= HOOK_S => out.push(format!(
+                    ".githooks/pre-commit took {took:.1} s (under {HOOK_S} s)"
+                )),
+                true => {}
+            }
         }
         "p1.3b" => {
+            out.extend(unrecorded(root));
             let recorded = read(&root.join(crate::metrics::METRICS));
             for (name, file) in crate::work::REFERENCES {
                 if !recorded.contains(&format!("work.{name}.keys")) {
@@ -399,9 +418,45 @@ fn shortcuts_left(root: &Path, rules: &[&str]) -> Vec<String> {
     out
 }
 
+/// Each of p1.3b's [`BENCHES`] with no result in [`crate::front::BENCH`]: built is not
+/// recorded, and the step promises both.
+fn unrecorded(root: &Path) -> Vec<String> {
+    let bench = read(&root.join(crate::front::BENCH));
+    (BENCHES.iter())
+        .filter(|(check, _)| !crate::front::recorded(&bench, check))
+        .map(|(check, how)| {
+            format!(
+                "{}: no {check} result recorded ({how})",
+                crate::front::BENCH
+            )
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_bench_built_but_never_recorded_holds_p1_3b_open() {
+        let root = std::env::temp_dir().join(format!("xtask-p13b-{}", std::process::id()));
+        let bench = root.join(crate::front::BENCH);
+        std::fs::create_dir_all(bench.parent().unwrap()).unwrap();
+        let header = "check\tcommit\tthreads\tresult\n";
+        crate::artifact::write(&bench, header).unwrap();
+        let none = unrecorded(&root);
+        let row = "bench.corpus-front\tabc\t8\tfront end: 3 cases\n";
+        crate::artifact::write(&bench, format!("{header}{row}")).unwrap();
+        let one = unrecorded(&root);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(none.len(), 2, "{none:?}");
+        assert_eq!(one.len(), 1, "{one:?}");
+        assert!(one[0].contains("no bench.check-cold result"), "{one:?}");
+        assert!(
+            one[0].contains("cargo xtask work --time --record"),
+            "{one:?}"
+        );
+    }
 
     #[test]
     fn a_search_left_in_the_checker_holds_p1_5_open() {
