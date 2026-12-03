@@ -153,6 +153,7 @@ crates/cpl-db/src/lib.rs	mod db
 crates/cpl-driver/src/cursor.rs	enum TypeSlot
 crates/cpl-driver/src/cursor.rs	fn bare_name_at
 crates/cpl-driver/src/cursor.rs	fn size_generics
+crates/cpl-driver/src/cursor.rs	fn type_args_at
 crates/cpl-driver/src/cursor.rs	fn type_at
 crates/cpl-driver/src/cursor.rs	fn value_may_start
 crates/cpl-driver/src/cursor.rs	struct TypeAt
@@ -241,7 +242,7 @@ crates/cpl-driver/src/host.rs	use cpl_base::ids::{DeclKey, ItemPath}
 crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::check::TypeFit
-crates/cpl-driver/src/host.rs	use crate::cursor::{bare_name_at, size_generics, type_at, value_may_start, TypeAt, TypeSlot}
+crates/cpl-driver/src/host.rs	use crate::cursor::{
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}

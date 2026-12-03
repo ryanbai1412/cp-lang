@@ -200,6 +200,47 @@ pub fn size_generics(text: &str, at: u32) -> Vec<String> {
     dims.map_or_else(Vec::new, |d| generics(&d))
 }
 
+/// A generic call's type argument being written at byte `at`, which the syntax reads as a
+/// comparison until its `>` (`Set<|`, `read<In|`): the name before the `<`, and the type
+/// position. Whether that name names a type or a fn, as it must, is the index's to say.
+pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
+    let file = cpl_syntax::parse(text);
+    let mut before = (file.root.tokens())
+        .take_while(|t| t.span().start < at)
+        .filter(written)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev();
+    let mut lt = before.next()?;
+    let typed = lt.kind() == TokenKind::Ident && lt.span().end >= at;
+    let range = if typed {
+        let start = lt.span().start;
+        lt = before.next()?;
+        Span::new(start, at)
+    } else if text
+        .get(lt.span().end as usize..at as usize)?
+        .trim()
+        .is_empty()
+    {
+        Span::new(at, at)
+    } else {
+        return None;
+    };
+    let name = before.next()?;
+    let callee = name.kind() == TokenKind::Ident && name.parent().kind() == NodeKind::NameRef;
+    (lt.kind() == TokenKind::Lt && callee).then(|| {
+        let generics = generics(&lt.parent());
+        (
+            name.span(),
+            TypeAt {
+                slot: TypeSlot::Type,
+                range,
+                generics,
+            },
+        )
+    })
+}
+
 /// What a type position takes: any type, or a trait in a bound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypeSlot {

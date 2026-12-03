@@ -65,6 +65,11 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
     if let Some(t) = host::type_at(text, at) {
         return types(text, index, &t);
     }
+    if let Some((callee, t)) = host::type_args_at(text, at) {
+        if takes_type_args(text, index, callee) {
+            return types(text, index, &t);
+        }
+    }
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
         if let Some(range) = host::bare_name_at(text, at) {
@@ -90,6 +95,28 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
         return ranked(text, range, offered.collect());
     }
     bare(text, index, range)
+}
+
+/// Whether the name at `callee` names a type or a fn, so a `<` after it opens type arguments:
+/// neither is a value a comparison could take. Read as a comparison's operand, a type's name
+/// resolves to nothing, so the module's view says what it names.
+fn takes_type_args(text: &str, index: &host::Index, callee: Span) -> bool {
+    let named = index.names.iter().find(|n| n.at == callee);
+    match named {
+        Some(n) if n.decl.is_some() => n.item_kind.is_some_and(opens_type_args),
+        Some(_) | None => {
+            let name = text.get(callee.start as usize..callee.end as usize);
+            (index.module.iter()).any(|o| Some(o.name.as_str()) == name && opens_type_args(o.kind))
+        }
+    }
+}
+
+fn opens_type_args(kind: host::OfferKind) -> bool {
+    use host::OfferKind as K;
+    match kind {
+        K::Struct | K::Enum | K::Alias | K::Fn => true,
+        K::Field | K::Method | K::Const | K::Variant | K::Domain | K::Trait | K::Prim => false,
+    }
 }
 
 /// The members the file names on any receiver, but at `at`: the program's own vocabulary,
