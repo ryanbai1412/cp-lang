@@ -10,7 +10,7 @@ const compiler = ['crates', 'std', 'spec', 'Cargo.toml', 'Cargo.lock'];
 
 export const stages = [
   { name: 'wasm', inputs: [...compiler, 'scripts/build-wasm.sh', 'rust-toolchain.toml'], outputs: ['dist/wasm', 'web/public/wasm'] },
-  { name: 'wasm-size', always: true, inputs: ['dist/wasm', '.wasm-size', 'scripts/build-wasm.sh', 'web/scripts/wasm-crate-budgets.json', 'handbook/domains'], outputs: [], env: ['WASM_SIZE_HISTORY', 'WASM_NAMES', 'GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY'] },
+  { name: 'wasm-size', always: true, inputs: ['dist/wasm', '.wasm-size', 'scripts/build-wasm.sh', 'web/scripts/wasm-crate-budgets.json', 'handbook/domains', 'tests/debt.toml'], outputs: [], env: ['WASM_SIZE_HISTORY', 'WASM_NAMES', 'GITHUB_ACTIONS', 'GITHUB_STEP_SUMMARY'] },
   { name: 'stamp', always: true, inputs: [], outputs: ['web/public/version.json'] },
   { name: 'releases', inputs: ['CHANGELOG.md'], outputs: ['web/content/docs/releases.mdx'] },
   { name: 'practice', inputs: ['web/content/practice', 'web/content/learn/practice', '!web/content/learn/practice/index.mdx', '!web/content/learn/practice/meta.json'], outputs: ['web/content/learn/practice/index.mdx', 'web/content/learn/practice/meta.json'] },
