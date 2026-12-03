@@ -37,6 +37,9 @@ template <class T> static cpl_raw<T> cpl_clone(const cpl_raw<T>& r) {
     return c;
 }
 template <class T> static void cpl_drop(cpl_raw<T>& r) { for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
+// A lent value: its owner's bits, which it never copies or releases (`cpl_clone` and `cpl_drop`
+// have no case of their own for it).
+template <class T> struct cpl_lent { T v; };
 template <class F> struct cpl_exit { F f; ~cpl_exit() { f(); } };
 template <class F> cpl_exit(F) -> cpl_exit<F>;
 "#;
@@ -155,7 +158,7 @@ impl Emit<'_> {
     }
     /// `e` read where its parts are: a copy is the place copied, and a struct of copies holds
     /// the places, so nothing in it is the reader's to release.
-    fn borrowed(&self, e: &Expr<CTy>) -> String {
+    pub(crate) fn borrowed(&self, e: &Expr<CTy>) -> String {
         if let EK::Copy(p) = &e.kind {
             return self.place(p);
         }

@@ -170,13 +170,39 @@ so `w[k]` reads `buf[k]` and `w.keys` is `lo..hi`. A lent value is never grown, 
 dropped (ownership already rejects each), so there is no owned flag. Cost: one word per `List`,
 two per `Array`; a key check on an `Array` whose kind is `Owned` at that point keeps the static
 domain bound (`own::lower` knows the kind), so owned domain arrays lose no check elision. In C++ the buffer is a handle (`cpl_raw`, decision 791): the emitter writes the copies and
-releases ownership placed, so an owned and a lent value share one layout.
+releases ownership placed, so an owned and a lent value share one layout. A value whose type is
+still marked lent is `cpl_lent<T>`, its owner's bits, which nothing copies or releases (until
+3d's facts replace the marks).
 
 | Option | Verdict |
 |---|---|
 | Copy the view into a new `S` (the old pipeline's `to_list`) | renames keys and allocates; rejected |
 | Retype the storage to `Slice<S>` | fails for declared element types (`List<List<Int>>`); rejected |
 | Pick the representation per binding by its mode | container elements need one representation; rejected |
+
+## 3d. Lent parts are facts of a body, not types
+
+Decision 766 keeps lends out of type arguments, so every lend a body sees starts in that body:
+a param it is lent or views, a `lends` result, a `yields lends` item, a view it cuts. What a
+caller passes never changes how a callee's instance runs: a viewed or lent param is the caller's
+value whole, a `var` or owned param a value the callee owns whole, a `lends` result and a lent
+item the source's whole. So a body needs no instance per lent mark, and link keys instances by
+type alone.
+
+**The fact.** `own::lower` gives each local of an instance its lent parts (`Func::lent`): none
+(owned), whole (lent: a view, a lent item, a lent param), or a part path set for a local that
+owns its shell and holds lent values (`var ws = []` then `ws.push(w)`, R8; a tuple of a key and
+a view). A struct literal, a push and a `let` from a place carry the parts of what they store.
+
+**What reads it.** Copying into a local copies what the destination owns and shares what it
+lends: a deep copy into an owned local (R05.3.1), a handle copy into a lent one. Releasing a
+local releases what it owns (`Func::drops` holds a local with any owned part, and C++'s and the
+engine's release glue skip lent parts). The C++ layout and the engine layout never depend on it
+(decision 791).
+
+**What goes.** `Ty::Lent` and `CTy::Lent`, `lend::mark`'s marking of types and `LendSigs`, the
+lent-shape copies of 3b.1 (`FuncKey::Lent`, `lent_copy`), `lent_slot`, and the lent part of
+`pointers.rs`.
 
 ## 4. Invariants and checks
 

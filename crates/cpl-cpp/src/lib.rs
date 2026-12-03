@@ -379,6 +379,8 @@ impl Emit<'_> {
                 CTy::Struct(..) => e.p.parts(t),
                 CTy::Clo(k) => e.p.captures(k),
                 CTy::Fn(_, _, ms) => ms.iter().map(|k| CTy::Clo(Box::new(k.clone()))).collect(),
+                // A lent value is its owner's bits.
+                CTy::Lent(x) => return visit(e, x, done, out),
                 _ => return,
             };
             if !done.insert(t.clone()) {
@@ -485,7 +487,7 @@ impl Emit<'_> {
             CTy::Raw(e) if **e == CTy::Bool => format!("cpl_raw<{BOOL_CELL}>"),
             CTy::Raw(e) => format!("cpl_raw<{}>", self.name(e)),
             CTy::Ref(e) => format!("{}*", self.name(e)),
-            CTy::Lent(e) => format!("{} const*", self.name(e)),
+            CTy::Lent(e) => format!("cpl_lent<{}>", self.name(e)),
             CTy::Struct(..) => {
                 let n = format!("S{}", self.names.len());
                 self.names.insert(t.clone(), n.clone());
@@ -563,7 +565,8 @@ impl Emit<'_> {
             Place::Named(c) => match *c {},
             Place::Field(b, i) => format!("{}.f{i}", self.place(b)),
             Place::Variant(b, i) => format!("{}.v{i}", self.place(b)),
-            Place::Deref(b) | Place::Through(b) => format!("(*{})", self.place(b)),
+            Place::Deref(b) => format!("(*{})", self.place(b)),
+            Place::Through(b) => format!("{}.v", self.place(b)),
             Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
         }
     }
@@ -649,17 +652,15 @@ impl Emit<'_> {
             // A move leaves its place empty, so a release of the place later releases nothing.
             EK::Move(p) if self.stores(&e.ty) => format!("std::exchange({}, {{}})", self.place(p)),
             EK::Move(p) => self.place(p),
-            EK::Lent(p) => format!("(&{})", self.place(p)),
+            EK::Lent(p) => format!("{}{{{}}}", self.names[&e.ty], self.place(p)),
             EK::AddrOf(p) => format!("(&{})", self.place(p)),
             EK::Tag(p) => format!("{}.tag", self.place(p)),
             EK::MakeStruct(xs) if self.fields(&e.ty).is_some() => {
-                // A lent slot filled from a lent place gets the pointer, not what it points at.
+                // A lent slot holds the value's bits, read where it is: nothing in it is copied.
                 let fs = self.fields(&e.ty).unwrap_or_default();
                 let xs: Vec<String> = (xs.iter().zip(&fs))
-                    .map(|(x, f)| match (&x.kind, f) {
-                        (EK::Copy(Place::Deref(q) | Place::Through(q)), CTy::Lent(_)) => {
-                            self.place(q)
-                        }
+                    .map(|(x, f)| match f {
+                        CTy::Lent(_) => format!("{}{{{}}}", self.names[f], self.borrowed(x)),
                         _ => self.expr(x),
                     })
                     .collect();
