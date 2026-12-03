@@ -21,9 +21,9 @@ use cpl_ty::ty::RangeRef;
 pub use cpl_ty::ty::{DomBody, DomId};
 use key::copy_of;
 pub use key::{body_key, BodyKey};
-pub use members::Offered;
+pub use members::{Offered, TypeFit};
 use resolved::CalleeName;
-pub use resolved::{Resolution, Resolved, Scoped, Wanted};
+pub use resolved::{MemberHole, Resolution, Resolved, Scoped, Wanted};
 use std::collections::HashMap;
 use std::collections::HashSet;
 

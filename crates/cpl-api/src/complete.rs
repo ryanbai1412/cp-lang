@@ -117,14 +117,7 @@ fn bare(text: &str, index: &host::Index, range: Span) -> Completions {
 fn types<'a>(text: &str, index: &'a host::Index, t: &'a host::TypeAt) -> Completions {
     let (mut candidates, takes): (Vec<_>, fn(host::OfferKind) -> bool) = match t.slot {
         host::TypeSlot::Type => {
-            let param = |g: &'a String| Candidate {
-                name: g,
-                kind: CompletionKind::TypeParam,
-                shown: None,
-                own: true,
-                standing: host::Standing::Called,
-                named: false,
-            };
+            let param = |g: &'a String| Candidate::own(g, CompletionKind::TypeParam, None);
             (
                 t.generics.iter().map(param).collect(),
                 host::OfferKind::is_type,
@@ -149,9 +142,25 @@ pub(crate) struct Candidate<'a> {
     pub(crate) standing: host::Standing,
     /// A member the file names elsewhere: it ranks before one it never names.
     pub(crate) named: bool,
+    /// How a member's type meets the type its place wants: one that fits ranks first among
+    /// matches, and one that clashes keeps its place, as it may start the value (`xs.len > 0`).
+    pub(crate) fit: host::TypeFit,
 }
 
 impl<'a> Candidate<'a> {
+    /// A name this file declares, a local or a type parameter, which ranks by `own` alone.
+    fn own(name: &'a str, kind: CompletionKind, shown: Option<&'a host::Shown>) -> Candidate<'a> {
+        Candidate {
+            name,
+            kind,
+            shown,
+            own: true,
+            standing: host::Standing::Called,
+            named: false,
+            fit: host::TypeFit::Open,
+        }
+    }
+
     fn of(o: &'a host::Offer) -> Candidate<'a> {
         let kind = match o.kind {
             host::OfferKind::Field => CompletionKind::Field,
@@ -173,6 +182,7 @@ impl<'a> Candidate<'a> {
             own: o.own,
             standing: o.standing,
             named: false,
+            fit: o.fit,
         }
     }
 }
@@ -190,17 +200,7 @@ fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
         let scope = index.scopes.iter().rev().find(holds);
         if top || scope.is_some_and(|s| s.start <= at && at <= s.end) {
             let shown = n.shown.as_deref();
-            by_name.insert(
-                name,
-                Candidate {
-                    name,
-                    kind,
-                    shown,
-                    own: true,
-                    standing: host::Standing::Called,
-                    named: false,
-                },
-            );
+            by_name.insert(name, Candidate::own(name, kind, shown));
         }
     }
     by_name.into_values().collect()
@@ -228,7 +228,13 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
     let mut fits: Vec<_> = (candidates.into_iter())
         .filter_map(|c| Some((fit(prefix, c.name)?, c)))
         .collect();
-    fits.sort_by_key(|(fit, c)| (*fit, !c.own, !c.named, c.standing, c.kind, c.name));
+    fits.sort_by_key(|(fit, c)| {
+        let common = c.standing == host::Standing::Common;
+        let fits = c.fit == host::TypeFit::Fits;
+        (
+            *fit, common, !fits, !c.own, !c.named, c.standing, c.kind, c.name,
+        )
+    });
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
         .map(|((_, c), sort)| Completion {

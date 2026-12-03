@@ -189,8 +189,8 @@ fn a_member_hole_records_the_receivers_type() {
     let holes: Vec<_> = (typed.resolved.iter())
         .filter_map(|r| match &r.to {
             check::Resolution::Error {
-                wanted: check::Wanted::Member { recv, offered, .. },
-            } => Some((r.at, recv.clone(), offered.clone())),
+                wanted: check::Wanted::Member(h),
+            } => Some((r.at, h.recv.clone(), h.offered.clone())),
             _ => None,
         })
         .collect();
@@ -229,8 +229,8 @@ fn offered_at(typed: check::TypedFn) -> Vec<String> {
     (typed.resolved.iter())
         .flat_map(|r| match &r.to {
             check::Resolution::Error {
-                wanted: check::Wanted::Member { offered, .. },
-            } => offered.iter().map(|o| o.name.clone()).collect(),
+                wanted: check::Wanted::Member(h),
+            } => h.offered.iter().map(|o| o.name.clone()).collect(),
             _ => Vec::new(),
         })
         .collect()

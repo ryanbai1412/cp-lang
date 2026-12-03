@@ -58,14 +58,20 @@ pub enum Resolution {
 pub enum Wanted {
     /// A value, where a bare name names none.
     Value,
-    /// A member of `recv`, after `recv.` with no name yet, and the members it offers there.
-    /// `of_type` is the struct the receiver names as a type (`P.`, `Dir.`), whose variants,
-    /// consts and fns with no `self` are members there too.
-    Member {
-        recv: Ty,
-        of_type: Option<StructId>,
-        offered: Vec<Offered>,
-    },
+    /// A member, after `recv.` with no name yet.
+    Member(Box<MemberHole>),
+}
+
+/// `recv.` with no name yet: what the receiver is, and the members it offers there.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MemberHole {
+    pub recv: Ty,
+    /// The struct the receiver names as a type (`P.`, `Dir.`), whose variants, consts and fns
+    /// with no `self` are members there too.
+    pub of_type: Option<StructId>,
+    /// The type the place wants, which each offer's `fit` meets.
+    pub want: Option<Ty>,
+    pub offered: Vec<Offered>,
 }
 
 /// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
@@ -223,7 +229,12 @@ impl Infer<'_> {
 
     /// `a.` with no name yet: the receiver still checks, and the hole right after the `.`
     /// records what it accepts, a member of the receiver's type (editor/resolution.md §6).
-    pub(super) fn member_hole(&mut self, base: Option<next::Expr>, span: Span) -> TExpr {
+    pub(super) fn member_hole(
+        &mut self,
+        base: Option<next::Expr>,
+        span: Span,
+        want: Option<&Ty>,
+    ) -> TExpr {
         if let Some(base) = base {
             let of_type = self.type_named(&base);
             let value =
@@ -232,11 +243,12 @@ impl Infer<'_> {
                 true => self.expr(&base, None).ty,
                 false => Ty::Error,
             };
-            let wanted = Wanted::Member {
+            let wanted = Wanted::Member(Box::new(MemberHole {
                 recv,
                 of_type,
+                want: want.cloned(),
                 offered: Vec::new(),
-            };
+            }));
             self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
         }
         Self::error_node(span)
@@ -311,21 +323,10 @@ impl Infer<'_> {
                 }
             }
             if let Resolution::Error {
-                wanted:
-                    Wanted::Member {
-                        recv,
-                        of_type,
-                        offered,
-                    },
+                wanted: Wanted::Member(hole),
             } = &mut r.to
             {
-                *recv = self.zonk(recv);
-                *offered = self.members_of(recv);
-                if let Some(d) = *of_type {
-                    offered.extend(self.probe(|c| c.statics_of(d)));
-                    offered.sort_by(|a, b| a.name.cmp(&b.name));
-                    offered.dedup_by(|a, b| a.name == b.name);
-                }
+                self.offer_members(hole);
             }
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());

@@ -1,7 +1,7 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Local, Resolution, TypedFn, Wanted};
+use crate::check::{Local, Resolution, TypeFit, TypedFn, Wanted};
 use crate::front::items::{ItemAt, ItemNames, ItemOf, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
@@ -60,6 +60,23 @@ pub struct Offer {
     pub own: bool,
     /// How a member is written, which ranks members; every other name is `Called`.
     pub standing: Standing,
+    /// How a member's type meets the type its place wants; every other name is `Open`.
+    pub fit: TypeFit,
+}
+
+impl Offer {
+    /// A module-level name, which ranks by `own` alone.
+    fn top(name: String, kind: OfferKind, shown: Option<Arc<Shown>>, own: bool) -> Offer {
+        let (standing, fit) = (Standing::Called, TypeFit::Open);
+        Offer {
+            name,
+            kind,
+            shown,
+            own,
+            standing,
+            fit,
+        }
+    }
 }
 
 /// How a member is written, in the order completion ranks members.
@@ -231,7 +248,7 @@ fn body(
         let hole = matches!(
             &r.to,
             Resolution::Error {
-                wanted: Wanted::Member { .. }
+                wanted: Wanted::Member(_)
             }
         );
         let named = token.as_ref().map(|t| t.parent().kind());
@@ -326,7 +343,7 @@ impl<'a> Keys<'a> {
     /// The members a hole that resolved to `to` offers; `None` off a member hole.
     fn offered(&self, to: &Resolution) -> Option<Arc<[Offer]>> {
         let Resolution::Error {
-            wanted: Wanted::Member { offered, .. },
+            wanted: Wanted::Member(hole),
         } = to
         else {
             return None;
@@ -346,8 +363,9 @@ impl<'a> Keys<'a> {
             shown: self.shown(&o.to),
             own: false,
             standing: self.standing(&o.to),
+            fit: o.fit,
         };
-        Some(offered.iter().map(offer).collect())
+        Some(hole.offered.iter().map(offer).collect())
     }
 
     /// How the member `to` resolves to is written (`Standing`).
@@ -718,38 +736,18 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
                 return None
             }
         };
-        let name = d.text(sym).to_string();
-        Some(Offer {
-            name,
-            kind,
-            shown,
-            own,
-            standing: Standing::Called,
-        })
+        Some(Offer::top(d.text(sym).to_string(), kind, shown, own))
     });
-    let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| Offer {
-        name: d.text(v).to_string(),
-        kind: OfferKind::Variant,
-        shown: keys.shows.variant(e, i),
-        own: in_program(&d.s(e).item),
-        standing: Standing::Called,
+    let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| {
+        let (name, own) = (d.text(v).to_string(), in_program(&d.s(e).item));
+        Offer::top(name, OfferKind::Variant, keys.shows.variant(e, i), own)
     });
-    let domains = d.top_doms.keys().map(|k| Offer {
-        name: d.text(*k).to_string(),
-        kind: OfferKind::Domain,
-        shown: None,
-        own: true,
-        standing: Standing::Called,
-    });
+    let domains = (d.top_doms.keys())
+        .map(|k| Offer::top(d.text(*k).to_string(), OfferKind::Domain, None, true));
     // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
     // bare name names either.
-    let prims = cpl_ty::prim::Prim::ALL.into_iter().map(|p| Offer {
-        name: p.name().to_string(),
-        kind: OfferKind::Prim,
-        shown: None,
-        own: false,
-        standing: Standing::Called,
-    });
+    let prims = (cpl_ty::prim::Prim::ALL.into_iter())
+        .map(|p| Offer::top(p.name().to_string(), OfferKind::Prim, None, false));
     let ident = |o: &Offer| {
         let word = |c: char| c.is_alphanumeric() || c == '_';
         o.name.starts_with(|c: char| c.is_alphabetic() || c == '_') && o.name.chars().all(word)

@@ -478,6 +478,7 @@ fn completion_cuts_at_its_cap() {
         own: true,
         standing: cpl_driver::host::Standing::Called,
         named: false,
+        fit: cpl_driver::host::TypeFit::Open,
     });
     let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
     assert!(got.truncated);

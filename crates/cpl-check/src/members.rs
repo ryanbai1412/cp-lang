@@ -10,6 +10,18 @@ pub struct Offered {
     pub name: String,
     /// A field, or the method with no type arguments solved yet.
     pub to: Resolution,
+    pub fit: TypeFit,
+}
+
+/// How the type an offered member gives meets the type its place wants.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum TypeFit {
+    /// Its type could be the wanted one: `is_empty` where a `Bool` goes.
+    Fits,
+    /// The place wants no known type, or the member's is unknown until it is called.
+    Open,
+    /// Its type can't be the wanted one.
+    Clashes,
 }
 
 impl Infer<'_> {
@@ -28,7 +40,11 @@ impl Infer<'_> {
             .filter_map(|n| {
                 let to = self.probe(|c| c.member_answer(&rt, n))?;
                 let name = syms.text(n).to_string();
-                Some(Offered { name, to })
+                Some(Offered {
+                    name,
+                    to,
+                    fit: TypeFit::Open,
+                })
             })
             .collect()
     }
@@ -55,6 +71,7 @@ impl Infer<'_> {
         let offer = |n: &Sym, to| Offered {
             name: syms.text(*n).to_string(),
             to,
+            fit: TypeFit::Open,
         };
         let sd = self.items.s(d);
         let mut out: Vec<Offered> = (sd.variants.iter().enumerate())
@@ -163,6 +180,77 @@ impl Infer<'_> {
 
     /// Whether `rt` meets the bounds of the generic `self` of `fn_`: a library method on every
     /// `S: Seq<T>` is no member of a struct with no `Seq` impl, though its lookup finds it.
+    /// Fills in, once the body is solved, what `hole` offers and how each offer fits.
+    pub(super) fn offer_members(&mut self, hole: &mut MemberHole) {
+        hole.recv = self.zonk(&hole.recv);
+        hole.want = hole.want.as_ref().map(|t| self.zonk(t));
+        hole.offered = self.members_of(&hole.recv);
+        if let Some(d) = hole.of_type {
+            hole.offered.extend(self.probe(|c| c.statics_of(d)));
+            hole.offered.sort_by(|a, b| a.name.cmp(&b.name));
+            hole.offered.dedup_by(|a, b| a.name == b.name);
+        }
+        let want = hole
+            .want
+            .as_ref()
+            .filter(|w| !matches!(w, Ty::Var(_) | Ty::Error));
+        if let Some(w) = want {
+            for o in hole.offered.iter_mut() {
+                o.fit = self.type_fit(&hole.recv, &o.to, w);
+            }
+        }
+    }
+
+    /// How what `recv.name` gives, where it resolves to `to`, meets `want`; leaves no trace.
+    pub(super) fn type_fit(&mut self, recv: &Ty, to: &Resolution, want: &Ty) -> TypeFit {
+        self.probe(|c| {
+            let rt = c.recv_ty(recv);
+            let got = c.offered_ty(&rt, to).map(|t| c.zonk(&t));
+            match got {
+                None | Some(Ty::Var(_) | Ty::Error) => TypeFit::Open,
+                Some(t) if c.fits(&t, want) => TypeFit::Fits,
+                Some(_) => TypeFit::Clashes,
+            }
+        })
+    }
+
+    /// The type `rt.name` gives where it resolves to `to`: a field's, a variant's enum, or the
+    /// result of the fn with its `self` at `rt` and its other generics open.
+    fn offered_ty(&mut self, rt: &Ty, to: &Resolution) -> Option<Ty> {
+        let fn_ = match to {
+            Resolution::Field { index, .. } => return self.field_tys(rt)?.1.get(*index).cloned(),
+            Resolution::Variant { enum_, .. } => {
+                let targs = self
+                    .items
+                    .s(*enum_)
+                    .generics
+                    .iter()
+                    .map(|_| self.new_ty())
+                    .collect();
+                return Some(Ty::Struct(*enum_, targs, Vec::new()));
+            }
+            Resolution::Method { fn_, .. } | Resolution::Fn { fn_, .. } => *fn_,
+            Resolution::Binds(_)
+            | Resolution::Var(_)
+            | Resolution::Const(_)
+            | Resolution::TypeValue { .. }
+            | Resolution::Error { .. } => return None,
+        };
+        let f = self.items.f(fn_);
+        let tys: Vec<Ty> = f.generics.iter().map(|_| self.new_ty()).collect();
+        let sub = Subst {
+            tys: &tys,
+            sets: &[],
+        };
+        if let Some(s) = &f.self_ty {
+            self.unify(&sub.ty(s), rt);
+        }
+        match sub.ty(&f.ret) {
+            Ty::Lends(t) | Ty::Ref(t) | Ty::Lent(t) => Some(*t),
+            t => Some(t),
+        }
+    }
+
     fn self_bounds_met(&self, fn_: FnId, rt: &Ty) -> bool {
         let f = self.items.f(fn_);
         let Some(Ty::Param(p)) = &f.self_ty else {

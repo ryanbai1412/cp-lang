@@ -107,12 +107,13 @@ crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
 crates/cpl-check/src/lib.rs	use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer}
 crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
-crates/cpl-check/src/lib.rs	use members::Offered
+crates/cpl-check/src/lib.rs	use members::{Offered, TypeFit}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
-crates/cpl-check/src/lib.rs	use resolved::{Resolution, Resolved, Scoped, Wanted}
+crates/cpl-check/src/lib.rs	use resolved::{MemberHole, Resolution, Resolved, Scoped, Wanted}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
+crates/cpl-check/src/members.rs	enum TypeFit
 crates/cpl-check/src/members.rs	struct Offered
 crates/cpl-check/src/pattern.rs	fn plain_name
 crates/cpl-check/src/requires.rs	fn decided_at_top
@@ -122,6 +123,7 @@ crates/cpl-check/src/requires.rs	struct Inherited
 crates/cpl-check/src/requires.rs	struct Uses
 crates/cpl-check/src/resolved.rs	enum Resolution
 crates/cpl-check/src/resolved.rs	enum Wanted
+crates/cpl-check/src/resolved.rs	struct MemberHole
 crates/cpl-check/src/resolved.rs	struct Resolved
 crates/cpl-check/src/resolved.rs	struct Scoped
 crates/cpl-check/src/types.rs	struct ItemTypes
@@ -233,6 +235,7 @@ crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
 crates/cpl-driver/src/host.rs	use cpl_base::ids::{DeclKey, ItemPath}
 crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
+crates/cpl-driver/src/host.rs	use crate::check::TypeFit
 crates/cpl-driver/src/host.rs	use crate::cursor::{bare_name_at, type_at, value_may_start, TypeAt, TypeSlot}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}

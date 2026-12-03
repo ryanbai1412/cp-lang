@@ -13,11 +13,12 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
         span: Span,
     ) -> TExpr {
-        let wanted = Wanted::Member {
+        let wanted = Wanted::Member(Box::new(MemberHole {
             recv: rt.clone(),
             of_type: None,
+            want: None,
             offered: Vec::new(),
-        };
+        }));
         self.resolve_member(name, Resolution::Error { wanted });
         if let Some((was, help)) = self.renamed(rt, base, name, call) {
             let (code, text) = match was {

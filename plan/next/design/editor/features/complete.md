@@ -101,8 +101,10 @@ array's `]`); an array's size is a value or a domain and offers as a value; it o
   expression (`Set<|`) parse as a comparison and offer values; a domain type parameter in an
   array size (`[D]`) is not offered.
 - The golden cursor cases (testing.md) for each place above.
-- Ranking has prefix match, then a member the file already names on any receiver (the
-  program's own vocabulary), then how a member is written (`Standing`): a variant or const
+- Ranking has prefix match, then a member whose type fits the type its place wants (the
+  checker's `TypeFit`; one that clashes is not demoted, as it may start the value, and an
+  operator's method like `eq` never leads), then a member the file already names on any
+  receiver (the program's own vocabulary), then how a member is written (`Standing`): a variant or const
   a type's name offers (`Dir.Up`), read like a field (a field or getter), called by name, a library method any receiver meeting its bounds has
   (`self: S`, `S: Seq<T>`), then one an `@operator` or `@derive` trait gives most types
   (`eq`, `add`, `clone`); then field before method, then label. Context
