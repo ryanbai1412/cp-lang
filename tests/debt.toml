@@ -47,7 +47,7 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
+items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-models/strings-suffix.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
 reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7. Renewed at the p1.7 exit: the interp budget under load is p1.8 debug/release"
 opened = "2026-12-02"
 step = "p1.8"
@@ -75,8 +75,22 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp check next; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
-reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash, SegTree.right_while at link, top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
+items = "status: std-derive/structural-hash-comes-from-parts-and-impls.cp check next; status: std-journeys/seg-tree.cp run interp; status: std-models/graph-structure.cp check next; status: std-models/dp-small.cp check next"
+reason = "unbuilt rows now check and are wrongly rejected by compiler gaps the std sessions found (derived structural Hash; `SegTree(+, [1, 2, 3, 4]).right_while((0..0).r, ..)` infers D=Int from the Cut<Int> argument and builds an empty tree, so the interpreter answers 0; top-level `let (domain C, ..)`, an `if` joining two `lis_ends` Arrays with run-time keys is E0302): library parity, p1.8"
 opened = "2026-12-02"
+step = "p1.8"
+renewals = 0
+
+[[debt]]
+items = "metric: work.bag.cpp-bytes; metric: work.noip02p4.cpp-bytes; metric: work.noip02p4.keys"
+reason = "p1.5a grew them (List/Array key windows, std checked clean; 533940 -> 539678, 161507 -> 166273, 6782 -> 6892) and the p1.7 std v2 clones and closure-set fixes grew the C++ to 545997 and 168191. 3efe41b9a dropped these rows by mistake while they still exceeded the baseline. Bisect each growth and cut it back or re-decide the baseline with its reason"
+opened = "2026-12-03"
+step = "p1.8"
+renewals = 0
+
+[[debt]]
+items = "metric: work.bag.fns; metric: work.bag.insts; metric: work.noip02p4.fns; metric: work.noip02p4.insts"
+reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std ownership-v2 rewrite on 12-02, already at 8d36b008e; not bisected yet. 3efe41b9a dropped this row by mistake. Find the 3 instances and cut them back or re-decide the baseline"
+opened = "2026-12-03"
 step = "p1.8"
 renewals = 0

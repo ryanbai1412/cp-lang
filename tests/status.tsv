@@ -14312,7 +14312,10 @@ std-journeys/hash-map.cp	check	next	pass
 std-journeys/hash-map.cp	run	canonical	pass	
 std-journeys/hash-map.cp	run	engine	pass	
 std-journeys/hash-map.cp	run	interp	pass	
-std-journeys/seg-tree.cp	check	next	wrong-reject	link: E9999: Raw IR: SegTree.right_while: a call of cut typed Struct(StructId(ItemNo(7442238955936623028)), [Int], []), not its result [result-type]
+std-journeys/seg-tree.cp	check	next	pass	
+std-journeys/seg-tree.cp	run	canonical	pass	
+std-journeys/seg-tree.cp	run	engine	pass	
+std-journeys/seg-tree.cp	run	interp	wrong-output	wanted "15\n16\n36\n2", got "15\n16\n36\n0\n"
 std-journeys/sorted-bag.cp	check	next	pass	
 std-journeys/sorted-bag.cp	run	canonical	pass	
 std-journeys/sorted-bag.cp	run	cpp	pass	

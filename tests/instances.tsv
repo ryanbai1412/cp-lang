@@ -2815,6 +2815,7 @@ std-io/wire-ask-reads-reply.cp	58	3	58
 std-io/yes-and-gallop-first.cp	74	7	74
 std-journeys/dsu.cp	93	4	93
 std-journeys/hash-map.cp	129	5	129
+std-journeys/seg-tree.cp	164	3	164
 std-journeys/sorted-bag.cp	169	6	169
 std-journeys/sorted-set.cp	152	6	152
 std-journeys/subset.cp	69	4	69
