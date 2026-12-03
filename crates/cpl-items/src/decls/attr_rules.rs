@@ -51,6 +51,47 @@ pub fn free_form_misplaced() -> Msg {
     }
 }
 
+/// A fn decorator this slice implements; any other refuses the program.
+pub fn built(a: Decorator) -> bool {
+    matches!(
+        a,
+        Decorator::Coerce
+            | Decorator::View
+            | Decorator::Pattern
+            | Decorator::Input
+            | Decorator::Role
+            | Decorator::Test
+            | Decorator::Alt
+            | Decorator::Check
+            | Decorator::Interactor
+            | Decorator::Get
+            | Decorator::SameKeys
+            | Decorator::Index
+            | Decorator::Aka
+            | Decorator::Was
+            | Decorator::FromOp
+            | Decorator::Operator
+            | Decorator::Fast
+            | Decorator::Lint
+            | Decorator::Stress
+            | Decorator::OnUnimplemented
+            | Decorator::OnDestructure
+            | Decorator::Memo
+            | Decorator::FreeForm
+    )
+}
+
+/// A `@check` fn with a parameter (E0303, R06.4.3): it reads the input the file reads.
+pub fn check_takes_nothing() -> Msg {
+    Msg {
+        help: Some("read what it needs with `read()`, as the solution does".to_string()),
+        ..Msg::verdict(
+            codes::WRONG_ARG_COUNT,
+            "a `@check` fn takes no parameters: it reads the input and the output itself",
+        )
+    }
+}
+
 /// The errors of the decorators on a declaration other than a fn, and on its fields and
 /// variants; a fn's are checked where its signature is read.
 pub fn check_form(form: &Form, item: &ItemId, errors: &mut Vec<Msg>) {

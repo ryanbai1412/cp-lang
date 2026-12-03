@@ -4582,6 +4582,10 @@ core-06/a-program-marks-its-own-derive.cp	run	engine	pass
 core-06/a-program-marks-its-own-derive.cp	run	interp	pass	
 core-06/a-second-fn-for-one-operator.cp	check	next	pass	E0702: a second fn marked `@operator("and")`
 core-06/a-second-operator-for-one-method-is-refused.cp	check	next	pass	E0202: a second declaration marked `@operator`
+core-06/alt-and-check-fns-leave-the-program-unchanged.cp	check	next	pass	
+core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	canonical	pass	
+core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	engine	pass	
+core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	interp	pass	
 core-06/alt-main-is-removed.cp	check	next	pass	E0503: `@alt(main)` was removed in CP Lang 0.3; write `@alt(program)` or `@alt(f)` = help: `@alt(program)` marks a whole slow program for `cpl stress`, `@alt(f)
 core-06/alt-program-agrees.cp	check	next	unbuilt	`cpl stress --seed 1 --cases 50`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-06/alt-program-finds-difference.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
@@ -4605,8 +4609,8 @@ core-06/captured-moved-after-last-use.cp	run	interp	pass
 core-06/check-accepts-valid-output.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-06/check-assert-rejects-wrong-output.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-06/check-bool-false-rejects.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
-core-06/check-fn-moves-checked.cp	check	next	unbuilt	decls: program:5:1: slice: decorator `@check`
-core-06/check-fn-takes-no-parameters.cp	check	next	unbuilt	decls: program:5:1: slice: decorator `@check`
+core-06/check-fn-moves-checked.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
+core-06/check-fn-takes-no-parameters.cp	check	next	pass	E0303: a `@check` fn takes no parameters: it reads the input and the output itself = help: read what it needs with `read()`, as the solution does
 core-06/check-multitest-reads-own-shape.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-06/check-read-output-type-argument.cp	check	next	unbuilt	`cpl judge {case} {dir}/in {dir}/out`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-06/checker-is-removed.cp	check	next	pass	E0503: `@checker` was removed in CP Lang 0.3; write `@check` = help: `@check` marks the fn that judges an output

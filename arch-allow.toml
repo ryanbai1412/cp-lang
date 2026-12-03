@@ -113,7 +113,7 @@
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
 "crates/cpl-ir/src/ops.rs" = 950
-"crates/cpl-items/src/decls.rs" = 1950
+"crates/cpl-items/src/decls.rs" = 1925
 "crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 950
 "crates/cpl-items/src/decls/impls.rs" = 1375
@@ -190,7 +190,7 @@
 "crates/cpl-ir/src/ir.rs::visit_places" = 110
 "crates/cpl-ir/src/ops.rs::cpp_text" = 110
 "crates/cpl-ir/src/verify.rs::stmt" = 100
-"crates/cpl-items/src/decls.rs::add_fn" = 500
+"crates/cpl-items/src/decls.rs::add_fn" = 480
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 100

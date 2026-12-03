@@ -566,8 +566,10 @@ crates/cpl-items/src/decls.rs	use overload::{
 crates/cpl-items/src/decls.rs	use shapes::Shape
 crates/cpl-items/src/decls.rs	use tyconv::{
 crates/cpl-items/src/decls/alias_where.rs	struct AliasWhere
+crates/cpl-items/src/decls/attr_rules.rs	fn built
 crates/cpl-items/src/decls/attr_rules.rs	fn check
 crates/cpl-items/src/decls/attr_rules.rs	fn check_form
+crates/cpl-items/src/decls/attr_rules.rs	fn check_takes_nothing
 crates/cpl-items/src/decls/attr_rules.rs	fn form_lints
 crates/cpl-items/src/decls/attr_rules.rs	fn free_form_misplaced
 crates/cpl-items/src/decls/attr_rules.rs	fn lint

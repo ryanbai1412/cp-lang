@@ -1513,32 +1513,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let kind = DeclKind::Fn {
         params: f.params.len(),
     };
-    let built = |a: Decorator| {
-        matches!(
-            a,
-            Decorator::Coerce
-                | Decorator::View
-                | Decorator::Pattern
-                | Decorator::Input
-                | Decorator::Role
-                | Decorator::Test
-                | Decorator::Interactor
-                | Decorator::Get
-                | Decorator::SameKeys
-                | Decorator::Index
-                | Decorator::Aka
-                | Decorator::Was
-                | Decorator::FromOp
-                | Decorator::Operator
-                | Decorator::Fast
-                | Decorator::Lint
-                | Decorator::Stress
-                | Decorator::OnUnimplemented
-                | Decorator::OnDestructure
-                | Decorator::Memo
-                | Decorator::FreeForm
-        )
-    };
     let attr_at = |x: &forms::AttrForm| {
         use cpl_syntax::ast::AstNode;
         item.at(x.node.as_ref().map_or(f.span, |n| n.syntax().span()))
@@ -1580,7 +1554,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             };
             attr_rules::lint(x, &lf, &item, &mut errors);
         }
-        if !built(x.attr) {
+        if !attr_rules::built(x.attr) {
             let name = x.attr.name().to_string();
             errors.push(Msg::at(attr_at(x), Unbuilt::Decorator { name }));
         }
@@ -1613,6 +1587,12 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     if has(Decorator::FromOp) {
         d.from_op.push(fid);
+    }
+    if let Some(p) = f.params.first().filter(|_| has(Decorator::Check)) {
+        errors.push(Msg::at(
+            item.at(p.name_span),
+            attr_rules::check_takes_nothing(),
+        ));
     }
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::Operator) {
         let Some(text) = x.str_arg() else {

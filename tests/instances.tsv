@@ -895,6 +895,7 @@ core-06/a-label-never-fills-a-skipped-position.cp	29	1	29
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	44	2	44
 core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp	45	2	45
 core-06/a-program-marks-its-own-derive.cp	31	2	31
+core-06/alt-and-check-fns-leave-the-program-unchanged.cp	64	2	64
 core-06/captured-fn-param-holds-each-callers-closure.cp	37	3	37
 core-06/captured-moved-after-last-use.cp	35	2	35
 core-06/closure-reads-capture-at-call.cp	28	1	28
