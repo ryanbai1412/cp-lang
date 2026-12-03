@@ -80,6 +80,10 @@ opt-level = 1
 # costs more than the system one it replaces.
 [profile.dev.package.libmimalloc-sys]
 opt-level = 3
+# The formatter's tests format every port, spec and std file, the churn test thousands of
+# times; unoptimized it took 30 s on a hosted runner and timed out (CI run 47123987430).
+[profile.dev.package.cpl-fmt]
+opt-level = 1
 
 [profile.dev.package.cpl-syntax]
 opt-level = 1
