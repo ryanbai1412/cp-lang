@@ -129,3 +129,17 @@ reason = "@alt, @gen, @grader and @check (spec/lib/random-stress.md) come with `
 opened = "2026-12-03"
 step = "p2.6"
 renewals = 0
+
+[[debt]]
+item = "registry: E0004, E0007, E0104, E0105, E0106, E0108, E0109, E0205, E0209, E0308, E0324, E0326, E0327, E0406, E0504, E0703, E0705, E0706, E0901, W0101"
+reason = "the registry's trigger or fix is right per spec/diagnostics.md but the compiler gives another code, a second one, an internal E9999 or none (crates/cpl-cases-bin/tests/catalogue.rs lists each); the checker and parser work owes them"
+opened = "2026-12-03"
+step = "p2.2"
+renewals = 0
+
+[[debt]]
+item = "registry: E0312, E0904, W0201"
+reason = "their triggers need release-2 surfaces: `debug` (E0312), a judge's memory limit (E0904) and the C++ build (W0201), plan/next/design/cli.md 10.5"
+opened = "2026-12-03"
+step = "p2.6"
+renewals = 0

@@ -52,7 +52,7 @@ playground share it.
 
 - A code never changes meaning, and a retired code is never reused.
 - Every code an error site emits is in the catalogue and has a `codes::`
-  constant and a `REGISTRY` entry (`crates/cpl-cli/tests/catalogue.rs`).
+  constant and a `REGISTRY` entry (`crates/cpl-cases-bin/tests/catalogue.rs`).
 - Spans are relative to their item inside the parser and shifted to file
   offsets once, by `Diagnostic::shift`, so an edit elsewhere keeps an
   item's diagnostics cached.

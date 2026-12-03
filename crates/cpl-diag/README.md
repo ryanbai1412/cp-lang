@@ -9,6 +9,6 @@ Spans, stable error codes and rendering shared by every tool, so an error reads 
 
 ## Tests
 
-Inline `#[cfg(test)]` modules; catalogue checks in `cpl-cli/tests/catalogue.rs`.
+Inline `#[cfg(test)]` modules; catalogue checks in `cpl-cases-bin/tests/catalogue.rs`.
 
 Where it sits among the crates: `handbook/design/architecture.md`.

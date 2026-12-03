@@ -103,7 +103,7 @@ check behind it, and marks the ones with none as `missing`.
 |---|---|---|
 | `Diagnostic`, `Span`, `Severity`, `Fix`, `Sink` | every front-end and tool crate | `crates/cpl-diag` unit tests |
 | `codes::*`, one constant per catalogue code | every error site | `crates/cpl-cli/tests/catalogue.rs` |
-| `REGISTRY`: title, explanation, a trigger that emits exactly the code, a fix that makes it check clean | `cpl explain`, the catalogue test, `scripts/spec-gate.py coverage` | `crates/cpl-cli/tests/catalogue.rs` |
+| `REGISTRY`: title, explanation, a trigger that emits exactly the code, a fix that makes it check clean | `cpl explain`, the catalogue test, `scripts/spec-gate.py coverage` | `crates/cpl-cases-bin/tests/catalogue.rs` |
 | `render`, `render_all`: the text form `error[E0301]: ... --> f.cp:7:17` | `cpl check/run/build`, goldens | `crates/cpl-cli/tests/diagnostics.rs` |
 | `cpl_ir::fix`: picks among an error's candidate fixes by re-checking, applies them in rounds | `cpl fix`, `cpl-lsp`, `cpl-wasm` | `crates/cpl-ir/src/fix.rs` tests, `crates/cpl-lsp/src/tests/parity.rs`, `crates/cpl-wasm/tests/parity.rs` |
 
@@ -172,7 +172,7 @@ with no real check yet. Targets and current values are in
 
 | Quality | Metric | Mechanism | Where |
 |---|---|---|---|
-| Every emitted code is catalogued with a trigger that emits exactly it and a clean fix | uncatalogued or untriggered codes | `errors/R13`: gate | `crates/cpl-cli/tests/catalogue.rs` |
+| Every emitted code is catalogued with a trigger that emits exactly it and a clean fix | uncatalogued or untriggered codes | `errors/R13`: gate | `crates/cpl-cases-bin/tests/catalogue.rs` |
 | Every code has a `cpl explain` page | codes without an explanation | `errors/R13`: gate | `crates/cpl-cli/tests/catalogue.rs` |
 | Every lint has a record whose `before.cp` fires and `after.cp`, `near_miss.cp` don't | records failing | `errors/R13`: generated suite | `crates/cpl-lint/src/record_tests.rs`, `checker_tests.rs` |
 | Codes never change meaning; retired codes are never reused | a code whose name changed or a retired code emitted | `errors/R14`: gate comparing the catalogue with the last commit | `crates/cpl-cli/tests/catalogue.rs` `codes_never_change_meaning` |
