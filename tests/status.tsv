@@ -1193,7 +1193,10 @@ core-02/let-keeps-range-fits.cp	run	cpp	pass
 core-02/let-keeps-range-fits.cp	run	engine	pass	
 core-02/let-keeps-range-fits.cp	run	interp	pass	
 core-02/let-keeps-range.cp	check	next	pass	E0902: 12 is out of range for `0..=9`
-core-02/lift-add.cp	check	next	wrong-reject	check: program:5:1: E0606: `?Int` does not implement `ShowPart`
+core-02/lift-add.cp	check	next	pass	
+core-02/lift-add.cp	run	canonical	pass	
+core-02/lift-add.cp	run	engine	pass	
+core-02/lift-add.cp	run	interp	pass	
 core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/lifted-sum-not-int.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/list-of-a-converted-list-infers.cp	check	next	pass	
@@ -7312,6 +7315,10 @@ core-10/print-none-replaces-absent.cp	check	next	pass
 core-10/print-none-replaces-absent.cp	run	canonical	pass	
 core-10/print-none-replaces-absent.cp	run	engine	pass	
 core-10/print-none-replaces-absent.cp	run	interp	pass	
+core-10/print-none-single-optional.cp	check	next	pass	
+core-10/print-none-single-optional.cp	run	canonical	pass	
+core-10/print-none-single-optional.cp	run	engine	pass	
+core-10/print-none-single-optional.cp	run	interp	pass	
 core-10/print-optional-error.cp	check	next	pass	E0606: `?Int` does not implement `Show`
 core-10/print-optional-list-without-none-refused.cp	check	next	pass	E0606: `?Int` does not implement `Show`
 core-10/print-position-as-its-integer.cp	check	next	pass	

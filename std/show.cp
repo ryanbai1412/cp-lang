@@ -102,10 +102,10 @@ pub struct Pack<H, T>:
 
 /// `print` without `none:`: each value is `Show`, so a `?T` sequence is refused (R10.3.7).
 pub struct Bare
-/// `print(xs, none: d)`: a sequence of `?T` is a value too (R10.3.1).
+/// `print(xs, none: d)`: a `?T` or a sequence of `?T` is a value too (R10.3.1).
 pub struct WithNone
 
-/// One of the values `print` takes: any `Show`, and under `WithNone` a `?T` sequence.
+/// One of the values `print` takes: any `Show`, and under `WithNone` a `?T` or a `?T` sequence.
 pub trait ShowPart<M>:
     fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt)
 
@@ -306,7 +306,8 @@ pub fn print<Ts: ShowAll<Bare>>(
 ) uses io:
     put_line(xs, sep, end, fmt_of(precision))
 
-/// `print(xs, none: d)`: each absent element of a `?T` sequence printed as `d` (R10.3.1).
+/// `print(xs, none: d)`: a `None`, alone or as an element of a `?T` sequence, printed as `d`
+/// (R10.3.1).
 pub fn print<Ts: ShowAll<WithNone>, N: Show>(
     ..xs: Ts,
     sep: ?Str = None,
@@ -383,6 +384,10 @@ impl<T: Show> ShowPart<WithNone> for List<?T>:
 impl<D: Domain, T: Show> ShowPart<WithNone> for Array<D, ?T>:
     fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt):
         for i in 0..D.count: put_opt(mut out, self.nth(i), sep, i == 0, fmt)
+
+/// Under `none:`, a single `?T` writes its value, or `fmt.none` when absent (R10.3.7).
+impl<T: Show> ShowPart<WithNone> for ?T:
+    fn write_part(self, mut out: Str, sep: ?Str, fmt: Fmt) = put_opt(mut out, self, sep, true, fmt)
 
 /// One element of a `?T` sequence, after `sep` or its gap unless it is the first.
 fn put_opt<T: Show>(mut out: Str, x: ?T, sep: ?Str, first: Bool, fmt: Fmt):
