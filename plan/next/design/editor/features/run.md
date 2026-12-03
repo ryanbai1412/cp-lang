@@ -38,8 +38,8 @@ pub struct RunResult {
 
 Native: one run worker thread per run, stepping in slices of 1 M steps and checking the
 cancel flag between; cancel ends the run within one slice (`run.cancel-latency`: p95 50 ms).
-Wasm: the worker steps one slice per `tick()` so diagnostics and requests interleave with a
-long run, and cancel takes effect at the next slice. One run at a time per document; a new
+Wasm: runs happen in a separate run worker (`web.md` §3), stepping in slices with no
+other work to interleave; cancel terminates that worker. One run at a time per document; a new
 `cpl/run` cancels the previous one.
 
 ## 3. Edge cases
