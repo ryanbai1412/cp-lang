@@ -32,9 +32,9 @@ let distinct = surplus.all(c => c <= 1)
 for f in b: surplus[f] -= 1
 if surplus.any(c => c != 0):
     print(-1)
-elif a.all(f => f.label <= 2):
+elif a.all(f => Int(f) <= 2):
     if b.collect() == a.rev.collect(): print_stacks(1, _ => 1, _ => 1)
-    else: print_stacks(2, p => a[p].label, q => b[q].label)
+    else: print_stacks(2, p => Int(a[p]), q => Int(b[q]))
 elif distinct:
     let laid = a.inverse()
     var piles: List<Pizza> = []

@@ -17,5 +17,5 @@ var best: [Weight]?Int = None
 best[Weight.first!] = 0
 for b in blocks.sorted(by: b => b.s + b.w):
     for x in (..=Weight(b.s)).rev:
-        if let v = best[x]: best[Weight(x.label + b.w)] max= v + b.v
+        if let v = best[x]: best[Weight(Int(x) + b.w)] max= v + b.v
 print(best.map(v => v ?? 0).max()!)

@@ -31,7 +31,7 @@ var arcs_in: [E]0..=2 = 0
 
 fn relabel(u: V, by: V):
     values.remove(f[u])
-    f[u] ^= by.label
+    f[u] ^= Int(by)
     values.add(f[u])
 
 fn step(p: Arc, by: Int):

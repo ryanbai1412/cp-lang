@@ -17,8 +17,8 @@ let lights: [n](x: Coord, y: Coord) = read()
 // on_x[y]: least walk to stand at (x of the last lighthouse, y); on_y likewise. Walking along
 // a street never beats standing where it meets the next one, so each entry grows by the step
 // across or turns at that meeting point.
-var on_x: [Coord]Int = [Coord] v => abs(v.label)
-var on_y: [Coord]Int = [Coord] v => abs(v.label)
+var on_x: [Coord]Int = [Coord] v => abs(Int(v))
+var on_y: [Coord]Int = [Coord] v => abs(Int(v))
 var (px, py) = (Coord(0), Coord(0))
 for (x, y) in lights:
     let (ay, ax) = (on_y[x], on_x[y])

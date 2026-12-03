@@ -47,6 +47,6 @@ for par in Parity:
     var cover = 0
     for x in Sum:
         cover += allowed[par, x]
-        if cover == need[par] and x.label <= 2 * m: total += Z(ways(x.label)) ** blank[par]
+        if cover == need[par] and Int(x) <= 2 * m: total += Z(ways(Int(x))) ** blank[par]
     ans *= total
 print(ans)

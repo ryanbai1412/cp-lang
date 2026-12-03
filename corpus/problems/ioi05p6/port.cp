@@ -12,8 +12,8 @@ let n: 2..=100 = read()
 let k: 1..=50 = read()
 domain Village = 1..=n
 domain Site = 0..=n  // where logs can go: Bytetown (label 0) or a village
-fn site(v: Village) -> Site = Site.at(v.label)!
-fn village(s: Site) -> ?Village = if s.label == 0: None else: Village.at(s.label)
+fn site(v: Village) -> Site = Site.at(Int(v))!
+fn village(s: Site) -> ?Village = if Int(s) == 0: None else: Village.at(Int(s))
 type Info = (trees: 0..=1e4, down: Site, len: 1..=1e4)
 
 let rows: [Village]Info = read()

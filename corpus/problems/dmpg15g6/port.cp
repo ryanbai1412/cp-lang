@@ -36,7 +36,7 @@ fn below(f: Flavour, p: Piece) -> Int = (0..at[f].len).first_true(i => at[f][i] 
 fn above(f: Flavour, p: Piece) -> Int = (0..at[f].len).first_true(i => at[f][i] > p) ?? at[f].len
 
 for (l, r) in asks:
-    let len = r.label - l.label + 1
+    let len = Int(r) - Int(l) + 1
     var counts = [above(h.flavour, r) - below(h.flavour, l) for h in heavy.fold(l..=r)]
     counts.sort(by: c => desc(c))
     let top = counts.get(0) ?? 0

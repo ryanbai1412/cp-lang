@@ -19,7 +19,7 @@ let joins: [Joiner](host: P, how: 0..=2) = read()
 var pick: [P]Int = [P] p => conf[p]  // best of the group with its person picked
 var skip: [P]Int = 0                 // ... and with it left out
 for j in Joiner.rev:
-    let (u, (h, how)) = (P(j.label), joins[j])
+    let (u, (h, how)) = (P(Int(j)), joins[j])
     let either = max(pick[u], skip[u])
     if how == 0:  // friends with the host: not both
         (pick[h], skip[h]) = (pick[h] + skip[u], skip[h] + either)

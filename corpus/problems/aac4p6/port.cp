@@ -26,10 +26,10 @@ if k > 0:
         if carry > 0: carry -= 1 else: holes.push(j)
     for i in I:
         let x = a[i]
-        holes.pop_while(h => h >= m - i.label)
-        let ends_here = holes.last.is_some_and(h => h == m - i.label - 1)
+        holes.pop_while(h => h >= m - Int(i))
+        let ends_here = holes.last.is_some_and(h => h == m - Int(i) - 1)
         a[i] = max(x - holes.len, if ends_here: 0 else: 1)
-        holes.push_front(-i.label - 1)
+        holes.push_front(-Int(i) - 1)
         for _ in 0..min(x, holes.len): holes.pop_front()
     // with an empty cottage the elves stand one per cottage and the pattern only turns
     if k > n and a.min()! == 0: a.rotate_right(k % n)

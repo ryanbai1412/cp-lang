@@ -29,7 +29,7 @@ let second = [t.size(k) for k in t.children(c) if Some(k) != t.heavy[c]].max() ?
 for v in V:
     if v == c: continue
     let rest = if t.is_anc(t.heavy[c]!, v): second else: heavy[c]
-    if 2 * rest <= n - t.size(v): total += c.label
+    if 2 * rest <= n - t.size(v): total += Int(c)
 
 // every other vertex
 var all = Fenwick<Size, Int>.new()    // size(v) over all v != root
@@ -49,7 +49,7 @@ fn walk(x: V):
     for k in t.children(x): walk(k)
     chain.add(Size(t.size(x)), -1)
     let below = seen.fold(want) - before
-    total += x.label * (all.fold(want) - below - up + above.fold(want))
+    total += Int(x) * (all.fold(want) - below - up + above.fold(want))
     above.add(Size(n - t.size(x)), -1)
 
 for k in t.children(c): walk(k)

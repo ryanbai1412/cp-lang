@@ -14,7 +14,7 @@ domain V = 1..=n
 domain Child = 2..=n
 let s: [V]Char = read()
 let boss: [Child]V = read()
-let t = Rooted.from_parents([V] v => if v.label >= 2: boss[Child(v.label)] else: None)
+let t = Rooted.from_parents([V] v => if Int(v) >= 2: boss[Child(Int(v))] else: None)
 
 var open: [V]?V = None  // the nearest '(' on the path to v still unmatched
 var ending: [V]Int = 0  // balanced substrings that end exactly at v
@@ -28,4 +28,4 @@ for v in t.at:
         ending[v] = 1 + (ending[before?] ?? 0)
         open[v] = before.and_then(b => open[b])
     k[v] = (k[up?] ?? 0) + ending[v]
-print(([V] v => v.label * k[v]).fold(^))
+print(([V] v => Int(v) * k[v]).fold(^))

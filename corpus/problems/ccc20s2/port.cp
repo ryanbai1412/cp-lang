@@ -19,6 +19,6 @@ let room: [R, C]Num = read()
 
 var leads: [Num]List<Num> = []
 for r in R:
-    for c in C: leads[Num(r.label * c.label)].push(room[r, c])
+    for c in C: leads[Num(Int(r) * Int(c))].push(room[r, c])
 let exit = Num(rows * cols)
 print(yes(reachable(x => leads[x], from: [room[R.first!, C.first!]]).contains(exit)))

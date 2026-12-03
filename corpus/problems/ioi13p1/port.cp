@@ -18,7 +18,7 @@ domain E = 1..=m
 type Trail = (u: V, v: V, t: 1..=1e4)
 
 fn forest() -> [E]Trail:  // the last m billabongs each hang off an earlier one
-    [E] e => (V(rand(0, e.label + n - 2 - m)), V(e.label + n - 1 - m), rand(1, 1e4))
+    [E] e => (V(rand(0, Int(e) + n - 2 - m)), V(Int(e) + n - 1 - m), rand(1, 1e4))
 
 let trails: [E]Trail = read(gen: forest)
 

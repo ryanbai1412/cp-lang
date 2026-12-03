@@ -48,8 +48,8 @@ fn fill(score: Int):
     for d in Digit:
         if fits(r, c, d):  // WISH L14: with mark(r, c, d): fill(...) undoes itself
             mark(r, c, d, true)
-            board[r, c] = d.label
-            fill(score + d.label * worth(r, c))
+            board[r, c] = Int(d)
+            fill(score + Int(d) * worth(r, c))
             board[r, c] = 0
             mark(r, c, d, false)
 
@@ -61,7 +61,7 @@ fn given() -> ?Int:
                 let d = Digit(board[r, c])
                 if not fits(r, c, d): return None
                 mark(r, c, d, true)
-                score += d.label * worth(r, c)
+                score += Int(d) * worth(r, c)
     return score
 
 if let score = given(): fill(score)

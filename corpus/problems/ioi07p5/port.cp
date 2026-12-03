@@ -49,7 +49,7 @@ fn cube() -> Int:
     var twice = 0
     for (x, y, z) in at:
         for w in Z:
-            let r = d - abs(w.label - z)
+            let r = d - abs(Int(w) - z)
             if r >= 0:
                 let (u, v) = (U(x + y), V(x - y))
                 let rows = (u.prev(r) ?? U.first!)..=(u.next(r) ?? U.last!)

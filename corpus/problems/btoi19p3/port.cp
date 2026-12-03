@@ -21,7 +21,7 @@ const LONGEST = 1e9
 type Link = (u: V, v: V, w: 1..=LONGEST)
 
 fn valley() -> [Road]Link:
-    [Road] r => (V(rand(1, r.label)), V(r.label + 1), rand(1, LONGEST))
+    [Road] r => (V(rand(1, Int(r))), V(Int(r) + 1), rand(1, LONGEST))
 
 let roads: [Road]Link = read(gen: valley)
 let shops: [s]V = read()  // distinct in the statement; nothing here says so

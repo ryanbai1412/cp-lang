@@ -22,7 +22,7 @@ fn join(a: Run, b: Run) -> Run:
     let k = min(a.singles, b.pairs)
     Run(a.made + b.made + k, a.singles + b.singles - k, a.pairs + b.pairs - k)
 
-fn reach(i: Len) -> Len = Len(min(n, 2 * i.label - 1))
+fn reach(i: Len) -> Len = Len(min(n, 2 * Int(i) - 1))
 var pairs = 0
 var ending: [Len]Int = 0
 var runs = SegTree<Len, Run>(Monoid(Run(0, 0, 0), join))

@@ -33,7 +33,7 @@ domain V = 1..=n
 domain E = 1..n
 
 fn random_tree() -> [E](u: V, v: V):
-    [E] e => (V(rand(1, e.label)), V(e.label + 1))
+    [E] e => (V(rand(1, Int(e))), V(Int(e) + 1))
 
 let edges: [E](u: V, v: V) = read(gen: random_tree)
 let tree = Rooted(Graph.undirected(edges), V.first!)

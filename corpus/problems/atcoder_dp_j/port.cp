@@ -21,12 +21,12 @@ domain Count = 0..=n
 var steps: [Count, Count, Count]F64 = 0.0
 for c in Count:
     for b in Count:
-        for a in Count if 0 < a.label + b.label + c.label <= n:
+        for a in Count if 0 < Int(a) + Int(b) + Int(c) <= n:
             var after = F64(n)
-            if let a1 = a.prev: after += a.label * steps[a1, b, c]
-            if let b1 = b.prev: after += b.label * steps[a.next!, b1, c]
-            if let c1 = c.prev: after += c.label * steps[a, b.next!, c1]
-            steps[a, b, c] = after / (a.label + b.label + c.label)
+            if let a1 = a.prev: after += Int(a) * steps[a1, b, c]
+            if let b1 = b.prev: after += Int(b) * steps[a.next!, b1, c]
+            if let c1 = c.prev: after += Int(c) * steps[a, b.next!, c1]
+            steps[a, b, c] = after / (Int(a) + Int(b) + Int(c))
 print(
     steps[Count(dishes[Pieces(1)]), Count(dishes[Pieces(2)]), Count(dishes[Pieces(3)])],
     precision: 10,

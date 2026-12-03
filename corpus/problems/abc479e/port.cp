@@ -20,10 +20,10 @@ var down: [V]Int = 0
 for (e, (u, v)) in edges.items:
     let c = tree.lower(u, v)
     if tree.size(c) > n - tree.size(c):
-        down[c] += e.label
+        down[c] += Int(e)
     else:
-        base += e.label
-        down[c] -= e.label
+        base += Int(e)
+        down[c] -= Int(e)
 var x: [V]Int = 0
 for v in tree.order:
     x[v] = down[v] + (if let p = tree.parent(v): x[p] else: base)

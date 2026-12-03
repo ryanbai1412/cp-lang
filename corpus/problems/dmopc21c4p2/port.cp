@@ -20,5 +20,5 @@ var covered: [Size]Bool = false
 var groups = 0
 for v in Size if present[v] and not covered[v]:
     groups += 1
-    for m in (v.label..=Size.last!.label).step(v.label): covered[Size(m)] = true
+    for m in (Int(v)..=Int(Size.last!)).step(Int(v)): covered[Size(m)] = true
 print(groups)

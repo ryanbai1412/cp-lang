@@ -64,7 +64,7 @@ let edits = Action<Sums, Edit>(
 )
 var tree = SegTree(
     edits.over,
-    [Pos] i => Sums(I128(x[i]) * y[i], I128(x[i]), I128(y[i]), I128(x[i]) * x[i], i.label),
+    [Pos] i => Sums(I128(x[i]) * y[i], I128(x[i]), I128(y[i]), I128(x[i]) * x[i], Int(i)),
     act: edits,
 )
 
@@ -72,7 +72,7 @@ for _ in 0..m:
     let (kind, l, r): (1..=3, Pos, Pos) = read()
     if kind == 1:
         let v = tree.fold(l..=r)
-        let k = I128(r.label - l.label + 1)
+        let k = I128(Int(r) - Int(l) + 1)
         print(F64(k * v.xy - v.x * v.y) / F64(k * v.xx - v.x * v.x), digits: 5)
     else:
         let (s, t): (-1e5..=1e5, -1e5..=1e5) = read()

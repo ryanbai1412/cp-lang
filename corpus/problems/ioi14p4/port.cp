@@ -23,7 +23,7 @@ let seq: [Slot]1..=MOST = read()
 
 // Originals keep their cyclic order, so every surviving original must fix the
 // same rotation.
-let shifts = [(seq[i] - i.label) % n for i in Slot if seq[i] <= n]
+let shifts = [(seq[i] - Int(i)) % n for i in Slot if seq[i] <= n]
 let shift = shifts.first
 let ok = seq.sorted().deduped().len == n and shifts.all(s => s == shift!)
 
@@ -31,7 +31,7 @@ let ok = seq.sorted().deduped().len == n and shifts.all(s => s == shift!)
 // ends on; a slot ending on g takes its final gondola at step g.
 fn replacement() -> List<Int>:
     let s = shift ?? (n - 1)
-    var now = [Slot] i => (i.label - 1 + s) % n + 1
+    var now = [Slot] i => (Int(i) - 1 + s) % n + 1
     var slot_of: [1..=MOST]?Slot = None
     for i in Slot: slot_of[seq[i]] = Some(i)
     let last = seq.max()!

@@ -47,7 +47,7 @@ fn ride(from: Int) -> Int:  // jumps until the track ends or the ride repeats
     var jumps = 0
     while s < 2 * n and not seen[s]:
         seen[s] = true
-        s = partner[Point(s + 1)].label
+        s = Int(partner[Point(s + 1)])
         jumps += 1
     jumps
 

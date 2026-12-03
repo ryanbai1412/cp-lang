@@ -17,4 +17,4 @@ for p in heads:
     for h in Heads.rev:
         if let up = h.next: chance[up] += chance[h] * p
         chance[h] *= 1.0 - p
-print(sum(chance[h] for h in Heads if 2 * h.label > n), precision: 10)
+print(sum(chance[h] for h in Heads if 2 * Int(h) > n), precision: 10)

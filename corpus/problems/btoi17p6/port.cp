@@ -13,7 +13,7 @@ domain V = 0..n
 domain Kid = 1..n
 
 fn random_parents() -> [Kid]V:
-    [Kid] k => V(rand(0, k.label - 1))
+    [Kid] k => V(rand(0, Int(k) - 1))
 
 let parent: [Kid]V = read(gen: random_parents)
 // marks chosen inside a subtree, and the depth of the shallowest one

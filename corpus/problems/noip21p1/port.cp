@@ -16,7 +16,7 @@ let asks: [t]1..=1e7 = read()
 domain X = 1..=LIMIT
 var alive = Bitset<X>.full()
 for x in X:
-    if alive.contains(x) and digits(x.label).contains(7):
-        for m in (x.label..=LIMIT).step(x.label): alive.remove(X(m))
+    if alive.contains(x) and digits(Int(x)).contains(7):
+        for m in (Int(x)..=LIMIT).step(Int(x)): alive.remove(X(m))
 
-for x in asks: print(if alive.contains(X(x)): alive.next(X(x + 1))!.label else: -1)
+for x in asks: print(if alive.contains(X(x)): Int(alive.next(X(x + 1))!) else: -1)

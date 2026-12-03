@@ -14,7 +14,7 @@ let n: 2..=2e5 = read()
 domain V = 1..=n
 domain E = 1..n
 fn random_tree() -> [E](u: V, v: V):
-    [E] e => (V(rand(1, e.label)), V(e.label + 1))
+    [E] e => (V(rand(1, Int(e))), V(Int(e) + 1))
 let edges: [E](u: V, v: V) = read(gen: random_tree)
 let w: [V]1..=10000 = read()
 let g = Graph.undirected(edges, a => a.to)

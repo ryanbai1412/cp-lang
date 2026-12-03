@@ -23,10 +23,10 @@ let wish: [Seat]Seat = read(gen: random_wish)
 // With the circle turned by s, child i walks the distance between s and its
 // own shift. The best turn is the middle of the arc that holds every shift.
 fn worst(order: [Seat]Seat) -> Int:
-    let shifts = [(i.label - order[i].label) % n for i in Seat].sorted()
+    let shifts = [(Int(i) - Int(order[i])) % n for i in Seat].sorted()
     let wrap = shifts[0] + n - shifts.last!
     let gap = max(wrap, max(shifts[j] - shifts[j - 1] for j in 1..n) ?? 0)
     (n - gap + 1) / 2
 
-let mirrored = [Seat] i => wish[Seat(n + 1 - i.label)]
+let mirrored = [Seat] i => wish[Seat(n + 1 - Int(i))]
 print(min(worst(wish), worst(mirrored)))

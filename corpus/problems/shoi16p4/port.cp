@@ -23,7 +23,7 @@ for skipped in Subset<Company>:
     for c in Company:
         if c in skipped: continue
         for (u, v) in roads[c]:
-            let (ru, rv) = (Rest.at(u.label), Rest.at(v.label))
+            let (ru, rv) = (Rest.at(Int(u)), Rest.at(Int(v)))
             if let x = ru: lap[x, x] += 1
             if let y = rv: lap[y, y] += 1
             if let x = ru, let y = rv: (lap[x, y], lap[y, x]) = (lap[x, y] - 1, lap[y, x] - 1)

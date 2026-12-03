@@ -30,13 +30,13 @@ var from_below = SegTree<Loc, Money>(max)  // best[y] - up * y
 
 // Home is stood on from the start, so one side always reaches x with a real value.
 fn reach(x: Loc) -> Int = max(
-    from_above.fold(..=x) - down * x.label,
-    from_below.fold(x..) + up * x.label,
+    from_above.fold(..=x) - down * Int(x),
+    from_below.fold(x..) + up * Int(x),
 )
 
 fn stand(x: Loc, money: Int):
-    from_above.at(x) max= money + down * x.label
-    from_below.at(x) max= money - up * x.label
+    from_above.at(x) max= money + down * Int(x)
+    from_below.at(x) max= money - up * Int(x)
 
 stand(home, 0)
 fairs.sort(by: f => (f.day, f.at))
@@ -45,11 +45,11 @@ for day in fairs.runs(by: f => f.day):
     let k = stops.len
     var going_down = [s.gain for s in stops]
     for t in 1..k:
-        let gap = stops[t].at.label - stops[t - 1].at.label
+        let gap = Int(stops[t].at) - Int(stops[t - 1].at)
         going_down[t] max= going_down[t - 1] - down * gap + stops[t].profit
     var going_up = [s.gain for s in stops]
     for t in (0..k - 1).rev:
-        let gap = stops[t + 1].at.label - stops[t].at.label
+        let gap = Int(stops[t + 1].at) - Int(stops[t].at)
         going_up[t] max= going_up[t + 1] - up * gap + stops[t].profit
     for t in 0..k: stand(stops[t].at, max(going_down[t], going_up[t]))
 print(reach(home))

@@ -19,7 +19,7 @@ domain E = 1..n
 
 // Parents among the first 17 labels keep every city within 17 roads of city 1.
 fn random_tree() -> [E](u: V, v: V):
-    [E] e => (V(rand(1, min(e.label, 17))), V(e.label + 1))
+    [E] e => (V(rand(1, min(Int(e), 17))), V(Int(e) + 1))
 
 let edges: [E](u: V, v: V) = read(gen: random_tree)
 let tree = Rooted(Graph.undirected(edges), V.first!)

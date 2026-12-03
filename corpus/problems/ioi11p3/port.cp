@@ -25,7 +25,7 @@ let pre = prefix(x)
 
 // the hub goes on the middle field of the block
 fn cost(l: Field, r: Field) -> Int:
-    let mid = Field((l.label + r.label) / 2)
+    let mid = Field((Int(l) + Int(r)) / 2)
     (pre.fold(mid..=r) - pre.fold(l..=mid)) - x[mid] * ((r - mid) - (mid - l))
 
 var best = 0

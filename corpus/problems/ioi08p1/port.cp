@@ -33,7 +33,7 @@ fn type_out(at: Int):
     var kept: ?(Char, Int) = None
     for c in Letter:
         if let next = trie.step(at, c):
-            let ch = Char(c.label)
+            let ch = Char(Int(c))
             if next in on_longest: kept = Some((ch, next))
             else:
                 ops.push(ch)

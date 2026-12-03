@@ -29,14 +29,14 @@ fn tables(c: Course) -> Z:
         Z(top[c]),
     )
 
-var still = [Others] j => Z(Int(j.label == n - 1))
+var still = [Others] j => Z(Int(Int(j) == n - 1))
 for c in Course:
     let below = n - rank[c]
     let ways = tables(c)
     still = [Others] keep => ways * sum(
-        still[j] * comb.choose(j.label, keep.label) * comb.choose(
-            n - 1 - j.label,
-            below - keep.label,
+        still[j] * comb.choose(Int(j), Int(keep)) * comb.choose(
+            n - 1 - Int(j),
+            below - Int(keep),
         )
         for j in Others
         if j >= keep

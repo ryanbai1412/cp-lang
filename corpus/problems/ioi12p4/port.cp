@@ -41,7 +41,7 @@ fn crossings(blocks: List<(Int, Int)>) -> Int:
         (Run(run_of[(x - 1, y)]), Run(run_of[(x, y)])) for (x, y) in blocks if starts_edge(x, y)
     ]
     let tree = Rooted(undirected_of_pairs(edges), Run.first!)
-    var under: [Run]Int = [Run] r => size[r.label]
+    var under: [Run]Int = [Run] r => size[Int(r)]
     var total = 0
     for r in tree.at.rev:
         if let p = tree.parent(r):

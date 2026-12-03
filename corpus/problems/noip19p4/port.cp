@@ -20,12 +20,12 @@ let row = [Method] i => sum(a[i, j] for j in Food)
 domain Lead = -n..=n  // dishes using the fixed ingredient minus the other dishes
 var bad = Z(0)
 for j in Food:
-    var ways = [Lead] d => Z(if d.label == 0: 1 else: 0)
+    var ways = [Lead] d => Z(if Int(d) == 0: 1 else: 0)
     for i in Method:
         var next = ways.clone()
-        for d in Lead(1 - i.label)..=Lead(i.label - 1):  // |lead| < i before method i
+        for d in Lead(1 - Int(i))..=Lead(Int(i) - 1):  // |lead| < i before method i
             if let up = d.next: next[up] += ways[d] * a[i, j]
             if let down = d.prev: next[down] += ways[d] * (row[i] - a[i, j])
         ways = next
-    bad += sum(ways[d] for d in Lead if d.label > 0)
+    bad += sum(ways[d] for d in Lead if Int(d) > 0)
 print(([Method] i => row[i] + 1).prod() - 1 - bad)

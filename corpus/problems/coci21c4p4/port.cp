@@ -16,7 +16,7 @@ domain Town = 1..=n
 domain Road = 1..n
 
 fn random_tree() -> [Road](u: Town, v: Town, w: 1..=1e9):
-    [Road] t => (Town(rand(1, t.label)), Town(t.label + 1), rand(1, 20))
+    [Road] t => (Town(rand(1, Int(t))), Town(Int(t) + 1), rand(1, 20))
 
 let roads: [Road](u: Town, v: Town, w: 1..=1e9) = read(gen: random_tree)
 let tree = Rooted(Graph.undirected(roads), Town.first!)

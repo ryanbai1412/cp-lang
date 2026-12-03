@@ -80,7 +80,7 @@ fn build(s: Span):
     design[s] = d
     rep[s] = rep[left]
 
-build((Pin.first!.label, Pin.last!.label))
+build((Int(Pin.first!), Int(Pin.last!)))
 let described = [(joins.find(p), p) for p in Pin if joins.find(p) != p]
 print(queries)
 print(described.len)

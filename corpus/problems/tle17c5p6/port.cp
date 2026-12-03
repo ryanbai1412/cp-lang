@@ -20,10 +20,10 @@ let gates: [Gate](a: Wire, b: Wire) = read()
 var value: [Wire]Bool = false
 fn light(ones: 0..=n) -> Bool:
     for w in Wire:
-        if w.label <= n:
-            value[w] = w.label <= ones
+        if Int(w) <= n:
+            value[w] = Int(w) <= ones
         else:
-            let g = gates[Gate(w.label - n)]
+            let g = gates[Gate(Int(w) - n)]
             value[w] = not (value[g.a] and value[g.b])
     value[Wire.last!]
 

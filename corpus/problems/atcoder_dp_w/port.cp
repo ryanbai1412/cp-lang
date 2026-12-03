@@ -18,7 +18,7 @@ for (l, r, a) in rules: by_end[r].push((l:, a:))
 domain Last = 0..=n
 var best = SegTree<Last, Int, Int>(max, fill: 0, act: add)
 for i in Pos:
-    let at = Last(i.label)
+    let at = Last(Int(i))
     best.set(at, best.fold(..at))
-    for (l, a) in by_end[i]: best.apply(Last(l.label)..=at, a)
+    for (l, a) in by_end[i]: best.apply(Last(Int(l))..=at, a)
 print(best.fold(..))

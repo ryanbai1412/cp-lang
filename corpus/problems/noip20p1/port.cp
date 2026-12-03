@@ -18,7 +18,7 @@ let (n, m): (1..=1e5, 1..=10) = read()
 domain Junction = 1..=n
 let pipes: [Junction]List<Junction> = read()
 
-var holds = [Junction] u => if u.label <= m: unit else: I128(0)
+var holds = [Junction] u => if Int(u) <= m: unit else: I128(0)
 for u in topo(pipes)!:
     for v in pipes[u]: holds[v] += holds[u] / I128(pipes[u].len)
 

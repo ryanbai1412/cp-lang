@@ -19,7 +19,7 @@ domain Pos = 1..=n
 var a: [Pos]0..=1e4 = read()
 
 // a product run ending at i < n is closed by + or - and followed by any of 3^(n-1-i) choices
-let closes = [Pos] i => if i.label == n: Z(1) else: 2 * Z(3) ** (n - 1 - i.label)
+let closes = [Pos] i => if Int(i) == n: Z(1) else: 2 * Z(3) ** (n - 1 - Int(i))
 fn leaf(i: Pos) -> Affine<Z> = Affine(Z(a[i]), Z(a[i]) * closes[i])
 
 // the fold nests each position's map inside the one before it

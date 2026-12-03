@@ -46,7 +46,7 @@ fn covers_ring(on: List<Wire>) -> Bool:
     var upto = 0
     for s in Seg:
         upto max= far[s]
-        if upto < s.label: return false
+        if upto < Int(s): return false
     true
 
 var holder: [Wire]?Wire = None

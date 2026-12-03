@@ -19,7 +19,7 @@ domain Road = 1..n
 const LONGEST = 1e6
 type Hops = 0..=2e5  // roads on a path from the root
 fn random_tree() -> [Road](u: City, v: City, len: 0..=LONGEST):
-    [Road] t => (City(rand(0, t.label - 1)), City(t.label), rand(0, LONGEST))
+    [Road] t => (City(rand(0, Int(t) - 1)), City(Int(t)), rand(0, LONGEST))
 
 let roads: [Road](u: City, v: City, len: 0..=LONGEST) = read(gen: random_tree)
 let tree = Rooted(Graph.undirected(roads).weighted(a => roads[a.e].len), City.first!)

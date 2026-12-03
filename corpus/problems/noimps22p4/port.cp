@@ -33,7 +33,7 @@ var below_big = [List.filled(1 << smalls, 0) for _ in smalls..primes.len]
 for v in Val if count[v] > 0:
     var mask = 0
     var big: ?Int = None
-    for (p, _) in sieve.factor(v.label):
+    for (p, _) in sieve.factor(Int(v)):
         let j = rank[Val(p)]!
         if j < smalls: mask |= 1 << j
         else: big = Some(j - smalls)

@@ -23,7 +23,7 @@ let half = n / 2
 var fixed_even: [1..=n]?Bool = None
 for i in Pos:
     if let v = a[i]:
-        fixed_even[v] = i.label % 2 == 0
+        fixed_even[v] = Int(i) % 2 == 0
 
 fn gain(k: Int, c: Int) -> Int = (2 * c - k) * (2 * (half - c) - (n - k))
 

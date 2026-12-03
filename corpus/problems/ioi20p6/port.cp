@@ -19,7 +19,7 @@ domain Link = 1..n
 domain Label = 0..n
 
 fn random_tree() -> [Link](u: Station, v: Station):
-    [Link] l => (Station(rand(0, l.label - 1)), Station(l.label))
+    [Link] l => (Station(rand(0, Int(l) - 1)), Station(Int(l)))
 
 let links: [Link](u: Station, v: Station) = read(gen: random_tree)
 let net = Graph.undirected(links)

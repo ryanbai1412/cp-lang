@@ -11,7 +11,7 @@ domain I = 1..=n
 domain Gap = 1..n  // between positions g and g + 1
 
 // the products of neighbours pin everything down once one value is known
-let product: [Gap]1..=n * n = [Gap] g => ask("?", g, g.label + 1)
+let product: [Gap]1..=n * n = [Gap] g => ask("?", g, Int(g) + 1)
 
 // the permutation that starts with `first`, if there is one
 fn unfold(first: I) -> ?[I]I:
@@ -19,16 +19,16 @@ fn unfold(first: I) -> ?[I]I:
     var used: [I]Bool = false
     used[first] = true
     for g in Gap:
-        let here = a[I(g.label)]
-        if product[g] % here.label != 0: return None
-        if let next = I.at(product[g] / here.label) and not used[next]:
+        let here = a[I(Int(g))]
+        if product[g] % Int(here) != 0: return None
+        if let next = I.at(product[g] / Int(here)) and not used[next]:
             used[next] = true
-            a[I(g.label + 1)] = next
+            a[I(Int(g) + 1)] = next
         else:
             return None
     a
 
-for first in I if product[Gap.first!] % first.label == 0:
+for first in I if product[Gap.first!] % Int(first) == 0:
     if let a = unfold(first):
         print("!", a)
         break

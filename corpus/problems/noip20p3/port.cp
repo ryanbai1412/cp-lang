@@ -13,7 +13,7 @@
 // original: corpus/submissions/5445674.cpp
 let (n, m) = read<(2..=50, 2..=400)>()
 domain Tube = 1..=n + 1
-var tube = [Tube] t => if t.label <= n: read<[m]1..=n>().collect() else: List()
+var tube = [Tube] t => if Int(t) <= n: read<[m]1..=n>().collect() else: List()
 var moves = List<(Tube, Tube)>()
 var spare = Tube.last!
 

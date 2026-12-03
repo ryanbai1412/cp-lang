@@ -21,17 +21,17 @@ var a: [Pos]Val = read()
 
 var divisors: [Val]List<Val> = []
 for d in Val:
-    for v in d.label..=MAX by d.label: divisors[Val(v)].push(d)
-fn block(p: Pos) -> Block = Block((p.label - 1) / SIDE)
-fn first(b: Block) -> Pos = Pos(b.label * SIDE + 1)
-fn last(b: Block) -> Pos = Pos(min(n, (b.label + 1) * SIDE))
+    for v in Int(d)..=MAX by Int(d): divisors[Val(v)].push(d)
+fn block(p: Pos) -> Block = Block((Int(p) - 1) / SIDE)
+fn first(b: Block) -> Pos = Pos(Int(b) * SIDE + 1)
+fn last(b: Block) -> Pos = Pos(min(n, (Int(b) + 1) * SIDE))
 
 var count: [Val, Block]0..=SIDE = 0  // how many of the block's values each divisor divides
 fn shift(p: Pos, by: Int):
     for d in divisors[a[p]]: count[d, block(p)] += by
 for p in Pos: shift(p, 1)
 
-fn scan(lo: Pos, hi: Pos, x: Val) -> Int = (lo..=hi).count(p => a[p].label % x.label == 0)
+fn scan(lo: Pos, hi: Pos, x: Val) -> Int = (lo..=hi).count(p => Int(a[p]) % Int(x) == 0)
 
 for _ in 0..q:
     let kind: 1..=2 = read()
@@ -42,7 +42,7 @@ for _ in 0..q:
         let (bl, br) = (block(l), block(r))
         if bl == br: print(scan(l, r, x))
         else:
-            let inside = sum(count[x, Block(b)] for b in bl.label + 1..br.label)
+            let inside = sum(count[x, Block(b)] for b in Int(bl) + 1..Int(br))
             print(scan(l, last(bl), x) + inside + scan(first(br), r, x))
     else:
         let p: Pos = read()
