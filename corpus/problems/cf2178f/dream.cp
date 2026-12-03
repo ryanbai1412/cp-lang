@@ -36,4 +36,4 @@ for u in t.at.rev:
         s_inv += Z(sz[u]).inv()
         sz[u] = 0
 
-print(if comps > 0: ans * s_inv / comps else: Z(1))
+print(if comps > 0: ans * s_inv / Z(comps) else: Z(1))
