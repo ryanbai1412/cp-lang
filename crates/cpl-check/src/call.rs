@@ -268,7 +268,7 @@ impl Infer<'_> {
     /// A call of `named`, which the call writes as `n`.
     pub(super) fn call_of(
         &mut self,
-        callee: CalleeName<'_>,
+        mut callee: CalleeName<'_>,
         mut named: Named,
         written: &[next::Type],
         args: &[CallArg],
@@ -306,6 +306,7 @@ impl Infer<'_> {
         }
         // `type Z = Mod<7>`: `Z(x)` is a call of the type the alias names, as `Mod<7>(x)` is.
         if let Named::Alias(id) = named {
+            self.resolve_alias(callee.at.take(), id);
             // A parameter not written is inferred, as a struct's is: `AliasBox(42)`.
             let missing = (self.tables.alias(id).generics.len()).saturating_sub(written.len());
             let mut targs = given.clone();

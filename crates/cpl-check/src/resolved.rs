@@ -70,6 +70,8 @@ pub enum TypeRef {
     Struct(StructId),
     /// A domain: a `domain` line's, a body's, or a signature's.
     Domain(cpl_ty::ty::DomId),
+    /// A `type` alias, as written, not the type it stands for.
+    Alias(decls::AliasId),
 }
 
 impl TypeRef {
@@ -78,6 +80,7 @@ impl TypeRef {
         match name {
             decls::TypeName::Struct(s) => TypeRef::Struct(s),
             decls::TypeName::Domain(i) => TypeRef::Domain(i),
+            decls::TypeName::Alias(a) => TypeRef::Alias(a),
         }
     }
 }
@@ -351,6 +354,12 @@ impl Infer<'_> {
     pub(super) fn unresolved(&mut self, at: Span, wanted: Wanted) -> TExpr {
         self.resolve(at, Resolution::Error { wanted });
         Self::error_node(at)
+    }
+    /// Records that the name at `at`, when written, names the alias `a`.
+    pub(super) fn resolve_alias(&mut self, at: Option<Span>, a: decls::AliasId) {
+        if let Some(at) = at {
+            self.resolve(at, Resolution::Type(TypeRef::Alias(a)));
+        }
     }
     /// Records that the name at `at` names the domain `t`, when `t` is one.
     pub(super) fn resolve_domain(&mut self, at: Span, t: &Ty) {

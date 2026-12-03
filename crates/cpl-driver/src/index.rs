@@ -247,6 +247,9 @@ fn signature_types(
                         shows.struct_(*s),
                     ),
                     decls::TypeName::Domain(i) => (top_domain(d, i), None),
+                    decls::TypeName::Alias(a) => {
+                        (Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))), None)
+                    }
                 },
             );
             out.push(Indexed {
@@ -379,6 +382,7 @@ impl<'a> Keys<'a> {
             }),
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
             R::Type(TypeRef::Domain(i)) => top_domain(d, i),
+            R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
@@ -394,7 +398,7 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
-            R::Type(TypeRef::Domain(_)) => None,
+            R::Type(TypeRef::Domain(_) | TypeRef::Alias(_)) => None,
             R::Const(_) | R::TypeValue { .. } | R::Param { .. } | R::Error { .. } => None,
         }
     }

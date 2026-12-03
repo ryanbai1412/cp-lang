@@ -651,3 +651,19 @@ fn rename_of_a_domain_writes_its_uses() {
     let edits = api.rename(&decl, "W").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace('V', "W"));
 }
+
+/// An alias renamed is renamed where a type and a call name it, not where its type is named.
+#[test]
+fn rename_of_an_alias_writes_its_uses() {
+    let src = "struct P:\n    x: Int\ntype Q = P\nfn f(q: Q) -> Q:\n    let r: List<Q> = [q, Q(x: 1)]\n    r[0]\nprint(f(P(x: 2)).x)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api
+        .declaration_at(src.find("Q").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    let edits = api.rename(&decl, "R").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace('Q', "R"));
+}

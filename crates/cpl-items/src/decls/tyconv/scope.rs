@@ -59,10 +59,11 @@ impl BodyScope<'_> {
 pub enum TypeName {
     Struct(StructId),
     Domain(cpl_ty::ty::DomId),
+    Alias(AliasId),
 }
 
-/// Records what the last of `segs` names, when `n` names a struct or a domain here and `cx`
-/// records.
+/// Records what the last of `segs` names, when `n` names an alias, a domain or a struct here,
+/// in the order `named` looks, and `cx` records.
 pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
         return;
@@ -70,9 +71,12 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     if cx.generics.contains(&n) || cx.self_name == Some(n) {
         return;
     }
-    let found = if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
+    let named = (cx.names)(n);
+    let found = if let Some(Named::Alias(a)) = named {
+        TypeName::Alias(a)
+    } else if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
         TypeName::Domain(i.clone())
-    } else if let Some(Named::Struct(s)) = (cx.names)(n) {
+    } else if let Some(Named::Struct(s)) = named {
         TypeName::Struct(s)
     } else {
         return;
