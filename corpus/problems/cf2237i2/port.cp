@@ -141,5 +141,5 @@ for p in t.Pre.rev:
 
 // Exclude Active.Deferred at the root: no parent edge exists to close it.
 print(
-    [row[a, r] for row in dp[V.first!] for a in Active if a != Active.Deferred for r in Bool].sum()
+    [row[a, r] for row in dp[V.first!], a in Active if a != Active.Deferred, r in Bool].sum()
 )

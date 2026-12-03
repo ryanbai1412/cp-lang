@@ -44,7 +44,7 @@ var rng = Rng.new(2019)
 fn attempt() -> ?[Ax, Ax]Int:
     var sq = given.clone()
     while settle(mut sq):
-        let open = [(i, j) for i in Ax for j in Ax if sq[i, j].is_none]
+        let open = [(i, j) for i in Ax, j in Ax if sq[i, j].is_none]
         if open.is_empty: return Some([Ax, Ax] (i, j) => sq[i, j]!)
         let (i, j) = rng.pick(open)!
         sq[i, j] = Some(rng.int(-500, 499))

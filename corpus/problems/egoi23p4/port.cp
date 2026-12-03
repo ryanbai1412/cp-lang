@@ -35,7 +35,7 @@ if not (
     print("NO")
 else:
     let edges = [
-        (u:, v:, w: w!) for (u, v) in V.pairs() if fits(u, v) for w in [wide[u, v], narrow[u, v]]
+        (u:, v:, w: w!) for (u, v) in V.pairs() if fits(u, v), w in [wide[u, v], narrow[u, v]]
     ]
     let low = kruskal(edges).take
     let high = kruskal(edges, by: e => desc(e.w)).take

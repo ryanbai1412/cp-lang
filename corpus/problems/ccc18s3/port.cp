@@ -15,7 +15,7 @@ let m: 4..=100 = read()
 domain Row = 1..=n
 domain Col = 1..=m
 let g: [Row, Col]Char = read()
-let cells = [(r, c) for r in Row for c in Col]
+let cells = [(r, c) for r in Row, c in Col]
 
 fn belt(p: (Row, Col)) -> ?Dir4 = Dir4.from("URDL", g[p])
 

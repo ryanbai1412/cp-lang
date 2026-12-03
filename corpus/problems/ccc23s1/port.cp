@@ -11,7 +11,7 @@ let n: 1..=2e5 = read()
 domain Row = 0..2
 domain Col = 0..n
 let black: [Row, Col]0..=1 = read()
-let tiles = sum(black[r, c] for r in Row for c in Col)
+let tiles = sum(black[r, c] for r in Row, c in Col)
 let sideways = sum(black[r].adjacent.count((a, b) => a + b == 2) for r in Row)
 let across = Col.count(c => c.ord % 2 == 0 and black[Row.first!, c] + black[Row.last!, c] == 2)
 print(3 * tiles - 2 * (sideways + across))

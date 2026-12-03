@@ -11,7 +11,7 @@ let s: Str = read()
 assert 1 <= s.len <= 100
 let n = s.len
 let deleted = [s[0..i] + s[i + 1..n] for i in 0..n]
-let replaced = [s[0..i] + c + s[i + 1..n] for i in 0..n for c in alphabet]
-let inserted = [s[0..i] + c + s[i..n] for i in 0..=n for c in alphabet]
+let replaced = [s[0..i] + c + s[i + 1..n] for i in 0..n, c in alphabet]
+let inserted = [s[0..i] + c + s[i..n] for i in 0..=n, c in alphabet]
 for w in (deleted + replaced + inserted).sorted().deduped():
     if w != s: print(w)

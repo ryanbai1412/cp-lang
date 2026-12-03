@@ -15,11 +15,11 @@
 fn tour(h: Int, w: Int) -> List<(Int, Int)>:
     let top = [(0, c) for c in 0..w]
     if h % 2 == 0:
-        let snake = [(r, if r % 2 == 1: w - k else: k) for r in 1..h for k in 1..w]
+        let snake = [(r, if r % 2 == 1: w - k else: k) for r in 1..h, k in 1..w]
         return List(chain(top, snake, [(r, 0) for r in (1..h).rev]))
     let side = [(r, w - 1) for r in 1..h]
-    let snake = [(if (w - c) % 2 == 0: h - k else: k, c) for c in (2..w - 1).rev for k in 1..h]
-    let zigzag = [(r, if r % 2 == 0: 1 - k else: k) for r in (1..h).rev for k in 0..2]
+    let snake = [(if (w - c) % 2 == 0: h - k else: k, c) for c in (2..w - 1).rev, k in 1..h]
+    let zigzag = [(r, if r % 2 == 0: 1 - k else: k) for r in (1..h).rev, k in 0..2]
     List(chain(top, side, snake, zigzag))
 
 let t: 1..=100 = read()

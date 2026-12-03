@@ -26,4 +26,4 @@ for s in Used:
         if colour[v] in s:
             let rest = s.without(colour[v])
             ways[s, v] = if rest == Used.empty: 1 else: sum(ways[rest, u] for u in road.out(v))
-print(sum(ways[s, v] for s in Used for v in V if s.len >= 2))
+print(sum(ways[s, v] for s in Used, v in V if s.len >= 2))

@@ -22,7 +22,7 @@ let directions = Set(lowest(s.k, s.d) for s in slopes)
 print(
     sum(
         c * (c - 1) / 2
-        for (a, b) in directions
-        for c in points.tally(by: p => b * p.y - a * p.x).values
+        for (a, b) in directions,
+        c in points.tally(by: p => b * p.y - a * p.x).values
     )
 )

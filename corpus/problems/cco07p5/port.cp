@@ -26,7 +26,7 @@ var lo = random_block()
 while not look(lo, min(n, lo + block) - 1): lo = random_block()
 
 type Guess = (p: Int, v: Int)  // where the particle is now, and its velocity
-var cands: List<Guess> = [(p: (x + v) % n, v:) for v in 0..n for x in lo..min(n, lo + block)]
+var cands: List<Guess> = [(p: (x + v) % n, v:) for v in 0..n, x in lo..min(n, lo + block)]
 while cands.len > 1:
     cands.sort()
     let mid = cands[(cands.len - 1) / 2].p

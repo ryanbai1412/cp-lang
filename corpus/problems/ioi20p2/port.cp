@@ -31,7 +31,7 @@ for r in ring:
 
 // the layout determines every path count, so p must agree with it exactly
 let ok = all(ring[c].len != 2 for c in V) and all(
-    p[i, j] == (if tree[i] == tree[j]: 1 elif comp[i] == comp[j]: 2 else: 0) for i in V for j in V
+    p[i, j] == (if tree[i] == tree[j]: 1 elif comp[i] == comp[j]: 2 else: 0) for i in V, j in V
 )
 if not ok:
     print(0)

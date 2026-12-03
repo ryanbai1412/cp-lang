@@ -12,7 +12,7 @@ let n: 2..=5000 = read()
 domain P = 1..=n
 let accepts: [P]List<P> = read()
 
-let reports = Graph.of([(from: boss, arc: p) for p in P for boss in accepts[p]])
+let reports = Graph.of([(from: boss, arc: p) for p in P, boss in accepts[p]])
 
 // Rooted at `root`, everyone's best pay is their depth counting the root as 1.
 fn payroll(root: P) -> ?Int:

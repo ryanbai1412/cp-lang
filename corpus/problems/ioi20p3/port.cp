@@ -27,7 +27,7 @@ var pq = MaxHeap<(Int, Colour)>()
 fn offer(c: Colour):
     if high[c] < k: pq.push((x[c, Ticket(k - 1 - high[c])] + x[c, Ticket(m - 1 - high[c])], c))
 for c in Colour: offer(c)
-var prize = -sum(x[c, Ticket(j)] for c in Colour for j in 0..k)
+var prize = -sum(x[c, Ticket(j)] for c in Colour, j in 0..k)
 for _ in 0..n * k / 2:
     let (gain, c) = pq.pop()!
     prize += gain

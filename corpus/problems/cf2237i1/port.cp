@@ -97,4 +97,4 @@ for p in t.Pre.rev:
         dp[c] = []
     dp[u] = cur
 
-print([row[a, r] for row in dp[V.first!] for a in Bool for r in Bool].sum())
+print([row[a, r] for row in dp[V.first!], a in Bool, r in Bool].sum())

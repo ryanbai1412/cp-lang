@@ -67,7 +67,7 @@ let kind: 1..=2 = read()
 if kind == 1:
     let n: 1..=67_000_000 = read()
     let card = (0..(1 << BITS)).first_true(x => below(x) >= n)!
-    let drawn = [segs[q, j] for q in 0..4 for j in 0..7 if (digit(card, q) >> j) % 2 == 1]
+    let drawn = [segs[q, j] for q in 0..4, j in 0..7 if (digit(card, q) >> j) % 2 == 1]
     print(drawn.len)
     for s in drawn: print(s.a.r, s.a.c, s.b.r, s.b.c)
 else:

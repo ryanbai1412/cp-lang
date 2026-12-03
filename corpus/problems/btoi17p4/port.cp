@@ -26,8 +26,8 @@ var side: [V]?Bool = None
 // of the group, taking it in or cutting it off.
 fn grow() -> ?List<V>:
     if members.len > p: return None
-    if count(side[v] == Some(false) for a in members for v in friends[a]) > q: return None
-    let open = [v for a in members for v in friends[a] if side[v] == None].first
+    if count(side[v] == Some(false) for a in members, v in friends[a]) > q: return None
+    let open = [v for a in members, v in friends[a] if side[v] == None].first
     let v = open else: return Some(members.sorted())
     side[v] = Some(true)
     members.push(v)
@@ -58,7 +58,7 @@ fn minus(a: List<V>, b: List<V>) -> List<V>:
 fn valid(a: List<V>) -> Bool:
     if a.len > p: return false
     mark(a)
-    count(stamp[v] != now for u in a for v in friends[u]) <= q
+    count(stamp[v] != now for u in a, v in friends[u]) <= q
 
 // A valid group per student, uncrossed pair by pair into disjoint groups.
 fn groups() -> ?[V]List<V>:

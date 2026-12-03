@@ -14,7 +14,7 @@ let friends: [n](p: 0..=1e9, w: 1..=1000, d: 0..=1e9) = read()
 
 fn walk(c: Int) -> Int = sum(f.w * max(0, abs(f.p - c) - f.d) for f in friends)
 
-let ends = [(at: f.p + side * f.d, w: f.w) for f in friends for side in [-1, 1]].sorted()
+let ends = [(at: f.p + side * f.d, w: f.w) for f in friends, side in [-1, 1]].sorted()
 let total = sum(f.w for f in friends)
 let reached = ends.map(e => e.w).collect().scan(+)
 print(walk(ends[(0..ends.len).find(i => reached.prefix(i + 1) >= total)!].at))

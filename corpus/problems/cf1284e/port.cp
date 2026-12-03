@@ -26,7 +26,7 @@ struct Seg(d: Pt, a: 0..2500, b: 0..2500)
 
 let n: 5..=2500 = read()
 let p = read<[0..n]Pt>().sorted(by: q => (q.x, q.y))
-var segs = [Seg(p[j] - p[i], i, j) for i in 0..n for j in i + 1..n]
+var segs = [Seg(p[j] - p[i], i, j) for i in 0..n, j in i + 1..n]
 segs.sort(by: s => Dir(s.d))
 var at = (0..n).collect()  // the position of each point along the rotating line
 var crossings = 0

@@ -28,9 +28,9 @@ for i in V:
 fn twice_excess(inside: Int) -> Int = inside * (inside - 1) - inside * (n - 4)
 let twice_total = sum(
     twice_excess((left[i, j] & left[j, k] & left[k, i]).len)
-    for i in V
-    for j in V.after(i)
-    for k in V.after(i)
+    for i in V,
+    j in V.after(i),
+    k in V.after(i)
     if k in left[i, j]
 )
 print(choose(n, 5) + twice_total / 2)

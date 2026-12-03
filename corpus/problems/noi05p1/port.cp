@@ -57,4 +57,4 @@ for (from, to, way) in tilts:
             best.expire(before: i - seconds)
             if let v = best.all: next[p] = v + i
     far = next
-print(max(far[r, c] ?? 0 for r in Row for c in Col)!)
+print(max(far[r, c] ?? 0 for r in Row, c in Col)!)

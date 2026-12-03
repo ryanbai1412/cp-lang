@@ -30,7 +30,7 @@ fn share(s: V, v: V, t: V) -> F64:
 for v in V:
     print(
         [
-            (s, t) for s in V for t in V if s != t and s != v and t != v
+            (s, t) for s in V, t in V if s != t and s != v and t != v
         ].sum(of: p => share(p.0, v, p.1)),
         digits: 3,
     )

@@ -17,7 +17,7 @@ domain V = 1..=n
 domain E = 0..m
 let raw: [E](u: V, v: V) = read()
 let g = Graph.undirected(raw)
-let (domain Arc, arcs) = [(u, a.to, a.e) for u in V for a in g.out(u)].with_domain()
+let (domain Arc, arcs) = [(u, a.to, a.e) for u in V, a in g.out(u)].with_domain()
 let degs = prefix([V] u => g.deg(u))
 let first_arc = [V.cuts] b => Arc.cuts.nth(degs.prefix(b))
 

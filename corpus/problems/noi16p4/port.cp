@@ -16,7 +16,7 @@ let given: [I](l: 0..=1e9, r: 0..=1e9) = read()
 fn length(s: (l: Int, r: Int)) -> Int = s.r - s.l
 let spans = given.sorted(by: length)
 
-let (X, coord) = compress([e for s in spans for e in [s.l, s.r]])
+let (X, coord) = compress([e for s in spans, e in [s.l, s.r]])
 let cells = [coord.index_of(s.l)..=coord.index_of(s.r) for s in spans]
 var depth = SegTree<X, Int, Int>(max, fill: 0, act: add)
 

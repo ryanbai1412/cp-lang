@@ -38,5 +38,5 @@ for w in weight:
                     power *= w
     dp = next
 print(
-    sum(dp[n, carry, ones] for carry in 0..=n / 2 for ones in 0..=k if ones + popcount(carry) <= k)
+    sum(dp[n, carry, ones] for carry in 0..=n / 2, ones in 0..=k if ones + popcount(carry) <= k)
 )

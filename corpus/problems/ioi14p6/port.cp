@@ -38,8 +38,8 @@ fn away(side: List<Int>) -> (List<Int>, List<Int>):
 fn best(round_trip: List<Int>, one_way: List<Int>) -> Int:
     [
         here + round_trip[t] + one_way[days - spent - t]
-        for (spent, here) in [(0, 0), (1, fun[home])]
-        for t in 0..=days - spent
+        for (spent, here) in [(0, 0), (1, fun[home])],
+        t in 0..=days - spent
     ].max()!
 
 let (left_back, left_on) = away(fun[..home].rev.collect())

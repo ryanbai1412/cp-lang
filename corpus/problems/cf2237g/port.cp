@@ -16,7 +16,7 @@ const SYMBOL = 18
 
 // Bits a[0] low to high, then a[1], ..., regrouped into `len` words of `to` bits.
 fn recut(a: List<Int>, from: Int, to: Int, len: Int) -> List<Int>:
-    let bits = [x.bit(b) for x in a for b in 0..from]
+    let bits = [x.bit(b) for x in a, b in 0..from]
     [sum(Int(bits[i * to + b]) << b for b in 0..to if i * to + b < bits.len) for i in 0..len]
 
 let sieve = Sieve(V)

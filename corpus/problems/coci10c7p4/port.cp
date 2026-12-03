@@ -14,7 +14,7 @@ domain Row = 1..=n
 domain Col = 1..=n
 let town: [Row, Col]Char = read()
 let high: [Row, Col]1..=1e6 = read()
-let cells = [(r, c) for r in Row for c in Col]
+let cells = [(r, c) for r in Row, c in Col]
 let post = cells.find(p => town[p] == 'P')!
 
 // Can he deliver everything standing only on ground between lo and hi?

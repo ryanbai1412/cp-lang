@@ -32,5 +32,5 @@ for _ in 0..q:
         // a place wanting t where another wants its s back is one swap; the rest go round in
         // threes, two swaps each
         let swaps = sum(min(have[p.lo, p.hi], have[p.hi, p.lo]) for p in Pair<Base>)
-        let wrong = sum(have[s, t] for s in Base for t in Base if s != t)
+        let wrong = sum(have[s, t] for s in Base, t in Base if s != t)
         print(swaps + (wrong - 2 * swaps) / 3 * 2)

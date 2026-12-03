@@ -30,7 +30,7 @@ fn solve() -> Z:
     fn next(i: Pos, s: Int) -> ?Int:
         guard let c = a[i] else: return Some(s)
         if s < start(i) + c: Some(s + 1) else: None
-    let states = [State(i, next(i, s)) for i in Pos for s in start(i)..=last[i]]
+    let states = [State(i, next(i, s)) for i in Pos, s in start(i)..=last[i]]
 
     let invs: [Pos]Z = [Pos] x => if x == Pos.first: 0 else: comb.inv(x.ord)
     var dp: [Pos, 0..states.len]Z = 0

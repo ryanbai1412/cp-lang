@@ -28,4 +28,4 @@ let corner = [Airport] ((c, k)) => do:
 fn price(u: Airport, v: Airport) -> F64 =
     F64(if u.0 == v.0: city[u.0].rail else: air) * corner[u].dist(corner[v])
 let trip = ([Airport, Airport] (u, v) => Some(price(u, v))).closure()!
-print(min(trip[(from, i), (to, j)]! for i in Corner for j in Corner)!, precision: 2)
+print(min(trip[(from, i), (to, j)]! for i in Corner, j in Corner)!, precision: 2)

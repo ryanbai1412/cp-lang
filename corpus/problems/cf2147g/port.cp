@@ -17,7 +17,7 @@ let sieve = Sieve(10 ** 6)
 
 @!multitest
 let xs: [0..3]1..=10 ** 6 = read()
-let pset = [p for x in xs for (p, _) in sieve.factor(x)].sorted().deduped()
+let pset = [p for x in xs, (p, _) in sieve.factor(x)].sorted().deduped()
 
 var tot: Z = 1
 var tot_qs: Map<1..=10 ** 6, Int> = Map()

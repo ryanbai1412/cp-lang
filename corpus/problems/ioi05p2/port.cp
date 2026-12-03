@@ -26,7 +26,7 @@ while true:
         cmds.push(Cmd.Ask(read()))
 
 let (domain Piece, piece) = Rail.range.pieces(
-    cuts: [x for c in cmds if let Cmd.Set(a, b, _) = c for x in [a.l, b.r]],
+    cuts: [x for c in cmds if let Cmd.Set(a, b, _) = c, x in [a.l, b.r]],
 )
 
 struct Rise:

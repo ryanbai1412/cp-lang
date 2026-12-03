@@ -22,4 +22,4 @@ while side < k:
     for i in 0..=n - grown:
         for j in 0..=i: best[i, j] max= max(best[i + d, j], best[i + d, j + d])
     side = grown
-print(sum(best[i, j] for i in 0..=n - k for j in 0..=i))
+print(sum(best[i, j] for i in 0..=n - k, j in 0..=i))

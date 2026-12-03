@@ -81,8 +81,8 @@ for z in 0..min(x, k):
 print(
     ans + sum(
         rays[z, o] * long_lnds(x - z.ord, y - o.ord, k)
-        for z in Zeros
-        for o in Ones
+        for z in Zeros,
+        o in Ones
         if rays[z, o] != Z.zero
     )
 )

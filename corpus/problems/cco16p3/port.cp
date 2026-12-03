@@ -34,12 +34,12 @@ fn grows_from(pattern: 1..=5) -> Bool:
                 counted[block[a.e]] = Some(v)
                 size[block[a.e]] += 1
     fn members(b: B) -> List<V>: [
-        x for e in E if block[e] == b for x in [edges[e].u, edges[e].v]
+        x for e in E if block[e] == b, x in [edges[e].u, edges[e].v]
     ].distinct()
 
     // Two vertices of `cycle` leave it to two distinct vertices.
     fn has_two_exits(cycle: List<V>) -> Bool:
-        let outside = [a.to for u in cycle for a in g.out(u) if not cycle.contains(a.to)]
+        let outside = [a.to for u in cycle, a in g.out(u) if not cycle.contains(a.to)]
         cycle.count(
             u => g.out(u).any(a => not cycle.contains(a.to))
         ) >= 2 and outside.distinct().len >= 2

@@ -58,7 +58,7 @@ fn emit_jumps(plan: Plan) -> List<(Int, Int)>:
             if next_pos != start: layer_ops[layer].push((next_pos, start - next_pos))
             walk(layer + 1, used_w + c)
     walk(0, 0)
-    [op for layer in layer_ops.rev for op in layer]
+    [op for layer in layer_ops.rev, op in layer]
 
 let ops = emit_jumps(best_plan())
 print(ops.len)
