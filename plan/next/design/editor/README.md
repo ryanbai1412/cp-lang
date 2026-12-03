@@ -22,6 +22,7 @@ first front door), `plan/next/design/db.md` (queries, threads), `diagnostics.md`
 | `features/navigation.md` | declaration, uses, highlights and rename: what a name resolves to (locals, fields, methods, trait items, std), rename safety and collisions, the round-trip checks | durability |
 | `features/structure.md` | semantic token classes and legend, outline, folding, selection ranges, formatting | LSP client on paper |
 | `features/run.md` | running on the engine: input, limits, output streaming, traps with spans, cancellation of a running program in one-threaded wasm | wasm and performance |
+| `testing.md` | the test layers (golden cursor cases, recovery families, mutants, edit replay, properties, fuzz, transcripts, wasm parity, browser smoke), the invariants checked on every answer, the edge-case catalogue, the metrics that gate a commit | adversarial edge cases |
 | `lsp.md` | the adapter: method table, capabilities, sync, encodings, scheduling, versions and stale replies, error codes, transcript tests | LSP client on paper |
 | `web.md` | the worker, `handle(msg)`, std in the wasm, panics and restart, site integration, size and latency budgets with measurements, the deploy workflow and its smoke test | wasm and performance |
 
