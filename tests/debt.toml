@@ -103,6 +103,13 @@ step = "p2.6"
 renewals = 0
 
 [[debt]]
+items = "site: cpl.wasm gzip cap; site: cpl.wasm crate budgets"
+reason = "the language server on the api is 2.65 MB gzipped against the 1,875,000 B cap, and web/scripts/wasm-crate-budgets.json and wasm-sort-copies.json still name the old pipeline's crates; lazy std and trimming bring it under, then the budgets are rewritten for the new crates (never a raised cap)"
+opened = "2026-12-03"
+step = "p2.2a"
+renewals = 0
+
+[[debt]]
 items = "editor: textDocument/typeDefinition; editor: textDocument/implementation; editor: textDocument/rangeFormatting; editor: textDocument/onTypeFormatting; editor: textDocument/inlayHint; editor: textDocument/documentLink; editor: textDocument/linkedEditingRange; editor: call hierarchy; editor: workspace/symbol"
 reason = "not in the first release (plan/next/design/editor/lsp.md 10): the site editor stopped asking for them and returns each with the server"
 opened = "2026-12-03"

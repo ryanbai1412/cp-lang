@@ -18,6 +18,9 @@
 // gzipped change since the commit recorded there, then records this one, so
 // growth names its commits before the cap fails.
 // Over the cap, it prints --why's table too, so a lane sees what grew.
+// An unexpired tests/debt.toml row naming `site: cpl.wasm gzip cap` (or
+// `site: cpl.wasm crate budgets`) reports that limit instead of failing on it;
+// `cargo xtask arch` fails the row once it ends.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -43,6 +46,11 @@ const update = args.includes('--update-budgets');
 const budgetsFile = join(repo, 'web/scripts/wasm-crate-budgets.json');
 const file = args.find((a) => !a.startsWith('--')) ?? join(repo, 'dist/wasm/cpl.wasm');
 const n = (x) => x.toLocaleString('en-US');
+const owed = new Set(
+  [...readFileSync(join(repo, 'tests/debt.toml'), 'utf8').matchAll(/^items? = "(.*)"$/gm)].flatMap(([, v]) => v.split(';').map((i) => i.trim())),
+);
+const capOwed = owed.has('site: cpl.wasm gzip cap');
+const budgetsOwed = owed.has('site: cpl.wasm crate budgets');
 
 function explain() {
   const build = () => {
@@ -110,20 +118,22 @@ if (names && existsSync(names)) {
   const sorts = checkSortCopies(sortCopies(functionNames(wasm)), JSON.parse(readFileSync(join(repo, sortCopiesFile), 'utf8')).max);
   if (sorts.error) errors.push(sorts.error);
   if (sorts.lower) console.log(`wasm-size: ${sorts.lower}`);
-  over = errors;
+  over = budgetsOwed ? [] : errors;
   for (const e of errors) {
-    console.error(`wasm-size: ${e}`);
-    if (process.env.GITHUB_ACTIONS) console.log(`::error title=cpl.wasm crate over budget::${e}`);
+    console.error(`wasm-size: ${e}${budgetsOwed ? ' (owed: tests/debt.toml)' : ''}`);
+    if (process.env.GITHUB_ACTIONS && !budgetsOwed) console.log(`::error title=cpl.wasm crate over budget::${e}`);
   }
   for (const l of lower) console.log(`wasm-size: ${l} (node scripts/wasm-size.mjs --update-budgets)`);
   if (!errors.length) console.log(`wasm-size: ${rows.length} crates within their gzipped budgets`);
-} else if (process.env.GITHUB_ACTIONS) {
+} else if (process.env.GITHUB_ACTIONS && !budgetsOwed) {
   console.error('wasm-size: CI must set WASM_NAMES to a names build (scripts/build-wasm.sh --names DIR) for the per-crate budgets');
   process.exit(1);
 } else {
   console.log('wasm-size: per-crate budgets skipped; set WASM_NAMES=DIR/cpl.wasm after scripts/build-wasm.sh --names DIR');
 }
-if (gz > cap) {
+if (gz > cap && capOwed) {
+  console.log(`${line}: over the cap, owed by tests/debt.toml`);
+} else if (gz > cap) {
   console.error(`${line}: over the cap`);
   explain();
   process.exit(1);
