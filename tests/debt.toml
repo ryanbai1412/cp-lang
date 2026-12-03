@@ -143,3 +143,10 @@ reason = "their triggers need release-2 surfaces: `debug` (E0312), a judge's mem
 opened = "2026-12-03"
 step = "p2.6"
 renewals = 0
+
+[[debt]]
+items = "status: std-tree/kruskal-tree-top.cp check next; status: std-timetree/offline-over-zero-steps.cp check next"
+reason = "were error-typed: a method generic nothing decides (`kt.top(1, e => true)`'s `E`; `offline_over(0, [], ..)`'s item type) is zonked to the error with no diagnostic. e97f7bea64's guard now sees a lambda's parameter at top level and says so (E9999). Owed: decide an undecided generic (a diagnostic, or KruskalTree carrying its edge domain) (todo)"
+opened = "2026-12-03"
+expires = "2026-12-17"
+renewals = 0

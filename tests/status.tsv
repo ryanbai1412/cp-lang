@@ -18581,11 +18581,8 @@ std-timetree/event-reads-back-value.cp	check	next	pass
 std-timetree/event-reads-back-value.cp	run	canonical	pass	
 std-timetree/event-reads-back-value.cp	run	engine	pass	
 std-timetree/event-reads-back-value.cp	run	interp	pass	
-std-timetree/offline-over-zero-steps.cp	check	next	error-typed	
-std-timetree/offline-over-zero-steps.cp	run	canonical	pass	
+std-timetree/offline-over-zero-steps.cp	check	next	wrong-reject	check: program:4:1: E9999: `e`'s type `<error>` holds an error no diagnostic explains
 std-timetree/offline-over-zero-steps.cp	run	cpp	pass	
-std-timetree/offline-over-zero-steps.cp	run	engine	pass	
-std-timetree/offline-over-zero-steps.cp	run	interp	pass	
 std-timetree/run-no-events.cp	check	next	pass	
 std-timetree/run-no-events.cp	run	canonical	pass	
 std-timetree/run-no-events.cp	run	engine	pass	
@@ -18690,10 +18687,7 @@ std-tree/kruskal-tree-reach-below-every-weight.cp	check	next	pass
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	canonical	pass	
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	engine	pass	
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	interp	pass	
-std-tree/kruskal-tree-top.cp	check	next	error-typed	
-std-tree/kruskal-tree-top.cp	run	canonical	pass	
-std-tree/kruskal-tree-top.cp	run	engine	pass	
-std-tree/kruskal-tree-top.cp	run	interp	pass	
+std-tree/kruskal-tree-top.cp	check	next	wrong-reject	check: program:9:1: E9999: `e`'s type `<error>` holds an error no diagnostic explains
 std-tree/kruskal-tree-up-matches-brute.cp	check	next	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	canonical	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	cpp	pass	
