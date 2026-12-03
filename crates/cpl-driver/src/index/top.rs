@@ -8,10 +8,16 @@ pub(super) struct Top<'a> {
     /// Where each global's binder is: its statement and its offset there.
     binders: HashMap<usize, (ItemId, u32)>,
     statements: HashMap<ItemId, ItemPath>,
+    /// The program's `const` items, whose values the top level checks too.
+    consts: HashSet<ItemId>,
 }
 
 impl<'a> Top<'a> {
-    pub(super) fn new(typed: &'a TypedFn, statements: HashMap<ItemId, ItemPath>) -> Top<'a> {
+    pub(super) fn new(
+        typed: &'a TypedFn,
+        statements: HashMap<ItemId, ItemPath>,
+        consts: HashSet<ItemId>,
+    ) -> Top<'a> {
         let mut binders = HashMap::new();
         for r in &typed.resolved {
             if let Resolution::Binds(VarRef::Global(g)) = r.to {
@@ -23,23 +29,25 @@ impl<'a> Top<'a> {
             locals: &typed.locals,
             binders,
             statements,
+            consts,
         }
     }
 
-    /// The `const` item that binds global `g`: an item that is not a statement.
+    /// The `const` item that binds global `g`.
     pub(super) fn const_item(&self, g: usize) -> Option<&ItemId> {
         let (item, _) = self.binders.get(&g)?;
-        (!self.statements.contains_key(item)).then_some(item)
+        self.consts.contains(item).then_some(item)
     }
 
     /// Global `g`: a top-level value, or a local inside a top-level statement.
     pub(super) fn global(&self, g: usize) -> Option<DeclKey> {
         let local = self.locals.get(g)?;
         let (item, binder) = self.binders.get(&g)?;
-        let Some(item) = self.statements.get(item).cloned() else {
-            // A program `const`, which its item declares.
+        if self.consts.contains(item) {
             return Some(DeclKey::Item(item_path(item)));
-        };
+        }
+        // A statement's, or a program `@memo` fn's, which the top level checks as a statement.
+        let item = (self.statements.get(item).cloned()).unwrap_or_else(|| item_path(item));
         let name = local.name.clone();
         Some(match local.top {
             true => DeclKey::TopValue { item, name },

@@ -13,7 +13,7 @@ use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxElement, SyntaxNode, SyntaxToken};
 use cpl_ty::ty::Ty;
 use cpl_ty::ty::{self, VarRef};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 mod kinds;
@@ -213,8 +213,9 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         }));
     }
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
-    let top = Top::new(&top.0.typed, statements);
     let d = db.get::<Declared>(root)?.0;
+    let consts = d.consts.iter().map(|c| c.item.clone()).collect();
+    let top = Top::new(&top.0.typed, statements, consts);
     let program = (d.module_names.iter())
         .position(|m| m == PROGRAM)
         .map(decls::ModId);

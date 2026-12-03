@@ -1100,3 +1100,18 @@ fn a_variant_pattern_names_its_enum_and_variant() {
     assert_eq!(decl(pattern + 5), decl(src.find("Left |").unwrap()));
     assert_eq!(api.uses(&decl(pattern + 5)).unwrap().len(), 4);
 }
+
+#[test]
+fn each_local_of_a_memo_fn_is_its_own_declaration() {
+    let src = "@memo(array)\nfn ways(total: 0..=20, parts: 0..=6) -> Int:\n    if parts == 0: return Int(total == 0)\n    let left = total - parts\n    ways(total - 1, parts - 1) + left\nprint(ways(5, 2))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = |w: &str| api.name_at(src.find(w).unwrap() as u32).unwrap().unwrap().1;
+    assert_eq!(decl("total:"), decl("total =="));
+    assert_eq!(decl("left ="), decl("left\n"));
+    assert_ne!(decl("total:"), decl("parts:"));
+    assert_ne!(decl("total:"), decl("left ="));
+    assert_eq!(api.uses(&decl("total:")).unwrap().len(), 4);
+}
