@@ -235,6 +235,7 @@ crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	struct Indexed
+crates/cpl-driver/src/index.rs	struct Shown
 crates/cpl-driver/src/interact.rs	fn judged
 crates/cpl-driver/src/interact.rs	fn verdict
 crates/cpl-driver/src/interact.rs	struct Ruling

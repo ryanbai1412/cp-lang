@@ -1,18 +1,19 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
-//! `definition` from its name index (lsp.md 6, structure.md, resolution.md §5).
+//! `definition` and `hover` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
-    Answer, DeclRef, Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind,
+    Answer, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover, OutlineItem, Style, SymbolKind,
 };
 use cpl_json::{obj, Value};
 
-const METHODS: [&str; 5] = [
+const METHODS: [&str; 6] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
     "textDocument/codeAction",
     "textDocument/definition",
+    "textDocument/hover",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -30,6 +31,10 @@ pub(crate) enum Ask {
     },
     /// Where the declaration of the name at byte `at` writes its own name.
     Definition {
+        at: u32,
+    },
+    /// What the name at byte `at` is.
+    Hover {
         at: u32,
     },
 }
@@ -65,7 +70,10 @@ impl Ask {
                     wanted,
                 }
             }
-            _ => Ask::Definition {
+            4 => Ask::Definition {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            _ => Ask::Hover {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
         })
@@ -78,6 +86,7 @@ impl Ask {
             Ask::Format => METHODS[2],
             Ask::Actions { .. } => METHODS[3],
             Ask::Definition { .. } => METHODS[4],
+            Ask::Hover { .. } => METHODS[5],
         }
     }
 
@@ -116,6 +125,16 @@ impl Ask {
                 ]),
                 _ => Value::Null,
             },
+            Ask::Hover { at: offset } => match file.hover(offset)? {
+                Some(h) => obj([
+                    (
+                        "contents",
+                        obj([("kind", "markdown".into()), ("value", markdown(&h).into())]),
+                    ),
+                    ("range", at.range(h.range.start, h.range.end, enc)),
+                ]),
+                None => Value::Null,
+            },
             Ask::Actions { wanted: false, .. } => Value::Array(Vec::new()),
             Ask::Actions {
                 start,
@@ -143,6 +162,18 @@ impl Ask {
             },
         })
     }
+}
+
+/// A code block with the title, then the type, then the doc (lsp.md 7).
+fn markdown(h: &Hover) -> String {
+    let mut out = format!("```cpl\n{}\n```", h.title);
+    if let Some(ty) = &h.ty {
+        out.push_str(&format!("\n\n`{ty}`"));
+    }
+    if let Some(docs) = &h.docs {
+        out.push_str(&format!("\n\n{docs}"));
+    }
+    out
 }
 
 fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {

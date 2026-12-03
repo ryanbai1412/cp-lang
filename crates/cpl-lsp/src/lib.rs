@@ -203,6 +203,7 @@ impl Server {
                 "textDocumentSync",
                 obj([("openClose", true.into()), ("change", Value::Int(2))]),
             ),
+            ("hoverProvider", true.into()),
             ("definitionProvider", true.into()),
             ("documentFormattingProvider", true.into()),
             ("documentSymbolProvider", true.into()),

@@ -286,3 +286,34 @@ fn definition_reaches_top_level_values() {
         "a fn from the top level"
     );
 }
+
+/// Hover shows a fn's signature and doc, a local's type, a field and a parameter, while the
+/// line after the cursor is broken (editor/features/hover.md §1, §3).
+#[test]
+fn hover_shows_signatures_types_and_docs() {
+    let src = "struct P(x: Int, y: Int)\n\n/// Doubles `v`.\nfn twice(v: Int) -> Int:\n    v * 2\n\nfn use_it(p: P, k: Int) -> Int:\n    var a = p.x + k\n    twice(a) +\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let shown = |at: u32| {
+        let h = api.hover(at).unwrap()?;
+        Some((h.title, h.ty, h.docs))
+    };
+    let twice = Some((
+        "fn twice(v: Int) -> Int".to_string(),
+        None,
+        Some("Doubles `v`.".to_string()),
+    ));
+    assert_eq!(shown(at("twice(a)", 0)), twice, "a call");
+    assert_eq!(shown(at("fn twice", 3)), twice, "a declaration");
+    let int = Some("Int".to_string());
+    assert_eq!(
+        shown(at("twice(a)", 6)),
+        Some(("var a".into(), int.clone(), None))
+    );
+    assert_eq!(shown(at("p.x", 2)), Some(("P.x: Int".into(), None, None)));
+    assert_eq!(shown(at("+ k", 2)), Some(("k: Int".into(), int, None)));
+    assert_eq!(shown(at("var a", 1)), None, "a keyword");
+}

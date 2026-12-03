@@ -488,3 +488,35 @@ fn definition_answers_the_declarations_location() {
     assert_eq!(param.at(&["range", "start", "character"]).as_i64(), Some(9));
     assert_eq!(at(6, 3, 0), Value::Null);
 }
+
+/// `hover` answers markdown with the declaration's head and doc (lsp.md 7).
+#[test]
+fn hover_answers_the_head_and_doc() {
+    let mut s = started();
+    open(
+        &mut s,
+        "/// Doubles `v`.\nfn twice(v: Int) -> Int:\n    v * 2\n\nprint(twice(1))\n",
+    );
+    let m = r#"{"jsonrpc":"2.0","id":4,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":4,"character":7}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(4))
+        .unwrap();
+    let value = reply
+        .at(&["result", "contents", "value"])
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert_eq!(
+        value,
+        "```cpl\nfn twice(v: Int) -> Int\n```\n\nDoubles `v`."
+    );
+    assert_eq!(
+        reply
+            .at(&["result", "range", "start", "character"])
+            .as_i64(),
+        Some(6)
+    );
+}

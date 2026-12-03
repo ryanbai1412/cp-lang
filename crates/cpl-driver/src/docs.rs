@@ -361,7 +361,7 @@ fn aliases<'t>(decorators: &[ast::Decorator], text: impl Fn(Span) -> &'t str) ->
 }
 
 /// The declaration's line at byte `at`, less a trailing `:`.
-fn head(text: &str, at: usize) -> String {
+pub(crate) fn head(text: &str, at: usize) -> String {
     let from = text
         .get(..at)
         .unwrap_or("")

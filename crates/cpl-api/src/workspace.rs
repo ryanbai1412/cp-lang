@@ -197,6 +197,18 @@ struct PerFile {
     names: OnceLock<Vec<host::Indexed>>,
 }
 
+/// What hover shows of the name at a cursor (editor/features/hover.md).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hover {
+    pub range: Span,
+    pub title: String,
+    pub ty: Option<String>,
+    pub docs: Option<String>,
+    /// The costs and checks of the cursor's expression; none yet (hover.md §1).
+    pub notes: Vec<String>,
+    pub decl: Option<DeclRef>,
+}
+
 /// A declaration as an answer names it: its key, and the revision that answered
 /// (editor/resolution.md §2a).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -342,16 +354,30 @@ impl FileApi<'_> {
     pub fn name_at(&self, at: u32) -> Answer<Option<(Span, DeclRef)>> {
         let revision = self.snapshot.revision();
         let names = self.names()?;
-        let here = (names.iter())
-            .filter(|n| n.at.start <= at && at <= n.at.end)
-            .max_by_key(|n| n.at.start);
-        Ok(here.and_then(|n| {
+        Ok(touching(names, at).and_then(|n| {
             let key = n.decl.clone()?;
             let own = names
                 .iter()
                 .find(|o| o.declares && o.decl.as_ref() == Some(&key));
             let at = own.map(|o| (self.id.clone(), o.at));
             Some((n.at, DeclRef { key, revision, at }))
+        }))
+    }
+
+    /// What hover shows of the name at `at`: none off a name and on one that resolved to
+    /// nothing, whose diagnostic says why.
+    pub fn hover(&self, at: u32) -> Answer<Option<Hover>> {
+        let names = self.names()?;
+        let Some((n, shown)) = touching(names, at).and_then(|n| Some((n, n.shown.clone()?))) else {
+            return Ok(None);
+        };
+        Ok(Some(Hover {
+            range: n.at,
+            title: shown.title.clone(),
+            ty: shown.ty.clone(),
+            docs: shown.docs.clone(),
+            notes: Vec::new(),
+            decl: self.declaration_at(at)?,
         }))
     }
 
@@ -387,6 +413,13 @@ impl FileApi<'_> {
             .map(|(_, d)| d.clone());
         Ok(self.snapshot.sorted(kept.collect()))
     }
+}
+
+/// The name a cursor at `at` touches: one ending at `at` counts, and of two the later.
+fn touching(names: &[host::Indexed], at: u32) -> Option<&host::Indexed> {
+    (names.iter())
+        .filter(|n| n.at.start <= at && at <= n.at.end)
+        .max_by_key(|n| n.at.start)
 }
 
 #[cfg(test)]
