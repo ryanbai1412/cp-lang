@@ -1126,8 +1126,14 @@ fn a_member_type_names_its_struct_and_domain() {
     let at = |w: &str| src.find(w).unwrap() as u32;
     let decl = |at: u32| api.name_at(at).unwrap().unwrap().1;
     assert_eq!(decl(at("Town.cuts]")), decl(at("Town =")));
+    assert_eq!(decl(at("cuts.first")), decl(at("cuts]")));
+    assert_eq!(decl(at("Town.cuts.")), decl(at("Town =")));
     let title = api.hover(at("cuts]")).unwrap().unwrap().title;
     assert!(title.contains("Cut"), "{title}");
     let lit = api.highlights().unwrap();
     assert!(lit.iter().any(|h| h.range.start == at("cuts]")), "{lit:?}");
+    let cut_off = set(&mut ws, "domain Town = 0..5\nprint(Town.cuts(\n");
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&cut_off).unwrap();
+    assert!(!api.diagnostics(Depth::Full).unwrap().is_empty());
 }

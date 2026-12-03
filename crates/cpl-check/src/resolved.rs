@@ -389,11 +389,19 @@ impl Infer<'_> {
             self.resolve(at, Resolution::Type(TypeRef::Domain(i.clone())));
         }
     }
-    /// Records that `e`, when a bare name, names the domain `t`, when `t` is one.
+    /// Records what the type path `e` (`D`, or `D.m` for a `@member(m)` struct) names, as
+    /// `type_path` read it to `t`.
     pub(super) fn resolve_domain_path(&mut self, e: &next::Expr, t: &Ty) {
         if let next::Expr::Name(n) = e {
             let at = self.at(n);
             self.resolve_domain(at, t);
+        }
+        if let (next::Expr::Field(f), Ty::Struct(id, of, _)) = (e, t) {
+            let (Some(m), Some(base), [d]) = (f.name(), f.base(), &of[..]) else {
+                return;
+            };
+            self.resolve(m.span(), Resolution::Type(TypeRef::Struct(*id)));
+            self.resolve_domain_path(&base, d);
         }
     }
     /// The domain the name `t` names, recorded as what `t` resolves to.
