@@ -17420,7 +17420,10 @@ std-seq/seq-u56-map-filter.cp	run	canonical	pass
 std-seq/seq-u56-map-filter.cp	run	cpp	pass	
 std-seq/seq-u56-map-filter.cp	run	engine	pass	
 std-seq/seq-u56-map-filter.cp	run	interp	pass	
-std-seq/seq-u57-unzip.cp	check	next	wrong-reject	check: program:4:20: E0302: expected `Int`, found `Tuple2<Int, Char>`
+std-seq/seq-u57-unzip.cp	check	next	pass	
+std-seq/seq-u57-unzip.cp	run	canonical	pass	
+std-seq/seq-u57-unzip.cp	run	engine	pass	
+std-seq/seq-u57-unzip.cp	run	interp	pass	
 std-seq/seq-u58-edit-in-place.cp	check	next	pass	
 std-seq/seq-u58-edit-in-place.cp	run	canonical	pass	
 std-seq/seq-u58-edit-in-place.cp	run	cpp	pass	
