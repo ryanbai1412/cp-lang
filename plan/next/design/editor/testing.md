@@ -33,7 +33,7 @@ is delta-debugged to a minimal golden in `tests/recovery/found/` (`--bless`).
 | `recover.stable-before` | identifiers of the damaged item before the damage and not reading a binding it declares | 100%, blocking |
 | `recover.stable-after` | all other identifiers, against the intact program with the damaged statement replaced by `todo` | ratcheted |
 | `recover.no-internal` | `E9999` count over all mutants, replay steps and fuzz inputs | 0, blocking |
-| `recover.cause-local` | diagnostics whose span intersects the damaged statement or a use of a name it declares | 100%, blocking |
+| `recover.cause-local` | each diagnostic the intact file lacks intersects the damaged statement (with its block and the header owning it; a parse error, the damaged item) or names a word written there | 100%, blocking |
 | `recover.missing-typed` | damage points whose `Missing` node exists and has a type | ratcheted |
 
 ## 1b. Hostile inputs

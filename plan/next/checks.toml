@@ -1344,8 +1344,10 @@ built = false
 id = "recover.cause-local"
 step = "p2.2"
 tier = "blocking"
-oracle = "every diagnostic of a mutant intersects the damaged statement or a use of a name it declares (100%)"
-built = false
+oracle = "every diagnostic of a mutant the intact file lacks intersects the damaged statement (with its block and the header owning it; a parse error, the damaged item) or names a word written there (100%)"
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3"
 
 [[check]]
 id = "recover.missing-typed"
