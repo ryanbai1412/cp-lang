@@ -82,14 +82,13 @@ impl Tally {
     }
 }
 
-/// Replays the sample with `typed` chars of each name written: the tallies for bare names and
-/// members.
-fn replay(typed: usize) -> (Tally, Tally) {
-    let (mut bare, mut member) = (Tally::default(), Tally::default());
+/// Replays the sample's members (else its bare names) with `typed` chars of each name written.
+fn replay(typed: usize, member: bool) -> Tally {
+    let mut tally = Tally::default();
     let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
     for (path, src) in solutions() {
-        for s in sites(&src) {
+        for s in sites(&src).into_iter().filter(|s| s.member == member) {
             let written = s
                 .name
                 .char_indices()
@@ -105,7 +104,6 @@ fn replay(typed: usize) -> (Tally, Tally) {
                 .expect("not cancelled")
                 .items;
             let rank = items.iter().position(|c| c.label == s.name);
-            let tally = if s.member { &mut member } else { &mut bare };
             tally.ranks.push(rank.unwrap_or(MISSED));
             if rank.is_none() {
                 let line = src[..s.at].matches('\n').count() + 1;
@@ -124,7 +122,7 @@ fn replay(typed: usize) -> (Tally, Tally) {
             }
         }
     }
-    (bare, member)
+    tally
 }
 
 /// What a replay must keep reaching: a ratchet that only goes up, toward complete.md §6's target.
@@ -137,8 +135,8 @@ struct Floor {
 /// Members, asked right after the `.` that triggers completion.
 const MEMBER: Floor = Floor {
     offered: 0.83,
-    top5: 0.12,
-    median: 25,
+    top5: 0.16,
+    median: 13,
 };
 /// Bare names, asked at their first keystroke. With nothing typed a bare name is asked only on
 /// demand, from a list cut at `MAX_ITEMS`, so that is not measured.
@@ -162,7 +160,7 @@ fn meets(t: &Tally, what: &str, floor: &Floor) -> bool {
 
 #[test]
 fn slow_completion_offers_the_name_written_next() {
-    let member = meets(&replay(0).1, "member, after `.`", &MEMBER);
-    let bare = meets(&replay(1).0, "bare, 1 char typed", &BARE);
+    let member = meets(&replay(0, true), "member, after `.`", &MEMBER);
+    let bare = meets(&replay(1, false), "bare, 1 char typed", &BARE);
     assert!(member && bare, "completion replay fell below its floor");
 }

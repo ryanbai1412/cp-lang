@@ -58,9 +58,22 @@ pub struct Offer {
     /// A module-level name declared in the file being edited: it ranks before a library's.
     /// Members rank by kind alone.
     pub own: bool,
-    /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`): it
-    /// ranks after the members of the receiver's own type.
-    pub general: bool,
+    /// How a member is written, which ranks members; every other name is `Called`.
+    pub standing: Standing,
+}
+
+/// How a member is written, in the order completion ranks members.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Standing {
+    /// Read like a field: a field, or a getter (`xs.len`).
+    Read,
+    /// Called by name: a method of the receiver's own type or of a trait it has.
+    Called,
+    /// A library method every receiver meeting its bounds has (`self: S` with `S: Seq<T>`).
+    General,
+    /// One most types have and code rarely names: an `@operator` trait's (`eq` is `==`) or a
+    /// `@derive` trait's (`clone`).
+    Common,
 }
 
 /// What a hole's offer names: a member after `recv.`, or a module-level name.
@@ -325,18 +338,34 @@ impl<'a> Keys<'a> {
             },
             shown: self.shown(&o.to),
             own: false,
-            general: self.general(&o.to),
+            standing: self.standing(&o.to),
         };
         Some(offered.iter().map(offer).collect())
     }
 
-    /// Whether `to` is a method whose `self` is a type parameter, offered to any receiver that
-    /// meets its bounds.
-    fn general(&self, to: &Resolution) -> bool {
+    /// How the member `to` resolves to is written (`Standing`).
+    fn standing(&self, to: &Resolution) -> Standing {
+        use cpl_items::views::{Items, RoleRows};
+        if let Resolution::Field { .. } = to {
+            return Standing::Read;
+        }
         let Resolution::Method { fn_, .. } = to else {
-            return false;
+            return Standing::Called;
         };
-        matches!(self.d.f(*fn_).self_ty, Some(Ty::Param(_)))
+        let fd = self.d.f(*fn_);
+        let tr = match fd.owner {
+            Some(decls::Owner::Trait(t)) => Some(t),
+            Some(decls::Owner::Impl(k)) => Some(self.d.imp(k).trait_.tr),
+            Some(decls::Owner::Struct(_)) | None => None,
+        };
+        if tr.is_some_and(|t| self.d.is_operator_trait(t) || self.d.t(t).derived) {
+            return Standing::Common;
+        }
+        match (fd.getter, &fd.self_ty) {
+            (true, _) => Standing::Read,
+            (false, Some(Ty::Param(_))) => Standing::General,
+            (false, _) => Standing::Called,
+        }
     }
 
     fn var_shown(&self, v: &VarRef) -> Option<Arc<Shown>> {
@@ -685,7 +714,7 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
             kind,
             shown,
             own,
-            general: false,
+            standing: Standing::Called,
         })
     });
     let variants = bare_variants(d, d, m).into_iter().map(|(v, e, i)| Offer {
@@ -693,14 +722,14 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         kind: OfferKind::Variant,
         shown: keys.shows.variant(e, i),
         own: in_program(&d.s(e).item),
-        general: false,
+        standing: Standing::Called,
     });
     let domains = d.top_doms.keys().map(|k| Offer {
         name: d.text(*k).to_string(),
         kind: OfferKind::Domain,
         shown: None,
         own: true,
-        general: false,
+        standing: Standing::Called,
     });
     // A variant's payload struct is in the view as `Shape.Circle`, a fresh domain as `$1`: no
     // bare name names either.
@@ -709,7 +738,7 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
         kind: OfferKind::Prim,
         shown: None,
         own: false,
-        general: false,
+        standing: Standing::Called,
     });
     let ident = |o: &Offer| {
         let word = |c: char| c.is_alphanumeric() || c == '_';
