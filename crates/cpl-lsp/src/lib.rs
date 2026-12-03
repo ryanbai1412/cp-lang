@@ -34,6 +34,14 @@ enum Job {
     },
 }
 
+/// A job's method and the document version it is for (`Server::next`).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Work<'a> {
+    pub method: &'static str,
+    pub uri: &'a str,
+    pub version: i32,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     Fresh,
@@ -317,6 +325,22 @@ impl Server {
             Some(d) => Ok(run::result(&self.ws.snapshot(), uri, d, self.enc, input)),
         };
         reply(id, answer)
+    }
+
+    /// The document version the next `tick` works on, for a host that must name it if the
+    /// compiler panics (`cpl/skip`, web.md 4); none for work on no one document.
+    pub fn next(&self) -> Option<Work<'_>> {
+        let (method, uri) = match self.queue.front()? {
+            Job::Apply => return None,
+            Job::Diagnose(uri) => ("textDocument/publishDiagnostics", uri),
+            Job::Run { uri, .. } => ("cpl/run", uri),
+        };
+        let version = self.docs.get(uri)?.version;
+        Some(Work {
+            method,
+            uri,
+            version,
+        })
     }
 
     pub fn idle(&self) -> bool {

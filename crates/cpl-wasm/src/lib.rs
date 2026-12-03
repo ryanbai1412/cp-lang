@@ -9,7 +9,9 @@
 //!
 //! The module owns every buffer; a pointer is good until the next call. Built with
 //! `panic = "abort"`, a compiler bug ends the call as a trap; its message is kept for
-//! `cpl_panic_ptr()`/`cpl_panic_len()`, and the host makes a new instance (web.md 4).
+//! `cpl_panic_ptr()`/`cpl_panic_len()`, what the trapped tick was working on (JSON
+//! `{method, uri, version}` or `null`) for `cpl_busy_ptr()`/`cpl_busy_len()`, and the host makes
+//! a new instance (web.md 4).
 use cpl_lsp::{messages, Server};
 use std::cell::RefCell;
 
@@ -24,6 +26,8 @@ thread_local! {
     static STATE: RefCell<State> = RefCell::default();
     /// Apart from `STATE`, which a panicking call still has borrowed.
     static PANIC: RefCell<String> = const { RefCell::new(String::new()) };
+    /// What the last `cpl_tick` set out to do, kept apart from `STATE` for the same reason.
+    static BUSY: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
 fn with(f: impl FnOnce(&mut State)) {
@@ -61,7 +65,10 @@ pub extern "C" fn cpl_handle() {
 
 #[no_mangle]
 pub extern "C" fn cpl_tick() {
-    with(|s| s.output = messages::tick(&mut s.server));
+    with(|s| {
+        BUSY.with(|b| *b.borrow_mut() = messages::next(&s.server));
+        s.output = messages::tick(&mut s.server);
+    });
 }
 
 #[no_mangle]
@@ -93,6 +100,16 @@ pub extern "C" fn cpl_panic_ptr() -> *const u8 {
 #[no_mangle]
 pub extern "C" fn cpl_panic_len() -> u32 {
     PANIC.with(|p| p.borrow().len() as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn cpl_busy_ptr() -> *const u8 {
+    BUSY.with(|b| b.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn cpl_busy_len() -> u32 {
+    BUSY.with(|b| b.borrow().len() as u32)
 }
 
 #[cfg(test)]

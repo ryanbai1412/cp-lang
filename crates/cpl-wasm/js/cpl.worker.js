@@ -1,10 +1,10 @@
 // The worker behind cpl.js's `spawnLanguage` and `run` (web.md 3). A language worker takes
 // `{ lsp }` messages: each is handed to the server as it arrives, and queued work runs one tick
 // per task while none waits, so a new edit cancels or supersedes work between ticks. It posts
-// `{ messages }` per batch, and `{ panic }` when the compiler trapped, then serves on a fresh
-// instance. A run worker takes one `{ run }` and posts `{ ran }` or `{ error, kind }`.
+// `{ messages }` per batch, and `{ panic, kind, failed }` when the compiler trapped or did not
+// load, then serves on a fresh instance. A run worker takes one `{ run }` and posts `{ ran }` or `{ error, kind }`.
 
-import { CplError, load, runHere } from "./cpl.js";
+import { load, runHere } from "./cpl.js";
 
 const inbox = [];
 let lang = null;
@@ -21,8 +21,7 @@ async function pump() {
   } catch (e) {
     lang = null;
     inbox.length = 0;
-    if (e instanceof CplError && e.kind === "load") self.postMessage({ panic: e.message, kind: "load" });
-    else self.postMessage({ panic: e.message });
+    self.postMessage({ panic: e.message, kind: e.kind ?? "panic", failed: e.failed ?? null });
     return;
   }
   if (inbox.length || !lang.idle()) schedule();

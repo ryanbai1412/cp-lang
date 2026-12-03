@@ -3,8 +3,16 @@
 
 export type LspMessage = Record<string, unknown>;
 
+/** The document version a panic was working on. */
+export interface Failed {
+  method: string;
+  uri: string;
+  version: number | null;
+}
+
 export declare class CplError extends Error {
   kind: 'load' | 'panic' | 'cancelled';
+  failed: Failed | null;
 }
 
 export declare class Language {
@@ -18,7 +26,7 @@ export declare function load(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAss
 export interface LanguageWorker {
   send(message: LspMessage): void;
   onMessages(f: (messages: LspMessage[]) => void): void;
-  onPanic(f: (message: string) => void): void;
+  onPanic(f: (message: string, failed: Failed | null) => void): void;
   terminate(): void;
 }
 

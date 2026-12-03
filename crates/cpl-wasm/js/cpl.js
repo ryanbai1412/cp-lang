@@ -12,14 +12,25 @@
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** The compiler failed or could not load. `kind` is "load", "panic" or "cancelled". */
+/**
+ * The compiler failed or could not load. `kind` is "load", "panic" or "cancelled"; a panic's
+ * `failed` is the `{ method, uri, version }` it was working on, when it was on one document.
+ */
 export class CplError extends Error {
-  constructor(kind, message) {
+  constructor(kind, message, failed = null) {
     super(message);
     this.name = "CplError";
     this.kind = kind;
+    this.failed = failed;
   }
 }
+
+// The document version an LSP message is about, as the server has it.
+const about = (message, versions) => {
+  const doc = message.params?.textDocument;
+  if (typeof doc?.uri !== "string") return null;
+  return { method: message.method, uri: doc.uri, version: doc.version ?? versions.get(doc.uri) ?? null };
+};
 
 const WASM = new URL("./cpl.wasm", import.meta.url);
 let compiled = null;
@@ -51,6 +62,8 @@ export async function load(wasm = WASM) {
 export class Language {
   #x;
   #dead = null;
+  /** Each open document's version, so a panicking request can name the version it was on. */
+  #versions = new Map();
 
   constructor(exports) {
     this.#x = exports;
@@ -58,18 +71,24 @@ export class Language {
 
   /** Takes one LSP message; the messages it answers at once. */
   handle(message) {
+    const doc = message.params?.textDocument;
+    if (message.method === "textDocument/didOpen" || message.method === "textDocument/didChange") this.#versions.set(doc.uri, doc.version);
+    if (message.method === "textDocument/didClose") this.#versions.delete(doc.uri);
     return this.#call(() => {
       const bytes = encoder.encode(JSON.stringify(message));
       // `cpl_input` may grow memory, so the buffer is read after it.
       const at = this.#x.cpl_input(bytes.length);
       new Uint8Array(this.#x.memory.buffer, at, bytes.length).set(bytes);
       this.#x.cpl_handle();
-    });
+    }, () => about(message, this.#versions));
   }
 
   /** Runs one unit of queued work; the messages it sends. */
   tick() {
-    return this.#call(() => this.#x.cpl_tick());
+    return this.#call(
+      () => this.#x.cpl_tick(),
+      () => JSON.parse(this.#read(this.#x.cpl_busy_ptr(), this.#x.cpl_busy_len()) || "null"),
+    );
   }
 
   /** Whether no work is queued. */
@@ -77,13 +96,13 @@ export class Language {
     return this.#dead !== null || this.#x.cpl_idle() === 1;
   }
 
-  #call(f) {
+  #call(f, failed) {
     if (this.#dead) throw this.#dead;
     try {
       f();
     } catch (e) {
       const said = this.#read(this.#x.cpl_panic_ptr(), this.#x.cpl_panic_len());
-      this.#dead = new CplError("panic", said || `cpl: the compiler stopped: ${e.message}`);
+      this.#dead = new CplError("panic", said || `cpl: the compiler stopped: ${e.message}`, failed());
       throw this.#dead;
     }
     return JSON.parse(this.#read(this.#x.cpl_output_ptr(), this.#x.cpl_output_len()));
@@ -98,15 +117,16 @@ const WORKER = new URL("./cpl.worker.js", import.meta.url);
 
 /**
  * The language server in a worker. `onMessages(f)` gets each batch of messages the server
- * sends; `onPanic(f)` gets the message of a panic, after which the worker holds a fresh server
- * that must be initialized and given every document again.
+ * sends; `onPanic(f)` gets a panic's message and the `{ method, uri, version }` it failed on (or
+ * null), after which the worker holds a fresh server that must be initialized and given every
+ * document again, first told to skip that version (`cpl/skip`, web.md 4).
  */
 export function spawnLanguage() {
   const worker = new Worker(WORKER, { type: "module" });
   const listeners = { messages: [], panic: [] };
   worker.onmessage = ({ data }) => {
     if (data.messages) for (const f of listeners.messages) f(data.messages);
-    if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic);
+    if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic, data.failed ?? null);
   };
   return {
     send: (message) => worker.postMessage({ lsp: message }),

@@ -26,3 +26,15 @@ pub fn handle(server: &mut Server, msg: &str) -> String {
 pub fn tick(server: &mut Server) -> String {
     cpl_json::to_string(&Value::Array(server.tick()))
 }
+
+/// What the next `tick` works on, `{method, uri, version}`, or `null` (`Server::next`).
+pub fn next(server: &Server) -> String {
+    let work = server.next().map_or(Value::Null, |w| {
+        cpl_json::obj([
+            ("method", w.method.into()),
+            ("uri", w.uri.into()),
+            ("version", Value::Int(w.version.into())),
+        ])
+    });
+    cpl_json::to_string(&work)
+}

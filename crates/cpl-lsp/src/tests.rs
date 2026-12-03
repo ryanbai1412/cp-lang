@@ -276,3 +276,18 @@ fn a_skipped_version_publishes_one_internal_error_and_does_not_run() {
         Some(0)
     );
 }
+
+#[test]
+fn next_names_the_document_version_the_next_tick_works_on() {
+    let mut s = started();
+    assert_eq!(s.next(), None);
+    open(&mut s, "print(1)\n");
+    assert_eq!(s.next(), None, "an apply is for no one document");
+    s.tick();
+    let work = super::Work {
+        method: "textDocument/publishDiagnostics",
+        uri: "untitled:a",
+        version: 1,
+    };
+    assert_eq!(s.next(), Some(work));
+}
