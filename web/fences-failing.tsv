@@ -16,7 +16,6 @@ content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
 content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
 content/landing/library/ioi05p2.cp	error[E0501]: a top-level domain that is not declared
 content/landing/syntax/commands.cp	error[E0501]: derived `Eq` for `Cmd`
-content/learn/intro.mdx#13	error[E0606]: `` does not implement `Domain`
 content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provides `get` for this type
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
@@ -27,7 +26,6 @@ content/learn/language/values.mdx#5	error[E0501]: type Value
 content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/read/graphs.mdx#3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
-content/learn/read/sorting-and-searching.mdx#4	error[E0606]: `` does not implement `Domain`
 content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/edit-steps/ref.cp@test1	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/edit-steps/ref.cp@test2	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`

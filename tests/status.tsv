@@ -4406,6 +4406,14 @@ core-05/take-leaves-the-empty-value.cp	run	canonical	pass
 core-05/take-leaves-the-empty-value.cp	run	cpp	pass	
 core-05/take-leaves-the-empty-value.cp	run	engine	pass	
 core-05/take-leaves-the-empty-value.cp	run	interp	pass	
+core-05/top-axis-fn-index.cp	check	next	pass	
+core-05/top-axis-fn-index.cp	run	canonical	pass	
+core-05/top-axis-fn-index.cp	run	engine	pass	
+core-05/top-axis-fn-index.cp	run	interp	pass	
+core-05/top-axis-fn-out-of-range.cp	check	next	pass	
+core-05/top-axis-fn-out-of-range.cp	run	canonical	pass	
+core-05/top-axis-fn-out-of-range.cp	run	engine	pass	
+core-05/top-axis-fn-out-of-range.cp	run	interp	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	check	next	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	canonical	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	engine	pass	

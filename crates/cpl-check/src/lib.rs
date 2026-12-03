@@ -1065,10 +1065,10 @@ impl<'a> Checker<'a> {
             const_busy: HashSet::new(),
             b: Body::new(program),
         };
-        // A global's type may name a range its top-level `let` wrote: the top level's answer
-        // says which globals hold its ends.
+        // A global's type may name a range or an axis its top-level `let` wrote: the top
+        // level's answer says which globals hold their ends.
         if let Some(top) = keyed.top() {
-            cx.ranges.extend(top.ranges.iter().cloned());
+            cx.read_top(&top);
         }
         let errs = cx.errors.len();
         Checker {

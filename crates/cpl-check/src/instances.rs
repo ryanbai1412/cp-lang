@@ -222,3 +222,35 @@ pub(super) fn made_lambdas(cx: &Infer, had: &HashSet<LambdaId>) -> Vec<(LambdaId
     made.sort_by_key(|(id, _)| *id);
     made
 }
+
+/// What a body checked after the top level reads of the top level's answer.
+impl Infer<'_> {
+    /// The ranges with run-time ends the top level writes, by the globals that hold them.
+    pub(super) fn top_written(&self) -> Vec<(cpl_ty::ty::BodyRange, super::RangeInfo)> {
+        let mut top: Vec<_> = (self.ranges.iter())
+            .filter(|(r, _)| r.owner == cpl_ty::ty::BodyOf::Top)
+            .map(|(r, i)| (*r, i.clone()))
+            .collect();
+        top.sort_by_key(|(r, _)| (r.copy, r.n));
+        top
+    }
+    /// The top level's answer read by a later body: the ranges and the axes (`[0..n]`) its
+    /// `let`s wrote, which a global's type may name, each by the globals that hold its ends.
+    pub(super) fn read_top(&mut self, top: &BodyAnswer) {
+        self.ranges.extend(top.ranges.iter().cloned());
+        let axes: Vec<_> = (top.domains.iter())
+            .filter(|(k, d)| d.anonymous() && self.domains.get(k).is_none())
+            .cloned()
+            .collect();
+        for (k, _) in &axes {
+            if !self
+                .dom_rows
+                .iter()
+                .any(|r| r.for_ == cpl_ty::ty::Ty::Dom(k.clone()))
+            {
+                self.dom_rows.extend(self.items.dom_rows(k));
+            }
+        }
+        self.domains.extend(axes);
+    }
+}
