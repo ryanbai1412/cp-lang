@@ -13,8 +13,8 @@ Ownership is by syntax node, never by position in the text:
 
 | Owner | Nodes | Where |
 |---|---|---|
-| **items** (`cpl-items`) | declaration names (fn, struct, enum, field, variant, param, generic param, trait, impl head, alias, const and top-level value names) and type nodes not inside an expression node: signatures, `use` paths, `uses` clauses | `ItemNames` per item, query `names(item)` |
-| **body** (`cpl-check`) | `Block` nodes and every expression node anywhere: bodies, const initializers, top-level statement runs, default arguments, preconditions, decorator arguments; plus everything inside a block (nested fn headers, `let`/lambda annotations, written type arguments, labels) | `TypedFn::resolved` (the generic check only, §4) |
+| **items** (`cpl-items`) | declaration names (fn, struct, enum, field, variant, param, generic param, trait, impl head, alias and const names) and type nodes not inside an expression node: signatures, `use` paths, `uses` clauses | `ItemNames` per item, query `names(item)` |
+| **body** (`cpl-check`) | `Block` nodes and every expression node anywhere: bodies, const initializers, top-level statement runs, default arguments, preconditions, decorator arguments; plus top-level `let` binders, which the top-level check binds through destructuring and shadowing, and everything inside a block (nested fn headers, `let`/lambda annotations, written type arguments, labels) | `TypedFn::resolved` (the generic check only, §4) |
 
 Every expression is resolved by a body-like check with types, so `a.len()` in a precondition
 resolves like one in a body. A default argument is checked as its own generic body: members of

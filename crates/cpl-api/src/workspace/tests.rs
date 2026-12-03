@@ -253,3 +253,36 @@ fn definition_reaches_binders_params_fields_and_fns() {
     assert_eq!(def(at("twice(a)", 0)), Some(at("fn twice", 3)), "a fn");
     assert_eq!(def(at("let a", 1)), None, "a keyword");
 }
+
+/// Go to definition reaches a top-level value from a fn and from the top level, and a
+/// top-level loop's variable (editor/resolution.md §2a, §5).
+#[test]
+fn definition_reaches_top_level_values() {
+    let src =
+        "let n = 3\n\nfn add(k: Int) -> Int:\n    k + n\n\nfor i in 0..n:\n    print(add(i))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let def = |at: u32| {
+        let decl = api.declaration_at(at).unwrap()?;
+        decl.at.map(|(_, span)| span.start)
+    };
+    assert_eq!(def(at("k + n", 4)), Some(at("let n", 4)), "from a fn");
+    assert_eq!(
+        def(at("0..n", 3)),
+        Some(at("let n", 4)),
+        "from the top level"
+    );
+    assert_eq!(
+        def(at("add(i)", 4)),
+        Some(at("for i", 4)),
+        "a top-level loop's variable"
+    );
+    assert_eq!(
+        def(at("add(i)", 0)),
+        Some(at("fn add", 3)),
+        "a fn from the top level"
+    );
+}

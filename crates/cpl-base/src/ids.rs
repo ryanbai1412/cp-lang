@@ -57,13 +57,15 @@ pub struct ItemKey {
 }
 
 /// An item's identity across revisions: its module, its name, and a fn's parameter count,
-/// which tells overloads apart. A method is named by its owner, then itself (`P.len`). A
-/// lookup key only, never a db key (editor/resolution.md §2a).
+/// which tells overloads apart. A method is named by its owner, then itself (`P.len`); a
+/// top-level statement by its first statement's name or text hash, and `nth` tells apart the
+/// statements with one key. A lookup key only, never a db key (editor/resolution.md §2a).
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ItemPath {
     pub module: Arc<str>,
     pub name: Arc<str>,
     pub arity: Option<u32>,
+    pub nth: u32,
 }
 
 impl ItemPath {
@@ -72,6 +74,15 @@ impl ItemPath {
             module: module.into(),
             name: name.into(),
             arity,
+            nth: 0,
+        }
+    }
+
+    /// The `nth` top-level statement keyed `key` in `module`.
+    pub fn statement(module: &str, key: &str, nth: u32) -> ItemPath {
+        ItemPath {
+            nth,
+            ..ItemPath::new(module, key, None)
         }
     }
 }

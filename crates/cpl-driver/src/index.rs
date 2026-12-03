@@ -1,18 +1,20 @@
 //! A program file's name index (editor/resolution.md §5): each name token its items and bodies
 //! resolved, at its place in the file, with the declaration it names. Neither owner is redone
 //! here: item names are `names(item)`'s, body names each checked body's.
-use crate::check::{Resolution, TypedFn};
-use crate::front::items::{ItemAt, ItemNames, Items};
+use crate::check::{Local, Resolution, TypedFn};
+use crate::front::items::{ItemAt, ItemNames, ItemOf, Items};
 use crate::linked::{Body, Declared, Scope};
 use cpl_base::build::Build;
-use cpl_base::ids::{DeclKey, FileId, ItemId, ItemPath, Span, PROGRAM};
+use cpl_base::ids::{DeclKey, FileId, ItemId, ItemNo, ItemPath, Span, PROGRAM};
 use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
+use cpl_syntax::ast::{self, AstNode};
+use cpl_syntax::SyntaxNode;
 use cpl_ty::ty::{self, VarRef};
 use std::collections::HashMap;
 
 /// A name token in its file and the declaration it names: `None` for a token that resolved to
-/// nothing, or to what has no key yet (a top-level value, a const, a top-level run's local).
+/// nothing, or to what has no key yet (a const).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Indexed {
     pub at: Span,
@@ -24,16 +26,28 @@ pub struct Indexed {
 /// Each name token of program `root`'s own file under `build`, sorted by place.
 pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed>, DbError> {
     let mut out = Vec::new();
+    let mut statements = HashMap::new();
+    let mut seen: HashMap<String, u32> = HashMap::new();
     for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
         let Some(start) = db.get::<ItemAt>(&item)? else {
             continue;
         };
+        let it = db.get::<ItemOf>(&item)?;
+        let stmt = it.and_then(|i| ast::Item::cast(SyntaxNode::new_root(i.green))?.stmt());
+        if let Some(stmt) = stmt.filter(|_| item.name.is_empty()) {
+            let key = statement_key(&stmt);
+            let nth = seen.entry(key.clone()).or_default();
+            statements.insert(item.clone(), ItemPath::statement(PROGRAM, &key, *nth));
+            *nth += 1;
+        }
         out.extend(db.get::<ItemNames>(&item)?.iter().map(|n| Indexed {
             at: shifted(n.at, start),
             decl: Some(n.decl.clone()),
             declares: true,
         }));
     }
+    let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
+    let top = Top::new(&top.0.typed, statements);
     let d = db.get::<Declared>(root)?.0;
     let program = (d.module_names.iter())
         .position(|m| m == PROGRAM)
@@ -42,11 +56,10 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
     let fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
         if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
-            body(db, &Keys::new(&d, Some(f), &a.0.typed), &mut out)?;
+            body(db, &Keys::new(&d, Some(f), &a.0.typed, &top), &mut out)?;
         }
     }
-    let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
-    body(db, &Keys::new(&d, None, &top.0.typed), &mut out)?;
+    body(db, &Keys::new(&d, None, top.typed, &top), &mut out)?;
     out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
     out.dedup();
     Ok(out)
@@ -81,10 +94,16 @@ struct Keys<'a> {
     typed: &'a TypedFn,
     /// Where each local's binder starts in the body's item.
     binders: HashMap<ty::LocalId, u32>,
+    top: &'a Top<'a>,
 }
 
 impl<'a> Keys<'a> {
-    fn new(d: &'a Decls, owner: Option<ty::FnId>, typed: &'a TypedFn) -> Keys<'a> {
+    fn new(
+        d: &'a Decls,
+        owner: Option<ty::FnId>,
+        typed: &'a TypedFn,
+        top: &'a Top<'a>,
+    ) -> Keys<'a> {
         let binders = (typed.resolved.iter())
             .filter_map(|r| {
                 let Resolution::Binds(VarRef::Local(l)) = r.to else {
@@ -98,6 +117,7 @@ impl<'a> Keys<'a> {
             owner,
             typed,
             binders,
+            top,
         }
     }
 
@@ -125,23 +145,92 @@ impl<'a> Keys<'a> {
         }
     }
 
-    /// A fn's parameter or local; a top-level value, `self` and a top-level run's local have
-    /// no key yet.
+    /// A variable: a fn's parameter or local, a top-level value, or a local of a top-level
+    /// statement. `self` and a library const have no key.
     fn var(&self, v: &VarRef) -> Option<DeclKey> {
-        let (VarRef::Local(l), Some(f)) = (v, self.owner) else {
-            return None;
-        };
-        let path = fn_path(self.d, f);
-        let name = self.typed.locals.get(*l)?.name.clone();
-        if self.typed.params.contains(l) {
+        match v {
+            VarRef::Local(l) => self.local(*l),
+            VarRef::Global(g) => self.top.global(*g),
+            VarRef::Named(ty::Named::Top(t)) => {
+                let g = self.top.locals.iter().position(|l| l.binds == Some(*t))?;
+                self.top.global(g)
+            }
+            VarRef::Named(ty::Named::Const(_)) => None,
+        }
+    }
+
+    fn local(&self, l: ty::LocalId) -> Option<DeclKey> {
+        let path = fn_path(self.d, self.owner?);
+        let name = self.typed.locals.get(l)?.name.clone();
+        if self.typed.params.contains(&l) {
             return Some(DeclKey::Param { fn_: path, name });
         }
         Some(DeclKey::Local {
             item: path,
             name,
-            binder: *self.binders.get(l)?,
+            binder: *self.binders.get(&l)?,
         })
     }
+}
+
+/// What the top level's check says of its variables, which every body's names read.
+struct Top<'a> {
+    typed: &'a TypedFn,
+    locals: &'a [Local],
+    /// Where each global's binder is: its statement and its offset there.
+    binders: HashMap<usize, (ItemId, u32)>,
+    statements: HashMap<ItemId, ItemPath>,
+}
+
+impl<'a> Top<'a> {
+    fn new(typed: &'a TypedFn, statements: HashMap<ItemId, ItemPath>) -> Top<'a> {
+        let mut binders = HashMap::new();
+        for r in &typed.resolved {
+            if let Resolution::Binds(VarRef::Global(g)) = r.to {
+                binders.entry(g).or_insert((r.item.clone(), r.at.start));
+            }
+        }
+        Top {
+            typed,
+            locals: &typed.locals,
+            binders,
+            statements,
+        }
+    }
+
+    /// Global `g`: a top-level value, or a local inside a top-level statement.
+    fn global(&self, g: usize) -> Option<DeclKey> {
+        let local = self.locals.get(g)?;
+        let (item, binder) = self.binders.get(&g)?;
+        let item = self.statements.get(item)?.clone();
+        let name = local.name.clone();
+        Some(match local.top {
+            true => DeclKey::TopValue { item, name },
+            false => DeclKey::Local {
+                item,
+                name,
+                binder: *binder,
+            },
+        })
+    }
+}
+
+/// A top-level statement's key: the name its `let` binds first, else a hash of its text.
+fn statement_key(stmt: &ast::Stmt) -> String {
+    let named = || {
+        let ast::Stmt::Let(l) = stmt else {
+            return None;
+        };
+        let Some(ast::Pattern::Path(p)) = l.patterns().next() else {
+            return None;
+        };
+        p.binding()
+    };
+    if let Some(t) = named() {
+        return format!("let {}", t.text());
+    }
+    let text = stmt.syntax().text().to_string();
+    format!("#{:016x}", ItemNo::of_key(0, &text).0)
 }
 
 /// Fn `f`'s path: a method's is its item's, then its own name (`names(item)`'s too).

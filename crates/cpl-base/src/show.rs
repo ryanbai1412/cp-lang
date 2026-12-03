@@ -157,6 +157,9 @@ impl Show for ItemPath {
         if let Some(n) = self.arity {
             out.field("arity", Val::from(n));
         }
+        if self.nth != 0 {
+            out.field("nth", Val::from(self.nth));
+        }
     }
 }
 /// What it declares, its item, its name and a local's binder.
