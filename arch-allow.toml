@@ -119,7 +119,6 @@
 "crates/cpl-items/src/decls/impls.rs" = 1375
 "crates/cpl-items/src/decls/tyconv.rs" = 1350
 "crates/cpl-items/src/synth.rs" = 1000
-"crates/cpl-items/src/views.rs" = 825
 "crates/cpl-link/src/lib.rs" = 1950
 "crates/cpl-lower/src/lib.rs" = 1825
 "crates/cpl-own/src/lend.rs" = 825

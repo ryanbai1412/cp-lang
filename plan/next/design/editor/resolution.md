@@ -56,7 +56,7 @@ pub enum Resolution {
     Label(DeclKey),            // a loop label use; `'outer:` itself records Binds
     Error { wanted: Wanted },  // looked up, not found
 }
-pub enum Wanted { Value, Type, Member { recv: Ty }, ArgLabel { fn_: FnId } }
+pub enum Wanted { Value, Type, Member { recv: Ty, offered: Vec<Offered> }, ArgLabel { fn_: FnId } }
 ```
 
 In `cpl-check` an entry names its item by `ItemId` and a binder by this revision's `VarRef`; the

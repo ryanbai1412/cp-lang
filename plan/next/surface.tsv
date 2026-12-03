@@ -107,11 +107,13 @@ crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
 crates/cpl-check/src/lib.rs	use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer}
 crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
+crates/cpl-check/src/lib.rs	use members::Offered
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
 crates/cpl-check/src/lib.rs	use resolved::{Resolution, Resolved, Wanted}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
+crates/cpl-check/src/members.rs	struct Offered
 crates/cpl-check/src/pattern.rs	fn plain_name
 crates/cpl-check/src/requires.rs	fn decided_at_top
 crates/cpl-check/src/requires.rs	fn inherited
@@ -709,7 +711,6 @@ crates/cpl-items/src/views.rs	trait Items
 crates/cpl-items/src/views.rs	trait Lines
 crates/cpl-items/src/views.rs	trait MarkSearches
 crates/cpl-items/src/views.rs	trait Marks
-crates/cpl-items/src/views.rs	trait Methods
 crates/cpl-items/src/views.rs	trait Names
 crates/cpl-items/src/views.rs	trait RoleRows
 crates/cpl-items/src/views.rs	trait RoleStructs
@@ -718,6 +719,8 @@ crates/cpl-items/src/views.rs	trait Signatures
 crates/cpl-items/src/views.rs	trait Texts
 crates/cpl-items/src/views.rs	trait TopLevel
 crates/cpl-items/src/views.rs	trait TypeTables
+crates/cpl-items/src/views.rs	use methods::Methods
+crates/cpl-items/src/views/methods.rs	trait Methods
 crates/cpl-link/src/canon.rs	fn canonicalize
 crates/cpl-link/src/events.rs	fn add_events
 crates/cpl-link/src/inputs.rs	struct Chosen

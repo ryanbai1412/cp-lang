@@ -57,9 +57,10 @@ pub enum Resolution {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Wanted {
     Value,
-    /// A member of `recv`, after `recv.` with no name yet.
+    /// A member of `recv`, after `recv.` with no name yet, and the members it offers there.
     Member {
         recv: Ty,
+        offered: Vec<Offered>,
     },
 }
 
@@ -169,7 +170,10 @@ impl Infer<'_> {
     pub(super) fn member_hole(&mut self, base: Option<next::Expr>, span: Span) -> TExpr {
         if let Some(base) = base {
             let recv = self.expr(&base, None).ty;
-            let wanted = Wanted::Member { recv };
+            let wanted = Wanted::Member {
+                recv,
+                offered: Vec::new(),
+            };
             self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
         }
         Self::error_node(span)
@@ -190,10 +194,11 @@ impl Infer<'_> {
                 }
             }
             if let Resolution::Error {
-                wanted: Wanted::Member { recv },
+                wanted: Wanted::Member { recv, offered },
             } = &mut r.to
             {
                 *recv = self.zonk(recv);
+                *offered = self.members_of(recv);
             }
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());

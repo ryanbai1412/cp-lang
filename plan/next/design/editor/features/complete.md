@@ -29,8 +29,10 @@ items layer lists every name that could be a member of the receiver's type (its 
 own methods, the fns of traits it has impls of, every library method name whose `self` it
 fits, the module's fns with a `self`), and the checker answers each name through the same
 lookup a written `recv.name` takes, keeping only names that resolve, with what they resolve
-to. One checker entry, `members_of(recv, module)`, owns that answer; the driver calls it at
-the hole's recorded receiver type (`Error { wanted: Member { recv } }`, resolution.md §6).
+to. One checker entry, `members_of(recv)`, owns that answer. It runs when the body's facts are
+solved, in the body's own context (a type parameter's bounds, the module), and its answer is
+recorded in the hole's fact (`Error { wanted: Member { recv, offered } }`, resolution.md §6):
+a checker built later outside the body would not know `T`'s bounds.
 
 ## 2. Item shape
 

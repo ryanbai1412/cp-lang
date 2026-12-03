@@ -204,7 +204,7 @@ impl<'a> Infer<'a> {
     /// a method when `rt` has no member `name` (R08.1.4): one whose `self` is shaped like `rt`,
     /// then the module's own `name`, then any whose `self` `rt` fits, then one a `@coerce` fn
     /// converts `rt` to.
-    fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
+    pub(super) fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
         (name.sym)
             .and_then(|n| decls::shaped_member(self.items, self.methods, rt, n))
             .map(decls::Named::Fn)

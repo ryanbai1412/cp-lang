@@ -183,18 +183,55 @@ fn a_binder_and_its_uses_name_one_variable() {
 /// which completion reads (editor/resolution.md §6).
 #[test]
 fn a_member_hole_records_the_receivers_type() {
-    let src = "struct P(x: Int, y: Int)\nfn use_it(p: P) -> Int:\n    let a = p.\n    1\nprint(use_it(P(x: 1, y: 2)))\n";
+    let src = "struct P(x: Int, y: Int)\nimpl P:\n    fn norm(self) -> Int:\n        self.x + self.y\nfn far(self: P) -> Bool:\n    self.x > 9\nfn use_it(p: P) -> Int:\n    let a = p.\n    1\nprint(use_it(P(x: 1, y: 2)))\n";
     let typed = checked(src, "use_it");
     let after = (src.find("p.\n").unwrap() + 2 - src.find("fn use_it").unwrap()) as u32;
     let holes: Vec<_> = (typed.resolved.iter())
         .filter_map(|r| match &r.to {
             check::Resolution::Error {
-                wanted: check::Wanted::Member { recv },
-            } => Some((r.at, recv.clone())),
+                wanted: check::Wanted::Member { recv, offered },
+            } => Some((r.at, recv.clone(), offered.clone())),
             _ => None,
         })
         .collect();
     assert_eq!(holes.len(), 1, "{:?}", typed.resolved);
     assert_eq!(holes[0].0, cpl_diag::Span::new(after, after));
     assert!(matches!(holes[0].1, ty::Ty::Struct(..)), "{:?}", holes[0].1);
+    let offered: Vec<&str> = holes[0].2.iter().map(|o| o.name.as_str()).collect();
+    for name in ["x", "y", "norm", "far"] {
+        assert!(offered.contains(&name), "{name} not in {offered:?}");
+    }
+    for name in ["push", "use_it"] {
+        assert!(!offered.contains(&name), "{name} in {offered:?}");
+    }
+}
+
+/// A list receiver offers its library methods and getters, and a type parameter the fns of
+/// its bounds: each answered by the lookup a written name takes (complete.md §1a).
+#[test]
+fn a_member_hole_offers_what_the_lookup_resolves() {
+    let src = "fn f(xs: List<Int>) -> Int:\n    let a = xs.\n    1\nprint(f([1]))\n";
+    let offered = offered_at(checked(src, "f"));
+    for name in ["len", "push", "sum"] {
+        assert!(
+            offered.contains(&name.to_string()),
+            "{name} not in {offered:?}"
+        );
+    }
+    assert!(!offered.contains(&"f".to_string()), "{offered:?}");
+    let src = "fn g<T: Ord>(t: T) -> Int:\n    let a = t.\n    1\nprint(g(1))\n";
+    let offered = offered_at(checked(src, "g"));
+    assert!(offered.contains(&"cmp".to_string()), "{offered:?}");
+    assert!(!offered.contains(&"len".to_string()), "{offered:?}");
+}
+
+fn offered_at(typed: check::TypedFn) -> Vec<String> {
+    (typed.resolved.iter())
+        .flat_map(|r| match &r.to {
+            check::Resolution::Error {
+                wanted: check::Wanted::Member { offered, .. },
+            } => offered.iter().map(|o| o.name.clone()).collect(),
+            _ => Vec::new(),
+        })
+        .collect()
 }
