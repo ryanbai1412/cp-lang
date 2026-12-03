@@ -6740,7 +6740,7 @@ core-08/struct-default-settles-at-top-level.cp	run	engine	pass
 core-08/struct-default-settles-at-top-level.cp	run	interp	pass	
 core-08/struct-method-assoc-type-needs-a-struct-bound.cp	check	next	pass	E0204: unknown type `G.Arc`: no bound on `G` declares `type Arc`, so declare one where `G` is a parameter (`G: Trait` with `type Arc`) (R08.1.9)
 core-08/supertrait-required.cp	check	next	pass	E0606: `impl Big` needs an `impl Shape` for the same type (R08.1.1)
-core-08/too-many-type-arguments-are-an-error.cp	check	next	wrong-error	wanted E0303 on line 5, got: check: program:5:22: E0302: expected `Q<Int, Int>`, found `Q<Int>`
+core-08/too-many-type-arguments-are-an-error.cp	check	next	pass	E0303: `Q` takes 1 type arguments, found 2
 core-08/trait-alias-no-impl.cp	check	next	pass	E0501: `Both` is a trait alias: impl each trait it names (R08.2.6)
 core-08/trait-alias.cp	check	next	pass	
 core-08/trait-alias.cp	run	canonical	pass	
@@ -6834,7 +6834,9 @@ core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	engine	pass
 core-08/trait-typed-param-reads-its-assoc-type-bound.cp	run	interp	pass	
 core-08/tuple-and-record-take-a-shape-met-traits-defaults.cp	check	next	wrong-reject	check: program:13:9: E0203: `Tuple2<Int, Int>` has no member `twice`
 core-08/two-impls-of-a-trait-for-one-fn-item-are-rejected.cp	check	next	pass	E0202: a second impl of `Op` for one type (R08.1.2)
-core-08/type-arguments-on-a-plain-struct-are-an-error.cp	check	next	wrong-error	wanted E0303 on line 7, got: check: program:7:22: E0302: expected `Pt<1..=100>`, found `Pt`
+core-08/type-arguments-on-a-core-type-are-an-error.cp	check	next	pass	E0303: `Str` takes 0 type arguments, found 1
+core-08/type-arguments-on-a-plain-struct-are-an-error.cp	check	next	pass	E0303: `Pt` takes 0 type arguments, found 1
+core-08/type-arguments-on-a-primitive-are-an-error.cp	check	next	pass	E0303: `Int` takes 0 type arguments, found 1
 core-08/type-arguments-on-a-value-are-rejected.cp	check	next	pass	E0302: `n` takes no type arguments
 core-08/type-of-local-fn-takes-a-std-trait-impl.cp	check	next	pass	
 core-08/type-of-local-fn-takes-a-std-trait-impl.cp	run	canonical	pass	

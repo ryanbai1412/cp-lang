@@ -87,6 +87,9 @@ impl Shapes for Tables {
     fn value_params(&self, s: StructId) -> &[usize] {
         &self.structs[s].value_params
     }
+    fn n_params(&self, s: StructId) -> usize {
+        self.structs[s].generics.len()
+    }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.struct_defaults.get(&s)
     }

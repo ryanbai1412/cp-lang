@@ -129,6 +129,8 @@ pub trait Shapes: Texts {
     fn n_sets(&self, s: StructId) -> usize;
     /// Struct `s`'s `const P: Int` parameters, each given a constant (R08.2.4).
     fn value_params(&self, s: StructId) -> &[usize];
+    /// How many type parameters struct `s` declares.
+    fn n_params(&self, s: StructId) -> usize;
     /// Each of struct `s`'s type parameters' default, when it declares any.
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>>;
     /// The parameters of struct `s` that are each value's own domain, by name, with the domain
@@ -641,6 +643,9 @@ impl Shapes for Decls {
     }
     fn value_params(&self, s: StructId) -> &[usize] {
         &self.structs[s].value_params
+    }
+    fn n_params(&self, s: StructId) -> usize {
+        self.structs[s].generics.len()
     }
     fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
         self.struct_defaults.get(&s)
