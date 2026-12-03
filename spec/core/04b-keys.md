@@ -72,7 +72,7 @@ slice is a position of `a`, so it indexes `b` and splits the range directly.
 ```python
 fn solve(r: Range<V>) -> Int:
     if r.len == 0: return 0
-    let m = a[r].max()!.key              // m: V, valid on a and b
+    let m = a[r].max()!.key  // m: V, valid on a and b
     solve(r.l..m.l) + solve(m.r..r.r) + b[m] * r.len
 ```
 
@@ -85,7 +85,7 @@ fn solve(r: Range<V>) -> Int:
 ```python
 var l = 0
 while l < s.len:
-    let j = s[l..].search(',') ?? s.len    // a key of s
+    let j = s[l..].search(',') ?? s.len  // a key of s
     words.push(s[l..j])
     l = j + 1
 ```
@@ -98,8 +98,8 @@ piece, so `i` from `s[l..]` reads it directly.
   let l = 1
   let k = 2 -->
 ```python
-let z = z_function(s[l..])               // [l..s.len]Int
-let hits = s[l..].keys.count(i => z[i] >= k)   // suffixes starting with s[l..l + k]
+let z = z_function(s[l..])                    // [l..s.len]Int
+let hits = s[l..].keys.count(i => z[i] >= k)  // suffixes starting with s[l..l + k]
 ```
 
 **Parallel arrays over a range (B3).**
@@ -112,7 +112,7 @@ let hits = s[l..].keys.count(i => z[i] >= k)   // suffixes starting with s[l..l 
   let l = I(1)
   let r = I(4) -->
 ```python
-for (i, x) in a[l..=r].items:            // i runs over l..=r
+for (i, x) in a[l..=r].items:  // i runs over l..=r
     best[i] = x * w[i]
 ```
 
@@ -165,8 +165,8 @@ any view (R05.8.3). (R04b.1.12)
   let grid = [Row, Col].filled('.')
   let (r, c) = (Row.first!, Col.last!) -->
 ```python
-for (c, x) in grid[r].items: todo        // c: Col
-let col = grid[.., c]                    // [Row]T view
+for (c, x) in grid[r].items: todo  // c: Col
+let col = grid[.., c]              // [Row]T view
 ```
 
 **A 0-based algorithm on a piece (rule 7).** `rebase` gives a domain for
@@ -178,7 +178,7 @@ the piece, and the domain's own tools (`wrap`) do the arithmetic.
   let r = 5
   let k = 2 -->
 ```python
-let t = s[l..r].rebase                   // t: [t.Idx]Char, keys 0..r - l
+let t = s[l..r].rebase  // t: [t.Idx]Char, keys 0..r - l
 let rotated = Str(t[t.Idx.wrap(Int(i) + k)] for i in t.keys)
 ```
 

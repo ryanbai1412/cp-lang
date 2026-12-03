@@ -83,12 +83,12 @@ may never outlive the variable (R8). That is the whole checker.
   var seen: [V]Bool = false -->
 <!-- rejects: E0602 -->
 ```python
-let walk = dfs(g, from: [s], seen: mut seen)   // seen lent `mut` from here...
-print(yes(seen[x]))              // error: seen is lent to walk
-let n = walk.count()             // ...to here
+let walk = dfs(g, from: [s], seen: mut seen)  // seen lent `mut` from here...
+print(yes(seen[x]))                           // error: seen is lent to walk
+let n = walk.count()                          // ...to here
 
-fn walk2() -> yields V: todo     // same DFS, using seen as a capture
-print(yes(seen[x]))              // fine: walk2 touches seen only while it runs
+fn walk2() -> yields V: todo  // same DFS, using seen as a capture
+print(yes(seen[x]))           // fine: walk2 touches seen only while it runs
 let n2 = walk2().count()
 ```
 
@@ -110,14 +110,14 @@ a deep copy. (R05.2.2)
 <!-- rejects: E0608 -->
 ```python
 var xs = [1, 2]
-let ys = xs                 // xs moves into ys
-print(xs.len)               // error: xs moved on the line above; write xs.clone() there
+let ys = xs    // xs moves into ys
+print(xs.len)  // error: xs moved on the line above; write xs.clone() there
 ```
 
 ```python
 let k = 5
-let j = k                   // plain: a copy
-print(k + j)                // fine
+let j = k     // plain: a copy
+print(k + j)  // fine
 ```
 
 `let b = a` where `a` is used again is the error above, never a silent
@@ -146,11 +146,11 @@ The modes don't combine, and there is no other: no `&mut T` type, no
 (R05.2.3)
 
 ```python
-fn split(var xs: List<Int>) -> Int:   // xs is the fn's own
+fn split(var xs: List<Int>) -> Int:  // xs is the fn's own
     xs.push(0)
     xs.len
 let ys = [1, 2]
-print(split(ys))                      // ys moves in
+print(split(ys))  // ys moves in
 ```
 
 ## 3. Bindings and places
@@ -207,10 +207,10 @@ mutator of that name and a `let` receiver may call it. (R05.4.2)
 ```python
 fn grow(mut xs: List<Int>): xs.push(1)
 var a = List<Int>()
-grow(mut a)                 // fine
-grow(a)                     // error: grow takes `mut xs`; write grow(mut a)
+grow(mut a)  // fine
+grow(a)      // error: grow takes `mut xs`; write grow(mut a)
 let b = List<Int>()
-grow(mut b)                 // error: b is a let; declare it var
+grow(mut b)  // error: b is a let; declare it var
 ```
 
 A `mut` parameter is a place: the callee may assign it whole
@@ -233,8 +233,8 @@ static fn and follows R4/R5 below (chapter 2.6 has the one rule). (R05.4.4)
 ```python
 struct Holder: xs: List<Int>
 var a = [1, 2]
-let h = Holder(a)          // a moves into h
-print(a.len)               // error: a was moved into h on line 3; write Holder(a.clone())
+let h = Holder(a)  // a moves into h
+print(a.len)       // error: a was moved into h on line 3; write Holder(a.clone())
 ```
 
 ## 5. Returns (R5)
@@ -249,7 +249,7 @@ the signature (§6), or `.clone()`. (R05.5.1)
 fn make(n: Int) -> List<Int>:
     var xs = List<Int>()
     for i in 0..n: xs.push(i)
-    xs                                  // moves out: O(1)
+    xs  // moves out: O(1)
 
 fn same(xs: List<Int>) -> List<Int> = xs
 // error: returns the lent parameter xs; return xs.clone(), or declare `lends List<Int>`
@@ -279,7 +279,7 @@ is `xs`, and `map(filter(xs, p), f)` holds `xs` through it. (R05.5.3)
 use std.seq.{filter}
 var xs = [1, 2, 3]
 let f = filter(xs, x => x > 1)
-xs.push(9)                  // error: xs is lent to f until its last use
+xs.push(9)  // error: xs is lent to f until its last use
 print(f.count(x => x > 0))
 ```
 
@@ -290,9 +290,9 @@ print(f.count(x => x > 0))
   let xs = [1, 2, 3]
   fn p(x: Int) -> Bool = x > 1 -->
 ```python
-let t = Rooted(g, root: r)        // reads g, owns its arrays: g is free
-let fast = LcaTable(t)            // reads t, owns its table: t is free
-let ev = xs.filter(p)             // ev holds xs: xs is lent while ev lives
+let t = Rooted(g, root: r)  // reads g, owns its arrays: g is free
+let fast = LcaTable(t)      // reads t, owns its table: t is free
+let ev = xs.filter(p)       // ev holds xs: xs is lent while ev lives
 ```
 
 The stdlib picks with one rule: **a result owns its data when copying
@@ -311,11 +311,11 @@ A fn whose result borrows from its arguments declares it:
 
 <!-- given: domain V = 0..8 -->
 ```python
-fn window(xs: [V]Int, l: V) -> lends [V]Int = xs[l..]       // read lend
+fn window(xs: [V]Int, l: V) -> lends [V]Int = xs[l..]  // read lend
 struct Cell<D, T>:
     var a: [D]T
-    pub fn at(mut self, i: D) -> lends mut T = self.a[i]  // a writable place
-fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a   // borrows only a
+    pub fn at(mut self, i: D) -> lends mut T = self.a[i]       // a writable place
+fn pick(a: List<Int>, b: List<Int>) -> lends(a) List<Int> = a  // borrows only a
 ```
 
 - **Meaning.** The result is a lent value whose sources are the ones named
@@ -379,7 +379,7 @@ where it was made to its last use (not to the end of the block).
 ```python
 var a: [V]Int = 0
 let w = a[l..r]
-a[l] = 5                    // error: a is lent to w until line 4
+a[l] = 5  // error: a is lent to w until line 4
 print(w.sum())
 ```
 Swap lines 3 and 4 and it compiles: `w` is dead before the write.
@@ -405,7 +405,7 @@ may never be:
 ```python
 let ws = read<[V]Int>()
 let pick = (i: V, j: V) => if ws[i] <= ws[j]: i else: j
-var st = SegTree(pick.opt(), [V] v => Some(v))   // fine: st dies before ws
+var st = SegTree(pick.opt(), [V] v => Some(v))  // fine: st dies before ws
 ```
 <!-- given:
   var rows = [[1, 2], [3]]
@@ -414,8 +414,8 @@ var st = SegTree(pick.opt(), [V] v => Some(v))   // fine: st dies before ws
 ```python
 var best = List<Int>()
 for r in rows:
-    if r.len > best.len: best = r      // fine: best is now lent from rows
-rows.push([4])                         // error: rows is lent to best until its last use
+    if r.len > best.len: best = r  // fine: best is now lent from rows
+rows.push([4])                     // error: rows is lent to best until its last use
 print(best)
 ```
 <!-- rejects: E0603 -->
@@ -445,8 +445,8 @@ error unless the compiler proves them apart.**
   let j = V(3) -->
 <!-- rejects: E0601 -->
 ```python
-swap(mut a[i], mut a[j])                // error: a[i] and a[j] may be the same element
-if i != j: swap(mut a[i], mut a[j])     // fine
+swap(mut a[i], mut a[j])             // error: a[i] and a[j] may be the same element
+if i != j: swap(mut a[i], mut a[j])  // fine
 ```
 
 **R10. A call is one access to everything it touches:** its arguments, the
@@ -472,7 +472,7 @@ xs.sort(by: x => xs.len - x)
 var a: [V]Int = 0
 fn clobber(): a[V.first!] = 0
 let part = a[l..r]
-clobber()                   // error: clobber writes a, and a is lent to part until line 5
+clobber()  // error: clobber writes a, and a is lent to part until line 5
 print(part.sum())
 ```
 The effect is computed through any depth of calls (`outer` calling
@@ -527,14 +527,14 @@ state of its arguments.
 ```python
 var seen: [V]Bool = false
 for step in dfs(g, from: [s], seen: mut seen):
-    seen[s] = true          // error: seen is lent `mut` to the dfs for the whole loop
+    seen[s] = true  // error: seen is lent `mut` to the dfs for the whole loop
 ```
 <!-- given:
   var xs = [3, 1, 2] -->
 <!-- rejects: E0602 -->
 ```python
-for x in xs: xs.push(x)          // error: xs is read-lent to the loop
-for i in xs.keys: xs.push(xs[i]) // fine: xs.keys is a plain range, fixed before the loop
+for x in xs: xs.push(x)           // error: xs is read-lent to the loop
+for i in xs.keys: xs.push(xs[i])  // fine: xs.keys is a plain range, fixed before the loop
 ```
 
 ## 10. Closures and nested fns
@@ -622,13 +622,13 @@ that takes them and can go anywhere.
 var cnt = 0
 let inc = () => cnt += 1
 inc()
-print(cnt)                  // fine: inc uses cnt only during each call
+print(cnt)  // fine: inc uses cnt only during each call
 inc()
 ```
 ```python
 fn adder(xs: List<Int>) -> (Int -> Int):
     let base = xs.clone()
-    move x => x + base[0]   // fine: base moves into the closure
+    move x => x + base[0]  // fine: base moves into the closure
 ```
 <!-- rejects: E0603 -->
 ```python
@@ -637,7 +637,7 @@ fn counter() -> (() -> Int):
     fn next() -> Int:
         c += 1
         c
-    next                    // error: next uses local c in place; write `move fn next()`
+    next  // error: next uses local c in place; write `move fn next()`
 ```
 
 ## 10a. Caches: `@cache` fields
@@ -694,8 +694,8 @@ two comparable, so no struct needs its own checker.
   let edges = [(V(0), V(1))]
   fn build_dsu(es: List<(V, V)>) -> Dsu<V> = Dsu<V>() -->
 ```python
-let d = build_dsu(edges)            // a let
-for v in V: print(d.find(v))        // fine: find takes read self
+let d = build_dsu(edges)      // a let
+for v in V: print(d.find(v))  // fine: find takes read self
 ```
 
 ## 10b. Bit rows: `@bits` fields

@@ -59,10 +59,10 @@ positions. Each works on any `Indexed` (`[D]T`, `List`, `Str`, a slice).
   let d = 1
   let line = "a b" -->
 ```python
-s.runs()                              // "aabccc" -> "aa", "b", "ccc"
-a.runs(link: (x, y) => x < y)         // strictly increasing runs
-a.runs(link: (x, y) => y - x <= d)    // gaps of at most d
-line.split(sep: ' ')                  // words, as pieces of line
+s.runs()                            // "aabccc" -> "aa", "b", "ccc"
+a.runs(link: (x, y) => x < y)       // strictly increasing runs
+a.runs(link: (x, y) => y - x <= d)  // gaps of at most d
+line.split(sep: ' ')                // words, as pieces of line
 ```
 
 `runs(by:)` is `runs(link: (x, y) => key(x) == key(y))`; it stays as its
@@ -91,8 +91,8 @@ wait on law-bound dispatch over op values.
   let a = [1, 2, 3, 4]
   let k = 2 -->
 ```python
-a.window_fold(k, +).max()!            // best sum of k consecutive
-a.window_fold(k, min)                 // sliding minimum, one per window
+a.window_fold(k, +).max()!  // best sum of k consecutive
+a.window_fold(k, min)       // sliding minimum, one per window
 a.window_fold(k, gcd).count(g => g > 1)
 ```
 
@@ -154,7 +154,7 @@ pub fn maximal<D, T, St: Track<T>>(
 ```python
 let longest = w.maximal(Window(+), ok: s => (s.all ?? 0) <= K).max(by: .len)!
 let atmost_k = a.maximal(Counter<C>(), ok: c => c.len <= k)
-let count = atmost_k.map(.len).sum()           // subarrays with <= k distinct
+let count = atmost_k.map(.len).sum()  // subarrays with <= k distinct
 let shortest = w.minimal(Window(+), ok: s => (s.all ?? 0) >= S).present().min(by: .len)
 ```
 
@@ -194,7 +194,7 @@ on the left, non-strict on the right). Maximum is `by: desc`.
 ```python
 let sp = a.spans()
 let total = a.keys.map(i => a[i] * (sp[i].l..i.r).len * (i.l..sp[i].r).len).sum()
-let rect = a.keys.map(i => a[i] * sp[i].len).max()!     // histogram
+let rect = a.keys.map(i => a[i] * sp[i].len).max()!  // histogram
 ```
 
 This replaces `max_histogram` and covers the contribution technique with

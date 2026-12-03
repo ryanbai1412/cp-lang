@@ -94,12 +94,12 @@ How they relate:
   fn f(x: Int) -> Int = x + 1
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
-a[l..=r]          // view of a over l..=r; a[l..=r][i] is a[i], i must be in l..=r
-s[2..5]           // keeps keys: s[2..5][3] is s[3]; s[2..5].nth(0) is s[2]
-a[l..=r].keys     // l..=r
-a.rev             // walks a backwards; a.rev.nth(0) is a's last, a.rev[i] is an error
-a.map(f)          // Indexed<D, U>: (a.map(f))[i] is f(a[i]), O(1) per read
-a.items           // (i, a[i]) pairs with a's own indices
+a[l..=r]       // view of a over l..=r; a[l..=r][i] is a[i], i must be in l..=r
+s[2..5]        // keeps keys: s[2..5][3] is s[3]; s[2..5].nth(0) is s[2]
+a[l..=r].keys  // l..=r
+a.rev          // walks a backwards; a.rev.nth(0) is a's last, a.rev[i] is an error
+a.map(f)       // Indexed<D, U>: (a.map(f))[i] is f(a[i]), O(1) per read
+a.items        // (i, a[i]) pairs with a's own indices
 ```
 
 ## The capabilities
@@ -136,11 +136,11 @@ alike, so an index taken from a view is valid on the source.
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
 let w = a[l..=r]
-let best = w.max()!.key                  // a key of a, usable anywhere
-for (i, x) in w.items: todo              // i runs l..=r, not 0..
-s[2..5][3]                               // s[3]; s[2..5][0] is E0305: 0 isn't a key
-(w.first!, w.nth(k))                     // first element; k steps from the start
-let t = w.rebase                         // O(1) view keyed by a fresh 0..w.len domain t.Idx
+let best = w.max()!.key      // a key of a, usable anywhere
+for (i, x) in w.items: todo  // i runs l..=r, not 0..
+s[2..5][3]                   // s[3]; s[2..5][0] is E0305: 0 isn't a key
+(w.first!, w.nth(k))         // first element; k steps from the start
+let t = w.rebase             // O(1) view keyed by a fresh 0..w.len domain t.Idx
 ```
 
 - **Keys in, keys out.** Library functions answer in the keys they were
@@ -225,8 +225,8 @@ decided at run time and nothing allocates.
   fn f(x: Int) -> Int = x + 1
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
-a[l..=r]                  // Slice{src: &a, lo: Int(l.l), hi: Int(r.r)}
-a[l..=r].rev.map(f)       // Mapped<Rev<Slice<[V]T>>, F>, F the lambda's own type
+a[l..=r]             // Slice{src: &a, lo: Int(l.l), hi: Int(r.r)}
+a[l..=r].rev.map(f)  // Mapped<Rev<Slice<[V]T>>, F>, F the lambda's own type
 ```
 
 | Written | Lowers to |
@@ -277,7 +277,7 @@ fn divisors(n: Int) -> yields Int:
             if d * d != n: yield n / d
 
 for d in divisors(n):
-    if d > lim: break           // break, continue, return, break 'outer, loop else
+    if d > lim: break  // break, continue, return, break 'outer, loop else
 ```
 
 - **Push, not pull.** The generator runs and the `for` body runs at each
@@ -339,13 +339,13 @@ cost isn't \(O(1)\) to make.
   fn f(x: Int) -> Int = x + 1
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
-[f(x) for x in s if p(x)]      // List<U>; reserves exactly when there's no filter
-[V] v => g(v)                  // [V]U, filled by g
-s.filter(p).map(f).collect()   // end of a chain: the type the context expects, else List
-List(s)                        // conversions of anything that isn't a chain: List(0..n)
+[f(x) for x in s if p(x)]     // List<U>; reserves exactly when there's no filter
+[V] v => g(v)                 // [V]U, filled by g
+s.filter(p).map(f).collect()  // end of a chain: the type the context expects, else List
+List(s)                       // conversions of anything that isn't a chain: List(0..n)
 Set(s)
 Str(cs)
-[1..=n]                       // a one-element list holding a range; the list 1..n is List(1..=n)
+[1..=n]  // a one-element list holding a range; the list 1..n is List(1..=n)
 ```
 
 `.collect()` and the constructors are one operation, \(O(n)\) and allocating;
@@ -468,10 +468,10 @@ a `// gap:` line until the engines implement entries.
   fn f(x: Int) -> Int = x + 1
   fn p(x: Int) -> Bool = x > 0 -->
 ```python
-a.keys.min(by: i => a[i])!         // argmin, first on ties
-a.keys.find(i => a[i] > x)         // first position with a[i] > x, ?D
-a.keys.sorted(by: i => a[i])       // argsort: List<D>
-a[l..r].keys.max(by: i => a[i])!   // argmax inside a piece, still a position of a
+a.keys.min(by: i => a[i])!        // argmin, first on ties
+a.keys.find(i => a[i] > x)        // first position with a[i] > x, ?D
+a.keys.sorted(by: i => a[i])      // argsort: List<D>
+a[l..r].keys.max(by: i => a[i])!  // argmax inside a piece, still a position of a
 ```
 
 ## Scans are prefix sums over cuts
@@ -485,12 +485,12 @@ cuts (`xs.scan(+).cut(k)` folds the first `k`; `xs.scan(+)[k]` with an `Int` `k`
   let r = V(1)..=V(3)
   let v = V(2) -->
 ```python
-let pre = a.scan(+)        // pre[c]: fold of everything left of cut c
-let suf = Prefix<V, Int>.of_rev_scan(a, max, None)   // suf[c]: max of everything right of cut c
-pre[r.r] - pre[r.l]        // any range r
-pre[v]                     // a position: the fold through v, same as pre[v.r]
-Prefix(a).fold(r)          // same, as the `Prefix` struct (`+` only)
-pre[v.l] + a[v] + pre.suffix(v.r) // the whole array, split at position v
+let pre = a.scan(+)                                 // pre[c]: fold of everything left of cut c
+let suf = Prefix<V, Int>.of_rev_scan(a, max, None)  // suf[c]: max of everything right of cut c
+pre[r.r] - pre[r.l]                                 // any range r
+pre[v]  // a position: the fold through v, same as pre[v.r]
+Prefix(a).fold(r)                                   // same, as the `Prefix` struct (`+` only)
+pre[v.l] + a[v] + pre.suffix(v.r)                   // the whole array, split at position v
 ```
 
 A `Prefix` takes both kinds of index and the types keep them apart: a cut

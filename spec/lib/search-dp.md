@@ -45,8 +45,8 @@ The answer-search idiom is just the range method, read as the statement:
   fn fits(k: Int) -> Bool = k <= 3
   let n = 10 -->
 ```python
-let t = (0..=1e18).first_true(t => can_finish(by: t))!   // smallest feasible time
-let k = (1..=n).last_true(k => fits(k)) ?? 0             // largest k that fits, 0 if None
+let t = (0..=1e18).first_true(t => can_finish(by: t))!  // smallest feasible time
+let k = (1..=n).last_true(k => fits(k)) ?? 0            // largest k that fits, 0 if None
 ```
 
 Over reals the same three searches take a step count instead of walking
@@ -65,10 +65,10 @@ the search, as it does for every other range method (decision 419).
 -->
 ```python
 domain Pos = 0..n
-var dp: [Pos.cuts]Int = inf          // prefix DP: dp[c] is the best for a[..c]
+var dp: [Pos.cuts]Int = inf  // prefix DP: dp[c] is the best for a[..c]
 dp[0] = 0
 for i in Pos.cuts:
-    for j in ..i:                    // every earlier cut; j..i is the piece a[j..i]
+    for j in ..i:  // every earlier cut; j..i is the piece a[j..i]
         dp[i] min= dp[j] + cost(j..i)
 ```
 
@@ -122,7 +122,7 @@ under the same contract.
   domain V = 0..5
   fn w(r: Range<V>) -> Int = r.len -->
 ```python
-var dp: [V.ranges]Int = 0                       // merging stones, matrix chain, ...
+var dp: [V.ranges]Int = 0  // merging stones, matrix chain, ...
 for r in V.ranges if r.len >= 2:
     dp[r] = r.splits.map((x, y) => dp[x] + dp[y]).min()! + w(r)
 print(dp[V.range])
@@ -210,7 +210,12 @@ D&C optimisation as a library call, the same layer cf868f writes by hand:
   fn cost(r: Range<Int>) -> Int = r.len * r.len -->
 ```python
 fn layer(prev: [Cut]?Int) -> List<?Int> =
-    monotone_minima(Cut.count, Cut.count, (i, j) => if j <= i and prev[Cut.nth(j)] != None: Some(prev[Cut.nth(j)]! + cost(j..i)) else: None).map(r => r.map(x => x.val)).collect()
+    monotone_minima(
+        Cut.count,
+        Cut.count,
+        (i, j) => if j <= i and prev[Cut.nth(j)] != None: Some(prev[Cut.nth(j)]! + cost(j..i))
+        else: None,
+    ).map(r => r.map(x => x.val)).collect()
 ```
 
 (`if` without `else` is `None` when false: the expression form of a

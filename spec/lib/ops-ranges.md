@@ -27,13 +27,13 @@ the structure; the laws pick its strategy.**
   let l = V(1)
   let r = V(5) -->
 ```python
-var st = SegTree(max, a)                    // point set, range max
-var lz = SegTree(+, a, act: add)            // range add, range sum (lazy)
-var mx = SegTree(max, a, act: add)          // range add, range max: no push-down
-var du = SegTree(a: a, act: assign)          // range assign, point read (dual)
-let sp = SparseTable(min, a)                // O(1) fold: overlapping halves
-let fw = Fenwick(a)                         // prefix and range sums
-let ps = Prefix(a)                          // static: O(1) range sums
+var st = SegTree(max, a)             // point set, range max
+var lz = SegTree(+, a, act: add)     // range add, range sum (lazy)
+var mx = SegTree(max, a, act: add)   // range add, range max: no push-down
+var du = SegTree(a: a, act: assign)  // range assign, point read (dual)
+let sp = SparseTable(min, a)         // O(1) fold: overlapping halves
+let fw = Fenwick(a)                  // prefix and range sums
+let ps = Prefix(a)                   // static: O(1) range sums
 ```
 
 ## 1. Operations
@@ -157,7 +157,7 @@ summary needs a hand-written struct unless it carries real logic.
   let l = V(1)
   let r = V(5) -->
 ```python
-var st = SegTree(each(+, max, min), a.map(x => (x, x, x)))   // sum, max, min at once
+var st = SegTree(each(+, max, min), a.map(x => (x, x, x)))  // sum, max, min at once
 let (s, hi, lo) = st.fold(l..r)
 
 var nm = SegTree(each(sum: +, hi: max), a.map(x => (sum: x, hi: x)))
@@ -226,8 +226,8 @@ A total order is exactly what makes `min` and `max` `Selective` (section
 order serves both sorting and folding:
 
 ```python
-let lightest = min(by: .w)                 // an Op on edges: keeps the lighter
-var seg = SegTree(lightest, es)            // range "lightest edge"
+let lightest = min(by: .w)       // an Op on edges: keeps the lighter
+var seg = SegTree(lightest, es)  // range "lightest edge"
 let best = es.fold(max(by: e => (e.w, desc(e.id))))
 ```
 
@@ -376,9 +376,9 @@ The pair is written with the ops themselves, so the names
   let adj: [V, V]Int = 0
   let k = 2 -->
 ```python
-let m = Mat(over: Semiring(min, +), d)          // d: [V, V]?Int
-let k_steps = m ** k                            // shortest walk of exactly k arcs
-let ways = Mat(adj) ** k                        // number of walks: (+, *)
+let m = Mat(over: Semiring(min, +), d)  // d: [V, V]?Int
+let k_steps = m ** k                    // shortest walk of exactly k arcs
+let ways = Mat(adj) ** k                // number of walks: (+, *)
 ```
 
 - `Mat<T>(over: S)` multiplies under `S`; `m * m2` is `S.mul`-of-`S.add`.
@@ -565,8 +565,8 @@ constraints, checked online, are a `Group` on a DSU:
   let (a, b, w) = (V(0), V(2), 7) -->
 ```python
 var p = PotentialDsu<V>.new(+)
-if not p.unite(a, b, w): print("CONTRADICTION")    // val[b] = val[a] + w
-print(p.diff(a, b) ?? -1)                                  // ?Int: val[b] - val[a], None if unrelated
+if not p.unite(a, b, w): print("CONTRADICTION")  // val[b] = val[a] + w
+print(p.diff(a, b) ?? -1)                        // ?Int: val[b] - val[a], None if unrelated
 ```
 
 It works for any group: `^` for parity constraints, `Affine` for

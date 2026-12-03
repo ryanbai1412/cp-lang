@@ -29,11 +29,11 @@ directly. Decision 146 records the design and its reasons.
 domain V = 1..=n
 domain E = 0..m
 let edges = read<[E](u: V, v: V, w: 1..=1e9)>()
-let g = Graph.undirected(edges)       // or .directed; immutable CSR, O(n + m)
+let g = Graph.undirected(edges)  // or .directed; immutable CSR, O(n + m)
 
 let u = V.first!
-for a in g[u]: relax(a.to, a.w)       // arcs out of u, input order; a is (to, e, w)
-print(g.deg(u))                       // O(1)
+for a in g[u]: relax(a.to, a.w)  // arcs out of u, input order; a is (to, e, w)
+print(g.deg(u))                  // O(1)
 ```
 
 | Form | Meaning | Cost |
@@ -68,7 +68,7 @@ w})` layout). `keep:` narrows or computes:
   domain E = 0..3
   let edges: [E](u: V, v: V, w: 1..=1e9) = [(u: V(0), v: V(1), w: 3), (u: V(1), v: V(2), w: 4), (u: V(1), v: V(3), w: 5)] -->
 ```python
-let g = Graph.undirected(edges)                                 // (to, e, w): 12 bytes at these widths
+let g = Graph.undirected(edges)  // (to, e, w): 12 bytes at these widths
 let gw = Graph.undirected(edges, keep: a => (to: a.to, w: a.w))  // no e: not Edged, 8 bytes
 let gt = Graph.directed(edges, keep: a => (to: a.to))            // bare targets
 let gf = Graph.undirected(edges, keep: a => (to: a.to, e: a.e, fwd: a.to == edges[a.e].v))
@@ -125,7 +125,13 @@ they use:
 
 <!-- signatures: std/graph.cp -->
 ```python
-fn dijkstra<V, W, G: WeightedNext<V, W>, M>(g: G, from: Seq<(V, W)>, step: M = (+), until: V -> Bool = v => false, hashed: Bool = false, ) -> Paths<V, W, G.Arc>
+fn dijkstra<V, W, G: WeightedNext<V, W>, M>(
+    g: G,
+    from: Seq<(V, W)>,
+    step: M = (+),
+    until: V -> Bool = v => false,
+    hashed: Bool = false,
+) -> Paths<V, W, G.Arc>
 ```
 
 | Takes | Algorithms |
@@ -160,13 +166,16 @@ tuple vertex: `(v, k) => ...` over `(V, K)` states (R06.1.4).
   domain Coupon = 0..=K -->
 ```python
 let p1 = dijkstra(u => g.out(u).filter(a => not banned[a.e]), from: [(s, 0)])  // arcs keep .w, .e
-let p2 = bfs(u => g.out(u).filter(a => a.w <= mid), from: [s])              // binary search on the answer
-let p3 = bfs(c => c.adj4.filter(c => grid[c] != '#'), from: [start])      // implicit grid
-let p4 = dijkstra(g.weighted(a => 2 * a.w), from: [(s, 0)])                 // reweight; keeps .to, .e
-let p5 = dijkstra((v, k) => chain(                                          // state space (vertex, coupons)
-    g.out(v).map(a => (to: (a.to, k), w: a.w)),
-    g.out(v).filter(_ => k < Coupon.last!).map(a => (to: (a.to, k.next!), w: a.w / 2)),
-), from: [((s, Coupon.first!), 0)])
+let p2 = bfs(u => g.out(u).filter(a => a.w <= mid), from: [s])        // binary search on the answer
+let p3 = bfs(c => c.adj4.filter(c => grid[c] != '#'), from: [start])  // implicit grid
+let p4 = dijkstra(g.weighted(a => 2 * a.w), from: [(s, 0)])           // reweight; keeps .to, .e
+let p5 = dijkstra(
+    (v, k) => chain(  // state space (vertex, coupons)
+        g.out(v).map(a => (to: (a.to, k), w: a.w)),
+        g.out(v).filter(_ => k < Coupon.last!).map(a => (to: (a.to, k.next!), w: a.w / 2)),
+    ),
+    from: [((s, Coupon.first!), 0)],
+)
 ```
 
 - `filter` keeps the arc type, so a filtered graph is still `Weighted` and
@@ -209,7 +218,7 @@ All-pairs on a dense graph starts from the weight matrix:
   domain V = 0..4
   let g = Graph.directed([(u: V(0), v: V(1), w: 3), (u: V(1), v: V(2), w: 4)]) -->
 ```python
-var d = g.matrix()                          // [V, V]?W, O(n² + m)
+var d = g.matrix()  // [V, V]?W, O(n² + m)
 if not floyd_warshall(mut d): print("NEGATIVE CYCLE")
 ```
 
@@ -222,7 +231,7 @@ if not floyd_warshall(mut d): print("NEGATIVE CYCLE")
   var done: [V]Bool = false
   fn seen_enough(v: V) -> Bool = false -->
 ```python
-for step in dfs(g, from: [s], prune: seen_enough):   // seen_enough(v) skips v's arcs
+for step in dfs(g, from: [s], prune: seen_enough):  // seen_enough(v) skips v's arcs
     match step:
         Enter(_, _) => ()
         Exit(v, _) => done[v] = true
@@ -265,7 +274,7 @@ Flows and matchings are their own module (`std.flow`), on the same
   domain V = 0..4
   let g = Graph.undirected([(V(0), V(1)), (V(1), V(2)), (V(1), V(3))]) -->
 ```python
-let t = Rooted(g, root: V.first!)          // or Rooted.from_parents(par), Rooted.try_from_parents(par), Rooted.forest(g, from:)
+let t = Rooted(g, root: V.first!)  // or Rooted.from_parents(par), Rooted.try_from_parents(par), Rooted.forest(g, from:)
 ```
 
 | Form | Meaning | Cost |
@@ -324,11 +333,11 @@ doesn't mix.
   let (a, b, v, x) = (V(2), V(3), V(1), 5)
   var lazy = SegTree(max, t.reorder(val), act: add) -->
 ```python
-var seg = SegTree(max, t.reorder(val))     // [t.Pre]T
-print(seg.fold(t.sub(v)))                  // subtree query: one range
-print(t.fold_path(a, b, seg))              // path query: O(log n) ranges (HLD)
+var seg = SegTree(max, t.reorder(val))  // [t.Pre]T
+print(seg.fold(t.sub(v)))               // subtree query: one range
+print(t.fold_path(a, b, seg))           // path query: O(log n) ranges (HLD)
 t.apply_path(a, b, mut lazy, x)
-for c in t.chains(a, b): print(c.range.len)    // the ranges themselves, when you need them
+for c in t.chains(a, b): print(c.range.len)  // the ranges themselves, when you need them
 ```
 
 | Form | Meaning | Cost |

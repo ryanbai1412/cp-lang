@@ -66,12 +66,12 @@ domain Letter = 'a'..='z'                 // so is a Char range: Letter(c), [Let
 implementing `Index` with three members (decision 504):
 
 ```python
-struct Two(a: Int, b: Int)              // the pairs a < b of 0..4, 6 of them
+struct Two(a: Int, b: Int)  // the pairs a < b of 0..4, 6 of them
 
 impl Index for Two:
-    let count = 6                       // how many positions
+    let count = 6  // how many positions
     @get fn ord(self) -> Int = a * (7 - a) / 2 + b - a - 1
-    fn nth(k: Int) -> Two:              // the inverse of `ord`, for k in 0..count
+    fn nth(k: Int) -> Two:  // the inverse of `ord`, for k in 0..count
         var a = 0
         var r = k
         while r >= 3 - a:
@@ -248,9 +248,9 @@ any range.
   let c = V.cuts.last!
   let a: [V]Int = 1 -->
 ```python
-for j in ..i:                        // every cut before i
+for j in ..i:  // every cut before i
     dp[i] min= dp[j] + cost(j..i)
-let best = a[..c].max()              // the prefix left of cut c
+let best = a[..c].max()  // the prefix left of cut c
 ```
 
 The language's implicit conversions are this closed list and a struct's
@@ -359,10 +359,10 @@ and `r.last_true(ok)` is `r.bsearch(ok, last: true).l`.
   let a: [V]Int = 0
   let t = 1 -->
 ```python
-let k = (0..=n).last_true(k => cost(k) <= budget) ?? -1      // largest k that fits
-let reach = (0..=n).first_true(k => cost(k) >= x)!           // smallest k that reaches x
-let c = V.cuts.range.last_true(c => pre[c] <= s)!              // longest prefix with sum <= s: a cut
-let below = Int(a.keys.bsearch(i => a[i] >= t))               // how many of sorted a are < t
+let k = (0..=n).last_true(k => cost(k) <= budget) ?? -1  // largest k that fits
+let reach = (0..=n).first_true(k => cost(k) >= x)!       // smallest k that reaches x
+let c = V.cuts.range.last_true(c => pre[c] <= s)!        // longest prefix with sum <= s: a cut
+let below = Int(a.keys.bsearch(i => a[i] >= t))          // how many of sorted a are < t
 ```
 
 `ok` must be monotone in the direction the name says: false→true for
@@ -380,11 +380,11 @@ anonymous domain whose positions and cuts are both `Int`:
   fn cost(k: Pos, m: Pos) -> Int = 0
   var dp: [Pos]Int = 0 -->
 ```python
-fn inversions(r: Range<Pos>) -> Int:          // merge-sort shape
+fn inversions(r: Range<Pos>) -> Int:  // merge-sort shape
     let (left, right) = r.halve() else: return 0
     inversions(left) + inversions(right) + cross(left, right)
 
-fn solve(rows: Range<Pos>, opts: Range<Pos>): // D&C DP optimisation
+fn solve(rows: Range<Pos>, opts: Range<Pos>):  // D&C DP optimisation
     if rows.is_empty: return
     let m = rows.mid.r!
     let best = opts.clip(..m.r).min(by: k => cost(k, m))!
@@ -435,8 +435,8 @@ ask for an end:
 ```python
 let m = read<0..=2e5>()
 domain E = 0..m
-let e = E.first!             // traps naming `E` when m == 0
-let first = E.first ?? return    // or handle it
+let e = E.first!               // traps naming `E` when m == 0
+let first = E.first ?? return  // or handle it
 ```
 
 No `NonEmpty` bound: the checker does not track emptiness. Tried and dropped
