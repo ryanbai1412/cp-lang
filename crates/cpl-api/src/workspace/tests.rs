@@ -805,7 +805,7 @@ fn a_std_names_declaration_is_in_its_module_text() {
 
 #[test]
 fn hover_shows_a_core_type_by_its_builtin_doc() {
-    let src = "fn f(c: Int) -> Int = c\nlet b: Bool = f(1) > 0\nprint(b)\n";
+    let src = "fn f(c: Int) -> Int = c\nlet b: Bool = f(1) > 0\nprint(b, Int(b))\n";
     let mut ws = Workspace::closed();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
@@ -815,6 +815,7 @@ fn hover_shows_a_core_type_by_its_builtin_doc() {
         ("Int)", "type Int"),
         ("Int =", "type Int"),
         ("Bool", "type Bool"),
+        ("Int(b)", "type Int"),
     ] {
         let h = hover(at);
         assert_eq!(h.title, title, "{at}");

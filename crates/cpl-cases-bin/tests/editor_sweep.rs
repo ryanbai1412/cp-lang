@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 const SOLUTIONS: usize = 96;
 /// The least share of names with a highlight, and with a hover; they only go up.
 const HIGHLIGHTED: f64 = 0.93;
-const HOVERED: f64 = 0.91;
+const HOVERED: f64 = 0.92;
 
 fn solutions() -> Vec<(PathBuf, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/problems");

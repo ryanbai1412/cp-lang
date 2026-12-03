@@ -26,6 +26,17 @@ impl Infer<'_> {
         let ctx = self.trait_ctx(tr, &method);
         from_int_call(r, method, ctx, v, to)
     }
+    /// `Int(c)`: `x` converted to core type `n`, whose name `at` writes.
+    pub(super) fn core_convert(&mut self, n: &str, x: &next::Expr, at: Span, span: Span) -> TExpr {
+        if let Some(p) = cpl_ty::prim::Prim::named(n) {
+            self.resolve(
+                at,
+                Resolution::Type(TypeRef::Core(decls::CoreType::Prim(p))),
+            );
+        }
+        let to = decls::prim_type(n).unwrap_or(Ty::Error);
+        self.convert(to, x, span, Origin::Convert)
+    }
     /// `T(x)` for a core type or a payload-free enum `T`: `x`'s impl of the `@role(convert)` trait at
     /// `T` (R04.2.28, R02.7); a position's `Int` is its integer.
     pub(super) fn convert(&mut self, to: Ty, x: &next::Expr, span: Span, why: Origin) -> TExpr {

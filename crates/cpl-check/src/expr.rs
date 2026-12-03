@@ -974,9 +974,8 @@ impl<'a> Infer<'a> {
                     && !self.declared(n)
                     && decls::prim_type(n).is_some() =>
             {
-                let to = decls::prim_type(n).unwrap_or(Ty::Error);
                 let x = lone.unwrap_or(callee.clone());
-                self.convert(to, &x, span, Origin::Convert)
+                self.core_convert(n, &x, at, span)
             }
             // `D(x)` converts into a domain, unless `D`'s constructor takes one field, as a
             // library domain's `Id(k)` does (R04.2.28).
