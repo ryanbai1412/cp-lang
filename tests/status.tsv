@@ -587,6 +587,18 @@ core-01/mod-pow.cp	run	canonical	pass
 core-01/mod-pow.cp	run	engine	pass	
 core-01/mod-pow.cp	run	interp	pass	
 core-01/multi-name-read-per-name.cp	check	next	unbuilt	check: program:5:1: slice: unsupported pattern
+core-01/multitest-divider-above-fn.cp	check	next	pass	
+core-01/multitest-divider-above-fn.cp	run	canonical	pass	
+core-01/multitest-divider-above-fn.cp	run	engine	pass	
+core-01/multitest-divider-above-fn.cp	run	interp	pass	
+core-01/multitest-divider-above-type.cp	check	next	pass	
+core-01/multitest-divider-above-type.cp	run	canonical	pass	
+core-01/multitest-divider-above-type.cp	run	engine	pass	
+core-01/multitest-divider-above-type.cp	run	interp	pass	
+core-01/multitest-divider-above-use.cp	check	next	pass	
+core-01/multitest-divider-above-use.cp	run	canonical	pass	
+core-01/multitest-divider-above-use.cp	run	engine	pass	
+core-01/multitest-divider-above-use.cp	run	interp	pass	
 core-01/multitest-divider.cp	check	next	pass	
 core-01/multitest-divider.cp	run	canonical	pass	
 core-01/multitest-divider.cp	run	cpp	pass	

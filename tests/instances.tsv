@@ -106,6 +106,9 @@ core-01/match-is-an-expression.cp	27	1	27
 core-01/min-assign-cond.cp	29	2	29
 core-01/min-assign-from-none.cp	32	2	32
 core-01/mod-pow.cp	45	2	45
+core-01/multitest-divider-above-fn.cp	49	1	49
+core-01/multitest-divider-above-type.cp	58	2	58
+core-01/multitest-divider-above-use.cp	48	1	48
 core-01/multitest-divider.cp	28	1	28
 core-01/non-ascii-comment.cp	27	1	27
 core-01/not-below-comparison.cp	27	1	27

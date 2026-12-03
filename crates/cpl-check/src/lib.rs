@@ -1234,15 +1234,15 @@ impl<'a> Checker<'a> {
         let mut placed = 0;
         // The lines a tool build leaves out, whose globals no `let` fills.
         let mut left_out = HashSet::new();
-        for (k, ((off, s), hoisted)) in main.iter().zip(&lifted).enumerate() {
+        // `@!multitest`: the count is read once and everything below runs once per case.
+        let cut = multitest::dividers(cx.bodies, &main);
+        for (k, (((off, s), hoisted), counted)) in main.iter().zip(&lifted).zip(cut).enumerate() {
             if hoisted.is_none() && placed > 0 {
                 placed -= 1;
                 continue;
             }
             cx.b.item = off.clone();
             let span = cx.at(s);
-            // `@!multitest`: the count is read once and everything below runs once per case.
-            let counted = s.directive().filter(multitest);
             // A test ignores the divider: what is below it runs once, with the rest (R06.4.17).
             // The judge's side runs once per case in cpl (R06.4.3); cpl-driver does not build that.
             if let (Some(Decorator::Interactor), Some(_)) =
