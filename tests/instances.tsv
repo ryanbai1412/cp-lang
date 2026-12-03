@@ -2133,7 +2133,7 @@ next/n_impl_14_expected_type_picks_a_bound.cp	30	1	30
 next/n_impl_15_closure_takes_its_fn_types_impl_method.cp	42	3	42
 next/n_impl_16_a_bounded_impl_is_chosen_by_its_head.cp	37	2	37
 next/n_impl_18_a_blanket_impl_applies_only_where_its_bounds_hold.cp	34	2	34
-next/n_in_01_membership_through_contains.cp	107	5	107
+next/n_in_01_membership_through_contains.cp	108	5	108
 next/n_index_01_through_indexed.cp	49	3	49
 next/n_index_02_range_keyed_by_values.cp	47	3	47
 next/n_index_03_list_key_outside_traps.cp	33	2	33
@@ -2251,7 +2251,7 @@ next/n_set_01_closure_added_through_mut_param.cp	54	5	54
 next/n_set_02_closure_stored_in_mut_param_field.cp	44	3	44
 next/n_set_03_call_result_set_takes_more.cp	56	4	56
 next/n_set_04_two_param_sets_made_one.cp	41	4	41
-next/n_set_ordered.cp	90	4	90
+next/n_set_ordered.cp	91	4	91
 next/n_show_01_print_is_an_ordinary_fn_over_show.cp	109	14	109
 next/n_show_02_a_type_shows_by_its_impl.cp	56	3	56
 next/n_show_04_structs_show_their_fields.cp	100	13	100
@@ -3133,7 +3133,7 @@ std-models/link-cut.cp	206	6	206
 std-models/linked-list.cp	119	3	119
 std-models/list-str-array-cut.cp	108	3	108
 std-models/logical.cp	76	2	76
-std-models/map.cp	184	5	184
+std-models/map.cp	185	5	185
 std-models/marks.cp	242	10	242
 std-models/math-bits.cp	71	2	71
 std-models/math-int.cp	137	3	137
@@ -3165,7 +3165,7 @@ std-models/persistent-segtree.cp	160	5	160
 std-models/persistent-version-within.cp	240	8	240
 std-models/pmultiset.cp	189	8	189
 std-models/poly-algebra.cp	310	9	310
-std-models/poly-eval.cp	339	9	339
+std-models/poly-eval.cp	340	9	340
 std-models/poly-series.cp	356	10	356
 std-models/poly-tables.cp	288	9	288
 std-models/polygon-triangulate.cp	286	11	286
@@ -3186,7 +3186,7 @@ std-models/segtree.cp	237	4	237
 std-models/segtree2d.cp	114	3	114
 std-models/seq-fold.cp	154	6	154
 std-models/seq-len.cp	73	3	73
-std-models/seq-mutate.cp	207	7	207
+std-models/seq-mutate.cp	208	7	208
 std-models/seq-perm.cp	257	9	257
 std-models/seq-reduce.cp	366	8	366
 std-models/seq-sorted-lookup.cp	156	8	156
@@ -3194,7 +3194,7 @@ std-models/seq-sorted.cp	572	16	572
 std-models/seq-stack.cp	694	21	694
 std-models/seq-unzip.cp	96	3	96
 std-models/seq-views.cp	232	16	232
-std-models/shuffle.cp	133	5	133
+std-models/shuffle.cp	134	5	134
 std-models/slope.cp	203	6	203
 std-models/sortedmap.cp	248	7	248
 std-models/sortedset.cp	254	7	254
@@ -3204,7 +3204,7 @@ std-models/sparse2d.cp	126	4	126
 std-models/spec.cp	240	10	240
 std-models/strings-automata.cp	373	12	373
 std-models/strings-hash.cp	253	7	253
-std-models/strings-suffix.cp	429	15	429
+std-models/strings-suffix.cp	430	15	430
 std-models/strings-text.cp	178	3	178
 std-models/subset.cp	125	4	125
 std-models/timetree.cp	170	6	170
@@ -3660,10 +3660,10 @@ std-strings/is-palindrome-empty-and-one.cp	41	3	41
 std-strings/is-palindrome-trivial.cp	41	3	41
 std-strings/join-replace.cp	100	3	100
 std-strings/kmp-automaton-pattern-longer-than-text.cp	51	3	51
-std-strings/kmp-rolling-hash61-lcs-all.cp	194	9	194
-std-strings/lcs-all-no-words-is-zero.cp	94	7	94
-std-strings/lcs-all-one-word-is-its-length.cp	95	7	95
-std-strings/lcs-all-with-empty-string-is-zero.cp	95	7	95
+std-strings/kmp-rolling-hash61-lcs-all.cp	195	9	195
+std-strings/lcs-all-no-words-is-zero.cp	95	7	95
+std-strings/lcs-all-one-word-is-its-length.cp	96	7	96
+std-strings/lcs-all-with-empty-string-is-zero.cp	96	7	96
 std-strings/lyndon-runs-empty-string.cp	166	7	166
 std-strings/manacher-empty-range-is-palindrome.cp	58	2	58
 std-strings/manacher-radii-match-brute.cp	69	3	69
@@ -3933,7 +3933,7 @@ traits/Contains/MarkMap--contains.cp	56	3	56
 traits/Contains/Marks--contains.cp	49	2	49
 traits/Contains/PointSet--contains.cp	92	5	92
 traits/Contains/Range--contains.cp	39	3	39
-traits/Contains/Set--contains.cp	57	3	57
+traits/Contains/Set--contains.cp	58	3	58
 traits/Contains/SortedBag--contains.cp	101	3	101
 traits/Contains/SortedMap--contains.cp	87	3	87
 traits/Contains/SortedSet--contains.cp	79	2	79
@@ -4241,7 +4241,7 @@ traits/Seq/Rebased--iter.cp	45	2	45
 traits/Seq/Rect--iter.cp	53	3	53
 traits/Seq/Rev--iter.cp	39	2	39
 traits/Seq/Row--iter.cp	51	2	51
-traits/Seq/Set--iter.cp	57	3	57
+traits/Seq/Set--iter.cp	58	3	58
 traits/Seq/Slice--iter.cp	42	2	42
 traits/Seq/SortedBag--iter.cp	95	3	95
 traits/Seq/SortedRange--iter.cp	89	3	89
@@ -4383,7 +4383,7 @@ traits/Show/SegTree--show.cp	115	3	115
 traits/Show/SegTree2D--show.cp	69	3	69
 traits/Show/SemiRelaxedConvolve--show.cp	131	4	131
 traits/Show/SeqFold--show.cp	103	5	103
-traits/Show/Set--show.cp	69	3	69
+traits/Show/Set--show.cp	70	3	70
 traits/Show/Settle--show.cp	103	5	103
 traits/Show/Slice--show.cp	43	2	43
 traits/Show/SortedBag--show.cp	107	3	107
@@ -4439,7 +4439,7 @@ traits/Sized/Rect--len.cp	49	3	49
 traits/Sized/Rev--len.cp	37	2	37
 traits/Sized/RingWindows--len.cp	37	2	37
 traits/Sized/Row--len.cp	43	2	43
-traits/Sized/Set--len.cp	54	3	54
+traits/Sized/Set--len.cp	55	3	55
 traits/Sized/Slice--len.cp	43	2	43
 traits/Sized/Str--len.cp	28	1	28
 traits/Sized/Zipped--len.cp	36	2	36
