@@ -763,3 +763,16 @@ fn highlights_say_how_a_variable_was_bound() {
     let (t, c) = (("t", false, true), ("c", true, false));
     assert_eq!(got, [t, c, t, t, c, t]);
 }
+
+/// A one-line fn's hover shows its signature, not its `= body`.
+#[test]
+fn hover_on_a_one_line_fn_shows_no_body() {
+    let src = "fn twice(v: Int) -> Int = v * 2\nprint(twice(1))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = src.rfind("twice").unwrap() as u32;
+    let title = api.hover(at).unwrap().unwrap().title;
+    assert_eq!(title, "fn twice(v: Int) -> Int");
+}

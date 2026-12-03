@@ -374,8 +374,9 @@ fn aliases<'t>(decorators: &[ast::Decorator], text: impl Fn(Span) -> &'t str) ->
         .collect()
 }
 
-/// The declaration's line at byte `at`, less a trailing `:`; a head whose brackets break across
-/// lines is read back onto one, as `struct P(\n    x: Int,\n)` reads `struct P(x: Int)`.
+/// The declaration's line at byte `at`, less a trailing `:` and a one-line fn's `= body`; a head
+/// whose brackets break across lines is read back onto one, as `struct P(\n    x: Int,\n)` reads
+/// `struct P(x: Int)`.
 pub(crate) fn head(text: &str, at: usize) -> String {
     let from = text
         .get(..at)
@@ -396,7 +397,14 @@ pub(crate) fn head(text: &str, at: usize) -> String {
             break;
         }
     }
-    flat(joined.trim_end().trim_end_matches(':'))
+    let line = flat(joined.trim_end().trim_end_matches(':'));
+    let file = cpl_syntax::parse(&line);
+    match file.root.descendants().find_map(ast::FnDecl::cast) {
+        Some(f) => line[..f.signature_span().end as usize]
+            .trim_end()
+            .to_string(),
+        None => line,
+    }
 }
 
 /// The text `s` covers; empty for a span the text does not hold.
