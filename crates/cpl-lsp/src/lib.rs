@@ -204,6 +204,13 @@ impl Server {
                 obj([("openClose", true.into()), ("change", Value::Int(2))]),
             ),
             ("hoverProvider", true.into()),
+            (
+                "completionProvider",
+                obj([
+                    ("triggerCharacters", Value::Array(vec![".".into()])),
+                    ("resolveProvider", false.into()),
+                ]),
+            ),
             ("definitionProvider", true.into()),
             ("referencesProvider", true.into()),
             ("documentHighlightProvider", true.into()),

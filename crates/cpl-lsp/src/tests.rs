@@ -566,3 +566,42 @@ fn references_and_highlights_list_the_uses() {
         .collect();
     assert_eq!(kinds, [2, 3, 2]);
 }
+
+#[test]
+fn completion_lists_a_holes_members_before_a_valid_line() {
+    let mut s = started();
+    open(
+        &mut s,
+        "struct P(x: Int, y: Int)\nfn f(p: P) -> Int:\n    let a = p.\n    1\nprint(f(P(x: 1, y: 2)))\n",
+    );
+    let m = r#"{"jsonrpc":"2.0","id":5,"method":"textDocument/completion","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":14}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(5))
+        .unwrap();
+    assert_eq!(reply.at(&["result", "isIncomplete"]).as_bool(), Some(false));
+    let items = reply.at(&["result", "items"]).as_array().unwrap();
+    let labels: Vec<_> = items
+        .iter()
+        .filter_map(|i| i.at(&["label"]).as_str())
+        .collect();
+    assert_eq!(labels[..2], ["x", "y"], "{labels:?}");
+    let x = &items[0];
+    assert_eq!(x.at(&["kind"]).as_i64(), Some(5));
+    assert_eq!(x.at(&["sortText"]).as_str(), Some("000000"));
+    assert_eq!(x.at(&["detail"]).as_str(), Some("P.x: Int"));
+    let range = x.at(&["textEdit", "range"]);
+    assert_eq!(range.at(&["start", "line"]).as_u32(), Some(2));
+    assert_eq!(range.at(&["start", "character"]).as_u32(), Some(14));
+    assert_eq!(range.at(&["end", "character"]).as_u32(), Some(14));
+    let m = r#"{"jsonrpc":"2.0","id":6,"method":"textDocument/completion","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":3,"character":4}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(6))
+        .unwrap();
+    assert!(reply.at(&["result"]).is_null(), "off a hole: {reply:?}");
+}

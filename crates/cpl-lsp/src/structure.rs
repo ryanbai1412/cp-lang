@@ -1,15 +1,15 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
-//! `definition`, `hover`, `references` and `documentHighlight` from its name index (lsp.md 6,
-//! 7, structure.md, resolution.md §5).
+//! `definition`, `hover`, `references`, `documentHighlight` and `completion` from its name
+//! index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
-    Answer, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover, OutlineItem, Style, SymbolKind,
-    UseKind,
+    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover,
+    OutlineItem, Style, SymbolKind, UseKind,
 };
 use cpl_json::{obj, Value};
 
-const METHODS: [&str; 8] = [
+const METHODS: [&str; 9] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
@@ -18,6 +18,7 @@ const METHODS: [&str; 8] = [
     "textDocument/hover",
     "textDocument/references",
     "textDocument/documentHighlight",
+    "textDocument/completion",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -47,6 +48,10 @@ pub(crate) enum Ask {
         declaration: bool,
     },
     Highlights {
+        at: u32,
+    },
+    /// What the cursor at byte `at` can take.
+    Complete {
         at: u32,
     },
 }
@@ -92,7 +97,10 @@ impl Ask {
                 at: doc.offset(params.at(&["position"]), enc)?,
                 declaration: params.at(&["context", "includeDeclaration"]).as_bool() == Some(true),
             },
-            _ => Ask::Highlights {
+            7 => Ask::Highlights {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            _ => Ask::Complete {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
         })
@@ -108,6 +116,7 @@ impl Ask {
             Ask::Hover { .. } => METHODS[5],
             Ask::References { .. } => METHODS[6],
             Ask::Highlights { .. } => METHODS[7],
+            Ask::Complete { .. } => METHODS[8],
         }
     }
 
@@ -196,6 +205,17 @@ impl Ask {
                     .collect(),
                 )
             }
+            Ask::Complete { at: offset } => {
+                let got = file.complete(offset)?;
+                if got.items.is_empty() {
+                    return Ok(Value::Null);
+                }
+                let items = got.items.iter().map(|c| completion(c, &at, enc)).collect();
+                obj([
+                    ("isIncomplete", got.truncated.into()),
+                    ("items", Value::Array(items)),
+                ])
+            }
             Ask::Actions { wanted: false, .. } => Value::Array(Vec::new()),
             Ask::Actions {
                 start,
@@ -235,6 +255,35 @@ fn markdown(h: &Hover) -> String {
         out.push_str(&format!("\n\n{docs}"));
     }
     out
+}
+
+/// One item, plain text, ranked by `sortText` (lsp.md 6).
+fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
+    let kind: i64 = match c.kind {
+        CompletionKind::Method => 2,
+        CompletionKind::Field => 5,
+    };
+    let (span, text) = &c.insert;
+    let mut item = obj([
+        ("label", c.label.as_str().into()),
+        ("kind", kind.into()),
+        ("detail", c.detail.as_str().into()),
+        ("sortText", format!("{:06}", c.sort).into()),
+        ("filterText", c.label.as_str().into()),
+        ("insertTextFormat", Value::Int(1)),
+        (
+            "textEdit",
+            obj([
+                ("range", at.range(span.start, span.end, enc)),
+                ("newText", text.as_str().into()),
+            ]),
+        ),
+    ]);
+    if let (Some(docs), Some(fields)) = (&c.docs, item.as_object_mut()) {
+        let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
+        fields.insert("documentation".into(), docs);
+    }
+    item
 }
 
 fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {

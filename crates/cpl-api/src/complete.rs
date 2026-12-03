@@ -31,7 +31,6 @@ pub struct Completion {
 }
 
 /// What kind of name an item is, in the order kinds rank (complete.md §3).
-#[non_exhaustive]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CompletionKind {
     Field,
