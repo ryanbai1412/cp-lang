@@ -43,7 +43,7 @@ fn decode(n: Int, h: Int, sent: Str) -> Str:
     let bad = sum(1 << z for z in 0..h if parity(s, 1 << z))
     s[bad] = if s[bad] == '1': '0' else: '1'
     let data = Str(s[i] for i in data_slots(h))
-    data[0..n].to_str()
+    Str(data[0..n])
 
 @!multitest
 let (n, h): (Int, 2..=20) = read()

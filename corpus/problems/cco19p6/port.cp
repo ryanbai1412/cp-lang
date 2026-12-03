@@ -16,7 +16,7 @@ domain Cut = 0..=m
 domain Tail = (Word, Cut)  // words[w] from bit `cut` on
 let words: [Word]Str = read()
 
-fn rest(t: Tail) -> Str = words[t.0][Int(t.1)..words[t.0].len].to_str()
+fn rest(t: Tail) -> Str = Str(words[t.0][Int(t.1)..words[t.0].len])
 fn ended(t: Tail) -> Bool = Int(t.1) == words[t.0].len
 
 // Lay word `x` against the tail `t`: the new tail and the bits both readings now share.

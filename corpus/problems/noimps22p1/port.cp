@@ -21,11 +21,11 @@ var active = Set<Str>()  // the macros being expanded right now
 fn expand(line: Str) -> Str:
     var out = ""
     for run in line.runs(by: is_ident):
-        let word = run.to_str()
+        let word = Str(run)
         if let body = macros.get(word), word not in active:
             active.insert(word)
             out += expand(body)
-            active.remove(run.to_str())
+            active.remove(Str(run))
         else:
             out += word
     out
@@ -33,12 +33,12 @@ fn expand(line: Str) -> Str:
 let (define, undef) = ("#define ", "#undef ")
 for line in lines:
     if line.starts_with(define):
-        let rest = line[define.len..].trim_start()
+        let rest = Str(line[define.len..]).trim_start()
         let (name, body) = rest.split_once(' ') ?? (rest, "")
         macros[name] = body.trim_start()
         print("")
     elif line.starts_with(undef):
-        macros.remove(line[undef.len..].trim())
+        macros.remove(Str(line[undef.len..]).trim())
         print("")
     else:
         print(expand(line))

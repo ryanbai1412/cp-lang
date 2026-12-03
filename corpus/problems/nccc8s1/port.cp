@@ -10,8 +10,8 @@ let alphabet: Str = read()
 let s: Str = read()
 assert 1 <= s.len <= 100
 let n = s.len
-let deleted = [s[0..i] + s[i + 1..n] for i in 0..n]
-let replaced = [s[0..i] + c + s[i + 1..n] for i in 0..n, c in alphabet]
-let inserted = [s[0..i] + c + s[i..n] for i in 0..=n, c in alphabet]
+let deleted = [Str(s[0..i]) + Str(s[i + 1..n]) for i in 0..n]
+let replaced = [Str(s[0..i]) + Str(c) + Str(s[i + 1..n]) for i in 0..n, c in alphabet]
+let inserted = [Str(s[0..i]) + Str(c) + Str(s[i..n]) for i in 0..=n, c in alphabet]
 for w in (deleted + replaced + inserted).sorted().deduped():
     if w != s: print(w)

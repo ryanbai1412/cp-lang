@@ -23,9 +23,9 @@ fn search(ahead: Str, top_ahead: Bool) -> Bool:
         let (long, short) = if top_ahead: (ahead + a[p], b[p]) else: (ahead + b[p], a[p])
         picked.push(p)
         if long.starts_with(short):
-            if search(long[short.len..long.len], top_ahead): return true
+            if search(Str(long[short.len..long.len]), top_ahead): return true
         elif short.starts_with(long):
-            if search(short[long.len..short.len], not top_ahead): return true
+            if search(Str(short[long.len..short.len]), not top_ahead): return true
         picked.pop()
     false
 
