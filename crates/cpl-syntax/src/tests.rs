@@ -652,3 +652,24 @@ fn a_generator_may_yield_lent_items() {
     assert!(ret.is_yields() && ret.lends() && !ret.lends_mut() && ret.ty().is_some());
     assert_eq!(texts(ret.lend_sources().unwrap().names()), ["self"]);
 }
+
+/// Every fix a diagnostic offers leaves fewer diagnostics: a never-closed bracket's candidate
+/// closers that make the text worse are dropped (recovery mutant: `d0[i)`).
+#[test]
+fn every_offered_fix_leaves_fewer_diagnostics() {
+    let src = "let ord = (1..n).sorted(by: i => d0[i)\nprint(ord)\n";
+    let file = crate::parse(src);
+    assert!(
+        file.diagnostics.iter().any(|d| !d.fixes.is_empty()),
+        "{:#?}",
+        file.diagnostics
+    );
+    for fix in file.diagnostics.iter().flat_map(|d| &d.fixes) {
+        let mut fixed = src.to_string();
+        for (at, text) in fix.edits.iter().rev() {
+            fixed.replace_range(at.start as usize..at.end as usize, text);
+        }
+        let after = crate::parse(&fixed).diagnostics.len();
+        assert!(after < file.diagnostics.len(), "{}: {fixed}", fix.title);
+    }
+}

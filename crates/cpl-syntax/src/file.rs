@@ -6,7 +6,7 @@ use crate::lexer::lex;
 use crate::parser::parse_item;
 use crate::token::{Token, TokenKind};
 use crate::tree::{GreenBuilder, GreenElement, GreenNode, SyntaxNode};
-use cpl_diag::Diagnostic;
+use cpl_diag::{Diagnostic, Fix, Span};
 
 /// The kinds of node in the tree.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -335,6 +335,34 @@ fn split_semis(item: GreenNode) -> Vec<GreenElement> {
 /// Each item is parsed on its own (`split_items`), and the file holds the
 /// trivia between items.
 pub fn parse(src: &str) -> SyntaxFile {
+    let mut file = parse_unchecked(src);
+    keep_fixes_that_parse(src, &mut file.diagnostics);
+    file
+}
+
+/// Of a diagnostic's alternative fixes, keeps those that leave `src` with fewer diagnostics,
+/// so every fix offered parses (editor/testing.md 6): a never-closed bracket's candidate
+/// closers are guesses only types can choose. A lone fix is its construct's own repair.
+fn keep_fixes_that_parse(src: &str, diagnostics: &mut [Diagnostic]) {
+    let before = diagnostics.len();
+    for d in diagnostics.iter_mut().filter(|d| d.fixes.len() > 1) {
+        d.fixes
+            .retain(|f| parse_unchecked(&applied(src, f)).diagnostics.len() < before);
+    }
+}
+
+/// `src` with `fix`'s edits made.
+fn applied(src: &str, fix: &Fix) -> String {
+    let mut edits: Vec<&(Span, String)> = fix.edits.iter().collect();
+    edits.sort_by_key(|(s, _)| std::cmp::Reverse(s.start));
+    let mut out = src.to_string();
+    for (s, text) in edits {
+        out.replace_range(s.start as usize..s.end as usize, text);
+    }
+    out
+}
+
+fn parse_unchecked(src: &str) -> SyntaxFile {
     let lexed = lex(src);
     let items = split_items(&lexed.tokens);
     let tokens = lexed.lossless(src);
