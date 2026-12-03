@@ -33,11 +33,11 @@ fn open(s: &mut Server, text: &str) {
     assert!(s.handle(&msg(&m)).is_empty());
 }
 
-fn change(s: &mut Server, version: i32, range: &str, text: &str) {
+fn change(s: &mut Server, version: i32, range: &str, text: &str) -> Vec<Value> {
     let m = format!(
         r#"{{"jsonrpc":"2.0","method":"textDocument/didChange","params":{{"textDocument":{{"uri":"untitled:a","version":{version}}},"contentChanges":[{{"range":{range},"text":"{text}"}}]}}}}"#
     );
-    s.handle(&msg(&m));
+    s.handle(&msg(&m))
 }
 
 fn published(out: &[Value]) -> Vec<&Value> {
@@ -235,8 +235,8 @@ fn an_edit_before_the_run_starts_makes_it_content_modified() {
     let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}"#;
     assert!(s.handle(&msg(m)).is_empty());
     let range = r#"{"start":{"line":0,"character":6},"end":{"line":0,"character":7}}"#;
-    change(&mut s, 2, range, "2");
-    let out = drain(&mut s);
+    let mut out = change(&mut s, 2, range, "2");
+    out.extend(drain(&mut s));
     let reply = out
         .iter()
         .find(|m| m.at(&["id"]).as_i64() == Some(9))
@@ -286,7 +286,7 @@ fn next_names_the_document_version_the_next_tick_works_on() {
     s.tick();
     let work = super::Work {
         method: "textDocument/publishDiagnostics",
-        uri: "untitled:a",
+        uri: "untitled:a".into(),
         version: 1,
         id: None,
     };
@@ -399,8 +399,8 @@ fn an_edit_before_a_queued_request_is_answered_makes_it_content_modified() {
     let m = r#"{"jsonrpc":"2.0","id":9,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:a"},"range":{"start":{"line":1,"character":0},"end":{"line":1,"character":99}},"context":{"diagnostics":[]}}}"#;
     assert!(s.handle(&msg(m)).is_empty());
     let start = r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#;
-    change(&mut s, 2, start, "\\n\\n");
-    let out = drain(&mut s);
+    let mut out = change(&mut s, 2, start, "\\n\\n");
+    out.extend(drain(&mut s));
     let reply = out
         .iter()
         .find(|m| m.at(&["id"]).as_i64() == Some(9))
@@ -768,4 +768,179 @@ fn an_edit_drops_queued_semantic_tokens() {
     let later = drain(&mut s);
     assert!(later.iter().all(|m| m.at(&["id"]).as_i64() != Some(7)));
     assert!(later.iter().any(|m| m.at(&["id"]).as_i64() == Some(8)));
+}
+
+fn request(id: i64, method: &str, rest: &str) -> Value {
+    msg(&format!(
+        r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{"textDocument":{{"uri":"untitled:a"}}{rest}}}}}"#
+    ))
+}
+
+fn hover_at(id: i64, line: u32, character: u32) -> Value {
+    let at = format!(r#","position":{{"line":{line},"character":{character}}}"#);
+    request(id, "textDocument/hover", &at)
+}
+
+fn reply_to(out: &[Value], id: i64) -> Vec<&Value> {
+    (out.iter())
+        .filter(|m| m.at(&["id"]).as_i64() == Some(id))
+        .collect()
+}
+
+const TOP: &str = r#"{"start":{"line":0,"character":0},"end":{"line":0,"character":0}}"#;
+
+/// An edit takes every queued answer about the whole old text: each is answered
+/// `ContentModified` as the edit comes, and nothing else after.
+#[test]
+fn an_edit_supersedes_every_queued_whole_text_request() {
+    let mut s = started();
+    open(&mut s, "fn f(k: Int) -> Int:\n    k\nprint(f(1))\n");
+    drain(&mut s);
+    let range = r#","range":{"start":{"line":0,"character":0},"end":{"line":0,"character":9}},"context":{"diagnostics":[]}"#;
+    let asks = [
+        request(
+            1,
+            "textDocument/formatting",
+            r#","options":{"tabSize":4,"insertSpaces":true}"#,
+        ),
+        request(2, "textDocument/codeAction", range),
+        request(
+            3,
+            "textDocument/rename",
+            r#","position":{"line":1,"character":4},"newName":"n""#,
+        ),
+        request(4, "textDocument/semanticTokens/full", ""),
+    ];
+    for ask in &asks {
+        assert!(s.handle(ask).is_empty());
+    }
+    let out = change(&mut s, 2, TOP, "\\n");
+    for id in 1..=4 {
+        let got = reply_to(&out, id);
+        assert_eq!(got.len(), 1, "{id}: {out:?}");
+        assert_eq!(got[0].at(&["error", "code"]).as_i64(), Some(-32801));
+    }
+    let later = drain(&mut s);
+    assert!(
+        (1..=4).all(|id| reply_to(&later, id).is_empty()),
+        "{later:?}"
+    );
+}
+
+/// A position request queued before an edit answers at its revision: its positions were read
+/// against the text before the edit, and so is its answer.
+#[test]
+fn a_hover_queued_before_an_edit_answers_at_its_revision() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    assert!(s.handle(&hover_at(8, 1, 6)).is_empty());
+    assert!(change(&mut s, 2, TOP, "\\n\\n").is_empty());
+    let out = drain(&mut s);
+    let got = reply_to(&out, 8);
+    assert_eq!(got.len(), 1, "{out:?}");
+    assert_eq!(
+        got[0].at(&["result", "range", "start", "line"]).as_i64(),
+        Some(1)
+    );
+}
+
+/// Edits queued around a request each make their own revision, so the request's answer reads
+/// the text it was asked on, not the later one.
+#[test]
+fn a_request_between_two_queued_edits_reads_the_text_between_them() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    assert!(change(&mut s, 2, TOP, "\\n").is_empty());
+    assert!(s.handle(&hover_at(5, 2, 6)).is_empty());
+    assert!(change(&mut s, 3, TOP, "\\n").is_empty());
+    let out = drain(&mut s);
+    let got = reply_to(&out, 5);
+    assert_eq!(
+        got[0].at(&["result", "range", "start", "line"]).as_i64(),
+        Some(2),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn cancel_request_drops_a_queued_request_with_request_cancelled() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    assert!(s.handle(&hover_at(6, 1, 6)).is_empty());
+    assert!(s.handle(&hover_at(7, 1, 6)).is_empty());
+    let cancel = msg(r#"{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":6}}"#);
+    let out = s.handle(&cancel);
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].at(&["id"]).as_i64(), Some(6));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32800));
+    let later = drain(&mut s);
+    assert!(reply_to(&later, 6).is_empty());
+    assert_eq!(reply_to(&later, 7).len(), 1);
+    assert!(
+        s.handle(&cancel).is_empty(),
+        "an answered request is not cancelled twice"
+    );
+}
+
+/// A task an edit supersedes, taken before the edit and run after it applied, is cancelled at
+/// the database and answers `ContentModified`.
+#[test]
+fn a_running_superseded_task_answers_content_modified() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    assert!(s
+        .handle(&request(4, "textDocument/semanticTokens/full", ""))
+        .is_empty());
+    let super::Step::Task(tokens) = s.step() else {
+        panic!("the tokens are next");
+    };
+    assert!(change(&mut s, 2, TOP, "\\n").is_empty());
+    assert!(
+        matches!(s.step(), super::Step::Applied),
+        "tokens do not hold an edit back"
+    );
+    let out = s.finish(tokens.run(&cpl_api::Cancel::default()));
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32801));
+}
+
+/// A position task holds back the edit after it until it finishes, and then answers.
+#[test]
+fn a_running_hover_holds_back_the_next_edit_and_answers() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    assert!(s.handle(&hover_at(3, 1, 6)).is_empty());
+    let super::Step::Task(hover) = s.step() else {
+        panic!("the hover is next");
+    };
+    assert!(change(&mut s, 2, TOP, "\\n").is_empty());
+    assert!(matches!(s.step(), super::Step::Wait));
+    let out = s.finish(hover.run(&cpl_api::Cancel::default()));
+    assert!(out[0].get("result").is_some(), "{out:?}");
+    assert!(matches!(s.step(), super::Step::Applied));
+}
+
+/// Diagnostics computed for a version an edit replaced are never published.
+#[test]
+fn diagnostics_finishing_after_an_edit_are_not_published() {
+    let mut s = started();
+    open(&mut s, "print(x)\n");
+    assert!(matches!(s.step(), super::Step::Applied));
+    let super::Step::Task(diagnose) = s.step() else {
+        panic!("the diagnostics are next");
+    };
+    let r = r#"{"start":{"line":0,"character":6},"end":{"line":0,"character":7}}"#;
+    assert!(change(&mut s, 2, r, "1").is_empty());
+    assert!(s
+        .finish(diagnose.run(&cpl_api::Cancel::default()))
+        .is_empty());
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p.len(), 1, "{out:?}");
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(2));
 }

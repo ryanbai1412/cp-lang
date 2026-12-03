@@ -33,12 +33,11 @@ pub(crate) fn build(
     }))
 }
 
-/// A `cpl/run` taken off the queue (`Server::take_run`): built on the server's thread, run on
-/// any, so a host can run it beside the server and cancel it (cli.md 10.3).
-pub struct Running {
+/// A `cpl/run` taken off the queue (`Server::step`): built on the server's thread, run on any,
+/// so a host can run it beside the server and cancel it (cli.md 10.3).
+pub(crate) struct Running {
     id: Value,
     uri: String,
-    version: i32,
     work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
 }
 
@@ -46,34 +45,13 @@ impl Running {
     pub(crate) fn new(
         id: Value,
         uri: String,
-        version: i32,
         work: Result<(ProgramApi, RunInput, Doc, Encoding), Value>,
     ) -> Running {
-        Running {
-            id,
-            uri,
-            version,
-            work,
-        }
-    }
-
-    /// The request the run answers.
-    pub fn id(&self) -> &Value {
-        &self.id
-    }
-
-    /// The document the run is of.
-    pub fn uri(&self) -> &str {
-        &self.uri
-    }
-
-    /// The document version the run is of.
-    pub fn version(&self) -> i32 {
-        self.version
+        Running { id, uri, work }
     }
 
     /// Runs the program, stopping at the next slice once `cancel` trips, and returns the reply.
-    pub fn run(self, cancel: &Cancel) -> Value {
+    pub(crate) fn run(self, cancel: &Cancel) -> Value {
         match self.work {
             Err(reply) => reply,
             Ok((program, input, doc, enc)) => {

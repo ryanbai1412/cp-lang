@@ -6,11 +6,13 @@ pub mod messages;
 mod publish;
 mod run;
 mod structure;
-pub use run::Running;
+mod task;
+pub use task::{Done, Step, Task};
 
-use cpl_api::{Cancel, Cancelled, Change, FileId, Workspace};
+use cpl_api::{Cancel, Cancelled, Change, FileId, RunInput, Workspace};
 use cpl_json::{obj, Value};
 use doc::{Doc, Encoding};
+use run::Running;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 /// LSP error codes the server replies with.
@@ -19,42 +21,75 @@ const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
+const REQUEST_CANCELLED: i64 = -32800;
 const CONTENT_MODIFIED: i64 = -32801;
 const REQUEST_FAILED: i64 = -32803;
-/// What a request answers when a newer revision cancelled the work on it.
+/// What a request answers when a newer edit took its worth away.
 const STALE: (i64, &str) = (CONTENT_MODIFIED, "a newer edit cancelled this request");
 
-/// Deferred work, run in queue order by `tick` (lsp.md 5).
+/// Deferred work, taken in queue order by `step` (lsp.md 5).
 enum Job {
-    /// Hands every document change since the last `Apply` to the workspace as one revision.
-    Apply,
+    /// Hands the workspace the document changes made since the job before it, as one revision.
+    Apply(Vec<Change>),
     /// Publishes one open document's diagnostics at the revision the last `Apply` made.
     Diagnose(String),
-    /// Answers request `id` from the syntax of a document at the revision before it, if the
-    /// document is still at `version`, the one the request's positions were read against.
+    /// Answers request `id` on `doc` as it was when the request came, the text its positions
+    /// were read against: the revision of the last `Apply` before it in the queue.
     Answer {
         id: Value,
         uri: String,
-        version: i32,
+        doc: Doc,
         ask: structure::Ask,
     },
-    /// Answers request `id`'s `cpl/run` of a document at the version it was asked at.
+    /// Answers request `id`'s `cpl/run` of `doc` as it was when the request came.
     Run {
         id: Value,
         uri: String,
-        version: i32,
-        input: cpl_api::RunInput,
+        doc: Doc,
+        input: RunInput,
     },
 }
 
-/// A job's method and the document version it is for (`Server::next`).
-#[derive(Debug, PartialEq)]
-pub struct Work<'a> {
+impl Job {
+    /// Whether an edit takes the job's worth away (lsp.md 5): its answer is about the whole
+    /// document as it was, diagnostics, semantic tokens, edits to apply, or a program to run,
+    /// so a queued one goes when an edit comes, its request answered `ContentModified`. The
+    /// rest answer at their revision, which the client maps through its own edits.
+    fn superseded_by_edit(&self) -> bool {
+        match self {
+            Job::Apply(_) => false,
+            Job::Diagnose(_) | Job::Run { .. } => true,
+            Job::Answer { ask, .. } => ask.superseded_by_edit(),
+        }
+    }
+
+    fn id(&self) -> Option<&Value> {
+        match self {
+            Job::Apply(_) | Job::Diagnose(_) => None,
+            Job::Answer { id, .. } | Job::Run { id, .. } => Some(id),
+        }
+    }
+}
+
+/// A job's method and the document version it is for (`Server::next`, `Task::work`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Work {
     pub method: &'static str,
-    pub uri: &'a str,
+    pub uri: String,
     pub version: i32,
     /// The request the work answers, which a panic must still answer.
-    pub id: Option<&'a Value>,
+    pub id: Option<Value>,
+}
+
+/// A task taken and not yet finished.
+struct Taken {
+    /// Whether an edit applied while it runs makes its answer `ContentModified`.
+    superseded_by_edit: bool,
+    /// Whether it reads the database, so an `Apply` it does not yield to waits for it.
+    holds_apply: bool,
+    /// `Server::edits` when it was taken.
+    edits: u64,
+    work: Option<Work>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -72,9 +107,11 @@ pub struct Server {
     /// Whether the client takes versioned `documentChanges` in a workspace edit.
     versioned: bool,
     state: State,
-    /// Documents whose text changed, and files closed, since the last `Apply`.
-    changed: BTreeSet<String>,
-    closed: Vec<FileId>,
+    /// How many edits have come, so a task finishing after one knows.
+    edits: u64,
+    /// The tasks taken and not yet finished, by key.
+    taken: BTreeMap<u64, Taken>,
+    next_key: u64,
     /// The last diagnostics published per URI, so an unchanged list is not sent again.
     published: BTreeMap<String, Value>,
     /// The document versions the compiler panicked on, whose jobs are answered without it
@@ -105,8 +142,9 @@ impl Server {
             enc: Encoding::Utf16,
             versioned: false,
             state: State::Fresh,
-            changed: BTreeSet::new(),
-            closed: Vec::new(),
+            edits: 0,
+            taken: BTreeMap::new(),
+            next_key: 0,
             published: BTreeMap::new(),
             skipped: BTreeSet::new(),
             std_root: None,
@@ -150,13 +188,13 @@ impl Server {
             (State::Running, "initialize") => Err((INVALID_REQUEST, "initialized already")),
             (State::Running, "cpl/run") => {
                 let uri = params.at(&["textDocument", "uri"]).as_str();
-                match uri.and_then(|u| self.docs.get(u).map(|d| (u, d.version))) {
-                    Some((uri, version)) => {
-                        let (uri, input) = (uri.to_string(), run::input(params));
+                match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
+                    Some((uri, doc)) => {
+                        let (uri, doc, input) = (uri.to_string(), doc.clone(), run::input(params));
                         let job = Job::Run {
                             id,
                             uri,
-                            version,
+                            doc,
                             input,
                         };
                         self.queue.push_back(job);
@@ -170,13 +208,8 @@ impl Server {
                 match uri.and_then(|u| self.docs.get(u).map(|d| (u, d))) {
                     Some((uri, d)) => match structure::Ask::of(m, params, d, self.enc) {
                         Some(ask) => {
-                            let (uri, version) = (uri.to_string(), d.version);
-                            let job = Job::Answer {
-                                id,
-                                uri,
-                                version,
-                                ask,
-                            };
+                            let (uri, doc) = (uri.to_string(), d.clone());
+                            let job = Job::Answer { id, uri, doc, ask };
                             self.queue.push_back(job);
                             return None;
                         }
@@ -276,6 +309,9 @@ impl Server {
         if self.state != State::Running {
             return Vec::new();
         }
+        if method == "$/cancelRequest" {
+            return params.get("id").map_or_else(Vec::new, |id| self.cancel(id));
+        }
         let doc = params.get("textDocument");
         let uri = doc.and_then(|d| d.get("uri")).and_then(Value::as_str);
         let Some(uri) = uri.map(str::to_string) else {
@@ -324,12 +360,27 @@ impl Server {
         }
     }
 
-    /// Queues an `Apply` for `uri`'s new text.
+    /// A `$/cancelRequest` (lsp.md 5): a queued request goes, answered `RequestCancelled`; one
+    /// already running, or answered, is answered as it would have been.
+    fn cancel(&mut self, id: &Value) -> Vec<Value> {
+        let at = self.queue.iter().position(|j| j.id() == Some(id));
+        match at.and_then(|at| self.queue.remove(at)) {
+            Some(_) => vec![reply(
+                id.clone(),
+                Err((REQUEST_CANCELLED, "the request was cancelled")),
+            )],
+            None => Vec::new(),
+        }
+    }
+
+    /// Queues an `Apply` of `uri`'s new text.
     fn changed(&mut self, uri: String) -> Vec<Value> {
-        let version = self.docs.get(&uri).map(|d| d.version);
-        (self.skipped).retain(|(u, v)| *u != uri || Some(*v) == version);
-        self.changed.insert(uri);
-        self.queue_apply()
+        let Some(d) = self.docs.get(&uri) else {
+            return Vec::new();
+        };
+        let (file, text, version) = (d.file.clone(), d.text.clone(), d.version);
+        (self.skipped).retain(|(u, v)| *u != uri || *v == version);
+        self.queue_apply(Change::SetText { file, text })
     }
 
     fn close(&mut self, uri: &str) -> Vec<Value> {
@@ -337,30 +388,26 @@ impl Server {
         let Some(d) = self.docs.remove(uri) else {
             return Vec::new();
         };
-        self.closed.push(d.file);
         self.published.remove(uri);
-        self.changed.remove(uri);
-        self.queue_apply()
+        self.queue_apply(Change::Remove { file: d.file })
     }
 
-    /// Queues an `Apply` (lsp.md 5): queued diagnostics and semantic-token jobs of the old
-    /// revision go, each token request answered `ContentModified`; consecutive applies merge.
-    fn queue_apply(&mut self) -> Vec<Value> {
+    /// Queues `change` (lsp.md 5), joining an `Apply` at the back of the queue. The queued jobs
+    /// an edit supersedes go, a request among them answered `ContentModified`; a running one
+    /// is cancelled when the edit applies, or answers so when it finishes (`finish`).
+    fn queue_apply(&mut self, change: Change) -> Vec<Value> {
+        self.edits += 1;
         let mut stale = Vec::new();
-        self.queue.retain(|j| match j {
-            Job::Diagnose(_) => false,
-            Job::Answer {
-                id,
-                ask: structure::Ask::Tokens,
-                ..
-            } => {
-                stale.push(reply(id.clone(), Err(STALE)));
-                false
+        self.queue.retain(|j| {
+            if !j.superseded_by_edit() {
+                return true;
             }
-            Job::Apply | Job::Answer { .. } | Job::Run { .. } => true,
+            stale.extend(j.id().map(|id| reply(id.clone(), Err(STALE))));
+            false
         });
-        if !matches!(self.queue.back(), Some(Job::Apply)) {
-            self.queue.push_back(Job::Apply);
+        match self.queue.back_mut() {
+            Some(Job::Apply(changes)) => changes.push(change),
+            _ => self.queue.push_back(Job::Apply(vec![change])),
         }
         stale
     }
@@ -383,152 +430,157 @@ impl Server {
         out
     }
 
-    /// Runs one queued job.
+    /// Runs one queued job on this thread: `step`, then the task it takes, then `finish`.
     pub fn tick(&mut self) -> Vec<Value> {
-        match self.queue.pop_front() {
-            None => Vec::new(),
-            Some(Job::Apply) => {
-                let mut changes: Vec<Change> = std::mem::take(&mut self.closed)
-                    .into_iter()
-                    .map(|file| Change::Remove { file })
-                    .collect();
-                for uri in std::mem::take(&mut self.changed) {
-                    if let Some(d) = self.docs.get(&uri) {
-                        let (file, text) = (d.file.clone(), d.text.clone());
-                        changes.push(Change::SetText { file, text });
-                    }
-                }
+        match self.step() {
+            Step::Task(task) => self.finish(task.run(&Cancel::default())),
+            Step::Idle | Step::Wait | Step::Applied => Vec::new(),
+        }
+    }
+
+    /// Takes the next job: applies an edit here, once no task it must wait for runs, or hands
+    /// out the task for any other, for a host to run on any thread and give to `finish`.
+    pub fn step(&mut self) -> Step {
+        let Some(job) = self.queue.front() else {
+            return Step::Idle;
+        };
+        if matches!(job, Job::Apply(_)) && self.taken.values().any(|t| t.holds_apply) {
+            return Step::Wait;
+        }
+        let work = self.next();
+        let superseded_by_edit = job.superseded_by_edit();
+        let kind = match self.queue.pop_front() {
+            None => return Step::Idle,
+            Some(Job::Apply(changes)) => {
+                // Waits for the tasks an edit supersedes to unwind (`Db::write`).
                 self.ws.apply(changes);
                 let open = self.docs.keys().cloned().map(Job::Diagnose);
                 self.queue.extend(open);
-                Vec::new()
+                return Step::Applied;
             }
-            Some(Job::Answer {
+            Some(Job::Answer { id, uri, doc, ask }) => task::Kind::Answer {
                 id,
-                uri,
-                version,
                 ask,
-            }) => {
-                let snapshot = self.ws.snapshot();
-                let answer = match self.docs.get(&uri) {
-                    None => Err((INVALID_PARAMS, "the document is not open")),
-                    Some(d) if d.version != version => {
-                        Err((CONTENT_MODIFIED, "the document changed since the request"))
-                    }
-                    Some(d) => match snapshot.file(&d.file) {
-                        Some(file) => {
-                            let at = structure::At {
-                                uri: &uri,
-                                doc: d,
-                                enc: self.enc,
-                                versioned: self.versioned,
-                                docs: &self.docs,
-                                std_root: self.std_root.as_deref(),
-                            };
-                            ask.answer(&file, &at).unwrap_or(Err(STALE))
-                        }
-                        None => Ok(Value::Null),
-                    },
-                };
-                vec![reply(id, answer)]
-            }
+                snapshot: self.ws.snapshot(),
+                at: task::Owned {
+                    uri,
+                    doc,
+                    enc: self.enc,
+                    versioned: self.versioned,
+                    docs: self.docs.clone(),
+                    std_root: self.std_root.clone(),
+                },
+            },
             Some(Job::Run {
                 id,
                 uri,
-                version,
+                doc,
                 input,
-            }) => vec![self.start(id, uri, version, input).run(&Cancel::default())],
-            Some(Job::Diagnose(uri)) => {
-                let Some(d) = self.docs.get(&uri) else {
-                    return Vec::new();
-                };
-                let list = if self.skipped.contains(&(uri.clone(), d.version)) {
-                    publish::stopped(d, self.enc)
-                } else {
-                    let snapshot = self.ws.snapshot();
-                    let Some(file) = snapshot.file(&d.file) else {
-                        return Vec::new();
-                    };
-                    // A newer revision cancels it; the `Diagnose` after that revision publishes.
-                    let Ok(diags) = file.diagnostics(cpl_api::Depth::Full) else {
-                        return Vec::new();
-                    };
-                    publish::diagnostics(&diags, d, self.enc)
-                };
-                if self.published.get(&uri) == Some(&list) {
+            }) => task::Kind::Run(self.start(id, uri, doc, input)),
+            Some(Job::Diagnose(uri)) => match self.docs.get(&uri) {
+                None => task::Kind::Ready(task::Outcome::Cancelled(None)),
+                Some(d) if self.skipped.contains(&(uri.clone(), d.version)) => {
+                    task::Kind::Ready(task::Outcome::Publish {
+                        list: publish::stopped(d, self.enc),
+                        version: d.version,
+                        uri,
+                    })
+                }
+                Some(d) => task::Kind::Diagnose {
+                    doc: d.clone(),
+                    uri,
+                    enc: self.enc,
+                    snapshot: self.ws.snapshot(),
+                },
+            },
+        };
+        let holds_apply = !superseded_by_edit && matches!(kind, task::Kind::Answer { .. });
+        // A started run is the program as it was asked for; an edit leaves it running.
+        let superseded_by_edit = superseded_by_edit && !matches!(kind, task::Kind::Run(_));
+        let key = self.next_key;
+        self.next_key += 1;
+        let taken = Taken {
+            superseded_by_edit,
+            holds_apply,
+            edits: self.edits,
+            work: work.clone(),
+        };
+        self.taken.insert(key, taken);
+        Step::Task(Box::new(Task { key, work, kind }))
+    }
+
+    /// The messages a finished task sends: none for a task an edit superseded, or a request's
+    /// `ContentModified`; a document's diagnostics only if it is still at that version and they
+    /// changed since the last published.
+    pub fn finish(&mut self, done: Done) -> Vec<Value> {
+        let Some(taken) = self.taken.remove(&done.key) else {
+            return Vec::new();
+        };
+        let stale = taken.superseded_by_edit && taken.edits != self.edits;
+        match done.outcome {
+            task::Outcome::Publish { uri, version, list } => {
+                let current = self.docs.get(&uri).map(|d| d.version);
+                if stale || current != Some(version) || self.published.get(&uri) == Some(&list) {
                     return Vec::new();
                 }
                 self.published.insert(uri.clone(), list.clone());
-                vec![publish::message(&uri, Some(d.version), list)]
+                vec![publish::message(&uri, Some(version), list)]
             }
+            outcome => outcome.reply(stale).into_iter().collect(),
         }
     }
 
-    /// Runs `uri` if it is still at `version`; an edit since makes the reply `ContentModified`.
-    /// Builds a `cpl/run` against the document as it is now, ready to run anywhere.
-    fn start(&self, id: Value, uri: String, version: i32, input: cpl_api::RunInput) -> Running {
-        let stop = |e: (i64, &str)| Err(reply(id.clone(), Err(e)));
-        let work = match self.docs.get(&uri) {
-            None => stop((INVALID_PARAMS, "the document is not open")),
-            Some(d) if d.version != version => {
-                stop((CONTENT_MODIFIED, "the document changed before it ran"))
-            }
-            Some(_) if self.skipped.contains(&(uri.clone(), version)) => stop((
+    /// Forgets task `key`, which panicked, and says what it was working on.
+    pub fn abandon(&mut self, key: u64) -> Option<Work> {
+        self.taken.remove(&key).and_then(|t| t.work)
+    }
+
+    /// Builds a `cpl/run` of `doc` at the revision it was asked at, ready to run anywhere.
+    fn start(&self, id: Value, uri: String, doc: Doc, input: RunInput) -> Running {
+        let stop = |e: (i64, &'static str)| Err(reply(id.clone(), Err(e)));
+        let work = if self.skipped.contains(&(uri.clone(), doc.version)) {
+            stop((
                 INTERNAL_ERROR,
                 "the compiler stopped on this version of the document",
-            )),
-            Some(d) => match run::build(&self.ws.snapshot(), d, self.enc) {
-                Ok(Ok(program)) => Ok((program, input, d.clone(), self.enc)),
+            ))
+        } else {
+            match run::build(&self.ws.snapshot(), &doc, self.enc) {
+                Ok(Ok(program)) => Ok((program, input, doc, self.enc)),
                 Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
                 Err(Cancelled) => stop(STALE),
-            },
+            }
         };
-        Running::new(id, uri, version, work)
+        Running::new(id, uri, work)
     }
 
-    /// The `cpl/run` at the front of the queue, taken off it for a host that runs programs on
-    /// their own thread (`cpl lsp`, cli.md 10.3); a host that doesn't lets `tick` run it.
-    pub fn take_run(&mut self) -> Option<Running> {
-        if !matches!(self.queue.front(), Some(Job::Run { .. })) {
-            return None;
-        }
-        let Some(Job::Run {
-            id,
-            uri,
-            version,
-            input,
-        }) = self.queue.pop_front()
-        else {
-            return None;
+    /// What the next job works on, for a host that must name it if the compiler panics
+    /// (`cpl/skip`, web.md 4); none for work on no one document.
+    pub fn next(&self) -> Option<Work> {
+        let (method, uri, id, version) = match self.queue.front()? {
+            Job::Apply(_) => return None,
+            Job::Diagnose(uri) => {
+                let version = self.docs.get(uri)?.version;
+                ("textDocument/publishDiagnostics", uri, None, version)
+            }
+            Job::Run { uri, id, doc, .. } => ("cpl/run", uri, Some(id), doc.version),
+            Job::Answer { uri, ask, id, doc } => (ask.method(), uri, Some(id), doc.version),
         };
-        Some(self.start(id, uri, version, input))
-    }
-
-    /// The document version the next `tick` works on, for a host that must name it if the
-    /// compiler panics (`cpl/skip`, web.md 4); none for work on no one document.
-    pub fn next(&self) -> Option<Work<'_>> {
-        let (method, uri, id) = match self.queue.front()? {
-            Job::Apply => return None,
-            Job::Diagnose(uri) => ("textDocument/publishDiagnostics", uri, None),
-            Job::Run { uri, id, .. } => ("cpl/run", uri, Some(id)),
-            Job::Answer { uri, ask, id, .. } => (ask.method(), uri, Some(id)),
-        };
-        let version = self.docs.get(uri)?.version;
         Some(Work {
             method,
-            uri,
+            uri: uri.clone(),
             version,
-            id,
+            id: id.cloned(),
         })
     }
 
+    /// Whether nothing is queued; tasks taken may still be running.
     pub fn idle(&self) -> bool {
         self.queue.is_empty()
     }
 }
 
 /// A request's reply: its result, or an error with an LSP code.
-fn reply(id: Value, answer: Result<Value, (i64, &str)>) -> Value {
+pub(crate) fn reply(id: Value, answer: Result<Value, (i64, &str)>) -> Value {
     match answer {
         Ok(result) => obj([("jsonrpc", "2.0".into()), ("id", id), ("result", result)]),
         Err((code, message)) => obj([

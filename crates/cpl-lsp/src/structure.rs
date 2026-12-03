@@ -163,6 +163,23 @@ impl Ask {
         })
     }
 
+    /// Whether an edit takes this answer's worth away (`Job::superseded_by_edit`): edits to
+    /// apply to the text it was asked on, or tokens for the whole of it.
+    pub(crate) fn superseded_by_edit(&self) -> bool {
+        match self {
+            Ask::Format | Ask::Actions { .. } | Ask::Rename { .. } | Ask::Tokens => true,
+            Ask::Symbols
+            | Ask::Folds
+            | Ask::Definition { .. }
+            | Ask::Hover { .. }
+            | Ask::References { .. }
+            | Ask::Highlights { .. }
+            | Ask::Complete { .. }
+            | Ask::Signature { .. }
+            | Ask::PrepareRename { .. } => false,
+        }
+    }
+
     pub(crate) fn method(&self) -> &'static str {
         match self {
             Ask::Symbols => METHODS[0],

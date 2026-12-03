@@ -174,3 +174,108 @@ fn lsp_memory_stays_bounded_across_closed_documents() {
         "{early} kB after 10 programs, {late} kB after 70"
     );
 }
+
+/// Many requests around edits, run on the server's threads: each gets exactly one reply, those
+/// an edit superseded `ContentModified`, the cancelled one `RequestCancelled`.
+#[test]
+fn lsp_answers_every_request_once_across_edits() {
+    let mut child = Command::new(CPL)
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let uri = "file:///t/a.cp";
+    let doc = format!(r#""textDocument":{{"uri":"{uri}"}}"#);
+    let mut msgs = vec![
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#
+            .to_string(),
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#.to_string(),
+        format!(
+            r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"cpl","version":1,"text":"let a = 1\nprint(a)\n"}}}}}}"#
+        ),
+    ];
+    let ids = 10..40;
+    for id in ids.clone() {
+        let method = match id % 3 {
+            0 => "textDocument/semanticTokens/full",
+            1 => "textDocument/documentSymbol",
+            _ => "textDocument/hover",
+        };
+        msgs.push(format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{{doc},"position":{{"line":1,"character":6}}}}}}"#
+        ));
+        if id % 5 == 0 {
+            let version = id;
+            msgs.push(format!(
+                r#"{{"jsonrpc":"2.0","method":"textDocument/didChange","params":{{"textDocument":{{"uri":"{uri}","version":{version}}},"contentChanges":[{{"range":{{"start":{{"line":0,"character":0}},"end":{{"line":0,"character":0}}}},"text":"\n"}}]}}}}"#
+            ));
+        }
+    }
+    msgs.push(r#"{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":39}}"#.into());
+    let mut stdin = child.stdin.take().unwrap();
+    for m in &msgs {
+        stdin.write_all(frame(m).as_bytes()).unwrap();
+    }
+    stdin.flush().unwrap();
+    let mut stdout = std::io::BufReader::new(child.stdout.take().unwrap());
+    let mut replies: std::collections::BTreeMap<i64, Vec<String>> = Default::default();
+    while ids.clone().any(|id| !replies.contains_key(&id)) {
+        let body = read_frame(&mut stdout);
+        let id = body.split(r#""id":"#).nth(1).and_then(|r| {
+            let digits: String = r.chars().take_while(char::is_ascii_digit).collect();
+            digits.parse::<i64>().ok()
+        });
+        if let Some(id) = id {
+            replies.entry(id).or_default().push(body);
+        }
+    }
+    for m in [
+        r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#,
+        r#"{"jsonrpc":"2.0","method":"exit"}"#,
+    ] {
+        stdin.write_all(frame(m).as_bytes()).unwrap();
+    }
+    drop(stdin);
+    let mut rest = String::new();
+    stdout.read_to_string(&mut rest).unwrap();
+    assert_eq!(child.wait().unwrap().code(), Some(0), "{rest}");
+    for body in rest
+        .split("Content-Length")
+        .filter(|b| b.contains(r#""id":"#))
+    {
+        assert!(
+            body.contains(r#""id":2,"#),
+            "no second reply to a request: {body}"
+        );
+    }
+    let all: Vec<&String> = replies.values().flatten().collect();
+    assert!(ids.clone().all(|id| replies[&id].len() == 1), "{all:?}");
+    assert!(replies[&39][0].contains("-32800"), "{all:?}");
+    assert!(
+        all.iter().any(|b| b.contains("-32801")),
+        "an edit supersedes tokens: {all:?}"
+    );
+}
+
+/// One `Content-Length` frame's body.
+fn read_frame(input: &mut impl std::io::BufRead) -> String {
+    let mut length = 0;
+    loop {
+        let mut line = String::new();
+        assert!(
+            input.read_line(&mut line).unwrap() > 0,
+            "the server stopped early"
+        );
+        let line = line.trim_end();
+        if line.is_empty() {
+            break;
+        }
+        if let Some(n) = line.strip_prefix("Content-Length:") {
+            length = n.trim().parse().unwrap();
+        }
+    }
+    let mut body = vec![0; length];
+    input.read_exact(&mut body).unwrap();
+    String::from_utf8(body).unwrap()
+}

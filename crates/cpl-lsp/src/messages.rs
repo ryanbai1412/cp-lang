@@ -35,7 +35,7 @@ pub fn next(server: &Server) -> String {
             ("method", w.method.into()),
             ("uri", w.uri.into()),
             ("version", Value::Int(w.version.into())),
-            ("id", w.id.cloned().unwrap_or(Value::Null)),
+            ("id", w.id.unwrap_or(Value::Null)),
         ])
     });
     cpl_json::to_string(&work)

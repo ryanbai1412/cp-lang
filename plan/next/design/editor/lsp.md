@@ -68,17 +68,29 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 
 ## 5. Scheduling, versions, cancellation
 
-- Jobs run in queue order. `handle(didChange)` updates its `Doc` (text, version, `LineIndex`)
-  and queues an `Apply` job; it does not call `Workspace::apply` itself. Consecutive `Apply`
-  jobs merge. `handle` replies itself only to what needs no checked body (formatting is a
-  job; `initialize`, `shutdown`, unknown methods are not).
-- When an `Apply` is queued, queued diagnostics and semantic-token jobs of the old revision
-  are dropped; queued hover, completion and signature jobs stay ahead of it and answer at
-  their revision. Natively, before `Apply` waits for leases, it cancels a running diagnostics
-  or semantic-token job (those requests reply `ContentModified`, -32801). `$/cancelRequest`
-  drops or cancels its job and replies `RequestCancelled` (-32800).
-- A request carries no version; it answers at the revision current when it was queued, and
-  its positions use that revision's `LineIndex`.
+- Jobs are taken in queue order. `handle(didChange)` updates its `Doc` (text, version,
+  `LineIndex`) and queues an `Apply` of that text, captured then; it does not call
+  `Workspace::apply` itself. Consecutive `Apply` jobs merge, so queue order is revision order.
+  `handle` replies itself only to what needs no checked body (formatting is a job;
+  `initialize`, `shutdown`, unknown methods are not).
+- `Server::step` takes the next job: it applies an `Apply` itself, or hands out a `Task` (a
+  snapshot and the documents as asked, `Send`) that a host runs on any thread and gives back
+  to `Server::finish`; `tick` is `step`, run, `finish` on one thread (the browser, tests).
+  `cpl lsp` runs tasks on threads, up to one per core, and keeps reading messages.
+- One rule says which jobs an edit supersedes (`Job::superseded_by_edit`): those whose answer
+  is about the whole old text: diagnostics, semantic tokens, formatting, code actions, rename,
+  and a `cpl/run` not yet started. When an `Apply` is queued, the queued ones are dropped,
+  each request answered `ContentModified` (-32801) at once. A running one is cancelled when
+  the `Apply` takes its write (`Db::write` unwinds its lease) or, finishing after an edit
+  came, answers `ContentModified` and publishes nothing. Every other request stays ahead of
+  the `Apply` and answers at its revision; an `Apply` waits (`Step::Wait`) for those running.
+  A started run is the program as asked; edits do not stop it.
+- `$/cancelRequest` drops a queued job and replies `RequestCancelled` (-32800); a running
+  one answers as it would have (open: `cpl-db` cancels every lease at once, so stopping one
+  running query needs a per-lease cancel flag).
+- A request carries no version; it answers at the revision of the last `Apply` before it in
+  the queue, and its positions use that revision's `LineIndex` (`Task` checks the snapshot
+  holds the very text its `Doc` does).
 - Stale means a reply or `publishDiagnostics` whose version is below the client's version
   when it is sent; the server never sends one.
 

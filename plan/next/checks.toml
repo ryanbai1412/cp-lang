@@ -689,7 +689,9 @@ id = "test.cancel"
 step = "p2.4"
 tier = "blocking"
 oracle = "an old request returns cancelled before the new one starts under concurrent edits"
-built = false
+built = true
+run = "cargo xtask test --all"
+tests = "an_edit_supersedes_every_queued_whole_text_request, a_running_superseded_task_answers_content_modified, cancel_request_drops_a_queued_request_with_request_cancelled, diagnostics_finishing_after_an_edit_are_not_published, lsp_answers_every_request_once_across_edits"
 
 [[check]]
 id = "corpus.signature-help"

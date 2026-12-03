@@ -1,11 +1,12 @@
 //! `cpl lsp` (cli.md 10.3): the language server on stdio. A reader thread parses frames into a
-//! channel; the loop hands the server every waiting message, then one tick, and blocks only when
-//! the server is idle, as the browser worker does. A `cpl/run` runs on its own thread, so messages
-//! keep flowing while it runs and `cpl/cancelRun` or an edit can stop it.
+//! channel; the loop hands the server every waiting message, then takes its next step, and blocks
+//! only when the server has nothing it can start (lsp.md 5). Each task the server hands out runs
+//! on its own thread, up to one per core, so messages keep flowing while it runs: an edit cancels
+//! the work it supersedes, and `cpl/cancelRun` or an edit can stop a `cpl/run`.
 use crate::Exit;
 use cpl_api::{Cancel, Workspace};
 use cpl_json::{obj, Value};
-use cpl_lsp::Server;
+use cpl_lsp::{Done, Server, Step};
 use std::io::{BufRead, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Sender};
@@ -18,10 +19,18 @@ enum Event {
     Message(Value),
     /// A frame whose body is not JSON.
     Malformed(String),
-    /// Run `key` finished with this reply.
-    Ran(u64, Value),
+    /// A task finished.
+    Done(Done),
+    /// Task `key` panicked.
+    Panicked(u64),
     /// End of input, or a header that could not be read.
     End,
+}
+
+/// A task running on its own thread; a run's `uri` and `cancel` stop it.
+struct Busy {
+    key: u64,
+    run: Option<(String, Cancel)>,
 }
 
 /// Serves until `exit`: 0 after `shutdown`, else 1; input ending first finishes the work, then 1.
@@ -30,18 +39,23 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
     let frames = tx.clone();
     thread::spawn(move || read(input, frames));
     let mut server = Server::new(Workspace::disk());
-    let mut runs: Vec<(u64, String, Cancel)> = Vec::new();
-    let mut next_key = 0;
+    let workers = thread::available_parallelism().map_or(2, |n| n.get().max(2));
+    let mut busy: Vec<Busy> = Vec::new();
+    // Whether the server's last step could start nothing, so only an event can unblock it.
+    let mut stuck = false;
     let mut ended = false;
     loop {
-        let event = if server.idle() && !(ended && runs.is_empty()) {
+        let event = if (stuck || server.idle()) && !(ended && busy.is_empty()) {
             rx.recv().ok()
         } else {
             rx.try_recv().ok()
         };
+        if event.is_some() {
+            stuck = false;
+        }
         let replies = match event {
             Some(Event::Message(msg)) => {
-                stop_runs(&msg, &runs);
+                stop_runs(&msg, &busy);
                 let asked = msg.get("method").and(msg.get("id")).cloned();
                 let replies = guarded(&mut server, |s| s.handle(&msg), skip_for(&msg), asked);
                 if let Err(e) = write(out, &replies) {
@@ -53,37 +67,56 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
                 continue;
             }
             Some(Event::Malformed(why)) => vec![error(Value::Null, PARSE_ERROR, &why)],
-            Some(Event::Ran(key, reply)) => {
-                runs.retain(|(k, ..)| *k != key);
-                vec![reply]
+            Some(Event::Done(done)) => {
+                busy.retain(|b| b.key != done.key());
+                server.finish(done)
+            }
+            Some(Event::Panicked(key)) => {
+                busy.retain(|b| b.key != key);
+                let work = server.abandon(key);
+                let skip = work.as_ref().map(|w| skip(&w.uri, w.version));
+                let asked = work.and_then(|w| w.id);
+                recovered(&mut server, skip, asked)
             }
             Some(Event::End) => {
                 ended = true;
                 Vec::new()
             }
-            None if ended && server.idle() && runs.is_empty() => return Exit::Errors,
-            None => match server.take_run() {
-                Some(run) => {
-                    let (key, cancel, tx) = (next_key, Cancel::default(), tx.clone());
-                    next_key += 1;
-                    runs.push((key, run.uri().to_string(), cancel.clone()));
-                    thread::spawn(move || {
-                        let id = run.id().clone();
-                        let reply = catch_unwind(AssertUnwindSafe(|| run.run(&cancel)))
-                            .unwrap_or_else(|_| {
-                                error(id, INTERNAL_ERROR, "the run hit a compiler bug")
-                            });
-                        let _ = tx.send(Event::Ran(key, reply));
-                    });
-                    Vec::new()
+            None if ended && server.idle() && busy.is_empty() => return Exit::Errors,
+            None if busy.len() >= workers => {
+                stuck = true;
+                Vec::new()
+            }
+            None => {
+                let mut step = None;
+                let replies = guarded(
+                    &mut server,
+                    |s| {
+                        step = Some(s.step());
+                        Vec::new()
+                    },
+                    None,
+                    None,
+                );
+                match step {
+                    Some(Step::Task(task)) => {
+                        let (key, cancel, tx) = (task.key(), Cancel::default(), tx.clone());
+                        let uri = task.work().map(|w| w.uri.clone());
+                        let run = uri.filter(|_| task.runs()).map(|u| (u, cancel.clone()));
+                        busy.push(Busy { key, run });
+                        thread::spawn(move || {
+                            let event = match catch_unwind(AssertUnwindSafe(|| task.run(&cancel))) {
+                                Ok(done) => Event::Done(done),
+                                Err(_) => Event::Panicked(key),
+                            };
+                            let _ = tx.send(event);
+                        });
+                    }
+                    Some(Step::Applied) => {}
+                    Some(Step::Idle | Step::Wait) | None => stuck = true,
                 }
-                None => {
-                    let work = server.next();
-                    let skip = work.as_ref().map(|w| skip(w.uri, w.version));
-                    let asked = work.and_then(|w| w.id.cloned());
-                    guarded(&mut server, Server::tick, skip, asked)
-                }
-            },
+                replies
+            }
         };
         if let Err(e) = write(out, &replies) {
             return e;
@@ -100,9 +133,15 @@ pub(crate) fn guarded(
     skip: Option<Value>,
     asked: Option<Value>,
 ) -> Vec<Value> {
-    if let Ok(replies) = catch_unwind(AssertUnwindSafe(|| f(server))) {
-        return replies;
+    match catch_unwind(AssertUnwindSafe(|| f(server))) {
+        Ok(replies) => replies,
+        Err(_) => recovered(server, skip, asked),
     }
+}
+
+/// What the compiler panicking on a message or task sends: request `asked`'s internal error,
+/// and whatever skipping the document version (`skip`) publishes.
+fn recovered(server: &mut Server, skip: Option<Value>, asked: Option<Value>) -> Vec<Value> {
     let failed =
         asked.map(|id| error(id, INTERNAL_ERROR, "the compiler hit a bug on this request"));
     let skipped = skip.map(|skip| catch_unwind(AssertUnwindSafe(|| server.handle(&skip))));
@@ -131,7 +170,7 @@ fn skip_for(msg: &Value) -> Option<Value> {
 }
 
 /// `cpl/cancelRun`, and any change to a document, stop that document's runs.
-fn stop_runs(msg: &Value, runs: &[(u64, String, Cancel)]) {
+fn stop_runs(msg: &Value, busy: &[Busy]) {
     let method = msg.get("method").and_then(Value::as_str);
     if !matches!(
         method,
@@ -140,7 +179,7 @@ fn stop_runs(msg: &Value, runs: &[(u64, String, Cancel)]) {
         return;
     }
     let uri = msg.at(&["params", "textDocument", "uri"]).as_str();
-    for (_, of, cancel) in runs {
+    for (of, cancel) in busy.iter().filter_map(|b| b.run.as_ref()) {
         if uri == Some(of.as_str()) {
             cancel.cancel();
         }
