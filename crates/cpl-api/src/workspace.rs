@@ -3,7 +3,7 @@
 //! reader; a snapshot asks under a `Db::lease`, so no answer mixes two revisions, and a
 //! snapshot older than the last `apply` answers `Cancelled` instead of the newer inputs.
 use crate::{Answer, LineIndex, ProgramApi};
-use cpl_base::build::{Checks, Entry};
+use cpl_base::build::{Checks, Judge};
 use cpl_base::tool::{Fold, OutlineItem, World};
 use cpl_db::db::{Cancelled, Db, DbError};
 use cpl_diag::{Diagnostic, FileId, Span};
@@ -34,6 +34,41 @@ pub enum StdSource {
     Dir(PathBuf),
 }
 
+/// What every answer of a workspace is built for (core.md §3a).
+#[non_exhaustive]
+#[derive(Clone, Debug)]
+pub struct Config {
+    /// Where the libraries a file `use`s are found.
+    pub world: World,
+    pub checks: Checks,
+    /// The judge a program is built for; the tool resolves which (a flag, a project file).
+    pub judge: Option<Judge>,
+}
+
+impl Config {
+    /// Built for no judge, keeping every check, its libraries found in `world`.
+    pub fn new(world: World) -> Config {
+        Config {
+            world,
+            checks: Checks::CHECKED,
+            judge: None,
+        }
+    }
+
+    /// This config built for the judge `name`, whose memory limit is `memory_mb`.
+    pub fn with_judge(self, name: &str, memory_mb: u64) -> Config {
+        let judge = Some(Judge {
+            name: name.into(),
+            memory_mb,
+        });
+        Config { judge, ..self }
+    }
+
+    pub fn with_checks(self, checks: Checks) -> Config {
+        Config { checks, ..self }
+    }
+}
+
 /// How far `FileApi::diagnostics` checks (features/diagnostics.md 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Depth {
@@ -46,7 +81,7 @@ pub enum Depth {
 /// The files a tool edits and the compiler's answers on them, kept warm across edits.
 pub struct Workspace {
     db: Arc<Db>,
-    world: World,
+    config: Config,
     files: BTreeMap<FileId, Arc<str>>,
     /// The library files read from disk for the files' `use`s, read again on each `apply`.
     read: Vec<FileId>,
@@ -58,17 +93,22 @@ pub struct Workspace {
 }
 
 impl Workspace {
-    /// No files; libraries are found in `world`, std comes from `std`.
-    pub fn new(world: World, std: StdSource) -> Workspace {
+    /// No files; every answer is built for `config`, std comes from `std`.
+    pub fn new(config: Config, std: StdSource) -> Workspace {
+        Workspace::on(host::db(), config, std)
+    }
+
+    /// [`Workspace::new`] on the database `db`.
+    pub(crate) fn on(db: Db, config: Config, std: StdSource) -> Workspace {
         let texts = host::std_texts(match &std {
             StdSource::Embedded => None,
             StdSource::Dir(dir) => Some(dir),
         });
-        let db = Arc::new(host::db());
+        let db = Arc::new(db);
         let fault = db.write(|db| host::set_std(db, &texts)).err();
         Workspace {
             db,
-            world,
+            config,
             files: BTreeMap::new(),
             read: Vec::new(),
             revision: 0,
@@ -79,13 +119,13 @@ impl Workspace {
 
     /// No files; nothing outside the workspace is read (the browser's world).
     pub fn closed() -> Workspace {
-        Workspace::new(World::Closed, StdSource::Embedded)
+        Workspace::new(Config::new(World::Closed), StdSource::Embedded)
     }
 
     /// No files yet; a `use` reads the folders `cp.toml` and `lib.toml` name, on disk (the CLI's
     /// world). The library files are read by `apply`, never while answering.
     pub fn disk() -> Workspace {
-        Workspace::new(World::Disk, StdSource::Embedded)
+        Workspace::new(Config::new(World::Disk), StdSource::Embedded)
     }
 
     /// Applies `changes` in order, as one revision.
@@ -97,7 +137,7 @@ impl Workspace {
                 Change::Remove { file } => self.files.remove(file),
             };
         }
-        let (revision, world, committed) = (self.revision, self.world, &self.committed);
+        let (revision, world, committed) = (self.revision, self.config.world, &self.committed);
         let roots: Vec<FileId> = self.files.keys().cloned().collect();
         let again = std::mem::take(&mut self.read);
         let set = self.db.write(|db| -> Result<Vec<FileId>, DbError> {
@@ -125,6 +165,7 @@ impl Workspace {
         let per = |f: &FileId| (f.clone(), PerFile::default());
         Snapshot(Arc::new(Held {
             db: self.db.clone(),
+            config: self.config.clone(),
             files: self.files.clone(),
             revision: self.revision,
             committed: self.committed.clone(),
@@ -140,6 +181,7 @@ pub struct Snapshot(Arc<Held>);
 
 struct Held {
     db: Arc<Db>,
+    config: Config,
     files: BTreeMap<FileId, Arc<str>>,
     revision: Revision,
     committed: Arc<AtomicU64>,
@@ -162,7 +204,7 @@ impl Snapshot {
     /// `f` on the database under a lease; `Cancelled` if a newer revision was applied, before
     /// `f` starts or while it runs. Only the `Cancelled` payload is caught: a compiler panic
     /// goes on to the host.
-    fn ask<T>(&self, f: impl FnOnce(&Db) -> T) -> Answer<T> {
+    pub(crate) fn ask<T>(&self, f: impl FnOnce(&Db) -> T) -> Answer<T> {
         let _lease = self.0.db.lease();
         if self.0.committed.load(SeqCst) != self.0.revision {
             return Err(Cancelled);
@@ -176,15 +218,7 @@ impl Snapshot {
 
     /// `root` built as a program, or the diagnostics that stop it, sorted like `diagnostics`.
     pub fn program(&self, root: &FileId) -> Answer<Result<ProgramApi, Vec<Diagnostic>>> {
-        let key = host::BuildKey {
-            root: root.clone(),
-            events: false,
-            bodies: false,
-            judge: None,
-            checks: Checks::CHECKED,
-            entry: Entry::Program,
-            opt_limit: None,
-        };
+        let key = self.key(root, &crate::dev::Build::default());
         let built = self.ask(|db| host::program(db, &key))?;
         Ok(match built {
             Ok(program) => Ok(ProgramApi {
@@ -193,6 +227,24 @@ impl Snapshot {
             }),
             Err(diags) => Err(self.sorted(diags.iter().map(|d| d.diagnostic()).collect())),
         })
+    }
+
+    pub(crate) fn config(&self) -> &Config {
+        &self.0.config
+    }
+
+    /// The key of `root` built as `build` asks, for the snapshot's config.
+    pub(crate) fn key(&self, root: &FileId, build: &crate::dev::Build) -> host::BuildKey {
+        let config = &self.0.config;
+        host::BuildKey {
+            root: root.clone(),
+            events: build.events,
+            bodies: build.bodies,
+            judge: build.judge.clone().or_else(|| config.judge.clone()),
+            checks: config.checks,
+            entry: build.entry.clone(),
+            opt_limit: build.opt_limit,
+        }
     }
 
     /// The documentation of each of `files` the snapshot holds, in order.
@@ -279,8 +331,9 @@ impl FileApi<'_> {
         let checked = match self.per.checked.get() {
             Some(checked) => checked,
             None => {
-                let found =
-                    (self.snapshot).ask(|db| host::checked(db, self.id, None, Checks::CHECKED))?;
+                let config = self.snapshot.config();
+                let (judge, checks) = (config.judge.clone(), config.checks);
+                let found = (self.snapshot).ask(|db| host::checked(db, self.id, judge, checks))?;
                 self.per.checked.get_or_init(|| found)
             }
         };

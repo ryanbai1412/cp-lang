@@ -136,18 +136,19 @@ The authority is `plan/next/architecture.md` (one `cpl-api`); this retires `v2/0
 | `cpl-lsp` | the adapter | `cpl-api`, `cpl-api-edit`, `cpl-json` |
 | `cpl-wasm` | `handle(msg)`, `tick()`, `idle()` | `cpl-lsp` |
 
-`arch.toml` gets these rows before the first of them lands. `facade.rs` is deleted when
-`cpl-api` lands; its only callers are `cpl-cases-bin` and seven tests, which move to the api.
-It keeps three things, moved: the input diffing of `Session::work` (into `apply`, minus its
-disk reads), `verdict`'s exit rule, and `file_roots`/`interactor` (a roots query).
+`arch.toml` gets these rows before the first of them lands. `facade.rs` is deleted: its
+callers (`cpl-cases-bin`, the driver's tests) use the api, developer builds through
+`cpl_api::dev`. Three of its parts moved: the input diffing of `Session::work` (into `apply`,
+minus its disk reads), `verdict`'s exit rule, and `file_roots`/`interactor` (a roots query).
+Its editor answers (`hover`, `complete`, `type_at`, `definition`, `word_at`) went with it;
+`resolution.md`'s facts replace them.
 
 `cpl-api`'s `Workspace` is this section's: an `Arc<Db>` from `cpl-driver::host`, inputs set
 only in `apply` under `Db::write`, every snapshot query under a lease, `Answer<T>` at the
-boundary. `Workspace::new` takes a `World` beside the `StdSource` until `Config` lands; in the
-disk world `apply` also reads the library files the files `use`, inside the write (decisions.md
-796). Open (decisions.md 795): `cpl-cases-bin` and the driver's tests still call
-`facade::Session`, and `Depth::Settled` is unbuilt. `arch.no-facade` counts the facade's callers
-and `word_at` answers; they only fall, and p2.1's exit needs both at zero.
+boundary. `Workspace::new(Config, StdSource)`, where `Config` holds the world, the checks and
+the judge; in the disk world `apply` also reads the library files the files `use`, inside the
+write (decisions.md 796). Open: `Depth::Settled` is unbuilt. `arch.no-facade` keeps the facade's
+callers and `word_at` answers at zero (decisions.md 795).
 
 ## 4. What one keystroke recomputes
 

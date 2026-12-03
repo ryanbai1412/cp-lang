@@ -3,15 +3,14 @@
 //! compute runs the whole pipeline (`compile`) until decls, check and lower answer per item;
 //! the `cpl-dev` crate move makes it read `generic(ItemId)` and link's per-item answers, and
 //! `next_snapshot_keyed_queries` counts it until then.
-use crate::facade::Program;
 use crate::front::items::Source;
+use crate::program::Program;
 use crate::{compile, Diag};
 use cpl_base::build::{Build, Checks, Entry, Judge};
 use cpl_base::ids::FileId;
 use cpl_base::log::Topic;
 use cpl_db::db::{Computing, Db, DbError, Query};
 
-pub use crate::front::set_std;
 mod const_queries;
 mod lowered;
 pub use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue};

@@ -172,3 +172,63 @@ fn format_edits_give_the_formatted_text_and_refuse_broken_files() {
         None
     );
 }
+
+fn text(file: &FileId, text: &str) -> Change {
+    Change::SetText {
+        file: file.clone(),
+        text: text.into(),
+    }
+}
+
+/// Each of `files`' full diagnostics at the workspace's latest revision.
+fn full(ws: &Workspace, files: &[&FileId]) -> Vec<Vec<cpl_diag::Diagnostic>> {
+    let s = ws.snapshot();
+    (files.iter())
+        .map(|f| s.file(f).unwrap().diagnostics(Depth::Full).unwrap())
+        .collect()
+}
+
+/// An edit reparses the file whose text changed, and nothing else.
+#[test]
+fn an_edit_reparses_only_the_file_it_changes() {
+    let mut ws = Workspace::closed();
+    let (a, b) = (FileId::new("a.cp"), FileId::new("b.cp"));
+    let parsed = |ws: &Workspace| {
+        full(ws, &[&a, &b]);
+        ws.snapshot().computed().unwrap()["parse"]
+    };
+    ws.apply(vec![
+        text(&a, "fn f() -> Int:\n    return 1\n"),
+        text(&b, "fn g() -> Int:\n    return 2\n"),
+    ]);
+    let before = parsed(&ws);
+    ws.apply(vec![text(
+        &b,
+        "fn g() -> Int:\n    return 3\n\nfn h() -> Int:\n    return 4\n",
+    )]);
+    assert_eq!(parsed(&ws) - before, 1);
+}
+
+/// A std module's own file answers the same alone as after programs that use that module, in
+/// one workspace: what is checked first never changes another file's answer.
+#[test]
+fn slow_a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let users = [
+        "corpus/problems/ioi07p1/port.cp",
+        "spec/conformance/std-models/search.cp",
+        "spec/conformance/std-models/logical.cp",
+    ]
+    .map(FileId::new);
+    for own in ["std/ops.cp", "std/search.cp"] {
+        let file = FileId::new(own);
+        let mut alone = Workspace::closed();
+        alone.apply(vec![text(&file, &read(own))]);
+        let mut ws = Workspace::closed();
+        ws.apply(users.iter().map(|u| text(u, &read(u.path()))).collect());
+        full(&ws, &users.iter().collect::<Vec<_>>());
+        ws.apply(vec![text(&file, &read(own))]);
+        assert_eq!(full(&alone, &[&file]), full(&ws, &[&file]), "{own}");
+    }
+}

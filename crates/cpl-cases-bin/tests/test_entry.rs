@@ -3,8 +3,9 @@
 
 use cpl_cases::run::cxx;
 
+use cpl_api::dev::{file_roots, Build, Entry, Root};
+use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::{discover, parse_header, Expect};
-use cpl_driver::facade::{file_roots, Entry, Root, Session, Snapshot, World};
 use cpl_driver::Form;
 use std::path::Path;
 
@@ -38,15 +39,24 @@ fn every_test_fn_runs_alike_on_each_runner() {
             continue;
         }
         let path = case.path.to_string_lossy().into_owned();
-        let snapshot = Snapshot::new(World::Disk).with_file(&path, &text);
-        let new = Session::open(snapshot);
+        let mut ws = Workspace::disk();
+        let file = FileId::new(&path);
+        let set = Change::SetText {
+            file: file.clone(),
+            text: text.as_str().into(),
+        };
+        ws.apply(vec![set]);
+        let snapshot = ws.snapshot();
         let tests = file_roots(&text).into_iter().filter_map(|r| match r {
             Root::Test(name) => Some(name),
             _ => None,
         });
         for name in tests {
             let at = format!("{}::{name}", case.id);
-            let p = match new.program(&path, &Entry::Test(name.clone())) {
+            let p = match snapshot
+                .build(&file, &Build::of(Entry::Test(name.clone())))
+                .unwrap()
+            {
                 Ok(p) => p,
                 // A refusal is listed with the case's program build (tests/refused.tsv).
                 Err(ds) if ds.iter().any(|d| d.is_refusal()) => continue,

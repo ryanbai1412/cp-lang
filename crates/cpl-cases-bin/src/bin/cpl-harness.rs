@@ -36,8 +36,10 @@ mod perf;
 #[path = "cpl-dev/query.rs"]
 mod query;
 
-use cli::{code, has, judge_given, judged, said, std_in_use};
-use cpl_driver::facade::{Entry, Program, Session, Snapshot, World};
+use cli::{code, has, judge_given, judged, now, said, std_in_use, with};
+use cpl_api::dev::{self, Build, DbSetup, Entry, Judge, Program};
+use cpl_api::{Change, Config, FileId, Workspace};
+use cpl_base::tool::World;
 use cpl_driver::Form;
 use std::io::{BufRead, Write};
 use std::path::Path;
@@ -160,15 +162,21 @@ const WARM: &str = "<warm>.cp";
 /// `--all`: every case on stdin compiled against one check of std.
 fn every_case(limit: Duration, events: bool, args: &[String]) {
     exit_with_parent();
-    let std = judged(std_in_use(Snapshot::new(World::Disk), args), args);
+    let config = judged(Config::new(World::Disk), args);
+    let mut ws = Workspace::with_db(config, std_in_use(args), DbSetup::default());
     let after = |flag: &str| {
         let at = args.iter().position(|a| a == flag)?;
         args.get(at + 1).cloned()
     };
     let kept = after("--keep").zip(after("--key"));
-    // Std is checked once, in a session each case's shares: a case changes only its own file.
-    let warm = Session::open(std.with_file(WARM, "print(1)\n"));
-    let _ = warm.program(WARM, &Entry::Program);
+    // Std is checked once, in the workspace every case joins: a case changes only its own file.
+    let warm = FileId::new(WARM);
+    ws.apply(vec![Change::SetText {
+        file: warm.clone(),
+        text: "print(1)\n".into(),
+    }]);
+    let _ = now(ws.snapshot().build(&warm, &Build::default()));
+    ws.apply(vec![Change::Remove { file: warm }]);
     for line in std::io::stdin().lock().lines() {
         let Ok(line) = line else { break };
         let mut fields = line.split('\t');
@@ -189,34 +197,43 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             }
         };
         let given = judge.and_then(judge_given);
+        let file = FileId::new(path);
+        let text = src.as_str().into();
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text,
+        }]);
+        let snapshot = ws.snapshot();
         cli::on_run_stack(cli::limits_on(given), || {
-            let mut snapshot = std.with_file(path, &src);
-            if let Some((name, mb)) = judge.and_then(judge_given) {
-                snapshot = snapshot.with_judge(name, mb);
-            }
-            let traced = events.then(|| snapshot.traced());
-            let session = warm.at(snapshot);
+            let flags = Build {
+                judge: given.map(|(name, memory_mb)| Judge {
+                    name: name.into(),
+                    memory_mb,
+                }),
+                ..Build::default()
+            };
+            let build =
+                |flags: &Build, entry: &Entry| now(snapshot.build(&file, &with(flags, entry)));
             // A compile past the case's whole limit is a hang: the case is a timeout, said
             // now rather than when the harness gives up on the worker.
             let compiled = watchdog(limit, dir.join("timeout"));
             // A file with an `@interactor` runs against it (R06.4.3).
-            let interactor = match cpl_driver::facade::interactor(&src) {
+            let interactor = match dev::interactor(&src) {
                 None => Ok(None),
-                Some(n) => {
-                    (session.program(path, &Entry::Interactor(n.clone()))).map(|j| Some((n, j)))
-                }
+                Some(n) => build(&flags, &Entry::Interactor(n.clone())).map(|j| Some((n, j))),
             };
-            let program = session.program(path, &Entry::Program);
+            let program = build(&flags, &Entry::Program);
             drop(compiled);
             let traced = || -> Option<Built> {
-                let session = warm.at(traced.clone()?);
-                let program = session.program(path, &Entry::Program).ok()?;
-                let interactor = match cpl_driver::facade::interactor(&src) {
+                let traced = Build {
+                    events: true,
+                    ..flags.clone()
+                };
+                let traced = events.then_some(traced)?;
+                let program = build(&traced, &Entry::Program).ok()?;
+                let interactor = match dev::interactor(&src) {
                     None => None,
-                    Some(n) => Some((
-                        n.clone(),
-                        session.program(path, &Entry::Interactor(n)).ok()?,
-                    )),
+                    Some(n) => Some((n.clone(), build(&traced, &Entry::Interactor(n)).ok()?)),
                 };
                 Some((program, interactor))
             };
@@ -241,7 +258,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                     write(dir, "compiled.out", &out);
                     // The file's verdict is its program's; a judge it cannot build fails it too.
                     let refused = ds.iter().any(|d| d.is_refusal());
-                    let code = match (code(session.verdict(path)), refused) {
+                    let code = match (code(now(snapshot.verdict(&file, &flags))), refused) {
                         (0, true) => 4,
                         (0, false) => 1,
                         (c, _) => c,
@@ -251,6 +268,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
             }
             write(dir, "front.ms", &front.to_string());
         });
+        ws.apply(vec![Change::Remove { file }]);
         let mut stdout = std::io::stdout().lock();
         if writeln!(stdout, "done")
             .and_then(|()| stdout.flush())

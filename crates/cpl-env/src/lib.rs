@@ -129,9 +129,6 @@ vars! {
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.
     NEXT_SHARD = "CPL_NEXT_SHARD";
-    /// Set (to anything): the facade agreement test's child, which answers the old facade's
-    /// queries for each case path on its stdin, so an old-pipeline crash costs one case.
-    FACADE_OLD_CHILD = "CPL_FACADE_OLD_CHILD";
     /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
     /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists
     /// the cases it reused in `kept.txt`; lists from such a run are not a full run's.

@@ -7,7 +7,7 @@
 use crate::cli::{self, code, file};
 use crate::log::{exit, glob, quote};
 use crate::out::{limit, Out};
-use cpl_driver::facade::Dumped;
+use cpl_api::dev::Dumped;
 use cpl_driver::IrStage;
 
 const STAGES: [(&str, IrStage); 4] = [
@@ -46,7 +46,7 @@ pub fn main(args: &[String]) {
         usage()
     };
     let mut out = Out::new(args, limit);
-    let session = crate::cmd::disk_session(args, path);
+    let (_, _, built) = crate::cmd::disk_build(args, path);
     // A program the front end rejects has no IR to show: its diagnostics, then where to look.
     let fail = |ds: std::sync::Arc<[cpl_driver::Diag]>| -> ! {
         for d in ds.iter() {
@@ -59,17 +59,17 @@ pub fn main(args: &[String]) {
             &[("diags", ds.len().to_string())],
             &rejected_next(path, &item),
         );
-        exit(code(session.verdict(path)))
+        exit(code(cpl_api::dev::Verdict::of(built.program())))
     };
     let mut by_stage: Vec<(String, Vec<Dumped>)> = Vec::new();
     for (name, stage) in &stages {
-        match session.dump(path, *stage) {
+        match built.dump(*stage) {
             Ok(fs) => by_stage.push((name.to_string(), fs)),
             Err(ds) => fail(ds),
         }
     }
     if after_all {
-        match session.dump_passes(path) {
+        match built.dump_passes() {
             Ok(ps) => by_stage.extend(ps.into_iter().map(|(n, fs)| (format!("opt.{n}"), fs))),
             Err(ds) => fail(ds),
         }

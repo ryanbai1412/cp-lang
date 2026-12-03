@@ -10,7 +10,6 @@ mod check_cx;
 mod consts;
 pub(crate) mod docs;
 mod dump;
-pub mod facade;
 mod front;
 pub mod host;
 mod inputs;
@@ -19,7 +18,6 @@ mod linked;
 mod marks;
 pub(crate) mod outline;
 mod program;
-mod query;
 mod runs;
 mod said;
 mod show;
@@ -28,7 +26,6 @@ mod threads;
 pub mod trace;
 mod view;
 
-pub(crate) use std_said::std_unchecked;
 #[cfg(test)]
 pub(crate) use std_said::{std_group_unchecked, std_unchecked_by_module};
 
@@ -355,13 +352,9 @@ pub(crate) struct Compiled {
 pub(crate) struct Front {
     loaded: modules::Loaded,
     d: std::sync::Arc<decls::Decls>,
-    t: std::sync::Arc<check::BodyAnswer>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
     top: Arc<lower::Lowered>,
     written: Vec<ir::Func<ty::Ty>>,
-    /// Each program fn's body, answered alone, and the domains the top level and they declare.
-    fn_bodies: Vec<(ty::FnId, std::sync::Arc<check::BodyAnswer>)>,
-    domains: check::Domains,
     diags: Vec<Diag>,
     /// The program linked and lowered by ownership, where it checked clean and the caller
     /// asked for it.
@@ -910,20 +903,12 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         }
         _ => None,
     };
-    let mut domains = check::Domains::default();
-    domains.extend(t.domains.iter().cloned());
-    for (_, a) in &fn_bodies {
-        domains.extend(a.domains.iter().cloned());
-    }
     out.sort_by_key(Diag::order);
     Ok(Front {
         loaded,
         d,
-        t,
         top,
         written,
-        fn_bodies,
-        domains,
         diags: out,
         linked,
     })

@@ -9,16 +9,22 @@ pub use crate::linked::BuildKey;
 pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
+pub use crate::view::Unit;
+pub use crate::{Diag, IrStage};
+pub use cpl_base::build::{Checks, Entry, Judge};
+pub use cpl_db::db::Row;
 pub use cpl_syntax::doc::{Example, Facts};
 
 use crate::front::items::{Libraries, Source};
 use crate::linked::Linked;
-use crate::{Diag, Front, Roots, Stage};
-use cpl_base::build::{Build, Checks, Judge};
+use crate::{Front, Roots, Stage};
+use cpl_base::build::Build;
 use cpl_base::ids::FileId;
+use cpl_base::log::Sink;
 use cpl_base::tool::{Root, World};
 use cpl_db::db::{Db, DbError};
 use cpl_diag::Diagnostic;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -27,7 +33,54 @@ pub type StdTexts = Arc<[(String, Arc<str>)]>;
 
 /// A database for a workspace, its query keys named and `Db::each` on threads.
 pub fn db() -> Db {
-    (Db::default().named(crate::show::namer())).spawning(Arc::new(crate::threads::Threads))
+    db_with(true, None)
+}
+
+/// A database for a workspace: `Db::each` on threads or, without `threads`, in key order on
+/// the calling thread; every query logging to `log` if given (signals.md 4.2).
+pub fn db_with(threads: bool, log: Option<Arc<dyn Sink + Send + Sync>>) -> Db {
+    let db = match log {
+        Some(sink) => Db::logged(sink),
+        None => Db::default(),
+    };
+    let db = db.named(crate::show::namer());
+    match threads {
+        true => db.spawning(Arc::new(crate::threads::Threads)),
+        false => db,
+    }
+}
+
+/// The answers query `name` holds; `Err` lists the queries that hold any, for a name none
+/// matches.
+pub fn rows(db: &Db, name: &str) -> Result<Vec<Row>, Vec<&'static str>> {
+    db.rows(name).ok_or_else(|| db.queries())
+}
+
+/// How many answers each query has computed, not taken from its memo: what an edit cost.
+pub fn computed(db: &Db) -> BTreeMap<&'static str, usize> {
+    db.computed().into_iter().collect()
+}
+
+/// Each fn the program `root` declares and each of its statements, with its diagnostics, and
+/// every diagnostic of it: the view of a program that need not compile (contract 3).
+pub fn units(
+    db: &Db,
+    root: &FileId,
+    judge: Option<&Judge>,
+    checks: Checks,
+) -> (Vec<Unit>, Vec<Diag>) {
+    crate::units(db, root, judge, checks)
+}
+
+/// How many keys each query has answered (check counter.check-work).
+pub fn keys(db: &Db) -> BTreeMap<&'static str, usize> {
+    db.keys().into_iter().collect()
+}
+
+/// Each std module and the diagnostics checking every one of its fns gives, not only those a
+/// program reaches (suite 4).
+pub fn std_unchecked(db: &Db, judge: Option<&Judge>, checks: Checks) -> Vec<(String, Vec<Diag>)> {
+    crate::std_said::std_unchecked(db, judge, checks)
 }
 
 /// Std's texts: those built in, or those of the directory `dir`, read now.

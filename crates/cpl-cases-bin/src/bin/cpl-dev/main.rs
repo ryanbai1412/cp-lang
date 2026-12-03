@@ -2,8 +2,8 @@
 //! stdin on the engine, print its C++, or only compile it; `--bodies` runs each `@fast` fn's body, not its op; `--json` prints a rejection's diagnostics as JSON lines. Exits 0 after a run, 3 after a trap, 1 when the program is rejected, 4 when
 //! it is refused.
 //!
-//! `cpl-dev dump-ir --stage raw|owned|canonical|optimized FILE` prints FILE's IR at that stage
-//! through the facade: lowering's generic fns, the linked instances after ownership, then
+//! `cpl-dev dump-ir --stage raw|owned|canonical|optimized FILE` prints FILE's IR at that stage:
+//! lowering's generic fns, the linked instances after ownership, then
 //! canonical and optimized IR.
 //!
 //! `cpl-dev dump FILE [--item GLOB] [--stage S] [--diff]`: each matching fn's IR after each

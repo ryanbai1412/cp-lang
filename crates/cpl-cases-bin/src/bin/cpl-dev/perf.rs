@@ -12,11 +12,13 @@
 //! With `--edit F`, FILE is built once untimed and then F's text, put in FILE's place, is built
 //! timed on the same database: the work one edit costs (check bench.keystroke).
 //! The clock is read here, in the driver: stages read none.
-use crate::cli::{judged, std_in_use};
+use crate::cli::{self, judged, std_in_use};
 use crate::log::{exit, quote, val};
 use crate::out::{limit, Out};
+use cpl_api::dev::{Build, DbSetup, Grown, Program};
+use cpl_api::{Change, Config, FileId, Snapshot, Workspace};
 use cpl_base::log::{Event, Level, Sink, Topic, Val};
-use cpl_driver::facade::{Entry, Grown, Program, Session, Snapshot, World};
+use cpl_base::tool::World;
 use cpl_ir::run::RunLog;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -245,21 +247,36 @@ pub fn main(args: &[String]) {
         eprintln!("{path}: {e}");
         exit(2)
     });
-    let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
+    let config = || judged(Config::new(World::Disk), args);
     let mem = args.iter().any(|a| a == "--mem");
     let mut size = Vec::new();
     let (timed, built, wall, trapped) = match run {
-        true => timed_run(args, path, judged(snapshot, args), mem),
+        true => {
+            let ws = Workspace::new(config(), std_in_use(args));
+            timed_run(args, cli::one_file(ws, path, &src), mem)
+        }
         false => {
             let timed = Arc::new(Timed::new(Topic::Query, mem));
-            let mut session = Session::timed(judged(snapshot.clone(), args), timed.clone());
+            let setup = DbSetup {
+                threads: false,
+                log: Some(timed.clone()),
+            };
+            let mut ws = Workspace::with_db(config(), std_in_use(args), setup);
+            let file = FileId::new(path);
+            let mut set = |text: &str| {
+                let text = text.into();
+                let file = file.clone();
+                ws.apply(vec![Change::SetText { file, text }]);
+                ws.snapshot()
+            };
+            let mut snapshot = set(&src);
             if let Some(edited) = edited(args) {
-                let _ = session.program(path, &Entry::Program);
+                let _ = cli::now(snapshot.build(&file, &Build::default()));
                 timed.forget();
-                session = session.at(judged(snapshot.with_file(path, edited), args));
+                snapshot = set(&edited);
             }
             let start = Instant::now();
-            let program = session.program(path, &Entry::Program).ok();
+            let program = cli::now(snapshot.build(&file, &Build::default())).ok();
             if let Some(program) = &program {
                 size = emitted(&timed, program, mem);
             }
@@ -373,13 +390,11 @@ fn emitted(timed: &Timed, program: &Program, mem: bool) -> Vec<(&'static str, St
 /// trapped. The program's output is kept, not printed.
 fn timed_run(
     args: &[String],
-    path: &str,
-    snapshot: Snapshot,
+    (snapshot, file): (Snapshot, FileId),
     mem: bool,
 ) -> (Arc<Timed>, bool, u128, bool) {
     let timed = Arc::new(Timed::new(Topic::Run, mem));
-    let session = Session::open(snapshot);
-    let Ok(program) = session.program(path, &Entry::Program) else {
+    let Ok(program) = cli::now(snapshot.build(&file, &Build::default())) else {
         return (timed, false, 0, false);
     };
     let at = args.iter().position(|a| a == "--input");
@@ -401,7 +416,7 @@ fn timed_run(
     let mut ri = program.input(&String::from_utf8_lossy(&input));
     ri.log = Some(RunLog {
         sink: timed.clone(),
-        labels: session.labels(path),
+        labels: cli::now(snapshot.built(&file, &Build::default())).labels(),
     });
     let start = Instant::now();
     let outcome = program.run_on(ri);

@@ -10689,6 +10689,10 @@ counts every line naming the facade outside `facade.rs` (`facade-uses`) and ever
 `word_at` answer (`word-at`), the counts only fall (`arch.no-facade`), and p2.1's exit fails
 while either is above zero. Reverse: none; the end state is `facade.rs` deleted.
 
+Closed (2026-12-03): `facade.rs` is deleted, both counts are zero, and `arch.no-facade` keeps
+them there. Developer builds go through `cpl_api::dev`; the driver's tests build through
+`host`.
+
 ## 796. In the disk world, `Workspace::apply` reads the library files a file uses (tools, 2026-12-03)
 
 core.md §3 moves `Session::work`'s input diffing into `apply` "minus its disk reads", leaving

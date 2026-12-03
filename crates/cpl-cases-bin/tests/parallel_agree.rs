@@ -2,9 +2,11 @@
 //! case, a build's verdict, its diagnostics and the keys each query answered are the same when
 //! `Db::each` runs keys side by side as when it runs them in order.
 
+use cpl_api::dev::{Build, DbSetup};
+use cpl_api::{Change, Config, FileId, Snapshot, StdSource, Workspace};
+use cpl_base::tool::World;
 use cpl_cases::run::all_cases;
 use cpl_cases::shard::{in_shard, shard_spec};
-use cpl_driver::facade::{Entry, Session, Snapshot, World};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -13,14 +15,20 @@ const WARM_FOR: usize = 64;
 
 /// What building `path` answered: built, or its diagnostics; then the keys each query answered
 /// so far, which do not depend on thread order (`Db::keys`).
-fn answer(s: &Session, path: &str) -> String {
-    let built = match s.program(path, &Entry::Program) {
+fn answer(s: &Snapshot, file: &FileId) -> String {
+    let built = match s.build(file, &Build::default()).unwrap() {
         Ok(_) => "built".to_string(),
         Err(ds) => (ds.iter().map(|d| format!("{d:?}")))
             .collect::<Vec<_>>()
             .join("\n"),
     };
-    format!("{built}\n{:?}", s.keys())
+    format!("{built}\n{:?}", s.keys().unwrap())
+}
+
+/// A disk workspace whose database runs `Db::each` on threads, or in key order without.
+fn workspace(threads: bool) -> Workspace {
+    let setup = DbSetup { threads, log: None };
+    Workspace::with_db(Config::new(World::Disk), StdSource::Embedded, setup)
 }
 
 #[test]
@@ -54,27 +62,37 @@ fn every_build_on_n_threads_is_the_build_on_one() {
 /// ways answered otherwise.
 fn agree_on(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<String>) {
     let (mut seen, mut failures) = (0, Vec::new());
-    let mut warm: Option<(Session, Session, usize)> = None;
+    let mut warm: Option<(Workspace, Workspace, usize)> = None;
     while let Some((id, file)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
         let Ok(text) = std::fs::read_to_string(file) else {
             continue;
         };
-        let path = file.to_string_lossy().into_owned();
-        let snapshot = || Snapshot::new(World::Disk).with_file(&path, &text);
+        let file = FileId::new(&file.to_string_lossy());
         // Both databases see the same cases in the same order, so their keys stay comparable.
-        let (side, alone) = match &warm {
-            Some((p, s, n)) if *n < WARM_FOR => (p.at(snapshot()), s.at(snapshot())),
-            Some(_) | None => (Session::open(snapshot()), Session::serial(snapshot())),
+        let (mut side, mut alone, n) = match warm.take() {
+            Some((p, s, n)) if n < WARM_FOR => (p, s, n),
+            Some(_) | None => (workspace(true), workspace(false), 0),
         };
-        let (a, b) = (answer(&side, &path), answer(&alone, &path));
+        for ws in [&mut side, &mut alone] {
+            let text = text.as_str().into();
+            ws.apply(vec![Change::SetText {
+                file: file.clone(),
+                text,
+            }]);
+        }
+        let (a, b) = (
+            answer(&side.snapshot(), &file),
+            answer(&alone.snapshot(), &file),
+        );
         seen += 1;
         if a != b {
             failures.push(format!("{id}: on N threads\n{a}\non one\n{b}"));
         }
-        warm = match warm {
-            Some((p, s, n)) if n < WARM_FOR => Some((p, s, n + 1)),
-            Some(_) | None => Some((side, alone, 1)),
-        };
+        for ws in [&mut side, &mut alone] {
+            let file = file.clone();
+            ws.apply(vec![Change::Remove { file }]);
+        }
+        warm = Some((side, alone, n + 1));
     }
     (seen, failures)
 }

@@ -4,7 +4,7 @@ use crate::Compiled;
 use cpl_ir::run::{Io, Outcome, RunInput, Trap};
 use cpl_ir::session::Ran;
 
-/// What a [`crate::facade::Program::sliced`] run did and why it stopped.
+/// What a [`crate::program::Program::sliced`] run did and why it stopped.
 pub struct Sliced {
     pub outcome: Outcome,
     pub stop: Stop,

@@ -13,10 +13,11 @@
 //!
 //! The runner itself is `cpl_cases::run`; these tests drive it and pin its behaviour.
 
+use cpl_api::dev::{Build, Verdict};
+use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::run::{self, cfg, cxx, parallel, *};
 use cpl_cases::shard::{in_shard, shard_spec};
 use cpl_cases::{header_values, parse_header, status, Expect};
-use cpl_driver::facade::{Session, Snapshot, Verdict, World};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -265,25 +266,32 @@ fn guarded_rejections_stay_rejected() {
         .collect();
     assert!(!cases.is_empty(), "no guarded rejection was found");
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
-    let snapshot = (cases.iter()).fold(Snapshot::new(World::Disk), |s, (_, path)| {
-        let text = std::fs::read_to_string(path).expect("the case is read");
-        s.with_file(path.to_string_lossy(), text)
-    });
+    let files: Vec<Change> = (cases.iter())
+        .map(|(_, path)| Change::SetText {
+            file: FileId::new(&path.to_string_lossy()),
+            text: std::fs::read_to_string(path)
+                .expect("the case is read")
+                .into(),
+        })
+        .collect();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let accepted = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|scope| {
         for _ in 0..threads {
-            let (cases, snapshot, next, accepted) = (&cases, &snapshot, &next, &accepted);
-            // A session per thread over every case: std is checked once a thread, and a case's
+            let (cases, files, next, accepted) = (&cases, &files, &next, &accepted);
+            // A workspace per thread over every case: std is checked once a thread, and a case's
             // verdict reads only its own file and std.
             let ours = move || {
-                let session = Session::open(snapshot.clone());
+                let mut ws = Workspace::disk();
+                ws.apply(files.clone());
+                let snapshot = ws.snapshot();
                 loop {
                     let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                     let Some((id, path)) = cases.get(i) else {
                         break;
                     };
-                    if session.verdict(&path.to_string_lossy()) == Verdict::Accepted {
+                    let file = FileId::new(&path.to_string_lossy());
+                    if snapshot.verdict(&file, &Build::default()).unwrap() == Verdict::Accepted {
                         accepted.lock().unwrap().push(id.clone());
                     }
                 }

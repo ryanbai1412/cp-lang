@@ -106,7 +106,7 @@ deps = ["cpl-api", "cpl-lsp", "cpl-json"]
 # never a dependency of a shipped one.
 [cpl-cases-bin]
 rank = 14
-deps = ["cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
+deps = ["cpl-api", "cpl-driver", "cpl-base", "cpl-ir", "cpl-interp"]
 
 [tools]
 compiler_deps = ["cpl-syntax"]

@@ -22,12 +22,12 @@ pub fn main(args: &[String]) {
     let (Some(limit), Some(path), true) = (limit(args, LIMIT), file(args), one) else {
         usage()
     };
-    let session = crate::cmd::disk_session(args, path);
-    let mut rows = match session.census(path, args.iter().any(|a| a == "--owned")) {
+    let (_, _, built) = crate::cmd::disk_build(args, path);
+    let mut rows = match built.census(args.iter().any(|a| a == "--owned")) {
         Ok(rows) => rows,
         Err(ds) => {
             ds.iter().for_each(|d| println!("{}", cli::shown(d, args)));
-            exit(code(session.verdict(path)))
+            exit(code(cpl_api::dev::Verdict::of(built.program())))
         }
     };
     rows.retain(|(l, _)| glob(&item, l));

@@ -4,14 +4,16 @@
 //! written to `target/cpl-driver/std-unchecked.tsv`; debt-ratchet's `next_std_unchecked` counts
 //! the modules above 0.
 
-use cpl_driver::facade::{Session, Snapshot};
+use cpl_base::build::Checks;
+use cpl_driver::host;
 use std::path::Path;
 
 #[test]
 fn std_unchecked_is_what_checking_every_std_fn_finds() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let std = Snapshot::new(cpl_driver::facade::World::Closed);
-    let found: String = (Session::open(std).std_unchecked().into_iter())
+    let db = host::db();
+    host::set_std(&db, &host::std_texts(None)).unwrap();
+    let found: String = (host::std_unchecked(&db, None, Checks::CHECKED).into_iter())
         .map(|(m, ds)| format!("{m}\t{}\n", ds.len()))
         .collect();
     let out = here.join("../../target/cpl-driver");

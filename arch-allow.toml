@@ -89,36 +89,12 @@
 "spec/tools/trace-debug.md" = 1
 
 [driver-surface]
-"crates/cpl-driver/src/lib.rs" = 13
+"crates/cpl-driver/src/lib.rs" = 12
 
 [engine-disagree]
 "core-04/char-domain-word-read-outside-traps.cp" = 1
 "std-window/every-track-state-feeds-maximal.cp" = 1
 "std-window/track-infers-element-from-sequence.cp" = 1
-
-[facade-uses]
-"crates/cpl-cases-bin/src/bin/cpl-dev/cli.rs" = 2
-"crates/cpl-cases-bin/src/bin/cpl-dev/cmd.rs" = 3
-"crates/cpl-cases-bin/src/bin/cpl-dev/dump.rs" = 1
-"crates/cpl-cases-bin/src/bin/cpl-dev/perf.rs" = 1
-"crates/cpl-cases-bin/src/bin/cpl-dev/query.rs" = 1
-"crates/cpl-cases-bin/src/bin/cpl-harness.rs" = 3
-"crates/cpl-cases-bin/tests/interactor_entry.rs" = 2
-"crates/cpl-cases-bin/tests/parallel_agree.rs" = 1
-"crates/cpl-cases-bin/tests/programs.rs" = 1
-"crates/cpl-cases-bin/tests/session_agree.rs" = 1
-"crates/cpl-cases-bin/tests/std_clean.rs" = 1
-"crates/cpl-cases-bin/tests/test_entry.rs" = 1
-"crates/cpl-driver/src/interact.rs" = 1
-"crates/cpl-driver/src/linked.rs" = 1
-"crates/cpl-driver/src/query.rs" = 1
-"crates/cpl-driver/src/tests.rs" = 10
-"crates/cpl-driver/src/tests/census.rs" = 6
-"crates/cpl-driver/src/tests/editor.rs" = 17
-"crates/cpl-driver/src/tests/one_error.rs" = 2
-"crates/cpl-driver/src/tests/own_diags.rs" = 4
-"crates/cpl-driver/tests/std_modules.rs" = 2
-"crates/cpl-driver/tests/tolerance.rs" = 3
 
 [file-lines]
 "crates/cpl-check/src/call.rs" = 1725
@@ -131,8 +107,8 @@
 "crates/cpl-check/src/stmt.rs" = 1925
 "crates/cpl-check/src/unify.rs" = 1750
 "crates/cpl-cpp/src/lib.rs" = 1050
-"crates/cpl-driver/src/lib.rs" = 1225
-"crates/cpl-driver/src/tests.rs" = 1375
+"crates/cpl-driver/src/lib.rs" = 1200
+"crates/cpl-driver/src/tests.rs" = 1325
 "crates/cpl-engine/src/compile.rs" = 1475
 "crates/cpl-engine/src/exec.rs" = 1100
 "crates/cpl-engine/src/peep.rs" = 1425
@@ -354,7 +330,6 @@
 "crates/cpl-cpp/src/lib.rs" = 18
 "crates/cpl-db/src/db.rs" = 2
 "crates/cpl-driver/src/consts.rs" = 6
-"crates/cpl-driver/src/facade.rs" = 2
 "crates/cpl-driver/src/front/items.rs" = 2
 "crates/cpl-driver/src/inputs.rs" = 2
 "crates/cpl-driver/src/lib.rs" = 2
@@ -426,6 +401,3 @@
 "crates/cpl-ty/src/intr.rs" = 3
 "crates/cpl-ty/src/order.rs" = 4
 "crates/cpl-ty/src/ty.rs" = 6
-
-[word-at]
-"crates/cpl-driver/src/facade.rs" = 3

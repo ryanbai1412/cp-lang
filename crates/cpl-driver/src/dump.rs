@@ -52,6 +52,15 @@ impl Built {
     pub fn program(&self) -> &Result<Arc<Program>, Arc<[Diag]>> {
         &self.program
     }
+
+    /// The IR at `stage` as one text (`cpl-dev dump-ir`): [`Built::dump`]'s fns in label order.
+    pub fn ir(&self, stage: IrStage) -> Result<String, Arc<[Diag]>> {
+        Ok(self
+            .dump(stage)?
+            .into_iter()
+            .map(|d| d.text + "\n")
+            .collect())
+    }
 }
 
 impl Built {

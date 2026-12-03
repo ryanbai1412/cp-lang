@@ -1,7 +1,9 @@
 //! `cpl-dev`'s commands, which `cpl-harness` answers alike: one compile, so the case runner
 //! drives one binary and never two built apart.
-use crate::cli::{self, code, file, has, judged, said, std_in_use};
-use cpl_driver::facade::{Session, Snapshot, World};
+use crate::cli::{self, code, file, has, said};
+use cpl_api::dev::{Build, Built, Verdict};
+use cpl_api::{FileId, Snapshot};
+use cpl_base::tool::World;
 use cpl_driver::IrStage;
 use std::io::Write;
 
@@ -29,17 +31,17 @@ pub fn main(args: &[String]) {
         return dump_ir(&args[1..]);
     }
     if has("--std-hash") {
-        return println!("{}", cpl_driver::facade::std_hash());
+        return println!("{}", cpl_api::dev::std_hash());
     }
     if has("--std-modules") {
-        let std = judged(std_in_use(Snapshot::new(World::Closed), &args), &args);
+        let snapshot = cli::workspace(World::Closed, &args).snapshot();
         // `--std-modules std.x` shows the diagnostics of the modules it begins; alone, each
         // module's count.
         let at = args.iter().position(|a| a == "--std-modules");
         let only = at
             .and_then(|i| args.get(i + 1))
             .filter(|a| !a.starts_with("--"));
-        for (m, ds) in Session::open(std).std_unchecked() {
+        for (m, ds) in cli::now(snapshot.std_unchecked()) {
             match only {
                 None => println!("{m}\t{}", ds.len()),
                 Some(o) if m.starts_with(o.as_str()) => {
@@ -66,7 +68,7 @@ pub fn main(args: &[String]) {
     if let Some(judge) = &judge {
         let mut hidden = Vec::new();
         let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut hidden);
-        let run = |p: &cpl_driver::facade::Program, i| p.run_on(i);
+        let run = |p: &cpl_api::dev::Program, i| p.run_on(i);
         let echo = Box::new(std::io::stdout());
         let r = cpl_driver::interact::judged(&c, &judge.1, &hidden, echo, &run);
         let r = r.unwrap_or_else(|e| {
@@ -91,14 +93,16 @@ pub fn main(args: &[String]) {
     }
 }
 
-/// A session over FILE as it is on disk, with `--std` and `--judge` applied.
-pub(crate) fn disk_session(args: &[String], path: &str) -> Session {
+/// A snapshot holding FILE as it is on disk, with `--std`, `--judge` and `--log` applied, and
+/// FILE's top level built as the dev answers read it.
+pub(crate) fn disk_build(args: &[String], path: &str) -> (Snapshot, FileId, Built) {
     let src = std::fs::read_to_string(path).unwrap_or_else(|e| {
         eprintln!("{path}: {e}");
         crate::log::exit(2);
     });
-    let snapshot = std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src);
-    cli::open(judged(snapshot, args), args)
+    let (snapshot, file) = cli::one_file(cli::workspace(World::Disk, args), path, &src);
+    let built = cli::now(snapshot.built(&file, &Build::default()));
+    (snapshot, file, built)
 }
 
 /// `dump-ir --stage STAGE FILE`.
@@ -111,15 +115,17 @@ fn dump_ir(args: &[String]) {
         eprintln!("usage: cpl-dev dump-ir --stage raw|owned|canonical|optimized FILE");
         crate::log::exit(2);
     };
-    let session = disk_session(args, path);
-    match session.ir(path, stage) {
+    let (_, _, built) = disk_build(args, path);
+    let text =
+        (built.dump(stage)).map(|fs| fs.into_iter().map(|d| d.text + "\n").collect::<String>());
+    match text {
         // A reader that stops early (`| head`) is not an error.
         Ok(text) => drop(std::io::stdout().write_all(text.as_bytes())),
         Err(ds) => {
             for d in ds.iter() {
                 println!("{}", cli::shown(d, args));
             }
-            crate::log::exit(code(session.verdict(path)));
+            crate::log::exit(code(Verdict::of(built.program())));
         }
     }
 }

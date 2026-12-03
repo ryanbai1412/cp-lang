@@ -152,20 +152,6 @@ crates/cpl-driver/src/docs.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/dump.rs	struct Built
 crates/cpl-driver/src/dump.rs	struct Dumped
 crates/cpl-driver/src/dump.rs	type Passes
-crates/cpl-driver/src/facade.rs	struct Session
-crates/cpl-driver/src/facade.rs	struct Snapshot
-crates/cpl-driver/src/facade.rs	use cpl_base::build::{Checks, Entry}
-crates/cpl-driver/src/facade.rs	use cpl_base::ids::FileId
-crates/cpl-driver/src/facade.rs	use cpl_base::tool::{Definition, Layer, Root, Text, World}
-crates/cpl-driver/src/facade.rs	use cpl_db::db::Row
-crates/cpl-driver/src/facade.rs	use cpl_syntax::doc::{Example, Facts}
-crates/cpl-driver/src/facade.rs	use crate::docs::{
-crates/cpl-driver/src/facade.rs	use crate::dump::{Built, Dumped}
-crates/cpl-driver/src/facade.rs	use crate::host::{file_roots, interactor, std_hash}
-crates/cpl-driver/src/facade.rs	use crate::outline::{folds, outline}
-crates/cpl-driver/src/facade.rs	use crate::program::{Grown, Program, Verdict}
-crates/cpl-driver/src/facade.rs	use crate::runs::{Sliced, Stop}
-crates/cpl-driver/src/facade.rs	use crate::view::{Item, Type, Unit}
 crates/cpl-driver/src/front.rs	fn load
 crates/cpl-driver/src/front.rs	fn load_std
 crates/cpl-driver/src/front.rs	fn set_std
@@ -211,19 +197,27 @@ crates/cpl-driver/src/front/std_decls.rs	struct StdRecords
 crates/cpl-driver/src/front/std_decls.rs	struct StdVariadics
 crates/cpl-driver/src/front/std_decls.rs	struct StdWritten
 crates/cpl-driver/src/host.rs	fn checked
+crates/cpl-driver/src/host.rs	fn computed
 crates/cpl-driver/src/host.rs	fn db
+crates/cpl-driver/src/host.rs	fn db_with
 crates/cpl-driver/src/host.rs	fn file_roots
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
+crates/cpl-driver/src/host.rs	fn keys
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
 crates/cpl-driver/src/host.rs	fn remove_file
+crates/cpl-driver/src/host.rs	fn rows
 crates/cpl-driver/src/host.rs	fn set_file
 crates/cpl-driver/src/host.rs	fn set_std
 crates/cpl-driver/src/host.rs	fn std_docs
 crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts
+crates/cpl-driver/src/host.rs	fn std_unchecked
+crates/cpl-driver/src/host.rs	fn units
 crates/cpl-driver/src/host.rs	type StdTexts
+crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
+crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
@@ -231,12 +225,13 @@ crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
+crates/cpl-driver/src/host.rs	use crate::view::Unit
+crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/interact.rs	fn judged
 crates/cpl-driver/src/interact.rs	fn verdict
 crates/cpl-driver/src/interact.rs	struct Ruling
 crates/cpl-driver/src/lib.rs	enum Form
 crates/cpl-driver/src/lib.rs	enum IrStage
-crates/cpl-driver/src/lib.rs	mod facade
 crates/cpl-driver/src/lib.rs	mod host
 crates/cpl-driver/src/lib.rs	mod interact
 crates/cpl-driver/src/lib.rs	mod trace
@@ -268,7 +263,6 @@ crates/cpl-driver/src/linked.rs	struct Uses
 crates/cpl-driver/src/linked.rs	use const_queries::{ConstAt, ConstBatch, ConstReads, ConstValue}
 crates/cpl-driver/src/linked.rs	use cpl_db::db::Shared
 crates/cpl-driver/src/linked.rs	use crate::front::queries::{declared, loaded, Declared, Scope, StdDeclared}
-crates/cpl-driver/src/linked.rs	use crate::front::set_std
 crates/cpl-driver/src/linked.rs	use lowered::*
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstAt
 crates/cpl-driver/src/linked/const_queries.rs	struct ConstBatch
@@ -293,8 +287,6 @@ crates/cpl-driver/src/trace.rs	fn trace
 crates/cpl-driver/src/trace.rs	struct Call
 crates/cpl-driver/src/trace.rs	struct Recording
 crates/cpl-driver/src/trace.rs	struct Step
-crates/cpl-driver/src/view.rs	struct Item
-crates/cpl-driver/src/view.rs	struct Type
 crates/cpl-driver/src/view.rs	struct Unit
 crates/cpl-engine/src/lib.rs	enum Stop
 crates/cpl-engine/src/lib.rs	fn eval

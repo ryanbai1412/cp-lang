@@ -1,10 +1,11 @@
 //! What `cpl-dev` and the tests' `cpl-harness` read from their arguments alike: the file,
 //! the judge, the std, the compile and what a run writes to stderr.
+use cpl_api::dev::{Build, DbSetup, Entry, Program, Verdict};
+use cpl_api::{Answer, Change, Config, FileId, Snapshot, StdSource, Workspace};
 use cpl_base::build::Judge;
-use cpl_driver::facade::{Entry, Program, Session, Snapshot, Verdict, World};
+use cpl_base::tool::World;
 use cpl_driver::Form;
 use cpl_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
-use std::path::Path;
 use std::sync::Arc;
 
 /// The binaries' allocator: malloc and free took a sixth of a worker's check.
@@ -77,22 +78,15 @@ pub fn program_and_judge(
         eprintln!("{path}: {e}");
         crate::log::exit(2);
     });
-    let mut snapshot = judged(
-        std_in_use(Snapshot::new(World::Disk), args).with_file(path, &src),
-        args,
-    );
-    if has(args, "--trace") {
-        snapshot = snapshot.traced();
-    }
-    if has(args, "--bodies") {
-        snapshot = snapshot.with_bodies();
-    }
     let limit = opt_limit(args);
-    if let Some(n) = limit {
-        snapshot = snapshot.with_opt_limit(n);
-    }
-    let session = open(snapshot, args);
-    let built = |entry: &Entry| match session.program(path, entry) {
+    let flags = Build {
+        events: has(args, "--trace"),
+        bodies: has(args, "--bodies"),
+        opt_limit: limit,
+        ..Build::default()
+    };
+    let (snapshot, file) = one_file(workspace(World::Disk, args), path, &src);
+    let built = |entry: &Entry| match now(snapshot.build(&file, &with(&flags, entry))) {
         Ok(c) => c,
         Err(ds) => {
             for d in ds.iter() {
@@ -103,11 +97,13 @@ pub fn program_and_judge(
             }
             // The file's verdict is its program's; a judge it cannot build fails the run too.
             let refused = ds.iter().any(|d| d.is_refusal());
-            crate::log::exit(match (code(session.verdict(path)), refused) {
-                (0, true) => EXIT_REFUSED,
-                (0, false) => EXIT_REJECTED,
-                (c, _) => c,
-            });
+            crate::log::exit(
+                match (code(now(snapshot.verdict(&file, &flags))), refused) {
+                    (0, true) => EXIT_REFUSED,
+                    (0, false) => EXIT_REJECTED,
+                    (c, _) => c,
+                },
+            );
         }
     };
     let c = built(&Entry::Program);
@@ -118,11 +114,11 @@ pub fn program_and_judge(
             "{{\"schema\":\"cpl-opt-limit/1\",\"limit\":{n},\"transforms\":{all},\"last\":{last}}}"
         );
     }
-    crate::log::label_with(args, || session.labels(path));
+    crate::log::label_with(args, || now(snapshot.built(&file, &flags)).labels());
     if has(args, "--work") {
-        work(&session, &c);
+        work(&snapshot, &c);
     }
-    let judge = cpl_driver::facade::interactor(&src).map(|name| {
+    let judge = cpl_api::dev::interactor(&src).map(|name| {
         let j = built(&Entry::Interactor(name.clone()));
         (name, j)
     });
@@ -132,8 +128,8 @@ pub fn program_and_judge(
 /// `--work`: the build's deterministic work, `NAME<TAB>COUNT` per line (check
 /// counter.check-work): each query's keys, their total and the emitted C++'s bytes, then the
 /// instance counts (counter.instances).
-fn work(session: &Session, c: &Program) -> ! {
-    let keys = session.keys();
+fn work(snapshot: &Snapshot, c: &Program) -> ! {
+    let keys = now(snapshot.keys());
     let total: usize = keys.values().sum();
     for (q, n) in &keys {
         let q = q.rsplit("::").next().unwrap_or(q);
@@ -198,12 +194,41 @@ const VALUED: [&str; 12] = [
     "--limit",
 ];
 
-/// A session for `snapshot`, logging to stderr what `--log` asks for.
-pub fn open(snapshot: Snapshot, args: &[String]) -> Session {
-    match crate::log::sink(args) {
-        Some(sink) => Session::logged(snapshot, sink),
-        None => Session::open(snapshot),
+/// A workspace finding libraries in `world`, on the std `--std DIR` names, built for the judge
+/// `--judge NAME=MB` names, logging to stderr what `--log` asks for.
+pub fn workspace(world: World, args: &[String]) -> Workspace {
+    let log = crate::log::sink(args).map(|s| s as Arc<dyn cpl_api::dev::Sink + Send + Sync>);
+    let setup = DbSetup {
+        log,
+        ..DbSetup::default()
+    };
+    Workspace::with_db(judged(Config::new(world), args), std_in_use(args), setup)
+}
+
+/// `ws` holding the file `path` with the text `src`, as a snapshot, and the file's id.
+pub fn one_file(mut ws: Workspace, path: &str, src: &str) -> (Snapshot, FileId) {
+    let file = FileId::new(path);
+    let text = src.into();
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text,
+    }]);
+    (ws.snapshot(), file)
+}
+
+/// `flags` building `entry`.
+pub fn with(flags: &Build, entry: &Entry) -> Build {
+    Build {
+        entry: entry.clone(),
+        ..flags.clone()
     }
+}
+
+/// An answer of a snapshot the dev tools ask: they apply no change while they ask, so none is
+/// cancelled.
+pub fn now<T>(answer: Answer<T>) -> T {
+    answer
+        .unwrap_or_else(|cpl_api::Cancelled| unreachable!("cpl-dev applies nothing while it asks"))
 }
 
 /// `d` as printed; under `--log diag` with the compiler line that made it.
@@ -250,19 +275,19 @@ fn opt_limit(args: &[String]) -> Option<usize> {
     }
 }
 
-/// `snapshot` built for the judge `--judge NAME=MB` names; the caller resolves it.
-pub fn judged(snapshot: Snapshot, args: &[String]) -> Snapshot {
+/// `config` built for the judge `--judge NAME=MB` names; the caller resolves it.
+pub fn judged(config: Config, args: &[String]) -> Config {
     let at = args.iter().position(|a| a == "--judge");
     match at
         .and_then(|i| args.get(i + 1))
         .map(|j| (j, judge_given(j)))
     {
-        Some((_, Some((name, mb)))) => snapshot.with_judge(name, mb),
+        Some((_, Some((name, mb)))) => config.with_judge(name, mb),
         Some((j, None)) => {
             eprintln!("cpl-dev: `--judge {j}` is not NAME=MB");
             crate::log::exit(2);
         }
-        None => snapshot,
+        None => config,
     }
 }
 
@@ -271,13 +296,12 @@ pub fn judge_given(j: &str) -> Option<(&str, u64)> {
     Some((name, mb.parse().ok()?))
 }
 
-/// `snapshot` checked against the std in the directory `--std DIR` names, read now, or else the
-/// one this binary carries.
-pub fn std_in_use(snapshot: Snapshot, args: &[String]) -> Snapshot {
+/// The std in the directory `--std DIR` names, or else the one this binary carries.
+pub fn std_in_use(args: &[String]) -> StdSource {
     let at = args.iter().position(|a| a == "--std");
     match at.and_then(|i| args.get(i + 1)) {
-        Some(dir) => snapshot.with_std_dir(Path::new(dir)),
-        None => snapshot,
+        Some(dir) => StdSource::Dir(dir.into()),
+        None => StdSource::Embedded,
     }
 }
 

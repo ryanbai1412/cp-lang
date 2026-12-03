@@ -4,8 +4,9 @@
 
 use cpl_cases::run::cxx;
 
+use cpl_api::dev::{Build, Entry, Program};
+use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::{discover, header_input, parse_header, Expect};
-use cpl_driver::facade::{Entry, Program, Session, Snapshot, World};
 use cpl_driver::Form;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -77,14 +78,23 @@ fn every_interactor_runs_alike_on_each_runner_and_as_its_case_says() {
             continue;
         }
         let path = case.path.to_string_lossy().into_owned();
-        let session = Session::open(Snapshot::new(World::Disk).with_file(&path, &text));
-        let Some(name) = cpl_driver::facade::interactor(&text) else {
+        let mut ws = Workspace::disk();
+        let file = FileId::new(&path);
+        let set = Change::SetText {
+            file: file.clone(),
+            text: text.as_str().into(),
+        };
+        ws.apply(vec![set]);
+        let snapshot = ws.snapshot();
+        let Some(name) = cpl_api::dev::interactor(&text) else {
             failures.push(format!("{}: no `@interactor` found", case.id));
             continue;
         };
         let (solution, judge) = match (
-            session.program(&path, &Entry::Program),
-            session.program(&path, &Entry::Interactor(name)),
+            snapshot.build(&file, &Build::default()).unwrap(),
+            snapshot
+                .build(&file, &Build::of(Entry::Interactor(name)))
+                .unwrap(),
         ) {
             (Ok(s), Ok(j)) => (s, j),
             // A refusal is listed with the case's program build (tests/refused.tsv).

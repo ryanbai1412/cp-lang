@@ -253,16 +253,12 @@ fn in_beside_an_error_says_nothing_more() {
 /// A cycle of constants is one error at each constant, in either order.
 #[test]
 fn slow_a_constant_cycle_is_said_once_whatever_its_order() {
-    use crate::facade::{Layer, Session, Snapshot};
     for src in [
         "const A = B + 1\nconst B = A + 1\nprint(A)\n",
         "const B = A + 1\nconst A = B + 1\nprint(B)\n",
     ] {
-        let s =
-            Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-        let said: Vec<_> = (s.diagnostics("program.cp", Layer::Typed).iter())
-            .map(|d| d.code.0)
-            .collect();
+        let s = Opened::new(src);
+        let said: Vec<_> = (s.typed().iter()).map(|d| d.code.0).collect();
         assert_eq!(said, ["E0209", "E0209"], "{src}");
     }
 }

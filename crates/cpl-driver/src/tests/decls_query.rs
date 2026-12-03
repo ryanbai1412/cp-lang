@@ -1,7 +1,8 @@
 //! `decls(root)` answers by what the declarations say, not by which parse made them: a body
 //! edit leaves the answer equal, so its readers keep theirs, and a signature edit changes it.
 use crate::front::items::Source;
-use crate::linked::{set_std, Declared};
+use crate::front::set_std;
+use crate::linked::Declared;
 use cpl_base::ids::FileId;
 use cpl_db::db::{Db, Query};
 use cpl_items::modules::{self, PROGRAM};

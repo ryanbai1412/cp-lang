@@ -1,7 +1,10 @@
 //! Contract 3, "total": an error in one unit stops nothing else. Each file in `tolerance/` has
 //! errors injected into the units whose first line says `// injected`; every other unit must
 //! type, lower and say nothing, and every diagnostic must be in an injected unit.
-use cpl_driver::facade::{Session, Snapshot};
+use cpl_base::build::Checks;
+use cpl_base::ids::FileId;
+use cpl_base::tool::World;
+use cpl_driver::host;
 use std::path::Path;
 
 #[test]
@@ -13,19 +16,21 @@ fn every_unit_an_error_does_not_reach_types_and_lowers() {
         .collect();
     files.sort();
     assert!(!files.is_empty());
-    let std = Snapshot::new(cpl_driver::facade::World::Closed);
+    let db = host::db();
+    host::set_std(&db, &host::std_texts(None)).unwrap();
+    let root = FileId::new("program.cp");
     let mut bad = Vec::new();
     for path in &files {
         let src = std::fs::read_to_string(path).unwrap();
         let name = path.file_name().unwrap().to_string_lossy();
-        let session = Session::open(std.with_file("program.cp", &src));
-        let (units, diags) = session.units("program.cp");
+        host::set_file(&db, &root, src.as_str().into(), World::Closed).unwrap();
+        let (units, diags) = host::units(&db, &root, None, Checks::CHECKED);
+        let (units, diags) = (&units[..], &diags[..]);
         let first_line = |at: u32| {
             let from = src[..at as usize].rfind('\n').map_or(0, |i| i + 1);
             src[from..].lines().next().unwrap_or("")
         };
-        let injected =
-            |u: &cpl_driver::facade::Unit| first_line(u.span.start).contains("// injected");
+        let injected = |u: &host::Unit| first_line(u.span.start).contains("// injected");
         let marked = src.lines().filter(|l| l.contains("// injected")).count();
         let found = units.iter().filter(|u| injected(u)).count();
         if found != marked {

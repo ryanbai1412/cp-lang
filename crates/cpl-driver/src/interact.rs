@@ -1,7 +1,7 @@
 //! A run against the file's `@interactor` (R06.4.3): the solution and the judge on threads of
 //! their own, each reading what the other prints as it flushes.
 
-use crate::facade::Program;
+use crate::program::Program;
 use crate::{Outcome, Trap};
 use cpl_ir::ops::Fault;
 use cpl_ir::run::{Io, RunInput};

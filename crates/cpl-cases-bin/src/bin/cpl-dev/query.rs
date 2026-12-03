@@ -6,9 +6,9 @@
 //! fields; a text field is cut at `CUT` characters.
 use crate::log::{exit, glob, quote, val};
 use crate::out::{limit, Out};
+use cpl_api::dev::{Build, Row};
 use cpl_base::log::Val;
 use cpl_base::show::Shown;
-use cpl_driver::facade::Row;
 
 const LIMIT: usize = 200;
 const CUT: usize = 4000;
@@ -28,8 +28,8 @@ pub fn main(args: &[String]) {
     };
     let (name, keys) = spec.split_once('@').unwrap_or((spec, "*"));
     let deps = args.iter().any(|a| a == "--deps");
-    let session = crate::cmd::disk_session(args, path);
-    let rows = session.query(path, name);
+    let (snapshot, file, _) = crate::cmd::disk_build(args, path);
+    let rows = crate::cli::now(snapshot.query(&file, &Build::default(), name));
     let mut out = Out::new(args, limit);
     let rows = match rows {
         Ok(rows) => rows,

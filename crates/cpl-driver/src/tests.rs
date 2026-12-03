@@ -24,7 +24,7 @@ pub(crate) fn warm() -> Db {
     static WARM: std::sync::OnceLock<Db> = std::sync::OnceLock::new();
     let db = WARM.get_or_init(|| {
         let db = Db::default();
-        crate::linked::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
+        crate::front::set_std(&db, &crate::front::host::std_texts(None)).unwrap();
         let root = program(&db, "print(1)\n", &Roots::std());
         let _ = crate::compile(
             &db,
@@ -85,6 +85,9 @@ pub(crate) mod events;
 mod global_query;
 mod instances;
 mod libraries;
+mod logged;
+mod opened;
+pub(crate) use opened::Opened;
 mod one_error;
 mod own_diags;
 mod own_grid;
@@ -137,14 +140,8 @@ fn a_payload_a_pattern_binds_outlives_a_write_of_its_scrutinee() {
     let ran = std::process::Command::new(bin).output().expect("runs");
     assert_eq!(String::from_utf8_lossy(&ran.stdout), want);
 
-    use crate::facade::{Session, Snapshot};
     let lent = "enum Q = Ask(s: Str) | Skip\nfn get(x: Q) -> Str:\n    match x:\n        Ask(s) => s\n        Skip => \"none\"\nprint(get(Q.Ask(\"ab\")))\n";
-    let s =
-        Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", lent));
-    let diags = s
-        .program("program.cp", &cpl_base::build::Entry::Program)
-        .err()
-        .expect("refused");
+    let diags = Opened::new(lent).program().err().expect("refused");
     assert!(
         (diags.iter()).any(|d| matches!(
             d.kind,
@@ -838,61 +835,6 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
     assert_eq!(printed(&reads), ("2 5\n".into(), "2 5\n".into()));
 }
 
-/// A session answers from its snapshot alone: a changed program is a new snapshot sharing std,
-/// and the old session's answers stay what they were.
-#[test]
-fn slow_a_session_answers_from_its_snapshot() {
-    use crate::facade::{Layer, Session, Snapshot, Verdict};
-    let ok = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", "print(1 + 2)\n");
-    let bad = ok.with_file("program.cp", "print(nope)\n");
-    let (ok, bad) = (Session::open(ok), Session::open(bad));
-    assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
-    assert_eq!(
-        ok.program("program.cp", &cpl_base::build::Entry::Program)
-            .map(|p| p.run("").output)
-            .ok(),
-        Some("3\n".into())
-    );
-    assert_eq!(bad.verdict("program.cp"), Verdict::Rejected);
-    let said: Vec<_> = (bad.diagnostics("program.cp", Layer::Typed).iter())
-        .map(|d| d.code.0)
-        .collect();
-    assert_eq!(said, ["E0201"]);
-    assert_eq!(ok.verdict("program.cp"), Verdict::Accepted);
-}
-
-#[test]
-fn hover_and_definition_read_the_scope_and_signatures() {
-    use crate::facade::{Session, Snapshot};
-    use cpl_base::tool::Typed;
-    let src = "/// Doubles `n`.\n///\n/// cost: O(1)\nfn twice(n: Int) -> Int:\n    n * 2\n\nprint(twice(3))\n";
-    let s = Session::open(Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src));
-    let call = src.rfind("twice").unwrap() as u32 + 2;
-    let h = s.hover("program.cp", call).unwrap();
-    assert_eq!(h.text, "fn twice(n: Int) -> Int");
-    assert_eq!(&src[h.span.start as usize..h.span.end as usize], "twice");
-    assert!(
-        h.doc.as_deref().is_some_and(|d| d.contains("Doubles")),
-        "{:?}",
-        h.doc
-    );
-    assert_eq!(h.cost.as_deref(), Some("O(1)"));
-    assert_eq!((h.typed, h.signature), (Some(Typed::Fn), true));
-    let d = s.definition("program.cp", call).unwrap();
-    assert_eq!(d.path, "program.cp");
-    assert_eq!(&src[d.span.start as usize..][..2], "fn");
-    let local = src.find("n * 2").unwrap() as u32;
-    assert!(s.hover("program.cp", local).is_none());
-    let print = s
-        .definition("program.cp", src.find("print").unwrap() as u32)
-        .unwrap();
-    assert_eq!(print.path, "std/show.cp");
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let text = std::fs::read_to_string(root.join(&print.path)).unwrap();
-    let declared = &text[print.span.start as usize..print.span.end as usize];
-    assert!(declared.contains("pub fn print<"), "{declared}");
-}
-
 /// Calls `f` with each call to an instance in `b`: the callee and its arguments.
 fn each_inst_call(b: &[Stmt<CTy>], f: &mut dyn FnMut(usize, &[cpl_ir::ir::Arg<CTy>])) {
     use cpl_ir::ir::{Arg, Expr, Target, EK};
@@ -1071,16 +1013,19 @@ fn a_storage_past_the_judges_memory_fails_alike_everywhere() {
 
 #[test]
 fn slow_the_memory_limit_is_the_judge_the_snapshot_is_built_for() {
-    use crate::facade::{Session, Snapshot};
     let src =
         "let n: 1..=1e9 = read()\ndomain V = 0..n\nlet a: [V]Int = [V].filled(0)\nprint(a[V(0)])\n";
-    let base = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
-    let over = |s: Snapshot| {
-        (Session::open(s).units("program.cp").1.iter()).any(|d| d.json().contains("E0904"))
+    let base = Opened::new(src);
+    let over = |memory_mb: Option<u64>| {
+        let judge = memory_mb.map(|memory_mb| Judge {
+            name: "test".into(),
+            memory_mb,
+        });
+        (base.units(judge.as_ref()).1.iter()).any(|d| d.json().contains("E0904"))
     };
-    assert!(!over(base.clone()), "no judge, no memory limit");
-    assert!(over(base.with_judge("test", 256)));
-    assert!(!over(base.with_judge("test", 1 << 20)));
+    assert!(!over(None), "no judge, no memory limit");
+    assert!(over(Some(256)));
+    assert!(!over(Some(1 << 20)));
 }
 
 /// `<` is the `@operator("<")` trait's fn: a bound on another trait of the same name gives none.
@@ -1211,20 +1156,19 @@ fn a_lambda_names_the_copy_that_makes_it() {
 /// a release build in one snapshot and a checked one in the other.
 #[test]
 fn slow_the_snapshot_says_which_checks_a_build_keeps() {
-    use crate::facade::{Session, Snapshot};
     let src = "let z = 0\nprint(7 / z)\nprint(1)\n";
-    let file = Snapshot::new(crate::facade::World::Closed).with_file("program.cp", src);
-    let ran = |s: &Snapshot| {
-        Session::open(s.clone())
-            .program("program.cp", &cpl_base::build::Entry::Program)
+    let ran = |checks: Checks| {
+        Opened::new(src)
+            .with_checks(checks)
+            .program()
             .map(|p| p.run(""))
     };
-    let release = ran(&file.with_checks(Checks::NONE)).expect("compiles");
+    let release = ran(Checks::NONE).expect("compiles");
     assert_eq!(
         (release.output.as_str(), release.trap.is_none()),
         ("0\n1\n", true)
     );
-    let checked = ran(&file).expect("compiles");
+    let checked = ran(Checks::CHECKED).expect("compiles");
     assert_eq!(
         (checked.output.as_str(), checked.trap.is_some()),
         ("", true)

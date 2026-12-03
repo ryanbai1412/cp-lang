@@ -46,6 +46,7 @@ dependencies = [
 name = "cpl-cases-bin"
 version = "0.3.0"
 dependencies = [
+ "cpl-api",
  "cpl-base",
  "cpl-cases",
  "cpl-diag",
