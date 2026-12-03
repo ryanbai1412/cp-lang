@@ -92,6 +92,38 @@ generic_ir* + job ─> instances(job) ─> link(job) ─> opt(job) ─> {engine_
   thread, so a log is the same in every run.
 - No query reads the clock, environment, files or threads directly (G2).
 
+## 5c. Link as queries (p1.9)
+
+Today `link(job)` is one query holding a `Link` of about 40 fields: a worklist of instance keys,
+the domains and bodies reached so far (`RefCell`s), the set adds joined from them, the grown-set
+fixpoint, struct and sum interning, consts, growth chains and where each instance is reached.
+Every instance is made inside that one compute, in worklist order, on one thread.
+
+Target: what one instance is depends only on its key and on other queries, never on which
+instance was made first.
+
+- `instance(job, InstKey) -> Inst`: one instance's body in `CTy`, the keys it calls (by key, not
+  number), the struct and sum shapes it uses, its errors. It reads `generic(FuncKey)`, the
+  driver's reached bodies and context copies (each a query by key), `dom_rows(DomId)` and
+  `grown(job, Grown)`. Its working state is local to its compute: no `Rc`, no `RefCell`.
+- `dom_rows(DomId)`: a domain's lowered rows, read from the body that declares it. A `DomId` is
+  nameable only once that body is reached, so `impl_for` reads rows by id and the order-dependent
+  `add_dom` registry goes.
+- `grown(job, Grown)`: a set that grows through recursion or an uncalled closed fn's own body. It
+  is a monotone union, so it is a fixpoint query (`Query::bottom` is the empty set): a cycle of
+  `grown` keys settles to the least fixpoint, which is unique, so the answer does not depend on
+  which thread reached the cycle first (the p1.9 "cycle settlement" requirement).
+- `link(job)`: from main and the closed fns, asks `instance` for each wave of new keys through
+  `Db::each`, then numbers instances in a fixed order (wave, then asker's number, then call
+  order), renumbers calls, and runs consts, `thread_values` and `check_finite`. Growth (R08.2.13)
+  is checked here before a key is asked, along its first asker in that order, as today.
+
+Steps, each landable: (1) `Db::each` on a fixed pool, and memo locks split only where measured\ncontention shows; (2) `dom_rows`;
+(3) split `Link` into a per-instance maker and the program-level linker; (4) `grown` as fixpoint
+queries, deleting `sets::Fixpoint`; (5) the `instance` query and waves through `Db::each`, with
+case.parallel-agree over every case. Lent marks in `InstKey` (ownership.md 3b.1) change (3)-(5):
+if option C removes them first, there are fewer instances and keys to carry.
+
 ## 5a. Invariants
 
 1. Purity: a query's value depends only on its key and the values of queries it read (G2 bans
