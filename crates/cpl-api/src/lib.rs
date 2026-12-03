@@ -4,7 +4,7 @@
 mod line_index;
 mod run;
 mod workspace;
-pub use cpl_diag::{Diagnostic, FileId, Severity, Span};
+pub use cpl_diag::{codes, Diagnostic, FileId, Severity, Span};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use workspace::{Change, Depth, FileApi, Revision, Snapshot, Workspace};

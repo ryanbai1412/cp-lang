@@ -86,7 +86,7 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
   worker reads after the trap; the worker knows the message it was handling, so it knows the
   `(method, uri, version)` that panicked.
 - After a trap the page always creates a fresh instance and replays open documents.
-- On replay the worker first sends `cpl/skip {uri, version}` for the pair that panicked; the
+- On replay the worker first sends `cpl/skip {textDocument: {uri, version}}` for the pair that panicked; the
   server answers that pair's jobs with an internal-error diagnostic instead of running them.
 - A request that panicked is not retried at the same `(method, document version)`; after 3
   panics in a minute the worker stops restarting and the page shows a banner with the message

@@ -251,3 +251,28 @@ fn a_run_of_a_document_not_open_is_refused() {
     let out = s.handle(&msg(m));
     assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32602));
 }
+
+#[test]
+fn a_skipped_version_publishes_one_internal_error_and_does_not_run() {
+    let mut s = started();
+    let skip = r#"{"jsonrpc":"2.0","method":"cpl/skip","params":{"textDocument":{"uri":"untitled:a","version":1}}}"#;
+    assert!(s.handle(&msg(skip)).is_empty());
+    open(&mut s, "let x: Int = 1\nprint(x)\n");
+    let out = drain(&mut s);
+    let p = published(&out);
+    let ds = p[0].at(&["diagnostics"]).as_array().unwrap();
+    assert_eq!(ds.len(), 1, "{out:?}");
+    assert_eq!(ds[0].at(&["code"]).as_str(), Some("E9999"));
+    assert_eq!(ds[0].at(&["range", "end", "line"]).as_i64(), Some(0));
+    let r = run(&mut s, "", "");
+    assert_eq!(r.at(&["error", "code"]).as_i64(), Some(-32603), "{r:?}");
+    let r = r#"{"start":{"line":0,"character":13},"end":{"line":0,"character":14}}"#;
+    change(&mut s, 2, r, "2");
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(2));
+    assert_eq!(
+        p[0].at(&["diagnostics"]).as_array().map(<[Value]>::len),
+        Some(0)
+    );
+}

@@ -16,6 +16,7 @@ const NOT_INITIALIZED: i64 = -32002;
 const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
+const INTERNAL_ERROR: i64 = -32603;
 const CONTENT_MODIFIED: i64 = -32801;
 
 /// Deferred work, run in queue order by `tick` (lsp.md 5).
@@ -51,6 +52,9 @@ pub struct Server {
     closed: Vec<FileId>,
     /// The last diagnostics published per URI, so an unchanged list is not sent again.
     published: BTreeMap<String, Value>,
+    /// The document versions the compiler panicked on, whose jobs are answered without it
+    /// (`cpl/skip`, web.md 4).
+    skipped: BTreeSet<(String, i32)>,
     exit: Option<i32>,
 }
 
@@ -71,6 +75,7 @@ impl Server {
             changed: BTreeSet::new(),
             closed: Vec::new(),
             published: BTreeMap::new(),
+            skipped: BTreeSet::new(),
             exit: None,
         }
     }
@@ -200,6 +205,10 @@ impl Server {
                 self.close(&uri);
                 vec![publish::clear(&uri)]
             }
+            "cpl/skip" => {
+                self.skipped.insert((uri, version));
+                Vec::new()
+            }
             _ => Vec::new(),
         }
     }
@@ -207,6 +216,8 @@ impl Server {
     /// Queues an `Apply` for `uri`'s new text: queued diagnostics of the old revision go, and
     /// consecutive applies merge.
     fn changed(&mut self, uri: String) {
+        let version = self.docs.get(&uri).map(|d| d.version);
+        (self.skipped).retain(|(u, v)| *u != uri || Some(*v) == version);
         self.changed.insert(uri);
         self.queue.retain(|j| !matches!(j, Job::Diagnose(_)));
         if !matches!(self.queue.back(), Some(Job::Apply)) {
@@ -215,6 +226,7 @@ impl Server {
     }
 
     fn close(&mut self, uri: &str) {
+        self.skipped.retain(|(u, _)| u != uri);
         if let Some(d) = self.docs.remove(uri) {
             self.closed.push(d.file);
             self.published.remove(uri);
@@ -273,12 +285,15 @@ impl Server {
                 let Some(d) = self.docs.get(&uri) else {
                     return Vec::new();
                 };
-                let snapshot = self.ws.snapshot();
-                let Some(file) = snapshot.file(&d.file) else {
-                    return Vec::new();
+                let list = if self.skipped.contains(&(uri.clone(), d.version)) {
+                    publish::stopped(d, self.enc)
+                } else {
+                    let snapshot = self.ws.snapshot();
+                    let Some(file) = snapshot.file(&d.file) else {
+                        return Vec::new();
+                    };
+                    publish::diagnostics(&file.diagnostics(cpl_api::Depth::Full), d, self.enc)
                 };
-                let list =
-                    publish::diagnostics(&file.diagnostics(cpl_api::Depth::Full), d, self.enc);
                 if self.published.get(&uri) == Some(&list) {
                     return Vec::new();
                 }
@@ -295,6 +310,10 @@ impl Server {
             Some(d) if d.version != version => {
                 Err((CONTENT_MODIFIED, "the document changed before it ran"))
             }
+            Some(_) if self.skipped.contains(&(uri.to_string(), version)) => Err((
+                INTERNAL_ERROR,
+                "the compiler stopped on this version of the document",
+            )),
             Some(d) => Ok(run::result(&self.ws.snapshot(), uri, d, self.enc, input)),
         };
         reply(id, answer)

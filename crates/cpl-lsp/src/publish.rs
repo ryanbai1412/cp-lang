@@ -47,6 +47,21 @@ pub(crate) fn message(uri: &str, version: Option<i32>, list: Value) -> Value {
     ])
 }
 
+/// The list for a document version the compiler panicked on (`cpl/skip`, web.md 4): one
+/// internal error on its first line in place of the compiler's diagnostics.
+pub(crate) fn stopped(doc: &Doc, enc: Encoding) -> Value {
+    let end = doc.text.find(['\n', '\r']).unwrap_or(doc.text.len());
+    let message = "the compiler stopped on this version of the document; this is a bug in \
+                   cpl, not in the program: edit the code to try again, and report it";
+    Value::Array(vec![obj([
+        ("range", doc.range(0, end as u32, enc)),
+        ("severity", Value::Int(1)),
+        ("code", cpl_api::codes::INTERNAL.0.into()),
+        ("source", "cpl".into()),
+        ("message", message.into()),
+    ])])
+}
+
 /// An empty list for a closed or dropped document.
 pub(crate) fn clear(uri: &str) -> Value {
     message(uri, None, Value::Array(Vec::new()))
