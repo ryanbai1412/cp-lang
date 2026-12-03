@@ -627,6 +627,7 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
     if let [base @ .., m] = segs {
         if !base.is_empty() {
             if let Some(id) = cx.syms.get(m.text()).and_then(|m| cx.env.member(m)) {
+                scope::see_value(cx, m, scope::TypeName::Struct(id));
                 let base = conv_path(cx, base, Vec::new(), errors);
                 let sets = (0..cx.env.n_sets(id)).map(|_| slot(cx)).collect();
                 return Ty::Struct(id, vec![base], sets);

@@ -1115,3 +1115,19 @@ fn each_local_of_a_memo_fn_is_its_own_declaration() {
     assert_ne!(decl("total:"), decl("left ="));
     assert_eq!(api.uses(&decl("total:")).unwrap().len(), 4);
 }
+
+#[test]
+fn a_member_type_names_its_struct_and_domain() {
+    let src = "domain Town = 0..5\nvar later: [Town.cuts]Int = 0\nprint(later[Town.cuts.first!])\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |w: &str| src.find(w).unwrap() as u32;
+    let decl = |at: u32| api.name_at(at).unwrap().unwrap().1;
+    assert_eq!(decl(at("Town.cuts]")), decl(at("Town =")));
+    let title = api.hover(at("cuts]")).unwrap().unwrap().title;
+    assert!(title.contains("Cut"), "{title}");
+    let lit = api.highlights().unwrap();
+    assert!(lit.iter().any(|h| h.range.start == at("cuts]")), "{lit:?}");
+}
