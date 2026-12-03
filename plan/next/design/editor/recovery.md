@@ -58,7 +58,7 @@ damage**:
   "nested too deep" diagnostic, so native and wasm stack sizes cannot give different answers;
   growth is linear in nesting depth (`perf.hostile-growth`).
 - R7. **Positions**: between tokens and at end of file `type_at` is `None`; a cursor at the
-  end of an identifier belongs to it (`core.md` §7).
+  end of an identifier belongs to it (`lsp.md` §4).
 
 ## 3. The edit states that must answer well
 

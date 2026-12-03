@@ -47,6 +47,7 @@ p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary 
 | p1.9 parallel front end | `cpl-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
 | p2.1 api | api core + api-edit, api-run (on sessions), api-doc; one JSON schema; one edit engine; edit counter | p1.5, p1.7a | L | `test.json-schema`; `counter.edit-work`; tool-to-old-crate edge count printed, falling from here on |
 | p2.2 editor gates | corpus completion replay, hover-types, broken files, cursor cases: built with the lsp, bars set on the new lsp and ratcheted upward | p2.1 | M | the four checks built; bars recorded |
+| p2.2a editor release | api thin slice, lsp, wasm and the site deploy on it (`design/editor/`), then the first-release features widened | p2.1 core, W1 | L | `smoke.playground`, `lsp.wasm-agree`, `wasm.size` |
 | p2.3 cli, contest | rebuild on api; `judges.toml` replaces hard-coded judges in the same change; drop `migrate`; absorb wait, env | p2.1 | L | `test.cli-commands`, `test.layout`, `case.no-cxx`, `case.multitest-interactive` |
 | p2.4 lsp | rebuild on api | p2.1 | L | p2.2 checks at their bars; `case.cost-facts`; keystroke counter |
 | p2.5 stress | rebuild on api `run_many` and `input_model` | p2.1 | M | `stress.planted`, `test.wa-loop` |

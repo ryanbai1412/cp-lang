@@ -7,16 +7,17 @@
 - `declaration_at(at) -> Option<DeclRef>`: the declaration the name under the cursor resolves
   to; a declaration name resolves to itself. Method calls go to the chosen candidate; a trait
   method called through a bound goes to the trait's declaration.
-- `uses(decl) -> Vec<(FileId, Span, UseKind)>`: every name that resolves to `decl` across the
+- `uses(decl) -> Vec<Use>` (`core.md` §8): every name that resolves to `decl` across the
   snapshot's files, including the declaration (`UseKind::Decl`), reads and writes
   (`Read`/`Write`, for highlights). Trait methods: the trait declaration, every impl's method
   and every call resolved to any of them are one rename group.
-- `name_at(at) -> Option<(Span, DeclRef)>` for prepare-rename; refuses std and library
+- `name_at(at) -> Option<(Range, DeclRef)>` for prepare-rename; refuses std and library
   declarations (`RenameError::NotInWorkspace`).
 - `rename(decl, to) -> Result<EditSet, RenameError>`: checks `to` is an identifier and not a
   keyword (`InvalidName`), that no use would resolve to a different declaration afterwards and
   no declaration in a scope would collide (`Conflict { at }`), then edits every use. `decl`
-  from an older revision is resolved again by `DeclId`; gone means `Stale`.
+  from an older revision is resolved again by `DeclId`: for `rename` a missing one is
+  `Stale`, for every other call it answers empty (`core.md` §3a).
 
 ## 2. Facts read
 
@@ -36,5 +37,5 @@ renaming a std name is refused.
 
 `corpus.rename` (rename and back yields the original text on corpus programs, the
 program still checks with the same diagnostics), golden cases `tests/editor/navigation/`.
-definition p95 10 ms; references and rename on a 2 000-line workspace p95 50 ms native,
-150 ms wasm.
+Budgets: requirements `editor.hover-latency` (definition) and `editor.navigation-latency`
+(references, rename).

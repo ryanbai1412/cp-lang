@@ -4,14 +4,10 @@
 
 ## 1. Semantic tokens
 
-`highlights() -> Vec<Highlight { span, kind, mods }>` covering identifiers by what they
-resolve to: kinds `namespace, type, typeParameter, struct, enum, enumMember, interface
-(trait), function, method, property (field), parameter, variable, keyword, number, string,
-comment, operator`; mods `declaration, readonly (let), mutable (var), defaultLibrary (std),
-lent`. The legend is fixed in `lsp.md` and append-only. Syntax-only tokens (keywords,
-literals, comments) come from `syntax` and stay correct on broken code; resolved kinds come
-from `names` and `body` and are absent for unresolved names. Sorted, non-overlapping,
-multi-line tokens split per line by the LSP adapter.
+`highlights() -> Vec<Highlight>` (`core.md` §8). Kinds and modifiers are `lsp.md` §8's
+legend; only names get tokens, by what they resolve to, and an unresolved name gets none;
+full document only. Sorted, non-overlapping, multi-line tokens split per line by the LSP
+adapter.
 
 ## 2. Outline and folding
 
@@ -21,11 +17,11 @@ from `items` with `syntax` fallback, so an item with a broken body still shows.
 
 ## 3. Formatting
 
-`cpl-fmt` over `syntax`: refuses a file with `Error` nodes (no edits, no error), formats
+`FileApi::format` (`cpl-fmt` over `syntax`, inside `cpl-api`): refuses a file with `Error` nodes (no edits, no error), formats
 `Missing` nodes as absent. Idempotent and lossless for comments (`fmt.idempotent`,
 `fmt.comments-kept` on the corpus). Returns one edit set of minimal diffs.
 
 ## 4. Acceptance and budgets
 
-Golden token dumps per kind; outline goldens for broken files; `fmt.*` checks. Tokens for a
-500-line file p95 20 ms native, 60 ms wasm; folds and outline p95 5 ms.
+Golden token dumps per kind; outline goldens for broken files; `fmt.*` checks. Budget: requirement
+`editor.complete-latency` (tokens, outline, folds).

@@ -1,7 +1,6 @@
 # Editor core: workspace, snapshots, incrementality, cancellation, results
 
-> Status: draft for review (2026-12-03). Part of `README.md`. Reviewed for durability, and for
-> incrementality and cost.
+> Status: reviewed (2026-12-03; reviews 1 and 5 folded in). Part of `README.md`.
 
 ## 1. What it is
 
@@ -30,9 +29,7 @@ and a cancellation check inside it.
 ## 3. The model
 
 ```rust
-pub struct Workspace { shared: Arc<Shared>, files: BTreeMap<FileId, Arc<str>>, config: Config }
-struct Shared { db: Db, pending: AtomicU64, readers: Readers }
-
+pub struct Workspace { db: Arc<Db>, files: BTreeMap<FileId, Arc<str>>, config: Config, revision: Revision }
 impl Workspace {
     pub fn new(config: Config, std: StdSource) -> Workspace;
     pub fn apply(&mut self, changes: Vec<Change>) -> Revision;
@@ -40,42 +37,73 @@ impl Workspace {
 }
 #[non_exhaustive] pub enum Change { SetText { file: FileId, text: Arc<str> }, Remove { file: FileId }, SetConfig(Config) }
 pub enum StdSource { Embedded, Dir(PathBuf) }      // read once, in `new`, never per query
-impl Snapshot {
-    pub fn revision(&self) -> Revision;
-    /// Files the roots need that the workspace lacks (libraries named in `cp.toml`); the host
-    /// reads them and applies them as `SetText`. The api itself does no IO.
-    pub fn missing(&self) -> Answer<Vec<FileId>>;
-}
+pub type Revision = u64;                           // the workspace's, one per `apply`
+pub type Answer<T> = Result<T, Cancelled>;         // `cpl_db::db::Cancelled`
 ```
 
-- One writer, salsa's discipline. `apply` (1) stores the next revision in `pending`; (2) waits
-  until every reader has dropped (`Readers` is a count and a condvar; every api call holds one
-  for its duration, and a `Snapshot` holds none while idle); (3) sets the changed inputs;
-  (4) returns. Readers never set an input, and an answer never mixes two revisions, because
-  no input changes while any reader runs (db.md 5a.4 by construction).
-- Cancellation unwinds; it is not an error value. `Db::get` checks `pending > revision` at
-  entry, in each `Db::each` worker, and at checkpoints a long single query places between
-  waves (link per instance, optimizer passes); on cancel it calls
-  `std::panic::resume_unwind(Box::new(Cancelled))`. The api boundary catches exactly that
-  payload and returns `Err(Cancelled)`. Layer code never sees it, so no `unwrap_or`, `.ok()`
-  or memoized `DbError` in the driver can turn a cancel into a wrong cached answer.
-- `cpl-db` invariants this adds: a memo is never written while unwinding; a drop guard pops
-  the thread's `Stack` frames and in-flight claims on unwind (today only flight waits have
-  one, `Landing`); a waiter on a key whose computing thread unwound recomputes it or unwinds
-  itself. Tests: `db.cancel-no-memo` (a write during a long query yields `Cancelled` and no
-  memo for it), `db.unwind-stack` (stack and claims empty after a cancelled and after a
-  panicking query); arch check `api.no-swallowed-db` bans `.ok()`/`unwrap_or*` on
-  `Db::get` results in compiler crates.
-- The writer waits for at most one checkpoint interval. `bench.keystroke` measures the
-  longest interval; a query that exceeds 20 ms between checkpoints gets one more.
-- Wasm has one thread, so nothing runs during `apply`: no unwinding is needed there (and
-  wasm aborts on panic). Requests between edits are coalesced by the adapter (`lsp.md`).
-- A `ProgramApi` (from `program(root)`) owns its linked program as an `Arc` and holds no
-  reader, so a running program never blocks `apply`.
+- One writer, salsa's discipline, built on `cpl_db` (landed, `db/cancel.rs`): every api call
+  takes a `Db::lease()` for its duration; `apply` calls `Db::write(|db| set inputs)`, which
+  marks the write pending (every `get` of a leased query, and `Db::checkpoint()` in long
+  queries, then unwinds with `Cancelled`), waits until every lease is back, sets the inputs,
+  and lets new leases start. No input changes while a reader runs, so an answer never mixes
+  two revisions (db.md 5a.4 by construction).
+- A call on a `Snapshot` whose revision is below the workspace's committed revision returns
+  `Err(Cancelled)` before any query: a snapshot never answers from another revision's inputs.
+- Cancellation unwinds; it is not an error value. The api boundary catches exactly the
+  `Cancelled` payload; layer code never sees it, so no `unwrap_or`, `.ok()` or memoized
+  `DbError` can turn a cancel into a wrong cached answer (`api.no-swallowed-db`).
+- `cpl-db` guarantees (tested: `db.cancel-no-memo`, `db.unwind-stack`): a cancelled or
+  panicking compute writes no memo; guards pop the unwound thread's frames, its cycle
+  `settling` count and `Db::each` parent edges, and drop its unsettled cycle answers; a
+  waiter on a key whose computing thread unwound wakes, checks in and recomputes or unwinds;
+  the driver's threads raise a job's panic with its own payload. Native builds keep
+  `panic = "unwind"` (a check refuses `abort` in `profile.release`/`profile.ci`).
+- The writer waits for at most one checkpoint interval; `bench.keystroke` measures the
+  longest, and a query exceeding 20 ms between checkpoints gets one more.
+- Wasm has one thread, so nothing runs during `apply` and nothing unwinds there.
+- `Snapshot::program(root)` builds under a lease and is cancellable like any call; the
+  `ProgramApi` it returns owns its built program as an `Arc` and holds no lease, so a running
+  program never blocks `apply` and an edit never affects a started run.
 
 Rejected: a forked db per snapshot (`Db::fork` clones every memo table, O(answers) per
 keystroke, and a fork's new answers never reach the next snapshot); multi-version memos (they
 buy concurrent readers of two revisions, which an editor never needs).
+
+## 3c. The surface
+
+```rust
+impl Snapshot {
+    pub fn revision(&self) -> Revision;
+    pub fn file(&self, file: &FileId) -> Option<FileApi<'_>>;
+    pub fn program(&self, root: &FileId) -> Answer<Result<ProgramApi, Vec<Diagnostic>>>;
+    /// Files the roots need that the workspace lacks; the host reads them and applies them.
+    pub fn missing(&self) -> Answer<Vec<FileId>>;
+}
+pub enum Depth { Syntax, Settled, Full }
+impl FileApi<'_> {
+    pub fn text(&self) -> &Arc<str>;
+    pub fn line_index(&self) -> &LineIndex;
+    pub fn diagnostics(&self, depth: Depth) -> Answer<Vec<Diagnostic>>;
+    pub fn hover(&self, at: u32) -> Answer<Option<Hover>>;
+    pub fn complete(&self, at: u32) -> Answer<Completions>;
+    pub fn signature_at(&self, at: u32) -> Answer<Option<SignatureHelp>>;
+    pub fn declaration_at(&self, at: u32) -> Answer<Option<DeclRef>>;
+    pub fn name_at(&self, at: u32) -> Answer<Option<(Range, DeclRef)>>;
+    pub fn uses(&self, decl: &DeclRef) -> Answer<Vec<Use>>;
+    pub fn rename(&self, decl: &DeclRef, to: &str) -> Answer<Result<EditSet, RenameError>>;
+    pub fn highlights(&self) -> Answer<Vec<Highlight>>;
+    pub fn outline(&self) -> Answer<Vec<OutlineItem>>;
+    pub fn folds(&self) -> Answer<Vec<Fold>>;
+    pub fn format(&self) -> Answer<Option<Vec<TextEdit>>>;
+}
+impl ProgramApi { pub fn run(&self, input: RunInput) -> RunHandle; }   // features/run.md
+```
+
+`Depth::Syntax` is the file's syntax diagnostics; `Depth::Full` is `features/diagnostics.md`'s
+closed list; `Depth::Settled` is syntax and item diagnostics plus the body and ownership
+diagnostics of every item whose memo validates without recomputing (`Db::get_if_fresh`,
+which validates dependencies and never computes): what `lsp.md` §6 publishes right after an
+edit, so unchanged items keep their errors without a recheck.
 
 ## 3a. Inputs and identity
 
@@ -86,8 +114,10 @@ pub struct DeclRef { pub id: DeclId, pub revision: Revision, pub name: String, p
 #[non_exhaustive] pub struct Config { pub checks: Checks, pub judge: JudgeProfile, pub lints: LintLevels, pub fmt: FmtConfig }
 ```
 
-- `FileId` kinds keep a user's `std/list.cp` apart from std's `list` module; the URI mapping
-  (`file://`, `cpl-std:`, `untitled:`) lives once in `cpl-lsp`.
+- `FileId` kinds keep a user's `std/list.cp` apart from std's `list` module. URIs, mapped once
+  in `cpl-lsp`: natively std's real files under the std dir; in wasm
+  `file:///std/<module>.cp`; `untitled:` buffers get `Untitled(n)` numbered per server.
+  Edits to std are refused.
 - A `DeclRef` names its declaration by item path, not by span; used at another revision it
   is re-resolved by path, and a path that no longer exists answers empty.
 - `Config` and every public enum are `#[non_exhaustive]` with constructors, so adding a field
@@ -100,11 +130,11 @@ The authority is `plan/next/architecture.md` (one `cpl-api`); this retires `v2/0
 
 | Crate | Holds | Depends on |
 |---|---|---|
-| `cpl-diag` | `Span` (with `FileId`), `Diagnostic`, and the edit data `TextEdit`/`EditSet`/`Safety` (`Fix` becomes `EditSet`) | `cpl-base` |
-| `cpl-api` | `Workspace`, `Snapshot`, queries' public answers, `LineIndex`, `Wire` impls, schema | `cpl-driver`, `cpl-diag`, `cpl-json` |
+| `cpl-diag` | stage diagnostics (`Span` item-relative, keyed by `SourceId`) and the edit data `TextEdit`/`EditSet`/`Safety` | `cpl-base` |
+| `cpl-api` | `Workspace`, `Snapshot`, `FileApi`, `ProgramApi`, the result types, `LineIndex`, formatting through `cpl-fmt`, `Wire` impls, schema | `cpl-driver`, `cpl-diag`, `cpl-json`, `cpl-fmt` |
 | `cpl-api-edit` | `apply`, `rename`, `diff(old, new) -> EditSet` | `cpl-api` |
-| `cpl-lsp` | the adapter; formatting through `cpl-fmt` on `FileApi::syntax()` | `cpl-api`, `cpl-api-edit`, `cpl-fmt`, `cpl-json` |
-| `cpl-wasm` | `handle(msg)` | `cpl-lsp` |
+| `cpl-lsp` | the adapter | `cpl-api`, `cpl-api-edit`, `cpl-json` |
+| `cpl-wasm` | `handle(msg)`, `tick()`, `idle()` | `cpl-lsp` |
 
 `arch.toml` gets these rows before the first of them lands. `facade.rs` is deleted when
 `cpl-api` lands; its only callers are `cpl-cases-bin` and seven tests, which move to the api.
@@ -137,10 +167,10 @@ Requirements this places on the compiler, each checked:
 - R3. Diagnostics per item are an answer of `body`/`generic`, never collected by a walk that
   reruns checks.
 
-Costs are measured, not assumed: `bench.keystroke` (spike S5, before the build) types
-the 30 longest corpus solutions character by character into a native and a wasm workspace and
-records per-query time. The budgets in `web.md` are fixed from those numbers; if one stage
-misses them, this table changes before the build.
+Measured (`cpl-dev perf FILE --edit EDITED`, landed): after the per-item body work, one edit
+inside a body of a 183-line program rechecks 1 body of 140 and lowers 1 of 128; the front half
+of an edit costs about 35 ms natively (`web.md` §1). `incr.body-edit-local` is the
+`early_cutoff` driver test. Budgets: requirement `editor.keystroke-latency`.
 
 ## 5. Concurrency
 
@@ -178,12 +208,32 @@ chars, CRLF and empty lines.
 
 ## 8. Result types
 
-All plain data, `Clone + Eq + Debug`, no references into compiler data. There is one
-`Diagnostic` type, `cpl_diag::Diagnostic` (code, severity, message, span, labels, notes, help,
-fixes as `EditSet`s, witness); the api does not wrap it. Its `Span` carries a `FileId`.
-Feature results (`Hover`, `Completion`, `Signature`, `Highlight`, `OutlineItem`, `Outcome`)
-are defined in their feature documents and live in `cpl-api::types`. Ranges given to the api
-are `Range { start: u32, end: u32 }` within the file the call is on, never a `Span`.
+All plain data, `Clone + Eq + Debug`, no references into compiler data, in `cpl-api::types`.
+Ranges given to and returned by `FileApi` are `Range { start: u32, end: u32 }` in the file
+the call is on.
+
+- **Diagnostics.** Stages produce `cpl_diag::Diagnostic` with item-relative spans. The api
+  returns `cpl_api::Diagnostic { file: FileId, range: Range, code, severity, message,
+  labels: Vec<(FileId, Range, String)>, notes, help, fixes: Vec<EditSet> }`, made by one
+  function from a stage diagnostic and `spans(item)`, so a relative span can never leave the
+  api.
+- **Authoritative feature types** (their documents give the semantics):
+
+```rust
+pub struct Hover { pub range: Range, pub kind: HoverKind, pub title: String, pub ty: Option<String>, pub docs: Option<String>, pub notes: Vec<String>, pub decl: Option<DeclRef> }
+pub struct Completions { pub items: Vec<Completion>, pub truncated: bool }   // filtered by prefix, at most 200
+pub struct Completion { pub label: String, pub kind: CompletionKind, pub detail: String, pub insert: TextEdit, pub edits: Vec<TextEdit>, pub docs: Option<String>, pub sort: u32 }
+pub struct SignatureHelp { pub signatures: Vec<Signature>, pub active_signature: u32, pub active_param: Option<u32> }
+pub struct Signature { pub label: String, pub params: Vec<Range>, pub docs: Option<String>, pub owner: String }
+pub struct Use { pub file: FileId, pub range: Range, pub kind: UseKind }      // Decl | Read | Write
+pub enum RenameError { NotInWorkspace, InvalidName, Conflict { at: (FileId, Range), with: DeclRef }, Stale, Unchanged }
+pub struct Highlight { pub range: Range, pub kind: TokenKind, pub mods: TokenMods }  // legend: lsp.md §8
+pub struct OutlineItem { pub name: String, pub kind: SymbolKind, pub range: Range, pub name_range: Range, pub children: Vec<OutlineItem> }
+pub struct Fold { pub start_line: u32, pub end_line: u32, pub kind: FoldKind }
+```
+
+`Hover::notes` is empty in the first release (costs come later). Run's types are
+`features/run.md`'s.
 
 A type changes only by adding an optional field in a minor schema version; a removal or a
 change of meaning is a major version.
@@ -203,8 +253,6 @@ is not additive within the major version. Every message carries `"schema": [majo
 
 ## 10. Open
 
-- S2 (from the contract) is answered by section 3 (review 1 agrees: salsa's model, not forks).
-- S5. `bench.keystroke` numbers, which fix section 4's table or change it.
 - Memo retention: removed files leave stale memos; a sweep on `Remove` (drop memos whose
-  key's file is gone) keeps a long session's memory flat. Measured by
+  key's file is gone) keeps a long session's memory flat; `Untitled` memos are swept on `didClose`. Measured by
   `bench.editor-session` (memory after 10k edits within 1.2x of after 100).

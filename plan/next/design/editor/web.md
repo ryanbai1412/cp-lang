@@ -17,7 +17,7 @@ no wasm-opt, Node, 8-core x86; file `tests/v02-snapshot/egoi22p4/port.cp` (183 l
 | size raw / gzip | – | 7.37 MB / 2.02 MB |
 | memory after a run | – | 222 MB |
 
-So the budgets of `core.md` §4 fail today by 4× on a warm edit and the cause is reuse, not
+So `editor.keystroke-latency` failed by 4× on a warm edit and the cause is reuse, not
 wasm: native is already 468 ms. Two driver work items close it, both before the thin slice
 widens:
 
@@ -57,35 +57,34 @@ and keystroke-to-full p50/p95, size and peak memory. Browser budgets are the Nod
 × 4 (Chrome 4× CPU throttling as the reference device), and the smoke test checks one of them
 on real Chrome.
 
-| Budget (wasm, Node) | Value |
-|---|---|
-| keystroke to syntax diagnostics p95 | 15 ms |
-| keystroke to full diagnostics p95, 200 lines | 40 ms |
-| hover / completion p95 | 10 / 20 ms |
-| cold start to first full diagnostics, 200 lines | 700 ms |
-| size gzip, after wasm-opt | ≤ 2.4 MB total; std data ≤ 700 KB, warn at +10% |
-| peak memory | ≤ 256 MB |
+Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
+`editor.complete-latency`, `editor.cold-start`, `editor.wasm-size` and `editor.memory`.
 
 ## 3. Workers
 
 - **Language worker**: one dedicated Web Worker holding one `cpl-wasm` instance; exports
   `handle(msg: &str) -> String` and `tick() -> String` (both JSON arrays of outgoing LSP
-  messages, the `Server` of `lsp.md`). Its loop: drain the inbox (coalescing `didChange` per
-  document into one apply), call `handle` per message, then `tick` while the inbox is empty
-  and `tick` returns work. So cancellation and supersession act between ticks.
+  messages, the `Server` of `lsp.md`). Its loop: drain the inbox calling `handle` per message (the server
+  merges queued `Apply` jobs; the worker does not coalesce, having no `LineIndex`), then
+  `tick` while the inbox is empty and `idle()` is false. So cancellation and supersession act
+  between ticks.
 - **Run worker**: a second worker with its own instance, created per `cpl/run` (or reused
   when idle). The language worker never runs programs; diagnostics stay live during a run.
   Cancel: `terminate()` the run worker (always correct, a fresh one is created on demand).
-  The run gets the program as source plus input, so the run worker re-checks and builds
-  itself (59 ms for 183 lines); `features/run.md` §2's wasm row is this worker.
+  The page sends it `didOpen` with the source and then `cpl/run` with the input; it has its
+  own `Server` and builds itself (59 ms for 183 lines); `features/run.md` §2's wasm row is
+  this worker.
 - **Std**: embedded in the wasm (`cpl_std::TEXTS`, one artifact matching `cpl_std::hash`),
   never fetched; comments kept (they are hover and completion docs).
 
 ## 4. Panics and failure states
 
-- `panic = "abort"` with a panic hook that sends `{method, uri, version, message}` through a
-  JS import before the abort.
+- Profile `[profile.wasm] inherits = "release", panic = "abort", opt-level = "z"`, with a
+  panic hook that sends `{method, uri, version, message}` through a JS import before the
+  abort; `cpl-wasm` records the running job's `(method, uri, version)` before each job.
 - After a trap the page always creates a fresh instance and replays open documents.
+- On replay the worker first sends `cpl/skip {uri, version}` for the pair that panicked; the
+  server answers that pair's jobs with an internal-error diagnostic instead of running them.
 - A request that panicked is not retried at the same `(method, document version)`; after 3
   panics in a minute the worker stops restarting and the page shows a banner with the message
   and a report link.

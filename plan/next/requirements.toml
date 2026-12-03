@@ -231,7 +231,7 @@ component = "lsp"
 [[req]]
 id = "editor.keystroke-latency"
 source = "handbook/principles.md; handbook/product/editor/README.md"
-need = "Keystroke to diagnostics p95 under 50 ms on a 500-line file."
+need = "Keystroke to full diagnostics p95 under 50 ms natively on a 500-line file, and under 40 ms in the Node wasm harness on a 200-line file (x4 for the throttled-browser reference)."
 proof = "bench"
 check = "bench.keystroke, counter.edit-work"
 component = "lsp"
@@ -659,3 +659,59 @@ need = "Every error case pins its message, span and fix, and one call lists each
 proof = "test"
 check = "signals.diag-quality"
 component = "signals"
+
+[[req]]
+id = "editor.hover-latency"
+source = "plan/next/design/editor/web.md"
+need = "Hover, definition and signature help p95 under 10 ms natively and 30 ms in the Node wasm harness."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"
+
+[[req]]
+id = "editor.complete-latency"
+source = "plan/next/design/editor/web.md"
+need = "Completion, semantic tokens, outline and folds p95 under 20 ms natively and 60 ms in the Node wasm harness on a 500-line file."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"
+
+[[req]]
+id = "editor.navigation-latency"
+source = "plan/next/design/editor/web.md"
+need = "References and rename on a 2 000-line workspace p95 under 50 ms natively and 150 ms in the Node wasm harness."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"
+
+[[req]]
+id = "editor.cold-start"
+source = "plan/next/design/editor/web.md"
+need = "Cold start to first full diagnostics of a 200-line file under 700 ms in the Node wasm harness."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"
+
+[[req]]
+id = "editor.wasm-size"
+source = "plan/next/design/editor/web.md"
+need = "The site wasm at most 2.4 MB gzip after wasm-opt, std data at most 700 KB of it."
+proof = "bench"
+check = "wasm.size"
+component = "lsp"
+
+[[req]]
+id = "editor.memory"
+source = "plan/next/design/editor/web.md"
+need = "Peak wasm memory at most 256 MB on the replay corpus."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"
+
+[[req]]
+id = "editor.run-build"
+source = "plan/next/design/editor/web.md"
+need = "Building a 300-line program to run p95 under 300 ms natively warm and 1 s in wasm."
+proof = "bench"
+check = "bench.wasm-editor"
+component = "lsp"

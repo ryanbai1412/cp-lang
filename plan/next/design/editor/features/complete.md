@@ -22,7 +22,7 @@ empty (no guess).
 
 ## 2. Item shape
 
-`Completion { label, kind, detail, insert, edits, docs, sort }`: `detail` is the signature or
+`Completion` (`core.md` §8): `detail` is the signature or
 type in one line, `insert` replaces the identifier prefix range, `edits` holds extra edits (an
 added `use` line for an unimported std item, `Safety::Safe`), `docs` the first doc paragraph,
 `sort` the rank. No snippets in the first release (`lsp.md` §6).
@@ -39,7 +39,7 @@ before trait, before extension); then label. Deterministic.
 The contexts must work in the recovery states of `recovery.md` §3: `a.` with nothing after,
 `a.` before a newline whose next line is valid, `f(x, ` unfinished, a prefix inside an
 unclosed bracket. The typed tree keeps the receiver's type even when the member access itself
-is `Missing` (R4).
+is `Missing` (`recovery.md` R1).
 
 ## 5. Precision
 
@@ -51,5 +51,5 @@ never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)
 
 Golden cases `tests/editor/complete/` per context; `corpus.completion-replay`: replaying corpus
 solutions, the identifier the author typed next is among the candidates at each `.` and
-identifier start in ≥ 98% of sites, median rank ≤ 3. Native warm p95 20 ms; wasm p95 60 ms;
-at most 200 items returned, `isIncomplete` when cut.
+identifier start in ≥ 98% of sites, median rank ≤ 3. Budget: requirement
+`editor.complete-latency`; at most 200 items, `truncated` when cut.

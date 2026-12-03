@@ -52,7 +52,7 @@ fn main():
     let a = [3, 1, 2]
     a.so|
 // expect: sort, sorted, sort_by ...   (first three, in order)
-// expect-not: len                    (filtered by prefix in ranking, still present)
+// expect-not: len                    (filtered out by the prefix)
 ```
 
 One file can hold several cursors (`|1`, `|2`), each with its `expect` line, and every

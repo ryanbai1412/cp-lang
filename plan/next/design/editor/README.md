@@ -1,15 +1,31 @@
 # Editor design: api, language server, playground
 
-> Status: in progress (2026-12-03). `contract.md` is the first-pass skeleton (interfaces only);
-> the documents below replace it section by section, and it is deleted when the last one lands.
-> Each document is reviewed independently before any code it governs is built; a change found
-> while building edits the document first.
+> Status: reviewed (2026-12-03): five independent reviews folded in (`core.md`, `lsp.md`,
+> `web.md`, `recovery.md`/`testing.md`, and a final pass over the set). A change found while
+> building edits the document first. Budgets are requirements (`plan/next/requirements.toml`,
+> `editor.*`); documents cite their ids and state no numbers of their own.
+
+## Scope of the first release
+
+On cp-lang.org: diagnostics (with fixes as code actions), hover, completion, signature help,
+definition, references, document highlight, rename, formatting, semantic highlighting,
+outline, folding, and running a program on the engine with its output or trap. The same
+server runs natively (`cpl lsp`, stdio) and in the browser (Web Worker). Later, unchanged in
+their designs: costs and layout in hover, inlay hints, code lenses, stress, trace/replay,
+DAP, `run_many`, refactors, C++ in the playground, call hierarchy, workspace symbols.
+
+## Build order (migration step p2.2a)
+
+1. The checks of these documents written as failing cases (cursor goldens in the case runner).
+2. Thinnest slice: `Workspace` + `diagnostics` -> `cpl-lsp` push diagnostics -> `cpl-wasm` ->
+   site worker -> deployed, proving the whole path before features widen.
+3. Widen feature by feature, each feature module with its goldens.
 
 The editor features of the first cp-lang.org release, natively (`cpl lsp`) and in the browser,
 answered by one in-process api over the compiler's queries. Builds on, and does not repeat:
 `handbook/design/next/incremental.md` (layers, identity, early cutoff), `facade.md` (the
 first front door), `plan/next/design/db.md` (queries, threads), `diagnostics.md`, `api.md`,
-`lsp.md`, `web.md`.
+`lsp.md` and `web.md` (`plan/next/design/`), which these documents supersede.
 
 | Document | Settles | Review angle |
 |---|---|---|

@@ -6,7 +6,7 @@
 
 `FileApi::signature_at(at)` finds the innermost call whose argument list contains `at`
 (between its `(` and its `)` or, when unclosed, the end of the statement) and returns
-`Signature { label, params: Vec<Span-in-label>, active_param, docs, owner }`.
+`SignatureHelp` (`core.md` §8).
 
 - `label` is the callee's declared signature, instantiated where the call already fixed type
   params (`T := Int`), unresolved ones left as declared.
@@ -28,4 +28,4 @@ none; a `@free_form` plain call `f(x, ..)` shows the method form.
 
 Golden cases `tests/editor/signature/` for each line of §1–2; replay: at each `(`/`,` typed in
 a corpus solution, the answer names the callee the finished program resolves to in ≥ 98% of
-sites. Native warm p95 15 ms; wasm p95 40 ms.
+sites. Budget: requirement `editor.hover-latency`.

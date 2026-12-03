@@ -6,8 +6,10 @@
 
 ## 1. Semantics
 
-`ProgramApi::run(input, opts) -> RunHandle` builds the program of the snapshot's root
-(link, ownership lowering, optimization at `opts.opt`, the engine) and starts a session.
+`Snapshot::program(root)` builds the program (link, ownership lowering, optimization, the
+engine) under a lease, cancellable like any call; `ProgramApi::run(input) -> RunHandle`
+only starts and steps the engine, holding no lease. This document's types are
+authoritative.
 
 ```rust
 pub struct RunInput { pub stdin: Vec<u8>, pub limits: Limits }   // time in steps, memory, output bytes
@@ -18,26 +20,26 @@ impl RunHandle {
     pub fn finish(self) -> RunResult;
 }
 pub enum RunState { Running, Done }
+pub enum RunEnd { NotBuilt, Exit(i32), Trap { kind: TrapKind, at: Option<(FileId, Range)>, message: String }, Limit(LimitKind), Cancelled }
 pub struct RunResult {
     pub diagnostics: Vec<Diagnostic>,     // build errors: no session was started
     pub stdout: Vec<u8>, pub stderr: Vec<u8>,
-    pub end: RunEnd,                      // Exit(code) | Trap { kind, at: Option<(FileId, Span)>, message }
-                                          // | Limit(Steps | Memory | Output) | Cancelled
+    pub end: RunEnd,
     pub steps: u64, pub truncated: bool,  // output beyond limits.output is cut, never unbounded
 }
 ```
 
-- Build errors return `diagnostics` and `end: Exit(None)` without running; a front-half error
+- Build errors return `diagnostics` and `end: NotBuilt` without running; a front-half error
   never reaches the engine.
 - The run uses the snapshot it was built from; edits after the start do not affect it.
 - `stdout`/`stderr` are bytes; the LSP adapter sends them as UTF-8 with replacement and a
-  `binary: true` flag when invalid.
+  `stdoutLossy: true` flag when invalid (`lsp.md` §9).
 - Trap locations come from the engine's trap span mapped through link to source.
 
 ## 2. Scheduling
 
 Native: one run worker thread per run, stepping in slices of 1 M steps and checking the
-cancel flag between; cancel ends the run within one slice (`run.cancel-latency`: p95 50 ms).
+cancel flag between; cancel ends the run within one slice (`run.cancel-latency`).
 Wasm: runs happen in a separate run worker (`web.md` §3), stepping in slices with no
 other work to interleave; cancel terminates that worker. One run at a time per document; a new
 `cpl/run` cancels the previous one.
@@ -53,6 +55,5 @@ the check's site and message, the three questions of `principles.md`).
 ## 4. Acceptance and budgets
 
 `run.agree`: for every run case, `RunResult` equals the case runner's engine outcome; golden
-transcripts of `cpl/run` per edge case; `run.cancel-latency`. Build of a 300-line program
-p95 300 ms native warm, 1 s wasm; the engine within 3× of native speed under wasm on
-`bench.engine`.
+transcripts of `cpl/run` per edge case; `run.cancel-latency`. Budgets: requirement `editor.run-build`;
+the engine under wasm on `bench.engine`.

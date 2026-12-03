@@ -5,7 +5,7 @@
 ## 1. Semantics
 
 `FileApi::hover(at)` answers for the token that touches `at` (`core.md`: a cursor at the end
-of an identifier belongs to it). It returns `Hover { range, kind, title, ty, docs, notes }`:
+of an identifier belongs to it). It returns `Hover` (`core.md` §8):
 
 | Under the cursor | `title` (one line, CP Lang syntax) | `ty` | `docs` |
 |---|---|---|---|
@@ -17,8 +17,8 @@ of an identifier belongs to it). It returns `Hover { range, kind, title, ty, doc
 | literal | none, unless it has an inferred non-default type (`5` as `Mod`) | the type | none |
 | keyword, operator | operator: the trait method it calls (`Add.add` of `Mod`) | instantiated | that method's doc |
 
-`notes` carry the costs and checks the cursor's expression has (`costs()`, `checks()`), one
-line each, so "costs are visible" reaches the editor.
+`notes` will carry the costs and checks of the cursor's expression; it is empty in the first
+release. `decl` is the hovered name's declaration when it resolved.
 
 ## 2. Facts read
 
@@ -42,4 +42,4 @@ std items (title and docs from the embedded std); trait default methods (owner i
 ## 5. Acceptance and budgets
 
 Golden cases `tests/editor/hover/` per row of §1 and §4; `corpus.hover-types`.
-Native warm p95 10 ms; wasm p95 30 ms.
+Budget: requirement `editor.hover-latency`.

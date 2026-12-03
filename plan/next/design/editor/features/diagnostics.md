@@ -59,5 +59,4 @@ gives `https://cp-lang.org/errors/<code>`; every code has a page (`diag.code-pag
 
 ## 7. Budgets
 
-Native warm, keystroke inside a body to full list, 500-line file: p95 30 ms. Wasm: p95 150 ms
-for 200 lines (fixed by `bench.keystroke`, `core.md` §4).
+Requirement `editor.keystroke-latency`.

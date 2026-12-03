@@ -104,13 +104,13 @@ brackets where it differs.
 | `judge` | judge profiles | - | config |
 | `json` | JSON values and deterministic writing | - | - |
 | `cli` | the `cpl` binary: command line, file layout, exit codes | args -> api calls | api, tools |
-| `lsp` | the language server for every editor and the browser | LSP -> api calls | api, fmt |
+| `lsp` | the language server for every editor and the browser | LSP -> api calls | api, json |
 | `contest` | `d.cp` + `d.tests/` layout, test, watch, bench, fetch, Competitive Companion | files -> api calls | api, judge |
 | `stress` | generation, comparison, shrinking, saved cases | api program, input model -> cases | api |
 | `fmt` | the one style | tree -> text | syntax |
 | `lint` | lint catalogue, levels, library-declared lints, records | api facts -> findings | api |
 | `doc` | generated references (std, spec, errors, lints) | api -> pages | api |
-| `wasm` | the browser build of api, lsp, fmt | - | api, lsp, fmt |
+| `wasm` | the browser build of the language server | - | lsp |
 | `site` | website and playground [web/] | - | wasm |
 | `cases` | the case format, runner and one status file; conformance, regression and port cases [cpl-cases, cpl-cases-bin] | cases -> statuses | api |
 | `bench` | latency, engine speed, C++ speed, size and memory benchmarks | - | api |

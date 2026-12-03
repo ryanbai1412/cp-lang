@@ -1,6 +1,6 @@
 # Design: docs, wasm and the site
 
-> Status: sketch, designed in phase 4. Not settled; do not implement from it.
+> Status: superseded by `design/editor/web.md` (2026-12-03); kept for its history only.
 
 Status: stage 3 design. Research: `../research/site.md`. Spec: `spec/tools/README.md`,
 `handbook/product/journeys.md` (J8 learning).

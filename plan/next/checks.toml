@@ -316,7 +316,7 @@ built = false
 id = "case.cursor"
 step = "p2.2"
 tier = "blocking"
-oracle = "cursor cases (`// at $n: <feature> <expected>`) per editor feature in editor.features pass; a feature without cases fails"
+oracle = "golden cursor cases (testing.md §2: `|` cursors, `// expect:` and `// expect-diags:` lines) per editor feature pass; a feature without cases fails"
 built = false
 
 [[check]]
@@ -881,16 +881,16 @@ built = false
 
 [[check]]
 id = "wasm.size"
-step = "p2.7"
+step = "p2.2a"
 tier = "blocking"
-oracle = "gzipped wasm size may only fall"
+oracle = "gzipped wasm after wasm-opt within requirement editor.wasm-size, std attributed on its own line; a rise over 10% warns"
 built = false
 
 [[check]]
 id = "smoke.playground"
-step = "p3"
-tier = "nightly"
-oracle = "headless playground: check, run, trace, stress, C++, reload, share link"
+step = "p2.2a"
+tier = "blocking"
+oracle = "headless Chrome against the uploaded site version before it is deployed: load, type an error and see it within 2 s, apply its fix, complete after `.`, run a program and cancel an infinite loop (web.md §6)"
 built = false
 
 [[check]]
@@ -1266,7 +1266,7 @@ built = false
 id = "bench.editor-session"
 step = "p2.1"
 tier = "nightly"
-oracle = "native warm keystroke p95 within core.md budgets on the replay corpus"
+oracle = "memory after 10k scripted edits within 1.2x of memory after 100 (core.md §10)"
 built = false
 
 [[check]]
@@ -1278,7 +1278,7 @@ built = false
 
 [[check]]
 id = "bench.wasm-editor"
-step = "p2.7"
+step = "p2.2a"
 tier = "blocking"
 oracle = "Node wasm harness on the 30 replay solutions: cold start, keystroke-to-syntax and -full p50/p95, size and peak memory within web.md budgets"
 built = false
@@ -1320,7 +1320,7 @@ built = false
 
 [[check]]
 id = "lsp.wasm-agree"
-step = "p2.7"
+step = "p2.2a"
 tier = "blocking"
 oracle = "every golden and protocol transcript gives identical output natively and under wasm"
 built = false
@@ -1390,7 +1390,35 @@ built = false
 
 [[check]]
 id = "site.wasm-pure"
-step = "p2.7"
+step = "p2.2a"
 tier = "commit"
 oracle = "the wasm imports only the declared JS imports (structural)"
+built = false
+
+[[check]]
+id = "db.cancel-no-memo"
+step = "p2.1"
+tier = "blocking"
+oracle = "a Cancelled unwind leaves no memo, provisional or settled, for any key it was computing (cpl-db test a_write_cancels_a_leased_query_and_keeps_no_memo)"
+built = false
+
+[[check]]
+id = "db.unwind-stack"
+step = "p2.1"
+tier = "blocking"
+oracle = "after a Cancelled or panicking request the thread holds no frame, settling count, flight or started-thread edge (cpl-db tests a_write_cancels_started_threads_too, a_panicking_query_leaves_no_frame_or_memo)"
+built = false
+
+[[check]]
+id = "incr.blank-line-local"
+step = "p2.1"
+tier = "blocking"
+oracle = "a blank line inserted above item k recomputes no body query"
+built = false
+
+[[check]]
+id = "incr.body-edit-local"
+step = "p2.1"
+tier = "blocking"
+oracle = "an edit inside body k recomputes body(k) and lowered(k) and no other (cpl-driver test early_cutoff)"
 built = false

@@ -1,7 +1,6 @@
 # Language server adapter (`cpl-lsp`)
 
-> Status: draft for review (2026-12-03). Part of `README.md`; folds in review 2 (LSP client on
-> paper, gaps B1–B15). Replaces `plan/next/design/lsp.md` for the first release.
+> Status: reviewed (2026-12-03; reviews 2 and 5 folded in). Part of `README.md`.
 
 ## 1. Shape
 
@@ -23,7 +22,8 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 - `messages` (wasm): `cpl-wasm` calls `handle` per message and `tick` from the worker's event
   loop until `idle` (`web.md`).
 - Feature modules map one api answer to one protocol value each, at most 300 lines; none
-  computes a compiler fact (`lsp.no-analysis`: `cpl-lsp` names no compiler crate).
+  computes a compiler fact (`lsp.no-analysis`: `cpl-lsp` depends on `cpl-api`,
+  `cpl-api-edit` and `cpl-json` only).
 
 ## 2. Lifecycle and capabilities
 
@@ -33,7 +33,7 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 - `textDocumentSync: { openClose: true, change: 2 }`;
 - `hoverProvider`, `definitionProvider`, `referencesProvider`, `documentHighlightProvider`,
   `documentFormattingProvider`, `documentSymbolProvider`, `foldingRangeProvider`: `true`;
-- `completionProvider: { triggerCharacters: [".", "(", ",", "{"], resolveProvider: false }`;
+- `completionProvider: { triggerCharacters: ["."], resolveProvider: false }`;
 - `signatureHelpProvider: { triggerCharacters: ["(", ","], retriggerCharacters: [","] }`;
 - `renameProvider: { prepareProvider: true }`;
 - `codeActionProvider: { codeActionKinds: ["quickfix"] }`;
@@ -68,14 +68,17 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 
 ## 5. Scheduling, versions, cancellation
 
-- `handle` does only: the document store, `Workspace::apply`, the syntax-diagnostics publish
-  and replies that need no checked body (formatting, outline, folding). Everything else is a
-  `Job { id, method, revision }` run by `tick`.
-- A newer `apply` cancels running and queued diagnostics and semantic-token jobs of older
-  revisions (those requests reply `ContentModified`, -32801). Completion, signature help and
-  hover finish on the revision of their request (the writer waits for them; their budgets
-  bound the wait), unless the client sends `$/cancelRequest`, which replies
-  `RequestCancelled` (-32800).
+- Jobs run in queue order. `handle(didChange)` updates its `Doc` (text, version, `LineIndex`)
+  and queues an `Apply` job; it does not call `Workspace::apply` itself. Consecutive `Apply`
+  jobs merge. `handle` replies itself only to what needs no checked body (formatting is a
+  job; `initialize`, `shutdown`, unknown methods are not).
+- When an `Apply` is queued, queued diagnostics and semantic-token jobs of the old revision
+  are dropped; queued hover, completion and signature jobs stay ahead of it and answer at
+  their revision. Natively, before `Apply` waits for leases, it cancels a running diagnostics
+  or semantic-token job (those requests reply `ContentModified`, -32801). `$/cancelRequest`
+  drops or cancels its job and replies `RequestCancelled` (-32800).
+- A request carries no version; it answers at the revision current when it was queued, and
+  its positions use that revision's `LineIndex`.
 - Stale means a reply or `publishDiagnostics` whose version is below the client's version
   when it is sent; the server never sends one.
 
@@ -83,12 +86,11 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 
 - Push (`publishDiagnostics`), per open document, carrying that document's version at the
   revision; the server never publishes a lower version than one it has published for a URI.
-- No flicker: after `apply` at revision r, each open document whose list changes gets r's
-  syntax diagnostics plus the previous full list's deeper diagnostics of items whose text
-  did not change (positions mapped through the edits); those inside edited items are
-  dropped. Then r's full list replaces it when `tick` finishes it (a newer `apply` cancels
-  that). Transcript tests: a type error in item A stays published while item B is edited;
-  a completion followed within 1 ms by a `didChange` still gets its list.
+- No flicker: after `Apply` at revision r, each open document whose list changes gets
+  `Depth::Settled` at r (syntax and item diagnostics plus the body diagnostics of items whose
+  answers still hold), then `Depth::Full` at r when its job finishes (a newer `Apply` drops
+  that). Transcript tests: a type error in item A stays published while item B is edited; a
+  completion queued before a `didChange` gets its list (no tick between them).
 - Full is defined in `features/diagnostics.md` (syntax, items, check, ownership, lints at their
   `cp.toml` levels; never link or later stages).
 - Std and unopened files are never published.
@@ -103,14 +105,14 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 | Method | Api | Mapping rules |
 |---|---|---|
 | `hover` | `hover` | markdown: a code block with the type or declaration head, then the doc, then the doc-stated cost; `range` the hovered token |
-| `completion` | `complete` | `Completion` from `features/complete.md`; `sortText` = rank zero-padded to 6 digits; `filterText` = label; plain text, no snippets; `isIncomplete: false`; unfiltered (clients filter) |
+| `completion` | `complete` | `Completion` from `features/complete.md`; `sortText` = rank zero-padded to 6 digits; `filterText` = label; plain text, no snippets; `isIncomplete` = `truncated` (the api filters by prefix and returns at most 200) |
 | `signatureHelp` | `signature_at` | parameter label offsets converted to the negotiated encoding here |
 | `definition` | `declaration_at` | a `Location` (std locations use std URIs) |
 | `references` | `uses` | `includeDeclaration: false` drops the declaration's own span |
 | `documentHighlight` | `uses` within the file | kind `Write` for assignment targets, else `Read` |
 | `prepareRename`, `rename` | `name_at`, `rename` | `{range, placeholder}`; `null` off a name; std declarations and invalid names fail with `RequestFailed` (-32803) and one-line messages; `Unchanged` returns an empty edit |
 | `codeAction` | full diagnostics at the request's revision intersecting the range | ignores `context.diagnostics`; filters by `context.only`; one `quickfix` per fix, `isPreferred` when it is the diagnostic's only `Safe` fix; versioned `documentChanges` when supported |
-| `formatting` | `syntax` + `cpl-fmt` | one minimal `TextEdit` list; none on a file that does not parse |
+| `formatting` | `format` | one minimal `TextEdit` list; none on a file that does not parse |
 | `semanticTokens/full` | `highlights` | §8 |
 | `documentSymbol`, `foldingRange` | `outline`, `folds` | hierarchical symbols; folds as line ranges |
 | `cpl/run` | `ProgramApi` | §9 |
@@ -128,12 +130,16 @@ are split per line.
 Params `{ textDocument, stdin, limits? }`. Result `{ kind: "diagnostics", diagnostics }` when
 the program does not build, or `{ kind: "ran", stdout, stdoutLossy, stderr, status:
 "exit" | "trap" | "limit", exitCode, trap?: { code, message, location? }, limit?, steps }`.
-Running is resumable (`features/run.md`): natively a thread steps it and checks the cancel
-flag; in the browser it runs in the run worker (`web.md`). `cpl/cancelRun { id }` stops it.
+The build is `Snapshot::program` under a lease; a build cancelled by an edit replies
+`ContentModified`. Running is resumable (`features/run.md`): natively a thread steps it and
+checks the cancel flag; in the browser the page sends `didOpen` with the text and then
+`cpl/run` to the run worker's own `Server` (`web.md` §3). `cpl/cancelRun { id }` stops it.
 
 ## 10. Not in the first release
 
-Inlay hints, code lenses, the `cpl.exec`/`cpl.import`/`cpl.show`/`cpl.clear` commands and
+Every other method answers `MethodNotFound`; the site client stops sending `typeDefinition`,
+`implementation`, `rangeFormatting`, `onTypeFormatting`, `inlayHint`, `documentLink`,
+`prepareCallHierarchy` and `workspace/symbol`. Inlay hints, code lenses, the `cpl.exec`/`cpl.import`/`cpl.show`/`cpl.clear` commands and
 `cpl/command(s)`, storage size in hover, `completionItem/resolve`, range formatting, type
 definition, implementation, call hierarchy, workspace symbols. Each is a `tests/debt.toml`
 row expiring at release 2; `editors/lsp-matrix.json` and `spec/tools/lsp.md`'s conformance
