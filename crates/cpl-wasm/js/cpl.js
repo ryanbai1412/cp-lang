@@ -1,0 +1,161 @@
+// CP Lang's language server in the browser (plan/next/design/editor/web.md 3): cpl.wasm
+// behind the plain functions of crates/cpl-wasm/src/lib.rs, with no server.
+//
+//   load()           the server on the calling thread: handle(msg), tick(), idle()
+//   spawnLanguage()  the server in a Web Worker: send(msg), onMessages(f), onPanic(f)
+//   run(source, stdin, limits)  a program run in a worker of its own; cancel() ends it
+//
+// A panic in the compiler is a trap that kills its instance: `load`'s methods throw a
+// CplError of kind "panic", and a worker starts a fresh instance and reports it, so the
+// page replays its open documents (web.md 4).
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+/** The compiler failed or could not load. `kind` is "load", "panic" or "cancelled". */
+export class CplError extends Error {
+  constructor(kind, message) {
+    super(message);
+    this.name = "CplError";
+    this.kind = kind;
+  }
+}
+
+const WASM = new URL("./cpl.wasm", import.meta.url);
+let compiled = null;
+
+async function compile(wasm) {
+  if (wasm instanceof WebAssembly.Module) return wasm;
+  if (wasm instanceof ArrayBuffer || ArrayBuffer.isView(wasm)) return WebAssembly.compile(wasm);
+  const url = new URL(wasm, import.meta.url);
+  if (url.protocol === "file:") {
+    const { readFile } = await import("node:fs/promises");
+    return WebAssembly.compile(await readFile(url));
+  }
+  const response = await fetch(url).catch((e) => {
+    throw new CplError("load", `cpl: can't load ${url}: ${e.message}; check the connection and try again`);
+  });
+  if (!response.ok) throw new CplError("load", `cpl: can't load ${url}: HTTP ${response.status}`);
+  return (response.headers.get("content-type") ?? "").startsWith("application/wasm")
+    ? WebAssembly.compileStreaming(response)
+    : WebAssembly.compile(await response.arrayBuffer());
+}
+
+/** The language server on the calling thread. `wasm` is cpl.wasm's URL, bytes or module. */
+export async function load(wasm = WASM) {
+  if (wasm === WASM) compiled ??= compile(WASM).catch((e) => ((compiled = null), Promise.reject(e)));
+  const module = await (wasm === WASM ? compiled : compile(wasm));
+  return new Language((await WebAssembly.instantiate(module, {})).exports);
+}
+
+export class Language {
+  #x;
+  #dead = null;
+
+  constructor(exports) {
+    this.#x = exports;
+  }
+
+  /** Takes one LSP message; the messages it answers at once. */
+  handle(message) {
+    return this.#call(() => {
+      const bytes = encoder.encode(JSON.stringify(message));
+      // `cpl_input` may grow memory, so the buffer is read after it.
+      const at = this.#x.cpl_input(bytes.length);
+      new Uint8Array(this.#x.memory.buffer, at, bytes.length).set(bytes);
+      this.#x.cpl_handle();
+    });
+  }
+
+  /** Runs one unit of queued work; the messages it sends. */
+  tick() {
+    return this.#call(() => this.#x.cpl_tick());
+  }
+
+  /** Whether no work is queued. */
+  idle() {
+    return this.#dead !== null || this.#x.cpl_idle() === 1;
+  }
+
+  #call(f) {
+    if (this.#dead) throw this.#dead;
+    try {
+      f();
+    } catch (e) {
+      const said = this.#read(this.#x.cpl_panic_ptr(), this.#x.cpl_panic_len());
+      this.#dead = new CplError("panic", said || `cpl: the compiler stopped: ${e.message}`);
+      throw this.#dead;
+    }
+    return JSON.parse(this.#read(this.#x.cpl_output_ptr(), this.#x.cpl_output_len()));
+  }
+
+  #read(ptr, len) {
+    return decoder.decode(new Uint8Array(this.#x.memory.buffer, ptr, len));
+  }
+}
+
+const WORKER = new URL("./cpl.worker.js", import.meta.url);
+
+/**
+ * The language server in a worker. `onMessages(f)` gets each batch of messages the server
+ * sends; `onPanic(f)` gets the message of a panic, after which the worker holds a fresh server
+ * that must be initialized and given every document again.
+ */
+export function spawnLanguage() {
+  const worker = new Worker(WORKER, { type: "module" });
+  const listeners = { messages: [], panic: [] };
+  worker.onmessage = ({ data }) => {
+    if (data.messages) for (const f of listeners.messages) f(data.messages);
+    if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic);
+  };
+  return {
+    send: (message) => worker.postMessage({ lsp: message }),
+    onMessages: (f) => listeners.messages.push(f),
+    onPanic: (f) => listeners.panic.push(f),
+    terminate: () => worker.terminate(),
+  };
+}
+
+/**
+ * Builds and runs `source` on `stdin` in a worker of its own (web.md 3): the `cpl/run`
+ * result (lsp.md 9). `cancel()` terminates the worker and rejects with kind "cancelled".
+ */
+export function run(source, stdin = "", limits = {}) {
+  const worker = new Worker(WORKER, { type: "module" });
+  let cancel;
+  const result = new Promise((resolve, reject) => {
+    cancel = () => {
+      worker.terminate();
+      reject(new CplError("cancelled", "cpl: the run was cancelled"));
+    };
+    worker.onmessage = ({ data }) => {
+      worker.terminate();
+      if (data.ran) resolve(data.ran);
+      else reject(new CplError(data.kind ?? "panic", data.error));
+    };
+    worker.onerror = (e) => {
+      worker.terminate();
+      reject(new CplError("load", e.message));
+    };
+  });
+  worker.postMessage({ run: { source, stdin, limits } });
+  return { result, cancel };
+}
+
+/** The `cpl/run` of `source` on a server of its own, on the calling thread. */
+export async function runHere(source, stdin = "", limits = {}, wasm = WASM) {
+  const lang = await load(wasm);
+  const uri = "untitled:run.cp";
+  lang.handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: {} });
+  lang.handle({ jsonrpc: "2.0", method: "initialized", params: {} });
+  lang.handle({
+    jsonrpc: "2.0",
+    method: "textDocument/didOpen",
+    params: { textDocument: { uri, languageId: "cpl", version: 1, text: source } },
+  });
+  lang.handle({ jsonrpc: "2.0", id: 1, method: "cpl/run", params: { textDocument: { uri }, stdin, limits } });
+  for (;;) {
+    for (const m of lang.tick()) if (m.id === 1) return m.result ?? Promise.reject(new CplError("panic", m.error.message));
+    if (lang.idle()) throw new CplError("panic", "cpl: the run was never answered");
+  }
+}

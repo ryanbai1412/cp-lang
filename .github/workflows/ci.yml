@@ -75,11 +75,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: cargo build --profile wasm --target wasm32-unknown-unknown -p cpl-wasm
-      - run: node crates/cpl-wasm/tests/smoke.mjs target/wasm32-unknown-unknown/wasm/cpl_wasm.wasm
+      - run: scripts/build-wasm.sh
+      - run: node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm
       - name: size
         run: |
-          w=target/wasm32-unknown-unknown/wasm/cpl_wasm.wasm
+          w=dist/wasm/cpl.wasm
           echo "cpl.wasm: $(stat -c %s $w) bytes, $(gzip -9c $w | wc -c) gzip" >> "$GITHUB_STEP_SUMMARY"
 
   # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).

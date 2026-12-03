@@ -32,7 +32,7 @@
 "handbook/design/architecture.md" = 1
 "handbook/design/codegen.md" = 1
 "handbook/design/editor.md" = 1
-"handbook/design/infra.md" = 15
+"handbook/design/infra.md" = 14
 "handbook/design/lint-fmt.md" = 1
 "handbook/design/next/building.md" = 3
 "handbook/design/next/migration.md" = 2
@@ -48,15 +48,15 @@
 "handbook/domains/compiler.md" = 2
 "handbook/domains/debugger.md" = 2
 "handbook/domains/idioms.md" = 4
-"handbook/domains/infra.md" = 17
+"handbook/domains/infra.md" = 16
 "handbook/domains/lint-fmt.md" = 5
 "handbook/domains/perf.md" = 2
-"handbook/domains/site.md" = 6
+"handbook/domains/site.md" = 5
 "handbook/domains/spec.md" = 7
 "handbook/domains/stdlib.md" = 7
 "handbook/domains/tech-debt.md" = 6
 "handbook/domains/tools.md" = 3
-"handbook/guidelines/ci-checklist.md" = 19
+"handbook/guidelines/ci-checklist.md" = 18
 "handbook/guidelines/ci.md" = 1
 "handbook/guidelines/commands-checklist.md" = 1
 "handbook/guidelines/compiler-changes-checklist.md" = 1
