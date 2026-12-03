@@ -100,9 +100,9 @@ array's `]`); an array's size is a value or a domain and offers as a value; it o
   of it builds the struct (`Z(0)` for `type Z = Mod<..>`, `Cell(1, 2)` for a tuple); an alias
   of a range, array or other type stays a type.
   An array's size offers the type parameters around it first, since a domain may be one
-  (`[D]Int`). A generic call's first type argument in an expression (`Set<|`, `read<In|`),
-  which parses as a comparison until its `>`, offers types when the name before `<` names a
-  type or a fn, as no comparison takes either; a later argument (`Map<Int, |`) does not yet.
+  (`[D]Int`). A generic call's type argument in an expression (`Set<|`, `read<In|`,
+  `Map<Int, |`), which parses as a comparison until its `>`, offers types when the name before
+  `<` names a type or a fn, as no comparison takes either.
 - The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, then a member whose type fits the type its place wants (the
   checker's `TypeFit`; one that clashes is not demoted, as it may start the value, and an

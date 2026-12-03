@@ -201,8 +201,8 @@ pub fn size_generics(text: &str, at: u32) -> Vec<String> {
 }
 
 /// A generic call's type argument being written at byte `at`, which the syntax reads as a
-/// comparison until its `>` (`Set<|`, `read<In|`): the name before the `<`, and the type
-/// position. Whether that name names a type or a fn, as it must, is the index's to say.
+/// comparison until its `>` (`Set<|`, `read<In|`, `Map<Int, |`): the name before the `<`, and
+/// the type position. Whether that name names a type or a fn, as it must, is the index's to say.
 pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
     let file = cpl_syntax::parse(text);
     let mut before = (file.root.tokens())
@@ -226,6 +226,9 @@ pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
     } else {
         return None;
     };
+    if lt.kind() == TokenKind::Comma {
+        lt = opening_lt(&mut before)?;
+    }
     let name = before.next()?;
     let callee = name.kind() == TokenKind::Ident && name.parent().kind() == NodeKind::NameRef;
     (lt.kind() == TokenKind::Lt && callee).then(|| {
@@ -239,6 +242,39 @@ pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
             },
         )
     })
+}
+
+/// Back from the `,` before a later type argument, past the arguments before it, to the `<`
+/// that opens them; none when a token no type argument holds comes first.
+fn opening_lt(before: &mut impl Iterator<Item = SyntaxToken>) -> Option<SyntaxToken> {
+    use TokenKind as K;
+    let (mut angle, mut nest) = (0i32, 0i32);
+    for t in before {
+        let k = t.kind();
+        if k == K::Lt && angle == 0 && nest == 0 {
+            return Some(t);
+        }
+        if k == K::Lt {
+            angle -= 1;
+        } else if k == K::Gt {
+            angle += 1;
+        } else if k == K::Shr {
+            angle += 2;
+        } else if matches!(k, K::RParen | K::RBracket) {
+            nest += 1;
+        } else if matches!(k, K::LParen | K::LBracket) {
+            nest -= 1;
+        } else if !matches!(
+            k,
+            K::Ident | K::Int | K::Comma | K::Question | K::Dot | K::DotDot | K::DotDotEq
+        ) {
+            return None;
+        }
+        if angle < 0 || nest < 0 {
+            return None;
+        }
+    }
+    None
 }
 
 /// What a type position takes: any type, or a trait in a bound.
