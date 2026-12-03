@@ -153,6 +153,9 @@ fn file(text: &str, path: &str) -> DocModule {
 /// `///` block above its `type <Name>` line.
 const BUILTIN: &str = include_str!("builtin.doc");
 
+/// The module the docs file core's primitive types under.
+pub(crate) const BUILTIN_MODULE: &str = "builtin";
+
 /// The names in every program's scope that no module declares: core's primitive types.
 pub(crate) fn builtin() -> DocModule {
     let doc = module_doc(BUILTIN);
@@ -172,7 +175,7 @@ pub(crate) fn builtin() -> DocModule {
         })
         .collect();
     DocModule {
-        name: "builtin".to_string(),
+        name: BUILTIN_MODULE.to_string(),
         path: "crates/cpl-driver/src/builtin.doc".to_string(),
         doc,
         prose,

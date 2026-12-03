@@ -709,7 +709,7 @@ fn rename_of_a_struct_writes_its_impl_headers() {
     assert_eq!(applied(src, &edits), src.replace('P', "R"));
 }
 
-/// Each name gets the token of what it names; a name std declares is marked so.
+/// Each name gets the token of what it names; a name std or core declares is marked so.
 #[test]
 fn highlights_say_what_each_name_names() {
     use crate::TokenKind as K;
@@ -729,9 +729,11 @@ fn highlights_say_what_each_name_names() {
         [
             ("P", K::Type, true, false),
             ("x", K::Property, true, false),
+            ("Int", K::Type, false, true),
             ("f", K::Function, true, false),
             ("p", K::Parameter, true, false),
             ("P", K::Type, false, false),
+            ("Int", K::Type, false, true),
             ("y", K::Variable, true, false),
             ("p", K::Parameter, false, false),
             ("x", K::Property, false, false),
@@ -799,6 +801,25 @@ fn a_std_names_declaration_is_in_its_module_text() {
         .unwrap()
         .unwrap();
     assert_eq!((local.std, local.at.map(|(f, _)| f)), (false, Some(file)));
+}
+
+#[test]
+fn hover_shows_a_core_type_by_its_builtin_doc() {
+    let src = "fn f(c: Int) -> Int = c\nlet b: Bool = f(1) > 0\nprint(b)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let hover = |s: &str| api.hover(src.find(s).unwrap() as u32).unwrap().unwrap();
+    for (at, title) in [
+        ("Int)", "type Int"),
+        ("Int =", "type Int"),
+        ("Bool", "type Bool"),
+    ] {
+        let h = hover(at);
+        assert_eq!(h.title, title, "{at}");
+        assert!(h.docs.is_some_and(|d| !d.is_empty()), "{at} has its doc");
+    }
 }
 
 #[test]

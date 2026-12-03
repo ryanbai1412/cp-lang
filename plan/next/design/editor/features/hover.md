@@ -13,6 +13,7 @@ of an identifier belongs to it). It returns `Hover` (`core.md` §8):
 | fn name (declaration or call) | the signature as declared, generics and bounds included | at a call: the instantiated signature (`T := Int`) | the doc comment |
 | method call `a.f` | the chosen candidate's signature and its owner (`impl Seq for Range`, `extension in mod x`) | instantiated | doc comment |
 | type, struct, enum, trait name | the declaration head with fields count/variants | none | doc comment |
+| core type (`Int`, `Raw`) | `type Int` | none | its doc in `crates/cpl-driver/src/builtin.doc` |
 | field | `field: T` of `Struct` | instantiated by the receiver | doc comment |
 | literal | none, unless it has an inferred non-default type (`5` as `Mod`) | the type | none |
 | keyword, operator | operator: the trait method it calls (`Add.add` of `Mod`) | instantiated | that method's doc |

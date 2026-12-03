@@ -727,7 +727,7 @@ fn rename_edits_every_name_and_refuses_std() {
 }
 
 /// `semanticTokens/full` gives each name its legend type, each token relative to the one
-/// before; a param is `readonly` and a std fn `defaultLibrary`.
+/// before; a param is `readonly`, and a std fn and a core type `defaultLibrary`.
 #[test]
 fn semantic_tokens_say_what_each_name_is() {
     let mut s = started();
@@ -740,7 +740,9 @@ fn semantic_tokens_say_what_each_name_is() {
     let want = [
         0, 3, 1, 2, 1,
         0, 2, 1, 6, 3,
-        0, 17, 1, 6, 2,
+        0, 3, 3, 1, 8,
+        0, 8, 3, 1, 8,
+        0, 6, 1, 6, 2,
         1, 0, 5, 2, 8,
         0, 6, 1, 2, 0,
     ];

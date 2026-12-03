@@ -142,6 +142,7 @@ impl<'a> Shows<'a> {
                 let item = &d.aliases[*a].at.item;
                 (Some(DeclKey::Item(item_path(item))), self.named(item))
             }
+            decls::TypeName::Core(c) => (Some(DeclKey::Item(core_path(*c))), Some(core(*c))),
         }
     }
 
@@ -221,4 +222,18 @@ impl<'a> Shows<'a> {
     pub(super) fn text(&self, t: &Ty) -> String {
         cpl_ty::show::ty_text(t, &crate::show::ItemPaths(self.d))
     }
+}
+
+/// Core type `c` by its line and doc in the docs' `builtin` module; `Raw` has neither.
+pub(super) fn core(c: decls::CoreType) -> Arc<Shown> {
+    static DOCS: std::sync::LazyLock<HashMap<String, String>> = std::sync::LazyLock::new(|| {
+        let items = crate::docs::builtin().items.into_iter();
+        items.map(|i| (i.name, i.doc)).collect()
+    });
+    let name = core_name(c);
+    Arc::new(Shown {
+        title: format!("type {name}"),
+        ty: None,
+        docs: DOCS.get(name).filter(|d| !d.is_empty()).cloned(),
+    })
 }

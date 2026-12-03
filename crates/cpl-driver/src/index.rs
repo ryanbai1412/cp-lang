@@ -413,6 +413,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
             R::Type(TypeRef::Domain(i)) => top_domain(d, i),
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
+            R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
@@ -430,6 +431,7 @@ impl<'a> Keys<'a> {
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
             R::Type(TypeRef::Domain(i)) => top_domain(self.d, i).and(self.shows.named(&i.item)),
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
+            R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Const(_) | R::TypeValue { .. } | R::Param { .. } | R::Error { .. } => None,
         }
     }
@@ -681,6 +683,18 @@ fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
 fn top_domain(d: &Decls, i: &ty::DomId) -> Option<DeclKey> {
     let top = (d.top_doms.values()).any(|t| matches!(t, Ty::Dom(j) if j == i));
     top.then(|| DeclKey::Item(item_path(&i.item)))
+}
+
+/// Core type `c`, by its name in the docs' `builtin` module.
+fn core_path(c: decls::CoreType) -> ItemPath {
+    ItemPath::new(crate::docs::BUILTIN_MODULE, core_name(c), None)
+}
+
+fn core_name(c: decls::CoreType) -> &'static str {
+    match c {
+        decls::CoreType::Prim(p) => p.name(),
+        decls::CoreType::Raw => cpl_ty::prim::RAW,
+    }
 }
 
 fn item_path(id: &ItemId) -> ItemPath {

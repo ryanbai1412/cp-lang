@@ -72,6 +72,8 @@ pub enum TypeRef {
     Domain(cpl_ty::ty::DomId),
     /// A `type` alias, as written, not the type it stands for.
     Alias(decls::AliasId),
+    /// `Int`, `Bool`, `Raw`: a type no item declares.
+    Core(decls::CoreType),
 }
 
 impl TypeRef {
@@ -81,6 +83,7 @@ impl TypeRef {
             decls::TypeName::Struct(s) => TypeRef::Struct(s),
             decls::TypeName::Domain(i) => TypeRef::Domain(i),
             decls::TypeName::Alias(a) => TypeRef::Alias(a),
+            decls::TypeName::Core(c) => TypeRef::Core(c),
         }
     }
 }

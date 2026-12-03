@@ -24,9 +24,13 @@ pub(super) fn facts(
         let Some(key) = &n.decl else { continue };
         if let DeclKey::Item(path) = key {
             n.item_kind = kinds.get(path).map(|(kind, _)| *kind);
+            if &*path.module == crate::docs::BUILTIN_MODULE {
+                n.item_kind = Some(OfferKind::Prim);
+            }
         }
         let module = &*home(key).module;
-        n.std = std_modules.names.iter().any(|m| m == module);
+        n.std =
+            module == crate::docs::BUILTIN_MODULE || std_modules.names.iter().any(|m| m == module);
     }
     let bound: HashMap<DeclKey, Binding> = (out.iter())
         .filter_map(|n| Some((n.decl.clone()?, n.binding?)))

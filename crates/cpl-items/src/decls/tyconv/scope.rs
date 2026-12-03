@@ -54,7 +54,7 @@ impl BodyScope<'_> {
     }
 }
 
-/// Where a type names a struct, a domain or an alias, item-relative, for the editor.
+/// Where a type names a struct, a domain, an alias or a core type, item-relative, for the editor.
 pub type TypeNames = Vec<(cpl_diag::Span, TypeName)>;
 
 /// What a name written in a type names, for the editor.
@@ -63,9 +63,12 @@ pub enum TypeName {
     Struct(StructId),
     Domain(cpl_ty::ty::DomId),
     Alias(AliasId),
+    /// `Int`, `Bool`, `Raw`: a type no item declares.
+    Core(crate::decls::CoreType),
 }
 
-/// Records what the last of `segs` names, when `n` names an alias, a domain or a struct here,
+/// Records what the last of `segs` names, when `n` names an alias, a domain, a core type or a
+/// struct here,
 /// in the order `named` looks, and `cx` records.
 pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
     let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
@@ -79,6 +82,8 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         TypeName::Alias(a)
     } else if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
         TypeName::Domain(i.clone())
+    } else if let Some(c) = cx.env.core_type(n) {
+        TypeName::Core(c)
     } else if let Some(Named::Struct(s)) = named {
         TypeName::Struct(s)
     } else {
