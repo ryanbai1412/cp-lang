@@ -72,6 +72,9 @@ What changes from the generic IR:
 
 - Verifier on every raw instance: no type parameter, no trait call,
   no set variable.
+- Verifier on every instance once ownership has lowered it: no path
+  reads a local after a `move` or `drop` released it and before it is
+  set again (`read-after-release`).
 - Test: instantiating twice gives equal fingerprints.
 - Differential: reference interpreter on raw IR against corpus answers
   and spec examples.

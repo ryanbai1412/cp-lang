@@ -114,6 +114,8 @@ rules! {
     UnnumberedConst = "unnumbered-const",
     /// A check the optional passes left out with no fact proving it (`accounted`).
     UnprovedCheck = "unproved-check",
+    /// A local read after a `move` or `drop` released it, before it is set again.
+    ReadAfterRelease = "read-after-release",
 }
 
 /// What a type in a fn's IR may not be at a stage.
@@ -322,6 +324,12 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     };
     v.head();
     v.block(&f.body);
+    if stage >= Stage::Raw {
+        for l in released::faults(f) {
+            let what = format!("local {l} read after a move or drop released it");
+            v.bad(Rule::ReadAfterRelease, what);
+        }
+    }
     v
 }
 
@@ -728,5 +736,6 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
     }
 }
 
+mod released;
 #[cfg(test)]
 mod tests;

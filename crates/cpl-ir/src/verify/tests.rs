@@ -441,6 +441,11 @@ fn fixture(rule: Rule) -> Vec<Rule> {
             f.body.remove(0);
             raw(&f, Stage::Raw, &one)
         }
+        Rule::ReadAfterRelease => {
+            let mut f = int();
+            f.body.insert(1, Stmt::Drop(Place::Local(0)));
+            raw(&f, Stage::Raw, &one)
+        }
         Rule::GlobalUnknown => {
             let read = e(EK::Copy(Place::Global(2)), CTy::Int);
             raw(&first(int(), Stmt::Expr(read)), Stage::Raw, &one)
