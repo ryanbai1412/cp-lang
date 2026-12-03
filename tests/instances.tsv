@@ -223,11 +223,13 @@ core-02/list-slice-keys.cp	51	3	51
 core-02/local-range-type-runtime-bound.cp	47	1	47
 core-02/long-str-literal-is-shared-and-copied-on-write.cp	55	7	55
 core-02/lowercase-none-local-beside-none-named-arg.cp	37	2	37
+core-02/min-assign-none-identity.cp	29	1	29
 core-02/min-assign-none.cp	27	1	27
 core-02/move-into-ctor-receiver.cp	32	2	32
 core-02/nested-optional.cp	30	2	30
 core-02/none-names-a-param-and-a-field.cp	39	3	39
 core-02/on-destructure-fix-takes-it-apart.cp	31	2	31
+core-02/optional-arithmetic-lifts.cp	42	5	42
 core-02/optional-compare-coalesced.cp	26	1	26
 core-02/optional-eq-structural.cp	29	2	29
 core-02/optional-min-assign-skips-none.cp	27	1	27
@@ -244,6 +246,7 @@ core-02/range-storage-type.cp	27	1	27
 core-02/range-type-arguments-index-a-2d-segtree.cp	55	2	55
 core-02/ranged-param-after-a-param-named-self-traps.cp	48	1	48
 core-02/ranged-param-after-a-param-named-self.cp	28	1	28
+core-02/rb1-q24-min-assign-into-none.cp	41	2	41
 core-02/rb1-q27-map-none.cp	29	1	29
 core-02/rb1-q35-enum-domain-fill.cp	34	1	34
 core-02/record-pattern-for-rest.cp	38	3	38
@@ -2950,8 +2953,8 @@ std-math/isqrt-prelude-at-int-max.cp	35	3	35
 std-math/lcm-zero-and-sign.cp	33	3	33
 std-math/mod-kth-root-zero-and-bad-k.cp	106	4	106
 std-math/mod-log-target-one.cp	66	3	66
-std-math/mod-sqrt-is-the-smaller-root.cp	46	2	46
-std-math/mod-sqrt-zero-and-nonresidue.cp	45	3	45
+std-math/mod-sqrt-is-the-smaller-root.cp	45	2	45
+std-math/mod-sqrt-zero-and-nonresidue.cp	44	3	44
 std-math/mul-mod-no-overflow.cp	31	2	31
 std-math/orders.cp	85	3	85
 std-math/pow-mod-huge-exponent.cp	32	2	32
@@ -3098,7 +3101,7 @@ std-models/map.cp	184	5	184
 std-models/marks.cp	242	10	242
 std-models/math-bits.cp	71	2	71
 std-models/math-int.cp	137	3	137
-std-models/math-mod.cp	201	7	201
+std-models/math-mod.cp	198	7	198
 std-models/math-prime.cp	221	6	221
 std-models/math-ratio.cp	158	5	158
 std-models/math-round.cp	79	3	79
@@ -3112,7 +3115,7 @@ std-models/merge-segs.cp	129	5	129
 std-models/merge-sort-tree.cp	138	5	138
 std-models/merge-trees.cp	139	5	139
 std-models/mo.cp	374	16	374
-std-models/mod.cp	259	10	259
+std-models/mod.cp	256	10	256
 std-models/ntt-convolve.cp	507	12	507
 std-models/ntt-index-op-transform.cp	53	5	53
 std-models/ntt-transforms.cp	138	4	138
@@ -3127,7 +3130,7 @@ std-models/persistent-version-within.cp	240	8	240
 std-models/pmultiset.cp	189	8	189
 std-models/poly-algebra.cp	310	9	310
 std-models/poly-eval.cp	339	9	339
-std-models/poly-series.cp	359	10	359
+std-models/poly-series.cp	356	10	356
 std-models/poly-tables.cp	288	9	288
 std-models/polygon-triangulate.cp	286	11	286
 std-models/preferred-paths.cp	181	9	181
@@ -3222,7 +3225,7 @@ std-poly/binomial-transform-and-inverse.cp	265	8	265
 std-poly/combinatorial-tables.cp	263	8	263
 std-poly/generic-shift-div-match-brute.cp	340	10	340
 std-poly/partition-table-zero-is-one.cp	115	4	115
-std-poly/poly-series-methods.cp	320	12	320
+std-poly/poly-series-methods.cp	317	12	317
 std-poly/pow-sqrt-import-by-name.cp	247	8	247
 std-poly/series.cp	274	8	274
 std-poly/stirling1-row-zero-is-one.cp	246	8	246

@@ -273,9 +273,9 @@ pub struct Mat<T: Clone>:
         s
 
     /// Whether a product left the entries in `raw`. Only a lifted `?W` ring has that form, so
-    /// for an `Add` entry type it is `false` at compile time and the accessors test nothing.
+    /// for a `Zero` entry type it is `false` at compile time and the accessors test nothing.
     @get fn sentinel(self) -> Bool:
-        if T: Add: return false
+        if T: Zero: return false
         raw.len > 0
 
     /// Bring the entries back from the sentinel form, so they can be changed.

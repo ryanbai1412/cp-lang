@@ -183,8 +183,11 @@ pub(crate) fn module_derived(
                     .map(|f| f.name)
                     .collect();
                 let name = syms.text(sd.name).to_string();
-                // The traits `==` and `<` call: the comparisons a struct derives.
-                for &(tr, method, eq) in cmp {
+                // The traits `==` and `<` call: the comparisons a struct derives. `?T` has
+                // no order (R02.4.5).
+                let option =
+                    (sd.attrs.iter()).any(|x| crate::decls::form_role(x) == Some(Role::Option));
+                for &(tr, method, eq) in cmp.iter().filter(|c| c.2 || !option) {
                     let body = match eq {
                         true => SynthBody::EqFields(uncached.clone()),
                         false => SynthBody::LtFields(uncached.clone()),

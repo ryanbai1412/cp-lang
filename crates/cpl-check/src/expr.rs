@@ -34,7 +34,7 @@ impl<'a> Infer<'a> {
                 int_conversion(self.rows, self.impls(), t).is_some()
                     && (self.op_rhs(op, t)).is_some_and(|rhs| self.shallow(&rhs) == *t)
             };
-            if int(&lt) && takes(&rt) {
+            if (int(&lt) && takes(&rt)) || self.lifts_beside(&lt, &rt) {
                 (self.coerce(l, &rt), r)
             } else if int(&rt) && takes(&lt) {
                 (l, self.coerce(r, &lt))
@@ -332,6 +332,9 @@ impl<'a> Infer<'a> {
     /// type through its `Ord` impl.
     pub(super) fn ordered(&mut self, op: CmpOp, a: TExpr, b: TExpr, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
+        if let Some(e) = self.unlifted_order(op, &a.ty, &b.ty, span) {
+            return e;
+        }
         let primitive = matches!(
             self.shallow(&a.ty),
             Ty::Int | Ty::Bool | Ty::Char | Ty::U64 | Ty::I128 | Ty::F64 | Ty::Dom(_) | Ty::Error

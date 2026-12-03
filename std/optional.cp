@@ -39,3 +39,38 @@ impl<T: Eq> Eq for Optional<T>:
 
 impl<T: Clone> Clone for Optional<T>:
     fn clone(a) = if a.some: Optional(true, a.val.clone()) else: None
+
+/// Arithmetic and bitwise operators lift: `?Int + Int` is `?Int`, `None` if either side is. A
+/// `T` on the left of a `?T` lifts into one first; ordering does not lift (R02.4.4, R02.4.5).
+impl<T: Add> Add for ?T:
+    fn add(a, b) = if a.some and b.some: Some(a.val + b.val) else: None
+impl<T: Add> Add<T> for ?T:
+    fn add(a, b) = if a.some: Some(a.val + b) else: None
+impl<T: Sub> Sub for ?T:
+    fn sub(a, b) = if a.some and b.some: Some(a.val - b.val) else: None
+impl<T: Sub> Sub<T> for ?T:
+    fn sub(a, b) = if a.some: Some(a.val - b) else: None
+impl<T: Mul> Mul for ?T:
+    fn mul(a, b) = if a.some and b.some: Some(a.val * b.val) else: None
+impl<T: Mul> Mul<T> for ?T:
+    fn mul(a, b) = if a.some: Some(a.val * b) else: None
+impl<T: Div> Div for ?T:
+    fn div(a, b) = if a.some and b.some: Some(a.val / b.val) else: None
+impl<T: Div> Div<T> for ?T:
+    fn div(a, b) = if a.some: Some(a.val / b) else: None
+impl<T: Rem> Rem for ?T:
+    fn rem(a, b) = if a.some and b.some: Some(a.val % b.val) else: None
+impl<T: Rem> Rem<T> for ?T:
+    fn rem(a, b) = if a.some: Some(a.val % b) else: None
+impl<T: BitAnd> BitAnd for ?T:
+    fn bitand(a, b) = if a.some and b.some: Some(a.val & b.val) else: None
+impl<T: BitAnd> BitAnd<T> for ?T:
+    fn bitand(a, b) = if a.some: Some(a.val & b) else: None
+impl<T: BitOr> BitOr for ?T:
+    fn bitor(a, b) = if a.some and b.some: Some(a.val | b.val) else: None
+impl<T: BitOr> BitOr<T> for ?T:
+    fn bitor(a, b) = if a.some: Some(a.val | b) else: None
+impl<T: BitXor> BitXor for ?T:
+    fn bitxor(a, b) = if a.some and b.some: Some(a.val ^ b.val) else: None
+impl<T: BitXor> BitXor<T> for ?T:
+    fn bitxor(a, b) = if a.some: Some(a.val ^ b) else: None

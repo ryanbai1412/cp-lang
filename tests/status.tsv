@@ -1193,7 +1193,7 @@ core-02/let-keeps-range-fits.cp	run	cpp	pass
 core-02/let-keeps-range-fits.cp	run	engine	pass	
 core-02/let-keeps-range-fits.cp	run	interp	pass	
 core-02/let-keeps-range.cp	check	next	pass	E0902: 12 is out of range for `0..=9`
-core-02/lift-add.cp	check	next	wrong-reject	check: program:5:7: E0606: `?Int` does not implement `Add`
+core-02/lift-add.cp	check	next	wrong-reject	check: program:5:1: E0606: `?Int` does not implement `ShowPart`
 core-02/lifted-sum-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/lifted-sum-not-int.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/list-of-a-converted-list-infers.cp	check	next	pass	
@@ -1229,8 +1229,11 @@ core-02/lowercase-none-local-beside-none-named-arg.cp	run	canonical	pass
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	cpp	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	engine	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	interp	pass	
-core-02/min-as-a-value-keeps-none-identity.cp	check	next	wrong-reject	check: program:10:49: E0606: `F64` does not implement `Bounded`
-core-02/min-assign-none-identity.cp	check	next	wrong-reject	check: program:8:11: E0606: `?Int` does not implement `Add`
+core-02/min-as-a-value-keeps-none-identity.cp	check	next	wrong-reject	check: program:6:7: E0606: `?Int` does not implement `Ord`
+core-02/min-assign-none-identity.cp	check	next	pass	
+core-02/min-assign-none-identity.cp	run	canonical	pass	
+core-02/min-assign-none-identity.cp	run	engine	pass	
+core-02/min-assign-none-identity.cp	run	interp	pass	
 core-02/min-assign-none.cp	check	next	pass	
 core-02/min-assign-none.cp	run	canonical	pass	
 core-02/min-assign-none.cp	run	cpp	pass	
@@ -1265,12 +1268,16 @@ core-02/on-destructure-fix-takes-it-apart.cp	run	interp	pass
 core-02/on-destructure-in-a-users-library.cp	check	next	pass	E0302: a span is one value, not 2 names = help: write `.bounds()`
 core-02/on-destructure-sits-on-a-fn.cp	check	next	pass	E0505: `@on_destructure` sits on a fn or a generator: it says why a pattern can't take apart what the fn gives = help: put it on the fn or generator whose resul
 core-02/opaque-struct-field-private.cp	check	next	wrong-error	wanted E0203 on line 4, got: check: program:4:7: E0207: `buf` is private to module `std.list`
+core-02/optional-arithmetic-lifts.cp	check	next	pass	
+core-02/optional-arithmetic-lifts.cp	run	canonical	pass	
+core-02/optional-arithmetic-lifts.cp	run	engine	pass	
+core-02/optional-arithmetic-lifts.cp	run	interp	pass	
 core-02/optional-compare-coalesced.cp	check	next	pass	
 core-02/optional-compare-coalesced.cp	run	canonical	pass	
 core-02/optional-compare-coalesced.cp	run	cpp	pass	
 core-02/optional-compare-coalesced.cp	run	engine	pass	
 core-02/optional-compare-coalesced.cp	run	interp	pass	
-core-02/optional-compare.cp	check	next	wrong-error	wanted E0308 on line 4, got: check: program:4:4: E0606: `?Int` does not implement `Add`
+core-02/optional-compare.cp	check	next	pass	E0308: `?Int` is an optional: optional values can't be ordered with `<`
 core-02/optional-eq-structural.cp	check	next	pass	
 core-02/optional-eq-structural.cp	run	canonical	pass	
 core-02/optional-eq-structural.cp	run	cpp	pass	
@@ -1282,7 +1289,7 @@ core-02/optional-min-assign-skips-none.cp	run	canonical	pass
 core-02/optional-min-assign-skips-none.cp	run	cpp	pass	
 core-02/optional-min-assign-skips-none.cp	run	engine	pass	
 core-02/optional-min-assign-skips-none.cp	run	interp	pass	
-core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
+core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:7: E0606: `?I` does not implement `Ord`
 core-02/optional-not-implicit-down.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/optional-struct-fields-read-copy-and-refill.cp	check	next	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass	
@@ -1357,8 +1364,11 @@ core-02/ranged-param-after-a-param-named-self.cp	run	canonical	pass
 core-02/ranged-param-after-a-param-named-self.cp	run	cpp	pass	
 core-02/ranged-param-after-a-param-named-self.cp	run	engine	pass	
 core-02/ranged-param-after-a-param-named-self.cp	run	interp	pass	
-core-02/rb1-q23-optional-ordering-does-not-lift.cp	check	next	wrong-error	wanted E0308 on line 4, got: check: program:4:4: E0606: `?Int` does not implement `Add`
-core-02/rb1-q24-min-assign-into-none.cp	check	next	wrong-reject	check: program:6:20: E0606: `?Int` does not implement `Add`
+core-02/rb1-q23-optional-ordering-does-not-lift.cp	check	next	pass	E0308: `?Int` is an optional: optional values can't be ordered with `<`
+core-02/rb1-q24-min-assign-into-none.cp	check	next	pass	
+core-02/rb1-q24-min-assign-into-none.cp	run	canonical	pass	
+core-02/rb1-q24-min-assign-into-none.cp	run	engine	pass	
+core-02/rb1-q24-min-assign-into-none.cp	run	interp	pass	
 core-02/rb1-q26-question-in-condition.cp	check	next	pass	E0803: `?` cannot be used directly in a condition; write `(... ?? false)`
 core-02/rb1-q27-map-none.cp	check	next	pass	
 core-02/rb1-q27-map-none.cp	run	canonical	pass	
@@ -15493,7 +15503,10 @@ std-models/geometry-3d.cp	check	next	pass
 std-models/geometry-3d.cp	run	canonical	pass	
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
-std-models/geometry-area.cp	check	next	timeout	the interpreter passed 10 s
+std-models/geometry-area.cp	check	next	pass	
+std-models/geometry-area.cp	run	canonical	pass	
+std-models/geometry-area.cp	run	engine	pass	
+std-models/geometry-area.cp	run	interp	pass	
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	
 std-models/geometry-float.cp	run	engine	pass	

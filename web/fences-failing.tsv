@@ -11,7 +11,6 @@ content/docs/guides/indices.mdx#4	error[E0606]: `?V` does not implement `Show`
 content/docs/guides/indices.mdx#7	error[E0302]: expected `Int`, found `List<Int>`
 content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format spec
 content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
-content/docs/guides/types-and-control.mdx#2	error[E0501]: an operator on `?Int` (its operator trait)
 content/docs/guides/types-and-control.mdx#3	error[E0606]: `?Int` does not implement `ShowPart`
 content/landing/lib/mod.cp	error[E0311]: `V` does not implement `Finite`
 content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
@@ -24,7 +23,6 @@ content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provid
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
 content/learn/language/multitest-state.mdx#2	error[E0311]: `V` does not implement `Finite`
 content/learn/language/optionals.mdx#2	error[E0606]: `?Int` does not implement `Add`
-content/learn/language/optionals.mdx#3	wanted E0308, got E0606
 content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/language/values.mdx#5	error[E0501]: type Value

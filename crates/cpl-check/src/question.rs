@@ -9,6 +9,44 @@ pub(super) struct Extent {
 }
 
 impl Infer<'_> {
+    /// Whether a `T` beside the `?T` `r` lifts into it, so `?T`'s operator impl takes both
+    /// (R02.4.4): `1 + d` with `d: ?Int`.
+    pub(super) fn lifts_beside(&self, l: &Ty, r: &Ty) -> bool {
+        self.optional_of(r).is_some() && !matches!(l, Ty::Struct(..))
+    }
+
+    /// Whether a call of `fd` wanting the `?T` `want` lets its arguments fix the result's type
+    /// parameter, the `T` lifting after the call (R02.4.4): `min(r, p - r)` as a `?Int` is
+    /// `min<Int>`, as `?T` has no order.
+    pub(super) fn lifts_after(&self, want: &Ty, fd: &cpl_items::decls::FnDecl) -> bool {
+        let fixed = |i: &usize| (fd.params.iter()).any(|p| super::unify::mentions(&p.ty, *i));
+        self.optional_of(want).is_some() && matches!(&fd.ret, Ty::Param(i) if fixed(i))
+    }
+
+    /// `a op b` ordering an optional, which does not lift: `None` is neither small nor large
+    /// (R02.4.5). The error node, or `None` when neither side is optional or `op` is `==`/`!=`.
+    pub(super) fn unlifted_order(
+        &mut self,
+        op: CmpOp,
+        a: &Ty,
+        b: &Ty,
+        span: Span,
+    ) -> Option<TExpr> {
+        if matches!(op, CmpOp::Eq | CmpOp::Ne) {
+            return None;
+        }
+        let t = [a, b].into_iter().find(|t| self.optional_of(t).is_some())?;
+        let (t, what) = (self.show(t), "an optional");
+        let text = cpl_diag::msgs::check::OPTIONAL_COMPARE_IS_OPTIONAL_VALUES_CAN;
+        let text = text.say(&[&t, &what, &op]);
+        self.err(span, Msg::verdict(cpl_diag::codes::OPTIONAL_COMPARE, text));
+        Some(TExpr {
+            kind: TK::Error,
+            ty: Ty::Error,
+            span,
+        })
+    }
+
     /// `e` as an extent wanting `want`: an optional, `None` when any `?` in it found `None`.
     pub(super) fn extent(&mut self, e: &next::Expr, want: Option<&Ty>) -> TExpr {
         let inner = want.map(|w| self.optional_of(w).unwrap_or_else(|| w.clone()));
