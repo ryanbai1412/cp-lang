@@ -24,7 +24,7 @@ domain Size = 1..=n
 let edges: [0..n - 1](u: V, v: V) = read()
 let g = Graph.undirected(edges)
 
-let rt = Rooted(g, root: V(1)).centroid
+let rt = Rooted(g, root: V(1)).centroid()
 let t = Rooted(g, root: rt)
 let sz = t.subtree_sizes
 

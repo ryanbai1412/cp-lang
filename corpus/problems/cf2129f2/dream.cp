@@ -23,7 +23,7 @@ type Mask = Bitset<Q>
 
 let rows = [Mask.of([Q(3 * i), Q(3 * i + 1), Q(3 * i + 2)]) for i in 0..9]
 let diags = [Mask.of([Q(3 * i), Q((3 * i + 4) % 27), Q((3 * i + 8) % 27)]) for i in 0..9]
-let small = [Mask.empty()] + [Mask.of([q]) for q in Q] + [Mask.of([q, r]) for (q, r) in Q.pairs]
+let small = [Mask.empty()] + [Mask.of([q]) for q in Q] + [Mask.of([q, r]) for (q, r) in Q.pairs()]
 let all_masks = rows + diags + small + small
 let masks = [Val] v => all_masks[v.ord]
 let holders = Val.group(by: v => masks[v])

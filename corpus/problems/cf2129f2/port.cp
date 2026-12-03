@@ -23,7 +23,7 @@ fn mask(qs: List<Q>) -> Int = qs.map(q => 1 << q.ord).sum()
 fn cell(row: Int, col: Int) -> Q = Q(3 * (row % 9) + col)
 fn grid_line(start: Int, shift: Int) -> Int = mask([cell(start + shift * col, col) for col in 0..3])
 let triples = [grid_line(i, shift) for shift in 0..2, i in 0..9]
-let small = [0] + [mask([q]) for q in Q] + [mask([q, r]) for (q, r) in Q.pairs]
+let small = [0] + [mask([q]) for q in Q] + [mask([q, r]) for (q, r) in Q.pairs()]
 let all_masks = triples + small + small
 let masks = [Val] v => all_masks[v.ord]
 let holders = Val.group(by: v => masks[v])

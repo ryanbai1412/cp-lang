@@ -37,7 +37,7 @@ fn build_masks() -> [MaxVal]Mask:
         None
     take(Set(no_queries))
     for a in Query: take(Set([a]))
-    for (a, b) in Query.pairs: take(Set([a, b]))
+    for (a, b) in Query.pairs(): take(Set([a, b]))
     while out.len < MaxVal.count:
         take(next_triple(Query.sort(by: q => desc(room[q])))!)
     [MaxVal] v => out[v.ord]

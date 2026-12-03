@@ -13,7 +13,8 @@ domain Letter = 'a'..='z'
 fn letters(s: Str) -> List<Letter> = [Letter(c.lower) for c in s]
 
 let (n, m): (1..=5e4, 1..=1000) = read()
-let words = read<[n]Str>().distinct(by: w => w.to_lower)
+let raw = read<[n]Str>()
+let words = raw.distinct(by: w => w.to_lower())
 let ac = AhoCorasick<Letter>.new([letters(w) for w in words])
 for _ in 0..m:
     print(ac.find_all(letters(read<Str>())).distinct(by: hit => hit.pattern).len)

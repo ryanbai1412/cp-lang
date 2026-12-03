@@ -25,12 +25,12 @@ for i in 2..=top: fib[i] = fib[i - 1] + fib[i - 2]
 // g[T] = product over d | T of fib[d]^mu(T / d)
 var g = List.filled(top + 1, Z.one)
 for d in 1..=top:
-    let (up, down) = (fib[d], fib[d].inv)
+    let (up, down) = (fib[d], fib[d].inv())
     for k in (d..=top).step(d):
         if mu[k / d] == 1: g[k] *= up
         if mu[k / d] == -1: g[k] *= down
 let upto = prefix_fold(*, g)
-let undo = [x.inv for x in upto]
+let undo = [x.inv() for x in upto]
 
 // the product of g over l..=r
 fn span(l: Int, r: Int) -> Z = upto[r + 1] * undo[l]

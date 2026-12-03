@@ -36,7 +36,7 @@ fn build_masks() -> [MaxVal]Int:
         for q in Query if m.bit(q.ord): room[q] -= 1
     take(0)
     for a in Query: take(1 << a.ord)
-    for (a, b) in Query.pairs: take((1 << a.ord) | (1 << b.ord))
+    for (a, b) in Query.pairs(): take((1 << a.ord) | (1 << b.ord))
     while out.len < MaxVal.count:
         var avail = [q for q in Query if room[q] > 0]
         avail.sort(by: q => desc(room[q]))
