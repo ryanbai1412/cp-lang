@@ -19,7 +19,7 @@ fn solve_linear(a: Int, b: Int, m: Int) -> ?(Int, Int):
     let step = m / g
     (mul_mod(b / g, ext_gcd(a / g, step).x % step, step), step)
 
-@multitest
+@!multitest
 let (n, m): (1..=1e5, 1..=1e5) = read()
 domain Dragon = 0..n
 domain Sword = 0..m

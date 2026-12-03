@@ -12,7 +12,7 @@
 
 use std.dp.{monge_paths}
 
-@multitest
+@!multitest
 let (n, l, p): (1..=1e5, 1..=3e6, 1..=10) = read()
 domain Sentence = 1..=n
 let words: [Sentence]Str = read()

@@ -21,7 +21,7 @@ fn odd_prefixes(xs: List<Letter>) -> List<Odd>:
         f.push(Odd(odd.len))
     f
 
-@multitest
+@!multitest
 let s: Str = read()
 let n = s.len
 let letters = [Letter(c) for c in s]

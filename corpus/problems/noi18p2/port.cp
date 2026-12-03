@@ -20,7 +20,7 @@ fn ballot(n: Int, i: Int, low: Int) -> Z:
     let steps = 2 * n - i - low
     comb.choose(steps, n - i) - comb.choose(steps, n - low - 2)
 
-@multitest
+@!multitest
 let n: 1..=6e5 = read()
 let q: [1..=n]1..=n = read()
 var used: [1..=n + 1]Bool = false

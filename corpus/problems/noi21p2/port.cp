@@ -14,7 +14,7 @@
 
 type Z = Mod<998_244_353>
 
-@multitest
+@!multitest
 let k: 2..=100 = read()
 domain Layer = 0..k
 domain Gap = 0..k - 1

@@ -7,7 +7,7 @@
 // original: corpus/submissions/3775616.cpp
 // Bounds: q: 1..=1e5; cons.i, cons.j: 1..=1e9; cons.e: 0..=1
 
-@multitest
+@!multitest
 let q: 1..=1e5 = read()
 let cons = read<[q](i: 1..=1e9, j: 1..=1e9, e: 0..=1)>()
 let (domain X, ids) = compress(cons.flat_map(c => [c.i, c.j]))

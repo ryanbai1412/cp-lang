@@ -19,7 +19,7 @@ for p in 3..10_000 by 2 if not composite.contains(Half(p / 2)):
 // An even s looks up bit 0, the number 1, which is set: no branch on the parity.
 fn is_prime(s: Int) -> Bool = s == 2 or not composite.contains(Half((s & 1) * (s >> 1)))
 
-@multitest
+@!multitest
 let n: 1..=1e4 = read()
 let a: [n]1..=1e4 = read()
 let pre = prefix(a)

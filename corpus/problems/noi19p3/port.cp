@@ -12,7 +12,7 @@
 // original: corpus/submissions/5669058.cpp
 // Bounds: n: 1..=2e5; k: 1..=n; l: 1..=k; a, b: 1..=1e9
 
-@multitest
+@!multitest
 let n: 1..=2e5 = read()
 let k: 1..=n = read()
 let l: 1..=k = read()

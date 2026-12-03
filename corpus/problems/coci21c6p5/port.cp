@@ -11,7 +11,7 @@
 // original: corpus/submissions/4531869.cpp
 // Bounds: n: 1..=1e5; pairs.a, pairs.b: 1..=2 * n
 
-@multitest
+@!multitest
 let n: 1..=1e5 = read()
 let s: Str = read()
 domain Pos = 1..=2 * n
