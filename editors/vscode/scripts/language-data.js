@@ -1,69 +1,52 @@
-// Generates src/languageTables.ts (the prelude and stdlib name tables) from the
-// compiler's prelude (crates/cpl-check/src/prelude.rs) and std/*.cp. It is not
-// committed (decision 572): `npm run compile`, `bundle` and the site's install
-// and build run this, so they can't lag the stdlib. It also stamps the workspace
-// version from Cargo.toml into package.json; `--check` only reports that.
+// Generates src/languageTables.ts (the prelude and stdlib name tables) from
+// `cpl doc --format json std`, run on the `cpl` web/scripts/cpl-bin.mjs picks
+// ($CPL, else the repo's build). It is not committed (decision 572): `npm run
+// compile`, `bundle` and the site's install and build run this, so they can't
+// lag the stdlib. It also stamps the workspace version from Cargo.toml into
+// package.json; `--check` only reports that.
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
 
 const extension = path.resolve(__dirname, '..');
 const repo = path.resolve(extension, '..', '..');
 const read = file => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-/** Names the compiler's prelude knows that the tables leave out on purpose (`Opt` is spelled `?T`). */
+/** Names the prelude has that the tables leave out on purpose (`Opt` is spelled `?T`). */
 const UNLISTED = new Set(['INF', 'Opt', 'Counter', 'argmax', 'argmin', 'columns', 'last', 'take']);
+const TYPE_KINDS = new Set(['struct', 'enum', 'trait', 'type', 'domain']);
+const CONST_KINDS = new Set(['const', 'context']);
 
-function rustStrings(source, from, end) {
-    const start = source.search(from);
-    if (start < 0) throw new Error(`no ${from} in prelude.rs`);
-    const body = source.slice(start, source.indexOf(end, start));
-    return [...body.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)"/g)].map(m => m[1]);
+/** `cpl doc --format json std`: `{modules: [{name, path, items: [{kind, name, public, prelude, builtin, ...}]}]}`. */
+async function stdDoc() {
+    const { cplBin } = await import(pathToFileURL(path.join(repo, 'web', 'scripts', 'cpl-bin.mjs')).href);
+    const out = execFileSync(cplBin(), ['doc', '--format', 'json', 'std'], { cwd: repo, encoding: 'utf8', maxBuffer: 1 << 28 });
+    return JSON.parse(out);
 }
 
-function tables() {
-    const prelude = read(path.join(repo, 'crates', 'cpl-check', 'src', 'prelude.rs'));
-    const typeNames = rustStrings(prelude, /const TYPE_NAMES: &\[&str\] = &\[/, '];');
-    const builtinTypes = new Set([...rustStrings(prelude, /pub fn ty\(/, '\n}\n'), ...typeNames]);
-    const builtinValues = new Set([
-        ...rustStrings(prelude, /pub fn value\(/, '\n}\n'),
-        ...rustStrings(prelude, /pub const VALUE_NAMES: &\[&str\] = &\[/, '];'),
-    ]);
-    const std = path.join(repo, 'std');
-    const imported = new Set();
-    for (const use of read(path.join(std, 'prelude.cp')).matchAll(/^use std\.\w+\.\{([^}]*)\}/gm)) {
-        use[1].split(',').map(name => name.trim()).filter(Boolean).forEach(name => imported.add(name));
-    }
-    const declared = new Map();
-    for (const file of fs.readdirSync(std).filter(name => name.endsWith('.cp'))) {
-        let freeForm = false;
-        for (const line of read(path.join(std, file)).split('\n')) {
-            // A trait's `@free_form` member is called as a free fn (`prod(xs)`), so it is a fn name too.
-            const member = freeForm && /^\s+fn ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
-            freeForm = /^\s+@free_form\s*$/.test(line) || (freeForm && /^\s+@/.test(line));
-            if (member && !member[1].startsWith('_') && !declared.has(member[1])) declared.set(member[1], 'fn');
-            const decl = /^(?:@get )?pub (?:@get )?(?:@\w+ )*(fn|struct|enum|trait|type|const|domain|context) ([A-Za-z_][A-Za-z0-9_]*)/.exec(line);
-            // A `@get` fn reads as a field, so it is a name of its own only when the prelude imports it;
-            // `_` names are the stdlib's helpers and `_of_pairs`/`_of_triples` what `T.fn(list)` resolves to.
-            const getter = /^(?:@get )?pub @get |^@get pub /.test(line);
-            if (decl && !decl[2].startsWith('_') && (!getter || imported.has(decl[2])) && !/_of_(pairs|triples)$/.test(decl[2])) {
-                declared.set(decl[2], decl[1]);
-            }
-        }
-    }
-    const kinds = (...wanted) => [...declared].filter(([, kind]) => wanted.includes(kind)).map(([name]) => name);
-    const listed = names => [...new Set(names)].filter(name => !UNLISTED.has(name)).sort();
+/** The name tables from `doc`, the parsed `cpl doc --format json std`. */
+function tables(doc) {
+    // `_` names are the stdlib's helpers and `_of_pairs`/`_of_triples` what `T.fn(list)` resolves to.
+    const named = item => item.public && !item.name.startsWith('_') && !/_of_(pairs|triples)$/.test(item.name);
+    const items = doc.modules.flatMap(m => m.items).filter(named);
+    const pick = (kinds, keep) => items.filter(i => kinds(i.kind) && keep(i)).map(i => i.name);
+    const isType = kind => TYPE_KINDS.has(kind);
+    const isConst = kind => CONST_KINDS.has(kind);
+    const isFn = kind => kind === 'fn';
+    const types = new Set(pick(isType, () => true));
+    const listed = list => [...new Set(list)].filter(name => !UNLISTED.has(name)).sort();
     const names = list => [...new Set(list)].sort();
-    const fns = kinds('fn');
-    const consts = kinds('const', 'context');
+    const values = list => names(list.filter(name => !types.has(name) && !UNLISTED.has(name)));
     return {
-        PRELUDE_TYPES: listed(builtinTypes),
-        STDLIB_TYPES: names(kinds('struct', 'enum', 'trait', 'type', 'domain')),
-        BUILTIN_VALUES: listed([...builtinValues].filter(name => !builtinTypes.has(name))),
-        PRELUDE_VALUES: listed([...builtinValues, ...fns.filter(name => imported.has(name))].filter(name => !builtinTypes.has(name))),
-        STDLIB_VALUES: names(fns.filter(name => !imported.has(name))),
-        PRELUDE_CONSTANTS: names(consts.filter(name => imported.has(name))),
-        STDLIB_CONSTANTS: names(consts.filter(name => !imported.has(name))),
+        PRELUDE_TYPES: listed(pick(isType, i => i.builtin || i.prelude)),
+        STDLIB_TYPES: names(pick(isType, i => !i.builtin)),
+        BUILTIN_VALUES: values(pick(k => !isType(k), i => i.builtin)),
+        PRELUDE_VALUES: values(pick(k => isFn(k) || (!isType(k) && !isConst(k)), i => i.builtin || i.prelude)),
+        STDLIB_VALUES: names(pick(isFn, i => !i.builtin && !i.prelude)),
+        PRELUDE_CONSTANTS: names(pick(isConst, i => !i.builtin && i.prelude)),
+        STDLIB_CONSTANTS: names(pick(isConst, i => !i.builtin && !i.prelude)),
     };
 }
 
@@ -84,10 +67,10 @@ function tsArray(names) {
 }
 
 const TABLE_DOCS = {
-    PRELUDE_TYPES: "/**\n * Types the compiler itself knows (`crates/cpl-check/src/prelude.rs`). `Opt` (spelled `?T`)\n * and `Counter` (what `counts` returns) are left out: neither is written by name.\n */",
+    PRELUDE_TYPES: "/**\n * Types a program names without a `use`: the built-in ones and the ones `std/prelude.cp` imports.\n * `Opt` (spelled `?T`) and `Counter` (what `counts` returns) are left out: neither is written by name.\n */",
     STDLIB_TYPES: "/** Every public type and trait declared in `std/*.cp`, whether `std/prelude.cp` imports it or not. */",
-    BUILTIN_VALUES: "/** Functions the compiler itself knows (`crates/cpl-check/src/prelude.rs`), scoped built in. */",
-    PRELUDE_VALUES: "/**\n * Functions a program can call without a `use`: the compiler's own (`prelude.rs`) and the\n * ones `std/prelude.cp` imports.\n */",
+    BUILTIN_VALUES: "/** Functions the compiler itself knows (`builtin` in `cpl doc`), scoped built in. */",
+    PRELUDE_VALUES: "/**\n * Functions a program can call without a `use`: the compiler's own and the\n * ones `std/prelude.cp` imports.\n */",
     STDLIB_VALUES: "/** Public `std/*.cp` functions that need a `use` (`use std.strings.{z_function}`). */",
     PRELUDE_CONSTANTS: "/** Public `std/*.cp` constants the prelude imports (no INF sentinel; use ?Int / None). */",
     STDLIB_CONSTANTS: "/** Public `std/*.cp` constants that need a `use`. */",
@@ -97,9 +80,9 @@ const TABLE_DOCS = {
 const tablesModule = t => '// Generated by scripts/language-data.js; not committed (decision 572).\n\n'
     + Object.entries(t).map(([name, names]) => `${TABLE_DOCS[name]}\nexport const ${name}: readonly string[] = [\n${tsArray(names)}\n];\n`).join('\n');
 
-function main() {
+async function main() {
     const check = process.argv.includes('--check');
-    const t = tables();
+    const t = tables(await stdDoc());
     // The extension's version is the workspace's, so the .vsix says what it ships with.
     const version = /^\[workspace\.package\][^[]*?^version = "([^"]+)"/m.exec(read(path.join(repo, 'Cargo.toml')))[1];
     const versioned = file => read(file).replace(/^(  "version": )"[^"]*"/m, `$1"${version}"`)
@@ -129,6 +112,9 @@ function main() {
 }
 
 if (require.main === module) {
-    main();
+    main().catch(e => {
+        console.error(`language-data: ${e.message}`);
+        process.exitCode = 1;
+    });
 }
 module.exports = { tables };
