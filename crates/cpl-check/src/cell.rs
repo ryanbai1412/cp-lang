@@ -366,7 +366,7 @@ impl Infer<'_> {
                 Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
                     let sym = this.syms.get(&name);
                     let called = Called {
-                        token: false,
+                        token: true,
                         text: &name,
                         sym,
                         span: name_at,
@@ -428,7 +428,7 @@ impl Infer<'_> {
                 let v = this.method_on(
                     cell,
                     Called {
-                        token: false,
+                        token: true,
                         text: &name,
                         sym: this.syms.get(&name),
                         span: name_at,
@@ -476,6 +476,8 @@ impl Infer<'_> {
             return Self::error_node(span);
         };
         let f = self.fnref(m, ts, ss);
+        let targs = f.targs.clone();
+        self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let recv = self.recv_arg(m, recv, span);
         self.call_method(f, recv, None, Some(args), span, None)
     }

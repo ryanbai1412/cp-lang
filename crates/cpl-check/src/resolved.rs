@@ -247,7 +247,6 @@ impl Infer<'_> {
         var
     }
 
-    /// Records what member token `name` resolved to; a name the checker made records nothing.
     /// Records at `at` that a call names every fn of `first`'s name and takes none of them.
     pub(super) fn resolve_candidates(&mut self, at: Option<Span>, first: FnId) {
         if let Some(at) = at {
@@ -255,6 +254,7 @@ impl Infer<'_> {
             self.resolve(at, Resolution::Candidates(all.collect()));
         }
     }
+    /// Records what member token `name` resolved to; a name the checker made records nothing.
     pub(super) fn resolve_member(&mut self, name: Called<'_>, to: Resolution) {
         if name.token {
             self.resolve(name.span, to);

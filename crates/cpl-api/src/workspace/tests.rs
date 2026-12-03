@@ -908,3 +908,17 @@ fn hover_shows_the_parameter_a_label_names() {
         hover("by:").title
     );
 }
+
+#[test]
+fn hover_shows_a_method_that_writes_a_cell() {
+    let src = "var by: [3]List<Int> = []\nby[0].push(1)\nprint(by[0].len)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let h = api
+        .hover(src.find("push").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert!(h.title.contains("fn push"), "{}", h.title);
+}
