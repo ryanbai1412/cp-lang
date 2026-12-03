@@ -43,7 +43,8 @@ Profile of one edit inside `main_solve` of that file (`cpl-dev perf FILE --edit 
   calls `program`), not editor work.
 - Every body is rechecked on any edit, even a trailing comment: `body` reads the whole file
   through `front::load` (the `Source` input, `parse(file)` and `decls(file)`, whose spans and
-  text move with every edit). W1 is therefore: a body check reads only its own item's syntax
+  text move with every edit). W1 is therefore `db.md`'s existing design (early cutoff, item-relative positions, lazy
+  per-item loading), which the driver has not reached yet: a body check reads only its own item's syntax
   (`item(id)`), the signatures it uses, and position-free declarations, with spans relative to
   the item (`core.md` R1); `decls` stops holding anything an edit inside a body changes.
   `counter.edit-work` counts recomputed bodies per scripted edit (target: 1).
