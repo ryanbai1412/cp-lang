@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 /// Solutions in the sample, spread over the corpus by path.
 const SOLUTIONS: usize = 96;
 /// The least share of names with a highlight, and with a hover; they only go up.
-const HIGHLIGHTED: f64 = 0.92;
+const HIGHLIGHTED: f64 = 0.93;
 const HOVERED: f64 = 0.91;
 
 fn solutions() -> Vec<(PathBuf, String)> {

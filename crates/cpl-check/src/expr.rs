@@ -1038,7 +1038,11 @@ impl<'a> Infer<'a> {
             {
                 let n = self.declared_base(g).unwrap_or_default();
                 let targs: Vec<next::Type> = super::member::written_types(g);
-                self.call_named(CalleeName::unwritten(&n), &targs, &args, span, want)
+                let callee = match g.base() {
+                    Some(base) => CalleeName::written(&n, self.at(&base)),
+                    None => CalleeName::unwritten(&n),
+                };
+                self.call_named(callee, &targs, &args, span, want)
             }
             (next::Expr::Generic(g), _) if self.returned_by_generic(g).is_some() => {
                 let Some((t, n, f)) = self.returned_by_generic(g) else {

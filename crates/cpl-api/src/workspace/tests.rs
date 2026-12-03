@@ -858,3 +858,19 @@ fn hover_shows_a_call_read_part_by_part() {
         .unwrap();
     assert!(h.title.starts_with("pub fn read<T: Read>("), "{}", h.title);
 }
+
+/// `Interner<Str>()`: a call with written type arguments still resolves its callee's name.
+#[test]
+fn hover_shows_a_call_with_written_type_arguments() {
+    let src = "struct Box<T>:\n    v: ?T\nvar b = Box<Int>(None)\nvar xs = List<Int>()\nxs.push(1)\nprint(xs.len, b.v)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    for at in ["Box<Int>", "List<Int>"] {
+        let at = src.find(at).unwrap() as u32;
+        let h = api.hover(at).unwrap();
+        assert!(h.is_some_and(|h| !h.title.is_empty()), "{at}");
+        assert!(api.name_at(at).unwrap().is_some(), "{at}");
+    }
+}
