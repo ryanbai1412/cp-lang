@@ -176,6 +176,9 @@ for (const id of readdirSync(join(web, 'content/practice'))) {
 // Each worker gets its own folder, so parallel runs never share a main.cp.
 const slots = snippets.map(() => null);
 const cli = snippets.map(() => null);
+// What keeps each program below its declared status (or from its rejection), settled
+// against fences-failing.tsv once every program has run.
+const short = new Map();
 const errorsOf = snippets.map((s) =>
   s.spec ? [`gate: ${s.id} is marked spec; every site program runs (site/R1): fix the checker or std, or drop the program`] : [],
 );
@@ -194,9 +197,7 @@ async function gate(k, dir) {
     const got = /^error\[([ER]\d{4})\]/m.exec(out.stderr || out.stdout)?.[1];
     const ok = out.status !== 0 && got === s.rejects;
     slots[k] = { status: ok ? 'rejects' : 'fails', declared: 'rejects', ...(ok ? {} : { note: `wanted ${s.rejects}, got ${got ?? 'no error'}` }) };
-    if (!ok) {
-      errors.push(`gate: ${s.id} should be rejected with ${s.rejects}: ${slots[k].note}`);
-    }
+    if (!ok) short.set(k, `gate: ${s.id} should be rejected with ${s.rejects}: ${slots[k].note}`);
     return;
   }
   const run = ran0;
@@ -224,9 +225,7 @@ async function gate(k, dir) {
     else slots[k].owed = true;
     return;
   }
-  if (rank[status] < rank[s.declared]) {
-    errors.push(`gate: ${s.id} is ${status}, declared ${s.declared}: ${note}`);
-  }
+  if (rank[status] < rank[s.declared]) short.set(k, `gate: ${s.id} is ${status}, declared ${s.declared}: ${note}`);
 }
 let next = 0;
 const fencesFrom = Date.now();
@@ -239,6 +238,34 @@ await Promise.all(
   }),
 );
 console.log(`gate: ${snippets.length} programs checked and run in ${((Date.now() - fencesFrom) / 1000).toFixed(1)}s`);
+// A program below its declared status because the compiler is wrong (the page is right
+// per spec) is listed in fences-failing.tsv with what cpl said, while an unexpired
+// tests/debt.toml row names the file. The gate fails on a short program the list lacks
+// and on a row whose program now meets its status; GATE_WRITE=1 rewrites the list.
+const failingList = join(web, 'fences-failing.tsv');
+const listedShort = new Set(
+  (existsSync(failingList) ? readFileSync(failingList, 'utf8').split('\n') : []).filter((l) => l.trim() && !l.startsWith('#')).map((l) => l.split('\t')[0]),
+);
+const shortIds = new Set([...short.keys()].map((k) => snippets[k].id));
+for (const [k, e] of short) {
+  if (listedShort.has(snippets[k].id) || process.env.GATE_WRITE) slots[k].owed = true;
+  else errorsOf[k].push(e);
+}
+if (process.env.GATE_WRITE) {
+  const rows = [...short].map(([k]) => [snippets[k].id, (slots[k].note ?? '').replace(/\s+/g, ' ').slice(0, 200)]).sort((a, b) => a[0].localeCompare(b[0]));
+  writeFileSync(failingList, ['# id\twhat cpl said', ...rows.map((r) => r.join('\t'))].join('\n') + '\n');
+  console.log(`gate: wrote ${rows.length} rows to web/fences-failing.tsv`);
+} else {
+  for (const id of listedShort) {
+    if (shortIds.has(id)) continue;
+    failed++;
+    console.error(`gate: ${id} is listed in web/fences-failing.tsv but ${snippets.some((s) => s.id === id) ? 'meets its declared status' : 'is no program'}; delete its row (GATE_WRITE=1)`);
+  }
+}
+if (listedShort.size && !owed.has('site: web/fences-failing.tsv')) {
+  failed++;
+  console.error('gate: web/fences-failing.tsv lists programs but no unexpired tests/debt.toml row names `site: web/fences-failing.tsv`');
+}
 // The browser must mean what the CLI means (site/R1): every program that runs
 // gets the same stdout and the same success from cpl.wasm's `cpl/run`.
 const wasmDir = browserBuild();

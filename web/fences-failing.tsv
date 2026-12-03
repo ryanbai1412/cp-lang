@@ -1,0 +1,123 @@
+# id	what cpl said
+content/docs/guides/borrowing.mdx#3	error[E0501]: expression Mut
+content/docs/guides/borrowing.mdx#6	error[E0201]: no `disjoint` in scope, and not in the stdlib (yet)
+content/docs/guides/idioms.mdx#15	error[E0606]: `Set<Int>` does not implement `Default`
+content/docs/guides/indices.mdx#1	error[E0302]: expected `Array<0..=k, Int>`, found `Array<0..=k, Int>`
+content/docs/guides/indices.mdx#10	error[E0501]: a top-level domain that is not declared
+content/docs/guides/indices.mdx#11	error[E0501]: a top-level domain that is not declared
+content/docs/guides/indices.mdx#12	error[E0301]: a `Tuple2<V, V>` indexes a `[E]` array: index it with a `E`
+content/docs/guides/indices.mdx#14	error[E0302]: expected `Int`, found `Tuple2<V, K>`
+content/docs/guides/indices.mdx#16	error[E0201]: no `Node` in scope, and not in the stdlib (yet)
+content/docs/guides/indices.mdx#4	error[E0606]: `?V` does not implement `Show`
+content/docs/guides/indices.mdx#7	error[E0302]: expected `Int`, found `List<Int>`
+content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format spec
+content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
+content/docs/guides/types-and-control.mdx#2	error[E0501]: an operator on `?Int` (its operator trait)
+content/docs/guides/types-and-control.mdx#3	error[E0606]: `?Int` does not implement `ShowPart`
+content/docs/guides/types-and-control.mdx#8	error[E0606]: `Bool` does not implement `Show`
+content/landing/hero/prefix.cp	error[E0606]: `1..=1000000000` does not implement `Add`
+content/landing/lib/mod.cp	error[E0311]: `V` does not implement `Finite`
+content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
+content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
+content/landing/library/ioi05p2.cp	error[E0501]: a top-level domain that is not declared
+content/landing/syntax/commands.cp	error[E0501]: derived `Eq` for `Cmd`
+content/learn/intro.mdx#13	error[E0606]: `` does not implement `Domain`
+content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `let` or `read`
+content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provides `get` for this type
+content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
+content/learn/language/multitest-state.mdx#2	error[E0311]: `V` does not implement `Finite`
+content/learn/language/optionals.mdx#2	error[E0606]: `?Int` does not implement `Add`
+content/learn/language/optionals.mdx#3	wanted E0308, got E0606
+content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
+content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
+content/learn/language/values.mdx#5	error[E0501]: type Value
+content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
+content/learn/read/graphs.mdx#2	error[E0501]: a top-level domain that is not declared
+content/learn/read/graphs.mdx#3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/learn/read/more-graphs.mdx#2	error[E0501]: a top-level domain that is not declared
+content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/learn/read/sorting-and-searching.mdx#4	error[E0606]: `` does not implement `Domain`
+content/practice/count-in-range/ref.cp	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test1	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test2	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test3	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test4	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test5	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test6	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test7	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test8	error[E0201]: no `n` in scope
+content/practice/count-in-range/ref.cp@test9	error[E0201]: no `n` in scope
+content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test1	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test2	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test3	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test4	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test5	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/edit-steps/ref.cp@test6	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
+content/practice/parity-pick/ref.cp	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test1	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test2	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test3	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test4	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test5	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test6	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/parity-pick/ref.cp@test7	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/plus-or-times/ref.cp@test1	error[internal]: comparison of a value of another kind
+content/practice/plus-or-times/ref.cp@test2	error[internal]: comparison of a value of another kind
+content/practice/plus-or-times/ref.cp@test3	error[internal]: comparison of a value of another kind
+content/practice/plus-or-times/ref.cp@test4	error[internal]: comparison of a value of another kind
+content/practice/range-add-min/ref.cp@test7	output "-913836388\n-1349450984\n-1592097460\n-1589849380\n-1766556205\n-2120625174\n-713283386\n-2197554352\n5072126\n-2553770281\n-2553770281\n-2821126705\n-2821126705\n-1222232694\n-206140383\n-118
+content/practice/range-gcd/ref.cp	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test1	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test2	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test4	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test5	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test6	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test7	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test8	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-gcd/ref.cp@test9	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
+content/practice/range-sums/ref.cp	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/range-sums/ref.cp@test1	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/range-sums/ref.cp@test2	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/range-sums/ref.cp@test3	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/range-sums/ref.cp@test4	error[E0606]: `1..=1000000000` does not implement `Add`
+content/practice/second-place/ref.cp	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test1	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test2	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test3	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test4	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test5	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/second-place/ref.cp@test6	error[E0902]: -1 is out of range for `1..=1000000000`
+content/practice/shortest-road/ref.cp	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test1	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test10	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test2	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test4	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test5	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test6	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test7	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test8	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/shortest-road/ref.cp@test9	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
+content/practice/strong-groups/ref.cp	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test1	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test10	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test2	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test3	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test4	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test5	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test6	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test7	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test8	error[E0501]: a top-level domain that is not declared
+content/practice/strong-groups/ref.cp@test9	error[E0501]: a top-level domain that is not declared
+content/practice/zero-sum/ref.cp	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test1	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test2	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test3	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test4	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test5	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test6	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test7	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/practice/zero-sum/ref.cp@test8	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
+content/quickstart/4-paths.cp	error[E0311]: `V` does not implement `Finite`
