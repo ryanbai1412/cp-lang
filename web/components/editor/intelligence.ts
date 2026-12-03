@@ -311,8 +311,9 @@ export function intelligence(
           label: it.label,
           detail: it.detail,
           type: kinds[it.kind ?? 0],
-          boost: /^\d/.test(it.sortText ?? "")
-            ? 9 - Number(it.sortText![0])
+          // `sortText` is the server's rank, zero-padded (lsp.md §6): rank 0 first.
+          boost: /^\d+$/.test(it.sortText ?? "")
+            ? -Math.min(Number(it.sortText), 99)
             : 0,
           apply:
             insert && it.insertTextFormat === 2
