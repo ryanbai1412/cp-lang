@@ -44,6 +44,9 @@ damage**:
 - R3. **Every `Ty::Error` carries its cause**: the diagnostic that introduced it or the
   `Missing`/`Error` node. Later stages suppress by cause, not by span overlap. `E9999`, and a
   zero-width diagnostic at offset 0 not caused by text there, are bugs.
+  Until the checker carries causes, a body's "error type no diagnostic explains" check sees
+  only its own body's diagnostics, so the driver says that `E9999` only in a run with no
+  other diagnostic (`Msg::unexplained`); the checker redesign replaces it with the cause.
 - R4. **One diagnostic per cause**: every diagnostic span intersects the damaged statement or
   is a use of a name it declares.
 - R5. **Fixed parser readings** for the states the table below names:

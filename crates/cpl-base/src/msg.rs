@@ -26,6 +26,10 @@ pub struct Msg {
     pub fixes: Vec<Fix>,
     /// The compiler line that made it, so a wrong diagnostic names the rule that fired.
     pub origin: Origin,
+    /// An internal error that an error type reached a place with no diagnostic of its layer
+    /// explaining it: said only when no other diagnostic is, since the cause may be another
+    /// item's (recovery.md R3, until every `Ty::Error` carries its cause).
+    pub unexplained: bool,
 }
 
 /// Where in the compiler a diagnostic was made (rustc's `-Z track-diagnostics`). It never
@@ -123,6 +127,15 @@ impl Msg {
             labels: Vec::new(),
             fixes: Vec::new(),
             origin: Origin::here(),
+            unexplained: false,
+        }
+    }
+    /// `internal`, for an error type no diagnostic of its layer explains (`unexplained`).
+    #[track_caller]
+    pub fn unexplained(text: impl Into<String>) -> Msg {
+        Msg {
+            unexplained: true,
+            ..Msg::internal(text)
         }
     }
 }

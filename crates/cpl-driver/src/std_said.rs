@@ -137,9 +137,9 @@ fn std_group_said(
     )
     .finish();
     t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
-    let ds: Vec<Diag> = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
-        .chain(staged(Stage::Check, &t.msgs, &loaded, &[]))
-        .chain(staged(Stage::Check, &said, &loaded, &[]))
+    let ds: Vec<Diag> = (said::staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(said::staged(Stage::Check, &t.msgs, &loaded, &[]))
+        .chain(said::staged(Stage::Check, &said, &loaded, &[]))
         .collect();
     (own, ds)
 }
@@ -187,9 +187,9 @@ fn std_unchecked_in(
     )
     .finish();
     t.msgs.extend(check::top_decided(&keyed, &t.typed.calls));
-    let ds = (staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
-        .chain(staged(Stage::Check, &t.msgs, &loaded, &[]))
-        .chain(staged(Stage::Check, &said, &loaded, &[]));
+    let ds = (said::staged(Stage::Decls, &d.errors, &loaded, &[]).into_iter())
+        .chain(said::staged(Stage::Check, &t.msgs, &loaded, &[]))
+        .chain(said::staged(Stage::Check, &said, &loaded, &[]));
     let own = |d: &Diag| {
         d.at.as_ref()
             .map(|a| a.file.as_str())

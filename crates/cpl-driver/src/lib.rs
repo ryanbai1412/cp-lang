@@ -91,6 +91,8 @@ pub struct Diag {
     src: Option<std::sync::Arc<str>>,
     /// The compiler line that made it (`file:line`), when a layer made it.
     pub origin: Option<String>,
+    /// `Msg::unexplained`: dropped from a run that says anything else.
+    unexplained: bool,
 }
 
 impl Diag {
@@ -108,6 +110,7 @@ impl Diag {
             fixes: Vec::new(),
             src: None,
             origin: None,
+            unexplained: false,
         }
     }
 
@@ -214,6 +217,7 @@ impl Diag {
                 .collect(),
             src,
             origin: Some(format!("{}:{}", m.origin.0.file(), m.origin.0.line())),
+            unexplained: m.unexplained,
         }
     }
 }
@@ -720,22 +724,6 @@ impl Said {
     }
 }
 
-/// `es`, said by `stage`, but for what lies where the parser could not read.
-fn staged(
-    stage: Stage,
-    es: &[diag::Msg],
-    loaded: &modules::Loaded,
-    rejected: &[SourceId],
-) -> Vec<Diag> {
-    let unread = |m: &&diag::Msg| {
-        (m.at.as_ref()).is_some_and(|a| rejected.iter().any(|p| overlaps_in(p, a)))
-    };
-    (es.iter())
-        .filter(|m| stage == Stage::Syntax || !unread(m))
-        .map(|e| Diag::new(stage, e, loaded))
-        .collect()
-}
-
 /// What of the program a whole check seeds: the library modules whose every fn it checks, and
 /// the top-level items it checks in order. A keyed answer's check seeds nothing and checks only
 /// what its answer asks for (structure.md change 1b).
@@ -811,7 +799,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let rejected: Vec<SourceId> = (loaded.poisoned.iter().cloned())
         .chain(loaded.errors.iter().filter_map(|m| m.at.clone()))
         .collect();
-    let diags = |stage, es: &[diag::Msg]| staged(stage, es, &loaded, &rejected);
+    let diags = |stage, es: &[diag::Msg]| said::staged(stage, es, &loaded, &rejected);
     let mut out = diags(Stage::Syntax, &loaded.errors);
     // `std` is the db's own `StdLib`, which `decls` reads: decls reads no query that reads it.
     let d = db.get::<linked::Declared>(root)?.0;
@@ -903,6 +891,9 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         }
         _ => None,
     };
+    if out.iter().any(|d| !d.unexplained) {
+        out.retain(|d| !d.unexplained);
+    }
     out.sort_by_key(Diag::order);
     Ok(Front {
         loaded,

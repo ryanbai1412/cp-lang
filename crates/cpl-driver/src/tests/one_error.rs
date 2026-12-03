@@ -262,3 +262,19 @@ fn slow_a_constant_cycle_is_said_once_whatever_its_order() {
         assert_eq!(said, ["E0209", "E0209"], "{src}");
     }
 }
+
+/// An error type that comes from another item's diagnostic is not a checker bug: `kd` holds
+/// the `Kind` a broken `type` line left an error, and the line's own diagnostic says why
+/// (recovery mutant: `=` for `==`).
+#[test]
+fn an_error_type_from_a_broken_item_says_no_internal_error() {
+    let src = "type Kind == (done: Bool, back: Bool)\nfn f(k: Kind) -> Kind:\n    \
+               let kd = k\n    kd\nprint(1)\n";
+    let ds = diags(src);
+    assert!(!ds.is_empty());
+    assert!(
+        ds.iter()
+            .all(|d| d.code() != Some(cpl_diag::codes::INTERNAL.0)),
+        "{ds:#?}"
+    );
+}

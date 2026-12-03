@@ -115,3 +115,19 @@ pub(crate) fn growth_msg(
         }
     }
 }
+
+/// `es`, said by `stage`, but for what lies where the parser could not read.
+pub(crate) fn staged(
+    stage: Stage,
+    es: &[diag::Msg],
+    loaded: &modules::Loaded,
+    rejected: &[SourceId],
+) -> Vec<Diag> {
+    let unread = |m: &&diag::Msg| {
+        (m.at.as_ref()).is_some_and(|a| rejected.iter().any(|p| overlaps_in(p, a)))
+    };
+    (es.iter())
+        .filter(|m| stage == Stage::Syntax || !unread(m))
+        .map(|e| Diag::new(stage, e, loaded))
+        .collect()
+}
