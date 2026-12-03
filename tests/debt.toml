@@ -117,7 +117,7 @@ step = "p2.7"
 renewals = 0
 
 [[debt]]
-items = "lsp: textDocument/completion; lsp: textDocument/definition; lsp: textDocument/documentHighlight; lsp: textDocument/hover; lsp: textDocument/prepareRename; lsp: textDocument/references; lsp: textDocument/rename; lsp: textDocument/semanticTokens/full; lsp: textDocument/signatureHelp"
+items = "lsp: textDocument/prepareRename; lsp: textDocument/rename; lsp: textDocument/semanticTokens/full; lsp: textDocument/signatureHelp"
 reason = "designed for release 1 (plan/next/design/editor/lsp.md 7) but the server answers MethodNotFound; web/lib/lsp-parity.test.ts holds the row to exactly the unserved methods"
 opened = "2026-12-03"
 step = "p2.2a"
