@@ -11,7 +11,7 @@ fn mk<D, T>(a: [D]T) -> K<D>:
     K<D>(keys)
 let n: 1..=10 = read()
 domain Ball = 0..n
-type Cut = Ball.bounds
+type Cut = Ball.cuts
 let w: [Cut]0..=100 = read()
 let r = LinearRmq([Cut] b => w[b])
 print(r.best(Ball.cuts.nth(0)..=Ball.cuts.nth(n)))

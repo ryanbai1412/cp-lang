@@ -5234,7 +5234,10 @@ core-07/cut-after-and-before-follow-walk-order.cp	check	next	pass
 core-07/cut-after-and-before-follow-walk-order.cp	run	canonical	pass	
 core-07/cut-after-and-before-follow-walk-order.cp	run	engine	pass	
 core-07/cut-after-and-before-follow-walk-order.cp	run	interp	pass	
-core-07/cut-keyed-table-keys-are-cuts.cp	check	next	unbuilt	check: program:15:8: E0204: unknown type `Ball.bounds`
+core-07/cut-keyed-table-keys-are-cuts.cp	check	next	pass	
+core-07/cut-keyed-table-keys-are-cuts.cp	run	canonical	pass	
+core-07/cut-keyed-table-keys-are-cuts.cp	run	engine	pass	
+core-07/cut-keyed-table-keys-are-cuts.cp	run	interp	pass	
 core-07/cyclic-pairs.cp	check	next	wrong-reject	check: program:3:7: E0203: `cyclic_pairs` is a method: call it with `()`
 core-07/domain-map-sorted-is-list.cp	check	next	pass	
 core-07/domain-map-sorted-is-list.cp	run	canonical	pass	

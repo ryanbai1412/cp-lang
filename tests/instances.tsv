@@ -1010,6 +1010,7 @@ core-07/count-any-all.cp	50	3	50
 core-07/count-of-bools-with-predicate.cp	38	2	38
 core-07/cut-after-a-key-not-in-the-view-traps.cp	74	2	74
 core-07/cut-after-and-before-follow-walk-order.cp	67	2	67
+core-07/cut-keyed-table-keys-are-cuts.cp	122	3	122
 core-07/domain-map-sorted-is-list.cp	76	3	76
 core-07/domain-rev-walks-backwards.cp	38	2	38
 core-07/drop-while.cp	41	2	41
