@@ -13,6 +13,7 @@ use cpl_syntax::ast::AstNode as _;
 use cpl_syntax::grammar::RoleMember;
 
 mod merge;
+mod top_values;
 mod top_vars;
 pub use merge::{prepare_by_groups, prepare_group, under, Cx};
 
@@ -314,7 +315,7 @@ fn layer(
     }
     if is_program {
         let values = (read[n - 1].iter())
-            .filter_map(|(item, f)| top_value_of(&mut d.syms, salt, item, f))
+            .flat_map(|(item, f)| top_values::top_values_of(&mut d.syms, salt, item, f))
             .collect::<Vec<_>>();
         let ids: std::collections::HashSet<_> = values.iter().map(|v| v.id).collect();
         assert_eq!(
@@ -1617,62 +1618,6 @@ fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadFo
         forms.push((it.id.clone(), form));
     }
     (forms, unknown)
-}
-
-/// What a top-level `let` binds, when it binds one name: what `top_values` holds.
-fn top_value_of(
-    syms: &mut crate::sym::Syms,
-    salt: u64,
-    item: &ItemId,
-    form: &Form,
-) -> Option<TopValue> {
-    use cpl_syntax::ast::{Pattern, Stmt};
-    let Form::Stmt(Stmt::Let(l)) = form else {
-        return None;
-    };
-    let pats: Vec<Pattern> = l.patterns().collect();
-    match pats.as_slice() {
-        [Pattern::Path(p)] if p.args().is_none() => {
-            let segs: Vec<_> = p.segments().collect();
-            match segs.as_slice() {
-                [n] => Some(TopValue {
-                    id: TopValueId(cpl_base::ids::ItemNo::of_key(salt, item)),
-                    name: syms.intern(n.text()),
-                    item: item.clone(),
-                    mutable: l.is_var() || p.is_var(),
-                    within: declared_within(l.ty()),
-                }),
-                _ => None,
-            }
-        }
-        _ => None,
-    }
-}
-
-/// The range a top-level value's written type declares, by its literal ends.
-fn declared_within(t: Option<cpl_syntax::ast::Type>) -> (i64, i64) {
-    use cpl_syntax::ast::{Expr, Type};
-    let all = (i64::MIN + 1, i64::MAX);
-    let Some(Expr::Range(r)) = (match t {
-        Some(Type::Range(t)) => t.expr(),
-        _ => None,
-    }) else {
-        return all;
-    };
-    let lo = r
-        .lo()
-        .map_or(Some(all.0), |e| super::tyconv::literal_int(&e));
-    let hi = match r.hi() {
-        None => Some(all.1),
-        Some(e) => super::tyconv::literal_int(&e).and_then(|k| {
-            if r.is_inclusive() {
-                Some(k)
-            } else {
-                k.checked_sub(1)
-            }
-        }),
-    };
-    (lo.unwrap_or(all.0), hi.unwrap_or(all.1))
 }
 
 /// Whether `f` is a `@memo(word)` fn `word`'s table can key: its word names a `@memo_table`, its

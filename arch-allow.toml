@@ -114,7 +114,7 @@
 "crates/cpl-engine/src/peep.rs" = 1425
 "crates/cpl-ir/src/ops.rs" = 950
 "crates/cpl-items/src/decls.rs" = 2000
-"crates/cpl-items/src/decls/collect.rs" = 1700
+"crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 950
 "crates/cpl-items/src/decls/impls.rs" = 1375
 "crates/cpl-items/src/decls/tyconv.rs" = 1350
@@ -348,7 +348,7 @@
 "crates/cpl-ir/src/verify.rs" = 4
 "crates/cpl-items/src/decls.rs" = 14
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
-"crates/cpl-items/src/decls/collect.rs" = 27
+"crates/cpl-items/src/decls/collect.rs" = 24
 "crates/cpl-items/src/decls/collect/merge.rs" = 1
 "crates/cpl-items/src/decls/domains.rs" = 4
 "crates/cpl-items/src/decls/forms.rs" = 4

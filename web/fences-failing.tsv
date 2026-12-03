@@ -36,16 +36,6 @@ content/learn/read/graphs.mdx#3	error[E0606]: `List<Tuple2<V, Int>>` does not im
 content/learn/read/more-graphs.mdx#2	error[E0501]: a top-level domain that is not declared
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/learn/read/sorting-and-searching.mdx#4	error[E0606]: `` does not implement `Domain`
-content/practice/count-in-range/ref.cp	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test1	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test2	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test3	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test4	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test5	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test6	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test7	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test8	error[E0201]: no `n` in scope
-content/practice/count-in-range/ref.cp@test9	error[E0201]: no `n` in scope
 content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/edit-steps/ref.cp@test1	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/edit-steps/ref.cp@test2	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
