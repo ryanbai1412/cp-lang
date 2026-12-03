@@ -9,13 +9,40 @@
 |---|---|---|---|
 | Golden cursor cases | a `.cp` file with `|` cursors and the expected answer per cursor, per feature | `tests/editor/<feature>/*.cp` | every case, every commit (`editor.golden`) |
 | Recovery families | the edit states of `recovery.md` §3, one directory per state | `tests/recovery/` | every case, every commit |
-| Mutants | every token-boundary prefix of the last fn and every single-token deletion, for the 200 longest corpus solutions | generated | no panic, every stage answers (`recover.mutants`), hover stability ≥ 95% (`recover.hover-stable`) |
-| Edit replay | each of 30 corpus solutions typed character by character into one workspace, with the requests an editor sends at each keystroke (diagnostics, completion after `.`, signature help after `(`/`,`, hover on the previous identifier) | generated | no panic, no stale reply, budgets (`editor.replay`), completion recall (`api.complete-replay`) |
+| Mutants | structured damage of the 200 longest corpus solutions (§1a), frozen in `tests/mutations.toml` with corpus hash and seed | generated | §1a's rows |
+| Edit replay | 30 corpus solutions typed into one workspace with real editor patterns (forward typing, auto-inserted closers, backspace runs, mid-file edits, paste then undo, comment toggle, block indent), sending hover, completion, signature help, diagnostics and tokens at each step, plus out-of-order cancels and old-version requests | generated | every step equals a fresh workspace (`editor.replay-equals-fresh`), no stale reply, query counts per step recorded (`counter.edit-work`), budgets |
 | Properties | `LineIndex` round trips; `apply(diff(a, b), a) == b`; rename round trip; fixes apply cleanly and remove their diagnostic | unit | every commit |
 | Fuzz | random bytes and token mutations into `Server::handle` sequences (open, change with random ranges, every request at random positions, cancel) | `cargo fuzz` target `lsp_session`, nightly | no panic, no invariant break (versions, sorted tokens, ranges in bounds) |
 | Transcripts | protocol-level JSON-RPC sessions | `tests/transcripts/` | every commit (`lsp.transcripts`) |
 | Parity | every golden and transcript run natively and under wasm (`wasmtime`), outputs identical | CI | `lsp.wasm-agree` |
 | Browser smoke | open the site, type an error, see it, fix it with the code action, complete after `.`, run | Playwright, gates the deploy | `site.smoke` |
+
+## 1a. Damage and its oracle
+
+Damage kinds: one token deleted; a matched pair's opener or closer only; `:`, the `-` of
+`->`, `=>`; an indent, dedent or newline; a statement keyword; inserted stray `.`, `(`,
+`,`, `=`, a duplicate line, a tab, a lone `\r`, a non-ASCII char; swaps `=`↔`==`,
+`:`↔`=`; keyword prefixes (`fn` → `f`); cuts mid-signature, mid-type-arguments,
+mid-decorator, mid-`use`, mid-string-hole. Every identifier is queried, plus the damage
+point and one position each side; intact answers are recorded once per seed. A failing file
+is delta-debugged to a minimal golden in `tests/recovery/found/` (`--bless`).
+
+| Row | Exact denominator | Gate |
+|---|---|---|
+| `recover.stable-cross-item` | identifiers in items whose signature dependencies exclude the damaged item | 100%, blocking |
+| `recover.stable-before` | identifiers of the damaged item before the damage and not reading a binding it declares | 100%, blocking |
+| `recover.stable-after` | all other identifiers, against the intact program with the damaged statement replaced by `todo` | ratcheted |
+| `recover.no-internal` | `E9999` count over all mutants, replay steps and fuzz inputs | 0, blocking |
+| `recover.cause-local` | diagnostics whose span intersects the damaged statement or a use of a name it declares | 100%, blocking |
+| `recover.missing-typed` | damage points whose `Missing` node exists and has a type | ratcheted |
+
+## 1b. Hostile inputs
+
+`perf.hostile-growth`: families nested closed brackets, nested unclosed brackets, an operator
+chain, 10 000 lines each with an unclosed `(`, one string never closed over 10 000 lines; at
+n = 1k, 2k, 4k each requires `t(2n)/t(n) ≤ 2.5` and an absolute ceiling per request. Review
+4 measured 3 000 closed parens at 22.5 s and 1 000 unclosed `[` over 60 s (debug), so this
+gates R6 of `recovery.md`. Fuzz fails any input slower than 1 s per KB.
 
 ## 2. Golden case format
 
@@ -28,7 +55,9 @@ fn main():
 // expect-not: len                    (filtered by prefix in ranking, still present)
 ```
 
-One file can hold several cursors (`|1`, `|2`), each with its `expect` line. Expectations are
+One file can hold several cursors (`|1`, `|2`), each with its `expect` line, and every
+golden pins its full diagnostic list (`// expect-diags: E0103@3:14`, the `cpl-dev --check`
+format with byte spans). Expectations are
 checked by the case runner (`cpl-cases`), with `--bless` to rewrite them; a blessed change
 shows in review as a diff of expectations, never of code.
 
@@ -55,9 +84,12 @@ unfinished bound; a trait impl missing methods; a duplicate fn being typed; a `u
 module being renamed; a std name used before its `use` line is typed; paste of a whole
 solution over the file; undo of that paste; two documents with the same basename.
 
-## 5. Metrics recorded per commit
+## 5. Metrics and gates
 
-Mutant hover stability, completion recall and median rank, replay p50/p95 per request kind
-natively and in wasm, the number of panics found by fuzzing (must be 0), recovery rate.
-Each is a row in `plan/STATUS.md`; a drop beyond its noise band fails the commit like a
-status row.
+Every row of this document is registered in `plan/next/checks.toml` now, `built = false`
+with its oracle, so `req.linked` holds. Deterministic metrics (stability, completion
+precision and recall, rank, cascade, internal count, query counts) have no noise band: any
+regression fails, numerator and denominator ratcheted. Wall-clock metrics are p95 over 30
+runs with a 10% band, nightly. Fuzz checks the golden invariants (§3), runs 5 minutes on
+every change to syntax, check or api, and its minimized corpus runs on every commit. The
+`E9999` count is a `plan/STATUS.md` row from day one.

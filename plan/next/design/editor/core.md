@@ -170,8 +170,10 @@ Api offsets are UTF-8 bytes into the file text at the snapshot, on char boundari
 offset inside a char is rounded down. `LineIndex` (in `cpl-api`) is the one converter:
 `line_col(offset) -> (u32, u32)` in bytes, `to_utf16(offset) -> (u32, u32)`,
 `from_utf16(line, col) -> Option<u32>`, `from_utf8(line, col) -> Option<u32>`; columns past a
-line's end clamp to it, lines past the end are `None`; `\r\n` is one line break and `\r` alone
-is not. Check `api.line-index`: property test round-trips on generated text with astral
+line's end clamp to it, lines past the end are `None`; `\n`, `\r\n` and `\r` each break a line,
+exactly as LSP does, and the compiler's `file:line:col` uses the same index (the lexer's
+error for a lone `\r` stays); an offset between `\r` and `\n` rounds down to the end of the
+line. Check `api.line-index`: property test round-trips on generated text with astral
 chars, CRLF and empty lines.
 
 ## 8. Result types

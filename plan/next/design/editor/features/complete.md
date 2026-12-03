@@ -41,7 +41,13 @@ The contexts must work in the recovery states of `recovery.md` §3: `a.` with no
 unclosed bracket. The typed tree keeps the receiver's type even when the member access itself
 is `Missing` (R4).
 
-## 5. Acceptance and budgets
+## 5. Precision
+
+Every label is a name legal at the cursor, and inserting it yields no `E0201` there
+(`api.complete-legal`, 100%); locals and params in scope are always offered; an empty prefix
+never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)`).
+
+## 6. Acceptance and budgets
 
 Golden cases `tests/editor/complete/` per context; `api.complete-replay`: replaying corpus
 solutions, the identifier the author typed next is among the candidates at each `.` and

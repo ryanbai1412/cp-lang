@@ -71,20 +71,24 @@ that file's index (`FileApi::text`, `FileApi::line_index`).
 - `handle` does only: the document store, `Workspace::apply`, the syntax-diagnostics publish
   and replies that need no checked body (formatting, outline, folding). Everything else is a
   `Job { id, method, revision }` run by `tick`.
-- A newer `apply` cancels running jobs (`Cancelled` from the api) and drops queued ones for
-  older revisions, which reply `ContentModified` (-32801). `$/cancelRequest` drops the job
-  and replies `RequestCancelled` (-32800).
-- A reply is computed at the revision current when its request arrived, or is
-  `ContentModified`.
+- A newer `apply` cancels running and queued diagnostics and semantic-token jobs of older
+  revisions (those requests reply `ContentModified`, -32801). Completion, signature help and
+  hover finish on the revision of their request (the writer waits for them; their budgets
+  bound the wait), unless the client sends `$/cancelRequest`, which replies
+  `RequestCancelled` (-32800).
+- Stale means a reply or `publishDiagnostics` whose version is below the client's version
+  when it is sent; the server never sends one.
 
 ## 6. Diagnostics
 
 - Push (`publishDiagnostics`), per open document, carrying that document's version at the
   revision; the server never publishes a lower version than one it has published for a URI.
 - No flicker: after `apply` at revision r, each open document whose list changes gets r's
-  syntax diagnostics plus the previous full list's deeper diagnostics, mapped through the
-  edits since and dropped where they overlap an edit; then r's full list replaces it when
-  `tick` finishes it (a newer `apply` cancels that).
+  syntax diagnostics plus the previous full list's deeper diagnostics of items whose text
+  did not change (positions mapped through the edits); those inside edited items are
+  dropped. Then r's full list replaces it when `tick` finishes it (a newer `apply` cancels
+  that). Transcript tests: a type error in item A stays published while item B is edited;
+  a completion followed within 1 ms by a `didChange` still gets its list.
 - Full is defined in `features/diagnostics.md` (syntax, items, check, ownership, lints at their
   `cp.toml` levels; never link or later stages).
 - Std and unopened files are never published.
