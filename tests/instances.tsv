@@ -961,6 +961,8 @@ core-06/tuple-field-shorthand-is-a-fn.cp	43	2	43
 core-06/two-closures-share-var.cp	29	1	29
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	43	5	43
 core-06/value-if-joins-different-closures.cp	42	4	42
+core-06/word-calls-constructor.cp	78	4	78
+core-06/word-yields-to-own-name.cp	28	1	28
 core-06/yield-from-a-recursive-generator.cp	34	1	34
 core-06/yield-from-a-seq.cp	33	2	33
 core-06/yield-from-break-in-the-consumer.cp	35	2	35

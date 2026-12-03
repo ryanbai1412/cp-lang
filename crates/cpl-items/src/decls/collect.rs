@@ -1143,6 +1143,7 @@ fn remake_views(d: &mut Decls, sc: &Scopes, building: &[bool], core_too: bool, f
         let ambiguous: Vec<(Sym, ())> = by_sym(&mut d.syms, ambiguous.into_iter().map(|n| (n, ())));
         let mut ambiguous: HashSet<Sym> = ambiguous.into_iter().map(|(s, ())| s).collect();
         free_names(d, sc, mi, &mut v, &mut ambiguous);
+        super::names::word_names(d, &mut v);
         let exports = Arc::new(by_sym(&mut d.syms, export_map(sc, mi)));
         d.exports
             .resize(d.exports.len().max(mi + 1), Arc::default());

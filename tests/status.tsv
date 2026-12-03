@@ -5009,6 +5009,14 @@ core-06/value-if-joins-different-closures.cp	run	engine	pass
 core-06/value-if-joins-different-closures.cp	run	interp	pass	
 core-06/var-lambda-no-recursion.cp	check	next	wrong-error	wanted E0406 on line 3, got: check: program:3:47: E0201: no `f` in scope
 core-06/variadic-named-args-make-record.cp	check	next	wrong-reject	check: program:5:9: E0310: no `fn pack` takes `n:` and `s:`
+core-06/word-calls-constructor.cp	check	next	pass	
+core-06/word-calls-constructor.cp	run	canonical	pass	
+core-06/word-calls-constructor.cp	run	engine	pass	
+core-06/word-calls-constructor.cp	run	interp	pass	
+core-06/word-yields-to-own-name.cp	check	next	pass	
+core-06/word-yields-to-own-name.cp	run	canonical	pass	
+core-06/word-yields-to-own-name.cp	run	engine	pass	
+core-06/word-yields-to-own-name.cp	run	interp	pass	
 core-06/yield-from-a-recursive-generator.cp	check	next	pass	
 core-06/yield-from-a-recursive-generator.cp	run	canonical	pass	
 core-06/yield-from-a-recursive-generator.cp	run	cpp	pass	
@@ -16336,8 +16344,8 @@ std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `
 std-prefix/scan-sums-are-int.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=1000000000` does not implement `Add`
 std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/was-diff1-names-diff.cp	check	next	pass	E0201: no `Diff1` in scope = help: did you mean `Diff`?
-std-prefix/was-prefix2-names-prefix.cp	check	next	wrong-error	wanted E0204 on line 3, got: decls: E0204: unknown type `Prefix2`
-std-prefix/word-on-strings-names-the-written-type.cp	check	next	wrong-error	wanted E0606 on line 4, got: check: program:4:9: E0201: no `prefix` in scope
+std-prefix/was-prefix2-names-prefix.cp	check	next	pass	E0204: unknown type `Prefix2`
+std-prefix/word-on-strings-names-the-written-type.cp	check	next	pass	E0606: `Str` does not implement `Zero`
 std-rand/chance-pick.cp	check	next	pass	
 std-rand/chance-pick.cp	run	canonical	pass	
 std-rand/chance-pick.cp	run	cpp	pass	

@@ -192,6 +192,7 @@ pub struct Param {
 #[derive(Clone, PartialEq)]
 pub struct StructDecl {
     pub name: String,
+    pub word: Option<String>,
     /// A record's struct, `(lo:, hi:)` (R02.5.2), shown and matched by its fields.
     pub record: bool,
     pub generics: Vec<String>,

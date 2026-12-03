@@ -20,6 +20,33 @@ fn roles(attrs: &[AttrForm]) -> impl Iterator<Item = (&AttrForm, Option<Role>)> 
         .map(|x| (x, form_role(x)))
 }
 
+/// The word `@word(name)` names: a call of it builds the struct (R06.4.15).
+fn word_of(attrs: &[AttrForm]) -> Option<String> {
+    let x = attrs.iter().find(|x| x.attr == Decorator::Word)?;
+    let arg = x.node.as_ref()?.args()?.args().next()?.value()?;
+    let cpl_syntax::ast::Expr::Name(n) = arg else {
+        return None;
+    };
+    Some(n.ident()?.text().to_string())
+}
+
+/// A struct in view with `@word(name)`: `name` names it too, unless something else does
+/// (R06.4.15), so `prefix(a)` is `Prefix(a)`.
+pub(super) fn word_names(d: &mut Decls, v: &mut View) {
+    let words: Vec<(String, StructId)> = (v.values())
+        .filter_map(|x| {
+            if let Named::Struct(s) = x {
+                Some((d.structs[*s].word.clone()?, *s))
+            } else {
+                None
+            }
+        })
+        .collect();
+    for (w, s) in words {
+        v.entry(d.syms.intern(&w)).or_insert(Named::Struct(s));
+    }
+}
+
 /// Struct `sd`: its id, its name among `own`, and the roles and tables it fills.
 pub(super) fn name_struct(
     d: &mut Decls,
@@ -116,6 +143,7 @@ pub(super) fn name_struct(
         item,
         StructDecl {
             name,
+            word: word_of(&sd.attrs),
             record: sd.record,
             value_params: (sd.value_params.iter())
                 .filter_map(|v| sd.generics.iter().position(|g| g == v))
