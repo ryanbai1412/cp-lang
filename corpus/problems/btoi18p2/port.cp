@@ -28,7 +28,7 @@ for hi in Pos:
     if have[s] == need[s]: unmet -= 1
     while unmet == 0:
         best min= Some((lo..hi.r).len)
-        let gone = dna[lo.right!]
+        let gone = dna[lo.r!]
         if have[gone] == need[gone]: unmet += 1
         have[gone] -= 1
         lo = lo.next!

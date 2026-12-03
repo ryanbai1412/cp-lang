@@ -26,7 +26,7 @@ fn best() -> Z:
     var end = Year.cuts.last!
     while lead < 1_000_000_000 and end != Year.cuts.first!:
         let quiet = surge.left_while(end, s => s <= 1)
-        let start = quiet.left ?? Year.first!
+        let start = quiet.l ?? Year.first!
         let top = price.fold(start.l..end)
         if top > lead:
             lead = top

@@ -25,7 +25,7 @@ small.sort(by: desc)
 var newly: [Weak]List<Desc<Limit>> = []
 var heavy: List<Desc<Limit>> = []
 for toy in toys:
-    if let r = weak.bsearch(w => w > toy.weight).right: newly[r].push(desc(toy.size))
+    if let r = weak.bsearch(w => w > toy.weight).r: newly[r].push(desc(toy.size))
     else: heavy.push(desc(toy.size))
 
 fn done_in(minutes: Int) -> Bool:

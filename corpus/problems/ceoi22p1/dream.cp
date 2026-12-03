@@ -48,7 +48,7 @@ var ans: [Q]?Card = None
 for qi in order:
     let target_t = qs[qi].t
     while let t = cur_t, t < target_t:
-        let leader = bit.first_ge(half)!.left!
+        let leader = bit.first_ge(half)!.l!
         let keep = half - bit.prefix(leader.l)
         let full_len = run_len[leader]
         if keep == full_len:
@@ -61,7 +61,7 @@ for qi in order:
             cur_t = Some(t + 1)
 
     let pos1 = qs[qi].i.ord + 1
-    let leader = bit.first_ge(pos1)!.left!
+    let leader = bit.first_ge(pos1)!.l!
     let off = pos1 - bit.prefix(leader.l) - 1
     ans[qi] = deck[pos_of[leader].offset(off)!]
 

@@ -43,7 +43,7 @@ else:
     var open = Fenwick<Pos, Int>([Pos] _ => 1)
     var perm: [Pos]Val = Val.first!
     for v in Val:
-        let p = open.first_gt(offset[v])!.left!
+        let p = open.first_gt(offset[v])!.l!
         perm[p] = v
         open.add(p, -1)
     print(perm)

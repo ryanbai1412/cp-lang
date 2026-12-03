@@ -32,10 +32,10 @@ var head = [Pos] p => leaf(p)
 for round in Round:
     let (s, e): (0..n, 0..n) = read()
     // the k-th survivor is a Fenwick descent (an order-statistics Set would name it)
-    let first = alive.first_ge(s + 1)!.left!
+    let first = alive.first_ge(s + 1)!.l!
     kids[node(round)].push(head[first])
     for _ in s..e:
-        let gone = alive.first_ge(s + 2)!.left!
+        let gone = alive.first_ge(s + 2)!.l!
         kids[node(round)].push(head[gone])
         alive.add(gone, -1)
     head[first] = node(round)

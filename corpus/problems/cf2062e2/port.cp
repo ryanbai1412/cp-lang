@@ -27,8 +27,8 @@ fn above_lca(x: V) -> ?V:
     let r = t.sub(x)
     let (before, upto) = (heavier.fold(..r.l), heavier.fold(..r.r))
     if before + heavy_total - upto == 0: return None
-    let lo = heavier.first_ge(if before > 0: 1 else: upto + 1)!.left!
-    let hi = heavier.first_ge(if upto < heavy_total: heavy_total else: before)!.left!
+    let lo = heavier.first_ge(if before > 0: 1 else: upto + 1)!.l!
+    let hi = heavier.first_ge(if upto < heavy_total: heavy_total else: before)!.l!
     Some(t.lca(t.at[lo], t.at[hi]))
 
 var marks = [Mark] _ => Fenwick<t.Pre, Int>.new()
