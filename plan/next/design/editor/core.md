@@ -233,7 +233,7 @@ pub struct Hover { pub range: Range, pub kind: HoverKind, pub title: String, pub
 pub struct Completions { pub items: Vec<Completion>, pub truncated: bool }   // filtered by prefix, at most 200
 pub struct Completion { pub label: String, pub kind: CompletionKind, pub detail: String, pub insert: TextEdit, pub edits: Vec<TextEdit>, pub docs: Option<String>, pub sort: u32 }
 pub struct SignatureHelp { pub signatures: Vec<Signature>, pub active_signature: u32, pub active_param: Option<u32> }
-pub struct Signature { pub label: String, pub params: Vec<Range>, pub docs: Option<String>, pub owner: String }
+pub struct Signature { pub label: String, pub params: Vec<Range>, pub docs: Option<String> }
 pub struct Use { pub file: FileId, pub range: Range, pub kind: UseKind }      // Decl | Read | Write
 pub enum RenameError { NotInWorkspace, InvalidName, Conflict { at: (FileId, Range), with: DeclRef }, Stale, Unchanged }
 pub struct Highlight { pub range: Range, pub kind: TokenKind, pub mods: TokenMods }  // legend: lsp.md §8

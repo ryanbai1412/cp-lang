@@ -605,3 +605,55 @@ fn completion_lists_a_holes_members_before_a_valid_line() {
         .unwrap();
     assert!(reply.at(&["result"]).is_null(), "off a hole: {reply:?}");
 }
+
+#[test]
+fn signature_help_names_the_callee_and_its_active_parameter() {
+    let mut s = Server::default();
+    let out = s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    let caps = out[0].at(&["result", "capabilities", "signatureHelpProvider"]);
+    let triggers = caps.at(&["triggerCharacters"]).as_array().unwrap();
+    assert_eq!(triggers.len(), 2);
+    let mut s = started();
+    open(
+        &mut s,
+        "/// Adds.\nfn add(a: Int, b: Int) -> Int = a + b\nlet x = add(1, \nprint(x)\n",
+    );
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":7,"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":15}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(7))
+        .unwrap();
+    let help = reply.at(&["result"]);
+    let sig = &help.at(&["signatures"]).as_array().unwrap()[0];
+    assert_eq!(
+        sig.at(&["label"]).as_str(),
+        Some("fn add(a: Int, b: Int) -> Int")
+    );
+    let params = sig.at(&["parameters"]).as_array().unwrap();
+    let offsets: Vec<_> = (params.iter())
+        .map(|p| {
+            p.at(&["label"])
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_i64().unwrap())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(offsets, [vec![7, 13], vec![15, 21]]);
+    assert_eq!(help.at(&["activeParameter"]).as_i64(), Some(1));
+    assert_eq!(sig.at(&["documentation", "value"]).as_str(), Some("Adds."));
+    let m = r#"{"jsonrpc":"2.0","id":8,"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":3,"character":0}}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(8))
+        .unwrap();
+    assert!(reply.at(&["result"]).is_null(), "off a call: {reply:?}");
+}

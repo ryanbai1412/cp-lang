@@ -1,15 +1,15 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
-//! `definition`, `hover`, `references`, `documentHighlight` and `completion` from its name
-//! index (lsp.md 6, 7, structure.md, resolution.md §5).
+//! `definition`, `hover`, `references`, `documentHighlight`, `completion` and `signatureHelp`
+//! from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
     Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover,
-    OutlineItem, Style, SymbolKind, UseKind,
+    OutlineItem, SignatureHelp, Style, SymbolKind, UseKind,
 };
 use cpl_json::{obj, Value};
 
-const METHODS: [&str; 9] = [
+const METHODS: [&str; 10] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
@@ -19,6 +19,7 @@ const METHODS: [&str; 9] = [
     "textDocument/references",
     "textDocument/documentHighlight",
     "textDocument/completion",
+    "textDocument/signatureHelp",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -52,6 +53,10 @@ pub(crate) enum Ask {
     },
     /// What the cursor at byte `at` can take.
     Complete {
+        at: u32,
+    },
+    /// The signature of the call whose argument list holds byte `at`.
+    Signature {
         at: u32,
     },
 }
@@ -100,7 +105,10 @@ impl Ask {
             7 => Ask::Highlights {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
-            _ => Ask::Complete {
+            8 => Ask::Complete {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            _ => Ask::Signature {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
         })
@@ -117,6 +125,7 @@ impl Ask {
             Ask::References { .. } => METHODS[6],
             Ask::Highlights { .. } => METHODS[7],
             Ask::Complete { .. } => METHODS[8],
+            Ask::Signature { .. } => METHODS[9],
         }
     }
 
@@ -154,6 +163,10 @@ impl Ask {
                     ("range", at.range(span.start, span.end, enc)),
                 ]),
                 _ => Value::Null,
+            },
+            Ask::Signature { at: offset } => match file.signature_at(offset)? {
+                Some(help) => signature_help(&help, enc),
+                None => Value::Null,
             },
             Ask::Hover { at: offset } => match file.hover(offset)? {
                 Some(h) => obj([
@@ -246,6 +259,47 @@ impl Ask {
 }
 
 /// A code block with the title, then the type, then the doc (lsp.md 7).
+/// `help` as LSP's `SignatureHelp`, each parameter by its offsets in the label in `enc`'s units.
+fn signature_help(help: &SignatureHelp, enc: Encoding) -> Value {
+    let units = |s: &str| match enc {
+        Encoding::Utf8 => s.len(),
+        Encoding::Utf16 => s.encode_utf16().count(),
+    };
+    let signatures = help.signatures.iter().map(|s| {
+        let offset = |at: u32| units(s.label.get(..at as usize).unwrap_or("")) as i64;
+        let params = s.params.iter().map(|p| {
+            let label = Value::Array(vec![offset(p.start).into(), offset(p.end).into()]);
+            obj([("label", label)])
+        });
+        let mut fields = vec![
+            ("label", s.label.as_str().into()),
+            ("parameters", Value::Array(params.collect())),
+        ];
+        if let Some(docs) = &s.docs {
+            let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
+            fields.push(("documentation", docs));
+        }
+        object(fields)
+    });
+    let mut fields = vec![
+        ("signatures", Value::Array(signatures.collect())),
+        ("activeSignature", help.active_signature.into()),
+    ];
+    if let Some(p) = help.active_param {
+        fields.push(("activeParameter", p.into()));
+    }
+    object(fields)
+}
+
+fn object(fields: Vec<(&str, Value)>) -> Value {
+    Value::Object(
+        fields
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect(),
+    )
+}
+
 fn markdown(h: &Hover) -> String {
     let mut out = format!("```cpl\n{}\n```", h.title);
     if let Some(ty) = &h.ty {

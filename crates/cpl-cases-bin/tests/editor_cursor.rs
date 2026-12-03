@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The features with golden cases; each needs at least one.
-const FEATURES: &[&str] = &["complete"];
+const FEATURES: &[&str] = &["complete", "signature"];
 const CURSOR: char = '‸';
 /// Labels an `expect` line shows; ` ...` ends it when more follow.
 const SHOWN: usize = 6;
@@ -94,6 +94,7 @@ fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
             "complete" => (f.complete(at).expect("not cancelled").items.into_iter())
                 .map(|c| c.label)
                 .collect(),
+            "signature" => signature(&f, at),
             other => panic!("no golden runner for feature `{other}`"),
         };
         let mut line = labels[..labels.len().min(SHOWN)].join(", ");
@@ -112,6 +113,21 @@ fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
         lines.insert(key("expect"), line);
     }
     Got { lines, unwanted }
+}
+
+/// Signature help at `at` as one label: the signature, then ` @ ` and its active parameter.
+fn signature(f: &cpl_api::FileApi, at: u32) -> Vec<String> {
+    let Some(help) = f.signature_at(at).expect("not cancelled") else {
+        return Vec::new();
+    };
+    let shown = |s: &cpl_api::Signature| {
+        let active = (help.active_param).and_then(|i| s.params.get(i as usize));
+        let param = active.map_or("no parameter", |p| {
+            &s.label[p.start as usize..p.end as usize]
+        });
+        format!("{} @ {param}", s.label)
+    };
+    help.signatures.iter().map(shown).collect()
 }
 
 /// `src` with its cursors taken out, and each cursor's name and offset in what is left.

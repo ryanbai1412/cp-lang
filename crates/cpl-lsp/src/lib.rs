@@ -211,6 +211,16 @@ impl Server {
                     ("resolveProvider", false.into()),
                 ]),
             ),
+            (
+                "signatureHelpProvider",
+                obj([
+                    (
+                        "triggerCharacters",
+                        Value::Array(vec!["(".into(), ",".into()]),
+                    ),
+                    ("retriggerCharacters", Value::Array(vec![")".into()])),
+                ]),
+            ),
             ("definitionProvider", true.into()),
             ("referencesProvider", true.into()),
             ("documentHighlightProvider", true.into()),

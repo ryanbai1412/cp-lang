@@ -398,6 +398,13 @@ impl FileApi<'_> {
         }))
     }
 
+    /// The signature of the innermost call whose argument list holds `at`
+    /// (editor/features/signature.md).
+    pub fn signature_at(&self, at: u32) -> Answer<Option<crate::SignatureHelp>> {
+        let names = &self.names()?.names;
+        Ok(crate::signature::help(self.text, names, at))
+    }
+
     /// Every name in this file that names `decl`, its own name included, in order.
     pub fn uses(&self, decl: &DeclRef) -> Answer<Vec<Use>> {
         let names = &self.names()?.names;

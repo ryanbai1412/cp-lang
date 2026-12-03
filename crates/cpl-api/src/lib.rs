@@ -6,6 +6,7 @@ pub mod dev;
 mod diff;
 mod line_index;
 mod run;
+mod signature;
 mod workspace;
 pub use cpl_db::db::Cancelled;
 pub use cpl_diag::registry::unbuilt;
@@ -35,6 +36,7 @@ pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
+pub use signature::{Signature, SignatureHelp};
 pub use workspace::{
     Change, Config, DeclRef, Depth, FileApi, Hover, Revision, Snapshot, StdSource, Use, UseKind,
     Workspace,

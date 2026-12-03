@@ -12,6 +12,7 @@ pub use crate::linked::BuildKey;
 pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
+pub use crate::signature::{call_at, call_signature, CallAt};
 pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};

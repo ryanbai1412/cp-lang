@@ -23,6 +23,7 @@ mod program;
 mod runs;
 mod said;
 mod show;
+mod signature;
 mod std_said;
 mod threads;
 pub mod trace;

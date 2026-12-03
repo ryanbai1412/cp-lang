@@ -244,6 +244,7 @@ crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
+crates/cpl-driver/src/host.rs	use crate::signature::{call_at, call_signature, CallAt}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
 crates/cpl-driver/src/index.rs	enum OfferKind
@@ -308,6 +309,9 @@ crates/cpl-driver/src/program.rs	struct Grown
 crates/cpl-driver/src/program.rs	struct Program
 crates/cpl-driver/src/runs.rs	enum Stop
 crates/cpl-driver/src/runs.rs	struct Sliced
+crates/cpl-driver/src/signature.rs	fn call_at
+crates/cpl-driver/src/signature.rs	fn call_signature
+crates/cpl-driver/src/signature.rs	struct CallAt
 crates/cpl-driver/src/trace.rs	fn trace
 crates/cpl-driver/src/trace.rs	struct Call
 crates/cpl-driver/src/trace.rs	struct Recording
