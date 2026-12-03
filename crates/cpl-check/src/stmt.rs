@@ -1535,8 +1535,8 @@ impl<'a> Infer<'a> {
             seen: Some(&seen),
         };
         let (ty, errs) = decls::body_type(&at, &axes, t, arg);
-        for (at, s) in seen.take() {
-            self.resolve(at, Resolution::Type(TypeRef::Struct(s)));
+        for (at, name) in seen.take() {
+            self.resolve(at, Resolution::Type(TypeRef::of(name)));
         }
         for e in errs {
             self.err(span, e);

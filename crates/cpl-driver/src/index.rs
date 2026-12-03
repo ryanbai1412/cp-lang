@@ -238,15 +238,25 @@ fn signature_types(
         let Some(start) = db.get::<ItemAt>(&fd.item)? else {
             continue;
         };
-        for &(at, s) in &fd.type_names {
+        for (at, name) in &fd.type_names {
+            let (at, (decl, shown)) = (
+                *at,
+                match name {
+                    decls::TypeName::Struct(s) => (
+                        Some(DeclKey::Item(item_path(&d.s(*s).item))),
+                        shows.struct_(*s),
+                    ),
+                    decls::TypeName::Domain(i) => (top_domain(d, i), None),
+                },
+            );
             out.push(Indexed {
                 at: shifted(at, start),
-                decl: Some(DeclKey::Item(item_path(&d.s(s).item))),
+                decl,
                 declares: false,
                 member: false,
                 seen_from: start + at.end,
                 written: false,
-                shown: shows.struct_(s),
+                shown,
                 offered: None,
                 overloads: None,
             });
@@ -368,6 +378,7 @@ impl<'a> Keys<'a> {
                 name: d.f(*fn_).params.get(*index)?.name.clone(),
             }),
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
+            R::Type(TypeRef::Domain(i)) => top_domain(d, i),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
@@ -383,6 +394,7 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
+            R::Type(TypeRef::Domain(_)) => None,
             R::Const(_) | R::TypeValue { .. } | R::Param { .. } | R::Error { .. } => None,
         }
     }
@@ -611,6 +623,12 @@ fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
         None => f.item.name.to_string(),
     };
     ItemPath::new(&f.item.module, &name, Some(f.params.len() as u32))
+}
+
+/// The `domain` line that declares `i`; `None` for a domain a body or a signature declares.
+fn top_domain(d: &Decls, i: &ty::DomId) -> Option<DeclKey> {
+    let top = (d.top_doms.values()).any(|t| matches!(t, Ty::Dom(j) if j == i));
+    top.then(|| DeclKey::Item(item_path(&i.item)))
 }
 
 fn item_path(id: &ItemId) -> ItemPath {

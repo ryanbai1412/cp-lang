@@ -637,3 +637,17 @@ fn rename_of_a_struct_writes_its_type_names() {
     let edits = api.rename(&decl, "Point").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace('P', "Point"));
 }
+
+/// A top-level domain renamed is renamed where a type, a loop, a member call, a type
+/// argument and a conversion name it.
+#[test]
+fn rename_of_a_domain_writes_its_uses() {
+    let src = "domain V = 1..=3\nlet a: [V]Int = [V] _ => 0\nfor v in V:\n    print(a[v])\nprint(V.count)\nvar d = Dsu<V>()\nprint(d.count)\nprint(V(2))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(7).unwrap().unwrap();
+    let edits = api.rename(&decl, "W").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace('V', "W"));
+}

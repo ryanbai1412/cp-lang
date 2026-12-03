@@ -56,7 +56,7 @@ pub use overload::{
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
-    takes_values, targ_kinds, BodyScope, Doms,
+    takes_values, targ_kinds, BodyScope, Doms, TypeName,
 };
 pub(crate) use tyconv::{
     by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,
@@ -89,8 +89,8 @@ pub enum Body {
 #[derive(Clone, PartialEq)]
 pub struct FnDecl {
     pub name: String,
-    /// Where its signature names a struct, item-relative, for the editor.
-    pub type_names: Vec<(Span, StructId)>,
+    /// Where its signature names a struct or a domain, item-relative, for the editor.
+    pub type_names: Vec<(Span, TypeName)>,
     /// The struct, trait or impl it sits in.
     pub owner: Option<Owner>,
     pub self_mode: SelfMode,

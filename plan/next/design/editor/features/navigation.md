@@ -53,10 +53,14 @@ see Open below.
 An argument's label names its parameter (`Resolution::Param`) or, in a constructor, its field,
 when the label is the parameter's name; a param renamed renames the labels of its calls.
 
-A struct's name written in a fn's signature or a body's annotation is a name too: type
-conversion records it (`TyCx::seen`), a signature keeps it in `FnDecl::type_names` and a body
-as `Resolution::Type`.
+A struct's or a domain's name written in a fn's signature or a body's annotation is a name
+too: type conversion records it (`TyCx::seen`, a `TypeName`), a signature keeps it in
+`FnDecl::type_names` and a body as `Resolution::Type`. A domain's name read as a value
+(`for g in Group`, `V.first!`, `[V]`, `x in V`, `V(x)`) resolves to `TypeRef::Domain`; the index keys
+a top-level domain's uses to its `domain` line. A token the checker reads twice records the
+same fact once; two different facts for one token stay a bug.
 
-Open: a top-level domain's uses (`[City]Int`, `for g in Group`) and type names in struct
-fields, impl headers and aliases are not names yet, so renaming one is refused as a conflict,
-never done partly. 71 of 81 corpus declarations rename and back; all 10 misses are domains.
+Open: an alias's uses (`Z(x)` of `type Z = Mod<p>`), type names in struct fields and impl
+headers, and `Dsu<V>()` where `V`'s size is read at run time are not names yet, so renaming
+one is refused as a conflict, never done partly. 78 of 81 corpus declarations rename and back;
+2 misses are aliases, 1 is that type argument.

@@ -18,7 +18,7 @@ use cpl_ty::ty::{ConstArg, End};
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
 mod scope;
 mod tables;
-pub use scope::BodyScope;
+pub use scope::{BodyScope, TypeName};
 
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
 pub(crate) fn by_arity(
@@ -120,9 +120,9 @@ pub(super) struct TyCx<'a> {
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
     /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
     pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
-    /// Where a name the type writes names a struct, item-relative, for the editor; `None` where
-    /// nothing records.
-    pub(super) seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, StructId)>>>,
+    /// Where a name the type writes names a struct or a domain, item-relative, for the editor;
+    /// `None` where nothing records.
+    pub(super) seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, TypeName)>>>,
 }
 
 /// The set for one function type written here: a parameter of the signature, a result slot, or a
@@ -651,24 +651,11 @@ fn conv_path(cx: &mut TyCx, segs: &[SyntaxToken], a: Vec<Ty>, errors: &mut Vec<M
     }
     match cx.syms.get(&text) {
         Some(n) => {
-            see(cx, segs, n);
+            scope::see(cx, segs, n);
             named(cx, n, a, errors)
         }
         // `t.Pre`: a domain the binding `t` owns, which no declaration names (R02.9.3).
         None => (cx.scoped)(&text).unwrap_or_else(|| unknown(&text, errors)),
-    }
-}
-
-/// Records that the last of `segs` names the struct `n` names here, where `cx` records.
-fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
-    let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
-        return;
-    };
-    if cx.generics.contains(&n) || cx.self_name == Some(n) {
-        return;
-    }
-    if let Some(Named::Struct(s)) = (cx.names)(n) {
-        seen.borrow_mut().push((last.span(), s));
     }
 }
 

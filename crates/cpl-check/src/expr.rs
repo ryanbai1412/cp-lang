@@ -973,7 +973,7 @@ impl<'a> Infer<'a> {
                     && (self.domain_named(n)).is_some_and(|t| !self.built_from(&t, 1))
                     && written.len() == 1 =>
             {
-                let dty = self.domain_named(n).unwrap_or(Ty::Error);
+                let dty = self.domain_of_name(&callee).unwrap_or(Ty::Error);
                 match written[0].value() {
                     Some(x) => self.domain_from(dty, &x, span),
                     None => Self::error_node(span),
@@ -1602,7 +1602,10 @@ impl Infer<'_> {
             if matches!(op, CmpOp::In | CmpOp::NotIn) {
                 // `x in V` on a domain named as a type: is integer `x` a position (R04.2.6).
                 let r = match self.type_path(rhs) {
-                    Some(d @ Ty::Dom(_)) => Err(d),
+                    Some(d @ Ty::Dom(_)) => {
+                        self.resolve_domain_path(rhs, &d);
+                        Err(d)
+                    }
                     _ => Ok(self.expr(rhs, None)),
                 };
                 self.b.scopes.pop();

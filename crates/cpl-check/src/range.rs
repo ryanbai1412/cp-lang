@@ -21,7 +21,7 @@ impl Infer<'_> {
         let mut pre = Vec::new();
         let dty = match self.written_struct(base, span, &mut pre) {
             Some(t) => Some(t),
-            None => self.type_path(base),
+            None => (self.type_path(base)).inspect(|t| self.resolve_domain_path(base, t)),
         };
         if let Some(dty) = dty {
             let found = match &dty {
@@ -67,6 +67,7 @@ impl Infer<'_> {
     /// The axis `[e]` keys an array by: a domain, a constant range, or a domain of its own.
     fn axis_of(&mut self, e: &next::Expr, span: Span, pre: &mut Vec<TStmt>) -> Option<Ty> {
         if let Some(t) = self.type_path(e) {
+            self.resolve_domain_path(e, &t);
             return Some(t);
         }
         if let next::Expr::Range(re) = e {

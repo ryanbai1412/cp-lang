@@ -68,6 +68,18 @@ pub enum Resolution {
 pub enum TypeRef {
     /// A struct or an enum.
     Struct(StructId),
+    /// A domain: a `domain` line's, a body's, or a signature's.
+    Domain(cpl_ty::ty::DomId),
+}
+
+impl TypeRef {
+    /// What a name written in a type names.
+    pub fn of(name: decls::TypeName) -> TypeRef {
+        match name {
+            decls::TypeName::Struct(s) => TypeRef::Struct(s),
+            decls::TypeName::Domain(i) => TypeRef::Domain(i),
+        }
+    }
 }
 
 /// What an unresolved name's place accepts.
@@ -340,6 +352,37 @@ impl Infer<'_> {
         self.resolve(at, Resolution::Error { wanted });
         Self::error_node(at)
     }
+    /// Records that the name at `at` names the domain `t`, when `t` is one.
+    pub(super) fn resolve_domain(&mut self, at: Span, t: &Ty) {
+        if let Ty::Dom(i) = t {
+            self.resolve(at, Resolution::Type(TypeRef::Domain(i.clone())));
+        }
+    }
+    /// Records that `e`, when a bare name, names the domain `t`, when `t` is one.
+    pub(super) fn resolve_domain_path(&mut self, e: &next::Expr, t: &Ty) {
+        if let next::Expr::Name(n) = e {
+            let at = self.at(n);
+            self.resolve_domain(at, t);
+        }
+    }
+    /// The domain the name `t` names, recorded as what `t` resolves to.
+    pub(super) fn domain_named_at(&mut self, t: &SyntaxToken) -> Option<Ty> {
+        let d = self.domain_named(t.text())?;
+        self.resolve_domain(t.span(), &d);
+        Some(d)
+    }
+    /// The domain `e`, a bare name, names, recorded as what `e` resolves to.
+    pub(super) fn domain_of_name(&mut self, e: &next::Expr) -> Option<Ty> {
+        let next::Expr::Name(n) = e else {
+            return None;
+        };
+        self.domain_named_at(&n.ident()?)
+    }
+    /// The domain `d` read as a value by its name at `span`.
+    pub(super) fn domain_read(&mut self, d: Ty, span: Span) -> TExpr {
+        self.resolve_domain(span, &d);
+        self.domain_value(d, span)
+    }
     /// The entries recorded since `from`, solved and in source order: one per token (R1).
     pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
         let mut out = self.b.recorded.resolved.split_off(from);
@@ -358,6 +401,8 @@ impl Infer<'_> {
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());
         out.sort_by_key(key);
+        // A token the checker reads twice, as a probe or a type read again, says the same twice.
+        out.dedup();
         debug_assert!(
             out.windows(2).all(|w| key(&w[0]) != key(&w[1])),
             "a token resolved twice: {:?}",

@@ -342,7 +342,7 @@ impl<'a> Infer<'a> {
         // A declared domain's positions are its ordinals; any other walks its `Seq`.
         if let next::Expr::Name(dn) = &it {
             let ordinals = (dn.ident())
-                .and_then(|t| self.domain_named(t.text()))
+                .and_then(|t| self.domain_named_at(&t))
                 .filter(|d| matches!(d, Ty::Dom(_)));
             if let Some(dty) = ordinals {
                 let lo = TExpr {

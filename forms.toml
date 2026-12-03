@@ -123,7 +123,7 @@ cases = "n/a: a parse error; the syntax and editor tests cover where it sits"
 [[form]]
 id = "syntax:NameRef"
 spec = "R01.3.1"
-check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs"
+check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/resolved.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]

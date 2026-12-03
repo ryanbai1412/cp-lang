@@ -91,7 +91,7 @@ impl Infer<'_> {
             };
         }
         if let Some(d) = self.domain_named(n) {
-            return self.domain_value(d, span);
+            return self.domain_read(d, span);
         }
         if let Some((e, i)) = self.scoped_variant(n) {
             self.resolve(span, Resolution::Variant { enum_: e, index: i });

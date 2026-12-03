@@ -14,8 +14,8 @@ pub struct BodyScope<'a> {
     pub scoped: &'a dyn Fn(&str) -> Option<Ty>,
     /// The item the body is in, where a constant type argument it writes is found.
     pub item: Option<ItemId>,
-    /// Where a name a type writes names a struct, for the editor.
-    pub seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, StructId)>>>,
+    /// Where a name a type writes names a struct or a domain, for the editor.
+    pub seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, TypeName)>>>,
 }
 
 impl BodyScope<'_> {
@@ -52,4 +52,30 @@ impl BodyScope<'_> {
         let r = f(&mut cx, &mut errors);
         (r, errors)
     }
+}
+
+/// What a name written in a type names, for the editor.
+#[derive(Clone, Debug, PartialEq)]
+pub enum TypeName {
+    Struct(StructId),
+    Domain(cpl_ty::ty::DomId),
+}
+
+/// Records what the last of `segs` names, when `n` names a struct or a domain here and `cx`
+/// records.
+pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
+    let (Some(seen), Some(last)) = (cx.seen, segs.last()) else {
+        return;
+    };
+    if cx.generics.contains(&n) || cx.self_name == Some(n) {
+        return;
+    }
+    let found = if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
+        TypeName::Domain(i.clone())
+    } else if let Some(Named::Struct(s)) = (cx.names)(n) {
+        TypeName::Struct(s)
+    } else {
+        return;
+    };
+    seen.borrow_mut().push((last.span(), found));
 }
