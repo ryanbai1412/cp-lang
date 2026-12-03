@@ -24,6 +24,8 @@ const INTERNAL_ERROR: i64 = -32603;
 const REQUEST_CANCELLED: i64 = -32800;
 const CONTENT_MODIFIED: i64 = -32801;
 const REQUEST_FAILED: i64 = -32803;
+/// `serverInfo.version`: the package version and the build's identity.
+const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "+", env!("CPL_BUILD_ID"));
 /// What a request answers when a newer edit took its worth away.
 const STALE: (i64, &str) = (CONTENT_MODIFIED, "a newer edit cancelled this request");
 
@@ -293,10 +295,7 @@ impl Server {
             ("capabilities", capabilities),
             (
                 "serverInfo",
-                obj([
-                    ("name", "cpl".into()),
-                    ("version", env!("CARGO_PKG_VERSION").into()),
-                ]),
+                obj([("name", "cpl".into()), ("version", VERSION.into())]),
             ),
         ])
     }
@@ -318,10 +317,16 @@ impl Server {
             return Vec::new();
         };
         let version = doc.and_then(|d| d.get("version")).and_then(Value::as_i64);
-        let version = version.unwrap_or(0) as i32;
+        let version = version.and_then(|v| i32::try_from(v).ok());
         match method {
             "textDocument/didOpen" => {
                 let text = doc.and_then(|d| d.get("text")).and_then(Value::as_str);
+                let Some(version) = version else {
+                    return vec![log(
+                        1,
+                        &format!("{uri}: didOpen has no version; not opened"),
+                    )];
+                };
                 let doc = Doc::new(file_of(&uri), version, text.unwrap_or("").into());
                 self.docs.insert(uri.clone(), doc);
                 self.changed(uri)
@@ -330,6 +335,15 @@ impl Server {
                 let Some(d) = self.docs.get_mut(&uri) else {
                     return Vec::new();
                 };
+                let Some(version) = version else {
+                    return self.drop_doc(&uri, "a change has no version");
+                };
+                let mut out = Vec::new();
+                if version <= d.version {
+                    let was = d.version;
+                    let why = format!("{uri}: version {version} follows {was}; applied anyway");
+                    out.push(log(2, &why));
+                }
                 let changes = params.get("contentChanges").and_then(Value::as_array);
                 let applied =
                     (changes.unwrap_or_default().iter()).try_for_each(|c| d.change(c, self.enc));
@@ -337,7 +351,8 @@ impl Server {
                 if applied.is_err() {
                     return self.drop_doc(&uri, "a change's range lies outside the document");
                 }
-                self.changed(uri)
+                out.extend(self.changed(uri));
+                out
             }
             "textDocument/didClose" => {
                 let mut out = self.close(&uri);
@@ -345,6 +360,9 @@ impl Server {
                 out
             }
             "cpl/skip" => {
+                let Some(version) = version else {
+                    return Vec::new();
+                };
                 // The skipped version publishes why it has no diagnostics.
                 self.skipped.insert((uri.clone(), version));
                 if !self
@@ -416,17 +434,7 @@ impl Server {
     fn drop_doc(&mut self, uri: &str, why: &str) -> Vec<Value> {
         let mut out = self.close(uri);
         let message = format!("{uri}: {why}; reopen the document");
-        out.extend([
-            publish::clear(uri),
-            obj([
-                ("jsonrpc", "2.0".into()),
-                ("method", "window/logMessage".into()),
-                (
-                    "params",
-                    obj([("type", Value::Int(1)), ("message", message.into())]),
-                ),
-            ]),
-        ]);
+        out.extend([publish::clear(uri), log(1, &message)]);
         out
     }
 
@@ -592,6 +600,18 @@ pub(crate) fn reply(id: Value, answer: Result<Value, (i64, &str)>) -> Value {
             ),
         ]),
     }
+}
+
+/// A `window/logMessage` of `kind` (1 error, 2 warning).
+fn log(kind: i64, message: &str) -> Value {
+    obj([
+        ("jsonrpc", "2.0".into()),
+        ("method", "window/logMessage".into()),
+        (
+            "params",
+            obj([("type", Value::Int(kind)), ("message", message.into())]),
+        ),
+    ])
 }
 
 /// The file a document is: its path for a `file:` URI, else the URI itself, each its own

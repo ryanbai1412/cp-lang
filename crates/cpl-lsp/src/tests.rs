@@ -944,3 +944,54 @@ fn diagnostics_finishing_after_an_edit_are_not_published() {
     assert_eq!(p.len(), 1, "{out:?}");
     assert_eq!(p[0].at(&["version"]).as_i64(), Some(2));
 }
+
+/// `lsp.t-initialize`: the reply advertises exactly what lsp.md §2 lists, byte for byte, and
+/// names the build it came from.
+#[test]
+fn initialize_advertises_exactly_the_listed_capabilities() {
+    let mut s = Server::default();
+    let out = s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    let version = concat!(env!("CARGO_PKG_VERSION"), "+", env!("CPL_BUILD_ID"));
+    assert_eq!(env!("CPL_BUILD_ID").len(), 16);
+    let want = INITIALIZED.replace("VERSION", version);
+    assert_eq!(cpl_json::to_string(&out[0]), want);
+}
+
+const INITIALIZED: &str = r#"{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}"#;
+
+#[test]
+fn a_change_without_a_version_drops_the_document_and_says_so() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a"},"contentChanges":[{"text":"print(2)\n"}]}}"#;
+    let out = s.handle(&msg(m));
+    assert!(
+        out.iter()
+            .any(|m| m.at(&["params", "type"]).as_i64() == Some(1)),
+        "{out:?}"
+    );
+    let hover = s.handle(&hover_at(3, 0, 1));
+    assert_eq!(
+        hover[0].at(&["error", "code"]).as_i64(),
+        Some(-32602),
+        "dropped: {hover:?}"
+    );
+}
+
+#[test]
+fn a_non_increasing_version_is_applied_and_logged() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    drain(&mut s);
+    let r = r#"{"start":{"line":0,"character":6},"end":{"line":0,"character":7}}"#;
+    let out = change(&mut s, 1, r, "x");
+    let warned = (out.iter()).filter(|m| m.at(&["params", "type"]).as_i64() == Some(2));
+    assert_eq!(warned.count(), 1, "{out:?}");
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p.len(), 1, "the edit applied: {out:?}");
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(1));
+}

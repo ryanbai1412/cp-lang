@@ -1355,7 +1355,9 @@ id = "lsp.t-initialize"
 step = "p2.4"
 tier = "blocking"
 oracle = "the initialize transcript advertises exactly the capabilities lsp.md lists"
-built = false
+built = true
+run = "cargo xtask test --all"
+tests = "initialize_advertises_exactly_the_listed_capabilities"
 
 [[check]]
 id = "lsp.wasm-agree"

@@ -16,8 +16,8 @@ impl Server {
 struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 ```
 
-- `stdio` (native): reads framed messages on one thread, calls `handle`, and runs `tick` on a
-  worker pool while the queue is non-empty; the only IO is here (files, `cp.toml`, watched
+- `stdio` (native): reads framed messages on one thread, calls `handle`, and runs each `step`'s
+  task on a thread, up to one per core (§5); the only IO is here (files, `cp.toml`, watched
   files).
 - `messages` (wasm): `cpl-wasm` calls `handle` per message and `tick` from the worker's event
   loop until `idle` (`web.md`).
@@ -34,11 +34,12 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 - `hoverProvider`, `definitionProvider`, `referencesProvider`, `documentHighlightProvider`,
   `documentFormattingProvider`, `documentSymbolProvider`, `foldingRangeProvider`: `true`;
 - `completionProvider: { triggerCharacters: ["."], resolveProvider: false }`;
-- `signatureHelpProvider: { triggerCharacters: ["(", ","], retriggerCharacters: [","] }`;
+- `signatureHelpProvider: { triggerCharacters: ["(", ","], retriggerCharacters: [")"] }`
+  (`,` already triggers; `)` asks again, so help moves to the outer call or closes);
 - `renameProvider: { prepareProvider: true }`;
 - `codeActionProvider: { codeActionKinds: ["quickfix"] }`;
 - `semanticTokensProvider: { legend: §8, full: true, range: false }`;
-- `serverInfo: { name: "cpl", version }`.
+- `serverInfo: { name: "cpl", version: "<package version>+<build id>" }` (signals.md).
 
 Before `initialize`: `ServerNotInitialized` (-32002). After `shutdown`: `InvalidRequest`.
 `exit` exits 0 after `shutdown`, else 1. An unknown request: `MethodNotFound`; an unknown
@@ -57,7 +58,8 @@ notification is ignored (`workspace/didChangeConfiguration` included).
 - `didChange` content changes apply in order, each to the text the previous produced, in the
   negotiated encoding; a change without a range replaces the text. An invalid range drops the
   document and logs one error; the next full-text change or `didOpen` restores it. A
-  non-increasing version is applied and logged.
+  non-increasing version is applied and logged (a warning). A `didChange` with no version
+  drops the document as an invalid range does; a `didOpen` with none is not opened.
 
 ## 4. Positions
 
