@@ -214,6 +214,7 @@ use std.math.{
     primitive_root,
     sieve_multiplicative,
 }
+use std.memo.{MemoTable}
 use std.mo.{mo}
 use std.mod.{Comb, Mod}
 use std.opt.{and_then, is_none_or, is_some_and}
@@ -221,16 +222,9 @@ use std.prefix.{Diff, Prefix, scan}
 use std.rand.{shuffle, Gen, Random}
 use std.range.{Len, RealRange, RingRange}
 use std.raw.{todo, fields}
-use std.search.{
-    split_best,
-    ternary_max,
-    ternary_min,
-    dinkelbach,
-    parallel_bsearch,
-}
+use std.search.{split_best, ternary_max, ternary_min, dinkelbach, parallel_bsearch}
 use std.segtree.{SegTree}
 use std.window.{Sweep, Undo, Undoing, Window, track, undoing, window_fold}
-use std.memo.{MemoTable}
 use std.seq.{
     Bidir,
     Compressed,
@@ -299,11 +293,11 @@ use std.seq.{
 }
 use std.hashmap.{Counter, tally}
 use std.pair.{Pair}
+use std.pieces.{Piece}
 use std.poly.{binomial_transform, eval}
 use std.show.{Interactor}
 use std.sparse.{SparseTable}
 use std.subset.{Subset}
-use std.pieces.{Piece}
 use std.strings.{
     Palindromes,
     RollingHash,

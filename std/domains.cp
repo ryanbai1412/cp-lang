@@ -3,9 +3,9 @@
 //!
 //! start: `Domain`, `Ordered`, `Domain.count`, `Cut`
 //! example: `Int.nth(3) == 3 and 5.next! == 6`
+use std.memo.{MemoTable}
 use std.ranges.{Range, range_of}
 use std.raw.{check_range}
-use std.memo.{MemoTable}
 use std.seq.{Seq}
 
 @role(variant_check)

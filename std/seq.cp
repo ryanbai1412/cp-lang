@@ -114,7 +114,10 @@ pub enum Ties = First | Last
 /// traps: never (beyond what `p` traps on)
 /// example: `[1, 2, 3, 4].filter(x => x % 2 == 0).collect() == [2, 4]`
 /// example: `[5, 6, 7].filter(x => x > 5).items.collect() == [(1, 6), (2, 7)]`
-pub fn filter<S: Seq<T>, T>(self: S, p: T -> Bool) -> lends(self, p) Filtered<S, T> = Filtered(self, p)
+pub fn filter<S: Seq<T>, T>(
+    self: S,
+    p: T -> Bool,
+) -> lends(self, p) Filtered<S, T> = Filtered(self, p)
 
 /// \(O(1)\) to make. A view giving `f(x)` for each element. Indexed when `self` is, with the same
 /// keys: `a.map(f)[i]` is `f(a[i])`, calling `f` on every read (`collect()` once to cache).
@@ -181,8 +184,18 @@ pub fn map<S: Seq<T>, T, U>(self: S, var f: T -> U) -> lends Mapped<S, T, U> = M
 /// ties: `[(2, 'a'), (2, 'b')].rfind(p => p.0 == 2) == Some((2, 'b'))`
 /// traps: never (beyond what `p` traps on)
 /// example: `[1, 4, 2, 5].rfind(x => x % 2 == 0) == Some(2)`
-@lint(sentinel_scalar, from: "var x = -1\nfor i in self:\n    if c:\n        x = i", to: "let x = self.rfind(i => c)", holes: "c")
-@lint(sentinel_scalar, from: "var x: Int = -1\nfor i in self:\n    if c:\n        x = i", to: "let x: ?Int = self.rfind(i => c)", holes: "c")
+@lint(
+    sentinel_scalar,
+    from: "var x = -1\nfor i in self:\n    if c:\n        x = i",
+    to: "let x = self.rfind(i => c)",
+    holes: "c",
+)
+@lint(
+    sentinel_scalar,
+    from: "var x: Int = -1\nfor i in self:\n    if c:\n        x = i",
+    to: "let x: ?Int = self.rfind(i => c)",
+    holes: "c",
+)
 pub fn rfind<S: Bidir<T>, T>(self: S, p: T -> Bool) -> lends(self) ?T:
     for x in self.rev:
         if p(x): return Some(x)
@@ -265,7 +278,8 @@ fn sift_keyed<K: Ord>(mut a: List<(K, Int)>, i: Int, end: Int):
         a.swap_idx(p, c)
         p = c
 
-fn keyed_before<K: Ord>(x: (K, Int), y: (K, Int)) -> Bool = x.0 < y.0 or (not (y.0 < x.0) and x.1 < y.1)
+fn keyed_before<K: Ord>(x: (K, Int), y: (K, Int)) -> Bool = x.0 < y.0 or
+    (not (y.0 < x.0) and x.1 < y.1)
 
 /// The bottom-up passes of `sort` over `a`, using `b` as the other buffer; true when the
 /// sorted result ends in `a`.
@@ -289,9 +303,7 @@ fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool)
         let hi = if lo + 2 * w < n: lo + 2 * w else: n
         var (i, j) = (lo, mid)
         for k in lo..hi:
-            let right = j < hi and (
-                i >= mid or before(src[j], src[i])
-            )
+            let right = j < hi and (i >= mid or before(src[j], src[i]))
             if right:
                 dst[k] = src[j]
                 j += 1
@@ -312,8 +324,18 @@ fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool)
 /// example: `[3, 1, 2].sorted() == [1, 2, 3]`
 /// example: `[3, 1, 2].sorted(by: x => desc(x)) == [3, 2, 1]`
 /// example: `[(3, 1), (1, 2), (2, 2)].sorted(cmp: (p, q) => p.0 * q.1 < q.0 * p.1) == [(1, 2), (2, 2), (3, 1)]`
-@lint(argsort_loop, from: "[(xs[i], i) for i in self].sorted()", to: "self.sorted(by: i => xs[i])", holes: "xs")
-@lint(argsort_loop, from: "for i in self:\n    p.push((xs[i], i))\nlet s = p.sorted()", to: "let s = self.sorted(by: i => xs[i])", holes: "xs, p")
+@lint(
+    argsort_loop,
+    from: "[(xs[i], i) for i in self].sorted()",
+    to: "self.sorted(by: i => xs[i])",
+    holes: "xs",
+)
+@lint(
+    argsort_loop,
+    from: "for i in self:\n    p.push((xs[i], i))\nlet s = p.sorted()",
+    to: "let s = self.sorted(by: i => xs[i])",
+    holes: "xs, p",
+)
 pub fn sorted<S: Seq<T>, T: Clone, K: Ord>(self: S; by: T -> lends K = x => x) -> List<T>:
     var out: List<T> = self.collect()
     sort(mut out, by:)
@@ -474,7 +496,13 @@ fn select_with<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, k: Int, le
         elif k >= i: lo = i
         else: return
 
-fn heap_select<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, lo: Int, hi: Int, k: Int, less: (T, T) -> Bool):
+fn heap_select<S: IndexedMut<D, T>, D: Domain, T>(
+    mut self: S,
+    lo: Int,
+    hi: Int,
+    k: Int,
+    less: (T, T) -> Bool,
+):
     let m = hi - lo
     var start = m / 2 - 1
     while start >= 0:
@@ -488,7 +516,13 @@ fn heap_select<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, lo: Int, hi: Int,
     if end >= 0:
         self.swap_idx(lo, lo + end)
 
-fn sift_down<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, lo: Int, from: Int, m: Int, less: (T, T) -> Bool):
+fn sift_down<S: IndexedMut<D, T>, D: Domain, T>(
+    mut self: S,
+    lo: Int,
+    from: Int,
+    m: Int,
+    less: (T, T) -> Bool,
+):
     var i = from
     while true:
         var c = 2 * i + 1
@@ -511,7 +545,11 @@ fn sift_down<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, lo: Int, from: Int,
 /// order: non-decreasing by `by`; a generator, rerun on every walk
 /// traps: never; unsorted inputs give an unspecified interleaving
 /// example: `merge_sorted([1, 3], [2, 3]) == [1, 2, 3, 3]`
-pub fn merge_sorted<A: Positional<T>, B: Positional<T>, T, K: Ord>(self: A, b: B, by: T -> lends K = x => x) -> yields T:
+pub fn merge_sorted<A: Positional<T>, B: Positional<T>, T, K: Ord>(
+    self: A,
+    b: B,
+    by: T -> lends K = x => x,
+) -> yields T:
     var (i, j) = (0, 0)
     while i < self.len and j < b.len:
         if by(b.nth(j)) < by(self.nth(i)):
@@ -567,18 +605,78 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields lends Slice<S>:
 @lint(adjacent_by_index, from: "self[v] >= self[v.next!]", to: "self.adjacent", holes: "v")
 @lint(adjacent_by_index, from: "self[v] == self[v.next!]", to: "self.adjacent", holes: "v")
 @lint(adjacent_by_index, from: "self[v] != self[v.next!]", to: "self.adjacent", holes: "v")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] < self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] <= self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] > self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] >= self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] == self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "i + 1 < n and self[i] != self[i + 1]", to: "self.adjacent", holes: "i, n")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] < self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] <= self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] > self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] >= self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] == self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
-@lint(adjacent_by_index, from: "let w = D(v.ord + 1)\nif self[v] != self[w]:\n    body", to: "self.adjacent", holes: "D, v, body")
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] < self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] <= self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] > self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] >= self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] == self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "i + 1 < n and self[i] != self[i + 1]",
+    to: "self.adjacent",
+    holes: "i, n",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] < self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] <= self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] > self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] >= self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] == self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
+@lint(
+    adjacent_by_index,
+    from: "let w = D(v.ord + 1)\nif self[v] != self[w]:\n    body",
+    to: "self.adjacent",
+    holes: "D, v, body",
+)
 @get pub fn adjacent<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     var prev: ?T = None
     for x in self:
@@ -594,8 +692,18 @@ pub fn chunks<S: Indexed>(self: S, k: 1..) -> yields lends Slice<S>:
 /// traps: never
 /// example: `[1, 2, 3].pairs().count() == 3`
 /// see: `adjacent` for neighbours, `Pair<V>` for a table keyed by unordered pairs
-@lint(manual_pair_loop, from: "for i in 0..n:\n    for j in i + 1..n:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "n, t, c")
-@lint(manual_pair_loop, from: "for i in 0..self.len:\n    for j in i + 1..self.len:\n        if self[i] + self[j] == t:\n            c += 1", to: "c += self.pairs().count(p => p.0 + p.1 == t)", holes: "t, c")
+@lint(
+    manual_pair_loop,
+    from: "for i in 0..n:\n    for j in i + 1..n:\n        if self[i] + self[j] == t:\n            c += 1",
+    to: "c += self.pairs().count(p => p.0 + p.1 == t)",
+    holes: "n, t, c",
+)
+@lint(
+    manual_pair_loop,
+    from: "for i in 0..self.len:\n    for j in i + 1..self.len:\n        if self[i] + self[j] == t:\n            c += 1",
+    to: "c += self.pairs().count(p => p.0 + p.1 == t)",
+    holes: "t, c",
+)
 pub fn pairs<S: Seq<T>, T: Clone>(self: S) -> yields (T, T):
     let xs: List<T> = List(self)
     for i in 0..xs.len:
@@ -835,7 +943,10 @@ pub fn prev_permutation<S: IndexedMut<D, T>, D: Domain, T: Ord>(mut self: S) -> 
 /// traps: never
 /// example: `[r.len for r in "aabccc".runs()] == [2, 1, 3]`
 /// example: `[r.len for r in [1, 2, 4, 5, 6].runs(link: (x, y) => y == x + 1)] == [2, 3]`
-@on_destructure("each run is a slice, so it can't be taken apart into {n} names", fix: ".map(r => (r.first!, r.len))")
+@on_destructure(
+    "each run is a slice, so it can't be taken apart into {n} names",
+    fix: ".map(r => (r.first!, r.len))",
+)
 pub fn runs<S: Indexed<D, T>, D: Domain, T, K: Eq>(
     self: S,
     by: T -> K = x => x,
@@ -1104,7 +1215,11 @@ fn sorted_cut<S: Positional<T>, T, J: Ord>(s: S, target: J, by: T -> lends J, pa
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_ge(2) == Some(1)`
 /// example: `[1, 3, 3, 5].first_ge(6) == None`
-pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K:
+pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(
+    self: S,
+    target: J,
+    by: T -> lends J = x => x,
+) -> ?K:
     let i = sorted_cut(self, target, by, false)
     if i < self.len: Some(self.keys.nth(i)) else: None
 
@@ -1118,7 +1233,11 @@ pub fn first_ge<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> len
 /// otherwise unsorted input gives an unspecified key
 /// example: `[1, 3, 3, 5].first_gt(3) == Some(3)`
 /// example: `"abbd".first_gt('b') == Some(3)`
-pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(self: S, target: J, by: T -> lends J = x => x) -> ?K:
+pub fn first_gt<S: Indexed<K, T>, K, T, J: Ord>(
+    self: S,
+    target: J,
+    by: T -> lends J = x => x,
+) -> ?K:
     let i = sorted_cut(self, target, by, true)
     if i < self.len: Some(self.keys.nth(i)) else: None
 
@@ -1246,7 +1365,11 @@ pub fn swap_idx<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, i: Int, j: Int):
 /// order: a new `List`, keyed from 0
 /// traps: when `n < 0` or `n >= 2^31`
 /// example: `[1, 2, 3].resized(5, 0) == [1, 2, 3, 0, 0]`
-pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> where T: Clone = [
+pub fn resized<S: Indexed<D, T>, D: Domain, T>(
+    self: S,
+    n: Len,
+    fill: T,
+) -> List<T> where T: Clone = [
     if i < self.len: self.nth(i).clone() else: fill.clone() for i in 0..n
 ]
 
@@ -1260,7 +1383,8 @@ pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List
 pub fn pop_if<T>(
     mut self: List<T>,
     ok: T -> Bool,
-) -> ?T = if self.len > 0 and ok(self.last!): self.pop() else: None
+) -> ?T = if self.len > 0 and ok(self.last!): self.pop()
+    else: None
 
 /// \(O(\mathit{popped})\). Pop from the back while `ok` holds for the last element; the popped
 /// elements, last first. The back twin of `Deque.pop_front_while`.
@@ -1297,8 +1421,22 @@ pub fn take_all<T>(mut self: List<T>) -> List<T> = self.take()
 @role(iteration)
 pub trait Seq<T>:
     /// Walks the sequence from its start.
-    @lint(index_only_loop, from: "for i in 0..self.len:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
-    @lint(index_only_loop, from: "for i in self.indices:\n    b", to: "for x in self:\n    b", reads: "self[i] -> x", each: "x in self", holes: "b")
+    @lint(
+        index_only_loop,
+        from: "for i in 0..self.len:\n    b",
+        to: "for x in self:\n    b",
+        reads: "self[i] -> x",
+        each: "x in self",
+        holes: "b",
+    )
+    @lint(
+        index_only_loop,
+        from: "for i in self.indices:\n    b",
+        to: "for x in self:\n    b",
+        reads: "self[i] -> x",
+        each: "x in self",
+        holes: "b",
+    )
     fn iter(self) -> yields lends T
     /// The sequence's elements from its start: `iter`, unless the type writes its own walk.
     ///
@@ -1364,10 +1502,32 @@ pub trait Seq<T>:
     @lint(chmin_chmax_if, from: "if x > e: x = e", to: "x min= e", holes: "x, e")
     @lint(chmin_chmax_if, from: "if e <= x: x = e", to: "x min= e", holes: "x, e")
     @lint(chmin_chmax_if, from: "if x >= e: x = e", to: "x min= e", holes: "x, e")
-    @lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
-    @lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i", to: "var j = self.min(by: i => a[i])!", holes: "a")
-    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = min(x, y)", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
-    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y < x:\n        x = y", to: "let x = self.min()", holes: "v", when: "v >= 1000000000")
+    @lint(
+        loop_argmax,
+        from: "var j = self.first!\nfor i in self:\n    if a[i] < a[j]:\n        j = i",
+        to: "var j = self.min(by: i => a[i])!",
+        holes: "a",
+    )
+    @lint(
+        loop_argmax,
+        from: "var j = self.first!\nfor i in self if a[i] < a[j]:\n    j = i",
+        to: "var j = self.min(by: i => a[i])!",
+        holes: "a",
+    )
+    @lint(
+        sentinel_scalar,
+        from: "var x = v\nfor y in self:\n    x = min(x, y)",
+        to: "let x = self.min()",
+        holes: "v",
+        when: "v >= 1000000000",
+    )
+    @lint(
+        sentinel_scalar,
+        from: "var x = v\nfor y in self:\n    if y < x:\n        x = y",
+        to: "let x = self.min()",
+        holes: "v",
+        when: "v >= 1000000000",
+    )
     @lint(sort_for_extreme, from: "self.sorted()[0]", to: "self.min()!")
     @lint(sort_for_extreme, from: "self.sorted().first!", to: "self.min()!")
     @lint(sort_for_extreme, from: "self.sorted(by: by)[0]", to: "self.min(by: by)!")
@@ -1395,12 +1555,38 @@ pub trait Seq<T>:
     @lint(chmin_chmax_if, from: "if x < e: x = e", to: "x max= e", holes: "x, e")
     @lint(chmin_chmax_if, from: "if e >= x: x = e", to: "x max= e", holes: "x, e")
     @lint(chmin_chmax_if, from: "if x <= e: x = e", to: "x max= e", holes: "x, e")
-    @lint(loop_argmax, from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-    @lint(loop_argmax, from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i", to: "var j = self.max(by: i => a[i])!", holes: "a")
-    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    x = max(x, y)", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
-    @lint(sentinel_scalar, from: "var x = v\nfor y in self:\n    if y > x:\n        x = y", to: "let x = self.max()", holes: "v", when: "v <= -1000000000")
+    @lint(
+        loop_argmax,
+        from: "var j = self.first!\nfor i in self:\n    if a[i] > a[j]:\n        j = i",
+        to: "var j = self.max(by: i => a[i])!",
+        holes: "a",
+    )
+    @lint(
+        loop_argmax,
+        from: "var j = self.first!\nfor i in self if a[i] > a[j]:\n    j = i",
+        to: "var j = self.max(by: i => a[i])!",
+        holes: "a",
+    )
+    @lint(
+        sentinel_scalar,
+        from: "var x = v\nfor y in self:\n    x = max(x, y)",
+        to: "let x = self.max()",
+        holes: "v",
+        when: "v <= -1000000000",
+    )
+    @lint(
+        sentinel_scalar,
+        from: "var x = v\nfor y in self:\n    if y > x:\n        x = y",
+        to: "let x = self.max()",
+        holes: "v",
+        when: "v <= -1000000000",
+    )
     @lint(sort_for_extreme, from: "self.sorted().last!", to: "self.max()!")
-    @lint(sort_for_extreme, from: "self.sorted(by: by).last!", to: "self.max(by: by, ties: Ties.Last)!")
+    @lint(
+        sort_for_extreme,
+        from: "self.sorted(by: by).last!",
+        to: "self.max(by: by, ties: Ties.Last)!",
+    )
     fn max<K: Ord>(self, by: T -> lends K = x => x, ties: Ties = Ties.First) -> lends(self) ?T:
         let last = ties == Ties.Last
         var best: ?T = None
@@ -1419,7 +1605,11 @@ pub trait Seq<T>:
     @free_form
     fn count(
         self,
-        @reject(when: T = Bool, "`count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`", code: E0303)
+        @reject(
+            when: T = Bool,
+            "`count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`",
+            code: E0303,
+        )
         p: T -> Bool = _ => true,
     ) -> Int:
         var n = 0
@@ -1504,7 +1694,10 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 1].min_count() == Some((val: 1, count: 2))`
     @free_form
-    fn min_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends(self, by) ?(val: T, count: Int):
+    fn min_count<K: Ord>(
+        self,
+        var by: T -> lends K = x => x,
+    ) -> lends(self, by) ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1526,7 +1719,10 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 3].max_count() == Some((val: 3, count: 2))`
     @free_form
-    fn max_count<K: Ord>(self, var by: T -> lends K = x => x) -> lends(self, by) ?(val: T, count: Int):
+    fn max_count<K: Ord>(
+        self,
+        var by: T -> lends K = x => x,
+    ) -> lends(self, by) ?(val: T, count: Int):
         var best: ?(T, K) = None
         var count = 0
         for x in self:
@@ -1590,7 +1786,12 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[3, 1, 2].inversions() == 2`
     /// example: `inversions([3, 1, 2]) == 2`
-    @lint(inversions_by_fenwick, from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)", to: "let inv = self.inversions()", holes: "C, I, comp")
+    @lint(
+        inversions_by_fenwick,
+        from: "var bit = Fenwick<C, Int>()\nvar inv = 0\nfor i in I:\n    let id = comp.index_of(self[i])\n    inv += i.ord - bit.prefix(id.r)\n    bit.add(id, 1)",
+        to: "let inv = self.inversions()",
+        holes: "C, I, comp",
+    )
     @free_form
     fn inversions(self) -> Int where T: Ord + Clone:
         var cur: List<T> = self.collect()
@@ -1638,11 +1839,36 @@ pub trait Seq<T>:
     /// ties: `[(1, 'a'), (1, 'b')].find(p => p.0 == 1) == Some((1, 'a'))`
     /// traps: never
     /// example: `(1..=10).find(x => x * x > 20) == Some(5)`
-    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k >= n)!", holes: "c, n")
-    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-    @lint(count_until, from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c", to: "let k = (0..).find(k => c ** k > n)!", holes: "c, n")
-    @lint(manual_mex, from: "while seen[m]:\n    m += 1", to: "(lo..=hi).find(m => not seen[m])", holes: "seen, m")
+    @lint(
+        count_until,
+        from: "var x = 1\nvar k = 0\nwhile x < n:\n    x *= c\n    k += 1",
+        to: "let k = (0..).find(k => c ** k >= n)!",
+        holes: "c, n",
+    )
+    @lint(
+        count_until,
+        from: "var x = 1\nvar k = 0\nwhile x < n:\n    k += 1\n    x *= c",
+        to: "let k = (0..).find(k => c ** k >= n)!",
+        holes: "c, n",
+    )
+    @lint(
+        count_until,
+        from: "var x = 1\nvar k = 0\nwhile x <= n:\n    x *= c\n    k += 1",
+        to: "let k = (0..).find(k => c ** k > n)!",
+        holes: "c, n",
+    )
+    @lint(
+        count_until,
+        from: "var x = 1\nvar k = 0\nwhile x <= n:\n    k += 1\n    x *= c",
+        to: "let k = (0..).find(k => c ** k > n)!",
+        holes: "c, n",
+    )
+    @lint(
+        manual_mex,
+        from: "while seen[m]:\n    m += 1",
+        to: "(lo..=hi).find(m => not seen[m])",
+        holes: "seen, m",
+    )
     @free_form
     fn find(self, p: T -> Bool) -> lends(self) ?T:
         for x in self:
@@ -1740,7 +1966,6 @@ pub fn len<S: Sized>(s: S) -> Int = s.len
 pub trait Bidir<T>: Seq<T>:
     /// Walks the sequence from its end.
     fn iter_rev(self) -> yields lends T
-
 
 impl Seq<T> for List<T>:
     fn iter(self) -> yields lends T:
@@ -1994,7 +2219,10 @@ impl Bidir<(T, U)> for Zipped<A: Positional<T>, B: Positional<U>, T, U>:
         for k in (0..shorter(first.len, second.len)).rev: yield (first.nth(k), second.nth(k))
 
 impl IndexGet<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
-    fn at(self, i: D) -> lends(self) (T, U) = (first.at(i), second.nth(i.ord - first.keys.start.ord))
+    fn at(
+        self,
+        i: D,
+    ) -> lends(self) (T, U) = (first.at(i), second.nth(i.ord - first.keys.start.ord))
 impl Indexed<D, (T, U)> for Zipped<A: Indexed<D, T>, B: Positional<U>, T, U>:
     @get fn keys(self) -> Range<D> = first.keys.take(shorter(first.len, second.len))
 
@@ -2012,21 +2240,30 @@ pub struct Rev<S>(base: S):
     /// cost: \(O(1)\)
     /// traps: unless `0 <= k < self.len`
     /// example: `[1, 2, 3].rev.nth(0) == 3`
-    pub fn nth<D, T>(self, k: Int) -> lends T where S: Indexed<D, T> = self.src.nth(self.src.len - 1 - k)
+    pub fn nth<D, T>(
+        self,
+        k: Int,
+    ) -> lends T where S: Indexed<D, T> = self.src.nth(self.src.len - 1 - k)
 
     /// \(O(1)\). The cut after key `i` in this walk: the source's cut before it (R07.4.14).
     ///
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key of the source (R0101)
     /// example: `domain V = 1..=4; let a = [V] v => Int(v); a.rev.cut_after(V(2)) == V(2).l`
-    pub fn cut_after<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T> = self.src.cut_before(i)
+    pub fn cut_after<D: Ordered, T>(
+        self,
+        i: D,
+    ) -> Cut<D> where S: Indexed<D, T> = self.src.cut_before(i)
 
     /// \(O(1)\). The cut before key `i` in this walk: the source's cut after it (R07.4.14).
     ///
     /// cost: \(O(1)\)
     /// traps: unless `i` is a key of the source (R0101)
     /// example: `domain V = 1..=4; let a = [V] v => Int(v); a.rev.cut_before(V(2)) == V(2).r`
-    pub fn cut_before<D: Ordered, T>(self, i: D) -> Cut<D> where S: Indexed<D, T> = self.src.cut_after(i)
+    pub fn cut_before<D: Ordered, T>(
+        self,
+        i: D,
+    ) -> Cut<D> where S: Indexed<D, T> = self.src.cut_after(i)
 
     /// \(O(1)\). The first `min(k, len)` elements in walk order, as a reversed view:
     /// the source's last `k`, walked backwards.
@@ -2036,7 +2273,10 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take(2)) == [3, 2]`
-    pub fn take<D, T>(self, k: Len) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take_last(k).rev
+    pub fn take<D, T>(
+        self,
+        k: Len,
+    ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take_last(k).rev
 
     /// \(O(1)\). All but the first `min(k, len)` elements in walk order, as a reversed view:
     /// the source without its last `k`, walked backwards.
@@ -2046,7 +2286,10 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop(1)) == [2, 1]`
-    pub fn drop<D, T>(self, k: Len = 1) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop_last(k).rev
+    pub fn drop<D, T>(
+        self,
+        k: Len = 1,
+    ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop_last(k).rev
 
     /// \(O(1)\). The last `min(k, len)` elements in walk order, as a reversed view:
     /// the source's first `k`, walked backwards.
@@ -2056,7 +2299,10 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.take_last(2)) == [2, 1]`
-    pub fn take_last<D, T>(self, k: Len) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take(k).rev
+    pub fn take_last<D, T>(
+        self,
+        k: Len,
+    ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.take(k).rev
 
     /// \(O(1)\). All but the last `min(k, len)` elements in walk order, as a reversed view:
     /// the source without its first `k`, walked backwards.
@@ -2066,7 +2312,10 @@ pub struct Rev<S>(base: S):
     /// order: walk order of `self`; keeps the source's keys
     /// traps: when `k < 0` or `k >= 2^31`
     /// example: `List([1, 2, 3].rev.drop_last(1)) == [3, 2]`
-    pub fn drop_last<D, T>(self, k: Len = 1) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop(k).rev
+    pub fn drop_last<D, T>(
+        self,
+        k: Len = 1,
+    ) -> lends Rev<Slice<S>> where S: Indexed<D, T> = self.src.drop(k).rev
 
 impl Positional<T> for Rev<S: Indexed<D, T>>:
     fn nth(self, k: Int) -> lends T = self.src.nth(self.src.len - 1 - k)
@@ -2164,13 +2413,22 @@ pub struct Slice<S>(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].drop(1).collect() == [2, 3]`
-@lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l, r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
-@lint(interval_dp_by_length, from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l][r] = step", to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step", holes: "n, dp, step")
-pub fn drop<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S> = piece(
-    self,
-    clamp_count(k, self.len),
-    self.len,
+@lint(
+    interval_dp_by_length,
+    from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l, r] = step",
+    to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step",
+    holes: "n, dp, step",
 )
+@lint(
+    interval_dp_by_length,
+    from: "for len in 2..=n:\n    for l in 0..n - len + 1:\n        let r = l + len - 1\n        dp[l][r] = step",
+    to: "for rg in I.ranges:\n    let (right, left) = (dp[rg.drop(1)], dp[rg.drop_last(1)])\n    dp[rg] = step",
+    holes: "n, dp, step",
+)
+pub fn drop<S: Indexed>(
+    self: S,
+    k: Len = 1,
+) -> lends Slice<S> = piece(self, clamp_count(k, self.len), self.len)
 
 /// \(O(1)\). The view without its last `k` elements, clamped (traps if `k < 0` or `k >= 2^31`).
 ///
@@ -2179,11 +2437,10 @@ pub fn drop<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S> = piece(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].drop_last(2).collect() == [1]`
-pub fn drop_last<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S> = piece(
-    self,
-    0,
-    self.len - clamp_count(k, self.len),
-)
+pub fn drop_last<S: Indexed>(
+    self: S,
+    k: Len = 1,
+) -> lends Slice<S> = piece(self, 0, self.len - clamp_count(k, self.len))
 
 /// \(O(1)\). The first `min(k, len)` elements, as a view (traps if `k < 0` or `k >= 2^31`).
 ///
@@ -2192,11 +2449,10 @@ pub fn drop_last<S: Indexed>(self: S, k: Len = 1) -> lends Slice<S> = piece(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].take(5).collect() == [1, 2, 3]`
-pub fn take<S: Indexed>(self: S, k: Len) -> lends Slice<S> = piece(
-    self,
-    0,
-    clamp_count(k, self.len),
-)
+pub fn take<S: Indexed>(
+    self: S,
+    k: Len,
+) -> lends Slice<S> = piece(self, 0, clamp_count(k, self.len))
 
 /// \(O(1)\). The last `min(k, len)` elements, as a view (traps if `k < 0` or `k >= 2^31`).
 ///
@@ -2205,11 +2461,10 @@ pub fn take<S: Indexed>(self: S, k: Len) -> lends Slice<S> = piece(
 /// order: keeps the keys of `self`
 /// traps: when `k < 0` or `k >= 2^31`
 /// example: `[1, 2, 3].take_last(2).collect() == [2, 3]`
-pub fn take_last<S: Indexed>(self: S, k: Len) -> lends Slice<S> = piece(
-    self,
-    self.len - clamp_count(k, self.len),
-    self.len,
-)
+pub fn take_last<S: Indexed>(
+    self: S,
+    k: Len,
+) -> lends Slice<S> = piece(self, self.len - clamp_count(k, self.len), self.len)
 
 /// \(O(1)\). The element `k` steps from the start, 0-based whatever the keys: `s[l..].nth(k)` is
 /// `s[l + k]`, `w.nth(0)` is `w.first!`. Traps when `k` is outside `0..len`.
@@ -2275,7 +2530,11 @@ pub trait Window:
 fn view_of<S: Window>(w: Slice<S>) -> lends S = w.src.window(w.lo, w.hi)
 
 impl<S: Window> Window for Slice<S>:
-    fn window(self, lo: Int, hi: Int) -> lends Slice<S> = Slice(self.src, self.lo + lo, self.lo + hi)
+    fn window(
+        self,
+        lo: Int,
+        hi: Int,
+    ) -> lends Slice<S> = Slice(self.src, self.lo + lo, self.lo + hi)
     @get fn end(self) -> Int = self.src.window(self.lo, self.hi).end
 
 /// \(O(n)\). An owned copy of the slice's elements, in order.
@@ -2324,7 +2583,7 @@ impl<R: Domain, C: Domain, T> Indexed<C, T> for Row<R, C, T>:
 /// (R04.4.11).
 @index fn row_piece<R: Domain, C: Domain, T>(
     self: [R, C]T,
-    k: (R, Range<C>)
+    k: (R, Range<C>),
 ) -> lends Slice<Row<R, C, T>> = Row(self, k._0)[k._1]
 
 /// \(O(1)\) to make. `g[.., c]`: column `c` of a grid `[R, C]T`, a lent view keyed by the row
@@ -2340,7 +2599,7 @@ pub struct Col<R, C, T>(
 /// (R04.4.11).
 @index fn col<R: Domain, C: Domain, T>(
     self: [R, C]T,
-    k: (Range<R>, C)
+    k: (Range<R>, C),
 ) -> lends Slice<Col<R, C, T>> = Col(self, k._1)[k._0]
 
 impl<R: Domain, C: Domain, T> Seq<T> for Col<R, C, T>:
@@ -2376,7 +2635,10 @@ pub struct Rect<R, C, T>(
 )
 
 /// `g[rs, cs]`: the rows `rs` and columns `cs` of `g`, its cells keyed by `(R, C)` (R04.4.11).
-@index fn rect<R: Domain, C: Domain, T>(self: [R, C]T, k: (Range<R>, Range<C>)) -> lends Rect<R, C, T> =
+@index fn rect<R: Domain, C: Domain, T>(
+    self: [R, C]T,
+    k: (Range<R>, Range<C>),
+) -> lends Rect<R, C, T> =
     Rect(self, k._0, k._1)
 
 impl<R: Domain, C: Domain, T> Seq<T> for Rect<R, C, T>:
@@ -2541,12 +2803,48 @@ impl<K: Domain> Contains<K> for StepKeys:
 /// order: same cells, keyed by `keys`
 /// traps: when `keys.len != self.len`
 /// example: `[4, 5].rekey(10..12)[11] == 5`
-@lint(query_index_shift, from: "let i: 1..=n = read()", advice: "domain I = 1..=n", holes: "n", also: "self[i - 1]")
-@lint(query_index_shift, from: "let (i, j): (1..=n, T) = read()", advice: "domain I = 1..=n", holes: "n, T", also: "self[i - 1]")
-@lint(query_index_shift, from: "let (j, i): (T, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T", also: "self[i - 1]")
-@lint(query_index_shift, from: "let (i, j, k): (1..=n, T, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
-@lint(query_index_shift, from: "let (j, i, k): (T, 1..=n, U) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
-@lint(query_index_shift, from: "let (j, k, i): (T, U, 1..=n) = read()", advice: "domain I = 1..=n", holes: "n, T, U", also: "self[i - 1]")
+@lint(
+    query_index_shift,
+    from: "let i: 1..=n = read()",
+    advice: "domain I = 1..=n",
+    holes: "n",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (i, j): (1..=n, T) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, i): (T, 1..=n) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (i, j, k): (1..=n, T, U) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, i, k): (T, 1..=n, U) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
+@lint(
+    query_index_shift,
+    from: "let (j, k, i): (T, U, 1..=n) = read()",
+    advice: "domain I = 1..=n",
+    holes: "n, T, U",
+    also: "self[i - 1]",
+)
 pub fn rekey<D, K, T: Clone>(self: [D]T, keys: Range<K>) -> [K]T:
     assert self.len == keys.len, "`rekey` needs one key per element"
     keys.map(k => self.nth(k.ord - keys.start.ord).clone()).collect()
@@ -2577,7 +2875,10 @@ pub fn collect<S: Seq<T>, T: Clone>(self: S) -> List<T>:
 /// traps: when `keys` runs out first
 /// example: `"ab".keyed().items.collect() == [(0, 'a'), (1, 'b')]`
 /// example: `[3, 1].keyed(keys: 5..).items.collect() == [(5, 3), (6, 1)]`
-pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> lends(self, keys) Keys<S, I, T, K> = Keys(self, keys)
+pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(
+    self: S,
+    keys: I = 0..,
+) -> lends(self, keys) Keys<S, I, T, K> = Keys(self, keys)
 
 /// `self` keyed by a fn of each element: `.items` gives `(by(x), x)`, so
 /// `dfs(s).keyed(by: v => v)` answers `find` with vertices.
@@ -2587,7 +2888,10 @@ pub fn keyed<S: Seq<T>, T, K, I: Positional<K>>(self: S, keys: I = 0..) -> lends
 /// order: input order, with `by(x)` as the key
 /// traps: never
 /// example: `[3, 1].keyed(by: x => x * 10).items.collect() == [(30, 3), (10, 1)]`
-pub fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> lends(self, by) KeyedBy<S, T, K> = KeyedBy(self, by)
+pub fn keyed<S: Seq<T>, T, K>(
+    self: S;
+    by: T -> K
+) -> lends(self, by) KeyedBy<S, T, K> = KeyedBy(self, by)
 
 /// The view `keyed(keys:)` returns.
 pub struct Keys<S: Seq<T>, I, T, K>(pub src: S, pub keys: I)
@@ -2791,7 +3095,6 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
         if y == x: return true
     false
 
-
 /// \(O(n \log n)\), \(O(n)\) memory. Group elements by an ordered key; `of:` keeps a projection of each element (`pairs.group(by: .0, of: .1)`). When the key is a domain, `a.map(key).buckets()` keys the result by that domain instead.
 ///
 /// cost: \(O(n \log n)\), \(O(n)\) memory
@@ -2799,8 +3102,17 @@ pub fn contains<S: Seq<T>, T: Eq>(self: S, x: T) -> Bool:
 /// order: keys ascending; each group keeps input order
 /// traps: never
 /// example: `[(1, 'a'), (2, 'b'), (1, 'c')].group(by: p => p.0, of: p => p.1)[1] == ['a', 'c']`
-@lint(group_into_map, from: "for x in self:\n    (m[k] ??= []).push(v)", to: "let m = self.group(by: x => k, of: x => v)", holes: "m, k, v")
-pub fn group<S: Seq<T>, T, K: Ord + Clone, U>(self: S, by: T -> K, of: T -> U = x => x) -> Map<K, List<U>>:
+@lint(
+    group_into_map,
+    from: "for x in self:\n    (m[k] ??= []).push(v)",
+    to: "let m = self.group(by: x => k, of: x => v)",
+    holes: "m, k, v",
+)
+pub fn group<S: Seq<T>, T, K: Ord + Clone, U>(
+    self: S,
+    by: T -> K,
+    of: T -> U = x => x,
+) -> Map<K, List<U>>:
     var out = Map<K, List<U>>()
     for x in self:
         let k = by(x)
@@ -2831,7 +3143,12 @@ pub fn max_k<S: Seq<T>, T: Clone, K: Ord + Clone>(self: S, k: Len, by: T -> K = 
     keep_k(self, k, by, (p, q) => q.0 < p.0 or (p.0 == q.0 and p.1 < q.1))
 
 // the `k` first under `first` of `(key, index, element)`, in a buffer that never passes `2k`
-fn keep_k<S: Seq<T>, T: Clone, K: Clone>(self: S, k: Int, by: T -> K, first: ((K, Int, T), (K, Int, T)) -> Bool) -> List<T>:
+fn keep_k<S: Seq<T>, T: Clone, K: Clone>(
+    self: S,
+    k: Int,
+    by: T -> K,
+    first: ((K, Int, T), (K, Int, T)) -> Bool,
+) -> List<T>:
     if k == 0: return []
     var ps: List<(K, Int, T)> = []
     var i = 0
@@ -2868,7 +3185,10 @@ pub fn partition_in_place<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, keep: 
 /// order: kept elements in `0..mid`, the rest after, each side in input order
 /// traps: never
 /// example: `var a = [1, 2, 3, 4]; a.stable_partition_in_place(x => x % 2 == 0); a == [2, 4, 1, 3]`
-pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T: Clone>(mut self: S, keep: T -> Bool) -> Int:
+pub fn stable_partition_in_place<S: IndexedMut<D, T>, D: Domain, T: Clone>(
+    mut self: S,
+    keep: T -> Bool,
+) -> Int:
     var yes: List<T> = []
     var no: List<T> = []
     for i in 0..self.len:
@@ -2924,7 +3244,9 @@ pub fn span<D>(lo: Cut<D>, hi: Cut<D>) -> Range<D>:
 @aka(partition_point)
 pub fn bsearch<D, T>(self: [D]T, ok: T -> Bool, last: Bool = false) -> Cut<D>:
     let at = (m: Int) => ok(self[D.nth(m)])
-    D.cuts.nth(if last: ((0..D.count).last_true(at) ?? -1) + 1 else: (0..D.count).first_true(at) ?? D.count)
+    D.cuts.nth(
+        if last: ((0..D.count).last_true(at) ?? -1) + 1 else: (0..D.count).first_true(at) ?? D.count
+    )
 
 /// \(O(\log n)\). Contiguous range of elements in sorted `self` with `by(x) == target` (empty at insertion cut if absent).
 ///
@@ -2961,11 +3283,15 @@ pub fn count_in<D, T, K: Ordered>(self: [D]T, r: Range<K>, by: T -> lends K = x 
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 3].sorted_union([2, 3]) == [1, 2, 3]`
-pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
+pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(
+    self: A,
+    b: B,
+) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len or j < b.len:
-        let x = if j == b.len or (i < self.len and self.nth(i) < b.nth(j)): self.nth(i) else: b.nth(j)
+        let x = if j == b.len or (i < self.len and self.nth(i) < b.nth(j)): self.nth(i)
+            else: b.nth(j)
         if out.len == 0 or out.last! != x: out.push(x.clone())
         if i < self.len and self.nth(i) == x: i += 1
         else: j += 1
@@ -2980,7 +3306,10 @@ pub fn sorted_union<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_intersect([2, 2, 4]) == [2, 2]`
-pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
+pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(
+    self: A,
+    b: B,
+) -> List<T>:
     var out: List<T> = []
     var (i, j) = (0, 0)
     while i < self.len and j < b.len:
@@ -3001,7 +3330,10 @@ pub fn sorted_intersect<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + C
 /// order: increasing; a new `List`, keyed from 0
 /// traps: never
 /// example: `[1, 2, 2, 3].sorted_diff([2]) == [1, 2, 3]`
-pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(self: A, b: B) -> List<T>:
+pub fn sorted_diff<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Ord + Clone>(
+    self: A,
+    b: B,
+) -> List<T>:
     var out: List<T> = []
     var j = 0
     for i in 0..self.len:
@@ -3323,10 +3655,30 @@ pub struct SubseqStep<T>(pub items: List<T>, var pruned: Bool = false):
 /// order: lexicographic by position, the empty one first; `prune` skips every extension of the current one
 /// traps: never
 /// example: `[1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]`
-@lint(subset_masks_by_hand, from: "for mask in 0..(1 << n):\n    let s = sum(self[i] for i in 0..n if mask.bit(i))\n    body", advice: "self.subsequences()", holes: "n, body")
-@lint(subset_masks_by_hand, from: "for mask in 0..(1 << n):\n    let s = sum(self[i] for i in 0..n if (mask >> i) & 1 == 1)\n    body", advice: "self.subsequences()", holes: "n, body")
-@lint(subset_masks_by_hand, from: "for mask in 0..(1 << n):\n    var s = 0\n    for i in 0..n:\n        if mask.bit(i):\n            s += self[i]\n    body", advice: "self.subsequences()", holes: "n, body")
-@lint(subset_masks_by_hand, from: "for mask in 0..(1 << n):\n    var s = 0\n    for i in 0..n:\n        if (mask >> i) & 1 == 1:\n            s += self[i]\n    body", advice: "self.subsequences()", holes: "n, body")
+@lint(
+    subset_masks_by_hand,
+    from: "for mask in 0..(1 << n):\n    let s = sum(self[i] for i in 0..n if mask.bit(i))\n    body",
+    advice: "self.subsequences()",
+    holes: "n, body",
+)
+@lint(
+    subset_masks_by_hand,
+    from: "for mask in 0..(1 << n):\n    let s = sum(self[i] for i in 0..n if (mask >> i) & 1 == 1)\n    body",
+    advice: "self.subsequences()",
+    holes: "n, body",
+)
+@lint(
+    subset_masks_by_hand,
+    from: "for mask in 0..(1 << n):\n    var s = 0\n    for i in 0..n:\n        if mask.bit(i):\n            s += self[i]\n    body",
+    advice: "self.subsequences()",
+    holes: "n, body",
+)
+@lint(
+    subset_masks_by_hand,
+    from: "for mask in 0..(1 << n):\n    var s = 0\n    for i in 0..n:\n        if (mask >> i) & 1 == 1:\n            s += self[i]\n    body",
+    advice: "self.subsequences()",
+    holes: "n, body",
+)
 pub fn subsequences<S: Indexed<D, T>, D: Domain, T>(self: S) -> yields SubseqStep<T>:
     let n = self.len
     var pick: List<Int> = []
@@ -3392,7 +3744,9 @@ pub fn lcs<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) -> L
     var f: [n + 1, m + 1]Int = 0
     for i in 0..n:
         for j in 0..m:
-            f[i + 1, j + 1] = if a.nth(i) == b.nth(j): f[i, j] + 1 elif f[i, j + 1] < f[i + 1, j]: f[i + 1, j] else: f[i, j + 1]
+            f[i + 1, j + 1] = if a.nth(i) == b.nth(j): f[i, j] + 1
+                elif f[i, j + 1] < f[i + 1, j]: f[i + 1, j]
+                else: f[i, j + 1]
     var out: List<(Int, Int)> = []
     var (i, j) = (n, m)
     while i > 0 and j > 0:
@@ -3425,9 +3779,7 @@ pub fn cartesian_tree<D, T: Ord>(self: [D]T, min_root: Bool = true) -> (
     var st: List<D> = []
     for i in D:
         var last: ?D = None
-        while st.len > 0 and (
-            if min_root: self[st.last!] > self[i] else: self[st.last!] < self[i]
-        ):
+        while st.len > 0 and (if min_root: self[st.last!] > self[i] else: self[st.last!] < self[i]):
             last = st.pop()
         if let l = last:
             left[i] = l
@@ -3459,7 +3811,9 @@ pub struct OnlineLis<T>(strict: Bool = true):
     /// traps: never
     /// example: `var t = OnlineLis<Int>(); t.push(5); t.push(1); t.push(7) == 2`
     pub fn push(mut self, var x: T) -> Int where T: Ord + Clone:
-        let lo = (0..tails.len).first_true(m => not (tails[m] < x or (not strict and tails[m] == x))) ?? tails.len
+        let lo = (0..tails.len).first_true(
+            m => not (tails[m] < x or (not strict and tails[m] == x))
+        ) ?? tails.len
         prev.push(if lo > 0: tail_at[lo - 1] else: -1)
         ends.push(lo + 1)
         vals.push(x.clone())
@@ -3660,7 +4014,8 @@ fn sorted_lookup_and_linear_search():
     let xs = [1, 3, 3, 7, 10]
     assert xs.first_ge(3) == 1 and xs.first_ge(4) == 3 and xs.first_ge(11) == None
     assert xs.last_le(3) == 2 and xs.last_le(0) == None and xs.last_le(99) == 4
-    assert (0..xs.len).find(i => xs[i] == 7) == Some(3) and (0..xs.len).find(i => xs[i] == 8) == None
+    assert (0..xs.len).find(i => xs[i] == 7) == Some(3) and
+        (0..xs.len).find(i => xs[i] == 8) == None
     domain V = 1..=5
     let a = [V] v => xs[v.ord]
     assert a.first_ge(4) == V(4) and a.last_le(3) == V(3) and V.find(v => a[v] == 10) == Some(V(5))
@@ -3670,7 +4025,8 @@ fn sorted_lookup_and_linear_search():
     let nothing: List<Str> = []
     assert nothing.min(by: w => w.len) == None
     domain D = 0..5
-    assert [w.len for w in D.windows(3)] == [3, 3, 3] and D.windows(3).collect()[1].to_list() == [D(1), D(2), D(3)]
+    assert [w.len for w in D.windows(3)] == [3, 3, 3] and
+        D.windows(3).collect()[1].to_list() == [D(1), D(2), D(3)]
 
 @test
 fn reorder_and_permutations_in_place():
@@ -3790,19 +4146,16 @@ fn map_entry_remove_and_four_lookups():
     m[10] = "ten"
     m[20] = "twenty"
     m[30] = "thirty"
-    assert m.first_ge(20) == (20, "twenty") and m.first_ge(21) == (
-        30,
-        "thirty",
-    ) and m.first_ge(31) == None
-    assert m.first_gt(20) == (30, "thirty") and m.first_gt(10) == (
-        20,
-        "twenty",
-    ) and m.first_gt(30) == None
+    assert m.first_ge(20) == (20, "twenty") and
+        m.first_ge(21) == (30, "thirty") and
+        m.first_ge(31) == None
+    assert m.first_gt(20) == (30, "thirty") and
+        m.first_gt(10) == (20, "twenty") and
+        m.first_gt(30) == None
     assert m.last_le(20) == (20, "twenty") and m.last_le(19) == (10, "ten") and m.last_le(5) == None
-    assert m.last_lt(20) == (10, "ten") and m.last_lt(30) == (
-        20,
-        "twenty",
-    ) and m.last_lt(10) == None
+    assert m.last_lt(20) == (10, "ten") and
+        m.last_lt(30) == (20, "twenty") and
+        m.last_lt(10) == None
     // Map.remove returns ?V (the removed value or None)
     assert m.remove(20) == "twenty"
     assert m.remove(20) == None
@@ -3847,7 +4200,9 @@ fn deduped_and_partition_leave_the_list_alone():
     for _ in 0..50:
         let ys = [rand(0, 5) for _ in 0..rand(0, 12)]
         let (even, odd) = ys.partition(y => y % 2 == 0)
-        assert even.len + odd.len == ys.len and even.all(y => y % 2 == 0) and odd.all(y => y % 2 == 1)
+        assert even.len + odd.len == ys.len and
+            even.all(y => y % 2 == 0) and
+            odd.all(y => y % 2 == 1)
 
 @test
 fn get_or_insert_stores_only_what_is_missing():
@@ -3874,7 +4229,8 @@ fn runs_with_by_groups_neighbours_with_the_same_key():
 fn windows_and_zip_walk_in_step():
     assert [w.to_list() for w in [1, 2, 3, 4].windows(2)] == [[1, 2], [2, 3], [3, 4]]
     assert [w.to_list() for w in [1, 2].windows(2)] == [[1, 2]] and [1, 2].windows(3).count() == 0
-    assert zip([1, 2, 3], ["a", "b"]).collect() == [(1, "a"), (2, "b")] and zip([1], List<Int>()).len == 0
+    assert zip([1, 2, 3], ["a", "b"]).collect() == [(1, "a"), (2, "b")] and
+        zip([1], List<Int>()).len == 0
 
 @test
 fn adjacent_and_with_prev_yield_neighbours():
@@ -3906,7 +4262,11 @@ fn cyclic_pairs_close_the_ring():
 /// traps: never
 /// example: `[3, 9, 2, 9].argmax() == Some(1)`
 /// example: `[3, 9, 2, 9].argmax(ties: Ties.Last) == Some(3)`
-pub fn argmax<S: Keyed<D, T>, D: Clone, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
+pub fn argmax<S: Keyed<D, T>, D: Clone, T, K: Ord>(
+    self: S,
+    by: T -> K = x => x,
+    ties: Ties = Ties.First,
+) -> ?D:
     let last = ties == Ties.Last
     var best: ?D = None
     var high: ?K = None
@@ -3925,7 +4285,11 @@ pub fn argmax<S: Keyed<D, T>, D: Clone, T, K: Ord>(self: S, by: T -> K = x => x,
 /// traps: never
 /// example: `[3, 1, 1].argmin() == Some(1)`
 /// example: `[3, 1, 1].argmin(ties: Ties.Last) == Some(2)`
-pub fn argmin<S: Keyed<D, T>, D: Clone, T, K: Ord>(self: S, by: T -> K = x => x, ties: Ties = Ties.First) -> ?D:
+pub fn argmin<S: Keyed<D, T>, D: Clone, T, K: Ord>(
+    self: S,
+    by: T -> K = x => x,
+    ties: Ties = Ties.First,
+) -> ?D:
     let last = ties == Ties.Last
     var best: ?D = None
     var low: ?K = None
@@ -4094,13 +4458,7 @@ fn seq_and_indexed_traits_unify_sequences_and_views():
     assert sum(r) == 15 and r.prod() == 120
     let vs = [1, 3, 5, 2, 4, 6]
     assert merge_sorted([1, 3, 5], [2, 4, 6]).collect() == [1, 2, 3, 4, 5, 6]
-    assert zip(vs, [10, 10, 20, 30, 30]).collect() == [
-        (1, 10),
-        (3, 10),
-        (5, 20),
-        (2, 30),
-        (4, 30),
-    ]
+    assert zip(vs, [10, 10, 20, 30, 30]).collect() == [(1, 10), (3, 10), (5, 20), (2, 30), (4, 30)]
     assert inversions(vs) == 3 and inversions(arr) == 0 and inversions(r) == 0
 
 @test
@@ -4114,7 +4472,9 @@ fn distinct_with_by_key_keeps_first_seen():
     domain D = 0..5
     let arr: [D]Int = [10, 21, 30, 41, 52]
     assert arr.distinct(by: x => x % 10) == [10, 21, 52]
-    assert "aAbBcA".distinct(by: c => if c >= 'a': Int(c) - Int('a') else: Int(c) - Int('A')) == ['a', 'b', 'c']
+    assert "aAbBcA".distinct(
+        by: c => if c >= 'a': Int(c) - Int('a') else: Int(c) - Int('A')
+    ) == ['a', 'b', 'c']
 
 @test
 fn scan_prod_and_rotate_method_syntax():
@@ -4173,7 +4533,11 @@ impl Rev<[D]T>:
     /// example: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(+).all == 9`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+).suffix(D(1).l) == 5`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(max).suffix(D(2).l) == 4`
-    pub fn scan<M: FromOp<T>>(self, f: M, from: ?T = None) -> Prefix<D, T> where D: Ordered, T: Clone =
+    pub fn scan<M: FromOp<T>>(
+        self,
+        f: M,
+        from: ?T = None,
+    ) -> Prefix<D, T> where D: Ordered, T: Clone =
         Prefix<D, T>.of_rev_scan(self.src, f, from)
 
 impl<T> Sep<T> for T -> Bool:
@@ -4445,10 +4809,7 @@ pub struct Ring<D, T>(pub src: [D]T):
 
 /// A contiguous piece of a ring, possibly wrapping past the end, at most n elements.
 /// The windows of `k` elements round a `Ring`, one per start position: `r.windows(k)`.
-pub struct RingWindows<D, T>(
-    pub src: Ring<D, T>,
-    k: Int,
-)
+pub struct RingWindows<D, T>(pub src: Ring<D, T>, k: Int)
 
 impl Seq<RingSlice<D, T>> for RingWindows<D, T>:
     fn iter(self) -> yields lends RingSlice<D, T>:
@@ -4589,14 +4950,54 @@ pub fn prev_smaller<D, T, K: Ord>(self: [D]T, by: T -> K = x => x, strict: Bool 
 /// order: keyed by `D`
 /// traps: never
 /// example: `[2, 1, 3].next_smaller() == [Some(1), None, None]`
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] < self[i]:\n    ans[st.pop()!] = i", to: "self.next_smaller(by: x => -x)", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] < self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i", to: "self.next_smaller(by: x => -x)", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] <= self[i]:\n    ans[st.pop()!] = i", to: "self.next_smaller(by: x => -x, strict: false)", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] <= self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i", to: "self.next_smaller(by: x => -x, strict: false)", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] > self[i]:\n    ans[st.pop()!] = i", to: "self.next_smaller()", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] > self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i", to: "self.next_smaller()", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] >= self[i]:\n    ans[st.pop()!] = i", to: "self.next_smaller(strict: false)", holes: "st, i, ans")
-@lint(monotone_stack_by_hand, from: "while st.len > 0 and self[st.last!] >= self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i", to: "self.next_smaller(strict: false)", holes: "st, i, ans")
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] < self[i]:\n    ans[st.pop()!] = i",
+    to: "self.next_smaller(by: x => -x)",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] < self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i",
+    to: "self.next_smaller(by: x => -x)",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] <= self[i]:\n    ans[st.pop()!] = i",
+    to: "self.next_smaller(by: x => -x, strict: false)",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] <= self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i",
+    to: "self.next_smaller(by: x => -x, strict: false)",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] > self[i]:\n    ans[st.pop()!] = i",
+    to: "self.next_smaller()",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] > self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i",
+    to: "self.next_smaller()",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] >= self[i]:\n    ans[st.pop()!] = i",
+    to: "self.next_smaller(strict: false)",
+    holes: "st, i, ans",
+)
+@lint(
+    monotone_stack_by_hand,
+    from: "while st.len > 0 and self[st.last!] >= self[i]:\n    let j = st.last!\n    st.pop()\n    ans[j] = i",
+    to: "self.next_smaller(strict: false)",
+    holes: "st, i, ans",
+)
 pub fn next_smaller<D, T, K: Ord>(self: [D]T, by: T -> K = x => x, strict: Bool = true) -> [D]?D:
     var out: [D]?D = None
     var st: List<D> = []

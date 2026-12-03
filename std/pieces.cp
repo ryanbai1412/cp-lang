@@ -4,9 +4,9 @@
 //! start: `Piece`, `Piece.len`, `Piece.splits`
 //! example: `domain V = 0..3; Piece<V>.count == 6`
 use std.domains.{check_value}
-use std.raw.{check_range}
 use std.math.{isqrt}
 use std.ranges.{Range, range_of}
+use std.raw.{check_range}
 
 /// A non-empty range of `D`'s positions, from cut `lo` to cut `hi`. `D.ranges` is the domain of
 /// all `n(n + 1) / 2` of them, walked by length and then left end, so a piece comes after every

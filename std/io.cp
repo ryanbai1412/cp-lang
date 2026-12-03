@@ -17,9 +17,17 @@
 /// example: `yes(false) == "NO"`
 /// example: `yes(false, answers: ("Possible", "Impossible")) == "Impossible"`
 @lint(bool_ternary_print, from: "if ok: \"YES\" else: \"NO\"", to: "yes(ok)")
-@lint(bool_ternary_print, from: "if ok:\n    print(\"YES\")\nelse:\n    print(\"NO\")", to: "print(yes(ok))")
+@lint(
+    bool_ternary_print,
+    from: "if ok:\n    print(\"YES\")\nelse:\n    print(\"NO\")",
+    to: "print(yes(ok))",
+)
 @lint(bool_ternary_print, from: "if ok: \"Yes\" else: \"No\"", to: "yes(ok)")
-@lint(bool_ternary_print, from: "if ok:\n    print(\"Yes\")\nelse:\n    print(\"No\")", to: "print(yes(ok))")
+@lint(
+    bool_ternary_print,
+    from: "if ok:\n    print(\"Yes\")\nelse:\n    print(\"No\")",
+    to: "print(yes(ok))",
+)
 pub fn yes(ok: Bool, answers: ?(Str, Str) = None) -> Str uses io:
     let words = if let a = answers: a else: io.answers
     (if ok: words.0 else: words.1).clone()
@@ -82,12 +90,48 @@ pub struct Wire():
 ///
 /// A count-given list is core `read`'s (`let xs: [0..m]T = read()`); the `read_loop` lint below
 /// teaches it in place of a loop that reads and pushes one item per step.
-@lint(read_loop, from: "var xs: L = []\nfor _ in a..b:\n    let v: T = read()\n    xs.push(v)", to: "let xs: [a..b]T = read()", holes: "a, b, L, v, T", builtin: "read")
-@lint(read_loop, from: "var xs: L = []\nfor _ in a..=b:\n    let v: T = read()\n    xs.push(v)", to: "let xs: [a..=b]T = read()", holes: "a, b, L, v, T", builtin: "read")
-@lint(read_loop, from: "var xs: List<T> = []\nfor _ in a..b:\n    xs.push(read())", to: "let xs: [a..b]T = read()", holes: "a, b, T", builtin: "read")
-@lint(read_loop, from: "var xs: List<T> = []\nfor _ in a..=b:\n    xs.push(read())", to: "let xs: [a..=b]T = read()", holes: "a, b, T", builtin: "read")
-@lint(read_loop, from: "var xs: List<T> = []\nfor _ in a..b:\n    let v = read()\n    xs.push(v)", to: "let xs: [a..b]T = read()", holes: "a, b, v, T", builtin: "read")
-@lint(read_loop, from: "var xs: List<T> = []\nfor _ in a..=b:\n    let v = read()\n    xs.push(v)", to: "let xs: [a..=b]T = read()", holes: "a, b, v, T", builtin: "read")
+@lint(
+    read_loop,
+    from: "var xs: L = []\nfor _ in a..b:\n    let v: T = read()\n    xs.push(v)",
+    to: "let xs: [a..b]T = read()",
+    holes: "a, b, L, v, T",
+    builtin: "read",
+)
+@lint(
+    read_loop,
+    from: "var xs: L = []\nfor _ in a..=b:\n    let v: T = read()\n    xs.push(v)",
+    to: "let xs: [a..=b]T = read()",
+    holes: "a, b, L, v, T",
+    builtin: "read",
+)
+@lint(
+    read_loop,
+    from: "var xs: List<T> = []\nfor _ in a..b:\n    xs.push(read())",
+    to: "let xs: [a..b]T = read()",
+    holes: "a, b, T",
+    builtin: "read",
+)
+@lint(
+    read_loop,
+    from: "var xs: List<T> = []\nfor _ in a..=b:\n    xs.push(read())",
+    to: "let xs: [a..=b]T = read()",
+    holes: "a, b, T",
+    builtin: "read",
+)
+@lint(
+    read_loop,
+    from: "var xs: List<T> = []\nfor _ in a..b:\n    let v = read()\n    xs.push(v)",
+    to: "let xs: [a..b]T = read()",
+    holes: "a, b, v, T",
+    builtin: "read",
+)
+@lint(
+    read_loop,
+    from: "var xs: List<T> = []\nfor _ in a..=b:\n    let v = read()\n    xs.push(v)",
+    to: "let xs: [a..=b]T = read()",
+    holes: "a, b, v, T",
+    builtin: "read",
+)
 pub fn read_all<T: Read>(until: ?(T -> Bool) = None) -> List<T> uses io:
     var xs = List<T>()
     while let x = read<?T>():

@@ -4,11 +4,11 @@
 //!
 //! start: `Range`, `Range.rev`, `Range.take`, `Range.step`
 //! example: `let r = 2..8 by 3; r.len == 2 and r[5] == 5`
-use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
-use std.raw.{check_key, check_range}
 use std.ops.{By}
-use std.show.{Fmt}
 use std.range.{RealRange}
+use std.raw.{check_key, check_range}
+use std.seq.{IndexGet, Keyed, Positional, Indexed, Seq, Sized, Slice}
+use std.show.{Fmt}
 
 /// `lo..hi by step` as a value: `n` values from `lo`, `step` apart. It walks both ways, and its
 /// `len`, `first` and `last` are O(1) (R01.8.4). `D` is the kind of its ends; `lo` and `by`
@@ -65,7 +65,11 @@ pub struct Range<D: Domain>:
     pub fn step(self, k: 1..) -> Range<D>:
         assert k >= 1, "step(k) requires k >= 1"
         if by == 0: Range(lo, hi, by)
-        else: Range(lo, Int(I128(lo) + (count_of(self) - I128(1)) / I128(k) * I128(k) * I128(by)), by * k)
+        else: Range(
+            lo,
+            Int(I128(lo) + (count_of(self) - I128(1)) / I128(k) * I128(k) * I128(by)),
+            by * k,
+        )
 
     /// Its first `k` values: a range again (R07.4.11).
     pub fn take(self, k: Int) -> Range<D>:
@@ -117,11 +121,13 @@ impl Endpoint for F64:
 
 impl Endpoint for I128:
     type Range = WideRange<I128>
-    fn ends_of(r: WideRange<I128>) -> ?(I128, I128) = if r.is_empty: None else: Some((r.first!, r.last!))
+    fn ends_of(r: WideRange<I128>) -> ?(I128, I128) = if r.is_empty: None
+        else: Some((r.first!, r.last!))
 
 impl Endpoint for U64:
     type Range = WideRange<U64>
-    fn ends_of(r: WideRange<U64>) -> ?(U64, U64) = if r.is_empty: None else: Some((r.first!, r.last!))
+    fn ends_of(r: WideRange<U64>) -> ?(U64, U64) = if r.is_empty: None
+        else: Some((r.first!, r.last!))
 
 /// An end type whose values an `I128` holds: a wide range's (R01.8.4).
 pub trait Wide:
@@ -191,7 +197,8 @@ pub struct WideRange<T: Wide>:
 fn walk_of<T: Wide>(r: WideRange<T>) -> (I128, I128, Int):
     let (a, b, k) = (r.lo.wide(), r.hi.wide(), r.by)
     let up = k > 0
-    let none = k == 0 or (if up: b < a or not r.through and b == a else: b > a or not r.through and b == a)
+    let none = k == 0 or
+        (if up: b < a or not r.through and b == a else: b > a or not r.through and b == a)
     if none: (a, a, 0)
     else:
         let last = if r.through: b elif up: b - I128(1) else: b + I128(1)
@@ -262,7 +269,12 @@ impl<D: Domain> Contains<D> for Range<D>:
     Slice(self, i, i + r.len)
 /// `s[lo..]`, `s[..hi]`, `s[..=hi]` and `s[..]`: an end left out is that end of `s`'s keys; traps
 /// R0101 unless the ends are keys of `s` in order, or its end (R07.4.6).
-@index pub fn slice_ends<S: Indexed<D, T>, D: Domain, T>(self: S, lo: ?D, hi: ?D, through: Bool) -> lends Slice<S>:
+@index pub fn slice_ends<S: Indexed<D, T>, D: Domain, T>(
+    self: S,
+    lo: ?D,
+    hi: ?D,
+    through: Bool,
+) -> lends Slice<S>:
     let (i, j, ok) = cut_ends(self.keys, lo, hi, through)
     check_key(ok)
     Slice(self, i, j)
@@ -326,4 +338,5 @@ impl<D: Show> Show for Range<D>:
 
 /// The same positions in the same order, however they were written (R08.1.5).
 impl<D: Domain> Eq for Range<D>:
-    fn eq(a, b) = a.len == b.len and (a.len == 0 or a.first == b.first and (a.len == 1 or a.by == b.by))
+    fn eq(a, b) = a.len == b.len and
+        (a.len == 0 or a.first == b.first and (a.len == 1 or a.by == b.by))

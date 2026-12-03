@@ -4,9 +4,9 @@
 //!
 //! start: `read`, `read_line`, `Read`, `Input`
 //! example: `let (n, k): (Int, Int) = read()`
-use std.tuple.{Tuple2, Tuple3, Tuple4}
 use std.io.{io}
 use std.raw.{raw_new, raw_set}
+use std.tuple.{Tuple2, Tuple3, Tuple4}
 
 /// A type the input reads, token by token, in order, from the `Input` it is given (R10.2.1).
 @derive

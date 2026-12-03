@@ -4,10 +4,23 @@
 //!
 //! start: `print`, `write`, `Show`, `Fmt`
 //! example: `print(1, "a", [2, 3], sep: ",")`
-use std.tuple.{Tuple1, Tuple2, Tuple3, Tuple4, Tuple5, Tuple6, Tuple7, Tuple8, Tuple9, Tuple10, Tuple11, Tuple12}
+use std.tuple.{
+    Tuple1,
+    Tuple2,
+    Tuple3,
+    Tuple4,
+    Tuple5,
+    Tuple6,
+    Tuple7,
+    Tuple8,
+    Tuple9,
+    Tuple10,
+    Tuple11,
+    Tuple12,
+}
 
-use std.raw.{raw_get, check_range}
 use std.io.{io}
+use std.raw.{raw_get, check_range}
 /// Writes the first `n` characters of `text` to standard output.
 
 /// How a value prints, and how an interpolated string formats it (R10.3). `Bool` and `?T` are
@@ -133,39 +146,144 @@ impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, M> ShowAll<M> for Tuple3<A,
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, M> ShowAll<M> for Tuple4<A, B, C, E>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, ())))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(self._1, Pack(self._2, Pack(self._3, ()))),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, M> ShowAll<M> for Tuple5<A, B, C, E, F>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, ()))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, ())))),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, M> ShowAll<M> for Tuple6<A, B, C, E, F, G>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, ())))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, ()))))),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, M> ShowAll<M> for Tuple7<A, B, C, E, F, G, H>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, ()))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, ()))))),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, M> ShowAll<M> for Tuple8<A, B, C, E, F, G, H, J>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, ())))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(
+                    self._2,
+                    Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, ()))))),
+                ),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, K: ShowPart<M>, M> ShowAll<M> for Tuple9<A, B, C, E, F, G, H, J, K>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, Pack(self._8, ()))))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(
+                    self._2,
+                    Pack(
+                        self._3,
+                        Pack(
+                            self._4,
+                            Pack(self._5, Pack(self._6, Pack(self._7, Pack(self._8, ())))),
+                        ),
+                    ),
+                ),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<M>, B: ShowPart<M>, C: ShowPart<M>, E: ShowPart<M>, F: ShowPart<M>, G: ShowPart<M>, H: ShowPart<M>, J: ShowPart<M>, K: ShowPart<M>, L: ShowPart<M>, M> ShowAll<M> for Tuple10<A, B, C, E, F, G, H, J, K, L>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, Pack(self._8, Pack(self._9, ())))))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(
+                    self._2,
+                    Pack(
+                        self._3,
+                        Pack(
+                            self._4,
+                            Pack(
+                                self._5,
+                                Pack(self._6, Pack(self._7, Pack(self._8, Pack(self._9, ())))),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart<Q>, G: ShowPart<Q>, H: ShowPart<Q>, J: ShowPart<Q>, K: ShowPart<Q>, L: ShowPart<Q>, M: ShowPart<Q>, Q> ShowAll<Q> for Tuple11<A, B, C, E, F, G, H, J, K, L, M>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, Pack(self._8, Pack(self._9, Pack(self._10, ()))))))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(
+                    self._2,
+                    Pack(
+                        self._3,
+                        Pack(
+                            self._4,
+                            Pack(
+                                self._5,
+                                Pack(
+                                    self._6,
+                                    Pack(self._7, Pack(self._8, Pack(self._9, Pack(self._10, ())))),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 impl<A: ShowPart<Q>, B: ShowPart<Q>, C: ShowPart<Q>, E: ShowPart<Q>, F: ShowPart<Q>, G: ShowPart<Q>, H: ShowPart<Q>, J: ShowPart<Q>, K: ShowPart<Q>, L: ShowPart<Q>, M: ShowPart<Q>, N: ShowPart<Q>, Q> ShowAll<Q> for Tuple12<A, B, C, E, F, G, H, J, K, L, M, N>:
     fn write_all(self, mut out: Str, sep: ?Str, first: Bool, fmt: Fmt) =
-        Pack(self._0, Pack(self._1, Pack(self._2, Pack(self._3, Pack(self._4, Pack(self._5, Pack(self._6, Pack(self._7, Pack(self._8, Pack(self._9, Pack(self._10, Pack(self._11, ())))))))))))).write_all(mut out, sep, first, fmt)
+        Pack(
+            self._0,
+            Pack(
+                self._1,
+                Pack(
+                    self._2,
+                    Pack(
+                        self._3,
+                        Pack(
+                            self._4,
+                            Pack(
+                                self._5,
+                                Pack(
+                                    self._6,
+                                    Pack(
+                                        self._7,
+                                        Pack(
+                                            self._8,
+                                            Pack(self._9, Pack(self._10, Pack(self._11, ()))),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ).write_all(mut out, sep, first, fmt)
 
 /// The fields of a record or struct, joined by spaces; a sequence of them prints one per line
 /// (R10.3.5).
@@ -180,12 +298,22 @@ impl<H: Show, T: ShowAll<Bare>> Show for Pack<H, T>:
 /// `print(x, y)`: the values joined by `sep`, then `end`; `precision: k` gives each `F64` `k`
 /// decimals (R10.3.1, R10.3.4).
 @role(print)
-pub fn print<Ts: ShowAll<Bare>>(..xs: Ts, sep: ?Str = None, end: Str = "\n", precision: ?Int = None) uses io:
+pub fn print<Ts: ShowAll<Bare>>(
+    ..xs: Ts,
+    sep: ?Str = None,
+    end: Str = "\n",
+    precision: ?Int = None,
+) uses io:
     put_line(xs, sep, end, fmt_of(precision))
 
 /// `print(xs, none: d)`: each absent element of a `?T` sequence printed as `d` (R10.3.1).
 pub fn print<Ts: ShowAll<WithNone>, N: Show>(
-    ..xs: Ts, sep: ?Str = None, end: Str = "\n", none: N, precision: ?Int = None) uses io:
+    ..xs: Ts,
+    sep: ?Str = None,
+    end: Str = "\n",
+    none: N,
+    precision: ?Int = None,
+) uses io:
     put_line(xs, sep, end, fmt_none(precision, none))
 
 /// `print` without the line's end.
@@ -236,7 +364,12 @@ fn traced_option<T: Show>(x: ?T) uses io:
     if let v = x: traced(v) else: write("none")
 
 /// `write(xs, none: d)`, as `print(xs, none: d)` without the line's end.
-pub fn write<Ts: ShowAll<WithNone>, N: Show>(..xs: Ts, sep: ?Str = None, none: N, precision: ?Int = None) uses io:
+pub fn write<Ts: ShowAll<WithNone>, N: Show>(
+    ..xs: Ts,
+    sep: ?Str = None,
+    none: N,
+    precision: ?Int = None,
+) uses io:
     put_line(xs, sep, "", fmt_none(precision, none))
 
 /// Under `none:`, a list or array of `?T` writes each absent element as `fmt.none` (R10.3.1).

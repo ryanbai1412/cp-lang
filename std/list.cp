@@ -3,9 +3,9 @@
 //!
 //! start: `List`, `Str`, `Array`, `List.insert`, `List.remove`
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
-use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.literal.{ListLiteral, Filled}
 use std.ranges.range_of
+use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
 
 fn out(text: Raw<Char>, n: Int) = @intrinsic("out")

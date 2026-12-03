@@ -10,7 +10,6 @@
 /// example: `let r = RealRange(0.0, 2.0); r.lo == 0.0 and r.hi == 2.0`
 pub struct RealRange(pub lo: F64, pub hi: F64)
 
-
 /// A size: a count, length or capacity. Every `.len` is below `2^31`, so a size is too.
 ///
 /// example: `let n: Len = 5; n == 5`
@@ -44,7 +43,6 @@ pub fn halve<D>(self: Range<D>) -> ?(Range<D>, Range<D>):
     if self.len <= 1: return None
     let m = self.mid
     Some((self.l..m, m..self.r))
-
 
 /// Every way to cut the range into two non-empty pieces, as `(left, right)` with
 /// `left.r == right.l`.
@@ -102,7 +100,11 @@ pub fn clip<D>(self: Range<D>, other: Range<D>) -> Range<D>:
 /// ties: `(0..5).first_true(x => x >= 2) == Some(2)`
 @was(bsearch_first)
 pub fn first_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
-    let lo = flip_at(self.len, m => ok(self.nth(m)), "`ok` is true at the start and false at the end, but this search wants false then true; for true then false use `last_true`")
+    let lo = flip_at(
+        self.len,
+        m => ok(self.nth(m)),
+        "`ok` is true at the start and false at the end, but this search wants false then true; for true then false use `last_true`",
+    )
     if lo < self.len: Some(self.nth(lo)) else: None
 
 /// The last element where `ok`, true then false along `r`, holds; `None` when it never does. A
@@ -119,7 +121,11 @@ pub fn first_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
 /// ties: `(0..5).last_true(x => x <= 2) == Some(2)`
 @was(bsearch_last)
 pub fn last_true<D>(self: Range<D>, ok: D -> Bool) -> ?D:
-    let lo = flip_at(self.len, m => not (ok(self.nth(m))), "`ok` is false at the start and true at the end, but `last_true` wants true then false; for false then true use `first_true`")
+    let lo = flip_at(
+        self.len,
+        m => not (ok(self.nth(m))),
+        "`ok` is false at the start and true at the end, but `last_true` wants true then false; for false then true use `first_true`",
+    )
     if lo > 0: Some(self.nth(lo - 1)) else: None
 
 // The first offset in `0..n` where `ok` holds, for `ok` false then true. A wrong-way `ok` (true
@@ -157,7 +163,8 @@ fn flip_at(n: Int, ok: Int -> Bool, wrong_way: Str) -> Int:
 /// example: `domain V = 0..10; (V.first!..=V.last!).bsearch(v => v.ord >= 4).r!.ord == 4`
 pub fn bsearch<D>(self: Range<D>, ok: D -> Bool, last: Bool = false) -> Cut<D>:
     let n = self.len
-    let wrong_way = if last: "`ok` is false at the start and true at the end, but `last: true` wants true then false; drop `last: true` for false then true" else: "`ok` is true at the start and false at the end, but `bsearch` wants false then true; pass `last: true` for true then false"
+    let wrong_way = if last: "`ok` is false at the start and true at the end, but `last: true` wants true then false; drop `last: true` for false then true"
+        else: "`ok` is true at the start and false at the end, but `bsearch` wants false then true; pass `last: true` for true then false"
     let lo = flip_at(n, m => ok(self.nth(m)) != last, wrong_way)
     if lo < n: (self.nth(lo)..self.nth(lo)).l else: self.r
 
