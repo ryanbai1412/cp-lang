@@ -340,12 +340,13 @@ pub fn parse(src: &str) -> SyntaxFile {
     file
 }
 
-/// Of a diagnostic's alternative fixes, keeps those that leave `src` with fewer diagnostics,
-/// so every fix offered parses (editor/testing.md 6): a never-closed bracket's candidate
-/// closers are guesses only types can choose. A lone fix is its construct's own repair.
+/// Keeps the fixes that leave `src` with fewer diagnostics, so every fix offered parses
+/// (editor/testing.md 6): a never-closed bracket's candidate closers are guesses only types
+/// can choose, and a construct's own repair can miss the layout around it (`and` ending a
+/// line, where `,` would end the header).
 fn keep_fixes_that_parse(src: &str, diagnostics: &mut [Diagnostic]) {
     let before = diagnostics.len();
-    for d in diagnostics.iter_mut().filter(|d| d.fixes.len() > 1) {
+    for d in diagnostics.iter_mut() {
         d.fixes
             .retain(|f| parse_unchecked(&applied(src, f)).diagnostics.len() < before);
     }

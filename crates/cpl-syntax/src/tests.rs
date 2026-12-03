@@ -673,3 +673,25 @@ fn every_offered_fix_leaves_fewer_diagnostics() {
         assert!(after < file.diagnostics.len(), "{}: {fixed}", fix.title);
     }
 }
+
+/// `and` joining `let` conditions is fixed to `,` only where `,` keeps the header whole: not
+/// where `and` ends the line (recovery mutant).
+#[test]
+fn a_let_chains_and_is_fixed_only_where_the_comma_parses() {
+    let fixes = |src: &str| -> Vec<String> {
+        let file = crate::parse(src);
+        file.diagnostics
+            .iter()
+            .flat_map(|d| &d.fixes)
+            .map(|f| f.title.clone())
+            .collect()
+    };
+    let one_line = "var l = [1]\nwhile let c = l.first and c >= 1:\n    l.pop()\n";
+    assert_eq!(fixes(one_line), ["write `,`"]);
+    let ends_the_line = "var l = [1]\nwhile let c = l.first and\n        c >= 1:\n    l.pop()\n";
+    assert!(
+        fixes(ends_the_line).is_empty(),
+        "{:?}",
+        fixes(ends_the_line)
+    );
+}
