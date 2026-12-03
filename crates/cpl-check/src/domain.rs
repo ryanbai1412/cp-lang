@@ -141,18 +141,24 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> DomId {
         let info = self.domain_info(name, lo, end, within, span, out);
+        let i = self.place_domain(name, info);
+        let sym = self.b.syms.intern(self.syms, name);
+        self.b.doms.insert(sym, Ty::Dom(i.clone()));
+        self.b.block_doms.push(i.clone());
+        i
+    }
+    /// Adds domain `info` named `name`: at top level, as the domain the program's items know by
+    /// that name, which reads before its statement saw as undeclared.
+    pub(super) fn place_domain(&mut self, name: &str, info: DomInfo) -> DomId {
         let sym = self.b.syms.intern(self.syms, name);
         let doms = self.doms;
-        let i = match (self.b.decl, doms.top_dom(sym)) {
+        match (self.b.decl, doms.top_dom(sym)) {
             (None, Some(Ty::Dom(i))) if self.domains[i].name.is_empty() => {
                 self.domains[i] = info;
                 i.clone()
             }
             _ => self.add_domain(info),
-        };
-        self.b.doms.insert(sym, Ty::Dom(i.clone()));
-        self.b.block_doms.push(i.clone());
-        i
+        }
     }
     /// An array axis's or a list's range: a domain no declaration names, so no name finds it.
     pub(super) fn declare_anonymous(

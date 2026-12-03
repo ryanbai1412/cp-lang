@@ -1055,7 +1055,10 @@ core-02/enum-niche-roundtrip.cp	run	cpp	pass
 core-02/enum-niche-roundtrip.cp	run	engine	pass	
 core-02/enum-niche-roundtrip.cp	run	interp	pass	
 core-02/enum-nonexhaustive.cp	check	next	pass	E0314: `match` misses Ask(_, _)
-core-02/existential-return.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+core-02/existential-return.cp	check	next	pass	
+core-02/existential-return.cp	run	canonical	pass	
+core-02/existential-return.cp	run	engine	pass	
+core-02/existential-return.cp	run	interp	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	check	next	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	run	canonical	pass	
 core-02/expected-type-and-unit-forms-are-typed.cp	run	cpp	pass	
@@ -1075,6 +1078,10 @@ core-02/fill-reads-on-as-the-place.cp	run	engine	pass
 core-02/fill-reads-on-as-the-place.cp	run	interp	pass	
 core-02/fixed-field-of-a-list-element.cp	check	next	pass	E0405: field `N.cnt` is fixed (not `var`) and cannot be assigned
 core-02/fixed-field.cp	check	next	pass	E0405: field `E.w` is fixed (not `var`) and cannot be assigned
+core-02/fresh-domain-at-top-level-names-its-domain.cp	check	next	pass	
+core-02/fresh-domain-at-top-level-names-its-domain.cp	run	canonical	pass	
+core-02/fresh-domain-at-top-level-names-its-domain.cp	run	engine	pass	
+core-02/fresh-domain-at-top-level-names-its-domain.cp	run	interp	pass	
 core-02/fresh-domain-bare-capital-binds.cp	check	next	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	canonical	pass	
 core-02/fresh-domain-bare-capital-binds.cp	run	cpp	pass	
@@ -2828,7 +2835,10 @@ core-04/piece-literal.cp	run	canonical	pass
 core-04/piece-literal.cp	run	cpp	pass	
 core-04/piece-literal.cp	run	engine	pass	
 core-04/piece-literal.cp	run	interp	pass	
-core-04/pieces-of-a-domain-take-its-cuts.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+core-04/pieces-of-a-domain-take-its-cuts.cp	check	next	pass	
+core-04/pieces-of-a-domain-take-its-cuts.cp	run	canonical	pass	
+core-04/pieces-of-a-domain-take-its-cuts.cp	run	engine	pass	
+core-04/pieces-of-a-domain-take-its-cuts.cp	run	interp	pass	
 core-04/pos-arith-is-int.cp	check	next	pass	
 core-04/pos-arith-is-int.cp	run	canonical	pass	
 core-04/pos-arith-is-int.cp	run	cpp	pass	
@@ -2933,7 +2943,10 @@ core-04/product-position-tuple-method.cp	run	canonical	pass
 core-04/product-position-tuple-method.cp	run	cpp	pass	
 core-04/product-position-tuple-method.cp	run	engine	pass	
 core-04/product-position-tuple-method.cp	run	interp	pass	
-core-04/product-result-indexed-by-parts.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+core-04/product-result-indexed-by-parts.cp	check	next	pass	
+core-04/product-result-indexed-by-parts.cp	run	canonical	pass	
+core-04/product-result-indexed-by-parts.cp	run	engine	pass	
+core-04/product-result-indexed-by-parts.cp	run	interp	pass	
 core-04/product-table-empty-list-takes-expected-element.cp	check	next	pass	
 core-04/product-table-empty-list-takes-expected-element.cp	run	canonical	pass	
 core-04/product-table-empty-list-takes-expected-element.cp	run	cpp	pass	
@@ -3247,7 +3260,10 @@ core-04/value-domain-has-domain-members.cp	run	canonical	pass
 core-04/value-domain-has-domain-members.cp	run	cpp	pass	
 core-04/value-domain-has-domain-members.cp	run	engine	pass	
 core-04/value-domain-has-domain-members.cp	run	interp	pass	
-core-04/with-domain.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+core-04/with-domain.cp	check	next	pass	
+core-04/with-domain.cp	run	canonical	pass	
+core-04/with-domain.cp	run	engine	pass	
+core-04/with-domain.cp	run	interp	pass	
 core-04/wrap-negative-is-euclidean.cp	check	next	pass	
 core-04/wrap-negative-is-euclidean.cp	run	canonical	pass	
 core-04/wrap-negative-is-euclidean.cp	run	engine	pass	
@@ -7798,7 +7814,10 @@ core-11/prelude-exports-signature-types.cp	check	next	pass
 core-11/prelude-exports-signature-types.cp	run	canonical	pass	
 core-11/prelude-exports-signature-types.cp	run	engine	pass	
 core-11/prelude-exports-signature-types.cp	run	interp	pass	
-core-11/prelude-has-components.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+core-11/prelude-has-components.cp	check	next	pass	
+core-11/prelude-has-components.cp	run	canonical	pass	
+core-11/prelude-has-components.cp	run	engine	pass	
+core-11/prelude-has-components.cp	run	interp	pass	
 core-11/prelude-has-divisors-and-bit-len.cp	check	next	pass	
 core-11/prelude-has-divisors-and-bit-len.cp	run	canonical	pass	
 core-11/prelude-has-divisors-and-bit-len.cp	run	cpp	pass	
@@ -8362,25 +8381,82 @@ matrix/generic/user--partial_static.cp	run	canonical	pass
 matrix/generic/user--partial_static.cp	run	cpp	pass	
 matrix/generic/user--partial_static.cp	run	engine	pass	
 matrix/generic/user--partial_static.cp	run	interp	pass	
-matrix/index/compress--builder.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--construct.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--count.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--cuts_lr.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--fill.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--filter.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--find.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--first.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--for.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--int.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--memo.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--min_by.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--next.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--optional.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--prev.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--print.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--read.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--rev.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-matrix/index/compress--size.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+matrix/index/compress--builder.cp	check	next	pass	
+matrix/index/compress--builder.cp	run	canonical	pass	
+matrix/index/compress--builder.cp	run	engine	pass	
+matrix/index/compress--builder.cp	run	interp	pass	
+matrix/index/compress--construct.cp	check	next	pass	
+matrix/index/compress--construct.cp	run	canonical	pass	
+matrix/index/compress--construct.cp	run	engine	pass	
+matrix/index/compress--construct.cp	run	interp	pass	
+matrix/index/compress--count.cp	check	next	pass	
+matrix/index/compress--count.cp	run	canonical	pass	
+matrix/index/compress--count.cp	run	engine	pass	
+matrix/index/compress--count.cp	run	interp	pass	
+matrix/index/compress--cuts_lr.cp	check	next	pass	
+matrix/index/compress--cuts_lr.cp	run	canonical	pass	
+matrix/index/compress--cuts_lr.cp	run	engine	pass	
+matrix/index/compress--cuts_lr.cp	run	interp	pass	
+matrix/index/compress--fill.cp	check	next	pass	
+matrix/index/compress--fill.cp	run	canonical	pass	
+matrix/index/compress--fill.cp	run	engine	pass	
+matrix/index/compress--fill.cp	run	interp	pass	
+matrix/index/compress--filter.cp	check	next	pass	
+matrix/index/compress--filter.cp	run	canonical	pass	
+matrix/index/compress--filter.cp	run	engine	pass	
+matrix/index/compress--filter.cp	run	interp	pass	
+matrix/index/compress--find.cp	check	next	pass	
+matrix/index/compress--find.cp	run	canonical	pass	
+matrix/index/compress--find.cp	run	engine	pass	
+matrix/index/compress--find.cp	run	interp	pass	
+matrix/index/compress--first.cp	check	next	pass	
+matrix/index/compress--first.cp	run	canonical	pass	
+matrix/index/compress--first.cp	run	engine	pass	
+matrix/index/compress--first.cp	run	interp	pass	
+matrix/index/compress--for.cp	check	next	pass	
+matrix/index/compress--for.cp	run	canonical	pass	
+matrix/index/compress--for.cp	run	engine	pass	
+matrix/index/compress--for.cp	run	interp	pass	
+matrix/index/compress--int.cp	check	next	pass	
+matrix/index/compress--int.cp	run	canonical	pass	
+matrix/index/compress--int.cp	run	engine	pass	
+matrix/index/compress--int.cp	run	interp	pass	
+matrix/index/compress--memo.cp	check	next	pass	
+matrix/index/compress--memo.cp	run	canonical	pass	
+matrix/index/compress--memo.cp	run	engine	pass	
+matrix/index/compress--memo.cp	run	interp	pass	
+matrix/index/compress--min_by.cp	check	next	pass	
+matrix/index/compress--min_by.cp	run	canonical	pass	
+matrix/index/compress--min_by.cp	run	engine	pass	
+matrix/index/compress--min_by.cp	run	interp	pass	
+matrix/index/compress--next.cp	check	next	pass	
+matrix/index/compress--next.cp	run	canonical	pass	
+matrix/index/compress--next.cp	run	engine	pass	
+matrix/index/compress--next.cp	run	interp	pass	
+matrix/index/compress--optional.cp	check	next	pass	
+matrix/index/compress--optional.cp	run	canonical	pass	
+matrix/index/compress--optional.cp	run	engine	pass	
+matrix/index/compress--optional.cp	run	interp	pass	
+matrix/index/compress--prev.cp	check	next	pass	
+matrix/index/compress--prev.cp	run	canonical	pass	
+matrix/index/compress--prev.cp	run	engine	pass	
+matrix/index/compress--prev.cp	run	interp	pass	
+matrix/index/compress--print.cp	check	next	pass	
+matrix/index/compress--print.cp	run	canonical	pass	
+matrix/index/compress--print.cp	run	engine	pass	
+matrix/index/compress--print.cp	run	interp	pass	
+matrix/index/compress--read.cp	check	next	pass	
+matrix/index/compress--read.cp	run	canonical	pass	
+matrix/index/compress--read.cp	run	engine	pass	
+matrix/index/compress--read.cp	run	interp	pass	
+matrix/index/compress--rev.cp	check	next	pass	
+matrix/index/compress--rev.cp	run	canonical	pass	
+matrix/index/compress--rev.cp	run	engine	pass	
+matrix/index/compress--rev.cp	run	interp	pass	
+matrix/index/compress--size.cp	check	next	pass	
+matrix/index/compress--size.cp	run	canonical	pass	
+matrix/index/compress--size.cp	run	engine	pass	
+matrix/index/compress--size.cp	run	interp	pass	
 matrix/index/cuts--builder.cp	check	next	pass	
 matrix/index/cuts--builder.cp	run	canonical	pass	
 matrix/index/cuts--builder.cp	run	cpp	pass	
@@ -10623,8 +10699,14 @@ next/n_fresh_domain_owned_type.cp	run	canonical	pass
 next/n_fresh_domain_owned_type.cp	run	cpp	pass	
 next/n_fresh_domain_owned_type.cp	run	engine	pass	
 next/n_fresh_domain_owned_type.cp	run	interp	pass	
-next/n_fresh_domain_record.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-next/n_fresh_domain_result.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+next/n_fresh_domain_record.cp	check	next	pass	
+next/n_fresh_domain_record.cp	run	canonical	pass	
+next/n_fresh_domain_record.cp	run	engine	pass	
+next/n_fresh_domain_record.cp	run	interp	pass	
+next/n_fresh_domain_result.cp	check	next	pass	
+next/n_fresh_domain_result.cp	run	canonical	pass	
+next/n_fresh_domain_result.cp	run	engine	pass	
+next/n_fresh_domain_result.cp	run	interp	pass	
 next/n_fresh_domain_some.cp	check	next	pass	
 next/n_fresh_domain_some.cp	run	canonical	pass	
 next/n_fresh_domain_some.cp	run	cpp	pass	
@@ -13377,13 +13459,22 @@ std-graph/bfs01-empty-from.cp	run	canonical	pass
 std-graph/bfs01-empty-from.cp	run	cpp	pass	
 std-graph/bfs01-empty-from.cp	run	engine	pass	
 std-graph/bfs01-empty-from.cp	run	interp	pass	
-std-graph/block-cut-tree.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/block-cut-tree.cp	check	next	pass	
+std-graph/block-cut-tree.cp	run	canonical	pass	
+std-graph/block-cut-tree.cp	run	engine	pass	
+std-graph/block-cut-tree.cp	run	interp	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	canonical	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	engine	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	interp	pass	
-std-graph/blocks-of-inferred-undirected-graph.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/blocks-single-edge.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/blocks-of-inferred-undirected-graph.cp	check	next	pass	
+std-graph/blocks-of-inferred-undirected-graph.cp	run	canonical	pass	
+std-graph/blocks-of-inferred-undirected-graph.cp	run	engine	pass	
+std-graph/blocks-of-inferred-undirected-graph.cp	run	interp	pass	
+std-graph/blocks-single-edge.cp	check	next	pass	
+std-graph/blocks-single-edge.cp	run	canonical	pass	
+std-graph/blocks-single-edge.cp	run	engine	pass	
+std-graph/blocks-single-edge.cp	run	interp	pass	
 std-graph/boruvka-mst.cp	check	next	pass	
 std-graph/boruvka-mst.cp	run	canonical	pass	
 std-graph/boruvka-mst.cp	run	engine	pass	
@@ -13417,8 +13508,14 @@ std-graph/complement-of-complete-empty.cp	run	canonical	pass
 std-graph/complement-of-complete-empty.cp	run	cpp	pass	
 std-graph/complement-of-complete-empty.cp	run	engine	pass	
 std-graph/complement-of-complete-empty.cp	run	interp	pass	
-std-graph/components-isolated.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-graph/condense-one-component-has-no-arcs.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/components-isolated.cp	check	next	pass	
+std-graph/components-isolated.cp	run	canonical	pass	
+std-graph/components-isolated.cp	run	engine	pass	
+std-graph/components-isolated.cp	run	interp	pass	
+std-graph/condense-one-component-has-no-arcs.cp	check	next	pass	
+std-graph/condense-one-component-has-no-arcs.cp	run	canonical	pass	
+std-graph/condense-one-component-has-no-arcs.cp	run	engine	pass	
+std-graph/condense-one-component-has-no-arcs.cp	run	interp	pass	
 std-graph/count-paths-unreachable-zero.cp	check	next	pass	
 std-graph/count-paths-unreachable-zero.cp	run	canonical	pass	
 std-graph/count-paths-unreachable-zero.cp	run	cpp	pass	
@@ -13638,7 +13735,10 @@ std-graph/only-keep-none.cp	run	canonical	pass
 std-graph/only-keep-none.cp	run	cpp	pass	
 std-graph/only-keep-none.cp	run	engine	pass	
 std-graph/only-keep-none.cp	run	interp	pass	
-std-graph/only-out-over-record-arc-type.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/only-out-over-record-arc-type.cp	check	next	pass	
+std-graph/only-out-over-record-arc-type.cp	run	canonical	pass	
+std-graph/only-out-over-record-arc-type.cp	run	engine	pass	
+std-graph/only-out-over-record-arc-type.cp	run	interp	pass	
 std-graph/only-out-through-next-impl.cp	check	next	pass	
 std-graph/only-out-through-next-impl.cp	run	canonical	pass	
 std-graph/only-out-through-next-impl.cp	run	cpp	pass	
@@ -13689,12 +13789,18 @@ std-graph/reweighted-runs-std-next-impl.cp	check	next	pass
 std-graph/reweighted-runs-std-next-impl.cp	run	canonical	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	engine	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	interp	pass	
-std-graph/scc-singletons.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/scc-singletons.cp	check	next	pass	
+std-graph/scc-singletons.cp	run	canonical	pass	
+std-graph/scc-singletons.cp	run	engine	pass	
+std-graph/scc-singletons.cp	run	interp	pass	
 std-graph/scc-times.cp	check	next	pass	
 std-graph/scc-times.cp	run	canonical	pass	
 std-graph/scc-times.cp	run	engine	pass	
 std-graph/scc-times.cp	run	interp	pass	
-std-graph/scc-topo-over-domain.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/scc-topo-over-domain.cp	check	next	pass	
+std-graph/scc-topo-over-domain.cp	run	canonical	pass	
+std-graph/scc-topo-over-domain.cp	run	engine	pass	
+std-graph/scc-topo-over-domain.cp	run	interp	pass	
 std-graph/small.cp	check	next	pass	
 std-graph/small.cp	run	canonical	pass	
 std-graph/small.cp	run	engine	pass	
@@ -13737,7 +13843,10 @@ std-graph/two-color-disconnected.cp	run	canonical	pass
 std-graph/two-color-disconnected.cp	run	cpp	pass	
 std-graph/two-color-disconnected.cp	run	engine	pass	
 std-graph/two-color-disconnected.cp	run	interp	pass	
-std-graph/two-edge-components-bridge-path.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-graph/two-edge-components-bridge-path.cp	check	next	pass	
+std-graph/two-edge-components-bridge-path.cp	run	canonical	pass	
+std-graph/two-edge-components-bridge-path.cp	run	engine	pass	
+std-graph/two-edge-components-bridge-path.cp	run	interp	pass	
 std-graph/two-sat-at-most-one-empty.cp	check	next	pass	
 std-graph/two-sat-at-most-one-empty.cp	run	canonical	pass	
 std-graph/two-sat-at-most-one-empty.cp	run	engine	pass	
@@ -16682,8 +16791,14 @@ std-seq/compose-empty.cp	run	canonical	pass
 std-seq/compose-empty.cp	run	engine	pass	
 std-seq/compose-empty.cp	run	interp	pass	
 std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:5:63: E0305: `Compressed<C, Int>` is not indexed: it has no `Indexed` impl
-std-seq/compressed-slice-empty.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-seq/compressed-try-index-of-missing.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-seq/compressed-slice-empty.cp	check	next	pass	
+std-seq/compressed-slice-empty.cp	run	canonical	pass	
+std-seq/compressed-slice-empty.cp	run	engine	pass	
+std-seq/compressed-slice-empty.cp	run	interp	pass	
+std-seq/compressed-try-index-of-missing.cp	check	next	pass	
+std-seq/compressed-try-index-of-missing.cp	run	canonical	pass	
+std-seq/compressed-try-index-of-missing.cp	run	engine	pass	
+std-seq/compressed-try-index-of-missing.cp	run	interp	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	check	next	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	canonical	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	engine	pass	
@@ -17417,7 +17532,10 @@ std-seq/seq-u51-linear-sorts.cp	check	next	pass
 std-seq/seq-u51-linear-sorts.cp	run	canonical	pass	
 std-seq/seq-u51-linear-sorts.cp	run	engine	pass	
 std-seq/seq-u51-linear-sorts.cp	run	interp	pass	
-std-seq/seq-u52-compress-method.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-seq/seq-u52-compress-method.cp	check	next	pass	
+std-seq/seq-u52-compress-method.cp	run	canonical	pass	
+std-seq/seq-u52-compress-method.cp	run	engine	pass	
+std-seq/seq-u52-compress-method.cp	run	interp	pass	
 std-seq/seq-u53-dedup-unsorted.cp	check	next	pass	
 std-seq/seq-u53-dedup-unsorted.cp	run	canonical	pass	
 std-seq/seq-u53-dedup-unsorted.cp	run	cpp	pass	
@@ -18355,13 +18473,34 @@ std-tree/jump-tree-paths-match-climbing.cp	check	next	pass
 std-tree/jump-tree-paths-match-climbing.cp	run	canonical	pass	
 std-tree/jump-tree-paths-match-climbing.cp	run	engine	pass	
 std-tree/jump-tree-paths-match-climbing.cp	run	interp	pass	
-std-tree/kruskal-tree-as-rooted-forest.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-tree/kruskal-tree-binds-its-node-domain.cp	check	next	unbuilt	check: program:12:12: E0301: expected ``, found `N`
-std-tree/kruskal-tree-bottleneck-and-reach.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-tree/kruskal-tree-loop-edge-adds-nothing.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-tree/kruskal-tree-reach-below-every-weight.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
-std-tree/kruskal-tree-top.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-tree/kruskal-tree-as-rooted-forest.cp	check	next	pass	
+std-tree/kruskal-tree-as-rooted-forest.cp	run	canonical	pass	
+std-tree/kruskal-tree-as-rooted-forest.cp	run	engine	pass	
+std-tree/kruskal-tree-as-rooted-forest.cp	run	interp	pass	
+std-tree/kruskal-tree-binds-its-node-domain.cp	check	next	pass	
+std-tree/kruskal-tree-binds-its-node-domain.cp	run	canonical	pass	
+std-tree/kruskal-tree-binds-its-node-domain.cp	run	engine	pass	
+std-tree/kruskal-tree-binds-its-node-domain.cp	run	interp	pass	
+std-tree/kruskal-tree-bottleneck-and-reach.cp	check	next	pass	
+std-tree/kruskal-tree-bottleneck-and-reach.cp	run	canonical	pass	
+std-tree/kruskal-tree-bottleneck-and-reach.cp	run	engine	pass	
+std-tree/kruskal-tree-bottleneck-and-reach.cp	run	interp	pass	
+std-tree/kruskal-tree-loop-edge-adds-nothing.cp	check	next	pass	
+std-tree/kruskal-tree-loop-edge-adds-nothing.cp	run	canonical	pass	
+std-tree/kruskal-tree-loop-edge-adds-nothing.cp	run	engine	pass	
+std-tree/kruskal-tree-loop-edge-adds-nothing.cp	run	interp	pass	
+std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	check	next	pass	
+std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	run	canonical	pass	
+std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	run	engine	pass	
+std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	run	interp	pass	
+std-tree/kruskal-tree-reach-below-every-weight.cp	check	next	pass	
+std-tree/kruskal-tree-reach-below-every-weight.cp	run	canonical	pass	
+std-tree/kruskal-tree-reach-below-every-weight.cp	run	engine	pass	
+std-tree/kruskal-tree-reach-below-every-weight.cp	run	interp	pass	
+std-tree/kruskal-tree-top.cp	check	next	error-typed	
+std-tree/kruskal-tree-top.cp	run	canonical	pass	
+std-tree/kruskal-tree-top.cp	run	engine	pass	
+std-tree/kruskal-tree-top.cp	run	interp	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	check	next	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	canonical	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	cpp	pass	
@@ -18405,10 +18544,7 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	canonical	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	engine	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	interp	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	
@@ -18643,7 +18779,10 @@ std-tree/rooted-unreachable-vertex-traps.cp	run	canonical	pass
 std-tree/rooted-unreachable-vertex-traps.cp	run	cpp	pass	
 std-tree/rooted-unreachable-vertex-traps.cp	run	engine	pass	
 std-tree/rooted-unreachable-vertex-traps.cp	run	interp	pass	
-std-tree/shapes-groups-isomorphic-subtrees.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+std-tree/shapes-groups-isomorphic-subtrees.cp	check	next	pass	
+std-tree/shapes-groups-isomorphic-subtrees.cp	run	canonical	pass	
+std-tree/shapes-groups-isomorphic-subtrees.cp	run	engine	pass	
+std-tree/shapes-groups-isomorphic-subtrees.cp	run	interp	pass	
 std-tree/spanning-tree-is-bfs-from-first.cp	check	next	pass	
 std-tree/spanning-tree-is-bfs-from-first.cp	run	canonical	pass	
 std-tree/spanning-tree-is-bfs-from-first.cp	run	cpp	pass	
@@ -20845,7 +20984,10 @@ traits/Show/Complement--show.cp	run	canonical	pass
 traits/Show/Complement--show.cp	run	cpp	pass	
 traits/Show/Complement--show.cp	run	engine	pass	
 traits/Show/Complement--show.cp	run	interp	pass	
-traits/Show/Compressed--show.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
+traits/Show/Compressed--show.cp	check	next	pass	
+traits/Show/Compressed--show.cp	run	canonical	pass	
+traits/Show/Compressed--show.cp	run	engine	pass	
+traits/Show/Compressed--show.cp	run	interp	pass	
 traits/Show/Concave--show.cp	check	next	pass	
 traits/Show/Concave--show.cp	run	canonical	pass	
 traits/Show/Concave--show.cp	run	cpp	pass	

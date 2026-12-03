@@ -4,7 +4,6 @@ content/docs/guides/borrowing.mdx#6	error[E0201]: no `disjoint` in scope, and no
 content/docs/guides/idioms.mdx#15	error[E0606]: `Set<Int>` does not implement `Default`
 content/docs/guides/indices.mdx#1	error[E0302]: expected `Array<0..=k, Int>`, found `Array<0..=k, Int>`
 content/docs/guides/indices.mdx#10	error[E0501]: a top-level domain that is not declared
-content/docs/guides/indices.mdx#11	error[E0501]: a top-level domain that is not declared
 content/docs/guides/indices.mdx#12	error[E0301]: a `Tuple2<V, V>` indexes a `[E]` array: index it with a `E`
 content/docs/guides/indices.mdx#14	error[E0302]: expected `Int`, found `Tuple2<V, K>`
 content/docs/guides/indices.mdx#16	error[E0201]: no `Node` in scope, and not in the stdlib (yet)
@@ -31,9 +30,7 @@ content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/language/values.mdx#5	error[E0501]: type Value
 content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
-content/learn/read/graphs.mdx#2	error[E0501]: a top-level domain that is not declared
 content/learn/read/graphs.mdx#3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/learn/read/more-graphs.mdx#2	error[E0501]: a top-level domain that is not declared
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/learn/read/sorting-and-searching.mdx#4	error[E0606]: `` does not implement `Domain`
 content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
@@ -77,17 +74,6 @@ content/practice/shortest-road/ref.cp@test6	error[E0606]: `List<Tuple2<V, Int>>`
 content/practice/shortest-road/ref.cp@test7	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
 content/practice/shortest-road/ref.cp@test8	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
 content/practice/shortest-road/ref.cp@test9	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/strong-groups/ref.cp	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test1	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test10	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test2	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test3	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test4	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test5	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test6	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test7	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test8	error[E0501]: a top-level domain that is not declared
-content/practice/strong-groups/ref.cp@test9	error[E0501]: a top-level domain that is not declared
 content/practice/zero-sum/ref.cp	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
 content/practice/zero-sum/ref.cp@test1	error[E0606]: `-1000000000..=1000000000` does not implement `Add`
 content/practice/zero-sum/ref.cp@test2	error[E0606]: `-1000000000..=1000000000` does not implement `Add`

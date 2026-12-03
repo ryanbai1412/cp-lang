@@ -193,9 +193,11 @@ core-02/enum-exhaustive-match.cp	28	1	28
 core-02/enum-field-runtime-domain.cp	84	3	84
 core-02/enum-method-is-variant.cp	30	2	30
 core-02/enum-niche-roundtrip.cp	30	2	30
+core-02/existential-return.cp	43	2	43
 core-02/expected-type-and-unit-forms-are-typed.cp	45	4	45
 core-02/f64-to-int-names-rounding.cp	33	4	33
 core-02/fill-reads-on-as-the-place.cp	32	2	32
+core-02/fresh-domain-at-top-level-names-its-domain.cp	82	3	82
 core-02/fresh-domain-bare-capital-binds.cp	43	2	43
 core-02/fresh-domain-hole-inside-record-return.cp	50	2	50
 core-02/fresh-domain-in-a-fn-names-a-type.cp	39	2	39
@@ -528,6 +530,7 @@ core-04/palindromes-longest-at-key.cp	58	2	58
 core-04/piece-after-is-a-range.cp	47	1	47
 core-04/piece-into-fold.cp	82	2	82
 core-04/piece-literal.cp	58	2	58
+core-04/pieces-of-a-domain-take-its-cuts.cp	112	5	112
 core-04/pos-arith-is-int.cp	27	1	27
 core-04/pos-int-is-written-value.cp	64	3	64
 core-04/pos-prev-next.cp	34	2	34
@@ -549,6 +552,7 @@ core-04/product-domain-is-a-seq.cp	77	3	77
 core-04/product-index-tuple-and-parts-same-type.cp	60	3	60
 core-04/product-position-is-its-tuple.cp	63	3	63
 core-04/product-position-tuple-method.cp	63	3	63
+core-04/product-result-indexed-by-parts.cp	101	5	101
 core-04/product-table-empty-list-takes-expected-element.cp	52	3	52
 core-04/product-tuple-part-outside-factor-traps.cp	36	2	36
 core-04/product-type-array-is-the-parts-array.cp	51	3	51
@@ -610,6 +614,7 @@ core-04/tuple-holding-record-fits-named-product.cp	31	2	31
 core-04/tuple-of-domains-indexes-pair-table.cp	43	2	43
 core-04/tuple-with-subset-is-a-domain.cp	75	3	75
 core-04/value-domain-has-domain-members.cp	40	3	40
+core-04/with-domain.cp	45	2	45
 core-04/wrap-negative-is-euclidean.cp	34	3	34
 core-04/z-function-of-slice-keyed-like-input-traps.cp	82	2	82
 core-04/zip-keyed-by-first.cp	47	2	47
@@ -1490,6 +1495,7 @@ core-11/own-let-max-shadows-binary-builtin.cp	44	3	44
 core-11/own-max-shadows-prelude.cp	38	2	38
 core-11/prelude-exclusions.cp	43	3	43
 core-11/prelude-exports-signature-types.cp	84	3	84
+core-11/prelude-has-components.cp	65	4	65
 core-11/prelude-has-divisors-and-bit-len.cp	53	2	53
 core-11/prelude-without-use.cp	42	3	42
 core-11/pub-field-and-method.cp	31	2	31
@@ -1581,6 +1587,25 @@ matrix/generic/user--inferred_static.cp	31	1	31
 matrix/generic/user--partial_ctor.cp	30	1	30
 matrix/generic/user--partial_method.cp	32	1	32
 matrix/generic/user--partial_static.cp	31	1	31
+matrix/index/compress--builder.cp	91	3	91
+matrix/index/compress--construct.cp	82	3	82
+matrix/index/compress--count.cp	87	3	87
+matrix/index/compress--cuts_lr.cp	85	3	85
+matrix/index/compress--fill.cp	94	3	94
+matrix/index/compress--filter.cp	90	3	90
+matrix/index/compress--find.cp	90	3	90
+matrix/index/compress--first.cp	86	3	86
+matrix/index/compress--for.cp	79	3	79
+matrix/index/compress--int.cp	79	3	79
+matrix/index/compress--memo.cp	116	5	116
+matrix/index/compress--min_by.cp	90	3	90
+matrix/index/compress--next.cp	90	3	90
+matrix/index/compress--optional.cp	86	3	86
+matrix/index/compress--prev.cp	91	3	91
+matrix/index/compress--print.cp	85	3	85
+matrix/index/compress--read.cp	109	3	109
+matrix/index/compress--rev.cp	83	3	83
+matrix/index/compress--size.cp	79	3	79
 matrix/index/cuts--builder.cp	44	2	44
 matrix/index/cuts--construct.cp	33	1	33
 matrix/index/cuts--count.cp	37	1	37
@@ -1679,7 +1704,7 @@ matrix/index/subset--find.cp	44	2	44
 matrix/index/subset--first.cp	41	2	41
 matrix/index/subset--for.cp	35	1	35
 matrix/index/subset--int.cp	30	1	30
-matrix/index/subset--memo.cp	74	4	74
+matrix/index/subset--memo.cp	73	4	73
 matrix/index/subset--min_by.cp	46	2	46
 matrix/index/subset--optional.cp	33	1	33
 matrix/index/subset--print.cp	37	2	37
@@ -2039,6 +2064,8 @@ next/n_fnval_04_closure_takes_a_fn_typed_self_fn.cp	40	3	40
 next/n_for_01_wildcard_and_repeat.cp	33	2	33
 next/n_free_len_01_any_sized.cp	56	5	56
 next/n_fresh_domain_owned_type.cp	50	4	50
+next/n_fresh_domain_record.cp	55	4	55
+next/n_fresh_domain_result.cp	51	4	51
 next/n_fresh_domain_some.cp	49	2	49
 next/n_fresh_domain_struct.cp	88	6	88
 next/n_fresh_domain_two_fns.cp	52	2	52
@@ -2603,7 +2630,10 @@ std-graph/bfs-path-to-source.cp	85	3	85
 std-graph/bfs-unreachable.cp	73	3	73
 std-graph/bfs01-bad-weight-traps.cp	102	5	102
 std-graph/bfs01-empty-from.cp	105	5	105
+std-graph/block-cut-tree.cp	111	6	111
 std-graph/blocks-match-a-cut-vertex-brute.cp	138	7	138
+std-graph/blocks-of-inferred-undirected-graph.cp	185	12	185
+std-graph/blocks-single-edge.cp	123	7	123
 std-graph/boruvka-mst.cp	113	6	113
 std-graph/bridges-parallel-edges.cp	136	7	136
 std-graph/bridges-single-edge.cp	132	7	132
@@ -2611,6 +2641,8 @@ std-graph/clique.cp	319	13	319
 std-graph/closure-graph-vertex-from-seeds.cp	54	2	54
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	471	22	471
 std-graph/complement-of-complete-empty.cp	72	3	72
+std-graph/components-isolated.cp	78	4	78
+std-graph/condense-one-component-has-no-arcs.cp	94	6	94
 std-graph/count-paths-unreachable-zero.cp	66	3	66
 std-graph/cut-vertices-path-middle.cp	136	7	136
 std-graph/cut-vertices-star.cp	138	7	138
@@ -2657,6 +2689,7 @@ std-graph/negative-cycle-none.cp	117	6	117
 std-graph/next-lambda-explicit-domain.cp	59	3	59
 std-graph/odd-cycle-bipartite-none.cp	68	3	68
 std-graph/only-keep-none.cp	53	3	53
+std-graph/only-out-over-record-arc-type.cp	196	12	196
 std-graph/only-out-through-next-impl.cp	102	3	102
 std-graph/only-transpose-keeps-arc-fields.cp	110	5	110
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	58	3	58
@@ -2668,7 +2701,9 @@ std-graph/reach-sets-no-arcs-is-reflexive-only.cp	131	8	131
 std-graph/reachable-dedup-sources.cp	64	3	64
 std-graph/reachable-matches-dfs-enter-order.cp	87	5	87
 std-graph/reweighted-runs-std-next-impl.cp	82	3	82
+std-graph/scc-singletons.cp	89	5	89
 std-graph/scc-times.cp	136	8	136
+std-graph/scc-topo-over-domain.cp	125	6	125
 std-graph/small.cp	296	10	296
 std-graph/smallest-topo-cycle-none.cp	72	3	72
 std-graph/spanning-forest-two-components.cp	105	5	105
@@ -2678,6 +2713,7 @@ std-graph/topo-cycle-none.cp	71	3	71
 std-graph/topo-self-loop.cp	60	3	60
 std-graph/triangles-none-on-square.cp	76	4	76
 std-graph/two-color-disconnected.cp	102	6	102
+std-graph/two-edge-components-bridge-path.cp	146	8	146
 std-graph/two-sat-at-most-one-empty.cp	118	7	118
 std-graph/two-sat-contradiction-none.cp	108	6	108
 std-graph/two-sat-eq-with-must-conflict.cp	110	6	110
@@ -3320,6 +3356,8 @@ std-seq/chunks-uneven-and-empty.cp	66	2	66
 std-seq/chunks-view-lends-its-source.cp	47	2	47
 std-seq/collect-1.cp	46	2	46
 std-seq/compose-empty.cp	49	2	49
+std-seq/compressed-slice-empty.cp	88	3	88
+std-seq/compressed-try-index-of-missing.cp	105	3	105
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	71	6	71
 std-seq/count-1.cp	38	2	38
 std-seq/count-in-wrong-way-traps-checked.cp	137	10	137
@@ -3477,6 +3515,7 @@ std-seq/seq-u45-step.cp	62	2	62
 std-seq/seq-u46-user-ord.cp	91	4	91
 std-seq/seq-u50-combinations-subsets.cp	77	4	77
 std-seq/seq-u51-linear-sorts.cp	77	3	77
+std-seq/seq-u52-compress-method.cp	81	3	81
 std-seq/seq-u53-dedup-unsorted.cp	73	4	73
 std-seq/seq-u54-merge-sorted.cp	63	3	63
 std-seq/seq-u55-sorted-set-ops-methods.cp	51	3	51
@@ -3680,6 +3719,13 @@ std-tree/from-prufer-wrong-length-traps.cp	57	3	57
 std-tree/jump-tree-chain-depth.cp	72	4	72
 std-tree/jump-tree-fresh-is-all-roots.cp	61	4	61
 std-tree/jump-tree-paths-match-climbing.cp	80	4	80
+std-tree/kruskal-tree-as-rooted-forest.cp	291	16	291
+std-tree/kruskal-tree-binds-its-node-domain.cp	277	15	277
+std-tree/kruskal-tree-bottleneck-and-reach.cp	191	10	191
+std-tree/kruskal-tree-loop-edge-adds-nothing.cp	157	10	157
+std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	181	10	181
+std-tree/kruskal-tree-reach-below-every-weight.cp	174	10	174
+std-tree/kruskal-tree-top.cp	190	10	190
 std-tree/kruskal-tree-up-matches-brute.cp	216	11	216
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	169	7	169
 std-tree/lazy-trees-take-stock-actions.cp	227	8	227
@@ -3741,6 +3787,7 @@ std-tree/rooted-tour-enters-and-exits.cp	133	10	133
 std-tree/rooted-try-from-parents-cycle.cp	124	9	124
 std-tree/rooted-try-from-parents-two-roots.cp	124	9	124
 std-tree/rooted-unreachable-vertex-traps.cp	107	8	107
+std-tree/shapes-groups-isomorphic-subtrees.cp	277	20	277
 std-tree/spanning-tree-is-bfs-from-first.cp	166	12	166
 std-tree/sub-at-matches-rerooting.cp	141	11	141
 std-tree/up-lift-changes-type.cp	142	10	142
@@ -4186,6 +4233,7 @@ traits/Show/Col--show.cp	73	3	73
 traits/Show/ColorMatroid--show.cp	84	4	84
 traits/Show/Comb--show.cp	72	3	72
 traits/Show/Complement--show.cp	72	3	72
+traits/Show/Compressed--show.cp	99	3	99
 traits/Show/Concave--show.cp	96	3	96
 traits/Show/Convex--show.cp	73	3	73
 traits/Show/CostFlow--show.cp	143	7	143
