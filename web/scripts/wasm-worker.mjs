@@ -1,17 +1,18 @@
-// A worker thread for web/scripts/gate.mjs's browser differential: loads the
-// browser build once and answers { source, stdin } with its C++ and its run.
+// A worker thread for web/scripts/gate.mjs's browser differential: compiles
+// cpl.wasm once and answers each { source, stdin } with its `cpl/run`, as the
+// site runs it (crates/cpl-wasm/js/cpl.js `runHere`).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
 
-const { giveStd } = await import('./give-std.mjs');
-const { load } = await import(join(workerData.dir, 'cpl.js'));
-const wasm = giveStd(await load(readFileSync(join(workerData.dir, 'cpl-build.wasm'))));
-parentPort.on('message', ({ source, stdin, run }) => {
+const { runHere } = await import(pathToFileURL(join(workerData.dir, 'cpl.js')).href);
+const wasm = await WebAssembly.compile(readFileSync(join(workerData.dir, 'cpl.wasm')));
+parentPort.on('message', async ({ source, stdin }) => {
   try {
-    const cpp = wasm.build(source, { name: 'main.cp' }).cpp;
-    const r = run ? wasm.run(source, stdin, { name: 'main.cp' }) : null;
-    parentPort.postMessage({ cpp, stdout: r?.stdout ?? null, stderr: r?.stderr ?? '', ok: r ? r.exitCode === 0 : null });
+    const r = await runHere(source, stdin, {}, wasm);
+    if (r.kind !== 'ran') parentPort.postMessage({ error: `does not check: ${r.diagnostics.map((d) => `${d.code} ${d.message}`).join('; ')}` });
+    else parentPort.postMessage({ stdout: r.stdout, ok: r.status === 'exit' && (r.exitCode ?? 0) === 0, limit: r.status === 'limit' ? r.limit : null });
   } catch (e) {
     parentPort.postMessage({ error: `${e.kind ?? 'error'}: ${e.message}` });
   }

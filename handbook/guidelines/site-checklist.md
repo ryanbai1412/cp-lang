@@ -10,7 +10,7 @@ Every rule a site page, the std reference rendering or a browser editor must fol
 
 ## site/R1: Every program on a page is checked
 
-Every `cp` fence and `.cp` file under `web/content` is checked, built and run, and its measured status (runs, checks, rejects) must be at least what the page declares. There is no spec status: a `.spec.cp` file or `status=spec` fence fails the gate, since a program the compiler doesn't accept yet is a checker or std bug to fix first. Output shown on a page is the output of that run, and the browser build gives the same output and the same C++. Std doc `example:` lines run where they are rendered.
+Every `cp` fence and `.cp` file under `web/content` is checked and run (`cpl check`, `cpl run`), and its measured status (runs, checks, rejects) must be at least what the page declares. There is no spec status: a `.spec.cp` file or `status=spec` fence fails the gate, since a program the compiler doesn't accept yet is a checker or std bug to fix first. Output shown on a page is the output of that run, and the browser's `cpl/run` gives the same output and the same success. Std doc `example:` lines run where they are rendered.
 
 - **Why:** a reader who copies a program that does not work stops trusting every other page.
 - **Example:** a guide prints `a.max()!`; when `max()` started returning an optional, the build failed on the guides that still printed `a.max()`, before a reader saw them.
@@ -132,7 +132,7 @@ A tool the site runs in the page (Stress, and the checks and runs the gate alrea
 
 - **Why:** a contestant who stress tests in the playground and then locally must not get two different counterexamples, or a counterexample in one and none in the other.
 - **Example:** for every repo program with an `@alt(program)` brute, the Stress tab and `cpl stress --explain` with seed 1, 30 cases and size 8 report the same verdict, shrunk input and first diverging variable.
-- **Enforced by:** `web/scripts/stress-parity.mjs` (site prebuild); `web/scripts/gate.mjs` for check, run and C++.
+- **Enforced by:** `web/scripts/gate.mjs` for check and run (stdout and success); Stress and C++ are cut from release 1 until `cpl stress` and `cpl build` return (plan/next/design/cli.md 10.5).
 
 ## site/R16: The editor colours code as the grammar does
 

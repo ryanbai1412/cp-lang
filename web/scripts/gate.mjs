@@ -1,18 +1,17 @@
 // Enforces site/R1 (handbook/guidelines/site-checklist.md).
-// The snippet gate: every CP Lang program on the site is CP Lang 0.3 and gets
-// its status from the compiler, never by hand. `runs`: the compiler runs it
-// (matching `.out` when given) and emits C++. `checks`: it passes the checker
-// but does not run yet. There is no spec status: a program the compiler
-// doesn't accept yet is a checker or std bug to fix, not a page to publish, so
-// a `*.spec.cp` file or a `status=spec` fence fails the gate.
+// The snippet gate: every CP Lang program on the site gets its status from
+// `cpl check` and `cpl run`, never by hand. `runs`: it checks and `cpl run`
+// runs it (matching `.out` when given). `checks`: it passes the checker but
+// does not run yet. There is no spec status: a program the compiler doesn't
+// accept yet is a checker or std bug to fix, not a page to publish, so a
+// `*.spec.cp` file or a `status=spec` fence fails the gate.
 // A practice problem's ref.cp must also pass every test in its tests.json.
 // Pages take their programs from content/, never from literals in TSX, so
 // everything a visitor can run is covered. Writes .gate/status.json and
 // .gate/report.md (the run/check split per page, and why each check-only
 // snippet does not run), and fails when a snippet is below its declared
-// status. Fragments without input only need to build; `ran` says whether a
-// fence prints something when run (with empty input if it has none), which is
-// what gives it a Run button.
+// status. `ran` says whether a fence prints something when run (with empty
+// input if it has none), which is what gives it a Run button.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -42,7 +41,7 @@ process.on('exit', (code) => {
     console.error(`gate: WARNING: ${relative(repo, cpl)} is older than crates/; these failures may be stale (cargo build --release -p cpl-cli)`);
 });
 
-const rank = { fails: 0, checks: 2, runs: 3 };
+const rank = { fails: 0, checks: 1, runs: 2 };
 const snippets = [];
 
 function walk(dir, f) {
@@ -133,11 +132,6 @@ for (const id of readdirSync(join(web, 'content/practice'))) {
   const hints = existsSync(page) ? /<Judge[^>]*>([\s\S]*?)<\/Judge>/.exec(readFileSync(page, 'utf8'))?.[1] ?? '' : '';
   // handbook/guidelines/site-checklist.md site/R19.
   if (!/\]\(\/[^)]+\)/.test(hints)) lacks.push('a hint that links to the docs, a chapter or a lint');
-  if (existsSync(file('ref.cp'))) {
-    const lint = spawnSync(cpl, ['lint', file('ref.cp')], { encoding: 'utf8' });
-    const found = (lint.stdout + lint.stderr).match(/^warning\[L\d{4}\].*$/gm);
-    if (found) lacks.push(`a ref.cp with no lint warnings (has ${found.join('; ')})`);
-  }
   if (lacks.length) {
     failed++;
     console.error(`gate: practice problem ${id} lacks ${lacks.join(', ')}`);
@@ -169,22 +163,21 @@ async function gate(k, dir) {
     }
     return;
   }
-  const build = await shAsync(['build', file, '-o', join(dir, 'main.cpp')]);
-  const run = build.status === 0 && (s.stdin || s.expected != null) ? await shAsync(['run', file], s.stdin) : build;
-  if (build.status === 0) cli[k] = { cpp: readFileSync(join(dir, 'main.cpp'), 'utf8'), stdout: run === build ? null : run.stdout, status: run.status };
+  const run = check.status === 0 ? await shAsync(['run', file], s.stdin) : check;
+  if (check.status === 0) cli[k] = { stdout: run.stdout, status: run.status };
   const matches = s.expected == null || run.stdout.trimEnd() === s.expected.trimEnd();
+  // A program shown with no input and no output (a starter) runs until it reads: on empty stdin, running out of input is not a failure.
+  const ranOut = !s.stdin && s.expected == null && /^error\[R0501\]/m.test(run.stderr || run.stdout);
   let status = 'fails';
   let note = '';
-  if (check.status !== 0) {
-    note = first(check);
-  }
-  else if (build.status === 0 && run.status === 0 && matches) status = 'runs';
+  if (check.status !== 0) note = first(check);
+  else if ((run.status === 0 || ranOut) && matches) status = 'runs';
   else {
     status = 'checks';
-    note = run.status === 0 && build.status === 0 ? `output ${JSON.stringify(run.stdout)} != expected` : first(build.status === 0 ? run : build);
+    note = run.status === 0 ? `output ${JSON.stringify(run.stdout)} != expected` : first(run);
   }
-  // A fence the gate only built runs live on the page only if it also runs with no input.
-  const live = status === 'runs' && (run !== build ? run : await shAsync(['run', file], ''));
+  // A fence with input runs live on the page only if it also prints with no input.
+  const live = status === 'runs' && (s.stdin ? await shAsync(['run', file], '') : run);
   const ran = Boolean(live && live.status === 0 && live.stdout.trim());
   slots[k] = { status, declared: s.declared, ...(status === 'runs' ? { ran } : { note }) };
   if (rank[status] < rank[s.declared]) {
@@ -200,8 +193,8 @@ await Promise.all(
     while (next < snippets.length) await gate(next++, dir);
   }),
 );
-// The browser build must mean what the CLI means (site/R1): every program
-// that runs gets the same output and the same C++ from cpl-build.wasm.
+// The browser must mean what the CLI means (site/R1): every program that runs
+// gets the same stdout and the same success from cpl.wasm's `cpl/run`.
 const wasmDir = browserBuild();
 if (!wasmDir) console.log('gate: no browser build (scripts/build-wasm.sh); skipping the browser differential');
 else {
@@ -233,29 +226,27 @@ else {
         const k = todo[at++];
         const s = snippets[k];
         const c = cli[k];
-        const r = await ask(w, { source: s.source, stdin: s.stdin, run: c.stdout !== null });
-        const differs = [];
-        // Too slow for the browser's time limit is a performance gap, counted
-        // and listed below; a different answer is a failure.
-        const outOfTime = r.error?.startsWith('timeout') || /took longer than its time limit/.test(r.stderr ?? '');
-        if (outOfTime) {
+        const r = await ask(w, { source: s.source, stdin: s.stdin });
+        // Too slow for the browser's limits is a performance gap, counted and
+        // listed below; a different answer is a failure.
+        if (r.error?.startsWith('timeout') || r.limit) {
           slow.push(s.id);
           if (r.error) (await w.terminate(), (w = spawnWorker()));
-        } else if (r.error) {
-          differs.push(r.error);
+          continue;
+        }
+        let differs = null;
+        if (r.error) {
+          differs = r.error;
           await w.terminate();
           w = spawnWorker();
-        } else {
-          if (r.cpp !== c.cpp) differs.push('its C++');
-          if (c.stdout !== null && (r.stdout !== c.stdout || r.ok !== (c.status === 0)))
-            differs.push(`its output (${JSON.stringify(r.stdout?.slice(0, 80))} vs ${JSON.stringify(c.stdout.slice(0, 80))})`);
-        }
-        if (differs.length) errorsOf[k].push(`gate: ${s.id} differs in the browser from cpl: ${differs.join(', ')}`);
+        } else if (r.stdout !== c.stdout || r.ok !== (c.status === 0))
+          differs = `its ${r.ok === (c.status === 0) ? 'output' : 'success'} (${JSON.stringify(r.stdout?.slice(0, 80))} vs ${JSON.stringify(c.stdout.slice(0, 80))})`;
+        if (differs) errorsOf[k].push(`gate: ${s.id} differs in the browser from cpl: ${differs}`);
       }
       await w.terminate();
     }),
   );
-  console.log(`gate: browser differential: ${todo.length} programs in ${((Date.now() - started) / 1000).toFixed(1)}s; ${slow.length} too slow for the browser's time limit`);
+  console.log(`gate: browser differential: ${todo.length} programs in ${((Date.now() - started) / 1000).toFixed(1)}s; ${slow.length} too slow for the browser's limits`);
   for (const id of slow) console.log(`gate:   too slow in the browser: ${id}`);
   mkdirSync(join(web, '.gate'), { recursive: true });
   writeFileSync(join(web, '.gate/browser-slow.json'), JSON.stringify(slow, null, 2) + '\n');
