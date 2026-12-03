@@ -3647,6 +3647,7 @@ std-strings/chars.cp	60	7	60
 std-strings/common-prefix-len-of-rev.cp	39	1	39
 std-strings/common-prefix-suffix-empty.cp	44	3	44
 std-strings/domain-keyed-string-through-nth-users.cp	311	8	311
+std-strings/eertree-ends.cp	106	6	106
 std-strings/find-all-domain-keys.cp	118	5	118
 std-strings/find-all-overlapping-and-none.cp	66	2	66
 std-strings/find-all-str-is-the-std-body.cp	66	2	66

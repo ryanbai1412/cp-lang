@@ -18123,7 +18123,10 @@ std-strings/domain-keyed-string-through-nth-users.cp	check	next	pass
 std-strings/domain-keyed-string-through-nth-users.cp	run	canonical	pass	
 std-strings/domain-keyed-string-through-nth-users.cp	run	engine	pass	
 std-strings/domain-keyed-string-through-nth-users.cp	run	interp	pass	
-std-strings/eertree-ends.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Int`, found `Char`
+std-strings/eertree-ends.cp	check	next	pass	
+std-strings/eertree-ends.cp	run	canonical	pass	
+std-strings/eertree-ends.cp	run	engine	pass	
+std-strings/eertree-ends.cp	run	interp	pass	
 std-strings/find-all-domain-keys.cp	check	next	pass	
 std-strings/find-all-domain-keys.cp	run	canonical	pass	
 std-strings/find-all-domain-keys.cp	run	cpp	pass	

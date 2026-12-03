@@ -8,15 +8,29 @@ u.pop()
 var v = PalindromicTree<L>()
 v.push(L('a'))
 print(yes(t.push_front(L('a')) == 4), yes(u.distinct == 1 and u.last_state == 2), yes(v.push(L('a')) == 3))
+fn same(s: List<L>, a: Int, b: Int, n: Int) -> Bool:
+    for k in 0..n:
+        if s[a + k] != s[b + k]: return false
+    true
 fn brute(s: List<L>) -> (Int, Int):
-    var seen = List<List<L>>()
+    var seen = List<(Int, Int)>()
     var occ = 0
     for i in 0..s.len:
         for j in i + 1..=s.len:
-            let w = [s[k] for k in i..j]
-            if w == [w[w.len - 1 - k] for k in 0..w.len]:
+            let n = j - i
+            var pal = true
+            for k in 0..n / 2:
+                if s[i + k] != s[j - 1 - k]:
+                    pal = false
+                    break
+            if pal:
                 occ += 1
-                if not seen.contains(w): seen.push(w)
+                var fresh = true
+                for (a, m) in seen:
+                    if m == n and same(s, a, i, n):
+                        fresh = false
+                        break
+                if fresh: seen.push((i, n))
     (seen.len, occ)
 var ok = true
 var seed = 12345
