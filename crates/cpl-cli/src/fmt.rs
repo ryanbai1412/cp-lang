@@ -28,8 +28,7 @@ pub(crate) fn report(args: &Args, snapshot: &Snapshot) -> Report {
             }
             (Ok(()), None) => unreachable!("`read` applies every file it reads"),
         };
-        let style = args.styles.get(path).copied().unwrap_or_default();
-        match file.format(&style) {
+        match file.format() {
             Ok(out) => {
                 let changed = out != **file.text();
                 if path == "-" {

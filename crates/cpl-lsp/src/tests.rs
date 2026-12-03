@@ -1057,3 +1057,56 @@ fn run_limits_are_clamped_to_the_server_maxima() {
     let none = asked("{}");
     assert_eq!((none.steps, none.output), (most.steps, most.output));
 }
+
+/// The editor formats a file as `cpl fmt` does: in the `[fmt]` of the `cp.toml` nearest it
+/// (`api.fmt-same-as-cli`, audit S12).
+#[test]
+fn formatting_uses_the_style_of_the_nearest_cp_toml() {
+    let dir = std::env::temp_dir().join(format!("cpl-lsp-style-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[fmt]\nindent_width = 2\n").unwrap();
+    let path = dir.join("src/a.cp");
+    let text = "if true:\n    print(1)\n";
+    std::fs::write(&path, text).unwrap();
+    let mut s = Server::new(cpl_api::Workspace::disk());
+    let uri = format!("file://{}", path.display());
+    let open = format!(
+        r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"{uri}","languageId":"cpl","version":1,"text":"if true:\n    print(1)\n"}}}}}}"#
+    );
+    let format = format!(
+        r#"{{"jsonrpc":"2.0","id":2,"method":"textDocument/formatting","params":{{"textDocument":{{"uri":"{uri}"}},"options":{{"tabSize":4,"insertSpaces":true}}}}}}"#
+    );
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+    ));
+    s.handle(&msg(&open));
+    s.handle(&msg(&format));
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(2))
+        .expect("a reply");
+    let edits = reply.at(&["result"]).as_array().expect("edits");
+    let new: String = edits
+        .iter()
+        .filter_map(|e| e.at(&["newText"]).as_str())
+        .collect();
+    assert!(
+        new.contains("\n  print(1)") || new.starts_with("  print(1)"),
+        "{reply:?}"
+    );
+    let mut cli = cpl_api::Workspace::disk();
+    let file = cpl_api::FileId::new(&path.display().to_string());
+    cli.apply(vec![cpl_api::Change::SetText {
+        file: file.clone(),
+        text: text.into(),
+    }]);
+    assert_eq!(
+        cli.snapshot().file(&file).unwrap().format().unwrap(),
+        "if true:\n  print(1)\n"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
+}

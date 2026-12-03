@@ -1,7 +1,7 @@
 //! The IO a report needs, done before it (cli.md 10.3): the files into a workspace, `run`'s
-//! input, and `fmt`'s styles. A file that cannot be read is recorded, never read lossily.
+//! input. A file that cannot be read is recorded, never read lossily.
 use crate::{Args, Command};
-use cpl_api::{Change, FileId, Style, Workspace};
+use cpl_api::{Change, FileId, Workspace};
 use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
@@ -23,9 +23,6 @@ pub fn read(args: &mut Args, stdin: &mut dyn Read) -> Workspace {
                 text: Arc::from(text),
             });
         });
-        if read.is_ok() && args.command == Command::Fmt {
-            args.styles.insert(path.clone(), style(&path));
-        }
         args.files.push((path, read));
     }
     if args.command == Command::Run {
@@ -82,14 +79,4 @@ fn sources(dir: &Path, out: &mut Vec<String>) {
             out.push(p.display().to_string());
         }
     }
-}
-
-/// The style of the `cp.toml` nearest `path`; stdin's is the working folder's.
-fn style(path: &str) -> Style {
-    let at = if path == "-" {
-        Path::new("stdin.cp")
-    } else {
-        Path::new(path)
-    };
-    Style::discover(at).0
 }

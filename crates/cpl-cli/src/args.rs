@@ -1,6 +1,4 @@
 //! Argv to [`Args`] (spec/tools/cli.md Rcli.1): one place that knows each command's options.
-use cpl_api::Style;
-use std::collections::BTreeMap;
 use std::fmt;
 
 /// A command that answers with a [`crate::Report`].
@@ -60,8 +58,6 @@ pub struct Args {
     pub files: Vec<(String, Result<(), String>)>,
     /// `run`'s input, read to the end.
     pub stdin: Vec<u8>,
-    /// `fmt`: each file's style from the `cp.toml` nearest it.
-    pub styles: BTreeMap<String, Style>,
 }
 
 impl Args {
@@ -77,7 +73,6 @@ impl Args {
             std: false,
             files: Vec::new(),
             stdin: Vec::new(),
-            styles: BTreeMap::new(),
         }
     }
 

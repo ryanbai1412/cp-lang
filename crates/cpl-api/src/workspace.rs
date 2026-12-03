@@ -86,6 +86,9 @@ pub struct Workspace {
     db: Arc<Db>,
     config: Config,
     files: BTreeMap<FileId, Arc<str>>,
+    /// Each file's layout: the `[fmt]` of the `cp.toml` nearest it on disk, read when its text
+    /// is set, as its libraries are; the defaults in a closed world.
+    styles: BTreeMap<FileId, Style>,
     /// The library files read from disk for the files' `use`s, read again on each `apply`.
     read: Vec<FileId>,
     revision: Revision,
@@ -113,6 +116,7 @@ impl Workspace {
             db,
             config,
             files: BTreeMap::new(),
+            styles: BTreeMap::new(),
             read: Vec::new(),
             revision: 0,
             committed: Arc::default(),
@@ -136,9 +140,18 @@ impl Workspace {
         self.revision += 1;
         for c in &changes {
             match c {
-                Change::SetText { file, text } => self.files.insert(file.clone(), text.clone()),
-                Change::Remove { file } => self.files.remove(file),
-            };
+                Change::SetText { file, text } => {
+                    if self.config.world == World::Disk {
+                        let style = Style::discover(std::path::Path::new(file.path())).0;
+                        self.styles.insert(file.clone(), style);
+                    }
+                    self.files.insert(file.clone(), text.clone());
+                }
+                Change::Remove { file } => {
+                    self.styles.remove(file);
+                    self.files.remove(file);
+                }
+            }
         }
         let (revision, world, committed) = (self.revision, self.config.world, &self.committed);
         let roots: Vec<FileId> = self.files.keys().cloned().collect();
@@ -170,6 +183,7 @@ impl Workspace {
             db: self.db.clone(),
             config: self.config.clone(),
             files: self.files.clone(),
+            styles: self.styles.clone(),
             revision: self.revision,
             committed: self.committed.clone(),
             fault: self.fault.clone(),
@@ -186,6 +200,7 @@ struct Held {
     db: Arc<Db>,
     config: Config,
     files: BTreeMap<FileId, Arc<str>>,
+    styles: BTreeMap<FileId, Style>,
     revision: Revision,
     committed: Arc<AtomicU64>,
     fault: Option<Diagnostic>,
@@ -352,18 +367,28 @@ impl FileApi<'_> {
             .clone()
     }
 
-    /// The file laid out in `style`: the one formatter `cpl fmt` and the editor's formatting share.
-    pub fn format(&self, style: &Style) -> Result<String, FormatError> {
-        cpl_fmt::format_with(self.text, style)
+    /// The layout the file's project asks for (`cp.toml [fmt]`), or the defaults.
+    pub fn style(&self) -> Style {
+        self.snapshot
+            .0
+            .styles
+            .get(self.id)
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// The file laid out in its `style`: the one formatter `cpl fmt` and the editor share.
+    pub fn format(&self) -> Result<String, FormatError> {
+        cpl_fmt::format_with(self.text, &self.style())
     }
 
     /// The edits that format the file, smallest first-to-last line replacements; `None` on a
     /// file with syntax errors, which formatting would have to guess at (structure.md 3).
-    pub fn format_edits(&self, style: &Style) -> Answer<Option<Vec<(Span, String)>>> {
+    pub fn format_edits(&self) -> Answer<Option<Vec<(Span, String)>>> {
         if !self.diagnostics(Depth::Syntax)?.is_empty() {
             return Ok(None);
         }
-        let new = self.format(style).ok();
+        let new = self.format().ok();
         Ok(new.map(|new| crate::diff::line_edits(self.text, &new)))
     }
 

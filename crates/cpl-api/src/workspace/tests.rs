@@ -173,32 +173,23 @@ fn folds_cover_blocks_brackets_and_comment_runs() {
 #[test]
 fn format_edits_give_the_formatted_text_and_refuse_broken_files() {
     let mut ws = Workspace::closed();
-    let style = crate::Style::default();
     let text = "let x=1\nprint( x )\n";
     let f = set(&mut ws, text);
     let s = ws.snapshot();
     let file = s.file(&f).unwrap();
     let mut out = text.to_string();
-    for (span, new) in file.format_edits(&style).unwrap().unwrap().iter().rev() {
+    for (span, new) in file.format_edits().unwrap().unwrap().iter().rev() {
         out.replace_range(span.start as usize..span.end as usize, new);
     }
-    assert_eq!(out, file.format(&style).unwrap());
+    assert_eq!(out, file.format().unwrap());
     let f = set(&mut ws, &out);
     assert_eq!(
-        ws.snapshot()
-            .file(&f)
-            .unwrap()
-            .format_edits(&style)
-            .unwrap(),
+        ws.snapshot().file(&f).unwrap().format_edits().unwrap(),
         Some(vec![])
     );
     let f = set(&mut ws, "let x = (1\nprint(x)\n");
     assert_eq!(
-        ws.snapshot()
-            .file(&f)
-            .unwrap()
-            .format_edits(&style)
-            .unwrap(),
+        ws.snapshot().file(&f).unwrap().format_edits().unwrap(),
         None
     );
 }

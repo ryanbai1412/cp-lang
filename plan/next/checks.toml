@@ -1234,7 +1234,9 @@ id = "api.fmt-same-as-cli"
 step = "p2.1"
 tier = "blocking"
 oracle = "api formatting equals `cpl fmt` on the corpus"
-built = false
+built = true
+run = "cargo xtask test --all"
+tests = "formatting_uses_the_style_of_the_nearest_cp_toml, format_edits_give_the_formatted_text_and_refuse_broken_files"
 
 [[check]]
 id = "api.highlight-total"

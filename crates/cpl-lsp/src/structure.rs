@@ -5,8 +5,7 @@
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
     Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, Edit, FileApi, FoldKind,
-    Highlight, Hover, OutlineItem, RenameError, SignatureHelp, Style, SymbolKind, TokenKind,
-    UseKind,
+    Highlight, Hover, OutlineItem, RenameError, SignatureHelp, SymbolKind, TokenKind, UseKind,
 };
 use cpl_json::{obj, Value};
 use std::collections::BTreeMap;
@@ -306,7 +305,7 @@ impl Ask {
                     .filter(|(_, d)| d.span.start <= end && start <= d.span.end);
                 Value::Array(touching.flat_map(|(i, d)| actions(d, i, &at, to)).collect())
             }
-            Ask::Format => match file.format_edits(&Style::default())? {
+            Ask::Format => match file.format_edits()? {
                 None => Value::Null,
                 Some(edits) => Value::Array(
                     (edits.iter())

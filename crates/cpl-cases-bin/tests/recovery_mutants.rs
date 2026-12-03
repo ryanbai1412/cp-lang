@@ -314,15 +314,14 @@ fn answers(snapshot: &Snapshot, file: &FileId, out: &mut Vec<String>) -> String 
             ));
         }
     }
-    let style = Default::default();
-    if let Some(edits) = f.format_edits(&style).expect("not cancelled") {
+    if let Some(edits) = f.format_edits().expect("not cancelled") {
         spans_in(
             &text,
             "format edit",
             edits.iter().map(|(s, _)| (s.start, s.end)),
             out,
         );
-        match f.format(&style) {
+        match f.format() {
             Ok(formatted) if edited(&text, &edits) != formatted => {
                 out.push("format edits do not give the formatted text".into())
             }
