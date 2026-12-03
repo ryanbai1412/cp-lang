@@ -2,10 +2,15 @@
 //! A crate's lines are every line of its `src/**.rs`, then of its `tests/**.rs` when it has
 //! any (`src/tests`); a row naming several crates joins theirs with ` + `. Without `--fix`
 //! it lists each Lines cell that differs from the measure; with it, it rewrites them.
-use std::collections::BTreeMap;
+//! The rows cover the workspace: every crate is in a row, and a row names only workspace
+//! crates unless its Lines cell is `gone` (a deleted or merged crate, its Work citing the
+//! commit), which names none. Those `--fix` can't write: they need the commit that did it.
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const GAP: &str = "plan/next/gap.md";
+/// The Lines cell of a row for crates the workspace no longer has.
+const GONE: &str = "gone";
 
 /// `crate -> (src lines, tests lines)` for every workspace crate.
 fn measure(root: &Path) -> BTreeMap<String, (usize, usize)> {
@@ -63,10 +68,12 @@ fn cell(facts: &BTreeMap<String, (usize, usize)>, crates: &[String]) -> Option<S
     Some(each.join(" + "))
 }
 
-/// `text` with every crate row's Lines cell measured, and the cells that changed.
+/// `text` with every crate row's Lines cell measured, and the cells that changed or that
+/// misname the workspace: a crate in no row, a row naming no crate it should.
 pub fn regenerate(text: &str, facts: &BTreeMap<String, (usize, usize)>) -> (String, Vec<String>) {
     let mut out = String::new();
     let mut stale = Vec::new();
+    let mut listed = BTreeSet::new();
     let mut in_crates = false;
     for line in text.lines() {
         if line.starts_with("| Today | Lines |") {
@@ -75,9 +82,16 @@ pub fn regenerate(text: &str, facts: &BTreeMap<String, (usize, usize)>) -> (Stri
             in_crates = false;
         }
         let cols: Vec<&str> = line.split('|').collect();
-        let fresh = (in_crates && cols.len() > 3)
-            .then(|| cell(facts, &named(cols[1].trim())))
-            .flatten();
+        let row = in_crates && cols.len() > 3 && !line.starts_with("| Today ");
+        let row = row && !cols[1].trim().starts_with("---");
+        if row {
+            let (today, lines) = (cols[1].trim(), cols[2].trim());
+            let crates = named(today);
+            stale.extend(misnamed(today, lines, &crates, facts));
+            listed.extend(crates);
+        }
+        let fresh = (row && cols[2].trim() != GONE).then(|| cell(facts, &named(cols[1].trim())));
+        let fresh = fresh.flatten();
         match fresh {
             Some(f) if cols[2].trim() != f => {
                 stale.push(format!("{}: {} -> {f}", cols[1].trim(), cols[2].trim()));
@@ -90,7 +104,37 @@ pub fn regenerate(text: &str, facts: &BTreeMap<String, (usize, usize)>) -> (Stri
         }
         out.push('\n');
     }
+    let unlisted = facts.keys().filter(|c| !listed.contains(*c));
+    stale.extend(unlisted.map(|c| format!("{c}: a workspace crate in no row")));
     (out, stale)
+}
+
+/// What a row says wrongly of the workspace: a live row naming a crate it lacks, or a
+/// `gone` row naming one it has.
+fn misnamed(
+    today: &str,
+    lines: &str,
+    crates: &[String],
+    facts: &BTreeMap<String, (usize, usize)>,
+) -> Option<String> {
+    let (live, dead): (Vec<&String>, Vec<&String>) =
+        crates.iter().partition(|c| facts.contains_key(*c));
+    let join = |v: &[&String]| {
+        (v.iter().map(|c| c.as_str()))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match lines == GONE {
+        true if !live.is_empty() => Some(format!(
+            "{today}: marked `{GONE}`, but {} is a workspace crate",
+            join(&live)
+        )),
+        false if !dead.is_empty() => Some(format!(
+            "{today}: {} is no workspace crate; split the row, or mark it `{GONE}` citing the commit",
+            join(&dead)
+        )),
+        _ => None,
+    }
 }
 
 /// The Lines cells of gap.md the measure disagrees with.
@@ -125,12 +169,34 @@ mod tests {
         assert_eq!(named("cpl-link, -opt"), ["cpl-link", "cpl-opt"]);
         let md = "| Today | Lines | V |\n|---|---|---|\n| cpl-link, -opt | 1 | keep |\n| nope | 2 | x |\n\ntext\n";
         let (out, stale) = regenerate(md, &facts);
-        assert_eq!(stale.len(), 1);
+        assert_eq!(stale.len(), 2, "{stale:?}");
+        assert!(stale[1].contains("nope is no workspace crate"), "{stale:?}");
         assert!(
             out.contains("| cpl-link, -opt | 3,596 + 885/12 | keep |"),
             "{out}"
         );
         assert!(out.contains("| nope | 2 | x |"));
         assert_eq!(thousands(1234567), "1,234,567");
+    }
+
+    #[test]
+    fn the_rows_cover_the_workspace_and_name_only_it() {
+        let facts: BTreeMap<String, (usize, usize)> = [
+            ("cpl-a".to_string(), (10, 0)),
+            ("cpl-b".to_string(), (20, 0)),
+            ("cpl-new".to_string(), (5, 0)),
+        ]
+        .into();
+        let md = "| Today | Lines | V |\n|---|---|---|\n| cpl-a, -old | 10 + 1 | x |\n\
+                  | cpl-b | gone | merged (abc) |\n| cpl-dead | gone | deleted (def) |\n";
+        let (_, stale) = regenerate(md, &facts);
+        assert_eq!(
+            stale,
+            [
+                "cpl-a, -old: cpl-old is no workspace crate; split the row, or mark it `gone` citing the commit",
+                "cpl-b: marked `gone`, but cpl-b is a workspace crate",
+                "cpl-new: a workspace crate in no row",
+            ]
+        );
     }
 }

@@ -1,61 +1,69 @@
 # Gap table: today against the phase 1-2 target (process stage 7)
 
-Measured on main (as of 28ce92a39). Scope: components with `phase = 1 | 2` in
-`design/components.toml`; phase 3-4 crates appear only where phase 2 must re-plumb them onto
-the api. Lines are `cargo xtask gap`'s: every line of a crate's `src/**.rs`, then of its
-`tests/**.rs` when it has any (`src/tests`); a crate's in-file test modules count as `src`; `cargo xtask gap --fix` refreshes them. Verdicts: keep (as is), change (edit in place),
+Lines are measured: `cargo xtask gap` holds every Lines cell to the workspace, holds that every
+crate is in a row and that a row names only workspace crates (a deleted or merged one is a
+`gone` row citing the commit), and p1.3's exit runs it. The facts, verdicts and work were last
+refreshed by hand against main at 276e1f5c6 (2026-12-03), each change citing its commit or
+exit check; the sections from Tests on are the step-4 plan as of 28ce92a39. Scope: components
+with `phase = 1 | 2` in `design/components.toml`; phase 3-4 crates appear only where phase 2
+must re-plumb them onto the api. A Lines cell is every line of a crate's `src/**.rs`, then of
+its `tests/**.rs` when it has any (`src/tests`); a crate's in-file test modules count as `src`;
+`cargo xtask gap --fix` refreshes them. Verdicts: keep (as is), change (edit in place),
 rewrite (new code beside, then swap), delete. Every delete names the gate that must pass first.
 
 ## Facts that shape the table
 
-- The shipped `cpl` binary (`cpl-cli`) depends on no `cpl-next-*` crate except the new syntax:
-  every tool and all ~1,500 tool tests run on the old pipeline through `cpl-facade`.
-- `cpl-dev` (the new driver) depends upward on `cpl-facade`, `cpl-conform`, `cpl-judge`,
-  `cpl-contract`, `cpl-env` and `cpl-wait`; p1.4 removes all six (external review 3, P8).
-- `cpl-wasm` depends on `cpl-cli`, `cpl-lint`, `cpl-lsp` and `cpl-stress`, so it moves last.
-- Old pipeline (`cpl-syntax`, `cpl-check`, `cpl-ir`, `cpl-interp`, `cpl-codegen`, `cpl-prover`):
-  about 212-225k src lines depending on whether `#[cfg(test)]` modules count; new pipeline
-  about 86k. Line counts here are hand-measured and approximate until `xtask gap` (p1.3)
-  generates them with one stated method.
-- Loop today: one-line edit to `cpl-check` rebuilds `cpl-dev` in 13-15 s dev, 65 s release
-  (validation/spikes.md S-rebuild); `print(1) --check` 0.70 s release vs 150 ms target.
-- Requirements: 45 of 68 cite checks (`checks.toml`), all 45 phase 1-2 ones; 0 of those checks
-  are built.
+- The shipped `cpl` binary (`cpl-cli`) is built on the api: it depends on `cpl-api`, `cpl-json`
+  and `cpl-lsp` only (bab5d12f5 brought it back on the api after e0ff40be7 deleted the old one).
+- `cpl-driver` depends on no tool crate (p1.4's exit passes: `arch.contracts`).
+- `cpl-wasm` depends on `cpl-lsp` only.
+- The old pipeline (`cpl-syntax`, `cpl-check`, `cpl-ir`, `cpl-interp`, `cpl-codegen`,
+  `cpl-prover`, with `cpl-facade`, `cpl-contract`, `cpl-prim`'s frozen copy, `cpl-rt` and the
+  tools on it) was deleted in e0ff40be7 (472,257 lines with their tests and lists); 62db08504
+  gave the `cpl-next-*` crates the freed contract names.
+- Loop as measured 2026-11-30, before that deletion: a one-line edit to `cpl-check` rebuilt
+  `cpl-dev` in 13-15 s dev, 65 s release (validation/spikes.md S-rebuild); `print(1) --check`
+  0.70 s release vs 150 ms target. `bench.check-cold` (`xtask work --time`, nightly) is today's
+  measure.
+- Checks: 65 of the 189 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
 
 ## Crates, phase 1 (spine and measuring stick)
 
 | Today | Lines | Target | Verdict | Work | Gate before the step is done |
 |---|---|---|---|---|---|
-| cpl-base | 1,749 | base | keep | rename | `arch.contracts` |
-| cpl-ty | 1,739 | ty | keep | rename | `arch.contracts` |
-| cpl-ops, cpl-prim, cpl-rt | 615 + 231 + 431 | ops | change | merge into one intrinsic table; old pipeline keeps a frozen copy of prim/rt until it is deleted | `arch.std-names` |
-| cpl-db | 1,455 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
-| cpl-items | 15,951 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
-| cpl-check | 25,225 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
-| cpl-own | 6,686 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
-| cpl-ir | 5,452 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
-| cpl-lower | 2,190 | lower | keep | adapt to `Func<Generic>` | verifier |
-| cpl-link, -opt, -interp, -engine, -cpp | 3,817 + 1,402 + 1,549/329 + 5,124 + 1,602 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-driver | 11,540/94 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
-| cpl-conform | 7,272/995 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
+| cpl-base | 1,934 | base | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-syntax | 13,719/229 | syntax | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-ty | 1,744 | ty | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-ops | 928 | ops | change | done: one intrinsic table (44d7b96e6 merged prim into ops and ty) | `arch.std-names` |
+| cpl-prim, cpl-rt | gone | ops | delete | done: prim merged into ops and ty (44d7b96e6); rt deleted with the old pipeline (e0ff40be7) | `arch.std-names` |
+| cpl-db | 1,835 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
+| cpl-items | 16,645 | items | change | done at p1.5 (exit passes): renamed, `items::Cx`, unify/solve from check; left: `result_type(scc)` | conformance verdicts unchanged |
+| cpl-check | 26,763 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
+| cpl-own | 6,705 | own | change | done at p1.7 (exit passes: `case.ownership-rules`): split `own::check` and `own::lower`; decisions 757-761 | `case.ownership-rules` |
+| cpl-ir | 5,470 | ir | change | done at p1.6 (exit passes): stage-typed `Func<S>`, verifier per pass, `forms.toml` | verifier on every conformance case |
+| cpl-lower | 2,204 | lower | keep | adapt to `Func<Generic>` | verifier |
+| cpl-link, -opt, -interp, -engine, -cpp | 3,819 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
+| cpl-driver | 14,425/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
+| cpl-cases, cpl-cases-bin | 6,954 + 2,529/3,485 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
+| cpl-conform | gone | cases | delete | done: replaced by cpl-cases, deleted in e0ff40be7 | `case.conformance` |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 7,145 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
-| cpl-diag, cpl-json, cpl-config, cpl-std | 5,749/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
+| xtask | 7,302 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| cpl-diag, cpl-json, cpl-config, cpl-std | 5,788/274 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
 
 | Today | Lines | Target | Verdict | Work | Gate before the old path is deleted |
 |---|---|---|---|---|---|
-| cpl-facade, cpl-contract | 2,446/311 + 125 | api core + api-edit, api-run, api-doc | rewrite | new crates on the driver, seeded from cpl-driver/facade.rs (13 of the 36 names tools use exist) | `arch.tools-api-only` |
-| cpl-cli | 12,187/32,165 | cli | change | call api only; drop `migrate` | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
-| cpl-lsp | 13,418/4,810 | lsp | change | call api only | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
-| cpl-contest, cpl-wait, cpl-env | 7,373 + 257 + 205 | contest | change | call api; absorb wait and env | `test.layout`, `case.multitest-interactive` |
-| cpl-lint | 23,467 | lint | change (re-plumb only) | 183 old-AST and 30 old-checker uses move to api facts; rule format redesign is phase 4 | lint cases and records unchanged |
-| cpl-stress | 17,940/499 | stress | change (re-plumb only) | api `run_many`, input model | stress tests unchanged |
-| cpl-doc, cpl-wasm | 2,890 + 1,195/1,453 | doc, wasm | change (re-plumb only) | api only | doc tests; wasm size ratchet |
-| cpl-fmt | 3,806 | fmt | keep | already on cpl-syntax | fmt tests |
+| cpl-api | 3,157 | api core + api-edit, api-run, api-doc | rewrite | started on the driver; the tools call only it | `arch.tools-api-only` |
+| cpl-facade, cpl-contract | gone | api | delete | done: deleted with the old pipeline (e0ff40be7) | `arch.tools-api-only` |
+| cpl-cli | 1,683/422 | cli | rewrite | rebuilt on the api (bab5d12f5: check, run, fmt, lsp); the rest of the commands | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
+| cpl-lsp | 3,083 | lsp | rewrite | rebuilt on the api (c08035aa2: protocol core, sync, diagnostics); the rest of the features | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
+| cpl-wait, cpl-env | 257 + 205 | contest | change | absorb into contest on the api | `test.layout`, `case.multitest-interactive` |
+| cpl-contest, cpl-lint, cpl-stress, cpl-doc | gone | contest, lint, stress, doc | rewrite | deleted with the old pipeline (e0ff40be7); rebuilt on the api in phase 2 | contest, lint, stress and doc tests on the api |
+| cpl-wasm | 163 | wasm | change (re-plumb only) | api only | wasm size ratchet |
+| cpl-fmt | 4,159/29 | fmt | keep | already on cpl-syntax | fmt tests |
 | cpl-judge | 1,381 | judge | keep | `judges.toml` is phase 4 | - |
-| cpl-syntax, cpl-check, cpl-ir, cpl-interp, cpl-codegen, cpl-prover | 16,448 + 46,934/232 + 55,731/178 + 43,107/2,850 + 55,208 + 7,432/2,218 | - | delete | last consumer gone | every gate above passes on the new pipeline, and `case.conformance` is no worse than the old pipeline's verdicts |
+| old pipeline: syntax, check, ir, interp, codegen, prover | gone | - | delete | done: deleted in e0ff40be7 | `case.conformance` on the new pipeline |
 
 ## Tests (research/test-inventory.tsv, 3,553 tests)
 
