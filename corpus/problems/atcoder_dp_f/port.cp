@@ -8,8 +8,8 @@
 //   take equal heads, otherwise drop a head whose loss keeps the length. O(|s| |t|).
 // Bounds: a.len: 1..=3000; b.len: 1..=3000
 // original: corpus/submissions/4131645.cpp
-let a: Str<1..=3000> = read()
-let b: Str<1..=3000> = read()
+let a: Str(len: 1..=3000) = read()
+let b: Str(len: 1..=3000) = read()
 domain I = 0..=a.len
 domain J = 0..=b.len
 

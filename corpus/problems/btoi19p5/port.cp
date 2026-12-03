@@ -11,8 +11,8 @@
 // original: corpus/submissions/4456167.cpp
 use std.strings.{prefix_matches}
 
-let s: Str<1..=3000> = read()
-let t: Str<1..=3000> = read()
+let s: Str(len: 1..=3000) = read()
+let t: Str(len: 1..=3000) = read()
 type Block = (len: Int, in_s: Int, in_t: Int)
 
 /// The longest block of s that is a rotation of a block of `u`, starts 0-based.

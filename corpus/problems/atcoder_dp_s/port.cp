@@ -8,7 +8,7 @@
 //   own. Then add K itself and drop 0: O(10 d len(K)).
 // Bounds: k.len: 1..=10000; d: 1..=100
 type Z = Mod<1_000_000_007>
-let k: Str<1..=10000> = read()
+let k: Str(len: 1..=10000) = read()
 let d: 1..=100 = read()
 domain Rem = 0..d
 

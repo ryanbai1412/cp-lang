@@ -6,16 +6,16 @@
 //   1 + common[i+1, j+1] then, else the better of dropping either head. Walk from the start:
 //   take equal heads, otherwise drop a head whose loss keeps the length. O(|s| |t|).
 // original: corpus/submissions/4131645.cpp
-let a: Str<1..=3000> = read()
-let b: Str<1..=3000> = read()
+let a: Str = read()
+let b: Str = read()
 domain I = 0..=a.len
 domain J = 0..=b.len
 
 var common: [I, J]Int = 0
 for i in I.rev:
     for j in J.rev:
-        if let i1 = i.next and let j1 = j.next:
-            common[i, j] = if a[i.label] == b[j.label]: 1 + common[i1, j1] else: max(
+        if let i1 = i.next, let j1 = j.next:
+            common[i, j] = if a[Int(i)] == b[Int(j)]: 1 + common[i1, j1] else: max(
                 common[i1, j],
                 common[i, j1],
             )
@@ -24,8 +24,8 @@ var out: List<Char> = []
 var i = I.first!
 var j = J.first!
 while common[i, j] > 0:
-    if a[i.label] == b[j.label]:
-        out.push(a[i.label])
+    if a[Int(i)] == b[Int(j)]:
+        out.push(a[Int(i)])
         i = i.next!
         j = j.next!
     elif common[i.next!, j] == common[i, j]: i = i.next!

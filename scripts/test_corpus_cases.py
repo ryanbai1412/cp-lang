@@ -155,5 +155,11 @@ class JudgeTest(unittest.TestCase):
         self.assertEqual((good[0]["verdict"], bad[0]["verdict"]), ("ok", "wrong-answer"))
 
 
+
+class BoundsTest(unittest.TestCase):
+    def test_a_strings_length_bound_is_its_len(self):
+        self.assertEqual(MOD.read_ranges(["s"], "Str(len: 1..=3000)", {}), {"s.len": ("1", "3000")})
+        self.assertEqual(MOD.read_ranges(["t"], 'Str(len: n..=n) of "01"', {}), {"t.len": ("n", "n")})
+
 if __name__ == "__main__":
     unittest.main()
