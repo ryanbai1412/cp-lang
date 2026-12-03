@@ -10,7 +10,7 @@ use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_syntax::ast::{self, AstNode};
-use cpl_syntax::SyntaxNode;
+use cpl_syntax::{NodeKind, SyntaxElement, SyntaxNode, SyntaxToken};
 use cpl_ty::ty::Ty;
 use cpl_ty::ty::{self, VarRef};
 use std::collections::HashMap;
@@ -24,6 +24,8 @@ pub struct Indexed {
     pub decl: Option<DeclKey>,
     /// It is the declaration's own name, not a use of it.
     pub declares: bool,
+    /// A member's name, after `recv.`, or the hole there: the receiver's members go there.
+    pub member: bool,
     /// Where a declared name is first seen: after its `let` statement, else after the name.
     pub seen_from: u32,
     /// It is the variable an assignment writes: `a` of `a[i] += 1`.
@@ -112,6 +114,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             at: shifted(n.at, start),
             decl: Some(n.decl.clone()),
             declares: true,
+            member: false,
             seen_from: start + n.at.end,
             written: false,
             shown: None,
@@ -166,6 +169,7 @@ fn body(
             scopes.push(shifted(s.span, start));
         }
     }
+    let mut roots: HashMap<ItemId, Option<SyntaxNode>> = HashMap::new();
     for r in keys
         .typed
         .resolved
@@ -175,18 +179,25 @@ fn body(
         let Some(start) = db.get::<ItemAt>(&r.item)? else {
             continue;
         };
+        if !roots.contains_key(&r.item) {
+            let root = db.get::<ItemOf>(&r.item)?;
+            roots.insert(r.item.clone(), root.map(|i| SyntaxNode::new_root(i.green)));
+        }
+        let token = roots[&r.item].as_ref().and_then(|s| token_at(s, r.at));
         let declares = matches!(r.to, Resolution::Binds(_));
-        let syntax = match declares {
-            true => db
-                .get::<ItemOf>(&r.item)?
-                .map(|i| SyntaxNode::new_root(i.green)),
-            false => None,
-        };
+        let hole = matches!(
+            &r.to,
+            Resolution::Error {
+                wanted: Wanted::Member { .. }
+            }
+        );
+        let named = token.as_ref().map(|t| t.parent().kind());
         out.push(Indexed {
             at: shifted(r.at, start),
             decl: keys.of(&r.to),
             declares,
-            seen_from: start + seen_from(syntax.as_ref(), r.at),
+            member: hole || named == Some(NodeKind::FieldExpr),
+            seen_from: start + seen_from(token.as_ref(), r.at),
             written: false,
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
@@ -627,12 +638,27 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
     offers
 }
 
-/// Where binder `at` of item `syntax` is first seen: after its `let` statement, so `let x = x`
-/// reads an outer `x`, else after the binder.
-fn seen_from(syntax: Option<&SyntaxNode>, at: Span) -> u32 {
-    let binder = syntax.and_then(|s| s.tokens().find(|t| t.span() == at));
-    let stmt = binder.and_then(|t| t.parent().ancestors().find_map(ast::LetStmt::cast));
+/// Where binder `token` at `at` is first seen: after its `let` statement, so `let x = x` reads
+/// an outer `x`, else after the binder.
+fn seen_from(token: Option<&SyntaxToken>, at: Span) -> u32 {
+    let stmt = token.and_then(|t| t.parent().ancestors().find_map(ast::LetStmt::cast));
     stmt.map_or(at.end, |s| s.syntax().span().end)
+}
+
+/// The token of `node` written at `at`, found by descending into the child that holds it.
+fn token_at(node: &SyntaxNode, at: Span) -> Option<SyntaxToken> {
+    let mut node = node.clone();
+    loop {
+        let holds = |s: Span| s.start <= at.start && at.end <= s.end && s.start < s.end;
+        let child = node.children_with_tokens().find(|e| match e {
+            SyntaxElement::Node(n) => holds(n.span()),
+            SyntaxElement::Token(t) => holds(t.span()),
+        })?;
+        match child {
+            SyntaxElement::Node(n) => node = n,
+            SyntaxElement::Token(t) => return (t.span() == at).then_some(t),
+        }
+    }
 }
 
 fn shifted(at: Span, start: u32) -> Span {

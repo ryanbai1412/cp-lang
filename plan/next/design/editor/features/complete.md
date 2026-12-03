@@ -84,8 +84,7 @@ members still rank by kind. A `let` binder is seen after its statement, so `let 
 offers an outer `x`, not itself. Open, each closed before completion leaves draft:
 - Types, structs, enum variants and domains in a name being typed: they need resolution
   variants of their own (resolution.md §6).
-- A name that follows a `.` is told from a bare one by the text before it; it should be the
-  syntax node's kind, with the golden cursor cases (testing.md).
+- The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
 - A member name that resolves (`p.norm|`) records no offers, so asking there offers nothing;

@@ -61,8 +61,7 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
     };
     let range = Span::new(name.at.start, at);
     // After `recv.`: a member hole offers its members, and a member that resolved none yet.
-    let before = text.get(..name.at.start as usize).unwrap_or_default();
-    if before.trim_end().ends_with('.') {
+    if name.member {
         let offered = name.offered.iter().flat_map(|o| o.iter());
         return ranked(text, range, offered.map(Candidate::of).collect());
     }

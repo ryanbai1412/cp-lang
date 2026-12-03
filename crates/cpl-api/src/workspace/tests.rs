@@ -451,14 +451,18 @@ fn completion_offers_names_where_none_is_typed_yet() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
+    let complete = |src: &str, after: &str| {
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, src);
+        let at = (src.find(after).unwrap() + after.len()) as u32;
+        ws.snapshot().file(&file).unwrap().complete(at).unwrap()
+    };
     // A fn's params are no value: after its `(`, nothing.
-    let src = format!("{head}    total\n");
-    let mut ws = Workspace::closed();
-    let file = set(&mut ws, &src);
-    let snapshot = ws.snapshot();
-    let at = (src.find("tzz(").unwrap() + 4) as u32;
-    let got = snapshot.file(&file).unwrap().complete(at).unwrap();
+    let got = complete(&format!("{head}    total\n"), "tzz(");
     assert_eq!(got, crate::Completions::default());
+    // A name after `..` is a bare name, though a `.` comes before it.
+    let got = complete(&format!("{head}    let a = 0..t\n    total\n"), "0..t");
+    assert_eq!(got.items.first().map(|c| c.label.as_str()), Some("total"));
 }
 
 #[test]
