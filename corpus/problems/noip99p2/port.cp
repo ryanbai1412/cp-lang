@@ -23,7 +23,7 @@ fn mirror_sum(d: List<Int>) -> List<Int>:
     sum
 
 fn steps() -> ?0..=30:
-    var d = [if c.is_digit: c - '0' else: c - 'A' + 10 for c in number]
+    var d = [if c.is_digit: c.digit else: Int(c) - Int('A') + 10 for c in number]
     for k in 0..=30:
         if is_palindrome(d): return k
         d = mirror_sum(d)

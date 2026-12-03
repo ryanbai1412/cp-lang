@@ -9,7 +9,7 @@
 // Bounds: n: 3..=5000
 let n: 3..=5000 = read()
 domain I = 0..n
-fn word() -> [I]Char: [I] _ => 'a' + rand(0, 2)
+fn word() -> [I]Char: [I] _ => Char(Int('a') + rand(0, 2))
 let s: [I]Char = read(gen: word)
 
 var inner: [I]0..=n = 0  // the row for i + 1

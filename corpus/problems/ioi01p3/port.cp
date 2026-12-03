@@ -44,7 +44,7 @@ if kind == 'W':
     let word: [Cell]Char = read()
     var rank = 1
     for cell in Cell:
-        let letter = Letter.nth(word[cell] - 'A')
+        let letter = Letter.nth(Int(word[cell]) - Int('A'))
         for smaller in Letter:
             if smaller == letter: break
             if not used[smaller]:
@@ -65,7 +65,7 @@ else:
             let here = completions()
             if skip < here:
                 used[letter] = true
-                word.push('A' + letter.ord)
+                word.push(Char(Int('A') + letter.ord))
                 break
             skip -= here
             cell_of[letter] = None

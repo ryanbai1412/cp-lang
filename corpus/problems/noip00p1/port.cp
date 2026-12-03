@@ -13,6 +13,6 @@ var digits: List<Char> = []
 var left = x
 while left != 0:
     let d = left % base
-    digits.push(if d < 10: '0' + d else: 'A' + (d - 10))
+    digits.push(if d < 10: Char(Int('0') + d) else: Char(Int('A') + d - 10))
     left /= base
 print(digits.rev)

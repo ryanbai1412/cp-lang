@@ -14,7 +14,7 @@ domain Letter = 0..n
 domain Digit = 0..n
 domain Col = 0..n  // units first
 let words: [0..3, Col]Char = read()
-let at = [0..3, Col] (i, c) => Letter(words[i, Col(n - 1 - c.ord)] - 'A')
+let at = [0..3, Col] (i, c) => Letter(Int(words[i, Col(n - 1 - c.ord)]) - Int('A'))
 
 var digit: [Letter]?Digit = None
 var used: [Digit]Bool = false

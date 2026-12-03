@@ -11,7 +11,7 @@
 //   O(m^2 n) per test.
 // original: corpus/submissions/4806811.cpp
 // Bounds: rows, cols: 0..=100
-fn value(ch: Char) -> Int = if '0' <= ch <= '9': ch - '0' else: 0
+fn value(ch: Char) -> Int = if '0' <= ch <= '9': ch.digit else: 0
 
 while true:
     let rows: 0..=100 = read()

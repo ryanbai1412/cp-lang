@@ -33,7 +33,7 @@ enum Op:
     @tag(3) Ask(s: Str, k: 1..=longest)
 let ops = read<[q]Op>()
 fn windows(s: Str, k: Int) -> List<Hash61>:
-    let hash = RollingHash61([c - '0' for c in s], base: rh.base)
+    let hash = RollingHash61([c.digit for c in s], base: rh.base)
     [hash.get(i..i + k) for i in 0..=s.len - k]
 
 // Only runs some query asks about are counted, so the map holds just their windows.

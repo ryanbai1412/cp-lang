@@ -10,7 +10,7 @@
 // Bounds: n: 1..=1e4; k: 1..=26
 // original: corpus/submissions/4214203.cpp
 let (n, k): (1..=1e4, 1..=26) = read()
-domain L = 'A'..'A' + k
+domain L = 'A'..Char(Int('A') + k)
 
 var ahead: [L, L]Bool = true  // ahead[x, y]: x before y on every ballot
 repeat n:

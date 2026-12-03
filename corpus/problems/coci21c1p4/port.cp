@@ -23,7 +23,7 @@ var f: [size]Eis = (r: 0, w: 0)
 for _ in 0..n:
     let card: [k]Char = read()
     var code = 0
-    for c in card: code = 3 * code + (c - '1')
+    for c in card: code = 3 * code + (c.digit - 1)
     f[code].r += 1
 
 // the DFT over Z_3^k, one digit at a time

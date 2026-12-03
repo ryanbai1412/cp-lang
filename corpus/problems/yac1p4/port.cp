@@ -14,7 +14,7 @@
 
 let n: 1..=250 = read()
 let word: Str = read()
-let worth = [(c - 'A' + 1) * (c - 'A' + 1) for c in word]
+let worth = [(Int(c) - Int('A') + 1) * (Int(c) - Int('A') + 1) for c in word]
 let whole = worth.sum()
 
 domain Open = 0..=n

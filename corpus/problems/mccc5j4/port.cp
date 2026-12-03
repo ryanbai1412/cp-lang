@@ -11,7 +11,7 @@
 let goal: 1..=1_000_000_000 = read()
 var s: [domain P]Char = read()
 assert 1 <= P.count <= 100_000
-fn value(c: Char) -> 1..=26 = c - 'a' + 1
+fn value(c: Char) -> 1..=26 = Int(c) - Int('a') + 1
 
 // r left to spend on w asterisks is feasible iff w <= r <= 26w
 var wild = s.count(c => c == '*')

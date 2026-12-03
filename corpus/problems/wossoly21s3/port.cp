@@ -30,5 +30,5 @@ fn walk(from: Char, to: Char) -> ?Int = bfs(
     until: x => x == place[to],
 )[place[to]]
 
-let legs = [walk('0' + k, '0' + k + 1) for k in 0..4].all_some()
+let legs = [walk(Char(Int('0') + k), Char(Int('0') + k + 1)) for k in 0..4].all_some()
 print(if let steps = legs: steps.sum() else: -1)
