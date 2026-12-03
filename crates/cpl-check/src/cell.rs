@@ -652,9 +652,18 @@ pub(super) fn on_fields(cell: TExpr, path: &[(Step, Ty, Span)]) -> TExpr {
 
 /// Whether `e` names storage a mutable method can write: `s.slot!.push(v)` writes the payload
 /// of a named optional (decision 776).
+/// A field of a temporary (`mk().key`) is no place: a write to it writes nothing (R3).
 pub(super) fn named_place(e: &TExpr) -> bool {
-    matches!(e.kind, TK::Var(_) | TK::Field(..))
-        || matches!(&e.kind, TK::Unwrapped(b) if named_place(b))
+    fn rooted(e: &TExpr) -> bool {
+        if let TK::Field(b, _) | TK::Slot(b, _) | TK::Payload(b, _) | TK::Unwrapped(b) = &e.kind {
+            return rooted(b);
+        }
+        matches!(e.kind, TK::Var(_))
+    }
+    if let TK::Field(b, _) | TK::Unwrapped(b) = &e.kind {
+        return rooted(b);
+    }
+    matches!(e.kind, TK::Var(_))
 }
 
 impl Infer<'_> {

@@ -67,6 +67,19 @@ impl Infer<'_> {
         if let next::Expr::Index(ix) = &base {
             return Some(self.hoist_indices(ix, pre));
         }
+        // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
+        let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());
+        if let Some((ix, n)) = cell {
+            let fields = super::cell::lent_fields(recv, n)?;
+            let lent = self.hoist_indices(&ix, pre).map(|(root, mut keys)| {
+                keys.push(Level {
+                    fields,
+                    keys: Vec::new(),
+                });
+                (root, keys)
+            });
+            return Some(lent);
+        }
         let paired =
             matches!(&recv.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some());
         if !paired || !matches!(base, next::Expr::Call(_)) {
