@@ -256,6 +256,7 @@ impl Run<'_> {
             room: Room::new(self.p, self.limits),
             deep: self.limits.oracle_depth(),
             too_deep: false,
+            spare: Vec::new(),
             calls: std::mem::replace(&mut self.calls, Calls::OFF),
             steps: Steps {
                 taken: 0,
@@ -279,10 +280,10 @@ impl Run<'_> {
             ..t
         };
         let reached = match (ran, m.steps.halt) {
-            (Err(t), _) if m.too_deep => Reached::TooDeep(trap(t)),
+            (Err(t), _) if m.too_deep => Reached::TooDeep(trap(*t.0)),
             (_, Some(h)) => Reached::Stopped(h),
             (Ok(()), None) => Reached::Ended(None),
-            (Err(t), None) => Reached::Ended(Some(trap(t))),
+            (Err(t), None) => Reached::Ended(Some(trap(*t.0))),
         };
         if let (true, Some(Err(Halt::Cut)), Some(c)) = (fresh, &m.steps.last, self.plan.last_mut())
         {

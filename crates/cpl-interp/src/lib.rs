@@ -27,17 +27,20 @@ pub enum V {
     Bool(bool),
     Char(u8),
     U64(u64),
-    I128(i128),
+    I128(Box<i128>),
     F64(f64),
     /// A struct's fields, shared until one is written, as storage is.
     Agg(Rc<Vec<V>>),
     /// Storage is shared until written, so a copy costs nothing until then.
     Raw(Rc<Vec<V>>),
-    Clo(usize, Vec<V>),
+    Clo(u32, Box<Vec<V>>),
     /// A `var` in a frame still on the stack (`None`: a global).
-    Ref(Option<usize>, usize),
-    Union(usize, Box<V>),
+    Ref(Option<u32>, u32),
+    Union(u32, Box<V>),
 }
+
+// Small values move in registers: the walk copies them at every node.
+const _: () = assert!(std::mem::size_of::<V>() == 16);
 
 enum Flow {
     Normal,
@@ -82,10 +85,25 @@ struct Machine<'a> {
     room: Room,
     deep: usize,
     too_deep: bool,
+    /// Emptied locals of returned calls, reused so a call allocates none.
+    spare: Vec<Vec<V>>,
     calls: Calls,
     steps: session::Steps<'a>,
 }
-type R<T> = Result<T, Trap>;
+/// A trap on its way out, boxed: every node of the walk returns an `R`, so its error stays one
+/// word and an `Ok` carries no trap-sized payload.
+struct Stop(Box<Trap>);
+impl From<Trap> for Stop {
+    fn from(t: Trap) -> Stop {
+        Stop(Box::new(t))
+    }
+}
+impl From<Fault> for Stop {
+    fn from(f: Fault) -> Stop {
+        Trap::from(f).into()
+    }
+}
+type R<T> = Result<T, Stop>;
 
 /// A run past the depth cap (`Limits::oracle_depth`): no run to compare.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -144,10 +162,13 @@ impl<'a> Machine<'a> {
     ) -> R<(V, Vec<V>, Option<Flow>)> {
         self.tick()?;
         let func: &'a Func<CTy> = &self.funcs[f];
-        let mut locals = vec![V::Unit; func.locals.len()];
-        for ((l, _), a) in func.params.iter().zip(args) {
+        let mut locals = self.spare.pop().unwrap_or_default();
+        locals.resize(func.locals.len(), V::Unit);
+        let mut args = args;
+        for ((l, _), a) in func.params.iter().zip(args.drain(..)) {
             locals[*l] = a;
         }
+        self.spare.push(args);
         // Spec 9.6: no depth counting in the language; the stack runs out at the run's limit.
         self.room.stack.enter(f, self.frames.len())?;
         // Each call nests on the host stack; past the cap the oracle gives no run.
@@ -183,6 +204,8 @@ impl<'a> Machine<'a> {
             .filter(|(_, m)| m.lent())
             .map(|(l, _)| std::mem::take(&mut frame.locals[*l]))
             .collect();
+        frame.locals.clear();
+        self.spare.push(frame.locals);
         Ok((ret, back, exit))
     }
     /// Contract 4 (a `lend` point): the lender's lent parameters and the region's lent places
@@ -199,6 +222,61 @@ impl<'a> Machine<'a> {
         }
         Ok(())
     }
+    /// `place` for a read: shared fields and storage stay shared, where `place` unshares them.
+    fn peek(&self, fp: usize, p: &Place) -> R<&V> {
+        Ok(match p {
+            Place::Local(i) => &self.frames[fp].locals[*i],
+            Place::Global(i) => &self.globals[*i],
+            Place::Named(c) => match *c {},
+            Place::Field(b, i) => {
+                let fs: &[V] = match self.peek(fp, b)? {
+                    V::Agg(fs) => fs,
+                    V::Clo(_, fs) => fs,
+                    V::Unit
+                    | V::Int(_)
+                    | V::Bool(_)
+                    | V::Char(_)
+                    | V::U64(_)
+                    | V::I128(_)
+                    | V::F64(_)
+                    | V::Raw(_)
+                    | V::Ref(..)
+                    | V::Union(..) => {
+                        return broken("field of a value of another kind");
+                    }
+                };
+                &fs[*i]
+            }
+            Place::Through(b) => self.peek(fp, b)?,
+            Place::Deref(b) => {
+                let V::Ref(f, l) = self.peek(fp, b)? else {
+                    return broken("deref of a value of another kind");
+                };
+                match f {
+                    Some(f) => &self.frames[*f as usize].locals[*l as usize],
+                    None => &self.globals[*l as usize],
+                }
+            }
+            Place::Variant(b, _) => {
+                let V::Union(_, v) = self.peek(fp, b)? else {
+                    return broken("variant of a value of another kind");
+                };
+                v
+            }
+            Place::Slot(b, l) => {
+                let V::Int(i) = self.frames[fp].locals[*l] else {
+                    return broken("a cell index that is not an Int");
+                };
+                let V::Raw(r) = self.peek(fp, b)? else {
+                    return broken("a cell of a value that is not storage");
+                };
+                match r.get(usize::try_from(i).unwrap_or(usize::MAX)) {
+                    Some(v) => v,
+                    None => return broken("a cell outside its storage"),
+                }
+            }
+        })
+    }
     fn place(&mut self, fp: usize, p: &Place) -> R<&mut V> {
         Ok(match p {
             Place::Local(i) => &mut self.frames[fp].locals[*i],
@@ -211,9 +289,9 @@ impl<'a> Machine<'a> {
             },
             // A lent slot holds its source's shared storage, so reading through it is the slot.
             Place::Through(b) => self.place(fp, b)?,
-            Place::Deref(b) => match self.place(fp, b)?.clone() {
-                V::Ref(Some(f), l) => &mut self.frames[f].locals[l],
-                V::Ref(None, g) => &mut self.globals[g],
+            Place::Deref(b) => match self.peek(fp, b)?.clone() {
+                V::Ref(Some(f), l) => &mut self.frames[f as usize].locals[l as usize],
+                V::Ref(None, g) => &mut self.globals[g as usize],
                 _ => return broken("deref of a value of another kind"),
             },
             Place::Variant(b, _) => match self.place(fp, b)? {
@@ -237,7 +315,7 @@ impl<'a> Machine<'a> {
     }
     /// Evaluates arguments: values first, then each lent place is handed over.
     fn pass(&mut self, args: &'a [Arg<CTy>], fp: usize) -> R<Vec<V>> {
-        let mut vals = Vec::with_capacity(args.len());
+        let mut vals = self.spare.pop().unwrap_or_default();
         for a in args {
             // Nothing writes a viewed place during the call, so its value is what the callee
             // would see through the view.
@@ -270,10 +348,10 @@ impl<'a> Machine<'a> {
                 Stmt::Let(l, e) => self.frames[fp].locals[*l] = self.expr(e, fp)?,
                 Stmt::Assign(p, e) => {
                     let v = self.expr(e, fp)?;
-                    *self.place(fp, p)? = v;
+                    put(self.place(fp, p)?, v);
                 }
-                Stmt::Expr(e) => _ = self.expr(e, fp)?,
-                Stmt::Drop(p) => *self.place(fp, p)? = V::Unit,
+                Stmt::Expr(e) => forget_scalar(self.expr(e, fp)?),
+                Stmt::Drop(p) => put(self.place(fp, p)?, V::Unit),
                 Stmt::Fact(c) => {
                     if !matches!(self.expr(c, fp)?, V::Bool(true)) {
                         return broken("a fact lowering states is false");
@@ -325,10 +403,7 @@ impl<'a> Machine<'a> {
                     };
                     if !ok {
                         self.enter(*site);
-                        return Err(Trap {
-                            msg: msg.clone(),
-                            ..Fault::Check(*kind).into()
-                        });
+                        return Err(check_failed(*kind, msg));
                     }
                 }
                 Stmt::Region {
@@ -344,7 +419,7 @@ impl<'a> Machine<'a> {
                     let (f, mut vals) = match target {
                         Target::Inst(f) => (*f, Vec::new()),
                         Target::Value(c) => match self.expr(c, fp)? {
-                            V::Clo(f, caps) => (f, caps),
+                            V::Clo(f, caps) => (f as usize, *caps),
                             _ => return broken("a walk of a non-function"),
                         },
                         _ => return broken("an unresolved region call reached the interpreter"),
@@ -427,7 +502,7 @@ impl<'a> Machine<'a> {
     fn arg(&mut self, a: &'a Arg<CTy>, fp: usize) -> R<V> {
         match a {
             Arg::Value(e) => self.expr(e, fp),
-            Arg::View(p) => Ok(self.place(fp, p)?.clone()),
+            Arg::View(p) => Ok(dup(self.peek(fp, p)?)),
             Arg::Lend(_) => broken("lent operand"),
         }
     }
@@ -466,14 +541,14 @@ impl<'a> Machine<'a> {
             }
             EK::HasBound(..) | EK::TypeValue(_) => return broken("a node the link step removes"),
             EK::Pass(..) => return broken("a place passed before ownership decided how"),
-            EK::Copy(p) | EK::Move(p) | EK::Lent(p) => self.place(fp, p)?.clone(),
+            EK::Copy(p) | EK::Move(p) | EK::Lent(p) => dup(self.peek(fp, p)?),
             EK::AddrOf(p) => match p {
-                Place::Local(l) => V::Ref(Some(fp), *l),
-                Place::Global(g) => V::Ref(None, *g),
+                Place::Local(l) => V::Ref(Some(fp as u32), *l as u32),
+                Place::Global(g) => V::Ref(None, *g as u32),
                 _ => return broken("a reference to part of a variable"),
             },
-            EK::Tag(p) => match self.place(fp, p)? {
-                V::Union(i, _) => V::Int(*i as i64),
+            EK::Tag(p) => match self.peek(fp, p)? {
+                V::Union(i, _) => V::Int(i64::from(*i)),
                 _ => return broken("tag of a value of another kind"),
             },
             EK::MakeStruct(xs) => {
@@ -491,11 +566,11 @@ impl<'a> Machine<'a> {
                 let CTy::Clo(k) = &e.ty else {
                     return broken("closure of a non-closure type");
                 };
-                V::Clo(self.p.index[&**k], fs)
+                V::Clo(self.p.index[&**k] as u32, Box::new(fs))
             }
             // In raw IR a function value is the closure itself: which set it sits in changes nothing.
             EK::Inject(x) | EK::Widen(x) => self.expr(x, fp)?,
-            EK::MakeUnion(i, x) => V::Union(*i, Box::new(self.expr(x, fp)?)),
+            EK::MakeUnion(i, x) => V::Union(*i as u32, Box::new(self.expr(x, fp)?)),
             EK::Call(Target::Inst(f), args, site) => {
                 let here = self.enter(*site);
                 let v = self.do_call(*f, args, fp)?;
@@ -507,10 +582,10 @@ impl<'a> Machine<'a> {
                 let V::Clo(f, caps) = self.expr(c, fp)? else {
                     return broken("call of a non-function");
                 };
-                let mut vals = caps;
+                let mut vals = *caps;
                 vals.extend(self.pass(args, fp)?);
                 let here = self.enter(*site);
-                let (v, back, _) = self.call(f, vals, None)?;
+                let (v, back, _) = self.call(f as usize, vals, None)?;
                 self.at = here;
                 self.hand_back(args, fp, back)?;
                 v
@@ -532,38 +607,60 @@ impl<'a> Machine<'a> {
         }
         self.at
     }
+    /// A scalar operation: at most three operands, held without an allocation per operation.
+    fn on_scalars(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize) -> R<V> {
+        let mut xs: [V; 3] = Default::default();
+        let Some(held) = xs.get_mut(..args.len()) else {
+            return broken("a scalar operation with more than three operands");
+        };
+        for (x, a) in held.iter_mut().zip(args) {
+            *x = self.arg(a, fp)?;
+        }
+        let v = model::scalar(op, &xs[..args.len()]);
+        for x in xs {
+            forget_scalar(x);
+        }
+        let Some(v) = v else {
+            return broken("operands of kinds the operation does not take");
+        };
+        v.map_err(|t| model::fault(t).into())
+    }
+    /// A machine row on scalar operands (at most three, held without an allocation); `None`
+    /// when the row takes stores instead.
+    fn on_machine(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize) -> R<Option<V>> {
+        let mut xs = [ops::Scalar::Int(0); 3];
+        let mut n = 0;
+        for a in args {
+            let v = self.arg(a, fp)?;
+            if let (Some(x), Some(s)) = (xs.get_mut(n), scalar(&v)) {
+                *x = s;
+                n += 1;
+            }
+            forget_scalar(v);
+        }
+        let m = ops::Machine {
+            input: &mut self.input,
+            out: &mut self.out,
+            rand: &mut self.rand,
+        };
+        match (n == args.len()).then(|| ops::machine(op, &xs[..n], m)) {
+            Some(Some(r)) => Ok(Some(r?.map_or(V::Unit, value))),
+            Some(None) | None => Ok(None),
+        }
+    }
     fn intr(&mut self, op: Intr, args: &'a [Arg<CTy>], fp: usize, ty: &CTy) -> R<V> {
         if ops::on_scalars(op) {
-            // Every scalar operation takes at most three operands: no allocation per operation.
-            let mut xs: [V; 3] = Default::default();
-            let Some(held) = xs.get_mut(..args.len()) else {
-                return broken("a scalar operation with more than three operands");
-            };
-            for (x, a) in held.iter_mut().zip(args) {
-                *x = self.arg(a, fp)?;
-            }
-            let Some(v) = model::scalar(op, &xs[..args.len()]) else {
-                return broken("operands of kinds the operation does not take");
-            };
-            return v.map_err(|t| model::fault(t).into());
+            return self.on_scalars(op, args, fp);
         }
         if op == Intr::ReadInt {
             let t = self.input.token(&mut self.out);
             let f = |f| Trap::at_token(model::fault(f), t.as_deref());
-            return model::read_int(t.as_deref()).map_err(f);
+            return model::read_int(t.as_deref()).map_err(|e| f(e).into());
         }
         // A storage row's operands are stores, not scalars; `ops::machine` hands it back.
         if ops::MACHINE.contains(&op) && args.iter().all(|a| matches!(a, Arg::Value(_))) {
-            let vs: Vec<V> = args.iter().map(|a| self.arg(a, fp)).collect::<R<_>>()?;
-            let xs: Vec<_> = vs.iter().filter_map(scalar).collect();
-            let m = ops::Machine {
-                input: &mut self.input,
-                out: &mut self.out,
-                rand: &mut self.rand,
-            };
-            let r = (xs.len() == args.len()).then(|| ops::machine(op, &xs, m));
-            if let Some(Some(r)) = r {
-                return Ok(r?.map_or(V::Unit, value));
+            if let Some(v) = self.on_machine(op, args, fp)? {
+                return Ok(v);
             }
         }
         Ok(match op {
@@ -609,11 +706,51 @@ impl<'a> Machine<'a> {
     }
 }
 
+/// A failed `Check`: its fault with the message it states.
+fn check_failed(kind: CheckKind, msg: &str) -> Stop {
+    Trap {
+        msg: msg.into(),
+        ..Fault::Check(kind).into()
+    }
+    .into()
+}
+
+/// `v.clone()`, copying a scalar in place: most values the walk reads are scalars.
+#[inline]
+fn dup(v: &V) -> V {
+    match *v {
+        V::Unit => V::Unit,
+        V::Int(i) => V::Int(i),
+        V::Bool(b) => V::Bool(b),
+        V::Char(c) => V::Char(c),
+        V::U64(u) => V::U64(u),
+        V::F64(x) => V::F64(x),
+        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => v.clone(),
+    }
+}
+
+/// Writes `v` to `slot`, dropping what it held as `forget_scalar` does.
+#[inline]
+fn put(slot: &mut V, v: V) {
+    forget_scalar(std::mem::replace(slot, v));
+}
+
+/// Drops `v`, skipping the drop's call for a value that owns nothing: most operands are scalars.
+#[inline]
+fn forget_scalar(v: V) {
+    match v {
+        V::Unit | V::Int(_) | V::Bool(_) | V::Char(_) | V::U64(_) | V::F64(_) => {
+            std::mem::forget(v)
+        }
+        V::I128(_) | V::Agg(_) | V::Raw(_) | V::Clo(..) | V::Ref(..) | V::Union(..) => drop(v),
+    }
+}
+
 fn scalar(v: &V) -> Option<ops::Scalar> {
     Some(match *v {
         V::Int(i) => ops::Scalar::Int(i),
         V::U64(u) => ops::Scalar::U64(u),
-        V::I128(w) => ops::Scalar::I128(w),
+        V::I128(ref w) => ops::Scalar::I128(**w),
         V::F64(x) => ops::Scalar::F64(x.to_bits()),
         V::Bool(b) => ops::Scalar::Bool(b),
         V::Char(c) => ops::Scalar::Char(c),
@@ -625,7 +762,7 @@ fn value(s: ops::Scalar) -> V {
     match s {
         ops::Scalar::Int(i) => V::Int(i),
         ops::Scalar::U64(u) => V::U64(u),
-        ops::Scalar::I128(w) => V::I128(w),
+        ops::Scalar::I128(w) => V::I128(Box::new(w)),
         ops::Scalar::F64(x) => V::F64(f64::from_bits(x)),
         ops::Scalar::Bool(b) => V::Bool(b),
         ops::Scalar::Char(c) => V::Char(c),

@@ -10,7 +10,7 @@ fn scalar(v: &V) -> Scalar {
     match *v {
         V::Int(i) => Scalar::Int(i),
         V::U64(u) => Scalar::U64(u),
-        V::I128(w) => Scalar::I128(w),
+        V::I128(ref w) => Scalar::I128(**w),
         V::F64(x) => Scalar::F64(x.to_bits()),
         V::Bool(b) => Scalar::Bool(b),
         V::Char(c) => Scalar::Char(c),
@@ -73,7 +73,7 @@ impl Gen {
         match k {
             K::Int => V::Int(w.clamp(-(i64::MAX as i128), i64::MAX as i128) as i64),
             K::U64 => V::U64(w as u64),
-            K::I128 => V::I128(w),
+            K::I128 => V::I128(Box::new(w)),
             K::Bool => V::Bool(r & 4 != 0),
             K::Char => V::Char((w as u8) & 127),
             K::F64 => V::F64(match r % 3 {
@@ -211,7 +211,7 @@ fn model_agrees_with_ops() {
                 r.map(|s| match s {
                     Scalar::Int(i) => V::Int(i),
                     Scalar::U64(u) => V::U64(u),
-                    Scalar::I128(w) => V::I128(w),
+                    Scalar::I128(w) => V::I128(Box::new(w)),
                     Scalar::F64(x) => V::F64(f64::from_bits(x)),
                     Scalar::Bool(b) => V::Bool(b),
                     Scalar::Char(c) => V::Char(c),

@@ -93,7 +93,7 @@ fn int(x: N) -> R {
 }
 
 fn wide(x: N) -> R {
-    x.wide().map(V::I128).ok_or(Trap::Overflow)
+    x.wide().map(|w| V::I128(Box::new(w))).ok_or(Trap::Overflow)
 }
 
 /// `a ** e` mod 2^64, by squaring.
@@ -181,7 +181,7 @@ fn on_words(op: Intr, a: u64, b: i128) -> Option<R> {
 fn whole(v: &V) -> Option<i128> {
     Some(match *v {
         V::Int(i) => i128::from(i),
-        V::I128(w) => w,
+        V::I128(ref w) => **w,
         V::U64(u) => i128::from(u),
         V::Bool(b) => i128::from(b),
         V::Char(c) => i128::from(c),
@@ -244,26 +244,26 @@ pub fn scalar(op: Intr, xs: &[V]) -> Option<R> {
         (I::Div, [F64(a), F64(b)]) => Ok(F64(a / b)),
         (I::Float(f), [F64(a), F64(b)]) => Ok(F64(float_fn(f, *a, *b))),
         (_, [Int(a), Int(b)]) => on_ints(op, i128::from(*a), i128::from(*b))?,
-        (_, [I128(a), Int(b)]) => exact(op, *a, i128::from(*b), 128)?.and_then(wide),
-        (_, [I128(a), I128(b)]) => exact(op, *a, *b, 128)?.and_then(wide),
+        (_, [I128(a), Int(b)]) => exact(op, **a, i128::from(*b), 128)?.and_then(wide),
+        (_, [I128(a), I128(b)]) => exact(op, **a, **b, 128)?.and_then(wide),
         (_, [U64(a), Int(b)]) => on_words(op, *a, i128::from(*b))?,
         // A power's exponent is an `Int` (std.ops `Pow`).
         (I::Pow, [U64(_), U64(_)]) => return None,
         (_, [U64(a), U64(b)]) => on_words(op, *a, i128::from(*b))?,
         (I::Neg, [Int(a)]) => int(n(i128::from(*a)).minus()),
         (I::Abs, [Int(a)]) => int(n(i128::from(a.unsigned_abs()))),
-        (I::Neg, [I128(a)]) => wide(n(*a).minus()),
+        (I::Neg, [I128(a)]) => wide(n(**a).minus()),
         (I::Abs, [I128(a)]) => wide(signed(false, a.unsigned_abs())),
         (I::Neg, [F64(a)]) => Ok(F64(-a)),
         (I::Abs, [F64(a)]) => Ok(F64(a.abs())),
         (I::Not, [Bool(b)]) => Ok(Bool(!b)),
         (I::ToU64, [Int(a)]) => Ok(U64(n(i128::from(*a)).low())),
         (I::FromU64, [U64(u)]) => int(n(i128::from(*u))).map_err(|_| Trap::PastInt),
-        (I::ToI128, [Int(a)]) => Ok(I128(i128::from(*a))),
-        (I::I128OfU64, [U64(u)]) => Ok(I128(i128::from(*u))),
-        (I::FromI128, [I128(a)]) => int(n(*a)).map_err(|_| Trap::PastInt),
-        (I::U64OfI128, [I128(a)]) => u64::try_from(*a).map(U64).map_err(|_| Trap::Overflow),
-        (I::F64OfI128, [I128(a)]) => Ok(F64(*a as f64)),
+        (I::ToI128, [Int(a)]) => Ok(I128(Box::new(i128::from(*a)))),
+        (I::I128OfU64, [U64(u)]) => Ok(I128(Box::new(i128::from(*u)))),
+        (I::FromI128, [I128(a)]) => int(n(**a)).map_err(|_| Trap::PastInt),
+        (I::U64OfI128, [I128(a)]) => u64::try_from(**a).map(U64).map_err(|_| Trap::Overflow),
+        (I::F64OfI128, [I128(a)]) => Ok(F64(**a as f64)),
         (I::ToF64, [Int(a)]) => Ok(F64(*a as f64)),
         (I::F64Bits, [F64(a)]) => Ok(U64(a.to_bits())),
         (I::Float(f), [F64(a)]) => Ok(F64(float_fn(f, *a, 0.0))),

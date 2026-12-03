@@ -72,8 +72,11 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.cpl-cpp]
 opt-level = 1
+# The reference interpreter runs every case's raw and canonical forms within 10 s each;
+# at opt-level 1 `Sieve(1e6)` (core-10/spec-block-multitest-sieve) took 8 s of a form's 10
+# and timed out on loaded runners.
 [profile.dev.package.cpl-interp]
-opt-level = 1
+opt-level = 3
 [profile.dev.package.cpl-engine]
 opt-level = 1
 # The allocator the `cpl-dev` and `cpl` binaries use is C; at opt-level 0 its malloc

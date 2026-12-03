@@ -63,7 +63,7 @@ impl Edge<'_> {
                     .get(tag)
                     .filter(|_| tag < ls.len())
                     .ok_or("a tag no member has")?;
-                V::Union(tag, Box::new(self.read(m, &words[1..], v, depth)?))
+                V::Union(tag as u32, Box::new(self.read(m, &words[1..], v, depth)?))
             }
             (_, Shape::Struct(fs)) if !matches!(t, CTy::I128) => {
                 let parts = p.parts(t);
@@ -119,7 +119,10 @@ impl Edge<'_> {
                 words[0] = i as u64;
             }
             (Shape::Union(_), V::Union(tag, x)) => {
-                let m = p.sums[t].get(*tag).ok_or("a tag no member has")?.clone();
+                let m = p.sums[t]
+                    .get(*tag as usize)
+                    .ok_or("a tag no member has")?
+                    .clone();
                 words[0] = *tag as u64;
                 self.write(&m, x, &mut words[1..], out)?;
             }
