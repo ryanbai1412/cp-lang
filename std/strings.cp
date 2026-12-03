@@ -4,12 +4,12 @@
 //! start: `search`, `rsearch`, `starts_with`, `SuffixArray`
 //! example: `"banana".search("nan") == Some(2)`
 
+use std.hash.{Hash, HashMap}
+use std.io.{io}
 use std.math.{pow_mod, inv_mod}
+use std.range.{Len, first_true, last_true}
 use std.seq.{collect, nth, find, Seq, Indexed, all}
 use std.sparse.{LinearRmq}
-use std.range.{Len, first_true, last_true}
-use std.io.{io}
-use std.hash.{Hash, HashMap}
 
 const CAP = 2_000_000_000
 type Count = 0..=CAP
@@ -38,11 +38,27 @@ pub fn repeat(self: Str, n: Len) -> Str:
 /// example: `"banana".starts_with("ban") == true`
 /// example: `"banana".starts_with("nan", at: 2) == true`
 /// example: `[1, 2, 3].starts_with([2]) == false`
-@lint(manual_starts_with, from: "pat.len <= self.len and self[0..pat.len] == pat", to: "self.starts_with(pat)")
+@lint(
+    manual_starts_with,
+    from: "pat.len <= self.len and self[0..pat.len] == pat",
+    to: "self.starts_with(pat)",
+)
 @lint(manual_starts_with, from: "self[0..pat.len] == pat", to: "self.starts_with(pat)")
-@lint(manual_starts_with, from: "at + pat.len <= self.len and self[at..at + pat.len] == pat", to: "self.starts_with(pat, at: at)")
-@lint(manual_starts_with, from: "self[at..at + pat.len] == pat", to: "self.starts_with(pat, at: at)")
-pub fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P, at: Int = 0) -> Bool:
+@lint(
+    manual_starts_with,
+    from: "at + pat.len <= self.len and self[at..at + pat.len] == pat",
+    to: "self.starts_with(pat, at: at)",
+)
+@lint(
+    manual_starts_with,
+    from: "self[at..at + pat.len] == pat",
+    to: "self.starts_with(pat, at: at)",
+)
+pub fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(
+    self: S,
+    pat: P,
+    at: Int = 0,
+) -> Bool:
     assert 0 <= at <= self.len, "`starts_with` needs `at` in `0..=self.len`"
     if at + pat.len > self.len: return false
     for i in 0..pat.len:
@@ -58,7 +74,11 @@ pub fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S,
 /// traps: never
 /// example: `[1, 2, 3].ends_with([2, 3]) == true`
 /// example: `"banana".ends_with("nab") == false`
-@lint(manual_starts_with, from: "pat.len <= self.len and self[self.len - pat.len..] == pat", to: "self.ends_with(pat)")
+@lint(
+    manual_starts_with,
+    from: "pat.len <= self.len and self[self.len - pat.len..] == pat",
+    to: "self.ends_with(pat)",
+)
 @lint(manual_starts_with, from: "self[self.len - pat.len..] == pat", to: "self.ends_with(pat)")
 pub fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P) -> Bool:
     let d = self.len - pat.len
@@ -199,7 +219,10 @@ impl<T> Needle<T> for List<T>:
 /// traps: never
 /// example: `'\t'.is_space == true`
 /// example: `'x'.is_space == false`
-@get pub fn is_space(self: Char) -> Bool = self == ' ' or self == '\t' or self == '\n' or self == '\r'
+@get pub fn is_space(self: Char) -> Bool = self == ' ' or
+    self == '\t' or
+    self == '\n' or
+    self == '\r'
 
 /// A copy of `self` with every ASCII capital replaced by its lowercase letter (`Char.lower`).
 ///
@@ -390,7 +413,12 @@ pub fn parse<T: Read>(self: Str) -> ?T uses io = read<T>(from: self)
 /// order: keyed by the keys of `s`
 /// traps: never
 /// example: `z_function("aabxaab") == [7, 1, 0, 0, 3, 1, 0]`
-@lint(hand_rolled_string_algo, from: "for i in 1..n:\n    if i < r: z[i] = min(r - i, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]:\n        z[i] += 1\n    if i + z[i] > r:\n        (l, r) = (i, i + z[i])", to: "let z = z_function(s)", holes: "n, z, l, r")
+@lint(
+    hand_rolled_string_algo,
+    from: "for i in 1..n:\n    if i < r: z[i] = min(r - i, z[i - l])\n    while i + z[i] < n and s[z[i]] == s[i + z[i]]:\n        z[i] += 1\n    if i + z[i] > r:\n        (l, r) = (i, i + z[i])",
+    to: "let z = z_function(s)",
+    holes: "n, z, l, r",
+)
 pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
     let n = s.len
     var z = List.filled(n, 0)
@@ -416,7 +444,12 @@ pub fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
 /// order: keyed by the keys of `s`
 /// traps: never
 /// example: `prefix_function("aabaaab") == [0, 1, 0, 1, 2, 2, 3]`
-@lint(hand_rolled_string_algo, from: "for i in 1..n:\n    var j = pi[i - 1]\n    while j > 0 and s[i] != s[j]: j = pi[j - 1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j", to: "let pi = prefix_function(s)", holes: "n, pi")
+@lint(
+    hand_rolled_string_algo,
+    from: "for i in 1..n:\n    var j = pi[i - 1]\n    while j > 0 and s[i] != s[j]: j = pi[j - 1]\n    if s[i] == s[j]: j += 1\n    pi[i] = j",
+    to: "let pi = prefix_function(s)",
+    holes: "n, pi",
+)
 pub fn prefix_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int:
     return failure_lengths(s).rekey(s.keys)
 
@@ -478,7 +511,10 @@ pub fn common_prefix_len<A: Indexed<K, T>, B: Seq<T>, K, T: Eq>(self: A, other: 
 /// empty: `("".common_suffix_len("ab"), "ab".common_suffix_len("")) == (0, 0)`
 /// traps: never
 /// example: `"xbcd".common_suffix_len("abcd") == 3`
-pub fn common_suffix_len<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(self: A, other: B) -> Int:
+pub fn common_suffix_len<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(
+    self: A,
+    other: B,
+) -> Int:
     let (na, nb) = (self.len, other.len)
     let lim = min(na, nb)
     var i = 0
@@ -494,7 +530,8 @@ pub fn common_suffix_len<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(se
 /// example: `period("abcabca") == 3`
 /// example: `period("aaaa") == 1`
 /// example: `period("abc") == 3`
-pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0 else: s.len - failure_lengths(s).last!
+pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0
+    else: s.len - failure_lengths(s).last!
 
 /// True when `s` reads the same forwards and backwards. Works on any `Indexed` sequence.
 ///
@@ -503,8 +540,18 @@ pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0 else: 
 /// traps: never
 /// example: `is_palindrome("abba") == true`
 /// example: `is_palindrome([1, 2]) == false`
-@lint(palindrome_by_hand, from: "var ok = true\nfor i in 0..n / 2:\n    if s[i] != s[n - 1 - i]:\n        ok = false\n        break", advice: "is_palindrome(s)", holes: "n")
-@lint(palindrome_by_hand, from: "for i in 0..n / 2:\n    if s[i] != s[n - 1 - i]:\n        body", advice: "is_palindrome(s)", holes: "n, body")
+@lint(
+    palindrome_by_hand,
+    from: "var ok = true\nfor i in 0..n / 2:\n    if s[i] != s[n - 1 - i]:\n        ok = false\n        break",
+    advice: "is_palindrome(s)",
+    holes: "n",
+)
+@lint(
+    palindrome_by_hand,
+    from: "for i in 0..n / 2:\n    if s[i] != s[n - 1 - i]:\n        body",
+    advice: "is_palindrome(s)",
+    holes: "n, body",
+)
 pub fn is_palindrome<S: Indexed<K, T>, K, T: Eq>(s: S) -> Bool:
     let n = s.len
     for i in 0..n / 2:
@@ -758,7 +805,10 @@ pub struct KmpAutomaton<A>:
 /// order: increasing start
 /// traps: never
 /// example: `"abab".shift_and("ab").collect() == [0, 2]`
-pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>(self: S, pat: P) -> yields K:
+pub fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>(
+    self: S,
+    pat: P,
+) -> yields K:
     let m = pat.len
     if m == 0:
         for k in self.keys: yield k
@@ -1302,7 +1352,8 @@ pub struct SuffixArray<T: Ord + Clone>:
     /// example: `SuffixArray("banana").lcp_of_ranks(3..4) == 6`
     pub fn lcp_of_ranks(self, r: Range<Int>) -> Int:
         assert 0 <= Int(r.start) and Int(r.start) < Int(r.end) and Int(r.end) <= sa.len, "`lcp_of_ranks(r)` needs a non-empty `r` within `0..len`"
-        if Int(r.end) - Int(r.start) == 1: sa.len - sa[Int(r.start)] else: self.lcp[self.arg_min(Int(r.start), Int(r.end) - 1)]
+        if Int(r.end) - Int(r.start) == 1: sa.len - sa[Int(r.start)]
+        else: self.lcp[self.arg_min(Int(r.start), Int(r.end) - 1)]
 
     /// Where the rank range `r` splits in the suffix tree: the `k` in `r.start + 1..r.end` whose
     /// adjacent LCP `lcp[k - 1]` equals `lcp_of_ranks(r)`, so `r.start..k` and `k..r.end` are
@@ -1401,7 +1452,11 @@ pub fn suffix_tree_edges<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<SuffixTreeEd
 /// traps: never
 /// example: `lyndon_runs("aabaab") == [(0, 2, 1), (0, 6, 3), (3, 5, 1)]`
 /// example: `lyndon_runs("abc") == []`
-pub fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(l: Int, r: Int, period: Int)> where T: Clone:
+pub fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(
+    l: Int,
+    r: Int,
+    period: Int,
+)> where T: Clone:
     let n = s.len
     if n < 2: return []
     let fwd = [s.nth(i) for i in 0..n]
@@ -1495,8 +1550,18 @@ pub struct RollingHash:
     /// empty: `var h = RollingHash(""); let n = h.len; h.push('a'); (n, h.all) == (0, RollingHash("a", bases: h.bases).all)`
     /// traps: when a given base is outside `2..M`
     /// example: `let h = RollingHash("abab"); h.get(0..2) == h.get(2..4)`
-    @lint(hand_rolled_string_algo, from: "for i in 0..n:\n    h[i + 1] = (h[i] * b + Int(seq[i])) % m\n    pw[i + 1] = (pw[i] * b) % m", to: "let h = RollingHash.new(seq)", holes: "n, h, pw, b, m")
-    @lint(hand_rolled_string_algo, from: "for c in seq:\n    h = (h * b + w) % m", to: "let h = RollingHash.new(seq)", holes: "h, b, m, w")
+    @lint(
+        hand_rolled_string_algo,
+        from: "for i in 0..n:\n    h[i + 1] = (h[i] * b + Int(seq[i])) % m\n    pw[i + 1] = (pw[i] * b) % m",
+        to: "let h = RollingHash.new(seq)",
+        holes: "n, h, pw, b, m",
+    )
+    @lint(
+        hand_rolled_string_algo,
+        from: "for c in seq:\n    h = (h * b + w) % m",
+        to: "let h = RollingHash.new(seq)",
+        holes: "h, b, m, w",
+    )
     pub fn new<S: Seq<T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> RollingHash:
         let bs = bases ?? (rand(1 << 20, 1 << 29), rand(1 << 20, 1 << 29))
         var h = RollingHash(bs, [(0, 0)], [(1, 1)])
@@ -1628,7 +1693,8 @@ pub struct RollingHash:
     /// example: `let h = RollingHash("abc"); h.combine(h.get(0..1), h.get(1..3), 2) == h.all`
     pub fn combine(self, a: HashVal, b: HashVal, b_len: Len) -> HashVal:
         let fits = b_len < pow.len
-        let (q1, q2) = if fits: pow[b_len] else: (pow_mod(bases.0, b_len, RH_M1), pow_mod(bases.1, b_len, RH_M2))
+        let (q1, q2) = if fits: pow[b_len]
+            else: (pow_mod(bases.0, b_len, RH_M1), pow_mod(bases.1, b_len, RH_M2))
         HashVal((a.h1 * q1 + b.h1) % RH_M1, (a.h2 * q2 + b.h2) % RH_M2)
 
     /// The length of the longest common prefix of the suffixes at `a` and `b`, by binary search on
@@ -1749,12 +1815,18 @@ pub struct Hash2D<R, C>(bases: (Int, Int)):
             let hr1 = pow_r1[r2 - r1]
             let hc1 = pow_c1[c2 - c1]
             let h1 = (
-                pre1[o2 + c2] - pre1[o1 + c2] * hr1 - pre1[o2 + c1] * hc1 + pre1[o1 + c1] * hr1 % RH_M1 * hc1
+                pre1[o2 + c2] -
+                    pre1[o1 + c2] * hr1 -
+                    pre1[o2 + c1] * hc1 +
+                    pre1[o1 + c1] * hr1 % RH_M1 * hc1
             ) % RH_M1
             let hr2 = pow_r2[r2 - r1]
             let hc2 = pow_c2[c2 - c1]
             let h2 = (
-                pre2[o2 + c2] - pre2[o1 + c2] * hr2 - pre2[o2 + c1] * hc2 + pre2[o1 + c1] * hr2 % RH_M2 * hc2
+                pre2[o2 + c2] -
+                    pre2[o1 + c2] * hr2 -
+                    pre2[o2 + c1] * hc2 +
+                    pre2[o1 + c1] * hr2 % RH_M2 * hc2
             ) % RH_M2
             return HashVal(h1, h2)
 
@@ -1901,7 +1973,9 @@ pub struct RollingHash61:
         if let o = of: return self.lcp_of(a, o, b)
         let n = pre.len - 1
         assert 0 <= a and a <= n and 0 <= b and b <= n, "RollingHash61.lcp: index out of range"
-        (1..=n - max(a, b)).last_true(mid => self.slice61(a, a + mid) == self.slice61(b, b + mid)) ?? 0
+        (1..=n - max(a, b)).last_true(
+            mid => self.slice61(a, a + mid) == self.slice61(b, b + mid)
+        ) ?? 0
 
     /// The length of the longest common suffix of the prefixes `s[..a]` and `s[..b]`, by binary
     /// search on hashes.
@@ -1919,7 +1993,9 @@ pub struct RollingHash61:
         let na = pre.len - 1
         let nb = other.pre.len - 1
         assert 0 <= a and a <= na and 0 <= b and b <= nb, "RollingHash61.lcp: index out of range"
-        (1..=min(na - a, nb - b)).last_true(mid => self.slice61(a, a + mid) == other.slice61(b, b + mid)) ?? 0
+        (1..=min(na - a, nb - b)).last_true(
+            mid => self.slice61(a, a + mid) == other.slice61(b, b + mid)
+        ) ?? 0
 
 /// \(O(n)\) build, \(O(\log n)\) point update and range hash. Mutable double-mod rolling hash over domain `D`.
 /// Supports `h[i] = x` via W8 `IndexSet`.
@@ -1946,7 +2022,10 @@ pub struct DynamicHash<D>:
     /// empty: `DynamicHash("").len == 0`
     /// traps: when a given base is outside `2..M`
     /// example: `let h = DynamicHash("abab"); h.get(0..2) == h.get(2..4)`
-    pub fn new<S: Indexed<K, T>, K, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> DynamicHash<D>:
+    pub fn new<S: Indexed<K, T>, K, T: Hashable>(
+        seq: S,
+        bases: ?(Int, Int) = None,
+    ) -> DynamicHash<D>:
         let (b1, b2) = bases ?? (rand(1 << 20, 1 << 29), rand(1 << 20, 1 << 29))
         assert 2 <= b1 and b1 < RH_M1 and 2 <= b2 and b2 < RH_M2, "`DynamicHash` bases must be in `2..M`"
         let n = seq.len
@@ -2789,7 +2868,12 @@ pub struct Trie<A>:
     /// cost: \(O(\lvert A \rvert)\)
     /// traps: never
     /// example: `Trie<Char>().nodes == 1`
-    @lint(hand_rolled_string_algo, from: "t[v].f[c] ??= w\nv = t[v].f[c]!", to: "let t = Trie.new()", holes: "t, v, f, c, w")
+    @lint(
+        hand_rolled_string_algo,
+        from: "t[v].f[c] ??= w\nv = t[v].f[c]!",
+        to: "let t = Trie.new()",
+        holes: "t, v, f, c, w",
+    )
     pub fn new() -> Trie<A>:
         let k = A.count
         Trie(k, List.filled(k, -1), [0], [0])
@@ -3352,9 +3436,10 @@ struct AcBuckets<A>:
 
 // ---- tests
 
-fn random_word(n: Int, letters: Int) -> List<Char> = [
-    Char(Int('a') + rand(0, letters - 1)) for _ in 0..n
-]
+fn random_word(
+    n: Int,
+    letters: Int,
+) -> List<Char> = [Char(Int('a') + rand(0, letters - 1)) for _ in 0..n]
 
 fn common_prefix<T: Eq>(s: List<T>, a: Int, b: Int) -> Int:
     var k = 0
@@ -3494,7 +3579,9 @@ fn digit_is_the_value_of_a_decimal_character():
 
 @test
 fn count_counts_one_character():
-    assert "banana".count(c => c == 'a') == 3 and "banana".count(c => c == 'z') == 0 and "".count(c => c == 'a') == 0
+    assert "banana".count(c => c == 'a') == 3 and
+        "banana".count(c => c == 'z') == 0 and
+        "".count(c => c == 'a') == 0
 
 @test
 fn rsearch_gives_the_last_place():
@@ -3621,9 +3708,8 @@ fn suffix_array_struct_queries_match_brute():
         for _ in 0..10:
             let pat = random_word(rand(0, 4), 3)
             let r = sa.rank_range(pat)
-            let want = if pat.is_empty: (0..n).collect() else: [
-                i for i in 0..=n - pat.len if s.starts_with(pat, at: i)
-            ]
+            let want = if pat.is_empty: (0..n).collect()
+                else: [i for i in 0..=n - pat.len if s.starts_with(pat, at: i)]
             assert sa.count(pat) == want.len
             var got = [sa.sa[idx] for idx in r]
             got.sort()
@@ -3787,9 +3873,8 @@ fn trie_add_remove_and_prefix_counts():
                 if i != None: words = [words[j] for j in 0..words.len if j != i!]
             let q = [A(rand(0, 2)) for _ in 0..rand(0, 3)]
             assert t.count(q) == sum(Int(w == q) for w in words)
-            assert t.count_prefix(q) == sum(
-                Int(w.len >= q.len and (0..q.len).all(i => w[i] == q[i])) for w in words
-            )
+            assert t.count_prefix(q) ==
+                sum(Int(w.len >= q.len and (0..q.len).all(i => w[i] == q[i])) for w in words)
 
 @test
 fn aho_corasick_steps_letters_no_pattern_uses_to_the_root():
@@ -3870,7 +3955,9 @@ fn lyndon_runs_matches_brute():
         var out = List<(l: Int, r: Int, period: Int)>()
         for l in 0..n:
             for r in l + 2..=n:
-                let min_p = [p for p in 1..=(r - l) / 2 if (l..r - p).all(i => s[i] == s[i + p])].first ?? 0
+                let min_p = [
+                    p for p in 1..=(r - l) / 2 if (l..r - p).all(i => s[i] == s[i + p])
+                ].first ?? 0
                 if min_p == 0: continue
                 if l > 0 and s[l - 1] == s[l - 1 + min_p]: continue
                 if r < n and s[r] == s[r - min_p]: continue
@@ -4074,7 +4161,8 @@ fn trie_counts_words_walks_them_and_keeps_node_ids():
         per_node[at] += 1
     assert t.len == 4 and t.nodes == 6
     assert per_node.sum() == 4 and per_node[t.find("ba")!] == 2
-    assert t.each().collect() == [['a'], ['a', 'b', 'c'], ['b', 'a'], ['b', 'a']] and "{t}" == "a abc ba ba"
+    assert t.each().collect() == [['a'], ['a', 'b', 'c'], ['b', 'a'], ['b', 'a']] and
+        "{t}" == "a abc ba ba"
     t.remove("ba")
     assert t.len == 3 and t.nodes == 6 and "{t}" == "a abc ba"
 
@@ -4150,4 +4238,3 @@ impl Show for AhoCorasick<A>:
     ///
     /// example: `"{AhoCorasick<Char>(["a", "ab", "b"])}" == "3 patterns, 4 states"`
     fn show(ac) = "{ac.pat_state.len} patterns, {ac.len} states"
-

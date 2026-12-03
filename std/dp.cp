@@ -14,10 +14,10 @@
 //! `convexity_break`). A sliding-window optimum is `a.window_fold(k, op)` or `std.window.Window(op)`.
 use std.algebra.{Monoid, FromOp}
 use std.math.{bit}
-use std.seq.{Seq, collect, all, sum}
-use std.range.{Len, first_true}
 use std.ops.{FromInt}
+use std.range.{Len, first_true}
 use std.ranges.{Endpoint}
+use std.seq.{Seq, collect, all, sum}
 
 /// \(O(1)\) per evaluation.
 /// The line `k * x + m`, the usual entry of a `LiChao`.
@@ -315,7 +315,11 @@ pub fn knuth(n: Len, cost: (Int, Int) -> Int) -> List<List<Int>>:
 /// traps: when `k < 0`, when `lambdas` is empty, or when no `λ` in `lambdas` gives a count of at most `k`
 /// example: `aliens(5, lam => (0..=10).map(c => (val: (c - 3) * (c - 3) + lam * c, count: c)).min(by: p => (p.val, p.count))!) == 4`
 /// trap: `aliens(0, lam => (val: lam, count: 1), lambdas: 0..5)`
-pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint>(k: 0.., solve: L -> (val: L, count: Int), lambdas: ?L.Range = None) -> L:
+pub fn aliens<L: Add + Sub + Mul + Div + Ord + FromInt + Endpoint>(
+    k: 0..,
+    solve: L -> (val: L, count: Int),
+    lambdas: ?L.Range = None,
+) -> L:
     assert k >= 0
     var lo = L.from_int(-1)
     var hi = L.from_int(1)
@@ -385,7 +389,10 @@ impl LineAt<(cost: Int, used: Int)> for Counted:
 /// ties: `monge_path([0, 1, 2], (a, b) => b - a).val == 2`
 /// traps: when `nodes` is empty
 /// example: `monge_path([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: 2, count: 2)`
-pub fn monge_path<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K) -> (val: K, count: Int) where K: Clone:
+pub fn monge_path<N, K: Add + Ord + Zero>(
+    var nodes: List<N>,
+    cost: (N, N) -> K,
+) -> (val: K, count: Int) where K: Clone:
     let n = nodes.len
     let p = monge_paths(nodes, cost)
     var (i, count) = (n - 1, 0)
@@ -407,7 +414,10 @@ pub fn monge_path<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K)
 /// order: both lists are indexed like `nodes`
 /// traps: when `nodes` is empty
 /// example: `monge_paths([0, 1, 2], (a, b) => (b - a) * (b - a)) == (val: [0, 1, 2], prev: [0, 0, 1])`
-pub fn monge_paths<N, K: Add + Ord + Zero>(var nodes: List<N>, cost: (N, N) -> K) -> (val: List<K>, prev: List<Int>) where K: Clone:
+pub fn monge_paths<N, K: Add + Ord + Zero>(
+    var nodes: List<N>,
+    cost: (N, N) -> K,
+) -> (val: List<K>, prev: List<Int>) where K: Clone:
     let n = nodes.len
     assert n > 0
     var p = MongePath(nodes, cost)
@@ -469,7 +479,10 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
             let r = inp >> l
             let col = if l == 0: inp else: sc[l - 1][r]
             if l == top:
-                (nv, nc) = (if l == 0: (vals[col] + self.w(col, 0 + 1)) else: sv[l - 1][r].clone(), col)
+                (nv, nc) = (
+                    if l == 0: (vals[col] + self.w(col, 0 + 1)) else: sv[l - 1][r].clone(),
+                    col,
+                )
                 l -= 1
                 break
             if r % 2 == 1:
@@ -515,7 +528,8 @@ pub struct MongePath<N, K: Add>(nodes: List<N>, cost: (N, N) -> K):
             while true:
                 let idx = bat[l]
                 let col = if l == 0: idx else: sc[l - 1][idx]
-                let v = if l > 0 and idx == r: sv[l - 1][r].clone() else: (vals[col] + self.w(col, row + 1))
+                let v = if l > 0 and idx == r: sv[l - 1][r].clone()
+                    else: (vals[col] + self.w(col, row + 1))
                 if not set or v <= nv:
                     (nv, nc, set) = (v, col, true)
                 if col == end: break
@@ -683,7 +697,9 @@ pub struct MonotoneHull<P: Ord>(pick: (Int, Int) -> Int = min):
     /// example: `var h = MonotoneHull<()>(min); h.add(Line(2, 0)); h.add(Line(-1, 3)); h.at(5) == Some(-2)`
     pub fn at(self, x: Int) -> ?Int:
         if ks.is_empty: return None
-        let lo = (0..ks.len - 1).first_true(mid => self.val_at(mid + 1, x) >= self.val_at(mid, x)) ?? (ks.len - 1)
+        let lo = (0..ks.len - 1).first_true(
+            mid => self.val_at(mid + 1, x) >= self.val_at(mid, x)
+        ) ?? (ks.len - 1)
         Some(self.sign() * self.val_at(lo, x))
     /// `at(x)` for an `x` that never decreases between calls; `None` when empty.
     ///
@@ -938,7 +954,9 @@ pub fn lis_ends<D, T, K: Ord>(self: [D]T, strict: Bool = true, by: T -> lends K 
     var out: [D]Int = 0
     for i in D:
         let k = by(self[i])
-        let lo = (0..tails.len).first_true(mid => not (tails[mid] < k or (not strict and tails[mid] == k))) ?? tails.len
+        let lo = (0..tails.len).first_true(
+            mid => not (tails[mid] < k or (not strict and tails[mid] == k))
+        ) ?? tails.len
         if lo == tails.len: tails.push(k)
         else: tails[lo] = k
         out[i] = lo + 1
@@ -1095,7 +1113,9 @@ fn knuth_matches_the_cubic_interval_dp():
         for len in 2..=n:
             for i in 0..=n - len:
                 let j = i + len
-                slow[i, j] = pre.cut(j) - pre.cut(i) + (i + 1..j).map(k => slow[i, k] + slow[k, j]).min()!
+                slow[i, j] = pre.cut(j) -
+                    pre.cut(i) +
+                    (i + 1..j).map(k => slow[i, k] + slow[k, j]).min()!
         assert (0..=n).all(i => (0..=n).all(j => dp[i][j] == slow[i, j]))
 
 @test
@@ -1135,7 +1155,9 @@ fn aliens_searches_a_wide_i128_slope_range():
 fn subset_sums_are_every_sum_sorted():
     for _ in 0..50:
         let xs = [rand(-5, 9) for _ in 0..rand(0, 6)]
-        var want: List<Int> = [sum(xs[i] for i in 0..xs.len if mask.bit(i)) for mask in 0..1 << xs.len]
+        var want: List<Int> = [
+            sum(xs[i] for i in 0..xs.len if mask.bit(i)) for mask in 0..1 << xs.len
+        ]
         assert subset_sums(xs) == want.sorted()
 
 @test
