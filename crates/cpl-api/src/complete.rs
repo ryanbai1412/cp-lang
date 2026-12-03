@@ -104,7 +104,11 @@ fn named_members<'a>(text: &'a str, index: &host::Index, at: Span) -> BTreeSet<&
 /// A bare name at `range`, or a value with nothing typed: the locals and params seen there,
 /// then the fns and consts of the module's view that no local hides.
 fn bare(text: &str, index: &host::Index, range: Span) -> Completions {
-    let mut candidates = seen(index, range.start, range.end);
+    let params = host::size_generics(text, range.end);
+    let mut candidates: Vec<_> = (params.iter())
+        .map(|g| Candidate::own(g, CompletionKind::TypeParam, None))
+        .collect();
+    candidates.extend(seen(index, range.start, range.end));
     let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
     let module = (index.module.iter()).filter(|o| o.kind.is_value());
     let module = module.map(Candidate::of);

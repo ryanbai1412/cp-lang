@@ -1,0 +1,9 @@
+fn count<Dd: Domain>(a: [D‸1]Int) -> Int:
+    let b: [‸2]Int = a
+    0
+fn other(n: Int) -> [n‸3]Int:
+    [n] 0
+// expect 1: Dd, Deque, Desc, Diff, Dir4, Dir8 ...
+// expect 2: a, Dd, count, other, Some, abs ...
+// expect 3: n, next_permutation, ntt, Neg, Neither, count ...
+// expect-diags: E0204@25..26, E0501@51..56, E0204@88..89, E0501@99..104

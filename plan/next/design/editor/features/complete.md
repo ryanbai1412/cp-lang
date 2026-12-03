@@ -99,8 +99,9 @@ array's `]`); an array's size is a value or a domain and offers as a value; it o
   waits for `Resolution::Type`. An alias naming a struct is offered as a value too, since a call
   of it builds the struct (`Z(0)` for `type Z = Mod<..>`, `Cell(1, 2)` for a tuple); an alias
   of a range, array or other type stays a type.
-  Not yet: a generic call's type arguments in an expression (`Set<|`) parse as a comparison
-  and offer values; a domain type parameter in an array size (`[D]`) is not offered.
+  An array's size offers the type parameters around it first, since a domain may be one
+  (`[D]Int`). Not yet: a generic call's type arguments in an expression (`Set<|`) parse as a
+  comparison and offer values.
 - The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, then a member whose type fits the type its place wants (the
   checker's `TypeFit`; one that clashes is not demoted, as it may start the value, and an

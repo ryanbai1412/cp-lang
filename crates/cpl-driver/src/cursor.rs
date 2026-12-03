@@ -185,6 +185,21 @@ fn sizes(path: &SyntaxNode) -> bool {
     path.parent().is_some_and(|d| d.kind() == NodeKind::Dims)
 }
 
+/// The type parameters around an array's size at byte `at`, innermost first (`D` for
+/// `[D]Int` in `fn f<D: Domain>(..)`): a size is a value or a domain, and a domain may be one
+/// of them. None elsewhere.
+pub fn size_generics(text: &str, at: u32) -> Vec<String> {
+    let file = cpl_syntax::parse(text);
+    let before = (file.root.tokens())
+        .take_while(|t| t.span().start < at)
+        .filter(written)
+        .last();
+    let dims = before.and_then(|t| {
+        (t.parent().ancestors()).find(|n| n.kind() == NodeKind::Dims && n.span().start < at)
+    });
+    dims.map_or_else(Vec::new, |d| generics(&d))
+}
+
 /// What a type position takes: any type, or a trait in a bound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TypeSlot {
