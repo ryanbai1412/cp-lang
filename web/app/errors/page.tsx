@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { InlineMd } from '@/components/inline-md';
-import { codes, families } from '@/lib/errors';
+import { families, shown } from '@/lib/errors';
 
 export const metadata: Metadata = {
   title: 'Errors',
@@ -9,15 +9,13 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  const all = codes().filter((c) => !c.code.startsWith('L'));
-  const lints = codes().length - all.length;
+  const all = shown();
   return (
     <main className="container mx-auto max-w-5xl px-4 py-10 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:text-[0.9em]">
       <h1 className="text-3xl font-semibold tracking-tight">Errors</h1>
       <p className="mt-3 max-w-3xl text-muted-foreground">
         {all.length} codes for errors, warnings and runtime traps. A code never changes meaning; each page has a program
-        that reports exactly it and the fix, both runnable. The same text is <code>cpl explain &lt;code&gt;</code>. The{' '}
-        {lints} lint codes have their own pages under <Link className="underline" href="/lints">Lints</Link>.
+        that reports exactly it and the fix, both runnable.
       </p>
       <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
         {families.map(([prefix, title]) => (

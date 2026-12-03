@@ -4,7 +4,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { base, done, open } from './browser.mjs';
 
-const routes = ['/', '/docs/guides/tour', '/docs/ref/std/algebra', '/docs/ref/std/segtree', '/learn', '/learn/start', '/learn/intro', '/learn/read/standard-library', '/learn/practice/prime-count', '/play', '/corpus', '/tools', '/performance', '/setup', '/lints', '/lints/search_loop', '/errors', '/errors/E0301', '/decisions'];
+const routes = ['/', '/docs/guides/tour', '/docs/ref/std/algebra', '/docs/ref/std/segtree', '/learn', '/learn/start', '/learn/intro', '/learn/read/standard-library', '/learn/practice/prime-count', '/play', '/corpus', '/tools', '/performance', '/setup', '/errors', '/errors/E0301', '/decisions'];
 
 const { page } = await open();
 const found = new Map();

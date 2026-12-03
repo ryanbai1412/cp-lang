@@ -67,8 +67,8 @@ export function toCmDiagnostics(placed: Placed[], text: string, head = 0): CmDia
         severity: s === 'note' ? 'info' : s,
         source: d.code,
         message: d.message,
-        actions: /^[LEWR]\d{4}$/.test(d.code)
-          ? [{ name: 'Why?', apply: () => window.open(`/${d.code[0] === 'L' ? 'lints' : 'errors'}/${d.code}`, '_blank', 'noopener') }]
+        actions: /^[EWR]\d{4}$/.test(d.code)
+          ? [{ name: 'Why?', apply: () => window.open(`/errors/${d.code}`, '_blank', 'noopener') }]
           : [],
       };
     });

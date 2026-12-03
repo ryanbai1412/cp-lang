@@ -1,31 +1,29 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { InlineMd } from '@/components/inline-md';
 import { Runner } from '@/components/runner';
 import { Badge } from '@/components/ui/badge';
-import { codes, familyOf } from '@/lib/errors';
+import { familyOf, shown } from '@/lib/errors';
 
 type Props = { params: Promise<{ code: string }> };
 
 const catalogue = 'https://github.com/ryanbai1412/cp-lang/blob/main/spec/diagnostics.md';
 
 export function generateStaticParams() {
-  // Lint codes forward to their lint page, so any diagnostic can link here by code.
-  return codes().map((c) => ({ code: c.code }));
+  return shown().map((c) => ({ code: c.code }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
-  const c = codes().find((x) => x.code === code);
+  const c = shown().find((x) => x.code === code);
   return { title: c ? `${c.code}: ${c.title} · Errors` : 'Errors', description: c?.summary.replace(/`/g, '') };
 }
 
 export default async function Page({ params }: Props) {
   const { code } = await params;
-  const c = codes().find((x) => x.code === code);
+  const c = shown().find((x) => x.code === code);
   if (!c) notFound();
-  if (c.code.startsWith('L')) redirect(`/lints/${c.code}`);
   const family = familyOf(c.code);
   const runnable = c.trigger.trim() !== '' && ['check', 'run'].includes(c.mode);
   return (
@@ -69,7 +67,7 @@ export default async function Page({ params }: Props) {
         <a className="underline" href={catalogue}>
           diagnostics catalogue
         </a>
-        . In a terminal: <code>cpl explain {c.code}</code>.
+        .
       </p>
     </main>
   );

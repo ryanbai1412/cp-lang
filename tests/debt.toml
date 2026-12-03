@@ -94,3 +94,10 @@ reason = "each grew by 3 instances (323 -> 326, 174 -> 177) during the std owner
 opened = "2026-12-03"
 step = "p1.8"
 renewals = 0
+
+[[debt]]
+items = "site: /lints pages; site: lesson lint lists; site: the editor's Why? on lint codes"
+reason = "release 1 has no `cpl lint` (plan/next/design/cli.md 10.5): the lint pages, the lesson lists that link them and the editor's Why? for L codes return with lint on the api"
+opened = "2026-12-03"
+step = "p2.6"
+renewals = 0
