@@ -106,9 +106,10 @@ instance was made first.
   number), the struct and sum shapes it uses, its errors. It reads `generic(FuncKey)`, the
   driver's reached bodies and context copies (each a query by key), `dom_rows(DomId)` and
   `grown(job, Grown)`. Its working state is local to its compute: no `Rc`, no `RefCell`.
-- `dom_rows(DomId)`: a domain's lowered rows, read from the body that declares it. A `DomId` is
-  nameable only once that body is reached, so `impl_for` reads rows by id and the order-dependent
-  `add_dom` registry goes.
+- `dom_rows(DomId)`: a domain's impl rows, made from its id alone (`Items::dom_rows`). An instance
+  adds the rows of each domain in a type it asks `impl_for` about, as it asks, instead of link
+  adding every reached body's domains to one shared `Rows` (`add_dom`). `ImplIdx::Row(j)` stays a
+  place in one lookup: an instance reads its chosen impl inside its own compute and stores none.
 - `grown(job, Grown)`: a set that grows through recursion or an uncalled closed fn's own body. It
   is a monotone union, so it is a fixpoint query (`Query::bottom` is the empty set): a cycle of
   `grown` keys settles to the least fixpoint, which is unique, so the answer does not depend on

@@ -26,21 +26,21 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 
 | Today | Lines | Target | Verdict | Work | Gate before the step is done |
 |---|---|---|---|---|---|
-| cpl-base | 1,019 | base | keep | rename | `arch.contracts` |
-| cpl-ty | 1,465 | ty | keep | rename | `arch.contracts` |
+| cpl-base | 1,749 | base | keep | rename | `arch.contracts` |
+| cpl-ty | 1,739 | ty | keep | rename | `arch.contracts` |
 | cpl-ops, cpl-prim, cpl-rt | 615 + 231 + 431 | ops | change | merge into one intrinsic table; old pipeline keeps a frozen copy of prim/rt until it is deleted | `arch.std-names` |
-| cpl-db | 802 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
-| cpl-items | 14,486 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
-| cpl-check | 23,343 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
-| cpl-own | 4,787 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
-| cpl-ir | 4,132 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
-| cpl-lower | 2,008 | lower | keep | adapt to `Func<Generic>` | verifier |
-| cpl-link, -opt, -interp, -engine, -cpp | 3,596 + 885 + 935/329 + 4,695 + 1,589 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-driver | 9,750/93 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
+| cpl-db | 1,455 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
+| cpl-items | 15,951 | items | change | rename; take `items::Cx`; receive unify/solve from check; `result_type(scc)` | conformance verdicts unchanged |
+| cpl-check | 25,225 | check | change | take `check::Cx`; hand unify/solve to items; input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
+| cpl-own | 6,686 | own | change | split `own::check` (generic legality) and `own::lower` (instance); decisions 757-761; fold branches own-keeps-plain, copy-std-wip | `case.ownership-rules` |
+| cpl-ir | 5,452 | ir | change | stage-typed `Func<S>`, verifier per pass (ir.md table), `forms.toml`, no wildcard arms | verifier on every conformance case |
+| cpl-lower | 2,190 | lower | keep | adapt to `Func<Generic>` | verifier |
+| cpl-link, -opt, -interp, -engine, -cpp | 3,817 + 1,402 + 1,549/329 + 5,124 + 1,602 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
+| cpl-driver | 11,540/94 | driver | change | queries only: drop its CLI, oracle bin, test lists and facade.rs (to api), and the edges to cpl-facade, cpl-conform | `arch.contracts` |
 | cpl-conform | 7,272/995 | cases | rewrite | one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` reproduces today's verdicts |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 3,828 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
-| cpl-diag, cpl-json, cpl-config, cpl-std | 5,723/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
+| xtask | 7,145 | xtask | change | `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| cpl-diag, cpl-json, cpl-config, cpl-std | 5,749/254 + 1,106 + 254 + 28 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
 
