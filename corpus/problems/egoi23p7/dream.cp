@@ -7,7 +7,7 @@
 let (n, m1, m2) = read<(1..=3e5, 0..=3e5, 0..=3e5)>()
 domain V = 0..n
 let need = read<[m1](child: V, parent: V)>()
-var bans: [V]Set<V> = []
+var bans: [V]Set<V> = Set()
 var banned_by: [V]List<V> = []
 for e in read<[m2](child: V, parent: V)>():
     if e.parent not in bans[e.child]:
@@ -24,7 +24,7 @@ let forest = Rooted.try_from_parents(up) else: print("NO"); return
 let blocks = forest.roots.collect()
 var cannot: [V]List<V> = []
 for c in blocks:
-    for (k, hits) in banned_by[c].tally(by: v => forest.root_of(v)).items():
+    for (k, hits) in banned_by[c].tally(by: v => forest.root_of(v)).items:
         if hits == forest.size(k): cannot[k].push(c)
 
 // The block each reached block hangs below, searching from `starts` in turn, and the last start.

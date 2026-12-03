@@ -37,7 +37,7 @@ fn windows(s: Str, k: Int) -> List<Hash61>:
     [hash.get(i..i + k) for i in 0..=s.len - k]
 
 // Only runs some query asks about are counted, so the map holds just their windows.
-var blocks: [1..=longest]HashMap<Hash61, Int> = []
+var blocks: [1..=longest]HashMap<Hash61, Int> = HashMap()
 var wanted: [1..=longest]Int = 0
 var asked: List<List<Hash61>> = []
 for op in ops:
