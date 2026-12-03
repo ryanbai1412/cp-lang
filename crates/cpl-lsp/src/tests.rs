@@ -721,3 +721,24 @@ fn semantic_tokens_say_what_each_name_is() {
     ];
     assert_eq!(data, want);
 }
+
+/// An edit drops a queued `semanticTokens/full` and answers it `ContentModified` at once, while a
+/// queued hover stays and answers (lsp.md 5).
+#[test]
+fn an_edit_drops_queued_semantic_tokens() {
+    let mut s = started();
+    open(&mut s, "let a = 1\nprint(a)\n");
+    drain(&mut s);
+    let tokens = r#"{"jsonrpc":"2.0","id":7,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"untitled:a"}}}"#;
+    assert!(s.handle(&msg(tokens)).is_empty());
+    let hover = r#"{"jsonrpc":"2.0","id":8,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":1,"character":6}}}"#;
+    assert!(s.handle(&msg(hover)).is_empty());
+    let edit = r#"{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":0,"character":8},"end":{"line":0,"character":9}},"text":"2"}]}}"#;
+    let out = s.handle(&msg(edit));
+    assert_eq!(out.len(), 1);
+    assert_eq!(out[0].at(&["id"]).as_i64(), Some(7));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32801));
+    let later = drain(&mut s);
+    assert!(later.iter().all(|m| m.at(&["id"]).as_i64() != Some(7)));
+    assert!(later.iter().any(|m| m.at(&["id"]).as_i64() == Some(8)));
+}

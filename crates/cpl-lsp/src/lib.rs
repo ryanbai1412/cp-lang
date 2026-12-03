@@ -280,8 +280,7 @@ impl Server {
                 let text = doc.and_then(|d| d.get("text")).and_then(Value::as_str);
                 let doc = Doc::new(file_of(&uri), version, text.unwrap_or("").into());
                 self.docs.insert(uri.clone(), doc);
-                self.changed(uri);
-                Vec::new()
+                self.changed(uri)
             }
             "textDocument/didChange" => {
                 let Some(d) = self.docs.get_mut(&uri) else {
@@ -294,12 +293,12 @@ impl Server {
                 if applied.is_err() {
                     return self.drop_doc(&uri, "a change's range lies outside the document");
                 }
-                self.changed(uri);
-                Vec::new()
+                self.changed(uri)
             }
             "textDocument/didClose" => {
-                self.close(&uri);
-                vec![publish::clear(&uri)]
+                let mut out = self.close(&uri);
+                out.push(publish::clear(&uri));
+                out
             }
             "cpl/skip" => {
                 // The skipped version publishes why it has no diagnostics.
@@ -317,36 +316,52 @@ impl Server {
         }
     }
 
-    /// Queues an `Apply` for `uri`'s new text: queued diagnostics of the old revision go, and
-    /// consecutive applies merge.
-    fn changed(&mut self, uri: String) {
+    /// Queues an `Apply` for `uri`'s new text.
+    fn changed(&mut self, uri: String) -> Vec<Value> {
         let version = self.docs.get(&uri).map(|d| d.version);
         (self.skipped).retain(|(u, v)| *u != uri || Some(*v) == version);
         self.changed.insert(uri);
-        self.queue.retain(|j| !matches!(j, Job::Diagnose(_)));
+        self.queue_apply()
+    }
+
+    fn close(&mut self, uri: &str) -> Vec<Value> {
+        self.skipped.retain(|(u, _)| u != uri);
+        let Some(d) = self.docs.remove(uri) else {
+            return Vec::new();
+        };
+        self.closed.push(d.file);
+        self.published.remove(uri);
+        self.changed.remove(uri);
+        self.queue_apply()
+    }
+
+    /// Queues an `Apply` (lsp.md 5): queued diagnostics and semantic-token jobs of the old
+    /// revision go, each token request answered `ContentModified`; consecutive applies merge.
+    fn queue_apply(&mut self) -> Vec<Value> {
+        let mut stale = Vec::new();
+        self.queue.retain(|j| match j {
+            Job::Diagnose(_) => false,
+            Job::Answer {
+                id,
+                ask: structure::Ask::Tokens,
+                ..
+            } => {
+                stale.push(reply(id.clone(), Err(STALE)));
+                false
+            }
+            Job::Apply | Job::Answer { .. } | Job::Run { .. } => true,
+        });
         if !matches!(self.queue.back(), Some(Job::Apply)) {
             self.queue.push_back(Job::Apply);
         }
-    }
-
-    fn close(&mut self, uri: &str) {
-        self.skipped.retain(|(u, _)| u != uri);
-        if let Some(d) = self.docs.remove(uri) {
-            self.closed.push(d.file);
-            self.published.remove(uri);
-            self.changed.remove(uri);
-            self.queue.retain(|j| !matches!(j, Job::Diagnose(_)));
-            if !matches!(self.queue.back(), Some(Job::Apply)) {
-                self.queue.push_back(Job::Apply);
-            }
-        }
+        stale
     }
 
     /// Drops a document an edit could not be applied to; its next `didOpen` restores it.
     fn drop_doc(&mut self, uri: &str, why: &str) -> Vec<Value> {
-        self.close(uri);
+        let mut out = self.close(uri);
         let message = format!("{uri}: {why}; reopen the document");
-        vec![
+        out.extend([
             publish::clear(uri),
             obj([
                 ("jsonrpc", "2.0".into()),
@@ -356,7 +371,8 @@ impl Server {
                     obj([("type", Value::Int(1)), ("message", message.into())]),
                 ),
             ]),
-        ]
+        ]);
+        out
     }
 
     /// Runs one queued job.

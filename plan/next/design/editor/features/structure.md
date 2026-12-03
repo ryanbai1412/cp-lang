@@ -13,8 +13,8 @@ Built: `FileApi::highlights` (`crates/cpl-api/src/highlight.rs`) and LSP `semant
 A name's kind comes from its index entry: the key's own kind, or for an item what
 `Indexed::item_kind` says it is; `declaration` marks a name that declares, `defaultLibrary` one
 naming a std declaration; `readonly` a variable `let` bound and `mutable` one `var` declared,
-at every name of it (a `mut` lend is neither). Open: a queued token job is answered at its
-revision rather than dropped on the next edit as `lsp.md` §6 says.
+at every name of it (a `mut` lend is neither). An edit drops a queued token job and answers
+it `ContentModified` (`lsp.md` §5).
 
 ## 2. Outline and folding
 
