@@ -18,9 +18,9 @@ pub struct Resolved {
 /// revisions (editor/resolution.md §2a).
 #[derive(Clone, Debug, PartialEq)]
 pub enum Resolution {
-    /// A read or write of a local, a parameter or a top-level value.
     /// A binder token: the local or top-level value it declares.
     Binds(VarRef),
+    /// A read or write of a local, a parameter or a top-level value.
     Var(VarRef),
     /// A fn named as a value or called, with the type arguments the body solved.
     Fn {
