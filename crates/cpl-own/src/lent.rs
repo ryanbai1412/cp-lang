@@ -8,8 +8,9 @@ use cpl_ir::prog::{CTy, Program};
 pub(crate) fn mark(p: &mut Program) {
     let items = crate::drops::lent_items(p);
     for f in &mut p.insts {
-        let mut lent: Vec<bool> = (f.locals.iter())
-            .map(|t| matches!(t, CTy::Lent(_)))
+        // What the body's marking found (`lend::mark`, carried by link), then the instance's own.
+        let mut lent: Vec<bool> = (f.locals.iter().enumerate())
+            .map(|(l, t)| f.is_lent(l) || matches!(t, CTy::Lent(_)))
             .collect();
         for (&(l, _), _) in f.params.iter().zip(&f.views).filter(|(_, &v)| v) {
             lent[l] = true;

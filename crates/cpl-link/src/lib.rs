@@ -622,7 +622,7 @@ impl Link<'_> {
             sites: f.sites.clone(),
             origins: f.origins.clone(),
             views: Vec::new(),
-            lent: Vec::new(),
+            lent: f.lent.clone(),
             drops: Vec::new(),
             maker: f.maker.clone(),
             shown: f.shown.clone(),

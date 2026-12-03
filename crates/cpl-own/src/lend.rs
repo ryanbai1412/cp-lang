@@ -258,6 +258,8 @@ impl Lw<'_> {
         };
         self.block(&mut fr, &mut f.body);
         f.locals = fr.locals;
+        // A local holding a lent value anywhere in it is the source's (`Func::lent`).
+        f.lent = f.locals.iter().map(|t| strip_lent(t) != *t).collect();
         // The result takes the marks of each value returned: a view of a held param is lent.
         let mut ret = f.ret.clone();
         returns(&f.body, &mut |t| {
