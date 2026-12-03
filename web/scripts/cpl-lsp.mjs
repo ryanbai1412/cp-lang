@@ -31,15 +31,21 @@ function server(bin) {
   };
   const ready = request('initialize', { capabilities: {} }).then(() => send({ method: 'initialized', params: {} }));
   p.stdin.on('error', () => {});
-  return { p, send, request, ready };
+  return { p, send, request, ready, docs: 0 };
 }
+
+// A server keeps what it derived for a closed document (cpl-db drops no memo), about 5 MB a
+// program, so after this many it is replaced: thousands would outgrow a CI runner's memory.
+const DOCS_PER_SERVER = 128;
 
 /**
  * `jobs` servers sharing one queue. `run(source, stdin, ms, limits)` is the `cpl/run` result, or
- * `{ kind: "timeout" }` when it takes over `ms` (the server is then replaced).
+ * `{ kind: "timeout" }` when it takes over `ms` (the server is then replaced). A server is also
+ * replaced after `perServer` programs.
  */
-export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBin()) {
+export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBin(), perServer = DOCS_PER_SERVER) {
   const idle = Array.from({ length: jobs }, () => server(bin));
+  let started = jobs;
   const queue = [];
   let docs = 0;
   const take = () => (idle.length ? Promise.resolve(idle.pop()) : new Promise((r) => queue.push(r)));
@@ -54,11 +60,15 @@ export function lspPool(jobs = Math.min(16, availableParallelism()), bin = cplBi
       const late = new Promise((r) => (timer = setTimeout(() => r(null), ms)));
       const answer = await Promise.race([s.request('cpl/run', { textDocument: { uri }, stdin, limits }), late]);
       clearTimeout(timer);
-      if (answer?.result) s.send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
-      else (s.p.kill(), (s = server(bin)));
+      if (answer?.result && ++s.docs < perServer) s.send({ method: 'textDocument/didClose', params: { textDocument: { uri } } });
+      else (s.p.kill(), (s = server(bin)), started++);
       give(s);
       if (!answer) return { kind: 'timeout' };
       return answer.result ?? { kind: 'error', message: answer.error.message };
+    },
+    /** How many servers the pool has spawned. */
+    get started() {
+      return started;
     },
     close() {
       for (const s of idle) s.p.kill();
