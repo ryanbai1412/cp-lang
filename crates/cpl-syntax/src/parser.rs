@@ -291,6 +291,29 @@ impl<'t> Parser<'t> {
         self.finish();
     }
 
+    /// The name after the `.` ending at `dot`. A `.` that ends its line takes no name from the
+    /// next, even inside brackets: that is a member being typed (R01.2.2).
+    fn field_name(&mut self, dot: u32) {
+        const WANT: &str = "a field name after `.`";
+        let gap = self.src.get(dot as usize..self.span().start as usize);
+        if gap.is_some_and(|g| g.contains('\n')) {
+            let found = T::Newline.describe();
+            let mut diag = msgs::syntax::EXPECTED_FOUND.error(Span::point(dot), &[&WANT, &found]);
+            diag.code = codes::EXPECTED_TOKEN;
+            self.diagnostics.push(diag);
+            // Before the line break's trivia, so the hole sits right after the `.`.
+            self.b.start_node(NodeKind::Missing);
+            self.b.finish_node();
+        } else if matches!(
+            self.peek(),
+            T::Ident | T::Int | T::In | T::Type | T::Domain | T::Use
+        ) {
+            self.bump();
+        } else {
+            self.recover(codes::EXPECTED_TOKEN, WANT);
+        }
+    }
+
     /// `kind`, or a `Missing` node and one diagnostic.
     fn want(&mut self, kind: TokenKind, wanted: &str) -> bool {
         if self.eat(kind) {

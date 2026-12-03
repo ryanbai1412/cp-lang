@@ -65,7 +65,10 @@ never offers a non-identifier label (today 108 of 477 are, such as `$memo(array)
 
 Built (2026-12-03): the member context, both `recv.` and a name `recv` lacks (`recv.pre`), as
 `FileApi::complete` and its tests. A generic `self` counts as fitting only when the receiver
-meets its bounds (`S: Seq<T>` needs a `Seq` impl), as the call would demand. Open, each
+meets its bounds (`S: Seq<T>` needs a `Seq` impl), as the call would demand. It answers in
+an unfinished call or list, closed or not (`g(p.`, `[p.x, p.]`), after an operator and in a
+condition: a `.` ending its line takes no name from the next (decision 797), and the hole sits
+right after the `.`. Open, each
 closed before completion leaves draft:
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).

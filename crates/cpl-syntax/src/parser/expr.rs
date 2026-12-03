@@ -389,16 +389,10 @@ impl Parser<'_> {
                 _ => break,
             };
             self.start_at(at, node);
+            let dot = self.span().end;
             self.bump();
             if node == NodeKind::FieldExpr {
-                if matches!(
-                    self.peek(),
-                    T::Ident | T::Int | T::In | T::Type | T::Domain | T::Use
-                ) {
-                    self.bump();
-                } else {
-                    self.recover(codes::EXPECTED_TOKEN, "a field name after `.`");
-                }
+                self.field_name(dot);
                 self.finish();
                 // `"1 2".parse<[2]Int>()`: a method's type arguments.
                 self.type_args_after(at, false);

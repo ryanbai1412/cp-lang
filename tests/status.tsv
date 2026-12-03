@@ -13,6 +13,7 @@ callee-edit/owned-result.b.cp	check	next	pass
 callee-edit/owned-result.b.cp	run	canonical	pass	
 callee-edit/owned-result.b.cp	run	engine	pass	
 callee-edit/owned-result.b.cp	run	interp	pass	
+core-01/a-dot-ending-its-line-takes-no-name-from-the-next.cp	check	next	pass	E0103: expected a field name after `.`, found the end of the line
 core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	E0410: `continue` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the 
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	check	next	pass	
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	run	canonical	pass	

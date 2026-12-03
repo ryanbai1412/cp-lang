@@ -53,7 +53,10 @@ fn dist(a: P, b: P) -> Int:
   `[ ]` and `{ }` newlines and indentation are ignored, with one
   exception: a line that ends in `=>` (a block lambda) or in `:` (a
   bracketed `match`, `if` or `else` block) resumes layout until the
-  matching dedent (decision 98). (R01.2.2)
+  matching dedent (decision 98). A `.` that ends a line takes no member
+  name from the next line, inside brackets too: `g(xs.` then a newline
+  is a member still being typed (decision 797); a chain wraps with the
+  `.` leading the next line. (R01.2.2)
 - A one-line body follows `:` or `=` on the same line. A deeper line
   after a one-line body is "unexpected indent", unless it is a
   continuation line (below), which extends that body. (R01.2.3)

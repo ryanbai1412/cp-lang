@@ -10702,3 +10702,12 @@ reads disk, and a reader never sets an input. It reads the files read before aga
 `apply`, so an edit on disk is seen. The closed world (the browser) reads nothing. Reverse:
 `missing()` on `Snapshot` and the read loop in `cpl` and `cpl lsp`, if a host must control
 when disk is read (a remote workspace, a sandbox).
+
+## 797. A `.` that ends a line takes no name from the next, inside brackets too (syntax, 2026-12-03)
+
+Inside brackets newlines are ignored (R01.2.2), so `g(p.` followed by a line starting `1`
+parsed as `g(p.1 ...)`: the member being typed took the next line's first token as its name,
+and the editor had no hole to complete at. No program in the corpus, std or tests ends a line
+with a member `.`; chains wrap with the `.` leading the line (R01.2.4). So a line-ending `.`
+now has a missing name and one EXPECTED_TOKEN error, and the next line keeps its tokens.
+Reverse: drop the line check in `field_name`, if trailing-dot chains inside brackets are wanted.

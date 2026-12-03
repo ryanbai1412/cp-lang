@@ -396,3 +396,34 @@ fn completion_cuts_at_its_cap() {
     assert_eq!(got.items[0].label, "m000");
     assert_eq!(got.items[199].sort, 199);
 }
+
+#[test]
+fn completion_survives_unfinished_calls_and_brackets() {
+    let head =
+        "struct P(x: Int, y: Int)\nfn g(a: Int, b: Int) -> Int:\n    a + b\nfn f(p: P) -> Int:\n";
+    let mut failed = Vec::new();
+    for (body, cursor) in [
+        ("    let a = g(p.\n    1\n", "g(p."),
+        ("    let a = g(1, p.\n    1\n", ", p."),
+        ("    let a = [p.x, p.\n    1\n", ", p."),
+        ("    let a = p.x + p.\n    1\n", "+ p."),
+        ("    if p.\n    1\n", "if p."),
+        ("    p.", "    p."),
+        ("    let a = g(p.)\n    1\n", "g(p."),
+        ("    let a = [p.x, p.]\n    1\n", ", p."),
+        ("    let a = g(1, p.)\n    1\n", ", p."),
+    ] {
+        let src = format!("{head}{body}");
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, &src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let at = (src.rfind(cursor).unwrap() + cursor.len()) as u32;
+        let got = api.complete(at).unwrap();
+        let labels: Vec<_> = got.items.iter().map(|c| c.label.as_str()).collect();
+        if labels.get(..2) != Some(&["x", "y"][..]) {
+            failed.push(format!("{body:?}: {labels:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{failed:#?}");
+}
