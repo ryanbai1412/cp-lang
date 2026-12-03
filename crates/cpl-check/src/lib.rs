@@ -614,6 +614,8 @@ struct Infer<'a> {
     /// The global each top-level value (`Decls::top_values`, by `TopValueId`) binds, made before
     /// any body is checked so a fn's range type may end at it wherever the fn is (R02.10.3).
     top_slots: Vec<LocalId>,
+    /// Whether each top-level value's `let` has bound its global, even to `Error`.
+    top_filled: Vec<bool>,
     /// Lending the path of a place binding (`let p = mut a[i]`): its cells are bound (R05.7.7).
     place_bound: bool,
     param_adds: HashMap<(FnId, usize), Vec<Member>>,
@@ -1044,6 +1046,7 @@ impl<'a> Checker<'a> {
                 .collect(),
             global_names: HashMap::new(),
             top_slots: (0..top_values.len()).collect(),
+            top_filled: vec![false; top_values.len()],
             place_bound: false,
             param_adds: HashMap::new(),
             global_adds: HashMap::new(),
@@ -1065,11 +1068,7 @@ impl<'a> Checker<'a> {
             top: Vec::new(),
             values: Vec::new(),
             structs: Vec::new(),
-            root: match entry {
-                Entry::Program => None,
-                Entry::Test(name) => Some(entry::Rooted::new(Decorator::Test, name)),
-                Entry::Interactor(name) => Some(entry::Rooted::new(Decorator::Interactor, name)),
-            },
+            root: entry::Rooted::of(entry),
         }
     }
 
@@ -1399,8 +1398,10 @@ impl<'a> Checker<'a> {
         // run leaves out the program's `let`s); one left unfilled with no refusal to explain it
         // is a checker ordering bug, reported rather than read as `Error`.
         if cx.errors.is_empty() {
-            for ((item, name, _), &g) in cx.top_keys.iter().zip(&cx.top_slots) {
-                if top.contains(item) && !left_out.contains(item) && cx.globals[g].ty == Ty::Error {
+            let slots = cx.top_keys.iter().zip(&cx.top_slots).zip(&cx.top_filled);
+            for (((item, name, _), &g), &filled) in slots {
+                let unfilled = !filled && cx.globals[g].ty == Ty::Error;
+                if top.contains(item) && !left_out.contains(item) && unfilled {
                     let what = format!(
                         "`{}`'s global was never filled by its `let`",
                         items.text(*name)

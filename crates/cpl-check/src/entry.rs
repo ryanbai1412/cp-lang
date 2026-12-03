@@ -89,6 +89,15 @@ impl Rooted {
             found: None,
         }
     }
+
+    /// What a build for `entry` roots: nothing for a whole program's run.
+    pub fn of(entry: Entry) -> Option<Rooted> {
+        match entry {
+            Entry::Program => None,
+            Entry::Test(name) => Some(Rooted::new(Decorator::Test, name)),
+            Entry::Interactor(name) => Some(Rooted::new(Decorator::Interactor, name)),
+        }
+    }
 }
 
 /// The call a tool build ends with, checked as any call of its fn is and sited at the fn's name:

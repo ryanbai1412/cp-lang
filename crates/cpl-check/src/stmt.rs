@@ -50,6 +50,7 @@ impl<'a> Infer<'a> {
             };
             let g = match self.top_at(name) {
                 Some(i) => {
+                    self.top_filled[i] = true;
                     self.globals[self.top_slots[i]] = local;
                     self.top_slots[i]
                 }
