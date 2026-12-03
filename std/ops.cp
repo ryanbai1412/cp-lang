@@ -70,6 +70,12 @@ pub trait Contains<T>:
 pub trait By<Rhs = Int>:
     fn by(self, k: Rhs) -> Self
 
+/// `xs!`: a sequence of `?T` with every element present, as a sequence of `T`; traps R0301 at
+/// the first `None`. It ends a fill phase: `let depth = depth!` (R02.4.8).
+@operator("!")
+pub trait Unwrap<Out>:
+    fn unwrap(self) -> Out
+
 /// `and` and `or` as values, for a fold or a structure to take: `xs.fold(and)` (R06.4.12).
 /// Both operands are evaluated; written `a and b` and `a or b` short-circuit (R03.4).
 @operator("and")

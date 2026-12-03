@@ -1586,8 +1586,26 @@ core-02/unit-is-ordered.cp	run	cpp	pass
 core-02/unit-is-ordered.cp	run	engine	pass	
 core-02/unit-is-ordered.cp	run	interp	pass	
 core-02/unnamed-payload-is-rejected.cp	check	next	pass	E0503: a variant's payload fields are `name: Type`, like a struct's
-core-02/unwrap-array-all-some.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
-core-02/unwrap-array.cp	check	next	unbuilt	check: program:5:12: slice: `!` on a `Array<V, ?Int>`
+core-02/unwrap-array-all-some.cp	check	next	pass	
+core-02/unwrap-array-all-some.cp	run	canonical	pass	
+core-02/unwrap-array-all-some.cp	run	cpp	pass	
+core-02/unwrap-array-all-some.cp	run	engine	pass	
+core-02/unwrap-array-all-some.cp	run	interp	pass	
+core-02/unwrap-array.cp	check	next	pass	
+core-02/unwrap-array.cp	run	canonical	pass	
+core-02/unwrap-array.cp	run	cpp	pass	
+core-02/unwrap-array.cp	run	engine	pass	
+core-02/unwrap-array.cp	run	interp	pass	
+core-02/unwrap-list-gap.cp	check	next	pass	
+core-02/unwrap-list-gap.cp	run	canonical	pass	
+core-02/unwrap-list-gap.cp	run	cpp	pass	
+core-02/unwrap-list-gap.cp	run	engine	pass	
+core-02/unwrap-list-gap.cp	run	interp	pass	
+core-02/unwrap-list.cp	check	next	pass	
+core-02/unwrap-list.cp	run	canonical	pass	
+core-02/unwrap-list.cp	run	cpp	pass	
+core-02/unwrap-list.cp	run	engine	pass	
+core-02/unwrap-list.cp	run	interp	pass	
 core-02/unwrap-place-lend-mut-returns-the-payload.cp	check	next	pass	
 core-02/unwrap-place-lend-mut-returns-the-payload.cp	run	canonical	pass	
 core-02/unwrap-place-lend-mut-returns-the-payload.cp	run	cpp	pass	
@@ -1613,7 +1631,11 @@ core-02/unwrap-place-op-assign-writes-the-payload.cp	run	canonical	pass
 core-02/unwrap-place-op-assign-writes-the-payload.cp	run	cpp	pass	
 core-02/unwrap-place-op-assign-writes-the-payload.cp	run	engine	pass	
 core-02/unwrap-place-op-assign-writes-the-payload.cp	run	interp	pass	
-core-02/unwrap-shadow-below-multitest.cp	check	next	unbuilt	check: program:9:10: slice: `!` on a `Array<0..n, ?Int>`
+core-02/unwrap-shadow-below-multitest.cp	check	next	pass	
+core-02/unwrap-shadow-below-multitest.cp	run	canonical	pass	
+core-02/unwrap-shadow-below-multitest.cp	run	cpp	pass	
+core-02/unwrap-shadow-below-multitest.cp	run	engine	pass	
+core-02/unwrap-shadow-below-multitest.cp	run	interp	pass	
 core-02/var-field-assign.cp	check	next	pass	
 core-02/var-field-assign.cp	run	canonical	pass	
 core-02/var-field-assign.cp	run	cpp	pass	

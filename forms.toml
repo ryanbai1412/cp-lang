@@ -327,7 +327,7 @@ cases = "core-02/question-in-condition.cp"
 [[form]]
 id = "syntax:UnwrapExpr"
 spec = "R01.8.6"
-check = "crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pair.rs"
+check = "crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/question.rs"
 cases = "matrix/index/pair--print.cp"
 
 [[form]]

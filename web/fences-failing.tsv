@@ -21,7 +21,6 @@ content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `l
 content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provides `get` for this type
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
 content/learn/language/multitest-state.mdx#2	error[E0311]: `V` does not implement `Finite`
-content/learn/language/optionals.mdx#2	error[E0606]: `?Int` does not implement `Add`
 content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/language/values.mdx#5	error[E0501]: type Value

@@ -1383,29 +1383,6 @@ impl Infer<'_> {
         mk(TK::Struct(vec![no, mk(TK::Unset, inner)]), ty)
     }
 
-    /// `x!`: the value, checked present.
-    pub(super) fn unwrap_expr(
-        &mut self,
-        u: &next::UnwrapExpr,
-        _want: Option<&Ty>,
-        span: Span,
-    ) -> TExpr {
-        let mk = |kind, ty| TExpr { kind, ty, span };
-        let Some(x) = u.inner() else {
-            return Self::error_node(span);
-        };
-        let v = self.expr(&x, None);
-        let Some(inner) = self.optional_of(&v.ty) else {
-            if !self.mentions_error(&v.ty) {
-                let t = self.show(&v.ty);
-                self.err(span, Unbuilt::Unwrap { ty: t });
-            }
-            return mk(TK::Error, Ty::Error);
-        };
-        // On a place this is the payload place itself (decision 776).
-        mk(TK::Unwrapped(Box::new(v)), inner)
-    }
-
     /// `-x`, `not x` and `~x`.
     pub(super) fn prefix(&mut self, p: &next::PrefixExpr, _want: Option<&Ty>, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };

@@ -286,11 +286,16 @@ core-02/type-alias-walks-as-its-type.cp	35	1	35
 core-02/unit-field-given-to-a-fn-value.cp	38	2	38
 core-02/unit-field-of-a-nested-generic-is-stored-nowhere.cp	38	2	38
 core-02/unit-is-ordered.cp	49	3	49
+core-02/unwrap-array-all-some.cp	41	2	41
+core-02/unwrap-array.cp	41	2	41
+core-02/unwrap-list-gap.cp	40	3	40
+core-02/unwrap-list.cp	46	3	46
 core-02/unwrap-place-lend-mut-returns-the-payload.cp	39	3	39
 core-02/unwrap-place-lent-to-a-mut-param.cp	39	3	39
 core-02/unwrap-place-mut-method-writes-the-payload.cp	51	3	51
 core-02/unwrap-place-of-none-traps.cp	33	2	33
 core-02/unwrap-place-op-assign-writes-the-payload.cp	38	3	38
+core-02/unwrap-shadow-below-multitest.cp	60	2	60
 core-02/var-field-assign.cp	27	1	27
 core-02/variant-named-like-prelude-type.cp	30	2	30
 core-02/variant-through-tuple-annotation.cp	29	2	29

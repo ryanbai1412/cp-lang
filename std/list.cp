@@ -4,6 +4,7 @@
 //! start: `List`, `Str`, `Array`, `List.insert`, `List.remove`
 //! example: `var xs = [3, 1]; xs.push(2); xs[2] == 2 and xs.len == 3`
 use std.literal.{ListLiteral, Filled}
+use std.ops.Unwrap
 use std.ranges.range_of
 use std.raw.{raw_empty, raw_new, raw_get, raw_set, raw_take, raw_cap, check_key}
 use std.seq.{Seq, IndexGet, IndexMut, IndexedMut, Keyed, Positional, Indexed, Slice, Window}
@@ -189,6 +190,20 @@ impl<D: Domain, T: Ord> Ord for Array<D, T>:
             let (x, y) = (raw_get(a.buf, a.lo + i), raw_get(b.buf, b.lo + i))
             if x != y: return x < y
         a.len < b.len
+
+/// Every cell present, in one pass: a `[D]T`, or a trap R0301 at the first gap (R02.4.8).
+impl<D: Domain, T> Unwrap<Array<D, T>> for Array<D, ?T>:
+    fn unwrap(self) -> lends Array<D, T>:
+        var out: Raw<T> = raw_cap(hi)
+        for i in lo..hi: raw_set(mut out, i, raw_get(buf, i)!)
+        Array(out, lo, hi)
+
+/// Every element present, in one pass: a `List<T>`, or a trap R0301 at the first gap (R02.4.8).
+impl<T> Unwrap<List<T>> for List<?T>:
+    fn unwrap(self) -> lends List<T>:
+        var out: List<T> = []
+        for x in self: out.push(x!)
+        out
 
 /// A list where `[D]T` is wanted: one element per position, in walk order (R04.8.10); a lent
 /// view of one keeps its keys, the positions `lo..hi` of `D` (R07.4.17).

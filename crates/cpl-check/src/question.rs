@@ -1,6 +1,8 @@
 //! Postfix `x?` and its extent (R02.4.7): an `x?` reads `x`'s value, and when `x` is `None`
-//! the nearest enclosing extent is `None`. `?` is never control flow.
+//! the nearest enclosing extent is `None`. `?` is never control flow. Postfix `x!` unwraps:
+//! a `?T`'s payload, or a whole sequence of `?T` through `@operator("!")` (R02.4.8).
 use super::*;
+use cpl_base::unbuilt::Unbuilt;
 
 /// An extent being checked: the scope depth it opened at, and each `?` operand in it, held.
 pub(super) struct Extent {
@@ -176,5 +178,46 @@ impl Infer<'_> {
             None
         };
         known.or(typed).is_some_and(|(i, j)| lo <= i && j <= hi)
+    }
+}
+
+impl<'a> Infer<'a> {
+    /// `x!`: the value, checked present.
+    pub(super) fn unwrap_expr(
+        &mut self,
+        u: &next::UnwrapExpr,
+        _want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let mk = |kind, ty| TExpr { kind, ty, span };
+        let Some(x) = u.inner() else {
+            return Self::error_node(span);
+        };
+        let v = self.expr(&x, None);
+        let Some(inner) = self.optional_of(&v.ty) else {
+            if let Some(m) = self.unwrap_method(&v.ty) {
+                return self.method_call(v, &m, vec![], span, false);
+            }
+            if !self.mentions_error(&v.ty) {
+                let t = self.show(&v.ty);
+                self.err(span, Unbuilt::Unwrap { ty: t });
+            }
+            return mk(TK::Error, Ty::Error);
+        };
+        // On a place this is the payload place itself (decision 776).
+        mk(TK::Unwrapped(Box::new(v)), inner)
+    }
+    /// `xs!` on a struct with an impl of the `@operator("!")` trait: the name of its fn, as
+    /// `[D]?T` and `List<?T>` unwrap every element (R02.4.8).
+    pub(super) fn unwrap_method(&self, t: &Ty) -> Option<String> {
+        let rt = self.recv_ty(t);
+        if !matches!(rt, Ty::Struct(..)) {
+            return None;
+        }
+        let traits = self.rows.operator_traits(self.syms.get("!")?);
+        let (n, _) = (traits.into_iter())
+            .filter_map(|tr| self.rows.operator_method(tr))
+            .find(|&(n, _)| self.impls().lookup_member(&rt, n).is_some())?;
+        Some(self.syms.text(n).to_string())
     }
 }
