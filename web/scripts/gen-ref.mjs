@@ -436,12 +436,11 @@ for (const [module, list] of Object.entries(items)) {
   list.sort((a, b) => a[0] - b[0]);
   writeFileSync(join(web, `public/std-docs/${module}.json`), JSON.stringify(list));
 }
-// site/R1: every std example runs on cpl-driver. One it refuses or gets wrong is a gap,
+// site/R1: every std example runs on cpl. One it refuses or gets wrong is a gap,
 // listed in doc-examples-failing.tsv with the lane that owns its module and what
-// cpl-driver said; debt-ratchet.py counts the rows (next_doc_examples_failing,
-// shrink-only). The build fails on a failing example the list lacks or a row
-// whose example now runs; GEN_REF_WRITE=1 rewrites the list from this run.
-const header = '# id\towner\twhat cpl-driver said';
+// cpl said. The build fails on a failing example the list lacks or a row whose
+// example now runs; GEN_REF_WRITE=1 rewrites the list from this run.
+const header = '# id\towner\twhat cpl said';
 const listed = new Map(
   (existsSync(failingList) ? readFileSync(failingList, 'utf8').split('\n') : [])
     .filter((l) => l.trim() && !l.startsWith('#'))
