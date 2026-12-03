@@ -32,7 +32,7 @@ export function LiveCode({
     try {
       const r = await cpl.run(source, stdin);
       const errors = r.diagnostics.length
-        ? formatDiagnostics(r.diagnostics, source)
+        ? formatDiagnostics(r.diagnostics)
         : r.stderr;
       setOut({
         text: r.stdout + (errors ? (r.stdout ? "\n" : "") + errors : ""),

@@ -107,7 +107,7 @@ function Pane({ title, source, stdin, run }: { title: string; source: string; st
   return (
     <section className="min-w-0 space-y-2">
       <h3 className="text-sm font-medium">{title}</h3>
-      <Runner source={source} stdin={stdin} compact lint run={run} />
+      <Runner source={source} stdin={stdin} compact checkOnLoad run={run} />
     </section>
   );
 }

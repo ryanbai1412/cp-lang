@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const repo = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 const script = join(repo, 'scripts/build-wasm.sh');
 export const dist = join(repo, 'dist/wasm');
-export const files = ['cpl.js', 'cpl.worker.js', 'cpl.wasm', 'cpl-build.wasm'];
+export const files = ['cpl.js', 'cpl.worker.js', 'cpl.wasm'];
 
 // Why the build in dist/wasm/ can't be used as it is, or null when it can.
 export function staleReason({ missing, stamp, key }) {

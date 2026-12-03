@@ -1,182 +1,173 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { change, lineStarts, offset } from './lsp';
 
-// A worker running a toy language server: it keeps each open document's text,
-// answers a request with the text it has for that document, and needs the std
-// modules a text names with `use std.<m>` given before it will check it.
-type Message = { id?: number; method: string; params?: { textDocument?: { uri: string; text?: string }; contentChanges?: { text: string }[] } };
-
-// A few turns of the event loop's microtask queue: an async step a later message could overtake.
-const later = () => new Promise<void>((r) => queueMicrotask(() => queueMicrotask(() => queueMicrotask(r))));
+// A language worker that logs what it is sent, answers each request with its method, and lets a
+// test push messages and panics as the real one does.
+type Sent = { id?: number; method: string; params?: Record<string, any> };
 
 class FakeWorker {
-  log: string[] = [];
-  docs = new Map<string, string>();
-  given = new Set<string>();
-  dead = false;
-  async stdNeeded(source: string) {
-    await later();
-    return [...source.matchAll(/use std\.(\w+)/g)].map((m) => m[1]).filter((m) => !this.given.has(m));
+  sent: Sent[] = [];
+  messages: ((ms: object[]) => void)[] = [];
+  panic: ((message: string, failed: object | null, kind: string) => void)[] = [];
+  terminated = false;
+  /** Requests never answered: the server panics on them. */
+  hold = new Set<string>();
+  send(m: Sent) {
+    this.sent.push(m);
+    if (m.id === undefined || this.hold.has(m.method)) return;
+    const result = m.method === 'initialize' ? { capabilities: { hoverProvider: true } } : m.method;
+    queueMicrotask(() => this.push({ id: m.id, result }));
   }
-  async provideStd(module: string) {
-    this.given.add(module);
-    this.log.push(`provideStd ${module}`);
-    return { changed: true };
+  onMessages(f: (ms: object[]) => void) {
+    this.messages.push(f);
   }
-  async lsp(m: Message) {
-    if (this.dead) throw Object.assign(new Error('cpl: the compiler stopped'), { kind: 'terminated' });
-    const uri = m.params?.textDocument?.uri;
-    const text = m.params?.textDocument?.text ?? m.params?.contentChanges?.at(-1)?.text;
-    for (const n of [...(text ?? '').matchAll(/use std\.(\w+)/g)].map((x) => x[1]))
-      if (!this.given.has(n)) throw new Error(`${m.method} before std.${n} was given`);
-    if (m.method === 'textDocument/didOpen' || m.method === 'textDocument/didChange') this.docs.set(uri!, text!);
-    if (m.method === 'textDocument/didClose') this.docs.delete(uri!);
-    this.log.push(uri ? `${m.method} ${short(uri)}` : m.method);
-    return m.id === undefined ? [] : [{ id: m.id, result: uri ? this.docs.get(uri) ?? null : `${m.method} answered` }];
+  onPanic(f: (message: string, failed: object | null, kind: string) => void) {
+    this.panic.push(f);
   }
   terminate() {
-    this.dead = true;
+    this.terminated = true;
+  }
+  push(m: object) {
+    for (const f of this.messages) f([m]);
+  }
+  crash(failed: object | null, kind = 'panic') {
+    for (const f of this.panic) f('boom', failed, kind);
+  }
+  log() {
+    return this.sent.map((m) => m.method);
   }
 }
 
-const short = (uri: string) => uri.replace(/^file:\/\/\/editor-(\d+)\.cp$/, '#$1');
-
 let workers: FakeWorker[];
-let fetched: string[];
 
 beforeEach(() => {
   vi.resetModules();
   workers = [];
-  fetched = [];
   vi.stubGlobal('location', { origin: pathToFileURL(`${__dirname}/testing`).href });
-  vi.stubGlobal('spawnFakeCpl', () => {
+  vi.stubGlobal('spawnFakeLanguage', () => {
     const w = new FakeWorker();
     workers.push(w);
     return w;
   });
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (url: string) => {
-      fetched.push(url.replace(/.*\/wasm\/std\//, ''));
-      await later();
-      return { ok: true, text: async () => 'std text' };
-    }),
-  );
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
-async function load() {
-  const { LspDoc } = await import('./lsp');
-  const cpl = await import('./cpl');
-  return { LspDoc, cpl };
-}
+const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('LSP client', () => {
   it('initializes the server once, then opens a document before its first request', async () => {
-    const { LspDoc } = await load();
+    const { LspDoc } = await import('./lsp');
     const doc = new LspDoc(() => 'let x = 1');
-    expect(await doc.request('textDocument/hover', {})).toBe('let x = 1');
-    expect(await doc.request('textDocument/hover', {})).toBe('let x = 1');
+    expect(await doc.request('textDocument/hover', {})).toBe('textDocument/hover');
+    expect(await doc.request('textDocument/hover', {})).toBe('textDocument/hover');
     expect(workers).toHaveLength(1);
-    expect(workers[0].log).toEqual(['initialize', 'initialized', 'textDocument/didOpen #1', 'textDocument/hover #1', 'textDocument/hover #1']);
+    expect(workers[0].log()).toEqual(['initialize', 'initialized', 'textDocument/didOpen', 'textDocument/hover', 'textDocument/hover']);
   });
 
-  it('answers requests sent back to back against the latest text, even when it needs std fetched first', async () => {
-    const { LspDoc } = await load();
-    let text = 'let x = 1';
+  it('sends an edit as one incremental change in UTF-16 positions', async () => {
+    const { LspDoc } = await import('./lsp');
+    let text = '// 𝄞\nlet x = 1\n';
     const doc = new LspDoc(() => text);
     await doc.request('textDocument/hover', {});
-    text = 'use std.sparse\nlet x = twice(';
-    const replies = await Promise.all([doc.request('textDocument/completion', {}), doc.request('textDocument/signatureHelp', {})]);
-    expect(replies).toEqual([text, text]);
-    expect(workers[0].log.slice(4)).toEqual([
-      'provideStd sparse',
-      'textDocument/didChange #1',
-      'textDocument/completion #1',
-      'textDocument/signatureHelp #1',
-    ]);
+    text = '// 𝄞\nlet x = 21\n';
+    doc.sync();
+    await settle();
+    const c = workers[0].sent.at(-1)!;
+    expect(c.method).toBe('textDocument/didChange');
+    expect(c.params!.textDocument.version).toBe(2);
+    expect(c.params!.contentChanges).toEqual([{ range: { start: { line: 1, character: 8 }, end: { line: 1, character: 8 } }, text: '2' }]);
   });
 
-  it('gives std a document needs before opening it, fetching each module once', async () => {
-    const { LspDoc } = await load();
-    const a = new LspDoc(() => 'use std.graph\nuse std.math');
-    const b = new LspDoc(() => 'use std.math');
-    await Promise.all([a.request('textDocument/hover', {}), b.request('textDocument/hover', {})]);
-    expect(fetched.sort()).toEqual(['graph.cp', 'math.cp']);
-    const log = workers[0].log;
-    expect(log.indexOf('provideStd graph')).toBeLessThan(log.indexOf(`textDocument/didOpen ${short(a.uri)}`));
+  it("doesn't start the compiler for a document only shown", async () => {
+    const { LspDoc } = await import('./lsp');
+    new LspDoc(() => 'print(1)').sync(false);
+    await settle();
+    expect(workers).toHaveLength(0);
   });
 
-  it('reopens every open document, with its std, on the worker that replaces a stopped one', async () => {
-    const { LspDoc, cpl } = await load();
-    const a = new LspDoc(() => 'use std.sparse');
+  it('places pushed diagnostics in the current text, moving an older push through later edits', async () => {
+    const { LspDoc } = await import('./lsp');
+    let text = 'let x: Int = "a"\n';
+    const shown: { from: number; to: number }[][] = [];
+    const doc = new LspDoc(() => text, (placed) => shown.push(placed.map(({ from, to }) => ({ from, to }))));
+    await doc.request('textDocument/hover', {});
+    text = `// note\n${text}`;
+    doc.sync();
+    await settle();
+    const range = { start: { line: 0, character: 13 }, end: { line: 0, character: 16 } };
+    const diagnostic = { range, severity: 1, code: 'E0302', source: 'cpl', message: 'mismatch' };
+    workers[0].push({ method: 'textDocument/publishDiagnostics', params: { uri: doc.uri, version: 1, diagnostics: [diagnostic] } });
+    expect(shown).toEqual([[{ from: 21, to: 24 }]]);
+    expect(text.slice(21, 24)).toBe('"a"');
+  });
+
+  it('replays every document on the fresh server after a panic, skipping the version that panicked', async () => {
+    const { LspDoc } = await import('./lsp');
+    const a = new LspDoc(() => 'let a = 1');
     const b = new LspDoc(() => 'let b = 2');
-    const c = new LspDoc(() => 'let c = 3');
-    for (const d of [a, b, c]) await d.request('textDocument/hover', {});
-    workers[0].terminate();
-    await expect(b.request('textDocument/hover', {})).rejects.toMatchObject({ kind: 'terminated' });
-    c.close();
-    expect(cpl.compilerState()).toBe('idle');
-    expect(await b.request('textDocument/hover', {})).toBe('let b = 2');
+    await a.request('textDocument/hover', {});
+    await b.request('textDocument/hover', {});
+    const w = workers[0];
+    w.hold.add('textDocument/completion');
+    const pending = a.request('textDocument/completion', {});
+    await settle();
+    w.sent.length = 0;
+    w.crash({ method: 'textDocument/completion', uri: a.uri, version: 1 });
+    expect(await pending).toBeNull();
+    expect(w.log()).toEqual(['initialize', 'initialized', 'cpl/skip', 'textDocument/didOpen', 'textDocument/didOpen']);
+    expect(w.sent[2].params).toEqual({ textDocument: { uri: a.uri, version: 1 } });
+    expect(w.sent[3].params!.textDocument.version).toBe(2);
+  });
+
+  it('stops restarting after three panics in a minute and says why', async () => {
+    const { LspDoc, onBroken } = await import('./lsp');
+    const said: string[] = [];
+    onBroken((m) => said.push(m));
+    const doc = new LspDoc(() => 'x');
+    await doc.request('textDocument/hover', {});
+    for (let i = 0; i < 3; i++) workers[0].crash(null);
+    expect(said).toEqual(['boom']);
+    expect(workers[0].terminated).toBe(true);
+    await expect(doc.request('textDocument/hover', {})).rejects.toMatchObject({ kind: 'panic' });
+  });
+
+  it('spawns a new worker after the wasm did not load', async () => {
+    const { LspDoc } = await import('./lsp');
+    const cpl = await import('./cpl');
+    const doc = new LspDoc(() => 'x');
+    await doc.request('textDocument/hover', {});
+    workers[0].crash(null, 'load');
+    expect(cpl.compilerState()).toBe('failed');
+    await doc.request('textDocument/hover', {});
     expect(workers).toHaveLength(2);
-    const [ia, ib] = [a, b].map((d) => short(d.uri));
-    expect(workers[1].log).toEqual([
-      'initialize',
-      'initialized',
-      'provideStd sparse',
-      `textDocument/didOpen ${ia}`,
-      `textDocument/didOpen ${ib}`,
-      `textDocument/hover ${ib}`,
-    ]);
-    expect(fetched).toEqual(['sparse.cp']);
-    expect(await a.request('textDocument/hover', {})).toBe('use std.sparse');
   });
 
   it('closes a document on the server and not again', async () => {
-    const { LspDoc } = await load();
-    const doc = new LspDoc(() => 'let x = 1');
+    const { LspDoc } = await import('./lsp');
+    const doc = new LspDoc(() => 'x');
     await doc.request('textDocument/hover', {});
     doc.close();
     doc.close();
-    await LspDoc.request('workspace/symbol', {});
-    expect(workers[0].log.filter((l) => l.startsWith('textDocument/didClose'))).toHaveLength(1);
+    await settle();
+    expect(workers[0].log().filter((m) => m === 'textDocument/didClose')).toHaveLength(1);
+  });
+});
+
+describe('positions', () => {
+  it('ends lines at \\n, \\r\\n and a lone \\r, as the server does', () => {
+    const text = 'a\nb\r\nc\rd';
+    const starts = lineStarts(text);
+    expect(starts).toEqual([0, 2, 5, 7]);
+    expect(offset(text, starts, { line: 1, character: 9 })).toBe(3);
+    expect(offset(text, starts, { line: 3, character: 0 })).toBe(7);
+    expect(offset(text, starts, { line: 9, character: 0 })).toBe(text.length);
   });
 
-  it('sends a request about no document after initializing the server', async () => {
-    const { LspDoc } = await load();
-    expect(await LspDoc.request('completionItem/resolve', { label: 'x' })).toBe('completionItem/resolve answered');
-    expect(workers[0].log).toEqual(['initialize', 'initialized', 'completionItem/resolve']);
-  });
-
-  // Read from the editor's source, so a method added there is covered here at once.
-  it('sends every method the editor asks for after the text it was asked about', async () => {
-    const dir = join(__dirname, '../components/editor');
-    const src = readdirSync(dir)
-      .filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'))
-      .map((f) => readFileSync(join(dir, f), 'utf8'))
-      .join('\n');
-    const named = (re: RegExp) => new Set([...src.matchAll(re)].map((m) => m[1]));
-    const all = named(/"((?:textDocument|workspace|completionItem|callHierarchy)\/[\w/]+)"/g);
-    const static_ = named(/LspDoc\.request(?:<[^>]*>)?\(\s*"([\w/]+)"/g);
-    expect(all.size).toBeGreaterThan(20);
-    const { LspDoc } = await load();
-    let text = '';
-    const doc = new LspDoc(() => text);
-    const n = doc.uri.match(/\d+/)![0];
-    let sync = 'textDocument/didOpen';
-    for (const [i, method] of [...all].entries()) {
-      if (static_.has(method)) {
-        expect(await LspDoc.request(method, {})).toBe(`${method} answered`);
-        continue;
-      }
-      text = `let x = ${i}`;
-      expect(await doc.request(method, {})).toBe(text);
-      expect(workers[0].log.slice(-2)).toEqual([`${sync} #${n}`, `${method} #${n}`]);
-      sync = 'textDocument/didChange';
-    }
-    expect([...static_]).toEqual(['completionItem/resolve']);
+  it('never splits a surrogate pair or a \\r\\n in a change', () => {
+    expect(change('a𝄞b', 'a𝄠b')).toEqual({ from: 1, to: 3, text: '𝄠' });
+    expect(change('a\r\nb', 'a\nb')).toEqual({ from: 1, to: 3, text: '\n' });
+    expect(change('abc', 'abc')).toEqual({ from: 3, to: 3, text: '' });
   });
 });

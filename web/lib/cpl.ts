@@ -1,161 +1,111 @@
 'use client';
 
-import type { BuildOutcome, ExplainOutcome, Outcome, RunOutcome, SampleOptions, StressOptions, StressOutcome, TraceOutcome } from '../../crates/cpl-wasm/js/cpl';
+import type { LanguageWorker, Limits, LspDiagnostic, RunResult } from '../../crates/cpl-wasm/js/cpl';
 
 export type * from '../../crates/cpl-wasm/js/cpl';
 
-type Worker = {
-  check(source: string): Promise<Outcome>;
-  lint(source: string): Promise<Outcome>;
-  run(source: string, stdin?: string): Promise<RunOutcome>;
-  trace(source: string, stdin?: string): Promise<TraceOutcome>;
-  stress(source: string, options?: StressOptions): Promise<StressOutcome>;
-  sample(source: string, options?: SampleOptions): Promise<{ input: string } | { error: string }>;
-  build(source: string): Promise<BuildOutcome>;
-  explain(source: string): Promise<ExplainOutcome>;
-  lsp(message: object): Promise<unknown[]>;
-  stdNeeded?(source: string): Promise<string[]>;
-  provideStd?(module: string, text: string): Promise<{ changed: boolean } | { error: string }>;
-  terminate(): void;
+// The shim the site serves at /wasm/cpl.js (crates/cpl-wasm/js/cpl.js; editor web.md 3).
+type Shim = {
+  spawnLanguage(): LanguageWorker;
+  run(source: string, stdin?: string, limits?: Limits): { result: Promise<RunResult>; cancel(): void };
 };
 
-let worker: Promise<Worker> | null = null;
+type State = 'idle' | 'loading' | 'ready' | 'failed';
+let shim: Promise<Shim> | null = null;
+let state: State = 'idle';
 
-async function spawnWorker(): Promise<Worker> {
-  const mod = await import(/* webpackIgnore: true */ `${location.origin}/wasm/cpl.js`);
-  return mod.spawn({ timeoutMs: 10_000 }) as Worker;
-}
-
-/** Whether the compiler has been requested yet; loading it fetches cpl.wasm. */
-export const started = () => worker !== null;
-
-let state: 'idle' | 'loading' | 'ready' | 'failed' = 'idle';
-/** Whether the compiler has answered, is still loading, or couldn't fetch cpl.wasm. */
+/** Whether the compiler has been asked for yet; loading it fetches cpl.wasm. */
+export const started = () => state !== 'idle';
+/** Whether the compiler has answered, is still loading, or couldn't load. */
 export const compilerState = () => state;
+/** What the language client saw: the server answered, or the compiler did not load. */
+export const compilerIs = (s: 'ready' | 'failed') => {
+  state = s;
+};
 
-export function compiler(): Promise<Worker> {
-  worker ??= spawnWorker();
-  return worker;
-}
+const loadError = (message: string) =>
+  Object.assign(new Error(`cpl: can't load the compiler: ${message}; check the connection and try again`), { kind: 'load' });
 
-export async function stop() {
-  if (!worker) return;
-  (await worker).terminate();
-  worker = null;
-}
-
-// cpl.wasm carries only std's outline; a module's text is fetched the first
-// time a program needs it, then given to every later worker by cpl.js.
-const stdTexts = new Map<string, Promise<string>>();
-
-function stdText(module: string): Promise<string> {
-  let text = stdTexts.get(module);
-  if (!text) {
-    text = fetch(`${location.origin}/wasm/std/${module}.cp`).then((r) => {
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return r.text();
-    });
-    text.catch(() => stdTexts.delete(module));
-    stdTexts.set(module, text);
-  }
-  return text;
-}
-
-export async function provideStd(w: Worker, source: string | undefined) {
-  if (source === undefined || !w.stdNeeded || !w.provideStd) return;
-  for (let need = await w.stdNeeded(source); need.length; need = await w.stdNeeded(source)) {
-    await Promise.all(need.map((module) => giveStd(w, module)));
-  }
-}
-
-async function giveStd(w: Worker, module: string) {
-  if (!w.provideStd) return;
-  let text: string;
-  try {
-    text = await stdText(module);
-  } catch (error) {
-    throw Object.assign(
-      new Error(`cpl: can't load std.${module}: ${(error as Error).message}; check the connection and try again`),
-      { kind: 'load' },
-    );
-  }
-  const given = await w.provideStd(module, text);
-  if ('error' in given) throw Object.assign(new Error(given.error), { kind: 'bug' });
-}
-
-async function call<T>(f: (w: Worker) => Promise<T>, source?: string): Promise<T> {
+function loadShim(): Promise<Shim> {
   if (state !== 'ready') state = 'loading';
-  try {
-    const w = await compiler();
-    await provideStd(w, source);
-    const result = await f(w);
-    state = 'ready';
-    return result;
-  } catch (error) {
-    const kind = (error as { kind?: string }).kind;
-    // A worker that couldn't fetch its wasm is dropped too, so the next call
-    // retries the download (site/R17).
-    const unloaded = kind === 'load' && !/is in cpl-build\.wasm/.test((error as Error).message);
-    if (kind === 'timeout' || kind === 'terminated' || unloaded) worker = null;
-    state = unloaded ? 'failed' : kind === 'timeout' || kind === 'terminated' ? 'idle' : 'ready';
-    throw error;
-  }
+  shim ??= import(/* webpackIgnore: true */ `${location.origin}/wasm/cpl.js`).catch((e: Error) => {
+    shim = null;
+    state = 'failed';
+    throw loadError(e.message);
+  });
+  return shim;
 }
 
-/** Runs each task after the previous one settles, so they reach the worker in call order. */
-export function inOrder() {
-  let last: Promise<unknown> = Promise.resolve();
-  return <T>(task: () => Promise<T>): Promise<T> => {
-    const result = last.then(task);
-    last = result.catch(() => {});
-    return result;
-  };
+/** A language worker; lsp.ts owns the one the page talks to. */
+export async function spawnLanguage(): Promise<LanguageWorker> {
+  return (await loadShim()).spawnLanguage();
 }
 
-// A didChange waits on stdNeeded first, so without this a request sent just
-// after it could overtake it and be answered against the old text.
-const lspInOrder = inOrder();
-let lspServer: Worker | null = null;
-
-/** Sends one message to the worker's language server, giving it first the std modules the text it carries needs. */
-export type LspSend = (message: object) => Promise<unknown[]>;
+/** How long a run may take in the browser before it is stopped as a timeout (web.md 4). */
+export const RUN_MS = 10_000;
+let running: { cancel(): void } | null = null;
 
 /**
- * The only way to the language server: runs `task` with nothing else
- * reaching the server until it settles, so each document is synced and
- * asked about in one step. `fresh` is true on a server that has seen no
- * message yet (the first, or one replacing a stopped worker), which the task
- * must initialize and reopen every document on.
+ * Builds and runs `source` on `stdin` in a run worker of its own (web.md 3): the `cpl/run`
+ * result. A run that outlasts `RUN_MS` is stopped and rejects with kind "timeout"; `stop()`
+ * rejects it with kind "cancelled".
  */
-export function lspTask<T>(task: (send: LspSend, fresh: boolean) => Promise<T>): Promise<T> {
-  return lspInOrder(() =>
-    call(async (w) => {
-      const send: LspSend = async (message) => {
-        await provideStd(w, documentText(message));
-        return w.lsp(message);
-      };
-      const fresh = w !== lspServer;
-      lspServer = w;
-      return task(send, fresh);
-    }),
-  );
+export async function run(source: string, stdin = '', limits?: Limits): Promise<RunResult> {
+  const r = (await loadShim()).run(source, stdin, limits);
+  running = r;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      r.cancel();
+      reject(Object.assign(new Error(`cpl: the program ran for over ${RUN_MS / 1000} s in the browser and was stopped`), { kind: 'timeout' }));
+    }, RUN_MS);
+  });
+  try {
+    const result = await Promise.race([r.result, timeout]);
+    state = 'ready';
+    return result;
+  } catch (e) {
+    if ((e as { kind?: string }).kind === 'load') {
+      state = 'failed';
+      throw loadError((e as Error).message);
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    if (running === r) running = null;
+  }
 }
 
-/** The whole text an LSP notification opens or changes a document to. */
-export function documentText(message: object): string | undefined {
-  const params = (message as { params?: { textDocument?: { text?: string }; contentChanges?: { text?: string }[] } }).params;
-  return params?.textDocument?.text ?? params?.contentChanges?.at(-1)?.text;
+/** Cancels the run in progress, if any, terminating its worker. */
+export function stop() {
+  running?.cancel();
 }
 
-export const cpl = {
-  check: (src: string) => call((w) => w.check(src), src),
-  lint: (src: string) => call((w) => w.lint(src), src),
-  run: (src: string, stdin = '') => call((w) => w.run(src, stdin), src),
-  trace: (src: string, stdin = '') => call((w) => w.trace(src, stdin), src),
-  stress: (src: string, options?: StressOptions) => call((w) => w.stress(src, options), src),
-  sample: (src: string, options?: SampleOptions) => call((w) => w.sample(src, options), src),
-  build: (src: string) => call((w) => w.build(src), src),
-  explain: (src: string) => call((w) => w.explain(src), src),
-  /** Fetches std module `module` and gives it to the compiler, e.g. before resolving its docs. */
-  provideStd: (module: string) => call((w) => giveStd(w, module)),
-};
+export type Severity = 'error' | 'warning' | 'note' | 'hint';
+export const severity = (d: LspDiagnostic): Severity => (['error', 'warning', 'note', 'hint'] as const)[d.severity - 1] ?? 'error';
+
+/** A run as the site's output panes show it. */
+export interface Ran {
+  stdout: string;
+  stderr: string;
+  ok: boolean;
+  diagnostics: LspDiagnostic[];
+}
+
+/** What a `cpl/run` result shows: its output, and the error that ended it on stderr. */
+export function ran(r: RunResult): Ran {
+  if (r.kind === 'diagnostics') return { stdout: '', stderr: '', ok: false, diagnostics: r.diagnostics };
+  const notes: string[] = [];
+  if (r.truncated) notes.push('cpl: the output was cut at the output limit');
+  if (r.stdoutLossy) notes.push('cpl: the output was not UTF-8; bytes that were not are shown as U+FFFD');
+  if (r.status === 'trap' && r.trap) {
+    const at = r.trap.location ? ` at line ${r.trap.location.range.start.line + 1}` : '';
+    notes.push(`error[${r.trap.code}]: ${r.trap.message}${at}`);
+  }
+  if (r.status === 'limit') notes.push(r.limit === 'depth' ? 'cpl: the program recursed too deep' : `cpl: the program was stopped after ${r.steps} steps (the step limit)`);
+  if (r.status === 'exit' && r.exitCode) notes.push(`cpl: the program exited with code ${r.exitCode}`);
+  const stderr = [r.stderr.replace(/\n$/, ''), ...notes].filter(Boolean).join('\n');
+  return { stdout: r.stdout, stderr, ok: r.status === 'exit' && !r.exitCode, diagnostics: [] };
+}
+
+export const cpl = { run: async (source: string, stdin = '') => ran(await run(source, stdin)) };

@@ -117,8 +117,8 @@ const WORKER = new URL("./cpl.worker.js", import.meta.url);
 
 /**
  * The language server in a worker. `onMessages(f)` gets each batch of messages the server
- * sends; `onPanic(f)` gets a panic's message and the `{ method, uri, version }` it failed on (or
- * null), after which the worker holds a fresh server that must be initialized and given every
+ * sends; `onPanic(f)` gets a panic's message, the `{ method, uri, version }` it failed on (or
+ * null) and its kind ("load" when cpl.wasm did not load), after which the worker holds a fresh server that must be initialized and given every
  * document again, first told to skip that version (`cpl/skip`, web.md 4).
  */
 export function spawnLanguage() {
@@ -126,7 +126,7 @@ export function spawnLanguage() {
   const listeners = { messages: [], panic: [] };
   worker.onmessage = ({ data }) => {
     if (data.messages) for (const f of listeners.messages) f(data.messages);
-    if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic, data.failed ?? null);
+    if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic, data.failed ?? null, data.kind ?? "panic");
   };
   return {
     send: (message) => worker.postMessage({ lsp: message }),

@@ -33,7 +33,7 @@ async function judge(source: string, tests: Test[]): Promise<Verdict[]> {
     const r = await cpl.run(source, t.input);
     const error = r.ok
       ? undefined
-      : formatDiagnostics(r.diagnostics, source) || r.stderr;
+      : formatDiagnostics(r.diagnostics) || r.stderr;
     out.push({
       test: i + 1,
       ok: r.ok && norm(r.stdout) === norm(t.expected),

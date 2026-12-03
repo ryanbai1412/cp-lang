@@ -13,6 +13,7 @@ import {
   Prec,
   StateEffect,
   StateField,
+  Transaction,
 } from "@codemirror/state";
 import {
   Decoration,
@@ -27,8 +28,8 @@ import {
   ViewPlugin,
   WidgetType,
 } from "@codemirror/view";
-import { compilerState, cpl, started } from "@/lib/cpl";
-import { LspDoc } from "@/lib/lsp";
+import { compilerState, started } from "@/lib/cpl";
+import { LspDoc, type Placed } from "@/lib/lsp";
 import { lspActions } from "./lsp-actions";
 
 type Position = { line: number; character: number };
@@ -220,14 +221,26 @@ const hintField = StateField.define<DecorationSet>({
  * language server, the same answers Neovim, VS Code and JetBrains get.
  * `prefix` is code sent ahead of the editor's text, as the checker gets it.
  */
-export function intelligence(prefix: string, editable: boolean): Extension {
+export function intelligence(
+  prefix: string,
+  editable: boolean,
+  diagnostics: { show: (view: EditorView, placed: Placed[], head: number) => void; onLoad: boolean } | null = null,
+): Extension {
   const head = prefix ? `${prefix}\n` : "";
   const above = head.split("\n").length - 1;
   const server = ViewPlugin.fromClass(
     class {
       doc: LspDoc;
       constructor(view: EditorView) {
-        this.doc = new LspDoc(() => head + view.state.doc.toString());
+        const show = diagnostics && ((placed: Placed[]) => diagnostics.show(view, placed, head.length));
+        this.doc = new LspDoc(() => head + view.state.doc.toString(), show ?? undefined);
+        // Showing code costs no wasm: its diagnostics wait for an edit, a run, or `onLoad`.
+        if (diagnostics) this.doc.sync(diagnostics.onLoad);
+      }
+      update(u: ViewUpdate) {
+        if (!diagnostics || !u.docChanged) return;
+        const typed = u.transactions.some((tr) => tr.annotation(Transaction.userEvent) !== undefined);
+        this.doc.sync(typed);
       }
       destroy() {
         this.doc.close();
@@ -244,10 +257,8 @@ export function intelligence(prefix: string, editable: boolean): Extension {
     const line = view.state.doc.line(n);
     return Math.min(line.from + p.character, line.to);
   };
-  // A std module's docs ship with its text, fetched the first time an item
-  // from it shows its info.
+  // A std item's docs come with its completion item, resolved when it shows its info.
   const resolveDocs = async (view: EditorView, item: Item) => {
-    await cpl.provideStd(item.data!.module!).catch(() => {});
     const full = await LspDoc.request<Item>("completionItem/resolve", item)
       .catch(() => null);
     const doc = text(full?.documentation);

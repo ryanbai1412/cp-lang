@@ -3,8 +3,8 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { bracketMatching, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting } from '@codemirror/language';
 import { blockIndent, typedIndent } from './indent';
-import { type Diagnostic as CmDiagnostic, linter, lintGutter } from '@codemirror/lint';
-import { EditorState, StateField, Transaction } from '@codemirror/state';
+import { type Diagnostic as CmDiagnostic, lintGutter, setDiagnostics } from '@codemirror/lint';
+import { EditorState } from '@codemirror/state';
 import {
   drawSelection,
   EditorView,
@@ -15,7 +15,8 @@ import {
 } from '@codemirror/view';
 import { tags as t } from '@lezer/highlight';
 import { useEffect, useRef } from 'react';
-import { cpl, type Diagnostic, started } from '@/lib/cpl';
+import { severity } from '@/lib/cpl';
+import type { Placed } from '@/lib/lsp';
 import { cn } from '@/lib/utils';
 import { cpLanguage } from './cp-language';
 import { intelligence } from './intelligence';
@@ -44,75 +45,38 @@ const theme = EditorView.theme({
   },
 });
 
-const shift = (d: Diagnostic, by: number): Diagnostic =>
-  by === 0
-    ? d
-    : {
-        ...d,
-        start: d.start + by,
-        end: d.end + by,
-        fixes: d.fixes.map((f) => ({ ...f, edits: f.edits.map((e) => ({ ...e, start: e.start + by, end: e.end + by })) })),
-      };
-
 // An empty span (`expected a value after +` at the end of a line) would mark
 // nothing to hover, so it covers the character after it, or before it at a line end.
-function span(d: Diagnostic, text: string): { from: number; to: number } {
-  const from = Math.min(d.start, text.length);
-  const to = Math.min(Math.max(d.end, d.start), text.length);
+function span(from: number, to: number, text: string): { from: number; to: number } {
+  from = Math.min(from, text.length);
+  to = Math.min(Math.max(to, from), text.length);
   if (from < to) return { from, to };
   if (from < text.length && text[from] !== '\n') return { from, to: from + 1 };
   if (from > 0 && text[from - 1] !== '\n') return { from: from - 1, to: from };
   return { from, to };
 }
 
-export function toCmDiagnostics(diagnostics: Diagnostic[], text: string): CmDiagnostic[] {
-  return diagnostics.map((d) => ({
-    ...span(d, text),
-    severity: d.severity === 'note' ? 'info' : d.severity,
-    source: d.code,
-    message: [d.message, d.help ? `help: ${d.help}` : null].filter(Boolean).join('\n'),
-    actions: [
-      ...d.fixes.map((f) => ({
-        name: f.title,
-        apply: (view: EditorView) =>
-          view.dispatch({ changes: f.edits.map((e) => ({ from: e.start, to: e.end, insert: e.text })) }),
-      })),
-      ...(/^[LEWR]\d{4}$/.test(d.code)
-        ? [{ name: 'Why?', apply: () => window.open(`/${d.code[0] === 'L' ? 'lints' : 'errors'}/${d.code}`, '_blank', 'noopener') }]
-        : []),
-    ],
-  }));
+/** The server's diagnostics as the editor shows them; `head` is the hidden prefix's length. */
+export function toCmDiagnostics(placed: Placed[], text: string, head = 0): CmDiagnostic[] {
+  return placed
+    .filter((p) => p.from >= head)
+    .map(({ from, to, diagnostic: d }) => {
+      const s = severity(d);
+      return {
+        ...span(from - head, to - head, text),
+        severity: s === 'note' ? 'info' : s,
+        source: d.code,
+        message: d.message,
+        actions: /^[LEWR]\d{4}$/.test(d.code)
+          ? [{ name: 'Why?', apply: () => window.open(`/${d.code[0] === 'L' ? 'lints' : 'errors'}/${d.code}`, '_blank', 'noopener') }]
+          : [],
+      };
+    });
 }
 
-// True once the user has typed: until then an editor only checks if asked to
-// on load or if the compiler is already loaded, so showing code costs no wasm.
-const edited = StateField.define<boolean>({
-  create: () => false,
-  update: (was, tr) => was || (tr.docChanged && tr.annotation(Transaction.userEvent) !== undefined),
-});
-
-// `prefix` is code run before the editor's text (a collapsed setup): it is
-// checked with it, and only diagnostics in the editor's text are shown.
-const checkLinter = (onLoad: boolean, prefix = '') => linter(
-  async (view) => {
-    if (!onLoad && !started() && !view.state.field(edited)) return [];
-    const shown = view.state.doc.toString();
-    const head = prefix ? `${prefix}\n` : '';
-    const source = head + shown;
-    try {
-      const outcome = await cpl.check(source);
-      // Lints wait for a program that checks, as `cpl lint` does.
-      const lints = outcome.ok ? (await cpl.lint(source)).diagnostics : [];
-      return toCmDiagnostics(
-        [...outcome.diagnostics, ...lints].map((d) => shift(d, -head.length)).filter((d) => d.start >= 0),
-        shown,
-      );
-    } catch {
-      return [];
-    }
-  },
-  { delay: 400 },
-);
+/** Shows pushed diagnostics in `view`, the editor's text following `prefix` in the document. */
+const showDiagnostics = (view: EditorView, placed: Placed[], head: number) =>
+  view.dispatch(setDiagnostics(view.state, toCmDiagnostics(placed, view.state.doc.toString(), head)));
 
 export interface CodeEditorProps {
   value: string;
@@ -161,8 +125,8 @@ export function CodeEditor({ value, onChange, onRun, readOnly, live = true, clas
           ...defaultKeymap,
           ...historyKeymap,
         ]),
-        ...(live && !readOnly ? [edited, checkLinter(checkOnLoad, prefix), lintGutter()] : []),
-        ...(live ? [intelligence(prefix, !readOnly)] : []),
+        ...(live && !readOnly ? [lintGutter()] : []),
+        ...(live ? [intelligence(prefix, !readOnly, readOnly ? null : { show: showDiagnostics, onLoad: checkOnLoad })] : []),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) callbacks.current.onChange?.(u.state.doc.toString());
         }),

@@ -26,7 +26,7 @@ export declare function load(wasm?: URL | ArrayBuffer | ArrayBufferView | WebAss
 export interface LanguageWorker {
   send(message: LspMessage): void;
   onMessages(f: (messages: LspMessage[]) => void): void;
-  onPanic(f: (message: string, failed: Failed | null) => void): void;
+  onPanic(f: (message: string, failed: Failed | null, kind: 'load' | 'panic') => void): void;
   terminate(): void;
 }
 

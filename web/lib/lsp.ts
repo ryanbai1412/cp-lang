@@ -1,79 +1,272 @@
 'use client';
 
-import { lspTask, type LspSend } from './cpl';
+import { compilerIs, spawnLanguage, type Failed, type LanguageWorker, type LspDiagnostic } from './cpl';
 
-type Reply = { id?: number; result?: unknown };
+// The page's client of the language server in the language worker (editor web.md 3-5): every
+// editor is one document on it. Messages go out in order over the worker's queue; replies and
+// pushed diagnostics come back as the server sends them. After a panic the worker holds a fresh
+// server, which is initialized, told to skip the version that panicked, and given every open
+// document again.
 
-// The language server behind `cpl lsp`, run in the compiler's worker. Every
-// editor on a page is one document on it. `open` is each editor's text as
-// last sent; `known` is what the current server has, which is nothing on a
-// new one (a worker stopped after a run timed out comes back empty).
-const open = new Map<string, string>();
-const known = new Map<string, string>();
-let ids = 1;
-let names = 0;
-let versions = 1;
-let advertised: Capabilities = {};
+type Message = { id?: number; method?: string; params?: Record<string, unknown>; result?: unknown; error?: { code: number; message: string } };
 
 /** What the server's `initialize` reply advertises. */
 export type Capabilities = Record<string, unknown>;
 
-const notify = (send: LspSend, method: string, params: object) => send({ jsonrpc: '2.0', method, params });
+/** A diagnostic placed in its document's current text, by UTF-16 offset. */
+export interface Placed {
+  from: number;
+  to: number;
+  diagnostic: LspDiagnostic;
+}
 
-// Every message goes through here: the server is initialized if it is new,
-// then given each document's latest text (and told of closed ones) before
-// `task` runs, all in one step on the language server's queue.
-function session<T>(task: (send: LspSend) => Promise<T>): Promise<T> {
-  return lspTask(async (send, fresh) => {
-    if (fresh) {
-      known.clear();
-      const replies = (await send({ jsonrpc: '2.0', id: 0, method: 'initialize', params: {} })) as Reply[];
-      const init = replies.find((r) => r.id === 0)?.result as { capabilities?: Capabilities } | undefined;
-      advertised = init?.capabilities ?? {};
-      await notify(send, 'initialized', {});
-    }
-    for (const uri of known.keys())
-      if (!open.has(uri)) {
-        known.delete(uri);
-        await notify(send, 'textDocument/didClose', { textDocument: { uri } });
-      }
-    for (const [uri, text] of open) {
-      const had = known.get(uri);
-      if (had === text) continue;
-      if (had === undefined) await notify(send, 'textDocument/didOpen', { textDocument: { uri, languageId: 'cp', version: 1, text } });
-      else await notify(send, 'textDocument/didChange', { textDocument: { uri, version: ++versions }, contentChanges: [{ text }] });
-      known.set(uri, text);
-    }
-    return task(send);
+// One change sent for a document: `[from, to)` of the text before it became `length` long.
+type Edit = { version: number; from: number; to: number; length: number };
+
+class Open {
+  version = 0;
+  /** The text the current server has; null when it has none. */
+  sent: string | null = null;
+  /** The texts of versions a diagnostics push may still be about, and the edits since each. */
+  texts = new Map<number, string>();
+  edits: Edit[] = [];
+
+  constructor(
+    readonly text: () => string,
+    readonly show?: (placed: Placed[]) => void,
+  ) {}
+}
+
+const docs = new Map<string, Open>();
+let server: Promise<LanguageWorker> | null = null;
+let advertised: Promise<Capabilities> = Promise.resolve({});
+let ids = 1;
+let names = 0;
+const waiting = new Map<number, (m: Message) => void>();
+const panics: number[] = [];
+let broken: string | null = null;
+const brokenListeners = new Set<(message: string) => void>();
+
+const send = (w: LanguageWorker, method: string, params: object) => w.send({ jsonrpc: '2.0', method, params });
+
+function ask(w: LanguageWorker, method: string, params: object): Promise<Message> {
+  const id = ids++;
+  return new Promise((resolve) => {
+    waiting.set(id, resolve);
+    w.send({ jsonrpc: '2.0', id, method, params });
   });
 }
 
-async function ask<T>(send: LspSend, method: string, params: object): Promise<T | null> {
-  const id = ids++;
-  const replies = (await send({ jsonrpc: '2.0', id, method, params })) as Reply[];
-  return (replies.find((r) => r.id === id)?.result ?? null) as T | null;
+function connect(): Promise<LanguageWorker> {
+  if (broken) return Promise.reject(Object.assign(new Error(broken), { kind: 'panic' }));
+  server ??= spawnLanguage().then(
+    (w) => {
+      w.onMessages((ms) => ms.forEach(receive));
+      w.onPanic((message, failed, kind) => panicked(w, message, failed, kind));
+      initialize(w, null);
+      return w;
+    },
+    (e) => {
+      server = null;
+      compilerIs('failed');
+      throw e;
+    },
+  );
+  return server;
 }
 
+function initialize(w: LanguageWorker, skip: Failed | null) {
+  for (const d of docs.values()) {
+    d.sent = null;
+    d.texts.clear();
+    d.edits = [];
+  }
+  const init = ask(w, 'initialize', { capabilities: { general: { positionEncodings: ['utf-16'] } } });
+  advertised = init.then((m) => {
+    if (m.error) throw Object.assign(new Error(m.error.message), { kind: 'panic' });
+    compilerIs('ready');
+    return (m.result as { capabilities?: Capabilities }).capabilities ?? {};
+  });
+  advertised.catch(() => {});
+  send(w, 'initialized', {});
+  if (skip && skip.version !== null) send(w, 'cpl/skip', { textDocument: { uri: skip.uri, version: skip.version } });
+}
+
+function panicked(w: LanguageWorker, message: string, failed: Failed | null, kind: 'load' | 'panic') {
+  // A request in flight is not asked again at the same version (web.md 4).
+  for (const resolve of waiting.values()) resolve({ error: { code: -32603, message } });
+  waiting.clear();
+  if (kind === 'load') {
+    w.terminate();
+    server = null;
+    compilerIs('failed');
+    return;
+  }
+  const now = Date.now();
+  panics.push(now);
+  while (panics[0] < now - 60_000) panics.shift();
+  if (panics.length >= 3) {
+    broken = message;
+    w.terminate();
+    server = null;
+    for (const f of brokenListeners) f(message);
+    return;
+  }
+  initialize(w, failed);
+  syncAll(w);
+}
+
+function receive(m: Message) {
+  if (m.id !== undefined && m.method === undefined) {
+    waiting.get(m.id)?.(m);
+    waiting.delete(m.id);
+  } else if (m.method === 'textDocument/publishDiagnostics') {
+    const p = m.params as { uri: string; version?: number; diagnostics: LspDiagnostic[] };
+    const d = docs.get(p.uri);
+    if (d?.show) place(d, p.version, p.diagnostics);
+  }
+}
+
+// Shows a push about `version` in the current text: placed in that version's text, then moved
+// through the edits since. A push is about a version the server had when it sent it, which edits
+// sent meanwhile may have passed.
+function place(d: Open, version: number | undefined, list: LspDiagnostic[]) {
+  if (version === undefined) return d.show!([]);
+  const text = d.texts.get(version);
+  if (text === undefined) return;
+  const later = d.edits.filter((e) => e.version > version);
+  const starts = lineStarts(text);
+  d.show!(
+    list.map((diagnostic) => {
+      let from = offset(text, starts, diagnostic.range.start);
+      let to = offset(text, starts, diagnostic.range.end);
+      for (const e of later) {
+        from = from < e.from ? from : from >= e.to ? from + e.length - (e.to - e.from) : e.from;
+        to = to <= e.from ? to : to > e.to ? to + e.length - (e.to - e.from) : e.from + e.length;
+      }
+      return { from, to: Math.max(from, to), diagnostic };
+    }),
+  );
+  for (const v of d.texts.keys()) if (v < version) d.texts.delete(v);
+  d.edits = later;
+}
+
+/** Where each line of `text` starts, a line ending at `\n`, `\r\n` or `\r` as the server has it. */
+export function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '\n' || (c === '\r' && text[i + 1] !== '\n')) starts.push(i + 1);
+  }
+  return starts;
+}
+
+/** The offset of an LSP position (UTF-16) in `text`, clamped to its line. */
+export function offset(text: string, starts: number[], p: { line: number; character: number }): number {
+  if (p.line >= starts.length) return text.length;
+  const start = starts[p.line];
+  let end = p.line + 1 < starts.length ? starts[p.line + 1] : text.length;
+  while (end > start && (text[end - 1] === '\n' || text[end - 1] === '\r')) end--;
+  return Math.min(start + p.character, end);
+}
+
+function position(starts: number[], at: number) {
+  let lo = 0;
+  let hi = starts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (starts[mid] <= at) lo = mid;
+    else hi = mid - 1;
+  }
+  return { line: lo, character: at - starts[lo] };
+}
+
+/**
+ * The one change that turns `was` into `now`: `[from, to)` of `was` and what replaces it. It
+ * never splits a surrogate pair or a `\r\n`, which no LSP position can point inside.
+ */
+export function change(was: string, now: string): { from: number; to: number; text: string } {
+  const most = Math.min(was.length, now.length);
+  let from = 0;
+  while (from < most && was[from] === now[from]) from++;
+  let tail = 0;
+  while (tail < most - from && was[was.length - 1 - tail] === now[now.length - 1 - tail]) tail++;
+  const inside = (s: string, at: number) => /[\uDC00-\uDFFF]/.test(s[at] ?? '') || (s[at - 1] === '\r' && s[at] === '\n');
+  while (from > 0 && (inside(was, from) || inside(now, from))) from--;
+  while (tail > 0 && (inside(was, was.length - tail) || inside(now, now.length - tail))) tail--;
+  return { from, to: was.length - tail, text: now.slice(from, now.length - tail) };
+}
+
+function sync(w: LanguageWorker, uri: string, d: Open) {
+  const text = d.text();
+  if (d.sent === text) return;
+  d.version += 1;
+  if (d.sent === null) {
+    send(w, 'textDocument/didOpen', { textDocument: { uri, languageId: 'cpl', version: d.version, text } });
+  } else {
+    const c = change(d.sent, text);
+    const starts = lineStarts(d.sent);
+    const range = { start: position(starts, c.from), end: position(starts, c.to) };
+    send(w, 'textDocument/didChange', { textDocument: { uri, version: d.version }, contentChanges: [{ range, text: c.text }] });
+    d.edits.push({ version: d.version, from: c.from, to: c.to, length: c.text.length });
+  }
+  d.sent = text;
+  d.texts.set(d.version, text);
+}
+
+function syncAll(w: LanguageWorker) {
+  for (const [uri, d] of docs) sync(w, uri, d);
+}
+
+const result = <T>(m: Message) => (m.result ?? null) as T | null;
+
 /** The server's capabilities, once it is running. */
-export const capabilities = (): Promise<Capabilities> => session(async () => advertised);
+export const capabilities = async (): Promise<Capabilities> => {
+  await connect();
+  return advertised;
+};
+
+/** Calls `f` with the message of the panic that made the page stop restarting the compiler. */
+export function onBroken(f: (message: string) => void): () => void {
+  brokenListeners.add(f);
+  if (broken) f(broken);
+  return () => brokenListeners.delete(f);
+}
 
 export class LspDoc {
   readonly uri = `file:///editor-${++names}.cp`;
 
-  constructor(private readonly text: () => string) {}
+  /** `show` gets the document's diagnostics each time the server pushes them. */
+  constructor(text: () => string, show?: (placed: Placed[]) => void) {
+    docs.set(this.uri, new Open(text, show));
+  }
+
+  /** Sends the document's current text, starting the compiler unless `start` is false. */
+  sync(start = true) {
+    if (!server && !start) return;
+    connect()
+      .then((w) => docs.has(this.uri) && syncAll(w))
+      .catch(() => {});
+  }
 
   /** Sends the editor's current text if the server doesn't have it, then the request; its result or null. */
-  request<T>(method: string, params: object): Promise<T | null> {
-    open.set(this.uri, this.text());
-    return session((send) => ask<T>(send, method, { textDocument: { uri: this.uri }, ...params }));
+  async request<T>(method: string, params: object): Promise<T | null> {
+    const w = await connect();
+    syncAll(w);
+    return result<T>(await ask(w, method, { textDocument: { uri: this.uri }, ...params }));
   }
 
   /** A request about no document, such as `completionItem/resolve`. */
-  static request<T>(method: string, params: object): Promise<T | null> {
-    return session((send) => ask<T>(send, method, params));
+  static async request<T>(method: string, params: object): Promise<T | null> {
+    const w = await connect();
+    syncAll(w);
+    return result<T>(await ask(w, method, params));
   }
 
   close() {
-    if (open.delete(this.uri)) session(async () => {}).catch(() => {});
+    const d = docs.get(this.uri);
+    docs.delete(this.uri);
+    if (d?.sent != null && server)
+      server.then((w) => d.sent !== null && send(w, 'textDocument/didClose', { textDocument: { uri: this.uri } })).catch(() => {});
   }
 }

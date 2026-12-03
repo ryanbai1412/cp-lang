@@ -1,6 +1,6 @@
 'use client';
 
-import { Bug, History, ListChecks, Loader2, Play, RotateCcw, Share2, Square, Type } from 'lucide-react';
+import { Loader2, Play, RotateCcw, Share2, Square, Type } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { CodeEditor } from '@/components/editor/code-editor';
 import { inlayHintsOn, setInlayHints } from '@/components/editor/intelligence';
@@ -15,8 +15,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { cpl, stop, type Diagnostic, type StressOutcome } from '@/lib/cpl';
-import { hasStressTarget, tools } from '@/lib/tools';
+import { cpl, severity, stop, type LspDiagnostic } from '@/lib/cpl';
+import { tools } from '@/lib/tools';
 import { cn } from '@/lib/utils';
 
 const compilerVersion = tools.version.replace(/^cpl /, '');
@@ -33,10 +33,8 @@ export interface RunnerProps {
   playgroundLink?: boolean;
   shareMenu?: boolean;
   checkOnLoad?: boolean;
-  /** A doc example: no input box or C++ tab, and output only once it has run. */
+  /** A doc example: no input box, and output only once it has run. */
   compact?: boolean;
-  /** A lint example: a Lint button runs `cpl lint`. */
-  lint?: boolean;
   /** Offer Run (default true). */
   run?: boolean;
 }
@@ -44,27 +42,21 @@ export interface RunnerProps {
 type Result =
   | { kind: 'idle' }
   | { kind: 'running' }
-  | { kind: 'output'; stdout: string; stderr: string; ok: boolean; diagnostics: Diagnostic[] }
-  | { kind: 'stress'; outcome: StressOutcome }
+  | { kind: 'output'; stdout: string; stderr: string; ok: boolean; diagnostics: LspDiagnostic[] }
   | { kind: 'error'; message: string };
 
-export function formatDiagnostics(diagnostics: Diagnostic[], source: string): string {
+export function formatDiagnostics(diagnostics: LspDiagnostic[]): string {
   return diagnostics
-    .map((d) => {
-      const line = source.slice(0, d.start).split('\n').length;
-      return `${d.severity}[${d.code}]: ${d.message}\n  --> line ${line}${d.help ? `\n  help: ${d.help}` : ''}`;
-    })
+    .map((d) => `${severity(d)}[${d.code}]: ${d.message.replace(/\n/g, '\n  ')}\n  --> line ${d.range.start.line + 1}`)
     .join('\n\n');
 }
 
 export function Runner({ source: initial, setup = '', stdin: initialStdin = '', status, caption, className, editorHeight, playgroundLink = true,
-  shareMenu = false, checkOnLoad = false, compact = false, lint = false, run: runnable = true }: RunnerProps) {
+  shareMenu = false, checkOnLoad = false, compact = false, run: runnable = true }: RunnerProps) {
   const [source, setSource] = useDraft(initial, `src:${setup}`);
   const [stdin, setStdin] = useDraft(initialStdin, `in:${initial}`);
   const program = setup ? `${setup}\n${source}` : source;
   const [result, setResult] = useState<Result>({ kind: 'idle' });
-  const [cpp, setCpp] = useState<string | null>(null);
-  const [explained, setExplained] = useState<string | null>(null);
   const [tab, setTab] = useState('output');
 
   const run = useCallback(async () => {
@@ -78,72 +70,6 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
     }
   }, [program, stdin]);
 
-  const trace = useCallback(async () => {
-    // Opened before the await: a popup opened after it has no user activation and is blocked.
-    const viewer = window.open('', '_blank');
-    setTab('output');
-    setResult({ kind: 'running' });
-    try {
-      const r = await cpl.trace(program, stdin);
-      setResult({ kind: 'output', stdout: r.stdout, stderr: r.stderr, ok: r.ok, diagnostics: r.diagnostics });
-      if (r.trace && viewer) {
-        viewer.sessionStorage.setItem('cp-live-trace', JSON.stringify(r.trace));
-        viewer.sessionStorage.setItem('cp-live-input', stdin);
-        viewer.location.href = '/trace.html#live';
-      } else viewer?.close();
-    } catch (e) {
-      viewer?.close();
-      setResult({ kind: 'error', message: (e as Error).message });
-    }
-  }, [program, stdin]);
-
-  const stress = useCallback(async () => {
-    setTab('output');
-    setResult({ kind: 'running' });
-    try {
-      setResult({ kind: 'stress', outcome: await cpl.stress(program) });
-    } catch (e) {
-      setResult({ kind: 'error', message: (e as Error).message });
-    }
-  }, [program]);
-  // Stress is offered where `cpl stress --list` finds a target: the browser's
-  // server has no lenses, which run `cpl`.
-  const stressable = hasStressTarget(source);
-
-  const runLint = useCallback(async () => {
-    setTab('output');
-    setResult({ kind: 'running' });
-    try {
-      const r = await cpl.lint(program);
-      const clean = r.ok && !r.diagnostics.length;
-      setResult({ kind: 'output', stdout: clean ? 'cpl lint: no warnings.' : '', stderr: r.stderr, ok: r.ok, diagnostics: r.diagnostics });
-    } catch (e) {
-      setResult({ kind: 'error', message: (e as Error).message });
-    }
-  }, [program]);
-
-  const showExplain = useCallback(async () => {
-    setTab('explain');
-    setExplained('Explaining…');
-    try {
-      const e = await cpl.explain(program);
-      setExplained(e.text ?? formatDiagnostics(e.diagnostics, program));
-    } catch (e) {
-      setExplained((e as Error).message);
-    }
-  }, [program]);
-
-  const showCpp = useCallback(async () => {
-    setTab('cpp');
-    setCpp('// Building…');
-    try {
-      const b = await cpl.build(program);
-      setCpp(b.cpp ?? formatDiagnostics(b.diagnostics, program));
-    } catch (e) {
-      setCpp(`// ${(e as Error).message}`);
-    }
-  }, [program]);
-
   const share = typeof window === 'undefined' ? '' : encodeShare(program, stdin);
   const [hints, setHints] = useState(true);
   useEffect(() => setHints(inlayHintsOn()), []);
@@ -151,30 +77,14 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   return (
     <div className={cn('not-prose overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm', className)}>
       <div className="flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        {lint && (
-          <Button size="sm" onClick={runLint} disabled={result.kind === 'running'} title="Run cpl lint on this code">
-            {result.kind === 'running' ? <Loader2 className="animate-spin" /> : <ListChecks />}
-            Lint
-          </Button>
-        )}
         {runnable && (
-          <Button size="sm" variant={lint ? 'outline' : 'default'} onClick={run} disabled={result.kind === 'running'}>
-            {result.kind === 'running' && !lint ? <Loader2 className="animate-spin" /> : <Play />}
+          <Button size="sm" onClick={run} disabled={result.kind === 'running'}>
+            {result.kind === 'running' ? <Loader2 className="animate-spin" /> : <Play />}
             Run
           </Button>
         )}
-        {!compact && (
-          <Button size="sm" variant="outline" onClick={trace} disabled={result.kind === 'running'} title="Record every step and open the time-travel debugger">
-            <History /> Trace
-          </Button>
-        )}
-        {stressable && (
-          <Button size="sm" variant="outline" onClick={stress} disabled={result.kind === 'running'} title="Run random cases against the brute force and shrink the first one that differs">
-            <Bug /> Stress
-          </Button>
-        )}
         {result.kind === 'running' && (
-          <Button size="sm" variant="ghost" onClick={() => stop().then(() => setResult({ kind: 'idle' }))}>
+          <Button size="sm" variant="ghost" onClick={() => (stop(), setResult({ kind: 'idle' }))}>
             <Square /> Stop
           </Button>
         )}
@@ -216,15 +126,13 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
       {compact ? (
         result.kind !== 'idle' && (
           <div className="px-3 py-2 text-xs">
-            <Output result={result} source={program} onUseInput={setStdin} />
+            <Output result={result} />
           </div>
         )
       ) : (
-      <Tabs value={tab} onValueChange={(v) => (v === 'cpp' ? showCpp() : v === 'explain' ? showExplain() : setTab(v))} className="gap-0">
+      <Tabs value={tab} onValueChange={setTab} className="gap-0">
         <TabsList className="m-2">
           <TabsTrigger value="output">Run</TabsTrigger>
-          <TabsTrigger value="cpp">C++17</TabsTrigger>
-          <TabsTrigger value="explain" title="cpl explain: how closures, views and copies lower to C++">Explain</TabsTrigger>
         </TabsList>
         <TabsContent value="output" className="grid gap-3 px-3 pb-3 sm:grid-cols-2">
           <label className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
@@ -233,14 +141,8 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
           </label>
           <div className="flex min-w-0 flex-col gap-1 text-xs text-muted-foreground">
             Output
-            <Output result={result} source={program} onUseInput={setStdin} />
+            <Output result={result} />
           </div>
-        </TabsContent>
-        <TabsContent value="cpp" className="px-3 pb-3">
-          <pre tabIndex={0} className="max-h-80 overflow-auto rounded-md bg-muted p-3 font-mono text-xs">{cpp}</pre>
-        </TabsContent>
-        <TabsContent value="explain" className="px-3 pb-3">
-          <pre tabIndex={0} className="max-h-80 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap">{explained}</pre>
         </TabsContent>
       </Tabs>
       )}
@@ -249,44 +151,12 @@ export function Runner({ source: initial, setup = '', stdin: initialStdin = '', 
   );
 }
 
-function Output({ result, source, onUseInput }: { result: Result; source: string; onUseInput: (input: string) => void }) {
+function Output({ result }: { result: Result }) {
   const box = 'min-h-16 max-h-64 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap';
   if (result.kind === 'idle') return <pre className={cn(box, 'text-muted-foreground')}>Press Run (Ctrl+Enter).</pre>;
   if (result.kind === 'running') return <pre className={cn(box, 'text-muted-foreground')}>Loading the compiler and running…</pre>;
   if (result.kind === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{result.message}</pre>;
-  if (result.kind === 'stress') {
-    const o = result.outcome;
-    if (o.status === 'error') return <pre className={cn(box, 'text-destructive')} role="status">{o.error}</pre>;
-    if (o.status === 'ok') return <pre tabIndex={0} className={box} role="status">{`All ${o.case_count} random cases agree.`}</pre>;
-    const c = o.counterexample;
-    const d = c.explain && 'divergence' in c.explain ? c.explain.divergence : null;
-    return (
-      <div className="space-y-2 text-sm" role="status">
-        <p className="font-medium">
-          Case {c.case} of {o.case_count} differs ({c.verdict}). Shrunk to the smallest input that still fails:
-        </p>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {[['Input', c.input], ['Expected', c.expected], ['Got', c.got]].map(([label, text]) => (
-            <div key={label}>
-              <p className="mb-1 text-xs text-muted-foreground">{label}</p>
-              <pre tabIndex={0} className="max-h-48 overflow-auto rounded-md bg-muted p-2 font-mono text-xs whitespace-pre-wrap">{text}</pre>
-            </div>
-          ))}
-        </div>
-        {d && (
-          <p className="text-muted-foreground">
-            First difference: <code>{d.name}</code>
-            {d.fast && ` is ${d.fast.value} on line ${d.fast.line}`}
-            {d.brute && `, but ${d.brute.value} on line ${d.brute.line} of the brute force`}.
-          </p>
-        )}
-        <Button size="sm" variant="outline" onClick={() => onUseInput(c.input)}>
-          Use as input
-        </Button>
-      </div>
-    );
-  }
-  const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics, source) : result.stderr;
+  const errors = result.diagnostics.length ? formatDiagnostics(result.diagnostics) : result.stderr;
   return (
     <pre tabIndex={0} className={box} role="status">
       {result.stdout}
