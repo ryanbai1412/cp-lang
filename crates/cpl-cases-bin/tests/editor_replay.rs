@@ -255,11 +255,16 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
 
 /// Declarations renamed per solution, spread over it.
 const RENAMES: usize = 8;
-/// The least share renamed and back; a type argument of a run-time domain misses while it is
-/// not yet a name (navigation.md §5). Only goes up.
-const RENAME_FLOOR: f64 = 0.98;
-/// A name no solution writes.
-const FRESH: &str = "renamed_here";
+/// The least share renamed and back (navigation.md §5). Only goes up.
+const RENAME_FLOOR: f64 = 1.0;
+/// A name no solution writes, in the case its declaration's kind is written in: a type
+/// renamed to a lower-case name would read as `<` and `>` in `Dsu<v>()`, which rename refuses.
+fn fresh(old: &str) -> &'static str {
+    match old.starts_with(|c: char| c.is_ascii_uppercase()) {
+        true => "RenamedHere",
+        false => "renamed_here",
+    }
+}
 
 /// `edits` written over `text`.
 fn applied(text: &str, edits: &[cpl_api::Edit]) -> String {
@@ -284,7 +289,7 @@ fn slow_rename_and_back_gives_the_solution_again() {
     };
     let (mut tried, mut misses) = (0, Vec::new());
     for (path, src) in solutions() {
-        assert!(!src.contains(FRESH));
+        assert!(!src.contains("renamed_here") && !src.contains("RenamedHere"));
         set(&mut ws, &src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
@@ -312,7 +317,8 @@ fn slow_rename_and_back_gives_the_solution_again() {
             let snapshot = ws.snapshot();
             let api = snapshot.file(&file).unwrap();
             let decl = api.declaration_at(at as u32).unwrap().unwrap();
-            let edits = match api.rename(&decl, FRESH).expect("not cancelled") {
+            let fresh = fresh(&old);
+            let edits = match api.rename(&decl, fresh).expect("not cancelled") {
                 Ok(edits) => edits,
                 Err(e) => {
                     miss(format!("refused: {e:?}"));
@@ -324,7 +330,7 @@ fn slow_rename_and_back_gives_the_solution_again() {
             set(&mut ws, &renamed);
             let snapshot = ws.snapshot();
             let api = snapshot.file(&file).unwrap();
-            let moved = at + (FRESH.len() - old.len()) * before;
+            let moved = at + (fresh.len() - old.len()) * before;
             let decl = api.declaration_at(moved as u32).unwrap().unwrap();
             match api.rename(&decl, &old).expect("not cancelled") {
                 Ok(back) if applied(&renamed, &back) == src => {}

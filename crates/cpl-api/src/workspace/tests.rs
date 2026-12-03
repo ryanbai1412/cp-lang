@@ -667,3 +667,18 @@ fn rename_of_an_alias_writes_its_uses() {
     let edits = api.rename(&decl, "R").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace('Q', "R"));
 }
+
+/// A domain renamed to a lower-case name is refused where `Dsu<v>()` would read as `<` and `>`.
+#[test]
+fn rename_that_changes_how_a_use_parses_is_refused() {
+    let src = "domain V = 1..=4\nvar joined = Dsu<V>()\njoined.unite(V.first!, V.first!)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(7).unwrap().unwrap();
+    assert!(matches!(
+        api.rename(&decl, "v").unwrap(),
+        Err(super::RenameError::Conflict { .. })
+    ));
+}

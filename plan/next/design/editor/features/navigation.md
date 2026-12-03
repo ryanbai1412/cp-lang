@@ -63,6 +63,8 @@ same fact once; two different facts for one token stay a bug.
 An alias names itself, not the type it stands for (`TypeRef::Alias`), in a type and in a call
 (`Z(x)` of `type Z = Mod<p>`).
 
-Open: type names in struct fields and impl headers, and `Dsu<V>()` where `V`'s size is read
-at run time, are not names yet, so renaming one is refused as a conflict, never done partly.
-80 of 81 corpus declarations rename and back; the miss is that type argument.
+A type renamed to a lower-case name is refused where a use would then parse otherwise
+(`Dsu<v>()` reads as `<` and `>`); the replay renames a type to a capitalised name.
+
+Open: type names in struct fields and impl headers are not names yet, so renaming one is
+refused as a conflict, never done partly. 81 of 81 corpus declarations rename and back.
