@@ -496,7 +496,10 @@ id = "case.parallel-agree"
 step = "p1.9"
 tier = "nightly"
 oracle = "every case's verdicts and the work counters are equal when the front end runs on 1 thread and on N"
-built = false
+# cpl-cases-bin's tests/parallel_agree.rs, in nightly.yml.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin --test parallel_agree"
+tests = "every_build_on_n_threads_is_the_build_on_one"
 
 [[check]]
 id = "drill.slop"

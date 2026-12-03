@@ -77,6 +77,8 @@ jobs:
       - run: uv run --quiet python scripts/std-api-snapshot.py
       - run: uv run --quiet python scripts/std-docs-lint.py
       - run: uv run --quiet python scripts/std-trait-matrix.py
+      # case.parallel-agree: every case builds alike on N threads and on one.
+      - run: cargo nextest run --profile gate -p cpl-cases-bin --test parallel_agree
       - run: cargo xtask work --time
       - run: cargo xtask fuzz --cxx
       - run: cargo xtask coverage --all

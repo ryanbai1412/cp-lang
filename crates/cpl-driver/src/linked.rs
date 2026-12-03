@@ -608,6 +608,13 @@ impl<'a> DbKeyed<'a> {
         answered(got).map(|s| s.0)
     }
     /// Fn `f`'s body under `build`, read as this check reads the top level (`body`).
+    /// Checks the bodies of `fns` under `build` side by side (`Db::each`), each its own `body`
+    /// answer, so reading them in order afterwards reads what is already answered.
+    pub(crate) fn check_bodies(&self, build: &Build, fns: &[cpl_ty::ty::FnId]) {
+        self.db.each(fns, |db, &f| {
+            let _ = db.get::<Body>(&(self.scope.clone(), build.clone(), self.tops, f));
+        });
+    }
     pub(crate) fn body_answer(
         &self,
         build: &Build,

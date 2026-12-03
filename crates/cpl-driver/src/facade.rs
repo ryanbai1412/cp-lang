@@ -353,6 +353,19 @@ impl Session {
 
     /// A session for `snapshot` sharing this one's database: an answer whose inputs are the
     /// same in both is computed once. This session still answers for its own snapshot.
+    /// [`Session::open`] on one thread: `Db::each` runs its keys in order (check
+    /// case.parallel-agree compares the two).
+    pub fn serial(snapshot: Snapshot) -> Session {
+        let work = Work {
+            db: Db::default().named(crate::show::namer()),
+            ..Work::default()
+        };
+        Session {
+            work: Arc::new(Mutex::new(work)),
+            ..Session::open(snapshot)
+        }
+    }
+
     pub fn at(&self, snapshot: Snapshot) -> Session {
         Session {
             work: self.work.clone(),

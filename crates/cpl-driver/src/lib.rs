@@ -833,12 +833,13 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let mut root_fns: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
     // Each body of the program's own fns and of the library fns a mark search traces is answered
     // and said, linked or not.
+    let alone: Vec<ty::FnId> = (d.fns.ids())
+        .filter(|&id| d.of_program(d.f(id).module) || MarkSearches::traces(&*d, id))
+        .filter(|&id| answered_alone(&*d, id))
+        .collect();
+    keyed.check_bodies(build, &alone);
     let mut fn_bodies = Vec::new();
-    for id in d.fns.ids() {
-        let program = d.of_program(d.f(id).module) || MarkSearches::traces(&*d, id);
-        if !program || !answered_alone(&*d, id) {
-            continue;
-        }
+    for &id in &alone {
         if let Some(a) = keyed.body_answer(build, id) {
             let k = ir::FuncKey::Decl(id);
             if let Some(r) = inst::Reachable::body(&reached, &k) {
