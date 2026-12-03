@@ -196,6 +196,7 @@ struct Held {
 #[derive(Default)]
 struct PerFile {
     lines: OnceLock<LineIndex>,
+    syntax: OnceLock<Vec<Diagnostic>>,
     checked: OnceLock<Vec<(Stage, Diagnostic)>>,
     names: OnceLock<host::Index>,
 }
@@ -478,6 +479,16 @@ impl FileApi<'_> {
 
     /// The file's diagnostics up to `depth`, sorted by `(span.start, code)`, spans absolute.
     pub fn diagnostics(&self, depth: Depth) -> Answer<Vec<Diagnostic>> {
+        if depth == Depth::Syntax {
+            let syntax = match self.per.syntax.get() {
+                Some(syntax) => syntax,
+                None => {
+                    let found = self.snapshot.ask(|db| host::syntax(db, self.id))?;
+                    self.per.syntax.get_or_init(|| found)
+                }
+            };
+            return Ok(self.snapshot.sorted(syntax.clone()));
+        }
         let checked = match self.per.checked.get() {
             Some(checked) => checked,
             None => {
@@ -487,9 +498,7 @@ impl FileApi<'_> {
                 self.per.checked.get_or_init(|| found)
             }
         };
-        let kept = (checked.iter())
-            .filter(|(stage, _)| depth == Depth::Full || *stage == Stage::Syntax)
-            .map(|(_, d)| d.clone());
+        let kept = checked.iter().map(|(_, d)| d.clone());
         Ok(self.snapshot.sorted(kept.collect()))
     }
 }

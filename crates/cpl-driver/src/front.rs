@@ -305,6 +305,10 @@ fn parse(db: &Db, file: FileId, module: &str) -> FileItems {
     out.unread.0.extend(diags.iter().map(|d| {
         Msg {
             help: d.help.clone(),
+            notes: d.notes.clone(),
+            labels: (d.labels.iter())
+                .map(|l| (within(l.span), l.message.clone()))
+                .collect(),
             fixes: (d.fixes.iter())
                 .map(|f| cpl_base::msg::Fix {
                     title: f.title.clone(),

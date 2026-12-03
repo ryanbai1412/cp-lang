@@ -184,6 +184,15 @@ pub fn checked(
     said(crate::front(db, root, &build, None).as_ref())
 }
 
+/// What the parser rejects in `file`, from its memoized parse alone: no later layer runs
+/// (editor/core.md 3, `Depth::Syntax`). A db error is one internal error.
+pub fn syntax(db: &Db, file: &FileId) -> Vec<Diagnostic> {
+    match db.get::<crate::front::items::Parse>(file) {
+        Ok(parsed) => parsed.map_or_else(Vec::new, |p| p.diagnostics.to_vec()),
+        Err(e) => vec![internal(&e)],
+    }
+}
+
 /// Each name token of program `root`'s file and the declaration it names
 /// (editor/resolution.md §5).
 pub fn names(

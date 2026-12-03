@@ -87,6 +87,7 @@ pub struct Diag {
     pub message: String,
     /// What to write instead, when the layer knows.
     pub help: Option<String>,
+    pub notes: Vec<String>,
     /// Spans are of `at.file`, as `at.span` is.
     pub labels: Vec<cpl_diag::Label>,
     pub fixes: Vec<cpl_diag::Fix>,
@@ -109,6 +110,7 @@ impl Diag {
             layer: Some("db"),
             message: e.to_string(),
             help: None,
+            notes: Vec::new(),
             labels: Vec::new(),
             fixes: Vec::new(),
             src: None,
@@ -146,6 +148,7 @@ impl Diag {
         cpl_diag::Diagnostic {
             labels: self.labels.clone(),
             help: self.help.clone(),
+            notes: self.notes.clone(),
             fixes: self.fixes.clone(),
             ..cpl_diag::msgs::check::NEXT_SAID
                 .at(&[&self.message])
@@ -202,6 +205,7 @@ impl Diag {
             layer: m.layer,
             message,
             help: m.help.clone(),
+            notes: m.notes.clone(),
             labels: (m.labels.iter())
                 .map(|(at, message)| cpl_diag::Label {
                     span: local(at),

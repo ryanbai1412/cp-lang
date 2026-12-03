@@ -48,6 +48,36 @@ fn a_parse_error_is_a_syntax_diagnostic() {
         .is_empty());
 }
 
+/// `Depth::Syntax` is the file's parse alone: it runs no later query, and each of its
+/// diagnostics is one `Depth::Full` gives too (audit S2).
+#[test]
+fn syntax_depth_reads_the_parse_alone() {
+    for src in [
+        "let x = (1 +\nprint(x)\n",
+        "if true:\n\tprint(1)\n\tprint(2)\n",
+        "print(\"a)\n",
+        "print(1)\n",
+    ] {
+        let mut ws = Workspace::closed();
+        let f = set(&mut ws, src);
+        let s = ws.snapshot();
+        let syntax = s.file(&f).unwrap().diagnostics(Depth::Syntax).unwrap();
+        let ran: Vec<_> = (s.computed().unwrap().into_iter())
+            .filter(|(q, n)| *n > 0 && *q != "parse")
+            .collect();
+        assert!(ran.is_empty(), "{src:?}: Syntax ran {ran:?}");
+        let full = s.file(&f).unwrap().diagnostics(Depth::Full).unwrap();
+        for d in &syntax {
+            assert!(full.contains(d), "{src:?}: {d:?} not in {full:?}");
+        }
+        assert_eq!(
+            syntax.is_empty(),
+            src == "print(1)\n",
+            "{src:?}: {syntax:?}"
+        );
+    }
+}
+
 #[test]
 fn a_snapshot_keeps_its_revision_after_an_edit() {
     let mut ws = Workspace::closed();

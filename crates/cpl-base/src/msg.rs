@@ -20,6 +20,8 @@ pub struct Msg {
     pub text: String,
     /// What to write instead, when the layer knows.
     pub help: Option<String>,
+    /// More that is true of it, each said on its own line.
+    pub notes: Vec<String>,
     /// Other places that explain it.
     pub labels: Vec<(SourceId, String)>,
     /// Edits that would make the program what was likely meant.
@@ -124,6 +126,7 @@ impl Msg {
             code: cpl_diag::codes::INTERNAL,
             text: text.into(),
             help: None,
+            notes: Vec::new(),
             labels: Vec::new(),
             fixes: Vec::new(),
             origin: Origin::here(),

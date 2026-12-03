@@ -235,6 +235,7 @@ crates/cpl-driver/src/host.rs	fn std_docs
 crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts
 crates/cpl-driver/src/host.rs	fn std_unchecked
+crates/cpl-driver/src/host.rs	fn syntax
 crates/cpl-driver/src/host.rs	fn units
 crates/cpl-driver/src/host.rs	type StdTexts
 crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
