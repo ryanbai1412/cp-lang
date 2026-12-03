@@ -1072,7 +1072,7 @@ impl Lw<'_> {
             TK::Block(ss, v) => {
                 self.group_free
                     .extend(group_free(self.infos, self.in_main, ss));
-                let kept = self.kept;
+                let (kept, off) = (self.kept, self.off.clone());
                 for s in ss {
                     self.stmt(s, out);
                 }
@@ -1081,6 +1081,7 @@ impl Lw<'_> {
                     None => mk(EK::Unit),
                 };
                 self.kept = kept;
+                self.off = off;
                 v
             }
             TK::DomLen(t) => mk(EK::DomLen(t.clone())),

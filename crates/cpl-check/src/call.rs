@@ -1297,7 +1297,7 @@ impl Infer<'_> {
                                 self.settle_defaults(s, &targs);
                             }
                             self.b.omitted.push(f.ty.clone());
-                            self.default_arg((e, m, item.clone()), named, &f.ty)
+                            self.default_arg((e, m, item.clone()), named, &f.ty, span)
                         }
                         None => TExpr {
                             kind: TK::Error,

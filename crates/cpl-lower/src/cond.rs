@@ -18,12 +18,13 @@ impl Lw<'_> {
         if let TK::Block(ss, Some(tail)) = &c.kind {
             self.group_free
                 .extend(group_free(self.infos, self.in_main, ss));
-            let kept = self.kept;
+            let (kept, off) = (self.kept, self.off.clone());
             for s in ss {
                 self.stmt(s, out);
             }
             self.branch(tail, yes, no, out);
             self.kept = kept;
+            self.off = off;
         } else if let Some((t, rest)) = and(c) {
             self.test(t, no, out, |this, then| this.branch(rest, yes, no, then));
         } else {
