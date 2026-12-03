@@ -1360,6 +1360,15 @@ run = "cargo xtask test --all"
 tests = "initialize_advertises_exactly_the_listed_capabilities"
 
 [[check]]
+id = "lsp.t-diagnostic-shape"
+step = "p2.4"
+tier = "blocking"
+oracle = "a published diagnostic carries every part lsp.md 6 maps: code page, message with notes and help as cpl check writes them, labels as relatedInformation, Unnecessary tag, index as data"
+built = true
+run = "cargo xtask test --all"
+tests = "a_diagnostic_publishes_every_part_it_has, a_diagnostic_without_labels_tags_or_page_omits_them, an_unreachable_arm_is_published_unnecessary_with_its_page, the_editor_message_says_what_check_writes_under_the_caret"
+
+[[check]]
 id = "lsp.t-hostile-frame"
 step = "p2.4"
 tier = "blocking"

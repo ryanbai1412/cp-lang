@@ -566,7 +566,7 @@ impl Server {
                 "the compiler stopped on this version of the document",
             ))
         } else {
-            match run::build(&self.ws.snapshot(), &doc, self.enc) {
+            match run::build(&self.ws.snapshot(), &uri, &doc, self.enc) {
                 Ok(Ok(program)) => Ok((program, input, doc, self.enc)),
                 Ok(Err(result)) => Err(reply(id.clone(), Ok(result))),
                 Err(Cancelled) => stop(STALE),

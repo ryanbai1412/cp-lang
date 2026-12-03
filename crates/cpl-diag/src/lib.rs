@@ -404,6 +404,25 @@ impl Diagnostic {
         }
     }
 
+    /// What to type next: the help, else what the first fix would do.
+    pub fn help_line(&self) -> Option<&str> {
+        let fix = self.fixes.first().map(|f| f.title.as_str());
+        self.help.as_deref().or(fix)
+    }
+
+    /// The message with each note and the help on its own line, as `cpl check` writes them
+    /// under it (`note: ...`, `help: ...`): the text an editor shows (lsp.md 6).
+    pub fn lsp_message(&self) -> String {
+        let mut out = self.message.clone();
+        for n in &self.notes {
+            out += &format!("\nnote: {n}");
+        }
+        if let Some(h) = self.help_line() {
+            out += &format!("\nhelp: {h}");
+        }
+        out
+    }
+
     pub fn with_label(mut self, span: Span, message: impl Into<String>) -> Diagnostic {
         self.labels.push(Label {
             span,

@@ -10,7 +10,7 @@ mod run;
 mod signature;
 mod workspace;
 pub use cpl_db::db::Cancelled;
-pub use cpl_diag::registry::unbuilt;
+pub use cpl_diag::registry::{page as code_page, unbuilt, unnecessary};
 pub use cpl_driver::host::{DocItem, DocLink, DocModule, Example, Facts};
 
 /// An answer, or `Cancelled` when a newer revision of the workspace was applied first.

@@ -252,3 +252,23 @@ fn json_gives_the_witness_as_names_and_values() {
         "[]"
     );
 }
+
+/// An editor shows the message with the notes and help `cpl check` writes under the caret,
+/// the help falling back to what the fix does, the same way (lsp.md 6).
+#[test]
+fn the_editor_message_says_what_check_writes_under_the_caret() {
+    let src = "let x = 1\nfoo\n";
+    let mut d = Diagnostic::error(Code("E0201"), Span::new(10, 13), "no `foo`").with_note("n1");
+    d = d.with_fix("change to `x`", Span::new(10, 13), "x");
+    let shown = d.lsp_message();
+    assert_eq!(shown, "no `foo`\nnote: n1\nhelp: change to `x`");
+    let printed = render_all(std::slice::from_ref(&d), "a.cp", src);
+    for line in shown.lines().skip(1) {
+        assert!(
+            printed.contains(&format!("= {line}")),
+            "{line:?} not in\n{printed}"
+        );
+    }
+    d.help = Some("say `x`".into());
+    assert!(d.lsp_message().ends_with("\nhelp: say `x`"));
+}

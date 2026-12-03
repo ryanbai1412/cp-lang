@@ -138,7 +138,7 @@ impl Task {
                 Some(file) if Arc::ptr_eq(file.text(), &doc.text) => {
                     match file.diagnostics(cpl_api::Depth::Full) {
                         Ok(diags) => Outcome::Publish {
-                            list: crate::publish::diagnostics(&diags, &doc, enc),
+                            list: crate::publish::diagnostics(&diags, &uri, &doc, enc),
                             uri,
                             version: doc.version,
                         },

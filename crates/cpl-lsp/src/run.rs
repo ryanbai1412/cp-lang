@@ -27,11 +27,12 @@ pub(crate) fn input(params: &Value) -> RunInput {
 /// The program a `cpl/run` builds, or the reply's result when the build stops it.
 pub(crate) fn build(
     snapshot: &Snapshot,
+    uri: &str,
     doc: &Doc,
     enc: Encoding,
 ) -> Answer<Result<ProgramApi, Value>> {
     Ok(snapshot.program(&doc.file)?.map_err(|ds| {
-        let diagnostics = publish::diagnostics(&ds, doc, enc);
+        let diagnostics = publish::diagnostics(&ds, uri, doc, enc);
         obj([("kind", "diagnostics".into()), ("diagnostics", diagnostics)])
     }))
 }

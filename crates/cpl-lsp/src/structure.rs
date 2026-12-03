@@ -302,10 +302,9 @@ impl Ask {
                 wanted: true,
             } => {
                 let ds = file.diagnostics(Depth::Full)?;
-                let touching = ds
-                    .iter()
-                    .filter(|d| d.span.start <= end && start <= d.span.end);
-                Value::Array(touching.flat_map(|d| actions(d, &at, to)).collect())
+                let touching = (ds.iter().enumerate())
+                    .filter(|(_, d)| d.span.start <= end && start <= d.span.end);
+                Value::Array(touching.flat_map(|(i, d)| actions(d, i, &at, to)).collect())
             }
             Ask::Format => match file.format_edits(&Style::default())? {
                 None => Value::Null,
@@ -538,9 +537,10 @@ fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {
     ])
 }
 
-/// One `quickfix` per fix of `d`, preferred when it is the only one.
-fn actions(d: &Diagnostic, at: &Doc, to: &At) -> Vec<Value> {
-    let diagnostic = crate::publish::one(d, at, to.enc);
+/// One `quickfix` per fix of `d`, the `index`th of the document's diagnostics, preferred when
+/// it is the only one.
+fn actions(d: &Diagnostic, index: usize, at: &Doc, to: &At) -> Vec<Value> {
+    let diagnostic = crate::publish::one(d, index, to.uri, at, to.enc);
     (d.fixes.iter())
         .map(|fix| {
             let edits: Vec<Value> = (fix.edits.iter())

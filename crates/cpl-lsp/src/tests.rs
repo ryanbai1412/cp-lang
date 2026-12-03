@@ -84,6 +84,31 @@ fn a_type_error_is_published_at_its_range_with_its_version() {
     assert_eq!(d.at(&["source"]).as_str(), Some("cpl"));
 }
 
+/// An arm that never runs is published greyed, with its code's page and its place in the list.
+#[test]
+fn an_unreachable_arm_is_published_unnecessary_with_its_page() {
+    let mut s = started();
+    open(
+        &mut s,
+        "let x = match cmp(2, 1):\n    less => \"l\"\n    Greater => \"g\"\nprint(x)\n",
+    );
+    let out = drain(&mut s);
+    let ds = published(&out)[0].at(&["diagnostics"]).as_array().unwrap();
+    let d = (ds
+        .iter()
+        .find(|d| d.at(&["code"]).as_str() == Some("E0318")))
+    .expect("E0318");
+    assert_eq!(
+        d.at(&["tags"]).as_array().unwrap()[0].as_i64(),
+        Some(1),
+        "{d:?}"
+    );
+    let page = Some("https://cp-lang.org/errors/E0318");
+    assert_eq!(d.at(&["codeDescription", "href"]).as_str(), page);
+    let at = ds.iter().position(|e| e == d).unwrap() as i64;
+    assert_eq!(d.at(&["data"]).as_i64(), Some(at));
+}
+
 #[test]
 fn fixing_the_error_publishes_an_empty_list_at_the_new_version() {
     let mut s = started();

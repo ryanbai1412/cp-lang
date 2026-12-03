@@ -31,6 +31,15 @@ pub fn unbuilt(code: Code) -> bool {
     UNBUILT.contains(&code)
 }
 
+/// The codes that report code that does nothing (an expression whose value is dropped, an arm
+/// no value reaches): an editor greys their span (LSP's `Unnecessary` tag, lsp.md 6).
+const UNNECESSARY: [Code; 2] = [Code("W0101"), Code("E0318")];
+
+/// Whether `code` reports code that does nothing.
+pub fn unnecessary(code: Code) -> bool {
+    UNNECESSARY.contains(&code)
+}
+
 /// Look up a diagnostic code (e.g. `"E0301"` or `"e0301"`).
 pub fn lookup(code: &str) -> Option<&'static CodeInfo> {
     REGISTRY
