@@ -254,5 +254,36 @@ impl Query for ItemAt {
     }
 }
 
+/// `line_starts(FileId)`: where each line of the file starts, so a line is found by search.
+pub struct LineStarts;
+impl Query for LineStarts {
+    type Key = FileId;
+    type Value = Arc<[u32]>;
+    const NAME: &'static str = "line_starts";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, file: &FileId) -> Result<Self::Value, DbError> {
+        let text = db.input::<Source>(file)?.unwrap_or_default();
+        let after = text.match_indices('\n').map(|(i, _)| i as u32 + 1);
+        Ok(std::iter::once(0).chain(after).collect())
+    }
+}
+
+/// `item_line(ItemId)`: the 1-based line the item starts on. Only a line added or removed above
+/// the item changes it, so an answer that names lines reads it and not the file's text.
+pub struct ItemLine;
+impl Query for ItemLine {
+    type Key = ItemId;
+    type Value = Option<u32>;
+    const NAME: &'static str = "item_line";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
+        let Some(at) = db.get::<ItemAt>(id)? else {
+            return Ok(None);
+        };
+        let starts = db.get::<LineStarts>(&id.file)?;
+        Ok(Some(starts.partition_point(|s| *s <= at) as u32))
+    }
+}
+
 #[cfg(test)]
 mod tests;

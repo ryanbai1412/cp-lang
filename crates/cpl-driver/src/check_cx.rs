@@ -5,6 +5,72 @@ use cpl_base::build::Build;
 use cpl_check as check;
 use cpl_db::db::{Db, DbError};
 use cpl_items::decls;
+use cpl_items::modules::{Loaded, Text};
+use cpl_syntax::ast::{self, AstNode};
+use cpl_syntax::SyntaxNode;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
+
+/// Bodies read through the per-item queries, so a check depends only on the items it reads and
+/// an edit inside one item leaves every other item's check standing (db.md, early cutoff). A
+/// module's whole text is loaded only for a fix that edits outside the items, such as an added
+/// `use` line.
+pub(crate) struct DbBodies<'a> {
+    db: &'a Db,
+    scope: Scope,
+    whole: OnceLock<Loaded>,
+    /// Per program item read for its lines: the line it starts on and where each later line
+    /// starts within it.
+    lines: Mutex<HashMap<cpl_base::ids::ItemId, (u32, Arc<[u32]>)>>,
+}
+
+impl<'a> DbBodies<'a> {
+    pub fn new(db: &'a Db, scope: &Scope) -> DbBodies<'a> {
+        DbBodies {
+            db,
+            scope: scope.clone(),
+            whole: OnceLock::new(),
+            lines: Mutex::default(),
+        }
+    }
+}
+
+impl cpl_items::views::Lines for DbBodies<'_> {
+    fn program_line(&self, at: &cpl_base::ids::SourceId) -> u32 {
+        // Only the program's own lines are shown (Rtrace.1).
+        if &*at.item.module != cpl_base::ids::PROGRAM {
+            return 0;
+        }
+        let mut lines = self.lines.lock().unwrap_or_else(|e| e.into_inner());
+        let (first, within) = lines.entry(at.item.clone()).or_insert_with(|| {
+            let first = (self.db.get::<crate::front::items::ItemLine>(&at.item))
+                .ok()
+                .flatten();
+            let text = cpl_items::views::Bodies::item(self, &at.item)
+                .map(|i| i.syntax().text().to_string())
+                .unwrap_or_default();
+            let within = text
+                .match_indices('\n')
+                .map(|(i, _)| i as u32 + 1)
+                .collect();
+            (first.unwrap_or(0), within)
+        });
+        *first + within.partition_point(|s| *s <= at.span.start) as u32
+    }
+}
+
+impl cpl_items::views::Bodies for DbBodies<'_> {
+    fn item(&self, id: &cpl_base::ids::ItemId) -> Option<ast::Item> {
+        // An item the db cannot read is one the file does not hold, as the loaded bodies say.
+        let item = self.db.get::<crate::front::items::ItemOf>(id).ok()??;
+        ast::Item::cast(SyntaxNode::new_root(item.green))
+    }
+    fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
+        let whole =
+            (self.whole).get_or_init(|| crate::front::queries::loaded(self.db, &self.scope));
+        whole.text_of(at)
+    }
+}
 
 /// What a check reads, answered by the driver: the declarations, the loaded bodies and the
 /// queries a keyed check asks.

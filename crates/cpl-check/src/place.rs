@@ -9,18 +9,16 @@ impl Infer<'_> {
     /// The `let` keyword on the line of `near`, at or before it: where a `let` binding at
     /// `near` was written.
     pub(super) fn let_keyword(&self, near: Span) -> Option<cpl_base::ids::SourceId> {
-        let at = self.b.item.at(near);
-        let text = self.bodies.source(&at);
-        let abs = text.span(&at);
-        let end = (abs.start as usize + 3).min(text.text.len());
-        let head = text.text.get(..end)?;
+        let item = self.bodies.item(&self.b.item)?;
+        let text = item.syntax().text().to_string();
+        let end = (near.start as usize + 3).min(text.len());
+        let head = text.get(..end)?;
         let line = head.rfind('\n').map_or(0, |i| i + 1);
         let found = line + head[line..].rfind("let")?;
         let word = |c: Option<char>| c.is_none_or(|c| !c.is_alphanumeric() && c != '_');
-        let bounded =
-            word(head[..found].chars().last()) && word(text.text[found + 3..].chars().next());
-        let rel = (near.start + found as u32).checked_sub(abs.start)?;
-        bounded.then(|| self.b.item.at(Span::new(rel, rel + 3)))
+        let bounded = word(head[..found].chars().last()) && word(text[found + 3..].chars().next());
+        let at = found as u32;
+        bounded.then(|| self.b.item.at(Span::new(at, at + 3)))
     }
 
     /// The `let` that bound the root of `place`, when a `let` did.

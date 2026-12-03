@@ -79,6 +79,7 @@ fn compile(
 mod census;
 mod decls_impls;
 mod decls_query;
+mod early_cutoff;
 mod editor;
 pub(crate) mod events;
 mod global_query;

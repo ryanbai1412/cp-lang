@@ -155,10 +155,11 @@ impl Query for Ret {
         db: &Computing<Self>,
         (scope, build, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let (d, loaded) = match scope {
-            Scope::Program(root) => (db.get::<Declared>(root)?.0, crate::front::load(db, root)),
-            Scope::Std => (db.get::<StdDeclared>(&())?.0, crate::front::load_std(db)),
+        let d = match scope {
+            Scope::Program(root) => db.get::<Declared>(root)?.0,
+            Scope::Std => db.get::<StdDeclared>(&())?.0,
         };
+        let bodies = crate::check_cx::DbBodies::new(db, scope);
         let build = build.clone();
         let keyed = DbKeyed::alone(db, scope.clone(), &build);
         let values = keyed.values();
@@ -166,7 +167,7 @@ impl Query for Ret {
         let checker = crate::checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &loaded,
+                bodies: &bodies,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -192,8 +193,8 @@ impl Query for PerInstance {
         (scope, build, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
         let d = declared(db, scope)?;
-        let loaded = loaded(db, scope);
-        if !crate::check::walks_fields(&*d, &*d, &*d, &loaded, *f) {
+        let bodies = crate::check_cx::DbBodies::new(db, scope);
+        if !crate::check::walks_fields(&*d, &*d, &*d, &bodies, *f) {
             return Ok(false);
         }
         // Whether a body walks a type parameter's fields reads no top-level value's type, and
@@ -494,12 +495,10 @@ fn fresh_inside<T>(
     answer: impl for<'c> FnOnce(crate::check::Checker<'c>) -> T,
 ) -> Result<T, DbError> {
     let d = declared(db, scope)?;
-    let (loaded, mut keyed) = match scope {
-        Scope::Program(root) => (
-            crate::front::load(db, root),
-            DbKeyed::program(db, root, build),
-        ),
-        Scope::Std => (crate::front::load_std(db), DbKeyed::std(db, build)),
+    let bodies = crate::check_cx::DbBodies::new(db, scope);
+    let mut keyed = match scope {
+        Scope::Program(root) => DbKeyed::program(db, root, build),
+        Scope::Std => DbKeyed::std(db, build),
     };
     keyed.tops &= tops;
     let values = keyed.values();
@@ -507,7 +506,7 @@ fn fresh_inside<T>(
     let checker = crate::checker(
         crate::CheckCx {
             d: &d,
-            bodies: &loaded,
+            bodies: &bodies,
             consts: &values,
             keyed: &keyed,
         },

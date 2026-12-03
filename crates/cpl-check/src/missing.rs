@@ -113,7 +113,7 @@ impl<'a> Infer<'a> {
         // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`.
         let mut written = self.text(Span::new(base.start, name.span.start)).to_owned() + now;
         if let Some(args) = call {
-            let args: Vec<&str> = args.iter().map(|a| self.text(a.at)).collect();
+            let args: Vec<String> = args.iter().map(|a| self.text(a.at)).collect();
             written = format!("{written}({})", args.join(", "));
         }
         match f.was.iter().any(|w| w == m) {

@@ -1517,7 +1517,7 @@ impl<'a> Infer<'a> {
         self.shallow(t) == Ty::Error
     }
     /// The source text `span` covers.
-    fn text(&self, span: Span) -> &'a str {
+    fn text(&self, span: Span) -> String {
         self.bodies.text(&self.b.item.at(span))
     }
     /// A reference reached fn `id`: it is checked, and what its library declaration uses that

@@ -303,7 +303,7 @@ impl<'a> Infer<'a> {
         }
         let inner = self.text(base);
         // `(0..3).sum` keeps the parentheses a member call on it needs; `sum(0..3)` needs none.
-        let shown = match postfix_safe(inner) {
+        let shown = match postfix_safe(&inner) {
             true => inner.to_string(),
             false => format!("({inner})"),
         };
@@ -1257,7 +1257,7 @@ impl<'a> Infer<'a> {
                 Ok(None) => {}
                 Err(two) => {
                     let shown = self.text(recv.span);
-                    return self.two_traits_give(two, shown, &rt, name, shown, span);
+                    return self.two_traits_give(two, &shown, &rt, name, &shown, span);
                 }
             }
         }
@@ -1301,7 +1301,7 @@ impl<'a> Infer<'a> {
                 }
                 [a, b, ..] => {
                     let shown = self.text(recv.span);
-                    return self.two_traits_give((a, b), shown, &rt, name, shown, span);
+                    return self.two_traits_give((a, b), &shown, &rt, name, &shown, span);
                 }
                 _ => {}
             }

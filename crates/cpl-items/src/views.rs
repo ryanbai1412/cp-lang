@@ -379,8 +379,11 @@ pub trait Bodies {
     fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item>;
     /// The text of the module `at` lies in.
     fn source(&self, at: &cpl_base::ids::SourceId) -> &crate::modules::Text;
-    /// The source text `at` covers.
-    fn text(&self, at: &cpl_base::ids::SourceId) -> &str;
+    /// The source text `at` covers, read from its item alone.
+    fn text(&self, at: &cpl_base::ids::SourceId) -> String {
+        let item = self.item(&at.item);
+        item.map_or_else(String::new, |i| crate::modules::span_text(&i, at.span))
+    }
 }
 
 impl Items for Decls {
@@ -778,9 +781,6 @@ impl Bodies for crate::modules::Loaded {
     }
     fn source(&self, at: &cpl_base::ids::SourceId) -> &crate::modules::Text {
         self.text_of(at)
-    }
-    fn text(&self, at: &cpl_base::ids::SourceId) -> &str {
-        self.text(at)
     }
 }
 

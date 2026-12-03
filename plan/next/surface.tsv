@@ -166,10 +166,12 @@ crates/cpl-driver/src/front/host.rs	fn std_texts
 crates/cpl-driver/src/front/items.rs	struct FileNodes
 crates/cpl-driver/src/front/items.rs	struct Item
 crates/cpl-driver/src/front/items.rs	struct ItemAt
+crates/cpl-driver/src/front/items.rs	struct ItemLine
 crates/cpl-driver/src/front/items.rs	struct ItemNodes
 crates/cpl-driver/src/front/items.rs	struct ItemOf
 crates/cpl-driver/src/front/items.rs	struct Items
 crates/cpl-driver/src/front/items.rs	struct Libraries
+crates/cpl-driver/src/front/items.rs	struct LineStarts
 crates/cpl-driver/src/front/items.rs	struct ModuleFile
 crates/cpl-driver/src/front/items.rs	struct Parse
 crates/cpl-driver/src/front/items.rs	struct Parsed
@@ -593,6 +595,7 @@ crates/cpl-items/src/modules.rs	const STD
 crates/cpl-items/src/modules.rs	fn components
 crates/cpl-items/src/modules.rs	fn cycle
 crates/cpl-items/src/modules.rs	fn module_role
+crates/cpl-items/src/modules.rs	fn span_text
 crates/cpl-items/src/modules.rs	fn std_file
 crates/cpl-items/src/modules.rs	fn std_path
 crates/cpl-items/src/modules.rs	fn uses

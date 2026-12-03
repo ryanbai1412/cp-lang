@@ -112,13 +112,13 @@ pub(super) fn lower_in(
 ) -> Result<crate::lower::Lowered, DbError> {
     let globals = &read_globals(db, scope, build, tops)?[..];
     let d = declared(db, scope)?;
-    let loaded = loaded(db, scope);
+    let bodies = crate::check_cx::DbBodies::new(db, scope);
     let tys: Vec<cpl_ty::ty::Ty> = globals.iter().map(|g| g.ty.clone()).collect();
     let checked = |g| crate::check::has_body(&*d, g);
     let v = crate::lower::ItemIn {
         items: &*d,
         facts: &*d,
-        lines: &loaded,
+        lines: &bodies,
         globals: &tys,
         rows: globals,
         checked: &checked,
@@ -137,7 +137,7 @@ impl Query for LoweredTop {
     const STAGE: Topic = Topic::Lower;
     fn compute(db: &Computing<Self>, (root, build): &Self::Key) -> Result<Self::Value, DbError> {
         let d = db.get::<Declared>(root)?.0;
-        let loaded = crate::front::load(db, root);
+        let lines = crate::check_cx::DbBodies::new(db, &Scope::Program(root.clone()));
         let t = db.get::<Top>(&(root.clone(), build.clone()))?.0;
         let keyed = DbKeyed::program(db, root, build);
         let values = keyed.values();
@@ -146,7 +146,7 @@ impl Query for LoweredTop {
             &t,
             build.checks,
             &values,
-            &loaded,
+            &lines,
         ))))
     }
 }

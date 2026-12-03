@@ -184,6 +184,14 @@ impl Loaded {
 
 pub use cpl_base::ids::PROGRAM;
 
+/// The text `span` of `item` covers, its spans counted from the item's start.
+pub fn span_text(item: &cpl_syntax::ast::Item, span: Span) -> String {
+    use cpl_syntax::ast::AstNode;
+    let text = item.syntax().text().to_string();
+    let end = span.end.max(span.start) as usize;
+    text.get(span.start as usize..end).unwrap_or("").to_string()
+}
+
 /// Where each library's modules are: std's directory, then the roots the nearest `cp.toml` at
 /// or above the program names under `[libs]` (R11.2.1). Std is a root like the others; a `Std`
 /// holds its modules read ahead of any program, and a module it lacks is read from std's root.
