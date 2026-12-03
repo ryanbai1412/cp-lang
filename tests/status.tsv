@@ -8122,7 +8122,10 @@ core-12/intrinsic-math-traps-on-both-engines.cp	run	cpp	pass
 core-12/intrinsic-math-traps-on-both-engines.cp	run	engine	pass	
 core-12/intrinsic-math-traps-on-both-engines.cp	run	interp	pass	
 core-12/intrinsic-not-in-table.cp	check	next	pass	E0210: no intrinsic `my_popcount`; the table has raw_empty, raw_new, raw_get, raw_set, move_out, unset_cells, key_check, range_check, value_check, char_of, rand
-core-12/intrinsic-popcount-counts-a-subset.cp	check	next	wrong-reject	check: program:8:7: E0203: `Range<Subset<W>>` has no member `full`
+core-12/intrinsic-popcount-counts-a-subset.cp	check	next	pass	
+core-12/intrinsic-popcount-counts-a-subset.cp	run	canonical	pass	
+core-12/intrinsic-popcount-counts-a-subset.cp	run	engine	pass	
+core-12/intrinsic-popcount-counts-a-subset.cp	run	interp	pass	
 core-12/intrinsic-runs-the-same-on-both-engines.cp	check	next	pass	
 core-12/intrinsic-runs-the-same-on-both-engines.cp	run	canonical	pass	
 core-12/intrinsic-runs-the-same-on-both-engines.cp	run	cpp	pass	
@@ -10437,6 +10440,7 @@ next/n_cascade_08_print_a_value_built_from_an_error.cp	check	next	pass	E0204: un
 next/n_cascade_09_call_its_arguments_do_not_fit.cp	check	next	pass	E0303: expected 1 arguments, found 2
 next/n_cascade_10_cell_of_a_place_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_11_optional_forms_on_a_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
+next/n_cascade_12_getter_on_a_list_built_from_an_error.cp	check	next	pass	E0201: no `oops` in scope, and not in the stdlib (yet) = help: declare it first: `let oops = todo`
 next/n_cell_01_indexed_mut_bound.cp	check	next	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	canonical	pass	
 next/n_cell_01_indexed_mut_bound.cp	run	cpp	pass	
@@ -15655,10 +15659,7 @@ std-models/geometry-3d.cp	check	next	pass
 std-models/geometry-3d.cp	run	canonical	pass	
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
-std-models/geometry-area.cp	check	next	pass	
-std-models/geometry-area.cp	run	canonical	pass	
-std-models/geometry-area.cp	run	engine	pass	
-std-models/geometry-area.cp	run	interp	pass	
+std-models/geometry-area.cp	check	next	timeout	the interpreter passed 10 s
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	
 std-models/geometry-float.cp	run	engine	pass	
@@ -18102,7 +18103,10 @@ std-strings/aho-words-at-root-is-empty.cp	check	next	pass
 std-strings/aho-words-at-root-is-empty.cp	run	canonical	pass	
 std-strings/aho-words-at-root-is-empty.cp	run	engine	pass	
 std-strings/aho-words-at-root-is-empty.cp	run	interp	pass	
-std-strings/automata.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Int`, found `Char`
+std-strings/automata.cp	check	next	pass	
+std-strings/automata.cp	run	canonical	pass	
+std-strings/automata.cp	run	engine	pass	
+std-strings/automata.cp	run	interp	pass	
 std-strings/case-trim.cp	check	next	pass	
 std-strings/case-trim.cp	run	canonical	pass	
 std-strings/case-trim.cp	run	cpp	pass	

@@ -556,7 +556,10 @@ impl Infer<'_> {
                         *a = l;
                     }
                 }
-                Some(self.take_impl(k, targs, r, span, None))
+                // A type holding the error fixes the head's parameters it lines up with to the error,
+                // never a fresh unknown: `List<<error>>: Bidir<_>` is `Bidir<<error>>`.
+                let open = self.mentions_error(open).then_some(open);
+                Some(self.take_impl(k, targs, r, span, open))
             }
         }
     }
