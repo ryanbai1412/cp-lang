@@ -441,10 +441,8 @@ if m % 2 == 0:
 else:
     let d = t.unit
     let (t1, t0) = (t - d * F64(k - 1), t - d * F64(k))
-    let start = if fits(t0, p2): t0 else: Vec(
-        0.5 + 0.75 * sqrt(3.0 / 13.0),
-        0.75 + sqrt(3.0 / 13.0) * 0.5,
-    )
+    let start = if fits(t0, p2): t0
+        else: Vec(0.5 + 0.75 * sqrt(3.0 / 13.0), 0.75 + sqrt(3.0 / 13.0) * 0.5)
     fn side() -> Vec:
         for x in -64..=64:
             for y in -64..=64:

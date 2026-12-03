@@ -63,7 +63,6 @@ pub struct Mod<const P: Int>(pub v: 0..P):
     @lint(fermat_inverse, from: "pow_mod(a, P - 2, P)", to: "Mod<P>(a).inv().v", holes: "a, P")
     pub fn inv(self) -> Mod<P> = self.try_inv()!
 
-
     /// A square root modulo the prime `P` (Tonelli-Shanks), or `None` when there is None.
     ///
     /// Of the two roots `r` and `P - r`, it returns the one with the smaller value `v`; the root of 0

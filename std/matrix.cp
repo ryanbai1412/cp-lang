@@ -12,9 +12,9 @@ use std.algebra.{Extreme, FromOp, Monoid, Semiring}
 use std.math.{abs, mul_mod, bit, ceil_div}
 use std.mod.{Mod, Residue}
 use std.rand.{Rng}
+use std.range.{Len}
 use std.seq.{collect, all, count}
 use std.spec.{berlekamp_massey}
-use std.range.{Len}
 
 const SEED = 998_244_353
 const RAND_HI = 2_000_000_000
@@ -63,7 +63,10 @@ pub struct Mat<T: Clone>:
     /// traps: never
     ///
     /// example: `domain V = 0..2; let m = Mat([V, V] (i, j) => if i == j: None else: Some(Int(i) + 1), over: Semiring(min, +)); (m * m).get(0, 0) == Some(3)`
-    pub fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W> + Clone:
+    pub fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(
+        a: [R, C]T,
+        over: Semiring<A, M>,
+    ) -> Mat<T> where T: Lifted<W> + Clone:
         var d = List<T>()
         for r in R:
             for c in C: d.push(a[r, c].clone())
@@ -99,7 +102,12 @@ pub struct Mat<T: Clone>:
     /// cost: \(O(\mathit{rows} \cdot \mathit{cols})\) time and space
     /// traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
     /// example: `Mat<?Int>.filled(2, 2, None, over: Semiring(min, +)).get(0, 1) == None`
-    pub fn filled<W: Clone, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>:
+    pub fn filled<W: Clone, A: FromOp<W>, M: FromOp<W>>(
+        rows: Len,
+        cols: Len,
+        fill: T,
+        over: Semiring<A, M>,
+    ) -> Mat<T> where T: Lifted<W>:
         assert rows >= 0 and cols >= 0, "Mat.filled requires rows >= 0 and cols >= 0"
         Mat<T>.under(rows, cols, List.filled(rows * cols, fill), T.cast(lift_ring<W, A, M>(over)))
 
@@ -174,7 +182,13 @@ pub struct Mat<T: Clone>:
                 if T: Zero:
                     if a.ring == None:
                         if T: Residue:
-                            if let out = residue_product(a.cells, b.cells, r, m, c): return Mat(r, c, out)
+                            if let out = residue_product(
+                                a.cells,
+                                b.cells,
+                                r,
+                                m,
+                                c,
+                            ): return Mat(r, c, out)
                         var out = List.filled(r * c, T.zero)
                         unchecked:
                             for i in 0..r:
@@ -311,10 +325,8 @@ pub struct Mat<T: Clone>:
             for bi in 0..rows.ceil_div(b):
                 for bj in 0..cols.ceil_div(b):
                     for i in bi * b..min(rows, bi * b + b):
-                        for j in bj * b..min(
-                            cols,
-                            bj * b + b,
-                        ): d[j * rows + i] = cells[i * cols + j]
+                        for j in bj *
+                            b..min(cols, bj * b + b): d[j * rows + i] = cells[i * cols + j]
         Mat(cols, rows, d)
 
     /// The matrix-vector product `self * v` under the matrix's semiring: entry `r` folds
@@ -361,7 +373,10 @@ pub struct Mat<T: Clone>:
     /// cost: \(O(n^2)\) time and space (for the identity)
     /// traps: when `n < 0`
     /// example: `let m = Mat<?Int>.product(2, over: Semiring(min, +)); m.id.get(0, 0) == Some(0) and m.id.get(0, 1) == None`
-    pub fn product<W: Clone, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>:
+    pub fn product<W: Clone, A: FromOp<W>, M: FromOp<W>>(
+        n: 0..,
+        over: Semiring<A, M>,
+    ) -> Monoid<Mat<T>> where T: Lifted<W>:
         assert n >= 0
         Monoid(Mat<T>.unit(n, Some(T.cast(lift_ring<W, A, M>(over)))), (x, y) => x * y)
 
@@ -376,7 +391,14 @@ pub struct Mat<T: Clone>:
     /// The pivot row for `col` among rows `lo..hi` of the flat table `m` with row length `stride`, or
     /// `hi` if there is none: the largest `abs` entry above `eps` for an ordered `T`, else the first
     /// nonzero.
-    fn pivot(m: List<T>, lo: Int, hi: Int, stride: Int, col: Int, eps: T) -> Int where T: Zero + Eq + Sub:
+    fn pivot(
+        m: List<T>,
+        lo: Int,
+        hi: Int,
+        stride: Int,
+        col: Int,
+        eps: T,
+    ) -> Int where T: Zero + Eq + Sub:
         if T: Ord:
             var piv = lo
             for r in lo + 1..hi:
@@ -461,7 +483,11 @@ pub struct Mat<T: Clone>:
     /// traps: when `b.len != rows`
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve_space([1, 2]) == Some(([Mod<7>(1), Mod<7>(0)], [[Mod<7>(5), Mod<7>(1)]]))`
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve_space([1, 0]) == None`
-    pub fn solve_space(self, b: List<T>, eps: ?T = None) -> ?(List<T>, List<List<T>>) where T: One + Zero + Div + Eq + Mul + Sub:
+    pub fn solve_space(
+        self,
+        b: List<T>,
+        eps: ?T = None,
+    ) -> ?(List<T>, List<List<T>>) where T: One + Zero + Div + Eq + Mul + Sub:
         assert b.len == rows
         let e = eps ?? T.zero
         let k = cols
@@ -516,7 +542,11 @@ pub struct Mat<T: Clone>:
     /// example: `Mat<Mod<7>>.from_rows([[1, 2], [2, 4]]).solve([1, 0]) == None`
     /// example: `let x = Mat<F64>.from_rows([[2.0, 1.0], [4.0, 3.0]]).solve([3.0, 7.0], eps: 1e-9)!; abs(x[0] - 1.0) < 1e-9 and abs(x[1] - 1.0) < 1e-9`
     /// example: `Mat<F64>.from_rows([[1.0, 2.0], [2.0, 4.0]]).solve([1.0, 0.0], eps: 1e-9) == None`
-    pub fn solve(self, b: List<T>, eps: ?T = None) -> ?List<T> where T: One + Zero + Div + Eq + Mul + Sub:
+    pub fn solve(
+        self,
+        b: List<T>,
+        eps: ?T = None,
+    ) -> ?List<T> where T: One + Zero + Div + Eq + Mul + Sub:
         if let r = self.solve_space(b, eps): return r.0
         None
 
@@ -568,7 +598,11 @@ pub struct Mat<T: Clone>:
     /// order: pivot columns increasing
     /// traps: never for a field `T`
     /// example: `let (mat: e, rank: k, pivots: p) = Mat<Mod<7>>.from_rows([[2, 4], [1, 2]]).rref(); k == 1 and p == [0] and e.get(0, 1) == Mod<7>(2) and e.get(1, 1) == Mod<7>(0)`
-    pub fn rref(self) -> (mat: Mat<T>, rank: Int, pivots: List<Int>) where T: One + Zero + Div + Eq + Mul + Sub:
+    pub fn rref(self) -> (
+        mat: Mat<T>,
+        rank: Int,
+        pivots: List<Int>,
+    ) where T: One + Zero + Div + Eq + Mul + Sub:
         var m = cells.collect()
         var pivots = List<Int>()
         var r = 0
@@ -868,8 +902,10 @@ fn lifted<W: Clone>(var add: Monoid<W>, var mul: Monoid<W>) -> Ring<?W>:
     Ring(
         None,
         Some(mul.id.clone()),
-        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(add.op(x, y)) else: a.clone()) else: b.clone(),
-        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(mul.op(x, y)) else: None) else: None,
+        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(add.op(x, y)) else: a.clone())
+            else: b.clone(),
+        move (a: ?W, b: ?W) => if let x = a: (if let y = b: Some(mul.op(x, y)) else: None)
+            else: None,
     )
 
 /// A number type whose `Mat` products under `Semiring(max, +)` and `Semiring(min, +)` (entries
@@ -1486,10 +1522,11 @@ pub struct PrefixXorBasis:
 /// example: `let e: List<(Int, Int, Mod<998244353>)> = [(0, 0, Mod(1)), (0, 1, Mod(1))]; sparse_det(2, e) == Mod<998244353>(0)`
 pub fn sparse_det<P>(n: 0.., entries: List<(Int, Int, Mod<P>)>) -> Mod<P>:
     assert n >= 0, "sparse_det requires n >= 0"
-    for (r, c, _) in entries: assert 0 <= r and
-        r < n and
-        0 <= c and
-        c < n, "sparse_det entry outside 0..n"
+    for (
+        r,
+        c,
+        _,
+    ) in entries: assert 0 <= r and r < n and 0 <= c and c < n, "sparse_det entry outside 0..n"
     if n == 0: return Mod<P>(1)
     var rng = Rng(SEED)
     for _ in 0..WIEDEMANN_TRIES:
@@ -1517,10 +1554,11 @@ pub fn sparse_det<P>(n: 0.., entries: List<(Int, Int, Mod<P>)>) -> Mod<P>:
 pub fn sparse_solve<P>(n: 0.., entries: List<(Int, Int, Mod<P>)>, b: List<Mod<P>>) -> ?List<Mod<P>>:
     assert n >= 0, "sparse_solve requires n >= 0"
     assert b.len == n, "sparse_solve requires b.len == n"
-    for (r, c, _) in entries: assert 0 <= r and
-        r < n and
-        0 <= c and
-        c < n, "sparse_solve entry outside 0..n"
+    for (
+        r,
+        c,
+        _,
+    ) in entries: assert 0 <= r and r < n and 0 <= c and c < n, "sparse_solve entry outside 0..n"
     if n == 0: return Some([])
     var rng = Rng(SEED)
     for _ in 0..WIEDEMANN_TRIES:

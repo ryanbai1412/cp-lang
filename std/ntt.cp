@@ -10,7 +10,22 @@
 //! - linear (`cyclic: false`): length `a.len + b.len - 1` (or `[]` if either input is empty)
 //! - cyclic (`cyclic: true`): requires `a.len == b.len`, length `n = a.len`, index `(i + j) % n`.
 use std.algebra.{Extreme, FromOp, Monoid, Semiring}
-use std.math.{abs, acos, cos, sin, is_pow2, primitive_root, bit, gcd, lcm, isqrt, popcount, trunc, bit_ceil, ctz}
+use std.math.{
+    abs,
+    acos,
+    cos,
+    sin,
+    is_pow2,
+    primitive_root,
+    bit,
+    gcd,
+    lcm,
+    isqrt,
+    popcount,
+    trunc,
+    bit_ceil,
+    ctz,
+}
 use std.mod.{Mod}
 use std.seq.{all, collect, sum}
 
@@ -289,7 +304,9 @@ impl FastProduct for Int:
                 out[k] = if c > P12 / 2: c - P12 else: c
                 continue
             let w = garner3(c, r3[k])
-            out[k] = Int(if w * I128(2) > I128(P12) * I128(NTT_P3): w - I128(P12) * I128(NTT_P3) else: w)
+            out[k] = Int(
+                if w * I128(2) > I128(P12) * I128(NTT_P3): w - I128(P12) * I128(NTT_P3) else: w
+            )
         Some(out)
 
 const P12 = 167_477_612_308_856_833
@@ -328,7 +345,10 @@ fn garner2(r1: Mod<NTT_P1>, r2: Mod<NTT_P2>) -> Int:
 
 fn garner3(c: Int, r3: Mod<NTT_P3>) -> I128 = I128(c) + I128(garner_digit(c, r3)) * I128(P12)
 
-fn garner_digit(c: Int, r3: Mod<NTT_P3>) -> Int = Int(((r3 - Mod<NTT_P3>(c)) * Mod<NTT_P3>(115_990_628)).v)
+fn garner_digit(
+    c: Int,
+    r3: Mod<NTT_P3>,
+) -> Int = Int(((r3 - Mod<NTT_P3>(c)) * Mod<NTT_P3>(115_990_628)).v)
 
 // `a * b` for a `Mod<P>` whose NTT can't take the whole product: the longer side's halves, each
 // times the other side, added at their offsets.
@@ -511,7 +531,12 @@ fn xor_convolve<T: Add + Sub + Mul + Zero + Clone>(a: List<T>, b: List<T>) -> Li
     assert false, "an xor convolution needs `One`, `Div` and `Eq` on its element type"
     a
 
-fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>, shape: ?Curved) -> List<T>:
+fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(
+    a: List<T>,
+    b: List<T>,
+    over: Semiring<A, M>,
+    shape: ?Curved,
+) -> List<T>:
     if a.is_empty or b.is_empty: return []
     let add = Monoid<T>.of(over.add)
     let mul = Monoid<T>.of(over.mul)
@@ -526,14 +551,21 @@ fn semiring_convolve<T: Add + Sub, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: Li
     [x! for x in acc.drain()]
 
 /// `shape: Both`: merges the slope sequences of two convex (or concave) inputs.
-fn curved_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, over: Semiring<A, M>) -> List<T>:
+fn curved_convolve<T: Add + Sub + Ord, A: FromOp<T>, M: FromOp<T>>(
+    a: List<T>,
+    b: List<T>,
+    over: Semiring<A, M>,
+) -> List<T>:
     assert over.mul.sums(), "`shape: Both` needs `mul` to be `+`"
     let low = if let e = over.add.extreme(): e == Extreme.Min else: false
     var out = [a[0] + b[0]]
     var i = 0
     var j = 0
     while i + 1 < a.len or j + 1 < b.len:
-        let take_a = if j + 1 >= b.len: true elif i + 1 >= a.len: false elif low: a[i + 1] - a[i] <= b[j + 1] - b[j] else: a[i + 1] - a[i] >= b[j + 1] - b[j]
+        let take_a = if j + 1 >= b.len: true
+            elif i + 1 >= a.len: false
+            elif low: a[i + 1] - a[i] <= b[j + 1] - b[j]
+            else: a[i + 1] - a[i] >= b[j + 1] - b[j]
         let last = out.last!
         if take_a:
             out.push(last + (a[i + 1] - a[i]))
@@ -560,7 +592,11 @@ pub enum SosOver = Sub | Sup
 /// example: `var a = [1, 2, 3, 4]; sos(mut a); a == [1, 3, 4, 10]`
 /// example: `var a = [1, 2, 3, 4]; sos(mut a, over: Sup); a == [10, 6, 7, 4]`
 /// example: `var a = [1, 3, 4, 10]; sos(mut a, inverse: true); a == [1, 2, 3, 4]`
-pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(mut a: S, over: SosOver = Sub, inverse: Bool = false):
+pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(
+    mut a: S,
+    over: SosOver = Sub,
+    inverse: Bool = false,
+):
     let n = a.len
     let ks = a.keys
     assert n.is_pow2, "sos requires a power-of-two length"
@@ -595,7 +631,10 @@ pub fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(mut a: S, over: SosOver = Sub, 
 /// example: `var a = [1, 2]; fwht(mut a); a == [3, -1]`
 /// example: `var a = [1, 2, 3, 4]; fwht(mut a); a == [10, -2, -4, 0]`
 /// example: `var a = [10, -2, -4, 0]; fwht(mut a, inverse: true); a == [1, 2, 3, 4]`
-pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(mut a: S, inverse: Bool = false) where T: One + Zero + Add + Div + Eq + Mul + Sub:
+pub fn fwht<S: IndexedMut<D, T>, D: Domain, T>(
+    mut a: S,
+    inverse: Bool = false,
+) where T: One + Zero + Add + Div + Eq + Mul + Sub:
     let n = a.len
     let ks = a.keys
     assert n.is_pow2, "fwht requires a power-of-two length"
@@ -754,7 +793,10 @@ pub fn convolve_2d<P>(a: List<List<Mod<P>>>, b: List<List<Mod<P>>>) -> List<List
         for (i, r) in b.items:
             for (j, x) in r.items: fb[i * stride + j] = x
     let c = convolve(fa, fb)
-    [[if i * stride + j < c.len: c[i * stride + j] else: Mod<P>(0) for j in 0..stride] for i in 0..a.len + b.len - 1]
+    [
+        [if i * stride + j < c.len: c[i * stride + j] else: Mod<P>(0) for j in 0..stride]
+        for i in 0..a.len + b.len - 1
+    ]
 
 /// The set power series exponential of `a`, length `2^k`, with `a[0] == 0`.
 ///

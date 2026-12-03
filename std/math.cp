@@ -2,8 +2,8 @@
 //!
 //! start: `gcd`, `Sieve`, `isqrt`, `ext_gcd`, `popcount`
 //! example: `gcd(12, 18) == 6`
-use std.range.{last_true}
 use std.hash.{HashMap}
+use std.range.{last_true}
 
 /// The greatest common divisor of `a` and `b`, never negative; `gcd(0, 0) == 0`.
 ///
@@ -15,8 +15,16 @@ use std.hash.{HashMap}
 /// example: `gcd(-4, 6) == 2`
 /// example: `gcd(0, -5) == 5`
 /// example: `gcd(0, 0) == 0`
-@lint(hand_rolled_gcd, from: "fn g(x: Int, y: Int) -> Int:\n    if y == 0:\n        return x\n    return g(y, x % y)", to: "gcd(x, y)")
-@lint(hand_rolled_gcd, from: "fn g(x: Int, y: Int) -> Int = if y == 0: x else: g(y, x % y)", to: "gcd(x, y)")
+@lint(
+    hand_rolled_gcd,
+    from: "fn g(x: Int, y: Int) -> Int:\n    if y == 0:\n        return x\n    return g(y, x % y)",
+    to: "gcd(x, y)",
+)
+@lint(
+    hand_rolled_gcd,
+    from: "fn g(x: Int, y: Int) -> Int = if y == 0: x else: g(y, x % y)",
+    to: "gcd(x, y)",
+)
 pub fn gcd(a: Int, b: Int) -> Int:
     var (x, y) = (abs(a), abs(b))
     while y != 0: (x, y) = (y, x % y)
@@ -223,9 +231,24 @@ pub struct Sieve:
     /// example: `Sieve(0).is_prime(0) == false`
     /// example: `Sieve(1).primes.is_empty`
     /// example: `Sieve(30).primes == [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]`
-    @lint(hand_rolled_sieve, from: "for i in 2..=n:\n    if marks[i]:\n        var j = i * i\n        while j <= n:\n            marks[j] = mark\n            j += i", to: "Sieve.new(n)", holes: "marks, mark")
-    @lint(hand_rolled_sieve, from: "for i in 2..=n:\n    if not marks[i]:\n        primes.push(i)\n        var j = i * i\n        while j <= n:\n            marks[j] = mark\n            j += i", to: "Sieve.new(n)", holes: "marks, mark, primes")
-    @lint(hand_rolled_sieve, from: "for i in 2..=n:\n    if spf[i] == 0:\n        spf[i] = i\n        primes.push(i)\n    for p in primes:\n        if p > spf[i] or i * p > n: break\n        spf[i * p] = p", to: "Sieve.new(n)", holes: "spf, primes")
+    @lint(
+        hand_rolled_sieve,
+        from: "for i in 2..=n:\n    if marks[i]:\n        var j = i * i\n        while j <= n:\n            marks[j] = mark\n            j += i",
+        to: "Sieve.new(n)",
+        holes: "marks, mark",
+    )
+    @lint(
+        hand_rolled_sieve,
+        from: "for i in 2..=n:\n    if not marks[i]:\n        primes.push(i)\n        var j = i * i\n        while j <= n:\n            marks[j] = mark\n            j += i",
+        to: "Sieve.new(n)",
+        holes: "marks, mark, primes",
+    )
+    @lint(
+        hand_rolled_sieve,
+        from: "for i in 2..=n:\n    if spf[i] == 0:\n        spf[i] = i\n        primes.push(i)\n    for p in primes:\n        if p > spf[i] or i * p > n: break\n        spf[i * p] = p",
+        to: "Sieve.new(n)",
+        holes: "spf, primes",
+    )
     pub fn new(n: 0..) -> Sieve:
         let bound: SieveVal = n
         let words = n / 128 + 1
@@ -461,7 +484,10 @@ pub struct Sieve:
 /// traps: when `n < 0`
 /// example: `sieve_multiplicative(6, (p, e, pe) => e + 1) == [1, 1, 2, 2, 3, 2, 4]`
 /// example: `sieve_multiplicative(4, (p, e, pe) => pe - pe / p) == [1, 1, 1, 2, 2]`
-pub fn sieve_multiplicative<T>(n: 0.., prime_pow: (Int, Int, Int) -> T) -> List<T> where T: One + Mul:
+pub fn sieve_multiplicative<T>(
+    n: 0..,
+    prime_pow: (Int, Int, Int) -> T,
+) -> List<T> where T: One + Mul:
     assert n >= 0
     var res = List.filled(n + 1, T.one)
     var spf = List.filled(n + 1, 0)
@@ -717,7 +743,12 @@ pub fn bit_len(x: Int) -> Int = bit_width(x)
 /// example: `1203.digits() == [3, 0, 2, 1]`
 /// example: `0.digits() == [0]`
 /// example: `10.digits(base: 2) == [0, 1, 0, 1]`
-@lint(manual_digit_loop, from: "while self > 0:\n    s += self % 10\n    self /= 10", to: "s += self.digits().sum()", holes: "s")
+@lint(
+    manual_digit_loop,
+    from: "while self > 0:\n    s += self % 10\n    self /= 10",
+    to: "s += self.digits().sum()",
+    holes: "s",
+)
 pub fn digits(self: 0.., base: Int = 10) -> List<Int>:
     assert self >= 0 and base >= 2
     var (out, x) = ([self % base], self / base)
@@ -968,7 +999,12 @@ pub fn mul_mod(a: Int, b: Int, m: 1..) -> Int:
 /// example: `pow_mod(-2, 3, 7) == 6`
 /// example: `pow_mod(0, 0, 7) == 1`
 /// example: `pow_mod(5, 0, 1) == 0`
-@lint(hand_rolled_pow, from: "while e > 0:\n    if e % 2 == 1:\n        r = r * a % m\n    a = a * a % m\n    e /= 2", to: "r = r * pow_mod(a, e, m) % m", holes: "r")
+@lint(
+    hand_rolled_pow,
+    from: "while e > 0:\n    if e % 2 == 1:\n        r = r * a % m\n    a = a * a % m\n    e /= 2",
+    to: "r = r * pow_mod(a, e, m) % m",
+    holes: "r",
+)
 pub fn pow_mod(a: Int, e: 0.., m: Int) -> Int:
     var (acc, x, k) = (1 % m, a % m, e)
     while k > 0:
@@ -1345,8 +1381,18 @@ fn divisors_in_radix_order(fs: List<(Int, Int)>) -> yields Int:
 /// traps: when `mask < 0`
 /// example: `submasks(5).collect() == [5, 4, 1, 0]`
 /// example: `submasks(0).collect() == [0]`
-@lint(submask_loop, from: "while s > 0:\n    body\n    s = (s - 1) & m", advice: "submasks(m)", holes: "s, m, body")
-@lint(submask_loop, from: "while s != 0:\n    body\n    s = (s - 1) & m", advice: "submasks(m)", holes: "s, m, body")
+@lint(
+    submask_loop,
+    from: "while s > 0:\n    body\n    s = (s - 1) & m",
+    advice: "submasks(m)",
+    holes: "s, m, body",
+)
+@lint(
+    submask_loop,
+    from: "while s != 0:\n    body\n    s = (s - 1) & m",
+    advice: "submasks(m)",
+    holes: "s, m, body",
+)
 pub fn submasks(mask: 0..) -> yields Int:
     var s = mask
     while true:
@@ -1403,7 +1449,10 @@ pub fn dirichlet_convolve<T: Add + Mul + Zero>(a: List<T>, b: List<T>, n: 0..) -
 /// order: `b[k]` at key `k`, `k` in `0..=n`; a new `List`
 /// traps: when `n < 0`, `a.len < n + 1`, or `a[1]` is not invertible
 /// example: `dirichlet_inv([0, 1, 1, 1, 1, 1, 1], 6) == [0, 1, -1, -1, 0, -1, 1]`
-pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One + Clone>(a: List<T>, n: 0..) -> List<T> where T: Add + Eq:
+pub fn dirichlet_inv<T: Sub + Mul + Div + Zero + One + Clone>(
+    a: List<T>,
+    n: 0..,
+) -> List<T> where T: Add + Eq:
     assert n >= 0, "dirichlet_inv requires n >= 0"
     var b = List.filled(n + 1, T.zero)
     if n == 0: return b
@@ -1440,19 +1489,16 @@ pub struct DirichletSum<T: Add + Sub + Mul + Div + Clone>:
     /// empty: `var ds = DirichletSum<Int>(10, [], m => m, m => m * (m + 1) / 2); ds.sum(10) == 32`
     /// traps: when `n < 0`
     /// example: `var ds = DirichletSum<Int>(10, [0, 1, 1, 2, 2], m => m, m => m * (m + 1) / 2); ds.sum(10) == 32`
-    pub fn new(n: 0.., f_small: List<T>, var g_sum: Int -> T, var fg_sum: Int -> T) -> DirichletSum<T> where T: Zero:
+    pub fn new(
+        n: 0..,
+        f_small: List<T>,
+        var g_sum: Int -> T,
+        var fg_sum: Int -> T,
+    ) -> DirichletSum<T> where T: Zero:
         assert n >= 0, "DirichletSum requires n >= 0"
         var pre = List.filled(max(f_small.len, 1), T.zero)
         for k in 1..f_small.len: pre[k] = pre[k - 1] + f_small[k]
-        DirichletSum(
-            n:,
-            pre:,
-            g_sum:,
-            fg_sum:,
-            g1: g_sum(1),
-            memo: Map<Int,
-            T>(),
-        )
+        DirichletSum(n:, pre:, g_sum:, fg_sum:, g1: g_sum(1), memo: Map<Int, T>())
 
     /// The prefix sum `F(m) = sum_{k=1..=m} f(k)`, with `F(0) == 0`.
     ///
@@ -1790,7 +1836,6 @@ pub struct Ratio(pub p: Int, q: Int):
         let g = gcd(p, q)
         if q < 0: Ratio(-p / g, -q / g) else: Ratio(p / g, q / g)
 
-
     /// The multiplicative inverse `q / p`, sign moved to the numerator.
     ///
     /// cost: \(O(1)\)
@@ -2013,10 +2058,8 @@ fn big_sub_mag(a: List<Int>, b: List<Int>) -> List<Int>:
 
 fn big_add(a: BigInt, bneg: Bool, b: List<Int>) -> BigInt:
     if a.neg == bneg: return big_make(a.neg, big_add_mag(a.limbs, b))
-    if big_cmp_mag(a.limbs, b) >= 0: big_make(
-        a.neg,
-        big_sub_mag(a.limbs, b),
-    ) else: big_make(bneg, big_sub_mag(b, a.limbs))
+    if big_cmp_mag(a.limbs, b) >= 0: big_make(a.neg, big_sub_mag(a.limbs, b))
+    else: big_make(bneg, big_sub_mag(b, a.limbs))
 
 fn big_mul_mag(a: List<Int>, b: List<Int>) -> List<Int>:
     if a.is_empty or b.is_empty: return []
@@ -2047,7 +2090,9 @@ fn big_divmod_mag(a: List<Int>, b: List<Int>) -> (List<Int>, List<Int>):
         let shifted = [a[i]] + r.clone()
         r = shifted
         while not r.is_empty and r.last! == 0: r.pop()
-        let lo = (1..=BIG_BASE - 1).last_true(guess => big_cmp_mag(big_mul_mag(b, [guess]), r) <= 0) ?? 0
+        let lo = (1..=BIG_BASE - 1).last_true(
+            guess => big_cmp_mag(big_mul_mag(b, [guess]), r) <= 0
+        ) ?? 0
         if lo > 0:
             r = big_sub_mag(r, big_mul_mag(b, [lo]))
             while not r.is_empty and r.last! == 0: r.pop()
@@ -2072,7 +2117,9 @@ fn linear_congruence_is_the_least_solution():
     for m in 1..=16:
         for a in -20..=20:
             for b in -20..=20:
-                let want = [x for x in 0..m if (a * x - b) % m == 0].first.map(r => (r:, step: m / gcd(a, m)))
+                let want = [
+                    x for x in 0..m if (a * x - b) % m == 0
+                ].first.map(r => (r:, step: m / gcd(a, m)))
                 assert linear_congruence(a, b, m) == want
     let big = 1_000_000_000_000_000_003
     let s = linear_congruence(-123_456_789_012_345, 987_654_321_987, big)!
@@ -2090,18 +2137,19 @@ fn division_helpers_round_the_right_way():
     assert -7 / 2 == -4 and -7 % 2 == 1
     assert 7 / -2 == -3 and 7 % -2 == 1
     assert ceil_div(7, -2) == -3 and ceil_div(-7, 2) == -3
-    assert ceil_div(
-        -7,
-        -2,
-    ) == 4 and ceil_div(6, 3) == 2 and ceil_div(6, -3) == -2 and ceil_div(7, 2) == 4
+    assert ceil_div(-7, -2) == 4 and
+        ceil_div(6, 3) == 2 and
+        ceil_div(6, -3) == -2 and
+        ceil_div(7, 2) == 4
     for _ in 0..200:
         let (a, b) = (rand(-50, 50), rand(1, 9) * (rand(0, 1) * 2 - 1))
         assert a == b * (a / b) + a % b and 0 <= a % b < abs(b)
         let (q, r) = a.divmod(b)
-        assert (q, r) == divmod(
-            a,
-            b,
-        ) and q == a / b and r == a % b and 0 <= r < abs(b) and q * b + r == a
+        assert (q, r) == divmod(a, b) and
+            q == a / b and
+            r == a % b and
+            0 <= r < abs(b) and
+            q * b + r == a
 
 @test
 fn sieve_and_factorizations_agree():
@@ -2204,11 +2252,8 @@ fn factor_agrees_with_sieve_and_handles_big_semiprimes():
 @test
 fn pow_mod_phi_and_primitive_roots():
     assert pow_mod(2, 10, 1000) == 24 and pow_mod(5, 0, 1) == 0 and pow_mod(-2, 3, 7) == 6
-    assert pow_mod(3, 1_000_000_000_000_000_000, 1_000_000_000_000_000_003) == pow_mod(
-        3,
-        1_000_000_000_000_000_000 % 1_000_000_000_000_000_002,
-        1_000_000_000_000_000_003,
-    )
+    assert pow_mod(3, 1_000_000_000_000_000_000, 1_000_000_000_000_000_003) ==
+        pow_mod(3, 1_000_000_000_000_000_000 % 1_000_000_000_000_000_002, 1_000_000_000_000_000_003)
     let s = Sieve(300)
     for x in 1..300:
         assert phi(x) == (1..=x).count(k => gcd(x, k) == 1)
@@ -2216,7 +2261,9 @@ fn pow_mod_phi_and_primitive_roots():
         let f = factor(x)
         let mu = if f.any(fe => fe.1 > 1): 0 elif f.len % 2 == 0: 1 else: -1
         assert s.mobius(x) == mu
-    assert primitive_root(998244353) == 3 and primitive_root(1_000_000_007) == 5 and primitive_root(2) == 1
+    assert primitive_root(998244353) == 3 and
+        primitive_root(1_000_000_007) == 5 and
+        primitive_root(2) == 1
     for p in [3, 5, 7, 11, 13, 41, 71]:
         let g = primitive_root(p)
         assert factor(p - 1).all(e => pow_mod(g, (p - 1) / e.0, p) != 1)
@@ -2287,11 +2334,7 @@ fn mod_log_and_mod_sqrt_match_brute_force():
     let big_r3 = mod_sqrt(9, 998_244_353)!
     assert mul_mod(big_r3, big_r3, 998_244_353) == 9
     let big_r4 = mod_sqrt(mul_mod(1234567, 1234567, 998_244_353), 998_244_353)!
-    assert mul_mod(big_r4, big_r4, 998_244_353) == mul_mod(
-        1234567,
-        1234567,
-        998_244_353,
-    )
+    assert mul_mod(big_r4, big_r4, 998_244_353) == mul_mod(1234567, 1234567, 998_244_353)
 
 /// `Int.MAX`, for `Int` tables that start "unreached" when `?Int` with `None` is not wanted.
 /// `min` treats it as its identity; adding to it overflows (a trap in checked builds).

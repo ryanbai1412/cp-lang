@@ -14,11 +14,11 @@
 //!   up to `1e12`), and `convex_hull_3d` orientation tests <= `4.8e28` fit `I128`.
 
 use std.bag.{SortedMap, SortedSet}
-use std.seq.{Seq, collect, reversed, all, any, first}
 use std.hashmap.{Counter, push}
-use std.range.{Len, first_true, last_true}
 use std.math.{abs, atan2, cos, sin, sqrt}
 use std.rand.{shuffle}
+use std.range.{Len, first_true, last_true}
+use std.seq.{Seq, collect, reversed, all, any, first}
 use std.strings.{min_rotation}
 
 fn igcd(a0: Int, b0: Int) -> Int:
@@ -136,10 +136,8 @@ pub struct Pt(pub x: Int, pub y: Int):
     /// cost: \(O(1)\)
     /// traps: when the result overflows `I128` (coordinates beyond about `4e18` apart)
     /// example: `Pt(0, 0).dist2_128(Pt(3, 4)) == 25`
-    pub fn dist2_128(
-        self,
-        o: Pt,
-    ) -> I128 = (I128(o.x) - I128(x)) * (I128(o.x) - I128(x)) + (I128(o.y) - I128(y)) * (I128(o.y) - I128(y))
+    pub fn dist2_128(self, o: Pt) -> I128 = (I128(o.x) - I128(x)) * (I128(o.x) - I128(x)) +
+        (I128(o.y) - I128(y)) * (I128(o.y) - I128(y))
 
     /// The Euclidean distance from `self` to `o`, as `F64`.
     ///
@@ -188,10 +186,12 @@ impl Show for Pt:
     fn show(a) = "{a.x} {a.y}"
 
 fn cross128_3(a: Pt, b: Pt, c: Pt) -> I128:
-    (I128(b.x) - I128(a.x)) * (I128(c.y) - I128(a.y)) - (I128(b.y) - I128(a.y)) * (I128(c.x) - I128(a.x))
+    (I128(b.x) - I128(a.x)) * (I128(c.y) - I128(a.y)) -
+        (I128(b.y) - I128(a.y)) * (I128(c.x) - I128(a.x))
 
 fn dot128_3(a: Pt, b: Pt, c: Pt) -> I128:
-    (I128(b.x) - I128(a.x)) * (I128(c.x) - I128(a.x)) + (I128(b.y) - I128(a.y)) * (I128(c.y) - I128(a.y))
+    (I128(b.x) - I128(a.x)) * (I128(c.x) - I128(a.x)) +
+        (I128(b.y) - I128(a.y)) * (I128(c.y) - I128(a.y))
 
 /// Which way the path `a -> b -> c` turns: 1 left (counter-clockwise), -1 right, 0 straight.
 ///
@@ -742,7 +742,8 @@ struct HullLink(y: Int, next: ?Pt)
 
 fn flip_y(p: Pt) -> Pt = Pt(p.x, -p.y)
 
-fn falls_after(p: Pt, next: ?Pt, dir: Pt) -> Bool = if let q = next: q.dot128(dir) <= p.dot128(dir) else: true
+fn falls_after(p: Pt, next: ?Pt, dir: Pt) -> Bool = if let q = next: q.dot128(dir) <= p.dot128(dir)
+    else: true
 
 fn min_yx_idx(poly: List<Pt>) -> Int:
     var best = 0
@@ -993,11 +994,8 @@ pub fn locate_convex(hull: List<Pt>, p: Pt) -> Location:
     let t2 = turn(hull[0], hull[n - 1], p)
     if t1 < 0 or t2 > 0: return Location.Outside
     if t1 == 0: return if on_segment(p, hull[0], hull[1]): Location.Boundary else: Location.Outside
-    if t2 == 0: return if on_segment(
-        p,
-        hull[0],
-        hull[n - 1],
-    ): Location.Boundary else: Location.Outside
+    if t2 == 0: return if on_segment(p, hull[0], hull[n - 1]): Location.Boundary
+    else: Location.Outside
     var lo = 1
     var hi = n - 1
     while hi - lo > 1:
@@ -1406,9 +1404,8 @@ pub fn farthest_pair<D>(pts: [D]Pt) -> (a: D, b: D, dist2: Int):
     let consider = (i: D, j: D) =>
         let (x, y) = if i.ord < j.ord: (i, j) else: (j, i)
         let d = pts[x].dist2(pts[y])
-        if d > best.d or (
-            d == best.d and (x.ord < best.a.ord or (x == best.a and y.ord < best.b.ord))
-        ):
+        if d > best.d or
+                (d == best.d and (x.ord < best.a.ord or (x == best.a and y.ord < best.b.ord))):
             best = (d:, a: x, b: y)
     let n = h.len
     if n == 2:
@@ -2328,24 +2325,12 @@ pub fn half_plane_intersect(
     var dq: List<(p: Vec, dir: Vec, ang: F64)> = []
     var head = 0
     for h in uniq:
-        while dq.len - head >= 2 and hp_out(
-            h,
-            hp_cross(dq.last!, dq[dq.len - 2]),
-            eps,
-        ): dq.pop()
+        while dq.len - head >= 2 and hp_out(h, hp_cross(dq.last!, dq[dq.len - 2]), eps): dq.pop()
         while dq.len - head >= 2 and hp_out(h, hp_cross(dq[head], dq[head + 1]), eps): head += 1
         if dq.len - head >= 1 and vcross(dq.last!.dir, h.dir) <= eps: return []
         dq.push(h)
-    while dq.len - head >= 3 and hp_out(
-        dq[head],
-        hp_cross(dq.last!, dq[dq.len - 2]),
-        eps,
-    ): dq.pop()
-    while dq.len - head >= 3 and hp_out(
-        dq.last!,
-        hp_cross(dq[head], dq[head + 1]),
-        eps,
-    ): head += 1
+    while dq.len - head >= 3 and hp_out(dq[head], hp_cross(dq.last!, dq[dq.len - 2]), eps): dq.pop()
+    while dq.len - head >= 3 and hp_out(dq.last!, hp_cross(dq[head], dq[head + 1]), eps): head += 1
     let m = dq.len - head
     if m < 3: return []
     var pts: List<Vec> = []
@@ -2490,12 +2475,8 @@ fn tri_circle_area(a: Vec, b: Vec, r: F64, eps: F64) -> F64:
 /// example: `close(circle_polygon_area(Circle(Vec(0.0, 0.0), 1.0), [Vec(-2.0, -2.0), Vec(2.0, -2.0), Vec(2.0, 2.0), Vec(-2.0, 2.0)]), PI)`
 pub fn circle_polygon_area(circle: Circle, poly: List<Vec>, eps: F64 = 1e-9) -> F64:
     let acc = 0.0 + sum(
-        tri_circle_area(
-            poly[i] - circle.c,
-            poly[(i + 1) % poly.len] - circle.c,
-            circle.r,
-            eps,
-        ) for i in 0..poly.len
+        tri_circle_area(poly[i] - circle.c, poly[(i + 1) % poly.len] - circle.c, circle.r, eps)
+        for i in 0..poly.len
     )
     acc
 
@@ -2740,13 +2721,9 @@ pub fn any_segments_meet(segs: List<(a: Pt, b: Pt)>, strict: Bool = false) -> ?(
             let r = sh_pop_leftmost(mr, mut left_ch, right_ch)
             let pred = sh_rightmost(l, right_ch)
             let succ = sh_leftmost(r, left_ch)
-            if pred != -1 and succ != -1 and segments_meet(
-                lo[pred],
-                hi[pred],
-                lo[succ],
-                hi[succ],
-                strict:,
-            ):
+            if pred != -1 and
+                    succ != -1 and
+                    segments_meet(lo[pred], hi[pred], lo[succ], hi[succ], strict:):
                 return Some((min(pred, succ), max(pred, succ)))
             root = sh_merge(l, r, mut left_ch, mut right_ch, prio)
     None
@@ -2839,7 +2816,17 @@ pub struct PointSet:
             nxt.push(ids.len)
             ys.push(0)
             ids.push(-1)
-        PointSet([pts[order[k]].x for k in 0..n], ys, ids, nxt, lo, hi, size, List.filled(n, true), n)
+        PointSet(
+            [pts[order[k]].x for k in 0..n],
+            ys,
+            ids,
+            nxt,
+            lo,
+            hi,
+            size,
+            List.filled(n, true),
+            n,
+        )
 
     /// The number of points not yet removed or drained.
     ///
@@ -2928,7 +2915,10 @@ pub struct Rect(pub x: Range<Int>, pub y: Range<Int>):
     /// traps: when the product overflows `Int`
     /// example: `Rect(0..3, 0..2).area == 6`
     /// example: `Rect(3..1, 0..2).area == 0`
-    @get pub fn area(self) -> Int = max(Int(x.end) - Int(x.start), 0) * max(Int(y.end) - Int(y.start), 0)
+    @get pub fn area(self) -> Int = max(Int(x.end) - Int(x.start), 0) * max(
+        Int(y.end) - Int(y.start),
+        0,
+    )
 
     /// Whether either axis range is empty.
     ///
@@ -2944,10 +2934,10 @@ pub struct Rect(pub x: Range<Int>, pub y: Range<Int>):
     /// traps: never
     /// example: `Rect(0..3, 0..2).contains(Pt(2, 1)) == true`
     /// example: `Rect(0..3, 0..2).contains(Pt(3, 1)) == false`
-    pub fn contains(
-        self,
-        p: Pt,
-    ) -> Bool = Int(x.start) <= p.x and p.x < Int(x.end) and Int(y.start) <= p.y and p.y < Int(y.end)
+    pub fn contains(self, p: Pt) -> Bool = Int(x.start) <= p.x and
+        p.x < Int(x.end) and
+        Int(y.start) <= p.y and
+        p.y < Int(y.end)
 
     /// The common part of two rectangles, or `None` when it is empty (including rectangles that only
     /// touch along an edge).
@@ -3202,7 +3192,8 @@ fn sweep_below(
         let (qi, q) = (i, probes[i])
         // The segments below `q`, then those through it, then those above.
         let lo = active.last_true(s => turn(s.a, s.b, q) > 0)
-        let on = if let t = active.last_true(s => turn(s.a, s.b, q) >= 0): turn(t.a, t.b, q) == 0 else: false
+        let on = if let t = active.last_true(s => turn(s.a, s.b, q) >= 0): turn(t.a, t.b, q) == 0
+            else: false
         out[qi] = (if lo == None: None else: Some(walk.side(segs[lo!.id].0, segs[lo!.id].1)), on)
     out
 
@@ -3270,11 +3261,9 @@ struct DelQuads:
         let da = s[a].norm2_128 - q2
         let db = s[b].norm2_128 - q2
         let dc = s[c].norm2_128 - q2
-        cross128_3(s[q], s[a], s[b]) * dc + cross128_3(s[q], s[b], s[c]) * da + cross128_3(
-            s[q],
-            s[c],
-            s[a],
-        ) * db > I128(0)
+        cross128_3(s[q], s[a], s[b]) * dc +
+            cross128_3(s[q], s[b], s[c]) * da +
+            cross128_3(s[q], s[c], s[a]) * db > I128(0)
 
     fn edge(mut self, a: Int, b: Int) -> Int:
         let e = rot.len
@@ -3310,11 +3299,11 @@ struct DelQuads:
         self.splice(e, self.prev(e))
         self.splice(self.r(e), self.prev(self.r(e)))
 
-    fn above(self, e: Int, base: Int) -> Bool = self.turn(
-        self.dest(e),
-        self.dest(base),
-        p[base],
-    ) > 0
+    fn above(
+        self,
+        e: Int,
+        base: Int,
+    ) -> Bool = self.turn(self.dest(e), self.dest(base), p[base]) > 0
 
     fn rec(mut self, lo: Int, hi: Int) -> (Int, Int):
         let m = hi - lo
@@ -3561,9 +3550,11 @@ pub fn convex_hull_3d(pts: List<Pt3>) -> List<(Int, Int, Int)>:
     if ids.len < 4: return []
     let i0 = ids[0]
     let i1 = ids[1]
-    let i2 = first(i for i in ids if i != i0 and i != i1 and not col3(pts[i0], pts[i1], pts[i])) ?? -1
+    let i2 = first(i for i in ids if i != i0 and i != i1 and not col3(pts[i0], pts[i1], pts[i])) ??
+        -1
     if i2 == -1: return []
-    let i3 = first(i for i in ids if face_side128(pts[i0], pts[i1], pts[i2], pts[i]) != I128(0)) ?? -1
+    let i3 = first(i for i in ids if face_side128(pts[i0], pts[i1], pts[i2], pts[i]) != I128(0)) ??
+        -1
     if i3 == -1: return []
     var faces: List<(Int, Int, Int)> = if face_side128(
         pts[i0],
@@ -3621,17 +3612,9 @@ fn hull3_facets(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> List<(Int, Int,
             for e in by_edge[v]:
                 if e.v == u:
                     let g = faces[e.f]
-                    if face_side128(pts[a], pts[b], pts[c], pts[g.0]) == I128(0) and face_side128(
-                        pts[a],
-                        pts[b],
-                        pts[c],
-                        pts[g.1],
-                    ) == I128(0) and face_side128(
-                        pts[a],
-                        pts[b],
-                        pts[c],
-                        pts[g.2],
-                    ) == I128(0):
+                    if face_side128(pts[a], pts[b], pts[c], pts[g.0]) == I128(0) and
+                            face_side128(pts[a], pts[b], pts[c], pts[g.1]) == I128(0) and
+                            face_side128(pts[a], pts[b], pts[c], pts[g.2]) == I128(0):
                         let ra = facet_root(mut up, k)
                         let rb = facet_root(mut up, e.f)
                         if ra != rb: up[ra] = rb
@@ -3668,13 +3651,9 @@ fn hull3_facets(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> List<(Int, Int,
         var uniq: List<Int> = []
         for v in vs:
             if uniq.is_empty or uniq.last! != v: uniq.push(v)
-        let proj = (v: Int) => if axis == 0: Pt(pts[v].y, pts[v].z) else: if axis == 1: Pt(
-            pts[v].z,
-            pts[v].x,
-        ) else: Pt(
-            pts[v].x,
-            pts[v].y,
-        )
+        let proj = (v: Int) => if axis == 0: Pt(pts[v].y, pts[v].z)
+            elif axis == 1: Pt(pts[v].z, pts[v].x)
+            else: Pt(pts[v].x, pts[v].y)
         var hull = hull2_strict(uniq, proj)
         if not pos: hull = hull.reversed()
         let s = (0..hull.len).min(by: i => hull[i])!
@@ -3691,10 +3670,11 @@ fn hull2_strict(vs: List<Int>, proj: (Int) -> Pt) -> List<Int>:
         let start = h.len
         for t in 0..order.len:
             let v = if pass == 0: order[t] else: order[order.len - 1 - t]
-            while h.len >= start + 2 and cross128(
-                proj(h.last!) - proj(h[h.len - 2]),
-                proj(v) - proj(h[h.len - 2]),
-            ) <= I128(0): h.pop()
+            while h.len >= start + 2 and
+                    cross128(
+                        proj(h.last!) - proj(h[h.len - 2]),
+                        proj(v) - proj(h[h.len - 2]),
+                    ) <= I128(0): h.pop()
             h.push(v)
         h.pop()
     h
@@ -3727,11 +3707,9 @@ pub fn polyhedron_volume6(pts: List<Pt3>, faces: List<(Int, Int, Int)>) -> I128:
         let p = pts[a]
         let q = pts[b]
         let r = pts[c]
-        v += I128(p.x) * (I128(q.y) * I128(r.z) - I128(q.z) * I128(r.y)) + I128(p.y) * (
-            I128(q.z) * I128(r.x) - I128(q.x) * I128(r.z)
-        ) + I128(p.z) * (
-            I128(q.x) * I128(r.y) - I128(q.y) * I128(r.x)
-        )
+        v += I128(p.x) * (I128(q.y) * I128(r.z) - I128(q.z) * I128(r.y)) +
+            I128(p.y) * (I128(q.z) * I128(r.x) - I128(q.x) * I128(r.z)) +
+            I128(p.z) * (I128(q.x) * I128(r.y) - I128(q.y) * I128(r.x))
     v
 
 /// \(O(1)\) value type. A 3D floating-point point or vector.
@@ -3772,11 +3750,10 @@ pub struct Vec3(pub x: F64, pub y: F64, pub z: F64):
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `Vec3(1.0, 0.0, 0.0).cross(Vec3(0.0, 1.0, 0.0)) == Vec3(0.0, 0.0, 1.0)`
-    pub fn cross(self, o: Vec3) -> Vec3 = Vec3(
-        y * o.z - z * o.y,
-        z * o.x - x * o.z,
-        x * o.y - y * o.x,
-    )
+    pub fn cross(
+        self,
+        o: Vec3,
+    ) -> Vec3 = Vec3(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x)
 
     /// The squared Euclidean distance from `self` to `o`.
     ///
@@ -3792,7 +3769,7 @@ pub struct Vec3(pub x: F64, pub y: F64, pub z: F64):
     /// example: `Vec3(0.0, 0.0, 0.0).dist(Vec3(1.0, 2.0, 2.0)) == 3.0`
     pub fn dist(self, o: Vec3) -> F64 = (o - self).len
 
-        /// `self` rotated by `rad` radians counter-clockwise about the unit vector `axis` (seen with
+    /// `self` rotated by `rad` radians counter-clockwise about the unit vector `axis` (seen with
     /// `axis` pointing at the viewer), by Rodrigues' formula
     /// `v cos t + axis.cross(v) sin t + axis * axis.dot(v) * (1 - cos t)`.
     ///
@@ -3907,16 +3884,16 @@ fn vdot(a: Vec, b: Vec) -> F64 = a.x * b.x + a.y * b.y
 fn vcross(a: Vec, b: Vec) -> F64 = a.x * b.y - a.y * b.x
 fn vdist(a: Vec, b: Vec) -> F64 = (a - b).len
 fn dot3(a: Pt3, b: Pt3) -> Int = a.x * b.x + a.y * b.y + a.z * b.z
-fn cross3(a: Pt3, b: Pt3) -> Pt3 = Pt3(
-    a.y * b.z - a.z * b.y,
-    a.z * b.x - a.x * b.z,
-    a.x * b.y - a.y * b.x,
-)
+fn cross3(
+    a: Pt3,
+    b: Pt3,
+) -> Pt3 = Pt3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
 fn dist2_3(a: Pt3, b: Pt3) -> Int = (a - b).norm2
 
-fn random_points(n: Int, span: Int) -> List<Pt> = [
-    Pt(rand(-span, span), rand(-span, span)) for _ in 0..n
-]
+fn random_points(
+    n: Int,
+    span: Int,
+) -> List<Pt> = [Pt(rand(-span, span), rand(-span, span)) for _ in 0..n]
 
 @test
 fn vectors_traits_and_large_coords():
@@ -3955,16 +3932,8 @@ fn angle_order_goes_once_around():
         Pt(-1, 1),
     ]
     dirs.sort(by: arg)
-    assert dirs == [
-        Pt(1, 0),
-        Pt(1, 1),
-        Pt(0, 1),
-        Pt(-1, 1),
-        Pt(-1, 0),
-        Pt(-2, -2),
-        Pt(0, -3),
-        Pt(1, -1),
-    ]
+    assert dirs ==
+        [Pt(1, 0), Pt(1, 1), Pt(0, 1), Pt(-1, 1), Pt(-1, 0), Pt(-2, -2), Pt(0, -3), Pt(1, -1)]
     let base = Pt(10, -5)
     var shifted = [base + d for d in dirs]
     shuffle(mut shifted)
@@ -3989,18 +3958,16 @@ fn segments_touching_crossing_and_strict():
     for _ in 0..200:
         let p = random_points(4, 3)
         let m = segments_meet(p[0], p[1], p[2], p[3])
-        assert m == segments_meet(p[2], p[3], p[0], p[1]) and m == segments_meet(
-            p[1],
-            p[0],
-            p[3],
-            p[2],
-        )
+        assert m == segments_meet(p[2], p[3], p[0], p[1]) and
+            m == segments_meet(p[1], p[0], p[3], p[2])
         if p[0] != p[1] and p[2] != p[3] and cross(p[1] - p[0], p[3] - p[2]) != 0:
             let den = cross(p[1] - p[0], p[3] - p[2])
             let t = cross(p[2] - p[0], p[3] - p[2])
             let u = cross(p[2] - p[0], p[1] - p[0])
-            let within = if den > 0: 0 <= t <= den and 0 <= u <= den else: den <= t <= 0 and den <= u <= 0
-            let strict_within = if den > 0: 0 < t < den and 0 < u < den else: den < t < 0 and den < u < 0
+            let within = if den > 0: 0 <= t <= den and 0 <= u <= den
+                else: den <= t <= 0 and den <= u <= 0
+            let strict_within = if den > 0: 0 < t < den and 0 < u < den
+                else: den < t < 0 and den < u < 0
             assert m == within
             assert segments_meet(p[0], p[1], p[2], p[3], strict: true) == strict_within
 
@@ -4016,14 +3983,8 @@ fn convex_hull_and_domain_indices():
     // square with interior and edge points
     let sq = [Pt(0, 0), Pt(2, 0), Pt(1, 0), Pt(2, 2), Pt(1, 1), Pt(0, 2), Pt(0, 1)]
     assert convex_hull(sq) == [Pt(0, 0), Pt(2, 0), Pt(2, 2), Pt(0, 2)]
-    assert convex_hull(sq, collinear: true) == [
-        Pt(0, 0),
-        Pt(1, 0),
-        Pt(2, 0),
-        Pt(2, 2),
-        Pt(0, 2),
-        Pt(0, 1),
-    ]
+    assert convex_hull(sq, collinear: true) ==
+        [Pt(0, 0), Pt(1, 0), Pt(2, 0), Pt(2, 2), Pt(0, 2), Pt(0, 1)]
     // random stress: every input point lies inside or on the hull, all turns > 0
     for _ in 0..80:
         let pts = random_points(18, 6)
@@ -4072,27 +4033,21 @@ fn area_locate_diameter_and_extreme():
         for y in -1..=5:
             let p = Pt(x, y)
             let turns = [turn(poly[i], poly[(i + 1) % poly.len], p) for i in 0..poly.len]
-            let want = if turns.min()! > 0: Location.Inside elif turns.min()! == 0: Location.Boundary else: Location.Outside
+            let want = if turns.min()! > 0: Location.Inside
+                elif turns.min()! == 0: Location.Boundary
+                else: Location.Outside
             assert locate(poly, p) == want
             assert locate(poly.rev.collect(), p) == want
             assert locate_convex(poly, p) == want
     // concave L shape
     let l = [Pt(0, 0), Pt(4, 0), Pt(4, 2), Pt(2, 2), Pt(2, 4), Pt(0, 4)]
     assert area2(l) == 24
-    assert locate(l, Pt(1, 3)) == Location.Inside and locate(
-        l,
-        Pt(3, 3),
-    ) == Location.Outside and locate(
-        l,
-        Pt(2, 3),
-    ) == Location.Boundary
-    assert locate(l, Pt(3, 1)) == Location.Inside and locate(
-        l,
-        Pt(5, 2),
-    ) == Location.Outside and locate(
-        l,
-        Pt(-1, 0),
-    ) == Location.Outside
+    assert locate(l, Pt(1, 3)) == Location.Inside and
+        locate(l, Pt(3, 3)) == Location.Outside and
+        locate(l, Pt(2, 3)) == Location.Boundary
+    assert locate(l, Pt(3, 1)) == Location.Inside and
+        locate(l, Pt(5, 2)) == Location.Outside and
+        locate(l, Pt(-1, 0)) == Location.Outside
     // diameter2 and hull_extreme vs brute force on random hulls
     for _ in 0..60:
         let pts = random_points(20, 10)
@@ -4322,13 +4277,8 @@ fn shamos_hoey_matches_brute():
             let got = any_segments_meet(segs, strict: strict_mode)
             assert (got != None) == brute
             if let (i, j) = got:
-                assert i != j and segments_meet(
-                    segs[i].a,
-                    segs[i].b,
-                    segs[j].a,
-                    segs[j].b,
-                    strict: strict_mode,
-                )
+                assert i != j and
+                    segments_meet(segs[i].a, segs[i].b, segs[j].a, segs[j].b, strict: strict_mode)
 
 @test
 fn pt3_and_convex_hull_3d():
@@ -4584,7 +4534,9 @@ fn delaunay_is_a_ccw_empty_circle_triangulation_of_the_hull():
             used[c] = true
             for q in seen:
                 let q2 = q.norm2_128
-                let inside = (seen[a] - q).cross128(seen[b] - q) * (seen[c].norm2_128 - q2) + (seen[b] - q).cross128(seen[c] - q) * (seen[a].norm2_128 - q2) + (seen[c] - q).cross128(seen[a] - q) * (seen[b].norm2_128 - q2)
+                let inside = (seen[a] - q).cross128(seen[b] - q) * (seen[c].norm2_128 - q2) +
+                    (seen[b] - q).cross128(seen[c] - q) * (seen[a].norm2_128 - q2) +
+                    (seen[c] - q).cross128(seen[a] - q) * (seen[b].norm2_128 - q2)
                 assert inside <= I128(0)
         assert total == area2(hull)
         assert used.all(u => u)
@@ -4639,16 +4591,11 @@ fn point_location_planar_matches_the_least_enclosing_face():
             var on = ps.contains(q)
             for (u, v) in edges:
                 let (a, b) = (ps[u], ps[v])
-                if (b - a).cross128(q - a) == I128(0) and min(a.x, b.x) <= q.x and q.x <= max(
-                    a.x,
-                    b.x,
-                ) and min(
-                    a.y,
-                    b.y,
-                ) <= q.y and q.y <= max(
-                    a.y,
-                    b.y,
-                ): on = true
+                if (b - a).cross128(q - a) == I128(0) and
+                        min(a.x, b.x) <= q.x and
+                        q.x <= max(a.x, b.x) and
+                        min(a.y, b.y) <= q.y and
+                        q.y <= max(a.y, b.y): on = true
             var want: ?Int = None
             var best = 0
             if not on:

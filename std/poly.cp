@@ -532,7 +532,10 @@ fn hgcd_apply<P>(
     b: List<Mod<P>>,
 ) -> (List<Mod<P>>, List<Mod<P>>):
     let one = Mod<P>(1)
-    (poly_add(convolve(m.0, a), convolve(m.1, b), one), poly_add(convolve(m.2, a), convolve(m.3, b), one))
+    (
+        poly_add(convolve(m.0, a), convolve(m.1, b), one),
+        poly_add(convolve(m.2, a), convolve(m.3, b), one),
+    )
 
 fn hgcd_mul<P>(
     x: (List<Mod<P>>, List<Mod<P>>, List<Mod<P>>, List<Mod<P>>),
@@ -791,7 +794,6 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// example: `Poly<Int>([1, 2, 0]).len == 3`
     pub fn new(c: List<T>) -> Poly<T> where T: Clone = Poly(c.clone())
 
-
     /// The zero polynomial `0`, with no coefficients.
     ///
     /// cost: \(O(1)\)
@@ -903,7 +905,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// traps: never
     /// example: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).len == 3`
     /// example: `Poly<Int>([1, 2, 3, 4]).transposed_mul(Poly<Int>([1, 1])).at(2) == 7`
-    pub fn transposed_mul(self, b: Poly<T>) -> Poly<T> where T: Add + Mul + Sub + Zero + One + Clone:
+    pub fn transposed_mul(
+        self,
+        b: Poly<T>,
+    ) -> Poly<T> where T: Add + Mul + Sub + Zero + One + Clone:
         let (n, m) = (c.len, b.len)
         if m == 0 or n < m: return Poly([])
         let full = (self * Poly([b.c[m - 1 - j] for j in 0..m])).c
@@ -923,7 +928,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` (`convolve`'s product): \(O(n \log n)\) for a `FastProduct` `T` (as `Mod<P>`), else \(O(n^2)\)
     /// traps: as the free `inv`: `n < 0`, or `n > 0` with `self.at(0) == 0`
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, -1]).inv(3).at(2) == Z(1)`
-    pub fn inv(self, n: Int) -> Poly<T> where T: Zero + One + Add + Eq + Mul + Sub + FromInt + Clone:
+    pub fn inv(
+        self,
+        n: Int,
+    ) -> Poly<T> where T: Zero + One + Add + Eq + Mul + Sub + FromInt + Clone:
         assert n >= 0, "Poly.inv requires n >= 0"
         if n == 0: return Poly([])
         assert self.at(0) != T.zero, "Poly.inv requires self.at(0) != 0"
@@ -938,7 +946,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` (`convolve`'s product): \(O(n \log n)\) for a `FastProduct` `T` (as `Mod<P>`), else \(O(n^2)\)
     /// traps: as the free `log`: `n < 0`, or `n > 0` with `self.at(0) != 1`
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).log(3).at(2) == Z(-1)`
-    pub fn log(self, n: Int) -> Poly<T> where T: One + Add + Eq + Mul + Sub + Zero + FromInt + Clone:
+    pub fn log(
+        self,
+        n: Int,
+    ) -> Poly<T> where T: One + Add + Eq + Mul + Sub + Zero + FromInt + Clone:
         assert n >= 0, "Poly.log requires n >= 0"
         if n == 0: return Poly([])
         assert self.at(0) == T.one, "Poly.log requires self.at(0) == 1"
@@ -949,7 +960,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` (`convolve`'s product): \(O(n \log n)\) for a `FastProduct` `T` (as `Mod<P>`), else \(O(n^2)\)
     /// traps: as the free `exp`: `n < 0`, or `n > 0` with `self.at(0) != 0`
     /// example: `type Z = Mod<998244353>; Poly<Z>([0, 2]).exp(3).at(2) == Z(2)`
-    pub fn exp(self, n: Int) -> Poly<T> where T: Zero + Add + Eq + Mul + One + Sub + FromInt + Clone:
+    pub fn exp(
+        self,
+        n: Int,
+    ) -> Poly<T> where T: Zero + Add + Eq + Mul + One + Sub + FromInt + Clone:
         assert n >= 0, "Poly.exp requires n >= 0"
         if n == 0: return Poly([])
         assert self.at(0) == T.zero, "Poly.exp requires self.at(0) == 0"
@@ -964,7 +978,11 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: \(O(n \log n \log k)\) for a `FastProduct` `T` (\(O(\log k)\) truncated `*`), else \(O(n^2 \log k)\); the free `pow` on `List<Mod<P>>` is \(O(n \log n)\) by `exp(k log)`
     /// traps: as the free `pow`: `n < 0`, or `k < 0` with `self.at(0) == 0`
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 1]).pow(3, 4).at(2) == Z(3)`
-    pub fn pow(self, k: Int, n: Int) -> Poly<T> where T: Add + Mul + One + Sub + Zero + Eq + FromInt + Clone:
+    pub fn pow(
+        self,
+        k: Int,
+        n: Int,
+    ) -> Poly<T> where T: Add + Mul + One + Sub + Zero + Eq + FromInt + Clone:
         assert n >= 0, "Poly.pow requires n >= 0"
         if k < 0: return self.inv(n).pow(-k, n)
         let m = algebra.Monoid(Poly<T>.one.truncated(n), (a, b) => (a * b).truncated(n))
@@ -975,7 +993,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
     /// cost: Newton doubling over `*` and `inv`: \(O(n \log n)\) for a `FastProduct` `T`, else \(O(n^2 \log n)\), plus one `T.sqrt()`
     /// traps: when `n < 0` or `n >= 2^31`, or when `T.modulus()` is not prime
     /// example: `type Z = Mod<998244353>; Poly<Z>([1, 2, 1]).sqrt(3)!.at(1) == Z(1)`
-    pub fn sqrt(self, n: Len) -> ?Poly<T> where T: Add + Mul + Sub + Zero + One + Eq + FromInt + Clone + Residue:
+    pub fn sqrt(
+        self,
+        n: Len,
+    ) -> ?Poly<T> where T: Add + Mul + Sub + Zero + One + Eq + FromInt + Clone + Residue:
         if n == 0: return Some(Poly([]))
         var d = 0
         while d < n and self.at(d) == T.zero: d += 1
@@ -1018,7 +1039,10 @@ pub struct Poly<T: Div>(pub c: List<T>):
         while (1 << pw.len) < self.len: pw.push(pw.last! * pw.last!)
         self.shift_split(pw).truncated(self.len).clone()
 
-    fn shift_split(self, pw: List<Poly<T>>) -> Poly<T> where T: Zero + One + Add + Mul + Sub + Clone:
+    fn shift_split(
+        self,
+        pw: List<Poly<T>>,
+    ) -> Poly<T> where T: Zero + One + Add + Mul + Sub + Clone:
         let n = self.len
         if n <= 32:
             var acc = Poly<T>.zero
