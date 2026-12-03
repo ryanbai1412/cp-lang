@@ -7,7 +7,7 @@
 
 | Layer | What | Where | Gate |
 |---|---|---|---|
-| Golden cursor cases | a `.cp` file with `|` cursors and the expected answer per cursor, per feature | `tests/editor/<feature>/*.cp` | every case, every commit (`case.cursor`) |
+| Golden cursor cases | a `.cp` file with `‸` cursors and the expected answer per cursor, per feature | `tests/editor/<feature>/*.cp` | every case, every commit (`case.cursor`) |
 | Recovery families | the edit states of `recovery.md` §3, one directory per state | `tests/recovery/` | every case, every commit |
 | Mutants | structured damage of the 200 longest corpus solutions (§1a), frozen in `tests/mutations.toml` with corpus hash and seed | generated | §1a's rows |
 | Edit replay | 30 corpus solutions typed into one workspace with real editor patterns (forward typing, auto-inserted closers, backspace runs, mid-file edits, paste then undo, comment toggle, block indent), sending hover, completion, signature help, diagnostics and tokens at each step, plus out-of-order cancels and old-version requests | generated | every step equals a fresh workspace (`corpus.edit-fresh`), no stale reply, query counts per step recorded (`counter.edit-work`), budgets |
@@ -50,12 +50,13 @@ gates R6 of `recovery.md`. Fuzz fails any input slower than 1 s per KB.
 // feature: complete
 fn main():
     let a = [3, 1, 2]
-    a.so|
+    a.so‸
 // expect: sort, sorted, sort_by ...   (first three, in order)
 // expect-not: len                    (filtered out by the prefix)
 ```
 
-One file can hold several cursors (`|1`, `|2`), each with its `expect` line, and every
+A cursor is `‸` (U+2038), since `|` is an operator. One file can hold several cursors
+(`‸1`, `‸2`), each with its `expect 1`, `expect 2` line, and every
 golden pins its full diagnostic list (`// expect-diags: E0103@3:14`, the `cpl-dev --check`
 format with byte spans). Expectations are
 checked by the case runner (`cpl-cases`), with `--bless` to rewrite them; a blessed change

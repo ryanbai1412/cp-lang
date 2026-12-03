@@ -316,8 +316,11 @@ built = false
 id = "case.cursor"
 step = "p2.2"
 tier = "blocking"
-oracle = "golden cursor cases (testing.md §2: `|` cursors, `// expect:` and `// expect-diags:` lines) per editor feature pass; a feature without cases fails"
-built = false
+oracle = "golden cursor cases (testing.md §2: `‸` cursors, `// expect:` and `// expect-diags:` lines) per editor feature pass; a feature without cases fails"
+# Completion only so far; each feature joins with its cases.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "every_golden_cursor_case_answers_as_it_expects"
 
 [[check]]
 id = "corpus.completion-replay"
