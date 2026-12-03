@@ -1,16 +1,8 @@
 {
   "//": "One source for facts several pages state. scripts/facts.mjs fails the build when a page spells one differently.",
   "install": {
-    "edge": {
-      "sh": "curl -fsSL https://cp-lang.org/install.sh | sh -s -- --channel edge",
-      "ps1": "& ([scriptblock]::Create((irm https://cp-lang.org/install.ps1))) -Channel edge"
-    },
-    "stable": {
-      "sh": "curl -fsSL https://cp-lang.org/install.sh | sh",
-      "ps1": "& ([scriptblock]::Create((irm https://cp-lang.org/install.ps1)))"
-    },
-    "cargo": "cargo install --locked --git https://github.com/ryanbai1412/cp-lang cpl-cli"
+    "clone": "git clone https://github.com/ryanbai1412/cp-lang && cd cp-lang",
+    "source": "cargo install --path crates/cpl-cli"
   },
-  "version": "0.3.0",
-  "edgeVersion": "cpl 0.3.0-edge+<commit>"
+  "version": "0.3.0"
 }

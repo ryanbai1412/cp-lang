@@ -200,8 +200,8 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| One correct install command per platform and channel | install commands that differ from `web/lib/facts.json` | Single source plus contradiction gate | `web/scripts/facts.mjs` |
-| The installers are served | `/install.sh` and `/install.ps1` missing or empty | CI step | CI `site build`, deploy smoke in `.github/workflows/site.yml` |
+| One correct install command | install commands that differ from `web/lib/facts.json` (`cargo install --path crates/cpl-cli` until distribution returns) | Single source plus contradiction gate | `web/scripts/facts.mjs` |
+| No installer is promised before it exists | pages naming `install.sh` or `install.ps1` | Contradiction gate | `web/scripts/facts.mjs` |
 | Editor setup steps work | editor tabs whose steps fail on a clean machine | Infra's acceptance run per platform | `research/acceptance/ci-steps.sh` (infra) |
 
 ### J5. Write in the browser editor

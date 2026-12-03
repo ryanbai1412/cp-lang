@@ -3,7 +3,7 @@ import { Checklist } from './checklist';
 
 export const metadata: Metadata = {
   title: 'Set up CP Lang',
-  description: 'Install cpl and the editor extension, pick your judge, and set up the contest loop.',
+  description: 'Build cpl, install the editor extension, and set up the contest loop.',
 };
 
 export default function Page() {

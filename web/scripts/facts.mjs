@@ -1,6 +1,6 @@
 // Enforces site/R2, site/R8 (handbook/guidelines/site-checklist.md).
 // Contradiction gate: facts several pages state must agree with one source.
-// - install one-liners and the version string match lib/facts.json, whose
+// - the install command and the version string match lib/facts.json, whose
 //   version matches the workspace Cargo.toml;
 // - every name the stdlib guide's module table lists is documented in the
 //   std reference;
@@ -18,7 +18,6 @@ const say = (file, line, msg) => problems.push(`${relative(root, file)}:${line}:
 
 const cargo = /^\[workspace\.package\][\s\S]*?^version = "([^"]+)"/m.exec(readFileSync(join(root, 'Cargo.toml'), 'utf8'))?.[1];
 if (cargo !== facts.version) say(join(web, 'lib/facts.json'), 1, `version ${facts.version} but Cargo.toml says ${cargo}`);
-if (!facts.edgeVersion.startsWith(`cpl ${facts.version}-edge+`)) say(join(web, 'lib/facts.json'), 1, 'edgeVersion does not match version');
 
 const walk = (dir, ext) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>

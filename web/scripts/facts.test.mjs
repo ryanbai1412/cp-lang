@@ -7,12 +7,11 @@ const bad = (text) => contradictions(text, facts).map((c) => c.msg.split(' `')[0
 
 describe('facts gate', () => {
   it('accepts the facts as stated', () => {
-    expect(bad(`${facts.install.edge.sh}   # Linux\n${facts.install.edge.ps1}\n${facts.edgeVersion}\nsaved to solution.tests/`)).toEqual([]);
-    expect(bad(`${facts.install.stable.sh}\n${facts.install.stable.ps1}`)).toEqual([]);
+    expect(bad(`${facts.install.clone}\n${facts.install.source}   # builds cpl\ncpl ${facts.version}\nsaved to solution.tests/`)).toEqual([]);
   });
-  it('rejects a different install one-liner', () => {
-    expect(bad('curl -fsSL https://cp-lang.org/install.sh | sh -s -- --edge')).toEqual(['install.sh one-liner']);
-    expect(bad('& ([scriptblock]::Create((irm https://cp-lang.org/install.ps1))) -Edge')).toEqual(['install.ps1 one-liner']);
+  it('rejects the install scripts and another cargo install', () => {
+    expect(bad('curl -fsSL https://cp-lang.org/install.sh | sh')).toEqual(['install script (not served until distribution returns)']);
+    expect(bad('cargo install --locked --git https://github.com/ryanbai1412/cp-lang cpl-cli')).toEqual(['cargo install of cpl']);
   });
   it('rejects a stale version string', () => {
     expect(bad('prints `cpl 0.3.0-dev+<commit>`')).toEqual(['version string', 'version string']);

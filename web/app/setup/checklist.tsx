@@ -6,7 +6,6 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import published from "@/generated/downloads.json";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { channelNotes } from "@/components/install";
 import facts from "@/lib/facts.json";
 import { cn } from "@/lib/utils";
 
@@ -62,27 +61,12 @@ function Soon() {
   );
 }
 
-// The one-step install `cpl setup <editor>` does, shown above each tab's manual steps.
-function SetupCmd({ editor }: { editor: string }) {
-  return (
-    <>
-      <p>
-        With <code>cpl</code> installed, one command sets it up on Linux, macOS
-        and Windows (run it again after <code>cpl self update</code>):
-      </p>
-      <Code>{`cpl setup ${editor}`}</Code>
-      <p className="mt-3">Or by hand:</p>
-    </>
-  );
-}
-
 const editors: { id: string; name: string; body: ReactNode }[] = [
   {
     id: "vscode",
     name: "VS Code",
     body: (
       <>
-        <SetupCmd editor="vscode" />
         <p>
           Download the extension, then in VS Code (or Cursor, Windsurf,
           VSCodium) open Extensions → ⋯ → Install from VSIX… and pick the file.
@@ -110,7 +94,6 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     name: "Neovim",
     body: (
       <>
-        <SetupCmd editor="neovim" />
         <p>
           Neovim 0.10 or later (Ubuntu 22.04&apos;s apt has 0.6: take the
           AppImage or tarball from{" "}
@@ -121,9 +104,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
           to your config: every <code>.cp</code> buffer gets highlighting and{" "}
           <code>cpl lsp</code> (diagnostics, completion, hover, go to definition
           with <code>vim.lsp.buf.definition()</code>, formatting with{" "}
-          <code>vim.lsp.buf.format()</code>), and <code>:Cpl test</code>,{" "}
-          <code>:Cpl stress</code> and <code>:Cpl submit</code> run on the
-          current file.
+          <code>vim.lsp.buf.format()</code>).
         </p>
         <p className="mt-3">Linux and macOS:</p>
         <Code>
@@ -149,7 +130,6 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     name: "Vim",
     body: (
       <>
-        <SetupCmd editor="vim" />
         <p>
           That gives Vim 8.2 or later the filetype, highlighting and indent,
           and installs{" "}
@@ -167,7 +147,7 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
           <code>gq</code> formats through <code>cpl fmt</code>. On Windows,
           use <code>~/vimfiles</code> for <code>~/.vim</code>.
         </p>
-        <p className="mt-3">Without <code>cpl setup</code>, by hand:</p>
+        <p className="mt-3">To install it:</p>
         <Code>
           {
             "mkdir -p ~/.vim/pack/cpl/start\ncurl -fsSL https://github.com/ryanbai1412/cp-lang/releases/download/edge/editors.tar.gz |\n  tar -xzf - --strip-components=1 -C ~/.vim/pack/cpl/start cp-lang-editors/neovim\ngit clone https://github.com/prabirshrestha/vim-lsp ~/.vim/pack/cpl/start/vim-lsp"
@@ -221,12 +201,11 @@ const editors: { id: string; name: string; body: ReactNode }[] = [
     name: "JetBrains",
     body: (
       <>
-        <SetupCmd editor="jetbrains" />
         <p>
           Any JetBrains IDE, 2024.3 or later. The commercial ones run{" "}
           <code>cpl lsp</code> through their own language server client; free
           IntelliJ IDEA and the Community editions run it through the LSP4IJ
-          plugin, which <code>cpl setup jetbrains</code> installs too.
+          plugin, which you install from the Marketplace first.
           Marketplace install <Soon />.
         </p>
         <Downloads asset="jetbrains" label="Download cp-lang-jetbrains.zip" />
@@ -258,39 +237,14 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
     body: (
       <>
         <p>
-          One line installs a prebuilt binary. Pick a channel:
+          Until prebuilt releases return, build it from source with a Rust
+          toolchain:
         </p>
-        <Tabs defaultValue="edge" className="mt-3">
-          <TabsList>
-            <TabsTrigger value="edge">Edge</TabsTrigger>
-            <TabsTrigger value="stable">
-              Stable
-              <Badge variant="outline" className="ml-2 text-[10px]">beta</Badge>
-            </TabsTrigger>
-          </TabsList>
-          {(["edge", "stable"] as const).map((ch) => (
-            <TabsContent key={ch} value={ch}>
-              <p className="mt-2">
-                {ch === "edge" ? "Edge is " : "Stable is "}
-                {channelNotes[ch]}.
-              </p>
-              <p className="mt-3">Linux and macOS:</p>
-              <Code>{facts.install[ch].sh}</Code>
-              <p className="mt-3">Windows (PowerShell):</p>
-              <Code>{facts.install[ch].ps1}</Code>
-            </TabsContent>
-          ))}
-        </Tabs>
+        <Code>{`${facts.install.clone}\n${facts.install.source}`}</Code>
         <p className="mt-3">
-          Then open a new terminal and run <code>cpl --version</code>: edge
-          builds print <code>{facts.edgeVersion}</code>, the version
-          these docs describe, and an older <code>0.2.x</code> install needs{" "}
-          <code>cpl self update</code>, which also fetches newer builds later.
-          On a platform without a binary, build it with Rust:
+          Then open a new terminal and run <code>cpl --version</code>, which
+          prints <code>cpl {facts.version}</code>.
         </p>
-        <Code>
-          {`${facts.install.cargo}\ncpl --version`}
-        </Code>
       </>
     ),
   },
@@ -339,47 +293,18 @@ const steps: { id: string; title: string; body: ReactNode }[] = [
     ),
   },
   {
-    id: "judge",
-    title: "Pick your judge",
-    body: (
-      <>
-        <p>
-          A judge profile fixes the compiler, flags, stack and source limit, so
-          local runs behave like the judge. See{" "}
-          <Link className="underline" href="/tools/judges">
-            all profiles
-          </Link>
-          .
-        </p>
-        <Code>{"cpl judges\ncpl build --judge codeforces a.cp"}</Code>
-      </>
-    ),
-  },
-  {
     id: "loop",
     title: "Set up the contest loop",
     body: (
       <>
         <p>
-          Create a problem, keep its tests running on every save, stress it
-          against a brute, then check it&apos;s ready.
+          Check a solution as you write it, run it on the sample, and keep it
+          formatted:
         </p>
-        <Code>
-          {"cpl new a\ncpl watch a\ncpl stress a.cp\ncpl submit a.cp"}
-        </Code>
+        <Code>{"cpl check a.cp\ncpl run a.cp sample.in\ncpl fmt a.cp"}</Code>
         <p className="mt-2">
-          To import a problem with its samples and limits instead, install the{" "}
-          <a
-            className="underline"
-            href="https://github.com/jmerle/competitive-companion"
-          >
-            Competitive Companion
-          </a>{" "}
-          browser extension, run <code>cpl new --listen</code>, and click the
-          extension&apos;s green plus on the problem page (or on the contest
-          page, for every problem). If Chrome hides the icon, pin it from the
-          puzzle-piece menu, or press its shortcut, Ctrl+Shift+U (⌘⇧U on macOS). <code>cpl run a.cp</code> then runs every
-          sample.
+          Contest folders, saved tests, stress testing and C++ for the judge
+          come back in a later release.
         </p>
       </>
     ),
