@@ -707,9 +707,20 @@ fn module_offers(d: &Decls, program: Option<decls::ModId>, keys: &Keys) -> Vec<O
 
 /// Where binder `token` at `at` is first seen: after its `let` statement, so `let x = x` reads
 /// an outer `x`, else after the binder.
+/// Where the name bound at `at` is first seen: after the whole `let` or the whole `for` clause
+/// whose own binder it is, else right after it (a lambda's or an arm's binder inside a value).
 fn seen_from(token: Option<&SyntaxToken>, at: Span) -> u32 {
-    let stmt = token.and_then(|t| t.parent().ancestors().find_map(ast::LetStmt::cast));
-    stmt.map_or(at.end, |s| s.syntax().span().end)
+    let holds = |p: Option<ast::Pattern>| {
+        p.is_some_and(|p| p.syntax().span().start <= at.start && at.end <= p.syntax().span().end)
+    };
+    let ancestors = || token.into_iter().flat_map(|t| t.parent().ancestors());
+    let stmt = ancestors().find_map(ast::LetStmt::cast);
+    let lets = stmt.filter(|s| s.patterns().any(|p| holds(Some(p))));
+    let clause = ancestors()
+        .find_map(ast::ForClause::cast)
+        .filter(|c| holds(c.pattern()));
+    let lets = lets.map(|s| s.syntax().span().end);
+    (lets.or(clause.map(|c| c.syntax().span().end))).unwrap_or(at.end)
 }
 
 /// The token of `node` written at `at`, found by descending into the child that holds it.

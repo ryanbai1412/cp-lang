@@ -3,9 +3,9 @@
 use cpl_diag::Span;
 use cpl_syntax::{NodeKind, SyntaxNode, SyntaxToken, TokenKind};
 
-/// Whether a value may go at byte `at` of `text` with nothing written there: just after the `(`
-/// or `,` of a call's arguments, or the opening bracket or `,` of a list, tuple or parenthesis,
-/// with only blanks between.
+/// Whether a value may go at byte `at` of `text` with nothing written there but blanks: after a
+/// token that wants a value on its right (an operator, `if`, `return`, `=>`, an open bracket or
+/// `,` of an expression), after the `:` of a one-line body, or at the start of a statement line.
 pub fn value_may_start(text: &str, at: u32) -> bool {
     let file = cpl_syntax::parse(text);
     let written = |t: &SyntaxToken| !t.kind().is_trivia() && !t.text().trim().is_empty();
@@ -13,19 +13,176 @@ pub fn value_may_start(text: &str, at: u32) -> bool {
         .take_while(|t| t.span().end <= at)
         .filter(written)
         .last();
-    let Some(before) = before else {
+    let gap = before.as_ref().map_or(text.get(..at as usize), |b| {
+        text.get(b.span().end as usize..at as usize)
+    });
+    let Some(gap) = gap.filter(|g| g.trim().is_empty()) else {
         return false;
     };
-    let gap = text.get(before.span().end as usize..at as usize);
-    let opens = matches!(
-        before.kind(),
-        TokenKind::LParen | TokenKind::LBracket | TokenKind::Comma
-    );
-    let holds = matches!(
-        before.parent().kind(),
-        NodeKind::ArgList | NodeKind::ListExpr | NodeKind::TupleExpr | NodeKind::ParenExpr
-    );
-    gap.is_some_and(|g| g.trim().is_empty()) && opens && holds
+    let Some(before) = before else {
+        return true;
+    };
+    match gap.contains('\n') {
+        true => statement_starts(text, &before, at),
+        false => wants_value(&before),
+    }
+}
+
+/// Whether token `t`, last before a blank on its line, wants a value after it.
+fn wants_value(t: &SyntaxToken) -> bool {
+    use TokenKind as T;
+    let parent = t.parent().kind();
+    let opener = matches!(t.kind(), T::LParen | T::LBracket | T::LBrace | T::Comma);
+    (operator(t.kind()) && !types_or_decls(parent))
+        || (opener && holds_values(parent))
+        || (t.kind() == T::Colon && opens_body(parent))
+}
+
+/// Whether a token of kind `k` takes a value on its right.
+fn operator(k: TokenKind) -> bool {
+    use TokenKind as T;
+    matches!(
+        k,
+        T::Eq
+            | T::OpEq
+            | T::EqEq
+            | T::NotEq
+            | T::Lt
+            | T::LtEq
+            | T::Gt
+            | T::GtEq
+            | T::Spaceship
+            | T::Plus
+            | T::Minus
+            | T::Star
+            | T::StarStar
+            | T::Slash
+            | T::Percent
+            | T::Caret
+            | T::Amp
+            | T::Pipe
+            | T::Tilde
+            | T::Bang
+            | T::Shl
+            | T::Shr
+            | T::QuestionQuestion
+            | T::DotDot
+            | T::DotDotEq
+            | T::FatArrow
+            | T::And
+            | T::Or
+            | T::Not
+            | T::If
+            | T::Elif
+            | T::While
+            | T::Return
+            | T::In
+            | T::Assert
+            | T::Yield
+    )
+}
+
+/// Whether a node of kind `k` holds values between its brackets and commas.
+fn holds_values(k: NodeKind) -> bool {
+    use NodeKind as N;
+    matches!(
+        k,
+        N::ArgList
+            | N::Arg
+            | N::ListExpr
+            | N::TupleExpr
+            | N::ParenExpr
+            | N::IndexExpr
+            | N::IndexList
+            | N::MapExpr
+            | N::TableExpr
+            | N::Dims
+    )
+}
+
+/// Whether the `:` of a node of kind `k` may open a body or a value on its line.
+fn opens_body(k: NodeKind) -> bool {
+    use NodeKind as N;
+    matches!(
+        k,
+        N::Block
+            | N::IfStmt
+            | N::IfExpr
+            | N::ElifClause
+            | N::ElseClause
+            | N::WhileStmt
+            | N::ForStmt
+            | N::MatchArm
+            | N::Arg
+            | N::RecordField
+            | N::MapEntry
+    )
+}
+
+/// Whether a node of kind `k` is a type or a declaration, whose operators take no value.
+fn types_or_decls(k: NodeKind) -> bool {
+    use NodeKind as N;
+    matches!(
+        k,
+        N::GenericArgs
+            | N::GenericParams
+            | N::GenericParam
+            | N::TypeAlias
+            | N::EnumDecl
+            | N::Variant
+            | N::Bound
+            | N::WhereClause
+            | N::WherePred
+            | N::PathType
+            | N::ArrayType
+            | N::TupleType
+            | N::RecordType
+            | N::FnType
+            | N::OptionalType
+            | N::UseDecl
+    )
+}
+
+/// Whether a line indented as `at` is, after token `t`, starts a statement: not a member line
+/// of a struct, enum, trait or impl that holds it.
+fn statement_starts(text: &str, t: &SyntaxToken, at: u32) -> bool {
+    let column = |p: u32| p - text[..p as usize].rfind('\n').map_or(0, |n| n as u32 + 1);
+    let here = column(at);
+    let holder = t.parent().ancestors().find(|n| {
+        let decl = matches!(
+            n.kind(),
+            NodeKind::FnDecl
+                | NodeKind::StructDecl
+                | NodeKind::EnumDecl
+                | NodeKind::TraitDecl
+                | NodeKind::ImplDecl
+                | NodeKind::ContextDecl
+                | NodeKind::ModDecl
+                | NodeKind::ExternDecl
+                | NodeKind::LawDecl
+        );
+        decl && column(n.span().start) < here
+    });
+    holder.is_none_or(|n| n.kind() == NodeKind::FnDecl)
+}
+
+/// The bare name being written at byte `at` of `text`, from its start to `at`: an identifier
+/// the syntax reads as a value's name (`NameRef`), for when the checker recorded none there, as
+/// in a statement cut off at the end of the file.
+pub fn bare_name_at(text: &str, at: u32) -> Option<Span> {
+    let file = cpl_syntax::parse(text);
+    let touches = |t: &SyntaxToken| t.span().start <= at && at <= t.span().end;
+    let name = (file.root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t))?;
+    let path = name.parent();
+    let first = path.tokens().find(written).map(|f| f.span()) == Some(name.span());
+    let named =
+        path.kind() == NodeKind::NameRef || (path.kind() == NodeKind::PathType && sizes(&path));
+    (named && first).then(|| Span::new(name.span().start, at))
+}
+
+/// Whether type `path` is written as an array's size, `[n]` or `[I]`: a value or a domain.
+fn sizes(path: &SyntaxNode) -> bool {
+    path.parent().is_some_and(|d| d.kind() == NodeKind::Dims)
 }
 
 /// What a type position takes: any type, or a trait in a bound.
@@ -55,7 +212,7 @@ pub fn type_at(text: &str, at: u32) -> Option<TypeAt> {
         Some(t) => {
             let path = t.parent();
             let first = path.tokens().find(written).map(|f| f.span());
-            if path.kind() != NodeKind::PathType || first != Some(t.span()) {
+            if path.kind() != NodeKind::PathType || first != Some(t.span()) || sizes(&path) {
                 return None;
             }
             let bound = path.parent().is_some_and(|b| b.kind() == NodeKind::Bound);
@@ -96,9 +253,14 @@ fn follows(t: &SyntaxToken) -> Option<TypeSlot> {
     let at = (t.kind(), t.parent().kind());
     let ty = matches!(
         at,
-        (T::Colon, N::Param | N::LetStmt | N::FieldDecl)
+        (
+            T::Colon,
+            N::Param | N::LetStmt | N::FieldDecl | N::RecordTypeField
+        ) | (T::Eq, N::TypeAlias)
             | (T::Arrow, N::RetType)
+            | (T::RBracket, N::Dims)
             | (T::Lt | T::Comma, N::GenericArgs)
+            | (T::LParen | T::Comma, N::TupleType)
             | (T::Question, N::OptionalType)
             | (T::For, N::ImplDecl)
     );

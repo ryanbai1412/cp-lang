@@ -66,6 +66,9 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
     }
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
+        if let Some(range) = host::bare_name_at(text, at) {
+            return bare(text, index, range);
+        }
         return match host::value_may_start(text, at) {
             true => bare(text, index, Span::new(at, at)),
             false => Completions::default(),

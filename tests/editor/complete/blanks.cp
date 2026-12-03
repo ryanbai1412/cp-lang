@@ -1,0 +1,29 @@
+struct Pt(x: Int, y: Int)
+enum Dir = North | South
+fn f(xs: List<Int>, k: Int) -> Int:
+    if ‸1
+    let a = xs[‸2]
+    for i in 0..‸3
+    let g = xs.map(v => ‸4)
+    if k > 0: return ‸5
+    else: ‸6
+    ‸7
+    let ‸8
+    for j in xs:
+        let z = j‸10
+    k
+let top = 1
+‸9
+// expect-not 3: i
+// expect-not 8: k
+// expect 1: k, xs, f, Pt, Dir, North ...
+// expect 10: j, JumpTree, adj4, adj8, adjacency, adjacent ...
+// expect 2: k, xs, f, Pt, Dir, North ...
+// expect 3: a, k, xs, f, Pt, Dir ...
+// expect 4: a, v, k, xs, f, Pt ...
+// expect 5: a, g, k, xs, f, Pt ...
+// expect 6: a, g, k, xs, f, Pt ...
+// expect 7: a, g, k, xs, f, Pt ...
+// expect 8: nothing
+// expect 9: top, f, Pt, Dir, North, South ...
+// expect-diags: E0102@94..94, E0103@128..128, E0102@153..154, E0103@187..187, E0501@197..201, E0103@201..201

@@ -265,7 +265,7 @@ impl<'a> Infer<'a> {
             let at = p.pat.as_ref().map_or(span, |q| self.at(q));
             let (name, opened) = match &p.pat {
                 Some(next::Pattern::Path(pp)) => match super::pattern::bind_name(pp) {
-                    Some(n) => (Some(n.text().to_string()), None),
+                    Some(n) => (Some(n.clone()), None),
                     None => {
                         self.err(span, Unbuilt::LambdaParam);
                         continue;
@@ -286,7 +286,7 @@ impl<'a> Infer<'a> {
                 (Some(t), _) => t,
                 (None, Some(t)) => t.clone(),
                 (None, None) => {
-                    let shown = name.as_deref().unwrap_or("_");
+                    let shown = name.as_ref().map_or("_", |n| n.text());
                     self.err(
                         span,
                         Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, format!("the type of `{shown}` is not known here; write `({shown}: T) => ...`")),
@@ -304,7 +304,7 @@ impl<'a> Infer<'a> {
                 false => ty.clone(),
             });
             let var = match &name {
-                Some(n) => self.bind(n, ty.clone()),
+                Some(n) => self.bind_named(n, ty.clone()),
                 None => self.temp("$param", ty.clone()),
             };
             ids.extend(Self::bound_slot(var));

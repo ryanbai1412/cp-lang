@@ -77,19 +77,28 @@ nothing also offers the fns and consts of the module's view (its own, imported a
 names), which the index reads once per file (`Index::module`); a local hides a fn of its
 name. Where a value is missing (`let a = |`, `a + |`), the parser leaves a `MissingExpr` node
 and the checker records the same hole there. Where the syntax is whole but a value may go,
-just after the `(` or `,` of an argument list or the opening bracket or `,` of a list, tuple
-or parenthesis (`g(|)`, `[a, |]`), the syntax says so and the same names are offered. With
+the syntax says so (`cursor::value_may_start`) and the same names are offered: after a token
+that wants a value on its right (an operator, `if`, `return`, `=>`, `..`), after the opening
+bracket or `,` of arguments, a list, tuple, index or array size (`g(|)`, `[a, |]`, `xs[|`),
+after the `:` of a one-line body, and at the start of a statement line that no struct, enum,
+trait or impl holds. A name the syntax reads as a value but the checker recorded nothing for,
+as in a statement cut off at the end of the file, offers the same (`cursor::bare_name_at`). With
 nothing typed every name fits, so a name declared in this file ranks before a library's;
 members still rank by kind. A `let` binder is seen after its statement, so `let x = x|`
-offers an outer `x`, not itself. Open, each closed before completion leaves draft:
+offers an outer `x`, not itself; a `for` binder after its clause; a lambda's or an arm's
+binder inside a `let`'s value right after itself. Open, each closed before completion leaves draft:
 - A domain a body declares (`domain V = ..` inside a fn): only the checker's body scope has it.
   Top-level domains (`Decls::top_doms`), structs and enums offer from the module view; a
   variant named bare offers by the one rule the checker resolves it with
   (`views::bare_variant`, R02.7.1). A type position is the syntax's (`cursor::type_at`: a
   written type's first name, or blanks after `x:`, `->`, `<`, `?`, `impl`, `for`, a bound's
-  `T:` or `+`); it offers the type parameters around it, then the view's types, or in a bound
+  `T:` or `+`, `type X =`, a tuple type's `(` or `,`, a record type's `:`, and after an
+array's `]`); an array's size is a value or a domain and offers as a value; it offers the type parameters around it, then the view's types, or in a bound
   its traits. A qualified type (`m.T`) and `Self` offer nothing yet, and hover on a type name
-  waits for `Resolution::Type`.
+  waits for `Resolution::Type`. Not yet: an alias used as a constructor (`Z(0)` for
+  `type Z = Mod<..>`) is not offered as a value; a generic call's type arguments in an
+  expression (`Set<|`) parse as a comparison and offer values; a domain type parameter in an
+  array size (`[D]`) is not offered.
 - The golden cursor cases (testing.md) for each place above.
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
@@ -103,5 +112,8 @@ offers an outer `x`, not itself. Open, each closed before completion leaves draf
 
 Golden cases `tests/editor/complete/` per context; `corpus.completion-replay`: replaying corpus
 solutions, the identifier the author typed next is among the candidates at each `.` and
-identifier start in ≥ 98% of sites, median rank ≤ 3. Budget: requirement
+identifier start in ≥ 98% of sites, median rank ≤ 3. A site is asked where an editor asks:
+a member right after its `.`, a bare name at its first keystroke (with nothing typed a bare
+name is asked only on demand, from a list cut at 200). Until the target is met the replay
+holds floors that only rise (`completion_replay.rs`). Budget: requirement
 `editor.complete-latency`; at most 200 items, `truncated` when cut.
