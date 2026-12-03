@@ -3,7 +3,7 @@
 //! `api.hover-every-token` are ratcheted toward every name. A directive's name and `_` name
 //! nothing, so they are not counted.
 use cpl_api::{Change, Depth, FileId, Severity, Workspace};
-use cpl_syntax::{NodeKind, SyntaxToken, TokenKind};
+use cpl_syntax::{LiteralWord, NodeKind, SyntaxToken, TokenKind};
 use std::path::{Path, PathBuf};
 
 /// Solutions in the sample, spread over the corpus by path.
@@ -24,8 +24,10 @@ fn solutions() -> Vec<(PathBuf, String)> {
     all.into_iter().step_by(step).filter_map(read).collect()
 }
 
+/// A name token, not `None`: that is a literal word, which editors color as `true` is.
 fn names_something(t: &SyntaxToken) -> bool {
     t.kind() == TokenKind::Ident
+        && LiteralWord::of(t.text()).is_none()
         && !matches!(
             t.parent().kind(),
             NodeKind::Directive | NodeKind::WildcardPat
@@ -98,8 +100,14 @@ fn slow_every_name_of_an_accepted_file_answers() {
     assert!(hovered >= HOVERED, "hovered share fell below its floor");
 }
 
-/// The misses by the syntax node holding the name, most first, each with its first example.
+/// The misses by the syntax node holding the name, most first, each with its first example;
+/// with `CPL_SWEEP_ALL` set, every miss too.
 fn tally(what: &str, missed: &[(String, String)]) {
+    if std::env::var_os("CPL_SWEEP_ALL").is_some() {
+        for (_, at) in missed {
+            eprintln!("{what}: {at}");
+        }
+    }
     let mut by: std::collections::BTreeMap<&str, (usize, &str)> = Default::default();
     for (kind, at) in missed {
         by.entry(kind).or_insert((0, at)).0 += 1;
