@@ -12,10 +12,6 @@ impl Infer<'_> {
     pub(super) fn elem(&mut self, s: TExpr, i: TExpr, span: Span) -> TExpr {
         let at = self.index_read();
         let rt = self.recv_ty(&s.ty);
-        // A cell of what an error node built is that error's too: `[nope][0]` says nothing more.
-        if self.mentions_error(&rt) {
-            return Self::error_node(span);
-        }
         let read = match self.read_member(&rt) {
             Some(m) => Some(m),
             None => self.read_member_at(&rt, &i.ty, span),
@@ -25,6 +21,7 @@ impl Infer<'_> {
             (_, Some(decls::Member::Method(m, ts, ss))) => {
                 self.call_member(s, (m, ts, ss), vec![TArg::Value(i)], span, false)
             }
+            _ if self.mentions_error(&rt) => return Self::error_node(span),
             _ => {
                 let shown = self.show(&rt);
                 self.err(

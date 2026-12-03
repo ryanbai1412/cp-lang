@@ -109,6 +109,7 @@ impl<'a> Infer<'a> {
             tys: &f.targs,
             sets: &f.sets,
         };
+        self.recv_fixes_error(&recv.ty, fd.self_ty.as_ref(), &sub);
         let ptys: Vec<Ty> = fd.params.iter().map(|p| sub.ty(&p.ty)).collect();
         let args: Vec<TArg> = args
             .into_iter()

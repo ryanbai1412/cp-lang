@@ -295,6 +295,13 @@ impl Infer<'_> {
         };
         on_self.into_iter().all(|(_, r)| met(r))
     }
+    /// A receiver holding the error fixes what it lines up with in `self_ty` to the error:
+    /// `[nope][0]` reads the error, never an unknown a later member call would guess at.
+    pub(super) fn recv_fixes_error(&mut self, recv: &Ty, self_ty: Option<&Ty>, sub: &Subst<'_>) {
+        if let Some(st) = self_ty.filter(|_| self.mentions_error(recv)) {
+            self.unify(recv, &sub.ty(st));
+        }
+    }
     /// `Dir4.up`: struct `d`'s const `name`, read.
     pub(super) fn struct_const(
         &mut self,
