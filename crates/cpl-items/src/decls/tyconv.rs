@@ -681,17 +681,16 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     if let Some(t) = (cx.self_ty.as_ref()).filter(|_| a.is_empty() && cx.self_name == Some(n)) {
         return t.clone();
     }
+    // A domain the module declares shadows a prelude alias of its name (R11.2.3).
+    if let Some(t) = cx.doms.get(&n).cloned() {
+        return t;
+    }
     let found = (cx.names)(n);
     if let Some(Named::Alias(id)) = found {
         let syms = cx.syms;
         return alias(cx, id, syms.text(n), a, errors);
     }
-    if let Some(t) = cx
-        .doms
-        .get(&n)
-        .cloned()
-        .or_else(|| (cx.scoped)(cx.syms.text(n)))
-    {
+    if let Some(t) = (cx.scoped)(cx.syms.text(n)) {
         return t;
     }
     match cx.env.core_type(n) {

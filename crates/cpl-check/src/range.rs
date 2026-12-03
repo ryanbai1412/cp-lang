@@ -437,6 +437,13 @@ impl Infer<'_> {
         if let Some(t @ Ty::Struct(..)) = sym.and_then(|s| self.b_doms().get(&s)) {
             return Some(t.clone());
         }
+        // A declared domain shadows a prelude alias of its name (R11.2.3).
+        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
+            if self.top_code() && self.domains[&i].name.is_empty() {
+                self.early.set(Some(i.clone()));
+            }
+            return Some(Ty::Dom(i));
+        }
         // `type Cell = (Row, Col)` names the product domain too (R04.2.10).
         if let Some(decls::Named::Alias(id)) = self.named(self.b.module, n) {
             let scoped = |n: &str| self.owned_named(n);
@@ -460,12 +467,6 @@ impl Infer<'_> {
             if self.items.s(s).generics.is_empty() && self.is_domain(&t) {
                 return Some(t);
             }
-        }
-        if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {
-            if self.top_code() && self.domains[&i].name.is_empty() {
-                self.early.set(Some(i.clone()));
-            }
-            return Some(Ty::Dom(i));
         }
         None
     }

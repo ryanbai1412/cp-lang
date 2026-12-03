@@ -1530,10 +1530,12 @@ core-11/min-max-three-values.cp	38	2	38
 core-11/mod-fn-named-like-a-std-method.cp	36	2	36
 core-11/mod-pub.cp	29	1	29
 core-11/mod-uses-sibling.cp	29	1	29
+core-11/own-domain-shadows-a-prelude-alias.cp	36	2	36
 core-11/own-fn-max-shadows-binary-builtin.cp	31	2	31
 core-11/own-let-max-shadows-binary-builtin.cp	44	3	44
 core-11/own-max-shadows-prelude.cp	38	2	38
 core-11/own-variant-shadows-a-prelude-struct.cp	32	3	32
+core-11/own-variant-shadows-a-prelude-variant.cp	36	2	36
 core-11/prelude-exclusions.cp	43	3	43
 core-11/prelude-exports-signature-types.cp	84	3	84
 core-11/prelude-has-components.cp	65	4	65

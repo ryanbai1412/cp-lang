@@ -7948,6 +7948,10 @@ core-11/mod-uses-sibling.cp	run	canonical	pass
 core-11/mod-uses-sibling.cp	run	engine	pass	
 core-11/mod-uses-sibling.cp	run	interp	pass	
 core-11/module-cycle.cp	check	next	pass	E0206: `a` is in an import cycle; two modules that need each other are one module (R11.2.2)
+core-11/own-domain-shadows-a-prelude-alias.cp	check	next	pass	
+core-11/own-domain-shadows-a-prelude-alias.cp	run	canonical	pass	
+core-11/own-domain-shadows-a-prelude-alias.cp	run	engine	pass	
+core-11/own-domain-shadows-a-prelude-alias.cp	run	interp	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	check	next	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	canonical	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	cpp	pass	
@@ -7967,6 +7971,10 @@ core-11/own-variant-shadows-a-prelude-struct.cp	check	next	pass
 core-11/own-variant-shadows-a-prelude-struct.cp	run	canonical	pass	
 core-11/own-variant-shadows-a-prelude-struct.cp	run	engine	pass	
 core-11/own-variant-shadows-a-prelude-struct.cp	run	interp	pass	
+core-11/own-variant-shadows-a-prelude-variant.cp	check	next	pass	
+core-11/own-variant-shadows-a-prelude-variant.cp	run	canonical	pass	
+core-11/own-variant-shadows-a-prelude-variant.cp	run	engine	pass	
+core-11/own-variant-shadows-a-prelude-variant.cp	run	interp	pass	
 core-11/prelude-exclusions.cp	check	next	pass	
 core-11/prelude-exclusions.cp	run	canonical	pass	
 core-11/prelude-exclusions.cp	run	engine	pass	

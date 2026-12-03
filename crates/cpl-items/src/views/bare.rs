@@ -36,10 +36,10 @@ pub fn bare_variant(
         )
         | None => false,
     };
-    let found: Vec<(StructId, usize)> = (names.names(m).into_iter())
+    let mut found: Vec<(StructId, usize, bool)> = (names.names(m).into_iter())
         .filter_map(|(n, x)| match x {
             Named::Struct(_) if local_only && !own(n, x) => None,
-            Named::Struct(e) => Some((e, shapes.variant(e, name)?)),
+            Named::Struct(e) => Some((e, shapes.variant(e, name)?, own(n, x))),
             Named::Fn(_)
             | Named::Trait(_)
             | Named::Alias(_)
@@ -49,8 +49,12 @@ pub fn bare_variant(
             | Named::Module(_) => None,
         })
         .collect();
-    let one = *found.first()?;
-    found.iter().all(|f| *f == one).then_some(one)
+    // An enum `m` declares shadows the prelude's of the same variant name (R11.2.3).
+    if found.iter().any(|f| f.2) {
+        found.retain(|f| f.2);
+    }
+    let one = found.first().map(|f| (f.0, f.1))?;
+    found.iter().all(|f| (f.0, f.1) == one).then_some(one)
 }
 
 /// Every variant a bare name names in module `m` (`bare_variant`), by name.
