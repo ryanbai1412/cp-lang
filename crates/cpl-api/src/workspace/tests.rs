@@ -243,7 +243,10 @@ fn definition_reaches_binders_params_fields_and_fns() {
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
     let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
-    let def = |at: u32| api.definition(at).unwrap().map(|s| s.start);
+    let def = |at: u32| {
+        let decl = api.declaration_at(at).unwrap()?;
+        decl.at.map(|(_, span)| span.start)
+    };
     assert_eq!(def(at("twice(a)", 6)), Some(at("let a", 4)), "a local");
     assert_eq!(def(at("+ k", 2)), Some(at("k: Int", 0)), "a parameter");
     assert_eq!(def(at("p.x", 2)), Some(at("x: Int", 0)), "a field");

@@ -203,6 +203,8 @@ struct PerFile {
 pub struct DeclRef {
     pub key: host::DeclKey,
     pub revision: Revision,
+    /// Where its own name is written, when the workspace holds it.
+    pub at: Option<(FileId, Span)>,
 }
 
 impl Snapshot {
@@ -345,20 +347,17 @@ impl FileApi<'_> {
             .max_by_key(|n| n.at.start);
         Ok(here.and_then(|n| {
             let key = n.decl.clone()?;
-            Some((n.at, DeclRef { key, revision }))
+            let own = names
+                .iter()
+                .find(|o| o.declares && o.decl.as_ref() == Some(&key));
+            let at = own.map(|o| (self.id.clone(), o.at));
+            Some((n.at, DeclRef { key, revision, at }))
         }))
     }
 
-    /// Where, in this file, the declaration the name at `at` names writes its own name.
-    pub fn definition(&self, at: u32) -> Answer<Option<Span>> {
-        let Some((_, decl)) = self.name_at(at)? else {
-            return Ok(None);
-        };
-        let names = self.names()?;
-        let own = names
-            .iter()
-            .find(|n| n.declares && n.decl.as_ref() == Some(&decl.key));
-        Ok(own.map(|n| n.at))
+    /// The declaration the name at `at` names: what go to definition reads.
+    pub fn declaration_at(&self, at: u32) -> Answer<Option<DeclRef>> {
+        Ok(self.name_at(at)?.map(|(_, decl)| decl))
     }
 
     /// The file's name index; a db error, which `diagnostics` says, leaves it empty.

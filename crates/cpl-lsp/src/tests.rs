@@ -458,3 +458,33 @@ fn a_client_with_document_changes_gets_a_versioned_edit() {
         .clone();
     assert_eq!(doc.at(&["textDocument", "version"]).as_i64(), Some(1));
 }
+
+/// `definition` answers where the name under the cursor is declared, `null` off a name
+/// (lsp.md 6, resolution.md §5).
+#[test]
+fn definition_answers_the_declarations_location() {
+    let mut s = started();
+    open(
+        &mut s,
+        "fn twice(v: Int) -> Int:\n    v * 2\n\nprint(twice(1))\n",
+    );
+    let mut at = |id: i64, line: u32, character: u32| {
+        let m = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"textDocument/definition","params":{{"textDocument":{{"uri":"untitled:a"}},"position":{{"line":{line},"character":{character}}}}}}}"#
+        );
+        assert!(s.handle(&msg(&m)).is_empty());
+        let out = drain(&mut s);
+        let reply = out
+            .iter()
+            .find(|m| m.at(&["id"]).as_i64() == Some(id))
+            .unwrap();
+        reply.at(&["result"]).clone()
+    };
+    let fn_ = at(4, 3, 7);
+    assert_eq!(fn_.at(&["uri"]).as_str(), Some("untitled:a"));
+    assert_eq!(fn_.at(&["range", "start", "line"]).as_i64(), Some(0));
+    assert_eq!(fn_.at(&["range", "start", "character"]).as_i64(), Some(3));
+    let param = at(5, 1, 4);
+    assert_eq!(param.at(&["range", "start", "character"]).as_i64(), Some(9));
+    assert_eq!(at(6, 3, 0), Value::Null);
+}

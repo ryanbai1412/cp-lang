@@ -1,15 +1,18 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
-//! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes
-//! (lsp.md 6, structure.md).
+//! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
+//! `definition` from its name index (lsp.md 6, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
-use cpl_api::{Answer, Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind};
+use cpl_api::{
+    Answer, DeclRef, Depth, Diagnostic, FileApi, FoldKind, OutlineItem, Style, SymbolKind,
+};
 use cpl_json::{obj, Value};
 
-const METHODS: [&str; 4] = [
+const METHODS: [&str; 5] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
     "textDocument/codeAction",
+    "textDocument/definition",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -24,6 +27,10 @@ pub(crate) enum Ask {
         start: u32,
         end: u32,
         wanted: bool,
+    },
+    /// Where the declaration of the name at byte `at` writes its own name.
+    Definition {
+        at: u32,
     },
 }
 
@@ -46,7 +53,7 @@ impl Ask {
             0 => Ask::Symbols,
             1 => Ask::Folds,
             2 => Ask::Format,
-            _ => {
+            3 => {
                 let start = doc.offset(params.at(&["range", "start"]), enc)?;
                 let end = doc.offset(params.at(&["range", "end"]), enc)?;
                 let only = params.at(&["context", "only"]).as_array();
@@ -58,6 +65,9 @@ impl Ask {
                     wanted,
                 }
             }
+            _ => Ask::Definition {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
         })
     }
 
@@ -67,6 +77,7 @@ impl Ask {
             Ask::Folds => METHODS[1],
             Ask::Format => METHODS[2],
             Ask::Actions { .. } => METHODS[3],
+            Ask::Definition { .. } => METHODS[4],
         }
     }
 
@@ -95,6 +106,16 @@ impl Ask {
                     })
                     .collect(),
             ),
+            Ask::Definition { at: offset } => match file.declaration_at(offset)? {
+                Some(DeclRef {
+                    at: Some((f, span)),
+                    ..
+                }) if f == doc.file => obj([
+                    ("uri", to.uri.into()),
+                    ("range", at.range(span.start, span.end, enc)),
+                ]),
+                _ => Value::Null,
+            },
             Ask::Actions { wanted: false, .. } => Value::Array(Vec::new()),
             Ask::Actions {
                 start,
