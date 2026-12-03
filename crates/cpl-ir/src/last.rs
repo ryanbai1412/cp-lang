@@ -139,7 +139,7 @@ fn live_stmt<T: IrStage + Clone>(
 /// The locals live at the top of a loop (statement `i`) that runs `body` then `step` until a
 /// `break`, which goes to what is live `after` it. A local bound only inside the loop is a new
 /// binding each round (R05.7.1), so none of it is live at the top: a way that skips its `let`
-/// never reads it.
+/// never reads it. A local no `let` binds (a param) is the same one every round.
 fn cycle<T: IrStage + Clone>(
     body: &[Stmt<T>],
     step: &[Stmt<T>],
@@ -151,7 +151,7 @@ fn cycle<T: IrStage + Clone>(
     let mut inside = BTreeMap::new();
     binds(body, &mut inside);
     binds(step, &mut inside);
-    let round = |l: &usize| inside.get(l) == lets.get(l);
+    let round = |l: &usize| inside.contains_key(l) && inside.get(l) == lets.get(l);
     let mut top = after.clone();
     loop {
         let exits = (after.clone(), top.clone());

@@ -3281,6 +3281,11 @@ core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	canonical	pass
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	engine	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	interp	pass	
 core-05/a-param-from-a-global-its-fn-writes-is-two-accesses.cp	check	next	pass	E0602: `a` is lent to this call, and the fn it calls writes it
+core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	check	next	pass	
+core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	canonical	pass	
+core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	cpp	pass	
+core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	engine	pass	
+core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	interp	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	check	next	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	canonical	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	engine	pass	
