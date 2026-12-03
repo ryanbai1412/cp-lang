@@ -1,7 +1,6 @@
 //! Statements: scopes, blocks, lets, conditions, `const`, `lend`, `with`, checks and checked
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
 
-use super::call::CallArg;
 use super::place::{place_binding, place_last, InPlace};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -658,7 +657,7 @@ impl<'a> Infer<'a> {
         let at = self.at(p);
         self.let_pattern_at(p, mutable, v, at, out)
     }
-    fn let_pattern_at(
+    pub(super) fn let_pattern_at(
         &mut self,
         p: &next::Pattern,
         mutable: bool,
@@ -912,31 +911,9 @@ impl<'a> Infer<'a> {
             next::Pattern::Path(p) => super::pattern::bind_name(p),
             _ => None,
         };
-        // `let (a, b): (T, U) = read()` reads each part in order, so a later part's type may
-        // name an earlier part (R10.2.3).
         if let next::Pattern::Tuple(t) = pat {
-            let ps: Vec<next::Pattern> = t.patterns().collect();
-            if let Some((n, targ, args)) = self.per_part_call(&init) {
-                let written = match (l.ty(), targ) {
-                    (Some(next::Type::Tuple(ts)), None) => Some(ts),
-                    (None, Some(next::Type::Tuple(ts))) => Some(ts),
-                    _ => None,
-                };
-                let tys: Vec<next::Type> = written
-                    .map(|ts| ts.elems().into_iter().map(|(_, t)| t).collect())
-                    .unwrap_or_default();
-                if !tys.is_empty() && tys.len() == ps.len() {
-                    let span = self.at(&init);
-                    for (p, t) in ps.iter().zip(tys) {
-                        let t = self.body_ty(&t, out);
-                        let args: Vec<CallArg> = args.iter().map(CallArg::of).collect();
-                        let v =
-                            self.call_named(CalleeName::unwritten(&n), &[], &args, span, Some(&t));
-                        let v = self.coerce(v, &t);
-                        self.let_pattern_at(p, mutable, v, at, out);
-                    }
-                    return;
-                }
+            if self.let_read_parts(t.patterns().collect(), l, &init, (mutable, at), out) {
+                return;
             }
         }
         let declared = l.ty().map(|t| self.body_ty(&t, out));
@@ -1157,36 +1134,6 @@ impl<'a> Infer<'a> {
             (row.mutable, row.fixed) = (mutable, !mutable);
         }
         out.push(TStmt::Let(var, val));
-    }
-    /// `f(..)` or `f<T>(..)` for a fn whose parameters all have defaults and that gives its one
-    /// type parameter, as `read(base: 1)`: its name, the type argument if written, and the
-    /// arguments. Bound to a tuple pattern with a tuple type it is called once per part, with
-    /// the same arguments, so a later part's type may name an earlier part (R10.2.3).
-    pub(super) fn per_part_call(
-        &self,
-        e: &next::Expr,
-    ) -> Option<(String, Option<next::Type>, Vec<next::Arg>)> {
-        let next::Expr::Call(c) = e else {
-            return None;
-        };
-        let (base, targ) = match c.callee()? {
-            next::Expr::Generic(g) => {
-                let ts = super::member::written_types(&g);
-                match &ts[..] {
-                    [t] => (g.base()?, Some(t.clone())),
-                    _ => return None,
-                }
-            }
-            callee => (callee, None),
-        };
-        let n = super::member::bare_name(&base)?;
-        let f = self
-            .fn_named(self.b.module, &n)
-            .filter(|_| self.declared(&n))?;
-        let fd = self.items.f(f);
-        let shape = fd.params.iter().all(|p| p.default.is_some()) && fd.generics.len() == 1;
-        let args = c.args().map(|a| a.args().collect()).unwrap_or_default();
-        (shape && fd.ret == Ty::Param(0)).then_some((n, targ, args))
     }
     /// A `const` of the program: a `let` its value fixes (R01.6.1); `known` the value it has
     /// when it runs above the program, written in as its literal.

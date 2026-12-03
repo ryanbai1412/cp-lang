@@ -76,6 +76,7 @@ use nest::Vars;
 mod multitest;
 mod oblige;
 mod pair;
+mod parts;
 mod pattern;
 mod place;
 mod question;
