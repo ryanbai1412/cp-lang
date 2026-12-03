@@ -92,12 +92,13 @@ impl Infer<'_> {
     /// A call of a declared fn or struct, with the type arguments written at the call.
     pub(super) fn call_named(
         &mut self,
-        n: &str,
+        callee: CalleeName<'_>,
         written: &[next::Type],
         args: &[CallArg],
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
+        let n = callee.name;
         // `Z(10)` of `type Z = Mod(p)`: a call of the struct that statement made (R03.5.1).
         let made = self.b.made_type(self.syms, n);
         let Some(named) = (self.named(self.b.module, n)).or(match made {
@@ -112,7 +113,7 @@ impl Infer<'_> {
             );
             return Self::error_node(span);
         };
-        self.call_of(n, named, written, args, span, want)
+        self.call_of(callee, named, written, args, span, want)
     }
     /// The calls zonked since `errs` errors whose type argument nothing fixed: `let x = read()`
     /// says nothing of what `read`'s `T` is (R01.3.4). After another error, an unknown type is
@@ -239,13 +240,14 @@ impl Infer<'_> {
     /// A call of `named`, which the call writes as `n`.
     pub(super) fn call_of(
         &mut self,
-        n: &str,
+        callee: CalleeName<'_>,
         mut named: Named,
         written: &[next::Type],
         args: &[CallArg],
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
+        let n = callee.name;
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
             match self.overload_for(first, args, true, span) {
@@ -374,6 +376,10 @@ impl Infer<'_> {
             }
             (None, Named::Fn(d)) => {
                 let f = self.fnref(d, given, Vec::new());
+                if let Some(at) = callee.at {
+                    let targs = f.targs.clone();
+                    self.resolve(at, Resolution::Fn { fn_: d, targs });
+                }
                 let fd = self.items.f(d);
                 let tests;
                 let args = match tests_form(fd, args) {
@@ -1009,7 +1015,7 @@ impl Infer<'_> {
             (true, false) => {
                 let names: Vec<&str> = record.iter().filter_map(|a| a.label.as_deref()).collect();
                 let callee = crate::records::name(&names);
-                self.call_named(&callee, &[], &record, at, None)
+                self.call_named(CalleeName::unwritten(&callee), &[], &record, at, None)
             }
             (false, false) => {
                 self.err(
@@ -1198,7 +1204,7 @@ impl Infer<'_> {
                 continue;
             };
             let (at, ty, mut hoisted) = (self.at(&ix), v.ty.clone(), Vec::new());
-            if let Some((root, keys)) = self.hoist_indices(&ix, &mut hoisted) {
+            if let Some((root, keys)) = self.unrecorded(|cx| cx.hoist_indices(&ix, &mut hoisted)) {
                 lent[k] = Some((
                     hoisted,
                     Lend {
@@ -1401,7 +1407,7 @@ impl Infer<'_> {
             let (Some(w), TArg::Value(v)) = (&f.written, a) else {
                 continue;
             };
-            let ty = self.body_ty_open(w, &[], pre, false);
+            let ty = self.unrecorded(|cx| cx.body_ty_open(w, &[], pre, false));
             let checked = self.coerce(v.clone(), &ty);
             let tmp = self.temp("$jagged", ty);
             pre.push(TStmt::Let(tmp, checked));

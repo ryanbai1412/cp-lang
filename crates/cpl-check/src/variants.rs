@@ -200,6 +200,8 @@ impl Infer<'_> {
             let unnamed = vec![blank; self.b.generics.len()];
             let module = std::mem::replace(&mut self.b.module, s.module);
             let item = std::mem::replace(&mut self.b.item, s.item.clone());
+            // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
+            let resolving = std::mem::replace(&mut self.b.resolving, false);
             let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
             let generics = std::mem::replace(&mut self.b.generics, unnamed);
             let shown = self.b.shown.clone();
@@ -209,48 +211,10 @@ impl Infer<'_> {
             let self_local = self.b.self_local.take();
             let outer = self.b.made.replace(held);
             for (k, c, size) in owned {
-                let at = self.at(&size);
-                let ends = match &size {
-                    next::Expr::Range(r) if r.step().is_none() && r.walk().is_none() => r
-                        .lo()
-                        .zip(r.hi())
-                        .map(|(lo, hi)| (lo, hi, r.is_inclusive())),
-                    _ => None,
-                };
-                let Some((lo, hi, inclusive)) = ends else {
-                    self.err(
-                        at,
-                        Unbuilt::DomainKind {
-                            kind: crate::kind_name(&size),
-                        },
-                    );
-                    continue;
-                };
-                let (lo, end, ..) = self.domain_ends(&lo, &hi, inclusive);
-                let lo = self.hold(lo, "$lo", &mut pre);
-                let Ty::Dom(i) = c.clone() else {
-                    continue;
-                };
-                let var = |r| TExpr {
-                    kind: TK::Var(r),
-                    ty: Ty::Int,
-                    span: at,
-                };
-                let (to_lo, to_len) = (self.domains[&i].lo, self.domains[&i].len);
-                let len = TExpr {
-                    kind: TK::Bin(BinOp::Sub, Box::new(end), Box::new(lo.clone())),
-                    ty: Ty::Int,
-                    span: at,
-                };
-                pre.push(TStmt::Assign(var(to_lo), lo));
-                pre.push(TStmt::Assign(var(to_len), len));
-                if let Ty::Struct(_, targs, _) = &ty {
-                    if let Some(t) = targs.get(k) {
-                        self.unify(t, &c);
-                    }
-                }
+                self.set_owned_ends(k, c, &size, &ty, &mut pre);
             }
             self.b.module = module;
+            self.b.resolving = resolving;
             self.b.item = item;
             self.b.scopes = scopes;
             self.b.self_local = self_local;
@@ -583,6 +547,57 @@ impl Infer<'_> {
         }
         self.b.scopes.pop();
         mk(TK::Block(stmts, Some(Box::new(tail))), ty)
+    }
+
+    /// Sets the ends of one of a new value's own domains from its fields (R04b.1.7).
+    fn set_owned_ends(
+        &mut self,
+        k: usize,
+        c: Ty,
+        size: &next::Expr,
+        ty: &Ty,
+        pre: &mut Vec<TStmt>,
+    ) {
+        let at = self.at(size);
+        let ends = match size {
+            next::Expr::Range(r) if r.step().is_none() && r.walk().is_none() => r
+                .lo()
+                .zip(r.hi())
+                .map(|(lo, hi)| (lo, hi, r.is_inclusive())),
+            _ => None,
+        };
+        let Some((lo, hi, inclusive)) = ends else {
+            self.err(
+                at,
+                Unbuilt::DomainKind {
+                    kind: crate::kind_name(size),
+                },
+            );
+            return;
+        };
+        let (lo, end, ..) = self.domain_ends(&lo, &hi, inclusive);
+        let lo = self.hold(lo, "$lo", pre);
+        let Ty::Dom(i) = c.clone() else {
+            return;
+        };
+        let var = |r| TExpr {
+            kind: TK::Var(r),
+            ty: Ty::Int,
+            span: at,
+        };
+        let (to_lo, to_len) = (self.domains[&i].lo, self.domains[&i].len);
+        let len = TExpr {
+            kind: TK::Bin(BinOp::Sub, Box::new(end), Box::new(lo.clone())),
+            ty: Ty::Int,
+            span: at,
+        };
+        pre.push(TStmt::Assign(var(to_lo), lo));
+        pre.push(TStmt::Assign(var(to_len), len));
+        if let Ty::Struct(_, targs, _) = ty {
+            if let Some(t) = targs.get(k) {
+                self.unify(t, &c);
+            }
+        }
     }
 }
 

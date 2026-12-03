@@ -1,0 +1,116 @@
+//! What each name token of a body resolved to, recorded where the checker decides
+//! (editor/resolution.md). Tools read these facts; none of them looks a name up again.
+
+use super::*;
+
+/// One name token and what the committed check resolved it to (editor/resolution.md §2).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Resolved {
+    /// The item whose text holds `at`: a fn's own, or a top-level run's or const's.
+    pub item: ItemId,
+    /// The token, relative to `item`.
+    pub at: Span,
+    pub to: Resolution,
+}
+
+/// What a name token resolved to. Its ids are this revision's; the driver keys them across
+/// revisions (editor/resolution.md §2a).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Resolution {
+    /// A read or write of a local, a parameter or a top-level value.
+    Var(VarRef),
+    /// A fn named as a value or called, with the type arguments the body solved.
+    Fn {
+        fn_: FnId,
+        targs: Vec<Ty>,
+    },
+    Const(decls::ConstId),
+    /// Field `index` of a struct, named bare in its own method.
+    Field {
+        struct_: StructId,
+        index: usize,
+    },
+    /// Variant `index` of an enum, named bare.
+    Variant {
+        enum_: StructId,
+        index: usize,
+    },
+    /// Value parameter `param` of the fn, `P` of `Mod<P>` read as a value.
+    TypeValue {
+        param: usize,
+    },
+    /// Looked up and not found, with what its place accepts: what completion offers there.
+    Error {
+        wanted: Wanted,
+    },
+}
+
+/// What an unresolved name's place accepts.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Wanted {
+    Value,
+}
+
+/// A callee written as a bare name, with its token when that token resolves to the callee.
+#[derive(Clone, Copy)]
+pub(super) struct CalleeName<'a> {
+    pub(super) name: &'a str,
+    pub(super) at: Option<Span>,
+}
+
+impl<'a> CalleeName<'a> {
+    /// A name the program wrote at `at`.
+    pub(super) fn written(name: &'a str, at: Span) -> Self {
+        CalleeName { name, at: Some(at) }
+    }
+    /// A name with no token of its own to resolve: one the checker made, as a record's type,
+    /// or one whose token resolves as something else, as a member call's.
+    pub(super) fn unwritten(name: &'a str) -> Self {
+        CalleeName { name, at: None }
+    }
+}
+
+impl Infer<'_> {
+    /// Records that the token at `at` resolved `to`. A copy, of an instance or a context, records
+    /// nothing (§4), and neither does a field walk's body, whose one entry per token is still to
+    /// come (§2 `PerField`).
+    pub(super) fn resolve(&mut self, at: Span, to: Resolution) {
+        if self.b.resolving && self.copy == 0 && self.b.fields_at.is_none() {
+            let item = self.b.item.clone();
+            self.b.resolved.push(Resolved { item, at, to });
+        }
+    }
+    /// The error node of a name looked up and not found, recorded with what its place accepts.
+    /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
+    /// facts come from its own check (editor/resolution.md §4).
+    pub(super) fn unrecorded<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let resolving = std::mem::replace(&mut self.b.resolving, false);
+        let out = f(self);
+        self.b.resolving = resolving;
+        out
+    }
+
+    pub(super) fn unresolved(&mut self, at: Span, wanted: Wanted) -> TExpr {
+        self.resolve(at, Resolution::Error { wanted });
+        Self::error_node(at)
+    }
+    /// The entries recorded since `from`, solved and in source order: one per token (R1).
+    pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
+        let mut out = self.b.resolved.split_off(from);
+        for r in &mut out {
+            if let Resolution::Fn { targs, .. } = &mut r.to {
+                for t in targs.iter_mut() {
+                    *t = self.zonk(t);
+                }
+            }
+        }
+        let key = |r: &Resolved| (r.item.clone(), r.at.order());
+        out.sort_by_key(key);
+        debug_assert!(
+            out.windows(2).all(|w| key(&w[0]) != key(&w[1])),
+            "a token resolved twice: {:?}",
+            out.windows(2).find(|w| key(&w[0]) == key(&w[1]))
+        );
+        out
+    }
+}

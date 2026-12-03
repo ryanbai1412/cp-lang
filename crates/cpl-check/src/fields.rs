@@ -402,14 +402,7 @@ impl Infer<'_> {
                 })
                 .collect();
             let n = self.errors.len();
-            let e = self.scoped_block(span, |cx, out| {
-                if !parts.is_empty() {
-                    let v = cx.at_field(parts, span);
-                    cx.let_pattern(&pat, false, v, out);
-                }
-                let e = cx.expr(&body, Some(fty));
-                Some(cx.coerce(e, fty))
-            });
+            let e = self.walk_field(span, parts, &pat, &body, fty);
             let name = self.field_name(&Ty::Struct(d, targs.to_vec(), Vec::new()), i);
             self.field_said(n, name, fty);
             out.push(CallArg {
@@ -420,5 +413,27 @@ impl Infer<'_> {
             });
         }
         Some((lets, out))
+    }
+
+    /// One field's value in a field walk. Each field's copy records nothing until `PerField`
+    /// lands (editor/resolution.md).
+    fn walk_field(
+        &mut self,
+        span: Span,
+        parts: Vec<TExpr>,
+        pat: &next::Pattern,
+        body: &next::Expr,
+        fty: &Ty,
+    ) -> TExpr {
+        self.unrecorded(|cx| {
+            cx.scoped_block(span, |cx, out| {
+                if !parts.is_empty() {
+                    let v = cx.at_field(parts, span);
+                    cx.let_pattern(pat, false, v, out);
+                }
+                let e = cx.expr(body, Some(fty));
+                Some(cx.coerce(e, fty))
+            })
+        })
     }
 }

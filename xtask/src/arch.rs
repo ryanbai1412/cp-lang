@@ -317,7 +317,7 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                 );
                 if key.starts_with("crates/cpl-check/") && !key.ends_with("/probe.rs") {
                     let bare = |l: &str| {
-                        ["errors.", "obligations.", "refused_names."]
+                        ["errors.", "obligations.", "refused_names.", "resolved."]
                             .iter()
                             .any(|v| {
                                 ["truncate(", "drain(", "clear()"]

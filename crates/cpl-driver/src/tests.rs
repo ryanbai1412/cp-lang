@@ -1365,3 +1365,5 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let out = "10 2 15 6.2831853072 3\n";
     assert_eq!((c.run("").output, raw(&c).output), (out.into(), out.into()));
 }
+
+mod resolved;

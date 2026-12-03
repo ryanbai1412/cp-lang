@@ -56,9 +56,9 @@ impl Infer<'_> {
             return None;
         };
         let array = self.role_structs.role_struct(Role::Array)?;
+        let m = self.method_in(&self.items.s(array).methods, name.text)?;
         let mut pre = Vec::new();
         let axis = self.axis_of(index, span, &mut pre)?;
-        let m = self.method_in(&self.items.s(array).methods, name.text)?;
         let given = vec![axis, self.new_ty()];
         let f = self.fnref(m, given, Vec::new());
         let call = self.call_fn(f, None, args, span, want);

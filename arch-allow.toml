@@ -100,7 +100,7 @@
 "crates/cpl-check/src/call.rs" = 1725
 "crates/cpl-check/src/domain.rs" = 950
 "crates/cpl-check/src/expr.rs" = 1925
-"crates/cpl-check/src/lib.rs" = 2000
+"crates/cpl-check/src/lib.rs" = 1975
 "crates/cpl-check/src/member.rs" = 1525
 "crates/cpl-check/src/pattern.rs" = 1175
 "crates/cpl-check/src/range.rs" = 1100
@@ -153,7 +153,7 @@
 "crates/cpl-check/src/member.rs::member" = 240
 "crates/cpl-check/src/member.rs::member_on" = 220
 "crates/cpl-check/src/memo.rs::memo_fn" = 200
-"crates/cpl-check/src/name.rs::name" = 130
+"crates/cpl-check/src/name.rs::name" = 100
 "crates/cpl-check/src/oblige.rs::meet" = 100
 "crates/cpl-check/src/oblige.rs::solve" = 190
 "crates/cpl-check/src/pattern.rs::alternatives" = 100
@@ -170,7 +170,7 @@
 "crates/cpl-check/src/synth.rs::synth_body" = 160
 "crates/cpl-check/src/top.rs::library_const" = 90
 "crates/cpl-check/src/unify.rs::coerce" = 350
-"crates/cpl-check/src/variants.rs::construct" = 140
+"crates/cpl-check/src/variants.rs::construct" = 110
 "crates/cpl-check/src/variants.rs::match_" = 110
 "crates/cpl-check/src/zonk.rs::zonk_expr" = 100
 "crates/cpl-cpp/src/lib.rs::block" = 180

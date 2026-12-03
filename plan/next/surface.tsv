@@ -71,6 +71,8 @@ crates/cpl-check/src/instances.rs	fn impl_ask
 crates/cpl-check/src/instances.rs	struct BodyAnswer
 crates/cpl-check/src/instances.rs	struct CopyAsk
 crates/cpl-check/src/instances.rs	struct InstanceAnswer
+crates/cpl-check/src/key.rs	fn body_key
+crates/cpl-check/src/key.rs	struct BodyKey
 crates/cpl-check/src/lib.rs	enum Callee
 crates/cpl-check/src/lib.rs	enum ConstError
 crates/cpl-check/src/lib.rs	enum Requirement
@@ -78,10 +80,8 @@ crates/cpl-check/src/lib.rs	enum Shown
 crates/cpl-check/src/lib.rs	enum TArg
 crates/cpl-check/src/lib.rs	enum TK
 crates/cpl-check/src/lib.rs	enum TStmt
-crates/cpl-check/src/lib.rs	fn body_key
 crates/cpl-check/src/lib.rs	fn top_decided
 crates/cpl-check/src/lib.rs	fn top_global
-crates/cpl-check/src/lib.rs	struct BodyKey
 crates/cpl-check/src/lib.rs	struct Checker
 crates/cpl-check/src/lib.rs	struct ConstAnswer
 crates/cpl-check/src/lib.rs	struct DomInfo
@@ -103,8 +103,10 @@ crates/cpl-check/src/lib.rs	use domain::Domains
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
 crates/cpl-check/src/lib.rs	use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer}
+crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
+crates/cpl-check/src/lib.rs	use resolved::{Resolution, Resolved, Wanted}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
 crates/cpl-check/src/pattern.rs	fn plain_name
@@ -113,6 +115,9 @@ crates/cpl-check/src/requires.rs	fn inherited
 crates/cpl-check/src/requires.rs	fn ret_cycle
 crates/cpl-check/src/requires.rs	struct Inherited
 crates/cpl-check/src/requires.rs	struct Uses
+crates/cpl-check/src/resolved.rs	enum Resolution
+crates/cpl-check/src/resolved.rs	enum Wanted
+crates/cpl-check/src/resolved.rs	struct Resolved
 crates/cpl-check/src/types.rs	struct ItemTypes
 crates/cpl-check/src/types.rs	struct TyId
 crates/cpl-check/src/types.rs	struct TypeView

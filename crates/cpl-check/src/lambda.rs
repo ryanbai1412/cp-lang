@@ -473,7 +473,7 @@ impl<'a> Infer<'a> {
             let args: Vec<CallArg> = (xs.into_iter())
                 .map(|x| CallArg::held(None, x, span))
                 .collect();
-            cx.call_named(&name, &[], &args, span, Some(ret))
+            cx.call_named(CalleeName::unwritten(&name), &[], &args, span, Some(ret))
         };
         self.lambda_of(params, None, LamBody::Built(Box::new(body)), want, span)
     }

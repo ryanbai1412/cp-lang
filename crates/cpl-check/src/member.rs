@@ -865,7 +865,7 @@ impl<'a> Infer<'a> {
             }
         };
         if let Some(args) = call {
-            return Some(self.call_of(name.text, x, &[], args, span, want));
+            return Some(self.call_of(CalleeName::unwritten(name.text), x, &[], args, span, want));
         }
         match x {
             decls::Named::Const(c) => Some(self.const_read(c, span)),
@@ -984,7 +984,8 @@ impl<'a> Infer<'a> {
                 }
                 Some(Clear::Declared(c)) => {
                     let n = self.items.f(c).name.clone();
-                    return self.call_of(&n, decls::Named::Fn(c), &[], args, span, want);
+                    let callee = CalleeName::unwritten(&n);
+                    return self.call_of(callee, decls::Named::Fn(c), &[], args, span, want);
                 }
                 None => {}
             }

@@ -33,6 +33,7 @@ impl Infer<'_> {
             return e;
         }
         if let Some((v, ty)) = self.lookup(n) {
+            self.resolve(span, Resolution::Var(v));
             return TExpr {
                 kind: TK::Var(v),
                 ty,
@@ -46,6 +47,9 @@ impl Infer<'_> {
                 .get(n)
                 .and_then(|sym| self.impls().lookup_member(&s.ty, sym))
             {
+                if let Ty::Struct(struct_, ..) = self.shallow(&s.ty) {
+                    self.resolve(span, Resolution::Field { struct_, index: i });
+                }
                 return TExpr {
                     kind: TK::Field(Box::new(s), i),
                     ty,
@@ -54,14 +58,19 @@ impl Infer<'_> {
             }
         }
         if let Some(decls::Named::Const(c)) = self.named(self.b.module, n) {
+            self.resolve(span, Resolution::Const(c));
             return self.const_read(c, span);
         }
         if let Some(d) = self.fn_named(self.b.module, n) {
             if self.rows.role_fn(Role::Todo) == Some(d) {
+                let targs = Vec::new();
+                self.resolve(span, Resolution::Fn { fn_: d, targs });
                 let ty = self.never(None);
                 return todo_trap(span, ty);
             }
             let f = self.fnref(d, Vec::new(), Vec::new());
+            let targs = f.targs.clone();
+            self.resolve(span, Resolution::Fn { fn_: d, targs });
             return self.fn_item_value(f, span);
         }
         // `P` of `Mod<P>`, a value parameter, read as a value (R08.2.4).
@@ -74,6 +83,7 @@ impl Infer<'_> {
                     .contains(p)
             })
         {
+            self.resolve(span, Resolution::TypeValue { param: p });
             return TExpr {
                 kind: TK::TypeValue(Ty::Param(p)),
                 ty: Ty::Int,
@@ -84,6 +94,7 @@ impl Infer<'_> {
             return self.domain_value(d, span);
         }
         if let Some((e, i)) = self.scoped_variant(n) {
+            self.resolve(span, Resolution::Variant { enum_: e, index: i });
             return self.variant(e, i, Vec::new(), &[], span);
         }
         if let Some(&(_, _, id)) =
@@ -116,49 +127,48 @@ impl Infer<'_> {
             });
             self.err(span, msg);
         } else if !self.b.refused_names.iter().any(|r| r == n) {
-            let mut msg = Msg::verdict(
-                cpl_diag::codes::UNRESOLVED_NAME,
-                cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),
-            );
-            let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
-            if let Some(&(_, v, p)) = own {
-                let (x, p, test) = (self.text(v), self.text(p), v.to(p));
-                msg.help =
-                    Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
-                msg.fixes.push(cpl_base::msg::Fix {
-                    title: format!("write `let {p} = {x}`"),
-                    edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
-                });
-            } else if let Some(fix) = self.import_fix(n, span) {
-                msg.fixes.push(fix);
-            } else if let Some((help, fix)) = habit(n) {
-                msg.help = Some(help);
-                msg.fixes
-                    .extend(fix.filter(|f| !f.is_empty()).map(|f| cpl_base::msg::Fix {
-                        title: format!("change to `{f}`"),
-                        edits: vec![(self.b.item.at(span), f.to_string())],
-                    }));
-            } else if let Some(near) = self.closest_name(n) {
-                msg.help = Some(format!("did you mean `{near}`?"));
-                msg.fixes.push(cpl_base::msg::Fix {
-                    title: format!("change to `{near}`"),
-                    edits: vec![(self.b.item.at(span), near)],
-                });
-            } else {
-                // No std export is one character long, and contest code is full of one-letter
-                // locals, so "not in the stdlib" there is only noise.
-                if n.chars().nth(1).is_some() {
-                    msg.text = cpl_diag::msgs::check::NO_NAME_IN_SCOPE_OR_STD.say(&[&n]);
-                }
-                msg.help = Some(cpl_diag::msgs::check::DECLARE_IT_FIRST.say(&[&n]));
+            self.unscoped(n, span);
+        }
+        self.unresolved(span, Wanted::Value)
+    }
+    /// Says `n` names nothing in scope, with the fix the likeliest meaning makes.
+    fn unscoped(&mut self, n: &str, span: Span) {
+        let mut msg = Msg::verdict(
+            cpl_diag::codes::UNRESOLVED_NAME,
+            cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),
+        );
+        let own = (self.b.is_only.iter().rev()).find(|o| o.0 == n);
+        if let Some(&(_, v, p)) = own {
+            let (x, p, test) = (self.text(v), self.text(p), v.to(p));
+            msg.help = Some(cpl_diag::msgs::check::IS_BINDS_ONLY_ITS_TEST.say(&[&x, &p, &p, &x]));
+            msg.fixes.push(cpl_base::msg::Fix {
+                title: format!("write `let {p} = {x}`"),
+                edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
+            });
+        } else if let Some(fix) = self.import_fix(n, span) {
+            msg.fixes.push(fix);
+        } else if let Some((help, fix)) = habit(n) {
+            msg.help = Some(help);
+            msg.fixes
+                .extend(fix.filter(|f| !f.is_empty()).map(|f| cpl_base::msg::Fix {
+                    title: format!("change to `{f}`"),
+                    edits: vec![(self.b.item.at(span), f.to_string())],
+                }));
+        } else if let Some(near) = self.closest_name(n) {
+            msg.help = Some(format!("did you mean `{near}`?"));
+            msg.fixes.push(cpl_base::msg::Fix {
+                title: format!("change to `{near}`"),
+                edits: vec![(self.b.item.at(span), near)],
+            });
+        } else {
+            // No std export is one character long, and contest code is full of one-letter
+            // locals, so "not in the stdlib" there is only noise.
+            if n.chars().nth(1).is_some() {
+                msg.text = cpl_diag::msgs::check::NO_NAME_IN_SCOPE_OR_STD.say(&[&n]);
             }
-            self.err(span, msg);
+            msg.help = Some(cpl_diag::msgs::check::DECLARE_IT_FIRST.say(&[&n]));
         }
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error,
-            span,
-        }
+        self.err(span, msg);
     }
     /// The name in scope that `n`, unknown, is most likely a slip for.
     fn closest_name(&self, n: &str) -> Option<String> {

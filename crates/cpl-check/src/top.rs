@@ -123,6 +123,7 @@ impl Infer<'_> {
         }
         self.close_body();
         self.zonk_expr(&mut e);
+        let resolved = self.resolved_since(0);
         for s in &mut out {
             self.zonk_stmt(s);
         }
@@ -167,6 +168,7 @@ impl Infer<'_> {
             requires: Vec::new(),
             calls: Vec::new(),
             ctx: Vec::new(),
+            resolved,
         };
         self.consts.insert(c.0, (row, init));
         self.const_busy.remove(&c);

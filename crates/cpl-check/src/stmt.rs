@@ -921,7 +921,8 @@ impl<'a> Infer<'a> {
                     for (p, t) in ps.iter().zip(tys) {
                         let t = self.body_ty(&t, out);
                         let args: Vec<CallArg> = args.iter().map(CallArg::of).collect();
-                        let v = self.call_named(&n, &[], &args, span, Some(&t));
+                        let v =
+                            self.call_named(CalleeName::unwritten(&n), &[], &args, span, Some(&t));
                         let v = self.coerce(v, &t);
                         self.let_pattern_at(p, mutable, v, at, out);
                     }

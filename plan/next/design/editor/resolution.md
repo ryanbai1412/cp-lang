@@ -13,13 +13,15 @@ Ownership is by syntax node, never by position in the text:
 
 | Owner | Nodes | Where |
 |---|---|---|
-| **items** (`cpl-items`) | declaration names (fn, struct, enum, field, variant, param, generic param, trait, impl head, alias, const and top-level value names) and type nodes outside a body: signatures, `use` paths, `uses` clauses | `ItemNames` per item, query `names(item)` |
+| **items** (`cpl-items`) | declaration names (fn, struct, enum, field, variant, param, generic param, trait, impl head, alias, const and top-level value names) and type nodes not inside an expression node: signatures, `use` paths, `uses` clauses | `ItemNames` per item, query `names(item)` |
 | **body** (`cpl-check`) | `Block` nodes and every expression node anywhere: bodies, const initializers, top-level statement runs, default arguments, preconditions, decorator arguments; plus everything inside a block (nested fn headers, `let`/lambda annotations, written type arguments, labels) | `TypedFn::resolved` (the generic check only, §4) |
 
 Every expression is resolved by a body-like check with types, so `a.len()` in a precondition
 resolves like one in a body. A default argument is checked as its own generic body: members of
 its type parameters resolve as `ParamMember` (`id: F = F.zero`), and each per-call instance is a
-copy that records nothing (§4); what programs mean does not change. No node has two owners or
+copy that records nothing (§4). The generic check of a default reports no diagnostics (each
+per-call copy reports, as today), and a node that fails only generically records `ParamMember`,
+never `Error`, so what programs mean does not change. No node has two owners or
 none (§7 checks this).
 
 A tool reads both through one driver index per file (§5); neither owner recomputes the other's.
@@ -36,7 +38,7 @@ pub struct Resolved {
 pub enum Resolution {
     Binds(DeclKey),            // a binder: let/pattern/param/for/lambda param/nested fn name
     Var(DeclKey),              // a read or write of a binder or top-level value
-    Fn { fn_: FnId, targs: Vec<Ty> },           // targs zonked into the entry by zonk_fn
+    Fn { fn_: FnId, targs: Vec<Ty> },           // targs zonked into the entry (§4)
     Method { fn_: FnId, via: Option<FnId>, targs: Vec<Ty> }, // chosen fn; `via` = trait decl through a bound
     Op { fn_: FnId, targs: Vec<Ty> },           // operator spelled by name or symbol: the impl fn
     Field(FieldRef),           // FieldRef { struct_: StructId, index } (declaration identity)
@@ -56,6 +58,9 @@ pub enum Resolution {
 }
 pub enum Wanted { Value, Type, Member { recv: Ty }, ArgLabel { fn_: FnId } }
 ```
+
+In `cpl-check` an entry names its item by `ItemId` and a binder by this revision's `VarRef`; the
+driver turns them into the `ItemPath` and `DeclKey` above (§2a), so the checker keeps no paths.
 
 ### 2a. Identity across revisions
 
@@ -118,8 +123,9 @@ copies (`copy != 0`) and `at_impl` copies of trait default methods record nothin
 own generic check (with `Self` a parameter) records for its default methods, and copy 0 is
 always checked for `uses` fns. Debug builds assert each context copy would have recorded the
 same list. A member of a type parameter resolved per instance records `ParamMember`.
-`TypedFn::calls` is unchanged: type arguments live in the entries (`zonk_fn` zonks them), so
-link and `requires.rs` read what they read today.
+`TypedFn::calls` is unchanged: type arguments live in the entries (every zonk entry point
+zonks them: fns, top-level runs through `zonk_stmt`, default bodies, and each
+`Wanted::Member { recv }`), so link and `requires.rs` read what they read today.
 
 ## 5. Driver index and API
 

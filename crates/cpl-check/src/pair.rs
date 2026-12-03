@@ -51,6 +51,7 @@ impl Infer<'_> {
     /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
     /// an index lends (`a[i].pop()`, R05.3.3) or the place a place pair's `mut` form lends
     /// (`r.last().push(x)`). `None` when `base` is read as a value; `Some(None)` when diagnosed.
+    /// A lent receiver is checked again as a place, so its check as a value since `mark` goes.
     pub(super) fn lent_recv(
         &mut self,
         base: &next::Expr,
@@ -65,12 +66,14 @@ impl Infer<'_> {
         }
         let base = unparen(base.clone());
         if let next::Expr::Index(ix) = &base {
+            self.rewind(mark);
             return Some(self.hoist_indices(ix, pre));
         }
         // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
         let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());
         if let Some((ix, n)) = cell {
             let fields = super::cell::lent_fields(recv, n)?;
+            self.rewind(mark);
             let lent = self.hoist_indices(&ix, pre).map(|(root, mut keys)| {
                 keys.push(Level {
                     fields,

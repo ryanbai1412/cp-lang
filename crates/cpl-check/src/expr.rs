@@ -755,7 +755,7 @@ impl<'a> Infer<'a> {
         let args: Vec<CallArg> = (fields.iter().zip(&names))
             .map(|(f, n)| CallArg::labelled(Some(n.clone()), f.value(), self.at(f)))
             .collect();
-        self.call_named(&callee, &[], &args, span, want)
+        self.call_named(CalleeName::unwritten(&callee), &[], &args, span, want)
     }
     /// `base.name`: a domain a type owns, or a member of the value.
     fn field_value(&mut self, f: &next::FieldExpr, want: Option<&Ty>, span: Span) -> TExpr {
@@ -927,6 +927,7 @@ impl<'a> Infer<'a> {
                 };
             }
         }
+        let at = self.at(&callee);
         match (&callee, name.as_deref()) {
             (next::Expr::Field(f), _) => {
                 let (Some(base), Some(m)) = (f.base(), f.name()) else {
@@ -969,13 +970,12 @@ impl<'a> Infer<'a> {
             (_, Some(n)) if self.bare_variant(n, want).is_some() => {
                 match self.bare_variant(n, want) {
                     Some((e, i)) => self.variant(e, i, Vec::new(), &args, span),
-                    None => self.call_named(n, &[], &args, span, want),
+                    None => self.call_named(CalleeName::written(n, at), &[], &args, span, want),
                 }
             }
             // A `@free_form` trait method's plain call is the method call on its first argument,
             // so a type's own member or override is the call, as `x.n(..)` would pick (R01.10.1).
             (_, Some(n)) if unbound(self, n) && self.free_form_call(n, &args) => {
-                let at = self.at(&callee);
                 if let Some(v) = self.free_form_tests(n, &args, at, span, want) {
                     return v;
                 }
@@ -991,20 +991,19 @@ impl<'a> Infer<'a> {
                 let Some(seq) = written[0].value() else {
                     return Self::error_node(span);
                 };
-                let at = self.at(&callee);
                 let name = Called::written(self.syms, n, at);
                 self.member(&seq, name, Some(&args[1..]), span, want, &[])
             }
             (_, Some(n)) if unbound(self, n) && self.names_io(n) => {
                 let args = self.io_args(&args);
-                self.call_named(n, &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
             }
             // `Z(10)` of `type Z = Mod(p)`: the type that statement made (R03.5.1).
             (_, Some(n)) if unbound(self, n) && self.b.made_type(self.syms, n).is_some() => {
-                self.call_named(n, &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
             }
             (_, Some(n)) if self.declared(n) && !self.self_form_unfit(n, &args) => {
-                self.call_named(n, &[], &args, span, want)
+                self.call_named(CalleeName::written(n, at), &[], &args, span, want)
             }
             // `Box<Int>(5)`, `List<Int>()`: the written type arguments come first.
             (next::Expr::Generic(g), _)
@@ -1012,7 +1011,7 @@ impl<'a> Infer<'a> {
             {
                 let n = self.declared_base(g).unwrap_or_default();
                 let targs: Vec<next::Type> = super::member::written_types(g);
-                self.call_named(&n, &targs, &args, span, want)
+                self.call_named(CalleeName::unwritten(&n), &targs, &args, span, want)
             }
             (next::Expr::Generic(g), _) if self.returned_by_generic(g).is_some() => {
                 let Some((t, n, f)) = self.returned_by_generic(g) else {

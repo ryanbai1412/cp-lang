@@ -332,7 +332,7 @@ impl<'a> Infer<'a> {
                     CallArg::held(None, old, at),
                     CallArg::held(None, v.clone(), v.span),
                 ];
-                self.call_named(f.text(), &[], &args, at, Some(&want))
+                self.call_named(CalleeName::unwritten(f.text()), &[], &args, at, Some(&want))
             }
         }
     }

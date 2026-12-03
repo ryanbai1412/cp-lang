@@ -19,6 +19,10 @@ use cpl_ty::intr::Scalar;
 use cpl_ty::ty;
 use cpl_ty::ty::RangeRef;
 pub use cpl_ty::ty::{DomBody, DomId};
+use key::copy_of;
+pub use key::{body_key, BodyKey};
+use resolved::CalleeName;
+pub use resolved::{Resolution, Resolved, Wanted};
 use std::collections::HashMap;
 use std::collections::HashSet;
 
@@ -29,7 +33,9 @@ mod counted;
 mod decided;
 mod defaults;
 mod domain;
+mod key;
 mod probe;
+mod resolved;
 pub use pattern::plain_name;
 mod shapes;
 mod show;
@@ -417,6 +423,8 @@ pub struct TypedFn {
     /// For a context copy: the values it is checked under, by context key and field, in
     /// that order (R09.1.4); empty for the fn itself and for an instance copy.
     pub ctx: Vec<CtxSetting>,
+    /// What each name token resolved to, in source order (editor/resolution.md §2).
+    pub resolved: Vec<Resolved>,
 }
 
 /// What a generic fn's body asks of its type parameters and leaves to each call to decide.
@@ -515,29 +523,6 @@ enum SetVar {
 /// One context a copy of a fn is made for: the context's key, its field, and the value's text.
 pub type CtxSetting = (ItemKey, String, String);
 
-/// A body by where it is written, never by the `FnId` naming it in one compile: what its
-/// checked copies are kept under across edits (`Ids`), and the per-body store's key.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct BodyKey {
-    /// The fn's item and its place among the fns that item writes (`FnDecl::at`).
-    pub fn_: ItemKey,
-    /// The contexts it is checked under, in their keys' order.
-    pub frames: Vec<CtxSetting>,
-    /// Where the impl is written that a trait's default method is checked for. A place, not
-    /// an `ImplId`: an impl a body writes has none, and a place is relative to its item.
-    pub at_impl: Option<SourceId>,
-}
-
-impl BodyKey {
-    /// The fn whose body it is in this compile: the one use of its `FnId`.
-    pub fn fn_id(&self, items: &dyn Items) -> Option<FnId> {
-        items
-            .fns_of(&self.fn_.item)
-            .get(self.fn_.at as usize)
-            .copied()
-    }
-}
-
 /// The tables a body adds to, whose ids it names in its types.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum Table {
@@ -556,28 +541,6 @@ pub struct Ids {
     /// The instance copies (R08.2.13), by body and type arguments (impl generics first, then
     /// the fn's own).
     pub insts: HashMap<(BodyKey, Vec<Ty>), u64>,
-}
-
-/// The key of fn `d`'s own body, checked under no context.
-pub fn body_key(d: &decls::FnDecl) -> BodyKey {
-    BodyKey {
-        fn_: ItemKey {
-            item: d.item.clone(),
-            at: d.at,
-        },
-        frames: Vec::new(),
-        at_impl: None,
-    }
-}
-
-/// The number of a context or instance copy of a body: a hash of its key and type arguments
-/// alone, so a copy is named the same whichever body asked for it first and in any load
-/// (structure.md, "Keys and ids"). 0 is the generic body.
-fn copy_of(key: &BodyKey, targs: Option<&[Ty]>) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = cpl_base::ids::StableHasher::new(0);
-    (key, targs).hash(&mut h);
-    h.finish().max(1)
 }
 
 struct Infer<'a> {
@@ -781,6 +744,9 @@ struct Body {
     rejects: Vec<(SourceId, call::Rejected)>,
     /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(SourceId, FnId, Vec<Ty>)>,
+    /// The name tokens resolved so far, and whether this body records them: a copy does not.
+    resolved: Vec<Resolved>,
+    resolving: bool,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
     unmet_said: std::collections::HashSet<(SourceId, Ty, TraitId)>,
@@ -899,6 +865,8 @@ impl Body {
             omitted: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
+            resolved: Vec::new(),
+            resolving: true,
             unmet_said: Default::default(),
             left_parts: Default::default(),
             refused_names: Default::default(),
@@ -1489,6 +1457,7 @@ impl<'a> Checker<'a> {
             requires: Vec::new(),
             calls: cx.b.calls.clone(),
             ctx: Vec::new(),
+            resolved: cx.resolved_since(0),
         };
         let top = BodyAnswer {
             typed,
@@ -1696,6 +1665,7 @@ impl<'a> Infer<'a> {
         self.inst = inst;
         let errs = self.errors.len();
         let calls0 = self.b.calls.len();
+        let resolved0 = self.b.resolved.len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
         let f = d.f(id);
@@ -1887,6 +1857,7 @@ impl<'a> Infer<'a> {
             requires: Vec::new(),
             calls: Vec::new(),
             ctx: Vec::new(),
+            resolved: Vec::new(),
         };
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
@@ -1895,6 +1866,7 @@ impl<'a> Infer<'a> {
         self.unexplained_errors(&out.locals, errs);
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
+        out.resolved = self.resolved_since(resolved0);
         self.b.decl = None;
         self.made = top_made;
         self.b.module = self.program;

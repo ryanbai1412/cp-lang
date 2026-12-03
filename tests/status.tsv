@@ -1276,7 +1276,7 @@ core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	engine	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	interp	pass	
 core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz`
-core-02/optional-walks-through-present.cp	check	next	wrong-reject	check: program:7:14: E0302: expected `Int`, found `?Int`
+core-02/optional-walks-through-present.cp	check	next	wrong-reject	check: program:7:7: E0806: nothing here says what `T` is in this call of `chain`
 core-02/owned-lent-same-type.cp	check	next	pass	
 core-02/owned-lent-same-type.cp	run	canonical	pass	
 core-02/owned-lent-same-type.cp	run	cpp	pass	
