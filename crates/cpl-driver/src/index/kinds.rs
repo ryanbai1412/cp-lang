@@ -15,10 +15,13 @@ pub(super) fn facts(
     db: &Db,
     (d, loaded): (&Decls, &Loaded),
     root: &FileId,
-    written: &[Span],
+    (written, memos): (&[Span], &HashMap<ItemId, ItemPath>),
     out: &mut [Indexed],
 ) -> Result<(), DbError> {
-    let kinds = items(d);
+    let mut kinds = items(d);
+    for (item, path) in memos {
+        kinds.insert(path.clone(), (OfferKind::Fn, item.clone()));
+    }
     let std_modules = db.get::<crate::front::StdIndexed>(&())?;
     for n in out.iter_mut() {
         n.written = !n.declares && written.contains(&n.at);

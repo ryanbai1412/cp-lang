@@ -17,11 +17,13 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 mod domains;
+mod items;
 mod kinds;
 mod shows;
 mod top;
 mod types;
 use domains::{body_domains, BodyDomains};
+use items::{item_names, keywords, memo_fns};
 use shows::Shows;
 use top::{statement_key, written_name, Top};
 use types::{generic_key, signature_types};
@@ -177,8 +179,9 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let statements = item_names(db, root, (&mut out, &mut scopes, &mut written))?;
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
     let d = db.get::<Declared>(root)?.0;
-    let consts = d.consts.iter().map(|c| c.item.clone()).collect();
-    let top = Top::new(&top.0.typed, statements, consts);
+    let consts: HashSet<ItemId> = d.consts.iter().map(|c| c.item.clone()).collect();
+    let memos = memo_fns(db, &d, &consts)?;
+    let top = Top::new(&top.0.typed, statements, (consts, memos.clone()));
     let program = (d.module_names.iter())
         .position(|m| m == PROGRAM)
         .map(decls::ModId);
@@ -205,7 +208,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
-    kinds::facts(db, (&d, &loaded), root, &written, &mut out)?;
+    kinds::facts(db, (&d, &loaded), root, (&written, &memos), &mut out)?;
     merge(&mut out);
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
     scopes.dedup();
@@ -215,76 +218,6 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         module,
         keywords: keywords(db, root)?,
     })
-}
-
-/// Each program item's own declared names into `out`, its span into `scopes`, the names its
-/// assignments write into `written`; and each top-level statement's path.
-fn item_names(
-    db: &Db,
-    root: &FileId,
-    (out, scopes, written): (&mut Vec<Indexed>, &mut Vec<Span>, &mut Vec<Span>),
-) -> Result<HashMap<ItemId, ItemPath>, DbError> {
-    let mut statements = HashMap::new();
-    let mut seen: HashMap<String, u32> = HashMap::new();
-    for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
-        let Some(start) = db.get::<ItemAt>(&item)? else {
-            continue;
-        };
-        let syntax = db
-            .get::<ItemOf>(&item)?
-            .map(|i| SyntaxNode::new_root(i.green));
-        // A fn's params are seen in the whole fn.
-        scopes.extend((syntax.iter()).map(|s| shifted(s.span(), start)));
-        written.extend(assigned(syntax.as_ref(), start));
-        let stmt = syntax.and_then(ast::Item::cast).and_then(|i| i.stmt());
-        if let Some(stmt) = stmt.filter(|_| item.name.is_empty()) {
-            let key = statement_key(&stmt);
-            let nth = seen.entry(key.clone()).or_default();
-            statements.insert(item.clone(), ItemPath::statement(PROGRAM, &key, *nth));
-            *nth += 1;
-        }
-        out.extend(db.get::<ItemNames>(&item)?.iter().map(|n| Indexed {
-            at: shifted(n.at, start),
-            decl: Some(n.decl.clone()),
-            declares: true,
-            member: false,
-            seen_from: start + n.at.end,
-            written: false,
-            shown: None,
-            offered: None,
-            overloads: None,
-            item_kind: None,
-            std: false,
-            site: None,
-            binding: None,
-        }));
-    }
-    Ok(statements)
-}
-
-/// Each name the assignments of item `syntax`, at `start`, write.
-fn assigned(syntax: Option<&SyntaxNode>, start: u32) -> impl Iterator<Item = Span> + '_ {
-    (syntax.into_iter().flat_map(|s| s.descendants()))
-        .filter_map(ast::AssignStmt::cast)
-        .filter_map(|a| a.target())
-        .filter_map(written_name)
-        .map(move |t| shifted(t.span(), start))
-}
-
-/// Each contextual word the program's items read as a keyword, in order.
-fn keywords(db: &Db, root: &FileId) -> Result<Vec<Span>, DbError> {
-    let mut out = Vec::new();
-    for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
-        let (Some(start), Some(syntax)) = (db.get::<ItemAt>(&item)?, db.get::<ItemOf>(&item)?)
-        else {
-            continue;
-        };
-        let words = SyntaxNode::new_root(syntax.green).tokens();
-        let words = words.filter(|t| t.kind() == TokenKind::Word);
-        out.extend(words.map(|t| shifted(t.span(), start)));
-    }
-    out.sort_by_key(|s| s.start);
-    Ok(out)
 }
 
 /// `out` sorted by place, one name per declaration at each: a program `const`'s is twice, its
@@ -590,6 +523,14 @@ impl<'a> Keys<'a> {
         };
         if let Some(item) = global.and_then(|g| self.top.const_item(g)) {
             return self.shows.named(item);
+        }
+        if let Some(at) = global.and_then(|g| self.top.memo_at(g)) {
+            let (title, docs) = self.shows.written(&at);
+            return Some(Arc::new(Shown {
+                title,
+                ty: None,
+                docs,
+            }));
         }
         let (local, param) = self.var_local(v)?;
         Some(self.shows.local(local, param))

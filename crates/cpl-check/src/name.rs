@@ -28,8 +28,23 @@ impl Infer<'_> {
             || self.self_field(n).is_some()
             || matches!(self.named(self.b.module, n), Some(decls::Named::Const(_)))
     }
+    /// Nested `fn` `n`, read above its statement in its block (R06.1.7).
+    fn ahead(&mut self, n: &str, span: Span) -> Option<TExpr> {
+        let &(_, _, id) =
+            (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)?;
+        let set = self.names_set();
+        self.b.ahead.push((id, n.to_string(), span, set));
+        let e = TExpr {
+            kind: TK::Itself(id),
+            ty: self.lambda_ty(id),
+            span,
+        };
+        self.read_unbound(&e);
+        Some(e)
+    }
     pub(super) fn name(&mut self, n: &str, span: Span) -> TExpr {
         if let Some(e) = self.itself(n, span) {
+            self.read_unbound(&e);
             return e;
         }
         if let Some((v, ty)) = self.lookup(n) {
@@ -97,16 +112,8 @@ impl Infer<'_> {
             self.resolve(span, Resolution::Variant { enum_: e, index: i });
             return self.variant(e, i, Vec::new(), &[], span);
         }
-        if let Some(&(_, _, id)) =
-            (self.b.group.iter()).find(|g| g.1.as_deref() == Some(n) && g.0 > span.start)
-        {
-            let set = self.names_set();
-            self.b.ahead.push((id, n.to_string(), span, set));
-            return TExpr {
-                kind: TK::Itself(id),
-                ty: self.lambda_ty(id),
-                span,
-            };
+        if let Some(e) = self.ahead(n, span) {
+            return e;
         }
         if self.is_ambiguous(self.b.module, n) {
             self.two_imports(n, span);

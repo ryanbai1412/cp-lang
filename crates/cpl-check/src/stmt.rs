@@ -825,6 +825,7 @@ impl<'a> Infer<'a> {
     ) -> VarRef {
         self.memory_peak(name, &v.ty, span);
         let var = self.bind(name, ty);
+        self.bound_lambda(var, &v);
         if !mutable && self.is_none_value(&v) {
             self.none_lets.insert(var);
         }

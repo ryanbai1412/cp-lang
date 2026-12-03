@@ -10,13 +10,15 @@ pub(super) struct Top<'a> {
     statements: HashMap<ItemId, ItemPath>,
     /// The program's `const` items, whose values the top level checks too.
     consts: HashSet<ItemId>,
+    /// The program's `@memo(word)` fns, the top level's statements too, by the path each declares.
+    memos: HashMap<ItemId, ItemPath>,
 }
 
 impl<'a> Top<'a> {
     pub(super) fn new(
         typed: &'a TypedFn,
         statements: HashMap<ItemId, ItemPath>,
-        consts: HashSet<ItemId>,
+        (consts, memos): (HashSet<ItemId>, HashMap<ItemId, ItemPath>),
     ) -> Top<'a> {
         let mut binders = HashMap::new();
         for r in &typed.resolved {
@@ -30,6 +32,7 @@ impl<'a> Top<'a> {
             binders,
             statements,
             consts,
+            memos,
         }
     }
 
@@ -37,6 +40,13 @@ impl<'a> Top<'a> {
     /// the top level checks as a statement.
     pub(super) fn statement(&self, item: &ItemId) -> ItemPath {
         (self.statements.get(item).cloned()).unwrap_or_else(|| item_path(item))
+    }
+
+    /// Where global `g` is declared when it is a program `@memo` fn: the fn's name.
+    pub(super) fn memo_at(&self, g: usize) -> Option<SourceId> {
+        let (item, at) = self.binders.get(&g)?;
+        let top = self.locals.get(g)?.top;
+        (top && self.memos.contains_key(item)).then(|| item.at(Span::new(*at, *at)))
     }
 
     /// The `const` item that binds global `g`.
@@ -51,6 +61,9 @@ impl<'a> Top<'a> {
         let (item, binder) = self.binders.get(&g)?;
         if self.consts.contains(item) {
             return Some(DeclKey::Item(item_path(item)));
+        }
+        if let Some(path) = self.memos.get(item).filter(|_| local.top) {
+            return Some(DeclKey::Item(path.clone()));
         }
         let item = self.statement(item);
         let name = local.name.clone();

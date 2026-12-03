@@ -21,9 +21,10 @@ impl Infer<'_> {
     /// A fn the table cannot key, or whose word names no `@memo_table`, is an ordinary nested
     /// fn, as decls says why.
     pub(super) fn memo_fn(&mut self, fd: &next::FnDecl, rest: &[next::Stmt], out: &mut Vec<TStmt>) {
-        let Some(name) = fd.name().map(|t| t.text().to_string()) else {
+        let Some(token) = fd.name() else {
             return;
         };
+        let name = token.text().to_string();
         let top = self.at_top();
         // A top-level `@memo` is said by decls, where its fn is declared (R06.4.1).
         let unspelled = |x: &next::Decorator| x.args().is_none_or(|a| a.args().next().is_none());
@@ -69,20 +70,7 @@ impl Infer<'_> {
             tr,
             args: targs.clone(),
         };
-        // A table without the impl is said at its `@memo_table`, E0327, not again here.
-        let items = self.items;
-        let filled = (items.impls_by_trait(tr).iter()).map(|&k| &items.imp(k).for_);
-        if filled
-            .into_iter()
-            .any(|t| matches!(t, Ty::Struct(s, ..) if *s == table))
-        {
-            (self.b.obligations).push((
-                table_ty.clone(),
-                tref.clone(),
-                self.b.item.at(span),
-                Origin::Bound,
-            ));
-        }
+        self.oblige_table(table, &table_ty, &tref, span);
         self.reach(get);
         self.reach(set);
         let mk = |kind, ty| TExpr { kind, ty, span };
@@ -208,7 +196,7 @@ impl Infer<'_> {
         );
         self.b.nested = None;
         self.b.recur = None;
-        let f = self.let_bind(&name, false, wrapper.ty.clone(), wrapper, span, out);
+        let f = self.let_bind_named(&token, false, wrapper.ty.clone(), wrapper, span, out);
         // `f.clear()`: the table made fresh, as it was before the first call.
         let place = mk(TK::Var(table_v), table_ty);
         let clear_body = mk(TK::Block(vec![TStmt::Assign(place, fresh)], None), Ty::Unit);
@@ -227,6 +215,17 @@ impl Infer<'_> {
         out.push(TStmt::Let(clear, clear_fn));
         self.b.memo_clears.insert(f, clear);
         self.memo_writes(fd, rest);
+    }
+
+    /// Obliges `table_ty` to fill `tref` when its struct has an impl of the trait at all: a table
+    /// without one is said at its `@memo_table`, E0327, not again here.
+    fn oblige_table(&mut self, table: StructId, table_ty: &Ty, tref: &decls::TraitRef, at: Span) {
+        let items = self.items;
+        let filled = (items.impls_by_trait(tref.tr).iter()).map(|&k| &items.imp(k).for_);
+        if (filled.into_iter()).any(|t| matches!(t, Ty::Struct(s, ..) if *s == table)) {
+            let at = self.b.item.at(at);
+            (self.b.obligations).push((table_ty.clone(), tref.clone(), at, Origin::Bound));
+        }
     }
 
     /// E0311: a `@memo` fn's cache keeps results computed from what it captured, so nothing

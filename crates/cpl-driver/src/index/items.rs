@@ -1,0 +1,90 @@
+//! The program's items as their own text declares them, before any check.
+use super::*;
+
+/// Each program item's own declared names into `out`, its span into `scopes`, the names its
+/// assignments write into `written`; and each top-level statement's path.
+pub(super) fn item_names(
+    db: &Db,
+    root: &FileId,
+    (out, scopes, written): (&mut Vec<Indexed>, &mut Vec<Span>, &mut Vec<Span>),
+) -> Result<HashMap<ItemId, ItemPath>, DbError> {
+    let mut statements = HashMap::new();
+    let mut seen: HashMap<String, u32> = HashMap::new();
+    for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
+        let Some(start) = db.get::<ItemAt>(&item)? else {
+            continue;
+        };
+        let syntax = db
+            .get::<ItemOf>(&item)?
+            .map(|i| SyntaxNode::new_root(i.green));
+        // A fn's params are seen in the whole fn.
+        scopes.extend((syntax.iter()).map(|s| shifted(s.span(), start)));
+        written.extend(assigned(syntax.as_ref(), start));
+        let stmt = syntax.and_then(ast::Item::cast).and_then(|i| i.stmt());
+        if let Some(stmt) = stmt.filter(|_| item.name.is_empty()) {
+            let key = statement_key(&stmt);
+            let nth = seen.entry(key.clone()).or_default();
+            statements.insert(item.clone(), ItemPath::statement(PROGRAM, &key, *nth));
+            *nth += 1;
+        }
+        out.extend(db.get::<ItemNames>(&item)?.iter().map(|n| Indexed {
+            at: shifted(n.at, start),
+            decl: Some(n.decl.clone()),
+            declares: true,
+            member: false,
+            seen_from: start + n.at.end,
+            written: false,
+            shown: None,
+            offered: None,
+            overloads: None,
+            item_kind: None,
+            std: false,
+            site: None,
+            binding: None,
+        }));
+    }
+    Ok(statements)
+}
+
+/// The program's `@memo(word)` fns, which its top level checks as statements, each by the path
+/// its item declares.
+pub(super) fn memo_fns(
+    db: &Db,
+    d: &Decls,
+    consts: &HashSet<ItemId>,
+) -> Result<HashMap<ItemId, ItemPath>, DbError> {
+    let mut out = HashMap::new();
+    let named = (d.statements.iter()).filter(|i| !i.name.is_empty() && !consts.contains(*i));
+    for item in named {
+        let names = db.get::<ItemNames>(item)?;
+        if let Some(DeclKey::Item(path)) = names.first().map(|n| &n.decl) {
+            out.insert(item.clone(), path.clone());
+        }
+    }
+    Ok(out)
+}
+
+/// Each name the assignments of item `syntax`, at `start`, write.
+fn assigned(syntax: Option<&SyntaxNode>, start: u32) -> impl Iterator<Item = Span> + '_ {
+    (syntax.into_iter().flat_map(|s| s.descendants()))
+        .filter_map(ast::AssignStmt::cast)
+        .filter_map(|a| a.target())
+        .filter_map(written_name)
+        .map(move |t| shifted(t.span(), start))
+}
+
+/// Each contextual word the program's items read as a keyword, in order.
+pub(super) fn keywords(db: &Db, root: &FileId) -> Result<Vec<Span>, DbError> {
+    let mut out = Vec::new();
+    for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
+        let (Some(start), Some(syntax)) = (db.get::<ItemAt>(&item)?, db.get::<ItemOf>(&item)?)
+        else {
+            continue;
+        };
+        let words = SyntaxNode::new_root(syntax.green).tokens();
+        let words = words.filter(|t| t.kind() == TokenKind::Word);
+        out.extend(words.map(|t| shifted(t.span(), start)));
+    }
+    out.sort_by_key(|s| s.start);
+    Ok(out)
+}

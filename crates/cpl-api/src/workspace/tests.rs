@@ -1407,3 +1407,31 @@ fn a_use_line_names_its_library_root() {
         Err(super::RenameError::NotInWorkspace)
     ));
 }
+
+#[test]
+fn a_fn_names_itself_where_it_recurs() {
+    let src = "let n = 5\n@memo(array)\nfn win(k: 0..=n) -> Int =\n    if k == 0: 1\n    else: win(k - 1) * 2\nprint(win(n))\nfor _ in 0..1:\n    fn walk(k: Int) -> Int = if k == 0: 0 else: walk(k - 1)\n    print(walk(2))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str| src.find(s).unwrap() as u32;
+    for (declared, uses) in [
+        ("win(k:", ["win(k -", "win(n"]),
+        ("walk(k:", ["walk(k -", "walk(2"]),
+    ] {
+        let (_, decl) = api.name_at(at(declared)).unwrap().unwrap();
+        for used in uses {
+            let (_, named) = api.name_at(at(used)).unwrap().unwrap();
+            assert_eq!(named.key, decl.key, "{used}");
+        }
+    }
+    let hover = api.hover(at("win(n")).unwrap().unwrap();
+    assert_eq!(hover.title, "fn win(k: 0..=n) -> Int");
+    let lit = api.highlights().unwrap();
+    let kind = lit
+        .iter()
+        .find(|h| h.range.start == at("win(k -"))
+        .map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Function), "{lit:?}");
+}

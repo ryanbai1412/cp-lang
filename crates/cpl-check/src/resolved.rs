@@ -184,6 +184,9 @@ pub struct Scoped {
 pub(super) struct Recorded {
     pub(super) resolved: Vec<Resolved>,
     pub(super) scopes: Vec<Scoped>,
+    /// Each name read as a lambda no `let` has bound yet (a fn's own name in its body, a nested
+    /// `fn` used above its statement), and where: it names the binding, once a `let` makes one.
+    pub(super) unbound_reads: Vec<(LambdaId, ItemId, Span)>,
     pub(super) on: bool,
 }
 
@@ -193,6 +196,7 @@ impl Default for Recorded {
         Recorded {
             resolved,
             scopes,
+            unbound_reads: Vec::new(),
             on: true,
         }
     }
@@ -235,6 +239,33 @@ impl Infer<'_> {
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
         self.resolve(name.span(), Resolution::Binds(var));
+    }
+    /// Records that name `e` read its lambda before a `let` bound it; `bound_lambda` gives the
+    /// read its fact.
+    pub(super) fn read_unbound(&mut self, e: &TExpr) {
+        if let (TK::Itself(id), true) = (&e.kind, self.recording()) {
+            let item = self.b.item.clone();
+            self.b.recorded.unbound_reads.push((*id, item, e.span));
+        }
+    }
+    /// Records that each name that read lambda `v` before `let` bound it to `var` names `var`.
+    pub(super) fn bound_lambda(&mut self, var: VarRef, v: &TExpr) {
+        let mut e = v;
+        while let TK::Inject(x) | TK::Widen(x) = &e.kind {
+            e = x;
+        }
+        let TK::Lambda { id, .. } = &e.kind else {
+            return;
+        };
+        let (mine, rest) = std::mem::take(&mut self.b.recorded.unbound_reads)
+            .into_iter()
+            .partition(|r| r.0 == *id);
+        self.b.recorded.unbound_reads = rest;
+        let mine: Vec<(LambdaId, ItemId, Span)> = mine;
+        for (_, item, at) in mine {
+            let to = Resolution::Var(var);
+            self.b.recorded.resolved.push(Resolved { item, at, to });
+        }
     }
     /// Records that binder token `name` declares the domain it now names, when it names one.
     pub(super) fn binds_domain(&mut self, name: &SyntaxToken) {
