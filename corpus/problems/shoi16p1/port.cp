@@ -27,12 +27,12 @@ var best: [V, Reach]Int = 0
 for v in t.order.rev:
     for r in Reach.rev:
         var b = if r == Reach.last!: cost[v] + sum(best[c, Reach.first!] for c in t.children(v))
-            elif r.label >= 0:
-                let carry = min(best[c, r.next!] - best[c, Reach(-r.label)] for c in t.children(v))
-                if let extra = carry: sum(best[c, Reach(-r.label)] for c in t.children(v)) + extra
+            elif Int(r) >= 0:
+                let carry = min(best[c, r.next!] - best[c, Reach(-Int(r))] for c in t.children(v))
+                if let extra = carry: sum(best[c, Reach(-Int(r))] for c in t.children(v)) + extra
                 else: best[v, r.next!]
             else: sum(best[c, r.next!] for c in t.children(v))
         if let up = r.next: b min= best[v, up]
-        if r.label == 0 and not marked[v]: b min= sum(best[c, Reach(0)] for c in t.children(v))
+        if Int(r) == 0 and not marked[v]: b min= sum(best[c, Reach(0)] for c in t.children(v))
         best[v, r] = b
 print(best[t.root, Reach(0)])

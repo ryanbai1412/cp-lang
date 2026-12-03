@@ -21,7 +21,7 @@ let at = a.inverse()
 var dp: [0..=half]?Int = None
 dp[0] = 0
 for k in 0..n:
-    let forced = at[k + 1].map(p => p.label % 2 == 0)
+    let forced = at[k + 1].map(p => Int(p) % 2 == 0)
     var next: [0..=half]?Int = None
     for c in 0..=min(k, half):
         if let x = dp[c]:

@@ -19,7 +19,7 @@ let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), root)
 fn settle(need: Int) -> Int = if need < 0: -need % 2 else: need
 
 fn works(ops: Int) -> Bool:
-    t.up(+, finish: (s, v) => settle(s + a[v] - ops / n - Int(v.label <= ops % n)))[root] == 0
+    t.up(+, finish: (s, v) => settle(s + a[v] - ops / n - Int(Int(v) <= ops % n)))[root] == 0
 
 let cycle = 2 * n
 let rounds = 0..=2 * (n + a.max()!)
