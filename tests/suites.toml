@@ -103,9 +103,9 @@ component = "lsp"
 tier = "C"
 budget_s = 300
 reqs = []
-cmd = "scripts/build-wasm.sh && node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm"
-ci = "node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm"
-files = ["crates/cpl-wasm/tests/smoke.mjs"]
+cmd = "scripts/build-wasm.sh && node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm"
+ci = "node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm"
+files = ["crates/cpl-wasm/tests/smoke.mjs", "crates/cpl-wasm/tests/workers.mjs"]
 
 [[suite]]
 id = "site.unit"

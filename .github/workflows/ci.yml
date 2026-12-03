@@ -76,7 +76,7 @@ jobs:
         with:
           node-version: "24"
       - run: scripts/build-wasm.sh
-      - run: node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm
+      - run: node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm
       - name: size
         run: |
           w=dist/wasm/cpl.wasm

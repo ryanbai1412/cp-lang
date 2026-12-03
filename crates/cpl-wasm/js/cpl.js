@@ -37,6 +37,12 @@ let compiled = null;
 
 async function compile(wasm) {
   if (wasm instanceof WebAssembly.Module) return wasm;
+  return fetched(wasm).catch((e) => {
+    throw e instanceof CplError ? e : new CplError("load", `cpl: can't compile cpl.wasm: ${e.message}`);
+  });
+}
+
+async function fetched(wasm) {
   if (wasm instanceof ArrayBuffer || ArrayBuffer.isView(wasm)) return WebAssembly.compile(wasm);
   const url = new URL(wasm, import.meta.url);
   if (url.protocol === "file:") {
@@ -52,10 +58,14 @@ async function compile(wasm) {
     : WebAssembly.compile(await response.arrayBuffer());
 }
 
+/** cpl.wasm compiled once per page, for every instance and worker; retried after a failure. */
+function compiledWasm() {
+  return (compiled ??= compile(WASM).catch((e) => ((compiled = null), Promise.reject(e))));
+}
+
 /** The language server on the calling thread. `wasm` is cpl.wasm's URL, bytes or module. */
 export async function load(wasm = WASM) {
-  if (wasm === WASM) compiled ??= compile(WASM).catch((e) => ((compiled = null), Promise.reject(e)));
-  const module = await (wasm === WASM ? compiled : compile(wasm));
+  const module = await (wasm === WASM ? compiledWasm() : compile(wasm));
   return new Language((await WebAssembly.instantiate(module, {})).exports);
 }
 
@@ -130,6 +140,11 @@ export function spawnLanguage() {
   const worker = new Worker(WORKER, { type: "module" });
   const listeners = { messages: [], panic: [] };
   worker.onmessage = ({ data }) => {
+    if (data.wantWasm)
+      compiledWasm().then(
+        (wasm) => worker.postMessage({ wasm }),
+        (e) => worker.postMessage({ wasmError: e.message }),
+      );
     if (data.messages) for (const f of listeners.messages) f(data.messages);
     if (data.panic !== undefined) for (const f of listeners.panic) f(data.panic, data.failed ?? null, data.kind ?? "panic");
   };
@@ -143,27 +158,34 @@ export function spawnLanguage() {
 
 /**
  * Builds and runs `source` on `stdin` in a worker of its own (web.md 3): the `cpl/run`
- * result (lsp.md 9). `cancel()` terminates the worker and rejects with kind "cancelled".
+ * result (lsp.md 9). The worker instantiates the page's compiled cpl.wasm, so only the first
+ * run pays for compiling it. `cancel()` terminates the worker and rejects with kind "cancelled".
  */
 export function run(source, stdin = "", limits = {}) {
-  const worker = new Worker(WORKER, { type: "module" });
+  let worker = null;
+  let cancelled = false;
   let cancel;
   const result = new Promise((resolve, reject) => {
+    const stop = (e) => {
+      worker?.terminate();
+      reject(e);
+    };
     cancel = () => {
-      worker.terminate();
-      reject(new CplError("cancelled", "cpl: the run was cancelled"));
+      cancelled = true;
+      stop(new CplError("cancelled", "cpl: the run was cancelled"));
     };
-    worker.onmessage = ({ data }) => {
-      worker.terminate();
-      if (data.ran) resolve(data.ran);
-      else reject(new CplError(data.kind ?? "panic", data.error));
-    };
-    worker.onerror = (e) => {
-      worker.terminate();
-      reject(new CplError("load", e.message));
-    };
+    compiledWasm().then((wasm) => {
+      if (cancelled) return;
+      worker = new Worker(WORKER, { type: "module" });
+      worker.onmessage = ({ data }) => {
+        worker.terminate();
+        if (data.ran) resolve(data.ran);
+        else reject(new CplError(data.kind ?? "panic", data.error));
+      };
+      worker.onerror = (e) => stop(new CplError("load", e.message));
+      worker.postMessage({ run: { source, stdin, limits }, wasm });
+    }, stop);
   });
-  worker.postMessage({ run: { source, stdin, limits } });
   return { result, cancel };
 }
 

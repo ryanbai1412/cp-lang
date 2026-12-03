@@ -1,0 +1,129 @@
+// cpl.js's workers under Node (editor web.md 3), each a real worker thread standing in for a Web
+// Worker: the page compiles cpl.wasm once and every worker instantiates that module (audit S8),
+// a language worker schedules its ticks without timers (S9), and a worker whose cpl.wasm did not
+// load reports it and loads it again on the next message.
+// Usage: node workers.mjs CPL_WASM, with cpl.js and cpl.worker.js beside it (scripts/build-wasm.sh).
+import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { Worker as Thread } from 'node:worker_threads';
+import assert from 'node:assert/strict';
+
+const counted = (scope) => `
+  for (const f of ['compile', 'compileStreaming']) {
+    const g = WebAssembly[f];
+    WebAssembly[f] = (...a) => (${scope}.compiles++, g(...a));
+  }`;
+
+// A worker's global scope: `self`, counted compiles, and no timers to schedule on.
+const BOOT = `
+  const { parentPort, workerData } = require('node:worker_threads');
+  const scope = { compiles: 0 };
+  ${counted('scope')}
+  globalThis.setTimeout = globalThis.setInterval = () => {
+    throw new Error('a cpl worker scheduled on a timer');
+  };
+  const early = [];
+  globalThis.self = {
+    postMessage: (m) => parentPort.postMessage({ m, compiles: scope.compiles }),
+    onmessage: (e) => early.push(e),
+  };
+  parentPort.on('message', (data) => self.onmessage({ data }));
+  import(workerData.url).then(() => early.splice(0).forEach((e) => self.onmessage(e)));
+`;
+
+// A worker that throws dies quietly and leaves its page waiting, so the wait has a bound.
+setTimeout(() => {
+  console.error('workers: timed out waiting on a worker');
+  process.exit(1);
+}, 60_000).unref();
+
+const page = { compiles: 0, workers: 0, workerCompiles: 0 };
+eval(counted('page'));
+globalThis.Worker = class {
+  constructor(url) {
+    page.workers++;
+    this.thread = new Thread(BOOT, { eval: true, workerData: { url: String(url) } });
+    this.thread.on('message', ({ m, compiles }) => {
+      page.workerCompiles = Math.max(page.workerCompiles, compiles);
+      this.onmessage?.({ data: m });
+    });
+    this.thread.on('error', (e) => this.onerror?.(e));
+  }
+  postMessage(data) {
+    this.thread.postMessage(data);
+  }
+  terminate() {
+    this.thread.terminate();
+  }
+};
+
+const built = dirname(process.argv[2]);
+const cpl = await import(pathToFileURL(join(built, 'cpl.js')));
+
+const doubled = 'let n: Int = read()\nprint(n * 2)\n';
+for (const stdin of ['21\n', '4\n']) {
+  const ran = await cpl.run(doubled, stdin).result;
+  assert.equal(ran.stdout, String(2 * parseInt(stdin)) + '\n');
+}
+assert.deepEqual([page.compiles, page.workers, page.workerCompiles], [1, 2, 0], 'two runs, one compile on the page');
+
+const cancelled = cpl.run(doubled, '1\n');
+cancelled.cancel();
+await assert.rejects(cancelled.result, { kind: 'cancelled' });
+assert.equal(page.workers, 2, 'a run cancelled before it started starts no worker');
+
+/** A language worker from `lib`'s cpl.js, with a way to wait for what it sends. */
+function language(lib) {
+  const lang = lib.spawnLanguage();
+  const waiting = [];
+  const seen = [];
+  const settle = () => {
+    for (const w of waiting.splice(0)) {
+      const i = seen.findIndex(w.test);
+      if (i < 0) waiting.push(w);
+      else w.resolve(seen.splice(i, 1)[0]);
+    }
+  };
+  lang.onMessages((ms) => (seen.push(...ms), settle()));
+  lang.onPanic((message, failed, kind) => (seen.push({ panic: message, kind }), settle()));
+  const next = (test) => new Promise((resolve) => (waiting.push({ test, resolve }), settle()));
+  const published = (version) => next((m) => m.params?.version === version).then((m) => m.params.diagnostics);
+  return { lang, next, published };
+}
+
+const doc = { uri: 'untitled:a', languageId: 'cpl', version: 1, text: 'let x: Int = "a"\nprint(x)\n' };
+const open = (lang) => {
+  lang.send({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} });
+  lang.send({ jsonrpc: '2.0', method: 'initialized', params: {} });
+  lang.send({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: doc } });
+};
+
+const editor = language(cpl);
+open(editor.lang);
+assert.deepEqual((await editor.published(1)).map((d) => d.code), ['E0302']);
+const range = { start: { line: 0, character: 13 }, end: { line: 0, character: 16 } };
+const change = { textDocument: { uri: doc.uri, version: 2 }, contentChanges: [{ range, text: '1' }] };
+editor.lang.send({ jsonrpc: '2.0', method: 'textDocument/didChange', params: change });
+assert.deepEqual(await editor.published(2), []);
+editor.lang.terminate();
+assert.deepEqual([page.compiles, page.workerCompiles], [1, 0], 'the language worker compiles nothing');
+
+// A cpl.wasm that does not compile is a load panic, and the next message loads it again.
+const dir = mkdtempSync(join(tmpdir(), 'cpl-workers-'));
+try {
+  for (const f of ['cpl.js', 'cpl.worker.js']) copyFileSync(join(built, f), join(dir, f));
+  writeFileSync(join(dir, 'cpl.wasm'), 'not wasm');
+  const broken = language(await import(pathToFileURL(join(dir, 'cpl.js'))));
+  open(broken.lang);
+  const failed = await broken.next((m) => 'panic' in m);
+  assert.equal(failed.kind, 'load', failed.panic);
+  copyFileSync(process.argv[2], join(dir, 'cpl.wasm'));
+  open(broken.lang);
+  assert.deepEqual((await broken.published(1)).map((d) => d.code), ['E0302']);
+  broken.lang.terminate();
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+console.log(`workers: ok (${page.workers} workers, cpl.wasm compiled once per page)`);
