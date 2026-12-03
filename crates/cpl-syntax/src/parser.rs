@@ -262,6 +262,10 @@ impl<'t> Parser<'t> {
     }
 
     fn error_here(&mut self, code: Code, wanted: &str) {
+        // The lexer reported each unreadable token already; that is the one cause here.
+        if self.peek() == T::Error {
+            return;
+        }
         let mut diag = msgs::syntax::EXPECTED_FOUND
             .error(self.found_span(), &[&wanted, &self.peek().describe()]);
         diag.code = code;

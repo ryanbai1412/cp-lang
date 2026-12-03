@@ -1358,3 +1358,17 @@ fn an_arms_statement_run_a_computed_bound_and_an_inline_repeat_parse() {
         got[3]
     );
 }
+
+/// An unreadable character is one diagnostic, the lexer's, wherever the parser meets it.
+#[test]
+fn an_unreadable_character_is_reported_once() {
+    for src in [
+        "fn f():\n    let 𝔸: Int = 3\n",
+        "print(𝔸)\n",
+        "fn g() -> Int = 'ab'\n",
+    ] {
+        let file = crate::parse(src);
+        assert_eq!(file.root.text(), src, "lossless");
+        assert_eq!(file.diagnostics.len(), 1, "{src}: {:?}", file.diagnostics);
+    }
+}
