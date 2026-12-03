@@ -68,6 +68,8 @@ jobs:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+      # The gate lists corpus files with scripts/corpus.py.
+      - uses: astral-sh/setup-uv@v6
       # Built first: the install generates the editor's name tables from `cpl doc`.
       - name: Build cpl
         run: cargo build --release -p cpl-cli

@@ -100,11 +100,14 @@ jobs:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+      # The gate and the highlight test list corpus files with scripts/corpus.py.
+      - uses: astral-sh/setup-uv@v6
       # Built first: the install generates the editor's name tables from `cpl doc`.
       - run: cargo build --release -p cpl-cli
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --dir web test
       - run: pnpm --filter cp-lang-web build
+      # After the build: the LSP parity test drives the cpl.wasm it builds.
+      - run: pnpm --dir web test
       - uses: actions/upload-artifact@v4
         with:
           name: site
