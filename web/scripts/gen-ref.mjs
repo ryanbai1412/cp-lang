@@ -386,8 +386,7 @@ const ctx = {
 for (const m of modules) {
   const fields = m.items.filter((i) => i.kind === 'field' || (i.kind !== 'impl' && !isPublic(i)));
   const body = [
-    // `builtin` is the compiler's catalog, no std file with a `//!` block to open with.
-    ...(m.name === 'builtin' ? [] : outline(m, ctx)),
+    ...outline(m, ctx),
     '## Reference',
     '',
     `Generated from [${m.path}](${blob}/${m.path}) by \`cpl doc --format json\`.`,

@@ -148,33 +148,34 @@ fn file(text: &str, path: &str) -> DocModule {
     module(text, name, path, items.iter().map(|i| (0, i)), |_| false)
 }
 
+/// Core's primitive types' docs, laid out like a std module: a `//!` block, then each type's
+/// `///` block above its `type <Name>` line.
+const BUILTIN: &str = include_str!("builtin.doc");
+
 /// The names in every program's scope that no module declares: core's primitive types.
 pub(crate) fn builtin() -> DocModule {
+    let doc = module_doc(BUILTIN);
+    let (prose, start) = outline(&doc);
+    let examples = DocText::parse(&doc).examples;
     let items = (cpl_ty::prim::Prim::ALL.into_iter())
-        .map(|p| DocItem {
-            kind: "builtin",
-            name: p.name().to_string(),
-            signature: format!("type {}", p.name()),
-            doc: String::new(),
-            summary: String::new(),
-            prose: String::new(),
-            facts: Facts::default(),
-            line: 0,
-            examples: Vec::new(),
-            members: Vec::new(),
-            aliases: Vec::new(),
-            links: Vec::new(),
-            public: true,
-            prelude: true,
+        .map(|p| {
+            let signature = format!("type {}", p.name());
+            let at = (BUILTIN.find(&format!("\n{signature}\n"))).map_or(BUILTIN.len(), |i| i + 1);
+            let name = p.name().to_string();
+            DocItem {
+                public: true,
+                prelude: true,
+                ..entry(BUILTIN, "builtin", name, signature, at)
+            }
         })
         .collect();
     DocModule {
         name: "builtin".to_string(),
-        path: "builtin".to_string(),
-        doc: String::new(),
-        prose: String::new(),
-        start: Vec::new(),
-        examples: Vec::new(),
+        path: "crates/cpl-driver/src/builtin.doc".to_string(),
+        doc,
+        prose,
+        start,
+        examples,
         items,
         links: Vec::new(),
     }

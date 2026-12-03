@@ -1,0 +1,59 @@
+//! Core's primitive types: the scalars every program has without a `use`, which no std module
+//! declares (spec/core/02-values-types.md 2.2).
+//!
+//! There are exactly four number types: `Int`, `U64`, `I128` and `F64`. Narrow storage is a
+//! range type such as `0..=255`, never another integer type.
+//!
+//! start: `Int`, `Bool`, `Char`, `F64`
+//! example: `Int('a') + Int(true) == 98`
+
+/// The default integer: signed 64-bit, from \(-(2^{63} - 1)\) to \(2^{63} - 1\).
+/// `Int.MIN` is one above \(-2^{63}\), which is `?Int`'s `None`. Division rounds down and `%`
+/// takes the divisor's sign.
+///
+/// traps: arithmetic past `Int.MAX` or `Int.MIN` the checker can't prove in range (R0202)
+/// example: `2 + 3 * 4 == 14`
+/// example: `-7 / 2 == -4`
+/// example: `-7 % 2 == 1`
+/// example: `Int.MAX == 9223372036854775807`
+type Int
+
+/// `true` or `false`, one byte, packed one bit each in `Bits`.
+/// `Int(b)` is 1 or 0; `Bool.MIN` is `false` and `Bool.MAX` is `true`.
+///
+/// traps: never
+/// example: `Int(true) == 1`
+/// example: `Bool.MIN == false`
+type Bool
+
+/// An ASCII character, `0..=127`, one byte.
+/// Ordered by code, so `'b' < 'c'` and `max` work; `Char.MIN` is `Char(0)` and `Char.MAX` is
+/// `Char(127)`.
+///
+/// traps: `Char(i)` for `i` outside `0..=127` (R0201)
+/// example: `Int('a') == 97`
+/// example: `Char(65) == 'A'`
+/// example: `'b' < 'c'`
+type Char
+
+/// An unsigned 64-bit integer, from 0 to \(2^{64} - 1\), whose arithmetic wraps: for hashes,
+/// masks and bit tricks.
+///
+/// traps: never
+/// example: `U64(0) - U64(1) == U64(18446744073709551615)`
+type U64
+
+/// A signed 128-bit integer, for products past `Int`.
+///
+/// traps: arithmetic past its range the checker can't prove in range (R0202)
+/// example: `I128(3_000_000_000) * I128(3_000_000_000) == I128(9_000_000_000_000_000_000)`
+type I128
+
+/// An IEEE double. `==` is exact; `close(a, b, eps:)` is the tolerant compare.
+/// `F64(x)` converts an `Int`; back to `Int` names its rounding: `floor`, `ceil`, `round` or
+/// `trunc`.
+///
+/// traps: never
+/// example: `F64(1) / F64(4) == 0.25`
+/// example: `floor(2.5) == 2`
+type F64

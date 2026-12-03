@@ -209,6 +209,36 @@ fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
 }
 
 #[test]
+fn doc_std_documents_the_builtin_types_like_a_module() {
+    let r = cpl(&["doc", "--format", "json", "std"], "");
+    let builtin = &modules(&r)[0];
+    assert!(!text(builtin, "prose").is_empty());
+    assert!(!list(builtin, "examples").is_empty());
+    let items = list(builtin, "items");
+    let start = list(builtin, "start");
+    assert!((3..=5).contains(&start.len()), "{start:?}");
+    for s in start {
+        let s = s.as_str().unwrap();
+        assert!(
+            items.iter().any(|i| text(i, "name") == s),
+            "start names {s}"
+        );
+    }
+    for i in items {
+        assert!(
+            !text(i, "summary").is_empty(),
+            "{} has no summary",
+            text(i, "name")
+        );
+        assert!(
+            !list(i, "examples").is_empty(),
+            "{} has no example",
+            text(i, "name")
+        );
+    }
+}
+
+#[test]
 fn doc_std_lists_every_module_with_the_spec_keys_rcli_doc() {
     let r = cpl(&["doc", "--format", "json", "std"], "");
     assert_eq!(r.exit(), Exit::Ok);
