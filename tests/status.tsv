@@ -5309,7 +5309,10 @@ core-07/for-over-views-of-temporary.cp	run	canonical	pass
 core-07/for-over-views-of-temporary.cp	run	cpp	pass	
 core-07/for-over-views-of-temporary.cp	run	engine	pass	
 core-07/for-over-views-of-temporary.cp	run	interp	pass	
-core-07/for-walks-every-sequence.cp	check	next	wrong-reject	check: program:9:14: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
+core-07/for-walks-every-sequence.cp	check	next	pass	
+core-07/for-walks-every-sequence.cp	run	canonical	pass	
+core-07/for-walks-every-sequence.cp	run	engine	pass	
+core-07/for-walks-every-sequence.cp	run	interp	pass	
 core-07/forwarding-generator-stops-early.cp	check	next	pass	
 core-07/forwarding-generator-stops-early.cp	run	canonical	pass	
 core-07/forwarding-generator-stops-early.cp	run	engine	pass	
@@ -5684,14 +5687,21 @@ core-07/sequence-names-are-std-types.cp	run	canonical	pass
 core-07/sequence-names-are-std-types.cp	run	cpp	pass	
 core-07/sequence-names-are-std-types.cp	run	engine	pass	
 core-07/sequence-names-are-std-types.cp	run	interp	pass	
-core-07/set-key-after-removal-equals-a-built-set.cp	check	next	wrong-reject	check: program:5:21: E0302: expected `OrdTree<Q, ()>`, found `List<Q>`
+core-07/set-key-after-removal-equals-a-built-set.cp	check	next	wrong-reject	check: program:9:1: E0606: `Set<Q>` does not implement `Ord`
 core-07/set-keys-hash-by-members.cp	check	next	wrong-reject	check: program:11:1: E0606: `Set<Int>` does not implement `Ord`
+core-07/set-of-a-sequence-holds-its-distinct-elements.cp	check	next	pass	
+core-07/set-of-a-sequence-holds-its-distinct-elements.cp	run	canonical	pass	
+core-07/set-of-a-sequence-holds-its-distinct-elements.cp	run	engine	pass	
+core-07/set-of-a-sequence-holds-its-distinct-elements.cp	run	interp	pass	
 core-07/set-orders-keys-by-their-ord.cp	check	next	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	canonical	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	cpp	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	engine	pass	
 core-07/set-orders-keys-by-their-ord.cp	run	interp	pass	
-core-07/sized.cp	check	next	wrong-reject	check: program:3:11: E0302: expected `OrdTree<_, ()>`, found `List<Int>`
+core-07/sized.cp	check	next	pass	
+core-07/sized.cp	run	canonical	pass	
+core-07/sized.cp	run	engine	pass	
+core-07/sized.cp	run	interp	pass	
 core-07/slice-emits-native-views.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-07/slice-index-outside-range.cp	check	next	pass	
 core-07/slice-index-outside-range.cp	run	canonical	pass	

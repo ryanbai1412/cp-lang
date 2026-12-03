@@ -221,6 +221,11 @@ impl<K: Ord, V> OrdTree<K, V>:
 pub struct Set<T>:
     var t: OrdTree<T, ()> = OrdTree()
 
+    /// An empty set; `Set(xs)` builds one from the elements of `xs`.
+    ///
+    /// example: `Set<Int>().len == 0`
+    pub fn new() -> Set<T> = Set(OrdTree<T, ()>())
+
 impl<T> Set<T>:
     @get pub fn len(self) -> Int:
         t.n
@@ -302,6 +307,15 @@ impl<T> Seq<T> for Set<T>:
 
 impl<T> Sized for Set<T>:
     @get fn len(self) -> Int = t.n
+
+/// `Set(s)`: the distinct elements `s` walks, in `<` order. \(O(n \log n)\) (R07.8.1).
+///
+/// example: `Set([3, 1, 3]).len == 2`
+impl<S: Seq<T>, T: Ord + Clone> Into<Set<T>> for S:
+    fn into(self) -> Set<T>:
+        var out = Set<T>()
+        for x in self: out.t.put(x.clone(), ())
+        out
 
 /// An ordered map: each key once, in `<` order, with its value; \(O(\log n)\) to read, write
 /// and remove one. `m[k]` traps when `k` is absent (`m.get(k)` is the `?V`), `m[k] = v` inserts

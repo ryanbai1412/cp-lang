@@ -1021,6 +1021,7 @@ core-07/fold-of-and-or-over-a-nonempty-list.cp	50	2	50
 core-07/fold-of-and-or-over-empty-uses-identity.cp	78	4	78
 core-07/fold-with-init.cp	40	2	40
 core-07/for-over-views-of-temporary.cp	79	3	79
+core-07/for-walks-every-sequence.cp	61	3	61
 core-07/forwarding-generator-stops-early.cp	55	4	55
 core-07/generator-expression-body-for.cp	52	2	52
 core-07/generator-expression-body-generic.cp	58	2	58
@@ -1097,7 +1098,9 @@ core-07/run-nth-is-positional.cp	62	3	62
 core-07/runs-of-slice-keep-keys.cp	67	3	67
 core-07/runs.cp	57	2	57
 core-07/sequence-names-are-std-types.cp	58	3	58
-core-07/set-orders-keys-by-their-ord.cp	148	8	148
+core-07/set-of-a-sequence-holds-its-distinct-elements.cp	91	4	91
+core-07/set-orders-keys-by-their-ord.cp	150	8	150
+core-07/sized.cp	79	4	79
 core-07/slice-index-outside-range.cp	51	2	51
 core-07/slice-keeps-keys.cp	51	2	51
 core-07/slice-list-str-domain.cp	95	5	95
