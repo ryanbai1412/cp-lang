@@ -37,6 +37,13 @@ impl Infer<'_> {
         self.b.recorded.scopes.truncate(mark.scoped);
         self.b.assigning = mark.assigning;
     }
+    /// Drops what the checker said since `mark` and keeps what it resolved: for the parts of a
+    /// form it refuses, whose errors come from the types the form would have given them.
+    pub(super) fn unsay(&mut self, mark: Mark) {
+        self.errors.truncate(mark.errors);
+        self.b.obligations.truncate(mark.obligations);
+        self.b.refused_names.truncate(mark.refused);
+    }
     /// Says nothing more about the unknown name `n` in this body.
     pub(super) fn refuse_name(&mut self, n: &str) {
         if !self.b.refused_names.iter().any(|r| r == n) {

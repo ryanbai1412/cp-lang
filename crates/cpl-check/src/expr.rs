@@ -635,6 +635,7 @@ impl<'a> Infer<'a> {
     fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
         let kind = cpl_items::kind_name(e);
         self.err(span, Unbuilt::Expression { kind });
+        self.check_parts(e);
         Self::error_node(span)
     }
     /// `(x, y) => e`, its parameters' and result's types as written.

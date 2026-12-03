@@ -169,6 +169,10 @@ impl<'a> Infer<'a> {
             span,
         })
     }
+    /// Opens a scope, which `close_scope` closes.
+    pub(super) fn open_scope(&mut self) {
+        self.b.scopes.push(HashMap::new());
+    }
 
     /// What a block does around its statements: a scope of their own, the checks and
     /// contexts they set kept to it, and its value, what `fill` gives (`None` for none). A
@@ -179,7 +183,7 @@ impl<'a> Infer<'a> {
         span: Span,
         fill: impl FnOnce(&mut Self, &mut Vec<TStmt>) -> Option<TExpr>,
     ) -> TExpr {
-        self.b.scopes.push(HashMap::new());
+        self.open_scope();
         let mut out = Vec::new();
         let outer = self.b.group.len();
         let (doms_at, locals_at) = (self.b.block_doms.len(), self.b.locals.len());

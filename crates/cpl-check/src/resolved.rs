@@ -242,6 +242,36 @@ impl Infer<'_> {
         Self::error_node(span)
     }
 
+    /// The parts of `e`, a form this checker refuses unchecked: each still checks, so its names
+    /// resolve (editor/recovery.md), and what it says is dropped, since the form would have
+    /// given it the type it lacks.
+    pub(super) fn check_parts(&mut self, e: &next::Expr) {
+        if !self.recording() {
+            return;
+        }
+        for x in e.syntax().children().filter_map(next::Expr::cast) {
+            let mark = self.mark();
+            self.expr(&x, None);
+            self.unsay(mark);
+        }
+    }
+
+    /// `[D] k => e`, refused before its body: the body still checks, its keys of no type, so
+    /// its names resolve, and what that says is dropped (editor/recovery.md).
+    pub(super) fn check_refused_table(&mut self, t: &next::TableExpr, span: Span) {
+        let (Some(body), true) = (t.body(), self.recording()) else {
+            return;
+        };
+        let mark = self.mark();
+        self.open_scope();
+        for k in super::range::table_keys(t) {
+            self.let_pattern(&k, false, Self::error_node(span), &mut Vec::new());
+        }
+        self.arm_body(&body, None);
+        self.close_scope(span);
+        self.unsay(mark);
+    }
+
     /// `f(args)`, refused as `e` before it checked its arguments: each written one that names
     /// something still checks, so those names resolve (editor/recovery.md). One that recorded a
     /// name since `from` was checked; one naming nothing records nothing, and checking it again

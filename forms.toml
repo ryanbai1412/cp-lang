@@ -177,7 +177,7 @@ cases = "core-01/generator-argument.cp"
 [[form]]
 id = "syntax:TableExpr"
 spec = "R01.8.2"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs crates/cpl-items/src/decls/domains.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs crates/cpl-check/src/resolved.rs crates/cpl-items/src/decls/domains.rs"
 cases = "matrix/index/plain--builder.cp"
 
 [[form]]
@@ -423,7 +423,7 @@ cases = "core-01/or-pattern-binds-a-name.cp"
 [[form]]
 id = "syntax:Block"
 spec = "R01.10.4"
-check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/range.rs crates/cpl-check/src/resolved.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
 cases = "core-01/space-indent-block.cp"
 
 [[form]]

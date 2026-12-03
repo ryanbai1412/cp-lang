@@ -202,7 +202,7 @@ impl Infer<'_> {
         let mut parts = Vec::new();
         for d in &dims {
             let next::GenericArg::Type(ix) = d else {
-                return self.refuse(span, Unbuilt::TableOverIndex);
+                return self.refuse(t, span);
             };
             let ty = match self.array_axis(ix, &mut pre) {
                 Some(ty) => ty,
@@ -215,25 +215,19 @@ impl Infer<'_> {
             [d] => d.clone(),
             ds if ds.len() > 1 => match self.shapes.tuple(ds.len()) {
                 Some(tu) => Ty::Struct(tu, parts.clone(), Vec::new()),
-                None => return self.refuse(span, Unbuilt::TableOverIndex),
+                None => return self.refuse(t, span),
             },
-            _ => return self.refuse(span, Unbuilt::TableOverIndex),
+            _ => return self.refuse(t, span),
         };
         let Some(array) = self.role_structs.role_struct(Role::Array) else {
-            return self.refuse(span, Unbuilt::TableOverIndex);
+            return self.refuse(t, span);
         };
         let sets = (0..self.shapes.n_sets(array))
             .map(|_| self.new_set())
             .collect();
-        let pats: Vec<next::Pattern> = (t
-            .params()
-            .map(|p| p.lambda_params())
-            .unwrap_or_default()
-            .into_iter())
-        .map(|p| p.pattern)
-        .collect();
+        let pats = table_keys(t);
         let Some(body) = t.body() else {
-            return self.refuse(span, Unbuilt::TableOverIndex);
+            return self.refuse(t, span);
         };
         let int = |v: i64| TExpr {
             kind: TK::Int(v),
@@ -270,7 +264,7 @@ impl Infer<'_> {
                     let inclusive = re.is_inclusive();
                     self.range_value(lo.as_ref(), hi.as_ref(), inclusive, None, None, span)
                 }
-                None => return self.refuse(span, Unbuilt::TableOverIndex),
+                None => return self.refuse(t, span),
             },
             // So do a constant range's: `[0..3] i => ..`.
             Ty::Range(lo, hi) => self.range_of(vec![int(*lo), int(*hi + 1), int(1)], Ty::Int, span),
@@ -280,7 +274,7 @@ impl Infer<'_> {
             Ty::Struct(..) | Ty::Param(_) if self.is_domain(&dty) || self.domain_param(&dty) => {
                 self.domain_value(dty.clone(), span)
             }
-            _ => return self.refuse(span, Unbuilt::TableOverIndex),
+            _ => return self.refuse(t, span),
         };
         // The cells' type, when the table is written where an array is expected.
         let cell = match want.map(|w| self.shallow(w)) {
@@ -322,13 +316,11 @@ impl Infer<'_> {
             _ => false,
         }
     }
-    fn refuse(&mut self, span: Span, why: Unbuilt) -> TExpr {
-        self.err(span, why);
-        TExpr {
-            kind: TK::Error,
-            ty: Ty::Error,
-            span,
-        }
+    /// `t` refused, its domain one no table walks.
+    fn refuse(&mut self, t: &next::TableExpr, span: Span) -> TExpr {
+        self.err(span, Unbuilt::TableOverIndex);
+        self.check_refused_table(t, span);
+        Self::error_node(span)
     }
     /// A type named in an expression: a domain, a type parameter, or `D.m` for a `@member(m)`
     /// struct, as `V.cuts` is `Cut<V>`.
@@ -1093,4 +1085,10 @@ impl Infer<'_> {
 pub(super) enum Ends {
     Ord(DomainFn),
     Dom,
+}
+
+/// The patterns `[D] k => e` names its keys with: `k`.
+pub(super) fn table_keys(t: &next::TableExpr) -> Vec<next::Pattern> {
+    let params = t.params().map(|p| p.lambda_params()).unwrap_or_default();
+    params.into_iter().map(|p| p.pattern).collect()
 }
