@@ -17918,6 +17918,11 @@ std-strings/repeat-zero.cp	check	next	pass
 std-strings/repeat-zero.cp	run	canonical	pass	
 std-strings/repeat-zero.cp	run	cpp	pass	
 std-strings/repeat-zero.cp	run	engine	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	check	next	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	canonical	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	cpp	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	engine	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	interp	pass	
 std-strings/repeat-zero.cp	run	interp	pass	
 std-strings/rolling-hash-combine-empty-right.cp	check	next	pass	
 std-strings/rolling-hash-combine-empty-right.cp	run	canonical	pass	

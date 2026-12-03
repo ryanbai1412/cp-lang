@@ -3522,6 +3522,7 @@ std-seq/windows-view-lends-its-source.cp	47	2	47
 std-seq/wrong-way-check-allows-constant-predicates.cp	101	7	101
 std-seq/yields-method-and-argmin-take-their-types.cp	72	3	72
 std-seq/zip-exact-mixed-element-types.cp	46	2	46
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	46	2	46
 std-seq/zip-maps-and-flat-maps-to-lists.cp	69	4	69
 std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	90	3	90
 std-seq/zip-of-slices-is-sized-and-indexed.cp	66	2	66
