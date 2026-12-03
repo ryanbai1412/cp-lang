@@ -82,7 +82,7 @@ Evidence: `crates/cpl-lsp/src/tests/complete.rs` (`completion_and_hover_see_name
 Need: whatever you were about to type is offered, not only the cases someone listed.
 Design: the corpus ports retyped one identifier at a time; recall per context is a ratchet.
 Milestone: M1-critical. Status: partial (recall is below 100%; the misses print as the backlog)
-Evidence: integration `crates/cpl-lsp/tests/completion_replay.rs`
+Evidence: integration `crates/cpl-cases-bin/tests/editor_replay.rs`
 
 ### complete/U15: keywords and decorators
 Need: `while`, `match`, `@alt`, `@check` without typing them in full.

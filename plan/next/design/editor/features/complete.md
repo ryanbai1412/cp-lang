@@ -123,5 +123,5 @@ solutions, the identifier the author typed next is among the candidates at each 
 identifier start in ≥ 98% of sites, median rank ≤ 3. A site is asked where an editor asks:
 a member right after its `.`, a bare name at its first keystroke (with nothing typed a bare
 name is asked only on demand, from a list cut at 200). Until the target is met the replay
-holds floors that only rise (`completion_replay.rs`). Budget: requirement
+holds floors that only rise (`editor_replay.rs`). Budget: requirement
 `editor.complete-latency`; at most 200 items, `truncated` when cut.

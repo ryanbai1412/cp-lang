@@ -39,7 +39,7 @@ changes nothing. In a comment or in a string's text it offers nothing.
 to type is in the list, ranked by what fits. The contexts above all
 answer today (`crates/cpl-lsp/tests/completion_contexts.rs`), and over
 the corpus, recall is a ratchet below 100%
-(`crates/cpl-lsp/tests/completion_replay.rs`). The gaps, each a use case:
+(`crates/cpl-cases-bin/tests/editor_replay.rs`). The gaps, each a use case:
 
 - `with lint(` doesn't offer a library's own `@lint`s.
 

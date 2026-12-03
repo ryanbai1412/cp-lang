@@ -22,7 +22,7 @@ Evidence: none until it returns
 Need: find the operation you want from what you are holding.
 Design: completion after `.` and in names, with signature, named options and cost; parameter hints; inlay types.
 Milestone: M1-critical. Status: partial (recall is a ratchet below 100%)
-Evidence: integration `web/tests/intelligence.mjs`; `crates/cpl-lsp/tests/completion_replay.rs`
+Evidence: integration `web/tests/intelligence.mjs`; `crates/cpl-cases-bin/tests/editor_replay.rs`
 
 ### play/U5: jump from code to its documentation
 Need: read the exact contract of a call you are looking at.

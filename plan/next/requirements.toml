@@ -225,7 +225,7 @@ id = "editor.features"
 source = "handbook/product/editor/README.md"
 need = "Hover (type, declaration, cost), signature help, definition and references into std, rename, inlay hints and quick fixes."
 proof = "test"
-check = "case.cursor, corpus.completion-replay, corpus.hover-types"
+check = "case.cursor, corpus.completion-replay, corpus.signature-replay, corpus.hover-types"
 component = "lsp"
 
 [[req]]

@@ -332,6 +332,15 @@ run = "cargo nextest run --profile gate -p cpl-cases-bin"
 tests = "slow_completion_offers_the_name_written_next"
 
 [[check]]
+id = "corpus.signature-replay"
+step = "p2.2"
+tier = "blocking"
+oracle = "at each call's `(` and `,`, cut there: signature help shows the signature the finished call shows; the rate is ratcheted"
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin"
+tests = "slow_signature_help_shows_the_finished_calls_signature"
+
+[[check]]
 id = "corpus.hover-types"
 step = "p2.2"
 tier = "blocking"

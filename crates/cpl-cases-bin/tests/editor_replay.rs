@@ -1,6 +1,10 @@
-//! Completion replay (`corpus.completion-replay`, editor/features/complete.md §6): a sample of
-//! corpus solutions, each cut just before a name it reads, as if typed up to there; completion at
-//! the cut must offer the name the author wrote next, near the top.
+//! Editor replays: a sample of corpus solutions, each cut as if typed up to a point.
+//!
+//! Completion (`corpus.completion-replay`, editor/features/complete.md §6): cut just before a name
+//! it reads, completion must offer the name the author wrote next, near the top.
+//!
+//! Signature help (`corpus.signature-replay`, editor/features/signature.md §3): cut just after a
+//! call's `(` or `,`, it must show the signature the finished program's call shows.
 use cpl_api::{Change, FileId, Workspace};
 use cpl_syntax::{NodeKind, TokenKind};
 use std::path::{Path, PathBuf};
@@ -163,4 +167,82 @@ fn slow_completion_offers_the_name_written_next() {
     let member = meets(&replay(0, true), "member, after `.`", &MEMBER);
     let bare = meets(&replay(1, false), "bare, 1 char typed", &BARE);
     assert!(member && bare, "completion replay fell below its floor");
+}
+
+/// A call's `(` or `,` in `src`: where it ends, the cut signature help is asked at.
+fn call_sites(src: &str) -> Vec<usize> {
+    let file = cpl_syntax::parse(src);
+    let in_call = |t: &cpl_syntax::SyntaxToken| {
+        let p = t.parent();
+        p.kind() == NodeKind::ArgList && p.parent().is_some_and(|c| c.kind() == NodeKind::CallExpr)
+    };
+    let all: Vec<usize> = (file.root.tokens())
+        .filter(|t| matches!(t.kind(), TokenKind::LParen | TokenKind::Comma) && in_call(t))
+        .map(|t| t.span().end as usize)
+        .collect();
+    let step = all.len().div_ceil(SITES).max(1);
+    all.into_iter().step_by(step).collect()
+}
+
+/// The signature `file` shows at `at`, as `label`.
+fn signature(ws: &Workspace, file: &FileId, at: usize) -> Option<String> {
+    let help = (ws.snapshot().file(file).unwrap().signature_at(at as u32)).expect("not cancelled");
+    let help = help?;
+    let sig = help.signatures.get(help.active_signature as usize)?;
+    Some(sig.label.clone())
+}
+
+/// Of the calls the finished program shows a signature for, the share that shows it when cut
+/// there: a ratchet that only goes up, toward signature.md §3's 98%. The misses are overloads,
+/// which a cut call with no arguments yet cannot choose between.
+const SIGNATURE_FLOOR: f64 = 0.96;
+
+#[test]
+fn slow_signature_help_shows_the_finished_calls_signature() {
+    let mut ws = Workspace::closed();
+    let file = FileId::new("replay.cp");
+    let (mut calls, mut shown, mut misses) = (0, Vec::new(), Vec::new());
+    for (path, src) in solutions() {
+        let set = |ws: &mut Workspace, text: &str| {
+            ws.apply(vec![Change::SetText {
+                file: file.clone(),
+                text: text.into(),
+            }])
+        };
+        set(&mut ws, &src);
+        let sites = call_sites(&src);
+        calls += sites.len();
+        let finished: Vec<_> = (sites.iter())
+            .map(|&at| signature(&ws, &file, at))
+            .collect();
+        for (at, want) in sites.into_iter().zip(finished) {
+            let Some(want) = want else { continue };
+            set(&mut ws, &src[..at]);
+            let got = signature(&ws, &file, at);
+            shown.push(got.as_ref() == Some(&want));
+            if got.as_ref() != Some(&want) {
+                let line = src[..at].matches('\n').count() + 1;
+                let name = path
+                    .parent()
+                    .unwrap()
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy();
+                misses.push(format!("{name}:{line}: want `{want}`, got {got:?}"));
+            }
+        }
+    }
+    let rate = shown.iter().filter(|&&s| s).count() as f64 / shown.len().max(1) as f64;
+    eprintln!(
+        "signature: {calls} call sites, {} answered when finished, {:.1}% of those when cut",
+        shown.len(),
+        100.0 * rate
+    );
+    for m in misses.iter().take(60) {
+        eprintln!("  {m}");
+    }
+    assert!(
+        rate >= SIGNATURE_FLOOR,
+        "signature replay fell below its floor"
+    );
 }
