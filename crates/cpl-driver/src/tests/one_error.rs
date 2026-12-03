@@ -278,3 +278,17 @@ fn an_error_type_from_a_broken_item_says_no_internal_error() {
         "{ds:#?}"
     );
 }
+
+/// An assignment with nothing before its `=` writes no place: its value is checked once, not
+/// also as the place (recovery mutant: `:` for `=` in `if let y = x.next: r[x] = ..`).
+#[test]
+fn an_assignment_with_no_place_checks_its_value_once() {
+    let src = "var r: [1..=3]Int = 0\nfor x in 1..=3:\n    if let y = x = r[x] = 1\n";
+    let ds = diags(src);
+    assert!(!ds.is_empty());
+    assert!(
+        ds.iter()
+            .all(|d| d.code() != Some(cpl_diag::codes::INTERNAL.0)),
+        "{ds:#?}"
+    );
+}

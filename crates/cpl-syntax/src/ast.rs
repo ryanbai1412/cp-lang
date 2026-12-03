@@ -1775,20 +1775,26 @@ impl AssignStmt {
         None
     }
 
-    /// The place written: `a[i]` in `a[i] += 1`.
+    /// The place written: `a[i]` in `a[i] += 1`. `None` when nothing is before the operator
+    /// (`= v`), so the value is never also the place.
     pub fn target(&self) -> Option<Expr> {
-        child(&self.0)
+        let op = self.op_token()?;
+        (self.0.children())
+            .filter(|n| n.span().end <= op.span().start)
+            .find_map(Expr::cast)
     }
 
     /// The value after the operator.
     pub fn value(&self) -> Option<Expr> {
-        let op =
-            own_tokens(&self.0).find(|t| matches!(t.kind(), TokenKind::Eq | TokenKind::OpEq))?;
-        let at = op.span().end;
+        let at = self.op_token()?.span().end;
         self.0
             .children()
             .filter(|n| n.span().start >= at)
             .find_map(Expr::cast)
+    }
+
+    fn op_token(&self) -> Option<SyntaxToken> {
+        own_tokens(&self.0).find(|t| matches!(t.kind(), TokenKind::Eq | TokenKind::OpEq))
     }
 }
 
