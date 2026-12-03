@@ -129,6 +129,9 @@ vars! {
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
     /// the full run.
     NEXT_SHARD = "CPL_NEXT_SHARD";
+    /// Set (to anything): the recovery mutants test damages every corpus solution it picks, the
+    /// 200 longest, not the commit gate's sample of them.
+    RECOVER_ALL = "CPL_RECOVER_ALL";
     /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
     /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists
     /// the cases it reused in `kept.txt`; lists from such a run are not a full run's.

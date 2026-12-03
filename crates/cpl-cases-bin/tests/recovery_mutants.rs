@@ -1,0 +1,446 @@
+//! Broken code never breaks the editor (check recover.no-internal, editor/testing.md §1a, §3):
+//! each damage of the longest corpus solutions answers diagnostics, outline, folds, format
+//! edits and fixes with no panic and no E9999, every span in its file on char boundaries, the
+//! same answer twice, and the same answer in a workspace that saw every earlier damage as in
+//! a file it never saw before. A fix applied adds no syntax error.
+//!
+//! The commit gate damages a sample of the solutions; `CPL_RECOVER_ALL` damages all 200. The
+//! solutions are dealt to `SHARDS` tests, so nextest runs them side by side.
+
+use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
+use cpl_diag::{codes, Diagnostic, Span};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::{Path, PathBuf};
+
+/// Solutions damaged at all, longest first; the gate takes every `SAMPLE`-th.
+const LONGEST: usize = 200;
+const SAMPLE: usize = 50;
+const SHARDS: usize = 4;
+/// Places each damage kind is tried at in one solution, spread through it.
+const PLACES: usize = 4;
+
+/// One way to damage a solution: its name and the damaged texts it makes.
+struct Kind {
+    name: &'static str,
+    damage: fn(&str) -> Vec<String>,
+}
+
+fn kinds() -> Vec<Kind> {
+    vec![
+        Kind {
+            name: "token deleted",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.clone(), "")),
+        },
+        Kind {
+            name: "opener only",
+            damage: |s| at_chars(s, "([{", |s, i| cut(s, i..i + 1, "")),
+        },
+        Kind {
+            name: "closer only",
+            damage: |s| at_chars(s, ")]}", |s, i| cut(s, i..i + 1, "")),
+        },
+        Kind {
+            name: "colon deleted",
+            damage: |s| at_text(s, ":\n", |s, i| cut(s, i..i + 1, "")),
+        },
+        Kind {
+            name: "arrow broken",
+            damage: |s| at_text(s, "->", |s, i| cut(s, i..i + 1, "")),
+        },
+        Kind {
+            name: "fat arrow broken",
+            damage: |s| at_text(s, "=>", |s, i| cut(s, i..i + 1, "")),
+        },
+        Kind {
+            name: "indent deleted",
+            damage: |s| at_text(s, "\n    ", |s, i| cut(s, i + 1..i + 5, "")),
+        },
+        Kind {
+            name: "indent added",
+            damage: |s| at_text(s, "\n", |s, i| cut(s, i + 1..i + 1, "    ")),
+        },
+        Kind {
+            name: "newline deleted",
+            damage: |s| at_text(s, "\n", |s, i| cut(s, i..i + 1, " ")),
+        },
+        Kind {
+            name: "keyword deleted",
+            damage: |s| at_words(s, KEYWORDS, |s, w| cut(s, w, "")),
+        },
+        Kind {
+            name: "keyword prefix",
+            damage: |s| at_words(s, KEYWORDS, |s, w| cut(s, w.end - 1..w.end, "")),
+        },
+        Kind {
+            name: "stray dot",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, ".")),
+        },
+        Kind {
+            name: "stray paren",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "(")),
+        },
+        Kind {
+            name: "stray comma",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, ",")),
+        },
+        Kind {
+            name: "stray equals",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "=")),
+        },
+        Kind {
+            name: "tab",
+            damage: |s| at_text(s, "\n    ", |s, i| cut(s, i + 1..i + 1, "\t")),
+        },
+        Kind {
+            name: "lone cr",
+            damage: |s| at_text(s, "\n", |s, i| cut(s, i..i + 1, "\r")),
+        },
+        Kind {
+            name: "non-ascii",
+            damage: |s| at_tokens(s, |s, t| cut(s, t.end..t.end, "é")),
+        },
+        Kind {
+            name: "line doubled",
+            damage: |s| {
+                at_text(s, "\n", |s, i| {
+                    let end = s[i + 1..].find('\n').map_or(s.len(), |e| i + 1 + e);
+                    cut(s, end..end, &format!("\n{}", &s[i + 1..end]))
+                })
+            },
+        },
+        Kind {
+            name: "= for ==",
+            damage: |s| at_text(s, "==", |s, i| cut(s, i..i + 2, "=")),
+        },
+        Kind {
+            name: "== for =",
+            damage: |s| at_text(s, " = ", |s, i| cut(s, i + 1..i + 2, "==")),
+        },
+        Kind {
+            name: "= for :",
+            damage: |s| at_text(s, ": ", |s, i| cut(s, i..i + 1, " =")),
+        },
+        Kind {
+            name: "cut mid-signature",
+            damage: |s| at_text(s, "fn ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
+        },
+        Kind {
+            name: "cut mid-type-arguments",
+            damage: |s| at_text(s, "<", |s, i| cut(s, i + 1..s.len(), "")),
+        },
+        Kind {
+            name: "cut mid-decorator",
+            damage: |s| at_text(s, "@", |s, i| cut(s, i + 2..s.len(), "")),
+        },
+        Kind {
+            name: "cut mid-use",
+            damage: |s| at_text(s, "use ", |s, i| cut(s, mid_line(s, i)..s.len(), "")),
+        },
+        Kind {
+            name: "cut mid-string",
+            damage: |s| at_text(s, "\"", |s, i| cut(s, i + 1..s.len(), "")),
+        },
+    ]
+}
+
+const KEYWORDS: &[&str] = &[
+    "fn", "let", "var", "return", "if", "else", "for", "while", "match", "use", "struct",
+];
+
+fn cut(s: &str, at: std::ops::Range<usize>, with: &str) -> String {
+    let at = at.start.min(s.len())..at.end.min(s.len());
+    [&s[..at.start], with, &s[at.end..]].concat()
+}
+
+/// The middle of the line `at` starts on: a cut there leaves the line half written.
+fn mid_line(s: &str, at: usize) -> usize {
+    let end = s[at..].find('\n').map_or(s.len(), |e| at + e);
+    let mid = at + (end - at) / 2;
+    (mid..=end).find(|&i| s.is_char_boundary(i)).unwrap_or(end)
+}
+
+/// `PLACES` of `all`, spread from first to last.
+fn spread<T: Clone>(all: &[T]) -> Vec<T> {
+    let n = all.len();
+    let picks = (0..PLACES.min(n)).map(|k| all[k * n / PLACES.min(n).max(1)].clone());
+    picks.collect()
+}
+
+fn at_text(s: &str, what: &str, f: fn(&str, usize) -> String) -> Vec<String> {
+    let all: Vec<usize> = s.match_indices(what).map(|(i, _)| i).collect();
+    spread(&all).into_iter().map(|i| f(s, i)).collect()
+}
+
+fn at_chars(s: &str, which: &str, f: fn(&str, usize) -> String) -> Vec<String> {
+    let all: Vec<usize> = (s.char_indices())
+        .filter(|(_, c)| which.contains(*c))
+        .map(|(i, _)| i)
+        .collect();
+    spread(&all).into_iter().map(|i| f(s, i)).collect()
+}
+
+/// Each run of word chars, or one other non-space char: a token, near enough for damage.
+fn tokens(s: &str) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut chars = s.char_indices().peekable();
+    while let Some((i, c)) = chars.next() {
+        if c.is_whitespace() {
+            continue;
+        }
+        let mut end = i + c.len_utf8();
+        if c.is_alphanumeric() || c == '_' {
+            while let Some(&(j, d)) = chars.peek() {
+                if !(d.is_alphanumeric() || d == '_') {
+                    break;
+                }
+                end = j + d.len_utf8();
+                chars.next();
+            }
+        }
+        out.push(i..end);
+    }
+    out
+}
+
+fn at_tokens(s: &str, f: fn(&str, &std::ops::Range<usize>) -> String) -> Vec<String> {
+    spread(&tokens(s)).iter().map(|t| f(s, t)).collect()
+}
+
+fn at_words(s: &str, words: &[&str], f: fn(&str, std::ops::Range<usize>) -> String) -> Vec<String> {
+    let all: Vec<_> = (tokens(s).into_iter())
+        .filter(|t| words.contains(&&s[t.clone()]))
+        .collect();
+    spread(&all).into_iter().map(|w| f(s, w)).collect()
+}
+
+/// Shard `k`'s corpus solutions: the `LONGEST` longest, of those the gate's sample, and of
+/// those every `SHARDS`-th from the `k`-th.
+fn solutions(k: usize) -> Vec<(PathBuf, String)> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/problems");
+    let mut all: Vec<(PathBuf, String)> = (std::fs::read_dir(&root).unwrap())
+        .map(|e| e.unwrap().path().join("port.cp"))
+        .filter_map(|p| Some((p.clone(), std::fs::read_to_string(&p).ok()?)))
+        .collect();
+    all.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.0.cmp(&b.0)));
+    all.truncate(LONGEST);
+    let every = if cpl_env::RECOVER_ALL.is_set() {
+        1
+    } else {
+        SAMPLE
+    };
+    let sample: Vec<_> = all.into_iter().step_by(every).collect();
+    sample.into_iter().skip(k).step_by(SHARDS).collect()
+}
+
+/// What breaks in one answer: each finding, said in one line.
+fn spans_in(
+    text: &str,
+    what: &str,
+    spans: impl IntoIterator<Item = (u32, u32)>,
+    out: &mut Vec<String>,
+) {
+    for (start, end) in spans {
+        let ok = start <= end
+            && (end as usize) <= text.len()
+            && text.is_char_boundary(start as usize)
+            && text.is_char_boundary(end as usize);
+        if !ok {
+            out.push(format!(
+                "{what} span {start}..{end} outside the text or off a char boundary"
+            ));
+        }
+    }
+}
+
+fn diag_spans(d: &Diagnostic) -> Vec<(u32, u32)> {
+    let s = |s: &Span| (s.start, s.end);
+    let mut all = vec![s(&d.span)];
+    all.extend(d.labels.iter().map(|l| s(&l.span)));
+    all.extend(
+        d.fixes
+            .iter()
+            .flat_map(|f| f.edits.iter().map(|(sp, _)| s(sp))),
+    );
+    all
+}
+
+fn edited(text: &str, edits: &[(Span, String)]) -> String {
+    let mut sorted = edits.to_vec();
+    sorted.sort_by_key(|(s, _)| std::cmp::Reverse(s.start));
+    let mut out = text.to_string();
+    for (s, new) in sorted {
+        out.replace_range(s.start as usize..s.end as usize, &new);
+    }
+    out
+}
+
+/// What `snapshot` answers for `file`, as one comparable text, and every invariant it breaks.
+fn answers(snapshot: &Snapshot, file: &FileId, out: &mut Vec<String>) -> String {
+    let f = snapshot.file(file).expect("the file is in the workspace");
+    let text = f.text().to_string();
+    let full = f.diagnostics(Depth::Full).expect("not cancelled");
+    let syntax = f.diagnostics(Depth::Syntax).expect("not cancelled");
+    for d in full.iter().chain(&syntax) {
+        if d.code == codes::INTERNAL {
+            out.push(format!("E9999: {}", d.message));
+        }
+        spans_in(&text, "diagnostic", diag_spans(d), out);
+    }
+    fn outline(items: &[cpl_base::tool::OutlineItem], text: &str, out: &mut Vec<String>) {
+        for i in items {
+            spans_in(
+                text,
+                "outline",
+                [
+                    (i.range.start, i.range.end),
+                    (i.name_range.start, i.name_range.end),
+                ],
+                out,
+            );
+            outline(&i.children, text, out);
+        }
+    }
+    let items = f.outline();
+    outline(&items, &text, out);
+    let lines = text.lines().count() as u32 + 1;
+    let folds = f.folds();
+    for fold in &folds {
+        if fold.start_line > fold.end_line || fold.end_line > lines {
+            out.push(format!(
+                "fold {}..{} outside the file",
+                fold.start_line, fold.end_line
+            ));
+        }
+    }
+    let style = Default::default();
+    if let Some(edits) = f.format_edits(&style).expect("not cancelled") {
+        spans_in(
+            &text,
+            "format edit",
+            edits.iter().map(|(s, _)| (s.start, s.end)),
+            out,
+        );
+        match f.format(&style) {
+            Ok(formatted) if edited(&text, &edits) != formatted => {
+                out.push("format edits do not give the formatted text".into())
+            }
+            Err(_) => out.push("format edits for a file format refuses".into()),
+            Ok(_) => {}
+        }
+    }
+    format!("{full:?}\n{syntax:?}\n{items:?}\n{folds:?}")
+}
+
+/// Every invariant one damaged text breaks, in `warm` (which saw every earlier damage) and in
+/// a file `fresh` never saw before.
+fn check(warm: &mut Workspace, fresh: &mut Workspace, n: usize, text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let (file, new) = (
+        FileId::new("program.cp"),
+        FileId::new(&format!("fresh/{n}.cp")),
+    );
+    let set = |file: &FileId, text: &str| Change::SetText {
+        file: file.clone(),
+        text: text.into(),
+    };
+    warm.apply(vec![set(&file, text)]);
+    fresh.apply(vec![set(&new, text)]);
+    let s = warm.snapshot();
+    let first = answers(&s, &file, &mut out);
+    if answers(&s, &file, &mut Vec::new()) != first {
+        out.push("asked twice, answers differ".into());
+    }
+    if answers(&fresh.snapshot(), &new, &mut Vec::new()) != first {
+        out.push("a fresh file answers otherwise than the warm workspace".into());
+    }
+    fresh.apply(vec![Change::Remove { file: new }]);
+    let f = s.file(&file).unwrap();
+    let syntax = f.diagnostics(Depth::Syntax).unwrap().len();
+    let fixes: Vec<_> = (f.diagnostics(Depth::Full).unwrap().into_iter())
+        .flat_map(|d| d.fixes)
+        .take(2)
+        .collect();
+    for fix in fixes {
+        if fix
+            .edits
+            .iter()
+            .any(|(s, _)| s.end as usize > text.len() || s.start > s.end)
+        {
+            continue;
+        }
+        let p = FileId::new(&format!("fresh/{n}-fixed.cp"));
+        fresh.apply(vec![set(&p, &edited(text, &fix.edits))]);
+        let after = (fresh.snapshot().file(&p).unwrap())
+            .diagnostics(Depth::Syntax)
+            .unwrap()
+            .len();
+        fresh.apply(vec![Change::Remove { file: p }]);
+        if after > syntax {
+            out.push(format!("fix `{}` adds a syntax error", fix.title));
+        }
+    }
+    out
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_0() {
+    no_damage_breaks_an_editor_answer(0);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_1() {
+    no_damage_breaks_an_editor_answer(1);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_2() {
+    no_damage_breaks_an_editor_answer(2);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_3() {
+    no_damage_breaks_an_editor_answer(3);
+}
+
+fn no_damage_breaks_an_editor_answer(shard: usize) {
+    let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
+    let (mut broken, mut mutants) = (Vec::new(), 0);
+    let started = std::time::Instant::now();
+    for (path, src) in solutions(shard) {
+        eprintln!(
+            "{:>6.1}s {mutants} mutants, {} findings; {}",
+            started.elapsed().as_secs_f64(),
+            broken.len(),
+            path.display()
+        );
+        for kind in kinds() {
+            for text in (kind.damage)(&src) {
+                mutants += 1;
+                let found = catch_unwind(AssertUnwindSafe(|| {
+                    check(&mut warm, &mut fresh, mutants, &text)
+                }))
+                .unwrap_or_else(|_| {
+                    (warm, fresh) = (Workspace::closed(), Workspace::closed());
+                    vec!["panicked".into()]
+                });
+                if !found.is_empty() {
+                    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
+                    std::fs::create_dir_all(&dir).unwrap();
+                    std::fs::write(dir.join(format!("{mutants}.cp")), &text).unwrap();
+                    eprintln!("  mutant {mutants} kept in {}", dir.display());
+                }
+                for f in found {
+                    eprintln!("  [{}] {f}", kind.name);
+                    broken.push(format!("{} [{}]: {f}", path.display(), kind.name));
+                }
+            }
+        }
+    }
+    eprintln!("{mutants} mutants, {} findings", broken.len());
+    assert!(
+        broken.is_empty(),
+        "{} findings over {mutants} mutants:\n{}",
+        broken.len(),
+        broken.join("\n")
+    );
+}
