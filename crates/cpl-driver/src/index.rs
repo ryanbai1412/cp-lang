@@ -235,37 +235,50 @@ fn signature_types(
 ) -> Result<(), DbError> {
     let program_fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     for fd in program_fns.map(|f| d.f(f)) {
-        let Some(start) = db.get::<ItemAt>(&fd.item)? else {
-            continue;
-        };
-        for (at, name) in &fd.type_names {
-            let (at, (decl, shown)) = (
-                *at,
-                match name {
-                    decls::TypeName::Struct(s) => (
-                        Some(DeclKey::Item(item_path(&d.s(*s).item))),
-                        shows.struct_(*s),
-                    ),
-                    decls::TypeName::Domain(i) => (top_domain(d, i), None),
-                    decls::TypeName::Alias(a) => {
-                        (Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))), None)
-                    }
-                },
-            );
-            out.push(Indexed {
-                at: shifted(at, start),
-                decl,
-                declares: false,
-                member: false,
-                seen_from: start + at.end,
-                written: false,
-                shown,
-                offered: None,
-                overloads: None,
-            });
+        if let Some(start) = db.get::<ItemAt>(&fd.item)? {
+            type_uses(d, shows, start, &fd.type_names, out);
+        }
+    }
+    let program_structs = (d.structs.ids()).filter(|&s| Some(d.s(s).module) == program);
+    for sd in program_structs.map(|s| d.s(s)) {
+        if let Some(start) = db.get::<ItemAt>(&sd.item)? {
+            type_uses(d, shows, start, &sd.type_names, out);
         }
     }
     Ok(())
+}
+
+/// The types `names`, item-relative to an item at `start`, name, as uses of their declarations.
+fn type_uses(
+    d: &Decls,
+    shows: &Shows,
+    start: u32,
+    names: &[(Span, decls::TypeName)],
+    out: &mut Vec<Indexed>,
+) {
+    for (at, name) in names {
+        let (decl, shown) = match name {
+            decls::TypeName::Struct(s) => (
+                Some(DeclKey::Item(item_path(&d.s(*s).item))),
+                shows.struct_(*s),
+            ),
+            decls::TypeName::Domain(i) => (top_domain(d, i), None),
+            decls::TypeName::Alias(a) => {
+                (Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))), None)
+            }
+        };
+        out.push(Indexed {
+            at: shifted(*at, start),
+            decl,
+            declares: false,
+            member: false,
+            seen_from: start + at.end,
+            written: false,
+            shown,
+            offered: None,
+            overloads: None,
+        });
+    }
 }
 
 /// Each name token of the checked body `keys` reads, in the program's file.

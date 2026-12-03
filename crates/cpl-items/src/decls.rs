@@ -206,6 +206,8 @@ pub struct StructDecl {
     pub cached: Vec<bool>,
     /// Per field: where its type is written, as an offset into the source.
     pub field_at: Vec<SourceId>,
+    /// Where its fields' types name a struct, a domain or an alias, item-relative, for the editor.
+    pub type_names: Vec<(Span, TypeName)>,
     /// Per field: the value a constructor that leaves it out stores, read in `module` (R02.6.1).
     pub defaults: Vec<Option<cpl_syntax::ast::Expr>>,
     pub module: ModId,

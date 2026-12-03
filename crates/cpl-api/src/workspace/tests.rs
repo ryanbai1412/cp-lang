@@ -682,3 +682,16 @@ fn rename_that_changes_how_a_use_parses_is_refused() {
         Err(super::RenameError::Conflict { .. })
     ));
 }
+
+/// A struct renamed is renamed where another struct's field types name it.
+#[test]
+fn rename_of_a_struct_writes_its_field_type_uses() {
+    let src = "struct P:\n    x: Int\nstruct Q:\n    p: P\n    ps: List<P>\nprint(Q(p: P(x: 1), ps: []).p.x)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(7).unwrap().unwrap();
+    let edits = api.rename(&decl, "R").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace('P', "R"));
+}

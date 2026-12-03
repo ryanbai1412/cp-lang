@@ -102,6 +102,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
     let doms = doms(d, mid);
     let view = d.views[mid.0].clone();
     let tables = d.tables();
+    let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &|n: Sym| view.get(&n).copied(),
@@ -120,7 +121,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
-        seen: None,
+        seen: Some(&seen),
     };
     let mut errors = Vec::new();
     let mut fields: Vec<(Sym, Ty)> = Vec::new();
@@ -150,6 +151,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         .collect();
     let n_sets = cx.next_set.unwrap_or(0);
     d.structs[id].bounds = bounds;
+    d.structs[id].type_names = seen.take();
     d.item_errors.structs.entry(id).or_default().extend(errors);
     if let Some(domain) = d.roles.domain {
         let owned: Vec<usize> = d.structs[id].owned.iter().map(|o| o.0).collect();
