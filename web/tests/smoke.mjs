@@ -1,5 +1,6 @@
 // smoke.playground (plan/next/design/editor/web.md 6): the release-1 playground
 // end to end against a deployed version, before it is promoted to cp-lang.org.
+import { readFileSync } from 'node:fs';
 import { base, done, open } from './browser.mjs';
 
 const { page, errors } = await open();
@@ -21,27 +22,33 @@ const editor = page.locator('.cm-content').first();
 await editor.click();
 await page.keyboard.press('Control+End');
 const typed = Date.now();
-await page.keyboard.type('\nlet bad: Int = "x"');
+await page.keyboard.type('\nprnt(1)');
 await page.locator('.cm-lint-marker-error').first().waitFor({ timeout: 2000 });
-step(`a type error shows ${Date.now() - typed} ms after typing it`);
+step(`an error shows ${Date.now() - typed} ms after typing it`);
 
-await page.locator('.cm-lint-marker-error').first().hover();
-const fix = page.locator('.cm-diagnosticAction').filter({ hasNotText: 'Why?' }).first();
-if (await fix.count()) {
-  await fix.click();
-  await page.locator('.cm-lint-marker-error').waitFor({ state: 'detached', timeout: 2000 });
-  step('its fix applies and the error clears');
-} else {
-  for (let i = 0; i < 'let bad: Int = "x"'.length + 1; i++) await page.keyboard.press('Backspace');
-  await page.locator('.cm-lint-marker-error').waitFor({ state: 'detached', timeout: 2000 });
-  fail('the error offers no fix');
+// Its fix is a quick fix (Ctrl+.: `textDocument/codeAction` on the selection).
+await page.keyboard.press('Home');
+await page.keyboard.press('Shift+End');
+await page.keyboard.press('Control+.');
+const fix = page.locator('.cm-lsp-menu [role=menuitem]').filter({ hasText: 'print' }).first();
+await fix.waitFor({ timeout: 2000 }).catch(() => fail('the error offers no quick fix'));
+await fix.click();
+await page.locator('.cm-lint-marker-error').waitFor({ state: 'detached', timeout: 2000 });
+step('its fix applies and the error clears');
+await page.keyboard.press('End');
+for (let i = 0; i < '\nprint(1)'.length; i++) await page.keyboard.press('Backspace');
+
+// A designed method the server doesn't answer yet is an `lsp:` item of an
+// unexpired tests/debt.toml row (web/lib/lsp-parity.test.ts holds the list exact).
+const owed = readFileSync(new URL('../../tests/debt.toml', import.meta.url), 'utf8').includes('lsp: textDocument/completion');
+if (owed) step('completion after `.` is owed (tests/debt.toml `lsp: textDocument/completion`)');
+else {
+  await page.keyboard.type('\nlet xs = [3, 1, 2]\nxs.');
+  await page.locator('.cm-tooltip-autocomplete').waitFor({ timeout: 2000 });
+  step('completion opens after `.`');
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < '\nlet xs = [3, 1, 2]\nxs.'.length; i++) await page.keyboard.press('Backspace');
 }
-
-await page.keyboard.type('\nlet xs = [3, 1, 2]\nxs.');
-await page.locator('.cm-tooltip-autocomplete').waitFor({ timeout: 2000 });
-step('completion opens after `.`');
-await page.keyboard.press('Escape');
-for (let i = 0; i < '\nlet xs = [3, 1, 2]\nxs.'.length; i++) await page.keyboard.press('Backspace');
 
 await page.getByRole('button', { name: 'Run' }).click();
 const out = page.getByRole('status').first();
@@ -58,6 +65,8 @@ await page.getByRole('button', { name: 'Run' }).waitFor({ timeout: 2000 });
 step('an endless loop is stopped');
 
 const shared = Buffer.from(JSON.stringify({ v: 1, src: 'let n: Int = read()\nprint(n * 7)\n', in: '6\n' })).toString('base64url');
+// From /play itself only the hash would change, and the playground reads it once on load.
+await page.goto('about:blank');
 await page.goto(base + '/play#c=' + shared);
 await page.getByText('print(n * 7)').waitFor({ timeout: 30000 });
 await page.getByRole('button', { name: 'Run' }).click();
