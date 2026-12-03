@@ -109,7 +109,6 @@
 "crates/cpl-cases-bin/tests/session_agree.rs" = 1
 "crates/cpl-cases-bin/tests/std_clean.rs" = 1
 "crates/cpl-cases-bin/tests/test_entry.rs" = 1
-"crates/cpl-driver/src/dump.rs" = 1
 "crates/cpl-driver/src/interact.rs" = 1
 "crates/cpl-driver/src/linked.rs" = 1
 "crates/cpl-driver/src/query.rs" = 1

@@ -1,7 +1,7 @@
 //! A built program and the verdict its diagnostics give: what every tool runs, prints as C++
 //! and exits on.
 use crate::runs::Sliced;
-use crate::{Compiled, Form, Outcome};
+use crate::{Compiled, Diag, Form, Outcome, Stage};
 use std::collections::HashMap;
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
@@ -25,6 +25,21 @@ pub struct Grown {
     pub insts: usize,
     pub widest: usize,
     pub fns: usize,
+}
+
+impl Verdict {
+    /// What a build says of its program: accepted when it built, refused when every error is a
+    /// form not built yet (and none is a syntax error), else rejected.
+    pub fn of(built: &Result<std::sync::Arc<Program>, std::sync::Arc<[Diag]>>) -> Verdict {
+        let Err(ds) = built else {
+            return Verdict::Accepted;
+        };
+        let syntax = |d: &Diag| d.stage == Stage::Syntax && !d.is_refusal();
+        match ds.iter().any(Diag::is_refusal) && !ds.iter().any(syntax) {
+            true => Verdict::Refused,
+            false => Verdict::Rejected,
+        }
+    }
 }
 
 impl Program {

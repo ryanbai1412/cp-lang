@@ -1,9 +1,11 @@
 //! Each fn's IR after a stage, under a label that names the same fn at every stage
 //! (`cpl-dev dump`, signals.md 4.3): `name`, then `<type args>` for an instance, then `#ctx2`
 //! or `#lent1` for a numbered copy.
-use crate::facade::{Entry, Session};
-use crate::{Diag, IrStage, Outcome};
+use crate::host::{BuildKey, Program};
+use crate::{Diag, Front, IrStage, Outcome};
+use cpl_base::build::Build;
 use cpl_base::log::Log;
+use cpl_db::db::Db;
 use cpl_ir::census::{self, Census};
 use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::run::RunLog;
@@ -23,12 +25,41 @@ pub struct Dumped {
     pub text: String,
 }
 
-impl Session {
-    /// `file`'s fns after `stage`, by label; lowering's are the generic fns the program
+/// What the dev answers read: the program a build key builds and the front half its names come
+/// from, which a program its later layers reject still has.
+pub struct Built {
+    program: Result<Arc<Program>, Arc<[Diag]>>,
+    front: Option<Front>,
+}
+
+impl Built {
+    pub fn of(db: &Db, key: &BuildKey) -> Built {
+        let build = Build::program(key.judge.clone(), key.checks);
+        Built {
+            program: crate::host::program(db, key),
+            front: crate::front(db, &key.root, &build, None).ok(),
+        }
+    }
+
+    /// Nothing built, for `diags`: a file the workspace lacks, or a db error.
+    pub fn failed(diags: Arc<[Diag]>) -> Built {
+        Built {
+            program: Err(diags),
+            front: None,
+        }
+    }
+
+    pub fn program(&self) -> &Result<Arc<Program>, Arc<[Diag]>> {
+        &self.program
+    }
+}
+
+impl Built {
+    /// The program's fns after `stage`, by label; lowering's are the generic fns the program
     /// instantiates.
-    pub fn dump(&self, file: &str, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
-        let built = self.program(file, &Entry::Program);
-        let Some(front) = self.front(file) else {
+    pub fn dump(&self, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
+        let built = self.program.clone();
+        let Some(front) = self.front.as_ref() else {
             return Err(built.err().unwrap_or_else(|| Arc::from(Vec::new())));
         };
         // Raw IR comes before ownership, so a program ownership rejects still shows every fn.
@@ -75,12 +106,12 @@ impl Session {
     }
 }
 
-impl Session {
-    /// `file`'s instances after each optimizer pass, by pass name in pass order, each labelled
-    /// as [`Session::dump`] labels it (`dump --after-all`).
-    pub fn dump_passes(&self, file: &str) -> Result<Passes, Arc<[Diag]>> {
-        let p = self.program(file, &Entry::Program)?;
-        let Some(front) = self.front(file) else {
+impl Built {
+    /// The program's instances after each optimizer pass, by pass name in pass order, each labelled
+    /// as [`Built::dump`] labels it (`dump --after-all`).
+    pub fn dump_passes(&self) -> Result<Passes, Arc<[Diag]>> {
+        let p = self.program.clone()?;
+        let Some(front) = self.front.as_ref() else {
             return Err(Arc::from(Vec::new()));
         };
         let prog = &p.0.prog;
@@ -108,23 +139,23 @@ impl Session {
         Ok(out.into_iter().map(|(n, fs)| (n, sorted(fs))).collect())
     }
 
-    /// Each instance of `file`'s program labelled as [`Session::dump`] labels it, by index: what
-    /// a run reports its calls by (`RunLog::labels`). Empty when `file` doesn't build.
-    pub fn labels(&self, file: &str) -> Arc<[String]> {
-        let (Ok(p), Some(front)) = (self.program(file, &Entry::Program), self.front(file)) else {
+    /// Each instance of the program labelled as [`Built::dump`] labels it, by index: what
+    /// a run reports its calls by (`RunLog::labels`). Empty when it doesn't build.
+    pub fn labels(&self) -> Arc<[String]> {
+        let (Ok(p), Some(front)) = (self.program.clone(), self.front.as_ref()) else {
             return Arc::from([]);
         };
         Arc::from(inst_labels(&p.0.prog, &front.d))
     }
 }
 
-impl Session {
-    /// Each instance of `file`'s optimized program, or with `owned` of ownership's output before
-    /// `opt`, labelled as [`Session::dump`] labels it, with what its code costs at run time
+impl Built {
+    /// Each instance of the optimized program, or with `owned` of ownership's output before
+    /// `opt`, labelled as [`Built::dump`] labels it, with what its code costs at run time
     /// (`cpl-dev code`), by label.
-    pub fn census(&self, file: &str, owned: bool) -> Result<Vec<(String, Census)>, Arc<[Diag]>> {
-        let p = self.program(file, &Entry::Program)?;
-        let Some(front) = self.front(file) else {
+    pub fn census(&self, owned: bool) -> Result<Vec<(String, Census)>, Arc<[Diag]>> {
+        let p = self.program.clone()?;
+        let Some(front) = self.front.as_ref() else {
             return Err(Arc::from(Vec::new()));
         };
         let labels = inst_labels(&p.0.prog, &front.d);

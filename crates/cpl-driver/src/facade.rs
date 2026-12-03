@@ -17,14 +17,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-pub use crate::dump::Dumped;
+pub use crate::dump::{Built, Dumped};
 pub use cpl_base::build::{Checks, Entry};
 pub use cpl_db::db::Row;
 
-/// The hash of the std this build carries (`cpl-driver --std-hash`).
-pub fn std_hash() -> String {
-    cpl_std::hash()
-}
+pub use crate::host::{file_roots, interactor, std_hash};
 
 use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::BuildKey;
@@ -338,16 +335,7 @@ impl Session {
         let Some((id, _, _)) = self.file(file) else {
             return Err(Arc::from(Vec::new()));
         };
-        let h = &self.snapshot.0;
-        let job = BuildKey {
-            root: id.clone(),
-            events: h.events,
-            bodies: h.bodies,
-            judge: h.judge.clone(),
-            checks: h.checks,
-            entry: entry.clone(),
-            opt_limit: h.opt_limit,
-        };
+        let job = self.key(id, entry);
         match self.work(id) {
             Ok(w) => crate::host::program(&w.db, &job),
             Err(e) => Err(Arc::from(vec![Diag::internal(&e)])),
@@ -356,6 +344,50 @@ impl Session {
 
     /// `file`'s IR at `stage` as one text (`cpl-dev dump-ir`): [`Session::dump`]'s fns in
     /// label order.
+    fn key(&self, id: &FileId, entry: &Entry) -> BuildKey {
+        let h = &self.snapshot.0;
+        BuildKey {
+            root: id.clone(),
+            events: h.events,
+            bodies: h.bodies,
+            judge: h.judge.clone(),
+            checks: h.checks,
+            entry: entry.clone(),
+            opt_limit: h.opt_limit,
+        }
+    }
+
+    /// `file`'s program as the dev answers read it.
+    pub fn built(&self, file: &str) -> Built {
+        let Some((id, _, _)) = self.file(file) else {
+            return Built::failed(Arc::from(Vec::new()));
+        };
+        match self.work(id) {
+            Ok(w) => Built::of(&w.db, &self.key(id, &Entry::Program)),
+            Err(e) => Built::failed(Arc::from(vec![Diag::internal(&e)])),
+        }
+    }
+
+    pub fn dump(&self, file: &str, stage: IrStage) -> Result<Vec<Dumped>, Arc<[Diag]>> {
+        self.built(file).dump(stage)
+    }
+
+    pub fn dump_passes(&self, file: &str) -> Result<crate::dump::Passes, Arc<[Diag]>> {
+        self.built(file).dump_passes()
+    }
+
+    pub fn labels(&self, file: &str) -> Arc<[String]> {
+        self.built(file).labels()
+    }
+
+    pub fn census(
+        &self,
+        file: &str,
+        owned: bool,
+    ) -> Result<Vec<(String, cpl_ir::census::Census)>, Arc<[Diag]>> {
+        self.built(file).census(owned)
+    }
+
     pub fn ir(&self, file: &str, stage: IrStage) -> Result<String, Arc<[Diag]>> {
         Ok(match stage {
             IrStage::Raw | IrStage::Owned | IrStage::Canonical | IrStage::Optimized => {
@@ -555,14 +587,7 @@ impl Session {
     }
 
     pub fn verdict(&self, file: &str) -> Verdict {
-        let Err(ds) = self.program(file, &Entry::Program) else {
-            return Verdict::Accepted;
-        };
-        let syntax = |d: &Diag| d.stage == Stage::Syntax && !d.is_refusal();
-        match ds.iter().any(Diag::is_refusal) && !ds.iter().any(syntax) {
-            true => Verdict::Refused,
-            false => Verdict::Rejected,
-        }
+        Verdict::of(&self.program(file, &Entry::Program))
     }
 }
 
@@ -579,33 +604,3 @@ fn word_at(text: &str, at: usize) -> Option<(usize, &str)> {
 
 #[cfg(test)]
 mod tests;
-
-/// The roots `text`, one file, declares: each free `@test` fn and its `@interactor`, by name.
-/// A per-file fact, read from the file's own tree (R06.4.3, R06.4.17).
-pub fn file_roots(text: &str) -> Vec<Root> {
-    use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
-    (cpl_syntax::parse(text).items())
-        .filter_map(ast::Item::cast)
-        .filter(|item| matches!(item.decl(), Some(ast::Decl::Fn(_))))
-        .filter_map(|item| Some((item.name()?.text().to_string(), item.decorators())))
-        .flat_map(|(name, ds)| {
-            ds.into_iter().filter_map(move |d| {
-                let d = d.name().and_then(|n| Decorator::of(n.text()))?;
-                let at = [Decorator::Test, Decorator::Interactor]
-                    .into_iter()
-                    .position(|r| r == d)?;
-                Some([Root::Test, Root::Interactor][at](name.clone()))
-            })
-        })
-        .collect()
-}
-
-/// The name of `text`'s own `@interactor` fn, the judge's side of its runs (R06.4.3).
-pub fn interactor(text: &str) -> Option<String> {
-    file_roots(text).into_iter().find_map(|r| {
-        let Root::Interactor(name) = r else {
-            return None;
-        };
-        Some(name)
-    })
-}

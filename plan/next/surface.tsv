@@ -149,11 +149,9 @@ crates/cpl-driver/src/docs.rs	struct DocModule
 crates/cpl-driver/src/docs.rs	struct StdDocs
 crates/cpl-driver/src/docs.rs	type InventoryRow
 crates/cpl-driver/src/docs.rs	use cpl_syntax::doc::{Example, Facts}
+crates/cpl-driver/src/dump.rs	struct Built
 crates/cpl-driver/src/dump.rs	struct Dumped
 crates/cpl-driver/src/dump.rs	type Passes
-crates/cpl-driver/src/facade.rs	fn file_roots
-crates/cpl-driver/src/facade.rs	fn interactor
-crates/cpl-driver/src/facade.rs	fn std_hash
 crates/cpl-driver/src/facade.rs	struct Session
 crates/cpl-driver/src/facade.rs	struct Snapshot
 crates/cpl-driver/src/facade.rs	use cpl_base::build::{Checks, Entry}
@@ -162,7 +160,8 @@ crates/cpl-driver/src/facade.rs	use cpl_base::tool::{Definition, Layer, Root, Te
 crates/cpl-driver/src/facade.rs	use cpl_db::db::Row
 crates/cpl-driver/src/facade.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/facade.rs	use crate::docs::{
-crates/cpl-driver/src/facade.rs	use crate::dump::Dumped
+crates/cpl-driver/src/facade.rs	use crate::dump::{Built, Dumped}
+crates/cpl-driver/src/facade.rs	use crate::host::{file_roots, interactor, std_hash}
 crates/cpl-driver/src/facade.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/facade.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/facade.rs	use crate::runs::{Sliced, Stop}
@@ -213,6 +212,8 @@ crates/cpl-driver/src/front/std_decls.rs	struct StdVariadics
 crates/cpl-driver/src/front/std_decls.rs	struct StdWritten
 crates/cpl-driver/src/host.rs	fn checked
 crates/cpl-driver/src/host.rs	fn db
+crates/cpl-driver/src/host.rs	fn file_roots
+crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
@@ -220,10 +221,12 @@ crates/cpl-driver/src/host.rs	fn remove_file
 crates/cpl-driver/src/host.rs	fn set_file
 crates/cpl-driver/src/host.rs	fn set_std
 crates/cpl-driver/src/host.rs	fn std_docs
+crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts
 crates/cpl-driver/src/host.rs	type StdTexts
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::docs::{
+crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}

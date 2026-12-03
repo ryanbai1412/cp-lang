@@ -4,6 +4,7 @@
 pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
+pub use crate::dump::{Built, Dumped, Passes};
 pub use crate::linked::BuildKey;
 pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
@@ -11,11 +12,11 @@ pub use crate::runs::{Sliced, Stop};
 pub use cpl_syntax::doc::{Example, Facts};
 
 use crate::front::items::{Libraries, Source};
-use crate::linked::{Built, Linked};
+use crate::linked::Linked;
 use crate::{Diag, Front, Roots, Stage};
 use cpl_base::build::{Build, Checks, Judge};
 use cpl_base::ids::FileId;
-use cpl_base::tool::World;
+use cpl_base::tool::{Root, World};
 use cpl_db::db::{Db, DbError};
 use cpl_diag::Diagnostic;
 use std::path::Path;
@@ -122,7 +123,7 @@ pub fn internal(e: &DbError) -> Diagnostic {
 /// The program `key` builds, or every diagnostic that stops it, in layer order.
 pub fn program(db: &Db, key: &BuildKey) -> Result<Arc<Program>, Arc<[Diag]>> {
     match db.get::<Linked>(key) {
-        Ok(Built(built)) => built,
+        Ok(crate::linked::Built(built)) => built,
         Err(e) => Err(Arc::from(vec![Diag::internal(&e)])),
     }
 }
@@ -138,4 +139,39 @@ pub fn std_docs(db: &Db) -> Result<Vec<DocModule>, String> {
     }
     crate::docs::link(&mut out);
     Ok(out)
+}
+
+/// The hash of the std this build carries (`cpl-dev --std-hash`).
+pub fn std_hash() -> String {
+    cpl_std::hash()
+}
+
+/// The roots `text`, one file, declares: each free `@test` fn and its `@interactor`, by name.
+/// A per-file fact, read from the file's own tree (R06.4.3, R06.4.17).
+pub fn file_roots(text: &str) -> Vec<Root> {
+    use cpl_syntax::{ast, ast::AstNode, grammar::Decorator};
+    (cpl_syntax::parse(text).items())
+        .filter_map(ast::Item::cast)
+        .filter(|item| matches!(item.decl(), Some(ast::Decl::Fn(_))))
+        .filter_map(|item| Some((item.name()?.text().to_string(), item.decorators())))
+        .flat_map(|(name, ds)| {
+            ds.into_iter().filter_map(move |d| {
+                let d = d.name().and_then(|n| Decorator::of(n.text()))?;
+                let at = [Decorator::Test, Decorator::Interactor]
+                    .into_iter()
+                    .position(|r| r == d)?;
+                Some([Root::Test, Root::Interactor][at](name.clone()))
+            })
+        })
+        .collect()
+}
+
+/// The name of `text`'s own `@interactor` fn, the judge's side of its runs (R06.4.3).
+pub fn interactor(text: &str) -> Option<String> {
+    file_roots(text).into_iter().find_map(|r| {
+        let Root::Interactor(name) = r else {
+            return None;
+        };
+        Some(name)
+    })
 }
