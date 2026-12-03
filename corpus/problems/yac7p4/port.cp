@@ -20,7 +20,7 @@ let tree = Rooted(Graph.undirected(roads), V.first!)
 var occupied: [V]Bool = true
 var size = n
 var top = tree.root
-var near: [V]Set<V> = []
+var near: [V]Set<V> = Set()
 for (u, v) in roads:
     near[u].insert(v)
     near[v].insert(u)
@@ -33,8 +33,7 @@ for a in read<[0..m]V>():
     if size == 1:
         print(1)
         continue
-    let step: ?(V, V) =
-        if occupied[a]: None
+    let step: ?(V, V) = if occupied[a]: None
         elif not tree.is_anc(top, a): Some((top, tree.parent(top)!))
         else:
             let u = tree.jump_while(a, v => not occupied[v] and tree.is_anc(top, v))!
