@@ -62,9 +62,11 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
 
 ## 3. Workers
 
-- **Language worker**: one dedicated Web Worker holding one `cpl-wasm` instance; exports
-  `handle(msg: &str) -> String` and `tick() -> String` (both JSON arrays of outgoing LSP
-  messages, the `Server` of `lsp.md`). Its loop: drain the inbox calling `handle` per message (the server
+- **Language worker**: one dedicated Web Worker holding one `cpl-wasm` instance. The module
+  imports nothing and exports plain functions over its memory (decision 792): `cpl_input(len)`
+  for where to write one message, `cpl_handle()`, `cpl_tick()`, `cpl_idle()`, and
+  `cpl_output_ptr/len()` for the JSON array of outgoing LSP messages (the `Server` of
+  `lsp.md`, through its `messages` transport). Its loop: drain the inbox calling `handle` per message (the server
   merges queued `Apply` jobs; the worker does not coalesce, having no `LineIndex`), then
   `tick` while the inbox is empty and `idle()` is false. So cancellation and supersession act
   between ticks.
@@ -80,8 +82,9 @@ Budgets: requirements `editor.keystroke-latency`, `editor.hover-latency`,
 ## 4. Panics and failure states
 
 - Profile `[profile.wasm] inherits = "release", panic = "abort", opt-level = "z"`, with a
-  panic hook that sends `{method, uri, version, message}` through a JS import before the
-  abort; `cpl-wasm` records the running job's `(method, uri, version)` before each job.
+  panic hook that keeps the message in the module's memory (`cpl_panic_ptr/len()`), which the
+  worker reads after the trap; the worker knows the message it was handling, so it knows the
+  `(method, uri, version)` that panicked.
 - After a trap the page always creates a fresh instance and replays open documents.
 - On replay the worker first sends `cpl/skip {uri, version}` for the pair that panicked; the
   server answers that pair's jobs with an internal-error diagnostic instead of running them.
@@ -110,8 +113,8 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
 
 1. Runs on a push to main after the CI workflow passes for that SHA (`workflow_run`), or by
    hand with a SHA.
-2. Builds `cpl-wasm` (`cargo build --profile wasm`), `wasm-bindgen --target web --out-name
-   cpl` (pinned version), `wasm-opt -Oz` (pinned), and `wasm-size` against §2's budget.
+2. Builds `cpl-wasm` (`cargo build --profile wasm`), `wasm-opt -Oz` (pinned), and checks
+   `wasm.size` against §2's budget; the JS shim is hand-written (`crates/cpl-wasm/js/`).
 3. Builds the site with content-hashed names for the JS shim and the wasm, long-lived cache
    headers, and `index.html` uncached, so a deploy never pairs new JS with old wasm.
 4. `wrangler versions upload`, then the Playwright smoke test (`smoke.playground`) against the
@@ -124,5 +127,5 @@ run a program and cancel an infinite loop, check `crossOriginIsolated` is not re
 
 ## 7. Checks this adds to `plan/next/checks.toml`
 
-`smoke.playground`, `site.wasm-pure` (structural: the wasm imports only the declared JS imports),
+`smoke.playground`, `site.wasm-pure` (structural: the wasm imports nothing),
 `wasm.size`, `bench.wasm-editor`, `test.lsp-protocol`, `lsp.wasm-agree`, `api.schema-current`.

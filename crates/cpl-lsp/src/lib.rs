@@ -4,6 +4,7 @@
 mod doc;
 pub mod messages;
 mod publish;
+mod run;
 
 use cpl_api::{Change, FileId, Workspace};
 use cpl_json::{obj, Value};
@@ -14,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 const NOT_INITIALIZED: i64 = -32002;
 const INVALID_REQUEST: i64 = -32600;
 const METHOD_NOT_FOUND: i64 = -32601;
+const INVALID_PARAMS: i64 = -32602;
+const CONTENT_MODIFIED: i64 = -32801;
 
 /// Deferred work, run in queue order by `tick` (lsp.md 5).
 enum Job {
@@ -21,6 +24,13 @@ enum Job {
     Apply,
     /// Publishes one open document's diagnostics at the revision the last `Apply` made.
     Diagnose(String),
+    /// Answers request `id`'s `cpl/run` of a document at the version it was asked at.
+    Run {
+        id: Value,
+        uri: String,
+        version: i32,
+        input: cpl_api::RunInput,
+    },
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -77,12 +87,16 @@ impl Server {
         };
         let params = msg.get("params").cloned().unwrap_or_default();
         match msg.get("id") {
-            Some(id) => vec![self.request(id.clone(), method, &params)],
+            Some(id) => self
+                .request(id.clone(), method, &params)
+                .into_iter()
+                .collect(),
             None => self.notify(method, &params),
         }
     }
 
-    fn request(&mut self, id: Value, method: &str, params: &Value) -> Value {
+    /// The reply to a request, or none yet when a queued job will send it.
+    fn request(&mut self, id: Value, method: &str, params: &Value) -> Option<Value> {
         let answer = match (self.state, method) {
             (State::Fresh, "initialize") => {
                 self.state = State::Running;
@@ -95,19 +109,26 @@ impl Server {
                 Ok(Value::Null)
             }
             (State::Running, "initialize") => Err((INVALID_REQUEST, "initialized already")),
+            (State::Running, "cpl/run") => {
+                let uri = params.at(&["textDocument", "uri"]).as_str();
+                match uri.and_then(|u| self.docs.get(u).map(|d| (u, d.version))) {
+                    Some((uri, version)) => {
+                        let (uri, input) = (uri.to_string(), run::input(params));
+                        let job = Job::Run {
+                            id,
+                            uri,
+                            version,
+                            input,
+                        };
+                        self.queue.push_back(job);
+                        return None;
+                    }
+                    None => Err((INVALID_PARAMS, "the document is not open")),
+                }
+            }
             (State::Running, _) => Err((METHOD_NOT_FOUND, "no such method")),
         };
-        match answer {
-            Ok(result) => obj([("jsonrpc", "2.0".into()), ("id", id), ("result", result)]),
-            Err((code, message)) => obj([
-                ("jsonrpc", "2.0".into()),
-                ("id", id),
-                (
-                    "error",
-                    obj([("code", Value::Int(code)), ("message", message.into())]),
-                ),
-            ]),
-        }
+        Some(reply(id, answer))
     }
 
     fn initialize(&mut self, params: &Value) -> Value {
@@ -242,6 +263,12 @@ impl Server {
                 self.queue.extend(open);
                 Vec::new()
             }
+            Some(Job::Run {
+                id,
+                uri,
+                version,
+                input,
+            }) => vec![self.run(id, &uri, version, input)],
             Some(Job::Diagnose(uri)) => {
                 let Some(d) = self.docs.get(&uri) else {
                     return Vec::new();
@@ -261,8 +288,35 @@ impl Server {
         }
     }
 
+    /// Runs `uri` if it is still at `version`; an edit since makes the reply `ContentModified`.
+    fn run(&mut self, id: Value, uri: &str, version: i32, input: cpl_api::RunInput) -> Value {
+        let answer = match self.docs.get(uri) {
+            None => Err((INVALID_PARAMS, "the document is not open")),
+            Some(d) if d.version != version => {
+                Err((CONTENT_MODIFIED, "the document changed before it ran"))
+            }
+            Some(d) => Ok(run::result(&self.ws.snapshot(), uri, d, self.enc, input)),
+        };
+        reply(id, answer)
+    }
+
     pub fn idle(&self) -> bool {
         self.queue.is_empty()
+    }
+}
+
+/// A request's reply: its result, or an error with an LSP code.
+fn reply(id: Value, answer: Result<Value, (i64, &str)>) -> Value {
+    match answer {
+        Ok(result) => obj([("jsonrpc", "2.0".into()), ("id", id), ("result", result)]),
+        Err((code, message)) => obj([
+            ("jsonrpc", "2.0".into()),
+            ("id", id),
+            (
+                "error",
+                obj([("code", Value::Int(code)), ("message", message.into())]),
+            ),
+        ]),
     }
 }
 

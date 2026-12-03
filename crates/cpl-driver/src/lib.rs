@@ -16,6 +16,7 @@ pub mod interact;
 pub mod linked;
 mod marks;
 mod query;
+mod runs;
 mod said;
 mod show;
 mod std_said;
@@ -333,6 +334,8 @@ pub(crate) struct Compiled {
     tables: String,
     /// The line of the user's file each of the program's origins is on (`Program::origins`).
     lines: Vec<u32>,
+    /// The span of the user's file each origin covers, beside `lines`.
+    spans: Vec<Option<cpl_diag::Span>>,
     canon: Vec<ir::Func<inst::CTy>>,
     /// What the fast engine and the C++ run: canonical IR less the checks the facts prove.
     opt: Vec<ir::Func<inst::CTy>>,
@@ -1018,11 +1021,15 @@ pub(crate) fn compile(
     let lines = (prog.origins.iter())
         .map(|o| f.loaded.program_line(o))
         .collect();
+    let spans = (prog.origins.iter())
+        .map(|o| f.loaded.program_span(o))
+        .collect();
     let items: &dyn cpl_items::views::Items = &*f.d;
     Ok(Compiled {
         tables: tables(&prog, items),
         prog,
         lines,
+        spans,
         canon,
         opt,
         proved,
@@ -1155,27 +1162,6 @@ impl Compiled {
             Form::Raw => (&self.prog, &self.prog.insts),
             Form::Canonical => (&self.prog, &self.canon),
         }
-    }
-
-    /// The line of the user's file origin `o` is on; 0 for none.
-    pub fn line(&self, o: u32) -> u32 {
-        (o as usize).checked_sub(1).map_or(0, |i| self.lines[i])
-    }
-
-    /// What a trap writes to stderr: its code, line and message, then its call stack.
-    pub fn said(&self, t: &Trap) -> String {
-        let mut s = format!(
-            "trap: {}: line {}: {}\n",
-            t.code(),
-            self.line(t.origin),
-            t.msg
-        );
-        let stack =
-            cpl_ir::run::call_stack(&self.prog.insts, t.calls.iter().copied(), |o| self.line(o));
-        if stack.len() > 1 {
-            s += &format!("call stack: {}\n", stack.join(" <- "));
-        }
-        s
     }
 
     pub fn cpp(&self) -> String {

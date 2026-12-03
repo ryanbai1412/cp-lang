@@ -1392,7 +1392,7 @@ built = false
 id = "site.wasm-pure"
 step = "p2.2a"
 tier = "commit"
-oracle = "the wasm imports only the declared JS imports (structural)"
+oracle = "the wasm imports nothing (structural, decision 792)"
 built = false
 
 [[check]]

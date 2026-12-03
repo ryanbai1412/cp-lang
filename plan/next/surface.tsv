@@ -146,6 +146,7 @@ crates/cpl-driver/src/facade.rs	use cpl_base::ids::FileId
 crates/cpl-driver/src/facade.rs	use cpl_base::tool::{Definition, Layer, Root, Text, World}
 crates/cpl-driver/src/facade.rs	use cpl_db::db::Row
 crates/cpl-driver/src/facade.rs	use crate::dump::Dumped
+crates/cpl-driver/src/facade.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/facade.rs	use crate::view::{Item, Type, Unit}
 crates/cpl-driver/src/front.rs	fn load
 crates/cpl-driver/src/front.rs	fn load_std
@@ -242,6 +243,8 @@ crates/cpl-driver/src/linked/lowered.rs	struct LoweredInstance
 crates/cpl-driver/src/linked/lowered.rs	struct LoweredTop
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedGlobals
 crates/cpl-driver/src/linked/lowered.rs	struct MarkedTop
+crates/cpl-driver/src/runs.rs	enum Stop
+crates/cpl-driver/src/runs.rs	struct Sliced
 crates/cpl-driver/src/trace.rs	fn trace
 crates/cpl-driver/src/trace.rs	struct Call
 crates/cpl-driver/src/trace.rs	struct Recording

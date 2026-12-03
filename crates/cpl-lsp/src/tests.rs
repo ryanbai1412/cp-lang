@@ -149,3 +149,105 @@ fn exit_after_shutdown_is_zero_and_otherwise_one() {
     s.handle(&msg(r#"{"jsonrpc":"2.0","method":"exit"}"#));
     assert_eq!(s.exit_code(), Some(0));
 }
+
+fn run(s: &mut Server, stdin: &str, limits: &str) -> Value {
+    let stdin = cpl_json::escape_string(stdin);
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{{"textDocument":{{"uri":"untitled:a"}},"stdin":{stdin}{limits}}}}}"#
+    );
+    assert!(s.handle(&msg(&m)).is_empty(), "a run is answered by a tick");
+    let out = drain(s);
+    let reply = out.iter().find(|m| m.at(&["id"]).as_i64() == Some(9));
+    reply.expect("the run's reply").clone()
+}
+
+#[test]
+fn a_run_reads_stdin_and_prints() {
+    let mut s = started();
+    open(&mut s, "let n: Int = read()\nprint(n * 2)\n");
+    let r = run(&mut s, "21\n", "");
+    let r = r.at(&["result"]);
+    assert_eq!(r.at(&["kind"]).as_str(), Some("ran"), "{r:?}");
+    assert_eq!(r.at(&["status"]).as_str(), Some("exit"));
+    assert_eq!(r.at(&["stdout"]).as_str(), Some("42\n"));
+    assert_eq!(r.at(&["exitCode"]).as_i64(), Some(0));
+}
+
+#[test]
+fn a_program_that_does_not_build_answers_its_diagnostics() {
+    let mut s = started();
+    open(&mut s, "let x: Int = \"a\"\nprint(x)\n");
+    let r = run(&mut s, "", "");
+    let r = r.at(&["result"]);
+    assert_eq!(r.at(&["kind"]).as_str(), Some("diagnostics"));
+    let codes: Vec<_> = (r.at(&["diagnostics"]).as_array().unwrap().iter())
+        .map(|d| d.at(&["code"]).as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(codes, ["E0302"]);
+}
+
+#[test]
+fn a_trap_names_its_code_and_the_site_it_failed_at() {
+    let mut s = started();
+    open(&mut s, "let a = [1, 2]\nprint(a[5])\n");
+    let r = run(&mut s, "", "");
+    let r = r.at(&["result"]);
+    assert_eq!(r.at(&["status"]).as_str(), Some("trap"), "{r:?}");
+    assert!(r.at(&["trap", "code"]).as_str().is_some());
+    assert_eq!(
+        r.at(&["trap", "location", "uri"]).as_str(),
+        Some("untitled:a")
+    );
+    assert_eq!(
+        r.at(&["trap", "location", "range", "start", "line"])
+            .as_i64(),
+        Some(1)
+    );
+    assert!(r.at(&["stderr"]).as_str().unwrap().starts_with("trap: "));
+}
+
+#[test]
+fn an_endless_loop_ends_at_the_step_limit() {
+    let mut s = started();
+    open(&mut s, "var i = 0\nwhile true:\n    i += 1\n");
+    let r = run(&mut s, "", r#","limits":{"steps":1000}"#);
+    let r = r.at(&["result"]);
+    assert_eq!(r.at(&["status"]).as_str(), Some("limit"), "{r:?}");
+    assert_eq!(r.at(&["limit"]).as_str(), Some("steps"));
+}
+
+#[test]
+fn output_past_the_limit_is_cut() {
+    let mut s = started();
+    open(&mut s, "for i in 0..1000:\n    print(i)\n");
+    let r = run(&mut s, "", r#","limits":{"outputBytes":10}"#);
+    let r = r.at(&["result"]);
+    assert_eq!(r.at(&["stdout"]).as_str(), Some("0\n1\n2\n3\n4\n"), "{r:?}");
+    assert_eq!(r.at(&["truncated"]), &Value::Bool(true));
+    assert_eq!(r.at(&["status"]).as_str(), Some("exit"));
+}
+
+#[test]
+fn an_edit_before_the_run_starts_makes_it_content_modified() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    drain(&mut s);
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}"#;
+    assert!(s.handle(&msg(m)).is_empty());
+    let range = r#"{"start":{"line":0,"character":6},"end":{"line":0,"character":7}}"#;
+    change(&mut s, 2, range, "2");
+    let out = drain(&mut s);
+    let reply = out
+        .iter()
+        .find(|m| m.at(&["id"]).as_i64() == Some(9))
+        .unwrap();
+    assert_eq!(reply.at(&["error", "code"]).as_i64(), Some(-32801));
+}
+
+#[test]
+fn a_run_of_a_document_not_open_is_refused() {
+    let mut s = started();
+    let m = r#"{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:z"}}}"#;
+    let out = s.handle(&msg(m));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32602));
+}

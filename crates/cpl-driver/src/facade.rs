@@ -23,6 +23,7 @@ pub fn std_hash() -> String {
 
 use crate::front::items::{Libraries, ModuleFile, Source};
 use crate::linked::{BuildKey, Built, Linked};
+pub use crate::runs::{Sliced, Stop};
 use crate::view::{items, types, TypedAt};
 pub use crate::view::{Item, Type, Unit};
 use crate::{std_unchecked, units, Compiled, Diag, Form, Front, IrStage, Outcome, Roots, Stage};
@@ -181,6 +182,22 @@ impl Program {
         to: Box<dyn std::io::Write + Send>,
     ) -> cpl_ir::run::RunInput {
         self.0.streamed(from, to)
+    }
+
+    /// The span of the user's file trap `t` names; none for a trap outside it.
+    pub fn site(&self, t: &crate::Trap) -> Option<cpl_diag::Span> {
+        self.0.site(t.origin)
+    }
+
+    /// A run on the engine stepped in slices, `go_on` asked between them (`Compiled::sliced`).
+    pub fn sliced(
+        &self,
+        stdin: Vec<u8>,
+        out: Box<dyn std::io::Write + Send>,
+        slice: u64,
+        go_on: &mut dyn FnMut(u64) -> bool,
+    ) -> Sliced {
+        self.0.sliced(stdin, out, slice, go_on)
     }
 
     /// What the reference interpreter runs in `form`: the tests' oracle, which nothing else runs.

@@ -1,5 +1,5 @@
 //! The workspace, its revisions and the snapshots tools ask (core.md §3).
-use crate::LineIndex;
+use crate::{LineIndex, ProgramApi};
 use cpl_diag::{Diagnostic, FileId};
 use cpl_driver::facade::{Session, World};
 use cpl_driver::Stage;
@@ -92,6 +92,23 @@ struct Held {
 impl Snapshot {
     pub fn revision(&self) -> Revision {
         self.0.revision
+    }
+
+    /// `root` built as a program, or the diagnostics that stop it, sorted like `diagnostics`.
+    pub fn program(&self, root: &FileId) -> Result<ProgramApi, Vec<Diagnostic>> {
+        let entry = cpl_base::build::Entry::Program;
+        match self.0.session.program(root.path(), &entry) {
+            Ok(program) => Ok(ProgramApi {
+                program,
+                root: root.clone(),
+            }),
+            Err(diags) => {
+                let mut out: Vec<Diagnostic> = diags.iter().map(|d| d.diagnostic()).collect();
+                out.sort_by_key(|d| (d.span.start, d.code.0));
+                out.dedup();
+                Err(out)
+            }
+        }
     }
 
     /// `file`'s answers, if the workspace holds it.

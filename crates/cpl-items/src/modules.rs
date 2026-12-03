@@ -168,6 +168,10 @@ impl Loaded {
     pub fn program(&self) -> &str {
         &self.texts[self.index[PROGRAM]].text
     }
+    /// The span of the program's text `at` covers; none outside the program.
+    pub fn program_span(&self, at: &SourceId) -> Option<Span> {
+        (&*at.item.module == PROGRAM).then(|| self.text_of(at).span(at))
+    }
     /// The program's 1-based line `at` is on; 0 outside the program.
     pub fn program_line(&self, at: &SourceId) -> u32 {
         let own = &*at.item.module == PROGRAM; // entry rule (Rtrace.1)

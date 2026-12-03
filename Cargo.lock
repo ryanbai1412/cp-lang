@@ -16,6 +16,7 @@ dependencies = [
 name = "cpl-api"
 version = "0.3.0"
 dependencies = [
+ "cpl-base",
  "cpl-diag",
  "cpl-driver",
 ]
