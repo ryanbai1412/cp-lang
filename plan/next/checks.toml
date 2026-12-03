@@ -1359,7 +1359,10 @@ id = "recover.no-internal"
 step = "p2.2"
 tier = "blocking"
 oracle = "0 E9999 over every mutant, replay step and fuzz input"
-built = false
+# Mutants only so far; replay and fuzz join when they are built.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3"
 
 [[check]]
 id = "recover.stable-after"
