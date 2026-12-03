@@ -14,7 +14,7 @@ enum Dir = Left | Right
 
 let n: Int = read()
 domain Ball = 0..n
-type Cut = Ball.bounds
+type Cut = Ball.cuts
 let balls: [Ball](w: 1..=1e9, side: Char) = read()
 let dir = [Ball] i => if balls[i].side == 'R': Right else: Left
 let mass = Prefix([Ball] i => Int(balls[i].w))
