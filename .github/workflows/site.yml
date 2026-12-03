@@ -79,6 +79,11 @@ jobs:
       # are part of it) and the content gate.
       - name: Build
         run: pnpm --filter cp-lang-web build
+      # `preview_urls` and routes are not part of a version: only `triggers deploy` applies
+      # them, and without preview URLs the upload prints no URL to smoke test.
+      - name: Apply the worker's routes and preview URLs
+        working-directory: web/worker
+        run: $WRANGLER triggers deploy
       - name: Upload the version
         id: upload
         working-directory: web/worker
