@@ -1612,6 +1612,11 @@ impl Infer<'_> {
     /// `a + b` and the other binary operators; `a ?? b` takes `b` when `a` is `None`.
     pub(super) fn bin_expr(&mut self, b: &next::BinExpr, _want: Option<&Ty>, span: Span) -> TExpr {
         let (Some(op), Some(lhs), Some(rhs)) = (b.op_kind(), b.lhs(), b.rhs()) else {
+            // The parser said what is missing; the operands written still check, so their
+            // names resolve and their own errors are said (editor/recovery.md).
+            for e in b.lhs().iter().chain(b.rhs().iter()) {
+                self.expr(e, None);
+            }
             return Self::error_node(span);
         };
         match op {

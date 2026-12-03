@@ -12,6 +12,7 @@ pub(crate) mod docs;
 mod dump;
 mod front;
 pub mod host;
+mod index;
 mod inputs;
 pub mod interact;
 mod linked;

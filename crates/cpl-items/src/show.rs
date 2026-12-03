@@ -34,3 +34,10 @@ impl Show for Written {
         out.count("forms", self.forms.len());
     }
 }
+
+impl cpl_base::show::Show for crate::names::Named {
+    fn show(&self, names: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        self.decl.show(names, out);
+        self.at.show(names, out);
+    }
+}

@@ -3,7 +3,7 @@
 //! (`file`, `copy`, `ty`), and an item number is named through [`Names`], which reads only what
 //! the database already holds, so showing a key never computes or records anything.
 use crate::build::Build;
-use crate::ids::{FileId, ItemId, ItemKey, ItemNo, SourceId};
+use crate::ids::{DeclKey, FileId, ItemId, ItemKey, ItemNo, ItemPath, SourceId};
 use crate::log::Val;
 use std::sync::Arc;
 
@@ -148,6 +148,38 @@ impl Show for ItemKey {
         self.item.show(names, out);
         if self.at != 0 {
             out.field("at", Val::from(self.at));
+        }
+    }
+}
+impl Show for ItemPath {
+    fn show(&self, _: &dyn Names, out: &mut Shown) {
+        out.item(format!("{}.{}", self.module, self.name));
+        if let Some(n) = self.arity {
+            out.field("arity", Val::from(n));
+        }
+    }
+}
+/// What it declares, its item, its name and a local's binder.
+impl Show for DeclKey {
+    fn show(&self, names: &dyn Names, out: &mut Shown) {
+        use DeclKey as K;
+        let (kind, path, name, binder) = match self {
+            K::Item(p) => ("item", p, None, None),
+            K::TopValue { item, name } => ("top_value", item, Some(name), None),
+            K::Local { item, name, binder } => ("local", item, Some(name), Some(*binder)),
+            K::Param { fn_, name } => ("param", fn_, Some(name), None),
+            K::Field { owner, name } => ("field", owner, Some(name), None),
+            K::Variant { owner, name } => ("variant", owner, Some(name), None),
+            K::CtxField { ctx, name } => ("ctx_field", ctx, Some(name), None),
+            K::Label { item, name, binder } => ("label", item, Some(name), Some(*binder)),
+        };
+        path.show(names, out);
+        out.field("decl", Val::Text(kind.to_string()));
+        if let Some(n) = name {
+            out.field("name", Val::Text(n.clone()));
+        }
+        if let Some(b) = binder {
+            out.field("binder", Val::from(b));
         }
     }
 }

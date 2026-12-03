@@ -141,3 +141,51 @@ fn a_file_is_cut_once_however_many_of_its_items_are_read() {
     }
     assert_eq!(db.computed().get(ItemNodes::NAME), Some(&1));
 }
+
+/// An item's declaration names keep their keys while its body is broken
+/// (editor/resolution.md §1, §2a).
+#[test]
+fn an_items_names_survive_a_broken_body() {
+    use cpl_base::ids::{DeclKey, ItemPath};
+    let src = "struct P(x: Int, y: Int):\n    fn sum(self, k: Int) -> Int:\n        self.x +\n\nfn f(a: Int, (b, c): (Int, Int)) -> Int:\n    a +\n";
+    let (db, _) = db_with(src);
+    let named = |item: ItemId| {
+        let at = db.get::<ItemAt>(&item).unwrap().unwrap() as usize;
+        let names = db.get::<ItemNames>(&item).unwrap();
+        (names.iter())
+            .map(|n| {
+                let s = &src[at + n.at.start as usize..at + n.at.end as usize];
+                (s.to_string(), n.decl.clone())
+            })
+            .collect::<Vec<_>>()
+    };
+    let path = |name: &str, arity| ItemPath::new("main", name, arity);
+    let (p, sum, f) = (path("P", None), path("P.sum", Some(1)), path("f", Some(2)));
+    let field = |name: &str| DeclKey::Field {
+        owner: p.clone(),
+        name: name.to_string(),
+    };
+    let param = |fn_: &ItemPath, name: &str| DeclKey::Param {
+        fn_: fn_.clone(),
+        name: name.to_string(),
+    };
+    let want = |w: Vec<(&str, DeclKey)>| {
+        w.into_iter()
+            .map(|(s, k)| (s.to_string(), k))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        named(id("P", 0)),
+        want(vec![
+            ("P", DeclKey::Item(p.clone())),
+            ("x", field("x")),
+            ("y", field("y")),
+            ("sum", DeclKey::Item(sum.clone())),
+            ("k", param(&sum, "k")),
+        ])
+    );
+    assert_eq!(
+        named(id("f", 0)),
+        want(vec![("f", DeclKey::Item(f.clone())), ("a", param(&f, "a"))])
+    );
+}

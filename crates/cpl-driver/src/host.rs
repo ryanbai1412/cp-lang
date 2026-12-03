@@ -5,6 +5,7 @@ pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
 pub use crate::dump::{Built, Dumped, Passes};
+pub use crate::index::Indexed;
 pub use crate::linked::BuildKey;
 pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
@@ -12,6 +13,7 @@ pub use crate::runs::{Sliced, Stop};
 pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};
+pub use cpl_base::ids::{DeclKey, ItemPath};
 pub use cpl_db::db::Row;
 pub use cpl_syntax::doc::{Example, Facts};
 
@@ -152,6 +154,17 @@ pub fn checked(
 ) -> Vec<(Stage, Diagnostic)> {
     let build = Build::program(judge, checks);
     said(crate::front(db, root, &build, None).as_ref())
+}
+
+/// Each name token of program `root`'s file and the declaration it names
+/// (editor/resolution.md §5).
+pub fn names(
+    db: &Db,
+    root: &FileId,
+    judge: Option<Judge>,
+    checks: Checks,
+) -> Result<Vec<Indexed>, DbError> {
+    crate::index::index(db, root, &Build::program(judge, checks))
 }
 
 /// The diagnostics of a checked front half by stage, every span in the program's file; a db

@@ -232,3 +232,21 @@ fn slow_a_std_modules_own_file_answers_the_same_after_programs_that_use_it() {
         assert_eq!(full(&alone, &[&file]), full(&ws, &[&file]), "{own}");
     }
 }
+
+/// Go to definition reaches a local's binder, a parameter, a field and a fn while the line
+/// after the cursor is broken (editor/resolution.md §5, §7).
+#[test]
+fn definition_reaches_binders_params_fields_and_fns() {
+    let src = "struct P(x: Int, y: Int)\n\nfn twice(v: Int) -> Int:\n    v * 2\n\nfn use_it(p: P, k: Int) -> Int:\n    let a = p.x + k\n    twice(a) +\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let def = |at: u32| api.definition(at).unwrap().map(|s| s.start);
+    assert_eq!(def(at("twice(a)", 6)), Some(at("let a", 4)), "a local");
+    assert_eq!(def(at("+ k", 2)), Some(at("k: Int", 0)), "a parameter");
+    assert_eq!(def(at("p.x", 2)), Some(at("x: Int", 0)), "a field");
+    assert_eq!(def(at("twice(a)", 0)), Some(at("fn twice", 3)), "a fn");
+    assert_eq!(def(at("let a", 1)), None, "a keyword");
+}

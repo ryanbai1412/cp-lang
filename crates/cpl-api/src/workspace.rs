@@ -194,6 +194,15 @@ struct Held {
 struct PerFile {
     lines: OnceLock<LineIndex>,
     checked: OnceLock<Vec<(Stage, Diagnostic)>>,
+    names: OnceLock<Vec<host::Indexed>>,
+}
+
+/// A declaration as an answer names it: its key, and the revision that answered
+/// (editor/resolution.md §2a).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeclRef {
+    pub key: host::DeclKey,
+    pub revision: Revision,
 }
 
 impl Snapshot {
@@ -324,6 +333,43 @@ impl FileApi<'_> {
     /// The file's indented blocks, multi-line brackets and comment runs, by line.
     pub fn folds(&self) -> Vec<Fold> {
         host::folds(self.text)
+    }
+
+    /// The name token at byte `at`, a cursor just after it included, and the declaration it
+    /// names (editor/resolution.md §5).
+    pub fn name_at(&self, at: u32) -> Answer<Option<(Span, DeclRef)>> {
+        let revision = self.snapshot.revision();
+        let names = self.names()?;
+        let here = (names.iter())
+            .filter(|n| n.at.start <= at && at <= n.at.end)
+            .max_by_key(|n| n.at.start);
+        Ok(here.and_then(|n| {
+            let key = n.decl.clone()?;
+            Some((n.at, DeclRef { key, revision }))
+        }))
+    }
+
+    /// Where, in this file, the declaration the name at `at` names writes its own name.
+    pub fn definition(&self, at: u32) -> Answer<Option<Span>> {
+        let Some((_, decl)) = self.name_at(at)? else {
+            return Ok(None);
+        };
+        let names = self.names()?;
+        let own = names
+            .iter()
+            .find(|n| n.declares && n.decl.as_ref() == Some(&decl.key));
+        Ok(own.map(|n| n.at))
+    }
+
+    /// The file's name index; a db error, which `diagnostics` says, leaves it empty.
+    fn names(&self) -> Answer<&[host::Indexed]> {
+        if let Some(names) = self.per.names.get() {
+            return Ok(names);
+        }
+        let config = self.snapshot.config();
+        let (judge, checks) = (config.judge.clone(), config.checks);
+        let found = (self.snapshot).ask(|db| host::names(db, self.id, judge, checks))?;
+        Ok(self.per.names.get_or_init(|| found.unwrap_or_default()))
     }
 
     /// The file's diagnostics up to `depth`, sorted by `(span.start, code)`, spans absolute.

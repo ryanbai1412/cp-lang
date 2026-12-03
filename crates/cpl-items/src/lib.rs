@@ -12,6 +12,7 @@ pub mod items;
 mod laws;
 pub mod lends;
 pub mod modules;
+pub mod names;
 pub mod ops;
 pub mod paths;
 pub mod records;

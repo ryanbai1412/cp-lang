@@ -254,6 +254,25 @@ impl Query for ItemAt {
     }
 }
 
+/// `names(ItemId)`: each declaration name the item writes, relative to its start, and the
+/// declaration it names (editor/resolution.md §1).
+pub struct ItemNames;
+impl Query for ItemNames {
+    type Key = ItemId;
+    type Value = Arc<[cpl_items::names::Named]>;
+    const NAME: &'static str = "names";
+    const STAGE: Topic = Topic::Parse;
+    fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
+        let Some(it) = db.get::<ItemOf>(id)? else {
+            return Ok(Arc::from([]));
+        };
+        let item = ast::Item::cast(SyntaxNode::new_root(it.green));
+        Ok(item
+            .map_or_else(Vec::new, |i| cpl_items::names::names(id, &i))
+            .into())
+    }
+}
+
 /// `line_starts(FileId)`: where each line of the file starts, so a line is found by search.
 pub struct LineStarts;
 impl Query for LineStarts {

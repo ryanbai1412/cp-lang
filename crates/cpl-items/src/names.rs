@@ -1,0 +1,95 @@
+//! `names(item)`: each declaration name an item writes and the declaration it names
+//! (editor/resolution.md §1, §2a). Read from syntax alone, so a broken body keeps them.
+use cpl_base::ids::{DeclKey, ItemId, ItemPath, Span};
+use cpl_syntax::{ast, SyntaxToken, TokenKind};
+
+/// A declaration name token, relative to its item, and the declaration it names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Named {
+    pub at: Span,
+    pub decl: DeclKey,
+}
+
+/// Each declaration name `item` writes, in source order: its own, its fields', variants',
+/// methods' and parameters'. A missing name is left out; its neighbours are not.
+pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
+    use ast::Decl as D;
+    let mut out = Vec::new();
+    let Some(decl) = item.decl() else {
+        return out;
+    };
+    let (variants, fields, block) = match &decl {
+        D::Fn(f) => {
+            func(&mut out, &id.module, &id.name, f);
+            return out;
+        }
+        D::Struct(s) => (Vec::new(), s.fields(), s.members()),
+        D::Enum(e) => (e.variants(), Vec::new(), e.members()),
+        D::Trait(t) => (Vec::new(), t.fields(), t.members()),
+        D::Context(c) => (Vec::new(), c.fields(), c.members()),
+        D::Impl(i) => (Vec::new(), Vec::new(), i.members()),
+        D::TypeAlias(_) | D::Const(_) | D::Domain(_) => (Vec::new(), Vec::new(), None),
+        D::Mod(_) | D::Extern(_) | D::Use(_) => return out,
+    };
+    let owner = ItemPath::new(&id.module, &id.name, None);
+    if !matches!(decl, D::Impl(_)) {
+        push(&mut out, item.name(), |_| DeclKey::Item(owner.clone()));
+    }
+    for v in &variants {
+        push(&mut out, v.name(), |name| DeclKey::Variant {
+            owner: owner.clone(),
+            name,
+        });
+    }
+    let ctx = matches!(decl, D::Context(_));
+    for f in &fields {
+        push(&mut out, f.name(), |name| match ctx {
+            true => DeclKey::CtxField {
+                ctx: owner.clone(),
+                name,
+            },
+            false => DeclKey::Field {
+                owner: owner.clone(),
+                name,
+            },
+        });
+    }
+    for f in block.iter().flat_map(|m| m.fns()) {
+        if let Some(t) = f.name() {
+            func(
+                &mut out,
+                &id.module,
+                &format!("{}.{}", id.name, t.text()),
+                &f,
+            );
+        }
+    }
+    out.sort_by_key(|n| (n.at.start, n.at.end));
+    out
+}
+
+/// Fn `f`, named `name` in `module`, and its parameters but `self`.
+fn func(out: &mut Vec<Named>, module: &str, name: &str, f: &ast::FnDecl) {
+    let is_self = |p: &ast::Param| p.name().is_some_and(|t| t.kind() == TokenKind::SelfKw);
+    let params: Vec<ast::Param> = (f.params().iter().flat_map(|l| l.params()))
+        .filter(|p| !is_self(p))
+        .collect();
+    let path = ItemPath::new(module, name, Some(params.len() as u32));
+    push(out, f.name(), |_| DeclKey::Item(path.clone()));
+    for p in &params {
+        push(out, p.name(), |name| DeclKey::Param {
+            fn_: path.clone(),
+            name,
+        });
+    }
+}
+
+/// `token`, where it is written, naming what `decl` makes of its text.
+fn push(out: &mut Vec<Named>, token: Option<SyntaxToken>, decl: impl FnOnce(String) -> DeclKey) {
+    if let Some(t) = token {
+        out.push(Named {
+            at: t.span(),
+            decl: decl(t.text().to_string()),
+        });
+    }
+}

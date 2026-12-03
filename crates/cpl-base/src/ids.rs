@@ -56,6 +56,66 @@ pub struct ItemKey {
     pub at: u32,
 }
 
+/// An item's identity across revisions: its module, its name, and a fn's parameter count,
+/// which tells overloads apart. A method is named by its owner, then itself (`P.len`). A
+/// lookup key only, never a db key (editor/resolution.md §2a).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct ItemPath {
+    pub module: Arc<str>,
+    pub name: Arc<str>,
+    pub arity: Option<u32>,
+}
+
+impl ItemPath {
+    pub fn new(module: &str, name: &str, arity: Option<u32>) -> ItemPath {
+        ItemPath {
+            module: module.into(),
+            name: name.into(),
+            arity,
+        }
+    }
+}
+
+/// A declaration by paths and names only, so it outlives the revision whose ids resolved it
+/// (editor/resolution.md §2a).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum DeclKey {
+    /// A fn, method, const, type or trait.
+    Item(ItemPath),
+    /// One name of a top-level `let`: each name of `let (a, b) = ..` is its own.
+    TopValue {
+        item: ItemPath,
+        name: String,
+    },
+    /// `binder`: where the binder starts in its item's text.
+    Local {
+        item: ItemPath,
+        name: String,
+        binder: u32,
+    },
+    Param {
+        fn_: ItemPath,
+        name: String,
+    },
+    Field {
+        owner: ItemPath,
+        name: String,
+    },
+    Variant {
+        owner: ItemPath,
+        name: String,
+    },
+    CtxField {
+        ctx: ItemPath,
+        name: String,
+    },
+    Label {
+        item: ItemPath,
+        name: String,
+        binder: u32,
+    },
+}
+
 /// The number of a key: a hash of the key alone (`StableHasher`), so the same key has the same
 /// number in any load, in an answer made alone or in a whole build, whatever was interned
 /// before it (rustc's `DefPathHash` is the same idea). It has no order and no text; nothing is

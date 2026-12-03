@@ -4,10 +4,12 @@ crates/cpl-base/src/build.rs	struct Build
 crates/cpl-base/src/build.rs	struct Checks
 crates/cpl-base/src/build.rs	struct Judge
 crates/cpl-base/src/ids.rs	const PROGRAM
+crates/cpl-base/src/ids.rs	enum DeclKey
 crates/cpl-base/src/ids.rs	struct Interner
 crates/cpl-base/src/ids.rs	struct ItemId
 crates/cpl-base/src/ids.rs	struct ItemKey
 crates/cpl-base/src/ids.rs	struct ItemNo
+crates/cpl-base/src/ids.rs	struct ItemPath
 crates/cpl-base/src/ids.rs	struct NoHasher
 crates/cpl-base/src/ids.rs	struct SourceId
 crates/cpl-base/src/ids.rs	struct StableHasher
@@ -176,6 +178,7 @@ crates/cpl-driver/src/front/items.rs	struct FileNodes
 crates/cpl-driver/src/front/items.rs	struct Item
 crates/cpl-driver/src/front/items.rs	struct ItemAt
 crates/cpl-driver/src/front/items.rs	struct ItemLine
+crates/cpl-driver/src/front/items.rs	struct ItemNames
 crates/cpl-driver/src/front/items.rs	struct ItemNodes
 crates/cpl-driver/src/front/items.rs	struct ItemOf
 crates/cpl-driver/src/front/items.rs	struct Items
@@ -205,6 +208,7 @@ crates/cpl-driver/src/host.rs	fn file_roots
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
 crates/cpl-driver/src/host.rs	fn keys
+crates/cpl-driver/src/host.rs	fn names
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
 crates/cpl-driver/src/host.rs	fn remove_file
@@ -218,16 +222,19 @@ crates/cpl-driver/src/host.rs	fn std_unchecked
 crates/cpl-driver/src/host.rs	fn units
 crates/cpl-driver/src/host.rs	type StdTexts
 crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}
+crates/cpl-driver/src/host.rs	use cpl_base::ids::{DeclKey, ItemPath}
 crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
+crates/cpl-driver/src/host.rs	use crate::index::Indexed
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
+crates/cpl-driver/src/index.rs	struct Indexed
 crates/cpl-driver/src/interact.rs	fn judged
 crates/cpl-driver/src/interact.rs	fn verdict
 crates/cpl-driver/src/interact.rs	struct Ruling
@@ -625,6 +632,7 @@ crates/cpl-items/src/lib.rs	mod fields
 crates/cpl-items/src/lib.rs	mod items
 crates/cpl-items/src/lib.rs	mod lends
 crates/cpl-items/src/lib.rs	mod modules
+crates/cpl-items/src/lib.rs	mod names
 crates/cpl-items/src/lib.rs	mod ops
 crates/cpl-items/src/lib.rs	mod paths
 crates/cpl-items/src/lib.rs	mod records
@@ -652,6 +660,8 @@ crates/cpl-items/src/modules.rs	type Items
 crates/cpl-items/src/modules.rs	type StdReads
 crates/cpl-items/src/modules.rs	type Unread
 crates/cpl-items/src/modules.rs	use cpl_base::ids::PROGRAM
+crates/cpl-items/src/names.rs	fn names
+crates/cpl-items/src/names.rs	struct Named
 crates/cpl-items/src/ops.rs	fn bin_intr
 crates/cpl-items/src/ops.rs	fn fold
 crates/cpl-items/src/ops.rs	fn un_intr
