@@ -12,6 +12,8 @@ use cpl_syntax::{Lexed, TokenKind as K};
 
 /// A bracket with no commas in it is opened up only when what it holds is
 /// at least this wide.
+/// The widest element a filled list packs with others on a line.
+const SHORT_ELEMENT: usize = 8;
 const MIN_BREAK_WIDTH: usize = 30;
 
 /// A token, or a bracket pair and what is inside it.
@@ -76,7 +78,12 @@ pub(crate) fn render(src: &str, lexed: &Lexed, style: &Style, chains: bool) -> S
             cont: line.depth * indent,
             indent,
             width: style.line_width,
-            hang: if line.toks.last().is_some_and(|t| t.kind == K::Colon) {
+            hang: if line.toks.last().is_some_and(|t| t.kind == K::Colon)
+                || line
+                    .toks
+                    .first()
+                    .is_some_and(|t| matches!(t.kind, K::If | K::Elif | K::While))
+            {
                 2 * indent
             } else {
                 indent
@@ -634,13 +641,29 @@ impl<'a, 'b> Emitter<'a, 'b> {
             if let Some((cont, cuts)) = self.clause_cuts(nodes, indent) {
                 return self.chain(nodes, indent, cont, &cuts);
             }
+            // A condition too long for its line breaks at its operators,
+            // before the inline body after its `:`.
+            if let Some(b) = self.inline_body(nodes) {
+                let mut prev = if self.at_line_start { None } else { self.prev };
+                if self.column() + self.flat_width(&nodes[..=b], &mut prev) > self.width {
+                    if let Some(cuts) = self.op_cuts(&nodes[..b]).filter(|_| self.chains) {
+                        return self.chain(nodes, indent, indent + self.hang, &cuts);
+                    }
+                }
+            }
         }
-        let pivot = forced.or_else(|| {
+        // Opening the target of `=` (`slow[i, j] = ..`) frees no room for
+        // the value after it.
+        let target = (nodes.iter()).position(|n| {
+            matches!(n, Node::Tok(i) if self.toks[*i].kind == K::Eq && self.roles[*i] == Role::Plain)
+        });
+        let pivot = forced.or_else(|| self.params_pivot(nodes)).or_else(|| {
             // The widest bracket with something in it: opening it up frees
             // the most room.
             nodes
                 .iter()
                 .enumerate()
+                .skip(target.map_or(0, |t| t + 1))
                 .filter_map(|(n, node)| match node {
                     Node::Group { open, items, close } => {
                         let width = self.flat_width(items, &mut None);
@@ -680,7 +703,16 @@ impl<'a, 'b> Emitter<'a, 'b> {
                 && additive
                 && body.is_none_or(|b| cuts[0] > b)
                 && self.pieces_fit(nodes, cuts, cont);
-            if trailing || nodes.iter().enumerate().skip(pivot + 1).any(loose) {
+            // Opening a bracket in a bound value's first operand would leave
+            // the rest trailing its closer (`= f(x) == g(y)`).
+            let bound = (0..pivot).any(|n| {
+                matches!(nodes[n], Node::Tok(i) if self.toks[i].kind == K::Eq && self.roles[i] == Role::Plain)
+            });
+            let leading = bound
+                && pivot < cuts[0]
+                && body.is_none_or(|b| cuts[0] > b)
+                && self.pieces_fit(nodes, cuts, cont);
+            if trailing || leading || nodes.iter().enumerate().skip(pivot + 1).any(loose) {
                 return self.chain(nodes, indent, cont, cuts);
             }
         }
@@ -699,6 +731,16 @@ impl<'a, 'b> Emitter<'a, 'b> {
         self.seq(&nodes[pivot + 1..], indent);
     }
 
+    /// The `:` before the inline body of an `if`, `elif` or `while` line.
+    fn inline_body(&self, nodes: &[Node]) -> Option<usize> {
+        let head = matches!(nodes[0], Node::Tok(0) if matches!(self.toks[0].kind, K::If | K::Elif | K::While));
+        (head && self.nest == 0).then(|| {
+            nodes[..nodes.len() - 1]
+                .iter()
+                .position(|n| matches!(n, Node::Tok(i) if self.toks[*i].kind == K::Colon))
+        })?
+    }
+
     /// Whether each piece of `nodes` cut at `cuts` fits flat, the first
     /// from the current column and the rest at `cont`.
     fn pieces_fit(&self, nodes: &[Node], cuts: &[usize], cont: usize) -> bool {
@@ -712,9 +754,50 @@ impl<'a, 'b> Emitter<'a, 'b> {
         })
     }
 
+    /// The parameter list of a declaration whose `= body` then fits after
+    /// its `)`: `fn f(` .. `) -> T = body` rather than a bracket opened in
+    /// the body.
+    fn params_pivot<'n>(&self, nodes: &'n [Node]) -> Option<(usize, usize, &'n Vec<Node>, usize)> {
+        if self.nest > 0 {
+            return None;
+        }
+        let tok = |n: usize| match nodes[n] {
+            Node::Tok(i) => Some((&self.toks[i], self.roles[i])),
+            Node::Group { .. } => None,
+        };
+        let d = (0..nodes.len()).find(|&n| {
+            tok(n).is_some_and(|(t, _)| t.kind == K::Fn || (t.kind == K::Ident && t.text == "law"))
+        })?;
+        let g = (d + 1..nodes.len()).find(|&n| matches!(nodes[n], Node::Group { .. }))?;
+        let Node::Group { open, items, close } = &nodes[g] else {
+            return None;
+        };
+        let eq = (g + 1..nodes.len())
+            .any(|n| tok(n).is_some_and(|(t, r)| t.kind == K::Eq && r == Role::Plain));
+        // One parameter on a line of its own reads worse than the body broken.
+        let separated = items
+            .iter()
+            .any(|n| matches!(n, Node::Tok(i) if matches!(self.toks[*i].kind, K::Comma | K::Semi)));
+        if !eq || self.toks[*open].kind != K::LParen || !separated {
+            return None;
+        }
+        // Opened when the body then fits after `)`, or when the line would
+        // run past the limit before the next bracket opens.
+        let next = (g + 1..nodes.len()).find(|&n| matches!(nodes[n], Node::Group { .. }));
+        let mut prev = if self.at_line_start { None } else { self.prev };
+        let head = self.column()
+            + self.flat_width(&nodes[..next.unwrap_or(nodes.len())], &mut prev)
+            + next.is_some() as usize;
+        let mut prev = Some(*close);
+        let rest = self.flat_width(&nodes[g + 1..], &mut prev);
+        (self.base_indent + 1 + rest + self.tail <= self.width || head > self.width)
+            .then_some((g, *open, items, *close))
+    }
+
     /// Where a comprehension or an `if`-`else` expression in brackets
     /// breaks: before each `for`, each filter `if`, and each `elif` and
-    /// `else`, with the clauses at the indentation of the first.
+    /// `else`, with the clauses at the indentation of the first, one level
+    /// deeper when the `if` follows something (`x => if c: a` then `else: b`).
     fn clause_cuts(&self, nodes: &[Node], indent: usize) -> Option<(usize, Vec<usize>)> {
         let kind = |n: usize| match nodes[n] {
             Node::Tok(i) => Some(self.toks[i].kind),
@@ -729,7 +812,27 @@ impl<'a, 'b> Emitter<'a, 'b> {
                 _ => false,
             })
             .collect();
-        (self.nest > 0 && !cuts.is_empty()).then_some((indent, cuts))
+        if cuts.is_empty() {
+            return None;
+        }
+        let first_if = (0..cuts[0]).find(|&n| kind(n) == Some(K::If));
+        let bound = first_for.is_none() && first_if.is_some_and(|n| n > 0);
+        // Outside brackets an `if` breaks at its clauses when a statement
+        // binds it (`let x = if c: a`), its `elif` and `else` continuing it
+        // one level deeper (R01.2.4), or when it is the statement, its
+        // clauses then lines of the statement's own.
+        let alone = self.nest == 0 && first_for.is_none() && first_if == Some(0);
+        if self.nest == 0 && !bound && !alone {
+            return None;
+        }
+        // An `elif` continues only a line that holds the whole `if` head, so
+        // a head that would break itself keeps its clauses on it.
+        let mut prev = if self.at_line_start { None } else { self.prev };
+        let head = self.column() + self.flat_width(&nodes[..cuts[0]], &mut prev);
+        if self.nest == 0 && head > self.width {
+            return None;
+        }
+        Some((indent + bound as usize * self.indent, cuts))
     }
 
     /// Where `nodes` breaks after each of its loosest binary operators, one
@@ -739,11 +842,16 @@ impl<'a, 'b> Emitter<'a, 'b> {
     /// `if`-`else` expression, whose clauses come first.
     fn op_cuts(&self, nodes: &[Node]) -> Option<Vec<usize>> {
         let clause = |node: &Node| matches!(node, Node::Tok(i) if matches!(self.toks[*i].kind, K::For | K::If | K::Else));
-        if nodes.iter().skip(1).any(clause) {
+        // Nor is a line whose `,` already splits it (`assert a < b, "why"`):
+        // a cut would leave the part after the `,` trailing an operand.
+        let comma = |node: &Node| matches!(node, Node::Tok(i) if self.toks[*i].kind == K::Comma);
+        if nodes.iter().skip(1).any(clause) || nodes.iter().any(comma) {
             return None;
         }
-        // `K: Hash + Eq` between `<` and `>` is a bound, not an operand.
+        // `K: Hash + Eq` between `<` and `>`, or after `where` and before
+        // the body's `=`, is a bound, not an operand.
         let mut angle = 0usize;
+        let mut bounds = false;
         let ops: Vec<(u8, usize)> = nodes
             .iter()
             .enumerate()
@@ -756,8 +864,13 @@ impl<'a, 'b> Emitter<'a, 'b> {
                     angle = angle.saturating_sub(1);
                     None
                 }
+                Node::Tok(i) if self.toks[*i].text == "where" || self.toks[*i].kind == K::Eq => {
+                    bounds = self.toks[*i].text == "where";
+                    None
+                }
                 Node::Tok(i)
                     if angle == 0
+                        && !bounds
                         && n > 0
                         && n + 1 < nodes.len()
                         && self.roles[*i] == Role::Plain =>
@@ -801,7 +914,8 @@ impl<'a, 'b> Emitter<'a, 'b> {
         self.tok(open);
         self.cont = inner;
         self.nest += 1;
-        // A comma inside `<..>` separates type arguments, not elements:
+        // Elements end at a `,` or at the `;` before named parameters. A
+        // comma inside `<..>` separates type arguments, not elements:
         // `Version<Tree<D, T>>` stays whole.
         let mut generic = 0usize;
         let elements: Vec<&[Node]> = items
@@ -813,24 +927,40 @@ impl<'a, 'b> Emitter<'a, 'b> {
                     (Role::GenericClose, _) => generic = generic.saturating_sub(1),
                     _ => {}
                 }
-                generic == 0 && self.toks[*i].kind == K::Comma
+                generic == 0 && matches!(self.toks[*i].kind, K::Comma | K::Semi)
             })
             .collect();
         let wants_comma = takes_trailing_comma(self.toks, items);
         let table = self.lists_rows(open) && self.is_table(items, &elements, inner);
+        // A long list of short elements fills its lines: `[-1, 0, 1, ..]`.
+        let fills = self.lists_rows(open)
+            && elements.len() > 4
+            && !items.iter().any(|n| self.holds_comment(n))
+            && (elements.iter()).all(|e| self.flat_width(e, &mut None) <= SHORT_ELEMENT);
         for (n, element) in elements.iter().enumerate() {
-            let ends_with_comma =
-                matches!(element.last(), Some(Node::Tok(i)) if self.toks[*i].kind == K::Comma);
+            let ends_with_comma = matches!(element.last(),
+                Some(Node::Tok(i)) if matches!(self.toks[*i].kind, K::Comma | K::Semi));
             let adds_comma = n + 1 == elements.len() && wants_comma && !ends_with_comma;
             let mut prev = self.prev;
-            let joins = table
+            let joins = (table && !self.starts_row(element) || fills)
                 && n > 0
-                && !self.starts_row(element)
                 && self.column() + self.flat_width(element, &mut prev) + adds_comma as usize
                     <= self.width;
             if !joins {
                 self.flush_pending();
                 self.start_line(inner, false);
+            }
+            // An element too long for its line puts each attribute on a
+            // line of its own: `@reject(..)` above the parameter it marks.
+            let mut element: &[Node] = element;
+            let mut prev = self.prev;
+            if inner + self.flat_width(element, &mut prev) + adds_comma as usize > self.width {
+                while let Some(k) = self.attribute_len(element) {
+                    self.seq(&element[..k], inner);
+                    self.flush_pending();
+                    self.start_line(inner, false);
+                    element = &element[k..];
+                }
             }
             self.tail = adds_comma as usize;
             self.seq(element, inner);
@@ -855,6 +985,25 @@ impl<'a, 'b> Emitter<'a, 'b> {
             self.pending = Some(comment);
         }
         self.cont = outer_cont;
+    }
+
+    /// The length of the `@name` or `@name(..)` that starts `nodes`, when
+    /// something follows it.
+    fn attribute_len(&self, nodes: &[Node]) -> Option<usize> {
+        let tok = |n: usize| match nodes.get(n) {
+            Some(Node::Tok(i)) => Some(self.toks[*i].kind),
+            _ => None,
+        };
+        if tok(0) != Some(K::At) || tok(1) != Some(K::Ident) {
+            return None;
+        }
+        let k = if matches!(nodes.get(2), Some(Node::Group { open, .. }) if self.toks[*open].kind == K::LParen)
+        {
+            3
+        } else {
+            2
+        };
+        (k < nodes.len()).then_some(k)
     }
 
     /// A list written in rows of several elements, each of which fits on a

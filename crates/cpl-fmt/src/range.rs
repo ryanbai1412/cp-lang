@@ -97,7 +97,7 @@ fn splice(
 ) -> Result<Option<Edit>, FormatError> {
     let (tokens, out) = laid_out(src, style)?;
     let lexed = cpl_syntax::lex(&out);
-    let (a, b) = (kept(src, &tokens), kept(&out, &lexed.tokens));
+    let (a, b) = (kept(&tokens), kept(&lexed.tokens));
     if a.len() != b.len() {
         return Err(FormatError::Internal(
             "the laid-out tokens do not line up".into(),
@@ -181,24 +181,10 @@ fn splice(
 }
 
 /// The tokens `significant` compares, so that the two lists line up.
-fn kept<'t>(src: &str, tokens: &'t [Token]) -> Vec<&'t Token> {
-    let wanted = crate::significant(src, tokens).len();
-    let kept: Vec<&Token> = tokens
-        .iter()
-        .enumerate()
-        .filter(|(i, tok)| {
-            !(tok.kind == TokenKind::Comma
-                && tokens.get(i + 1).is_some_and(|next| {
-                    matches!(
-                        next.kind,
-                        TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace
-                    )
-                }))
-        })
-        .map(|(_, tok)| tok)
-        .collect();
-    debug_assert_eq!(kept.len(), wanted);
-    kept
+fn kept(tokens: &[Token]) -> Vec<&Token> {
+    (crate::kept(tokens).into_iter())
+        .map(|i| &tokens[i])
+        .collect()
 }
 
 /// The start of the line `at` is on, when only indentation comes before it.

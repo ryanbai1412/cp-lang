@@ -169,20 +169,36 @@ pub(crate) fn verify(src: &str, before: &[Token], out: &str) -> Result<(), Forma
 }
 
 /// The tokens formatting must keep: all of them, less a comma right before
-/// a closing bracket.
+/// a closing bracket and the layout that moves an inline `if`'s `elif` and
+/// `else` onto deeper lines (R01.2.4).
 pub(crate) fn significant<'a>(src: &'a str, tokens: &[Token]) -> Vec<(TokenKind, &'a str)> {
+    (kept(tokens).into_iter())
+        .map(|i| (tokens[i].kind, tokens[i].span.text(src)))
+        .collect()
+}
+
+/// The indices of the tokens `significant` keeps.
+pub(crate) fn kept(tokens: &[Token]) -> Vec<usize> {
+    use TokenKind as T;
+    let kind = |i: usize| tokens.get(i).map(|t| t.kind);
+    let clause = |i: usize| matches!(kind(i), Some(T::Elif | T::Else));
     let mut out = Vec::with_capacity(tokens.len());
+    // For each open `Indent`, whether it only moved clauses deeper.
+    let mut indents: Vec<bool> = Vec::new();
     for (i, tok) in tokens.iter().enumerate() {
-        let before_closer = tokens.get(i + 1).is_some_and(|next| {
-            matches!(
-                next.kind,
-                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace
-            )
-        });
-        if tok.kind == TokenKind::Comma && before_closer {
-            continue;
+        let keep = match tok.kind {
+            T::Comma => !matches!(kind(i + 1), Some(T::RParen | T::RBracket | T::RBrace)),
+            T::Newline => !(clause(i + 1) || kind(i + 1) == Some(T::Indent) && clause(i + 2)),
+            T::Indent => {
+                indents.push(clause(i + 1));
+                !clause(i + 1)
+            }
+            T::Dedent => !indents.pop().unwrap_or(false),
+            _ => true,
+        };
+        if keep {
+            out.push(i);
         }
-        out.push((tok.kind, tok.span.text(src)));
     }
     out
 }

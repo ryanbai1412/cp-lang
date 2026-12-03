@@ -347,6 +347,53 @@ fn breaks_a_chain_at_its_operators_before_its_last_operand() {
 }
 
 #[test]
+fn breaks_a_bound_if_expression_at_its_clauses() {
+    let src = "let wrong_way = if last: \"a long message about what went wrong this way\" else: \"a long message about the other way\"\n";
+    let want = "let wrong_way = if last: \"a long message about what went wrong this way\"
+    else: \"a long message about the other way\"
+";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
+}
+
+#[test]
+fn keeps_a_long_parameter_attribute_on_its_own_line() {
+    let src = "fn count(
+    self,
+    @reject(when: T = Bool, \"`count()` counts every element, the falses too: the trues are `count(x => x)`\", code: E0303)
+    p: T -> Bool = _ => true,
+) -> Int = 0
+";
+    let want = "fn count(
+    self,
+    @reject(
+        when: T = Bool,
+        \"`count()` counts every element, the falses too: the trues are `count(x => x)`\",
+        code: E0303,
+    )
+    p: T -> Bool = _ => true,
+) -> Int = 0
+";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
+}
+
+#[test]
+fn breaks_a_long_condition_before_its_inline_body() {
+    let src = "for i in 0..3:
+    if aaaaaaaaaaaaaaaaaaaaaaaaaaaaa(a, b) == bbbbbbbbbbbbbbbbbbb and min(a, b) <= q and q <= max(a, b) and min(b, a) <= q: on = true
+";
+    let want = "for i in 0..3:
+    if aaaaaaaaaaaaaaaaaaaaaaaaaaaaa(a, b) == bbbbbbbbbbbbbbbbbbb and
+            min(a, b) <= q and
+            q <= max(a, b) and
+            min(b, a) <= q: on = true
+";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
+}
+
+#[test]
 fn keeps_the_rows_of_a_table() {
     let src = "let segs: [0..12]((Int, Int), (Int, Int)) = [
     ((2, 0), (2, 1)), ((2, 1), (2, 2)), ((1, 1), (2, 1)), ((1, 1), (2, 0)),
@@ -1224,4 +1271,119 @@ fn a_named_compound_assignment_keeps_its_name_on_the_eq() {
     assert_eq!(fmt("m[4] longer= 2\n"), "m[4] longer= 2\n");
     assert_eq!(fmt("x longer=y\n"), "x longer= y\n");
     assert_eq!(fmt("let x=1\n"), "let x = 1\n");
+}
+
+#[test]
+fn keeps_the_space_of_a_move_closure() {
+    let src = "let f = move (x: Int) => x + 1\nlet g = s.move(r)\n";
+    assert_eq!(fmt(src), src);
+}
+
+/// A declaration too long for its line opens its parameters when its body
+/// then fits after them, and breaks at an operator rather than open a
+/// bracket in the first operand.
+#[test]
+fn breaks_a_long_declaration_outside_its_body() {
+    let src = "    law composes_in_place(f: F, g: F, a: T) where T: Eq = apply(self.composed_in(f, g), a, 1) == apply(compose(f, g), a, 1)\n";
+    let want = "    law composes_in_place(\n        f: F,\n        g: F,\n        a: T,\n    ) where T: Eq = apply(self.composed_in(f, g), a, 1) == apply(compose(f, g), a, 1)\n";
+    assert_eq!(fmt(src), want);
+    let src = "    let same_either_way = apply(self.composed_in(first, second), a, 1) == apply(compose(first, second), a, 1)\n";
+    let want = "    let same_either_way = apply(self.composed_in(first, second), a, 1) ==\n        apply(compose(first, second), a, 1)\n";
+    assert_eq!(fmt(src), want);
+    let src = "fn better(self, i: Int, j: Int) -> Int = if before(values[keys.nth(j)], values[keys.nth(i)]): j else: i\n";
+    let want = "fn better(self, i: Int, j: Int) -> Int = if before(values[keys.nth(j)], values[keys.nth(i)]): j\n    else: i\n";
+    assert_eq!(fmt(src), want);
+    let src = "pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0 else: s.len - failure_lengths(s).last!\n";
+    let want = "pub fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int = if s.is_empty: 0\n    else: s.len - failure_lengths(s).last!\n";
+    assert_eq!(fmt(src), want);
+    let src = "pub fn resized<S: Indexed<D, T>, D: Domain, T>(self: S, n: Len, fill: T) -> List<T> where T: Clone = [if i < self.len: self.nth(i).clone() else: fill.clone() for i in 0..n]\n";
+    let out = fmt(src);
+    assert!(
+        out.starts_with("pub fn resized<S: Indexed<D, T>, D: Domain, T>(\n    self: S,\n"),
+        "{out}"
+    );
+    assert!(out.lines().all(|l| l.len() <= 100), "{out}");
+}
+
+/// An `if`-`else` that follows a closure's `=>` puts its `else` one level
+/// deeper than the closure.
+#[test]
+fn indents_the_else_of_an_if_after_an_arrow() {
+    let src = "f(\n    id,\n    (nf, of) => if let _ = nf.set: nf.clone() else: (set: of.set.clone(), add: of.add + nf.add, more: of.more),\n)\n";
+    let want = "f(\n    id,\n    (nf, of) => if let _ = nf.set: nf.clone()\n        else: (set: of.set.clone(), add: of.add + nf.add, more: of.more),\n)\n";
+    assert_eq!(fmt(src), want);
+}
+
+/// A declaration with one parameter breaks in its body, not around the
+/// parameter.
+#[test]
+fn keeps_a_lone_parameter_on_the_declaration_line() {
+    let src = "impl FromOp<?T> for type_of(max):\n    fn monoid(self) -> Monoid<?T> = Monoid(None, (a, b) => present(a, b, (x, y) => max(x, y)), x => x)\n";
+    let out = fmt(src);
+    assert!(
+        out.contains("    fn monoid(self) -> Monoid<?T> = Monoid(\n"),
+        "{out}"
+    );
+    assert_eq!(fmt(&out), out);
+}
+
+/// A broken parameter list puts the named parameters after `;` on lines of
+/// their own, like those before it; a list with a `;` gains no last comma.
+#[test]
+fn breaks_parameters_at_the_semicolon_too() {
+    let src = "pub fn keyed<S: Seq<T>, T, K>(self: S; by: T -> K) -> lends(self, by) KeyedBy<S, T, K> = KeyedBy(self, by)\n";
+    let want = "pub fn keyed<S: Seq<T>, T, K>(\n    self: S;\n    by: T -> K\n) -> lends(self, by) KeyedBy<S, T, K> = KeyedBy(self, by)\n";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
+}
+
+/// An inline `if` that is its own statement breaks before `elif` and
+/// `else`, each a line of the statement.
+#[test]
+fn breaks_a_long_statement_if_at_its_clauses() {
+    let src = "fn join(a: M, b: M) -> M:\n    if a.val < b.val: a.clone() elif b.val < a.val: b.clone() else: MinCount(a.val.clone(), a.count + b.count)\n";
+    let want = "fn join(a: M, b: M) -> M:\n    if a.val < b.val: a.clone()\n    elif b.val < a.val: b.clone()\n    else: MinCount(a.val.clone(), a.count + b.count)\n";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
+}
+
+/// The bounds of a `where` clause are not operands to break a long
+/// declaration at.
+#[test]
+fn keeps_where_bounds_whole() {
+    let src = "impl Affine<T>:\n    pub fn id() -> Affine<T> where T: Add + One + Zero = Affine(Monoid<T>.of(*).id, Monoid<T>.of(+).id)\n";
+    let out = fmt(src);
+    assert!(
+        out.contains("where T: Add + One + Zero = Affine(\n"),
+        "{out}"
+    );
+    assert_eq!(fmt(&out), out);
+}
+
+/// A long assignment breaks in its value, not in the index it assigns.
+#[test]
+fn breaks_the_value_of_an_assignment_not_its_target() {
+    let src = "fn f():\n    for i in 0..=n - len:\n        for j in 0..n:\n            slow[i, j] = pre.cut(j) - pre.cut(i) + (i + 1..j).map(k => slow[i, k] + slow[k, j]).min()!\n";
+    let out = fmt(src);
+    assert!(
+        out.contains("            slow[i, j] = pre.cut(j) -\n"),
+        "{out}"
+    );
+    assert_eq!(fmt(&out), out);
+}
+
+/// An `assert` with a message is not broken at its condition's operators.
+#[test]
+fn keeps_an_assert_message_with_its_condition() {
+    let src = "fn f():\n    if let b = other.first: assert aaaaaaaaaaaa < b, \"`join` needs every key of `self` below every key of `other`\"\n";
+    assert_eq!(fmt(src), src);
+}
+
+/// A list of many short elements fills lines instead of taking one each.
+#[test]
+fn fills_a_long_list_of_short_elements() {
+    let src = "for k in [-2 * n, -n - 1, -n, -n + 1, -129, -128, -65, -64, -63, -1, 0, 1, 63, 64, 65, 127, 128, 129, n - 1, n + 1, 2 * n]:\n    f(k)\n";
+    let want = "for k in [\n    -2 * n, -n - 1, -n, -n + 1, -129, -128, -65, -64, -63, -1, 0, 1, 63, 64, 65, 127, 128, 129,\n    n - 1, n + 1, 2 * n,\n]:\n    f(k)\n";
+    assert_eq!(fmt(src), want);
+    assert_eq!(fmt(want), want);
 }

@@ -294,6 +294,8 @@ fn wanted_space(prev: &Tok, prev_role: Role, next: &Tok, next_role: Role) -> boo
         K::Bang if next_role != Role::Prefix => return false,
         // `f"{x}"`: a prefix glued to its string.
         K::Str | K::RawStr if prev.kind == K::Ident && !next.space_before => return false,
+        // `move (x) => x` is a closure, `s.move(r)` a call.
+        K::LParen if prev.kind == K::Ident && prev.text == "move" => return next.space_before,
         // `-> yields (v: V, d: Int)` names a type; `yields(x)` would read as a call.
         K::LParen if prev.kind == K::Ident && prev.text == "yields" => return true,
         // `-> yields lends(self) (K, V)` likewise.
