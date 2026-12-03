@@ -1160,3 +1160,15 @@ fn present_ctor<'a>(
 ) -> Option<&'a str> {
     Some(items.f(marks.pattern_of(opt?)?).name.as_str())
 }
+
+/// The one name pattern `p` binds when it is a bare name, as `x` in `let x = ..`.
+pub fn plain_name(p: &next::Pattern) -> Option<String> {
+    let next::Pattern::Path(p) = p else {
+        return None;
+    };
+    let mut seg = p.segments();
+    let (Some(name), None, None) = (seg.next(), seg.next(), p.args()) else {
+        return None;
+    };
+    Some(name.text().to_string())
+}

@@ -29,6 +29,8 @@ mod counted;
 mod decided;
 mod defaults;
 mod domain;
+mod probe;
+pub use pattern::plain_name;
 mod shapes;
 mod show;
 pub use domain::Domains;
@@ -785,7 +787,7 @@ struct Body {
     /// The leaves from inside a part of a value this body already reported (E0410).
     left_parts: HashSet<SourceId>,
     /// The names of items the checker refused: a use of one is downstream of that refusal.
-    refused_names: std::collections::HashSet<String>,
+    refused_names: Vec<String>,
     /// Where a bare name is being set by `x = v`, while its target is checked.
     assigning: Option<Span>,
     /// While a comprehension's filter is checked, each name an `is` in it binds, with the
@@ -1919,18 +1921,6 @@ impl<'a> Infer<'a> {
 
 /// The name of a value `Checker::value` binds that is no `const`'s: no program can write it.
 const HELD: &str = "$value";
-
-/// The one name pattern `p` binds when it is a bare name, as `x` in `let x = ..`.
-pub fn plain_name(p: &next::Pattern) -> Option<String> {
-    let next::Pattern::Path(p) = p else {
-        return None;
-    };
-    let mut seg = p.segments();
-    let (Some(name), None, None) = (seg.next(), seg.next(), p.args()) else {
-        return None;
-    };
-    Some(name.text().to_string())
-}
 
 /// The names a body binds that no declaration gave. A name's id is its text's, as a
 /// declaration's is, so a body's ids never depend on its walk and never leave its answer.

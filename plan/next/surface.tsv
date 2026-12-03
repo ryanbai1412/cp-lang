@@ -79,7 +79,6 @@ crates/cpl-check/src/lib.rs	enum TArg
 crates/cpl-check/src/lib.rs	enum TK
 crates/cpl-check/src/lib.rs	enum TStmt
 crates/cpl-check/src/lib.rs	fn body_key
-crates/cpl-check/src/lib.rs	fn plain_name
 crates/cpl-check/src/lib.rs	fn top_decided
 crates/cpl-check/src/lib.rs	fn top_global
 crates/cpl-check/src/lib.rs	struct BodyKey
@@ -104,9 +103,11 @@ crates/cpl-check/src/lib.rs	use domain::Domains
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
 crates/cpl-check/src/lib.rs	use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer}
+crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
+crates/cpl-check/src/pattern.rs	fn plain_name
 crates/cpl-check/src/requires.rs	fn decided_at_top
 crates/cpl-check/src/requires.rs	fn inherited
 crates/cpl-check/src/requires.rs	fn ret_cycle

@@ -400,7 +400,7 @@ impl<'a> Infer<'a> {
             }
         }
         if let Some(n) = &name {
-            self.b.refused_names.insert(n.clone());
+            self.refuse_name(n);
             if !self.top_code() {
                 self.bind(n, Ty::Error);
             }
@@ -1237,9 +1237,7 @@ impl<'a> Infer<'a> {
                     p => super::cell::cell_path(&p),
                 };
                 if let Some((ix, n)) = lent {
-                    let seen = self.errors.len();
-                    let probe = self.expr_as_typed(place, None);
-                    self.errors.truncate(seen);
+                    let probe = self.probe(|cx| cx.expr_as_typed(place, None));
                     let steps = match n {
                         0 => (!matches!(probe.kind, TK::Slot(..))).then(Vec::new),
                         n => super::cell::lent_fields(&probe, n),

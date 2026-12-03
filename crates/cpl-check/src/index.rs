@@ -227,10 +227,9 @@ impl Infer<'_> {
         if !matches!(unparen(k.clone()), next::Expr::Range(_)) {
             return false;
         }
-        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let mark = self.mark();
         let base = self.expr_as_typed(&b, None);
-        self.errors.truncate(seen);
-        self.b.obligations.truncate(owed);
+        self.rewind(mark);
         !(self.key_of(&base.ty))
             .is_some_and(|k| self.is_range(&k) || self.range_keyed(&k).is_some())
     }

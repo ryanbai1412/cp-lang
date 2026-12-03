@@ -56,11 +56,11 @@ impl Infer<'_> {
         base: &next::Expr,
         recv: &TExpr,
         taker: Option<FnId>,
-        (errs, owed): (usize, usize),
+        mark: super::probe::Mark,
         pre: &mut Vec<TStmt>,
     ) -> Option<Option<(TExpr, Vec<Level>)>> {
         let m = taker?;
-        if self.items.f(m).self_mode != SelfMode::Mut || self.errors.len() != errs {
+        if self.items.f(m).self_mode != SelfMode::Mut || self.erred_since(mark) {
             return None;
         }
         let base = unparen(base.clone());
@@ -85,8 +85,7 @@ impl Infer<'_> {
         if !paired || !matches!(base, next::Expr::Call(_)) {
             return None;
         }
-        self.errors.truncate(errs);
-        self.b.obligations.truncate(owed);
+        self.rewind(mark);
         Some(self.lender_root(&base).map(|root| (root, Vec::new())))
     }
     /// Whether `e` calls a lender, so it names the place the lender lends (R05.6.5).

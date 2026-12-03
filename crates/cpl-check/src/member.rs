@@ -1132,7 +1132,7 @@ impl<'a> Infer<'a> {
         }
         // A `for` walks `base.name`, not `base`.
         let walk = std::mem::take(&mut self.b.allow_region);
-        let (errs, owed) = (self.errors.len(), self.b.obligations.len());
+        let mark = self.mark();
         let recv = self.expr(base, None);
         self.b.allow_region = walk;
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
@@ -1148,7 +1148,7 @@ impl<'a> Infer<'a> {
             },
         };
         let (mut pre, at) = (Vec::new(), self.at(base));
-        let Some(lent) = self.lent_recv(base, &recv, taker, (errs, owed), &mut pre) else {
+        let Some(lent) = self.lent_recv(base, &recv, taker, mark, &mut pre) else {
             return self.member_on(recv, name, call, span, want, written_targs);
         };
         let Some((root, keys)) = lent else {

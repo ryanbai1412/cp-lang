@@ -238,7 +238,7 @@
 "crates/cpl-check/src/index.rs" = 2
 "crates/cpl-check/src/instances.rs" = 2
 "crates/cpl-check/src/lambda.rs" = 1
-"crates/cpl-check/src/lib.rs" = 51
+"crates/cpl-check/src/lib.rs" = 50
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 3
 "crates/cpl-check/src/member.rs" = 2

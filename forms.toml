@@ -363,7 +363,7 @@ cases = "lints/discarded-result.cp"
 [[form]]
 id = "syntax:PathPat"
 spec = "R01.7.3"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs"
 cases = "lints/var-never-reassigned.cp"
 
 [[form]]

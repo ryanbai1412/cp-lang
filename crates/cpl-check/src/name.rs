@@ -103,7 +103,7 @@ impl Infer<'_> {
         } else if self.b.assigning == Some(span) {
             self.b.assigning = None;
             // Old's first assignment declares it, so a later use says nothing more.
-            self.b.refused_names.insert(n.to_string());
+            self.refuse_name(n);
             let text = cpl_diag::msgs::check::ASSIGNED_BEFORE_DECLARED.say(&[&n]);
             let mut msg = Msg::verdict(cpl_diag::codes::UNRESOLVED_NAME, text);
             msg.help = Some(cpl_diag::msgs::check::DECLARED_AT_FIRST_VALUE.say(&[&n]));
@@ -115,7 +115,7 @@ impl Infer<'_> {
                 )],
             });
             self.err(span, msg);
-        } else if !self.b.refused_names.contains(n) {
+        } else if !self.b.refused_names.iter().any(|r| r == n) {
             let mut msg = Msg::verdict(
                 cpl_diag::codes::UNRESOLVED_NAME,
                 cpl_diag::msgs::check::NO_NAME_IN_SCOPE.say(&[&n]),

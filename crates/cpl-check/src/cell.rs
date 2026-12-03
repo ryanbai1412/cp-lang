@@ -87,10 +87,9 @@ impl Infer<'_> {
         if !point(i) || !point(j) {
             return false;
         }
-        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let mark = self.mark();
         let probe = self.expr(t, None);
-        self.errors.truncate(seen);
-        self.b.obligations.truncate(owed);
+        self.rewind(mark);
         if !self.is_table(&probe.ty) {
             return false;
         }
@@ -390,10 +389,9 @@ impl Infer<'_> {
         if ix.indices().next().is_none() {
             return false;
         }
-        let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+        let mark = self.mark();
         let probe = self.expr_as_typed(&base, None);
-        self.errors.truncate(seen);
-        self.b.obligations.truncate(owed);
+        self.rewind(mark);
         let fields = match (n, lent_fields(&probe, n)) {
             (0, _) => Vec::new(),
             (_, Some(fields)) => fields,
@@ -504,10 +502,9 @@ impl Infer<'_> {
             b => {
                 // `s[i].kid[j]`: `kid` is a field of the cell `s`'s `IndexedMut` lends.
                 let lent = cell_path(b).and_then(|(inner, n)| {
-                    let (seen, owed) = (self.errors.len(), self.b.obligations.len());
+                    let mark = self.mark();
                     let probe = self.expr_as_typed(b, None);
-                    self.errors.truncate(seen);
-                    self.b.obligations.truncate(owed);
+                    self.rewind(mark);
                     Some((inner, lent_fields(&probe, n)?))
                 });
                 match lent {

@@ -8,10 +8,7 @@ impl Infer<'_> {
     /// A nested `fn`'s parameter types, each jagged one its reach (R06.4.1), and its result,
     /// reporting nothing: its types are reported once, where its lambda is made.
     pub(super) fn nested_sig(&mut self, fd: &next::FnDecl) -> (Vec<Ty>, Ty) {
-        let seen = self.errors.len();
-        let sig = self.fn_sig(fd, &mut Vec::new());
-        self.errors.truncate(seen);
-        sig
+        self.probe(|cx| cx.fn_sig(fd, &mut Vec::new()))
     }
     fn fn_sig(&mut self, fd: &next::FnDecl, out: &mut Vec<TStmt>) -> (Vec<Ty>, Ty) {
         let ps = nested_params(fd);

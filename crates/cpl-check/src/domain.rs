@@ -47,22 +47,18 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> bool {
         let def_at = self.at(def);
-        let (diagnosed, owed) = (self.errors.len(), self.b.obligations.len());
+        let mark = self.mark();
         let v = self.expr_as_typed(def, None);
         let t = self.shallow(&v.ty);
         // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
-        let unmet = (self.b.obligations[owed..].iter()).any(|(t, r, ..)| {
+        let unmet = (self.b.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
             let t = self.shallow(t);
             !matches!(t, Ty::Var(_))
                 && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, &t).is_some())
         });
-        if self.errors.len() > diagnosed
-            || unmet
-            || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_))
-        {
-            self.errors.truncate(diagnosed);
-            self.b.obligations.truncate(owed);
+        if self.erred_since(mark) || unmet || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
+            self.rewind(mark);
             return false;
         }
         let at = |kind, ty| TExpr {
@@ -368,7 +364,7 @@ impl Infer<'_> {
         self.err(span, Unbuilt::DomainKind { kind });
         let sym = self.b.syms.intern(self.syms, name);
         self.b.doms.insert(sym, Ty::Error);
-        self.b.refused_names.insert(name.to_string());
+        self.refuse_name(name);
     }
     /// `let (domain N, i) = e`: `e` is held whole, `N` names its fresh domain afresh, and each
     /// other pattern binds the field in its position (R02.5.5).

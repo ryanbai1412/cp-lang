@@ -214,6 +214,9 @@ fn hint(rule: &str) -> &'static str {
         "wildcard-arms" => {
             "name every variant: a `_ =>` arm lets a new form compile unhandled (guardrails G2)"
         }
+        "bare-truncates" => {
+            "rewind checker output through `Infer::rewind` or `probe`, which keep errors, obligations and resolutions together (editor/resolution.md §3)"
+        }
         "untraced" => {
             "call queries through Db::get and run optimizer passes through `pass`, which trace them (arch.traced)"
         }
@@ -312,6 +315,23 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                     key.clone(),
                     count_lines(&code, |l| l.trim_start().starts_with("_ =>")),
                 );
+                if key.starts_with("crates/cpl-check/") && !key.ends_with("/probe.rs") {
+                    let bare = |l: &str| {
+                        ["errors.", "obligations.", "refused_names."]
+                            .iter()
+                            .any(|v| {
+                                ["truncate(", "drain(", "clear()"]
+                                    .iter()
+                                    .any(|op| l.contains(&format!("{v}{op}")))
+                            })
+                    };
+                    add(
+                        &mut f,
+                        "bare-truncates",
+                        key.clone(),
+                        count_lines(&code, bare),
+                    );
+                }
                 let n = text.lines().count();
                 if n > MAX_FILE_LINES {
                     add(&mut f, "file-lines", key.clone(), n);
