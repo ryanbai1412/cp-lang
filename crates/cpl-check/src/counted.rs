@@ -1,6 +1,7 @@
 //! A domain's positions and a sequence's count read as `Int`s, the domain a list's count
 //! makes, and the `@coerce` fn that reads a list as `[D]T` (R04.3.4, R04.4.30, R04.8.10).
-use super::call::{CallArg, Formal, Lend};
+use super::call::{CallArg, Lend};
+use super::formal::Formal;
 use super::*;
 use cpl_items::decls::Role;
 use cpl_ops::intrinsic::{DomainOp, Intrinsic};

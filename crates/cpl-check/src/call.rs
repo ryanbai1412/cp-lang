@@ -1,5 +1,6 @@
 //! A call of a name: a fn, a type's constructor, a conversion, or an alias of a type (R02.6.3).
-use super::expr::{block, named_params, pure};
+use super::expr::{block, pure};
+use super::formal::{Formal, Rejected};
 use super::pair::lent_index;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -17,6 +18,8 @@ pub(super) struct CallArg {
     pub value: ArgValue,
     pub mutable: bool,
     pub at: Span,
+    /// Where the source writes its label; a label a form gives has none.
+    pub label_at: Option<Span>,
 }
 
 /// What an argument gives.
@@ -35,6 +38,7 @@ impl CallArg {
         let label = a.label().map(|t| t.text().to_string());
         CallArg {
             mutable: a.is_mut(),
+            label_at: a.label().map(|t| t.span()),
             ..CallArg::labelled(label, a.value(), a.syntax().span())
         }
     }
@@ -55,6 +59,7 @@ impl CallArg {
             value,
             mutable: false,
             at,
+            label_at: None,
         }
     }
     /// An argument checked already, which the callee coerces as it does any other.
@@ -64,6 +69,7 @@ impl CallArg {
             value: ArgValue::Checked(Box::new(v)),
             mutable: false,
             at,
+            label_at: None,
         }
     }
     /// Where its value is written: the value, else the whole argument.
@@ -758,24 +764,12 @@ impl Infer<'_> {
             }
             _ => (ps.into_iter().enumerate())
                 .map(|(k, ty)| {
-                    let (ty, mutable) = match ty {
-                        Ty::Mut(t) => (*t, true),
-                        t => (t, false),
-                    };
-                    Formal {
-                        label: "",
-                        name: sig.get(k).map_or("", |s| s.0.as_str()),
-                        written: sig.get(k).and_then(|s| s.1.clone()),
+                    let at = sig.get(k);
+                    Formal::positional(
+                        at.map_or("", |s| s.0.as_str()),
+                        at.and_then(|s| s.1.clone()),
                         ty,
-                        mutable,
-                        owned: false,
-                        grows: false,
-                        indexed: None,
-                        named_only: false,
-                        variadic: false,
-                        default: None,
-                        reject: None,
-                    }
+                    )
                 })
                 .collect(),
         };
@@ -796,48 +790,6 @@ impl Infer<'_> {
         block(pre, call)
     }
 }
-
-/// A parameter as a call binds it.
-pub(super) struct Formal<'d> {
-    pub label: &'d str,
-    /// What its fn's body calls it.
-    pub name: &'d str,
-    /// A jagged parameter's written range (`k: 0..=n`), read with each earlier parameter's name
-    /// bound to its argument.
-    pub written: Option<next::Type>,
-    pub ty: Ty,
-    pub mutable: bool,
-    /// A `var` parameter, which takes ownership of its argument.
-    pub owned: bool,
-    /// Written `List<T>` or `Str`: a lent view does not fill it (R07.4.17).
-    pub grows: bool,
-    /// A read-only `[K]T` as the call has it; true when the callee reads it as the array.
-    pub indexed: Option<(Ty, bool)>,
-    pub named_only: bool,
-    pub variadic: bool,
-    /// Its expression, read in the module and with spans from the item that declares it, and
-    /// the types the declaration's type parameters stand for at this call.
-    pub default: Option<DefaultAt<'d>>,
-    /// Its default's `@reject`, its `when` types as this call has them (R06.4.17).
-    pub reject: Option<Rejected>,
-}
-
-/// A `@reject`ed default a call took: the error it is when each type is the one named.
-pub(super) struct Rejected {
-    pub when: Vec<(Ty, Ty)>,
-    pub code: cpl_diag::Code,
-    pub text: String,
-}
-
-/// A default's expression, its module and item, its type parameters' types at the call, and
-/// the struct whose own fn it is, whose type parameters' defaults settle what the call left open.
-pub(super) type DefaultAt<'d> = (
-    &'d next::Expr,
-    ModId,
-    ItemId,
-    Vec<(Sym, Ty)>,
-    Option<StructId>,
-);
 
 /// `all(x > 1 for x in xs)` as the call it means: what is walked, and the test of each `x`.
 pub(super) struct TestsForm {
@@ -1047,6 +999,7 @@ impl Infer<'_> {
         formals: &[Formal<'_>],
         span: Span,
     ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+        self.resolve_labels(args, formals);
         let packed;
         let args = match self.pack_variadic(args, formals, span) {
             Some(p) => {
@@ -1057,8 +1010,7 @@ impl Infer<'_> {
         };
         let (seen, doms) = (self.errors.len(), self.call_list_mark());
         let mut slot: Vec<Option<usize>> = vec![None; formals.len()];
-        let mut next = 0;
-        let mut excess = false;
+        let (mut next, mut excess) = (0, false);
         for (k, a) in args.iter().enumerate() {
             let at = match &a.label {
                 None => {
@@ -1520,43 +1472,6 @@ impl Infer<'_> {
                 self.unify(&targs[i], &d);
             }
         }
-    }
-    /// The parameters of a fn as a call binds them.
-    pub(super) fn formals<'d>(
-        &self,
-        sub: &Subst,
-        f: FnId,
-        fd: &'d decls::FnDecl,
-    ) -> Vec<Formal<'d>> {
-        let named = named_params(&fd.generics, sub);
-        let arrays = self.array_params(f, fd);
-        let owner = match fd.owner {
-            Some(decls::Owner::Struct(s)) => Some(s),
-            _ => None,
-        };
-        (fd.params.iter().enumerate())
-            .map(|(k, p)| Formal {
-                label: &p.label,
-                name: &p.name,
-                written: p.written.clone(),
-                ty: sub.ty(&p.ty),
-                mutable: p.mutable,
-                owned: p.owned,
-                grows: self.grows(&p.ty),
-                indexed: p.indexed.as_ref().map(|t| (sub.ty(t), arrays[k])),
-                named_only: p.named_only,
-                variadic: p.variadic,
-                default: (p.default.as_ref())
-                    .map(|e| (e, fd.module, fd.item.clone(), named.clone(), owner)),
-                reject: p.reject.as_ref().map(|r| Rejected {
-                    when: (r.when.iter())
-                        .map(|(i, t)| (sub.ty(&Ty::Param(*i)), t.clone()))
-                        .collect(),
-                    code: r.code,
-                    text: r.text.clone(),
-                }),
-            })
-            .collect()
     }
     /// Whether `n` names the fn filling the `print` or `write` role here (R11.6.1).
     pub(super) fn names_io(&self, n: &str) -> bool {

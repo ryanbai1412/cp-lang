@@ -97,7 +97,7 @@
 "std-window/track-infers-element-from-sequence.cp" = 1
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1725
+"crates/cpl-check/src/call.rs" = 1650
 "crates/cpl-check/src/domain.rs" = 950
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1975
@@ -131,7 +131,6 @@
 "crates/cpl-check/src/call.rs::args" = 260
 "crates/cpl-check/src/call.rs::call_fn" = 110
 "crates/cpl-check/src/call.rs::call_of" = 220
-"crates/cpl-check/src/call.rs::call_value" = 90
 "crates/cpl-check/src/cell.rs::cell_method" = 100
 "crates/cpl-check/src/cell.rs::lend_cell" = 90
 "crates/cpl-check/src/domain.rs::domain_stmt" = 110
@@ -296,7 +295,7 @@
 
 [wildcard-arms]
 "crates/cpl-check/src/assign.rs" = 6
-"crates/cpl-check/src/call.rs" = 21
+"crates/cpl-check/src/call.rs" = 20
 "crates/cpl-check/src/cases.rs" = 1
 "crates/cpl-check/src/cell.rs" = 6
 "crates/cpl-check/src/domain.rs" = 16

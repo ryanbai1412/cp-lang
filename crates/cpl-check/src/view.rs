@@ -1,7 +1,8 @@
 //! A lent view read where a lent value of its source's type is (R07.4.17, `Coercion::View`),
 //! and a read-only `[K]T` parameter's template (R07.5.11).
 
-use super::call::{ArgValue, CallArg, Formal};
+use super::call::{ArgValue, CallArg};
+use super::formal::Formal;
 use super::member::Called;
 use super::*;
 

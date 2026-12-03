@@ -38,6 +38,11 @@ pub enum Resolution {
         struct_: StructId,
         index: usize,
     },
+    /// An argument's label naming parameter `index` of the fn its call takes.
+    Param {
+        fn_: FnId,
+        index: usize,
+    },
     /// Variant `index` of an enum, named bare.
     Variant {
         enum_: StructId,

@@ -50,6 +50,8 @@ one to one with the old program's and the diagnostics' codes are unchanged; anyt
 renamed program; `Conflict` carries only `at`. Replay: `corpus.rename` (`editor_replay.rs`),
 70 of 81 corpus declarations renamed and back.
 
-Open: argument labels (`f(h: 2)`) and the type names written in signatures and annotations are
-not recorded as names yet, so renaming a param a call labels, or a type, is refused as a
-conflict, never done partly.
+An argument's label names its parameter (`Resolution::Param`) or, in a constructor, its field,
+when the label is the parameter's name; a param renamed renames the labels of its calls.
+
+Open: the type names written in signatures and annotations are not recorded as names yet, so
+renaming a type is refused as a conflict, never done partly.

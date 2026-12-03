@@ -565,7 +565,7 @@ fn applied(text: &str, edits: &[super::Edit]) -> String {
     out
 }
 
-/// A rename writes every name of a declaration again and refuses a name
+/// A rename writes every name of a declaration again, labels included, and refuses a name
 /// that would change what another name means (editor/features/navigation.md §1).
 #[test]
 fn rename_writes_every_name_and_refuses_a_conflict() {
@@ -590,6 +590,13 @@ fn rename_writes_every_name_and_refuses_a_conflict() {
         applied(src, &w),
         src.replace("w: Int", "width: Int")
             .replace("w * h", "width * h")
+    );
+    let h = renamed("h: Int", 0, "height").unwrap();
+    assert_eq!(
+        applied(src, &h),
+        src.replace("h: Int", "height: Int")
+            .replace("w * h", "w * height")
+            .replace("h: 2", "height: 2")
     );
     assert!(matches!(renamed("let s", 4, "t"), Err(Conflict { .. })));
     assert_eq!(renamed("area(k", 0, "fn"), Err(InvalidName));

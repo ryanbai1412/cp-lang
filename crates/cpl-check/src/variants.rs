@@ -1,7 +1,7 @@
 //! Structs and enums as values: building them, their variants, and `match` (R02.6, R02.7).
 use super::call::CallArg;
-use super::call::Formal;
 use super::expr::block;
+use super::formal::Formal;
 use super::stmt::arm_leaves;
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -149,8 +149,9 @@ impl Infer<'_> {
             .map(|g| self.b.syms.intern(self.syms, g))
             .collect();
         let named = super::expr::named_params(&generics, &sub);
-        let formals: Vec<Formal> = (s.fields.iter().zip(&s.defaults))
-            .map(|((n, t), e)| Formal {
+        let formals: Vec<Formal> = (s.fields.iter().zip(&s.defaults).enumerate())
+            .map(|(index, ((n, t), e))| Formal {
+                names: Some(Resolution::Field { struct_: d, index }),
                 label: self.items.text(*n),
                 name: self.items.text(*n),
                 written: None,

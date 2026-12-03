@@ -410,6 +410,7 @@ impl Infer<'_> {
                 value: ArgValue::Checked(Box::new(e)),
                 mutable: false,
                 at: *at,
+                label_at: None,
             });
         }
         Some((lets, out))

@@ -14,10 +14,8 @@ use cpl_syntax::ast::{self as next, AstNode};
 use cpl_syntax::fall_through;
 use cpl_syntax::grammar::Decorator;
 use cpl_syntax::ops::{BinOp, CmpOp, UnOp};
-use cpl_ty::intr::CheckKind;
-use cpl_ty::intr::Scalar;
-use cpl_ty::ty;
-use cpl_ty::ty::RangeRef;
+use cpl_ty::intr::{CheckKind, Scalar};
+use cpl_ty::ty::{self, RangeRef};
 pub use cpl_ty::ty::{DomBody, DomId};
 use key::copy_of;
 pub use key::{body_key, BodyKey};
@@ -44,6 +42,7 @@ pub use domain::Domains;
 mod entry;
 mod expr;
 mod fields;
+mod formal;
 mod free;
 mod getter;
 mod growing;
@@ -749,7 +748,7 @@ struct Body {
     omitted: Vec<Ty>,
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
-    rejects: Vec<(SourceId, call::Rejected)>,
+    rejects: Vec<(SourceId, formal::Rejected)>,
     /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// The name facts recorded so far (editor/resolution.md §2, §5).

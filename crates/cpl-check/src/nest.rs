@@ -73,7 +73,7 @@ pub(super) struct Outer {
     foreign_reads: u32,
     adds: Adds,
     records: (Vec<LambdaId>, Vec<AddedId>),
-    rejects: Vec<(cpl_base::ids::SourceId, call::Rejected)>,
+    rejects: Vec<(cpl_base::ids::SourceId, formal::Rejected)>,
     unmet_said: std::collections::HashSet<(cpl_base::ids::SourceId, Ty, TraitId)>,
     left_parts: HashSet<cpl_base::ids::SourceId>,
     unsolved: Vec<(cpl_base::ids::SourceId, FnId, usize)>,
