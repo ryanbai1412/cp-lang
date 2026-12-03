@@ -245,6 +245,12 @@ fn signature_types(
             type_uses(d, shows, start, &sd.type_names, out);
         }
     }
+    let program_impls = (d.impl_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
+    for (_, item, names) in program_impls {
+        if let Some(start) = db.get::<ItemAt>(item)? {
+            type_uses(d, shows, start, names, out);
+        }
+    }
     Ok(())
 }
 

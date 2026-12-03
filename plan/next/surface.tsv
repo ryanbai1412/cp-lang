@@ -638,9 +638,10 @@ crates/cpl-items/src/decls/tyconv.rs	fn struct_args
 crates/cpl-items/src/decls/tyconv.rs	fn takes_values
 crates/cpl-items/src/decls/tyconv.rs	fn targ_kinds
 crates/cpl-items/src/decls/tyconv.rs	struct Doms
-crates/cpl-items/src/decls/tyconv.rs	use scope::{BodyScope, TypeName}
+crates/cpl-items/src/decls/tyconv.rs	use scope::{BodyScope, TypeName, TypeNames}
 crates/cpl-items/src/decls/tyconv/scope.rs	enum TypeName
 crates/cpl-items/src/decls/tyconv/scope.rs	struct BodyScope
+crates/cpl-items/src/decls/tyconv/scope.rs	type TypeNames
 crates/cpl-items/src/diag.rs	enum Kind
 crates/cpl-items/src/diag.rs	fn kind_of
 crates/cpl-items/src/diag.rs	use cpl_base::msg::Msg

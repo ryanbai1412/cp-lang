@@ -54,6 +54,9 @@ impl BodyScope<'_> {
     }
 }
 
+/// Where a type names a struct, a domain or an alias, item-relative, for the editor.
+pub type TypeNames = Vec<(cpl_diag::Span, TypeName)>;
+
 /// What a name written in a type names, for the editor.
 #[derive(Clone, Debug, PartialEq)]
 pub enum TypeName {

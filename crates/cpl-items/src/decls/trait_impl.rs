@@ -112,6 +112,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let doms = super::structs::doms(d, mid);
     let tables = d.tables();
     let mut errors = Vec::new();
+    let seen = std::cell::RefCell::new(Vec::new());
     let mut cx = TyCx {
         axes: None,
         names: &names,
@@ -130,7 +131,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
-        seen: None,
+        seen: Some(&seen),
     };
     let for_ = match range_param {
         Some(i) => Ty::Param(i),
@@ -490,6 +491,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     (d.misdeclared).extend(missing.into_iter().map(|m| (at.clone(), code, m)));
     (d.misdeclared).extend(placed.into_iter().map(|(at, m)| (at, code, m)));
     let generics = generics.iter().map(|g| d.text(*g).to_string()).collect();
+    d.impl_type_names.push((mid, item.clone(), seen.take()));
     d.push_impl(ImplDecl {
         trait_: tref,
         generics,

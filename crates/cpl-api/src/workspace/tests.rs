@@ -695,3 +695,16 @@ fn rename_of_a_struct_writes_its_field_type_uses() {
     let edits = api.rename(&decl, "R").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace('P', "R"));
 }
+
+/// A struct renamed is renamed in the headers of its trait and inherent impls.
+#[test]
+fn rename_of_a_struct_writes_its_impl_headers() {
+    let src = "struct P:\n    x: Int\nimpl Show for P:\n    fn show(self) -> Str = \"p{self.x}\"\nimpl P:\n    fn twice(self) -> Int = self.x * 2\nprint(P(x: 1).twice(), P(x: 2))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = api.declaration_at(7).unwrap().unwrap();
+    let edits = api.rename(&decl, "R").unwrap().unwrap();
+    assert_eq!(applied(src, &edits), src.replace('P', "R"));
+}

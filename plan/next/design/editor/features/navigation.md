@@ -53,10 +53,11 @@ see Open below.
 An argument's label names its parameter (`Resolution::Param`) or, in a constructor, its field,
 when the label is the parameter's name; a param renamed renames the labels of its calls.
 
-A struct's, a domain's or an alias's name written in a fn's signature, a struct's field types
-or a body's annotation is a name too: type conversion records it (`TyCx::seen`, a
-`TypeName`), a signature keeps it in `FnDecl::type_names`, a struct in
-`StructDecl::type_names`, and a body as `Resolution::Type`. A domain's name read as a value
+A struct's, a domain's or an alias's name written in a fn's signature, a struct's field types,
+an impl's header or a body's annotation is a name too: type conversion records it
+(`TyCx::seen`, a `TypeName`), a signature keeps it in `FnDecl::type_names`, a struct in
+`StructDecl::type_names`, an impl in `Decls::impl_type_names`, and a body as
+`Resolution::Type`. A domain's name read as a value
 (`for g in Group`, `V.first!`, `[V]`, `x in V`, `V(x)`) resolves to `TypeRef::Domain`; the
 index keys a top-level domain's uses to its `domain` line. A token the checker reads twice
 records the same fact once; two different facts for one token stay a bug.
@@ -67,5 +68,5 @@ An alias names itself, not the type it stands for (`TypeRef::Alias`), in a type 
 A type renamed to a lower-case name is refused where a use would then parse otherwise
 (`Dsu<v>()` reads as `<` and `>`); the replay renames a type to a capitalised name.
 
-Open: type names in impl headers are not names yet, so renaming one is refused as a
-conflict, never done partly. 81 of 81 corpus declarations rename and back.
+Open: a type name in a position no conversion above records is not a name yet, so renaming
+it is refused as a conflict, never done partly. 81 of 81 corpus declarations rename and back.

@@ -18,7 +18,7 @@ use cpl_ty::ty::{ConstArg, End};
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
 mod scope;
 mod tables;
-pub use scope::{BodyScope, TypeName};
+pub use scope::{BodyScope, TypeName, TypeNames};
 
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
 pub(crate) fn by_arity(
@@ -122,7 +122,7 @@ pub(super) struct TyCx<'a> {
     pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
     /// Where a name the type writes names a struct or a domain, item-relative, for the editor;
     /// `None` where nothing records.
-    pub(super) seen: Option<&'a std::cell::RefCell<Vec<(cpl_diag::Span, TypeName)>>>,
+    pub(super) seen: Option<&'a std::cell::RefCell<TypeNames>>,
 }
 
 /// The set for one function type written here: a parameter of the signature, a result slot, or a

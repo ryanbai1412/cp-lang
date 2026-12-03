@@ -1,6 +1,7 @@
 //! Inherent impls: `impl T:` blocks, whose fns are methods of `T` (R08.1.3).
 use super::forms::{ImplForm, TyForm};
 use super::{add_fn, unnamed, Decls, ModId, Owner, StructId, Within};
+use crate::decls::TypeName;
 use crate::sym::Sym;
 use crate::ty::*;
 use cpl_base::ids::ItemId;
@@ -13,6 +14,10 @@ pub(super) fn inherent_impl(d: &mut Decls, mid: ModId, item: ItemId, t: StructId
     let TyForm::Written(Type::Path(p)) = &form.self_ty else {
         return;
     };
+    if let Some(name) = p.segments().last() {
+        let header = vec![(name.span(), TypeName::Struct(t))];
+        d.impl_type_names.push((mid, item.clone(), header));
+    }
     let args: Vec<GenericArg> = p
         .generic_args()
         .map(|a| a.args().collect())

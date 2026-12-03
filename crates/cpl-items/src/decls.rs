@@ -56,7 +56,7 @@ pub use overload::{
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
-    takes_values, targ_kinds, BodyScope, Doms, TypeName,
+    takes_values, targ_kinds, BodyScope, Doms, TypeName, TypeNames,
 };
 pub(crate) use tyconv::{
     by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,
@@ -90,7 +90,7 @@ pub enum Body {
 pub struct FnDecl {
     pub name: String,
     /// Where its signature names a struct or a domain, item-relative, for the editor.
-    pub type_names: Vec<(Span, TypeName)>,
+    pub type_names: TypeNames,
     /// The struct, trait or impl it sits in.
     pub owner: Option<Owner>,
     pub self_mode: SelfMode,
@@ -207,7 +207,7 @@ pub struct StructDecl {
     /// Per field: where its type is written, as an offset into the source.
     pub field_at: Vec<SourceId>,
     /// Where its fields' types name a struct, a domain or an alias, item-relative, for the editor.
-    pub type_names: Vec<(Span, TypeName)>,
+    pub type_names: TypeNames,
     /// Per field: the value a constructor that leaves it out stores, read in `module` (R02.6.1).
     pub defaults: Vec<Option<cpl_syntax::ast::Expr>>,
     pub module: ModId,
@@ -591,6 +591,8 @@ pub struct Decls {
     pub structs: Keyed<StructId, StructDecl>,
     pub traits: Keyed<TraitId, TraitDecl>,
     pub impls: Keyed<ImplId, ImplDecl>,
+    /// Per impl: where its header names a struct, a domain or an alias, item-relative.
+    pub impl_type_names: Vec<(ModId, ItemId, TypeNames)>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
     pub views: Layer<Arc<View>>,
