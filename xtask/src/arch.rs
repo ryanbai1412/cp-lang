@@ -201,6 +201,12 @@ fn hint(rule: &str) -> &'static str {
         "driver-surface" => "cpl-dev/src/lib.rs exposes only `pub mod api;` (01)",
         "ignored-tests" => "#[ignore] needs a reason: #[ignore = \"why\"]",
         "shims" => "a `// shim:` re-export is temporary; point users at the new path",
+        "facade-uses" => {
+            "call cpl-api's `Workspace`, not the old driver facade, which goes at p2.1's exit (arch.no-facade, decisions.md 795)"
+        }
+        "word-at" => {
+            "answer from the checker's resolution facts, not the word under the cursor (arch.no-facade, editor/resolution.md)"
+        }
         "rule-uncovered" => "a spec rule no case cites; add a case with `// rule:` (case.conformance)",
         "engine-disagree" => {
             "the interpreter and the engine judge this case differently; fix the engine (case.agree)"
@@ -225,7 +231,14 @@ fn hint(rule: &str) -> &'static str {
     }
 }
 
+/// The old driver facade, which p2.1 deletes (editor/core.md).
+pub const FACADE: &str = "crates/cpl-driver/src/facade.rs";
+
 type Found = BTreeMap<String, BTreeMap<String, usize>>;
+
+fn names_facade(l: &str) -> bool {
+    !l.trim_start().starts_with("//") && l.contains("facade::")
+}
 
 fn add(f: &mut Found, rule: &str, key: String, n: usize) {
     if n > 0 {
@@ -285,6 +298,18 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
     }
     let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
     let std_names = std_item_names(root);
+    for c in crates.values() {
+        for file in ws::integration_tests(&c.dir) {
+            if let Ok(text) = std::fs::read_to_string(&file) {
+                add(
+                    &mut f,
+                    "facade-uses",
+                    rel(&file),
+                    count_lines(&text, names_facade),
+                );
+            }
+        }
+    }
     for (name, c) in crates {
         let layer = arch.layers.get(name);
         let rank = layer.map(|l| l.rank);
@@ -306,6 +331,19 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                 key.clone(),
                 count_lines(&text, |l| l.contains("// shim:")),
             );
+            let checker = key.starts_with("xtask/");
+            if key != FACADE && !checker {
+                add(
+                    &mut f,
+                    "facade-uses",
+                    key.clone(),
+                    count_lines(&text, names_facade),
+                );
+            }
+            if !checker {
+                let n = count_lines(&text, |l| l.contains("word_at("));
+                add(&mut f, "word-at", key.clone(), n);
+            }
             if rank.is_some_and(|r| r <= DRIVER_RANK) {
                 let n = crate::traced::bypasses(&key, &code);
                 add(&mut f, "untraced", key.clone(), n);

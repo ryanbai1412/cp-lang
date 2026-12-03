@@ -105,6 +105,11 @@ pub fn sources(dir: &Path) -> Vec<PathBuf> {
     tree(&dir.join("src"), "rs", &[])
 }
 
+/// A crate's integration tests: the Rust files under its `tests/`.
+pub fn integration_tests(dir: &Path) -> Vec<PathBuf> {
+    tree(&dir.join("tests"), "rs", &[])
+}
+
 /// The entries of `dir`, sorted: the one place xtask lists a directory, so nothing it writes
 /// or says depends on the order the file system returns them (check derived.idempotent).
 #[allow(clippy::disallowed_methods)]

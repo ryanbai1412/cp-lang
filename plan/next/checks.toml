@@ -348,6 +348,14 @@ oracle = "queries re-executed per scripted edit do not rise; incremental answers
 built = false
 
 [[check]]
+id = "arch.no-facade"
+step = "p2.1"
+tier = "commit"
+oracle = "nothing outside facade.rs names the old driver facade and no answer comes from the word under the cursor (`word_at`); the counts in arch-allow.toml only fall, and p2.1's exit requires none left"
+built = true
+run = "cargo xtask arch"
+
+[[check]]
 id = "arch.tools-api-only"
 step = "p2.1"
 tier = "commit"

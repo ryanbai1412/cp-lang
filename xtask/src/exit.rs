@@ -144,6 +144,7 @@ pub fn check(root: &Path, step: &str) -> Vec<String> {
             out.extend(crate::coverage::std_clean(root));
         }
         "p1.8" => out.extend(crate::links::phase_unproven(root, 1)),
+        "p2.1" => out.extend(shortcuts_left(root, &["facade-uses", "word-at"])),
         "p2.9" => out.extend(crate::links::phase_unproven(root, 2)),
         // Their checks.toml rows are the whole exit.
         "p1.7a" | "p1.9" | "p2.2a" | "p2.10" | "p2.11" => {}
@@ -381,6 +382,21 @@ fn read(p: &Path) -> String {
 
 fn rel(root: &Path, p: &Path) -> String {
     p.strip_prefix(root).unwrap_or(p).display().to_string()
+}
+
+/// The counted shortcuts a step must have cleared: any `rules` entry left in `arch-allow.toml`.
+fn shortcuts_left(root: &Path, rules: &[&str]) -> Vec<String> {
+    let text = std::fs::read_to_string(root.join("arch-allow.toml")).unwrap_or_default();
+    let counts = crate::allow::parse(&text);
+    let mut out = Vec::new();
+    for rule in rules {
+        for (key, n) in counts.get(*rule).into_iter().flatten() {
+            out.push(format!(
+                "arch-allow.toml still allows {n} `{rule}` in {key}"
+            ));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

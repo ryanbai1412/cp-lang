@@ -10678,3 +10678,13 @@ one text serves hover and the reference, so they cannot disagree (`editor.same-a
 Types still come from the printer where no declaration is written: an expression's hover and
 an inferred `let`. Reverse: a signature printer over the declaration facts, if a written head
 ever misleads (a type alias the reader must expand).
+
+## 795. The old facade under `cpl-api` is a counted shortcut that p2.1 clears (tools, 2026-12-03)
+
+The first editor slice (`cpl`, `cpl lsp`, `cpl.wasm`) landed on `cpl-api` wrapping
+`cpl-driver`'s `facade::Session`, not core.md §3's leased-`Db` `Workspace`: the facade already
+had incremental rechecks and cancellation, and the site path came first. That was a shortcut,
+and the tools bound to the facade's types. It stays visible and finite: `cargo xtask arch`
+counts every line naming the facade outside `facade.rs` (`facade-uses`) and every
+`word_at` answer (`word-at`), the counts only fall (`arch.no-facade`), and p2.1's exit fails
+while either is above zero. Reverse: none; the end state is `facade.rs` deleted.

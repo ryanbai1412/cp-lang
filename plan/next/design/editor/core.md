@@ -141,6 +141,9 @@ The authority is `plan/next/architecture.md` (one `cpl-api`); this retires `v2/0
 It keeps three things, moved: the input diffing of `Session::work` (into `apply`, minus its
 disk reads), `verdict`'s exit rule, and `file_roots`/`interactor` (a roots query).
 
+Open (decisions.md 795): `cpl-api` still wraps `facade::Session`. `arch.no-facade` counts the
+facade's callers and `word_at` answers; they only fall, and p2.1's exit needs both at zero.
+
 ## 4. What one keystroke recomputes
 
 The query chain for one file, with early cutoff (`incremental.md`, "Early cutoff"):
