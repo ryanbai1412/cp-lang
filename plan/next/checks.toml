@@ -327,7 +327,9 @@ id = "corpus.completion-replay"
 step = "p2.2"
 tier = "blocking"
 oracle = "at each identifier, cut before it: the real token is offered; top-1 and top-5 rates with denominators ratcheted"
-built = false
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin"
+tests = "slow_completion_offers_the_name_written_next"
 
 [[check]]
 id = "corpus.hover-types"

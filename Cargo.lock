@@ -55,6 +55,7 @@ dependencies = [
  "cpl-interp",
  "cpl-ir",
  "cpl-json",
+ "cpl-syntax",
  "mimalloc",
 ]
 
