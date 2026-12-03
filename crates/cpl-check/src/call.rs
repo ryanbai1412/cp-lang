@@ -868,12 +868,7 @@ impl Infer<'_> {
             return None;
         };
         let t = tests_form(self.items.f(f), args)?;
-        let name = super::member::Called {
-            token: false,
-            text: n,
-            sym: self.syms.get(n),
-            span: at,
-        };
+        let name = super::member::Called::written(self.syms, n, at);
         let seq = self.expr(&t.iter, None);
         self.solve(false);
         let rt = self.recv_ty(&seq.ty);

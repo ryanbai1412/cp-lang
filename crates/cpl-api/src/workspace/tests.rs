@@ -936,3 +936,25 @@ fn hover_shows_a_fn_called_on_a_type_without_self() {
         assert!(h.is_some_and(|h| h.title.contains("fn ")), "{at}");
     }
 }
+
+#[test]
+fn hover_shows_a_type_before_its_fn_and_a_test_fold() {
+    let src = "struct P(x: Int)\nimpl P:\n    fn origin() -> P = P(0)\nlet xs = [3, 1]\nprint(P.origin().x, List<Int>.new().len, any(x > 1 for x in xs))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let hover = |s: &str| api.hover(src.find(s).unwrap() as u32).unwrap().unwrap();
+    assert!(
+        hover("P.origin").title.contains("P"),
+        "{}",
+        hover("P.origin").title
+    );
+    assert!(hover("origin()").title.contains("fn origin"));
+    assert!(hover("List<Int>.").title.contains("List"));
+    assert!(
+        hover("any").title.contains("fn any"),
+        "{}",
+        hover("any").title
+    );
+}

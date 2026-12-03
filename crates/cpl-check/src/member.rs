@@ -476,6 +476,8 @@ impl<'a> Infer<'a> {
                     return Some(Self::error_node(span));
                 };
                 let f = self.fnref(m, given.clone(), Vec::new());
+                let targs = f.targs.clone();
+                self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 return Some(self.call_fn(f, None, args, span, None));
             }
         }
@@ -956,13 +958,7 @@ impl<'a> Infer<'a> {
             return e;
         }
         // `Type.f(args)` or `Type<A>.f(args)`: a fn of the type with no receiver.
-        let (ty_name, written) = match base {
-            next::Expr::Generic(g) => match g.base().as_ref().and_then(bare_name) {
-                Some(n) => (Some(n), written_types(g)),
-                None => (None, Vec::new()),
-            },
-            _ => (bare_name(base), Vec::new()),
-        };
+        let (ty_name, written, typed) = self.type_base(base);
         let ty_name = ty_name.as_ref();
         // `Enum.Variant(args)`, or `Enum.Variant` with no payload (R02.7.1).
         if let Some(n) = ty_name {
@@ -1069,6 +1065,8 @@ impl<'a> Infer<'a> {
                     return Self::error_node(span);
                 };
                 let f = self.fnref(m, given, Vec::new());
+                let targs = f.targs.clone();
+                self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 let call = self.call_fn(f, None, args, span, want);
                 return block(pre, call);
             }
@@ -1076,7 +1074,11 @@ impl<'a> Infer<'a> {
         // A `for` walks `base.name`, not `base`.
         let walk = std::mem::take(&mut self.b.allow_region);
         let mark = self.mark();
-        let recv = self.expr(base, None);
+        // `P.mk` of struct `P` read as a value still names `P`, which `type_base` recorded.
+        let recv = match typed {
+            true => self.unrecorded(|cx| cx.expr(base, None)),
+            false => self.expr(base, None),
+        };
         self.b.allow_region = walk;
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).

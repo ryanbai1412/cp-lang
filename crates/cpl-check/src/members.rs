@@ -62,6 +62,31 @@ impl Infer<'_> {
         Some(self.shapes.by_arity(d, arity))
     }
 
+    /// The type `base` names before a `.`, `P` or `P<A>`, with its written arguments, and
+    /// whether it names a struct that no value hides, which it records. A domain's name is the
+    /// domain's.
+    pub(super) fn type_base(
+        &mut self,
+        base: &next::Expr,
+    ) -> (Option<String>, Vec<next::Type>, bool) {
+        let (name, written) = if let next::Expr::Generic(g) = base {
+            (g.base(), super::member::written_types(g))
+        } else {
+            (Some(base.clone()), Vec::new())
+        };
+        let Some((name, n)) = name.and_then(|x| Some((super::member::bare_name(&x)?, x))) else {
+            return (None, Vec::new(), false);
+        };
+        let dom =
+            (self.b.syms.of(self.syms, &name)).is_some_and(|s| self.b_doms().get(&s).is_some());
+        let hidden = dom || self.lookup(&name).is_some();
+        if let Some(d) = (self.struct_named(self.b.module, &name)).filter(|_| !hidden) {
+            let at = self.at(&n);
+            self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
+            return (Some(name), written, true);
+        }
+        (Some(name), written, false)
+    }
     /// What `T.` offers where `T` names struct `d`, beyond its value's members: its variants,
     /// its consts, and the fns with no `self` it or a trait it has an impl of declares
     /// (`P.origin()`, `Str.default()`), as `type_static` finds them. Leaves type variables, so
