@@ -124,7 +124,7 @@ impl Infer<'_> {
         let v = self.expr(x, Some(want));
         let v = self.lift_item(v, want);
         let (have, want_s) = (self.shallow(&v.ty), self.shallow(want));
-        let own = matches!(have, Ty::Struct(..))
+        let own = matches!(have, Ty::Struct(..) | Ty::Param(..))
             && !self.fits(&have, &want_s)
             && self.coercion(&have, &want_s).is_none()
             && self.view_as(&have, &want_s).is_none();

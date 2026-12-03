@@ -5357,6 +5357,10 @@ core-07/generator-with-helper-closures-stops-early.cp	check	next	pass
 core-07/generator-with-helper-closures-stops-early.cp	run	canonical	pass	
 core-07/generator-with-helper-closures-stops-early.cp	run	engine	pass	
 core-07/generator-with-helper-closures-stops-early.cp	run	interp	pass	
+core-07/generic-indexed-fills-an-array-parameter.cp	check	next	pass	
+core-07/generic-indexed-fills-an-array-parameter.cp	run	canonical	pass	
+core-07/generic-indexed-fills-an-array-parameter.cp	run	engine	pass	
+core-07/generic-indexed-fills-an-array-parameter.cp	run	interp	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	check	next	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	canonical	pass	
 core-07/generic-mut-int-keyed-array-stays-array.cp	run	cpp	pass	

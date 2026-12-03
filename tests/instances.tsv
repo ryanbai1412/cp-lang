@@ -1032,6 +1032,7 @@ core-07/generator-expression-body-for.cp	52	2	52
 core-07/generator-expression-body-generic.cp	58	2	58
 core-07/generator-expression-body.cp	39	2	39
 core-07/generator-with-helper-closures-stops-early.cp	47	2	47
+core-07/generic-indexed-fills-an-array-parameter.cp	51	3	51
 core-07/generic-mut-int-keyed-array-stays-array.cp	75	4	75
 core-07/get-or-insert.cp	75	4	75
 core-07/grid-of-u64-by-comprehension.cp	72	3	72
