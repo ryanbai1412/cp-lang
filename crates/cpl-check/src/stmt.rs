@@ -679,7 +679,7 @@ impl<'a> Infer<'a> {
                 if let Some(n) = super::pattern::bind_name(q) {
                     // `var x` in a pattern binds a name that may change.
                     let ty = v.ty.clone();
-                    self.let_bind(n.text(), mutable || q.is_var(), ty, v, span, out);
+                    self.let_bind_named(&n, mutable || q.is_var(), ty, v, span, out);
                     return;
                 }
                 let segs: Vec<_> = q.segments().collect();
@@ -800,7 +800,7 @@ impl<'a> Infer<'a> {
                 (Some(q), _) => self.let_pattern_at(q, mutable, part, at, out),
                 (None, Some(l)) => {
                     let ty = part.ty.clone();
-                    self.let_bind(l.text(), mutable, ty, part, l.span(), out);
+                    self.let_bind_named(l, mutable, ty, part, l.span(), out);
                 }
                 (None, None) => {
                     let text = "a record pattern's field has neither a pattern nor a name";
@@ -893,7 +893,7 @@ impl<'a> Infer<'a> {
             match pat {
                 next::Pattern::Path(p) => match super::pattern::bind_name(p) {
                     Some(n) => {
-                        self.bind(n.text(), t);
+                        self.bind_named(&n, t);
                     }
                     None => self.bind_unknown(pat, mutable, out),
                 },
@@ -950,7 +950,7 @@ impl<'a> Infer<'a> {
         match (name, pat) {
             (Some(n), next::Pattern::Path(p)) => {
                 let ty = declared.unwrap_or_else(|| v.ty.clone());
-                let var = self.let_bind(n.text(), mutable || p.is_var(), ty, v, at, out);
+                let var = self.let_bind_named(&n, mutable || p.is_var(), ty, v, at, out);
                 if let Some(keys) = super::index::literal_cut(&init) {
                     self.view_keys.insert(var, keys);
                 }
@@ -1137,7 +1137,7 @@ impl<'a> Infer<'a> {
             }
             // Its name is the error, so its uses say nothing more.
             otherwise(self);
-            self.bind(name.text(), Ty::Error);
+            self.bind_named(&name, Ty::Error);
             return;
         };
         let (hold, flag, val) = self.opened(v, inner.clone());
@@ -1148,7 +1148,7 @@ impl<'a> Infer<'a> {
             ty: Ty::Unit,
             span: at,
         }));
-        let var = self.bind(name.text(), inner);
+        let var = self.bind_named(&name, inner);
         if let Some(row) = self.row_mut(var) {
             (row.mutable, row.fixed) = (mutable, !mutable);
         }
@@ -1210,7 +1210,7 @@ impl<'a> Infer<'a> {
             None => v,
         };
         let ty = declared.unwrap_or_else(|| v.ty.clone());
-        let var = self.let_bind(name.text(), false, ty, v, span, out);
+        let var = self.let_bind_named(&name, false, ty, v, span, out);
         if let Some(keys) = super::index::literal_cut(&value) {
             self.view_keys.insert(var, keys);
         }

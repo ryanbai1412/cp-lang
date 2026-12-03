@@ -68,6 +68,7 @@ impl Infer<'_> {
         }
         let inner = self.optional_of(&self.b.locals[l].ty)?;
         let s = self.bind_as(&name, inner.clone(), true, span);
+        self.binds(s, &t);
         let rest = self.cond_in(more, span);
         let test = mk(
             TK::If(

@@ -123,6 +123,9 @@ impl Infer<'_> {
             return Some(var);
         };
         let var = self.let_bind(name, false, v.ty.clone(), v, span, out);
+        if let Some(t) = fd.name().filter(|t| t.text() == name) {
+            self.binds(var, &t);
+        }
         if fd.name().is_none_or(|t| t.text() != name) {
             if let Some(r) = self.row_mut(var) {
                 r.synthetic = true;

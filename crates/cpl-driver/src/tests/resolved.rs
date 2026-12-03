@@ -141,3 +141,40 @@ fn a_member_records_its_field_or_method() {
         ]
     );
 }
+
+/// Each binder token records the variable it declares, and each use of it the same variable
+/// (editor/resolution.md R3): `let`, `var`, a `for` item and a destructured part.
+#[test]
+fn a_binder_and_its_uses_name_one_variable() {
+    let body = "let a = 1\n    var s = a\n    for x in xs:\n        s += x\n    let (p, q) = (s, a)\n    p + q";
+    let src = format!("fn use_it(xs: List<Int>) -> Int:\n    {body}\nprint(use_it([1]))\n");
+    let typed = checked(&src, "use_it");
+    let start = src.find(body).unwrap() as u32 - src.find("fn use_it").unwrap() as u32;
+    let mut keys: Vec<_> = typed.resolved.iter().map(|r| r.at).collect();
+    keys.dedup();
+    assert_eq!(keys.len(), typed.resolved.len(), "{:?}", typed.resolved);
+    let mut by_var: std::collections::BTreeMap<String, Vec<(&str, &str)>> = Default::default();
+    for r in &typed.resolved {
+        let (kind, var) = match &r.to {
+            check::Resolution::Binds(v) => ("binds", v),
+            check::Resolution::Var(v) => ("reads", v),
+            _ => continue,
+        };
+        let text = &body[(r.at.start - start) as usize..(r.at.end - start) as usize];
+        by_var
+            .entry(format!("{var:?}"))
+            .or_default()
+            .push((text, kind));
+    }
+    let mut got: Vec<_> = by_var.into_values().collect();
+    got.sort();
+    let want = vec![
+        vec![("a", "binds"), ("a", "reads"), ("a", "reads")],
+        vec![("p", "binds"), ("p", "reads")],
+        vec![("q", "binds"), ("q", "reads")],
+        vec![("s", "binds"), ("s", "reads"), ("s", "reads")],
+        vec![("x", "binds"), ("x", "reads")],
+        vec![("xs", "reads")],
+    ];
+    assert_eq!(got, want);
+}

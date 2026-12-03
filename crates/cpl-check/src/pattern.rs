@@ -147,8 +147,9 @@ impl Infer<'_> {
         }
     }
     /// `n`, bound to no type's value.
-    fn bind_error(&mut self, n: &str, mutable: bool, span: Span, binds: &mut Vec<TStmt>) {
-        let l = self.bind_as(n, Ty::Error, mutable, span);
+    fn bind_error(&mut self, n: &SyntaxToken, mutable: bool, span: Span, binds: &mut Vec<TStmt>) {
+        let l = self.bind_as(n.text(), Ty::Error, mutable, span);
+        self.binds(l, n);
         let e = TExpr {
             kind: TK::Error,
             ty: Ty::Error,
@@ -166,9 +167,7 @@ impl Infer<'_> {
         let span = self.at(pat);
         match pat {
             next::Pattern::Path(p) => match Self::path_form(p) {
-                Some(PathForm::Bind(n)) => {
-                    self.bind_error(n.text(), mutable || p.is_var(), span, binds)
-                }
+                Some(PathForm::Bind(n)) => self.bind_error(&n, mutable || p.is_var(), span, binds),
                 Some(PathForm::Ctor(_, args)) => {
                     (args.iter()).for_each(|a| self.bind_unknown(a, mutable, binds))
                 }
@@ -186,7 +185,7 @@ impl Infer<'_> {
                 for f in r.fields() {
                     match (f.pattern(), f.name()) {
                         (Some(p), _) => self.bind_unknown(&p, mutable, binds),
-                        (None, Some(n)) => self.bind_error(n.text(), mutable, n.span(), binds),
+                        (None, Some(n)) => self.bind_error(&n, mutable, n.span(), binds),
                         (None, None) => {}
                     }
                 }
@@ -355,7 +354,7 @@ impl Infer<'_> {
             next::Pattern::Path(p) => {
                 let mutable = mutable || p.is_var();
                 match Self::path_form(p)? {
-                    PathForm::Bind(n) => self.refute_name(n.text(), span, v, mutable, binds),
+                    PathForm::Bind(n) => self.refute_name(&n, span, v, mutable, binds),
                     PathForm::None => {
                         if self.optional_of(&v.ty).is_none() {
                             self.mismatch(span, "`None`", &v.ty);
@@ -453,18 +452,19 @@ impl Infer<'_> {
     /// else `n` bound to `v`.
     fn refute_name(
         &mut self,
-        n: &str,
+        n: &SyntaxToken,
         span: Span,
         v: &TExpr,
         mutable: bool,
         binds: &mut Vec<TStmt>,
     ) -> Option<TExpr> {
         if let Some((e, _)) = self.enum_of(&v.ty) {
-            if let Some(i) = self.variant_named(e, n) {
+            if let Some(i) = self.variant_named(e, n.text()) {
                 return Some(Self::tag_is(v, i, span));
             }
         }
-        let l = self.bind_as(n, v.ty.clone(), mutable, span);
+        let l = self.bind_as(n.text(), v.ty.clone(), mutable, span);
+        self.binds(l, n);
         binds.push(TStmt::Let(l, v.clone()));
         None
     }
@@ -594,10 +594,10 @@ impl Infer<'_> {
             let t = match p {
                 Part::Pat(p) => self.refute(p, &part, mutable, binds),
                 Part::Name(n) if self.untyped(&part, span) => {
-                    self.bind_error(n.text(), mutable, span, binds);
+                    self.bind_error(n, mutable, span, binds);
                     None
                 }
-                Part::Name(n) => self.refute_name(n.text(), span, &part, mutable, binds),
+                Part::Name(n) => self.refute_name(n, span, &part, mutable, binds),
             };
             test = Self::both(test, t);
         }

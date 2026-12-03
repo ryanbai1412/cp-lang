@@ -214,7 +214,7 @@ impl<'a> Infer<'a> {
     fn bind_each(&mut self, pats: &[next::Pattern], elem: Ty, span: Span) -> (VarRef, Vec<TStmt>) {
         if let [next::Pattern::Path(p)] = pats {
             if let Some(n) = super::pattern::bind_name(p) {
-                let var = self.bind(n.text(), elem);
+                let var = self.bind_named(&n, elem);
                 return (var, Vec::new());
             }
         }
@@ -336,7 +336,7 @@ impl<'a> Infer<'a> {
             return self.walk_iter(pat, &it, body, at, out);
         };
         let counter = |cx: &mut Self, ty: Ty| match &name {
-            Some(n) => cx.bind(n.text(), ty),
+            Some(n) => cx.bind_named(n, ty),
             None => cx.temp("$each", ty),
         };
         // A declared domain's positions are its ordinals; any other walks its `Seq`.

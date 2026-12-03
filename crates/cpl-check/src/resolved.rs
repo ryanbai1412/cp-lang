@@ -2,6 +2,7 @@
 //! (editor/resolution.md). Tools read these facts; none of them looks a name up again.
 
 use super::*;
+use cpl_syntax::SyntaxToken;
 
 /// One name token and what the committed check resolved it to (editor/resolution.md §2).
 #[derive(Clone, Debug, PartialEq)]
@@ -18,6 +19,8 @@ pub struct Resolved {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Resolution {
     /// A read or write of a local, a parameter or a top-level value.
+    /// A binder token: the local or top-level value it declares.
+    Binds(VarRef),
     Var(VarRef),
     /// A fn named as a value or called, with the type arguments the body solved.
     Fn {
@@ -117,6 +120,33 @@ impl Infer<'_> {
     }
     /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
     /// facts come from its own check (editor/resolution.md §4).
+    /// Records that binder token `name` declares `var` (editor/resolution.md R3).
+    pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
+        self.resolve(name.span(), Resolution::Binds(var));
+    }
+
+    /// Binds the local named by binder token `name`, recording what it declares.
+    pub(super) fn bind_named(&mut self, name: &SyntaxToken, ty: Ty) -> VarRef {
+        let var = self.bind(name.text(), ty);
+        self.binds(var, name);
+        var
+    }
+
+    /// `let_bind` for binder token `name`, recording what it declares.
+    pub(super) fn let_bind_named(
+        &mut self,
+        name: &SyntaxToken,
+        mutable: bool,
+        ty: Ty,
+        v: TExpr,
+        span: Span,
+        out: &mut Vec<TStmt>,
+    ) -> VarRef {
+        let var = self.let_bind(name.text(), mutable, ty, v, span, out);
+        self.binds(var, name);
+        var
+    }
+
     /// Records what member token `name` resolved to; a name the checker made records nothing.
     pub(super) fn resolve_member(&mut self, name: Called<'_>, to: Resolution) {
         if name.token {
