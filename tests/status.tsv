@@ -5173,7 +5173,7 @@ core-07/chain-fn.cp	run	canonical	pass
 core-07/chain-fn.cp	run	cpp	pass	
 core-07/chain-fn.cp	run	engine	pass	
 core-07/chain-fn.cp	run	interp	pass	
-core-07/chain-sorted-materializes.cp	check	next	wrong-reject	link: E9999: no impl provides `write_all` for this type
+core-07/chain-sorted-materializes.cp	check	next	wrong-reject	check: program:6:1: E0606: `?Int` does not implement `Show`
 core-07/chain-takes-any-number.cp	check	next	wrong-reject	check: program:5:12: E0806: nothing here says what `T` is in this call of `chain`
 core-07/chain-walked-twice-lint.cp	check	next	unbuilt	a lint
 core-07/collect-keeps-keys.cp	check	next	pass	
@@ -14057,6 +14057,10 @@ std-graph/undirected-unweighted-has-deg.cp	check	next	pass
 std-graph/undirected-unweighted-has-deg.cp	run	canonical	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	engine	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	interp	pass	
+std-graph/user-generic-impl-next-runs-dijkstra.cp	check	next	pass	
+std-graph/user-generic-impl-next-runs-dijkstra.cp	run	canonical	pass	
+std-graph/user-generic-impl-next-runs-dijkstra.cp	run	engine	pass	
+std-graph/user-generic-impl-next-runs-dijkstra.cp	run	interp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	canonical	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	engine	pass	

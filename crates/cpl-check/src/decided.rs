@@ -113,17 +113,20 @@ impl Infer<'_> {
         self.errors.push(Msg::at(at, Msg::unexplained(what)));
     }
     /// `unexplained_errors` for the top level, over the globals of the `let`s this run `ran`:
-    /// a constant's run and a tool build's left-out lines fill none of the others.
+    /// a constant's run and a tool build's left-out lines fill none of the others. A binding
+    /// inside top-level code (a block's `let`, a lambda's parameter, a default's `v => false`)
+    /// is made only by checking that code, so each is kept.
     pub(super) fn unexplained_top(
         &mut self,
         globals: &[Local],
         ran: &dyn Fn(&ItemId) -> bool,
         errs: usize,
     ) {
-        let kept: Vec<Local> = (self.top_keys.iter().zip(&self.top_slots))
+        let lets = (self.top_keys.iter().zip(&self.top_slots))
             .filter(|((item, ..), _)| ran(item))
-            .filter_map(|(_, &g)| globals.get(g).cloned())
-            .collect();
+            .filter_map(|(_, &g)| globals.get(g));
+        let inner = globals.iter().filter(|l| !l.top);
+        let kept: Vec<Local> = lets.chain(inner).cloned().collect();
         self.unexplained_errors(&kept, errs);
     }
     /// The expression that solved `v` to a type, past the variables it was solved to.

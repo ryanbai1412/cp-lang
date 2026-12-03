@@ -2767,6 +2767,7 @@ std-graph/two-sat-xor-forces-other.cp	111	6	111
 std-graph/undirected-over-an-inline-range-edge-array.cp	136	4	136
 std-graph/undirected-takes-list-of-records.cp	70	3	70
 std-graph/undirected-unweighted-has-deg.cp	107	3	107
+std-graph/user-generic-impl-next-runs-dijkstra.cp	87	4	87
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	99	5	99
 std-grid/adj-at-corner.cp	76	5	76
 std-grid/adj.cp	72	5	72

@@ -95,8 +95,11 @@ impl Infer<'_> {
                 }
                 if partial {
                     let Some((k, _)) = solve::head_impl(&self.impls(), &t, &r) else {
+                        // It waits as written: the zonked `t` reads each open part as the
+                        // error, which a later solve would meet and fix the bound's arguments to.
                         self.trace_bound("bound", &open, &r, "waits: no one impl's head fits");
-                        self.b.obligations.push((t, r, span, why));
+                        self.b.obligations.push((open, r, span, why));
+                        waiting += 1;
                         continue;
                     };
                     if self.took_head(k, &open, &r, span.clone()) {
@@ -231,7 +234,7 @@ impl Infer<'_> {
                         self.err_help_at(span.clone(), msg, help);
                     }
                     None => {
-                        self.b.obligations.push((t, r, span, why));
+                        self.b.obligations.push((open, r, span, why));
                         waiting += 1;
                     }
                 }
