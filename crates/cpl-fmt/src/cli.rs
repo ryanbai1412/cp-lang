@@ -207,13 +207,9 @@ pub fn run_with(
 /// The lines a person reads for one file.
 fn print_text(entry: &FileReport, check: bool, stdout: &mut dyn Write, stderr: &mut dyn Write) {
     let name = &entry.path;
-    let lines = LineIndex::new(&entry.src);
+    let lines = LineIndex::new(entry.src.as_str());
     for diag in &entry.diagnostics {
-        let _ = writeln!(
-            stderr,
-            "{}",
-            cpl_diag::render(diag, name, &entry.src, &lines)
-        );
+        let _ = writeln!(stderr, "{}", cpl_diag::render(diag, name, &lines));
     }
     if let Some(error) = &entry.error {
         if error.starts_with("can't") {
@@ -233,7 +229,7 @@ fn report(stderr: &mut dyn Write, name: &str, src: &str, error: &FormatError) {
         FormatError::Lex(diags) => {
             let lines = LineIndex::new(src);
             for diag in diags {
-                let _ = writeln!(stderr, "{}", cpl_diag::render(diag, name, src, &lines));
+                let _ = writeln!(stderr, "{}", cpl_diag::render(diag, name, &lines));
             }
             let _ = writeln!(stderr, "{name}: not formatted: {error}");
         }

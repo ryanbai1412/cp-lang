@@ -10,10 +10,10 @@ fn text(s: &str) -> Value {
 
 /// A byte offset as its 1-based line and byte column, and the offset itself.
 fn position(offset: u32, lines: &LineIndex) -> Value {
-    let at = lines.line_col(offset);
+    let (line, col) = lines.line_col(offset);
     obj([
-        ("line", Value::Int(i64::from(at.line) + 1)),
-        ("col", Value::Int(i64::from(at.col) + 1)),
+        ("line", Value::Int(i64::from(line) + 1)),
+        ("col", Value::Int(i64::from(col) + 1)),
         ("offset", Value::Int(offset.into())),
     ])
 }

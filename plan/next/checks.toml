@@ -1258,8 +1258,10 @@ built = false
 id = "api.line-index"
 step = "p2.1"
 tier = "blocking"
-oracle = "LineIndex round-trips UTF-8 and UTF-16 positions on generated text with astral chars, CRLF, lone CR and empty lines"
-built = false
+oracle = "LineIndex round-trips UTF-8 and UTF-16 positions on generated text with astral chars, CRLF, lone CR and empty lines; it is the only LineIndex (arch rule line-index)"
+built = true
+run = "cargo xtask test --all && cargo xtask arch"
+tests = "generated_texts_round_trip_in_both_encodings, every_char_start_round_trips_in_both_encodings, a_lone_cr_ends_a_line_as_lsp_says, columns_past_the_end_clamp_and_lines_past_the_end_are_none"
 
 [[check]]
 id = "api.no-swallowed-db"

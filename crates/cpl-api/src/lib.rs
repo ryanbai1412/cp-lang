@@ -5,7 +5,6 @@ mod complete;
 pub mod dev;
 mod diff;
 mod highlight;
-mod line_index;
 mod run;
 mod signature;
 mod workspace;
@@ -22,7 +21,7 @@ pub fn inventory_rows() -> Vec<cpl_driver::host::InventoryRow> {
 }
 /// Diagnostics as `cpl check` prints them.
 pub use cpl_diag::render_all as render_diagnostics;
-pub use cpl_diag::{codes, Code, Diagnostic, FileId, Severity, Span};
+pub use cpl_diag::{codes, Code, Diagnostic, FileId, LineIndex, Severity, Span};
 
 /// `diags` on `text` as `cpl check --json` writes them, one object each (Rcli.2).
 pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value> {
@@ -36,7 +35,6 @@ pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
 pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use highlight::{Highlight, TokenKind, TokenMods};
-pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use signature::{Signature, SignatureHelp};
 pub use workspace::{

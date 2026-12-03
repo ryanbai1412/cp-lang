@@ -14,6 +14,29 @@ fn field<'a>(v: &'a cpl_json::Value, key: &str) -> &'a cpl_json::Value {
     }
 }
 
+/// A lone `\r` ends a line for `cpl check`'s text and JSON as it does for the editor
+/// (audit S4): every tool counts lines through the one `LineIndex`.
+#[test]
+fn a_lone_cr_ends_a_line_in_the_text_and_the_json() {
+    for src in ["let x = 1\rfoo\r", "let x = 1\r\nfoo\r\n"] {
+        let at = src.find("foo").unwrap() as u32;
+        let d = Diagnostic::error(Code("E0201"), Span::new(at, at + 3), "no `foo`");
+        let v = cpl_json::Value::from(json::diagnostic(&d, &LineIndex::new(src)));
+        let start = field(&v, "start");
+        assert_eq!(
+            [
+                field(start, "line").to_string(),
+                field(start, "col").to_string()
+            ],
+            ["2", "1"],
+            "{src:?}"
+        );
+        let text = render_all(&[d], "a.cp", src);
+        assert!(text.contains("a.cp:2:1"), "{src:?}: {text}");
+        assert!(text.contains("2 | foo\n"), "{src:?}: {text}");
+    }
+}
+
 #[test]
 fn json_gives_one_based_positions_offsets_and_the_page() {
     let src = "let x = 1\nfoo\n";
@@ -210,14 +233,13 @@ fn doc_text_turns_math_to_unicode_and_links_to_code() {
 
 #[test]
 fn line_ranges_drop_the_line_break_and_utf16_columns_floor_to_a_character() {
-    let crlf = "ab\r\ncd";
-    assert_eq!(LineIndex::new(crlf).line_range(0, crlf), (0, 2));
-    assert_eq!(LineIndex::new(crlf).line_range(1, crlf), (4, 6));
-    let blank = "\nx";
-    assert_eq!(LineIndex::new(blank).line_range(0, blank), (0, 0));
-    let wide = "é😀x";
-    let lines = LineIndex::new(wide);
-    let col = |at| lines.utf16(at, wide).col;
+    let crlf = LineIndex::new("ab\r\ncd");
+    assert_eq!(crlf.line_range(0), Some((0, 2)));
+    assert_eq!(crlf.line_range(1), Some((4, 6)));
+    assert_eq!(crlf.line_range(2), None);
+    assert_eq!(LineIndex::new("\nx").line_range(0), Some((0, 0)));
+    let lines = LineIndex::new("é😀x");
+    let col = |at| lines.to_utf16(at).1;
     assert_eq!(
         [col(0), col(1), col(2), col(4), col(6), col(7)],
         [0, 0, 1, 1, 3, 4]

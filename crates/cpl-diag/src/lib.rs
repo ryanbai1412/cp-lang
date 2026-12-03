@@ -20,7 +20,7 @@ pub use file::FileId;
 pub use fix::{import_edit, splice, splice_fixes, use_edit};
 pub use registry::{lookup, CodeInfo, REGISTRY};
 pub use render::{render, render_all};
-pub use source::{LineCol, LineIndex};
+pub use source::LineIndex;
 
 /// Name of this crate.
 pub const NAME: &str = env!("CARGO_PKG_NAME");

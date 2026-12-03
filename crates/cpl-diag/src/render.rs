@@ -13,9 +13,9 @@ use std::fmt::Write;
 ///   |             ^
 ///   = help: index with a V
 /// ```
-pub fn render(diag: &Diagnostic, path: &str, text: &str, lines: &LineIndex) -> String {
-    let mut out = String::new();
-    let at = lines.line_col(diag.span.start);
+pub fn render(diag: &Diagnostic, path: &str, lines: &LineIndex) -> String {
+    let (text, mut out) = (lines.text(), String::new());
+    let (line, col) = lines.line_col(diag.span.start);
     let _ = writeln!(
         out,
         "{}[{}]: {}",
@@ -23,7 +23,7 @@ pub fn render(diag: &Diagnostic, path: &str, text: &str, lines: &LineIndex) -> S
         diag.code.0,
         diag.message
     );
-    let _ = writeln!(out, "  --> {}:{}:{}", path, at.line + 1, at.col + 1);
+    let _ = writeln!(out, "  --> {}:{}:{}", path, line + 1, col + 1);
 
     let mut marks: Vec<(Span, char, &str)> = vec![(diag.span, '^', "")];
     for label in &diag.labels {
@@ -40,7 +40,7 @@ pub fn render(diag: &Diagnostic, path: &str, text: &str, lines: &LineIndex) -> S
     let mut shown = None;
     for (span, mark, message) in marks {
         let line = lines.line_of(span.start);
-        let (start, end) = lines.line_range(line, text);
+        let (start, end) = lines.line_range(line).unwrap_or((0, 0));
         let src = &text[start as usize..end as usize];
         // Marks on one line share it: the source is printed once.
         if shown.replace(line) != Some(line) {
@@ -79,7 +79,7 @@ pub fn render_all(diags: &[Diagnostic], path: &str, text: &str) -> String {
     let lines = LineIndex::new(text);
     let mut out = String::new();
     for diag in diags {
-        out.push_str(&render(diag, path, text, &lines));
+        out.push_str(&render(diag, path, &lines));
         out.push('\n');
     }
     let errors = diags
@@ -126,7 +126,7 @@ mod tests {
             "`deg` is indexed by V, but `e` is an E",
         )
         .with_help("index with a V");
-        let out = render(&diag, "d.cp", text, &LineIndex::new(text));
+        let out = render(&diag, "d.cp", &LineIndex::new(text));
         assert_eq!(
             out,
             "error[E0301]: `deg` is indexed by V, but `e` is an E\n  --> d.cp:2:13\n  |\n2 | let x = deg[e]\n  |             ^\n  = help: index with a V\n"
@@ -142,7 +142,7 @@ mod tests {
             "`n` is a `let`, so it can't be assigned",
         )
         .with_label(Span::new(4, 5), "declared here");
-        let out = render(&diag, "a.cp", text, &LineIndex::new(text));
+        let out = render(&diag, "a.cp", &LineIndex::new(text));
         assert!(
             out.contains("1 | let n = 1\n  |     - declared here\n2 | n = 2\n  | ^\n"),
             "{out}"
@@ -154,7 +154,7 @@ mod tests {
         let text = "f(mut x, mut x)\n";
         let diag = Diagnostic::error(codes::LENT_TWICE, Span::new(13, 14), "lent twice")
             .with_label(Span::new(6, 7), "also lent here");
-        let out = render(&diag, "a.cp", text, &LineIndex::new(text));
+        let out = render(&diag, "a.cp", &LineIndex::new(text));
         assert!(
             out.contains("1 | f(mut x, mut x)\n  |       - also lent here\n  |              ^\n"),
             "{out}"
@@ -169,7 +169,7 @@ mod tests {
             Span::point(7),
             "expected a value after `=`",
         );
-        let out = render(&diag, "a.cp", text, &LineIndex::new(text));
+        let out = render(&diag, "a.cp", &LineIndex::new(text));
         assert!(out.contains("1 | let x =\n  |        ^\n"), "{out}");
     }
 

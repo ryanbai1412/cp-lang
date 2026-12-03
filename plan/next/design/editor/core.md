@@ -206,7 +206,7 @@ of an edit costs about 35 ms natively (`web.md` §1). `incr.body-edit-local` is 
 ## 7. Positions
 
 Api offsets are UTF-8 bytes into the file text at the snapshot, on char boundaries; an
-offset inside a char is rounded down. `LineIndex` (in `cpl-api`) is the one converter:
+offset inside a char is rounded down. `LineIndex` (in `cpl-diag`, which renders `file:line:col`; `cpl-api` re-exports it) is the one converter:
 `line_col(offset) -> (u32, u32)` in bytes, `to_utf16(offset) -> (u32, u32)`,
 `from_utf16(line, col) -> Option<u32>`, `from_utf8(line, col) -> Option<u32>`; columns past a
 line's end clamp to it, lines past the end are `None`; `\n`, `\r\n` and `\r` each break a line,
