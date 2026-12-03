@@ -404,3 +404,13 @@ fn every_held_answer_shows_by_parts() {
         assert!(reads > 0);
     }
 }
+
+#[test]
+fn a_db_error_is_an_internal_error_not_a_clean_file() {
+    let e = cpl_db::db::DbError::Table { of: "front" };
+    let said = super::said(Some(Err(e)));
+    let [(_, d)] = &said[..] else {
+        panic!("{said:?}")
+    };
+    assert_eq!(d.code, cpl_diag::codes::INTERNAL);
+}

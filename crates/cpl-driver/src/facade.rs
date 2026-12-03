@@ -504,12 +504,7 @@ impl Session {
     /// Every front-half diagnostic of `file` and the layer that found it: each layer through
     /// ownership checking, never link (editor features/diagnostics.md 1).
     pub fn checked(&self, file: &str) -> Vec<(Stage, Diagnostic)> {
-        let Some(front) = self.front(file) else {
-            return Vec::new();
-        };
-        (front.diags.iter())
-            .map(|d| (d.stage, d.diagnostic()))
-            .collect()
+        said(self.checked_front(file))
     }
 
     /// Each fn `file` declares and each of its statements, with its diagnostics, and every
@@ -531,18 +526,25 @@ impl Session {
         (units, diags)
     }
 
-    /// `file`'s checked front half, which hover, definition and types read.
-    pub(crate) fn front(&self, file: &str) -> Option<&Front> {
+    /// `file`'s checked front half, or the db error that stopped it; `None` for no such file.
+    fn checked_front(&self, file: &str) -> Option<Result<&Front, DbError>> {
         let (id, _, f) = self.file(file)?;
         if let Some(front) = f.front.get() {
-            return Some(front);
+            return Some(Ok(front));
         }
-        let mut w = self.work(id).ok()?;
-        let h = &self.snapshot.0;
-        w.std(h).ok()?;
-        let build = Build::program(h.judge.clone(), h.checks);
-        let front = crate::front(&w.db, id, &build, None).ok()?;
-        Some(f.front.get_or_init(|| front))
+        let built = self.work(id).and_then(|mut w| {
+            let h = &self.snapshot.0;
+            w.std(h)?;
+            let build = Build::program(h.judge.clone(), h.checks);
+            crate::front(&w.db, id, &build, None)
+        });
+        Some(built.map(|front| f.front.get_or_init(|| front)))
+    }
+
+    /// `file`'s checked front half, which hover, definition and types read; these answer
+    /// nothing on a db error, which `checked` reports as an internal error.
+    pub(crate) fn front(&self, file: &str) -> Option<&Front> {
+        self.checked_front(file)?.ok()
     }
 
     /// The item the name at byte `at` of `file` names, if it names one.
@@ -705,6 +707,21 @@ fn word_at(text: &str, at: usize) -> Option<(usize, &str)> {
     let end = text[at..].find(|c| !word(c)).map_or(text.len(), |i| at + i);
     let w = &text[start..end];
     (w.chars().next()?.is_ascii_alphabetic() || w.starts_with('_')).then_some((start, w))
+}
+
+/// The diagnostics of a checked front half by stage; a db error is one internal error, never
+/// an empty list that would show broken code as clean (editor/core.md 3, audit B2).
+fn said(front: Option<Result<&Front, DbError>>) -> Vec<(Stage, Diagnostic)> {
+    let internal;
+    let diags: &[Diag] = match front {
+        None => &[],
+        Some(Ok(front)) => &front.diags,
+        Some(Err(e)) => {
+            internal = [Diag::internal(&e)];
+            &internal
+        }
+    };
+    (diags.iter()).map(|d| (d.stage, d.diagnostic())).collect()
 }
 
 #[cfg(test)]
