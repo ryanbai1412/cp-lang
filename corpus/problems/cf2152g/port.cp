@@ -16,7 +16,7 @@ let n: 2..=250_000 = read()
 domain V = 1..=n
 let flag: [V]0..=1 = read()
 let monster = [V] v => flag[v] == 1
-let t = Rooted(Graph.undirected(read<[n - 1](V, V)>()), V.first!)
+let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), V.first!)
 
 type Side = (ends: Int, first: ?V, last: ?V)
 let empty_side: Side = (0, None, None)

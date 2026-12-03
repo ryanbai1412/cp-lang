@@ -14,7 +14,7 @@ let (n, k): (1..=2e5, 1..=2e5) = read()
 domain V = 1..=n
 let hills: [n - 1](u: V, v: V, d: 1..=1e9) = read()
 let skills = read<[k]1..=1e9>().sorted()
-let tree = Rooted(Graph.undirected([(u, v) for (u, v, _) in hills]), V.first!)
+let tree = Rooted(Graph.undirected([(u:, v:) for (u, v, _) in hills]), V.first!)
 var climb: [V]Int = 0  // the difficulty of the hill down into v
 for (u, v, d) in hills:
     climb[tree.lower(u, v)] = d

@@ -17,7 +17,7 @@ use std.segtree.{DynamicOrderTree}
 
 let n: 1..=200_000 = read()
 domain V = 1..=n
-let t = Rooted(Graph.undirected(read<[n - 1](V, V)>()), V.first!)
+let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), V.first!)
 let knows: [V]0..=1 = read()
 let q: 1..=200_000 = read()
 domain Q = 0..q

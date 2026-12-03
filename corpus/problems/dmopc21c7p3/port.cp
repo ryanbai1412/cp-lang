@@ -25,7 +25,7 @@ for w in links: fed[w.v] ^= up[w.u]
 let g = Graph.directed(links)
 var lit_reach: [Figure]Bool = false
 for v in reachable(g, [v for v in Figure if up[v] == 1]): lit_reach[v] = true
-let live = Graph.directed([(w.u, w.v) for w in links if lit_reach[w.u]])
+let live = Graph.directed([(u: w.u, v: w.v) for w in links if lit_reach[w.u]])
 
 if topo(live) == None: print(-1)
 else: print(len([v for v in Figure if fed[v] != up[v]]))

@@ -14,7 +14,7 @@ let n: 1..=2000 = read()
 domain V = 1..=n
 let root: V = read()
 let a: [V]0..=1e9 = read()
-let t = Rooted(Graph.undirected(read<[n - 1](V, V)>()), root)
+let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), root)
 
 fn settle(need: Int) -> Int = if need < 0: -need % 2 else: need
 

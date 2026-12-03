@@ -12,7 +12,7 @@
 @!multitest
 let n: 2..=300_000 = read()
 domain V = 1..=n
-let g = Graph.undirected(read<[n - 1](V, V)>())
+let g = Graph.undirected(read<[n - 1](u: V, v: V)>())
 
 var deg = [V] v => g[v].len
 var degs = SortedBag<Int>.of([deg[v] for v in V])
@@ -24,7 +24,7 @@ fn peel_layer():
     for v in leaves:
         alive[v] = false
         degs.remove(deg[v])
-        for nb in g[v] if alive[nb]:
+        for nb in g.next(v) if alive[nb]:
             degs.remove(deg[nb])
             deg[nb] -= 1
             degs.add(deg[nb])

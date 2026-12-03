@@ -17,7 +17,7 @@
 //   parity in [odd % 2, sz - (sz - odd) % 2]; sum the intervals into [lo, hi] and test
 //   floor(n/2), whose parity is right. `components(complement(...))` walks the unvisited
 //   vertices only, O(n + m).
-// Bounds: n: 4..=200_000; m: 0..=200_000; k: 2..=n - 2; edges.0, edges.1: 1..=n
+// Bounds: n: 4..=200_000; m: 0..=200_000; k: 2..=n - 2; edges.u, edges.v: 1..=n
 
 with io(answers: ("Yes", "No"))
 @!multitest
@@ -26,7 +26,7 @@ let m: 0..=200_000 = read()
 let k: 2..=n - 2 = read()
 domain V = 1..=n
 
-let edges: [0..m](V, V) = read()
+let edges: [0..m](u: V, v: V) = read()
 if k % 2 == 0:
     print(yes(true))
     return

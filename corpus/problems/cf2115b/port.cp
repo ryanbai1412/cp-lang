@@ -25,16 +25,16 @@ let b: [Slot]Int = read()
 let ops: [Step]Op = read()
 
 var cur: [Slot]V = [Slot] i => initial(i)
-var edges: List<(V, V)> = []
+var edges: List<(u: V, v: V)> = []
 for t in Step:
     let op = ops[t]
     let v = version(t)
-    edges.push((cur[op.x], v))
-    edges.push((cur[op.y], v))
+    edges.push((u: cur[op.x], v: v))
+    edges.push((u: cur[op.y], v: v))
     cur[op.z] = v
 
 let g = Graph.directed(edges)
-let rev = Graph.directed([(v, u) for (u, v) in edges])
+let rev = Graph.directed([(u: v, v: u) for (u, v) in edges])
 var indeg: [V]Int = [V] u => rev[u].len
 var val_of: [V]?Int = None
 
@@ -52,8 +52,8 @@ for (val, st) in targets:
     if val_of[st] == None:
         fix(st, val)
         while let u = work.pop():
-            for p in rev[u]: fix(p, val)
-            for w in g[u]:
+            for p in rev.next(u): fix(p, val)
+            for w in g.next(u):
                 indeg[w] -= 1
                 if indeg[w] == 0: fix(w, val)
 

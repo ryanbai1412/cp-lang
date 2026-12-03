@@ -18,7 +18,7 @@ domain Reach = -k..=k
 let cost: [V]1..=1000 = read()
 let m: 1..=n = read()
 let must: [m]V = read()
-let t = Rooted(Graph.undirected(read<[n - 1](V, V)>()), V.first!)
+let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), V.first!)
 
 var marked: [V]Bool = false
 for v in must: marked[v] = true

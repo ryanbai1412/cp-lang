@@ -12,7 +12,7 @@
 let (n, q): (1..=2e5, 1..=2e5) = read()
 domain V = 1..=n
 let conds: [q](t: 0..=1, u: V, v: V) = read()
-let (C, comp) = scc(Graph.directed([(u, v) for (_, u, v) in conds]))
+let (C, comp) = scc(Graph.directed([(u:, v:) for (_, u, v) in conds]))
 
 if any(t == 1 and comp[u] == comp[v] for (t, u, v) in conds):
     print("No")

@@ -15,7 +15,7 @@
 @!multitest
 let n: 2..=200_000 = read()
 domain V = 1..=n
-let t = Rooted(Graph.undirected(read<[n - 1](V, V)>()), V.first!)
+let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), V.first!)
 let layers = t.bfs.runs(by: t.depth).collect()
 
 let ans = [
