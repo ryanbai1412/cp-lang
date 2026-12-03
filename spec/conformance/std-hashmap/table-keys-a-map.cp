@@ -1,10 +1,11 @@
 // expect: ok, output "0.5000000000 2 7"
-// A table keys a Map in both engines: a 2-D board of optional enum cells inside a tuple, and a
-// 1-D array. The C++ hash walks the cells, so equal tables find the same entry.
+// A table keys a map in both engines: a 2-D board of optional enum cells inside a tuple keys a
+// `HashMap`, as `?P` has no order for a `Map` (R02.4.5), and a 1-D array keys a `Map`. The C++
+// hash walks the cells, so equal tables find the same entry.
 domain R = 0..2
 domain C = 0..3
 enum P = J | D
-var memo: Map<([R, C]?P, P), F64> = Map()
+var memo: HashMap<([R, C]?P, P), F64> = HashMap()
 var b: [R, C]?P = None
 b[R(0), C(1)] = Some(J)
 memo[(b.clone(), J)] = 0.5

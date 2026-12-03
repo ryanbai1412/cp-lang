@@ -86,6 +86,19 @@ impl<A: Hash, B: Hash, C: Hash, E: Hash> Hash for Tuple4<A, B, C, E>:
         ) ^ self.3.hash()
     )
 
+/// `None` apart from every `Some` (R06.4.14).
+impl<T: Hash> Hash for ?T:
+    /// cost: as `T`'s
+    fn hash(self) -> U64 = if let v = self: splitmix64(v.hash() ^ U64(1)) else: U64(0)
+
+/// Cell by cell in walk order (R06.4.14), so a table keys a `HashMap`.
+impl<D: Domain, T: Hash> Hash for Array<D, T>:
+    /// cost: \(O(n)\)
+    fn hash(self) -> U64:
+        var h = U64(self.len)
+        for x in self: h = splitmix64(h ^ x.hash())
+        h
+
 fn home(h: U64, mask: Int) -> Int = Int(splitmix64(h ^ U64(0x5bd1e995)) & U64(mask))
 
 /// A hash table from `K` to `V` whatever the program observes: C++ `unordered_map`, Python
