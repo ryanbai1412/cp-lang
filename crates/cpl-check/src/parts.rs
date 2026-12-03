@@ -7,7 +7,7 @@ use super::*;
 impl Infer<'_> {
     /// Binds each of `ps` to its own call of `init` when `init` is a call read part by part and
     /// the let writes one type per part; false, binding nothing, otherwise. Every part calls the
-    /// one written call, so only the first records its names.
+    /// one written call, so only the first records its names, the callee's included.
     pub(super) fn let_read_parts(
         &mut self,
         ps: Vec<next::Pattern>,
@@ -16,7 +16,7 @@ impl Infer<'_> {
         (mutable, at): (bool, Span),
         out: &mut Vec<TStmt>,
     ) -> bool {
-        let Some((n, targ, args)) = self.per_part_call(init) else {
+        let Some((n, name_at, targ, args)) = self.per_part_call(init) else {
             return false;
         };
         let written = match (l.ty(), targ) {
@@ -33,12 +33,11 @@ impl Infer<'_> {
         for (k, (p, t)) in ps.iter().zip(tys).enumerate() {
             let t = self.body_ty(&t, out);
             let args: Vec<CallArg> = args.iter().map(CallArg::of).collect();
-            let read =
-                |s: &mut Self| s.call_named(CalleeName::unwritten(&n), &[], &args, span, Some(&t));
+            let read = |s: &mut Self, callee| s.call_named(callee, &[], &args, span, Some(&t));
             let v = if k == 0 {
-                read(self)
+                read(self, CalleeName::written(&n, name_at))
             } else {
-                self.unrecorded(read)
+                self.unrecorded(|s| read(s, CalleeName::unwritten(&n)))
             };
             let v = self.coerce(v, &t);
             self.let_pattern_at(p, mutable, v, at, out);
@@ -46,13 +45,13 @@ impl Infer<'_> {
         true
     }
     /// `f(..)` or `f<T>(..)` for a fn whose parameters all have defaults and that gives its one
-    /// type parameter, as `read(base: 1)`: its name, the type argument if written, and the
-    /// arguments. Bound to a tuple pattern with a tuple type it is called once per part, with
+    /// type parameter, as `read(base: 1)`: its name and where it is written, the type argument
+    /// if written, and the arguments. Bound to a tuple pattern with a tuple type it is called once per part, with
     /// the same arguments, so a later part's type may name an earlier part (R10.2.3).
     fn per_part_call(
         &self,
         e: &next::Expr,
-    ) -> Option<(String, Option<next::Type>, Vec<next::Arg>)> {
+    ) -> Option<(String, Span, Option<next::Type>, Vec<next::Arg>)> {
         let next::Expr::Call(c) = e else {
             return None;
         };
@@ -73,6 +72,6 @@ impl Infer<'_> {
         let fd = self.items.f(f);
         let shape = fd.params.iter().all(|p| p.default.is_some()) && fd.generics.len() == 1;
         let args = c.args().map(|a| a.args().collect()).unwrap_or_default();
-        (shape && fd.ret == Ty::Param(0)).then_some((n, targ, args))
+        (shape && fd.ret == Ty::Param(0)).then_some((n, self.at(&base), targ, args))
     }
 }

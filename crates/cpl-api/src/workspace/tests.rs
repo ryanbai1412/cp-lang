@@ -843,3 +843,18 @@ fn hover_shows_an_alias_and_a_domain_by_their_lines() {
     assert_eq!(title("Cost = "), cost, "an alias's declaration");
     assert_eq!(title("Cost = (c"), cost, "an alias written in a type");
 }
+
+/// `let (a, b): (Int, Int) = read()` calls `read` once per part; its name still hovers.
+#[test]
+fn hover_shows_a_call_read_part_by_part() {
+    let src = "let (a, b): (Int, Int) = read()\nprint(a + b)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let h = api
+        .hover(src.find("read").unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert!(h.title.starts_with("pub fn read<T: Read>("), "{}", h.title);
+}
