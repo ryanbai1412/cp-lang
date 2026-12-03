@@ -60,6 +60,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
             sites,
             origins,
             views: Vec::new(),
+            lent: Vec::new(),
             drops: Vec::new(),
             maker: None,
             shown: shown_name(lw.items, fd),

@@ -16,6 +16,7 @@ mod calls;
 mod lower;
 pub use lower::lower;
 mod lend;
+mod lent;
 mod pointers;
 mod show;
 

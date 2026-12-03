@@ -210,6 +210,8 @@ struct Emit<'a> {
     locals: std::cell::Cell<&'a [CTy]>,
     /// The locals the fn being printed releases when it leaves (`Func::drops`).
     drops: std::cell::Cell<&'a [usize]>,
+    /// Which locals of the fn being printed hold a lent value (`Func::lent`).
+    lent: std::cell::Cell<&'a [bool]>,
     /// How the fn being printed hands its caller's code a value, if it is a generator or lender.
     hands: std::cell::Cell<Option<Hands>>,
     /// The line of the user's file each origin is on: origin `o`'s is `lines[o - 1]`.
@@ -229,6 +231,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         origins: std::cell::Cell::new(&[]),
         locals: std::cell::Cell::new(&[]),
         drops: std::cell::Cell::new(&[]),
+        lent: std::cell::Cell::new(&[]),
         hands: std::cell::Cell::new(None),
         lines,
     };
@@ -316,10 +319,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
             put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
         }
         s += &values::releases(f);
-        e.origins.set(&f.origins);
-        e.locals.set(&f.locals);
-        e.drops.set(&f.drops);
-        e.hands.set(f.region.as_ref().map(|(h, _)| *h));
+        e.enter(f);
         e.block(&f.body, 1, &mut s, &mut label, ctx);
         if f.region.is_some() {
             put_line!(s, "    return cpl_code;");
@@ -773,8 +773,8 @@ impl Emit<'_> {
                 None => {}
             }
             match st {
-                Stmt::Let(l, e) => put_line!(s, "{pad}l{l} = {};", self.expr(e)),
-                Stmt::Assign(p, e) => put_line!(s, "{pad}{} = {};", self.place(p), self.expr(e)),
+                Stmt::Let(l, e) => put_line!(s, "{pad}l{l} = {};", self.bound(*l, e)),
+                Stmt::Assign(p, e) => put_line!(s, "{pad}{} = {};", self.place(p), self.assigned(p, e)),
                 Stmt::Expr(e) => put_line!(s, "{pad}(void)({});", self.expr(e)),
                 Stmt::Fact(_) => {}
                 Stmt::If(c, a, b2) => {

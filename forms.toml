@@ -1251,7 +1251,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/check/conflicts.rs crates/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/values.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]

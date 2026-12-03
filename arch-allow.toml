@@ -121,7 +121,7 @@
 "crates/cpl-items/src/synth.rs" = 1000
 "crates/cpl-items/src/views.rs" = 825
 "crates/cpl-link/src/lib.rs" = 1950
-"crates/cpl-lower/src/lib.rs" = 1850
+"crates/cpl-lower/src/lib.rs" = 1825
 "crates/cpl-own/src/lend.rs" = 825
 "crates/cpl-syntax/src/ast.rs" = 2350
 "crates/cpl-syntax/src/lexer.rs" = 1625

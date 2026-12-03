@@ -3,7 +3,7 @@
 //! emitter writes, never a C++ constructor or destructor.
 
 use crate::Emit;
-use cpl_ir::ir::{Arg, Expr, Func, Hands, EK};
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, EK};
 use cpl_ir::layout::Shape;
 use cpl_ir::prog::CTy;
 
@@ -125,7 +125,7 @@ pub(crate) fn releases(f: &Func<CTy>) -> String {
     format!("    cpl_exit cpl_rel{{[&] {{ {} }}}};\n", ls.join(" "))
 }
 
-impl Emit<'_> {
+impl<'a> Emit<'a> {
     /// Whether a value of `t` holds storage, so copies and releases it cell by cell.
     pub(crate) fn stores(&self, t: &CTy) -> bool {
         cpl_ir::prog::stores(&|s| self.p.parts(s), &|k| Some(self.p.captures(k)), t)
@@ -173,6 +173,28 @@ impl Emit<'_> {
             return format!("{}{{{}}}", self.names[&e.ty], xs.join(", "));
         }
         self.expr(e)
+    }
+    /// Starts printing `f`: what its statements read of it.
+    pub(crate) fn enter(&self, f: &'a Func<CTy>) {
+        self.origins.set(&f.origins);
+        self.locals.set(&f.locals);
+        self.drops.set(&f.drops);
+        self.lent.set(&f.lent);
+        self.hands.set(f.region.as_ref().map(|(h, _)| *h));
+    }
+    /// A value assigned to place `p`: a lent local holds the value's bits.
+    pub(crate) fn assigned(&self, p: &Place, e: &Expr<CTy>) -> String {
+        if let Place::Local(l) = p {
+            return self.bound(*l, e);
+        }
+        self.expr(e)
+    }
+    /// A value bound to local `l`: a lent local holds the value's bits (`Func::lent`).
+    pub(crate) fn bound(&self, l: usize, e: &Expr<CTy>) -> String {
+        match self.lent.get().get(l) {
+            Some(true) => self.borrowed(e),
+            Some(false) | None => self.expr(e),
+        }
     }
     /// The head of a loop body given an owned item: each turn releases its own when it leaves.
     pub(crate) fn item_release(&self, var: usize, lend: bool, pad: &str) -> String {

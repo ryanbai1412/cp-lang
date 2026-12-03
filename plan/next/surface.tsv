@@ -682,15 +682,16 @@ crates/cpl-link/src/reach.rs	struct NoBodies
 crates/cpl-link/src/reach.rs	struct Reached
 crates/cpl-link/src/reach.rs	struct Via
 crates/cpl-link/src/reach.rs	trait Reachable
+crates/cpl-lower/src/doms.rs	fn lowered_dom
+crates/cpl-lower/src/doms.rs	fn lowered_doms
 crates/cpl-lower/src/konst.rs	fn lower_const
 crates/cpl-lower/src/lib.rs	fn fields
 crates/cpl-lower/src/lib.rs	fn lower
 crates/cpl-lower/src/lib.rs	fn lower_copy
-crates/cpl-lower/src/lib.rs	fn lowered_dom
-crates/cpl-lower/src/lib.rs	fn lowered_doms
 crates/cpl-lower/src/lib.rs	struct ItemIn
 crates/cpl-lower/src/lib.rs	struct Lowered
 crates/cpl-lower/src/lib.rs	trait LowerInputs
+crates/cpl-lower/src/lib.rs	use doms::{lowered_dom, lowered_doms}
 crates/cpl-lower/src/lib.rs	use konst::lower_const
 crates/cpl-ops/src/intrinsic.rs	const INTRINSICS
 crates/cpl-ops/src/intrinsic.rs	enum DomainOp

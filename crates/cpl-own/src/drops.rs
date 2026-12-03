@@ -18,18 +18,12 @@ pub(crate) fn place(p: &mut Program) {
                 .collect()
         })
         .collect();
-    let lent = lent_items(p);
     let mut insts = std::mem::take(&mut p.insts);
     for f in &mut insts {
         let stores = |t: &CTy| stores(&|s| p.parts(s), &|k| caps.get(k).cloned(), t);
-        // A lent or viewed param is the caller's value: the caller releases it. A lent item
-        // is the walked source's.
-        let items = lent_vars(&f.body, &lent);
-        let borrowed = |l: usize| {
-            items.contains(&l)
-                || (f.params.iter().zip(&f.views))
-                    .any(|(&(x, m), &view)| x == l && (m.lent() || view))
-        };
+        // A lent value is its source's and a `mut` param the caller's: neither is released here.
+        let borrowed =
+            |l: usize| f.is_lent(l) || (f.params.iter()).any(|&(x, m)| x == l && m.lent());
         let owned: Vec<bool> = (f.locals.iter().enumerate())
             .map(|(l, t)| !borrowed(l) && stores(t))
             .collect();

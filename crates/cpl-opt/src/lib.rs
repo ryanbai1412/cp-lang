@@ -355,6 +355,7 @@ mod tests {
             vars: vec![],
             temps: vec![],
             views: vec![],
+            lent: Vec::new(),
             drops: vec![],
             body,
             ret: CTy::Int,

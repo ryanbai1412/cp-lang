@@ -18,6 +18,7 @@ fn func<T: IrStage>(locals: Vec<T>, body: Vec<Stmt<T>>, ret: T) -> Func<T> {
         vars: vec![],
         temps: vec![],
         views: vec![],
+        lent: Vec::new(),
         drops: vec![],
         body,
         ret,

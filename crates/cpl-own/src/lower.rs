@@ -22,6 +22,7 @@ fn settle(p: &mut Program) {
     for (f, v) in p.insts.iter_mut().zip(views) {
         f.views = v;
     }
+    crate::lent::mark(p);
     drops::place(p);
     mark_moves(p);
 }
@@ -39,19 +40,16 @@ fn mark_moves(p: &mut Program) {
                 .collect()
         })
         .collect();
-    let lent = crate::drops::lent_items(p);
     let mut insts = std::mem::take(&mut p.insts);
     for f in &mut insts {
-        let items = crate::drops::lent_vars(&f.body, &lent);
         let movable: Vec<bool> = (0..f.locals.len())
             .map(|l| {
-                let kept = (f.params.iter().zip(&f.views))
-                    .any(|(&(x, m), &view)| x == l && (m.lent() || view));
+                let kept = (f.params.iter()).any(|&(x, m)| x == l && m.lent());
                 let t = &f.locals[l];
                 !kept
-                    && !items.contains(&l)
+                    && !f.is_lent(l)
                     && !p.plain(t)
-                    && !matches!(t, CTy::Lent(_) | CTy::Ref(_))
+                    && !matches!(t, CTy::Ref(_))
                     && !cpl_ir::ir::addressed(&f.body, l)
             })
             .collect();

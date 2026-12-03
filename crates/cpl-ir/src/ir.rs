@@ -307,6 +307,9 @@ pub struct Func<T: IrStage> {
     /// Per param, set by ownership: nothing writes it and it has a heap part, so the callee
     /// reads it where the caller has it instead of taking a copy (R1).
     pub views: Vec<bool>,
+    /// Per local, set by ownership: it holds a lent value (a lent or viewed param, a lent item,
+    /// a view), which stays its source's: never released or moved, and copied into it as bits.
+    pub lent: Vec<bool>,
     /// Set by ownership: the locals the frame releases when the fn leaves, every one that
     /// may hold storage but the lent parameters.
     pub drops: Vec<usize>,
@@ -339,6 +342,14 @@ pub struct Func<T: IrStage> {
     /// For a lambda: written `move`, so it owns what it captures (R05.10.15); any other
     /// closure lends its heap captures and copies (R05.10.16).
     pub moving: bool,
+}
+
+impl<T: IrStage> Func<T> {
+    /// Whether local `l` holds a lent value (`lent`); a local made after ownership set it is
+    /// owned.
+    pub fn is_lent(&self, l: usize) -> bool {
+        self.lent.get(l).copied().unwrap_or(false)
+    }
 }
 
 /// What a local's type is in the generic fn an instance comes from, which instancing
