@@ -4,7 +4,7 @@ import { groups, tools } from '@/lib/tools';
 
 export const metadata: Metadata = {
   title: 'Tools',
-  description: 'Every cpl command: write, submit, test and debug.',
+  description: 'Every cpl command, generated from cpl --help.',
 };
 
 export default function Page() {
@@ -17,16 +17,10 @@ export default function Page() {
       <p className="text-sm text-muted-foreground">Generated from {tools.version}</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tools</h1>
       <p className="mt-2 text-muted-foreground">
-        One binary, <code>cpl</code>, does everything from checking a file to finding the smallest input where your
-        solution and a brute disagree. Each page below is generated from <code>cpl &lt;command&gt; --help</code>.
+        One binary, <code>cpl</code>, checks, runs and formats your files and serves your editor. Each page below is
+        generated from <code>cpl --help --json</code>.
       </p>
-      <p className="mt-4 text-sm">
-        <Link className="underline" href="/tools/judges">
-          Judge profiles
-        </Link>{' '}
-        · {tools.judges.length} judges, the compiler and limits each build targets.
-      </p>
-      {all.map((g) => (
+      {all.filter((g) => g.names.some((n) => byName.has(n))).map((g) => (
         <section key={g.title} className="mt-10">
           <h2 className="text-lg font-semibold">{g.title}</h2>
           <div className="mt-3 divide-y rounded-xl border">
@@ -39,7 +33,7 @@ export default function Page() {
                   href={`/tools/cli/${c.name}`}
                   className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-accent sm:flex-row sm:gap-4"
                 >
-                  <code className="shrink-0 text-sm sm:w-64">cpl {c.usage}</code>
+                  <code className="shrink-0 text-sm sm:w-64">{c.usage}</code>
                   <span className="text-sm text-muted-foreground">
                     {c.summary.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}
                   </span>

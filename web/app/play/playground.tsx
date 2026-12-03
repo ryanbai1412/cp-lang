@@ -45,7 +45,7 @@ export function Playground({ examples }: { examples: Example[] }) {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Playground</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            The real compiler, running in your browser. Run, step through a trace, or stress test against a brute force.
+            The real compiler, running in your browser.
           </p>
         </div>
         <DropdownMenu>
