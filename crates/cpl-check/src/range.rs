@@ -32,24 +32,8 @@ impl Infer<'_> {
             if let Some(e) = found {
                 return Some(e);
             }
-            // `D.m` for a `@member(m)` struct, named as a value: the domain of them; `D.m(x)`
-            // converts `x` to one (R04.2.5, R04.2.17).
             if let Some(t) = self.member_type(&dty, name.text) {
-                let e = match call {
-                    None => self.domain_value(t.clone(), span),
-                    Some(
-                        [CallArg {
-                            label: None,
-                            value: ArgValue::Written(v),
-                            ..
-                        }],
-                    ) => self.convert(t.clone(), v, span, Origin::Convert),
-                    Some(_) => return None,
-                };
-                if let (Ty::Struct(id, ..), true) = (&t, name.token) {
-                    self.resolve(name.span, Resolution::Type(TypeRef::Struct(*id)));
-                }
-                return Some(e);
+                return Some(self.member_value(t, name, call, span));
             }
         }
         // `[e].f(args)`: a fn of the array type `[e]_` with no receiver, as in `[V].filled(0)`.

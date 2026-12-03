@@ -21,8 +21,10 @@
 ## 2. Broken code and edge cases
 
 Unclosed `(`; a trailing comma; nested calls (innermost wins); a call on an `Error` receiver
-(no answer); a constructor `S(..)` or variant `V(..)` (fields as params); an operator call has
-none; a `@free_form` plain call `f(x, ..)` shows the method form.
+(no answer); a constructor `S(..)` or variant `V(..)` (fields as params), followed by `S`'s
+other way to build one: its `new`s after a conversion `S(x)`, and `S` after a `new` when a `new`
+taking nothing makes `S(x)` a conversion; a member conversion `D.m(x)` shows `m`'s struct, and
+takes exactly one value (golden `builds.cp`); an operator call has none; a `@free_form` plain call `f(x, ..)` shows the method form.
 
 ## 3. Acceptance and budgets
 

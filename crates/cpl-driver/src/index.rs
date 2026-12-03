@@ -408,19 +408,37 @@ impl<'a> Keys<'a> {
         }
     }
 
-    /// What hover shows of the other overloads of the fn `to` resolves to, or of the candidates
-    /// after the first; `None` off one.
+    /// What signature help shows besides `to`'s own: the other overloads of the fn it resolves
+    /// to, or the candidates after the first; a struct's other ways to build one, its `new`s
+    /// beside its conversion; `None` off one.
     fn overloads(&self, to: &Resolution) -> Option<Arc<[Arc<Shown>]>> {
-        let fn_ = match to {
-            Resolution::Fn { fn_, .. } => fn_,
-            Resolution::Candidates(fns) => {
-                return Some(
-                    fns.iter()
-                        .skip(1)
-                        .map(|f| self.shows.fn_(*f, &[]))
-                        .collect(),
-                );
+        let d = self.d;
+        let built = |s: ty::StructId| d.s(s).ctor.map(|c| self.overload_group(c));
+        let others: Vec<Arc<Shown>> = match to {
+            Resolution::Fn { fn_, .. } => {
+                let group = self.overload_group(*fn_);
+                let owner = match d.f(*fn_).owner {
+                    Some(decls::Owner::Struct(s)) => Some(s),
+                    Some(decls::Owner::Impl(_)) | Some(decls::Owner::Trait(_)) | None => None,
+                };
+                // `T(x)` converts `x` when a `new` of `T` takes nothing (R07.8.1).
+                let converts = |news: &[ty::FnId]| news.iter().any(|&f| d.f(f).params.is_empty());
+                let of = owner.filter(|&s| {
+                    built(s).is_some_and(|news| news.contains(fn_) && converts(&news))
+                });
+                let rest = group.into_iter().filter(|f| f != fn_);
+                (rest.map(|f| self.shows.fn_(f, &[])))
+                    .chain(of.and_then(|s| self.shows.struct_(s)))
+                    .collect()
             }
+            Resolution::Type(TypeRef::Struct(s)) => {
+                (built(*s)?.into_iter().map(|f| self.shows.fn_(f, &[]))).collect()
+            }
+            Resolution::Candidates(fns) => fns
+                .iter()
+                .skip(1)
+                .map(|f| self.shows.fn_(*f, &[]))
+                .collect(),
             Resolution::Binds(_)
             | Resolution::Var(_)
             | Resolution::Method { .. }
@@ -432,17 +450,25 @@ impl<'a> Keys<'a> {
             | Resolution::TypeValue { .. }
             | Resolution::Error { .. } => return None,
         };
+        (!others.is_empty()).then(|| others.into())
+    }
+
+    /// Every fn of `f`'s overload group, `f` included, in declared order.
+    fn overload_group(&self, f: ty::FnId) -> Vec<ty::FnId> {
         let groups = &self.d.overloads;
-        let first = match groups.contains_key(fn_) {
-            true => *fn_,
-            false => *groups.iter().find(|(_, rest)| rest.contains(fn_))?.0,
+        let first = match groups.contains_key(&f) {
+            true => Some(f),
+            false => groups
+                .iter()
+                .find(|(_, rest)| rest.contains(&f))
+                .map(|(k, _)| *k),
         };
-        let all = std::iter::once(first).chain(groups[&first].iter().copied());
-        Some(
-            all.filter(|f| f != fn_)
-                .map(|f| self.shows.fn_(f, &[]))
+        match first {
+            Some(first) => std::iter::once(first)
+                .chain(groups[&first].iter().copied())
                 .collect(),
-        )
+            None => vec![f],
+        }
     }
 
     /// The members a hole that resolved to `to` offers; `None` off a member hole.

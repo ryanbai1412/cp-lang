@@ -295,4 +295,35 @@ impl Infer<'_> {
         };
         on_self.into_iter().all(|(_, r)| met(r))
     }
+    /// `D.m` for a `@member(m)` struct `t`, named as a value: the domain of them; `D.m(x)`
+    /// converts `x` to one (R04.2.5, R04.2.17).
+    pub(super) fn member_value(
+        &mut self,
+        t: Ty,
+        name: Called<'_>,
+        call: Option<&[super::call::CallArg]>,
+        span: Span,
+    ) -> TExpr {
+        use super::call::{ArgValue, CallArg};
+        let e = match call {
+            None => self.domain_value(t.clone(), span),
+            Some(
+                [CallArg {
+                    label: None,
+                    value: ArgValue::Written(v),
+                    ..
+                }],
+            ) => self.convert(t.clone(), v, span, Origin::Convert),
+            Some(args) => {
+                let what = self.text(Span::new(span.start, name.span.end));
+                let msg = &cpl_diag::msgs::check::WRONG_ARG_COUNT_TAKES_BUT_GIVEN;
+                self.said(span, msg, &[&what, &"1 value", &args.len()]);
+                Self::error_node(span)
+            }
+        };
+        if let (Ty::Struct(id, ..), true) = (&t, name.token) {
+            self.resolve(name.span, Resolution::Type(TypeRef::Struct(*id)));
+        }
+        e
+    }
 }
