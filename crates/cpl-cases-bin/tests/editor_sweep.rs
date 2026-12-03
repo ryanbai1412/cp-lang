@@ -67,13 +67,14 @@ fn slow_every_name_of_an_accepted_file_answers() {
             names += 1;
             let span = t.span();
             let line = src[..span.start as usize].matches('\n').count() + 1;
-            let at = format!("{case}:{line} `{}` ({:?})", t.text(), t.parent().kind());
+            let kind = format!("{:?}", t.parent().kind());
+            let at = format!("{case}:{line} `{}` ({kind})", t.text());
             if !lights.iter().any(|h| h.range == span) {
-                unlit.push(at.clone());
+                unlit.push((kind.clone(), at.clone()));
             }
             match api.hover(span.start).expect("not cancelled") {
                 Some(h) if !h.title.is_empty() => {}
-                Some(_) | None => unhovered.push(at.clone()),
+                Some(_) | None => unhovered.push((kind.clone(), at.clone())),
             }
             if let Some((named, decl)) = api.name_at(span.start).expect("not cancelled") {
                 let uses = api.uses(&decl).expect("not cancelled");
@@ -83,20 +84,29 @@ fn slow_every_name_of_an_accepted_file_answers() {
             }
         }
     }
-    let share = |missed: &[String]| 1.0 - missed.len() as f64 / names.max(1) as f64;
+    let share = |missed: &[(String, String)]| 1.0 - missed.len() as f64 / names.max(1) as f64;
     let (lit, hovered) = (share(&unlit), share(&unhovered));
     eprintln!(
         "sweep: {files} accepted files, {names} names, highlighted {:.1}%, hovered {:.1}%",
         100.0 * lit,
         100.0 * hovered
     );
-    for m in unlit.iter().take(20) {
-        eprintln!("no highlight: {m}");
-    }
-    for m in unhovered.iter().take(20) {
-        eprintln!("no hover: {m}");
-    }
+    tally("no highlight", &unlit);
+    tally("no hover", &unhovered);
     assert!(broken.is_empty(), "{}", broken.join("\n"));
     assert!(lit >= HIGHLIGHTED, "highlighted share fell below its floor");
     assert!(hovered >= HOVERED, "hovered share fell below its floor");
+}
+
+/// The misses by the syntax node holding the name, most first, each with its first example.
+fn tally(what: &str, missed: &[(String, String)]) {
+    let mut by: std::collections::BTreeMap<&str, (usize, &str)> = Default::default();
+    for (kind, at) in missed {
+        by.entry(kind).or_insert((0, at)).0 += 1;
+    }
+    let mut by: Vec<_> = by.into_iter().collect();
+    by.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
+    for (kind, (n, first)) in by {
+        eprintln!("{what}: {n} in {kind}, first {first}");
+    }
 }
