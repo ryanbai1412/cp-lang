@@ -47,7 +47,7 @@ for r in 0..=slack + singles:
     if r >= slack: flat.push(fl[r - slack])
     for k in (0..=singles).rev: fl[k] = p * fl[k] + (1.0 - p) * fl[max(k - 1, 0)]
 
-@memo
+@memo(array)
 fn win(k: 0..=singles, s: 0..=shines) -> F64 =
     if k == 0: level[s]
     elif s == 0: flat[k]

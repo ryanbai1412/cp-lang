@@ -25,7 +25,7 @@ fn ccw(c: City) -> City: City.at(c - 1) ?? City.last!
 // grows it by one city at either end. finish(l, r, at_r): the arc from l
 // clockwise to r is visited and the route stands at l or r. Where does it go
 // next? None if it is stuck.
-@memo
+@memo(map)
 fn can_finish(l: City, r: City, at_r: Bool) -> Bool:
     let here = if at_r: r else: l
     let right = cw(r)

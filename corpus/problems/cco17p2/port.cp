@@ -20,7 +20,7 @@ fn join(a: ?Count, b: ?Count) -> ?Count:
     else: b
 
 // The districts of an n x m rectangle whose last strips run along its m side.
-@memo
+@memo(map)
 fn districts(n: Int, m: Int) -> ?Count:
     if n == 0 or m == 0: return Some((fewest: 0, most: 0))
     let jump = if n % 2 == 0: n / 2 else: 2 * n

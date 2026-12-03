@@ -22,7 +22,7 @@ var kids: [Site]List<Village> = []
 for v in Village:
     kids[rows[v].down].push(v)
 
-@memo
+@memo(array)
 fn depth(s: Site) -> Int:
     if let v = village(s):
         return depth(rows[v].down) + rows[v].len
@@ -40,7 +40,7 @@ fn spread(cs: List<Village>, mill: Site) -> Row:
     best
 
 // v's subtree; v's logs reach `mill` unless v builds its own
-@memo
+@memo(array)
 fn cost(v: Village, mill: Site) -> Row:
     let haul = rows[v].trees * (depth(site(v)) - depth(mill))
     let open = spread(kids[site(v)], mill)

@@ -18,7 +18,7 @@ let at = spots.sorted()
 let serve = [0..n, 0..n] (i, j) => sum(abs(at[t] - at[(i + j) / 2]) for t in i..=j)
 
 // villages i.. with k offices left; none when villages remain and offices do not
-@memo
+@memo(array)
 fn best(i: 0..=n, k: 0..=m) -> ?Int:
     if i == n: return 0
     if k == 0: return None

@@ -25,7 +25,7 @@ enum Front:
     Flush
     Behind(Row)
 
-@memo
+@memo(array)
 fn best(c: 0..=n, f: Front) -> Int = match f:
     Flush if c == n => 0
     Flush =>

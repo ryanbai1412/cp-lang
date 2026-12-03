@@ -18,7 +18,7 @@ repeat n:
     for (x, y) in b.pairs():
         ahead[L(y), L(x)] = false
 
-@memo
+@memo(array)
 fn chain(u: L) -> Int = 1 + (max(chain(v) for v in L if v != u and ahead[u, v]) ?? 0)
 
 print(max(chain(u) for u in L)!)

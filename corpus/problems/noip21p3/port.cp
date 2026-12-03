@@ -21,7 +21,7 @@ let top = n * (a[n - 1] - a[0])
 
 // gaps i.. are still to place around i + 1 values that sum to s: n times
 // the squares they add, less the square of the final sum
-@memo
+@memo(array)
 fn rest(i: 0..n, s: 0..=top) -> Int:
     if i == n - 1: return -s * s
     let d = gaps[i]

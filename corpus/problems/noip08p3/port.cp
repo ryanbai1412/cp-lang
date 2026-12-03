@@ -20,7 +20,7 @@ fn apart(d: Int, a: Int, b: Int) -> Bool:
     a < b or (a == b and (d == 0 or d == last))
 
 // most kindness still to collect with the notes in rows a and b after d steps
-@memo
+@memo(array)
 fn best(d: 0..=last, a: 0..n, b: 0..n) -> ?Int:
     if d == last: return 0
     var most: ?Int = None

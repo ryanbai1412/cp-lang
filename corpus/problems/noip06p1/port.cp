@@ -15,7 +15,7 @@ let mark: [Bead]1..=1000 = read()
 
 // best(i, len): the most energy from merging the len beads from bead i on,
 // going round the ring; the last merge joins the first k to the rest
-@memo
+@memo(array)
 fn best(i: Bead, len: 1..=n) -> Int =
     [
         best(i, k) +

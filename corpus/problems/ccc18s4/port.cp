@@ -8,7 +8,7 @@
 //   w / q - w / (q + 1) such k. Memoised; only values n / d are reached, about O(n^(3/4)) total.
 // original: corpus/submissions/4329681.cpp
 // Bounds: n: 1..=1e9
-@memo
+@memo(map)
 fn trees(w: 1..=1e9) -> Int:
     if w == 1: return 1
     let r = w.isqrt

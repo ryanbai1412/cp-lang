@@ -9,7 +9,7 @@
 let n: 1..=200 = read()
 let k: 1..=6 = read()
 
-@memo
+@memo(array)
 fn ways(total: 0..=200, parts: 0..=6) -> Int:
     if parts == 0: return Int(total == 0)
     if total < parts: return 0
