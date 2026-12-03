@@ -210,7 +210,7 @@ fn show_line<Ts>(..xs: Ts):
     for x in fields(xs):
         print(x)
 
-show_line(3, "abc", true)  // Ts = (Int, Str, Bool)
+show_line(3, "abc", 'c')  // Ts = (Int, Str, Char)
 ```
 
 For many arguments of one type, take a `List<T>` and pass `[a, b, c]`.

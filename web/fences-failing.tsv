@@ -13,7 +13,6 @@ content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format
 content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
 content/docs/guides/types-and-control.mdx#2	error[E0501]: an operator on `?Int` (its operator trait)
 content/docs/guides/types-and-control.mdx#3	error[E0606]: `?Int` does not implement `ShowPart`
-content/docs/guides/types-and-control.mdx#8	error[E0606]: `Bool` does not implement `Show`
 content/landing/lib/mod.cp	error[E0311]: `V` does not implement `Finite`
 content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
 content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
