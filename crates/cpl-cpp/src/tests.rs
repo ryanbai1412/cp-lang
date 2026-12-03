@@ -137,7 +137,7 @@ fn expect<T: Display>(r: Result<T, Fault>) -> String {
 fn spell(op: Intr, args: &[&str]) -> String {
     let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
         .replace("$W", "INT64_C(8)")
-        .replace("$T", "std::vector<int64_t>");
+        .replace("$T", "cpl_raw<int64_t>");
     for (k, x) in args.iter().enumerate() {
         s = s.replace(&format!("$<{k}"), x).replace(&format!("${k}"), x);
     }
@@ -202,14 +202,14 @@ fn runtime_agrees_with_ops() {
         );
         case(
             format!(
-                "std::vector<int64_t> r(3, 7); printf(\"%d\\n\", (int){});",
+                "cpl_raw<int64_t> r(3, 7); printf(\"%d\\n\", (int){});",
                 spell(Intr::RawGet, &["r", &format!("INT64_C({a})")])
             ),
             expect(ops::cell(a, 3, false).map(|_| 7)),
         );
         case(
             format!(
-                "std::vector<int64_t> r(3); {}; printf(\"7\\n\");",
+                "cpl_raw<int64_t> r(3); {}; printf(\"7\\n\");",
                 spell(Intr::RawSet, &["r", &format!("INT64_C({a})"), "INT64_C(7)"])
             ),
             expect(ops::cell(a, 3, true).map(|_| 7)),

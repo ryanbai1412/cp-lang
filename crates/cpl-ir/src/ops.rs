@@ -757,10 +757,15 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         // `$<k` is operand `k` as a cell of the storage and `$>` a cell's value (a Bool's cell holds it).
         I::RawNew => "$T(cpl_storage_size($0, $W, CPL_MEMORY), $<1)".into(),
         I::RawGet => {
-            "[&](const auto& r) { return r[cpl_read_cell($1, (int64_t)r.size())]$>; }($0)".into()
+            "[&](const auto& r) { return cpl_clone(r[cpl_read_cell($1, (int64_t)r.size())]$>); }($0)".into()
         }
-        I::RawSet => "(($0)[cpl_write_cell($1, (int64_t)($0).size())]$> = $2, cpl_unit{})".into(),
-        I::RawTake => "std::move(($0)[cpl_read_cell($1, (int64_t)($0).size())]$>)".into(),
+        // A write releases the value it replaces; a take leaves its cell empty.
+        I::RawSet => concat!(
+            "[&](auto& r, int64_t k, auto x) { auto& c = r[cpl_write_cell(k, (int64_t)r.size())]$>; ",
+            "cpl_drop(c); c = x; return cpl_unit{}; }($0, $1, $2)"
+        )
+        .into(),
+        I::RawTake => "std::exchange(($0)[cpl_read_cell($1, (int64_t)($0).size())]$>, {})".into(),
         I::RawCap => "$T(cpl_storage_size($0, $W, CPL_MEMORY))".into(),
         I::CheckKey => "cpl_check_key($0)".into(),
         I::CheckVariant => "cpl_check_variant($0)".into(),
@@ -798,7 +803,7 @@ pub fn cpp_text(op: Intr, first: Operand) -> String {
         I::CheckInput => "cpl_check_input($0)".into(),
         I::RandWord => "cpl_rand_word()".into(),
         I::Out => concat!(
-            "[](const std::vector<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); ",
+            "[](const cpl_raw<uint8_t>& r, int64_t n) { size_t k = cpl_out_len(n, r.size()); ",
             "if (cpl_capture) cpl_capture->append((const char*)r.data(), k); ",
             "else fwrite(r.data(), 1, k, stdout); return cpl_unit{}; }($0, $1)"
         )

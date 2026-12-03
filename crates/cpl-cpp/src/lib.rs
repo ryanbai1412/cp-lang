@@ -33,6 +33,7 @@ const GLUE_INCLUDES: &str = r#"#include <cstdint>
 #include <new>
 #include <vector>
 #include <string>
+#include <utility>
 "#;
 
 /// GLUE: the trace buffer, where an event showing a value captures what is written instead of
@@ -121,8 +122,9 @@ fn runtime(limits: &Limits) -> String {
     // could not be lent as `bool&`.
     let cell = with_parts(BOOL_CELL, &["bool f0;".to_string()]);
     format!(
-        "{GLUE_INCLUDES}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
-         {input}{GLUE_INPUT}{GLUE_THUNK}"
+        "{GLUE_INCLUDES}{}{unit}\n{cell}\n{GLUE_TRAP}{memory}{table}{rand}{GLUE_STACK}{rows}\
+         {input}{GLUE_INPUT}{GLUE_THUNK}",
+        values::GLUE_RAW
     )
 }
 
@@ -206,51 +208,12 @@ struct Emit<'a> {
     origins: std::cell::Cell<&'a [u32]>,
     /// The local types of the fn being printed (`Func::locals`).
     locals: std::cell::Cell<&'a [CTy]>,
+    /// The locals the fn being printed releases when it leaves (`Func::drops`).
+    drops: std::cell::Cell<&'a [usize]>,
+    /// How the fn being printed hands its caller's code a value, if it is a generator or lender.
+    hands: std::cell::Cell<Option<Hands>>,
     /// The line of the user's file each origin is on: origin `o`'s is `lines[o - 1]`.
     lines: &'a [u32],
-}
-
-/// A union's C++ body: the tag, then one member's payload in storage shared by all of them, as
-/// the layout table lays it out. A union whose members can hold a handle (`owns`) copies,
-/// moves and destroys the member its tag names.
-fn tagged(n: &str, ms: &[String], owns: bool) -> String {
-    if ms.is_empty() {
-        return "int64_t tag;".to_string();
-    }
-    let each = |f: &dyn Fn(usize) -> String| {
-        let cases: Vec<String> = (0..ms.len())
-            .map(|i| format!("case {i}: {} break;", f(i)))
-            .collect();
-        format!("switch (tag) {{ {} }}", cases.join(" "))
-    };
-    let mut b = String::new();
-    for (i, m) in ms.iter().enumerate() {
-        put!(b, "using M{i} = {m}; ");
-    }
-    let vs: Vec<String> = (0..ms.len()).map(|i| format!("M{i} v{i};")).collect();
-    put!(
-        b,
-        "int64_t tag; union {{ {} }}; {n}() : tag(0), v0() {{}}",
-        vs.join(" ")
-    );
-    let clear = if owns { "u.clear(); " } else { "" };
-    for i in 0..ms.len() {
-        put!(b, " static {n} m{i}(const M{i}& x) {{ {n} u; {clear}u.tag = {i}; new (&u.v{i}) M{i}(x); return u; }}");
-    }
-    if owns {
-        let copy = each(&|i| format!("new (&v{i}) M{i}(o.v{i});"));
-        let take = each(&|i| format!("new (&v{i}) M{i}(static_cast<M{i}&&>(o.v{i}));"));
-        put!(b, " {n}(const {n}& o) : tag(o.tag) {{ {copy} }}");
-        put!(b, " {n}({n}&& o) noexcept : tag(o.tag) {{ {take} }}");
-        put!(b, " {n}& operator=(const {n}& o) {{ if (this != &o) {{ clear(); tag = o.tag; {copy} }} return *this; }}");
-        put!(b, " {n}& operator=({n}&& o) noexcept {{ if (this != &o) {{ clear(); tag = o.tag; {take} }} return *this; }}");
-        put!(
-            b,
-            " ~{n}() {{ clear(); }} void clear() {{ {} }}",
-            each(&|i| format!("v{i}.~M{i}();"))
-        );
-    }
-    b
 }
 
 /// The program as C++. A trap prints the line of `lines` its origin is on.
@@ -265,6 +228,8 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         cells: HashMap::new(),
         origins: std::cell::Cell::new(&[]),
         locals: std::cell::Cell::new(&[]),
+        drops: std::cell::Cell::new(&[]),
+        hands: std::cell::Cell::new(None),
         lines,
     };
     for f in funcs {
@@ -308,11 +273,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         match &lays.shape[l] {
             Shape::Union(ms) => {
                 let ms: Vec<String> = ms.iter().map(|m| part(*m)).collect();
-                put_line!(
-                    s,
-                    "struct {n} {{ {} }};",
-                    tagged(&n, &ms, lays.flat[l].is_none())
-                );
+                put_line!(s, "struct {n} {{ {} }};", values::tagged(&n, &ms));
             }
             Shape::Struct(fs) => {
                 let fs: Vec<String> = (fs.iter().enumerate())
@@ -325,6 +286,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         }
     }
     e.lays = lays;
+    values::glue(&mut e, &mut s);
     for (i, t) in p.globals.iter().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
@@ -353,8 +315,11 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         } else {
             put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
         }
+        s += &values::releases(f);
         e.origins.set(&f.origins);
         e.locals.set(&f.locals);
+        e.drops.set(&f.drops);
+        e.hands.set(f.region.as_ref().map(|(h, _)| *h));
         e.block(&f.body, 1, &mut s, &mut label, ctx);
         if f.region.is_some() {
             put_line!(s, "    return cpl_code;");
@@ -405,7 +370,7 @@ impl Emit<'_> {
         }
     }
     /// Definition order for C++: a type comes after every type it holds by value. Storage
-    /// (`std::vector<T>`) and references need only T's declaration, which is what lets a
+    /// (`cpl_raw<T>`) and references need only T's declaration, which is what lets a
     /// function value reach itself through a list.
     fn by_value_order(&self) -> Vec<CTy> {
         fn visit(e: &Emit, t: &CTy, done: &mut HashSet<CTy>, out: &mut Vec<CTy>) {
@@ -517,8 +482,8 @@ impl Emit<'_> {
             CTy::F64 => "double".to_string(),
             // A constant argument only names an instance: no value has it as its type.
             CTy::Unit | CTy::Const(_) => "cpl_unit".to_string(),
-            CTy::Raw(e) if **e == CTy::Bool => format!("std::vector<{BOOL_CELL}>"),
-            CTy::Raw(e) => format!("std::vector<{}>", self.name(e)),
+            CTy::Raw(e) if **e == CTy::Bool => format!("cpl_raw<{BOOL_CELL}>"),
+            CTy::Raw(e) => format!("cpl_raw<{}>", self.name(e)),
             CTy::Ref(e) => format!("{}*", self.name(e)),
             CTy::Lent(e) => format!("{} const*", self.name(e)),
             CTy::Struct(..) => {
@@ -670,11 +635,7 @@ impl Emit<'_> {
                     .map(|b| format!("\\x{b:02x}"))
                     .collect::<Vec<_>>()
                     .join("\"\"");
-                let ty = &self.names[&e.ty];
-                format!(
-                    "[] {{ std::string_view s(\"{lit}\", {}); return {ty}(s.begin(), s.end()); }}()",
-                    t.len()
-                )
+                format!("{}::of(\"{lit}\", {})", self.names[&e.ty], t.len())
             }
             EK::Unit => "cpl_unit{}".to_string(),
             EK::DomLen(_) | EK::DomLo(_) | EK::DomHeld(_) | EK::DomCounted(_) => {
@@ -682,8 +643,12 @@ impl Emit<'_> {
             }
             EK::HasBound(..) => "/* undecided bound test */".to_string(),
             EK::TypeValue(_) => "/* ungiven value parameter */".to_string(),
+            // A copy of a value holding storage is a new value: its own storage, cell by cell.
+            EK::Copy(p) if self.stores(&e.ty) => format!("cpl_clone({})", self.place(p)),
             EK::Copy(p) => self.place(p),
-            EK::Move(p) => format!("std::move({})", self.place(p)),
+            // A move leaves its place empty, so a release of the place later releases nothing.
+            EK::Move(p) if self.stores(&e.ty) => format!("std::exchange({}, {{}})", self.place(p)),
+            EK::Move(p) => self.place(p),
             EK::Lent(p) => format!("(&{})", self.place(p)),
             EK::AddrOf(p) => format!("(&{})", self.place(p)),
             EK::Tag(p) => format!("{}.tag", self.place(p)),
@@ -711,13 +676,7 @@ impl Emit<'_> {
                     ty: e.ty.clone(),
                     site: e.site,
                 }),
-            EK::Call(Target::Inst(f), args, _) => format!(
-                "f{f}({})",
-                args.iter()
-                    .map(|a| self.arg(a))
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
+            EK::Call(Target::Inst(f), args, _) => format!("f{f}({})", self.call_args(*f, args)),
             EK::Call(..) | EK::CallValue(..) | EK::Pass(..) => "/* not canonical */".to_string(),
             EK::Intr(op, args, _) => {
                 let a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
@@ -908,8 +867,9 @@ impl Emit<'_> {
                             fn_region: ctx.fn_region,
                         },
                     );
+                    let head = self.item_release(*var, *lend, &pad);
                     put_line!(s, "{pad}{{");
-                    put_line!(s, "{pad}    auto code = [&]({vt}{} l{var}) -> int {{\n{lam}{pad}        return 0;\n{pad}    }};", if *lend { "&" } else { "" });
+                    put_line!(s, "{pad}    auto code = [&]({vt}{} l{var}) -> int {{\n{head}{lam}{pad}        return 0;\n{pad}    }};", if *lend { "&" } else { "" });
                     a.push("code".to_string());
                     put_line!(s, "{pad}    int c = f{f}({});", a.join(", "));
                     put_line!(s, "{pad}    cpl_at = cpl_was;");
@@ -924,12 +884,12 @@ impl Emit<'_> {
                 Stmt::Yield(e) if ctx.in_lambda => put_line!(
                     s,
                     "{pad}{{ int c = body({}); cpl_at = cpl_was; if (c) {{ cpl_code = c; return 2; }} }}",
-                    self.expr(e)
+                    self.item(e)
                 ),
                 Stmt::Yield(e) => put_line!(
                     s,
                     "{pad}{{ int c = body({}); cpl_at = cpl_was; if (c) return c; }}",
-                    self.expr(e)
+                    self.item(e)
                 ),
                 // Events go to the trace stream in order (`cpl_tput`).
                 Stmt::Event(ev) => {
@@ -945,9 +905,9 @@ impl Emit<'_> {
                 }
                 // A lender finishes its own code first; the caller leaves after it.
                 Stmt::LendOut(p) => put_line!(s, "{pad}cpl_code = body({});", self.place(p)),
-                // Ownership's release runs here; a local in `Func::drops` is released when its
-                // scope ends, and a value moved out of it was left empty.
-                Stmt::Drop(p) => put_line!(s, "{pad}{} = {{}};", self.place(p)),
+                // Ownership's release runs here; a local in `Func::drops` is released when the
+                // fn leaves (`cpl_exit`), and a value moved out of it was left empty.
+                Stmt::Drop(p) => put_line!(s, "{pad}cpl_drop({});", self.place(p)),
                 Stmt::Check {
                     kind,
                     cond,
@@ -1055,6 +1015,8 @@ pub const GLUE: &[&str] = &[
 /// The runtime's GLUE, which `next_cpp_glue_lines` counts apart from its value runtime.
 #[cfg(test)]
 const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
+
+mod values;
 
 // The case runner's g++ wrapper: a test that builds the C++ it emits does IO (arch.purity).
 #[cfg(test)]

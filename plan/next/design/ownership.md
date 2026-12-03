@@ -169,7 +169,8 @@ An owned value has `lo = 0` (an `Array` also `hi = D.count`); a view shares its 
 so `w[k]` reads `buf[k]` and `w.keys` is `lo..hi`. A lent value is never grown, written or
 dropped (ownership already rejects each), so there is no owned flag. Cost: one word per `List`,
 two per `Array`; a key check on an `Array` whose kind is `Owned` at that point keeps the static
-domain bound (`own::lower` knows the kind), so owned domain arrays lose no check elision.
+domain bound (`own::lower` knows the kind), so owned domain arrays lose no check elision. In C++ the buffer is a handle (`cpl_raw`, decision 791): the emitter writes the copies and
+releases ownership placed, so an owned and a lent value share one layout.
 
 | Option | Verdict |
 |---|---|
