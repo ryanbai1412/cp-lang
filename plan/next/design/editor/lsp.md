@@ -18,7 +18,8 @@ struct Doc { file: FileId, version: i32, text: Arc<str>, index: LineIndex }
 
 - `stdio` (native): reads framed messages on one thread, calls `handle`, and runs each `step`'s
   task on a thread, up to one per core (§5); the only IO is here (files, `cp.toml`, watched
-  files).
+  files). A frame over 64 MiB is answered `ParseError` (-32700) and skipped unread; a header
+  with no length answers the same and ends input, as no next frame can be found.
 - `messages` (wasm): `cpl-wasm` calls `handle` per message and `tick` from the worker's event
   loop until `idle` (`web.md`).
 - Feature modules map one api answer to one protocol value each, at most 300 lines; none

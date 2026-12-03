@@ -279,3 +279,61 @@ fn read_frame(input: &mut impl std::io::BufRead) -> String {
     input.read_exact(&mut body).unwrap();
     String::from_utf8(body).unwrap()
 }
+
+/// `lsp.t-hostile-frame`: a frame over the 64 MiB limit is answered with a parse error and
+/// skipped unread, and the server keeps serving; a length past all memory allocates nothing.
+#[test]
+fn lsp_skips_an_oversized_frame_and_keeps_serving() {
+    let mut child = Command::new(CPL)
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let mut stdout = std::io::BufReader::new(child.stdout.take().unwrap());
+    let over = (64 << 20) + 1;
+    let writer = std::thread::spawn(move || {
+        write!(stdin, "Content-Length: {over}\r\n\r\n").unwrap();
+        stdin.write_all(&vec![b' '; over]).unwrap();
+        let init = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#;
+        stdin.write_all(frame(init).as_bytes()).unwrap();
+        stdin
+            .write_all(b"Content-Length: 99999999999\r\n\r\n")
+            .unwrap();
+    });
+    let first = read_frame(&mut stdout);
+    assert!(first.contains(r#""code":-32700"#), "{first}");
+    let second = read_frame(&mut stdout);
+    assert!(
+        second.contains(r#""id":1"#) && second.contains("capabilities"),
+        "{second}"
+    );
+    let third = read_frame(&mut stdout);
+    assert!(third.contains(r#""code":-32700"#), "{third}");
+    writer.join().unwrap();
+    assert_eq!(
+        child.wait().unwrap().code(),
+        Some(1),
+        "input ended before shutdown"
+    );
+}
+
+/// A header with no length is answered with a parse error; no next frame can be found, so
+/// input ends there.
+#[test]
+fn lsp_answers_a_header_without_a_length() {
+    let mut child = Command::new(CPL)
+        .arg("lsp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(b"Content-Length: lots\r\n\r\n{}").unwrap();
+    drop(stdin);
+    let mut stdout = std::io::BufReader::new(child.stdout.take().unwrap());
+    let reply = read_frame(&mut stdout);
+    assert!(reply.contains(r#""code":-32700"#), "{reply}");
+    assert_eq!(child.wait().unwrap().code(), Some(1));
+}

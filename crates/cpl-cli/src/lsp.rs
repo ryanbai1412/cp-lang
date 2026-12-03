@@ -7,12 +7,14 @@ use crate::Exit;
 use cpl_api::{Cancel, Workspace};
 use cpl_json::{obj, Value};
 use cpl_lsp::{Done, Server, Step};
-use std::io::{BufRead, Write};
+use std::io::{BufRead, Read, Write};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::mpsc::{channel, Sender};
 use std::thread;
 
 const PARSE_ERROR: i64 = -32700;
+/// The largest frame read; a larger one is skipped unread, so a hostile length allocates nothing.
+const MAX_FRAME: u64 = 64 << 20;
 const INTERNAL_ERROR: i64 = -32603;
 
 enum Event {
@@ -230,14 +232,25 @@ fn read(mut input: impl BufRead, tx: Sender<Event>) {
                 break;
             }
             if let Some(n) = line.strip_prefix("Content-Length:") {
-                length = n.trim().parse::<usize>().ok();
+                length = n.trim().parse::<u64>().ok();
             }
         }
         let Some(length) = length else {
+            let _ = tx.send(Event::Malformed("a header has no Content-Length".into()));
             let _ = tx.send(Event::End);
             return;
         };
-        let mut body = vec![0; length];
+        if length > MAX_FRAME {
+            let why = format!("a {length}-byte message is over the {MAX_FRAME}-byte limit");
+            let _ = tx.send(Event::Malformed(why));
+            let skipped = std::io::copy(&mut Read::take(&mut input, length), &mut std::io::sink());
+            if skipped.ok() != Some(length) {
+                let _ = tx.send(Event::End);
+                return;
+            }
+            continue;
+        }
+        let mut body = vec![0; length as usize];
         if input.read_exact(&mut body).is_err() {
             let _ = tx.send(Event::End);
             return;

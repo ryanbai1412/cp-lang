@@ -1360,6 +1360,15 @@ run = "cargo xtask test --all"
 tests = "initialize_advertises_exactly_the_listed_capabilities"
 
 [[check]]
+id = "lsp.t-hostile-frame"
+step = "p2.4"
+tier = "blocking"
+oracle = "cpl lsp answers a frame over 64 MiB or with no length with ParseError, allocating nothing, and keeps serving when it can"
+built = true
+run = "cargo xtask test --all"
+tests = "lsp_skips_an_oversized_frame_and_keeps_serving, lsp_answers_a_header_without_a_length"
+
+[[check]]
 id = "lsp.wasm-agree"
 step = "p2.2a"
 tier = "blocking"
