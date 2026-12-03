@@ -12,6 +12,9 @@ use cpl_base::ids::ItemId;
 use cpl_syntax::ast::{self as next, AstNode as _};
 use std::collections::HashMap;
 
+mod body;
+pub use body::SynthBody;
+
 /// An enum's tag errors (R02.7.2): a variant whose token another one before it has (E0407), and
 /// an enum-level `@tags(..)`, which is removed: each variant writes its own `@tag` (decision
 /// 459). With one plain tag per variant, the help is the rewrite.
@@ -141,31 +144,8 @@ pub(crate) fn module_derived(
         match form {
             Form::Enum(e) => {
                 for (tr, home, how) in each {
-                    let fns = match how {
-                        Derivable::Fields(fns) => {
-                            let variants: Vec<(Sym, String)> = e
-                                .variants
-                                .iter()
-                                .map(|v| (v.name, token(v, syms)))
-                                .collect();
-                            passing(fns, a, |m| SynthBody::VariantName {
-                                method: m,
-                                variants: variants.clone(),
-                            })
-                        }
-                        Derivable::Each(m) if made(m) => {
-                            let variants = (e.variants.iter())
-                                .map(|v| (v.name, token(v, syms), v.fields.len()))
-                                .collect();
-                            vec![made_fn(
-                                m,
-                                SynthBody::VariantByTag {
-                                    method: m.name,
-                                    variants,
-                                },
-                            )]
-                        }
-                        Derivable::Each(_) => continue,
+                    let Some(fns) = enum_derived(e, how, a, syms) else {
+                        continue;
                     };
                     let imp = derived_impl(e.name, &e.generics, *tr, Some(*home), fns, e.span);
                     out.push((item.clone(), syms.text(e.name).to_string(), imp, false));
@@ -262,6 +242,55 @@ pub(crate) fn module_derived(
         }
     }
     out
+}
+
+/// The fns enum `e` derives for one `@derive` trait, `None` when it derives none (R08.1.6).
+fn enum_derived(
+    e: &crate::decls::forms::EnumForm,
+    how: &Derivable,
+    a: Sym,
+    syms: &crate::sym::Syms,
+) -> Option<Vec<FnForm>> {
+    Some(match how {
+        Derivable::Fields(fns) => {
+            let variants: Vec<(Sym, String)> = e
+                .variants
+                .iter()
+                .map(|v| (v.name, token(v, syms)))
+                .collect();
+            passing(fns, a, |m| SynthBody::VariantName {
+                method: m,
+                variants: variants.clone(),
+            })
+        }
+        Derivable::Each(m) if made(m) => {
+            let variants = (e.variants.iter())
+                .map(|v| (v.name, token(v, syms), v.fields.len()))
+                .collect();
+            vec![made_fn(
+                m,
+                SynthBody::VariantByTag {
+                    method: m.name,
+                    variants,
+                },
+            )]
+        }
+        // A payload-free enum is a domain, which copies; one with payloads
+        // clones the variant it is, field by field (R05.2.1, R05.2.2).
+        Derivable::Each(m)
+            if !m.params.is_empty() && e.variants.iter().any(|v| !v.fields.is_empty()) =>
+        {
+            let variants = (e.variants.iter())
+                .map(|v| v.fields.iter().map(|f| f.name).collect())
+                .collect();
+            let body = SynthBody::VariantEach {
+                method: m.name,
+                variants,
+            };
+            vec![synth_fn(m.name, vec![plain(a, e.span)], body, e.span)]
+        }
+        Derivable::Each(_) => return None,
+    })
 }
 
 /// A made fn: one of the language's own, with its signature from the trait it meets.
@@ -873,82 +902,6 @@ pub fn jagged(params: &[(String, Option<next::Type>)]) -> Vec<Option<((i64, i64)
         out.push(ty.clone().map(|t| ((a, b), t)));
     }
     out
-}
-
-/// A made fn's body, by variant, with no syntax in between: each is one shape the language
-/// derives or desugars, and check types it into the fn's body through ordinary resolution, from
-/// one per-field typed expansion. Std's bodies over `fields(a)` replace these and reuse that
-/// expansion.
-#[derive(Clone, Debug, PartialEq)]
-pub enum SynthBody {
-    /// `a.x == b.x and ..` over the compared fields, through the `==` operator's trait (R08.1.6).
-    EqFields(Vec<Sym>),
-    /// `a.x < b.x or (a.x == b.x and ..)`, lexicographic in declaration order (R08.1.6).
-    LtFields(Vec<Sym>),
-    /// `S(x: a.x.m(), ..)`: a `@derive` trait's one method on each field, `clone` among them
-    /// (R08.1.6, R05.2.2).
-    EachField { method: Sym, fields: Vec<Sym> },
-    /// `S(x: p.m<F>(), ..)`: a `@derive` method making a `Self` from its first parameter, each
-    /// field read at its own type, as `Read`'s `read(mut input)` (R10.2.1).
-    MadeEach { method: Sym, fields: Vec<Sym> },
-    /// `S(x: F.m(), ..)`: a `@derive` method with no parameter making a `Self`, each field made
-    /// by its own type's, in declaration order, as `Random`'s `gen()` (R06.4.3).
-    MadeStatic { method: Sym, fields: Vec<Sym> },
-    /// `Pack(a.x, Pack(a.y, ())).m(rest..)`: a `@derive_fields` method on the fields packed into
-    /// the `@role(pack)` struct, read from `Roles` (R08.1.6).
-    PackFields { method: Sym, fields: Vec<Sym> },
-    /// An enum read by its tags: the variant `p.variant([tags])` picks, its payload read field by
-    /// field (R10.2.1).
-    VariantByTag {
-        method: Sym,
-        variants: Vec<(Sym, String, usize)>,
-    },
-    /// A `@derive_fields` method on an enum: that method on the variant's token (R10.3.5).
-    VariantName {
-        method: Sym,
-        variants: Vec<(Sym, String)>,
-    },
-    /// `@get fn name(self) = self.name`: a bodiless `@get` member met by the field of its name
-    /// (R12.11.3, R08.1.7).
-    Getter(Sym),
-    /// `fn name(self) = self`: a trait's `= self` default, in an impl whose `Self` is the
-    /// member's type (decision 714).
-    SelfValue,
-    /// A `without` form's member on a record it fits: `fn R(self, to: P0) = (to: to, w: self.w)`,
-    /// its added fields from its parameters, then the kept ones from `self` (R08.4.1).
-    Without { added: Vec<Sym>, kept: Vec<Sym> },
-    /// A record of domains as the product domain, row-major with the last field fastest
-    /// (R04.2.10): its size, `A.count * B.count * ..`, through the `@role(positions)` trait's
-    /// count member.
-    ProductCount { count: Sym, n: usize },
-    /// Position `k` of the product: field `i` is `A_i.nth(k / (the sizes after it) % its size)`.
-    ProductNth {
-        nth: Sym,
-        count: Sym,
-        fields: Vec<Sym>,
-    },
-    /// The rank of a position: `((self.a.ord * B.count) + self.b.ord) * ..`.
-    ProductOrd {
-        ord: Sym,
-        count: Sym,
-        fields: Vec<Sym>,
-    },
-    /// `Int(e)` and a payload-free enum's rank as a domain: the variant's position in
-    /// declaration order (R02.7, R04.2.22).
-    EnumToInt(Vec<Sym>),
-    /// `E(x)` and the enum's `nth(k)`: `x` checked through the `@role(variant_check)` fn to be
-    /// in `0..n`, then the variant at that position (R02.7, R04.2.22).
-    IntToEnum { check: Sym, variants: Vec<Sym> },
-    /// A payload-free enum's size as a domain: its number of variants (R04.2.22).
-    EnumCount(usize),
-    /// A struct's derived `laws` (R08.3.5): per law, its name and the pool each parameter draws
-    /// from, `keys` naming each pool's field of a record of samples, or none for one list.
-    Laws {
-        laws: Vec<(Sym, Vec<usize>)>,
-        keys: Vec<Sym>,
-        /// The trait whose laws they are, by its module and name, or none for the struct's own.
-        of: Option<(crate::decls::ModId, Sym)>,
-    },
 }
 
 /// Whether a `@derive` method makes a `Self` from its first parameter, as `Read`'s does.

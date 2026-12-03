@@ -86,6 +86,9 @@ impl<'a> Infer<'a> {
                     cx.method_named(x, (*method, tr), Vec::new(), span)
                 })
             }
+            SynthBody::VariantEach { method, variants } => {
+                self.variant_each(first, (*method, tr), variants, span)
+            }
             SynthBody::MadeEach { method, fields } => {
                 self.made_struct(ret, fields, span, |cx, _, t| {
                     cx.read_as(first.clone(), *method, t, span)
@@ -153,18 +156,7 @@ impl<'a> Infer<'a> {
                 }
                 acc.unwrap_or_else(|| lit(TK::Int(0), Ty::Int, span))
             }
-            SynthBody::EnumToInt(_) => {
-                let Ty::Struct(e, ..) = self.shallow(&first.ty) else {
-                    return Self::error_node(span);
-                };
-                let values = self.items.s(e).values.clone();
-                let tag = self.enum_tag(first);
-                let ints = values
-                    .iter()
-                    .map(|&k| lit(TK::Int(k), Ty::Int, span))
-                    .collect();
-                self.pick(tag, ints, span)
-            }
+            SynthBody::EnumToInt(_) => self.enum_to_int(first, span),
             SynthBody::IntToEnum { .. } => self.int_to_enum(first, ret, span),
             SynthBody::Laws { laws, keys, of } => {
                 self.laws_list(&first, laws, keys, *of, ret, span)
@@ -173,6 +165,60 @@ impl<'a> Infer<'a> {
             | SynthBody::EnumCount(_)
             | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),
         }
+    }
+
+    /// `match a: E.V(x, ..) => E.V(x.m(), ..)`: enum `a` rebuilt as the variant it is, each
+    /// payload field through `m` (R05.2.2).
+    fn variant_each(
+        &mut self,
+        first: TExpr,
+        m: (Sym, Option<TraitId>),
+        variants: &[Vec<Sym>],
+        span: Span,
+    ) -> TExpr {
+        let ty = self.shallow(&first.ty);
+        let Ty::Struct(e, targs, _) = ty.clone() else {
+            return Self::error_node(span);
+        };
+        let clone = m.1.is_some_and(|t| self.items.t(t).copies_fns);
+        let t = self.temp("$enum", ty.clone());
+        let v = lit(TK::Var(t), ty.clone(), span);
+        let made = (variants.iter().enumerate())
+            .map(|(i, fields)| {
+                let (p, _) = self.variant_tys(e, &targs, i);
+                let pty = Ty::Struct(p, targs.clone(), Vec::new());
+                let pay = lit(TK::Payload(Box::new(v.clone()), i), pty.clone(), span);
+                let built = self.made_struct(&pty, fields, span, |cx, n, t| {
+                    let x = cx.field_named(&pay, n, span);
+                    if clone && t.copied(&cpl_items::fields::fields(cx.items)) {
+                        return x;
+                    }
+                    cx.method_named(x, m, Vec::new(), span)
+                });
+                lit(TK::Variant(i, Box::new(built)), ty.clone(), span)
+            })
+            .collect();
+        let tag = lit(TK::Tag(Box::new(v)), Ty::Int, span);
+        let out = self.pick(tag, made, span);
+        lit(
+            TK::Block(vec![TStmt::Let(t, first)], Some(Box::new(out))),
+            ty,
+            span,
+        )
+    }
+
+    /// An enum's value as the `Int` its variant stands for.
+    fn enum_to_int(&mut self, first: TExpr, span: Span) -> TExpr {
+        let Ty::Struct(e, ..) = self.shallow(&first.ty) else {
+            return Self::error_node(span);
+        };
+        let values = self.items.s(e).values.clone();
+        let tag = self.enum_tag(first);
+        let ints = values
+            .iter()
+            .map(|&k| lit(TK::Int(k), Ty::Int, span))
+            .collect();
+        self.pick(tag, ints, span)
     }
 
     /// A made fn with no receiver or parameter: a domain's size, or a struct each field's type

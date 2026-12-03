@@ -727,10 +727,11 @@ crates/cpl-items/src/sym.rs	fn collided
 crates/cpl-items/src/sym.rs	struct Syms
 crates/cpl-items/src/sym.rs	trait SymLookup
 crates/cpl-items/src/sym.rs	use cpl_base::sym::{hash, Sym}
-crates/cpl-items/src/synth.rs	enum SynthBody
 crates/cpl-items/src/synth.rs	fn jagged
 crates/cpl-items/src/synth.rs	fn memo_clear_name
 crates/cpl-items/src/synth.rs	fn memo_key
+crates/cpl-items/src/synth.rs	use body::SynthBody
+crates/cpl-items/src/synth/body.rs	enum SynthBody
 crates/cpl-items/src/views.rs	struct Chosen
 crates/cpl-items/src/views.rs	trait Bodies
 crates/cpl-items/src/views.rs	trait DomFacts
