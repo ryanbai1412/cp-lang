@@ -41,13 +41,21 @@ pub struct Index {
     pub scopes: Vec<Span>,
 }
 
-/// A member a hole offers (editor/features/complete.md §1a).
+/// A name a hole offers (editor/features/complete.md §1a).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Offer {
     pub name: String,
-    /// A field, not a method.
-    pub field: bool,
+    pub kind: OfferKind,
     pub shown: Option<Arc<Shown>>,
+}
+
+/// What a hole's offer names: a member after `recv.`, or a module-level name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OfferKind {
+    Field,
+    Method,
+    Fn,
+    Const,
 }
 
 /// What hover shows of a name (editor/features/hover.md §1).
@@ -245,15 +253,22 @@ impl<'a> Keys<'a> {
 
     /// The members a hole that resolved to `to` offers; `None` off a member hole.
     fn offered(&self, to: &Resolution) -> Option<Arc<[Offer]>> {
-        let Resolution::Error {
-            wanted: Wanted::Member { offered, .. },
-        } = to
-        else {
+        let Resolution::Error { wanted } = to else {
             return None;
         };
+        let (Wanted::Member { offered, .. } | Wanted::Value { offered }) = wanted;
+        let member = matches!(wanted, Wanted::Member { .. });
         let offer = |o: &crate::check::Offered| Offer {
             name: o.name.clone(),
-            field: matches!(o.to, Resolution::Field { .. }),
+            kind: if let Resolution::Field { .. } = o.to {
+                OfferKind::Field
+            } else if let Resolution::Const(_) = o.to {
+                OfferKind::Const
+            } else if member {
+                OfferKind::Method
+            } else {
+                OfferKind::Fn
+            },
             shown: self.shown(&o.to),
         };
         Some(offered.iter().map(offer).collect())

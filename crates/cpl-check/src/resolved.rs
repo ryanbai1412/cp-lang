@@ -56,12 +56,10 @@ pub enum Resolution {
 /// What an unresolved name's place accepts.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Wanted {
-    Value,
+    /// A value, where a bare name names none, and the module-level names it could be there.
+    Value { offered: Vec<Offered> },
     /// A member of `recv`, after `recv.` with no name yet, and the members it offers there.
-    Member {
-        recv: Ty,
-        offered: Vec<Offered>,
-    },
+    Member { recv: Ty, offered: Vec<Offered> },
 }
 
 /// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
@@ -143,7 +141,7 @@ impl Default for Recorded {
 
 impl Infer<'_> {
     pub(super) fn names_len(&self) -> (usize, usize) {
-        (self.b.names.resolved.len(), self.b.names.scopes.len())
+        (self.b.recorded.resolved.len(), self.b.recorded.scopes.len())
     }
     /// The name facts recorded since `names_len` said `from`, taken out.
     pub(super) fn names_since(&mut self, from: (usize, usize)) -> (Vec<Resolved>, Vec<Scoped>) {
@@ -153,22 +151,27 @@ impl Infer<'_> {
     /// nothing (§4), and neither does a field walk's body, whose one entry per token is still to
     /// come (§2 `PerField`).
     pub(super) fn resolve(&mut self, at: Span, to: Resolution) {
-        if self.b.names.on && self.copy == 0 && self.b.fields_at.is_none() {
+        if self.recording() {
             let item = self.b.item.clone();
-            self.b.names.resolved.push(Resolved { item, at, to });
+            self.b.recorded.resolved.push(Resolved { item, at, to });
         }
+    }
+    /// Whether this body records name facts now: a copy, and a check whose result is thrown
+    /// away, do not.
+    pub(super) fn recording(&self) -> bool {
+        self.b.recorded.on && self.copy == 0 && self.b.fields_at.is_none()
     }
     /// Closes the innermost scope, recording that its names are seen in `span`; a copy records
     /// nothing, as for `resolve`.
     pub(super) fn close_scope(&mut self, span: Span) {
         self.b.scopes.pop();
-        if self.b.names.on && self.copy == 0 && self.b.fields_at.is_none() {
+        if self.recording() {
             let item = self.b.item.clone();
-            self.b.names.scopes.push(Scoped { item, span });
+            self.b.recorded.scopes.push(Scoped { item, span });
         }
     }
     pub(super) fn scoped_since(&mut self, from: usize) -> Vec<Scoped> {
-        self.b.names.scopes.split_off(from)
+        self.b.recorded.scopes.split_off(from)
     }
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
@@ -206,9 +209,9 @@ impl Infer<'_> {
     /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
     /// facts come from its own check (editor/resolution.md §4).
     pub(super) fn unrecorded<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
-        let resolving = std::mem::replace(&mut self.b.names.on, false);
+        let resolving = std::mem::replace(&mut self.b.recorded.on, false);
         let out = f(self);
-        self.b.names.on = resolving;
+        self.b.recorded.on = resolving;
         out
     }
 
@@ -233,7 +236,7 @@ impl Infer<'_> {
     }
     /// The entries recorded since `from`, solved and in source order: one per token (R1).
     pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
-        let mut out = self.b.names.resolved.split_off(from);
+        let mut out = self.b.recorded.resolved.split_off(from);
         for r in &mut out {
             if let Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } = &mut r.to {
                 for t in targs.iter_mut() {

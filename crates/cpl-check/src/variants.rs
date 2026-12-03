@@ -201,7 +201,7 @@ impl Infer<'_> {
             let module = std::mem::replace(&mut self.b.module, s.module);
             let item = std::mem::replace(&mut self.b.item, s.item.clone());
             // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
-            let resolving = std::mem::replace(&mut self.b.names.on, false);
+            let resolving = std::mem::replace(&mut self.b.recorded.on, false);
             let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
             let generics = std::mem::replace(&mut self.b.generics, unnamed);
             let shown = self.b.shown.clone();
@@ -214,7 +214,7 @@ impl Infer<'_> {
                 self.set_owned_ends(k, c, &size, &ty, &mut pre);
             }
             self.b.module = module;
-            self.b.names.on = resolving;
+            self.b.recorded.on = resolving;
             self.b.item = item;
             self.b.scopes = scopes;
             self.b.self_local = self_local;

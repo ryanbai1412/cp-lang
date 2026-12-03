@@ -21,7 +21,7 @@ impl Infer<'_> {
         let from = TStmt::Item(item.clone());
         let item = std::mem::replace(&mut self.b.item, item);
         // A per-call copy of the default records nothing (editor/resolution.md §4).
-        let resolving = std::mem::replace(&mut self.b.names.on, false);
+        let resolving = std::mem::replace(&mut self.b.recorded.on, false);
         let scopes = std::mem::replace(&mut self.b.scopes, vec![Default::default()]);
         let self_local = self.b.self_local.take();
         let generics = std::mem::replace(&mut self.b.generics, unnamed);
@@ -35,7 +35,7 @@ impl Infer<'_> {
         let v = self.expr(e, Some(ty));
         let v = self.coerce(v, ty);
         self.b.module = module;
-        self.b.names.on = resolving;
+        self.b.recorded.on = resolving;
         self.b.item = item;
         self.b.scopes = scopes;
         self.b.self_local = self_local;

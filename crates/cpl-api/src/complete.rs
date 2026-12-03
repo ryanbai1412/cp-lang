@@ -37,6 +37,8 @@ pub enum CompletionKind {
     Method,
     Local,
     Param,
+    Function,
+    Constant,
 }
 
 /// How a label matches the typed prefix, best first (complete.md §3).
@@ -51,33 +53,20 @@ enum Fit {
 /// the member hole at `at`, or the locals and params seen at a name being typed.
 pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions {
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
-    let hole = (index.names.iter().filter(touching))
-        .find_map(|n| Some((n.at.start, n.offered.as_deref()?)));
-    if let Some((start, offered)) = hole {
-        let offered = offered.iter().map(|o| Candidate {
-            name: &o.name,
-            kind: if o.field {
-                CompletionKind::Field
-            } else {
-                CompletionKind::Method
-            },
-            shown: o.shown.as_deref(),
-        });
-        return ranked(text, Span::new(start, at), offered.collect());
-    }
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
         return Completions::default();
     };
-    // A member name that resolved: its own receiver's offers are not recorded yet (§1a).
+    let range = Span::new(name.at.start, at);
+    let offered = (name.offered.iter().flat_map(|o| o.iter())).map(Candidate::of);
+    // After `recv.`: a member hole offers its members, and a member that resolved none yet.
     let before = text.get(..name.at.start as usize).unwrap_or_default();
     if before.trim_end().ends_with('.') {
-        return Completions::default();
+        return ranked(text, range, offered.collect());
     }
-    ranked(
-        text,
-        Span::new(name.at.start, at),
-        seen(index, name.at.start, at),
-    )
+    let mut candidates = seen(index, name.at.start, at);
+    let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
+    candidates.extend(offered.filter(|o| !local.contains(o.name)));
+    ranked(text, range, candidates)
 }
 
 /// A name completion may offer, before it is matched and ranked.
@@ -85,6 +74,23 @@ pub(crate) struct Candidate<'a> {
     pub(crate) name: &'a str,
     pub(crate) kind: CompletionKind,
     pub(crate) shown: Option<&'a host::Shown>,
+}
+
+impl<'a> Candidate<'a> {
+    fn of(o: &'a host::Offer) -> Candidate<'a> {
+        let kind = match o.kind {
+            host::OfferKind::Field => CompletionKind::Field,
+            host::OfferKind::Method => CompletionKind::Method,
+            host::OfferKind::Fn => CompletionKind::Function,
+            host::OfferKind::Const => CompletionKind::Constant,
+        };
+        let shown = o.shown.as_deref();
+        Candidate {
+            name: &o.name,
+            kind,
+            shown,
+        }
+    }
 }
 
 /// The locals, params and top-level values seen at `at`, in a name starting at `from`: each

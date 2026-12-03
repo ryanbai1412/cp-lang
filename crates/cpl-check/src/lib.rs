@@ -752,7 +752,7 @@ struct Body {
     /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(SourceId, FnId, Vec<Ty>)>,
     /// The name facts recorded so far (editor/resolution.md §2, §5).
-    names: resolved::Recorded,
+    recorded: resolved::Recorded,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
     unmet_said: std::collections::HashSet<(SourceId, Ty, TraitId)>,
@@ -871,7 +871,7 @@ impl Body {
             omitted: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
-            names: resolved::Recorded::default(),
+            recorded: resolved::Recorded::default(),
             unmet_said: Default::default(),
             left_parts: Default::default(),
             refused_names: Default::default(),

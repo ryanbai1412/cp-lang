@@ -24,9 +24,24 @@ fn a_body_records_what_each_bare_name_resolved_to() {
         let s = (item.find(body).unwrap() + body.find(w).unwrap()) as u32;
         cpl_diag::Span::new(s, s + w.len() as u32)
     };
-    let got: Vec<_> = (typed.resolved.iter())
+    let mut got: Vec<_> = (typed.resolved.iter())
         .map(|r| (r.at, r.to.clone()))
         .collect();
+    // `nope` offers the module's fns, std's among them, checked here and dropped below.
+    for (_, to) in &mut got {
+        if let check::Resolution::Error {
+            wanted: check::Wanted::Value { offered },
+        } = to
+        {
+            let names: Vec<_> = offered.iter().map(|o| o.name.as_str()).collect();
+            assert!(
+                names.contains(&"twice") && names.contains(&"use_it"),
+                "{names:?}"
+            );
+            assert!(names.is_sorted(), "{names:?}");
+            offered.clear();
+        }
+    }
     let want = vec![
         (
             at("twice"),
@@ -42,7 +57,9 @@ fn a_body_records_what_each_bare_name_resolved_to() {
         (
             at("nope"),
             check::Resolution::Error {
-                wanted: check::Wanted::Value,
+                wanted: check::Wanted::Value {
+                    offered: Vec::new(),
+                },
             },
         ),
     ];

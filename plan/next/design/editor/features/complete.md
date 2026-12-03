@@ -72,10 +72,14 @@ right after the `.`. In a name being typed it offers the locals and params the n
 checker records each scope it closes (`TypedFn.scopes`, rolled back with a probe as `resolved`
 is), the index adds each item's span so params scope to their fn, and a binder is seen when it
 ends before the name and its innermost scope holds the cursor; the latest binder of a name
-shadows the others. Top-level values are seen after their binder. Open, each closed before
-completion leaves draft:
-- Module items, imports and prelude in a name being typed, from the checker's bare-name
-  lookup; a cursor with no name token yet (after `(` or `= `); `let x = x|` offers `x`.
+shadows the others. Top-level values are seen after their binder. A bare name that names
+nothing also offers the fns and consts of the module's view (its own, imported and prelude
+names), which the checker records in `Wanted::Value { offered }`; a local hides a fn of its
+name. Open, each closed before completion leaves draft:
+- Types, structs, enum variants and domains in a name being typed: they need resolution
+  variants of their own (resolution.md §6). A cursor with no name token yet (after `(` or
+  `= `); a bare name that resolves (`tot|` once `total` exists) offers only the scopes'
+  names; `let x = x|` offers `x`.
 - A name that follows a `.` is told from a bare one by the text before it; it should be the
   syntax node's kind, with the golden cursor cases (testing.md).
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's

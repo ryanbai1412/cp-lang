@@ -384,7 +384,13 @@ fn completion_offers_a_holes_members_best_first() {
 
 #[test]
 fn completion_offers_the_locals_and_params_a_name_sees() {
-    let head = "fn g(tally: Int) -> Int:\n    tally\nfn f(count: Int, cap: Int) -> Int:\n";
+    let head = "fn tzz() -> Int:\n    1\nfn g(tally: Int) -> Int:\n    tally\nfn f(count: Int, cap: Int) -> Int:\n";
+    let local = |c: &&crate::Completion| {
+        matches!(
+            c.kind,
+            crate::CompletionKind::Local | crate::CompletionKind::Param
+        )
+    };
     let body = "    let total = 1\n    for i in 0..count:\n        let tiny = i\n";
     for (tail, want) in [
         ("    t\n    total\n", &["total", "count"][..]),
@@ -401,8 +407,20 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
         let api = snapshot.file(&file).unwrap();
         let at = (src.rfind(" t\n").unwrap() + 2) as u32;
         let got = api.complete(at).unwrap();
-        let labels: Vec<_> = got.items.iter().map(|c| c.label.as_str()).collect();
+        let labels: Vec<_> = got
+            .items
+            .iter()
+            .filter(local)
+            .map(|c| c.label.as_str())
+            .collect();
         assert_eq!(labels, want, "{tail:?}");
+        assert_eq!(got.items[0].label, want[0], "a local before a fn");
+        let fns = got
+            .items
+            .iter()
+            .filter(|c| c.kind == crate::CompletionKind::Function);
+        let fns: Vec<_> = fns.map(|c| c.label.as_str()).collect();
+        assert!(fns.contains(&"tzz") && !fns.contains(&"g"), "{fns:?}");
     }
 }
 
