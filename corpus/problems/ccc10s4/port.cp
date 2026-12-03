@@ -16,7 +16,7 @@ let outside = Region.first!
 // a side seen once is open, waiting for the pen on its other side; what stays open faces outside
 var fences: List<(u: Region, v: Region, w: Int)> = []
 var open = Map<(Int, Int), (pen: Region, cost: Int)>()
-for pen in Region.after(outside):
+for pen in outside.after:
     let m: 3..=8 = read()
     let posts: [m]1..=1000 = read()
     let costs: [m]1..=5000 = read()

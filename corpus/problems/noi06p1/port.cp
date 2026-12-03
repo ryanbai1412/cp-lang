@@ -19,7 +19,7 @@ let plan: [User]0..=1 = read()  // 1 is B
 let switch: [User]0..=500_000 = read()
 var flow: [User, User]Int = 0  // i < j only
 for i in User:
-    for j in User.after(i):
+    for j in i.after:
         let f: 0..=500 = read()
         flow[i, j] = f
 let reach = Prefix<User, User, Int>([User, User] (i, j) => flow[min(i, j), max(i, j)])

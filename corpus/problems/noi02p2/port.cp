@@ -33,6 +33,6 @@ let referee = Child.find(p => right[p] != left[Child.wrap(Int(p) + 1)])!
 var role: [Child]Role = Referee
 for p in (..referee).rev:
     role[p] = if right[p] == (role[p.next!] == Star): Star else: Moon
-for p in Child.after(referee):
+for p in referee.after:
     role[p] = if left[p] == (role[p.prev!] == Star): Star else: Moon
 for c in Child: print("Answer", role[c].ord)

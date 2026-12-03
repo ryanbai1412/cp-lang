@@ -48,7 +48,7 @@ fn buy_souvenirs(p0: Int):
     while T.any(i => price[i] == None):
         for i in T.rev:
             if let v = price[i]:
-                if T.after(i).any(j => price[j] == None): pay(v - 1); break
+                if i.after.any(j => price[j] == None): pay(v - 1); break
             elif let e = eq[i]:
                 if e.types.len == 1: learn(i, e.sum) else: pay(e.sum / e.types.len)
                 break

@@ -12,7 +12,7 @@ domain I = read(1..=5_000)
 let p: [I]1..=5_000 = read()
 print(
     sum(
-        min(count(p[j] > p[i] for j in I.before(i)), count(p[j] > p[i] for j in I.after(i)))
+        min(count(p[j] > p[i] for j in i.before), count(p[j] > p[i] for j in i.after))
         for i in I
     )
 )

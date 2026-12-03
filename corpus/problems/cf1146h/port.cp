@@ -19,7 +19,7 @@ let pts: [V]Pt = read()
 // No three points are collinear, so the points left of j -> i are the rest of those right of i -> j.
 var left: [V, V]Bitset<V> = Bitset<V>.new()
 for i in V:
-    for j in V.after(i):
+    for j in i.after:
         left[i, j] = Bitset<V>.of(k for k in V if turn(pts[i], pts[j], pts[k]) > 0)
         left[j, i] = left[i, j].complement().without(i).without(j)
 
@@ -29,8 +29,8 @@ fn twice_excess(inside: Int) -> Int = inside * (inside - 1) - inside * (n - 4)
 let twice_total = sum(
     twice_excess((left[i, j] & left[j, k] & left[k, i]).len)
     for i in V,
-    j in V.after(i),
-    k in V.after(i)
+    j in i.after,
+    k in i.after
     if k in left[i, j]
 )
 print(choose(n, 5) + twice_total / 2)

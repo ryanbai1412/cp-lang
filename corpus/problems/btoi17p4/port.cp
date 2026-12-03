@@ -69,7 +69,7 @@ fn groups() -> ?[V]List<V>:
         let b = group_of(u) else: return None
         blocks[u] = b
     for i in V:
-        for j in V.after(i):
+        for j in i.after:
             let cut = minus(blocks[i], blocks[j])
             if valid(cut): blocks[i] = cut
             else: blocks[j] = minus(blocks[j], blocks[i])
