@@ -68,10 +68,11 @@ jobs:
           node-version: "24"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      - name: Install
-        run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps chromium
+      # Built first: the install generates the editor's name tables from `cpl doc`.
       - name: Build cpl
         run: cargo build --release -p cpl-cli
+      - name: Install
+        run: pnpm install --frozen-lockfile && pnpm --dir web exec playwright install --with-deps chromium
       # The site build runs scripts/build-wasm.sh (wasm-opt and the size check
       # are part of it) and the content gate.
       - name: Build
