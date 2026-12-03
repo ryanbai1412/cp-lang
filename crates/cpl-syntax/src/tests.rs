@@ -695,3 +695,16 @@ fn a_let_chains_and_is_fixed_only_where_the_comma_parses() {
         fixes(ends_the_line)
     );
 }
+
+/// Every node kind has its own row in the table of words, so each is named as itself.
+#[test]
+fn each_node_kind_is_named_by_its_own_row() {
+    for (i, (kind, word)) in crate::file::WORDS.iter().enumerate() {
+        assert_eq!(*kind as usize, i, "{kind:?}");
+        assert_eq!(kind.describe(), *word);
+    }
+    assert_eq!(
+        NodeKind::TableFill.describe(),
+        "a table filled with one value, `[n] value`"
+    );
+}

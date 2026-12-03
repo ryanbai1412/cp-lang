@@ -23,11 +23,7 @@ pub mod views;
 pub use decls::Cx;
 pub use synth::{jagged, memo_clear_name, memo_key, SynthBody};
 
-/// The name of a syntax node's kind, for saying which one is not implemented.
-pub fn kind_name(kind: &impl std::fmt::Debug) -> String {
-    let text = format!("{kind:?}");
-    let end = text
-        .find(|c: char| !c.is_alphanumeric())
-        .unwrap_or(text.len());
-    text[..end].to_string()
+/// What a syntax node is, in the user's words, for saying which one is not built.
+pub fn kind_name(node: &impl cpl_syntax::ast::AstNode) -> String {
+    node.syntax().kind().describe().to_string()
 }

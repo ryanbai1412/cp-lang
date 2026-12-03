@@ -19,12 +19,7 @@ impl Infer<'_> {
             .and_then(|b| Some((bare_name(&b)?, b)))
             .map(|(n, b)| (b, n))
         else {
-            self.err(
-                span,
-                Unbuilt::Expression {
-                    kind: "Generic".into(),
-                },
-            );
+            self.err(span, Unbuilt::Expression { kind: kind_name(g) });
             return err;
         };
         let n = n.as_str();
@@ -87,12 +82,7 @@ impl Infer<'_> {
             _ => None,
         };
         let Some((base, name)) = field else {
-            self.err(
-                span,
-                Unbuilt::Expression {
-                    kind: "Generic".into(),
-                },
-            );
+            self.err(span, Unbuilt::Expression { kind: kind_name(g) });
             return TExpr {
                 kind: TK::Error,
                 ty: Ty::Error,

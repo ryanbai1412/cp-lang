@@ -58,6 +58,20 @@ fn a_refused_fn_is_one_refusal() {
     assert_eq!(ds, ["decls: program:1:1: slice: decorator `@cache`"]);
 }
 
+/// A refusal names what is not built in the user's words, never the parser's name for it.
+#[test]
+fn a_refusal_names_the_construct_as_written() {
+    let ds: Vec<String> = diags("let a = [3] 1..=9 = read()\nprint(a)\n")
+        .iter()
+        .map(|d| d.to_string())
+        .collect();
+    assert!(
+        ds.iter()
+            .any(|d| d.ends_with("slice: a table filled with one value, `[n] value`")),
+        "{ds:?}"
+    );
+}
+
 /// A diagnostic is data: its code, its place in its file and, for a refusal, the feature.
 #[test]
 fn a_diagnostic_is_its_code_place_and_feature() {

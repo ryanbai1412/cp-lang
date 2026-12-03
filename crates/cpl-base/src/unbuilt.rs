@@ -222,8 +222,7 @@ impl fmt::Display for Unbuilt {
             LazyParam { name } => write!(f, "a lazy parameter `{name}`"),
             UseOfOwn { name } => write!(f, "`use` of `{name}`, which this file also declares"),
             UseMissing { module, name } => write!(f, "`{module}` has no pub `{name}` the slice declares"),
-            Expression { kind } => write!(f, "expression {kind}"),
-            Statement { kind } => write!(f, "statement {kind}"),
+            Expression { kind } | Statement { kind } => write!(f, "{kind}"),
             Type { kind } => write!(f, "type {kind}"),
             LibraryItem { kind } => write!(f, "library item {kind}"),
         }
