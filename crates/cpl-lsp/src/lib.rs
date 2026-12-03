@@ -1,0 +1,275 @@
+//! The language server's protocol core (plan/next/design/editor/lsp.md): a state machine with
+//! no IO. A transport calls [`Server::handle`] per message and [`Server::tick`] until
+//! [`Server::idle`]; every fact comes from `cpl-api`, and this crate only maps it.
+mod doc;
+mod publish;
+
+use cpl_api::{Change, FileId, Workspace};
+use cpl_json::{obj, Value};
+use doc::{Doc, Encoding};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+/// LSP error codes the server replies with.
+const NOT_INITIALIZED: i64 = -32002;
+const INVALID_REQUEST: i64 = -32600;
+const METHOD_NOT_FOUND: i64 = -32601;
+
+/// Deferred work, run in queue order by `tick` (lsp.md 5).
+enum Job {
+    /// Hands every document change since the last `Apply` to the workspace as one revision.
+    Apply,
+    /// Publishes one open document's diagnostics at the revision the last `Apply` made.
+    Diagnose(String),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum State {
+    Fresh,
+    Running,
+    ShutDown,
+}
+
+pub struct Server {
+    ws: Workspace,
+    docs: BTreeMap<String, Doc>,
+    queue: VecDeque<Job>,
+    enc: Encoding,
+    state: State,
+    /// Documents whose text changed, and files closed, since the last `Apply`.
+    changed: BTreeSet<String>,
+    closed: Vec<FileId>,
+    /// The last diagnostics published per URI, so an unchanged list is not sent again.
+    published: BTreeMap<String, Value>,
+    exit: Option<i32>,
+}
+
+impl Default for Server {
+    fn default() -> Server {
+        Server::new(Workspace::closed())
+    }
+}
+
+impl Server {
+    pub fn new(ws: Workspace) -> Server {
+        Server {
+            ws,
+            docs: BTreeMap::new(),
+            queue: VecDeque::new(),
+            enc: Encoding::Utf16,
+            state: State::Fresh,
+            changed: BTreeSet::new(),
+            closed: Vec::new(),
+            published: BTreeMap::new(),
+            exit: None,
+        }
+    }
+
+    /// The process exit code once `exit` arrived: 0 after `shutdown`, else 1.
+    pub fn exit_code(&self) -> Option<i32> {
+        self.exit
+    }
+
+    /// Takes one message: updates documents, queues work and answers what needs no checking.
+    pub fn handle(&mut self, msg: &Value) -> Vec<Value> {
+        let Some(method) = msg.get("method").and_then(Value::as_str) else {
+            return Vec::new();
+        };
+        let params = msg.get("params").cloned().unwrap_or_default();
+        match msg.get("id") {
+            Some(id) => vec![self.request(id.clone(), method, &params)],
+            None => self.notify(method, &params),
+        }
+    }
+
+    fn request(&mut self, id: Value, method: &str, params: &Value) -> Value {
+        let answer = match (self.state, method) {
+            (State::Fresh, "initialize") => {
+                self.state = State::Running;
+                Ok(self.initialize(params))
+            }
+            (State::Fresh, _) => Err((NOT_INITIALIZED, "the server is not initialized")),
+            (State::ShutDown, _) => Err((INVALID_REQUEST, "the server is shut down")),
+            (State::Running, "shutdown") => {
+                self.state = State::ShutDown;
+                Ok(Value::Null)
+            }
+            (State::Running, "initialize") => Err((INVALID_REQUEST, "initialized already")),
+            (State::Running, _) => Err((METHOD_NOT_FOUND, "no such method")),
+        };
+        match answer {
+            Ok(result) => obj([("jsonrpc", "2.0".into()), ("id", id), ("result", result)]),
+            Err((code, message)) => obj([
+                ("jsonrpc", "2.0".into()),
+                ("id", id),
+                (
+                    "error",
+                    obj([("code", Value::Int(code)), ("message", message.into())]),
+                ),
+            ]),
+        }
+    }
+
+    fn initialize(&mut self, params: &Value) -> Value {
+        let offered = params.at(&["capabilities", "general", "positionEncodings"]);
+        let utf8 =
+            (offered.as_array().unwrap_or_default().iter()).any(|e| e.as_str() == Some("utf-8"));
+        self.enc = if utf8 {
+            Encoding::Utf8
+        } else {
+            Encoding::Utf16
+        };
+        let capabilities = obj([
+            ("positionEncoding", self.enc.name().into()),
+            (
+                "textDocumentSync",
+                obj([("openClose", true.into()), ("change", Value::Int(2))]),
+            ),
+        ]);
+        obj([
+            ("capabilities", capabilities),
+            (
+                "serverInfo",
+                obj([
+                    ("name", "cpl".into()),
+                    ("version", env!("CARGO_PKG_VERSION").into()),
+                ]),
+            ),
+        ])
+    }
+
+    fn notify(&mut self, method: &str, params: &Value) -> Vec<Value> {
+        if method == "exit" {
+            self.exit = Some(if self.state == State::ShutDown { 0 } else { 1 });
+            return Vec::new();
+        }
+        if self.state != State::Running {
+            return Vec::new();
+        }
+        let doc = params.get("textDocument");
+        let uri = doc.and_then(|d| d.get("uri")).and_then(Value::as_str);
+        let Some(uri) = uri.map(str::to_string) else {
+            return Vec::new();
+        };
+        let version = doc.and_then(|d| d.get("version")).and_then(Value::as_i64);
+        let version = version.unwrap_or(0) as i32;
+        match method {
+            "textDocument/didOpen" => {
+                let text = doc.and_then(|d| d.get("text")).and_then(Value::as_str);
+                let doc = Doc::new(file_of(&uri), version, text.unwrap_or("").into());
+                self.docs.insert(uri.clone(), doc);
+                self.changed(uri);
+                Vec::new()
+            }
+            "textDocument/didChange" => {
+                let Some(d) = self.docs.get_mut(&uri) else {
+                    return Vec::new();
+                };
+                let changes = params.get("contentChanges").and_then(Value::as_array);
+                let applied =
+                    (changes.unwrap_or_default().iter()).try_for_each(|c| d.change(c, self.enc));
+                d.version = version;
+                if applied.is_err() {
+                    return self.drop_doc(&uri, "a change's range lies outside the document");
+                }
+                self.changed(uri);
+                Vec::new()
+            }
+            "textDocument/didClose" => {
+                self.close(&uri);
+                vec![publish::clear(&uri)]
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Queues an `Apply` for `uri`'s new text: queued diagnostics of the old revision go, and
+    /// consecutive applies merge.
+    fn changed(&mut self, uri: String) {
+        self.changed.insert(uri);
+        self.queue.retain(|j| !matches!(j, Job::Diagnose(_)));
+        if !matches!(self.queue.back(), Some(Job::Apply)) {
+            self.queue.push_back(Job::Apply);
+        }
+    }
+
+    fn close(&mut self, uri: &str) {
+        if let Some(d) = self.docs.remove(uri) {
+            self.closed.push(d.file);
+            self.published.remove(uri);
+            self.changed.remove(uri);
+            self.queue.retain(|j| !matches!(j, Job::Diagnose(_)));
+            if !matches!(self.queue.back(), Some(Job::Apply)) {
+                self.queue.push_back(Job::Apply);
+            }
+        }
+    }
+
+    /// Drops a document an edit could not be applied to; its next `didOpen` restores it.
+    fn drop_doc(&mut self, uri: &str, why: &str) -> Vec<Value> {
+        self.close(uri);
+        let message = format!("{uri}: {why}; reopen the document");
+        vec![
+            publish::clear(uri),
+            obj([
+                ("jsonrpc", "2.0".into()),
+                ("method", "window/logMessage".into()),
+                (
+                    "params",
+                    obj([("type", Value::Int(1)), ("message", message.into())]),
+                ),
+            ]),
+        ]
+    }
+
+    /// Runs one queued job.
+    pub fn tick(&mut self) -> Vec<Value> {
+        match self.queue.pop_front() {
+            None => Vec::new(),
+            Some(Job::Apply) => {
+                let mut changes: Vec<Change> = std::mem::take(&mut self.closed)
+                    .into_iter()
+                    .map(|file| Change::Remove { file })
+                    .collect();
+                for uri in std::mem::take(&mut self.changed) {
+                    if let Some(d) = self.docs.get(&uri) {
+                        let (file, text) = (d.file.clone(), d.text.clone());
+                        changes.push(Change::SetText { file, text });
+                    }
+                }
+                self.ws.apply(changes);
+                let open = self.docs.keys().cloned().map(Job::Diagnose);
+                self.queue.extend(open);
+                Vec::new()
+            }
+            Some(Job::Diagnose(uri)) => {
+                let Some(d) = self.docs.get(&uri) else {
+                    return Vec::new();
+                };
+                let snapshot = self.ws.snapshot();
+                let Some(file) = snapshot.file(&d.file) else {
+                    return Vec::new();
+                };
+                let list =
+                    publish::diagnostics(&file.diagnostics(cpl_api::Depth::Full), d, self.enc);
+                if self.published.get(&uri) == Some(&list) {
+                    return Vec::new();
+                }
+                self.published.insert(uri.clone(), list.clone());
+                vec![publish::message(&uri, Some(d.version), list)]
+            }
+        }
+    }
+
+    pub fn idle(&self) -> bool {
+        self.queue.is_empty()
+    }
+}
+
+/// The file a document is: its path for a `file:` URI, else the URI itself, each its own
+/// program root.
+fn file_of(uri: &str) -> FileId {
+    FileId::new(uri.strip_prefix("file://").unwrap_or(uri))
+}
+
+#[cfg(test)]
+mod tests;

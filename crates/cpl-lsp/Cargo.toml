@@ -1,0 +1,11 @@
+[package]
+name = "cpl-lsp"
+description = "The language server's protocol core: LSP messages in, LSP messages out, no IO."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+cpl-api.workspace = true
+cpl-json.workspace = true

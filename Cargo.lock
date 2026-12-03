@@ -204,6 +204,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "cpl-lsp"
+version = "0.3.0"
+dependencies = [
+ "cpl-api",
+ "cpl-json",
+]
+
+[[package]]
 name = "cpl-ops"
 version = "0.3.0"
 dependencies = [

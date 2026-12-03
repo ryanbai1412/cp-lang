@@ -1,0 +1,151 @@
+//! Protocol sessions against the server core: lifecycle, document sync and pushed diagnostics.
+use super::Server;
+use cpl_json::{parse, Value};
+
+fn msg(s: &str) -> Value {
+    parse(s).unwrap()
+}
+
+fn drain(s: &mut Server) -> Vec<Value> {
+    let mut out = Vec::new();
+    while !s.idle() {
+        out.extend(s.tick());
+    }
+    out
+}
+
+fn started() -> Server {
+    let mut s = Server::default();
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    s.handle(&msg(
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+    ));
+    s
+}
+
+fn open(s: &mut Server, text: &str) {
+    let text = cpl_json::escape_string(text);
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{{"textDocument":{{"uri":"untitled:a","languageId":"cpl","version":1,"text":{text}}}}}}}"#
+    );
+    assert!(s.handle(&msg(&m)).is_empty());
+}
+
+fn change(s: &mut Server, version: i32, range: &str, text: &str) {
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","method":"textDocument/didChange","params":{{"textDocument":{{"uri":"untitled:a","version":{version}}},"contentChanges":[{{"range":{range},"text":"{text}"}}]}}}}"#
+    );
+    s.handle(&msg(&m));
+}
+
+fn published(out: &[Value]) -> Vec<&Value> {
+    (out.iter())
+        .filter(|m| m.at(&["method"]).as_str() == Some("textDocument/publishDiagnostics"))
+        .map(|m| m.at(&["params"]))
+        .collect()
+}
+
+#[test]
+fn a_request_before_initialize_is_refused() {
+    let mut s = Server::default();
+    let out = s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":7,"method":"textDocument/hover","params":{}}"#,
+    ));
+    assert_eq!(out[0].at(&["error", "code"]).as_i64(), Some(-32002));
+}
+
+#[test]
+fn utf8_is_chosen_only_when_offered() {
+    let mut s = Server::default();
+    let out = s.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"general":{"positionEncodings":["utf-16","utf-8"]}}}}"#,
+    ));
+    let caps = out[0].at(&["result", "capabilities"]);
+    assert_eq!(caps.at(&["positionEncoding"]).as_str(), Some("utf-8"));
+    let out = started().handle(&msg(r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#));
+    assert!(out[0].at(&["result"]).is_null());
+}
+
+#[test]
+fn a_type_error_is_published_at_its_range_with_its_version() {
+    let mut s = started();
+    open(&mut s, "// 𝄞𝄞\nlet x: Int = \"a\"\nprint(x)\n");
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p.len(), 1, "{out:?}");
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(1));
+    let ds = p[0].at(&["diagnostics"]).as_array().unwrap();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    let d = &ds[0];
+    assert_eq!(d.at(&["range", "start", "line"]).as_u32(), Some(1));
+    assert_eq!(d.at(&["range", "start", "character"]).as_u32(), Some(13));
+    assert_eq!(d.at(&["source"]).as_str(), Some("cpl"));
+}
+
+#[test]
+fn fixing_the_error_publishes_an_empty_list_at_the_new_version() {
+    let mut s = started();
+    open(&mut s, "let x: Int = \"a\"\nprint(x)\n");
+    drain(&mut s);
+    let r = r#"{"start":{"line":0,"character":13},"end":{"line":0,"character":16}}"#;
+    change(&mut s, 2, r, "1");
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p.len(), 1, "{out:?}");
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(2));
+    assert_eq!(
+        p[0].at(&["diagnostics"]).as_array().map(<[Value]>::len),
+        Some(0)
+    );
+}
+
+#[test]
+fn edits_queued_together_apply_as_one_revision_and_publish_once() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    let r = r#"{"start":{"line":0,"character":6},"end":{"line":0,"character":7}}"#;
+    change(&mut s, 2, r, "\\\"a\\\"");
+    change(
+        &mut s,
+        3,
+        r#"{"start":{"line":0,"character":9},"end":{"line":0,"character":9}}"#,
+        " + 1",
+    );
+    let out = drain(&mut s);
+    let p = published(&out);
+    assert_eq!(p.len(), 1, "{out:?}");
+    assert_eq!(p[0].at(&["version"]).as_i64(), Some(3));
+    assert_eq!(
+        p[0].at(&["diagnostics"]).as_array().map(<[Value]>::len),
+        Some(1)
+    );
+}
+
+#[test]
+fn a_change_outside_the_document_drops_it_and_says_so() {
+    let mut s = started();
+    open(&mut s, "print(1)\n");
+    drain(&mut s);
+    let r = r#"{"start":{"line":9,"character":0},"end":{"line":9,"character":1}}"#;
+    let m = format!(
+        r#"{{"jsonrpc":"2.0","method":"textDocument/didChange","params":{{"textDocument":{{"uri":"untitled:a","version":2}},"contentChanges":[{{"range":{r},"text":"x"}}]}}}}"#
+    );
+    let out = s.handle(&msg(&m));
+    assert_eq!(published(&out).len(), 1);
+    assert!(out
+        .iter()
+        .any(|m| m.at(&["method"]).as_str() == Some("window/logMessage")));
+}
+
+#[test]
+fn exit_after_shutdown_is_zero_and_otherwise_one() {
+    let mut s = started();
+    s.handle(&msg(r#"{"jsonrpc":"2.0","method":"exit"}"#));
+    assert_eq!(s.exit_code(), Some(1));
+    let mut s = started();
+    s.handle(&msg(r#"{"jsonrpc":"2.0","id":2,"method":"shutdown"}"#));
+    s.handle(&msg(r#"{"jsonrpc":"2.0","method":"exit"}"#));
+    assert_eq!(s.exit_code(), Some(0));
+}

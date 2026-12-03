@@ -85,6 +85,12 @@ deps = [
 rank = 13
 deps = ["cpl-driver", "cpl-db", "cpl-base", "cpl-diag", "cpl-json", "cpl-fmt"]
 
+# The language server's protocol core: maps api answers to LSP values, computes no fact
+# (plan/next/design/editor/lsp.md 1).
+[cpl-lsp]
+rank = 14
+deps = ["cpl-api", "cpl-json"]
+
 # The case runner's binaries and the suites that drive them: above every compiler crate, and
 # never a dependency of a shipped one.
 [cpl-cases-bin]
