@@ -56,7 +56,12 @@ pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
 }
 
 /// Struct `id`'s default type arguments, which name its earlier parameters and any struct.
-pub(super) fn struct_defaults(d: &mut Decls, mid: ModId, id: StructId, sd: &StructForm) {
+pub(super) fn struct_defaults(
+    d: &mut Decls,
+    (mid, item): (ModId, &ItemId),
+    id: StructId,
+    sd: &StructForm,
+) {
     if sd.generic_defaults.iter().all(Option::is_none) {
         return;
     }
@@ -68,7 +73,7 @@ pub(super) fn struct_defaults(d: &mut Decls, mid: ModId, id: StructId, sd: &Stru
         names: &|n: Sym| view.get(&n).copied(),
         env: &tables,
         syms: &tables.syms,
-        item: None,
+        item: Some(item.clone()),
         generics: &sd.generics,
         outer: &sd.generics,
         args: None,

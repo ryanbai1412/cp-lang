@@ -842,9 +842,9 @@ fn layer(
         }
     }
     // Then their default type arguments, which name its earlier parameters and any struct.
-    for (mid, _, s, id) in &pending {
+    for (mid, item, s, id) in &pending {
         if let (Form::Struct(sd), Some(Named::Struct(id))) = (s, id) {
-            super::structs::struct_defaults(&mut d, *mid, *id, sd);
+            super::structs::struct_defaults(&mut d, (*mid, item), *id, sd);
         }
     }
     // Traits first, for the defaults every use of one reads; impls last, for their trait's fns.

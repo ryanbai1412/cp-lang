@@ -14,6 +14,8 @@ use cpl_syntax::tree::SyntaxToken;
 use cpl_syntax::TokenKind;
 use cpl_ty::ty::{ConstArg, End};
 
+mod tables;
+
 /// The struct of `s`'s name with `n` type parameters, else `s` (R02.11.4).
 pub(crate) fn by_arity(
     arity: &HashMap<StructId, Vec<(StructId, usize)>>,
@@ -188,8 +190,17 @@ pub(super) fn alias(
     t
 }
 
-/// `Seq<T>` written where a trait is wanted.
+/// `Seq<T>` written where a trait is wanted; an error said with no place is placed at it.
 pub(super) fn trait_ref(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Option<TraitRef> {
+    let from = errors.len();
+    let r = trait_ref_unplaced(cx, t, errors);
+    if let TyForm::Written(w) = t {
+        place(cx, w.syntax().span(), &mut errors[from..]);
+    }
+    r
+}
+
+fn trait_ref_unplaced(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Option<TraitRef> {
     match t {
         TyForm::Named(n, args) => {
             let tr = trait_named(cx, Some(*n), cx.syms.text(*n).to_string(), errors)?;
@@ -390,12 +401,17 @@ fn param(cx: &TyCx, i: usize) -> Ty {
 pub(super) fn conv(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
     let from = errors.len();
     let ty = conv_unplaced(cx, t, errors);
+    place(cx, t.syntax().span(), &mut errors[from..]);
+    ty
+}
+
+/// Places each error of `errors` said with no place at `span` in `cx`'s item.
+fn place(cx: &TyCx, span: cpl_diag::Span, errors: &mut [Msg]) {
     if let Some(item) = cx.item.as_ref() {
-        for e in errors[from..].iter_mut().filter(|e| e.at.is_none()) {
-            e.at = Some(item.at(t.syntax().span()));
+        for e in errors.iter_mut().filter(|e| e.at.is_none()) {
+            e.at = Some(item.at(span));
         }
     }
-    ty
 }
 
 fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
@@ -1198,120 +1214,6 @@ impl BodyScope<'_> {
         };
         let r = f(&mut cx, &mut errors);
         (r, errors)
-    }
-}
-
-/// The tables as decls has built them so far, for the types it converts while building the rest.
-pub(super) struct Tables {
-    aliases: Keyed<AliasId, AliasDecl>,
-    consts: Keyed<ConstId, LibConst>,
-    structs: Keyed<StructId, StructDecl>,
-    pub(super) values: Arc<Vec<TopValue>>,
-    pub(super) syms: Syms,
-    ops: Arc<Vec<(Sym, FnId)>>,
-    getters: Arc<HashMap<Sym, FnId>>,
-    struct_sets: Arc<HashMap<StructId, usize>>,
-    struct_defaults: Arc<HashMap<StructId, Vec<Option<Ty>>>>,
-    struct_arity: Arc<HashMap<StructId, Vec<(StructId, usize)>>>,
-    tuples: Arc<HashMap<usize, StructId>>,
-    sugar: Sugar,
-    roles: Roles,
-    records: Arc<HashMap<Vec<String>, StructId>>,
-    members: Arc<HashMap<Sym, StructId>>,
-    core: Arc<HashMap<Sym, CoreType>>,
-}
-
-impl Decls {
-    /// Its tables as they are now, for the types decls converts while it builds the rest.
-    pub(super) fn tables(&self) -> Tables {
-        Tables {
-            aliases: self.aliases.clone(),
-            consts: self.consts.clone(),
-            structs: self.structs.clone(),
-            values: self.top_values.clone(),
-            syms: self.syms.clone(),
-            ops: self.operator_fns(),
-            getters: self.domain_getters(),
-            struct_sets: self.struct_sets.clone(),
-            struct_defaults: self.struct_defaults.clone(),
-            struct_arity: self.struct_arity.clone(),
-            tuples: self.tuples.clone(),
-            sugar: self.sugar,
-            roles: self.roles.clone(),
-            records: self.records.clone(),
-            members: self.member_types.clone(),
-            core: self.core_types.clone(),
-        }
-    }
-}
-
-impl Texts for Tables {
-    fn text(&self, s: Sym) -> &str {
-        self.syms.text(s)
-    }
-}
-
-impl TypeTables for Tables {
-    fn alias(&self, id: AliasId) -> &AliasDecl {
-        &self.aliases[id]
-    }
-    fn konst(&self, id: ConstId) -> &LibConst {
-        &self.consts[id]
-    }
-    fn core_type(&self, n: Sym) -> Option<CoreType> {
-        self.core.get(&n).copied()
-    }
-    fn top_value(&self, name: Sym) -> Option<(TopValueId, TopValue)> {
-        let v = top_value(&self.values, name)?;
-        Some((v.id, v.clone()))
-    }
-    fn operator(&self, op: Sym) -> Option<FnId> {
-        self.ops.iter().find(|(o, _)| *o == op).map(|&(_, f)| f)
-    }
-    fn getter(&self, m: Sym) -> Option<FnId> {
-        self.getters.get(&m).copied()
-    }
-}
-
-impl RoleStructs for Tables {
-    fn role_struct(&self, r: Role) -> Option<StructId> {
-        crate::views::role_struct_of(&self.roles, &self.sugar, r)
-    }
-}
-
-impl Shapes for Tables {
-    fn n_sets(&self, s: StructId) -> usize {
-        self.struct_sets.get(&s).copied().unwrap_or(0)
-    }
-    fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s].value_params
-    }
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
-        self.struct_defaults.get(&s)
-    }
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
-        crate::decls::owned_params(&self.structs[s])
-    }
-    fn by_arity(&self, s: StructId, n: usize) -> StructId {
-        by_arity(&self.struct_arity, s, n)
-    }
-    fn tuple(&self, n: usize) -> Option<StructId> {
-        self.tuples.get(&n).copied()
-    }
-    fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        record_of(&self.records, &self.syms, fields)
-    }
-    fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        fields_of_record(&self.records, &self.syms, s)
-    }
-    fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.structs[s].fields.iter().map(|(f, _)| *f).collect()
-    }
-    fn member(&self, m: Sym) -> Option<StructId> {
-        self.members.get(&m).copied()
-    }
-    fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
     }
 }
 

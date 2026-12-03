@@ -13,10 +13,10 @@ fn a_programs_declaration_errors_keep_their_order() {
         said,
         [
             "decls: program:10:1: E0202: a second struct `P` with 0 type parameters (R02.11.4)",
-            "decls: E0204: unknown type `Nope`",
+            "decls: program:1:14: E0204: unknown type `Nope`",
             "decls: program:7:8: E0204: unknown type `Unknown2`",
             "decls: program:3:1: E0323: type alias `A` is defined by itself, so it names no type",
-            "decls: E0204: unknown trait `Missing`",
+            "decls: program:4:6: E0204: unknown trait `Missing`",
         ]
     );
 }

@@ -510,7 +510,7 @@ core-01/line-comment-runs-to-eol.cp	run	cpp	pass
 core-01/line-comment-runs-to-eol.cp	run	engine	pass	
 core-01/line-comment-runs-to-eol.cp	run	interp	pass	
 core-01/list-repeat-times-n.cp	check	next	wrong-reject	check: program:4:7: E0606: `List<Int>` does not implement `Mul`
-core-01/local-items.cp	check	next	unbuilt	check: program:5:5: slice: statement Struct
+core-01/local-items.cp	check	next	unbuilt	check: program:5:5: slice: a struct
 core-01/lone-cr-in-comment-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
 core-01/lone-cr-in-string-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
 core-01/lone-cr-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
@@ -1149,7 +1149,7 @@ core-02/heap-clone-explicit.cp	run	cpp	pass
 core-02/heap-clone-explicit.cp	run	engine	pass	
 core-02/heap-clone-explicit.cp	run	interp	pass	
 core-02/heap-moves-str.cp	check	next	pass	E0608: `a` is used here after it was moved = help: write `a.clone()` where it moved to keep both
-core-02/implicit-type-param.cp	check	next	wrong-reject	decls: E0204: unknown type `T`
+core-02/implicit-type-param.cp	check	next	wrong-reject	decls: program:3:17: E0204: unknown type `T`
 core-02/inference-annotated-optional.cp	check	next	pass	
 core-02/inference-annotated-optional.cp	run	canonical	pass	
 core-02/inference-annotated-optional.cp	run	cpp	pass	
@@ -1197,8 +1197,8 @@ core-02/list-slice-keys.cp	run	canonical	pass
 core-02/list-slice-keys.cp	run	cpp	pass	
 core-02/list-slice-keys.cp	run	engine	pass	
 core-02/list-slice-keys.cp	run	interp	pass	
-core-02/literal-union-match.cp	check	next	unbuilt	decls: slice: type Value
-core-02/literal-union-nonexhaustive.cp	check	next	unbuilt	decls: slice: type Value
+core-02/literal-union-match.cp	check	next	unbuilt	decls: program:3:9: slice: type Value
+core-02/literal-union-nonexhaustive.cp	check	next	unbuilt	decls: program:3:9: slice: type Value
 core-02/literal-union-read.cp	check	next	unbuilt	check: program:5:15: slice: type Value
 core-02/local-range-type-runtime-bound.cp	check	next	pass	
 core-02/local-range-type-runtime-bound.cp	run	canonical	pass	
@@ -1302,7 +1302,7 @@ core-02/plain-element-copies.cp	run	canonical	pass
 core-02/plain-element-copies.cp	run	cpp	pass	
 core-02/plain-element-copies.cp	run	engine	pass	
 core-02/plain-element-copies.cp	run	interp	pass	
-core-02/product-union-domains.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is Bin
+core-02/product-union-domains.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is an operation `a + b`
 core-02/question-extent-let-stays-optional.cp	check	next	pass	
 core-02/question-extent-let-stays-optional.cp	run	canonical	pass	
 core-02/question-extent-let-stays-optional.cp	run	cpp	pass	
@@ -1518,7 +1518,7 @@ core-02/top-level-let-ends-a-signature-range.cp	run	canonical	pass
 core-02/top-level-let-ends-a-signature-range.cp	run	cpp	pass	
 core-02/top-level-let-ends-a-signature-range.cp	run	engine	pass	
 core-02/top-level-let-ends-a-signature-range.cp	run	interp	pass	
-core-02/top-level-var-cannot-end-a-type.cp	check	next	wrong-error	wanted E0326 on line 6, got: decls: E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
+core-02/top-level-var-cannot-end-a-type.cp	check	next	pass	E0326: a type can't end at `m`, a `var` that may change while the type is in use; declare `m` with `let`
 core-02/tuple-fields.cp	check	next	pass	
 core-02/tuple-fields.cp	run	canonical	pass	
 core-02/tuple-fields.cp	run	cpp	pass	
@@ -1768,7 +1768,7 @@ core-03/negative-product-overflow-traps.cp	run	cpp	pass
 core-03/negative-product-overflow-traps.cp	run	engine	pass	
 core-03/negative-product-overflow-traps.cp	run	interp	pass	
 core-03/no-u8.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
-core-03/no-user-niche-trait.cp	check	next	wrong-error	wanted E0204 on line 4, got: decls: E0204: unknown trait `Niche`
+core-03/no-user-niche-trait.cp	check	next	pass	E0204: unknown trait `Niche`
 core-03/none-is-max-identity.cp	check	next	pass	
 core-03/none-is-max-identity.cp	run	canonical	pass	
 core-03/none-is-max-identity.cp	run	engine	pass	
@@ -3186,9 +3186,9 @@ core-04/table-one-cell-parameter.cp	run	canonical	pass
 core-04/table-one-cell-parameter.cp	run	cpp	pass	
 core-04/table-one-cell-parameter.cp	run	engine	pass	
 core-04/table-one-cell-parameter.cp	run	interp	pass	
-core-04/table-over-keys-probed-twice-names-one-domain.cp	check	next	unbuilt	decls: slice: a range type whose ends are not constants, outside a body
-core-04/table-over-keys-traps-outside.cp	check	next	unbuilt	check: program:4:9: slice: expression Fill
-core-04/table-over-keys.cp	check	next	unbuilt	check: program:5:9: slice: expression Fill
+core-04/table-over-keys-probed-twice-names-one-domain.cp	check	next	unbuilt	decls: program:5:24: slice: a range type whose ends are not constants, outside a body
+core-04/table-over-keys-traps-outside.cp	check	next	unbuilt	check: program:4:9: slice: a table filled with one value, `[n] value`
+core-04/table-over-keys.cp	check	next	unbuilt	check: program:5:9: slice: a table filled with one value, `[n] value`
 core-04/table-over-named-product-unpacks.cp	check	next	unbuilt	check: slice: a top-level domain that is not declared
 core-04/table-over-view-keys-keeps-keys.cp	check	next	unbuilt	check: program:5:10: E0204: unknown type `w.keys`
 core-04/three-axis-table-one-name.cp	check	next	pass	
@@ -3738,7 +3738,7 @@ core-05/exercise-32-view-walked-twice-then-write.cp	run	canonical	pass
 core-05/exercise-32-view-walked-twice-then-write.cp	run	cpp	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	run	engine	pass	
 core-05/exercise-32-view-walked-twice-then-write.cp	run	interp	pass	
-core-05/exercise-33-lends-result-loop-writes-source.cp	check	next	wrong-error	wanted E0602 on line 10, got: decls: E0204: unknown type `Filter`
+core-05/exercise-33-lends-result-loop-writes-source.cp	check	next	wrong-error	wanted E0602 on line 10, got: decls: program:9:31: E0204: unknown type `Filter`
 core-05/exercise-34-loop-writes-separate-clone.cp	check	next	pass	
 core-05/exercise-34-loop-writes-separate-clone.cp	run	canonical	pass	
 core-05/exercise-34-loop-writes-separate-clone.cp	run	cpp	pass	
@@ -3876,7 +3876,7 @@ core-05/lends-mut-place.cp	run	canonical	pass
 core-05/lends-mut-place.cp	run	cpp	pass	
 core-05/lends-mut-place.cp	run	engine	pass	
 core-05/lends-mut-place.cp	run	interp	pass	
-core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	unbuilt	check: program:9:9: slice: expression Mut
+core-05/lends-mut-result-bound-with-mut-writes-the-place.cp	check	next	unbuilt	check: program:9:9: slice: a `mut` place
 core-05/lends-mut-result-read-without-mut.cp	check	next	unbuilt	check: program:9:9: slice: `at` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/lends-mut-slice-is-a-mut-place.cp	check	next	unbuilt	check: program:19:1: slice: `window` yields or lends, and is used other than in a `for` or as the target of an assignment
 core-05/lends-named-source-only.cp	check	next	pass	E0603: `pick` would return `b`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
@@ -3896,7 +3896,7 @@ core-05/lends-result-struct-parser.cp	check	next	pass
 core-05/lends-result-struct-parser.cp	run	canonical	pass	
 core-05/lends-result-struct-parser.cp	run	engine	pass	
 core-05/lends-result-struct-parser.cp	run	interp	pass	
-core-05/lent-generator-blocks-overlapping-write.cp	check	next	wrong-error	wanted E0602 on line 8, got: decls: E0204: unknown type `Seq`
+core-05/lent-generator-blocks-overlapping-write.cp	check	next	wrong-error	wanted E0602 on line 8, got: decls: program:7:31: E0204: unknown type `Seq`
 core-05/lent-key-pushed-into-a-local-list.cp	check	next	pass	
 core-05/lent-key-pushed-into-a-local-list.cp	run	canonical	pass	
 core-05/lent-key-pushed-into-a-local-list.cp	run	engine	pass	
@@ -4104,8 +4104,8 @@ core-05/mut-place-of-a-map-entry-at-top-level.cp	run	canonical	pass
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	engine	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	interp	pass	
 core-05/mut-place-source-not-read-while-lent.cp	check	next	pass	E0602: `a` is lent for writing to the cell this is in; it can't be read until that ends
-core-05/mut-relend-ends-at-last-use.cp	check	next	unbuilt	check: program:7:9: slice: expression Mut
-core-05/mut-relend-freezes-the-original.cp	check	next	unbuilt	check: program:7:9: slice: expression Mut
+core-05/mut-relend-ends-at-last-use.cp	check	next	unbuilt	check: program:7:9: slice: a `mut` place
+core-05/mut-relend-freezes-the-original.cp	check	next	unbuilt	check: program:7:9: slice: a `mut` place
 core-05/mut-self-method-of-an-element.cp	check	next	pass	
 core-05/mut-self-method-of-an-element.cp	run	canonical	pass	
 core-05/mut-self-method-of-an-element.cp	run	cpp	pass	
@@ -4973,7 +4973,10 @@ core-07/adjacent.cp	run	canonical	pass
 core-07/adjacent.cp	run	cpp	pass	
 core-07/adjacent.cp	run	engine	pass	
 core-07/adjacent.cp	run	interp	pass	
-core-07/and-or-operator-values-over-bools.cp	check	next	wrong-reject	check: program:7:33: E0302: expected `Int`, found `Bool`
+core-07/and-or-operator-values-over-bools.cp	check	next	pass	
+core-07/and-or-operator-values-over-bools.cp	run	canonical	pass	
+core-07/and-or-operator-values-over-bools.cp	run	engine	pass	
+core-07/and-or-operator-values-over-bools.cp	run	interp	pass	
 core-07/array-equals-list.cp	check	next	pass	
 core-07/array-equals-list.cp	run	canonical	pass	
 core-07/array-equals-list.cp	run	cpp	pass	
@@ -5408,6 +5411,11 @@ core-07/prev-permutation-walks-all.cp	run	canonical	pass
 core-07/prev-permutation-walks-all.cp	run	cpp	pass	
 core-07/prev-permutation-walks-all.cp	run	engine	pass	
 core-07/prev-permutation-walks-all.cp	run	interp	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	check	next	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	canonical	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	cpp	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	engine	pass	
+core-07/print-arrays-of-two-fixed-domains.cp	run	interp	pass	
 core-07/product-pairs-every-x-with-every-y.cp	check	next	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	canonical	pass	
 core-07/product-pairs-every-x-with-every-y.cp	run	cpp	pass	
@@ -5439,11 +5447,6 @@ core-07/range-slice-outside-traps.cp	run	canonical	pass
 core-07/range-slice-outside-traps.cp	run	cpp	pass	
 core-07/range-slice-outside-traps.cp	run	engine	pass	
 core-07/range-slice-outside-traps.cp	run	interp	pass	
-core-07/print-arrays-of-two-fixed-domains.cp	check	next	pass	
-core-07/print-arrays-of-two-fixed-domains.cp	run	canonical	pass	
-core-07/print-arrays-of-two-fixed-domains.cp	run	cpp	pass	
-core-07/print-arrays-of-two-fixed-domains.cp	run	engine	pass	
-core-07/print-arrays-of-two-fixed-domains.cp	run	interp	pass	
 core-07/range-sum-closed-form-exact-near-limit.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-closed-form-traps-on-overflow.cp	check	next	timeout	the interpreter passed 10 s
 core-07/range-sum-is-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
@@ -6231,7 +6234,7 @@ core-08/if-bound-struct-needs-impl.cp	run	canonical	pass
 core-08/if-bound-struct-needs-impl.cp	run	cpp	pass	
 core-08/if-bound-struct-needs-impl.cp	run	engine	pass	
 core-08/if-bound-struct-needs-impl.cp	run	interp	pass	
-core-08/if-const.cp	check	next	unbuilt	check: program:4:1: slice: statement `if const`
+core-08/if-const.cp	check	next	unbuilt	check: program:4:1: slice: `if const`
 core-08/impl-blanket-extra-member.cp	check	next	pass	E0203: `Scaled` has no fn `twice` = help: a helper of the type's own goes in the type's own `impl`
 core-08/impl-choice-must-meet-the-associated-type-bound.cp	check	next	pass	E0606: `impl Keyed` chooses a type for `K` with no `impl Ord` (R08.1.1)
 core-08/impl-chooses-an-associated-type-per-kind.cp	check	next	pass	
@@ -6306,7 +6309,7 @@ core-08/indexed-bound-types-the-body.cp	check	next	pass
 core-08/indexed-bound-types-the-body.cp	run	canonical	pass	
 core-08/indexed-bound-types-the-body.cp	run	engine	pass	
 core-08/indexed-bound-types-the-body.cp	run	interp	pass	
-core-08/infer-domain-from-bounds.cp	check	next	unbuilt	decls: slice: a bound that is not a named trait
+core-08/infer-domain-from-bounds.cp	check	next	unbuilt	decls: program:9:24: slice: a bound that is not a named trait
 core-08/inherent-before-trait.cp	check	next	pass	
 core-08/inherent-before-trait.cp	run	canonical	pass	
 core-08/inherent-before-trait.cp	run	cpp	pass	
@@ -6392,7 +6395,7 @@ core-08/no-higher-kinded.cp	check	next	wrong-error	wanted E0501 on line 3, got: 
 core-08/no-implicit-conversion.cp	check	next	pass	E0302: expected `F64`, found `Int`
 core-08/no-inheritance.cp	check	next	wrong-error	wanted E0501 on line 4, got: syntax: program:4:11: E0103: expected `:` and the field's type, found `)`
 core-08/no-macros.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0107: expected the end of the line, found a name
-core-08/no-orphan-impl-of-an-imported-trait.cp	check	next	wrong-error	wanted E0501 on line 5, got: decls: E0204: unknown trait `Monoid`
+core-08/no-orphan-impl-of-an-imported-trait.cp	check	next	wrong-error	wanted E0501 on line 5, got: decls: program:5:6: E0204: unknown trait `Monoid`
 core-08/no-orphan-impl.cp	check	next	pass	E0501: `Hash` and the type are both declared elsewhere: an impl lives with one of them
 core-08/no-record-subtyping.cp	check	next	pass	E0302: expected `(w: Int)`, found `(w: Int, u: Int)`
 core-08/none-into-a-fields-cell-takes-the-cell-type.cp	check	next	pass	
@@ -6830,7 +6833,7 @@ core-09/library-assert-holds-in-limit.cp	run	canonical	pass
 core-09/library-assert-holds-in-limit.cp	run	cpp	pass	
 core-09/library-assert-holds-in-limit.cp	run	engine	pass	
 core-09/library-assert-holds-in-limit.cp	run	interp	pass	
-core-09/lint-allowed.cp	check	next	unbuilt	check: program:3:1: slice: statement WithStmt
+core-09/lint-allowed.cp	check	next	unbuilt	check: program:3:1: slice: a `with` block
 core-09/lint-fires.cp	check	next	unbuilt	a lint
 core-09/ln-of-a-negative-traps.cp	check	next	pass	
 core-09/ln-of-a-negative-traps.cp	run	canonical	pass	
@@ -6872,7 +6875,7 @@ core-09/sqrt-negative-trap.cp	run	canonical	pass
 core-09/sqrt-negative-trap.cp	run	cpp	pass	
 core-09/sqrt-negative-trap.cp	run	engine	pass	
 core-09/sqrt-negative-trap.cp	run	interp	pass	
-core-09/standard-and-user-contexts.cp	check	next	unbuilt	check: program:8:1: slice: statement WithStmt
+core-09/standard-and-user-contexts.cp	check	next	unbuilt	check: program:8:1: slice: a `with` block
 core-09/stress-cache-cold-agrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-09/stress-cache-cold-disagrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-09/stress-finds-broken-law.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
@@ -7053,7 +7056,7 @@ core-10/interpolation.cp	run	canonical	pass
 core-10/interpolation.cp	run	cpp	pass	
 core-10/interpolation.cp	run	engine	pass	
 core-10/interpolation.cp	run	interp	pass	
-core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is Call
+core-10/io-base-shifts-positions-in-nested-lists-and-views.cp	check	next	unbuilt	check: program:6:1: slice: a domain that is a call
 core-10/map-reserve-keeps-entries.cp	check	next	wrong-reject	check: program:12:1: E0203: `Map<Int, Int>` has no member `reserve`
 core-10/multitest-count-past-input-traps.cp	check	next	pass	
 core-10/multitest-count-past-input-traps.cp	run	canonical	pass	
@@ -7653,9 +7656,18 @@ core-11/for-walks-a-bound-through-the-iteration-role.cp	run	cpp	pass
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	engine	pass	
 core-11/for-walks-a-bound-through-the-iteration-role.cp	run	interp	pass	
 core-11/free-name-needs-import.cp	check	next	pass	E0201: no `trim` in scope
-core-11/inline-mod-comment-lines-keep-the-body.cp	check	next	unbuilt	check: program:6:5: slice: a fn with no body
-core-11/inline-mod-sees-prelude.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
-core-11/inline-mod-use-std.cp	check	next	unbuilt	check: program:6:5: slice: a fn with no body
+core-11/inline-mod-comment-lines-keep-the-body.cp	check	next	pass	
+core-11/inline-mod-comment-lines-keep-the-body.cp	run	canonical	pass	
+core-11/inline-mod-comment-lines-keep-the-body.cp	run	engine	pass	
+core-11/inline-mod-comment-lines-keep-the-body.cp	run	interp	pass	
+core-11/inline-mod-sees-prelude.cp	check	next	pass	
+core-11/inline-mod-sees-prelude.cp	run	canonical	pass	
+core-11/inline-mod-sees-prelude.cp	run	engine	pass	
+core-11/inline-mod-sees-prelude.cp	run	interp	pass	
+core-11/inline-mod-use-std.cp	check	next	pass	
+core-11/inline-mod-use-std.cp	run	canonical	pass	
+core-11/inline-mod-use-std.cp	run	engine	pass	
+core-11/inline-mod-use-std.cp	run	interp	pass	
 core-11/items-hoist.cp	check	next	pass	
 core-11/items-hoist.cp	run	canonical	pass	
 core-11/items-hoist.cp	run	engine	pass	
@@ -7679,10 +7691,16 @@ core-11/local-shadows-prelude.cp	check	next	pass
 core-11/local-shadows-prelude.cp	run	canonical	pass	
 core-11/local-shadows-prelude.cp	run	engine	pass	
 core-11/local-shadows-prelude.cp	run	interp	pass	
-core-11/member-private-field-outside-module.cp	check	next	unbuilt	check: program:13:7: E0207: `y` is private to module `m`
-core-11/member-private-method-outside-module.cp	check	next	unbuilt	check: program:13:7: E0207: `secret` is private to module `m`
-core-11/member-private-visible-inside-module.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
-core-11/member-pub-visible-outside-module.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
+core-11/member-private-field-outside-module.cp	check	next	pass	E0207: `y` is private to module `m` = help: mark `y` `pub` in `mod m`
+core-11/member-private-method-outside-module.cp	check	next	pass	E0207: `secret` is private to module `m` = help: mark `secret` `pub` in `mod m`
+core-11/member-private-visible-inside-module.cp	check	next	pass	
+core-11/member-private-visible-inside-module.cp	run	canonical	pass	
+core-11/member-private-visible-inside-module.cp	run	engine	pass	
+core-11/member-private-visible-inside-module.cp	run	interp	pass	
+core-11/member-pub-visible-outside-module.cp	check	next	pass	
+core-11/member-pub-visible-outside-module.cp	run	canonical	pass	
+core-11/member-pub-visible-outside-module.cp	run	engine	pass	
+core-11/member-pub-visible-outside-module.cp	run	interp	pass	
 core-11/member-single-file-needs-no-pub.cp	check	next	pass	
 core-11/member-single-file-needs-no-pub.cp	run	canonical	pass	
 core-11/member-single-file-needs-no-pub.cp	run	engine	pass	
@@ -7712,10 +7730,19 @@ core-11/min-max-three-values.cp	check	next	pass
 core-11/min-max-three-values.cp	run	canonical	pass	
 core-11/min-max-three-values.cp	run	engine	pass	
 core-11/min-max-three-values.cp	run	interp	pass	
-core-11/mod-fn-named-like-a-std-method.cp	check	next	unbuilt	check: program:5:5: slice: a fn with no body
-core-11/mod-private.cp	check	next	unbuilt	check: program:6:7: E0207: `g` is private to module `m`
-core-11/mod-pub.cp	check	next	unbuilt	check: program:4:5: slice: a fn with no body
-core-11/mod-uses-sibling.cp	check	next	unbuilt	check: program:4:5: slice: a fn with no body
+core-11/mod-fn-named-like-a-std-method.cp	check	next	pass	
+core-11/mod-fn-named-like-a-std-method.cp	run	canonical	pass	
+core-11/mod-fn-named-like-a-std-method.cp	run	engine	pass	
+core-11/mod-fn-named-like-a-std-method.cp	run	interp	pass	
+core-11/mod-private.cp	check	next	pass	E0207: `g` is private to module `m` = help: mark `g` `pub` in `mod m`
+core-11/mod-pub.cp	check	next	pass	
+core-11/mod-pub.cp	run	canonical	pass	
+core-11/mod-pub.cp	run	engine	pass	
+core-11/mod-pub.cp	run	interp	pass	
+core-11/mod-uses-sibling.cp	check	next	pass	
+core-11/mod-uses-sibling.cp	run	canonical	pass	
+core-11/mod-uses-sibling.cp	run	engine	pass	
+core-11/mod-uses-sibling.cp	run	interp	pass	
 core-11/module-cycle.cp	check	next	pass	E0206: `a` is in an import cycle; two modules that need each other are one module (R11.2.2)
 core-11/own-fn-max-shadows-binary-builtin.cp	check	next	pass	
 core-11/own-fn-max-shadows-binary-builtin.cp	run	canonical	pass	
@@ -17617,6 +17644,11 @@ std-seq/zip-exact-mixed-element-types.cp	run	cpp	pass
 std-seq/zip-exact-mixed-element-types.cp	run	engine	pass	
 std-seq/zip-exact-mixed-element-types.cp	run	interp	pass	
 std-seq/zip-first-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	check	next	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	canonical	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	cpp	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	engine	pass	
+std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	interp	pass	
 std-seq/zip-maps-and-flat-maps-to-lists.cp	check	next	pass	
 std-seq/zip-maps-and-flat-maps-to-lists.cp	run	canonical	pass	
 std-seq/zip-maps-and-flat-maps-to-lists.cp	run	cpp	pass	
@@ -17918,11 +17950,6 @@ std-strings/repeat-zero.cp	check	next	pass
 std-strings/repeat-zero.cp	run	canonical	pass	
 std-strings/repeat-zero.cp	run	cpp	pass	
 std-strings/repeat-zero.cp	run	engine	pass	
-std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	check	next	pass	
-std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	canonical	pass	
-std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	cpp	pass	
-std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	engine	pass	
-std-seq/zip-map-temporaries-with-lent-parts-are-released.cp	run	interp	pass	
 std-strings/repeat-zero.cp	run	interp	pass	
 std-strings/rolling-hash-combine-empty-right.cp	check	next	pass	
 std-strings/rolling-hash-combine-empty-right.cp	run	canonical	pass	
