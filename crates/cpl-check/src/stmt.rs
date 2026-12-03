@@ -233,6 +233,10 @@ impl<'a> Infer<'a> {
     pub(super) fn block(&mut self, b: &next::Block, want: Option<&Ty>) -> TExpr {
         let entries: Vec<next::BlockEntry> = b.entries().collect();
         let span = self.at(b);
+        // A block whose statements the parser could not read has no value to check.
+        if entries.is_empty() && b.syntax().is_unread() {
+            return Self::error_node(span);
+        }
         self.scoped_block(span, |cx, out| cx.entries(&entries, want, true, out))
     }
     /// `{ .. }` written where a value goes: its entries in a scope of their own.

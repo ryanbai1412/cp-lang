@@ -320,8 +320,13 @@ impl Parser<'_> {
             while self.eat(T::Semi) {
                 self.inline_stmt();
             }
-        } else if colon {
-            self.error_here(codes::EXPECTED_TOKEN, "a statement after `:`");
+        } else {
+            if colon {
+                self.error_here(codes::EXPECTED_TOKEN, "a statement after `:`");
+            }
+            // No statement is written: a `Missing` one, so a later stage reads an unread block.
+            self.start(NodeKind::Missing);
+            self.finish();
         }
         self.finish();
     }

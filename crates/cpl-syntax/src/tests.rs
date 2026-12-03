@@ -785,3 +785,14 @@ fn a_binder_after_a_comma_without_let_is_said_once_and_the_fix_writes_it() {
     let fixed = fixed_once("if let x = p, ((a, b), c) = q:\n    print(x)\n");
     assert_eq!(fixed, "if let x = p, let ((a, b), c) = q:\n    print(x)\n");
 }
+
+#[test]
+fn a_block_with_no_statement_holds_a_missing_one() {
+    let file = parse("fn top() -> Int:\nprint(1)\n");
+    assert_eq!(file.diagnostics.len(), 1, "{:?}", file.diagnostics);
+    let block = file
+        .root
+        .descendants()
+        .find(|n| n.kind() == NodeKind::Block);
+    assert!(block.is_some_and(|b| b.is_unread()));
+}

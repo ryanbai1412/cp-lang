@@ -385,3 +385,13 @@ fn a_top_let_with_a_half_written_type_is_said_once() {
     assert_eq!(ds.len(), 1, "{ds:?}");
     assert!(ds[0].contains("E0103"), "{ds:?}");
 }
+
+/// A fn whose body was never written (its lines lost their indent) has no value to check:
+/// the parser's error is the one said, not a `()` result.
+#[test]
+fn a_body_left_unwritten_is_said_once() {
+    let src = "fn top(u: Int) -> Int:\nprint(top(1))\n";
+    let ds: Vec<String> = diags(src).iter().map(|d| d.to_string()).collect();
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert!(ds[0].contains("E0103"), "{ds:?}");
+}
