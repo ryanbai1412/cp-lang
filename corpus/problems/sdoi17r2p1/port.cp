@@ -39,9 +39,9 @@ if exact:
         for t in Total.first!..=Total(die * (faces - 1)):
             window += chance[t]
             if let out = t.offset(-faces): window -= chance[out]
-            next[t] = window / faces
+            next[t] = window / F64(faces)
         chance = next
-    for t in Total: below.push(below.last + chance[t])
+    for t in Total: below.push(below.last! + chance[t])
 let mean = F64(top) / 2.0
 let sd = sqrt(F64(dice * (faces * faces - 1)) / 12.0)
 let at_most = (k: Int) => if exact: below[k + 1] else: normal_below((F64(k) + 0.5 - mean) / sd)

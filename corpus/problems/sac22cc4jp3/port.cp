@@ -15,7 +15,7 @@ let aim: 0..=359 = read()
 domain Point = 1..=n
 // the angle between direction `d` and the aim, in degrees, 0..=180
 fn gap(d: F64) -> F64:
-    let turn = abs(d - aim)  // 0..540: atan2 gives -180..=180
+    let turn = abs(d - F64(aim))  // 0..540: atan2 gives -180..=180
     let within = if turn >= 360.0: turn - 360 else: turn
     min(within, 360 - within)
 

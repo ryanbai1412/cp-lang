@@ -23,10 +23,10 @@ for c in Count:
     for b in Count:
         for a in Count if 0 < Int(a) + Int(b) + Int(c) <= n:
             var after = F64(n)
-            if let a1 = a.prev: after += Int(a) * steps[a1, b, c]
-            if let b1 = b.prev: after += Int(b) * steps[a.next!, b1, c]
-            if let c1 = c.prev: after += Int(c) * steps[a, b.next!, c1]
-            steps[a, b, c] = after / (Int(a) + Int(b) + Int(c))
+            if let a1 = a.prev: after += F64(Int(a)) * steps[a1, b, c]
+            if let b1 = b.prev: after += F64(Int(b)) * steps[a.next!, b1, c]
+            if let c1 = c.prev: after += F64(Int(c)) * steps[a, b.next!, c1]
+            steps[a, b, c] = after / F64(Int(a) + Int(b) + Int(c))
 print(
     steps[Count(dishes[Pieces(1)]), Count(dishes[Pieces(2)]), Count(dishes[Pieces(3)])],
     precision: 10,

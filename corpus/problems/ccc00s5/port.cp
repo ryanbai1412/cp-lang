@@ -12,7 +12,7 @@ const SCALE = 1000  // the coordinates have two decimals; a third keeps rounding
 
 let n: 1..=1000 = read()
 let read_at: [n](x: F64, y: F64) = read()  // 0 <= x, y <= 1000, two decimals
-let sheep = [(x: round(s.x * SCALE), y: round(s.y * SCALE)) for s in read_at]
+let sheep = [(x: round(s.x * F64(SCALE)), y: round(s.y * F64(SCALE))) for s in read_at]
 
 for p in sheep:
     if sheep.any(q => q.x == p.x and q.y < p.y): continue  // a rival straight below wins everywhere
