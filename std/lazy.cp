@@ -2,10 +2,22 @@
 //!
 //! start: `flip_action`, `LazyTreap`, `Rope`, `SeqFold`
 //! example: `flip_action(+).apply(true, Flip(3, 1), 4).now == 1`
-use std.algebra.{Action, Acts, FlipAction, FromOp, MaxCount, MinCount, Monoid, add, affine, assign, assign_add}
+use std.algebra.{
+    Action,
+    Acts,
+    FlipAction,
+    FromOp,
+    MaxCount,
+    MinCount,
+    Monoid,
+    add,
+    affine,
+    assign,
+    assign_add,
+}
 use std.rand.Rng
-use std.segtree.{SegTree}
 use std.range.{Len, ends}
+use std.segtree.{SegTree}
 use std.seq.{Seq}
 
 const LCG_MOD = 2_147_483_648
@@ -34,11 +46,20 @@ pub struct Flip<T>(pub now: T, pub flipped: T):
     /// example: `Flip.op(+).id.flipped == 0`
     pub fn op<M: FromOp<T>>(m: M) -> Monoid<Flip<T>> where T: Clone:
         let b = Monoid<T>.of(m)
-        Monoid(Flip(b.id.clone(), b.id.clone()), move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)))
+        Monoid(
+            Flip(b.id.clone(), b.id.clone()),
+            move (x, y) => Flip(b.op(x.now, y.now), b.op(x.flipped, y.flipped)),
+        )
 
 impl<T: Clone> Acts<Flip<T>, Bool> for FlipAction:
     fn action(self, over: Monoid<Flip<T>>, sums: Bool) -> Action<Flip<T>, Bool> =
-        Action(false, (nf, of) => nf != of, (f, v, span) => if f: Flip(v.flipped.clone(), v.now.clone()) else: v.clone(), over, true)
+        Action(
+            false,
+            (nf, of) => nf != of,
+            (f, v, span) => if f: Flip(v.flipped.clone(), v.now.clone()) else: v.clone(),
+            over,
+            true,
+        )
 
 /// The range-toggle action on `Flip<T>` values over `m`: the tag is a `Bool`, `true` swaps
 /// `now` and `flipped`, `false` is the identity, and tags compose by exclusive or. The swap
@@ -71,10 +92,8 @@ fn act_laws<T: Eq, F>(act: Action<T, F>, ts: List<T>, fs: List<F>) -> Bool:
         if act.apply(act.id, x, 1) != x: return false
         for y in ts:
             for f in fs:
-                if act.apply(f, act.over.op(x, y), 2) != act.over.op(
-                    act.apply(f, x, 1),
-                    act.apply(f, y, 1),
-                ): return false
+                if act.apply(f, act.over.op(x, y), 2) !=
+                        act.over.op(act.apply(f, x, 1), act.apply(f, y, 1)): return false
         for f in fs:
             for g in fs:
                 if act.apply(act.compose(f, g), x, 1) != act.apply(
@@ -89,24 +108,12 @@ fn the_stock_actions_match_brute_force():
     domain V = 1..=10
     for k in 0..3:
         var a = [V] v => rand(-9, 9)
-        var st = if k == 0: SegTree(+, a.clone(), act: add) elif k == 1: SegTree(
-            min,
-            a.clone(),
-            act: add,
-        ) else: SegTree(
-            max,
-            a.clone(),
-            act: add,
-        )
-        var sa = if k == 0: SegTree(+, a.clone(), act: assign) elif k == 1: SegTree(
-            min,
-            a.clone(),
-            act: assign,
-        ) else: SegTree(
-            max,
-            a.clone(),
-            act: assign,
-        )
+        var st = if k == 0: SegTree(+, a.clone(), act: add)
+            elif k == 1: SegTree(min, a.clone(), act: add)
+            else: SegTree(max, a.clone(), act: add)
+        var sa = if k == 0: SegTree(+, a.clone(), act: assign)
+            elif k == 1: SegTree(min, a.clone(), act: assign)
+            else: SegTree(max, a.clone(), act: assign)
         var b = a.clone()
         for _ in 0..60:
             let l = V.nth(rand(0, 9))
@@ -123,11 +130,8 @@ fn the_stock_actions_match_brute_force():
                 assert st.fold(..l) == brute(a, ..l, k) and sa.fold(..l) == brute(b, ..l, k)
                 assert st.fold(l..) == brute(a, l.., k) and sa.fold(l..) == brute(b, l.., k)
         for v in V: assert st.get(v) == a[v] and sa.get(v) == b[v]
-        assert st.all == brute(a, V.nth(0)..=V.nth(9), k) and sa.all == brute(
-            b,
-            V.nth(0)..=V.nth(9),
-            k,
-        )
+        assert st.all == brute(a, V.nth(0)..=V.nth(9), k) and
+            sa.all == brute(b, V.nth(0)..=V.nth(9), k)
 
 @test
 fn at_writes_through_pending_tags():
@@ -161,7 +165,12 @@ fn stock_actions_obey_their_laws():
         assert act_laws(Action<Int, ?Int>.of(assign, min), ts, gs)
         assert act_laws(Action<Int, ?Int>.of(assign, max), ts, gs)
         let keep: ?Int = None
-        let hs = [(set: keep, add: 0), (set: keep, add: -4), (set: Some(0), add: 6), (set: Some(-4), add: -1)]
+        let hs = [
+            (set: keep, add: 0),
+            (set: keep, add: -4),
+            (set: Some(0), add: 6),
+            (set: Some(-4), add: -1),
+        ]
         assert act_laws(Action<Int, (set: ?Int, add: Int)>.of(assign_add, +), ts, hs)
         assert act_laws(Action<Int, (set: ?Int, add: Int)>.of(assign_add, min), ts, hs)
         assert act_laws(Action<Int, (set: ?Int, add: Int)>.of(assign_add, max), ts, hs)
@@ -737,7 +746,16 @@ pub struct LazyTreap<T: Clone, F: Clone>(
     // the copy of one node, so memory stays O(len) at O(1) amortized per drop.
     fn tidy(mut self):
         if nodes.len <= 2 * self.len + 16: return
-        var fresh = LazyTreap(apply_fn, split_fn, compose_fn, before_fn, mirror_fn, [], None, Rng(48))
+        var fresh = LazyTreap(
+            apply_fn,
+            split_fn,
+            compose_fn,
+            before_fn,
+            mirror_fn,
+            [],
+            None,
+            Rng(48),
+        )
         fresh.nodes.reserve(self.len)
         fresh.root = fresh.copy_from(self, root)
         swap(mut nodes, mut fresh.nodes)
@@ -869,7 +887,9 @@ pub struct LazyForest<T, F>:
         var compose: (F, F) -> F,
         var split: (F, Int) -> (F, F) = (f, _) => (f, f),
         var mirror: (F, Int) -> F = (f, _) => f,
-    ) -> LazyForest<T, F> where F: Clone, T: Clone = LazyForest<T, F>(t: LazyTreap<T, F>.new(apply, compose, split:, mirror:))
+    ) -> LazyForest<T, F> where F: Clone, T: Clone = LazyForest<T, F>(
+        t: LazyTreap<T, F>.new(apply, compose, split:, mirror:),
+    )
 
     /// A new empty sequence.
     ///
@@ -1167,7 +1187,8 @@ pub struct Rope<D, T: Clone>:
         if k == s:
             if let x = f(mut val[t]): return Some(x)
             return if has[t]: f(mut tg[t]) else: None
-        let below = if k < s: self.path_first(l, k, sw, f) else: self.path_first(r, k - s - 1, sw, f)
+        let below = if k < s: self.path_first(l, k, sw, f)
+            else: self.path_first(r, k - s - 1, sw, f)
         if let x = below: return Some(x)
         if has[t]: f(mut tg[t]) else: None
 
@@ -1182,7 +1203,11 @@ pub struct Rope<D, T: Clone>:
     /// order: the value at `i` first, then pending tags from the deepest up to the root
     /// traps: when `i` is outside `D`
     /// example: `var r = Rope([1, 2], merge: (t, x) => t + x); r.apply(0..2, 10); r.query_path(1, (mut x) => if x > 5: Some(x) else: None) == Some(10)`
-    pub fn query_path<R>(mut self, i: D, f: (mut T) -> ?R) -> ?R = self.path_first(root, i.ord, false, f)
+    pub fn query_path<R>(
+        mut self,
+        i: D,
+        f: (mut T) -> ?R,
+    ) -> ?R = self.path_first(root, i.ord, false, f)
 
     /// Overwrite the value currently at position `i` with `x`, replacing any pending tags on it.
     ///
@@ -1213,7 +1238,12 @@ pub struct Rope<D, T: Clone>:
 ///
 /// Tags come from an `Action<T, F>` whose `apply(f, x, span)` acts on each element independently
 /// (it is a homomorphism of the fold, as every `Action` is), so a tag and a reversal commute.
-pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T, F>, mirror: ?(T -> T), lift: E -> T):
+pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(
+    m: Monoid<T>,
+    act: ?Action<T, F>,
+    mirror: ?(T -> T),
+    lift: E -> T,
+):
     lc: List<0..=2_147_483_647>
     rc: List<0..=2_147_483_647>
     pri: List<0..=2_147_483_647>
@@ -1243,7 +1273,13 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
     /// example: `SeqFold<Int>(+).total == 0`
     /// example: `var s = SeqFold<Int>(+, [1, 2, 3], mirror: x => x); s.reverse(0..2); s.items.collect() == [2, 1, 3] and s.fold(0..1) == 2`
     /// example: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`
-    pub fn new<M: FromOp<T>, S: Seq<E>>(op: M, xs: S = List<E>(), var act: ?Action<T, F> = None, var mirror: ?(T -> T) = None, var lift: E -> T = x => x) -> SeqFold<T, F, E> where E: Clone:
+    pub fn new<M: FromOp<T>, S: Seq<E>>(
+        op: M,
+        xs: S = List<E>(),
+        var act: ?Action<T, F> = None,
+        var mirror: ?(T -> T) = None,
+        var lift: E -> T = x => x,
+    ) -> SeqFold<T, F, E> where E: Clone:
         var s = SeqFold<T, F, E>.blank(Monoid<T>.of(op), act, mirror, lift)
         s.root = s.build(xs)
         s
@@ -1434,7 +1470,14 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
 
     // Each element of `u` in order, with the whole tag it carries once every pending tag is pushed
     // down; `tags` stays empty without `act:`.
-    fn emit_raw(self, u: Int, f: ?F, flip: Bool, mut xs: List<E>, mut tags: List<?F>) where E: Clone:
+    fn emit_raw(
+        self,
+        u: Int,
+        f: ?F,
+        flip: Bool,
+        mut xs: List<E>,
+        mut tags: List<?F>,
+    ) where E: Clone:
         if u == 0: return
         let r = flip != rev[u]
         var g = f.clone()
@@ -1453,8 +1496,31 @@ pub struct SeqFold<T: Clone, F: Clone = Int, E = T>(m: Monoid<T>, act: ?Action<T
             if let f = own[u]: return a.apply(f, x, 1)
         x
 
-    fn blank(var m: Monoid<T>, var act: ?Action<T, F>, var mirror: ?(T -> T), var lift: E -> T) -> SeqFold<T, F, E> =
-        SeqFold<T, F, E>(m, act, mirror, lift, [0], [0], [0], [0], [], [None], [m.id], [m.id], [None], [false], 0, Rng(48), [])
+    fn blank(
+        var m: Monoid<T>,
+        var act: ?Action<T, F>,
+        var mirror: ?(T -> T),
+        var lift: E -> T,
+    ) -> SeqFold<T, F, E> =
+        SeqFold<T, F, E>(
+            m,
+            act,
+            mirror,
+            lift,
+            [0],
+            [0],
+            [0],
+            [0],
+            [],
+            [None],
+            [m.id],
+            [m.id],
+            [None],
+            [false],
+            0,
+            Rng(48),
+            [],
+        )
 
     // A treap of `xs` in order, in O(len): a Cartesian-tree stack keeps the right spine, so each
     // new node takes the run it pops as its left child.

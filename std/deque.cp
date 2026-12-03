@@ -3,9 +3,9 @@
 //! start: `Deque`, `LinkedList`, `Deque.push_front`, `Deque.pop_front`
 //! example: `var q: Deque<Int> = Deque(); q.push(2); q.push_front(1); q.pop_front() == Some(1) and q.len == 1`
 
+use std.literal.{ListLiteral}
 use std.range.{Len}
 use std.raw.{raw_empty, raw_get, raw_set, raw_take, raw_cap}
-use std.literal.{ListLiteral}
 use std.seq.{Bidir, IndexGet, IndexSet, Indexed, Keyed, Positional, Seq}
 
 /// A queue with both ends open: `var q = Deque<Int>()`. `push` / `pop` work at the back,
@@ -150,9 +150,24 @@ pub struct Deque<T>:
     /// empty: `var q = Deque<Int>(); q.pop_front() == None and q.len == 0`
     /// traps: never
     /// example: `var q = Deque.of([1, 2]); q.pop_front() == Some(1) and q.to_list() == [2]`
-    @lint(while_not_empty_pop, from: "while not self.is_empty:\n    let x = self.pop_front()!\n    b", to: "while let x = self.pop_front():\n    b", holes: "x, b")
-    @lint(while_not_empty_pop, from: "while self.len > 0:\n    let x = self.pop_front()!\n    b", to: "while let x = self.pop_front():\n    b", holes: "x, b")
-    @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop_front()!\n    b", to: "while let x = self.pop_front():\n    b", holes: "x, b")
+    @lint(
+        while_not_empty_pop,
+        from: "while not self.is_empty:\n    let x = self.pop_front()!\n    b",
+        to: "while let x = self.pop_front():\n    b",
+        holes: "x, b",
+    )
+    @lint(
+        while_not_empty_pop,
+        from: "while self.len > 0:\n    let x = self.pop_front()!\n    b",
+        to: "while let x = self.pop_front():\n    b",
+        holes: "x, b",
+    )
+    @lint(
+        while_not_empty_pop,
+        from: "while self.len != 0:\n    let x = self.pop_front()!\n    b",
+        to: "while let x = self.pop_front():\n    b",
+        holes: "x, b",
+    )
     pub fn pop_front(mut self) -> ?T:
         if n == 0: return None
         let x = raw_take(mut buf, head)

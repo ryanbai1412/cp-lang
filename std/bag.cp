@@ -262,7 +262,8 @@ pub struct SortedBag<K: Ord + Clone>:
     /// example: `SortedBag.of([3, 1, 3]).last == Some(3)`
     @get pub fn last(self) -> lends ?K = if tail >= 0: Some(
         keys[tail * BAG_B + self.fill(tail) - 1]
-    ) else: None
+    )
+        else: None
 
     /// Remove and return one copy of the smallest element, or `None` when empty.
     ///
@@ -492,7 +493,12 @@ pub struct SortedBag<K: Ord + Clone>:
     /// example: `var b = SortedBag.of([1, 2, 2, 5, 8]); b.drain(after: 1, while: x => x < 5) == [2, 2] and b.to_list() == [1, 5, 8]`
     /// example: `var b = SortedBag.of([1, 2, 5, 8]); b.drain(before: 8, while: x => x > 1) == [5, 2] and b.to_list() == [1, 8]`
     /// example: `var b = SortedBag.of([1, 2, 5]); b.drain(while: x => x < 3) == [1, 2]`
-    pub fn drain(mut self; after: ?K = None, before: ?K = None, while ok: K -> Bool) -> List<K> where K: Clone:
+    pub fn drain(
+        mut self;
+        after: ?K = None,
+        before: ?K = None,
+        while ok: K -> Bool
+    ) -> List<K> where K: Clone:
         assert not (
             after != None and before != None
         ), "drain takes either after: or before:, not both"
@@ -730,8 +736,8 @@ pub struct SortedBag<K: Ord + Clone>:
     /// example: `var a = SortedBag.of([1, 2]); a.join(SortedBag.of([4, 4])); a.to_list() == [1, 2, 4, 4]`
     pub fn join(mut self, var other: SortedBag<K>):
         if let a = self.last:
-            if let b = other.first: assert a <
-                b, "`join` needs every key of `self` below every key of `other`"
+            if let b = other.first:
+                assert a < b, "`join` needs every key of `self` below every key of `other`"
         if total < other.total: self.swap(mut other)
         for (k, c) in other.entries(): self.add_many(k, c)
         self.changed(BAG_ADD)
@@ -1089,8 +1095,7 @@ pub struct SortedBag<K: Ord + Clone>:
     fn cursor(self, s: Int) -> ?BagCursor = if s >= 0: Some(BagCursor(s, stamp)) else: None
 
     fn check(self, c: BagCursor):
-        assert c.stamp ==
-            stamp, "stale BagCursor: the bag changed ({BAG_OPS[last_op]}) after the cursor was made; make cursors after the last change"
+        assert c.stamp == stamp, "stale BagCursor: the bag changed ({BAG_OPS[last_op]}) after the cursor was made; make cursors after the last change"
 
     // Exchange contents with `o`; each side keeps its own `stamp`.
     fn swap(mut self, mut o: SortedBag<K>):
@@ -1327,7 +1332,8 @@ pub struct SortedSet<K: Ord + Clone>:
     /// example: `var s = SortedSet.of([1, 2, 5, 8]); s.drain(after: 1, while: x => x < 6) == [2, 5] and s.to_list() == [1, 8]`
     /// example: `var s = SortedSet.of([1, 2, 5, 8]); s.drain(before: 8, while: x => x > 1) == [5, 2]`
     pub fn drain(
-        mut self; after: ?K = None,
+        mut self;
+        after: ?K = None,
         before: ?K = None,
         while ok: K -> Bool
     ) -> List<K> = bag.drain(after:, before:, while: ok)
@@ -1693,7 +1699,8 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// traps: when both `after` and `before` are given
     /// example: `var m: SortedMap<Int, Int> = SortedMap(); m.set(1, 10); m.set(4, 40); m.set(6, 60); m.drain(after: 1, while: (k, v) => v < 50) == [(4, 40)] and m.len == 2`
     pub fn drain(
-        mut self; after: ?K = None,
+        mut self;
+        after: ?K = None,
         before: ?K = None,
         while ok: (K, V) -> Bool
     ) -> List<(K, V)> where K: Clone:
@@ -1702,10 +1709,9 @@ pub struct SortedMap<K: Ord + Clone, V>:
         ), "drain takes either after: or before:, not both"
         var out: List<(K, V)> = []
         while true:
-            let s = if let b = before: ks.le(b, false) elif let a = after: ks.ge(
-                a,
-                false,
-            ) else: ks.edge(false)
+            let s = if let b = before: ks.le(b, false)
+                elif let a = after: ks.ge(a, false)
+                else: ks.edge(false)
             let (k, v) = self.entry(s) ?? break
             if not ok(k, v): break
             let k = k.clone()
@@ -1747,11 +1753,8 @@ pub struct SortedMap<K: Ord + Clone, V>:
     /// example: `var a: SortedMap<Int, Str> = SortedMap(); a.set(1, "a"); var b: SortedMap<Int, Str> = SortedMap(); b.set(3, "c"); a.join(b); a.len == 2`
     pub fn join(mut self, var other: SortedMap<K, V>):
         if let (a, _) = self.last:
-            if let (
-                b,
-                _,
-            ) = other.first: assert a <
-                b, "`join` needs every key of `self` below every key of `other`"
+            if let (b, _) = other.first:
+                assert a < b, "`join` needs every key of `self` below every key of `other`"
         if self.len < other.len: self.swap(mut other)
         var moved = other.drain(while: (_, _) => true)
         for (x, v) in moved.drain(): self.set(x, v)
@@ -1963,12 +1966,11 @@ pub struct AugSortedBag<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.all == 0`
-    pub fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedBag<K, T> = AugSortedBag<K, T>(
-        bag: SortedBag<K>.new(),
-        op:,
-        id:,
-        leaf:,
-    )
+    pub fn new(
+        var op: (T, T) -> T,
+        var id: T,
+        var leaf: K -> T,
+    ) -> AugSortedBag<K, T> = AugSortedBag<K, T>(bag: SortedBag<K>.new(), op:, id:, leaf:)
 
     /// Preallocate leaf storage for at least `cap` distinct keys.
     ///
@@ -2071,12 +2073,8 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.fold_lt(5) == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold_lt(3) == 1`
-    pub fn fold_lt(self, hi: K) -> lends T = if bag.root < 0: id else: self.prefix(
-        bag.root,
-        bag.height,
-        hi,
-        false,
-    )
+    pub fn fold_lt(self, hi: K) -> lends T = if bag.root < 0: id
+        else: self.prefix(bag.root, bag.height, hi, false)
 
     /// Fold elements with key `<= hi`.
     ///
@@ -2084,12 +2082,8 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.fold_le(5) == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold_le(3) == 7`
-    pub fn fold_le(self, hi: K) -> lends T = if bag.root < 0: id else: self.prefix(
-        bag.root,
-        bag.height,
-        hi,
-        true,
-    )
+    pub fn fold_le(self, hi: K) -> lends T = if bag.root < 0: id
+        else: self.prefix(bag.root, bag.height, hi, true)
 
     /// Fold elements with key `>= lo`.
     ///
@@ -2097,12 +2091,8 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.fold_ge(0) == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold_ge(2) == 6`
-    pub fn fold_ge(self, lo: K) -> lends T = if bag.root < 0: id else: self.suffix(
-        bag.root,
-        bag.height,
-        lo,
-        false,
-    )
+    pub fn fold_ge(self, lo: K) -> lends T = if bag.root < 0: id
+        else: self.suffix(bag.root, bag.height, lo, false)
 
     /// Fold elements with key `> lo`.
     ///
@@ -2110,12 +2100,8 @@ pub struct AugSortedBag<K: Ord, T>:
     /// empty: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.fold_gt(0) == 0`
     /// traps: never
     /// example: `var b: AugSortedBag<Int, Int> = AugSortedBag((x, y) => x + y, 0, k => k); b.add(3); b.add(1); b.add(3); b.fold_gt(1) == 6 and b.fold_gt(3) == 0`
-    pub fn fold_gt(self, lo: K) -> lends T = if bag.root < 0: id else: self.suffix(
-        bag.root,
-        bag.height,
-        lo,
-        true,
-    )
+    pub fn fold_gt(self, lo: K) -> lends T = if bag.root < 0: id
+        else: self.suffix(bag.root, bag.height, lo, true)
 
     /// Fold the elements with key in `keys`, in ascending key order, one `leaf(k)` per copy;
     /// the one fold for any ordered range (`a..b`, `a..=b`, `..b`, `a..`), as `range(r)` is on
@@ -2186,10 +2172,11 @@ pub struct AugSortedSet<K: Ord, T>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var s: AugSortedSet<Int, Int> = AugSortedSet((x, y) => x + y, 0, k => k); s.all == 0`
-    pub fn new(var op: (T, T) -> T, var id: T, var leaf: K -> T) -> AugSortedSet<K, T> = AugSortedSet<K, T>(
-        _len: 0,
-        bag: AugSortedBag(op, id, leaf),
-    )
+    pub fn new(
+        var op: (T, T) -> T,
+        var id: T,
+        var leaf: K -> T,
+    ) -> AugSortedSet<K, T> = AugSortedSet<K, T>(_len: 0, bag: AugSortedBag(op, id, leaf))
 
     /// Preallocate leaf storage for at least `cap` keys.
     ///
@@ -2371,7 +2358,14 @@ pub struct BucketCount:
         // blocks of 2^sh >= sqrt(N) values, so a value's block is a shift, not a division
         var sh = 0
         while 1 << sh < ceil_sqrt(n): sh += 1
-        BucketCount(Int(r.start), Int(r.start) + n, sh, 0, List.filled(n, 0), List.filled((n >> sh) + 1, 0))
+        BucketCount(
+            Int(r.start),
+            Int(r.start) + n,
+            sh,
+            0,
+            List.filled(n, 0),
+            List.filled((n >> sh) + 1, 0),
+        )
 
     /// \(O(1)\). Add `delta` (default 1; may be negative) copies of `x`.
     ///
@@ -3013,10 +3007,10 @@ fn slot_sum(ws: List<Int>, a: Int, f: Int) -> Int = sum(ws[a + i] for i in 0..f)
 
 const AFF_MOD = 1_000_003
 
-fn aff(f: (Int, Int), g: (Int, Int)) -> (Int, Int) = (
-    f.0 * g.0 % AFF_MOD,
-    (f.1 * g.0 + g.1) % AFF_MOD,
-)
+fn aff(
+    f: (Int, Int),
+    g: (Int, Int),
+) -> (Int, Int) = (f.0 * g.0 % AFF_MOD, (f.1 * g.0 + g.1) % AFF_MOD)
 
 @test
 fn aug_sorted_bag_folds_stay_right_across_splits_and_merges():

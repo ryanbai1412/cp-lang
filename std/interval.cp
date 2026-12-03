@@ -101,7 +101,12 @@ pub struct IntervalMap<D: Ordered, T: Clone>:
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.runs == 3`
     /// example: `var m = IntervalMap<0..5, Int>(0); m.assign(1..3, 7); m.assign(1..3, 0); m.runs == 1`
     /// example: `var m = IntervalMap.from([1, 1, 2, 2]); var old: List<Int> = []; m.assign(1..3, 9, on_old: (_, v) => old.push(v)); old == [1, 2]`
-    pub fn assign(mut self, r: Range<D>, var val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq:
+    pub fn assign(
+        mut self,
+        r: Range<D>,
+        var val: T,
+        on_old: (Range<D>, T) -> () = (_, _) => (),
+    ) where T: Eq:
         let (lo, hi) = r.ends
         if lo >= hi: return
         var new_lo = lo
@@ -633,7 +638,12 @@ pub struct SparseIntervalMap<T: Clone>:
     /// traps: when a non-empty `r` reaches outside `lo..hi`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); m.assign(5..7, 1); m.runs == 3`
     /// example: `var m = SparseIntervalMap(0, 10, 0); m.assign(3..5, 1); var old: List<Int> = []; m.assign(4..6, 2, on_old: (_, v) => old.push(v)); old == [1, 0]`
-    pub fn assign(mut self, r: Range<Int>, var val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq:
+    pub fn assign(
+        mut self,
+        r: Range<Int>,
+        var val: T,
+        on_old: (Range<Int>, T) -> () = (_, _) => (),
+    ) where T: Eq:
         let (a, b) = (Int(r.start), Int(r.start) + r.len)
         if a >= b: return
         assert lo <= a and b <= hi, "`assign` range outside the map"

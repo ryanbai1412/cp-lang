@@ -10,10 +10,10 @@
 //! Without `by:`, equal elements are indistinguishable, so this never shows. For a fixed order
 //! among equals, put the tie-breaker in the entry: `(d, v)`, or `(d, desc(v))`.
 use std.algebra.{Desc, desc}
+use std.hash.{Hash, HashMap}
 use std.math.{bit_width}
 use std.range.{Len}
 use std.seq.{Seq}
-use std.hash.{Hash, HashMap}
 
 impl<T: Ord + Clone> Seq<T> for Heap<T>:
     fn iter(self) -> yields lends T:
@@ -157,9 +157,24 @@ pub struct Heap<T: Ord>:
     /// empty: `var h = Heap<Int>(); h.pop() == None`
     /// traps: never
     /// example: `var h = Heap.of([2, 1]); h.pop() == Some(1) and h.pop() == Some(2) and h.pop() == None`
-    @lint(while_not_empty_pop, from: "while not self.is_empty:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
-    @lint(while_not_empty_pop, from: "while self.len > 0:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
-    @lint(while_not_empty_pop, from: "while self.len != 0:\n    let x = self.pop()!\n    b", to: "while let x = self.pop():\n    b", holes: "x, b")
+    @lint(
+        while_not_empty_pop,
+        from: "while not self.is_empty:\n    let x = self.pop()!\n    b",
+        to: "while let x = self.pop():\n    b",
+        holes: "x, b",
+    )
+    @lint(
+        while_not_empty_pop,
+        from: "while self.len > 0:\n    let x = self.pop()!\n    b",
+        to: "while let x = self.pop():\n    b",
+        holes: "x, b",
+    )
+    @lint(
+        while_not_empty_pop,
+        from: "while self.len != 0:\n    let x = self.pop()!\n    b",
+        to: "while let x = self.pop():\n    b",
+        holes: "x, b",
+    )
     pub fn pop(mut self) -> ?T:
         if self.xs.len == 0: return None
         self.xs.swap(0, self.xs.len - 1)
@@ -229,12 +244,42 @@ pub struct Heap<T: Ord>:
     /// order: ascending key order, the order `pop` would return them
     /// traps: never
     /// example: `var h = Heap.of([3, 1, 2]); h.drain().collect() == [1, 2, 3] and h.is_empty`
-    @lint(manual_heap_drain, from: "for _ in 0..k:\n    print(self.pop()!, end: e)", to: "for x in self.drain().take(k):\n    print(x, end: e)", holes: "k, e")
-    @lint(manual_heap_drain, from: "for _ in 0..k:\n    print(self.pop()!)", to: "for x in self.drain().take(k):\n    print(x)", holes: "k")
-    @lint(manual_heap_drain, from: "for _ in 0..k:\n    s += self.pop()!", to: "for x in self.drain().take(k):\n    s += x", holes: "k, s")
-    @lint(manual_heap_drain, from: "for _ in 0..k:\n    s += -(self.pop()!)", to: "for x in self.drain().take(k):\n    s += -x", holes: "k, s")
-    @lint(manual_heap_drain, from: "sum(self.pop()! for _ in 0..k)", to: "sum(self.drain().take(k))", holes: "k")
-    @lint(manual_heap_drain, from: "sum(-(self.pop()!) for _ in 0..k)", to: "sum(-x for x in self.drain().take(k))", holes: "k")
+    @lint(
+        manual_heap_drain,
+        from: "for _ in 0..k:\n    print(self.pop()!, end: e)",
+        to: "for x in self.drain().take(k):\n    print(x, end: e)",
+        holes: "k, e",
+    )
+    @lint(
+        manual_heap_drain,
+        from: "for _ in 0..k:\n    print(self.pop()!)",
+        to: "for x in self.drain().take(k):\n    print(x)",
+        holes: "k",
+    )
+    @lint(
+        manual_heap_drain,
+        from: "for _ in 0..k:\n    s += self.pop()!",
+        to: "for x in self.drain().take(k):\n    s += x",
+        holes: "k, s",
+    )
+    @lint(
+        manual_heap_drain,
+        from: "for _ in 0..k:\n    s += -(self.pop()!)",
+        to: "for x in self.drain().take(k):\n    s += -x",
+        holes: "k, s",
+    )
+    @lint(
+        manual_heap_drain,
+        from: "sum(self.pop()! for _ in 0..k)",
+        to: "sum(self.drain().take(k))",
+        holes: "k",
+    )
+    @lint(
+        manual_heap_drain,
+        from: "sum(-(self.pop()!) for _ in 0..k)",
+        to: "sum(-x for x in self.drain().take(k))",
+        holes: "k",
+    )
     pub fn drain(mut self) -> yields T:
         while let x = self.pop(): yield x
 
@@ -266,7 +311,10 @@ pub struct ErasableHeap<T: Ord>:
         ErasableHeap(Heap.new(by:), Heap.new(by:))
 
     // An owned copy to pop: `collect` clones each element.
-    fn copied(self) -> ErasableHeap<T> where T: Clone = ErasableHeap(self.live.copied(), self.dead.copied())
+    fn copied(self) -> ErasableHeap<T> where T: Clone = ErasableHeap(
+        self.live.copied(),
+        self.dead.copied(),
+    )
 
     /// Number of active elements in the heap.
     ///
@@ -388,7 +436,11 @@ pub struct IndexedHeap<D: Domain, K: Ord>:
         IndexedHeap([], [D] _ => -1, [D] _ => None)
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> lends IndexedHeap<D, K> = IndexedHeap(self.heap.collect(), [D] d => self.pos[d], [D] d => self.keys[d])
+    fn copied(self) -> lends IndexedHeap<D, K> = IndexedHeap(
+        self.heap.collect(),
+        [D] d => self.pos[d],
+        [D] d => self.keys[d],
+    )
 
     /// Number of keys currently in the heap.
     ///
@@ -583,7 +635,10 @@ pub struct MinMaxHeap<T: Ord>:
         MinMaxHeap(_xs: [], lt: None)
 
     // An owned copy to pop, which needs no `T: Clone`: `collect` copies each element.
-    fn copied(self) -> MinMaxHeap<T> where T: Clone = MinMaxHeap(_xs: self._xs.collect(), lt: self.lt)
+    fn copied(self) -> MinMaxHeap<T> where T: Clone = MinMaxHeap(
+        _xs: self._xs.collect(),
+        lt: self.lt,
+    )
 
     /// Build a `MinMaxHeap<T>` from `xs` in linear time.
     ///
@@ -747,10 +802,8 @@ pub struct MinMaxHeap<T: Ord>:
             var m = 2 * i + 1
             for c in [2 * i + 2, 4 * i + 3, 4 * i + 4, 4 * i + 5, 4 * i + 6]:
                 if c < n:
-                    let better = if min_side: self.less(_xs[c], _xs[m]) else: self.less(
-                        _xs[m],
-                        _xs[c],
-                    )
+                    let better = if min_side: self.less(_xs[c], _xs[m])
+                        else: self.less(_xs[m], _xs[c])
                     if better: m = c
             let wins = if min_side: self.less(_xs[m], _xs[i]) else: self.less(_xs[i], _xs[m])
             if not wins: break
@@ -1296,7 +1349,10 @@ fn heap_of_and_erasable_and_indexed_heaps():
     emax.remove(desc(9))
     emax.remove(desc(1))
     assert emin.len == 4 and emin.peek() == 1 and emin.pop() == 1 and emin.pop() == 3
-    assert emax.len == 4 and emax.peek() == desc(7) and emax.pop() == desc(7) and emax.pop() == desc(5)
+    assert emax.len == 4 and
+        emax.peek() == desc(7) and
+        emax.pop() == desc(7) and
+        emax.pop() == desc(5)
     emin.clear()
     assert emin.is_empty and emin.peek() == None and emin.pop() == None
 
@@ -1356,7 +1412,9 @@ pub struct MaxHeap<T: Ord>:
     /// empty: `MaxHeap<Int>.of([]).len == 0`
     /// traps: never
     /// example: `var h = MaxHeap.of([3, 1, 2]); h.pop() == Some(3) and h.len == 2`
-    pub fn of(var xs: List<T>) -> MaxHeap<T> = MaxHeap(h: Heap<Desc<T>>.of([desc(x) for x in xs.drain()]))
+    pub fn of(var xs: List<T>) -> MaxHeap<T> = MaxHeap(
+        h: Heap<Desc<T>>.of([desc(x) for x in xs.drain()])
+    )
 
     /// Number of elements currently in the heap.
     ///
@@ -1633,4 +1691,3 @@ impl Show for MeldHeaps<T>:
     ///
     /// example: `var p = MeldHeaps<Int>(); p.of([4, 2]); p.of([1]); "{p}" == "3 nodes"`
     fn show(p) = "{p._nodes.len} nodes"
-

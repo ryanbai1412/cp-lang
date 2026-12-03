@@ -21,7 +21,11 @@ use std.seq.{Track, Indexed, collect}
 /// traps: when `k < 1`
 /// example: `[3, 1, 4, 1, 5].window_fold(2, max).collect() == [3, 4, 4, 5]`
 /// example: `[1, 2, 3].window_fold(2, +).collect() == [3, 5]`
-pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T>>(self: S, k: 1.., op: M) -> yields T:
+pub fn window_fold<S: Indexed<D, T>, D: Domain, T: Eq + Clone, M: Op<T>>(
+    self: S,
+    k: 1..,
+    op: M,
+) -> yields T:
     assert k >= 1, "a window holds at least one element"
     var w = Window<T, M>.new(op)
     for i in 0..self.len:
@@ -333,7 +337,10 @@ pub struct Undoing<S: Undo, T: Clone>(pub state: S, add: (mut S, T) -> ()):
 /// cost: \(O(1)\)
 /// traps: never
 /// example: `domain V = 0..3; var u = undoing(Dsu<V>(rollback: true), (mut d, e: (V, V)) => d.unite(e.0, e.1)); u.push((V(0), V(2))); u.state.same(V(2), V(0))`
-pub fn undoing<S: Undo, T: Clone>(var state: S, var add: (mut S, T) -> ()) -> Undoing<S, T> = Undoing(state, add)
+pub fn undoing<S: Undo, T: Clone>(
+    var state: S,
+    var add: (mut S, T) -> (),
+) -> Undoing<S, T> = Undoing(state, add)
 
 /// A movable range over `D` feeding a `Track`, for Mo and divide-and-conquer DP. Moving
 /// expands before shrinking. \(O(\lvert \mathit{change} \rvert)\) pushes and pops per move.

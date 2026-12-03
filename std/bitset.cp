@@ -2,9 +2,9 @@
 //!
 //! start: `Bitset`, `DynBitset`, `XorTrie`, `BitTrie`
 //! example: `domain D = 0..10; var b = Bitset<D>(); b.add(3); b.add(7); b.len == 2 and b.contains(7)`
-use std.seq.{Seq, take_all, sum}
 use std.math.{bit, popcount, bit_width, ctz}
 use std.range.{Len}
+use std.seq.{Seq, take_all, sum}
 
 impl<D> Seq<D> for Bitset<D>:
     /// The positions in the set, in increasing order; `for v in b` walks the same sequence.
@@ -1473,7 +1473,9 @@ fn bit_tries_walk_ascending_and_show():
     var b = BitTrie<3>.new()
     assert "{b}" == "empty"
     for v in [5, 1, 5, 6, 0, 7]: b.add(mut ar, v)
-    assert b.each(ar).collect() == [0, 1, 5, 5, 6, 7] and "{b}" == "root 0" and "{ar}" == "{ar.node_count} nodes"
+    assert b.each(ar).collect() == [0, 1, 5, 5, 6, 7] and
+        "{b}" == "root 0" and
+        "{ar}" == "{ar.node_count} nodes"
 
 @test
 fn every_set_shows_its_members_space_separated():
@@ -1639,7 +1641,10 @@ fn subset_parity_constructors_and_complement():
     let f = Bitset<P>.full()
     assert e.is_empty and f.len == 70
     let s = Bitset<P>.single(P(64))
-    assert s.len == 1 and P(64) in s and s.first() == Some(P(64)) and s.rfind(_ => true) == Some(P(64))
+    assert s.len == 1 and
+        P(64) in s and
+        s.first() == Some(P(64)) and
+        s.rfind(_ => true) == Some(P(64))
     let c = s.complement()
     assert c.len == 69 and P(64) not in c and P(0) in c and P(69) in c
     let s2 = s.with(P(3)).without(P(64))
@@ -1688,7 +1693,10 @@ fn bit_at(xs: List<Bool>, i: Int) -> Bool = 0 <= i < xs.len and xs[min(max(i, 0)
 
 fn every_shift_moves_each_position<D>(x: [D]Bool, y: [D]Bool, n: Int):
     let xs = [x[p] for p in D]
-    for k in [-2 * n, -n - 1, -n, -n + 1, -129, -128, -65, -64, -63, -1, 0, 1, 63, 64, 65, 127, 128, 129, n - 1, n, n + 1, 2 * n]:
+    for k in [
+        -2 * n, -n - 1, -n, -n + 1, -129, -128, -65, -64, -63, -1, 0, 1, 63, 64, 65, 127, 128, 129,
+        n - 1, n, n + 1, 2 * n,
+    ]:
         let s = Bitset<D>.from(x).shifted(k)
         var u = Bitset<D>.from(y)
         u.union_shifted(Bitset<D>.from(x), k)
@@ -1719,8 +1727,16 @@ fn every_shift_matches_moving_each_position_across_full_and_partial_words():
     domain F = 0..192
     domain G = 0..190
     domain T = 0..10
-    every_shift_moves_each_position([F] p => rand(0, 3) == 0 or p.ord % 64 == 0 or p.ord == 191, [F] p => rand(0, 4) == 0, 192)
-    every_shift_moves_each_position([G] p => rand(0, 3) == 0 or p.ord % 64 == 63 or p.ord == 189, [G] p => rand(0, 4) == 0, 190)
+    every_shift_moves_each_position(
+        [F] p => rand(0, 3) == 0 or p.ord % 64 == 0 or p.ord == 191,
+        [F] p => rand(0, 4) == 0,
+        192,
+    )
+    every_shift_moves_each_position(
+        [G] p => rand(0, 3) == 0 or p.ord % 64 == 63 or p.ord == 189,
+        [G] p => rand(0, 4) == 0,
+        190,
+    )
     every_shift_moves_each_position([T] p => p.ord % 3 == 1, [T] p => p.ord == 9, 10)
 
 fn dyn_shifts_move_each_position(cap: Int):
@@ -1762,7 +1778,16 @@ fn naive_subset_sums(count: Int, ws: List<Int>) -> List<Bool>:
 fn subset_sums_match_naive_for_sparse_multisets():
     domain S = 0..=40
     domain E = 0..40
-    for ws in [[5, 5, 5, 5, 5], [20, 20, 20], [3, 3, 3, 3, 3, 3, 3], [40, 41, 39, 1], [13, 13, 13, 13], [0, 0, 7], [6, 6], [11]]:
+    for ws in [
+        [5, 5, 5, 5, 5],
+        [20, 20, 20],
+        [3, 3, 3, 3, 3, 3, 3],
+        [40, 41, 39, 1],
+        [13, 13, 13, 13],
+        [0, 0, 7],
+        [6, 6],
+        [11],
+    ]:
         let (a, b) = (naive_subset_sums(41, ws), naive_subset_sums(40, ws))
         let (fs, fe) = (Bitset<S>.subset_sums(ws), Bitset<E>.subset_sums(ws))
         let (ds, de) = (DynBitset.subset_sums(41, ws), DynBitset.subset_sums(40, ws))

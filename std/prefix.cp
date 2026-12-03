@@ -32,15 +32,43 @@ use std.range.{Len, RingRange, ends, first_true}
 /// example: `[3, 1, 4].scan(+).prefix(2) == 4`
 /// example: `[3, 1, 4].scan(+).fold(1..=2) == 5`
 /// example: `[3, 1, 4].scan(+, from: 10).prefix(0) == 10`
-@lint(prefix_totals_list, from: "var p = [0]\nfor x in self:\n    p.push(p.last! + x)", to: "let p = self.scan(+)")
-@lint(hand_rolled_prefix_sum, from: "for x in xs:\n    acc += x\n    out.push(acc)", advice: "let out = xs.scan(+)", holes: "xs, acc, out")
-@lint(hand_rolled_prefix_sum, from: "for i in r:\n    acc += xs[i]\n    out[i] = acc", advice: "let out = xs.scan(+)", holes: "r, xs, acc, out")
-@lint(hand_rolled_prefix_sum, from: "for i in r:\n    acc += xs[i]\n    out.push(acc)", advice: "let out = xs.scan(+)", holes: "r, xs, acc, out")
-@lint(hand_rolled_prefix_sum, from: "for x in xs:\n    out.push(out.last! + x)", advice: "let out = xs.scan(+)", holes: "xs, out")
-@lint(hand_rolled_prefix_sum, from: "for x in xs:\n    out.push(out[out.len - 1] + x)", advice: "let out = xs.scan(+)", holes: "xs, out")
+@lint(
+    prefix_totals_list,
+    from: "var p = [0]\nfor x in self:\n    p.push(p.last! + x)",
+    to: "let p = self.scan(+)",
+)
+@lint(
+    hand_rolled_prefix_sum,
+    from: "for x in xs:\n    acc += x\n    out.push(acc)",
+    advice: "let out = xs.scan(+)",
+    holes: "xs, acc, out",
+)
+@lint(
+    hand_rolled_prefix_sum,
+    from: "for i in r:\n    acc += xs[i]\n    out[i] = acc",
+    advice: "let out = xs.scan(+)",
+    holes: "r, xs, acc, out",
+)
+@lint(
+    hand_rolled_prefix_sum,
+    from: "for i in r:\n    acc += xs[i]\n    out.push(acc)",
+    advice: "let out = xs.scan(+)",
+    holes: "r, xs, acc, out",
+)
+@lint(
+    hand_rolled_prefix_sum,
+    from: "for x in xs:\n    out.push(out.last! + x)",
+    advice: "let out = xs.scan(+)",
+    holes: "xs, out",
+)
+@lint(
+    hand_rolled_prefix_sum,
+    from: "for x in xs:\n    out.push(out[out.len - 1] + x)",
+    advice: "let out = xs.scan(+)",
+    holes: "xs, out",
+)
 pub fn scan<D: Ordered, T: Clone, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T> =
     Prefix<D, T>.of_scan(self, f, from)
-
 
 /// Fill direction for an append-only `Prefix.filling(...)` table.
 pub enum FillOrder = Forward | Reverse
@@ -165,7 +193,9 @@ pub struct Prefix<D: Ordered, T>:
     /// cost: \(O(\lvert D \rvert)\) time and space
     /// traps: never
     /// example: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.set(0, 2); f.fold(0..1) == 2`
-    pub fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<D, T> where T: Add + Sub + Zero:
+    pub fn filling(
+        order: FillOrder = FillOrder.Forward
+    ) -> FillPrefix<D, T> where T: Add + Sub + Zero:
         let rev = order == FillOrder.Reverse
         let p: [D.cuts]T = T.zero
         FillPrefix(p, rev, if rev: D.count - 1 else: 0)
@@ -177,9 +207,26 @@ pub struct Prefix<D: Ordered, T>:
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.prefix(2) == 3`
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.prefix(0) == 0`
     /// trap: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(max).prefix(D(1).l)`
-    @lint(hand_rolled_prefix_sum, from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + xs[c]", to: "let p = Prefix(xs)", reads: "p[b] -> p.prefix(b)", holes: "K, D, xs")
-    @lint(hand_rolled_prefix_sum, from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + e", to: "let p = Prefix([D] c => e)", reads: "p[b] -> p.prefix(b)", holes: "K, D, e")
-    @lint(hand_rolled_prefix_sum, from: "for c in D:\n    p[c.r] = p[c.l] + e", advice: "let p = Prefix([D] c => e)", holes: "D, p, e")
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + xs[c]",
+        to: "let p = Prefix(xs)",
+        reads: "p[b] -> p.prefix(b)",
+        holes: "K, D, xs",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p: [K]Int = 0\nfor c in D:\n    p[c.r] = p[c.l] + e",
+        to: "let p = Prefix([D] c => e)",
+        reads: "p[b] -> p.prefix(b)",
+        holes: "K, D, e",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "for c in D:\n    p[c.r] = p[c.l] + e",
+        advice: "let p = Prefix([D] c => e)",
+        holes: "D, p, e",
+    )
     pub fn prefix(self, b: Cut<D>) -> lends T:
         if back:
             assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
@@ -229,13 +276,19 @@ pub struct Prefix<D: Ordered, T>:
     /// traps: on a table from `scan(f)` with `f` other than `+`
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.fold(1..=2) == 5`
     /// trap: `[3, 1, 4].scan(min).fold(1..3)`
-    @lint(sliding_sum_by_hand, from: "cur += a[i] - a[i - k]", advice: "Prefix(a).fold(i + 1 - k..i + 1)", holes: "cur, a, i, k")
+    @lint(
+        sliding_sum_by_hand,
+        from: "cur += a[i] - a[i - k]",
+        advice: "Prefix(a).fold(i + 1 - k..i + 1)",
+        holes: "cur, a, i, k",
+    )
     pub fn fold(self, r: Range<D>) -> T where T: Sub + Zero:
         assert sums, "a range read subtracts prefix folds, which is only right for a `scan(+)` table"
         if r.is_empty: return T.zero
         self.between(r.l, r.r)
 
-    fn between(self, l: Cut<D>, r: Cut<D>) -> T where T: Sub = if back: self.p[l] - self.p[r] else: self.p[r] - self.p[l]
+    fn between(self, l: Cut<D>, r: Cut<D>) -> T where T: Sub = if back: self.p[l] - self.p[r]
+        else: self.p[r] - self.p[l]
 
     /// The sum over a wrapping run of positions, e.g. `a.ring.span(i, k)`: the part from `r.start`
     /// to `D.last` plus the part from `D.first` to `r.end` when it wraps.
@@ -280,12 +333,46 @@ pub struct Prefix<D: Ordered, T>:
     /// example: `[5, -3, -2].scan(+).cut(1) == 5`
     /// example: `[5, -3, -2].scan(+).cut(3) == 0`
     /// example: `domain D = 1..=3; let p: [D]Int = [4, 1, 2]; p.scan(max).cut(2) == 4`
-    @lint(hand_rolled_prefix_sum, from: "var p = List.filled(xs.len + 1, 0)\nfor i in 0..xs.len:\n    p[i + 1] = p[i] + xs[i]", to: "let p = Prefix(xs)", reads: "p[k] -> p.cut(k)", holes: "xs")
-    @lint(hand_rolled_prefix_sum, from: "var p: [0..=xs.len]Int = 0\nfor i in 0..xs.len:\n    p[i + 1] = p[i] + xs[i]", to: "let p = Prefix(xs)", reads: "p[k] -> p.cut(k)", holes: "xs")
-    @lint(hand_rolled_prefix_sum, from: "var p = List.filled(n + 1, 0)\nfor i in 0..n:\n    p[i + 1] = p[i] + e", to: "let p = Prefix([e for i in 0..n])", reads: "p[k] -> p.cut(k)", holes: "n, e")
-    @lint(hand_rolled_prefix_sum, from: "var p: [0..=n]Int = 0\nfor i in 0..n:\n    p[i + 1] = p[i] + e", to: "let p = Prefix([e for i in 0..n])", reads: "p[k] -> p.cut(k)", holes: "n, e")
-    @lint(hand_rolled_prefix_sum, from: "for i in r:\n    p[i + 1] = p[i] + e", advice: "let p = Prefix([e for i in r])", holes: "r, p, e")
-    @lint(hand_rolled_prefix_sum, from: "for i in r:\n    p[i] = p[i - 1] + e", advice: "let p = Prefix([e for i in r])", holes: "r, p, e")
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p = List.filled(xs.len + 1, 0)\nfor i in 0..xs.len:\n    p[i + 1] = p[i] + xs[i]",
+        to: "let p = Prefix(xs)",
+        reads: "p[k] -> p.cut(k)",
+        holes: "xs",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p: [0..=xs.len]Int = 0\nfor i in 0..xs.len:\n    p[i + 1] = p[i] + xs[i]",
+        to: "let p = Prefix(xs)",
+        reads: "p[k] -> p.cut(k)",
+        holes: "xs",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p = List.filled(n + 1, 0)\nfor i in 0..n:\n    p[i + 1] = p[i] + e",
+        to: "let p = Prefix([e for i in 0..n])",
+        reads: "p[k] -> p.cut(k)",
+        holes: "n, e",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "var p: [0..=n]Int = 0\nfor i in 0..n:\n    p[i + 1] = p[i] + e",
+        to: "let p = Prefix([e for i in 0..n])",
+        reads: "p[k] -> p.cut(k)",
+        holes: "n, e",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "for i in r:\n    p[i + 1] = p[i] + e",
+        advice: "let p = Prefix([e for i in r])",
+        holes: "r, p, e",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "for i in r:\n    p[i] = p[i - 1] + e",
+        advice: "let p = Prefix([e for i in r])",
+        holes: "r, p, e",
+    )
     pub fn cut(self, k: Int) -> lends T = self.p[D.cuts.nth(k)]
 
     /// The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.
@@ -399,20 +486,14 @@ pub struct FillPrefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
         if rev:
             let in_filled = rows.l.ord * C.count + cols.l.ord > next
             assert in_filled
-            return self.p[
-                rows.l,
-                cols.l,
-            ] - self.p[rows.r, cols.l] - self.p[
-                rows.l,
-                cols.r,
-            ] + self.p[rows.r, cols.r]
-        self.prefix(rows.r, cols.r) - self.prefix(rows.l, cols.r) - self.prefix(
-            rows.r,
-            cols.l,
-        ) + self.prefix(
-            rows.l,
-            cols.l,
-        )
+            return self.p[rows.l, cols.l] -
+                self.p[rows.r, cols.l] -
+                self.p[rows.l, cols.r] +
+                self.p[rows.r, cols.r]
+        self.prefix(rows.r, cols.r) -
+            self.prefix(rows.l, cols.r) -
+            self.prefix(rows.r, cols.l) +
+            self.prefix(rows.l, cols.l)
 
 /// 2-D prefix sums `Prefix<R, C, T>`, built by `Prefix(a)` or `Prefix<R, C, T>.filling(...)`.
 pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
@@ -449,8 +530,18 @@ pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.prefix(1, 2) == 3`
     /// example: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.prefix(0, 3) == 0`
-    @lint(hand_rolled_prefix_sum, from: "for i in R:\n    for j in C:\n        p[i.r, j.r] = p[i.l, j.r] + p[i.r, j.l] - p[i.l, j.l] + e", advice: "let p = Prefix([R, C] (i, j) => e)", holes: "R, C, p, e")
-    @lint(hand_rolled_prefix_sum, from: "for i in 0..n:\n    for j in 0..m:\n        p[i + 1, j + 1] = p[i, j + 1] + p[i + 1, j] - p[i, j] + e", advice: "let p = Prefix([[e for j in 0..m] for i in 0..n])", holes: "n, m, p, e")
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "for i in R:\n    for j in C:\n        p[i.r, j.r] = p[i.l, j.r] + p[i.r, j.l] - p[i.l, j.l] + e",
+        advice: "let p = Prefix([R, C] (i, j) => e)",
+        holes: "R, C, p, e",
+    )
+    @lint(
+        hand_rolled_prefix_sum,
+        from: "for i in 0..n:\n    for j in 0..m:\n        p[i + 1, j + 1] = p[i, j + 1] + p[i + 1, j] - p[i, j] + e",
+        advice: "let p = Prefix([[e for j in 0..m] for i in 0..n])",
+        holes: "n, m, p, e",
+    )
     pub fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T = self.p[r, c]
 
     /// The sum of `a[r, c]` over `rows` by `cols`, or `0` when either range is empty, by
@@ -461,13 +552,10 @@ pub struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>:
     /// traps: never
     /// example: `domain R = 0..2; domain C = 0..3; let p = Prefix<R, C, Int>([R, C] (r, c) => 1 + 3 * Int(r) + Int(c)); p.fold(0..=1, 1..=2) == 16`
     pub fn fold(self, rows: Range<R>, cols: Range<C>) -> T:
-        self.p[rows.r, cols.r] - self.p[rows.l, cols.r] - self.p[
-            rows.r,
-            cols.l,
-        ] + self.p[
-            rows.l,
-            cols.l,
-        ]
+        self.p[rows.r, cols.r] -
+            self.p[rows.l, cols.r] -
+            self.p[rows.r, cols.l] +
+            self.p[rows.l, cols.l]
 
 /// The append-only list prefix/suffix sum table returned by `Prefix<T>.filling(n, ...)`.
 pub struct FillPrefix<T: Add + Sub + Zero>:

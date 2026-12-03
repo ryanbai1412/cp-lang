@@ -315,7 +315,8 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     top: List<Int>
     keys: Range<D>
 
-    fn better(self, i: Int, j: Int) -> Int = if before(values[keys.nth(j)], values[keys.nth(i)]): j else: i
+    fn better(self, i: Int, j: Int) -> Int = if before(values[keys.nth(j)], values[keys.nth(i)]): j
+        else: i
 
     fn in_block(self, l: Int, r: Int) -> Int:
         let base = l - l % 64
@@ -344,7 +345,10 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
         for b in 0..nb:
             var cur: U64 = U64(0)
             for i in 64 * b..min(64 * b + 64, n):
-                while cur != U64(0) and before(q.values[keys.nth(i)], q.values[keys.nth(64 * b + bit_width(cur) - 1)]):
+                while cur != U64(0) and before(
+                    q.values[keys.nth(i)],
+                    q.values[keys.nth(64 * b + bit_width(cur) - 1)],
+                ):
                     cur ^= U64(1) << (bit_width(cur) - 1)
                 cur |= U64(1) << (i - 64 * b)
                 q.mask[i] = cur
@@ -356,7 +360,8 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
                     if b + (1 << k) <= nb: q.better(
                         q.top[(k - 1) * nb + b],
                         q.top[(k - 1) * nb + b + (1 << (k - 1))],
-                    ) else: q.top[(k - 1) * nb + b]
+                    )
+                    else: q.top[(k - 1) * nb + b]
                 )
             k += 1
         q
@@ -395,7 +400,6 @@ pub struct LinearRmq<D, T>(before: (T, T) -> Bool):
     /// example: `LinearRmq([3, 1, 4], before: (x, y) => x > y).best(0..3) == 4`
     pub fn best(self, r: Range<D>) -> lends T:
         values[self.argbest(r)]
-
 
     /// The value of the best element of `r` like `best`, or `None` when `r` is empty.
     ///

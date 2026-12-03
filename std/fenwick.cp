@@ -3,9 +3,9 @@
 //! start: `Fenwick`, `RangeFenwick`, `DualFenwick`, `Fenwick2D`
 //! example: `Fenwick([1, 2, 3]).all == 6`
 use std.algebra.{Group, Monoid, RangeFold}
-use std.seq.{deduped, sum}
-use std.range.{Len, ends}
 use std.math.{bit_ceil}
+use std.range.{Len, ends}
+use std.seq.{deduped, sum}
 
 /// Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 /// `Fenwick<D, Int>()` starts at zero and `Fenwick<D, Int>(a)` from an array, in \(O(n)\).
@@ -39,8 +39,18 @@ pub struct Fenwick<D: Ordered, T: Add + Sub>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: when `i` is outside `D`
     /// example: `var f = Fenwick([1, 2, 3]); f.add(0, 5); f.fold(0..2) == 8`
-    @lint(hand_rolled_range_tree, from: "while i <= n:\n    t[i] += x\n    i += i & -i", to: "t.add(i, x)", holes: "n, t")
-    @lint(hand_rolled_range_tree, from: "while i < n:\n    t[i] += x\n    i = i | (i + 1)", to: "t.add(i, x)", holes: "n, t")
+    @lint(
+        hand_rolled_range_tree,
+        from: "while i <= n:\n    t[i] += x\n    i += i & -i",
+        to: "t.add(i, x)",
+        holes: "n, t",
+    )
+    @lint(
+        hand_rolled_range_tree,
+        from: "while i < n:\n    t[i] += x\n    i = i | (i + 1)",
+        to: "t.add(i, x)",
+        holes: "n, t",
+    )
     pub fn add(mut self, i: D, x: T):
         var p = i.ord + 1
         while p < t.len:
@@ -54,7 +64,12 @@ pub struct Fenwick<D: Ordered, T: Add + Sub>:
     /// traps: never (`b` is a cut of `D` by type)
     /// example: `Fenwick([1, 2, 3]).prefix((0..2).r) == 3`
     /// example: `Fenwick([1, 2, 3]).prefix((0..0).r) == 0`
-    @lint(hand_rolled_range_tree, from: "while b > 0:\n    s += t[b]\n    b -= b & -b", to: "s += t.prefix(b)", holes: "s, t")
+    @lint(
+        hand_rolled_range_tree,
+        from: "while b > 0:\n    s += t[b]\n    b -= b & -b",
+        to: "s += t.prefix(b)",
+        holes: "s, t",
+    )
     pub fn prefix(self, b: Cut<D>) -> T where T: Zero:
         var p = b.ord
         var acc = T.zero
@@ -191,7 +206,9 @@ pub struct Fenwick2D<R, C, T: Add + Sub>:
     /// cost: \(O(\lvert R \rvert \lvert C \rvert)\) time; memory (|R| + 1)(|C| + 1) values
     /// traps: never
     /// example: `Fenwick2D<0..2, 0..2, Int>().fold(0..2, 0..2) == 0`
-    pub fn new() -> Fenwick2D<R, C, T> where T: Zero = Fenwick2D(List.filled((R.count + 1) * (C.count + 1), T.zero))
+    pub fn new() -> Fenwick2D<R, C, T> where T: Zero = Fenwick2D(
+        List.filled((R.count + 1) * (C.count + 1), T.zero)
+    )
 
     /// Add `x` to the cell `(r, c)`: `a[r, c] += x`.
     ///
@@ -448,7 +465,12 @@ pub struct XorFenwick<D, T: BitXor>:
     /// cost: \(O(\log \lvert D \rvert)\)
     /// traps: never (`b` is a cut of `D` by type)
     /// example: `XorFenwick([1, 2, 4]).prefix((0..2).r) == 3`
-    @lint(hand_rolled_range_tree, from: "while b > 0:\n    s += t[b]\n    b -= b & -b", to: "s += t.prefix(b)", holes: "s, t")
+    @lint(
+        hand_rolled_range_tree,
+        from: "while b > 0:\n    s += t[b]\n    b -= b & -b",
+        to: "s += t.prefix(b)",
+        holes: "s, t",
+    )
     pub fn prefix(self, b: Cut<D>) -> T where T: Zero:
         var p = b.ord
         var acc = T.zero
@@ -564,13 +586,10 @@ pub struct SparseFenwick2D<T: Add + Sub>:
     pub fn fold(self, xs: Range<Int>, ys: Range<Int>) -> T where T: Zero:
         assert built, "`fold` before `build`"
         if xs.start >= xs.end or ys.start >= ys.end: return T.zero
-        self.corner(Int(xs.end), Int(ys.end)) - self.corner(Int(xs.start), Int(ys.end)) - self.corner(
-            Int(xs.end),
-            Int(ys.start),
-        ) + self.corner(
-            Int(xs.start),
-            Int(ys.start),
-        )
+        self.corner(Int(xs.end), Int(ys.end)) -
+            self.corner(Int(xs.start), Int(ys.end)) -
+            self.corner(Int(xs.end), Int(ys.start)) +
+            self.corner(Int(xs.start), Int(ys.start))
 
 @test
 fn sums_match_a_plain_array():

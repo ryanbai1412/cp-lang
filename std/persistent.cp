@@ -6,8 +6,8 @@
 //! Each update copies only the \(O(\log n)\) nodes on the root-to-leaf path and returns a
 //! new `Version` handle. All earlier versions remain readable in \(O(\log n)\).
 use std.algebra.{Action, FromOp, Monoid}
-use std.marks.{Id}
 use std.hash.{splitmix64}
+use std.marks.{Id}
 use std.math.{bit_width}
 use std.range.{Len, ends}
 use std.seq.{Seq, deduped, all, sorted}
@@ -93,7 +93,10 @@ impl<S: Versioned<D, T>, D: Domain, T> Version<S>:
     /// cost: \(O(1)\); it lends `store` and copies nothing
     /// traps: never; reading it traps when `store` did not make this version
     /// example: `var p = PersistentArray(a: [1, 2, 3]); let v = p.set(p.base, 0, 9); v.within(p).each().collect() == [9, 2, 3]`
-    pub fn within(self, store: S) -> lends(self, store) VersionWithin<S, D, T> = VersionWithin(store, self)
+    pub fn within(
+        self,
+        store: S,
+    ) -> lends(self, store) VersionWithin<S, D, T> = VersionWithin(store, self)
 
 impl<S: Versioned<D, T>, D: Domain, T> Seq<T> for VersionWithin<S, D, T>:
     /// Visit the value at every position.
@@ -812,7 +815,10 @@ pub struct PMultiset<D>:
     /// cost: \(O(1)\)
     /// traps: never
     /// example: `var ar = PArena<PMultiset<0..10>>(); let s = PMultiset<0..10>.empty().with(mut ar, 3).with(mut ar, 1); s.within(ar).each().collect() == [1, 3]`
-    pub fn within(self, ar: PArena<PMultiset<D>>) -> lends(self, ar) PMultisetWithin<D> = PMultisetWithin(ar, self)
+    pub fn within(
+        self,
+        ar: PArena<PMultiset<D>>,
+    ) -> lends(self, ar) PMultisetWithin<D> = PMultisetWithin(ar, self)
 
     /// A new multiset with one more copy of `x`; `self` is unchanged.
     ///
@@ -868,12 +874,8 @@ pub struct PMultiset<D>:
         while hi - lo > 1:
             let mid = lo + (hi - lo) / 2
             let (al, ar_, bl, br) = (kid(ar, a._l), kid(ar, a._r), kid(ar, b._l), kid(ar, b._r))
-            let (
-                first_a,
-                first_b,
-                rest_a,
-                rest_b,
-            ) = if desc: (ar_, br, al, bl) else: (al, bl, ar_, br)
+            let (first_a, first_b, rest_a, rest_b) = if desc: (ar_, br, al, bl)
+                else: (al, bl, ar_, br)
             if first_a == first_b:
                 before += first_a._len
                 (a, b) = (rest_a, rest_b)

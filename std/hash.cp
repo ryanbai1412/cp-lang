@@ -68,7 +68,6 @@ impl Hash for Str:
         for c in self: h = splitmix64(h ^ U64(Int(c)))
         h
 
-
 impl<A: Hash> Hash for Tuple1<A>:
     fn hash(self) -> U64 = splitmix64(self.0.hash())
 
@@ -76,10 +75,16 @@ impl<A: Hash, B: Hash> Hash for Tuple2<A, B>:
     fn hash(self) -> U64 = splitmix64(splitmix64(self.0.hash()) ^ self.1.hash())
 
 impl<A: Hash, B: Hash, C: Hash> Hash for Tuple3<A, B, C>:
-    fn hash(self) -> U64 = splitmix64(splitmix64(splitmix64(self.0.hash()) ^ self.1.hash()) ^ self.2.hash())
+    fn hash(self) -> U64 = splitmix64(
+        splitmix64(splitmix64(self.0.hash()) ^ self.1.hash()) ^ self.2.hash()
+    )
 
 impl<A: Hash, B: Hash, C: Hash, E: Hash> Hash for Tuple4<A, B, C, E>:
-    fn hash(self) -> U64 = splitmix64(splitmix64(splitmix64(splitmix64(self.0.hash()) ^ self.1.hash()) ^ self.2.hash()) ^ self.3.hash())
+    fn hash(self) -> U64 = splitmix64(
+        splitmix64(
+            splitmix64(splitmix64(self.0.hash()) ^ self.1.hash()) ^ self.2.hash()
+        ) ^ self.3.hash()
+    )
 
 fn home(h: U64, mask: Int) -> Int = Int(splitmix64(h ^ U64(0x5bd1e995)) & U64(mask))
 

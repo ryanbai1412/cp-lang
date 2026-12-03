@@ -8,10 +8,10 @@
 //! 32-bit generation counter instead of touching the underlying array, resetting the table
 //! only if the counter reaches its 32-bit ceiling.
 
+use std.hash.{Hash, HashMap}
 use std.interval.{IntervalMap}
 use std.range.{Len}
 use std.seq.{IndexGet, Seq}
-use std.hash.{Hash, HashMap}
 
 const MAX_GEN = 2_000_000_000
 
