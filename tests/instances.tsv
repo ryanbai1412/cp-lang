@@ -29,6 +29,7 @@ core-01/comment-mentioning-else-is-a-comment.cp	27	1	27
 core-01/compare-chain-stops-at-a-false-link.cp	44	2	44
 core-01/comprehension-filter-commas-and-clauses.cp	52	4	52
 core-01/comprehension-filter-if-let.cp	39	3	39
+core-01/comprehension-if-let-binds-later-clauses.cp	39	3	39
 core-01/comprehension-is-binds-in-its-and-chain.cp	39	3	39
 core-01/comprehension-over-generic-type-filters.cp	48	2	48
 core-01/comprehension-several-for-clauses.cp	42	2	42
@@ -1525,6 +1526,7 @@ core-11/mod-uses-sibling.cp	29	1	29
 core-11/own-fn-max-shadows-binary-builtin.cp	31	2	31
 core-11/own-let-max-shadows-binary-builtin.cp	44	3	44
 core-11/own-max-shadows-prelude.cp	38	2	38
+core-11/own-variant-shadows-a-prelude-struct.cp	32	3	32
 core-11/prelude-exclusions.cp	43	3	43
 core-11/prelude-exports-signature-types.cp	84	3	84
 core-11/prelude-has-components.cp	65	4	65

@@ -5,7 +5,8 @@ use crate::sym::Sym;
 use cpl_ty::ty::StructId;
 
 /// The variant a bare `name` names in module `m` (R02.7.1): that of the one enum in `m`'s view
-/// with a variant so named, when the name is upper-case and no fn, struct or const there has it.
+/// with a variant so named, when the name is upper-case and no fn, struct or const there has it;
+/// one the prelude or a `use` brings gives way to an enum `m` declares.
 pub fn bare_variant(
     names: &dyn Names,
     shapes: &dyn Shapes,
@@ -15,15 +16,29 @@ pub fn bare_variant(
     let upper = shapes
         .text(name)
         .starts_with(|c: char| c.is_ascii_uppercase());
-    let taken = matches!(
-        names.named(m, name),
-        Some(Named::Fn(_) | Named::Struct(_) | Named::Const(_))
-    );
-    if !upper || taken {
+    if !upper {
         return None;
     }
+    let own = |n: Sym, x: Named| names.export(m, n).is_some_and(|(e, _)| e == x);
+    // A name the prelude or a `use` brings gives way to a variant of an enum `m` declares, as
+    // any local name shadows it (R11.2.3).
+    let local_only = match names.named(m, name) {
+        Some(x @ (Named::Fn(_) | Named::Struct(_) | Named::Const(_))) if own(name, x) => {
+            return None
+        }
+        Some(Named::Fn(_) | Named::Struct(_) | Named::Const(_)) => true,
+        Some(
+            Named::Trait(_)
+            | Named::Alias(_)
+            | Named::Refused(_)
+            | Named::Context(_)
+            | Named::Module(_),
+        )
+        | None => false,
+    };
     let found: Vec<(StructId, usize)> = (names.names(m).into_iter())
-        .filter_map(|(_, x)| match x {
+        .filter_map(|(n, x)| match x {
+            Named::Struct(_) if local_only && !own(n, x) => None,
             Named::Struct(e) => Some((e, shapes.variant(e, name)?)),
             Named::Fn(_)
             | Named::Trait(_)

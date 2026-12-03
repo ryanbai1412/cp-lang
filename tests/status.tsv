@@ -165,7 +165,10 @@ core-01/comprehension-filter-if-let.cp	run	canonical	pass
 core-01/comprehension-filter-if-let.cp	run	cpp	pass	
 core-01/comprehension-filter-if-let.cp	run	engine	pass	
 core-01/comprehension-filter-if-let.cp	run	interp	pass	
-core-01/comprehension-if-let-binds-later-clauses.cp	check	next	wrong-reject	check: program:5:13: E0303: expected 1 arguments, found 2
+core-01/comprehension-if-let-binds-later-clauses.cp	check	next	pass	
+core-01/comprehension-if-let-binds-later-clauses.cp	run	canonical	pass	
+core-01/comprehension-if-let-binds-later-clauses.cp	run	engine	pass	
+core-01/comprehension-if-let-binds-later-clauses.cp	run	interp	pass	
 core-01/comprehension-is-binding-not-seen-later.cp	check	next	pass	E0201: no `v` in scope = help: `x is Some(v)` binds only inside its own test; to bind for the element write `if let Some(v) = x` (decision 111)
 core-01/comprehension-is-binds-in-its-and-chain.cp	check	next	pass	
 core-01/comprehension-is-binds-in-its-and-chain.cp	run	canonical	pass	
@@ -7929,6 +7932,10 @@ core-11/own-max-shadows-prelude.cp	run	canonical	pass
 core-11/own-max-shadows-prelude.cp	run	cpp	pass	
 core-11/own-max-shadows-prelude.cp	run	engine	pass	
 core-11/own-max-shadows-prelude.cp	run	interp	pass	
+core-11/own-variant-shadows-a-prelude-struct.cp	check	next	pass	
+core-11/own-variant-shadows-a-prelude-struct.cp	run	canonical	pass	
+core-11/own-variant-shadows-a-prelude-struct.cp	run	engine	pass	
+core-11/own-variant-shadows-a-prelude-struct.cp	run	interp	pass	
 core-11/prelude-exclusions.cp	check	next	pass	
 core-11/prelude-exclusions.cp	run	canonical	pass	
 core-11/prelude-exclusions.cp	run	engine	pass	
