@@ -23,8 +23,8 @@ enum Node:
     Cell(Row, Col)
 var g = FlowGraph<Node>()
 for (r, c) in Square if black[r, c]:
-    let up = if let rp = r.prev and black[rp, c]: Node.Cell(rp, c) else: Node.Src
-    let left = if let cp = c.prev and black[r, cp]: Node.Cell(r, cp) else: Node.Snk
+    let up = if let rp = r.prev, black[rp, c]: Node.Cell(rp, c) else: Node.Src
+    let left = if let cp = c.prev, black[r, cp]: Node.Cell(r, cp) else: Node.Snk
     g.add(up, Node.Cell(r, c), 1)
     g.add(Node.Cell(r, c), left, 1)
 print(g.push_relabel(Node.Src, Node.Snk))

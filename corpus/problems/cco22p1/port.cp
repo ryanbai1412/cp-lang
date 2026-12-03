@@ -28,7 +28,7 @@ var reach = [Spot] x => x
 var far = Spot.first!
 for x in Spot:
     far max= x
-    while let Some(z) = far.next and consistent(x, z): far = z
+    while let Some(z) = far.next, consistent(x, z): far = z
     reach[x] = far
 for _ in 0..q:
     let (x, y): (Spot, Spot) = read()

@@ -16,7 +16,7 @@ let a: [0..n]1..=10 ** 18 = read()
 
 var stk: List<(val: Int, dist: Int)> = []
 for x in a:
-    while let top = stk.last and top.val >= x: stk.pop()
+    while let top = stk.last, top.val >= x: stk.pop()
     var dist = if let top = stk.last: 1 + top.dist else: 1
     for l in 2..=min(dist, 3):
         let tgt = ceil_div(x, l)

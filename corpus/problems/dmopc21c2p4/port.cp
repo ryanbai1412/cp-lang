@@ -30,7 +30,7 @@ for run in height.runs():
     // this run's cells left to cover, after its left neighbour's choice
     var ways: List<(done: Int, cells: Int)> = []
     if let d = alone: ways.push((d, run.len))
-    if let up = last and up > h:
+    if let up = last, up > h:
         if let d = spills: ways.push((d, run.len - k - 1))
     elif let d = pulled:
         ways.push((d, run.len + 1))

@@ -40,7 +40,7 @@ for p in Pos:
     )
 var lift_suff: [Pos]Int = 0
 for p in Pos.rev:
-    lift_suff[p] = lift[p] + (if let q = p.next and not starts[q]: lift_suff[q] else: 0)
+    lift_suff[p] = lift[p] + (if let q = p.next, not starts[q]: lift_suff[q] else: 0)
 
 var ans: [0..n]Int = base_ans
 var next_min: ?Pos = None

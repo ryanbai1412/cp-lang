@@ -71,7 +71,7 @@ for c in a:
                 y - base.ones - s.ones,
             )
     walk = walk.push(c)
-    if let Phase.Seeking = phase and walk.lnds >= k:
+    if let Phase.Seeking = phase, walk.lnds >= k:
         phase = Phase.Split(walk)
         walk = Walk(0, 0, 0)
 

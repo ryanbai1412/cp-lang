@@ -32,7 +32,7 @@ for k in 1..=2 * n - 2:
             var before: ?Int = None
             for pa in [a.prev, Some(a)]:
                 for pb in [b.prev, Some(b)]:
-                    if let x = pa and let y = pb: before max= best[x, y]
+                    if let x = pa, let y = pb: before max= best[x, y]
             let col = (r: Row) => Row(k + 2 - Int(r))
             let here = grid[a, col(a)] + (if a == b: 0 else: grid[b, col(b)])
             if let got = before: next[a, b] = got + here

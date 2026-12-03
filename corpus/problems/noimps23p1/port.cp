@@ -32,7 +32,7 @@ fn stops(x: Station, line: [Track](l: Station, r: Station)) -> [Station]Bool:
         let (l, r) = line[t]
         stop[r] = true
         var from = max(x, l)
-        while let s = swept.next_gap(from) and s <= r:
+        while let s = swept.next_gap(from), s <= r:
             swept.add(s..=s)
             riding.extend(starting[s])
             from = s

@@ -31,7 +31,7 @@ for i in 0..n:
     let idx = (start + i) % n
     stk.push(Supply(a[idx], i))
     var rem = b[idx]
-    while let top = stk.last and rem > 0:
+    while let top = stk.last, rem > 0:
         let take = min(top.qty, rem)
         ans max= i + 1 - top.pos
         stk.pop()

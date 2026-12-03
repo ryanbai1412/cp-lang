@@ -37,7 +37,7 @@ var wall: [Row, Col]Bool = false
 fn explore():
     open[at] = true
     for _ in 0..4:
-        if let q = at.step(face) and not open[q] and not wall[q]:
+        if let q = at.step(face), not open[q], not wall[q]:
             if forward():
                 explore()
                 right()

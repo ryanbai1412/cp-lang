@@ -28,7 +28,7 @@ fn measured(b: Bucket, c: 1..=m):
 
 fn unmeasured_from(b: ?Bucket) -> ?Bucket:
     var at = b
-    while let x = at and cap[x] != None: at = x.next
+    while let x = at, cap[x] != None: at = x.next
     at
 
 empty(Bucket.first!)
@@ -52,7 +52,7 @@ while let cur = unmeasured_from(probe):
         let topped = dump(src, cur)
         held += topped
         if topped == 0 or held == m: break
-        if let p = probe and let x = gave:
+        if let p = probe, let x = gave:
             measured(p, x)
             probe = p.next
     measured(cur, held)

@@ -20,5 +20,5 @@ for c in coins.sorted():
     if not payable[Amount(c)]:
         needed += 1
         for a in Amount:
-            if let b = Amount.at(a - c) and payable[b]: payable[a] = true
+            if let b = Amount.at(a - c), payable[b]: payable[a] = true
 print(needed)

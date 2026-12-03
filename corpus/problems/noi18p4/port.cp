@@ -35,7 +35,7 @@ for d in Dragon:
     swords.remove(atk)
     swords.add(reward[d])
     at_least max= ceil_div(life[d], atk)
-    if let (r0, m0) = all and let (r1, m1) = solve_linear(atk, life[d], regrow[d]):
+    if let (r0, m0) = all, let (r1, m1) = solve_linear(atk, life[d], regrow[d]):
         all = crt(r0, m0, r1, m1)
     else:
         all = None

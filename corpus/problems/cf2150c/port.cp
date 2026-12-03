@@ -27,7 +27,7 @@ for z in I:
     let pos = inv_b[cur].ord
     tot += v
     deltas[pos] -= v
-    while let cur_val = deltas.get(pos) and cur_val < 0:
+    while let cur_val = deltas.get(pos), cur_val < 0:
         if let (nxt_k, nxt_v) = deltas.first_gt(pos):
             let d = min(-cur_val, nxt_v)
             if nxt_v == d: deltas.remove(nxt_k) else: deltas[nxt_k] -= d

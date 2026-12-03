@@ -22,7 +22,7 @@ fn expand(line: Str) -> Str:
     var out = ""
     for run in line.runs(by: is_ident):
         let word = run.to_str()
-        if let body = macros.get(word) and word not in active:
+        if let body = macros.get(word), word not in active:
             active.insert(word)
             out += expand(body)
             active.remove(run.to_str())

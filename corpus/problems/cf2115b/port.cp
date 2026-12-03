@@ -46,7 +46,7 @@ fn fix(u: V, v: Int):
         work.push(u)
 
 for (val, st) in targets:
-    if let prev = val_of[st] and prev != val:
+    if let prev = val_of[st], prev != val:
         print(-1)
         return
     if val_of[st] == None:

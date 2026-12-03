@@ -21,7 +21,7 @@ var den: Z = 1
 for i in 0..n - 1:
     let p: 1..=n - 1 = read()
     var size = 1
-    while let b = blocks.last and b.r >= p - 1:
+    while let b = blocks.last, b.r >= p - 1:
         size += b.size
         blocks.pop()
     num *= i + 1

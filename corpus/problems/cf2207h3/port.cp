@@ -51,7 +51,7 @@ fn solve(l: Int, r: Int, is_max: Bool, known_m: ?Int) -> List<Int>:
     right.reverse()
 
     var core = m
-    while let a = left.last and let b = right.last:
+    while let a = left.last, let b = right.last:
         if probe_reversed(gates[a].span.start..gates[b].span.end) < gates[core].span.start:
             core = join(core, right.pop()!, not is_max)
         else:

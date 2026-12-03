@@ -29,7 +29,7 @@ let plain = C.filter(c => coupons[c].t == 1).sorted(by: c => coupons[c].p)
 var a: Int = a0
 var order: List<C> = []  // the free run: buys that don't shrink a
 var left = mult[..]
-while let c = left.first and coupons[c].buy(a) >= a:
+while let c = left.first, coupons[c].buy(a) >= a:
     a = coupons[c].buy(a)
     order.push(c)
     left = left.drop(1)
@@ -44,9 +44,8 @@ best[0][0] = a
 for (i, c) in rest.items:
     for k in K:
         best[i + 1][k] max= best[i][k]
-        if let j = k.prev and
-            let t = best[i][j] and
-            t >= coupons[c].p: best[i + 1][k] max= coupons[c].buy(t)
+        if let j = k.prev, let t = best[i][j], t >= coupons[c].p:
+            best[i + 1][k] max= coupons[c].buy(t)
 
 let cost = plain.map(c => coupons[c].p).scan(+)
 fn covered(k: K) -> Int =  // the plain coupons k's tokens pay for

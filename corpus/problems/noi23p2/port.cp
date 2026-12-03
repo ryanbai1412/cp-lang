@@ -32,7 +32,7 @@ for _ in 0..tcs:
         var next: [Slot.subsets]Z = Z(0)
         for wait in Slot.subsets:
             let later = wait.shifted(1)
-            if let last = Slot.last and wait.contains(last):
+            if let last = Slot.last, wait.contains(last):
                 next[wait] = ways[later]
                 continue
             let c = n + i + wait.len

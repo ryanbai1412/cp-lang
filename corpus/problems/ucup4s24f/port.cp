@@ -40,7 +40,7 @@ for i in (1..=n).rev:
 
     var first_full = n + 1
     if last_occ.len == r:
-        while let (pos, val) = occ_heap.peek and last_occ[val] != pos:
+        while let (pos, val) = occ_heap.peek, last_occ[val] != pos:
             occ_heap.pop()
         first_full = occ_heap.peek!.0
 

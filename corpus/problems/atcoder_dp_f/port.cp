@@ -16,7 +16,7 @@ domain J = 0..=b.len
 var common: [I, J]0..=3000 = 0
 for i in I.rev:
     for j in J.rev:
-        if let i1 = i.next and let j1 = j.next:
+        if let i1 = i.next, let j1 = j.next:
             common[i, j] = if a[Int(i)] == b[Int(j)]: 1 + common[i1, j1] else: max(
                 common[i1, j],
                 common[i, j1],

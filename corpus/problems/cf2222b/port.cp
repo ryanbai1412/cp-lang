@@ -22,7 +22,7 @@ fn best_rem(var s: List<-10 ** 9..=10 ** 9>, var cnt: Int) -> Int:
     if cnt > 0:
         cnt -= 1
         s.pop()
-        while let x = s.last and cnt > 0 and x > 0:
+        while let x = s.last, cnt > 0, x > 0:
             cnt -= 1
             s.pop()
     s.sum()

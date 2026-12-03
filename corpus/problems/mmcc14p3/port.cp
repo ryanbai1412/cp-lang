@@ -30,7 +30,7 @@ fn outposts(radius: Int) -> Int:
                 else:
                     far max= d + 1
         post[v] = near
-        open[v] = if let p = near and far + p <= radius: None else: Some(far)
+        open[v] = if let p = near, far + p <= radius: None else: Some(far)
     if open[V.first!] != None: used += 1
     used
 

@@ -33,7 +33,7 @@ for i in 0..n:
 
     for off in i..=diag(i, 0):
         let x0 = diag(i, 0) - off
-        while let last = bads[off].last and last < i: bads[off].pop()
+        while let last = bads[off].last, last < i: bads[off].pop()
         let j_max = min(n - x0, next_bad(off))
         for j in i + 1..=j_max if j == n or next_bad(diag(j, 0)) >= j + x0:
             dp[j + x0] += dp[i]

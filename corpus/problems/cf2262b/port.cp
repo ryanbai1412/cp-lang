@@ -26,7 +26,7 @@ fn recheck(c: I):
 fn insert(i: I):
     total.add(i, a[i])
     let before = tops.range(..i).last
-    if let c = before and a[c] >= a[i]:
+    if let c = before, a[c] >= a[i]:
         recheck(c)
         return
     for q in tops.drain(after: i, while: q => a[q] <= a[i]): eaters.remove(q)

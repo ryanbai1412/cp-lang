@@ -24,7 +24,7 @@ fn plain_cost(k: Int) -> Int = 3 * (k / (n + 2)) + min(3, k % (n + 2))
 // Decode the input stream into maximal (symbol, length) runs.
 var runs: List<(sym: Sym, len: Int)> = []
 fn add_run(s: Sym, k: Int):
-    if let last = runs.last and last.sym == s: runs.last!.len += k
+    if let last = runs.last, last.sym == s: runs.last!.len += k
     else: runs.push((s, k))
 
 var esc = Sym(0)

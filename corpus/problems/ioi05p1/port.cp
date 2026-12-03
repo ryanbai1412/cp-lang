@@ -48,7 +48,7 @@ fn split<R, C>(garden: [R, C]Int) -> ?Int:
     let down = above([R, C] (r, c) => garden[R.nth(R.len - 1 - r.ord), c])
     var least: ?Int = None
     for cut in 1..R.len:
-        if let a = up[R.nth(cut - 1)] and let b = down[R.nth(R.len - 1 - cut)]: least min= a + b
+        if let a = up[R.nth(cut - 1)], let b = down[R.nth(R.len - 1 - cut)]: least min= a + b
     least
 
 let across = split(count)

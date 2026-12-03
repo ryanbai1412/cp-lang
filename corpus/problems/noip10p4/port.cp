@@ -29,7 +29,7 @@ fn flow(r: R, c: C):
     seen[r, c] = true
     if r == R.last!: span[r, c] = Some((c, c))
     for d in Dir4.all():
-        if let (r2, c2) = (r, c).step(d) and h[r2, c2] < h[r, c]:
+        if let (r2, c2) = (r, c).step(d), h[r2, c2] < h[r, c]:
             flow(r2, c2)
             if let t = span[r2, c2]: span[r, c] = Some(widen(span[r, c], t))
 for c in C: flow(R.first!, c)
@@ -45,7 +45,7 @@ else:
     while covered < m:
         var far = covered
         for c in C:
-            if let t = span[R.first!, c] and t.lo.ord <= covered: far max= t.hi.ord + 1
+            if let t = span[R.first!, c], t.lo.ord <= covered: far max= t.hi.ord + 1
         covered = far
         stations += 1
     print(1)

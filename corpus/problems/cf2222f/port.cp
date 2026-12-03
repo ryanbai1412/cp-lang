@@ -36,7 +36,7 @@ fn add_range(lo: W, hi: W, cost: W):
         for e in by_w[w]:
             let (x, y) = (conn.get(e.u), conn.get(e.v))
             if conn.unite(e.u, e.v):
-                if let a = x and let b = y and mst.unite(a, b):
+                if let a = x, let b = y, mst.unite(a, b):
                     ans += cost.ord
                     links += 1
 

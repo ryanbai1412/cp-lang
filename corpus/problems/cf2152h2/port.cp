@@ -46,7 +46,7 @@ var dsu = Dsu<V>()
 fn raise(h: Int, d: Int) -> ?Int:
     var rest: ?Int = h
     var (pos, slope, val) = (br.node[h].at, 0, 0)  // F(pos) = val, slope just right of pos
-    while let b = rest and val + slope * (br.node[b].at - pos) < br.node[b].at - d:
+    while let b = rest, val + slope * (br.node[b].at - pos) < br.node[b].at - d:
         let at = br.node[b].at
         (val, pos, slope) = (val + slope * (at - pos), at, slope + br.node[b].cnt)
         rest = br.rest(b)

@@ -16,7 +16,7 @@ let b: [0..n]?(1..=n) = read(none: -1)
 
 fn ok() -> Bool:
     for i in 0..n if i < n - k or i >= k:
-        if let bi = b[i] and bi != a[i]: return false
+        if let bi = b[i], bi != a[i]: return false
     if n - k <= k:
         var cnt: [0..=n]Int = 0
         for i in n - k..k:

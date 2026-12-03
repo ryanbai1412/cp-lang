@@ -36,7 +36,7 @@ fn busiest() -> ?Int:
             c => max(Int(a), Int(b), Int(c), total - Int(a) - Int(b) - Int(c))
         )
     ).min()
-if let day = busiest() and day <= limit:
+if let day = busiest(), day <= limit:
     print(2 * day)
 else:
     print("Impossible!")

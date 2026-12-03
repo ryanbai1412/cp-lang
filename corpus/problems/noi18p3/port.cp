@@ -50,7 +50,7 @@ repeat q:
                     break
             if len == 0: break
             len -= 1
-            if let up = of_s.link(at) and len == of_s.longest(up): at = up
+            if let up = of_s.link(at), len == of_s.longest(up): at = up
         seen.push(len)
     var fresh = 0
     for v in 1..of_t.len:

@@ -56,13 +56,13 @@ fn plan(x: Int) -> ?Plan:
         if total[s] < x:
             for spent in [false, true]:
                 for j in PosB.cuts:
-                    if let k = matches(j, s) and fit(s.l, j, spent):
+                    if let k = matches(j, s), fit(s.l, j, spent):
                         came[s.r, k, spent] = Back(j, spent)
         else:
             for spent in [false, true]:
                 var latest: ?PosB.cuts = None
                 for j in PosB.cuts:
-                    if let i = latest and mss[i, j] <= x: came[s.r, j, spent] = Back(i, spent)
+                    if let i = latest, mss[i, j] <= x: came[s.r, j, spent] = Back(i, spent)
                     if fit(s.l, j, spent): latest = j
             if let i = PosB.cuts.find(j => fit(s.l, j, false)):
                 for j in PosB.cuts:

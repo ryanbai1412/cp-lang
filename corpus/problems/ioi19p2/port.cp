@@ -32,7 +32,7 @@ let tree = Rooted(land, Spot.first!)
 let hub = tree.centroid()
 var group = Dsu<Spot>()
 for v in Spot:
-    if let p = tree.parent(v) and v != hub and p != hub: group.unite(v, p)
+    if let p = tree.parent(v), v != hub, p != hub: group.unite(v, p)
 for (u, v) in links:
     if u != hub and v != hub and group.size(u) < small.size and group.size(v) < small.size:
         group.unite(u, v)

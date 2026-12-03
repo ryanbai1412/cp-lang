@@ -44,6 +44,6 @@ for b in Box:
     // walls bind, so it fixes the box full or empty and the days after only shift it
     let from = walk.left_while(Day.cuts.last!, w => w.top - w.low < cap[b])
     let tail = walk.fold(from..Day.cuts.last!)
-    ans[b] = if let p = Day.at(Int(from) - 1) and days[p].v > 0: cap[b] - (tail.top - tail.end) else: tail.end - tail.low
+    ans[b] = if let p = Day.at(Int(from) - 1), days[p].v > 0: cap[b] - (tail.top - tail.end) else: tail.end - tail.low
     for d in closes[b]: walk.set(d, step(0))
 print(ans)

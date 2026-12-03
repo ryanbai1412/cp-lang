@@ -87,7 +87,7 @@ fn solve() -> ?Int:
             pop_top_front(x)
             return true
         var l = runs.pop()!
-        while let r = runs.last and r.head != x:
+        while let r = runs.last, r.head != x:
             if l.opp_below: return false
             l = swallow(l)
         if runs.is_empty:
@@ -110,7 +110,7 @@ fn solve() -> ?Int:
     var unpushed: ?Val = Val.last
     for i in Pos.rev:
         let x = a[i]
-        while let v = unpushed and x <= v:
+        while let v = unpushed, x <= v:
             runs.push(Run(v, v, false))
             unpushed = v.prev
         if not pop_value(x): return None
@@ -134,7 +134,7 @@ fn solve() -> ?Int:
         match active:
             Side.Front => q.push_front(v)
             Side.Back => q.push(v)
-        while let p = next and let lo = q.first and (a[p] == lo or a[p] == q.last!):
+        while let p = next, let lo = q.first, (a[p] == lo or a[p] == q.last!):
             face(if a[p] == lo: Side.Back else: Side.Front)
             match active:
                 Side.Front => q.pop()

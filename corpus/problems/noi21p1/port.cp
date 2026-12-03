@@ -15,7 +15,7 @@
 type Run = (l: Int, r: Int, ties: Int)
 
 fn join(a: ?Run, b: ?Run) -> ?Run:
-    if let x = a and let y = b: Some((x.l, y.r, x.ties + y.ties + (if x.r == y.l: 1 else: 0)))
+    if let x = a, let y = b: Some((x.l, y.r, x.ties + y.ties + (if x.r == y.l: 1 else: 0)))
     else: a ?? b
 
 let runs = Monoid<?Run>(None, join)

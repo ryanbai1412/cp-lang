@@ -27,7 +27,7 @@ type Steps = List<(cores: Int, cost: Int)>
 fn staircase(best: [0..=extra]?Int) -> Steps:
     var steps: Steps = []
     for j in 0..=extra:
-        if let c = best[j] and steps.last.map(s => s.cost) != c: steps.push((j, c))
+        if let c = best[j], steps.last.map(s => s.cost) != c: steps.push((j, c))
     return steps
 
 fn plan(u: Switch) -> [Switch]Steps:

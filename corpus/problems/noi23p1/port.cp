@@ -53,7 +53,7 @@ for h in H:
     for run in hori[h].each(): events.push((h_row.get(h), 1, run.first!, run.last!))
 for (_, what, from, to) in events.sorted():
     if what == 1:
-        if let lo = v_col.first_ge(from) and let hi = v_col.last_le(to) and lo <= hi:
+        if let lo = v_col.first_ge(from), let hi = v_col.last_le(to), lo <= hi:
             cells -= live.fold(lo..=hi)
     else: live.add(v_col.index_of(from), 1 - what)
 

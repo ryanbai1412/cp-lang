@@ -20,12 +20,12 @@ let prev_gt = a.prev_smaller(by: desc, strict: false)
 let next_lt = a.next_smaller(strict: false)
 var min_bad: [I]?I = None
 for i in I:
-    if let l = prev_gt[i] and let r = next_lt[i]:
+    if let l = prev_gt[i], let r = next_lt[i]:
         min_bad[l] min= r
 for i in I.rev:
-    if let p = i.prev and let r = min_bad[i]:
+    if let p = i.prev, let r = min_bad[i]:
         min_bad[p] min= r
 
 for _ in 0..q:
     let (l, r): (I, I) = read()
-    print(if let b = min_bad[l] and r >= b: "NO" else: "YES")
+    print(if let b = min_bad[l], r >= b: "NO" else: "YES")

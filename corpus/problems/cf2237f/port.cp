@@ -27,7 +27,7 @@ for i in 0..n:
     if 0 <= block_start <= n - m:
         ending_at[i] max= at_boundary[block_start] + 1
         if let v = after_block[i]: ending_at[i] max= v + 1
-        if let p = last_with_start[block_start] and let v = ending_at[p]:
+        if let p = last_with_start[block_start], let v = ending_at[p]:
             ending_at[i] max= v + 1
         last_with_start[block_start] = i
         after_block[block_start + m] max= ending_at[i]

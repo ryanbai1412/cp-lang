@@ -41,5 +41,5 @@ for c in C.rev:
 
 var profit = 0
 for c in C:
-    if let l = low[c] and let h = high[c]: profit max= h - l
+    if let l = low[c], let h = high[c]: profit max= h - l
 print(profit)

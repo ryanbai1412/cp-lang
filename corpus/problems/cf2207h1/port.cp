@@ -42,7 +42,7 @@ fn solve(l: Int, r: Int, is_max: Bool, known: ?Int = None) -> List<Int>:
     x[m..r].reverse()
     right.reverse()
     var mid = m
-    while let a = left.last and let b = right.last:
+    while let a = left.last, let b = right.last:
         let outer = cover(a, b)
         x[outer].reverse()
         let moved_left = ask() < nodes[mid].span.start

@@ -18,7 +18,7 @@ var prv: [0..n]?Int = [0..n] i => if i > 0: i - 1 else: None
 var nxt: [0..n]?Int = [0..n] i => if i + 1 < n: i + 1 else: None
 var ans = n * (n + 1) * (n + 2) / 6
 for i in (0..n).sorted(by: i => (-a[i], i)):
-    if let p = prv[i] and a[p] == a[i] - 1:
+    if let p = prv[i], a[p] == a[i] - 1:
         ans -= (p + 1) * (n - i)
         let nx = nxt[i]
         nxt[p] = nx

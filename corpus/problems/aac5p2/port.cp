@@ -21,7 +21,7 @@ fn unfold(first: I) -> ?[I]I:
     for g in Gap:
         let here = a[I(Int(g))]
         if product[g] % Int(here) != 0: return None
-        if let next = I.at(product[g] / Int(here)) and not used[next]:
+        if let next = I.at(product[g] / Int(here)), not used[next]:
             used[next] = true
             a[I(Int(g) + 1)] = next
         else:
