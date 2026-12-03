@@ -47,7 +47,7 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
+items = "status: std-tree/euler-tour-trees-match-a-brute-forest.cp check next; status: std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp check next; status: std-tree/lca-table-and-jump-while-match-climbing.cp check next; status: std-poly/advanced-free-fns-match-brute.cp check next; status: std-poly/subproduct-gcd-compose-inv-match-brute.cp check next"
 reason = "each case now checks under ownership v2 (was wrong-reject) but the interp passes its 10 s budget under parallel load; the engine runs each in seconds, owed by p1.7. Renewed at the p1.7 exit: the interp budget under load is p1.8 debug/release"
 opened = "2026-12-02"
 step = "p1.8"

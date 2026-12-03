@@ -129,12 +129,15 @@ pub(super) fn bound_ref(
     1
 }
 
+/// A rest parameter's trait: its name and form, and the trait with its index.
+pub(super) type RestTrait = ((Sym, crate::records::Form), (TraitId, usize));
+
 /// Each `without` the signature takes of a row-bound parameter bounds it by that form's trait,
 /// once per trait.
 pub(super) fn row_bounds(
     d: &Decls,
     rows: Vec<tyconv::Row>,
-    rest_traits: &[((Sym, crate::records::Form), (TraitId, usize))],
+    rest_traits: &[RestTrait],
     generics: &[Sym],
     hidden: &Hidden,
     (out, implied): (&mut Bounds, &mut Bounds),
