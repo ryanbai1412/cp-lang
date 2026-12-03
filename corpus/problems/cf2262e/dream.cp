@@ -14,7 +14,7 @@ let symbol: List<Z> = [if i == 0: 0 else: comb.catalan(i - 1) ** 2 for i in 0..=
 var cur: List<Z> = [if i == 0: 1 else: 0 for i in 0..=n + 1]
 var ans: [0..=n]Z = 0
 for k in 0..=n:
-    cur = convolve(cur, symbol)[..n + 2].to_list()
+    cur = convolve(cur, symbol)[..n + 2].collect()
     ans[k] = cur[n + 1] * comb.choose(2 * n, k) * comb.inv(k + 1)
 
 fn shift(j: Int) -> Int:

@@ -41,8 +41,8 @@ let pts: [P]Pt = read()
 
 let hull = convex_hull_idx(pts, collinear: true)
 let rm = (0..hull.len).max(by: i => pts[hull[i]])!
-let lower = hull[..=rm].to_list()
-let upper = [hull[0]] + hull[rm..].rev.to_list()
+let lower = hull[..=rm].collect()
+let upper = [hull[0]] + hull[rm..].rev.collect()
 
 fn off_both_diags(p: P) -> Bool:
     let (h0, h1, h2, h3) = (pts[hull[0]], pts[hull[1]], pts[hull[2]], pts[hull[3]])
@@ -59,7 +59,7 @@ fn near(ch: List<P>, c: Pt) -> List<P>:
     let at = (0..ch.len).first_true(i => pts[ch[i]] >= c)!
     let hi = min(ch.len, at + WINDOW - 1)
     let lo = max(0, min(at - 1, hi - WINDOW))
-    ch[lo..hi].to_list()
+    ch[lo..hi].collect()
 
 fn answer(c: Pt) -> List<P>:
     if c.x <= pts[lower.first!].x or c.x >= pts[lower.last!].x: return []

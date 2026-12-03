@@ -46,7 +46,7 @@ fn power_sums(xs: List<Z>, deg: Int) -> List<Z>:
     var out = List.filled(deg + 1, Z(0))
     out[0] = Z(xs.len)
     if xs.is_empty: return out
-    let p = prod_monic(xs, 0, xs.len).rev.to_list()
+    let p = prod_monic(xs, 0, xs.len).rev.collect()
     var dp = deriv(p)
     if dp.len > deg: dp.truncate(deg)
     let q = convolve(dp, inv(p, deg))
@@ -67,7 +67,7 @@ fn down(prods: List<List<Z>>, mut out: List<Z>, k: Int, lo: Int, hi: Int, c: Lis
         out[lo] = c[1] - c[0] * Z(lo)
         return
     let mid = (lo + hi) / 2
-    down(prods, mut out, 2 * k, lo, mid, c[..mid - lo + 1].to_list())
+    down(prods, mut out, 2 * k, lo, mid, c[..mid - lo + 1].collect())
     down(prods, mut out, 2 * k + 1, mid, hi, transposed_mul(c, prods[2 * k]))
 
 @!multitest

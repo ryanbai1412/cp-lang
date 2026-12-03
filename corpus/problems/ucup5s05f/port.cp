@@ -23,7 +23,7 @@ fn binomial_sums(p: List<Z>) -> List<Z>:
     let deg = p.len - 1
     let points = [Z(m) for m in 0..=deg]
     let q = prod_linear(points)
-    let num = convolve(q, p.rev.to_list())[deg + 1..].to_list()
+    let num = convolve(q, p.rev.collect())[deg + 1..].collect()
     let at = eval_all(num, points)
     let w = [
         at[m] * (-Z(1)) ** (deg - m) * comb.inv_fact(m) * comb.inv_fact(deg - m) for m in 0..=deg

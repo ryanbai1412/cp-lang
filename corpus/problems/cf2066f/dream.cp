@@ -74,10 +74,10 @@ var len = [Seg] s => span[s].len
 fn start(s: Seg) -> Int = sum(len[t] for t in Seg if t < s)
 var ops: List<(Int, Int, List<Int>)> = []
 for s in Seg.filter(s => total[s] >= x).sorted(by: s => -total[s]):
-    let into = if s == plan_x.free: [x] else: b[plan_x.piece[s]].to_list()
+    let into = if s == plan_x.free: [x] else: b[plan_x.piece[s]].collect()
     ops.push((start(s) + 1, start(s) + len[s], into))
     len[s] = into.len
-ops.push((start(plan_x.free) + 1, start(plan_x.free) + 1, b[plan_x.piece[plan_x.free]].to_list()))
+ops.push((start(plan_x.free) + 1, start(plan_x.free) + 1, b[plan_x.piece[plan_x.free]].collect()))
 
 print(ops.len)
 for (l, r, into) in ops:

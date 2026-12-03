@@ -20,7 +20,7 @@ if k == 1: return print("YES")
 var order = a.clone()
 order.select(k - 2)
 let thresh = order[k - 2]
-let small = a.filter(v => v < thresh).to_list()
+let small = a.filter(v => v < thresh).collect()
 var gaps = List.filled(small.len + 1, 0)
 var before = 0
 for v in a:
