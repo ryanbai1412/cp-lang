@@ -1202,3 +1202,18 @@ fn a_struct_const_is_its_own_declaration() {
     assert!(at.contains(&decl) && at.contains(&read), "{at:?}");
     assert!(!at.contains(&(src.find("P(x").unwrap() as u32)), "{at:?}");
 }
+
+#[test]
+fn an_optional_pattern_names_the_fn_it_matches_through() {
+    let src =
+        "fn f(o: ?Int) -> Int = match o:\n    Some(v) => v\n    None => 0\nprint(f(Some(3)))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = |at: usize| api.name_at(at as u32).unwrap().unwrap().1;
+    assert_eq!(
+        decl(src.find("Some(v)").unwrap()),
+        decl(src.find("Some(3)").unwrap())
+    );
+}

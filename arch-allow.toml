@@ -102,7 +102,7 @@
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1975
 "crates/cpl-check/src/member.rs" = 1475
-"crates/cpl-check/src/pattern.rs" = 1150
+"crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1100
 "crates/cpl-check/src/stmt.rs" = 1875
 "crates/cpl-check/src/unify.rs" = 1750
@@ -155,7 +155,7 @@
 "crates/cpl-check/src/oblige.rs::solve" = 190
 "crates/cpl-check/src/pattern.rs::alternatives" = 100
 "crates/cpl-check/src/pattern.rs::refute" = 120
-"crates/cpl-check/src/pattern.rs::refute_ctor" = 100
+"crates/cpl-check/src/pattern.rs::refute_ctor" = 90
 "crates/cpl-check/src/pattern.rs::useful" = 90
 "crates/cpl-check/src/range.rs::open_ends" = 100
 "crates/cpl-check/src/range.rs::table" = 100

@@ -1,6 +1,7 @@
 //! Patterns: the test a value meets and the names it binds (R01.7), and whether a list of them
 //! covers a type (R02.7.4).
 mod destructure;
+mod optional;
 
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -199,20 +200,6 @@ impl Infer<'_> {
             }
             next::Pattern::Wildcard(_) | next::Pattern::Literal(_) => {}
         }
-    }
-    /// Whether `head`, where the body is, names an `@pattern` fn: `Some`.
-    /// The name of the `@pattern` fn a pattern over `?T` calls: std's `Some`, as declared.
-    pub(super) fn present_name(&self) -> String {
-        let opt = self
-            .role_structs
-            .role_struct(cpl_items::decls::Role::Option);
-        present_ctor(self.marks, self.items, opt)
-            .unwrap_or_default()
-            .to_string()
-    }
-    fn present_pattern(&self, head: &str) -> bool {
-        (self.fn_named(self.b.module, head))
-            .is_some_and(|f| self.rows.marked(f, Decorator::Pattern))
     }
     pub(super) fn mismatch(&mut self, span: Span, what: &str, t: &Ty) {
         if self.shallow(t) == Ty::Error {
@@ -458,25 +445,12 @@ impl Infer<'_> {
             head = &present;
         }
         if path.len() == 1 && self.present_pattern(head) {
-            let Some(inner) = self.optional_of(&v.ty) else {
-                self.mismatch(span, &format!("`{head}(..)`"), &v.ty);
-                return None;
-            };
-            let [p] = args else {
-                let code = cpl_diag::codes::WRONG_ARG_COUNT;
-                self.err(
-                    span,
-                    Msg::verdict(
-                        code,
-                        format!("`{head}(..)` takes 1 pattern, found {}", args.len()),
-                    ),
-                );
-                return None;
-            };
-            let flag = mk(TK::Field(Box::new(v.clone()), 0), Ty::Bool);
-            let val = mk(TK::Field(Box::new(v.clone()), 1), inner);
-            let rest = self.refute(p, &val, mutable, binds);
-            return Self::both(Some(flag), rest);
+            let written = (path[0].text() == head).then(|| self.fn_named(self.b.module, head));
+            if let Some(Some(fn_)) = written {
+                let targs = Vec::new();
+                self.resolve(path[0].span(), Resolution::Fn { fn_, targs });
+            }
+            return self.refute_present(head, args, span, v, mutable, binds);
         }
         // `V(j)` is the pattern form of `V.at(x)`: an `Int` inside `V` (R04.2.14).
         if let (1, Some(dty)) = (path.len(), self.domain_named(head)) {
@@ -1117,16 +1091,6 @@ pub(super) fn bind_name(p: &next::PathPat) -> Option<SyntaxToken> {
         Some(PathForm::Bind(n)) => Some(n),
         _ => None,
     }
-}
-
-/// The `@pattern` fn whose result is the optional struct `opt` (R06.4): the fn `Some(p)`
-/// matches through, found by its mark, not its name.
-fn present_ctor<'a>(
-    marks: &dyn views::MarkSearches,
-    items: &'a dyn Items,
-    opt: Option<StructId>,
-) -> Option<&'a str> {
-    Some(items.f(marks.pattern_of(opt?)?).name.as_str())
 }
 
 /// The one name pattern `p` binds when it is a bare name, as `x` in `let x = ..`.
