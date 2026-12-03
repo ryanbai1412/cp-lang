@@ -18,7 +18,10 @@ let n: 1..=200_000 = read()
 domain Seq = 0..n
 let a: [Seq]1..=m = read()
 
-enum Exit: Origin | Trigger(Int) | Switch(Int)
+enum Exit:
+    Origin
+    Trigger(Int)
+    Switch(Int)
 fn code(e: Exit) -> Int:
     match e:
         Origin => 0

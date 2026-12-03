@@ -12,7 +12,7 @@
 
 let wire = Wire()
 
-enum Side: Left | Right | Off
+enum Side = Left | Right | Off
 
 fn digit_to_side(d: Int) -> Side = match d:
     1 => Side.Left

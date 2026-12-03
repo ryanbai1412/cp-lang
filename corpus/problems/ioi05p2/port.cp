@@ -13,7 +13,9 @@
 
 let n: 1..=1e9 = read()
 domain Rail = 1..=n
-enum Cmd: Set(a: Rail, b: Rail, d: -1e9..=1e9) | Ask(h: 0..=1e9)
+enum Cmd:
+    Set(a: Rail, b: Rail, d: -1e9..=1e9)
+    Ask(h: 0..=1e9)
 
 var cmds = List<Cmd>()
 while true:

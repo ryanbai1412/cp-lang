@@ -12,8 +12,8 @@
 // Bounds: n: 2..=3000; c: 1..=n
 
 type Z = Mod<1_000_000_007>
-enum Label: Zero | One | Any
-enum Edge: Zero | One
+enum Label = Zero | One | Any
+enum Edge = Zero | One
 
 struct State(depth: Int, active: Bool, resolved: Bool)
 type Table = [Bool, Bool]Z

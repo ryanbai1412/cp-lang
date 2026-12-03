@@ -13,7 +13,7 @@
 let wire = Wire()
 use std.rand.Rng
 
-enum Copies: None | One | Both
+enum Copies = None | One | Both
 
 fn weight(c: Copies) -> Int = match c:
     Copies.None => 0

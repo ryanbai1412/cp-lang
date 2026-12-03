@@ -13,7 +13,7 @@
 // Bounds: n: 1..=200_000; k: 1..=1_000_000_000; x: 1..=n
 use std.seq.{merge_sorted}
 
-enum Side: Left | Right
+enum Side = Left | Right
 fn flip(s: Side) -> Side = match s:
     Left => Side.Right
     Right => Side.Left

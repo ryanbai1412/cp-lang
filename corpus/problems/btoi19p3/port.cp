@@ -50,7 +50,10 @@ for a in Ask: asked_at[asks[a].from].push(a)
 domain Depth = 0..n
 var turn: [Depth]?Int = None
 var best_turn = SegTree<Depth, ?Int>.of(min, d => turn[d])
-enum Fate: Escaped | Shop(d: Int) | Stuck
+enum Fate:
+    Escaped
+    Shop(d: Int)
+    Stuck
 var fate: [Ask]Fate = Escaped
 for v in tree.at:
     let here = Depth(tree.depth(v))

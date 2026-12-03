@@ -43,7 +43,7 @@
 // free 1-element flips) achieves the exact minimum reversal count.
 // Bounds: n: 1..=250_000; a: 1..=n
 
-enum Side: Back | Front
+enum Side = Back | Front
 
 fn flip(s: Side) -> Side = match s:
     Side.Back => Side.Front

@@ -23,7 +23,9 @@ let at: [City](x: X, y: 1..=h) = read()
 let portal: [Portal](from: City, t: 1..=1e4, xl: X, xr: X, yl: 1..=h, yr: 1..=h) = read()
 let out = portal.map(.from).buckets()
 
-enum Node: At(c: City) | Via(p: Portal)
+enum Node:
+    At(c: City)
+    Via(p: Portal)
 
 var unreached = PointSet.of([Pt(Int(at[c].x), at[c].y) for c in City])
 var frontier = Settle<Node, Int>()

@@ -28,7 +28,10 @@ size.reverse()
 let before = fanout.scan(+)
 fn first_state(t: Int) -> Int = if t == 0: 0 else: 1 + before.cut(t - 1)
 
-enum Step: Low | High | Child(Int)
+enum Step:
+    Low
+    High
+    Child(Int)
 // v's walk down the tree: the child it takes at each depth, then the endpoint it is
 fn path(v: Int) -> List<Step>:
     var out: List<Step> = []
@@ -42,8 +45,10 @@ fn path(v: Int) -> List<Step>:
     out
 let paths: [Count]List<Step> = [Count] v => path(Int(v))
 
-enum Bag: A | B
-enum Act: Smaller(Bag) | Write(Int)
+enum Bag = A | B
+enum Act:
+    Smaller(Bag)
+    Write(Int)
 fn other(b: Bag) -> Bag = if b == Bag.A: Bag.B else: Bag.A
 fn code(a: Act) -> Int = match a:
     Act.Smaller(b) => if b == Bag.A: -1 else: -2

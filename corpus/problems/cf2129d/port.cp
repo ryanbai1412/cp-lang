@@ -14,7 +14,7 @@
 type Z = Mod<998_244_353>
 let comb = Comb<Z>()
 
-enum Side: Left | Right | None
+enum Side = Left | Right | None
 
 @!multitest
 let n: 1..=100 = read()

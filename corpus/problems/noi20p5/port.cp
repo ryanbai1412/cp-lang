@@ -15,7 +15,7 @@
 use std.strings.{Trie}
 
 // a spine step: only a left child, only a right child, or both with the other one a leaf
-enum Shape: Left | Right | LeftOfLeaf | RightOfLeaf
+enum Shape = Left | Right | LeftOfLeaf | RightOfLeaf
 
 @multitest
 let m: 1..=2e6 = read()

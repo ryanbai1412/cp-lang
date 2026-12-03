@@ -10,7 +10,7 @@
 //   a Detour of low. Then simulate from low: each cell goes Detour(t) -> Sweep -> Finish, choosing
 //   Inc or Jump from its phase; O(n^2) ops and time.
 // Bounds: n: 1..=1000; a, b: 1..=n
-enum Op: Inc = 1, Jump = 2
+enum Op = Inc | Jump
 
 @!multitest
 let n: 1..=2000 = read()
@@ -77,6 +77,6 @@ fn plan() -> ?(start: Cell, ops: List<Op>):
 
 if let (start, ops) = plan():
     print(ops.len, start)
-    print([Int(op) for op in ops])
+    print([Int(op) + 1 for op in ops])
 else:
     print(-1)

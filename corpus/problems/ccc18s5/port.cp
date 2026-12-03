@@ -18,7 +18,9 @@ domain G = 0..q
 let flights: [F](a: City, b: City, cost: 1..=1e8) = read()
 let portals: [G](a: Planet, b: Planet, cost: 1..=1e8) = read()
 
-enum Link: Flight(F) | Portal(G)
+enum Link:
+    Flight(F)
+    Portal(G)
 let links = (
     [(flights[f].cost, Flight(f)) for f in F] + [(portals[g].cost, Portal(g)) for g in G]
 ).sorted(by: l => l.0)

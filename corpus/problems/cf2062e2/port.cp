@@ -12,7 +12,7 @@
 //   with both outside sub(u). O(n log n).
 // Bounds: n: 1..=400_000; w: 1..=n; t.0, t.1: 1..=n
 
-enum Mark: Reply | Target | Meet
+enum Mark = Reply | Target | Meet
 
 @!multitest
 let n: 1..=400_000 = read()

@@ -11,7 +11,7 @@
 //   recurses, O(n + m + q) in total.
 // Bounds: n, q: 1..=200_000; m: 0..=200_000; edges.u, edges.v: 1..=n; op: 1..=2; v: 1..=n
 
-enum Outcome: BothCry | FirstWins | SecondWins | BothRiver
+enum Outcome = BothCry | FirstWins | SecondWins | BothRiver
 
 @!multitest
 let (n, m, q): (1..=200_000, 0..=200_000, 1..=200_000) = read()

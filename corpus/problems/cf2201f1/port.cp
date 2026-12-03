@@ -11,7 +11,7 @@
 //   transposed. Compare the two cell multisets by summed splitmix64 hashes: O(1) per query.
 // Bounds: n, q: 1..=200_000; r0, r1: 1..=n
 
-enum Side: Left | Right
+enum Side = Left | Right
 
 @!multitest
 let (n, q): (1..=200_000, 1..=200_000) = read()
