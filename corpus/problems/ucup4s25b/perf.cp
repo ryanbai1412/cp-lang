@@ -11,7 +11,7 @@
 // Tuned: the last-merge query runs on LinearRmq (O(n) build, O(1) query, like orig.cpp's
 // bucketed RMQ) over narrow merge times, not an O(n log n) sparse table.
 use std.sparse.{LinearRmq}
-enum Dir: Left | Right
+enum Dir = Left | Right
 
 let n: Int = read()
 domain Ball = 0..n

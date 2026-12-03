@@ -10,7 +10,7 @@
 // sums count once each, hence `- v[x]`); either way every house passed is
 // collected once.
 use std.seq.{merge_sorted}
-enum Side: Left | Right
+enum Side = Left | Right
 fn flip(s: Side) -> Side = match s:
     Left => Side.Right
     Right => Side.Left

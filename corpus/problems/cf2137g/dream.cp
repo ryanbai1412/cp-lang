@@ -12,7 +12,7 @@
 // Painting vertices red can only flip each player's win bit `true -> false`, so
 // every vertex changes outcome at most twice, bounding `propagate` to O(n + m).
 
-enum Outcome: BothCry | FirstWins | SecondWins | BothRiver
+enum Outcome = BothCry | FirstWins | SecondWins | BothRiver
 
 @!multitest
 let (n, m, q): (1..=200_000, 0..=200_000, 1..=200_000) = read()

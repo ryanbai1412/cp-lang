@@ -13,7 +13,10 @@
 // child settles the order; the same child descends one level. Total states:
 // 1 + sum(FANOUT) = 21, and every play terminates in at most `DEPTH + 1` steps.
 
-enum Step: Low | High | Child(Int)
+enum Step:
+    Low
+    High
+    Child(base: Int)
 
 let n: 2..=5000 = read()
 let fanout: List<Int> = [3, 3, 3, 3, 3, 2, 2, 1]

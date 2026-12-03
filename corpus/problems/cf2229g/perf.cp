@@ -4,7 +4,7 @@
 // with one pointer instead of first_true then a loop. As in orig.cpp, the record lists are
 // reserved at n, fields and input are stored at their bounds, and paths are walked, not collected.
 
-enum Side: Left | Right
+enum Side = Left | Right
 fn flip(s: Side) -> Side = match s:
     Left => Side.Right
     Right => Side.Left

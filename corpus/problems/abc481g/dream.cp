@@ -11,7 +11,7 @@ use std.poly.{Poly}
 
 type Z = Mod<998_244_353>
 
-enum End: Low | High
+enum End = Low | High
 struct Event(val: Int, end: End)
 struct Gap(p: Int, q: Int, w: Z)
 // poly * x^p_min * (1 + x)^q_min

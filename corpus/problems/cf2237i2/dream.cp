@@ -27,9 +27,9 @@
 // excluded because no parent edge can close them.
 
 type Z = Mod<1_000_000_007>
-enum Label: Zero | One | Any
-enum Edge: Zero | One
-enum Active: Off | On | Deferred
+enum Label = Zero | One | Any
+enum Edge = Zero | One
+enum Active = Off | On | Deferred
 
 struct State(depth: Int, active: Active, resolved: Bool)
 

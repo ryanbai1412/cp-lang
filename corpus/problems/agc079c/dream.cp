@@ -38,7 +38,7 @@
 
 use std.deque.{LinkedList}
 
-enum Side: Back | Front
+enum Side = Back | Front
 
 fn flip(s: Side) -> Side = match s:
     Side.Back => Side.Front

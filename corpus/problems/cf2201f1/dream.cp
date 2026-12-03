@@ -12,7 +12,7 @@
 // 64-bit coordinates hashes each multiset injectively with high probability in
 // O(1) per update.
 
-enum Side: Left | Right
+enum Side = Left | Right
 
 @!multitest
 let (n, q): (1..=200_000, 1..=200_000) = read()

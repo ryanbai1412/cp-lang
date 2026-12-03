@@ -19,8 +19,8 @@
 // at `u`; subtracting `1` cancels that duplicate non-canonical representation.
 
 type Z = Mod<1_000_000_007>
-enum Label: Zero | One | Any
-enum Edge: Zero | One
+enum Label = Zero | One | Any
+enum Edge = Zero | One
 
 struct State(depth: Int, active: Bool, resolved: Bool)
 type Table = [Bool, Bool]Z

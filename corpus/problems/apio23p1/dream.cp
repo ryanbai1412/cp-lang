@@ -1,7 +1,7 @@
 // APIO 2023 "Cyberland": reach H from 0; some cities reset the elapsed time to
 // 0, some halve it (at most k uses, and more than ~70 never helps). Arriving at
 // H ends the trip. Layered Dijkstra: each layer is one more halving.
-enum Power: Reset | Plain | Halve
+enum Power = Reset | Plain | Halve
 
 @!multitest
 let (n, m, k): (2..=1e5, 0..=1e5, 1..=1e6) = read()
