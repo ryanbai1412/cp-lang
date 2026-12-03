@@ -1,7 +1,7 @@
 // The language server's editing and navigation requests, beyond the hover,
-// completion, hints and definition in intelligence.ts: occurrences,
-// references, rename, quick fixes, formatting, folding, outlines, call
-// hierarchy, links, linked edits and semantic tokens. Every one
+// completion, signature help and definition in intelligence.ts: occurrences,
+// references, rename, quick fixes, formatting, folding, outlines and semantic
+// tokens (plan/next/design/editor/lsp.md 7). Every one
 // asks the server; none of it is worked out here.
 import { foldGutter, foldKeymap, foldService } from "@codemirror/language";
 import {
@@ -23,7 +23,6 @@ import {
   type ViewUpdate,
   ViewPlugin,
 } from "@codemirror/view";
-import { started } from "@/lib/cpl";
 import { capabilities } from "@/lib/lsp";
 
 type Position = { line: number; character: number };
@@ -42,7 +41,6 @@ type Symbol = {
   location?: Location;
   children?: Symbol[];
 };
-type CallItem = { name: string; uri: string; range: Range; selectionRange: Range };
 
 
 
@@ -177,7 +175,7 @@ function decorations() {
 }
 
 /** The extensions, and `link` for a Ctrl+click to try before going to a definition. */
-export function lspActions(lsp: Lsp): { extension: Extension; link: (view: EditorView, pos: number) => Promise<boolean> } {
+export function lspActions(lsp: Lsp): { extension: Extension } {
   const at = (view: EditorView, pos = view.state.selection.main.head) => ({ position: lsp.toLsp(view, pos) });
   const span = (view: EditorView, r: Range) => {
     const from = lsp.fromLsp(view, r.start);
@@ -233,16 +231,6 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
     });
   }
 
-  async function jump(view: EditorView, method: string, title: string) {
-    const got = await lsp.request<Location | Location[]>(view, method, at(view));
-    const all = (Array.isArray(got) ? got : got ? [got] : []);
-    if (all.length === 1) return void lsp.go(view, all[0]);
-    menu(view, view.state.selection.main.head, title, all.map((l) => ({
-      label: l.uri === lsp.uri(view) ? `line ${l.range.start.line + 1}` : l.uri.replace(/^.*\//, ""),
-      run: () => void lsp.go(view, l),
-    })));
-  }
-
   // F2: rename the name everywhere the server says it is used.
   async function rename(view: EditorView) {
     const prep = await lsp.request<Range | { range: Range; placeholder: string } | { defaultBehavior: boolean }>(view, "textDocument/prepareRename", at(view));
@@ -271,103 +259,11 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
     })));
   }
 
-  // Shift+Alt+F: `cpl fmt`, the selection or the whole file.
+  // Shift+Alt+F: `cpl fmt` on the whole file.
   async function format(view: EditorView) {
-    const sel = view.state.selection.main;
-    const edits = sel.empty
-      ? await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options: FORMAT })
-      : await lsp.request<TextEdit[]>(view, "textDocument/rangeFormatting", {
-          range: { start: lsp.toLsp(view, sel.from), end: lsp.toLsp(view, sel.to) },
-          options: FORMAT,
-        });
+    const edits = await lsp.request<TextEdit[]>(view, "textDocument/formatting", { options: FORMAT });
     apply(lsp, view, edits ?? [], { userEvent: "format" });
   }
-
-  // Formatting as you type the characters the server names.
-  // The trigger characters are asked for once the compiler runs or the reader
-  // types, so an editor that is only shown doesn't fetch cpl.wasm.
-  const onType = ViewPlugin.fromClass(
-    class {
-      triggers: Promise<string[]> | null = null;
-      constructor(readonly view: EditorView) {
-        if (started()) void this.load();
-      }
-      load() {
-        return (this.triggers ??= capabilities().then((caps) => {
-          const c = caps.documentOnTypeFormattingProvider as { firstTriggerCharacter?: string; moreTriggerCharacter?: string[] } | undefined;
-          return c ? [c.firstTriggerCharacter ?? "", ...(c.moreTriggerCharacter ?? [])].filter(Boolean) : [];
-        }).catch(() => []));
-      }
-      update(u: ViewUpdate) {
-        if (!u.docChanged || !u.transactions.some((tr) => tr.isUserEvent("input.type"))) return;
-        const { changes, state: { doc } } = u;
-        void this.load().then((triggers) => {
-          let typed: { ch: string; pos: number } | null = null;
-          changes.iterChanges((_fa, _ta, _fb, toB, text) => {
-            const s = text.toString();
-            const ch = triggers.find((t) => s.endsWith(t));
-            if (ch) typed = { ch, pos: toB };
-          });
-          if (!typed || this.view.state.doc !== doc) return;
-          const { ch, pos } = typed;
-          void lsp.request<TextEdit[]>(this.view, "textDocument/onTypeFormatting", { ...at(this.view, pos), ch, options: FORMAT }).then((edits) => {
-            if (edits && this.view.state.doc === doc) apply(lsp, this.view, edits, { userEvent: "format" });
-          });
-        });
-      }
-    },
-  );
-
-  // Editing a name edits its other uses with it (linkedEditingRange).
-  const setLinked = StateEffect.define<{ from: number; to: number }[]>();
-  const linkedField = StateField.define<{ from: number; to: number }[]>({
-    create: () => [],
-    update: (ranges, tr) => {
-      for (const e of tr.effects) if (e.is(setLinked)) return e.value;
-      return ranges.map((r) => ({ from: tr.changes.mapPos(r.from, -1), to: tr.changes.mapPos(r.to, 1) }));
-    },
-  });
-  const linkedFilter = EditorState.transactionFilter.of((tr) => {
-    const ranges = tr.startState.field(linkedField, false);
-    if (!ranges?.length || !tr.docChanged || !(tr.isUserEvent("input") || tr.isUserEvent("delete"))) return tr;
-    const mirrored: { from: number; to: number; insert: string }[] = [];
-    let inside = true;
-    tr.changes.iterChanges((fromA, toA, _fb, _tb, text) => {
-      const home = ranges.find((r) => r.from <= fromA && toA <= r.to);
-      if (!home) return void (inside = false);
-      for (const r of ranges) {
-        if (r === home) continue;
-        const from = r.from + (fromA - home.from);
-        mirrored.push({ from, to: from + (toA - fromA), insert: text.toString() });
-      }
-    });
-    if (!inside || !mirrored.length || tr.changes.desc.length !== tr.startState.doc.length) return tr;
-    return [tr, { changes: mirrored }];
-  });
-  const linked = ViewPlugin.fromClass(
-    class {
-      timer = 0;
-      constructor(readonly view: EditorView) {}
-      update(u: ViewUpdate) {
-        if (!u.selectionSet || u.docChanged) return;
-        clearTimeout(this.timer);
-        this.timer = window.setTimeout(() => void this.refresh(), 200);
-      }
-      async refresh() {
-        const view = this.view;
-        if (!lsp.wanted(view)) return;
-        const pos = view.state.selection.main.head;
-        const doc = view.state.doc;
-        const got = await lsp.request<{ ranges: Range[] }>(view, "textDocument/linkedEditingRange", at(view, pos));
-        if (doc !== view.state.doc) return;
-        const ranges = (got?.ranges ?? []).flatMap((r) => span(view, r) ?? []);
-        view.dispatch({ effects: setLinked.of(ranges.some((r) => r.from <= pos && pos <= r.to) ? ranges : []) });
-      }
-      destroy() {
-        clearTimeout(this.timer);
-      }
-    },
-  );
 
   // Folding where the server says a block is.
   const setFolds = StateEffect.define<Map<number, number>>();
@@ -400,7 +296,7 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
     return end === undefined ? null : { from: lineEnd, to: end };
   });
 
-  // Ctrl+Shift+O: the file's outline; Ctrl+T: symbols by the word under the cursor.
+  // Ctrl+Shift+O: the file's outline.
   async function outline(view: EditorView) {
     const got = await lsp.request<Symbol[]>(view, "textDocument/documentSymbol");
     menu(view, view.state.selection.main.head, "Symbols", flat(got ?? []).flatMap(([s, depth]) => {
@@ -408,39 +304,6 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
       return r ? [{ label: `${"  ".repeat(depth)}${s.name}`, detail: s.detail, run: () => void lsp.go(view, { uri: lsp.uri(view), range: r }) }] : [];
     }));
   }
-  async function symbols(view: EditorView) {
-    const word = view.state.wordAt(view.state.selection.main.head);
-    const query = word ? view.state.sliceDoc(word.from, word.to) : "";
-    const got = await lsp.request<Symbol[]>(view, "workspace/symbol", { query });
-    menu(view, view.state.selection.main.head, `Symbols matching "${query}"`, (got ?? []).flatMap((s) =>
-      s.location ? [{ label: s.name, detail: s.location.uri.replace(/^.*\//, ""), run: () => void lsp.go(view, s.location!) }] : []));
-  }
-
-  // Shift+Alt+H: who calls the fn under the cursor.
-  async function callers(view: EditorView) {
-    const items = await lsp.request<CallItem[]>(view, "textDocument/prepareCallHierarchy", at(view));
-    const item = items?.[0];
-    if (!item) return;
-    const calls = await lsp.request<{ from: CallItem; fromRanges: Range[] }[]>(view, "callHierarchy/incomingCalls", { item });
-    menu(view, view.state.selection.main.head, `Calls to ${item.name}`, (calls ?? []).map((c) => ({
-      label: c.from.name,
-      detail: c.from.uri === lsp.uri(view) ? `line ${(c.fromRanges[0] ?? c.from.range).start.line + 1}` : c.from.uri.replace(/^.*\//, ""),
-      run: () => void lsp.go(view, { uri: c.from.uri, range: c.fromRanges[0] ?? c.from.selectionRange }),
-    })));
-  }
-
-  // Ctrl+click on a `use` opens what it names (documentLink).
-  async function link(view: EditorView, pos: number): Promise<boolean> {
-    const got = await lsp.request<{ range: Range; target?: string }[]>(view, "textDocument/documentLink");
-    const hit = (got ?? []).find((l) => {
-      const s = span(view, l.range);
-      return l.target && s && s.from <= pos && pos <= s.to;
-    });
-    if (!hit) return false;
-    await lsp.go(view, { uri: hit.target!, range: { start: { line: 0, character: 0 }, end: { line: 0, character: 0 } } });
-    return true;
-  }
-
   // What each name is, which the grammar can't know (semanticTokens).
   const tokens = decorations();
   const tokenPlugin = onDocument(
@@ -481,15 +344,11 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
     lsp.editable ? foldGutter() : [],
     tokens.field,
     tokenPlugin,
-    lsp.editable ? [onType, linkedField, linkedFilter, linked, EditorState.allowMultipleSelections.of(true)] : [],
+    lsp.editable ? EditorState.allowMultipleSelections.of(true) : [],
     keymap.of([
       ...foldKeymap,
       { key: "Shift-F12", run: run(references) },
-      { key: "Mod-F12", run: run((v) => jump(v, "textDocument/implementation", "Implementations")) },
-      { key: "Mod-Shift-F12", run: run((v) => jump(v, "textDocument/typeDefinition", "Type definition")) },
       { key: "Mod-Shift-o", run: run(outline) },
-      { key: "Mod-t", run: run(symbols) },
-      { key: "Shift-Alt-h", run: run(callers) },
       ...(lsp.editable
         ? [
             { key: "F2", run: run(rename) },
@@ -509,5 +368,5 @@ export function lspActions(lsp: Lsp): { extension: Extension; link: (view: Edito
       ".cm-sem-readonly": { fontWeight: "500" },
     }),
   ];
-  return { extension, link };
+  return { extension };
 }

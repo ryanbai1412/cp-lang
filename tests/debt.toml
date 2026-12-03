@@ -101,3 +101,17 @@ reason = "release 1 has no `cpl lint` (plan/next/design/cli.md 10.5): the lint p
 opened = "2026-12-03"
 step = "p2.6"
 renewals = 0
+
+[[debt]]
+items = "editor: textDocument/typeDefinition; editor: textDocument/implementation; editor: textDocument/rangeFormatting; editor: textDocument/onTypeFormatting; editor: textDocument/inlayHint; editor: textDocument/documentLink; editor: textDocument/linkedEditingRange; editor: call hierarchy; editor: workspace/symbol"
+reason = "not in the first release (plan/next/design/editor/lsp.md 10): the site editor stopped asking for them and returns each with the server"
+opened = "2026-12-03"
+step = "p2.7"
+renewals = 0
+
+[[debt]]
+items = "lsp: textDocument/completion; lsp: textDocument/definition; lsp: textDocument/documentHighlight; lsp: textDocument/hover; lsp: textDocument/prepareRename; lsp: textDocument/references; lsp: textDocument/rename; lsp: textDocument/semanticTokens/full; lsp: textDocument/signatureHelp"
+reason = "designed for release 1 (plan/next/design/editor/lsp.md 7) but the server answers MethodNotFound; web/lib/lsp-parity.test.ts holds the row to exactly the unserved methods"
+opened = "2026-12-03"
+step = "p2.2a"
+renewals = 0
