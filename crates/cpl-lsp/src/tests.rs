@@ -546,6 +546,35 @@ fn definition_in_std_answers_its_module_uri() {
     assert_eq!(ask(native), Value::Null);
 }
 
+/// Library root `std`'s definition is std's `file:///std/` directory in the browser, where the
+/// site shows std's docs index, and nothing natively (navigation.md 1).
+#[test]
+fn definition_of_the_std_root_answers_std_s_directory() {
+    let ask = |mut s: Server| {
+        open(&mut s, "use std.math.{gcd}\nprint(gcd(4, 6))\n");
+        let m = r#"{"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":0,"character":5}}}"#;
+        assert!(s.handle(&msg(m)).is_empty());
+        let out = drain(&mut s);
+        let reply = out.iter().find(|m| m.at(&["id"]).as_i64() == Some(4));
+        reply.unwrap().at(&["result"]).clone()
+    };
+    let browser = ask(started());
+    assert_eq!(
+        browser.at(&["uri"]).as_str(),
+        Some("file:///std/"),
+        "{browser:?}"
+    );
+    assert_eq!(browser.at(&["range", "start", "line"]).as_i64(), Some(0));
+    let mut native = Server::new(cpl_api::Workspace::closed());
+    native.handle(&msg(
+        r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}"#,
+    ));
+    native.handle(&msg(
+        r#"{"jsonrpc":"2.0","method":"initialized","params":{}}"#,
+    ));
+    assert_eq!(ask(native), Value::Null);
+}
+
 /// `hover` answers markdown with the declaration's head and doc (lsp.md 7).
 #[test]
 fn hover_answers_the_head_and_doc() {

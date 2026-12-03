@@ -119,12 +119,25 @@ async function stdItem(module: string, line: number) {
   return (await modules.get(module)!).filter(([l]) => l <= line).at(-1);
 }
 
+// Where a definition in std is: a module's file and line, or std's directory (the root `std`
+// of a `use` line), whose page is std's docs index.
 const stdTarget = (loc: Location | null) => {
-  const std = loc && /\/std\/(.+)\.cp$/.exec(loc.uri);
+  const std = loc && /\/std\/(?:(.+)\.cp)?$/.exec(loc.uri);
   return std
-    ? { module: std[1].replace(/\//g, "."), line: loc!.range.start.line + 1 }
+    ? {
+        module: std[1]?.replace(/\//g, ".") ?? null,
+        line: loc!.range.start.line + 1,
+      }
     : null;
 };
+
+// The docs page of a std definition: its item's anchor on its module's page, or std's index.
+async function stdPage(std: { module: string | null; line: number }) {
+  if (std.module === null) return { page: "/docs/ref/std", item: undefined };
+  const item = await stdItem(std.module, std.line);
+  const page = `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`;
+  return { page, item };
+}
 
 type SignatureHelp = {
   signatures: {
@@ -239,9 +252,9 @@ export function intelligence(
         ask<Location | Location[]>(view, "textDocument/definition", pos),
       ]);
       const std = stdTarget(Array.isArray(def) ? def[0] : def);
-      const item = std && (await stdItem(std.module, std.line));
-      const page =
-        std && `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`;
+      const { page, item } = std
+        ? await stdPage(std)
+        : { page: undefined, item: undefined };
       const body = [text(h?.contents), item?.[2], page && `[Docs](${page})`]
         .filter(Boolean)
         .join("\n\n");
@@ -343,7 +356,7 @@ export function intelligence(
     if (loc) await go(view, loc);
   }
 
-  // Shows `loc`: a place in this editor, or the docs page of a std item.
+  // Shows `loc`: a place in this editor, or the docs page of a std item or of std itself.
   async function go(view: EditorView, loc: Location) {
     if (loc.uri === view.plugin(server)!.doc.uri) {
       const from = fromLsp(view, loc.range.start);
@@ -357,12 +370,7 @@ export function intelligence(
     }
     const std = stdTarget(loc);
     if (!std) return;
-    const item = await stdItem(std.module, std.line);
-    window.open(
-      `/docs/ref/std/${std.module}${item ? `#${item[1]}` : ""}`,
-      "_blank",
-      "noopener",
-    );
+    window.open((await stdPage(std)).page, "_blank", "noopener");
   }
 
   const actions = lspActions({

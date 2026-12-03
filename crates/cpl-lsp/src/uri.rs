@@ -42,6 +42,13 @@ pub(crate) fn uri_of(
     Some(path.to_string())
 }
 
+/// The URI the client knows library root `root` by: std's directory under `std_root`
+/// (`file:///std/`), whose page is std's docs index. None for a root that is not std, and for
+/// std when its files are not the client's to open.
+pub(crate) fn root_uri(root: &str, std: bool, std_root: Option<&str>) -> Option<String> {
+    std_root.filter(|_| std).map(|r| format!("{r}{root}/"))
+}
+
 /// The decoded path of a `file:` URI; `None` for another scheme or a path that does not
 /// decode to UTF-8.
 fn path_of(uri: &str) -> Option<String> {

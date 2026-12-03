@@ -4,8 +4,9 @@
 //! `prepareRename`, `rename` and `semanticTokens/full` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
-    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, Edit, FileApi, FoldKind,
-    Highlight, Hover, OutlineItem, RenameError, SignatureHelp, SymbolKind, TokenKind, UseKind,
+    Answer, Completion, CompletionKind, DeclKey, DeclRef, Depth, Diagnostic, Edit, FileApi,
+    FoldKind, Highlight, Hover, OutlineItem, RenameError, SignatureHelp, SymbolKind, TokenKind,
+    UseKind,
 };
 use cpl_json::{obj, Value};
 use std::collections::BTreeMap;
@@ -577,6 +578,13 @@ fn actions(d: &Diagnostic, index: usize, at: &Doc, to: &At) -> Vec<Value> {
 /// Where `decl` writes its name, as a `Location`: in this document, or in another file the
 /// client can open (std's module text only under `to.std_root`); `null` anywhere else (lsp.md 3).
 fn location(file: &FileApi, decl: &DeclRef, to: &At, at: &Doc) -> Answer<Value> {
+    if let DeclKey::Root(root) = &decl.key {
+        let Some(uri) = crate::uri::root_uri(root, decl.std, to.std_root) else {
+            return Ok(Value::Null);
+        };
+        let range = at.range(0, 0, to.enc);
+        return Ok(obj([("uri", uri.into()), ("range", range)]));
+    }
     let Some((f, span)) = &decl.at else {
         return Ok(Value::Null);
     };

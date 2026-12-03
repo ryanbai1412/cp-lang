@@ -112,6 +112,16 @@ console.log(
 );
 await docs.close();
 
+const [index] = await Promise.all([
+  page.context().waitForEvent("page", { timeout: 30000 }),
+  ctrlClick(await coords("std")),
+]).catch(() => fail("ctrl-click on the root `std` opened no page"));
+await index.waitForLoadState("domcontentloaded");
+if (!new URL(index.url()).pathname.endsWith("/docs/ref/std"))
+  fail(`std root definition opened ${index.url()}`);
+console.log("go to definition on the root `std` opens", new URL(index.url()).pathname);
+await index.close();
+
 // Inlay hints: the type of an untyped `let`, and a toolbar switch to hide them.
 const hints = page.locator(".cm-inlay-hint");
 await page
