@@ -107,9 +107,11 @@ impl Domain for _..=_
 
 impl Ordered for _..=_
 
-/// A type with finitely many values, so a dense table over it has an end (R06.4.1): a range with
-/// constant ends, a cut of one, or a tuple of them. `Int` is not one.
+/// A type with finitely many values, so a dense table over it has an end (R06.4.1): a declared
+/// domain, a fieldless enum, `Char`, a range, a cut of one, or a tuple of them. `Int` is not
+/// one.
 @on_unimplemented(code: E0311, "a dense table needs finitely many keys, and `{T}` has no end")
+@role(finite)
 pub trait Finite
 
 impl Finite for _..=_

@@ -265,6 +265,7 @@ impl Decls {
             indexed: t(&|r| r.indexed),
             plain: t(&|r| r.plain),
             clone: t(&|r| r.clone),
+            finite: t(&|r| r.finite),
         }
     }
 

@@ -256,7 +256,7 @@
 "crates/cpl-items/src/decls/collect.rs" = 23
 "crates/cpl-items/src/decls/collect/merge.rs" = 15
 "crates/cpl-items/src/decls/domains.rs" = 2
-"crates/cpl-items/src/decls/impls.rs" = 10
+"crates/cpl-items/src/decls/impls.rs" = 9
 "crates/cpl-items/src/decls/layer.rs" = 7
 "crates/cpl-items/src/decls/names.rs" = 6
 "crates/cpl-items/src/decls/structs.rs" = 3

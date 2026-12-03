@@ -340,3 +340,16 @@ impl cpl_base::show::Show for StdComponent {
         out.field("imports", Val::Text(format!("[{}]", text(&self.imports))));
     }
 }
+
+impl crate::views::Bodies for Loaded {
+    fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item> {
+        (self.modules.iter())
+            .filter(|m| m.name == *id.module)
+            .flat_map(|m| m.items.iter())
+            .find(|i| i.id == *id)
+            .map(|i| i.item.clone())
+    }
+    fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {
+        self.text_of(at)
+    }
+}

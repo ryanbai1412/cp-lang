@@ -554,6 +554,9 @@ pub struct Roles {
     pub plain: Option<TraitId>,
     /// `Clone`: the explicit deep copy; a call of its method is a heap copy (R05.2.2).
     pub clone: Option<TraitId>,
+    /// The `@role(finite)` trait: finitely many values, so a dense table over them ends
+    /// (R06.4.1); every declared domain and fieldless enum has it.
+    pub finite: Option<TraitId>,
 }
 
 /// What each library item uses that the slice does not build, said only when the program reaches
@@ -1844,10 +1847,6 @@ enum HiddenOf {
     /// this index: `S.Out.Taken` for `type Out: Seq<T>` under `S: Walks<T>`.
     Assoc(usize, TraitId),
 }
-/// The parameters a bound that leaves its trait's arguments out takes for each, at `generics`'
-/// end, by bound and trait. An associated type is named through the bounded parameter: `G.Arc` of
-/// `G: Next<V>` (R08.2.3); any other is `S.1`, which can't be written, fixed when the bound is met
-/// (R08.1.2). An associated type's default is the impl's to take, never the bound's.
 /// A parameter with no written type and no trait signature to take one from.
 fn untyped(at: SourceId, name: &str) -> Msg {
     let m = format!("parameter `{name}` needs a type");

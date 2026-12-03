@@ -4853,6 +4853,10 @@ core-06/memo-array-jagged.cp	run	canonical	pass
 core-06/memo-array-jagged.cp	run	cpp	pass	
 core-06/memo-array-jagged.cp	run	engine	pass	
 core-06/memo-array-jagged.cp	run	interp	pass	
+core-06/memo-array-keys-a-domain-and-an-enum.cp	check	next	pass	
+core-06/memo-array-keys-a-domain-and-an-enum.cp	run	canonical	pass	
+core-06/memo-array-keys-a-domain-and-an-enum.cp	run	engine	pass	
+core-06/memo-array-keys-a-domain-and-an-enum.cp	run	interp	pass	
 core-06/memo-array-unbounded.cp	check	next	wrong-error	wanted E0311 on line 4, got: check: program:3:1: E0311: `Int` does not implement `Finite`
 core-06/memo-map.cp	check	next	pass	
 core-06/memo-map.cp	run	canonical	pass	

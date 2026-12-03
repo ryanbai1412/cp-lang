@@ -157,7 +157,7 @@ impl Decls {
         }
         self.dom_rows_made = self.dom_keys.len();
         // An enum without payloads is a domain through its derived `Domain` impl (R02.7), so it
-        // draws as a declared domain does.
+        // draws and keys a table as a declared domain does.
         let ks = (self.roles.domain).and_then(|tr| self.impls_by_trait.get(&tr));
         let enums: Vec<(StructId, SourceId, ModId)> = (ks.into_iter().flatten())
             .filter_map(|&k| match &self.impls[k].for_ {
@@ -173,16 +173,14 @@ impl Decls {
             if self.enum_rows.contains(&s) {
                 continue;
             }
-            let rows = random_rows(
-                self,
-                self,
-                Ty::Struct(s, Vec::new(), Vec::new()),
-                &at,
-                module,
-            );
+            let head = Ty::Struct(s, Vec::new(), Vec::new());
+            let mut rows = random_rows(self, self, head.clone(), &at, module);
             if rows.is_empty() {
                 continue;
             }
+            // Its variants are finitely many, so it keys a dense table as a domain does (R06.4.1).
+            let finite = crate::views::RoleRows::role_trait(self, Role::Finite);
+            rows.extend(finite.map(|tr| bare_row(tr, head, &at, module)));
             self.enum_rows.push(s);
             self.push_rows(rows);
         }
@@ -1273,8 +1271,8 @@ fn head_sets(head: &Ty, recv: &Ty, out: &mut Vec<SetTy>) {
     head_sets(hr, rr, out);
 }
 
-/// The impls every domain has, `Domain` and `Ordered`, for domain `dom` declared at `at`:
-/// they write no members, so each member is the trait's default (R04.2, R04.2.31).
+/// The impls every domain has, `Domain`, `Ordered` and `Finite`, for domain `dom` declared at
+/// `at`: they write no members, so each member is the trait's default (R04.2, R04.2.31, R06.4.1).
 pub fn domain_rows(
     rows: &dyn crate::views::RoleRows,
     items: &dyn Items,
@@ -1282,9 +1280,9 @@ pub fn domain_rows(
     at: SourceId,
     module: ModId,
 ) -> Vec<ImplDecl> {
-    let traits = [Role::Positions, Role::Order].map(|r| rows.role_trait(r));
+    let traits = [Role::Positions, Role::Order, Role::Finite].map(|r| rows.role_trait(r));
     let mut out: Vec<ImplDecl> = (traits.into_iter().flatten())
-        .map(|tr| role_row(tr, Ty::Dom(dom.clone()), HashMap::new(), &at, module))
+        .map(|tr| bare_row(tr, Ty::Dom(dom.clone()), &at, module))
         .collect();
     out.extend(random_rows(rows, items, Ty::Dom(dom), &at, module));
     out
@@ -1311,10 +1309,15 @@ pub fn random_rows(
     };
     let gen = items.t(uniform).methods.clone();
     vec![
-        role_row(uniform, head.clone(), HashMap::new(), at, module),
+        bare_row(uniform, head.clone(), at, module),
         role_row(random, head, gen, at, module),
     ]
 }
+/// A row of trait `tr` for `for_` that writes no members, so each is the trait's default.
+fn bare_row(tr: TraitId, for_: Ty, at: &SourceId, module: ModId) -> ImplDecl {
+    role_row(tr, for_, HashMap::new(), at, module)
+}
+
 fn role_row(
     tr: TraitId,
     for_: Ty,

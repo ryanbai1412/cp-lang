@@ -216,6 +216,7 @@ pub(super) fn name_trait(
             Some(Role::Indexed) => &mut d.roles.indexed,
             Some(Role::Plain) => &mut d.roles.plain,
             Some(Role::Clone) => &mut d.roles.clone,
+            Some(Role::Finite) => &mut d.roles.finite,
             _ => {
                 let at = item.at(attr_at(x, t.span));
                 d.errors.push(misplaced_role(item, at, role, "trait"));

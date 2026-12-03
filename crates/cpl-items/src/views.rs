@@ -531,6 +531,7 @@ impl RoleRows for Decls {
             Role::Indexed => self.roles.indexed,
             Role::Plain => self.roles.plain,
             Role::Clone => self.roles.clone,
+            Role::Finite => self.roles.finite,
             _ => None,
         }
     }
@@ -766,18 +767,6 @@ impl Names for Decls {
     }
 }
 
-impl Bodies for crate::modules::Loaded {
-    fn item(&self, id: &cpl_base::ids::ItemId) -> Option<cpl_syntax::ast::Item> {
-        (self.modules.iter())
-            .filter(|m| m.name == *id.module)
-            .flat_map(|m| m.items.iter())
-            .find(|i| i.id == *id)
-            .map(|i| i.item.clone())
-    }
-    fn source(&self, at: &cpl_base::ids::SourceId) -> &crate::modules::Text {
-        self.text_of(at)
-    }
-}
 #[cfg(test)]
 mod tests;
 

@@ -46,10 +46,13 @@ pub enum Role {
     Plain,
     /// The explicit deep copy (`Clone`, R05.2.2): a call of its method is a heap copy.
     Clone,
+    /// Finitely many values, so a dense table over them ends (R06.4.1): every declared domain
+    /// and fieldless enum has it.
+    Finite,
 }
 
 impl Role {
-    pub const ALL: [Role; 40] = [
+    pub const ALL: [Role; 41] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -90,6 +93,7 @@ impl Role {
         Role::Indexed,
         Role::Plain,
         Role::Clone,
+        Role::Finite,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -136,6 +140,7 @@ impl Role {
             Role::Indexed => "indexed",
             Role::Plain => "plain",
             Role::Clone => "clone",
+            Role::Finite => "finite",
         }
     }
 }
