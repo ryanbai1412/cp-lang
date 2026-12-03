@@ -10656,3 +10656,12 @@ and C's seven Rev cases once the Rev commit lands.
 - **Decision.** `cpl-wasm` imports nothing and exports plain functions over its memory (`cpl_input`, `cpl_handle`, `cpl_tick`, `cpl_idle`, the output and panic buffers), with a hand-written JS shim; no `wasm-bindgen`. `ProgramApi::run(input, &Cancel) -> RunResult` blocks its thread, stepping the engine in slices and looking at the cancel flag and step limit between them; build errors are `Snapshot::program`'s `Err`, so `RunResult` has no diagnostics and `RunEnd` no `NotBuilt`. A trap names its registry code (`&'static str`) and the span of the user's file.
 - **Why.** The ABI is four calls and two buffers: generated bindings would add a pinned tool to the build and a JS import surface to check (`site.wasm-pure` becomes "imports nothing"), and the old pipeline's site ran on the same shape. A `RunHandle` owning a stepping session would borrow the program it runs from (`Engine<'a>`); the blocking call with a flag gives the same cancel latency (one slice) natively, and the browser cancels by terminating its run worker (web.md 3).
 - **Reverse.** `wasm-bindgen` exports `handle(msg) -> String`; a `RunHandle` with `step`/`finish` over an engine that owns its program.
+
+## 793. `cpl` comes back on the api with a release-1 command set (cli, 2026-12-03)
+
+Deleting the old pipeline deleted the CLI the site builds and documents with. Release 1
+restores `cpl` with `check`, `run`, `fmt`, `doc`, `lsp` and `--help`, built to cli.md's
+command-per-module design over `cpl-api` (cli.md section 10); other commands follow as modules.
+Rejected: patching the site's build onto `cpl-dev` or the wasm, which would leave the install
+pages offering a CLI that doesn't exist and give the site's gate a second front end to keep.
+
