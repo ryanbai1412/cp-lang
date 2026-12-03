@@ -56,18 +56,8 @@ impl<'a> Shows<'a> {
                 (None, None) => self.named(self.types.get(p)?),
             },
             DeclKey::Param { fn_, name } => {
-                let p = d
-                    .f(*self.fns.get(fn_)?)
-                    .params
-                    .iter()
-                    .find(|p| &p.name == name)?;
-                let ty = self.ty(&p.ty);
-                let title = format!("{name}: {}", ty.as_deref().unwrap_or("_"));
-                Some(Arc::new(Shown {
-                    title,
-                    ty,
-                    docs: None,
-                }))
+                let f = *self.fns.get(fn_)?;
+                self.param(f, d.f(f).params.iter().position(|p| &p.name == name)?)
             }
             DeclKey::Field { owner, name } => {
                 let s = *self.structs.get(owner)?;
@@ -102,6 +92,18 @@ impl<'a> Shows<'a> {
             ts.collect::<Vec<_>>().join(", ")
         });
         Arc::new(Shown { title, ty, docs })
+    }
+
+    /// Parameter `index` of fn `f`, a std fn's included: what an argument's label names.
+    pub(super) fn param(&self, f: ty::FnId, index: usize) -> Option<Arc<Shown>> {
+        let p = self.d.f(f).params.get(index)?;
+        let ty = self.ty(&p.ty);
+        let title = format!("{}: {}", p.name, ty.as_deref().unwrap_or("_"));
+        Some(Arc::new(Shown {
+            title,
+            ty,
+            docs: None,
+        }))
     }
 
     pub(super) fn local(&self, local: &Local, param: bool) -> Arc<Shown> {

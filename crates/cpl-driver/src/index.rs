@@ -432,7 +432,8 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Domain(i)) => top_domain(self.d, i).and(self.shows.named(&i.item)),
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
-            R::Const(_) | R::TypeValue { .. } | R::Param { .. } | R::Error { .. } => None,
+            R::Param { fn_, index } => self.shows.param(*fn_, *index),
+            R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
 

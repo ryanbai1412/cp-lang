@@ -892,3 +892,19 @@ fn hover_shows_a_getter_whose_decorator_shares_its_line() {
         assert!(h.title.starts_with(head), "{at}: {}", h.title);
     }
 }
+
+#[test]
+fn hover_shows_the_parameter_a_label_names() {
+    let src = "fn f(h: Int) -> Int = h\nlet xs = [3, 1]\nprint(f(h: 2), xs.max(by: x => -x)!)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let hover = |s: &str| api.hover(src.find(s).unwrap() as u32).unwrap().unwrap();
+    assert_eq!(hover("h: 2").title, "h: Int");
+    assert!(
+        hover("by:").title.starts_with("by: "),
+        "{}",
+        hover("by:").title
+    );
+}
