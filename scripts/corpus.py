@@ -111,7 +111,7 @@ class Package:
 
     def gen_input(self, argv, timeout=60):
         """What gen.py prints for `argv`: `seed size`, or `--max`. A tests.toml's cases are
-        made by `cpl test --make` alone (make_cases)."""
+        made by make_cases alone."""
         text = subprocess.run([sys.executable, str(self.gen), *map(str, argv)], capture_output=True, text=True,
                               timeout=timeout, check=True).stdout
         return text if text.endswith("\n") else text + "\n"
@@ -218,25 +218,15 @@ def stress_inputs(pkg, cpl=None):
 GRADER = re.compile(r"^\s*@grader\b", re.M)
 
 
-def judge_args(pkg, source):
-    """How `cpl test` judges `source`: its interactor, else its checker, else the answers;
-    a program of `@grader` fns is linked with the package's grader.cpp, as the judge runs it."""
-    judge = ["--interactor", str(pkg.interactor)] if pkg.interactor else \
-        ["--checker", str(pkg.checker)] if pkg.checker else []
-    graded = pkg.grader and GRADER.search(Path(source).read_text(errors="replace"))
-    return judge + (["--grader", str(pkg.grader)] if graded else [])
-
-
-def package_limits(pkg):
-    """The problem's limits, from its port's `// limits:` line, so a dream is judged as the port is."""
-    if not pkg.solution:
-        return []
-    ms, mb = limits(pkg.solution)
-    return ["--time-limit", str(ms), "--memory-limit", str(mb)]
+def judge_kw(pkg, source):
+    """How `source` is judged: its package's interactor, else its checker, else the answers;
+    `graded` when it is `@grader` fns the package's grader.cpp links, as the judge runs it."""
+    graded = bool(pkg.grader and GRADER.search(Path(source).read_text(errors="replace")))
+    return {"checker": None if pkg.interactor else pkg.checker, "interactor": pkg.interactor, "graded": graded}
 
 
 def judged(pkg, source, inputs, cpl):
-    """Run `source` with `cpl test` on `inputs`, answers from the accepted C++
+    """Judge `source` (run_cases) on `inputs`, answers from the accepted C++
     (none for an interactive package): (all passed, cases run, each failed case
     as `<case> <verdict>`)."""
     ref = None if pkg.interactor else pkg.reference()
@@ -255,14 +245,11 @@ def judged(pkg, source, inputs, cpl):
                 if r.returncode:
                     raise InfraError(f"{pkg.id}: accepted C++ exits {r.returncode} on case {i}")
                 Path(cases, f"{i:02}.ans").write_text(r.stdout)
-        r = subprocess.run([cpl, "test", str(source), "--tests", cases, "--format", "json", *judge_args(pkg, source), *package_limits(pkg)],
-                           cwd=ROOT, capture_output=True, text=True)
-        try:
-            results = json.loads(r.stdout)["cases"]
-        except (ValueError, KeyError):
-            if "does not build" in r.stderr:
-                return False, 0, ["does not build"]
-            raise InfraError(f"{pkg.id}: cpl test: {r.stderr.strip()[:300]}")
+        results = run_cases(cpl, source, cases, **judge_kw(pkg, source))
+        if results == "no-build":
+            return False, 0, ["does not build"]
+        if isinstance(results, str):
+            raise InfraError(f"{pkg.id}: {results}")
         misses = [f"{i} {c['verdict']}" for i, c in enumerate(results, 1) if c["verdict"] != "ok"]
         return bool(results) and not misses, len(results), misses
 
@@ -1126,25 +1113,125 @@ def generated(pkg, cpl=None, make=True):
     return sorted(d.glob("*.in")) if d.is_dir() else []
 
 
-def cpl_cases(cpl, program, *args):
-    """`cpl test <program> <args>`'s cases, or the finding kind when it gives none."""
+NUMBER = re.compile(rb"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+
+
+def same_token(got, want):
+    """Tokens match as `cpl test` compares them (spec/tools/cli.md): equal, or both numbers,
+    one with a `.` or an exponent, within 1e-6 absolute or relative error."""
+    if got == want:
+        return True
+    if not (NUMBER.fullmatch(got) and NUMBER.fullmatch(want) and re.search(rb"[.eE]", got + want)):
+        return False
+    return abs(float(got) - float(want)) <= 1e-6 * max(1.0, abs(float(want)))
+
+
+def answer_diff(got, want):
+    """None when output `got` matches answer `want` token by token, else where it doesn't."""
+    g, w = got.split(), want.split()
+    for i, (x, y) in enumerate(zip(g, w), 1):
+        if not same_token(x, y):
+            return f"token {i}: expected `{y.decode(errors='replace')}`, got `{x.decode(errors='replace')}`"
+    return None if len(g) == len(w) else f"{len(g)} tokens, expected {len(w)}"
+
+
+def spawns(interactor):
+    """A line of the interactor's leading `#` comments is `# interactor: spawn`: it launches
+    the solution itself (spec/tools/cli.md, `cpl test --interactor`)."""
+    for line in Path(interactor).read_text(errors="replace").splitlines():
+        if not line.startswith("#"):
+            return False
+        if line.strip() == "# interactor: spawn":
+            return True
+    return False
+
+
+def interact(cmd, interactor, hidden, timeout):
+    """The interactor's (exit code, stderr) for one case, `cmd` talking to it on stdin and stdout."""
+    judge = [sys.executable, str(interactor), str(hidden)]
+    if spawns(interactor):
+        r = subprocess.run([*judge, "--", *cmd], capture_output=True, timeout=timeout)
+        return r.returncode, r.stderr
+    sol = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    ref = subprocess.Popen(judge, stdin=sol.stdout, stdout=sol.stdin, stderr=subprocess.PIPE)
+    sol.stdin.close()
+    sol.stdout.close()
     try:
-        r = subprocess.run([cpl, "test", str(program), *args, "--format", "json"], cwd=ROOT, capture_output=True,
-                           text=True, timeout=10 * TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return "cpl-test-timeout"
-    if "has no cases" in r.stderr:
+        _, err = ref.communicate(timeout=timeout)
+        sol.wait(timeout=timeout)
+    finally:
+        for proc in (sol, ref):
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait()
+    return ref.returncode, err
+
+
+def first_line(blob):
+    return next((l.strip() for l in blob.decode(errors="replace").splitlines() if l.strip()), "")
+
+
+def judge_case(cmd, inp, checker, interactor, timeout):
+    """One case's verdict: ok, wrong-answer, runtime-error or time-limit, or None when
+    the case has no answer, checker or interactor to judge it."""
+    if interactor:
+        hidden = inp.with_suffix(".case") if inp.with_suffix(".case").exists() else inp
+        code, err = interact(cmd, interactor, hidden, timeout)
+        return ("ok", "") if code == 0 else ("wrong-answer", first_line(err))
+    data = inp.read_bytes()
+    with tempfile.TemporaryDirectory() as scratch:
+        # Its own directory: an accepted C++ that opens output.txt never writes into the repo.
+        r = subprocess.run(cmd, input=data, capture_output=True, timeout=timeout, cwd=scratch)
+    if r.returncode:
+        return "runtime-error", f"exit {r.returncode}: {first_line(r.stderr)}"
+    ans = inp.with_suffix(".ans")
+    if checker:
+        with tempfile.TemporaryDirectory() as tmp:
+            files = [os.path.join(tmp, n) for n in ("in", "out", "ans")]
+            for f, blob in zip(files, (data, r.stdout, ans.read_bytes() if ans.exists() else b"")):
+                Path(f).write_bytes(blob)
+            c = subprocess.run([sys.executable, str(checker), *files], capture_output=True)
+        return ("ok", "") if c.returncode == 0 else ("wrong-answer", first_line(c.stdout + c.stderr))
+    if not ans.exists():
+        return None, "no answer"
+    why = answer_diff(r.stdout, ans.read_bytes())
+    return ("ok", "") if why is None else ("wrong-answer", why)
+
+
+def run_cases(cpl, program, tests, checker=None, interactor=None, graded=False, max_cases=True):
+    """`program` judged on each case in `tests` (NN.in beside NN.ans, NN.case) the way
+    `cpl test` judges (spec/tools/cli.md), which release-1 cpl doesn't have yet: a .cp runs
+    on `cpl run`, a .cpp is built with the reference g++. [{name, verdict, why}], or the
+    finding kind when nothing can run. Without `max_cases`, the cases beside an NN.max are left out."""
+    inputs = [f for f in sorted(Path(tests).glob("*.in")) if max_cases or not f.with_suffix(".max").exists()]
+    if not inputs:
         return "cpl-test-no-cases"
-    try:
-        return json.loads(r.stdout)["cases"]
-    except (ValueError, KeyError):
-        return "cpl-test-error"
+    if graded:
+        return "grader-needs-cxx-build"
+    if str(program).endswith(".cpp"):
+        try:
+            cmd, timeout = [binary(program)], TIMEOUT
+        except RuntimeError:
+            return "no-build"
+    else:
+        if subprocess.run([cpl, "check", str(program)], capture_output=True).returncode:
+            return "no-build"
+        cmd, timeout = [os.path.abspath(cpl) if os.sep in cpl else cpl, "run", str(Path(program).resolve())], INTERP_TIMEOUT
+    out = []
+    for inp in inputs:
+        try:
+            verdict, why = judge_case(cmd, inp, checker, interactor, timeout)
+        except subprocess.TimeoutExpired:
+            verdict, why = "time-limit", f"past {timeout} s"
+        out.append({"name": inp.stem, "verdict": verdict, "why": why})
+    return out
 
 
 def check_tests(pkg, ctx):
-    """`cpl test port.cp` passes every case `make` writes from tests.toml, judged
+    """port.cp passes every case `make` writes from tests.toml, judged
     like the judge would: answers from the accepted C++, or the checker or
-    interactor, at the package's limits (problem-packages/R8)."""
+    interactor (problem-packages/R8). It runs on the interpreter, so the generator's
+    largest cases (NN.max) are the max mode's, judged on the native build."""
     if not pkg.tests or not ctx.runs(pkg):
         return []
     if not pkg.interactor and pkg.reference() is None:
@@ -1158,8 +1245,7 @@ def check_tests(pkg, ctx):
     # Without a program, making the cases has run the reference on every one: that is the check.
     if not pkg.solution:
         return []
-    cases = cpl_cases(ctx.cpl, pkg.solution, "--tests", os.path.join(OUT, pkg.id),
-                      *judge_args(pkg, pkg.solution), *package_limits(pkg))
+    cases = run_cases(ctx.cpl, pkg.solution, Path(OUT, pkg.id), **judge_kw(pkg, pkg.solution), max_cases=False)
     if isinstance(cases, str):
         return [f"{cases} {pkg.id} -"]
     found = [f"cpl-test-fails {pkg.id} {c['name']}" for c in cases if c["verdict"] not in (None, "ok")]
@@ -1460,12 +1546,12 @@ def timed_max(pkg, exe, orig, data, ms, mb, label="--max"):
 def interacted(pkg, ctx):
     """The interactor rules the same on the interpreter and on the port's C++ for
     every case. An interactive case is no stdin to feed both sides: interactor.py
-    talks to each, once per case, through `cpl test --interactor`."""
+    talks to each, once per case (run_cases)."""
     cases = generated(pkg, ctx.cpl)
     if not cases:
         return []
-    judge = ("--tests", str(cases[0].parent), "--interactor", str(pkg.interactor), *package_limits(pkg))
-    ours = cpl_cases(ctx.cpl, pkg.port, *judge)
+    judge = {"interactor": pkg.interactor}
+    ours = run_cases(ctx.cpl, pkg.port, cases[0].parent, **judge)
     if isinstance(ours, str):
         return [f"{ours} {pkg.id} -"]
     with tempfile.TemporaryDirectory() as tmp:
@@ -1473,7 +1559,7 @@ def interacted(pkg, ctx):
         if subprocess.run([ctx.cpl, "build", "--judge", "codeforces", str(pkg.port), "-o", cpp],
                           capture_output=True).returncode:
             return [f"no-build {pkg.id} -"]
-        theirs = cpl_cases(ctx.cpl, cpp, *judge)
+        theirs = run_cases(ctx.cpl, cpp, cases[0].parent, **judge)
     if isinstance(theirs, str):
         return [f"differ {pkg.id} -: c++ {theirs}"]
     a, b = ({c["name"]: c for c in side} for side in (ours, theirs))
@@ -1500,7 +1586,7 @@ def check_max(pkg, ctx):
             return [f"gen-fails {pkg.id} {' '.join(args)}"]
         inputs.append((" ".join(args), data))
     if not pkg.port:
-        # A dream through its grader: `cpl test` judges it at the limits.
+        # A dream through its grader.
         ok, _, _ = judged(pkg, pkg.solution, [d.decode() for _, d in inputs], ctx.cpl)
         return [] if ok else [f"max-fails {pkg.id} --max"]
     # A port the size check can't read yet is counted by corpus_max_unread, not failed here.
@@ -1646,9 +1732,6 @@ class ReferenceFails(RuntimeError):
         self.case = case
 
 
-REFERENCE_FAILS = re.compile(r"accepted C\+\+ (exits .+?|runs past \d+ s) on case (\d+)")
-
-
 def default_cpl():
     """The cpl corpus.py runs: $CPL, else the release build."""
     return os.environ.get("CPL") or os.path.join(ROOT, "target", "release", "cpl")
@@ -1779,7 +1862,7 @@ def current_cpl(root=None):
 
 def require_cpl(cpl):
     """Exit with `cpl_stale`'s line when `cpl` is missing or stale: a stale binary may lack a
-    command corpus.py runs (`cpl test --make`) and fail with its usage."""
+    command corpus.py runs and fail with its usage."""
     if why := cpl_stale(cpl):
         sys.exit(f"corpus: {why}")
 
@@ -1796,19 +1879,100 @@ def sharded(pkgs, shard):
     return sorted(pkgs, key=lambda p: p.id)[n - 1::of]
 
 
+CASES_MAKER = "corpus-cases 2"  # changes when the way cases are made does, so older ones are made again
+GEN_TIME = 60
+REFERENCE_TIME = 20
+
+
+def lf(blob):
+    """`blob` with the `\r`s before each `\n` dropped: cases and answers are LF everywhere."""
+    return re.sub(rb"\r+\n", b"\n", blob)
+
+
+def case_sources(pkg):
+    """Each tests.toml `[[case]]` as (kind, value, is_max): `input` inline, an `input_file`
+    in the package, or `gen.py`'s arguments, `seed size` or `args` (problem-packages/R9)."""
+    out = []
+    for n, c in enumerate(tomllib.loads(pkg.tests.read_text()).get("case", []), 1):
+        keys = set(c) - {"name"}
+        if keys == {"input"}:
+            out.append(("input", c["input"].encode(), False))
+        elif keys == {"input_file"}:
+            f = (pkg.dir / c["input_file"]).resolve()
+            if not f.is_relative_to(pkg.dir.resolve()) or not f.is_file():
+                raise RuntimeError(f"case {n:02}: input_file {c['input_file']} is not a file in the package")
+            out.append(("file", f, False))
+        elif keys == {"seed", "size"} and int(c["size"]) >= 1:
+            out.append(("gen", [str(c["seed"]), str(c["size"])], False))
+        elif keys == {"args"}:
+            out.append(("gen", [str(a) for a in c["args"]], "--max" in c["args"]))
+        else:
+            raise RuntimeError(f"case {n:02}: give `input` or `input_file`, or `seed` and `size` (at least 1), "
+                               "or `args`, and only one")
+    return out
+
+
 def make_cases(pkg, out=OUT, cpl=None):
     """<out>/<id>/NN.in from tests.toml and NN.ans from the accepted C++ (an interactive
     package's NN.in is the interactor's hidden data, with no answer), and an empty NN.max
-    beside each `args = ["--max"]` case: `cpl test --make`, the one expansion `cpl test` reads."""
-    r = subprocess.run([cpl or default_cpl(), "test", "--make", str(pkg.dir), "--tests", os.path.join(out, pkg.id)],
-                       cwd=ROOT, capture_output=True, text=True)
-    if r.returncode:
-        if m := REFERENCE_FAILS.search(r.stderr):
-            raise ReferenceFails(m.group(2), m.group(1))
-        lines = r.stderr.strip().splitlines()
-        raise RuntimeError(lines[-1] if lines else f"cpl test --make exits {r.returncode}")
-    made = Path(out, pkg.id)
-    for f in made.iterdir() if made.is_dir() else ():
+    beside each `args = ["--max"]` case, unless the ones there are current. Made aside and
+    renamed in, so a reader never sees half of them. `cpl` is unused: release-1 cpl has no
+    `test --make`, so the cases are made here."""
+    sources = case_sources(pkg)
+    ref = None if pkg.interactor else pkg.reference()
+    if not pkg.interactor and ref is None:
+        raise RuntimeError(f"{pkg.id} has no accepted C++ (orig.cpp or an AC submission) to make answers")
+    stamp = hashlib.sha1(CASES_MAKER.encode())
+    for f in [pkg.tests, pkg.gen, ref, *(v for k, v, _ in sources if k == "file")]:
+        stamp.update((Path(f).read_bytes() if f else b"") + b"\0")
+    stamp = stamp.hexdigest()[:16] + "\n"
+    dest = Path(out, pkg.id)
+    current = lambda: (dest / ".stamp").is_file() and (dest / ".stamp").read_text() == stamp
+    if not current():
+        exe = binary(ref) if ref else None
+        tag = f"{os.getpid()}.{threading.get_ident()}"
+        aside, old = Path(out, f".{pkg.id}.{tag}"), Path(out, f".{pkg.id}.{tag}.old")
+        shutil.rmtree(aside, ignore_errors=True)
+        aside.mkdir(parents=True)
+        try:
+            for n, (kind, value, is_max) in enumerate(sources, 1):
+                nn = f"{n:02}"
+                if kind == "gen":
+                    try:
+                        r = subprocess.run([sys.executable, str(pkg.gen), *value], cwd=ROOT, capture_output=True,
+                                           timeout=GEN_TIME)
+                    except subprocess.TimeoutExpired:
+                        raise RuntimeError(f"gen.py {' '.join(value)} runs past {GEN_TIME} s on case {nn}") from None
+                    if r.returncode:
+                        raise RuntimeError(f"gen.py {' '.join(value)} exits {r.returncode} on case {nn}")
+                    data = r.stdout
+                else:
+                    data = value.read_bytes() if kind == "file" else value
+                data = lf(data)
+                data += b"" if data.endswith(b"\n") else b"\n"
+                (aside / f"{nn}.in").write_bytes(data)
+                if is_max:
+                    (aside / f"{nn}.max").write_bytes(b"")
+                if exe:
+                    try:
+                        with tempfile.TemporaryDirectory() as scratch:
+                            r = subprocess.run([exe], input=data, capture_output=True, timeout=REFERENCE_TIME,
+                                               cwd=scratch, preexec_fn=judge_stack)
+                    except subprocess.TimeoutExpired:
+                        raise ReferenceFails(nn, f"runs past {REFERENCE_TIME} s") from None
+                    if r.returncode:
+                        raise ReferenceFails(nn, f"exits {r.returncode}")
+                    (aside / f"{nn}.ans").write_bytes(lf(r.stdout))
+            (aside / ".stamp").write_text(stamp)
+            # `dest` is only renamed, never emptied in place, so a reader finds it whole or absent.
+            if not current():
+                if dest.exists():
+                    os.rename(dest, old)
+                os.rename(aside, dest)
+        finally:
+            shutil.rmtree(aside, ignore_errors=True)
+            shutil.rmtree(old, ignore_errors=True)
+    for f in dest.iterdir():
         os.utime(f)  # used, even when the stamp says current: CI's cache trim keeps it
 
 
@@ -1824,7 +1988,7 @@ def make_one(job):
 
 def make(args):
     """Make the cases of every package with a tests.toml, -j at a time. Processes,
-    each a `cpl test --make`."""
+    each a make_cases."""
     import concurrent.futures, multiprocessing
     ids = list(args.ids)
     if getattr(args, "changed", None):
@@ -1912,6 +2076,20 @@ def seed(args):
 SLOW_PACKAGE = 30
 
 
+# The cpl command a mode needs beyond check and run: release-1 cpl has no C++ build or migrate yet.
+NEEDS = {"stress": "build", "max": "build", "size": "build", "lint": "migrate"}
+
+
+@functools.cache
+def cpl_commands(cpl):
+    """The commands `cpl --help --json` lists."""
+    r = subprocess.run([cpl, "--help", "--json"], capture_output=True, text=True)
+    try:
+        return frozenset(c["name"] for c in json.loads(r.stdout)["commands"])
+    except (ValueError, KeyError, TypeError):
+        return frozenset()
+
+
 def verify(args):
     import concurrent.futures
     cpl = args.cpl or default_cpl()
@@ -1933,6 +2111,13 @@ def verify(args):
         sys.exit(f"corpus: no mode {', '.join(bad)}; modes: {', '.join(MODES)}")
     if not opt("no_run") and set(modes) - {"header"}:
         require_cpl(cpl)
+        lacking = {m: NEEDS[m] for m in modes if m in NEEDS and NEEDS[m] not in cpl_commands(cpl)}
+        if lacking and only:
+            sys.exit(f"corpus: {cpl} has no " + ", ".join(f"`{c}` for mode {m}" for m, c in lacking.items()))
+        if lacking:
+            print(f"corpus: not run, {cpl} has no " + ", ".join(f"`{c}` for mode {m}" for m, c in lacking.items()),
+                  file=sys.stderr)
+            modes = [m for m in modes if m not in lacking]
     ctx = Context(cpl, run=not opt("no_run"), named=() if opt("changed") else ids)
     def timed(pkg):
         t0 = time.monotonic()
