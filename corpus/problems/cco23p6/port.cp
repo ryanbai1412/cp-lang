@@ -17,7 +17,9 @@ var have: [Len]0..=1e9 = read()
 let changes: [q](len: Len, by: -1e9..=1e9) = read()
 
 struct Run:
-    made, singles, pairs: Int
+    made: Int
+    singles: Int
+    pairs: Int
 fn join(a: Run, b: Run) -> Run:
     let k = min(a.singles, b.pairs)
     Run(a.made + b.made + k, a.singles + b.singles - k, a.pairs + b.pairs - k)

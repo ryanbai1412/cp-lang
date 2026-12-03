@@ -9,7 +9,8 @@
 // original: corpus/submissions/4727898.cpp
 let s: Str = read()
 struct Need:
-    smaller, larger: Int
+    smaller: Int
+    larger: Int
 var ops: List<Char> = []
 var trees: List<Need> = []
 for c in s:
