@@ -1,18 +1,18 @@
-use crate::shape::Stage;
 use cpl_ir::ir::{Arg, Expr, Stmt, Target, EK};
+use cpl_ty::ty::Ty;
 
 /// Every call in a body: its target, and the fn value it calls through.
-type Calls<'b, T> = dyn FnMut(&'b Target<T>, Option<&'b Expr<T>>) + 'b;
+type Calls<'b> = dyn FnMut(&'b Target<Ty>, Option<&'b Expr<Ty>>) + 'b;
 /// Every call in `b`; a call of a fn value is `Target::Case` with the value.
-pub(crate) fn calls_in<'b, T: Stage>(b: &'b [Stmt<T>], f: &mut Calls<'b, T>) {
-    fn args<'b, T: Stage>(xs: &'b [Arg<T>], f: &mut Calls<'b, T>) {
+pub(crate) fn calls_in<'b>(b: &'b [Stmt<Ty>], f: &mut Calls<'b>) {
+    fn args<'b>(xs: &'b [Arg<Ty>], f: &mut Calls<'b>) {
         for a in xs {
             if let Arg::Value(v) = a {
                 expr(v, f)
             }
         }
     }
-    fn expr<'b, T: Stage>(e: &'b Expr<T>, f: &mut Calls<'b, T>) {
+    fn expr<'b>(e: &'b Expr<Ty>, f: &mut Calls<'b>) {
         match &e.kind {
             EK::Call(t, xs, _) => {
                 f(t, None);

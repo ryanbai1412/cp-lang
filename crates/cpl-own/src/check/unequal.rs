@@ -1,19 +1,19 @@
 //! What a branch's condition proves about two locals: unequal where it holds or where it fails.
-use crate::shape::Stage;
-use crate::Root;
+use super::Var;
 use cpl_ir::ir::{Arg, Expr, Place, EK};
+use cpl_ty::ty::Ty;
 
 /// The pair of locals a condition proves unequal where it holds (`i != j`) and where it fails
 /// (`i == j`).
 #[derive(Default)]
 pub(crate) struct Unequal {
-    pub holds: Option<(Root, Root)>,
-    pub fails: Option<(Root, Root)>,
+    pub holds: Option<(Var, Var)>,
+    pub fails: Option<(Var, Var)>,
 }
 
 /// The pairs of locals condition `c` proves unequal where it holds and where it fails.
-pub(crate) fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
-    let local = |a: &Arg<T>| {
+pub(crate) fn unequal(c: &Expr<Ty>) -> Unequal {
+    let local = |a: &Arg<Ty>| {
         let Arg::Value(Expr {
             kind: EK::Copy(p) | EK::Pass(p, ..),
             ..
@@ -22,9 +22,9 @@ pub(crate) fn unequal<T: Stage>(c: &Expr<T>) -> Unequal {
             return None;
         };
         if let Place::Local(l) = p {
-            Some(Root::Local(*l))
+            Some(Var::Local(*l))
         } else if let Place::Global(g) = p {
-            Some(Root::Global(*g))
+            Some(Var::Global(*g))
         } else {
             None
         }

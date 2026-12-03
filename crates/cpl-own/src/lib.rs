@@ -1,12 +1,7 @@
-//! Ownership: what each instance link made reads, writes and holds, and which passed places
-//! are copies (spec chapter 5, R7, R9, R10, R12). Before link, `lend` marks which values are lent
-//! rather than moved on one body at a time, since link keys an instance by those marks; each body
-//! reads what its callees lend from their own answers.
-//!
-//! A fn's summary names the places it touches: top-level bindings and its own parameters,
-//! with the field path kept, so `p.a` and `p.b` do not overlap (R05.8.1). A call through a
-//! function value is the join of the closures its set can hold; a set that is a parameter
-//! of the fn stays symbolic in the summary and is filled in at each call.
+//! Ownership (spec chapter 5): `item_lends` and `written` check each body once where it is
+//! written, before link, reading its callees through their signatures (R7); `lend_marks` marks
+//! which values a body lends rather than moves, since link keys an instance by those marks; after
+//! link `lower` makes moves, copies, drops and pointer slots explicit and rejects nothing.
 use cpl_ir::ir::{sets, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ir::last::Last;
 use cpl_ir::prog::{CTy, Program};
@@ -23,31 +18,7 @@ mod lower;
 pub use lower::lower;
 mod lend;
 mod pointers;
-mod shape;
 mod show;
-
-/// The variable a place starts at: a top-level one, or a local of the instance.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
-pub enum Root {
-    Global(usize),
-    Local(usize),
-}
-/// A variable and a path under it. An element at a computed key is the whole container; one at
-/// a literal key is apart from the container's other literal keys (R05.8.2).
-#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub struct Pl {
-    pub root: Root,
-    pub path: Vec<Step>,
-}
-/// One step under a variable: a field, or an element at a literal key.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
-pub enum Step {
-    Field(usize),
-    Key(i64),
-    /// An element at the key a local holds: apart from another only where the walk knows the
-    /// two keys differ (`if i != j`, R05.8.2).
-    At(Root),
-}
 
 pub use inputs::Cx;
 pub use lend::{mark as lend_marks, LendSig, LendSigs};

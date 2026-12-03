@@ -382,7 +382,6 @@
 "crates/cpl-own/src/generic.rs" = 1
 "crates/cpl-own/src/lend.rs" = 16
 "crates/cpl-own/src/pointers.rs" = 9
-"crates/cpl-own/src/shape.rs" = 1
 "crates/cpl-syntax/src/ast.rs" = 8
 "crates/cpl-syntax/src/doc.rs" = 7
 "crates/cpl-syntax/src/fall_through.rs" = 10

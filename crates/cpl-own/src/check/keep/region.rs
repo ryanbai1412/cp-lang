@@ -1,6 +1,5 @@
 //! A lender's or walk's region (R05.7.7): its item borrows what the call lends, held for the body.
 use super::{Keep, Src, Srcs, Var};
-use crate::shape::Shape;
 use cpl_ir::ir::{Arg, Stmt, Target};
 use cpl_ty::ty::Ty;
 

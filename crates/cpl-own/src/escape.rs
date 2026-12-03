@@ -74,7 +74,6 @@ pub(crate) fn lenders_lend<'a, T: IrStage + 'a>(
 /// from a lambda that captures one of its `var`s by reference. Which closures a fn-typed result
 /// holds is closed at link, so this reads the lambdas the fn itself makes.
 pub(crate) fn escape_item(b: &crate::generic::Bodies, i: usize) -> Vec<Msg> {
-    use crate::shape::Shape;
     let holds_fn = |t: &Ty| b.has_fn(t, 0);
     let Some(f) = b.get(i) else { return Vec::new() };
     let yields_refs = |j: usize| {
@@ -162,7 +161,6 @@ fn kept_item(
     ss: &[Stmt<Ty>],
     refs: &dyn Fn(usize) -> bool,
 ) -> Option<usize> {
-    use crate::shape::Shape;
     fn binds(ss: &[Stmt<Ty>], out: &mut Vec<usize>) {
         for s in ss {
             if let Stmt::Let(l, _) = s {

@@ -2,7 +2,6 @@
 //! parameter is gone until assigned again; reading it before then is an error.
 use super::{intr_modes, is_compound, modes, moves_whole, named, parts, root, whole, Moved, Var};
 use crate::generic::Bodies;
-use crate::shape::Shape;
 use cpl_base::msg::Msg;
 use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, EK};
 use cpl_ty::ty::Ty;

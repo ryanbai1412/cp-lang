@@ -4,8 +4,6 @@
 use super::{Conflicts, Pl};
 use crate::check::unequal::unequal;
 use crate::check::{root, var_name, Var};
-use crate::shape::Shape;
-use crate::Root;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt, EK};
 use cpl_ty::ty::Ty;
@@ -35,13 +33,6 @@ pub(super) fn in_cell(p: &Place<Ty>) -> bool {
             in_cell(q)
         }
         Place::Local(_) | Place::Global(_) | Place::Named(_) => false,
-    }
-}
-
-fn var(r: Root) -> Var {
-    match r {
-        Root::Local(l) => Var::Local(l),
-        Root::Global(g) => Var::Global(g),
     }
 }
 
@@ -162,8 +153,7 @@ impl Conflicts<'_> {
     /// The pairs condition `c` proves unequal where it holds and where it fails.
     pub(super) fn unequal(c: &Expr<Ty>) -> (Proved, Proved) {
         let u = unequal(c);
-        let pair = |p: Option<(Root, Root)>| p.map(|(x, y)| (var(x), var(y)));
-        (pair(u.holds), pair(u.fails))
+        (u.holds, u.fails)
     }
     /// Forgets what is proved about `v`, which changes.
     pub(super) fn forget(&mut self, v: Var) {

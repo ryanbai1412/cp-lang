@@ -4,7 +4,6 @@
 use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{uses_in, Use};
 use crate::check::{root, Var};
-use crate::shape::Shape;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
 use cpl_ty::ty::{Member, SetTy, Ty};
 use std::collections::BTreeSet;

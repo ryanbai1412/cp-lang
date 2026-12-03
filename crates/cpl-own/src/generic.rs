@@ -2,7 +2,6 @@
 //! lambdas it makes, by key. What a type parameter holds is its caller's to know (R05.5.3).
 
 use crate::inputs::Cx;
-use crate::shape::Shape;
 use cpl_ir::ir::{Func, FuncKey, Target, EK};
 use cpl_ty::ty::{CloRef, FnId, FnRef, Holds, SetTy, Subst, Ty};
 use std::collections::{BTreeMap, BTreeSet};
@@ -171,20 +170,20 @@ impl<'a> Bodies<'a> {
     }
 }
 
-impl Shape<Ty> for Bodies<'_> {
-    fn get(&self, i: usize) -> Option<&Func<Ty>> {
+impl Bodies<'_> {
+    pub(crate) fn get(&self, i: usize) -> Option<&Func<Ty>> {
         self.funcs.get(i).copied()
     }
-    fn main(&self) -> usize {
+    pub(crate) fn main(&self) -> usize {
         self.main
     }
-    fn global(&self, g: usize) -> Option<&Ty> {
+    pub(crate) fn global(&self, g: usize) -> Option<&Ty> {
         self.globals.get(g)
     }
-    fn plain(&self, t: &Ty) -> bool {
+    pub(crate) fn plain(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Nothing
     }
-    fn enter(&self, i: usize) {
+    pub(crate) fn enter(&self, i: usize) {
         // A closure's types are its maker's: the decl whose body made it names its parameters.
         let mut at = self.funcs.get(i).copied();
         let mut f = None;
@@ -206,10 +205,10 @@ impl Shape<Ty> for Bodies<'_> {
         }
         *self.copy.borrow_mut() = copy;
     }
-    fn stores(&self, t: &Ty) -> bool {
+    pub(crate) fn stores(&self, t: &Ty) -> bool {
         self.holds(t, 0) == Holds::Storage
     }
-    fn parts(&self, t: &Ty) -> Vec<Ty> {
+    pub(crate) fn parts(&self, t: &Ty) -> Vec<Ty> {
         let Ty::Struct(s, tys, sets) = t else {
             return vec![];
         };
@@ -219,19 +218,19 @@ impl Shape<Ty> for Bodies<'_> {
         out.extend(self.d.payloads(*s).into_iter().map(payload));
         out
     }
-    fn direct(&self, t: &Target<Ty>) -> Option<usize> {
+    pub(crate) fn direct(&self, t: &Target<Ty>) -> Option<usize> {
         match t {
             Target::Fn(r) => self.of_fn(r),
             _ => None,
         }
     }
-    fn named(&self, n: &cpl_ir::whole::Named) -> Option<usize> {
+    pub(crate) fn named(&self, n: &cpl_ir::whole::Named) -> Option<usize> {
         let cpl_ir::whole::Named::Top(t) = n else {
             return None;
         };
         self.rows.iter().position(|r| r.binds == Some(*t))
     }
-    fn closure(&self, t: &Ty) -> Option<usize> {
+    pub(crate) fn closure(&self, t: &Ty) -> Option<usize> {
         let Ty::Clo(c) = t else { return None };
         match &**c {
             CloRef::Item(r) => self.of_fn(r),

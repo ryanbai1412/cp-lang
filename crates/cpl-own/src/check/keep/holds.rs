@@ -1,6 +1,5 @@
 //! What a binding holds: a lent value, which owns nothing to write through, or its own (R05.3).
 use super::{root, Keep, Src, Srcs, Var};
-use crate::shape::Shape;
 use cpl_diag::codes;
 use cpl_ir::ir::{Expr, Mode, Place, Target, EK};
 use cpl_ty::ty::Ty;

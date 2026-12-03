@@ -733,11 +733,8 @@ crates/cpl-own/src/inputs.rs	trait Cx
 crates/cpl-own/src/lend.rs	fn mark
 crates/cpl-own/src/lend.rs	struct LendSig
 crates/cpl-own/src/lend.rs	trait LendSigs
-crates/cpl-own/src/lib.rs	enum Root
-crates/cpl-own/src/lib.rs	enum Step
 crates/cpl-own/src/lib.rs	fn item_lends
 crates/cpl-own/src/lib.rs	fn written
-crates/cpl-own/src/lib.rs	struct Pl
 crates/cpl-own/src/lib.rs	use drops::expand_calls
 crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}

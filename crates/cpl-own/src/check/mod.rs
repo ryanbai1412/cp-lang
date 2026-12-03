@@ -2,7 +2,6 @@
 //! its callees read through their signatures only (decisions 755, 763, 766). A type parameter
 //! is a heap value unless bound `Copy` (R05.2.4), so a generic body's errors are its own.
 use crate::generic::Bodies;
-use crate::shape::Shape;
 use cpl_base::msg::Msg;
 use cpl_ir::ir::{Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ty::ty::Ty;

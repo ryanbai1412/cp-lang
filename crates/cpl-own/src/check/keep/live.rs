@@ -4,7 +4,6 @@
 use super::{Keep, Src, Srcs};
 use crate::check::conflicts::{pl, uses_args, uses_in, uses_of, Pl, Use};
 use crate::check::{moves_whole, root, Var};
-use crate::shape::Shape;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Place, Stmt};

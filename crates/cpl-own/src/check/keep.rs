@@ -4,7 +4,6 @@
 //! the signature's `lends` names, and never given to a parameter that takes ownership.
 use super::{intr_modes, modes, root, var_name, Var};
 use crate::generic::Bodies;
-use crate::shape::Shape;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, Expr, Func, FuncKey, Mode, Place, Stmt, Target, EK};

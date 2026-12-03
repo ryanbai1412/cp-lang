@@ -5,7 +5,6 @@
 //! wrote (decision 761).
 use super::{named, root, var_name, Var};
 use crate::generic::Bodies;
-use crate::shape::Shape;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::{Arg, EventPoint, Expr, Func, Place, Stmt, Target, EK};

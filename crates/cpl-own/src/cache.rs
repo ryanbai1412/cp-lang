@@ -2,7 +2,6 @@
 
 use super::*;
 use crate::calls::calls_in;
-use crate::shape::Stage;
 use cpl_base::msg::Msg;
 use cpl_diag::codes;
 use cpl_ir::ir::FuncKey;
@@ -52,7 +51,7 @@ pub(crate) fn cache_calls(d: &dyn Cx, funcs: &[&Func<Ty>]) -> Vec<Msg> {
 }
 
 /// The sites of fn-value calls inside the regions of `b` that lend a place `lent` accepts.
-fn holding<T: Stage>(b: &[Stmt<T>], lent: &dyn Fn(&Place<T>) -> bool, out: &mut Vec<u32>) {
+fn holding(b: &[Stmt<Ty>], lent: &dyn Fn(&Place<Ty>) -> bool, out: &mut Vec<u32>) {
     for s in b {
         match s {
             Stmt::If(_, a, b2) | Stmt::Loop(a, b2, _) => {
