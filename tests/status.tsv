@@ -1248,7 +1248,7 @@ core-02/lowercase-none-local-beside-none-named-arg.cp	run	canonical	pass
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	cpp	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	engine	pass	
 core-02/lowercase-none-local-beside-none-named-arg.cp	run	interp	pass	
-core-02/min-as-a-value-keeps-none-identity.cp	check	next	wrong-reject	check: program:6:7: E0606: `?Int` does not implement `Ord`
+core-02/min-as-a-value-keeps-none-identity.cp	check	next	wrong-reject	check: program:10:49: E0606: `F64` does not implement `Bounded`
 core-02/min-assign-none-identity.cp	check	next	pass	
 core-02/min-assign-none-identity.cp	run	canonical	pass	
 core-02/min-assign-none-identity.cp	run	engine	pass	
@@ -1258,6 +1258,10 @@ core-02/min-assign-none.cp	run	canonical	pass
 core-02/min-assign-none.cp	run	cpp	pass	
 core-02/min-assign-none.cp	run	engine	pass	
 core-02/min-assign-none.cp	run	interp	pass	
+core-02/min-max-call-optional-identity.cp	check	next	pass	
+core-02/min-max-call-optional-identity.cp	run	canonical	pass	
+core-02/min-max-call-optional-identity.cp	run	engine	pass	
+core-02/min-max-call-optional-identity.cp	run	interp	pass	
 core-02/move-into-ctor-receiver.cp	check	next	pass	
 core-02/move-into-ctor-receiver.cp	run	canonical	pass	
 core-02/move-into-ctor-receiver.cp	run	cpp	pass	
@@ -1308,7 +1312,7 @@ core-02/optional-min-assign-skips-none.cp	run	canonical	pass
 core-02/optional-min-assign-skips-none.cp	run	cpp	pass	
 core-02/optional-min-assign-skips-none.cp	run	engine	pass	
 core-02/optional-min-assign-skips-none.cp	run	interp	pass	
-core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:7: E0606: `?I` does not implement `Ord`
+core-02/optional-min-max-skip-none-on-either-side.cp	check	next	wrong-reject	check: program:10:1: E0606: `?I` does not implement `Show`
 core-02/optional-not-implicit-down.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 core-02/optional-struct-fields-read-copy-and-refill.cp	check	next	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass	

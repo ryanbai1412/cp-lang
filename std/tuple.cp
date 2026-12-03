@@ -191,19 +191,31 @@ impl<A: Clone, B: Clone, C: Clone> Clone for Tuple3<A, B, C>:
 impl<A: Clone, B: Clone, C: Clone, E: Clone> Clone for Tuple4<A, B, C, E>:
     fn clone(a) = Tuple4(a._0.clone(), a._1.clone(), a._2.clone(), a._3.clone())
 
-/// `max` and `min` past their first two values (R11.3.3).
+/// `max` and `min` past their first two values (R11.3.3), of `Ord` values or of `?T` (R02.4.6).
 impl<T: Ord> Alike<T> for Tuple1<T>:
-    fn max_with(self, m: T) -> T = max(m, self._0)
-    fn min_with(self, m: T) -> T = min(m, self._0)
+    fn max_with(self, a: T, b: T) -> T = max(max(a, b), self._0)
+    fn min_with(self, a: T, b: T) -> T = min(min(a, b), self._0)
 impl<T: Ord> Alike<T> for Tuple2<T, T>:
-    fn max_with(self, m: T) -> T = max(m, self._0, self._1)
-    fn min_with(self, m: T) -> T = min(m, self._0, self._1)
+    fn max_with(self, a: T, b: T) -> T = max(max(a, b), self._0, self._1)
+    fn min_with(self, a: T, b: T) -> T = min(min(a, b), self._0, self._1)
 impl<T: Ord> Alike<T> for Tuple3<T, T, T>:
-    fn max_with(self, m: T) -> T = max(m, self._0, self._1, self._2)
-    fn min_with(self, m: T) -> T = min(m, self._0, self._1, self._2)
+    fn max_with(self, a: T, b: T) -> T = max(max(a, b), self._0, self._1, self._2)
+    fn min_with(self, a: T, b: T) -> T = min(min(a, b), self._0, self._1, self._2)
 impl<T: Ord> Alike<T> for Tuple4<T, T, T, T>:
-    fn max_with(self, m: T) -> T = max(m, self._0, self._1, self._2, self._3)
-    fn min_with(self, m: T) -> T = min(m, self._0, self._1, self._2, self._3)
+    fn max_with(self, a: T, b: T) -> T = max(max(a, b), self._0, self._1, self._2, self._3)
+    fn min_with(self, a: T, b: T) -> T = min(min(a, b), self._0, self._1, self._2, self._3)
+impl<T: Ord> Alike<?T> for Tuple1<?T>:
+    fn max_with(self, a: ?T, b: ?T) -> ?T = max(max(a, b), self._0)
+    fn min_with(self, a: ?T, b: ?T) -> ?T = min(min(a, b), self._0)
+impl<T: Ord> Alike<?T> for Tuple2<?T, ?T>:
+    fn max_with(self, a: ?T, b: ?T) -> ?T = max(max(a, b), self._0, self._1)
+    fn min_with(self, a: ?T, b: ?T) -> ?T = min(min(a, b), self._0, self._1)
+impl<T: Ord> Alike<?T> for Tuple3<?T, ?T, ?T>:
+    fn max_with(self, a: ?T, b: ?T) -> ?T = max(max(a, b), self._0, self._1, self._2)
+    fn min_with(self, a: ?T, b: ?T) -> ?T = min(min(a, b), self._0, self._1, self._2)
+impl<T: Ord> Alike<?T> for Tuple4<?T, ?T, ?T, ?T>:
+    fn max_with(self, a: ?T, b: ?T) -> ?T = max(max(a, b), self._0, self._1, self._2, self._3)
+    fn min_with(self, a: ?T, b: ?T) -> ?T = min(min(a, b), self._0, self._1, self._2, self._3)
 
 impl<A: Eq, B: Eq, C: Eq, E: Eq, F: Eq> Eq for Tuple5<A, B, C, E, F>:
     fn eq(a, b) = a._0 == b._0 and a._1 == b._1 and a._2 == b._2 and a._3 == b._3 and a._4 == b._4

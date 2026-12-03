@@ -131,20 +131,38 @@ impl Bounded for Bool:
     @get fn MAX() -> Bool = true
 
 /// The largest of two or more values, the first of equal ones (R11.3.3).
-pub fn max<T: Ord, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T = more.max_with(if b > a: b else: a)
+/// On `?T`, `None` is the identity on either side (R02.4.6).
+pub fn max<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T = more.max_with(a, b)
 
 /// The smallest of two or more values, the first of equal ones (R11.3.3).
-pub fn min<T: Ord, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T = more.min_with(if b < a: b else: a)
+/// On `?T`, `None` is the identity on either side (R02.4.6).
+pub fn min<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T = more.min_with(a, b)
 
-/// A tuple whose fields are all `T`: what `max` and `min` take past their first two values.
+/// A tuple whose fields are all `T`: what `max` and `min` take past their first two values,
+/// for an `Ord` `T` or a `?T` of one.
 pub trait Alike<T>:
-    /// The largest of `m` and the fields, the first of equal ones.
-    fn max_with(self, m: T) -> T
-    /// The smallest of `m` and the fields, the first of equal ones.
-    fn min_with(self, m: T) -> T
+    /// The largest of `a`, `b` and the fields, the first of equal ones.
+    fn max_with(self, a: T, b: T) -> T
+    /// The smallest of `a`, `b` and the fields, the first of equal ones.
+    fn min_with(self, a: T, b: T) -> T
 impl<T: Ord> Alike<T> for ():
-    fn max_with(self, var m: T) -> T = m
-    fn min_with(self, var m: T) -> T = m
+    fn max_with(self, var a: T, var b: T) -> T = if b > a: b else: a
+    fn min_with(self, var a: T, var b: T) -> T = if b < a: b else: a
+/// `None` is the identity on either side (R02.4.6). `?T` is not `Ord` (R02.4.5), so this never
+/// meets the impl above (R08.1.2).
+impl<T: Ord> Alike<?T> for ():
+    fn max_with(self, var a: ?T, var b: ?T) -> ?T:
+        if let Some(x) = a:
+            if let Some(y) = b:
+                return if y > x: Some(y) else: Some(x)
+            return Some(x)
+        b
+    fn min_with(self, var a: ?T, var b: ?T) -> ?T:
+        if let Some(x) = a:
+            if let Some(y) = b:
+                return if y < x: Some(y) else: Some(x)
+            return Some(x)
+        b
 /// `()` has one value, so it equals itself and is never less: a tag nothing carries (R08.1.5).
 impl Eq for ():
     fn eq(self, other: ()) -> Bool = true
