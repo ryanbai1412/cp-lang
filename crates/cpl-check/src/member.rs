@@ -8,25 +8,7 @@ use cpl_items::decls::Role;
 
 /// Whether a call with these arguments could be of `f`: `D.count(pred)` is not a call of the
 /// getter `Domain.count`, which takes none, so a member that takes them is looked for instead.
-/// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
-#[derive(Clone, Copy)]
-pub(super) struct Called<'n> {
-    pub text: &'n str,
-    /// Its id, when a declaration has the name: what members are looked up by.
-    pub sym: Option<Sym>,
-    pub span: Span,
-}
-
-impl<'n> Called<'n> {
-    /// The member name `text` written at `span`.
-    pub fn written(syms: &Syms, text: &'n str, span: Span) -> Self {
-        Called {
-            text,
-            sym: syms.get(text),
-            span,
-        }
-    }
-}
+pub(super) use super::resolved::Called;
 
 /// The fn of `members` that `name` names.
 fn member_of(members: &HashMap<Sym, FnId>, name: Called<'_>) -> Option<FnId> {
@@ -700,6 +682,7 @@ impl<'a> Infer<'a> {
             .obligations
             .push((t.clone(), r.clone(), self.b.item.at(span), Origin::Bound));
         let name = Called {
+            token: false,
             text: n,
             sym: self.syms.get(n),
             span,
@@ -1199,6 +1182,29 @@ impl<'a> Infer<'a> {
         block(pre, v)
     }
 
+    /// Whether `recv` fits an extension fn's `self: st`, and if so whether it unified as it
+    /// is rather than being checked in or coerced.
+    fn fits_self(&mut self, recv: &TExpr, st: &Ty) -> Option<bool> {
+        // `self: 0..` takes an integer as a parameter of that type does: checked in.
+        let recv_ty = self.shallow(&recv.ty);
+        let scalar =
+            self.shallow(st).is_int_range() && (recv_ty == Ty::Int || recv_ty.is_int_range());
+        // A closure's own type meets a fn-typed `self` as an argument does: coerced in.
+        let clo = matches!(
+            (&recv_ty, self.shallow(st)),
+            (Ty::Clo(c), Ty::Fn(ps, ..)) if self.clo_sig(c).0.len() == ps.len()
+        );
+        let direct = !(scalar || clo) && self.unify(&recv.ty, st);
+        let coerced = !(scalar || clo || direct) && self.coercion(&recv_ty, st).is_some();
+        (scalar || clo || direct || coerced).then_some(direct)
+    }
+
+    /// `x.m` of a method `m` that is no getter: it is called with `()`.
+    fn method_read_bare(&mut self, name: Called, span: Span) {
+        let msg = format!("`{}` is a method: call it with `()`", name.text);
+        self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, msg));
+    }
+
     /// `name` read or called on `recv`, which is checked already: a field-fn value `.name`
     /// reads it on its parameter this way.
     pub(super) fn member_on(
@@ -1348,30 +1354,15 @@ impl<'a> Infer<'a> {
                 };
                 let st = sub.ty(&st);
                 let st = self.fresh_sets(&st);
-                // `self: 0..` takes an integer as a parameter of that type does: checked in.
-                let recv_ty = self.shallow(&recv.ty);
-                let scalar = self.shallow(&st).is_int_range()
-                    && (recv_ty == Ty::Int || recv_ty.is_int_range());
-                // A closure's own type meets a fn-typed `self` as an argument does: coerced in.
-                let clo = match (self.shallow(&recv.ty), self.shallow(&st)) {
-                    (Ty::Clo(c), Ty::Fn(ps, ..)) => self.clo_sig(&c).0.len() == ps.len(),
-                    _ => false,
-                };
-                let direct = !(scalar || clo) && self.unify(&recv.ty, &st);
-                let coerced = !(scalar || clo || direct) && self.coercion(&recv_ty, &st).is_some();
-                if scalar || clo || direct || coerced {
+                if let Some(direct) = self.fits_self(&recv, &st) {
                     let recv = self.coerce_recv(fid, recv, &st, direct);
                     let fd = self.items.f(fid);
                     if call.is_none() && !fd.getter {
-                        self.err(
-                            span,
-                            Msg::verdict(
-                                cpl_diag::codes::UNKNOWN_FIELD,
-                                format!("`{}` is a method: call it with `()`", name.text),
-                            ),
-                        );
+                        self.method_read_bare(name, span);
                     }
                     let getter = fd.getter && fd.params.is_empty();
+                    let targs = f.targs.clone();
+                    self.resolve_member(name, Resolution::Method { fn_: fid, targs });
                     let recv = self.recv_arg(fid, recv, span);
                     let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                     return self.held_to(v, ranged);
@@ -1397,6 +1388,13 @@ impl<'a> Infer<'a> {
         match found {
             Some(decls::Member::Field(i, ty)) => {
                 self.no_targs(name, written_targs, span);
+                if let Ty::Struct(struct_, ..) = &rt {
+                    let to = Resolution::Field {
+                        struct_: *struct_,
+                        index: i,
+                    };
+                    self.resolve_member(name, to);
+                }
                 let f = TExpr {
                     kind: TK::Field(Box::new(recv), i),
                     ty,
@@ -1411,18 +1409,14 @@ impl<'a> Infer<'a> {
                 let fd = self.items.f(m);
                 let walked = walked && fd.region.is_some();
                 if call.is_none() && !fd.getter && !walked {
-                    self.err(
-                        span,
-                        Msg::verdict(
-                            cpl_diag::codes::UNKNOWN_FIELD,
-                            format!("`{}` is a method: call it with `()`", name.text),
-                        ),
-                    );
+                    self.method_read_bare(name, span);
                 }
                 let getter = (fd.getter || walked) && fd.params.is_empty();
                 let mut ts = self.written_targs(m, ts, written_targs, span);
                 let ranged = self.ranged_targ(m, &mut ts);
                 let f = self.fnref(m, ts, ss);
+                let targs = f.targs.clone();
+                self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 let recv = self.recv_arg(m, recv, span);
                 let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                 self.held_to(v, ranged)

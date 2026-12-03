@@ -366,6 +366,7 @@ impl Infer<'_> {
                 Box::new(move |this: &mut Self, place: TExpr, out: &mut Vec<TStmt>| {
                     let sym = this.syms.get(&name);
                     let called = Called {
+                        token: false,
                         text: &name,
                         sym,
                         span: name_at,
@@ -427,6 +428,7 @@ impl Infer<'_> {
                 let v = this.method_on(
                     cell,
                     Called {
+                        token: false,
                         text: &name,
                         sym: this.syms.get(&name),
                         span: name_at,

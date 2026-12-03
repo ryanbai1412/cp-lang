@@ -163,6 +163,7 @@ impl<'a> Infer<'a> {
         };
         let items: &'a dyn Items = self.items;
         let at = Called {
+            token: false,
             text: items.text(n),
             sym: Some(n),
             span,

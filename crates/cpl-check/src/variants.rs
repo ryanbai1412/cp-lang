@@ -261,7 +261,7 @@ impl Infer<'_> {
             })
             .collect();
         let name = cpl_items::records::without_member(&form);
-        let name = super::member::Called::written(self.syms, &name, span);
+        let name = super::member::Called::made(self.syms, &name, span);
         self.member(&base, name, Some(&args), span, want, &[])
     }
 
@@ -274,7 +274,7 @@ impl Infer<'_> {
             let at = f.value().as_ref().map_or_else(|| n.span(), |v| self.at(v));
             let args = [CallArg::labelled(None, f.value(), at)];
             let name = cpl_items::records::update_member(n.text());
-            let name = super::member::Called::written(self.syms, &name, n.span());
+            let name = super::member::Called::made(self.syms, &name, n.span());
             r = self.member_on(r, name, Some(&args), span, Some(&ty), &[]);
         }
         r

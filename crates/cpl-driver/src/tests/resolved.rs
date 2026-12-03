@@ -97,3 +97,47 @@ fn text_checked_twice_resolves_once() {
         assert_eq!(keys.len(), n, "{token}: {:?}", typed.resolved);
     }
 }
+
+/// A member token records the field it reads or the method it calls, a getter included
+/// (editor/resolution.md §2).
+#[test]
+fn a_member_records_its_field_or_method() {
+    let body = "p.y + xs.len + xs.sum()";
+    let src = format!(
+        "struct P(x: Int, y: Int)\nfn use_it(p: P, xs: List<Int>) -> Int:\n    {body}\nprint(use_it(P(x: 1, y: 2), [3]))\n"
+    );
+    let (db, root) = alone(&src, &Roots::std());
+    let loaded = crate::front::load(&db, &root);
+    let d = decls::collect(
+        &db.get::<crate::front::StdDecls>(&()).unwrap().0,
+        &loaded.modules,
+        &loaded.seen,
+        &loaded.prelude,
+    );
+    let f = d.fns.ids().find(|id| d.f(*id).name == "use_it").unwrap();
+    let typed = answered(&db, &root, f).expect("use_it is checked");
+    let named = |r: &check::Resolution| match r {
+        check::Resolution::Field { index, .. } => format!("field {index}"),
+        check::Resolution::Method { fn_, .. } => format!("method {}", d.f(*fn_).name),
+        other => format!("{other:?}"),
+    };
+    // Spans are relative to the item that holds them.
+    let start = (src.find(body).unwrap() - src.find("fn use_it").unwrap()) as u32;
+    let got: Vec<_> = (typed.resolved.iter())
+        .filter(|r| !matches!(r.to, check::Resolution::Var(_)))
+        .map(|r| {
+            (
+                &body[(r.at.start - start) as usize..(r.at.end - start) as usize],
+                named(&r.to),
+            )
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("y", "field 1".into()),
+            ("len", "method len".into()),
+            ("sum", "method sum".into())
+        ]
+    );
+}

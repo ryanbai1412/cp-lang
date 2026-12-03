@@ -150,7 +150,7 @@
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 100
 "crates/cpl-check/src/member.rs::member" = 240
-"crates/cpl-check/src/member.rs::member_on" = 220
+"crates/cpl-check/src/member.rs::member_on" = 210
 "crates/cpl-check/src/memo.rs::memo_fn" = 200
 "crates/cpl-check/src/name.rs::name" = 100
 "crates/cpl-check/src/oblige.rs::meet" = 100
@@ -314,7 +314,7 @@
 "crates/cpl-check/src/lib.rs" = 6
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 2
-"crates/cpl-check/src/member.rs" = 14
+"crates/cpl-check/src/member.rs" = 13
 "crates/cpl-check/src/memo.rs" = 4
 "crates/cpl-check/src/oblige.rs" = 9
 "crates/cpl-check/src/pattern.rs" = 20

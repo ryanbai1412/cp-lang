@@ -894,6 +894,7 @@ impl Infer<'_> {
         };
         let t = tests_form(self.items.f(f), args)?;
         let name = super::member::Called {
+            token: false,
             text: n,
             sym: self.syms.get(n),
             span: at,

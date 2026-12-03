@@ -24,6 +24,11 @@ pub enum Resolution {
         fn_: FnId,
         targs: Vec<Ty>,
     },
+    /// The method a member token calls or reads, with the type arguments the body solved.
+    Method {
+        fn_: FnId,
+        targs: Vec<Ty>,
+    },
     Const(decls::ConstId),
     /// Field `index` of a struct, named bare in its own method.
     Field {
@@ -49,6 +54,36 @@ pub enum Resolution {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Wanted {
     Value,
+}
+
+/// A member's name and where it is written: `m` of `x.m`, or one a form calls for the program.
+#[derive(Clone, Copy)]
+pub(super) struct Called<'n> {
+    pub text: &'n str,
+    /// Its id, when a declaration has the name: what members are looked up by.
+    pub sym: Option<Sym>,
+    pub span: Span,
+    /// Whether `span` is a name token the program wrote, whose resolution is recorded.
+    pub token: bool,
+}
+
+impl<'n> Called<'n> {
+    /// The member name `text` written at `span`.
+    pub fn written(syms: &Syms, text: &'n str, span: Span) -> Self {
+        Called {
+            text,
+            sym: syms.get(text),
+            span,
+            token: true,
+        }
+    }
+    /// A member name the checker made for a form, at the text the form stands for.
+    pub fn made(syms: &Syms, text: &'n str, span: Span) -> Self {
+        Called {
+            token: false,
+            ..Called::written(syms, text, span)
+        }
+    }
 }
 
 /// A callee written as a bare name, with its token when that token resolves to the callee.
@@ -80,9 +115,14 @@ impl Infer<'_> {
             self.b.resolved.push(Resolved { item, at, to });
         }
     }
-    /// The error node of a name looked up and not found, recorded with what its place accepts.
     /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
     /// facts come from its own check (editor/resolution.md §4).
+    /// Records what member token `name` resolved to; a name the checker made records nothing.
+    pub(super) fn resolve_member(&mut self, name: Called<'_>, to: Resolution) {
+        if name.token {
+            self.resolve(name.span, to);
+        }
+    }
     pub(super) fn unrecorded<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let resolving = std::mem::replace(&mut self.b.resolving, false);
         let out = f(self);
@@ -90,6 +130,7 @@ impl Infer<'_> {
         out
     }
 
+    /// The error node of a name looked up and not found, recorded with what its place accepts.
     pub(super) fn unresolved(&mut self, at: Span, wanted: Wanted) -> TExpr {
         self.resolve(at, Resolution::Error { wanted });
         Self::error_node(at)
@@ -98,7 +139,7 @@ impl Infer<'_> {
     pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
         let mut out = self.b.resolved.split_off(from);
         for r in &mut out {
-            if let Resolution::Fn { targs, .. } = &mut r.to {
+            if let Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } = &mut r.to {
                 for t in targs.iter_mut() {
                     *t = self.zonk(t);
                 }

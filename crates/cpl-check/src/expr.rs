@@ -719,6 +719,7 @@ impl<'a> Infer<'a> {
             };
             let it = TExpr { span: at, ..it };
             let name = Called {
+                token: false,
                 text: &text,
                 sym: cx.syms.get(&text),
                 span: at,
