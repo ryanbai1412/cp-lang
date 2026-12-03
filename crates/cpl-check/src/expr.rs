@@ -1074,159 +1074,6 @@ impl<'a> Infer<'a> {
         let (n, f) = self.returned_by(&g.base()?)?;
         Some((t.clone(), n, f))
     }
-    /// `if c: a elif d: b else: e`: with no expected type, the branches meet in a type of their
-    /// own: the `else`'s, or, when it is a bare `None`, that of the first branch giving a
-    /// value. The rest are checked against it.
-    pub(super) fn if_chain(
-        &mut self,
-        branches: Vec<(next::Condition, next::ArmBody)>,
-        otherwise: Option<next::ArmBody>,
-        want: Option<&Ty>,
-        span: Span,
-    ) -> TExpr {
-        let mk = |kind, ty| TExpr { kind, ty, span };
-        let valued = otherwise.is_some();
-        let was_joining = self.b.joining;
-        self.b.joining = want.is_none() && valued;
-        let mut ty = want.filter(|_| valued).cloned();
-        let mut arms: Vec<Option<(TExpr, TExpr, bool)>> = branches.iter().map(|_| None).collect();
-        let mut else_ = None;
-        if let (Some(o), None) = (&otherwise, &ty) {
-            let none = |n: &next::NameRef| self.names_none(n);
-            if gives_none(o, &none) {
-                let first = (branches.iter())
-                    .position(|(_, b)| !b.leaves(&|n| self.traps(n)) && !gives_none(b, &none));
-                if let Some(i) = first {
-                    let arm = self.if_arm(&branches[i], None);
-                    ty = Some(self.join_ty(&arm.1.ty.clone()));
-                    arms[i] = Some(arm);
-                }
-            } else {
-                self.b.joining = was_joining;
-                let e = self.arm_body(o, None);
-                self.b.joining = want.is_none();
-                let t = self.join_ty(&e.ty.clone());
-                let e = match !o.leaves(&|n| self.traps(n)) && self.shallow(&t) != Ty::Unit {
-                    true => self.coerce(e, &t),
-                    false => e,
-                };
-                ty = Some(t);
-                else_ = Some(e);
-            }
-        }
-        for (arm, br) in arms.iter_mut().zip(&branches) {
-            if arm.is_none() {
-                *arm = Some(self.if_arm(br, ty.as_ref()));
-            }
-        }
-        self.b.joining = was_joining;
-        let checked = else_.is_some();
-        let else_ = match (else_, &otherwise) {
-            (Some(e), _) => e,
-            (None, Some(o)) => self.arm_body(o, ty.as_ref()),
-            (None, None) => mk(TK::Unit, Ty::Unit),
-        };
-        let ty = match ty {
-            _ if !valued => Ty::Unit,
-            Some(t) => t,
-            None => self.join_ty(&else_.ty.clone()),
-        };
-        let converts = valued && self.shallow(&ty) != Ty::Unit;
-        let else_leaves = otherwise
-            .as_ref()
-            .is_some_and(|o| o.leaves(&|n| self.traps(n)));
-        let mut tail = match converts && !else_leaves && !checked {
-            true => self.coerce(else_, &ty),
-            false => else_,
-        };
-        for (c, b, leaves) in arms.into_iter().flatten().rev() {
-            // A branch that leaves gives no value to convert.
-            let b = match converts && !leaves {
-                true => self.coerce(b, &ty),
-                false => b,
-            };
-            tail = mk(TK::If(Box::new(c), Box::new(b), Box::new(tail)), ty.clone());
-        }
-        tail
-    }
-    fn if_arm(
-        &mut self,
-        (c, b): &(next::Condition, next::ArmBody),
-        want: Option<&Ty>,
-    ) -> (TExpr, TExpr, bool) {
-        let parts: Vec<next::CondPart> = c.parts().collect();
-        let narrows = matches!(&parts[..], [next::CondPart::Bound(_)]);
-        let c = self.cond(c);
-        // The branch a bound test guards sees the bound (R08.2.9), so the bounds it obliges are
-        // met inside it, and those from before it outside it.
-        if narrows {
-            self.solve(false);
-        }
-        let n = self.b.assumed.len();
-        if let TK::HasBound(t, r) = &c.kind {
-            if let Ty::Param(i) = self.shallow(t) {
-                self.b.assumed.push((i, r.clone()));
-            }
-        }
-        // A bound test that failed to check is the error: the branch it narrows is downstream of it.
-        let b2 = match narrows && self.is_error(&c.ty) {
-            true => Self::error_node(c.span),
-            false => self.arm_body(b, want),
-        };
-        if narrows {
-            self.solve(false);
-        }
-        self.b.assumed.truncate(n);
-        self.close_scope(Span::new(c.span.start, b2.span.end));
-        (c, b2, b.leaves(&|n| self.traps(n)))
-    }
-    fn if_expr(&mut self, i: &next::IfExpr, want: Option<&Ty>, span: Span) -> TExpr {
-        if i.is_const() {
-            self.err(
-                span,
-                Unbuilt::Statement {
-                    kind: "`if const`".to_string(),
-                },
-            );
-            return Self::error_node(span);
-        }
-        let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
-        if let (Some(c), Some(b)) = (i.cond(), i.body()) {
-            branches.push((c, b));
-        }
-        for e in i.elifs() {
-            if let (Some(c), Some(b)) = (e.cond(), e.body()) {
-                branches.push((c, b));
-            }
-        }
-        let otherwise = i.else_clause().and_then(|e| e.body());
-        self.if_chain(branches, otherwise, want, span)
-    }
-    /// `if` written as a statement: its blocks give a value only against `want`, as the last
-    /// line of a block with an `else`.
-    pub(super) fn if_stmt(&mut self, i: &next::IfStmt, want: Option<&Ty>) -> TExpr {
-        let span = self.at(i);
-        if i.is_const() {
-            self.err(
-                span,
-                Unbuilt::Statement {
-                    kind: "`if const`".to_string(),
-                },
-            );
-            return Self::error_node(span);
-        }
-        let mut branches: Vec<(next::Condition, next::ArmBody)> = Vec::new();
-        if let (Some(c), Some(b)) = (i.cond(), i.body()) {
-            branches.push((c, next::ArmBody::Block(b)));
-        }
-        for e in i.elifs() {
-            if let (Some(c), Some(b)) = (e.cond(), e.body()) {
-                branches.push((c, b));
-            }
-        }
-        let otherwise = i.else_clause().and_then(|e| e.body());
-        self.if_chain(branches, otherwise, want, span)
-    }
     pub(super) fn self_field(&self, n: &str) -> Option<usize> {
         let s = self.self_expr(Span::new(0, 0))?;
         match self
@@ -1285,20 +1132,6 @@ pub(super) fn block(pre: Vec<TStmt>, e: TExpr) -> TExpr {
         kind: TK::Block(pre, Some(Box::new(e))),
         ty,
         span,
-    }
-}
-
-/// A branch whose value is a bare `None`, as `is_none` resolves a name.
-fn gives_none(b: &next::ArmBody, is_none: &dyn Fn(&next::NameRef) -> bool) -> bool {
-    let none = |e: &next::Expr| matches!(super::index::unparen(e.clone()), next::Expr::Name(n) if is_none(&n));
-    let stmt =
-        |s: &next::Stmt| matches!(s, next::Stmt::Expr(x) if x.expr().is_some_and(|e| none(&e)));
-    match b {
-        next::ArmBody::Expr(e) => none(e),
-        next::ArmBody::Stmt(s) => stmt(s),
-        next::ArmBody::Block(b) => {
-            matches!(b.entries().last(), Some(next::BlockEntry::Stmt(s)) if stmt(&s))
-        }
     }
 }
 
@@ -1669,6 +1502,8 @@ impl Infer<'_> {
                 let t = self.show(&l.ty);
                 self.err(span, Unbuilt::Coalesce { ty: t });
             }
+            // The right side still checks, so its names resolve (editor/recovery.md).
+            self.expr(rhs, None);
             return mk(TK::Error, Ty::Error);
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).

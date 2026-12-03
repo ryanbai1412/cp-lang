@@ -48,6 +48,7 @@ mod free;
 mod getter;
 mod growing;
 mod has_bound;
+mod ifs;
 mod requires;
 pub use free::{free_vars, group_free};
 pub use growing::{growing, Grows};

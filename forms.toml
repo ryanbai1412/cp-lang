@@ -75,7 +75,7 @@ cases = "traits/Show/Desc--show.cp"
 [[form]]
 id = "syntax:Item"
 spec = "R01.9.1"
-check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/counted.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/place.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/targs.rs crates/cpl-check/src/top.rs crates/cpl-check/src/types.rs crates/cpl-check/src/variants.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/fn_ty.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/indexed.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/items.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/modules.rs crates/cpl-items/src/names.rs crates/cpl-items/src/paths.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs crates/cpl-items/src/views.rs crates/cpl-items/src/views/bare.rs"
+check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/counted.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/members.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/pair.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/place.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/targs.rs crates/cpl-check/src/top.rs crates/cpl-check/src/types.rs crates/cpl-check/src/variants.rs crates/cpl-driver/src/front.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/fn_ty.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/indexed.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/items.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/modules.rs crates/cpl-items/src/names.rs crates/cpl-items/src/paths.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs crates/cpl-items/src/views.rs crates/cpl-items/src/views/bare.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]
@@ -123,7 +123,7 @@ cases = "n/a: a parse error; the syntax and editor tests cover where it sits"
 [[form]]
 id = "syntax:NameRef"
 spec = "R01.3.1"
-check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs"
+check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/index.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/name.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/range.rs crates/cpl-check/src/shapes.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/records.rs crates/cpl-items/src/synth.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]
@@ -153,7 +153,7 @@ cases = "traits/IndexGet/Map--at.cp"
 [[form]]
 id = "syntax:MapEntry"
 spec = "R07.8.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/list.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/ifs.rs crates/cpl-check/src/list.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs"
 cases = "traits/IndexGet/Map--at.cp"
 
 [[form]]
@@ -249,7 +249,7 @@ cases = "core-05/lend-statement-returns-a-place.cp"
 [[form]]
 id = "syntax:BoundCond"
 spec = "R08.2.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/has_bound.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/stmt.rs"
 cases = "core-08/conditional-on-bound.cp"
 
 [[form]]
@@ -423,7 +423,7 @@ cases = "core-01/or-pattern-binds-a-name.cp"
 [[form]]
 id = "syntax:Block"
 spec = "R01.10.4"
-check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/answers.rs crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/lambda.rs crates/cpl-check/src/lib.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/nested.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
 cases = "core-01/space-indent-block.cp"
 
 [[form]]
@@ -435,7 +435,7 @@ cases = "lints/var-never-reassigned.cp"
 [[form]]
 id = "syntax:ExprStmt"
 spec = "R01.6.5"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/ifs.rs crates/cpl-check/src/stmt.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]
@@ -477,31 +477,31 @@ cases = "core-01/assert-message.cp"
 [[form]]
 id = "syntax:IfStmt"
 spec = "R01.7.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/ifs.rs crates/cpl-check/src/stmt.rs"
 cases = "core-01/space-indent-block.cp"
 
 [[form]]
 id = "syntax:IfExpr"
 spec = "R01.7.1"
-check = "crates/cpl-check/src/expr.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/ifs.rs"
 cases = "traits/Ord/Str--lt.cp"
 
 [[form]]
 id = "syntax:ElifClause"
 spec = "R01.10.4"
-check = "crates/cpl-check/src/expr.rs"
+check = "crates/cpl-check/src/ifs.rs"
 cases = "core-03/str-plus-eq-char-if.cp"
 
 [[form]]
 id = "syntax:ElseClause"
 spec = "R01.7.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/ifs.rs crates/cpl-check/src/labels.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs"
 cases = "matrix/optional/int--let_else_top.cp"
 
 [[form]]
 id = "syntax:Condition"
 spec = "R01.7.1"
-check = "crates/cpl-check/src/call.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/stmt.rs"
+check = "crates/cpl-check/src/call.rs crates/cpl-check/src/fields.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/list.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/stmt.rs"
 cases = "core-01/space-indent-block.cp"
 
 [[form]]
