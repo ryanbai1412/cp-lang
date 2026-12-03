@@ -235,6 +235,7 @@ impl Infer<'_> {
             | Resolution::Const(_)
             | Resolution::TypeValue { .. }
             | Resolution::Type(_)
+            | Resolution::Candidates(_)
             | Resolution::Error { .. } => return None,
         };
         let f = self.items.f(fn_);

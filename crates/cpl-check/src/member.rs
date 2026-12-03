@@ -522,7 +522,8 @@ impl<'a> Infer<'a> {
         // `type P = Pair<Int>` then `P.new(..)`: the struct's own fn before a trait's.
         if let (Ty::Struct(d, given, _), Some(args)) = (&t, call) {
             if let Some(m) = member_of(&self.items.s(*d).methods, name) {
-                let Some(m) = self.overload_for(m, args, false, span) else {
+                let at = name.token.then_some(name.span);
+                let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Some(Self::error_node(span));
                 };
                 let f = self.fnref(m, given.clone(), Vec::new());
@@ -1107,7 +1108,8 @@ impl<'a> Infer<'a> {
                     .map(|t| self.body_ty_open(t, &[], &mut pre, true))
                     .collect();
                 let given = self.shapes.with_defaults_of(d, &given);
-                let Some(m) = self.overload_for(m, args, false, span) else {
+                let at = name.token.then_some(name.span);
+                let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Self::error_node(span);
                 };
                 let f = self.fnref(m, given, Vec::new());
@@ -1337,7 +1339,7 @@ impl<'a> Infer<'a> {
         };
         let ext = match (ext, call) {
             (Some(decls::Named::Fn(f)), Some(args)) => {
-                match self.overload_for(f, args, false, span) {
+                match self.overload_for(f, args, false, span, name.token.then_some(name.span)) {
                     Some(f) => Some(decls::Named::Fn(f)),
                     None => return Self::error_node(span),
                 }

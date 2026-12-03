@@ -1,6 +1,6 @@
 # Feature: signature help
 
-> Status: built (2026-12-03): `FileApi::signature_at`, `textDocument/signatureHelp`, golden cases `tests/editor/signature/`. A constructor `P(..)` resolves to `Resolution::Type`, or to its `new` when `P` has one; a variant `V(..)` shows its payload's fields. Overloads of a fn's name follow the one the call resolves to. Replay: `corpus.signature-replay` (`editor_replay.rs`), 98.8% of 168 calls; the misses are a static `T.new(x, ` whose call the checker refused. Part of `../README.md`.
+> Status: built (2026-12-03): `FileApi::signature_at`, `textDocument/signatureHelp`, golden cases `tests/editor/signature/`. A constructor `P(..)` resolves to `Resolution::Type`, or to its `new` when `P` has one; a variant `V(..)` shows its payload's fields. Overloads of a fn's name follow the one the call resolves to; a call no overload takes yet resolves to `Candidates` and shows them all. Replay: `corpus.signature-replay` (`editor_replay.rs`), 100% of 168 calls. Part of `../README.md`.
 
 ## 1. Semantics
 

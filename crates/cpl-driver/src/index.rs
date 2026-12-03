@@ -333,6 +333,7 @@ impl<'a> Keys<'a> {
                 })
             }
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
+            R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
@@ -346,14 +347,33 @@ impl<'a> Keys<'a> {
             R::Field { struct_, index } => self.shows.field(*struct_, *index),
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
+            R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
     }
 
-    /// What hover shows of the other overloads of the fn `to` resolves to; `None` off one.
+    /// What hover shows of the other overloads of the fn `to` resolves to, or of the candidates
+    /// after the first; `None` off one.
     fn overloads(&self, to: &Resolution) -> Option<Arc<[Arc<Shown>]>> {
-        let Resolution::Fn { fn_, .. } = to else {
-            return None;
+        let fn_ = match to {
+            Resolution::Fn { fn_, .. } => fn_,
+            Resolution::Candidates(fns) => {
+                return Some(
+                    fns.iter()
+                        .skip(1)
+                        .map(|f| self.shows.fn_(*f, &[]))
+                        .collect(),
+                );
+            }
+            Resolution::Binds(_)
+            | Resolution::Var(_)
+            | Resolution::Method { .. }
+            | Resolution::Const(_)
+            | Resolution::Field { .. }
+            | Resolution::Variant { .. }
+            | Resolution::Type(_)
+            | Resolution::TypeValue { .. }
+            | Resolution::Error { .. } => return None,
         };
         let groups = &self.d.overloads;
         let first = match groups.contains_key(fn_) {
@@ -382,7 +402,7 @@ impl<'a> Keys<'a> {
                 Resolution::Field { .. } => OfferKind::Field,
                 Resolution::Variant { .. } => OfferKind::Variant,
                 Resolution::Const(_) => OfferKind::Const,
-                Resolution::Fn { .. } => OfferKind::Fn,
+                Resolution::Fn { .. } | Resolution::Candidates(_) => OfferKind::Fn,
                 Resolution::Binds(_) | Resolution::Var(_) | Resolution::Method { .. } => {
                     OfferKind::Method
                 }

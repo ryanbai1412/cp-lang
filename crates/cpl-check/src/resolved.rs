@@ -45,6 +45,9 @@ pub enum Resolution {
     },
     /// A type named where a value goes: a constructor or conversion `T(..)`.
     Type(TypeRef),
+    /// A call no fn of a name takes (E0310): every fn of the name, the first first, for hover
+    /// and signature help (R06.1.6).
+    Candidates(Vec<FnId>),
     /// Value parameter `param` of the fn, `P` of `Mod<P>` read as a value.
     TypeValue {
         param: usize,
@@ -222,6 +225,13 @@ impl Infer<'_> {
     }
 
     /// Records what member token `name` resolved to; a name the checker made records nothing.
+    /// Records at `at` that a call names every fn of `first`'s name and takes none of them.
+    pub(super) fn resolve_candidates(&mut self, at: Option<Span>, first: FnId) {
+        if let Some(at) = at {
+            let all = std::iter::once(first).chain(self.facts.overloads(first).iter().copied());
+            self.resolve(at, Resolution::Candidates(all.collect()));
+        }
+    }
     pub(super) fn resolve_member(&mut self, name: Called<'_>, to: Resolution) {
         if name.token {
             self.resolve(name.span, to);

@@ -121,7 +121,7 @@ fn signature(f: &cpl_api::FileApi, at: u32) -> Vec<String> {
         return Vec::new();
     };
     let shown = |s: &cpl_api::Signature| {
-        let active = (help.active_param).and_then(|i| s.params.get(i as usize));
+        let active = (s.active_param).and_then(|i| s.params.get(i as usize));
         let param = active.map_or("no parameter", |p| {
             &s.label[p.start as usize..p.end as usize]
         });

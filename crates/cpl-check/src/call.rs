@@ -233,14 +233,15 @@ impl Infer<'_> {
         self.err_help(span, msg, Some(help));
         Some(Self::error_node(span))
     }
-    /// The overload of `first`'s name the labels `args` give pick, or the named-argument error
-    /// (E0310) when no overload takes them all (R06.1.6).
+    /// The overload of `first`'s name the labels `args` give pick, or else E0310 (R06.1.6), with
+    /// every fn of the name as what the callee written at `at` names.
     pub(super) fn overload_for(
         &mut self,
         first: FnId,
         args: &[CallArg],
         by_name: bool,
         span: Span,
+        at: Option<Span>,
     ) -> Option<FnId> {
         let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
         let positional = args.iter().filter(|a| a.label.is_none()).count();
@@ -254,6 +255,7 @@ impl Infer<'_> {
                 labels.join(" and ")
             );
             self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text));
+            self.resolve_candidates(at, first);
         }
         found
     }
@@ -270,7 +272,7 @@ impl Infer<'_> {
         let n = callee.name;
         let mk = |kind, ty| TExpr { kind, ty, span };
         if let Named::Fn(first) = named {
-            match self.overload_for(first, args, true, span) {
+            match self.overload_for(first, args, true, span, callee.at) {
                 Some(f) => named = Named::Fn(f),
                 None => return Self::error_node(span),
             }
@@ -382,7 +384,7 @@ impl Infer<'_> {
             }
             // R02.6.3: outside its own body, `T(args)` calls `T`'s static `new` when it has one.
             (Some(first), _) => {
-                let Some(new) = self.overload_for(first, args, false, span) else {
+                let Some(new) = self.overload_for(first, args, false, span, callee.at) else {
                     return Self::error_node(span);
                 };
                 let f = self.fnref(new, given, Vec::new());

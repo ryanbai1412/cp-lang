@@ -279,13 +279,18 @@ fn signature_help(help: &SignatureHelp, enc: Encoding) -> Value {
             let docs = obj([("kind", "markdown".into()), ("value", docs.as_str().into())]);
             fields.push(("documentation", docs));
         }
+        if let Some(p) = s.active_param {
+            fields.push(("activeParameter", p.into()));
+        }
         object(fields)
     });
     let mut fields = vec![
         ("signatures", Value::Array(signatures.collect())),
         ("activeSignature", help.active_signature.into()),
     ];
-    if let Some(p) = help.active_param {
+    // For clients that read only the help's own (LSP before 3.16): the active signature's.
+    let active = help.signatures.get(help.active_signature as usize);
+    if let Some(p) = active.and_then(|s| s.active_param) {
         fields.push(("activeParameter", p.into()));
     }
     object(fields)

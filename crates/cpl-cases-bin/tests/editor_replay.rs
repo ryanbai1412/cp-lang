@@ -199,7 +199,7 @@ fn signatures(ws: &Workspace, file: &FileId, at: usize) -> Vec<String> {
 /// Of the calls the finished program shows a signature for, the share that shows it, among the
 /// overloads of its name, when cut there: a ratchet that only goes up, toward signature.md §3's
 /// 98%.
-const SIGNATURE_FLOOR: f64 = 0.98;
+const SIGNATURE_FLOOR: f64 = 0.99;
 
 #[test]
 fn slow_signature_help_shows_the_finished_calls_signature() {

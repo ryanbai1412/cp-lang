@@ -130,6 +130,7 @@ type SignatureHelp = {
   signatures: {
     label: string;
     parameters?: { label: string | [number, number] }[];
+    activeParameter?: number;
   }[];
   activeSignature?: number;
   activeParameter?: number;
@@ -150,7 +151,7 @@ function signatureDom(help: SignatureHelp) {
   const sig = help.signatures[help.activeSignature ?? 0];
   const dom = document.createElement("div");
   dom.className = "cm-lsp-doc cm-signature-help";
-  const param = sig.parameters?.[help.activeParameter ?? 0]?.label;
+  const param = sig.parameters?.[sig.activeParameter ?? help.activeParameter ?? 0]?.label;
   const [from, to] =
     typeof param === "string"
       ? [sig.label.indexOf(param), sig.label.indexOf(param) + param.length]

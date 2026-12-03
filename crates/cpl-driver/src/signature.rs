@@ -86,33 +86,61 @@ fn callee_name(e: ast::Expr) -> Option<(cpl_syntax::SyntaxToken, bool)> {
     Some((f.name()?, true))
 }
 
+/// A parameter of a shown signature: where it is in the label, and how a call passes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ParamAt {
+    pub span: Span,
+    pub is_self: bool,
+    /// After the `;`: passed by label only (R06.1.4).
+    pub named_only: bool,
+}
+
+impl ParamAt {
+    fn field(span: Span) -> ParamAt {
+        ParamAt {
+            span,
+            is_self: false,
+            named_only: false,
+        }
+    }
+}
+
 /// What a call shows of its callee from the callee's head written on one line, as hover shows it:
 /// a fn's (`fn f(a: Int) -> Int = a`) up to its body, and where each parameter is in that, `self`
 /// included, with whether it is `self`; a struct's (`struct P(x: Int)`) whole, its fields being
 /// its constructor's parameters; a variant's (`E.V(x: Int)`) whole, its payload's fields being
 /// its parameters. `None` for any other head.
-pub fn call_signature(head: &str) -> Option<(String, Vec<(Span, bool)>)> {
+pub fn call_signature(head: &str) -> Option<(String, Vec<ParamAt>)> {
     let file = cpl_syntax::parse(head);
     let Some(f) = file.root.descendants().find_map(ast::FnDecl::cast) else {
         let label = head.trim_end();
         let Some(s) = file.root.descendants().find_map(ast::StructDecl::cast) else {
             let call = file.root.descendants().find_map(ast::CallExpr::cast)?;
             let args = call.args()?;
-            let fields = (args.args()).map(|a| (a.syntax().span(), false)).collect();
+            let fields = (args.args())
+                .map(|a| ParamAt::field(a.syntax().span()))
+                .collect();
             return Some((label.to_string(), fields));
         };
-        let fields = s.fields().into_iter().map(|f| (f.syntax().span(), false));
+        let fields = s
+            .fields()
+            .into_iter()
+            .map(|f| ParamAt::field(f.syntax().span()));
         let fields = fields
-            .filter(|(s, _)| s.end as usize <= label.len())
+            .filter(|p| p.span.end as usize <= label.len())
             .collect();
         return Some((label.to_string(), fields));
     };
     let end = (f.signature_span().end as usize).min(head.len());
     let label = head.get(..end)?.trim_end();
     let params = f.params();
-    let spans = (params.iter().flat_map(|p| p.params())).map(|p| (p.syntax().span(), p.is_self()));
+    let spans = (params.iter().flat_map(|p| p.params())).map(|p| ParamAt {
+        span: p.syntax().span(),
+        is_self: p.is_self(),
+        named_only: p.is_named_only(),
+    });
     let params = spans
-        .filter(|(s, _)| s.end as usize <= label.len())
+        .filter(|p| p.span.end as usize <= label.len())
         .collect();
     Some((label.to_string(), params))
 }

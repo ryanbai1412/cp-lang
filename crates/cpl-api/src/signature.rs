@@ -8,8 +8,6 @@ use cpl_driver::host;
 pub struct SignatureHelp {
     pub signatures: Vec<Signature>,
     pub active_signature: u32,
-    /// The parameter the cursor's argument goes to; `None` for a fn with none.
-    pub active_param: Option<u32>,
 }
 
 /// One callee's signature: its head as declared, and where each parameter the call writes is
@@ -19,6 +17,10 @@ pub struct Signature {
     pub label: String,
     pub params: Vec<Span>,
     pub docs: Option<String>,
+    /// The parameter the cursor's argument goes to: the one its label names, else the one at
+    /// its position, the last past the end; `None` for a fn with none, or with no parameter of
+    /// that label.
+    pub active_param: Option<u32>,
 }
 
 /// The help at `at`: none off a call's argument list, and where its callee resolved to nothing
@@ -29,38 +31,35 @@ pub(crate) fn help(text: &str, names: &[host::Indexed], at: u32) -> Option<Signa
     let callee = names.iter().find(|n| n.at == call.callee)?;
     let others = callee.overloads.iter().flat_map(|o| o.iter());
     let shown = std::iter::once(callee.shown.as_ref()?).chain(others);
-    let mut signatures = shown.filter_map(|s| signature(&call, s));
-    let (first, active) = signatures.next()?;
-    Some(SignatureHelp {
-        signatures: std::iter::once(first)
-            .chain(signatures.map(|(s, _)| s))
-            .collect(),
+    let signatures: Vec<Signature> = shown.filter_map(|s| signature(&call, s)).collect();
+    (!signatures.is_empty()).then_some(SignatureHelp {
+        signatures,
         active_signature: 0,
-        active_param: active,
     })
 }
 
 /// What `call` shows of a callee `shown` is, with the parameter its cursor is at.
-fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<(Signature, Option<u32>)> {
+fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<Signature> {
     let (label, all) = host::call_signature(&shown.title)?;
-    let skip = usize::from(call.method && all.first().is_some_and(|(_, is_self)| *is_self));
-    let params: Vec<Span> = all.iter().skip(skip).map(|(s, _)| *s).collect();
+    let skip = usize::from(call.method && all.first().is_some_and(|p| p.is_self));
+    let all = &all[skip..];
+    let params: Vec<Span> = all.iter().map(|p| p.span).collect();
     let named = |s: &Span| {
         let p = label.get(s.start as usize..s.end as usize).unwrap_or("");
         let name = p.split(':').next().unwrap_or("").split_whitespace().last();
         name.map(str::to_string)
     };
-    let by_label = (call.label.as_ref())
-        .and_then(|l| params.iter().position(|s| named(s).as_ref() == Some(l)));
-    let last = params.len().checked_sub(1);
-    let active = by_label.or(last.map(|l| call.arg.min(l)));
-    let docs = shown.docs.clone();
-    Some((
-        Signature {
-            label,
-            params,
-            docs,
-        },
-        active.map(|a| a as u32),
-    ))
+    let active = match &call.label {
+        Some(l) => params.iter().position(|s| named(s).as_ref() == Some(l)),
+        None => {
+            let positional: Vec<usize> = (0..all.len()).filter(|&i| !all[i].named_only).collect();
+            (positional.len().checked_sub(1)).map(|last| positional[call.arg.min(last)])
+        }
+    };
+    Some(Signature {
+        label,
+        params,
+        docs: shown.docs.clone(),
+        active_param: active.map(|a| a as u32),
+    })
 }
