@@ -1171,8 +1171,11 @@ impl<'a> Infer<'a> {
         if self.dropped_question(e) || self.cell_method(e, out) {
             return;
         }
-        // A statement's value is dropped, so a statement `match`'s arms need not agree (R01.6.5).
-        let unit = matches!(super::index::unparen(e.clone()), next::Expr::Match(_));
+        // A statement's value is dropped: a statement `match`'s arms need not agree (R01.6.5), and
+        // a statement's `recv.` wants `()`, as dropping another result is a lint (R06.4.8).
+        let bare = super::index::unparen(e.clone());
+        let unit = matches!(&bare, next::Expr::Match(_))
+            || matches!(&bare, next::Expr::Field(f) if f.name().is_none());
         let v = self.expr(e, unit.then_some(&Ty::Unit));
         out.push(TStmt::Expr(v));
     }

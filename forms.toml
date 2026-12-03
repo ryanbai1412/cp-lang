@@ -315,7 +315,7 @@ cases = "traits/Show/Slice--show.cp"
 [[form]]
 id = "syntax:FieldExpr"
 spec = "R01.8.7"
-check = "crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/range.rs crates/cpl-check/src/targs.rs crates/cpl-items/src/decls/domains.rs"
+check = "crates/cpl-check/src/cell.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/member.rs crates/cpl-check/src/memo.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/targs.rs crates/cpl-items/src/decls/domains.rs"
 cases = "traits/Show/Rev--show.cp"
 
 [[form]]

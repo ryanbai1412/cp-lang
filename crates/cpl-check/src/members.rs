@@ -215,7 +215,8 @@ impl Infer<'_> {
     }
 
     /// The type `rt.name` gives where it resolves to `to`: a field's, a variant's enum, or the
-    /// result of the fn with its `self` at `rt` and its other generics open.
+    /// result of the fn with its `self` at `rt` and its other generics open. A generator or a
+    /// lender gives none: its items reach the caller's code, so its `()` result says nothing.
     fn offered_ty(&mut self, rt: &Ty, to: &Resolution) -> Option<Ty> {
         let fn_ = match to {
             Resolution::Field { index, .. } => return self.field_tys(rt)?.1.get(*index).cloned(),
@@ -240,6 +241,9 @@ impl Infer<'_> {
             | Resolution::Error { .. } => return None,
         };
         let f = self.items.f(fn_);
+        if f.region.is_some() {
+            return None;
+        }
         let tys: Vec<Ty> = f.generics.iter().map(|_| self.new_ty()).collect();
         let sub = Subst {
             tys: &tys,
