@@ -681,6 +681,7 @@ core-01/range-looser-than-additive.cp	check	next	pass
 core-01/range-looser-than-additive.cp	run	canonical	pass	
 core-01/range-looser-than-additive.cp	run	engine	pass	
 core-01/range-looser-than-additive.cp	run	interp	pass	
+core-01/range-with-an-unknown-end-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
 core-01/rb1-q09-lends-needs-arrow.cp	check	next	pass	E0503: a lent result follows `->`: `-> lends T`
 core-01/rb1-q29-floor-div-mod.cp	check	next	pass	
 core-01/rb1-q29-floor-div-mod.cp	run	canonical	pass	
@@ -6566,6 +6567,7 @@ core-08/method-bound-met.cp	run	engine	pass
 core-08/method-bound-met.cp	run	interp	pass	
 core-08/method-generic-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
 core-08/method-impl-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
+core-08/method-on-a-cell-of-an-unknown-says-only-the-name.cp	check	next	pass	E0201: no `missing_name` in scope, and not in the stdlib (yet) = help: declare it first: `let missing_name = todo`
 core-08/method-returning-a-deeper-instance.cp	check	next	wrong-reject	check: program:7:27: E0606: `S` does not implement `Domain`
 core-08/method-where-bound-unmet.cp	check	next	pass	E0606: `NoTags` does not implement `Tag`
 core-08/monomorphized.cp	check	next	pass	

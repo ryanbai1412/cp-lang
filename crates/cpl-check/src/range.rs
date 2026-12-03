@@ -485,6 +485,11 @@ impl Infer<'_> {
                 // `Int` only by default: an end may be a cut or position whose type the end
                 // itself decides, as `(if let l = left[i]: l.r else: D.cuts.nth(0))..r`.
                 let first = self.expr(lo, None);
+                // An end that is an error node leaves the range one too, not a range of `Int`.
+                if self.is_error(&first.ty) {
+                    self.expr(hi, None);
+                    return Self::error_node(span);
+                }
                 let first = match self.unknown(&first.ty) {
                     true => self.coerce(first, &Ty::Int),
                     false => first,
