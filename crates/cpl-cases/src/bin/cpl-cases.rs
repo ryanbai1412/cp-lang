@@ -8,7 +8,7 @@
 //! cpl-cases why CASE --bin BIN
 //! cpl-cases health [--limit N]
 //! cpl-cases diags [--limit N]
-//! cpl-cases front FILE...
+//! cpl-cases front [--report] FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
 //!
@@ -28,8 +28,10 @@
 //! `health` reports whether the last run's signals hold (`cpl_cases::health`): cases near
 //! their time limit and cases whose verdict moved within one build; it exits 1 when one is flaky.
 //! `diags` reports each diagnostic code's pinned cases (`cpl_cases::diags`), codes none pins first.
-//! `front` reads runs' `front.tsv` files, such as CI's shards', and prints the front-end p95
-//! and max over all their cases and the slowest five (check bench.corpus-front).
+//! `front` reads runs' `front.tsv` files and prints the front-end p95 and max over all their
+//! cases and the slowest five; it fails when either is over its budget or a case a warm worker
+//! compiled has no time (check bench.corpus-front, `cargo xtask front`). `--report` only
+//! prints, for CI's shards, whose dev builds share their runners with g++.
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
 //! (check case.determinism, nightly). `std-rename` runs them against std and against std with
 //! MODULE renamed, and fails when a verdict moves (check arch.std-rename, nightly).
@@ -703,22 +705,38 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
     }
 }
 
-fn front(files: Vec<String>) -> ExitCode {
-    let mut ms: Vec<(u64, String)> = Vec::new();
-    for f in &files {
+fn front(args: Vec<String>) -> ExitCode {
+    let report = args.iter().any(|a| a == "--report");
+    let mut texts = Vec::new();
+    for f in args.iter().filter(|a| *a != "--report") {
         let Ok(text) = std::fs::read_to_string(f) else {
             return usage(&format!("front: cannot read {f}"));
         };
-        let rows = (text.lines()).filter_map(|l| l.split_once('\t'));
-        ms.extend(rows.filter_map(|(id, n)| Some((n.trim().parse().ok()?, id.to_string()))));
+        texts.push(text);
     }
-    let Some(line) = run::front_line(&ms) else {
+    let rows = match run::front::parse_all(texts.iter().map(String::as_str)) {
+        Ok(rows) => rows,
+        Err(e) => return usage(&format!("front: {e}")),
+    };
+    let Some(front) = run::front::Front::of(&rows) else {
         return usage("front: no case times in the given files");
     };
-    ms.sort_by(|a, b| b.cmp(a));
-    println!("{line}\n");
-    ms.iter()
-        .take(5)
-        .for_each(|(n, id)| println!("- {id}: {n} ms"));
-    ExitCode::SUCCESS
+    println!("{}\n", front.line());
+    let slowest = run::front::rows(&rows);
+    let shown = slowest.lines().filter(|l| !l.ends_with("\t-")).take(5);
+    shown.for_each(|l| println!("- {} ms", l.replacen('\t', ": ", 1)));
+    let untimed: Vec<&str> = (rows.iter())
+        .filter(|r| r.0.is_none())
+        .map(|r| r.1.as_str())
+        .collect();
+    if !untimed.is_empty() {
+        println!(
+            "\nuntimed (the worker died before the compile ended): {}",
+            untimed.join(", ")
+        );
+    }
+    match report || front.passes() {
+        true => ExitCode::SUCCESS,
+        false => ExitCode::FAILURE,
+    }
 }

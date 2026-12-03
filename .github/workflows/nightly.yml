@@ -52,6 +52,20 @@ jobs:
         run: cargo run -q -p cpl-cases --bin cpl-cases -- std-rename --bin target/debug/cpl-harness ${{ matrix.module }} | tee -a "$GITHUB_STEP_SUMMARY"
 
 
+  # bench.corpus-front: the release front end's p95 and max over the corpus, against budget. Its
+  # own job, so a run over budget fails only this one.
+  corpus-front:
+    name: corpus front end within budget
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: release
+      - shell: bash
+        run: cargo xtask front | tee -a "$GITHUB_STEP_SUMMARY"
+
   # The tier-N suites and nightly checks that need no matrix (tests/suites.toml, plan/next/checks.toml).
   suites:
     name: tier-N suites and checks

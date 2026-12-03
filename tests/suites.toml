@@ -144,3 +144,12 @@ budget_s = 120
 reqs = []
 cmd = "cargo nextest run -p cpl-cli"
 files = ["crates/cpl-cli/src/tests.rs", "crates/cpl-cli/tests/process.rs"]
+
+[[suite]]
+id = "bench.corpus-front"
+component = "cases"
+tier = "N"
+budget_s = 900
+reqs = []
+cmd = "cargo xtask front"
+files = ["xtask/src/front.rs", "crates/cpl-cases/src/run/front.rs"]

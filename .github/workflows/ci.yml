@@ -195,7 +195,7 @@ jobs:
       # shard's front.tsv gives the corpus's.
       - name: front-end times
         if: ${{ !cancelled() }}
-        run: cargo run -q -p cpl-cases --bin cpl-cases -- front target/cpl-driver/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY" || true
+        run: cargo run -q -p cpl-cases --bin cpl-cases -- front --report target/cpl-driver/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY"
       # The shard's rows, C++ ones included, for merging into tests/status.tsv.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

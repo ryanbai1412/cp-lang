@@ -12,8 +12,9 @@
 //! `DIR/in`. It writes into DIR the rejected compile's `compiled.out` (its diagnostics as
 //! `--json` prints them) and then `compiled.code`, or, for each of `raw`, `canonical` and
 //! `engine`, the run's `.out`, `.err` and then `.code`, then `c++` and `error-typed`, and
-//! last `front.ms`, the compile's wall time against the shared std (last, so a kept run's
-//! copy never stands for it); then it prints `done`. A run that passes MS (less its compile)
+//! last `front.ms`, the compile's wall time against the shared std (also written as soon as
+//! the compile ends, so a run that ends the process leaves it; written last again so a kept
+//! run's copy never stands for it); then it prints `done`. A run that passes MS (less its compile)
 //! ends the process, leaving it and the rest unwritten. A run deeper than the reference interpreter's depth cap exits 5, its
 //! `.code` 5: too deep to compare, which the tests count apart. These runs are untraced, as a
 //! judge runs the program. With `--trace` each form then runs again traced, writing
@@ -238,6 +239,7 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                 Some((program, interactor))
             };
             let front = started.elapsed().as_millis();
+            write(dir, "front.ms", &front.to_string());
             match (program, interactor) {
                 (Ok(c), Ok(interactor)) => {
                     write(dir, "counts", &c.counts());

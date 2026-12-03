@@ -219,9 +219,12 @@ pub fn runtime_key() -> String {
 pub static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
-/// Each case's front-end time against a warm std, in ms, from its worker's `front.ms` (check
-/// bench.corpus-front); a kept run's is not this compile's, so kept runs have none.
-pub static FRONT: std::sync::Mutex<BTreeMap<PathBuf, u64>> = std::sync::Mutex::new(BTreeMap::new());
+/// Each case its worker compiled against a warm std, with the compile's time in ms from the
+/// worker's `front.ms` (check bench.corpus-front): [`LIMIT`]'s for a compile the watchdog
+/// stopped, `None` when the worker died with neither. A kept run's is not this compile's, so
+/// kept runs have no entry.
+pub static FRONT: std::sync::Mutex<BTreeMap<PathBuf, Option<u64>>> =
+    std::sync::Mutex::new(BTreeMap::new());
 
 /// Each compiled case's counts, from its worker's `counts` (check counter.instances).
 pub static COUNTS: std::sync::Mutex<BTreeMap<PathBuf, crate::counts::Counts>> =
@@ -266,11 +269,13 @@ impl<'a> Forms<'a> {
                     .unwrap()
                     .insert(fnv(&std::fs::read(path).unwrap_or_default()));
             }
-            None => {
-                if let Some(ms) = read("front.ms").and_then(|t| t.parse().ok()) {
-                    FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
-                }
+            None if limit == LIMIT => {
+                let stopped = read("timeout").is_some_and(|t| t == "compile");
+                let ms = (read("front.ms").and_then(|t| t.parse().ok()))
+                    .or_else(|| stopped.then(|| LIMIT.as_millis() as u64));
+                FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
             }
+            None => {}
         }
         if let Some(c) = read("counts").and_then(|t| crate::counts::of_worker(&t)) {
             COUNTS.lock().unwrap().insert(path.to_path_buf(), c);

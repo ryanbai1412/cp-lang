@@ -35,7 +35,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
     });
     let bin = bin.to_string_lossy().into_owned();
     let out = match release {
-        true => time(root, &bin),
+        true => time(root, &bin, has("--record")),
         false => count(root, &bin, has("--fix")),
     };
     for line in &out {
@@ -98,7 +98,9 @@ fn count(root: &Path, bin: &str, fix: bool) -> Vec<String> {
 
 /// A Markdown table of each reference's median cold `--check`; never fails, as the budget is
 /// not met yet (plan/next/end-state.md) and wall time on shared runners is noisy.
-fn time(root: &Path, bin: &str) -> Vec<String> {
+fn time(root: &Path, bin: &str, record: bool) -> Vec<String> {
+    let at = crate::front::checkout(root);
+    let mut medians = Vec::new();
     println!("| reference | lines | cold check, median of {RUNS} (ms) | budget (ms) |\n|---|---|---|---|");
     for (name, file) in REFERENCES {
         let mut ms: Vec<f64> = (0..RUNS)
@@ -111,6 +113,14 @@ fn time(root: &Path, bin: &str) -> Vec<String> {
         ms.sort_by(f64::total_cmp);
         let lines = std::fs::read_to_string(root.join(file)).map_or(0, |t| t.lines().count());
         println!("| {name} | {lines} | {:.0} | {COLD_MS:.0} |", ms[RUNS / 2]);
+        medians.push(format!("{name} {:.0} ms", ms[RUNS / 2]));
+    }
+    if record {
+        let result = format!(
+            "cold check, median of {RUNS}: {} (budget {COLD_MS:.0} ms)",
+            medians.join(", ")
+        );
+        crate::front::record(root, "bench.check-cold", &at, &result);
     }
     Vec::new()
 }

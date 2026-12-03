@@ -14,6 +14,7 @@ mod derived;
 mod evidence;
 mod exit;
 mod forms;
+mod front;
 mod full;
 mod fuzz;
 mod gap;
@@ -61,6 +62,7 @@ const USAGE: &str = "usage: cargo xtask <command>
   full                                 the whole front-end suite in the background, on copies
                                        of the built binaries
   gap [--fix]                          plan/next/gap.md's crate line counts, measured
+  front [--record]                     the corpus's release front-end p95 and max against budget
   land                                 rebase on origin/main, arch --base origin/main, push
   evidence [--days N]                  the last N days' `Class:` trailers per failure class, a
                                        todo for a recurring class no built check covers (JSON lines)
@@ -137,6 +139,7 @@ fn main() -> ExitCode {
         Some("test") => check::test_main(&root, rest),
         Some("full") => full::main(&root, rest),
         Some("gap") => gap::main(&root, rest),
+        Some("front") => front::main(&root, rest),
         Some("land") => land::main(&root, rest),
         Some("req") => req::main(&root, rest),
         Some("signals") => signals::main(&root, rest),

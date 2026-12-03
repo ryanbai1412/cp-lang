@@ -76,11 +76,15 @@ run = "cargo xtask work"
 id = "bench.corpus-front"
 step = "p1.3b"
 tier = "nightly"
-oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus"
-# Built: the oracle worker's front.ms per case, front.tsv per run, `cpl-cases front` over
-# CI conform shards' front.tsv (step summary and status artifacts).
-# Not enforced: ci.yml prints `cpl-cases front` to the summary, which never fails.
-built = false
+oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus, none untimed"
+# `cargo xtask front`: a release cpl-harness (copied) runs every case fresh; `cpl-cases front`
+# fails over budget or on a case its warm worker compiled with no time. The corpus is what the
+# warm worker compiles: every run case at the default limit; check-only cases and ones with a
+# longer `// timeout:` compile in a fresh cpl-driver against a cold std, so they have no time.
+# `--record` appends the result to plan/next/bench.tsv (p1.3b's exit). ci.yml's shards print
+# theirs with `--report` (dev builds beside g++, so not the measure).
+built = true
+run = "cargo xtask front"
 
 [[check]]
 id = "bench.focused-front"

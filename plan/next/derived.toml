@@ -56,6 +56,13 @@ by = "cargo xtask ciwall"
 check = "ci.wall"
 
 [[file]]
+path = "plan/next/bench.tsv"
+# p1.3b's timed checks; `cargo xtask work --time --record` writes bench.check-cold's rows.
+kind = "trend"
+by = "cargo xtask front --record"
+check = "bench.corpus-front"
+
+[[file]]
 path = "plan/next/loop.tsv"
 kind = "trend"
 by = "cargo xtask loopbench"

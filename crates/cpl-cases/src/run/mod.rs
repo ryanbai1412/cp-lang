@@ -5,6 +5,7 @@
 pub mod cache;
 pub mod cxx;
 mod focused;
+pub mod front;
 use focused::focused_line;
 pub use focused::{focused, FOCUSED};
 mod judge;
@@ -413,33 +414,18 @@ fn flaky_lines() -> String {
     load.into_iter().chain(audit).map(|l| l + "\n").collect()
 }
 
-/// Budgets of check bench.corpus-front: front-end p95 and max over the corpus, in ms.
-const FRONT_MS: (u64, u64) = (100, 500);
-
-/// `ID<TAB>MS` per case this run compiled, slowest first (check bench.corpus-front).
+/// `ID<TAB>MS` per case this run's warm workers compiled, slowest first, then `ID<TAB>-` per
+/// one whose worker died untimed (check bench.corpus-front).
 fn front_times(cases: &[(String, PathBuf)]) -> String {
     let front = FRONT.lock().unwrap();
-    let ms: Vec<(u64, String)> = (cases.iter())
+    let rows: Vec<(Option<u64>, String)> = (cases.iter())
         .filter_map(|(id, p)| Some((*front.get(p)?, id.clone())))
         .collect();
-    if let Some(line) = front_line(&ms) {
-        say(&line);
+    let text = front::rows(&rows);
+    if let Some(f) = front::Front::of(&front::parse(&text)) {
+        say(&f.line());
     }
-    let mut ms = ms;
-    ms.sort_by(|a, b| b.cmp(a));
-    ms.iter().map(|(ms, id)| format!("{id}\t{ms}\n")).collect()
-}
-
-/// The p95 and max of cases' front-end times against their budgets, or `None` for no case.
-pub fn front_line(ms: &[(u64, String)]) -> Option<String> {
-    let mut sorted: Vec<u64> = ms.iter().map(|(ms, _)| *ms).collect();
-    sorted.sort_unstable_by(|a, b| b.cmp(a));
-    let (max, p95) = (*sorted.first()?, sorted[sorted.len() / 20]);
-    let (b95, bmax) = FRONT_MS;
-    Some(format!(
-        "front end: {} cases, p95 {p95} ms (budget {b95}), max {max} ms (budget {bmax})",
-        sorted.len()
-    ))
+    text
 }
 
 /// The ids of the case files changed since origin/main: committed, staged, edited or new.
