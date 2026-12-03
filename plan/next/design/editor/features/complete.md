@@ -68,15 +68,23 @@ Built (2026-12-03): the member context, both `recv.` and a name `recv` lacks (`r
 meets its bounds (`S: Seq<T>` needs a `Seq` impl), as the call would demand. It answers in
 an unfinished call or list, closed or not (`g(p.`, `[p.x, p.]`), after an operator and in a
 condition: a `.` ending its line takes no name from the next (decision 797), and the hole sits
-right after the `.`. Open, each
-closed before completion leaves draft:
+right after the `.`. In a name being typed it offers the locals and params the name sees: the
+checker records each scope it closes (`TypedFn.scopes`, rolled back with a probe as `resolved`
+is), the index adds each item's span so params scope to their fn, and a binder is seen when it
+ends before the name and its innermost scope holds the cursor; the latest binder of a name
+shadows the others. Top-level values are seen after their binder. Open, each closed before
+completion leaves draft:
+- Module items, imports and prelude in a name being typed, from the checker's bare-name
+  lookup; a cursor with no name token yet (after `(` or `= `); `let x = x|` offers `x`.
+- A name that follows a `.` is told from a bare one by the text before it; it should be the
+  syntax node's kind, with the golden cursor cases (testing.md).
 - Ranking has prefix match, field before method, then label. Context fit needs the hole's
   expected type; trait vs extension needs `Resolution::Method { via }` (resolution.md §6).
 - A member name that resolves (`p.norm|`) records no offers, so asking there offers nothing;
   an editor filters the list it got at `p.`. Recording offers at every member is too costly;
   the answer is computing them on demand in the body's context.
 - `insert` and `edits` are `(Span, String)` until `TextEdit` lands in cpl-diag (core.md §8).
-- The identifier, type, `use`, literal-field and pattern contexts.
+- The type, `use`, literal-field and pattern contexts.
 
 ## 6. Acceptance and budgets
 

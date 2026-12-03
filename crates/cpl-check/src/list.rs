@@ -240,7 +240,7 @@ impl Infer<'_> {
             }
             None => error(span),
         };
-        self.b.scopes.pop();
+        self.close_scope(span);
         e
     }
     /// A table's fill, `[D] k => e`: a new list, then `body` pushed for each element of the
@@ -267,7 +267,7 @@ impl Infer<'_> {
             }
             None => error(span),
         };
-        self.b.scopes.pop();
+        self.close_scope(span);
         e
     }
     /// The loop of `clauses`, outermost first, whose innermost statement pushes `body` onto

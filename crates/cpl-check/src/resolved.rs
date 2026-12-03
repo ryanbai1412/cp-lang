@@ -113,15 +113,62 @@ impl<'a> CalleeName<'a> {
     }
 }
 
+/// A scope a body opened for names it binds: a block, a walk, a lambda, an arm, what a
+/// condition guards. Its names are seen inside `span`, after their binders (§5).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Scoped {
+    pub item: ItemId,
+    pub span: Span,
+}
+
+/// The name facts a body records: what each name token resolved to and each scope it closed.
+/// While `on` is false, as in a copy or a check whose result is thrown away, it records none.
+#[derive(Clone, Debug)]
+pub(super) struct Recorded {
+    pub(super) resolved: Vec<Resolved>,
+    pub(super) scopes: Vec<Scoped>,
+    pub(super) on: bool,
+}
+
+impl Default for Recorded {
+    fn default() -> Recorded {
+        let (resolved, scopes) = (Vec::new(), Vec::new());
+        Recorded {
+            resolved,
+            scopes,
+            on: true,
+        }
+    }
+}
+
 impl Infer<'_> {
+    pub(super) fn names_len(&self) -> (usize, usize) {
+        (self.b.names.resolved.len(), self.b.names.scopes.len())
+    }
+    /// The name facts recorded since `names_len` said `from`, taken out.
+    pub(super) fn names_since(&mut self, from: (usize, usize)) -> (Vec<Resolved>, Vec<Scoped>) {
+        (self.resolved_since(from.0), self.scoped_since(from.1))
+    }
     /// Records that the token at `at` resolved `to`. A copy, of an instance or a context, records
     /// nothing (§4), and neither does a field walk's body, whose one entry per token is still to
     /// come (§2 `PerField`).
     pub(super) fn resolve(&mut self, at: Span, to: Resolution) {
-        if self.b.resolving && self.copy == 0 && self.b.fields_at.is_none() {
+        if self.b.names.on && self.copy == 0 && self.b.fields_at.is_none() {
             let item = self.b.item.clone();
-            self.b.resolved.push(Resolved { item, at, to });
+            self.b.names.resolved.push(Resolved { item, at, to });
         }
+    }
+    /// Closes the innermost scope, recording that its names are seen in `span`; a copy records
+    /// nothing, as for `resolve`.
+    pub(super) fn close_scope(&mut self, span: Span) {
+        self.b.scopes.pop();
+        if self.b.names.on && self.copy == 0 && self.b.fields_at.is_none() {
+            let item = self.b.item.clone();
+            self.b.names.scopes.push(Scoped { item, span });
+        }
+    }
+    pub(super) fn scoped_since(&mut self, from: usize) -> Vec<Scoped> {
+        self.b.names.scopes.split_off(from)
     }
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
@@ -159,9 +206,9 @@ impl Infer<'_> {
     /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
     /// facts come from its own check (editor/resolution.md §4).
     pub(super) fn unrecorded<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
-        let resolving = std::mem::replace(&mut self.b.resolving, false);
+        let resolving = std::mem::replace(&mut self.b.names.on, false);
         let out = f(self);
-        self.b.resolving = resolving;
+        self.b.names.on = resolving;
         out
     }
 
@@ -186,7 +233,7 @@ impl Infer<'_> {
     }
     /// The entries recorded since `from`, solved and in source order: one per token (R1).
     pub(super) fn resolved_since(&mut self, from: usize) -> Vec<Resolved> {
-        let mut out = self.b.resolved.split_off(from);
+        let mut out = self.b.names.resolved.split_off(from);
         for r in &mut out {
             if let Resolution::Fn { targs, .. } | Resolution::Method { targs, .. } = &mut r.to {
                 for t in targs.iter_mut() {

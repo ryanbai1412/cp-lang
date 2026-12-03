@@ -23,7 +23,7 @@ use key::copy_of;
 pub use key::{body_key, BodyKey};
 pub use members::Offered;
 use resolved::CalleeName;
-pub use resolved::{Resolution, Resolved, Wanted};
+pub use resolved::{Resolution, Resolved, Scoped, Wanted};
 use std::collections::HashMap;
 use std::collections::HashSet;
 
@@ -428,6 +428,8 @@ pub struct TypedFn {
     pub ctx: Vec<CtxSetting>,
     /// What each name token resolved to, in source order (editor/resolution.md §2).
     pub resolved: Vec<Resolved>,
+    /// The scopes its body opened for names, as they closed (editor/resolution.md §5).
+    pub scopes: Vec<Scoped>,
 }
 
 /// What a generic fn's body asks of its type parameters and leaves to each call to decide.
@@ -749,9 +751,8 @@ struct Body {
     rejects: Vec<(SourceId, call::Rejected)>,
     /// Each call zonked so far: where, the callee, its type arguments.
     calls: Vec<(SourceId, FnId, Vec<Ty>)>,
-    /// The name tokens resolved so far, and whether this body records them: a copy does not.
-    resolved: Vec<Resolved>,
-    resolving: bool,
+    /// The name facts recorded so far (editor/resolution.md §2, §5).
+    names: resolved::Recorded,
     /// Each bound this body already said unmet, by site, root type and trait: the one bound a
     /// `where` and a default's impl both ask of a call's type is one error.
     unmet_said: std::collections::HashSet<(SourceId, Ty, TraitId)>,
@@ -870,8 +871,7 @@ impl Body {
             omitted: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
-            resolved: Vec::new(),
-            resolving: true,
+            names: resolved::Recorded::default(),
             unmet_said: Default::default(),
             left_parts: Default::default(),
             refused_names: Default::default(),
@@ -1467,6 +1467,7 @@ impl<'a> Checker<'a> {
             calls: cx.b.calls.clone(),
             ctx: Vec::new(),
             resolved: cx.resolved_since(0),
+            scopes: cx.scoped_since(0),
         };
         let top = BodyAnswer {
             typed,
@@ -1675,7 +1676,7 @@ impl<'a> Infer<'a> {
         self.inst = inst;
         let errs = self.errors.len();
         let calls0 = self.b.calls.len();
-        let resolved0 = self.b.resolved.len();
+        let names0 = self.names_len();
         let lends_last = |b: &next::Block| matches!(b.stmts().last(), Some(next::Stmt::Lend(_)));
         let d = self.items;
         let f = d.f(id);
@@ -1868,6 +1869,7 @@ impl<'a> Infer<'a> {
             calls: Vec::new(),
             ctx: Vec::new(),
             resolved: Vec::new(),
+            scopes: Vec::new(),
         };
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
@@ -1876,7 +1878,7 @@ impl<'a> Infer<'a> {
         self.unexplained_errors(&out.locals, errs);
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
-        out.resolved = self.resolved_since(resolved0);
+        (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
         self.made = top_made;
         self.b.module = self.program;

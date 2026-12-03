@@ -205,7 +205,7 @@ impl<'a> Infer<'a> {
             body(cx, item, out);
             None
         });
-        self.b.scopes.pop();
+        self.close_scope(span);
         (var, b)
     }
     /// The variable a walk binds each item to, and what opens a destructured one: a name
@@ -361,7 +361,7 @@ impl<'a> Infer<'a> {
                     body(cx, out);
                     None
                 });
-                self.b.scopes.pop();
+                self.close_scope(at);
                 return out.push(TStmt::For(var, lo, hi, Box::new(b)));
             }
         }
@@ -406,7 +406,7 @@ impl<'a> Infer<'a> {
             body(cx, out);
             None
         });
-        self.b.scopes.pop();
+        self.close_scope(at);
         out.push(TStmt::For(var, lo, hi, Box::new(b)));
     }
     /// `for pat in xs` through the type's own walk: `gen(args)`, `xs.getter`, or `xs`'s `Seq`.

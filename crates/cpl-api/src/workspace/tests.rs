@@ -383,14 +383,40 @@ fn completion_offers_a_holes_members_best_first() {
 }
 
 #[test]
+fn completion_offers_the_locals_and_params_a_name_sees() {
+    let head = "fn g(tally: Int) -> Int:\n    tally\nfn f(count: Int, cap: Int) -> Int:\n";
+    let body = "    let total = 1\n    for i in 0..count:\n        let tiny = i\n";
+    for (tail, want) in [
+        ("    t\n    total\n", &["total", "count"][..]),
+        ("        t\n    total\n", &["tiny", "total", "count"][..]),
+        (
+            "        let total = 2\n        t\n    total\n",
+            &["tiny", "total", "count"][..],
+        ),
+    ] {
+        let src = format!("{head}{body}{tail}");
+        let mut ws = Workspace::closed();
+        let file = set(&mut ws, &src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let at = (src.rfind(" t\n").unwrap() + 2) as u32;
+        let got = api.complete(at).unwrap();
+        let labels: Vec<_> = got.items.iter().map(|c| c.label.as_str()).collect();
+        assert_eq!(labels, want, "{tail:?}");
+    }
+}
+
+#[test]
 fn completion_cuts_at_its_cap() {
-    let offer = |i: usize| cpl_driver::host::Offer {
-        name: format!("m{i:03}"),
-        field: false,
+    let names: Vec<_> = (0..crate::MAX_ITEMS + 5)
+        .map(|i| format!("m{i:03}"))
+        .collect();
+    let offered = (names.iter()).map(|name| crate::complete::Candidate {
+        name,
+        kind: crate::CompletionKind::Method,
         shown: None,
-    };
-    let offered: Vec<_> = (0..crate::MAX_ITEMS + 5).map(offer).collect();
-    let got = crate::complete::ranked("m", Span::new(0, 1), &offered);
+    });
+    let got = crate::complete::ranked("m", Span::new(0, 1), offered.collect());
     assert!(got.truncated);
     assert_eq!(got.items.len(), crate::MAX_ITEMS);
     assert_eq!(got.items[0].label, "m000");

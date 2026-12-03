@@ -201,7 +201,7 @@ impl Infer<'_> {
             let module = std::mem::replace(&mut self.b.module, s.module);
             let item = std::mem::replace(&mut self.b.item, s.item.clone());
             // Each value's copy of the struct's domains records nothing (editor/resolution.md §4).
-            let resolving = std::mem::replace(&mut self.b.resolving, false);
+            let resolving = std::mem::replace(&mut self.b.names.on, false);
             let scopes = std::mem::replace(&mut self.b.scopes, vec![HashMap::new()]);
             let generics = std::mem::replace(&mut self.b.generics, unnamed);
             let shown = self.b.shown.clone();
@@ -214,7 +214,7 @@ impl Infer<'_> {
                 self.set_owned_ends(k, c, &size, &ty, &mut pre);
             }
             self.b.module = module;
-            self.b.resolving = resolving;
+            self.b.names.on = resolving;
             self.b.item = item;
             self.b.scopes = scopes;
             self.b.self_local = self_local;
@@ -479,7 +479,7 @@ impl Infer<'_> {
             }
             let guard = arm.guard().map(|g| self.bool_cond(&g));
             let body = self.arm_body(&arm_body, ty.as_ref());
-            self.b.scopes.pop();
+            self.close_scope(self.at(&arm));
             // An arm that leaves gives no value, so it says nothing of the match's type.
             let body = match &ty {
                 _ if arm_leaves(&arm_body, &|n| self.traps(n)) => body,

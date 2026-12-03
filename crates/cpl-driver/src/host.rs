@@ -5,7 +5,7 @@ pub use crate::docs::{
     files as doc_files, inventory_rows, DocItem, DocLink, DocModule, InventoryRow,
 };
 pub use crate::dump::{Built, Dumped, Passes};
-pub use crate::index::{Indexed, Offer};
+pub use crate::index::{Index, Indexed, Offer, Shown};
 pub use crate::linked::BuildKey;
 pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
@@ -163,7 +163,7 @@ pub fn names(
     root: &FileId,
     judge: Option<Judge>,
     checks: Checks,
-) -> Result<Vec<Indexed>, DbError> {
+) -> Result<Index, DbError> {
     crate::index::index(db, root, &Build::program(judge, checks))
 }
 

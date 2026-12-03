@@ -35,6 +35,8 @@ pub struct Completion {
 pub enum CompletionKind {
     Field,
     Method,
+    Local,
+    Param,
 }
 
 /// How a label matches the typed prefix, best first (complete.md §3).
@@ -45,47 +47,101 @@ enum Fit {
     Subsequence,
 }
 
-/// What completion offers at byte `at` of `text`, whose name index is `names`: the members of
-/// the member hole at `at`, and nothing elsewhere yet.
-pub(crate) fn complete(text: &str, names: &[host::Indexed], at: u32) -> Completions {
-    let hole = (names.iter())
-        .filter(|n| n.at.start <= at && at <= n.at.end)
+/// What completion offers at byte `at` of `text`, whose name index is `index`: the members of
+/// the member hole at `at`, or the locals and params seen at a name being typed.
+pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions {
+    let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
+    let hole = (index.names.iter().filter(touching))
         .find_map(|n| Some((n.at.start, n.offered.as_deref()?)));
-    let Some((start, offered)) = hole else {
+    if let Some((start, offered)) = hole {
+        let offered = offered.iter().map(|o| Candidate {
+            name: &o.name,
+            kind: if o.field {
+                CompletionKind::Field
+            } else {
+                CompletionKind::Method
+            },
+            shown: o.shown.as_deref(),
+        });
+        return ranked(text, Span::new(start, at), offered.collect());
+    }
+    let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
         return Completions::default();
     };
-    match text.get(start as usize..at as usize) {
-        Some(prefix) => ranked(prefix, Span::new(start, at), offered),
-        None => Completions::default(),
+    // A member name that resolved: its own receiver's offers are not recorded yet (§1a).
+    let before = text.get(..name.at.start as usize).unwrap_or_default();
+    if before.trim_end().ends_with('.') {
+        return Completions::default();
+    }
+    ranked(
+        text,
+        Span::new(name.at.start, at),
+        seen(index, name.at.start, at),
+    )
+}
+
+/// A name completion may offer, before it is matched and ranked.
+pub(crate) struct Candidate<'a> {
+    pub(crate) name: &'a str,
+    pub(crate) kind: CompletionKind,
+    pub(crate) shown: Option<&'a host::Shown>,
+}
+
+/// The locals, params and top-level values seen at `at`, in a name starting at `from`: each
+/// binder before `from` whose innermost scope holds `at`, the latest binder of a name
+/// shadowing the others (editor/resolution.md §5).
+fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
+    let mut by_name = std::collections::BTreeMap::new();
+    for n in (index.names.iter()).filter(|n| n.declares && n.at.end <= from) {
+        let Some((name, kind, top)) = n.decl.as_ref().and_then(binder) else {
+            continue;
+        };
+        let holds = |s: &&Span| s.start <= n.at.start && n.at.end <= s.end;
+        let scope = index.scopes.iter().rev().find(holds);
+        if top || scope.is_some_and(|s| s.start <= at && at <= s.end) {
+            let shown = n.shown.as_deref();
+            by_name.insert(name, Candidate { name, kind, shown });
+        }
+    }
+    by_name.into_values().collect()
+}
+
+/// The name a binder declares, its kind, and whether it is a top-level value, seen in the
+/// whole file after it.
+fn binder(decl: &host::DeclKey) -> Option<(&str, CompletionKind, bool)> {
+    if let host::DeclKey::Local { name, .. } = decl {
+        Some((name, CompletionKind::Local, false))
+    } else if let host::DeclKey::Param { name, .. } = decl {
+        Some((name, CompletionKind::Param, false))
+    } else if let host::DeclKey::TopValue { name, .. } = decl {
+        Some((name, CompletionKind::Local, true))
+    } else {
+        None
     }
 }
 
-/// The offers that match `prefix`, ranked, each inserted over `range`.
-pub(crate) fn ranked(prefix: &str, range: Span, offered: &[host::Offer]) -> Completions {
-    let mut fits: Vec<_> = (offered.iter())
-        .filter_map(|o| Some((fit(prefix, &o.name)?, kind(o), o)))
+/// The candidates that match the text in `range`, ranked, each inserted over `range`.
+pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) -> Completions {
+    let Some(prefix) = text.get(range.start as usize..range.end as usize) else {
+        return Completions::default();
+    };
+    let mut fits: Vec<_> = (candidates.into_iter())
+        .filter_map(|c| Some((fit(prefix, c.name)?, c)))
         .collect();
-    fits.sort_by(|a, b| (a.0, a.1, &a.2.name).cmp(&(b.0, b.1, &b.2.name)));
+    fits.sort_by(|a, b| (a.0, a.1.kind, a.1.name).cmp(&(b.0, b.1.kind, b.1.name)));
     let truncated = fits.len() > MAX_ITEMS;
     let items = (fits.into_iter().take(MAX_ITEMS).zip(0..))
-        .map(|((_, kind, o), sort)| Completion {
-            label: o.name.clone(),
-            kind,
-            detail: (o.shown.as_ref()).map_or_else(String::new, |s| s.title.clone()),
-            insert: (range, o.name.clone()),
+        .map(|((_, c), sort)| Completion {
+            label: c.name.to_string(),
+            kind: c.kind,
+            detail: c.shown.map_or_else(String::new, |s| s.title.clone()),
+            insert: (range, c.name.to_string()),
             edits: Vec::new(),
-            docs: o.shown.as_ref().and_then(|s| s.docs.clone()),
+            docs: c.shown.and_then(|s| s.docs.clone()),
             sort,
         })
         .collect();
     Completions { items, truncated }
-}
-
-fn kind(o: &host::Offer) -> CompletionKind {
-    match o.field {
-        true => CompletionKind::Field,
-        false => CompletionKind::Method,
-    }
 }
 
 fn fit(prefix: &str, label: &str) -> Option<Fit> {

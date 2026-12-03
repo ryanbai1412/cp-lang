@@ -262,6 +262,7 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
     let kind: i64 = match c.kind {
         CompletionKind::Method => 2,
         CompletionKind::Field => 5,
+        CompletionKind::Local | CompletionKind::Param => 6,
     };
     let (span, text) = &c.insert;
     let mut item = obj([

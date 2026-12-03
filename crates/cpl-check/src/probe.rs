@@ -11,6 +11,7 @@ pub(super) struct Mark {
     refused: usize,
     resolved: usize,
     omitted: usize,
+    scoped: usize,
     assigning: Option<Span>,
 }
 
@@ -20,8 +21,9 @@ impl Infer<'_> {
             errors: self.errors.len(),
             obligations: self.b.obligations.len(),
             refused: self.b.refused_names.len(),
-            resolved: self.b.resolved.len(),
+            resolved: self.b.names.resolved.len(),
             omitted: self.b.omitted.len(),
+            scoped: self.b.names.scopes.len(),
             assigning: self.b.assigning,
         }
     }
@@ -30,8 +32,9 @@ impl Infer<'_> {
         self.errors.truncate(mark.errors);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
-        self.b.resolved.truncate(mark.resolved);
+        self.b.names.resolved.truncate(mark.resolved);
         self.b.omitted.truncate(mark.omitted);
+        self.b.names.scopes.truncate(mark.scoped);
         self.b.assigning = mark.assigning;
     }
     /// Says nothing more about the unknown name `n` in this body.

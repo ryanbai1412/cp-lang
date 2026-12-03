@@ -191,7 +191,7 @@ impl<'a> Infer<'a> {
         self.b.frames.truncate(frames);
         self.captures_set(outer, &out);
         self.b.group.truncate(outer);
-        self.b.scopes.pop();
+        self.close_scope(span);
         let ty = value
             .as_ref()
             .map(|v: &TExpr| v.ty.clone())
@@ -620,7 +620,7 @@ impl<'a> Infer<'a> {
         let mut body = Vec::new();
         then(self, &mut body);
         self.b.is_only.truncate(mark);
-        self.b.scopes.pop();
+        self.close_scope(at);
         let unit = |kind| TExpr {
             kind,
             ty: Ty::Unit,
@@ -1318,7 +1318,7 @@ impl<'a> Infer<'a> {
                 self.b.loops += 1;
                 let b = self.block(&body, Some(&Ty::Unit));
                 self.b.loops -= 1;
-                self.b.scopes.pop();
+                self.close_scope(Span::new(c.span.start, b.span.end));
                 out.push(TStmt::While(c, b));
             }
             next::Stmt::For(f) => {

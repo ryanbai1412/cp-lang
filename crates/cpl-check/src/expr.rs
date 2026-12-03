@@ -1176,7 +1176,7 @@ impl<'a> Infer<'a> {
             self.solve(false);
         }
         self.b.assumed.truncate(n);
-        self.b.scopes.pop();
+        self.close_scope(Span::new(c.span.start, b2.span.end));
         (c, b2, b.leaves(&|n| self.traps(n)))
     }
     fn if_expr(&mut self, i: &next::IfExpr, want: Option<&Ty>, span: Span) -> TExpr {

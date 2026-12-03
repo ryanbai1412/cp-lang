@@ -110,7 +110,7 @@ crates/cpl-check/src/lib.rs	use key::{body_key, BodyKey}
 crates/cpl-check/src/lib.rs	use members::Offered
 crates/cpl-check/src/lib.rs	use pattern::plain_name
 crates/cpl-check/src/lib.rs	use requires::{inherited, ret_cycle, Inherited, Uses}
-crates/cpl-check/src/lib.rs	use resolved::{Resolution, Resolved, Wanted}
+crates/cpl-check/src/lib.rs	use resolved::{Resolution, Resolved, Scoped, Wanted}
 crates/cpl-check/src/lib.rs	use types::{ItemTypes, TyId, TypeFacts, TypeView}
 crates/cpl-check/src/lib.rs	use unify::{settled, show_ty}
 crates/cpl-check/src/members.rs	struct Offered
@@ -123,6 +123,7 @@ crates/cpl-check/src/requires.rs	struct Uses
 crates/cpl-check/src/resolved.rs	enum Resolution
 crates/cpl-check/src/resolved.rs	enum Wanted
 crates/cpl-check/src/resolved.rs	struct Resolved
+crates/cpl-check/src/resolved.rs	struct Scoped
 crates/cpl-check/src/types.rs	struct ItemTypes
 crates/cpl-check/src/types.rs	struct TyId
 crates/cpl-check/src/types.rs	struct TypeView
@@ -229,13 +230,14 @@ crates/cpl-driver/src/host.rs	use cpl_db::db::Row
 crates/cpl-driver/src/host.rs	use cpl_syntax::doc::{Example, Facts}
 crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
-crates/cpl-driver/src/host.rs	use crate::index::{Indexed, Offer}
+crates/cpl-driver/src/host.rs	use crate::index::{Index, Indexed, Offer, Shown}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
 crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::view::Unit
 crates/cpl-driver/src/host.rs	use crate::{Diag, IrStage}
+crates/cpl-driver/src/index.rs	struct Index
 crates/cpl-driver/src/index.rs	struct Indexed
 crates/cpl-driver/src/index.rs	struct Offer
 crates/cpl-driver/src/index.rs	struct Shown

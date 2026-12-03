@@ -32,6 +32,15 @@ pub struct Indexed {
     pub offered: Option<Arc<[Offer]>>,
 }
 
+/// A file's name index: each name token, and each scope names are seen in, a body's or a
+/// whole item's (editor/resolution.md §5).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Index {
+    pub names: Vec<Indexed>,
+    /// Sorted by start, an outer scope before the scopes it holds.
+    pub scopes: Vec<Span>,
+}
+
 /// A member a hole offers (editor/features/complete.md §1a).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Offer {
@@ -52,8 +61,9 @@ pub struct Shown {
 }
 
 /// Each name token of program `root`'s own file under `build`, sorted by place.
-pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed>, DbError> {
+pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbError> {
     let mut out = Vec::new();
+    let mut scopes = Vec::new();
     let mut statements = HashMap::new();
     let mut seen: HashMap<String, u32> = HashMap::new();
     let mut written = Vec::new();
@@ -64,6 +74,8 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
         let syntax = db
             .get::<ItemOf>(&item)?
             .map(|i| SyntaxNode::new_root(i.green));
+        // A fn's params are seen in the whole fn.
+        scopes.extend((syntax.iter()).map(|s| shifted(s.span(), start)));
         let assigns = syntax.iter().flat_map(|s| s.descendants());
         let targets = assigns
             .filter_map(ast::AssignStmt::cast)
@@ -105,24 +117,37 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Vec<Indexed
     for f in fns.filter(|&f| crate::answered_alone(&*d, f)) {
         if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
             let keys = Keys::new((&d, &shows), Some(f), &a.0.typed, &top);
-            body(db, &keys, &mut out)?;
+            body(db, &keys, &mut out, &mut scopes)?;
         }
     }
     body(
         db,
         &Keys::new((&d, &shows), None, top.typed, &top),
         &mut out,
+        &mut scopes,
     )?;
     for n in out.iter_mut() {
         n.written = !n.declares && written.contains(&n.at);
     }
     out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
     out.dedup();
-    Ok(out)
+    scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
+    scopes.dedup();
+    Ok(Index { names: out, scopes })
 }
 
 /// Each name token of the checked body `keys` reads, in the program's file.
-fn body(db: &Db, keys: &Keys, out: &mut Vec<Indexed>) -> Result<(), DbError> {
+fn body(
+    db: &Db,
+    keys: &Keys,
+    out: &mut Vec<Indexed>,
+    scopes: &mut Vec<Span>,
+) -> Result<(), DbError> {
+    for s in (keys.typed.scopes.iter()).filter(|s| &*s.item.module == PROGRAM) {
+        if let Some(start) = db.get::<ItemAt>(&s.item)? {
+            scopes.push(shifted(s.span, start));
+        }
+    }
     for r in keys
         .typed
         .resolved

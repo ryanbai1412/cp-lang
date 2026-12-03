@@ -382,7 +382,7 @@ impl<'a> Infer<'a> {
         self.b.loops = saved_loops;
         self.b.loop_frames = saved_frames;
         self.b.move_floor = saved_floor;
-        self.b.scopes.pop();
+        self.close_scope(span);
         self.b.selves.truncate(outer_selves);
         let written =
             (self.lambdas.get_mut(&id)).map_or_else(Vec::new, |l| std::mem::take(&mut l.written));

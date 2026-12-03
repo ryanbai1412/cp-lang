@@ -48,7 +48,7 @@ impl<'a> Infer<'a> {
         let outer = std::mem::replace(&mut self.b, Body::new(self.program));
         let copy = std::mem::replace(&mut self.copy, copy);
         let inst = std::mem::replace(&mut self.inst, inst);
-        self.b.resolving = self.copy == 0 && self.inst.is_none();
+        self.b.names.on = self.copy == 0 && self.inst.is_none();
         let kept = std::mem::replace(&mut self.checks_kept, self.checks);
         let tf = self.check_fn(f, Vec::new());
         (self.copy, self.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);

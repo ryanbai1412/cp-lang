@@ -194,7 +194,7 @@ struct Held {
 struct PerFile {
     lines: OnceLock<LineIndex>,
     checked: OnceLock<Vec<(Stage, Diagnostic)>>,
-    names: OnceLock<Vec<host::Indexed>>,
+    names: OnceLock<host::Index>,
 }
 
 /// What hover shows of the name at a cursor (editor/features/hover.md).
@@ -370,7 +370,7 @@ impl FileApi<'_> {
     /// names (editor/resolution.md §5).
     pub fn name_at(&self, at: u32) -> Answer<Option<(Span, DeclRef)>> {
         let revision = self.snapshot.revision();
-        let names = self.names()?;
+        let names = &self.names()?.names;
         Ok(touching(names, at).and_then(|n| {
             let key = n.decl.clone()?;
             let own = names
@@ -384,7 +384,7 @@ impl FileApi<'_> {
     /// What hover shows of the name at `at`: none off a name and on one that resolved to
     /// nothing, whose diagnostic says why.
     pub fn hover(&self, at: u32) -> Answer<Option<Hover>> {
-        let names = self.names()?;
+        let names = &self.names()?.names;
         let Some((n, shown)) = touching(names, at).and_then(|n| Some((n, n.shown.clone()?))) else {
             return Ok(None);
         };
@@ -400,7 +400,7 @@ impl FileApi<'_> {
 
     /// Every name in this file that names `decl`, its own name included, in order.
     pub fn uses(&self, decl: &DeclRef) -> Answer<Vec<Use>> {
-        let names = self.names()?;
+        let names = &self.names()?.names;
         let named = names.iter().filter(|n| n.decl.as_ref() == Some(&decl.key));
         Ok(named
             .map(|n| Use {
@@ -427,7 +427,7 @@ impl FileApi<'_> {
     }
 
     /// The file's name index; a db error, which `diagnostics` says, leaves it empty.
-    fn names(&self) -> Answer<&[host::Indexed]> {
+    fn names(&self) -> Answer<&host::Index> {
         if let Some(names) = self.per.names.get() {
             return Ok(names);
         }
