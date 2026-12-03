@@ -4421,6 +4421,10 @@ core-05/top-axis-fn-out-of-range.cp	check	next	pass
 core-05/top-axis-fn-out-of-range.cp	run	canonical	pass	
 core-05/top-axis-fn-out-of-range.cp	run	engine	pass	
 core-05/top-axis-fn-out-of-range.cp	run	interp	pass	
+core-05/top-lambda-fn-call.cp	check	next	pass	
+core-05/top-lambda-fn-call.cp	run	canonical	pass	
+core-05/top-lambda-fn-call.cp	run	engine	pass	
+core-05/top-lambda-fn-call.cp	run	interp	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	check	next	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	canonical	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	engine	pass	
