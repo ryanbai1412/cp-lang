@@ -22,8 +22,7 @@ pub use key::{body_key, BodyKey};
 pub use members::{Offered, TypeFit};
 use resolved::CalleeName;
 pub use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted};
-use std::collections::HashMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 mod assign;
 mod call;
@@ -64,6 +63,7 @@ mod labels;
 mod lambda;
 mod laws;
 mod list;
+mod lookup;
 mod loops;
 mod member;
 mod members;

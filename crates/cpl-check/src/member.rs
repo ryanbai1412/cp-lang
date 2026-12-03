@@ -81,25 +81,6 @@ impl<'a> Infer<'a> {
         };
         self.call_member(recv, (m, ts, ss), args, span, mutates)
     }
-    /// `rt`'s member named `name`; none when nothing anywhere declares that name.
-    pub(super) fn member_named(&self, rt: &Ty, name: Option<Sym>) -> Option<decls::Member> {
-        self.impls().lookup_member(rt, name?)
-    }
-    /// The member `name` a call with `call`'s arguments takes: a method whose count of
-    /// positional parameters the call does not fit is passed over for one that fits (R06.1.6).
-    pub(super) fn member_called(
-        &self,
-        rt: &Ty,
-        name: Option<Sym>,
-        call: Option<&[CallArg]>,
-    ) -> Option<decls::Member> {
-        let given: Vec<&str> = (call.into_iter().flatten())
-            .filter_map(|a| a.label.as_deref())
-            .collect();
-        let n = call.map(|a| a.iter().filter(|a| a.label.is_none()).count());
-        let fits = |fd: &decls::FnDecl| n.is_none_or(|n| decls::takes_call(fd, n, &given));
-        self.impls().lookup_member_by(rt, name?, fits)
-    }
     /// A receiver's type with its arguments resolved, so an impl's other parameters follow from
     /// them (`K` of `Slice<S>` from `S`'s impl of `Indexed<K, T>`).
     pub(super) fn recv_ty(&self, t: &Ty) -> Ty {
@@ -198,38 +179,6 @@ impl<'a> Infer<'a> {
                 "`{}` is `{tn}`'s, and `{shown}` does not implement `{tn}`",
                 name.text
             ),
-        })
-    }
-    /// The free fn `name` whose `self` the receiver type `rt` fits, so `x.name(..)` calls it as
-    /// a method when `rt` has no member `name` (R08.1.4): one whose `self` is shaped like `rt`,
-    /// then the module's own `name`, then any whose `self` `rt` fits, then one a `@coerce` fn
-    /// converts `rt` to.
-    pub(super) fn extension(&self, rt: &Ty, name: Called<'_>) -> Option<decls::Named> {
-        (name.sym)
-            .and_then(|n| decls::shaped_member(self.items, self.methods, rt, n))
-            .map(decls::Named::Fn)
-            .or_else(|| {
-                // A free fn with no `self` in view does not hide the method a module declares.
-                (self.named(self.b.module, name.text)).filter(
-                    |n| !matches!(n, decls::Named::Fn(f) if self.items.f(*f).self_ty.is_none()),
-                )
-            })
-            .or_else(|| {
-                (name.sym)
-                    .and_then(|n| decls::method_for(self.items, self.methods, n, rt))
-                    .map(decls::Named::Fn)
-            })
-            .or_else(|| self.coerced_receiver(rt, name).map(decls::Named::Fn))
-    }
-    /// A free fn whose `self` a `@coerce` fn converts `rt` to, taking `self` by value: a list
-    /// is a `[D]T` receiver as it is a `[D]T` argument (R04.8.10, R04b.1.7). A `mut self`
-    /// would write to the converted copy, so it is never found this way.
-    fn coerced_receiver(&self, rt: &Ty, name: Called<'_>) -> Option<FnId> {
-        let n = name.sym?;
-        (self.methods.methods_named(n).iter().copied()).find(|&f| {
-            let fd = self.items.f(f);
-            fd.self_mode == decls::SelfMode::Value
-                && (fd.self_ty.as_ref()).is_some_and(|st| self.coercion(rt, st).is_some())
         })
     }
     /// `a.pow(e)` where `pow` is the fn of an `@operator` trait whose `@aka` names it: the
@@ -1328,7 +1277,7 @@ impl<'a> Infer<'a> {
         }
         // A free fn whose `self` the receiver fits extends it; members are found first (R08.1.4).
         let ext = match self.member_called(&rt, name.sym, call) {
-            None => self.extension(&rt, name),
+            None => (self.extension(&rt, name)).filter(|e| self.extends(&rt, name.sym, e, call)),
             Some(decls::Member::Method(m, ..)) if !self.items.f(m).getter && getter.is_some() => {
                 getter
             }
