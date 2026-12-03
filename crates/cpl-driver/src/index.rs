@@ -37,6 +37,9 @@ pub struct Indexed {
     pub shown: Option<Arc<Shown>>,
     /// At a member hole (`recv.`, or a name `recv` lacks), the members `recv` offers there.
     pub offered: Option<Arc<[Offer]>>,
+    /// At a fn whose name has overloads, what hover shows of the others, which a call giving
+    /// other labels takes instead (R06.1.6).
+    pub overloads: Option<Arc<[Arc<Shown>]>>,
 }
 
 /// A file's name index: each name token, and each scope names are seen in, a body's or a
@@ -182,6 +185,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             written: false,
             shown: None,
             offered: None,
+            overloads: None,
         }));
     }
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
@@ -264,6 +268,7 @@ fn body(
             written: false,
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
+            overloads: keys.overloads(&r.to),
         });
     }
     Ok(())
@@ -343,6 +348,24 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Const(_) | R::TypeValue { .. } | R::Error { .. } => None,
         }
+    }
+
+    /// What hover shows of the other overloads of the fn `to` resolves to; `None` off one.
+    fn overloads(&self, to: &Resolution) -> Option<Arc<[Arc<Shown>]>> {
+        let Resolution::Fn { fn_, .. } = to else {
+            return None;
+        };
+        let groups = &self.d.overloads;
+        let first = match groups.contains_key(fn_) {
+            true => *fn_,
+            false => *groups.iter().find(|(_, rest)| rest.contains(fn_))?.0,
+        };
+        let all = std::iter::once(first).chain(groups[&first].iter().copied());
+        Some(
+            all.filter(|f| f != fn_)
+                .map(|f| self.shows.fn_(f, &[]))
+                .collect(),
+        )
     }
 
     /// The members a hole that resolved to `to` offers; `None` off a member hole.

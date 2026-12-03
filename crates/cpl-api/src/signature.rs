@@ -22,10 +22,26 @@ pub struct Signature {
 }
 
 /// The help at `at`: none off a call's argument list, and where its callee resolved to nothing
-/// or to no fn, as its diagnostic says why.
+/// or to no fn, as its diagnostic says why. The fn the call resolves to comes first, then the
+/// other overloads of its name (signature.md §1).
 pub(crate) fn help(text: &str, names: &[host::Indexed], at: u32) -> Option<SignatureHelp> {
     let call = host::call_at(text, at)?;
-    let shown = names.iter().find(|n| n.at == call.callee)?.shown.clone()?;
+    let callee = names.iter().find(|n| n.at == call.callee)?;
+    let others = callee.overloads.iter().flat_map(|o| o.iter());
+    let shown = std::iter::once(callee.shown.as_ref()?).chain(others);
+    let mut signatures = shown.filter_map(|s| signature(&call, s));
+    let (first, active) = signatures.next()?;
+    Some(SignatureHelp {
+        signatures: std::iter::once(first)
+            .chain(signatures.map(|(s, _)| s))
+            .collect(),
+        active_signature: 0,
+        active_param: active,
+    })
+}
+
+/// What `call` shows of a callee `shown` is, with the parameter its cursor is at.
+fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<(Signature, Option<u32>)> {
     let (label, all) = host::call_signature(&shown.title)?;
     let skip = usize::from(call.method && all.first().is_some_and(|(_, is_self)| *is_self));
     let params: Vec<Span> = all.iter().skip(skip).map(|(s, _)| *s).collect();
@@ -38,13 +54,13 @@ pub(crate) fn help(text: &str, names: &[host::Indexed], at: u32) -> Option<Signa
         .and_then(|l| params.iter().position(|s| named(s).as_ref() == Some(l)));
     let last = params.len().checked_sub(1);
     let active = by_label.or(last.map(|l| call.arg.min(l)));
-    Some(SignatureHelp {
-        signatures: vec![Signature {
+    let docs = shown.docs.clone();
+    Some((
+        Signature {
             label,
             params,
-            docs: shown.docs.clone(),
-        }],
-        active_signature: 0,
-        active_param: active.map(|a| a as u32),
-    })
+            docs,
+        },
+        active.map(|a| a as u32),
+    ))
 }
