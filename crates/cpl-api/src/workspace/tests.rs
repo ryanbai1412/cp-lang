@@ -1086,3 +1086,17 @@ fn a_use_line_names_what_it_imports() {
     let lit = api.highlights().unwrap();
     assert!(lit.iter().any(|h| h.range.start == imported), "{lit:?}");
 }
+
+#[test]
+fn a_variant_pattern_names_its_enum_and_variant() {
+    let src = "enum Side: Left | Right\nfn flip(s: Side) -> Side = match s:\n    Side.Left => Side.Right\n    Side.Right => Side.Left\nprint(flip(Side.Left) == Side.Right)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let decl = |at: usize| api.name_at(at as u32).unwrap().unwrap().1;
+    let pattern = src.find("Side.Left =>").unwrap();
+    assert_eq!(decl(pattern), decl(src.find("Side:").unwrap()));
+    assert_eq!(decl(pattern + 5), decl(src.find("Left |").unwrap()));
+    assert_eq!(api.uses(&decl(pattern + 5)).unwrap().len(), 4);
+}

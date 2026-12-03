@@ -220,6 +220,23 @@ impl Infer<'_> {
         self.err(span, msg);
         true
     }
+    /// The variant of enum `e` that the pattern path `Side.Left` (or `Left`) names, with the
+    /// facts for its words: the variant, and the enum when the path writes it.
+    pub(super) fn pattern_variant(
+        &mut self,
+        path: &[cpl_syntax::SyntaxToken],
+        e: StructId,
+    ) -> Option<usize> {
+        let (head, owner) = path.split_last()?;
+        let i = self.variant_named(e, head.text())?;
+        self.resolve(head.span(), Resolution::Variant { enum_: e, index: i });
+        if let [owner] = owner {
+            if self.struct_named(self.b.module, owner.text()) == Some(e) {
+                self.resolve(owner.span(), Resolution::Type(TypeRef::Struct(e)));
+            }
+        }
+        Some(i)
+    }
 }
 
 /// The help for `n`, a spelling from another language or an older CP Lang, and the one word

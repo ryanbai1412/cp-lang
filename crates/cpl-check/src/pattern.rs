@@ -539,7 +539,7 @@ impl Infer<'_> {
             self.mismatch(span, &format!("`{head}`"), &v.ty);
             return None;
         };
-        let Some(i) = self.variant_named(e, head) else {
+        let Some(i) = self.pattern_variant(path, e) else {
             let en = self.items.s(e).name.clone();
             let code = cpl_diag::codes::UNKNOWN_FIELD;
             self.err(
