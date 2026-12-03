@@ -118,8 +118,6 @@ impl Infer<'_> {
             self.b.resolved.push(Resolved { item, at, to });
         }
     }
-    /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
-    /// facts come from its own check (editor/resolution.md §4).
     /// Records that binder token `name` declares `var` (editor/resolution.md R3).
     pub(super) fn binds(&mut self, var: VarRef, name: &SyntaxToken) {
         self.resolve(name.span(), Resolution::Binds(var));
@@ -153,6 +151,8 @@ impl Infer<'_> {
             self.resolve(name.span, to);
         }
     }
+    /// Runs `f` without recording: a per-call or per-field copy of text whose authoritative
+    /// facts come from its own check (editor/resolution.md §4).
     pub(super) fn unrecorded<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
         let resolving = std::mem::replace(&mut self.b.resolving, false);
         let out = f(self);
