@@ -39,3 +39,17 @@ renaming a std name is refused.
 program still checks with the same diagnostics), golden cases `tests/editor/navigation/`.
 Budgets: requirements `editor.hover-latency` (definition) and `editor.navigation-latency`
 (references, rename).
+
+## 5. Status
+
+Built: `FileApi::rename` (`crates/cpl-api/src/workspace/rename.rs`) and LSP `prepareRename`/
+`rename`. A rename edits the uses the name index records in every workspace file, then tries the
+renamed files on a fork of the snapshot's database and keeps the edit only if every name pairs
+one to one with the old program's and the diagnostics' codes are unchanged; anything else is
+`Conflict` at the first difference. `RenameError` adds `Internal` for a compiler failure on the
+renamed program; `Conflict` carries only `at`. Replay: `corpus.rename` (`editor_replay.rs`),
+70 of 81 corpus declarations renamed and back.
+
+Open: argument labels (`f(h: 2)`) and the type names written in signatures and annotations are
+not recorded as names yet, so renaming a param a call labels, or a type, is refused as a
+conflict, never done partly.

@@ -555,3 +555,64 @@ fn a_removed_files_answers_are_dropped() {
         .collect();
     assert_eq!(grew, vec![], "answers held after 1 program: {one:?}");
 }
+
+/// `edits` written over `text`.
+fn applied(text: &str, edits: &[super::Edit]) -> String {
+    let mut out = text.to_string();
+    for e in edits.iter().rev() {
+        out.replace_range(e.range.start as usize..e.range.end as usize, &e.text);
+    }
+    out
+}
+
+/// A rename writes every name of a declaration again and refuses a name
+/// that would change what another name means (editor/features/navigation.md §1).
+#[test]
+fn rename_writes_every_name_and_refuses_a_conflict() {
+    use super::RenameError::{Conflict, InvalidName, NotInWorkspace, Unchanged};
+    let src = "fn area(w: Int, h: Int) -> Int = w * h\nfn f(k: Int) -> Int:\n    let s = area(k, h: 2)\n    let t = s + 1\n    max(t, s)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str, k: usize| (src.find(s).unwrap() + k) as u32;
+    let decl = |s: &str, k: usize| api.declaration_at(at(s, k)).unwrap().unwrap();
+    let renamed = |s: &str, k: usize, to: &str| api.rename(&decl(s, k), to).unwrap();
+    let s = renamed("let s", 4, "total").unwrap();
+    assert_eq!(
+        applied(src, &s),
+        src.replace("let s =", "let total =")
+            .replace("= s + 1", "= total + 1")
+            .replace("max(t, s)", "max(t, total)")
+    );
+    let w = renamed("w: Int", 0, "width").unwrap();
+    assert_eq!(
+        applied(src, &w),
+        src.replace("w: Int", "width: Int")
+            .replace("w * h", "width * h")
+    );
+    assert!(matches!(renamed("let s", 4, "t"), Err(Conflict { .. })));
+    assert_eq!(renamed("area(k", 0, "fn"), Err(InvalidName));
+    assert_eq!(renamed("area(k", 0, "a b"), Err(InvalidName));
+    assert_eq!(renamed("area(k", 0, "area"), Err(Unchanged));
+    assert_eq!(renamed("max(", 0, "biggest"), Err(NotInWorkspace));
+}
+
+/// A declaration named at an older revision is renamed again by its key, and is stale once no
+/// name names it.
+#[test]
+fn rename_of_an_older_answer_finds_the_declaration_again() {
+    let src = "fn f(k: Int) -> Int:\n    let s = k\n    s\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let old = ws.snapshot();
+    let decl = (old.file(&file).unwrap().declaration_at(30).unwrap()).unwrap();
+    set(&mut ws, &format!("{src}print(f(1))\n"));
+    let now = ws.snapshot();
+    let edits = now.file(&file).unwrap().rename(&decl, "t").unwrap();
+    assert_eq!(edits.map(|e| e.len()), Ok(2));
+    set(&mut ws, "fn f(k: Int) -> Int = k\n");
+    let gone = ws.snapshot();
+    let stale = gone.file(&file).unwrap().rename(&decl, "t").unwrap();
+    assert_eq!(stale, Err(super::RenameError::Stale));
+}

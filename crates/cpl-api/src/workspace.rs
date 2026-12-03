@@ -16,6 +16,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, OnceLock};
 
+mod rename;
+pub use rename::{Edit, RenameError};
+
 /// How many changes a workspace has taken: each `apply` makes one more.
 pub type Revision = u64;
 
@@ -427,6 +430,17 @@ impl FileApi<'_> {
     /// there. Best first.
     pub fn complete(&self, at: u32) -> Answer<crate::Completions> {
         Ok(crate::complete::complete(self.text, self.names()?, at))
+    }
+
+    /// `decl` named `to` everywhere the snapshot's files name it, or why not
+    /// (editor/features/navigation.md §1).
+    pub fn rename(&self, decl: &DeclRef, to: &str) -> Answer<Result<Vec<Edit>, RenameError>> {
+        rename::rename(self.snapshot, decl, to)
+    }
+
+    /// The snapshot these answers are of.
+    pub fn snapshot(&self) -> &Snapshot {
+        self.snapshot
     }
 
     /// The declaration the name at `at` names: what go to definition reads.

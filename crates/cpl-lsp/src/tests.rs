@@ -657,3 +657,46 @@ fn signature_help_names_the_callee_and_its_active_parameter() {
         .unwrap();
     assert!(reply.at(&["result"]).is_null(), "off a call: {reply:?}");
 }
+
+/// `prepareRename` gives the name under the cursor and `rename` every name of what it names;
+/// a std name fails with `RequestFailed` (lsp.md 7).
+#[test]
+fn rename_edits_every_name_and_refuses_std() {
+    let mut s = started();
+    open(
+        &mut s,
+        "fn f(k: Int) -> Int:\n    var s = k\n    s += 1\n    max(s, 0)\n",
+    );
+    let mut ask = |id: i64, method: &str, line: i64, character: i64, extra: &str| {
+        let m = format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"{method}","params":{{"textDocument":{{"uri":"untitled:a"}},"position":{{"line":{line},"character":{character}}}{extra}}}}}"#
+        );
+        assert!(s.handle(&msg(&m)).is_empty());
+        let out = drain(&mut s);
+        (out.into_iter())
+            .find(|m| m.at(&["id"]).as_i64() == Some(id))
+            .unwrap()
+    };
+    let prep = ask(2, "textDocument/prepareRename", 2, 4, "");
+    assert_eq!(prep.at(&["result", "placeholder"]).as_str(), Some("s"));
+    assert_eq!(
+        prep.at(&["result", "range", "start", "line"]).as_i64(),
+        Some(2)
+    );
+    let edit = ask(3, "textDocument/rename", 2, 4, r#","newName":"total""#);
+    let edits = edit
+        .at(&["result", "changes", "untitled:a"])
+        .as_array()
+        .unwrap();
+    let lines: Vec<_> = (edits.iter())
+        .map(|e| {
+            assert_eq!(e.at(&["newText"]).as_str(), Some("total"));
+            e.at(&["range", "start", "line"]).as_i64().unwrap()
+        })
+        .collect();
+    assert_eq!(lines, [1, 2, 3]);
+    let std = ask(4, "textDocument/prepareRename", 3, 5, "");
+    assert_eq!(std.at(&["error", "code"]).as_i64(), Some(-32803));
+    let keyword = ask(5, "textDocument/rename", 2, 4, r#","newName":"fn""#);
+    assert_eq!(keyword.at(&["error", "code"]).as_i64(), Some(-32803));
+}

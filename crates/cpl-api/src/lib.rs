@@ -38,6 +38,6 @@ pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use signature::{Signature, SignatureHelp};
 pub use workspace::{
-    Change, Config, DeclRef, Depth, FileApi, Hover, Revision, Snapshot, StdSource, Use, UseKind,
-    Workspace,
+    Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision, Snapshot,
+    StdSource, Use, UseKind, Workspace,
 };

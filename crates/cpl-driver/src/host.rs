@@ -28,7 +28,8 @@ use cpl_base::ids::{FileId, PROGRAM};
 use cpl_base::log::Sink;
 use cpl_base::tool::{Root, World};
 use cpl_db::db::{Db, DbError};
-use cpl_diag::Diagnostic;
+use cpl_diag::{Diagnostic, Span};
+use cpl_syntax::TokenKind;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -112,6 +113,22 @@ pub fn set_file(db: &Db, file: &FileId, text: Arc<str>, world: World) -> Result<
     };
     db.set::<Source>(file.clone(), text)?;
     db.set::<Libraries>(file.clone(), roots.libraries())
+}
+
+/// `file`'s text set to `text`, its libraries kept: a rename tried on a fork of the database.
+pub fn retext(db: &Db, file: &FileId, text: Arc<str>) -> Result<(), DbError> {
+    db.set::<Source>(file.clone(), text)
+}
+
+/// Whether `text` is one name as the lexer reads it: an identifier, not a keyword.
+pub fn is_name(text: &str) -> bool {
+    let lexed = cpl_syntax::lex(text);
+    let mut written = lexed.tokens.iter().filter(|t| !t.span.is_empty());
+    let whole = Span::new(0, text.len() as u32);
+    let one = written
+        .next()
+        .is_some_and(|t| t.kind == TokenKind::Ident && t.span == whole);
+    one && written.next().is_none() && lexed.diagnostics.is_empty()
 }
 
 pub fn remove_file(db: &Db, file: &FileId) -> Result<(), DbError> {

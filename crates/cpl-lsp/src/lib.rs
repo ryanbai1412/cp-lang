@@ -20,6 +20,7 @@ const METHOD_NOT_FOUND: i64 = -32601;
 const INVALID_PARAMS: i64 = -32602;
 const INTERNAL_ERROR: i64 = -32603;
 const CONTENT_MODIFIED: i64 = -32801;
+const REQUEST_FAILED: i64 = -32803;
 /// What a request answers when a newer revision cancelled the work on it.
 const STALE: (i64, &str) = (CONTENT_MODIFIED, "a newer edit cancelled this request");
 
@@ -224,6 +225,7 @@ impl Server {
             ("definitionProvider", true.into()),
             ("referencesProvider", true.into()),
             ("documentHighlightProvider", true.into()),
+            ("renameProvider", obj([("prepareProvider", true.into())])),
             ("documentFormattingProvider", true.into()),
             ("documentSymbolProvider", true.into()),
             ("foldingRangeProvider", true.into()),
@@ -382,8 +384,9 @@ impl Server {
                                 doc: d,
                                 enc: self.enc,
                                 versioned: self.versioned,
+                                docs: &self.docs,
                             };
-                            ask.answer(&file, &at).map_err(|Cancelled| STALE)
+                            ask.answer(&file, &at).unwrap_or(Err(STALE))
                         }
                         None => Ok(Value::Null),
                     },

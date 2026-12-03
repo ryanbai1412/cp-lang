@@ -1,15 +1,16 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
-//! `definition`, `hover`, `references`, `documentHighlight`, `completion` and `signatureHelp`
-//! from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
+//! `definition`, `hover`, `references`, `documentHighlight`, `completion`, `signatureHelp`,
+//! `prepareRename` and `rename` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
-    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, FileApi, FoldKind, Hover,
-    OutlineItem, SignatureHelp, Style, SymbolKind, UseKind,
+    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, Edit, FileApi, FoldKind, Hover,
+    OutlineItem, RenameError, SignatureHelp, Style, SymbolKind, UseKind,
 };
 use cpl_json::{obj, Value};
+use std::collections::BTreeMap;
 
-const METHODS: [&str; 10] = [
+const METHODS: [&str; 12] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
@@ -20,10 +21,12 @@ const METHODS: [&str; 10] = [
     "textDocument/documentHighlight",
     "textDocument/completion",
     "textDocument/signatureHelp",
+    "textDocument/prepareRename",
+    "textDocument/rename",
 ];
 
 /// A request on one document, queued behind the edits before it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, PartialEq, Eq, Debug)]
 pub(crate) enum Ask {
     Symbols,
     Folds,
@@ -59,6 +62,15 @@ pub(crate) enum Ask {
     Signature {
         at: u32,
     },
+    /// The name at byte `at` and how it reads, if a rename takes it.
+    PrepareRename {
+        at: u32,
+    },
+    /// What the name at byte `at` names, renamed `to` everywhere it is named.
+    Rename {
+        at: u32,
+        to: String,
+    },
 }
 
 /// Where an answer goes: the document, its encoding and the client's edit support.
@@ -67,6 +79,8 @@ pub(crate) struct At<'a> {
     pub(crate) doc: &'a Doc,
     pub(crate) enc: Encoding,
     pub(crate) versioned: bool,
+    /// Every open document by URI, which a rename may edit.
+    pub(crate) docs: &'a BTreeMap<String, Doc>,
 }
 
 impl Ask {
@@ -108,13 +122,20 @@ impl Ask {
             8 => Ask::Complete {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
-            _ => Ask::Signature {
+            9 => Ask::Signature {
                 at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            10 => Ask::PrepareRename {
+                at: doc.offset(params.at(&["position"]), enc)?,
+            },
+            _ => Ask::Rename {
+                at: doc.offset(params.at(&["position"]), enc)?,
+                to: params.at(&["newName"]).as_str()?.to_string(),
             },
         })
     }
 
-    pub(crate) fn method(self) -> &'static str {
+    pub(crate) fn method(&self) -> &'static str {
         match self {
             Ask::Symbols => METHODS[0],
             Ask::Folds => METHODS[1],
@@ -126,15 +147,18 @@ impl Ask {
             Ask::Highlights { .. } => METHODS[7],
             Ask::Complete { .. } => METHODS[8],
             Ask::Signature { .. } => METHODS[9],
+            Ask::PrepareRename { .. } => METHODS[10],
+            Ask::Rename { .. } => METHODS[11],
         }
     }
 
     /// The answer on `file` at the revision the request was queued at; positions come from
     /// that revision's text, which a later edit may have moved past.
-    pub(crate) fn answer(self, file: &FileApi, to: &At) -> Answer<Value> {
+    /// A request a rename refuses, or whose answer an edit since moved, fails with its code.
+    pub(crate) fn answer(self, file: &FileApi, to: &At) -> Answer<Result<Value, Failed>> {
         let (doc, enc) = (to.doc, to.enc);
         let at = Doc::new(doc.file.clone(), doc.version, file.text().clone());
-        Ok(match self {
+        Ok(Ok(match self {
             Ask::Symbols => {
                 Value::Array(file.outline().iter().map(|i| symbol(i, &at, enc)).collect())
             }
@@ -184,7 +208,7 @@ impl Ask {
             } => {
                 let uses = match file.declaration_at(offset)? {
                     Some(decl) => file.uses(&decl)?,
-                    None => return Ok(Value::Null),
+                    None => return Ok(Ok(Value::Null)),
                 };
                 let kept = (uses.iter())
                     .filter(|u| u.file == doc.file && (declaration || u.kind != UseKind::Decl));
@@ -201,7 +225,7 @@ impl Ask {
             Ask::Highlights { at: offset } => {
                 let uses = match file.declaration_at(offset)? {
                     Some(decl) => file.uses(&decl)?,
-                    None => return Ok(Value::Null),
+                    None => return Ok(Ok(Value::Null)),
                 };
                 let here = uses.iter().filter(|u| u.file == doc.file);
                 Value::Array(
@@ -221,7 +245,7 @@ impl Ask {
             Ask::Complete { at: offset } => {
                 let got = file.complete(offset)?;
                 if got.items.is_empty() {
-                    return Ok(Value::Null);
+                    return Ok(Ok(Value::Null));
                 }
                 let items = got.items.iter().map(|c| completion(c, &at, enc)).collect();
                 obj([
@@ -254,8 +278,100 @@ impl Ask {
                         .collect(),
                 ),
             },
-        })
+            Ask::PrepareRename { at: offset } => match file.name_at(offset)? {
+                None => Value::Null,
+                Some((range, decl)) => {
+                    let name = &file.text()[range.start as usize..range.end as usize];
+                    // Renamed to itself, a name is refused only for what refuses any rename.
+                    match file.rename(&decl, name)? {
+                        Ok(_) | Err(RenameError::Unchanged) => obj([
+                            ("range", at.range(range.start, range.end, enc)),
+                            ("placeholder", name.into()),
+                        ]),
+                        Err(e) => return Ok(Err(refused(&e))),
+                    }
+                }
+            },
+            Ask::Rename {
+                at: offset,
+                to: name,
+            } => {
+                let Some(decl) = file.declaration_at(offset)? else {
+                    return Ok(Ok(Value::Null));
+                };
+                match file.rename(&decl, &name)? {
+                    Ok(edits) => return Ok(workspace_edit(&edits, file, to)),
+                    Err(RenameError::Unchanged) => return Ok(workspace_edit(&[], file, to)),
+                    Err(e) => return Ok(Err(refused(&e))),
+                }
+            }
+        }))
     }
+}
+
+/// A failed request's error code and message.
+pub(crate) type Failed = (i64, &'static str);
+
+/// Why a rename is refused, as LSP's error (lsp.md 7).
+fn refused(e: &RenameError) -> Failed {
+    let failed = |message| (crate::REQUEST_FAILED, message);
+    match e {
+        RenameError::NotInWorkspace => {
+            failed("only a name declared in an open file can be renamed")
+        }
+        RenameError::InvalidName => failed("the new name is a keyword or not one name"),
+        RenameError::Conflict { .. } => failed("the new name would change what a name means"),
+        RenameError::Unchanged => failed("the new name is the name already"),
+        RenameError::Stale => crate::STALE,
+        RenameError::Internal(_) => (
+            crate::INTERNAL_ERROR,
+            "the compiler failed on the renamed program",
+        ),
+    }
+}
+
+/// `edits` as LSP's `WorkspaceEdit`, each file's at its open document's version; a document
+/// edited past the snapshot fails it, its offsets no longer the document's.
+fn workspace_edit(edits: &[Edit], file: &FileApi, to: &At) -> Result<Value, Failed> {
+    let mut by_file: BTreeMap<&cpl_api::FileId, Vec<&Edit>> = BTreeMap::new();
+    for e in edits {
+        by_file.entry(&e.file).or_default().push(e);
+    }
+    let mut changes = Vec::new();
+    for (f, edits) in by_file {
+        let held = file.snapshot().file(f).map(|h| h.text().clone());
+        let open = to.docs.iter().find(|(_, d)| d.file == *f);
+        let Some((uri, doc)) = open.filter(|(_, d)| held.as_ref() == Some(&d.text)) else {
+            return Err(crate::STALE);
+        };
+        let edits = (edits.iter())
+            .map(|e| {
+                obj([
+                    ("range", doc.range(e.range.start, e.range.end, to.enc)),
+                    ("newText", e.text.as_str().into()),
+                ])
+            })
+            .collect();
+        changes.push((uri, doc.version, Value::Array(edits)));
+    }
+    Ok(match to.versioned {
+        true => {
+            let one = |(uri, version, edits): (&String, i32, Value)| {
+                let document = obj([("uri", uri.as_str().into()), ("version", version.into())]);
+                obj([("textDocument", document), ("edits", edits)])
+            };
+            obj([(
+                "documentChanges",
+                Value::Array(changes.into_iter().map(one).collect()),
+            )])
+        }
+        false => {
+            let by_uri = changes
+                .into_iter()
+                .map(|(uri, _, edits)| (uri.clone(), edits));
+            obj([("changes", Value::Object(by_uri.collect()))])
+        }
+    })
 }
 
 /// A code block with the title, then the type, then the doc (lsp.md 7).

@@ -218,11 +218,13 @@ crates/cpl-driver/src/host.rs	fn db_with
 crates/cpl-driver/src/host.rs	fn file_roots
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
+crates/cpl-driver/src/host.rs	fn is_name
 crates/cpl-driver/src/host.rs	fn keys
 crates/cpl-driver/src/host.rs	fn names
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
 crates/cpl-driver/src/host.rs	fn remove_file
+crates/cpl-driver/src/host.rs	fn retext
 crates/cpl-driver/src/host.rs	fn rows
 crates/cpl-driver/src/host.rs	fn set_file
 crates/cpl-driver/src/host.rs	fn set_std

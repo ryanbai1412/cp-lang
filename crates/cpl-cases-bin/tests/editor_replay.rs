@@ -252,3 +252,97 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
         "signature replay fell below its floor"
     );
 }
+
+/// Declarations renamed per solution, spread over it.
+const RENAMES: usize = 8;
+/// The least share renamed and back; a type's name misses while the names written in types
+/// are not yet the checker's facts (navigation.md §5). Only goes up.
+const RENAME_FLOOR: f64 = 0.86;
+/// A name no solution writes.
+const FRESH: &str = "renamed_here";
+
+/// `edits` written over `text`.
+fn applied(text: &str, edits: &[cpl_api::Edit]) -> String {
+    let mut out = text.to_string();
+    for e in edits.iter().rev() {
+        out.replace_range(e.range.start as usize..e.range.end as usize, &e.text);
+    }
+    out
+}
+
+/// Rename (`corpus.rename`, editor/features/navigation.md §4): a declaration renamed to a fresh
+/// name and back gives the solution again.
+#[test]
+fn slow_rename_and_back_gives_the_solution_again() {
+    let mut ws = Workspace::closed();
+    let file = FileId::new("replay.cp");
+    let set = |ws: &mut Workspace, text: &str| {
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: text.into(),
+        }])
+    };
+    let (mut tried, mut misses) = (0, Vec::new());
+    for (path, src) in solutions() {
+        assert!(!src.contains(FRESH));
+        set(&mut ws, &src);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let declares = |at: u32| {
+            let decl = api.declaration_at(at).expect("not cancelled");
+            decl.and_then(|d| d.at).is_some_and(|(_, s)| s.start == at)
+        };
+        let names = cpl_syntax::parse(&src).root.tokens();
+        let declared: Vec<(usize, String)> = (names.filter(|t| t.kind() == TokenKind::Ident))
+            .filter(|t| declares(t.span().start))
+            .map(|t| (t.span().start as usize, t.text().to_string()))
+            .collect();
+        let step = declared.len().div_ceil(RENAMES).max(1);
+        let name = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy();
+        for (at, old) in declared.into_iter().step_by(step) {
+            tried += 1;
+            let line = src[..at].matches('\n').count() + 1;
+            let mut miss = |what: String| misses.push(format!("{name}:{line}: `{old}` {what}"));
+            set(&mut ws, &src);
+            let snapshot = ws.snapshot();
+            let api = snapshot.file(&file).unwrap();
+            let decl = api.declaration_at(at as u32).unwrap().unwrap();
+            let edits = match api.rename(&decl, FRESH).expect("not cancelled") {
+                Ok(edits) => edits,
+                Err(e) => {
+                    miss(format!("refused: {e:?}"));
+                    continue;
+                }
+            };
+            let renamed = applied(&src, &edits);
+            let before = edits.iter().filter(|e| e.range.end as usize <= at).count();
+            set(&mut ws, &renamed);
+            let snapshot = ws.snapshot();
+            let api = snapshot.file(&file).unwrap();
+            let moved = at + (FRESH.len() - old.len()) * before;
+            let decl = api.declaration_at(moved as u32).unwrap().unwrap();
+            match api.rename(&decl, &old).expect("not cancelled") {
+                Ok(back) if applied(&renamed, &back) == src => {}
+                Ok(_) => miss("renamed back differs".into()),
+                Err(e) => miss(format!("back refused: {e:?}")),
+            }
+        }
+    }
+    eprintln!(
+        "rename: {} of {tried} renamed and back",
+        tried - misses.len()
+    );
+    for m in &misses {
+        eprintln!("  {m}");
+    }
+    let done = (tried - misses.len()) as f64 / tried.max(1) as f64;
+    assert!(
+        done >= RENAME_FLOOR,
+        "{done:.3} renamed and back, under {RENAME_FLOOR}"
+    );
+}
