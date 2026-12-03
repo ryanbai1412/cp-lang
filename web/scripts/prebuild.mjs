@@ -7,7 +7,7 @@
 // declaration would serve stale output after that file changes.
 // Then the timed stages run alone (stages.mjs `alone`). PREBUILD_CACHE=0
 // runs every stage.
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -57,6 +57,13 @@ const run = (stage) =>
 
 const deps = dependencies(stages);
 const selected = new Set(stages.filter((s) => !alone.includes(s.name) && (!only.length || only.includes(s.name))).map((s) => s.name));
+// The stages that run `cpl` share one release build, made here once: gen-ref and
+// the gate run thousands of programs, which a debug build can't do in `limit`.
+if (!process.env.CPL && stages.some((s) => s.cpl && (selected.has(s.name) || alone.includes(s.name)))) {
+  const repo = join(web, '..');
+  execFileSync('cargo', ['build', '-q', '--release', '-p', 'cpl-cli'], { cwd: repo, stdio: ['ignore', 'inherit', 'inherit'] });
+  process.env.CPL = join(repo, 'target/release/cpl');
+}
 let free = Math.max(1, Number(process.env.PREBUILD_JOBS ?? 2));
 const waiting = [];
 const slot = async (f) => {

@@ -3,7 +3,8 @@
 // every stage whose outputs it reads, so the order follows from these lists. prebuild.mjs skips
 // a stage when these are unchanged and fails one that reads a repo file not
 // listed here. `always` stages depend on something outside the repo (git
-// HEAD, the network) and always run.
+// HEAD, the network) and always run. `cpl` stages run the release `cpl`
+// prebuild.mjs builds once and passes as $CPL.
 // crates' build scripts read spec/ (the lint tables, for one), so it is a compiler input.
 const compiler = ['crates', 'std', 'spec', 'Cargo.toml', 'Cargo.lock'];
 
@@ -14,10 +15,10 @@ export const stages = [
   { name: 'releases', inputs: ['CHANGELOG.md'], outputs: ['web/content/docs/releases.mdx'] },
   { name: 'practice', inputs: ['web/content/practice', 'web/content/learn/practice', '!web/content/learn/practice/index.mdx', '!web/content/learn/practice/meta.json'], outputs: ['web/content/learn/practice/index.mdx', 'web/content/learn/practice/meta.json'] },
   { name: 'downloads', always: true, inputs: [], outputs: ['web/generated/downloads.json'] },
-  { name: 'gen-ref', inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/doc-examples-failing.tsv'], outputs: ['web/content/docs/ref'], env: ['GEN_REF_WRITE'] },
-  { name: 'gen-tools', inputs: compiler, outputs: ['web/content/generated/cli.json'] },
+  { name: 'gen-ref', cpl: true, inputs: [...compiler, 'spec', 'web/content/learn/language', 'web/doc-examples-failing.tsv'], outputs: ['web/content/docs/ref'], env: ['GEN_REF_WRITE'] },
+  { name: 'gen-tools', cpl: true, inputs: compiler, outputs: ['web/content/generated/cli.json'] },
   { name: 'facts', inputs: ['Cargo.toml', 'CHANGELOG.md', 'spec', 'web/content', 'web/app', 'web/components', 'web/lib', '!web/lib/facts.json'], outputs: ['web/lib/facts.json'] },
-  { name: 'gate', inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml'], outputs: ['web/.gate'] },
+  { name: 'gate', cpl: true, inputs: [...compiler, 'web/content', 'examples', 'corpus/problems', 'scripts/corpus.py', 'scripts/build-wasm.sh', 'dist/wasm', 'web/public/wasm', 'tests/debt.toml'], outputs: ['web/.gate'] },
 ];
 
 // Stages that run after every other stage, one at a time (a stage that times
