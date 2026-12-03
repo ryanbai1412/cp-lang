@@ -205,12 +205,15 @@ impl Ask {
         let (doc, enc) = (to.doc, to.enc);
         let at = Doc::new(doc.file.clone(), doc.version, file.text().clone());
         Ok(Ok(match self {
-            Ask::Symbols => {
-                Value::Array(file.outline().iter().map(|i| symbol(i, &at, enc)).collect())
-            }
+            Ask::Symbols => Value::Array(
+                file.outline()?
+                    .iter()
+                    .map(|i| symbol(i, &at, enc))
+                    .collect(),
+            ),
             Ask::Tokens => obj([("data", tokens(&file.highlights()?, &at, enc))]),
             Ask::Folds => Value::Array(
-                file.folds()
+                file.folds()?
                     .iter()
                     .map(|f| {
                         let kind = match f.kind {

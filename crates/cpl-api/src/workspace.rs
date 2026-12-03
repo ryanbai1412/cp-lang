@@ -212,6 +212,8 @@ struct Held {
 struct PerFile {
     lines: OnceLock<LineIndex>,
     syntax: OnceLock<Vec<Diagnostic>>,
+    outline: OnceLock<Vec<OutlineItem>>,
+    folds: OnceLock<Vec<Fold>>,
     checked: OnceLock<Vec<(Stage, Diagnostic)>>,
     names: OnceLock<host::Index>,
 }
@@ -356,15 +358,17 @@ pub struct FileApi<'a> {
     per: &'a PerFile,
 }
 
-impl FileApi<'_> {
+impl<'a> FileApi<'a> {
     pub fn text(&self) -> &Arc<str> {
         self.text
     }
 
     pub fn line_index(&self) -> LineIndex {
-        (self.per.lines)
-            .get_or_init(|| LineIndex::new(self.text.clone()))
-            .clone()
+        self.lines().clone()
+    }
+
+    fn lines(&self) -> &'a LineIndex {
+        (self.per.lines).get_or_init(|| LineIndex::new(self.text.clone()))
     }
 
     /// The layout the file's project asks for (`cp.toml [fmt]`), or the defaults.
@@ -394,13 +398,24 @@ impl FileApi<'_> {
 
     /// The file's items and their members, read from its syntax, so a file whose bodies do
     /// not check still shows them (editor/features/structure.md section 2).
-    pub fn outline(&self) -> Vec<OutlineItem> {
-        host::outline(self.text)
+    /// Read from the parse the snapshot already holds, never parsed again.
+    pub fn outline(&self) -> Answer<&'a [OutlineItem]> {
+        if let Some(outline) = self.per.outline.get() {
+            return Ok(outline);
+        }
+        let found = self.snapshot.ask(|db| host::outline(db, self.id))?;
+        Ok(self.per.outline.get_or_init(|| found))
     }
 
-    /// The file's indented blocks, multi-line brackets and comment runs, by line.
-    pub fn folds(&self) -> Vec<Fold> {
-        host::folds(self.text)
+    /// The file's indented blocks, multi-line brackets and comment runs, by the lines of
+    /// [`FileApi::line_index`], from the parse the snapshot already holds.
+    pub fn folds(&self) -> Answer<&'a [Fold]> {
+        if let Some(folds) = self.per.folds.get() {
+            return Ok(folds);
+        }
+        let lines = self.lines();
+        let found = self.snapshot.ask(|db| host::folds(db, self.id, lines))?;
+        Ok(self.per.folds.get_or_init(|| found))
     }
 
     /// The name token at byte `at`, a cursor just after it included, and the declaration it

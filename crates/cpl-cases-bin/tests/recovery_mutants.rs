@@ -302,11 +302,11 @@ fn answers(snapshot: &Snapshot, file: &FileId, out: &mut Vec<String>) -> String 
             outline(&i.children, text, out);
         }
     }
-    let items = f.outline();
-    outline(&items, &text, out);
-    let lines = text.lines().count() as u32 + 1;
-    let folds = f.folds();
-    for fold in &folds {
+    let items = f.outline().expect("not cancelled");
+    outline(items, &text, out);
+    let lines = f.line_index().line_count();
+    let folds = f.folds().expect("not cancelled");
+    for fold in folds {
         if fold.start_line > fold.end_line || fold.end_line > lines {
             out.push(format!(
                 "fold {}..{} outside the file",

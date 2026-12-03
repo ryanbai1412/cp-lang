@@ -109,7 +109,7 @@ fn the_outline_keeps_items_around_a_broken_body() {
         "struct P(x: Int, y: Int)\n\nfn f(a: Int) -> Int:\n    a +\n\nenum E:\n    A\n    B\n";
     let f = set(&mut ws, text);
     let s = ws.snapshot();
-    let outline = s.file(&f).unwrap().outline();
+    let outline = s.file(&f).unwrap().outline().unwrap();
     let names: Vec<_> = outline.iter().map(|i| (i.name.as_str(), i.kind)).collect();
     assert_eq!(
         names,
@@ -141,10 +141,55 @@ fn an_empty_or_one_keyword_file_has_an_empty_outline() {
     for text in ["", "fn", "struct", "@cache"] {
         let f = set(&mut ws, text);
         assert_eq!(
-            ws.snapshot().file(&f).unwrap().outline(),
-            vec![],
+            ws.snapshot().file(&f).unwrap().outline().unwrap(),
+            [],
             "{text:?}"
         );
+    }
+}
+
+/// Outline and folds read the parse the snapshot holds (audit S3): no query but `parse`
+/// runs for them (the syntax diagnostics read only it too), and they agree with the one
+/// `LineIndex` on every line break.
+#[test]
+fn outline_and_folds_read_the_parse_alone_on_every_line_break() {
+    use crate::{Fold, FoldKind};
+    let region = |start_line, end_line| Fold {
+        start_line,
+        end_line,
+        kind: FoldKind::Region,
+    };
+    for brk in ["\n", "\r\n", "\r"] {
+        let text = [
+            "fn f(a: Int) -> Int:",
+            "    let b = a",
+            "    b",
+            "",
+            "print(f(1))",
+            "",
+        ]
+        .join(brk);
+        let mut ws = Workspace::closed();
+        let f = set(&mut ws, &text);
+        let s = ws.snapshot();
+        let file = s.file(&f).unwrap();
+        let outline = file.outline().unwrap();
+        assert_eq!(outline.len(), 1, "{brk:?}: {outline:?}");
+        let folds = file.folds().unwrap();
+        if brk == "\r" {
+            // A lone `\r` is a syntax error (R01.1.4) that the client still shows as a line
+            // break, so the folds stand on the client's lines, not on one long line.
+            let lines = file.line_index().line_count();
+            assert!(!file.diagnostics(Depth::Syntax).unwrap().is_empty());
+            assert!(!folds.is_empty(), "{folds:?}");
+            assert!(folds.iter().all(|f| f.end_line < lines), "{folds:?}");
+        } else {
+            assert_eq!(folds, [region(0, 2)], "{brk:?}");
+        }
+        let ran: Vec<_> = (s.computed().unwrap().into_iter())
+            .filter(|(q, n)| *n > 0 && *q != "parse")
+            .collect();
+        assert!(ran.is_empty(), "{brk:?}: outline and folds ran {ran:?}");
     }
 }
 
@@ -154,7 +199,7 @@ fn folds_cover_blocks_brackets_and_comment_runs() {
     let mut ws = Workspace::closed();
     let text = "// one\n// two\nfn f(a: Int) -> Int:\n    let v = [\n        1,\n        2,\n    ]\n    a\n\nprint(f(1))\n";
     let f = set(&mut ws, text);
-    let folds = ws.snapshot().file(&f).unwrap().folds();
+    let folds = ws.snapshot().file(&f).unwrap().folds().unwrap().to_vec();
     let fold = |start_line, end_line, kind| Fold {
         start_line,
         end_line,

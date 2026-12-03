@@ -1,15 +1,15 @@
 //! A file's outline and folds, read from its syntax alone so a file whose bodies do not check
-//! still shows them (editor/features/structure.md section 2).
+//! still shows them (editor/features/structure.md section 2). Both read a tree the parse query
+//! already built; neither parses.
 use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
-use cpl_diag::Span;
+use cpl_diag::{LineIndex, Span};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxNode, TokenKind};
 
-/// Each item of `text` with its fields, variants and fns, in source order. An item missing
+/// Each item under `root` with its fields, variants and fns, in source order. An item missing
 /// its name is left out; its neighbours are not.
-pub fn outline(text: &str) -> Vec<OutlineItem> {
-    let file = cpl_syntax::parse(text);
-    file.items()
+pub fn outline(root: &SyntaxNode) -> Vec<OutlineItem> {
+    (root.children())
         .filter_map(ast::Item::cast)
         .filter_map(|i| item(&i))
         .collect()
@@ -92,13 +92,10 @@ fn members(decl: &ast::Decl) -> Vec<OutlineItem> {
 }
 
 /// Every indented block and bracket that spans lines, and every run of two or more comment
-/// lines, sorted by start line; folds never start on the same line twice.
-pub fn folds(text: &str) -> Vec<Fold> {
-    let file = cpl_syntax::parse(text);
-    let starts: Vec<u32> = std::iter::once(0)
-        .chain(text.match_indices('\n').map(|(i, _)| i as u32 + 1))
-        .collect();
-    let line = |at: u32| (starts.partition_point(|&s| s <= at) - 1) as u32;
+/// lines, sorted by start line; folds never start on the same line twice. `lines` indexes the
+/// text `root` was parsed from.
+pub fn folds(root: &SyntaxNode, lines: &LineIndex) -> Vec<Fold> {
+    let line = |at: u32| lines.line_of(at);
     let mut out = Vec::new();
     let mut region = |span: Span, kind| {
         let (start, end) = (
@@ -113,7 +110,7 @@ pub fn folds(text: &str) -> Vec<Fold> {
             });
         }
     };
-    for n in file.root.descendants() {
+    for n in root.descendants() {
         if folded(n.kind()) {
             region(trimmed(&n), FoldKind::Region);
         }
@@ -128,7 +125,7 @@ pub fn folds(text: &str) -> Vec<Fold> {
             });
         }
     };
-    for t in file.root.tokens() {
+    for t in root.tokens() {
         let at = line(t.span().start);
         if t.kind() == TokenKind::Comment {
             match &mut run {

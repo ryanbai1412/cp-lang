@@ -11,7 +11,6 @@ pub use crate::docs::{
 pub use crate::dump::{Built, Dumped, Passes};
 pub use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing};
 pub use crate::linked::BuildKey;
-pub use crate::outline::{folds, outline};
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
 pub use crate::signature::{call_at, call_signature, CallAt, ParamAt};
@@ -182,6 +181,30 @@ pub fn checked(
 ) -> Vec<(Stage, Diagnostic)> {
     let build = Build::program(judge, checks);
     said(crate::front(db, root, &build, None).as_ref())
+}
+
+/// The root of `file`'s memoized parse; `None` for a file the database does not hold.
+fn parsed(db: &Db, file: &FileId) -> Result<Option<cpl_syntax::SyntaxNode>, DbError> {
+    let parsed = db.get::<crate::front::items::Parse>(file)?;
+    Ok(parsed.map(|p| cpl_syntax::SyntaxNode::new_root(p.green)))
+}
+
+/// `file`'s outline from its memoized parse (structure.md 2). A parse that fails has none:
+/// [`syntax`] reports the failure as an internal error.
+pub fn outline(db: &Db, file: &FileId) -> Vec<cpl_base::tool::OutlineItem> {
+    match parsed(db, file) {
+        Ok(root) => root.map_or_else(Vec::new, |r| crate::outline::outline(&r)),
+        Err(_reported_by_syntax) => Vec::new(),
+    }
+}
+
+/// `file`'s folds from its memoized parse, on the lines of `lines`, which indexes its text.
+/// A parse that fails has none: [`syntax`] reports the failure as an internal error.
+pub fn folds(db: &Db, file: &FileId, lines: &cpl_diag::LineIndex) -> Vec<cpl_base::tool::Fold> {
+    match parsed(db, file) {
+        Ok(root) => root.map_or_else(Vec::new, |r| crate::outline::folds(&r, lines)),
+        Err(_reported_by_syntax) => Vec::new(),
+    }
 }
 
 /// What the parser rejects in `file`, from its memoized parse alone: no later layer runs

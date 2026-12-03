@@ -218,11 +218,13 @@ crates/cpl-driver/src/host.rs	fn computed
 crates/cpl-driver/src/host.rs	fn db
 crates/cpl-driver/src/host.rs	fn db_with
 crates/cpl-driver/src/host.rs	fn file_roots
+crates/cpl-driver/src/host.rs	fn folds
 crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
 crates/cpl-driver/src/host.rs	fn is_name
 crates/cpl-driver/src/host.rs	fn keys
 crates/cpl-driver/src/host.rs	fn names
+crates/cpl-driver/src/host.rs	fn outline
 crates/cpl-driver/src/host.rs	fn program
 crates/cpl-driver/src/host.rs	fn read_libraries
 crates/cpl-driver/src/host.rs	fn remove_file
@@ -248,7 +250,6 @@ crates/cpl-driver/src/host.rs	use crate::docs::{
 crates/cpl-driver/src/host.rs	use crate::dump::{Built, Dumped, Passes}
 crates/cpl-driver/src/host.rs	use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standing}
 crates/cpl-driver/src/host.rs	use crate::linked::BuildKey
-crates/cpl-driver/src/host.rs	use crate::outline::{folds, outline}
 crates/cpl-driver/src/host.rs	use crate::program::{Grown, Program, Verdict}
 crates/cpl-driver/src/host.rs	use crate::runs::{Sliced, Stop}
 crates/cpl-driver/src/host.rs	use crate::signature::{call_at, call_signature, CallAt, ParamAt}

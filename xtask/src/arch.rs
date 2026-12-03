@@ -243,6 +243,19 @@ const URI_MAP: &str = "crates/cpl-lsp/src/uri.rs";
 /// The one converter from offsets to lines (editor/core.md 7).
 const LINE_INDEX: &str = "crates/cpl-diag/src/source.rs";
 
+/// The editor's own code, where a line counted on `\n` alone disagrees with the client.
+fn editor_code(key: &str) -> bool {
+    [
+        "crates/cpl-api/",
+        "crates/cpl-lsp/",
+        "crates/cpl-wasm/",
+        "crates/cpl-fmt/",
+    ]
+    .iter()
+    .any(|c| key.starts_with(c))
+        || key == "crates/cpl-driver/src/outline.rs"
+}
+
 /// The old driver facade, which p2.1 deletes (editor/core.md).
 pub const FACADE: &str = "crates/cpl-driver/src/facade.rs";
 
@@ -358,6 +371,12 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             }
             if !checker && key != LINE_INDEX {
                 let n = count_lines(&text, |l| l.contains("struct LineIndex"));
+                let split = |l: &str| l.contains("match_indices('\\n')");
+                let n = n + if editor_code(&key) {
+                    count_lines(&text, split)
+                } else {
+                    0
+                };
                 add(&mut f, "line-index", key.clone(), n);
             }
             if !checker && key != URI_MAP {
