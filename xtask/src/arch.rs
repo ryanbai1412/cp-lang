@@ -204,6 +204,9 @@ fn hint(rule: &str) -> &'static str {
         "facade-uses" => {
             "call cpl-api's `Workspace`, not the old driver facade, which goes at p2.1's exit (arch.no-facade, decisions.md 795)"
         }
+        "file-uris" => {
+            "map a URI to a file through cpl-lsp's `uri` module, which decodes it (lsp.uri-roundtrip)"
+        }
         "word-at" => {
             "answer from the checker's resolution facts, not the word under the cursor (arch.no-facade, editor/resolution.md)"
         }
@@ -230,6 +233,9 @@ fn hint(rule: &str) -> &'static str {
         _ => "see handbook/design/v2/08-enforcement.md",
     }
 }
+
+/// The one place a document URI becomes a file (lsp.md 3).
+const URI_MAP: &str = "crates/cpl-lsp/src/uri.rs";
 
 /// The old driver facade, which p2.1 deletes (editor/core.md).
 pub const FACADE: &str = "crates/cpl-driver/src/facade.rs";
@@ -343,6 +349,10 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
             if !checker {
                 let n = count_lines(&text, |l| l.contains("word_at("));
                 add(&mut f, "word-at", key.clone(), n);
+            }
+            if !checker && key != URI_MAP {
+                let n = count_lines(&text, |l| l.contains("strip_prefix(\"file:"));
+                add(&mut f, "file-uris", key.clone(), n);
             }
             if rank.is_some_and(|r| r <= DRIVER_RANK) {
                 let n = crate::traced::bypasses(&key, &code);

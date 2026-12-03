@@ -571,8 +571,8 @@ fn actions(d: &Diagnostic, at: &Doc, to: &At) -> Vec<Value> {
 
 /// `highlights` as LSP's relative token data: per token its line and start, each from the one
 /// before, its length, its type and its modifier bits, all in `enc`'s units.
-/// Where `decl` writes its name, as a `Location`: in this document, or in std's module text
-/// under `to.std_root`; `null` anywhere else (lsp.md 3).
+/// Where `decl` writes its name, as a `Location`: in this document, or in another file the
+/// client can open (std's module text only under `to.std_root`); `null` anywhere else (lsp.md 3).
 fn location(file: &FileApi, decl: &DeclRef, to: &At, at: &Doc) -> Answer<Value> {
     let Some((f, span)) = &decl.at else {
         return Ok(Value::Null);
@@ -581,14 +581,13 @@ fn location(file: &FileApi, decl: &DeclRef, to: &At, at: &Doc) -> Answer<Value> 
         let range = at.range(span.start, span.end, to.enc);
         return Ok(obj([("uri", to.uri.into()), ("range", range)]));
     }
-    let Some(root) = to.std_root.filter(|_| decl.std) else {
+    let Some(uri) = crate::uri::uri_of(f, decl.std, to.std_root, to.docs) else {
         return Ok(Value::Null);
     };
     let Some(text) = file.snapshot().source(f)? else {
         return Ok(Value::Null);
     };
     let range = Doc::new(f.clone(), 0, text).range(span.start, span.end, to.enc);
-    let uri = format!("{root}{}", f.path());
     Ok(obj([("uri", uri.into()), ("range", range)]))
 }
 

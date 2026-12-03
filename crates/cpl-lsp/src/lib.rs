@@ -7,9 +7,10 @@ mod publish;
 mod run;
 mod structure;
 mod task;
+mod uri;
 pub use task::{Done, Step, Task};
 
-use cpl_api::{Cancel, Cancelled, Change, FileId, RunInput, Workspace};
+use cpl_api::{Cancel, Cancelled, Change, RunInput, Workspace};
 use cpl_json::{obj, Value};
 use doc::{Doc, Encoding};
 use run::Running;
@@ -340,7 +341,7 @@ impl Server {
                         &format!("{uri}: didOpen has no version; not opened"),
                     )];
                 };
-                let doc = Doc::new(file_of(&uri), version, text.unwrap_or("").into());
+                let doc = Doc::new(uri::file_of(&uri), version, text.unwrap_or("").into());
                 self.docs.insert(uri.clone(), doc);
                 self.changed(uri)
             }
@@ -625,12 +626,6 @@ fn log(kind: i64, message: &str) -> Value {
             obj([("type", Value::Int(kind)), ("message", message.into())]),
         ),
     ])
-}
-
-/// The file a document is: its path for a `file:` URI, else the URI itself, each its own
-/// program root.
-fn file_of(uri: &str) -> FileId {
-    FileId::new(uri.strip_prefix("file://").unwrap_or(uri))
 }
 
 #[cfg(test)]
