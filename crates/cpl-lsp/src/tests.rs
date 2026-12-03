@@ -700,3 +700,24 @@ fn rename_edits_every_name_and_refuses_std() {
     let keyword = ask(5, "textDocument/rename", 2, 4, r#","newName":"fn""#);
     assert_eq!(keyword.at(&["error", "code"]).as_i64(), Some(-32803));
 }
+
+/// `semanticTokens/full` gives each name its legend type, each token relative to the one
+/// before; a std fn is `defaultLibrary`.
+#[test]
+fn semantic_tokens_say_what_each_name_is() {
+    let mut s = started();
+    open(&mut s, "fn f(a: Int) -> Int = a\nprint(f(1))\n");
+    let got = ask(&mut s, 2, "textDocument/semanticTokens/full");
+    let data: Vec<i64> = (got.at(&["data"]).as_array().unwrap().iter())
+        .map(|v| v.as_i64().unwrap())
+        .collect();
+    #[rustfmt::skip]
+    let want = [
+        0, 3, 1, 2, 1,
+        0, 2, 1, 6, 1,
+        0, 17, 1, 6, 0,
+        1, 0, 5, 2, 8,
+        0, 6, 1, 2, 0,
+    ];
+    assert_eq!(data, want);
+}

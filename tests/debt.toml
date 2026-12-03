@@ -117,13 +117,6 @@ step = "p2.7"
 renewals = 0
 
 [[debt]]
-items = "lsp: textDocument/semanticTokens/full"
-reason = "designed for release 1 (plan/next/design/editor/lsp.md 7) but the server answers MethodNotFound; web/lib/lsp-parity.test.ts holds the row to exactly the unserved methods"
-opened = "2026-12-03"
-step = "p2.2a"
-renewals = 0
-
-[[debt]]
 item = "site: web/fences-failing.tsv"
 reason = "the site programs the compiler wrongly rejects or gets wrong (the pages are right per spec; 35 minimal repros from the gate triage) are listed there and gate.mjs lets them stay below their declared status; the checker work deletes rows as it fixes them"
 opened = "2026-12-03"

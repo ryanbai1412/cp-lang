@@ -4,6 +4,7 @@
 mod complete;
 pub mod dev;
 mod diff;
+mod highlight;
 mod line_index;
 mod run;
 mod signature;
@@ -34,6 +35,7 @@ pub use complete::{Completion, CompletionKind, Completions, MAX_ITEMS};
 pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
 pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
+pub use highlight::{Highlight, TokenKind, TokenMods};
 pub use line_index::LineIndex;
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use signature::{Signature, SignatureHelp};

@@ -51,11 +51,16 @@ impl Doc {
         }
     }
 
-    pub(crate) fn position(&self, offset: u32, enc: Encoding) -> Value {
-        let (line, col) = match enc {
+    /// The line and column of byte `offset`, the column in `enc`'s units.
+    pub(crate) fn line_col(&self, offset: u32, enc: Encoding) -> (u32, u32) {
+        match enc {
             Encoding::Utf8 => self.index.line_col(offset),
             Encoding::Utf16 => self.index.to_utf16(offset),
-        };
+        }
+    }
+
+    pub(crate) fn position(&self, offset: u32, enc: Encoding) -> Value {
+        let (line, col) = self.line_col(offset, enc);
         obj([("line", line.into()), ("character", col.into())])
     }
 

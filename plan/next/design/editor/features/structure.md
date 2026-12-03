@@ -9,6 +9,13 @@ legend; only names get tokens, by what they resolve to, and an unresolved name g
 full document only. Sorted, non-overlapping, multi-line tokens split per line by the LSP
 adapter.
 
+Built: `FileApi::highlights` (`crates/cpl-api/src/highlight.rs`) and LSP `semanticTokens/full`.
+A name's kind comes from its index entry: the key's own kind, or for an item what
+`Indexed::item_kind` says it is; `declaration` marks a name that declares, `defaultLibrary` one
+naming a std declaration. Open: `readonly`/`mutable` (the index does not yet say whether a
+binder is `let` or `var`); a queued token job is answered at its revision rather than dropped
+on the next edit as `lsp.md` §6 says.
+
 ## 2. Outline and folding
 
 `outline()`: items with their nested members (struct fields, impl methods, enum variants),

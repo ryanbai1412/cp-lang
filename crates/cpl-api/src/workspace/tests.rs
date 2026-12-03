@@ -708,3 +708,39 @@ fn rename_of_a_struct_writes_its_impl_headers() {
     let edits = api.rename(&decl, "R").unwrap().unwrap();
     assert_eq!(applied(src, &edits), src.replace('P', "R"));
 }
+
+/// Each name gets the token of what it names; a name std declares is marked so.
+#[test]
+fn highlights_say_what_each_name_names() {
+    use crate::TokenKind as K;
+    let src = "struct P:\n    x: Int\nfn f(p: P) -> Int:\n    let y = p.x\n    y\nprint(f(P(x: 1)), max(1, 2))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let got: Vec<_> = (api.highlights().unwrap().into_iter())
+        .map(|h| {
+            let text = &src[h.range.start as usize..h.range.end as usize];
+            (text, h.kind, h.mods.declaration, h.mods.default_library)
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("P", K::Type, true, false),
+            ("x", K::Property, true, false),
+            ("f", K::Function, true, false),
+            ("p", K::Parameter, true, false),
+            ("P", K::Type, false, false),
+            ("y", K::Variable, true, false),
+            ("p", K::Parameter, false, false),
+            ("x", K::Property, false, false),
+            ("y", K::Variable, false, false),
+            ("print", K::Function, false, true),
+            ("f", K::Function, false, false),
+            ("P", K::Type, false, false),
+            ("x", K::Property, false, false),
+            ("max", K::Function, false, true),
+        ]
+    );
+}

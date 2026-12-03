@@ -16,6 +16,7 @@ use cpl_ty::ty::{self, VarRef};
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod kinds;
 mod shows;
 use shows::Shows;
 
@@ -40,6 +41,10 @@ pub struct Indexed {
     /// At a fn whose name has overloads, what hover shows of the others, which a call giving
     /// other labels takes instead (R06.1.6).
     pub overloads: Option<Arc<[Arc<Shown>]>>,
+    /// For a name of an item (`DeclKey::Item`), what the item is.
+    pub item_kind: Option<OfferKind>,
+    /// It names a declaration of std's.
+    pub std: bool,
 }
 
 /// A file's name index: each name token, and each scope names are seen in, a body's or a
@@ -186,6 +191,8 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
             shown: None,
             offered: None,
             overloads: None,
+            item_kind: None,
+            std: false,
         }));
     }
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
@@ -211,9 +218,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let top_keys = Keys::new((&d, &shows), None, top.typed, &top);
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
-    for n in out.iter_mut() {
-        n.written = !n.declares && written.contains(&n.at);
-    }
+    kinds::facts(db, &d, &written, &mut out)?;
     out.sort_by_key(|n| (n.at.start, n.at.end, !n.declares));
     out.dedup();
     scopes.sort_by_key(|s| (s.start, std::cmp::Reverse(s.end)));
@@ -283,6 +288,8 @@ fn type_uses(
             shown,
             offered: None,
             overloads: None,
+            item_kind: None,
+            std: false,
         });
     }
 }
@@ -332,6 +339,8 @@ fn body(
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
             overloads: keys.overloads(&r.to),
+            item_kind: None,
+            std: false,
         });
     }
     Ok(())

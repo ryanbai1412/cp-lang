@@ -425,6 +425,11 @@ impl FileApi<'_> {
             .collect())
     }
 
+    /// What each name in this file names, for semantic tokens.
+    pub fn highlights(&self) -> Answer<Vec<crate::Highlight>> {
+        Ok(crate::highlight::highlights(self.names()?))
+    }
+
     /// What completion offers at `at` (editor/features/complete.md): at a member hole, the
     /// members its receiver offers; at a bare name or where a value may go, the names seen
     /// there. Best first.

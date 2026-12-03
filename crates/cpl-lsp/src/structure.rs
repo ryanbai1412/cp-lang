@@ -1,16 +1,37 @@
 //! Answers on one document at the revision a request was queued at: `documentSymbol`,
 //! `foldingRange` and `formatting` from its syntax, `codeAction` from its diagnostics' fixes,
 //! `definition`, `hover`, `references`, `documentHighlight`, `completion`, `signatureHelp`,
-//! `prepareRename` and `rename` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
+//! `prepareRename`, `rename` and `semanticTokens/full` from its name index (lsp.md 6, 7, structure.md, resolution.md §5).
 use crate::doc::{Doc, Encoding};
 use cpl_api::{
-    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, Edit, FileApi, FoldKind, Hover,
-    OutlineItem, RenameError, SignatureHelp, Style, SymbolKind, UseKind,
+    Answer, Completion, CompletionKind, DeclRef, Depth, Diagnostic, Edit, FileApi, FoldKind,
+    Highlight, Hover, OutlineItem, RenameError, SignatureHelp, Style, SymbolKind, TokenKind,
+    UseKind,
 };
 use cpl_json::{obj, Value};
 use std::collections::BTreeMap;
 
-const METHODS: [&str; 12] = [
+/// `lsp.md` §8's legend, append-only: a token's type and modifier bits index these.
+pub(crate) const TOKEN_TYPES: [&str; 14] = [
+    "keyword",
+    "type",
+    "function",
+    "method",
+    "property",
+    "variable",
+    "parameter",
+    "enumMember",
+    "number",
+    "string",
+    "comment",
+    "operator",
+    "decorator",
+    "domain",
+];
+pub(crate) const TOKEN_MODIFIERS: [&str; 4] =
+    ["declaration", "readonly", "mutable", "defaultLibrary"];
+
+const METHODS: [&str; 13] = [
     "textDocument/documentSymbol",
     "textDocument/foldingRange",
     "textDocument/formatting",
@@ -23,6 +44,7 @@ const METHODS: [&str; 12] = [
     "textDocument/signatureHelp",
     "textDocument/prepareRename",
     "textDocument/rename",
+    "textDocument/semanticTokens/full",
 ];
 
 /// A request on one document, queued behind the edits before it.
@@ -71,6 +93,8 @@ pub(crate) enum Ask {
         at: u32,
         to: String,
     },
+    /// What each name in the document is.
+    Tokens,
 }
 
 /// Where an answer goes: the document, its encoding and the client's edit support.
@@ -128,10 +152,11 @@ impl Ask {
             10 => Ask::PrepareRename {
                 at: doc.offset(params.at(&["position"]), enc)?,
             },
-            _ => Ask::Rename {
+            11 => Ask::Rename {
                 at: doc.offset(params.at(&["position"]), enc)?,
                 to: params.at(&["newName"]).as_str()?.to_string(),
             },
+            _ => Ask::Tokens,
         })
     }
 
@@ -149,6 +174,7 @@ impl Ask {
             Ask::Signature { .. } => METHODS[9],
             Ask::PrepareRename { .. } => METHODS[10],
             Ask::Rename { .. } => METHODS[11],
+            Ask::Tokens => METHODS[12],
         }
     }
 
@@ -162,6 +188,7 @@ impl Ask {
             Ask::Symbols => {
                 Value::Array(file.outline().iter().map(|i| symbol(i, &at, enc)).collect())
             }
+            Ask::Tokens => obj([("data", tokens(&file.highlights()?, &at, enc))]),
             Ask::Folds => Value::Array(
                 file.folds()
                     .iter()
@@ -526,4 +553,30 @@ fn actions(d: &Diagnostic, at: &Doc, to: &At) -> Vec<Value> {
             ])
         })
         .collect()
+}
+
+/// `highlights` as LSP's relative token data: per token its line and start, each from the one
+/// before, its length, its type and its modifier bits, all in `enc`'s units.
+fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
+    let mut data = Vec::with_capacity(highlights.len() * 5);
+    let (mut line, mut start) = (0, 0);
+    for h in highlights {
+        let (l, s) = at.line_col(h.range.start, enc);
+        let (_, e) = at.line_col(h.range.end, enc);
+        let kind = match h.kind {
+            TokenKind::Type => 1,
+            TokenKind::Function => 2,
+            TokenKind::Method => 3,
+            TokenKind::Property => 4,
+            TokenKind::Variable => 5,
+            TokenKind::Parameter => 6,
+            TokenKind::EnumMember => 7,
+            TokenKind::Domain => 13,
+        };
+        let mods = u32::from(h.mods.declaration) | u32::from(h.mods.default_library) << 3;
+        let from = if l == line { start } else { 0 };
+        data.extend([l - line, s - from, e.saturating_sub(s), kind, mods]);
+        (line, start) = (l, s);
+    }
+    Value::Array(data.into_iter().map(Value::from).collect())
 }

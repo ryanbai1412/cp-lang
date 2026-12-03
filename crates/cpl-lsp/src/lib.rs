@@ -230,6 +230,20 @@ impl Server {
             ("documentSymbolProvider", true.into()),
             ("foldingRangeProvider", true.into()),
             (
+                "semanticTokensProvider",
+                obj([
+                    (
+                        "legend",
+                        obj([
+                            ("tokenTypes", strings(&structure::TOKEN_TYPES)),
+                            ("tokenModifiers", strings(&structure::TOKEN_MODIFIERS)),
+                        ]),
+                    ),
+                    ("full", true.into()),
+                    ("range", false.into()),
+                ]),
+            ),
+            (
                 "codeActionProvider",
                 obj([("codeActionKinds", Value::Array(vec!["quickfix".into()]))]),
             ),
@@ -511,3 +525,7 @@ fn file_of(uri: &str) -> FileId {
 
 #[cfg(test)]
 mod tests;
+
+fn strings(words: &[&str]) -> Value {
+    Value::Array(words.iter().map(|w| (*w).into()).collect())
+}
