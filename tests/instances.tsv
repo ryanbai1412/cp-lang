@@ -442,6 +442,7 @@ core-04/domain-is-a-seq.cp	64	4	64
 core-04/domain-is-its-range.cp	42	2	42
 core-04/domain-mask.cp	50	4	50
 core-04/domain-slice-by-position.cp	51	2	51
+core-04/domain-sort-by-key.cp	100	4	100
 core-04/domain-subsets-array-and-loop.cp	46	2	46
 core-04/domain-subsets-needs-no-import.cp	56	2	56
 core-04/domain-through-a-value-is-a-domain.cp	208	12	208

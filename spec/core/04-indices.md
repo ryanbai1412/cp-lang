@@ -338,6 +338,7 @@ the generic meaning comes to for each kind.
 | `r.mid` | middle cut, `V.cuts`, always present (`r.l` when empty) | the middle gap, one level up | \(O(1)\) (R04.4.18) |
 | `r.first_true(ok)`, `r.last_true(ok)` | first position where false→true `ok` holds; last where true→false `ok` holds; `?V` | same over cuts, `?V.cuts` | \(O(\log n)\) calls (R04.4.19) |
 | `r.bsearch(ok)`, `r.bsearch(ok, last: true)` | the cut where `ok` flips (false→true; with `last:`, true→false), `V.cuts`; always exists | the gap between cuts, one level up; use `first_true` | \(O(\log n)\) calls (R04.4.20) |
+| `r.sort(by: k)`, `D.sort(by: k)` | the positions as a new `List<V>` ordered by `k`, ties in walk order; a range has no place to sort in, so this is how a domain is ordered | same, over cuts | \(O(n \log n)\) (R04.4.33) |
 | `a[r]`, `pre.fold(r)`, `seg.fold(r)` | the piece `r` | n/a: takes `Range<V>`; a literal `j..i` is the piece | as the API says (R04.4.21) |
 
 **Binary search: which element, or where it flips.** `first_true` and

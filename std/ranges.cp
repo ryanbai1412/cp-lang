@@ -49,6 +49,14 @@ pub struct Range<D: Domain>:
                 k += by
             yield D.nth(hi)
 
+    /// Its values ordered by `by` (ties keep walk order) as a new list: a range has no place
+    /// to sort in, so `D.sort(by: key)` builds the order of a domain.
+    /// example: `domain D = 0..3; let a: [D]Int = [5, 1, 3]; D.sort(by: d => a[d]) == [D(1), D(2), D(0)]`
+    pub fn sort<K: Ord>(self; by: D -> lends K) -> List<D>:
+        var xs = List(self)
+        xs.sort(by: by)
+        xs
+
     /// Without its first `k` values: a range again (R07.4.11).
     pub fn drop(self, k: Int = 1) -> Range<D>:
         assert k >= 0, "drop: a negative count"

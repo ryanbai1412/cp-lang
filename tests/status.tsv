@@ -2375,6 +2375,10 @@ core-04/domain-slice-by-position.cp	check	next	pass
 core-04/domain-slice-by-position.cp	run	canonical	pass	
 core-04/domain-slice-by-position.cp	run	engine	pass	
 core-04/domain-slice-by-position.cp	run	interp	pass	
+core-04/domain-sort-by-key.cp	check	next	pass	
+core-04/domain-sort-by-key.cp	run	canonical	pass	
+core-04/domain-sort-by-key.cp	run	engine	pass	
+core-04/domain-sort-by-key.cp	run	interp	pass	
 core-04/domain-subsets-array-and-loop.cp	check	next	pass	
 core-04/domain-subsets-array-and-loop.cp	run	canonical	pass	
 core-04/domain-subsets-array-and-loop.cp	run	cpp	pass	
