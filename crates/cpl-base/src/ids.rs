@@ -140,6 +140,9 @@ pub enum DeclKey {
     },
     /// A module, by its dotted name: `std.marks`.
     Module(Arc<str>),
+    /// A library root, by name: `std`, or a root `cp.toml` names, as `lib` (R11.2.1). A root
+    /// is no module: it holds modules and declares nothing a program can name through it.
+    Root(Arc<str>),
 }
 
 /// The number of a key: a hash of the key alone (`StableHasher`), so the same key has the same

@@ -3,6 +3,18 @@ use super::*;
 use cpl_syntax::ast;
 use forms::UseForm;
 
+/// What each word of a `use` line names, item-relative.
+pub type UseNames = Vec<(Span, UseWord)>;
+
+/// What a word of a `use` line names.
+#[derive(Clone, PartialEq, Debug)]
+pub enum UseWord {
+    /// The library root the path starts at, by name: `std` of `use std.marks` (R11.2.1).
+    Root(String),
+    /// A module the path names, or an item the line imports.
+    Named(Named),
+}
+
 /// The module `s` imports from, by index and name, and the names it imports by name.
 pub(super) fn imported_from<'u>(
     sc: &Scopes,
@@ -19,16 +31,23 @@ pub(super) fn imported_from<'u>(
     Some((index(&module)?, module, ns))
 }
 
-/// What each word of use line `u` names, item-relative: each module its path names, then each
-/// item it imports by name.
+/// What each word of use line `u` names, item-relative: the library root its path starts at,
+/// each module its path names, then each item it imports by name.
 pub(super) fn use_names(sc: &Scopes, u: &ast::UseDecl) -> UseNames {
     let s = UseForm::read(false, u);
     let path: Vec<_> = u.path().collect();
+    let module = |k: usize| sc.names.iter().position(|n| *n == s.path[..k].join("."));
+    // A library module is named from its root (`std.marks`, `lib.flow`), so a first word that
+    // is no module but starts one the build loaded is that module's root.
+    let root = (path.first()).filter(|_| module(1).is_none() && module(2).is_some());
+    let root = root.map(|w| (w.span(), UseWord::Root(s.path[0].clone())));
     let modules = (1..=path.len()).filter_map(|k| {
-        let t = sc.names.iter().position(|n| *n == s.path[..k].join("."))?;
-        Some((path[k - 1].span(), Named::Module(ModId(t))))
+        Some((
+            path[k - 1].span(),
+            UseWord::Named(Named::Module(ModId(module(k)?))),
+        ))
     });
-    let mut out: Vec<_> = modules.collect();
+    let mut out: Vec<_> = root.into_iter().chain(modules).collect();
     let Some((t, _, ns)) = imported_from(sc, &s) else {
         return out;
     };
@@ -41,7 +60,7 @@ pub(super) fn use_names(sc: &Scopes, u: &ast::UseDecl) -> UseNames {
     let named = ns
         .iter()
         .zip(words)
-        .filter_map(|(n, w)| Some((w.span(), exported(sc, t, n)?)));
+        .filter_map(|(n, w)| Some((w.span(), UseWord::Named(exported(sc, t, n)?))));
     out.extend(named);
     out
 }

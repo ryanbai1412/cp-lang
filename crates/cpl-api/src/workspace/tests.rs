@@ -1336,3 +1336,29 @@ fn a_blocks_domain_is_a_declaration_with_uses() {
         .map(|h| h.kind);
     assert_eq!(kind, Some(crate::TokenKind::Domain), "{lit:?}");
 }
+
+/// `std` of a use line is the library root, not a module (R11.2.1): its own key, hovered as
+/// `lib std`, colored as a namespace, with no text to open and no rename.
+#[test]
+fn a_use_line_names_its_library_root() {
+    let src = "use std.marks.{Interner}\nfn ids(t: Interner<Str>) -> Int = t.len()\nprint(ids(Interner<Str>()))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let (range, decl) = api.name_at(4).unwrap().unwrap();
+    assert_eq!(&src[range.start as usize..range.end as usize], "std");
+    assert_eq!(decl.key, cpl_driver::host::DeclKey::Root("std".into()));
+    assert!(decl.std);
+    assert_eq!(decl.at, None);
+    let hover = api.hover(4).unwrap().unwrap();
+    assert_eq!(hover.title, "lib std");
+    assert!(hover.docs.is_some_and(|d| !d.is_empty()));
+    let lit = api.highlights().unwrap();
+    let kind = lit.iter().find(|h| h.range.start == 4).map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Namespace), "{lit:?}");
+    assert!(matches!(
+        api.rename(&decl, "core").unwrap(),
+        Err(super::RenameError::NotInWorkspace)
+    ));
+}

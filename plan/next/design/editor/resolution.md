@@ -78,8 +78,15 @@ pub enum DeclKey {
     Variant { owner: ItemPath, name: String },
     CtxField { ctx: ItemPath, name: String },
     Label { item: ItemPath, name: String, binder: u32 },
+    Module(Arc<str>),                                // a module a `use` path names: `std.marks`
+    Root(Arc<str>),                                  // a library root a `use` path starts at: `std`, `lib` (R11.2.1)
 }
 ```
+
+A root is no module: it holds modules and declares nothing, so it has no text to open (go to
+definition answers nothing), hovers as `lib std` with what the root is, and rename refuses it as
+outside the workspace. The items layer records it where it resolves the `use` line (`UseWord`),
+from the modules the build loaded under it, never from the word's spelling.
 
 `ItemPath` is module path plus name (plus arity for overloads). A top-level statement run is
 keyed by its first statement's name or text hash plus its ordinal among runs with the same key,

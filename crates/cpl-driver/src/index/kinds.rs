@@ -7,6 +7,7 @@ use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_ty::ty::Ty;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Each name's `written`, from the assignment targets `written`; its `item_kind`, `std` and
 /// `site`, from what its key names; and the `binding` any name of its variable has.
@@ -28,12 +29,13 @@ pub(super) fn facts(
                 n.item_kind = Some(OfferKind::Prim);
             }
         }
-        let module = match home(key) {
-            Home::Item(path) => &*path.module,
-            Home::Module(name) => name,
+        n.std = match home(key) {
+            Home::Item(ItemPath { module, .. }) | Home::Module(module) => {
+                &**module == crate::docs::BUILTIN_MODULE
+                    || std_modules.names.iter().any(|m| m == &**module)
+            }
+            Home::Root(root) => root == cpl_items::modules::STD,
         };
-        n.std =
-            module == crate::docs::BUILTIN_MODULE || std_modules.names.iter().any(|m| m == module);
     }
     let bound: HashMap<DeclKey, Binding> = (out.iter())
         .filter_map(|n| Some((n.decl.clone()?, n.binding?)))
@@ -63,6 +65,8 @@ fn sites(
             let site = match home(key) {
                 Home::Item(path) => written_at(db, loaded, items.get(path).map(|(_, i)| i), key)?,
                 Home::Module(name) => module_site(loaded, name),
+                // A root has no text of its own to open.
+                Home::Root(_) => None,
             };
             sites.insert(key.clone(), site);
         }
@@ -128,10 +132,11 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
     kinds
 }
 
-/// Where a declaration is: in an item, or a module itself.
+/// Where a declaration is: in an item, a module itself, or a library root itself.
 enum Home<'a> {
     Item(&'a ItemPath),
-    Module(&'a str),
+    Module(&'a Arc<str>),
+    Root(&'a str),
 }
 
 /// Where module `name` starts: its file's first byte. `None` for an inline `mod name:`, whose
@@ -142,10 +147,11 @@ fn module_site(loaded: &Loaded, name: &str) -> Option<(FileId, Span)> {
     Some((item.id.file.clone(), Span::new(0, 0)))
 }
 
-/// The item whose text declares what `key` names, or the module it names.
+/// The item whose text declares what `key` names, or the module or root it names.
 fn home(key: &DeclKey) -> Home<'_> {
     Home::Item(match key {
         DeclKey::Module(name) => return Home::Module(name),
+        DeclKey::Root(name) => return Home::Root(name),
         DeclKey::Item(path) => path,
         DeclKey::TopValue { item, .. }
         | DeclKey::Local { item, .. }

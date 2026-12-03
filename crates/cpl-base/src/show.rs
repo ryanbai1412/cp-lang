@@ -171,6 +171,10 @@ impl Show for DeclKey {
                 out.item(m.to_string());
                 return out.field("decl", Val::Text("module".to_string()));
             }
+            K::Root(r) => {
+                out.item(r.to_string());
+                return out.field("decl", Val::Text("root".to_string()));
+            }
             K::Item(p) => ("item", p, None, None),
             K::TopValue { item, name } => ("top_value", item, Some(name), None),
             K::Local { item, name, binder } => ("local", item, Some(name), Some(*binder)),

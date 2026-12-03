@@ -9,6 +9,7 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
+pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
 pub use shapes::Shape;
 use std::collections::{HashMap, HashSet};
@@ -590,9 +591,6 @@ pub struct Absent {
     pub never: Vec<(TraitId, Ty)>,
     pub of: TraitId,
 }
-
-/// What each word of a `use` line names, item-relative.
-pub type UseNames = Vec<(Span, Named)>;
 
 #[derive(Default, Clone, PartialEq)]
 pub struct Decls {

@@ -25,17 +25,21 @@ pub(super) fn signature_types(
     }
     for (_, item, names) in d.use_names.iter().filter(|(m, ..)| Some(*m) == program) {
         if let Some(start) = db.get::<ItemAt>(item)? {
-            for (at, n) in names {
-                let (decl, shown) = match (n, imported(*n)) {
-                    (decls::Named::Module(m), _) => {
-                        let key = DeclKey::Module(d.module_names[m.0].as_str().into());
-                        let shown = keys.shows.of_key(&key);
-                        (Some(key), shown)
+            for (at, word) in names {
+                let key = match word {
+                    decls::UseWord::Root(r) => DeclKey::Root(r.as_str().into()),
+                    decls::UseWord::Named(decls::Named::Module(m)) => {
+                        DeclKey::Module(d.module_names[m.0].as_str().into())
                     }
-                    (_, Some(to)) => (keys.of(&to), keys.shown(&to)),
-                    (_, None) => continue,
+                    decls::UseWord::Named(n) => {
+                        if let Some(to) = imported(*n) {
+                            out.push(used(*at, start, keys.of(&to), keys.shown(&to)));
+                        }
+                        continue;
+                    }
                 };
-                out.push(used(*at, start, decl, shown));
+                let shown = keys.shows.of_key(&key);
+                out.push(used(*at, start, Some(key), shown));
             }
         }
     }

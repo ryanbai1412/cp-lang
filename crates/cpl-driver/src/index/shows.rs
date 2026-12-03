@@ -101,6 +101,7 @@ impl<'a> Shows<'a> {
                 }
             }
             DeclKey::Module(name) => self.module(name),
+            DeclKey::Root(name) => Some(root(name)),
             DeclKey::TopValue { .. }
             | DeclKey::Local { .. }
             | DeclKey::CtxField { .. }
@@ -283,5 +284,19 @@ pub(super) fn core(c: decls::CoreType) -> Arc<Shown> {
         title: format!("type {name}"),
         ty: None,
         docs: DOCS.get(name).filter(|d| !d.is_empty()).cloned(),
+    })
+}
+
+/// Library root `name`: std, or a root `cp.toml` names (R11.2.1). A root has no text, so no
+/// `//!` block; what it is says which.
+fn root(name: &str) -> Arc<Shown> {
+    let docs = match name == cpl_items::modules::STD {
+        true => "The standard library, pinned to this compiler.",
+        false => "A library root `cp.toml` names under `[libs]`.",
+    };
+    Arc::new(Shown {
+        title: format!("lib {name}"),
+        ty: None,
+        docs: Some(docs.to_string()),
     })
 }

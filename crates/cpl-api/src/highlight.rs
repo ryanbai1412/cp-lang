@@ -95,7 +95,7 @@ fn kind(key: &DeclKey, item: Option<OfferKind>) -> Option<TokenKind> {
         DeclKey::Variant { .. } => TokenKind::EnumMember,
         DeclKey::Generic { .. } => TokenKind::TypeParameter,
         DeclKey::Domain { .. } => TokenKind::Domain,
-        DeclKey::Module(_) => TokenKind::Namespace,
+        DeclKey::Module(_) | DeclKey::Root(_) => TokenKind::Namespace,
         DeclKey::Label { .. } => return None,
     })
 }

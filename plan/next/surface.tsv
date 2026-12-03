@@ -551,7 +551,6 @@ crates/cpl-items/src/decls.rs	struct TopValue
 crates/cpl-items/src/decls.rs	struct TraitDecl
 crates/cpl-items/src/decls.rs	struct TraitRef
 crates/cpl-items/src/decls.rs	struct Unimplemented
-crates/cpl-items/src/decls.rs	type UseNames
 crates/cpl-items/src/decls.rs	type View
 crates/cpl-items/src/decls.rs	use collect::{body_of, collect, factor_name, prepare, prepare_renumbered, Prepared}
 crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, under, Cx}
@@ -560,6 +559,7 @@ crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
 crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
 crates/cpl-items/src/decls.rs	use forms::TyForm
 crates/cpl-items/src/decls.rs	use impls::{
+crates/cpl-items/src/decls.rs	use imports::{UseNames, UseWord}
 crates/cpl-items/src/decls.rs	use layer::{Keyed, Layer}
 crates/cpl-items/src/decls.rs	use marks::MarkIndex
 crates/cpl-items/src/decls.rs	use members::{method_for, self_fits, shaped_member, with_defaults}
@@ -619,6 +619,8 @@ crates/cpl-items/src/decls/impls.rs	struct ImplMemo
 crates/cpl-items/src/decls/impls.rs	struct Impls
 crates/cpl-items/src/decls/impls.rs	struct Rows
 crates/cpl-items/src/decls/impls.rs	use cpl_ty::ty::ImplIdx
+crates/cpl-items/src/decls/imports.rs	enum UseWord
+crates/cpl-items/src/decls/imports.rs	type UseNames
 crates/cpl-items/src/decls/layer.rs	struct Keyed
 crates/cpl-items/src/decls/layer.rs	struct Layer
 crates/cpl-items/src/decls/marks.rs	struct MarkIndex
