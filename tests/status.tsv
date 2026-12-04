@@ -5194,6 +5194,10 @@ core-06/test-sees-a-let-below-multitest.cp	run	cpp	pass
 core-06/test-sees-a-let-below-multitest.cp	run	engine	pass	
 core-06/test-sees-a-let-below-multitest.cp	run	interp	pass	
 core-06/tool-roles-leave-item.cp	check	next	unbuilt	decls: program:3:1: slice: decorator `@gen`
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	check	next	pass	
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	canonical	pass	
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	engine	pass	
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	run	interp	pass	
 core-06/tuple-field-shorthand-is-a-fn.cp	check	next	pass	
 core-06/tuple-field-shorthand-is-a-fn.cp	run	canonical	pass	
 core-06/tuple-field-shorthand-is-a-fn.cp	run	cpp	pass	

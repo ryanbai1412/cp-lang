@@ -1005,6 +1005,7 @@ core-06/test-runs-a-var-line.cp	28	1	28
 core-06/test-runs-on-empty-input.cp	48	1	48
 core-06/test-runs-the-declarations-first.cp	37	2	37
 core-06/test-sees-a-let-below-multitest.cp	29	1	29
+core-06/top-memo-fn-called-from-a-lambda-in-its-body.cp	57	3	57
 core-06/tuple-field-shorthand-is-a-fn.cp	43	2	43
 core-06/two-closures-share-var.cp	29	1	29
 core-06/value-elif-chain-of-closures-calls-the-picked-one.cp	43	5	43

@@ -120,9 +120,9 @@ pub fn lower(
     };
     let mut lw = lw(&v);
     let mut body = Vec::new();
-    for s in main {
-        lw.stmt(s, &mut body);
-    }
+    // A keyed `@memo` fn at top level: a lambda in its body rebuilds it from its group's reads.
+    lw.group_free.extend(group_free(&lambdas, true, main));
+    main.iter().for_each(|s| lw.stmt(s, &mut body));
     let (sites, origins) = lw.take_sites();
     funcs.insert(
         FuncKey::Main,
