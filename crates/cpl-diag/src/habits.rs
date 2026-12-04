@@ -472,7 +472,6 @@ pub static F_STRING_PREFIX_2: Shape = shape(
     "remove the `f`",
     "",
 );
-pub static GETS: Shape = shape("gets", codes::REMOVED_SYNTAX, "write `mut`", "");
 pub static INDEX_ITEM: Shape = shape(
     "index_item",
     codes::EXPECTED_TOKEN,
@@ -1048,7 +1047,6 @@ pub static SHAPES: &[&Shape] = &[
     &FOR_OF,
     &F_STRING_PREFIX,
     &F_STRING_PREFIX_2,
-    &GETS,
     &INDEX_ITEM,
     &INDEX_ITEM_2,
     &KEYED_FIND,

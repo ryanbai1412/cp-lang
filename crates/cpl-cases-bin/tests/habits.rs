@@ -18,7 +18,6 @@ const CHECKER: &str = "habits: checker port at the cause";
 
 const OWED: &[(&str, &str)] = &[
     ("changes", CHECKER),
-    ("gets", CHECKER),
     ("heap_methods", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
