@@ -120,7 +120,12 @@ instance was made first.
   order), renumbers calls, and runs consts, `thread_values` and `check_finite`. Growth (R08.2.13)
   is checked here before a key is asked, along its first asker in that order, as today.
 
-Steps, each landable: (1) `Db::each` on a fixed pool, and memo locks split only where measured\ncontention shows; (2) `dom_rows`;
+Steps, each landable: (1) `Db::each` on a fixed pool, and memo locks split only where measured
+contention shows. Measured 2026-12-04 (one cold check of std from source plus `cco23p5`,
+debug build, 8 cores): 8 threads take 1.08 s against 1.56 s on 1; 9.5k of 43k memo-lock takes
+wait, 68 ms in all, under 1% of the threads' time. The lock is not what limits the speedup (what
+does is not yet profiled), so it stays one lock until a measurement says otherwise;
+(2) `dom_rows`;
 (3) split `Link` into a per-instance maker and the program-level linker; (4) `grown` as fixpoint
 queries, deleting `sets::Fixpoint`; (5) the `instance` query and waves through `Db::each`, with
 case.parallel-agree over every case. Lent marks in `InstKey` (ownership.md 3b.1) change (3)-(5):
