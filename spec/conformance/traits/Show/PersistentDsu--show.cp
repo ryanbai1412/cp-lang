@@ -1,4 +1,5 @@
 // expect: ok, output "version at node 2"
+// engines: next
 use std.dsu.{DsuNode, PersistentDsu}
 use std.persistent.{PArena}
 domain V = 0..2

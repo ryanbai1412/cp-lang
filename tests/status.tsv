@@ -19861,6 +19861,10 @@ traits/Domain/Cut--range.cp	run	canonical	pass
 traits/Domain/Cut--range.cp	run	cpp	pass	
 traits/Domain/Cut--range.cp	run	engine	pass	
 traits/Domain/Cut--range.cp	run	interp	pass	
+traits/Domain/Cut--try_nth.cp	check	next	pass	
+traits/Domain/Cut--try_nth.cp	run	canonical	pass	
+traits/Domain/Cut--try_nth.cp	run	engine	pass	
+traits/Domain/Cut--try_nth.cp	run	interp	pass	
 traits/Domain/Tuple2--count.cp	check	next	pass	
 traits/Domain/Tuple2--count.cp	run	canonical	pass	
 traits/Domain/Tuple2--count.cp	run	engine	pass	
@@ -21007,6 +21011,10 @@ traits/Seq/Array--any.cp	check	next	pass
 traits/Seq/Array--any.cp	run	canonical	pass	
 traits/Seq/Array--any.cp	run	engine	pass	
 traits/Seq/Array--any.cp	run	interp	pass	
+traits/Seq/Array--count.cp	check	next	pass	
+traits/Seq/Array--count.cp	run	canonical	pass	
+traits/Seq/Array--count.cp	run	engine	pass	
+traits/Seq/Array--count.cp	run	interp	pass	
 traits/Seq/Array--deduped.cp	check	next	pass	
 traits/Seq/Array--deduped.cp	run	canonical	pass	
 traits/Seq/Array--deduped.cp	run	cpp	pass	
@@ -21032,6 +21040,14 @@ traits/Seq/Array--majority.cp	run	canonical	pass
 traits/Seq/Array--majority.cp	run	cpp	pass	
 traits/Seq/Array--majority.cp	run	engine	pass	
 traits/Seq/Array--majority.cp	run	interp	pass	
+traits/Seq/Array--mean.cp	check	next	pass	
+traits/Seq/Array--mean.cp	run	canonical	pass	
+traits/Seq/Array--mean.cp	run	engine	pass	
+traits/Seq/Array--mean.cp	run	interp	pass	
+traits/Seq/Array--prod.cp	check	next	pass	
+traits/Seq/Array--prod.cp	run	canonical	pass	
+traits/Seq/Array--prod.cp	run	engine	pass	
+traits/Seq/Array--prod.cp	run	interp	pass	
 traits/Seq/Array--reduce.cp	check	next	pass	
 traits/Seq/Array--reduce.cp	run	canonical	pass	
 traits/Seq/Array--reduce.cp	run	cpp	pass	

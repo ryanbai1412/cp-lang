@@ -1,4 +1,5 @@
 // expect: ok, output "YES NO"
+// engines: next
 use std.dsu.{PotentialDsu}
 domain V = 0..3
 var d = PotentialDsu<V>()

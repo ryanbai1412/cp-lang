@@ -1,4 +1,5 @@
 // expect: ok, output "1 3 6"
+// engines: next
 use std.ntt.{RelaxedConvolve}
 type Z = Mod<998244353>
 var rc = RelaxedConvolve<998244353>()

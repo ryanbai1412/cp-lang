@@ -1,4 +1,5 @@
 // expect: ok, output "YES NO"
+// engines: next
 use std.persistent.{PArena, PMultiset}
 domain K = 0..4
 var ar = PArena<PMultiset<K>>()

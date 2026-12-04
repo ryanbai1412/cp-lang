@@ -8,7 +8,8 @@ A (type, trait, method) needs a `[case]` in traits.toml when the method has
 no default or the type's impl writes it again; a default every claimer keeps
 is one body, so one case on any claimer covers it (the rest are hooks with
 defaults). A case becomes spec/conformance/traits/<trait>/<type>--<method>.cp,
-run on the frozen `cpl` only when its pinned std has the claim. The gate fails
+headed `// engines: next`: the frozen `cpl` and its pinned std are deleted, so only cpl-driver
+runs it (fmt_check.py and cpl-corpus still route on the header). The gate fails
 when a needed case is missing or a generated case is stale; `--write` regenerates.
 Enforces handbook/guidelines/conformance-checklist.md#conformancer5-where-a-rule-covers-a-space-generate-the-cases
 """
@@ -40,9 +41,6 @@ def signature_end(lines, i):
 
 def has_body(sig):
     return sig.endswith(":") or " = " in sig.split("->")[-1]
-
-
-FROZEN_STD = "crates/cpl-check/frozen/std"
 
 
 def std_traits(std="std"):
@@ -125,24 +123,13 @@ def triples(data):
     return out, need, problems, kept
 
 
-def frozen_runs(data, types):
-    """Whether the frozen `cpl` can run a (trait, claimer) case: it reads the std pinned at the
-    freeze, so it knows that std's claims and the core traits std doesn't declare."""
-    # The pin left core types such as Bool to the compiler, so the claimers named today count.
-    pinned, live = std_claims(FROZEN_STD, types)[0], std_traits()[0]
-    core = set(data.get("trait", {})) - set(live)
-    return lambda tr, ty: (ty, tr) in pinned or tr in core
-
-
-def case_text(c, frozen=True):
+def case_text(c):
     head = [f'// expect: ok, output "{c["out"].replace(chr(10), "\\n")}"']
     if "input" in c:
         head.append(f'// input: "{c["input"]}"')
     if "rule" in c:
         head.append(f"// rule: {c['rule']}")
-    # A claim the pinned std lacks runs only where std as it is is read: cpl-driver.
-    if "engines" in c or not frozen:
-        head.append(f"// engines: {c.get('engines', 'next')}")
+    head.append(f"// engines: {c.get('engines', 'next')}")
     return "\n".join(head) + "\n" + c["code"].strip("\n") + "\n"
 
 
@@ -165,6 +152,5 @@ def run(a) -> list[Problem]:
     problems += [Problem("traits.toml", f"no case: {'/'.join(t)} (write one)") for t in sorted(need - set(cases))]
     problems += [Problem("traits.toml", f"no case: {tr}.{m}'s default on any claimer that keeps it (write one)")
                  for (tr, m), ts in sorted(kept.items()) if not ts & set(cases)]
-    frozen = frozen_runs(data, frozenset(ty for _, ty, _ in cases))
-    want = {f"{tr}/{ty}--{m}.cp": case_text(c, frozen(tr, ty)) for (tr, ty, m), c in cases.items()}
+    want = {f"{tr}/{ty}--{m}.cp": case_text(c) for (tr, ty, m), c in cases.items()}
     return problems + specgate.sync(conf / "traits", want, a.write, "traits", "**/*.cp")

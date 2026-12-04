@@ -2361,7 +2361,8 @@ use std.graph.{Graph}
 domain V = 0..3
 domain E = 0..2
 let es: [E](u: V, v: V) = [(u: 0, v: 1), (u: 0, v: 2)]
-let g = Graph.directed(es).weighted(a => 10 * (a.e.ord + 1))
+let base = Graph.directed(es)
+let g = base.weighted(a => 10 * (a.e.ord + 1))
 for a in g.out(V(0)): print(a.to.ord, a.w)
 """
 out = "1 10\n2 20"
@@ -3643,6 +3644,15 @@ domain P = 0..4
 print(Cut<P>.nth(1).before.len)
 """
 out = "1"
+
+[case."Domain/Cut/try_nth"]
+code = """
+// `D.try_nth(k)`: the position `k` steps into the walk, or `None` past either end (R04.2.32).
+domain P = 0..4
+fn bit(x: Bool) -> Int = if x: 1 else: 0
+print(Cut<P>.try_nth(4)!.ord, bit(Cut<P>.try_nth(5) == None), bit(Cut<P>.try_nth(-1) == None))
+"""
+out = "4 1 1"
 
 [case."Domain/Cut/count"]
 code = """
@@ -5277,6 +5287,38 @@ out = "5 7 9 -1"
 
 # Cases for the trait rows the std seq, fenwick, keyed and ntt work added.
 
+[case."Seq/Array/count"]
+code = """
+// `count(p)`: how many elements satisfy `p`; with no `p`, every element.
+domain V = 0..4
+let a: [V]Int = [1, 2, 3, 4]
+print(a.count(x => x % 2 == 0), a.count())
+"""
+out = "2 4"
+
+[case."Seq/Array/prod"]
+code = """
+// `prod()`: the product of the elements, `T.one` when empty.
+domain V = 0..3
+domain Z = 0..0
+let a: [V]Int = [2, 3, 4]
+let z: [Z]Int = []
+print(a.prod(), z.prod())
+"""
+out = "24 1"
+
+[case."Seq/Array/mean"]
+code = """
+// `mean()`: the average as `F64`, `None` when empty.
+domain V = 0..2
+domain Z = 0..0
+fn bit(x: Bool) -> Int = if x: 1 else: 0
+let a: [V]Int = [1, 2]
+let z: [Z]Int = []
+print(bit(a.mean() == Some(1.5)), bit(z.mean() == None))
+"""
+out = "1 1"
+
 [case."Seq/Array/all"]
 code = """
 domain V = 0..3
@@ -5416,7 +5458,7 @@ out = "2 1"
 code = """
 // `Prefix` reads a position as the fold through it and a cut as the fold left of it (R07.1.6).
 use std.seq.{IndexGet}
-fn get<K, T, S: IndexGet<K, T>>(s: S, k: K) -> T = s.at(k)
+fn get<K, T, S: IndexGet<K, T>>(s: S, k: K) -> lends(s) T = s.at(k)
 domain D = 0..3
 let a: [D]Int = [1, 2, 3]
 let p = a.scan(+)

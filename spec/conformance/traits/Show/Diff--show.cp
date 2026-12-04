@@ -1,4 +1,5 @@
 // expect: ok, output "3 4 1 1 1"
+// engines: next
 use std.prefix.{Diff}
 domain D = 0..5
 var d = Diff<D, Int>()

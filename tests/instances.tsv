@@ -4007,6 +4007,7 @@ traits/Domain/Cut--counted.cp	31	2	31
 traits/Domain/Cut--nth.cp	30	1	30
 traits/Domain/Cut--ord.cp	34	2	34
 traits/Domain/Cut--range.cp	34	1	34
+traits/Domain/Cut--try_nth.cp	38	3	38
 traits/Domain/Tuple2--count.cp	30	2	30
 traits/Domain/Tuple2--counted.cp	31	2	31
 traits/Domain/Tuple2--nth.cp	33	2	33
@@ -4249,11 +4250,14 @@ traits/Reversible/MaxSub--rev.cp	39	2	39
 traits/Sample/Str--samples.cp	40	2	40
 traits/Seq/Array--all.cp	41	2	41
 traits/Seq/Array--any.cp	41	2	41
+traits/Seq/Array--count.cp	42	2	42
 traits/Seq/Array--deduped.cp	48	2	48
 traits/Seq/Array--find.cp	42	2	42
 traits/Seq/Array--inversions.cp	46	2	46
 traits/Seq/Array--iter.cp	38	2	38
 traits/Seq/Array--majority.cp	47	2	47
+traits/Seq/Array--mean.cp	51	2	51
+traits/Seq/Array--prod.cp	47	2	47
 traits/Seq/Array--reduce.cp	42	2	42
 traits/Seq/AugSortedBag--each.cp	82	2	82
 traits/Seq/AugSortedBag--iter.cp	82	2	82

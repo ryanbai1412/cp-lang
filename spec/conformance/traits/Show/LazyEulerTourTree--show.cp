@@ -1,4 +1,5 @@
 // expect: ok, output "0 4 4"
+// engines: next
 use std.tree.{LazyEulerTourTree}
 use std.algebra.{add}
 domain V = 0..3

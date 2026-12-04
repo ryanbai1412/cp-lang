@@ -1,4 +1,5 @@
 // expect: ok, output "0: 1/1, 1: 2/3"
+// engines: next
 use std.flow.{ColorMatroid}
 domain E = 0..4
 domain C = 0..2

@@ -1,4 +1,5 @@
 // expect: ok, output "p q"
+// engines: next
 use std.marks.{Arena}
 var a = Arena<Str>()
 a.alloc("p")

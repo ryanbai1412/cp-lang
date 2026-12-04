@@ -1,4 +1,5 @@
 // expect: ok, output "1"
+// engines: next
 use std.hashmap.{Counter}
 var c: Counter<Char, Int> = Counter()
 c.push('a')

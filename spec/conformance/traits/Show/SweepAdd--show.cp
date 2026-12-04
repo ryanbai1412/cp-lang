@@ -1,4 +1,5 @@
 // expect: ok, output "5 0 5"
+// engines: next
 use std.prefix.{SweepAdd}
 domain D = 0..4
 var s = SweepAdd<D, Int>()

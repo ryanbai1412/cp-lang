@@ -1,4 +1,5 @@
 // expect: ok, output "0 2 2"
+// engines: next
 use std.dsu.{DsuNode, PersistentDsu}
 use std.persistent.{PArena}
 domain V = 0..3

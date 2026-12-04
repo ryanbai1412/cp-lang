@@ -1,4 +1,5 @@
 // expect: ok, output "3 4 8"
+// engines: next
 use std.bag.{SortedSet}
 var st: SortedSet<Int> = SortedSet()
 for x in [1, 4, 6, 8, 9]: st.add(x)

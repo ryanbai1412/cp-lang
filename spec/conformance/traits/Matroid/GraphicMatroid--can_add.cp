@@ -1,4 +1,5 @@
 // expect: ok, output "YES NO"
+// engines: next
 use std.flow.{GraphicMatroid}
 domain V = 0..3
 domain E = 0..3

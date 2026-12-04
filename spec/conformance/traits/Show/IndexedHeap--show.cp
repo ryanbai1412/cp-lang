@@ -1,4 +1,5 @@
 // expect: ok, output "2=5, 0=9"
+// engines: next
 use std.heap.{IndexedHeap}
 domain V = 0..4
 var h: IndexedHeap<V, Int> = IndexedHeap()

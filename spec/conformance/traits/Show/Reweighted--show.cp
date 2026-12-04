@@ -1,4 +1,5 @@
 // expect: ok, output "0->2:3 1->2:4"
+// engines: next
 use std.graph.{Graph}
 domain V = 0..3
 domain E = 0..2

@@ -1,5 +1,6 @@
 // expect: ok, output "YES YES"
 // input: "998244353"
+// engines: next
 use std.ntt.{FastProduct}
 let m: 2..=2 * 10 ** 9 = read()
 type Z = Mod<m>

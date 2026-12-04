@@ -1,4 +1,5 @@
 // expect: ok, output "1 element 1 element"
+// engines: next
 use std.heap.{MeldHeaps}
 var p = MeldHeaps<Int>()
 var h = p.of([5, 1])

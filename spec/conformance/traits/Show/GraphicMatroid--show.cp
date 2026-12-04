@@ -1,4 +1,5 @@
 // expect: ok, output "0-2 2-3 3-0"
+// engines: next
 use std.flow.{GraphicMatroid}
 domain V = 0..4
 domain E = 0..3

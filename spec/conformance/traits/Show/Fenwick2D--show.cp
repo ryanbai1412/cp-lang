@@ -1,4 +1,5 @@
 // expect: ok, output "0 0 0\n0 0 5"
+// engines: next
 use std.fenwick.{Fenwick2D}
 domain R = 0..2
 domain C = 0..3

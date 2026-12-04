@@ -1,4 +1,5 @@
 // expect: ok, output "0 10 7 4 2"
+// engines: next
 use std.prefix.{ArithDiff}
 domain D = 0..5
 var d = ArithDiff<D, Int>()
