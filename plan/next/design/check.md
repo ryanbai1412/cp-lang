@@ -152,6 +152,10 @@ pub struct DiagRef { pub item: ItemId, pub layer: Layer /* Items | Body */, pub 
   Vec<Option<Ty>>`, `impls.rs` ~900; `take_impl` takes `Option<Ty>`); the blanket-impl count at
   `impls.rs` ~788 uses `ProbeAny`; "any fn type of arity n" is `ProbeFn(n)` in the solver's
   query; `Subst::ty` expects every parameter; no `u32::MAX` id reaches a printed type (S21).
+- The domain table's `UNDECLARED` fallback (`domains.rs` ~104) is not one of K1's sentinels: a
+  body or const evaluation (through link) reaches it when a domain statement never ran, as in a
+  recovery mutant. It goes once a unit naming such a domain is refused before lower and link
+  (an `Unbuilt` reason, lower.md), after the lower split; until then its ends print nowhere (S21).
 - Who builds `Error`: the checker through `Sink` (4.3), items with its own item diagnostics, and
   nothing else. Lower, link and ir never build it: their fallbacks become `expect`s naming the
   invariant, or `CTy::Error` (no cause; link maps at `lib.rs` ~860; `prog.rs` ~64 becomes an
