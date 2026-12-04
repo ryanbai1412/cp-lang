@@ -251,7 +251,9 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
         let b = body(leaf);
         assert!(!b.contains("cpl_stack_enter"), "{b}");
         assert!(!b.contains("[&]"), "{b}");
+        assert!(b.contains("\nCPL_L "), "a leaf g++ may inline: {b}");
     }
+    assert!(body("f").contains("\nstatic "), "{}", body("f"));
     assert!(
         body("f").contains("cpl_stack_enter(cpl_sp, "),
         "{}",

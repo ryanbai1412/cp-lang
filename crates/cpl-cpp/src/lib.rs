@@ -39,7 +39,8 @@ const GLUE_INCLUDES: &str = r#"#include <cstdint>
 /// GLUE: the trace buffer, where an event showing a value captures what is written instead of
 /// stdout (`cpl_capture`), and the trap. Under ASan a trap is an ordinary call (`CPL_NORETURN`): ASan
 /// clears the whole stack before a noreturn call and warns on stderr past 64 MB of it, as the
-/// run's host stack is.
+/// run's host stack is. `CPL_L` heads a fn no call comes back to (`run::Stack::checked`), so
+/// g++ inlines it where it fits, as it does `at` and `get` into a loop.
 const GLUE_TRAP: &str = r#"// The innermost line of the user's file that is running (`ir::Site`).
 static int cpl_at = 0; static std::string* cpl_capture = nullptr;
 static char cpl_tb[1 << 16]; static size_t cpl_tn = 0;
@@ -50,6 +51,7 @@ static void cpl_tput(const char* p, size_t n) { if (cpl_tn + n > sizeof cpl_tb) 
 #else
 #define CPL_NORETURN [[noreturn]]
 #endif
+#define CPL_L static inline
 CPL_NORETURN static void cpl_trap(const char* code, const char* msg) {
     fflush(stdout); cpl_tflush();
     fprintf(stderr, "trap: %s: line %d: %s\n", code, cpl_at, msg);
@@ -293,13 +295,13 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for (i, t) in p.globals.iter().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
-    for (i, f) in funcs.iter().enumerate() {
-        put_line!(s, "{};", e.sig(i, f));
-    }
     let stack = cpl_ir::run::Stack::new(p, *limits);
     for (i, f) in funcs.iter().enumerate() {
+        put_line!(s, "{};", e.sig(i, f, !stack.checked(i)));
+    }
+    for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "// {}", f.name);
-        put_line!(s, "{} {{", e.sig(i, f));
+        put_line!(s, "{} {{", e.sig(i, f, !stack.checked(i)));
         if let Some(guard) = values::frame_guard(&stack, i) {
             put_line!(s, "{guard}");
         }
@@ -524,7 +526,7 @@ impl Emit<'_> {
         self.names.insert(t.clone(), n.clone());
         n
     }
-    fn sig(&self, i: usize, f: &Func<CTy>) -> String {
+    fn sig(&self, i: usize, f: &Func<CTy>, leaf: bool) -> String {
         let ps: Vec<String> = f
             .params
             .iter()
@@ -553,7 +555,8 @@ impl Emit<'_> {
             ps.push("B&& body".to_string());
             return format!("template <class B> static int f{i}({})", ps.join(", "));
         }
-        format!("static {} f{i}({})", self.names[&f.ret], ps.join(", "))
+        let head = if leaf { "CPL_L" } else { "static" };
+        format!("{head} {} f{i}({})", self.names[&f.ret], ps.join(", "))
     }
     /// The type a generator or lender hands to the caller's code.
     fn locals_of(&self, f: usize, _lend: bool) -> CTy {
