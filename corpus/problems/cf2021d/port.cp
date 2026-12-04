@@ -16,7 +16,7 @@ domain Drink = 0..m
 type Cut = Drink.cuts
 
 // best[r] max= the best day whose far end r is reached last in `order`.
-fn sweep<S>(mut best: [Cut]?Int, order: S, pref: Cut -> Int, end: ?[Cut]Int):
+fn sweep<S: Seq<Cut>>(mut best: [Cut]?Int, order: S, pref: Cut -> Int, end: ?[Cut]Int):
     var open: ?Int = None  // best open[p], p before here
     var low: ?Int = None   // least pref[l], l before here
     for c in order:
