@@ -372,7 +372,14 @@ let a2 = (..a, to: u)  // record update
   this one, and two such impls of one trait overlap, E0202. `impl Tr for _..=_`
   is an impl for every range type, whose body names it `Self`: a range type
   takes it before an impl for `Int`, so `(1..=3).at(9)` is `None` and
-  `read<List<1..=3>>()` reads each item as `1..=3`. (R08.4.5)
+  `read<List<1..=3>>()` reads each item as `1..=3`. `_..=_` written once as
+  a whole trait argument, `impl Tr<_..=_> for X`, is likewise `X`'s impl of
+  `Tr` at every range type, found by ordinary lookup: `M: Tr<T>` with `T`
+  a range type takes it. It meets another impl of `Tr` for `X` wherever that
+  one's argument may be a range type, an impl at `Int` included, and the two
+  are apart only where a bound of the other never holds, as for any two
+  impls (R08.1.2). `_..=_` nested inside an argument, or in both the type
+  and the trait, is refused. (R08.4.5)
 
 ## 8.5 What is deliberately missing
 

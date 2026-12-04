@@ -459,6 +459,8 @@ impl Subst<'_> {
     pub fn ty(&self, t: &Ty) -> Ty {
         match t {
             Ty::Param(i) => self.tys.get(*i).cloned().unwrap_or(Ty::Error),
+            // The range type the impl's `_..=_` is at, as its parameter `i` (R08.4.5).
+            Ty::AnyRange(i) => self.tys.get(*i).cloned().unwrap_or(Ty::AnyRange(*i)),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),
             Ty::Field(e, k) => Ty::Field(Box::new(self.ty(e)), *k),
             Ty::RangeTo(d, m, lo, k) => Ty::RangeTo(Box::new(self.ty(d)), *m, *lo, *k),

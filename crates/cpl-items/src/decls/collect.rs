@@ -1537,19 +1537,6 @@ pub(super) fn said(
     out
 }
 
-/// `_..=_` or `_.._` as an impl's type: every range type.
-pub(super) fn any_range(t: &super::forms::TyForm) -> bool {
-    use cpl_syntax::ast as next;
-    let super::forms::TyForm::Written(next::Type::Range(r)) = t else {
-        return false;
-    };
-    let Some(next::Expr::Range(re)) = r.expr() else {
-        return false;
-    };
-    let hole = |e: Option<next::Expr>| matches!(e, Some(next::Expr::Hole(_)));
-    hole(re.lo()) && hole(re.hi())
-}
-
 /// An impl's members are its trait's names: one under the name a member `@was` is E0605, which
 /// says the name now (decision 504). An impl's `let` is frozen where the impl is declared, so it
 /// reads no `var` (R04.2.26).

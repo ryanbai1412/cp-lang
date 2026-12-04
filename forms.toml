@@ -111,7 +111,7 @@ cases = "traits/Show/Mod--show.cp"
 [[form]]
 id = "syntax:HoleExpr"
 spec = "R01.8.4"
-check = "crates/cpl-check/src/expr.rs crates/cpl-items/src/decls/collect.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-items/src/decls/range_impl.rs"
 cases = "core-08/an-alias-answers-its-types-static-fns.cp"
 
 [[form]]
@@ -279,7 +279,7 @@ cases = "std-heap/heap-len-1.cp"
 [[form]]
 id = "syntax:RangeExpr"
 spec = "R01.8.4"
-check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/top.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/decls/tyconv/axis.rs"
+check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/loops.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/top.rs crates/cpl-check/src/variants.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/range_impl.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/decls/tyconv/axis.rs"
 cases = "traits/Sized/Range--len.cp"
 
 [[form]]
@@ -567,7 +567,7 @@ cases = "core-01/repeat-statement.cp"
 [[form]]
 id = "syntax:PathType"
 spec = "R02.1.2"
-check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/resolved.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/shapes.rs crates/cpl-items/src/decls/trait_impl.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/synth.rs"
+check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/has_bound.rs crates/cpl-check/src/resolved.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls.rs crates/cpl-items/src/decls/alias_where.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/decls/inherent.rs crates/cpl-items/src/decls/range_impl.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/shapes.rs crates/cpl-items/src/decls/trait_impl.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/laws.rs crates/cpl-items/src/synth.rs"
 cases = "matrix/optional/int--default_top.cp"
 
 [[form]]
@@ -645,7 +645,7 @@ cases = "core-02/existential-return.cp"
 [[form]]
 id = "syntax:RangeType"
 spec = "R01.10.4"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/range.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/collect/top_values.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/synth.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/range.rs crates/cpl-items/src/cycles.rs crates/cpl-items/src/decls/collect/top_values.rs crates/cpl-items/src/decls/range_impl.rs crates/cpl-items/src/decls/rests.rs crates/cpl-items/src/decls/tyconv.rs crates/cpl-items/src/synth.rs"
 cases = "core-03/rb1-q30-const-range-store.cp"
 
 [[form]]

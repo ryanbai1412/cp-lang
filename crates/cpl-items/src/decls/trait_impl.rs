@@ -1,6 +1,7 @@
 //! Pass two for a trait impl, read from its form: its parameters, header, associated types,
 //! bounds and methods, checked against the impls already made (R08.1).
 use super::forms::{FnForm, Form, ImplForm, TyForm};
+use super::range_impl::{at_every_range, range_params};
 use super::tyconv::{self, conv_form, trait_ref, TyCx};
 use super::Impls;
 use super::*;
@@ -110,12 +111,9 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         }
     }
     let hidden = hidden_params(d, &heads, &mut generics);
-    // `_..=_`: a parameter of the impl's own that only a range type meets, which its body
-    // names `Self`.
-    let range_param = super::collect::any_range(&form.self_ty).then(|| {
-        generics.push(d.syms.intern("Self"));
-        generics.len() - 1
-    });
+    let Some((range_param, arg_range)) = range_params(d, form, tr, item, &mut generics) else {
+        return Made::Done;
+    };
     let doms = super::structs::doms(d, mid);
     let tables = d.tables();
     let mut errors = Vec::new();
@@ -138,21 +136,19 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        any_range: None,
         seen: Some(&seen),
     };
-    let for_ = match range_param {
-        Some(i) => Ty::Param(i),
-        None => conv_form(&mut cx, &form.self_ty, &mut errors),
-    };
+    let for_ =
+        range_param.map_or_else(|| conv_form(&mut cx, &form.self_ty, &mut errors), Ty::Param);
     cx.self_ty = Some(for_.clone());
-    let head = match range_param {
-        Some(i) => Ty::AnyRange(i),
-        None => for_.clone(),
-    };
+    let head = range_param.map_or_else(|| for_.clone(), Ty::AnyRange);
+    cx.any_range = arg_range;
     let tref = match home.is_some() {
         true => home_trait_ref(&mut cx, &home_names, tr, &mut errors),
         false => trait_ref(&mut cx, tr, &mut errors),
     };
+    cx.any_range = None;
     let tref = tref.map(|r| d.with_defaults(r, &for_));
     let start = item.at(Span::new(form.span.start, form.span.start));
     // An associated type is the argument the impl's body writes: `type Arc = A`.
@@ -225,7 +221,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // A range type is a domain with an order (R04.2.31), so `Self` in a `_..=_` impl's fns
     // meets `Domain` and `Ordered`; the impl itself is not bound by them.
     let mut fn_bounds = ibounds.clone();
-    if let Some(i) = range_param {
+    for i in range_param.into_iter().chain(arg_range) {
         for tr in [d.roles.domain, d.roles.order].into_iter().flatten() {
             let r = TraitRef {
                 tr,
@@ -305,10 +301,12 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     // An impl for every record with some fields is not a blanket one: a record takes it over a
     // blanket impl it also meets (R08.4.5).
     let rank = d.rank_of(&head, &ibounds);
+    let head_ref = at_every_range(d, &tref, arg_range);
     // Two impls whose heads meet are apart where a bound of one never holds: no impl this
     // module sees, its own and those of the modules it reads, gives it there (R08.1.2).
     let clashes = |d: &Decls, im: &ImplDecl| {
-        (d.meets(im, rank, &tref, &head, &ibounds)).is_some_and(|bs| d.never_held(bs).is_empty())
+        (d.meets(im, rank, &head_ref, &head, &ibounds))
+            .is_some_and(|bs| d.never_held(bs).is_empty())
     };
     // A transparent alias is the type it names everywhere, so an impl for it would be one for
     // every value of that type (R02.6.2).
@@ -334,7 +332,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let mut absent = Vec::new();
     let mut clash = false;
     for im in (d.impls.iter()).filter(|im| d.live(im) && !(written && im.derived)) {
-        let Some(bs) = d.meets(im, rank, &tref, &head, &ibounds) else {
+        let Some(bs) = d.meets(im, rank, &head_ref, &head, &ibounds) else {
             continue;
         };
         let apart = d.never_held(bs);
@@ -500,7 +498,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     let generics = generics.iter().map(|g| d.text(*g).to_string()).collect();
     d.item_type_names.push((mid, item.clone(), seen.take()));
     d.push_impl(ImplDecl {
-        trait_: tref,
+        trait_: head_ref,
         generics,
         bounds: ibounds,
         for_: head,

@@ -47,7 +47,8 @@ impl Decls {
             || (self.impls.iter()).any(|im| {
                 im.trait_.tr == tr
                     && self.live(im)
-                    && self.gives(&im.for_, &im.bounds, t, depth - 1)
+                    && (self.gives(&im.for_, &im.bounds, t, depth - 1)
+                        || (im.for_ == Ty::Int && matches!(t, Ty::AnyRange(_))))
             })
     }
     /// Whether an impl for `head` with `bounds` may give its trait at `t`.
@@ -1070,7 +1071,9 @@ fn meet<'a>(a: (&'a Ty, &'a [Ty]), b: (&'a Ty, &'a [Ty])) -> Option<Meet<'a>> {
     let mut m = Meet::default();
     let met = m.unify((false, a.0), (true, b.0))
         && a.1.len() == b.1.len()
-        && (a.1.iter().zip(b.1)).all(|(x, y)| m.unify((false, x), (true, y)));
+        && (a.1.iter().zip(b.1)).all(|(x, y)| {
+            super::range_impl::int_meets_range(x, y) || m.unify((false, x), (true, y))
+        });
     met.then_some(m)
 }
 /// Where two impls' headers meet, each bound of either as the trait it asks of the type there,
@@ -1155,6 +1158,7 @@ impl<'a> Meet<'a> {
                     && x.iter().zip(y).all(|(x, y)| self.unify((sa, x), (sb, y)))
             }
             (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
+            (Ty::AnyRange(_), t) | (t, Ty::AnyRange(_)) => super::range_impl::meets_any_range(t),
             _ => a == b,
         }
     }

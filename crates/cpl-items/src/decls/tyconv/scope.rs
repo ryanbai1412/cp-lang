@@ -47,6 +47,7 @@ impl BodyScope<'_> {
             ret_slots: None,
             next_set: None,
             top_ranges: None,
+            any_range: None,
             seen: self.seen,
         };
         let r = f(&mut cx, &mut errors);
@@ -154,6 +155,7 @@ pub(in crate::decls) fn see_aliases(d: &mut Decls, from: usize) {
             ret_slots: None,
             next_set: Some(0),
             top_ranges: None,
+            any_range: None,
             seen: Some(&seen),
         };
         // What is wrong in it is said at its uses, and as E0323 for a cycle.

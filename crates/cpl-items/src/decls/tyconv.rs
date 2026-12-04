@@ -129,6 +129,9 @@ pub(super) struct TyCx<'a> {
     pub(super) axes: Option<&'a HashMap<cpl_diag::Span, Ty>>,
     /// Where a signature keeps its ranges that end at top-level `let`s; `None` where none may.
     pub(super) top_ranges: Option<&'a std::cell::RefCell<Vec<TopRange>>>,
+    /// The impl parameter a whole `_..=_` trait argument stands for, while its trait is read
+    /// (R08.4.5).
+    pub(super) any_range: Option<usize>,
     /// Where a name the type writes names a struct or a domain, item-relative, for the editor;
     /// `None` where nothing records.
     pub(super) seen: Option<&'a std::cell::RefCell<TypeNames>>,
@@ -201,6 +204,7 @@ pub(super) fn alias(
         ret_slots: cx.ret_slots,
         next_set: cx.next_set,
         top_ranges: cx.top_ranges,
+        any_range: None,
         seen: None,
     };
     let t = conv(&mut inner, &decl.ty, errors);
@@ -841,6 +845,12 @@ fn conv_record(cx: &mut TyCx, r: &next::RecordType, errors: &mut Vec<Msg>) -> Ty
 /// `RangeEnds` (`0..P`, R03.5.1), and `lo..=D.m + k` a range to a domain's getter.
 fn conv_range(cx: &mut TyCx, re: &next::RangeExpr, errors: &mut Vec<Msg>) -> Ty {
     let (lo, hi) = (re.lo(), re.hi());
+    // `_..=_` among an impl's trait arguments: the impl's own parameter that only a range type
+    // meets (R08.4.5).
+    let hole = |e: &Option<Expr>| matches!(e, Some(Expr::Hole(_)));
+    if let (true, true, Some(i)) = (hole(&lo), hole(&hi), cx.any_range) {
+        return param(cx, i);
+    }
     let lo_end = match &lo {
         Some(e) => end(cx, e),
         None => Some(End::Lit(i64::MIN + 1)),

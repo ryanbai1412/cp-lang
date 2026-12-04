@@ -36,6 +36,7 @@ mod marks;
 mod members;
 mod names;
 mod overload;
+mod range_impl;
 pub mod read;
 mod restate;
 mod rests;
@@ -1405,6 +1406,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         ret_slots: None,
         next_set: Some(outer_sets),
         top_ranges: Some(&top_ranges),
+        any_range: None,
         seen: Some(&seen),
     };
     let mut errors = Vec::new();

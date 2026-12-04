@@ -47,6 +47,7 @@ pub(super) fn struct_sets(d: &mut Decls, mid: ModId, sd: &StructForm) -> usize {
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        any_range: None,
         seen: None,
     };
     let mut errors = Vec::new();
@@ -87,6 +88,7 @@ pub(super) fn struct_defaults(
         ret_slots: None,
         next_set: None,
         top_ranges: None,
+        any_range: None,
         seen: None,
     };
     let mut errors = Vec::new();
@@ -121,6 +123,7 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         ret_slots: None,
         next_set: Some(0),
         top_ranges: None,
+        any_range: None,
         seen: Some(&seen),
     };
     let mut errors = Vec::new();
@@ -182,12 +185,8 @@ pub(super) fn struct_body(d: &mut Decls, mid: ModId, item: &ItemId, id: StructId
         };
         let fid = add_fn(d, mid, item.clone(), &f, within);
         match methods.get(&f.name) {
-            Some(&first) => {
-                d.join_overloads(first, fid, item, f.span);
-            }
-            None => {
-                methods.insert(f.name, fid);
-            }
+            Some(&first) => _ = d.join_overloads(first, fid, item, f.span),
+            None => _ = methods.insert(f.name, fid),
         }
     }
     for l in &sd.laws {
@@ -251,6 +250,7 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
         ret_slots: None,
         next_set: None,
         top_ranges: None,
+        any_range: None,
         seen: None,
     };
     let mut errors = Vec::new();
