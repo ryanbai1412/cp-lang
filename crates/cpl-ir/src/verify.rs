@@ -213,17 +213,17 @@ pub fn broken<T: StageTy + PartialEq + std::fmt::Debug>(
     globals: usize,
     insts: &[Func<T>],
 ) -> Vec<Rule> {
-    let v = walk_in(f, stage, callees, globals, insts);
+    let v = walk_in(f, stage, callees, (globals, &[]), insts);
     v.out.into_iter().map(|(r, _)| r).collect()
 }
 
 /// `all` on a program's instances, which also checks that each argument a call gives has the
 /// type of the param it fills (a lend aside), so an instance picked for the wrong marks
 /// (`Add<S>` given a `Rev<lent List>`) fails here rather than in a backend.
-pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: usize) -> Vec<Msg> {
+pub fn instances(fs: &[Func<CTy>], stage: Stage, globals: &[CTy]) -> Vec<Msg> {
     let callees = callees(fs);
     (fs.iter())
-        .flat_map(|f| walk_in(f, stage, &callees, globals, fs).out)
+        .flat_map(|f| walk_in(f, stage, &callees, (globals.len(), globals), fs).out)
         .map(|(_, e)| Msg::internal(format!("{stage:?} IR: {e}")))
         .collect()
 }
@@ -299,15 +299,16 @@ fn walk<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     callees: &'a [Callee],
     globals: usize,
 ) -> V<'a, T> {
-    walk_in(f, stage, callees, globals, &[])
+    walk_in(f, stage, callees, (globals, &[]), &[])
 }
 
-/// `walk`, with the instances `insts` its calls name when their params are to be checked.
+/// `walk`, with the instances `insts` its calls name when their params are to be checked, and
+/// the program's count of globals with the types of those known.
 fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
     f: &'a Func<T>,
     stage: Stage,
     callees: &'a [Callee],
-    globals: usize,
+    (globals, global_tys): (usize, &'a [T]),
     insts: &'a [Func<T>],
 ) -> V<'a, T> {
     let mut v = V {
@@ -315,6 +316,7 @@ fn walk_in<'a, T: StageTy + PartialEq + std::fmt::Debug>(
         stage,
         callees,
         globals,
+        global_tys,
         insts,
         set: vec![false; f.locals.len()],
         loops: 0,
@@ -338,6 +340,7 @@ struct V<'a, T: IrStage> {
     stage: Stage,
     callees: &'a [Callee],
     globals: usize,
+    global_tys: &'a [T],
     insts: &'a [Func<T>],
     set: Vec<bool>,
     loops: usize,
@@ -634,8 +637,8 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
         }
     }
 
-    /// Each argument of a call of instance `i` that is a value or a viewed local has the type
-    /// of the param it fills.
+    /// Each argument of a call of instance `i` that is a value, a viewed local or a viewed
+    /// global has the type of the param it fills.
     fn params(&mut self, i: usize, xs: &[Arg<T>]) {
         let Some(g) = self.insts.get(i) else {
             return;
@@ -644,6 +647,7 @@ impl<T: StageTy + PartialEq + std::fmt::Debug> V<'_, T> {
             let given = match a {
                 Arg::Value(e) => &e.ty,
                 Arg::View(Place::Local(l)) if *l < self.f.locals.len() => &self.f.locals[*l],
+                Arg::View(Place::Global(g)) if *g < self.global_tys.len() => &self.global_tys[*g],
                 _ => continue,
             };
             if let Some(want) = g.locals.get(p).filter(|t| *t != given) {

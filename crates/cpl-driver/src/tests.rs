@@ -874,8 +874,7 @@ fn a_default_lambda_in_a_generic_fn_has_the_callers_types() {
 fn a_trait_argument_takes_the_marks_of_its_argument() {
     let src = "let small = [1, 2]\nlet large = [4, 3]\nprint(small + large.rev)\n";
     let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
-    let g = c.prog.globals.len();
-    let bad = cpl_ir::verify::instances(&c.prog.insts, cpl_ir::verify::Stage::Raw, g);
+    let bad = cpl_ir::verify::instances(&c.prog.insts, cpl_ir::verify::Stage::Raw, &c.prog.globals);
     assert!(bad.is_empty(), "{bad:?}");
     assert_eq!(c.run("").output, "1 2 3 4\n");
 }
