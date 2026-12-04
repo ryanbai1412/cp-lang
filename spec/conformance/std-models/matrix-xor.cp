@@ -161,7 +161,7 @@ for k in 0..n:
             let full = rank_b(q, s) == s
             let inv = sq.inverse()
             let id = BitMat.identity(s)
-            let back = if inv != None: sq.mul(inv!) else: id
+            let back = if inv != None: sq.mul(inv!) else: BitMat.identity(s)
             if sq.det() != full or (inv != None) != full: bad = "op {k}: BitMat.det/inverse {s}"
             elif any(id.get(i, j) != (i == j) for i in 0..s, j in 0..s): bad = "op {k}: BitMat.identity({s})"
             elif full and any(back.get(i, j) != (i == j) for i in 0..s, j in 0..s): bad = "op {k}: BitMat.inverse {s}"

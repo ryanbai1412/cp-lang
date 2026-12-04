@@ -339,6 +339,10 @@ core-01/generator-test-counts-trues.cp	run	canonical	pass
 core-01/generator-test-counts-trues.cp	run	cpp	pass	
 core-01/generator-test-counts-trues.cp	run	engine	pass	
 core-01/generator-test-counts-trues.cp	run	interp	pass	
+core-01/generator-tests-of-several-clauses.cp	check	next	pass	
+core-01/generator-tests-of-several-clauses.cp	run	canonical	pass	
+core-01/generator-tests-of-several-clauses.cp	run	engine	pass	
+core-01/generator-tests-of-several-clauses.cp	run	interp	pass	
 core-01/getter-no-parens.cp	check	next	pass	
 core-01/getter-no-parens.cp	run	canonical	pass	
 core-01/getter-no-parens.cp	run	cpp	pass	
@@ -15914,7 +15918,10 @@ std-models/math-round.cp	run	canonical	pass
 std-models/math-round.cp	run	cpp	pass	
 std-models/math-round.cp	run	engine	pass	
 std-models/math-round.cp	run	interp	pass	
-std-models/math-sums.cp	check	next	wrong-reject	check: program:59:38: E0303: expected 1 arguments, found 0
+std-models/math-sums.cp	check	next	pass	
+std-models/math-sums.cp	run	canonical	pass	
+std-models/math-sums.cp	run	engine	pass	
+std-models/math-sums.cp	run	interp	pass	
 std-models/math-tower.cp	check	next	pass	
 std-models/math-tower.cp	run	canonical	pass	
 std-models/math-tower.cp	run	engine	pass	
@@ -15933,7 +15940,7 @@ std-models/matrix-sparse.cp	run	canonical	pass
 std-models/matrix-sparse.cp	run	cpp	pass	
 std-models/matrix-sparse.cp	run	engine	pass	
 std-models/matrix-sparse.cp	run	interp	pass	
-std-models/matrix-xor.cp	check	next	wrong-reject	check: program:152:12: E0303: expected 1 arguments, found 0
+std-models/matrix-xor.cp	check	next	timeout	the interpreter passed 10 s
 std-models/meld-heap.cp	check	next	pass	
 std-models/meld-heap.cp	run	canonical	pass	
 std-models/meld-heap.cp	run	engine	pass	

@@ -14,8 +14,8 @@
 # renewals = 0
 
 [[debt]]
-items = "status: std-math/dirichlet-du-min25-match-brute.cp check next; status: std-flow/best-matching-matches-brute-force.cp check next; status: std-models/geometry-area.cp check next; status: std-bag/aug-sorted-bag-set-match-brute.cp check next; status: std-heap/meld-heaps-skew-spine-stays-iterative.cp check next; status: std-lazy/seq-fold-matches-brute.cp check next"
-reason = "check and run right now (geometry-area was a wrong reject before); the reference interpreter runs past 10 s a form (dirichlet 27-32 s), debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
+items = "status: std-math/dirichlet-du-min25-match-brute.cp check next; status: std-flow/best-matching-matches-brute-force.cp check next; status: std-models/geometry-area.cp check next; status: std-bag/aug-sorted-bag-set-match-brute.cp check next; status: std-heap/meld-heaps-skew-spine-stays-iterative.cp check next; status: std-lazy/seq-fold-matches-brute.cp check next; status: std-models/matrix-xor.cp check next"
+reason = "check and run right now (geometry-area and matrix-xor were wrong rejects before); the reference interpreter runs past 10 s a form (dirichlet 27-32 s), debug or optimized: tree-walking overhead, owed by p1.8 debug/release"
 opened = "2026-12-01"
 step = "p1.8"
 renewals = 1

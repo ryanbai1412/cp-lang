@@ -798,8 +798,9 @@ impl Infer<'_> {
 /// `all(x > 1 for x in xs)` as the call it means: what is walked, and the test of each `x`.
 pub(super) struct TestsForm {
     pub iter: next::Expr,
-    pub pat: next::Pattern,
-    pub test: next::Expr,
+    /// `x` and `x > 1` of a one-clause generator; `None` when `iter` is the whole generator, of
+    /// several clauses or a filter, whose elements are the tests themselves.
+    pub each: Option<(next::Pattern, next::Expr)>,
 }
 
 /// `all(x > 1 for x in xs)` passed to a fn whose next parameter is a test is `all(xs, x => x > 1)`:
@@ -809,16 +810,23 @@ pub(super) fn tests_form(fd: &decls::FnDecl, args: &[CallArg]) -> Option<TestsFo
     let Some(next::Expr::Generator(g)) = a.written() else {
         return None;
     };
-    let clauses: Vec<next::CompClause> = g.clauses().collect();
-    let [c] = &clauses[..] else { return None };
     let test = matches!(fd.params.first().map(|p| &p.ty), Some(Ty::Fn(ps, r, _)) if ps.len() == 1 && **r == Ty::Bool);
-    if !(fd.self_mode != SelfMode::None && test && c.filters().next().is_none()) {
+    if !(fd.self_mode != SelfMode::None && test) {
         return None;
     }
+    let clauses: Vec<next::CompClause> = g.clauses().collect();
+    // `all(p[i, j] for i in V, j in V)`, `any(x > 0 for x in xs if odd(x))`: the generator's
+    // own elements are the tests, `(..).all(t => t)`.
+    let ([c], None) = (
+        &clauses[..],
+        clauses.iter().find_map(|c| c.filters().next()),
+    ) else {
+        let iter = next::Expr::Generator(g.clone());
+        return Some(TestsForm { iter, each: None });
+    };
     Some(TestsForm {
         iter: c.iter()?,
-        pat: c.pattern()?,
-        test: g.body()?,
+        each: Some((c.pattern()?, g.body()?)),
     })
 }
 
@@ -885,13 +893,7 @@ impl Infer<'_> {
             }
             _ => None,
         };
-        let param = super::lambda::LamParam {
-            pat: Some(t.pat),
-            ty: None,
-            mutable: false,
-        };
-        let body = super::lambda::LamBody::Arm(next::ArmBody::Expr(t.test));
-        let test = self.lambda_of(vec![param], None, body, test_ty.as_ref(), span);
+        let test = self.test_lambda(t.each, test_ty.as_ref(), span);
         let test = [CallArg::held(None, test, span)];
         Some(self.member_on(seq, name, Some(&test), span, want, &[]))
     }
@@ -1520,13 +1522,7 @@ impl Infer<'_> {
         }
         self.solve(false);
         let want = fd.params.first().map(|p| sub.ty(&p.ty));
-        let param = super::lambda::LamParam {
-            pat: Some(t.pat),
-            ty: None,
-            mutable: false,
-        };
-        let body = super::lambda::LamBody::Arm(next::ArmBody::Expr(t.test));
-        let test = self.lambda_of(vec![param], None, body, want.as_ref(), span);
+        let test = self.test_lambda(t.each, want.as_ref(), span);
         vec![
             CallArg::held(None, seq, iter_at),
             CallArg::held(None, test, span),

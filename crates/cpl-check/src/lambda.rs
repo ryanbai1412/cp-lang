@@ -201,6 +201,31 @@ impl<'a> Infer<'a> {
         }
         t.clone()
     }
+    /// A tests form's test: `x => x > 1`, or `t => t` when the generator's elements are tests.
+    pub(super) fn test_lambda(
+        &mut self,
+        each: Option<(next::Pattern, next::Expr)>,
+        want: Option<&Ty>,
+        span: Span,
+    ) -> TExpr {
+        let (pat, body) = match each {
+            Some((pat, test)) => (Some(pat), LamBody::Arm(next::ArmBody::Expr(test))),
+            None => {
+                let same = move |_: &mut Infer, args: Vec<TExpr>, _: &Ty| {
+                    args.into_iter()
+                        .next()
+                        .unwrap_or_else(|| Self::error_node(span))
+                };
+                (None, LamBody::Built(Box::new(same)))
+            }
+        };
+        let param = LamParam {
+            pat,
+            ty: None,
+            mutable: false,
+        };
+        self.lambda_of(vec![param], None, body, want, span)
+    }
     /// A lambda made from its parameters, result and body (R06.1): a written `(a, b) => e`, a
     /// nested `fn`, or a fn value the checker makes (`xs.map(bump)`).
     pub(super) fn lambda_of(
