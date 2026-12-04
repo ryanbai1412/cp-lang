@@ -13,6 +13,7 @@ callee-edit/owned-result.b.cp	check	next	pass
 callee-edit/owned-result.b.cp	run	canonical	pass	
 callee-edit/owned-result.b.cp	run	engine	pass	
 callee-edit/owned-result.b.cp	run	interp	pass	
+core-01/a-coalesce-right-of-a-max-assign.cp	check	next	unbuilt	check: program:6:8: E0302: expected `Int`, found `?Int`
 core-01/a-dot-ending-its-line-takes-no-name-from-the-next.cp	check	next	pass	E0103: expected a field name after `.`, found the end of the line
 core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	E0410: `continue` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the 
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	check	next	pass	
@@ -30,6 +31,7 @@ core-01/a-parenthesized-pattern-is-its-pattern.cp	check	next	pass
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	canonical	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	engine	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	interp	pass	
+core-01/a-propagate-inside-a-call-argument.cp	check	next	unbuilt	check: program:6:12: slice: Try
 core-01/a-semicolon-separates-top-level-statements.cp	check	next	pass	
 core-01/a-semicolon-separates-top-level-statements.cp	run	canonical	pass	
 core-01/a-semicolon-separates-top-level-statements.cp	run	engine	pass	
@@ -2067,6 +2069,7 @@ core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass
 core-04/a-domain-counts-a-list-of-elements.cp	run	interp	pass	
 core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `F64`
 core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `P`
+core-04/a-fn-param-over-a-run-time-range.cp	check	next	unbuilt	decls: program:6:10: slice: an array indexed by a range outside a `let` or `read`
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	check	next	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	canonical	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	engine	pass	
@@ -2076,6 +2079,7 @@ core-04/a-part-or-a-built-value-returned.cp	run	canonical	pass
 core-04/a-part-or-a-built-value-returned.cp	run	cpp	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	engine	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	interp	pass	
+core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	wrong-reject	check: program:8:6: E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
 core-04/a1-walk-fold.cp	check	next	pass	
 core-04/a1-walk-fold.cp	run	canonical	pass	
 core-04/a1-walk-fold.cp	run	cpp	pass	
@@ -2150,6 +2154,7 @@ core-04/an-int-cut-past-a-lists-range-traps.cp	check	next	pass
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	canonical	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	engine	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	interp	pass	
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	check	next	wrong-reject	check: program:8:7: E0606: `Set<1..=100>` does not implement `Contains`
 core-04/an-ordered-bound-steps-a-domain.cp	check	next	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	canonical	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	engine	pass	
@@ -6155,6 +6160,7 @@ core-08/an-alias-answers-its-types-static-fns.cp	run	canonical	pass
 core-08/an-alias-answers-its-types-static-fns.cp	run	cpp	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	engine	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	interp	pass	
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	check	next	unbuilt	check: program:10:1: E0606: `Node` does not implement `Hash`
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	check	next	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	canonical	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	cpp	pass	
@@ -6182,6 +6188,7 @@ core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	canonical	pass
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	cpp	pass	
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	engine	pass	
 core-08/an-omitted-default-takes-int-for-its-open-param.cp	run	interp	pass	
+core-08/an-overload-set-for-an-unfixed-parameter-takes-int.cp	check	next	wrong-reject	check: program:5:28: E0701: `a function` has 2 impls of `FromOp` that fit here: write the trait's arguments
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	check	next	pass	
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	run	canonical	pass	
 core-08/assoc-bound-met-by-a-type-with-its-own-assoc-type.cp	run	engine	pass	
@@ -7921,6 +7928,7 @@ core-10/yes-answers.cp	run	canonical	pass
 core-10/yes-answers.cp	run	cpp	pass	
 core-10/yes-answers.cp	run	engine	pass	
 core-10/yes-answers.cp	run	interp	pass	
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	check	next	wrong-reject	check: program:7:7: E0606: `Op` does not implement `Op`
 core-11/a-filler-name-gives-no-role.cp	check	next	pass	
 core-11/a-filler-name-gives-no-role.cp	run	canonical	pass	
 core-11/a-filler-name-gives-no-role.cp	run	cpp	pass	
@@ -8552,6 +8560,7 @@ diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_o
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	wrong-reject	check: program:6:7: E0606: `-1000..=1000` does not implement `Add`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
 lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`
 lib-ops-ranges/fenwick-range-is-fold.cp	check	next	pass	
@@ -13864,6 +13873,7 @@ std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	canonical	pass
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	engine	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	interp	pass	
 std-graph/dial-source-and-unreachable.cp	check	next	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	check	next	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 std-graph/dijkstra-multi-source-and-until.cp	check	next	pass	
 std-graph/dijkstra-multi-source-and-until.cp	run	canonical	pass	
 std-graph/dijkstra-multi-source-and-until.cp	run	engine	pass	
@@ -17270,6 +17280,7 @@ std-seq/insert-remove-front-middle-end.cp	run	canonical	pass
 std-seq/insert-remove-front-middle-end.cp	run	cpp	pass	
 std-seq/insert-remove-front-middle-end.cp	run	engine	pass	
 std-seq/insert-remove-front-middle-end.cp	run	interp	pass	
+std-seq/inverse-as-a-constructor-argument.cp	check	next	wrong-reject	check: program:6:34: E0606: `a.indexed` does not implement `Domain`
 std-seq/inverse-empty.cp	check	next	pass	
 std-seq/inverse-empty.cp	run	canonical	pass	
 std-seq/inverse-empty.cp	run	engine	pass	

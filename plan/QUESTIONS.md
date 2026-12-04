@@ -116,3 +116,38 @@ Options: (a) keep both: budgets by `crateOf`, gate by `gateCrateOf`; (b) budgets
 Recommendation: (b). The crate whose change grows the code is the one charged, the gate and budgets agree, and `gateCrateOf` replaces `crateOf`. Budgets move with the bytes, so no crate gets room it didn't have.
 How to reverse it: `crateOf` is one function; the budgets file is regenerated from a named build.
 Meanwhile: (a). Owner to decide: Core (budgets) with site (measurement).
+
+### idioms: does an integer literal take the `Mod` type of its sibling?
+`type Z = Mod<998244353>; print(if c == 0: Z(2) else: 0)` is E0302 "expected `Int`, found `Mod<998244353>`"; so is `[(h, z)] + [(y, 1)]` with `z: Z`. R02.10.1 unifies `if`/`else` branches and list elements before generics are fixed, with only `None` joining `T` to `?T` named; R01.8.8 lets a list literal build any `ListLiteral` type, but no rule says whether an integer literal adopts a sibling's `Mod<P>` (spec/core/03-numbers-layout.md §5, R03.5.1, is silent). Ports: cf2022e1, cf2150b, cf2039f1.
+Options: (a) a literal adopts the sibling's numeric type when it converts (`Z(0)`), as `let z: Z = 0` would; (b) no: write `Z(0)`.
+Recommendation: (a). The branch's other side states the type, and writing `Z(0)` in an `else:` is ceremony.
+How to reverse it: one unification rule in R02.10.1.
+Meanwhile: the three ports stay owed in tests/corpus.tsv.
+
+### idioms: does `[domain S]Char = read()` name `S`?
+Decisions 1.6 and 2.14 keep opt-in `[domain S]Char = read()` for multi-string domain DP, but spec/ never shows the form; 2.14 says binding a package opens it as `[x.Idx]T` and spec/core/04b-keys.md uses only `t.Idx`. Ports reading `S.count` or `S.len` after `let s: [domain S]Char = read()` fail with E0201 "no `S` in scope": cheerio1s5, noimps22p5, ioi99p2, mccc5j4, nccc8s2.
+Options: (a) the binding names `S` in scope after it (the decisions' spelling); (b) only `s.Idx` names it, and the form is `let s: [domain]Char = read()`.
+Recommendation: (a) if 1.6 stands; then spec/core/04b-keys.md gains the form and a case.
+How to reverse it: the ports switch to `s.Idx`.
+Meanwhile: the five ports stay owed.
+
+### idioms: does an assignment's target type a `None` or a generic argument?
+`(digit[x], used[d]) = (None, false)` with `digit: [X]?Digit` is E0806 "nothing here says what `None` is an optional of"; so is `(bowl[x], bowl[red]) = (bowl[red], None)`. `List(chain(top, snake, [(r, 0) for r in rows]))` with three lists of `(Int, Int)` is E0806 "nothing here says what `T` is in this call of `chain`". R02.10.1 makes inference local and joins `None` with `T` among siblings, but says nothing of a tuple assignment's places typing its right side, nor of a variadic `..seqs` fixing `T`. Ports: ccc99s5, wac6p6, yac7p2.
+Options: (a) the places of a tuple assignment type the tuple, as an annotation would, and `chain`'s `T` comes from its arguments; (b) write the types.
+Recommendation: (a). The types are on the same line.
+How to reverse it: one inference rule.
+Meanwhile: the three ports stay owed.
+
+### idioms: does a function value whose parameter is wider fit a narrower slot?
+`fn top_power(p: Int) -> Int` passed as `primes.map(top_power)` over `List<0..=2e9>` is E0302 "this function does not fit `(0..=2000000000) -> Int`"; `given.sorted(by: length)` with `fn length(s: (l: Int, r: Int)) -> Int` over `(l: 0..=1e9, r: 0..=1e9)` cells fails the same way. R04.4 item 2 makes a range value widen to `Int` free, and decision 246 forbids widening an array's cells, but no rule says whether a fn taking `Int` is a fn taking `0..=2e9` (each call widens one value, no copy). Ports: cf2237g, noi16p4.
+Options: (a) a fn value fits where its parameters are wider (each call converts one value free); (b) no: write `p => top_power(p)`.
+Recommendation: (a). The lambda wrapper is pure ceremony and costs nothing to remove.
+How to reverse it: one subsumption rule.
+Meanwhile: the two ports stay owed.
+
+### idioms: does `if let` bind a value that is not optional?
+`let at = a.inverse(); for v in Val: if let p = at[v]: ...` with `at: [Val]Pos` is E0501 "`if let` on a `Pos`" (the compiler's unbuilt list, which says the program is fine). R01.7.1 says "a binder's pattern is against the optional's value", so it names only optionals; whether a plain value always matches (like `let`) or is an error is not written. Ports: cf2084e, nccc10s4.
+Options: (a) an error with a fix dropping the `if let` (the binder can't fail); (b) always matches.
+Recommendation: (a). An `if` that can't fail misleads the reader.
+How to reverse it: one line in R01.7.1.
+Meanwhile: the two ports stay owed; no conformance case until this is decided.
