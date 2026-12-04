@@ -1718,13 +1718,15 @@ impl AssignStmt {
         None
     }
 
-    /// The place written: `a[i]` in `a[i] += 1`. `None` when nothing is before the operator
-    /// (`= v`), so the value is never also the place.
+    /// The place written: `a[i]` in `a[i] += 1`. `None` when nothing is written before the
+    /// operator (`= v`, whose place the parser marks `Missing`), so the value is never also the
+    /// place and no hole sits where none was typed.
     pub fn target(&self) -> Option<Expr> {
         let op = self.op_token()?;
         (self.0.children())
             .filter(|n| n.span().end <= op.span().start)
             .find_map(Expr::cast)
+            .filter(|e| !matches!(e, Expr::Missing(_)))
     }
 
     /// The value after the operator.

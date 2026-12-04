@@ -1614,3 +1614,22 @@ fn a_use_line_cut_short_resolves_its_root() {
         api.highlights().unwrap();
     }
 }
+
+#[test]
+fn a_member_hole_before_a_stray_assignment_is_one_fact() {
+    // `..=` with a `.` deleted: the header ends at `a.`, and `=a` is an assignment with nothing
+    // before its `=`, so the zero-width spot after the `.` is the member hole alone.
+    let src = "fn f(a: Int) -> Int:\n    var s = 0\n    for i in a.=a:\n        s += i\n    s\nprint(f(1))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    api.highlights().unwrap();
+    let at = src.find("a.=").unwrap() as u32 + 3;
+    let (_, decl) = api.name_at(at).unwrap().unwrap();
+    assert!(
+        matches!(decl.key, cpl_driver::host::DeclKey::Param { .. }),
+        "{:?}",
+        decl.key
+    );
+}
