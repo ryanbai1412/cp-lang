@@ -260,6 +260,8 @@ impl Infer<'_> {
             | Resolution::BindsDomain { .. }
             | Resolution::Var(_)
             | Resolution::Const(_)
+            | Resolution::Context(_)
+            | Resolution::CtxField { .. }
             | Resolution::TypeValue { .. }
             | Resolution::Type(_)
             | Resolution::Candidates(_)

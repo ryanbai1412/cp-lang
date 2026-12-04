@@ -11,7 +11,7 @@ use cpl_items::decls::Role;
 pub(super) use super::resolved::Called;
 
 /// The fn of `members` that `name` names.
-fn member_of(members: &HashMap<Sym, FnId>, name: Called<'_>) -> Option<FnId> {
+pub(super) fn member_of(members: &HashMap<Sym, FnId>, name: Called<'_>) -> Option<FnId> {
     members.get(&name.sym?).copied()
 }
 
@@ -448,6 +448,7 @@ impl<'a> Infer<'a> {
         {
             return None;
         }
+        let mut alias = None;
         let t = match self.named(self.b.module, n) {
             _ if (self.b.syms.of(self.syms, n)).is_some_and(|g| self.b.generics.contains(&g)) => {
                 return None
@@ -457,6 +458,7 @@ impl<'a> Infer<'a> {
                 if !errs.is_empty() {
                     return None;
                 }
+                alias = Some((self.at(base), id));
                 t
             }
             Some(_) => return None,
@@ -488,17 +490,12 @@ impl<'a> Infer<'a> {
                 let f = self.fnref(m, given.clone(), Vec::new());
                 let targs = f.targs.clone();
                 self.resolve_member(name, Resolution::Method { fn_: m, targs });
-                return Some(self.call_fn(f, None, args, span, None));
+                let v = self.call_fn(f, None, args, span, None);
+                return self.through_alias(alias, Some(v));
             }
         }
-        self.type_static(t, name, call, span)
-    }
-    /// `D.find(p)` on a domain struct with no fn `find`: its walk of positions answers (R04.2.20).
-    fn walks_for(&self, d: StructId, name: Called<'_>) -> bool {
-        let s = self.items.s(d);
-        member_of(&s.methods, name).is_none()
-            && s.generics.is_empty()
-            && self.is_domain(&Ty::Struct(d, Vec::new(), Vec::new()))
+        let out = self.type_static(t, name, call, span);
+        self.through_alias(alias, out)
     }
     /// `Pair<V>.count(p)`: a member a generic domain type lacks is its walk's, as `Two.count(p)`
     /// is for one with no type parameters (R04.2.27).

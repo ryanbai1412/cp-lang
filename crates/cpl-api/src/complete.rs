@@ -116,6 +116,7 @@ fn opens_type_args(kind: host::OfferKind) -> bool {
     match kind {
         K::Struct | K::Enum | K::Alias | K::Fn => true,
         K::Field | K::Method | K::Const | K::Variant | K::Domain | K::Trait | K::Prim => false,
+        K::Context => false,
     }
 }
 
@@ -197,7 +198,7 @@ impl<'a> Candidate<'a> {
             host::OfferKind::Field => CompletionKind::Field,
             host::OfferKind::Method => CompletionKind::Method,
             host::OfferKind::Fn => CompletionKind::Function,
-            host::OfferKind::Const => CompletionKind::Constant,
+            host::OfferKind::Const | host::OfferKind::Context => CompletionKind::Constant,
             host::OfferKind::Struct => CompletionKind::Struct,
             host::OfferKind::Enum => CompletionKind::Enum,
             host::OfferKind::Variant => CompletionKind::Variant,

@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 /// Solutions in the sample, spread over the corpus by path.
 const SOLUTIONS: usize = 96;
 /// The least share of names with a highlight, and with a hover; they only go up.
-const HIGHLIGHTED: f64 = 0.995;
-const HOVERED: f64 = 0.995;
+const HIGHLIGHTED: f64 = 0.999;
+const HOVERED: f64 = 0.999;
 
 fn solutions() -> Vec<(PathBuf, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/problems");

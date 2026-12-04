@@ -737,6 +737,7 @@ impl<'a> Infer<'a> {
     /// wanted, or what the name is bound to.
     pub(super) fn name_value(&mut self, n: &str, want: Option<&Ty>, span: Span) -> TExpr {
         if let Some((e, i)) = self.expected_variant(n, want) {
+            self.resolve(span, Resolution::Variant { enum_: e, index: i });
             return self.variant(e, i, Vec::new(), &[], span);
         }
         if let Some(e) = self.filled(n, want, span) {

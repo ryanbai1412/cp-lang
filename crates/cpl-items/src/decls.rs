@@ -348,6 +348,7 @@ pub enum CoreType {
 /// rest of a block, read as `opt.k`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContextDecl {
+    pub item: ItemId,
     pub module: ModId,
     pub name: String,
     pub fields: Vec<forms::FieldForm>,

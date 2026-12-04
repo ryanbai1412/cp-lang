@@ -50,6 +50,13 @@ pub fn names(id: &ItemId, item: &ast::Item) -> Vec<Named> {
             owner: owner.clone(),
             name,
         });
+        // A payload's field is the enum's: `i` of `M(i: Int)` is what `M(i: 1)` labels.
+        for f in v.fields() {
+            push(&mut out, f.name(), |name| DeclKey::Field {
+                owner: owner.clone(),
+                name,
+            });
+        }
     }
     let ctx = matches!(decl, D::Context(_));
     for f in &fields {

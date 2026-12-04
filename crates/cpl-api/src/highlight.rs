@@ -89,7 +89,7 @@ fn kind(key: &DeclKey, item: Option<OfferKind>) -> Option<TokenKind> {
             OfferKind::Domain => TokenKind::Domain,
             OfferKind::Variant => TokenKind::EnumMember,
             OfferKind::Field => TokenKind::Property,
-            OfferKind::Const => TokenKind::Variable,
+            OfferKind::Const | OfferKind::Context => TokenKind::Variable,
         },
         DeclKey::TopValue { .. } | DeclKey::Local { .. } => TokenKind::Variable,
         DeclKey::Param { .. } => TokenKind::Parameter,

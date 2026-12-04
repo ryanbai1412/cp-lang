@@ -56,6 +56,13 @@ pub enum Resolution {
     },
     /// A type named where a value goes: a constructor or conversion `T(..)`.
     Type(TypeRef),
+    /// A context a `with` line sets: `io` of `with io(answers: ..)` (R09.1).
+    Context(decls::ContextId),
+    /// Field `index` of a context, as a `with` line's label names it.
+    CtxField {
+        ctx: decls::ContextId,
+        index: usize,
+    },
     /// A call no fn of a name takes (E0310): every fn of the name, the first first, for hover
     /// and signature help (R06.1.6).
     Candidates(Vec<FnId>),
@@ -476,6 +483,18 @@ impl Infer<'_> {
             let to = Resolution::Type(TypeRef::Owned { dom, owner, path });
             self.resolve(last.span(), to);
         }
+    }
+    /// `out`, a member found through a type head, with that head recorded as alias `id` when
+    /// `alias` says it is one and the member was found: `Z` of `Z.zero`.
+    pub(super) fn through_alias<T>(
+        &mut self,
+        alias: Option<(Span, decls::AliasId)>,
+        out: Option<T>,
+    ) -> Option<T> {
+        if let (Some((at, id)), Some(_)) = (alias, &out) {
+            self.resolve(at, Resolution::Type(TypeRef::Alias(id)));
+        }
+        out
     }
     /// The domain the name `t` names, recorded as what `t` resolves to.
     pub(super) fn domain_named_at(&mut self, t: &SyntaxToken) -> Option<Ty> {

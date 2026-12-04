@@ -124,8 +124,11 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
         Some((item_path(&i.item), (OfferKind::Domain, i.item.clone())))
     });
     let consts = (d.consts.iter()).map(|c| (const_path(c), (OfferKind::Const, c.item.clone())));
+    let contexts =
+        (d.contexts.iter()).map(|c| (item_path(&c.item), (OfferKind::Context, c.item.clone())));
     let mut kinds = HashMap::new();
     let all = fns
+        .chain(contexts)
         .chain(aliases)
         .chain(domains)
         .chain(consts)

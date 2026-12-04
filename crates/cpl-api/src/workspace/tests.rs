@@ -1502,3 +1502,56 @@ fn an_owned_domain_path_names_its_owner_and_domain() {
     let kind = lit.iter().find(|h| h.range.start == pre).map(|h| h.kind);
     assert_eq!(kind, Some(crate::TokenKind::Domain), "{lit:?}");
 }
+
+/// A payload's field is declared by its variant and named by the label a construction writes;
+/// a bare variant the expected enum gives is that variant (R02.7.1).
+#[test]
+fn a_payload_field_and_an_expected_variant_resolve() {
+    let src = "enum Exit:\n    Origin\n    Trigger(i: Int)\nvar xs: [0..2]Exit = Trigger(i: 0)\nfor k in 0..2:\n    xs[k] = if k < 1: Trigger(k) else: Origin\nprint(0)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let field = src.find("i: Int").unwrap() as u32;
+    let (_, decl) = api.name_at(field).unwrap().unwrap();
+    assert!(matches!(&decl.key, cpl_driver::host::DeclKey::Field { name, .. } if name == "i"));
+    let label = src.find("i: 0").unwrap() as u32;
+    assert_eq!(api.name_at(label).unwrap().unwrap().1.key, decl.key);
+    let origin = src.rfind("Origin").unwrap() as u32;
+    let (_, v) = api.name_at(origin).unwrap().unwrap();
+    assert!(matches!(&v.key, cpl_driver::host::DeclKey::Variant { name, .. } if name == "Origin"));
+}
+
+/// `Z.zero` names alias `Z`; `with io(answers: ..)` names context `io` and its field
+/// `answers` (R09.1).
+#[test]
+fn an_alias_head_and_a_with_context_resolve() {
+    let src = "type Z = Mod<1_000_000_007>\nwith io(answers: (\"Yes\", \"No\"))\nprint(Z.zero)\nprint(yes(true))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let at = |s: &str| src.find(s).unwrap() as u32;
+    let (_, z) = api.name_at(at("Z.zero")).unwrap().unwrap();
+    let (_, z_decl) = api.name_at(at("Z =")).unwrap().unwrap();
+    assert_eq!(z.key, z_decl.key);
+    let (_, io) = api.name_at(at("io(")).unwrap().unwrap();
+    assert!(
+        matches!(&io.key, cpl_driver::host::DeclKey::Item(p) if &*p.name == "io"),
+        "{:?}",
+        io.key
+    );
+    assert!(io.std);
+    let (_, answers) = api.name_at(at("answers")).unwrap().unwrap();
+    assert!(
+        matches!(&answers.key, cpl_driver::host::DeclKey::CtxField { name, .. } if name == "answers"),
+        "{:?}",
+        answers.key
+    );
+    assert!(api.hover(at("io(")).unwrap().is_some());
+    assert!(api.hover(at("answers")).unwrap().is_some());
+    let lit = api.highlights().unwrap();
+    let kind = |s: &str| lit.iter().find(|h| h.range.start == at(s)).map(|h| h.kind);
+    assert_eq!(kind("io("), Some(crate::TokenKind::Variable), "{lit:?}");
+    assert_eq!(kind("answers"), Some(crate::TokenKind::Property), "{lit:?}");
+}

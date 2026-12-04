@@ -7,6 +7,13 @@ use cpl_syntax::SyntaxToken;
 use std::collections::HashMap;
 
 impl Infer<'_> {
+    /// `D.find(p)` on a domain struct with no fn `find`: its walk of positions answers (R04.2.20).
+    pub(super) fn walks_for(&self, d: StructId, name: super::resolved::Called<'_>) -> bool {
+        let s = self.items.s(d);
+        super::member::member_of(&s.methods, name).is_none()
+            && s.generics.is_empty()
+            && self.is_domain(&Ty::Struct(d, Vec::new(), Vec::new()))
+    }
     /// The start of a domain `lo..hi` or `lo..=hi`, the integer after its last position, and
     /// what the types of the two ends say every position lies within.
     pub(super) fn domain_ends(

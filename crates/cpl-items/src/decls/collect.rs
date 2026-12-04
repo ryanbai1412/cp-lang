@@ -679,6 +679,7 @@ fn layer(
                     d.contexts.push(
                         item,
                         ContextDecl {
+                            item: item.clone(),
                             module: mid,
                             name,
                             fields: fields.clone(),

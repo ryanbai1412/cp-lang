@@ -73,7 +73,12 @@ impl<'a> Shows<'a> {
             }
             DeclKey::Field { owner, name } => {
                 let s = *self.structs.get(owner)?;
-                let i = d.s(s).fields.iter().position(|(f, _)| d.text(*f) == name)?;
+                // An enum's field is its variants' payloads': the first that has it.
+                let payloads = d.s(s).variants.iter().map(|(_, p)| *p);
+                let mut holders = std::iter::once(s).chain(payloads);
+                let at =
+                    |s: ty::StructId| d.s(s).fields.iter().position(|(f, _)| d.text(*f) == name);
+                let (s, i) = holders.find_map(|s| Some((s, at(s)?)))?;
                 self.field(s, i)
             }
             DeclKey::Variant { owner, name } => {
@@ -247,6 +252,21 @@ impl<'a> Shows<'a> {
     }
 
     /// Where `item` writes the name declaring `key`.
+    /// Field `index` of context `c`, as its declaration writes it.
+    pub(super) fn ctx_field(&self, c: decls::ContextId, index: usize) -> Option<Arc<Shown>> {
+        let cd = &self.d.contexts[c];
+        let key = DeclKey::CtxField {
+            ctx: item_path(&cd.item),
+            name: self.d.text(cd.fields.get(index)?.name).to_string(),
+        };
+        let (title, docs) = self.written(&self.name_at(&cd.item, &key)?);
+        Some(Arc::new(Shown {
+            title,
+            ty: None,
+            docs,
+        }))
+    }
+
     pub(super) fn name_at(&self, item: &ItemId, key: &DeclKey) -> Option<SourceId> {
         let names = self.db.get::<ItemNames>(item).ok()?;
         names.iter().find(|n| &n.decl == key).map(|n| item.at(n.at))

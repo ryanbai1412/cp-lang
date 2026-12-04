@@ -146,6 +146,8 @@ pub enum OfferKind {
     Alias,
     /// A core type, `Int` (contract 9's `Prim`).
     Prim,
+    /// A `context` (R09.1): read as a value, `io.answers`.
+    Context,
 }
 
 impl OfferKind {
@@ -362,6 +364,14 @@ impl<'a> Keys<'a> {
                 path: path.join("."),
             }),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
+            R::Context(c) => Some(DeclKey::Item(item_path(&d.contexts[*c].item))),
+            R::CtxField { ctx, index } => {
+                let c = &d.contexts[*ctx];
+                Some(DeclKey::CtxField {
+                    ctx: item_path(&c.item),
+                    name: d.text(c.fields.get(*index)?.name).to_string(),
+                })
+            }
             R::Const(c) => Some(DeclKey::Item(const_path(&d.consts[*c]))),
             R::TypeValue { .. } | R::Error { .. } => None,
         }
@@ -377,6 +387,8 @@ impl<'a> Keys<'a> {
             R::Variant { enum_, index } => self.shows.variant(*enum_, *index),
             R::Type(TypeRef::Struct(s)) => self.shows.struct_(*s),
             R::Candidates(fns) => Some(self.shows.fn_(*fns.first()?, &[])),
+            R::Context(c) => self.shows.named(&self.d.contexts[*c].item),
+            R::CtxField { ctx, index } => self.shows.ctx_field(*ctx, *index),
             R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => {
                 match top_domain(self.d, i) {
                     Some(_) => self.shows.named(&i.item),
@@ -425,6 +437,8 @@ impl<'a> Keys<'a> {
                 .map(|f| self.shows.fn_(*f, &[]))
                 .collect(),
             Resolution::Binds(_)
+            | Resolution::Context(_)
+            | Resolution::CtxField { .. }
             | Resolution::BindsDomain { .. }
             | Resolution::Var(_)
             | Resolution::Method { .. }
@@ -475,6 +489,8 @@ impl<'a> Keys<'a> {
                 Resolution::Binds(_) | Resolution::Var(_) | Resolution::Method { .. } => {
                     OfferKind::Method
                 }
+                Resolution::CtxField { .. } => OfferKind::Field,
+                Resolution::Context(_) => OfferKind::Context,
                 Resolution::Type(_)
                 | Resolution::BindsDomain { .. }
                 | Resolution::TypeValue { .. }

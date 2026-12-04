@@ -1,6 +1,8 @@
 //! Statements: scopes, blocks, lets, conditions, `const`, `lend`, `with`, checks and checked
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
 
+mod ctx_frames;
+
 use super::place::{place_binding, place_last, InPlace};
 use super::*;
 use cpl_base::unbuilt::Unbuilt;
@@ -1377,13 +1379,14 @@ impl<'a> Infer<'a> {
         let span = self.at(w);
         let (mut kept, mut frames) = (None, Vec::new());
         for c in w.contexts() {
-            let (name, args) = match &c {
+            let (head, args) = match &c {
                 next::Expr::Call(call) => (
-                    call.callee().and_then(|e| super::member::bare_name(&e)),
+                    call.callee(),
                     call.args().map(|a| a.args().collect()).unwrap_or_default(),
                 ),
-                e => (super::member::bare_name(e), Vec::new()),
+                e => (Some(e.clone()), Vec::new()),
             };
+            let name = head.as_ref().and_then(super::member::bare_name);
             let Some(name) = name else {
                 return self.err(
                     span,
@@ -1399,7 +1402,7 @@ impl<'a> Infer<'a> {
                 }
                 continue;
             }
-            match self.ctx_frames(&name, &args) {
+            match self.ctx_frames(&name, head.as_ref(), &args) {
                 Some(fs) => frames.extend(fs),
                 None => {
                     return self.err(
@@ -1465,39 +1468,6 @@ impl<'a> Infer<'a> {
             ty: Ty::Unit,
             span,
         }
-    }
-    /// `with ctx(f: v, ..)`: the fields it sets, each to a constant (R09.1.2); `None` when `ctx`
-    /// names no context.
-    fn ctx_frames(&mut self, ctx: &str, args: &[next::Arg]) -> Option<Vec<super::CtxFrame>> {
-        let Some(decls::Named::Context(id)) = self.named(self.b.module, ctx) else {
-            return None;
-        };
-        let c = self.items.context(id);
-        let mut fs = Vec::new();
-        for a in args {
-            let Some(value) = a.value() else {
-                continue;
-            };
-            let at = self.at(&value);
-            let field = a.label().map(|n| n.text().to_string()).unwrap_or_default();
-            if !c.fields.iter().any(|x| self.syms.text(x.name) == field) {
-                let code = cpl_diag::codes::UNKNOWN_ARG_NAME;
-                let msg =
-                    Msg::verdict(code, format!("context `{}` has no field `{field}`", c.name));
-                self.err(at, msg);
-            } else if self.const_value(&value).is_none() {
-                let code = cpl_diag::codes::CONTEXT_NOT_CONSTANT;
-                let msg = Msg::verdict(code, format!("`{}.{field}` is set to a constant", c.name));
-                self.err(at, msg);
-            } else {
-                fs.push(super::CtxFrame {
-                    ctx: id,
-                    field,
-                    value,
-                });
-            }
-        }
-        Some(fs)
     }
     pub(super) fn body_ty(&mut self, t: &next::Type, out: &mut Vec<TStmt>) -> Ty {
         self.body_ty_open(t, &[], out, false)
