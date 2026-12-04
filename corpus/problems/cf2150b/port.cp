@@ -28,4 +28,4 @@ for i in (0..n).rev:
         return
     ans *= comb.choose(cur, a[i])
     cur -= a[i]
-print(if cur == 0: ans else: 0)
+print(if cur == 0: ans else: Z(0))

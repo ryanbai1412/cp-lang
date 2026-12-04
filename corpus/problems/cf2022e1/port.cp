@@ -18,4 +18,4 @@ domain Line = 1..=n + m
 var labels = PotentialDsu<Line, Int>(op: ^)
 let cells = read<[k](r: 1..=n, c: 1..=m, v: Label)>()
 let consistent = cells.all((r, c, v) => labels.unite(Line(r), Line(n + c), diff: v))
-print(if consistent: Z(2) ** (30 * (labels.components - 1)) else: 0)
+print(if consistent: Z(2) ** (30 * (labels.components - 1)) else: Z(0))

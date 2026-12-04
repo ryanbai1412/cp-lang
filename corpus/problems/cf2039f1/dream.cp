@@ -17,7 +17,7 @@ for y in (1..=m).rev:
         (h, 2 * (sum(mu[d] * above[h * d] for d in numbers.divisors(y / h)) - at[h]))
         for h in numbers.divisors(y)
     ]
-    for (h, w) in grown + [(y, 1)]:
+    for (h, w) in grown + [(y, Z(1))]:
         at[h] += w
         for d in numbers.divisors(h): above[d] += w
 print(above[1])
