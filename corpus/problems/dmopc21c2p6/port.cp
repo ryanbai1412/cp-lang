@@ -35,7 +35,7 @@ for ask in Ask:
         value_asks.push((i - 1, passes, ask))
     else:
         let v: Val = read()
-        place_asks[v].push((passes, ask))
+        place_asks[v].push((passes:, ask:))
 
 fn cut(c: Int) -> Cut<Pos> = Pos.cuts.at(max(c, 0))!
 var answer: [Ask]?Int = None

@@ -24,7 +24,7 @@ fn cheapest(k: Int) -> Int:
     var events: [X]List<(lo: Y, hi: Y, add: -7000..=7000)> = []
     for b in boxes:
         let (lo, hi) = (Y(max(b.y0 - k + 1, 1)), Y(min(b.y1, n - k + 1)))
-        events[X(max(b.x0 - k + 1, 1))].push((lo, hi, b.cost))
+        events[X(max(b.x0 - k + 1, 1))].push((lo:, hi:, add: b.cost))
         if let after = X.at(b.x1 + 1): events[after].push((lo, hi, -b.cost))
     var cost = SegTree<Y, Int, Int>(min, act: add, a: [Y] _ => 0)
     var best: ?Int = None

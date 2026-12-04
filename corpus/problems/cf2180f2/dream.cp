@@ -17,12 +17,12 @@ fn state(open: Z, shut: Z, floor: Int, wall: Int) -> Ways =
     (open * floor * wall, open * floor, shut * wall, shut)
 
 fn stops<domain I, domain J>() -> [I, J]Z:
-    var ways: [J]Ways = (0, 0, 0, 0)
+    var ways: [J]Ways = (open: Z(0), walled: Z(0), shut: Z(0), boxed: Z(0))
     ways[J.first!] = state(1, 1, floor: 3, wall: 3)
     let weight = [(Z(1) / Z(4)) ** (2 * d + 3) for d in 0..I.len + J.len]
     var out: [I, J]Z = 0
     for i in I:
-        var side: Ways = (0, 0, 0, 0)
+        var side: Ways = (open: Z(0), walled: Z(0), shut: Z(0), boxed: Z(0))
         for j in J:
             let w = ways[j]
             let (open, walled, shut) = (

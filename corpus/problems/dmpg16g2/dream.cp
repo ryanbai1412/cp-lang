@@ -40,7 +40,7 @@ for bottom in Row:
 
     var leaving: [Row]List<(c: Col, l: Letter)> = []
     for (c, l) in (Col, Letter):
-        if let r = last[c, l]: leaving[r].push((c, l))
+        if let r = last[c, l]: leaving[r].push((c:, l:))
     for top in ..=bottom:
         total += Absent.sum(of: s => sign[s] * clear[s])
         for (c, l) in leaving[top]:

@@ -58,7 +58,7 @@ for bot in Row:
     var drops: [Row]List<(c: Col, b: Int)> = []
     for c in Col:
         for b in 0..M:
-            if let r = last[c, b]: drops[r].push((c, b))
+            if let r = last[c, b]: drops[r].push((c:, b:))
 
     for top in Row(0)..=bot:
         for mask in Mask:

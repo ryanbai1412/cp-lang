@@ -17,7 +17,7 @@ let moves: [X](up: 1..=1000, down: 1..=1000) = read()
 let pipes: [0..k](at: X, low: 0..=1000, high: 0..=1000) = read()
 
 var gap: [X]?(low: Int, high: Int) = None  // on arriving at a column, stay strictly inside
-for (at, low, high) in pipes: gap[at] = (low, high)
+for (at, low, high) in pipes: gap[at] = (low:, high:)
 
 var taps: [H]?Int = 0  // fewest taps to be at each height
 for x in X:

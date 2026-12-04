@@ -55,7 +55,7 @@ let identity = tag(s => s)
 let record = tag(s => s, s => MaxSub.of(s))
 let negate = tag(s => -s)
 let clamp = tag(s => max(s, 0))
-fn assign(x: Int) -> Tag = tag(s => s, set: (x, MaxSub.zero))
+fn assign(x: Int) -> Tag = tag(s => s, set: (val: x, hist: MaxSub.zero))
 
 @!multitest
 let (n, q): (1..=500_000, 1..=500_000) = read()
@@ -63,7 +63,7 @@ domain I = 1..=n
 let a: [I]-1e9..=1e9 = read()
 let unfolded = Monoid<Cell>((0, MaxSub.zero), (x, _) => x)
 var st = SegTree<I, Cell, Tag>(
-    a: [I] i => (a[i], MaxSub.of(a[i])),
+    a: [I] i => (val: a[i], hist: MaxSub.of(a[i])),
     act: Action<Cell, Tag>(
         id: identity,
         compose: (g, f) => then(g, f),
