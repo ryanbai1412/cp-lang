@@ -13261,7 +13261,7 @@ std-fenwick/sparsefenwick2d-new-1.cp	run	canonical	pass
 std-fenwick/sparsefenwick2d-new-1.cp	run	cpp	pass	
 std-fenwick/sparsefenwick2d-new-1.cp	run	engine	pass	
 std-fenwick/sparsefenwick2d-new-1.cp	run	interp	pass	
-std-fenwick/sum-over-range-suggests-fold.cp	check	next	wrong-error	wanted E0203 on line 5, got: link: E9999: no impl provides `sum` for this type
+std-fenwick/sum-over-range-suggests-fold.cp	check	next	pass	E0203: `Fenwick<0..=3, _>` has no member `sum` = help: `sum` is spelled `fold`: `f.fold(l..=l)`
 std-flow/add-both-undirected.cp	check	next	pass	
 std-flow/add-both-undirected.cp	run	canonical	pass	
 std-flow/add-both-undirected.cp	run	engine	pass	

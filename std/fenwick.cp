@@ -86,6 +86,7 @@ pub struct Fenwick<D: Ordered, T: Add + Sub>:
     /// traps: when a non-empty `r` reaches outside `D`
     /// example: `Fenwick([1, 2, 3]).fold(1..3) == 5`
     /// example: `Fenwick([1, 2, 3]).fold(2..2) == 0`
+    @aka(sum)
     pub fn fold(self, r: Range<D>) -> T where T: Zero:
         self.prefix(r.r) - self.prefix(r.l)
 
