@@ -111,7 +111,7 @@
 "crates/cpl-check/src/variants.rs::match_" = 110
 "crates/cpl-check/src/zonk.rs::zonk_expr" = 100
 "crates/cpl-cpp/src/lib.rs::block" = 180
-"crates/cpl-cpp/src/lib.rs::emit" = 120
+"crates/cpl-cpp/src/lib.rs::emit" = 110
 "crates/cpl-cpp/src/lib.rs::expr" = 100
 "crates/cpl-db/src/db.rs::fetch" = 120
 "crates/cpl-driver/src/consts.rs::batch" = 90

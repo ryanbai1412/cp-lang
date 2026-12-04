@@ -200,6 +200,8 @@ struct Emit<'a> {
     funcs: &'a [Func<CTy>],
     /// Generators and lenders that can reach themselves.
     recursive: Vec<bool>,
+    /// Lenders that return the cell they lend (`tail_lenders`).
+    tail: Vec<bool>,
     names: BTreeMap<CTy, String>,
     order: Vec<CTy>,
     /// The IR's layout table: field order, members and where the tag is.
@@ -226,6 +228,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         p,
         funcs,
         recursive: recursive_regions(funcs),
+        tail: Vec::new(),
         names: BTreeMap::new(),
         order: Vec::new(),
         lays: Layouts::default(),
@@ -266,36 +269,13 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
     for t in &e.order {
         put_line!(s, "struct {};", e.names[t]);
     }
-    // Fields and members in the order, and the tag where, the IR's layout table puts them.
-    let mut lays = std::mem::take(&mut e.lays);
-    for t in e.order.clone() {
-        if !matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) {
-            continue;
-        }
-        let n = e.names[&t].clone();
-        let l = lays.of(p, &t) as usize;
-        let part = |m: u32| e.names[&lays.ty[m as usize]].clone();
-        match &lays.shape[l] {
-            Shape::Union(ms) => {
-                let ms: Vec<String> = ms.iter().map(|m| part(*m)).collect();
-                put_line!(s, "struct {n} {{ {} }};", values::tagged(&n, &ms));
-            }
-            Shape::Struct(fs) => {
-                let fs: Vec<String> = (fs.iter().enumerate())
-                    .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
-                    .collect();
-                put_line!(s, "{}", with_parts(&n, &fs));
-            }
-            // A struct, closure or fn value laid out as a word or nothing has no parts.
-            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", no_parts(&n)),
-        }
-    }
-    e.lays = lays;
+    values::type_defs(&mut e, &mut s);
     values::glue(&mut e, &mut s);
     for (i, t) in p.globals.iter().enumerate() {
         put_line!(s, "static {} g{i}{{}};", e.names[t]);
     }
     let stack = cpl_ir::run::Stack::new(p, *limits);
+    e.tail = regions::tail_lenders(funcs, &stack, &e.recursive);
     for (i, f) in funcs.iter().enumerate() {
         put_line!(s, "{};", e.sig(i, f, !stack.checked(i)));
     }
@@ -311,20 +291,26 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
             }
         }
         let mut label = 0;
+        let tail = e.tail[i];
+        let region = f.region.is_some() && !tail;
         let ctx = Ctx {
             inner: Inner::None,
             in_lambda: false,
-            fn_region: f.region.is_some(),
+            fn_region: region,
         };
-        if f.region.is_some() {
+        if region {
             put_line!(s, "    int cpl_code = 0;");
-        } else {
+        } else if !tail {
             put_line!(s, "    {} cpl_ret{{}};", e.names[&f.ret]);
         }
         s += &values::releases(f);
         e.enter(f);
-        e.block(&f.body, 1, &mut s, &mut label, ctx);
-        if f.region.is_some() {
+        // A lender in `tail` returns the cell its last statement lends.
+        let n = f.body.len() - usize::from(tail);
+        e.block(&f.body[..n], 1, &mut s, &mut label, ctx);
+        if let (true, Some(Stmt::LendOut(p))) = (tail, f.body.last()) {
+            put_line!(s, "    return {};", e.place(p));
+        } else if region {
             put_line!(s, "    return cpl_code;");
         } else if f.ret == CTy::Unit {
             put_line!(s, "    return cpl_unit{{}};");
@@ -543,6 +529,10 @@ impl Emit<'_> {
             })
             .collect();
         if let Some((hands, t)) = &f.region {
+            if self.tail[i] {
+                let head = if leaf { "CPL_L" } else { "static" };
+                return format!("{head} {}& f{i}({})", self.names[t], ps.join(", "));
+            }
             let mut ps = ps;
             if self.recursive[i] {
                 ps.push(format!(
@@ -745,20 +735,24 @@ impl Emit<'_> {
             (Leave::Break | Leave::Continue, Inner::None) => "/* nothing to leave */;".to_string(),
         }
     }
+    /// The line `cpl_at` is set to around `st`, where the interpreter sets `Machine::at`: at an
+    /// operation that can trap, and around a call, which may run other lines of the user's file.
+    fn around(&self, st: &Stmt<CTy>) -> Option<u32> {
+        match st {
+            Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) => match &e.kind {
+                EK::Call(_, _, site) => Some(self.line(*site)),
+                _ => None,
+            },
+            Stmt::Region { site, .. } => Some(self.line(*site)),
+            Stmt::Yield(_) | Stmt::LendOut(_) => Some(0),
+            _ => None,
+        }
+    }
+
     fn block(&self, b: &[Stmt<CTy>], depth: usize, s: &mut String, label: &mut usize, ctx: Ctx) {
         let pad = "    ".repeat(depth);
         for st in b {
-            // `cpl_at` is set where the interpreter sets `Machine::at`: at an operation that can
-            // trap, and around a call, which may run other lines of the user's file.
-            let around = match st {
-                Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) => match &e.kind {
-                    EK::Call(_, _, site) => Some(self.line(*site)),
-                    _ => None,
-                },
-                Stmt::Region { site, .. } => Some(self.line(*site)),
-                Stmt::Yield(_) | Stmt::LendOut(_) => Some(0),
-                _ => None,
-            };
+            let around = self.around(st);
             let read = match st {
                 Stmt::Let(_, e) | Stmt::Assign(_, e) | Stmt::Expr(e) | Stmt::Yield(e) => Some(e),
                 Stmt::If(e, ..) | Stmt::Switch(e, _) | Stmt::Return(Some(e)) => Some(e),
@@ -853,6 +847,11 @@ impl Emit<'_> {
                 }
                 // The caller's code is a C++ lambda the callee calls. Its result says how it left:
                 // 0 went on, 1 `break`, 2 `return`, 3 `continue` of a loop around a lend.
+                Stmt::Region { target: Target::Inst(f), body, .. }
+                    if self.tail[*f] && !regions::leaves(body, false) =>
+                {
+                    self.cell_region(st, depth, s, label, ctx)
+                }
                 Stmt::Region {
                     target,
                     args,
@@ -862,7 +861,7 @@ impl Emit<'_> {
                     ..
                 } => {
                     let Target::Inst(f) = target else { continue };
-                    let mut a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
+                    let a: Vec<String> = args.iter().map(|a| self.arg(a)).collect();
                     let vt = &self.names[&self.locals_of(*f, *lend)];
                     let mut lam = String::new();
                     self.block(
@@ -879,8 +878,7 @@ impl Emit<'_> {
                     let head = self.item_release(*var, *lend, &pad);
                     put_line!(s, "{pad}{{");
                     put_line!(s, "{pad}    auto code = [&]({vt}{} l{var}) -> int {{\n{head}{lam}{pad}        return 0;\n{pad}    }};", if *lend { "&" } else { "" });
-                    a.push("code".to_string());
-                    put_line!(s, "{pad}    int c = f{f}({});", a.join(", "));
+                    put_line!(s, "{pad}    int c = {};", self.region_call(*f, a));
                     put_line!(s, "{pad}    cpl_at = cpl_was;");
                     put_line!(s, "{pad}    if (c == 2) {}", self.leave(Leave::Return, ctx));
                     if *lend && !matches!(ctx.inner, Inner::None) {
@@ -1025,6 +1023,7 @@ pub const GLUE: &[&str] = &[
 #[cfg(test)]
 const GLUE_TEXT: [&str; 5] = [GLUE_INCLUDES, GLUE_TRAP, GLUE_STACK, GLUE_INPUT, GLUE_THUNK];
 
+mod regions;
 mod values;
 
 // The case runner's g++ wrapper: a test that builds the C++ it emits does IO (arch.purity).

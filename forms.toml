@@ -1097,7 +1097,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1107,7 +1107,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1117,7 +1117,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1127,7 +1127,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1137,7 +1137,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1147,7 +1147,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1157,7 +1157,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1167,7 +1167,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1177,7 +1177,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1187,7 +1187,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1197,7 +1197,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1207,7 +1207,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1217,7 +1217,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1227,7 +1227,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/values.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs crates/cpl-cpp/src/values.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1237,7 +1237,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1247,7 +1247,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/calls.rs crates/cpl-own/sr
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1257,7 +1257,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/check/conflicts.rs crates/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/values.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs crates/cpl-cpp/src/values.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1267,7 +1267,7 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"
 
 [[form]]
@@ -1277,7 +1277,7 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1287,7 +1287,7 @@ own = "crates/cpl-own/src/cache.rs crates/cpl-own/src/check/conflicts.rs crates/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1297,7 +1297,7 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1307,7 +1307,7 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1317,7 +1317,7 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "n/a: emits no trace event of its own"
 
 [[form]]
@@ -1327,5 +1327,5 @@ own = "crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/conflicts/
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
 engine = "crates/cpl-engine/src/compile.rs"
-cpp = "crates/cpl-cpp/src/lib.rs"
+cpp = "crates/cpl-cpp/src/lib.rs crates/cpl-cpp/src/regions.rs"
 trace = "crates/cpl-link/src/events.rs"

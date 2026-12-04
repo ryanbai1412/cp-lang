@@ -85,6 +85,36 @@ pub(crate) fn tagged(n: &str, ms: &[String]) -> String {
     b
 }
 
+/// The C++ type of each named struct, closure and fn value, its fields and members in the order,
+/// and with the tag where, the IR's layout table puts them.
+pub(crate) fn type_defs(e: &mut Emit, s: &mut String) {
+    let p = e.p;
+    let mut lays = std::mem::take(&mut e.lays);
+    for t in e.order.clone() {
+        if !matches!(t, CTy::Struct(..) | CTy::Clo(_) | CTy::Fn(..)) {
+            continue;
+        }
+        let n = e.names[&t].clone();
+        let l = lays.of(p, &t) as usize;
+        let part = |m: u32| e.names[&lays.ty[m as usize]].clone();
+        match &lays.shape[l] {
+            Shape::Union(ms) => {
+                let ms: Vec<String> = ms.iter().map(|m| part(*m)).collect();
+                put_line!(s, "struct {n} {{ {} }};", tagged(&n, &ms));
+            }
+            Shape::Struct(fs) => {
+                let fs: Vec<String> = (fs.iter().enumerate())
+                    .map(|(i, (_, f))| format!("{} f{i};", part(*f)))
+                    .collect();
+                put_line!(s, "{}", crate::with_parts(&n, &fs));
+            }
+            // A struct, closure or fn value laid out as a word or nothing has no parts.
+            Shape::Zero | Shape::Word | Shape::Handle => put_line!(s, "{}", crate::no_parts(&n)),
+        }
+    }
+    e.lays = lays;
+}
+
 /// Copy and release of each type holding storage, all declared first: types reach each other
 /// through storage.
 pub(crate) fn glue(e: &mut Emit, s: &mut String) {

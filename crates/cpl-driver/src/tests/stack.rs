@@ -261,3 +261,55 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
     );
     assert_eq!(c.run("").output, "3\n");
 }
+
+/// A lender whose last act lends a cell of what its caller holds (`List.at` for a write)
+/// returns the cell, and the caller's code stores into it in place: no closure, nothing whose
+/// address is taken, and the key is still checked.
+#[test]
+fn a_cell_write_stores_in_place_with_no_closure() {
+    let src =
+        "var a = [3, 1, 2]\nlet i: Int = read()\na[i] = 7\na[0] += a[i]\nprint(a[0], a[1], a[2])\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let cpp = c.cpp();
+    let main = &cpp[cpp.find("\n// main\n").expect("a main")..];
+    let main = &main[..main.find("\n}\n").expect("a body ends")];
+    assert!(!main.contains("auto code"), "{main}");
+    assert!(
+        cpp.contains("\nCPL_L int64_t& f"),
+        "a lender returning its cell: {cpp}"
+    );
+    let run = cpp_run(&cpp);
+    assert_eq!(c.run("1\n").output, "10 7 2\n");
+    assert_eq!(run("1\n").0, "10 7 2\n");
+    let code = c
+        .run("3\n")
+        .trap
+        .map(|t| t.code())
+        .expect("a write outside the keys traps");
+    let (out, err) = run("3\n");
+    assert!(
+        out.is_empty() && err.starts_with(&format!("trap: {code}: line 3:")),
+        "{err}"
+    );
+}
+
+/// The C++ built without the sanitizers, as a fn from a run's input to its stdout and stderr.
+fn cpp_run(cpp: &str) -> impl Fn(&str) -> (String, String) {
+    let flags = ["-std=c++17", "-O1", "-w", "-pthread", "-x", "c++"];
+    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).expect("g++ builds it");
+    move |input: &str| {
+        use std::io::Write;
+        let mut p = (std::process::Command::new(&bin))
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("runs");
+        (p.stdin.take().expect("a stdin"))
+            .write_all(input.as_bytes())
+            .expect("takes its input");
+        let o = p.wait_with_output().expect("ends");
+        let text = |b: &[u8]| String::from_utf8_lossy(b).into_owned();
+        (text(&o.stdout), text(&o.stderr))
+    }
+}
