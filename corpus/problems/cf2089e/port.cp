@@ -51,7 +51,7 @@ var ans: List<Z> = [1]
 for t in V.rev if t != V.first:
     let next = t.next
     let (moving, stop): (List<Z>, V) = match next:
-        Some(s) => (dp[s], parent[s]!)
+        Some(s) => (dp[s].clone(), parent[s]!)
         None => ([0, 1], V.first!)
     dp[t] = add(dp[t], moving)
     let chain = tree.path(t, stop)
@@ -66,7 +66,7 @@ for t in V.rev if t != V.first:
     var carry: List<Z> = []
     for (prev, p) in up.with_prev:
         if let prev = prev: carry = transposed_mul(carry, before[prev])
-        let lifted: List<Z> = [0] + [x * (k + 1) for (k, x) in dp[p].items]
+        let lifted: List<Z> = [Z(0)] + [x * (k + 1) for (k, x) in dp[p].items]
         (dp[p], carry) = (add(lifted, carry), add(carry, dp[p]))
     ans.push(dp[V.first!].first ?? 0)
 print(ans)
