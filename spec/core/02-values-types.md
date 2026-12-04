@@ -216,7 +216,10 @@ struct Tally:
   documented) or says `lends`. When a type declares a static `new`,
   `T(args)` always calls it, taking the form of `new` its labels and
   count fit like any call (R06.1.6), so `Mod<7>(10)` reduces to `3` and the
-  field form `Mod<7>(v: 3)` is E0310. (R02.6.3)
+  field form `Mod<7>(v: 3)` is E0310. `T(x)` is `x`'s conversion to `T`
+  (R04.2.28) only when no form of `new` takes one positional argument: a
+  type with `new()` and `new(a)` builds from `T()` and `T(a)` alike, and
+  one with `new(a)` and an `impl Into<T>` calls `new(x)`. (R02.6.3)
 - `struct List<T>` with no body is opaque: its fields are private to its
   module. A struct body may hold methods with `self` or `mut self`. In
   its methods' signatures, as in an inherent `impl`, `Self` is the struct

@@ -386,11 +386,13 @@ impl Infer<'_> {
             self.resolve(at, Resolution::Type(TypeRef::Struct(d)));
         }
         let v = match (ctor, named) {
-            // `List(s)`: a `new` that takes nothing builds nothing from `s`, so `T(x)` is `x`'s
-            // conversion to `T`, by its impl of the `@role(convert)` trait (R07.8.1, R04.2.28).
+            // `List(s)`: with no form of `new` taking one positional argument (R06.1.6), `T(x)`
+            // is `x`'s conversion to `T`, by its impl of the `@role(convert)` trait (R07.8.1,
+            // R04.2.28).
             (Some(new), Named::Struct(d))
-                if self.items.f(new).params.is_empty()
-                    && matches!(args, [a] if a.label.is_none()) =>
+                if matches!(args, [a] if a.label.is_none())
+                    && decls::overload(self.items, self.facts, new, &[], (1, false), self.log)
+                        .is_none_or(|f| self.items.f(f).params.is_empty()) =>
             {
                 self.convert_ctor(d, given, &args[0], callee.at, span)
             }
