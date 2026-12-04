@@ -4592,8 +4592,8 @@ traits/Window/List--end.cp	36	2	36
 traits/Window/List--window.cp	40	3	40
 traits/Window/Slice--end.cp	44	2	44
 traits/Window/Slice--window.cp	44	2	44
-traits/Window/Str--end.cp	34	2	34
-traits/Window/Str--window.cp	30	1	30
+traits/Window/Str--end.cp	32	2	32
+traits/Window/Str--window.cp	28	1	28
 traits/Zero/MaxCount--zero.cp	54	3	54
 traits/Zero/MaxSub--zero.cp	32	2	32
 traits/Zero/MaxSubAt--zero.cp	52	2	52

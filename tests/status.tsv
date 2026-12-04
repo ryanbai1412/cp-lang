@@ -22566,7 +22566,7 @@ traits/Window/Slice--window.cp	run	interp	pass
 traits/Window/Str--end.cp	check	next	pass	
 traits/Window/Str--end.cp	run	canonical	pass	
 traits/Window/Str--end.cp	run	engine	pass	
-traits/Window/Str--end.cp	run	interp	wrong-output	wanted "4 5", got "3 5\n"
+traits/Window/Str--end.cp	run	interp	pass	
 traits/Window/Str--window.cp	check	next	pass	
 traits/Window/Str--window.cp	run	canonical	pass	
 traits/Window/Str--window.cp	run	engine	pass	

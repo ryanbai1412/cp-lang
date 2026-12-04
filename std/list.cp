@@ -275,7 +275,11 @@ pub struct Str:
     pub fn take(mut self) -> Str = Str(chars.take())
 
 impl Window for Str:
-    fn window(self, lo: Int, hi: Int) -> lends Str = Str(self.chars.window_of(lo, hi))
+    // Not `Str(..)`: that is the conversion (R02.6.3, R07.8.1), a copy keyed from 0.
+    fn window(self, lo: Int, hi: Int) -> lends Str:
+        var s = Str()
+        s.chars = self.chars.window_of(lo, hi)
+        s
     @get fn end(self) -> Int = self.chars.hi
 
 // A string literal: its characters and how many there are. The literal's storage is lent,
