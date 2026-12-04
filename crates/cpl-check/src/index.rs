@@ -578,6 +578,13 @@ impl Infer<'_> {
     }
 }
 
+/// The type a key `e` is first checked against: none for a branching key, which takes its type
+/// from its branches, so `par[if c: y else: x]` is a position of `par`'s domain when its branches
+/// are; an `Int` otherwise.
+pub(super) fn key_hint(e: &next::Expr) -> Option<&'static Ty> {
+    let branches = matches!(unparen(e.clone()), next::Expr::If(_) | next::Expr::Match(_));
+    (!branches).then_some(&Ty::Int)
+}
 pub(super) fn unparen(mut e: next::Expr) -> next::Expr {
     while let next::Expr::Paren(p) = &e {
         match p.inner() {

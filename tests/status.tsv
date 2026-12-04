@@ -2180,6 +2180,10 @@ core-03/window-plus-over-ranged-is-int.cp	run	cpp	pass
 core-03/window-plus-over-ranged-is-int.cp	run	engine	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	interp	pass	
 core-04/a-bool-axis-indexes-a-table.cp	check	next	wrong-reject	check: program:7:14: E0201: `Bool` is a type, not a value
+core-04/a-branching-key-writes-a-cell-of-its-domain.cp	check	next	pass	
+core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	canonical	pass	
+core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	engine	pass	
+core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	interp	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	check	next	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	canonical	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass	

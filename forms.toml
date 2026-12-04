@@ -483,7 +483,7 @@ cases = "core-01/space-indent-block.cp"
 [[form]]
 id = "syntax:IfExpr"
 spec = "R01.7.1"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/ifs.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/ifs.rs crates/cpl-check/src/index.rs"
 cases = "traits/Ord/Str--lt.cp"
 
 [[form]]
@@ -531,7 +531,7 @@ cases = "traits/Seq/Range--iter.cp"
 [[form]]
 id = "syntax:MatchExpr"
 spec = "R01.7.3"
-check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs"
+check = "crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/variants.rs"
 cases = "core-01/rb1-q38-lowercase-binds.cp"
 
 [[form]]

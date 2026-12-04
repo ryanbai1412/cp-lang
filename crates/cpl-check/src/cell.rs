@@ -530,7 +530,7 @@ impl Infer<'_> {
                 vec![self.hold(k, "$key", out)]
             }
             _ => (idx.iter())
-                .map(|i| self.hoist(i, (Some(&Ty::Int), false), "$idx", out))
+                .map(|i| self.hoist(i, (super::index::key_hint(i), false), "$idx", out))
                 .collect(),
         };
         keys.push(Level {

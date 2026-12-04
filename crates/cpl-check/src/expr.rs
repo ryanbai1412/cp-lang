@@ -873,10 +873,7 @@ impl<'a> Infer<'a> {
             }
             _ => None,
         };
-        // A branching key takes its type from its branches, so `par[if c: y else: x]` reads a
-        // position of `par`'s domain when its branches are positions.
-        let branches = matches!(k, next::Expr::If(_) | next::Expr::Match(_));
-        let hint = want.as_ref().or((!branches).then_some(&Ty::Int));
+        let hint = want.as_ref().or(super::index::key_hint(key));
         let i = self.expr(key, hint);
         if self.is_error(&i.ty) {
             return Self::error_node(span);
