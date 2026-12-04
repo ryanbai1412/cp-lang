@@ -558,6 +558,7 @@ impl<'a> Infer<'a> {
             },
             next::Expr::Generic(g) => self.generic_value(g, span),
             next::Expr::OpValue(o) => self.op_value(o, want, span),
+            next::Expr::Block(b) if self.empty_braces(b, want, span) => Self::error_node(span),
             next::Expr::Block(b) => self.block_expr(b, want),
             next::Expr::FieldFn(f) => self.field_fn(f, want, span),
             next::Expr::With(w) => match w.base() {

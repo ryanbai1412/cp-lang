@@ -8500,6 +8500,7 @@ core-13/wide-scalars.cp	run	engine	pass
 core-13/wide-scalars.cp	run	interp	pass	
 diagnostics/anonymous-domain-shown-by-its-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<0..n, Int>`
 diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<a range with run-time ends, Int>`
+diagnostics/char-in-double-quotes.cp	check	next	pass	E0302: expected `Char`, found `Str` = help: a character is written in single quotes: `'a'`
 diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
 diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
 diagnostics/definition-cycle.cp	check	next	pass	
@@ -8507,6 +8508,7 @@ diagnostics/definition-cycle.cp	run	canonical	pass
 diagnostics/definition-cycle.cp	run	cpp	pass	
 diagnostics/definition-cycle.cp	run	engine	pass	
 diagnostics/definition-cycle.cp	run	interp	pass	
+diagnostics/empty-braces-for-a-map.cp	check	next	pass	E0302: expected `Map<Int, Int>`, found `()` = help: an empty Map<Int, Int> is `Map()`
 diagnostics/fn-ends-without-a-value-if.cp	check	next	pass	E0409: this `if` has no `else`, and then `sign` ends without a value = help: give `sign` an Int on every path: an `else:` for the other case, or a value after t
 diagnostics/fn-ends-without-a-value-loop.cp	check	next	pass	E0409: this loop can end, and then `first_big` ends without a value = help: give `first_big` an Int for when the loop ends, after it; `todo` stands for a value 
 diagnostics/foreign-and-and.cp	check	next	pass	E0107: expected the end of the line, found `&`

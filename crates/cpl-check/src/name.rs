@@ -194,7 +194,7 @@ impl Infer<'_> {
         let sd = self.items.s(self.struct_named(self.b.module, n)?);
         let takes = match sd.ctor {
             Some(f) => !self.items.f(f).params.is_empty(),
-            None => !sd.fields.is_empty(),
+            None => !sd.defaults.iter().all(Option::is_some),
         };
         Some(make.say(&[&n, &if takes { ".." } else { "" }]))
     }

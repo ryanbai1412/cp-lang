@@ -8,6 +8,7 @@ use cpl_items::decls::Role;
 use cpl_ty::intr::Scalar;
 
 mod consts;
+mod literal_habits;
 pub(crate) use consts::*;
 
 impl<'a> Infer<'a> {
@@ -1450,6 +1451,7 @@ impl<'a> Infer<'a> {
                         ),
                         help,
                     );
+                    self.char_literal_habit(&want_s, span);
                 }
                 e
             }
