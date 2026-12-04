@@ -965,6 +965,7 @@ core-02/alias-walks-as-aliased-type.cp	check	next	pass
 core-02/alias-walks-as-aliased-type.cp	run	canonical	pass	
 core-02/alias-walks-as-aliased-type.cp	run	engine	pass	
 core-02/alias-walks-as-aliased-type.cp	run	interp	pass	
+core-02/an-if-over-two-read-positions-is-a-position.cp	check	next	wrong-reject	check: program:10:24: E0302: expected `Int`, found `Pos`
 core-02/and-let-is-rejected.cp	check	next	pass	E0503: a `let` condition is joined to the next one with `,`, not `and`
 core-02/and-then-skips-none.cp	check	next	pass	
 core-02/and-then-skips-none.cp	run	canonical	pass	
