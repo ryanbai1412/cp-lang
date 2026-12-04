@@ -129,7 +129,7 @@ Decisions 1.6 and 2.14 keep opt-in `[domain S]Char = read()` for multi-string do
 Options: (a) the binding names `S` in scope after it (the decisions' spelling); (b) only `s.Idx` names it, and the form is `let s: [domain]Char = read()`.
 Recommendation: (a) if 1.6 stands; then spec/core/04b-keys.md gains the form and a case.
 How to reverse it: the ports switch to `s.Idx`.
-Meanwhile: the five ports stay owed.
+Meanwhile: 4936224d3 rewrote the five ports with `let (domain I, b) = xs.with_domain()` (R04b.4.4), so none is owed; the decisions' spelling stays unshown in spec/.
 
 ### idioms: does an assignment's target type a `None` or a generic argument?
 `(digit[x], used[d]) = (None, false)` with `digit: [X]?Digit` is E0806 "nothing here says what `None` is an optional of"; so is `(bowl[x], bowl[red]) = (bowl[red], None)`. `List(chain(top, snake, [(r, 0) for r in rows]))` with three lists of `(Int, Int)` is E0806 "nothing here says what `T` is in this call of `chain`". R02.10.1 makes inference local and joins `None` with `T` among siblings, but says nothing of a tuple assignment's places typing its right side, nor of a variadic `..seqs` fixing `T`. Ports: ccc99s5, wac6p6, yac7p2.
