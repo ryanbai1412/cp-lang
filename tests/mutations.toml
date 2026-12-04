@@ -2,11 +2,12 @@
 # crates/cpl-cases-bin/tests/recovery_mutants.rs). The mutant set is a function of
 # this file: the generator's version, its seed, and the corpus files with their hash.
 # `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`
-# rewrites it, keeping the seed. A refreeze changes the set, so it records the
-# nightly's `recover.far.N` in tests/metrics.toml afresh in the same commit.
+# rewrites it, keeping the seed and the list while each file in it is there; with
+# `CPL_RECOVER_FREEZE=repick` it lists the longest solutions afresh. An edited
+# solution changes the set, so a refreeze records the nightly's ratchets afresh.
 generator = 2
 seed = 1
-hash = "6ab38a43dd082a14"
+hash = "797987cdb86532cb"
 files = [
   "corpus/problems/cco23p5/port.cp",
   "corpus/problems/cf2237i2/port.cp",

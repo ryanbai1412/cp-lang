@@ -330,8 +330,9 @@ impl Frozen {
              # crates/cpl-cases-bin/tests/recovery_mutants.rs). The mutant set is a function of\n\
              # this file: the generator's version, its seed, and the corpus files with their hash.\n\
              # `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`\n\
-             # rewrites it, keeping the seed. A refreeze changes the set, so it records the\n\
-             # nightly's `recover.far.N` in tests/metrics.toml afresh in the same commit.\n\
+             # rewrites it, keeping the seed and the list while each file in it is there; with\n\
+             # `CPL_RECOVER_FREEZE=repick` it lists the longest solutions afresh. An edited\n\
+             # solution changes the set, so a refreeze records the nightly's ratchets afresh.\n\
              generator = {}\nseed = {}\nhash = \"{}\"\nfiles = [\n{files}]\n",
             self.generator, self.seed, self.hash
         )
@@ -366,7 +367,25 @@ fn corpus_hash(corpus: &[(String, String)]) -> String {
 /// Writes `tests/mutations.toml` from the corpus as it is, keeping the seed.
 fn freeze() {
     let path = repo().join(FROZEN);
-    let seed = (std::fs::read_to_string(&path).ok()).map_or(1, |t| Frozen::parse(&t).seed);
+    let old = (std::fs::read_to_string(&path).ok()).map(|t| Frozen::parse(&t));
+    let repick = cpl_env::RECOVER_FREEZE.text().as_deref() == Some("repick");
+    let mut frozen = Frozen {
+        generator: GENERATOR,
+        seed: old.as_ref().map_or(1, |f| f.seed),
+        hash: String::new(),
+        files: frozen_files(old.map(|f| f.files).filter(|_| !repick)),
+    };
+    frozen.hash = corpus_hash(&frozen.corpus());
+    std::fs::write(&path, frozen.render()).unwrap();
+    eprintln!("wrote {}", path.display());
+}
+
+/// The files a freeze lists: the `kept` list while every file in it is there, so an edit to one
+/// solution moves no other between shards, or else the `LONGEST` longest solutions.
+fn frozen_files(kept: Option<Vec<String>>) -> Vec<String> {
+    if let Some(kept) = kept.filter(|k| k.iter().all(|f| repo().join(f).is_file())) {
+        return kept;
+    }
     let root = repo().join("corpus/problems");
     let mut all: Vec<(String, usize)> = (std::fs::read_dir(&root).unwrap())
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
@@ -380,15 +399,7 @@ fn freeze() {
         .collect();
     all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     all.truncate(LONGEST);
-    let mut frozen = Frozen {
-        generator: GENERATOR,
-        seed,
-        hash: String::new(),
-        files: all.into_iter().map(|(f, _)| f).collect(),
-    };
-    frozen.hash = corpus_hash(&frozen.corpus());
-    std::fs::write(&path, frozen.render()).unwrap();
-    eprintln!("wrote {}", path.display());
+    all.into_iter().map(|(f, _)| f).collect()
 }
 
 /// The per-commit sample's seed: the commit hash, or `CPL_RECOVER_SEED` to replay one.
@@ -501,6 +512,19 @@ fn a_seed_makes_the_same_mutants_and_the_sample_takes_each_kind() {
         let n = chosen.iter().filter(|c| c.1 == ki).count();
         assert_eq!(n, PER_KIND, "the sample has {n} of `{}`", kind.name);
     }
+}
+
+#[test]
+fn a_refreeze_keeps_the_list_while_its_files_are_there() {
+    let listed = Frozen::read().files;
+    let kept = vec![listed[3].clone(), listed[0].clone()];
+    assert_eq!(frozen_files(Some(kept.clone())), kept);
+    let gone = vec![
+        listed[0].clone(),
+        "corpus/problems/gone/port.cp".to_string(),
+    ];
+    assert_eq!(frozen_files(Some(gone)).len(), LONGEST);
+    assert_eq!(frozen_files(None).len(), LONGEST);
 }
 
 /// What breaks in one answer: each finding, said in one line.
