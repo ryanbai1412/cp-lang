@@ -226,6 +226,7 @@ impl Ordered for SetTy {
             RetSlot(_) => 3,
             Global(..) => 4,
             Closed(_) => 5,
+            Open => 6,
         };
         match (self, o) {
             (Var(a), Var(b)) | (Param(a), Param(b)) | (RetSlot(a), RetSlot(b)) => a.cmp(b),

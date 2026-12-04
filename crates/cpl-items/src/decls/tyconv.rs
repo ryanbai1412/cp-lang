@@ -150,7 +150,7 @@ pub(super) fn slot(cx: &mut TyCx) -> SetTy {
             *k += 1;
             SetTy::RetSlot(*k - 1)
         }
-        (None, None) => SetTy::Var(usize::MAX),
+        (None, None) => SetTy::Open,
     }
 }
 

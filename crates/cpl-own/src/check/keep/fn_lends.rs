@@ -38,7 +38,11 @@ impl Keep<'_> {
                 self.b.set_lends.borrow_mut().insert((*g, *k), l);
                 l
             }
-            SetTy::Var(_) | SetTy::Param(_) | SetTy::RetSlot(_) | SetTy::AddedAt(_) => false,
+            SetTy::Var(_)
+            | SetTy::Open
+            | SetTy::Param(_)
+            | SetTy::RetSlot(_)
+            | SetTy::AddedAt(_) => false,
         }
     }
     /// Whether lambda body `j` returns a value borrowing its captures, its read parameters or

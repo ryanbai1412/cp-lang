@@ -464,7 +464,7 @@ impl Linker<'_> {
             ),
             SetTy::Global(g, k) => self.grow(Grown::Global(*g, *k), env, out),
             SetTy::RetSlot(_) => {}
-            SetTy::Var(_) => {}
+            SetTy::Var(_) | SetTy::Open => {}
         }
     }
 }

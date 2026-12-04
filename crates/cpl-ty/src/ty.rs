@@ -352,6 +352,8 @@ impl Ty {
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub enum SetTy {
     Var(usize),
+    /// The set of a fn type written in a body, which the checker opens as a fresh variable.
+    Open,
     /// The i-th implicit set parameter of the enclosing fn or struct.
     Param(usize),
     /// "Whatever the fn a call reaches adds to its `slot`-th set argument": `call_adds[i]` is
@@ -390,6 +392,7 @@ impl std::fmt::Debug for SetTy {
             SetTy::RetSlot(k) => f.debug_tuple("RetSlot").field(k).finish(),
             SetTy::Global(g, k) => f.debug_tuple("Global").field(g).field(k).finish(),
             SetTy::Closed(ms) => f.debug_tuple("Closed").field(ms).finish(),
+            SetTy::Open => f.write_str("Open"),
         }
     }
 }
@@ -516,6 +519,7 @@ impl Subst<'_> {
                     .collect(),
             ),
             SetTy::Var(v) => SetTy::Var(*v),
+            SetTy::Open => SetTy::Open,
         }
     }
     pub fn fnref(&self, f: &FnRef) -> FnRef {

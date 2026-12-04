@@ -19,7 +19,8 @@ pub(super) fn ty(
     let Some(t) = t else { return w };
     let open = |s: &SetTy| match s {
         SetTy::Param(k) => *k >= outer_sets,
-        SetTy::Var(v) => *v == usize::MAX,
+        SetTy::Open => true,
+        SetTy::Var(_) => false,
         SetTy::RetSlot(_) => true,
         SetTy::AddedAt(_) | SetTy::Global(..) | SetTy::Closed(_) => false,
     };

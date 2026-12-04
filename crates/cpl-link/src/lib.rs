@@ -21,6 +21,7 @@ use taken::{Body, Taken};
 mod inputs;
 mod linker;
 mod log;
+mod named;
 mod reach;
 mod rows;
 pub use reach::{join_adds, NoBodies, Reach, Reachable, Reached, Via};
@@ -553,7 +554,7 @@ impl Linker<'_> {
         if let Some(f) = &body {
             visit_types(f, &mut |t| tys.push(t), &mut |s| sets.push(s));
         }
-        let mut n = Named::default();
+        let mut n = named::Named::default();
         tys.into_iter().for_each(|t| n.ty(t));
         sets.into_iter().for_each(|s| n.set(s));
         self.making.named_busy.insert(k.clone());
@@ -1121,80 +1122,5 @@ fn ret_sets_in(t: &Ty, c: &CTy, out: &mut [Option<CSet>]) {
         (Ty::Raw(t), CTy::Raw(c)) | (Ty::Ref(t), CTy::Ref(c)) => ret_sets_in(t, c, out),
         (t, CTy::Lent(c)) => ret_sets_in(t, c, out),
         _ => {}
-    }
-}
-
-/// The set parameters some types name, and each lambda's set arguments among them, which count
-/// only where that lambda names them (`Link::params_named`).
-#[derive(Default)]
-struct Named<'t> {
-    sets: BTreeSet<usize>,
-    lambdas: Vec<(LambdaId, &'t [SetTy])>,
-}
-impl<'t> Named<'t> {
-    fn ty(&mut self, t: &'t Ty) {
-        match t {
-            Ty::Struct(_, ts, ss) => {
-                ts.iter().for_each(|t| self.ty(t));
-                ss.iter().for_each(|s| self.set(s));
-            }
-            Ty::Fn(ps, r, s) => {
-                ps.iter().chain([&**r]).for_each(|t| self.ty(t));
-                self.set(s);
-            }
-            Ty::Raw(t)
-            | Ty::Ref(t)
-            | Ty::Lent(t)
-            | Ty::Mut(t)
-            | Ty::Lends(t)
-            | Ty::RangeTo(t, ..)
-            | Ty::Field(t, _) => self.ty(t),
-            Ty::Clo(c) => self.clo(c),
-            Ty::Int
-            | Ty::Range(..)
-            | Ty::RangeOf(_)
-            | Ty::AnyRange(_)
-            | Ty::Bool
-            | Ty::Char
-            | Ty::U64
-            | Ty::I128
-            | Ty::F64
-            | Ty::Unit
-            | Ty::Param(_)
-            | Ty::Dom(_)
-            | Ty::Var(_)
-            | Ty::RangeEnds { .. }
-            | Ty::Const(_)
-            | Ty::Error
-            | Ty::Hole => {}
-        }
-    }
-    fn set(&mut self, s: &'t SetTy) {
-        match s {
-            SetTy::Param(i) => {
-                self.sets.insert(*i);
-            }
-            SetTy::Closed(ms) => {
-                for m in ms {
-                    match m {
-                        Member::Clo(c) => self.clo(c),
-                        Member::Sub(s) => self.set(s),
-                    }
-                }
-            }
-            SetTy::Var(_) | SetTy::AddedAt(_) | SetTy::RetSlot(_) | SetTy::Global(..) => {}
-        }
-    }
-    fn clo(&mut self, c: &'t CloRef) {
-        match c {
-            CloRef::Item(f) => {
-                f.targs.iter().for_each(|t| self.ty(t));
-                f.sets.iter().for_each(|s| self.set(s));
-            }
-            CloRef::Lambda(id, ts, ss) => {
-                ts.iter().for_each(|t| self.ty(t));
-                self.lambdas.push((*id, ss));
-            }
-        }
     }
 }

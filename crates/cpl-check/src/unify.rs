@@ -167,7 +167,7 @@ impl<'a> Infer<'a> {
     pub(super) fn fresh_sets(&mut self, t: &Ty) -> Ty {
         match t {
             Ty::Fn(ps, r, s) => {
-                let s = if *s == SetTy::Var(usize::MAX) {
+                let s = if *s == SetTy::Open {
                     self.new_set()
                 } else {
                     s.clone()
@@ -186,7 +186,7 @@ impl<'a> Infer<'a> {
                 let mut ss: Vec<SetTy> = ss
                     .iter()
                     .map(|s| {
-                        if *s == SetTy::Var(usize::MAX) {
+                        if *s == SetTy::Open {
                             self.new_set()
                         } else {
                             s.clone()
