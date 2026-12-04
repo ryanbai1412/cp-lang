@@ -44,7 +44,8 @@ use std::process::ExitCode;
 
 const USAGE: &str = "usage: cargo xtask <command>
   arch [--base REV] [--fix] [--seed]   static architecture checks against arch-allow.toml
-  check                                the local fast gate: arch --fix, rustfmt, affected tests
+  check [--wall]                       the local fast gate: arch --fix, rustfmt, affected tests;
+                                       --wall times its worst warm case against the 60 s budget
   cases [--changed] [--cxx] [--bless] [PART..]
                                        the conformance cases whose ids hold a PART, or the
                                        changed ones, into tests/status.tsv (C++ only with --cxx)

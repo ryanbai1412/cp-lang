@@ -147,3 +147,5 @@ jobs:
       - run: cargo xtask ci-wall
         env:
           GH_TOKEN: ${{ github.token }}
+      # check.wall: the local gate's worst warm case against its 60 s budget.
+      - run: cargo xtask check --wall

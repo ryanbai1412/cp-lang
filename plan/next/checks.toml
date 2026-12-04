@@ -262,6 +262,15 @@ built = true
 run = "cargo xtask ci-wall"
 
 [[check]]
+id = "check.wall"
+step = "p1.3"
+tier = "nightly"
+oracle = "the local gate's worst warm case (every compiler crate rebuilt after a warm-up run, as a cpl-base API edit makes it) <= 60 s on 8 cores, scaled to the runner's cores, timed per phase"
+# Nightly's suites job runs it: wall time is too noisy to fail a single commit on.
+built = true
+run = "cargo xtask check --wall"
+
+[[check]]
 id = "req.linked"
 step = "p1.3"
 tier = "commit"

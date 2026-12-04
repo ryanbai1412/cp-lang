@@ -5,34 +5,47 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Instant;
 
-pub fn main(root: &Path, _args: &[String]) -> bool {
+pub fn main(root: &Path, args: &[String]) -> bool {
+    if args == ["--wall"] {
+        return wall(root);
+    }
+    gate(root, &with_includers(root, changed(root)))
+}
+
+/// The gate over `files`; arch runs on its own thread beside the build, which it doesn't read.
+fn gate(root: &Path, files: &BTreeSet<String>) -> bool {
     let start = Instant::now();
-    let files = with_includers(root, changed(root));
-    let mut ok = step("arch", || crate::arch::check(root, None, true, false));
-    let rs: Vec<&str> = (files.iter())
-        .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
-        .map(String::as_str)
-        .collect();
-    if !rs.is_empty() {
-        let mut args = vec!["--check", "--edition", "2021"];
-        args.extend(rs.iter().copied());
-        ok &= step("rustfmt", || crate::run(root, "rustfmt", &args));
-    }
-    let touched = touched(root, &files);
-    if !touched.is_empty() {
-        let mut args = vec!["clippy", "-q", "--all-targets"];
-        for c in &touched {
-            args.extend(["-p", c.as_str()]);
+    let ok = std::thread::scope(|s| {
+        let arch = s.spawn(|| timed(|| crate::arch::check(root, None, true, false)));
+        let mut ok = true;
+        let rs: Vec<&str> = (files.iter())
+            .filter(|f| f.ends_with(".rs") && root.join(f).is_file())
+            .map(String::as_str)
+            .collect();
+        if !rs.is_empty() {
+            let mut args = vec!["--check", "--edition", "2021"];
+            args.extend(rs.iter().copied());
+            ok &= step("rustfmt", || crate::run(root, "rustfmt", &args));
         }
-        args.extend(["--", "-D", "warnings"]);
-        ok &= step("clippy", || crate::run(root, "cargo", &args));
-    }
-    let crates = affected(root, &files);
-    if crates.is_empty() {
-        eprintln!("check: no crate touched; tests skipped");
-    } else {
-        ok &= step("tests", || nextest(root, &crates));
-    }
+        let touched = touched(root, files);
+        if !touched.is_empty() {
+            let mut args = vec!["clippy", "-q", "--all-targets"];
+            for c in &touched {
+                args.extend(["-p", c.as_str()]);
+            }
+            args.extend(["--", "-D", "warnings"]);
+            ok &= step("clippy", || crate::run(root, "cargo", &args));
+        }
+        let crates = affected(root, files);
+        if crates.is_empty() {
+            eprintln!("check: no crate touched; tests skipped");
+        } else {
+            ok &= nextest(root, &crates);
+        }
+        let (arch_ok, took) = arch.join().unwrap_or((false, 0.0));
+        report("arch (beside the rest)", arch_ok, took);
+        ok && arch_ok
+    });
     let took = start.elapsed().as_secs_f64();
     eprintln!(
         "check: {} in {took:.1}s (budget {BUDGET_S}s{})",
@@ -44,6 +57,36 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         }
     );
     ok
+}
+
+/// `--wall` (check check.wall, nightly): the gate's worst warm case. After a warm-up run, every
+/// compiler crate is rebuilt, as an edit to `cpl-base`'s API makes it, and the gate is timed
+/// per phase against the budget, scaled from the 8 cores it is set for to this machine's.
+fn wall(root: &Path) -> bool {
+    let files: BTreeSet<String> = ["crates/cpl-base/src/lib.rs".to_string()].into();
+    if !step("warm-up", || gate(root, &files)) {
+        return false;
+    }
+    let mut args = vec!["clean", "-q"];
+    for c in COMPILER {
+        args.extend(["-p", c]);
+    }
+    if !crate::run(root, "cargo", &args) {
+        return false;
+    }
+    PHASES.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    let start = Instant::now();
+    let ok = gate(root, &files);
+    let took = start.elapsed().as_secs_f64();
+    let cores = std::thread::available_parallelism().map_or(8, |n| n.get()) as u64;
+    let budget = (BUDGET_S * 8 / cores.min(8)) as f64;
+    for (name, s) in PHASES.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        eprintln!("wall: {name:<24}{s:>6.1}s");
+    }
+    eprintln!(
+        "wall: the gate's worst warm case took {took:.1}s; budget {budget:.0}s on {cores} cores"
+    );
+    ok && took <= budget
 }
 
 /// R-L3's budget for a warm `cargo xtask check`.
@@ -67,15 +110,27 @@ pub fn test_main(root: &Path, args: &[String]) -> bool {
     nextest(root, &crates)
 }
 
-fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
+/// Each phase's name and seconds, in the order they ended, for `--wall`.
+static PHASES: std::sync::Mutex<Vec<(String, f64)>> = std::sync::Mutex::new(Vec::new());
+
+fn timed(f: impl FnOnce() -> bool) -> (bool, f64) {
     let t = Instant::now();
-    eprintln!("==> {name}");
     let ok = f();
+    (ok, t.elapsed().as_secs_f64())
+}
+
+fn report(name: &str, ok: bool, took: f64) {
     eprintln!(
-        "<== {name}: {} ({:.1}s)",
-        if ok { "ok" } else { "FAILED" },
-        t.elapsed().as_secs_f64()
+        "<== {name}: {} ({took:.1}s)",
+        if ok { "ok" } else { "FAILED" }
     );
+    (PHASES.lock().unwrap_or_else(|e| e.into_inner())).push((name.to_string(), took));
+}
+
+fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
+    eprintln!("==> {name}");
+    let (ok, took) = timed(f);
+    report(name, ok, took);
     ok
 }
 
@@ -83,22 +138,30 @@ fn step(name: &str, f: impl FnOnce() -> bool) -> bool {
 /// `cargo test`, one process; nextest's process per test would check std once per test.
 const WARM: &str = "cpl-driver";
 
+/// One cargo build of every test binary, so the compile spreads over all cores at once (two
+/// builds, one for `cargo test` and one for nextest, ran their tails serially), then the runs.
 fn nextest(root: &Path, crates: &BTreeSet<String>) -> bool {
-    let mut ok = true;
-    if crates.contains(WARM) {
-        let args = ["test", "-q", "-p", WARM, "--lib", "--", "--skip", "slow_"];
-        ok &= crate::run(root, "cargo", &args);
-    }
-    let mut args = vec!["nextest", "run", "--profile", "fast", "--no-tests", "pass"];
-    for c in crates {
-        args.push("-p");
-        args.push(c);
-    }
     eprintln!(
         "tests: {}",
         crates.iter().cloned().collect::<Vec<_>>().join(" ")
     );
-    ok && crate::run(root, "cargo", &args)
+    let mut args = vec!["nextest", "run", "--profile", "fast"];
+    for c in crates {
+        args.push("-p");
+        args.push(c);
+    }
+    let mut build = args.clone();
+    build.push("--no-run");
+    if !step("test build", || crate::run(root, "cargo", &build)) {
+        return false;
+    }
+    let mut ok = true;
+    if crates.contains(WARM) {
+        let warm = ["test", "-q", "-p", WARM, "--lib", "--", "--skip", "slow_"];
+        ok &= step("cpl-driver unit tests", || crate::run(root, "cargo", &warm));
+    }
+    args.extend(["--no-tests", "pass"]);
+    ok & step("nextest", || crate::run(root, "cargo", &args))
 }
 
 /// Files changed in the worktree, staged, untracked, or committed but not on origin/main.
