@@ -136,11 +136,11 @@ impl Lw<'_> {
         ];
         let bv = self.expr(b, &mut body);
         self.effect(bv, &mut body);
-        // The step cannot overflow: the variable is below `hi`.
+        // The step cannot overflow: the variable is below `hi`, so it adds with no check.
         let step = Expr {
             site: 0,
             kind: EK::Intr(
-                Intr::Add,
+                Intr::AddWrap,
                 vec![
                     Arg::Value(read(var.clone())),
                     Arg::Value(Expr {

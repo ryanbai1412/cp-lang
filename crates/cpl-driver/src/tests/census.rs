@@ -1,6 +1,6 @@
 //! `Built::census`: the generated-code counts `cpl-dev code` prints.
 
-use super::Opened;
+use super::*;
 
 /// `cpl-dev code`'s counts name what each fn's optimized code costs. An explicit `.clone()`
 /// adds a heap copy to the fn that calls it; the same program without it has one fewer. An
@@ -122,4 +122,27 @@ fn a_cell_of_a_list_of_lists_reads_its_row_in_place() {
         get.contains("-> lent List<Bool>") && !get.contains("drop"),
         "{get}"
     );
+}
+
+/// A `for` counter stays below its loop's end, so its step adds with no overflow check: a loop
+/// over a domain whose body does no checked arithmetic emits no checked add, and arithmetic in
+/// the body still emits one (R09.3.4).
+#[test]
+fn a_loop_counter_steps_with_no_overflow_check() {
+    let walk = |body: &str| {
+        let src = format!(
+            "fn walk(n: Int) -> Int:\n    domain P = 0..n\n    var s = 0\n    for p in P:\n\
+             \x20       {body}\n    s\nprint(walk(read<Int>()))\n"
+        );
+        let c = compile(&src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+        let cpp = c.cpp();
+        let at = (cpp.find("\n// walk\n")).unwrap_or_else(|| panic!("no walk:\n{cpp}"));
+        let rest = &cpp[at + 1..];
+        rest[..rest.find("\n}\n").expect("a body ends")].to_string()
+    };
+    let plain = walk("s ^= p.ord");
+    assert!(!plain.contains("cpl_add("), "{plain}");
+    assert!(plain.contains("cpl_add_wrap("), "{plain}");
+    let summed = walk("s += p.ord");
+    assert!(summed.contains("cpl_add("), "{summed}");
 }

@@ -7805,6 +7805,11 @@ core-09/ln-of-negative-trap.cp	run	canonical	pass
 core-09/ln-of-negative-trap.cp	run	cpp	pass	
 core-09/ln-of-negative-trap.cp	run	engine	pass	
 core-09/ln-of-negative-trap.cp	run	interp	pass	
+core-09/loop-counter-near-the-top-still-checks-its-body.cp	check	next	pass	
+core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	canonical	pass	
+core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	cpp	pass	
+core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	engine	pass	
+core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	interp	pass	
 core-09/overflow-not-reached.cp	check	next	pass	
 core-09/overflow-not-reached.cp	run	canonical	pass	
 core-09/overflow-not-reached.cp	run	cpp	pass	
