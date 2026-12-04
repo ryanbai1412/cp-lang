@@ -45,7 +45,7 @@ architecture after. Deadline ~09:30 PST 2026-11-23; hours, not days.
 3. **False-positive ratchet (M2).** Classify each of the 50 corpus `spec.cp`
    and 293 `std` warnings: a false positive becomes a near-miss case and a
    fix in the lint; a true finding becomes a request to corpus or stdlib. Gate
-   the count in `scripts/check.sh --fast` so it only goes down.
+   the count in the deleted `check.sh` (**missing**) so it only goes down.
 4. **Facts from the checker (M3, needs compiler).** Contract tests in
    `crates/cpl-lint` for the facts the lints need; the compiler exposes a fact
    table; the linter and `cpl-lsp` read it; delete `rules/bounds.rs` and the
@@ -84,7 +84,7 @@ architecture after. Deadline ~09:30 PST 2026-11-23; hours, not days.
 | `queue_head_index` matches `.len` by name (`lint_std_names` 149 -> 150) | Match the resolved std fn through the fact table, one mechanism for every rule that names std | lint-fmt, compiler (fact table) |
 | `grid_neighbour_step` (L0534) existed when I wrote a second grid-edge rule; dropped mine | Before a new rule, grep `spec/lints/*/lint.toml` summaries for the shape; `no_two_records_teach_one_shape_undecided` rejects two records whose `before.cp` fire each other unless the pair is decided | lint-fmt (done) |
 | `push_loop` and `copy_sort_writeback` both fired on one copy-sort-writeback (n33); added the pair to `SUPERSEDED_BY` | Tried dropping any finding inside a wider fix: it hid 5 distinct teachings on corpus/std (L0540 `mask.bit(i)` inside an L0504 `sum`, L0415, L0506, L0510), since the wider rewrite folds the inner fix in. Same root cause is the lint's judgement, so the table stays; the general check owed is a corpus test listing pairs that co-fire on one span, each either in `SUPERSEDED_BY` or marked distinct | lint-fmt |
-| Lint codes collided twice (L0530-L0532) when two lanes added records at once | `record_codes_are_unique` fails a duplicate; lanes take code blocks (lint-fmt L054x, diagnostics L053x). `scripts/new-lint.py` allocates the next free code (checking origin/main) and moves to L06xx now L05xx is full | lint-fmt (done) |
+| Lint codes collided twice (L0530-L0532) when two lanes added records at once | `record_codes_are_unique` fails a duplicate; lanes take code blocks (lint-fmt L054x, diagnostics L053x). the deleted `new-lint.py` (**missing**) allocates the next free code (checking origin/main) and moves to L06xx now L05xx is full | lint-fmt (done) |
 | L0521's running total, L0542 and L0504's `x = f(x, e)` match `push`, `last`, `len` and a parameter name as text | rules match resolved symbols from the fact table (callee is a fn, a parameter or a std method), so no rule reads a name | lint-fmt, with compiler for the fact table |
 | L0522 knows three copy spellings (`to_list`, comprehension, push loop), each matched separately | one "value is a copy of `xs[l..r]`" recognizer shared by every rule that reads a copy | lint-fmt |
 | `cpl explain` and `cpl lint --list` needed record math (`\(O(\log P)\)`) in plain text, so `cpl_lint::plain_math` handles a few macros | one LaTeX-to-Unicode fallback shared by LSP hover, CLI and the playground for std docs, spec and records; `plain_math` then calls it | site |
@@ -127,7 +127,7 @@ architecture after. Deadline ~09:30 PST 2026-11-23; hours, not days.
 
 ## Phase 2, first
 1. Rebase `devin/wip-fmt` on main, renumber its decision if 214 is taken,
-   run `scripts/check.sh --fast`, land with `CPL_LANE=lint-fmt scripts/land.sh`.
+   run `cargo xtask check`, land with `cargo xtask land`.
 2. Regression case and fix for the `c_operators.cp` meaning change.
 3. `git cherry` `devin/idioms-docs` against `devin/wip-idioms-lint`; land the
    lint records and engine part; hand `spec/idioms/*` to the idioms lane;

@@ -38,7 +38,7 @@ state. Nothing survives a run. Runs are deterministic for equal
 
 - Reads `Optimized`. `compile(&Optimized) -> Code` (register bytecode with
   layouts from `Layouts`), `Code::run(&RunInput, &mut dyn Sink) -> Outcome`.
-- The run path of `cpl run`, `cpl stress`, `cpl trace`. Target speed:
+- The run path of `cpl run`, `cpl stress` and tracing. Target speed:
   within 5x of `-O2` C++ (M2).
 - Peephole/superinstruction work stays inside the engine and may assume
   nothing the IR doesn't state.

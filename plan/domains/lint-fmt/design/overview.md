@@ -63,7 +63,7 @@ source --parse--> syntax tree --check--> checked tree + facts --> lint engine --
 
 ## Acceptance tests
 1. `python3 scripts/fmt_check.py`: 0 not idempotent, 0 meaning changes, 0
-   bugs over every tracked `.cp` file, in `scripts/check.sh --fast`.
+   bugs over every tracked `.cp` file, in the deleted `check.sh` (**missing**).
 2. `cpl fmt --check` clean on corpus ports, `std`, examples, docs snippets.
 3. Per record: fires on `before.cp`, silent on `near_miss.cp`, `--fix` turns
    before into after byte for byte, both agree in interpreter and C++.

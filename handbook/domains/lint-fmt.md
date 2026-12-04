@@ -5,7 +5,7 @@
 | Kind | Domain charter |
 | Owner | lint-fmt |
 | Status | Active |
-| Describes | `crates/cpl-lint/`, `crates/cpl-fmt/`, `spec/lints/`, `spec/tools/fmt-lint.md` (with spec), `cpl lint`, `cpl fmt`, the removed-syntax codemods behind `cpl fix`, `scripts/fmt_check.py`, `scripts/new-lint.py` |
+| Describes | `crates/cpl-lint/`, `crates/cpl-fmt/`, `spec/lints/`, `spec/tools/fmt-lint.md` (with spec), `cpl lint`, `cpl fmt`, the removed-syntax codemods behind `cpl fix`, `scripts/fmt_check.py`, the deleted `new-lint.py` (**missing**) |
 
 `cpl fmt` gives every CP Lang file one layout and never changes what the
 program means. `cpl lint` points at legal code that is probably wrong, slow
@@ -39,7 +39,7 @@ moves only the lines that were edited.
 
 - **One analysis.** The checker (`cpl-check`) owns what a file means. Every
   tool (`cpl lint`, `cpl fix`, the language server, the browser playground,
-  `cpl contest`'s watch loop) lints the analysis its checker database
+  the contest watch loop) lints the analysis its checker database
   already holds, through `cpl_lint::lint_analysis`. A lint reads the
   checker's facts (types, resolved names, ranges) and never guesses them
   from syntax.
@@ -71,7 +71,7 @@ register below and are built first.
 ## Where to start
 
 - **Add or change a lint:** `handbook/guidelines/lints.md`, then
-  `python3 scripts/new-lint.py`.
+  the deleted `new-lint.py` (**missing**).
 - **A lint fired on correct code:** add it to that record's `near_miss.cp`
   and fix the rule in `crates/cpl-lint/src/rules/`.
 - **A formatting bug:** add the input to `crates/cpl-fmt/src/tests.rs` and
@@ -96,7 +96,7 @@ register below and are built first.
 
 | Interface | Used by | Held by |
 |---|---|---|
-| `cpl_lint::lint_analysis(analysis, config)`: the one lint entry, on the analysis a tool's warm checker database already holds | `cpl lint`, `cpl fix`, `cpl-lsp`, `cpl-wasm`, the conformance runner, `cpl contest` watch | `crates/cpl-lint/src/corpus_tests.rs` `the_cli_and_the_editor_read_the_same_facts`, `crates/cpl-wasm/tests/parity.rs` `the_playground_lints_like_cpl_lint` |
+| `cpl_lint::lint_analysis(analysis, config)`: the one lint entry, on the analysis a tool's warm checker database already holds | `cpl lint`, `cpl fix`, `cpl-lsp`, `cpl-wasm`, the conformance runner, the contest watch loop watch | `crates/cpl-lint/src/corpus_tests.rs` `the_cli_and_the_editor_read_the_same_facts`, `crates/cpl-wasm/tests/parity.rs` `the_playground_lints_like_cpl_lint` |
 | `cpl_lint::fix_in`, `apply_lint_fixes`, `apply_fixes` | `cpl fix`, the editor's fix-all, the playground | `crates/cpl-cli/tests/fix_behavior.rs`, `crates/cpl-lint/src/record_tests.rs` |
 | `cpl_lint::LINTS`, generated from `spec/lints/*/lint.toml` | `cpl explain L0xxx`, `cpl lint --list`, the site's lint pages | `crates/cpl-lint/src/record_tests.rs` `every_lint_matches_the_spec_lint_list` |
 | `cpl_fmt::format`, `format_with`, `format_range`, `format_on_type`, `Style` from `cp.toml [fmt]` | `cpl fmt`, `cpl-lsp` formatting, on-type and range formatting | `crates/cpl-fmt/src/tests.rs`, `crates/cpl-fmt/src/range_tests.rs`, `crates/cpl-lsp/src/tests/format.rs` |
@@ -180,9 +180,9 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | Quality | Metric | Mechanism | Where |
 |---|---|---|---|
 | Formatting never changes meaning | files whose tokens, parse or checker result change | design (`verify` re-lexes the output and rejects any token change) plus corpus suite | `crates/cpl-fmt/src/lib.rs` `verify`, `crates/cpl-fmt/src/tests.rs` `formats_the_whole_corpus`, `scripts/fmt_check.py` |
-| Formatting is idempotent | files that change on a second run | corpus gate | `scripts/fmt_check.py`, `scripts/test_fmt_check.py` |
+| Formatting is idempotent | files that change on a second run | corpus gate | `scripts/fmt_check.py`; its test is **missing** |
 | Formatted programs still print the same | programs whose output differs after `cpl fmt` | corpus run on every test input (token equality implies it too) | `cpl-conform rewrites` (`#fmt` cases) |
-| Every tracked `.cp` file is formatted | files `cpl fmt --check` would change | gate | `scripts/check.sh` fmt step, `scripts/fmt_check.py` |
+| Every tracked `.cp` file is formatted | files `cpl fmt --check` would change | gate | the deleted `check.sh` (**missing**) fmt step, `scripts/fmt_check.py` |
 | Files that don't parse still format, and unfinished statements are left alone | panics or edits inside a broken statement | hand-written suite | `crates/cpl-fmt/src/range_tests.rs` `an_unfinished_statement_is_left_alone` |
 | No input crashes fmt or lint (`lints/R23`) | panics and non-idempotent fmt on mutated sources | generated suite: token mutations of `std`, corpus `spec.cp` and every record, fixed seed | `crates/cpl-lint/src/fuzz_tests.rs` `mutated_sources_never_crash_lint_or_fmt` |
 
@@ -216,7 +216,7 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | A record's `after.cp` is real CP Lang | records whose `after.cp` fails `cpl check` | gate | `crates/cpl-lint/src/record_tests.rs` `every_record_after_passes_cpl_check` |
 | No two lints teach one shape | duplicate records | gate | `crates/cpl-lint/src/record_tests.rs` `no_two_records_teach_one_shape_undecided`, `record_codes_are_unique` |
 | A retired code is never reused | reused codes | process: append-only table; `missing` as a check | — |
-| Adding a lint is cheap | files touched and minutes to a green new lint | scaffold | `scripts/new-lint.py`, `scripts/test_new_lint.py` |
+| Adding a lint is cheap | files touched and minutes to a green new lint | scaffold | the deleted `new-lint.py` (**missing**) |
 
 ### Speed and architecture
 
@@ -239,7 +239,7 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | Editor and playground parity | Findings differing between CLI, LSP and wasm | `cargo test -p cpl-cli --test lsp_parity`, `cargo test -p cpl-wasm` |
 | Fmt unit and range suites | Style regressions, range format drift, CRLF | `cargo test -p cpl-fmt`, `cargo test -p cpl-lsp format` |
 | Corpus fmt gate | Meaning changes, non-idempotence, unformatted files | `python3 scripts/fmt_check.py` |
-| New lint scaffold | A record skeleton with all five files | `scripts/new-lint.py <name>` |
+| New lint scaffold | A record skeleton with all five files | the deleted `new-lint.py` (**missing**) |
 | `cpl lint --list`, `cpl explain L0507` | Every lint and its page | `cpl lint --list` |
 
 ## Changes

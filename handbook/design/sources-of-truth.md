@@ -28,7 +28,7 @@ There are three kinds of single source, each with its own check.
   entry point is a bug in whichever one is newer.
 - **Generated, never written.** Where a fact must appear in more than one
   file, such as coverage reports, skill pages or editor keyword lists, one
-  file owns it and the rest are generated. `scripts/regen.sh` regenerates
+  file owns it and the rest are generated. `just gen` (`scripts/gen.py`) regenerates
   them all and prints what changed; a committed file that differs from a
   fresh regeneration is stale and fails the gate.
 - **Never written twice.** A mechanism, such as comparing output tokens

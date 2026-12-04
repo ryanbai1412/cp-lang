@@ -27,7 +27,7 @@ Ordered by [Milestone 1](../../../handbook/product/milestones.md): steps 1-2 of 
 
 ## Known debt
 
-- The docs-only eval cannot run: `.github/workflows/writable-from-docs.yml` calls `scripts/fetch-statement.py`, deleted in `e4fc2a14`, and `corpus/statements/` is absent.
+- The docs-only eval cannot run: `.github/workflows/writable-from-docs.yml` calls `fetch-statement.py`, deleted in `e4fc2a14`, and `corpus/statements/` is absent.
 - Search index at 487 KB gz of its 500 KB cap; the next cut is per-entry term frequencies (about 140 KB gz).
 - `page-weight` does not yet report prefetched payloads per link, so a heavy linked page can grow `/` unseen.
 - `/learn/start` and `/learn/from/*`, drawn from code, are not rendered into `/llms-full.txt` from their pages' data.

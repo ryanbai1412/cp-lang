@@ -192,12 +192,12 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 | Quality | Metric | Mechanism |
 |---|---|---|
 | Correct on hand-picked cases | std conformance cases failing | hand-written suite `spec/conformance/std-*/` in `cpl-conform all --check` |
-| Correct on every input, not just picked ones | containers and algorithms with no random test against a brute-force model (`SortedBag` against a sorted `List`, `Fenwick` against prefix sums, `dijkstra` against Bellman-Ford) | `scripts/std-models.py` (seeded op-sequence cases in `spec/conformance/std-models/`, both engines, shrinking; `std_model_gaps` ratchet over every std type and pub std fn) |
+| Correct on every input, not just picked ones | containers and algorithms with no random test against a brute-force model (`SortedBag` against a sorted `List`, `Fenwick` against prefix sums, `dijkstra` against Bellman-Ford) | the deleted `std-models.py` (**missing**) (seeded op-sequence cases in `spec/conformance/std-models/`, both engines, shrinking; `std_model_gaps` ratchet over every std type and pub std fn) |
 | Correct at the edges: empty, one element, all equal, max n, max value | public fns with no case for each edge their doc names (`empty:`, `ties:`, `traps:`) | rule `std-docs/R2`; `cpl-conform docs` runs each `empty:`/`ties:` claim on both engines; `edge_labels_unrun` ratchet counter |
 | Algebraic laws hold | ops in `std/algebra.cp` whose laws are unproved | `crates/cpl-prover/src/laws.rs` |
 | A fold of a monoid is `T`, and any op works with a `?T` fold | std folds or `Window.all` returning `?T` for a monoid; structures rejecting an op with no identity | rule `std-api/R5`; `Monoid.of` examples in `cpl-conform docs`; `missing` for `Window.all` and the `?T` lifting helper |
 | No overflow inside std for inputs in the declared range | std bodies with an unproved intermediate | `missing` (overflow-proof report over std bodies) |
-| Traps fire exactly where documented | `traps:` lines with no `trap:` example (`--audit`) | rule `std-docs/R4`; `scripts/std-trap-examples.py` (in `scripts/check.sh`) |
+| Traps fire exactly where documented | `traps:` lines with no `trap:` example (`--audit`) | rule `std-docs/R4`; the deleted `std-trap-examples.py` (**missing**) (in the deleted `check.sh` (**missing**)) |
 | Interpreter and C++ agree | `cpl-conform diff` disagreements on std | differential suite `cpl-conform diff`; side-effect variants in `crates/cpl-conform/src/variants.rs` |
 | Prints, walks and hash orders are deterministic | print-order disagreements between engines | `cpl-conform diff` side-effect variants |
 | Every trait method of every claimer works | uncovered (type, trait, method) triples | generated suite `scripts/spec-gate.py traits`, gap list only shrinks |
@@ -211,12 +211,12 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 |---|---|---|
 | One spelling per idea | banned spellings in std and docs | rule `std-api/R1`; `scripts/spec-gate.py vocab` |
 | Names follow one lexicon (`first_ge`, `count`, `len`, `try_`, `_at`) | signatures that break `guidelines/std-api.md` | rule `std-api/R1`; `scripts/std-api-lint.py` (public fns named by a lexicon "Not" word, at 0) |
-| Searches and min/max return `?T`, never a sentinel | fns returning `-1`, `n` or `INF` for "none" | rule `std-api/R4`; `scripts/std-api-lint.py` (in `scripts/check.sh`, shrink-only) |
-| Options are named arguments (`by:`), never `_by` variants | `_by`/`_key` names, positional options | rule `std-api/R6`; `scripts/std-api-lint.py` (in `scripts/check.sh`, shrink-only) |
+| Searches and min/max return `?T`, never a sentinel | fns returning `-1`, `n` or `INF` for "none" | rule `std-api/R4`; `scripts/std-api-lint.py` (in `nightly.yml`, shrink-only) |
+| Options are named arguments (`by:`), never `_by` variants | `_by`/`_key` names, positional options | rule `std-api/R6`; `scripts/std-api-lint.py` (in `nightly.yml`, shrink-only) |
 | One form per operation: method or free fn, not both by accident | operations reachable both ways without a documented reason | rule `std-api/R11`; `scripts/std-api-lint.py` (an operation both a free fn and a method of its first parameter's type) |
 | Same argument order across neighbours | neighbour pairs with swapped order | rule `std-api/R8`; `scripts/std-api-lint.py` (at 0) |
 | Keys and indices keep their index space (positions, cuts, vertices, edges) | fns that take or return a bare `Int` where a domain exists | rule `std-api/R9`; `scripts/std-api-lint.py` (at 0) |
-| Every container has the common traits (`Show`, `Eq`, `Seq`, `len`, `is_empty`) | (type, expected trait) pairs missing | rule `std-api/R12`; `scripts/std-trait-matrix.py` (in `scripts/check.sh`, shrink-only) |
+| Every container has the common traits (`Show`, `Eq`, `Seq`, `len`, `is_empty`) | (type, expected trait) pairs missing | rule `std-api/R12`; `scripts/std-trait-matrix.py` (in `nightly.yml`, shrink-only) |
 | Spec and std agree on names and named arguments | unmatched `f(k: v)` in spec blocks | rule `std-api/R6`; `scripts/spec-gate.py sigs`, gap list only shrinks |
 | Each type's common tasks are one short call | journeys per type with a tested example (`SortedBag`: insert, erase one, erase at cursor, predecessor, successor, range) | rule `std-api/R13`; `scripts/std-api-lint.py` R13 (each journey has a case in `spec/conformance/std-journeys/`) |
 | Composes: views, keys and ops pass through each other | pairs of std features that fail together (`.rev` into `zip`, `Window` into `maximal`) | rule `std-api/R14`; `missing` (pairwise composition suite) |
@@ -227,10 +227,10 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 
 | Quality | Metric | Mechanism |
 |---|---|---|
-| Any value a program gets, it can name without a `use` | std types named by prelude signatures but not exported | rule `std-api/R18`; `scripts/prelude-signatures.py` (in `scripts/check.sh`) |
+| Any value a program gets, it can name without a `use` | std types named by prelude signatures but not exported | rule `std-api/R18`; `scripts/prelude-signatures.py` (in `nightly.yml`) |
 | Spec tables and the prelude agree | missing prelude names | `scripts/spec-gate.py prelude`; `scripts/spec-gate.py std-docs` the other way |
 | Findable without knowing the name (`lower_bound` finds `first_ge`) | inventory names whose search finds no std spelling | `cpl doc` reads `spec/lib/inventory.md` into each std item's `aliases` (page filter, the site's Elsewhere row); `crates/cpl-doc/src/tests.rs` (`every_inventory_name_finds_its_std_spelling`, every row) |
-| Hover and completion show the full signature, options and bounds | std fns whose `cpl doc --format json` lacks bounds or defaults | rule `std-docs/R5`; `scripts/test_std_doc_json.py` (every public fn's bounds and defaults in its doc JSON signature) |
+| Hover and completion show the full signature, options and bounds | std fns whose `cpl doc --format json` lacks bounds or defaults | rule `std-docs/R5`; the deleted `test_std_doc_json.py` (**missing**) (every public fn's bounds and defaults in its doc JSON signature) |
 | Go-to-definition opens readable std source | std files over the size cap, fns with no doc | **missing** (the deleted debt ratchet) caps; `scripts/spec-gate.py std-docs --audit` |
 
 ### Documented truthfully (J2, J5, J8)
@@ -241,8 +241,8 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 | Every spec/lib example compiles and runs | failing code blocks in `spec/lib/*.md` | `crates/cpl-conform/src/spec_blocks.rs` in `cpl-conform all --check` |
 | Every public fn states cost, traps and edge cases | fns missing a required label | rule `std-docs/R1`; `scripts/spec-gate.py std-docs --audit` |
 | The documented cost is the real cost | fns slower than their `cost:` | rule `std-docs/R3`; `bench/scaling.py --check` (one `bench/scaling/*.cp` case per fn, time at n and 4n; `scaling_mismatches`, `std_fns_unscaled`) |
-| Docs show trait bounds and required labels | rendered docs missing bounds | rule `std-docs/R5`; `scripts/test_std_doc_json.py` |
-| Docs are readable: summary first, short, example near the top | pages over the length limit, summaries over one line | rule `std-docs/R8`; `scripts/std-docs-lint.py` (in `scripts/check.sh`, shrink-only) |
+| Docs show trait bounds and required labels | rendered docs missing bounds | rule `std-docs/R5`; the deleted `test_std_doc_json.py` (**missing**) |
+| Docs are readable: summary first, short, example near the top | pages over the length limit, summaries over one line | rule `std-docs/R8`; `scripts/std-docs-lint.py` (in `nightly.yml`, shrink-only) |
 | A person or model writes correct code from the docs alone | unseen problems solved first try from docs only | process: cold-reader rounds, each miss traced to a row here |
 
 ### Fast and small (J8, J9)
@@ -276,7 +276,7 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 | Modules import without cycles | explicit import cycles | `crates/cpl-check/tests/std_acyclic.rs`; `measure.py cycles` for the graph |
 | Public API changes are never silent | signature changes with no codemod or release note | rule `std-api/R20`; `scripts/std-api-snapshot.py` (`spec/lib/std-api.snapshot`; a removed name needs a codemod or CHANGELOG line) |
 | Old solutions keep building | corpus ports broken by a std change | corpus in `cpl-conform all --check` |
-| Lint-clean std | lint hits in std (`L0301` float equality and others) | rule `std-api/R21`; `scripts/std-lint-ratchet.py` (in `scripts/check.sh`, fails on any hit) |
+| Lint-clean std | lint hits in std (`L0301` float equality and others) | rule `std-api/R21`; the deleted `std-lint-ratchet.py` (in the deleted `check.sh` (**missing**), fails on any hit) |
 
 ## Review rubric
 
@@ -311,7 +311,7 @@ Probes, run by a reader with only the docs (pass or fail, time, files touched):
 | `spec/conformance/std-*/` | wrong results, wrong traps | `target/release/cpl-conform conformance std-<m>` |
 | differential | interpreter and C++ disagreeing | `target/release/cpl-conform diff std-<m>` |
 | doc examples | `example:` lines that fail | `target/release/cpl-conform docs <m>.cp` (the filter is a substring, keep `.cp`) |
-| `cpl-conform all --check` | any suite dropping below the scoreboard | `scripts/check.sh` |
+| `cpl-conform all --check` | any suite dropping below the scoreboard | the deleted `check.sh` (**missing**) |
 | `scripts/spec-gate.py traits` | trait methods with no case | `uv run --quiet python scripts/spec-gate.py traits` |
 | `scripts/spec-gate.py sigs` | spec named arguments std lacks | `uv run --quiet python scripts/spec-gate.py sigs` |
 | `scripts/spec-gate.py prelude` | spec table names missing from the prelude | `uv run --quiet python scripts/spec-gate.py prelude` |
@@ -321,7 +321,7 @@ Probes, run by a reader with only the docs (pass or fail, time, files touched):
 | **missing** (the deleted debt ratchet) | `todo` count growing | **missing** |
 | `measure.py` | privilege, cycles, uncovered modules, `todo` split | `python3 plan/domains/stdlib/measure.py <metric>` |
 
-Land with `CPL_LANE=stdlib scripts/land.sh`.
+Land with `cargo xtask land`.
 
 ## Changes
 

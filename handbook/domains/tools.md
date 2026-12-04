@@ -22,7 +22,7 @@ reading anything except `cpl --help`.
 Concretely: on a Codeforces problem page they click Competitive Companion
 and get `a.cp` with the samples beside it. They type the solution with
 completion and hover that never lie, run `cpl test a` or press the editor's
-test button, and paste the single C++17 file from `cpl b -c` into the judge.
+test button, and paste the single C++17 file from `cpl build --copy` into the judge.
 Every step answers within a fraction of a second, and works the same on
 Linux, macOS and Windows, in Neovim, VS Code and JetBrains.
 
@@ -207,7 +207,7 @@ their front ends.
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| `cpl b -c` puts the judge's file on the clipboard on every OS | OSes with a tested copy | the same suite on each OS | `scripts/clipboard-roundtrip.sh` (just clipboard-roundtrip, in the CI `cli` job on Linux, macOS and Windows: cpl b -c with each real tool alone on PATH, pbcopy, clip, xclip and xsel on Xvfb, wl-copy on headless sway, then the OS's paste gives back a.cpp with its UTF-8 byte for byte, Windows' CRLF read as LF; a.cpp's lines end LF); `crates/cpl-cli/tests/clipboard.rs` (each tool of this OS stubbed alone on PATH gets the C++ byte for byte, LF only, with its clipboard arguments; the first tool wins; none warns and keeps the file); the cpl-cli unit test `each_os_gets_its_own_clipboard_tools` |
+| `cpl build --copy` puts the judge's file on the clipboard on every OS | OSes with a tested copy | the same suite on each OS | **missing** (`clipboard-roundtrip.sh` was deleted) |
 | Submission problems are caught before pasting (size, failed samples, checks) | `submit` refusals tested | hand-written suite | `crates/cpl-cli/tests/golden/run.rs` |
 
 ### Every command (all journeys)
@@ -223,7 +223,7 @@ their front ends.
 | Every command starts in under 100 ms | median and p90 per command, release build | generated over the command list and the largest corpus ports; rule `commands/R7` | `crates/cpl-cli/tests/cold_start.rs`; CI `lsp latency` job on macOS and Windows |
 | The same input prints the same bytes | `cpl-json` output order | architecture: objects are a `BTreeMap`; rule `commands/R6` | `crates/cpl-json` unit tests |
 | Paths shown are ones the user can open | printed paths going through one helper | architecture: `cpl_diag::Shown`; rule `commands/R8` | `crates/cpl-cli/tests/golden/` |
-| Help, errors, hover and explain use the spec's words | spellings `spec/GLOSSARY.md`'s Never column bans, in prose | generated scan, banned spellings read from the glossary: every `--help`, every `cpl explain` entry, every registry message, `cpl check` errors over the corpus and the conformance reject cases, every std doc comment, `cpl explain` and hover over 200 conformance files | `scripts/spec-gate.py tool-vocab` (`check.sh --full`); its parser: `scripts/test_spec_gate.py` |
+| Help, errors, hover and explain use the spec's words | spellings `spec/GLOSSARY.md`'s Never column bans, in prose | generated scan, banned spellings read from the glossary: every `--help`, every `cpl explain` entry, every registry message, `cpl check` errors over the corpus and the conformance reject cases, every std doc comment, `cpl explain` and hover over 200 conformance files | `scripts/spec-gate.py tool-vocab` (`check.sh --full`); its parser: **missing** (`test_spec_gate.py` was deleted) |
 | Names are guessable | wrong guesses on fixed tasks given only `cpl --help` | process: a cold run on fixed tasks | `missing` as a suite |
 
 ### Long-term use and contributing (J10)

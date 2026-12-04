@@ -7,7 +7,7 @@ Detail behind [README.md](README.md). Numbers are from [metrics.toml](metrics.to
 - The skill exists only on `devin/skill-v2` (check passes there). Main ships no skill.
 - The 305 tracked ports are pre-0.3 code: 175 check on v0.3, 0 are judge-proven, and their review scores were given under 0.2.
 - The corpus suite moved 7 -> 12/100 since the committed scoreboard; 46 of 100 have no tests yet.
-- The token-ratio script broke when `scripts/scoreboard.py` was deleted (`ea2b88ff`), so goal 1's token test has no measurement today.
+- The token-ratio script broke when `scoreboard.py` was deleted (`ea2b88ff`), so goal 1's token test has no measurement today.
 
 ## Workstreams, in order (Milestone 1 first)
 0. **Milestone 1 acceptance run** (first; due about 09:30 PST 2026-11-23). Done: the protocol, the run schema, the `BLOCKERS.md` generator and its `gen.toml` entry, and the held-out problems. Still to do: local judges (reference, gen, checker) for the 15 problems; a cold agent on Linux playing the friend with only the site, Neovim and Codeforces statements; CI runners for install and CLI on macOS and Windows; Codeforces-profile builds checked at 64 KB. A run every 2 hours, then BLOCKERS.md regenerated, each lane sent its rows, and a worklog checkpoint. No real judge submissions. This replaces workstream 3's unseen-20 gate for now.

@@ -65,9 +65,11 @@ and `research/design-history/sketches/` show more of the style.
    gated or formatted. If the dream reads like the C++, start over.
 3. **Write the port** as close to the dream as the language allows. Gate
    it with `cpl check` and `cpl test corpus/problems/<id>/port.cp` (or
-   `just corpus-verify <id>`), and run it against `orig.cpp` on generated
-   inputs. Measure tokens, runtime on a max input against the C++, and
-   emitted bytes.
+   `just corpus-verify <id> --only check`), and run it against `orig.cpp`
+   on generated inputs. Measure tokens, runtime on a max input against the
+   C++, and emitted bytes. The stress, max and size modes of
+   `just corpus-verify` are **missing** today: they build with `cpl build`,
+   which cpl-cli no longer has.
 4. **Report every gap** between port and dream in
    `research/frictions/<id>.md`: the snippet, the dream lines that remove
    it, the goal it hurts, a general fix (never a one-problem helper), and
@@ -90,7 +92,7 @@ from inside a port.
 A rewrite toward the dream may grow the emitted C++ only when its review
 names the runtime part that grew and the codegen ticket that removes it.
 Every port stays under 32 KB
-(`just corpus-verify <id> --only size`). A port slower than its C++ by more than 1.1x
+(checking it is **missing**: `--only size` builds with `cpl build`). A port slower than its C++ by more than 1.1x
 on a max input needs a performance friction.
 
 ## The header
@@ -115,7 +117,7 @@ form, a struct field as `name.field` and an unnamed tuple's as `name.0`,
 can't read narrower than the statement (it would reject a valid judge
 input) without a header that visibly disagrees with the statement.
 `uv run python scripts/corpus.py verify --only header` names every port
-missing a block or reading narrower than its Bounds; `scripts/check.sh`
+missing a block or reading narrower than its Bounds; the deleted `check.sh` (**missing**)
 blocks on any.
 
 ## Taste checklist
@@ -147,11 +149,11 @@ The review lives in `research/reviews/<id>.md` (format and score scale in
 
 | Rule | Check |
 |---|---|
-| Every new port has a dream and a review | `scripts/review-check.py`, in `scripts/check.sh --fast` |
+| Every new port has a dream and a review | `scripts/review-check.py`, in `nightly.yml` |
 | New ports under 4 only go down | The ratchet in `research/reviews/baseline.json`, read by `scripts/review-check.py`; lower it when a rewrite lifts a port, never raise it |
 | Ports compile and lint clean | The commit tier runs `cpl check` and the corpus lint ratchet on each staged `port.cp` and `spec.cp` |
 | Ports agree with their tests | `cpl-conform corpus` and `cpl test` |
-| Ports carry the header | `scripts/corpus.py verify` (`header`; blocks in `scripts/check.sh`) |
+| Ports carry the header | `scripts/corpus.py verify` (`header`; blocks in the deleted `check.sh` (**missing**)) |
 | Dream agrees with the accepted C++ on the package's tests (or gen.py seeds) | `scripts/corpus.py verify --only dream`, on every staged dream in the commit tier |
 | Port is close to its dream | `scripts/review-check.py` reports the port-over-dream token gap; `scripts/corpus.py gaps` counts what the dreams need from the language (neither blocks) |
 

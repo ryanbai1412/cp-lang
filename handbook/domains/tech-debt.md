@@ -61,7 +61,7 @@ check yet.
   baseline if you removed debt.
 - **Adding a new kind of check:** read `handbook/process/quality.md`, then
   add a counter to **missing** (the deleted debt ratchet) with a test in
-  `scripts/test_debt_ratchet.py`.
+  the deleted debt ratchet's tests (**missing**).
 - **Finding where a fact or job lives:** `handbook/design/sources-of-truth.md`.
 
 # Reference
@@ -72,7 +72,7 @@ Owns:
 
 - **missing** (the deleted debt ratchet) and its baselines: every shrink-only count of
   structural debt, and the detectors that run inside it.
-- `scripts/test_debt_ratchet.py`: the ratchet's own tests.
+- the deleted debt ratchet's tests (**missing**): the ratchet's own tests.
 - `scripts/check-handbook.py`: the outsider-writing check for the handbook.
 - `handbook/process/quality.md`, `handbook/design/overview.md`,
   `handbook/design/sources-of-truth.md`.
@@ -130,29 +130,29 @@ means no real check exists yet. Targets and current numbers are in
 | One entry point per job, same result everywhere | CLI, editor and playground disagreeing on check, fix, run or trace | Differential tests | `crates/cpl-wasm/tests/parity.rs`, `crates/cpl-cli/tests/lsp_parity.rs` |
 | Generated C++ copies only when a reason requires it | Deep copies and `std::function` in emitted C++ | Ratchet | **missing** (the deleted debt ratchet's `cpp_deep_copies`, `spec_required_copies`, `cpp_std_functions`), `crates/cpl-cli/tests/read_only_copies.rs` |
 | Side effects behave the same in both engines | Corpus variants whose interpreter and C++ output differ | Generated differential variants | **missing** (the deleted debt ratchet's `diff variant/*` run) |
-| The ratchet measures what it claims | Ratchet unit tests | Hand-written suite | `scripts/test_debt_ratchet.py` |
+| The ratchet measures what it claims | Ratchet unit tests | Hand-written suite | the deleted debt ratchet's tests (**missing**) |
 | Script tests run somewhere | Python test files no gate runs | Ratchet | `cargo xtask arch` (arch.no-dead) and suite.declared |
 | Docs point at code that exists | Paths named in architecture docs that are gone | Ratchet | `cargo xtask arch` (`doc-dead-scripts`) and `scripts/test_justfile.py` |
 | Handbook reads for an outsider | Shared-history phrases, commit hashes | Lint | `scripts/check-handbook.py` |
 | Skipped tests don't grow | Ignored Rust tests, pending tests | Ratchet | **missing** (the deleted debt ratchet's `rust_ignore`, `pending_tests`) |
-| Corpus tests are generated, not committed | Files committed under `corpus/problems/*/tests/` | Ratchet, and the commit tier refuses a new one (problem-packages/R9) | **missing** (the deleted debt ratchet's `corpus_test_files`), `scripts/check.sh` |
+| Corpus tests are generated, not committed | Files committed under `corpus/problems/*/tests/` | Ratchet, and the commit tier refuses a new one (problem-packages/R9) | **missing** (the deleted debt ratchet's `corpus_test_files`), the deleted `check.sh` (**missing**) |
 | Allowlists, skip markers and lists of known differences don't grow | Entries across every such list | Ratchet | **missing** (the deleted debt ratchet's `skip_lists`) |
 | Every register row names a real check | Rows naming no existing test, command or job, per domain (shown in `plan/STATUS.md`) | Ratchet per domain | **missing** (the deleted debt ratchet's `register_rows_by_domain`) |
 | Every rule has one home | Lints and gates citing no handbook rule | Ratchet at 0 ([quality.md](../process/quality.md#rules-live-in-guidelines)) | **missing** (the deleted debt ratchet's `uncited_rules`) |
-| Expected output changes for a reason | Commits that edit expectations and code together | Post-land detector, read in the hourly review | `scripts/expectation-edits.py` |
+| Expected output changes for a reason | Commits that edit expectations and code together | Post-land detector, read in the hourly review | **missing** (`expectation-edits.py` was deleted) |
 | Suites catch the bugs they claim to | Mutation score of `cpl-check` and `cpl-lint` suites | Mutation testing on the code each change touched | `scripts/mutation-score.py` |
 | Escaped bugs fix the suite | Escapes whose suite isn't fixed, or that name no register row | Escape log, checked by a count | `plan/escapes.toml`, **missing** (the deleted debt ratchet's `escapes_open`) |
 | Every feature works in every tool | Syntax forms that some tool's suite never runs | Generated form-by-tool matrix (compiler-changes/R12); std items not yet in it | `crates/cpl-cli/tests/tool_matrix.rs` |
 | Every builtin with two engine paths agrees at its edges | Built-in members that disagree between the interpreter and sanitized C++ on empty, extreme or repeated values | Generated differential cases from the member catalog; known bugs in `KNOWN_EDGE_DIFFERS` | `crates/cpl-cli/tests/differential.rs` (`builtin_members_agree_between_interp_and_sanitized_cpp_at_the_edges`) |
 | Stdlib privilege gone, not hidden | Std names the compiler, backend or lints match by string | Shrink-only ratchets now (compiler-changes/R1); re-architecture target: std builds as a user library | `ir_builtin_names`, `prelude_privilege`, `backend_std_names`, `lint_std_names` |
 | Facts are generated, not written twice | Hand-kept files listing most of the lints, crates or std modules | Ratchet ([sources-of-truth.md](../design/sources-of-truth.md#never-written-twice)); metrics and std items are not yet counted | **missing** (the deleted debt ratchet's `written_twice`) |
-| Generated files are fresh | Committed generated files that differ from regenerating them | Regenerate and diff in the gate | `scripts/regen.sh` |
+| Generated files are fresh | Committed generated files that differ from regenerating them | Regenerate and diff in the gate | `just gen` (`scripts/gen.py`) |
 | Decisions stay findable | Decision numbers used twice | Ratchet | **missing** (the deleted debt ratchet's `decision_dup_numbers`) |
 | No dead language era | References to the removed 0.2 edition | Ratchet | **missing** (the deleted debt ratchet's `edition_refs`) |
 | No unfinished std | Std functions whose body is a stub | Ratchet | **missing** (the deleted debt ratchet's `stdlib_todo`) |
 | Dead code is deleted | `allow(dead_code)` attributes; items no caller reaches are not yet counted | Ratchet | **missing** (the deleted debt ratchet's `dead_code_allows`) |
 | Suites cover the code they own | Line, region and function coverage of each crate, by its own tests and by all | Case reach per crate reported nightly, not ratcheted; own-test coverage not reported | `cargo xtask coverage`, `.github/workflows/nightly.yml` (`coverage`) |
-| Tests are deterministic | Tests that pass and fail on the same tree | Rerun-on-fail detector: every red main test is rerun at the failing commit and reported flaky if it passes; reported, not yet counted | `scripts/culprit.py`, `.github/workflows/culprit.yml` |
+| Tests are deterministic | Tests that pass and fail on the same tree | Rerun-on-fail detector: every red main test is rerun at the failing commit and reported flaky if it passes; reported, not yet counted | `cargo xtask health` for cases; for tests **missing** (`culprit.py` was deleted), `.github/workflows/culprit.yml` |
 | Few, vetted third-party crates | Third-party packages in `Cargo.lock` | Ratchet: a new one fails the gate until `--update` and a `decisions.md` line | **missing** (the deleted debt ratchet's `external_crates`) |
 | An everyday change touches one obvious place | Files, crates and minutes for a cold agent on a fixed change | Process: cold change-cost probes | process |
 | Landed diffs add no new debt | Duplicates, special cases, single-use helpers per review | Process: hourly review of landed diffs | process |
@@ -162,13 +162,13 @@ means no real check exists yet. Targets and current numbers are in
 | Tool | Catches | Run |
 |---|---|---|
 | Debt ratchet | Any structural count rising above its baseline | `cargo xtask arch`; the counts it doesn't hold are **missing** |
-| Ratchet tests | A detector miscounting | `python3 -m unittest scripts/test_debt_ratchet.py` |
+| Ratchet tests | A detector miscounting | **missing** (the debt ratchet's tests were deleted with it) |
 | VM fallback list | A program part newly running on the tree-walker | `cargo nextest run -p cpl-cli --test trace_goldens` |
 | Walked-statement counts | Tree-walker statements, including inside fallbacks | `CPL_VM_STATS=1 cpl run ...` |
 | Entry-point parity | CLI and playground disagreeing | `cargo nextest run -p cpl-wasm --test parity` |
 | Handbook check | Text only its writer can follow | `python3 scripts/check-handbook.py` |
 | Mutation score | Code changes no test notices | `python3 scripts/mutation-score.py -p cpl-lint --since <rev>` |
-| Expectation edits | Commits that change saved output beside the code that makes it | `python3 scripts/expectation-edits.py --since "1 hour ago"` |
+| Expectation edits | Commits that change saved output beside the code that makes it | **missing** (`expectation-edits.py` was deleted) |
 
 A count goes down by fixing the cause and re-recording the baseline in the
 same commit. A count never goes up: a change that needs more first removes

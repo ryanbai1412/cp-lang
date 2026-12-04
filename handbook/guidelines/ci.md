@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Guideline |
 | Owner | infra |
-| Applies to | `scripts/land.sh`, the gate, CI workflows, releases, and any change to them |
+| Applies to | `cargo xtask land`, the gate, CI workflows, releases, and any change to them |
 
 This guideline covers how changes reach main and users, and what any change
 to that machinery must keep true. It is for whoever touches `land.sh`, a

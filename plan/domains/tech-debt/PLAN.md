@@ -21,7 +21,7 @@ The detail behind [README.md](README.md). Dated 2026-11-22.
    branches: `devin/drop-edition` (edition refs), `devin/v02-ports-delete*`
    and `devin/v02-delete*` (corpus and tests), `devin/wip-split-vm`,
    `devin/repo-layout-doc`. Rebase each on `main`, run
-   `scripts/check.sh --fast`, land with `CPL_LANE=tech-debt scripts/land.sh`,
+   `cargo xtask check`, land with `cargo xtask land`,
    one logical change per commit. Then the moves still only planned: `std`
    -> `std/` (with every path reference, `spec_std_refs` -> 0),
    `crates/cpl-prover` -> `crates/cpl-prover` (the package already has that name),

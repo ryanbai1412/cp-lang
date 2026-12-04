@@ -5,7 +5,7 @@
 | Kind | Domain charter |
 | Owner | site |
 | Status | Active |
-| Describes | `web/`, `crates/cpl-wasm`, `scripts/site-check.sh` |
+| Describes | `web/`, `crates/cpl-wasm`, `.github/workflows/site.yml` |
 
 cp-lang.org is where most people first meet CP Lang. It teaches the language from a first program to the whole design, gives every tool (check, lint, run, trace, stress, explain, build) in the browser, and hosts the std reference. The site domain owns those pages, the playground and the editors embedded in every page.
 
@@ -44,8 +44,8 @@ The build fails on a page whose program misbehaves, a contradicting fact, a brok
 | Rendering the generated std reference (`web/scripts/gen-ref.mjs`) and its runnable examples | `cpl doc --format json`, `cpl --help`, the language server (tools) |
 | The playground and embedded editors: CodeMirror mode, live diagnostics, hover, completion, Run, Trace, Stress, C++, Explain, share links (`web/components/`, `web/worker/`) | The wasm API in `crates/cpl-wasm` and its analyses (tools, debugger); the stress engine and trace viewer (debugger) |
 | The browser build's split and size: editor-first `cpl.wasm`, lazy `cpl-build.wasm`, `web/scripts/wasm-size.mjs` | `scripts/build-wasm.sh`, CI workflows, deploying cp-lang.org (infra) |
-| The snippet gate `web/scripts/gate.mjs` and the facts gate `web/scripts/facts.mjs` | The gate's place in `scripts/check.sh` and CI (infra) |
-| The docs bundle models read: `/llms.txt`, `/llms-full.txt` | The docs-only eval harness `scripts/writable-from-docs.py` (idioms, infra) |
+| The snippet gate `web/scripts/gate.mjs` and the facts gate `web/scripts/facts.mjs` | The gate's place in the deleted `check.sh` (**missing**) and CI (infra) |
+| The docs bundle models read: `/llms.txt`, `/llms-full.txt` | The docs-only eval harness the deleted `writable-from-docs.py` (**missing**) (idioms, infra) |
 | Commands: `pnpm --dir web build`, `typecheck`, `test`, `gate`, `links`, `smoke`, `phone`, `page-weight`, `wasm-size` | `corpus/` (idioms), `bench/` data (perf), error registry `crates/cpl-diag/src/registry.rs` (diagnostics) |
 
 ## Interfaces
@@ -55,7 +55,7 @@ The build fails on a page whose program misbehaves, a contradicting fact, a brok
 | Interface | Used by |
 |---|---|
 | `web/out/` static export and `web/worker/wrangler.toml` | infra: deploy |
-| `node web/scripts/gate.mjs` exit code and `web/.gate/status.json` | infra: `scripts/check.sh`; site: Run buttons |
+| `node web/scripts/gate.mjs` exit code and `web/.gate/status.json` | infra: the deleted `check.sh` (**missing**); site: Run buttons |
 | `/version.json` and the commit line in `/llms.txt`: the main commit the live site was built from | acceptance runs, anyone checking a deploy |
 | `/llms.txt`, `/llms-full.txt` | the docs-only eval, outside model users |
 | `/p/<id>`, `/api/share`, `/play/?code=`: share links and playground URLs | docs, the trace viewer, users |
@@ -77,7 +77,7 @@ The build fails on a page whose program misbehaves, a contradicting fact, a brok
 
 A static site plus one Worker. `next build` (Next.js App Router, `output: 'export'`, see `web/next.config.mjs`) writes `web/out/`; the Cloudflare Worker in `web/worker/` serves it and owns the only dynamic paths, `/p/*` and `/api/*` (`web/worker/wrangler.toml`). Every check and run in the browser goes through the language server built to WebAssembly (`crates/cpl-wasm`), in a Web Worker; there is no server-side compile.
 
-`prebuild` (`web/package.json`) runs, in order: `scripts/wasm.mjs`, `wasm-size.mjs`, `releases.mjs`, `gen-ref.mjs`, `gen-tools.mjs`, `gate.mjs`. A failing gate fails the build, so nothing ships with a program the compiler rejects.
+`prebuild` (`web/package.json`) runs, in order: `web/scripts/wasm.mjs`, `wasm-size.mjs`, `releases.mjs`, `gen-ref.mjs`, `gen-tools.mjs`, `gate.mjs`. A failing gate fails the build, so nothing ships with a program the compiler rejects.
 
 ### Modules
 
@@ -111,7 +111,7 @@ A static site plus one Worker. `next build` (Next.js App Router, `output: 'expor
 | `web/worker/` | Share links: `share.ts` (snapshot format, ids, limits), `index.ts` (routes, OG tags), `share.test.ts` |
 | `web/tests/run.mjs`, `smoke.mjs`, `learn-smoke.mjs`, `browser.mjs` | Browser smoke: `run.mjs` serves `web/out` on a free port and runs both suites |
 | `web/scripts/wasm-size.mjs` | Fails the build when `cpl.wasm` is over 1,980,000 gzipped bytes (a shrink-only cap) |
-| `scripts/site-check.sh` | The site's gate: wasm build, site build (cap, snippet gate), links, browser smoke; cached |
+| `.github/workflows/site.yml` (`pnpm --filter cp-lang-web build`) | The site's gate: wasm build, site build (cap, snippet gate), links, browser smoke; cached |
 
 ### Adding a practice problem
 
@@ -193,7 +193,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | Search finds what a contestant types | std items, lints, error codes and guide headings not found by their name | Smoke on sample queries | `web/tests/smoke.mjs`; **missing**: every name searched |
 | Search finds the abstraction without its name | task phrasings ("binary search on answer", "prefix sums") whose first results miss the right item | [site/R18](../guidelines/site-checklist.md): task phrasings with the pages that answer them, through the real search dialog | `web/tests/search-tasks.mjs` |
 | Search stays small | search index bytes gzipped | Budget | `web/scripts/budgets.mjs` in postbuild |
-| Writable from the docs | docs-only eval pass rate | Process: a model solves unseen problems from `/llms-full.txt` | `scripts/writable-from-docs.py`; **missing**: it cannot run (no statements, no model key) |
+| Writable from the docs | docs-only eval pass rate | Process: a model solves unseen problems from `/llms-full.txt` | the deleted `writable-from-docs.py` (**missing**); **missing**: it cannot run (no statements, no model key) |
 | The docs bundle for models is complete | std items, guides and chapters missing from `/llms-full.txt` | [site/R2](../guidelines/site-checklist.md): the build fails when a docs or Learn page it exports is not in the one-file bundle; the five pages drawn from code are on a list that only shrinks | `web/scripts/llms-complete.mjs` (site postbuild) |
 
 ### J3. Install and configure
@@ -262,7 +262,7 @@ Each row is a quality a user can feel on the site, the metric, and the strongest
 | `pnpm --dir web smoke` | Page errors, Run, Trace, search samples, share links, editor intelligence, in Chromium |
 | `pnpm --dir web phone` | Routes that overflow 390 px |
 | `pnpm --dir web page-weight` | Bytes and wasm loaded per page |
-| `scripts/site-check.sh` | All of the above in order, cached |
+| `.github/workflows/site.yml` (`pnpm --filter cp-lang-web build`) | All of the above in order, cached |
 
 Set `CPL=<path to cpl>` to use a specific compiler build. `PREBUILD_STAGE_SECONDS` sets the per-stage limit, 240 s by default.
 

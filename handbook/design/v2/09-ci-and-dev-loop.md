@@ -74,11 +74,11 @@ binary cache as today; no cache prune scripts.
 | Thing | Replaced by |
 |---|---|
 | The debt ratchet (`debt-ratchet.py`, 8.6k lines, 272 counters, and its JSON baseline) | `xtask arch` rules + `arch-allow.toml`; product counters move into `status.tsv` and a `status` command (**missing**) |
-| `plan/END-STATE.md` generation in hooks, `scripts/gen.py` runs on commit | `xtask status` prints numbers on demand; 10-plan.md holds the targets |
+| `plan/END-STATE.md` generation in hooks, `scripts/gen.py` runs on commit | a `status` command (**missing**) prints numbers on demand; 10-plan.md holds the targets |
 | signoffs (`signoffs.toml`, HMAC checks), `owner_approved` | nothing: CI static checks are the gate |
 | `Lane:`/`Domain:` trailers, pending-slices, lane queues | nothing |
-| `scripts/land.sh` (906 lines) | `cargo xtask land` (~80 lines of Rust) |
-| `scripts/check.sh` tiers | `xtask check` (local), CI workflows (remote) |
+| `cargo xtask land` (906 lines) | `cargo xtask land` (~80 lines of Rust) |
+| `check.sh` tiers (deleted) | `xtask check` (local), CI workflows (remote) |
 | per-test priority overrides in nextest | sharding by binary; slow tests named `slow_` |
 
 Deletions happen after the replacement is live and has run green on main

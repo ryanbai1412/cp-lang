@@ -43,7 +43,7 @@ Contract tests run alongside all of it: each interface change adds or updates th
 | Failing cases are spec bugs, not compiler bugs | dispute in `plan/domains/spec/worklog.md` with the case; never edit the case |
 | Long tail needs stdlib bodies (`E0201` on `std-graph`, `std-poly`) | triage per case; stdlib gaps go to the stdlib worklog, not into the compiler |
 | VM work blocked by perf's C++ choices or the trace format | IR changes go through the interface table and consumers' contract tests |
-| Two-core VM makes the full gate slow | `--fast` per commit; trains via `scripts/land.sh` |
+| Two-core VM makes the full gate slow | `--fast` per commit; trains via `cargo xtask land` |
 
 ## General fixes owed
 - A closure yielded by a generator that captures one of its locals by reference dangled once the generator's values were collected into a list: the interpreter panicked and the C++ held a dead `[&]` (`core-07/yielded-closure-writes-generator-local`). Fixed locally: a loop over a `yields` fn whose values hold fn values always runs as it yields (`FnSummary::yields_fns`). Any other use (`List(gen())`, `gen().count()`, a `for` that cannot be fed) is now E0603 from IR (`pushed::escaping_yields`). Still owed: the check runs on IR's feed analysis, so whether a `for` is fed (its body, `rev`, nesting in a closure) decides acceptance; the checker should state that rule itself, from the spec, so `cpl check` and the LSP report it too. Owner: compiler.

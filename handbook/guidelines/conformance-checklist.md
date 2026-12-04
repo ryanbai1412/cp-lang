@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Checklist |
 | Owner | spec |
-| Describes | `spec/conformance/`, `spec/SUBSET.md`, `crates/cpl-conform/`, `scripts/conformance-*.py`, `scripts/gen-programs.py` |
+| Describes | `spec/conformance/`, `spec/SUBSET.md`, `crates/cpl-conform/`, `xtask/src/cases.rs`, `xtask/src/fuzz.rs` |
 
 Every rule for a conformance case, numbered so checks and reviews can cite it as `conformance/R<n>`. The reasons and the picture are in [conformance.md](conformance.md).
 
@@ -35,7 +35,7 @@ so the board can't keep a fixed case as a gap. A mistake in a failing case itsel
 stale API) hides until the implementation catches up, so before you commit
 one, check that the failure is the bug the case is about. Enforced by
 `scripts/spec-gate.py case-bugs` (the case's own code at another line, or a
-printed `?T` without `!`) and by `scripts/conform_staged.py` (a staged case
+printed `?T` without `!`) and by `cargo xtask cases --changed` (a changed case
 that fails blocks the commit unless HEAD's scoreboard already records it as
 failing). No case carries a `// gap:` line (the debt ratchet's marker counter,
 hard zero; decision 527).
@@ -51,7 +51,7 @@ counts how many some case catches.
 Index types times consumers, every trait method on every type that has it,
 every std signature a chapter names, every type a prelude signature names:
 generate these cases from a table, don't write them by hand. A table shows
-the empty cells. Enforced by `scripts/conformance-matrix.py`,
+the empty cells. Enforced by `scripts/spec-gate.py` (which generates the matrix),
 `spec-gate.py traits`, `spec-gate.py sigs` and `spec-gate.py prelude`,
 each run with `--check`.
 
@@ -61,7 +61,7 @@ Every `ok` case runs in the interpreter and as built C++, and the two must
 agree. Random programs whose output a model computes catch wrong answers
 the two engines share. Enforced by `cpl-conform diff`, by the same run with
 `CPL_CONFORM_CXXFLAGS='-O1 -g -fsanitize=address,undefined -D_GLIBCXX_DEBUG'`,
-and by `scripts/gen-programs.py`.
+and by `cargo xtask fuzz`.
 
 ### conformance/R7. Code in the spec runs
 

@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Guidelines |
 | Owner | spec |
-| Describes | `spec/conformance/`, `spec/SUBSET.md`, `crates/cpl-conform/`, `scripts/conformance-*.py`, `scripts/gen-programs.py` |
+| Describes | `spec/conformance/`, `spec/SUBSET.md`, `crates/cpl-conform/`, `xtask/src/cases.rs`, `xtask/src/fuzz.rs` |
 
 Read this before you add a case, mark a known gap, or build a suite over the
 spec. A case is a short program plus the one result the spec promises for

@@ -80,7 +80,7 @@ A search, min, max, `first`, `last` or `pop` that can find nothing returns `?T`;
 
 - **Why:** a sentinel type-checks and silently corrupts the answer.
 - **Example:** `[].max()` is `None`; a `Counter` reading 0 for an unseen key is not a sentinel, since 0 is its true count. Nor is `PalindromicTree.pal_len` being `-1` at the odd root: the length arithmetic uses it, and its doc says so with "not a sentinel".
-- **Enforced by:** `scripts/std-api-lint.py` (a numeric result whose doc gives `-1`, `INF` or `len` for nothing; shrink-only, in `scripts/check.sh`).
+- **Enforced by:** `scripts/std-api-lint.py` (a numeric result whose doc gives `-1`, `INF` or `len` for nothing; shrink-only, in `nightly.yml`).
 
 ### R5. A fold of a monoid is `T`; without an identity it is `?T`
 
@@ -98,7 +98,7 @@ An option is a named argument with a default, never a `_by`, `_key` or `_with` v
 
 - **Why:** one fn to learn; adding an option is a local edit.
 - **Example:** `a.sort(by: r => -r.score)`, `bfs(g, from: s)`, `dijkstra(g, from: s, step: max)`.
-- **Enforced by:** `scripts/std-api-lint.py` (`f_by`, `f_key`, `f_with` beside `f`; shrink-only, in `scripts/check.sh`); `scripts/spec-gate.py sigs` (spec named arguments std lacks).
+- **Enforced by:** `scripts/std-api-lint.py` (`f_by`, `f_key`, `f_with` beside `f`; shrink-only, in `nightly.yml`); `scripts/spec-gate.py sigs` (spec named arguments std lacks).
 
 ### R7. `by:` takes one element and returns its key
 
@@ -150,7 +150,7 @@ Every container claims `Show`, `Eq` and `Seq` and has `len` and `is_empty`, unle
 
 - **Why:** printing, comparing and walking should never depend on which container you picked.
 - **Example:** `print(bag)`, `bag == other`, `for x in bag:` all work on `SortedBag`.
-- **Enforced by:** `scripts/spec-gate.py traits` for claimed traits; `scripts/std-trait-matrix.py` (in `scripts/check.sh`, shrink-only) lists every container missing `Show`, a walk or `is_empty`. A struct opts out with `not a container: <why>` in its doc.
+- **Enforced by:** `scripts/spec-gate.py traits` for claimed traits; `scripts/std-trait-matrix.py` (in `nightly.yml`, shrink-only) lists every container missing `Show`, a walk or `is_empty`. A struct opts out with `not a container: <why>` in its doc.
 
 ### R13. Each type's everyday tasks are one call each, with a case
 
@@ -213,7 +213,7 @@ The prelude exports every std type that a prelude signature names (spec R11.3.2)
 
 - **Why:** a contestant who can get a value can annotate it without hunting for a `use`.
 - **Example:** `(w: RingSlice<M, Int>) => w.len` over `a.ring.minimal(...)` needs no `use`.
-- **Enforced by:** `spec/conformance/core-11/prelude-exports-signature-types.cp`; `scripts/prelude-signatures.py` (in `scripts/check.sh`).
+- **Enforced by:** `spec/conformance/core-11/prelude-exports-signature-types.cp`; `scripts/prelude-signatures.py` (in `nightly.yml`).
 
 ### R19. std uses only powers a user library has
 
@@ -237,7 +237,7 @@ std passes `cpl lint` like a contestant's program does, with no hits.
 
 - **Why:** std is read and copied as the model of good code, and a lint that fires on std teaches people to ignore it.
 - **Example:** an `L0301` float equality in std is a real comparison bug to fix, or a lint false positive to fix in the lint.
-- **Enforced by:** `scripts/std-lint-ratchet.py` (in `scripts/check.sh`): any hit fails.
+- **Enforced by:** the deleted `std-lint-ratchet.py` (**missing**); nothing fails on a hit today.
 
 ## Review
 

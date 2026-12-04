@@ -28,37 +28,6 @@
 
 [doc-dead-scripts]
 "REPO.md" = 1
-"handbook/design/architecture-invariants.md" = 2
-"handbook/design/next/building.md" = 1
-"handbook/design/next/migration.md" = 1
-"handbook/design/repo.md" = 3
-"handbook/design/sources-of-truth.md" = 1
-"handbook/design/v2/09-ci-and-dev-loop.md" = 2
-"handbook/design/v2/12-reorder.md" = 1
-"handbook/domains/compiler.md" = 1
-"handbook/domains/debugger.md" = 1
-"handbook/domains/idioms.md" = 3
-"handbook/domains/lint-fmt.md" = 4
-"handbook/domains/perf.md" = 1
-"handbook/domains/site.md" = 4
-"handbook/domains/spec.md" = 6
-"handbook/domains/stdlib.md" = 6
-"handbook/domains/tech-debt.md" = 5
-"handbook/domains/tools.md" = 2
-"handbook/guidelines/ci.md" = 1
-"handbook/guidelines/conformance-checklist.md" = 3
-"handbook/guidelines/conformance.md" = 1
-"handbook/guidelines/idiomatic-code-checklist.md" = 1
-"handbook/guidelines/lints.md" = 1
-"handbook/guidelines/performance-checklist.md" = 1
-"handbook/guidelines/problem-packages-checklist.md" = 1
-"handbook/guidelines/spec-rules-checklist.md" = 1
-"handbook/guidelines/std-api-checklist.md" = 2
-"handbook/guidelines/std-docs-checklist.md" = 3
-"handbook/guidelines/std-docs.md" = 1
-"handbook/principles.md" = 1
-"handbook/process/porting.md" = 1
-"handbook/process/release.md" = 3
 "spec/SUBSET.md" = 1
 "spec/conformance/README.md" = 1
 "spec/conformance/REMOVED.md" = 1

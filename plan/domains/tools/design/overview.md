@@ -25,7 +25,7 @@ One verb per job, the file as the only required argument, the judge from the fil
 ## Command set (decisions.md 244)
 | Keep / add | Fold | Drop |
 |---|---|---|
-| new, fetch*, run, test, stress, locate*, explain, profile, cover, bench, fmt, lint, check, fix, build, submit, judge, judges, doc, lsp, dap, watch, migrate*, replay, report, self | `trace` → `run --trace`; `debug` → `dap` + editor; `interact` → `run` on a file with `@interactor` | `selftest` (it is `scripts/check.sh`) |
+| new, fetch*, run, test, stress, locate*, explain, profile, cover, bench, fmt, lint, check, fix, build, submit, judge, judges, doc, lsp, dap, watch, migrate*, replay, report, self | `trace` → `run --trace`; `debug` → `dap` + editor; `interact` → `run` on a file with `@interactor` | `selftest` (it is the deleted `check.sh` (**missing**)) |
 
 \* to build for v0.3.
 

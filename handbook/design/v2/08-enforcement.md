@@ -14,7 +14,7 @@ anything) with subcommands. `just` recipes are one-line aliases to it.
 cargo xtask arch [--base REV] [--fix]   static checks below; --fix shrinks the allowlist when counts dropped
 cargo xtask check                       the local fast gate (09)
 cargo xtask test [--all] [PATH..]       nextest on crates affected by changed files (or PATH)
-cargo xtask conform [--bless] [FILTER]  conformance cases; --bless rewrites status.tsv
+cargo xtask cases [--bless] [PART..]   conformance cases; --bless rewrites status.tsv
 cargo xtask land                        rebase on origin/main, xtask arch, push, retry on race
 ```
 

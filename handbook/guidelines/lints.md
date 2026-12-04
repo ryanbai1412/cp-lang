@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Guideline |
 | Owner | lint-fmt |
-| Describes | `crates/cpl-lint/`, `spec/lints/`, `scripts/new-lint.py`, `cp.toml [lints]`, `with lint(...)` |
+| Describes | `crates/cpl-lint/`, `spec/lints/`, the deleted `new-lint.py` (**missing**), `cp.toml [lints]`, `with lint(...)` |
 
 A lint flags legal code that is probably wrong, slow or not the CP Lang
 way, and says how to write it instead. Read this before you add, change or
@@ -72,7 +72,7 @@ also follow `handbook/guidelines/errors.md`.
 
 ## Where to start
 
-- **Add a lint:** run `scripts/new-lint.py`, then follow
+- **Add a lint:** run the deleted `new-lint.py` (**missing**), then follow
   [Adding a lint](#adding-a-lint).
 - **A lint is wrong:** add the code to the record's `near_miss.cp`, then fix
   the rule under `crates/cpl-lint/src/rules/`.
@@ -85,7 +85,7 @@ The full rules, each with a reason, an example and what enforces it, are in
 
 ## Adding a lint
 
-1. `python3 scripts/new-lint.py <name> --group idiom --level warn` takes
+1. the deleted `new-lint.py` (**missing**) takes
    the next free code and creates `spec/lints/<name>/` with `lint.toml`,
    `before.cp`, `after.cp`, `near_miss.cp` and `explain.md`. Land the record
    soon after, since two lanes can take the same code.

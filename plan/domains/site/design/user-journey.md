@@ -116,7 +116,7 @@ holds the whole program in the URL.
   faster". Before the next round she opens **Setup**: the installer gives
   her `cpl`, the VS Code extension installs with one click (once it's
   published; until then the same tab shows the from-source install), and
-  `cpl doctor` prints all green. In her editor she now gets diagnostics as she
+  a `doctor` command (**missing**) prints all green. In her editor she now gets diagnostics as she
   types, hover types and Run/Test/Stress lenses. She sets her default
   judge to Codeforces.
 - She installs Competitive Companion. During the next round one click on
@@ -185,7 +185,7 @@ The same site serves other arrivals; each has its own first step:
   (cost, empty, ties, example).
 - Status badges: never let a reader write something that doesn't run
   without being told first.
-- Setup: a checklist from install to editor extension to `cpl doctor`
+- Setup: a checklist from install to editor extension to a `doctor` command (**missing**)
   to the contest loop, with gentle nudges at the moments the browser
   starts to feel slow.
 

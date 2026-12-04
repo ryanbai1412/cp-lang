@@ -21,7 +21,7 @@ Each `pub fn` doc carries the three required labels.
 
 - **Why:** cost, failure and a copyable call are what a contestant needs mid-contest.
 - **Example:** `cost: \(O(\log n)\)`, `traps: never`, ``example: `[3, 1].sorted() == [1, 3]` ``.
-- **Enforced by:** `scripts/spec-gate.py std-docs --audit`, at 0 in `scripts/check.sh`.
+- **Enforced by:** `scripts/spec-gate.py std-docs --audit`, at 0 in the deleted `check.sh` (**missing**).
 
 ### R2. `empty:`, `ties:` and `order:` wherever they apply
 
@@ -37,7 +37,7 @@ A fn that can see empty input says what it returns; one that picks among equals 
 
 - **Why:** "fast" can't be compared with a time limit; \(O(n \log n)\) can.
 - **Example:** ``cost: \(O(n)\) to build, \(O(1)\) per `fold` ``.
-- **Enforced by:** `bench/scaling.py --check` times each fn at n and 4n against its `cost:` (in `scripts/check.sh`).
+- **Enforced by:** `bench/scaling.py --check` times each fn at n and 4n against its `cost:` (in the deleted `check.sh` (**missing**)).
 
 ### R4. `traps:` lists every trap, or says `never`
 
@@ -50,7 +50,7 @@ cannot claim a check the code skips.
   documented trap that doesn't fire returns a wrong answer silently.
 - **Example:** ``traps: when `c` is not in `0..cols` `` with
   ``trap: `Mat<Int>.zeros(2, 2).get(0, 2)` ``.
-- **Enforced by:** `scripts/std-trap-examples.py` runs every `trap:` line;
+- **Enforced by:** the deleted `std-trap-examples.py` (**missing**) runs every `trap:` line;
   `--audit` lists the `traps:` lines with no `trap:` yet.
 
 ### R5. The rendered doc shows trait bounds and defaults
@@ -59,7 +59,7 @@ cannot claim a check the code skips.
 
 - **Why:** a contestant needs to know a type must be `Ord` before calling, not from the error.
 - **Example:** hover on `sorted` shows `T: Ord` and `by: T -> K = x => x`.
-- **Enforced by:** `scripts/test_std_doc_json.py` over `cpl doc --format json std`.
+- **Enforced by:** the deleted `test_std_doc_json.py` (**missing**) over `cpl doc --format json std`.
 
 ## Examples
 
@@ -87,7 +87,7 @@ The doc starts with one sentence saying what the item is for, without restating 
 
 - **Why:** hover shows the first line; it must stand alone.
 - **Example:** "The prefix folds of `self` under `f`, so any range fold is O(1)."
-- **Enforced by:** `scripts/std-docs-lint.py` (a summary paragraph exists and is at most 240 characters; shrink-only, in `scripts/check.sh`).
+- **Enforced by:** `scripts/std-docs-lint.py` (a summary paragraph exists and is at most 240 characters; shrink-only, in `nightly.yml`).
 
 ### R9. The spec's words, and links instead of repetition
 
@@ -95,7 +95,7 @@ Docs use the spelling of `spec/GLOSSARY.md` and link the spec section for long e
 
 - **Why:** one vocabulary across spec, errors, trace and docs.
 - **Example:** "cut", not "boundary index"; "domain", not "index type".
-- **Enforced by:** `scripts/spec-gate.py vocab`, in `scripts/check.sh`.
+- **Enforced by:** `scripts/spec-gate.py vocab`, in the deleted `check.sh` (**missing**).
 
 ### R10. Each module opens with what it is for
 
@@ -108,4 +108,4 @@ A `//!` line names the module's job and its main types.
 ## Changes
 
 - 2026-11-23: first version.
-- 2026-11-23: R11's manual walk retired: R1 to R10 each run in `scripts/check.sh`.
+- 2026-11-23: R11's manual walk retired: R1 to R10 each run in the deleted `check.sh` (**missing**).

@@ -7,7 +7,7 @@
 | Kind | Process |
 | Owner | infra |
 | Status | Active |
-| Describes | `.github/workflows/release.yml`, `scripts/release/`, `web/public/install.{sh,ps1}` |
+| Describes | `.github/workflows/release.yml`, the deleted `release/` (**missing**), `web/public/install.{sh,ps1}` |
 
 A release is how `cpl` reaches a contestant's machine. There are two
 channels: edge, built at least hourly from the newest main commit that
@@ -57,7 +57,7 @@ shipping a working compiler beats waiting for every job. A shipping job need
 not be green, only no worse than at the last edge: one green there must be
 green here, and one already red there may stay red, so a lingering red
 can't stall edge while a new regression still blocks it (ci/R26).
-`scripts/release/shippable.sh` prints the commit it would pick.
+the deleted `release/shippable.sh` (**missing**) prints the commit it would pick.
 
 **Edge timing.** `release.yml` starts after each main CI run ends, and on
 an hourly schedule. When edge moved less than an hour ago, the oldest
@@ -73,7 +73,7 @@ kept.
 | Asset | Built from |
 |---|---|
 | `cpl-<target>.tar.gz` / `.zip` for x86_64 and aarch64 Linux (static musl), x86_64 and aarch64 macOS, x86_64 Windows | `crates/cpl-cli`, with the stdlib embedded |
-| `SHA256SUMS`, `latest.json` | `scripts/release/manifest.py`; `latest.json` maps each target to `{file, sha256}` plus `toolchain`, `channel`, `commit`, `date` |
+| `SHA256SUMS`, `latest.json` | the deleted `release/manifest.py` (**missing**); `latest.json` maps each target to `{file, sha256}` plus `toolchain`, `channel`, `commit`, `date` |
 | `cp-lang.vsix` | `editors/vscode` |
 | `cp-lang-jetbrains.zip` and its plugin-repository XML | `editors/jetbrains` |
 | `editors.tar.gz`: Neovim/Vim, Helix, Zed, Emacs, tree-sitter | `editors/` |
@@ -90,7 +90,7 @@ commit time.
 plan ──► build (5 targets) ──► editors ──► publish ──► install-smoke (Linux, macOS, Windows)
 ```
 
-- **plan** picks the channel, commit and version (`scripts/release/plan.sh`).
+- **plan** picks the channel, commit and version (the deleted `release/plan.sh` (**missing**)).
 - **build** compiles each target and smoke-runs `cpl run` on a hello program
   on the three native ones.
 - **publish** replaces the `edge` release's assets (or creates the stable

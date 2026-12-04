@@ -168,8 +168,8 @@ GCC and LLVM's differential testing against a reference.
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
 | A model writes correct CP Lang from the skill alone | blind pass rate on a fresh unseen 20, first attempt, with no workaround | process: a cold agent per release; generated judging | `research/dryrun/v03/loop.sh`, `research/skill-eval/`; per-release unseen set: `missing` |
-| A model or person writes correct code from the docs alone | writable-from-docs tasks passing | process: cold model; generated judging | `scripts/writable-from-docs.py`, `research/writable-from-docs.json` (shared with site) |
-| Every skill example compiles and is current | skill `cp` blocks passing `cpl check`; generated stdlib pages in sync | generated suite | `scripts/skill-gen.py --check` in `scripts/check.sh` |
+| A model or person writes correct code from the docs alone | writable-from-docs tasks passing | process: cold model; generated judging | the deleted `writable-from-docs.py` (**missing**), `research/writable-from-docs.json` (shared with site) |
+| Every skill example compiles and is current | skill `cp` blocks passing `cpl check`; generated stdlib pages in sync | generated suite | `scripts/skill-gen.py --check` in the deleted `check.sh` (**missing**) |
 | The skill teaches the normative spelling | skill and corpus lines using a removed spelling (`some(...)`, `none`, `.enumerate()`, `assume`) | `handbook/guidelines/idiomatic-code-checklist.md#r8`; generated: `cpl migrate --check` knows every removed spelling | `scripts/skill-gen.py --check` (skill code blocks); `scripts/corpus.py verify` (`stress`, `size`, `lint`) (`removed-spelling`, v03 ports, dreams and specs); `scripts/skill-prose.py` (inline code in the skill's prose) |
 | Showcase ports read like the editorial | taste-review median and count under 3 and under 4 | `handbook/guidelines/idiomatic-code-checklist.md#r2`; process: cold review per port; ratchet on the count under 4 | `scripts/review-check.py --check` |
 | The idiom catalog covers what newcomers write | marked newcomer spots a lint flags | generated suite | `corpus/newcomer/score.py`, `crates/cpl-cli/tests/newcomer.rs` |
@@ -193,12 +193,12 @@ GCC and LLVM's differential testing against a reference.
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| Solutions are short | contestant tokens, median and max against the C++ | generated over every port | `scripts/ports-page.py --tokens` |
+| Solutions are short | contestant tokens, median and max against the C++ | generated over every port | **missing** (`ports-page.py --tokens` was deleted) |
 | A change of requirement stays local | chunks touched when one requirement changes (end position, extra DP dimension, map for array) | process: the revision probe | `missing` as a suite |
 | Ports don't hand-roll what std or the language provides | ports flagged by the hand-rolled-std lint family | `handbook/guidelines/idiomatic-code-checklist.md#r3`; lint, ratchet | `crates/cpl-lint/src/corpus_tests.rs` (`corpus_warnings_only_go_down`, run in the commit tier for staged ports) |
 | Ports keep the statement's constraints as types | ports whose read types match the statement's bounds; max-bound input runs | `handbook/guidelines/idiomatic-code-checklist.md#r5`; `scripts/corpus.py verify` (`max`; ratchet `corpus_no_max` for a missing `--max`; the `--max` input runs through the C++) | `plan/domains/idioms/header-audit.md` (manual work list) |
-| Every port has the standard header (Source, Problem, Solution) | ports with all three | `handbook/process/porting.md#the-header`; generated count | `scripts/corpus.py verify --no-run --only header` (every package, in `scripts/check.sh`) |
-| Every dream agrees with its accepted C++ | dream.cp files with no passing `dream_stress` record for their current blob | gate per staged dream; ratchet to 0 over the corpus | `scripts/corpus.py verify --only dream` in the commit tier (`scripts/check.sh`); **missing** (the deleted debt ratchet's `dream_unverified`) |
+| Every port has the standard header (Source, Problem, Solution) | ports with all three | `handbook/process/porting.md#the-header`; generated count | `scripts/corpus.py verify --no-run --only header` (every package, in the deleted `check.sh` (**missing**)) |
+| Every dream agrees with its accepted C++ | dream.cp files with no passing `dream_stress` record for their current blob | gate per staged dream; ratchet to 0 over the corpus | `scripts/corpus.py verify --only dream` in the commit tier (the deleted `check.sh` (**missing**)); **missing** (the deleted debt ratchet's `dream_unverified`) |
 | Every port has a dream and a review | ports newer than the baseline without either | gate | `scripts/review-check.py --check` |
 | Every gap between a port and its dream is reported with a repro and an owner | frictions with severity, goal and a run showing the failure | `handbook/guidelines/idiomatic-code-checklist.md#r11`; gate on format; process on content | `research/frictions/` (parsed in the gate) |
 | Dream and spec differences are logged | `dream.cp` and `spec.cp` diffs without a log entry | generated check (`dream-unlogged`: a code difference with no `meta.json` note or line in `research/design-history/spec-delta/hillclimb.md`) | `scripts/corpus.py verify --only package` |
@@ -207,7 +207,7 @@ GCC and LLVM's differential testing against a reference.
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| Every port checks on the current language | ports failing `cpl check` | hard gate at 0, no list | `scripts/corpus.py verify --only check` in `scripts/check.sh`; per staged port in the commit tier |
+| Every port checks on the current language | ports failing `cpl check` | hard gate at 0, no list | `scripts/corpus.py verify --only check` in the deleted `check.sh` (**missing**); per staged port in the commit tier |
 | Every port agrees with its accepted C++ | ports matching `orig.cpp` on samples plus generated inputs | differential | `crates/cpl-cli/tests/judges.rs` (`every_v03_port_checks`) over `corpus/sets/v03.txt`; `scripts/corpus.py verify` (`disagrees`: the port's C++ against the accepted C++ on generated inputs, judged by `checker.py` when there is one) |
 | The hill-climb problems pass | `cpl-conform corpus` passes, judged by checker where one exists | generated suite, ratchet | `cpl-conform corpus`, `research/scoreboard.json` via `cpl-conform all --check` |
 | Every problem has tests, and expected outputs come from an accepted solution | untested problems; expected outputs regenerated from `orig.cpp` | `handbook/guidelines/problem-packages-checklist.md#r1`; generated | `scripts/corpus.py verify`; `scripts/corpus.py verify --only package` (`answer-is-input`, `no-reference`, ratchet `corpus_test_files`) |
@@ -243,10 +243,10 @@ GCC and LLVM's differential testing against a reference.
 | Old ports rebuild after library changes | ports broken by a change, migrated in the same change | ratchet; codemods from stdlib and diagnostics | `crates/cpl-cli/tests/judges.rs` (`every_port_is_written_for_every_judge_within_its_limit`: every port builds, deterministically); `scripts/corpus.py verify` (`stress`, `size`, `lint`) (`no-build`, `removed-spelling`) |
 | Old ports rebuild byte for byte across releases | a port pinned to an old release builds the same C++ | the launcher's `cpl.toml` `version` pin (R11.4.2); library pins by content hash are the tools lane's `cp.toml` pins | `crates/cpl-cli/tests/pinned_release.rs` (`crates/cpl-cli/tests/pinned_release/cpl.toml` pins edge-2026-11-23; every frozen v0.2 port gives the exit code and sha256 of C++ and diagnostics its record holds) |
 | Adding a port is cheap and the bar is clear | porting checklist; time per port | process | `handbook/process/porting.md` |
-| Concurrent corpus work can't turn main red | staged ports checked and linted before landing | gate | commit tier (`scripts/check.sh`) |
+| Concurrent corpus work can't turn main red | staged ports checked and linted before landing | gate | commit tier (the deleted `check.sh` (**missing**)) |
 | One problem-package format for corpus and acceptance | tools that read one format (gen, brute, checker, interactor, limits) | `handbook/guidelines/problem-packages-checklist.md#r8` | `scripts/corpus.py verify` (`stress`, `size`, `lint`) (`cpl-test-*`: what `cpl test` can't find or judge in a package) |
 | Generated reports are current | stale `research/PORTS.md`, `plan/STATUS.md`, `BLOCKERS.md` | generated, checked in the gate | `scripts/gen.py` |
-| Nothing private enters the corpus | home paths, session links, unknown hosts | gate | `scripts/check.sh` (staged-files scan: hosts outside `scripts/public-hosts.txt`, home paths, local sensitive words) |
+| Nothing private enters the corpus | home paths, session links, unknown hosts | gate | the deleted `check.sh` (**missing**) (staged-files scan: hosts outside `scripts/public-hosts.txt`, home paths, local sensitive words) |
 
 ## Suites and tools
 
@@ -261,7 +261,7 @@ GCC and LLVM's differential testing against a reference.
 | `python3 research/acceptance/blockers.py` | regenerates `plan/product/BLOCKERS.md` |
 | `python3 scripts/review-check.py --check` | a port without a dream or review, or too many under 4 |
 | `uv run python scripts/skill-gen.py --check --cpl target/debug/cpl` | a skill example that no longer checks |
-| `uv run python scripts/ports-page.py --tokens` | token ratios against the C++ |
+| **missing** (`ports-page.py --tokens` was deleted) | token ratios against the C++ |
 | `uv run python corpus/newcomer/score.py --fixes` | newcomer spots no lint flags, or fixes that break |
 | `uv run python scripts/corpus.py verify --only header` | ports without the standard header |
 | `research/dryrun/v03/loop.sh <problem> <cases>` | a dry-run solution failing check, test, stress or the C++ build |

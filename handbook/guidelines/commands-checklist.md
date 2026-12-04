@@ -76,7 +76,7 @@ one object per line for a stream, and is valid JSON even on failure.
 
 `commands/R7`: every command starts within the cold-start budget in
 `plan/domains/tools/metrics.toml`, on the largest corpus solutions too.
-- Reason: `cpl t` runs dozens of times a contest.
+- Reason: `cpl test` runs dozens of times a contest.
 - Example: `cpl check` on the largest port.
 - Enforced by: `crates/cpl-cli/tests/cold_start.rs`.
 

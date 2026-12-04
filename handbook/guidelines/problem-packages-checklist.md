@@ -80,4 +80,4 @@ with a stable id that audits and tests cite. The ideas behind them are in
 **Rule:** a package's `dream.cp` checks and agrees with the accepted C++ on the package's tests (or its `gen.py` seeds), and `meta.json` records that for the current `dream.cp`.
 **Why:** a dream that checks but answers wrong teaches a wrong idiom (a reversed `partition_point`, a bare-`Int` prefix index) and hides the language gap it was written to find.
 **Example:** `"dream_stress": {"ok": true, "cases": 8, "sha": ...}` in `corpus/problems/cf2147f/meta.json`, written by `scripts/corpus.py record cf2147f`.
-**Enforced by:** `scripts/corpus.py verify --only dream` on every staged `dream.cp` (`scripts/check.sh` commit tier); **missing** (the deleted debt ratchet's `dream_unverified`, shrink-only, target 0).
+**Enforced by:** `scripts/corpus.py verify --only dream` on every staged `dream.cp` (the deleted `check.sh` commit tier (**missing**)); **missing** (the deleted debt ratchet's `dream_unverified`, shrink-only, target 0).

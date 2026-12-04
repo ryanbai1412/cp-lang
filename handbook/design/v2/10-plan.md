@@ -24,7 +24,7 @@ green on its own; each step's exit is a number a command prints.
    (subject only), delete pre-push and post-commit work.
 3. `.config/nextest.toml` `fast`/`ci` profiles; rename slow tests `slow_*`.
 4. Consolidate conformance lists into `status.tsv` with the regression
-   rule; `xtask conform --bless`.
+   rule; `xtask cases --bless`.
 5. New `ci.yml` (static/test/conform) and `full.yml`; delete process
    workflows; delete `debt-ratchet.py`, signoffs, `land.sh`, `check.sh`
    once the new gate has been green on main once.
@@ -125,7 +125,7 @@ lines, docs).
 | Crate graph | `cargo xtask arch` (`arch-deps`) | exactly 01's edges |
 | Old pipeline | `ls crates/` | no old-pipeline crates |
 | Tools on one API | `arch-deps` | every tool depends only on `cpl-facade` + `cpl-syntax` from the compiler |
-| Conformance | `xtask conform` | every case `pass` (or a spec-documented refusal) |
+| Conformance | `xtask cases` | every case `pass` (or a spec-documented refusal) |
 | Agreement | `full.yml` C++ job | interp = engine = C++ on every corpus case |
 | Determinism | determinism suite | all cases byte-identical |
 | Local fast gate | `time cargo xtask check` | < 60 s warm |

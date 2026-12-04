@@ -68,7 +68,7 @@ impl Diag { pub fn render(&self, files: &Files) -> String; pub fn json(&self) ->
 | `cpl build` | `program`, `cpp(profile)` | post-process C++ |
 | `cpl test` | `Program::entries()` (`@test`), `run` | find tests by name pattern |
 | `cpl stress` | entries (`@alt`, `@check`), `input_schema`, `run` in parallel, shrinking over `RunInput` | its own parser of the program |
-| `cpl trace` / debugger | `run` with a recording `Sink`, `Recording` replay | its own interpreter |
+| tracing / debugger | `run` with a recording `Sink`, `Recording` replay | its own interpreter |
 | `cpl explain` | `facts`, `units` | estimate costs itself |
 | LSP | typing-path queries, `program` on save for own diagnostics | hold its own parse state beyond `Session` |
 | `cpl fmt` | `cpl-syntax` directly | semantic reads |

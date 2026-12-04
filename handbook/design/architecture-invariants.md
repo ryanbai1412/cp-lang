@@ -31,7 +31,7 @@ Factory owns it.
   query-shaped, so incremental editor analysis can extend it later without
   forking it.
 - **Rules are lints, not prose.** Each row's gate is a deterministic check in
-  **missing** (the deleted debt ratchet) or `scripts/check.sh`. If a rule can't be checked
+  `cargo xtask arch` or a suite in `tests/suites.toml`. If a rule can't be checked
   that way, it doesn't belong on this page.
 - **Hunt for what no counter sees.** Each lane spends about 5% of its time
   looking for debt that no counter tracks. When it finds some, it adds a
@@ -45,7 +45,7 @@ Factory owns it.
 |---|---|---|---|
 | Analysis | `cpl_check::Session` is the only thing that builds an analysis; it is per-revision and query-shaped | Core, with Consumers | `own_databases`, `consumer_rederived` |
 | Std names in the compiler | Only the intrinsics table (decision 266) may name a std item | Core | `ir_builtin_names`, `ir_builtin_derived`, `backend_std_names`, `lint_std_names`, `prelude_privilege` |
-| Std metrics | Each `plan/domains/*/measure.py` has a self-test that fails on a `0 of 0` reading | Content | `measure_broken`, `scripts/test_stdlib_measure.py` |
+| Std metrics | Each `plan/domains/*/measure.py` has a self-test that fails on a `0 of 0` reading | Content | `measure_broken`, its test (**missing**: `test_stdlib_measure.py` was deleted) |
 | Std bodies | Every pub std item runs its CP Lang body; the compiler never bypasses it | Content | `std_shadowed` (std pub names the compiler also matches by string, intrinsics excluded) |
 | `@fast` ops | A `@fast(op)` fn means its CP body; the op is an optimisation every runner checks equal to the body on edge and random words | Core | `fast_unchecked` (`@fast` fns `fast_ops_agree_with_their_bodies` cannot call) |
 | Running programs | The VM, also built to wasm; no interpreter fallback path; compile-time growth is refused (E0319) | Core | `vm_fallbacks`, `tree_walker`, `mono_unguarded` |

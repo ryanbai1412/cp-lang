@@ -69,7 +69,7 @@ Enforced by: `bench/v03_perf_bench.py` (both `tuned max` figures), gaps in
 hand-written C++ and of its direct `.cp` form.
 Reason: domains, optionals, iterators and operation values must be free.
 Example: `bench/zero-cost/optionals/`.
-Enforced by: `cpl bench --zero-cost bench/zero-cost --check` in `scripts/ci.py`.
+Enforced by: `cpl bench --zero-cost bench/zero-cost --check` in the deleted `ci.py`; **missing**: `cpl bench` isn't built.
 
 **performance/R8.** Emitted C++ never exceeds 32 KB; a build over it fails.
 Reason: a contestant can trust any program to fit any judge's limit

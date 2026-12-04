@@ -7,7 +7,7 @@ The detail behind the [README](README.md): workstreams and their order, why each
 1. **Neovim LSP** (done: `cpl setup neovim`). The friend uses Neovim/Vim. `editors/neovim/test/smoke.lua` gains completion, formatting and go-to-definition; `editors/README.md` gets one copy-paste setup; CI runs the smoke test headless (nvim is pinned in mise.toml). Vim's setup checked by `smoke_vim.sh`.
 2. **Windows CLI.** CRLF in inputs and `.out` files, Windows paths in file resolution and messages, `clip.exe` for `-c`; tests that run on the Windows runner.
 3. **Contest-flow golden test** on all three platforms: new (Companion fixture) → run → test --add → stress → b -c.
-4. **Done already:** `cpl run` runs the samples (440aa2111), `cpl b -c` and short forms (dc8a5c361), `cpl test --add` (b6394311a).
+4. **Done already:** `cpl run` runs the samples (440aa2111), `cpl build --copy` and short forms (dc8a5c361), `cpl test --add` (b6394311a).
 5. **VS Code**: release `.vsix`, format on save, go-to-definition, Companion listen and Add Test commands; smoke in CI.
 6. **JetBrains** (Ryan, 21:34: "i care about neovim, vscode, and jetbrains"): the plugin over `cpl lsp` with highlighting, diagnostics, completion, formatting and definition; one-step install from the release zip; a CI smoke build and test (CI reaches Gradle; this VM can't).
 
@@ -49,7 +49,7 @@ Each local fix tonight, and the mechanism that would remove its whole class.
 |---|---|---|
 | Windows 5,000-line cold check runs 61-81 ms against 50 ms; `latency.rs` gives that one case a 100 ms Windows budget (`WINDOWS_LARGE_CHECK_BUDGET`) | Profile the cold check on Windows (likely allocation-heavy: 2-3x macOS at 5,000 lines but 1.4x at 500) and close the gap, then delete the Windows budget | compiler (front end), tools runs the measurement |
 | `cpl test cf2272A` read the g++ binary `cf2272A` beside `cf2272A.cp` as source (BLOCKERS 41) | done: one resolver for every command that takes a file or problem; a bare name that is missing or not text is its `.cp` | tools |
-| `cpl listen` (BLOCKERS 14) was "unknown command" though `cpl new --listen` exists | done: every unknown command names the one meant, from other tools' spellings or within two edits; one `cpl_diag::edit_distance` replaces cpl-check's and cpl-lint's copies | tools |
+| `listen` (BLOCKERS 14) was "unknown command" though `cpl new --listen` exists | done: every unknown command names the one meant, from other tools' spellings or within two edits; one `cpl_diag::edit_distance` replaces cpl-check's and cpl-lint's copies | tools |
 | VS Code grammar scoped `None` as a type after `none` became `None` (835de99a1), and the extension said 0.2.2 beside a 0.3.0 release | done: the grammar's literal words come from `cpl_syntax::token::LITERAL_WORDS` (tested to parse as literals) through `language-data.js`; the .vsix and plugin versions come from the workspace `Cargo.toml`. tree-sitter-cp now parses `None` (and the old `none`), and `editors/smoke.sh` fails when its literal words differ from `LITERAL_WORDS` | tools |
 | `build-wasm.sh` ran `wasm-opt` when installed: binaryen 132 rejected rustc's bulk-memory output, and when it ran the file gzipped larger | done: no optional size step, so the bytes match on every machine | tools |
 | `cpl.wasm` is 1,912,009 B gz; std text is 166 KB of it | std modules past the prelude fetched by the playground when a program `use`s them (a module-provider hook in `cpl-check`, as `CPL_STD_DIR` is natively) | site + tools |
@@ -85,14 +85,14 @@ Milestone 1 order, items 1-3, each a small commit with its golden test.
 # Folded from the old README and ARCHITECTURE
 
 ## Milestone 1 (handbook/product/milestones.md): what it needs from tools
-Deadline about 09:30 PST 2026-11-23; ships on edge. Steps 3-6 of the acceptance scenario (install, solve, test, submit) run through this lane. Priorities follow it; the metrics below are means to it. No real judge submissions. `cpl b` gives one portable C++17 file; judge profiles stay working but get no new milestone time (Ryan, 21:38). Linux, macOS and Windows are all supported and tested.
+Deadline about 09:30 PST 2026-11-23; ships on edge. Steps 3-6 of the acceptance scenario (install, solve, test, submit) run through this lane. Priorities follow it; the metrics below are means to it. No real judge submissions. `cpl build` gives one portable C++17 file; judge profiles stay working but get no new milestone time (Ryan, 21:38). Linux, macOS and Windows are all supported and tested.
 
 Exit criteria, each checked by a test or a recorded cold run:
 1. **Three editors, in this order: Neovim (with Vim), VS Code, JetBrains.** Each gets highlighting, diagnostics, completion, formatting and go-to-definition from a one-step setup documented in `editors/README.md`, checked by a CI smoke test. Neovim: `cpl setup neovim`, smoke-tested headless on Linux, macOS and Windows. VS Code: `cpl setup vscode` (the release `.vsix`), tested in the extension host in CI. JetBrains: the plugin zip from the release, over LSP. Full LSP is also Milestone 1 (Ryan: "as much lsp as possible"): type definition, implementations, call hierarchy, document links, pulled diagnostics, a code action for every lint fix and organize imports, range and on-type formatting, and hover with `cpl explain`'s representation. Each lands with an LSP test and the editor smoke tests.
 2. **Import**: Competitive Companion's button lands a problem (or a whole contest) as `a.cp` + `a.tests/` with title, URL, limits, judge and samples, via `cpl new --listen`; no flags needed.
 3. **Run**: `cpl run a` with no input runs every sample with the diff; `cpl run a 2` runs one; piped stdin still works. (Landed 440aa2111.)
 4. **Custom tests and checkers**: `cpl test a --add FILE [--expect OUT]` (landed b6394311a); `@check` judges multi-answer problems and `@interactor` interactive ones.
-5. **Submit**: `cpl b -c` (landed dc8a5c361) puts the portable C++17 file on the clipboard on all three platforms; size against 64 KB, checks and failed samples are said before you paste.
+5. **Submit**: `cpl build --copy` (landed dc8a5c361) puts the portable C++17 file on the clipboard on all three platforms; size against 64 KB, checks and failed samples are said before you paste.
 6. **Windows**: paths, clipboard (`clip.exe`), CRLF input and sample files behave as on Linux, tested in CI.
 7. **Workspace**: one folder per contest, one file per problem, newest problem by default; no config file needed.
 8. **No surprises**: every command in the scenario has a golden test; every usage error names the right invocation.

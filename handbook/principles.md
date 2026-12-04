@@ -183,7 +183,7 @@ These decide design questions.
 - **Every fix lands with its test.** The port or snippet that exposed a
   problem becomes a regression test. Never weaken a test to land a change.
 - **Main stays green.** Small, focused commits, each passing
-  `scripts/check.sh --fast`.
+  `cargo xtask check`.
 - **Leave it better.** If something you touch is confusing, fix it or log it;
   don't route around it.
 - **Ask what the maximal version is.** For whatever you are building, ask
