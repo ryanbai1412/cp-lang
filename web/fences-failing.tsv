@@ -17,7 +17,6 @@ content/learn/language/functions-and-closures.mdx#6	error[E9999]: no impl provid
 content/learn/language/library-powers.mdx#1	error[E0201]: no `a` in scope
 content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
-content/learn/language/values.mdx#5	error[E0501]: type Value
 content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
