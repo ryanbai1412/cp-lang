@@ -129,7 +129,7 @@ corpus/problems/ccc18s4/port.cp	check	next	pass
 corpus/problems/ccc18s5/port.cp	check	next	reject	E0302: this is not a place that can be assigned or lent
 corpus/problems/ccc19s2/dream.cp	check	next	pass	
 corpus/problems/ccc19s2/port.cp	check	next	pass	
-corpus/problems/ccc19s3/port.cp	check	next	reject	E0302: expected `Int`, found `Str`
+corpus/problems/ccc19s3/port.cp	check	next	pass	
 corpus/problems/ccc19s4/port.cp	check	next	pass	
 corpus/problems/ccc19s5/port.cp	check	next	pass	
 corpus/problems/ccc19s5hard/port.cp	check	next	pass	
@@ -630,7 +630,7 @@ corpus/problems/cf2201a2/dream.cp	check	next	reject	E0503: a `let` condition is 
 corpus/problems/cf2201a2/port.cp	check	next	pass	
 corpus/problems/cf2201b/dream.cp	check	next	pass	
 corpus/problems/cf2201b/port.cp	check	next	pass	
-corpus/problems/cf2201c/dream.cp	check	next	reject	E0606: `Mod<998244353>` does not implement `Pow`
+corpus/problems/cf2201c/dream.cp	check	next	reject	E0606: `Mod<a constant>` does not implement `Pow<0..n>`
 corpus/problems/cf2201c/port.cp	check	next	pass	
 corpus/problems/cf2201d/dream.cp	check	next	pass	
 corpus/problems/cf2201d/port.cp	check	next	pass	
@@ -1040,7 +1040,7 @@ corpus/problems/ioi99p2/port.cp	check	next	reject	E0201: no `T` in scope
 corpus/problems/ioi99p6/port.cp	check	next	pass	
 corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `Array<E, 1..=stations>`, found `Array<E, a range with run-time ends>`
 corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `Tuple3<Int, Int, 0..=2>` indexes a `[Tuple3<0..=n, 0..=limit, 0..=2>]` array: index it with a `Tuple3<0..=n, 0..=limit, 0..=2>`
-corpus/problems/mccc3j3/port.cp	check	next	reject	E0606: `?Int` does not implement `Show`
+corpus/problems/mccc3j3/port.cp	check	next	pass	
 corpus/problems/mccc3j4/port.cp	check	next	pass	
 corpus/problems/mccc3j5/port.cp	check	next	pass	
 corpus/problems/mccc4j1/dream.cp	check	next	pass	
@@ -1228,7 +1228,7 @@ corpus/problems/sdoi17r1p2/port.cp	check	next	pass
 corpus/problems/sdoi17r1p3/port.cp	check	next	pass	
 corpus/problems/sdoi17r1p4/dream.cp	check	next	pass	
 corpus/problems/sdoi17r1p4/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p6/port.cp	check	next	reject	E0310: no `fn print` takes `digits:`
+corpus/problems/sdoi17r1p6/port.cp	check	next	pass	
 corpus/problems/sdoi17r2p1/port.cp	check	next	pass	
 corpus/problems/sdoi17r2p4/dream.cp	check	next	reject	E0203: `Road` has no member `idx`
 corpus/problems/sdoi17r2p4/port.cp	check	next	reject	E0203: `_` has no member `road`

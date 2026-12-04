@@ -18,7 +18,7 @@ let lines: List<(Cell, Cell, Cell)> = [((i, Ax(0)), (i, Ax(1)), (i, Ax(2))) for 
 
 fn read_cell() -> ?Int:
     let w: Str = read()
-    if w == "X": None else: Some(Int(w))
+    if w == "X": None else: Some(w.parse<Int>()!)
 var given: [Ax, Ax]?Int = None
 for i in Ax:
     for j in Ax: given[i, j] = read_cell()

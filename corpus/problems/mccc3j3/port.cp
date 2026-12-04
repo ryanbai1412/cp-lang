@@ -19,5 +19,5 @@ for c in s: in_s[Letter(c)] += 1
 for c in t: in_t[Letter(c)] += 1
 
 // turning one letter of t from x into y gains in_s[y] - in_s[x]
-let gain = max(in_s[c] for c in Letter) - min(in_s[c] for c in Letter if in_t[c] > 0)
+let gain = max(in_s[c] for c in Letter)! - min(in_s[c] for c in Letter if in_t[c] > 0)!
 print(sum(in_s[c] * in_t[c] for c in Letter) + max(gain, 0))

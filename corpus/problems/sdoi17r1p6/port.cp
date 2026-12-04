@@ -73,7 +73,7 @@ for _ in 0..m:
     if kind == 1:
         let v = tree.fold(l..=r)
         let k = I128(Int(r) - Int(l) + 1)
-        print(F64(k * v.xy - v.x * v.y) / F64(k * v.xx - v.x * v.x), digits: 5)
+        print(F64(k * v.xy - v.x * v.y) / F64(k * v.xx - v.x * v.x), precision: 5)
     else:
         let (s, t): (-1e5..=1e5, -1e5..=1e5) = read()
-        tree.apply(l..=r, if kind == 2: Edit(None, s, t) else: Edit((s, t), 0, 0))
+        tree.apply(l..=r, if kind == 2: Edit(None, s, t) else: Edit((s:, t:), 0, 0))
