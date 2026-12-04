@@ -38,7 +38,7 @@ pub fn add_events(p: &mut Program, d: &dyn crate::LinkInputs) {
         f.body = place(&shows, i, f, body, &mut locals);
         f.locals = locals;
     }
-    crate::hand_events(p);
+    crate::values::hand_events(p);
 }
 
 /// The instances each instance's events call, which `add_events` places after ownership: link
