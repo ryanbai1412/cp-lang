@@ -594,12 +594,12 @@ fn merge(args: Vec<String>) -> ExitCode {
 /// each case timed gets its time rounded up to whole buckets, and a case no longer on disk drops.
 fn merge_costs(root: &std::path::Path, files: &[&String]) -> Result<(), String> {
     use cpl_cases::shard::{self, COSTS};
-    let mut costs = shard::read_costs(root);
+    let mut costs = shard::read_costs(root)?;
     let was = costs.clone();
     let mut timed = 0;
     for f in files {
         let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
-        for (id, ms) in shard::parse_costs(&text) {
+        for (id, ms) in shard::parse_times(&text).map_err(|e| format!("{f}: {e}"))? {
             costs.insert(id, shard::bucket(ms));
             timed += 1;
         }

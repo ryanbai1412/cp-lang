@@ -633,7 +633,7 @@ oracle = "the conform shards deal every case to exactly one shard, by cost longe
 # the shards' times.tsv artifacts.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "every_id_is_in_exactly_one_shard, the_slowest_shard_projects_under_the_timeout"
+tests = "every_id_is_in_exactly_one_shard, a_costs_file_is_read_whole_or_refused, the_slowest_shard_projects_under_the_timeout"
 step = "p1.2"
 
 [[check]]

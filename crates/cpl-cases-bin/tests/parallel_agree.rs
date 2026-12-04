@@ -36,7 +36,7 @@ fn every_build_on_n_threads_is_the_build_on_one() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
-    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)));
+    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s))).unwrap();
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {

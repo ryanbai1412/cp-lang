@@ -107,7 +107,7 @@ fn every_corpus_port_has_its_recorded_check() {
     let on_disk = ports(&root);
     let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
     let dealt = shard.map(|(i, n)| {
-        let costs = read_costs(&root);
+        let costs = read_costs(&root).unwrap();
         (
             i,
             Shards::deal(on_disk.iter().map(String::as_str), &costs, n),

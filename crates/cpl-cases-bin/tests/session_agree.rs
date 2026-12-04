@@ -112,7 +112,7 @@ fn every_session_ends_as_the_one_shot_run() {
     // CI splits the cases into the conformance run's shards; `CPL_NEXT_ONLY` narrows them for
     // a quick local loop.
     let only = cpl_env::NEXT_ONLY.text();
-    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)));
+    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s))).unwrap();
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {

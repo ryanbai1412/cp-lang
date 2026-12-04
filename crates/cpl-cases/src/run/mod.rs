@@ -135,8 +135,10 @@ pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
 pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>, Duration)> {
     let last =
         std::fs::read_to_string(root.join("target/cpl-driver/times.tsv")).unwrap_or_default();
-    let last = crate::shard::parse_costs(&last);
-    let costs = crate::shard::read_costs(root);
+    let fail = |e: String| panic!("{e}");
+    let last = crate::shard::parse_times(&last)
+        .unwrap_or_else(|e| fail(format!("target/cpl-driver/times.tsv: {e}")));
+    let costs = crate::shard::read_costs(root).unwrap_or_else(fail);
     let took = |id: &str| last.get(id).or(costs.get(id)).copied().unwrap_or(0);
     let mut order: Vec<usize> = (0..cases.len()).collect();
     order.sort_by_key(|&i| std::cmp::Reverse(took(&cases[i].0)));
@@ -226,7 +228,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ));
     }
     let shard = r.shard;
-    let mine = crate::shard::picker(root, shard);
+    let mine = crate::shard::picker(root, shard)?;
     cases.retain(|(id, _)| mine(id));
     let verdicts = longest_first(root, &cases);
 
