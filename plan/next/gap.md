@@ -3,7 +3,7 @@
 Lines are measured: `cargo xtask gap` holds every Lines cell to the workspace, holds that every
 crate is in a row and that a row names only workspace crates (a deleted or merged one is a
 `gone` row citing the commit), and p1.3's exit runs it. The facts, verdicts and work were last
-refreshed by hand against main at 276e1f5c6 (2026-12-03), each change citing its commit or
+refreshed by hand against main at 165e24b5b (2026-12-04), each change citing its commit or
 exit check; the sections from Tests on are the step-4 plan as of 28ce92a39. Scope: components
 with `phase = 1 | 2` in `design/components.toml`; phase 3-4 crates appear only where phase 2
 must re-plumb them onto the api. A Lines cell is every line of a crate's `src/**.rs`, then of
@@ -25,39 +25,41 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
   `cpl-dev` in 13-15 s dev, 65 s release (validation/spikes.md S-rebuild); `print(1) --check`
   0.70 s release vs 150 ms target. `bench.check-cold` (`xtask work --time`, nightly) is today's
   measure.
-- Checks: 98 of the 211 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
+- Checks: 104 of the 234 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
 
 ## Crates, phase 1 (spine and measuring stick)
 
 | Today | Lines | Target | Verdict | Work | Gate before the step is done |
 |---|---|---|---|---|---|
-| cpl-base | 1,963 | base | keep | done: renamed (62db08504) | `arch.contracts` |
-| cpl-syntax | 15,489/303 | syntax | keep | done: renamed (62db08504) | `arch.contracts` |
-| cpl-ty | 1,799 | ty | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-base | 2,000/51 | base | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-syntax | 15,535/303 | syntax | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-ty | 1,804 | ty | keep | done: renamed (62db08504) | `arch.contracts` |
 | cpl-ops | 928 | ops | change | done: one intrinsic table (44d7b96e6 merged prim into ops and ty) | `arch.std-names` |
 | cpl-prim, cpl-rt | gone | ops | delete | done: prim merged into ops and ty (44d7b96e6); rt deleted with the old pipeline (e0ff40be7) | `arch.std-names` |
-| cpl-db | 1,889 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
-| cpl-items | 16,877 | items | change | done at p1.5 (exit passes): renamed, `items::Cx`, unify/solve from check; left: `result_type(scc)` | conformance verdicts unchanged |
-| cpl-check | 28,291 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
-| cpl-own | 6,705 | own | change | done at p1.7 (exit passes: `case.ownership-rules`): split `own::check` and `own::lower`; decisions 757-761 | `case.ownership-rules` |
+| cpl-db | 2,798 | db | change | done: content-hash early cutoff and cancellation (`db.rs`, `db/cancel.rs`); durable inputs, verified-memo preload and `Db::export` for library artifacts (7775d0519, d9f2bab1c, 7cd13940b) | `counter.edit-work` stub, db unit tests |
+| cpl-build-id | 164 | build-id | keep | done: BUILD_ID, the compiler build's identity, which hosts pass the driver as data (77dcc1537) | `arch.build-inputs` |
+| cpl-persist | 1,102/644 | persist | keep | done at p1.11: the library-artifact codec, `persist!` and the artifact file (8dba6fe89); it persists its own types until items I3-I6 persist real ones | `libart.codec-roundtrip`, `libart.corrupt`, `libart.fuzz` |
+| cpl-items | 17,383 | items | change | done at p1.5 (exit passes): renamed, `items::Cx`, unify/solve from check; left: `result_type(scc)` | conformance verdicts unchanged |
+| cpl-check | 28,778 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
+| cpl-own | 6,708 | own | change | done at p1.7 (exit passes: `case.ownership-rules`): split `own::check` and `own::lower`; decisions 757-761 | `case.ownership-rules` |
 | cpl-ir | 5,494 | ir | change | done at p1.6 (exit passes): stage-typed `Func<S>`, verifier per pass, `forms.toml` | verifier on every conformance case |
-| cpl-lower | 2,205 | lower | keep | adapt to `Func<Generic>`; the shape is design/lower.md; left: a generic-IR verifier failure is still `Msg::internal`, not ir.md 5a's `CompilerBug` (lower.md 2) | verifier |
-| cpl-link, -opt, -interp, -engine, -cpp | 3,834 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-driver | 15,362/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
-| cpl-cases, cpl-cases-bin | 7,213 + 2,787/5,856 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
+| cpl-lower | 2,365 | lower | keep | adapt to `Func<Generic>`; the shape is design/lower.md; left: a generic-IR verifier failure is still `Msg::internal`, not ir.md 5a's `CompilerBug` (lower.md 2) | verifier |
+| cpl-link, -opt, -interp, -engine, -cpp | 4,140 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
+| cpl-driver | 15,644/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
+| cpl-cases, cpl-cases-bin | 7,200 + 2,785/5,901 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
 | cpl-conform | gone | cases | delete | done: replaced by cpl-cases, deleted in e0ff40be7 | `case.conformance` |
 | cpl-corpus | 176 | cases | change | fold into cases | - |
-| xtask | 9,699 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
-| cpl-diag, cpl-json, cpl-config, cpl-std | 5,969/296 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
+| xtask | 9,889 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| cpl-diag, cpl-json, cpl-config, cpl-std | 5,983/296 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
 
 | Today | Lines | Target | Verdict | Work | Gate before the old path is deleted |
 |---|---|---|---|---|---|
-| cpl-api | 4,727 | api core + api-edit, api-run, api-doc | rewrite | started on the driver; the tools call only it | `arch.tools-api-only` |
+| cpl-api | 4,739 | api core + api-edit, api-run, api-doc | rewrite | started on the driver; the tools call only it | `arch.tools-api-only` |
 | cpl-facade, cpl-contract | gone | api | delete | done: deleted with the old pipeline (e0ff40be7) | `arch.tools-api-only` |
-| cpl-cli | 1,861/422 | cli | rewrite | rebuilt on the api (bab5d12f5: check, run, fmt, lsp); the rest of the commands | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
-| cpl-lsp | 3,185/105 | lsp | rewrite | rebuilt on the api (c08035aa2: protocol core, sync, diagnostics); the rest of the features | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
+| cpl-cli | 1,861/444 | cli | rewrite | rebuilt on the api (bab5d12f5: check, run, fmt, lsp); the rest of the commands | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
+| cpl-lsp | 3,192/105 | lsp | rewrite | rebuilt on the api (c08035aa2: protocol core, sync, diagnostics); now also completion, hover, signature help, definition, references, rename, highlights, symbols, folding, formatting and code actions | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
 | cpl-wait, cpl-env | 257 + 217 | contest | change | absorb into contest on the api | `test.layout`, `case.multitest-interactive` |
 | cpl-contest, cpl-lint, cpl-stress, cpl-doc | gone | contest, lint, stress, doc | rewrite | deleted with the old pipeline (e0ff40be7); rebuilt on the api in phase 2 | contest, lint, stress and doc tests on the api |
 | cpl-wasm | 170 | wasm | change (re-plumb only) | api only | wasm size ratchet |
