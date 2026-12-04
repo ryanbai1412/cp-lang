@@ -314,7 +314,8 @@ impl<'a> Run<'a> {
 
     /// The values of the program's constants and top-level domain ends that read only each
     /// other, worked out by one run: each is a `let` of a program of its own. Empty when that
-    /// run does not finish; each is then worked out alone.
+    /// run does not finish, or when there is only one: a batch of one is the run `const_at`
+    /// does for it alone, so it runs once, not twice when it runs out of steps.
     fn batch(&self) -> Result<BTreeMap<Key, Value>, DbError> {
         let mut bound = HashSet::new();
         let mut consts = HashSet::new();
@@ -377,7 +378,7 @@ impl<'a> Run<'a> {
                 _ => {}
             }
         }
-        if keys.is_empty() {
+        if keys.len() < 2 {
             return Ok(BTreeMap::new());
         }
         let values: Vec<SourceId> = keys.iter().map(|(k, span)| k.at(*span)).collect();

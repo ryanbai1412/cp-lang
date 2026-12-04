@@ -77,6 +77,7 @@ fn compile(
 }
 
 mod census;
+mod const_runs;
 mod decls_impls;
 mod decls_query;
 mod early_cutoff;
