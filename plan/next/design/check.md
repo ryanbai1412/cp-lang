@@ -352,6 +352,45 @@ this doc.
 | K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries; the gate is reached at I6) | count of `Decls` reads in cpl-check: 0 |
 | K9 | layers (5.5); depth (5.6) if not already done; file/fn caps | cpl-check overrides in `arch-allow.toml`: 0 |
 
+K3b note, from K2's follow-up (2026-12-04): cf2062e1/e2's `dream.cp` gain E0302s that only
+causes can remove. `domain V = read(..)` is refused, and the node type argument of
+`t = Rooted(Graph.undirected(read<[V.count - 1](V, V)>()), ..)` remembers a failure (an E0302
+the refusal hides). The impl head `Target<Int> for Int` then fixes that argument to `Int`, and
+`win`'s `t.is_anc(v, l)` with `v: V` fails twice per line. Every `V` is rightly `Ty::Dom(V)`;
+what is wrong is the guess. The rule "a variable that remembers a failure binds nothing
+afterwards" removes the cascade, but same-ir against K2 gave 66 differences: passing programs
+lowered `Int`, structs and domains as `Error` again, egoi23p4's false E0603s returned, cf2268c and
+cf2159e changed verdicts. `Var ~ Ty::Error` also fires where `Error` is a placeholder rather than
+a reported failure, so the flag cannot tell them apart; with causes the rule holds for
+`Error(Said(..))` only. The rule, in `unify_now` before the `(Ty::Var(x), _)` arm (and
+`bind_var` no longer passes its flag on):
+
+```rust
+(Ty::Var(x), t) | (t, Ty::Var(x)) if self.b.tys[*x].failed => {
+    if let Ty::Var(y) = t {
+        self.fail_var(*y);
+    }
+    true
+}
+```
+
+Its case, `check/close/a-failed-variable-binds-nothing-after.cp` (K2's build types `xs` as
+`List<Str>` silently; the case wants `xs[0]` to be the error):
+
+```text
+fn main():
+    var xs = [nope]
+//            ^^^^ E0201
+    xs.push(3)
+    let s: Str = xs[0]
+//               ^^^^^ <error>
+    print(s)
+main()
+```
+
+core-08/infer-domain-from-bounds's E0806 after decls refuses its row bound is the same owner:
+nothing fails there, so only `Unbuilt`'s cause can silence it.
+
 ## 9. Budgets
 
 | What | Budget | Measured |
