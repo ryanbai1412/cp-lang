@@ -48,23 +48,13 @@ impl Lw<'_> {
         self.out.case = Some(done.into_func(
             &self.body,
             self.rows,
-            Head {
-                key: FuncKey::Case,
-                name: "case".into(),
-                params: Vec::new(),
-                n_captures: 0,
-                body: b,
-                ret: Ty::Unit,
-                region: None,
-                line: 0,
-                maker: None,
-                shown: "case".into(),
-                guards: Vec::new(),
-                owned_result: false,
-                moving: false,
-                fast: None,
-                named: Named::Unnamed,
-            },
+            Head::unit(
+                FuncKey::Case,
+                "case".into(),
+                "case".into(),
+                b,
+                Named::Unnamed,
+            ),
         ));
     }
 }

@@ -1,5 +1,10 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+//!
+//! What each module lowers: `expr` (the one match over expressions) hands each family to
+//! `place`, `call`, `structs`, `ops`, `positions`, `control` or `lambda`; `stmt` (the one
+//! match over statements) to `control`, `cases` or `region`. `frame` holds the state, by how
+//! long it lives; `captures`, `cond`, `doms`, `intrinsic`, `konst` and `show` serve them.
 mod call;
 mod captures;
 mod cases;
@@ -10,6 +15,7 @@ mod expr;
 mod frame;
 mod intrinsic;
 mod konst;
+mod lambda;
 mod ops;
 mod place;
 mod positions;
@@ -21,8 +27,7 @@ mod structs;
 use call::TraitCall;
 use control::{finish, returned};
 use cpl_base::build::{CheckName, Checks};
-use cpl_base::ids::Span;
-use cpl_base::ids::{FileId, ItemId, SourceId};
+use cpl_base::ids::{FileId, ItemId, SourceId, Span};
 use cpl_base::ops::{BinOp, CmpOp};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_check::*;
@@ -35,30 +40,12 @@ use cpl_ty::intr::*;
 use cpl_ty::ty::*;
 pub use doms::{lowered_dom, lowered_doms};
 use expr::at;
-use frame::{Body, Frame, Head, Lift, Named, Out, Scope};
+use frame::{fresh_sites, global_decls, lw, Body, Frame, Head, Lw, Named};
 pub use konst::lower_const;
+use lambda::Cap;
 use region::Region;
 use show::shown_name;
 use std::collections::{BTreeSet, HashMap};
-
-struct Lw<'a> {
-    items: &'a dyn Signatures,
-    /// Whether a fn has a checked body of its own.
-    checked: &'a dyn Fn(FnId) -> bool,
-    /// The lambdas the code being lowered owns, as the checker typed them.
-    infos: &'a HashMap<LambdaId, LambdaInfo>,
-    /// The globals' rows as the checker bound them.
-    rows: &'a [Local],
-    /// Where each line of the source starts, and how many of them are std.
-    lines: &'a dyn cpl_items::views::Lines,
-    /// The globals' types, a lent mark added where one is bound to a value that lends.
-    globals: &'a [Ty],
-    out: Out,
-    body: Body,
-    f: Frame,
-    scope: Scope,
-    lift: Lift,
-}
 
 /// Struct `s`'s fields as declared, the constants in them worked out by `values` (decision
 /// 688): link asks each struct's by its id.
@@ -102,23 +89,13 @@ pub fn lower(
     let main = lw.take_frame().into_func(
         &lw.body,
         lw.rows,
-        Head {
-            key: FuncKey::Main,
-            name: "main".into(),
-            params: vec![],
-            n_captures: 0,
+        Head::unit(
+            FuncKey::Main,
+            "main".into(),
+            "top level".into(),
             body,
-            ret: Ty::Unit,
-            region: None,
-            line: 0,
-            maker: None,
-            shown: "top level".into(),
-            guards: Vec::new(),
-            owned_result: false,
-            moving: false,
-            fast: None,
-            named: Named::Around,
-        },
+            Named::Around,
+        ),
     );
     funcs.insert(FuncKey::Main, main);
     if let Some(c) = lw.out.case.take() {
@@ -132,26 +109,26 @@ pub fn lower(
     for f in lw.out.lambdas.drain(..) {
         funcs.insert(f.key.clone(), f);
     }
-    let mut errors = lw.out.errors;
-    let globals: Vec<GlobalDecl<Ty>> = (lw.globals.iter().cloned().zip(&top.typed.locals))
-        .map(|(ty, g)| GlobalDecl {
-            ty,
-            row: GlobalRow {
-                name: g.name.clone(),
-                top: g.top,
-                mutable: g.mutable,
-                temp: g.temp,
-                binds: g.binds,
-            },
-        })
-        .collect();
+    let globals = global_decls(lw.globals, rows);
+    let order: &dyn Signatures = d;
+    let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
+    cpl_ir::order::sort_in(&mut keys, order);
+    let funcs = keys.iter().filter_map(|k| funcs.remove(k)).collect();
+    verified(d, values, funcs, lw.out.errors, globals)
+}
+
+/// The top level's fns, in IR order, with what verifying them as generic IR found.
+fn verified(
+    d: &dyn LowerInputs,
+    values: &dyn Consts,
+    funcs: Vec<Func<Ty>>,
+    mut errors: Vec<Msg>,
+    globals: Vec<GlobalDecl<Ty>>,
+) -> Lowered {
     // Generic IR is verified as lowered, before any later layer marks it (contract 3).
     use cpl_ir::verify::{self, Stage};
     let order: &dyn cpl_items::views::Signatures = d;
-    let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
-    cpl_ir::order::sort_in(&mut keys, order);
-    let fs = keys.iter().map(|k| &funcs[k]);
-    let bad = verify::all(fs, Stage::Generic, &[], globals.len());
+    let bad = verify::all(funcs.iter(), Stage::Generic, &[], globals.len());
     let mut ss: Vec<StructId> = d.struct_ids();
     cpl_ir::order::sort_in(&mut ss, order);
     let laid: Vec<Vec<Ty>> = ss.iter().map(|s| fields(d, values, *s)).collect();
@@ -159,7 +136,7 @@ pub fn lower(
     errors.extend(bad);
     errors.extend(fields);
     Lowered {
-        funcs: keys.iter().filter_map(|k| funcs.remove(k)).collect(),
+        funcs,
         errors,
         globals,
     }
@@ -232,21 +209,18 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
         &lw.body,
         lw.rows,
         Head {
-            key,
-            name: fd.name.clone(),
             params,
-            n_captures: 0,
-            body,
             ret: tf.ret.clone(),
             region: (tf.region.clone()).map(|(cell, t)| (Hands::of(cell, fd.lends.is_some()), t)),
             line: lw.lines.program_line(&fd.span),
-            maker: None,
-            shown: shown_name(items, fd),
-            guards: Vec::new(),
-            owned_result: false,
-            moving: false,
             fast,
-            named: Named::Own,
+            ..Head::unit(
+                key,
+                fd.name.clone(),
+                shown_name(items, fd),
+                body,
+                Named::Own,
+            )
         },
     );
     said.append(&mut lw.out.errors);
@@ -266,227 +240,5 @@ fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
     lw.scope.maker = key;
     lw.scope.off = off.clone();
     lw.f = Frame::of_body(locals.clone(), tf.ret.clone(), off);
-    // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
-    let fields = cpl_items::fields::fields(lw.items);
-    lw.body = Body {
-        fn_locals: locals,
-        tnames: tf.locals.iter().map(|l| l.name.clone()).collect(),
-        ttemps: tf.locals.iter().map(|l| l.temp).collect(),
-        mut_locals: (tf.locals.iter())
-            .map(|l| l.mutable || !l.ty.copied(&fields))
-            .collect(),
-        var_locals: tf.locals.iter().map(|l| l.mutable).collect(),
-        in_main: false,
-        made: false,
-    };
-}
-
-/// A lowering of the code `v` is around, at the top level.
-fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
-    Lw {
-        items: v.items,
-        checked: v.checked,
-        infos: v.lambdas,
-        rows: v.rows,
-        lines: v.lines,
-        globals: v.globals,
-        out: Out::default(),
-        body: Body {
-            fn_locals: Vec::new(),
-            tnames: Vec::new(),
-            ttemps: Vec::new(),
-            mut_locals: Vec::new(),
-            var_locals: Vec::new(),
-            in_main: true,
-            made: false,
-        },
-        f: Frame::new(Ty::Unit),
-        scope: Scope {
-            maker: FuncKey::Main,
-            kept: v.checks,
-            off: nowhere().item,
-            guards: Vec::new(),
-        },
-        lift: Lift::default(),
-    }
-}
-
-impl Lw<'_> {
-    fn itself(&mut self, e: &TExpr, site: Site, id: &LambdaId) -> Expr<Ty> {
-        let mk = |kind| at(e, site, kind);
-        match self.lift.selves.last() {
-            Some((group, caps)) if group.contains(id) => mk(EK::MakeClosure(caps.clone())),
-            // A nested fn used above its statement: made here from what its group reads, all
-            // of it set by now (R06.1.7).
-            _ if self.lift.group_free.contains_key(id) => {
-                let vars = self.lift.group_free[id].clone();
-                let moving = self.infos.get(id).is_some_and(|i| i.moving);
-                let caps = self.captured(vars.iter(), moving);
-                mk(EK::MakeClosure(self.capture_args(caps, moving)))
-            }
-            _ => {
-                (self.out.errors).push(Unbuilt::LambdaNamesOuter.into());
-                mk(EK::MakeClosure(vec![]))
-            }
-        }
-    }
-    /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
-    fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
-        let info = &self.infos[&id];
-        let moving = info.moving;
-        let mut used = BTreeSet::new();
-        let mut bound: BTreeSet<VarRef> = BTreeSet::new();
-        free_vars(body, self.body.in_main, &mut used, &mut bound);
-        used.extend(self.lift.group_free.get(&id).into_iter().flatten().copied());
-        // A nested fn this lambda names, outside its own group, is rebuilt here from what that
-        // fn's group reads, so the lambda holds those too.
-        let mut named = Vec::new();
-        body.each(&mut |x| {
-            if let TK::Itself(g) = x.kind {
-                named.push(g);
-            }
-        });
-        cpl_ir::order::sort_in(&mut named, self.items as &dyn cpl_items::views::Items);
-        named.dedup();
-        for g in named
-            .iter()
-            .filter(|g| **g != id && !info.group.contains(g))
-        {
-            used.extend(self.lift.group_free.get(g).into_iter().flatten().copied());
-        }
-        let param_refs: Vec<VarRef> = params
-            .iter()
-            .map(|p| {
-                if self.body.in_main {
-                    VarRef::Global(*p)
-                } else {
-                    VarRef::Local(*p)
-                }
-            })
-            .collect();
-        let caps = self.captured(
-            used.iter()
-                .filter(|v| !bound.contains(v) && !param_refs.contains(v)),
-            moving,
-        );
-        // The lambda's body is lowered with its own local table: captures first, then parameters.
-        let mut inner = Frame::new(info.ret.clone());
-        let mut fparams = Vec::new();
-        for (key, _, ty, cap) in &caps {
-            let l = inner.capture(*key, ty.clone(), *cap != Cap::Value);
-            fparams.push((l, Mode::Read));
-        }
-        for (p, pty) in param_refs.iter().zip(&info.params) {
-            let (pty, lent) = match pty {
-                Ty::Mut(t) => (&**t, Mode::Mut),
-                t => (t, Mode::Read),
-            };
-            let l = inner.temp(pty.clone());
-            inner.map(*p, l);
-            fparams.push((l, lent));
-        }
-        // Locals bound inside the body keep the numbers the checker gave them, in a fn or at top level.
-        for b in &bound {
-            let ty = match b {
-                VarRef::Local(i) => match self.body.fn_locals.get(*i) {
-                    Some(t) => t.clone(),
-                    None => {
-                        self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
-                        Ty::Error
-                    }
-                },
-                VarRef::Global(i) => match self.rows.get(*i) {
-                    Some(g) => g.ty.clone(),
-                    None => {
-                        self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
-                        Ty::Error
-                    }
-                },
-                VarRef::Named(_) => {
-                    self.out
-                        .errors
-                        .push(Msg::internal("a const bound in a body".to_string()));
-                    Ty::Error
-                }
-            };
-            let l = inner.temp(ty);
-            inner.map(*b, l);
-        }
-        let itself = (caps.iter())
-            .map(|(key, _, ty, _)| Expr {
-                site: 0,
-                kind: EK::Copy(Place::Local(inner.local_of(key))),
-                ty: ty.clone(),
-            })
-            .collect();
-        let group = if info.group.is_empty() {
-            vec![id]
-        } else {
-            info.group.clone()
-        };
-        self.lift.selves.push((group, itself));
-        let (stmts, done) = self.nested(inner, |lw| {
-            let mut stmts = Vec::new();
-            let v = lw.expr(body, &mut stmts);
-            lw.lift.selves.pop();
-            if ends(&stmts) {
-            } else if info.ret != Ty::Unit {
-                let v = returned(&mut lw.f, v, &mut stmts);
-                stmts.push(Stmt::Return(Some(v)));
-            } else {
-                lw.effect(v, &mut stmts);
-            }
-            stmts
-        });
-        let lifted = done.into_func(
-            &self.body,
-            self.rows,
-            Head {
-                key: FuncKey::Lambda(id),
-                name: match id.owner {
-                    BodyOf::Fn(f) => {
-                        format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n)
-                    }
-                    BodyOf::Top => format!("lambda_{}_{}", id.copy, id.n),
-                    BodyOf::Const(c) => format!("lambda_c{}_{}_{}", c.0, id.copy, id.n),
-                },
-                params: fparams,
-                n_captures: caps.len(),
-                body: stmts,
-                ret: info.ret.clone(),
-                region: info.yields.clone().map(|t| (Hands::Owned, t)),
-                line: self.line(body.span),
-                maker: Some(self.scope.maker.clone()),
-                shown: "lambda".into(),
-                guards: self.scope.guards.clone(),
-                owned_result: info.owned,
-                moving: info.moving,
-                fast: None,
-                named: Named::Around,
-            },
-        );
-        self.out.lambdas.push(lifted);
-        self.capture_args(caps, moving)
-    }
-}
-
-/// How a closure holds a capture: its value, the address of a binding of the fn around it, or
-/// the address a capture of that fn already holds.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Cap {
-    Value,
-    Addr,
-    Ptr,
-}
-
-/// The place of what no item holds: the program's file as a whole.
-fn nowhere() -> SourceId {
-    let program = cpl_items::modules::PROGRAM;
-    ItemId::file(FileId::new(program), program.into()).at(Span::default())
-}
-
-/// A fn's site tables before its first site: site 0, which has no place.
-/// Site 0 is the fn as a whole: where its calls enter and leave, and where compiler-made code is.
-fn fresh_sites() -> (Vec<SourceId>, Vec<u32>) {
-    (vec![nowhere()], vec![0])
+    lw.body = Body::of_body(tf, lw.items);
 }

@@ -5,6 +5,26 @@
 use super::*;
 use std::collections::BTreeMap;
 
+/// A lowering in progress: what it reads, fixed for the call, and the state it holds.
+pub(super) struct Lw<'a> {
+    pub(super) items: &'a dyn Signatures,
+    /// Whether a fn has a checked body of its own.
+    pub(super) checked: &'a dyn Fn(FnId) -> bool,
+    /// The lambdas the code being lowered owns, as the checker typed them.
+    pub(super) infos: &'a HashMap<LambdaId, LambdaInfo>,
+    /// The globals' rows as the checker bound them.
+    pub(super) rows: &'a [Local],
+    /// Where each line of the source starts, and how many of them are std.
+    pub(super) lines: &'a dyn cpl_items::views::Lines,
+    /// The globals' types, a lent mark added where one is bound to a value that lends.
+    pub(super) globals: &'a [Ty],
+    pub(super) out: Out,
+    pub(super) body: Body,
+    pub(super) f: Frame,
+    pub(super) scope: Scope,
+    pub(super) lift: Lift,
+}
+
 /// The local table of the fn, lambda or case being lowered, with its sites and result type.
 pub(super) struct Frame {
     locals: Vec<Ty>,
@@ -98,6 +118,36 @@ pub(super) struct Head {
     pub(super) moving: bool,
     pub(super) fast: Option<Intr>,
     pub(super) named: Named,
+}
+
+impl Head {
+    /// A head of no parameters, captures or result, made by nothing: the top level's or a
+    /// case fn's.
+    pub(super) fn unit(
+        key: FuncKey,
+        name: String,
+        shown: String,
+        body: Vec<Stmt<Ty>>,
+        named: Named,
+    ) -> Head {
+        Head {
+            key,
+            name,
+            params: Vec::new(),
+            n_captures: 0,
+            body,
+            ret: Ty::Unit,
+            region: None,
+            line: 0,
+            maker: None,
+            shown,
+            guards: Vec::new(),
+            owned_result: false,
+            moving: false,
+            fast: None,
+            named,
+        }
+    }
 }
 
 impl Frame {
@@ -340,4 +390,82 @@ impl Lw<'_> {
     pub(super) fn keeps(&self, kind: CheckKind) -> bool {
         kind.name().is_none_or(|n| self.scope.kept.keeps(n))
     }
+}
+
+/// A lowering of the code `v` is around, at the top level.
+pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
+    Lw {
+        items: v.items,
+        checked: v.checked,
+        infos: v.lambdas,
+        rows: v.rows,
+        lines: v.lines,
+        globals: v.globals,
+        out: Out::default(),
+        body: Body {
+            fn_locals: Vec::new(),
+            tnames: Vec::new(),
+            ttemps: Vec::new(),
+            mut_locals: Vec::new(),
+            var_locals: Vec::new(),
+            in_main: true,
+            made: false,
+        },
+        f: Frame::new(Ty::Unit),
+        scope: Scope {
+            maker: FuncKey::Main,
+            kept: v.checks,
+            off: nowhere().item,
+            guards: Vec::new(),
+        },
+        lift: Lift::default(),
+    }
+}
+
+/// The place of what no item holds: the program's file as a whole.
+pub(super) fn nowhere() -> SourceId {
+    let program = cpl_items::modules::PROGRAM;
+    ItemId::file(FileId::new(program), program.into()).at(Span::default())
+}
+
+/// A fn's site tables before its first site: site 0, which has no place.
+/// Site 0 is the fn as a whole: where its calls enter and leave, and where compiler-made code is.
+pub(super) fn fresh_sites() -> (Vec<SourceId>, Vec<u32>) {
+    (vec![nowhere()], vec![0])
+}
+
+impl Body {
+    /// The facts of body `tf`'s locals as the check left them, read off item declarations `items`.
+    pub(super) fn of_body(tf: &TypedFn, items: &dyn Signatures) -> Body {
+        let locals: Vec<Ty> = tf.locals.iter().map(|l| l.ty.clone()).collect();
+        // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
+        let fields = cpl_items::fields::fields(items);
+        Body {
+            fn_locals: locals,
+            tnames: tf.locals.iter().map(|l| l.name.clone()).collect(),
+            ttemps: tf.locals.iter().map(|l| l.temp).collect(),
+            mut_locals: (tf.locals.iter())
+                .map(|l| l.mutable || !l.ty.copied(&fields))
+                .collect(),
+            var_locals: tf.locals.iter().map(|l| l.mutable).collect(),
+            in_main: false,
+            made: false,
+        }
+    }
+}
+
+/// The top level's globals: each one's type, with the facts of the binding that made it.
+pub(super) fn global_decls(tys: &[Ty], rows: &[Local]) -> Vec<GlobalDecl<Ty>> {
+    (tys.iter().cloned().zip(rows))
+        .map(|(ty, g)| GlobalDecl {
+            ty,
+            row: GlobalRow {
+                name: g.name.clone(),
+                top: g.top,
+                mutable: g.mutable,
+                temp: g.temp,
+                binds: g.binds,
+            },
+        })
+        .collect()
 }
