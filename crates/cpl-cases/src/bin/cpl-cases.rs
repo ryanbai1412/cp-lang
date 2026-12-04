@@ -8,7 +8,7 @@
 //! cpl-cases why CASE --bin BIN
 //! cpl-cases health [--limit N]
 //! cpl-cases diags [--limit N]
-//! cpl-cases front [--report] FILE...
+//! cpl-cases front [--report|--measures] FILE...
 //! cpl-cases determinism --bin BIN [PART,...]
 //! cpl-cases std-rename --bin BIN MODULE [PART,...]
 //!
@@ -31,7 +31,9 @@
 //! `front` reads runs' `front.tsv` files and prints the front-end p95 and max over all their
 //! cases and the slowest five; it fails when either is over its budget or a case a warm worker
 //! compiled has no time (check bench.corpus-front, `cargo xtask front`). `--report` only
-//! prints, for CI's shards, whose dev builds share their runners with g++.
+//! prints, for CI's shards, whose dev builds share their runners with g++. `--measures` also
+//! prints `measure<TAB>NAME<TAB>MS<TAB>BUDGET` rows and fails only on an untimed case, leaving
+//! the budgets to `cargo xtask front`, which reads tests/debt.toml's `bench:` items.
 //! `determinism` runs the cases twice, in two orders, and fails when any file they leave differs
 //! (check case.determinism, nightly). `std-rename` runs them against std and against std with
 //! MODULE renamed, and fails when a verdict moves (check arch.std-rename, nightly).
@@ -707,8 +709,12 @@ fn twice(mode: &str, args: Vec<String>) -> ExitCode {
 
 fn front(args: Vec<String>) -> ExitCode {
     let report = args.iter().any(|a| a == "--report");
+    let measures = args.iter().any(|a| a == "--measures");
     let mut texts = Vec::new();
-    for f in args.iter().filter(|a| *a != "--report") {
+    for f in args
+        .iter()
+        .filter(|a| !["--report", "--measures"].contains(&a.as_str()))
+    {
         let Ok(text) = std::fs::read_to_string(f) else {
             return usage(&format!("front: cannot read {f}"));
         };
@@ -734,6 +740,15 @@ fn front(args: Vec<String>) -> ExitCode {
             "\nuntimed (the worker died before the compile ended): {}",
             untimed.join(", ")
         );
+    }
+    if measures {
+        let (b95, bmax) = run::front::FRONT_MS;
+        println!("\nmeasure\tcorpus-front.p95\t{}\t{b95}", front.p95);
+        println!("measure\tcorpus-front.max\t{}\t{bmax}", front.max);
+        return match front.untimed {
+            0 => ExitCode::SUCCESS,
+            _ => ExitCode::FAILURE,
+        };
     }
     match report || front.passes() {
         true => ExitCode::SUCCESS,

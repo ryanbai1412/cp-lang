@@ -57,7 +57,8 @@ id = "bench.check-cold"
 step = "p1.3b"
 tier = "nightly"
 oracle = "wall time of `cpl check` on the 200-line reference file, cold, < 150 ms; blocking proxy: counter.check-work"
-# Built: `cargo xtask work --time` (xtask/src/work.rs), nightly timing job's summary;
+# Built: `cargo xtask work --time` (xtask/src/work.rs), nightly; fails over budget unless a
+# tests/debt.toml `bench: check-cold.REF under N ms` item owes it (xtask/src/bench.rs);
 # reference files are work.rs REFERENCES (std-models/bag.cp is the 200-line one).
 built = true
 run = "cargo xtask work --time"
@@ -77,8 +78,9 @@ id = "bench.corpus-front"
 step = "p1.3b"
 tier = "nightly"
 oracle = "front-end p95 < 100 ms and max < 500 ms over the corpus, none untimed"
-# `cargo xtask front`: a release cpl-harness (copied) runs every case fresh; `cpl-cases front`
-# fails over budget or on a case its warm worker compiled with no time. The corpus is what the
+# `cargo xtask front`: a release cpl-harness (copied) runs every case fresh; it fails over
+# budget unless tests/debt.toml owes the measure (`bench: corpus-front.max under N ms`,
+# xtask/src/bench.rs), or on a case its warm worker compiled with no time. The corpus is what the
 # warm worker compiles: every run case at the default limit; check-only cases and ones with a
 # longer `// timeout:` compile in a fresh cpl-driver against a cold std, so they have no time.
 # `--record` appends the result to plan/next/bench.tsv (p1.3b's exit). ci.yml's shards print

@@ -143,6 +143,9 @@ pub fn errors(ledger: &str, steps_text: &str, today: &str) -> Vec<String> {
             )),
             _ => {}
         }
+        for e in named.iter().filter_map(|i| crate::bench::item(i)?.err()) {
+            out.push(format!("{at}: {e}"));
+        }
         match (get("step"), get("expires")) {
             (None, None) => out.push(format!("{at}: neither `step` nor `expires`: debt must end")),
             (Some(s), _) if exited(s) => out.push(format!("{at}: tied to {s}, which has exited")),
@@ -331,6 +334,11 @@ mod tests {
         assert!(errs("step = \"p1.1\"\n")[0].contains("has exited"));
         assert!(errs("step = \"p1.2\"\nrenewals = 3\n")[0].contains("renewed 3"));
         assert!(parse("[[debt]]\nwho = \"me\"\n").is_err());
+        let bench = |item: &str| row("expires = \"2026-12-09\"\n").replace("\"x\"", item);
+        let ok = bench("\"bench: check-cold.bag under 900 ms\"");
+        assert_eq!(errors(&ok, STEPS_OK, "2026-12-05"), Vec::<String>::new());
+        let bad = bench("\"bench: check-cold.bag 900\"");
+        assert!(errors(&bad, STEPS_OK, "2026-12-05")[0].contains("bench: NAME under N ms"));
     }
 
     #[test]

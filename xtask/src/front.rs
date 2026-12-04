@@ -58,6 +58,7 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         "cpl-cases",
         "--",
         "front",
+        "--measures",
     ];
     let out = Command::new("cargo")
         .args([&front[..], &["target/cpl-driver/front.tsv"]].concat())
@@ -68,13 +69,36 @@ pub fn main(root: &Path, args: &[String]) -> bool {
         return false;
     };
     let text = String::from_utf8_lossy(&out.stdout);
-    print!("{text}");
+    let (rows, shown): (Vec<&str>, Vec<&str>) =
+        text.lines().partition(|l| l.starts_with("measure\t"));
+    shown.iter().for_each(|l| println!("{l}"));
     eprint!("{}", String::from_utf8_lossy(&out.stderr));
-    let line = text.lines().next().unwrap_or_default();
+    let line = shown.first().copied().unwrap_or_default();
     if args.iter().any(|a| a == "--record") && line.starts_with("front end:") {
         record(root, "bench.corpus-front", &at, line);
     }
-    out.status.success()
+    let Some(measures) = measures(&rows) else {
+        eprintln!("front: cpl-cases front printed no measures");
+        return false;
+    };
+    let (fail, note) = crate::bench::judge(&measures, &crate::bench::owed(root));
+    note.iter().for_each(|n| println!("- {n}"));
+    fail.iter().for_each(|f| eprintln!("front: {f}"));
+    out.status.success() && fail.is_empty()
+}
+
+/// The `measure<TAB>NAME<TAB>MS<TAB>BUDGET` rows of `cpl-cases front --measures`.
+fn measures(rows: &[&str]) -> Option<Vec<crate::bench::Measure>> {
+    let read = |l: &str| match l.split('\t').collect::<Vec<_>>()[..] {
+        ["measure", name, ms, budget] => Some(crate::bench::Measure {
+            name: name.to_string(),
+            ms: ms.parse().ok()?,
+            budget: budget.parse().ok()?,
+        }),
+        _ => None,
+    };
+    let all: Option<Vec<_>> = rows.iter().map(|l| read(l)).collect();
+    all.filter(|m| !m.is_empty())
 }
 
 /// The commit a bench measures, `+edits` when tracked files differ from it. Taken before the

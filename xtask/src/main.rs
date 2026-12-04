@@ -2,6 +2,7 @@
 mod allow;
 mod arch;
 mod artifact;
+mod bench;
 mod bisect;
 mod cases;
 mod check;

@@ -2,7 +2,9 @@
 # stay worse (`item`), why, when it was opened, and when it ends: `expires = "YYYY-MM-DD"`, or
 # `step = "pN.M"`, the migration step whose exit clears it. `renewals` counts extensions, at
 # most 2. `items = "A; B"` instead of `item` names several items of one cause and one end
-# (at most 20). `cargo xtask arch` (the hook and CI) fails on a row past its end.
+# (at most 20). `cargo xtask arch` (the hook and CI) fails on a row past its end. A bench
+# measure over its budget is owed as `bench: NAME under N ms` (xtask/src/bench.rs): it may stay
+# over while under N, so its nightly check fails only on a regression past N or an ended row.
 #
 # [[debt]]
 # item = "status: core-01/x.cp run engine"
@@ -142,4 +144,12 @@ item = "registry: E0312, E0904, W0201"
 reason = "their triggers need release-2 surfaces: `debug` (E0312), a judge's memory limit (E0904) and the C++ build (W0201), plan/next/design/cli.md 10.5"
 opened = "2026-12-03"
 step = "p2.6"
+renewals = 0
+
+[[debt]]
+items = "bench: corpus-front.max under 1100 ms; bench: check-cold.bag under 1200 ms; bench: check-cold.noip02p4 under 1000 ms"
+reason = "over budget when built (plan/next/bench.tsv at 50a4c7ffa: corpus front-end max 866 ms vs 500, its p95 81 ms within; cold check bag 796 ms, noip02p4 605 ms vs 150). Ceilings sit ~25% above the worst run seen (front max 696-866 ms, bag 796-902, noip02p4 605-781). Owed by p1.9: parallel front end, early cutoff per item, lazy std loading"
+opened = "2026-12-03"
+step = "p1.9"
+expires = "2027-01-15"
 renewals = 0

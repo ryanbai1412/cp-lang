@@ -4,7 +4,8 @@
 //! may only fall, with its instance counts (counter.instances) as `work.REF.insts`, `.widest`
 //! and `.fns`. Keys, not query runs: how many rounds a cycle takes to settle varies with
 //! thread order. `--time` is check bench.check-cold: each reference's cold `--check` wall
-//! time on a release build, median of five, against 150 ms (nightly; Markdown on stdout).
+//! time on a release build, median of five, against 150 ms (nightly; Markdown on stdout); one
+//! over fails unless tests/debt.toml owes it (`bench: check-cold.REF under N ms`).
 use crate::metrics::{self, Dir, Metrics, METRICS};
 use std::path::Path;
 use std::time::Instant;
@@ -96,11 +97,11 @@ fn count(root: &Path, bin: &str, fix: bool) -> Vec<String> {
     out
 }
 
-/// A Markdown table of each reference's median cold `--check`; never fails, as the budget is
-/// not met yet (plan/next/end-state.md) and wall time on shared runners is noisy.
+/// A Markdown table of each reference's median cold `--check`, and each one over budget that
+/// tests/debt.toml doesn't owe ([`crate::bench::judge`]).
 fn time(root: &Path, bin: &str, record: bool) -> Vec<String> {
     let at = crate::front::checkout(root);
-    let mut medians = Vec::new();
+    let (mut medians, mut measures) = (Vec::new(), Vec::new());
     println!("| reference | lines | cold check, median of {RUNS} (ms) | budget (ms) |\n|---|---|---|---|");
     for (name, file) in REFERENCES {
         let mut ms: Vec<f64> = (0..RUNS)
@@ -114,6 +115,11 @@ fn time(root: &Path, bin: &str, record: bool) -> Vec<String> {
         let lines = std::fs::read_to_string(root.join(file)).map_or(0, |t| t.lines().count());
         println!("| {name} | {lines} | {:.0} | {COLD_MS:.0} |", ms[RUNS / 2]);
         medians.push(format!("{name} {:.0} ms", ms[RUNS / 2]));
+        measures.push(crate::bench::Measure {
+            name: format!("check-cold.{name}"),
+            ms: ms[RUNS / 2].round() as u64,
+            budget: COLD_MS as u64,
+        });
     }
     if record {
         let result = format!(
@@ -122,5 +128,7 @@ fn time(root: &Path, bin: &str, record: bool) -> Vec<String> {
         );
         crate::front::record(root, "bench.check-cold", &at, &result);
     }
-    Vec::new()
+    let (fail, note) = crate::bench::judge(&measures, &crate::bench::owed(root));
+    note.iter().for_each(|n| println!("- {n}"));
+    fail
 }
