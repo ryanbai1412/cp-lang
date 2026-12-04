@@ -1688,3 +1688,23 @@ fn a_fn_passed_as_a_shorter_fn_names_its_item() {
         api.highlights().unwrap();
     }
 }
+
+/// `if b.() == []: return true`, a name cut from a method call: the `(` it leaves is damage
+/// inside `b.`, and the body the header lacks is a `Missing` place where that damage ends. The
+/// member hole is right after the `.`, so each spot has one fact (recovery mutants).
+#[test]
+fn a_member_hole_before_damage_is_right_after_its_dot() {
+    let src =
+        "fn f(b: List<Int>) -> Bool:\n    if b.() == []: return true\n    false\nprint(f([]))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    api.highlights().unwrap();
+    let dot = src.find("b.").unwrap() as u32 + 2;
+    let offered = api.complete(dot).unwrap();
+    assert!(
+        offered.items.iter().any(|c| c.label == "len"),
+        "{offered:?}"
+    );
+}

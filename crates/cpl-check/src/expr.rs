@@ -769,7 +769,8 @@ impl<'a> Infer<'a> {
     /// `base.name`: a domain a type owns, or a member of the value.
     fn field_value(&mut self, f: &next::FieldExpr, want: Option<&Ty>, span: Span) -> TExpr {
         let (Some(base), Some(name)) = (f.base(), f.name()) else {
-            return self.member_hole(f.base(), span, want);
+            let hole = f.dot().map_or(span.end, |d| d.span().end);
+            return self.member_hole(f.base(), Span::new(hole, hole), span, want);
         };
         match self.owned_domain(&base, &name) {
             Some(d) => self.domain_value(d, span),

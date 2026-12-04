@@ -1394,6 +1394,12 @@ impl FieldExpr {
         child(&self.0)
     }
 
+    /// The `.`; in `a.` with no name yet, the member hole is right after it, whatever damage
+    /// the node holds past it.
+    pub fn dot(&self) -> Option<SyntaxToken> {
+        own_tokens(&self.0).next()
+    }
+
     /// The name after `.`: a word, a reserved word or a tuple index.
     pub fn name(&self) -> Option<SyntaxToken> {
         own_tokens(&self.0).nth(1)

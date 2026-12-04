@@ -333,11 +333,12 @@ impl Infer<'_> {
         out
     }
 
-    /// `a.` with no name yet: the receiver still checks, and the hole right after the `.`
-    /// records what it accepts, a member of the receiver's type (editor/resolution.md §6).
+    /// `a.` with no name yet, spanning `span`: the receiver still checks, and `hole`, right after
+    /// the `.`, records what it accepts, a member of the receiver's type (editor/resolution.md §6).
     pub(super) fn member_hole(
         &mut self,
         base: Option<next::Expr>,
+        hole: Span,
         span: Span,
         want: Option<&Ty>,
     ) -> TExpr {
@@ -355,7 +356,7 @@ impl Infer<'_> {
                 want: want.cloned(),
                 offered: Vec::new(),
             }));
-            self.resolve(Span::new(span.end, span.end), Resolution::Error { wanted });
+            self.resolve(hole, Resolution::Error { wanted });
         }
         Self::error_node(span)
     }
