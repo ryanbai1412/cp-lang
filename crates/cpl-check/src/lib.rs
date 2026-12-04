@@ -66,6 +66,7 @@ mod laws;
 mod list;
 mod lookup;
 mod loops;
+mod made;
 mod member;
 mod members;
 mod memo;
@@ -810,10 +811,6 @@ type Adds = (
 );
 
 impl Body {
-    /// The type `type Z = Mod(p)` made, by its name `n` (R03.5.1).
-    fn made_type(&self, syms: &Syms, n: &str) -> Option<Ty> {
-        self.types.get(&self.syms.of(syms, n)?).cloned()
-    }
     fn new(module: ModId) -> Body {
         let doms = HashMap::new();
         Body {

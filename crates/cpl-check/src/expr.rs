@@ -1027,7 +1027,7 @@ impl<'a> Infer<'a> {
                 self.call_named(CalleeName::written(n, at), &[], &args, span, want)
             }
             // `Z(10)` of `type Z = Mod(p)`: the type that statement made (R03.5.1).
-            (_, Some(n)) if unbound(self, n) && self.b.made_type(self.syms, n).is_some() => {
+            (_, Some(n)) if unbound(self, n) && self.made_type(n).is_some() => {
                 self.call_named(CalleeName::written(n, at), &[], &args, span, want)
             }
             (_, Some(n)) if self.declared(n) && !self.self_form_unfit(n, &args) => {

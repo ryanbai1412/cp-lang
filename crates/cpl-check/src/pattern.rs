@@ -730,7 +730,7 @@ impl Infer<'_> {
     /// `t.Pre` written in a type: the domain the binding `t` owns as its `Pre`; or `Z`, the
     /// type `type Z = Mod(p)` made (R03.5.1).
     pub(super) fn owned_named(&self, n: &str) -> Option<Ty> {
-        if let Some(t) = self.b.made_type(self.syms, n) {
+        if let Some(t) = self.made_type(n) {
             return Some(t);
         }
         let mut parts = n.split('.');

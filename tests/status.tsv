@@ -1810,6 +1810,10 @@ core-02/write-through-a-field-of-a-list-element.cp	run	canonical	pass
 core-02/write-through-a-field-of-a-list-element.cp	run	cpp	pass	
 core-02/write-through-a-field-of-a-list-element.cp	run	engine	pass	
 core-02/write-through-a-field-of-a-list-element.cp	run	interp	pass	
+core-03/a-fn-names-a-type-a-statement-made.cp	check	next	pass	
+core-03/a-fn-names-a-type-a-statement-made.cp	run	canonical	pass	
+core-03/a-fn-names-a-type-a-statement-made.cp	run	engine	pass	
+core-03/a-fn-names-a-type-a-statement-made.cp	run	interp	pass	
 core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	check	next	pass	
 core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	run	canonical	pass	
 core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	run	cpp	pass	
@@ -1940,7 +1944,7 @@ core-03/mod-of-a-named-constant-meets-its-ops-again.cp	check	next	pass
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	canonical	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	engine	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	interp	pass	
-core-03/mod-two-moduli-dont-mix.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:7: E0606: `Mod<7>` does not implement `Add`
+core-03/mod-two-moduli-dont-mix.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:7: E0606: `Mod<7>` does not implement `Add<Mod<11>>`
 core-03/multi-payload-enum.cp	check	next	pass	
 core-03/multi-payload-enum.cp	run	canonical	pass	
 core-03/multi-payload-enum.cp	run	cpp	pass	
@@ -4694,7 +4698,10 @@ core-06/a-documented-decorator-is-accepted.cp	run	canonical	pass
 core-06/a-documented-decorator-is-accepted.cp	run	cpp	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	engine	pass	
 core-06/a-documented-decorator-is-accepted.cp	run	interp	pass	
-core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	check	next	wrong-reject	decls: program:9:22: E0204: unknown type `Z`
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	check	next	pass	
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	canonical	pass	
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	engine	pass	
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	interp	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	check	next	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	canonical	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	cpp	pass	

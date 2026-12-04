@@ -338,7 +338,8 @@ core-02/variant-through-tuple-annotation.cp	29	2	29
 core-02/write-into-a-fixed-field-of-a-list-element.cp	47	3	47
 core-02/write-into-a-var-field-of-a-list-element.cp	49	3	49
 core-02/write-through-a-field-of-a-list-element.cp	79	7	79
-core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	75	9	75
+core-03/a-fn-names-a-type-a-statement-made.cp	61	2	61
+core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	73	9	73
 core-03/a-list-or-handle-of-itself-is-fine.cp	47	3	47
 core-03/a-type-param-that-is-int-converts-every-integer.cp	71	3	71
 core-03/abs-of-int.cp	29	2	29
@@ -392,7 +393,7 @@ core-03/runtime-mod-per-case.cp	64	2	64
 core-03/runtime-modulus-read.cp	61	2	61
 core-03/separately-bounded-table-is-not-over.cp	61	2	61
 core-03/spare-value-overflow.cp	28	1	28
-core-03/spec-block-niche-layout.cp	37	2	37
+core-03/spec-block-niche-layout.cp	35	2	35
 core-03/store-in-range-fits.cp	27	1	27
 core-03/struct-niche.cp	32	2	32
 core-03/tag-byte-enum.cp	29	2	29
@@ -922,6 +923,7 @@ core-05/walk-body-reads-source.cp	35	2	35
 core-05/written-local-fn-type-promises-an-owned-result.cp	39	3	39
 core-05/written-local-lends-fn-type-may-lend.cp	39	3	39
 core-06/a-documented-decorator-is-accepted.cp	28	1	28
+core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	62	2	62
 core-06/a-label-never-fills-a-skipped-position.cp	29	1	29
 core-06/a-lambda-in-a-lambda-captures-through-it.cp	30	1	30
 core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	49	1	49
@@ -3132,15 +3134,15 @@ std-mod/comb-takes-any-residue-type.cp	73	4	73
 std-mod/div-and-a-negative-power-take-the-inverse.cp	49	3	49
 std-mod/int-operand-converts.cp	49	3	49
 std-mod/literal-fills-mod-array.cp	47	2	47
-std-mod/log-inv-all.cp	96	4	96
+std-mod/log-inv-all.cp	94	4	94
 std-mod/mod-comb-k-past-n.cp	97	4	97
 std-mod/mod-comb-modulus-one.cp	97	4	97
 std-mod/mod-inv-all-empty.cp	47	2	47
 std-mod/mod-inv-zero-traps.cp	38	2	38
 std-mod/mod-new-negative-reduces.cp	38	2	38
 std-mod/prime-power-comb-k-past-n.cp	88	3	88
-std-mod/prime-power-comb.cp	105	4	105
-std-mod/try-inv-zero-and-noncoprime.cp	34	2	34
+std-mod/prime-power-comb.cp	103	4	103
+std-mod/try-inv-zero-and-noncoprime.cp	32	2	32
 std-models/algebra.cp	318	14	318
 std-models/augbag.cp	315	5	315
 std-models/bag.cp	326	13	326

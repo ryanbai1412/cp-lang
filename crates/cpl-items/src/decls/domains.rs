@@ -1,4 +1,5 @@
 //! Which type parameters are domain parameters, and the fresh domains a result names.
+use super::forms::Form;
 use super::*;
 
 /// A result's `domain C` slot holds the fresh domain's positions, a `Range<C>` (R02.9.3).
@@ -420,4 +421,55 @@ fn by_struct<'a>(
             .is_some_and(|js: &Vec<usize>| js.contains(&j))
     };
     place_domains(d, from, body_of, &in_struct, domain);
+}
+
+/// The program's top-level domains, which its declarations may name before each statement runs.
+pub(super) fn top_domains(d: &mut Decls, read: &[(ItemId, Form)]) {
+    for (id, f) in read {
+        let Form::Domain(dd) = f else {
+            continue;
+        };
+        let Some(name) = dd.name() else {
+            continue;
+        };
+        let name = name.text().to_string();
+        let t = dd
+            .size()
+            .and_then(|def| super::collect::product(d, id, &name, &def));
+        let k = d.syms.intern(&name);
+        if !d.top_doms.contains_key(&k) {
+            let t = t.unwrap_or_else(|| d.new_dom(id));
+            d.top_doms.insert(k, t);
+        }
+    }
+    made_types(d, read);
+}
+
+/// `type Z = Mod(p)` names a type its declarations may name too: the struct at a fresh
+/// singleton domain per value, which the statement fills when it runs (R03.5.1).
+fn made_types(d: &mut Decls, read: &[(ItemId, Form)]) {
+    for (id, f) in read {
+        let Form::Alias(a) = f else {
+            continue;
+        };
+        let cpl_syntax::ast::Type::Path(p) = &a.ty else {
+            continue;
+        };
+        if !super::tyconv::takes_values(&a.ty) || d.top_doms.contains_key(&a.name) {
+            continue;
+        }
+        let Some(last) = p.segments().last() else {
+            continue;
+        };
+        let found = (d.syms.get(last.text())).and_then(|s| d.views[d.program.0].get(&s).copied());
+        let Some(Named::Struct(s)) = found else {
+            continue;
+        };
+        let count = p.args().map_or(0, |l| l.args().count());
+        if count != d.structs[s].generics.len() {
+            continue;
+        }
+        let given = (0..count).map(|_| d.new_dom(id)).collect();
+        d.top_doms.insert(a.name, Ty::Struct(s, given, Vec::new()));
+    }
 }

@@ -777,21 +777,7 @@ fn layer(
     remake_views(&mut d, &sc, building, core_too, false);
     // A product's record is a core struct, so the program's domains are placed once the views are.
     if is_program {
-        for (id, f) in &read[n - 1] {
-            let Form::Domain(dd) = f else {
-                continue;
-            };
-            let Some(name) = dd.name() else {
-                continue;
-            };
-            let name = name.text().to_string();
-            let t = dd.size().and_then(|def| product(&mut d, id, &name, &def));
-            let k = d.syms.intern(&name);
-            if !d.top_doms.contains_key(&k) {
-                let t = t.unwrap_or_else(|| d.new_dom(id));
-                d.top_doms.insert(k, t);
-            }
-        }
+        super::domains::top_domains(&mut d, &read[n - 1]);
     }
     export_free_forms(&d, &mut own, &mut public);
     let made: Vec<AliasDecl> = aliases
@@ -1285,7 +1271,12 @@ fn free_names(d: &Decls, sc: &Scopes, mi: usize, v: &mut View, ambiguous: &mut H
 
 /// `domain P = (A, B)` or `(a: A, b: B)` over domains declared above it, or over ranges: the
 /// tuple or record of them (R04.2.10, R04.2.11). A range factor is a domain of its own, named `P.i`, which no program can write.
-fn product(d: &mut Decls, item: &ItemId, name: &str, def: &cpl_syntax::ast::Expr) -> Option<Ty> {
+pub(super) fn product(
+    d: &mut Decls,
+    item: &ItemId,
+    name: &str,
+    def: &cpl_syntax::ast::Expr,
+) -> Option<Ty> {
     use cpl_syntax::ast::{AstNode, Expr};
     let (product, xs): (StructId, Vec<Expr>) = match def {
         Expr::Tuple(t) => {

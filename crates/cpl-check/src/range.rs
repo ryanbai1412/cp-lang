@@ -450,8 +450,8 @@ impl Infer<'_> {
         if let Some(p) = sym.and_then(|s| self.b.generics.iter().position(|g| *g == s)) {
             return Some(Ty::Param(p));
         }
-        if let Some(t @ Ty::Struct(..)) = sym.and_then(|s| self.b_doms().get(&s)) {
-            return Some(t.clone());
+        if let Some(t) = self.product_named(sym) {
+            return Some(t);
         }
         // A declared domain shadows a prelude alias of its name (R11.2.3).
         if let Some(Ty::Dom(i)) = sym.and_then(|s| self.b_doms().get(&s).cloned()) {

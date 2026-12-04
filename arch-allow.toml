@@ -36,7 +36,7 @@
 
 [file-lines]
 "crates/cpl-check/src/call.rs" = 1650
-"crates/cpl-check/src/domain.rs" = 950
+"crates/cpl-check/src/domain.rs" = 900
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1975
 "crates/cpl-check/src/member.rs" = 1425
@@ -131,7 +131,7 @@
 "crates/cpl-items/src/decls.rs::outer_view" = 110
 "crates/cpl-items/src/decls/attr_rules.rs::lint_error" = 120
 "crates/cpl-items/src/decls/bounds.rs::bound_ref" = 100
-"crates/cpl-items/src/decls/collect.rs::layer" = 880
+"crates/cpl-items/src/decls/collect.rs::layer" = 870
 "crates/cpl-items/src/decls/collect/merge.rs::merged" = 250
 "crates/cpl-items/src/decls/domains.rs::domain_params" = 160
 "crates/cpl-items/src/decls/names.rs::name_struct" = 140

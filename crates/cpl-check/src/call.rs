@@ -126,7 +126,7 @@ impl Infer<'_> {
     ) -> TExpr {
         let n = callee.name;
         // `Z(10)` of `type Z = Mod(p)`: a call of the struct that statement made (R03.5.1).
-        let made = self.b.made_type(self.syms, n);
+        let made = self.made_type(n);
         let Some(named) = (self.named(self.b.module, n)).or(match made {
             Some(Ty::Struct(d, ..)) => Some(Named::Struct(d)),
             _ => None,
@@ -298,7 +298,7 @@ impl Infer<'_> {
             .collect();
         // `Z(10)`: the type arguments `type Z = Mod(p)` made, its fresh domains (R03.5.1).
         if let (Named::Struct(d), []) = (named, written) {
-            match self.b.made_type(self.syms, n) {
+            match self.made_type(n) {
                 Some(Ty::Struct(m, made, _)) if m == d => given = made,
                 _ => {}
             }
