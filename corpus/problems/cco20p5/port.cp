@@ -54,8 +54,10 @@ for e in events:
         starts.remove((l: desc(l), r:))
         lens.remove(r - l)
     // only the greatest l ending at r and the least r starting at l moved
-    let end_l = ends.first_true(x => x.r >= r).filter(x => x.r == r).map(x => x.l.x)
-    let start_r = starts.first_true(x => x.l.x <= l).filter(x => x.l.x == l).map(x => x.r)
+    var end_l: ?Int = None
+    if let x = ends.first_true(x => x.r >= r), x.r == r: end_l = x.l.x
+    var start_r: ?Int = None
+    if let x = starts.first_true(x => x.l.x <= l), x.l.x == l: start_r = x.r
     gaps.set(e.r, leaf(end_l, gaps.get(e.r).start_r))
     gaps.set(e.l, leaf(gaps.get(e.l).end_l, start_r))
     let (a, b) = (ends.first!, starts.first!)
