@@ -1959,6 +1959,7 @@ pub trait Keyed<D, T>: Seq<T>:
 @role(counted)
 pub trait Sized:
     /// The element count.
+    @aka(size)
     @get fn len(self) -> Int
     /// Whether it has no elements: `len == 0`.
     @get fn is_empty(self) -> Bool = self.len == 0

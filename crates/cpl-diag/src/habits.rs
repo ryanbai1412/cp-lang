@@ -655,12 +655,6 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
     "its methods are {}",
     "the methods listed are choices, not one edit",
 );
-pub static UNKNOWN_MEMBER_3: Shape = shape(
-    "unknown_member_3",
-    codes::UNKNOWN_FIELD,
-    "`{}` is spelled `{}` in CP Lang",
-    "",
-);
 pub static UNKNOWN_MEMBER_4: Shape = shape(
     "unknown_member_4",
     codes::UNKNOWN_FIELD,
@@ -980,7 +974,6 @@ pub static SHAPES: &[&Shape] = &[
     &C_ADDRESS_2,
     &UNDECLARED_RETURN,
     &UNKNOWN_MEMBER_10,
-    &UNKNOWN_MEMBER_3,
     &UNKNOWN_MEMBER_4,
     &UNKNOWN_MEMBER_5,
     &UNKNOWN_MEMBER_9,

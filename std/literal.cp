@@ -10,6 +10,7 @@
 pub trait ListLiteral<T>:
     /// An empty value with room for `n` elements, before the literal's pushes.
     fn with_room(n: Int) -> Self
+    @aka(push_back)
     fn push(mut self, var x: T)
 
 /// What `var a: [D]T = x` builds when its type is `Self`: every cell `x` (R01.8.8).

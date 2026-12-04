@@ -17516,6 +17516,7 @@ std-seq/prod-is-a-std-body.cp	run	canonical	pass
 std-seq/prod-is-a-std-body.cp	run	cpp	pass	
 std-seq/prod-is-a-std-body.cp	run	engine	pass	
 std-seq/prod-is-a-std-body.cp	run	interp	pass	
+std-seq/push-back-is-spelled-push.cp	check	next	pass	E0203: `Window<Int, Monoid<Int>>` has no member `push_back` = help: `push_back` is spelled `push`: `w.push(3)`
 std-seq/range-mid-is-a-cut.cp	check	next	pass	
 std-seq/range-mid-is-a-cut.cp	run	canonical	pass	
 std-seq/range-mid-is-a-cut.cp	run	engine	pass	
@@ -17900,6 +17901,7 @@ std-seq/shift-positions-and-cuts.cp	run	canonical	pass
 std-seq/shift-positions-and-cuts.cp	run	cpp	pass	
 std-seq/shift-positions-and-cuts.cp	run	engine	pass	
 std-seq/shift-positions-and-cuts.cp	run	interp	pass	
+std-seq/size-is-spelled-len.cp	check	next	pass	E0203: `Window<Int, Monoid<Int>>` has no member `size` = help: `size` is spelled `len`: `w.len`
 std-seq/sized-and-keyed-through-std-impls.cp	check	next	pass	
 std-seq/sized-and-keyed-through-std-impls.cp	run	canonical	pass	
 std-seq/sized-and-keyed-through-std-impls.cp	run	cpp	pass	

@@ -73,7 +73,7 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
             keys.push(k)
         else:
             assert keys.len == 0 and oldkeys.len == 0, "`push(x)` on a keyed window needs `at:`"
-        self.push_back(x)
+        self.push_raw(x)
 
     /// Remove every element pushed `at:` a place below `before`, oldest first. The fold of what
     /// is left is `all`.
@@ -143,7 +143,7 @@ pub struct Window<T: Clone, M: Op<T>>(op: M):
         for i in head..olds.len: yield olds[i]
         for x in q: yield x
 
-    fn push_back(mut self, var x: T):
+    fn push_raw(mut self, var x: T):
         if let b = back: back = Some(op.op(b, x))
         else: back = Some(x.clone())
         q.push(x)
@@ -174,7 +174,7 @@ impl<T: Clone, M: Op<T>> Show for Window<T, M>:
 /// `push(x)` and `pop(x)` are `Window`'s own `push(x)` and `pop(x)`.
 impl<T: Eq + Clone, M: Op<T>> Track<T> for Window<T, M>:
     fn push(mut self, x: T):
-        self.push_back(x.clone())
+        self.push_raw(x.clone())
     fn pop(mut self, x: T):
         self.drop_front(x)
 
