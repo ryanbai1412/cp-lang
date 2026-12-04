@@ -30,7 +30,10 @@ core-01/a-literal-builds-a-programs-own-type.cp	run	canonical	pass
 core-01/a-literal-builds-a-programs-own-type.cp	run	cpp	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	engine	pass	
 core-01/a-literal-builds-a-programs-own-type.cp	run	interp	pass	
-core-01/a-max-assign-arm-under-an-if-let.cp	check	next	wrong-reject	check: program:7:13: E0302: expected `Bool`, found `()`
+core-01/a-max-assign-arm-under-an-if-let.cp	check	next	pass	
+core-01/a-max-assign-arm-under-an-if-let.cp	run	canonical	pass	
+core-01/a-max-assign-arm-under-an-if-let.cp	run	engine	pass	
+core-01/a-max-assign-arm-under-an-if-let.cp	run	interp	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	check	next	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	canonical	pass	
 core-01/a-parenthesized-pattern-is-its-pattern.cp	run	engine	pass	

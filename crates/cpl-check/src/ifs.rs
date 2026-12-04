@@ -49,7 +49,8 @@ impl Infer<'_> {
         }
         for (arm, br) in arms.iter_mut().zip(&branches) {
             if arm.is_none() {
-                *arm = Some(self.if_arm(br, ty.as_ref()));
+                // A branch of an `if` that gives no value is statements, its last `if` too.
+                *arm = Some(self.if_arm(br, ty.as_ref().or((!valued).then_some(&Ty::Unit))));
             }
         }
         self.b.joining = was_joining;

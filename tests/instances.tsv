@@ -4,6 +4,7 @@ callee-edit/owned-result.b.cp	38	3	38
 core-01/a-coalesce-right-of-a-max-assign.cp	37	2	37
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	41	3	41
 core-01/a-literal-builds-a-programs-own-type.cp	33	3	33
+core-01/a-max-assign-arm-under-an-if-let.cp	27	1	27
 core-01/a-parenthesized-pattern-is-its-pattern.cp	34	2	34
 core-01/a-semicolon-separates-top-level-statements.cp	27	1	27
 core-01/a-todo-gives-the-type-wanted.cp	29	1	29
