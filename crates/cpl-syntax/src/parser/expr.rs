@@ -251,7 +251,7 @@ impl Parser<'_> {
         if self.no_and && self.at(T::And) {
             return None;
         }
-        if self.at(T::Not) && self.nth(1) == T::In {
+        if (self.at(T::Not) || self.at(T::Bang) && self.glued(1)) && self.nth(1) == T::In {
             return ops::binary(T::In);
         }
         // `a || b` and `a && b` are not two operators: the doubled forms
@@ -263,8 +263,8 @@ impl Parser<'_> {
     }
 
     fn bump_compare_op(&mut self) {
-        if self.at(T::Not) {
-            self.bump();
+        if self.at(T::Not) || self.bang_not() {
+            self.bump_as(T::Not);
         }
         self.bump();
     }
@@ -337,7 +337,9 @@ impl Parser<'_> {
                     if self.wrap_at(at, NodeKind::IndexExpr, &mut wraps).is_none() {
                         return;
                     }
-                    self.list(NodeKind::IndexList, T::RBracket, "the index", |p| p.expr());
+                    self.list(NodeKind::IndexList, T::RBracket, "the index", |p| {
+                        p.index_item()
+                    });
                     self.finish();
                     continue;
                 }
@@ -376,7 +378,7 @@ impl Parser<'_> {
                         return;
                     }
                     self.bump_word(Contextual::Is);
-                    self.pattern();
+                    self.is_target();
                     self.finish();
                     continue;
                 }

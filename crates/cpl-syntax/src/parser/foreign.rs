@@ -660,3 +660,93 @@ fn counted(inner: &str, name: &str, closed: bool) -> Option<String> {
     let op = if closed { "..=" } else { ".." };
     ups.contains(&step).then(|| format!("{lo}{op}{hi}"))
 }
+
+impl Parser<'_> {
+    /// `!in`, the C-family spelling of `not in`, at its `!`: one error, read as `not`.
+    pub(super) fn bang_not(&mut self) -> bool {
+        if !self.at(T::Bang) {
+            return false;
+        }
+        let bang = self.span();
+        self.diagnostics.push(
+            (msgs::foreign::BANG_NOT.error(bang, &[]))
+                .with_help(habits::CMP_TOKEN.say(&[]))
+                .with_fix(
+                    habits::CMP_TOKEN_2.say(&[]),
+                    Span::new(bang.start, self.nth_span(1).start),
+                    "not ",
+                ),
+        );
+        true
+    }
+
+    /// After `is`: Python's `x is not None` skips the `not` with one error, and the pattern
+    /// after it reads as written.
+    pub(super) fn is_target(&mut self) {
+        if self.at(T::Not) {
+            let not = self.span();
+            let is = self.prev_token().map_or(not, |t| t.span);
+            self.diagnostics.push(
+                (msgs::foreign::CMP_TOKEN.error(not, &[&"!=", &"is not"]))
+                    .with_help(habits::CMP_TOKEN_3.say(&[&"!="]))
+                    .with_fix(
+                        habits::WRITE.say(&[&"!="]),
+                        Span::new(is.start, not.end),
+                        "!=",
+                    ),
+            );
+            self.bump_as(T::Skipped);
+        }
+        self.pattern();
+    }
+
+    /// One index: an expression, or Python's slice `a:b` read as the range `a..b`, or its
+    /// reversed copy `::-1` read as the whole range `..`; one error at the foreign sign.
+    pub(super) fn index_item(&mut self) {
+        let at = self.checkpoint();
+        if self.reversed_slice() {
+            return;
+        }
+        if !self.at(T::Colon) {
+            self.expr();
+        }
+        if !self.at(T::Colon) {
+            return;
+        }
+        let colon = self.span();
+        self.diagnostics.push(
+            (msgs::foreign::SLICE_COLON.error(colon, &[]))
+                .with_help(habits::INDEX_ITEM.say(&[]))
+                .with_fix(habits::INDEX_ITEM_2.say(&[]), colon, ".."),
+        );
+        self.start_at(at, NodeKind::RangeExpr);
+        self.bump_as(T::DotDot);
+        if !matches!(self.peek(), T::RBracket | T::Comma) {
+            self.expr_at(Level::BitOr);
+        }
+        self.finish();
+    }
+
+    fn reversed_slice(&mut self) -> bool {
+        let one = self.nth(2) == T::Int && self.nth_text(2) == "1";
+        if !(self.at(T::ColonColon) && self.nth(1) == T::Minus && one && self.nth(3) == T::RBracket)
+        {
+            return false;
+        }
+        let whole = Span::new(
+            self.prev_token().map_or(self.span(), |t| t.span).start,
+            self.nth_span(3).end,
+        );
+        self.diagnostics.push(
+            (msgs::foreign::REVERSED_SLICE.error(self.span(), &[]))
+                .with_help(habits::REVERSED_SLICE.say(&[]))
+                .with_fix(habits::WRITE.say(&[&".rev"]), whole, ".rev"),
+        );
+        self.start(NodeKind::RangeExpr);
+        self.bump_as(T::DotDot);
+        self.bump_as(T::Skipped);
+        self.bump_as(T::Skipped);
+        self.finish();
+        true
+    }
+}
