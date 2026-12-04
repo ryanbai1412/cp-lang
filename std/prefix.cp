@@ -234,8 +234,14 @@ pub struct Prefix<D: Ordered, T>:
                 return self.all - self.p[b]
         self.p[b]
 
-    // Builds the table in place, so scan returns it without a copy.
-    fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
+    /// The prefix table of `a` under `f`, the table `a.scan(f)` returns; it is built in place, so
+    /// scan returns it without a copy.
+    ///
+    /// cost: \(O(n)\) calls of `f`; \(O(n)\) space
+    /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_scan(a, +, None).all == 0`
+    /// traps: never (beyond what `f` traps on)
+    /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_scan(a, +, None).all == 8`
+    pub fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
         let m = Monoid<T>.of(f)
         var p: [D.cuts]T = from ?? m.id
         var acc = from ?? m.id

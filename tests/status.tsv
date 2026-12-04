@@ -17261,6 +17261,11 @@ std-seq/map-of-a-list-is-indexed-through-its-source.cp	run	cpp	pass
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	run	engine	pass	
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	run	interp	pass	
 std-seq/map-of-filter-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-seq/map-scan-keeps-the-source-cuts.cp	check	next	pass	
+std-seq/map-scan-keeps-the-source-cuts.cp	run	canonical	pass	
+std-seq/map-scan-keeps-the-source-cuts.cp	run	engine	pass	
+std-seq/map-scan-keeps-the-source-cuts.cp	run	interp	pass	
+std-seq/map-scan-over-a-list-needs-finite-keys.cp	check	next	pass	E0311: `Int` does not implement `Finite` = help: a dense table needs finitely many keys, and `Int` has no end
 std-seq/map-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	check	next	pass	
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	run	canonical	pass	

@@ -3465,6 +3465,7 @@ std-seq/list-methods-that-build-lists-lend-nothing.cp	59	3	59
 std-seq/majority-eq-call-bound.cp	53	4	53
 std-seq/majority-none.cp	49	2	49
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	37	2	37
+std-seq/map-scan-keeps-the-source-cuts.cp	92	2	92
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	53	2	53
 std-seq/max-min-take-any-count.cp	38	2	38
 std-seq/maximal-empty.cp	89	3	89

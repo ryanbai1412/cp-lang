@@ -2182,6 +2182,24 @@ impl IndexGet<D, U> for Mapped<S: Indexed<D, T>, T, U>:
 impl Indexed<D, U> for Mapped<S: Indexed<D, T>, T, U>:
     @get fn keys(self) -> Range<D> = src.keys
 
+impl Mapped<S: Indexed<D, T>, T, U>:
+    /// \(O(n)\) calls of `op` and of the map. The n + 1 prefix folds of the mapped view, keyed by
+    /// the source's cuts as `scan` on an array is, so `a.map(g).scan(+)` needs no array between.
+    ///
+    /// cost: \(O(n)\) calls of `op`; \(O(n)\) space
+    /// empty: `domain D = 0..0; let a: [D]Int = []; a.map(x => x + 1).scan(+).all == 0`
+    /// order: keyed by `D.cuts`, left to right
+    /// traps: never (beyond what `op` and the map trap on)
+    /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.map(x => x * 2).scan(+).cut(2) == 8`
+    pub fn scan<M: FromOp<U>>(
+        self,
+        op: M,
+        from: ?U = None,
+    ) -> Prefix<D, U> where D: Finite + Ordered, U: Clone:
+        var whole: [D]U = from ?? Monoid<U>.of(op).id
+        for (k, x) in self.items: whole[k] = x
+        Prefix<D, U>.of_scan(whole, op, from)
+
 /// \(O(1)\) to make. The view `zip(a, b)`: `a`'s elements paired with `b`'s by walk order, as many
 /// as the shorter has, keyed by `a`'s keys (R04b.1.3).
 pub struct Zipped<A, B, T, U>(
