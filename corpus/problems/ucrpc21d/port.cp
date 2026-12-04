@@ -22,5 +22,5 @@ for y in 0..=2 * r:
         if y % 2 == 1:
             if let k = j.next, line[2 * Int(k)] == '.': regions.unite((i, j), (i, k))
         elif line[2 * Int(j) + 1] == '.': regions.unite((i.prev!, j), (i, j))
-let areas = [regions.size(room) for room in regions.roots()].sorted(by: a => desc(a))
+let areas = [regions.size(room) for room in regions.roots().collect()].sorted(by: a => desc(a))
 print(areas[..4])

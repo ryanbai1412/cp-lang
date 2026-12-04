@@ -56,12 +56,12 @@ repeat q:
         if items[front].len >= items[back].len:
             let moved = items[back].take()
             for v in moved.each(): items[front].push(v)
-            counts[front].absorb(mut counts[back])
+            if front != back: counts[front].absorb(mut counts[back])
             for b in Bit: ones[front, b] += ones[back, b]
             store[z] = front
         else:
             var moved = items[front].take()
             while let v = moved.pop(): items[back].push_front(v)
-            counts[back].absorb(mut counts[front])
+            if front != back: counts[back].absorb(mut counts[front])
             for b in Bit: ones[back, b] += ones[front, b]
             store[z] = back

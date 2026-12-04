@@ -1031,7 +1031,7 @@ corpus/problems/ioi25_obstacles/port.cp	check	next	pass
 corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0204: unknown trait `Eq`
 corpus/problems/ioi25_souvenirs/port.cp	check	next	reject	E0204: unknown trait `Eq`
 corpus/problems/ioi25_triples/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`
-corpus/problems/ioi25_triples/port.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`
+corpus/problems/ioi25_triples/port.cp	check	next	pass	
 corpus/problems/ioi25_worldmap/dream.cp	check	next	reject	E0501: decorator `@grader`
 corpus/problems/ioi25_worldmap/port.cp	check	next	reject	E0501: type Value
 corpus/problems/ioi94p1/port.cp	check	next	reject	E0701: `()` has 2 impls of `Alike` that fit here: write the trait's arguments
@@ -1090,8 +1090,8 @@ corpus/problems/noi06p1/port.cp	check	next	pass
 corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`
 corpus/problems/noi06p3/port.cp	check	next	reject	E0606: `Mapped<Array<Col, (l: 0..=1000000, r: 0..=1000000)>, (l: 0..=1000000, r: 0..=1000000), 0..=1000000>` does not implement `Indexed`
 corpus/problems/noi06p4/port.cp	check	next	pass	
-corpus/problems/noi07p1/dream.cp	check	next	reject	E0310: no `fn print` takes `digits:`
-corpus/problems/noi07p1/port.cp	check	next	reject	E0302: expected `(d: Int, ways: Int)`, found `(ways: Int)`
+corpus/problems/noi07p1/dream.cp	check	next	pass	
+corpus/problems/noi07p1/port.cp	check	next	pass	
 corpus/problems/noi07p2/port.cp	check	next	pass	
 corpus/problems/noi07p4/port.cp	check	next	pass	
 corpus/problems/noi07p5/port.cp	check	next	pass	
@@ -1141,7 +1141,7 @@ corpus/problems/noi21p2/port.cp	check	next	pass
 corpus/problems/noi21p3/port.cp	check	next	pass	
 corpus/problems/noi21p4/port.cp	check	next	pass	
 corpus/problems/noi21p5/port.cp	check	next	pass	
-corpus/problems/noi22p1/port.cp	check	next	reject	E0601: `counts` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
+corpus/problems/noi22p1/port.cp	check	next	pass	
 corpus/problems/noi22p4/port.cp	check	next	pass	
 corpus/problems/noi23p1/port.cp	check	next	pass	
 corpus/problems/noi23p2/port.cp	check	next	pass	
@@ -1246,7 +1246,7 @@ corpus/problems/tle18p5/dream.cp	check	next	pass
 corpus/problems/tle18p5/port.cp	check	next	pass	
 corpus/problems/tsoc15c2p6/port.cp	check	next	pass	
 corpus/problems/ucrpc21c/dream.cp	check	next	pass	
-corpus/problems/ucrpc21d/port.cp	check	next	reject	E0602: `regions` is lent to the loop this is in; it can't change while the loop walks it
+corpus/problems/ucrpc21d/port.cp	check	next	pass	
 corpus/problems/ucrpc21e/port.cp	check	next	pass	
 corpus/problems/ucrpc21f/dream.cp	check	next	pass	
 corpus/problems/ucrpc21f/port.cp	check	next	pass	
@@ -1302,7 +1302,7 @@ corpus/problems/yac1p1/port.cp	check	next	pass
 corpus/problems/yac1p2/port.cp	check	next	pass	
 corpus/problems/yac1p3/dream.cp	check	next	pass	
 corpus/problems/yac1p3/port.cp	check	next	pass	
-corpus/problems/yac1p4/port.cp	check	next	reject	E0602: `reach` is written here, but `$arg0` borrows it and is used after; use `$arg0` first or write a `.clone()`
+corpus/problems/yac1p4/port.cp	check	next	pass	
 corpus/problems/yac6p2/dream.cp	check	next	pass	
 corpus/problems/yac6p2/port.cp	check	next	pass	
 corpus/problems/yac6p3/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)

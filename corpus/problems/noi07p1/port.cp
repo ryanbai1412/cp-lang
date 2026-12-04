@@ -22,8 +22,8 @@ for v in V:
             let d = sv.d + vt.d
             best[s, t] = match best[s, t]:
                 Some(st) if st.d < d => Some(st)
-                Some(st) if st.d == d => Some((d, ways: st.ways + sv.ways * vt.ways))
-                _ => Some((d, ways: sv.ways * vt.ways))
+                Some(st) if st.d == d => Some((d:, ways: st.ways + sv.ways * vt.ways))
+                _ => Some((d:, ways: sv.ways * vt.ways))
 fn share(s: V, v: V, t: V) -> F64:
     let (sv, vt, st) = (best[s, v]!, best[v, t]!, best[s, t]!)
     if sv.d + vt.d == st.d: F64(sv.ways * vt.ways) / F64(st.ways) else: 0.0
@@ -32,5 +32,5 @@ for v in V:
         [
             (s, t) for s in V, t in V if s != t and s != v and t != v
         ].sum(of: p => share(p.0, v, p.1)),
-        digits: 3,
+        precision: 3,
     )

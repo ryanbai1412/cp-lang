@@ -28,7 +28,7 @@ for (i, w) in worth.items.rev:
     for open in Open.first!..=Open(min(i, n - i)):
         swap(mut below, mut reach[open])
         reach[open].union_shifted(below, w)
-        if let more = Open.at(open + 1): reach[open].union_shifted(reach[more], 2 * w)
+        if let more = Open.at(open + 1): reach[open].union_shifted(reach[more].clone(), 2 * w)
 
 let totals = reach[Open.first!]
 print(totals.len)

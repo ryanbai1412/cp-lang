@@ -80,7 +80,7 @@ fn construct_range(m: 3..=2e5, k: Int) -> List<Int>:
         var h: [0..m]?Int = None
         for (x, y) in s.pairs() if (x + y) / 2 in 0..m and (y - x) / 2 in 1..m:
             h[(x + y) / 2] min= (y - x) / 2
-        h.map(v => v ?? rng.int(1, 2))
+        h.map(v => v ?? rng.int(1, 2)).collect()
     if m == 500: return attempt(1606132)
     var (best, most) = (List<Int>(), -1)
     for seed in 0..8e5 / m:
@@ -94,7 +94,7 @@ let part: 1..=2 = read()
 if part == 1:
     let n: 3..=2e5 = read()
     let h: [n]1..n = read()
-    print(count_triples(h))
+    print(count_triples(h.map(x => Int(x)).collect()))
 else:
     let (m, k) = read<(3..=2e5, 1..=12_000_000)>()
     let h = construct_range(m, k)
