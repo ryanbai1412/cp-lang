@@ -1635,6 +1635,27 @@ fn a_use_line_cut_short_resolves_its_root() {
     }
 }
 
+/// `= v` with no place before the `=` assigns nothing, but its value is still checked, so the
+/// names in it resolve (3eadf254f; the parser half is `an_assignment_with_no_place_has_no_target`).
+#[test]
+fn a_value_assigned_to_no_place_still_resolves() {
+    let src = "fn f(a: Int):\n    =a\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    api.highlights().unwrap();
+    let (_, decl) = api
+        .name_at(src.rfind('a').unwrap() as u32)
+        .unwrap()
+        .unwrap();
+    assert!(
+        matches!(decl.key, cpl_driver::host::DeclKey::Param { .. }),
+        "{:?}",
+        decl.key
+    );
+}
+
 #[test]
 fn a_member_hole_before_damage_in_a_header_is_one_fact() {
     // `..=` with a `.` deleted: the header ends at `a.`, and `=a:` is damage on its line, so
@@ -1728,4 +1749,37 @@ fn what_a_one_line_body_leaves_on_its_line_is_no_statement() {
         offered.items.iter().any(|c| c.label == "push"),
         "{offered:?}"
     );
+}
+
+/// `= a` with no place before its `=`: the value still checks, so its names resolve.
+#[test]
+fn an_assignment_with_no_place_resolves_its_value() {
+    let src = "fn f(a: Int):\n    =a\nf(1)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    api.highlights().unwrap();
+    let (_, decl) = api
+        .name_at(src.find("=a").unwrap() as u32 + 1)
+        .unwrap()
+        .unwrap();
+    assert!(
+        matches!(decl.key, cpl_driver::host::DeclKey::Param { .. }),
+        "{:?}",
+        decl.key
+    );
+}
+
+/// A context field's type is written in the context's declaration: each read of `opt.k` in a
+/// `uses` fn names nothing in that fn, so the facts hold no token twice (resolution.md R1).
+#[test]
+fn a_context_fields_type_is_named_by_its_declaration_alone() {
+    let src = "context opt:\n    k: Int = 2\nfn both() uses opt = print(opt.k, opt.k)\nwith opt(k: 7):\n    both()\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    // The facts assert each token resolves once; before, both reads named the `Int` (20..23).
+    api.highlights().unwrap();
 }

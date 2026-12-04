@@ -87,9 +87,7 @@ impl Infer<'_> {
         if !point(i) || !point(j) {
             return false;
         }
-        let mark = self.mark();
-        let probe = self.expr(t, None);
-        self.rewind(mark);
+        let probe = self.probe(|cx| cx.expr(t, None));
         if !self.is_table(&probe.ty) {
             return false;
         }
@@ -390,9 +388,7 @@ impl Infer<'_> {
         if ix.indices().next().is_none() {
             return false;
         }
-        let mark = self.mark();
-        let probe = self.expr_as_typed(&base, None);
-        self.rewind(mark);
+        let probe = self.probe(|cx| cx.expr_as_typed(&base, None));
         let fields = match (n, lent_fields(&probe, n)) {
             (0, _) => Vec::new(),
             (_, Some(fields)) => fields,
@@ -506,9 +502,7 @@ impl Infer<'_> {
             b => {
                 // `s[i].kid[j]`: `kid` is a field of the cell `s`'s `IndexedMut` lends.
                 let lent = cell_path(b).and_then(|(inner, n)| {
-                    let mark = self.mark();
-                    let probe = self.expr_as_typed(b, None);
-                    self.rewind(mark);
+                    let probe = self.probe(|cx| cx.expr_as_typed(b, None));
                     Some((inner, lent_fields(&probe, n)?))
                 });
                 match lent {

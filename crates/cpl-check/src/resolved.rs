@@ -203,6 +203,35 @@ pub(super) struct Recorded {
     pub(super) on: bool,
 }
 
+impl Recorded {
+    /// An empty sink that records as this one does, for a check that may be discarded.
+    pub(super) fn scratch(&self) -> Recorded {
+        Recorded {
+            on: self.on,
+            ..Recorded::default()
+        }
+    }
+    /// Adds what `later`, recorded after all of this, holds.
+    pub(super) fn append(&mut self, later: Recorded) {
+        self.append_where(later, |_| true);
+    }
+    /// Adds the facts of `later` whose token lies in a span `keep` takes.
+    pub(super) fn append_where(&mut self, later: Recorded, keep: impl Fn(Span) -> bool) {
+        let Recorded {
+            resolved,
+            scopes,
+            unbound_reads,
+            on: _,
+        } = later;
+        self.resolved
+            .extend(resolved.into_iter().filter(|r| keep(r.at)));
+        self.scopes
+            .extend(scopes.into_iter().filter(|s| keep(s.span)));
+        self.unbound_reads
+            .extend(unbound_reads.into_iter().filter(|r| keep(r.2)));
+    }
+}
+
 impl Default for Recorded {
     fn default() -> Recorded {
         let (resolved, scopes) = (Vec::new(), Vec::new());
@@ -533,8 +562,6 @@ impl Infer<'_> {
         }
         let key = |r: &Resolved| (r.item.clone(), r.at.order());
         out.sort_by_key(key);
-        // A token the checker reads twice, as a probe or a type read again, says the same twice.
-        out.dedup();
         debug_assert!(
             out.windows(2).all(|w| key(&w[0]) != key(&w[1])),
             "a token resolved twice: {:?}",

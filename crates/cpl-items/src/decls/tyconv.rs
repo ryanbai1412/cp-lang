@@ -16,10 +16,13 @@ use cpl_ty::ty::{ConstArg, End};
 
 /// A body's axis and range types the checker gave, by item-relative span.
 pub(super) type Axes = HashMap<cpl_diag::Span, Ty>;
+mod axis;
 mod konst;
 mod scope;
 mod tables;
 
+pub use axis::static_axis;
+use axis::static_range;
 pub(super) use konst::const_int;
 pub use konst::literal_int;
 pub(super) use scope::see_aliases;
@@ -89,6 +92,7 @@ impl<'a> Doms<'a> {
     }
 }
 
+#[derive(Clone)]
 pub(super) struct TyCx<'a> {
     /// What a name means where the type is written.
     pub(super) names: &'a dyn Fn(Sym) -> Option<Named>,
@@ -1155,37 +1159,6 @@ pub fn range_type(at: &BodyScope, re: &next::RangeExpr) -> (Ty, Vec<Msg>) {
     at.run(|cx, errors| conv_range(cx, re, errors))
 }
 
-/// Whether a range axis `[lo..hi]T` is keyed by its range type, which decls makes: both ends
-/// constant, or ending at a domain's count. Any other the checker names in a body.
-pub fn static_axis(
-    tables: &dyn TypeTables,
-    names: &dyn Names,
-    syms: &dyn crate::sym::SymLookup,
-    m: ModId,
-    generics: &[Sym],
-    doms: Doms,
-    re: &next::RangeExpr,
-) -> bool {
-    let at = BodyScope {
-        tables,
-        names,
-        syms,
-        m,
-        generics,
-        doms,
-        scoped: &unscoped,
-        item: None,
-        seen: None,
-    };
-    at.run(|cx, _| static_range(cx, re)).0
-}
-
-fn static_range(cx: &TyCx, re: &next::RangeExpr) -> bool {
-    let constant = (re.lo().zip(re.hi()))
-        .is_some_and(|(l, h)| const_int(cx, &l).is_some() && const_int(cx, &h).is_some());
-    constant || count_axis(cx, re)
-}
-
 /// Struct `d` written with the arguments `a`: the declaration of that arity, its defaults filled.
 pub fn struct_args(sigs: &dyn TypeTables, d: StructId, mut a: Vec<Ty>) -> (StructId, Vec<Ty>) {
     let d = sigs.by_arity(d, a.len());
@@ -1197,20 +1170,6 @@ pub fn struct_args(sigs: &dyn TypeTables, d: StructId, mut a: Vec<Ty>) -> (Struc
 /// parameters it doesn't write, so they arrive as the checker's fresh types, not as syntax.
 pub fn alias_type(at: &BodyScope, id: AliasId, args: Vec<Ty>) -> (Ty, Vec<Msg>) {
     at.run(|cx, errors| alias(cx, id, &at.tables.alias(id).name, args, errors))
-}
-
-/// `[0..V.count - 1]T`: an axis ending at a domain's count, keyed by that range type (R04.3.4).
-fn count_axis(cx: &TyCx, re: &next::RangeExpr) -> bool {
-    count_end(cx, re.lo().as_ref(), re.hi().as_ref(), re.is_inclusive()).is_some_and(
-        |(_, d, m, _)| {
-            is_type_name(cx, &d)
-                && cx
-                    .syms
-                    .get(m.text())
-                    .and_then(|m| cx.env.getter(m))
-                    .is_some()
-        },
-    )
 }
 
 /// The record struct with fields written `names`: none when a name is one no declaration gave.

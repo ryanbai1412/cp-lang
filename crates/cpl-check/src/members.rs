@@ -319,6 +319,44 @@ impl Infer<'_> {
         self.resolve_member(name, Resolution::Const(c));
         Some(self.const_read(c, span))
     }
+    /// `Dir4.up`, `MaxSub.of` or `MaxSub.zero`: struct `d` read as a value through a member
+    /// with no `()`. Its const, its static fn as a fn value, or else a self-less `@get` fn of a
+    /// trait it implements where it has no member of that name.
+    pub(super) fn type_value(
+        &mut self,
+        d: StructId,
+        written: &[next::Type],
+        name: Called<'_>,
+        written_targs: &[Ty],
+        span: Span,
+    ) -> Option<TExpr> {
+        if let Some(e) = self.struct_const(d, name, written_targs, span) {
+            return Some(e);
+        }
+        if let Some(e) = self.static_fn_value(d, written, name, written_targs, span) {
+            return Some(e);
+        }
+        let methods = &self.items.s(d).methods;
+        if super::member::member_of(methods, name).is_some() || self.walks_for(d, name) {
+            return None;
+        }
+        // The type is named only if such a fn answers; else a later reading names it.
+        let mut pre = Vec::new();
+        let (e, named) = self.trial(|cx| {
+            let given = (written.iter().take(cx.items.s(d).generics.len()))
+                .map(|t| cx.body_ty_open(t, &[], &mut pre, true))
+                .collect::<Vec<_>>();
+            let t = Ty::Struct(d, cx.shapes.with_defaults_of(d, &given), Vec::new());
+            cx.type_static(t, name, None, span)
+        });
+        let Some(e) = e else {
+            self.discard(named);
+            return None;
+        };
+        self.commit(named);
+        self.no_targs(name, written_targs, span);
+        Some(super::expr::block(pre, e))
+    }
     /// `D.m` for a `@member(m)` struct `t`, named as a value: the domain of them; `D.m(x)`
     /// converts `x` to one (R04.2.5, R04.2.17).
     pub(super) fn member_value(

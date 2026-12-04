@@ -227,9 +227,7 @@ impl Infer<'_> {
         if !matches!(unparen(k.clone()), next::Expr::Range(_)) {
             return false;
         }
-        let mark = self.mark();
-        let base = self.expr_as_typed(&b, None);
-        self.rewind(mark);
+        let base = self.probe(|cx| cx.expr_as_typed(&b, None));
         !(self.key_of(&base.ty))
             .is_some_and(|k| self.is_range(&k) || self.range_keyed(&k).is_some())
     }

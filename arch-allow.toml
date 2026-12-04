@@ -39,10 +39,10 @@
 "crates/cpl-check/src/domain.rs" = 950
 "crates/cpl-check/src/expr.rs" = 1775
 "crates/cpl-check/src/lib.rs" = 1975
-"crates/cpl-check/src/member.rs" = 1475
+"crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1100
-"crates/cpl-check/src/stmt.rs" = 1800
+"crates/cpl-check/src/stmt.rs" = 1775
 "crates/cpl-check/src/unify.rs" = 1750
 "crates/cpl-cpp/src/lib.rs" = 1050
 "crates/cpl-driver/src/lib.rs" = 1200
@@ -55,7 +55,7 @@
 "crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 950
 "crates/cpl-items/src/decls/impls.rs" = 1375
-"crates/cpl-items/src/decls/tyconv.rs" = 1325
+"crates/cpl-items/src/decls/tyconv.rs" = 1300
 "crates/cpl-items/src/synth.rs" = 975
 "crates/cpl-link/src/lib.rs" = 1950
 "crates/cpl-lower/src/lib.rs" = 1825
@@ -84,7 +84,7 @@
 "crates/cpl-check/src/lib.rs::new" = 100
 "crates/cpl-check/src/list.rs::new_list" = 90
 "crates/cpl-check/src/loops.rs::for_loop" = 100
-"crates/cpl-check/src/member.rs::member" = 240
+"crates/cpl-check/src/member.rs::member" = 230
 "crates/cpl-check/src/member.rs::member_on" = 210
 "crates/cpl-check/src/memo.rs::memo_fn" = 190
 "crates/cpl-check/src/name.rs::name" = 100
@@ -249,7 +249,7 @@
 "crates/cpl-check/src/lib.rs" = 6
 "crates/cpl-check/src/list.rs" = 4
 "crates/cpl-check/src/loops.rs" = 2
-"crates/cpl-check/src/member.rs" = 12
+"crates/cpl-check/src/member.rs" = 11
 "crates/cpl-check/src/memo.rs" = 4
 "crates/cpl-check/src/oblige.rs" = 9
 "crates/cpl-check/src/pattern.rs" = 20

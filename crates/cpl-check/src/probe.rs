@@ -1,18 +1,29 @@
 //! Speculative checks: a probe checks a form, reads what it needs and leaves no trace in the
-//! checker's output (editor/resolution.md §3).
+//! checker's output (editor/resolution.md §3). A probe, and a trial until it is decided, records
+//! its name facts into a scratch sink of its own, so the body's facts are never written and then
+//! cut back: a probe's sink is dropped, and a trial's is dropped or added whole. What the check
+//! said (errors, obligations, refused names, defaulted ints) rolls back to a `Mark`.
 
+use super::resolved::Recorded;
 use super::*;
 
-/// How far the checker's output reached at one point.
+/// How far what the checker said reached at one point. It covers no name facts: those of a
+/// check that may be discarded are held apart in a `Trial`.
 #[derive(Clone, Copy)]
 pub(super) struct Mark {
     pub(super) errors: usize,
     pub(super) obligations: usize,
     refused: usize,
-    resolved: usize,
     default_int: usize,
-    scoped: usize,
     assigning: Option<Span>,
+}
+
+/// A check whose output is held back until its caller decides: `commit` adds its name facts to
+/// the body's and keeps what it said, `discard` drops both.
+#[must_use = "a trial is committed or discarded"]
+pub(super) struct Trial {
+    pub(super) mark: Mark,
+    facts: Recorded,
 }
 
 impl Infer<'_> {
@@ -21,20 +32,16 @@ impl Infer<'_> {
             errors: self.errors.len(),
             obligations: self.b.obligations.len(),
             refused: self.b.refused_names.len(),
-            resolved: self.b.recorded.resolved.len(),
             default_int: self.b.default_int.len(),
-            scoped: self.b.recorded.scopes.len(),
             assigning: self.b.assigning,
         }
     }
-    /// Drops everything the checker output since `mark`.
-    pub(super) fn rewind(&mut self, mark: Mark) {
+    /// Drops everything the checker said since `mark`.
+    fn rewind(&mut self, mark: Mark) {
         self.errors.truncate(mark.errors);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
-        self.b.recorded.resolved.truncate(mark.resolved);
         self.b.default_int.truncate(mark.default_int);
-        self.b.recorded.scopes.truncate(mark.scoped);
         self.b.assigning = mark.assigning;
     }
     /// Drops what the checker said since `mark` and keeps what it resolved: for the parts of a
@@ -53,11 +60,41 @@ impl Infer<'_> {
     pub(super) fn erred_since(&self, mark: Mark) -> bool {
         self.errors.len() > mark.errors
     }
+    /// Whether a bound owed since `mark` is on a known type no impl of its trait fits.
+    pub(super) fn unmet_since(&self, mark: Mark) -> bool {
+        (self.b.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
+            let t = self.shallow(t);
+            !matches!(t, Ty::Var(_))
+                && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, &t).is_some())
+        })
+    }
+    /// `f`'s answer, with its name facts in a sink of their own until the trial is decided.
+    pub(super) fn trial<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> (T, Trial) {
+        let mark = self.mark();
+        let scratch = self.b.recorded.scratch();
+        let body = std::mem::replace(&mut self.b.recorded, scratch);
+        let answer = f(self);
+        let facts = std::mem::replace(&mut self.b.recorded, body);
+        (answer, Trial { mark, facts })
+    }
+    /// Keeps all `t` output: its name facts join the body's, after those recorded before it.
+    pub(super) fn commit(&mut self, t: Trial) {
+        self.b.recorded.append(t.facts);
+    }
+    /// Keeps what `t` said and those of its name facts whose token lies in a span `keep` takes:
+    /// for a check that reads written syntax a kept check already read, whose facts for that
+    /// syntax would be the same tokens again (each token resolves once).
+    pub(super) fn commit_where(&mut self, t: Trial, keep: impl Fn(Span) -> bool) {
+        self.b.recorded.append_where(t.facts, keep);
+    }
+    /// Drops all `t` output: its name facts, never the body's, and what it said.
+    pub(super) fn discard(&mut self, t: Trial) {
+        self.rewind(t.mark);
+    }
     /// `f`'s answer, with nothing it output kept.
     pub(super) fn probe<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
-        let mark = self.mark();
-        let answer = f(self);
-        self.rewind(mark);
+        let (answer, t) = self.trial(f);
+        self.discard(t);
         answer
     }
 }

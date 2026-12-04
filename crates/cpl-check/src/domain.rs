@@ -54,20 +54,16 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> bool {
         let def_at = self.at(def);
-        let mark = self.mark();
-        let v = self.expr_as_typed(def, None);
+        let (v, trial) = self.trial(|cx| cx.expr_as_typed(def, None));
         let t = self.shallow(&v.ty);
         // A form this checker cannot build yet (`read(1..=100)`, `V + K`) leaves no trace.
         // An owed bound no impl meets (`Range<V>: Add`) is a form not built yet too.
-        let unmet = (self.b.obligations[mark.obligations..].iter()).any(|(t, r, ..)| {
-            let t = self.shallow(t);
-            !matches!(t, Ty::Var(_))
-                && !(self.impls().impls_of(r.tr)).any(|im| self.impls().fits_impl(im, &t).is_some())
-        });
+        let (mark, unmet) = (trial.mark, self.unmet_since(trial.mark));
         if self.erred_since(mark) || unmet || matches!(t, Ty::Error | Ty::Var(_) | Ty::Param(_)) {
-            self.rewind(mark);
+            self.discard(trial);
             return false;
         }
+        self.commit(trial);
         let at = |kind, ty| TExpr {
             kind,
             ty,

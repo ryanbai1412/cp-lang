@@ -18,24 +18,29 @@ impl Infer<'_> {
         span: Span,
         want: Option<&Ty>,
     ) -> Option<TExpr> {
+        // `base` names a type only where a fn of that type answers; otherwise it is read as a
+        // value, so what naming it checked and recorded is discarded.
         let mut pre = Vec::new();
-        let dty = match self.written_struct(base, span, &mut pre) {
+        let (dty, named) = self.trial(|cx| match cx.written_struct(base, span, &mut pre) {
             Some(t) => Some(t),
-            None => (self.type_path(base)).inspect(|t| self.resolve_domain_path(base, t)),
-        };
-        if let Some(dty) = dty {
+            None => (cx.type_path(base)).inspect(|t| cx.resolve_domain_path(base, t)),
+        });
+        let found = dty.and_then(|dty| {
             let found = match &dty {
                 Ty::Dom(_) => self.domain_fn(dty.clone(), name, call, span),
                 Ty::Struct(..) => self.type_static(dty.clone(), name, call, span),
                 _ => None,
             };
-            if let Some(e) = found {
-                return Some(e);
-            }
-            if let Some(t) = self.member_type(&dty, name.text) {
-                return Some(self.member_value(t, name, call, span));
-            }
+            found.or_else(|| {
+                let t = self.member_type(&dty, name.text)?;
+                Some(self.member_value(t, name, call, span))
+            })
+        });
+        if let Some(e) = found {
+            self.commit(named);
+            return Some(block(pre, e));
         }
+        self.discard(named);
         // `[e].f(args)`: a fn of the array type `[e]_` with no receiver, as in `[V].filled(0)`.
         let (next::Expr::List(l), Some(args)) = (base, call) else {
             return None;
@@ -176,6 +181,21 @@ impl Infer<'_> {
         };
         (self.bound_traits(*i).iter()).any(|r| Some(r.tr) == self.rows.role_trait(Role::Positions))
     }
+    /// The type of one of a table's `n` axes.
+    fn table_axis(&mut self, ix: &next::Type, n: usize, pre: &mut Vec<TStmt>) -> Ty {
+        if let Some(ty) = self.array_axis(ix, pre) {
+            return ty;
+        }
+        let (ty, named) = self.trial(|cx| cx.body_ty(ix, pre));
+        // The walk reads a lone range ending at a count again from its written ends, and
+        // that read names them.
+        if matches!(ty, Ty::RangeTo(..)) && n == 1 {
+            self.commit_where(named, |_| false);
+        } else {
+            self.commit(named);
+        }
+        ty
+    }
     /// `[D] k => e`: one cell per position of `D` in its walk order, which is the list
     /// `[e for k in D]` where a `[D]T` is wanted (R02.8.2).
     pub(super) fn table(&mut self, t: &next::TableExpr, span: Span, want: Option<&Ty>) -> TExpr {
@@ -186,11 +206,7 @@ impl Infer<'_> {
             let next::GenericArg::Type(ix) = d else {
                 return self.refuse(t, span);
             };
-            let ty = match self.array_axis(ix, &mut pre) {
-                Some(ty) => ty,
-                None => self.body_ty(ix, &mut pre),
-            };
-            parts.push(ty);
+            parts.push(self.table_axis(ix, dims.len(), &mut pre));
         }
         // Several domains are their product, the patterns naming its parts (R04.2.11).
         let dty = match &parts[..] {

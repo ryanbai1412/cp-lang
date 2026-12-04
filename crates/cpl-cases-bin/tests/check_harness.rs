@@ -15,11 +15,13 @@
 //! (an empty span, at the first caret). Types and resolutions are read in fn bodies only until K1
 //! places top-level nodes; diagnostics anywhere. Every diagnostic must be marked, so a case
 //! says how many diagnostics it gives, and a case without diagnostics has no node typed
-//! `<error>`, and every node a body reports lies in its fn's text.
+//! `<error>`, and every node a body reports lies in its fn's text, and each name token holds
+//! one entry (resolution.md R1), so a probe that kept its facts is a miss.
 //!
 //! A case whose required outcome is owed by a later step says so in its first lines:
 //! `// owed: K4 (4.3 drops at parse damage)`. It must miss a marker, so the step that meets it
-//! deletes the line. Each case's time, the check alone on a warm database, is printed.
+//! deletes the line; a case that panics fails, owed or not. Each case's time, the check alone on
+//! a warm database, is printed.
 
 use cpl_api::dev::CheckOnly;
 use cpl_api::{Change, FileId, Workspace};
@@ -178,6 +180,19 @@ fn misses(src: &str, checked: &CheckOnly) -> Result<Vec<String>, String> {
             ));
         }
     }
+    for b in &checked.bodies {
+        let mut spans: Vec<Span> = b.resolved.iter().map(|(s, _)| *s).collect();
+        spans.sort_by_key(|s| (s.start, s.end));
+        for w in spans.windows(2).filter(|w| w[0] == w[1]) {
+            let at = src
+                .get(w[0].start as usize..w[0].end as usize)
+                .unwrap_or("?");
+            out.push(format!(
+                "fn {}: `{at}` holds more than one name entry",
+                b.name
+            ));
+        }
+    }
     if checked.diagnostics.is_empty() {
         for b in &checked.bodies {
             for (s, t) in b.types.iter().filter(|(_, t)| t.contains("<error>")) {
@@ -253,7 +268,9 @@ fn every_case_meets_its_markers() {
             Ok(c) => misses(&src, c).unwrap_or_else(|e| vec![e]),
             Err(e) => vec![e.clone()],
         };
-        let verdict = match (owed(&src), missed.is_empty()) {
+        // A panic is never owed: no step's case may stand on one (check.md K0.5).
+        let owed_step = owed(&src).filter(|_| checked.is_ok());
+        let verdict = match (owed_step, missed.is_empty()) {
             (None, true) => "ok".to_string(),
             (Some(step), false) => format!("owed: {step}"),
             (None, false) => {
@@ -301,6 +318,30 @@ f()
     assert!(markers("//  ^^^ Int\n").is_err());
     assert!(markers("x\n//  ^^^\n").is_err());
     assert!(markers("x\n//   ^^^ Int\n").is_err());
+}
+
+/// A name token resolved twice, as by a probe that kept its facts, is a miss (R1).
+#[test]
+fn a_token_resolved_twice_is_a_miss() {
+    let src = "fn f(a: Int):\n    print(a)\nf(1)\n";
+    let a = src.find("(a)").unwrap() as u32 + 1;
+    let entry = (Span::new(a, a + 1), "param a".to_string());
+    let body = |resolved| cpl_api::dev::CheckedBody {
+        name: "f".to_string(),
+        span: Span::new(0, src.find("f(1)").unwrap() as u32),
+        types: Vec::new(),
+        resolved,
+        missing: Vec::new(),
+    };
+    let checked = |resolved| CheckOnly {
+        diagnostics: Vec::new(),
+        hidden: Vec::new(),
+        bodies: vec![body(resolved)],
+    };
+    let once = misses(src, &checked(vec![entry.clone()])).unwrap();
+    assert!(once.is_empty(), "{once:?}");
+    let twice = misses(src, &checked(vec![entry.clone(), entry])).unwrap();
+    assert_eq!(twice, ["fn f: `a` holds more than one name entry"]);
 }
 
 /// S20 (check.md 0.3): parens nested 1000 deep give one "nested too deep" diagnostic and no

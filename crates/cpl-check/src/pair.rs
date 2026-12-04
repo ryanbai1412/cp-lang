@@ -1,8 +1,19 @@
 //! Place pairs: one name with a read and a `mut` form, both returning places, the call taking
 //! the form its syntax asks for (R05.6.5); and the region a lender call opens on its place.
-use super::cell::{InCell, Level};
+use super::cell::{InCell, Level, Step};
 use super::index::unparen;
+use super::probe::Trial;
 use super::*;
+
+/// How a `mut self` method's receiver is lent, not read as a value.
+enum Lend {
+    /// `a[i].pop()`: the cells the index lends.
+    Index(next::IndexExpr),
+    /// `s[i].key.take()`: a field path of the cell `s`'s `IndexedMut` lends.
+    Cell(next::IndexExpr, Vec<(Step, Ty, Span)>),
+    /// `r.last().push(x)`: the place a place pair's `mut` form lends.
+    Paired(next::Expr),
+}
 
 impl Infer<'_> {
     /// The form of `m`'s place pair this call takes: the `mut` form where the call is written,
@@ -48,9 +59,7 @@ impl Infer<'_> {
             return self.hoist_indices(ix, out);
         }
         if let Some((ix, n)) = super::cell::cell_path(x) {
-            let mark = self.mark();
-            let probe = self.expr_as_typed(x, None);
-            self.rewind(mark);
+            let probe = self.probe(|cx| cx.expr_as_typed(x, None));
             let Some(fields) = super::cell::lent_fields(&probe, n) else {
                 return Some((self.place(x), Vec::new()));
             };
@@ -66,46 +75,59 @@ impl Infer<'_> {
     }
     /// Where `base.m()` lends its receiver to a `mut self` method `taker`: through the cells
     /// an index lends (`a[i].pop()`, R05.3.3) or the place a place pair's `mut` form lends
-    /// (`r.last().push(x)`). `None` when `base` is read as a value; `Some(None)` when diagnosed.
-    /// A lent receiver is checked again as a place, so its check as a value since `mark` goes.
+    /// (`r.last().push(x)`). `None` when `base` is read as a value, which keeps `trial`, its
+    /// check as a value; `Some(None)` when diagnosed. A lent receiver is checked again as a
+    /// place, so `trial` is discarded.
     pub(super) fn lent_recv(
         &mut self,
         base: &next::Expr,
         recv: &TExpr,
         taker: Option<FnId>,
-        mark: super::probe::Mark,
+        trial: Trial,
         pre: &mut Vec<TStmt>,
     ) -> Option<Option<(TExpr, Vec<Level>)>> {
-        let m = taker?;
-        if self.items.f(m).self_mode != SelfMode::Mut || self.erred_since(mark) {
+        let Some(lend) = self.lending(base, recv, taker, &trial) else {
+            self.commit(trial);
             return None;
-        }
-        let base = unparen(base.clone());
-        if let next::Expr::Index(ix) = &base {
-            self.rewind(mark);
-            return Some(self.hoist_indices(ix, pre));
-        }
-        // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
-        let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());
-        if let Some((ix, n)) = cell {
-            let fields = super::cell::lent_fields(recv, n)?;
-            self.rewind(mark);
-            let lent = self.hoist_indices(&ix, pre).map(|(root, mut keys)| {
+        };
+        self.discard(trial);
+        Some(match lend {
+            Lend::Index(ix) => self.hoist_indices(&ix, pre),
+            Lend::Cell(ix, fields) => self.hoist_indices(&ix, pre).map(|(root, mut keys)| {
                 keys.push(Level {
                     fields,
                     keys: Vec::new(),
                 });
                 (root, keys)
-            });
-            return Some(lent);
+            }),
+            Lend::Paired(base) => self.lender_root(&base).map(|root| (root, Vec::new())),
+        })
+    }
+    /// How `base.m()` lends its receiver `recv`, checked as a value in `trial`, to `taker`;
+    /// `None` when it is read as a value.
+    fn lending(
+        &self,
+        base: &next::Expr,
+        recv: &TExpr,
+        taker: Option<FnId>,
+        trial: &Trial,
+    ) -> Option<Lend> {
+        let m = taker?;
+        if self.items.f(m).self_mode != SelfMode::Mut || self.erred_since(trial.mark) {
+            return None;
+        }
+        let base = unparen(base.clone());
+        if let next::Expr::Index(ix) = base {
+            return Some(Lend::Index(ix));
+        }
+        // `s[i].key.take()`: a field of the cell `s`'s `IndexedMut` lends.
+        let cell = super::cell::cell_path(&base).filter(|(ix, _)| ix.indices().next().is_some());
+        if let Some((ix, n)) = cell {
+            return Some(Lend::Cell(ix, super::cell::lent_fields(recv, n)?));
         }
         let paired =
             matches!(&recv.kind, TK::Call { f, .. } if self.facts.place_pair(f.decl).is_some());
-        if !paired || !matches!(base, next::Expr::Call(_)) {
-            return None;
-        }
-        self.rewind(mark);
-        Some(self.lender_root(&base).map(|root| (root, Vec::new())))
+        (paired && matches!(base, next::Expr::Call(_))).then_some(Lend::Paired(base))
     }
     /// Whether `e` calls a lender, so it names the place the lender lends (R05.6.5).
     pub(super) fn is_lender(&self, e: &TExpr) -> bool {

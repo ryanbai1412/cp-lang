@@ -124,13 +124,20 @@ Rules:
 ## 3. Speculation
 
 Probes (`assign.rs` `filled_ty`/`probe_ty`, `cell.rs`, `index.rs`, `stmt.rs`, `pair.rs`,
-`member.rs::lent_recv`, `domain.rs::counted_domain`, `nested.rs::nested_sig`) check and then
-discard. `probe.rs` owns every rollback: `mark()`, `rewind(mark)` (for a probe whose mark and
-rollback sit in different fns) and `probe(|cx| ..)`. A `Mark` covers everything a check outputs
-or a later branch reads: errors, obligations, `refused_names`, `assigning`, `resolved` and the
-scope tree. The `bare-truncates` arch rule counts `truncate`/`drain`/`clear` of those outside
+`nested.rs::nested_sig`) check and then discard; trials (`member.rs` with `pair.rs::lent_recv`,
+`domain.rs::counted_domain`) check and then keep or discard. `probe.rs` owns both:
+`probe(|cx| ..)`, and `trial(|cx| ..)` with `commit` or `discard`. A probe commits no facts by
+construction: a probe, and a trial until decided, records `resolved`, the scope tree and unbound
+reads into a scratch `Recorded` that replaces the body's while it runs. A probe's scratch is
+dropped, a committed trial's is appended whole, and the body's facts are never written and then
+cut back, so no `Mark` covers them. A kept check that reads written syntax another kept check
+already read (each later name of `let a, b: T = v`, an axis type the table's walk reads again)
+runs as a trial whose facts `commit_where` keeps only outside that syntax. A `Mark` covers
+what a check says or a later branch reads: errors, obligations, `refused_names`, defaulted ints
+and `assigning`; `discard` rewinds to it, and `unsay` drops what was said and keeps the facts. The `bare-truncates` arch rule counts
+`truncate`/`drain`/`clear` of errors, obligations, `refused_names` and `resolved` outside
 `probe.rs` and must stay 0; a `split_off` whose messages are said again (instances, field walks)
-is not a rollback. A rewound probe leaves no entry.
+is not a rollback.
 
 ## 4. Copies
 
@@ -170,8 +177,12 @@ zonks them: fns, top-level runs through `zonk_stmt`, default bodies, and each
   and an unclosed bracket before it (`testing.md` §2).
 - Coverage invariant on the corpus: every identifier token of an item holds exactly one entry
   (two via `also`) or is on a listed exemption.
-- Rollback: in debug builds every `rewind` asserts the output lists equal their state at the
-  mark (probes cannot be disabled: `counted_domain` picks a path from its probe).
+- Rollback: a probe's and a discarded trial's facts never reach the body's (§3). Nothing folds
+  a token's entries: `resolved_since` asserts each token holds one, and the check harness misses
+  a token with two. Its `probe-sites.cp` resolves each name a probe or a trial checks once
+  (probes cannot be disabled: `counted_domain` picks a path from its trial), and
+  `const-axis.cp`, `table-count-axis.cp`, `let-names-one-type.cp` and `type-args-once.cp` each
+  name syntax a kept check reads twice.
 - Ownership: every identifier token of a file is owned by exactly one of items and body.
 - Rename oracle: renaming each declaration (locals, fields, methods, params with named args,
   trait groups, across files) and re-checking gives the same resolution graph (each use's

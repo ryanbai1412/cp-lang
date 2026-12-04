@@ -41,9 +41,7 @@ impl<'a> Infer<'a> {
             _ => {
                 // `s[i].cnt = v`: `cnt` is written in the cell `s`'s `IndexedMut` lends.
                 let lent = super::cell::cell_path(target).and_then(|(ix, n)| {
-                    let mark = self.mark();
-                    let probe = self.expr_as_typed(target, None);
-                    self.rewind(mark);
+                    let probe = self.probe(|cx| cx.expr_as_typed(target, None));
                     Some((ix, super::cell::lent_fields(&probe, n)?))
                 });
                 if let Some((ix, fields)) = lent {
@@ -310,16 +308,17 @@ impl<'a> Infer<'a> {
     /// The type of what `place` holds once filled: a keyed container's element, or what the
     /// optional holds. Read from a probe whose diagnostics are dropped; the fill says them.
     fn filled_ty(&mut self, place: &next::Expr) -> Ty {
-        let mark = self.mark();
-        let probe = self.expr(place, None);
-        let keyed = match super::index::unparen(place.clone()) {
-            next::Expr::Index(ix) => ix.base().is_some_and(|b| {
-                let b = self.expr(&b, None);
-                self.keyed(&b.ty)
-            }),
-            _ => false,
-        };
-        self.rewind(mark);
+        let (probe, keyed) = self.probe(|cx| {
+            let probe = cx.expr(place, None);
+            let keyed = match super::index::unparen(place.clone()) {
+                next::Expr::Index(ix) => ix.base().is_some_and(|b| {
+                    let b = cx.expr(&b, None);
+                    cx.keyed(&b.ty)
+                }),
+                _ => false,
+            };
+            (probe, keyed)
+        });
         match self.optional_of(&probe.ty) {
             Some(inner) if !keyed => inner,
             _ if keyed => probe.ty,
@@ -467,10 +466,7 @@ impl<'a> Infer<'a> {
     /// The type `target` reads as, checked and then forgotten: a value read before the target's
     /// cell is lent takes it.
     fn probe_ty(&mut self, target: &next::Expr) -> Ty {
-        let mark = self.mark();
-        let probe = self.expr_as_typed(target, None);
-        self.rewind(mark);
-        probe.ty
+        self.probe(|cx| cx.expr_as_typed(target, None)).ty
     }
 
     /// `place min= v` (`max=` when `max`) as a `Bool`: true when the place strictly

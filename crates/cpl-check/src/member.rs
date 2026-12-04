@@ -1,5 +1,7 @@
 //! Members: a field read or a method call on a receiver, found on its type, a bound or an
 //! extension fn (R08.1.4).
+mod context;
+
 use super::call::CallArg;
 use super::expr::block;
 use super::*;
@@ -503,12 +505,21 @@ impl<'a> Infer<'a> {
         if written.is_empty() || member_of(&self.items.s(d).methods, name).is_some() {
             return false;
         }
+        // Where it walks, this is the reading of `written` that stands: the base is then read as
+        // a value unrecorded (`member`); where it does not, a later reading names them.
         let mut pre = Vec::new();
-        let given = (written.iter())
-            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
-            .collect::<Vec<_>>();
-        let given = self.shapes.with_defaults_of(d, &given);
-        self.is_domain(&Ty::Struct(d, given, Vec::new()))
+        let (walks, named) = self.trial(|cx| {
+            let given = (written.iter())
+                .map(|t| cx.body_ty_open(t, &[], &mut pre, true))
+                .collect::<Vec<_>>();
+            let given = cx.shapes.with_defaults_of(d, &given);
+            cx.is_domain(&Ty::Struct(d, given, Vec::new()))
+        });
+        match walks {
+            true => self.commit(named),
+            false => self.discard(named),
+        }
+        walks
     }
     /// `T.f(args)`, as `V.cuts.count`: a fn without `self` of a trait `T` implements, or of a
     /// bound when `T` is a parameter, as a made fn's `A.count` is.
@@ -726,52 +737,6 @@ impl<'a> Infer<'a> {
         };
         let call = self.lend_args(&mut pre, lends, call);
         block(pre, call)
-    }
-    /// `opt.k`: what the innermost `with` around it set, else the field's default (R09.1.2).
-    fn ctx_read(&mut self, base: &next::Expr, name: Called<'_>, span: Span) -> Option<TExpr> {
-        let Some(n) = &bare_name(base) else {
-            return None;
-        };
-        let Some(decls::Named::Context(id)) = (self.lookup(n).is_none())
-            .then(|| self.named(self.b.module, n))
-            .flatten()
-        else {
-            return None;
-        };
-        let c = self.items.context(id);
-        let Some(f) = c
-            .fields
-            .iter()
-            .find(|f| self.syms.get(name.text) == Some(f.name))
-        else {
-            let code = cpl_diag::codes::UNKNOWN_FIELD;
-            self.err(
-                span,
-                Msg::verdict(code, format!("context `{n}` has no field `{}`", name.text)),
-            );
-            return Some(TExpr {
-                kind: TK::Error,
-                ty: Ty::Error,
-                span,
-            });
-        };
-        let set = (self.b.frames.iter().rev()).find(|x| x.ctx == id && x.field == name.text);
-        let (value, m) = match set {
-            Some(x) => (x.value.clone(), self.b.module),
-            None => (f.default.clone()?, c.module),
-        };
-        let m = std::mem::replace(&mut self.b.module, m);
-        let ty = match &f.ty {
-            decls::TyForm::Written(t) => self.body_ty(t, &mut Vec::new()),
-            _ => {
-                let msg = format!("context `{n}`'s field `{}` has no written type", name.text);
-                self.err(span, Msg::internal(msg));
-                Ty::Error
-            }
-        };
-        let v = self.expr(&value, Some(&ty));
-        self.b.module = m;
-        Some(self.coerce(v, &ty))
     }
 
     /// `m.f` of an inline `mod m:`: what `m` declares `pub` as `f` (R11.1.3, R11.1.2).
@@ -995,26 +960,8 @@ impl<'a> Infer<'a> {
             Some((n, self.shapes.by_arity(d, written.len())))
         });
         if let (Some((_, d)), None) = (named, call) {
-            if let Some(e) = self.struct_const(d, name, written_targs, span) {
+            if let Some(e) = self.type_value(d, &written, name, written_targs, span) {
                 return e;
-            }
-        }
-        // `MaxSub.zero`: a self-less `@get` fn of a trait the struct implements, read without
-        // `()`, where the struct has no member of that name.
-        if let (Some((_, d)), None) = (named, call) {
-            if let Some(e) = self.static_fn_value(d, &written, name, written_targs, span) {
-                return e;
-            }
-            if member_of(&self.items.s(d).methods, name).is_none() && !self.walks_for(d, name) {
-                let mut pre = Vec::new();
-                let given = (written.iter().take(self.items.s(d).generics.len()))
-                    .map(|t| self.body_ty_open(t, &[], &mut pre, true))
-                    .collect::<Vec<_>>();
-                let t = Ty::Struct(d, self.shapes.with_defaults_of(d, &given), Vec::new());
-                if let Some(e) = self.type_static(t, name, None, span) {
-                    self.no_targs(name, written_targs, span);
-                    return block(pre, e);
-                }
             }
         }
         // `Subset<B>.empty`: a self-less `@get` fn of the type, read without `()`.
@@ -1083,12 +1030,11 @@ impl<'a> Infer<'a> {
         }
         // A `for` walks `base.name`, not `base`.
         let walk = std::mem::take(&mut self.b.allow_region);
-        let mark = self.mark();
         // `P.mk` of struct `P` read as a value still names `P`, which `type_base` recorded.
-        let recv = match typed {
-            true => self.unrecorded(|cx| cx.expr(base, None)),
-            false => self.expr(base, None),
-        };
+        let (recv, trial) = self.trial(|cx| match typed {
+            true => cx.unrecorded(|cx| cx.expr(base, None)),
+            false => cx.expr(base, None),
+        });
         self.b.allow_region = walk;
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).
@@ -1103,7 +1049,7 @@ impl<'a> Infer<'a> {
             },
         };
         let (mut pre, at) = (Vec::new(), self.at(base));
-        let Some(lent) = self.lent_recv(base, &recv, taker, mark, &mut pre) else {
+        let Some(lent) = self.lent_recv(base, &recv, taker, trial, &mut pre) else {
             return self.member_on(recv, name, call, span, want, written_targs);
         };
         let Some((root, keys)) = lent else {
