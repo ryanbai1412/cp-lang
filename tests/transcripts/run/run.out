@@ -28,7 +28,7 @@
 > {"jsonrpc":"2.0","id":5,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":"","limits":{"steps":1000}}}
 < []
 < []
-< [{"id":5,"jsonrpc":"2.0","result":{"kind":"ran","limit":"steps","status":"limit","stderr":"","stdout":"","stdoutLossy":false,"steps":1048576,"truncated":false}}]
+< [{"id":5,"jsonrpc":"2.0","result":{"kind":"ran","limit":"steps","status":"limit","stderr":"","stdout":"","stdoutLossy":false,"steps":1000,"truncated":false}}]
 < []
 > {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":5},"contentChanges":[{"text":"for i in 0..1000:\n    print(i)\n"}]}}
 < []
