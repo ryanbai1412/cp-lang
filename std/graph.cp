@@ -17,7 +17,7 @@
 //!
 //! Customizing a graph is a lambda over `g.out(u)`; nothing is rebuilt.
 //! Unreachable is `None`. Whole-graph algorithms need `V: Domain`.
-use std.algebra.{FromOp, Monoid, Semiring}
+use std.algebra.{FromOp, Monoid, Semiring, Summand}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.dsu.{Dsu}
@@ -3378,20 +3378,20 @@ pub fn de_bruijn(k: 1.., n: Int) -> List<Int>:
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 2, w: 2), (u: 0, v: 2, w: 2)]; kruskal(es) == (total: 3, take: [true, true, false])`
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 2, w: 2), (u: 0, v: 2, w: 2)]; kruskal(es, by: e => desc(e.w)).take == [false, true, true]`
-pub fn kruskal<V, E, W, R: (u: V, v: V, w: W, ..), K: Ord>(
+pub fn kruskal<V, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(
     edges: [E]R,
     by: R -> K = e => e.w,
-) -> (total: W, take: [E]Bool) where W: Zero + Add:
+) -> (total: W.Sum, take: [E]Bool) where W.Sum: Add:
     var order = E.collect()
     order.sort(by: e => by(edges[e]))
     var dsu = Dsu<V>()
-    var total = W.zero
+    var total = W.none
     var take: [E]Bool = false
     for e in order:
         let r = edges[e]
         if dsu.unite(r.u, r.v):
             take[e] = true
-            total += r.w
+            total += r.w.widen()
     (total:, take:)
 
 /// A minimum spanning tree of the dense graph `w` (Prim without a heap), rooted at

@@ -14190,6 +14190,11 @@ std-graph/kruskal-ties-and-disconnected.cp	run	canonical	pass
 std-graph/kruskal-ties-and-disconnected.cp	run	cpp	pass	
 std-graph/kruskal-ties-and-disconnected.cp	run	engine	pass	
 std-graph/kruskal-ties-and-disconnected.cp	run	interp	pass	
+std-graph/kruskal-totals-range-weights-as-int.cp	check	next	pass	
+std-graph/kruskal-totals-range-weights-as-int.cp	run	canonical	pass	
+std-graph/kruskal-totals-range-weights-as-int.cp	run	cpp	pass	
+std-graph/kruskal-totals-range-weights-as-int.cp	run	engine	pass	
+std-graph/kruskal-totals-range-weights-as-int.cp	run	interp	pass	
 std-graph/list-graph-transpose-and-spanning-tree.cp	check	next	wrong-reject	check: program:9:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/matrix-closure-no-arcs.cp	check	next	pass	
 std-graph/matrix-closure-no-arcs.cp	run	canonical	pass	

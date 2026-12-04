@@ -2799,6 +2799,7 @@ std-graph/johnson-no-edges.cp	125	6	125
 std-graph/k-shortest-unreachable-is-empty.cp	154	8	154
 std-graph/keep-record-is-structurally-weighted.cp	85	3	85
 std-graph/kruskal-ties-and-disconnected.cp	127	6	127
+std-graph/kruskal-totals-range-weights-as-int.cp	125	6	125
 std-graph/matrix-closure-no-arcs.cp	87	3	87
 std-graph/min-mean-cycle-acyclic-is-none.cp	133	6	133
 std-graph/negative-cycle-none.cp	117	6	117
@@ -3196,7 +3197,7 @@ std-models/geometry-area.cp	357	13	357
 std-models/geometry-float.cp	227	7	227
 std-models/geometry-hull.cp	616	17	616
 std-models/geometry-planar.cp	606	27	606
-std-models/graph-cuts.cp	560	25	560
+std-models/graph-cuts.cp	562	25	562
 std-models/graph-misc.cp	295	13	295
 std-models/graph-paths.cp	461	17	461
 std-models/graph-trees.cp	287	13	287

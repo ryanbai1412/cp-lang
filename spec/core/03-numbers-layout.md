@@ -117,7 +117,8 @@ the operation's impl chooses (`Folds<T>.Acc`): `Int` for `+`, `*`, `^`, `|`, `&`
 `Monoid<Int>`, each element read as an `Int` for free, and `T` for `max` and `min`, so an empty
 `List<1..=9>.fold(max)` is `1` (decisions 456, 580, 799). `Prefix(a)` and `Fenwick(a)`, which
 have no operation, hold sums in what the element type chooses (`Summand.Sum`): `Int` for a
-range type, and the type itself for one with `+` and a zero. Likewise a value of a range
+range type, and the type itself for one with `+` and a zero; so does `kruskal`'s total, so
+an MST over `w: 1..=1e9` totals an `Int`. Likewise a value of a range
 type is an `Int` wherever it is read: `max(lo - k, s.l)` with `s.l:
 0..=1e9` is an `Int`. (R03.1.7)
 
