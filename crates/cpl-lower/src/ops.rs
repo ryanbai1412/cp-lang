@@ -159,7 +159,14 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         let v = self.expr(x, out);
-        let v = mk(EK::Intr(Intr::Neg, vec![Arg::Value(v)], site));
+        // Where `overflow` is off, `-x` is `0 - x` wrapped, as `a - b` is (R09.3.4).
+        let v = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
+            true => {
+                let zero = Arg::Value(mk(EK::Int(0)));
+                mk(EK::Intr(Intr::SubWrap, vec![zero, Arg::Value(v)], site))
+            }
+            false => mk(EK::Intr(Intr::Neg, vec![Arg::Value(v)], site)),
+        };
         self.spill(v, out)
     }
     /// `a / b` or `a % b` where `div` checks are off: by zero it is 0 (R09.3.6), as IR every

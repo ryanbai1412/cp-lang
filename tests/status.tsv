@@ -7820,6 +7820,11 @@ core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	canonical	pass
 core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	cpp	pass	
 core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	engine	pass	
 core-09/loop-counter-near-the-top-still-checks-its-body.cp	run	interp	pass	
+core-09/negation-follows-overflow.cp	check	next	pass	
+core-09/negation-follows-overflow.cp	run	canonical	pass	
+core-09/negation-follows-overflow.cp	run	cpp	pass	
+core-09/negation-follows-overflow.cp	run	engine	pass	
+core-09/negation-follows-overflow.cp	run	interp	pass	
 core-09/overflow-not-reached.cp	check	next	pass	
 core-09/overflow-not-reached.cp	run	canonical	pass	
 core-09/overflow-not-reached.cp	run	cpp	pass	

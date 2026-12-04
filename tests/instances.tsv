@@ -1430,6 +1430,7 @@ core-09/library-assert-holds-in-limit.cp	42	2	42
 core-09/ln-of-a-negative-traps.cp	69	2	69
 core-09/ln-of-negative-trap.cp	69	2	69
 core-09/loop-counter-near-the-top-still-checks-its-body.cp	27	1	27
+core-09/negation-follows-overflow.cp	28	1	28
 core-09/overflow-not-reached.cp	28	1	28
 core-09/overflow-trap.cp	28	1	28
 core-09/range-store-proved.cp	28	1	28

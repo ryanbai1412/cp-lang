@@ -161,3 +161,18 @@ fn a_release_build_calls_no_key_check_std_makes() {
     assert_eq!(calls(Checks::NONE), 0);
     assert!(calls(Checks::CHECKED) > 0);
 }
+
+#[test]
+fn a_release_build_negates_with_no_overflow_check() {
+    let src = "print(-read<Int>())\n";
+    let calls = |checks| {
+        let c = compile(src, &Roots::std(), false, None, checks).expect("compiles");
+        let cpp = c.cpp();
+        // The runtime defines it on a `static` line; any other line naming it calls it.
+        (cpp.lines())
+            .filter(|l| l.contains("cpl_neg(") && !l.starts_with("static"))
+            .count()
+    };
+    assert_eq!(calls(Checks::NONE), 0);
+    assert!(calls(Checks::CHECKED) > 0);
+}
