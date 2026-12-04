@@ -234,11 +234,18 @@ check.md 4).
 - **Family modules matching on `TK`:** the checker redesign replaces `TK`; decoded operands keep
   the families.
 
-## 9. Follow-up: L9-L11 (revision 3)
+## 9. Follow-up: L9-L11 (revision 3.1, after 2 reviews)
 
 L0-L8 left three faults that the split could not fix. Each one is a promise the types do not
-state, so a reader has to take it on trust. Each commit below keeps 7.1's proof (same-ir
-over the generic stage, `--mutants`, 0 differences) and 7.2's gates. No status row moves.
+state, so a reader has to take it on trust. Each commit below keeps 7.1's proof (same-ir over
+the generic stage, `--mutants`, 0 differences) and 7.2's gates. No status row moves.
+
+Two things in check.md shape these commits:
+- K3b moves every diagnostic producer from `SourceId` to `NodeRef`. So every new or changed
+  refusal here goes through `refuse_node(u, e)` (L8), never through `refuse(u, span)`. That
+  leaves fewer span call sites for K3b to move.
+- check.md's coming `TK::Unreachable` (check.md ~148) is meant to be a compile error in lower
+  once L10's matches are exhaustive. Lower then has to choose its lowering on purpose.
 
 ### 9.1 L9: operands sequenced through slots, so one value per operand is a type fact
 
@@ -250,69 +257,106 @@ guarantees that. Three callers rely on it without the type saying so:
 
 `structs.rs` zips `held` against `rest.next()` and has an arm for the impossible pair.
 
-**Target.** `place.rs` owns a sequencing builder:
+**Target.** All of this lives in `place.rs`, so check.md 4's `TypedBody` rewrite still touches
+only `expr.rs`, `stmt.rs` and `place.rs`.
 
 ```rust
-pub(super) struct Seq { done: Vec<Option<Expr<Ty>>>, fixed: Vec<bool> }
-pub(super) struct Slot(usize);          // not Clone/Copy; field private to place.rs
-pub(super) struct Sequenced(Vec<Option<Expr<Ty>>>);
+pub(super) struct Seq { id: u32, done: Vec<Option<Expr<Ty>>>, fixed: Vec<bool> }
+pub(super) struct Slot { seq: u32, i: usize }   // not Clone/Copy; fields private to place.rs
+pub(super) struct Sequenced { id: u32, done: Vec<Option<Expr<Ty>>> }
 
 impl Lw<'_> {
+    pub(super) fn seq_start(&mut self) -> Seq;                 // fresh id from a Lw counter
     pub(super) fn push(&mut self, s: &mut Seq, e: &TExpr, out: &mut Vec<Stmt<Ty>>,
                        lower: impl Fn(&mut Self, &TExpr, &mut Vec<Stmt<Ty>>) -> Expr<Ty>) -> Slot;
+    /// Fixed arity: a wrapper over seq_start/push/finish/take, so ops never sees `Seq`.
+    pub(super) fn seq<const N: usize>(&mut self, es: [&TExpr; N], out: &mut Vec<Stmt<Ty>>) -> [Expr<Ty>; N];
 }
 impl Seq { pub(super) fn finish(self) -> Sequenced; }
 impl Sequenced { pub(super) fn take(&mut self, s: Slot) -> Expr<Ty>; }
 ```
 
 - `push` holds today's `seq_by` loop body unchanged: lower into `tail`, spill, save earlier
-  non-fixed operands when `tail` can write, extend `out`. It returns the slot of the value it stored.
-- `take` consumes its `Slot`. A slot comes only from `push` and is taken once, so `take` cannot
-  miss. Its `expect` states a module invariant that no caller can break, not a promise to the caller.
-- `seq` and `seq_by` are deleted. Every caller goes through `push`:
-  - **ops (`bin`, `divided_or_0`):** `let [a, b] = [l, r].map(|x| self.push(&mut s, x, out, Self::expr));`
-    then `take` each. `divided_or_0` loses its refusal: the short case can't happen.
-  - **args:** items become `enum Pending<'e> { Value(Slot), Lend(&'e TExpr) }` (the place of a `TArg::Mut`), in source order.
-    After `finish`, `Value(s) => Arg::Value(done.take(s))` and `Lend(p) => Arg::Lend(self.place(p, out))`.
-    The match is exhaustive and has no `continue`. Lends still lower after every value, as today.
+  non-fixed operands when `tail` can write, then extend `out`. It returns the slot of the value it
+  stored. Today's dead `before` (place.rs ~41, ~70) is dropped.
+- **The invariant is a module invariant, not a type fact.** A `Slot` is consumed by `take`, so
+  it's taken at most once. Mixing two `Seq`s, or taking before `finish`, is still expressible.
+  `take` therefore `debug_assert!`s `slot.seq == self.id`, and its `expect` names the invariant.
+  It is the one allowed exception to 9.2's "no panic in an arm" rule: it guards a module-private
+  index, not a match over user-shaped input.
+  `Slot`s never leave `place.rs` and its direct callers within one fn. If they ever must,
+  branding (an invariant lifetime) replaces the id.
+- `seq_by` is deleted. Callers:
+  - **ops (`bin`, `cmp`, `divided_or_0`):** `let [a, b] = self.seq([l, r], out);`.
+    `divided_or_0` loses its refusal: the short case can't happen.
+  - **operand lowering is unchanged per caller.** `seq` lowers with `Self::expr`, as `seq` does
+    today. `args_into` lowers with `Self::operand`, as `args` does today, and `operand` can give
+    `EK::Pass(p, true, _)`.
+  - **args:** items become `enum Pending<'e> { Value(Slot), Lend(&'e TExpr) }` (the place of a
+    `TArg::Mut`), in source order. After `finish`, `Value(s) => Arg::Value(done.take(s))` and
+    `Lend(p) => Arg::Lend(self.place(p, out))`. The match is exhaustive and has no `continue`.
+    Lends still lower after every value, as today.
   - **call_value:** pushes the callee into the same `Seq` before the args, through
     `args_into(&mut Seq, ..) -> Vec<Pending>`. The callee is `done.take(callee)`. The `Bug`
-    refusal and its `Unset` fallback are deleted.
+    refusal and its `Unset` fallback are deleted. The callee is pushed with `Self::operand`, so
+    evaluation order and its lowering stay as they are: today the callee is the first operand of
+    `args(Some(&f), ..)`.
   - **structs:** a field is `Held(..)` or `Value(Slot)`, with no zip against an iterator.
-- Rejected: `debug_assert_eq!(out.len(), es.len())` keeps the promise unwritten. Const-generic
-  `[Expr; N]` doesn't fit args or structs, and two entry points would duplicate the loop.
-  Branded lifetimes (generativity) are too much for one module-private index.
+- Considered: a shape-preserving `seq_items(Vec<Either<&TExpr, T>>) -> Vec<Either<Expr, T>>`.
+  It is total for args, structs and `call_value` with no index. It can't give `bin`/`cmp` a fixed
+  arity, though, so it would still need the const wrapper, and that is built on slots anyway.
+  One mechanism beats two.
+- Rejected: `debug_assert_eq!(vals.len(), es.len())` leaves the promise unwritten at every caller.
 
 ### 9.2 L10: every match over our own enums is exhaustive
 
-13 `wildcard-arms` allowances remain: place 4, positions 3, structs 3, ops 2, control 1.
-- Where the matched enum is ours (`TK`, `EK`, `BinOp`, `Ty`, `Unbuilt`, ...), name every
-  variant. Variants that share behavior go in one `|` arm.
-- An arm that is impossible by construction becomes `Unbuilt::Bug` through `refuse`, as L6
-  settled. It is never `unreachable!`, and never silence.
-- A `_` stays only over a foreign enum or a non-enum scrutinee (integers, tuples of bools).
-  The commit body lists each one that remains.
-- `cargo xtask arch --fix` lowers the counts. The target is 0 rows for cpl-lower, or one row
-  per listed foreign match.
+There are 13 `wildcard-arms` allowances: place 4, positions 3, structs 3, ops 2, control 1. The
+lint counts only lines starting with `_ =>`, but this rule covers every wildcard over our enums:
+`_ =>`, `matches!`, `if let .. else` and `let .. else`.
+- **Remove impossible arms by restructuring first.** For example, `bin`'s
+  `And | Or => return self.lazy(..)` early return moves into the match, so the `_` arm that
+  "can't be And/Or" no longer exists.
+- **An arm that restructuring can't remove** becomes `Unbuilt::Bug` through `refuse_node`, never
+  `unreachable!`, never silence.
+- **An arm the user can reach** keeps its spec-named `Unbuilt` variant, not `Bug`. One is
+  `BinOp::Coalesce`, which the checker emits after its own error (cpl-check expr.rs ~110), so it
+  keeps `Unbuilt::Operator`, and L8 drops it as explained. `ops.rs` ~94's `_ => Intr::Ge` names
+  `Ge`, and sends `In | NotIn` (rewritten by the checker, expr.rs ~373) to `Bug`.
+- **A real default** may keep its `_` only when the arm is the general case, right for any future
+  variant. Predicates (`writes_nothing`, `pure`, `constant`, `is_place`) qualify only when they
+  give the conservative answer: "may write", "not pure", "not constant". Lowering defaults
+  qualify too: control ~93 and place ~216 over `EK`; place ~108, structs ~17/43/79 over `TK`;
+  place ~222 over `Stmt`; positions ~232 over `Ty`. Writing out 46 `TK` variants there would
+  hide the default, not state it. Each commit body lists, per site, why its `_` is the general
+  case. A `_` that silently drops or mislowers a variant is restructured instead. Example:
+  place ~185 is only `Call` because of the outer pattern at ~179, so it binds `Call` there.
+- **A `_` over a foreign enum or a non-enum scrutinee** stays and is listed, e.g. positions ~36
+  and ~52 over `Option`.
+- `cargo xtask arch --fix` lowers the counts to the listed sites. The impossible arms in `bin`
+  and `cmp`, and place ~185, go.
 
 Why: an exhaustive arm makes adding a `TK`/`EK` variant a compile error in lower, rather than a
 silent fallthrough. That's the property the lower split exists for.
 
-### 9.3 L11: no hash-order state in lower
+### 9.3 L11: no hash-order state in lower's own maps
 
-There are 4 `hash-order` allowances: lib.rs 3, frame.rs 1. They cover `funcs: HashMap<FuncKey, Func>`
-and `lambdas`/`infos: HashMap<LambdaId, LambdaInfo>`.
-- `funcs` is collected, then sorted by key (`lib.rs` ~114), so it becomes a `BTreeMap<FuncKey, Func>`
-  and the sort-and-remove pass goes away.
-- `lambdas`/`infos` (`LambdaId` is a struct key, not a dense index) become a `BTreeMap`, built once
-  per `lower` call and borrowed by `Frame` as today.
+There are 4 `hash-order` allowances: lib.rs 3, frame.rs 1.
+- **`funcs`** becomes a plain `Vec<Func>`. Its keys are unique by construction (main, case,
+  deduped intrinsics, lambdas). It is sorted once with `cpl_ir::order`'s `cmp_in`, the order the
+  IR uses today, not the derived `Ord`, so same-ir stays at 0. Two adjacent equal keys after
+  the sort are a lower bug, refused as `Unbuilt::Bug` through `refuse_item`. A `HashMap` would
+  hide such a bug by overwriting.
+- **`lambdas`/`infos`** are not lower's to change. `ItemIn.lambdas` is pub, built in
+  `cpl-driver/linked/lowered.rs` and read by `cpl_check::group_free`, and check.md moves the
+  lambda table into `Answer`. Lower only does key lookups on it, so no order leaks. Its type
+  changes where check.md's `Answer` produces it. The frame.rs row and the lib.rs rows that name
+  it stay until then, with that reason in the commit body.
 - The commit body gives the measured lower time on `bench-loop` before and after. A slowdown over
   2% gets reported before landing, not absorbed.
 
 ### 9.4 Not done, with reasons
 
-- **frame.rs (528 lines)** is not split. It holds the one `Frame` that L1 made swappable as a
-  whole, and splitting it by size would scatter that state again. It splits when a new concern
-  adds state of its own.
-- **L8's rule drops nothing in any input today.** It stays pinned by its unit test. K3b
-  (check.md) produces the first real case, and then a conformance case replaces the unit-only pin.
+- **frame.rs (528 lines)** is under the 800-line cap and has one concern: a fn's frame. It
+  splits when it nears the cap or gains a second concern.
+- **L8's rule drops nothing in any input today.** It stays pinned by its unit test. K3b produces
+  the first real case, and then a conformance case replaces the unit-only pin.
