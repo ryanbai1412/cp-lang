@@ -10745,3 +10745,17 @@ item when the blanket reaches it through its own `FromOp` impls (R08.1.9), so `m
 turned into `Monoid<Int>.of(max)`. The 43eaa7083 rebind-to-`Int` fallback is deleted. Reverse:
 `Acc` on `FromOp` itself, if a bound can one day say `M.Acc == T` so the 47 bounds could
 migrate.
+
+## 800. Graph path lengths and tree totals use `Folds` and `Summand` (stdlib, 2026-12-04)
+
+Decision 315 makes a path length over `w: 1..=1e9` an `Int`, but only the 43eaa7083 rebind
+kept it true, and decision 799 deleted that rebind: `dijkstra(g, from: [(s, 0)])` typed `from`
+as `List<(V, Int)>` against `Seq<(V, 1..=1e9)>`, and `kruskal(pipes)` (ccc17s4) met no `Add`.
+The two mechanisms of decision 799 make it true without a checker rule. `dijkstra` has an
+operation, so its `step: M` chooses: distances are `M.Acc` (`Int` for `+` over a range, the
+weight's own type for `max`, so a bottleneck stays in range), each weight read by
+`step.into_acc`. `bellman_ford`, `johnson`, `k_shortest`, `negative_cycle`,
+`fixed_cost_paths`, `kruskal`, `prim`, `boruvka` and `arborescence` only add weights, so the
+weight type chooses: they hold `W.Sum` and read each weight by `widen`. `Paths`' indexing and
+`Show` drop their unused `W: Add` bound, so a range-typed `Paths` reads. Reverse: give each
+function an operation parameter, if a non-`+` path algebra is wanted beyond `dijkstra`.

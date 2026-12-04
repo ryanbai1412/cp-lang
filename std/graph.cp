@@ -17,7 +17,7 @@
 //!
 //! Customizing a graph is a lambda over `g.out(u)`; nothing is rebuilt.
 //! Unreachable is `None`. Whole-graph algorithms need `V: Domain`.
-use std.algebra.{FromOp, Monoid, Semiring, Summand}
+use std.algebra.{Folds, FromOp, Monoid, Semiring, Summand}
 use std.bitset.{Bitset}
 use std.deque.{Deque}
 use std.dsu.{Dsu}
@@ -1315,7 +1315,7 @@ pub struct Paths<V, W, A>:
         reverse(mut out)
         out
 
-impl<V, W: Add, A> IndexGet<V, ?W> for Paths<V, W, A>:
+impl<V, W, A> IndexGet<V, ?W> for Paths<V, W, A>:
     /// `p[v]` is `v`'s distance, `None` when the search never reached it.
     fn at(self, v: V) -> lends ?W = dist[v]
 
@@ -1432,7 +1432,9 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
 
 /// Shortest distances from `(vertex, starting distance)` pairs (a vertex given twice keeps the
 /// smaller start). `step` is how a path's cost grows by one arc, anything `Monoid.of` accepts:
-/// `+` (the sum of weights) by default, `max` for the bottleneck path. A binary heap with lazy
+/// `+` (the sum of weights) by default, `max` for the bottleneck path. Distances are held in
+/// `step`'s accumulator (`Folds`): `Int` for `+` over range weights such as `w: 1..=1e9`, so a path
+/// past 1e9 does not overflow its weights' range, and the weight type for `max`. A binary heap with lazy
 /// deletion; `until: f` stops once a vertex `v` with `f(v)` is settled, one `until` call per
 /// settled vertex.
 ///
@@ -1491,19 +1493,19 @@ pub fn bfs01<V, G: WeightedNext<V, Int>>(
     to: "dijkstra(Graph.directed(es), from: [(s, 0)])",
     holes: "pq, dist",
 )
-pub fn dijkstra<V, W: Ord + Clone, G: WeightedNext<V, W>, M: FromOp<W>>(
+pub fn dijkstra<V, W, G: WeightedNext<V, W>, M: Folds<W>>(
     g: G,
-    from: Seq<(V, W)>,
+    from: Seq<(V, M.Acc)>,
     step: M = (+),
     until: V -> Bool = v => false,
     hashed: Bool = false,
-) -> Paths<V, W, G.Arc>:
-    var dist: [V]?W = None
+) -> Paths<V, M.Acc, G.Arc> where M.Acc: Ord + Clone:
+    var dist: [V]?M.Acc = None
     var back: [V]?(from: V, via: G.Arc) = None
     var done: [V]Bool = false
     var order = List<V>()
-    var h = MinHeap<(W, V)>()
-    let grow = Monoid<W>.of(step)
+    var h = MinHeap<(M.Acc, V)>()
+    let grow = step.acc_monoid()
     for (s, d0) in from:
         let better = if let cur = dist[s]: d0 < cur else: true
         if better:
@@ -1516,7 +1518,7 @@ pub fn dijkstra<V, W: Ord + Clone, G: WeightedNext<V, W>, M: FromOp<W>>(
         if until(u): break
         for a in g.out(u):
             let v = a.to
-            let nd = grow.op(du, a.w)
+            let nd = grow.op(du, step.into_acc(a.w))
             assert not (nd < du), "dijkstra: an arc made a path cheaper"
             let better = if let dv = dist[v]: nd < dv else: true
             if better:
@@ -1539,26 +1541,26 @@ pub fn dijkstra<V, W: Ord + Clone, G: WeightedNext<V, W>, M: FromOp<W>>(
 /// ties: `domain S = 0..3; let p = fixed_cost_paths([S(0)], [10, 20], cost: m => 1, step: (m, s) => if s == S(0): Some(S(2)) else: None); p.arcs(2) == Some([10])`
 /// traps: on a negative cost
 /// example: `domain S = 0..5; let p = fixed_cost_paths([S(0)], [1, 2], cost: m => if m == 1: 1 else: 3, step: (m, s) => if Int(s) + m < 5: Some(S(Int(s) + m)) else: None); p[4] == Some(4) and p[2] == Some(2)`
-pub fn fixed_cost_paths<S, M, W: Add + Ord + Zero>(
+pub fn fixed_cost_paths<S, M, W: Summand>(
     from: List<S>,
     moves: List<M>,
     cost: M -> W,
     step: (M, S) -> ?S,
     until: S -> Bool = s => false,
-) -> Paths<S, W, M>:
-    let price = [cost(mv) for mv in moves]
-    for p in price: assert p >= W.zero
-    var dist: [S]?W = None
+) -> Paths<S, W.Sum, M> where W.Sum: Add + Ord:
+    let price = [cost(mv).widen() for mv in moves]
+    for p in price: assert p >= W.none
+    var dist: [S]?W.Sum = None
     var back: [S]?(from: S, via: M) = None
     var order = List<S>()
     for s in from:
         if dist[s] == None:
-            dist[s] = W.zero
+            dist[s] = W.none
             order.push(s)
             if until(s): return Paths(dist, back, order)
     var at = List.filled(moves.len, 0)
     while true:
-        var best: ?(d: W, j: Int, t: S) = None
+        var best: ?(d: W.Sum, j: Int, t: S) = None
         for j in 0..moves.len:
             while at[j] < order.len:
                 let s = order[at[j]]
@@ -1592,11 +1594,11 @@ pub fn fixed_cost_paths<S, M, W: Add + Ord + Zero>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)])![1] == Some(2)`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; bellman_ford(Graph.directed(es), from: [(V(0), 0)]) == None`
-pub fn bellman_ford<V, W: Add + Ord + Clone, G: WeightedNext<V, W>>(
+pub fn bellman_ford<V, W: Summand, G: WeightedNext<V, W>>(
     g: G,
-    from: Seq<(V, W)>,
-) -> ?Paths<V, W, G.Arc>:
-    var dist: [V]?W = None
+    from: Seq<(V, W.Sum)>,
+) -> ?Paths<V, W.Sum, G.Arc> where W.Sum: Add + Ord + Clone:
+    var dist: [V]?W.Sum = None
     var back: [V]?(from: V, via: G.Arc) = None
     for (s, d0) in from:
         if dist[s] == None or d0 < dist[s]!:
@@ -1607,7 +1609,7 @@ pub fn bellman_ford<V, W: Add + Ord + Clone, G: WeightedNext<V, W>>(
         for u in V:
             if let du = dist[u].clone():
                 for a in g.out(u):
-                    let nd = du + a.w
+                    let nd = du + a.w.widen()
                     if dist[a.to] == None or nd < dist[a.to]!:
                         dist[a.to] = Some(nd)
                         back[a.to] = Some((from: u, via: a))
@@ -2409,28 +2411,30 @@ pub fn dial<V, G: WeightedNext<V, Int>>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 4), (u: 0, v: 2, w: 5), (u: 2, v: 1, w: -3)]; let d = johnson(Graph.directed(es))!; d[0, 1] == Some(2) and d[1, 0] == None and d[1, 1] == Some(0)`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; johnson(Graph.directed(es)) == None`
-pub fn johnson<V, W: Add + Sub + Ord + Zero + Clone>(g: WeightedNext<V, W>) -> ?[V, V]?W:
-    var h: [V]W = W.zero
+pub fn johnson<V, W: Summand>(
+    g: WeightedNext<V, W>,
+) -> ?[V, V]?W.Sum where W.Sum: Add + Sub + Ord + Clone:
+    var h: [V]W.Sum = W.none
     for round in 0..V.count:
         var changed = false
         for u in V:
             for a in g.out(u):
-                let nd = h[u] + a.w
+                let nd = h[u] + a.w.widen()
                 if nd < h[a.to]:
                     h[a.to] = nd
                     changed = true
         if not changed: break
         if round == V.count - 1: return None
-    var res: [V, V]?W = None
+    var res: [V, V]?W.Sum = None
     for s in V:
-        var dist: [V]?W = None
-        dist[s] = Some(W.zero)
-        var pq = Heap<(W, V)>()
-        pq.push((W.zero, s))
+        var dist: [V]?W.Sum = None
+        dist[s] = Some(W.none)
+        var pq = Heap<(W.Sum, V)>()
+        pq.push((W.none, s))
         while let (d, u) = pq.pop():
             if dist[u]! != d: continue
             for a in g.out(u):
-                let nd = d + a.w + h[u] - h[a.to]
+                let nd = d + a.w.widen() + h[u] - h[a.to]
                 if dist[a.to] == None or nd < dist[a.to]!:
                     dist[a.to] = Some(nd.clone())
                     pq.push((nd, a.to))
@@ -2449,23 +2453,24 @@ pub fn johnson<V, W: Add + Sub + Ord + Zero + Clone>(g: WeightedNext<V, W>) -> ?
 /// traps: on a negative weight
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: 1)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [1, 3, 5]`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 7)]; k_shortest(Graph.directed(es), from: [V(0)], to: V(1), k: 3) == [7]`
-pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(
+pub fn k_shortest<V, W: Summand>(
     g: WeightedNext<V, W>,
     from: Seq<V>,
     to: V,
     k: Int,
-) -> List<W>:
-    var ans = List<W>()
+) -> List<W.Sum> where W.Sum: Add + Ord + Clone:
+    var ans = List<W.Sum>()
     if k <= 0: return ans
-    var rev: [V]List<(V, W)> = []
+    var rev: [V]List<(V, W.Sum)> = []
     for u in V:
         for a in g.out(u):
-            assert a.w >= W.zero, "k_shortest: negative weight"
-            rev[a.to].push((u, a.w))
-    var h: [V]?W = None
-    h[to] = Some(W.zero)
-    var rpq = Heap<(W, V)>()
-    rpq.push((W.zero, to))
+            let w = a.w.widen()
+            assert w >= W.none, "k_shortest: negative weight"
+            rev[a.to].push((u, w))
+    var h: [V]?W.Sum = None
+    h[to] = Some(W.none)
+    var rpq = Heap<(W.Sum, V)>()
+    rpq.push((W.none, to))
     while let (d, u) = rpq.pop():
         if h[u]! != d: continue
         for (p, w) in rev[u]:
@@ -2473,12 +2478,12 @@ pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(
             if h[p] == None or nd < h[p]!:
                 h[p] = Some(nd.clone())
                 rpq.push((nd, p))
-    var pq = Heap<(W, W, V)>()
+    var pq = Heap<(W.Sum, W.Sum, V)>()
     var seen_src: [V]Bool = false
     for s in from:
         if seen_src[s]: continue
         seen_src[s] = true
-        if let hs = h[s]: pq.push((hs, W.zero, s))
+        if let hs = h[s]: pq.push((hs, W.none, s))
     var cnt: [V]Int = 0
     while let (_, d, u) = pq.pop():
         if cnt[u] >= k: continue
@@ -2488,7 +2493,7 @@ pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(
             if ans.len == k: break
         for a in g.out(u):
             if let hv = h[a.to]:
-                let nd = d + a.w
+                let nd = d + a.w.widen()
                 pq.push((nd + hv, nd, a.to))
     ans
 
@@ -2504,8 +2509,8 @@ pub fn k_shortest<V, W: Add + Ord + Zero + Clone>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..3; let es: [E](u: V, v: V, w: Int) = [(u: 2, v: 0, w: 1), (u: 0, v: 1, w: 1), (u: 1, v: 0, w: -2)]; negative_cycle(Graph.directed(es))!.len == 2`
 /// example: `domain V = 0..2; domain E = 0..2; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 1), (u: 1, v: 0, w: -1)]; negative_cycle(Graph.directed(es)) == None`
-pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc>:
-    var dist: [V]W = W.zero
+pub fn negative_cycle<V, W: Summand, G: WeightedNext<V, W>>(g: G) -> ?List<G.Arc> where W.Sum: Add + Ord:
+    var dist: [V]W.Sum = W.none
     var par: [V]?V = None
     var par_arc: [V]?G.Arc = None
     var last: ?V = None
@@ -2513,7 +2518,7 @@ pub fn negative_cycle<V, W: Add + Zero + Ord, G: WeightedNext<V, W>>(g: G) -> ?L
         last = None
         for u in V:
             for a in g.out(u):
-                let nd = dist[u] + a.w
+                let nd = dist[u] + a.w.widen()
                 if nd < dist[a.to]:
                     dist[a.to] = nd
                     par[a.to] = Some(u)
@@ -3402,11 +3407,11 @@ pub fn kruskal<V, E, W: Summand, R: (u: V, v: V, w: W, ..), K: Ord>(
 /// ties: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[0, 2] = Some(1); w[2, 0] = Some(1); w[1, 2] = Some(1); w[2, 1] = Some(1); prim(w) == Some((total: 2, parent: [None, Some(0), Some(0)]))`
 /// traps: never
 /// example: `domain V = 0..3; var w: [V, V]?Int = None; w[0, 1] = Some(1); w[1, 0] = Some(1); w[1, 2] = Some(2); w[2, 1] = Some(2); w[0, 2] = Some(5); w[2, 0] = Some(5); prim(w) == Some((total: 3, parent: [None, Some(0), Some(1)]))`
-pub fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
+pub fn prim<V, W: Ord + Summand>(w: [V, V]?W) -> ?(total: W.Sum, parent: [V]?V) where W.Sum: Add:
     var parent: [V]?V = None
     var best: [V]?W = None
     var done: [V]Bool = false
-    var total = W.zero
+    var total = W.none
     if V.count == 0: return Some((total:, parent:))
     var at = V.first!
     for _ in 0..V.count:
@@ -3423,7 +3428,7 @@ pub fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
             if next == None or best[v]! < best[next!]!: next = Some(v)
         if next == None: break
         at = next!
-        total = total + best[at]!
+        total = total + best[at]!.widen()
     for v in V:
         if not done[v]: return None
     Some((total:, parent:))
@@ -3448,10 +3453,10 @@ pub fn prim<V, W: Ord + Zero + Add>(w: [V, V]?W) -> ?(total: W, parent: [V]?V):
 /// ])
 /// r.total == 5 and r.edges == [(u: 0, v: 1)]
 /// ```
-pub fn boruvka<V, C, W>(
+pub fn boruvka<V, C, W: Summand>(
     cheapest: ([V]Int) -> List<?(u: V, v: V, w: W)>
-) -> (total: W, edges: List<(u: V, v: V)>) where W: Zero + Add:
-    var total = W.zero
+) -> (total: W.Sum, edges: List<(u: V, v: V)>) where W.Sum: Add:
+    var total = W.none
     var edges = List<(u: V, v: V)>()
     if V.count <= 1: return (total:, edges:)
     var dsu = Dsu<V>()
@@ -3472,7 +3477,7 @@ pub fn boruvka<V, C, W>(
         for item in chosen:
             if let e = item:
                 if dsu.unite(e.u, e.v):
-                    total += e.w
+                    total += e.w.widen()
                     edges.push((u: e.u, v: e.v))
                     num_comps -= 1
                     merged = true
@@ -3491,13 +3496,10 @@ pub fn boruvka<V, C, W>(
 /// traps: never
 /// example: `domain V = 0..3; domain E = 0..4; let es: [E](u: V, v: V, w: Int) = [(u: 0, v: 1, w: 5), (u: 0, v: 2, w: 1), (u: 2, v: 1, w: 1), (u: 1, v: 2, w: 1)]; arborescence(es, root: V(0)) == Some((total: 2, parent: [None, Some(2), Some(1)]))`
 /// example: `domain V = 0..2; domain E = 0..1; let es: [E](u: V, v: V, w: Int) = [(u: 1, v: 0, w: 1)]; arborescence(es, root: V(0)) == None`
-pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: W, ..)>(
-    edges: [E]R,
-    root: V,
-) -> ?(
-    total: W,
+pub fn arborescence<V, E, W: Summand, R: (u: V, v: V, w: W, ..)>(edges: [E]R, root: V) -> ?(
+    total: W.Sum,
     parent: [V]?E,
-):
+) where W.Sum: Add + Sub + Zero + Ord + Clone:
     // Tarjan's form of Chu-Liu/Edmonds: from each vertex, walk back along the lightest arc
     // entering its contracted component, contracting every cycle the walk closes by merging
     // the cycle's heaps. The heaps are leftist with a lazy weight offset; the components are
@@ -3507,9 +3509,9 @@ pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: 
     for e in E:
         if edges[e].u != edges[e].v and edges[e].v != root: es.push(e)
     let m = es.len
-    var h = ArbHeap<W>(
-        w: [edges[es[i]].w for i in 0..m],
-        lazy: [W.zero for _ in 0..m],
+    var h = ArbHeap<W.Sum>(
+        w: [edges[es[i]].w.widen() for i in 0..m],
+        lazy: [W.none for _ in 0..m],
         l: [-1 for _ in 0..m],
         r: [-1 for _ in 0..m],
         rank: [1 for _ in 0..m],
@@ -3521,7 +3523,7 @@ pub fn arborescence<V, E, W: Add + Sub + Zero + Ord + Clone, R: (u: V, v: V, w: 
     var up = [-1 for _ in 0..n]
     var size = [1 for _ in 0..n]
     var joins = List<Int>()
-    var total = W.zero
+    var total = W.none
     var seen = [-1 for _ in 0..n]
     seen[root.ord] = root.ord
     var into = [-1 for _ in 0..n]
@@ -4198,7 +4200,7 @@ impl<V: Domain, G: Next<V>> Show for Complement<V, G>:
         if out.is_empty: return "no arcs"
         out
 
-impl Show for Paths<V, W: Add + Show, A>:
+impl Show for Paths<V, W: Show, A>:
     fn show(p):
         var out = ""
         for (v, d) in p.iter():

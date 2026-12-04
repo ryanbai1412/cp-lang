@@ -125,13 +125,13 @@ they use:
 
 <!-- signatures: std/graph.cp -->
 ```python
-fn dijkstra<V, W, G: WeightedNext<V, W>, M>(
+fn dijkstra<V, W, G: WeightedNext<V, W>, M: Folds<W>>(
     g: G,
-    from: Seq<(V, W)>,
+    from: Seq<(V, M.Acc)>,
     step: M = (+),
     until: V -> Bool = v => false,
     hashed: Bool = false,
-) -> Paths<V, W, G.Arc>
+) -> Paths<V, M.Acc, G.Arc>
 ```
 
 | Takes | Algorithms |

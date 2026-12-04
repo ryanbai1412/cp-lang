@@ -1812,6 +1812,7 @@ core-02/write-through-a-field-of-a-list-element.cp	run	engine	pass
 core-02/write-through-a-field-of-a-list-element.cp	run	interp	pass	
 core-03/a-fn-names-a-type-a-statement-made.cp	check	next	pass	
 core-03/a-fn-names-a-type-a-statement-made.cp	run	canonical	pass	
+core-03/a-fn-names-a-type-a-statement-made.cp	run	cpp	pass	
 core-03/a-fn-names-a-type-a-statement-made.cp	run	engine	pass	
 core-03/a-fn-names-a-type-a-statement-made.cp	run	interp	pass	
 core-03/a-generic-field-keeps-its-range-and-nested-nones.cp	check	next	pass	
@@ -1827,6 +1828,7 @@ core-03/a-list-or-handle-of-itself-is-fine.cp	run	interp	pass
 core-03/a-struct-never-holds-itself.cp	check	next	pass	E0322: a `N` would hold another `N` inline, so it has no size; keep the others in a list and hold an index
 core-03/a-type-param-that-is-int-converts-every-integer.cp	check	next	pass	
 core-03/a-type-param-that-is-int-converts-every-integer.cp	run	canonical	pass	
+core-03/a-type-param-that-is-int-converts-every-integer.cp	run	cpp	pass	
 core-03/a-type-param-that-is-int-converts-every-integer.cp	run	engine	pass	
 core-03/a-type-param-that-is-int-converts-every-integer.cp	run	interp	pass	
 core-03/abs-of-int.cp	check	next	pass	
@@ -1837,6 +1839,7 @@ core-03/abs-of-int.cp	run	interp	pass
 core-03/annotation-widens-fresh-read.cp	check	next	wrong-reject	check: program:5:17: E0302: expected `Array<0..n, Int>`, found `Array<0..n, 0..=5>`
 core-03/byte-slot-is-range.cp	check	next	pass	
 core-03/byte-slot-is-range.cp	run	canonical	pass	
+core-03/byte-slot-is-range.cp	run	cpp	pass	
 core-03/byte-slot-is-range.cp	run	engine	pass	
 core-03/byte-slot-is-range.cp	run	interp	pass	
 core-03/coalesce-fallback-outside-the-range-is-int.cp	check	next	pass	
@@ -1847,15 +1850,18 @@ core-03/coalesce-fallback-outside-the-range-is-int.cp	run	interp	pass
 core-03/const-range-store.cp	check	next	pass	E0902: 10 is out of range for `0..=9`
 core-03/domain-width-roundtrip.cp	check	next	pass	
 core-03/domain-width-roundtrip.cp	run	canonical	pass	
+core-03/domain-width-roundtrip.cp	run	cpp	pass	
 core-03/domain-width-roundtrip.cp	run	engine	pass	
 core-03/domain-width-roundtrip.cp	run	interp	pass	
 core-03/fenwick-range-elements-widen.cp	check	next	pass	
 core-03/fenwick-range-elements-widen.cp	run	canonical	pass	
+core-03/fenwick-range-elements-widen.cp	run	cpp	pass	
 core-03/fenwick-range-elements-widen.cp	run	engine	pass	
 core-03/fenwick-range-elements-widen.cp	run	interp	pass	
 core-03/field-bound-from-input.cp	check	next	pass	E0316: `a: 0..=n`: a field's bounds are fixed before input is read, but `n` is only known when the program runs
 core-03/filled-from-constant-widens.cp	check	next	pass	
 core-03/filled-from-constant-widens.cp	run	canonical	pass	
+core-03/filled-from-constant-widens.cp	run	cpp	pass	
 core-03/filled-from-constant-widens.cp	run	engine	pass	
 core-03/filled-from-constant-widens.cp	run	interp	pass	
 core-03/floor-div-zero.cp	check	next	pass	
@@ -1870,6 +1876,7 @@ core-03/fn-fields-over-two-domains-share-a-layout.cp	run	engine	pass
 core-03/fn-fields-over-two-domains-share-a-layout.cp	run	interp	pass	
 core-03/fold-over-a-byte-field-is-int.cp	check	next	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	canonical	pass	
+core-03/fold-over-a-byte-field-is-int.cp	run	cpp	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	engine	pass	
 core-03/fold-over-a-byte-field-is-int.cp	run	interp	pass	
 core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	check	next	wrong-reject	check: program:10:7: E0606: `Array<0..n, 1..=1000000000>` does not implement `Positional`
@@ -1886,6 +1893,7 @@ core-03/int-max-minus-one-ok.cp	run	engine	pass
 core-03/int-max-minus-one-ok.cp	run	interp	pass	
 core-03/int-max-plus-one-traps.cp	check	next	pass	
 core-03/int-max-plus-one-traps.cp	run	canonical	pass	
+core-03/int-max-plus-one-traps.cp	run	cpp	pass	
 core-03/int-max-plus-one-traps.cp	run	engine	pass	
 core-03/int-max-plus-one-traps.cp	run	interp	pass	
 core-03/int-min-plus-one-not-none.cp	check	next	pass	
@@ -1900,6 +1908,7 @@ core-03/int-min-plus-one-ok.cp	run	engine	pass
 core-03/int-min-plus-one-ok.cp	run	interp	pass	
 core-03/int-range-len-overflow-traps.cp	check	next	pass	
 core-03/int-range-len-overflow-traps.cp	run	canonical	pass	
+core-03/int-range-len-overflow-traps.cp	run	cpp	pass	
 core-03/int-range-len-overflow-traps.cp	run	engine	pass	
 core-03/int-range-len-overflow-traps.cp	run	interp	pass	
 core-03/intermediate-overflow-traps.cp	check	next	pass	
@@ -1919,6 +1928,7 @@ core-03/joint-bound-checked-store.cp	run	engine	pass
 core-03/joint-bound-checked-store.cp	run	interp	pass	
 core-03/local-contract-checked-on-assign.cp	check	next	pass	
 core-03/local-contract-checked-on-assign.cp	run	canonical	pass	
+core-03/local-contract-checked-on-assign.cp	run	cpp	pass	
 core-03/local-contract-checked-on-assign.cp	run	engine	pass	
 core-03/local-contract-checked-on-assign.cp	run	interp	pass	
 core-03/locals-wide.cp	check	next	pass	
@@ -1946,6 +1956,7 @@ core-03/mod-closed.cp	run	engine	pass
 core-03/mod-closed.cp	run	interp	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	check	next	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	canonical	pass	
+core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	cpp	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	engine	pass	
 core-03/mod-of-a-named-constant-meets-its-ops-again.cp	run	interp	pass	
 core-03/mod-two-moduli-dont-mix.cp	check	next	wrong-error	wanted E0302 on line 5, got: check: program:5:7: E0606: `Mod<7>` does not implement `Add<Mod<11>>`
@@ -1968,6 +1979,7 @@ core-03/narrow-arith-same-answer.cp	check	next	wrong-reject	check: program:3:21:
 core-03/narrow-array-no-wide-lint.cp	check	next	wrong-reject	check: program:3:27: E0302: expected `Array<0..=999999, 0..=1000000000>`, found `Array<0..1000000, Int>`
 core-03/narrow-range-len-spans-32-bits.cp	check	next	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	canonical	pass	
+core-03/narrow-range-len-spans-32-bits.cp	run	cpp	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	engine	pass	
 core-03/narrow-range-len-spans-32-bits.cp	run	interp	pass	
 core-03/narrow-sum-past-32-bits.cp	check	next	wrong-reject	check: program:3:21: E0302: expected `Array<0..=2, 0..=2000000000>`, found `Array<0..3, Int>`
@@ -1981,14 +1993,17 @@ core-03/no-u8.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: prog
 core-03/no-user-niche-trait.cp	check	next	pass	E0204: unknown trait `Niche`
 core-03/none-is-max-identity.cp	check	next	pass	
 core-03/none-is-max-identity.cp	run	canonical	pass	
+core-03/none-is-max-identity.cp	run	cpp	pass	
 core-03/none-is-max-identity.cp	run	engine	pass	
 core-03/none-is-max-identity.cp	run	interp	pass	
 core-03/none-test-reads-niche.cp	check	next	pass	
 core-03/none-test-reads-niche.cp	run	canonical	pass	
+core-03/none-test-reads-niche.cp	run	cpp	pass	
 core-03/none-test-reads-niche.cp	run	engine	pass	
 core-03/none-test-reads-niche.cp	run	interp	pass	
 core-03/one-payload-enum.cp	check	next	pass	
 core-03/one-payload-enum.cp	run	canonical	pass	
+core-03/one-payload-enum.cp	run	cpp	pass	
 core-03/one-payload-enum.cp	run	engine	pass	
 core-03/one-payload-enum.cp	run	interp	pass	
 core-03/optional-array-no-side-bitset.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -2004,10 +2019,12 @@ core-03/overflow-traps.cp	run	engine	pass
 core-03/overflow-traps.cp	run	interp	pass	
 core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	check	next	pass	
 core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	canonical	pass	
+core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	cpp	pass	
 core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	engine	pass	
 core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	interp	pass	
 core-03/prefix-fold-of-range-elements-in-a-fn.cp	check	next	pass	
 core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	canonical	pass	
+core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	cpp	pass	
 core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	engine	pass	
 core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	interp	pass	
 core-03/prefix-range-elements-widen.cp	check	next	pass	
@@ -2022,14 +2039,17 @@ core-03/proofs-cross-no-calls.cp	run	engine	pass
 core-03/proofs-cross-no-calls.cp	run	interp	pass	
 core-03/range-elements-fold-by-bit-ops-in-int.cp	check	next	pass	
 core-03/range-elements-fold-by-bit-ops-in-int.cp	run	canonical	pass	
+core-03/range-elements-fold-by-bit-ops-in-int.cp	run	cpp	pass	
 core-03/range-elements-fold-by-bit-ops-in-int.cp	run	engine	pass	
 core-03/range-elements-fold-by-bit-ops-in-int.cp	run	interp	pass	
 core-03/range-elements-scan-by-plus-in-int.cp	check	next	pass	
 core-03/range-elements-scan-by-plus-in-int.cp	run	canonical	pass	
+core-03/range-elements-scan-by-plus-in-int.cp	run	cpp	pass	
 core-03/range-elements-scan-by-plus-in-int.cp	run	engine	pass	
 core-03/range-elements-scan-by-plus-in-int.cp	run	interp	pass	
 core-03/range-field-niche.cp	check	next	pass	
 core-03/range-field-niche.cp	run	canonical	pass	
+core-03/range-field-niche.cp	run	cpp	pass	
 core-03/range-field-niche.cp	run	engine	pass	
 core-03/range-field-niche.cp	run	interp	pass	
 core-03/range-local-below-start-traps.cp	check	next	pass	
@@ -2073,16 +2093,19 @@ core-03/ranged-return-stmt-traps.cp	run	engine	pass
 core-03/ranged-return-stmt-traps.cp	run	interp	pass	
 core-03/ranged-return-traps.cp	check	next	pass	
 core-03/ranged-return-traps.cp	run	canonical	pass	
+core-03/ranged-return-traps.cp	run	cpp	pass	
 core-03/ranged-return-traps.cp	run	engine	pass	
 core-03/ranged-return-traps.cp	run	interp	pass	
 core-03/rb1-q30-const-range-store.cp	check	next	pass	E0902: 11 is out of range for `0..=10`
 core-03/rb1-q31-range-store-traps-checked.cp	check	next	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	canonical	pass	
+core-03/rb1-q31-range-store-traps-checked.cp	run	cpp	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	engine	pass	
 core-03/rb1-q31-range-store-traps-checked.cp	run	interp	pass	
 core-03/rb1-q32-no-u8.cp	check	next	wrong-error	wanted E0901 on line 3, got: check: program:3:8: E0204: unknown type `U8`
 core-03/read-int-just-above-spare.cp	check	next	pass	
 core-03/read-int-just-above-spare.cp	run	canonical	pass	
+core-03/read-int-just-above-spare.cp	run	cpp	pass	
 core-03/read-int-just-above-spare.cp	run	engine	pass	
 core-03/read-int-just-above-spare.cp	run	interp	pass	
 core-03/read-rejects-spare.cp	check	next	pass	
@@ -2118,6 +2141,7 @@ core-03/spec-block-niche-layout.cp	run	interp	pass
 core-03/spec-block-widths.cp	check	next	wrong-reject	check: program:10:10: E0606: `1..=1000000000` does not implement `Add`
 core-03/store-in-range-fits.cp	check	next	pass	
 core-03/store-in-range-fits.cp	run	canonical	pass	
+core-03/store-in-range-fits.cp	run	cpp	pass	
 core-03/store-in-range-fits.cp	run	engine	pass	
 core-03/store-in-range-fits.cp	run	interp	pass	
 core-03/str-plus-eq-char-if.cp	check	next	wrong-reject	check: program:6:48: E0302: expected `Str`, found `Char`
@@ -2135,6 +2159,7 @@ core-03/tag-byte-enum.cp	run	interp	pass
 core-03/wide-array-lint.cp	check	next	unbuilt	a lint
 core-03/window-plus-over-ranged-is-int.cp	check	next	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	canonical	pass	
+core-03/window-plus-over-ranged-is-int.cp	run	cpp	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	engine	pass	
 core-03/window-plus-over-ranged-is-int.cp	run	interp	pass	
 core-04/a-bool-axis-indexes-a-table.cp	check	next	wrong-reject	check: program:7:14: E0201: `Bool` is a type, not a value
@@ -13889,6 +13914,7 @@ std-graph/adjacency-is-directed-over-any-walk.cp	run	engine	pass
 std-graph/adjacency-is-directed-over-any-walk.cp	run	interp	pass	
 std-graph/adjacency-list-contains.cp	check	next	pass	
 std-graph/adjacency-list-contains.cp	run	canonical	pass	
+std-graph/adjacency-list-contains.cp	run	cpp	pass	
 std-graph/adjacency-list-contains.cp	run	engine	pass	
 std-graph/adjacency-list-contains.cp	run	interp	pass	
 std-graph/adjacency-list-deg.cp	check	next	pass	
@@ -13910,6 +13936,7 @@ std-graph/arc-of-a-list-table-is-its-element.cp	run	interp	pass
 std-graph/bellman-ford-unreachable-negative-cycle.cp	check	next	wrong-reject	check: program:6:10: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/bfs-lambda-over-grid-cells.cp	check	next	pass	
 std-graph/bfs-lambda-over-grid-cells.cp	run	canonical	pass	
+std-graph/bfs-lambda-over-grid-cells.cp	run	cpp	pass	
 std-graph/bfs-lambda-over-grid-cells.cp	run	engine	pass	
 std-graph/bfs-lambda-over-grid-cells.cp	run	interp	pass	
 std-graph/bfs-multi-source.cp	check	next	pass	
@@ -13950,22 +13977,27 @@ std-graph/bfs01-empty-from.cp	run	engine	pass
 std-graph/bfs01-empty-from.cp	run	interp	pass	
 std-graph/block-cut-tree.cp	check	next	pass	
 std-graph/block-cut-tree.cp	run	canonical	pass	
+std-graph/block-cut-tree.cp	run	cpp	pass	
 std-graph/block-cut-tree.cp	run	engine	pass	
 std-graph/block-cut-tree.cp	run	interp	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	check	next	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	canonical	pass	
+std-graph/blocks-match-a-cut-vertex-brute.cp	run	cpp	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	engine	pass	
 std-graph/blocks-match-a-cut-vertex-brute.cp	run	interp	pass	
 std-graph/blocks-of-inferred-undirected-graph.cp	check	next	pass	
 std-graph/blocks-of-inferred-undirected-graph.cp	run	canonical	pass	
+std-graph/blocks-of-inferred-undirected-graph.cp	run	cpp	pass	
 std-graph/blocks-of-inferred-undirected-graph.cp	run	engine	pass	
 std-graph/blocks-of-inferred-undirected-graph.cp	run	interp	pass	
 std-graph/blocks-single-edge.cp	check	next	pass	
 std-graph/blocks-single-edge.cp	run	canonical	pass	
+std-graph/blocks-single-edge.cp	run	cpp	pass	
 std-graph/blocks-single-edge.cp	run	engine	pass	
 std-graph/blocks-single-edge.cp	run	interp	pass	
 std-graph/boruvka-mst.cp	check	next	pass	
 std-graph/boruvka-mst.cp	run	canonical	pass	
+std-graph/boruvka-mst.cp	run	cpp	pass	
 std-graph/boruvka-mst.cp	run	engine	pass	
 std-graph/boruvka-mst.cp	run	interp	pass	
 std-graph/bounds-met-by-shape-glob-import.cp	check	next	wrong-reject	check: program:9:28: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
@@ -13976,6 +14008,7 @@ std-graph/bridges-parallel-edges.cp	run	engine	pass
 std-graph/bridges-parallel-edges.cp	run	interp	pass	
 std-graph/bridges-single-edge.cp	check	next	pass	
 std-graph/bridges-single-edge.cp	run	canonical	pass	
+std-graph/bridges-single-edge.cp	run	cpp	pass	
 std-graph/bridges-single-edge.cp	run	engine	pass	
 std-graph/bridges-single-edge.cp	run	interp	pass	
 std-graph/clique.cp	check	next	pass	
@@ -13990,6 +14023,7 @@ std-graph/closure-graph-vertex-from-seeds.cp	run	engine	pass
 std-graph/closure-graph-vertex-from-seeds.cp	run	interp	pass	
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	check	next	pass	
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	canonical	pass	
+std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	cpp	pass	
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	engine	pass	
 std-graph/closures-fixed-costs-and-until-match-dijkstra.cp	run	interp	pass	
 std-graph/complement-of-complete-empty.cp	check	next	pass	
@@ -13999,10 +14033,12 @@ std-graph/complement-of-complete-empty.cp	run	engine	pass
 std-graph/complement-of-complete-empty.cp	run	interp	pass	
 std-graph/components-isolated.cp	check	next	pass	
 std-graph/components-isolated.cp	run	canonical	pass	
+std-graph/components-isolated.cp	run	cpp	pass	
 std-graph/components-isolated.cp	run	engine	pass	
 std-graph/components-isolated.cp	run	interp	pass	
 std-graph/condense-one-component-has-no-arcs.cp	check	next	pass	
 std-graph/condense-one-component-has-no-arcs.cp	run	canonical	pass	
+std-graph/condense-one-component-has-no-arcs.cp	run	cpp	pass	
 std-graph/condense-one-component-has-no-arcs.cp	run	engine	pass	
 std-graph/condense-one-component-has-no-arcs.cp	run	interp	pass	
 std-graph/count-paths-unreachable-zero.cp	check	next	pass	
@@ -14012,10 +14048,12 @@ std-graph/count-paths-unreachable-zero.cp	run	engine	pass
 std-graph/count-paths-unreachable-zero.cp	run	interp	pass	
 std-graph/cut-vertices-path-middle.cp	check	next	pass	
 std-graph/cut-vertices-path-middle.cp	run	canonical	pass	
+std-graph/cut-vertices-path-middle.cp	run	cpp	pass	
 std-graph/cut-vertices-path-middle.cp	run	engine	pass	
 std-graph/cut-vertices-path-middle.cp	run	interp	pass	
 std-graph/cut-vertices-star.cp	check	next	pass	
 std-graph/cut-vertices-star.cp	run	canonical	pass	
+std-graph/cut-vertices-star.cp	run	cpp	pass	
 std-graph/cut-vertices-star.cp	run	engine	pass	
 std-graph/cut-vertices-star.cp	run	interp	pass	
 std-graph/dag-fold-self-loop-is-none.cp	check	next	pass	
@@ -14025,35 +14063,55 @@ std-graph/dag-fold-self-loop-is-none.cp	run	engine	pass
 std-graph/dag-fold-self-loop-is-none.cp	run	interp	pass	
 std-graph/dag-fold-single-vertex.cp	check	next	pass	
 std-graph/dag-fold-single-vertex.cp	run	canonical	pass	
+std-graph/dag-fold-single-vertex.cp	run	cpp	pass	
 std-graph/dag-fold-single-vertex.cp	run	engine	pass	
 std-graph/dag-fold-single-vertex.cp	run	interp	pass	
 std-graph/dfs-from-nothing-is-empty.cp	check	next	pass	
 std-graph/dfs-from-nothing-is-empty.cp	run	canonical	pass	
+std-graph/dfs-from-nothing-is-empty.cp	run	cpp	pass	
 std-graph/dfs-from-nothing-is-empty.cp	run	engine	pass	
 std-graph/dfs-from-nothing-is-empty.cp	run	interp	pass	
 std-graph/dfs-shared-seen-is-not-copied.cp	check	next	pass	
 std-graph/dfs-shared-seen-is-not-copied.cp	run	canonical	pass	
+std-graph/dfs-shared-seen-is-not-copied.cp	run	cpp	pass	
 std-graph/dfs-shared-seen-is-not-copied.cp	run	engine	pass	
 std-graph/dfs-shared-seen-is-not-copied.cp	run	interp	pass	
 std-graph/dfs-shares-seen.cp	check	next	pass	
 std-graph/dfs-shares-seen.cp	run	canonical	pass	
+std-graph/dfs-shares-seen.cp	run	cpp	pass	
 std-graph/dfs-shares-seen.cp	run	engine	pass	
 std-graph/dfs-shares-seen.cp	run	interp	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	check	next	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	canonical	pass	
+std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	cpp	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	engine	pass	
 std-graph/dfs-tree-forwards-a-stopping-callback.cp	run	interp	pass	
 std-graph/dial-source-and-unreachable.cp	check	next	wrong-reject	check: program:6:13: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
-std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	check	next	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	check	next	pass	
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	canonical	pass	
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	cpp	pass	
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	engine	pass	
+std-graph/dijkstra-from-a-list-of-sources-and-distances.cp	run	interp	pass	
 std-graph/dijkstra-multi-source-and-until.cp	check	next	pass	
 std-graph/dijkstra-multi-source-and-until.cp	run	canonical	pass	
+std-graph/dijkstra-multi-source-and-until.cp	run	cpp	pass	
 std-graph/dijkstra-multi-source-and-until.cp	run	engine	pass	
 std-graph/dijkstra-multi-source-and-until.cp	run	interp	pass	
+std-graph/dijkstra-over-range-weights-sums-in-int.cp	check	next	pass	
+std-graph/dijkstra-over-range-weights-sums-in-int.cp	run	canonical	pass	
+std-graph/dijkstra-over-range-weights-sums-in-int.cp	run	cpp	pass	
+std-graph/dijkstra-over-range-weights-sums-in-int.cp	run	engine	pass	
+std-graph/dijkstra-over-range-weights-sums-in-int.cp	run	interp	pass	
 std-graph/dijkstra-over-vertex-state-pairs.cp	check	next	pass	
 std-graph/dijkstra-over-vertex-state-pairs.cp	run	canonical	pass	
+std-graph/dijkstra-over-vertex-state-pairs.cp	run	cpp	pass	
 std-graph/dijkstra-over-vertex-state-pairs.cp	run	engine	pass	
 std-graph/dijkstra-over-vertex-state-pairs.cp	run	interp	pass	
-std-graph/dijkstra-range-weights-sum-as-int.cp	check	next	wrong-reject	check: program:8:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/dijkstra-range-weights-sum-as-int.cp	check	next	pass	
+std-graph/dijkstra-range-weights-sum-as-int.cp	run	canonical	pass	
+std-graph/dijkstra-range-weights-sum-as-int.cp	run	cpp	pass	
+std-graph/dijkstra-range-weights-sum-as-int.cp	run	engine	pass	
+std-graph/dijkstra-range-weights-sum-as-int.cp	run	interp	pass	
 std-graph/dijkstra-step-max-is-the-bottleneck-path.cp	check	next	wrong-reject	check: program:13:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/dijkstra-step-that-makes-a-path-cheaper-traps.cp	check	next	wrong-reject	check: program:8:9: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/dominators-unreachable-none.cp	check	next	pass	
@@ -14065,6 +14123,7 @@ std-graph/edge-domain-as-arc-type-reported-at-spelling.cp	check	next	pass	E0606:
 std-graph/edge-domain-as-arc-type-reported-for-pairs-too.cp	check	next	pass	E0606: `E` does not implement `Target`
 std-graph/edges-undirected-ends-in-v-order.cp	check	next	pass	
 std-graph/edges-undirected-ends-in-v-order.cp	run	canonical	pass	
+std-graph/edges-undirected-ends-in-v-order.cp	run	cpp	pass	
 std-graph/edges-undirected-ends-in-v-order.cp	run	engine	pass	
 std-graph/edges-undirected-ends-in-v-order.cp	run	interp	pass	
 std-graph/euler-walk-no-edges.cp	check	next	pass	
@@ -14084,6 +14143,7 @@ std-graph/find-cycle-self-loop.cp	run	engine	pass
 std-graph/find-cycle-self-loop.cp	run	interp	pass	
 std-graph/floyd-warshall-diagonal.cp	check	next	pass	
 std-graph/floyd-warshall-diagonal.cp	run	canonical	pass	
+std-graph/floyd-warshall-diagonal.cp	run	cpp	pass	
 std-graph/floyd-warshall-diagonal.cp	run	engine	pass	
 std-graph/floyd-warshall-diagonal.cp	run	interp	pass	
 std-graph/floyd-warshall-range-weights-sum-past-range.cp	check	next	wrong-reject	check: program:7:10: E0606: `1..=1000000000` does not implement `Add`
@@ -14100,18 +14160,22 @@ std-graph/functional-call-builds-and-matches-brute.cp	run	engine	pass
 std-graph/functional-call-builds-and-matches-brute.cp	run	interp	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	check	next	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	canonical	pass	
+std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	cpp	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	engine	pass	
 std-graph/functional-cycles-of-a-permutation-match-brute.cp	run	interp	pass	
 std-graph/functional-walks-match-brute-with-jump-pointers.cp	check	next	pass	
 std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	canonical	pass	
+std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	cpp	pass	
 std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	engine	pass	
 std-graph/functional-walks-match-brute-with-jump-pointers.cp	run	interp	pass	
 std-graph/functional.cp	check	next	pass	
 std-graph/functional.cp	run	canonical	pass	
+std-graph/functional.cp	run	cpp	pass	
 std-graph/functional.cp	run	engine	pass	
 std-graph/functional.cp	run	interp	pass	
 std-graph/girth-acyclic-none.cp	check	next	pass	
 std-graph/girth-acyclic-none.cp	run	canonical	pass	
+std-graph/girth-acyclic-none.cp	run	cpp	pass	
 std-graph/girth-acyclic-none.cp	run	engine	pass	
 std-graph/girth-acyclic-none.cp	run	interp	pass	
 std-graph/graph-at-next-lists.cp	check	next	pass	
@@ -14142,10 +14206,12 @@ std-graph/graph-matrix.cp	run	interp	pass
 std-graph/graph-of-pairs-is-compressed-rows.cp	check	next	wrong-reject	check: program:6:9: E0704: `(u:, v:, ..)` needs a record, but this is `Tuple2<V, V>`
 std-graph/graph-only-and-transpose.cp	check	next	pass	
 std-graph/graph-only-and-transpose.cp	run	canonical	pass	
+std-graph/graph-only-and-transpose.cp	run	cpp	pass	
 std-graph/graph-only-and-transpose.cp	run	engine	pass	
 std-graph/graph-only-and-transpose.cp	run	interp	pass	
 std-graph/graph-overview-dijkstra.cp	check	next	pass	
 std-graph/graph-overview-dijkstra.cp	run	canonical	pass	
+std-graph/graph-overview-dijkstra.cp	run	cpp	pass	
 std-graph/graph-overview-dijkstra.cp	run	engine	pass	
 std-graph/graph-overview-dijkstra.cp	run	interp	pass	
 std-graph/graph-peel-method.cp	check	next	pass	
@@ -14155,10 +14221,12 @@ std-graph/graph-peel-method.cp	run	engine	pass
 std-graph/graph-peel-method.cp	run	interp	pass	
 std-graph/graph-transpose.cp	check	next	pass	
 std-graph/graph-transpose.cp	run	canonical	pass	
+std-graph/graph-transpose.cp	run	cpp	pass	
 std-graph/graph-transpose.cp	run	engine	pass	
 std-graph/graph-transpose.cp	run	interp	pass	
 std-graph/hops-single-vertex.cp	check	next	pass	
 std-graph/hops-single-vertex.cp	run	canonical	pass	
+std-graph/hops-single-vertex.cp	run	cpp	pass	
 std-graph/hops-single-vertex.cp	run	engine	pass	
 std-graph/hops-single-vertex.cp	run	interp	pass	
 std-graph/hops-unreachable-pair-traps.cp	check	next	pass	
@@ -14168,10 +14236,12 @@ std-graph/hops-unreachable-pair-traps.cp	run	engine	pass
 std-graph/hops-unreachable-pair-traps.cp	run	interp	pass	
 std-graph/incremental-bridges.cp	check	next	pass	
 std-graph/incremental-bridges.cp	run	canonical	pass	
+std-graph/incremental-bridges.cp	run	cpp	pass	
 std-graph/incremental-bridges.cp	run	engine	pass	
 std-graph/incremental-bridges.cp	run	interp	pass	
 std-graph/inline-graph-over-anon-edge-array.cp	check	next	pass	
 std-graph/inline-graph-over-anon-edge-array.cp	run	canonical	pass	
+std-graph/inline-graph-over-anon-edge-array.cp	run	cpp	pass	
 std-graph/inline-graph-over-anon-edge-array.cp	run	engine	pass	
 std-graph/inline-graph-over-anon-edge-array.cp	run	interp	pass	
 std-graph/johnson-no-edges.cp	check	next	pass	
@@ -14232,6 +14302,7 @@ std-graph/only-keep-none.cp	run	engine	pass
 std-graph/only-keep-none.cp	run	interp	pass	
 std-graph/only-out-over-record-arc-type.cp	check	next	pass	
 std-graph/only-out-over-record-arc-type.cp	run	canonical	pass	
+std-graph/only-out-over-record-arc-type.cp	run	cpp	pass	
 std-graph/only-out-over-record-arc-type.cp	run	engine	pass	
 std-graph/only-out-over-record-arc-type.cp	run	interp	pass	
 std-graph/only-out-through-next-impl.cp	check	next	pass	
@@ -14241,6 +14312,7 @@ std-graph/only-out-through-next-impl.cp	run	engine	pass
 std-graph/only-out-through-next-impl.cp	run	interp	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	check	next	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	run	canonical	pass	
+std-graph/only-transpose-keeps-arc-fields.cp	run	cpp	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	run	engine	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	run	interp	pass	
 std-graph/only-view-is-a-graph.cp	check	next	pass	
@@ -14249,16 +14321,23 @@ std-graph/only-view-is-a-graph.cp	run	engine	pass
 std-graph/only-view-is-a-graph.cp	run	interp	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	check	next	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	canonical	pass	
+std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	cpp	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	engine	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	interp	pass	
 std-graph/out-on-a-table-of-non-lists-has-no-method.cp	check	next	wrong-error	wanted E0203 on line 6, got: check: program:6:7: E0606: `Int` does not implement `Seq`
-std-graph/overview-small-program.cp	check	next	wrong-reject	check: program:6:9: E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
+std-graph/overview-small-program.cp	check	next	pass	
+std-graph/overview-small-program.cp	run	canonical	pass	
+std-graph/overview-small-program.cp	run	cpp	pass	
+std-graph/overview-small-program.cp	run	engine	pass	
+std-graph/overview-small-program.cp	run	interp	pass	
 std-graph/paths-index.cp	check	next	pass	
 std-graph/paths-index.cp	run	canonical	pass	
+std-graph/paths-index.cp	run	cpp	pass	
 std-graph/paths-index.cp	run	engine	pass	
 std-graph/paths-index.cp	run	interp	pass	
 std-graph/paths-tight.cp	check	next	pass	
 std-graph/paths-tight.cp	run	canonical	pass	
+std-graph/paths-tight.cp	run	cpp	pass	
 std-graph/paths-tight.cp	run	engine	pass	
 std-graph/paths-tight.cp	run	interp	pass	
 std-graph/peel-empty-domain.cp	check	next	pass	
@@ -14273,35 +14352,43 @@ std-graph/peel-self-loop-removes-nothing.cp	run	engine	pass
 std-graph/peel-self-loop-removes-nothing.cp	run	interp	pass	
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	check	next	pass	
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	canonical	pass	
+std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	cpp	pass	
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	engine	pass	
 std-graph/reach-sets-no-arcs-is-reflexive-only.cp	run	interp	pass	
 std-graph/reachable-dedup-sources.cp	check	next	pass	
 std-graph/reachable-dedup-sources.cp	run	canonical	pass	
+std-graph/reachable-dedup-sources.cp	run	cpp	pass	
 std-graph/reachable-dedup-sources.cp	run	engine	pass	
 std-graph/reachable-dedup-sources.cp	run	interp	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	check	next	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	run	canonical	pass	
+std-graph/reachable-matches-dfs-enter-order.cp	run	cpp	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	run	engine	pass	
 std-graph/reachable-matches-dfs-enter-order.cp	run	interp	pass	
 std-graph/record-arc-fields-satisfy-graph-traits.cp	check	next	wrong-reject	check: program:4:38: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-graph/reweighted-runs-std-next-impl.cp	check	next	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	canonical	pass	
+std-graph/reweighted-runs-std-next-impl.cp	run	cpp	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	engine	pass	
 std-graph/reweighted-runs-std-next-impl.cp	run	interp	pass	
 std-graph/scc-singletons.cp	check	next	pass	
 std-graph/scc-singletons.cp	run	canonical	pass	
+std-graph/scc-singletons.cp	run	cpp	pass	
 std-graph/scc-singletons.cp	run	engine	pass	
 std-graph/scc-singletons.cp	run	interp	pass	
 std-graph/scc-times.cp	check	next	pass	
 std-graph/scc-times.cp	run	canonical	pass	
+std-graph/scc-times.cp	run	cpp	pass	
 std-graph/scc-times.cp	run	engine	pass	
 std-graph/scc-times.cp	run	interp	pass	
 std-graph/scc-topo-over-domain.cp	check	next	pass	
 std-graph/scc-topo-over-domain.cp	run	canonical	pass	
+std-graph/scc-topo-over-domain.cp	run	cpp	pass	
 std-graph/scc-topo-over-domain.cp	run	engine	pass	
 std-graph/scc-topo-over-domain.cp	run	interp	pass	
 std-graph/small.cp	check	next	pass	
 std-graph/small.cp	run	canonical	pass	
+std-graph/small.cp	run	cpp	pass	
 std-graph/small.cp	run	engine	pass	
 std-graph/small.cp	run	interp	pass	
 std-graph/smallest-topo-cycle-none.cp	check	next	pass	
@@ -14316,14 +14403,17 @@ std-graph/spanning-forest-two-components.cp	run	engine	pass
 std-graph/spanning-forest-two-components.cp	run	interp	pass	
 std-graph/spanning-tree-disconnected-traps.cp	check	next	pass	
 std-graph/spanning-tree-disconnected-traps.cp	run	canonical	pass	
+std-graph/spanning-tree-disconnected-traps.cp	run	cpp	pass	
 std-graph/spanning-tree-disconnected-traps.cp	run	engine	pass	
 std-graph/spanning-tree-disconnected-traps.cp	run	interp	pass	
 std-graph/target-and-next-answer-every-graph-form.cp	check	next	pass	
 std-graph/target-and-next-answer-every-graph-form.cp	run	canonical	pass	
+std-graph/target-and-next-answer-every-graph-form.cp	run	cpp	pass	
 std-graph/target-and-next-answer-every-graph-form.cp	run	engine	pass	
 std-graph/target-and-next-answer-every-graph-form.cp	run	interp	pass	
 std-graph/topo-cycle-none.cp	check	next	pass	
 std-graph/topo-cycle-none.cp	run	canonical	pass	
+std-graph/topo-cycle-none.cp	run	cpp	pass	
 std-graph/topo-cycle-none.cp	run	engine	pass	
 std-graph/topo-cycle-none.cp	run	interp	pass	
 std-graph/topo-self-loop.cp	check	next	pass	
@@ -14344,30 +14434,37 @@ std-graph/two-color-disconnected.cp	run	engine	pass
 std-graph/two-color-disconnected.cp	run	interp	pass	
 std-graph/two-edge-components-bridge-path.cp	check	next	pass	
 std-graph/two-edge-components-bridge-path.cp	run	canonical	pass	
+std-graph/two-edge-components-bridge-path.cp	run	cpp	pass	
 std-graph/two-edge-components-bridge-path.cp	run	engine	pass	
 std-graph/two-edge-components-bridge-path.cp	run	interp	pass	
 std-graph/two-sat-at-most-one-empty.cp	check	next	pass	
 std-graph/two-sat-at-most-one-empty.cp	run	canonical	pass	
+std-graph/two-sat-at-most-one-empty.cp	run	cpp	pass	
 std-graph/two-sat-at-most-one-empty.cp	run	engine	pass	
 std-graph/two-sat-at-most-one-empty.cp	run	interp	pass	
 std-graph/two-sat-contradiction-none.cp	check	next	pass	
 std-graph/two-sat-contradiction-none.cp	run	canonical	pass	
+std-graph/two-sat-contradiction-none.cp	run	cpp	pass	
 std-graph/two-sat-contradiction-none.cp	run	engine	pass	
 std-graph/two-sat-contradiction-none.cp	run	interp	pass	
 std-graph/two-sat-eq-with-must-conflict.cp	check	next	pass	
 std-graph/two-sat-eq-with-must-conflict.cp	run	canonical	pass	
+std-graph/two-sat-eq-with-must-conflict.cp	run	cpp	pass	
 std-graph/two-sat-eq-with-must-conflict.cp	run	engine	pass	
 std-graph/two-sat-eq-with-must-conflict.cp	run	interp	pass	
 std-graph/two-sat-implies-contrapositive.cp	check	next	pass	
 std-graph/two-sat-implies-contrapositive.cp	run	canonical	pass	
+std-graph/two-sat-implies-contrapositive.cp	run	cpp	pass	
 std-graph/two-sat-implies-contrapositive.cp	run	engine	pass	
 std-graph/two-sat-implies-contrapositive.cp	run	interp	pass	
 std-graph/two-sat-no-clauses.cp	check	next	pass	
 std-graph/two-sat-no-clauses.cp	run	canonical	pass	
+std-graph/two-sat-no-clauses.cp	run	cpp	pass	
 std-graph/two-sat-no-clauses.cp	run	engine	pass	
 std-graph/two-sat-no-clauses.cp	run	interp	pass	
 std-graph/two-sat-xor-forces-other.cp	check	next	pass	
 std-graph/two-sat-xor-forces-other.cp	run	canonical	pass	
+std-graph/two-sat-xor-forces-other.cp	run	cpp	pass	
 std-graph/two-sat-xor-forces-other.cp	run	engine	pass	
 std-graph/two-sat-xor-forces-other.cp	run	interp	pass	
 std-graph/undirected-over-an-inline-range-edge-array.cp	check	next	pass	
@@ -14382,16 +14479,24 @@ std-graph/undirected-takes-list-of-records.cp	run	engine	pass
 std-graph/undirected-takes-list-of-records.cp	run	interp	pass	
 std-graph/undirected-unweighted-has-deg.cp	check	next	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	canonical	pass	
+std-graph/undirected-unweighted-has-deg.cp	run	cpp	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	engine	pass	
 std-graph/undirected-unweighted-has-deg.cp	run	interp	pass	
 std-graph/user-generic-impl-next-runs-dijkstra.cp	check	next	pass	
 std-graph/user-generic-impl-next-runs-dijkstra.cp	run	canonical	pass	
+std-graph/user-generic-impl-next-runs-dijkstra.cp	run	cpp	pass	
 std-graph/user-generic-impl-next-runs-dijkstra.cp	run	engine	pass	
 std-graph/user-generic-impl-next-runs-dijkstra.cp	run	interp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	check	next	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	canonical	pass	
+std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	cpp	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	engine	pass	
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	run	interp	pass	
+std-graph/weight-summing-fns-total-range-weights-as-int.cp	check	next	pass	
+std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	canonical	pass	
+std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	cpp	pass	
+std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	engine	pass	
+std-graph/weight-summing-fns-total-range-weights-as-int.cp	run	interp	pass	
 std-graph/weighted-reads-w-from-f.cp	check	next	wrong-reject	check: program:15:92: E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 std-grid/adj-at-corner.cp	check	next	pass	
 std-grid/adj-at-corner.cp	run	canonical	pass	
@@ -16037,6 +16142,7 @@ std-models/geometry-planar.cp	run	engine	pass
 std-models/geometry-planar.cp	run	interp	pass	
 std-models/graph-cuts.cp	check	next	pass	
 std-models/graph-cuts.cp	run	canonical	pass	
+std-models/graph-cuts.cp	run	cpp	pass	
 std-models/graph-cuts.cp	run	engine	pass	
 std-models/graph-cuts.cp	run	interp	pass	
 std-models/graph-misc.cp	check	next	pass	
@@ -16045,6 +16151,7 @@ std-models/graph-misc.cp	run	engine	pass
 std-models/graph-misc.cp	run	interp	pass	
 std-models/graph-paths.cp	check	next	pass	
 std-models/graph-paths.cp	run	canonical	pass	
+std-models/graph-paths.cp	run	cpp	pass	
 std-models/graph-paths.cp	run	engine	pass	
 std-models/graph-paths.cp	run	interp	pass	
 std-models/graph-structure.cp	check	next	wrong-reject	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`

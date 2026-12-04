@@ -1,15 +1,15 @@
 # id	what cpl said
-content/docs/guides/borrowing.mdx#3	error[E0501]: expression Mut
+content/docs/guides/borrowing.mdx#3	error[E0501]: a `mut` place
 content/docs/guides/borrowing.mdx#6	error[E0201]: no `disjoint` in scope, and not in the stdlib (yet)
 content/docs/guides/idioms.mdx#15	error[E0606]: `Set<Int>` does not implement `Default`
 content/docs/guides/indices.mdx#1	error[E0302]: expected `Array<0..=k, Int>`, found `Array<0..=k, Int>`
 content/docs/guides/indices.mdx#12	error[E0301]: a `Tuple2<V, V>` indexes a `[E]` array: index it with a `E`
 content/docs/guides/indices.mdx#14	error[E0302]: expected `Int`, found `Tuple2<V, K>`
-content/docs/guides/indices.mdx#16	error[E0201]: no `Node` in scope, and not in the stdlib (yet)
+content/docs/guides/indices.mdx#16	error[E0201]: `Node` is a type, not a value
 content/docs/guides/indices.mdx#4	error[E0606]: `?V` does not implement `Show`
 content/docs/guides/indices.mdx#7	error[E0302]: expected `Int`, found `List<Int>`
 content/docs/guides/io-and-formatting.mdx#6	error[E0501]: a hex or binary format spec
-content/docs/guides/testing.mdx#1	error[E0311]: `V` does not implement `Finite`
+content/docs/guides/testing.mdx#1	error[E0311]: `Bool` does not implement `Finite`
 content/landing/library/btoi20p3.cp	error[E0501]: unsupported pattern
 content/landing/library/egoi23p4.cp	error[E0606]: `A` does not implement `FromOp`
 content/learn/intro.mdx#7	error[E0501]: an array indexed by a range outside a `let` or `read`
@@ -19,7 +19,6 @@ content/learn/language/ownership-and-mutation.mdx#5	wanted E0603, got no error
 content/learn/language/values.mdx#1	error[E0203]: `Tally` has no member `top`
 content/learn/language/values.mdx#5	error[E0501]: type Value
 content/learn/read/functions-and-records.mdx#3	error[E0501]: an array indexed by a range outside a `let` or `read`
-content/learn/read/graphs.mdx#3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
 content/learn/read/range-queries-and-trees.mdx#3	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/edit-steps/ref.cp	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
 content/practice/edit-steps/ref.cp@test1	error[E0302]: expected `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`, found `Array<Tuple2<a range with run-time ends, a range with run-time ends>, Int>`
@@ -39,17 +38,6 @@ content/practice/range-gcd/ref.cp@test6	error[E0302]: expected `Array<I, Int>`, 
 content/practice/range-gcd/ref.cp@test7	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test8	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
 content/practice/range-gcd/ref.cp@test9	error[E0302]: expected `Array<I, Int>`, found `Array<I, 1..=1000000000>`
-content/practice/shortest-road/ref.cp	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test1	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test10	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test2	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test3	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test4	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test5	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test6	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test7	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test8	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
-content/practice/shortest-road/ref.cp@test9	error[E0606]: `List<Tuple2<V, Int>>` does not implement `Seq`
 content/practice/zero-sum/ref.cp	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 content/practice/zero-sum/ref.cp@test1	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
 content/practice/zero-sum/ref.cp@test2	error[E0305]: `Counter<Int, Int>` has no `IndexedMut` impl, so `[]` on it is not a place
