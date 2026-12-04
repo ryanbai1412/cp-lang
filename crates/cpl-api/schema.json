@@ -1,0 +1,1074 @@
+{
+  "$defs": {
+    "Change": {
+      "oneOf": [
+        {
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "SetText"
+            },
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "file",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "Remove"
+            }
+          },
+          "required": [
+            "kind",
+            "file"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Completion": {
+      "properties": {
+        "detail": {
+          "type": "string"
+        },
+        "docs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "edits": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/Span"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "insert": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/Span"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/CompletionKind"
+        },
+        "label": {
+          "type": "string"
+        },
+        "sort": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "label",
+        "kind",
+        "detail",
+        "insert",
+        "edits",
+        "sort"
+      ],
+      "type": "object"
+    },
+    "CompletionKind": {
+      "enum": [
+        "Field",
+        "Method",
+        "Local",
+        "Param",
+        "TypeParam",
+        "Function",
+        "Constant",
+        "Type",
+        "Struct",
+        "Enum",
+        "Variant",
+        "Domain",
+        "Trait"
+      ],
+      "type": "string"
+    },
+    "Completions": {
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/$defs/Completion"
+          },
+          "type": "array"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "items",
+        "truncated"
+      ],
+      "type": "object"
+    },
+    "DeclKey": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "Item"
+            },
+            "value": {
+              "$ref": "#/$defs/ItemPath"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "TopValue"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "binder": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "Local"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item",
+            "name",
+            "binder"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "fn_": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "Param"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "fn_",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Field"
+            },
+            "name": {
+              "type": "string"
+            },
+            "owner": {
+              "$ref": "#/$defs/ItemPath"
+            }
+          },
+          "required": [
+            "kind",
+            "owner",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Variant"
+            },
+            "name": {
+              "type": "string"
+            },
+            "owner": {
+              "$ref": "#/$defs/ItemPath"
+            }
+          },
+          "required": [
+            "kind",
+            "owner",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "item": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "Generic"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "ctx": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "CtxField"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "ctx",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "binder": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "Label"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item",
+            "name",
+            "binder"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "binder": {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "item": {
+              "$ref": "#/$defs/ItemPath"
+            },
+            "kind": {
+              "const": "Domain"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "item",
+            "name",
+            "binder"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Module"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Root"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Decorator"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Owned"
+            },
+            "owner": {
+              "$ref": "#/$defs/DeclKey"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "owner",
+            "path"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "DeclRef": {
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Span"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key": {
+          "$ref": "#/$defs/DeclKey"
+        },
+        "revision": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "std": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "key",
+        "revision",
+        "std"
+      ],
+      "type": "object"
+    },
+    "Depth": {
+      "enum": [
+        "Syntax",
+        "Full"
+      ],
+      "type": "string"
+    },
+    "Edit": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "range": {
+          "$ref": "#/$defs/Span"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "file",
+        "range",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Fold": {
+      "properties": {
+        "end_line": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "kind": {
+          "$ref": "#/$defs/FoldKind"
+        },
+        "start_line": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start_line",
+        "end_line",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "FoldKind": {
+      "enum": [
+        "Region",
+        "Comment"
+      ],
+      "type": "string"
+    },
+    "Highlight": {
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/TokenKind"
+        },
+        "mods": {
+          "$ref": "#/$defs/TokenMods"
+        },
+        "range": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "range",
+        "kind",
+        "mods"
+      ],
+      "type": "object"
+    },
+    "Hover": {
+      "properties": {
+        "decl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DeclRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "docs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "range": {
+          "$ref": "#/$defs/Span"
+        },
+        "title": {
+          "type": "string"
+        },
+        "ty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "range",
+        "title",
+        "notes"
+      ],
+      "type": "object"
+    },
+    "ItemPath": {
+      "properties": {
+        "arity": {
+          "anyOf": [
+            {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "module": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "nth": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "module",
+        "name",
+        "nth"
+      ],
+      "type": "object"
+    },
+    "LimitKind": {
+      "enum": [
+        "Steps",
+        "Depth"
+      ],
+      "type": "string"
+    },
+    "Limits": {
+      "properties": {
+        "output": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "steps": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "steps",
+        "output"
+      ],
+      "type": "object"
+    },
+    "OutlineItem": {
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/OutlineItem"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/SymbolKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_range": {
+          "$ref": "#/$defs/Span"
+        },
+        "range": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "name",
+        "kind",
+        "range",
+        "name_range",
+        "children"
+      ],
+      "type": "object"
+    },
+    "RenameError": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "NotInWorkspace"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "InvalidName"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "at": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/$defs/Span"
+                }
+              ],
+              "type": "array"
+            },
+            "kind": {
+              "const": "Conflict"
+            }
+          },
+          "required": [
+            "kind",
+            "at"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Stale"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Unchanged"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Internal"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RunEnd": {
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "Exit"
+            },
+            "value": {
+              "maximum": 2147483647,
+              "minimum": -2147483648,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "at": {
+              "anyOf": [
+                {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/Span"
+                    }
+                  ],
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "code": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "Trap"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "code",
+            "message"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Limit"
+            },
+            "value": {
+              "$ref": "#/$defs/LimitKind"
+            }
+          },
+          "required": [
+            "kind",
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "Cancelled"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "RunInput": {
+      "properties": {
+        "limits": {
+          "$ref": "#/$defs/Limits"
+        },
+        "stdin": {
+          "items": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "stdin",
+        "limits"
+      ],
+      "type": "object"
+    },
+    "RunResult": {
+      "properties": {
+        "end": {
+          "$ref": "#/$defs/RunEnd"
+        },
+        "stderr": {
+          "items": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "stdout": {
+          "items": {
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "steps": {
+          "maximum": 9223372036854775807,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "stdout",
+        "stderr",
+        "end",
+        "steps",
+        "truncated"
+      ],
+      "type": "object"
+    },
+    "Signature": {
+      "properties": {
+        "active_param": {
+          "anyOf": [
+            {
+              "maximum": 4294967295,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "docs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/Span"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "label",
+        "params"
+      ],
+      "type": "object"
+    },
+    "SignatureHelp": {
+      "properties": {
+        "active_signature": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "signatures": {
+          "items": {
+            "$ref": "#/$defs/Signature"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "signatures",
+        "active_signature"
+      ],
+      "type": "object"
+    },
+    "Span": {
+      "properties": {
+        "end": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "start": {
+          "maximum": 4294967295,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "type": "object"
+    },
+    "SymbolKind": {
+      "enum": [
+        "Module",
+        "Function",
+        "Struct",
+        "Enum",
+        "Trait",
+        "TypeAlias",
+        "Constant",
+        "Impl",
+        "Field",
+        "Variant",
+        "Method"
+      ],
+      "type": "string"
+    },
+    "TokenKind": {
+      "enum": [
+        "Keyword",
+        "Type",
+        "Function",
+        "Method",
+        "Property",
+        "Variable",
+        "Parameter",
+        "EnumMember",
+        "Domain",
+        "TypeParameter",
+        "Namespace",
+        "Decorator"
+      ],
+      "type": "string"
+    },
+    "TokenMods": {
+      "properties": {
+        "declaration": {
+          "type": "boolean"
+        },
+        "default_library": {
+          "type": "boolean"
+        },
+        "mutable": {
+          "type": "boolean"
+        },
+        "readonly": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "declaration",
+        "readonly",
+        "mutable",
+        "default_library"
+      ],
+      "type": "object"
+    },
+    "Use": {
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/UseKind"
+        },
+        "range": {
+          "$ref": "#/$defs/Span"
+        }
+      },
+      "required": [
+        "file",
+        "range",
+        "kind"
+      ],
+      "type": "object"
+    },
+    "UseKind": {
+      "enum": [
+        "Decl",
+        "Read",
+        "Write"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "cpl-api",
+  "version": [
+    1,
+    0
+  ]
+}

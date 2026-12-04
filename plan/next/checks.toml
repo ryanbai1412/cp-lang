@@ -1311,14 +1311,24 @@ id = "api.schema-compatible"
 step = "p2.1"
 tier = "blocking"
 oracle = "the JSON schema only adds fields within a major version"
-built = false
+# Every commit's crates/cpl-api/schema.json over the one before it, and the working tree's over
+# HEAD's, by `wire::breaks`; a change also raises the minor version, a break the major.
+built = true
+run = "cargo xtask test --all"
+tests = "each_change_of_the_checked_in_schema_only_adds_optional_fields, a_schema_change_within_a_major_only_adds_optional_fields"
 
 [[check]]
 id = "api.schema-current"
 step = "p2.1"
-tier = "commit"
+# Blocking, not commit: the hook takes seconds and doesn't build cpl-api's tests; `xtask check`
+# and CI's `xtask test --all` run it.
+tier = "blocking"
 oracle = "the checked-in JSON schema equals the one generated from the api types"
-built = false
+# The encoder, decoder and schema come from one `wire!` line per type; corpus answers and every
+# run end and variant read back as themselves and fit the schema.
+built = true
+run = "cargo xtask test --all"
+tests = "the_checked_in_schema_is_the_one_the_types_generate, slow_every_answer_on_the_corpus_reads_back_and_fits_the_schema"
 
 [[check]]
 id = "api.signature-active"

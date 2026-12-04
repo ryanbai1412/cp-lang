@@ -7,6 +7,7 @@ mod diff;
 mod highlight;
 mod run;
 mod signature;
+pub mod wire;
 mod workspace;
 pub use cpl_db::db::Cancelled;
 pub use cpl_diag::registry::{page as code_page, unbuilt, unnecessary};
@@ -37,6 +38,7 @@ pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use highlight::{Highlight, TokenKind, TokenMods};
 pub use run::{Cancel, LimitKind, Limits, ProgramApi, RunEnd, RunInput, RunResult};
 pub use signature::{Signature, SignatureHelp};
+pub use wire::{Wire, WireError, SCHEMA};
 pub use workspace::{
     Change, Config, DeclRef, Depth, Edit, FileApi, Hover, RenameError, Revision, Snapshot,
     StdSource, Use, UseKind, Workspace,
