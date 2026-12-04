@@ -814,6 +814,7 @@ core-05/method-returning-a-copied-list-struct-is-owned.cp	38	2	38
 core-05/move-in-loop-second-iteration.cp	36	3	36
 core-05/move-is-per-body.cp	36	2	36
 core-05/mut-and-read-proven-apart.cp	36	2	36
+core-05/mut-arg-a-field-of-an-element.cp	68	5	68
 core-05/mut-bool-element-is-written-back.cp	64	4	64
 core-05/mut-call-copies-an-element-it-may-grow.cp	42	2	42
 core-05/mut-capture-exclusive-per-call.cp	7	1	7

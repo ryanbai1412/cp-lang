@@ -4163,6 +4163,10 @@ core-05/mut-and-read-proven-apart.cp	run	canonical	pass
 core-05/mut-and-read-proven-apart.cp	run	cpp	pass	
 core-05/mut-and-read-proven-apart.cp	run	engine	pass	
 core-05/mut-and-read-proven-apart.cp	run	interp	pass	
+core-05/mut-arg-a-field-of-an-element.cp	check	next	pass	
+core-05/mut-arg-a-field-of-an-element.cp	run	canonical	pass	
+core-05/mut-arg-a-field-of-an-element.cp	run	engine	pass	
+core-05/mut-arg-a-field-of-an-element.cp	run	interp	pass	
 core-05/mut-bool-element-is-written-back.cp	check	next	pass	
 core-05/mut-bool-element-is-written-back.cp	run	canonical	pass	
 core-05/mut-bool-element-is-written-back.cp	run	cpp	pass	

@@ -37,7 +37,8 @@ impl Infer<'_> {
         };
         (FnRef { decl: m, ..f }, recv)
     }
-    /// The root and levels of place `x`, an index or a lender call (R05.6.5).
+    /// The root and levels of place `x`, an index, a field path from an index (`s[i].f`) or a
+    /// lender call (R05.6.5).
     pub(super) fn hoist_place(
         &mut self,
         x: &next::Expr,
@@ -45,6 +46,21 @@ impl Infer<'_> {
     ) -> Option<(TExpr, Vec<Level>)> {
         if let next::Expr::Index(ix) = x {
             return self.hoist_indices(ix, out);
+        }
+        if let Some((ix, n)) = super::cell::cell_path(x) {
+            let mark = self.mark();
+            let probe = self.expr_as_typed(x, None);
+            self.rewind(mark);
+            let Some(fields) = super::cell::lent_fields(&probe, n) else {
+                return Some((self.place(x), Vec::new()));
+            };
+            return self.hoist_indices(&ix, out).map(|(root, mut keys)| {
+                keys.push(Level {
+                    fields,
+                    keys: Vec::new(),
+                });
+                (root, keys)
+            });
         }
         Some((self.lender_root(x)?, Vec::new()))
     }
@@ -157,8 +173,8 @@ impl Infer<'_> {
     }
 }
 
-/// An argument that names a place reached through a lend, an index or a lender call: that
-/// place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
+/// An argument that names a place reached through a lend, an index, a field of one or a lender
+/// call: that place, whether it is marked `mut`, and how many `!`s take its payload (decision 776).
 pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, usize)> {
     let x = a.written()?;
     let marked = matches!(x, next::Expr::Mut(_));
@@ -171,6 +187,7 @@ pub(super) fn lent_index(a: &super::call::CallArg) -> Option<(next::Expr, bool, 
         inner = unparen(u.inner()?);
         unwraps += 1;
     }
-    let place = matches!(inner, next::Expr::Index(_) | next::Expr::Call(_));
+    let place = matches!(inner, next::Expr::Index(_) | next::Expr::Call(_))
+        || super::cell::cell_path(&inner).is_some_and(|(ix, _)| ix.indices().next().is_some());
     place.then_some((inner, marked, unwraps))
 }
