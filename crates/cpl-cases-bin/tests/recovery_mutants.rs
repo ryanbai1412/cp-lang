@@ -1,6 +1,7 @@
 //! Broken code never breaks the editor (check recover.no-internal, editor/testing.md §1a, §3):
 //! each damage of the longest corpus solutions answers diagnostics, outline, folds, format
-//! edits and fixes with no panic and no E9999, every span in its file on char boundaries, the
+//! edits and fixes with no panic and no E9999, every span in its file on char boundaries, every
+//! named item in the outline (check api.outline-broken), the
 //! same answer twice, and the same answer in a workspace that saw every earlier damage as in
 //! a file it never saw before. A fix applied adds no syntax error. Every new diagnostic stays
 //! by its cause (check recover.cause-local): in the damaged statement, its block and header (a
@@ -304,6 +305,7 @@ fn answers(snapshot: &Snapshot, file: &FileId, out: &mut Vec<String>) -> String 
     }
     let items = f.outline().expect("not cancelled");
     outline(items, &text, out);
+    out.extend(unlisted(&text, items));
     let lines = f.line_index().line_count();
     let folds = f.folds().expect("not cancelled");
     for fold in folds {
@@ -330,6 +332,34 @@ fn answers(snapshot: &Snapshot, file: &FileId, out: &mut Vec<String>) -> String 
         }
     }
     format!("{full:?}\n{syntax:?}\n{items:?}\n{folds:?}")
+}
+
+/// Each item of `text`'s parse that has a name its outline does not list (check
+/// api.outline-broken): a damaged item still shows by its name.
+fn unlisted(text: &str, items: &[cpl_base::tool::OutlineItem]) -> Vec<String> {
+    use cpl_syntax::ast::{self, AstNode};
+    fn named(items: impl Iterator<Item = ast::Item>, out: &mut Vec<String>) {
+        for it in items {
+            out.extend(it.name().map(|n| n.text().to_string()));
+            if let Some(ast::Decl::Mod(m)) = it.decl() {
+                named(m.items(), out);
+            }
+        }
+    }
+    fn listed<'a>(items: &'a [cpl_base::tool::OutlineItem], out: &mut Vec<&'a str>) {
+        for i in items {
+            out.push(&i.name);
+            listed(&i.children, out);
+        }
+    }
+    let (mut want, mut have) = (Vec::new(), Vec::new());
+    let root = cpl_syntax::parse(text).root;
+    named(root.children().filter_map(ast::Item::cast), &mut want);
+    listed(items, &mut have);
+    (want.into_iter())
+        .filter(|n| !have.contains(&n.as_str()))
+        .map(|n| format!("outline lists no item `{n}`"))
+        .collect()
 }
 
 /// Every invariant one damaged text breaks, in `warm` (which saw every earlier damage) and in

@@ -1219,14 +1219,20 @@ id = "api.diag-same-as-check"
 step = "p2.1"
 tier = "blocking"
 oracle = "Full diagnostics of a file equal what `cpl check` reports for it"
-built = false
+# A spread of corpus solutions and conformance cases, and a project with a broken library.
+built = true
+run = "cargo xtask test --all"
+tests = "the_editors_full_diagnostics_are_what_check_reports"
 
 [[check]]
 id = "api.diag-same-as-program"
 step = "p2.1"
 tier = "blocking"
 oracle = "for every check case, Full diagnostics of the root equal the front-half diagnostics of program(root)"
-built = false
+# Every case the editor rejects, dealt to the conformance shards.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
+tests = "every_check_case_says_in_the_editor_what_its_program_says"
 
 [[check]]
 id = "api.diag-spans-in-file"
@@ -1285,14 +1291,20 @@ id = "api.outline-broken"
 step = "p2.1"
 tier = "blocking"
 oracle = "outline of every mutant lists every item that has a name"
-built = false
+# Over the mutants of every 50th of the 200 longest solutions; nested mod items too.
+built = true
+run = "cargo xtask test --all && cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, the_outline_lists_every_named_item"
 
 [[check]]
 id = "api.parallel-agree"
 step = "p2.1"
 tier = "blocking"
 oracle = "answers from concurrent readers equal serial answers on the corpus"
-built = false
+# 12 of the 96 sampled solutions: 4 threads on one fresh snapshot, each in its own order.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_concurrent_readers_answer_as_one_does"
 
 [[check]]
 id = "api.schema-compatible"
@@ -1313,6 +1325,8 @@ id = "api.signature-active"
 step = "p2.1"
 tier = "blocking"
 oracle = "at each ( and , typed in corpus replay, signature help names the callee the finished program resolves to (>= 98%)"
+# Unbuilt: replay finds 96.0% active (editor_replay ACTIVE_FLOOR ratchets it); an overload
+# told apart only by an argument not yet typed is what it misses.
 built = false
 
 [[check]]
@@ -1362,7 +1376,9 @@ id = "lsp.no-analysis"
 step = "p2.4"
 tier = "commit"
 oracle = "cpl-lsp modules call no compiler crate and compute no compiler fact (structural)"
-built = false
+# arch-deps: cpl-lsp depends only on arch.toml's [cpl-lsp] deps, cpl-api and cpl-json.
+built = true
+run = "cargo xtask arch"
 
 [[check]]
 id = "lsp.t-initialize"

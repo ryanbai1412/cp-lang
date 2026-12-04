@@ -420,3 +420,86 @@ fn a_request_the_compiler_panics_on_gets_an_internal_error() {
         "{reply:?}"
     );
 }
+
+/// The editor shows what `cpl check` says (check api.diag-same-as-check, features/diagnostics.md
+/// 1): a file opened in a disk workspace as an editor opens it, its text sent and the rest read
+/// from disk, one file after another, has `Full` diagnostics equal to those `cpl check --json`
+/// reports for it. Over
+/// a spread of corpus solutions and conformance cases, and a project whose library has errors.
+#[test]
+fn the_editors_full_diagnostics_are_what_check_reports() {
+    use cpl_api::{diagnostics_json, Change, Depth, FileId, Workspace};
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let spread = |dir: PathBuf, every: usize| {
+        let mut found = Vec::new();
+        let mut walk = vec![dir];
+        while let Some(d) = walk.pop() {
+            for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    walk.push(p);
+                } else if p.extension().is_some_and(|x| x == "cp") {
+                    found.push(p);
+                }
+            }
+        }
+        found.sort();
+        found.into_iter().step_by(every).collect::<Vec<_>>()
+    };
+    let d = dir("same-as-check");
+    std::fs::create_dir_all(d.join("kit")).unwrap();
+    file(&d, "cp.toml", b"[libs]\nkit = \"kit\"\n");
+    file(
+        &d,
+        "kit/wrong.cp",
+        b"pub fn bad() -> Int = (1\npub fn good() -> Int = 1\n",
+    );
+    let project = vec![
+        PathBuf::from(file(&d, "main.cp", b"use kit.wrong.{bad}\nprint(bad())\n")),
+        PathBuf::from(file(
+            &d,
+            "warn.cp",
+            b"let x = 1\nlet x = 2\nprint(x + \"a\")\n",
+        )),
+    ];
+    let mut files = spread(root.join("corpus/problems"), 100);
+    files.extend(spread(root.join("spec/conformance"), 200));
+    files.extend(project);
+    assert!(files.len() > 30, "the spread is too small: {}", files.len());
+    let paths: Vec<String> = files.iter().map(|p| p.display().to_string()).collect();
+    let argv: Vec<&str> = ["check", "--json"]
+        .into_iter()
+        .chain(paths.iter().map(String::as_str))
+        .collect();
+    let check = cpl(&argv, "");
+    let reported = check.json().at(&["files"]).as_array().unwrap();
+    assert_eq!(reported.len(), paths.len());
+    let (mut differ, mut said) = (Vec::new(), 0);
+    let mut editor = Workspace::disk();
+    for (path, reported) in paths.iter().zip(reported) {
+        let reported = reported.at(&["diagnostics"]);
+        let text = std::fs::read_to_string(path).unwrap();
+        let id = FileId::new(path);
+        editor.apply(vec![Change::SetText {
+            file: id.clone(),
+            text: text.as_str().into(),
+        }]);
+        let snapshot = editor.snapshot();
+        let full = snapshot
+            .file(&id)
+            .unwrap()
+            .diagnostics(Depth::Full)
+            .unwrap();
+        said += full.len();
+        let shown = Value::Array(diagnostics_json(&full, &text));
+        if &shown != reported {
+            differ.push(format!(
+                "{path}:\n  editor: {shown:?}\n  check: {reported:?}"
+            ));
+        }
+        editor.apply(vec![Change::Remove { file: id }]);
+    }
+    std::fs::remove_dir_all(&d).unwrap();
+    assert!(said > 0, "no file has a diagnostic");
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
+}

@@ -5,6 +5,9 @@
 //! library's offsets in the program's text (audit S13). Recovery from damage keeps them in
 //! the file too (tests/recovery_mutants.rs).
 //!
+//! On every case the editor rejects, its diagnostics are the ones that stop the program
+//! (check api.diag-same-as-program).
+//!
 //! CI deals the cases to the conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY`
 //! narrows them for a quick local loop.
 
@@ -47,6 +50,55 @@ fn answers(snapshot: &Snapshot, file: &FileId) -> (Vec<Diagnostic>, Vec<String>)
 
 #[test]
 fn every_case_diagnostic_lies_in_its_file() {
+    let (said, failures) = over_cases(|snapshot, file| {
+        let (full, bad) = answers(snapshot, file);
+        (full.len(), bad)
+    });
+    assert!(said > 0, "no case has a diagnostic");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The editor and `program` agree (check api.diag-same-as-program, features/diagnostics.md 1):
+/// on every case the editor rejects, the `Full` diagnostics of its file are exactly those that
+/// stop `program(file)`, in the same order.
+#[test]
+fn every_check_case_says_in_the_editor_what_its_program_says() {
+    use cpl_api::Severity;
+    let (rejected, failures) = over_cases(|snapshot, file| {
+        let f = snapshot.file(file).expect("the file is in the workspace");
+        let full = f.diagnostics(Depth::Full).expect("not cancelled");
+        if !full.iter().any(|d| d.severity == Severity::Error) {
+            return (0, Vec::new());
+        }
+        let stopped = match snapshot.program(file).expect("not cancelled") {
+            Ok(_) => return (1, vec!["builds, though the editor reports an error".into()]),
+            Err(ds) => ds,
+        };
+        let differ = (stopped != full).then(|| {
+            let show = |ds: &[Diagnostic]| {
+                (ds.iter())
+                    .map(|d| {
+                        format!(
+                            "{} {}..{} {}",
+                            d.code.0, d.span.start, d.span.end, d.message
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            };
+            format!("editor: {}\n  program: {}", show(&full), show(&stopped))
+        });
+        (1, differ.into_iter().collect())
+    });
+    assert!(rejected > 0, "no case is rejected");
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// `judge` of each case in this shard (`CPL_NEXT_ONLY` narrows them), on as many threads as
+/// the machine has: the sum of its counts, and its failures by case.
+fn over_cases(
+    judge: impl Fn(&Snapshot, &FileId) -> (usize, Vec<String>) + Sync,
+) -> (usize, Vec<String>) {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
@@ -59,25 +111,30 @@ fn every_case_diagnostic_lies_in_its_file() {
         })
         .filter(|(id, _)| shard.is_none_or(|(i, n)| in_shard(id, i, n)))
         .collect();
+    if cases.is_empty() {
+        return (1, Vec::new());
+    }
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     let next = AtomicUsize::new(0);
-    let (said, failures): (Vec<usize>, Vec<Vec<String>>) = std::thread::scope(|sc| {
+    let (counts, failures): (Vec<usize>, Vec<Vec<String>>) = std::thread::scope(|sc| {
         let jobs: Vec<_> = (0..threads)
-            .map(|_| sc.spawn(|| check(&cases, &next)))
+            .map(|_| sc.spawn(|| check(&cases, &next, &judge)))
             .collect();
         jobs.into_iter().map(|j| j.join().unwrap()).unzip()
     });
-    let failures: Vec<String> = failures.into_iter().flatten().collect();
-    assert!(
-        cases.is_empty() || said.iter().sum::<usize>() > 0,
-        "no case has a diagnostic"
-    );
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    (
+        counts.into_iter().sum(),
+        failures.into_iter().flatten().collect(),
+    )
 }
 
-/// The cases this thread takes from `cases`, the next not taken each time: how many diagnostics
-/// they have, and each span outside its file.
-fn check(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<String>) {
+/// The cases this thread takes from `cases`, the next not taken each time, each judged by
+/// `judge`: the sum of its counts, and its failures by case.
+fn check(
+    cases: &[(String, PathBuf)],
+    next: &AtomicUsize,
+    judge: &(impl Fn(&Snapshot, &FileId) -> (usize, Vec<String>) + Sync),
+) -> (usize, Vec<String>) {
     let (mut said, mut failures) = (0, Vec::new());
     let mut warm: Option<(Workspace, usize)> = None;
     while let Some((id, path)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
@@ -94,8 +151,8 @@ fn check(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<String>
             text: text.as_str().into(),
         };
         ws.apply(vec![set]);
-        let (full, bad) = answers(&ws.snapshot(), &file);
-        said += full.len();
+        let (n_said, bad) = judge(&ws.snapshot(), &file);
+        said += n_said;
         failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
         ws.apply(vec![Change::Remove { file }]);
         warm = Some((ws, n + 1));

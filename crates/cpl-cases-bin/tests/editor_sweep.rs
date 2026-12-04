@@ -1,7 +1,8 @@
 //! Editor answers at every name of accepted corpus solutions (editor/testing.md):
 //! `api.def-uses-roundtrip` holds at every name; `api.highlight-total` and
 //! `api.hover-every-token` are ratcheted toward every name. A directive's name and `_` name
-//! nothing, so they are not counted.
+//! nothing, so they are not counted. Readers on many threads answer as one does
+//! (`api.parallel-agree`).
 use cpl_api::{Change, Depth, FileId, Severity, Workspace};
 use cpl_syntax::{LiteralWord, NodeKind, SyntaxToken, TokenKind};
 use std::path::{Path, PathBuf};
@@ -117,4 +118,97 @@ fn tally(what: &str, missed: &[(String, String)]) {
     for (kind, (n, first)) in by {
         eprintln!("{what}: {n} in {kind}, first {first}");
     }
+}
+
+/// Every answer `snapshot` gives for `file` at `names`, each asked in `order`, listed by name.
+fn answers(
+    snapshot: &cpl_api::Snapshot,
+    file: &FileId,
+    names: &[u32],
+    order: &[usize],
+) -> Vec<String> {
+    let api = snapshot.file(file).unwrap();
+    let now = "not cancelled";
+    let mut out = vec![String::new(); names.len()];
+    for &i in order {
+        let at = names[i];
+        out[i] = format!(
+            "{:?} {:?} {:?} {:?}",
+            api.hover(at).expect(now),
+            api.name_at(at).expect(now),
+            api.declaration_at(at).expect(now),
+            api.signature_at(at).expect(now),
+        );
+    }
+    out.push(format!(
+        "{:?}\n{:?}\n{:?}\n{:?}",
+        api.diagnostics(Depth::Full).expect(now),
+        api.highlights().expect(now),
+        api.outline().expect(now),
+        api.folds().expect(now),
+    ));
+    out
+}
+
+/// Readers on many threads answer as one reader does (check api.parallel-agree, core.md 6): on
+/// the sample, a fresh snapshot asked by `THREADS` threads at once, each in its own order so
+/// they meet on the same queries, gives every thread the answers of a serial run.
+/// The sample's solutions the parallel check takes: every `PARALLEL_EVERY`-th.
+const PARALLEL_EVERY: usize = 8;
+
+#[test]
+fn slow_concurrent_readers_answer_as_one_does() {
+    const THREADS: usize = 4;
+    let file = FileId::new("sweep.cp");
+    let mut differ = Vec::new();
+    for (path, src) in solutions().into_iter().step_by(PARALLEL_EVERY) {
+        let names: Vec<u32> = (cpl_syntax::parse(&src).root.tokens())
+            .filter(names_something)
+            .map(|t| t.span().start)
+            .collect();
+        let fresh = || {
+            let mut ws = Workspace::closed();
+            ws.apply(vec![Change::SetText {
+                file: file.clone(),
+                text: src.as_str().into(),
+            }]);
+            ws
+        };
+        let forward: Vec<usize> = (0..names.len()).collect();
+        let serial = answers(&fresh().snapshot(), &file, &names, &forward);
+        let ws = fresh();
+        let snapshot = ws.snapshot();
+        let got: Vec<Vec<String>> = std::thread::scope(|sc| {
+            let jobs: Vec<_> = (0..THREADS)
+                .map(|k| {
+                    let (snapshot, names, file) = (snapshot.clone(), &names, &file);
+                    let mut order: Vec<usize> = (0..names.len()).collect();
+                    order.rotate_left(k * names.len() / THREADS);
+                    if k % 2 == 1 {
+                        order.reverse();
+                    }
+                    sc.spawn(move || answers(&snapshot, file, names, &order))
+                })
+                .collect();
+            jobs.into_iter().map(|j| j.join().unwrap()).collect()
+        });
+        let case = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy();
+        for (k, answers) in got.iter().enumerate() {
+            if let Some(i) = (0..serial.len()).find(|&i| answers[i] != serial[i]) {
+                let at = names
+                    .get(i)
+                    .map_or("the file".into(), |n| format!("offset {n}"));
+                differ.push(format!(
+                    "{case}: thread {k} at {at}:\n  {}\n  serial: {}",
+                    answers[i], serial[i]
+                ));
+            }
+        }
+    }
+    assert!(differ.is_empty(), "{}", differ.join("\n"));
 }

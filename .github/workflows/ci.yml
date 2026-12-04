@@ -212,7 +212,8 @@ jobs:
         env:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
         run: cargo nextest run --profile gate -p cpl-cases-bin --test session_agree
-      # api.diag-spans-in-file: the shard's cases' diagnostics lie in their files.
+      # api.diag-spans-in-file, api.diag-same-as-program: the shard's cases' diagnostics lie in
+      # their files and are those that stop the program.
       - name: diagnostic spans in shard ${{ matrix.shard }}
         if: ${{ !cancelled() }}
         env:

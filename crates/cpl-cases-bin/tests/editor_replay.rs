@@ -197,15 +197,18 @@ fn signatures(ws: &Workspace, file: &FileId, at: usize) -> Vec<String> {
 }
 
 /// Of the calls the finished program shows a signature for, the share that shows it, among the
-/// overloads of its name, when cut there: a ratchet that only goes up, toward signature.md §3's
-/// 98%.
+/// overloads of its name, when cut there: a ratchet that only goes up.
 const SIGNATURE_FLOOR: f64 = 0.99;
+/// Of those, the share whose active signature is the finished call's: a ratchet that only goes
+/// up, toward check api.signature-active's 98% (signature.md §3). An overload told apart only
+/// by an argument not yet typed is what it misses.
+const ACTIVE_FLOOR: f64 = 0.959;
 
 #[test]
 fn slow_signature_help_shows_the_finished_calls_signature() {
     let mut ws = Workspace::closed();
     let file = FileId::new("replay.cp");
-    let (mut calls, mut shown, mut misses) = (0, Vec::new(), Vec::new());
+    let (mut calls, mut shown, mut active, mut misses) = (0, Vec::new(), Vec::new(), Vec::new());
     for (path, src) in solutions() {
         let set = |ws: &mut Workspace, text: &str| {
             ws.apply(vec![Change::SetText {
@@ -226,7 +229,8 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
             set(&mut ws, &src[..at]);
             let got = signatures(&ws, &file, at);
             shown.push(got.contains(&want));
-            if !got.contains(&want) {
+            active.push(got.first() == Some(&want));
+            if got.first() != Some(&want) {
                 let line = src[..at].matches('\n').count() + 1;
                 let name = path
                     .parent()
@@ -238,17 +242,19 @@ fn slow_signature_help_shows_the_finished_calls_signature() {
             }
         }
     }
-    let rate = shown.iter().filter(|&&s| s).count() as f64 / shown.len().max(1) as f64;
+    let share = |of: &[bool]| of.iter().filter(|&&s| s).count() as f64 / of.len().max(1) as f64;
+    let (rate, active) = (share(&shown), share(&active));
     eprintln!(
-        "signature: {calls} call sites, {} answered when finished, {:.1}% of those when cut",
+        "signature: {calls} call sites, {} answered when finished, {:.1}% of those when cut, {:.1}% active",
         shown.len(),
-        100.0 * rate
+        100.0 * rate,
+        100.0 * active
     );
     for m in misses.iter().take(60) {
         eprintln!("  {m}");
     }
     assert!(
-        rate >= SIGNATURE_FLOOR,
+        rate >= SIGNATURE_FLOOR && active >= ACTIVE_FLOOR,
         "signature replay fell below its floor"
     );
 }
