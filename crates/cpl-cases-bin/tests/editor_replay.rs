@@ -5,7 +5,7 @@
 //!
 //! Signature help (`corpus.signature-replay`, editor/features/signature.md §3): cut just after a
 //! call's `(` or `,`, it must show the signature the finished program's call shows.
-use cpl_api::{Change, FileId, Workspace};
+use cpl_api::{Change, DeclKey, FileId, Workspace};
 use cpl_syntax::{NodeKind, TokenKind};
 use std::path::{Path, PathBuf};
 
@@ -356,5 +356,148 @@ fn slow_rename_and_back_gives_the_solution_again() {
     assert!(
         done >= RENAME_FLOOR,
         "{done:.3} renamed and back, under {RENAME_FLOOR}"
+    );
+}
+
+/// Bare names per solution whose completions are each written in and checked: every item costs
+/// a check of the cut file.
+const LEGAL_SITES: usize = 2;
+/// Of the items offered there, the share that is legal written in: a ratchet that only goes up,
+/// toward check api.complete-legal's 100%. A struct offered where a value goes but with no
+/// constructor the place can call is what it misses (`no `SparseTable` in scope`).
+const LEGAL_FLOOR: f64 = 0.887;
+
+/// `src` with `name` written in place of the name `was` at `at`.
+fn written_in(src: &str, at: usize, was: &str, name: &str) -> String {
+    format!("{}{name}{}", &src[..at], &src[at + was.len()..])
+}
+
+/// Whether `text`, checked alone, reports a name unresolved at `at..at + len` (E0201).
+fn unresolved(ws: &mut Workspace, file: &FileId, text: String, at: usize, len: usize) -> bool {
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text: text.into(),
+    }]);
+    let span = cpl_api::Span::new(at as u32, (at + len) as u32);
+    let checked = ws.snapshot().check_only(file).expect("not cancelled");
+    (checked.diagnostics.iter()).any(|(_, d)| {
+        d.code == cpl_api::codes::UNRESOLVED_NAME
+            && d.span.start < span.end
+            && span.start < d.span.end
+    })
+}
+
+/// What the name at `at` of `text` names.
+fn named(ws: &mut Workspace, file: &FileId, text: String, at: usize) -> Option<DeclKey> {
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text: text.into(),
+    }]);
+    let snapshot = ws.snapshot();
+    let found = snapshot.file(file).unwrap().name_at(at as u32);
+    found.expect("not cancelled").map(|(_, d)| d.key)
+}
+
+/// A local's or a param's name.
+fn local_name(key: &DeclKey) -> Option<&str> {
+    match key {
+        DeclKey::Local { name, .. } | DeclKey::Param { name, .. } => Some(name),
+        _ => None,
+    }
+}
+
+/// Check api.complete-legal (complete.md §2): at a bare name's first keystroke, each item offered,
+/// written in, names something and is not unresolved there; and each local or param the name
+/// could have been, one the checker resolves when written there, is offered.
+#[test]
+fn slow_every_completion_is_legal_and_every_local_offered() {
+    let mut ws = Workspace::closed();
+    let file = FileId::new("replay.cp");
+    let (mut items, mut illegal, mut locals, mut misses) = (0, 0, 0, Vec::new());
+    for (path, src) in solutions() {
+        let name = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .to_string();
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: src.as_str().into(),
+        }]);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let mut own: Vec<String> = (cpl_syntax::parse(&src).root.tokens())
+            .filter(|t| t.kind() == TokenKind::Ident)
+            .filter_map(|t| api.name_at(t.span().start).expect("not cancelled"))
+            .filter_map(|(_, d)| local_name(&d.key).map(str::to_string))
+            .collect();
+        own.sort();
+        own.dedup();
+        let bare: Vec<Site> = sites(&src).into_iter().filter(|s| !s.member).collect();
+        let step = bare.len().div_ceil(LEGAL_SITES).max(1);
+        for s in bare.into_iter().step_by(step) {
+            let typed = s.name.chars().next().map_or(0, char::len_utf8);
+            let prefix = &s.name[..typed];
+            let cut = s.at + typed;
+            ws.apply(vec![Change::SetText {
+                file: file.clone(),
+                text: src[..cut].into(),
+            }]);
+            let snapshot = ws.snapshot();
+            let offered: Vec<String> = (snapshot.file(&file).unwrap().complete(cut as u32))
+                .expect("not cancelled")
+                .items
+                .into_iter()
+                .map(|c| c.label)
+                .collect();
+            let line = src[..s.at].matches('\n').count() + 1;
+            for label in &offered {
+                items += 1;
+                let text = written_in(&src, s.at, &s.name, label);
+                let bad = unresolved(&mut ws, &file, text, s.at, label.len());
+                if bad {
+                    illegal += 1;
+                    misses.push(format!(
+                        "{name}:{line}: offered `{label}` for `{}`, unresolved there",
+                        s.name
+                    ));
+                }
+            }
+            for n in own.iter().filter(|n| n.starts_with(prefix)) {
+                if offered.contains(n) {
+                    continue;
+                }
+                let text = written_in(&src, s.at, &s.name, n);
+                if named(&mut ws, &file, text, s.at)
+                    .as_ref()
+                    .and_then(local_name)
+                    == Some(n)
+                {
+                    locals += 1;
+                    misses.push(format!(
+                        "{name}:{line}: local `{n}` in scope for `{}` not offered",
+                        s.name
+                    ));
+                }
+            }
+        }
+    }
+    let legal = 1.0 - illegal as f64 / items.max(1) as f64;
+    eprintln!(
+        "complete-legal: {items} items written in, {:.1}% legal; {locals} locals in scope not offered",
+        legal * 100.0
+    );
+    for m in misses.iter().take(40) {
+        eprintln!("  {m}");
+    }
+    assert!(items > 0, "no completion was offered");
+    assert_eq!(locals, 0, "a local in scope was not offered");
+    assert!(
+        legal >= LEGAL_FLOOR,
+        "{:.2}% of completions legal, below the floor {:.2}%",
+        legal * 100.0,
+        LEGAL_FLOOR * 100.0
     );
 }
