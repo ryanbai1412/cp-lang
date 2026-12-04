@@ -1,9 +1,9 @@
 # Library artifacts: a library's answers built once, loaded as verified memos
 
-Status: rev 2 (2026-12-04), after 4 independent reviews (claims vs code, durability and
-simplicity, product and proof, adversarial); §15 lists what each changed. Owners: `cpl-db`
-(preload API), `cpl-base` (the `persist!` codec), `cpl-items` (what is persisted), `cpl-driver`
-(export, load), hosts (bytes in and out). Migration step p1.11 (§12). Serves:
+Status: rev 3 (2026-12-04), after two rounds of 4 independent reviews (claims vs code,
+durability and simplicity, product and proof, adversarial); §15 lists what each changed.
+Owners: `cpl-db` (preload API), `cpl-persist` (the codec), `cpl-items` (what is persisted), `cpl-driver`
+(export, load), hosts (bytes in and out). Migration steps p1.11 and p1.12 (§12). Serves:
 `editor.cold-start` (requirements.toml: 700 ms wasm, 200-line file), `smoke.playground` (first
 diagnostic within 2 s), `front.check-latency`, items.md §6, db.md §4, `lang.user-libraries-equal`.
 Evidence: `../research/std-artifact/inventory.md` (what std computes), `floor.md` (timings,
@@ -45,25 +45,33 @@ The targets are reachable only if no process recomputes a library: ~40 ms progra
    2.19 M allocations) and costs 859 KB gzip. Library text ships; a library item's syntax is
    always its own per-item parse, artifact or not (§4).
 4. **The key is derived, not listed:** key = H(`BUILD_ID`, the values of every input the
-   persisted answers read, in read order, the keys of the artifacts they depend on). The read
-   set is recorded by the db during export, stored in the artifact and re-checked at load.
-   Never a schema hash: a checker fix changes answers without changing a type.
-5. **Our own codec, no new crates:** one declarative `persist!` macro in `cpl-base` wraps each
-   persisted type's definition and generates `Encode`/`Decode` over an explicit context that
-   owns the shared-node table. serde's derives are stateless, so a string or `Arc` table would
+   persisted answers read, sorted by (input name, encoded key), the keys of the artifacts they
+   depend on). The read set is recorded by the db during export, stored in the artifact and
+   re-checked at load. Never a schema hash: a checker fix changes answers without changing a
+   type. Library inputs are per library: `LibModules(LibId)`, `LibSource((LibId, path))`,
+   `LibSalt(LibId)` replace `StdModules`, std `Source` and `StdKeysSalt`, and today's
+   program-keyed `Libraries(root)` only maps a program to its `LibId`s, read by program
+   queries only (A0).
+5. **Our own codec, no third-party crates:** a new std-only crate `cpl-persist`, below
+   `cpl-diag` in `arch.toml` so every crate holding a persisted type can use it. Beside each
+   ordinary type definition, `persist!(Signature { params, ret })` generates `Encode`/`Decode`
+   over an explicit context; the generated code destructures exhaustively (no `..`), so a field
+   added without being listed is a compile error, and definitions stay rustfmt-formatted. serde's derives are stateless, so a string or `Arc` table would
    need thread-local state (forbidden in stage crates by `clippy-stage.toml`) or a hand-written
    seed per type.
 6. **One db API, no IO in `cpl-db`:** `Db::preload` inserts verified durable memos inside one
    `Db::write`, against a witness revision, with the recorded read set (§6).
 7. **Loud internally, silent to the user.** A missing, stale or corrupt artifact computes
-   instead and never yields a diagnostic or panic; every rejection is a `log` event and a
+   instead and never yields a diagnostic or panic (one exception: wasm, whose std text ships
+   only in the asset, shows `{ wasmError }` when the asset is unreachable, §9); every rejection is a `log` event and a
    counter, and a blocking test proves each shipped artifact loads with zero rejections.
 8. **Delivery:** native CLI: an on-disk cache, written off the reply path by one exporter.
    wasm: one asset per deploy holding std text and answers, fetched with `cpl.wasm`;
    `cpl.wasm` stops embedding std text. Tests: every suite's warm std comes from preload.
    No release-embedded artifact.
-9. **Accepted red until A4:** `smoke.playground` and `editor.cold-start` stay red under a
-   `tests/debt.toml` row expiring at A4. A3 needs items I6, because before it every program
+9. **Accepted red until A4:** `editor.cold-start` and the nightly cold-from-navigation smoke
+   budget stay red under a `tests/debt.toml` row expiring at A4. The blocking deploy smoke
+   (`smoke.playground`, 2 s from typing) is unchanged until A4 so deploys keep flowing. A3 needs items I6, because before it every program
    query reads `decls(root)`, which rebuilds std whatever is preloaded. Profile wins continue
    meanwhile; they are not this fix.
 
@@ -87,7 +95,7 @@ Per library. Values are exactly what the query returns; keys are the query keys.
 
 Before A3 starts, the A3 commit's description lists every query `signature` and `module_index`
 read transitively, each marked persisted or recomputed with the reason; a recomputed one that a
-cold program check demands for every library key fails `load.zero-library-computes` (§10).
+cold program check demands for every library key fails `libart.zero-library-computes` (§10).
 
 ## 4. Library item syntax: one parse path
 
@@ -96,13 +104,18 @@ cold program check demands for every library key fails `load.zero-library-comput
   parses with its impl's indentation passed in). Library files never get a whole-file parse
   after load; workspace files keep the whole-file parse (they need it for item boundaries and
   diagnostics).
-- Proof that the two agree: blocking `syntax.item-parse-equal`: for every item of std and the
-  corpus sample, the per-item green tree equals the file parse's subtree, byte offsets included.
+- An item's range covers its leading decorators and doc comments; tabs, CRLF and inline `mod`
+  indentation are handled by passing the item's start column.
+- Proof that the two agree: blocking `syntax.item-parse-equal`: for every item of std, the
+  corpus sample, the mutant sample and the prefix family (damaged text, as an edited user
+  library would be), the per-item green tree equals the file parse's subtree, offsets included.
+- Without an artifact, library files parse twice (whole file for `item_tree`, then per item);
+  A3 measures it, and only if it exceeds 10% of cold is a reuse designed.
 - Editor reads after load (each with a counter test): hover and definition into std read
   `item_tree` name ranges plus `item_syntax` of that one item; completion after `xs.` reads
   `module_index` members and `signature`s, parsing nothing; docs read item text. Budget:
   hover/definition/completion on std names parse 0 std files and at most 1 item per std item
-  touched; completion stays under `editor.complete-latency` (60 ms wasm).
+  touched (`libart.editor-reads`); completion stays under `editor.complete-latency` (60 ms wasm).
 
 ## 5. Identity rules (A0; before any byte is written)
 
@@ -127,17 +140,19 @@ cold program check demands for every library key fails `load.zero-library-comput
 ## 6. cpl-db: preload and export (A1)
 
 ```rust
-/// An opaque set of input reads, built from inputs only; lives in `cpl-db` (`Dep` is private).
+/// An opaque set of input reads, sorted by (input name, encoded key); lives in `cpl-db`
+/// (`Dep` is private).
 pub struct Reads(Arc<[Dep]>);
 impl Reads { pub fn values(&self, db: &Db) -> Vec<(&'static str, Vec<u8>)>; /* via Input::encode */ }
 
 impl Db {
-    /// Demands nothing. Returns every answer of `Q` that is `Ok`, not provisional and verified at
-    /// the current revision (`verified >= durable_changed`), plus the union of the input reads
-    /// those answers made, transitively. Taken under one read lease.
-    pub fn export<Q: Query>(&self) -> (Vec<(Q::Key, Q::Value)>, Reads);
-    /// Inside `Db::write`: refuses (inserting nothing) unless every input in `reads` is unchanged
-    /// since `at`; then stores each answer as `Ok`, `verified = changed = current`, `durable` as
+    /// Demands nothing. Returns every answer of `Q` that is `Ok`, durable, not provisional and
+    /// verified (`durable && verified >= durable_changed`), plus the sorted union of the input
+    /// reads those answers made, transitively, under one read lease. Errs loudly if an answer is
+    /// not durable (it read a program input) or a dep on the walk has no settled memo.
+    pub fn export<Q: Query>(&self) -> Result<(Vec<(Q::Key, Q::Value)>, Reads), DbError>;
+    /// Inside `Db::write`: refuses (inserting nothing) if any input in `reads` is absent or has
+    /// changed since revision `at` (`revision: u64`); then stores each answer as `Ok`, `verified = changed = current`, `durable` as
     /// `store` derives it, names and rows registered as `claim` does, `computed` untouched.
     /// Never replaces a held memo.
     pub fn preload<Q: Query>(&self, at: Revision, answers: Vec<(Q::Key, Q::Value)>,
@@ -150,10 +165,12 @@ impl Db {
   key and the read set cannot drift (decision 4).
 - Atomicity: the driver decodes every section before the first `preload`, and preloads all
   sections inside one `Db::write`, so a failure leaves nothing half-loaded.
-- Order: preload after `set_std`/library inputs; preloading first is still sound (the input
-  write bumps `durable_changed` and the memo recomputes), and a test proves it.
+- Sequence: read `at`; compare the stored read values with the db's; decode; `preload(at)`
+  inside one `Db::write`. Inputs are set first; preload refuses an absent input rather than
+  loading memos the next input write would discard.
 - Tests on toy queries: preload then hit with no compute; an input written between witness and
-  preload refuses; preload then edit recomputes and equals a fresh db; `remove` sweeps; an equal
+  preload refuses (two threads); preload with an absent input refuses; export refuses a
+  non-durable answer and a swept dep; preload then edit recomputes and equals a fresh db; `remove` sweeps; an equal
   recompute cuts off; `fork` keeps preloaded memos; export skips stale and provisional memos;
   export's read set equals the union of recorded deps.
 - A lazy `Store` hook is not specified. Trigger to design one: measured decode > 40 ms wasm.
@@ -161,25 +178,26 @@ impl Db {
 ## 7. The codec (A2)
 
 ```rust
-persist! { pub struct Signature { params: Vec<Param>, ret: Ty, /* ... */ } }   // in its crate
+persist!(Signature { params, ret });          // beside the ordinary definition, in its crate
 pub trait Encode { fn encode(&self, cx: &mut EncodeCx); }      // native and test builds only
 pub trait Decode: Sized { fn decode(cx: &mut DecodeCx) -> Result<Self, Bad>; }
 ```
 
-- `persist!` (in `cpl-base`, `macro_rules!` as `show.rs`/`log.rs` do) takes the struct or enum
-  definition, emits it unchanged plus `Encode`/`Decode`. Enums encode a `u32` variant index;
-  adding a variant changes `BUILD_ID` anyway.
-- Shared nodes: every `Arc<T>` (`Arc<str>`, `FileId`, `Shared<T>`) encodes as an index into a
-  per-artifact table keyed by encoded bytes, so sharing survives decode and heap stays at
-  computed size (counter: decoded heap vs computed heap).
+- `persist!` is a `macro_rules!` in `cpl-persist`; the enum form lists every variant with its
+  fields and encodes a `u32` index; adding a variant changes `BUILD_ID` anyway.
+- Shared nodes: `Arc<str>` and `FileId` encode as indexes into one string table, so sharing
+  survives decode. Other `Arc<T>` decode as copies (correct: `Shared` falls back to deep `==`);
+  the counter decoded heap vs computed heap decides whether a per-type table is added.
 - Determinism: entries sort by their key encoded with shared nodes **inline**; table indexes
   are then numbered in first-use order of that sorted walk.
-- `Encode` compiles only for native and for the wasm32 test build used by
-  `artifact.deterministic`; shipped `cpl.wasm` has `Decode` only. A2's gate: the decode code's
+- `Encode` is gated by `cfg(any(not(target_arch = "wasm32"), cpl_export))`, never a cargo
+  feature (features would change `BUILD_ID`); the wasm32 test build sets `cpl_export`, and
+  `libart.deterministic` compares payloads, not headers. Shipped `cpl.wasm` has `Decode` only. A2's gate: the decode code's
   `cpl.wasm` gzip delta, recorded against `wasm.size`.
 - Hostile bytes: `payload_len` must equal the remaining length and be under 4x the budget;
   every length is checked against remaining bytes before allocating; nesting depth is capped
-  (64 per value, same limit native and wasm); decode is total. Trust model: after the magic,
+  (64 per value, same limit native and wasm) by the encoder as well, so a too-deep value fails
+  export, never a user's load; decode is total. Trust model: after the magic,
   key and checksum match, structure is still validated, semantic invariants are trusted.
 - File: `"CPLA" | key: u128 | lib_text_hash: u128 | payload_len: u64 | payload | checksum: u128`.
   Hashes are `StableHasher` (128-bit), no new crate. Sections are named by their `Q::NAME`
@@ -187,77 +205,93 @@ pub trait Decode: Sized { fn decode(cx: &mut DecodeCx) -> Result<Self, Bad>; }
 
 ## 8. BUILD_ID
 
-A leaf crate `cpl-build-id` with a build script hashing: the sources of every crate that
-produces answers (the dependency closure of `cpl-driver`, read from `cargo metadata` once and
-checked in as a list that `xtask arch` verifies), `rustc -vV`, `CARGO_CFG_DEBUG_ASSERTIONS`,
-overflow-checks, every enabled `CARGO_FEATURE_*` of those crates, `rust-toolchain.toml`, and
-`.cargo/config*`. Only hosts (`cpl-cli`, `cpl-lsp`, `cpl-wasm`, `cpl-dev`) depend on it and pass
-it to the driver as data, so an edit rebuilds the leaf and relinks hosts, never the stages, and no
-stage reads `env!`. `xtask arch` fails when an answer crate `include_*`s a file outside the hashed
-set (`cpl-std` includes `spec/lib/inventory.md` today).
+One implementation: a leaf crate `cpl-build-id` whose build script walks the dependency
+closure of `cpl-driver` live (as `cpl_cases::build_id` does today; `cpl-cases-bin` and `cpl-lsp`
+switch to it and the old copy is deleted) and hashes: those crates' sources except `std/` (std
+text is an input, not code), `Cargo.lock`, the workspace `[profile.*]` tables, `PROFILE`,
+`OPT_LEVEL`, `DEBUG`, `CARGO_ENCODED_RUSTFLAGS`, `rustc -vV`, `rust-toolchain.toml` and
+`.cargo/config*`. Answer crates declare no cargo features (an `xtask arch` rule), because a build
+script cannot see another crate's features. Only hosts (`cpl-cli`, `cpl-lsp`, `cpl-wasm`,
+`cpl-dev`) depend on it and pass it to the driver as data, so an edit rebuilds the leaf and
+relinks hosts, never the stages, and no stage reads `env!`. `xtask arch` fails when an answer
+crate `include_*`s a file outside the hashed set other than `std/` (`cpl-std` includes
+`spec/lib/inventory.md` today). A4 removes `cpl-driver`'s dependency on `cpl-std`: hosts supply
+library text.
 
 ## 9. Delivery
 
 | host | bytes | written by | on mismatch |
 |---|---|---|---|
-| `cpl` CLI | `$XDG_CACHE_HOME/cpl/<lib>-<key>.bin` | the CLI, after printing its result: `export_library(fork)` demands every §3 query for every key of the library, then writes via a per-process temp file + rename; every IO error ignored; keeps the newest 4 files per library | compute; cache rewritten |
-| `cpl lsp` | same cache, read only | never writes (an editor may hold unsaved library text) | compute |
+| `cpl` CLI | `$XDG_CACHE_HOME/cpl/<lib>-<BUILD_ID>-<lib_text_hash>.bin` (computable before opening; the derived key and read values are checked after decode) | the CLI, after printing its result (~1 s once per build; accepted): `export_library(fork)` demands every §3 query for every key, writes a per-process temp file + rename; every IO error ignored; keeps the newest 4 files per library; sweeps `*.tmp` older than an hour; `--no-cache-write` for the gate pool, stress, judge and test harnesses | compute; cache rewritten |
+| `cpl lsp` | same cache | writes std's (std is read-only in the editor); never a user library's while it has unsaved edits | compute |
 | wasm worker | `std-<key>.bin` beside `cpl.wasm`, produced by `cpl-dev artifact std` in the site build | site build; the host keeps the last 5 deploys' assets so open tabs survive a deploy | text hash matches (embedded in `cpl.wasm` at build): use the text, compute answers; else `{ wasmError }`. Either is a deploy bug that `smoke.playground` fails on |
-| tests, case runner | one artifact per job, exported once, preloaded into the warm db every suite forks | test harness | n/a |
+| tests, case runner | `target/libart/<lib>-<BUILD_ID>-<hash>.bin`, through the same cache code (nextest runs a process per test); never the user's cache dir. The warm db preloads it, then warms reached bodies and `item_syntax`. Suites that edit std or set the salt use a computed warm db; `libart.same-answers` covers the whole per-commit case sample against computed std | test harness | n/a |
 
 - wasm: the bytes come through the worker's existing `wantWasm` ask/answer pair, are kept
   across instance restarts, and the one pump (09b967e00) awaits module and bytes before the
-  first `handle`; std is never empty. The run worker gets the same bytes.
+  first `handle`; std is never empty. Run workers get a copy of the bytes per run.
+- Deploys keep the last 5 deploys' assets; `libart.old-tab` loads a tab from deploy N after
+  deploy N+1, and `libart.ships-loaded` fetches the asset from the preview URL.
 - Library edits: `--std dir` and (later) user library files are inputs; an edit makes every
   preloaded memo of that library recompute on next read (all of them read the library's
   inputs, so intermediate cutoff is lost: one full library recompute, ~0.8 s native, then
-  normal incrementality). Measured nightly as `artifact.first-library-edit`. The LSP still
+  normal incrementality). After an edit, that file's `item_tree` needs a whole-file parse, so
+  both parse paths are live for it; `syntax.item-parse-equal` covers edited and damaged
+  library text. Measured nightly as `libart.first-library-edit`. The LSP still
   refuses std edits (lsp.md); this path serves `--std` and user libraries.
 
-## 10. Checks (rows in `plan/next/checks.toml`, step p1.11)
+## 10. Checks (rows in `plan/next/checks.toml`)
 
-| id | tier | oracle |
-|---|---|---|
-| `artifact.load-equals-compute` | blocking | per (query, key), encoded loaded value = encoded fresh compute |
-| `artifact.program-independent` | blocking | export from a db that first checked program P equals the library-only export; P over the corpus sample, mutants, and hostile programs (shadowed prelude names, a user impl of a std trait, a user role provider, `use std hiding`) |
-| `artifact.same-answers` | blocking (sample), nightly (all) | diagnostics, status rows, and cursor answers (hover, completion, definition) equal with and without the artifact over conformance, `tests/recovery/` goldens, the per-commit mutant sample and the prefix family |
-| `artifact.deterministic` | blocking | two native exports and one wasm32 export byte-identical |
-| `artifact.ships-loaded` | blocking | the site asset loads into `cpl-wasm` (Node) and the CLI cache file into `cpl` with 0 rejections |
-| `artifact.corrupt` | blocking | truncated, bit-flipped, wrong-key, huge-length, deep-nesting and empty bytes load nothing, raise nothing, leave results unchanged |
-| `artifact.fuzz` | nightly | decode fuzzed behind a recomputed checksum |
-| `artifact.library-edit` | blocking | edit, add and remove a library module: results equal a fresh db; second edit's computes equal a fresh db's |
-| `artifact.user-library` | blocking | a std module copied into a user library gets an artifact by the same path, same answers |
-| `load.zero-library-computes` | blocking | cold check of the corpus sample and the damaged sample after load: 0 computes of persisted queries for library keys (counted per key, by `rows`), `item_syntax` computes ≤ items reached |
-| `syntax.item-parse-equal` | blocking | §4 |
-| `artifact.size` | blocking ratchet | answers gzip and text gzip budgeted separately; start at measured + 10% |
-| `artifact.first-library-edit`, `artifact.decode-time` | nightly | wall budgets: first edit ~1 s native; decode < 20 ms native / 40 ms wasm |
+Prefix `libart.` (`artifact` already names xtask's atomic file write and `signals.artifact`).
 
-`smoke.playground` starts its clock at navigation, not after `networkidle`, so it measures what
-a user who types at once waits; its wall budget runs nightly, and its blocking form is
-`load.zero-library-computes` in the worker (a stats call), per testing.md's no-wall-clock rule.
+| id | step | tier | oracle |
+|---|---|---|---|
+| `libart.codec-roundtrip` | p1.11 | blocking | every persisted type round-trips; listed fields equal the definition's (compile-time) |
+| `libart.corrupt` | p1.11 | blocking | truncated, bit-flipped, wrong-key, huge-length, deep-nesting and empty bytes load nothing, raise nothing |
+| `libart.fuzz` | p1.11 | nightly | a seeded mutation loop over valid artifacts, as an ordinary test (stable toolchain, no new crate) |
+| `libart.deterministic` | p1.11 | blocking | two native exports with different demand orders and one wasm32 export have identical payloads |
+| `libart.load-equals-compute` | p1.12 | blocking | per (query, key), encoded loaded value = encoded fresh compute |
+| `libart.program-independent` | p1.12 | blocking | export after checking program P equals the library-only export; P over the corpus sample, mutants and hostile programs (shadowed prelude names, a user impl of a std trait, a user role provider, `use std hiding`) |
+| `libart.same-answers` | p1.12 | blocking | diagnostics, status rows and hover/completion/definition answers equal with and without the artifact over the whole per-commit case sample, `tests/recovery/` goldens, the mutant sample and the prefix family; all cases nightly |
+| `libart.ships-loaded` | p1.12 | blocking | the preview deploy's asset loads into `cpl-wasm` and the CLI cache into `cpl` with 0 rejections |
+| `libart.old-tab` | p1.12 | blocking | a tab opened on deploy N still loads after deploy N+1 |
+| `libart.library-edit` | p1.12 | blocking | edit, add and remove a library module: results equal a fresh db; second edit's computes equal a fresh db's |
+| `libart.salted` | p1.12 | blocking | export and load under `LibSalt != 0` |
+| `libart.user-library` | p1.12 | blocking | a std module copied into a user library found through a real `cp.toml` `[libs]` entry gets an artifact by the same path, same answers |
+| `libart.zero-library-computes` | p1.12 | blocking | after load, a cold check of the corpus and damaged samples computes no persisted query for a library key (per key, by `rows`); `item_syntax` ≤ items reached; in the worker through a non-LSP `lang.stats()` |
+| `libart.editor-reads` | p1.12 | blocking | hover, definition and completion on std names parse 0 std files, ≤ 1 item per std item touched |
+| `syntax.item-parse-equal` | p1.12 | blocking | §4 |
+| `libart.size` | p1.12 | blocking ratchet | answers gzip and text gzip budgeted separately; start at measured + 10% |
+| `libart.first-library-edit`, `libart.decode-time`, `smoke.cold-from-navigation` | p1.12 | nightly | wall budgets: first edit ~1 s native; decode < 20 ms native / 40 ms wasm; first diagnostic within 2 s of navigation (red until A4 under a debt row) |
+
+At A4 `smoke.playground`'s clock moves to navigation and its blocking form becomes
+`libart.zero-library-computes` in the worker, per testing.md's no-wall-clock rule.
 
 ## 11. Requirement map
 
 | requirement | mechanism | proof |
 |---|---|---|
-| `editor.cold-start` 700 ms, smoke 2 s | no library recompute; ~40 ms program + decode | `load.zero-library-computes`, nightly smoke |
-| broken code never changes answers | library answers read no program input; read set recorded | `artifact.program-independent`, `artifact.same-answers` on damaged code |
-| hover, completion, definition into std | name ranges in `item_tree`; one per-item parse path | §4 counter tests, `syntax.item-parse-equal`, `artifact.same-answers` |
-| native and wasm agree | identity rules, one byte stream | `artifact.deterministic`, `lsp.wasm-agree` run with the asset |
-| no privileged stdlib, user libraries equal | per-library everything | `artifact.user-library` |
-| never an error from a cache, never silently cold | total decode; events and counters | `artifact.corrupt`, `artifact.ships-loaded` |
-| wasm size | text moves to the asset; decoder budgeted | `wasm.size`, `artifact.size` |
+| `editor.cold-start` 700 ms, smoke 2 s | no library recompute; ~40 ms program + decode | `libart.zero-library-computes`, nightly smoke |
+| broken code never changes answers | library answers read no program input; read set recorded | `libart.program-independent`, `libart.same-answers` on damaged code |
+| hover, completion, definition into std | name ranges in `item_tree`; one per-item parse path | §4 counter tests, `syntax.item-parse-equal`, `libart.same-answers` |
+| native and wasm agree | identity rules, one byte stream | `libart.deterministic`, `lsp.wasm-agree` run with the asset |
+| no privileged stdlib, user libraries equal | per-library everything | `libart.user-library` |
+| never an error from a cache, never silently cold | total decode; events and counters | `libart.corrupt`, `libart.ships-loaded` |
+| wasm size | text moves to the asset; decoder budgeted | `wasm.size`, `libart.size` |
 
-## 12. Steps (migration step p1.11, its own lane)
+## 12. Steps
+
+p1.11 (A0-A2) depends on p1.7 and runs as its own lane now. p1.12 (A3-A6) depends on p1.10
+(I6) and p1.11, so `step.open` never has two open steps on one chain.
 
 | # | Step | Depends on | Gate |
 |---|---|---|---|
-| A0 | identity rules §5 on the types that exist; `cpl-build-id` (§8) | none | pinned hashes native and wasm |
+| A0 | identity rules §5; per-library inputs (`LibModules`, `LibSource`, `LibSalt`); `cpl-build-id` (§8) replacing `cpl_cases::build_id` | none | pinned hashes native and wasm; status unchanged |
 | A1 | `Db::export`/`preload`/`Reads` with §6 tests | none | cpl-db tests |
-| A2 | `persist!` codec, file format, hostile-input handling; toy section | A0 | `artifact.corrupt`, `artifact.deterministic` on the toy section, decoder size delta |
-| A3 | export and load §3 per library; test harness preloads; `parse_item` | items I6, A1, A2 | all blocking `artifact.*`, `syntax.item-parse-equal`, `load.zero-library-computes` |
-| A4 | wasm asset, worker fetch, `cpl.wasm` without std text; harnesses take the asset | A3 | `artifact.ships-loaded`, nightly smoke and `editor.cold-start` green; debt row deleted |
-| A5 | CLI cache | A3 | `artifact.ships-loaded` (CLI), `front.check-latency` second run |
+| A2 | `cpl-persist` and `persist!`, file format, hostile-input handling, on a toy section | A0 | `libart.codec-roundtrip`, `libart.corrupt`, `libart.deterministic` (toy), decoder size delta against `wasm.size` |
+| A3 | export and load §3 per library; test harness preloads; `parse_item` | items I6, A1, A2 | every p1.12 blocking row except `ships-loaded`/`old-tab` |
+| A4 | wasm asset, worker fetch, `cpl.wasm` without std text, `cpl-driver` without `cpl-std`; harnesses take the asset | A3 | `libart.ships-loaded`, `libart.old-tab`, `editor.cold-start`; debt row deleted |
+| A5 | CLI and LSP cache | A3 | `libart.ships-loaded` (CLI), `front.check-latency` second run |
 | A6 | library bodies, if measured worth it | A3, check.md body keys | per-key counters |
 
 ## 13. Interim (until A4)
@@ -286,6 +320,13 @@ a user who types at once waits; its wall budget runs nightly, and its blocking f
 
 ## 15. What the reviews changed (rev 1 → 2)
 
+- Round 2: `persist!` beside definitions in a new `cpl-persist` (rustfmt; crate rank); per-library
+  inputs instead of program-keyed `Libraries`; read set sorted; cache named by values computable
+  before opening; `BUILD_ID` inputs a build script can see, one implementation, no features;
+  steps split p1.11/p1.12; export refuses non-durable answers and swept deps; preload refuses
+  absent inputs; encoder enforces depth; fuzz as a stable test; harness file under `target/`;
+  LSP writes std's cache; wasm `{ wasmError }` exception stated; old-tab check; `libart.` prefix;
+  blocking smoke unchanged until A4.
 - Claims: `Reads` lives in cpl-db; export skips stale memos; preload inside `Db::write`;
   `computed()` counts per name, so counters go per key; `parse_item` is new work; three
   `Arc<str>` per `ItemId`; `&'static str` sections; build id per top crate; size budget split;
@@ -307,4 +348,8 @@ a user who types at once waits; its wall budget runs nightly, and its blocking f
 - items.md §7a phase 3, §6 "zero std parse" (per key, `item_syntax` excepted), §10: point here.
 - web.md "std embedded, never fetched" and requirements.toml `editor.wasm-size` ("std data
   ≤ 700 KB" inside the wasm): rewritten when A4 lands, budgets split into wasm and asset.
+- core.md:39 `StdSource::Embedded`: wasm stops using it at A4.
+- requirements.toml: `editor.cold-start` cites `libart.zero-library-computes`, and
+  `lang.user-libraries-equal` cites `libart.user-library`, when those are built (one check per
+  requirement today; the design grid tracks them meanwhile).
 - handbook v2 V2-A14: superseded (done in rev 1).

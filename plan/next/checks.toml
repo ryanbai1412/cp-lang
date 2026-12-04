@@ -1788,101 +1788,136 @@ tier = "commit"
 oracle = "no crate outside cpl-items reads Decls directly; count may only fall to 0"
 built = false
 
-# p1.11 library artifacts (design/std-artifact.md §10)
+# p1.11 and p1.12 library artifacts (design/std-artifact.md §10)
 [[check]]
-id = "artifact.load-equals-compute"
+id = "libart.codec-roundtrip"
 step = "p1.11"
+tier = "blocking"
+oracle = "every persisted type round-trips through cpl-persist; listed fields match the definition (compile-time)"
+built = false
+
+[[check]]
+id = "libart.corrupt"
+step = "p1.11"
+tier = "blocking"
+oracle = "truncated, flipped, wrong-key, huge-length, deep and empty bytes load nothing, raise nothing"
+built = false
+
+[[check]]
+id = "libart.fuzz"
+step = "p1.11"
+tier = "nightly"
+oracle = "a seeded mutation loop over valid artifacts never panics or aborts"
+built = false
+
+[[check]]
+id = "libart.deterministic"
+step = "p1.11"
+tier = "blocking"
+oracle = "two native exports with different demand orders and one wasm32 export have identical payloads"
+built = false
+
+[[check]]
+id = "libart.load-equals-compute"
+step = "p1.12"
 tier = "blocking"
 oracle = "per persisted (query, key), the encoded loaded value equals the encoded fresh compute"
 built = false
 
 [[check]]
-id = "artifact.program-independent"
-step = "p1.11"
+id = "libart.program-independent"
+step = "p1.12"
 tier = "blocking"
 oracle = "export after checking program P (corpus sample, mutants, hostile programs) equals the library-only export"
 built = false
 
 [[check]]
-id = "artifact.same-answers"
-step = "p1.11"
+id = "libart.same-answers"
+step = "p1.12"
 tier = "blocking"
-oracle = "diagnostics, status rows and hover/completion/definition answers equal with and without the artifact; sample per commit, all nightly"
+oracle = "diagnostics, status rows and hover/completion/definition answers equal with and without the artifact on the per-commit sample, recovery goldens, mutants and prefixes; all nightly"
 built = false
 
 [[check]]
-id = "artifact.deterministic"
-step = "p1.11"
+id = "libart.ships-loaded"
+step = "p1.12"
 tier = "blocking"
-oracle = "two native exports and one wasm32 export are byte-identical"
+oracle = "the preview deploy's asset loads into cpl-wasm and the CLI cache into cpl with 0 rejections"
 built = false
 
 [[check]]
-id = "artifact.ships-loaded"
-step = "p1.11"
+id = "libart.old-tab"
+step = "p1.12"
 tier = "blocking"
-oracle = "the site asset loads into cpl-wasm and the CLI cache into cpl with 0 rejections"
+oracle = "a tab opened on deploy N still loads after deploy N+1"
 built = false
 
 [[check]]
-id = "artifact.corrupt"
-step = "p1.11"
-tier = "blocking"
-oracle = "truncated, flipped, wrong-key, huge-length, deep and empty bytes load nothing, raise nothing, leave results unchanged"
-built = false
-
-[[check]]
-id = "artifact.fuzz"
-step = "p1.11"
-tier = "nightly"
-oracle = "decode fuzzed behind a recomputed checksum never panics or aborts"
-built = false
-
-[[check]]
-id = "artifact.library-edit"
-step = "p1.11"
+id = "libart.library-edit"
+step = "p1.12"
 tier = "blocking"
 oracle = "editing, adding and removing a library module gives a fresh db's results and, on the second edit, its compute counts"
 built = false
 
 [[check]]
-id = "artifact.user-library"
-step = "p1.11"
+id = "libart.salted"
+step = "p1.12"
 tier = "blocking"
-oracle = "a std module copied into a user library gets an artifact by the same path with the same answers"
+oracle = "export and load under a nonzero LibSalt"
 built = false
 
 [[check]]
-id = "load.zero-library-computes"
-step = "p1.11"
+id = "libart.user-library"
+step = "p1.12"
+tier = "blocking"
+oracle = "a std module copied into a cp.toml user library gets an artifact by the same path with the same answers"
+built = false
+
+[[check]]
+id = "libart.zero-library-computes"
+step = "p1.12"
 tier = "blocking"
 oracle = "after load, a cold check of the corpus and damaged samples computes no persisted query for a library key; item_syntax only for reached items"
 built = false
 
 [[check]]
-id = "syntax.item-parse-equal"
-step = "p1.11"
+id = "libart.editor-reads"
+step = "p1.12"
 tier = "blocking"
-oracle = "for every std and corpus-sample item, the per-item parse equals the file parse's subtree, offsets included"
+oracle = "hover, definition and completion on std names parse 0 std files and at most 1 item per std item touched"
 built = false
 
 [[check]]
-id = "artifact.size"
-step = "p1.11"
+id = "syntax.item-parse-equal"
+step = "p1.12"
+tier = "blocking"
+oracle = "for every std, corpus, mutant and prefix-family item, the per-item parse equals the file parse's subtree, offsets included"
+built = false
+
+[[check]]
+id = "libart.size"
+step = "p1.12"
 tier = "blocking"
 oracle = "answers gzip and library text gzip each within their ratcheted budgets"
 built = false
 
 [[check]]
-id = "artifact.first-library-edit"
-step = "p1.11"
+id = "libart.first-library-edit"
+step = "p1.12"
 tier = "nightly"
 oracle = "first library edit after load within its wall budget (~1 s native)"
 built = false
 
 [[check]]
-id = "artifact.decode-time"
-step = "p1.11"
+id = "libart.decode-time"
+step = "p1.12"
 tier = "nightly"
 oracle = "decode under 20 ms native and 40 ms wasm"
+built = false
+
+[[check]]
+id = "smoke.cold-from-navigation"
+step = "p1.12"
+tier = "nightly"
+oracle = "playground first diagnostic within 2 s of navigation; red until A4 under a debt row"
 built = false
