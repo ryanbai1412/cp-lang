@@ -11,7 +11,7 @@
 //   those at its ancestors. A query walks root to p without pushing and returns the deepest alive
 //   id (leftmost alive leaf), pruning dead leaves in place so each is visited once. O(log) treap
 //   work per op plus the segment-tree merges.
-// Bounds: n, q_cnt: 1..=100_000; p, op.r: 1..=n; op.id: 1..=q_cnt
+// Bounds: n, q_cnt: 1..=100_000; p, op.r: 1..=n; op.id: Query
 use std.marks.{Arena, Id}
 use std.rand.Rng
 
@@ -33,7 +33,7 @@ struct TreapNode:
 enum Op:
     @tag(1) Insert(r: Pos)
     @tag(2) Reverse(r: Pos)
-    @tag(3) Delete(id: 1..=q_cnt)  // not `Query`: domain-only payloads misread tags
+    @tag(3) Delete(id: Query)
 var seg = Arena<SegNode>.new()
 var alive: [Query]Bool = false
 
@@ -160,6 +160,6 @@ for q in Query:
             let (ta, tb) = split_treap(root, decode(r).ord + 1)
             flip_treap(ta)
             root = merge_treap(ta, tb)
-        Delete(id) => alive[decode(Query(id))] = false
+        Delete(id) => alive[decode(id)] = false
     last = if let v = query_treap(root, decode(p).ord): Int(v) else: 0
     print(last)
