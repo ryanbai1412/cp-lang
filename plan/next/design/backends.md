@@ -174,3 +174,36 @@ pub trait Session {
 
 The interpreter implements `run` and `call`; `Caps` says which operations a backend has, and
 tools ask for capabilities, never for a backend by name.
+
+## 11. Release C++ lane
+
+Every C++ row today is a checked build: the program lowered at `Checks::CHECKED`, so nothing
+tests the build a contestant submits, where R09.2.2 keeps only `asserts` and `unwrap` and
+lowering must add no undefined behaviour to a valid program. The lane adds a fifth run row,
+`run release`, beside `run cpp`: the same case, lowered at the release check set, printed, built
+with the judge's flags (`-std=c++17 -O2`) plus `-fsanitize=undefined
+-fno-sanitize-recover=all`, run on the case's input, and required to print the case's expected
+output. UBSan is what makes the row a test of R09's "no added UB": without it a signed overflow
+the lowering emits can pass by luck at `-O2`.
+
+Which cases: those whose expectation is `ok` (with or without `output`) and whose `run cpp` row
+is built. A case that expects a trap, a reject or an input error gets no release row: release
+promises nothing for an invalid program (R09.2), so there is no answer to compare. A case with a
+`tool: run --release` header (12 today, run on the checked C++) takes `run release` as its
+deciding row, and `--checks none` (row 2 of migration.md's stage 5 table, Unbuilt) is built on
+the same path.
+
+The check set: spec says release keeps `asserts` and `unwrap`, but `Checks::NONE` keeps nothing
+(it is also `unchecked:`). The lane runs on a new `Checks::RELEASE` holding those two, because it
+tests what we ship; a judge's `release_checks:` joins it later through the same path. `cpl build`
+adopting it stays Ryan's call.
+
+The lane is for correctness, not timing: UBSan and its build cost make its times meaningless, and
+speed against hand-written C++ stays with O8's nightly `-O2` runs.
+
+Rows and CI: `run release` rows live in `tests/status.tsv` like every backend's and fall under
+the ledger-total rule (a result with no row fails in CI). The same local `cargo xtask cases
+--cxx <id>` run records both C++ rows, so there is no new flag, and CI writes nothing back. The
+lane joins the `conform` suite in `tests/suites.toml` and runs in its existing shards; the cost is
+a second g++ build per runnable case, about doubling those shards' C++ compile time, which the
+shard count absorbs. `cpp-bytes` stays measured on the checked build.
