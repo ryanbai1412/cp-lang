@@ -36,6 +36,7 @@ damage**:
 | `syntax` | lossless tree; `Missing` where a construct lacks a part, `Error` holding tokens that fit nowhere |
 | `items` | every named item; a broken signature part is `Ty::Error` for that part only |
 | `body` | a typed tree for every body: a failing node is `Ty::Error`, its subexpressions keep their types, locals keep theirs; a call whose callee resolved keeps the callee's type when arguments are missing or wrong; a call refused before its arguments checked (unknown callee or member) still checks each argument that names something; a form the checker refuses unbuilt (`[n] value`, a table over no domain) still checks its parts for their names, dropping what they say |
+| `lower` | a generic body for every typed body: an error-typed node lowers to a trap at its own span; a refusal at a node whose subtree holds an error-typed node is dropped, since the check error explains it |
 | `generic` (ownership) | only bodies without type errors; others report nothing |
 
 - R2. **Answers come from the node at the offset**: the innermost node, a user-written node

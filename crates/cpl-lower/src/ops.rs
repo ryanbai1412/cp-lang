@@ -56,7 +56,7 @@ impl Lw<'_> {
             BinOp::Shl => Intr::Shl,
             BinOp::Shr => Intr::Shr,
             _ => {
-                self.refuse(Unbuilt::Operator, e.span);
+                self.refuse_node(Unbuilt::Operator, e);
                 Intr::Add
             }
         };
@@ -187,7 +187,7 @@ impl Lw<'_> {
         let ty = e.ty.clone();
         let mut vs = vs.into_iter();
         let (Some(a), Some(b)) = (vs.next(), vs.next()) else {
-            self.refuse(Unbuilt::Operator, e.span);
+            self.refuse_node(Unbuilt::Operator, e);
             return Expr {
                 site,
                 kind: EK::Intr(Intr::Unset, vec![], 0),

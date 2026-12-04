@@ -28,7 +28,7 @@ impl Lw<'_> {
             let caps = self.captured(vars.iter(), moving);
             return mk(EK::MakeClosure(self.capture_args(caps, moving)));
         }
-        self.refuse(Unbuilt::LambdaNamesOuter, e.span);
+        self.refuse_node(Unbuilt::LambdaNamesOuter, e);
         mk(EK::Intr(Intr::Unset, vec![], 0))
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
@@ -37,7 +37,7 @@ impl Lw<'_> {
         id: LambdaId,
         params: &[usize],
         body: &TExpr,
-        span: Span,
+        node: &TExpr,
     ) -> Vec<Expr<Ty>> {
         let infos = self.infos;
         let info = &infos[&id];
@@ -57,7 +57,7 @@ impl Lw<'_> {
                 .filter(|v| !bound.contains(v) && !param_refs.contains(v)),
             moving,
         );
-        let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound, span);
+        let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound, node);
         let itself = (caps.iter())
             .map(|(key, _, ty, _)| Expr {
                 site: 0,
@@ -130,7 +130,7 @@ impl Lw<'_> {
         caps: &[Capture],
         param_refs: &[VarRef],
         bound: &BTreeSet<VarRef>,
-        span: Span,
+        node: &TExpr,
     ) -> (Frame, Vec<(usize, Mode)>) {
         let mut inner = Frame::new(info.ret.clone());
         let mut fparams = Vec::new();
@@ -148,32 +148,32 @@ impl Lw<'_> {
             fparams.push((l, lent));
         }
         for b in bound {
-            let l = inner.temp(self.bound_ty(b, span));
+            let l = inner.temp(self.bound_ty(b, node));
             inner.map(*b, l);
         }
         (inner, fparams)
     }
     /// The type of a local a lambda's body binds: it keeps the number the checker gave it, in
-    /// a fn or at top level. A refusal is placed at the lambda, `span`.
-    fn bound_ty(&mut self, b: &VarRef, span: Span) -> Ty {
+    /// a fn or at top level. A refusal is placed at the lambda, `node`.
+    fn bound_ty(&mut self, b: &VarRef, node: &TExpr) -> Ty {
         match b {
             VarRef::Local(i) => match self.body.fn_locals.get(*i) {
                 Some(t) => t.clone(),
                 None => {
-                    self.refuse(Unbuilt::LambdaMakesLambda, span);
+                    self.refuse_node(Unbuilt::LambdaMakesLambda, node);
                     Ty::Error
                 }
             },
             VarRef::Global(i) => match self.rows.get(*i) {
                 Some(g) => g.ty.clone(),
                 None => {
-                    self.refuse(Unbuilt::LambdaMakesLambda, span);
+                    self.refuse_node(Unbuilt::LambdaMakesLambda, node);
                     Ty::Error
                 }
             },
             VarRef::Named(_) => {
                 let what = "a const bound in a body".to_string();
-                self.refuse(Unbuilt::Bug(what), span);
+                self.refuse(Unbuilt::Bug(what), node.span);
                 Ty::Error
             }
         }

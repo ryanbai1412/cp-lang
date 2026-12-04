@@ -50,7 +50,7 @@ impl Lw<'_> {
             TK::FnItem(f) => self.fn_item(e, site, f),
             TK::Itself(id) => self.itself(e, site, id),
             TK::Lambda { id, params, body } => {
-                mk(EK::MakeClosure(self.lambda(*id, params, body, e.span)))
+                mk(EK::MakeClosure(self.lambda(*id, params, body, e)))
             }
             TK::Inject(x) => mk(EK::Inject(Box::new(self.expr(x, out)))),
             TK::Elem(x) => self.expr(x, out),

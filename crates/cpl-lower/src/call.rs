@@ -33,7 +33,7 @@ impl Lw<'_> {
         let call = if let Some(n) = inline {
             let op = n.op().unwrap_or_else(|| {
                 let name = n.id().to_string();
-                self.refuse(Unbuilt::Intrinsic { name }, e.span);
+                self.refuse_node(Unbuilt::Intrinsic { name }, e);
                 Intr::RawGet
             });
             mk(EK::Intr(op, a, site))

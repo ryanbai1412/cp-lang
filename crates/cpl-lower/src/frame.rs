@@ -371,11 +371,20 @@ impl Lw<'_> {
     pub(super) fn bind(&mut self, v: VarRef) -> Place<Ty> {
         self.var(v)
     }
-    /// Refuses `u` at node `span` of the body being lowered: the only way a body's refusal is said.
+    /// Refuses `u` at node `span` of the body being lowered: with `refuse_item`, the only way
+    /// a refusal is said. An `Unbuilt::Bug` comes here directly, never dropped.
     #[track_caller]
     pub(super) fn refuse(&mut self, u: Unbuilt, span: Span) {
         let at = self.scope.off.at(span);
         self.say(at, u);
+    }
+    /// Refuses `u` at node `e`, unless an error-typed node in `e` already explains it: the
+    /// check error that typed that node is the one diagnostic for the cause (recovery.md R4).
+    #[track_caller]
+    pub(super) fn refuse_node(&mut self, u: Unbuilt, e: &TExpr) {
+        if !explained(e) {
+            self.refuse(u, e.span);
+        }
     }
     /// Refuses `u` at fn `f`'s declaration, another item than the body being lowered.
     #[track_caller]
@@ -440,6 +449,13 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     }
 }
 
+/// Whether a check error explains a refusal at `e`: some node in it is error-typed.
+fn explained(e: &TExpr) -> bool {
+    let mut bad = false;
+    e.each(&mut |x| bad |= x.ty == Ty::Error);
+    bad
+}
+
 /// The place of what no item holds: the program's file as a whole.
 pub(super) fn nowhere() -> SourceId {
     let program = cpl_items::modules::PROGRAM;
@@ -486,4 +502,27 @@ pub(super) fn global_decls(tys: &[Ty], rows: &[Local]) -> Vec<GlobalDecl<Ty>> {
             },
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(kind: TK, ty: Ty) -> TExpr {
+        let span = Span::new(0, 0);
+        TExpr { kind, ty, span }
+    }
+
+    #[test]
+    fn a_refusal_over_an_error_typed_node_is_explained() {
+        let int = |n| Box::new(node(TK::Int(n), Ty::Int));
+        let clean = node(TK::Bin(BinOp::Add, int(1), int(2)), Ty::Int);
+        assert!(!explained(&clean));
+        let bad = Box::new(node(TK::Error, Ty::Error));
+        let deep = node(
+            TK::Neg(Box::new(node(TK::Bin(BinOp::Add, int(1), bad), Ty::Int))),
+            Ty::Int,
+        );
+        assert!(explained(&deep));
+    }
 }
