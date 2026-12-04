@@ -76,22 +76,28 @@ pub(crate) fn highlights(index: &host::Index) -> Vec<Highlight> {
     out
 }
 
+fn offered(item: OfferKind) -> TokenKind {
+    match item {
+        OfferKind::Fn => TokenKind::Function,
+        OfferKind::Method => TokenKind::Method,
+        OfferKind::Struct
+        | OfferKind::Enum
+        | OfferKind::Trait
+        | OfferKind::Alias
+        | OfferKind::Prim => TokenKind::Type,
+        OfferKind::Domain => TokenKind::Domain,
+        OfferKind::Variant => TokenKind::EnumMember,
+        OfferKind::Field => TokenKind::Property,
+        OfferKind::Const | OfferKind::Context => TokenKind::Variable,
+    }
+}
+
 fn kind(key: &DeclKey, item: Option<OfferKind>) -> Option<TokenKind> {
     Some(match key {
-        DeclKey::Item(_) => match item? {
-            OfferKind::Fn => TokenKind::Function,
-            OfferKind::Method => TokenKind::Method,
-            OfferKind::Struct
-            | OfferKind::Enum
-            | OfferKind::Trait
-            | OfferKind::Alias
-            | OfferKind::Prim => TokenKind::Type,
-            OfferKind::Domain => TokenKind::Domain,
-            OfferKind::Variant => TokenKind::EnumMember,
-            OfferKind::Field => TokenKind::Property,
-            OfferKind::Const | OfferKind::Context => TokenKind::Variable,
-        },
-        DeclKey::TopValue { .. } | DeclKey::Local { .. } => TokenKind::Variable,
+        DeclKey::Item(_) => offered(item?),
+        // A body's own type is a local its fact says is a type.
+        DeclKey::Local { .. } => item.map_or(TokenKind::Variable, offered),
+        DeclKey::TopValue { .. } => TokenKind::Variable,
         DeclKey::Param { .. } => TokenKind::Parameter,
         DeclKey::Field { .. } | DeclKey::CtxField { .. } => TokenKind::Property,
         DeclKey::Variant { .. } => TokenKind::EnumMember,

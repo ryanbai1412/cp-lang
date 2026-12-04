@@ -26,6 +26,12 @@ pub enum Resolution {
         dom: cpl_ty::ty::DomId,
         name: String,
     },
+    /// A binder token of a type a body makes: `W` of `type W = Mod(p)` or `E` of a product
+    /// `domain E = (u: V, v: V)` in a block, and its name. The top level's are its items'.
+    BindsType {
+        ty: Ty,
+        name: String,
+    },
     /// A read or write of a local, a parameter or a top-level value.
     Var(VarRef),
     /// A fn named as a value or called, with the type arguments the body solved.
@@ -86,6 +92,8 @@ pub enum TypeRef {
     /// `Z` of `type Z = Mod(p)`, `E` of `domain E = (u: V, v: V)`: a type the program's top
     /// level makes, by the statement making it.
     Made(ItemId),
+    /// `W` of a body's own `type W = Mod(p)` or product domain, by the type it makes.
+    Body(Ty),
     /// A `type` alias, as written, not the type it stands for.
     Alias(decls::AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
@@ -107,6 +115,7 @@ impl Resolution {
             decls::TypeName::Struct(s) => Resolution::Type(TypeRef::Struct(s)),
             decls::TypeName::Domain(i) => Resolution::Type(TypeRef::Domain(i)),
             decls::TypeName::Made(item) => Resolution::Type(TypeRef::Made(item)),
+            decls::TypeName::Body(t) => Resolution::Type(TypeRef::Body(t)),
             decls::TypeName::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
             decls::TypeName::Core(c) => Resolution::Type(TypeRef::Core(c)),
             decls::TypeName::Generic(p) => Resolution::Type(TypeRef::Generic(p)),
@@ -319,6 +328,21 @@ impl Infer<'_> {
         if let Some(Ty::Dom(dom)) = sym.and_then(|s| self.b.doms.get(&s)).cloned() {
             let name_ = name.text().to_string();
             self.resolve(name.span(), Resolution::BindsDomain { dom, name: name_ });
+        }
+    }
+    /// Records that binder token `name` declares the type a body makes under it, `type W =
+    /// Mod(p)`'s or a product domain's; the top level's items name theirs already.
+    pub(super) fn binds_type(&mut self, name: &SyntaxToken) {
+        let Some(sym) = self.b.syms.of(self.syms, name.text()) else {
+            return;
+        };
+        if self.b.decl.is_none() && self.tables.top_type(sym).is_some() {
+            return;
+        }
+        let ty = (self.b.types.get(&sym)).or_else(|| self.b.doms.get(&sym));
+        if let Some(ty @ Ty::Struct(..)) = ty.cloned() {
+            let name_ = name.text().to_string();
+            self.resolve(name.span(), Resolution::BindsType { ty, name: name_ });
         }
     }
 

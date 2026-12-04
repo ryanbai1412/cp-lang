@@ -164,6 +164,7 @@ impl Names<'_> {
         match to {
             R::Binds(v) | R::Var(v) => self.var(v),
             R::BindsDomain { name, .. } => format!("domain {name}"),
+            R::BindsType { name, .. } => format!("type {name}"),
             R::Fn { fn_, .. } => format!("fn {}", fn_name(*fn_)),
             R::Method { fn_, .. } => format!("method {}", fn_name(*fn_)),
             R::Candidates(fns) => match fns.first() {
@@ -188,6 +189,7 @@ impl Names<'_> {
             R::Type(TypeRef::Struct(s)) => format!("type {}", d.s(*s).name),
             R::Type(TypeRef::Alias(a)) => format!("type {}", d.aliases[*a].name),
             R::Type(TypeRef::Made(item)) => format!("type {}", item.name),
+            R::Type(TypeRef::Body(t)) => format!("type {}", self.ty(t, paths)),
             R::Type(TypeRef::Core(c)) => format!("type {}", crate::index::core_name(*c)),
             R::Type(TypeRef::Generic(p)) => format!("type param {}", generic(*p)),
             R::Type(TypeRef::Domain(i)) | R::Type(TypeRef::Owned { dom: i, .. }) => {

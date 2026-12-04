@@ -66,6 +66,8 @@ pub enum TypeName {
     /// `Z` of `type Z = Mod(p)`, `E` of `domain E = (u: V, v: V)`: a type the program's top
     /// level makes, by the statement making it.
     Made(ItemId),
+    /// `W` of a fn's own `type W = Mod(p)` or product domain: a type a body makes, by that type.
+    Body(Ty),
     Alias(AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
     Core(crate::decls::CoreType),
@@ -121,6 +123,8 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         TypeName::Domain(i.clone())
     } else if let Some(item) = made(cx, n) {
         TypeName::Made(item)
+    } else if let Some(t) = body_made(cx, n) {
+        TypeName::Body(t)
     } else if let Some(c) = cx.env.core_type(n) {
         TypeName::Core(c)
     } else if let Some(Named::Struct(s)) = named {
@@ -136,6 +140,12 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
 fn made(cx: &TyCx, n: Sym) -> Option<ItemId> {
     let (item, t) = cx.env.top_type(n)?;
     (cx.doms.get(&n) == Some(t)).then(|| item.clone())
+}
+
+/// The type a body makes as `n`, `type W = Mod(p)`'s or a product domain's, when `n` names it.
+fn body_made(cx: &TyCx, n: Sym) -> Option<Ty> {
+    let t = (cx.doms.own.get(&n).cloned()).or_else(|| (cx.scoped)(cx.syms.text(n)))?;
+    matches!(t, Ty::Struct(..)).then_some(t)
 }
 
 /// Records what each name the program's aliases from `from` on write in their types names,

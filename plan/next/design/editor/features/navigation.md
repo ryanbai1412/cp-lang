@@ -74,7 +74,11 @@ A type the top level makes under a name, `Z` of `type Z = Mod(p)` or `E` of the 
 `domain E = (u: V, v: V)`, is no `Ty::Dom`; decls keeps the statement making it
 (`Decls::top_types`), a type writing it records `TypeName::Made` and resolves to
 `TypeRef::Made`, and the index keys it to that statement. `Mod` of `type Z = Mod(p)` names the
-struct (golden `tests/editor/hover/made-types.cp`).
+struct (golden `tests/editor/hover/made-types.cp`). A fn body's own such type has no item: its
+binder records `Resolution::BindsType`, a type writing it `TypeName::Body` (`TypeRef::Body`), and
+the index keys both to the `DeclKey::Local` of that binder, and the fact's `item_kind` says it
+is a type (highlight, completion). Each domain a product writes,
+`V` of `(u: V, v: V)`, names that domain (golden `tests/editor/hover/body-types.cp`).
 
 A type renamed to a lower-case name is refused where a use would then parse otherwise
 (`Dsu<v>()` reads as `<` and `>`); the replay renames a type to a capitalised name.

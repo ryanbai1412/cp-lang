@@ -71,6 +71,7 @@ impl Infer<'_> {
             given.push(Ty::Dom(i));
         }
         self.b.types.insert(sym, Ty::Struct(d, given, Vec::new()));
+        (a.name().into_iter()).for_each(|n| self.binds_type(&n));
     }
     /// `Z`, the type `type Z = Mod(p)` made: in a fn as well, which the program's declarations
     /// name it by (R03.5.1).

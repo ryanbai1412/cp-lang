@@ -19,10 +19,11 @@ use std::sync::Arc;
 mod domains;
 mod items;
 mod kinds;
+mod overloads;
 mod shows;
 mod top;
 mod types;
-use domains::{body_domains, BodyDomains};
+use domains::{body_domains, body_types, BodyDomains, BodyTypes};
 use items::{item_names, keywords, memo_fns};
 use shows::Shows;
 use top::{statement_key, written_name, Top};
@@ -49,7 +50,8 @@ pub struct Indexed {
     /// At a fn whose name has overloads, what hover shows of the others, which a call giving
     /// other labels takes instead (R06.1.6).
     pub overloads: Option<Arc<[Arc<Shown>]>>,
-    /// For a name of an item (`DeclKey::Item`), what the item is.
+    /// What the declaration is where its key does not say: an item's (`DeclKey::Item`), or a
+    /// body's own type's (a `DeclKey::Local` of `type W = Mod(p)` or a product domain).
     pub item_kind: Option<OfferKind>,
     /// It names a declaration of std's.
     pub std: bool,
@@ -217,12 +219,13 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
     }
     let typed = (bodies.iter()).map(|(f, a)| (Some(*f), &a.0.typed));
-    let doms = body_domains((&d, &shows), &top, typed.chain([(None, top.typed)]));
+    let doms = body_domains((&d, &shows), &top, typed.clone().chain([(None, top.typed)]));
+    let types = body_types((&d, &shows), &top, typed.chain([(None, top.typed)]));
     for (f, a) in &bodies {
-        let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, (&top, &doms));
+        let keys = Keys::new((&d, &shows), Some(*f), &a.0.typed, (&top, &doms, &types));
         body(db, &keys, &mut out, &mut scopes)?;
     }
-    let top_keys = Keys::new((&d, &shows), None, top.typed, (&top, &doms));
+    let top_keys = Keys::new((&d, &shows), None, top.typed, (&top, &doms, &types));
     signature_types(db, &d, program, &top_keys, &mut out)?;
     body(db, &top_keys, &mut out, &mut scopes)?;
     let module = module_offers(&d, program, &top_keys);
@@ -279,7 +282,10 @@ fn body(
             roots.insert(r.item.clone(), root.map(|i| SyntaxNode::new_root(i.green)));
         }
         let token = roots[&r.item].as_ref().and_then(|s| token_at(s, r.at));
-        let declares = matches!(r.to, Resolution::Binds(_) | Resolution::BindsDomain { .. });
+        let declares = matches!(
+            r.to,
+            Resolution::Binds(_) | Resolution::BindsDomain { .. } | Resolution::BindsType { .. }
+        );
         let hole = matches!(
             &r.to,
             Resolution::Error {
@@ -297,7 +303,7 @@ fn body(
             shown: keys.shown(&r.to),
             offered: keys.offered(&r.to),
             overloads: keys.overloads(&r.to),
-            item_kind: None,
+            item_kind: keys.local_kind(&r.to),
             std: false,
             site: None,
             binding: keys.binding(&r.to),
@@ -318,6 +324,7 @@ struct Keys<'a> {
     binders: BTreeMap<ty::LocalId, u32>,
     top: &'a Top<'a>,
     doms: &'a BodyDomains,
+    types: &'a BodyTypes,
 }
 
 impl<'a> Keys<'a> {
@@ -325,7 +332,7 @@ impl<'a> Keys<'a> {
         (d, shows): (&'a Decls, &'a Shows<'a>),
         owner: Option<ty::FnId>,
         typed: &'a TypedFn,
-        (top, doms): (&'a Top<'a>, &'a BodyDomains),
+        (top, doms, types): (&'a Top<'a>, &'a BodyDomains, &'a BodyTypes),
     ) -> Keys<'a> {
         let binders = (typed.resolved.iter())
             .filter_map(|r| {
@@ -343,6 +350,7 @@ impl<'a> Keys<'a> {
             binders,
             top,
             doms,
+            types,
         }
     }
 
@@ -374,6 +382,9 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => self.domain(i),
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Type(TypeRef::Made(item)) => Some(DeclKey::Item(item_path(item))),
+            R::Type(TypeRef::Body(t)) | R::BindsType { ty: t, .. } => {
+                Some(self.body_type(t)?.1.clone())
+            }
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
             R::Type(TypeRef::Owned { owner, path, .. }) => Some(DeclKey::Owned {
@@ -414,87 +425,15 @@ impl<'a> Keys<'a> {
             }
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Made(item)) => self.shows.named(item),
+            R::Type(TypeRef::Body(t)) | R::BindsType { ty: t, .. } => {
+                Some(self.body_type(t)?.2.clone())
+            }
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
             R::Type(TypeRef::Owned { owner, path, .. }) => self.owned_shown(owner, path),
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
             R::Const(c) => self.shows.const_(*c),
             R::TypeValue { .. } | R::Error { .. } => None,
-        }
-    }
-
-    /// What signature help shows besides `to`'s own: the other overloads of the fn it resolves
-    /// to, or the candidates after the first; a struct's other ways to build one, its `new`s
-    /// beside its conversion, and an alias's, the struct it names with its `new`s; `None` off
-    /// one.
-    fn overloads(&self, to: &Resolution) -> Option<Arc<[Arc<Shown>]>> {
-        let d = self.d;
-        let built = |s: ty::StructId| d.s(s).ctor.map(|c| self.overload_group(c));
-        let others: Vec<Arc<Shown>> = match to {
-            Resolution::Fn { fn_, .. } => {
-                let group = self.overload_group(*fn_);
-                let owner = match d.f(*fn_).owner {
-                    Some(decls::Owner::Struct(s)) => Some(s),
-                    Some(decls::Owner::Impl(_)) | Some(decls::Owner::Trait(_)) | None => None,
-                };
-                // `T(x)` converts `x` when a `new` of `T` takes nothing (R07.8.1).
-                let converts = |news: &[ty::FnId]| news.iter().any(|&f| d.f(f).params.is_empty());
-                let of = owner.filter(|&s| {
-                    built(s).is_some_and(|news| news.contains(fn_) && converts(&news))
-                });
-                let rest = group.into_iter().filter(|f| f != fn_);
-                (rest.map(|f| self.shows.fn_(f, &[])))
-                    .chain(of.and_then(|s| self.shows.struct_(s)))
-                    .collect()
-            }
-            Resolution::Type(TypeRef::Struct(s)) => {
-                (built(*s)?.into_iter().map(|f| self.shows.fn_(f, &[]))).collect()
-            }
-            // `Z(x)` for `type Z = Mod<p>` builds the struct `Z` names (R02.6.2).
-            Resolution::Type(TypeRef::Alias(a)) => {
-                let s = kinds::alias_struct(d, &d.aliases[*a], d.aliases.len())?;
-                let news = built(s).into_iter().flatten();
-                (self.shows.struct_(s).into_iter())
-                    .chain(news.map(|f| self.shows.fn_(f, &[])))
-                    .collect()
-            }
-            Resolution::Candidates(fns) => fns
-                .iter()
-                .skip(1)
-                .map(|f| self.shows.fn_(*f, &[]))
-                .collect(),
-            Resolution::Binds(_)
-            | Resolution::Context(_)
-            | Resolution::CtxField { .. }
-            | Resolution::BindsDomain { .. }
-            | Resolution::Var(_)
-            | Resolution::Method { .. }
-            | Resolution::Const(_)
-            | Resolution::Field { .. }
-            | Resolution::Variant { .. }
-            | Resolution::Param { .. }
-            | Resolution::Type(_)
-            | Resolution::TypeValue { .. }
-            | Resolution::Error { .. } => return None,
-        };
-        (!others.is_empty()).then(|| others.into())
-    }
-
-    /// Every fn of `f`'s overload group, `f` included, in declared order.
-    fn overload_group(&self, f: ty::FnId) -> Vec<ty::FnId> {
-        let groups = &self.d.overloads;
-        let first = match groups.contains_key(&f) {
-            true => Some(f),
-            false => groups
-                .iter()
-                .find(|(_, rest)| rest.contains(&f))
-                .map(|(k, _)| *k),
-        };
-        match first {
-            Some(first) => std::iter::once(first)
-                .chain(groups[&first].iter().copied())
-                .collect(),
-            None => vec![f],
         }
     }
 
@@ -520,6 +459,7 @@ impl<'a> Keys<'a> {
                 Resolution::Context(_) => OfferKind::Context,
                 Resolution::Type(_)
                 | Resolution::BindsDomain { .. }
+                | Resolution::BindsType { .. }
                 | Resolution::TypeValue { .. }
                 | Resolution::Param { .. }
                 | Resolution::Error { .. } => OfferKind::Method,
@@ -642,6 +582,19 @@ impl<'a> Keys<'a> {
                 "`{name}`'s own domain: no other value's positions mix with its (R02.9.3)."
             )),
         }))
+    }
+
+    /// The type a body makes, `t`: its key and what hover shows of it.
+    fn body_type(&self, t: &Ty) -> Option<&(Ty, DeclKey, Arc<Shown>)> {
+        self.types.iter().find(|(u, ..)| u == t)
+    }
+
+    /// What a name of a body's own type names, which its `Local` key does not say.
+    fn local_kind(&self, to: &Resolution) -> Option<OfferKind> {
+        let (Resolution::Type(TypeRef::Body(t)) | Resolution::BindsType { ty: t, .. }) = to else {
+            return None;
+        };
+        Some(kinds::made_kind(self.d, t))
     }
 
     /// Domain `i`'s key: a top-level one's item's, or a body's own by its binder.

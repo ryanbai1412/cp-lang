@@ -212,18 +212,7 @@ impl<'a> Candidate<'a> {
     }
 
     fn of(o: &'a host::Offer) -> Candidate<'a> {
-        let kind = match o.kind {
-            host::OfferKind::Field => CompletionKind::Field,
-            host::OfferKind::Method => CompletionKind::Method,
-            host::OfferKind::Fn => CompletionKind::Function,
-            host::OfferKind::Const | host::OfferKind::Context => CompletionKind::Constant,
-            host::OfferKind::Struct => CompletionKind::Struct,
-            host::OfferKind::Enum => CompletionKind::Enum,
-            host::OfferKind::Variant => CompletionKind::Variant,
-            host::OfferKind::Domain => CompletionKind::Domain,
-            host::OfferKind::Trait => CompletionKind::Trait,
-            host::OfferKind::Alias | host::OfferKind::Prim => CompletionKind::Type,
-        };
+        let kind = offered(o.kind);
         let shown = o.shown.as_deref();
         Candidate {
             name: &o.name,
@@ -235,6 +224,21 @@ impl<'a> Candidate<'a> {
             fit: o.fit,
             later: false,
         }
+    }
+}
+
+fn offered(kind: host::OfferKind) -> CompletionKind {
+    match kind {
+        host::OfferKind::Field => CompletionKind::Field,
+        host::OfferKind::Method => CompletionKind::Method,
+        host::OfferKind::Fn => CompletionKind::Function,
+        host::OfferKind::Const | host::OfferKind::Context => CompletionKind::Constant,
+        host::OfferKind::Struct => CompletionKind::Struct,
+        host::OfferKind::Enum => CompletionKind::Enum,
+        host::OfferKind::Variant => CompletionKind::Variant,
+        host::OfferKind::Domain => CompletionKind::Domain,
+        host::OfferKind::Trait => CompletionKind::Trait,
+        host::OfferKind::Alias | host::OfferKind::Prim => CompletionKind::Type,
     }
 }
 
@@ -250,6 +254,8 @@ fn seen(index: &host::Index, from: u32, at: u32) -> Vec<Candidate<'_>> {
         let holds = |s: &&Span| s.start <= n.at.start && n.at.end <= s.end;
         let scope = index.scopes.iter().rev().find(holds);
         if top || scope.is_some_and(|s| s.start <= at && at <= s.end) {
+            // A body's own type is a local its fact says is a type.
+            let kind = n.item_kind.map_or(kind, offered);
             let shown = n.shown.as_deref();
             by_name.insert(name, Candidate::own(name, kind, shown));
         }

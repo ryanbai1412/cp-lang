@@ -275,6 +275,7 @@ impl Infer<'_> {
             Resolution::Method { fn_, .. } | Resolution::Fn { fn_, .. } => *fn_,
             Resolution::Binds(_)
             | Resolution::BindsDomain { .. }
+            | Resolution::BindsType { .. }
             | Resolution::Var(_)
             | Resolution::Const(_)
             | Resolution::Context(_)

@@ -271,6 +271,7 @@ impl Infer<'_> {
         };
         self.domain_def(name.text(), d, span, out);
         self.binds_domain(&name);
+        self.binds_type(&name);
     }
     /// `domain_stmt` for `d`, which names its domain `name`.
     fn domain_def(&mut self, name: &str, d: &next::DomainDecl, span: Span, out: &mut Vec<TStmt>) {
@@ -412,7 +413,7 @@ impl Infer<'_> {
         out: &mut Vec<TStmt>,
     ) -> Option<Ty> {
         // A punned field `x:` names the domain `x`.
-        let (names, xs): (Option<Vec<String>>, Vec<Result<next::Expr, String>>) = match def {
+        let (names, xs): (Option<Vec<String>>, Vec<Result<next::Expr, SyntaxToken>>) = match def {
             next::Expr::Tuple(t) => (None, t.elems().map(Ok).collect()),
             next::Expr::Record(r) => {
                 let fs: Vec<next::RecordField> = r.fields().collect();
@@ -420,8 +421,8 @@ impl Infer<'_> {
                     .map(|f| f.name().map(|n| n.text().to_string()))
                     .collect();
                 let names = names?;
-                let xs = (fs.iter().zip(&names))
-                    .map(|(f, n)| f.value().ok_or_else(|| n.clone()))
+                let xs = (fs.iter())
+                    .filter_map(|f| f.value().map(Ok).or_else(|| f.name().map(Err)))
                     .collect();
                 (Some(names), xs)
             }
@@ -432,7 +433,7 @@ impl Infer<'_> {
             let x = match x {
                 Ok(x) => x,
                 Err(n) => {
-                    parts.push(self.domain_named(n)?);
+                    parts.push(self.domain_named_at(n)?);
                     continue;
                 }
             };
@@ -443,7 +444,9 @@ impl Infer<'_> {
                 _ => None,
             };
             let Some((lo, hi, inclusive)) = range else {
-                parts.push(self.type_path(x)?);
+                let t = self.type_path(x)?;
+                self.resolve_domain_path(x, &t);
+                parts.push(t);
                 continue;
             };
             let name = decls::factor_name(product, i);
