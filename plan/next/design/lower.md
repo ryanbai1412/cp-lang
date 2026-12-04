@@ -320,7 +320,8 @@ lint counts only lines starting with `_ =>`, but this rule covers every wildcard
   `unreachable!`, never silence.
 - **An arm the user can reach** keeps its spec-named `Unbuilt` variant, not `Bug`. One is
   `BinOp::Coalesce`, which the checker emits after its own error (cpl-check expr.rs ~110), so it
-  keeps `Unbuilt::Operator`, and L8 drops it as explained. `ops.rs` ~94's `_ => Intr::Ge` names
+  keeps `Unbuilt::Operator`. Today both the checker (expr.rs ~110) and lower report it, because the
+  checker types the node `want`, not `Error`. Once K3b types it `Error(Said(..))`, L8 drops lower's copy. `ops.rs` ~94's `_ => Intr::Ge` names
   `Ge`, and sends `In | NotIn` (rewritten by the checker, expr.rs ~373) to `Bug`.
 - **A real default** may keep its `_` only when the arm is the general case, right for any future
   variant. Predicates (`writes_nothing`, `pure`, `constant`, `is_place`) qualify only when they
@@ -344,14 +345,17 @@ There are 4 `hash-order` allowances: lib.rs 3, frame.rs 1.
 - **`funcs`** becomes a plain `Vec<Func>`. Its keys are unique by construction (main, case,
   deduped intrinsics, lambdas). It is sorted once with `cpl_ir::order`'s `cmp_in`, the order the
   IR uses today, not the derived `Ord`, so same-ir stays at 0. Two adjacent equal keys after
-  the sort are a lower bug, refused as `Unbuilt::Bug` through `refuse_item`. A `HashMap` would
+  the sort are a lower bug, refused as `Unbuilt::Bug`: through `refuse_item` when
+  `FuncKey::decl()` names a fn (`Decl`, `Ctx`, `Lent`), otherwise at `nowhere()` (`Main`, `Case`,
+  `Lambda`, `Const`). A `HashMap` would
   hide such a bug by overwriting.
 - **`lambdas`/`infos`** are not lower's to change. `ItemIn.lambdas` is pub, built in
   `cpl-driver/linked/lowered.rs` and read by `cpl_check::group_free`, and check.md moves the
   lambda table into `Answer`. Lower only does key lookups on it, so no order leaks. Its type
   changes where check.md's `Answer` produces it. The frame.rs row and the lib.rs rows that name
   it stay until then, with that reason in the commit body.
-- The commit body gives the measured lower time on `bench-loop` before and after. A slowdown over
+- The commit body gives lower's measured stage time (`cpl-dev perf FILE --by stage`, summed over a
+  fixed file set it names) before and after. A slowdown over
   2% gets reported before landing, not absorbed.
 
 ### 9.4 Not done, with reasons
