@@ -24,12 +24,15 @@ pub(super) fn chain(
     d
 }
 
-/// Each instance's direct callees, and whether its calls are checked: it is on a cycle of
-/// direct calls, makes a call through a value, is made a value, nothing calls it directly (an
-/// entry, which a run starts in), or it calls a checked fn.
+/// Each instance's callees, and whether its calls are checked: it is on a cycle of calls, nothing
+/// calls it (an entry, which a run starts in), or it calls a checked fn. A call through a value
+/// calls each instance of the value's closure set; when a value's type names no set, that call
+/// and every instance made a value are checked.
 pub(super) fn recursion(p: &Program) -> (Vec<BTreeSet<usize>>, Vec<bool>) {
     let n = p.insts.len();
     let mut open = vec![false; n];
+    let mut made = Vec::new();
+    let mut unknown = false;
     let mut callees = Vec::with_capacity(n);
     for (i, f) in p.insts.iter().enumerate() {
         let mut c = CallsOf {
@@ -40,10 +43,12 @@ pub(super) fn recursion(p: &Program) -> (Vec<BTreeSet<usize>>, Vec<bool>) {
         };
         c.block(&f.body);
         open[i] |= c.open;
-        for v in c.values {
-            open[v] = true;
-        }
+        unknown |= c.open;
+        made.extend(c.values);
         callees.push(c.to);
+    }
+    if unknown {
+        made.into_iter().for_each(|v| open[v] = true);
     }
     let mut called = vec![false; n];
     callees.iter().flatten().for_each(|&g| called[g] = true);
@@ -124,7 +129,7 @@ fn on_cycles(to: &[BTreeSet<usize>]) -> Vec<bool> {
     t.out
 }
 
-/// The calls one body makes: its direct callees, whether it calls through a value, and the
+/// The calls one body makes: its callees, whether it calls what no instance names, and the
 /// instances it makes values of.
 struct CallsOf<'a> {
     p: &'a Program,
@@ -178,10 +183,36 @@ impl CallsOf<'_> {
                 self.to.insert(*j);
             }
             Target::Value(v) => {
-                self.open = true;
+                self.value(&v.ty);
                 self.expr(v);
             }
             Target::Fn(_) | Target::Trait { .. } | Target::Case => self.open = true,
+        }
+    }
+    /// A call through a value of type `t`: one of its closure set's instances.
+    fn value(&mut self, t: &CTy) {
+        let set = match t {
+            CTy::Lent(t) | CTy::Ref(t) => return self.value(t),
+            CTy::Fn(_, _, set) => set.iter().map(|k| self.p.index.get(k).copied()).collect(),
+            CTy::Clo(k) => self.p.index.get(&**k).map(|&i| vec![i]),
+            CTy::Int
+            | CTy::Bool
+            | CTy::Char
+            | CTy::U64
+            | CTy::I128
+            | CTy::F64
+            | CTy::Unit
+            | CTy::Raw(_)
+            | CTy::Struct(..)
+            | CTy::Dom(_)
+            | CTy::Range(..)
+            | CTy::RangeTo(..)
+            | CTy::Const(_)
+            | CTy::Error => None,
+        };
+        match set {
+            Some(set) => self.to.extend(set),
+            None => self.open = true,
         }
     }
     fn args(&mut self, xs: &[Arg<CTy>]) {
@@ -196,7 +227,7 @@ impl CallsOf<'_> {
             self.target(t);
             self.args(xs);
         } else if let EK::CallValue(g, xs, _) = &e.kind {
-            self.open = true;
+            self.value(&g.ty);
             self.expr(g);
             self.args(xs);
         } else if let EK::Intr(_, xs, _) = &e.kind {

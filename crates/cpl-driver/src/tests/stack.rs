@@ -262,6 +262,57 @@ fn a_leaf_accessor_enters_unchecked_and_reads_its_cell_in_place() {
     assert_eq!(c.run("").output, "3\n");
 }
 
+/// A call through a value calls its closure set's instances, so a closure value checks the stack
+/// only when it can recur: `sort`'s comparator enters unchecked, its words taken by its caller's
+/// check, while `rec`, called back through `twice`, keeps its guard and runs out at R0601 at the
+/// same call on the reference interpreter, the engine and the C++.
+#[test]
+fn a_closure_value_checks_the_stack_only_when_it_can_recur() {
+    use cpl_engine::{Io, RunInput};
+    let src = "fn twice(f: Int -> Int, x: Int) -> Int = f(x)\n\
+               fn rec(k: Int) -> Int = if k == 0: 0 else: twice(rec, k - 1) + 1\n\
+               var a = [3, 1, 2]\na.sort(by: x => -x)\nlet n: Int = read()\nprint(a[0], rec(n))\n";
+    let mut c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    c.limits.stack = 4 << 10;
+    let cpp = c.cpp();
+    let body = |name: &str| {
+        let at =
+            (cpp.find(&format!("\n// {name}\n"))).unwrap_or_else(|| panic!("no {name}:\n{cpp}"));
+        let rest = &cpp[at + 1..];
+        rest[..rest.find("\n}\n").expect("a body ends")].to_string()
+    };
+    for unchecked in ["lambda_0_0", "sort"] {
+        let b = body(unchecked);
+        assert!(!b.contains("cpl_stack_enter"), "{b}");
+    }
+    for checked in ["rec", "twice"] {
+        let b = body(checked);
+        assert!(b.contains("cpl_stack_enter(cpl_sp, "), "{b}");
+    }
+    let input = |n: u64| RunInput {
+        io: Io::Fixed(format!("{n}\n").into_bytes()),
+        limits: c.limits,
+        out: None,
+        log: None,
+    };
+    let said = |o: &crate::Outcome| (o.output.clone(), o.trap.as_ref().map(|t| t.code()));
+    let (p, fs) = c.form(Form::Raw);
+    let run = cpp_run(&cpp);
+    for n in [5, 100_000] {
+        let raw = cpl_interp::run(p, fs, input(n)).expect("within the oracle's depth");
+        let fast = cpl_engine::run(&c.prog, &c.opt, input(n));
+        assert_eq!(said(&fast), said(&raw), "{n}");
+        let (out, err) = run(&format!("{n}\n"));
+        assert_eq!(out, raw.output, "{n}");
+        match raw.trap.as_ref().map(|t| t.code()) {
+            Some(code) => assert!(err.starts_with(&format!("trap: {code}: ")), "{n}: {err}"),
+            None => assert_eq!(raw.output, "3 5\n"),
+        }
+    }
+    let deep = cpl_interp::run(p, fs, input(100_000)).expect("within the oracle's depth");
+    assert_eq!(said(&deep).1, Some("R0601"));
+}
+
 /// A lender whose last act lends a cell of what its caller holds (`List.at` for a write)
 /// returns the cell, and the caller's code stores into it in place: no closure, nothing whose
 /// address is taken, and the key is still checked.
