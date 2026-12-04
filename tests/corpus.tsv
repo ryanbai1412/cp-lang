@@ -74,7 +74,7 @@ corpus/problems/atcoder_dp_u/port.cp	check	next	pass
 corpus/problems/atcoder_dp_v/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
 corpus/problems/atcoder_dp_v/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_w/dream.cp	check	next	reject	E0302: expected `(l: Pos, a: Int)`, found `(l: Pos, a: -1000000000..=1000000000)`
-corpus/problems/atcoder_dp_w/port.cp	check	next	reject	E0302: expected `(l: Pos, a: Int)`, found `(l: Pos, a: -1000000000..=1000000000)`
+corpus/problems/atcoder_dp_w/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_x/dream.cp	check	next	reject	E0203: `Weight` has no member `label`
 corpus/problems/atcoder_dp_x/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_y/dream.cp	check	next	pass	
@@ -122,7 +122,7 @@ corpus/problems/ccc05s5/port.cp	check	next	pass
 corpus/problems/ccc10s4/port.cp	check	next	pass	
 corpus/problems/ccc14s4/port.cp	check	next	pass	
 corpus/problems/ccc17s4/port.cp	check	next	pass	
-corpus/problems/ccc18s2/port.cp	check	next	reject	E0302: expected `Array<Tuple2<I, I>, Int>`, found `Array<Tuple2<I, I>, 1..=1000000000>`
+corpus/problems/ccc18s2/port.cp	check	next	pass	
 corpus/problems/ccc18s3/port.cp	check	next	pass	
 corpus/problems/ccc18s4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
 corpus/problems/ccc18s4/port.cp	check	next	pass	
@@ -206,7 +206,7 @@ corpus/problems/cco21p5/dream.cp	check	next	pass
 corpus/problems/cco21p5/port.cp	check	next	pass	
 corpus/problems/cco22p1/port.cp	check	next	pass	
 corpus/problems/cco22p2/port.cp	check	next	pass	
-corpus/problems/cco22p3/port.cp	check	next	reject	E0302: expected `Array<Room, List<(a: Int, b: Int)>>`, found `Array<Room, List<(a: 0..=1000000000, b: 0..=1000000000)>>`
+corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
 corpus/problems/cco22p4/port.cp	check	next	pass	
 corpus/problems/cco22p5/port.cp	check	next	pass	
 corpus/problems/cco23p1/port.cp	check	next	reject	E0203: `Window` has no `drop`
@@ -874,7 +874,7 @@ corpus/problems/dmopc21c5p4/port.cp	check	next	pass
 corpus/problems/dmopc21c6p2/port.cp	check	next	pass	
 corpus/problems/dmopc21c6p3/port.cp	check	next	pass	
 corpus/problems/dmopc21c6p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c7p1/port.cp	check	next	reject	E0302: expected `Array<Tuple2<Row, Col>, Int>`, found `Array<Tuple2<Row, Col>, 0..=1000000000>`
+corpus/problems/dmopc21c7p1/port.cp	check	next	pass	
 corpus/problems/dmopc21c7p2/port.cp	check	next	pass	
 corpus/problems/dmopc21c7p3/port.cp	check	next	pass	
 corpus/problems/dmopc21c7p4/port.cp	check	next	pass	
@@ -1044,7 +1044,7 @@ corpus/problems/mccc3j3/port.cp	check	next	reject	E0606: `?Int` does not impleme
 corpus/problems/mccc3j4/port.cp	check	next	pass	
 corpus/problems/mccc3j5/port.cp	check	next	pass	
 corpus/problems/mccc4j1/dream.cp	check	next	pass	
-corpus/problems/mccc4j3/port.cp	check	next	reject	E0302: expected `Array<V, Int>`, found `Array<V, 1..=100>`
+corpus/problems/mccc4j3/port.cp	check	next	pass	
 corpus/problems/mccc4j4/dream.cp	check	next	pass	
 corpus/problems/mccc4j4/port.cp	check	next	pass	
 corpus/problems/mccc4j5/port.cp	check	next	pass	
@@ -1069,7 +1069,7 @@ corpus/problems/nccc9s3/port.cp	check	next	pass
 corpus/problems/nccc9s4/port.cp	check	next	pass	
 corpus/problems/neerc10k/port.cp	check	next	reject	E0302: expected `Set<<error>>`, found `List<?Int>`
 corpus/problems/noi01p1/port.cp	check	next	pass	
-corpus/problems/noi01p5/port.cp	check	next	reject	E0302: expected `Counter<-2147483647..=2147483647, 0..=3375000>`, found `Counter<-2147483647..=2147483647, Int>`
+corpus/problems/noi01p5/port.cp	check	next	pass	
 corpus/problems/noi02p1/dream.cp	check	next	pass	
 corpus/problems/noi02p1/port.cp	check	next	pass	
 corpus/problems/noi02p2/port.cp	check	next	pass	
@@ -1128,7 +1128,7 @@ corpus/problems/noi18p1/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` 
 corpus/problems/noi18p2/port.cp	check	next	pass	
 corpus/problems/noi18p3/port.cp	check	next	pass	
 corpus/problems/noi18p4/port.cp	check	next	reject	E0302: expected `Range<1..=1000000>`, found `Range<Int>`
-corpus/problems/noi19p1/port.cp	check	next	reject	E0302: expected `(u: Station, v: Station, s: Int, e: Int)`, found `(u: Station, v: Station, s: 0..=1000, e: 0..=1000)`
+corpus/problems/noi19p1/port.cp	check	next	pass	
 corpus/problems/noi19p3/port.cp	check	next	pass	
 corpus/problems/noi19p4/port.cp	check	next	reject	E0606: `Node` does not implement `Hash`
 corpus/problems/noi19p5/port.cp	check	next	pass	
@@ -1244,7 +1244,7 @@ corpus/problems/tle17c5p1/port.cp	check	next	pass
 corpus/problems/tle17c5p6/port.cp	check	next	pass	
 corpus/problems/tle18p5/dream.cp	check	next	pass	
 corpus/problems/tle18p5/port.cp	check	next	pass	
-corpus/problems/tsoc15c2p6/port.cp	check	next	reject	E0302: expected `Array<Column, Int>`, found `Array<Column, 0..=1000000000>`
+corpus/problems/tsoc15c2p6/port.cp	check	next	pass	
 corpus/problems/ucrpc21c/dream.cp	check	next	pass	
 corpus/problems/ucrpc21d/port.cp	check	next	reject	E0602: `regions` is lent to the loop this is in; it can't change while the loop walks it
 corpus/problems/ucrpc21e/port.cp	check	next	pass	

@@ -9,7 +9,7 @@
 let n: 1..=1_000_000 = read()
 domain V = 1..=n
 let score: [V]1..=100 = read()
-let before = Prefix<V, Int>(score)
+let before = Prefix<V, Int>([V] v => score[v])
 let total = score.sum()
 if let spot = V.find(i => 2 * before.fold(V.first!..=i) == total): print(spot)
 else: print("Andrew is sad.")

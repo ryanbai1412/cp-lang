@@ -13,7 +13,7 @@ domain Pos = 1..=n
 let rules: [m](l: Pos, r: Pos, a: -1e9..=1e9) = read()
 
 var by_end: [Pos]List<(l: Pos, a: Int)> = [Pos] _ => []
-for (l, r, a) in rules: by_end[r].push((l:, a:))
+for (l, r, a) in rules: by_end[r].push((l:, a: Int(a)))
 
 domain Last = 0..=n
 var best = SegTree<Last, Int, Int>(max, fill: 0, act: add)

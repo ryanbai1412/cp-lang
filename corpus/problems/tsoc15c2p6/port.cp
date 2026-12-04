@@ -14,7 +14,7 @@ let q: 1..=1e5 = read()
 domain Column = 1..=n
 let enemies: [Column]0..=1e9 = read()
 
-var row = SegTree<Column, Int, Int>(min, act: add, a: enemies)
+var row = SegTree<Column, Int, Int>(min, act: add, a: ([Column] c => enemies[c]))
 for _ in 0..q:
     let (l, r): (Column, Column) = read()
     let kills: 0..=1e9 = read()

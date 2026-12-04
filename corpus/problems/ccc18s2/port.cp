@@ -16,6 +16,6 @@ fn increasing(line: [I]Int) -> Bool = line.adjacent.all((a, b) => a < b)
 fn grows(g: [I, I]Int) -> Bool = all(increasing(g[r]) for r in I) and
     all(increasing(g[.., c]) for c in I)
 
-var g = given
+var g: [I, I]Int = [I, I] (r, c) => given[r, c]
 while not grows(g): g = turned(g)
 for r in I: print(g[r])

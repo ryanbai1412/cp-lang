@@ -17,7 +17,7 @@ fn term(t: T, x: Int) -> Int = if terms[t].k == 0: 0 else: terms[t].k * x ** ter
 let values = [T] t => [term(t, x) for x in 1..=m]
 
 let (left, right) = T.collect().partition(t => Int(t) < n / 2)
-var low: Counter<Sum, 0..=3_375_000> = Counter()  // at most M^3 left sums
+var low: Counter<Sum, Int> = Counter()  // at most M^3 left sums
 low.reserve(m ** left.len)
 // the left half's sums go into the counter as they are made, never listed
 fn count_left(at: Int, s: Int):

@@ -17,7 +17,8 @@ domain Col = 1..=m
 const ROOM = 1e17  // past the border: room below it for n + m blanks
 const TOP = 1e18
 
-var a: [Row, Col]Int = read<[Row, Col]0..=1e9>()  // 0 is blank, filled in place
+let given: [Row, Col]0..=1e9 = read()  // 0 is blank
+var a: [Row, Col]Int = [Row, Col] (r, c) => given[r, c]  // filled in place
 for r in Row.rev:
     for c in Col.rev:
         if a[r, c] == 0:
@@ -28,7 +29,7 @@ for r in Row.rev:
 
 fn below(p: (Row, Col), q: ?(Row, Col)) -> Bool = if let q = q: a[p] < a[q] else: true
 let fits = all(
-    a[r, c] in 1..=TOP and below((r, c), (r, c).down()) and below((r, c), (r, c).right())
+    a[r, c] in 1..=TOP and below((r, c), (r, c).down) and below((r, c), (r, c).right)
     for r in Row,
     c in Col
 )

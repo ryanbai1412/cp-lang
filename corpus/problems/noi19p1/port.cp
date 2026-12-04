@@ -16,7 +16,7 @@ let (n, m, a, b, c): (2..=1e5, 1..=2e5, 0..=10, 0..=1e6, 0..=1e6) = read()
 domain Station = 1..=n
 domain Train = 0..=m  // train m is the dummy 1 -> 1 at time 0
 let given: [0..m](u: Station, v: Station, s: 0..=1000, e: 0..=1000) = read()
-let trains = [Train] i => if i.ord < m: given[i.ord] else: (
+let trains: [Train](u: Station, v: Station, s: 0..=1000, e: 0..=1000) = [Train] i => if i.ord < m: given[i.ord] else: (
     u: Station.first!,
     v: Station.first!,
     s: 0,
