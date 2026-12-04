@@ -1470,11 +1470,12 @@ impl Lw<'_> {
                     }
                 }
                 let (outer, off) = (std::mem::take(&mut self.locals), self.off.clone());
+                let outer_remap = std::mem::take(&mut self.remap);
                 let outer_sites = self.take_sites();
                 let mut b = Vec::new();
                 let outer_key = std::mem::replace(&mut self.key, FuncKey::Case);
                 body.iter().for_each(|s| self.stmt(s, &mut b));
-                self.key = outer_key;
+                (self.key, self.remap) = (outer_key, outer_remap);
                 let (sites, origins) = self.swap_sites(outer_sites);
                 self.case = Some(Func {
                     key: FuncKey::Case,

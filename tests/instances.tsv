@@ -899,6 +899,7 @@ core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	49	1	49
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	44	2	44
 core-06/a-new-passing-on-fn-fields-through-a-bound-links-in-time.cp	45	2	45
 core-06/a-program-marks-its-own-derive.cp	31	2	31
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	53	2	53
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	64	2	64
 core-06/captured-fn-param-holds-each-callers-closure.cp	37	3	37
 core-06/captured-moved-after-last-use.cp	35	2	35

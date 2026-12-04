@@ -4600,6 +4600,11 @@ core-06/a-program-marks-its-own-derive.cp	run	engine	pass
 core-06/a-program-marks-its-own-derive.cp	run	interp	pass	
 core-06/a-second-fn-for-one-operator.cp	check	next	pass	E0702: a second fn marked `@operator("and")`
 core-06/a-second-operator-for-one-method-is-refused.cp	check	next	pass	E0202: a second declaration marked `@operator`
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	check	next	pass	
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	canonical	pass	
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	cpp	pass	
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	engine	pass	
+core-06/a-walk-in-a-test-case-binds-the-cases-own-local.cp	run	interp	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	check	next	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	canonical	pass	
 core-06/alt-and-check-fns-leave-the-program-unchanged.cp	run	engine	pass	

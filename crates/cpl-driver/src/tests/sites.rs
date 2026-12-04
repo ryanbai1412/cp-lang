@@ -144,3 +144,17 @@ fn an_untyped_part_traps_at_its_own_node_in_every_frame() {
         );
     }
 }
+/// A walk in a test case binds a local of the case, not of main: main, lowered around the
+/// case, names and counts as temps only its own locals.
+#[test]
+fn main_names_none_of_a_cases_region_locals() {
+    let src =
+        "print(1)\n@!multitest\nlet n: Int = read()\nlet xs = [n, 2]\nfor x in xs:\n    print(x)\n";
+    let f = front(src, &Roots::std(), None, Checks::CHECKED);
+    assert!(f.diags.is_empty(), "{:?}", f.diags);
+    let main = (f.top.funcs.iter().chain(&f.written))
+        .find(|g| g.key == ir::FuncKey::Main)
+        .expect("main is lowered");
+    assert!(main.names.iter().all(String::is_empty), "{:?}", main.names);
+    assert!(main.temps.iter().all(|t| *t), "{:?}", main.temps);
+}
