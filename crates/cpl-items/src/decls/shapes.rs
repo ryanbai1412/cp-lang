@@ -18,10 +18,28 @@ pub(super) fn opt_mut(t: &Option<TyForm>) -> bool {
     matches!(t, Some(TyForm::Written(Type::Optional(o))) if o.is_mut())
 }
 
+/// A param written `Str of ".."` or `Str(len: ..)` (R02.3.2): its type, which a call checks the
+/// argument against.
+pub(super) fn spelled(t: &Option<TyForm>) -> Option<Type> {
+    let Some(TyForm::Written(t)) = t else {
+        return None;
+    };
+    let labelled = |p: &cpl_syntax::ast::PathType| {
+        p.args()
+            .is_some_and(|a| a.args().any(|a| a.label().is_some()))
+    };
+    let spelled = matches!(t, Type::Alphabet(_)) || matches!(t, Type::Path(p) if labelled(p));
+    spelled.then(|| t.clone())
+}
+
 /// A param's written type, `?mut T` read as `?T`.
 pub(super) fn param_ty(cx: &mut TyCx, t: &TyForm, errors: &mut Vec<Msg>) -> Ty {
     let inner = match t {
         TyForm::Written(Type::Optional(o)) if o.is_mut() => o.inner(),
+        // `Str of "01"`: its base, which a call checks the argument's characters against.
+        TyForm::Written(Type::Alphabet(a)) => {
+            return a.base().map_or(Ty::Error, |b| conv(cx, &b, errors))
+        }
         TyForm::Written(_)
         | TyForm::Param(_)
         | TyForm::SelfTy

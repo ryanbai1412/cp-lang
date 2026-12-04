@@ -128,6 +128,15 @@ impl Infer<'_> {
         let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];
         self.spelled_as(v, &s, value, kind)
     }
+    /// `f(a)` for a parameter written `w`, `Str of ".."` or `Str(len: ..)`: the checks of `v`, the
+    /// argument bound to the parameter's name, which read it without moving it.
+    pub(super) fn spelled_arg(&mut self, w: &next::Type, v: &TExpr) -> Option<Vec<TStmt>> {
+        let s = spelled(w)?;
+        self.b.scopes.push(Default::default());
+        let checks = self.spelled_checks(v, &s, CheckKind::RangeStore);
+        self.b.scopes.pop();
+        Some(checks)
+    }
     /// `v` held to `s`'s alphabet: a literal (`init`) with a character outside it is E0902; any
     /// other value is checked as it runs, trapping as `kind`.
     fn spelled_as(
@@ -152,10 +161,26 @@ impl Infer<'_> {
                 return v;
             }
         }
-        let mk = |kind, ty| TExpr { kind, ty, span };
         self.b.scopes.push(Default::default());
         let tmp = self.temp("$spelled", v.ty.clone());
-        let var = mk(TK::Var(tmp), v.ty.clone());
+        let var = TExpr {
+            kind: TK::Var(tmp),
+            ..v.clone()
+        };
+        let mut stmts = vec![TStmt::Let(tmp, v)];
+        stmts.extend(self.spelled_checks(&var, s, kind));
+        self.b.scopes.pop();
+        let (ty, span) = (var.ty.clone(), var.span);
+        TExpr {
+            kind: TK::Block(stmts, Some(Box::new(var))),
+            ty,
+            span,
+        }
+    }
+    /// The checks that the string `var` names is held to `s`, each trapping as `kind`.
+    fn spelled_checks(&mut self, var: &TExpr, s: &Spelled, kind: CheckKind) -> Vec<TStmt> {
+        let span = var.span;
+        let mk = |kind, ty| TExpr { kind, ty, span };
         let len = self.temp("$spelled_len", Ty::Int);
         let got = mk(TK::Var(len), Ty::Int);
         let (alphabet, n) = (s.alphabet.as_ref()).map_or((String::new(), -1), |(a, _)| {
@@ -169,7 +194,7 @@ impl Infer<'_> {
             vec![var.clone(), raw, n],
             span,
         );
-        let mut stmts = vec![TStmt::Let(tmp, v), TStmt::Let(len, call)];
+        let mut stmts = vec![TStmt::Let(len, call)];
         let mut holds = |op, end: TExpr, msg: &str| {
             let c = mk(TK::Cmp(op, Box::new(got.clone()), Box::new(end)), Ty::Bool);
             stmts.push(TStmt::Assert(c, msg.to_string(), span, kind));
@@ -191,8 +216,6 @@ impl Infer<'_> {
                 holds(op, end, "a length outside its range");
             }
         }
-        self.b.scopes.pop();
-        let ty = var.ty.clone();
-        mk(TK::Block(stmts, Some(Box::new(var))), ty)
+        stmts
     }
 }

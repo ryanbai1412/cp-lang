@@ -1367,6 +1367,10 @@ impl Infer<'_> {
             let (Some(w), TArg::Value(v)) = (&f.written, a) else {
                 continue;
             };
+            if let Some(checks) = self.spelled_arg(w, v) {
+                pre.extend(checks);
+                continue;
+            }
             let ty = self.unrecorded(|cx| cx.body_ty_open(w, &[], pre, false));
             let checked = self.coerce(v.clone(), &ty);
             let tmp = self.temp("$jagged", ty);

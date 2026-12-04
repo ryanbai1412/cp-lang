@@ -192,7 +192,8 @@ pub struct Param {
     /// `@reject(..)`: a call that takes the default where it holds is an error (R06.4.17).
     pub reject: Option<Reject>,
     /// A jagged parameter's written range, whose ends name earlier parameters (`k: 0..=n`); `ty`
-    /// is the range those ends reach. A call checks the argument into it (R06.4.1).
+    /// is the range those ends reach. A call checks the argument into it (R06.4.1), as it does
+    /// into a written `Str of ".."` or `Str(len: ..)` (R02.3.2).
     pub written: Option<cpl_syntax::ast::Type>,
     /// A read-only `[K]T` param's written type; `ty` is its template's type parameter (R07.5.11).
     pub indexed: Option<Ty>,
@@ -1466,7 +1467,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             variadic: p.variadic,
             default: p.default.clone(),
             reject: reject(&mut cx, &item, p, &mut errors),
-            written: jagged.map(|(_, t)| t),
+            written: jagged.map(|(_, t)| t).or_else(|| shapes::spelled(&p.ty)),
             indexed: None,
             opt_mut: shapes::opt_mut(&p.ty),
         });
