@@ -454,7 +454,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
             (&d.traits, &d.fns, &mut d.syms),
             form,
             &tref,
-            (&for_, &overridden),
+            (&for_, generics.len(), &overridden),
             &mut filled,
             (&mut missing, &mut placed),
         );
@@ -463,8 +463,7 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     for m in form.methods.iter().chain(&filled) {
         let sig = d.traits[tref.tr].methods.get(&m.name).map(|&tm| {
             let td = d.f(tm);
-            let mut tys = vec![for_.clone()];
-            tys.extend(tref.args.iter().cloned());
+            let tys = in_impl_terms(td, &for_, &tref.args, generics.len());
             let sets: Vec<SetTy> = (0..td.n_sets).map(|j| SetTy::Param(n_sets + j)).collect();
             let sub = Subst {
                 tys: &tys,
@@ -512,6 +511,39 @@ pub(super) fn trait_impl(d: &mut Decls, of: Of) -> Made {
     Made::Done
 }
 
+/// What each of trait fn `td`'s parameters is in its impl fn's terms (R08.1.2): `Self` is the
+/// impl's type, the trait's parameters its arguments, and the trait fn's own generics the impl
+/// fn's own, which follow the impl's `n_impl`, as its set parameters follow the impl's.
+fn in_impl_terms(td: &FnDecl, for_: &Ty, args: &[Ty], n_impl: usize) -> Vec<Ty> {
+    let mut tys = vec![for_.clone()];
+    tys.extend(args.iter().cloned());
+    let own = td.generics.len().saturating_sub(td.owner_generics);
+    tys.extend((0..own).map(|j| Ty::Param(n_impl + j)));
+    tys
+}
+
+/// The trait fn's type `t` for one an impl fn leaves out (R08.1.2). It names the trait fn's own
+/// generics as the impl fn's own, in order, so one past the `declared` generics the impl fn
+/// writes is E0204: nothing in the impl fn is that type.
+pub(super) fn left_to_trait(
+    t: Ty,
+    declared: usize,
+    at: SourceId,
+    what: &str,
+    errors: &mut Vec<Msg>,
+) -> Ty {
+    let mut named = std::collections::BTreeSet::new();
+    cpl_ty::ty::params_in(&t, &mut named);
+    if named.last().is_none_or(|&i| i < declared) {
+        return t;
+    }
+    let m = format!(
+        "{what} leaves its type to the trait's, which names one of the trait fn's generics that the impl's fn does not declare; declare it, or write the type"
+    );
+    errors.push(Msg::at(at, Msg::verdict(cpl_diag::codes::UNKNOWN_TYPE, m)));
+    Ty::Error
+}
+
 /// An `impl Trait for T` body holds only the trait's members and its supertraits' (R08.1.2):
 /// any other name is E0203, with the member it is closest to or a move to `impl T:`.
 /// Each member the impl leaves out that its trait gives no default it takes: one with no
@@ -521,14 +553,15 @@ fn required(
     (traits, fns, syms): (&Keyed<TraitId, TraitDecl>, &Keyed<FnId, FnDecl>, &mut Syms),
     form: &ImplForm,
     tref: &TraitRef,
-    (for_, overridden): (&Ty, &[(usize, String, SourceId)]),
+    (for_, n_impl, overridden): (&Ty, usize, &[(usize, String, SourceId)]),
     filled: &mut Vec<FnForm>,
     (missing, placed): (&mut Vec<String>, &mut Vec<(SourceId, String)>),
 ) {
     use cpl_syntax::ast::AstNode as _;
-    let mut tys = vec![for_.clone()];
-    tys.extend(tref.args.iter().cloned());
-    if tys.iter().any(|t| matches!(t, Ty::Error)) {
+    if std::iter::once(for_)
+        .chain(&tref.args)
+        .any(|t| matches!(t, Ty::Error))
+    {
         return;
     }
     let td = &traits[tref.tr];
@@ -582,7 +615,7 @@ fn required(
         }
         let getter = tf.getter;
         let ret = Subst {
-            tys: &tys,
+            tys: &in_impl_terms(tf, for_, &tref.args, n_impl),
             sets: &[],
         }
         .ty(&tf.ret);

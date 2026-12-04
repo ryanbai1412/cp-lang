@@ -17842,6 +17842,7 @@ std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	run	canonical	pass
 std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	run	cpp	pass	
 std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	run	engine	pass	
 std-seq/an-impls-min-override-runs-through-a-seq-bound.cp	run	interp	pass	
+std-seq/an-impls-override-names-the-trait-fns-generics-it-leaves-to-the-trait.cp	check	next	pass	E0204: `sum`'s parameter `of` leaves its type to the trait's, which names one of the trait fn's generics that the impl's fn does not declare; declare it, or wri
 std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp	check	next	pass	
 std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp	run	canonical	pass	
 std-seq/an-impls-prod-override-runs-through-a-seq-bound.cp	run	cpp	pass	

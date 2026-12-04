@@ -1346,6 +1346,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     let f = desugared.as_ref().unwrap_or(f);
     let fname = d.syms.text(f.name).to_string();
     let mut generics = [outer, &f.generics[..]].concat();
+    let declared = generics.len();
     // The bounds' traits, each the `j`th of its parameter's, then each `without` a row-bound
     // parameter's record takes, whose trait's associated type is a parameter too (R08.4.1).
     let mut heads: Vec<(Sym, usize, TraitId, usize)> = Vec::new();
@@ -1455,7 +1456,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                     &mut errors,
                 )
             }
-            (None, Some(t), None) => t,
+            (None, Some(t), None) => {
+                let what = format!("`{fname}`'s parameter `{}`", d.syms.text(p.name));
+                trait_impl::left_to_trait(t, declared, item.at(p.name_span), &what, &mut errors)
+            }
             (None, None, None) => {
                 errors.push(untyped(item.at(p.name_span), d.syms.text(p.name)));
                 Ty::Error
@@ -1499,7 +1503,11 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
             None => {
                 let lent = lent.or_else(|| sig.as_ref().and_then(|s| s.lends.clone()));
-                (sig.as_ref().map_or(Ty::Unit, |s| s.ret.clone()), None, lent)
+                let ret = sig.as_ref().map_or(Ty::Unit, |s| {
+                    let (at, what) = (item.at(f.span), format!("`{fname}`'s result"));
+                    trait_impl::left_to_trait(s.ret.clone(), declared, at, &what, &mut errors)
+                });
+                (ret, None, lent)
             }
         };
     let n_ret_sets = sig
@@ -1737,7 +1745,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             }
             _ => None,
         };
-    let on_destructure = on_destructure(&item, f, &ret, &region, &mut errors);
+    let on_destructure = result::on_destructure(&item, f, &ret, &region, &mut errors);
     let fns = d.item_fns.entry(item.clone()).or_default();
     let at = fns.len() as u32;
     fns.push(fid);
@@ -1832,36 +1840,6 @@ fn untyped(at: SourceId, name: &str) -> Msg {
 /// Whether a declaration with these attributes fills role `r`.
 pub(crate) fn form_fills(attrs: &[forms::AttrForm], r: Role) -> bool {
     attrs.iter().any(|x| form_role(x) == Some(r))
-}
-
-/// A fn's `@on_destructure("..", fix: "..")` (R02.5.5): a message, an optional `code:` and
-/// `fix:`. On a fn with no result to take apart, or without a message, it is E0505.
-fn on_destructure(
-    item: &ItemId,
-    f: &forms::FnForm,
-    ret: &Ty,
-    region: &Option<(bool, Ty)>,
-    errors: &mut Vec<Msg>,
-) -> Option<Unimplemented> {
-    use cpl_syntax::ast::AstNode;
-    let x = (f.attrs.iter()).find(|a| a.attr == crate::attrs::Decorator::OnDestructure)?;
-    let node = x.node.as_ref()?;
-    let bad = |why: &str| {
-        Msg::at(
-            item.at(node.syntax().span()),
-            Msg::verdict(cpl_diag::codes::BAD_LIBRARY_LINT, why.to_string()),
-        )
-    };
-    let said = collect::said(item, node, crate::attrs::Decorator::OnDestructure, errors);
-    let gives = !matches!(ret, Ty::Unit) || matches!(region, Some((false, _)));
-    match said.help {
-        _ if !gives => errors.push(bad(
-            "`@on_destructure` sits on a fn with a result or a generator: a pattern takes apart what it gives",
-        )),
-        Some(_) => return Some(said),
-        None => errors.push(bad("`@on_destructure` takes a message")),
-    }
-    None
 }
 
 /// A parameter's `@reject(when: T = Bool, "..", code: C)` (R06.4.17). Any other decorator on a

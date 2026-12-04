@@ -133,3 +133,33 @@ pub(super) fn fresh_doms(
     }
     (binders, named)
 }
+
+/// A fn's `@on_destructure("..", fix: "..")` (R02.5.5): a message, an optional `code:` and
+/// `fix:`. On a fn with no result to take apart, or without a message, it is E0505.
+pub(super) fn on_destructure(
+    item: &ItemId,
+    f: &FnForm,
+    ret: &Ty,
+    region: &Option<(bool, Ty)>,
+    errors: &mut Vec<Msg>,
+) -> Option<super::Unimplemented> {
+    use cpl_syntax::ast::AstNode;
+    let x = (f.attrs.iter()).find(|a| a.attr == crate::attrs::Decorator::OnDestructure)?;
+    let node = x.node.as_ref()?;
+    let bad = |why: &str| {
+        Msg::at(
+            item.at(node.syntax().span()),
+            Msg::verdict(cpl_diag::codes::BAD_LIBRARY_LINT, why.to_string()),
+        )
+    };
+    let said = super::collect::said(item, node, crate::attrs::Decorator::OnDestructure, errors);
+    let gives = !matches!(ret, Ty::Unit) || matches!(region, Some((false, _)));
+    match said.help {
+        _ if !gives => errors.push(bad(
+            "`@on_destructure` sits on a fn with a result or a generator: a pattern takes apart what it gives",
+        )),
+        Some(_) => return Some(said),
+        None => errors.push(bad("`@on_destructure` takes a message")),
+    }
+    None
+}

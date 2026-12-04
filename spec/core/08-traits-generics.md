@@ -72,7 +72,9 @@ impl Ord for Frac:
   and its supertraits: any other name is E0203 (`Sized` has no fn `totl`), with the closest member or
   a move to `impl T:` as help. An impl's fn restates its trait fn's
   signature in the impl's terms: a parameter or result type it leaves out
-  is the trait's, and one it writes takes the trait's closures wherever it
+  is the trait's, the trait fn's own generics read as the impl fn's own in
+  order, so one that names a generic the impl fn does not declare is E0204;
+  and one it writes takes the trait's closures wherever it
   can't name them, so `fn read(self, t: Tag<Box2>)` for the trait's `t:
   Tag<Self>` holds `self`'s closures. A written type naming a different
   type from the trait's (`Tag<Int>`) is E0302 (decision 785). (R08.1.2)
