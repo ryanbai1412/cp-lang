@@ -628,12 +628,12 @@ step = "p1.6"
 [[check]]
 id = "case.shards"
 tier = "blocking"
-oracle = "the conform shards deal every case to exactly one shard, by cost longest first and the same in every suite, and the slowest projects at most 60% of the case run's timeout"
+oracle = "the conform shards deal every case to exactly one shard, by cost longest first and the same in every suite, the slowest projects at most half the case run's timeout, and ci.yml runs the shard count the deal is for"
 # cpl-cases-bin's tests/shards.rs, in ci.yml's corpus-walking step, over tests/case-ms.tsv, which `cpl-cases merge` updates from
 # the shards' times.tsv artifacts.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "every_id_is_in_exactly_one_shard, a_costs_file_is_read_whole_or_refused, the_slowest_shard_projects_under_the_timeout"
+tests = "every_id_is_in_exactly_one_shard, a_costs_file_is_read_whole_or_refused, ci_runs_the_shards_the_deal_is_for, the_slowest_shard_projects_under_the_timeout"
 step = "p1.2"
 
 [[check]]

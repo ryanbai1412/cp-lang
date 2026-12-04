@@ -1,9 +1,10 @@
 //! The shards CI's conform job splits the cases into (`cpl_cases::shard`, check case.shards):
 //! every id in exactly one, dealt the same whatever order the cases come in, and the slowest
-//! shard's recorded cost well under nextest's timeout for the case run.
+//! shard's recorded cost under half nextest's timeout for the case run, so a runner 1.7x slow
+//! still finishes; and CI runs the shard count the deal is for.
 
 use cpl_cases::run::{all_cases, parallel};
-use cpl_cases::shard::{parse_costs, parse_times, read_costs, shard_spec, Shards};
+use cpl_cases::shard::{parse_costs, parse_times, read_costs, shard_spec, Shards, CI_SHARDS};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -23,7 +24,7 @@ fn every_id_is_in_exactly_one_shard() {
     assert!(ids.len() > 4000, "{} cases", ids.len());
     let costs = read_costs(&root).unwrap();
     let unknown = ["next/n_a.cp", "std-seq/x.cp", ""];
-    for n in [1, 2, 8, 16] {
+    for n in [1, 2, 8, CI_SHARDS] {
         let dealt = Shards::cases(&root, n).unwrap();
         let reversed = Shards::deal(ids.iter().rev().map(String::as_str), &costs, n);
         assert_eq!(dealt, reversed, "{n} shards dealt by the cases' order");
@@ -98,16 +99,40 @@ fn timeout_ms(nextest: &str) -> u64 {
     num("period") * num("terminate-after") * 1000
 }
 
+/// ci.yml's conform matrix is `1/N` to `N/N` for `N` = [`CI_SHARDS`], and the docs say `N`.
+#[test]
+fn ci_runs_the_shards_the_deal_is_for() {
+    let root = root();
+    let n = CI_SHARDS;
+    let ci = read(&root, ".github/workflows/ci.yml");
+    let matrix = (ci.lines())
+        .find_map(|l| l.trim().strip_prefix("shard: [\""))
+        .expect("ci.yml's conform matrix");
+    let want: Vec<String> = (1..=n).map(|i| format!("\"{i}/{n}\"")).collect();
+    assert_eq!(format!("[\"{matrix}"), format!("[{}]", want.join(", ")));
+    assert!(
+        ci.contains(&format!("matrix.shard == '1/{n}'")),
+        "ci.yml saves the cache from another shard than 1/{n}"
+    );
+    let doc = read(&root, "handbook/process/landing-and-ci.md");
+    for said in [
+        format!("CPL_NEXT_SHARD=3/{n} "),
+        format!("({n} shards of the case lists)"),
+    ] {
+        assert!(
+            doc.contains(&said),
+            "handbook/process/landing-and-ci.md does not say {said:?}"
+        );
+    }
+}
+
 /// Each shard's recorded cost runs on `parallel`'s threads on CI's 4-core runner; the slowest
-/// projects at most 60% of the timeout, the rest for a slow runner.
+/// projects at most half the timeout, so a runner 1.7x slow (as run 47337023884's shard 11
+/// was) still finishes, and the check fails before cases grow into that margin.
 #[test]
 fn the_slowest_shard_projects_under_the_timeout() {
     let root = root();
-    let ci = read(&root, ".github/workflows/ci.yml");
-    let n = (ci.lines())
-        .find_map(|l| l.trim().strip_prefix("shard: ["))
-        .map(|l| l.matches('/').count() as u64)
-        .expect("ci.yml's conform matrix");
+    let n = CI_SHARDS;
     let timeout = timeout_ms(&read(&root, ".config/nextest.toml"));
     let threads = parallel::threads(4).max(1) as u64;
     let dealt = Shards::cases(&root, n).unwrap();
@@ -115,8 +140,8 @@ fn the_slowest_shard_projects_under_the_timeout() {
     let max = projected.iter().max().copied().unwrap_or(0);
     println!("projected seconds per shard of {n}: {projected:?}");
     assert!(
-        max * 1000 * 10 <= timeout * 6,
-        "the slowest of {n} shards projects {max} s on {threads} threads, over 60% of the {} s timeout: {projected:?}",
+        max * 1000 * 2 <= timeout,
+        "the slowest of {n} shards projects {max} s on {threads} threads, over half the {} s timeout: {projected:?}",
         timeout / 1000
     );
 }

@@ -6,6 +6,8 @@ use std::path::Path;
 
 /// Each case's cost, `case<TAB>ms`, from CI's shards' `times.tsv` (`cpl-cases merge`).
 pub const COSTS: &str = "tests/case-ms.tsv";
+/// The shards ci.yml's conform matrix runs, `1/20` to `20/20` (check case.shards).
+pub const CI_SHARDS: u64 = 20;
 /// Costs round up to this many ms, so ordinary noise doesn't churn [`COSTS`].
 pub const BUCKET_MS: u64 = 100;
 
