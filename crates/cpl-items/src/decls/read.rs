@@ -42,15 +42,12 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         reader.unread.clear();
         let (form, other) = reader.item(&it.item);
         it.id.hash(&mut h);
-        let read = (it.item.syntax().tokens()).filter(|t| {
-            !reader
-                .unread
-                .iter()
-                .any(|u| u.start <= t.span().start && t.span().end <= u.end)
+        it.item.syntax().each_token(|start, text| {
+            let end = start + text.len() as u32;
+            if !(reader.unread.iter()).any(|u| u.start <= start && end <= u.end) {
+                (start, text).hash(&mut h);
+            }
         });
-        for t in read {
-            (t.span().start, t.text()).hash(&mut h);
-        }
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
         forms.push((it.id.clone(), form));
     }

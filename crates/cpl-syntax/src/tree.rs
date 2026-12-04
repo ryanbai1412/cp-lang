@@ -93,6 +93,35 @@ impl GreenNode {
     pub fn children(&self) -> &[GreenElement] {
         &self.0.children
     }
+
+    /// Every token's text under it, in order, walked without making red nodes.
+    fn write_text<W: fmt::Write>(&self, out: &mut W) -> fmt::Result {
+        self.children().iter().try_for_each(|c| match c {
+            GreenElement::Node(n) => n.write_text(out),
+            GreenElement::Token(t) => out.write_str(t.text()),
+        })
+    }
+
+    /// Each token under it from `at` on, by its start and text, walked without red nodes.
+    fn each_token(&self, mut at: u32, f: &mut impl FnMut(u32, &str)) -> u32 {
+        for c in self.children() {
+            match c {
+                GreenElement::Node(n) => at = n.each_token(at, f),
+                GreenElement::Token(t) => {
+                    f(at, t.text());
+                    at += t.width();
+                }
+            }
+        }
+        at
+    }
+
+    /// Whether it or a node under it has a kind `pick` takes.
+    fn any_node(&self, pick: &impl Fn(NodeKind) -> bool) -> bool {
+        pick(self.kind())
+            || (self.children().iter())
+                .any(|c| matches!(c, GreenElement::Node(n) if n.any_node(pick)))
+    }
 }
 
 impl fmt::Debug for GreenNode {
@@ -288,17 +317,28 @@ impl SyntaxNode {
             })
     }
 
+    /// Its child nodes, making no red token on the way.
     pub fn children(&self) -> impl Iterator<Item = SyntaxNode> + '_ {
-        self.children_with_tokens().filter_map(|e| match e {
-            SyntaxElement::Node(n) => Some(n),
-            SyntaxElement::Token(_) => None,
+        let mut offset = self.0.offset;
+        (self.0.green.children().iter().enumerate()).filter_map(move |(index, child)| {
+            let at = offset;
+            offset += child.width();
+            let GreenElement::Node(green) = child else {
+                return None;
+            };
+            Some(SyntaxNode(Arc::new(NodeData {
+                green: green.clone(),
+                parent: Some(self.clone()),
+                offset: at,
+                index: index as u32,
+            })))
         })
     }
 
     /// Whether the parser could not read some of the node: it holds a `Missing` or `Error` node,
     /// whose diagnostic the parser already said.
     pub fn is_unread(&self) -> bool {
-        (self.descendants()).any(|n| matches!(n.kind(), NodeKind::Missing | NodeKind::Error))
+        (self.0.green).any_node(&|k| matches!(k, NodeKind::Missing | NodeKind::Error))
     }
 
     /// The node and every node under it, in preorder.
@@ -328,10 +368,16 @@ impl SyntaxNode {
         })
     }
 
+    /// Every token under the node, trivia included, in order: each one's start and text,
+    /// cheaper than [`SyntaxNode::tokens`] where the text is all that is read.
+    pub fn each_token(&self, mut f: impl FnMut(u32, &str)) {
+        self.0.green.each_token(self.0.offset, &mut f);
+    }
+
     /// The node's text: every byte of it, trivia included.
     pub fn text(&self) -> String {
         let mut out = String::with_capacity(self.0.green.width() as usize);
-        self.tokens().for_each(|t| out.push_str(t.text()));
+        let _ = self.0.green.write_text(&mut out);
         out
     }
 }
@@ -344,7 +390,7 @@ impl fmt::Debug for SyntaxNode {
 
 impl fmt::Display for SyntaxNode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.tokens().try_for_each(|t| f.write_str(t.text()))
+        self.0.green.write_text(f)
     }
 }
 
