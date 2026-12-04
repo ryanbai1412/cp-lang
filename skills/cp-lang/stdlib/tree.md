@@ -292,7 +292,7 @@ The shape of tree `gen<Rooted<V>>(shape:)` draws: a path, a star, a binary heap,
 
 ```cp
 domain V = 1..=3
-let g = Graph.undirected([(V(1), V(2)), (V(1), V(3))])
+let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(1), v: V(3))])
 let t = Rooted(g, root: V(1))
 print(t.depth(V(2)), t.size(V(1)))
 // output: 1 3

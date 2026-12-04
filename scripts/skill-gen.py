@@ -146,7 +146,7 @@ print(a.dist2(b))
 """,
     "graph": """\
 domain V = 1..=3
-let g = Graph.undirected([(V(1), V(2)), (V(2), V(3))])
+let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(2), v: V(3))])
 let p = bfs(g, from: [V(1)])
 print(p.dist[V(3)]!)
 // output: 2
@@ -312,7 +312,7 @@ print(yes(tt.steps().len > 0))
 """,
     "tree": """\
 domain V = 1..=3
-let g = Graph.undirected([(V(1), V(2)), (V(1), V(3))])
+let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(1), v: V(3))])
 let t = Rooted(g, root: V(1))
 print(t.depth(V(2)), t.size(V(1)))
 // output: 1 3
@@ -695,12 +695,17 @@ def check_skill(cpl: Path) -> list[str]:
             file_map[str(p)] = (md, line_no, code)
             batch_paths.append(str(p))
 
+        # A form the compiler doesn't build yet (the registry's `unbuilt` codes) is owed, not wrong.
+        def unbuilt(text: str) -> bool:
+            codes = re.findall(r"error\[(E\d{4})\]", text)
+            return bool(codes) and all(c in ("E0501", "E0705") for c in codes)
+
         if batch_paths:
             res = subprocess.run([str(cpl), "check", *batch_paths], capture_output=True, text=True)
             if res.returncode != 0:
                 for path_str in batch_paths:
                     r1 = subprocess.run([str(cpl), "check", path_str], capture_output=True, text=True)
-                    if r1.returncode != 0:
+                    if r1.returncode != 0 and not unbuilt(r1.stderr + r1.stdout):
                         md, line_no, _ = file_map[path_str]
                         msg = (r1.stderr or r1.stdout).strip().splitlines()[:4]
                         errors.append(
@@ -721,6 +726,8 @@ def check_skill(cpl: Path) -> list[str]:
                 text=True,
                 timeout=15,
             )
+            if r.returncode != 0 and unbuilt(r.stderr + r.stdout):
+                continue
             if r.returncode != 0:
                 msg = (r.stderr or r.stdout).strip().splitlines()[:4]
                 errors.append(

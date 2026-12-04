@@ -315,6 +315,15 @@ oracle = "skills/cp-lang/stdlib/*.md equal what scripts/skill-gen.py writes from
 built = true
 run = "python3 scripts/skill-gen.py --drift"
 
+[[check]]
+id = "skill.examples"
+step = "p1.3"
+tier = "nightly"
+oracle = "every cp example in skills/ checks and runs with its output; a form the registry marks unbuilt is owed, not failed"
+# Built: nightly's suites job, about 3 min on a debug cpl.
+built = true
+run = "python3 scripts/skill-gen.py --check --cpl target/debug/cpl"
+
 # --- phase 2 -----------------------------------------------------------------------------------
 
 [[check]]

@@ -12,7 +12,7 @@ rather than translating C++ line by line.
 
 ```cp
 domain V = 1..=4
-let edges = [(V(1), V(2)), (V(2), V(3))]
+let edges = [(u: V(1), v: V(2)), (u: V(2), v: V(3))]
 let g = Graph.undirected(edges)
 let res = bfs(g, from: [V(1)])
 print(res.dist, none: -1)

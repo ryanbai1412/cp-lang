@@ -55,7 +55,7 @@ print(x[B(0)])
 ```cp
 domain V = 1..=3
 for v in V:
-    print(Int(v.l), Int(v.r), v.next, end: "; ")
+    print(Int(v.l), Int(v.r), v.next, none: "none", end: "; ")
 print()
 for j in V(1).after:
     print(j, end: " ")

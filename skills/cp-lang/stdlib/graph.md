@@ -204,7 +204,7 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 
 ```cp
 domain V = 1..=3
-let g = Graph.undirected([(V(1), V(2)), (V(2), V(3))])
+let g = Graph.undirected([(u: V(1), v: V(2)), (u: V(2), v: V(3))])
 let p = bfs(g, from: [V(1)])
 print(p.dist[V(3)]!)
 // output: 2
