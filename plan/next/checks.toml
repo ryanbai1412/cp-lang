@@ -1534,3 +1534,73 @@ step = "p2.1"
 tier = "blocking"
 oracle = "an edit inside body k recomputes body(k) and lowered(k) and no other (cpl-driver test early_cutoff)"
 built = false
+
+[[check]]
+id = "recover.far"
+step = "p1.10"
+tier = "nightly"
+oracle = "diagnostics more than one line-span from the damage over the full mutant set, against the intact file; ratchets down"
+built = false
+
+[[check]]
+id = "check.one-fact"
+step = "p1.10"
+tier = "blocking"
+oracle = "every name token gets at most one resolution fact; a second insert is a CompilerBug in every build"
+built = false
+
+[[check]]
+id = "check.error-sites"
+step = "p1.10"
+tier = "commit"
+oracle = "count of Ty::Error producer sites in cpl-check; may only fall"
+built = false
+
+[[check]]
+id = "check.infer-fields"
+step = "p1.10"
+tier = "commit"
+oracle = "field count of the checker's inference state; may only fall"
+built = false
+
+[[check]]
+id = "check.no-open-after-close"
+step = "p1.10"
+tier = "blocking"
+oracle = "no inference variable is open after a body's close on any case"
+built = false
+
+[[check]]
+id = "check.error-pending"
+step = "p1.10"
+tier = "commit"
+oracle = "count of Cause::Pending sites; falls to 0 at p1.10j"
+built = false
+
+[[check]]
+id = "incr.signature-edit-local"
+step = "p1.11"
+tier = "blocking"
+oracle = "editing one fn signature reruns only that signature and the bodies that read it; std 0"
+built = false
+
+[[check]]
+id = "incr.impl-edit-local"
+step = "p1.11"
+tier = "blocking"
+oracle = "adding or removing an impl reruns its module_index, impls_for of that trait and the bodies that asked"
+built = false
+
+[[check]]
+id = "incr.add-item-local"
+step = "p1.11"
+tier = "blocking"
+oracle = "adding an item reruns scope and resolve of its module and importers, 0 bodies whose resolve is unchanged"
+built = false
+
+[[check]]
+id = "arch.no-decls-reach"
+step = "p1.11"
+tier = "commit"
+oracle = "no crate outside cpl-items reads Decls directly; count may only fall to 0"
+built = false
