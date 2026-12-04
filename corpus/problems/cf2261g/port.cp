@@ -35,8 +35,8 @@ fn shrink(mut groups: List<Group>, x: Word):
     while i < groups.len:
         if groups[i].mask != groups[i - 1].mask: i += 1
         else:
-            groups[i - 1].ends.absorb(mut ar, mut groups[i].ends)
-            groups.remove(i)
+            var g = groups.remove(i)
+            groups[i - 1].ends.absorb(mut ar, mut g.ends)
 
 // 2^b for each set bit b of `mask` and each left end whose xor first differs from it at b.
 fn count_along(g: Group, pref: Word) -> Int =
