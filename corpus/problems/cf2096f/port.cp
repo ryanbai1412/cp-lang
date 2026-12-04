@@ -17,7 +17,7 @@ domain S = 1..=m
 let st: [S](some: 0..=1, a: V, b: V) = read()
 
 var cover = SegTree<V, Int>(min, fill: 0, act: add)
-var ends = [V] _ => Window(min)
+var ends = [V] _ => Window<Int>(min)
 var shortest = SegTree<V, ?Int>(min, fill: None)
 
 fn fits(i: S) -> Bool:

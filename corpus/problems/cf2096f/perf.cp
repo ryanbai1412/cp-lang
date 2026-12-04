@@ -25,7 +25,7 @@ var size = 1
 while size < n: size *= 2
 var count: [2 * size]Int = 0
 var full: [2 * size]Bool = false
-var ends = [V] _ => Window(min)
+var ends = [V] _ => Window<Int>(min)
 var shortest = SegTree<V, ?Int>(min, fill: None)
 
 fn settle(p: Int): full[p] = count[p] > 0 or (p < size and full[2 * p] and full[2 * p + 1])
