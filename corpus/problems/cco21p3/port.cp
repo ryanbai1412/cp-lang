@@ -42,9 +42,9 @@ for i in 0..q:
     let k: 1..=1e15 = read()
     if let c = before.first_ge(k):
         let p = c.l!
-        asked[p].push((k - before.prefix(p.l), i))
+        asked[p].push((k: k - before.prefix(p.l), i: i))
     else:
-        asked[Pass.last!].push(((k - before.all) % Step.count, i))
+        asked[Pass.last!].push((k: (k - before.all) % Step.count, i: i))
 
 var joined = Fenwick<Step, Int>.new()
 var room = List.filled(q, Room.first!)
