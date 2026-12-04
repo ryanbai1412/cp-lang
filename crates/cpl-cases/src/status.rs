@@ -192,12 +192,13 @@ pub fn worsened(old: &Rows, new: &Rows, owed: &BTreeSet<Key>) -> Vec<Key> {
 }
 
 /// `listed` with the runs in `got` written over it: better rows always, worse ones when
-/// `bless` or `owed` names them, and the `gone` rows dropped. A same-verdict row takes the
+/// `bless` or `owed` names them, and the `gone` rows dropped. Each is held to its
+/// [`baseline`], so a form that runs beside a timed-out step records its own row. A same-verdict row takes the
 /// new note.
 pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool, owed: &BTreeSet<Key>) -> Rows {
     let mut out = listed.clone();
     for (key, row) in got {
-        if bless || owed.contains(key) || compare(listed.get(key), row) != Change::Worse {
+        if bless || owed.contains(key) || compare(baseline(listed, key), row) != Change::Worse {
             out.insert(key.clone(), row.clone());
         }
     }
@@ -205,7 +206,7 @@ pub fn merge(listed: &Rows, got: &Rows, gone: &[Key], bless: bool, owed: &BTreeS
     // no run rows, and that must not erase the run rows it had.
     let refused: BTreeSet<&str> = (got.iter())
         .filter(|(k, r)| {
-            !bless && !owed.contains(*k) && compare(listed.get(*k), r) == Change::Worse
+            !bless && !owed.contains(*k) && compare(baseline(listed, k), r) == Change::Worse
         })
         .map(|(k, _)| k.case.as_str())
         .collect();
@@ -263,6 +264,20 @@ mod tests {
         .into();
         let owed = BTreeSet::from([key("b", "interp")]);
         assert_eq!(worsened(&old, &new, &owed), [key("a", "interp")]);
+    }
+
+    #[test]
+    fn a_form_beside_a_step_that_timed_out_records_its_own_row() {
+        let check = Key::new("a", "check", "next");
+        let listed: Rows = [(check.clone(), row("timeout"))].into();
+        let got: Rows = [
+            (check.clone(), row("timeout")),
+            (key("a", "engine"), row("timeout")),
+            (key("a", "cpp"), row("wrong-trap")),
+        ]
+        .into();
+        let merged = merge(&listed, &got, &[], false, &BTreeSet::new());
+        assert_eq!(merged, got);
     }
 
     #[test]

@@ -186,6 +186,50 @@ fn a_deep_case_is_judged_by_depth_not_time() {
     assert_eq!(killed_past(true, "C++", &done, LIMIT), None);
 }
 
+/// A case the reference interpreter runs past its limit still runs on the engine, in a process
+/// of its own past the worker's `timeout`, and that run answers to the header alone: a slow
+/// case hides no backend that breaks on it.
+#[test]
+fn a_case_past_the_oracles_limit_still_runs_its_backends() {
+    setup();
+    let dir = std::env::temp_dir().join(format!("cpl-next-past-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("timeout"), "run").unwrap();
+    let path = dir.join("case.cp");
+    std::fs::write(&path, "print(1 + 2)\n").unwrap();
+    let forms = Forms {
+        dir: dir.clone(),
+        path: &path,
+        input: &[],
+        limit: TOOL_LIMIT,
+        compiled: Ran {
+            status: None,
+            stdout: String::new(),
+            stderr: String::new(),
+        },
+    };
+    let engine = |expect: Expect| {
+        let rows = past_the_oracle(&path, "", &[], &expect, &forms, TOOL_LIMIT);
+        let row = rows
+            .into_iter()
+            .find(|r| r.config == "engine")
+            .expect("an engine row");
+        (row.verdict, row.detail)
+    };
+    assert_eq!(
+        engine(Expect::OkOutput("3".into())),
+        ("pass", String::new())
+    );
+    assert_eq!(
+        engine(Expect::OkOutput("4".into())),
+        ("wrong-output", "wanted \"4\", got \"3\\n\"".into())
+    );
+    let wants_a_rejection = Expect::Exit(1);
+    let rows = past_the_oracle(&path, "", &[], &wants_a_rejection, &forms, TOOL_LIMIT);
+    std::fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(rows, Vec::new());
+}
+
 #[test]
 fn an_exit_1_case_names_its_error() {
     setup();

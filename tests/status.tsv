@@ -2872,6 +2872,8 @@ core-04/library-domain-generic.cp	run	cpp	pass
 core-04/library-domain-generic.cp	run	engine	pass	
 core-04/library-domain-generic.cp	run	interp	pass	
 core-04/library-domain-nth-out-of-range.cp	check	next	timeout	the interpreter passed 10 s
+core-04/library-domain-nth-out-of-range.cp	run	cpp	wrong-trap	wanted R0001 on line 19, got: trap: R0202: line 14: integer overflow
+core-04/library-domain-nth-out-of-range.cp	run	engine	timeout	the engine passed 10 s
 core-04/library-domain-ord-checked.cp	check	next	pass	
 core-04/library-domain-ord-checked.cp	run	canonical	pass	
 core-04/library-domain-ord-checked.cp	run	cpp	pass	
@@ -5865,6 +5867,8 @@ core-07/range-ends-answer-min-max-count.cp	run	cpp	pass
 core-07/range-ends-answer-min-max-count.cp	run	engine	pass	
 core-07/range-ends-answer-min-max-count.cp	run	interp	pass	
 core-07/range-folds-are-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
+core-07/range-folds-are-ranges-own.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-folds-are-ranges-own.cp	run	engine	timeout	the engine passed 10 s
 core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `at`, `bsearch`, `buc
 core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
 core-07/range-indexed-not-view.cp	check	next	pass	
@@ -5884,8 +5888,14 @@ core-07/range-slice-outside-traps.cp	run	cpp	pass
 core-07/range-slice-outside-traps.cp	run	engine	pass	
 core-07/range-slice-outside-traps.cp	run	interp	pass	
 core-07/range-sum-closed-form-exact-near-limit.cp	check	next	timeout	the interpreter passed 10 s
+core-07/range-sum-closed-form-exact-near-limit.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-sum-closed-form-exact-near-limit.cp	run	engine	timeout	the engine passed 10 s
 core-07/range-sum-closed-form-traps-on-overflow.cp	check	next	timeout	the interpreter passed 10 s
+core-07/range-sum-closed-form-traps-on-overflow.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-sum-closed-form-traps-on-overflow.cp	run	engine	timeout	the engine passed 10 s
 core-07/range-sum-is-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
+core-07/range-sum-is-ranges-own.cp	run	cpp	timeout	the C++ passed 10 s
+core-07/range-sum-is-ranges-own.cp	run	engine	timeout	the engine passed 10 s
 core-07/record-literal-compared-takes-other-side-type.cp	check	next	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	canonical	pass	
 core-07/record-literal-compared-takes-other-side-type.cp	run	cpp	pass	
@@ -12715,6 +12725,8 @@ std-bag/aug-fold-takes-any-range.cp	run	cpp	pass
 std-bag/aug-fold-takes-any-range.cp	run	engine	pass	
 std-bag/aug-fold-takes-any-range.cp	run	interp	pass	
 std-bag/aug-sorted-bag-set-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-bag/aug-sorted-bag-set-match-brute.cp	run	cpp	pass	
+std-bag/aug-sorted-bag-set-match-brute.cp	run	engine	pass	
 std-bag/bucket-count-below-zero-traps.cp	check	next	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	canonical	pass	
 std-bag/bucket-count-below-zero-traps.cp	run	cpp	pass	
@@ -15051,6 +15063,8 @@ std-heap/meld-heaps-share-a-pool.cp	run	canonical	pass
 std-heap/meld-heaps-share-a-pool.cp	run	engine	pass	
 std-heap/meld-heaps-share-a-pool.cp	run	interp	pass	
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	timeout	the interpreter passed 10 s
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	cpp	pass	
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	engine	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	check	next	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	canonical	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	engine	pass	
@@ -15350,6 +15364,8 @@ std-lazy/seq-fold-bulk-edits-match-brute.cp	run	engine	pass
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	interp	pass	
 std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0302: this function does not fit `(-9..=9) -> MaxSub`
 std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-lazy/seq-fold-matches-brute.cp	run	cpp	pass	
+std-lazy/seq-fold-matches-brute.cp	run	engine	pass	
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
 std-marks/arena-alloc-1.cp	run	cpp	pass	
@@ -15521,6 +15537,8 @@ std-math/digits-base.cp	run	canonical	pass
 std-math/digits-base.cp	run	engine	pass	
 std-math/digits-base.cp	run	interp	pass	
 std-math/dirichlet-du-min25-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-math/dirichlet-du-min25-match-brute.cp	run	cpp	pass	
+std-math/dirichlet-du-min25-match-brute.cp	run	engine	pass	
 std-math/divisors-as-a-method.cp	check	next	pass	
 std-math/divisors-as-a-method.cp	run	canonical	pass	
 std-math/divisors-as-a-method.cp	run	cpp	pass	
@@ -16322,6 +16340,8 @@ std-models/matrix-sparse.cp	run	cpp	pass
 std-models/matrix-sparse.cp	run	engine	pass	
 std-models/matrix-sparse.cp	run	interp	pass	
 std-models/matrix-xor.cp	check	next	timeout	the interpreter passed 10 s
+std-models/matrix-xor.cp	run	cpp	pass	
+std-models/matrix-xor.cp	run	engine	pass	
 std-models/meld-heap.cp	check	next	pass	
 std-models/meld-heap.cp	run	canonical	pass	
 std-models/meld-heap.cp	run	engine	pass	
@@ -16803,6 +16823,8 @@ std-persistent/versions-live-in-the-value.cp	run	cpp	pass
 std-persistent/versions-live-in-the-value.cp	run	engine	pass	
 std-persistent/versions-live-in-the-value.cp	run	interp	pass	
 std-poly/advanced-free-fns-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-poly/advanced-free-fns-match-brute.cp	run	cpp	pass	
+std-poly/advanced-free-fns-match-brute.cp	run	engine	pass	
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	
 std-poly/basics.cp	run	engine	pass	
@@ -16866,6 +16888,8 @@ std-poly/stirling2-row-zero-is-one.cp	run	canonical	pass
 std-poly/stirling2-row-zero-is-one.cp	run	engine	pass	
 std-poly/stirling2-row-zero-is-one.cp	run	interp	pass	
 std-poly/subproduct-gcd-compose-inv-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	cpp	pass	
+std-poly/subproduct-gcd-compose-inv-match-brute.cp	run	engine	pass	
 std-prefix/a-prefix-of-a-table-literal-reads-each-cell-once.cp	check	next	wrong-reject	check: program:7:5: E0303: expected 1 arguments, found 2
 std-prefix/built-prefix-at-position-folds-through.cp	check	next	pass	
 std-prefix/built-prefix-at-position-folds-through.cp	run	canonical	pass	
@@ -18093,6 +18117,8 @@ std-seq/seq-u11-group-by-key.cp	run	canonical	pass
 std-seq/seq-u11-group-by-key.cp	run	engine	pass	
 std-seq/seq-u11-group-by-key.cp	run	interp	pass	
 std-seq/seq-u12-sort-by-key-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u12-sort-by-key-cost.cp	run	cpp	pass	
+std-seq/seq-u12-sort-by-key-cost.cp	run	engine	timeout	the engine passed 10 s
 std-seq/seq-u12-sort-by-key.cp	check	next	pass	
 std-seq/seq-u12-sort-by-key.cp	run	canonical	pass	
 std-seq/seq-u12-sort-by-key.cp	run	cpp	pass	
@@ -18103,6 +18129,8 @@ std-seq/seq-u13-sort-order-and-ranks.cp	run	canonical	pass
 std-seq/seq-u13-sort-order-and-ranks.cp	run	engine	pass	
 std-seq/seq-u13-sort-order-and-ranks.cp	run	interp	pass	
 std-seq/seq-u14-windows-and-pairs-cost.cp	check	next	timeout	the interpreter passed 10 s
+std-seq/seq-u14-windows-and-pairs-cost.cp	run	cpp	pass	
+std-seq/seq-u14-windows-and-pairs-cost.cp	run	engine	pass	
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	engine	pass	

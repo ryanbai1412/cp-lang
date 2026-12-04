@@ -452,7 +452,11 @@ fn decide(
     let alone = |said: Said| (vec![said], String::new(), String::new());
     let interp = if deep { "engine" } else { "interpreter" };
     if let Some((v, d)) = killed_past(deep, interp, &raw, limit) {
-        return alone(check(v, d));
+        let mut rows = vec![check(v, d)];
+        if let (false, Some(forms)) = (deep, &forms) {
+            rows.extend(past_the_oracle(path, text, input, &expect, forms, limit));
+        }
+        return (rows, String::new(), String::new());
     }
     match raw.status {
         None => unreachable!("a killed run is judged above"),
@@ -574,28 +578,36 @@ fn decide(
     if cfg().cxx {
         rows.push(cpp_row(path, text, input, &forms, &raw, deep, limit));
     }
-    let trapped = raw.status == Some(3);
-    let trap = || first(trap_line(&raw.stderr));
-    let (v, d) = match expect {
+    let (v, d) = met(&expect, &raw, passed);
+    rows.push(run("interp", v, d));
+    (rows, printed, raw.stdout.clone())
+}
+
+/// How `ran` answers the header's `expect`: `passed` when it ends as the header says.
+pub fn met(expect: &Expect, ran: &Ran, passed: &'static str) -> (&'static str, String) {
+    let first = |s: &str| s.lines().next().unwrap_or("").to_string();
+    let trapped = ran.status == Some(3);
+    let trap = || first(trap_line(&ran.stderr));
+    match expect {
         Expect::Ok | Expect::Exit(0) if !trapped => (passed, String::new()),
-        Expect::OkOutput(want) if !trapped && raw.stdout.trim_end_matches('\n') == want => {
+        Expect::OkOutput(want) if !trapped && ran.stdout.trim_end_matches('\n') == want => {
             (passed, String::new())
         }
         Expect::Exit(3) if trapped => (passed, String::new()),
         Expect::OkOutput(want) if !trapped => (
             "wrong-output",
-            format!("wanted {want:?}, got {:?}", raw.stdout),
+            format!("wanted {want:?}, got {:?}", ran.stdout),
         ),
         Expect::Ok | Expect::Exit(0) | Expect::OkOutput(_) => ("wrong-trap", trap()),
         Expect::Trap { code, line } if trapped => {
             let at = format!("trap: {code}: line {line}:");
-            match raw.stderr.lines().any(|l| l.starts_with(&at)) {
+            match ran.stderr.lines().any(|l| l.starts_with(&at)) {
                 true => (passed, String::new()),
                 false => (
                     "wrong-trap",
                     format!(
                         "wanted {code} on line {line}, got: {}",
-                        trap_line(&raw.stderr)
+                        trap_line(&ran.stderr)
                     ),
                 ),
             }
@@ -608,9 +620,44 @@ fn decide(
         Expect::Diag { .. } | Expect::Exit(_) => {
             ("wrong-output", "an expectation settled above".into())
         }
+    }
+}
+
+/// The rows of a case the reference interpreter ran past `limit` on, beside its `timeout`: with no
+/// oracle run to agree with, the engine and, in a full run, the C++ each run in a process of
+/// their own and answer to the header alone, so a backend that breaks or slows on a slow case
+/// still shows. A header that wants a rejection was settled by the compile, which ran.
+pub fn past_the_oracle(
+    path: &Path,
+    text: &str,
+    input: &[u8],
+    expect: &Expect,
+    forms: &Forms,
+    limit: Duration,
+) -> Vec<Said> {
+    if matches!(expect, Expect::Diag { .. } | Expect::Exit(1)) {
+        return Vec::new();
+    }
+    let answer = |config, form, ran: &Ran| match killed(form, ran, limit) {
+        Some((v, d)) => run(config, v, d),
+        None => {
+            let (v, d) = met(expect, ran, "pass");
+            run(config, v, d)
+        }
     };
-    rows.push(run("interp", v, d));
-    (rows, printed, raw.stdout.clone())
+    let flags = ["--engine"];
+    let engine = match forms.read("engine.code") {
+        Some(_) => forms.form("engine", &flags),
+        None => next(path, &flags, input, limit),
+    };
+    let mut rows = vec![answer("engine", "engine", &engine)];
+    if cfg().cxx {
+        rows.push(match cpp_ran(path, text, input, forms, limit) {
+            Ok((built, _)) => answer("cpp", "C++", &built),
+            Err(no_cxx) => no_cxx,
+        });
+    }
+    rows
 }
 
 /// The C++ row: the build, run (beside its interactor, if it has one), agreeing with the
@@ -625,26 +672,9 @@ pub fn cpp_row(
     limit: Duration,
 ) -> Said {
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
-    let flags = [&CXX_FLAGS[..], &["c++"]].concat();
-    let no_cxx = |e: String| {
-        run(
-            "cpp",
-            "no-cxx",
-            e.lines().take(4).collect::<Vec<_>>().join(" | "),
-        )
-    };
-    let bin = match cxx::build(forms.cpp().as_bytes(), &flags) {
-        Ok((bin, _)) => bin,
-        Err(e) => return no_cxx(e),
-    };
-    let judge = cpl_judge::resolve(path, text, None).ok();
-    let interactor = forms.judge_cpp();
-    let built = match &interactor {
-        Some(j) => match cxx::build(j.as_bytes(), &flags) {
-            Ok((judge, _)) => run_judged(&bin, &judge, &forms.dir.join("in"), limit),
-            Err(e) => return no_cxx(e),
-        },
-        None => run_kept_on(&bin, judge.as_ref(), input, limit),
+    let (built, interactor) = match cpp_ran(path, text, input, forms, limit) {
+        Ok(ran) => ran,
+        Err(no_cxx) => return no_cxx,
     };
     if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
         return run("cpp", v, d);
@@ -656,9 +686,9 @@ pub fn cpp_row(
     }
     // Built as C++ the two sides say no verdict, only how each ended: interactor_entry.rs holds
     // the runners to one verdict, so here the C++ agrees on what the solution printed and the end.
-    let agree = match &interactor {
-        Some(_) => (raw.status, &raw.stdout) == (built.status, &built.stdout),
-        None => ended(raw) == ended(&built),
+    let agree = match interactor {
+        true => (raw.status, &raw.stdout) == (built.status, &built.stdout),
+        false => ended(raw) == ended(&built),
     };
     match agree {
         true => run("cpp", "pass", String::new()),
@@ -673,6 +703,38 @@ pub fn cpp_row(
             ),
         ),
     }
+}
+
+/// The C++ build of the case and its run, beside its interactor if it has one (then `true`), or
+/// the `no-cxx` row a build that failed leaves.
+fn cpp_ran(
+    path: &Path,
+    text: &str,
+    input: &[u8],
+    forms: &Forms,
+    limit: Duration,
+) -> Result<(Ran, bool), Said> {
+    let flags = [&CXX_FLAGS[..], &["c++"]].concat();
+    let no_cxx = |e: String| {
+        run(
+            "cpp",
+            "no-cxx",
+            e.lines().take(4).collect::<Vec<_>>().join(" | "),
+        )
+    };
+    let bin = cxx::build(forms.cpp().as_bytes(), &flags)
+        .map_err(no_cxx)?
+        .0;
+    let judge = cpl_judge::resolve(path, text, None).ok();
+    let interactor = forms.judge_cpp();
+    let built = match &interactor {
+        Some(j) => {
+            let (judge, _) = cxx::build(j.as_bytes(), &flags).map_err(no_cxx)?;
+            run_judged(&bin, &judge, &forms.dir.join("in"), limit)
+        }
+        None => run_kept_on(&bin, judge.as_ref(), input, limit),
+    };
+    Ok((built, interactor.is_some()))
 }
 
 /// Where a form's event stream first leaves the interpreter's.
