@@ -10,7 +10,7 @@
 @!multitest
 let n: 2..=100_000 = read()
 let a: [0..n]1..=10 ** 18 = read()
-let p = argmin(a)!
+let p = a.keys.min(by: i => a[i])!
 let mn = a[p]
 var g = 0
 for i in 0..n if i != p and a[i] % mn == 0: g = gcd(g, a[i])
