@@ -852,7 +852,7 @@ corpus/problems/dmopc20c5p2/port.cp	check	next	pass
 corpus/problems/dmopc20c6p3/port.cp	check	next	pass	
 corpus/problems/dmopc20c6p6/port.cp	check	next	pass	
 corpus/problems/dmopc20c7p1/port.cp	check	next	pass	
-corpus/problems/dmopc20c7p2/port.cp	check	next	reject	E0608: `square` is used here after it was moved
+corpus/problems/dmopc20c7p2/port.cp	check	next	pass	
 corpus/problems/dmopc20c7p4/port.cp	check	next	pass	
 corpus/problems/dmopc20c7p5/dream.cp	check	next	pass	
 corpus/problems/dmopc20c7p5/port.cp	check	next	pass	
@@ -976,7 +976,7 @@ corpus/problems/ioi13p3/dream.cp	check	next	reject	E0606: `0..=10000000` does no
 corpus/problems/ioi13p3/port.cp	check	next	pass	
 corpus/problems/ioi13p3io/port.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`
 corpus/problems/ioi13p4/port.cp	check	next	pass	
-corpus/problems/ioi13p5/port.cp	check	next	reject	E0302: expected `Desc<1..=2000000000>`, found `Desc<Int>`
+corpus/problems/ioi13p5/port.cp	check	next	pass	
 corpus/problems/ioi14p1/port.cp	check	next	reject	E0204: unknown type `n`
 corpus/problems/ioi14p2/port.cp	check	next	pass	
 corpus/problems/ioi14p3/port.cp	check	next	pass	
@@ -1117,7 +1117,7 @@ corpus/problems/noi15p1/port.cp	check	next	pass
 corpus/problems/noi15p2/port.cp	check	next	reject	E0302: expected `Range<tree.Pre>`, found `Range<P>`
 corpus/problems/noi15p3/port.cp	check	next	pass	
 corpus/problems/noi15p4/dream.cp	check	next	pass	
-corpus/problems/noi15p5/port.cp	check	next	reject	E0608: `ranked` is used here after it was moved
+corpus/problems/noi15p5/port.cp	check	next	pass	
 corpus/problems/noi16p1/port.cp	check	next	pass	
 corpus/problems/noi16p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
 corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`

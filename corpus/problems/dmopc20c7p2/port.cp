@@ -20,7 +20,7 @@ let octagon = [Pt(-1, 0), Pt(-1, 1), Pt(0, 2), Pt(1, 2), Pt(2, 1), Pt(2, 0), Pt(
 var edges: List<(from: Pt, to: Pt, tile: Tile)> = []
 for t in Tile:
     let c = Pt(center[t].x, center[t].y)
-    let shape = if (c.x + c.y) % 4 == 0: square else: octagon
+    let shape = if (c.x + c.y) % 4 == 0: square.clone() else: octagon.clone()
     let corners = [c + d for d in shape]
     for (p, q) in (corners + [corners[0]]).adjacent: edges.push((p, q, t))
 edges.sort(by: e => e.from)

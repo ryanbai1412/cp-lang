@@ -23,7 +23,7 @@ let ranked = [Rank] k => score[Glass(suffixes.sa[k.ord])]
 
 // each group of adjacent ranks keeps its lowest and highest score at its root
 var groups = Dsu<Rank>.new()
-var (lo, hi) = (ranked, ranked)
+var (lo, hi) = (ranked.clone(), ranked.clone())
 var pairs = 0
 var best: ?Int = None
 
