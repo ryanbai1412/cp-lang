@@ -839,7 +839,7 @@ pub static FLOAT_TEXT: Shape = shape(
 );
 pub static SLICE_CALL: Shape = shape(
     "slice_call",
-    codes::UNKNOWN_FIELD,
+    codes::WRONG_ARG_COUNT,
     "a slice indexes a range of positions: `{}`",
     "",
 );

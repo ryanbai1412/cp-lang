@@ -1,7 +1,7 @@
 //! A member the receiver's type does not have: what the name likely meant (R08.1.4), and an
 //! `in` its type does not have: the scan it likely meant (R12.4.7), and an operator its impls
 //! take another right side for (R08.1.5), and a label another language gives the argument
-//! (R06.1.6), and a default given as an argument too many (R06.1.5).
+//! (R06.1.6), and a default or a range given as arguments (R06.1.5).
 use super::call::{CallArg, Lend};
 use super::formal::Formal;
 use super::member::Called;
@@ -255,8 +255,9 @@ impl<'a> Infer<'a> {
         };
         Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
     }
-    /// The call's arguments bound to `fd`'s `formals`, as `args` does; when one argument too many
-    /// goes to a fn whose result is optional, `m.get(k, d)`, the E0303 says it is `m.get(k) ?? d`.
+    /// The call's arguments bound to `fd`'s `formals`, as `args` does. When the count is wrong,
+    /// one argument too many to a fn whose result is optional, `m.get(k, d)`, is `m.get(k) ?? d`,
+    /// and two for one range, `xs.slice(a, b)`, are `xs.slice(a..b)`.
     pub(super) fn args_of(
         &mut self,
         fd: &decls::FnDecl,
@@ -266,31 +267,40 @@ impl<'a> Infer<'a> {
     ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
         let seen = self.errors.len();
         let out = self.args(args, formals, span);
-        let extra = args.len() == formals.len() + 1 && args.iter().all(|a| a.label.is_none());
-        let defaulted = extra && self.optional_of(&fd.ret).is_some();
-        let one = (self.errors.len() == seen + 1)
-            && self
-                .errors
-                .last()
-                .is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT);
-        if let ([.., prev, last], true) = (args, defaulted && one) {
-            let d = self.text(last.value_at());
-            let call = format!("{}) ?? {d}", self.text(Span::new(span.start, prev.at.end)));
+        let counted = (self.errors.get(seen))
+            .is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
+            && args.iter().all(|a| a.label.is_none());
+        let one = counted && self.errors.len() == seen + 1 && args.len() == formals.len() + 1;
+        let found =
+            if let ([.., prev, last], true) = (args, one && self.optional_of(&fd.ret).is_some()) {
+                let d = self.text(last.value_at());
+                let call = format!("{}) ?? {d}", self.text(Span::new(span.start, prev.at.end)));
+                let edits = vec![
+                    (Span::new(prev.at.end, last.at.end), String::new()),
+                    (Span::new(span.end, span.end), format!(" ?? {d}")),
+                ];
+                Some((cpl_diag::habits::MAP_GET_DEFAULT.say(&[&call]), call, edits))
+            } else if let ([a, b], [f], true) = (args, formals, counted) {
+                let (lo, hi) = (self.text(a.value_at()), self.text(b.value_at()));
+                let call = format!(
+                    "{}{lo}..{hi})",
+                    self.text(Span::new(span.start, a.at.start))
+                );
+                let edits = vec![(Span::new(a.at.end, b.at.start), "..".to_string())];
+                let range = self.is_range(&f.ty);
+                range.then(|| (cpl_diag::habits::SLICE_CALL.say(&[&call]), call, edits))
+            } else {
+                None
+            };
+        if let Some((help, call, edits)) = found {
             let fix = cpl_base::msg::Fix {
                 title: cpl_diag::habits::WRITE.say(&[&call]),
-                edits: vec![
-                    (
-                        self.b.item.at(Span::new(prev.at.end, last.at.end)),
-                        String::new(),
-                    ),
-                    (
-                        self.b.item.at(Span::new(span.end, span.end)),
-                        format!(" ?? {d}"),
-                    ),
-                ],
+                edits: (edits.into_iter())
+                    .map(|(at, t)| (self.b.item.at(at), t))
+                    .collect(),
             };
-            let msg = self.errors.last_mut().expect("the E0303 just reported");
-            msg.help = Some(cpl_diag::habits::MAP_GET_DEFAULT.say(&[&call]));
+            let msg = &mut self.errors[seen];
+            msg.help = Some(help);
             msg.fixes.push(fix);
         }
         out

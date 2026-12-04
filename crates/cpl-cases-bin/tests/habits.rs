@@ -90,7 +90,6 @@ const OWED: &[(&str, &str)] = &[
     ("rust_repeat", PARSER),
     ("rust_repeat_2", PARSER),
     ("same_place", LINT),
-    ("slice_call", CHECKER),
     ("split_on_space", CHECKER),
     ("statement_end_help", PARSER),
     ("statement_end_help_2", PARSER),
