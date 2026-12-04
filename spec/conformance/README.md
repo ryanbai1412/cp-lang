@@ -58,11 +58,10 @@ diagnostic in a library module is marked in that `// file:` body instead
 (`"var t = 0 // <- here\n"`), and the case wants it in that module (`kit/m.cp` is `kit.m`).
 
 A cost a std body owes is written `// tool: run --steps N {case}`: the run
-takes at most `N` engine steps. The runner records these as unbuilt until it
-runs `cpl run --steps`; until then `scripts/steps-budget.py` (check
-`cases.steps`, ci.yml's test job) runs each one, reading the step count
-`cpl run --json` reports, and fails one that exits nonzero, prints other than
-its `// expect: ok, output` or goes over `N`.
+takes at most `N` engine steps. The runner judges every form as for `run`, then
+runs the engine again stopped at `N` (`cpl-harness --engine --steps N`, as `cpl
+run --steps N` stops); its run row is wrong-output if the run reaches `N`. The
+interpreter counts steps in its own unit (contract 7), so only the engine is held to `N`.
 
 A `// copies: N` header line states how many deep copies the case's
 judge C++ makes (none without the line; `N` above 0, at most one line).

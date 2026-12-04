@@ -33,7 +33,7 @@ built = false
 id = "case.conformance"
 step = "p1.2"
 tier = "blocking"
-oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better"
+oracle = "every spec rule id has a case; every case's (stage, config) verdict equals status.tsv or is better; a `// tool: run --steps N` case's engine run ends within N steps"
 # Rules: arch rule-uncovered (4 seeded). Verdicts: the runner refuses a worse row without a debt row.
 built = true
 run = "every_case_has_its_recorded_status"
@@ -349,16 +349,6 @@ oracle = "every pre-commit-tier file in gen.toml equals what its generator write
 # Built: ci.yml's test job runs it on every push (about 1.5 s, over the hook's sub-second bar).
 built = true
 run = "python3 scripts/gen.py --check"
-
-[[check]]
-id = "cases.steps"
-step = "p1.3"
-tier = "blocking"
-oracle = "every case headed `// tool: run --steps N {case}` exits 0, prints its expected output and takes at most N engine steps"
-# Built: ci.yml's test job runs it (under a second after the build); the case runner records
-# `cpl run --steps` as unbuilt (migration.md stage 5, row 2) until it judges these itself.
-built = true
-run = "python3 scripts/steps-budget.py"
 
 # --- phase 2 -----------------------------------------------------------------------------------
 

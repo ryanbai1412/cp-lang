@@ -1,7 +1,7 @@
 //! A run's stack is its judge's limit (`Limits::stack`, spec 9.6) on every backend: recursion
 //! past it traps R0601 on the engine and the C++, never crashing the host; the reference
 //! interpreter gives no run past its depth cap; and a stack the machine will not give is an
-//! error saying so.
+//! error saying so. A step limit stops a run on every backend, each counting its own steps.
 
 use cpl_cases::run::cxx;
 
@@ -67,6 +67,28 @@ fn said(o: &Output) -> String {
         o.status.code(),
         String::from_utf8_lossy(&o.stderr)
     )
+}
+
+/// A loop of 10,000 turns, over 100 steps on every backend and well within 1,000,000.
+const COUNT: &str = "var i = 0\nwhile i < 10000:\n    i += 1\nprint(i)\n";
+
+#[test]
+fn a_run_stops_at_its_step_limit_on_every_backend() {
+    let path = case_of("count", COUNT);
+    let file = path.to_str().unwrap();
+    let oracle = env!("CARGO_BIN_EXE_cpl-harness");
+    for backend in ["--raw", "--canonical", "--engine"] {
+        let cut = run(oracle, &[file, backend, "--steps", "100"], "", None);
+        assert_eq!(cut.status.code(), Some(3), "{backend}: {}", said(&cut));
+        let stderr = String::from_utf8_lossy(&cut.stderr);
+        assert!(
+            stderr.contains("the run reached its limit of 100 steps"),
+            "{backend}: {stderr}"
+        );
+        let whole = run(oracle, &[file, backend, "--steps", "1000000"], "", None);
+        assert!(whole.status.success(), "{backend}: {}", said(&whole));
+        assert_eq!(whole.stdout, b"10000\n", "{backend}");
+    }
 }
 
 #[test]

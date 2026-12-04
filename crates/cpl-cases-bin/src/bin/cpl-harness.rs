@@ -7,6 +7,9 @@
 //! [--std DIR]` runs FILE on stdin and stdout, streamed, on the reference interpreter, over the raw or the
 //! canonical instances; it exits as `cpl-dev` does.
 //!
+//! `cpl-harness FILE --raw|--canonical|--engine --steps N` runs it on that backend for at most N
+//! steps: one that reaches N says so and exits 3, as `cpl run --steps N` does (spec/tools/cli.md).
+//!
 //! `cpl-harness --all --within MS [--trace]` reads std once and then, for each
 //! `FILE<TAB>DIR[<TAB>JUDGE=MB]` line on stdin, compiles FILE against it and runs it on
 //! `DIR/in`. It writes into DIR the rejected compile's `compiled.out` (its diagnostics as
@@ -54,7 +57,7 @@ use std::time::Duration;
 const TOO_DEEP: &str =
     "cpl-harness: past the reference interpreter's depth cap, too deep to compare";
 
-const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | --all --within MS [--trace]";
+const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -74,6 +77,14 @@ fn main() {
 
 /// FILE run on the reference interpreter.
 fn one(args: &[String]) {
+    let at = args.iter().position(|a| a == "--steps");
+    if let Some(given) = at.map(|i| args.get(i + 1).and_then(|n| n.parse().ok())) {
+        let Some(steps) = given else {
+            eprintln!("usage: {USAGE}");
+            std::process::exit(2);
+        };
+        return budgeted(args, steps);
+    }
     let form = match (has(args, "--raw"), has(args, "--canonical")) {
         (true, false) => Form::Raw,
         (false, true) => Form::Canonical,
@@ -116,6 +127,52 @@ fn one(args: &[String]) {
     eprint!("{}", said(&c, &o));
     if o.trap.is_some() {
         std::process::exit(3);
+    }
+}
+
+/// FILE run for at most `steps` steps on the backend `--raw`, `--canonical` or `--engine` names.
+fn budgeted(args: &[String], steps: u64) {
+    use cpl_ir::session::{Backend, Ran};
+    let flags = ["--raw", "--canonical", "--engine"].map(|f| has(args, f));
+    let (c, _) = cli::program_and_judge(args, USAGE);
+    let (interp, engine);
+    let backend: &dyn Backend = match flags {
+        [true, false, false] | [false, true, false] => {
+            let (p, fs) = c.form(if flags[0] { Form::Raw } else { Form::Canonical });
+            interp = cpl_interp::Interp::new(p, fs);
+            &interp
+        }
+        [false, false, true] => {
+            engine = c.engine();
+            &engine
+        }
+        _ => {
+            eprintln!("usage: {USAGE}");
+            std::process::exit(2);
+        }
+    };
+    let input = c.streamed(Box::new(std::io::stdin()), Box::new(std::io::stdout()));
+    let mut run = backend.start(input);
+    match run.step(steps) {
+        Ran::TooDeep if flags[2] => {
+            eprintln!("error: stack overflow: the calls went deeper than the engine allows");
+            std::process::exit(3);
+        }
+        Ran::TooDeep => {
+            eprintln!("{TOO_DEEP}");
+            std::process::exit(5);
+        }
+        Ran::Paused | Ran::Cancelled => {
+            eprintln!("error: the run reached its limit of {steps} steps");
+            std::process::exit(3);
+        }
+        Ran::Ended => {
+            let o = run.outcome();
+            eprint!("{}", said(&c, &o));
+            if o.trap.is_some() {
+                std::process::exit(3);
+            }
+        }
     }
 }
 

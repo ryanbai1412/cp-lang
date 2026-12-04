@@ -3693,6 +3693,7 @@ std-strings/case-trim.cp	48	1	48
 std-strings/char-alphabet-domain.cp	72	4	72
 std-strings/char-tests-run-std-bodies.cp	54	5	54
 std-strings/chars.cp	58	7	58
+std-strings/clone-copies-a-word-once.cp	42	2	42
 std-strings/common-prefix-len-of-rev.cp	39	1	39
 std-strings/common-prefix-suffix-empty.cp	44	3	44
 std-strings/domain-keyed-string-through-nth-users.cp	311	8	311
@@ -3734,6 +3735,7 @@ std-strings/prefix-matches-empty-self.cp	85	3	85
 std-strings/rank-range-empty-pattern.cp	122	5	122
 std-strings/rank-range-missing-pattern.cp	115	5	115
 std-strings/repeat-zero.cp	37	2	37
+std-strings/replace-keeps-its-output-buffer.cp	86	2	86
 std-strings/rolling-hash-combine-empty-right.cp	51	2	51
 std-strings/rolling-hash-combine-past-len.cp	64	3	64
 std-strings/rolling-hash-slice-empty.cp	48	2	48
@@ -3753,6 +3755,7 @@ std-strings/shift-and-empty-pattern.cp	83	4	83
 std-strings/shift-and-empty-self.cp	81	4	81
 std-strings/shift-and-multiword.cp	129	4	129
 std-strings/split-trailing-and-leading.cp	56	2	56
+std-strings/split-whitespace-moves-each-word.cp	48	2	48
 std-strings/split.cp	71	2	71
 std-strings/starts-ends-longer-pattern.cp	40	3	40
 std-strings/str-find-rfind.cp	65	6	65

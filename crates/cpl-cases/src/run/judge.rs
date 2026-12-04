@@ -30,6 +30,8 @@ pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
     match words.as_slice() {
         // A release run is the C++ build, which every run is compared with.
         ["run"] | ["run", "--release"] => Ok(Ask::Run),
+        // Every form runs as `run`'s do, then the engine again within N steps (`held_to`).
+        ["run", "--steps", n] if n.parse::<u64>().is_ok() => Ok(Ask::Run),
         ["check"] => Ok(Ask::Check),
         _ => Err(match facade_row(&words) {
             Some(row) => format!(
@@ -39,6 +41,35 @@ pub fn ask(tool: Option<&str>) -> Result<Ask, String> {
                 format!("`cpl {args}`: a subcommand with no row in migration.md's stage 5 table")
             }
         }),
+    }
+}
+
+/// The steps `// tool: run --steps N` holds a case's runs to.
+pub fn steps_budget(tool: Option<&str>) -> Option<u64> {
+    let words: Vec<&str> = tool?.split_whitespace().collect();
+    let at = words.iter().position(|w| *w == "--steps")?;
+    words.get(at + 1)?.parse().ok()
+}
+
+/// `rows` with the engine's run row failed where `cpl run --steps N` stops it at N. The budget
+/// is in engine steps, the unit `cpl run` counts; the interpreter's forms count their own
+/// (contract 7, `cpl_ir::session`), so they are held only to what `run` prints.
+fn held_to(rows: &mut [Said], path: &Path, input: &[u8], steps: u64, limit: Duration) {
+    let row = rows
+        .iter_mut()
+        .find(|r| r.stage == "run" && r.config == "engine");
+    let Some(row) = row.filter(|r| r.verdict == "pass") else {
+        return;
+    };
+    let ran = next(
+        path,
+        &["--engine", "--steps", &steps.to_string()],
+        input,
+        limit,
+    );
+    if ran.status != Some(0) {
+        row.verdict = "wrong-output";
+        row.detail = format!("`cpl run --steps {steps}`: {}", ran.stderr.trim());
     }
 }
 
@@ -185,6 +216,9 @@ pub fn rows_within(path: &Path, limit: Option<Duration>) -> Vec<Said> {
         return vec![check("refused", e.into())];
     }
     let (mut rows, printed, stdout) = judged(&run_at, &text, expect, ask, limit);
+    if let Some(steps) = steps_budget(tool) {
+        held_to(&mut rows, &run_at, &header_input(&text), steps, limit);
+    }
     if let Some(d) = scratch {
         let _ = std::fs::remove_dir_all(d);
     }

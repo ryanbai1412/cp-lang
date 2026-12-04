@@ -18329,7 +18329,10 @@ std-strings/chars.cp	run	canonical	pass
 std-strings/chars.cp	run	cpp	pass	
 std-strings/chars.cp	run	engine	pass	
 std-strings/chars.cp	run	interp	pass	
-std-strings/clone-copies-a-word-once.cp	check	next	unbuilt	`cpl run --steps 22000 {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+std-strings/clone-copies-a-word-once.cp	check	next	pass	
+std-strings/clone-copies-a-word-once.cp	run	canonical	pass	
+std-strings/clone-copies-a-word-once.cp	run	engine	pass	
+std-strings/clone-copies-a-word-once.cp	run	interp	pass	
 std-strings/common-prefix-len-of-rev.cp	check	next	pass	
 std-strings/common-prefix-len-of-rev.cp	run	canonical	pass	
 std-strings/common-prefix-len-of-rev.cp	run	engine	pass	
@@ -18516,7 +18519,10 @@ std-strings/repeat-zero.cp	run	canonical	pass
 std-strings/repeat-zero.cp	run	cpp	pass	
 std-strings/repeat-zero.cp	run	engine	pass	
 std-strings/repeat-zero.cp	run	interp	pass	
-std-strings/replace-keeps-its-output-buffer.cp	check	next	unbuilt	`cpl run --steps 29000 {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+std-strings/replace-keeps-its-output-buffer.cp	check	next	pass	
+std-strings/replace-keeps-its-output-buffer.cp	run	canonical	pass	
+std-strings/replace-keeps-its-output-buffer.cp	run	engine	pass	
+std-strings/replace-keeps-its-output-buffer.cp	run	interp	pass	
 std-strings/rolling-hash-combine-empty-right.cp	check	next	pass	
 std-strings/rolling-hash-combine-empty-right.cp	run	canonical	pass	
 std-strings/rolling-hash-combine-empty-right.cp	run	engine	pass	
@@ -18604,7 +18610,10 @@ std-strings/split-trailing-and-leading.cp	run	canonical	pass
 std-strings/split-trailing-and-leading.cp	run	cpp	pass	
 std-strings/split-trailing-and-leading.cp	run	engine	pass	
 std-strings/split-trailing-and-leading.cp	run	interp	pass	
-std-strings/split-whitespace-moves-each-word.cp	check	next	unbuilt	`cpl run --steps 40000 {case}`: Unbuilt facade query, row 2 of migration.md's stage 5 table
+std-strings/split-whitespace-moves-each-word.cp	check	next	pass	
+std-strings/split-whitespace-moves-each-word.cp	run	canonical	pass	
+std-strings/split-whitespace-moves-each-word.cp	run	engine	pass	
+std-strings/split-whitespace-moves-each-word.cp	run	interp	pass	
 std-strings/split.cp	check	next	pass	
 std-strings/split.cp	run	canonical	pass	
 std-strings/split.cp	run	cpp	pass	
