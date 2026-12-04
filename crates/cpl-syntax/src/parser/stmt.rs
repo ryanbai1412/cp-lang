@@ -18,15 +18,8 @@ impl Parser<'_> {
         }
     }
 
-    /// `@trusted:`, a statement and not a decorator (R09.5.4).
-    pub(super) fn trusted_ahead(&self) -> bool {
-        self.at(T::At)
-            && self.glued(1)
-            && self.nth_word(1) == Some(Contextual::Trusted)
-            && self.nth(2) == T::Colon
-    }
-
     pub(super) fn stmt(&mut self) {
+        let statement = !matches!(self.peek(), T::Newline | T::Indent);
         match self.peek() {
             T::Newline => self.bump(),
             T::Indent => self.stray_indent(|p| p.stmts_until(T::Dedent)),
@@ -90,7 +83,6 @@ impl Parser<'_> {
                     self.block();
                 }
                 self.finish();
-                self.end_line();
             }
             _ => {
                 self.simple();
@@ -99,8 +91,12 @@ impl Parser<'_> {
                     self.bump();
                     self.simple();
                 }
-                self.end_line();
             }
+        }
+        // What a statement leaves on its line, after a one-line body or a broken header, is
+        // damage, not the start of another statement.
+        if statement {
+            self.end_line();
         }
         // A compound statement whose block ended on its own line.
         if self.at(T::Newline) {

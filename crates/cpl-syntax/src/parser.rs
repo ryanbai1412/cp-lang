@@ -435,6 +435,8 @@ impl<'t> Parser<'t> {
     }
 }
 #[cfg(test)]
+mod line_tests;
+#[cfg(test)]
 mod nest_tests;
 #[cfg(test)]
 // The tests read fixture files; stage purity binds the library, not its tests.

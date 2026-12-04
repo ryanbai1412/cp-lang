@@ -6,6 +6,14 @@ use crate::grammar::Contextual as W;
 use crate::ops::Level;
 
 impl Parser<'_> {
+    /// `@trusted:`, a statement and not a decorator (R09.5.4).
+    pub(super) fn trusted_ahead(&self) -> bool {
+        self.at(T::At)
+            && self.glued(1)
+            && self.nth_word(1) == Some(Contextual::Trusted)
+            && self.nth(2) == T::Colon
+    }
+
     /// Whether an item starts here: a decorator, a directive or a
     /// declaration keyword, after an optional `pub`.
     pub(super) fn item_ahead(&self) -> bool {

@@ -1633,19 +1633,19 @@ fn a_use_line_cut_short_resolves_its_root() {
 }
 
 #[test]
-fn a_member_hole_before_a_stray_assignment_is_one_fact() {
-    // `..=` with a `.` deleted: the header ends at `a.`, and `=a` is an assignment with nothing
-    // before its `=`, so the zero-width spot after the `.` is the member hole alone.
+fn a_member_hole_before_damage_in_a_header_is_one_fact() {
+    // `..=` with a `.` deleted: the header ends at `a.`, and `=a:` is damage on its line, so
+    // the zero-width spot after the `.` is the member hole alone; the body still resolves.
     let src = "fn f(a: Int) -> Int:\n    var s = 0\n    for i in a.=a:\n        s += i\n    s\nprint(f(1))\n";
     let mut ws = Workspace::closed();
     let file = set(&mut ws, src);
     let snapshot = ws.snapshot();
     let api = snapshot.file(&file).unwrap();
     api.highlights().unwrap();
-    let at = src.find("a.=").unwrap() as u32 + 3;
+    let at = src.find("s += i").unwrap() as u32;
     let (_, decl) = api.name_at(at).unwrap().unwrap();
     assert!(
-        matches!(decl.key, cpl_driver::host::DeclKey::Param { .. }),
+        matches!(decl.key, cpl_driver::host::DeclKey::Local { .. }),
         "{:?}",
         decl.key
     );
@@ -1705,6 +1705,24 @@ fn a_member_hole_before_damage_is_right_after_its_dot() {
     let offered = api.complete(dot).unwrap();
     assert!(
         offered.items.iter().any(|c| c.label == "len"),
+        "{offered:?}"
+    );
+}
+
+/// `if c: xs.,push(1)`, a stray `,` after a one-line body's `xs.`: the rest of the line is
+/// damage, not a statement whose missing value sits on the member hole (recovery mutants).
+#[test]
+fn what_a_one_line_body_leaves_on_its_line_is_no_statement() {
+    let src = "fn f(xs: List<Int>):\n    if true: xs.,push(1)\nf([])\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    api.highlights().unwrap();
+    let dot = src.find("xs.").unwrap() as u32 + 3;
+    let offered = api.complete(dot).unwrap();
+    assert!(
+        offered.items.iter().any(|c| c.label == "push"),
         "{offered:?}"
     );
 }

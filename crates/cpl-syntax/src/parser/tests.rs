@@ -170,7 +170,7 @@ fn the_table_is_the_specs_precedence_list() {
     assert!(lines >= 13, "read {lines} operator lines");
 }
 
-fn stmts(src: &str) -> (Vec<String>, usize) {
+pub(super) fn stmts(src: &str) -> (Vec<String>, usize) {
     let file = parse_stmts(src);
     assert_eq!(file.root.text(), src, "lossless");
     (

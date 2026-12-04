@@ -1,0 +1,23 @@
+//! A statement ends its line: what it leaves there is damage, not another statement.
+use super::tests::stmts;
+
+#[test]
+fn what_a_compound_statement_leaves_on_its_line_is_one_error() {
+    // After a one-line body or a broken header, the rest of the line is damage: one `Error`,
+    // never another statement starting mid-line with a `MissingExpr`.
+    for src in [
+        "if c: xs.,push(1)\nv = 4\n",
+        "if b.() == []: return true\nv = 4\n",
+    ] {
+        let (got, _) = stmts(src);
+        let kinds: Vec<&str> = got.iter().map(|s| s.split('(').next().unwrap()).collect();
+        assert_eq!(
+            kinds,
+            ["IfStmt", "Error", "AssignStmt"],
+            "{src:?}: {got:#?}"
+        );
+    }
+    let (got, errors) = stmts("if c: x = 1 else: x = 2\nv = 4\n");
+    assert_eq!(errors, 0, "{got:#?}");
+    assert_eq!(got.len(), 2, "{got:#?}");
+}
