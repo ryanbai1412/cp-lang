@@ -34,10 +34,6 @@
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
 
-[engine-disagree]
-"std-window/every-track-state-feeds-maximal.cp" = 1
-"std-window/track-infers-element-from-sequence.cp" = 1
-
 [file-lines]
 "crates/cpl-check/src/call.rs" = 1600
 "crates/cpl-check/src/domain.rs" = 850

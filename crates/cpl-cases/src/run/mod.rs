@@ -326,11 +326,13 @@ pub fn record(r: &Record) -> Result<(), String> {
     let got: status::Rows = (got.into_iter())
         .filter(|(k, r)| !(front && split(k) && r.verdict == "pass"))
         .collect();
+    // CI's sharded run is the full run: every result it finds must be listed, C++ ones too.
+    let total = r.shard.is_some();
     let mut off = Vec::new();
     for (key, row) in &got {
         let held = status::baseline(&listed, key);
         let was = held.map_or("no row", |r| r.verdict.as_str());
-        match status::compare(held, row) {
+        match status::compare_in(held, row, total) {
             status::Change::Same => match listed.get(key) {
                 Some(l) if l.note != row.note && key.stage == "check" && row.verdict == "pass" => {
                     println!("said: {key}: {} -> {}", l.note, row.note)
@@ -341,6 +343,7 @@ pub fn record(r: &Record) -> Result<(), String> {
             status::Change::Worse if owed.contains(key) => {
                 println!("owed: {key}: {was} -> {} (tests/debt.toml)", row.verdict)
             }
+            status::Change::Worse if held.is_none() => off.push(status::unlisted(key, row)),
             status::Change::Worse => {
                 off.push(format!("{key}: {was} -> {}: {}", row.verdict, row.note))
             }

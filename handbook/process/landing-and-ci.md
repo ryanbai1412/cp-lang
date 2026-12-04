@@ -29,6 +29,10 @@ Run more only when your change needs it:
 - `cargo xtask test CRATE..`: the fast nextest profile on those crates.
 - `CPL_NEXT_SHARD=3/20 cargo nextest run --profile gate -p cpl-cases-bin --test programs -E 'test(=every_case_has_its_recorded_status)'`:
   one CI conformance shard; `CPL_NEXT_ONLY=<case>` for one case.
+  A sharded run is the full run, so its ledger is total: a result with no row
+  in `tests/status.tsv` fails on every backend, C++ included, naming
+  `cargo xtask cases --cxx <id>`, the local run that records it. CI never
+  writes rows back; people record them from local runs.
 - A tool's integration tests (`cargo nextest run -p cpl-cli --test golden`)
   when you touch that tool.
 

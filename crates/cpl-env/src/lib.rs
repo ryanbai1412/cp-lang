@@ -127,7 +127,7 @@ vars! {
     NEXT_CXX = "CPL_NEXT_CXX";
     /// `i/n`: cpl-driver's conformance test runs the i-th of n shards of the cases, split by a hash
     /// of the id, and checks them against the lists; CI runs every shard, so together they are
-    /// the full run.
+    /// the full run, and a result with no row fails there.
     NEXT_SHARD = "CPL_NEXT_SHARD";
     /// Set (to anything): the recovery mutants test runs the full mutant set of
     /// `tests/mutations.toml`, not the commit gate's sample of it.

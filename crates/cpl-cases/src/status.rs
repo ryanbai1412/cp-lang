@@ -140,6 +140,23 @@ pub fn compare(listed: Option<&Row>, got: &Row) -> Change {
     }
 }
 
+/// [`compare`] in a run that must find every result listed (`total`, CI's sharded run): there a
+/// result with no row is worse, whatever it is, so the ledger stays total.
+pub fn compare_in(listed: Option<&Row>, got: &Row, total: bool) -> Change {
+    match listed {
+        None if total => Change::Worse,
+        _ => compare(listed, got),
+    }
+}
+
+/// The finding for a result `got` with no row: the local run that records it.
+pub fn unlisted(key: &Key, got: &Row) -> String {
+    format!(
+        "{key}: no row -> {}: {}; `cargo xtask cases --cxx {}` records it",
+        got.verdict, got.note, key.case
+    )
+}
+
 /// The listed rows a run settles but did not give: rows of a case no longer on disk, or a
 /// (stage, config) a case it ran no longer has. `covers` says which rows the run could have
 /// given; a filtered run (some cases, or no C++) leaves every other row alone.
@@ -343,6 +360,22 @@ mod tests {
         );
         assert_eq!(compare(None, &row("pass")), Change::Better);
         assert_eq!(compare(None, &row("unbuilt")), Change::Worse);
+    }
+
+    #[test]
+    fn a_total_run_refuses_any_result_with_no_row() {
+        assert_eq!(compare_in(None, &row("pass"), true), Change::Worse);
+        assert_eq!(compare_in(None, &row("pass"), false), Change::Better);
+        assert_eq!(
+            compare_in(Some(&row("pass")), &row("pass"), true),
+            Change::Same
+        );
+        let line = unlisted(&key("a/b.cp", "cpp"), &row("pass"));
+        assert!(line.contains("no row -> pass"), "{line}");
+        assert!(
+            line.ends_with("`cargo xtask cases --cxx a/b.cp` records it"),
+            "{line}"
+        );
     }
 
     #[test]
