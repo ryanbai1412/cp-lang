@@ -35,6 +35,15 @@ ci = "every_case_has_its_recorded_status"
 files = ["spec/conformance/**", "crates/cpl-driver/tests/programs/**", "crates/cpl-cases/**"]
 
 [[suite]]
+id = "cases.steps"
+component = "cases"
+tier = "C"
+budget_s = 10
+reqs = []
+cmd = "cargo build -q -p cpl-cli && python3 scripts/steps-budget.py"
+files = ["scripts/steps-budget.py"]
+
+[[suite]]
 id = "cpl-diag.tests"
 component = "diag"
 tier = "N"

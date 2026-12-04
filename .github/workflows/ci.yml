@@ -154,6 +154,8 @@ jobs:
       # gen.current: every pre-commit-tier generated file matches its generator (about 1.5 s).
       - run: python3 scripts/gen.py --check
       - run: cargo xtask test --all
+      # cases.steps: each `// tool: run --steps N` case stays within its step budget.
+      - run: cargo build -q -p cpl-cli && python3 scripts/steps-budget.py
       # The fast profile skips slow_ tests; the corpus-walking step below runs cpl-driver's and
       # cpl-cases-bin's, this every other crate's.
       - name: slow unit tests

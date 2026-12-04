@@ -57,6 +57,13 @@ scratch directory before the run: a `cp.toml` and a library module, say. A
 diagnostic in a library module is marked in that `// file:` body instead
 (`"var t = 0 // <- here\n"`), and the case wants it in that module (`kit/m.cp` is `kit.m`).
 
+A cost a std body owes is written `// tool: run --steps N {case}`: the run
+takes at most `N` engine steps. The runner records these as unbuilt until it
+runs `cpl run --steps`; until then `scripts/steps-budget.py` (check
+`cases.steps`, ci.yml's test job) runs each one, reading the step count
+`cpl run --json` reports, and fails one that exits nonzero, prints other than
+its `// expect: ok, output` or goes over `N`.
+
 A `// copies: N` header line states how many deep copies the case's
 judge C++ makes (none without the line; `N` above 0, at most one line).
 `crates/cpl-cli/tests/read_only_copies.rs` builds every case and every

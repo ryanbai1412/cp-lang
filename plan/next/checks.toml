@@ -350,6 +350,16 @@ oracle = "every pre-commit-tier file in gen.toml equals what its generator write
 built = true
 run = "python3 scripts/gen.py --check"
 
+[[check]]
+id = "cases.steps"
+step = "p1.3"
+tier = "blocking"
+oracle = "every case headed `// tool: run --steps N {case}` exits 0, prints its expected output and takes at most N engine steps"
+# Built: ci.yml's test job runs it (under a second after the build); the case runner records
+# `cpl run --steps` as unbuilt (migration.md stage 5, row 2) until it judges these itself.
+built = true
+run = "python3 scripts/steps-budget.py"
+
 # --- phase 2 -----------------------------------------------------------------------------------
 
 [[check]]
