@@ -464,7 +464,10 @@ pub struct Subst<'a> {
 impl Subst<'_> {
     pub fn ty(&self, t: &Ty) -> Ty {
         match t {
-            Ty::Param(i) => self.tys.get(*i).cloned().unwrap_or(Ty::Error),
+            // A substitution gives every parameter its type: one left out is a caller's bug,
+            // never an unknown (check.md 4.1).
+            Ty::Param(i) => (self.tys.get(*i).cloned())
+                .unwrap_or_else(|| panic!("no type for parameter {i} of {}", self.tys.len())),
             // The range type the impl's `_..=_` is at, as its parameter `i` (R08.4.5).
             Ty::AnyRange(i) => self.tys.get(*i).cloned().unwrap_or(Ty::AnyRange(*i)),
             Ty::Raw(e) => Ty::Raw(Box::new(self.ty(e))),

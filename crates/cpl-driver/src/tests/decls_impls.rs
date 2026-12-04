@@ -113,7 +113,8 @@ fn impls_on_answers_as_asking_every_trait() {
         Ty::Error,
         list_of(d, Ty::Int),
     ];
-    tys.extend((d.structs.ids()).map(|s| Ty::Struct(s, vec![], vec![])));
+    let int_args = |s: StructId| vec![Ty::Int; d.structs[s].generics.len()];
+    tys.extend((d.structs.ids()).map(|s| Ty::Struct(s, int_args(s), vec![])));
     let mut some = 0;
     for t in &tys {
         let got = c.impls_on(t);
