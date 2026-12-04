@@ -38,7 +38,7 @@ fn off_both_diags(p: P) -> Bool:
     let (h0, h1, h2, h3) = (pts[hull[0]], pts[hull[1]], pts[hull[2]], pts[hull[3]])
     turn(h0, h2, pts[p]) != 0 and turn(h1, h3, pts[p]) != 0
 
-let off_diagonal: ?P = if hull.len == 4: first(p for p in P if off_both_diags(p)) else: None
+let off_diagonal: ?P = if hull.len == 4: P.all.find(p => off_both_diags(p)) else: None
 let hull_edges = [(hull[i], hull[(i + 1) % hull.len]) for i in 0..hull.len]
 
 // Up to `WINDOW` consecutive chain vertices around where `c` falls in x order.

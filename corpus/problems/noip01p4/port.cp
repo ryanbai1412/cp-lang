@@ -18,7 +18,7 @@ let city: [City](a: Pt, b: Pt, c: Pt, rail: 1..=1000) = read()
 domain Corner = 0..4
 type Airport = (City, Corner)
 // the corner opposite the right angle at p is q + r - p
-let corner = [Airport] ((c, k)) => do:
+let corner = [Airport] ((c, k)) =>
     let (a, b, c3, _) = city[c]
     let (p, q, r) = [(a, b, c3), (b, c3, a), (c3, a, b)].find(
         ((p, q, r)) => dot(q - p, r - p) == 0

@@ -13,14 +13,14 @@
 @!multitest
 let n: 1..=3_000 = read()
 let s: [0..n, 0..n]Char = read()
-let ch1 = [0..n] i => first(j for j in (i + 1..n).rev if s[j, i] == '1')
+let ch1 = [0..n] i => (i + 1..n).rev.find(j => s[j, i] == '1')
 
 var ans: [0..n]Int = 0
 var cur = 0
 for v in 1..=n:
     ans[cur] = v
-    let pa0 = first(j for j in 0..cur if s[cur, j] == '1')
-    let pa1 = first(j for j in (cur + 1..n).rev if s[cur, j] == '1')
-    if let p0 = pa0 and ch1[p0] == cur: cur = p0
+    let pa0 = (0..cur).find(j => s[cur, j] == '1')
+    let pa1 = (cur + 1..n).rev.find(j => s[cur, j] == '1')
+    if let p0 = pa0, ch1[p0] == cur: cur = p0
     elif let p1 = pa1: cur = p1
 print(ans)

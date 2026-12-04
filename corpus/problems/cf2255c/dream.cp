@@ -17,8 +17,8 @@ let g: [0..n]Str = read()
 let black = sum(row.count(c => c == '#') for row in g)
 let ink = if black > n * n - black: '.' else: '#'
 let w = min(black, n * n - black)
-let sr = sum(i for i in 0..n for j in 0..n if g[i][j] == ink) % n
-let sc = sum(j for i in 0..n for j in 0..n if g[i][j] == ink) % n
+let sr = sum(i for i in 0..n, j in 0..n if g[i][j] == ink) % n
+let sc = sum(j for i in 0..n, j in 0..n if g[i][j] == ink) % n
 
 if op == "second":
     print((0..n).find(r => r * w % n == sr)! + 1, (0..n).find(c => c * w % n == sc)! + 1)
@@ -29,7 +29,5 @@ let (dr, dc) = (((r - 1) * w - sr) % n, ((c - 1) * w - sc) % n)
 if dr == 0 and dc == 0:
     print(1, 1, 1, 1)
     return
-let (si, sj) = first(
-    (i, j) for i in 0..n for j in 0..n if g[i][j] == ink and g[(i + dr) % n][(j + dc) % n] != ink
-)!
+let (si, sj) = [(i, j) for i in 0..n, j in 0..n if g[i][j] == ink and g[(i + dr) % n][(j + dc) % n] != ink].first!
 print(si + 1, sj + 1, (si + dr) % n + 1, (sj + dc) % n + 1)

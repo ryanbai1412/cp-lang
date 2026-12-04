@@ -28,7 +28,7 @@ fn solve() -> Z:
     fn start(i: Pos) -> Int = ends.prefix(i.l)
     let last = [Pos] i => ends.prefix(i.r) - 1
     fn next(i: Pos, s: Int) -> ?Int:
-        guard let c = a[i] else: return Some(s)
+        let c = a[i] else: return Some(s)
         if s < start(i) + c: Some(s + 1) else: None
     let states = [State(i, next(i, s)) for i in Pos, s in start(i)..=last[i]]
 

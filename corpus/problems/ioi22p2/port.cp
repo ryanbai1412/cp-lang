@@ -47,8 +47,8 @@ let paths: [Count]List<Step> = [Count] v => path(Int(v))
 
 enum Bag = A | B
 enum Act:
-    Smaller(Bag)
-    Write(Int)
+    Smaller(bag: Bag)
+    Write(state: Int)
 fn other(b: Bag) -> Bag = if b == Bag.A: Bag.B else: Bag.A
 fn code(a: Act) -> Int = match a:
     Act.Smaller(b) => if b == Bag.A: -1 else: -2

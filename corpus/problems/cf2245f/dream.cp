@@ -25,9 +25,9 @@ let a: [Pos]?Int = [Pos] i => if i.ord < n: given[i.ord] else: None
 let ends = prefix([Pos] i => (a[i] ?? 0) + 1)
 fn first(i: Pos) -> Int = ends.prefix(i.l)
 fn last(i: Pos) -> Int = ends.prefix(i.r) - 1
-let owner = [i for i in Pos for _ in first(i)..=last(i)]
+let owner = [i for i in Pos, _ in first(i)..=last(i)]
 fn next(s: Int) -> ?Int:
-    guard let c = a[owner[s]] else: return Some(s)
+    let c = a[owner[s]] else: return Some(s)
     if s - first(owner[s]) < c: Some(s + 1) else: None
 
 print(
@@ -35,12 +35,11 @@ print(
     else: dp(Pos.first!, last(Pos.last!)) * comb.fact(n)
 )
 
-@memo
+@memo(map)
 fn dp(i: Pos, s: Int) -> Z:
     if s == first(i): return 1
     sum(
         dp(i, last(j)) * dp(j.next!, k) * comb.inv(owner[k].ord - i.ord)
-        for k in [s - 1, s]
-        for j in i..owner[k]
+        for k in [s - 1, s], j in i..owner[k]
         if next(k) == Some(s)
     )

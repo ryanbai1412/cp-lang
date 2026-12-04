@@ -22,7 +22,7 @@ domain Site = 0..10_000
 struct Phase(start: Site, m: Int, b: Int, k: Int, first: Bool):
     @get fn block(self) -> Int = self.m.ceil_div(self.b)
     @get fn pairs(self) -> List<(Int, Int)> =
-        [(x, y) for x in 0..self.b for y in (if self.first: x else: 0)..self.b]
+        [(x, y) for x in 0..self.b, y in (if self.first: x else: 0)..self.b]
 
 fn phase_plan(n: Int) -> List<Phase>:
     for start in 4..n - 3:

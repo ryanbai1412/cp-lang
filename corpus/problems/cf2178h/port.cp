@@ -34,7 +34,7 @@ fn step(mv: Move, st: State) -> ?State:
 
 let moves = [Create(t) for t in T] + [Double(j) for j in 1..=3]
 let goal: State = (R(0), Subset<T>.full)
-let dist = fixed_cost_paths::<State, Move, 0..=2_000_000_000>(
+let dist = fixed_cost_paths<State, Move, 0..=2_000_000_000>(
     from: [(R(0), Subset<T>.empty)],
     moves:,
     cost:,

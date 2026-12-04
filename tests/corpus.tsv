@@ -300,8 +300,8 @@ corpus/problems/cf2069e/dream.cp	check	next	reject	E0203: `()` has no `iter`
 corpus/problems/cf2069e/port.cp	check	next	reject	E0203: `()` has no `iter`
 corpus/problems/cf2069f/dream.cp	check	next	pass	
 corpus/problems/cf2069f/port.cp	check	next	pass	
-corpus/problems/cf2084a/dream.cp	check	next	reject	E0201: no `first` in scope
-corpus/problems/cf2084a/port.cp	check	next	reject	E0201: no `first` in scope
+corpus/problems/cf2084a/dream.cp	check	next	pass	
+corpus/problems/cf2084a/port.cp	check	next	pass	
 corpus/problems/cf2084b/dream.cp	check	next	reject	E0201: no `argmin` in scope
 corpus/problems/cf2084b/port.cp	check	next	reject	E0201: no `argmin` in scope
 corpus/problems/cf2084c/dream.cp	check	next	reject	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
@@ -318,8 +318,8 @@ corpus/problems/cf2084g2/dream.cp	check	next	reject	E0203: `P` has no member `la
 corpus/problems/cf2084g2/port.cp	check	next	pass	
 corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate
 corpus/problems/cf2084h/port.cp	check	next	pass	
-corpus/problems/cf2089a/dream.cp	check	next	reject	E0201: no `first` in scope
-corpus/problems/cf2089a/port.cp	check	next	reject	E0201: no `first` in scope
+corpus/problems/cf2089a/dream.cp	check	next	pass	
+corpus/problems/cf2089a/port.cp	check	next	pass	
 corpus/problems/cf2089b1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
 corpus/problems/cf2089b1/port.cp	check	next	pass	
 corpus/problems/cf2089b2/dream.cp	check	next	pass	
@@ -567,7 +567,7 @@ corpus/problems/cf2178f/port.cp	check	next	pass
 corpus/problems/cf2178g/dream.cp	check	next	pass	
 corpus/problems/cf2178g/port.cp	check	next	pass	
 corpus/problems/cf2178h/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2178h/port.cp	check	next	reject	E0503: type arguments follow the name directly, `f<T>`, with no `::`
+corpus/problems/cf2178h/port.cp	check	next	reject	E0606: `0..=2000000000` does not implement `Add`
 corpus/problems/cf2178i/dream.cp	check	next	pass	
 corpus/problems/cf2178i/port.cp	check	next	pass	
 corpus/problems/cf2180a/dream.cp	check	next	pass	
@@ -614,7 +614,7 @@ corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implem
 corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
 corpus/problems/cf2187c/dream.cp	check	next	reject	E0601: `by_depth` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 corpus/problems/cf2187c/port.cp	check	next	reject	E0601: `by_depth` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-corpus/problems/cf2187d/dream.cp	check	next	reject	E0501: type Alphabet
+corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _
 corpus/problems/cf2187d/port.cp	check	next	pass	
 corpus/problems/cf2187e/dream.cp	check	next	pass	
 corpus/problems/cf2187e/port.cp	check	next	pass	
@@ -622,8 +622,8 @@ corpus/problems/cf2187f1/dream.cp	check	next	reject	E0302: expected `t.Node`, fo
 corpus/problems/cf2187f1/port.cp	check	next	reject	E0302: expected `t.Node`, found `Node`
 corpus/problems/cf2187f2/dream.cp	check	next	reject	E0302: expected `Cut<a range with run-time ends>`, found `Int`
 corpus/problems/cf2187f2/port.cp	check	next	reject	E0302: expected `t.Node`, found `Node`
-corpus/problems/cf2187g/dream.cp	check	next	reject	E0201: no `first` in scope
-corpus/problems/cf2187g/port.cp	check	next	reject	E0201: no `first` in scope
+corpus/problems/cf2187g/dream.cp	check	next	pass	
+corpus/problems/cf2187g/port.cp	check	next	pass	
 corpus/problems/cf2201a1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
 corpus/problems/cf2201a1/port.cp	check	next	pass	
 corpus/problems/cf2201a2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
@@ -740,14 +740,14 @@ corpus/problems/cf2245d2/dream.cp	check	next	pass
 corpus/problems/cf2245d2/port.cp	check	next	pass	
 corpus/problems/cf2245e/dream.cp	check	next	reject	E0304: `values` is a getter, read without `()`
 corpus/problems/cf2245e/port.cp	check	next	reject	E0309: `+` on a position of `0..n - 1` takes its integer first, as `Int(v)`
-corpus/problems/cf2245f/dream.cp	check	next	reject	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
-corpus/problems/cf2245f/port.cp	check	next	reject	E0503: CP Lang has no `guard let`; `let p = e else: ...` binds `p` or leaves
+corpus/problems/cf2245f/dream.cp	check	next	reject	E0201: no `dp` in scope, and not in the stdlib (yet)
+corpus/problems/cf2245f/port.cp	check	next	pass	
 corpus/problems/cf2255a/dream.cp	check	next	pass	
 corpus/problems/cf2255a/port.cp	check	next	pass	
 corpus/problems/cf2255b/dream.cp	check	next	reject	E0302: expected `Int`, found `Char`
-corpus/problems/cf2255b/port.cp	check	next	reject	E0501: type Alphabet
-corpus/problems/cf2255c/dream.cp	check	next	reject	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
-corpus/problems/cf2255c/port.cp	check	next	reject	E0201: no `first` in scope
+corpus/problems/cf2255b/port.cp	check	next	reject	E0302: expected `Int`, found `Char`
+corpus/problems/cf2255c/dream.cp	check	next	pass	
+corpus/problems/cf2255c/port.cp	check	next	pass	
 corpus/problems/cf2255d/dream.cp	check	next	pass	
 corpus/problems/cf2255d/port.cp	check	next	pass	
 corpus/problems/cf2255e1/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
@@ -991,7 +991,7 @@ corpus/problems/ioi15p5/dream.cp	check	next	reject	E0304: `adjacent` is a getter
 corpus/problems/ioi15p5/port.cp	check	next	reject	E0606: `a.indexed` does not implement `Domain`
 corpus/problems/ioi15p6/dream.cp	check	next	pass	
 corpus/problems/ioi16p1/port.cp	check	next	pass	
-corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: type Alphabet
+corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
 corpus/problems/ioi16p5/port.cp	check	next	pass	
 corpus/problems/ioi16p6/dream.cp	check	next	pass	
 corpus/problems/ioi16p6/port.cp	check	next	pass	
@@ -1019,13 +1019,13 @@ corpus/problems/ioi20p6/port.cp	check	next	pass
 corpus/problems/ioi21p1/port.cp	check	next	pass	
 corpus/problems/ioi21p4/port.cp	check	next	pass	
 corpus/problems/ioi22p2/dream.cp	check	next	reject	E0102: expected an expression, found the end of the line
-corpus/problems/ioi22p2/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
+corpus/problems/ioi22p2/port.cp	check	next	reject	E0501: derived `Eq` for `Step`
 corpus/problems/ioi22p4/port.cp	check	next	pass	
 corpus/problems/ioi22p5/dream.cp	check	next	reject	E0302: expected `Counter<0..=1000000000, a range with run-time ends>`, found `Counter<0..=1000000000, Int>`
 corpus/problems/ioi22p5/port.cp	check	next	reject	E0302: expected `Counter<0..=1000000000, a range with run-time ends>`, found `Counter<0..=1000000000, Int>`
 corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`
 corpus/problems/ioi25_festival/port.cp	check	next	reject	E0606: `Filtered<Slice<List<C>>, C>` does not implement `Indexed`
-corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
+corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0501: an operator on `Cut<Int>` (its operator trait)
 corpus/problems/ioi25_obstacles/dream.cp	check	next	pass	
 corpus/problems/ioi25_obstacles/port.cp	check	next	pass	
 corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0204: unknown trait `Eq`
@@ -1153,7 +1153,7 @@ corpus/problems/noimps23p1/port.cp	check	next	pass
 corpus/problems/noip00p1/port.cp	check	next	pass	
 corpus/problems/noip00p4/port.cp	check	next	pass	
 corpus/problems/noip01p2/port.cp	check	next	pass	
-corpus/problems/noip01p4/port.cp	check	next	reject	E0503: there is no `do:`; a lambda's or arm's block is indented on the lines after `=>`
+corpus/problems/noip01p4/port.cp	check	next	reject	E0606: `F64` does not implement `Bounded`
 corpus/problems/noip02p4/port.cp	check	next	pass	
 corpus/problems/noip04p1/port.cp	check	next	pass	
 corpus/problems/noip04p2/port.cp	check	next	pass	
@@ -1278,10 +1278,10 @@ corpus/problems/ucup5s03f/dream.cp	check	next	pass
 corpus/problems/ucup5s03f/port.cp	check	next	pass	
 corpus/problems/ucup5s05b/dream.cp	check	next	pass	
 corpus/problems/ucup5s05b/port.cp	check	next	pass	
-corpus/problems/ucup5s05e/dream.cp	check	next	reject	E0201: no `first` in scope
-corpus/problems/ucup5s05e/port.cp	check	next	reject	E0201: no `first` in scope
+corpus/problems/ucup5s05e/dream.cp	check	next	pass	
+corpus/problems/ucup5s05e/port.cp	check	next	pass	
 corpus/problems/ucup5s05f/dream.cp	check	next	pass	
-corpus/problems/ucup5s05f/port.cp	check	next	reject	E0501: type Alphabet
+corpus/problems/ucup5s05f/port.cp	check	next	pass	
 corpus/problems/ucup5s06a/dream.cp	check	next	pass	
 corpus/problems/ucup5s06a/port.cp	check	next	pass	
 corpus/problems/ucup5s06g/dream.cp	check	next	pass	
