@@ -3,10 +3,11 @@
 //! emitter writes, never a C++ constructor or destructor.
 
 use crate::Emit;
-use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, EK};
+use cpl_ir::ir::{Arg, Expr, Func, Hands, Place, Stmt, EK};
 use cpl_ir::layout::Shape;
 use cpl_ir::prog::CTy;
 use cpl_ir::run::Stack;
+use std::collections::BTreeSet;
 
 /// Fn `f`'s stack guard, for a checked call (`Stack::checked`): its check takes its own words
 /// and its unchecked calls' deepest chain, and it keeps only its own while it runs.
@@ -277,5 +278,123 @@ impl<'a> Emit<'a> {
             );
         }
         head
+    }
+}
+
+/// The declarations of `f`'s locals other than its params. A Unit value has no bits, so a Unit
+/// local gets none unless a place names it other than as a whole value read or written
+/// (`named_units`): a reference or an address needs one.
+pub(crate) fn local_decls(e: &Emit, f: &Func<CTy>) -> String {
+    let named = named_units(f);
+    let mut s = String::new();
+    for (l, t) in f.locals.iter().enumerate() {
+        let bits = *t != CTy::Unit || named.contains(&l);
+        if bits && !f.params.iter().any(|(p, _)| *p == l) {
+            s += &format!("    {} l{l}{{}};\n", e.names[t]);
+        }
+    }
+    s
+}
+
+impl Emit<'_> {
+    /// A Unit value bound or assigned: it has no bits, so only what makes it runs.
+    pub(crate) fn effect(&self, e: &Expr<CTy>, pad: &str) -> String {
+        if matches!(e.kind, EK::Unit | EK::Copy(_) | EK::Move(_)) {
+            return String::new();
+        }
+        format!("{pad}{};\n", self.expr(e))
+    }
+}
+
+/// The Unit locals of `f` some place names other than as a whole value read or written.
+fn named_units(f: &Func<CTy>) -> BTreeSet<usize> {
+    fn block(b: &[Stmt<CTy>], out: &mut BTreeSet<usize>) {
+        for s in b {
+            match s {
+                Stmt::Let(_, e) | Stmt::Expr(e) | Stmt::Yield(e) | Stmt::Fact(e) => {
+                    named_ex(e, out)
+                }
+                Stmt::Return(e) => e.iter().for_each(|e| named_ex(e, out)),
+                Stmt::Assign(p, e) => {
+                    if !matches!(p, Place::Local(_)) {
+                        out.extend(named_root(p));
+                    }
+                    named_ex(e, out);
+                }
+                Stmt::Check { cond, .. } => named_ex(cond, out),
+                Stmt::If(c, a, b2) => {
+                    named_ex(c, out);
+                    block(a, out);
+                    block(b2, out);
+                }
+                Stmt::Loop(a, b2, _) => {
+                    block(a, out);
+                    block(b2, out);
+                }
+                Stmt::Switch(c, arms) => {
+                    named_ex(c, out);
+                    arms.iter().for_each(|a| block(a, out));
+                }
+                Stmt::Region { args, body, .. } => {
+                    args.iter().for_each(|a| named_arg(a, out));
+                    block(body, out);
+                }
+                Stmt::Event(ev) => ev.vals.iter().for_each(|x| named_ex(x, out)),
+                Stmt::LendOut(p) | Stmt::Drop(p) => out.extend(named_root(p)),
+                Stmt::Break | Stmt::Continue => {}
+            }
+        }
+    }
+    let mut out: BTreeSet<usize> = f.drops.iter().copied().collect();
+    block(&f.body, &mut out);
+    out
+}
+
+/// The local a place starts from.
+fn named_root(p: &Place) -> Option<usize> {
+    match p {
+        Place::Local(l) => Some(*l),
+        Place::Global(_) => None,
+        Place::Named(c) => match *c {},
+        Place::Field(b, _)
+        | Place::Variant(b, _)
+        | Place::Deref(b)
+        | Place::Through(b)
+        | Place::Slot(b, _) => named_root(b),
+    }
+}
+
+/// `named_units` of an argument: a place passed by reference is named.
+fn named_arg(a: &Arg<CTy>, out: &mut BTreeSet<usize>) {
+    match a {
+        Arg::Value(x) => named_ex(x, out),
+        Arg::View(p) | Arg::Lend(p) => out.extend(named_root(p)),
+    }
+}
+
+/// `named_units` of an expression: a part of a place, an address or a pass names it.
+fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
+    match &e.kind {
+        EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) | EK::Pass(p, ..) => out.extend(named_root(p)),
+        EK::Copy(Place::Local(_)) | EK::Move(Place::Local(_)) => {}
+        EK::Copy(p) | EK::Move(p) => out.extend(named_root(p)),
+        EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| named_ex(x, out)),
+        EK::MakeUnion(_, x) | EK::Inject(x) | EK::Widen(x) => named_ex(x, out),
+        EK::Call(_, args, _) | EK::Intr(_, args, _) => args.iter().for_each(|a| named_arg(a, out)),
+        EK::CallValue(c, args, _) => {
+            named_ex(c, out);
+            args.iter().for_each(|a| named_arg(a, out));
+        }
+        EK::Int(_)
+        | EK::TypeValue(_)
+        | EK::F64(_)
+        | EK::Bool(_)
+        | EK::Unit
+        | EK::Text(_)
+        | EK::DomLen(_)
+        | EK::DomLo(_)
+        | EK::DomHeld(_)
+        | EK::DomCounted(_)
+        | EK::HasBound(..) => {}
     }
 }

@@ -8,7 +8,7 @@ old-pipeline-lines = { value = 0, direction = "down" }
 recover.missing-typed.prefix.0 = { value = 7, direction = "down" }
 recover.stable-before.prefix.0 = { value = 0, direction = "down" }
 recover.stable-cross-item.prefix.0 = { value = 0, direction = "down" }
-work.bag.cpp-bytes = { value = 533940, direction = "down" }
+work.bag.cpp-bytes = { value = 529736, direction = "down" }
 work.bag.fns = { value = 323, direction = "down" }
 work.bag.insts = { value = 323, direction = "down" }
 work.bag.keys = { value = 7406, direction = "down" }

@@ -313,3 +313,16 @@ fn cpp_run(cpp: &str) -> impl Fn(&str) -> (String, String) {
         (text(&o.stdout), text(&o.stderr))
     }
 }
+
+/// A Unit value has no bits, so it gets no local: a key check runs as a statement.
+#[test]
+fn a_unit_value_gets_no_local() {
+    let src = "let a = [3, 1, 2]\nlet i: Int = read()\nprint(a[i])\n";
+    let c = compile(src, &Roots::std(), false, None, Checks::CHECKED).expect("compiles");
+    let cpp = c.cpp();
+    assert!(!cpp.contains(" cpl_unit l"), "{cpp}");
+    let run = cpp_run(&cpp);
+    assert_eq!(c.run("1\n").output, run("1\n").0);
+    let code = (c.run("5\n").trap.map(|t| t.code())).expect("a read outside the keys traps");
+    assert!(run("5\n").1.starts_with(&format!("trap: {code}: line 3:")));
+}

@@ -285,11 +285,7 @@ pub fn emit(p: &Program, funcs: &[Func<CTy>], lines: &[u32], limits: &Limits) ->
         if let Some(guard) = values::frame_guard(&stack, i) {
             put_line!(s, "{guard}");
         }
-        for (l, t) in f.locals.iter().enumerate() {
-            if !f.params.iter().any(|(p, _)| *p == l) {
-                put_line!(s, "    {} l{l}{{}};", e.names[t]);
-            }
-        }
+        s += &values::local_decls(&e, f);
         let mut label = 0;
         let tail = e.tail[i];
         let region = f.region.is_some() && !tail;
@@ -645,6 +641,7 @@ impl Emit<'_> {
             EK::HasBound(..) => "/* undecided bound test */".to_string(),
             EK::TypeValue(_) => "/* ungiven value parameter */".to_string(),
             // A copy of a value holding storage is a new value: its own storage, cell by cell.
+            EK::Copy(_) | EK::Move(_) if e.ty == CTy::Unit => "cpl_unit{}".to_string(),
             EK::Copy(p) if self.stores(&e.ty) => format!("cpl_clone({})", self.place(p)),
             EK::Copy(p) => self.place(p),
             // A move leaves its place empty, so a release of the place later releases nothing.
@@ -775,6 +772,9 @@ impl Emit<'_> {
                 None => {}
             }
             match st {
+                Stmt::Let(_, e) | Stmt::Assign(Place::Local(_), e) if e.ty == CTy::Unit => {
+                    s.push_str(&self.effect(e, &pad))
+                }
                 Stmt::Let(l, e) => put_line!(s, "{pad}l{l} = {};", self.bound(*l, e)),
                 Stmt::Assign(p, e) => put_line!(s, "{pad}{} = {};", self.place(p), self.assigned(p, e)),
                 Stmt::Expr(e) => put_line!(s, "{pad}(void)({});", self.expr(e)),
