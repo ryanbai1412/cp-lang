@@ -150,6 +150,12 @@ jobs:
         with:
           tools: cargo-nextest@0.9.152
       - run: cargo xtask test --all
+      # The fast profile skips slow_ tests; the corpus-walking step below runs cpl-driver's and
+      # cpl-cases-bin's, this every other crate's.
+      - name: slow unit tests
+        run: >-
+          cargo nextest run --profile gate --workspace --exclude cpl-driver --exclude cpl-cases-bin
+          --no-tests pass -E 'test(/(^|::)slow_/)'
       # counter.check-work: the reference files' query keys and C++ bytes only fall.
       - run: cargo xtask work
       - name: corpus-walking integration tests
