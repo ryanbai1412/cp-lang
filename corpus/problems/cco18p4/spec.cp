@@ -11,7 +11,7 @@ domain Col = 1..=cols
 type Score = 0..=2e9
 
 // A memo may not do I/O (spec R06.4.1), so the asked scores are cached by hand.
-var seen: HashMap<(Row, Col), Score> = []
+var seen: HashMap<(Row, Col), Score> = [:]
 fn score(r: Row, c: Col) -> Score:
     if let known = seen.get((r, c)): return known
     let s: Score = wire.ask("? {r} {c}")

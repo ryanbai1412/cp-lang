@@ -23,12 +23,12 @@ let at: [Block](x: Coord, y: Coord) = read()
 // way between two blocks crosses exactly the tree edges between their runs.
 // So an edge with w blocks on one side is crossed by w * (n - w) pairs.
 fn crossings(blocks: List<(Int, Int)>) -> Int:
-    var run_of: Map<(Int, Int), 0..1e5> = []  // a HashMap keyed by a pair builds, then fails in g++
+    var run_of: Map<(Int, Int), 0..1e5> = [:]  // a HashMap keyed by a pair builds, then fails in g++
     var size: List<Int> = []
     var last: ?(Int, Int) = None
     for (x, y) in blocks.sorted():
         if last != Some((x, y - 1)): size.push(0)
-        size.last! += 1
+        size[size.len - 1] += 1
         run_of[(x, y)] = size.len - 1
         last = Some((x, y))
 
