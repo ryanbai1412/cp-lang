@@ -323,7 +323,7 @@ impl Parser<'_> {
 
     /// A one-line body's statement (R01.2.3): a simple one, or an `if`, `while` or `for`
     /// whose body is one line too (`for i in xs: if c: yield i`).
-    fn inline_stmt(&mut self) {
+    pub(super) fn inline_stmt(&mut self) {
         match self.peek() {
             T::If => self.if_clauses(NodeKind::IfStmt, Self::block),
             T::While => self.while_stmt(),
@@ -596,8 +596,10 @@ impl Parser<'_> {
             self.bump();
             self.finish();
         }
-        self.cond();
-        self.block();
+        if !self.c_countdown() {
+            self.cond();
+            self.block();
+        }
         self.loop_else();
         self.finish();
     }
@@ -608,10 +610,10 @@ impl Parser<'_> {
             self.bump();
         }
         self.bump();
-        loop {
+        while !self.c_for() {
             self.start(NodeKind::ForClause);
             self.pattern();
-            if self.want(T::In, "`in` and what to walk") {
+            if self.of_word() || self.want(T::In, "`in` and what to walk") {
                 self.expr();
             }
             if self.eat(T::If) {
@@ -619,10 +621,10 @@ impl Parser<'_> {
             }
             self.finish();
             if !self.eat(T::Comma) {
+                self.block();
                 break;
             }
         }
-        self.block();
         self.loop_else();
         self.finish();
     }

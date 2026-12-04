@@ -525,6 +525,9 @@ pub static C_CASTS: [(&[&str], &str, &Shape); 2] = [
 /// C++'s type words written where `let` goes: `auto x = 0`, `int x = 0` (`c_auto`).
 pub static C_DECL_WORDS: [&str; 7] = ["auto", "int", "long", "double", "bool", "string", "char"];
 
+/// Other languages' word for `in` in a `for` header: `for x of xs` (`for_of`).
+pub static IN_WORDS: [&str; 1] = ["of"];
+
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).
 pub static PRINTS_ITEMS: &str = "print";

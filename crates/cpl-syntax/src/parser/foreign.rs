@@ -237,4 +237,272 @@ impl Parser<'_> {
         };
         self.diagnostics.push(diag);
     }
+
+    /// The source text from `a` to `b`, trimmed.
+    fn src_text(&self, a: u32, b: u32) -> String {
+        self.src[a as usize..b as usize].trim().to_string()
+    }
+
+    /// `for x of xs`: the word read as the `in` it means, one error at it.
+    pub(super) fn of_word(&mut self) -> bool {
+        if !(self.at(T::Ident) && habits::IN_WORDS.contains(&self.text())) {
+            return false;
+        }
+        let word = self.span();
+        self.diagnostics.push(
+            (msgs::foreign::FOR_OF.error(word, &[]))
+                .with_help(habits::FOR_OF.say(&[]))
+                .with_fix(habits::WRITE.say(&[&"in"]), word, "in"),
+        );
+        self.bump_as(T::In);
+        true
+    }
+
+    /// The `(..)` group at the cursor on one line: the offset after its `)`, and at its top
+    /// level the count of `;` and the offset of the first `:` and of the first `in`.
+    fn paren_group(&self) -> Option<(usize, usize, Option<usize>, Option<usize>)> {
+        let (mut depth, mut semis, mut colon, mut inn) = (0usize, 0, None, None);
+        for n in 0.. {
+            match self.nth(n) {
+                T::LParen | T::LBracket | T::LBrace => depth += 1,
+                T::RParen if depth == 1 => return Some((n + 1, semis, colon, inn)),
+                T::RParen | T::RBracket | T::RBrace if depth > 1 => depth -= 1,
+                T::RParen | T::RBracket | T::RBrace | T::Newline | T::Eof => return None,
+                T::Semi if depth == 1 => semis += 1,
+                T::Colon if depth == 1 => colon = colon.or(Some(n)),
+                T::In if depth == 1 => inn = inn.or(Some(n)),
+                k => debug_assert!(k != T::Eof),
+            }
+        }
+        None
+    }
+
+    /// A `for` header in parentheses, as C, C++ and Java write it: `(x in xs)`,
+    /// `(int i = 0; i < n; i++)` and `(auto [u, v] : e)`, read with its body as the `for`
+    /// clause it means, one error at the header. `false`, with nothing read, for any other.
+    pub(super) fn c_for(&mut self) -> bool {
+        let Some((end, semis, colon, inn)) =
+            self.at(T::LParen).then(|| self.paren_group()).flatten()
+        else {
+            return false;
+        };
+        let close = self.nth_span(end - 1);
+        let whole = Span::new(self.span().start, close.end);
+        let inner = self.src_text(whole.start + 1, close.start);
+        let to_body = if self.nth(end) == T::Colon { "" } else { ":" };
+        let counted = semis == 2 && self.nth(1) == T::Ident;
+        let typed = semis == 0 && inn.is_none() && colon.is_some_and(|c| c >= 3);
+        if !(counted || typed || (semis == 0 && colon.is_none() && inn.is_some())) {
+            return false;
+        }
+        self.start(NodeKind::ForClause);
+        self.bump_as(T::Skipped);
+        let diag = if counted {
+            self.counted_for(&inner, whole, to_body)
+        } else if typed {
+            self.typed_for(whole, to_body)
+        } else {
+            self.pattern();
+            self.bump();
+            self.expr();
+            (msgs::foreign::PAREN_FOR.error(whole, &[]))
+                .with_help(habits::PAREN_FOR.say(&[]))
+                .with_fix(habits::PAREN_FOR_2.say(&[]), whole, &inner)
+        };
+        while !matches!(self.peek(), T::RParen | T::Newline | T::Eof) {
+            self.bump_as(T::Skipped);
+        }
+        self.bump_as(T::Skipped);
+        self.finish();
+        self.diagnostics.push(diag);
+        self.c_body();
+        true
+    }
+
+    /// `int i = 0; i < n; i++` after the `(`: `i` the pattern, `0..n` the range, the `=` read
+    /// as `in` and the `;` as `..` or `..=`, the rest skipped.
+    fn counted_for(&mut self, inner: &str, whole: Span, to_body: &str) -> Diagnostic {
+        while self.at(T::Ident) && self.nth(1) == T::Ident {
+            self.bump_as(T::Skipped);
+        }
+        let name = self.text().to_string();
+        self.pattern();
+        let mut range = None;
+        if self.at(T::Eq) {
+            self.bump_as(T::In);
+            self.start(NodeKind::RangeExpr);
+            self.expr_at(Level::BitOr);
+            let bound = self.at(T::Semi) && self.nth(1) == T::Ident && self.nth_text(1) == name;
+            let ops = [(T::Lt, T::DotDot), (T::LtEq, T::DotDotEq)];
+            let op = (ops.into_iter().find(|&(k, _)| bound && self.nth(2) == k)).map(|(_, op)| op);
+            self.bump_as(op.unwrap_or(T::DotDot));
+            if let Some(op) = op {
+                self.bump_as(T::Skipped);
+                self.bump_as(T::Skipped);
+                self.expr_at(Level::BitOr);
+                range = counted(inner, &name, op == T::DotDotEq);
+            }
+            self.finish();
+        }
+        let diag = (msgs::foreign::C_FOR.error(whole, &[])).with_help(habits::C_FOR.say(&[]));
+        match range {
+            Some(range) => diag.with_fix(
+                habits::C_FOR_2.say(&[]),
+                whole,
+                format!("{name} in {range}{to_body}"),
+            ),
+            None => diag,
+        }
+    }
+
+    /// `auto [u, v] : e` after the `(`: the type words and `&` skipped, `[u, v]` read as the
+    /// tuple pattern `(u, v)`, the `:` as `in`.
+    fn typed_for(&mut self, whole: Span, to_body: &str) -> Diagnostic {
+        let mut by_ref = false;
+        while !(matches!(self.peek(), T::LBracket | T::Colon | T::Eof)
+            || (self.at(T::Ident) && self.nth(1) == T::Colon))
+        {
+            by_ref |= matches!(self.peek(), T::Amp | T::And);
+            self.bump_as(T::Skipped);
+        }
+        let from = self.span().start;
+        if self.at(T::LBracket) {
+            self.start(NodeKind::TuplePat);
+            self.bump_as(T::LParen);
+            self.pattern();
+            while self.eat(T::Comma) {
+                self.pattern();
+            }
+            if self.at(T::RBracket) {
+                self.bump_as(T::RParen);
+            }
+            self.finish();
+        } else {
+            self.pattern();
+        }
+        let pat = self
+            .src_text(from, self.span().start)
+            .replace('[', "(")
+            .replace(']', ")");
+        self.bump_as(T::In);
+        let seq_at = self.span().start;
+        self.expr();
+        let seq = self.src_text(seq_at, self.span().start);
+        let diag = msgs::foreign::TYPED_FOR.error(whole, &[]);
+        if by_ref {
+            return diag.with_help(habits::C_RANGE_FOR_3.say(&[&seq, &seq]));
+        }
+        (diag.with_help(habits::C_RANGE_FOR.say(&[&pat, &seq]))).with_fix(
+            habits::C_RANGE_FOR_2.say(&[]),
+            whole,
+            format!("{pat} in {seq}{to_body}"),
+        )
+    }
+
+    /// A C body after a header: with a `:` the block; with none, the block under it or the
+    /// statement on the line, `;` between statements.
+    fn c_body(&mut self) {
+        if self.at(T::Colon)
+            || matches!(self.peek(), T::Newline | T::Eof) && self.nth(1) != T::Indent
+        {
+            return self.block();
+        }
+        self.start(NodeKind::Block);
+        if self.at(T::Newline) {
+            self.bump();
+            self.bump();
+            self.stmts_until(T::Dedent);
+            self.want(T::Dedent, "the end of the block");
+        } else {
+            self.inline_stmt();
+            while self.eat(T::Semi) && !matches!(self.peek(), T::Newline | T::Eof) {
+                self.inline_stmt();
+            }
+        }
+        self.finish();
+    }
+
+    /// `while (n--)` or `while n--:`, C's count-down, at the condition: read as `n > _` with
+    /// its body, one error; the fix is `for _ in 0..n` when the body never reads `n`.
+    pub(super) fn c_countdown(&mut self) -> bool {
+        let p = usize::from(self.at(T::LParen));
+        let sign =
+            self.nth(p) == T::Ident && self.nth(p + 1) == T::Minus && self.nth(p + 2) == T::Minus;
+        let after = 3 + 2 * p;
+        let closed =
+            p == 0 && matches!(self.nth(3), T::Colon | T::Newline) || self.nth(4) == T::RParen;
+        let Some(kw) = self.prev_token().map(|t| t.span) else {
+            return false;
+        };
+        if !(sign && closed) {
+            return false;
+        }
+        let name = self.nth_text(p).to_string();
+        let whole = Span::new(kw.start, self.nth_span(after - 1).end);
+        let to_body = if self.nth(after) == T::Colon { "" } else { ":" };
+        let reads = self.body_reads(after, &name);
+        self.start(NodeKind::Condition);
+        if p == 1 {
+            self.bump_as(T::Skipped);
+        }
+        self.start(NodeKind::CompareExpr);
+        self.postfix();
+        self.bump_as(T::Gt);
+        self.bump_as(T::Skipped);
+        self.start(NodeKind::Missing);
+        self.finish();
+        self.finish();
+        if p == 1 {
+            self.bump_as(T::Skipped);
+        }
+        self.finish();
+        let diag = msgs::foreign::C_DECREMENT_LOOP.error(whole, &[&name, &name]);
+        self.diagnostics.push(if reads {
+            diag.with_help(habits::C_COUNTDOWN_REPORT_2.say(&[&name, &name, &name]))
+        } else {
+            (diag.with_help(habits::C_COUNTDOWN_REPORT.say(&[&name]))).with_fix(
+                habits::C_FOR_2.say(&[]),
+                whole,
+                format!("for _ in 0..{name}{to_body}"),
+            )
+        });
+        self.c_body();
+        true
+    }
+
+    /// Whether the body from offset `from` names `name`.
+    fn body_reads(&self, from: usize, name: &str) -> bool {
+        let mut depth = 0usize;
+        for n in from.. {
+            match self.nth(n) {
+                T::Indent => depth += 1,
+                T::Dedent if depth <= 1 => return false,
+                T::Dedent => depth -= 1,
+                T::Newline if depth == 0 && self.nth(n + 1) != T::Indent => return false,
+                T::Eof => return false,
+                T::Ident if self.nth_text(n) == name => return true,
+                k => debug_assert!(k != T::Eof),
+            }
+        }
+        false
+    }
+}
+
+/// `lo..hi` for the C header `inner` that counts `name` up by one, or `None` for another.
+fn counted(inner: &str, name: &str, closed: bool) -> Option<String> {
+    let parts: Vec<&str> = inner.split(';').map(str::trim).collect();
+    let [init, cond, step] = parts.as_slice() else {
+        return None;
+    };
+    let lo = init.split_once('=')?.1.trim();
+    let hi = cond.strip_prefix(name)?.trim_start();
+    let hi = hi.strip_prefix(if closed { "<=" } else { "<" })?.trim();
+    let step = step.replace(' ', "");
+    let ups = [
+        format!("{name}++"),
+        format!("++{name}"),
+        format!("{name}+=1"),
+    ];
+    let op = if closed { "..=" } else { ".." };
+    ups.contains(&step).then(|| format!("{lo}{op}{hi}"))
 }
