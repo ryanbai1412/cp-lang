@@ -80,6 +80,28 @@ impl Query for Reach {
     }
 }
 
+/// Keys 0 and 1 read each other; 0 reads input 5 too, 1 reads no input.
+struct Ring;
+impl Query for Ring {
+    type Key = u32;
+    type Value = Vec<u32>;
+    const NAME: &'static str = "ring";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<Vec<u32>, DbError> {
+        let mut out = vec![*k];
+        out.extend(db.get::<Ring>(&(k ^ 1))?);
+        if *k == 0 {
+            out.extend(db.input::<Num>(&5)?.map(|n| n as u32));
+        }
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+    fn bottom(_: &u32) -> Option<Vec<u32>> {
+        Some(Vec::new())
+    }
+}
+
 #[test]
 fn a_removed_input_is_read_as_absent() {
     let db = Db::default();
@@ -217,28 +239,6 @@ fn a_fixpoint_cycle_settles_to_the_same_answers_in_any_order() {
     }
 }
 
-/// Keys 0 and 1 read each other; 0 reads input 5 too, 1 reads no input.
-struct Ring;
-impl Query for Ring {
-    type Key = u32;
-    type Value = Vec<u32>;
-    const NAME: &'static str = "ring";
-    const STAGE: Topic = Topic::Query;
-    fn compute(db: &Computing<Self>, k: &u32) -> Result<Vec<u32>, DbError> {
-        let mut out = vec![*k];
-        out.extend(db.get::<Ring>(&(k ^ 1))?);
-        if *k == 0 {
-            out.extend(db.input::<Num>(&5)?.map(|n| n as u32));
-        }
-        out.sort();
-        out.dedup();
-        Ok(out)
-    }
-    fn bottom(_: &u32) -> Option<Vec<u32>> {
-        Some(Vec::new())
-    }
-}
-
 /// Computes both keys of `Ring` on threads `each` starts, when the database has them, then
 /// reads them in order, as the driver does, so they are its reads.
 struct Rings;
@@ -264,6 +264,77 @@ fn threads_asking_for_a_cycle_together_read_its_settled_answer() {
         assert_eq!(db.get::<Rings>(&()), Ok(vec![vec![0, 1, 7]; 4]));
     }
 }
+
+/// A settled cycle is verified as one: an edit no key of it read computes none of them again,
+/// and an edit only one key read settles the cycle anew at every key, whichever is asked first.
+#[test]
+fn a_settled_cycle_is_verified_without_computing_it_again() {
+    for first in [0, 1] {
+        let db = Db::default();
+        db.set::<Num>(5, 7).unwrap();
+        let both = |db: &Db| [db.get::<Ring>(&first), db.get::<Ring>(&(first ^ 1))];
+        assert_eq!(both(&db), [Ok(vec![0, 1, 7]), Ok(vec![0, 1, 7])]);
+        let runs = db.computed()[Ring::NAME];
+        db.set::<Num>(6, 1).unwrap();
+        assert_eq!(both(&db), [Ok(vec![0, 1, 7]), Ok(vec![0, 1, 7])]);
+        assert_eq!(db.computed()[Ring::NAME], runs, "asked {first} first");
+        db.set::<Num>(5, 9).unwrap();
+        assert_eq!(both(&db), [Ok(vec![0, 1, 9]), Ok(vec![0, 1, 9])]);
+        assert!(db.computed()[Ring::NAME] > runs);
+    }
+}
+
+/// A settled cycle that read only durable inputs is durable: an ordinary edit reuses it with
+/// no walk, a durable edit it never read walks its reads and keeps it, and a durable edit it
+/// read settles it anew, durable again.
+#[test]
+fn a_durable_settled_cycle_is_reused_and_walked_as_one() {
+    let db = Db::default();
+    db.set_durable::<Num>(5, 7).unwrap();
+    let both = |db: &Db| [db.get::<Ring>(&0), db.get::<Ring>(&1)];
+    let ring = |db: &Db| db.computed()[Ring::NAME];
+    assert_eq!(both(&db), [Ok(vec![0, 1, 7]), Ok(vec![0, 1, 7])]);
+    let runs = ring(&db);
+    db.set::<Num>(6, 1).unwrap();
+    assert_eq!(both(&db), [Ok(vec![0, 1, 7]), Ok(vec![0, 1, 7])]);
+    assert_eq!(ring(&db), runs, "an ordinary edit");
+    db.set_durable::<Num>(8, 1).unwrap();
+    assert_eq!(both(&db), [Ok(vec![0, 1, 7]), Ok(vec![0, 1, 7])]);
+    assert_eq!(ring(&db), runs, "a durable edit it never read");
+    db.set_durable::<Num>(5, 9).unwrap();
+    assert_eq!(both(&db), [Ok(vec![0, 1, 9]), Ok(vec![0, 1, 9])]);
+    let runs = ring(&db);
+    db.set::<Num>(6, 2).unwrap();
+    assert_eq!(both(&db), [Ok(vec![0, 1, 9]), Ok(vec![0, 1, 9])]);
+    assert_eq!(
+        ring(&db),
+        runs,
+        "an ordinary edit after the cycle settled anew"
+    );
+}
+
+/// One edit sequence verifies a settled cycle the same on one thread and on many: the same
+/// answers, and no key computed again for an edit the cycle never read.
+#[test]
+fn a_settled_cycle_is_verified_alike_on_one_thread_and_many() {
+    let run = |db: Db| {
+        let mut seen = Vec::new();
+        for (k, v) in [(5, 7), (6, 1), (6, 2), (5, 9), (6, 3)] {
+            db.set::<Num>(k, v).unwrap();
+            let before = db.computed().get(Ring::NAME).copied().unwrap_or(0);
+            let got = db.get::<Rings>(&());
+            let after = db.computed()[Ring::NAME];
+            seen.push((got, (k == 6).then_some(after - before)));
+        }
+        seen
+    };
+    let alone = run(Db::default());
+    assert!(alone.iter().all(|(_, n)| n.is_none_or(|n| n == 0)));
+    for _ in 0..200 {
+        assert_eq!(run(Db::default().spawning(Arc::new(Threads))), alone);
+    }
+}
+
 /// A cycle through a query that may not read itself is an error at each of its keys,
 /// whichever key was asked first.
 #[test]

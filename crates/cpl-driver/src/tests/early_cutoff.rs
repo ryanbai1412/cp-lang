@@ -16,17 +16,24 @@ fn redone(edited: &str) -> (usize, usize) {
 
 /// How many times `body` and `lowered` computed for the build of `edited` after `base`'s.
 fn redone_from(base: &str, edited: &str) -> (usize, usize) {
+    let n = reran(base, edited);
+    let n = |q: &str| n.get(q).copied().unwrap_or(0);
+    (n("body"), n("lowered"))
+}
+
+/// How many times each query computed for the build of `edited` after `base`'s.
+fn reran(base: &str, edited: &str) -> std::collections::HashMap<&'static str, usize> {
     let (db, root) = alone(base, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
-    let count = |db: &Db, q: &str| db.computed().get(q).copied().unwrap_or(0);
     let _ = crate::compile(&db, &root, false, &build, None);
-    let before = (count(&db, "body"), count(&db, "lowered"));
+    let before = db.computed();
     program(&db, edited, &Roots::std());
     let _ = crate::compile(&db, &root, false, &build, None);
-    (
-        count(&db, "body") - before.0,
-        count(&db, "lowered") - before.1,
-    )
+    let after = db.computed();
+    (after.into_iter())
+        .map(|(q, n)| (q, n - before.get(q).copied().unwrap_or(0)))
+        .filter(|(_, n)| *n > 0)
+        .collect()
 }
 
 /// incr.body-edit-local: at target.
@@ -50,6 +57,15 @@ fn a_blank_line_above_an_item_checks_at_most_the_bodies_measured() {
 #[test]
 fn a_comment_after_the_last_item_checks_no_body() {
     assert_eq!(redone(&format!("{BASE}// done\n")), (0, 0));
+}
+
+/// A comment marks no body's lends again (items.md 7a, I1): the top level and the bodies it
+/// calls settle as one cycle, which is verified as one while nothing it read changed.
+#[test]
+fn a_comment_marks_no_lends() {
+    let n = reran(BASE, &format!("{BASE}// done\n"));
+    let n = |q: &str| n.get(q).copied().unwrap_or(0);
+    assert_eq!((n("lends"), n("marked_globals")), (0, 0));
 }
 
 /// incr.signature-edit-local: a signature edit reruns the bodies that read it, std's included:

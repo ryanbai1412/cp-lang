@@ -194,6 +194,7 @@ impl Db {
                     changed: now,
                     durable,
                     provisional: None,
+                    cycle: None,
                 });
                 held += 1;
             }

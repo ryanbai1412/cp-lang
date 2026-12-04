@@ -114,6 +114,8 @@ struct Memo<V> {
     /// Set while the cycle it is in settles: the thread settling it and the depth of the
     /// cycle's first key on that thread's stack.
     provisional: Option<(ThreadId, usize)>,
+    /// The settled cycle it is a key of, whose keys are verified together.
+    cycle: Option<Arc<cycle::Cycle>>,
 }
 
 /// An answer to hold: its value, what it read, when verified and changed, and its cycle.
@@ -223,24 +225,6 @@ impl Stack {
             .iter_mut()
             .for_each(|a| a.head = a.head.min(d));
     }
-}
-
-/// A key of a cycle, settled once the cycle's first key finishes.
-trait Member: Send {
-    /// Its place among a cycle's keys: its query's name, then a hash of its key alone, so the
-    /// least key is the same in every run and every demand order.
-    fn order(&self) -> (&'static str, u64);
-    fn fixpoint(&self) -> bool;
-    /// Answers its key the cycle error.
-    fn fall_back(&self, db: &Db);
-    /// Recomputes its key from the others' answers; whether the answer changed.
-    fn again(&self, db: &Db) -> bool;
-    /// Settles its answer, durable until [`Member::derive_durable`] finds otherwise.
-    fn seal(&self, db: &Db);
-    /// Lands its key, settled, for the threads waiting on it.
-    fn land(&self, st: &mut State);
-    /// Derives its answer's durability from what it read, as `store` does; whether it changed.
-    fn derive_durable(&self, db: &Db) -> bool;
 }
 
 struct MemberOf<Q: Query>(Q::Key);
@@ -503,6 +487,7 @@ impl Db {
                         m.verified,
                         m.changed,
                         m.provisional,
+                        m.cycle.clone(),
                     )
                 }),
                 Err(e) => return (Err(e), u64::MAX),
@@ -510,24 +495,22 @@ impl Db {
             match held {
                 // An answer of a cycle still settling: on its thread, the reader joins the
                 // cycle; another thread computes its own.
-                Some((value, _, _, changed, Some((owner, head)))) if owner == me => {
+                Some((value, _, _, changed, Some((owner, head)), _)) if owner == me => {
                     let stack = st.stack();
                     if stack.settling == 0 && head < stack.active.len() {
                         stack.mark(head);
                     }
                     return (value, changed);
                 }
-                Some((.., Some(_))) => (rev, None),
-                Some((value, deps, verified, changed, None)) => {
-                    (rev, Some((value, deps, verified, changed)))
+                Some((_, _, _, _, Some(_), _)) => (rev, None),
+                Some((value, deps, verified, changed, None, cycle)) => {
+                    (rev, Some((value, deps, verified, changed, cycle)))
                 }
                 None => (rev, None),
             }
         };
-        if let Some((value, deps, verified, changed)) = &held {
-            if *verified == rev || self.still_fresh::<Q>(key, deps, *verified, rev) {
-                return (value.clone(), *changed);
-            }
+        if let Some(read) = held.as_ref().and_then(|h| self.reused::<Q>(key, h, rev)) {
+            return read;
         }
         if let Some(read) = self.claim::<Q>(key, rev) {
             return read;
@@ -548,27 +531,31 @@ impl Db {
         let (deps, active, depth) = st.pop();
         let value = faulted(value, active.as_ref());
         let changed = match &held {
-            Some((old, _, _, changed)) if *old == value => *changed,
+            Some((old, _, _, changed, _)) if *old == value => *changed,
             _ => rev,
         };
         let head = active.as_ref().map_or(usize::MAX, |a| a.head);
         let provisional = (head <= depth).then_some((me, head));
+        let memo = (value.clone(), deps, rev, changed, provisional);
+        let (value, changed, mine) = match Self::store::<Q>(&mut st, key, memo) {
+            Ok(None) => (value, changed, true),
+            Ok(Some((value, changed))) => (value, changed, false),
+            Err(e) => return (Err(e), u64::MAX),
+        };
         // A key of a cycle stays in flight until its cycle settles, so another thread waits
         // for its settled answer instead of reading or settling one still moving.
-        if provisional.is_none() {
+        if provisional.is_none() || !mine {
             st.waits.land(t, key);
             self.landed.notify_all();
         }
         landing.done = true;
-        let memo = (value.clone(), deps, rev, changed, provisional);
-        if let Err(e) = Self::store::<Q>(&mut st, key, memo) {
-            return (Err(e), u64::MAX);
-        }
         let Some(active) = active.filter(|_| head <= depth) else {
             return (value, changed);
         };
         let mut members = active.members;
-        members.push(Box::new(MemberOf::<Q>(key.clone())));
+        if mine {
+            members.push(Box::new(MemberOf::<Q>(key.clone())));
+        }
         if head < depth {
             // Its cycle began below it: the query under it settles it.
             if let Some(under) = st.stack().active.last_mut() {
@@ -580,19 +567,26 @@ impl Db {
         drop(st);
         self.settle(members);
         let mut st = self.lock();
-        match Self::table::<Q::Key, Answer<Q>>(&mut st, t)
-            .map(|t| t.get(key).map(|m| (m.value.clone(), m.changed)))
-        {
-            Ok(Some(settled)) => settled,
-            Ok(None) => (value, changed),
-            Err(e) => (Err(e), u64::MAX),
-        }
+        settle::held::<Q>(&mut st, key).map_or((value, changed), |m| (m.value.clone(), m.changed))
     }
 
     /// Holds `key`'s answer, durable when it settled and read only durable answers and inputs.
-    fn store<Q: Query>(st: &mut State, key: &Q::Key, memo: Stored<Q>) -> Result<(), DbError> {
+    /// If another thread answered it at this revision meanwhile, that answer stands, settled
+    /// with what it read, and is returned instead.
+    fn store<Q: Query>(
+        st: &mut State,
+        key: &Q::Key,
+        memo: Stored<Q>,
+    ) -> Result<Option<(Answer<Q>, u64)>, DbError> {
         let (value, deps, verified, changed, provisional) = memo;
         let durable = provisional.is_none() && st.all_durable(&deps);
+        let table = Self::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>())?;
+        let standing = table
+            .get(key)
+            .filter(|m| m.verified == verified && m.provisional.is_none());
+        if let Some(m) = standing {
+            return Ok(Some((m.value.clone(), m.changed)));
+        }
         let memo = Memo {
             value,
             deps: deps.into(),
@@ -600,10 +594,10 @@ impl Db {
             changed,
             durable,
             provisional,
+            cycle: None,
         };
-        Self::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>()).map(|t| {
-            t.insert(key.clone(), memo);
-        })
+        table.insert(key.clone(), memo);
+        Ok(None)
     }
 
     /// Whether nothing `key`'s answer read changed since `verified`; then it is verified at `rev`.
@@ -656,125 +650,16 @@ impl Db {
         st.rows.insert(t, rows::rows_of::<Q>);
         None
     }
-
-    /// Answers a finished cycle's keys the same whichever was asked first: a key of a query
-    /// with a `bottom` answer is recomputed from the others until none changes, and any other
-    /// key is the cycle error.
-    fn settle(&self, mut members: Vec<Box<dyn Member>>) {
-        members.sort_by_cached_key(|m| m.order());
-        members.dedup_by_key(|m| m.order());
-        self.lock().stack().settling += 1;
-        let _settling = Settling(self);
-        for m in members.iter().filter(|m| !m.fixpoint()) {
-            m.fall_back(self);
-        }
-        while (members.iter().filter(|m| m.fixpoint()))
-            .fold(false, |changed, m| m.again(self) | changed)
-        {}
-        members.iter().for_each(|m| m.seal(self));
-        // The keys read each other, so their durability is a fixpoint: from all durable, a key
-        // that read a non-durable answer or input outside the cycle makes every reader of it not.
-        while (members.iter()).fold(false, |changed, m| m.derive_durable(self) | changed) {}
-        let mut st = self.lock();
-        members.iter().for_each(|m| m.land(&mut st));
-        self.landed.notify_all();
-        let stack = st.stack();
-        stack.settling -= 1;
-        if stack.active.is_empty() && stack.frames.is_empty() && stack.settling == 0 {
-            st.threads.remove(&std::thread::current().id());
-        }
-    }
-
-    /// Sets `key`'s answer while its cycle settles; whether it changed.
-    fn put<Q: Query>(&self, key: &Q::Key, value: Answer<Q>, deps: Option<Vec<Dep>>) -> bool {
-        let mut st = self.lock();
-        let rev = st.revision;
-        let Ok(Some(m)) =
-            Self::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>()).map(|t| t.get_mut(key))
-        else {
-            return false;
-        };
-        let changed = m.value != value;
-        if changed {
-            m.value = value;
-            m.changed = rev;
-        }
-        if let Some(deps) = deps {
-            m.deps = deps.into();
-            m.durable = false;
-        }
-        changed
-    }
-}
-
-impl<Q: Query> Member for MemberOf<Q> {
-    fn order(&self) -> (&'static str, u64) {
-        let mut h = cpl_base::ids::StableHasher::new(0);
-        self.0.hash(&mut h);
-        (Q::NAME, std::hash::Hasher::finish(&h))
-    }
-    fn fixpoint(&self) -> bool {
-        Q::bottom(&self.0).is_some()
-    }
-    fn fall_back(&self, db: &Db) {
-        db.put::<Q>(&self.0, Err(cycle_error::<Q>(&self.0)), None);
-    }
-    fn again(&self, db: &Db) -> bool {
-        {
-            let mut st = db.lock();
-            st.stack().frames.push(Vec::new());
-            st.stack()
-                .active
-                .push(Active::new(TypeId::of::<Q>(), self.0.clone()));
-            *st.computed.entry(Q::NAME).or_default() += 1;
-        }
-        let mut frame = Frame { db, done: false };
-        let value = {
-            let _scope = computing::<Q>(db, &self.0);
-            Q::compute(&Computing(db, std::marker::PhantomData), &self.0)
-        };
-        frame.done = true;
-        let (deps, active, _) = db.lock().pop();
-        db.put::<Q>(&self.0, faulted(value, active.as_ref()), Some(deps))
-    }
-    fn land(&self, st: &mut State) {
-        st.waits.land(TypeId::of::<Q>(), &self.0);
-    }
-    fn seal(&self, db: &Db) {
-        let mut st = db.lock();
-        if let Ok(Some(m)) =
-            Db::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>()).map(|t| t.get_mut(&self.0))
-        {
-            m.provisional = None;
-            m.durable = true;
-        }
-    }
-    fn derive_durable(&self, db: &Db) -> bool {
-        fn held<'a, Q: Query>(st: &'a mut State, key: &Q::Key) -> Option<&'a mut Memo<Answer<Q>>> {
-            Db::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>())
-                .ok()?
-                .get_mut(key)
-        }
-        let mut st = db.lock();
-        let Some(deps) = held::<Q>(&mut st, &self.0).map(|m| m.deps.clone()) else {
-            return false;
-        };
-        let durable = st.all_durable(&deps);
-        let Some(m) = held::<Q>(&mut st, &self.0) else {
-            return false;
-        };
-        let changed = m.durable != durable;
-        m.durable = durable;
-        changed
-    }
 }
 
 mod cancel;
+mod cycle;
 mod dep;
 mod flight;
 mod inputs;
 mod preload;
 mod rows;
+mod settle;
 mod shared;
 mod trace;
 pub use cancel::{Cancelled, Lease};
@@ -784,6 +669,7 @@ pub use flight::Spawn;
 use flight::{Ask, Landing};
 pub use preload::{Exported, Reads, Refusal};
 pub use rows::{Held, Row};
+use settle::{held, Member};
 pub use shared::Shared;
 use trace::{computing, DbNames};
 

@@ -37,6 +37,7 @@ impl Db {
             changed: rev,
             durable,
             provisional: None,
+            cycle: None,
         };
         table.insert(key, memo);
         st.revision = rev;
@@ -66,6 +67,7 @@ impl Db {
                 changed: rev,
                 durable: false,
                 provisional: None,
+                cycle: None,
             };
             Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
             let mut dead = dep::Dead::new();
