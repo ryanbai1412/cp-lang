@@ -6,6 +6,7 @@
 //! each of those carries exactly one diagnostic.
 
 mod expr;
+mod foreign;
 mod item;
 mod nest;
 mod pattern;

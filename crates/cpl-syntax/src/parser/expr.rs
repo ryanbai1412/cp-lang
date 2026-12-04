@@ -100,6 +100,7 @@ impl Parser<'_> {
     }
 
     fn chain(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
+        self.foreign_prefix();
         let (at, start, mut top, mut wraps) = (self.checkpoint(), self.span().start, None, 0);
         self.operand(min);
         loop {
@@ -317,7 +318,7 @@ impl Parser<'_> {
         self.postfix();
     }
 
-    fn postfix(&mut self) {
+    pub(super) fn postfix(&mut self) {
         let at = self.checkpoint();
         self.primary();
         let mut wraps = 0;
@@ -417,6 +418,7 @@ impl Parser<'_> {
     }
 
     pub(super) fn arg(&mut self) {
+        self.foreign_prefix();
         self.start(NodeKind::Arg);
         if self.nth(1) == T::Colon && (self.at(T::Ident) || self.peek().spelling().is_some()) {
             self.bump();
@@ -845,6 +847,9 @@ impl Parser<'_> {
     /// `(e)`, a tuple `()`, `(a,)`, `(a, b)`, or a record `(x: 1, y:)`,
     /// `(..a, to: u)`, `(to: e.v, ..e without (u, v))` (R12.11.4).
     fn paren(&mut self) {
+        if self.c_cast() {
+            return;
+        }
         let mut elems = 0;
         let mut comma = false;
         let mut record = self.record_ahead();

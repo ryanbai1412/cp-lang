@@ -165,6 +165,7 @@ impl Parser<'_> {
                 let at = self.checkpoint();
                 self.let_stmt(at);
             }
+            T::Ident if self.c_auto_ahead() => self.c_auto(),
             T::Const => {
                 let at = self.checkpoint();
                 self.const_decl(at);
@@ -245,15 +246,8 @@ impl Parser<'_> {
         }
         self.start_at(at, NodeKind::LetStmt);
         let let_at = self.span();
-        self.bump();
-        // `let mut` is the foreign spelling of `var`: said once, and read as the `var` it means.
-        if self.at(T::Mut) {
-            let both = Span::new(let_at.start, self.span().end);
-            let err = msgs::stmt::LET_MUT.error(both, &[]);
-            self.diagnostics
-                .push(err.with_fix("write `var`", both, "var"));
-            self.bump();
-        }
+        self.bump_as(self.let_keyword());
+        self.let_mut(let_at);
         self.pattern();
         while self.eat(T::Comma) {
             self.pattern();

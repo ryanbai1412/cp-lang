@@ -509,6 +509,26 @@ pub static LIST_PATTERN: Shape = shape(
     "index it, `let a = xs[0]`, or unpack a tuple: `let (a, b) = (xs[0], xs[1])`",
     "indexing and a tuple are both right; the writer picks",
 );
+/// C's type words, and the type a C cast to them converts with: `(long long)n` is `Int(n)`
+/// (`c_cast_int`), `(double)x` is `F64(x)` (`c_cast_float`).
+pub static C_CASTS: [(&[&str], &str, &Shape); 2] = [
+    (
+        &[
+            "int", "long", "ll", "unsigned", "signed", "short", "size_t", "int64_t", "i64", "lld",
+        ],
+        "Int",
+        &C_CAST_INT,
+    ),
+    (&["double", "float", "ld"], "F64", &C_CAST_FLOAT),
+];
+
+/// C++'s type words written where `let` goes: `auto x = 0`, `int x = 0` (`c_auto`).
+pub static C_DECL_WORDS: [&str; 7] = ["auto", "int", "long", "double", "bool", "string", "char"];
+
+/// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
+/// `print(a)` (`python_splat`).
+pub static PRINTS_ITEMS: &str = "print";
+
 /// C++ pair's part names, in order: `p.first` is a tuple's `.0` (`member_advice_3`).
 pub static PAIR_PARTS: [&str; 2] = ["first", "second"];
 pub static MEMBER_ADVICE_3: Shape = shape(
@@ -558,7 +578,7 @@ pub static PYTHON_SPLAT_2: Shape = shape(
     "python_splat_2",
     codes::REMOVED_SYNTAX,
     "pass the list itself, or its items one by one",
-    "",
+    ARGS_VARY,
 );
 pub static PYTHON_TERNARY: Shape = shape(
     "python_ternary",
@@ -615,12 +635,7 @@ pub static SUM: Shape = shape(
     "",
 );
 pub static SUM_2: Shape = shape("sum_2", codes::PARENS_MEAN_WORK, "write `{}()`", "");
-pub static C_ADDRESS_2: Shape = shape(
-    "c_address_2",
-    codes::MISSING_MUT_AT_CALL,
-    "drop the `&`",
-    "",
-);
+pub static C_ADDRESS_2: Shape = shape("c_address_2", codes::REMOVED_SYNTAX, "drop the `&`", "");
 pub static UNDECLARED_RETURN: Shape = shape(
     "undeclared_return",
     codes::TYPE_MISMATCH,
