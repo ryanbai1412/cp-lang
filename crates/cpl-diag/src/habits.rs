@@ -692,6 +692,17 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// C++'s call that counts a key's copies, which a keyed collection tests with `in`.
+pub static KEYED_COUNT_CALL: &[&str] = &["count"];
+
+/// The test that key `k` is in `m`.
+pub fn keyed_count(k: &str, m: &str) -> String {
+    crate::msgs::fill("{} in {}", &[&k, &m])
+}
+
+/// What Python's empty dict is called, for the map role's struct an untyped `{}` stands for.
+pub static EMPTY_DICT_KIND: &str = "map";
+
 /// A receiver's members listed for one it lacks: ten at most, then how many more.
 pub fn listed(names: &[&str]) -> Option<String> {
     const SHOWN: usize = 10;
@@ -925,7 +936,7 @@ pub static BRACKET_TYPE_ARGS: Shape = shape(
 
 pub static KEYED_COUNT: Shape = shape(
     "keyed_count",
-    codes::UNKNOWN_FIELD,
+    codes::TYPE_MISMATCH,
     "test a key with `in`: `{}`",
     "",
 );

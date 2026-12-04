@@ -19,7 +19,12 @@ impl Infer<'_> {
             return Self::error_node(span);
         }
         let Some((args, name)) = call.zip(getter) else {
-            return self.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want);
+            let (seen, decl) = (self.errors.len(), f.decl);
+            let (TArg::Value(x) | TArg::Mut(x)) = &recv;
+            let at = Some((x.span, x.ty.clone()));
+            let v = self.call_fn(f, Some(recv), call.unwrap_or(&[]), span, want);
+            self.keyed_count(decl, at, call, span, seen);
+            return v;
         };
         let v = self.call_fn(f, Some(recv), &[], span, None);
         let called = matches!(self.shallow(&v.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error);

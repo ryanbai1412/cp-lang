@@ -185,6 +185,40 @@ impl<'a> Infer<'a> {
         );
         true
     }
+    /// `m.count(k)` whose argument does not fit, on a receiver `in` tests: C++ counts a key's
+    /// copies, which is `k in m` here. Gives the mismatch reported at `seen` that help and fix.
+    pub(super) fn keyed_count(
+        &mut self,
+        decl: FnId,
+        recv: Option<(Span, Ty)>,
+        call: Option<&[CallArg]>,
+        span: Span,
+        seen: usize,
+    ) {
+        let (Some([arg]), Some((at, ty))) = (call, recv) else {
+            return;
+        };
+        let named = cpl_diag::habits::KEYED_COUNT_CALL.contains(&self.items.f(decl).name.as_str());
+        let mismatch =
+            (self.errors.get(seen)).is_some_and(|m| m.code == cpl_diag::codes::TYPE_MISMATCH);
+        if !(named && mismatch && arg.label.is_none()) {
+            return;
+        }
+        let rt = self.recv_ty(&ty);
+        let traits =
+            (self.syms.get("in")).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
+        if !traits.into_iter().any(|tr| self.has_impl(&rt, tr)) {
+            return;
+        }
+        let new = cpl_diag::habits::keyed_count(&self.text(arg.at), &self.text(at));
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&new]),
+            edits: vec![(self.b.item.at(span), new.clone())],
+        };
+        let msg = &mut self.errors[seen];
+        msg.help = Some(cpl_diag::habits::KEYED_COUNT.say(&[&new]));
+        msg.fixes.push(fix);
+    }
     /// `a op b` on a struct, as its operator trait's fn, unless `a`'s one impl of the trait takes
     /// another right side: then E0606 with the impl `b`
     /// needs, or E0302 with the call `b` lacks.

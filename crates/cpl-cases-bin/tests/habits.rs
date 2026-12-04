@@ -18,10 +18,8 @@ const CHECKER: &str = "habits: checker port at the cause";
 
 const OWED: &[(&str, &str)] = &[
     ("changes", CHECKER),
-    ("empty_dict", CHECKER),
     ("gets", CHECKER),
     ("heap_methods", CHECKER),
-    ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),
     ("member_for_call_2", CHECKER),
     ("partition_point", CHECKER),

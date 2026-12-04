@@ -1,5 +1,6 @@
 //! A literal another language writes for the wanted type: `"a"` for a `Char`, `{}` for an empty
-//! value of a struct made with no arguments (the `char_literal_fix` and `empty_braces` habits).
+//! value of a struct made with no arguments, or Python's empty dict where no type is wanted (the
+//! `char_literal_fix`, `empty_braces` and `empty_dict` habits).
 use super::*;
 
 impl Infer<'_> {
@@ -24,6 +25,9 @@ impl Infer<'_> {
         want: Option<&Ty>,
         span: Span,
     ) -> bool {
+        if want.is_none() && b.entries().next().is_none() {
+            return self.empty_dict(span);
+        }
         let Some(wt @ Ty::Struct(s, ..)) = want.map(|w| self.shallow(w)) else {
             return false;
         };
@@ -40,6 +44,22 @@ impl Infer<'_> {
         let text = cpl_diag::msgs::check::TYPE_MISMATCH_EXPECTED_FOUND.say(&[&w, &"()"]);
         self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
         let help = cpl_diag::habits::EMPTY_BRACES.say(&[&w, &new]);
+        self.habit_fix(help, new, span);
+        true
+    }
+    /// `{}` where no type is wanted, `var d = {}`: Python's empty dict, the map role's struct
+    /// made with no arguments, whose key and value types come from its uses.
+    fn empty_dict(&mut self, span: Span) -> bool {
+        let Some(m) = self.role_structs.role_struct(Role::Map) else {
+            return false;
+        };
+        let (kind, new) = (
+            cpl_diag::habits::EMPTY_DICT_KIND,
+            format!("{}()", self.items.s(m).name),
+        );
+        let text = cpl_diag::msgs::check::EMPTY_BLOCK_NOT_EMPTY.say(&[&"{}", &kind]);
+        self.err(span, Msg::verdict(cpl_diag::codes::TYPE_MISMATCH, text));
+        let help = cpl_diag::habits::EMPTY_DICT.say(&[&kind, &new]);
         self.habit_fix(help, new, span);
         true
     }
