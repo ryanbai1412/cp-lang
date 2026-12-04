@@ -980,7 +980,7 @@ core-02/alias-walks-as-aliased-type.cp	check	next	pass
 core-02/alias-walks-as-aliased-type.cp	run	canonical	pass	
 core-02/alias-walks-as-aliased-type.cp	run	engine	pass	
 core-02/alias-walks-as-aliased-type.cp	run	interp	pass	
-core-02/an-if-over-two-read-positions-is-a-position.cp	check	next	wrong-reject	check: program:10:24: E0302: expected `Int`, found `Pos`
+core-02/an-if-over-two-read-positions-is-a-position.cp	check	next	wrong-reject	check: program:11:1: E0606: `Bool` does not implement `Show`
 core-02/and-let-is-rejected.cp	check	next	pass	E0503: a `let` condition is joined to the next one with `,`, not `and`
 core-02/and-then-skips-none.cp	check	next	pass	
 core-02/and-then-skips-none.cp	run	canonical	pass	
@@ -3589,19 +3589,23 @@ core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	run	engine	pass
 core-05/a-closure-calling-a-method-holds-what-the-method-adds.cp	run	interp	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	check	next	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	canonical	pass	
+core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	cpp	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	engine	pass	
 core-05/a-closure-in-an-optional-the-callee-only-calls-borrows-its-list.cp	run	interp	pass	
 core-05/a-closure-lending-a-heap-local-copies.cp	check	next	pass	
 core-05/a-closure-lending-a-heap-local-copies.cp	run	canonical	pass	
+core-05/a-closure-lending-a-heap-local-copies.cp	run	cpp	pass	
 core-05/a-closure-lending-a-heap-local-copies.cp	run	engine	pass	
 core-05/a-closure-lending-a-heap-local-copies.cp	run	interp	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	check	next	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	canonical	pass	
+core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	cpp	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	engine	pass	
 core-05/a-closure-passes-a-tuple-beside-a-mut-arg.cp	run	interp	pass	
 core-05/a-copied-closure-holder-cannot-outlive-its-capture.cp	check	next	pass	E0603: `mk` returns a function that uses a `var` of the fn that made it; the variable is gone by then
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	check	next	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	canonical	pass	
+core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	cpp	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	engine	pass	
 core-05/a-copy-bound-makes-a-t-plain-in-its-body.cp	run	interp	pass	
 core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	check	next	pass	
@@ -3611,14 +3615,17 @@ core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	engine	pass
 core-05/a-derived-clone-keeps-a-nested-structs-closures.cp	run	interp	pass	
 core-05/a-field-moved-leaves-the-others.cp	check	next	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	canonical	pass	
+core-05/a-field-moved-leaves-the-others.cp	run	cpp	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	engine	pass	
 core-05/a-field-moved-leaves-the-others.cp	run	interp	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	check	next	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	canonical	pass	
+core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	cpp	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	engine	pass	
 core-05/a-fn-copied-from-a-lent-param-borrows-only-its-captures.cp	run	interp	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	check	next	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	canonical	pass	
+core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	cpp	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	engine	pass	
 core-05/a-fn-copies-a-top-level-heap-value-with-clone.cp	run	interp	pass	
 core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	check	next	pass	
@@ -3629,6 +3636,7 @@ core-05/a-free-fn-named-like-a-builtin-method-is-callable.cp	run	interp	pass
 core-05/a-generic-body-moves-a-t-like-a-heap-value.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	check	next	pass	
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	canonical	pass	
+core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	cpp	pass	
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	engine	pass	
 core-05/a-global-copy-passed-to-a-fn-that-writes-it-is-fine.cp	run	interp	pass	
 core-05/a-global-passed-to-a-fn-that-writes-it-is-two-accesses.cp	check	next	pass	E0602: `g` is lent to this call, and the fn it calls writes it
@@ -3645,14 +3653,17 @@ core-05/a-let-lists-element-has-no-cell-to-write.cp	check	next	pass	E0401: `ns` 
 core-05/a-library-module-top-level-var-rejects.cp	check	next	pass	E0611: a top-level `var` is allowed only in the program's main file; make it a `let`, or pass the state to the fns that change it
 core-05/a-list-given-to-a-var-array-param-moves.cp	check	next	pass	
 core-05/a-list-given-to-a-var-array-param-moves.cp	run	canonical	pass	
+core-05/a-list-given-to-a-var-array-param-moves.cp	run	cpp	pass	
 core-05/a-list-given-to-a-var-array-param-moves.cp	run	engine	pass	
 core-05/a-list-given-to-a-var-array-param-moves.cp	run	interp	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	check	next	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	canonical	pass	
+core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	cpp	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	engine	pass	
 core-05/a-list-read-as-an-int-keyed-array-is-lent-twice.cp	run	interp	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	check	next	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	canonical	pass	
+core-05/a-main-file-top-level-var-is-allowed.cp	run	cpp	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	engine	pass	
 core-05/a-main-file-top-level-var-is-allowed.cp	run	interp	pass	
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	check	next	pass	
@@ -3662,11 +3673,13 @@ core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	engine	pass
 core-05/a-move-in-a-way-that-returns-leaves-the-rest.cp	run	interp	pass	
 core-05/a-mut-method-on-a-cells-unwrapped-field-in-a-let-writes-it.cp	check	next	pass	
 core-05/a-mut-method-on-a-cells-unwrapped-field-in-a-let-writes-it.cp	run	canonical	pass	
+core-05/a-mut-method-on-a-cells-unwrapped-field-in-a-let-writes-it.cp	run	cpp	pass	
 core-05/a-mut-method-on-a-cells-unwrapped-field-in-a-let-writes-it.cp	run	engine	pass	
 core-05/a-mut-method-on-a-cells-unwrapped-field-in-a-let-writes-it.cp	run	interp	pass	
 core-05/a-mut-method-on-a-temporarys-field-is-e0403.cp	check	next	pass	E0403: a `mut self` method needs a place
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	check	next	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	canonical	pass	
+core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	cpp	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	engine	pass	
 core-05/a-mut-method-on-a-var-lists-cell-field-writes-it.cp	run	interp	pass	
 core-05/a-param-from-a-global-its-fn-writes-is-two-accesses.cp	check	next	pass	E0602: `a` is lent to this call, and the fn it calls writes it
@@ -3677,16 +3690,25 @@ core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	engine	pass
 core-05/a-param-read-each-loop-round-is-not-moved-before-it.cp	run	interp	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	check	next	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	canonical	pass	
+core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	cpp	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	engine	pass	
 core-05/a-place-pair-lends-its-mut-form-to-mut-methods-and-params.cp	run	interp	pass	
 core-05/a-place-pair-reads-a-read-param-and-never-writes-it.cp	check	next	pass	E0403: `s` is a parameter, so it cannot be lent `mut`; declare it `mut s` or `var s`
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	check	next	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	canonical	pass	
+core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	cpp	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	engine	pass	
 core-05/a-place-pair-reads-and-writes-under-one-name.cp	run	interp	pass	
 core-05/a-positional-arg-never-binds-a-named-only-param.cp	check	next	wrong-error	wanted E0303 on line 6, got: check: program:6:7: E0310: no `fn sorted` takes 
+core-05/a-row-of-a-list-of-lists-is-lent-until-its-last-read.cp	check	next	pass	E0602: `a` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
+core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	check	next	pass	
+core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	run	canonical	pass	
+core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	run	cpp	pass	
+core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	run	engine	pass	
+core-05/a-row-of-a-list-of-lists-is-read-in-place.cp	run	interp	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	check	next	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	canonical	pass	
+core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	cpp	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	engine	pass	
 core-05/a-std-call-writes-none-of-the-callers-globals.cp	run	interp	pass	
 core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	check	next	pass	
@@ -3696,6 +3718,7 @@ core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	engine	pass
 core-05/a-struct-holding-a-closure-lets-its-capture-change.cp	run	interp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	check	next	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	canonical	pass	
+core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	cpp	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	engine	pass	
 core-05/a-tuple-built-for-a-comparison-lends-what-it-wraps.cp	run	interp	pass	
 core-05/a-turns-lends-end-in-a-fn.cp	check	next	pass	
@@ -3705,6 +3728,7 @@ core-05/a-turns-lends-end-in-a-fn.cp	run	engine	pass
 core-05/a-turns-lends-end-in-a-fn.cp	run	interp	pass	
 core-05/a-turns-lends-end-with-the-turn.cp	check	next	pass	
 core-05/a-turns-lends-end-with-the-turn.cp	run	canonical	pass	
+core-05/a-turns-lends-end-with-the-turn.cp	run	cpp	pass	
 core-05/a-turns-lends-end-with-the-turn.cp	run	engine	pass	
 core-05/a-turns-lends-end-with-the-turn.cp	run	interp	pass	
 core-05/a-user-method-on-self-does-not-change-its-receiver.cp	check	next	pass	
@@ -3720,6 +3744,7 @@ core-05/a-var-param-at-a-last-read-is-lent-not-moved.cp	run	interp	pass
 core-05/a-var-param-moved-out-cannot-be-read.cp	check	next	pass	E0608: `x` is used here after it was moved = help: write `x.clone()` where it moved to keep both
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	check	next	pass	
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	canonical	pass	
+core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	cpp	pass	
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	engine	pass	
 core-05/a-view-cut-from-a-getter-of-a-lent-field-is-the-callers.cp	run	interp	pass	
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	check	next	pass	
@@ -3735,10 +3760,12 @@ core-05/amp-mut-param-is-rejected.cp	check	next	pass	E0503: CP Lang has no `&mut
 core-05/an-attribute-off-the-trust-list-is-rejected.cp	check	next	pass	E0107: unknown decorator `@noalias` = help: the decorators are `@test`, `@alt`, `@gen`, `@check`, `@interactor`, `@memo`, `@get`, `@cache`, `@bits`, `@trusted`,
 core-05/an-optional-read-param-lends-its-argument.cp	check	next	pass	
 core-05/an-optional-read-param-lends-its-argument.cp	run	canonical	pass	
+core-05/an-optional-read-param-lends-its-argument.cp	run	cpp	pass	
 core-05/an-optional-read-param-lends-its-argument.cp	run	engine	pass	
 core-05/an-optional-read-param-lends-its-argument.cp	run	interp	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	check	next	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	canonical	pass	
+core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	cpp	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	engine	pass	
 core-05/assign-an-elements-field-from-a-mut-self-call.cp	run	interp	pass	
 core-05/at-assign-is-index-assign.cp	check	next	wrong-reject	check: program:4:3: E0701: `a.at` is ambiguous: both `IndexGet` and `IndexMut` give `List<Int>` a `at`
@@ -3772,6 +3799,7 @@ core-05/cache-skipped-by-eq.cp	run	engine	pass
 core-05/cache-skipped-by-eq.cp	run	interp	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	check	next	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	run	canonical	pass	
+core-05/cache-skipped-by-ord-hash-print.cp	run	cpp	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	run	engine	pass	
 core-05/cache-skipped-by-ord-hash-print.cp	run	interp	pass	
 core-05/cache-walk-then-find.cp	check	next	pass	E0602: `self` is lent to the loop this is in; it can't change while the loop walks it
@@ -3796,15 +3824,18 @@ core-05/captured-not-moved.cp	check	next	pass	E0607: `xs` is moved here while `f
 core-05/cell-binding-blocks-a-write-before-its-last-use.cp	check	next	pass	E0602: `m` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/cell-binding-frees-its-map-after-last-use.cp	check	next	pass	
 core-05/cell-binding-frees-its-map-after-last-use.cp	run	canonical	pass	
+core-05/cell-binding-frees-its-map-after-last-use.cp	run	cpp	pass	
 core-05/cell-binding-frees-its-map-after-last-use.cp	run	engine	pass	
 core-05/cell-binding-frees-its-map-after-last-use.cp	run	interp	pass	
 core-05/cell-write-reads-its-key.cp	check	next	pass	
 core-05/cell-write-reads-its-key.cp	run	canonical	pass	
+core-05/cell-write-reads-its-key.cp	run	cpp	pass	
 core-05/cell-write-reads-its-key.cp	run	engine	pass	
 core-05/cell-write-reads-its-key.cp	run	interp	pass	
 core-05/chunks-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/clone-keeps-source.cp	check	next	pass	
 core-05/clone-keeps-source.cp	run	canonical	pass	
+core-05/clone-keeps-source.cp	run	cpp	pass	
 core-05/clone-keeps-source.cp	run	engine	pass	
 core-05/clone-keeps-source.cp	run	interp	pass	
 core-05/closure-arg-called.cp	check	next	pass	
@@ -3817,25 +3848,30 @@ core-05/closure-arg-not-kept.cp	check	next	pass	E0603: a value that borrows what
 core-05/closure-arg-reads-the-lent-place.cp	check	next	wrong-reject	own: program:7:5: E0602: `hs` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-callback-iterator-harmless-callback.cp	check	next	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	canonical	pass	
+core-05/closure-b-callback-iterator-harmless-callback.cp	run	cpp	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	engine	pass	
 core-05/closure-b-callback-iterator-harmless-callback.cp	run	interp	pass	
 core-05/closure-b-callback-iterator-over-var.cp	check	next	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	canonical	pass	
+core-05/closure-b-callback-iterator-over-var.cp	run	cpp	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	engine	pass	
 core-05/closure-b-callback-iterator-over-var.cp	run	interp	pass	
 core-05/closure-b-callback-writes-iterated-list.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-captured-var-cannot-move.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
 core-05/closure-b-captures-loop-item.cp	check	next	pass	
 core-05/closure-b-captures-loop-item.cp	run	canonical	pass	
+core-05/closure-b-captures-loop-item.cp	run	cpp	pass	
 core-05/closure-b-captures-loop-item.cp	run	engine	pass	
 core-05/closure-b-captures-loop-item.cp	run	interp	pass	
 core-05/closure-b-closure-args-handed-to-each-other.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-closure-calls-writing-sibling.cp	check	next	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	canonical	pass	
+core-05/closure-b-closure-calls-writing-sibling.cp	run	cpp	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	engine	pass	
 core-05/closure-b-closure-calls-writing-sibling.cp	run	interp	pass	
 core-05/closure-b-dfs-writes-outer-counter.cp	check	next	pass	
 core-05/closure-b-dfs-writes-outer-counter.cp	run	canonical	pass	
+core-05/closure-b-dfs-writes-outer-counter.cp	run	cpp	pass	
 core-05/closure-b-dfs-writes-outer-counter.cp	run	engine	pass	
 core-05/closure-b-dfs-writes-outer-counter.cp	run	interp	pass	
 core-05/closure-b-field-precise-capture.cp	check	next	pass	
@@ -3845,24 +3881,29 @@ core-05/closure-b-field-precise-capture.cp	run	engine	pass
 core-05/closure-b-field-precise-capture.cp	run	interp	pass	
 core-05/closure-b-forwards-fn-param.cp	check	next	pass	
 core-05/closure-b-forwards-fn-param.cp	run	canonical	pass	
+core-05/closure-b-forwards-fn-param.cp	run	cpp	pass	
 core-05/closure-b-forwards-fn-param.cp	run	engine	pass	
 core-05/closure-b-forwards-fn-param.cp	run	interp	pass	
 core-05/closure-b-generator-holds-closure.cp	check	next	pass	
 core-05/closure-b-generator-holds-closure.cp	run	canonical	pass	
+core-05/closure-b-generator-holds-closure.cp	run	cpp	pass	
 core-05/closure-b-generator-holds-closure.cp	run	engine	pass	
 core-05/closure-b-generator-holds-closure.cp	run	interp	pass	
 core-05/closure-b-holder-callbacks-write-shared-state.cp	check	next	pass	
 core-05/closure-b-holder-callbacks-write-shared-state.cp	run	canonical	pass	
+core-05/closure-b-holder-callbacks-write-shared-state.cp	run	cpp	pass	
 core-05/closure-b-holder-callbacks-write-shared-state.cp	run	engine	pass	
 core-05/closure-b-holder-callbacks-write-shared-state.cp	run	interp	pass	
 core-05/closure-b-holder-not-returned-past-source.cp	check	next	pass	E0603: `make` would return a value that borrows `t`, which is gone when it returns; return a `.clone()`
 core-05/closure-b-holder-reads-live.cp	check	next	pass	
 core-05/closure-b-holder-reads-live.cp	run	canonical	pass	
+core-05/closure-b-holder-reads-live.cp	run	cpp	pass	
 core-05/closure-b-holder-reads-live.cp	run	engine	pass	
 core-05/closure-b-holder-reads-live.cp	run	interp	pass	
 core-05/closure-b-holder-use-conflicts-with-mut-arg.cp	check	next	pass	E0602: `turn` is lent while this call runs, and a closure it runs uses it; one of the two writes it
 core-05/closure-b-lazy-view-reads-live.cp	check	next	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lazy-view-reads-live.cp	run	cpp	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	engine	pass	
 core-05/closure-b-lazy-view-reads-live.cp	run	interp	pass	
 core-05/closure-b-lends-fn-type-callee-returns.cp	check	next	pass	E0603: `first` would return `f`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
@@ -3871,6 +3912,7 @@ core-05/closure-b-lends-fn-type-move-keeps-closure.cp	check	next	pass	E0602: `f`
 core-05/closure-b-lends-fn-type-owned-slot.cp	check	next	pass	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 core-05/closure-b-lends-fn-type-reads-live.cp	check	next	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lends-fn-type-reads-live.cp	run	cpp	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	engine	pass	
 core-05/closure-b-lends-fn-type-reads-live.cp	run	interp	pass	
 core-05/closure-b-lends-fn-type-set-lends.cp	check	next	pass	E0602: `a` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
@@ -3882,6 +3924,7 @@ core-05/closure-b-lends-fn-type-sort-key.cp	run	interp	pass
 core-05/closure-b-lent-result-keeps-capture-lent.cp	check	next	pass	E0602: `adj` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/closure-b-lent-result-reads-live.cp	check	next	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	canonical	pass	
+core-05/closure-b-lent-result-reads-live.cp	run	cpp	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	engine	pass	
 core-05/closure-b-lent-result-reads-live.cp	run	interp	pass	
 core-05/closure-b-loop-item-closure-escapes.cp	check	next	pass	E0603: a value that borrows `$list` would be stored in `fs`, which outlives it; store a `.clone()`
@@ -3890,14 +3933,17 @@ core-05/closure-b-move-closure-cannot-write.cp	check	next	pass	E0609: `c` belong
 core-05/closure-b-move-closure-has-no-clone.cp	check	next	pass	E0606: fn values implement no trait, so they have no `clone`: one with no heap captures copies as it is; make an owning one again where a second is needed (R05.
 core-05/closure-b-move-closures-in-a-list.cp	check	next	pass	
 core-05/closure-b-move-closures-in-a-list.cp	run	canonical	pass	
+core-05/closure-b-move-closures-in-a-list.cp	run	cpp	pass	
 core-05/closure-b-move-closures-in-a-list.cp	run	engine	pass	
 core-05/closure-b-move-closures-in-a-list.cp	run	interp	pass	
 core-05/closure-b-move-copies-plain-var.cp	check	next	pass	
 core-05/closure-b-move-copies-plain-var.cp	run	canonical	pass	
+core-05/closure-b-move-copies-plain-var.cp	run	cpp	pass	
 core-05/closure-b-move-copies-plain-var.cp	run	engine	pass	
 core-05/closure-b-move-copies-plain-var.cp	run	interp	pass	
 core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	check	next	pass	
 core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	canonical	pass	
+core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	cpp	pass	
 core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	engine	pass	
 core-05/closure-b-move-is-a-word-only-before-a-lambda.cp	run	interp	pass	
 core-05/closure-b-move-returns-owned-capture.cp	check	next	pass	
@@ -3907,36 +3953,44 @@ core-05/closure-b-move-returns-owned-capture.cp	run	engine	pass
 core-05/closure-b-move-returns-owned-capture.cp	run	interp	pass	
 core-05/closure-b-move-takes-a-top-level-binding.cp	check	next	pass	
 core-05/closure-b-move-takes-a-top-level-binding.cp	run	canonical	pass	
+core-05/closure-b-move-takes-a-top-level-binding.cp	run	cpp	pass	
 core-05/closure-b-move-takes-a-top-level-binding.cp	run	engine	pass	
 core-05/closure-b-move-takes-a-top-level-binding.cp	run	interp	pass	
 core-05/closure-b-move-takes-its-capture.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/closure-b-mutual-recursion.cp	check	next	pass	
 core-05/closure-b-mutual-recursion.cp	run	canonical	pass	
+core-05/closure-b-mutual-recursion.cp	run	cpp	pass	
 core-05/closure-b-mutual-recursion.cp	run	engine	pass	
 core-05/closure-b-mutual-recursion.cp	run	interp	pass	
 core-05/closure-b-nested-callback-writes-iterated-list.cp	check	next	pass	E0602: `a` is lent to this call, and a closure it runs uses it too; one of the two writes it
 core-05/closure-b-owner-reads-between-calls.cp	check	next	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	canonical	pass	
+core-05/closure-b-owner-reads-between-calls.cp	run	cpp	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	engine	pass	
 core-05/closure-b-owner-reads-between-calls.cp	run	interp	pass	
 core-05/closure-b-reads-let-by-copy.cp	check	next	pass	
 core-05/closure-b-reads-let-by-copy.cp	run	canonical	pass	
+core-05/closure-b-reads-let-by-copy.cp	run	cpp	pass	
 core-05/closure-b-reads-let-by-copy.cp	run	engine	pass	
 core-05/closure-b-reads-let-by-copy.cp	run	interp	pass	
 core-05/closure-b-reads-var-live.cp	check	next	pass	
 core-05/closure-b-reads-var-live.cp	run	canonical	pass	
+core-05/closure-b-reads-var-live.cp	run	cpp	pass	
 core-05/closure-b-reads-var-live.cp	run	engine	pass	
 core-05/closure-b-reads-var-live.cp	run	interp	pass	
 core-05/closure-b-sibling-callbacks-in-one-call.cp	check	next	pass	
 core-05/closure-b-sibling-callbacks-in-one-call.cp	run	canonical	pass	
+core-05/closure-b-sibling-callbacks-in-one-call.cp	run	cpp	pass	
 core-05/closure-b-sibling-callbacks-in-one-call.cp	run	engine	pass	
 core-05/closure-b-sibling-callbacks-in-one-call.cp	run	interp	pass	
 core-05/closure-b-siblings-share-written-state.cp	check	next	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	canonical	pass	
+core-05/closure-b-siblings-share-written-state.cp	run	cpp	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	engine	pass	
 core-05/closure-b-siblings-share-written-state.cp	run	interp	pass	
 core-05/closure-b-two-closures-one-type.cp	check	next	pass	
 core-05/closure-b-two-closures-one-type.cp	run	canonical	pass	
+core-05/closure-b-two-closures-one-type.cp	run	cpp	pass	
 core-05/closure-b-two-closures-one-type.cp	run	engine	pass	
 core-05/closure-b-two-closures-one-type.cp	run	interp	pass	
 core-05/closure-b-use-after-move-capture.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
@@ -3961,6 +4015,7 @@ core-05/closure-capturing-a-view-keeps-its-source-lent.cp	check	next	pass	E0602:
 core-05/closure-lends-captured-list.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
 core-05/closure-moves-heap-local-at-last-use.cp	check	next	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	run	canonical	pass	
+core-05/closure-moves-heap-local-at-last-use.cp	run	cpp	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	run	engine	pass	
 core-05/closure-moves-heap-local-at-last-use.cp	run	interp	pass	
 core-05/closure-not-at-last-use-stays-lent.cp	check	next	pass	E0603: `f` would return a value that borrows `xs`, which is gone when it returns; return a `.clone()`
@@ -3973,6 +4028,7 @@ core-05/closure-param-read-twice.cp	run	interp	pass
 core-05/closure-reading-last-use-local-is-returned.cp	check	next	pass	E0603: `counter` would return a value that borrows `c`, which is gone when it returns; return a `.clone()`
 core-05/closure-returned-by-move.cp	check	next	pass	
 core-05/closure-returned-by-move.cp	run	canonical	pass	
+core-05/closure-returned-by-move.cp	run	cpp	pass	
 core-05/closure-returned-by-move.cp	run	engine	pass	
 core-05/closure-returned-by-move.cp	run	interp	pass	
 core-05/coalesce-a-fresh-optional-into-a-binding.cp	check	next	pass	
@@ -3995,10 +4051,12 @@ core-05/destructured-top-level-tuple-owns-its-parts.cp	run	engine	pass
 core-05/destructured-top-level-tuple-owns-its-parts.cp	run	interp	pass	
 core-05/disjoint-fields.cp	check	next	pass	
 core-05/disjoint-fields.cp	run	canonical	pass	
+core-05/disjoint-fields.cp	run	cpp	pass	
 core-05/disjoint-fields.cp	run	engine	pass	
 core-05/disjoint-fields.cp	run	interp	pass	
 core-05/drain-yields-owned-items.cp	check	next	pass	
 core-05/drain-yields-owned-items.cp	run	canonical	pass	
+core-05/drain-yields-owned-items.cp	run	cpp	pass	
 core-05/drain-yields-owned-items.cp	run	engine	pass	
 core-05/drain-yields-owned-items.cp	run	interp	pass	
 core-05/element-field-let-then-sibling-read.cp	check	next	pass	
@@ -4014,21 +4072,25 @@ core-05/elements-proved-apart.cp	run	engine	pass
 core-05/elements-proved-apart.cp	run	interp	pass	
 core-05/enum-with-payloads-clones-its-variant.cp	check	next	pass	
 core-05/enum-with-payloads-clones-its-variant.cp	run	canonical	pass	
+core-05/enum-with-payloads-clones-its-variant.cp	run	cpp	pass	
 core-05/enum-with-payloads-clones-its-variant.cp	run	engine	pass	
 core-05/enum-with-payloads-clones-its-variant.cp	run	interp	pass	
 core-05/exercise-01-move-then-use-new-name.cp	check	next	pass	
 core-05/exercise-01-move-then-use-new-name.cp	run	canonical	pass	
+core-05/exercise-01-move-then-use-new-name.cp	run	cpp	pass	
 core-05/exercise-01-move-then-use-new-name.cp	run	engine	pass	
 core-05/exercise-01-move-then-use-new-name.cp	run	interp	pass	
 core-05/exercise-02-use-after-move.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/exercise-03-plain-record-copies.cp	check	next	pass	
 core-05/exercise-03-plain-record-copies.cp	run	canonical	pass	
+core-05/exercise-03-plain-record-copies.cp	run	cpp	pass	
 core-05/exercise-03-plain-record-copies.cp	run	engine	pass	
 core-05/exercise-03-plain-record-copies.cp	run	interp	pass	
 core-05/exercise-04-var-from-lent-param.cp	check	next	wrong-error	wanted E0608 on line 4, got: own: program:5:5: E0403: `ys` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
 core-05/exercise-05-mut-of-let.cp	check	next	pass	E0403: `b` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/exercise-06-view-dies-before-write.cp	check	next	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	canonical	pass	
+core-05/exercise-06-view-dies-before-write.cp	run	cpp	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	engine	pass	
 core-05/exercise-06-view-dies-before-write.cp	run	interp	pass	
 core-05/exercise-07-write-while-view-lives.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
@@ -4045,6 +4107,7 @@ core-05/exercise-13-disjoint-slices-meet.cp	check	next	unbuilt	check: program:11
 core-05/exercise-14-write-while-mut-place-lent.cp	check	next	pass	E0602: `a` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/exercise-15-args-before-target.cp	check	next	pass	
 core-05/exercise-15-args-before-target.cp	run	canonical	pass	
+core-05/exercise-15-args-before-target.cp	run	cpp	pass	
 core-05/exercise-15-args-before-target.cp	run	engine	pass	
 core-05/exercise-15-args-before-target.cp	run	interp	pass	
 core-05/exercise-16-same-place-read-write-lint.cp	check	next	unbuilt	a lint
@@ -4061,6 +4124,7 @@ core-05/exercise-19-closure-of-plain-returned.cp	run	engine	pass
 core-05/exercise-19-closure-of-plain-returned.cp	run	interp	pass	
 core-05/exercise-20-segtree-lent-from-ws.cp	check	next	pass	
 core-05/exercise-20-segtree-lent-from-ws.cp	run	canonical	pass	
+core-05/exercise-20-segtree-lent-from-ws.cp	run	cpp	pass	
 core-05/exercise-20-segtree-lent-from-ws.cp	run	engine	pass	
 core-05/exercise-20-segtree-lent-from-ws.cp	run	interp	pass	
 core-05/exercise-21-sort-key-reads-target.cp	check	next	pass	E0602: `xs` is lent to this call, and a closure it runs uses it too; one of the two writes it
@@ -4077,6 +4141,7 @@ core-05/exercise-27-lends-from-wrong-param.cp	check	next	pass	E0603: `pick` woul
 core-05/exercise-29-same-field-mut-twice.cp	check	next	pass	E0601: `p` is lent for writing twice in the same call
 core-05/exercise-30-nested-fn-writes-var.cp	check	next	pass	
 core-05/exercise-30-nested-fn-writes-var.cp	run	canonical	pass	
+core-05/exercise-30-nested-fn-writes-var.cp	run	cpp	pass	
 core-05/exercise-30-nested-fn-writes-var.cp	run	engine	pass	
 core-05/exercise-30-nested-fn-writes-var.cp	run	interp	pass	
 core-05/exercise-31-move-while-captured.cp	check	next	pass	E0607: `xs` is moved here while `f`, which uses it, is still used
@@ -4093,6 +4158,7 @@ core-05/exercise-34-loop-writes-separate-clone.cp	run	engine	pass
 core-05/exercise-34-loop-writes-separate-clone.cp	run	interp	pass	
 core-05/exercise-35-lent-optional-kept.cp	check	next	pass	
 core-05/exercise-35-lent-optional-kept.cp	run	canonical	pass	
+core-05/exercise-35-lent-optional-kept.cp	run	cpp	pass	
 core-05/exercise-35-lent-optional-kept.cp	run	engine	pass	
 core-05/exercise-35-lent-optional-kept.cp	run	interp	pass	
 core-05/field-let-after-closure-captures-struct.cp	check	next	pass	
@@ -4102,28 +4168,34 @@ core-05/field-let-after-closure-captures-struct.cp	run	engine	pass
 core-05/field-let-after-closure-captures-struct.cp	run	interp	pass	
 core-05/field-let-then-whole-struct-passed.cp	check	next	pass	
 core-05/field-let-then-whole-struct-passed.cp	run	canonical	pass	
+core-05/field-let-then-whole-struct-passed.cp	run	cpp	pass	
 core-05/field-let-then-whole-struct-passed.cp	run	engine	pass	
 core-05/field-let-then-whole-struct-passed.cp	run	interp	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	check	next	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	canonical	pass	
+core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	cpp	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	engine	pass	
 core-05/field-of-a-let-given-by-a-block-is-lent.cp	run	interp	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	check	next	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	run	canonical	pass	
+core-05/field-read-in-a-loop-is-not-moved.cp	run	cpp	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	run	engine	pass	
 core-05/field-read-in-a-loop-is-not-moved.cp	run	interp	pass	
 core-05/file-body-var-holds-lent.cp	check	next	pass	
 core-05/file-body-var-holds-lent.cp	run	canonical	pass	
+core-05/file-body-var-holds-lent.cp	run	cpp	pass	
 core-05/file-body-var-holds-lent.cp	run	engine	pass	
 core-05/file-body-var-holds-lent.cp	run	interp	pass	
 core-05/filter-map-walk-lends-parent.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/filter-result-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 core-05/fn-field-call-changes-nothing.cp	check	next	pass	
 core-05/fn-field-call-changes-nothing.cp	run	canonical	pass	
+core-05/fn-field-call-changes-nothing.cp	run	cpp	pass	
 core-05/fn-field-call-changes-nothing.cp	run	engine	pass	
 core-05/fn-field-call-changes-nothing.cp	run	interp	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	check	next	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	canonical	pass	
+core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	cpp	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	engine	pass	
 core-05/fn-returning-a-copied-list-struct-is-owned.cp	run	interp	pass	
 core-05/fn-stores-lent-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
@@ -4134,6 +4206,7 @@ core-05/for-over-a-bag-range-keeps-the-bag-lent.cp	check	next	pass	E0602: `b` is
 core-05/generator-holds-lent-arg.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
 core-05/generator-lend-ends-at-last-use.cp	check	next	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	canonical	pass	
+core-05/generator-lend-ends-at-last-use.cp	run	cpp	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	engine	pass	
 core-05/generator-lend-ends-at-last-use.cp	run	interp	pass	
 core-05/generator-value-lends-its-argument.cp	check	next	pass	E0602: `a` is written here, but `g` borrows it and is used after; use `g` first or write a `.clone()`
@@ -4141,6 +4214,7 @@ core-05/generic-method-return-hint.cp	check	next	wrong-reject	check: program:7:9
 core-05/generic-result-at-heap-type-lends.cp	check	next	pass	E0602: `a` is written here, but `t` borrows it and is used after; use `t` first or write a `.clone()` = help: to give `t` what `a` holds and leave `a` empty, ma
 core-05/generic-result-at-plain-type-lends-nothing.cp	check	next	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	canonical	pass	
+core-05/generic-result-at-plain-type-lends-nothing.cp	run	cpp	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	engine	pass	
 core-05/generic-result-at-plain-type-lends-nothing.cp	run	interp	pass	
 core-05/generic-wrapper-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `b` borrows it and is used after; use `b` first or write a `.clone()`
@@ -4162,10 +4236,12 @@ core-05/global-copied-by-a-fn-called-in-a-loop.cp	run	engine	pass
 core-05/global-copied-by-a-fn-called-in-a-loop.cp	run	interp	pass	
 core-05/global-copied-by-a-recursive-fn.cp	check	next	pass	
 core-05/global-copied-by-a-recursive-fn.cp	run	canonical	pass	
+core-05/global-copied-by-a-recursive-fn.cp	run	cpp	pass	
 core-05/global-copied-by-a-recursive-fn.cp	run	engine	pass	
 core-05/global-copied-by-a-recursive-fn.cp	run	interp	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	check	next	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	canonical	pass	
+core-05/global-read-by-another-fn-after-the-copy.cp	run	cpp	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	engine	pass	
 core-05/global-read-by-another-fn-after-the-copy.cp	run	interp	pass	
 core-05/heap-element-is-lent.cp	check	next	pass	E0602: `rows` is written here, but `row` borrows it and is used after; use `row` first or write a `.clone()`
@@ -4174,6 +4250,7 @@ core-05/heap-row-lend-blocks-push.cp	check	next	pass	E0602: `g` is written here,
 core-05/if-let-lent-optional-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `d` borrows it and is used after; use `d` first or write a `.clone()`
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	check	next	pass	
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	canonical	pass	
+core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	cpp	pass	
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	engine	pass	
 core-05/if-let-of-a-fresh-optional-moves-its-payload.cp	run	interp	pass	
 core-05/int-element-goes-into-a-struct-field.cp	check	next	pass	
@@ -4193,6 +4270,7 @@ core-05/int-element-outlives-a-write-to-its-place.cp	run	engine	pass
 core-05/int-element-outlives-a-write-to-its-place.cp	run	interp	pass	
 core-05/int-of-a-list-of-lists-is-not-lent.cp	check	next	pass	
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	canonical	pass	
+core-05/int-of-a-list-of-lists-is-not-lent.cp	run	cpp	pass	
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	engine	pass	
 core-05/int-of-a-list-of-lists-is-not-lent.cp	run	interp	pass	
 core-05/lambda-break-cannot-leave-the-loop.cp	check	next	pass	E0501: no loop around this `break` in its fn; a lambda can't leave the loop around it, so `return` from the lambda (R05.10.7)
@@ -4210,10 +4288,12 @@ core-05/lend-an-element-to-a-call.cp	run	engine	pass
 core-05/lend-an-element-to-a-call.cp	run	interp	pass	
 core-05/lend-statement-returns-a-place.cp	check	next	pass	
 core-05/lend-statement-returns-a-place.cp	run	canonical	pass	
+core-05/lend-statement-returns-a-place.cp	run	cpp	pass	
 core-05/lend-statement-returns-a-place.cp	run	engine	pass	
 core-05/lend-statement-returns-a-place.cp	run	interp	pass	
 core-05/lends-fn-returns-view.cp	check	next	pass	
 core-05/lends-fn-returns-view.cp	run	canonical	pass	
+core-05/lends-fn-returns-view.cp	run	cpp	pass	
 core-05/lends-fn-returns-view.cp	run	engine	pass	
 core-05/lends-fn-returns-view.cp	run	interp	pass	
 core-05/lends-mut-block-without-lend-uncalled.cp	check	next	pass	E0604: `first` is declared `lends mut`, so every path through it ends in `lend mut place`; a body that leaves without one would lose the caller's write (R05.6.3
@@ -4234,6 +4314,7 @@ core-05/lends-optional-projection.cp	run	engine	pass
 core-05/lends-optional-projection.cp	run	interp	pass	
 core-05/lends-rest-of-block-returns.cp	check	next	pass	
 core-05/lends-rest-of-block-returns.cp	run	canonical	pass	
+core-05/lends-rest-of-block-returns.cp	run	cpp	pass	
 core-05/lends-rest-of-block-returns.cp	run	engine	pass	
 core-05/lends-rest-of-block-returns.cp	run	interp	pass	
 core-05/lends-result-freezes-source.cp	check	next	pass	E0602: `a` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
@@ -4241,11 +4322,13 @@ core-05/lends-result-struct-freezes-source.cp	check	next	pass	E0602: `line` is w
 core-05/lends-result-struct-outlives-source.cp	check	next	pass	E0603: `keep` would return a value that borrows `line`, which is gone when it returns; return a `.clone()`
 core-05/lends-result-struct-parser.cp	check	next	pass	
 core-05/lends-result-struct-parser.cp	run	canonical	pass	
+core-05/lends-result-struct-parser.cp	run	cpp	pass	
 core-05/lends-result-struct-parser.cp	run	engine	pass	
 core-05/lends-result-struct-parser.cp	run	interp	pass	
 core-05/lent-generator-blocks-overlapping-write.cp	check	next	wrong-error	wanted E0602 on line 8, got: decls: program:7:31: E0204: unknown type `Seq`
 core-05/lent-key-pushed-into-a-local-list.cp	check	next	pass	
 core-05/lent-key-pushed-into-a-local-list.cp	run	canonical	pass	
+core-05/lent-key-pushed-into-a-local-list.cp	run	cpp	pass	
 core-05/lent-key-pushed-into-a-local-list.cp	run	engine	pass	
 core-05/lent-key-pushed-into-a-local-list.cp	run	interp	pass	
 core-05/lent-key-pushed-into-a-mut-param.cp	check	next	pass	E0603: a value that borrows `names` would be stored in `out`, which outlives it; store a `.clone()`
@@ -4261,33 +4344,40 @@ core-05/lent-source-not-moved.cp	check	next	pass	E0602: `a` is moved here, but `
 core-05/lent-storage-declared-before-its-source.cp	check	next	wrong-reject	own: program:10:16: E0603: a value that borrows `s` would be stored in `words`, which outlives it; store a `.clone()`
 core-05/lent-through-a-recursive-pair-other-order.cp	check	next	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	canonical	pass	
+core-05/lent-through-a-recursive-pair-other-order.cp	run	cpp	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	engine	pass	
 core-05/lent-through-a-recursive-pair-other-order.cp	run	interp	pass	
 core-05/lent-through-a-recursive-pair.cp	check	next	pass	
 core-05/lent-through-a-recursive-pair.cp	run	canonical	pass	
+core-05/lent-through-a-recursive-pair.cp	run	cpp	pass	
 core-05/lent-through-a-recursive-pair.cp	run	engine	pass	
 core-05/lent-through-a-recursive-pair.cp	run	interp	pass	
 core-05/lent-var-cursor-loop-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `x` borrows it and is used after; use `x` first or write a `.clone()`
 core-05/lent-var-reassign-keeps-the-loan.cp	check	next	pass	E0602: `b` is written here, but `c` borrows it and is used after; use `c` first or write a `.clone()`
 core-05/lent-var-reassigned-from-itself.cp	check	next	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	canonical	pass	
+core-05/lent-var-reassigned-from-itself.cp	run	cpp	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	engine	pass	
 core-05/lent-var-reassigned-from-itself.cp	run	interp	pass	
 core-05/lent-walk-item-of-a-bound-moves-nothing.cp	check	next	pass	
 core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	canonical	pass	
+core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	cpp	pass	
 core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	engine	pass	
 core-05/lent-walk-item-of-a-bound-moves-nothing.cp	run	interp	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	check	next	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	run	canonical	pass	
+core-05/lent-walk-item-used-twice-moves-nothing.cp	run	cpp	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	run	engine	pass	
 core-05/lent-walk-item-used-twice-moves-nothing.cp	run	interp	pass	
 core-05/let-binds-once.cp	check	next	pass	
 core-05/let-binds-once.cp	run	canonical	pass	
+core-05/let-binds-once.cp	run	cpp	pass	
 core-05/let-binds-once.cp	run	engine	pass	
 core-05/let-binds-once.cp	run	interp	pass	
 core-05/let-bound-element-blocks-its-write.cp	check	next	pass	E0602: `rows` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
 core-05/let-bound-element-lends-only-it.cp	check	next	pass	
 core-05/let-bound-element-lends-only-it.cp	run	canonical	pass	
+core-05/let-bound-element-lends-only-it.cp	run	cpp	pass	
 core-05/let-bound-element-lends-only-it.cp	run	engine	pass	
 core-05/let-bound-element-lends-only-it.cp	run	interp	pass	
 core-05/let-cannot-assign.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
@@ -4302,10 +4392,12 @@ core-05/let-of-a-lend-keeps-its-value-when-the-source-changes.cp	check	next	unbu
 core-05/let-receiver-builtin-mutator-rejects.cp	check	next	pass	E0403: `a` is bound by `let`, so it cannot be lent `mut`; declare it with `var`
 core-05/list-read-as-a-read-only-array-param-lends.cp	check	next	pass	
 core-05/list-read-as-a-read-only-array-param-lends.cp	run	canonical	pass	
+core-05/list-read-as-a-read-only-array-param-lends.cp	run	cpp	pass	
 core-05/list-read-as-a-read-only-array-param-lends.cp	run	engine	pass	
 core-05/list-read-as-a-read-only-array-param-lends.cp	run	interp	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	check	next	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	run	canonical	pass	
+core-05/local-fn-called-in-a-lambda-arg.cp	run	cpp	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	run	engine	pass	
 core-05/local-fn-called-in-a-lambda-arg.cp	run	interp	pass	
 core-05/local-fn-capture-lent-or-kept.cp	check	next	pass	
@@ -4315,6 +4407,7 @@ core-05/local-fn-capture-lent-or-kept.cp	run	engine	pass
 core-05/local-fn-capture-lent-or-kept.cp	run	interp	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	check	next	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	canonical	pass	
+core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	cpp	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	engine	pass	
 core-05/local-fn-closure-reads-a-lent-capture-in-a-callee.cp	run	interp	pass	
 core-05/local-fn-reads-captures-in-place.cp	check	next	unbuilt	`cpl build -o -`: Unbuilt facade query, row 3 of migration.md's stage 5 table
@@ -4363,6 +4456,7 @@ core-05/match-payload-outlives-reassigning-its-scrutinee.cp	run	interp	unbuilt	a
 core-05/memo-captured-var-written.cp	check	next	pass	E0311: `k` is written while the cache of `@memo` fn `g`, which reads it, lives
 core-05/memo-captures-let.cp	check	next	pass	
 core-05/memo-captures-let.cp	run	canonical	pass	
+core-05/memo-captures-let.cp	run	cpp	pass	
 core-05/memo-captures-let.cp	run	engine	pass	
 core-05/memo-captures-let.cp	run	interp	pass	
 core-05/memo-fn-sees-its-captured-var-change.cp	check	next	pass	E0311: `k` is written while the cache of `@memo` fn `g`, which reads it, lives
@@ -4388,6 +4482,7 @@ core-05/mut-and-read-proven-apart.cp	run	engine	pass
 core-05/mut-and-read-proven-apart.cp	run	interp	pass	
 core-05/mut-arg-a-field-of-an-element.cp	check	next	pass	
 core-05/mut-arg-a-field-of-an-element.cp	run	canonical	pass	
+core-05/mut-arg-a-field-of-an-element.cp	run	cpp	pass	
 core-05/mut-arg-a-field-of-an-element.cp	run	engine	pass	
 core-05/mut-arg-a-field-of-an-element.cp	run	interp	pass	
 core-05/mut-bool-element-is-written-back.cp	check	next	pass	
@@ -4409,11 +4504,13 @@ core-05/mut-cell-of-2d-array-as-argument.cp	run	interp	pass
 core-05/mut-generator-rewalk-lint.cp	check	next	unbuilt	a lint
 core-05/mut-generator-rewalk-sees-writes.cp	check	next	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	canonical	pass	
+core-05/mut-generator-rewalk-sees-writes.cp	run	cpp	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	engine	pass	
 core-05/mut-generator-rewalk-sees-writes.cp	run	interp	pass	
 core-05/mut-lend-bound-by-var-rejects.cp	check	next	pass	E0403: a `mut` lend is bound only by `let`, since `=` on it writes the place
 core-05/mut-lend-let-writes-the-place.cp	check	next	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	canonical	pass	
+core-05/mut-lend-let-writes-the-place.cp	run	cpp	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	engine	pass	
 core-05/mut-lend-let-writes-the-place.cp	run	interp	pass	
 core-05/mut-lend-touched-through-it.cp	check	next	pass	
@@ -4453,6 +4550,7 @@ core-05/mut-place-binding.cp	run	interp	pass
 core-05/mut-place-excludes-reads.cp	check	next	pass	E0602: `a` is lent for writing to the cell this is in; it can't be read until that ends
 core-05/mut-place-of-a-map-entry-at-top-level.cp	check	next	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	canonical	pass	
+core-05/mut-place-of-a-map-entry-at-top-level.cp	run	cpp	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	engine	pass	
 core-05/mut-place-of-a-map-entry-at-top-level.cp	run	interp	pass	
 core-05/mut-place-source-not-read-while-lent.cp	check	next	pass	E0602: `a` is lent for writing to the cell this is in; it can't be read until that ends
@@ -4483,11 +4581,13 @@ core-05/nested-fn-passes-on-a-closure-over-a-captured-var.cp	run	interp	pass
 core-05/no-resize-while-place-lent.cp	check	next	pass	E0602: `xs` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/op-assign-reads-its-own-place-first.cp	check	next	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	canonical	pass	
+core-05/op-assign-reads-its-own-place-first.cp	run	cpp	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	engine	pass	
 core-05/op-assign-reads-its-own-place-first.cp	run	interp	pass	
 core-05/optional-mut-param-needs-a-mut-argument.cp	check	next	pass	E0402: a `mut` parameter is marked `mut` at the call
 core-05/optional-mut-param-writes-the-callers-place.cp	check	next	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	canonical	pass	
+core-05/optional-mut-param-writes-the-callers-place.cp	run	cpp	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	engine	pass	
 core-05/optional-mut-param-writes-the-callers-place.cp	run	interp	pass	
 core-05/overlapping-mut-slices-conflict.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
@@ -4504,6 +4604,7 @@ core-05/param-copied-whole-into-a-var-moves-in.cp	run	engine	pass
 core-05/param-copied-whole-into-a-var-moves-in.cp	run	interp	pass	
 core-05/param-field-let-then-same-field-read.cp	check	next	pass	
 core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
+core-05/param-field-let-then-same-field-read.cp	run	cpp	pass	
 core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
 core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
 core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
@@ -4529,6 +4630,7 @@ core-05/plain-tuple-copies.cp	check	next	wrong-reject	check: program:5:1: E0405:
 core-05/pop-while-place-lent.cp	check	next	pass	E0602: `rows` is lent to the cell this is inside; it can't change while that cell is in use
 core-05/position-of-a-table-of-lists-is-not-lent.cp	check	next	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	canonical	pass	
+core-05/position-of-a-table-of-lists-is-not-lent.cp	run	cpp	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	engine	pass	
 core-05/position-of-a-table-of-lists-is-not-lent.cp	run	interp	pass	
 core-05/projections-conflict.cp	check	next	pass	E0601: `p` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
@@ -4555,6 +4657,7 @@ core-05/rb1-q07-sort-closure-reads-target.cp	check	next	pass	E0602: `xs` is lent
 core-05/rb1-q08-swap-unproven-distinct.cp	check	next	pass	E0601: `a` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	check	next	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	canonical	pass	
+core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	cpp	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	engine	pass	
 core-05/read-only-call-reads-a-global-a-closure-writes.cp	run	interp	pass	
 core-05/read-relend-of-a-place-binding-in-a-fn-blocks-writes.cp	check	next	pass	E0602: `p` is written here, but `r` borrows it and is used after; use `r` first or write a `.clone()`
@@ -4591,6 +4694,7 @@ core-05/slice-is-a-lent-view-of-its-source.cp	check	next	pass	E0602: `a` is writ
 core-05/slices-proved-apart.cp	check	next	unbuilt	check: program:9:11: E0302: this is not a place that can be assigned or lent
 core-05/some-of-a-lent-item-lends-its-source.cp	check	next	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	canonical	pass	
+core-05/some-of-a-lent-item-lends-its-source.cp	run	cpp	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	engine	pass	
 core-05/some-of-a-lent-item-lends-its-source.cp	run	interp	pass	
 core-05/some-of-a-lent-item-not-returned-unlent.cp	check	next	pass	E0603: `first_long` would return `xs`, which the caller lends, without a `lends` clause naming it; return a `.clone()` to give back a copy
@@ -4648,6 +4752,7 @@ core-05/store-clone-in-top-level-var.cp	run	engine	pass
 core-05/store-clone-in-top-level-var.cp	run	interp	pass	
 core-05/store-clone-into-mut-param.cp	check	next	pass	
 core-05/store-clone-into-mut-param.cp	run	canonical	pass	
+core-05/store-clone-into-mut-param.cp	run	cpp	pass	
 core-05/store-clone-into-mut-param.cp	run	engine	pass	
 core-05/store-clone-into-mut-param.cp	run	interp	pass	
 core-05/store-in-top-level-var.cp	check	next	pass	E0603: a value that borrows `xs` would be stored in top-level state, which outlives it; store a `.clone()`
@@ -4681,30 +4786,37 @@ core-05/take-leaves-the-empty-value.cp	run	engine	pass
 core-05/take-leaves-the-empty-value.cp	run	interp	pass	
 core-05/top-axis-fn-index.cp	check	next	pass	
 core-05/top-axis-fn-index.cp	run	canonical	pass	
+core-05/top-axis-fn-index.cp	run	cpp	pass	
 core-05/top-axis-fn-index.cp	run	engine	pass	
 core-05/top-axis-fn-index.cp	run	interp	pass	
 core-05/top-axis-fn-out-of-range.cp	check	next	pass	
 core-05/top-axis-fn-out-of-range.cp	run	canonical	pass	
+core-05/top-axis-fn-out-of-range.cp	run	cpp	pass	
 core-05/top-axis-fn-out-of-range.cp	run	engine	pass	
 core-05/top-axis-fn-out-of-range.cp	run	interp	pass	
 core-05/top-fresh-domain-fn.cp	check	next	pass	
 core-05/top-fresh-domain-fn.cp	run	canonical	pass	
+core-05/top-fresh-domain-fn.cp	run	cpp	pass	
 core-05/top-fresh-domain-fn.cp	run	engine	pass	
 core-05/top-fresh-domain-fn.cp	run	interp	pass	
 core-05/top-lambda-fn-call.cp	check	next	pass	
 core-05/top-lambda-fn-call.cp	run	canonical	pass	
+core-05/top-lambda-fn-call.cp	run	cpp	pass	
 core-05/top-lambda-fn-call.cp	run	engine	pass	
 core-05/top-lambda-fn-call.cp	run	interp	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	check	next	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	canonical	pass	
+core-05/top-level-destructured-let-is-visible-to-fns.cp	run	cpp	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	engine	pass	
 core-05/top-level-destructured-let-is-visible-to-fns.cp	run	interp	pass	
 core-05/top-level-if-let-in-a-loop-binds-afresh.cp	check	next	pass	
 core-05/top-level-if-let-in-a-loop-binds-afresh.cp	run	canonical	pass	
+core-05/top-level-if-let-in-a-loop-binds-afresh.cp	run	cpp	pass	
 core-05/top-level-if-let-in-a-loop-binds-afresh.cp	run	engine	pass	
 core-05/top-level-if-let-in-a-loop-binds-afresh.cp	run	interp	pass	
 core-05/top-level-not-captured.cp	check	next	pass	
 core-05/top-level-not-captured.cp	run	canonical	pass	
+core-05/top-level-not-captured.cp	run	cpp	pass	
 core-05/top-level-not-captured.cp	run	engine	pass	
 core-05/top-level-not-captured.cp	run	interp	pass	
 core-05/top-level-place-binding-holds-its-lets.cp	check	next	pass	
@@ -4714,6 +4826,7 @@ core-05/top-level-place-binding-holds-its-lets.cp	run	engine	pass
 core-05/top-level-place-binding-holds-its-lets.cp	run	interp	pass	
 core-05/trusted-cache-attribute-is-on-the-list.cp	check	next	pass	
 core-05/trusted-cache-attribute-is-on-the-list.cp	run	canonical	pass	
+core-05/trusted-cache-attribute-is-on-the-list.cp	run	cpp	pass	
 core-05/trusted-cache-attribute-is-on-the-list.cp	run	engine	pass	
 core-05/trusted-cache-attribute-is-on-the-list.cp	run	interp	pass	
 core-05/two-cells-of-a-lent-list.cp	check	next	pass	
@@ -4723,6 +4836,7 @@ core-05/two-cells-of-a-lent-list.cp	run	engine	pass
 core-05/two-cells-of-a-lent-list.cp	run	interp	pass	
 core-05/value-param-beside-a-written-mut-param.cp	check	next	pass	
 core-05/value-param-beside-a-written-mut-param.cp	run	canonical	pass	
+core-05/value-param-beside-a-written-mut-param.cp	run	cpp	pass	
 core-05/value-param-beside-a-written-mut-param.cp	run	engine	pass	
 core-05/value-param-beside-a-written-mut-param.cp	run	interp	pass	
 core-05/var-binding-a-lent-parameter-lends.cp	check	next	pass	
@@ -4740,6 +4854,7 @@ core-05/var-mutates.cp	run	engine	pass
 core-05/var-mutates.cp	run	interp	pass	
 core-05/var-owned-again-after-lent-can-be-written.cp	check	next	pass	
 core-05/var-owned-again-after-lent-can-be-written.cp	run	canonical	pass	
+core-05/var-owned-again-after-lent-can-be-written.cp	run	cpp	pass	
 core-05/var-owned-again-after-lent-can-be-written.cp	run	engine	pass	
 core-05/var-owned-again-after-lent-can-be-written.cp	run	interp	pass	
 core-05/var-param-halves-move-into-the-recursion.cp	check	next	pass	
@@ -4750,10 +4865,12 @@ core-05/var-param-halves-move-into-the-recursion.cp	run	interp	pass
 core-05/var-param-moves-a-whole-local.cp	check	next	pass	E0608: `xs` is used here after it was moved = help: write `xs.clone()` where it moved to keep both
 core-05/var-self-gives-the-body-its-receiver.cp	check	next	pass	
 core-05/var-self-gives-the-body-its-receiver.cp	run	canonical	pass	
+core-05/var-self-gives-the-body-its-receiver.cp	run	cpp	pass	
 core-05/var-self-gives-the-body-its-receiver.cp	run	engine	pass	
 core-05/var-self-gives-the-body-its-receiver.cp	run	interp	pass	
 core-05/view-assigned-into-typed-var.cp	check	next	pass	
 core-05/view-assigned-into-typed-var.cp	run	canonical	pass	
+core-05/view-assigned-into-typed-var.cp	run	cpp	pass	
 core-05/view-assigned-into-typed-var.cp	run	engine	pass	
 core-05/view-assigned-into-typed-var.cp	run	interp	pass	
 core-05/view-blocks-write.cp	check	next	pass	E0602: `xs` is written here, but `w` borrows it and is used after; use `w` first or write a `.clone()`
@@ -4761,12 +4878,14 @@ core-05/view-held-across-push.cp	check	next	pass	E0602: `a` is written here, but
 core-05/view-held-then-source-moved.cp	check	next	pass	E0602: `a` is moved here, but `v` borrows it and is used after; use `v` first or write a `.clone()`
 core-05/view-take-keeps-a-read-lend.cp	check	next	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	canonical	pass	
+core-05/view-take-keeps-a-read-lend.cp	run	cpp	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	engine	pass	
 core-05/view-take-keeps-a-read-lend.cp	run	interp	pass	
 core-05/walk-body-cannot-touch-mut-source.cp	check	next	pass	E0602: `seen` is lent for writing to the loop this is in; it can't be read until that ends
 core-05/walk-body-cannot-write-source.cp	check	next	pass	E0602: `a` is lent to the loop this is in; it can't change while the loop walks it
 core-05/walk-body-reads-source.cp	check	next	pass	
 core-05/walk-body-reads-source.cp	run	canonical	pass	
+core-05/walk-body-reads-source.cp	run	cpp	pass	
 core-05/walk-body-reads-source.cp	run	engine	pass	
 core-05/walk-body-reads-source.cp	run	interp	pass	
 core-05/walk-item-of-a-temporary-not-kept-past-the-loop.cp	check	next	pass	E0603: a value that borrows `r` would be stored in `last`, which outlives it; store a `.clone()`
@@ -4778,6 +4897,7 @@ core-05/write-through-a-user-lends-mut-index.cp	check	next	unbuilt	check: progra
 core-05/written-local-fn-type-promises-an-owned-result.cp	check	next	pass	E0603: this lambda would return a value that borrows top-level state, but the fn type written for it promises an owned result; return a `.clone()`, or write the
 core-05/written-local-lends-fn-type-may-lend.cp	check	next	pass	
 core-05/written-local-lends-fn-type-may-lend.cp	run	canonical	pass	
+core-05/written-local-lends-fn-type-may-lend.cp	run	cpp	pass	
 core-05/written-local-lends-fn-type-may-lend.cp	run	engine	pass	
 core-05/written-local-lends-fn-type-may-lend.cp	run	interp	pass	
 core-05/yields-param-is-rejected.cp	check	next	pass	E0503: a parameter can't be `yields`; it is lent, `mut` or `var`, and only a fn's result yields
@@ -15798,6 +15918,7 @@ std-matrix/det-f64-singular-is-zero.cp	run	engine	pass
 std-matrix/det-f64-singular-is-zero.cp	run	interp	pass	
 std-matrix/elim.cp	check	next	pass	
 std-matrix/elim.cp	run	canonical	pass	
+std-matrix/elim.cp	run	cpp	pass	
 std-matrix/elim.cp	run	engine	pass	
 std-matrix/elim.cp	run	interp	pass	
 std-matrix/f64-elimination-pivots-by-abs-within-eps.cp	check	next	pass	
@@ -15822,6 +15943,7 @@ std-matrix/inverse-f64-singular-none.cp	run	engine	pass
 std-matrix/inverse-f64-singular-none.cp	run	interp	pass	
 std-matrix/max-plus-at-the-entry-bound.cp	check	next	pass	
 std-matrix/max-plus-at-the-entry-bound.cp	run	canonical	pass	
+std-matrix/max-plus-at-the-entry-bound.cp	run	cpp	pass	
 std-matrix/max-plus-at-the-entry-bound.cp	run	engine	pass	
 std-matrix/max-plus-at-the-entry-bound.cp	run	interp	pass	
 std-matrix/max-plus-built-matrix-multiplied-in-a-loop-matches-brute.cp	check	next	pass	
@@ -15841,6 +15963,7 @@ std-matrix/max-plus-product-entries-change-after-a-product.cp	run	engine	pass
 std-matrix/max-plus-product-entries-change-after-a-product.cp	run	interp	pass	
 std-matrix/max-plus-products-match-the-loop.cp	check	next	pass	
 std-matrix/max-plus-products-match-the-loop.cp	run	canonical	pass	
+std-matrix/max-plus-products-match-the-loop.cp	run	cpp	pass	
 std-matrix/max-plus-products-match-the-loop.cp	run	engine	pass	
 std-matrix/max-plus-products-match-the-loop.cp	run	interp	pass	
 std-matrix/min-plus-at-the-entry-bound.cp	check	next	pass	
@@ -15860,6 +15983,7 @@ std-matrix/min-plus-over-reaches-pow-and-filled.cp	run	engine	pass
 std-matrix/min-plus-over-reaches-pow-and-filled.cp	run	interp	pass	
 std-matrix/min-plus-products-match-the-loop.cp	check	next	pass	
 std-matrix/min-plus-products-match-the-loop.cp	run	canonical	pass	
+std-matrix/min-plus-products-match-the-loop.cp	run	cpp	pass	
 std-matrix/min-plus-products-match-the-loop.cp	run	engine	pass	
 std-matrix/min-plus-products-match-the-loop.cp	run	interp	pass	
 std-matrix/mul-vec-wrong-length-traps.cp	check	next	pass	
@@ -15890,10 +16014,12 @@ std-matrix/rank-f64-tiny-pivot.cp	run	engine	pass
 std-matrix/rank-f64-tiny-pivot.cp	run	interp	pass	
 std-matrix/solve-f64-singular-none.cp	check	next	pass	
 std-matrix/solve-f64-singular-none.cp	run	canonical	pass	
+std-matrix/solve-f64-singular-none.cp	run	cpp	pass	
 std-matrix/solve-f64-singular-none.cp	run	engine	pass	
 std-matrix/solve-f64-singular-none.cp	run	interp	pass	
 std-matrix/solve-f64-wrong-length-traps.cp	check	next	pass	
 std-matrix/solve-f64-wrong-length-traps.cp	run	canonical	pass	
+std-matrix/solve-f64-wrong-length-traps.cp	run	cpp	pass	
 std-matrix/solve-f64-wrong-length-traps.cp	run	engine	pass	
 std-matrix/solve-f64-wrong-length-traps.cp	run	interp	pass	
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	check	next	pass	
@@ -15903,6 +16029,7 @@ std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	engine	pass
 std-matrix/sparse-wiedemann-and-simplex-match-dense.cp	run	interp	pass	
 std-matrix/sum-adds-under-its-semiring.cp	check	next	pass	
 std-matrix/sum-adds-under-its-semiring.cp	run	canonical	pass	
+std-matrix/sum-adds-under-its-semiring.cp	run	cpp	pass	
 std-matrix/sum-adds-under-its-semiring.cp	run	engine	pass	
 std-matrix/sum-adds-under-its-semiring.cp	run	interp	pass	
 std-matrix/transpose-of-a-row.cp	check	next	pass	
@@ -16118,6 +16245,7 @@ std-models/bag.cp	run	engine	pass
 std-models/bag.cp	run	interp	pass	
 std-models/beats.cp	check	next	pass	
 std-models/beats.cp	run	canonical	pass	
+std-models/beats.cp	run	cpp	pass	
 std-models/beats.cp	run	engine	pass	
 std-models/beats.cp	run	interp	pass	
 std-models/bitset.cp	check	next	pass	
@@ -16127,6 +16255,7 @@ std-models/bitset.cp	run	engine	pass
 std-models/bitset.cp	run	interp	pass	
 std-models/bucket.cp	check	next	pass	
 std-models/bucket.cp	run	canonical	pass	
+std-models/bucket.cp	run	cpp	pass	
 std-models/bucket.cp	run	engine	pass	
 std-models/bucket.cp	run	interp	pass	
 std-models/centroids.cp	check	next	pass	
@@ -16151,6 +16280,7 @@ std-models/counter.cp	run	engine	pass
 std-models/counter.cp	run	interp	pass	
 std-models/deque.cp	check	next	pass	
 std-models/deque.cp	run	canonical	pass	
+std-models/deque.cp	run	cpp	pass	
 std-models/deque.cp	run	engine	pass	
 std-models/deque.cp	run	interp	pass	
 std-models/derive.cp	check	next	pass	
@@ -16160,6 +16290,7 @@ std-models/derive.cp	run	engine	pass
 std-models/derive.cp	run	interp	pass	
 std-models/domain-try-nth.cp	check	next	pass	
 std-models/domain-try-nth.cp	run	canonical	pass	
+std-models/domain-try-nth.cp	run	cpp	pass	
 std-models/domain-try-nth.cp	run	engine	pass	
 std-models/domain-try-nth.cp	run	interp	pass	
 std-models/dp-opt.cp	check	next	pass	
@@ -16170,6 +16301,7 @@ std-models/dp-opt.cp	run	interp	pass
 std-models/dp-small.cp	check	next	wrong-reject	check: program:40:27: E0302: expected `Array<a range with run-time ends, Int>`, found `Array<a range with run-time ends, Int>`
 std-models/dp-step.cp	check	next	pass	
 std-models/dp-step.cp	run	canonical	pass	
+std-models/dp-step.cp	run	cpp	pass	
 std-models/dp-step.cp	run	engine	pass	
 std-models/dp-step.cp	run	interp	wrong-output	wanted "ok", got "op 0: in a fn, width 1, below 10, cut 5\n"
 std-models/dsu-parity-potential.cp	check	next	pass	
@@ -16189,6 +16321,7 @@ std-models/dsu.cp	run	engine	pass
 std-models/dsu.cp	run	interp	pass	
 std-models/dyn-bitset.cp	check	next	pass	
 std-models/dyn-bitset.cp	run	canonical	pass	
+std-models/dyn-bitset.cp	run	cpp	pass	
 std-models/dyn-bitset.cp	run	engine	pass	
 std-models/dyn-bitset.cp	run	interp	pass	
 std-models/dynamic-order-tree.cp	check	next	pass	
@@ -16203,6 +16336,7 @@ std-models/euler-tour-tree.cp	run	engine	pass
 std-models/euler-tour-tree.cp	run	interp	pass	
 std-models/fenwick-variants.cp	check	next	pass	
 std-models/fenwick-variants.cp	run	canonical	pass	
+std-models/fenwick-variants.cp	run	cpp	pass	
 std-models/fenwick-variants.cp	run	engine	pass	
 std-models/fenwick-variants.cp	run	interp	pass	
 std-models/fenwick.cp	check	next	pass	
@@ -16217,6 +16351,7 @@ std-models/flatmap.cp	run	engine	pass
 std-models/flatmap.cp	run	interp	pass	
 std-models/flip.cp	check	next	pass	
 std-models/flip.cp	run	canonical	pass	
+std-models/flip.cp	run	cpp	pass	
 std-models/flip.cp	run	engine	pass	
 std-models/flip.cp	run	interp	pass	
 std-models/flow-matching.cp	check	next	pass	
@@ -16226,10 +16361,12 @@ std-models/flow-matching.cp	run	engine	pass
 std-models/flow-matching.cp	run	interp	pass	
 std-models/flow-network.cp	check	next	pass	
 std-models/flow-network.cp	run	canonical	pass	
+std-models/flow-network.cp	run	cpp	pass	
 std-models/flow-network.cp	run	engine	pass	
 std-models/flow-network.cp	run	interp	pass	
 std-models/flush.cp	check	next	pass	
 std-models/flush.cp	run	canonical	pass	
+std-models/flush.cp	run	cpp	pass	
 std-models/flush.cp	run	engine	pass	
 std-models/flush.cp	run	interp	pass	
 std-models/folds.cp	check	next	pass	
@@ -16292,6 +16429,7 @@ std-models/graph-paths.cp	run	interp	pass
 std-models/graph-structure.cp	check	next	wrong-reject	check: program:135:56: E0302: expected `Mapped<List<(to: V, w: Int)>, (to: V, w: Int), Int>`, found `List<Int>`
 std-models/graph-trees.cp	check	next	pass	
 std-models/graph-trees.cp	run	canonical	pass	
+std-models/graph-trees.cp	run	cpp	pass	
 std-models/graph-trees.cp	run	engine	pass	
 std-models/graph-trees.cp	run	interp	pass	
 std-models/grid.cp	check	next	pass	
@@ -16321,22 +16459,27 @@ std-models/indexed-heap.cp	run	engine	pass
 std-models/indexed-heap.cp	run	interp	pass	
 std-models/input.cp	check	next	pass	
 std-models/input.cp	run	canonical	pass	
+std-models/input.cp	run	cpp	pass	
 std-models/input.cp	run	engine	pass	
 std-models/input.cp	run	interp	pass	
 std-models/interactor.cp	check	next	pass	
 std-models/interactor.cp	run	canonical	pass	
+std-models/interactor.cp	run	cpp	pass	
 std-models/interactor.cp	run	engine	pass	
 std-models/interactor.cp	run	interp	pass	
 std-models/interval.cp	check	next	pass	
 std-models/interval.cp	run	canonical	pass	
+std-models/interval.cp	run	cpp	pass	
 std-models/interval.cp	run	engine	pass	
 std-models/interval.cp	run	interp	pass	
 std-models/io.cp	check	next	pass	
 std-models/io.cp	run	canonical	pass	
+std-models/io.cp	run	cpp	pass	
 std-models/io.cp	run	engine	pass	
 std-models/io.cp	run	interp	pass	
 std-models/jump-tree.cp	check	next	pass	
 std-models/jump-tree.cp	run	canonical	pass	
+std-models/jump-tree.cp	run	cpp	pass	
 std-models/jump-tree.cp	run	engine	pass	
 std-models/jump-tree.cp	run	interp	pass	
 std-models/kruskal-tree.cp	check	next	pass	
@@ -16356,6 +16499,7 @@ std-models/lines.cp	run	engine	pass
 std-models/lines.cp	run	interp	pass	
 std-models/link-cut.cp	check	next	pass	
 std-models/link-cut.cp	run	canonical	pass	
+std-models/link-cut.cp	run	cpp	pass	
 std-models/link-cut.cp	run	engine	pass	
 std-models/link-cut.cp	run	interp	pass	
 std-models/linked-list.cp	check	next	pass	
@@ -16365,18 +16509,22 @@ std-models/linked-list.cp	run	engine	pass
 std-models/linked-list.cp	run	interp	pass	
 std-models/list-str-array-cut.cp	check	next	pass	
 std-models/list-str-array-cut.cp	run	canonical	pass	
+std-models/list-str-array-cut.cp	run	cpp	pass	
 std-models/list-str-array-cut.cp	run	engine	pass	
 std-models/list-str-array-cut.cp	run	interp	pass	
 std-models/logical.cp	check	next	pass	
 std-models/logical.cp	run	canonical	pass	
+std-models/logical.cp	run	cpp	pass	
 std-models/logical.cp	run	engine	pass	
 std-models/logical.cp	run	interp	pass	
 std-models/map.cp	check	next	pass	
 std-models/map.cp	run	canonical	pass	
+std-models/map.cp	run	cpp	pass	
 std-models/map.cp	run	engine	pass	
 std-models/map.cp	run	interp	pass	
 std-models/marks.cp	check	next	pass	
 std-models/marks.cp	run	canonical	pass	
+std-models/marks.cp	run	cpp	pass	
 std-models/marks.cp	run	engine	pass	
 std-models/marks.cp	run	interp	pass	
 std-models/math-bits.cp	check	next	pass	
@@ -16386,10 +16534,12 @@ std-models/math-bits.cp	run	engine	pass
 std-models/math-bits.cp	run	interp	pass	
 std-models/math-int.cp	check	next	pass	
 std-models/math-int.cp	run	canonical	pass	
+std-models/math-int.cp	run	cpp	pass	
 std-models/math-int.cp	run	engine	pass	
 std-models/math-int.cp	run	interp	pass	
 std-models/math-mod.cp	check	next	pass	
 std-models/math-mod.cp	run	canonical	pass	
+std-models/math-mod.cp	run	cpp	pass	
 std-models/math-mod.cp	run	engine	pass	
 std-models/math-mod.cp	run	interp	pass	
 std-models/math-prime.cp	check	next	pass	
@@ -16409,10 +16559,12 @@ std-models/math-round.cp	run	engine	pass
 std-models/math-round.cp	run	interp	pass	
 std-models/math-sums.cp	check	next	pass	
 std-models/math-sums.cp	run	canonical	pass	
+std-models/math-sums.cp	run	cpp	pass	
 std-models/math-sums.cp	run	engine	pass	
 std-models/math-sums.cp	run	interp	pass	
 std-models/math-tower.cp	check	next	pass	
 std-models/math-tower.cp	run	canonical	pass	
+std-models/math-tower.cp	run	cpp	pass	
 std-models/math-tower.cp	run	engine	pass	
 std-models/math-tower.cp	run	interp	pass	
 std-models/math-trig.cp	check	next	pass	
@@ -16422,6 +16574,7 @@ std-models/math-trig.cp	run	engine	pass
 std-models/math-trig.cp	run	interp	pass	
 std-models/matrix-mat.cp	check	next	pass	
 std-models/matrix-mat.cp	run	canonical	pass	
+std-models/matrix-mat.cp	run	cpp	pass	
 std-models/matrix-mat.cp	run	engine	pass	
 std-models/matrix-mat.cp	run	interp	pass	
 std-models/matrix-sparse.cp	check	next	pass	
@@ -16454,6 +16607,7 @@ std-models/merge-sort-tree.cp	run	engine	pass
 std-models/merge-sort-tree.cp	run	interp	pass	
 std-models/merge-trees.cp	check	next	pass	
 std-models/merge-trees.cp	run	canonical	pass	
+std-models/merge-trees.cp	run	cpp	pass	
 std-models/merge-trees.cp	run	engine	pass	
 std-models/merge-trees.cp	run	interp	pass	
 std-models/mo.cp	check	next	pass	
@@ -16483,10 +16637,12 @@ std-models/ntt-transforms.cp	run	engine	pass
 std-models/ntt-transforms.cp	run	interp	pass	
 std-models/opt.cp	check	next	pass	
 std-models/opt.cp	run	canonical	pass	
+std-models/opt.cp	run	cpp	pass	
 std-models/opt.cp	run	engine	pass	
 std-models/opt.cp	run	interp	pass	
 std-models/pair.cp	check	next	pass	
 std-models/pair.cp	run	canonical	pass	
+std-models/pair.cp	run	cpp	pass	
 std-models/pair.cp	run	engine	pass	
 std-models/pair.cp	run	interp	pass	
 std-models/perm-tree.cp	check	next	pass	
@@ -16511,6 +16667,7 @@ std-models/persistent-lazy.cp	run	engine	pass
 std-models/persistent-lazy.cp	run	interp	pass	
 std-models/persistent-segtree.cp	check	next	pass	
 std-models/persistent-segtree.cp	run	canonical	pass	
+std-models/persistent-segtree.cp	run	cpp	pass	
 std-models/persistent-segtree.cp	run	engine	pass	
 std-models/persistent-segtree.cp	run	interp	pass	
 std-models/persistent-version-within.cp	check	next	pass	
@@ -16525,30 +16682,37 @@ std-models/pmultiset.cp	run	engine	pass
 std-models/pmultiset.cp	run	interp	pass	
 std-models/poly-algebra.cp	check	next	pass	
 std-models/poly-algebra.cp	run	canonical	pass	
+std-models/poly-algebra.cp	run	cpp	pass	
 std-models/poly-algebra.cp	run	engine	pass	
 std-models/poly-algebra.cp	run	interp	pass	
 std-models/poly-eval.cp	check	next	pass	
 std-models/poly-eval.cp	run	canonical	pass	
+std-models/poly-eval.cp	run	cpp	pass	
 std-models/poly-eval.cp	run	engine	pass	
 std-models/poly-eval.cp	run	interp	pass	
 std-models/poly-series.cp	check	next	pass	
 std-models/poly-series.cp	run	canonical	pass	
+std-models/poly-series.cp	run	cpp	pass	
 std-models/poly-series.cp	run	engine	pass	
 std-models/poly-series.cp	run	interp	pass	
 std-models/poly-tables.cp	check	next	pass	
 std-models/poly-tables.cp	run	canonical	pass	
+std-models/poly-tables.cp	run	cpp	pass	
 std-models/poly-tables.cp	run	engine	pass	
 std-models/poly-tables.cp	run	interp	pass	
 std-models/polygon-triangulate.cp	check	next	pass	
 std-models/polygon-triangulate.cp	run	canonical	pass	
+std-models/polygon-triangulate.cp	run	cpp	pass	
 std-models/polygon-triangulate.cp	run	engine	pass	
 std-models/polygon-triangulate.cp	run	interp	pass	
 std-models/preferred-paths.cp	check	next	pass	
 std-models/preferred-paths.cp	run	canonical	pass	
+std-models/preferred-paths.cp	run	cpp	pass	
 std-models/preferred-paths.cp	run	engine	pass	
 std-models/preferred-paths.cp	run	interp	pass	
 std-models/prefix.cp	check	next	pass	
 std-models/prefix.cp	run	canonical	pass	
+std-models/prefix.cp	run	cpp	pass	
 std-models/prefix.cp	run	engine	pass	
 std-models/prefix.cp	run	interp	pass	
 std-models/print-read.cp	check	next	pass	
@@ -16568,14 +16732,17 @@ std-models/range-kth.cp	run	engine	pass
 std-models/range-kth.cp	run	interp	pass	
 std-models/range-offset.cp	check	next	pass	
 std-models/range-offset.cp	run	canonical	pass	
+std-models/range-offset.cp	run	cpp	pass	
 std-models/range-offset.cp	run	engine	pass	
 std-models/range-offset.cp	run	interp	pass	
 std-models/range-saturate.cp	check	next	pass	
 std-models/range-saturate.cp	run	canonical	pass	
+std-models/range-saturate.cp	run	cpp	pass	
 std-models/range-saturate.cp	run	engine	pass	
 std-models/range-saturate.cp	run	interp	pass	
 std-models/range.cp	check	next	pass	
 std-models/range.cp	run	canonical	pass	
+std-models/range.cp	run	cpp	pass	
 std-models/range.cp	run	engine	pass	
 std-models/range.cp	run	interp	pass	
 std-models/ranges.cp	check	next	pass	
@@ -16585,6 +16752,7 @@ std-models/ranges.cp	run	engine	pass
 std-models/ranges.cp	run	interp	pass	
 std-models/raw.cp	check	next	pass	
 std-models/raw.cp	run	canonical	pass	
+std-models/raw.cp	run	cpp	pass	
 std-models/raw.cp	run	engine	pass	
 std-models/raw.cp	run	interp	pass	
 std-models/rng.cp	check	next	pass	
@@ -16599,6 +16767,7 @@ std-models/rooted.cp	run	engine	pass
 std-models/rooted.cp	run	interp	pass	
 std-models/rope.cp	check	next	pass	
 std-models/rope.cp	run	canonical	pass	
+std-models/rope.cp	run	cpp	pass	
 std-models/rope.cp	run	engine	pass	
 std-models/rope.cp	run	interp	pass	
 std-models/search.cp	check	next	pass	
@@ -16608,18 +16777,22 @@ std-models/search.cp	run	engine	pass
 std-models/search.cp	run	interp	pass	
 std-models/segtree.cp	check	next	pass	
 std-models/segtree.cp	run	canonical	pass	
+std-models/segtree.cp	run	cpp	pass	
 std-models/segtree.cp	run	engine	pass	
 std-models/segtree.cp	run	interp	pass	
 std-models/segtree2d.cp	check	next	pass	
 std-models/segtree2d.cp	run	canonical	pass	
+std-models/segtree2d.cp	run	cpp	pass	
 std-models/segtree2d.cp	run	engine	pass	
 std-models/segtree2d.cp	run	interp	pass	
 std-models/seq-fold.cp	check	next	pass	
 std-models/seq-fold.cp	run	canonical	pass	
+std-models/seq-fold.cp	run	cpp	pass	
 std-models/seq-fold.cp	run	engine	pass	
 std-models/seq-fold.cp	run	interp	pass	
 std-models/seq-gens.cp	check	next	pass	
 std-models/seq-gens.cp	run	canonical	pass	
+std-models/seq-gens.cp	run	cpp	pass	
 std-models/seq-gens.cp	run	engine	pass	
 std-models/seq-gens.cp	run	interp	pass	
 std-models/seq-len.cp	check	next	pass	
@@ -16666,6 +16839,7 @@ std-models/seq-unzip.cp	run	engine	pass
 std-models/seq-unzip.cp	run	interp	pass	
 std-models/seq-views.cp	check	next	pass	
 std-models/seq-views.cp	run	canonical	pass	
+std-models/seq-views.cp	run	cpp	pass	
 std-models/seq-views.cp	run	engine	pass	
 std-models/seq-views.cp	run	interp	wrong-trap	trap: R0101: line 77: key outside the sequence
 std-models/shuffle.cp	check	next	pass	
@@ -16675,6 +16849,7 @@ std-models/shuffle.cp	run	engine	pass
 std-models/shuffle.cp	run	interp	pass	
 std-models/slope.cp	check	next	pass	
 std-models/slope.cp	run	canonical	pass	
+std-models/slope.cp	run	cpp	pass	
 std-models/slope.cp	run	engine	pass	
 std-models/slope.cp	run	interp	pass	
 std-models/sortedmap.cp	check	next	pass	
@@ -16684,18 +16859,22 @@ std-models/sortedmap.cp	run	engine	pass
 std-models/sortedmap.cp	run	interp	pass	
 std-models/sortedset.cp	check	next	pass	
 std-models/sortedset.cp	run	canonical	pass	
+std-models/sortedset.cp	run	cpp	pass	
 std-models/sortedset.cp	run	engine	pass	
 std-models/sortedset.cp	run	interp	pass	
 std-models/sparse-interval.cp	check	next	pass	
 std-models/sparse-interval.cp	run	canonical	pass	
+std-models/sparse-interval.cp	run	cpp	pass	
 std-models/sparse-interval.cp	run	engine	pass	
 std-models/sparse-interval.cp	run	interp	pass	
 std-models/sparse.cp	check	next	pass	
 std-models/sparse.cp	run	canonical	pass	
+std-models/sparse.cp	run	cpp	pass	
 std-models/sparse.cp	run	engine	pass	
 std-models/sparse.cp	run	interp	pass	
 std-models/sparse2d.cp	check	next	pass	
 std-models/sparse2d.cp	run	canonical	pass	
+std-models/sparse2d.cp	run	cpp	pass	
 std-models/sparse2d.cp	run	engine	pass	
 std-models/sparse2d.cp	run	interp	pass	
 std-models/spec.cp	check	next	pass	
@@ -16721,6 +16900,7 @@ std-models/strings-suffix.cp	run	engine	pass
 std-models/strings-suffix.cp	run	interp	pass	
 std-models/strings-text.cp	check	next	pass	
 std-models/strings-text.cp	run	canonical	pass	
+std-models/strings-text.cp	run	cpp	pass	
 std-models/strings-text.cp	run	engine	pass	
 std-models/strings-text.cp	run	interp	pass	
 std-models/subset.cp	check	next	pass	
@@ -16745,6 +16925,7 @@ std-models/wavelet-matrix.cp	run	engine	pass
 std-models/wavelet-matrix.cp	run	interp	pass	
 std-models/window.cp	check	next	pass	
 std-models/window.cp	run	canonical	pass	
+std-models/window.cp	run	cpp	pass	
 std-models/window.cp	run	engine	pass	
 std-models/window.cp	run	interp	pass	
 std-models/write.cp	check	next	pass	
@@ -16928,9 +17109,11 @@ std-persistent/versions-live-in-the-value.cp	run	canonical	pass
 std-persistent/versions-live-in-the-value.cp	run	cpp	pass	
 std-persistent/versions-live-in-the-value.cp	run	engine	pass	
 std-persistent/versions-live-in-the-value.cp	run	interp	pass	
-std-poly/advanced-free-fns-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-poly/advanced-free-fns-match-brute.cp	check	next	pass	
+std-poly/advanced-free-fns-match-brute.cp	run	canonical	pass	
 std-poly/advanced-free-fns-match-brute.cp	run	cpp	pass	
 std-poly/advanced-free-fns-match-brute.cp	run	engine	pass	
+std-poly/advanced-free-fns-match-brute.cp	run	interp	pass	
 std-poly/basics.cp	check	next	pass	
 std-poly/basics.cp	run	canonical	pass	
 std-poly/basics.cp	run	engine	pass	

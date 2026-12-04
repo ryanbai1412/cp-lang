@@ -93,3 +93,33 @@ fn a_copy_at_the_last_read_of_a_slot_only_the_entry_names_becomes_a_move() {
     };
     assert_eq!((main(true).copies, main(false).copies), (1, 0));
 }
+
+/// `g[p][j]` reads the row `g[p]` lends where it is (R05.3.6): the row is bound lent, so the
+/// optimized code neither copies nor releases it, and `get` hands back the cell itself.
+#[test]
+fn a_cell_of_a_list_of_lists_reads_its_row_in_place() {
+    let src = "fn walk(g: List<List<Bool>>, n: Int) -> Int:\n    var c = 0\n    for p in 0..n:\n\
+               \x20       for j in 0..n:\n            if g[p][j]: c += 1\n    c\n\
+               let g = [[(i + j) % 3 == 0 for j in 0..4] for i in 0..4]\nprint(walk(g, 4))\n";
+    let s = Opened::new(src);
+    let Ok(opt) = s.built().dump(crate::IrStage::Optimized) else {
+        panic!("builds")
+    };
+    let body = |item: &str| {
+        (opt.iter().find(|f| f.item == item))
+            .unwrap_or_else(|| panic!("no {item}"))
+            .text
+            .clone()
+    };
+    let walk = body("walk");
+    assert!(!walk.contains("drop"), "{walk}");
+    assert!(
+        walk.contains(": lent List<Bool> = at<List<Bool>>(view g, p)"),
+        "{walk}"
+    );
+    let get = body("get<List<Bool>>");
+    assert!(
+        get.contains("-> lent List<Bool>") && !get.contains("drop"),
+        "{get}"
+    );
+}

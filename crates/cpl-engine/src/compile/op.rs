@@ -140,13 +140,15 @@ pub(crate) enum Op {
         fill: Reg,
         elem: Lay,
     },
-    /// Cell `i` of the storage whose handle is in `r`; `owned`: the handle is dropped after.
+    /// Cell `i` of the storage whose handle is in `r`; `owned`: the handle is dropped after;
+    /// `lent`: the cell is read as its bits, one more reader rather than one more holder.
     RawGet {
         d: Reg,
         r: Reg,
         i: Reg,
         elem: Lay,
         owned: bool,
+        lent: bool,
     },
     RawSet {
         p: u32,

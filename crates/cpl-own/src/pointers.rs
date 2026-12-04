@@ -2,31 +2,41 @@
 //! through a lent slot under a parameter is the caller's place (R05.5.3): where ownership
 //! holds a binding as a view of a parameter, the binding is a pointer to that place, not a
 //! copy of it, so a view cut from it stays valid after the call returns.
-use cpl_ir::ir::{Arg, Expr, Place, Stmt, Target, EK};
+//!
+//! A `lends T` result is its source's value too (R05.3.6): an instance that always returns a
+//! cell of a read param's storage returns it lent, and a binding of such a result (`a[p]` in
+//! `a[p][j]`) is lent while nothing writes, moves or releases its source.
+use cpl_ir::ir::{addressed, visit_places, writes, Arg, Expr, Func, Mode, Place, Stmt, Target, EK};
 use cpl_ir::prog::{CTy, Program};
-use std::collections::BTreeSet;
+use cpl_ty::intr::Intr;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Turns each instance whose result is always read through a lent slot under a parameter
 /// into one that returns the pointer, and each binding that views only the parameters,
 /// set once from such a read, into a pointer read through.
 pub(crate) fn keep(p: &mut Program) {
-    let lending: BTreeSet<usize> = (0..p.insts.len()).filter(|&i| returns_lent(p, i)).collect();
-    for &i in &lending {
-        let f = &mut p.insts[i];
-        f.ret = CTy::Lent(Box::new(f.ret.clone()));
-        let ret = f.ret.clone();
-        each_return(&mut f.body, &mut |e| {
-            if let EK::Copy(q) = &e.kind {
-                e.kind = EK::Lent(q.clone());
-                e.ty = ret.clone();
-            }
-        });
-    }
+    let lending = lending(p);
     for i in 0..p.insts.len() {
-        let views = views(p, i, &lending);
+        let views: BTreeSet<usize> = views(p, i, &lending).into_keys().collect();
         let f = &mut p.insts[i];
         for &l in &views {
             f.locals[l] = CTy::Lent(Box::new(f.locals[l].clone()));
+        }
+        if lending.contains(&i) {
+            f.ret = CTy::Lent(Box::new(f.ret.clone()));
+            let ret = f.ret.clone();
+            each_return(&mut f.body, &mut |e| {
+                // A pointer binding is handed back as it is; a read through a lent slot, lent.
+                if let EK::Copy(q) | EK::Move(q) = &e.kind {
+                    let view = matches!(q, Place::Local(l) if views.contains(l));
+                    e.kind = if view {
+                        EK::Copy(q.clone())
+                    } else {
+                        EK::Lent(q.clone())
+                    };
+                }
+                e.ty = ret.clone();
+            });
         }
         let body = std::mem::take(&mut f.body);
         let mut at = At {
@@ -49,19 +59,160 @@ fn params(p: &Program, i: usize) -> Vec<usize> {
     f.params[f.n_captures..].iter().map(|(l, _)| *l).collect()
 }
 
-fn returns_lent(p: &Program, i: usize) -> bool {
+/// The params of instance `i` it reads where the caller has them.
+fn read_params(p: &Program, i: usize) -> BTreeSet<usize> {
+    let f = &p.insts[i];
+    (f.params[f.n_captures..].iter())
+        .filter(|(_, m)| *m == Mode::Read)
+        .map(|(l, _)| *l)
+        .collect()
+}
+
+/// The instances that return a lent value, settled as a fixpoint since one can return
+/// another's result.
+fn lending(p: &Program) -> BTreeSet<usize> {
+    let mut out = BTreeSet::new();
+    loop {
+        let next: BTreeSet<usize> = (0..p.insts.len())
+            .filter(|&i| out.contains(&i) || returns_lent(p, i, &out))
+            .collect();
+        if next == out {
+            return out;
+        }
+        out = next;
+    }
+}
+
+/// Whether every return of instance `i` is lent from its read params: a read through a lent
+/// slot under one, a cell of one's storage, a lending call given only them, or a binding
+/// of one of those.
+fn returns_lent(p: &Program, i: usize, lending: &BTreeSet<usize>) -> bool {
     let f = &p.insts[i];
     if p.plain(&f.ret) || matches!(f.ret, CTy::Lent(_)) {
         return false;
     }
     let params = params(p, i);
+    let read = read_params(p, i);
+    let mut views: Option<BTreeMap<usize, BTreeSet<usize>>> = None;
     let (mut all, mut any) = (true, false);
     let mut body = f.body.clone();
     each_return(&mut body, &mut |e| {
         any = true;
-        all &= matches!(&e.kind, EK::Copy(q) if through_param(q, &params));
+        all &= if let EK::Copy(Place::Local(l)) | EK::Move(Place::Local(l)) = &e.kind {
+            let views = views.get_or_insert_with(|| self::views(p, i, lending));
+            views.get(l).is_some_and(|rs| rs.is_subset(&read))
+        } else {
+            matches!(&e.kind, EK::Copy(q) if through_param(q, &params))
+                || lent_from(p, e, lending).is_some_and(|rs| rs.is_subset(&read))
+        };
     });
     any && all
+}
+
+/// The locals `e` lends from when it is a lent value rather than a made one: a cell of a
+/// storage of heap values (`raw_get`), or a call of an instance that returns a lent value,
+/// which lends only what the call was given (R8). `None` for anything else, and for a lend
+/// from a global or from a value that is not a place.
+fn lent_from(p: &Program, e: &Expr<CTy>, lending: &BTreeSet<usize>) -> Option<BTreeSet<usize>> {
+    let xs = if let EK::Intr(Intr::RawGet, xs, _) = &e.kind {
+        (!p.plain(e.ty.unlent())).then(|| &xs[..xs.len().min(1)])?
+    } else if let EK::Call(Target::Inst(j), xs, _) = &e.kind {
+        lending.contains(j).then_some(&xs[..])?
+    } else {
+        return None;
+    };
+    let mut roots = BTreeSet::new();
+    for a in xs {
+        let q = match a {
+            Arg::Value(v) if p.plain(&v.ty) => continue,
+            Arg::View(q) | Arg::Lend(q) => q,
+            Arg::Value(Expr {
+                kind: EK::Copy(q) | EK::Move(q) | EK::Pass(q, ..),
+                ..
+            }) => q,
+            Arg::Value(_) => return None,
+        };
+        roots.insert(q.local()?);
+    }
+    Some(roots)
+}
+
+/// How many places each local roots in `b`, not counting its releases.
+fn uses(b: &[Stmt<CTy>]) -> BTreeMap<usize, usize> {
+    let mut n: BTreeMap<usize, usize> = BTreeMap::new();
+    let mut b = b.to_vec();
+    visit_places(&mut b, &mut |q| {
+        if let Some(l) = q.local() {
+            *n.entry(l).or_default() += 1;
+        }
+    });
+    scan(&b, &mut |s| {
+        if let Stmt::Drop(Place::Local(l)) = s {
+            n.entry(*l).and_modify(|c| *c -= 1);
+        }
+    });
+    n
+}
+
+/// The statements after `v`'s `let` up to its last use, when its `let` and every use of it
+/// (`total` of them) are in one block, so that stretch is all the time it is read.
+fn window(b: &[Stmt<CTy>], v: usize, total: usize) -> Option<&[Stmt<CTy>]> {
+    if let Some(at) = b
+        .iter()
+        .position(|s| matches!(s, Stmt::Let(l, _) if *l == v))
+    {
+        let (mut seen, mut end) = (0, at);
+        for (k, s) in b.iter().enumerate().skip(at) {
+            let n = uses(std::slice::from_ref(s)).get(&v).copied().unwrap_or(0);
+            if n > 0 {
+                seen += n;
+                end = end.max(k);
+            }
+        }
+        return (seen == total).then(|| &b[at + 1..=end]);
+    }
+    b.iter().find_map(|s| {
+        if let Stmt::If(_, x, y) | Stmt::Loop(x, y, _) = s {
+            return window(x, v, total).or_else(|| window(y, v, total));
+        }
+        if let Stmt::Switch(_, arms) = s {
+            return arms.iter().find_map(|a| window(a, v, total));
+        }
+        let Stmt::Region { body, .. } = s else {
+            return None;
+        };
+        window(body, v, total)
+    })
+}
+
+/// Whether `b` writes local `r`, or reads it whole where ownership may move it.
+fn disturbs(b: &[Stmt<CTy>], r: usize) -> bool {
+    let mut hit = writes(b, r);
+    let whole = |q: &Place| *q == Place::Local(r);
+    scan_exprs(b, &mut |e| {
+        hit |= matches!(&e.kind, EK::Copy(q) | EK::Move(q) | EK::Pass(q, ..) if whole(q));
+    });
+    hit
+}
+
+/// A binding of a lent value (`lent_from`) whose source stays put while it is read: its
+/// sources, through the bindings it reads from, are never addressed and nothing between
+/// the binding and its last use writes or moves them.
+fn lent_binding(
+    f: &Func<CTy>,
+    l: usize,
+    roots: BTreeSet<usize>,
+    out: &BTreeMap<usize, BTreeSet<usize>>,
+    total: &BTreeMap<usize, usize>,
+) -> Option<BTreeSet<usize>> {
+    let mut all = BTreeSet::new();
+    for r in roots {
+        all.extend(out.get(&r).into_iter().flatten().copied());
+        all.insert(r);
+    }
+    let stretch = window(&f.body, l, total.get(&l).copied().unwrap_or(0))?;
+    let fine = |r: &usize| *r != l && !addressed(&f.body, *r) && !disturbs(stretch, *r);
+    all.iter().all(fine).then_some(all)
 }
 
 fn each_return(b: &mut [Stmt<CTy>], f: &mut impl FnMut(&mut Expr<CTy>)) {
@@ -79,14 +230,15 @@ fn each_return(b: &mut [Stmt<CTy>], f: &mut impl FnMut(&mut Expr<CTy>)) {
     }
 }
 
-/// The locals of instance `i` that become pointers: set once, from a read through a lent
-/// slot under a parameter or from a call that returns one, never written or lent after,
-/// and built only from the parameters' places (or plain values).
-fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeSet<usize> {
+/// The locals of instance `i` that become pointers, each with the locals it lends from: set
+/// once, never written or lent after, from a read through a lent slot under a parameter or
+/// a call that returns one built only from the parameters' places (or plain values), or
+/// from any lent value (`lent_binding`).
+fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeMap<usize, BTreeSet<usize>> {
     let f = &p.insts[i];
     let params = params(p, i);
-    let mut lets: Vec<(usize, bool)> = Vec::new();
-    let mut shaped: BTreeSet<usize> = BTreeSet::new();
+    type Lets = Vec<(usize, Option<BTreeSet<usize>>, Option<BTreeSet<usize>>)>;
+    let mut lets: Lets = Vec::new();
     let mut touched = BTreeSet::new();
     let from = |xs: &[Arg<CTy>]| {
         let place = |a: &Arg<CTy>| match a {
@@ -100,7 +252,13 @@ fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeSet<usize> {
         let roots: Vec<Option<usize>> = xs.iter().filter_map(place).map(|q| q.local()).collect();
         let param = |r: &Option<usize>| r.is_some_and(|r| params.contains(&r));
         let fine = |r: &Option<usize>| param(r) || r.is_some_and(|r| p.plain(&f.locals[r]));
-        roots.iter().any(param) && roots.iter().all(fine)
+        (roots.iter().any(param) && roots.iter().all(fine)).then(|| {
+            roots
+                .into_iter()
+                .flatten()
+                .filter(|r| params.contains(r))
+                .collect()
+        })
     };
     scan(&f.body, &mut |s| match s {
         Stmt::Let(l, e) => {
@@ -111,12 +269,15 @@ fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeSet<usize> {
             };
             // What the binding can lend: a read through a parameter, or a call's result,
             // which lends only what the call was given (R8).
-            let from_params =
-                matches!(&e.kind, EK::Copy(_)) || matches!(&e.kind, EK::Call(_, xs, _) if from(xs));
-            if from_params {
-                shaped.insert(*l);
-            }
-            lets.push((*l, lent));
+            let from_params = if let EK::Copy(q) = &e.kind {
+                Some(q.local().into_iter().collect())
+            } else if let EK::Call(_, xs, _) = &e.kind {
+                from(xs)
+            } else {
+                None
+            };
+            let kept = from_params.filter(|_| lent);
+            lets.push((*l, kept, lent_from(p, e, lending)));
         }
         Stmt::Assign(q, _) | Stmt::LendOut(q) => touched.extend(q.local()),
         Stmt::Region { var, .. } => {
@@ -135,18 +296,16 @@ fn views(p: &Program, i: usize, lending: &BTreeSet<usize>) -> BTreeSet<usize> {
         }
         _ => {}
     });
-    let mut out = BTreeSet::new();
-    for &(l, lent) in &lets {
-        let once = lets.iter().filter(|(x, _)| *x == l).count() == 1;
+    let total = uses(&f.body);
+    let mut out = BTreeMap::new();
+    for (l, kept, lent) in lets.iter().cloned() {
+        let once = lets.iter().filter(|(x, ..)| *x == l).count() == 1;
         let t = &f.locals[l];
-        if lent
-            && once
-            && !touched.contains(&l)
-            && !p.plain(t)
-            && !matches!(t, CTy::Lent(_))
-            && shaped.contains(&l)
-        {
-            out.insert(l);
+        if !once || touched.contains(&l) || p.plain(t) || matches!(t, CTy::Lent(_)) {
+            continue;
+        }
+        if let Some(roots) = kept.or_else(|| lent_binding(f, l, lent?, &out, &total)) {
+            out.insert(l, roots);
         }
     }
     out
@@ -232,6 +391,14 @@ impl At<'_> {
                 }
                 e.ty = self.locals[*l].clone();
             }
+            // A return a lending instance hands back lent was settled by `keep`.
+            Stmt::Return(Some(e)) if matches!(e.ty, CTy::Lent(_)) => {
+                if let EK::Lent(q) = &mut e.kind {
+                    self.place(q);
+                } else if !matches!(e.kind, EK::Copy(Place::Local(_))) {
+                    self.args_of(e, pre);
+                }
+            }
             Stmt::Expr(e) if self.calls_lending(e) => {
                 self.args_of(e, pre);
                 e.ty = CTy::Lent(Box::new(e.ty.clone()));
@@ -273,6 +440,7 @@ impl At<'_> {
     }
     fn calls_lending(&self, e: &Expr<CTy>) -> bool {
         matches!(&e.kind, EK::Call(Target::Inst(j), ..) if self.lending.contains(j))
+            && !matches!(e.ty, CTy::Lent(_))
     }
     fn args_of(&mut self, e: &mut Expr<CTy>, pre: &mut Vec<Stmt<CTy>>) {
         if let EK::Intr(_, xs, _) | EK::Call(_, xs, _) = &mut e.kind {
@@ -299,6 +467,12 @@ impl At<'_> {
             return;
         }
         match &mut e.kind {
+            // A pointer binding is its source's: taking it whole copies it.
+            EK::Move(q) if q.local().is_some_and(|l| self.views.contains(&l)) => {
+                let q = q.clone();
+                e.kind = EK::Copy(q);
+                self.expr(e, pre);
+            }
             EK::Copy(q) | EK::Pass(q, ..) | EK::AddrOf(q) | EK::Lent(q) | EK::Tag(q) => {
                 self.place(q)
             }

@@ -137,7 +137,9 @@ fn expect<T: Display>(r: Result<T, Fault>) -> String {
 fn spell(op: Intr, args: &[&str]) -> String {
     let mut s = (ops::cpp_text(op, ops::Operand::Other).replace("$>", ""))
         .replace("$W", "INT64_C(8)")
-        .replace("$T", "cpl_raw<int64_t>");
+        .replace("$T", "cpl_raw<int64_t>")
+        .replace("$C", "cpl_clone(")
+        .replace("$D", ")");
     for (k, x) in args.iter().enumerate() {
         s = s.replace(&format!("$<{k}"), x).replace(&format!("${k}"), x);
     }

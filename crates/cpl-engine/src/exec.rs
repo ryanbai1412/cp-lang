@@ -873,6 +873,7 @@ impl M<'_> {
                     i,
                     elem,
                     owned,
+                    lent,
                 } => {
                     let h = self.stack[r(s)] as u32;
                     if h == 0 {
@@ -881,7 +882,9 @@ impl M<'_> {
                     let len = self.heap[h as usize].len;
                     let at = ops::cell(self.stack[r(i)] as i64, len, false)? * self.size(elem);
                     self.read(Loc::heap(h, at), r(d), self.size(elem));
-                    self.retain(elem, r(d));
+                    if !lent {
+                        self.retain(elem, r(d));
+                    }
                     if owned {
                         self.dec(vec![h]);
                     }

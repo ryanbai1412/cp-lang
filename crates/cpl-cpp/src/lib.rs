@@ -574,6 +574,16 @@ impl Emit<'_> {
             Place::Slot(b, l) => format!("{}[l{l}]{}", self.place(b), self.cell_part(p)),
         }
     }
+    /// `text` with a cell read's result made (`$C...$D`): a copy, or for a lent result (a
+    /// `lends T` read) the cell's bits in the lent type.
+    fn cell_value(&self, text: String, t: &CTy) -> String {
+        let (open, close) = if let CTy::Lent(_) = t {
+            (format!("{}{{", self.names[t]), "}")
+        } else {
+            ("cpl_clone(".to_string(), ")")
+        };
+        text.replace("$C", &open).replace("$D", close)
+    }
     /// The type of the value at `p`, as the layout table gives its parts.
     fn place_ty(&self, p: &Place) -> CTy {
         match p {
@@ -703,8 +713,8 @@ impl Emit<'_> {
                     _ => None,
                 };
                 let bool_cell = raw == Some(CTy::Bool);
-                let mut text =
-                    ops::cpp_text(*op, first).replace("$>", if bool_cell { ".f0" } else { "" });
+                let mut text = (self.cell_value(ops::cpp_text(*op, first), &e.ty))
+                    .replace("$>", if bool_cell { ".f0" } else { "" });
                 for (k, x) in a.iter().enumerate() {
                     let cell = if bool_cell {
                         format!("{BOOL_CELL}{{{x}}}")

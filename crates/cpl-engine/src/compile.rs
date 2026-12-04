@@ -980,6 +980,7 @@ impl Fc<'_> {
                     i,
                     elem,
                     owned,
+                    lent: matches!(ty, CTy::Lent(_)),
                 });
             }
             Intr::RawSet => {
