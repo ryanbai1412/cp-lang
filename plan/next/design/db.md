@@ -182,7 +182,7 @@ if option C removes them first, there are fewer instances and keys to carry.
 
 | Scenario | Budget | Mechanism |
 |---|---|---|
-| Cold `cpl check` of a 200-line file | < 150 ms | std artifact lazily loaded (< 20 ms), parse + check own items |
+| Cold `cpl check` of a 200-line file | < 150 ms | std artifact preloaded (decode < 20 ms, `std-artifact.md`), parse + check own items |
 | Keystroke in a 500-line file, body edit | p95 < 50 ms | reparse file (incremental or full, < 5 ms), recheck one body |
 | Keystroke, signature edit | p95 < 50 ms on typical fan-out | recheck dependents of that signature only |
 | Corpus front end | p95 < 100 ms, max < 500 ms | same, cold |
@@ -221,7 +221,7 @@ unbuilt) and `crates/cpl-db`.
 | Per-instance caching after link (`owned`, `optimized` keyed by `InstKey` + IR hash) | program-level queries monolithic | adopt; run/build latency after an edit depends on it |
 | Each query returns its diagnostics with its answer; no span-overlap filtering | not specified | adopt |
 | Whole-program steps never report an error the typing path did not | not specified | adopt, except the closed instance-level list in ir.md 5a |
-| Std answers in an on-disk store written on first use | std artifact embedded in the binary at build time | **open, spike S-std-artifact**: embedding avoids a multi-second first run (friend-run, first impression) and works in wasm with no disk, but costs binary and wasm size against `site.wasm-size`; disk store costs the first run. Likely: embed std, disk store for libraries |
+| Std answers in an on-disk store written on first use | std artifact embedded in the binary at build time | **decided** (`std-artifact.md`): CLI disk cache written by one exporter; wasm a separate cached asset; no embedded artifact |
 | Store robustness: corrupt file never errors; deterministic encoding; no process-local handles in persisted values | not specified | adopt for both forms |
 | "Measure after making std queries lazy before building the store" | spike | same intent; keep the ordering |
 | No durability levels, cancellation, counters, memory budget, `salsa` option | present | keep mine |

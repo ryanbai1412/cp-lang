@@ -175,7 +175,7 @@ Today: a comment reruns `decls`, `top`, `lends` x16; a signature edit reruns 46 
 
 | What | Budget | Measured |
 |---|---|---|
-| load std artifact | < 20 ms (today std decls ~0.7 s from text) | blocking counter: zero std parses after load; nightly wall |
+| load std artifact | < 20 ms (today std decls ~0.7 s from text) | blocking `load.zero-library-computes` (per key; `item_syntax` of reached items excepted), nightly `artifact.decode-time` (`std-artifact.md`) |
 | `signature` of one item, warm | < 50 µs | nightly; blocking: query executions per edit |
 | std artifact size | < 2 MB uncompressed | blocking, ratcheted (affects wasm) |
 | crate size | < 10,000 lines (today 15.8k) | G4 |

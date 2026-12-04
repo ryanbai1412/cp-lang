@@ -46,6 +46,7 @@ p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary 
 | p1.8 other phase-1 checks | diag metrics, debug/release, input model, user impls, library parity, C++ speed bench | p1.3 | L | every remaining phase-1 row built |
 | p1.9 parallel front end | `cpl-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates; cpl-check excepted, p1.10 K5 closes it) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
 | p1.10 checker and items | the checker migration (`design/check.md` 8) and `Decls` replaced by queries (`design/items.md` 7a), one interleaved list: K0, K0.5, I0, I1, K1, K2, I2, I2b, K3a-c, I3, K4, K5, I4, K6a, K6b, I5, K7, I6, K8, I7, K9; closes once, at K9. Done: K0 (2026-12-04, d608eac17..786297639; the nightly ratchet baselines come from the first scheduled nightly), K0.5 (2026-12-04, ef36ac2f8) | p1.7 | L | `recover.far` falls with no stability row falling; `recover.no-internal`, `recover.no-internal.hidden` 0 from K3b, `check.one-fact`, `check.no-open-after-close`; `check.error-pending` 0; every `incr.*` at target; `arch.no-decls-reach` 0 |
+| p1.11 library artifacts | `design/std-artifact.md`: A0 identity rules and `cpl-build-id`, A1 `Db::export`/`preload`, A2 `persist!` codec; A3 export and load per library (waits for p1.10 I6), A4 wasm asset, A5 CLI cache, A6 bodies | p1.7 (A3: p1.10 I6) | L | every blocking `artifact.*`, `load.zero-library-computes`, `syntax.item-parse-equal`; `editor.cold-start` green |
 | p2.1 api | api core + api-edit, api-run (on sessions), api-doc; one JSON schema; one edit engine; edit counter | p1.5, p1.7a | L | `test.json-schema`; `counter.edit-work`; tool-to-old-crate edge count printed, falling from here on |
 | p2.2 editor gates | corpus completion replay, hover-types, broken files, cursor cases: built with the lsp, bars set on the new lsp and ratcheted upward | p2.1 | M | the four checks built; bars recorded |
 | p2.2a editor release | api thin slice, lsp, wasm and the site deploy on it (`design/editor/`), then the first-release features widened | p2.1 core, W1 | L | `smoke.playground`, `lsp.wasm-agree`, `wasm.size` |
@@ -60,7 +61,7 @@ p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary 
 | p2.11 loop speed | full front-end-only corpus run < 3 min local; one changed case < 10 s; one-line compiler edit rebuild < 20 s | p1.7 | M | `bench.loop-full` |
 
 p1.8 runs in gaps when a step is blocked. p2.11 runs whenever the loop costs more than 5 min/hour.
-Phase 3 (not here): C++ size (`print(1)` 39.7 KB vs 32 KB), cold start, std artifact.
+Phase 3 (not here): C++ size (`print(1)` 39.7 KB vs 32 KB). The std artifact moved to p1.11.
 
 ## State after each step
 
