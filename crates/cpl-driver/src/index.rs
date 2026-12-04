@@ -357,6 +357,10 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
+            R::Type(TypeRef::Owned { owner, path, .. }) => Some(DeclKey::Owned {
+                owner: Box::new(self.var(owner)?),
+                path: path.join("."),
+            }),
             R::Candidates(fns) => Some(DeclKey::Item(fn_path(d, *fns.first()?))),
             R::Const(c) => Some(DeclKey::Item(const_path(&d.consts[*c]))),
             R::TypeValue { .. } | R::Error { .. } => None,
@@ -382,6 +386,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
+            R::Type(TypeRef::Owned { owner, path, .. }) => self.owned_shown(owner, path),
             R::Param { fn_, index } => self.shows.param(*fn_, *index),
             R::Const(c) => self.shows.const_(*c),
             R::TypeValue { .. } | R::Error { .. } => None,
@@ -577,6 +582,23 @@ impl<'a> Keys<'a> {
                 &self.d.consts[decls::ConstId(*c)],
             ))),
         }
+    }
+
+    /// What hover shows of the domain binding `owner` owns at `path`: `domain t.Pre`.
+    fn owned_shown(&self, owner: &VarRef, path: &[String]) -> Option<Arc<Shown>> {
+        let (DeclKey::Local { name, .. }
+        | DeclKey::TopValue { name, .. }
+        | DeclKey::Param { name, .. }) = self.var(owner)?
+        else {
+            return None;
+        };
+        Some(Arc::new(Shown {
+            title: format!("domain {name}.{}", path.join(".")),
+            ty: None,
+            docs: Some(format!(
+                "`{name}`'s own domain: no other value's positions mix with its (R02.9.3)."
+            )),
+        }))
     }
 
     /// Domain `i`'s key: a top-level one's item's, or a body's own by its binder.

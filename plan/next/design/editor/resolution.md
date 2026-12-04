@@ -80,6 +80,8 @@ pub enum DeclKey {
     Label { item: ItemPath, name: String, binder: u32 },
     Module(Arc<str>),                                // a module a `use` path names: `std.marks`
     Root(Arc<str>),                                  // a library root a `use` path starts at: `std`, `lib` (R11.2.1)
+    Decorator(Arc<str>),                             // a decorator of the closed set: `memo` of `@memo(array)` (R06.4)
+    Owned { owner: Box<DeclKey>, path: String },     // `Pre` of `t.Pre`: the domain binding `t` owns (R02.9.3)
 }
 ```
 
@@ -87,6 +89,13 @@ A root is no module: it holds modules and declares nothing, so it has no text to
 definition answers nothing), hovers as `lib std` with what the root is, and rename refuses it as
 outside the workspace. The items layer records it where it resolves the `use` line (`UseWord`),
 from the modules the build loaded under it, never from the word's spelling.
+
+A decorator is the language's, not an item: hover shows what its table row says and the rule,
+highlighting colors it `decorator`, and it has no text to open. The items layer records it, and
+the struct a `@memo(word)` keeps (`DecoratorWord`), from each item's decorators. An owned domain
+has no declaration either (R02.9.3): the checker records `t` of a written `t.Pre` as the binding
+and `Pre` as `TypeRef::Owned`, found through that binding as reading the type found it; go to
+definition goes to the binding.
 
 `ItemPath` is module path plus name (plus arity for overloads). A top-level statement run is
 keyed by its first statement's name or text hash plus its ordinal among runs with the same key,

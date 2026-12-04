@@ -102,6 +102,8 @@ impl<'a> Shows<'a> {
             }
             DeclKey::Module(name) => self.module(name),
             DeclKey::Root(name) => Some(root(name)),
+            DeclKey::Decorator(name) => decorator(name),
+            DeclKey::Owned { .. } => None,
             DeclKey::TopValue { .. }
             | DeclKey::Local { .. }
             | DeclKey::CtxField { .. }
@@ -299,4 +301,17 @@ fn root(name: &str) -> Arc<Shown> {
         ty: None,
         docs: Some(docs.to_string()),
     })
+}
+
+/// Decorator `@name`, by what the language's table of them says it does and the rule that
+/// defines it (R06.4).
+fn decorator(name: &str) -> Option<Arc<Shown>> {
+    use cpl_syntax::grammar::{Decorator, DECORATORS};
+    let (_, doc) = DECORATORS.iter().find(|(n, _)| *n == name)?;
+    let rule = Decorator::live(name).map_or("", Decorator::rule);
+    Some(Arc::new(Shown {
+        title: format!("@{name}"),
+        ty: None,
+        docs: Some(format!("{doc} ({rule}).")),
+    }))
 }

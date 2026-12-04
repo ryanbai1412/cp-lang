@@ -1435,3 +1435,70 @@ fn a_fn_names_itself_where_it_recurs() {
         .map(|h| h.kind);
     assert_eq!(kind, Some(crate::TokenKind::Function), "{lit:?}");
 }
+
+/// `memo` of `@memo(array)` is a decorator of the language's closed set (R06.4), hovered with
+/// what it does and colored as one; `array` is the `@memo_table(array)` struct (R06.4.1).
+#[test]
+fn a_memo_decorator_names_itself_and_its_table() {
+    let src = "@memo(array)\nfn ways(i: 0..=5) -> Int = if i < 2: 1 else: ways(i - 1) + ways(i - 2)\nprint(ways(5))\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let memo = src.find("memo").unwrap() as u32;
+    let (_, decl) = api.name_at(memo).unwrap().unwrap();
+    assert_eq!(
+        decl.key,
+        cpl_driver::host::DeclKey::Decorator("memo".into())
+    );
+    let hover = api.hover(memo).unwrap().unwrap();
+    assert_eq!(hover.title, "@memo");
+    assert!(hover.docs.is_some_and(|d| d.contains("R06.4.1")));
+    let lit = api.highlights().unwrap();
+    let kind = |at: u32| lit.iter().find(|h| h.range.start == at).map(|h| h.kind);
+    assert_eq!(kind(memo), Some(crate::TokenKind::Decorator), "{lit:?}");
+    assert!(matches!(
+        api.rename(&decl, "cache").unwrap(),
+        Err(super::RenameError::NotInWorkspace)
+    ));
+    let array = src.find("array").unwrap() as u32;
+    let (_, table) = api.name_at(array).unwrap().unwrap();
+    assert!(
+        matches!(&table.key, cpl_driver::host::DeclKey::Item(p) if p.module.starts_with("std.")),
+        "{:?}",
+        table.key
+    );
+    assert!(table.std);
+    assert_eq!(kind(array), Some(crate::TokenKind::Type), "{lit:?}");
+    assert!(api.hover(array).unwrap().is_some());
+}
+
+/// `t.Pre` written as a type names the binding `t` and the domain it owns (R02.9.3): `Pre` is
+/// keyed by its owner, hovered as `domain t.Pre`, colored as a domain, and goes to `t`.
+#[test]
+fn an_owned_domain_path_names_its_owner_and_domain() {
+    let src = "domain V = 0..3\nlet tree = Rooted(Graph.undirected([(u: V.nth(0), v: V.nth(1)), (u: V.nth(1), v: V.nth(2))]), V.first!)\nlet p: tree.Pre = tree.pos(V.first!)\nprint(p.ord)\n";
+    let mut ws = Workspace::closed();
+    let file = set(&mut ws, src);
+    let snapshot = ws.snapshot();
+    let api = snapshot.file(&file).unwrap();
+    let binder = src.find("tree =").unwrap() as u32;
+    let (_, owner) = api.name_at(binder).unwrap().unwrap();
+    let head = src.find("tree.Pre").unwrap() as u32;
+    let (_, named) = api.name_at(head).unwrap().unwrap();
+    assert_eq!(named.key, owner.key);
+    let pre = head + "tree.".len() as u32;
+    let (_, decl) = api.name_at(pre).unwrap().unwrap();
+    assert_eq!(
+        decl.key,
+        cpl_driver::host::DeclKey::Owned {
+            owner: Box::new(owner.key.clone()),
+            path: "Pre".into()
+        }
+    );
+    assert_eq!(decl.at.as_ref().map(|(_, s)| s.start), Some(binder));
+    assert_eq!(api.hover(pre).unwrap().unwrap().title, "domain tree.Pre");
+    let lit = api.highlights().unwrap();
+    let kind = lit.iter().find(|h| h.range.start == pre).map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Domain), "{lit:?}");
+}

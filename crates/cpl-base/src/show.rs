@@ -175,6 +175,14 @@ impl Show for DeclKey {
                 out.item(r.to_string());
                 return out.field("decl", Val::Text("root".to_string()));
             }
+            K::Decorator(x) => {
+                out.item(format!("@{x}"));
+                return out.field("decl", Val::Text("decorator".to_string()));
+            }
+            K::Owned { owner, path } => {
+                owner.show(names, out);
+                return out.field("owns", Val::Text(path.clone()));
+            }
             K::Item(p) => ("item", p, None, None),
             K::TopValue { item, name } => ("top_value", item, Some(name), None),
             K::Local { item, name, binder } => ("local", item, Some(name), Some(*binder)),

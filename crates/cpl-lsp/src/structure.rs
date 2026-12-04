@@ -621,6 +621,7 @@ fn tokens(highlights: &[Highlight], at: &Doc, enc: Encoding) -> Value {
             TokenKind::Domain => 13,
             TokenKind::TypeParameter => 14,
             TokenKind::Namespace => 15,
+            TokenKind::Decorator => 12,
         };
         let mods = [m.declaration, m.readonly, m.mutable, m.default_library];
         let mods = (mods.iter().enumerate()).fold(0, |bits, (i, on)| bits | u32::from(*on) << i);

@@ -82,6 +82,12 @@ pub enum TypeRef {
     Core(decls::CoreType),
     /// The `.0`th type parameter of the fn whose body or signature writes it.
     Generic(usize),
+    /// `Pre` of `t.Pre`: the domain binding `owner` owns at `path` (R02.9.3).
+    Owned {
+        dom: cpl_ty::ty::DomId,
+        owner: VarRef,
+        path: Vec<String>,
+    },
 }
 
 impl Resolution {
@@ -447,6 +453,28 @@ impl Infer<'_> {
             };
             self.resolve(m.span(), Resolution::Type(TypeRef::Struct(*id)));
             self.resolve_domain_path(&base, d);
+        }
+    }
+    /// Records each `t.Pre` written type `t` holds: `t` as the binding that owns the domain,
+    /// `Pre` as that domain (R02.9.3), found as reading the type found it, by the binding.
+    pub(super) fn resolve_owned_paths(&mut self, t: &next::Type) {
+        for p in t.syntax().descendants().filter_map(next::PathType::cast) {
+            let segs: Vec<_> = p.segments().collect();
+            let [head, rest @ .., last] = &segs[..] else {
+                continue;
+            };
+            let path: Vec<String> = (rest.iter().chain([last]))
+                .map(|s| s.text().to_string())
+                .collect();
+            let Some((owner, _)) = self.lookup(head.text()) else {
+                continue;
+            };
+            let Some(dom) = self.b.owned.get(&(owner, path.clone())).cloned() else {
+                continue;
+            };
+            self.resolve(head.span(), Resolution::Var(owner));
+            let to = Resolution::Type(TypeRef::Owned { dom, owner, path });
+            self.resolve(last.span(), to);
         }
     }
     /// The domain the name `t` names, recorded as what `t` resolves to.

@@ -201,6 +201,17 @@ impl Decls {
         union(&ds.iter().map(|d| &get(d)[..]).collect::<Vec<_>>())
     }
 
+    /// The fns any of `ds` holds in the set `get` reads.
+    fn fn_set<S>(ds: &[&Decls], get: impl Fn(&Decls) -> &S) -> S
+    where
+        S: FromIterator<FnId>,
+        for<'s> &'s S: IntoIterator<Item = &'s FnId>,
+    {
+        ds.iter()
+            .flat_map(|d| get(d).into_iter().copied())
+            .collect()
+    }
+
     fn merged_sugar(ds: &[&Decls]) -> Sugar {
         let f = |g: &dyn Fn(&Sugar) -> Option<StructId>| {
             first(&ds.iter().map(|d| g(&d.sugar)).collect::<Vec<_>>())
@@ -449,15 +460,10 @@ impl Decls {
             misdeclared: Decls::plain(ds, |d| &d.misdeclared),
             item_type_names: Decls::plain(ds, |d| &d.item_type_names),
             use_names: Decls::plain(ds, |d| &d.use_names),
+            decorator_names: Decls::plain(ds, |d| &d.decorator_names),
             absent: Decls::plain(ds, |d| &d.absent),
-            rejected_bodies: ds
-                .iter()
-                .flat_map(|d| d.rejected_bodies.iter().copied())
-                .collect(),
-            refused_fns: ds
-                .iter()
-                .flat_map(|d| d.refused_fns.iter().copied())
-                .collect(),
+            rejected_bodies: Decls::fn_set(ds, |d| &d.rejected_bodies),
+            refused_fns: Decls::fn_set(ds, |d| &d.refused_fns),
             methods,
             overloads,
             place_pairs: (ds.iter())

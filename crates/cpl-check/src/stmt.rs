@@ -1535,6 +1535,7 @@ impl<'a> Infer<'a> {
         for (at, name) in seen.take() {
             self.resolve(at, Resolution::written(name));
         }
+        self.resolve_owned_paths(t);
         for e in errs {
             self.err(span, e);
         }

@@ -981,6 +981,7 @@ fn layer(
     };
     remake_views(&mut d, &sc, building, core_too, true);
     super::imports::record_uses(&mut d, &sc, &built);
+    super::decorated::record_decorators(&mut d, &sc, &built);
     // Each fn's body as body_of reads it, a written body or an impl `let`'s value alike.
     let mut bodies = HashMap::new();
     for it in built.iter().flat_map(|m| m.items.iter()) {

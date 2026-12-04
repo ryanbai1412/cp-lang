@@ -38,6 +38,7 @@ pub(super) fn facts(
                     || std_modules.names.iter().any(|m| m == &**module)
             }
             Home::Root(root) => root == cpl_items::modules::STD,
+            Home::Language => true,
         };
     }
     let bound: HashMap<DeclKey, Binding> = (out.iter())
@@ -65,11 +66,15 @@ fn sites(
     for n in out.iter_mut() {
         let Some(key) = &n.decl else { continue };
         if !sites.contains_key(key) {
-            let site = match home(key) {
-                Home::Item(path) => written_at(db, loaded, items.get(path).map(|(_, i)| i), key)?,
-                Home::Module(name) => module_site(loaded, name),
-                // A root has no text of its own to open.
-                Home::Root(_) => None,
+            let site = match (key, home(key)) {
+                // An owned domain is where its owner binds it.
+                (DeclKey::Owned { owner, .. }, _) => sites.get(&**owner).cloned().flatten(),
+                (_, Home::Item(path)) => {
+                    written_at(db, loaded, items.get(path).map(|(_, i)| i), key)?
+                }
+                (_, Home::Module(name)) => module_site(loaded, name),
+                // A root and a decorator have no text of their own to open.
+                (_, Home::Root(_) | Home::Language) => None,
             };
             sites.insert(key.clone(), site);
         }
@@ -140,6 +145,8 @@ enum Home<'a> {
     Item(&'a ItemPath),
     Module(&'a Arc<str>),
     Root(&'a str),
+    /// A decorator: the language's own, written in no file.
+    Language,
 }
 
 /// Where module `name` starts: its file's first byte. `None` for an inline `mod name:`, whose
@@ -155,6 +162,8 @@ fn home(key: &DeclKey) -> Home<'_> {
     Home::Item(match key {
         DeclKey::Module(name) => return Home::Module(name),
         DeclKey::Root(name) => return Home::Root(name),
+        DeclKey::Decorator(_) => return Home::Language,
+        DeclKey::Owned { owner, .. } => return home(owner),
         DeclKey::Item(path) => path,
         DeclKey::TopValue { item, .. }
         | DeclKey::Local { item, .. }

@@ -43,6 +43,25 @@ pub(super) fn signature_types(
             }
         }
     }
+    let decorated = (d.decorator_names.iter()).filter(|(m, ..)| Some(*m) == program);
+    for (_, item, names) in decorated {
+        if let Some(start) = db.get::<ItemAt>(item)? {
+            for (at, word) in names {
+                let (decl, shown) = match word {
+                    decls::DecoratorWord::Decorator(x) => {
+                        let key = DeclKey::Decorator(x.name().into());
+                        let shown = keys.shows.of_key(&key);
+                        (Some(key), shown)
+                    }
+                    decls::DecoratorWord::Table(s) => {
+                        let to = Resolution::written(decls::TypeName::Struct(*s));
+                        (keys.of(&to), keys.shown(&to))
+                    }
+                };
+                out.push(used(*at, start, decl, shown));
+            }
+        }
+    }
     let program_items = (d.item_type_names.iter()).filter(|(m, ..)| Some(*m) == program);
     for (_, item, names) in program_items {
         if let Some(start) = db.get::<ItemAt>(item)? {

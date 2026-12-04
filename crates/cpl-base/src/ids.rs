@@ -143,6 +143,14 @@ pub enum DeclKey {
     /// A library root, by name: `std`, or a root `cp.toml` names, as `lib` (R11.2.1). A root
     /// is no module: it holds modules and declares nothing a program can name through it.
     Root(Arc<str>),
+    /// A decorator of the language's closed set, by name: `memo` of `@memo(array)` (R06.4).
+    Decorator(Arc<str>),
+    /// A domain a binding owns, by its owner and its path there: `Pre` of `t.Pre` for
+    /// `let t = Rooted(..)` (R02.9.3). No declaration names it.
+    Owned {
+        owner: Box<DeclKey>,
+        path: String,
+    },
 }
 
 /// The number of a key: a hash of the key alone (`StableHasher`), so the same key has the same

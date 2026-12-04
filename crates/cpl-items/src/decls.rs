@@ -9,6 +9,7 @@ use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::unbuilt::Unbuilt;
 use cpl_diag::Span;
 pub use cpl_ty::roles::Role;
+pub use decorated::{DecoratorNames, DecoratorWord};
 pub use imports::{UseNames, UseWord};
 pub use marks::MarkIndex;
 pub use shapes::Shape;
@@ -20,6 +21,7 @@ pub mod attr_rules;
 pub(crate) use attr_rules::form_role;
 mod bounds;
 mod collect;
+mod decorated;
 mod domains;
 mod fn_ty;
 pub(crate) mod forms;
@@ -605,6 +607,8 @@ pub struct Decls {
     pub item_type_names: Vec<(ModId, ItemId, TypeNames)>,
     /// Per `use` line: what each module of its path and each name it imports names.
     pub use_names: Vec<(ModId, ItemId, UseNames)>,
+    /// What each decorator word of an item names, by module and item.
+    pub decorator_names: Vec<(ModId, ItemId, DecoratorNames)>,
     /// Per module, what each name means there: the core's names, then the prelude's (the
     /// program only, R11.3.1), then its own and what its `use` lines import (R11.2.3).
     pub views: Layer<Arc<View>>,

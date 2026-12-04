@@ -558,6 +558,7 @@ crates/cpl-items/src/decls.rs	use collect::{prepare_by_groups, prepare_group, un
 crates/cpl-items/src/decls.rs	use cpl_ty::roles::Role
 crates/cpl-items/src/decls.rs	use cpl_ty::ty::ImplId
 crates/cpl-items/src/decls.rs	use crate::cycles::{alias_cycle, field_holding_itself}
+crates/cpl-items/src/decls.rs	use decorated::{DecoratorNames, DecoratorWord}
 crates/cpl-items/src/decls.rs	use forms::TyForm
 crates/cpl-items/src/decls.rs	use impls::{
 crates/cpl-items/src/decls.rs	use imports::{UseNames, UseWord}
@@ -590,6 +591,8 @@ crates/cpl-items/src/decls/collect/merge.rs	fn prepare_by_groups
 crates/cpl-items/src/decls/collect/merge.rs	fn prepare_group
 crates/cpl-items/src/decls/collect/merge.rs	fn under
 crates/cpl-items/src/decls/collect/merge.rs	trait Cx
+crates/cpl-items/src/decls/decorated.rs	enum DecoratorWord
+crates/cpl-items/src/decls/decorated.rs	type DecoratorNames
 crates/cpl-items/src/decls/forms.rs	enum BodyForm
 crates/cpl-items/src/decls/forms.rs	enum Form
 crates/cpl-items/src/decls/forms.rs	enum TyForm
