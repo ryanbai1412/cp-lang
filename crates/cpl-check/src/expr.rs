@@ -1616,6 +1616,9 @@ impl Infer<'_> {
                     return Self::error_node(span);
                 }
                 let found = match r {
+                    Ok(r) if self.scan_for_in(&prev, &r, op == &CmpOp::NotIn, span) => {
+                        Self::error_node(span)
+                    }
                     Ok(r) => self.membership(prev, r, span),
                     Err(d) => {
                         let x = self.coerce(prev, &Ty::Int);

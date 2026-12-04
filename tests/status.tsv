@@ -8517,6 +8517,7 @@ diagnostics/foreign-let-mut.cp	check	next	pass	E0107: `let mut` is `var` in CP L
 diagnostics/foreign-or-or.cp	check	next	pass	E0107: expected the end of the line, found `|`
 diagnostics/gen-filling-an-array-names-both-readings.cp	check	next	pass	E0501: `gen()` filling `[0..3]0..=9` reads two ways: one draw of the array, or one draw filling every cell = help: write which: `gen<[0..3]0..=9>()` draws the a
 diagnostics/graph-edge-field-names.cp	check	next	unbuilt	check: program:6:9: E0704: `(u:, v:, ..)` needs a record with `u`, but `(a: V, b: V, c: 1..=1000000000)` has no `u`
+diagnostics/in-on-a-list-is-a-scan.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `
 diagnostics/index-impl-old-names.cp	check	next	pass	E0605: `impl Index` names this member `count`; `K` was its old name
 diagnostics/index-impl-var.cp	check	next	pass	E0605: an impl's `let` is frozen where the impl is declared, and `n` is a `var`: freeze it first with `let`
 diagnostics/int-of-struct-names-into-impl.cp	check	next	pass	E0302: expected `Int`, found `P` = help: `P` converts to `Int` only by its own impl: write `impl Into<Int> for P`

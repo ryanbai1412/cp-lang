@@ -1,4 +1,5 @@
-//! A member the receiver's type does not have: what the name likely meant (R08.1.4).
+//! A member the receiver's type does not have: what the name likely meant (R08.1.4), and an
+//! `in` its type does not have: the scan it likely meant (R12.4.7).
 use super::call::CallArg;
 use super::member::Called;
 use super::*;
@@ -179,5 +180,47 @@ impl<'a> Infer<'a> {
         };
         let n = self.items.s(s).fields.len();
         (self.is_tuple(s) && n > 0).then(|| cpl_diag::habits::TUPLE_PARTS.say(&[&(n - 1)]))
+    }
+    /// `x in s` where `s`'s type lacks the `in` trait yet has a member or extension of the trait
+    /// fn's name: `in` is sub-linear only, and the scan it means is `s.contains(x)` (R12.4.7).
+    /// Reports it, and says whether it did.
+    pub(super) fn scan_for_in(&mut self, x: &TExpr, s: &TExpr, not: bool, span: Span) -> bool {
+        let traits =
+            (self.syms.get("in")).map_or_else(Vec::new, |op| self.rows.operator_traits(op));
+        let Some((tr, n)) = traits.into_iter().find_map(|tr| {
+            let (n, _) = self.rows.operator_method(tr)?;
+            Some((tr, n))
+        }) else {
+            return false;
+        };
+        let r = decls::TraitRef {
+            tr,
+            args: vec![x.ty.clone()],
+        };
+        let scans = self.member_named(&s.ty, Some(n)).is_some()
+            || decls::method_for(self.items, self.methods, n, &s.ty).is_some();
+        let broken = self.mentions_error(&x.ty) || self.mentions_error(&s.ty);
+        if !scans || broken || self.unknown(&s.ty) || self.impls().holds(&s.ty, &r) {
+            return false;
+        }
+        let (l, rs) = (self.text(x.span), self.text(s.span));
+        let rs = match rs.contains(char::is_whitespace) {
+            true => format!("({rs})"),
+            false => rs.to_string(),
+        };
+        let scan = format!(
+            "{}{rs}.{}({l})",
+            if not { "not " } else { "" },
+            self.syms.text(n)
+        );
+        let (shown, trn) = (self.show(&s.ty), self.items.t(tr).name.clone());
+        let text = cpl_diag::msgs::check::MISSING_IMPL_DOES_NOT_IMPLEMENT.say(&[&shown, &trn]);
+        let mut msg = Msg::verdict(cpl_diag::codes::MISSING_IMPL, text);
+        msg.fixes.push(cpl_base::msg::Fix {
+            title: cpl_diag::habits::LIST_IN_2.say(&[&scan]),
+            edits: vec![(self.b.item.at(Span::new(x.span.start, s.span.end)), scan)],
+        });
+        self.err_help(span, msg, Some(cpl_diag::habits::LIST_IN.say(&[])));
+        true
     }
 }
