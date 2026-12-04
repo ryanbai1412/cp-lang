@@ -703,6 +703,7 @@ crates/cpl-items/src/lib.rs	mod diag
 crates/cpl-items/src/lib.rs	mod fields
 crates/cpl-items/src/lib.rs	mod items
 crates/cpl-items/src/lib.rs	mod lends
+crates/cpl-items/src/lib.rs	mod lit_union
 crates/cpl-items/src/lib.rs	mod modules
 crates/cpl-items/src/lib.rs	mod names
 crates/cpl-items/src/lib.rs	mod ops
@@ -713,6 +714,8 @@ crates/cpl-items/src/lib.rs	mod sym
 crates/cpl-items/src/lib.rs	mod views
 crates/cpl-items/src/lib.rs	use decls::Cx
 crates/cpl-items/src/lib.rs	use synth::{jagged, memo_clear_name, memo_key, SynthBody}
+crates/cpl-items/src/lit_union.rs	fn is_union_name
+crates/cpl-items/src/lit_union.rs	fn union_of
 crates/cpl-items/src/modules.rs	const SOURCE_EXT
 crates/cpl-items/src/modules.rs	const STD
 crates/cpl-items/src/modules.rs	fn components

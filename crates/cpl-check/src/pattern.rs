@@ -1,6 +1,7 @@
 //! Patterns: the test a value meets and the names it binds (R01.7), and whether a list of them
 //! covers a type (R02.7.4).
 mod destructure;
+mod literal_union;
 mod optional;
 
 use super::*;
@@ -893,6 +894,9 @@ impl Infer<'_> {
             next::Expr::Literal(l) => l.token(),
             _ => None,
         };
+        if let Some(s) = self.union_space(e, t) {
+            return s;
+        }
         if let next::Expr::Prefix(p) = e {
             let neg = p.op().is_some_and(|o| o.kind() == TokenKind::Minus);
             return match p.operand().as_ref().and_then(token) {
@@ -929,7 +933,7 @@ impl Infer<'_> {
                 (0..vs.len())
                     .map(|i| {
                         (
-                            self.items.text(vs[i].0).to_string(),
+                            self.union_ctor_name(e, self.items.text(vs[i].0)),
                             self.variant_tys(e, &ts, i).1,
                         )
                     })

@@ -11,6 +11,7 @@ pub mod fields;
 pub mod items;
 mod laws;
 pub mod lends;
+pub mod lit_union;
 pub mod modules;
 pub mod names;
 pub mod ops;

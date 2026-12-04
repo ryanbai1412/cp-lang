@@ -588,10 +588,13 @@ fn layer(
             let Form::Enum(e) = f else {
                 continue;
             };
-            let errors = crate::synth::enum_tags(item, &mods[mi].items[k].item, e, &d.syms);
-            match ModId(mi) == d.program {
-                true => d.errors.extend(errors),
-                false => d.module_errors[mi].extend(errors),
+            // A literal union's enum, after the items, has no item of its own to report on.
+            if let Some(it) = mods[mi].items.get(k) {
+                let errors = crate::synth::enum_tags(item, &it.item, e, &d.syms);
+                match ModId(mi) == d.program {
+                    true => d.errors.extend(errors),
+                    false => d.module_errors[mi].extend(errors),
+                }
             }
             let vs = e
                 .variants
@@ -1616,6 +1619,7 @@ fn read_forms(syms: &mut crate::sym::Syms, m: &crate::modules::Module) -> ReadFo
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
         forms.push((it.id.clone(), form));
     }
+    forms.extend(super::read::union_forms(m, reader.syms));
     (forms, unknown)
 }
 

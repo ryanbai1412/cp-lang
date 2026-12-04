@@ -1291,9 +1291,22 @@ core-02/list-slice-keys.cp	run	canonical	pass
 core-02/list-slice-keys.cp	run	cpp	pass	
 core-02/list-slice-keys.cp	run	engine	pass	
 core-02/list-slice-keys.cp	run	interp	pass	
-core-02/literal-union-match.cp	check	next	unbuilt	decls: program:3:9: slice: type Value
-core-02/literal-union-nonexhaustive.cp	check	next	unbuilt	decls: program:3:9: slice: type Value
-core-02/literal-union-read.cp	check	next	unbuilt	check: program:5:15: slice: type Value
+core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	check	next	pass	
+core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	run	canonical	pass	
+core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	run	cpp	pass	
+core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	run	engine	pass	
+core-02/literal-union-compares-passes-and-reads-in-a-tuple.cp	run	interp	pass	
+core-02/literal-union-match.cp	check	next	pass	
+core-02/literal-union-match.cp	run	canonical	pass	
+core-02/literal-union-match.cp	run	cpp	pass	
+core-02/literal-union-match.cp	run	engine	pass	
+core-02/literal-union-match.cp	run	interp	pass	
+core-02/literal-union-nonexhaustive.cp	check	next	pass	E0314: `match` misses '-'
+core-02/literal-union-read.cp	check	next	pass	
+core-02/literal-union-read.cp	run	canonical	pass	
+core-02/literal-union-read.cp	run	cpp	pass	
+core-02/literal-union-read.cp	run	engine	pass	
+core-02/literal-union-read.cp	run	interp	pass	
 core-02/local-range-type-runtime-bound.cp	check	next	pass	
 core-02/local-range-type-runtime-bound.cp	run	canonical	pass	
 core-02/local-range-type-runtime-bound.cp	run	cpp	pass	

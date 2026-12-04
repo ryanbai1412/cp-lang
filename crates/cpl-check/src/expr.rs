@@ -1220,8 +1220,11 @@ impl Infer<'_> {
         members.get(&self.syms.get(n)?).copied()
     }
     /// `42`, `1e9`, `2.5`, `true`, `'a'`, or a string and its holes.
-    pub(super) fn literal(&mut self, l: &next::Literal, _want: Option<&Ty>, span: Span) -> TExpr {
+    pub(super) fn literal(&mut self, l: &next::Literal, want: Option<&Ty>, span: Span) -> TExpr {
         let mk = |kind, ty| TExpr { kind, ty, span };
+        if let Some(v) = want.and_then(|w| self.union_literal(l, w, span)) {
+            return v;
+        }
         if let Some(pieces) = l.pieces() {
             return self.string(pieces, span);
         }

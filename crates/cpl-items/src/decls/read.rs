@@ -51,12 +51,30 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         unknown.extend(other.into_iter().map(|x| (it.id.clone(), x)));
         forms.push((it.id.clone(), form));
     }
+    let unions = union_forms(m, reader.syms);
+    for (_, f) in &unions {
+        f.name().map(|n| reader.syms.text(n)).hash(&mut h);
+    }
+    forms.extend(unions);
     ModuleRead {
         forms,
         unknown,
         names: syms,
         hash: h.finish(),
     }
+}
+
+/// Each literal union `m`'s items write, bodies included, once, as its enum (R02.2.2).
+pub(super) fn union_forms(m: &crate::modules::Module, syms: &mut Syms) -> Vec<(ItemId, Form)> {
+    let mut unions: Vec<(ItemId, Form)> = Vec::new();
+    for it in m.items.iter() {
+        for e in crate::lit_union::enums_in(it.item.syntax(), syms) {
+            if !unions.iter().any(|(_, f)| f.name() == Some(e.name)) {
+                unions.push((it.id.clone(), Form::Enum(e)));
+            }
+        }
+    }
+    unions
 }
 
 impl ModuleRead {

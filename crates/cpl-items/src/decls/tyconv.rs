@@ -503,7 +503,10 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
         Type::Infer(_) if cx.ret_slots.is_some() => Ty::Error,
         Type::Infer(_) => unbuilt("Value", errors),
         Type::Alphabet(_) => unbuilt("Alphabet", errors),
-        Type::Literal(_) => unbuilt("Value", errors),
+        Type::Literal(l) => match crate::lit_union::union_of(l).and_then(|u| cx.syms.get(&u.0)) {
+            Some(n) => named(cx, n, Vec::new(), errors),
+            None => unbuilt("Value", errors),
+        },
     }
 }
 
