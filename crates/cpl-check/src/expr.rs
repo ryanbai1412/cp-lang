@@ -1635,7 +1635,7 @@ impl Infer<'_> {
             // A comparison with an operand that is the error is the error, as `binary` is.
             if self.is_error(&prev.ty) || self.is_error(&r.ty) {
                 self.b.scopes.pop();
-                return Self::error_node(span);
+                return self.keyed_find(*op, &first, rhs, rest.len(), span);
             }
             if rest.len() == 1 {
                 if let Some(test) = self.presence(*op, &prev, &r, span) {

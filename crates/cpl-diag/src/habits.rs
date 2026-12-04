@@ -701,6 +701,17 @@ pub fn flipped_test(test: &str) -> String {
     }
 }
 
+/// C++'s calls for a key's iterator and the end it is compared with, `st.find(x) != st.end()`.
+pub static KEYED_FIND_CALLS: (&[&str], &[&str]) = (&["find"], &["end"]);
+
+/// The test that key `k` is in `m`, or with `absent` that it is not.
+pub fn keyed_find(k: &str, m: &str, absent: bool) -> String {
+    match absent {
+        false => keyed_count(k, m),
+        true => crate::msgs::fill("{} not in {}", &[&k, &m]),
+    }
+}
+
 /// C++'s call that counts a key's copies, which a keyed collection tests with `in`.
 pub static KEYED_COUNT_CALL: &[&str] = &["count"];
 

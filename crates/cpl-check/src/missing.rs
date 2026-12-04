@@ -186,6 +186,45 @@ impl<'a> Infer<'a> {
         );
         true
     }
+    /// A comparison with an operand that is the error, which is the error. C++'s
+    /// `st.find(x) != st.end()`, whose `end` was just reported missing, gives that error the
+    /// help and fix `x in st`.
+    pub(super) fn keyed_find(
+        &mut self,
+        op: CmpOp,
+        l: &next::Expr,
+        r: &next::Expr,
+        links: usize,
+        span: Span,
+    ) -> TExpr {
+        if links == 1 {
+            self.keyed_find_help(op, l, r);
+        }
+        Self::error_node(span)
+    }
+    fn keyed_find_help(&mut self, op: CmpOp, l: &next::Expr, r: &next::Expr) -> Option<()> {
+        let (finds, ends) = cpl_diag::habits::KEYED_FIND_CALLS;
+        let ((m, f, xs), (at, e, none)) = (member_call(l)?, member_call(r)?);
+        let [x] = xs.as_slice() else {
+            return None;
+        };
+        let named = finds.contains(&f.as_str()) && ends.contains(&e.as_str());
+        let missing =
+            (self.errors.last()).is_some_and(|m| m.code == cpl_diag::codes::UNKNOWN_FIELD);
+        let tested = matches!(op, CmpOp::Ne | CmpOp::Eq);
+        if !(named && missing && tested && m == at && none.is_empty()) {
+            return None;
+        }
+        let x = self.text(self.at(&x.value()?));
+        let new = cpl_diag::habits::keyed_find(&x, &m, matches!(op, CmpOp::Eq));
+        let (l, r) = (self.at(l), self.at(r));
+        let edits = vec![(self.b.item.at(Span::new(l.start, r.end)), new.clone())];
+        let msg = self.errors.last_mut()?;
+        msg.help = Some(cpl_diag::habits::KEYED_FIND.say(&[&new]));
+        let title = cpl_diag::habits::WRITE.say(&[&new]);
+        msg.fixes.push(cpl_base::msg::Fix { title, edits });
+        Some(())
+    }
     /// `m.count(k)` whose argument does not fit, on a receiver `in` tests: C++ counts a key's
     /// copies, which is `k in m` here. Gives the mismatch reported at `seen` that help and fix.
     pub(super) fn keyed_count(
@@ -701,4 +740,23 @@ impl<'a> Infer<'a> {
         self.err_help(span, msg, Some(cpl_diag::habits::LIST_IN.say(&[])));
         true
     }
+}
+
+/// `m.word(args)` on a name: the name, the word and the arguments.
+fn member_call(e: &next::Expr) -> Option<(String, String, Vec<next::Arg>)> {
+    let next::Expr::Call(c) = super::index::unparen(e.clone()) else {
+        return None;
+    };
+    let Some(next::Expr::Field(callee)) = c.callee() else {
+        return None;
+    };
+    let Some(next::Expr::Name(n)) = callee.base() else {
+        return None;
+    };
+    let args = c.args().map(|l| l.args().collect()).unwrap_or_default();
+    Some((
+        n.ident()?.text().to_string(),
+        callee.name()?.text().to_string(),
+        args,
+    ))
 }
