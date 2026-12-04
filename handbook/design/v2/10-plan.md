@@ -134,7 +134,7 @@ lines, docs).
 | Edit latency | `lsp-latency` bench | p95 < 50 ms on a 500-line file |
 | Process scripts | `wc -l scripts/*.py` | < 3k lines (corpus/site tooling only) |
 
-## Order of work in this session
+## Order of work
 
 Steps 0 and 1 first (they make every later commit cheaper and guarded),
 then steps 2–3 (structure), then 4–5 as far as time allows. Steps 6–9 are

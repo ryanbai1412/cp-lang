@@ -61,7 +61,7 @@ already match. Each amendment is numbered `V2-A<n>` so code and commits can cite
 | V2-P4 | **Step 5 exit:** `crates/cpl-driver/src/consts.rs` is gone (`test ! -e`); consts build through the one back half. |
 | V2-P5 | **Targets need numbers.** End-state rows without a command and today's value are marked *aspiration* until one exists (reference interpreter lines, engine ratio, LSP p95). |
 | V2-P6 | **Phase 1 stock-take** (below) so no step redoes or undoes landed work. |
-| V2-P7 | **Decision recorded:** queries live in the driver, layers are pure over `*Inputs`. This deliberately reverses 2f0b00137 and `architecture.md`'s "db below the layers, each layer defines its queries", for purity, wasm and unit tests without a database. Do not reverse it without amending this page. |
+| V2-P7 | **Decision recorded:** queries live in the driver, layers are pure over `*Inputs`. This deliberately reverses the move of the declaration queries into `cpl-next-decls` and `architecture.md`'s "db below the layers, each layer defines its queries", for purity, wasm and unit tests without a database. Do not reverse it without amending this page. |
 
 ### Phase 1 stock-take
 
