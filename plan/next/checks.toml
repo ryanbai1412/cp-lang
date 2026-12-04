@@ -316,6 +316,14 @@ built = true
 run = "python3 scripts/skill-gen.py --drift"
 
 [[check]]
+id = "status.fresh"
+step = "p1.3"
+tier = "commit"
+oracle = "no commit lands plan/STATUS.md stale: the hook rewrites and stages it, and refuses when an input it reads has unstaged edits"
+built = true
+run = "python3 scripts/status.py --staged"
+
+[[check]]
 id = "skill.examples"
 step = "p1.3"
 tier = "nightly"

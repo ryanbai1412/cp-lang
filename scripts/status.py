@@ -1,7 +1,8 @@
 """Write plan/STATUS.md: every domain's metrics and the open questions.
 
     uv run python scripts/status.py           write it (`just status`)
-    uv run python scripts/status.py --check   fail if it is stale (commit tier, via gen.py)
+    uv run python scripts/status.py --check   fail if it is stale (ci.yml, via gen.py)
+    uv run python scripts/status.py --staged  the commit hook: rewrite and stage it if stale
     uv run python scripts/status.py --causes [DIR [N]]   the N (10) commonest causes of the
         cases not passing in DIR's lists (a run's `target/cpl-dev`; by default the committed
         `crates/cpl-driver/tests`), each with the lane that last changed its site
@@ -244,7 +245,61 @@ def signed_by(rows: list[dict], name: str, old: int, new: int) -> str | None:
     return None
 
 
+_reads: list[str] | None = None
+
+
+def _note_open(event, args):
+    if event == "open" and _reads is not None and isinstance(args[0], (str, Path)):
+        _reads.append(str(args[0]))
+
+
+def render_reads(render=render) -> tuple[str, set[str]]:
+    """The text, and the repo files rendering it opened (relative paths)."""
+    global _reads
+    if _note_open not in _hooks:
+        sys.addaudithook(_note_open)
+        _hooks.append(_note_open)
+    _reads = []
+    try:
+        text = render()
+    finally:
+        seen, _reads = _reads, None
+    rel = set()
+    for f in seen:
+        try:
+            rel.add(str(Path(f).resolve().relative_to(ROOT)))
+        except ValueError:
+            pass
+    return text, rel
+
+
+_hooks: list = []
+
+
+def git_out(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+
+
+def staged(out: Path = OUT, render=render, git=git_out) -> int:
+    """Rewrite and stage `out` when it is stale, so no commit lands it stale. Refuses when an
+    input it read has unstaged edits: the staged file would then match no commit's inputs."""
+    text, reads = render_reads(render)
+    if out.exists() and out.read_text() == text:
+        return 0
+    dirty = sorted(reads & set(git("diff", "--name-only").split()))
+    if dirty:
+        print(f"status: plan/STATUS.md is stale and reads unstaged {', '.join(dirty)}; stage or stash "
+              "them, then commit again", file=sys.stderr)
+        return 1
+    out.write_text(text)
+    git("add", "--", str(out))
+    print("status: rewrote and staged plan/STATUS.md", file=sys.stderr)
+    return 0
+
+
 def main(argv):
+    if "--staged" in argv:
+        return staged()
     if "--causes" in argv:
         rest = argv[argv.index("--causes") + 1:]
         print("\n".join(causes(Path(rest[0]) if rest else LISTS, int(rest[1]) if len(rest) > 1 else 10)))

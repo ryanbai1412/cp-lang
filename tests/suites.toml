@@ -112,8 +112,8 @@ component = "ci"
 tier = "H"
 budget_s = 2
 reqs = []
-cmd = "python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfile.py"
-files = ["scripts/test_check_handbook.py", "scripts/test_justfile.py", "scripts/check-handbook.py"]
+cmd = "python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfile.py scripts/test_status.py"
+files = ["scripts/test_check_handbook.py", "scripts/test_justfile.py", "scripts/check-handbook.py", "scripts/test_status.py", "scripts/status.py"]
 
 [[suite]]
 id = "workflows"

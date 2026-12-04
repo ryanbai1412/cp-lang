@@ -63,7 +63,8 @@ Every stage runs all the time, against the latest `main`.
    `edge` channel at most once an hour (`release.md`).
 6. **Report.** Each lane appends to its worklog what landed, the evidence,
    what's next and what's blocked. `plan/STATUS.md` is generated from every
-   domain's `metrics.toml`.
+   domain's `metrics.toml`; the commit hook rewrites and stages it when
+   stale (`scripts/status.py --staged`).
 
 ## Standing reviews
 

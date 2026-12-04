@@ -2,7 +2,8 @@
 # The commit hook (handbook/design/v2/09-ci-and-dev-loop.md): a few seconds, no compiler tests.
 # The public-history scan, rustfmt on the staged Rust files, the docs checks (handbook prose and
 # the justfile; sub-second, so drift fails the commit that causes it) and the architecture
-# rules, which include that every command a live doc names exists (doc.commands).
+# rules, which include that every command a live doc names exists (doc.commands). plan/STATUS.md
+# is rewritten and staged when stale (status.fresh), so no commit leaves it stale.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 scripts/guard.py
@@ -11,7 +12,7 @@ if [ "${#rs[@]}" -gt 0 ] && ! rustfmt --check --edition 2021 "${rs[@]}" >/dev/nu
     echo "pre-commit: not formatted; run: cargo fmt --all" >&2
     exit 1
 fi
-if ! out=$(python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfile.py 2>&1); then
+if ! out=$(python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfile.py scripts/test_status.py 2>&1); then
     echo "$out" >&2
     exit 1
 fi
@@ -20,4 +21,5 @@ if ! out=$(python3 scripts/skill-gen.py --drift 2>&1); then
     echo "pre-commit: the stdlib skill pages are stale; run: python3 scripts/skill-gen.py" >&2
     exit 1
 fi
+python3 scripts/status.py --staged
 cargo xtask arch
