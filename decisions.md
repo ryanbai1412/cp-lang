@@ -10759,3 +10759,16 @@ weight's own type for `max`, so a bottleneck stays in range), each weight read b
 weight type chooses: they hold `W.Sum` and read each weight by `widen`. `Paths`' indexing and
 `Show` drop their unused `W: Add` bound, so a range-typed `Paths` reads. Reverse: give each
 function an operation parameter, if a non-`+` path algebra is wanted beyond `dijkstra`.
+
+## 801. An array axis written again over the same `let` ends is one domain (check, 2026-12-04)
+
+`var dp: [0..=n]Int` then `dp = next` with `next: [0..=n]Int` was E0302: each spelling of a
+range with value ends declared a fresh anonymous domain, so two tables over one `let n` were
+two types that print alike. Decision 255 already makes one range text in a module one
+domain for a struct argument; an array axis now follows the same idea by what its ends hold.
+The checker keys an anonymous axis by its ends when each reads only literals and `let`
+bindings (and `+`, `-`, `*` of those) and reuses the domain of an equal axis declared in a
+block still in scope. A `var` end can change between the two spellings, so it keeps its own
+domain, and the E0302 stays. Reverse: drop `DomInfo.axis` and `Infer::axis_in_scope` in
+`crates/cpl-check/src/domains.rs`.
+

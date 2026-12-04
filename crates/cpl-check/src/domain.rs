@@ -1,6 +1,7 @@
 //! Domain declarations: their ends, factors and named ranges.
 
 use super::*;
+use crate::domains::Axis;
 use crate::DomId;
 use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
@@ -253,6 +254,7 @@ impl Infer<'_> {
             chars: false,
             counted: false,
             shown: Shown::Name,
+            axis: None,
         }
     }
     /// `domain N = e` and `let (domain N, i) = e`, at the top level or in a block: `N`'s
@@ -686,12 +688,18 @@ impl Infer<'_> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) -> Ty {
+        let axis = (self.end_of(&lo).zip(self.end_of(&hi))).map(|(l, h)| Axis(l, h, inclusive));
+        if let Some(d) = axis.as_ref().and_then(|a| self.axis_in_scope(a)) {
+            return Ty::Dom(d);
+        }
         let (lo, hi) = match (&lo.kind, inclusive) {
             (TK::Int(0), false) if self.int_range(&hi.ty) => self.key_run(hi, out),
             _ => (lo, hi),
         };
         let (lo, end, within) = self.typed_ends(lo, hi, inclusive);
-        Ty::Dom(self.declare_anonymous(lo, end, within, shown, span, out))
+        let d = self.declare_anonymous(lo, end, within, shown, span, out);
+        self.domains[&d].axis = axis;
+        Ty::Dom(d)
     }
     /// A range type `lo..hi` with value ends: each end held once in a slot, the type their range.
     fn value_range(&mut self, re: &next::RangeExpr, out: &mut Vec<TStmt>) -> Ty {
@@ -820,70 +828,4 @@ fn written_end(e: &next::Expr, inner: bool) -> Option<String> {
         }
         _ => return None,
     })
-}
-
-/// The domains a check knows, by key. One the check has not declared yet reads as nameless,
-/// with no ends: a top-level domain before its statement runs.
-#[derive(Clone, Default, PartialEq)]
-pub struct Domains(std::collections::BTreeMap<DomId, DomInfo>);
-
-static UNDECLARED: DomInfo = DomInfo {
-    name: String::new(),
-    len: VarRef::Global(usize::MAX),
-    lo: VarRef::Global(usize::MAX),
-    within: (None, None),
-    owner: None,
-    count: None,
-    chars: false,
-    counted: false,
-    shown: Shown::Name,
-};
-
-impl Domains {
-    pub fn get(&self, k: &DomId) -> Option<&DomInfo> {
-        self.0.get(k)
-    }
-    /// Each domain, in the keys' order.
-    /// Adds the domains another check declared or settled.
-    pub fn extend(&mut self, more: impl IntoIterator<Item = (DomId, DomInfo)>) {
-        self.0.extend(more);
-    }
-    pub fn iter(&self) -> impl Iterator<Item = (&DomId, &DomInfo)> {
-        self.0.iter()
-    }
-    /// The domains a check declared or settled since `before`: what one body's answer owns.
-    pub fn since(&self, before: &Domains) -> Vec<(DomId, DomInfo)> {
-        (self.0.iter())
-            .filter(|(k, v)| before.0.get(*k) != Some(*v))
-            .map(|(k, v)| (k.clone(), v.clone()))
-            .collect()
-    }
-}
-
-impl std::ops::Index<&DomId> for Domains {
-    type Output = DomInfo;
-    fn index(&self, k: &DomId) -> &DomInfo {
-        self.0.get(k).unwrap_or(&UNDECLARED)
-    }
-}
-
-impl std::ops::Index<&&DomId> for Domains {
-    type Output = DomInfo;
-    fn index(&self, k: &&DomId) -> &DomInfo {
-        &self[*k]
-    }
-}
-
-impl std::ops::IndexMut<&DomId> for Domains {
-    fn index_mut(&mut self, k: &DomId) -> &mut DomInfo {
-        self.0
-            .entry(k.clone())
-            .or_insert_with(|| UNDECLARED.clone())
-    }
-}
-
-impl std::ops::IndexMut<&&DomId> for Domains {
-    fn index_mut(&mut self, k: &&DomId) -> &mut DomInfo {
-        &mut self[*k]
-    }
 }

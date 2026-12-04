@@ -64,7 +64,9 @@ crates/cpl-base/src/unbuilt.rs	enum Unbuilt
 crates/cpl-check/src/answers.rs	fn has_body
 crates/cpl-check/src/answers.rs	fn walks_fields
 crates/cpl-check/src/answers.rs	trait Keyed
-crates/cpl-check/src/domain.rs	struct Domains
+crates/cpl-check/src/domains.rs	enum Shown
+crates/cpl-check/src/domains.rs	struct DomInfo
+crates/cpl-check/src/domains.rs	struct Domains
 crates/cpl-check/src/free.rs	fn free_vars
 crates/cpl-check/src/free.rs	fn group_free
 crates/cpl-check/src/growing.rs	enum Slot
@@ -80,7 +82,6 @@ crates/cpl-check/src/key.rs	struct BodyKey
 crates/cpl-check/src/lib.rs	enum Callee
 crates/cpl-check/src/lib.rs	enum ConstError
 crates/cpl-check/src/lib.rs	enum Requirement
-crates/cpl-check/src/lib.rs	enum Shown
 crates/cpl-check/src/lib.rs	enum TArg
 crates/cpl-check/src/lib.rs	enum TK
 crates/cpl-check/src/lib.rs	enum TStmt
@@ -88,7 +89,6 @@ crates/cpl-check/src/lib.rs	fn top_decided
 crates/cpl-check/src/lib.rs	fn top_global
 crates/cpl-check/src/lib.rs	struct Checker
 crates/cpl-check/src/lib.rs	struct ConstAnswer
-crates/cpl-check/src/lib.rs	struct DomInfo
 crates/cpl-check/src/lib.rs	struct Ids
 crates/cpl-check/src/lib.rs	struct LambdaInfo
 crates/cpl-check/src/lib.rs	struct Local
@@ -104,7 +104,7 @@ crates/cpl-check/src/lib.rs	use answers::has_body
 crates/cpl-check/src/lib.rs	use answers::walks_fields
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::VarRef
 crates/cpl-check/src/lib.rs	use cpl_ty::ty::{DomBody, DomId}
-crates/cpl-check/src/lib.rs	use domain::Domains
+crates/cpl-check/src/lib.rs	use domains::{DomInfo, Domains, Shown}
 crates/cpl-check/src/lib.rs	use free::{free_vars, group_free}
 crates/cpl-check/src/lib.rs	use growing::{growing, Grows}
 crates/cpl-check/src/lib.rs	use instances::{impl_ask, BodyAnswer, CopyAsk, InstanceAnswer, TopRead}

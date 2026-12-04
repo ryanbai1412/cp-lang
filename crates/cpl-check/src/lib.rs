@@ -37,9 +37,10 @@ mod key;
 mod probe;
 mod resolved;
 pub use pattern::plain_name;
+mod domains;
 mod shapes;
 mod show;
-pub use domain::Domains;
+pub use domains::{DomInfo, Domains, Shown};
 mod entry;
 mod expr;
 mod fields;
@@ -474,55 +475,6 @@ pub struct RangeInfo {
     /// Where the type is written.
     at: Span,
 }
-#[derive(Clone, PartialEq)]
-pub struct DomInfo {
-    pub name: String,
-    /// The variable that holds its size.
-    pub len: VarRef,
-    /// The variable that holds the integer of its first position.
-    pub lo: VarRef,
-    /// The least integer its first position can be and the greatest its last can be, when
-    /// the types of its ends say: an integer literal outside these is never a position.
-    pub within: (Option<i64>, Option<i64>),
-    pub owner: Option<FnId>,
-    /// How many positions it has, when both its ends are constants.
-    pub count: Option<i64>,
-    /// Its ends are characters, its positions their codes: `L(c)` takes a `Char` and `Char(l)`
-    /// gives one back (R04.2.24).
-    pub chars: bool,
-    /// It is declared by a count alone (`domain E = [m]`), so `io.base` shifts it (R10.2.2).
-    pub counted: bool,
-    /// What a message calls it. Any but `Shown::Name` is an array axis's or a list's range,
-    /// which no declaration names: its positions are plain `Int`s (R04.3.4).
-    pub shown: Shown,
-}
-
-/// What a message calls a domain.
-#[derive(Clone, PartialEq)]
-pub enum Shown {
-    Name,
-    /// An anonymous domain's ends as written (`0..n`), when each is a literal or a name.
-    Ends(String),
-    /// An anonymous domain whose ends only the run knows.
-    RunTimeEnds,
-}
-
-impl DomInfo {
-    /// Whether no declaration names it: an array axis's or a list's range.
-    pub fn anonymous(&self) -> bool {
-        !matches!(self.shown, Shown::Name)
-    }
-    /// What a message calls it: its name, or an anonymous domain's ends as written, or what
-    /// it is when only the run knows them.
-    pub fn shown(&self) -> String {
-        match &self.shown {
-            Shown::Name => self.name.clone(),
-            Shown::Ends(ends) => ends.clone(),
-            Shown::RunTimeEnds => "a range with run-time ends".into(),
-        }
-    }
-}
-
 enum SetVar {
     Link(usize),
     Root(Vec<Member>),
@@ -1114,6 +1066,7 @@ impl<'a> Checker<'a> {
             chars: false,
             counted: false,
             shown: Shown::Name,
+            axis: None,
         };
     }
 

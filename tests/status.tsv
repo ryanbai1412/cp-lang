@@ -2200,7 +2200,10 @@ core-04/a-part-or-a-built-value-returned.cp	run	canonical	pass
 core-04/a-part-or-a-built-value-returned.cp	run	cpp	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	engine	pass	
 core-04/a-part-or-a-built-value-returned.cp	run	interp	pass	
-core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	wrong-reject	check: program:8:6: E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
+core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	pass	
+core-04/a-run-time-range-written-twice-is-one-axis.cp	run	canonical	pass	
+core-04/a-run-time-range-written-twice-is-one-axis.cp	run	engine	pass	
+core-04/a-run-time-range-written-twice-is-one-axis.cp	run	interp	pass	
 core-04/a1-walk-fold.cp	check	next	pass	
 core-04/a1-walk-fold.cp	run	canonical	pass	
 core-04/a1-walk-fold.cp	run	cpp	pass	
@@ -2257,6 +2260,8 @@ core-04/an-array-over-an-anonymous-range-takes-int.cp	run	canonical	pass
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	cpp	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	engine	pass	
 core-04/an-array-over-an-anonymous-range-takes-int.cp	run	interp	pass	
+core-04/an-axis-over-a-shadowing-let-is-another-axis.cp	check	next	pass	E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
+core-04/an-axis-over-a-var-written-again-is-another-axis.cp	check	next	pass	E0302: expected `Array<0..=n, Int>`, found `Array<0..=n, Int>`
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	check	next	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	canonical	pass	
 core-04/an-inline-product-type-arg-is-a-domain-in-the-callee.cp	run	cpp	pass	
