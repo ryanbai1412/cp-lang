@@ -13,7 +13,7 @@ domain Letter = 'a'..='z'
 domain Odd = 0..=Letter.len
 
 /// F of every prefix of `xs`: element c counts the letters odd in xs[..c].
-fn odd_prefixes(xs: List<Letter>) -> List<Odd>:
+fn odd_prefixes(xs: Seq<Letter>) -> List<Odd>:
     var odd = Bitset<Letter>.new()
     var f = [Odd(0)]
     for c in xs:
