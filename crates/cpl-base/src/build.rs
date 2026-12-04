@@ -44,6 +44,9 @@ impl Checks {
     pub const CHECKED: Checks = Checks(0x7f);
     /// No check: release before `with checks(..: on)`, and `unchecked:` in every build.
     pub const NONE: Checks = Checks(0);
+    /// A release build's: asserts and `x!` alone, before any `with checks(..: on)` (R09.4).
+    pub const RELEASE: Checks =
+        Checks(1 << CheckName::Asserts as u8 | 1 << CheckName::Unwrap as u8);
     pub fn keeps(self, c: CheckName) -> bool {
         self.0 & (1 << c as u8) != 0
     }

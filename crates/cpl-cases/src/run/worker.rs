@@ -79,6 +79,7 @@ impl Worker {
         // Traced runs cost about five untraced ones each; only a full run compares their streams.
         let mut child = Command::new(&cfg().bin)
             .args(cfg().cxx.then_some("--trace"))
+            .args(cfg().cxx.then_some("--release"))
             .args(["--all", "--within", &limit.as_millis().to_string()])
             .args(extra)
             .stdin(Stdio::piped())
@@ -356,6 +357,14 @@ impl<'a> Forms<'a> {
         match self.read("c++") {
             Some(cpp) => cpp,
             None => next(self.path, &["--cpp"], b"", self.limit).stdout,
+        }
+    }
+
+    /// The program's C++ as a release build makes it (R09.4), for the release lane.
+    pub fn release_cpp(&self) -> String {
+        match self.read("release.c++") {
+            Some(cpp) => cpp,
+            None => next(self.path, &["--cpp", "--release"], b"", self.limit).stdout,
         }
     }
 

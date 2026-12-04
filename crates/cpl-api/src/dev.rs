@@ -27,6 +27,8 @@ pub struct Build {
     pub opt_limit: Option<usize>,
     /// Built for this judge, not the workspace's (a case's own `JUDGE=MB`).
     pub judge: Option<Judge>,
+    /// Keeping these checks, not the workspace's (the case runner's release lane).
+    pub checks: Option<Checks>,
 }
 
 impl Default for Build {
@@ -37,6 +39,7 @@ impl Default for Build {
             bodies: false,
             opt_limit: None,
             judge: None,
+            checks: None,
         }
     }
 }
