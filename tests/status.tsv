@@ -898,9 +898,9 @@ core-01/unwrap-none-traps.cp	run	canonical	pass
 core-01/unwrap-none-traps.cp	run	cpp	pass	
 core-01/unwrap-none-traps.cp	run	engine	pass	
 core-01/unwrap-none-traps.cp	run	interp	pass	
-core-01/upper-let-names-const.cp	check	next	wrong-output	missing ["const"]
+core-01/upper-let-names-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `NEG` = help: make it a `const`
 core-01/uppercase-value-fix-renames-uses.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-core-01/uppercase-value.cp	check	next	pass	E0208: a value's name starts lowercase, not `N`
+core-01/uppercase-value.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 core-01/user-none-variant.cp	check	next	pass	
 core-01/user-none-variant.cp	run	canonical	pass	
 core-01/user-none-variant.cp	run	cpp	pass	
@@ -8561,6 +8561,7 @@ diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_o
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
+diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
 lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	wrong-reject	check: program:6:7: E0606: `-1000..=1000` does not implement `Add`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
 lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`

@@ -2,6 +2,7 @@
 //! reads. Loops are in `loops.rs` and assignment in `assign.rs`.
 
 mod ctx_frames;
+mod value_case;
 
 use super::place::{place_binding, place_last, InPlace};
 use super::*;
@@ -690,9 +691,7 @@ impl<'a> Infer<'a> {
                 let segs: Vec<_> = q.segments().collect();
                 match (&segs[..], q.args()) {
                     ([n], None) if !super::expr::none_word(n) => {
-                        let code = cpl_diag::codes::VALUE_NAME_CASE;
-                        let text = format!("a value's name starts lowercase, not `{}`", n.text());
-                        self.err(span, Msg::verdict(code, text));
+                        self.value_case(n, mutable, &v, span)
                     }
                     _ => refused(self),
                 }

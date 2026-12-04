@@ -429,7 +429,7 @@ cases = "core-01/space-indent-block.cp"
 [[form]]
 id = "syntax:LetStmt"
 spec = "R01.6.1"
-check = "crates/cpl-check/src/parts.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
+check = "crates/cpl-check/src/parts.rs crates/cpl-check/src/place.rs crates/cpl-check/src/stmt.rs crates/cpl-check/src/stmt/value_case.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/domains.rs crates/cpl-items/src/decls/forms.rs"
 cases = "lints/var-never-reassigned.cp"
 
 [[form]]
