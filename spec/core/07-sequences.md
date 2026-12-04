@@ -477,7 +477,7 @@ a[l..r].keys.max(by: i => a[i])!  // argmax inside a piece, still a position of 
 ## Scans are prefix sums over cuts
 
 `a.scan(op)` gives a `Prefix<D, T>`: n + 1 exclusive folds indexed by `D`'s
-cuts (`xs.scan(+).cut(k)` folds the first `k`; `xs.scan(+)[k]` with an `Int` `k` is E0320). `a.rev` walks out of key order, so it has no `scan` (decision 496); `pre.suffix(c)` reads a `+` fold right of cut `c`, and `Prefix.of_rev_scan` folds any op from the right, indexed by the same cuts:
+cuts (`xs.scan(+).cut(k)` folds the first `k`; `xs.scan(+)[k]` with an `Int` `k` is E0320). `a.rev` walks out of key order, so it is not indexable (decision 496), and `a.rev.scan(op)` gives the suffix folds, keyed by the same cuts (R07.4.16); `pre.suffix(c)` reads a `+` fold right of cut `c`, and `Prefix.of_rev_scan` folds any op from the right, indexed by the same cuts:
 
 <!-- given:
   domain V = 0..6
