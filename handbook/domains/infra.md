@@ -161,21 +161,20 @@ Targets and today's numbers live in `plan/domains/infra/metrics.toml`.
 |---|---|---|---|
 | A fresh clone reaches a green gate | minutes, undocumented steps | Process: cold-clone probe from `README.md` | **missing**: not scheduled |
 | A gate failure says how to fix it | failures without the failing check and rerun command | `check.sh` `fail` messages name the command | ci/R31, `scripts/test_check_cache.py` |
-| One command per task | tasks without a `just` name | `justfile`: a recipe per contributor task, each with a comment that just --list shows | ci/R36, `scripts/test_justfile.py` |
+| One command per task | tasks without a `cargo xtask` command or `just` recipe | `cargo xtask` for the dev loop; `justfile`: a recipe per script task, each with a comment that just --list shows | ci/R36, `scripts/test_justfile.py` |
 
 ## Suites and tools
 
 | Command | What it catches |
 |---|---|
-| `scripts/land.sh` | Lands HEAD on main; refuses a missing `Domain:` trailer |
-| `scripts/check.sh --commit` | Tests the staged paths can affect (pre-commit) |
-| `scripts/check.sh --fast` | The CI gate: fmt, clippy, nextest, conformance, generated files, ratchets |
-| `scripts/check.sh --full` | Adds fuzzing, judge flags, wasm and editor smoke |
-| `python3 scripts/affected.py <paths>` | Which tests a change selects |
-| `python3 scripts/culprit.py` | Bisects failing tests over a commit range and verifies a revert |
-| `python3 scripts/land_stats.py` | Landing p50/p95, commits per hour per domain |
-| `cargo xtask ci-wall` | CI wall time per job and step |
-| `scripts/release/shippable.sh` | The newest main commit no worse than the last edge on the shipping checks |
+| `cargo xtask land` | Rebases HEAD on origin/main, runs arch against it, pushes; retries a lost race |
+| `.githooks/pre-commit` | The commit hook: public-history scan, rustfmt, `cargo xtask arch`, the docs checks |
+| `cargo xtask check` | The local fast gate: arch, rustfmt, clippy and tests of the touched crates |
+| `cargo xtask test --all` | CI's test job: nextest on every tested crate |
+| `cargo xtask cases --changed` | The changed conformance cases against `tests/status.tsv` |
+| `cargo xtask full` | The whole front-end suite in the background, on copied binaries |
+| `cargo xtask bisect FILE --good REV` | The first commit whose build shows a finding |
+| `cargo xtask ci-wall` | ci.yml's wall time per run; fails at 10 min or more |
 | `python3 -m unittest scripts/test_*.py` | The scripts' own tests |
 
 ## Changes

@@ -318,16 +318,19 @@ counts any `--retries` outside `scripts/retry.sh` and `scripts/retry.py`.
 
 ### ci/R36
 
-Every contributor task has one `just` recipe: each command in infra's
-"Suites and tools" table runs from a recipe, every recipe has a comment that
-`just --list` shows, and every `just <name>` a live doc names exists.
+Every contributor task has one command: each `cargo xtask` command in
+infra's "Suites and tools" table is one `cargo xtask` lists, each script there
+runs from a `just` recipe, every recipe has a comment that `just --list`
+shows, and every `just <name>` a live doc names exists. Worklogs and notes
+folded into the handbook are history, not live docs.
 *Why:* a contributor who has to find a script's path and its interpreter
 (`python3`, `uv run`, a shell script) loses minutes per task, and a doc that
 names a recipe nobody defined sends them nowhere.
 *Example:* adding `scripts/foo_stats.py` to the table without a `foo-stats`
-recipe fails the gate with `handbook/domains/infra.md: add a justfile recipe
-that runs it`.
-*Enforced by:* `scripts/test_justfile.py`, run by `scripts/check.sh`.
+recipe, or `cargo xtask foo`, which `cargo xtask` doesn't list, fails the
+commit hook with `handbook/domains/infra.md: name a command cargo xtask
+lists, or a script with a justfile recipe`.
+*Enforced by:* `scripts/test_justfile.py`, run by `.githooks/pre-commit`.
 
 ### ci/R37
 
