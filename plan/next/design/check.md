@@ -1,79 +1,115 @@
 # Design: checker (bodies, facts, input model)
 
-Status: revision 2, proposed 2026-12-04. Owner: the lead session. Implementers build exactly this;
+Status: revision 3, proposed 2026-12-04. Owner: the lead session. Implementers build exactly this;
 a change to it is an edit to this doc first, reviewed like the original. Companion: `items.md`
-(signatures, scopes, impls, `lookup_member`, `solve`), `editor/resolution.md` (name facts),
-`editor/recovery.md` (broken code).
+(signatures, scopes, impls, `lookup_member`, `solve`, its own step list I0–I7),
+`editor/resolution.md` (name facts), `editor/recovery.md` (broken code), `db.md`.
 Requirements owned: `lang.std-ordinary`, `diag.one-per-cause`, `diag.first-on-broken-line`,
 `cost.visible`, `debug.input-model`.
 
-## 0. Why a revision, and what changed
+## 0. Why, and what changed
 
-Rev 1 was written blind. Four research reports (`plan/next/research/check-redesign/`: state,
-failure, name facts, items) measured the code at 9422d3021:
+### 0.1 Evidence (research in `plan/next/research/check-redesign/`, measured at 9422d3021)
 
 - **One cause-less failure type.** `Ty::Error` means six things: broken (with a diagnostic),
   inherited from an upstream error, unbuilt, unsolved (every variable still open at `zonk`,
-  `unify.rs` ~226), a wildcard (`_` holes, impl heads not set yet), and a fallback for a missing
-  shape. About 285 sites produce it; 122 of them say nothing about which. Fifteen consumers
-  treat an open variable and `Error` the same. This week's four checker bugs (f0e86fb65,
-  d2935c7d5, 00c667826, bc65b7cf7) are all a move between `Var` and `Error` by code that did not
-  know which it held.
-- **Silencing by count, not by cause.** E0806, the E9999 guard and the driver (which drops E9999
-  whenever any other diagnostic exists) suppress by "some error happened since a watermark".
-  An unrelated error hides a real problem; a real undiagnosed problem shows as E9999.
-- **Broken code.** 36 of the 200 recovery-mutant files (about 3,240 mutants) gave 275 diagnostics
-  far from the damage (E0301 62, E0302 56, E0204 28, ...), 7 panics in `imports.rs` and 5
-  "token resolved twice" panics. The gate samples 4 files, so CI never saw them.
-- **State.** `Infer` has 57 fields and its `Body` 67; 718 reads and writes go through
-  `self.b.*`. Lifetimes are managed by hand: two whole-`Body` swaps, a 14-field save in
-  `Body::open`, per-fn resets in `check_fn` that restore only some fields, 53 save/restore pairs
-  and 28 set/clear flag pairs inside single fns; `probe`/`rewind` does not roll back solver
-  solutions. 824 fns form one recursive cluster with no layer boundary.
-- **Name facts** are recorded at about 60 sites across check, items and the driver; three node
-  kinds can be recorded twice ("one fact per token" is a debug assertion); several planned
-  kinds are unbuilt.
-- **Incrementality.** `decls` reruns on every edit, even a comment; a signature edit reruns 46 of
-  89 bodies, std's included; a comment reruns `lends` 16 times.
+  `unify.rs` ~226), a wildcard (`_` result holes, impl parameters a head does not fix), and a
+  fallback for a missing shape. About 285 sites produce it, 122 of them ambiguous. The failure
+  report's section 2a lists 14 consumers (about 20 sites) that treat an open variable and `Error`
+  the same. This week's four checker bugs (f0e86fb65, d2935c7d5, 00c667826, bc65b7cf7) are each a
+  move between `Var` and `Error` by code that did not know which it held.
+- **Silencing by count.** E0806, the E9999 guard and the driver (which drops E9999 whenever any
+  other diagnostic exists) suppress by "an error happened since a watermark".
+- **Broken code.** A partial mutant run (36 of 200 files) found 275 diagnostics far from the damage,
+  7 panics in `imports.rs` and 5 "token resolved twice" panics; the per-commit gate samples 4
+  files. Some far diagnostics also appear on the intact file, so K0 re-measures the baseline
+  against the intact file. A design reviewer measured 21 typing scenarios on `cpl check` and
+  `cpl lsp` (section 0.3).
+- **State.** `Infer` has 57 fields and its `Body` 67; 718 accesses go through `self.b.*`; two
+  whole-`Body` swaps, a 14-field save in `Body::open`, partial per-fn resets in `check_fn`, 53
+  save/restore and 28 set/clear pairs; `probe`'s `Mark` covers no solver solutions. 824 fns form
+  one recursive cluster. `RefCell`/`Cell` fields remain (`zonking`, `cyclic`, `early`, `as_body`,
+  `foreign_reads`, `index_reads`; `Handed = Rc<RefCell<..>>`).
+- **Name facts** are recorded at about 60 sites in check, items and the driver; three node kinds
+  can be recorded twice ("one fact per token" is a debug assertion).
+- **Incrementality.** Every edit recomputes `decls`; a signature edit reruns 46 of 89 bodies, std's
+  included; a comment reruns `lends` 16 times (items.md section 0).
 
-Rev 2 keeps rev 1's principles (local bidirectional inference, item firewall, typed body as
-data, items owns member lookup and solving) and adds what the evidence demands: a failure model
-that carries causes (section 4), state split by lifetime (section 5), one resolution funnel
-(section 6), and an incremental migration with measured ratchets instead of a rewrite
-(section 8).
+### 0.2 Changes from revision 2 (990146dd6), after four reviews
+
+- `Error` carries a **self-describing `Cause`** (item + diagnostic, or parse damage), meaningful in
+  every crate; no body-local id table, no remap. `Eq`/`Hash` on `Ty` ignore it (4.1).
+- `Var ~ Error` **binds nothing**: the variable remembers the error and stays open, so facts do not
+  depend on statement order (4.2). A node keeps every part of its type its failed input does not
+  decide (4.3). Statements with parse damage publish only their annotation (4.4). A depth cap
+  replaces stack overflow (5.6).
+- `close` runs to a fixpoint with today's defaulting order and keeps today's silent case for an
+  unobserved variable (4.2). Consumers get a per-site table (4.3).
+- The `Solver` **never reports**; obligations, defaults and coercions live in the check layer;
+  layers are enforced by which struct a method is on, not by imports (5.1, 5.5).
+- Copies and instances of other fns are a **fresh `Check`** (their own query); per-answer sticky
+  state is an `Answer`; probes are undo logs (5.2–5.4).
+- `resolve(item)` is the **only reader of scopes**; `body` reads its `NameFacts` and the
+  signatures of named items; `Env` has no scope stack (6).
+- Steps reordered and split: `close` before causes, causes in three steps, facts-stability and
+  keystroke gates on every step, and the step rows go into `migration.md` (8).
+
+### 0.3 The scenarios this design is judged on
+
+Base program: `add(a, b)`, `main` with `n`, `xs: List<Int>`, a push loop, `total`, `m = add(total, 1)`.
+
+| # | Edit | Required outcome | Mechanism |
+|---|---|---|---|
+| S1 | `xs.push(i *` | one diagnostic | parser (`syntax.md`); 4.3 drop at parse damage |
+| S3 | `let m = add(total,` | one diagnostic; `m: Int` | 4.3 declared result |
+| S4 | rename the decl `total` -> `tota` | one diagnostic for all uses; uses highlighted as unresolved | 6.3 |
+| S6 | `fn add(a: Int, b: List<` | one diagnostic; `a` and the body keep their facts | items' partial signature; 4.1 `Said` from items |
+| S10 | `0..n` -> `0.n` | the diagnostic at the damage, none after | 4.4 is not needed (no parse error); 4.3 at the member |
+| S15 | `xs.push(foo(` above `xs.push(3)` | one diagnostic | 4.3 drop at parse damage |
+| S16/S17 | `xs.push(foo(1))` before / after `xs.push(3)` | both: `xs: List<Int>`, one diagnostic | 4.2 |
+| S19 | `use std.` at end of file | one diagnostic | items (I-steps) |
+| S20 | parens nested 1000 deep | one "nested too deep" diagnostic, no abort | 5.6 |
+| S21 | hover on a domain `[m]` | no sentinel id printed | K1 |
 
 ## 1. Responsibilities
 
-- Names, signatures, type terms, matching against declared types and trait solving live in
-  items (`items.md`); the checker calls them and never re-implements them.
-- Bodies: a type for every expression node, a resolution for every name/member/call/operator
-  node, inserted coercions, diagnostics, each failure with its cause.
+- Module-level names and scopes, signatures, type terms, matching against declared types and
+  trait solving live in items; the checker calls them and never re-implements them.
+- Bodies: a type for every expression node, a resolution for every name node, inserted
+  coercions, diagnostics, each failure with its cause. Lexical names: `resolve(item)` (6).
 - Facts: per-item facts tools need (ranges, loop bounds, representation hints), a plain-data
-  pass over the finished body.
-- Input model: the type of each `read()` site, as data.
+  pass over the finished body. Input model: the type of each `read()` site.
 - Not: ownership, representation choice, any std-specific rule.
 
 ## 2. Requirements and how each is met
 
 | Requirement | Mechanism | Proof |
 |---|---|---|
-| One diagnostic per cause on broken code (`diag.one-per-cause`, recovery.md R4) | every failed type is `Error(ErrId)` naming its cause; a diagnostic whose inputs hold an `ErrId` is not emitted (section 4.3) | `recover.cause-local` over the full `CPL_RECOVER_ALL=1` set, a counted ratchet from today's measured count to 0 |
-| Unsolved is never broken | open variables are `Var` until the body closes; closing defaults or reports each at its origin (4.2); no code turns a `Var` into `Error` except binding it to one | unit tests per rule in 4.2; the four regression cases of section 0 |
-| No internal error from broken code (recovery.md R3) | an `Error` without a registered cause cannot be built (`ErrId` comes only from `Sink::fail`); the driver's E9999 filter is deleted | `recover.no-internal`; the guard runs unfiltered on every case |
-| Stable per-node facts when a parent fails | `TypedBody` is total: every expression node has a type, every name node a resolution (`Unresolved(ErrId)` allowed), keyed by syntax node | `check.total` over std, corpus, conformance and every mutant |
-| One fact per token, never text search (resolution.md) | names resolved by `resolve(item)`; type-dependent resolutions through `Sink::resolve`, whose map rejects a second insert as a compiler bug in every build | `check.one-fact`; the panic class of section 0 at 0 |
-| Per-keystroke latency (db.md; `front.check-latency`) | `body(item)` reads only `resolve(item)`, signatures, scopes and impls (items' per-item queries); early cutoff on `TypedBody` equality | `incr.body-edit-local`; new `incr.edit-work`: a body edit reruns 1 body, a comment 0, a signature edit only its callers |
-| Item firewall | `body(i)` reads no other body (db records reads) | existing firewall test, plus `-> _` results through items' `result_type(scc)` |
-| Programs mean what the spec says | migration steps preserve verdicts | status ledger per commit, no row worse; same-ir `--stage generic` (lower.md 7.1) on steps that claim no IR change |
-| Std is ordinary (`lang.std-ordinary`) | no std names, roles only | G3 checks, unchanged |
-| Compile speed (budgets, section 9) | solver state is flat vectors; no whole-state clones | `bench.check-cold`, `bench.corpus-front` nightly with debt rows |
+| One diagnostic per cause (`diag.one-per-cause`, recovery R4) | `Cause` on every failed type; `report` drops at a failed input or parse damage (4.3); one diagnostic per unresolved spelling (6.3) | `recover.cause-local` (full mutant set, against the intact file) and `metric.diag-cascade`, ratchets to 0; scenarios S1–S19 as cases |
+| Facts stay when a parent fails (recovery R1) | 4.2 (no binding to `Error`), 4.3 (declared parts kept), 4.4 | `recover.stable-before`, `recover.stable-cross-item`, `recover.missing-typed` through the api on the mutant set; S16/S17 order-independence case |
+| Unsolved is never broken | `Var` stays open until `close`; `close` defaults, attributes or reports (4.2) | the four regression cases; `check.no-open-after-close` |
+| No crash, no internal error (recovery R3, R6) | depth cap (5.6); a `Cause::Said` exists only from `Sink`; the driver filter goes | `recover.no-internal` counting E9999, CompilerBug and panics; `perf.hostile-growth` |
+| One fact per token, no text search (resolution.md) | `NameFacts` and `Sink::resolve` are disjoint and each rejects a second insert in every build (6) | `check.one-fact`; resolution panics at 0 |
+| Per-keystroke latency (db.md; `editor.keystroke-latency`) | `resolve` alone reads scopes; `body` reads `NameFacts`, signatures and items' memoized `members`/`impls_for` queries; item-relative node ids and `spans(item)` (3) | `incr.body-edit-local`, `incr.blank-line-local`, `bench.keystroke` on every K step |
+| Item firewall; std never rechecked for a program edit | `body(i)` reads no other body; SCC inference through `scc_bodies` (3) | firewall test; std-firewall test from K1 |
+| Programs mean what the spec says | each step keeps verdicts | status ledger per commit; `same-ir --stage generic` where a step claims no IR change |
+| Std is ordinary | roles only | G3 checks |
+| Compile speed | flat solver vectors; undo logs, not clones | `bench.check-cold`, `bench.corpus-front` (debt rows) |
 
-## 3. Queries
+## 3. Queries and incrementality
 
-`resolve(item) -> Arc<NameFacts>`, `body(item) -> Arc<TypedBody>`, `facts(item) -> Arc<ItemFacts>`,
-`input_model(root) -> Arc<InputModel>`. Inputs from items: `scope(module)`, `signature(item)`,
-`result_type(scc)`, `impls_of(trait)`, `lookup_member`, `solve`, `role`. A body never reads
-`Decls` whole (items.md section 2 replaces it).
+- `resolve(item) -> Arc<NameFacts>`: reads the item's syntax and `scope` of its module (and the
+  scopes of what that scope imports). The only checker query that reads a scope.
+- `body(item) -> Arc<TypedBody>`: reads `resolve(item)`, `signature` of each item `NameFacts`
+  names, items' memoized `members(head, name)` and `impls_for(trait, head)` (items.md 2a), and
+  `role`. For an item in an SCC of inferred results (`-> _`, R06.2.3), `body(i)` is
+  `scc_bodies(scc)[i]`, which checks the SCC's bodies once and gives `result_type(scc)`.
+- A copy or instance of another fn: `copy_body(fn, Copy { ctx, targs })` (5.3) until decision
+  756's deletion of per-instance checking lands as its own step (8, K6b).
+- `facts(item)`, `input_model(root)` read only `TypedBody`s.
+- Node keys are item-relative preorder ids over the tree without trivia. Diagnostics hold node
+  ids; spans come from `spans(item)`. The item's syntax input is cut off by a hash that ignores
+  trivia, so a comment or blank line inside a body reruns no `body`.
 
 ## 4. The failure model
 
@@ -81,177 +117,233 @@ that carries causes (section 4), state split by lifetime (section 5), one resolu
 
 ```rust
 // cpl-ty
-pub enum Ty { /* ...unchanged... */ Var(usize), Error(ErrId), Hole, /* ... */ }
-pub struct ErrId(NonZeroU32);           // index into the body's causes
+pub enum Ty { /* ...unchanged... */ Var(usize), Error(Cause), Hole, /* ... */ }
+#[derive(Clone, Copy, Debug)]
+pub enum Cause {
+    Said(DiagRef),          // a diagnostic: in a body, or an item's own error (items)
+    Parse(SourceId),        // the parser's error or missing node
+    Unobserved(SourceId),   // a variable nothing observed and nothing fixed (4.2, silent)
+}
+pub struct DiagRef { pub item: ItemId, pub layer: Layer /* Items | Body */, pub k: u32 }
+// Eq, Hash and Ord on Ty ignore the Cause: two errors are the same type; the cause is provenance.
 ```
 
-- `Ty::Error(ErrId)` is the only failed type. `ErrId` indexes `TypedBody::causes`:
-  ```rust
-  pub enum Cause {
-      Said(DiagIdx),        // this body's diagnostic at this node
-      Parse(Span),          // the parser's error node or missing node here
-      Unbuilt(Unbuilt, Span),
-      Item(ItemId),         // a signature or item error items reported (its own diagnostic)
-      From(ErrId),          // poison: an input of this node failed
-  }
-  ```
-- `Ty::Hole` is a written `_` (items' `tyconv.rs` today encodes it as `Error`). The checker turns
-  it into a fresh `Var` where it is read; nothing else does.
-- Wildcards and sentinels go: "impl head params not set yet" is a fresh `Var` per param
-  (`oblige.rs` ~269, ~630); "any fn type of arity n" is `ProbeFn(n)` in the solver's query, not a
-  type; a missing-shape fallback (`unwrap_or(Ty::Error)`, 25 sites) becomes `Sink::fail` with the
-  reason, or, where the shape is guaranteed, an `expect` with the invariant named.
-- After the checker, published types (generic IR, facts) carry `Error(ErrId)` unchanged; lowering
-  ignores the id (it traps, contract 4); `cpl-ir`'s printer shows `<error>`.
+- A `Cause` names its own diagnostic, so it means the same in every crate: a signature's broken
+  part is `Said { item, layer: Items, k }`, a callee's inferred result keeps the callee's causes.
+  A cause may go stale when its item is rechecked (its `k` renumbered) while a reader keeps an
+  equal answer; causes are provenance for navigation and ordering, never for correctness.
+- `TK::Error(Cause)` matches. The never-reached arm that today builds `TK::Error` with a real
+  type (`variants.rs` ~518-531) becomes `TK::Unreachable`.
+- `Ty::Hole` is a written `_` in a result (`tyconv.rs` ~494). The checker turns it into a fresh
+  `Var` where it is read; elsewhere `_` stays unbuilt as today.
+- Sentinels go (K1): impl parameters a head does not fix are `None` (`Impls::impl_args ->
+  Vec<Option<Ty>>`, `impls.rs` ~900; `take_impl` takes `Option<Ty>`); the blanket-impl count at
+  `impls.rs` ~788 uses `ProbeAny`; "any fn type of arity n" is `ProbeFn(n)` in the solver's
+  query; `Subst::ty` expects every parameter; no `u32::MAX` id reaches a printed type (S21).
+- Who builds `Error`: the checker through `Sink` (4.3), items with its own item diagnostics, and
+  nothing else. Lower, link and ir never build it: their fallbacks become `expect`s naming the
+  invariant, or `CTy::Error` (no cause; link maps at `lib.rs` ~860; `prog.rs` ~64 becomes an
+  `expect`).
 
 ### 4.2 Unsolved variables
 
-A `Var` carries its origin: `Solver::fresh(origin: Origin)` with `Origin { node, kind:
-Literal | Param | TypeArg(ItemId, k) | Lambda | Hole | Default }`. When the body closes,
-`Solver::close` handles each still-open variable, in order of origin node:
+A variable carries `VarOrigin { node, kind: Param | TypeArg(ItemId, k) | Lambda | Hole | Default
+| Element | Projection }` and an optional remembered failure. Variables are of three sorts: type,
+set and row (decision 146's row bounds; decision 456's projections stay open as obligations,
+never `Error`).
 
-1. a literal, an omitted default argument or an unwritten lambda parameter takes `Int`
-   (R08.2.11) if nothing fixed it;
-2. a variable whose origin's subtree holds an `Error(e)` becomes `Error(From(e))`;
-3. otherwise one E0806 at the origin node ("nothing here says what `T` is"), and the variable
-   becomes `Error(Said(that))`.
+- `zonk` never maps `Var` to `Error`; before `close`, open stays open.
+- Unifying `Var ~ Error(c)` succeeds and **binds nothing**: it records `c` on the variable.
+  `poison` after a failed bound likewise records the bound's failure on its open arguments.
+- `close`, in the check layer (5.5), runs to a fixpoint in today's order: (a) struct defaults
+  (R08.2.5), then `Int` (R08.2.11) for an omitted default argument's or an unwritten lambda
+  parameter's variable; (b) obligations to a fixpoint; repeat (a)–(b) while anything changes;
+  (c) each still-open variable, in origin order: one with a remembered failure `c`, or whose
+  origin's subtree holds `Error(c)`, becomes `Error(c)`; one reached from a local's,
+  parameter's or result's type, or a result-only type argument, gets one E0806 at its origin
+  and becomes `Error(Said(that))`; any other becomes `Error(Unobserved(origin))`, silent
+  (`let n = len([])` checks today and still does; spec ruling pending, recorded in
+  `plan/QUESTIONS.md`).
 
-`zonk` never maps `Var` to `Error`; before `close` it leaves open variables open. Unifying
-`Var ~ Error(e)` binds the variable to `Error(e)`: that is poison with its cause, not a guess.
-`poison` after a failed bound binds open arguments to `Error(From(bound's diagnostic))`.
+### 4.3 Who reports, and what a node keeps
 
-### 4.3 Who reports
+- `Sink::report(node, msg, clash)` takes the failing comparison's result: `unify`/`fits` return
+  `Clash::Shape` (a real mismatch) or `Clash::AtError(c)` (the comparison reached an `Error`
+  leaf). It drops the message and returns `c` on `AtError`; it also drops it, returning
+  `Parse`, when `node` or one of its direct children is a parser `Missing`/`Error` node.
+  Otherwise it records the diagnostic and returns `Said`. Every count-based watermark
+  (`erred_since`, `errs` checkpoints, `call.rs` ~148, `decided.rs` ~91, `lib.rs` ~1410) goes.
+- **A node keeps what its failed input does not decide**: the callee's declared result, a written
+  annotation, an operator's fixed result type. It is `Error(c)` only where its type derives from
+  the failed input (S3: `add(total,` is `Int`; `let x: Int = "a"` keeps `x: Int`).
+- Consumers, one behavior each:
 
-- A check site reports only when every input type it read is free of `Error`. `Sink::report(node,
-  msg, inputs: &[&Ty])` drops the message and returns the first input's `ErrId` when one holds
-  an error; otherwise it records the diagnostic and returns `Said`. This replaces every
-  count-based watermark (`erred_since`, the `errs` checkpoints, `call.rs` ~148, `decided.rs` ~91,
-  `lib.rs` ~1410).
-- The open/broken split for consumers: `fits`, member lookup, patterns, conditions and the final
-  solve treat `Var` as *not known yet* (defer: an obligation, or a re-check at close) and
-  `Error` as *known broken* (silent, result `Error(From(e))`). Each of the 15 sites listed in the
-  failure report gets one of the two, never both.
-- items' impl matching (`impls.rs` ~536, ~1037, ~1200, ~1221, ~1227) treats `Var` as open and
-  `Error` as matching nothing silently (the caller already failed).
-- The E9999 guard becomes an assertion at `body` close: no `Var` survives `close` and every
-  `ErrId` resolves to a cause. The driver's filter (`cpl-driver/src/lib.rs` ~899) is deleted.
+| Site | `Var` | `Error` |
+|---|---|---|
+| `fits` (`unify.rs` ~633) | fits, no solving | fits; result `AtError(c)` |
+| `ground` (`unify.rs` ~1512) | false | false |
+| `T -> ?T` (`unify.rs` ~1098) | unify with the inner type, then wrap | no coercion |
+| condition (`stmt.rs` ~480) | unify with `Bool` | silent |
+| pattern (`pattern.rs` ~285) | unbuilt, as today | bind names, silent |
+| member list (`members.rs` ~32/221/235), `has_impl` (`member.rs` ~171) | open / empty | empty |
+| static member lookup (`member.rs` ~472), `range.rs` ~561 | none, as for `Param` | none |
+| `domain.rs` ~60 | rewind, unbuilt | rewind, silent |
+| exhaustiveness (`variants.rs` ~441) | no count | no count |
+| last solve (`oblige.rs` ~254) | stays an obligation until `close` | dropped, silent |
+| items' impl matching (`impls.rs` ~536/1037/1200/1221/1227, `views.rs` ~453, `members.rs` ~31) | open | binds any head parameter and fits any head position: one candidate is taken with bounds on `Error` met silently; several give `Error(c)` silently with the candidates recorded for the editor |
+
+- The E9999 guard becomes an assertion at `body`'s end: no variable survives `close`, every
+  `Error` has a cause. The driver's filter (`cpl-driver/src/lib.rs` ~899) is deleted (K3c).
+
+### 4.4 Statements with parse damage
+
+A statement whose subtree holds a parser `Missing`/`Error` node publishes to later statements only
+its annotation, or `Error(Parse(span))` for what it binds without one. Its inner nodes keep their
+own types for hover and completion. Ownership's pre-link check skips a body with any `Parse`
+cause.
 
 ## 5. Inside `body(item)`: state by lifetime
 
+### 5.1 The structs
+
 ```rust
-struct Cx<'a> {            // read-only for the whole check of one item
-    items: ItemsView<'a>,  // signature, scope, impls, lookup_member, solve, role (items.md)
-    names: &'a NameFacts,  // resolve(item)
-    item: ItemId, sig: &'a Signature, build: &'a BuildFacts,
+struct Inputs<'a, C: check::Cx> {   // read-only for one Check
+    db: &'a C, item: ItemId, sig: &'a Signature, names: &'a NameFacts, build: &'a BuildFacts,
 }
-struct Solver {            // per item: type and set variables, obligations, defaults, origins
-    tys: Vec<Option<Ty>>, origins: Vec<Origin>, sets: SetStore,
-    obligations: Vec<Obligation>, defaults: Vec<usize>,
+struct Solver { /* type/set/row variables, origins, remembered failures; undo log */ }
+struct Env {   // lexical: locals by binder node, frames of nested fns, the current Mode
+    locals: NodeMap<LocalTy>, frames: Vec<Frame>, mode: Mode,
 }
-struct Env {              // lexical: scopes, locals, frames of nested fns
-    scopes: Vec<Scope>, locals: Vec<Local>, frames: Vec<Frame>,
-}
-struct Sink {             // the answer being built
+struct Sink {  // what the answer records: types, resolutions, coercions, diagnostics; undo log
     types: NodeMap<Ty>, resolved: NodeMap<Resolution>, coercions: NodeMap<Coercion>,
-    diagnostics: Vec<Diagnostic>, causes: Vec<Cause>,
+    diagnostics: Vec<Diagnostic>,
 }
-struct Check<'a> { cx: Cx<'a>, solver: Solver, env: Env, sink: Sink }
+struct Answer { /* sticky per keyed answer: lambdas and their adds, domains and rows, top-level
+                   globals, constants, the copy queue, id counters, `cyclic` */ }
+struct Check<'a, C> { i: Inputs<'a, C>, solver: Solver, env: Env, sink: Sink, answer: &'a mut Answer }
 ```
 
-- Every other field of today's `Infer`/`Body` is assigned to one of these four or deleted; the
-  state report's groups A–L are the map (A -> `Cx`; B, C -> `Solver`; D -> `Sink`; E -> `Env` and
-  `NameFacts`; F -> `Cx`; G -> `Env::frames`; H -> `Env` locals' facts; I -> parameters of the
-  functions that read them, not fields; J -> `Cx`; K -> items' queries; L -> deleted). Section 8's
-  K3 commit publishes the field-by-field table in this doc before it moves code.
-- **No whole-state swaps.** A lambda, a nested fn, a default argument and a constructor body are
-  checked in a nested frame: `env.nested(frame, |c| ..)` pushes and pops it whole. A library
-  constant is its own `body` query, not a swapped-in `Body`.
-- **Probes are transactions.** `Solver::snapshot()`/`rollback(s)` cover every solver field
-  (today's `probe` leaves solutions behind); `Sink::snapshot()` covers diagnostics, resolutions
-  and causes. `Check::probe(|c| ..)` takes both.
-- **Mode flags are arguments.** The 28 set/clear pairs (`joining`, `assigning`, `allow_region`,
-  ...) become parameters of the functions that read them.
-- **Layers** (module directories with arch rules forbidding upward imports):
-  `solve/` (Solver, unify, close) <- `env/` <- `sink/` <- `expr/`, `stmt/`, `pattern/`,
-  `call/`, `member/` (each reads the three and `Cx`) <- `body.rs` (the query) ; `facts/` and
-  `input/` read only `TypedBody`.
+- Where today's fields go (state report groups): A -> `Inputs`; B -> `Solver` (`zonking`,
+  `cyclic` as plain fields under `&mut`); C -> the check layer's `close` state inside `Check`;
+  D -> `Sink`; E -> `NameFacts` (names) and `Env` (locals); F -> `Inputs` or a fresh `Check`
+  (`copy`, `inst`, `made` are a copy's own query, 5.3); G -> `Answer` (lambda table) and
+  `Env::frames` (`selves`, `group`, `ahead`, `recur`, `moving`); H -> `Answer` (sticky) and
+  `Env` (`doms`, `owned`, `let_ranges`, `block_doms`); I -> `Mode` (5.4) or, where writer and
+  reader are one call apart, a parameter; J -> `Answer`; K -> deleted in favour of items'
+  queries (`impl_memo`) or `Answer` (`index_reads`, keyed by a count that grows in the body);
+  L -> deleted. `Handed` becomes a return value. K5 publishes the field-by-field table here
+  before it moves code; a field that fits no row stops the step.
 
-## 6. Name facts: one funnel
+### 5.2 Nested frames
 
-- `resolve(item)` resolves every name whose meaning needs no types: locals, params, items,
-  modules, library roots, labels, decorators, domains, context fields, type paths. It walks the
-  item's syntax with the scopes items provides and records `NameFacts: NodeMap<Resolution>`.
-  A name it cannot resolve gets `Unresolved(ErrId)` with one diagnostic and near names.
-- `body(item)` reads `NameFacts` and records only type-dependent resolutions (members, methods,
-  operators, record fields, overload choices, `T.m` on a type) through `Sink::resolve(node, r)`.
-  The map rejects a second insert for a node as a compiler bug in every build.
-- The editor index (`cpl-driver/src/index*`) reads `NameFacts` and `TypedBody::resolved` and
-  never re-derives a lookup; items' and the driver's own recording sites go (resolution report
-  section 5 lists them).
-- `Resolution` is one enum shared by both (`resolution.md`); `DeclKey` derives from it.
+`env.nested(frame, |c| ..)` covers lexical frames only: lambdas, block fns, default arguments and
+constructor bodies. A frame carries `module`, `item`, `generics`, `shown`, which default
+arguments and constructors change today (`defaults.rs` ~18-44, `variants.rs` ~211-235).
 
-## 7. Errors (kept from rev 1, sharpened)
+### 5.3 Copies, instances and constants
 
-- `diag.first-on-broken-line`: syntax before names before types before bounds, ordered by
-  `CauseKey`.
-- `Unbuilt` is `Cause::Unbuilt` with its own code; target count zero.
+A copy or instance of another fn (`nested`, `check_instance`) is a fresh `Check` with its own
+`Solver`, `Env` and `Sink`, as its own query; `Body::open`/`reopen` and the `check_fn` resets go,
+because each `Check` owns its state. A copy's `Sink` records no resolutions. A library constant is
+`const_body(c)`, which reads global ranges from top-level facts, never the reader's body; a cycle
+is the database's cycle diagnostic.
+
+### 5.4 Probes and modes
+
+- Probes are undo logs (the design of rustc's `ena`): `Check::probe(|c| ..)` snapshots `Solver`,
+  `Env` and `Sink` and rolls all three back. A probe's result type is `NoTy` (bool, enum, ids), so
+  no `Ty` leaves a rolled-back probe. Writing `Answer` inside a probe is a debug assertion.
+- `Check::quiet(|c| ..)` replaces `unsay`: it keeps types and resolutions and turns its
+  diagnostics into causes its caller reports.
+- Mode flags (`joining`, `assigning`, `allow_region`, ...) are one `Copy` struct `Mode` in `Env`,
+  set only through `env.with_mode(m, |c| ..)`, which restores it.
+
+### 5.5 Layers
+
+`impl Check` exists only in `check/` and `body.rs`. `solve/`, `env/` and `sink/` define methods
+on their own struct only, taking `&Inputs` and lower structs as arguments; an arch rule counts
+`impl Check` blocks elsewhere (target 0). The `Solver` holds variables, `unify`, `occurs`,
+`shallow`, `zonk`, snapshot and rollback, and never reports. Obligations, defaults, `close` and
+`coerce` are check layer. `check/` is one layer with free calls inside it (expressions, statements,
+patterns, calls and members are mutually recursive). `facts/` and `input/` read only
+`TypedBody`.
+
+### 5.6 Depth
+
+Expression, pattern and type recursion goes through `Check::deeper(|c| ..)`. At a fixed cap it
+fails once with a "nested too deep" diagnostic and gives the subtree `Error(Said)`; the cap is
+the same natively and in wasm (recovery R6). Every stage that recurses on the tree has the same
+policy.
+
+## 6. Name facts: one owner per node
+
+1. `resolve(item)` resolves every name whose meaning needs no types: locals, params, items,
+   modules, library roots, labels, decorators, domains, context fields. It records
+   `NameFacts: NodeMap<Resolution>` and the completion scope tree.
+2. `body(item)` records only type-dependent resolutions through `Sink::resolve(node, r)`: members,
+   methods, operators, record fields and named-argument labels, overload choices, `T.m` and
+   `t.Pre` (they need a binding's type). A node in `NameFacts` cannot be inserted in `Sink`, and
+   neither map accepts a second insert, in every build.
+3. Unresolved uses of one spelling in one item share one diagnostic at the first use, with near
+   names, the other uses as related spans; those uses get `Unresolved(Said(first))`. A token
+   inside a parser `Error` node is `Unresolved(Parse)`; rename refuses while a same-spelled
+   token is in one.
+4. The editor index reads `NameFacts` and `TypedBody::resolved` and never re-derives a lookup;
+   items' and the driver's recording sites go. `Resolution` is one enum (`resolution.md`).
+
+## 7. Errors
+
+- `diag.first-on-broken-line`: syntax before names before types before bounds (`CauseKey`).
+- `Unbuilt` is a diagnostic with its own code; its failed types are `Said`. Target count zero.
 - Internal invariant failures are `CompilerBug { stage: Check, item, node }`, never a user
   diagnostic and never a panic.
 
-## 8. Migration: an incremental replacement, each step measured
+## 8. Migration: steps p1.10a–l, each green and measured
 
-Not a rewrite: each commit is green, moves one concern, and is gated by the status ledger plus
-the ratchets below (`tests/metrics.toml`, only falling). Owner: the lead designs, one checker
-child implements, in order.
+Each step is a row in `plan/next/migration.md` (p1.10, after p1.9, before p2.1), and every new
+check id gets a `plan/next/checks.toml` row with its step before the step closes. Every step is
+gated by the status ledger, `recover.far` falling **with no stability row falling**, and no
+regression in `bench.keystroke`, `incr.body-edit-local` and `incr.blank-line-local`. The lead
+designs and reviews every commit; one checker child implements in order.
 
-| # | Step | Gate beyond the ledger |
+| Step | What | Gate beyond the above |
 |---|---|---|
-| K0 | Measure: full `CPL_RECOVER_ALL=1` in nightly (sharded); metrics `recover.far` (spurious far diagnostics), `recover.panics`, `check.error-sites` (sites building `Ty::Error`), `check.infer-fields` (57+67), `incr.edit-work` | baselines recorded |
-| K1 | `Ty::Hole` for written `_`; sentinels to fresh `Var`/`ProbeFn` | `check.error-sites` falls |
-| K2 | `Ty::Error(ErrId)` + `Cause` + `Sink::fail`/`report`; every site classified per the failure report's appendix; the driver's E9999 filter deleted | 0 E9999 on all cases; `recover.far` falls |
-| K3 | `Origin` on variables; `Solver::close` (4.2); `zonk` stops mapping `Var` to `Error` | the four regression cases; 0 `Var` after close |
-| K4 | consumers split open/broken (4.3), items' impl matching included | `recover.far` falls |
-| K5 | `Solver` extracted with snapshot/rollback; probe covers solutions | `check.infer-fields` falls |
-| K6 | `Env` with `nested`; whole-`Body` swaps, `Body::open` and `check_fn` resets deleted | same |
-| K7 | `Sink`; one-insert `resolve`; mode flags to parameters | `check.one-fact`; panics 0 |
-| K8 | `resolve(item)` query; editor index reads facts only; items/driver recording sites deleted | editor sweep floors hold; `check.total` |
-| K9 | items' per-item queries replace `Decls` reads (items.md) | `incr.edit-work` at target |
-| K10 | layers as module dirs with arch rules; file/fn caps | arch counts for cpl-check at 0 overrides |
-
-K2–K4 come first because they are what the editor needs; K5–K10 are the shape.
+| K0 | the isolated check harness (rev 1 section 5); full mutant set nightly, sharded; a per-commit sample stratified by damage kind with a rotating seed; facts stability through the api; the S1–S21 cases; prefix family (every token prefix of 30 solutions); `perf.hostile-growth`; `recover.no-internal` counting CompilerBug and panics; metrics `recover.far`, `check.error-sites`, `check.infer-fields`, `metric.diag-cascade` | baselines against the intact file |
+| K0.5 | the two panic classes (`imports.rs`, resolved twice); probes leaving `resolved` entries | panics 0 |
+| K1 | `Ty::Hole`; sentinels (4.1); std firewall test | `check.error-sites` falls; S21 |
+| K2 | `VarOrigin`, remembered failures, `close` (4.2), `zonk` stops mapping, `Var ~ Error` binds nothing | the four regression cases; S16/S17; 0 open after close |
+| K3a | `Error(Cause)` with a temporary `Cause::Pending`, mechanically, in every crate | `check.error-pending` recorded |
+| K3b | sites classified one or two files per commit through `Sink`; 4.3's node rule | `check.error-pending` falls; `recover.far` falls |
+| K3c | `Pending` and the driver's E9999 filter deleted | 0 E9999, 0 CompilerBug on all cases |
+| K4 | the consumer table (4.3), items' matching included; 4.4 | S3, S10, S15 |
+| K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published | `check.infer-fields` falls; no cells in cpl-check (closes p1.9's exit for this crate) |
+| K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |
+| K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case |
+| K7 | `resolve(item)`; one-insert `Sink::resolve`; 6.3; editor reads facts only; other recording sites deleted | `check.one-fact`; editor sweep floors hold; S4 |
+| K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries) | count of `Decls` reads in cpl-check: 0 |
+| K9 | layers (5.5); depth (5.6) if not already done; file/fn caps | cpl-check overrides in `arch-allow.toml`: 0 |
 
 ## 9. Budgets
 
 | What | Budget | Measured |
 |---|---|---|
 | `body(item)`, 50-line fn | < 2 ms | nightly counter: unifications and `solve` calls per body |
-| 200-line program, std artifact loaded | < 50 ms | `bench.check-cold` (796 ms today; debt row, p1.9) |
+| 200-line program, std loaded | < 50 ms | `bench.check-cold` (796 ms; debt row, p1.9) |
 | corpus front end | p95 < 100 ms, max < 500 ms | `bench.corpus-front` (p95 81 ms, max 866 ms) |
-| a body edit | reruns 1 body | `incr.edit-work` |
-| crate size | < 15,000 lines in the layer modules (26.8k today) | G4 |
+| a keystroke in a fn header | reruns that signature's callers only | `bench.keystroke`, `incr.*` |
+| `VarOrigin` and undo logs | within 5% of the body budget | measured at K2 and K5 |
+| crate size | < 15,000 lines in the layers (26.8k today) | G4 |
 
-## 10. Tests
-
-- The isolated check harness of rev 1 (source in, typed body out, `// at $n:` markers) is built
-  in K0 and used by every step.
-- Per failure rule in section 4: a case for each class of the failure report's section 1, and
-  each of the four regression mechanisms.
-- Recovery: full mutant set nightly; the 4-file sample per commit; a minimal case for each
-  failure class found.
-
-## 11. Rejected alternatives
+## 10. Rejected alternatives
 
 | Option | Why not |
 |---|---|
-| Rewrite the checker from scratch beside the old one | 26.8k lines and 5,317 passing cases of behavior; a rewrite has no ledger to stand on until it is done, and the editor needs K2–K4 now |
-| Keep `Ty::Error` and add a side table of causes | a side table drifts from the type it describes; the bug class is code reading the type and guessing |
-| A separate `Ty::Unknown` for unsolved | `Var` already means unsolved; the bug was turning it into `Error` early, which 4.2 forbids |
+| Rewrite from scratch beside the old checker | 5,317 passing cases of behavior and no ledger until done; the editor needs K2–K4 now |
+| A body-local `ErrId` with an import remap (rev 2) | a type crosses items in signatures, inferred results and copies; every crossing needs a remap, and a missed one indexes the wrong table |
+| Keep `Ty::Error` and a side table of causes | drifts from the type it describes |
+| Bind `Var` to `Error` on unification (rev 2) | facts depend on statement order (S16/S17) |
+| A separate `Ty::Unknown` | `Var` already means unsolved |
+| `resolve` as a first pass inside `body` | `body` would read the scope, so adding any item to a module reruns every body in it |
+| Layers enforced by import rules | an inherent method calls any `pub(crate)` method without an import |
+| Mode flags as parameters everywhere | rewrites hundreds of signatures in one recursive cluster |
 | Whole-module inference | breaks per-item recheck and error locality (decision 131) |
-| Debug-only "one fact per token" | the panic class shows it fires on users' broken code in release builds as wrong facts |
-
-## 12. Open questions for reviewers
-
-1. Should `resolve(item)` be its own query or part of items (it needs only syntax and scopes)?
-2. Is `Origin` per variable affordable in memory on the largest std bodies (measure in K3)?
-3. Does any consumer need a third state besides open and broken (for example, "unbuilt, keep
-   checking")?
