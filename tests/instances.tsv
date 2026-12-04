@@ -580,6 +580,7 @@ core-04/literal-range-table-int-keys.cp	43	2	43
 core-04/literal-record-compare.cp	37	3	37
 core-04/literal-to-mod.cp	46	2	46
 core-04/lyndon-starts-are-keys.cp	59	2	59
+core-04/membership-of-a-far-int-is-false.cp	55	3	55
 core-04/min-rotation-is-key.cp	53	1	53
 core-04/mod-int-operand-is-mod.cp	53	2	53
 core-04/named-product-domain-runs.cp	42	2	42

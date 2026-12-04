@@ -3177,6 +3177,11 @@ core-04/lyndon-starts-are-keys.cp	run	canonical	pass
 core-04/lyndon-starts-are-keys.cp	run	cpp	pass	
 core-04/lyndon-starts-are-keys.cp	run	engine	pass	
 core-04/lyndon-starts-are-keys.cp	run	interp	pass	
+core-04/membership-of-a-far-int-is-false.cp	check	next	pass	
+core-04/membership-of-a-far-int-is-false.cp	run	canonical	pass	
+core-04/membership-of-a-far-int-is-false.cp	run	cpp	pass	
+core-04/membership-of-a-far-int-is-false.cp	run	engine	pass	
+core-04/membership-of-a-far-int-is-false.cp	run	interp	pass	
 core-04/min-rotation-is-key.cp	check	next	pass	
 core-04/min-rotation-is-key.cp	run	canonical	pass	
 core-04/min-rotation-is-key.cp	run	cpp	pass	

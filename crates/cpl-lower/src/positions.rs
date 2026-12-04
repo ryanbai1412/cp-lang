@@ -1,4 +1,7 @@
 //! Domains and positions: a position's ordinal and integer, and a domain's membership tests.
+//!
+//! Their arithmetic wraps in every build: each result is a position's ordinal or integer, which
+//! the position's type or the domain check beside it bounds, so there is no overflow to check.
 use super::ops::out_of_range;
 use super::*;
 
@@ -6,7 +9,7 @@ impl Lw<'_> {
     pub(super) fn ordinal(&mut self, site: Site, x: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
         let v = self.expr(x, out);
         let kind = match held(&x.ty) {
-            Some(h) => EK::Intr(Intr::Sub, vec![Arg::Value(v), Arg::Value(h)], 0),
+            Some(h) => EK::Intr(Intr::SubWrap, vec![Arg::Value(v), Arg::Value(h)], 0),
             None => v.kind,
         };
         Expr {
@@ -52,7 +55,11 @@ impl Lw<'_> {
             _ => v,
         };
         let lo = Arg::Value(int(EK::DomLo(x.ty.clone())));
-        let sum = int(EK::Intr(Intr::Add, vec![Arg::Value(int(v.kind)), lo], 0));
+        let sum = int(EK::Intr(
+            Intr::AddWrap,
+            vec![Arg::Value(int(v.kind)), lo],
+            0,
+        ));
         self.spill(sum, out)
     }
     pub(super) fn dom_from(
@@ -95,12 +102,13 @@ impl Lw<'_> {
         // its check, so a check the facts prove takes that arithmetic with it.
         check(op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool), out);
         check(op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), out);
+        // The last position is exact arithmetic, not wrapped, so the facts can read the check.
         let last = op(Intr::Sub, len, int(EK::Int(1)), Ty::Int);
         let last = op(Intr::Add, lo.clone(), last, Ty::Int);
         check(op(Intr::Le, v.clone(), last, Ty::Bool), out);
-        let ord = op(Intr::Sub, v, lo, Ty::Int);
+        let ord = op(Intr::SubWrap, v, lo, Ty::Int);
         let ord = match held(t) {
-            Some(h) => op(Intr::Add, ord, h, Ty::Int),
+            Some(h) => op(Intr::AddWrap, ord, h, Ty::Int),
             None => ord,
         };
         let ord = self.spill(ord, out);
@@ -128,7 +136,9 @@ impl Lw<'_> {
             kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
             ty,
         };
-        let ord = op(Intr::Sub, v, int(EK::DomLo(t.clone())), Ty::Int);
+        // Where `v - lo` wraps, the true difference is beyond every cut, and so is the wrapped one:
+        // below 0, or above the largest Int less `lo`, which no `len` reaches.
+        let ord = op(Intr::SubWrap, v, int(EK::DomLo(t.clone())), Ty::Int);
         let ord = self.spill(ord, out);
         let within = [
             op(Intr::Ge, ord.clone(), int(EK::Int(0)), Ty::Bool),
@@ -164,13 +174,15 @@ impl Lw<'_> {
             ty,
         };
         let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
-        // `v - lo` is read only once `v` is at or after the first, so it cannot overflow.
+        // `v - lo` is read only once `v` is at or after the first. It may pass the largest Int
+        // when `lo` is negative, but `Below` compares it unsigned, so the wrapped difference
+        // answers exactly.
         let has = self.temp(Ty::Bool);
         out.push(Stmt::Let(
             has,
             op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool),
         ));
-        let ord = op(Intr::Sub, v, lo, Ty::Int);
+        let ord = op(Intr::SubWrap, v, lo, Ty::Int);
         let within = op(Intr::Below, ord, len, Ty::Bool);
         let read = Expr {
             site,
@@ -211,7 +223,7 @@ impl Lw<'_> {
             });
         }
         let kind = match held(t) {
-            Some(h) => EK::Intr(Intr::Add, vec![Arg::Value(v), Arg::Value(h)], 0),
+            Some(h) => EK::Intr(Intr::AddWrap, vec![Arg::Value(v), Arg::Value(h)], 0),
             None => v.kind,
         };
         Expr { site, kind, ty }
