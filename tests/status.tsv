@@ -6588,12 +6588,19 @@ core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	engine	pass
 core-08/fields-of-a-type-parameter-checks-each-instance.cp	run	interp	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	check	next	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	canonical	pass	
+core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	cpp	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	engine	pass	
 core-08/fields-of-a-type-parameter-lent-and-moved-reach-one-copy.cp	run	interp	pass	
+core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	check	next	pass	
+core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	canonical	pass	
+core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	cpp	pass	
+core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	engine	pass	
+core-08/fields-of-a-type-parameter-passes-its-lent-items-on.cp	run	interp	pass	
 core-08/fields-of-a-type-parameter-says-a-fields-error-at-the-call.cp	check	next	pass	E0606: `(Int) -> Int` has no `impl Eq`, which `!=` needs (R08.1.5)
 core-08/fields-of-a-type-parameter-that-grows-is-e0319.cp	check	next	pass	E0319: `ping` calls itself at a type that grows on every call: `ping<T>` needs `ping<Box<T>>`, and so on without end = help: a generic fn is compiled once per t
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	check	next	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	canonical	pass	
+core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	cpp	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	engine	pass	
 core-08/fields-of-a-type-parameter-two-locals-reach-one-copy.cp	run	interp	pass	
 core-08/fields-of-an-int-is-an-error.cp	check	next	pass	E0302: `fields` walks the fields of a struct or a tuple, not of a `Int` = help: pass a struct or tuple value: `for f in fields(p):`
@@ -17439,6 +17446,7 @@ std-seq/chain-head-runs-once.cp	run	engine	pass
 std-seq/chain-head-runs-once.cp	run	interp	pass	
 std-seq/chain-item-is-the-sequences-item.cp	check	next	pass	
 std-seq/chain-item-is-the-sequences-item.cp	run	canonical	pass	
+std-seq/chain-item-is-the-sequences-item.cp	run	cpp	pass	
 std-seq/chain-item-is-the-sequences-item.cp	run	engine	pass	
 std-seq/chain-item-is-the-sequences-item.cp	run	interp	pass	
 std-seq/chunks-on-generic-indexed.cp	check	next	pass	

@@ -1,7 +1,7 @@
 //! What link reaches beyond the program's own lowering, each body answered by its key.
 
 use cpl_base::ids::SourceId;
-use cpl_ir::ir::{Func, FuncKey, GlobalDecl};
+use cpl_ir::ir::{Arg, Func, FuncKey, GlobalDecl};
 use cpl_ir::prog::{CTy, InstKey};
 use cpl_ir::whole::Dom;
 use cpl_ty::order::{Keys, Ordered};
@@ -206,5 +206,59 @@ impl crate::Linker<'_> {
             self.growth.push(grew);
         }
         true
+    }
+}
+
+impl crate::Linker<'_> {
+    /// `targs`, a call to fn `g`'s, with the lent marks its `args` carry as linked. A per-instance
+    /// copy's checker solves its calls' type arguments at its lent-free key, while a value read
+    /// off its parameters keeps the marks its instance has (R08.2.13): `Mapped<lent List>` given
+    /// where the copy solved `Mapped<List>` makes the callee's `S` a `lent List`.
+    pub(crate) fn take_arg_marks(&self, g: FnId, args: &[Arg<CTy>], targs: &mut [CTy]) {
+        for (decl, a) in self.v.decls.param_tys(g).iter().zip(args) {
+            let given = match a {
+                Arg::Value(e) => Some(e.ty.clone()),
+                Arg::View(p) | Arg::Lend(p) => self.place_ty(p),
+            };
+            if let Some(t) = given {
+                take_marks(decl, &t, targs, true);
+            }
+        }
+    }
+}
+
+/// Binds each type parameter of `decl`, a parameter's written type, to `arg`, the argument's
+/// linked type, where its type argument differs from it in lent marks alone. `top` when `arg`
+/// is the whole argument, whose own mark is the slot's: the type argument's is kept.
+fn take_marks(decl: &Ty, arg: &CTy, targs: &mut [CTy], top: bool) {
+    if let Ty::Param(k) = decl {
+        if let Some(t) = targs.get_mut(*k) {
+            if arg != t && unmarked(arg) == unmarked(t) {
+                *t = match (top, &*t) {
+                    (true, CTy::Lent(_)) => CTy::Lent(Box::new(arg.unlent().clone())),
+                    (true, _) => arg.unlent().clone(),
+                    (false, _) => arg.clone(),
+                };
+            }
+        }
+    } else if let Ty::Lent(d) = decl {
+        take_marks(d, arg, targs, top);
+    } else if let (true, CTy::Lent(a)) = (top, arg) {
+        take_marks(decl, a, targs, false);
+    } else if let (Ty::Struct(d, ts, _), CTy::Struct(e, us, _)) = (decl, arg) {
+        if d == e && ts.len() == us.len() {
+            for (t, u) in ts.iter().zip(us) {
+                take_marks(t, u, targs, false);
+            }
+        }
+    }
+}
+
+/// `t` with every lent mark dropped.
+fn unmarked(t: &CTy) -> CTy {
+    match t {
+        CTy::Lent(e) => unmarked(e),
+        CTy::Struct(d, ts, ss) => CTy::Struct(*d, ts.iter().map(unmarked).collect(), ss.clone()),
+        t => t.clone(),
     }
 }

@@ -36,6 +36,8 @@ pub trait LinkInputs: cpl_ir::order::Keys {
     fn n_generics(&self, f: FnId) -> usize;
     /// The type of fn `f`'s first parameter.
     fn first_param(&self, f: FnId) -> Option<&Ty>;
+    /// Each parameter's declared type of fn `f`, receiver first.
+    fn param_tys(&self, f: FnId) -> Vec<Ty>;
     /// Fn `f`'s bounds: each type parameter with the trait and arguments it must meet.
     fn bounds(&self, f: FnId) -> Vec<(usize, TraitId, Vec<Ty>)>;
     /// Whether fn `f` takes a context (`uses`).

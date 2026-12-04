@@ -3,7 +3,7 @@ use cpl_base::ids::SourceId;
 use cpl_base::sym::Sym;
 use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::ops::Intrinsic;
-use cpl_items::decls::{borrowed_default, Choice, Impls, Owner, Rows, SelfMode, TraitRef};
+use cpl_items::decls::{borrowed_default, Choice, FnDecl, Impls, Owner, Rows, SelfMode, TraitRef};
 use cpl_items::views::Signatures;
 use cpl_items::views::{ImplChoice, Items, Names};
 use cpl_link::{Chosen, ImplHead};
@@ -67,16 +67,18 @@ fn params_in(t: &Ty, out: &mut BTreeSet<usize>) {
     }
 }
 
-impl cpl_own::Cx for OwnView<'_> {
-    fn param_tys(&self, f: FnId) -> Vec<Ty> {
-        let fd = self.0.f(f);
-        let recv = (fd.self_mode != SelfMode::None).then_some(fd.self_ty.as_ref());
-        (recv
-            .flatten()
-            .into_iter()
-            .chain(fd.params.iter().map(|p| &p.ty)))
+/// Each parameter's declared type of fn `fd`, receiver first.
+fn param_tys(fd: &FnDecl) -> Vec<Ty> {
+    let recv = (fd.self_mode != SelfMode::None).then_some(fd.self_ty.as_ref());
+    (recv.flatten().into_iter())
+        .chain(fd.params.iter().map(|p| &p.ty))
         .cloned()
         .collect()
+}
+
+impl cpl_own::Cx for OwnView<'_> {
+    fn param_tys(&self, f: FnId) -> Vec<Ty> {
+        param_tys(self.0.f(f))
     }
     fn copy_params(&self, f: FnId) -> BTreeSet<usize> {
         let is_plain = |b: &TraitRef| self.plain_trait(b.tr);
@@ -268,6 +270,9 @@ impl cpl_link::LinkInputs for LinkView<'_> {
     }
     fn first_param(&self, f: FnId) -> Option<&Ty> {
         self.d.f(f).params.first().map(|p| &p.ty)
+    }
+    fn param_tys(&self, f: FnId) -> Vec<Ty> {
+        param_tys(self.d.f(f))
     }
     fn bounds(&self, f: FnId) -> Vec<(usize, TraitId, Vec<Ty>)> {
         let bounds = self.d.f(f).bounds.iter();

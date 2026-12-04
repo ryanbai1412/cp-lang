@@ -526,14 +526,17 @@ impl Linker<'_> {
             Ty::Var(_) | Ty::Error => CTy::Error,
         }
     }
-    fn fnref(&mut self, f: &FnRef, env: &Env) -> InstKey {
+    /// The instance `f` names, called with `args` as linked (none for a fn as a value).
+    fn fnref(&mut self, f: &FnRef, args: &[Arg<CTy>], env: &Env) -> InstKey {
+        let mut targs: Vec<CTy> = f.targs.iter().map(|t| self.targ(t, env)).collect();
+        self.take_arg_marks(f.decl, args, &mut targs);
         let k = InstKey {
             func: match f.ctx {
                 0 if f.lent.iter().any(Option::is_some) => self.lent_key(f.decl, &f.lent),
                 0 => FuncKey::Decl(f.decl),
                 k => FuncKey::Ctx(f.decl, k),
             },
-            targs: f.targs.iter().map(|t| self.targ(t, env)).collect(),
+            targs,
             sets: f.sets.iter().map(|s| self.set(s, env)).collect(),
         };
         self.per_instance(k)
@@ -570,7 +573,7 @@ impl Linker<'_> {
     fn clo(&mut self, c: &CloRef, env: &Env) -> Option<InstKey> {
         match c {
             CloRef::Item(f) => {
-                let k = self.fnref(f, env);
+                let k = self.fnref(f, &[], env);
                 // A fn item nothing calls is one value of the item, not of an instance (R08.1.10).
                 Some(match k.targs.contains(&CTy::Error) {
                     true => InstKey {
@@ -714,11 +717,11 @@ impl Linker<'_> {
                     site,
                     body_site,
                 } => {
-                    let args = args.iter().map(|a| self.arg(a, env)).collect();
+                    let args: Vec<Arg<CTy>> = args.iter().map(|a| self.arg(a, env)).collect();
                     let body = self.block(body, env);
                     let target = match target {
                         Target::Value(c) => Some(Target::Value(Box::new(self.expr(c, env)))),
-                        t => self.target(t, env).map(Target::Inst),
+                        t => self.target(t, &args, env).map(Target::Inst),
                     };
                     match target {
                         Some(target) => Stmt::Region {
@@ -738,12 +741,12 @@ impl Linker<'_> {
             .collect()
     }
     /// The instance a call reaches. A method of a bound is resolved here, now that the type is known.
-    fn target(&mut self, t: &Target<Ty>, env: &Env) -> Option<usize> {
-        self.key(t, env).map(|k| self.intern(k))
+    fn target(&mut self, t: &Target<Ty>, args: &[Arg<CTy>], env: &Env) -> Option<usize> {
+        self.key(t, args, env).map(|k| self.intern(k))
     }
-    fn key(&mut self, t: &Target<Ty>, env: &Env) -> Option<InstKey> {
+    fn key(&mut self, t: &Target<Ty>, args: &[Arg<CTy>], env: &Env) -> Option<InstKey> {
         match t {
-            Target::Fn(f) => Some(self.fnref(f, env)),
+            Target::Fn(f) => Some(self.fnref(f, args, env)),
             Target::Case => Some(InstKey {
                 func: FuncKey::Case,
                 targs: vec![],
@@ -1023,7 +1026,7 @@ impl Linker<'_> {
                 } else {
                     // A method an impl gives as an intrinsic is that operation.
                     self.making.at(*at);
-                    let key = self.key(t, env);
+                    let key = self.key(t, &args, env);
                     let intr = match &key {
                         Some(InstKey {
                             func: FuncKey::Decl(f),
