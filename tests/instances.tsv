@@ -666,7 +666,7 @@ core-04/three-d-str-cell-append-and-last-dim-trap.cp	57	3	57
 core-04/trap-in-a-small-fn-names-its-frame.cp	48	1	48
 core-04/tuple-holding-record-fits-named-product.cp	31	2	31
 core-04/tuple-of-domains-indexes-pair-table.cp	43	2	43
-core-04/tuple-with-subset-is-a-domain.cp	75	3	75
+core-04/tuple-with-subset-is-a-domain.cp	77	3	77
 core-04/value-domain-has-domain-members.cp	40	3	40
 core-04/with-domain.cp	45	2	45
 core-04/wrap-negative-is-euclidean.cp	34	3	34
@@ -4169,7 +4169,7 @@ traits/IndexGet/Items--at.cp	35	2	35
 traits/IndexGet/List--at.cp	33	2	33
 traits/IndexGet/Map--at.cp	56	3	56
 traits/IndexGet/Mapped--at.cp	36	2	36
-traits/IndexGet/Paths--at.cp	134	6	134
+traits/IndexGet/Paths--at.cp	135	6	135
 traits/IndexGet/Perm--at.cp	51	2	51
 traits/IndexGet/Prefix--at.cp	81	4	81
 traits/IndexGet/Range--at.cp	32	1	32
