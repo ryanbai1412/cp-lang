@@ -17,7 +17,7 @@ let (n, x, y): (1..=100_000, 1..=1_000_000, 1..=1_000_000) = read()
 let s: Str = read()
 fn step(c: Int, ch: Char) -> Int = if ch == '0': x + c else: y - c
 
-let first_q = s.find('?')
+let first_q = s.search("?")
 let cut = first_q ?? s.len
 let head = s[..cut]
 var c0 = 0

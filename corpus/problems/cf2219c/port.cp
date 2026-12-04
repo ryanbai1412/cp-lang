@@ -17,7 +17,7 @@ domain V = 1..=n
 let edges: [0..n - 1](u: V, v: V) = read()
 let g = Graph.undirected(edges)
 
-let rt = if let i = s.find('1'): V(i + 1) else: V(1)
+let rt = if let i = s.search("1"): V(i + 1) else: V(1)
 let t = Rooted(g, root: rt)
 
 var dp0: [V]F64 = 0.0
