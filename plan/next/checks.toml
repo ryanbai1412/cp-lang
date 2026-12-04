@@ -1586,14 +1586,20 @@ id = "check.error-sites"
 step = "p1.10"
 tier = "commit"
 oracle = "count of Ty::Error producer sites in cpl-check; may only fall"
-built = false
+# xtask/src/checkstate.rs in `xtask arch` (check.error-sites in tests/metrics.toml): each
+# `Ty::Error` outside tests that no pattern matches and no comparison reads.
+built = true
+run = "cargo xtask arch"
 
 [[check]]
 id = "check.infer-fields"
 step = "p1.10"
 tier = "commit"
 oracle = "field count of the checker's inference state; may only fall"
-built = false
+# xtask/src/checkstate.rs in `xtask arch` (check.infer-fields in tests/metrics.toml): the named
+# fields of `Infer` and its `Body`; K5 renames the structs counted to its `Solver`'s.
+built = true
+run = "cargo xtask arch"
 
 [[check]]
 id = "check.no-open-after-close"

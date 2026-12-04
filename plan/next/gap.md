@@ -25,7 +25,7 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
   `cpl-dev` in 13-15 s dev, 65 s release (validation/spikes.md S-rebuild); `print(1) --check`
   0.70 s release vs 150 ms target. `bench.check-cold` (`xtask work --time`, nightly) is today's
   measure.
-- Checks: 79 of the 199 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
+- Checks: 81 of the 199 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
 
 ## Crates, phase 1 (spine and measuring stick)
 
@@ -47,7 +47,7 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-cases, cpl-cases-bin | 7,149 + 2,560/5,181 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
 | cpl-conform | gone | cases | delete | done: replaced by cpl-cases, deleted in e0ff40be7 | `case.conformance` |
 | cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 7,874 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| xtask | 8,235 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
 | cpl-diag, cpl-json, cpl-config, cpl-std | 5,921/296 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)

@@ -80,13 +80,17 @@ pub fn measure(root: &Path, groups: &BTreeMap<String, BTreeSet<String>>) -> Metr
         .filter_map(|n| crates.get(n))
         .map(|c| lines(&c.dir.join("src")) + lines(&c.dir.join("tests")))
         .sum();
-    Metrics::from([
+    let mut out = Metrics::from([
         ("old-pipeline-lines".to_string(), (old, Dir::Down)),
         (
             "forms-gaps".to_string(),
             (crate::forms::gaps(root), Dir::Down),
         ),
-    ])
+    ]);
+    if let Ok(state) = crate::checkstate::measure(root) {
+        out.extend(state.map(|(name, n)| (name.to_string(), (n, Dir::Down))));
+    }
+    out
 }
 
 /// Names `tests/debt.toml` lets get worse.
@@ -138,6 +142,7 @@ pub fn check(
         .into_iter()
         .map(|w| format!("{METRICS}: {w}; fix it, or add a debt row `metric: NAME`"))
         .collect();
+    out.extend(crate::checkstate::measure(root).err());
     let next = advanced(&recorded, &measured);
     if next != recorded {
         if fix && out.is_empty() {

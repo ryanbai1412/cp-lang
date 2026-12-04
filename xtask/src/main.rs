@@ -6,6 +6,7 @@ mod bench;
 mod bisect;
 mod cases;
 mod check;
+mod checkstate;
 mod ciwall;
 mod codecov;
 mod contracts;
