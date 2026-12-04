@@ -988,10 +988,13 @@ impl<'a> Infer<'a> {
         name: Option<&str>,
         span: Span,
     ) -> TExpr {
-        // A literal is never an array, so where one is declared it is the fill: its cell's
-        // type, as a range of cuts filling `[V]Range<V>` is a piece (R04.4.4).
+        // A literal, tuple or record is never an array, so where one is declared it is the
+        // fill: its cell's type, as a range of cuts filling `[V]Range<V>` is a piece (R04.4.4).
         let literal = match super::index::unparen(init.clone()) {
-            next::Expr::Literal(_) | next::Expr::Range(_) => true,
+            next::Expr::Literal(_)
+            | next::Expr::Range(_)
+            | next::Expr::Tuple(_)
+            | next::Expr::Record(_) => true,
             next::Expr::Name(n) => n.ident().is_some_and(|t| super::expr::none_word(&t)),
             _ => false,
         };

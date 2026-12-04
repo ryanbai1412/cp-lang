@@ -2496,6 +2496,10 @@ core-04/f2-sub-rectangle.cp	run	canonical	pass
 core-04/f2-sub-rectangle.cp	run	cpp	pass	
 core-04/f2-sub-rectangle.cp	run	engine	pass	
 core-04/f2-sub-rectangle.cp	run	interp	pass	
+core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	check	next	pass	
+core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	canonical	pass	
+core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	engine	pass	
+core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	interp	pass	
 core-04/filter-iterates-without-keys.cp	check	next	pass	
 core-04/filter-iterates-without-keys.cp	run	canonical	pass	
 core-04/filter-iterates-without-keys.cp	run	cpp	pass	

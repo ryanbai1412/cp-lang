@@ -135,7 +135,7 @@ cases = "traits/Positional/Range--nth.cp"
 [[form]]
 id = "syntax:TupleExpr"
 spec = "R02.5.1"
-check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs"
+check = "crates/cpl-check/src/assign.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs"
 cases = "traits/Show/Tuple2--show.cp"
 
 [[form]]
@@ -189,7 +189,7 @@ cases = "core-04/table-over-keys-traps-outside.cp"
 [[form]]
 id = "syntax:RecordExpr"
 spec = "R02.5.1"
-check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs crates/cpl-items/src/records.rs"
+check = "crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/range.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/records.rs"
 cases = "core-08/row-duplicate-field.cp"
 
 [[form]]
