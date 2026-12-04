@@ -82,14 +82,13 @@ impl Lw<'_> {
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
-        let f = TArg::Value(callee.clone());
-        let mut vs = self.args(Some(&f), args, out).into_iter();
-        let Some(Arg::Value(c)) = vs.next() else {
-            let what = "a called function value lowers to no value".to_string();
-            self.refuse(Unbuilt::Bug(what), e.span);
-            return mk(EK::Intr(Intr::Unset, vec![], 0));
-        };
-        let call = mk(EK::CallValue(Box::new(c), vs.collect(), site));
+        let mut s = self.seq_start();
+        let f = self.push(&mut s, callee, out, Self::operand);
+        let pending = self.args_into(&mut s, None, args, out);
+        let mut done = s.finish();
+        let c = done.take(f);
+        let a = self.pass_args(&mut done, pending, out);
+        let call = mk(EK::CallValue(Box::new(c), a, site));
         self.spill(call, out)
     }
     pub(super) fn fn_item(&mut self, e: &TExpr, site: Site, f: &FnRef) -> Expr<Ty> {

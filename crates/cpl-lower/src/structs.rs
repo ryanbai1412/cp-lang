@@ -43,32 +43,39 @@ impl Lw<'_> {
                 _ => pack && is_place(f),
             })
             .collect();
-        let rest: Vec<&TExpr> = (fs.iter().zip(&held))
-            .filter(|(_, h)| !**h)
-            .map(|(f, _)| f)
+        let mut s = self.seq_start();
+        let fields: Vec<Field> = (fs.iter().zip(held))
+            .map(|(f, h)| match h {
+                true => Field::Held(f),
+                false => Field::Value(self.push(&mut s, f, out, Self::expr)),
+            })
             .collect();
-        let mut rest = self.seq(&rest, out).into_iter();
-        let mut xs = Vec::new();
-        for (f, h) in fs.iter().zip(held) {
-            match (h, rest.next()) {
-                (false, Some(x)) => xs.push(x),
-                (_, x) => {
-                    rest = x.into_iter().chain(rest).collect::<Vec<_>>().into_iter();
+        let mut done = s.finish();
+        let xs = (fields.into_iter())
+            .map(|f| match f {
+                Field::Value(slot) => done.take(slot),
+                Field::Held(f) => {
                     let p = self.place(f, out);
-                    xs.push(Expr {
+                    Expr {
                         site,
                         kind: EK::Copy(p),
                         ty: f.ty.clone(),
-                    });
+                    }
                 }
-            }
-        }
+            })
+            .collect();
         Expr {
             kind: EK::MakeStruct(xs),
             ty: e.ty.clone(),
             site,
         }
     }
+}
+
+/// A struct's field as it is built: read where the struct is made, or an operand's value.
+enum Field<'e> {
+    Held(&'e TExpr),
+    Value(super::place::Slot),
 }
 
 /// Whether `e` names a place: a variable, or a field of one.

@@ -42,7 +42,7 @@ impl Lw<'_> {
             return self.lazy(site, op, l, r, out);
         }
         let mk = |kind| at(e, site, kind);
-        let vs = self.seq(&[l, r], out);
+        let [a, b] = self.seq([l, r], out);
         let i = match op {
             BinOp::Add => Intr::Add,
             BinOp::Sub => Intr::Sub,
@@ -68,9 +68,9 @@ impl Lw<'_> {
         let unchecked_div =
             cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.scope.kept.keeps(CheckName::Div);
         if unchecked_div {
-            self.divided_or_0(i, vs, e, site, out)
+            self.divided_or_0(i, a, b, e, site, out)
         } else {
-            let v = mk(EK::Intr(i, vs.into_iter().map(Arg::Value).collect(), site));
+            let v = mk(EK::Intr(i, vec![Arg::Value(a), Arg::Value(b)], site));
             self.spill(v, out)
         }
     }
@@ -84,7 +84,7 @@ impl Lw<'_> {
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
-        let vs = self.seq(&[l, r], out);
+        let [a, b] = self.seq([l, r], out);
         let i = match op {
             CmpOp::Eq => Intr::Eq,
             CmpOp::Ne => Intr::Ne,
@@ -93,7 +93,7 @@ impl Lw<'_> {
             CmpOp::Gt => Intr::Gt,
             _ => Intr::Ge,
         };
-        mk(EK::Intr(i, vs.into_iter().map(Arg::Value).collect(), site))
+        mk(EK::Intr(i, vec![Arg::Value(a), Arg::Value(b)], site))
     }
     pub(super) fn char_of(
         &mut self,
@@ -179,21 +179,13 @@ impl Lw<'_> {
     pub(super) fn divided_or_0(
         &mut self,
         op: Intr,
-        vs: Vec<Expr<Ty>>,
+        a: Expr<Ty>,
+        b: Expr<Ty>,
         e: &TExpr,
         site: Site,
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
         let ty = e.ty.clone();
-        let mut vs = vs.into_iter();
-        let (Some(a), Some(b)) = (vs.next(), vs.next()) else {
-            self.refuse_node(Unbuilt::Operator, e);
-            return Expr {
-                site,
-                kind: EK::Intr(Intr::Unset, vec![], 0),
-                ty,
-            };
-        };
         let b = self.spill(b, out);
         let ex = |kind, ty: Ty| Expr { site, kind, ty };
         let r = self.temp(ty.clone());

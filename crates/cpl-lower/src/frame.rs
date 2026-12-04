@@ -23,6 +23,8 @@ pub(super) struct Lw<'a> {
     pub(super) f: Frame,
     pub(super) scope: Scope,
     pub(super) lift: Lift,
+    /// How many `Seq`s have started, so each gets its own id.
+    pub(super) seqs: u32,
 }
 
 /// The local table of the fn, lambda or case being lowered, with its sites and result type.
@@ -446,6 +448,7 @@ pub(super) fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
             guards: Vec::new(),
         },
         lift: Lift::default(),
+        seqs: 0,
     }
 }
 

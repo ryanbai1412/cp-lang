@@ -22,58 +22,75 @@ impl Lw<'_> {
             out.push(Stmt::Expr(e));
         }
     }
-    /// Lowers operands left to right. If a later one needs statements, earlier
-    /// non-constant ones are saved first, so they are read before those statements run.
-    pub(super) fn seq(&mut self, es: &[&TExpr], out: &mut Vec<Stmt<Ty>>) -> Vec<Expr<Ty>> {
-        self.seq_by(es, out, Self::expr)
+    /// Starts lowering operands left to right (`push`). If a later one needs statements,
+    /// earlier non-constant ones are saved first, so they are read before those statements run.
+    pub(super) fn seq_start(&mut self) -> Seq {
+        let id = self.seqs;
+        self.seqs += 1;
+        Seq {
+            id,
+            done: Vec::new(),
+            fixed: Vec::new(),
+        }
     }
-    /// `seq`, lowering each with `lower`.
-    pub(super) fn seq_by(
+    /// Lowers the next operand of `s` with `lower`, and gives the slot its value is taken from.
+    pub(super) fn push(
         &mut self,
-        es: &[&TExpr],
+        s: &mut Seq,
+        e: &TExpr,
         out: &mut Vec<Stmt<Ty>>,
         lower: impl Fn(&mut Self, &TExpr, &mut Vec<Stmt<Ty>>) -> Expr<Ty>,
-    ) -> Vec<Expr<Ty>> {
-        let mut done: Vec<Expr<Ty>> = Vec::new();
-        // A binding nothing can write reads the same after any call, so it is not saved.
-        let mut fixed: Vec<bool> = Vec::new();
-        for e in es {
-            let before = out.len();
-            let mut tail = Vec::new();
-            let v = lower(self, e, &mut tail);
-            let v = self.spill(v, &mut tail);
-            // Statements that only compute (arithmetic, a check) cannot write what an
-            // earlier operand reads, so that operand stays a read of its place and is
-            // not copied. A call can, so the operand is saved.
-            if !tail.iter().all(writes_nothing) {
-                for (d, _) in done.iter_mut().zip(&fixed).filter(|(_, &f)| !f) {
-                    // A place that may be viewed stays passed: ownership takes the saved
-                    // copy only where the call also writes the place.
-                    if let EK::Pass(_, true, _) = d.kind {
-                        let t = self.temp(d.ty.clone());
-                        out.push(Stmt::Let(t, d.clone()));
-                    } else if !constant(d) {
-                        let t = self.temp(d.ty.clone());
-                        let ty = d.ty.clone();
-                        let old = std::mem::replace(
-                            d,
-                            Expr {
-                                site: 0,
-                                kind: EK::Copy(Place::Local(t)),
-                                ty,
-                            },
-                        );
-                        out.push(Stmt::Let(t, old));
-                    }
+    ) -> Slot {
+        let mut tail = Vec::new();
+        let v = lower(self, e, &mut tail);
+        let v = self.spill(v, &mut tail);
+        // Statements that only compute (arithmetic, a check) cannot write what an
+        // earlier operand reads, so that operand stays a read of its place and is
+        // not copied. A call can, so the operand is saved.
+        if !tail.iter().all(writes_nothing) {
+            let open =
+                (s.done.iter_mut().zip(&s.fixed)).filter_map(|(d, f)| d.as_mut().filter(|_| !f));
+            for d in open {
+                // A place that may be viewed stays passed: ownership takes the saved
+                // copy only where the call also writes the place.
+                if let EK::Pass(_, true, _) = d.kind {
+                    let t = self.temp(d.ty.clone());
+                    out.push(Stmt::Let(t, d.clone()));
+                } else if !constant(d) {
+                    let t = self.temp(d.ty.clone());
+                    let ty = d.ty.clone();
+                    let old = std::mem::replace(
+                        d,
+                        Expr {
+                            site: 0,
+                            kind: EK::Copy(Place::Local(t)),
+                            ty,
+                        },
+                    );
+                    out.push(Stmt::Let(t, old));
                 }
             }
-            let _ = before;
-            out.extend(tail);
-            fixed.push(matches!(e.kind, TK::Var(VarRef::Local(l))
-                if !self.body.var_locals.get(l).copied().unwrap_or(true)));
-            done.push(v);
         }
-        done
+        out.extend(tail);
+        // A binding nothing can write reads the same after any call, so it is not saved.
+        s.fixed.push(matches!(e.kind, TK::Var(VarRef::Local(l))
+            if !self.body.var_locals.get(l).copied().unwrap_or(true)));
+        s.done.push(Some(v));
+        Slot {
+            seq: s.id,
+            i: s.done.len() - 1,
+        }
+    }
+    /// `es` lowered in order (`push`), one value each.
+    pub(super) fn seq<const N: usize>(
+        &mut self,
+        es: [&TExpr; N],
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> [Expr<Ty>; N] {
+        let mut s = self.seq_start();
+        let slots = es.map(|e| self.push(&mut s, e, out, Self::expr));
+        let mut done = s.finish();
+        slots.map(|slot| done.take(slot))
     }
     pub(super) fn place(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Place<Ty> {
         match &e.kind {
@@ -119,25 +136,38 @@ impl Lw<'_> {
         args: &[TArg],
         out: &mut Vec<Stmt<Ty>>,
     ) -> Vec<Arg<Ty>> {
-        let all: Vec<&TArg> = recv.into_iter().chain(args.iter()).collect();
-        let values: Vec<&TExpr> = (all.iter())
-            .filter_map(|a| match a {
-                TArg::Value(v) => Some(v),
-                TArg::Mut(_) => None,
+        let mut s = self.seq_start();
+        let pending = self.args_into(&mut s, recv, args, out);
+        self.pass_args(&mut s.finish(), pending, out)
+    }
+    /// Pushes the by-value arguments into `s`, in order; a lent one waits for `pass_args`.
+    pub(super) fn args_into<'e>(
+        &mut self,
+        s: &mut Seq,
+        recv: Option<&'e TArg>,
+        args: &'e [TArg],
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Vec<Pending<'e>> {
+        (recv.into_iter().chain(args))
+            .map(|a| match a {
+                TArg::Value(v) => Pending::Value(self.push(s, v, out, Self::operand)),
+                TArg::Mut(p) => Pending::Lend(p),
             })
-            .collect();
-        let mut vals = self.seq_by(&values, out, Self::operand).into_iter();
-        let mut lowered = Vec::with_capacity(all.len());
-        for a in all {
-            match a {
-                TArg::Value(_) => {
-                    let Some(x) = vals.next() else { continue };
-                    lowered.push(Arg::Value(x));
-                }
-                TArg::Mut(p) => lowered.push(Arg::Lend(self.place(p, out))),
-            }
-        }
-        lowered
+            .collect()
+    }
+    /// The arguments `args_into` pushed: lent places lower after every value.
+    pub(super) fn pass_args(
+        &mut self,
+        done: &mut Sequenced,
+        pending: Vec<Pending>,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Vec<Arg<Ty>> {
+        (pending.into_iter())
+            .map(|a| match a {
+                Pending::Value(s) => Arg::Value(done.take(s)),
+                Pending::Lend(p) => Arg::Lend(self.place(p, out)),
+            })
+            .collect()
     }
     /// A by-value argument. A heap one that is a place is passed (`EK::Pass`): after link,
     /// ownership makes it a view from when the call starts (R11), or a copy in its turn where
@@ -204,6 +234,52 @@ impl Lw<'_> {
             }
             v => v,
         }
+    }
+}
+
+/// Operands being lowered in order (`Lw::push`), each value kept until the last is pushed.
+pub(super) struct Seq {
+    id: u32,
+    done: Vec<Option<Expr<Ty>>>,
+    fixed: Vec<bool>,
+}
+
+/// Where `Lw::push` put one operand's value; taken once, from its own `Seq`.
+pub(super) struct Slot {
+    seq: u32,
+    i: usize,
+}
+
+/// A finished `Seq`: its values, each taken by its `Slot`.
+pub(super) struct Sequenced {
+    id: u32,
+    done: Vec<Option<Expr<Ty>>>,
+}
+
+/// An argument `Lw::args_into` has seen: a value pushed, or a place lent after every value.
+pub(super) enum Pending<'e> {
+    Value(Slot),
+    Lend(&'e TExpr),
+}
+
+impl Seq {
+    pub(super) fn finish(self) -> Sequenced {
+        Sequenced {
+            id: self.id,
+            done: self.done,
+        }
+    }
+}
+
+impl Sequenced {
+    pub(super) fn take(&mut self, s: Slot) -> Expr<Ty> {
+        debug_assert_eq!(
+            s.seq, self.id,
+            "a slot is taken from the Seq it was pushed to"
+        );
+        self.done[s.i]
+            .take()
+            .expect("a slot is made once per pushed value and taken once")
     }
 }
 
