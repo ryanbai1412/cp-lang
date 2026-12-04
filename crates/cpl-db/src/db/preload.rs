@@ -102,27 +102,39 @@ impl Db {
         self.lock().revision
     }
 
-    /// Every settled `Ok` answer of `Q` verified since the last durable edit, with every input
-    /// they read through any query, ordered by key text; computes nothing. Fails if an answer
-    /// read an input that is not durable, or a query read holds no settled answer.
-    pub fn export<Q: Query>(&self) -> Result<Exported<Q>, DbError> {
+    /// The answers of `Q` at `keys`, in their order, with every input they read through any
+    /// query; computes nothing. Each key must hold a settled `Ok` answer that read only durable
+    /// inputs and is verified since the last durable edit: the exporter demanded every key
+    /// first, so any other answer is a bug, refused naming the key. A failed answer gives its
+    /// own error.
+    pub fn export<Q: Query>(
+        &self,
+        keys: impl IntoIterator<Item = Q::Key>,
+    ) -> Result<Exported<Q>, DbError> {
         let mut st = self.lock();
         let since = st.durable_changed;
         let mut answers = Vec::new();
         let mut todo: Vec<Dep> = Vec::new();
         let table = Self::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>())?;
-        for (key, m) in table.iter().filter(|(_, m)| m.provisional.is_none()) {
-            if !m.durable {
-                let key = Shown::of(key, &NoNames).text();
-                return Err(DbError::NotDurable {
-                    query: Q::NAME,
-                    key,
-                });
-            }
-            if let (Ok(value), true) = (&m.value, m.verified >= since) {
-                answers.push((key.clone(), value.clone()));
-                todo.extend(m.deps.iter().cloned());
-            }
+        for key in keys {
+            let refused = |e: fn(&'static str, String) -> DbError| {
+                Err(e(Q::NAME, Shown::of(&key, &NoNames).text()))
+            };
+            let value = match table.get(&key) {
+                None => refused(|query, key| DbError::NotHeld { query, key }),
+                Some(m) if m.provisional.is_some() => {
+                    refused(|query, key| DbError::Unsettled { query, key })
+                }
+                Some(m) if !m.durable => refused(|query, key| DbError::NotDurable { query, key }),
+                Some(m) if m.verified < since => {
+                    refused(|query, key| DbError::Stale { query, key })
+                }
+                Some(m) => {
+                    todo.extend(m.deps.iter().cloned());
+                    m.value.clone()
+                }
+            }?;
+            answers.push((key, value));
         }
         let mut seen = dep::Dead::new();
         let mut reads = Vec::new();
@@ -137,7 +149,6 @@ impl Db {
         drop(st);
         let reads = Reads::sorted(reads);
         reads.named_once()?;
-        answers.sort_by_cached_key(|(key, _)| Shown::of(key, &NoNames).text());
         Ok((answers, reads))
     }
 

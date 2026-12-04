@@ -140,7 +140,6 @@ crates/cpl-cpp/src/lib.rs	fn emit
 crates/cpl-db/src/db.rs	enum DbError
 crates/cpl-db/src/db.rs	struct Computing
 crates/cpl-db/src/db.rs	struct Db
-crates/cpl-db/src/db.rs	struct Shared
 crates/cpl-db/src/db.rs	trait Input
 crates/cpl-db/src/db.rs	trait Query
 crates/cpl-db/src/db.rs	type Namer
@@ -148,6 +147,7 @@ crates/cpl-db/src/db.rs	use cancel::{Cancelled, Lease}
 crates/cpl-db/src/db.rs	use flight::Spawn
 crates/cpl-db/src/db.rs	use preload::{Exported, Reads, Refusal}
 crates/cpl-db/src/db.rs	use rows::{Held, Row}
+crates/cpl-db/src/db.rs	use shared::Shared
 crates/cpl-db/src/db/cancel.rs	struct Cancelled
 crates/cpl-db/src/db/cancel.rs	struct Lease
 crates/cpl-db/src/db/flight.rs	trait Spawn
@@ -156,6 +156,7 @@ crates/cpl-db/src/db/preload.rs	struct Reads
 crates/cpl-db/src/db/preload.rs	type Exported
 crates/cpl-db/src/db/rows.rs	struct Row
 crates/cpl-db/src/db/rows.rs	type Held
+crates/cpl-db/src/db/shared.rs	struct Shared
 crates/cpl-db/src/lib.rs	mod db
 crates/cpl-driver/src/check_only.rs	struct CheckOnly
 crates/cpl-driver/src/check_only.rs	struct CheckedBody

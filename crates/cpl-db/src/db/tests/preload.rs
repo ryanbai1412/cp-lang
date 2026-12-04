@@ -25,6 +25,23 @@ impl Query for Quad {
         Ok(db.get::<Twice>(&())? * 2)
     }
 }
+/// The greatest `Num` around the cycle `k` <-> `k ^ 1`, by fixpoint.
+struct Climb;
+impl Query for Climb {
+    type Key = u32;
+    type Value = i64;
+    const NAME: &'static str = "climb";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<i64, DbError> {
+        Ok(db
+            .input::<Num>(k)?
+            .unwrap_or(0)
+            .max(db.get::<Climb>(&(k ^ 1))?))
+    }
+    fn bottom(_: &u32) -> Option<i64> {
+        Some(i64::MIN)
+    }
+}
 /// An input named as `Num` is.
 struct Alias;
 impl Input for Alias {
@@ -46,7 +63,10 @@ fn library(nums: &[(u32, i64)]) -> Db {
 fn exported(nums: &[(u32, i64)]) -> (Exported<Total>, Exported<Twice>) {
     let db = library(nums);
     db.get::<Twice>(&()).unwrap();
-    (db.export::<Total>().unwrap(), db.export::<Twice>().unwrap())
+    (
+        db.export::<Total>([()]).unwrap(),
+        db.export::<Twice>([()]).unwrap(),
+    )
 }
 
 /// `db` with `total` and `twice` preloaded against its current revision.
@@ -95,15 +115,16 @@ fn an_export_reads_what_its_answers_read_through_every_query() {
     assert_eq!(keys, vec![("Num", 1), ("Num", 2)]);
 }
 
-/// The read set is the union of what each answer read, each read once, absent reads included.
+/// Answers come in the keys' order; the read set is the union of what each read, each read once,
+/// absent reads included.
 #[test]
 fn an_export_reads_the_union_of_its_answers_reads() {
     let db = library(&NUMS);
     for k in [2, 1, 5, 2] {
         db.get::<Pick>(&k).unwrap();
     }
-    let (answers, reads) = db.export::<Pick>().unwrap();
-    assert_eq!(answers, vec![(1, 3), (2, 4), (5, 0)]);
+    let (answers, reads) = db.export::<Pick>([5, 1, 2]).unwrap();
+    assert_eq!(answers, vec![(5, 0), (1, 3), (2, 4)]);
     assert_eq!(
         reads,
         Reads::new().input::<Num>(5).input::<Num>(1).input::<Num>(2)
@@ -114,7 +135,7 @@ fn an_export_reads_the_union_of_its_answers_reads() {
 fn a_preload_refuses_an_absent_input() {
     let lib = library(&NUMS);
     lib.get::<Pick>(&5).unwrap();
-    let (answers, reads) = lib.export::<Pick>().unwrap();
+    let (answers, reads) = lib.export::<Pick>([5]).unwrap();
     let db = library(&NUMS);
     let at = db.revision();
     let got = db.write(|db| db.preload::<Pick>(at, answers, &reads));
@@ -264,25 +285,120 @@ fn a_fork_keeps_preloaded_memos() {
     assert!(fork.computed().is_empty());
 }
 
-/// An export takes no answer verified before the last durable edit, nor a provisional one.
+/// Each library exports its own keys, so a program's answers of the same query change nothing.
 #[test]
-fn an_export_skips_stale_and_provisional_answers() {
+fn an_export_beside_a_programs_answers_equals_the_library_alone() {
+    let lib = library(&NUMS);
+    lib.get::<Pick>(&1).unwrap();
+    lib.get::<Pick>(&2).unwrap();
+    let alone = lib.export::<Pick>([1, 2]).unwrap();
+    let db = library(&NUMS);
+    db.set::<Num>(7, 1).unwrap();
+    for k in [7, 1, 2] {
+        db.get::<Pick>(&k).unwrap();
+    }
+    assert_eq!(db.export::<Pick>([1, 2]), Ok(alone));
+    assert!(matches!(
+        db.export::<Pick>([7]),
+        Err(DbError::NotDurable { .. })
+    ));
+}
+
+#[test]
+fn an_export_refuses_a_key_with_no_answer() {
+    let db = library(&NUMS);
+    db.get::<Pick>(&1).unwrap();
+    let not_held = DbError::NotHeld {
+        query: "pick",
+        key: "n=2".into(),
+    };
+    assert_eq!(db.export::<Pick>([1, 2]), Err(not_held));
+}
+
+#[test]
+fn an_export_refuses_a_stale_answer() {
     let db = library(&NUMS);
     db.get::<Twice>(&()).unwrap();
     db.set_durable::<Num>(1, 5).unwrap();
-    assert_eq!(db.export::<Twice>(), Ok((vec![], Reads::new())));
+    let stale = DbError::Stale {
+        query: "twice",
+        key: String::new(),
+    };
+    assert_eq!(db.export::<Twice>([()]), Err(stale));
+}
 
-    db.get::<Pick>(&1).unwrap();
+#[test]
+fn an_export_refuses_a_provisional_answer() {
+    let db = library(&NUMS);
     db.get::<Pick>(&2).unwrap();
     {
         let mut st = db.lock();
         let t = Db::table::<u32, Answer<Pick>>(&mut st, TypeId::of::<Pick>()).unwrap();
         t.get_mut(&2).unwrap().provisional = Some((std::thread::current().id(), 0));
     }
+    let unsettled = DbError::Unsettled {
+        query: "pick",
+        key: "n=2".into(),
+    };
+    assert_eq!(db.export::<Pick>([2]), Err(unsettled));
+}
+
+/// A failed answer is exported as its own error.
+#[test]
+fn an_export_refuses_a_failed_answer() {
+    let db = Db::default();
+    let cycle = db.get::<Loop>(&0).unwrap_err();
+    assert_eq!(db.export::<Loop>([0]), Err(cycle));
+}
+
+/// A cycle that read only durable inputs settles durable, so it exports and preloads.
+#[test]
+fn a_settled_durable_cycle_exports_and_preloads() {
+    let nums = [(0, 3), (1, 5)];
+    let lib = library(&nums);
+    assert_eq!(lib.get::<Climb>(&0), Ok(5));
+    let (answers, reads) = lib.export::<Climb>([0, 1]).unwrap();
+    assert_eq!(answers, vec![(0, 5), (1, 5)]);
+    assert_eq!(reads, Reads::new().input::<Num>(1).input::<Num>(0));
+    let db = library(&nums);
+    let at = db.revision();
     assert_eq!(
-        db.export::<Pick>(),
-        Ok((vec![(1, 5)], Reads::new().input::<Num>(1)))
+        db.write(|db| db.preload::<Climb>(at, answers, &reads)),
+        Ok(2)
     );
+    assert_eq!(db.get::<Climb>(&1), Ok(5));
+    assert!(db.computed().is_empty());
+}
+
+/// One key reading a program's input leaves every key of its cycle not durable.
+#[test]
+fn a_settled_cycle_reading_a_programs_input_is_not_durable() {
+    let db = library(&[(0, 3)]);
+    db.set::<Num>(1, 5).unwrap();
+    assert_eq!(db.get::<Climb>(&0), Ok(5));
+    for k in [0, 1] {
+        assert!(matches!(
+            db.export::<Climb>([k]),
+            Err(DbError::NotDurable { .. })
+        ));
+    }
+}
+
+/// A program's edit leaves a settled durable cycle fresh with no walk of what it read; a
+/// durable edit still reruns it.
+#[test]
+fn a_programs_edit_reruns_no_settled_durable_cycle() {
+    let db = library(&[(0, 3), (1, 5)]);
+    db.set::<Num>(9, 1).unwrap();
+    assert_eq!(db.get::<Climb>(&0), Ok(5));
+    let computed = db.computed();
+    db.set::<Num>(9, 2).unwrap();
+    assert_eq!(db.get::<Climb>(&0), Ok(5));
+    assert_eq!(db.get::<Climb>(&1), Ok(5));
+    assert_eq!(db.computed(), computed);
+    db.set_durable::<Num>(0, 8).unwrap();
+    assert_eq!(db.get::<Climb>(&1), Ok(8));
+    assert_eq!(db.get::<Climb>(&0), Ok(8));
 }
 
 #[test]
@@ -294,7 +410,7 @@ fn an_export_refuses_an_answer_that_is_not_durable() {
         query: "total",
         key: String::new(),
     };
-    assert_eq!(db.export::<Total>(), Err(not_durable));
+    assert_eq!(db.export::<Total>([()]), Err(not_durable));
 }
 
 /// A query read whose answer is gone fails the export. Removing an input sweeps its readers too,
@@ -312,5 +428,5 @@ fn an_export_refuses_a_read_with_no_settled_answer() {
         query: "total",
         key: String::new(),
     };
-    assert_eq!(db.export::<Twice>(), Err(unsettled));
+    assert_eq!(db.export::<Twice>([()]), Err(unsettled));
 }

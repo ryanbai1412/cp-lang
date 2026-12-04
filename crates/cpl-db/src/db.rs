@@ -11,7 +11,7 @@ use std::thread::ThreadId;
 
 use cpl_base::ids::ItemNo;
 use cpl_base::log::{Log, Sink, Topic};
-use cpl_base::show::{Names, NoNames, Show, Shown};
+use cpl_base::show::{NoNames, Show, Shown};
 
 /// Why the database could not answer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,10 +20,14 @@ pub enum DbError {
     Cycle { query: &'static str, key: String },
     /// A table held answers of another type than its query's.
     Table { of: &'static str },
-    /// [`Db::export`] met an answer that read an input set by `Db::set`: a program's answer,
-    /// which no library artifact may hold.
+    /// [`Db::export`] was given a key with no answer held.
+    NotHeld { query: &'static str, key: String },
+    /// [`Db::export`] was given a key whose answer was verified before the last durable edit.
+    Stale { query: &'static str, key: String },
+    /// [`Db::export`] was given a key whose answer read an input set by `Db::set`: a program's
+    /// answer, which no library artifact may hold.
     NotDurable { query: &'static str, key: String },
-    /// [`Db::export`] met a query read with no settled answer behind it.
+    /// [`Db::export`] was given, or walked to, a key whose answer has not settled.
     Unsettled { query: &'static str, key: String },
     /// Two inputs share a name, which would leave a read set's order to the build.
     InputName { name: &'static str },
@@ -36,6 +40,13 @@ impl std::fmt::Display for DbError {
         match self {
             DbError::Cycle { query, key } => write!(f, "query {query}({key}) reads its own answer"),
             DbError::Table { of } => write!(f, "the table of {of} holds another type"),
+            DbError::NotHeld { query, key } => write!(f, "query {query}({key}) holds no answer"),
+            DbError::Stale { query, key } => {
+                write!(
+                    f,
+                    "query {query}({key}) is not verified since the last durable edit"
+                )
+            }
             DbError::NotDurable { query, key } => {
                 write!(f, "query {query}({key}) read an input that is not durable")
             }
@@ -224,7 +235,10 @@ trait Member: Send {
     fn fall_back(&self, db: &Db);
     /// Recomputes its key from the others' answers; whether the answer changed.
     fn again(&self, db: &Db) -> bool;
+    /// Settles its answer, durable until [`Member::derive_durable`] finds otherwise.
     fn seal(&self, db: &Db);
+    /// Derives its answer's durability from what it read, as `store` does; whether it changed.
+    fn derive_durable(&self, db: &Db) -> bool;
 }
 
 struct MemberOf<Q: Query>(Q::Key);
@@ -652,6 +666,9 @@ impl Db {
             .fold(false, |changed, m| m.again(self) | changed)
         {}
         members.iter().for_each(|m| m.seal(self));
+        // The keys read each other, so their durability is a fixpoint: from all durable, a key
+        // that read a non-durable answer or input outside the cycle makes every reader of it not.
+        while (members.iter()).fold(false, |changed, m| m.derive_durable(self) | changed) {}
         let mut st = self.lock();
         let stack = st.stack();
         stack.settling -= 1;
@@ -718,39 +735,28 @@ impl<Q: Query> Member for MemberOf<Q> {
             Db::table::<Q::Key, Answer<Q>>(&mut st, TypeId::of::<Q>()).map(|t| t.get_mut(&self.0))
         {
             m.provisional = None;
+            m.durable = true;
         }
     }
-}
-
-/// A value the snapshot shares, compared by what it holds, so an equal recompute leaves its
-/// readers' answers (early cutoff). A float that is not equal to itself only reruns readers.
-pub struct Shared<T>(pub std::sync::Arc<T>);
-
-impl<T: Show> Show for Shared<T> {
-    fn show(&self, names: &dyn Names, out: &mut Shown) {
-        self.0.show(names, out);
+    fn derive_durable(&self, db: &Db) -> bool {
+        fn held<'a, Q: Query>(st: &'a mut State, key: &Q::Key) -> Option<&'a mut Memo<Answer<Q>>> {
+            Db::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>())
+                .ok()?
+                .get_mut(key)
+        }
+        let mut st = db.lock();
+        let Some(deps) = held::<Q>(&mut st, &self.0).map(|m| m.deps.clone()) else {
+            return false;
+        };
+        let durable = st.all_durable(&deps);
+        let Some(m) = held::<Q>(&mut st, &self.0) else {
+            return false;
+        };
+        let changed = m.durable != durable;
+        m.durable = durable;
+        changed
     }
 }
-
-impl<T: std::fmt::Debug> std::fmt::Debug for Shared<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl<T> Clone for Shared<T> {
-    fn clone(&self) -> Self {
-        Shared(self.0.clone())
-    }
-}
-
-impl<T: PartialEq> PartialEq for Shared<T> {
-    fn eq(&self, other: &Self) -> bool {
-        std::sync::Arc::ptr_eq(&self.0, &other.0) || *self.0 == *other.0
-    }
-}
-
-impl<T: PartialEq> Eq for Shared<T> {}
 
 mod cancel;
 mod dep;
@@ -758,6 +764,7 @@ mod flight;
 mod inputs;
 mod preload;
 mod rows;
+mod shared;
 mod trace;
 pub use cancel::{Cancelled, Lease};
 use cancel::{Frame, Settling};
@@ -766,6 +773,7 @@ pub use flight::Spawn;
 use flight::{Ask, Landing};
 pub use preload::{Exported, Reads, Refusal};
 pub use rows::{Held, Row};
+pub use shared::Shared;
 use trace::{computing, DbNames};
 
 #[cfg(test)]
