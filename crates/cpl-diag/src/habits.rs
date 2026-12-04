@@ -692,6 +692,15 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// The test true where `test`, a lambda or a fn's name, is false: what turns a
+/// `partition_point` test into the one a search for where a test turns true takes.
+pub fn flipped_test(test: &str) -> String {
+    match test.split_once("=>") {
+        Some((params, body)) => crate::msgs::fill("{}=> not ({})", &[&params, &body.trim()]),
+        None => crate::msgs::fill("x => not {}(x)", &[&test]),
+    }
+}
+
 /// C++'s call that counts a key's copies, which a keyed collection tests with `in`.
 pub static KEYED_COUNT_CALL: &[&str] = &["count"];
 

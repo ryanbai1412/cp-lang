@@ -22,7 +22,6 @@ const OWED: &[(&str, &str)] = &[
     ("heap_methods", CHECKER),
     ("keyed_find", CHECKER),
     ("member_for_call_2", CHECKER),
-    ("partition_point", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
     ("sum", LINT),

@@ -69,6 +69,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.map_insert(rt, base, name, call, span))
             .or_else(|| self.str_test(rt, base, name, call, span))
             .or_else(|| self.iterator_index(rt, base, name, call, span))
+            .or_else(|| self.partition_point(base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -396,6 +397,40 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `xs.partition_point(t)` where a fn declares `@aka(partition_point)` and takes one test:
+    /// that fn searches for where its test turns true, so `t` is flipped.
+    fn partition_point(
+        &self,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let [arg] = call? else {
+            return None;
+        };
+        let tests = |f: &decls::FnDecl| {
+            let need = f.params.iter().filter(|p| p.default.is_none());
+            let need: Vec<_> = need.collect();
+            matches!(&need[..], [p] if matches!(&p.ty, Ty::Fn(_, ret, _) if **ret == Ty::Bool))
+        };
+        let f = (self.methods.renamed_from(name.text).into_iter())
+            .map(|id| self.items.f(id))
+            .find(|f| f.aka.iter().any(|a| a == name.text) && tests(f))?;
+        if arg.label.is_some() {
+            return None;
+        }
+        let test = cpl_diag::habits::flipped_test(&self.text(arg.at));
+        let written = format!("{}.{}({test})", self.text(base), f.name);
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        Some((cpl_diag::habits::PARTITION_POINT.say(&[&written]), fix))
     }
     /// `a.begin()` on the list or string role's struct: C++'s iterator at the start is the index
     /// `0`, so `a[a.begin() + i]` is `a[0 + i]`.
