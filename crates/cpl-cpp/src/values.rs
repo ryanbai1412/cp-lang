@@ -372,11 +372,10 @@ fn named_arg(a: &Arg<CTy>, out: &mut BTreeSet<usize>) {
     }
 }
 
-/// `named_units` of an expression: a part of a place, an address or a pass names it.
+/// `named_units` of an expression: a part of a place, an address, a pass or a read names it.
 fn named_ex(e: &Expr<CTy>, out: &mut BTreeSet<usize>) {
     match &e.kind {
         EK::AddrOf(p) | EK::Lent(p) | EK::Tag(p) | EK::Pass(p, ..) => out.extend(named_root(p)),
-        EK::Copy(Place::Local(_)) | EK::Move(Place::Local(_)) => {}
         EK::Copy(p) | EK::Move(p) => out.extend(named_root(p)),
         EK::MakeStruct(xs) | EK::MakeClosure(xs) => xs.iter().for_each(|x| named_ex(x, out)),
         EK::MakeUnion(_, x) | EK::Inject(x) | EK::Widen(x) => named_ex(x, out),
