@@ -56,9 +56,9 @@ pub fn declared(db: &Db, scope: &Scope) -> Result<Arc<Decls>, DbError> {
 }
 
 /// The modules `scope` loads, for the lines and bodies a check reads.
-pub fn loaded(db: &Db, scope: &Scope) -> modules::Loaded {
+pub fn loaded(db: &Db, scope: &Scope) -> Arc<modules::Loaded> {
     match scope {
         Scope::Program(root) => crate::front::load(db, root),
-        Scope::Std => crate::front::load_std(db),
+        Scope::Std => Arc::new(crate::front::load_std(db)),
     }
 }

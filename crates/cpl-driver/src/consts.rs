@@ -139,7 +139,7 @@ pub(crate) fn run_top(db: &Db, k: &RunKey) -> Result<check::BodyAnswer, DbError>
     let mut c = crate::checker(
         crate::CheckCx {
             d: &d,
-            bodies: &loaded,
+            bodies: &*loaded,
             consts: &consts,
             keyed: &keyed,
         },
@@ -162,7 +162,7 @@ pub(crate) fn marked_run_top(db: &Db, k: &RunKey) -> Result<lower::Lowered, DbEr
     let loaded = linked::loaded(db, &k.scope);
     let t = db.get::<linked::RunTop>(k)?.0;
     let keyed = DbKeyed::scoped(db, k.scope.clone(), &k.build, k.tops);
-    let mut low = lower::lower(&*d, &t, k.build.checks, &k.values(db), &loaded);
+    let mut low = lower::lower(&*d, &t, k.build.checks, &k.values(db), &*loaded);
     crate::mark_top(&*d, &mut low, &keyed.lends());
     Ok(low)
 }
@@ -213,7 +213,7 @@ pub(crate) fn const_at(
     let d = linked::declared(db, scope)?;
     let loaded = linked::loaded(db, scope);
     let r = Run::new(db, &d, &loaded, scope, build, tops, running);
-    Ok(match expr_at(&loaded, at) {
+    Ok(match expr_at(&*loaded, at) {
         // A literal is its value: no program is checked to read it (std's `NTT_P1`, which
         // its own signatures' `Mod<NTT_P1>` ask for while std is checked).
         Some(next::Expr::Literal(l)) if l.token().is_some_and(|t| t.kind() == TokenKind::Int) => {
@@ -247,12 +247,12 @@ pub(crate) fn const_batch(
 pub(crate) fn const_reads(db: &Db, scope: &Scope, key: &Key) -> Result<BTreeSet<Key>, DbError> {
     let d = linked::declared(db, scope)?;
     let loaded = linked::loaded(db, scope);
-    let Some(e) = expr_at(&loaded, &key.0.at(key.1)) else {
+    let Some(e) = expr_at(&*loaded, &key.0.at(key.1)) else {
         return Ok(BTreeSet::new());
     };
     let named = names(&e);
     let mut out = BTreeSet::new();
-    for (k, s) in &statements(&d.statements, &loaded) {
+    for (k, s) in &statements(&d.statements, &*loaded) {
         let Some(next::Decl::Const(c)) = s.decl() else {
             continue;
         };

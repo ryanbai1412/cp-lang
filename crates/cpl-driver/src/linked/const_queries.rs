@@ -27,7 +27,7 @@ impl Query for ConstValue {
         let checker = crate::checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &loaded,
+                bodies: &*loaded,
                 consts: &values,
                 keyed: &keyed,
             },

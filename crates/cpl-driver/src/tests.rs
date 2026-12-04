@@ -49,7 +49,7 @@ fn program(db: &Db, src: &str, roots: &Roots) -> FileId {
     let root = FileId::new(PROGRAM);
     db.set::<Source>(root.clone(), src.into()).unwrap();
     (db.set::<crate::front::items::Libraries>(root.clone(), roots.libraries())).unwrap();
-    let lacks = || crate::front::load(db, &root).missing.into_iter();
+    let lacks = || crate::front::load(db, &root).missing.clone().into_iter();
     read_missing(db, || lacks().map(|(_, p)| p).collect()).unwrap();
     root
 }
@@ -624,7 +624,7 @@ fn an_edit_to_one_body_leaves_the_others_typed_the_same() {
         let t = checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &loaded,
+                bodies: &*loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -674,7 +674,7 @@ fn a_fn_added_before_others_leaves_their_range_ids() {
         let t = checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &loaded,
+                bodies: &*loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -732,7 +732,7 @@ fn a_body_adding_to_a_global_set_leaves_its_readers_typed_the_same() {
         let t = checker(
             crate::CheckCx {
                 d: &d,
-                bodies: &loaded,
+                bodies: &*loaded,
                 consts: &values,
                 keyed: &keyed,
             },
@@ -1202,7 +1202,7 @@ fn each_body_answered_alone_is_its_answer_in_the_whole_program() {
     let whole = checker(
         crate::CheckCx {
             d: &d,
-            bodies: &loaded,
+            bodies: &*loaded,
             consts: &values,
             keyed: &keyed,
         },

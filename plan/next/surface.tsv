@@ -182,6 +182,8 @@ crates/cpl-driver/src/front.rs	fn set_std
 crates/cpl-driver/src/front.rs	mod host
 crates/cpl-driver/src/front.rs	mod items
 crates/cpl-driver/src/front.rs	mod queries
+crates/cpl-driver/src/front.rs	struct LoadedOnce
+crates/cpl-driver/src/front.rs	struct Loads
 crates/cpl-driver/src/front.rs	struct StdForms
 crates/cpl-driver/src/front.rs	struct StdImports
 crates/cpl-driver/src/front.rs	struct StdIndex

@@ -359,7 +359,7 @@ pub(crate) struct Compiled {
 
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
 pub(crate) struct Front {
-    loaded: modules::Loaded,
+    loaded: std::sync::Arc<modules::Loaded>,
     d: std::sync::Arc<decls::Decls>,
     /// The top level lowered and marked, and the bodies it and link reached, as lowered.
     top: Arc<lower::Lowered>,
@@ -1061,7 +1061,7 @@ pub(crate) fn units(
         (Some(fd.name.clone()), fn_extent(db, &fd.span), lowered)
     });
     let statements = (f.d.statements.iter())
-        .filter_map(|id| Some((id.clone(), cpl_items::views::Bodies::item(&f.loaded, id)?)))
+        .filter_map(|id| Some((id.clone(), cpl_items::views::Bodies::item(&*f.loaded, id)?)))
         .map(|(off, s)| {
             let span = off.at(cpl_syntax::ast::AstNode::syntax(&s).span());
             (

@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub(crate) struct DbBodies<'a> {
     db: &'a Db,
     scope: Scope,
-    whole: OnceLock<Loaded>,
+    whole: OnceLock<std::sync::Arc<Loaded>>,
     /// Per program item read for its lines: the line it starts on and where each later line
     /// starts within it.
     lines: Mutex<HashMap<cpl_base::ids::ItemId, ItemLines>>,

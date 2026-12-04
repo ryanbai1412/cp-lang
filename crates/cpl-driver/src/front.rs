@@ -416,7 +416,41 @@ impl Walk {
 /// `Libraries(root)` names, each file read through `db`'s item queries, so a session's edit
 /// re-parses only the file it touches. It only reads `db`: a file without a `Source` is in
 /// `Loaded::missing`.
-pub fn load(db: &Db, root: &FileId) -> Loaded {
+pub fn load(db: &Db, root: &FileId) -> Arc<Loaded> {
+    let got = db.get::<Loads>(root).map(|LoadedOnce(l)| Some(l));
+    crate::answered::answered_or(db, got, None).unwrap_or_else(|| Arc::new(load_now(db, root)))
+}
+
+/// `load(root)`: [`load`], read once per change of what it reads, however many answers of
+/// one check ask for it.
+pub struct Loads;
+impl Query for Loads {
+    type Key = FileId;
+    type Value = LoadedOnce;
+    const NAME: &'static str = "load";
+    const STAGE: Topic = Topic::Decls;
+    fn compute(db: &Computing<Self>, root: &FileId) -> Result<LoadedOnce, DbError> {
+        Ok(LoadedOnce(Arc::new(load_now(db, root))))
+    }
+}
+
+/// A load's modules, equal only to itself: a load made again reruns its readers, as the
+/// reads they share with it would.
+#[derive(Clone)]
+pub struct LoadedOnce(pub Arc<Loaded>);
+impl PartialEq for LoadedOnce {
+    fn eq(&self, o: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &o.0)
+    }
+}
+impl Eq for LoadedOnce {}
+impl cpl_base::show::Show for LoadedOnce {
+    fn show(&self, _: &dyn cpl_base::show::Names, out: &mut cpl_base::show::Shown) {
+        out.count("modules", self.0.modules.len());
+    }
+}
+
+fn load_now(db: &Db, root: &FileId) -> Loaded {
     let mut errors = Vec::new();
     let std = db.get::<StdIndexed>(&()).unwrap_or_else(|e| {
         errors.push(Msg::internal(e.to_string()));

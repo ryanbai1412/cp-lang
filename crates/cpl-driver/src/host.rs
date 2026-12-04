@@ -175,10 +175,9 @@ pub fn read_libraries(db: &Db, roots: &[FileId], again: &[FileId]) -> Result<Vec
     let lacks = || {
         (roots.iter())
             .flat_map(|r| {
-                crate::front::load(db, r)
-                    .missing
-                    .into_iter()
-                    .map(|(_, p)| p)
+                (crate::front::load(db, r).missing.iter())
+                    .map(|(_, p)| p.clone())
+                    .collect::<Vec<_>>()
             })
             .collect()
     };
