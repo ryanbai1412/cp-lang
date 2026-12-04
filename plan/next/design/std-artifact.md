@@ -1,6 +1,6 @@
 # Library artifacts: a library's answers built once, loaded as verified memos
 
-Status: rev 3.2 (2026-12-04; A1 landed in d9f2bab1c, explicit export keys and durable
+Status: rev 3.3 (2026-12-04; per-library inputs moved to A3a because `FileId` names no library; A1 landed in d9f2bab1c, explicit export keys and durable
 settled cycles from its review), after two rounds of 4 independent reviews (claims vs code,
 durability and simplicity, product and proof, adversarial); §15 lists what each changed.
 Owners: `cpl-db` (preload API), `cpl-persist` (the codec), `cpl-items` (what is persisted), `cpl-driver`
@@ -300,10 +300,11 @@ p1.11 (A0-A2) depends on p1.7 and runs as its own lane now. p1.12 (A3-A6) depend
 
 | # | Step | Depends on | Gate |
 |---|---|---|---|
-| A0 | identity rules §5 (every `ItemNo` changes: goldens built from ids churn, verdicts do not); `cpl-build-id` (§8) replacing `cpl_cases::build_id`; then per-library inputs (`LibModules`, `LibSource`, `LibSalt`) as one mechanical commit sequenced with p1.10's commits to the same files | none | pinned hashes native and wasm; status unchanged |
+| A0 | identity rules §5 (done 10f0d0948); `cpl-build-id` (§8) (done 77dcc1537) | none | pinned hashes native and wasm; status unchanged |
 | A1 | `Db::export`/`preload`/`revision`/`Reads` with §6 tests; no codec | none | cpl-db tests |
 | A2 | `cpl-persist` and `persist!`, file format, hostile-input handling, on a toy section | A0 | `libart.codec-roundtrip`, `libart.corrupt`, `libart.deterministic` (toy), decoder size delta against `wasm.size` |
-| A3 | export and load §3 per library; test harness preloads; `parse_item` | items I6, A1, A2 | every p1.12 blocking row except `ships-loaded`/`old-tab` |
+| A3a | library-qualified files: `FileId` says which library (or the workspace) a file belongs to, so `item_tree`, `ItemId` and the per-library inputs (`LibModules`, `LibSource`, `LibSalt`) key by library; a user library's `LibId` is its root directory's identity, not its `cp.toml` name (a name is per program). Decided with the pending FileId-kinds API call (api design); renumbers library ItemNos once | items I6 | status unchanged; `libart.salted` |
+| A3 | export and load §3 per library; test harness preloads; `parse_item` | A3a, A1, A2 | every p1.12 blocking row except `ships-loaded`/`old-tab` |
 | A4 | wasm asset, worker fetch, `cpl.wasm` without std text, `cpl-driver` without `cpl-std`; harnesses take the asset | A3 | `libart.ships-loaded`, `libart.old-tab`, `editor.cold-start`; debt row deleted |
 | A5 | CLI and LSP cache; two-writers test | A3 | `libart.ships-loaded` (CLI), `bench.check-cold` second run |
 | A6 | library bodies, if measured worth it | A3, check.md body keys | per-key counters |
