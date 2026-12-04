@@ -6,12 +6,13 @@
 //   first product: dividing along the chain fixes every value, and the first try that stays
 //   a permutation is printed. O(N) per try.
 // Bounds: n: 3..=1e5
+let wire = Wire()
 let n: 3..=1e5 = read()
 domain I = 1..=n
 domain Gap = 1..n  // between positions g and g + 1
 
 // the products of neighbours pin everything down once one value is known
-let product: [Gap]1..=n * n = [Gap] g => ask("?", g, Int(g) + 1)
+let product: [Gap]1..=n * n = [Gap] g => wire.ask("? {g} {Int(g) + 1}")
 
 // the permutation that starts with `first`, if there is one
 fn unfold(first: I) -> ?[I]I:

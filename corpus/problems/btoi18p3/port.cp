@@ -12,6 +12,7 @@
 // Bounds: n, m, k: 1..=1e6; q: 1..=1e5
 use std.rand.{Rng}
 
+let wire = Wire()
 let (n, m, k, q): (1..=1e6, 1..=1e6, 1..=1e6, 1..=1e5) = read()
 type Cell = (Int, Int, Int)  // 0-based; printed 1-based
 
@@ -23,7 +24,7 @@ fn height(c: Cell) -> Int:
     if let h = known.get(c): return h
     asked += 1
     assert asked <= q
-    let h: Int = ask("? {x + 1} {y + 1} {z + 1}")
+    let h: Int = wire.ask("? {x + 1} {y + 1} {z + 1}")
     known[c] = h
     h
 

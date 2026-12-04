@@ -10,6 +10,7 @@
 //   elevator moving one way. Each level asks each egg at most once: about n log2 n questions.
 // original: corpus/submissions/5705271.cpp; judge: interactor.py
 // Bounds: n: 1..=1e4
+let wire = Wire()
 let n: 1..=1e4 = read()
 domain Egg = 1..=n
 var floor_of: [Egg]Int = 0
@@ -17,7 +18,7 @@ var standing = 0  // the floor of the latest question
 
 fn breaks(egg: Egg, floor: Int) -> Bool:
     standing = floor
-    let broke: 0..=1 = ask("?", egg, floor)
+    let broke: 0..=1 = wire.ask("? {egg} {floor}")
     broke == 1
 
 // `eggs` are exactly the eggs whose floors are lo..hi
@@ -37,5 +38,5 @@ fn place(lo: Int, hi: Int, eggs: List<Egg>):
         place(lo, mid, lower)
         place(mid, hi, upper)
 
-place(1, n + 1, Egg.all)
+place(1, n + 1, List(Egg.all))
 print("!", floor_of)

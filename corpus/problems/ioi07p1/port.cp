@@ -12,6 +12,7 @@
 // Bounds: n: 15..=2e9; x0, y0: 1..=n
 use std.search.{gallop_first}
 
+let wire = Wire()
 let n: 15..=2e9 = read()
 let x0: 1..=n = read()
 let y0: 1..=n = read()
@@ -19,7 +20,7 @@ let y0: 1..=n = read()
 domain Cell = 1..=n
 fn examine(x: Int, y: Int) -> Bool:
     if Cell.at(x) == None or Cell.at(y) == None: return false
-    let rep: Str = ask("examine", x, y)
+    let rep: Str = wire.ask("examine {x} {y}")
     rep == "true"
 
 // How far the flattened run from (x0, y0) goes in direction (dx, dy). The run is shorter than

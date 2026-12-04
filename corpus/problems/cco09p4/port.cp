@@ -10,10 +10,11 @@
 // Bounds: n: 1..=10_000
 use std.rand.{Rng}
 
+let wire = Wire()
 let n: 1..=10_000 = read()
 domain Cap = 1..=n
 domain Bottle = 1..=n
-fn fit(c: Cap, b: Bottle) -> -1..=1 = ask(0, c, b)
+fn fit(c: Cap, b: Bottle) -> -1..=1 = wire.ask("{0} {c} {b}")
 var rng = Rng.new(2009)
 fn pair_up(caps: List<Cap>, bottles: List<Bottle>):
     if caps.is_empty: return
@@ -24,4 +25,4 @@ fn pair_up(caps: List<Cap>, bottles: List<Bottle>):
     let (below, above) = [b for b in bottles if b != pivot].partition(b => fit(cap, b) > 0)
     pair_up(by_fit.get(-1) ?? [], below)
     pair_up(by_fit.get(1) ?? [], above)
-pair_up(Cap.all, Bottle.all)
+pair_up(List(Cap.all), List(Bottle.all))

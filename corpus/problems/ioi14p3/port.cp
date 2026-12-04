@@ -12,6 +12,7 @@
 // and print the previous reply.
 // original: corpus/submissions/4683972.cpp
 // Bounds: n: 2..=1500
+let wire = Wire()
 let n: 2..=1500 = read()
 domain V = 0..n
 
@@ -29,7 +30,7 @@ fn answer(u0: V, v0: V) -> Int:
         asked[kept, i] += asked[merged, i]
     1
 
-var pair: (V, V) = ask("READY")
+var pair: (V, V) = wire.ask("READY")
 for _ in 1..n * (n - 1) / 2:
-    pair = ask(answer(pair.0, pair.1))
+    pair = wire.ask("{answer(pair.0, pair.1)}")
 print(answer(pair.0, pair.1))

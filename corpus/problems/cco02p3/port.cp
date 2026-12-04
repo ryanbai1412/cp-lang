@@ -11,6 +11,7 @@
 // Protocol: print L, R or F (F reads 0 or 1), then A, then the map.
 // original: corpus/submissions/5040084.cpp
 // Bounds: n, m: 1..=80; at.0: 1..=n; at.1: 1..=m
+let wire = Wire()
 let n: 1..=80 = read()
 let m: 1..=80 = read()
 domain Row = 1..=n
@@ -27,7 +28,7 @@ fn left():
     face = face.ccw
     print("L")
 fn forward() -> Bool:
-    let moved: 0..=1 = ask("F")
+    let moved: 0..=1 = wire.ask("F")
     if moved == 1: at = at.step(face)!
     moved == 1
 

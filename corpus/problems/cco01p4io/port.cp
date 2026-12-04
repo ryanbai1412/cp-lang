@@ -8,8 +8,9 @@
 //   with the second, else settle the levels above. drops[s] = min over i of
 //   1 + max(i, drops[s - i - 1]), O(N^2) with the best i remembered, then follow it.
 //   Asserts drops <= D.
-let n: 1..=100 = ask("GetN")
-let d: 1..=100 = ask("GetD")
+let wire = Wire()
+let n: 1..=100 = wire.ask("GetN")
+let d: 1..=100 = wire.ask("GetD")
 
 domain Span = 0..n  // one less than the candidate levels left
 var drops: [Span]Int = 0
@@ -21,7 +22,7 @@ for s in Span if s.ord > 0:
 assert drops[Span.last!] <= d
 
 fn breaks(level: Int) -> Bool:
-    let broke: 0..=1 = ask("Drop", level)
+    let broke: 0..=1 = wire.ask("Drop {level}")
     broke == 1
 
 var (lo, hi) = (1, n)  // the breaking level is in lo..=hi

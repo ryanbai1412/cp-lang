@@ -9,7 +9,7 @@ corpus/problems/aac4p5/port.cp	check	next	pass
 corpus/problems/aac4p6/dream.cp	check	next	reject	E0203: `I` has no member `label`
 corpus/problems/aac4p6/port.cp	check	next	pass	
 corpus/problems/aac5p2/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/aac5p2/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/aac5p2/port.cp	check	next	pass	
 corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
 corpus/problems/aac5p3/port.cp	check	next	reject	E0302: expected `Cut<Int>`, found `Int`
 corpus/problems/aac5p4/dream.cp	check	next	pass	
@@ -98,7 +98,7 @@ corpus/problems/btoi17p6/dream.cp	check	next	reject	E0501: `(count: Int, near: I
 corpus/problems/btoi17p6/port.cp	check	next	pass	
 corpus/problems/btoi18p1/port.cp	check	next	pass	
 corpus/problems/btoi18p2/port.cp	check	next	pass	
-corpus/problems/btoi18p3/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/btoi18p3/port.cp	check	next	pass	
 corpus/problems/btoi18p4/dream.cp	check	next	reject	E0503: a comprehension's clauses are joined with `,`: `for x in xs, y in ys`
 corpus/problems/btoi18p4/port.cp	check	next	reject	E0203: `Wire` has no `collect`
 corpus/problems/btoi18p6/port.cp	check	next	pass	
@@ -155,8 +155,8 @@ corpus/problems/ccc23s4/port.cp	check	next	pass
 corpus/problems/ccc23s5/port.cp	check	next	pass	
 corpus/problems/ccc96s3/port.cp	check	next	pass	
 corpus/problems/ccc99s5/port.cp	check	next	reject	E0806: nothing here says what `None` is an optional of; write the type
-corpus/problems/cco01p4io/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/cco02p3/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/cco01p4io/port.cp	check	next	pass	
+corpus/problems/cco02p3/port.cp	check	next	pass	
 corpus/problems/cco03p4/port.cp	check	next	pass	
 corpus/problems/cco04p1/port.cp	check	next	pass	
 corpus/problems/cco04p2/port.cp	check	next	pass	
@@ -164,8 +164,8 @@ corpus/problems/cco04p4/dream.cp	check	next	pass
 corpus/problems/cco04p4/port.cp	check	next	pass	
 corpus/problems/cco05p4/port.cp	check	next	pass	
 corpus/problems/cco05p6/port.cp	check	next	pass	
-corpus/problems/cco07p5/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/cco09p4/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/cco07p5/port.cp	check	next	pass	
+corpus/problems/cco09p4/port.cp	check	next	pass	
 corpus/problems/cco16p2/port.cp	check	next	reject	E0302: expected `Int`, found `?Int`
 corpus/problems/cco16p3/port.cp	check	next	reject	E0603: this lambda would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
 corpus/problems/cco16p4/dream.cp	check	next	pass	
@@ -180,7 +180,7 @@ corpus/problems/cco17p5/port.cp	check	next	pass
 corpus/problems/cco18p1/port.cp	check	next	pass	
 corpus/problems/cco18p2/port.cp	check	next	pass	
 corpus/problems/cco18p4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
-corpus/problems/cco18p4/port.cp	check	next	reject	E0302: expected `HashMap<Tuple2<Row, Col>, Int>`, found `List<_>`
+corpus/problems/cco18p4/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
 corpus/problems/cco18p5/port.cp	check	next	pass	
 corpus/problems/cco18p6/port.cp	check	next	pass	
 corpus/problems/cco19p1/port.cp	check	next	reject	E0606: `?Player` does not implement `Ord`
@@ -282,8 +282,8 @@ corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called
 corpus/problems/cf2062g/port.cp	check	next	pass	
 corpus/problems/cf2062h/dream.cp	check	next	pass	
 corpus/problems/cf2062h/port.cp	check	next	pass	
-corpus/problems/cf2066b/dream.cp	check	next	reject	E0302: expected `(0..=1000000000) -> Bool`, found `Int`
-corpus/problems/cf2066b/port.cp	check	next	reject	E0302: expected `(0..=1000000000) -> Bool`, found `Int`
+corpus/problems/cf2066b/dream.cp	check	next	pass	
+corpus/problems/cf2066b/port.cp	check	next	pass	
 corpus/problems/cf2066c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
 corpus/problems/cf2066c/port.cp	check	next	pass	
 corpus/problems/cf2066d1/dream.cp	check	next	pass	
@@ -654,10 +654,10 @@ corpus/problems/cf2207e2/dream.cp	check	next	pass
 corpus/problems/cf2207e2/port.cp	check	next	pass	
 corpus/problems/cf2207f/dream.cp	check	next	reject	E0301: an array over `0..len` is paired with one over `0..len`: their positions are unrelated
 corpus/problems/cf2207f/port.cp	check	next	pass	
-corpus/problems/cf2207h1/dream.cp	check	next	reject	E0302: expected `(Int) -> Bool`, found `Int`
-corpus/problems/cf2207h1/port.cp	check	next	reject	E0302: expected `(Int) -> Bool`, found `Int`
-corpus/problems/cf2207h3/dream.cp	check	next	reject	E0302: expected `(Int) -> Bool`, found `Int`
-corpus/problems/cf2207h3/port.cp	check	next	reject	E0302: expected `(Int) -> Bool`, found `Int`
+corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`
+corpus/problems/cf2207h1/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`
+corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`
+corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`
 corpus/problems/cf2211a/dream.cp	check	next	pass	
 corpus/problems/cf2211a/port.cp	check	next	pass	
 corpus/problems/cf2211b/dream.cp	check	next	reject	E0302: expected `0..x + y`, found `Range<Int>`
@@ -839,7 +839,7 @@ corpus/problems/coci25c3p4/port.cp	check	next	pass
 corpus/problems/coci25c3p5/port.cp	check	next	pass	
 corpus/problems/coi06p2/port.cp	check	next	pass	
 corpus/problems/coi07p1/port.cp	check	next	pass	
-corpus/problems/cpc21c1p5/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/cpc21c1p5/port.cp	check	next	pass	
 corpus/problems/csps21p2/port.cp	check	next	pass	
 corpus/problems/ctsc04p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
 corpus/problems/ctsc06p1/port.cp	check	next	pass	
@@ -941,7 +941,7 @@ corpus/problems/ioi05p4/port.cp	check	next	pass
 corpus/problems/ioi05p6/port.cp	check	next	pass	
 corpus/problems/ioi06p2/port.cp	check	next	pass	
 corpus/problems/ioi06p4/port.cp	check	next	pass	
-corpus/problems/ioi07p1/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/ioi07p1/port.cp	check	next	pass	
 corpus/problems/ioi07p2/port.cp	check	next	pass	
 corpus/problems/ioi07p3/port.cp	check	next	pass	
 corpus/problems/ioi07p4/port.cp	check	next	pass	
@@ -968,18 +968,18 @@ corpus/problems/ioi11p3/port.cp	check	next	pass
 corpus/problems/ioi11p4/port.cp	check	next	pass	
 corpus/problems/ioi12p2/port.cp	check	next	pass	
 corpus/problems/ioi12p3/port.cp	check	next	pass	
-corpus/problems/ioi12p4/port.cp	check	next	reject	E0302: expected `Map<Tuple2<Int, Int>, 0..=99999>`, found `List<_>`
+corpus/problems/ioi12p4/port.cp	check	next	pass	
 corpus/problems/ioi12p5/port.cp	check	next	pass	
 corpus/problems/ioi12p6/port.cp	check	next	pass	
 corpus/problems/ioi13p1/port.cp	check	next	reject	E0501: `??` on a `Bool`
 corpus/problems/ioi13p3/dream.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`
 corpus/problems/ioi13p3/port.cp	check	next	pass	
 corpus/problems/ioi13p3io/port.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`
-corpus/problems/ioi13p4/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/ioi13p4/port.cp	check	next	pass	
 corpus/problems/ioi13p5/port.cp	check	next	reject	E0302: expected `Desc<1..=2000000000>`, found `Desc<Int>`
 corpus/problems/ioi14p1/port.cp	check	next	reject	E0204: unknown type `n`
 corpus/problems/ioi14p2/port.cp	check	next	pass	
-corpus/problems/ioi14p3/port.cp	check	next	reject	E0201: no `ask` in scope
+corpus/problems/ioi14p3/port.cp	check	next	pass	
 corpus/problems/ioi14p4/port.cp	check	next	pass	
 corpus/problems/ioi14p5/port.cp	check	next	pass	
 corpus/problems/ioi14p5io/dream.cp	check	next	pass	
@@ -992,7 +992,7 @@ corpus/problems/ioi15p5/port.cp	check	next	reject	E0606: `a.indexed` does not im
 corpus/problems/ioi15p6/dream.cp	check	next	pass	
 corpus/problems/ioi16p1/port.cp	check	next	pass	
 corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: type Alphabet
-corpus/problems/ioi16p5/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/ioi16p5/port.cp	check	next	pass	
 corpus/problems/ioi16p6/dream.cp	check	next	pass	
 corpus/problems/ioi16p6/port.cp	check	next	pass	
 corpus/problems/ioi16p6io/dream.cp	check	next	pass	
@@ -1001,7 +1001,7 @@ corpus/problems/ioi17p2/port.cp	check	next	pass
 corpus/problems/ioi17p3/port.cp	check	next	pass	
 corpus/problems/ioi17p4/port.cp	check	next	pass	
 corpus/problems/ioi18p1/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/ioi18p1/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/ioi18p1/port.cp	check	next	pass	
 corpus/problems/ioi18p2/port.cp	check	next	pass	
 corpus/problems/ioi18p3/port.cp	check	next	pass	
 corpus/problems/ioi18p4/port.cp	check	next	pass	
@@ -1072,7 +1072,7 @@ corpus/problems/noi01p1/port.cp	check	next	pass
 corpus/problems/noi01p5/port.cp	check	next	reject	E0302: expected `Counter<-2147483647..=2147483647, 0..=3375000>`, found `Counter<-2147483647..=2147483647, Int>`
 corpus/problems/noi02p1/dream.cp	check	next	pass	
 corpus/problems/noi02p1/port.cp	check	next	pass	
-corpus/problems/noi02p2/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/noi02p2/port.cp	check	next	pass	
 corpus/problems/noi02p3/dream.cp	check	next	pass	
 corpus/problems/noi02p3/port.cp	check	next	pass	
 corpus/problems/noi02p4/port.cp	check	next	pass	
@@ -1240,7 +1240,7 @@ corpus/problems/shoi16p3/dream.cp	check	next	reject	E0203: `Others` has no membe
 corpus/problems/shoi16p3/port.cp	check	next	reject	E0302: expected `Array<Tuple2<0..=n + 1, 0..n>, Mod<1000000007>>`, found `Array<Tuple2<0..=n + 1, 0..n>, Mod<1000000007>>`
 corpus/problems/shoi16p4/port.cp	check	next	pass	
 corpus/problems/shoi16p5/port.cp	check	next	pass	
-corpus/problems/tle17c5p1/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/tle17c5p1/port.cp	check	next	pass	
 corpus/problems/tle17c5p6/port.cp	check	next	pass	
 corpus/problems/tle18p5/dream.cp	check	next	pass	
 corpus/problems/tle18p5/port.cp	check	next	pass	
@@ -1306,7 +1306,7 @@ corpus/problems/yac1p4/port.cp	check	next	reject	E0602: `reach` is written here,
 corpus/problems/yac6p2/dream.cp	check	next	pass	
 corpus/problems/yac6p2/port.cp	check	next	pass	
 corpus/problems/yac6p3/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/yac6p3/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/yac6p3/port.cp	check	next	reject	E0302: a tuple pattern of 2 cannot match a `()`
 corpus/problems/yac6p4/dream.cp	check	next	pass	
 corpus/problems/yac6p4/port.cp	check	next	pass	
 corpus/problems/yac6p5/port.cp	check	next	reject	E0311: `Int` does not implement `Finite`
@@ -1316,5 +1316,5 @@ corpus/problems/yac7p2/port.cp	check	next	reject	E0806: nothing here says what `
 corpus/problems/yac7p3/dream.cp	check	next	pass	
 corpus/problems/yac7p3/port.cp	check	next	pass	
 corpus/problems/yac7p4/port.cp	check	next	pass	
-corpus/problems/yac7p5/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
+corpus/problems/yac7p5/port.cp	check	next	pass	
 corpus/problems/year2018p7/port.cp	check	next	pass	

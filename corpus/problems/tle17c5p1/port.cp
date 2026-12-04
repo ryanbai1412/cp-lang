@@ -4,5 +4,6 @@
 //   Print `answer N` after as few guesses as possible.
 // Solution: guess -50: since N >= -50 the reply is N + 50, so one guess gives N = reply - 50.
 // original: corpus/submissions/5034414.cpp
-let diff: 0..=100 = ask("guess", -50)
+let wire = Wire()
+let diff: 0..=100 = wire.ask("guess {-50}")
 print("answer", diff - 50)

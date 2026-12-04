@@ -12,11 +12,12 @@
 // original: corpus/submissions/5120565.cpp
 use std.rand.{Rng}
 
-let n: 2..=1e5 = ask("GetSize")
+let wire = Wire()
+let n: 2..=1e5 = wire.ask("GetSize")
 let block = min(n, max(2, 2_000_000 / n))
 
 fn look(l: Int, r: Int) -> Bool:
-    let answer: Str = ask("Look", l, r)
+    let answer: Str = wire.ask("Look {l} {r}")
     answer == "True"
 
 var rng = Rng.new(1412)

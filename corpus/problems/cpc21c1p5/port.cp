@@ -10,6 +10,7 @@
 //   per distinct rectangle.
 // original: corpus/submissions/4899391.cpp; interactor: tests/interactor.py
 // Bounds: n: 1..=500
+let wire = Wire()
 const SIDE = 1e9  // coordinates are in 1..=SIDE
 let n: 1..=500 = read()
 type Box = (x1: Int, x2: Int, y1: Int, y2: Int)
@@ -17,7 +18,7 @@ var found: List<Box> = []
 
 // hidden rectangles inside the box that have not been reported yet
 fn left(x1: Int, x2: Int, y1: Int, y2: Int) -> Int:
-    let inside: 0..=500 = ask("?", x1, x2, y1, y2)
+    let inside: 0..=500 = wire.ask("? {x1} {x2} {y1} {y2}")
     inside - count(x1 <= b.x1 and b.x2 <= x2 and y1 <= b.y1 and b.y2 <= y2 for b in found)
 
 // Pin down one rectangle a side at a time: the least right edge, then the

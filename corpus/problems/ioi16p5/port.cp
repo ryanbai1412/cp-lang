@@ -11,6 +11,7 @@
 // Stdio-adapted: "A s", "C" and "Q s" are the three library calls, "!" prints the answer.
 // Bounds: n: 2..=128; w, r: 1..=10000
 // original: corpus/submissions/4692325.cpp
+let wire = Wire()
 let (n, w, r): (2..=128, 1..=10000, 1..=10000) = read()
 domain Pos = 0..n
 domain Level = 0..(0..8).count(d => 1 << d < n)
@@ -23,11 +24,11 @@ fn shape(group: List<Pos>, a: Pos) -> [Pos]Char:
     s
 
 fn write(s: [Pos]Char):
-    let ack: Int = ask("A", s)
+    let ack: Int = wire.ask("A {Str(s)}")
     assert ack == 1
 
 fn member(s: [Pos]Char) -> Bool:
-    let hit: 0..=1 = ask("Q", s)
+    let hit: 0..=1 = wire.ask("Q {Str(s)}")
     hit == 1
 
 var groups = [Pos.collect()]
@@ -38,7 +39,7 @@ for d in Level:
         for a in high: write(shape(g, a))
         next += [high, low]
     groups = next
-let compiled: Int = ask("C")
+let compiled: Int = wire.ask("C")
 assert compiled == 1
 
 var answer: [Pos]Int = 0

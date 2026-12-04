@@ -10,7 +10,8 @@
 //   disagreeing edge finds him. Walking away from him, each answer fixes the next child's team.
 //   Two questions per child, O(N + M).
 // original: corpus/submissions/4793917.cpp
-let (stars, moons): (0..=500, 0..=500) = ask("GetNM")
+let wire = Wire()
+let (stars, moons): (0..=500, 0..=500) = wire.ask("GetNM")
 let n = stars + moons + 1
 domain Child = 0..n
 enum Role:
@@ -19,7 +20,7 @@ enum Role:
     Referee
 
 fn says_star(asker: Child, about: Child) -> Bool:
-    let yes: 0..=1 = ask("Ask", Int(asker) + 1, Int(about) + 1, 0)
+    let yes: 0..=1 = wire.ask("Ask {Int(asker) + 1} {Int(about) + 1} {0}")
     yes == 1
 
 // each child about its right neighbour, then its left: the referee's first answer is true

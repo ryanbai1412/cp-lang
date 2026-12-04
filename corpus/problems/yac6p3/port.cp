@@ -11,6 +11,7 @@
 //   difference. O(1).
 // original: corpus/submissions/5149597.cpp; judge: interactor.py
 // Bounds: n, m: 1..=1e9
+let wire = Wire()
 let n: 1..=1e9 = read()
 let m: 1..=1e9 = read()
 domain X = 1..=n
@@ -18,7 +19,7 @@ domain Y = 1..=m
 type Cell = (X, Y)
 
 fn near(c: Cell) -> Int:
-    let d: 0..=2e9 = ask("?", c.0, c.1)
+    let d: 0..=2e9 = wire.ask("? {c.0} {c.1}")
     d
 
 // the grid cell with x + y = sum and x - y = diff, if there is one

@@ -13,12 +13,13 @@
 //   `answer S D` (interactor.py).
 // original: corpus/submissions/4687973.cpp
 // Bounds: n: 1..=5000
+let wire = Wire()
 let n: 1..=5000 = read()
 domain Switch = 0..n
 domain Door = 0..n
 
 fn try_combination(s: [Switch]0..=1) -> ?Door:
-    let first: Int = ask("try", s)
+    let first: Int = wire.ask("try {List(s)}")
     Door.at(first)
 
 fn explore_cave() -> ([Switch]0..=1, [Switch]Door):
