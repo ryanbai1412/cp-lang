@@ -16,7 +16,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | [infra](domains/infra/README.md) | 15 |  | 0 |
 | [lint-fmt](domains/lint-fmt/README.md) | 20 |  | 0 |
 | [perf](domains/perf/README.md) | 19 |  | 0 |
-| [site](domains/site/README.md) | 17 |  | 4 |
+| [site](domains/site/README.md) | 15 |  | 4 |
 | [spec](domains/spec/README.md) | 21 |  | 0 |
 | [stdlib](domains/stdlib/README.md) | 19 |  | 6 |
 | [tech-debt](domains/tech-debt/README.md) | 31 |  | 3 |
@@ -98,9 +98,9 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | dryrun_v03 | 20/20 pass check, test, stress (20 cases) and the codeforces C++ build | 20/20 at 200 cases, 0 `_w` workaround variants needed (15 exist today) |
 | blind_skill_eval | 20/20 pass, 12/20 first attempt (16/20 without compile fixes), 0 workarounds, 3 lint kept (research/skill-eval/v3/REPORT.md) | 20/20 first-attempt pass, 0 workarounds, 0 non-idiomatic lint flags; then 20/20 on an unseen set |
 | skill_check | ok on main, 50 files, 76 cp blocks verified | on main, in the fast gate, 0 drift, every cp block checks |
-| ports_check_v03 | 289/305 (corpus/sets/v03.txt has 308 entries; cf2066f checks but stays out for the stored-range P0) | 305/305 v0.3 re-ports (as spec.cp or migrated port.cp) |
+| ports_check | 896/1319 files check (tests/corpus.tsv) | every port.cp and dream.cp checks |
 | dreams_agree_v03 | 256/305 agree; 28 cannot run (no inputs, no accepted C++, or the dream does not build), 21 disagree (2026-11-24, on 947762703) | 305/305: every dream checks and agrees with the accepted C++ (gate per staged dream; dream_unverified ratchet to 0) |
-| ports_judge_proven | 275/305 tracked ports (277 entries in corpus/sets/v03.txt) pass every_v03_port_checks; 276 of the 277 were also validated against orig.cpp on samples and/or 30 generated cases (interactive ones through interactor.py); ucup5s02f has no statement, gen or tests yet | 305/305 tracked ports compile with every judge's flags and pass their tests under the profile |
+| ports_judge_proven | unmeasured: crates/cpl-cli/tests/judges.rs went with the old pipeline (e0ff40be7); was 275/305 | 305/305 tracked ports compile with every judge's flags and pass their tests under the profile |
 | corpus_suite | 99/100 pass (1 error: noi09p4, a product-domain graph gap in std.graph) (2026-11-23, on 2ee04a2ba) | 100/100 hill-climb spec.cp pass; untested 0 (every problem has tests) |
 | port_lint_warnings | 21 warnings over the 275 v0.3 ports after cpl lint --fix (L0414 13, L0101 4, L0203 3, L0412 1); 5 are false positives, filed with lint-fmt | 0 false positives on the re-ported corpus (lint-fmt's FP gate) |
 | taste_reviews | 305/305 scored, median 4, 18 under 4; dreams median 4, 0 sent back | median >= 4 and 0 under 3 on v0.3 re-ports (today's scores are for pre-0.3 ports) |
@@ -197,10 +197,8 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | page_weight_gzip_bytes | / 783,489 in 64 requests (0 of it cpl.wasm), LCP 152 ms; /play 2,483,166 (1,774,735 of it cpl.wasm), LCP 64 ms; /docs/guides/tour 829,726, LCP 104 ms (local static server, no network throttling; / was 2,560,698 before the wasm loaded lazily) | / <= 800000 with 0 of it cpl.wasm; /docs/guides/tour <= 900000 |
 | phone_routes_fit | 18/18 routes fit 390 px, nothing past the right edge | every route in web/tests/phone.mjs |
 | std_examples_static | 41 | 0; shrink-only |
-| lint_fixes_not_runnable | 2 | 0 |
 | site_job_seconds | about 255 s; gen-ref 46 s and gate 45 s are the slowest stages | <= 180 |
 | deploy_lag_minutes | not measured | <= 30 |
-| practice_mutants_surviving | 10 of 403 (8 equivalent, 2 masked by compiler/stdlib bugs) | only equivalent mutants |
 
 ## spec
 
@@ -319,14 +317,14 @@ catalogue was first written and only go down; M1 readiness gaps are every open M
 
 | Area | Use cases | Supported | Partial | Gap | Claimed without evidence | M1 baseline gaps | M1 readiness gaps |
 |---|---|---|---|---|---|---|---|
-| complete | 32 | 29 | 3 | 0 | 0 | 0 | 1 |
-| fix | 10 | 9 | 0 | 1 | 0 | 0 | 0 |
-| fmt | 14 | 13 | 0 | 1 | 0 | 0 | 0 |
-| lint | 20 | 16 | 3 | 1 | 0 | 0 | 2 |
-| play | 12 | 7 | 5 | 0 | 0 | 1 | 1 |
-| seq | 67 | 57 | 6 | 3 | 0 | 2 | 6 |
-| stress | 34 | 30 | 4 | 0 | 0 | 0 | 0 |
-| all | 189 | 161 | 21 | 6 | 0 | 3 | 10 |
+| complete | 32 | 9 | 2 | 21 | 21 | 0 | 17 |
+| fix | 10 | 0 | 0 | 10 | 9 | 0 | 6 |
+| fmt | 14 | 11 | 0 | 3 | 2 | 0 | 1 |
+| lint | 20 | 0 | 0 | 20 | 19 | 0 | 12 |
+| play | 12 | 4 | 4 | 1 | 1 | 1 | 2 |
+| seq | 67 | 56 | 6 | 4 | 1 | 2 | 7 |
+| stress | 34 | 2 | 0 | 32 | 32 | 1 | 22 |
+| all | 189 | 82 | 12 | 91 | 85 | 4 | 67 |
 
 ## Skipped process (`Skipped:` trailers per lane per day)
 
@@ -335,8 +333,10 @@ Process costing more than 10% of a change is skipped with a trailer
 
 | Day | Lane | Skipped |
 |---|---|---|
+| 2026-12-03 | none | 2 |
+| 2026-12-02 | none | 2 |
 | 2026-12-01 | stdlib | 1 |
-| 2026-12-01 | none | 18 |
+| 2026-12-01 | none | 20 |
 | 2026-11-30 | none | 31 |
 | 2026-11-30 | compiler | 1 |
 | 2026-11-29 | tools | 10 |

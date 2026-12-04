@@ -1,0 +1,149 @@
+//! Every corpus port checks (handbook/domains/idioms.md): each package's `port.cp` and `dream.cp`
+//! under `corpus/problems`, walked by `cpl_corpus`, checked through ownership as `cpl check`
+//! does. Each file's verdict is a row of `tests/corpus.tsv` in `tests/status.tsv`'s format
+//! (`cpl_cases::status`): `pass`, `reject` with its first error, or `crash`. A run prints
+//! the rows that changed, writes better ones back, and fails on a worse one, or a new file that
+//! doesn't check, unless a `tests/debt.toml` row owes it (`status: PATH check next`) or
+//! `CPL_BLESS=1` records it. `CPL_NEXT_SHARD=i/n` checks one shard, as CI's conform job does.
+
+use cpl_api::{Change, Depth, FileId, Severity, Workspace};
+use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::status::{self, Change as Moved, Key, Row, Rows};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+#[global_allocator]
+static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+/// The ledger, from the repository root.
+const LEDGER: &str = "tests/corpus.tsv";
+/// The files one workspace checks before a fresh one replaces it: a workspace keeps every
+/// file's answers, so one per thread for the whole corpus would hold them all.
+const PER_WORKSPACE: usize = 64;
+
+fn root() -> PathBuf {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    root.canonicalize().expect("the checkout's root")
+}
+
+/// Each package's `port.cp` and `dream.cp`, by repository-relative path.
+fn ports(root: &Path) -> Vec<String> {
+    (cpl_corpus::packages(root).iter())
+        .flat_map(|dir| ["port.cp", "dream.cp"].map(|leaf| dir.join(leaf)))
+        .filter(|p| p.is_file())
+        .map(|p| p.strip_prefix(root).unwrap().to_string_lossy().into_owned())
+        .collect()
+}
+
+fn key(path: &str) -> Key {
+    Key::new(path, "check", "next")
+}
+
+/// `path`'s row: `pass`, or `reject` with the first error as `CODE: message`.
+fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
+    let full = root.join(path).to_string_lossy().into_owned();
+    let text = match std::fs::read_to_string(&full) {
+        Ok(text) => text,
+        Err(e) => return Row::new("crash", &format!("unread: {e}")),
+    };
+    let file = FileId::new(&full);
+    ws.apply(vec![Change::SetText {
+        file: file.clone(),
+        text: Arc::from(text),
+    }]);
+    let snapshot = ws.snapshot();
+    let found = snapshot.file(&file).map(|f| f.diagnostics(Depth::Full));
+    match found {
+        Some(Ok(diags)) => match diags.iter().find(|d| d.severity == Severity::Error) {
+            None => Row::new("pass", ""),
+            Some(d) => Row::new("reject", &format!("{}: {}", d.code.0, d.message)),
+        },
+        Some(Err(_)) => Row::new("crash", "cancelled"),
+        None => Row::new("crash", "the workspace lost the file"),
+    }
+}
+
+/// Every path's row, checked on one thread per core on the analysis stack; a panic is a
+/// `crash` row and the thread goes on with a fresh workspace.
+fn check_all(root: &Path, paths: &[String]) -> Rows {
+    let next = AtomicUsize::new(0);
+    let got = Mutex::new(Rows::new());
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get());
+    std::thread::scope(|s| {
+        for _ in 0..threads {
+            let thread = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
+            let job = || {
+                let mut ws = Workspace::disk();
+                let mut used = 0;
+                loop {
+                    let i = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(path) = paths.get(i) else { break };
+                    if used == PER_WORKSPACE {
+                        (ws, used) = (Workspace::disk(), 0);
+                    }
+                    used += 1;
+                    let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        verdict(&mut ws, root, path)
+                    }));
+                    let row = ran.unwrap_or_else(|p| {
+                        ws = Workspace::disk();
+                        let why = (p.downcast_ref::<String>().cloned())
+                            .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()));
+                        Row::new("crash", &format!("panic: {}", why.unwrap_or_default()))
+                    });
+                    got.lock().unwrap().insert(key(path), row);
+                }
+            };
+            thread.spawn_scoped(s, job).expect("a checking thread");
+        }
+    });
+    got.into_inner().unwrap()
+}
+
+#[test]
+fn every_corpus_port_has_its_recorded_check() {
+    let root = root();
+    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let mine = |p: &str| shard.is_none_or(|(i, n)| in_shard(p, i, n));
+    let on_disk = ports(&root);
+    assert!(on_disk.len() > 500, "{} corpus ports", on_disk.len());
+    let paths: Vec<String> = on_disk.iter().filter(|p| mine(p)).cloned().collect();
+    let got = check_all(&root, &paths);
+
+    let ledger = root.join(LEDGER);
+    let listed = status::read(&ledger);
+    let owed =
+        status::owed(&std::fs::read_to_string(root.join("tests/debt.toml")).unwrap_or_default());
+    let gone = status::gone(&listed, &got, |k| {
+        mine(&k.case) && !on_disk.contains(&k.case)
+    });
+    let bless = cpl_env::BLESS.is_set();
+    let mut worse = Vec::new();
+    for (k, row) in &got {
+        let was = listed.get(k).map_or("no row", |r| r.verdict.as_str());
+        match status::compare(listed.get(k), row) {
+            Moved::Same => {}
+            Moved::Better => println!("better: {k}: {was} -> {}", row.verdict),
+            Moved::Worse if owed.contains(k) || bless => {
+                println!("recorded: {k}: {was} -> {}: {}", row.verdict, row.note)
+            }
+            Moved::Worse => worse.push(format!("{k}: {was} -> {}: {}", row.verdict, row.note)),
+        }
+    }
+    gone.iter()
+        .for_each(|k| println!("gone: {k}: its row is dropped"));
+    let merged = status::merge(&listed, &got, &gone, bless, &owed);
+    if merged != listed {
+        std::fs::write(&ledger, status::render(&merged)).unwrap();
+    }
+    let passing = got.values().filter(|r| r.verdict == "pass").count();
+    println!("corpus ports: {passing}/{} check", got.len());
+    assert!(
+        worse.is_empty(),
+        "{} corpus ports check worse than {LEDGER} says, or are new and don't check \
+         (fix the port, owe the row in tests/debt.toml, or CPL_BLESS=1 records it):\n{}",
+        worse.len(),
+        worse.join("\n")
+    );
+}

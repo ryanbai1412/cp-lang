@@ -123,6 +123,22 @@ def set_ids(name):
         return {l.split("#")[0].strip() for l in f} - {""}
 
 
+# Every port.cp and dream.cp's check verdict, written by
+# crates/cpl-cases-bin/tests/corpus_ports.rs in tests/status.tsv's format.
+CORPUS_LEDGER = os.path.join(ROOT, "tests", "corpus.tsv")
+
+
+def checked_ids():
+    """The ids whose port.cp checks, as tests/corpus.tsv records it: the ports the
+    modes that run a port run."""
+    if not os.path.exists(CORPUS_LEDGER):
+        return set()
+    with open(CORPUS_LEDGER) as f:
+        rows = [l.rstrip("\n").split("\t") for l in f][1:]
+    return {r[0].split("/")[2] for r in rows
+            if len(r) > 3 and r[0].endswith("/port.cp") and r[1] == "check" and r[3] == "pass"}
+
+
 def problems(sets=None, ids=None) -> Iterator[Package]:
     """Every package under corpus/problems, sorted by id; only those in any of
     `sets` (corpus/sets/<name>.txt) and in `ids` when given."""
@@ -425,8 +441,6 @@ GEN_SEEDS, GEN_SIZES = (1, 2, 3), (5, 50)
 RANGE = re.compile(rb"error\[R05\d\d\]|outside its range")
 MAIN = re.compile(r"\bmain\s*\(")
 MODES = ("header", "check", "package", "tests", "stress", "max", "size", "lint", "dream")
-# The modes that run a port: only the judge-proven ports of corpus/sets/v03.txt.
-RUN_SET = "v03"
 
 
 def header_fields(text):
@@ -901,13 +915,13 @@ def max_short_of(job):
 
 
 def max_short_mode(args):
-    """Every v03 port's --max against its Bounds (max_short), -j at a time: a `cpl run` of
+    """Every checking port's --max against its Bounds (max_short), -j at a time: a `cpl run` of
     each, too slow for the commit tier, so nightly.yml runs it. `--write` records them in
     research/corpus-max-short.json for the shrink-only corpus_max_short and corpus_max_unread
     counters; without it, a record that differs from what it measures fails."""
     import concurrent.futures
     cpl = args.cpl or default_cpl()
-    pkgs = [p for p in problems(sets=["v03"]) if p.port and not p.interactor and has_max(p)]
+    pkgs = [p for p in problems(ids=checked_ids()) if p.port and not p.interactor and has_max(p)]
     with concurrent.futures.ProcessPoolExecutor(args.j) as ex:
         found = sorted(f for fs in ex.map(max_short_of, [(p.id, cpl) for p in pkgs]) for f in fs)
     got = {k: [f for f in found if f.startswith(k.replace("_", "-") + " ")] for k in ("max_short", "max_unread")}
@@ -1297,7 +1311,7 @@ def gen_out(pkg, args):
         return None
 
 
-# How long the interpreter may take on one stress case: the largest v03
+# How long the interpreter may take on one stress case: the largest port
 # cases take it 32 s (cco24p1 11.in, 33 MB) and 34 s (noi10p2 21.in).
 INTERP_TIMEOUT = int(os.environ.get("CPL_INTERP_TIMEOUT", 60))
 
@@ -1684,7 +1698,8 @@ class Context:
         self.cpl, self.run, self.natives, self._hill, self._tests = cpl, run, {}, None, None
         # The timed runs at_max leaves for after the builds; None runs them as it goes.
         self.later = None
-        self.run_ids = set_ids(RUN_SET) if os.path.exists(os.path.join(SETS, RUN_SET + ".txt")) else set()
+        # The modes that run a port run only the ports that check (tests/corpus.tsv).
+        self.run_ids = checked_ids()
 
     def runs(self, pkg):
         """Runs the package's programs: it's in the run set, or named on the command line."""
@@ -2424,7 +2439,7 @@ def cli(argv):
     m.add_argument("--cpl")
     m.add_argument("-j", type=int, default=os.cpu_count() or 4)
     m.add_argument("--shard", metavar="N/M", help="only shard N of M (every M-th package by id)")
-    ms = sub.add_parser("max-short", help="each v03 --max input that doesn't reach its port's Bounds")
+    ms = sub.add_parser("max-short", help="each checking port's --max input that doesn't reach its port's Bounds")
     ms.add_argument("--write", action="store_true", help="record the findings in " + MAX_SHORT)
     ms.add_argument("--cpl")
     ms.add_argument("-j", type=int, default=os.cpu_count() or 4)

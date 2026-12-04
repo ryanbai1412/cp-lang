@@ -62,26 +62,6 @@ pub fn shipped(repo: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// Problems with a live port outside `corpus/sets/v03.txt` (not yet
-/// re-ported) and no frozen copy under `tests/v02-snapshot/`.
-pub fn v02_ports_without_snapshot(repo: &Path) -> Vec<String> {
-    let v03 = std::fs::read_to_string(repo.join("corpus/sets/v03.txt")).unwrap_or_default();
-    let v03: std::collections::HashSet<&str> = v03.lines().map(str::trim).collect();
-    let mut missing: Vec<String> = corpus_and_conformance(repo)
-        .iter()
-        .filter(|p| p.file_name().is_some_and(|n| n == "port.cp"))
-        .filter_map(|p| {
-            let dir = p.parent()?;
-            let id = dir.file_name()?.to_str()?;
-            let live = !dir.parent()?.ends_with("v02-snapshot");
-            let frozen = repo.join("tests/v02-snapshot").join(id).join("port.cp");
-            (live && !v03.contains(id) && !frozen.is_file()).then(|| id.to_string())
-        })
-        .collect();
-    missing.sort();
-    missing
-}
-
 #[cfg(test)]
 mod old_pipeline_tests {
     use super::*;

@@ -71,6 +71,14 @@ def skipped_rows() -> list[str]:
                              "%x1f%(trailers:key=Skipped,valueonly,separator=%x1e)"))
 
 
+def ledger_today(path):
+    """A metric whose `ledger` names a status-format file (`tests/corpus.tsv`): its rows that
+    pass, out of all, computed rather than recorded."""
+    rows = [l.split("\t") for l in (ROOT / path).read_text().splitlines()[1:] if l]
+    passing = sum(1 for r in rows if len(r) > 3 and r[3] == "pass")
+    return f"{passing}/{len(rows)} files check ({path})"
+
+
 def render():
     domains = sorted(p.parent for p in (ROOT / "plan" / "domains").glob("*/metrics.toml") if p.parent.name != "TEMPLATE")
     qs = (ROOT / "plan" / "QUESTIONS.md").read_text()
@@ -101,7 +109,8 @@ def render():
             continue
         body += ["| Metric | Today | Target |", "|---|---|---|"]
         for m in metrics:
-            body.append(f"| {cell(m.get('name', '?'))} | {cell(m.get('today', m.get('value', '?')))} | {cell(m.get('target', ''))} |")
+            today = ledger_today(m["ledger"]) if "ledger" in m else m.get("today", m.get("value", "?"))
+            body.append(f"| {cell(m.get('name', '?'))} | {cell(today)} | {cell(m.get('target', ''))} |")
     out += body
     out += ["", "## Use cases (`handbook/product/**/*-usecases.md`)", "",
             "From `scripts/check-usecases.py`. A `supported` or `partial` use case whose Evidence names",

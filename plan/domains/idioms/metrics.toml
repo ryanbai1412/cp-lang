@@ -24,10 +24,10 @@ today = "ok on main, 50 files, 76 cp blocks verified"
 target = "on main, in the fast gate, 0 drift, every cp block checks"
 
 [[metric]]
-name = "ports_check_v03"
-command = "for p in $(cat corpus/sets/ecnerwala.txt); do cpl check corpus/problems/$p/port.cp; done"
-today = "289/305 (corpus/sets/v03.txt has 308 entries; cf2066f checks but stays out for the stored-range P0)"
-target = "305/305 v0.3 re-ports (as spec.cp or migrated port.cp)"
+name = "ports_check"
+command = "cargo test -p cpl-cases-bin --test corpus_ports  # writes tests/corpus.tsv"
+ledger = "tests/corpus.tsv"
+target = "every port.cp and dream.cp checks"
 
 [[metric]]
 name = "dreams_agree_v03"
@@ -37,8 +37,8 @@ target = "305/305: every dream checks and agrees with the accepted C++ (gate per
 
 [[metric]]
 name = "ports_judge_proven"
-command = "cargo test --release -p cpl-cli --test judges -- --include-ignored every_ --nocapture  # every_v03_port_checks + the judges matrix"
-today = "275/305 tracked ports (277 entries in corpus/sets/v03.txt) pass every_v03_port_checks; 276 of the 277 were also validated against orig.cpp on samples and/or 30 generated cases (interactive ones through interactor.py); ucup5s02f has no statement, gen or tests yet"
+command = "none: the judges matrix went with crates/cpl-cli/tests/judges.rs"
+today = "unmeasured: crates/cpl-cli/tests/judges.rs went with the old pipeline (e0ff40be7); was 275/305"
 target = "305/305 tracked ports compile with every judge's flags and pass their tests under the profile"
 
 [[metric]]

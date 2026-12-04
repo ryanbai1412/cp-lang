@@ -14,6 +14,7 @@ cpl-interp.workspace = true
 
 [dev-dependencies]
 cpl-cases.workspace = true
+cpl-corpus.workspace = true
 cpl-diag.workspace = true
 cpl-env.workspace = true
 cpl-json.workspace = true

@@ -81,7 +81,7 @@ of user impact.
 
 - The corpus: `corpus/problems/<id>/` (`meta.json`, `orig.cpp`, `port.cp`,
   `dream.cp`, `spec.cp`, `tests/`, `gen.py`, `checker.py`, interactors), the
-  sets in `corpus/sets/` (`ecnerwala.txt`, the judge-proven `v03.txt`), the
+  sets in `corpus/sets/` (`ecnerwala.txt`), the check ledger `tests/corpus.tsv`, the
   hill-climb set `corpus/hillclimb.json`, `corpus/newcomer/` (the newcomer
   lint set), `scripts/corpus.py`. Never `corpus/submissions/`, which holds raw
   accepted submissions and is never edited.
@@ -122,7 +122,7 @@ of user impact.
 |---|---|---|
 | The corpus as a test set: `port.cp`, `spec.cp`, `tests/`, checkers | `corpus/problems/<id>/` | compiler and spec (`cpl-conform corpus`), tools (`crates/cpl-cli/tests/judges.rs`, LSP corpus tests), lint-fmt (false-positive gate, formatter corpus), perf (benchmarks), diagnostics (fix tests) |
 | Judge profiles: `cpl_judge::{resolve, builtin, builtins, named_in, Profile, Os, project_config}` | `crates/cpl-judge/src/` | tools (`cpl build`, `cpl submit`, `cpl profile`), LSP, debugger (`cpl stress`), site (`cpl-wasm`) |
-| The judge-proven port list | `corpus/sets/v03.txt` | `crates/cpl-cli/tests/judges.rs` |
+| Every port's check verdict | `tests/corpus.tsv` | `crates/cpl-cases-bin/tests/corpus_ports.rs` |
 | Accepted acceptance-run solutions, rebuilt and judged on every push | `research/acceptance/solutions/`, `research/acceptance/regress.py` | CI `acceptance` job |
 | Ranked blockers per lane from the acceptance runs | `plan/product/BLOCKERS.md` | every domain |
 | The idiom catalog and principles | `spec/idioms/` | lint-fmt (every taste lint cites a practice), site, the skill |
@@ -207,14 +207,14 @@ GCC and LLVM's differential testing against a reference.
 
 | Quality | Metric | Mechanism | Check |
 |---|---|---|---|
-| Every port checks on the current language | ports failing `cpl check` | hard gate at 0, no list | `scripts/corpus.py verify --only check` in the deleted `check.sh` (**missing**); per staged port in the commit tier |
-| Every port agrees with its accepted C++ | ports matching `orig.cpp` on samples plus generated inputs | differential | `crates/cpl-cli/tests/judges.rs` (`every_v03_port_checks`) over `corpus/sets/v03.txt`; `scripts/corpus.py verify` (`disagrees`: the port's C++ against the accepted C++ on generated inputs, judged by `checker.py` when there is one) |
+| Every port checks on the current language | `port.cp` and `dream.cp` files failing `cpl check` | ledger: a row only gets better, unless `tests/debt.toml` owes it | `crates/cpl-cases-bin/tests/corpus_ports.rs` (`tests/corpus.tsv`); per staged port in the commit tier |
+| Every port agrees with its accepted C++ | ports matching `orig.cpp` on samples plus generated inputs | differential | `scripts/corpus.py verify` (`disagrees`: the port's C++ against the accepted C++ on generated inputs, judged by `checker.py` when there is one) over the ports `tests/corpus.tsv` records as checking |
 | The hill-climb problems pass | `cpl-conform corpus` passes, judged by checker where one exists | generated suite, ratchet | `cpl-conform corpus`, `research/scoreboard.json` via `cpl-conform all --check` |
 | Every problem has tests, and expected outputs come from an accepted solution | untested problems; expected outputs regenerated from `orig.cpp` | `handbook/guidelines/problem-packages-checklist.md#r1`; generated | `scripts/corpus.py verify`; `scripts/corpus.py verify --only package` (`answer-is-input`, `no-reference`, ratchet `corpus_test_files`) |
 | Multi-answer problems are judged by a checker | problems with several valid answers and no checker | `handbook/guidelines/problem-packages-checklist.md#r3`; differential: two accepted submissions that differ on a test | `scripts/corpus.py verify --only package` (`needs-checker`); `cpl-conform corpus` judges by `checker.py` |
 | Interactive problems run with an interactor | interactive ports with an interactor and generator | `handbook/guidelines/problem-packages-checklist.md#r4`; hand-written per problem | `corpus/problems/<id>/interactor.py`; `scripts/corpus.py verify --only package` (`interactor-no-gen`) |
 | Generators produce valid inputs | generated inputs accepted by a validator | `handbook/guidelines/problem-packages-checklist.md#r5`; generated: the port's read types validate `gen.py` output | `scripts/corpus.py verify` (`gen-fails`, `invalid-input`; a hard gate, no list) |
-| The interpreter and the C++ agree on every port | ports where `cpl run` and the built C++ differ on any test | differential | `scripts/corpus.py verify` (`stress`, `size`, `lint`) over `corpus/sets/v03.txt` (`cpl run` against the Codeforces C++ on every test; a hard gate, no list) |
+| The interpreter and the C++ agree on every port | ports where `cpl run` and the built C++ differ on any test | differential | `scripts/corpus.py verify` (`stress`, `size`, `lint`) over the ports `tests/corpus.tsv` records as checking (`cpl run` against the Codeforces C++ on every test; a hard gate, no list) |
 | Corpus edits keep working ports working | ports whose verdicts change in a commit that edits them | differential before and after | commit-tier `cpl check` and lint ratchet on staged ports; `scripts/corpus.py verify --changed staged` (a changed port's answers against the accepted C++), whose `tests` mode holds the interpreter byte for byte to the accepted C++ on every case |
 
 ### Performance and size (J8, J9)

@@ -160,6 +160,7 @@ jobs:
           --no-tests pass -E 'test(/(^|::)slow_/)'
       # counter.check-work: the reference files' query keys and C++ bytes only fall.
       - run: cargo xtask work
+      # corpus_ports among them: every port.cp and dream.cp checks as tests/corpus.tsv says.
       - name: corpus-walking integration tests
         run: >-
           cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin

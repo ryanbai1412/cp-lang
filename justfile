@@ -45,7 +45,7 @@ corpus-check:
 corpus-tests-make *args:
     uv run python scripts/corpus.py make {{args}}
 
-# Check each v03 --max input reaches its port's Bounds against research/corpus-max-short.json (--write records it).
+# Check each checking port's --max input reaches its port's Bounds against research/corpus-max-short.json (--write records it).
 corpus-max-short *args:
     uv run python scripts/corpus.py max-short {{args}}
 
