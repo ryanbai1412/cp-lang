@@ -695,7 +695,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
     }
     match cx.env.core_type(n) {
         Some(CoreType::Prim(_)) if !a.is_empty() => {
-            return too_many(cx.syms.text(n), 0, a.len(), errors)
+            return type_arg_count(cx.syms.text(n), 0, a.len(), errors)
         }
         Some(CoreType::Prim(p)) => return Ty::of_prim(p),
         Some(CoreType::Raw) if a.len() == 1 => return Ty::Raw(Box::new(a.remove(0))),
@@ -705,9 +705,6 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
         // Set arguments of a struct named in a signature are fresh parameters.
         Some(Named::Struct(d)) => {
             let (d, mut a) = struct_args(cx.env, d, a);
-            if a.len() > cx.env.n_params(d) {
-                return too_many(cx.syms.text(n), cx.env.n_params(d), a.len(), errors);
-            }
             // A value's own domain is left out: an impl over it names it, a result makes it.
             for (k, name, made) in cx.env.owned_params(d) {
                 if a.len() != k {
@@ -727,6 +724,10 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
                     }
                 });
             }
+            // `List` with no `<T>` names no type, as `List<Int, Int>` names none.
+            if a.len() != cx.env.n_params(d) {
+                return type_arg_count(cx.syms.text(n), cx.env.n_params(d), a.len(), errors);
+            }
             errors.extend(targ_kinds(cx.syms.text(n), cx.env.value_params(d), &a));
             let sets = (0..cx.env.n_sets(d)).map(|_| slot(cx)).collect();
             Ty::Struct(d, a, sets)
@@ -736,7 +737,7 @@ pub(super) fn named(cx: &mut TyCx, n: Sym, mut a: Vec<Ty>, errors: &mut Vec<Msg>
 }
 
 /// `Str<1..=n>`: more type arguments than `name` declares parameters.
-fn too_many(name: &str, takes: usize, found: usize, errors: &mut Vec<Msg>) -> Ty {
+fn type_arg_count(name: &str, takes: usize, found: usize, errors: &mut Vec<Msg>) -> Ty {
     errors.push(Msg::verdict(
         cpl_diag::codes::WRONG_ARG_COUNT,
         format!("`{name}` takes {takes} type arguments, found {found}"),

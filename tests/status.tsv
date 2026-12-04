@@ -6792,6 +6792,8 @@ core-08/struct-default-settles-at-top-level.cp	run	engine	pass
 core-08/struct-default-settles-at-top-level.cp	run	interp	pass	
 core-08/struct-method-assoc-type-needs-a-struct-bound.cp	check	next	pass	E0204: unknown type `G.Arc`: no bound on `G` declares `type Arc`, so declare one where `G` is a parameter (`G: Trait` with `type Arc`) (R08.1.9)
 core-08/supertrait-required.cp	check	next	pass	E0606: `impl Big` needs an `impl Shape` for the same type (R08.1.1)
+core-08/too-few-type-arguments-are-an-error.cp	check	next	pass	E0303: `List` takes 1 type arguments, found 0
+core-08/too-few-type-arguments-in-a-tuple-type.cp	check	next	pass	E0303: `Optional` takes 1 type arguments, found 0
 core-08/too-many-type-arguments-are-an-error.cp	check	next	pass	E0303: `Q` takes 1 type arguments, found 2
 core-08/trait-alias-no-impl.cp	check	next	pass	E0501: `Both` is a trait alias: impl each trait it names (R08.2.6)
 core-08/trait-alias.cp	check	next	pass	
