@@ -11,6 +11,8 @@ use std::path::Path;
 pub const GAP: &str = "plan/next/gap.md";
 /// The Lines cell of a row for crates the workspace no longer has.
 const GONE: &str = "gone";
+/// The start of gap.md's line counting built checks, which [`refresh`] keeps true.
+const CHECKS_FACT: &str = "- Checks: ";
 
 /// `crate -> (src lines, tests lines)` for every workspace crate.
 fn measure(root: &Path) -> BTreeMap<String, (usize, usize)> {
@@ -137,17 +139,58 @@ fn misnamed(
     }
 }
 
-/// The Lines cells of gap.md the measure disagrees with.
+/// gap.md's count of checks, as checks.toml and requirements.toml have it today.
+fn checks_fact(root: &Path) -> String {
+    let read = |f: &str| std::fs::read_to_string(root.join(f)).unwrap_or_default();
+    let (checks, reqs) = (
+        read(crate::links::CHECKS),
+        read("plan/next/requirements.toml"),
+    );
+    let count = |text: &str, line: &str| text.lines().filter(|l| l.trim() == line).count();
+    format!(
+        "{CHECKS_FACT}{} of the {} in `checks.toml` are built; {} requirements cite them (`req.linked`).",
+        count(&checks, "built = true"),
+        count(&checks, "[[check]]"),
+        count(&reqs, "[[req]]"),
+    )
+}
+
+/// `text` with its [`CHECKS_FACT`] line set to `fact`, and the stale line if it differed.
+fn refact(text: &str, fact: &str) -> (String, Option<String>) {
+    let mut stale = None;
+    let mut out = String::new();
+    for line in text.lines() {
+        match line.starts_with(CHECKS_FACT) && line != fact {
+            true => {
+                stale = Some(format!("{line} -> {fact}"));
+                out += fact;
+            }
+            false => out += line,
+        }
+        out.push('\n');
+    }
+    (out, stale)
+}
+
+/// gap.md refreshed: its Lines cells and its count of checks, with what was stale.
+fn refresh(root: &Path, text: &str) -> (String, Vec<String>) {
+    let (text, mut stale) = regenerate(text, &measure(root));
+    let (text, fact) = refact(&text, &checks_fact(root));
+    stale.extend(fact);
+    (text, stale)
+}
+
+/// What gap.md says that the tree disagrees with.
 pub fn stale(root: &Path) -> Vec<String> {
     let text = std::fs::read_to_string(root.join(GAP)).unwrap_or_default();
-    regenerate(&text, &measure(root)).1
+    refresh(root, &text).1
 }
 
 pub fn main(root: &Path, args: &[String]) -> bool {
     let fix = args.iter().any(|a| a == "--fix");
     let path = root.join(GAP);
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    let (fresh, stale) = regenerate(&text, &measure(root));
+    let (fresh, stale) = refresh(root, &text);
     stale.iter().for_each(|s| println!("{s}"));
     if fix && !stale.is_empty() {
         return crate::artifact::write(&path, fresh).is_ok();
@@ -198,5 +241,17 @@ mod tests {
                 "cpl-new: a workspace crate in no row",
             ]
         );
+    }
+
+    #[test]
+    fn the_count_of_checks_is_kept_true() {
+        let fact = "- Checks: 2 of the 3 in `checks.toml` are built.";
+        let (out, stale) = refact(
+            "x\n- Checks: 1 of the 3 in `checks.toml` are built.\ny\n",
+            fact,
+        );
+        assert_eq!(out, format!("x\n{fact}\ny\n"));
+        assert!(stale.unwrap().ends_with(&format!("-> {fact}")));
+        assert_eq!(refact(&out, fact), (out.clone(), None));
     }
 }
