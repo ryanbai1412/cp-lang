@@ -181,10 +181,12 @@ Every C++ row today is a checked build: the program lowered at `Checks::CHECKED`
 tests the build a contestant submits, where R09.2.2 keeps only `asserts` and `unwrap` and
 lowering must add no undefined behaviour to a valid program. The lane adds a fifth run row,
 `run release`, beside `run cpp`: the same case, lowered at the release check set, printed, built
-with the judge's flags (`-std=c++17 -O2`) plus `-fsanitize=undefined
+with the judge's flags (`-std=c++17 -O2`) plus `-fsanitize=undefined,float-cast-overflow
 -fno-sanitize-recover=all`, run on the case's input, and required to print the case's expected
 output. UBSan is what makes the row a test of R09's "no added UB": without it a signed overflow
-the lowering emits can pass by luck at `-O2`.
+the lowering emits can pass by luck at `-O2`. GCC's `undefined` group leaves out
+`float-cast-overflow`, and a `Float` to `Int` conversion out of `Int`'s range is UB that lowering
+could emit, so the lane names it too.
 
 Which cases: those whose expectation is `ok` (with or without `output`) and whose `run cpp` row
 is built. A case that expects a trap, a reject or an input error gets no release row: release
@@ -204,6 +206,12 @@ speed against hand-written C++ stays with O8's nightly `-O2` runs.
 Rows and CI: `run release` rows live in `tests/status.tsv` like every backend's and fall under
 the ledger-total rule (a result with no row fails in CI). The same local `cargo xtask cases
 --cxx <id>` run records both C++ rows, so there is no new flag, and CI writes nothing back. The
-lane joins the `conform` suite in `tests/suites.toml` and runs in its existing shards; the cost is
-a second g++ build per runnable case, about doubling those shards' C++ compile time, which the
-shard count absorbs. `cpp-bytes` stays measured on the checked build.
+lane joins the `conform` suite in `tests/suites.toml` and runs in its existing shards, with full
+coverage, so the shard count grows to pay for it. Measured on 40 random runnable cases, a release
+build and run (UBSan at `-O2`) takes 0.54 of the checked row's ASan build and run (0.31 to 0.92
+per case), and that checked C++ row is about 0.79 of a case's cost in `tests/case-ms.tsv`, so
+each of the 3,874 cases that get a release row costs about 43% more. Dealt with that added, the
+most loaded of 20 shards goes from 636 to 874 s of recorded cost. Scaled by CI run 47384052022,
+whose slowest `cases in shard` step took 427 s for 636 s of cost, that is 587 s, over the budget
+of 450 s (half the job's 15 minutes). 27 shards bring it to 435 s, and 28 keep it at 438 s even if a
+case costs 50% more rather than 43%, so the lane lands with `CI_SHARDS` at 28. `cpp-bytes` stays measured on the checked build.
