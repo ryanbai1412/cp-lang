@@ -1,5 +1,6 @@
 //! Running a built program (features/run.md): `Snapshot::program` builds, `ProgramApi::run`
-//! only runs, on the engine, stepping in slices so a cancel or a step limit ends it within one.
+//! only runs, on the engine, stepping in slices so a cancel ends it within one and a step limit
+//! exactly where it falls.
 use cpl_diag::{FileId, Span};
 use cpl_driver::host::{Program, Stop};
 use std::io::Write;
@@ -25,7 +26,7 @@ pub struct RunInput {
 /// What a run may use beyond the judge's memory and stack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
-    /// Engine steps; within one slice of this many the run ends as `Limit(Steps)`.
+    /// Engine steps: the run ends as `Limit(Steps)` when it has taken this many.
     pub steps: u64,
     /// Bytes of stdout kept; the rest is cut and `truncated` set, and the run goes on.
     pub output: usize,
@@ -90,7 +91,13 @@ impl ProgramApi {
     pub fn run(&self, input: RunInput, cancel: &Cancel) -> RunResult {
         let out = Capped::new(input.limits.output);
         let limit = input.limits.steps;
-        let mut go_on = |steps: u64| !cancel.asked() && steps < limit;
+        let mut go_on = |steps: u64| {
+            if cancel.asked() {
+                0
+            } else {
+                limit.saturating_sub(steps)
+            }
+        };
         let ran = (self.program).sliced(input.stdin, Box::new(out.clone()), SLICE, &mut go_on);
         let (stdout, truncated) = out.take();
         let (end, stderr) = match (ran.stop, ran.outcome.trap) {

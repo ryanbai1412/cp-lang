@@ -157,6 +157,24 @@ fn run_exit_codes_follow_the_outcome_table() {
         cpl(&["run", "--steps", "1000", &spin], "").exit(),
         Exit::ProgramFailed
     );
+    // A run that would end within one slice of the engine still stops at its limit, exactly.
+    let short = file(
+        &d,
+        "short.cp",
+        b"var i = 0\nwhile i < 10000:\n    i += 1\nprint(i)\n",
+    );
+    let r = cpl(&["run", "--json", "--steps", "100", &short], "");
+    assert_eq!(r.exit(), Exit::ProgramFailed);
+    assert_eq!(
+        r.json().get("step_count").and_then(|v| v.as_u64()),
+        Some(100)
+    );
+    let stderr = String::from_utf8_lossy(r.stderr()).into_owned();
+    assert!(
+        stderr.contains("the run reached its limit of 100 steps"),
+        "{stderr}"
+    );
+    assert_eq!(cpl(&["run", &short], "").exit(), Exit::Ok);
     let bad = file(&d, "bad.cp", b"print(\n");
     assert_eq!(cpl(&["run", &bad], "").exit(), Exit::Errors);
     let missing = d.join("none.txt").display().to_string();

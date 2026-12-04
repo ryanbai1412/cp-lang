@@ -50,13 +50,14 @@ impl Compiled {
     }
 
     /// A run of all of `stdin` on the engine in slices of `slice` steps, writing to `out` as it
-    /// flushes; after each slice, `go_on` given the steps so far says whether to keep going.
+    /// flushes; before each slice, `go_on` given the steps so far says how many more it may take
+    /// (0: stop there).
     pub fn sliced(
         &self,
         stdin: Vec<u8>,
         out: Box<dyn std::io::Write + Send>,
         slice: u64,
-        go_on: &mut dyn FnMut(u64) -> bool,
+        go_on: &mut dyn FnMut(u64) -> u64,
     ) -> Sliced {
         let engine = self.engine();
         let input = RunInput {
@@ -67,10 +68,13 @@ impl Compiled {
         };
         let mut run = cpl_ir::session::Backend::start(&engine, input);
         let stop = loop {
-            match run.step(slice) {
+            let left = go_on(run.steps());
+            if left == 0 {
+                break Stop::Asked;
+            }
+            match run.step(slice.min(left)) {
                 Ran::Ended => break Stop::Ended,
                 Ran::TooDeep => break Stop::TooDeep,
-                Ran::Paused | Ran::Cancelled if !go_on(run.steps()) => break Stop::Asked,
                 Ran::Paused | Ran::Cancelled => {}
             }
         };
