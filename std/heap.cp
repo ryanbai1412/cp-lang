@@ -94,6 +94,7 @@ pub struct Heap<T: Ord>:
     /// empty: `Heap<Int>().peek == None`
     /// traps: never
     /// example: `Heap.of([3, 1, 2]).peek == Some(1)`
+    @aka(top)
     @get pub fn peek(self) -> lends ?T:
         if self.xs.len == 0: return None
         Some(self.xs[0])

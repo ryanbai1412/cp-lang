@@ -14775,6 +14775,7 @@ std-heap/settle-matches-brute.cp	check	next	pass
 std-heap/settle-matches-brute.cp	run	canonical	pass	
 std-heap/settle-matches-brute.cp	run	engine	pass	
 std-heap/settle-matches-brute.cp	run	interp	pass	
+std-heap/top-is-spelled-peek.cp	check	next	pass	E0203: `Heap<Int>` has no member `top` = help: `top` is spelled `peek`: `h.peek`
 std-interval/assign-point-returns-old.cp	check	next	pass	
 std-interval/assign-point-returns-old.cp	run	canonical	pass	
 std-interval/assign-point-returns-old.cp	run	cpp	pass	

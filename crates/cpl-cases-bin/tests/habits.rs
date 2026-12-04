@@ -120,7 +120,6 @@ const OWED: &[&str] = &[
     "unknown_member_3",
     "unknown_member_4",
     "unknown_member_5",
-    "unknown_member_6",
     "unknown_member_9",
     "without",
     "write",

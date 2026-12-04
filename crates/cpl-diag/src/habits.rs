@@ -673,12 +673,6 @@ pub static UNKNOWN_MEMBER_5: Shape = shape(
     "write `len == 0`",
     "",
 );
-pub static UNKNOWN_MEMBER_6: Shape = shape(
-    "unknown_member_6",
-    codes::UNKNOWN_FIELD,
-    "`{}` shows its top with `peek`, `None` when empty",
-    "",
-);
 pub static UNKNOWN_MEMBER_9: Shape = shape(
     "unknown_member_9",
     codes::UNKNOWN_FIELD,
@@ -989,7 +983,6 @@ pub static SHAPES: &[&Shape] = &[
     &UNKNOWN_MEMBER_3,
     &UNKNOWN_MEMBER_4,
     &UNKNOWN_MEMBER_5,
-    &UNKNOWN_MEMBER_6,
     &UNKNOWN_MEMBER_9,
     &TUPLE_PARTS,
     &WITHOUT,

@@ -117,9 +117,10 @@ impl<'a> Infer<'a> {
                 .then_some(f)
             })?;
         let now = &f.name;
-        // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`.
+        // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`, and
+        // `x.m()` of a getter reads `x.now`.
         let mut written = self.text(Span::new(base.start, name.span.start)).to_owned() + now;
-        if let Some(args) = call {
+        if let Some(args) = call.filter(|a| !(f.getter && a.is_empty())) {
             let args: Vec<String> = args.iter().map(|a| self.text(a.at)).collect();
             written = format!("{written}({})", args.join(", "));
         }
