@@ -54,7 +54,7 @@ run-time ends`: `Array<a range with run-time ends, Int>`.
 | E0301 | wrong_domain | `deg` is indexed by `V`, but `e` is an `E` |
 | E0302 | type_mismatch | `x` is declared an Int, but `"abc"` is a Str |
 | E0303 | wrong_arg_count | `add` takes 2 arguments (a, b), but `b` is missing; `Int()`: a core type converts one value, and still names the type |
-| E0304 | not_callable | `x` is an Int, not a fn |
+| E0304 | not_callable | `x` is an Int, not a fn; `s.chars()`: a getter or a field is read without `()` |
 | E0305 | not_indexable | `x` is an Int and can't be indexed |
 | E0306 | position_arithmetic *(retired)* | never emitted: `v + 1` on a position is an `Int` (R04.3.3) |
 | E0307 | condition_not_bool | the condition needs a Bool, but `x` is an Int |

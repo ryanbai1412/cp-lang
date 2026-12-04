@@ -66,8 +66,6 @@ const OWED: &[(&str, &str)] = &[
     ("index_item", PARSER),
     ("index_item_2", PARSER),
     ("index_of", CHECKER),
-    ("iter_call_help", CHECKER),
-    ("iter_call_help_2", CHECKER),
     ("iterator_index", CHECKER),
     ("join_receiver", CHECKER),
     ("keyed_count", CHECKER),

@@ -24,18 +24,30 @@ impl Infer<'_> {
         let v = self.call_fn(f, Some(recv), &[], span, None);
         let called = matches!(self.shallow(&v.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error);
         if args.is_empty() && !called {
-            self.getter_called(name, span);
+            self.called_bare(name, cpl_diag::msgs::check::GETTER_CALLED, span);
             return Self::error_node(span);
         }
         self.call_value(v, args, span)
     }
-    /// `x.len()`: a getter is read without `()` (R06.4.2), so the fix drops them.
-    fn getter_called(&mut self, name: Called<'_>, span: Span) {
+    /// `s.chars()`: a field whose value is no fn is read without `()` as well (R02.6.6).
+    pub(super) fn call_field(
+        &mut self,
+        f: TExpr,
+        name: Called<'_>,
+        args: &[CallArg],
+        span: Span,
+    ) -> TExpr {
+        let called = matches!(self.shallow(&f.ty), Ty::Fn(..) | Ty::Clo(_) | Ty::Error);
+        if !args.is_empty() || called {
+            return self.call_value(f, args, span);
+        }
+        self.called_bare(name, cpl_diag::msgs::check::FIELD_CALLED, span);
+        Self::error_node(span)
+    }
+    /// `x.len()`: a getter or a field is read without `()` (R06.4.2), so the fix drops them.
+    fn called_bare(&mut self, name: Called<'_>, said: cpl_diag::msgs::Msg, span: Span) {
         let read = self.text(Span::new(span.start, name.span.end));
-        let mut msg = Msg::verdict(
-            cpl_diag::codes::NOT_CALLABLE,
-            cpl_diag::msgs::check::GETTER_CALLED.say(&[&name.text]),
-        );
+        let mut msg = Msg::verdict(cpl_diag::codes::NOT_CALLABLE, said.say(&[&name.text]));
         msg.help = Some(cpl_diag::msgs::check::READ_GETTER_BARE.say(&[&read]));
         msg.fixes.push(cpl_base::msg::Fix {
             title: format!("write `{read}`"),

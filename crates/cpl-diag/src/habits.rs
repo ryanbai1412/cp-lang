@@ -483,18 +483,6 @@ pub static INDEX_ITEM_2: Shape = shape(
     "replace `:` with `..`",
     "",
 );
-pub static ITER_CALL_HELP: Shape = shape(
-    "iter_call_help",
-    codes::UNKNOWN_FIELD,
-    "a list or string is iterated as it is: `for x in xs`",
-    "",
-);
-pub static ITER_CALL_HELP_2: Shape = shape(
-    "iter_call_help_2",
-    codes::UNKNOWN_FIELD,
-    "remove `.{}()`",
-    "",
-);
 pub static KEYED_FIND: Shape = shape(
     "keyed_find",
     codes::UNKNOWN_FIELD,
@@ -936,8 +924,6 @@ pub static SHAPES: &[&Shape] = &[
     &GETS,
     &INDEX_ITEM,
     &INDEX_ITEM_2,
-    &ITER_CALL_HELP,
-    &ITER_CALL_HELP_2,
     &KEYED_FIND,
     &KEYWORD_ARG,
     &LAZY_LEN,

@@ -1369,7 +1369,7 @@ impl<'a> Infer<'a> {
                     span,
                 };
                 match call {
-                    Some(args) => self.call_value(f, args, span),
+                    Some(args) => self.call_field(f, name, args, span),
                     None => f,
                 }
             }

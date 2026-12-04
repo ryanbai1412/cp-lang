@@ -8517,6 +8517,7 @@ diagnostics/definition-cycle.cp	run	cpp	pass
 diagnostics/definition-cycle.cp	run	engine	pass	
 diagnostics/definition-cycle.cp	run	interp	pass	
 diagnostics/empty-braces-for-a-map.cp	check	next	pass	E0302: expected `Map<Int, Int>`, found `()` = help: an empty Map<Int, Int> is `Map()`
+diagnostics/field-called-reads-without-parens.cp	check	next	pass	E0304: `chars` is a field, read without `()` = help: write `s.chars`
 diagnostics/fn-ends-without-a-value-if.cp	check	next	pass	E0409: this `if` has no `else`, and then `sign` ends without a value = help: give `sign` an Int on every path: an `else:` for the other case, or a value after t
 diagnostics/fn-ends-without-a-value-loop.cp	check	next	pass	E0409: this loop can end, and then `first_big` ends without a value = help: give `first_big` an Int for when the loop ends, after it; `todo` stands for a value 
 diagnostics/foreign-and-and.cp	check	next	pass	E0107: expected the end of the line, found `&`
