@@ -5,8 +5,10 @@ use cpl_syntax::ast::{Pattern, Stmt, Type};
 
 /// What a top-level `let` (or `let (domain N, ..) = e`) binds, each name with its id: what
 /// `top_values` holds. A destructured `let (n, q) = e` binds a top value per name (R05.11.1).
+/// A keyed `@memo` fn is a statement whose table lives per test case, so it is a top value too.
 pub(super) fn top_values_of(
     syms: &mut crate::sym::Syms,
+    keyed: &dyn Fn(&super::super::forms::FnForm, &mut crate::sym::Syms) -> bool,
     salt: u64,
     item: &ItemId,
     form: &Form,
@@ -15,6 +17,17 @@ pub(super) fn top_values_of(
         (l.patterns().collect(), l.is_var(), l.ty())
     } else if let Form::Domain(d) = form {
         (d.patterns().collect(), false, None)
+    } else if let Form::Fn(f) = form {
+        if !keyed(f, syms) {
+            return Vec::new();
+        }
+        return vec![TopValue {
+            id: TopValueId(cpl_base::ids::ItemNo::of_key(salt, item)),
+            name: f.name,
+            item: item.clone(),
+            mutable: false,
+            within: (i64::MIN + 1, i64::MAX),
+        }];
     } else {
         return Vec::new();
     };

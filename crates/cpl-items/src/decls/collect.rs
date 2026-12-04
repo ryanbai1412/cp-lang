@@ -313,18 +313,6 @@ fn layer(
             d.module_errors[mi].extend(top_vars::module_vars(forms));
         }
     }
-    if is_program {
-        let values = (read[n - 1].iter())
-            .flat_map(|(item, f)| top_values::top_values_of(&mut d.syms, salt, item, f))
-            .collect::<Vec<_>>();
-        let ids: std::collections::HashSet<_> = values.iter().map(|v| v.id).collect();
-        assert_eq!(
-            ids.len(),
-            values.len(),
-            "internal error: two top-level values hash to one id"
-        );
-        d.top_values = Arc::new(values);
-    }
     let (mut own, mut public) = match base {
         Some(b) => (b.own.clone(), b.public.clone()),
         None => (Layer::default(), Layer::default()),
@@ -548,6 +536,20 @@ fn layer(
     for (w, home, at) in crate::synth::memo_tables(&forms_of, &mut d.syms) {
         d.memo_homes.insert(w, home);
         tables_at.push((home, at));
+    }
+    if is_program {
+        let homes = &d.memo_homes;
+        let keyed = |f: &super::forms::FnForm, s: &mut crate::sym::Syms| memo_keyed(f, homes, s);
+        let values = (read[n - 1].iter())
+            .flat_map(|(item, f)| top_values::top_values_of(&mut d.syms, &keyed, salt, item, f))
+            .collect::<Vec<_>>();
+        let ids: std::collections::HashSet<_> = values.iter().map(|v| v.id).collect();
+        assert_eq!(
+            ids.len(),
+            values.len(),
+            "internal error: two top-level values hash to one id"
+        );
+        d.top_values = Arc::new(values);
     }
     // Each enum as structs: its own and one per variant (R02.7).
     let mut synth: Vec<Vec<(ItemId, Form)>> = vec![Vec::new(); mods.len()];

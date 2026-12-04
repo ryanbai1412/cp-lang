@@ -950,6 +950,7 @@ core-06/lambda-unpacks-tuple.cp	54	3	54
 core-06/laws-sample-leaves-a-run-unchanged.cp	27	1	27
 core-06/memo-array-jagged.cp	46	2	46
 core-06/memo-array-keys-a-domain-and-an-enum.cp	81	2	81
+core-06/memo-fn-called-from-a-fn.cp	73	3	73
 core-06/memo-map.cp	60	3	60
 core-06/multitest-above-a-const.cp	52	1	52
 core-06/multitest-fn-as-predicate.cp	57	2	57
