@@ -330,10 +330,15 @@ pub fn unreferenced_scripts(root: &Path) -> Vec<String> {
     out
 }
 
-/// Each `scripts/...` file a workflow, hook, justfile recipe or xtask names that doesn't exist
-/// (arch.no-dead's other half: a deleted script leaves its callers failing only when they run).
+/// Each `scripts/...` file a workflow, hook, justfile recipe, gen.toml generator or xtask names
+/// that doesn't exist (arch.no-dead's other half: a deleted script leaves its callers failing only
+/// when they run).
 pub fn missing_scripts(root: &Path) -> Vec<String> {
-    let found = dead_refs(root, &[".github", ".githooks", "xtask/src"], &["justfile"]);
+    let found = dead_refs(
+        root,
+        &[".github", ".githooks", "xtask/src"],
+        &["justfile", "gen.toml"],
+    );
     (found.into_iter())
         .map(|(at, named)| format!("{at} names {named}, which doesn't exist (arch.no-dead)"))
         .collect()
