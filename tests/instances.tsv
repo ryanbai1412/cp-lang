@@ -3213,7 +3213,7 @@ std-models/seq-mutate.cp	208	7	208
 std-models/seq-perm.cp	257	9	257
 std-models/seq-reduce.cp	366	8	366
 std-models/seq-sorted-lookup.cp	156	8	156
-std-models/seq-sorted.cp	572	16	572
+std-models/seq-sorted.cp	571	16	571
 std-models/seq-stack.cp	694	21	694
 std-models/seq-unzip.cp	96	3	96
 std-models/seq-views.cp	232	16	232
@@ -3390,7 +3390,7 @@ std-segtree/wavelet-matrix-matches-sort.cp	145	7	145
 std-seq/a-bidir-struct-of-its-own-has-last.cp	40	4	40
 std-seq/a-generic-seq-converts-to-list-beside-str.cp	46	2	46
 std-seq/a-types-own-sum-wins-over-the-seq-default.cp	106	4	106
-std-seq/adjacent-buckets-counting-sort-span.cp	151	7	151
+std-seq/adjacent-buckets-counting-sort-span.cp	148	7	148
 std-seq/adjacent-diff-short.cp	44	2	44
 std-seq/adjacent_diff-1.cp	42	2	42
 std-seq/all-1.cp	38	2	38
@@ -3411,6 +3411,7 @@ std-seq/bsearch-last-wrong-way-traps.cp	42	1	42
 std-seq/bsearch-never-and-always.cp	70	4	70
 std-seq/bsearch-true-then-false-traps.cp	55	2	55
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	59	2	59
+std-seq/buckets-of-a-mapped-view.cp	81	6	81
 std-seq/chain-1.cp	43	2	43
 std-seq/chain-head-runs-once.cp	88	3	88
 std-seq/chunks-on-generic-indexed.cp	65	2	65

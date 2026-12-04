@@ -984,9 +984,9 @@ pub fn runs<S: Indexed<D, T>, D: Domain, T, K: Eq>(
 /// order: each bucket lists keys of `self` in increasing order; the result is keyed by `K`
 /// traps: never
 /// example: `domain D = 0..3; domain K = 0..2; let a: [D]K = [1, 0, 1]; a.buckets() == [[1], [0, 2]]`
-pub fn buckets<D, K: Domain>(self: [D]K) -> [K]List<D>:
+pub fn buckets<S: Indexed<D, K>, D, K: Domain>(self: S) -> [K]List<D>:
     var out: [K]List<D> = []
-    for i in D: out[self[i]].push(i)
+    for (i, k) in self.items: out[k].push(i)
     out
 
 /// The distinct values of a coordinate compression, in increasing order, indexed by their

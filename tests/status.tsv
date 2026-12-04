@@ -17002,6 +17002,10 @@ std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	canonical	pass
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	cpp	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	engine	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	interp	pass	
+std-seq/buckets-of-a-mapped-view.cp	check	next	pass	
+std-seq/buckets-of-a-mapped-view.cp	run	canonical	pass	
+std-seq/buckets-of-a-mapped-view.cp	run	engine	pass	
+std-seq/buckets-of-a-mapped-view.cp	run	interp	pass	
 std-seq/chain-1.cp	check	next	pass	
 std-seq/chain-1.cp	run	canonical	pass	
 std-seq/chain-1.cp	run	cpp	pass	
