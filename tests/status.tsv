@@ -2420,7 +2420,10 @@ core-04/cut-int-any-base.cp	check	next	pass
 core-04/cut-int-any-base.cp	run	canonical	pass	
 core-04/cut-int-any-base.cp	run	engine	pass	
 core-04/cut-int-any-base.cp	run	interp	pass	
-core-04/cut-literal-fills-cut.cp	check	next	wrong-reject	check: program:5:19: E0302: expected `Cut<V>`, found `Int`
+core-04/cut-literal-fills-cut.cp	check	next	pass	
+core-04/cut-literal-fills-cut.cp	run	canonical	pass	
+core-04/cut-literal-fills-cut.cp	run	engine	pass	
+core-04/cut-literal-fills-cut.cp	run	interp	pass	
 core-04/cut-literal-range-to-piece-labels.cp	check	next	pass	
 core-04/cut-literal-range-to-piece-labels.cp	run	canonical	pass	
 core-04/cut-literal-range-to-piece-labels.cp	run	cpp	pass	
@@ -2967,8 +2970,15 @@ core-04/list-receiver-meets-an-array-self.cp	run	canonical	pass
 core-04/list-receiver-meets-an-array-self.cp	run	cpp	pass	
 core-04/list-receiver-meets-an-array-self.cp	run	engine	pass	
 core-04/list-receiver-meets-an-array-self.cp	run	interp	pass	
-core-04/literal-cut-param-outside.cp	check	next	wrong-error	wanted E0902 on line 5, got: check: program:5:13: E0302: expected `Cut<D>`, found `Int`
-core-04/literal-cut-param.cp	check	next	wrong-reject	check: program:7:12: E0302: expected `Cut<D>`, found `Int`
+core-04/literal-cut-counts-positions-before-it.cp	check	next	pass	
+core-04/literal-cut-counts-positions-before-it.cp	run	canonical	pass	
+core-04/literal-cut-counts-positions-before-it.cp	run	engine	pass	
+core-04/literal-cut-counts-positions-before-it.cp	run	interp	pass	
+core-04/literal-cut-param-outside.cp	check	next	pass	E0902: `5` is never a cut of `D`
+core-04/literal-cut-param.cp	check	next	pass	
+core-04/literal-cut-param.cp	run	canonical	pass	
+core-04/literal-cut-param.cp	run	engine	pass	
+core-04/literal-cut-param.cp	run	interp	pass	
 core-04/literal-outside-domain.cp	check	next	pass	E0902: `9` is never a position of `V`
 core-04/literal-position-in-list-outside.cp	check	next	pass	E0902: `7` is never a position of `V`
 core-04/literal-position-in-list.cp	check	next	pass	
@@ -2976,7 +2986,10 @@ core-04/literal-position-in-list.cp	run	canonical	pass
 core-04/literal-position-in-list.cp	run	cpp	pass	
 core-04/literal-position-in-list.cp	run	engine	pass	
 core-04/literal-position-in-list.cp	run	interp	pass	
-core-04/literal-position.cp	check	next	wrong-reject	check: program:7:11: E0302: expected `Cut<V>`, found `Int`
+core-04/literal-position.cp	check	next	pass	
+core-04/literal-position.cp	run	canonical	pass	
+core-04/literal-position.cp	run	engine	pass	
+core-04/literal-position.cp	run	interp	pass	
 core-04/literal-range-table-int-keys.cp	check	next	pass	
 core-04/literal-range-table-int-keys.cp	run	canonical	pass	
 core-04/literal-range-table-int-keys.cp	run	cpp	pass	
@@ -17039,7 +17052,7 @@ std-search/first-true-call-count.cp	check	next	pass
 std-search/first-true-call-count.cp	run	canonical	pass	
 std-search/first-true-call-count.cp	run	engine	pass	
 std-search/first-true-call-count.cp	run	interp	pass	
-std-search/last-true-was-bsearch-last.cp	check	next	wrong-error	wanted E0503 on line 4, got: check: program:4:7: E0203: `Range<Int>` has no member `bsearch_last`
+std-search/last-true-was-bsearch-last.cp	check	next	pass	E0503: `.bsearch_last` is gone in 0.3; it is `.last_true` = help: write `0..10).last_true(x => x < 3)`
 std-search/parallel_bsearch-1.cp	check	next	pass	
 std-search/parallel_bsearch-1.cp	run	canonical	pass	
 std-search/parallel_bsearch-1.cp	run	engine	pass	
@@ -18037,7 +18050,10 @@ std-seq/seq-u06-sorted-bounds.cp	run	canonical	pass
 std-seq/seq-u06-sorted-bounds.cp	run	cpp	pass	
 std-seq/seq-u06-sorted-bounds.cp	run	engine	pass	
 std-seq/seq-u06-sorted-bounds.cp	run	interp	pass	
-std-seq/seq-u07-range-fold-table.cp	check	next	wrong-reject	check: program:4:30: E0302: expected `Cut<0..5>`, found `Int`
+std-seq/seq-u07-range-fold-table.cp	check	next	pass	
+std-seq/seq-u07-range-fold-table.cp	run	canonical	pass	
+std-seq/seq-u07-range-fold-table.cp	run	engine	pass	
+std-seq/seq-u07-range-fold-table.cp	run	interp	pass	
 std-seq/seq-u08-scan-over-slice.cp	check	next	wrong-reject	check: program:3:7: E0203: `Slice<List<Int>>` has no member `scan`
 std-seq/seq-u10-runs.cp	check	next	pass	
 std-seq/seq-u10-runs.cp	run	canonical	pass	
@@ -18104,7 +18120,10 @@ std-seq/seq-u22-flat-map-concat.cp	run	canonical	pass
 std-seq/seq-u22-flat-map-concat.cp	run	cpp	pass	
 std-seq/seq-u22-flat-map-concat.cp	run	engine	pass	
 std-seq/seq-u22-flat-map-concat.cp	run	interp	pass	
-std-seq/seq-u23-running-extreme.cp	check	next	wrong-reject	check: program:4:16: E0302: expected `Cut<0..3>`, found `Int`
+std-seq/seq-u23-running-extreme.cp	check	next	pass	
+std-seq/seq-u23-running-extreme.cp	run	canonical	pass	
+std-seq/seq-u23-running-extreme.cp	run	engine	pass	
+std-seq/seq-u23-running-extreme.cp	run	interp	pass	
 std-seq/seq-u24-separator.cp	check	next	pass	
 std-seq/seq-u24-separator.cp	run	canonical	pass	
 std-seq/seq-u24-separator.cp	run	cpp	pass	

@@ -1116,11 +1116,10 @@ impl<'a> Infer<'a> {
             };
             return self.int_as_struct(v, (tr, method, f), want_s);
         }
-        // An integer range's cut before `x` is `x` (R04.4.30): a cut of `Int` where one of an
-        // anonymous range is wanted is that cut, checked to be one of its cuts.
-        if let Some(d) = self.int_cut_into(&have, &want_s) {
-            return self.int_cut_as(e, d, want_s);
-        }
+        let e = match self.as_cut(&have, e, &want_s) {
+            Ok(cut) => return cut,
+            Err(e) => *e,
+        };
         match (&have, &want_s) {
             // An anonymous range's position is its `Int` (R04.3.4).
             (Ty::Dom(d), Ty::Int) if self.domains[&d].anonymous() => self.position_int(e),
