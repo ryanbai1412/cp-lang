@@ -1,12 +1,23 @@
-# The recovery mutant generator, frozen (plan/next/design/testing.md,
+# The recovery mutant generator, frozen (plan/next/design/editor/testing.md,
 # crates/cpl-cases-bin/tests/recovery_mutants.rs). The mutant set is a function of
-# this file: the generator's version, its seed, and the corpus files with their hash.
-# `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`
-# rewrites it, keeping the seed and the list while each file in it is there; with
-# `CPL_RECOVER_FREEZE=repick` it lists the longest solutions afresh. An edited
-# solution changes the set, so a refreeze records the nightly's ratchets afresh.
+# this file: the generator's version, its seed, and the listed corpus files as they
+# are at `commit`; `hash` is theirs. The per-commit sample and the nightly both read
+# the files at `commit`, so an edit landed after it moves no mutant. A clone without
+# `commit` (CI's are shallow) fetches it alone: `git fetch --depth=1 origin <commit>`
+# (.github/actions/fetch-mutations-pin); the test fails until it does.
+#
+# To refreeze, after a generator change or to take in edited solutions:
+#   1. land the edits the set should hold, so origin/main has them;
+#   2. `git fetch origin main`, then run
+#      `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`.
+#      It pins the newest commit HEAD shares with origin/main and keeps the seed and
+#      the list while every listed file is there at that commit;
+#      `CPL_RECOVER_FREEZE=repick` lists the 200 longest solutions afresh;
+#   3. commit this file with the generator change, if any. The set is new, so record
+#      the nightly's recover.*.N ratchets in tests/metrics.toml afresh from its next run.
 generator = 3
 seed = 1
+commit = "abad4a20571ad4d008078bfa26d8524a3bccde95"
 hash = "a58863bbd0dcfbc5"
 files = [
   "corpus/problems/cco23p5/port.cp",

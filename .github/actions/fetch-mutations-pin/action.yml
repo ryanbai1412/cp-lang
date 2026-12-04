@@ -1,0 +1,20 @@
+name: fetch-mutations-pin
+description: >
+  Fetches the one commit tests/mutations.toml pins into a shallow checkout, without deepening
+  the clone: the recovery mutants read their corpus files at that commit
+  (crates/cpl-cases-bin/tests/recovery_mutants.rs) and fail when this clone lacks it.
+runs:
+  using: composite
+  steps:
+    - name: Fetch the commit tests/mutations.toml pins
+      shell: bash
+      run: |
+        pin=$(sed -n 's/^commit = "\([0-9a-f]\{40\}\)"$/\1/p' tests/mutations.toml)
+        if [ -z "$pin" ]; then
+          echo "tests/mutations.toml pins no commit" >&2
+          exit 1
+        fi
+        if ! git cat-file -e "$pin^{commit}" 2>/dev/null; then
+          . scripts/retry.sh
+          retry git fetch -q --no-tags --depth=1 origin "$pin"
+        fi

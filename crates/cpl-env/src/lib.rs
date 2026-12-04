@@ -136,8 +136,9 @@ vars! {
     /// (`git rev-parse HEAD`), to replay a sample a failing run printed.
     RECOVER_SEED = "CPL_RECOVER_SEED";
     /// Set (to anything): the recovery mutants test writes `tests/mutations.toml` afresh, the
-    /// generator's version, the corpus files and their hash, keeping the seed and the file list
-    /// while each listed file is there; `repick` lists the longest solutions afresh.
+    /// generator's version, the commit pinned (the newest HEAD shares with origin/main), the
+    /// corpus files and their hash, keeping the seed and the file list while each listed file is
+    /// there at that commit; `repick` lists the longest solutions afresh.
     RECOVER_FREEZE = "CPL_RECOVER_FREEZE";
     /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
     /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists

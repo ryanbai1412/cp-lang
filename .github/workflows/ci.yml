@@ -142,6 +142,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The recovery mutants read their corpus at tests/mutations.toml's pinned commit.
+      - uses: ./.github/actions/fetch-mutations-pin
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-test

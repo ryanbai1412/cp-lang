@@ -300,6 +300,8 @@ fn repo() -> PathBuf {
 struct Frozen {
     generator: u32,
     seed: u64,
+    /// The commit whose tree the listed files are read from, never the working tree's.
+    commit: String,
     hash: String,
     files: Vec<String>,
 }
@@ -324,6 +326,7 @@ impl Frozen {
         Frozen {
             generator: number("generator") as u32,
             seed: number("seed"),
+            commit: value("commit"),
             hash: value("hash"),
             files: (text.lines())
                 .filter_map(|l| l.trim().strip_prefix('"')?.strip_suffix("\","))
@@ -337,27 +340,32 @@ impl Frozen {
             .map(|f| format!("  \"{f}\",\n"))
             .collect();
         format!(
-            "# The recovery mutant generator, frozen (plan/next/design/testing.md,\n\
+            "# The recovery mutant generator, frozen (plan/next/design/editor/testing.md,\n\
              # crates/cpl-cases-bin/tests/recovery_mutants.rs). The mutant set is a function of\n\
-             # this file: the generator's version, its seed, and the corpus files with their hash.\n\
-             # `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`\n\
-             # rewrites it, keeping the seed and the list while each file in it is there; with\n\
-             # `CPL_RECOVER_FREEZE=repick` it lists the longest solutions afresh. An edited\n\
-             # solution changes the set, so a refreeze records the nightly's ratchets afresh.\n\
-             generator = {}\nseed = {}\nhash = \"{}\"\nfiles = [\n{files}]\n",
-            self.generator, self.seed, self.hash
+             # this file: the generator's version, its seed, and the listed corpus files as they\n\
+             # are at `commit`; `hash` is theirs. The per-commit sample and the nightly both read\n\
+             # the files at `commit`, so an edit landed after it moves no mutant. A clone without\n\
+             # `commit` (CI's are shallow) fetches it alone: `git fetch --depth=1 origin <commit>`\n\
+             # (.github/actions/fetch-mutations-pin); the test fails until it does.\n\
+             #\n\
+             # To refreeze, after a generator change or to take in edited solutions:\n\
+             #   1. land the edits the set should hold, so origin/main has them;\n\
+             #   2. `git fetch origin main`, then run\n\
+             #      `CPL_RECOVER_FREEZE=1 cargo test -p cpl-cases-bin --test recovery_mutants frozen`.\n\
+             #      It pins the newest commit HEAD shares with origin/main and keeps the seed and\n\
+             #      the list while every listed file is there at that commit;\n\
+             #      `CPL_RECOVER_FREEZE=repick` lists the {LONGEST} longest solutions afresh;\n\
+             #   3. commit this file with the generator change, if any. The set is new, so record\n\
+             #      the nightly's recover.*.N ratchets in tests/metrics.toml afresh from its next run.\n\
+             generator = {}\nseed = {}\ncommit = \"{}\"\nhash = \"{}\"\nfiles = [\n{files}]\n",
+            self.generator, self.seed, self.commit, self.hash
         )
     }
 
-    /// Each frozen file's path and text.
+    /// Each frozen file's path and its text at the pinned commit.
     fn corpus(&self) -> Vec<(String, String)> {
-        (self.files.iter())
-            .map(|f| {
-                let text = std::fs::read_to_string(repo().join(f))
-                    .unwrap_or_else(|e| panic!("{FROZEN} lists {f}: {e}"));
-                (f.clone(), text)
-            })
-            .collect()
+        let texts = at_commit(&self.commit, &self.files);
+        self.files.iter().cloned().zip(texts).collect()
     }
 
     /// The prefix family's solutions: indices of `PREFIXED` files spread over the frozen list.
@@ -383,39 +391,119 @@ fn corpus_hash(corpus: &[(String, String)]) -> String {
     format!("{:016x}", fnv(&parts))
 }
 
-/// Writes `tests/mutations.toml` from the corpus as it is, keeping the seed.
+/// Runs git in the repo with `input` on its stdin; its stdout, or why it failed.
+fn git(args: &[&str], input: Option<String>) -> Result<Vec<u8>, String> {
+    use std::process::{Command, Stdio};
+    let shown = format!("git {}", args.join(" "));
+    let mut child = (Command::new("git").args(args).current_dir(repo()))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("{shown}: {e}"))?;
+    let mut stdin = child.stdin.take().unwrap();
+    // A thread feeds stdin, so a large stdout never blocks git while it still reads.
+    let feed = std::thread::spawn(move || {
+        use std::io::Write;
+        stdin.write_all(input.unwrap_or_default().as_bytes())
+    });
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("{shown}: {e}"))?;
+    let fed = feed.join().unwrap();
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(format!("{shown}: {}: {}", out.status, err.trim()));
+    }
+    fed.map_err(|e| format!("{shown}: stdin: {e}"))?;
+    Ok(out.stdout)
+}
+
+/// Fails, saying how to fetch it, unless this clone has `commit`.
+fn pinned(commit: &str) {
+    let spec = format!("{commit}^{{commit}}");
+    if let Err(e) = git(&["cat-file", "-e", &spec], None) {
+        panic!(
+            "{FROZEN} pins commit {commit}, which this clone cannot read ({e}); fetch it alone \
+             with `git fetch --depth=1 origin {commit}`. The mutants never fall back to the \
+             working tree."
+        );
+    }
+}
+
+/// The text of each of `files` at `commit`, read through git so the working tree plays no part.
+fn at_commit(commit: &str, files: &[String]) -> Vec<String> {
+    pinned(commit);
+    let asked: String = files.iter().map(|f| format!("{commit}:{f}\n")).collect();
+    let out = git(&["cat-file", "--batch"], Some(asked)).unwrap_or_else(|e| panic!("{e}"));
+    let mut rest = &out[..];
+    let mut texts = Vec::with_capacity(files.len());
+    for f in files {
+        let nl = rest.iter().position(|&b| b == b'\n').unwrap();
+        let header = std::str::from_utf8(&rest[..nl]).unwrap();
+        let size = match header.split(' ').collect::<Vec<_>>()[..] {
+            [_, "blob", size] => size.parse::<usize>().unwrap(),
+            _ => panic!("{FROZEN} lists {f}, which commit {commit} lacks: `{header}`"),
+        };
+        let body = &rest[nl + 1..nl + 1 + size];
+        let text =
+            String::from_utf8(body.to_vec()).unwrap_or_else(|e| panic!("{f} at {commit}: {e}"));
+        texts.push(text);
+        rest = &rest[nl + 2 + size..];
+    }
+    texts
+}
+
+/// The commit a refreeze pins: the newest one HEAD shares with origin/main, so a land's rebase
+/// keeps it.
+fn freeze_commit() -> String {
+    let out = git(&["merge-base", "HEAD", "origin/main"], None).unwrap_or_else(|e| {
+        panic!("a refreeze pins a commit on origin/main; run `git fetch origin main` ({e})")
+    });
+    String::from_utf8(out).unwrap().trim().to_string()
+}
+
+/// Writes `tests/mutations.toml` from the corpus at `freeze_commit()`, keeping the seed.
 fn freeze() {
     let path = repo().join(FROZEN);
     let old = (std::fs::read_to_string(&path).ok()).map(|t| Frozen::parse(&t));
     let repick = cpl_env::RECOVER_FREEZE.text().as_deref() == Some("repick");
+    let commit = freeze_commit();
     let mut frozen = Frozen {
         generator: GENERATOR,
         seed: old.as_ref().map_or(1, |f| f.seed),
         hash: String::new(),
-        files: frozen_files(old.map(|f| f.files).filter(|_| !repick)),
+        files: frozen_files(&commit, old.map(|f| f.files).filter(|_| !repick)),
+        commit,
     };
     frozen.hash = corpus_hash(&frozen.corpus());
     std::fs::write(&path, frozen.render()).unwrap();
     eprintln!("wrote {}", path.display());
 }
 
-/// The files a freeze lists: the `kept` list while every file in it is there, so an edit to one
-/// solution moves no other between shards, or else the `LONGEST` longest solutions.
-fn frozen_files(kept: Option<Vec<String>>) -> Vec<String> {
-    if let Some(kept) = kept.filter(|k| k.iter().all(|f| repo().join(f).is_file())) {
-        return kept;
-    }
-    let root = repo().join("corpus/problems");
-    let mut all: Vec<(String, usize)> = (std::fs::read_dir(&root).unwrap())
-        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .map(|d| format!("corpus/problems/{d}/port.cp"))
-        .filter_map(|f| {
-            Some((
-                f.clone(),
-                std::fs::read_to_string(repo().join(&f)).ok()?.len(),
-            ))
+/// The files a freeze lists: the `kept` list while every file in it is there at `commit`, so an
+/// edit to one solution moves no other between shards, or else the `LONGEST` longest solutions.
+fn frozen_files(commit: &str, kept: Option<Vec<String>>) -> Vec<String> {
+    pinned(commit);
+    let tree = git(
+        &["ls-tree", "-r", "-l", "-z", commit, "--", "corpus/problems"],
+        None,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    // Each entry is `<mode> blob <object> <size>\t<path>`; a solution is `corpus/problems/<p>/port.cp`.
+    let mut all: Vec<(String, usize)> = (tree.split(|&b| b == 0))
+        .filter_map(|e| {
+            let (meta, path) = std::str::from_utf8(e).ok()?.split_once('\t')?;
+            let dir = path
+                .strip_prefix("corpus/problems/")?
+                .strip_suffix("/port.cp")?;
+            let size = meta.split_whitespace().nth(3)?.parse().ok()?;
+            (!dir.contains('/')).then(|| (path.to_string(), size))
         })
         .collect();
+    if let Some(kept) = kept.filter(|k| k.iter().all(|f| all.iter().any(|(p, _)| p == f))) {
+        return kept;
+    }
     all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     all.truncate(LONGEST);
     all.into_iter().map(|(f, _)| f).collect()
@@ -512,7 +600,8 @@ fn the_generator_is_frozen() {
     assert_eq!(
         corpus_hash(&frozen.corpus()),
         frozen.hash,
-        "a file {FROZEN} lists changed; {refreeze}"
+        "the files {FROZEN} lists at its commit are not the ones its hash froze (an edit to \
+         the list or the pin by hand?); {refreeze}"
     );
     assert_eq!(Frozen::parse(&frozen.render()).files, frozen.files);
 }
@@ -542,15 +631,29 @@ fn a_seed_makes_the_same_mutants_and_the_sample_takes_each_kind() {
 
 #[test]
 fn a_refreeze_keeps_the_list_while_its_files_are_there() {
-    let listed = Frozen::read().files;
-    let kept = vec![listed[3].clone(), listed[0].clone()];
-    assert_eq!(frozen_files(Some(kept.clone())), kept);
-    let gone = vec![
-        listed[0].clone(),
-        "corpus/problems/gone/port.cp".to_string(),
-    ];
-    assert_eq!(frozen_files(Some(gone)).len(), LONGEST);
-    assert_eq!(frozen_files(None).len(), LONGEST);
+    let Frozen { commit, files, .. } = Frozen::read();
+    let kept = vec![files[3].clone(), files[0].clone()];
+    assert_eq!(frozen_files(&commit, Some(kept.clone())), kept);
+    let gone = vec![files[0].clone(), "corpus/problems/gone/port.cp".to_string()];
+    assert_eq!(frozen_files(&commit, Some(gone)).len(), LONGEST);
+    let picked = frozen_files(&commit, None);
+    assert_eq!(picked.len(), LONGEST);
+}
+
+#[test]
+fn the_mutants_read_the_pinned_commit_not_the_working_tree() {
+    let frozen = Frozen::read();
+    let file = &frozen.files[0];
+    let shown = git(&["show", &format!("{}:{file}", frozen.commit)], None).unwrap();
+    let corpus = frozen.corpus();
+    assert_eq!((&corpus[0].0, corpus[0].1.as_bytes()), (file, &shown[..]));
+    let gone = "0000000000000000000000000000000000000001";
+    let err = std::panic::catch_unwind(|| at_commit(gone, &frozen.files[..1])).unwrap_err();
+    let msg = (err.downcast_ref::<String>()).expect("a formatted panic");
+    assert!(
+        msg.contains(&format!("git fetch --depth=1 origin {gone}")),
+        "an unreadable pin names the fetch to run: {msg}"
+    );
 }
 
 #[test]
