@@ -1,13 +1,22 @@
 //! An edit inside one fn's body checks and lowers that body again and no other (db.md, early
-//! cutoff; check counter.edit-work): every other body's answer reads only its own item. The
-//! counts are ratcheted in check.md section 9.
+//! cutoff): every other body's answer reads only its own item. These are the five `incr.*`
+//! checks (items.md 7a, I0); each count is ratcheted in check.md section 9: lower a bound when
+//! it falls, never raise it.
 use super::*;
 
 const BASE: &str = "fn f(x: Int) -> Int:\n    x + 1\n\nfn g(y: Int) -> Int:\n    f(y) * 2\n\nfn h(z: Int) -> Int:\n    g(z) - f(z)\n\nprint(h(3))\n";
 
+/// A trait with one impl, a fn that asks for it and one that doesn't.
+const TRAITS: &str = "trait Tag:\n    fn tag(self) -> Int\n\nstruct P: x: Int\n\nstruct Q: y: Int\n\nimpl Tag for P:\n    fn tag(self) -> Int = self.x\n\nfn f(p: P) -> Int:\n    p.tag() + 1\n\nfn g(q: Q) -> Int:\n    q.y * 2\n\nprint(f(P(1)), g(Q(2)))\n";
+
 /// How many times `body` and `lowered` computed for the build of `edited` after `BASE`'s.
 fn redone(edited: &str) -> (usize, usize) {
-    let (db, root) = alone(BASE, &Roots::std());
+    redone_from(BASE, edited)
+}
+
+/// How many times `body` and `lowered` computed for the build of `edited` after `base`'s.
+fn redone_from(base: &str, edited: &str) -> (usize, usize) {
+    let (db, root) = alone(base, &Roots::std());
     let build = Build::program(None, Checks::CHECKED);
     let count = |db: &Db, q: &str| db.computed().get(q).copied().unwrap_or(0);
     let _ = crate::compile(&db, &root, false, &build, None);
@@ -20,6 +29,7 @@ fn redone(edited: &str) -> (usize, usize) {
     )
 }
 
+/// incr.body-edit-local: at target.
 #[test]
 fn an_edit_inside_one_body_checks_and_lowers_only_that_body() {
     assert_eq!(redone(&BASE.replace("f(y) * 2", "f(y) * 20 + 1")), (1, 1));
@@ -30,17 +40,48 @@ fn an_edit_to_a_top_level_statement_checks_no_body() {
     assert_eq!(redone(&BASE.replace("print(h(3))", "print(h(4) + 1)")).0, 0);
 }
 
+/// incr.blank-line-local: 1 today, the body below the line, whose spans moved (target 0).
+#[test]
+fn a_blank_line_above_an_item_checks_at_most_the_bodies_measured() {
+    let bodies = redone(&BASE.replace("fn g(y", "\nfn g(y")).0;
+    assert!(bodies <= 1, "{bodies} bodies");
+}
+
 #[test]
 fn a_comment_after_the_last_item_checks_no_body() {
     assert_eq!(redone(&format!("{BASE}// done\n")), (0, 0));
 }
 
-/// A signature edit reruns the bodies that read it, std's included: 46 today (check.md 0.1,
-/// section 9). Lower the bound when it falls; never raise it.
+/// incr.signature-edit-local: a signature edit reruns the bodies that read it, std's included:
+/// 46 today (check.md 0.1; target: its callers only, std 0).
 #[test]
 fn a_signature_edit_checks_at_most_the_bodies_measured() {
     let edited = (BASE.replace("fn h(z: Int) -> Int:", "fn h(z: Int, k: Int) -> Int:"))
         .replace("print(h(3))", "print(h(3, 0))");
     let bodies = redone(&edited).0;
     assert!(bodies <= 46, "{bodies} bodies");
+}
+
+/// incr.impl-edit-local: adding an impl reruns 74 bodies today and removing it 73, std's
+/// included (target: the bodies that asked for `Tag`, here `f`).
+#[test]
+fn adding_or_removing_an_impl_checks_at_most_the_bodies_measured() {
+    let with_q = TRAITS.replace(
+        "fn f(p",
+        "impl Tag for Q:\n    fn tag(self) -> Int = self.y\n\nfn f(p",
+    );
+    let added = redone_from(TRAITS, &with_q).0;
+    let removed = redone_from(&with_q, TRAITS).0;
+    assert!(
+        added <= 74 && removed <= 73,
+        "{added} bodies adding, {removed} removing"
+    );
+}
+
+/// incr.add-item-local: adding a fn reruns 47 bodies today, std's included (target 1, its own).
+#[test]
+fn adding_an_item_checks_at_most_the_bodies_measured() {
+    let edited = BASE.replace("print(h(3))", "fn k(w: Int) -> Int:\n    w\n\nprint(h(3))");
+    let bodies = redone(&edited).0;
+    assert!(bodies <= 47, "{bodies} bodies");
 }

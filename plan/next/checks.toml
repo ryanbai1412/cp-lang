@@ -1706,14 +1706,20 @@ id = "incr.blank-line-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "a blank line inserted above item k recomputes no body query"
-built = false
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 1 body today (target 0).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "a_blank_line_above_an_item_checks_at_most_the_bodies_measured"
 
 [[check]]
 id = "incr.body-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "an edit inside body k recomputes body(k) and lowered(k) and no other (cpl-driver test early_cutoff)"
-built = false
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: at target: 1 body and 1 lowered.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "an_edit_inside_one_body_checks_and_lowers_only_that_body, an_edit_to_a_top_level_statement_checks_no_body, a_comment_after_the_last_item_checks_no_body"
 
 [[check]]
 id = "recover.far"
@@ -1773,21 +1779,30 @@ id = "incr.signature-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "editing one fn signature reruns only that signature and the bodies that read it; std 0"
-built = false
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 46 bodies today, std's included (target: its callers).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "a_signature_edit_checks_at_most_the_bodies_measured"
 
 [[check]]
 id = "incr.impl-edit-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "adding or removing an impl reruns its module_index, impls_for of that trait and the bodies that asked"
-built = false
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 74 bodies adding, 73 removing today (target: the bodies that asked).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "adding_or_removing_an_impl_checks_at_most_the_bodies_measured"
 
 [[check]]
 id = "incr.add-item-local"
 step = "p1.10"
 tier = "blocking"
 oracle = "adding an item reruns scope and resolve of its module and importers, 0 bodies whose resolve is unchanged"
-built = false
+# cpl-driver early_cutoff; the bound ratchets in check.md section 9: 47 bodies today (target 1, its own).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "adding_an_item_checks_at_most_the_bodies_measured"
 
 [[check]]
 id = "arch.no-decls-reach"
