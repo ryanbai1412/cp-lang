@@ -881,7 +881,7 @@ impl Decls {
     pub(crate) fn operator_fns(&self) -> Arc<Vec<(Sym, FnId)>> {
         Arc::new(
             (self.operators.iter())
-                .filter_map(|(o, _)| Some((*o, self.operator_fn(self.text(*o), true)?)))
+                .filter_map(|(o, _)| Some((*o, self.operator_fn_of(*o, true)?)))
                 .chain(self.op_fns.iter().copied())
                 .collect(),
         )
