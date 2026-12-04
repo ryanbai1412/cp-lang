@@ -19,10 +19,8 @@ const PARSER: &str = "habits: parser recovery, by construct family";
 
 const OWED: &[(&str, &str)] = &[
     ("bad_operands_2", CHECKER),
-    ("bare_tuple_pattern_2", PARSER),
     ("bracket_type_args", PARSER),
     ("by_twin", CHECKER),
-    ("c_case", PARSER),
     ("c_decl_error", PARSER),
     ("c_range_for_3", PARSER),
     ("changes", PARSER),
@@ -40,7 +38,6 @@ const OWED: &[(&str, &str)] = &[
     ("join_receiver", CHECKER),
     ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),
-    ("list_pattern", PARSER),
     ("list_resize", CHECKER),
     ("map_insert", CHECKER),
     ("member_for_call_2", CHECKER),
@@ -58,7 +55,6 @@ const OWED: &[(&str, &str)] = &[
     ("sum", LINT),
     ("sum_2", LINT),
     ("tuple_assign", PARSER),
-    ("tuple_assign_2", PARSER),
     ("undeclared_return", K1),
     ("unknown_member_10", CHECKER),
     ("unknown_member_9", CHECKER),

@@ -49,6 +49,7 @@ impl Parser<'_> {
                 }
                 self.finish();
             }
+            T::LBracket => self.list_pattern(),
             T::SelfKw => {
                 self.start(NodeKind::PathPat);
                 self.bump();

@@ -546,6 +546,9 @@ pub static STEP_WORDS: [&str; 1] = ["step"];
 /// Other languages' word before a constructor call: `new P(x: 1)` (`foreign_new`).
 pub static NEW_WORDS: [&str; 1] = ["new"];
 
+/// Other languages' word before a `match` arm's pattern: C's `case 1:` (`c_case`).
+pub static CASE_WORDS: [&str; 1] = ["case"];
+
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).
 pub static PRINTS_ITEMS: &str = "print";
@@ -732,7 +735,7 @@ pub static TUPLE_ASSIGN: Shape = shape(
 );
 pub static TUPLE_ASSIGN_2: Shape = shape(
     "tuple_assign_2",
-    codes::UNEXPECTED_TOKEN,
+    codes::EXPECTED_TOKEN,
     "several names are assigned at once in parentheses: `(a, b) = (b, a)`",
     "",
 );

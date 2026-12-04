@@ -276,6 +276,7 @@ impl Parser<'_> {
     fn expr_or_assign(&mut self, stmt: bool) {
         let at = self.checkpoint();
         self.expr();
+        let bare = self.bare_tuple_lhs(at, stmt);
         let named = self.at(T::Ident) && self.nth(1) == T::Eq && self.glued(1);
         if matches!(self.peek(), T::Eq | T::OpEq) || named {
             self.start_at(at, NodeKind::AssignStmt);
@@ -283,7 +284,9 @@ impl Parser<'_> {
                 self.bump();
             }
             self.bump();
+            let rhs = self.checkpoint();
             self.expr();
+            self.bare_tuple_rhs(rhs, bare);
         } else if stmt {
             self.start_at(at, NodeKind::ExprStmt);
         } else {
@@ -615,7 +618,7 @@ impl Parser<'_> {
         self.bump();
         while !self.c_for() {
             self.start(NodeKind::ForClause);
-            self.pattern();
+            self.bare_tuple_pattern();
             if self.of_word() || self.want(T::In, "`in` and what to walk") {
                 self.expr();
             }
@@ -690,7 +693,7 @@ impl Parser<'_> {
 
     fn arm(&mut self) {
         self.start(NodeKind::MatchArm);
-        self.pattern();
+        self.case_pattern();
         // A guard is never a lambda: its `=>` starts the arm's value.
         if self.eat(T::If) {
             self.expr_at(crate::ops::Level::Expr);
@@ -698,14 +701,7 @@ impl Parser<'_> {
         // `p: body` is not an arm (decision 4.1): one error whose fix
         // writes `=>`, and the body after it is still kept.
         if self.at(T::Colon) {
-            let span = self.span();
-            self.diagnostics
-                .push(msgs::syntax::COLON_ARM.error(span, &[]).with_fix(
-                    cpl_diag::habits::REPLACE_WITH.say(&[&"=>"]),
-                    span,
-                    " =>",
-                ));
-            self.block();
+            self.colon_arm();
         } else if self.want(T::FatArrow, "`=>` and the arm's value") {
             if self.semi_run_ahead() {
                 // `p => a; b`: the statements on the line are the arm's block (R01.2.5).

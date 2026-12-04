@@ -184,4 +184,143 @@ impl Parser<'_> {
         self.bump_as(T::Skipped);
         true
     }
+
+    /// `for a, b in xs`: a tuple pattern with no parentheses, read as the tuple it means with one
+    /// error that adds them.
+    pub(in crate::parser) fn bare_tuple_pattern(&mut self) {
+        let (at, start) = (self.checkpoint(), self.span().start);
+        self.pattern();
+        if !(self.at(T::Comma) && self.on_line_ahead(T::In)) {
+            return;
+        }
+        self.start_at(at, NodeKind::TuplePat);
+        while self.eat(T::Comma) {
+            self.pattern();
+        }
+        self.finish();
+        let tuple = Span::new(
+            start,
+            self.prev_token().map_or(start, |t| t.span.end).max(start),
+        );
+        let ours = format!("({})", self.src_text(tuple.start, tuple.end));
+        self.diagnostics.push(
+            (msgs::foreign::BARE_TUPLE_PATTERN.error(tuple, &[])).with_fix(
+                habits::BARE_TUPLE_PATTERN_2.say(&[]),
+                tuple,
+                &ours,
+            ),
+        );
+    }
+
+    /// `a, b = b, a` as a statement: the names before `=` read as the tuple they mean, with one
+    /// error whose fix adds the parentheses on both sides (`bare_tuple_rhs`).
+    pub(in crate::parser) fn bare_tuple_lhs(&mut self, at: Checkpoint, stmt: bool) -> bool {
+        if !(stmt && self.at(T::Comma) && self.on_line_ahead(T::Eq)) {
+            return false;
+        }
+        let tuple = self.bare_tuple_expr(at, |k| matches!(k, T::Newline | T::Indent | T::Dedent));
+        self.diagnostics.push(
+            (msgs::foreign::BARE_TUPLE_PATTERN.error(tuple, &[]))
+                .with_help(habits::TUPLE_ASSIGN_2.say(&[]))
+                .with_edits(
+                    habits::BARE_TUPLE_PATTERN_2.say(&[]),
+                    vec![
+                        (Span::point(tuple.start), "(".into()),
+                        (Span::point(tuple.end), ")".into()),
+                    ],
+                ),
+        );
+        true
+    }
+
+    /// The value side of `a, b = b, a`, after a bare tuple before the `=`: its parentheses join
+    /// the fix.
+    pub(in crate::parser) fn bare_tuple_rhs(&mut self, at: Checkpoint, bare: bool) {
+        if !(bare && self.at(T::Comma)) {
+            return;
+        }
+        let tuple = self.bare_tuple_expr(at, |k| matches!(k, T::Eq | T::OpEq));
+        if let Some(fix) = self
+            .diagnostics
+            .last_mut()
+            .and_then(|d| d.fixes.first_mut())
+        {
+            fix.edits.push((Span::point(tuple.start), "(".into()));
+            fix.edits.push((Span::point(tuple.end), ")".into()));
+        }
+    }
+
+    /// Wraps the expression at `at` and the ones after its commas in a `TupleExpr`; the span runs
+    /// from the first significant token after the last `stop` token.
+    fn bare_tuple_expr(&mut self, at: Checkpoint, stop: fn(TokenKind) -> bool) -> Span {
+        let start = (self.tokens[..self.pos].iter().rev())
+            .take_while(|t| !stop(t.kind))
+            .filter(|t| !t.kind.is_trivia())
+            .last()
+            .map_or(self.span().start, |t| t.span.start);
+        self.start_at(at, NodeKind::TupleExpr);
+        while self.eat(T::Comma) {
+            self.expr();
+        }
+        self.finish();
+        Span::new(
+            start,
+            self.prev_token().map_or(start, |t| t.span.end).max(start),
+        )
+    }
+
+    /// `case 1:`, C's arm: the word skipped and the `:` read as `=>`, one error that fixes both.
+    pub(in crate::parser) fn case_pattern(&mut self) {
+        let named = self.at(T::Ident) && habits::CASE_WORDS.contains(&self.text());
+        if !(named && !matches!(self.nth(1), T::FatArrow | T::Colon | T::If | T::Newline)) {
+            return self.pattern();
+        }
+        let (word, text) = (self.span(), self.text());
+        self.bump_as(T::Skipped);
+        let from = self.span().start;
+        self.pattern();
+        let pattern = self.src_text(from, self.span().start.max(from));
+        let mut edits = vec![(Span::new(word.start, from), String::new())];
+        if self.at(T::Colon) {
+            edits.push((self.span(), " =>".into()));
+        }
+        self.diagnostics.push(
+            (msgs::foreign::C_CASE.error(word, &[&text]))
+                .with_help(habits::C_CASE.say(&[&pattern]))
+                .with_edits(habits::WRITE.say(&[&format!("{pattern} =>")]), edits),
+        );
+    }
+
+    /// `p: body`, an arm with `:` (decision 4.1), and its body: one error whose fix writes `=>`,
+    /// and the body kept as a block. After `case`, whose error already fixes the `:`, the `:` over
+    /// an indented body reads as the `=>` it means, so the body is the arm's.
+    pub(in crate::parser) fn colon_arm(&mut self) {
+        let colon = self.span();
+        let covered = |d: &Diagnostic| {
+            (d.fixes.first()).is_some_and(|f| f.edits.iter().any(|e| e.0 == colon))
+        };
+        if !self.diagnostics.last().is_some_and(covered) {
+            self.diagnostics
+                .push((msgs::syntax::COLON_ARM.error(colon, &[])).with_fix(
+                    habits::REPLACE_WITH.say(&[&"=>"]),
+                    colon,
+                    " =>",
+                ));
+        } else if self.nth(1) == T::Newline && self.nth(2) == T::Indent {
+            self.bump_as(T::FatArrow);
+            return self.arm_body();
+        }
+        self.block();
+    }
+
+    /// `let [a, b] = xs`: a list unpacked; one error, read as a tuple pattern so the names bind.
+    pub(in crate::parser) fn list_pattern(&mut self) {
+        self.diagnostics.push(
+            (msgs::foreign::LIST_PATTERN.error(self.span(), &[]))
+                .with_help(habits::LIST_PATTERN.say(&[])),
+        );
+        self.list(NodeKind::TuplePat, T::RBracket, "the list pattern", |p| {
+            p.pattern()
+        });
+    }
 }
