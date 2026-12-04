@@ -11,7 +11,7 @@ version=$(fetch_optional https://cp-lang.org/version.json)
 version=${version:-'{}'}
 live=$(jq -r '.commit // empty' <<<"$version")
 built=$(jq -r '.built // empty' <<<"$version")
-gh run list -R "$repo" --workflow ci.yml --branch main --event push -L 60 \
+retry gh run list -R "$repo" --workflow ci.yml --branch main --event push -L 60 \
     --json databaseId,headSha,status,conclusion,updatedAt \
     --jq '.[] | select(.status == "in_progress" or (.status == "completed" and .conclusion != "cancelled")) | "\(.databaseId) \(.headSha) \(.updatedAt)"' |
 while read -r id sha updated; do
@@ -21,7 +21,7 @@ while read -r id sha updated; do
     # The live commit's own run is often cancelled and so never listed; a run
     # that ended before the live site was built is no newer than it.
     [ -z "$built" ] || [[ "$updated" > "$built" ]] || { echo "site-deployable: no passing commit since the live build ($built)" >&2; exit 0; }
-    jobs=$(gh run view "$id" -R "$repo" --json jobs --jq '.jobs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"')
+    jobs=$(retry gh run view "$id" -R "$repo" --json jobs --jq '.jobs[] | select(.name == "site build" or (.name | startswith("site browser tests"))) | "\(.conclusion) \(.name)"')
     grep -q '^success site build$' <<<"$jobs" || continue
     # Every part of the browser tests passed, and there was at least one.
     grep -q '^success site browser tests' <<<"$jobs" || continue
