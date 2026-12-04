@@ -122,9 +122,9 @@ component = "site"
 tier = "C"
 budget_s = 600
 reqs = []
-cmd = "pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke"
-ci = "node web/tests/run.mjs smoke"
-files = ["web/tests/smoke.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
+cmd = "pnpm --filter cp-lang-web build && node web/tests/run.mjs smoke intelligence"
+ci = "node web/tests/run.mjs smoke intelligence"
+files = ["web/tests/smoke.mjs", "web/tests/intelligence.mjs", "web/tests/run.mjs", "web/tests/browser.mjs"]
 
 [[suite]]
 id = "cpl-fmt.std-clean"

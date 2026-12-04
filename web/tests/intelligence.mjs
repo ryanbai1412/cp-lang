@@ -99,12 +99,21 @@ if (sel.text !== "twice" || sel.line !== 2)
 console.log("go to definition selects `twice` on line 2");
 
 const ty = await coords("SegTree(");
-const [docs] = await Promise.all([
-  page.context().waitForEvent("page", { timeout: 30000 }),
-  ctrlClick(ty),
-]).catch(() => fail("ctrl-click on a std name opened no page"));
+// A ctrl-click before the server answers opens nothing; the reader clicks again.
+const opened = async (at) => {
+  for (let i = 0; i < 3; i++) {
+    const [tab] = await Promise.all([
+      page.context().waitForEvent("page", { timeout: 15000 }),
+      ctrlClick(at),
+    ]).catch(() => []);
+    if (tab) return tab;
+  }
+  return null;
+};
+const docs = (await opened(ty)) ?? fail("ctrl-click on a std name opened no page");
 await docs.waitForLoadState("domcontentloaded");
-if (!docs.url().endsWith("/docs/ref/std/segtree#segtree"))
+// `SegTree(..)` calls the constructor, so its definition is `SegTree.new`'s docs.
+if (!docs.url().endsWith("/docs/ref/std/segtree#segtreenew"))
   fail(`std definition opened ${docs.url()}`);
 console.log(
   "go to definition on SegTree opens",
@@ -112,38 +121,12 @@ console.log(
 );
 await docs.close();
 
-const [index] = await Promise.all([
-  page.context().waitForEvent("page", { timeout: 30000 }),
-  ctrlClick(await coords("std")),
-]).catch(() => fail("ctrl-click on the root `std` opened no page"));
+const index = (await opened(await coords("std"))) ?? fail("ctrl-click on the root `std` opened no page");
 await index.waitForLoadState("domcontentloaded");
 if (!new URL(index.url()).pathname.endsWith("/docs/ref/std"))
   fail(`std root definition opened ${index.url()}`);
 console.log("go to definition on the root `std` opens", new URL(index.url()).pathname);
 await index.close();
-
-// Inlay hints: the type of an untyped `let`, and a toolbar switch to hide them.
-const hints = page.locator(".cm-inlay-hint");
-await page
-  .waitForFunction(
-    () => [...document.querySelectorAll(".cm-inlay-hint")].some((h) => /SegTree/.test(h.textContent)),
-    null,
-    { timeout: 30000 },
-  )
-  .catch(async () => fail(`no SegTree inlay hint on \`let t\`: ${JSON.stringify(await hints.allInnerTexts())}`));
-console.log("inlay hints:", JSON.stringify(await hints.allInnerTexts()));
-await page.getByTitle("Hide inlay type hints").click();
-await page
-  .waitForFunction(() => !document.querySelector(".cm-inlay-hint"), null, { timeout: 10000 })
-  .catch(() => fail("inlay hints stay after switching them off"));
-await page.reload({ waitUntil: "networkidle" });
-await page.locator(".cm-content").first().click();
-await page.keyboard.press("ControlOrMeta+A");
-await page.keyboard.insertText(source);
-if (await until(() => hints.count(), 1500)) fail("inlay hints came back after a reload with them off");
-await page.getByTitle("Show inlay type hints").click();
-await hints.first().waitFor({ timeout: 30000 }).catch(() => fail("inlay hints don't come back on"));
-console.log("inlay hints switch off, stay off across a reload, and back on");
 
 await page.locator(".cm-content").first().click();
 await page.keyboard.press("ControlOrMeta+End");

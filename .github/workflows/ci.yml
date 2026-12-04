@@ -134,7 +134,7 @@ jobs:
         with:
           name: site
           path: web/out
-      - run: node web/tests/run.mjs smoke
+      - run: node web/tests/run.mjs smoke intelligence
 
   # The compiler's unit and layer tests: every compiler crate, fast profile (R-T4).
   test:
