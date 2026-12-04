@@ -1,10 +1,10 @@
-//! The values `cpl laws` tries a law's arguments with. Each argument is tried with every value
+//! The values `cpl stress` tries a law's arguments with. Each argument is tried with every value
 //! its type's `samples()` lists, so a law over a type of your own runs once it says its samples.
 //!
 //! start: `Sample`, `Sample.samples`, `samples_of`
 //! example: `Bool.samples() == [false, true]`
 
-/// A type `cpl laws` tries a law's argument with: a short fixed list holding the values a law
+/// A type `cpl stress` tries a law's argument with: a short fixed list holding the values a law
 /// most often breaks at (zero, one, signs, the ends).
 pub trait Sample:
     /// The values an argument of this type is tried with, in the order they are tried.
@@ -48,7 +48,7 @@ impl<D: Domain> Sample for D:
         for k in 0..D.count: out.push(D.nth(k))
         out
 
-/// `T.samples()` for a type written as an argument: what `cpl laws` walks `x: T` with.
+/// `T.samples()` for a type written as an argument: what `cpl stress` walks `x: T` with.
 pub fn samples_of<T: Sample>() -> List<T> = T.samples()
 
 /// What a type with `law`s has: each law by name, the pool size each of its parameters draws

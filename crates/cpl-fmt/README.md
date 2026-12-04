@@ -47,7 +47,8 @@ unclosed bracket, a tab in indentation) is reported and not touched.
 
 Formatting twice gives the same text as formatting once. The tests check
 that, and that the parsed AST does not change, on the corpus;
-`scripts/fmt_check.py` (a cached stage of `scripts/check.sh`) checks on
+`scripts/fmt_check.py` (a stage of the deleted `check.sh`; no gate runs it now,
+**missing** until p2.7 brings fmt's gates back) checks on
 every tracked `.cp` file that formatting is idempotent and keeps the
 `cpl check` codes and the `cpl run` output. Line breaking and what fmt does
 not do yet are decision 215.

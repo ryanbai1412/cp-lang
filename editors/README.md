@@ -22,8 +22,9 @@ publishes for a file (`editors/vscode/smoke.sh`, `editors/neovim/test/smoke.lua`
 `editors/neovim/test/smoke_vim.sh`, `editors/emacs/smoke.el`,
 `editors/helix/smoke.sh`, and `editors/zed/smoke.sh` when Rust has the
 `wasm32-wasip1` target). With the `tree-sitter` CLI it checks the grammar,
-and with `java` it builds and tests the JetBrains plugin. `scripts/check.sh --full`
-runs it.
+and with `java` it builds and tests the JetBrains plugin. The deleted
+`check.sh --full` ran it; no gate runs it now (**missing** until the editors return
+in p2.2a and p2.4).
 
 `editors/tree-sitter-cp/` is a tree-sitter grammar for highlighting: tokens,
 `fn` names, calls, members, types and constants. Blocks and everything else

@@ -26,13 +26,6 @@
 "cpl-syntax -> cpl-diag" = 1
 "cpl-ty -> cpl-diag" = 1
 
-[doc-commands]
-"REPO.md" = 1
-"crates/cpl-fmt/README.md" = 1
-"editors/README.md" = 1
-"skills/cp-lang/stdlib/README.md" = 1
-"skills/cp-lang/stdlib/laws.md" = 1
-
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12
 
