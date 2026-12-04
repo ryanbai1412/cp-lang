@@ -1,8 +1,9 @@
 //! A member the receiver's type does not have: what the name likely meant (R08.1.4), and an
 //! `in` its type does not have: the scan it likely meant (R12.4.7), and an operator its impls
 //! take another right side for (R08.1.5), and a label another language gives the argument
-//! (R06.1.6).
-use super::call::CallArg;
+//! (R06.1.6), and a default given as an argument too many (R06.1.5).
+use super::call::{CallArg, Lend};
+use super::formal::Formal;
 use super::member::Called;
 use super::*;
 
@@ -253,6 +254,46 @@ impl<'a> Infer<'a> {
             edits: vec![(self.b.item.at(at), ours.to_string())],
         };
         Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
+    }
+    /// The call's arguments bound to `fd`'s `formals`, as `args` does; when one argument too many
+    /// goes to a fn whose result is optional, `m.get(k, d)`, the E0303 says it is `m.get(k) ?? d`.
+    pub(super) fn args_of(
+        &mut self,
+        fd: &decls::FnDecl,
+        args: &[CallArg],
+        formals: &[Formal<'_>],
+        span: Span,
+    ) -> (Vec<TStmt>, Vec<TStmt>, Vec<TArg>, Vec<Lend>) {
+        let seen = self.errors.len();
+        let out = self.args(args, formals, span);
+        let extra = args.len() == formals.len() + 1 && args.iter().all(|a| a.label.is_none());
+        let defaulted = extra && self.optional_of(&fd.ret).is_some();
+        let one = (self.errors.len() == seen + 1)
+            && self
+                .errors
+                .last()
+                .is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT);
+        if let ([.., prev, last], true) = (args, defaulted && one) {
+            let d = self.text(last.value_at());
+            let call = format!("{}) ?? {d}", self.text(Span::new(span.start, prev.at.end)));
+            let fix = cpl_base::msg::Fix {
+                title: cpl_diag::habits::WRITE.say(&[&call]),
+                edits: vec![
+                    (
+                        self.b.item.at(Span::new(prev.at.end, last.at.end)),
+                        String::new(),
+                    ),
+                    (
+                        self.b.item.at(Span::new(span.end, span.end)),
+                        format!(" ?? {d}"),
+                    ),
+                ],
+            };
+            let msg = self.errors.last_mut().expect("the E0303 just reported");
+            msg.help = Some(cpl_diag::habits::MAP_GET_DEFAULT.say(&[&call]));
+            msg.fixes.push(fix);
+        }
+        out
     }
     /// `b.is_empty` on a type with a `len` and no such member: it is empty when `len == 0`.
     fn empty_by_len(&self, rt: &Ty, name: Called<'_>) -> Option<(String, cpl_base::msg::Fix)> {

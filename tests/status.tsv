@@ -8512,6 +8512,7 @@ diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expect
 diagnostics/char-in-double-quotes.cp	check	next	pass	E0302: expected `Char`, found `Str` = help: a character is written in single quotes: `'a'`
 diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
 diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
+diagnostics/default-argument-is-coalesce.cp	check	next	pass	E0303: expected 1 arguments, found 2 = help: a default for a missing key is given with `??`: `m.get(1) ?? 0`
 diagnostics/definition-cycle.cp	check	next	pass	
 diagnostics/definition-cycle.cp	run	canonical	pass	
 diagnostics/definition-cycle.cp	run	cpp	pass	

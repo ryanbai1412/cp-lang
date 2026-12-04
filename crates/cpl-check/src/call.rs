@@ -73,7 +73,7 @@ impl CallArg {
         }
     }
     /// Where its value is written: the value, else the whole argument.
-    fn value_at(&self) -> Span {
+    pub(super) fn value_at(&self) -> Span {
         self.written().map_or(self.at, |x| x.syntax().span())
     }
     /// Its expression, when it was written: what a test of an argument's shape reads.
@@ -625,7 +625,7 @@ impl Infer<'_> {
         self.oblige(&f, span);
         self.solve(false);
         let seen = self.errors.len();
-        let (doms, mut pre, args, lends) = self.args(args, &formals, span);
+        let (doms, mut pre, args, lends) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
         // its value is the error, and the bounds its type arguments would have met are not asked.
         if unbuilt || self.errors.len() > seen {
