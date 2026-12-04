@@ -4,7 +4,7 @@
 |---|---|
 | Kind | Design |
 | Owner | infra |
-| Describes | `scripts/check.sh`, `scripts/affected.py`, `scripts/check_cache.py`, `scripts/cxx-cache.py`, `scripts/land.sh`, `.githooks/`, `.github/workflows/`, `scripts/release/`, `web/public/install.{sh,ps1}` |
+| Describes | `xtask/src/{check,land}.rs`, `.githooks/`, `.github/workflows/`, `web/public/install.{sh,ps1}` |
 
 How the machinery between a commit and a user is built: what each part
 does, what it hands on, and the rules every change keeps. What infra must
@@ -13,27 +13,25 @@ be good at is its charter, `handbook/domains/infra.md`; the rules are in
 
 ## A commit's path to a user
 
-1. **Commit.** The `pre-commit` hook runs `scripts/check.sh --commit`.
-   `scripts/affected.py` maps the staged paths to what they can affect: the
-   crates they reach (and their dependents), the tests that read a touched
-   data file, `cpl check` on a touched corpus program, a script's unit test.
-   A path it doesn't know falls back to `--fast`. Past 25 s the hook warns
-   and lets the commit through.
-2. **Land.** `scripts/land.sh` rebases onto main and pushes, retrying on a
-   rejected push. It runs no gate, so it takes seconds, and refuses a commit
-   without a `Domain:` trailer.
-3. **CI.** Each push to main queues a `ci` run. One runs at a time; the
-   newest tip waits and replaces any older waiting run. The run shards
-   `check.sh --fast` across jobs, each restoring a `target/` cache that
-   `scripts/ci-mtime.sh` makes reusable by backdating unchanged files.
-   Every step has a time cap, so a hang frees the queue.
-4. **After CI.** `commit-status.yml` marks every commit the run covered
-   (`ci/covered`); on a red run `culprit.yml` names the commits that broke
-   it; `watchdog.yml` opens an issue if no run has finished in 30 min.
-5. **Release.** `release.yml` picks the newest commit whose shipping jobs
-   passed (`scripts/release/shippable.sh`), at most hourly, builds every
-   target, smoke-tests the archives and publishes edge. The installers read
-   the release's `latest.json`, verify checksums and unpack into `~/.cpl`.
+1. **Commit.** The `pre-commit` hook runs in seconds: the public-history
+   scan (`scripts/guard.py`), rustfmt on staged Rust, the docs checks
+   (`scripts/test_check_handbook.py`, `scripts/test_justfile.py`) and
+   `cargo xtask arch`. Before committing, `cargo xtask check` is the local
+   gate: arch, rustfmt, clippy and the tests of the crates the change
+   affects (`affected` in `xtask/src/check.rs`), with a 60 s budget.
+2. **Land.** `cargo xtask land` rebases onto origin/main, runs
+   `cargo xtask arch --base origin/main` and pushes. It runs no test, so it
+   takes seconds, and refuses a dirty tree.
+3. **CI.** Each push to main runs `ci.yml` (blocking, at most 10 min: arch,
+   fmt and clippy, fast tests, conformance), restoring a `target/` cache
+   that `scripts/ci-mtime.sh` makes reusable by backdating unchanged files.
+   `nightly.yml` runs the slow suites of `tests/suites.toml`.
+4. **After CI.** Per-commit status, culprit naming and the stall alert are
+   **missing**: their workflows went with the old pipeline. A red is bisected
+   with `cargo xtask bisect`.
+5. **Release.** **missing**: `release.yml` went with the old pipeline, so until
+   distribution is rebuilt (`plan/next/design/distribution.md`) `cpl` is
+   built from source with `cargo install --path crates/cpl-cli`.
 
 # Reference
 
@@ -41,18 +39,16 @@ be good at is its charter, `handbook/domains/infra.md`; the rules are in
 
 | Part | Path | What it does |
 |---|---|---|
-| Gate | `scripts/check.sh` | One script, four tiers: `--commit` (affected only), `--fast` (CI), `--full` (slow tests, judge flags, budgets, wasm and editor smoke), `--timing`. Prints step times. |
-| Test selection | `scripts/affected.py`, tests `scripts/test_affected.py` | Staged paths to crates, data-file tests, `cpl check` files, script tests, conformance cases, corpus audit. |
-| Stage cache | `scripts/check_cache.py`, tests `scripts/test_check_cache.py` | Skips a stage when the hash of everything it can read matches its last pass. An exclude needs strace evidence that the stage never reads the path. |
-| C++ compile cache | `scripts/cxx-cache.py`, tests `scripts/test_cxx_cache.py` | A `g++` shim reusing a binary built from the same bytes, flags, compiler and headers. |
-| Landing | `scripts/land.sh`, `scripts/land_stats.py` | Rebase and push; logs `{domain, landed, seconds, tries}` to `.git/cpl-land.log`. |
-| Hooks | `.githooks/{pre-commit,commit-msg,pre-push}`, `scripts/install-hooks.sh` | The commit tier; the `area: summary` subject check; a pre-push compile check. |
-| Public-history hygiene | `scripts/public-hosts.txt`, the staged scan in `check.sh` | Added lines link only listed hosts; no secret patterns, home paths or local sensitive words. |
+| Gate | `cargo xtask check` (`xtask/src/check.rs`) | arch, rustfmt, clippy and the affected crates' tests, with a 60 s budget; `cargo xtask full` runs the whole front-end suite in the background. |
+| Test selection | `affected` in `xtask/src/check.rs` | Changed paths to the crates they reach and their dependents. |
+| Landing | `cargo xtask land` (`xtask/src/land.rs`) | Rebase on origin/main, arch against it, push; timing it is **missing**. |
+| Hooks | `.githooks/{pre-commit,commit-msg}`, `scripts/install-hooks.sh` | The commit hook; the `area: summary` subject check. |
+| Public-history hygiene | `scripts/public-hosts.txt`, `scripts/guard.py`, run by the commit hook | Added lines link only listed hosts; no secret patterns, home paths or local sensitive words. |
 | Main CI | `.github/workflows/ci.yml` | The sharded fast gate, editors, CLI on 3 OSes, acceptance and differential checks, the corpus audit, the site build. |
-| Non-blocking CI | `.github/workflows/ci-slow.yml` | Wall-clock budgets and LSP latency; its own queue. |
-| Dreams | `.github/workflows/dreams.yml` | Every dream against its accepted C++ on each main tip; its own queue; a red holds edge. |
-| After CI | `commit-status.yml`, `culprit.yml`, `watchdog.yml`; `scripts/commit_status.py`, `scripts/culprit.py`, `scripts/ci-watchdog.sh` | Per-commit status, culprit naming, the stall alert. |
-| Release | `.github/workflows/release.yml`, `scripts/release/{plan.sh,shippable.sh,build.sh,package.py,editors.py,manifest.py,publish.sh}`, tests `scripts/test_release.py` | Edge hourly from the newest shippable commit, stable on dispatch; 5 targets, reproducible archives, editor assets, `latest.json` and `SHA256SUMS`. |
+| Nightly CI | `.github/workflows/nightly.yml` | The slow suites of `tests/suites.toml` (tier N), off the blocking path. |
+| Dreams | **missing** | `dreams.yml` went with the old pipeline, and `scripts/corpus.py`'s dream mode calls `cpl build`, which cpl-cli no longer has. |
+| After CI | **missing** | Per-commit status, culprit naming and the stall alert went with the old pipeline; `cargo xtask bisect` names a culprit by hand. |
+| Release | **missing** | No release workflow until distribution is rebuilt (`plan/next/design/distribution.md`). |
 | Installers | `web/public/install.sh`, `web/public/install.ps1`; tested by `crates/cpl-cli/tests/toolchain.rs` | Pick the target, read `latest.json`, verify sha256, unpack into `~/.cpl/toolchains/<id>/`, launcher at `~/.cpl/bin/cpl`. |
 | Site deploy | `.github/workflows/site.yml`, `scripts/build-wasm.sh` | Builds `web/` and the playground's wasm, deploys the Worker, smoke-tests the live pages. |
 | Pins | `rust-toolchain.toml`, `mise.toml`, `justfile`, `uv.lock`, `pnpm-lock.yaml` | One version per tool, one name per task. |

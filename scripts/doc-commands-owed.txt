@@ -12,21 +12,6 @@ handbook/design/debugger.md	cpl debug
 handbook/design/debugger.md	cpl snap
 handbook/design/debugger.md	cpl trace
 handbook/design/editor.md	scripts/debt-ratchet.py
-handbook/design/infra.md	scripts/affected.py
-handbook/design/infra.md	scripts/check.sh
-handbook/design/infra.md	scripts/check_cache.py
-handbook/design/infra.md	scripts/ci-watchdog.sh
-handbook/design/infra.md	scripts/commit_status.py
-handbook/design/infra.md	scripts/culprit.py
-handbook/design/infra.md	scripts/cxx-cache.py
-handbook/design/infra.md	scripts/land.sh
-handbook/design/infra.md	scripts/land_stats.py
-handbook/design/infra.md	scripts/release
-handbook/design/infra.md	scripts/release/shippable.sh
-handbook/design/infra.md	scripts/test_affected.py
-handbook/design/infra.md	scripts/test_check_cache.py
-handbook/design/infra.md	scripts/test_cxx_cache.py
-handbook/design/infra.md	scripts/test_release.py
 handbook/design/lint-fmt.md	scripts/debt-ratchet.py
 handbook/design/next/building.md	scripts/compare.sh
 handbook/design/next/building.md	scripts/debt-ratchet.py
@@ -65,23 +50,6 @@ handbook/domains/idioms.md	scripts/check.sh
 handbook/domains/idioms.md	scripts/debt-ratchet.py
 handbook/domains/idioms.md	scripts/ports-page.py
 handbook/domains/idioms.md	scripts/writable-from-docs.py
-handbook/domains/infra.md	scripts/affected.py
-handbook/domains/infra.md	scripts/check.sh
-handbook/domains/infra.md	scripts/check_cache.py
-handbook/domains/infra.md	scripts/ci-watchdog.sh
-handbook/domains/infra.md	scripts/commit_status.py
-handbook/domains/infra.md	scripts/culprit.py
-handbook/domains/infra.md	scripts/cxx-cache.py
-handbook/domains/infra.md	scripts/debt-ratchet.py
-handbook/domains/infra.md	scripts/land.sh
-handbook/domains/infra.md	scripts/land_stats.py
-handbook/domains/infra.md	scripts/release
-handbook/domains/infra.md	scripts/release/shippable.sh
-handbook/domains/infra.md	scripts/test_affected.py
-handbook/domains/infra.md	scripts/test_check_cache.py
-handbook/domains/infra.md	scripts/test_culprit.py
-handbook/domains/infra.md	scripts/test_release.py
-handbook/domains/infra.md	scripts/test_wall_clock.py
 handbook/domains/lint-fmt.md	cpl contest
 handbook/domains/lint-fmt.md	scripts/check.sh
 handbook/domains/lint-fmt.md	scripts/debt-ratchet.py
@@ -119,25 +87,6 @@ handbook/domains/tools.md	cpl b
 handbook/domains/tools.md	scripts/clipboard-roundtrip.sh
 handbook/domains/tools.md	scripts/debt-ratchet.py
 handbook/domains/tools.md	scripts/test_spec_gate.py
-handbook/guidelines/ci-checklist.md	scripts/affected.py
-handbook/guidelines/ci-checklist.md	scripts/check.sh
-handbook/guidelines/ci-checklist.md	scripts/check_cache.py
-handbook/guidelines/ci-checklist.md	scripts/ci-watchdog.sh
-handbook/guidelines/ci-checklist.md	scripts/ci.py
-handbook/guidelines/ci-checklist.md	scripts/commit_status.py
-handbook/guidelines/ci-checklist.md	scripts/culprit.py
-handbook/guidelines/ci-checklist.md	scripts/cxx-cache.py
-handbook/guidelines/ci-checklist.md	scripts/debt-ratchet.py
-handbook/guidelines/ci-checklist.md	scripts/foo_stats.py
-handbook/guidelines/ci-checklist.md	scripts/land.sh
-handbook/guidelines/ci-checklist.md	scripts/land_stats.py
-handbook/guidelines/ci-checklist.md	scripts/release/shippable.sh
-handbook/guidelines/ci-checklist.md	scripts/test_affected.py
-handbook/guidelines/ci-checklist.md	scripts/test_check_cache.py
-handbook/guidelines/ci-checklist.md	scripts/test_land.py
-handbook/guidelines/ci-checklist.md	scripts/test_release.py
-handbook/guidelines/ci-checklist.md	scripts/test_wall_clock.py
-handbook/guidelines/ci-checklist.md	xtask foo
 handbook/guidelines/ci.md	scripts/land.sh
 handbook/guidelines/commands-checklist.md	cpl t
 handbook/guidelines/commands-checklist.md	scripts/debt-ratchet.py
