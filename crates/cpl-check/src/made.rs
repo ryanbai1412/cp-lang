@@ -18,6 +18,11 @@ impl Infer<'_> {
             self.b.types.insert(sym, Ty::Error);
             return;
         };
+        if let Some(next::Type::Path(p)) = a.ty() {
+            let last = p.segments().last();
+            (last.into_iter())
+                .for_each(|t| self.resolve(t.span(), Resolution::Type(TypeRef::Struct(d))));
+        }
         let generics = self.items.s(d).generics.clone();
         if values.len() != generics.len() {
             let (path, takes, found) = (path.join("."), generics.len(), values.len());

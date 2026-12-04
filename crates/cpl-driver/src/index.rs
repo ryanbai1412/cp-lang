@@ -373,6 +373,7 @@ impl<'a> Keys<'a> {
             R::Type(TypeRef::Struct(s)) => Some(DeclKey::Item(item_path(&d.s(*s).item))),
             R::Type(TypeRef::Domain(i)) | R::BindsDomain { dom: i, .. } => self.domain(i),
             R::Type(TypeRef::Alias(a)) => Some(DeclKey::Item(item_path(&d.aliases[*a].at.item))),
+            R::Type(TypeRef::Made(item)) => Some(DeclKey::Item(item_path(item))),
             R::Type(TypeRef::Core(c)) => Some(DeclKey::Item(core_path(*c))),
             R::Type(TypeRef::Generic(p)) => generic_key(d, self.owner?, *p),
             R::Type(TypeRef::Owned { owner, path, .. }) => Some(DeclKey::Owned {
@@ -412,6 +413,7 @@ impl<'a> Keys<'a> {
                 }
             }
             R::Type(TypeRef::Alias(a)) => self.shows.named(&self.d.aliases[*a].at.item),
+            R::Type(TypeRef::Made(item)) => self.shows.named(item),
             R::Type(TypeRef::Core(c)) => Some(shows::core(*c)),
             R::Type(TypeRef::Generic(p)) => self.shows.generic(self.owner?, *p),
             R::Type(TypeRef::Owned { owner, path, .. }) => self.owned_shown(owner, path),

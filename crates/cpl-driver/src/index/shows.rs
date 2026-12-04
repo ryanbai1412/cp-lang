@@ -42,8 +42,10 @@ impl<'a> Shows<'a> {
             let Ty::Dom(i) = t else { return None };
             Some(i.item.clone())
         });
+        let made = d.top_types.iter().map(|(_, item, _)| item.clone());
         let types = aliases
             .chain(top_domains)
+            .chain(made)
             .map(|i| (item_path(&i), i))
             .collect();
         let consts = (d.consts.ids())

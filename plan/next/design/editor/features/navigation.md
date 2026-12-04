@@ -70,6 +70,12 @@ records the same fact once; two different facts for one token stay a bug.
 An alias names itself, not the type it stands for (`TypeRef::Alias`), in a type and in a call
 (`Z(x)` of `type Z = Mod<p>`).
 
+A type the top level makes under a name, `Z` of `type Z = Mod(p)` or `E` of the product
+`domain E = (u: V, v: V)`, is no `Ty::Dom`; decls keeps the statement making it
+(`Decls::top_types`), a type writing it records `TypeName::Made` and resolves to
+`TypeRef::Made`, and the index keys it to that statement. `Mod` of `type Z = Mod(p)` names the
+struct (golden `tests/editor/hover/made-types.cp`).
+
 A type renamed to a lower-case name is refused where a use would then parse otherwise
 (`Dsu<v>()` reads as `<` and `>`); the replay renames a type to a capitalised name.
 

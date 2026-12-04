@@ -63,6 +63,9 @@ pub type TypeNames = Vec<(cpl_diag::Span, TypeName)>;
 pub enum TypeName {
     Struct(StructId),
     Domain(cpl_ty::ty::DomId),
+    /// `Z` of `type Z = Mod(p)`, `E` of `domain E = (u: V, v: V)`: a type the program's top
+    /// level makes, by the statement making it.
+    Made(ItemId),
     Alias(AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
     Core(crate::decls::CoreType),
@@ -116,6 +119,8 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         TypeName::Alias(a)
     } else if let Some(Ty::Dom(i)) = cx.doms.get(&n) {
         TypeName::Domain(i.clone())
+    } else if let Some(item) = made(cx, n) {
+        TypeName::Made(item)
     } else if let Some(c) = cx.env.core_type(n) {
         TypeName::Core(c)
     } else if let Some(Named::Struct(s)) = named {
@@ -124,6 +129,13 @@ pub(super) fn see(cx: &TyCx, segs: &[SyntaxToken], n: Sym) {
         return;
     };
     seen.borrow_mut().push((last.span(), found));
+}
+
+/// The statement making the top level's type `n`, when `n` names it here and no body's own type
+/// hides it.
+fn made(cx: &TyCx, n: Sym) -> Option<ItemId> {
+    let (item, t) = cx.env.top_type(n)?;
+    (cx.doms.get(&n) == Some(t)).then(|| item.clone())
 }
 
 /// Records what each name the program's aliases from `from` on write in their types names,

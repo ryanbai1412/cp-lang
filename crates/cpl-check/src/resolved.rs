@@ -83,6 +83,9 @@ pub enum TypeRef {
     Struct(StructId),
     /// A domain: a `domain` line's, a body's, or a signature's.
     Domain(cpl_ty::ty::DomId),
+    /// `Z` of `type Z = Mod(p)`, `E` of `domain E = (u: V, v: V)`: a type the program's top
+    /// level makes, by the statement making it.
+    Made(ItemId),
     /// A `type` alias, as written, not the type it stands for.
     Alias(decls::AliasId),
     /// `Int`, `Bool`, `Raw`: a type no item declares.
@@ -103,6 +106,7 @@ impl Resolution {
         match name {
             decls::TypeName::Struct(s) => Resolution::Type(TypeRef::Struct(s)),
             decls::TypeName::Domain(i) => Resolution::Type(TypeRef::Domain(i)),
+            decls::TypeName::Made(item) => Resolution::Type(TypeRef::Made(item)),
             decls::TypeName::Alias(a) => Resolution::Type(TypeRef::Alias(a)),
             decls::TypeName::Core(c) => Resolution::Type(TypeRef::Core(c)),
             decls::TypeName::Generic(p) => Resolution::Type(TypeRef::Generic(p)),

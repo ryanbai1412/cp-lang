@@ -17,6 +17,7 @@ use cpl_ty::ty::{FnId, StructId, TraitId, Ty};
 
 mod methods;
 pub use methods::Methods;
+mod shapes;
 
 /// What a written type is converted against, each table read by key, while Decls still builds.
 pub trait TypeTables: Texts + Shapes + RoleStructs {
@@ -33,6 +34,9 @@ pub trait TypeTables: Texts + Shapes + RoleStructs {
     fn operator(&self, op: crate::sym::Sym) -> Option<FnId>;
     /// `Domain`'s getter `m`, which a range type's end `D.m` names.
     fn getter(&self, m: crate::sym::Sym) -> Option<FnId>;
+    /// The type the program's top level makes as `name` and the statement making it, when that
+    /// is no domain: `type Z = Mod(p)`'s, or a product domain's.
+    fn top_type(&self, name: crate::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)>;
 }
 
 /// The declarations filling the language roles (R11.6.1) and the rows `@operator`, `@literal`
@@ -509,6 +513,9 @@ impl TypeTables for Decls {
         let tr = self.roles.domain?;
         (self.member(&self.traits[tr].methods, self.syms.text(m))).filter(|f| self.fns[f].getter)
     }
+    fn top_type(&self, name: crate::sym::Sym) -> Option<(&cpl_base::ids::ItemId, &Ty)> {
+        crate::decls::top_type(&self.top_types, name)
+    }
 }
 
 impl RoleStructs for Decls {
@@ -640,48 +647,6 @@ impl Marks for Decls {
             Decorator::View => &self.view_fns,
             _ => &[],
         }
-    }
-}
-
-impl Shapes for Decls {
-    fn n_sets(&self, s: StructId) -> usize {
-        self.struct_sets.get(&s).copied().unwrap_or(0)
-    }
-    fn value_params(&self, s: StructId) -> &[usize] {
-        &self.structs[s].value_params
-    }
-    fn n_params(&self, s: StructId) -> usize {
-        self.structs[s].generics.len()
-    }
-    fn struct_defaults(&self, s: StructId) -> Option<&Vec<Option<Ty>>> {
-        self.struct_defaults.get(&s)
-    }
-    fn owned_params(&self, s: StructId) -> Vec<(usize, &str, Ty)> {
-        crate::decls::owned_params(&self.structs[s])
-    }
-    fn by_arity(&self, s: StructId, n: usize) -> StructId {
-        crate::decls::by_arity(&self.struct_arity, s, n)
-    }
-    fn tuple(&self, n: usize) -> Option<StructId> {
-        self.tuples.get(&n).copied()
-    }
-    fn record(&self, fields: &[Sym]) -> Option<StructId> {
-        crate::decls::record_of(&self.records, &self.syms, fields)
-    }
-    fn record_fields(&self, s: StructId) -> Option<Vec<Sym>> {
-        crate::decls::fields_of_record(&self.records, &self.syms, s)
-    }
-    fn field_names(&self, s: StructId) -> Vec<Sym> {
-        self.structs[s].fields.iter().map(|(f, _)| *f).collect()
-    }
-    fn member(&self, m: Sym) -> Option<StructId> {
-        self.member_types.get(&m).copied()
-    }
-    fn variant(&self, e: StructId, name: Sym) -> Option<usize> {
-        (self.structs[e].variants.iter()).position(|(v, _)| *v == name)
-    }
-    fn variants(&self, e: StructId) -> Vec<Sym> {
-        self.structs[e].variants.iter().map(|(v, _)| *v).collect()
     }
 }
 

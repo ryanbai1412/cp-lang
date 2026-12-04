@@ -20,6 +20,7 @@ pub(in crate::decls) struct Tables {
     records: Arc<HashMap<Vec<String>, StructId>>,
     members: Arc<HashMap<Sym, StructId>>,
     core: Arc<HashMap<Sym, CoreType>>,
+    top_types: Arc<Vec<(Sym, ItemId, Ty)>>,
 }
 
 impl Decls {
@@ -42,6 +43,7 @@ impl Decls {
             records: self.records.clone(),
             members: self.member_types.clone(),
             core: self.core_types.clone(),
+            top_types: Arc::new(self.top_types.clone()),
         }
     }
 }
@@ -71,6 +73,9 @@ impl TypeTables for Tables {
     }
     fn getter(&self, m: Sym) -> Option<FnId> {
         self.getters.get(&m).copied()
+    }
+    fn top_type(&self, name: Sym) -> Option<(&ItemId, &Ty)> {
+        top_type(&self.top_types, name)
     }
 }
 
@@ -120,4 +125,9 @@ impl Shapes for Tables {
     fn variants(&self, e: StructId) -> Vec<Sym> {
         self.structs[e].variants.iter().map(|(v, _)| *v).collect()
     }
+}
+
+/// The statement making top-level type `name` among `types`, and the type.
+pub fn top_type(types: &[(Sym, ItemId, Ty)], name: Sym) -> Option<(&ItemId, &Ty)> {
+    (types.iter()).find_map(|(k, i, t)| (*k == name).then_some((i, t)))
 }

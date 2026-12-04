@@ -439,6 +439,9 @@ pub(super) fn top_domains(d: &mut Decls, read: &[(ItemId, Form)]) {
             .and_then(|def| super::collect::product(d, id, &name, &def));
         let k = d.syms.intern(&name);
         if !d.top_doms.contains_key(&k) {
+            if let Some(t) = &t {
+                d.top_types.push((k, id.clone(), t.clone()));
+            }
             let t = t.unwrap_or_else(|| d.new_dom(id));
             d.top_doms.insert(k, t);
         }
@@ -471,6 +474,8 @@ fn made_types(d: &mut Decls, read: &[(ItemId, Form)]) {
             continue;
         }
         let given = (0..count).map(|_| d.new_dom(id)).collect();
-        d.top_doms.insert(a.name, Ty::Struct(s, given, Vec::new()));
+        let t = Ty::Struct(s, given, Vec::new());
+        d.top_types.push((a.name, id.clone(), t.clone()));
+        d.top_doms.insert(a.name, t);
     }
 }

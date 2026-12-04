@@ -44,6 +44,7 @@ mod rests;
 mod result;
 mod shapes;
 mod structs;
+pub(crate) use structs::owned_params;
 mod trait_impl;
 mod tyconv;
 mod value_params;
@@ -65,7 +66,7 @@ pub use overload::{
 use tyconv::*;
 pub use tyconv::{
     alias_type, body_type, literal_int, prim_type, range_type, static_axis, struct_args,
-    takes_values, targ_kinds, BodyScope, Doms, TypeName, TypeNames,
+    takes_values, targ_kinds, top_type, BodyScope, Doms, TypeName, TypeNames,
 };
 pub(crate) use tyconv::{
     by_arity, fields_of_record, fill_defaults, generic_args, path_text, record_of, unnamed,
@@ -410,13 +411,6 @@ impl Decls {
     }
 }
 
-/// Struct `s`'s parameters that are each value's own domain, with their names.
-pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
-    (s.owned.iter())
-        .map(|(k, c, _)| (*k, s.generics[*k].as_str(), c.clone()))
-        .collect()
-}
-
 impl Decls {
     /// Which impl a type takes when several fit: one for its written type (0) before one for
     /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).
@@ -691,6 +685,9 @@ pub struct Decls {
     /// The program's top-level domains, which its declarations may name: each is the
     /// `Ty::Dom` of its place among them, filled when its statement runs (R02.9).
     pub top_doms: HashMap<Sym, Ty>,
+    /// The types among `top_doms` that are no `Ty::Dom`, `type Z = Mod(p)`'s and a product
+    /// domain's, each with the statement that makes it: what the editor finds a name of it by.
+    pub top_types: Vec<(Sym, ItemId, Ty)>,
     /// The `domain C` a fn's result binds, `-> (domain C, [C]T)`: each is a domain of its own
     /// among `top_doms`, with the name the trace shows (R02.9.3).
     pub fresh_doms: Vec<(cpl_ty::ty::DomId, String)>,

@@ -47,6 +47,19 @@ fn joined<K: Eq + Hash + Clone, V: Clone>(parts: &[&HashMap<K, V>]) -> HashMap<K
     out
 }
 
+/// Each name's first entry among `parts`, as `joined` keeps a map's, in the parts' order.
+fn first_named<'a, K: PartialEq + Clone + 'a, I: Clone + 'a, T: Clone + 'a>(
+    parts: impl Iterator<Item = &'a [(K, I, T)]>,
+) -> Vec<(K, I, T)> {
+    let mut out: Vec<(K, I, T)> = Vec::new();
+    for p in parts.flatten() {
+        if !out.iter().any(|o| o.0 == p.0) {
+            out.push(p.clone());
+        }
+    }
+    out
+}
+
 fn first<T: Copy>(parts: &[Option<T>]) -> Option<T> {
     parts.iter().flatten().next().copied()
 }
@@ -476,6 +489,7 @@ impl Decls {
                 .flat_map(|d| d.place_pairs.iter().map(|(a, b)| (*a, *b)))
                 .collect(),
             top_doms: joined(&ds.iter().map(|d| &d.top_doms).collect::<Vec<_>>()),
+            top_types: first_named(ds.iter().map(|d| &d.top_types[..])),
             fresh_doms: Decls::plain(ds, |d| &d.fresh_doms),
             dom_rows_made: dom_keys.len(),
             dom_keys,

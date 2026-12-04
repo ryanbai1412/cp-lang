@@ -123,6 +123,15 @@ fn items(d: &Decls) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
         let Ty::Dom(i) = t else { return None };
         Some((item_path(&i.item), (OfferKind::Domain, i.item.clone())))
     });
+    // A product domain is a domain; `type Z = Mod(p)`'s is a struct a call builds.
+    let made = d.top_types.iter().map(|(_, item, t)| {
+        let product = matches!(t, Ty::Struct(s, ..) if d.tuples.values().chain(d.records.values()).any(|p| p == s));
+        let kind = match product {
+            true => OfferKind::Domain,
+            false => OfferKind::Struct,
+        };
+        (item_path(item), (kind, item.clone()))
+    });
     let consts = (d.consts.iter()).map(|c| (const_path(c), (OfferKind::Const, c.item.clone())));
     let contexts =
         (d.contexts.iter()).map(|c| (item_path(&c.item), (OfferKind::Context, c.item.clone())));
@@ -131,6 +140,7 @@ fn items(d: &Decls) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
         .chain(contexts)
         .chain(aliases)
         .chain(domains)
+        .chain(made)
         .chain(consts)
         .chain(structs);
     for (path, (kind, item)) in all {

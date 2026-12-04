@@ -679,11 +679,13 @@ crates/cpl-items/src/decls/tyconv.rs	struct Doms
 crates/cpl-items/src/decls/tyconv.rs	use axis::static_axis
 crates/cpl-items/src/decls/tyconv.rs	use konst::literal_int
 crates/cpl-items/src/decls/tyconv.rs	use scope::{BodyScope, TypeName, TypeNames}
+crates/cpl-items/src/decls/tyconv.rs	use tables::top_type
 crates/cpl-items/src/decls/tyconv/axis.rs	fn static_axis
 crates/cpl-items/src/decls/tyconv/konst.rs	fn literal_int
 crates/cpl-items/src/decls/tyconv/scope.rs	enum TypeName
 crates/cpl-items/src/decls/tyconv/scope.rs	struct BodyScope
 crates/cpl-items/src/decls/tyconv/scope.rs	type TypeNames
+crates/cpl-items/src/decls/tyconv/tables.rs	fn top_type
 crates/cpl-items/src/diag.rs	enum Kind
 crates/cpl-items/src/diag.rs	fn kind_of
 crates/cpl-items/src/diag.rs	use cpl_base::msg::Msg

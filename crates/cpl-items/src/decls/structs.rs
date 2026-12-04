@@ -345,3 +345,10 @@ pub(super) fn trait_body(d: &mut Decls, mid: ModId, item: &ItemId, id: TraitId, 
     d.traits[id].methods = methods;
     d.traits[id].supers = supers;
 }
+
+/// Struct `s`'s parameters that are each value's own domain, with their names.
+pub(crate) fn owned_params(s: &StructDecl) -> Vec<(usize, &str, Ty)> {
+    (s.owned.iter())
+        .map(|(k, c, _)| (*k, s.generics[*k].as_str(), c.clone()))
+        .collect()
+}

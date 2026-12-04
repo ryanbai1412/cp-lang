@@ -20,6 +20,7 @@ mod axis;
 mod konst;
 mod scope;
 mod tables;
+pub use tables::top_type;
 
 pub use axis::static_axis;
 use axis::static_range;
