@@ -412,7 +412,11 @@ impl<'a> Infer<'a> {
     /// The type of a place written as a name, a local or a field of `self`: what its part of
     /// `(lines, left) = ([None], [0])` is built as, before any place is written.
     fn named_place_ty(&mut self, place: &next::Expr) -> Option<Ty> {
-        let n = super::member::bare_name(place)?;
+        let Some(n) = super::member::bare_name(place) else {
+            // `a[i]` or `s.f`: its type, probed with no diagnostics.
+            let ty = self.probe_ty(place);
+            return (!self.mentions_error(&ty)).then_some(ty);
+        };
         if let Some((_, ty)) = self.lookup(&n) {
             return Some(ty);
         }

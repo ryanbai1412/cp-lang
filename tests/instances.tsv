@@ -42,6 +42,7 @@ core-01/continuation-skips-blank-and-comment-lines.cp	39	2	39
 core-01/continuation-skips-comment-line.cp	37	2	37
 core-01/continuation.cp	40	2	40
 core-01/crlf-source.cp	42	3	42
+core-01/destructure-element-places-type-each-part.cp	46	3	46
 core-01/destructure-swaps-array-places.cp	37	2	37
 core-01/discard-name.cp	28	1	28
 core-01/division-negative-divisor.cp	33	4	33
