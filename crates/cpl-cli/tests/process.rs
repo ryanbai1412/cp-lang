@@ -405,17 +405,39 @@ fn lsp_cancel_run_stops_the_run_it_names() {
     finish(child, stdin);
 }
 
+/// The run never ends on its own, so only its step limit or a cancel ends it. A hover sent after
+/// the edit is answered once the edit applied; a run reply before it may only be the step limit
+/// (on a machine so busy the run outlasts the edit), and after it only `cpl/cancelRun` stops
+/// the run. Either way it ran the text it started from.
 #[test]
 fn lsp_an_edit_does_not_stop_a_started_run() {
-    let source = "var i = 0\nwhile i < 3000000:\n    i += 1\nprint(i)\n";
+    let source = "print(7)\nvar i = 0\nwhile true:\n    i += 1\n";
     let (child, mut stdin, mut stdout) = started_run(source);
     let edit = r#"{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:r","version":2},"contentChanges":[{"text":"print(0)\n"}]}}"#;
+    let hover = r#"{"jsonrpc":"2.0","id":8,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:r"},"position":{"line":0,"character":1}}}"#;
     stdin.write_all(frame(edit).as_bytes()).unwrap();
+    stdin.write_all(frame(hover).as_bytes()).unwrap();
     stdin.flush().unwrap();
-    let reply = run_reply(&mut stdout);
-    assert!(reply.contains(r#""status":"exit""#), "{reply}");
+    let reply = loop {
+        let f = read_frame(&mut stdout);
+        if f.contains(r#""id":5"#) {
+            assert!(
+                f.contains(r#""status":"limit""#),
+                "the edit stopped the run: {f}"
+            );
+            break f;
+        }
+        if f.contains(r#""id":8"#) {
+            let cancel = r#"{"jsonrpc":"2.0","method":"cpl/cancelRun","params":{"id":5}}"#;
+            stdin.write_all(frame(cancel).as_bytes()).unwrap();
+            stdin.flush().unwrap();
+            let reply = run_reply(&mut stdout);
+            assert!(reply.contains(r#""status":"cancelled""#), "{reply}");
+            break reply;
+        }
+    };
     assert!(
-        reply.contains(r#""stdout":"3000000\n""#),
+        reply.contains(r#""stdout":"7\n""#),
         "the text it started from: {reply}"
     );
     finish(child, stdin);
