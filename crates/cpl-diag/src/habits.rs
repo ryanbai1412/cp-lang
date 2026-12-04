@@ -247,6 +247,13 @@ pub const HABITS: &[Habit] = &[
         "a character's code is `Int(c)`",
         "",
     ) },
+    Habit { fix: "F64", ..call(
+        "float_conversion",
+        &["Float", "Double", "double"],
+        "Python/Java/C++",
+        "a conversion is named by its type: `F64(x)`",
+        "",
+    ) },
     Habit { fix: "Char", ..call(
         "chr",
         &["chr"],
@@ -518,12 +525,6 @@ pub static MEMBER_ADVICE_4: Shape = shape(
     "",
 );
 pub static MEMBER_FOR_CALL_2: Shape = shape("member_for_call_2", codes::UNRESOLVED_NAME, "CP Lang reads numbers by token, not by line: `let (n, m): (Int, Int) = read()` reads two, `read<[n]Int>()` reads n of them", "a line read becomes token reads whose types the call doesn't say");
-pub static MEMBER_FOR_CALL_3: Shape = shape(
-    "member_for_call_3",
-    codes::UNRESOLVED_NAME,
-    "{} in CP Lang: `{}`",
-    "",
-);
 pub static NO_OPERATOR_IMPL_2: Shape = shape(
     "no_operator_impl_2",
     codes::TYPE_MISMATCH,
@@ -925,7 +926,6 @@ pub static SHAPES: &[&Shape] = &[
     &MEMBER_ADVICE_3,
     &MEMBER_ADVICE_4,
     &MEMBER_FOR_CALL_2,
-    &MEMBER_FOR_CALL_3,
     &NO_OPERATOR_IMPL_2,
     &NO_OPERATOR_IMPL_3,
     &OLD_OPTIONAL_SPELLING,

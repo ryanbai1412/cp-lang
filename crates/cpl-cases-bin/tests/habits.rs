@@ -76,7 +76,6 @@ const OWED: &[(&str, &str)] = &[
     ("map_insert", CHECKER),
     ("member_advice", CHECKER),
     ("member_for_call_2", CHECKER),
-    ("member_for_call_3", CHECKER),
     ("paren_for", PARSER),
     ("paren_for_2", PARSER),
     ("partition_point", CHECKER),
