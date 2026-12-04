@@ -67,7 +67,11 @@ use std.range.{Len, RingRange, ends, first_true}
     advice: "let out = xs.scan(+)",
     holes: "xs, out",
 )
-pub fn scan<D: Ordered, T, M: Folds<T>>(self: [D]T, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone =
+pub fn scan<D: Ordered, T, M: Folds<T>>(
+    self: [D]T,
+    f: M,
+    from: ?M.Acc = None,
+) -> Prefix<D, M.Acc> where M.Acc: Clone =
     Prefix<D, M.Acc>.of_scan(self, f, from)
 
 /// Fill direction for an append-only `Prefix.filling(...)` table.
@@ -241,7 +245,11 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_scan(a, +, None).all == 0`
     /// traps: never (beyond what `f` traps on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_scan(a, +, None).all == 8`
-    pub fn of_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone:
+    pub fn of_scan<S, M: Folds<S>>(
+        a: [D]S,
+        f: M,
+        from: ?M.Acc,
+    ) -> Prefix<D, M.Acc> where M.Acc: Clone:
         let m = f.acc_monoid()
         var p: [D.cuts]M.Acc = from ?? m.id
         var acc = from ?? m.id
@@ -262,7 +270,11 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_rev_scan(a, +, None).all == 0 and Prefix<D, Int>.of_rev_scan(a, +, Some(10)).all == 10`
     /// traps: never (beyond what `f` traps on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_rev_scan(a, +, None).all == 8`
-    pub fn of_rev_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone:
+    pub fn of_rev_scan<S, M: Folds<S>>(
+        a: [D]S,
+        f: M,
+        from: ?M.Acc,
+    ) -> Prefix<D, M.Acc> where M.Acc: Clone:
         let m = f.acc_monoid()
         var p: [D.cuts]M.Acc = from ?? m.id
         var acc = from ?? m.id
