@@ -16,15 +16,15 @@ impl Lw<'_> {
         out: &mut Vec<Stmt<Ty>>,
     ) {
         if let TK::Block(ss, Some(tail)) = &c.kind {
-            self.group_free
-                .extend(group_free(self.infos, self.in_main, ss));
-            let (kept, off) = (self.kept, self.off.clone());
-            for s in ss {
-                self.stmt(s, out);
-            }
-            self.branch(tail, yes, no, out);
-            self.kept = kept;
-            self.off = off;
+            self.lift
+                .group_free
+                .extend(group_free(self.infos, self.body.in_main, ss));
+            self.scoped(|lw| {
+                for s in ss {
+                    lw.stmt(s, out);
+                }
+                lw.branch(tail, yes, no, out);
+            });
         } else if let Some((t, rest)) = and(c) {
             self.test(t, no, out, |this, then| this.branch(rest, yes, no, then));
         } else {
@@ -44,21 +44,23 @@ impl Lw<'_> {
         then: impl FnOnce(&mut Self, &mut Vec<Stmt<Ty>>),
     ) {
         let v = self.expr(t, out);
-        let n = self.guards.len();
-        if let TK::HasBound(b, r) = &t.kind {
-            self.guards.push((b.clone(), r.tr, r.args.clone(), true));
-        }
-        if matches!(v.kind, EK::Bool(true)) {
-            then(self, out);
-        } else if leaves(no) {
-            out.push(Stmt::If(v, vec![], no.to_vec()));
-            then(self, out);
+        let g = if let TK::HasBound(b, r) = &t.kind {
+            Some((b.clone(), r.tr, r.args.clone(), true))
         } else {
-            let mut yes = Vec::new();
-            then(self, &mut yes);
-            out.push(Stmt::If(v, yes, no.to_vec()));
-        }
-        self.guards.truncate(n);
+            None
+        };
+        self.guarded(g, |lw| {
+            if matches!(v.kind, EK::Bool(true)) {
+                then(lw, out);
+            } else if leaves(no) {
+                out.push(Stmt::If(v, vec![], no.to_vec()));
+                then(lw, out);
+            } else {
+                let mut yes = Vec::new();
+                then(lw, &mut yes);
+                out.push(Stmt::If(v, yes, no.to_vec()));
+            }
+        });
     }
 }
 

@@ -1,0 +1,343 @@
+//! What lowering holds, by how long it lives: a fn's local table (`Frame`), swapped whole for
+//! a lambda's or a case's; the settings where the code is (`Scope`), put back as a block ends;
+//! the checker's facts of the body (`Body`); the lambdas being lifted (`Lift`); and what the
+//! lowering gives (`Out`).
+use super::*;
+use std::collections::BTreeMap;
+
+/// The local table of the fn, lambda or case being lowered, with its sites and result type.
+pub(super) struct Frame {
+    locals: Vec<Ty>,
+    /// A binding around a lambda, or a lambda's parameter, mapped to the local standing for it.
+    remap: BTreeMap<VarRef, usize>,
+    /// The lambda's captures that hold an address: its body reads them where they point.
+    by_addr: BTreeSet<usize>,
+    /// The result type: a value returned as another type is held, then read as it.
+    ret: Ty,
+    sites: Vec<SourceId>,
+    origins: Vec<u32>,
+}
+
+/// Where the code being lowered is: put back whole as the block it is in ends.
+#[derive(Clone)]
+pub(super) struct Scope {
+    /// The fn copy, top level or case being lowered: the maker of each lambda written in it.
+    pub(super) maker: FuncKey,
+    /// The checks kept here (`TStmt::Checks`, R09.4).
+    pub(super) kept: Checks,
+    /// Where the item being lowered starts: spans are relative to it.
+    pub(super) off: ItemId,
+    /// The bound tests around the code, each with the branch it is in.
+    pub(super) guards: Vec<Guard>,
+}
+
+/// The checker's facts of the body being lowered, the same in every lambda it makes.
+pub(super) struct Body {
+    /// The fn's own bindings' types by the checker's numbers, as lowering refines them. A
+    /// lambda's body binds these numbers too, even inside another lambda with a table of its own.
+    pub(super) fn_locals: Vec<Ty>,
+    /// The names of the fn's own bindings, empty at top level.
+    pub(super) tnames: Vec<String>,
+    /// Which of the fn's own bindings are temporaries (`Local::temp`).
+    pub(super) ttemps: Vec<bool>,
+    /// Which of the fn's own bindings are `var`s or hold heap values.
+    pub(super) mut_locals: Vec<bool>,
+    /// The `var`s among them: a closure writes these through its capture.
+    pub(super) var_locals: Vec<bool>,
+    pub(super) in_main: bool,
+    /// The fn is one the compiler wrote, a derived impl's: like std's, a check it makes fails at
+    /// the line that called it.
+    pub(super) made: bool,
+}
+
+/// The lambdas being lifted.
+#[derive(Default)]
+pub(super) struct Lift {
+    /// The lambdas being lowered, each with its own value as its body makes it: its captures.
+    /// A nested fn's siblings are in its group and share its captures.
+    pub(super) selves: Vec<(Vec<LambdaId>, Vec<Expr<Ty>>)>,
+    /// What each nested fn of the blocks being lowered reads from around it, its group's together.
+    pub(super) group_free: BTreeMap<LambdaId, BTreeSet<VarRef>>,
+}
+
+/// What lowering gives beside the body's own fn.
+#[derive(Default)]
+pub(super) struct Out {
+    /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
+    pub(super) intrinsic_values: Vec<FnId>,
+    pub(super) lambdas: Vec<Func<Ty>>,
+    pub(super) errors: Vec<Msg>,
+    /// The code of one test case, once main's `Cases` is lowered.
+    pub(super) case: Option<Func<Ty>>,
+}
+
+/// Which names a fn's locals take.
+pub(super) enum Named {
+    /// A fn's or const's: its own bindings first, then those its remap stands for.
+    Own,
+    /// Main's or a lambda's: only the bindings its remap stands for.
+    Around,
+    /// A case's: none.
+    Unnamed,
+}
+
+/// Everything of a lowered fn but its local table.
+pub(super) struct Head {
+    pub(super) key: FuncKey,
+    pub(super) name: String,
+    pub(super) params: Vec<(usize, Mode)>,
+    pub(super) n_captures: usize,
+    pub(super) body: Vec<Stmt<Ty>>,
+    pub(super) ret: Ty,
+    pub(super) region: Option<(Hands, Ty)>,
+    pub(super) line: u32,
+    pub(super) maker: Option<FuncKey>,
+    pub(super) shown: String,
+    pub(super) guards: Vec<Guard>,
+    pub(super) owned_result: bool,
+    pub(super) moving: bool,
+    pub(super) fast: Option<Intr>,
+    pub(super) named: Named,
+}
+
+impl Frame {
+    pub(super) fn new(ret: Ty) -> Frame {
+        let (sites, origins) = fresh_sites();
+        Frame {
+            locals: Vec::new(),
+            remap: BTreeMap::new(),
+            by_addr: BTreeSet::new(),
+            ret,
+            sites,
+            origins,
+        }
+    }
+    /// The frame of a body written in item `off`, its locals as the check left them.
+    pub(super) fn of_body(locals: Vec<Ty>, ret: Ty, off: &ItemId) -> Frame {
+        let mut f = Frame::new(ret);
+        f.locals = locals;
+        f.sites[0] = off.at(Span::default());
+        f
+    }
+    pub(super) fn temp(&mut self, ty: Ty) -> usize {
+        self.locals.push(ty);
+        self.locals.len() - 1
+    }
+    pub(super) fn ty(&self, l: usize) -> &Ty {
+        &self.locals[l]
+    }
+    pub(super) fn get(&self, l: usize) -> Option<&Ty> {
+        self.locals.get(l)
+    }
+    pub(super) fn ret(&self) -> &Ty {
+        &self.ret
+    }
+    pub(super) fn remapped(&self, v: &VarRef) -> Option<usize> {
+        self.remap.get(v).copied()
+    }
+    /// The local standing for `v`, which the frame maps.
+    pub(super) fn local_of(&self, v: &VarRef) -> usize {
+        self.remap[v]
+    }
+    pub(super) fn map(&mut self, v: VarRef, l: usize) {
+        self.remap.insert(v, l);
+    }
+    /// A new local standing for capture `v`, holding its address where `addr`.
+    pub(super) fn capture(&mut self, v: VarRef, ty: Ty, addr: bool) -> usize {
+        let l = self.temp(ty);
+        if addr {
+            self.by_addr.insert(l);
+        }
+        self.map(v, l);
+        l
+    }
+    pub(super) fn holds_addr(&self, l: usize) -> bool {
+        self.by_addr.contains(&l)
+    }
+    pub(super) fn var(&self, v: VarRef) -> Place<Ty> {
+        if let Some(l) = self.remap.get(&v) {
+            if self.by_addr.contains(l) {
+                return Place::Deref(Box::new(Place::Local(*l)));
+            }
+            return Place::Local(*l);
+        }
+        match v {
+            VarRef::Local(i) => Place::Local(i),
+            VarRef::Global(i) => Place::Global(i),
+            VarRef::Named(n) => Place::Named(n),
+        }
+    }
+    /// A new site at `at`, which names the user's code where `user`.
+    pub(super) fn site(&mut self, at: SourceId, user: bool) -> Site {
+        self.origins.push(u32::from(user));
+        self.sites.push(at);
+        (self.sites.len() - 1) as Site
+    }
+    /// The fn this frame lowered, named from `body` and the globals' `rows`.
+    pub(super) fn into_func(self, body: &Body, rows: &[Local], head: Head) -> Func<Ty> {
+        let (own_names, own_temps, own_vars, remap): (&[String], &[bool], &[bool], bool) =
+            match head.named {
+                Named::Own => (&body.tnames, &body.ttemps, &body.var_locals, true),
+                Named::Around => (&[], &[], &[], true),
+                Named::Unnamed => (&[], &[], &[], false),
+            };
+        let names = self.names(body, rows, own_names, remap);
+        let vars = self.vars(body, rows, own_vars, remap);
+        let temps = if remap {
+            temps(
+                self.locals.len(),
+                own_temps,
+                Some(&self.remap),
+                &body.ttemps,
+                rows,
+            )
+        } else {
+            temps(self.locals.len(), own_temps, None, &[], &[])
+        };
+        Func {
+            key: head.key,
+            name: head.name,
+            params: head.params,
+            n_captures: head.n_captures,
+            names,
+            temps,
+            vars,
+            locals: self.locals,
+            body: head.body,
+            ret: head.ret,
+            region: head.region,
+            line: head.line,
+            sites: self.sites,
+            origins: self.origins,
+            views: Vec::new(),
+            lent: Vec::new(),
+            drops: Vec::new(),
+            maker: head.maker,
+            shown: head.shown,
+            guards: head.guards,
+            owned_result: head.owned_result,
+            moving: head.moving,
+            declared: Vec::new(),
+            fast: head.fast,
+        }
+    }
+    /// What a message calls each local: `own` names its first ones, and with `remap`, a local
+    /// standing for a binding around it takes that binding's name.
+    fn names(&self, body: &Body, rows: &[Local], own: &[String], remap: bool) -> Vec<String> {
+        let mut ns: Vec<String> = (0..self.locals.len())
+            .map(|l| own.get(l).cloned().unwrap_or_default())
+            .collect();
+        for (v, &l) in self.remap.iter().filter(|_| remap) {
+            let name = match v {
+                VarRef::Local(i) => body.tnames.get(*i),
+                VarRef::Global(g) => rows.get(*g).map(|g| &g.name),
+                VarRef::Named(_) => None,
+            };
+            if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
+                n.clone_into(slot);
+            }
+        }
+        ns
+    }
+    /// Which locals are `var`s, as `names` finds their names.
+    fn vars(&self, body: &Body, rows: &[Local], own: &[bool], remap: bool) -> Vec<bool> {
+        let mut vs: Vec<bool> = (0..self.locals.len())
+            .map(|l| own.get(l).copied().unwrap_or(false))
+            .collect();
+        for (v, &l) in self.remap.iter().filter(|_| remap) {
+            let var = match v {
+                VarRef::Local(i) => body.var_locals.get(*i).copied(),
+                VarRef::Global(g) => rows.get(*g).map(|g| g.mutable),
+                VarRef::Named(_) => None,
+            };
+            if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
+                *slot = var;
+            }
+        }
+        vs
+    }
+}
+
+/// Which of the `n` locals of a fn being lowered are temporaries, as `Frame::names` finds their
+/// names: `own` gives the first ones, and through `remap` a local standing for a binding takes
+/// that binding's `Local::temp` (`locals` the fn's, `globals` the program's). Every other local
+/// lowering made is one.
+fn temps(
+    n: usize,
+    own: &[bool],
+    remap: Option<&BTreeMap<VarRef, usize>>,
+    locals: &[bool],
+    globals: &[Local],
+) -> Vec<bool> {
+    let mut ts: Vec<bool> = (0..n)
+        .map(|l| own.get(l).copied().unwrap_or(true))
+        .collect();
+    for (v, &l) in remap.into_iter().flatten() {
+        let temp = match v {
+            VarRef::Local(i) => locals.get(*i).copied(),
+            VarRef::Global(g) => globals.get(*g).map(|g| g.temp),
+            VarRef::Named(_) => None,
+        };
+        if let (Some(temp), Some(slot)) = (temp, ts.get_mut(l)) {
+            *slot = temp;
+        }
+    }
+    ts
+}
+
+impl Lw<'_> {
+    /// `f` run in frame `inner`, the frame around put back after: `f`'s answer and the frame it
+    /// left.
+    pub(super) fn nested<T>(&mut self, inner: Frame, f: impl FnOnce(&mut Self) -> T) -> (T, Frame) {
+        let outer = std::mem::replace(&mut self.f, inner);
+        let t = f(self);
+        (t, std::mem::replace(&mut self.f, outer))
+    }
+    /// `f` run with the scope around put back after it.
+    pub(super) fn scoped<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = self.scope.clone();
+        let t = f(self);
+        self.scope = saved;
+        t
+    }
+    /// `f` run under bound test `g`, where there is one.
+    pub(super) fn guarded<T>(&mut self, g: Option<Guard>, f: impl FnOnce(&mut Self) -> T) -> T {
+        self.scoped(|lw| {
+            lw.scope.guards.extend(g);
+            f(lw)
+        })
+    }
+    /// The frame lowered so far, a fresh one left in its place.
+    pub(super) fn take_frame(&mut self) -> Frame {
+        std::mem::replace(&mut self.f, Frame::new(Ty::Unit))
+    }
+    pub(super) fn temp(&mut self, ty: Ty) -> usize {
+        self.f.temp(ty)
+    }
+    pub(super) fn var(&mut self, v: VarRef) -> Place<Ty> {
+        self.f.var(v)
+    }
+    /// Binds a new variable. At top level a block-local or lambda parameter becomes a local of main.
+    pub(super) fn bind(&mut self, v: VarRef) -> Place<Ty> {
+        self.var(v)
+    }
+    pub(super) fn site(&mut self, span: Span) -> Site {
+        let at = self.scope.off.at(span);
+        let user = self.user(span);
+        self.f.site(at, user)
+    }
+    /// Whether a trap at `span` names it: it is in the user's file and not in a derived impl.
+    pub(super) fn user(&self, span: Span) -> bool {
+        !self.body.made && &*self.scope.off.at(span).item.module == cpl_items::modules::PROGRAM
+    }
+    pub(super) fn line(&self, span: Span) -> u32 {
+        if self.body.made {
+            return 0;
+        }
+        self.lines.program_line(&self.scope.off.at(span))
+    }
+    /// Whether a check of `kind` is made where the code being lowered is (R09.4).
+    pub(super) fn keeps(&self, kind: CheckKind) -> bool {
+        kind.name().is_none_or(|n| self.scope.kept.keeps(n))
+    }
+}

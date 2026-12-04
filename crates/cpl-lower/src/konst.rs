@@ -9,45 +9,33 @@ pub fn lower_const(v: &ItemIn, c: cpl_base::ids::ItemNo, row: &Local, tf: &Typed
     let item = v.items.konst(cpl_items::decls::ConstId(c)).item.clone();
     start(&mut lw, key.clone(), &item, tf);
     let body = finish(&mut lw, tf);
-    let (sites, origins) = lw.take_sites();
-    let func = Func {
-        key,
-        name: row.name.clone(),
-        params: Vec::new(),
-        n_captures: 0,
-        names: lw.names(&lw.tnames, true),
-        temps: temps(
-            lw.locals.len(),
-            &lw.ttemps,
-            Some(&lw.remap),
-            &lw.ttemps,
-            lw.rows,
-        ),
-        vars: lw.vars(&lw.var_locals, true),
-        locals: std::mem::take(&mut lw.locals),
-        body,
-        ret: tf.ret.clone(),
-        region: None,
-        line: lw.lines.program_line(&item.at(tf.body.span)),
-        sites,
-        origins,
-        views: Vec::new(),
-        lent: Vec::new(),
-        drops: Vec::new(),
-        maker: None,
-        shown: row.name.clone(),
-        guards: Vec::new(),
-        owned_result: false,
-        moving: false,
-        declared: Vec::new(),
-        fast: None,
-    };
+    let func = lw.take_frame().into_func(
+        &lw.body,
+        lw.rows,
+        Head {
+            key,
+            name: row.name.clone(),
+            params: Vec::new(),
+            n_captures: 0,
+            body,
+            ret: tf.ret.clone(),
+            region: None,
+            line: lw.lines.program_line(&item.at(tf.body.span)),
+            maker: None,
+            shown: row.name.clone(),
+            guards: Vec::new(),
+            owned_result: false,
+            moving: false,
+            fast: None,
+            named: Named::Own,
+        },
+    );
     let mut funcs = vec![func];
     funcs.extend(intrinsic::value_intrinsics(&mut lw));
-    funcs.append(&mut lw.lambdas);
+    funcs.append(&mut lw.out.lambdas);
     Lowered {
         funcs,
-        errors: std::mem::take(&mut lw.errors),
+        errors: std::mem::take(&mut lw.out.errors),
         globals: Vec::new(),
     }
 }

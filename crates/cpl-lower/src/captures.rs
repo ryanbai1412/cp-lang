@@ -14,7 +14,7 @@ impl Lw<'_> {
         // a loop makes a new one each time round. Only the file's own top-level bindings are shared.
         // A `var` and a top-level binding are shared with the closure (spec R05.10.1): the capture
         // holds its address, and ownership decides whether that is a lend, a reference or a copy.
-        let mut_locals = &self.mut_locals;
+        let mut_locals = &self.body.mut_locals;
         let fields = cpl_items::fields::fields(self.items);
         let is_var = |v: &VarRef| match v {
             VarRef::Local(i) => mut_locals.get(*i).copied().unwrap_or(false),
@@ -29,7 +29,7 @@ impl Lw<'_> {
             // A `move` closure holds its own copy of each capture (R05.10.15).
             let cap = if moving {
                 Cap::Value
-            } else if matches!(p, Place::Local(l) if self.by_addr.contains(&l)) {
+            } else if matches!(p, Place::Local(l) if self.f.holds_addr(l)) {
                 Cap::Ptr
             } else if is_var(v) {
                 // Ownership decides how it holds it: lent where nothing can reassign it, else
@@ -40,9 +40,9 @@ impl Lw<'_> {
             };
             (*v, p, ty, cap)
         };
-        vars.filter_map(|v| match (v, self.remap.get(v)) {
-            (_, Some(l)) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
-            (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.locals[*l].clone())),
+        vars.filter_map(|v| match (v, self.f.remapped(v)) {
+            (_, Some(l)) => Some(by_ref(v, Place::Local(l), self.f.ty(l).clone())),
+            (VarRef::Local(l), None) => Some(by_ref(v, Place::Local(*l), self.f.ty(*l).clone())),
             (VarRef::Global(g), None) if moving || !self.rows[*g].top => {
                 Some(by_ref(v, Place::Global(*g), self.rows[*g].ty.clone()))
             }

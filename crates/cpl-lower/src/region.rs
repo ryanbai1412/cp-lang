@@ -9,24 +9,25 @@ impl Lw<'_> {
     pub(super) fn region_local(&mut self, var: &VarRef) -> usize {
         // The bound variable is always a local of this fn: for a lend it stands for the callee's place.
         // Inside a lambda it is already one of the lambda's own locals, numbered there.
-        let remapped = self.remap.get(var).copied();
+        let remapped = self.f.remapped(var);
         let ty = match (var, remapped) {
-            (_, Some(r)) => self.locals[r].clone(),
-            (VarRef::Local(l), None) if !self.in_main => self.locals[*l].clone(),
-            (VarRef::Local(l), None) => self.locals.get(*l).cloned().unwrap_or(Ty::Error),
+            (_, Some(r)) => self.f.ty(r).clone(),
+            (VarRef::Local(l), None) if !self.body.in_main => self.f.ty(*l).clone(),
+            (VarRef::Local(l), None) => self.f.get(*l).cloned().unwrap_or(Ty::Error),
             (VarRef::Global(g), None) => self.globals[*g].clone(),
             (VarRef::Named(_), None) => {
-                self.errors
+                self.out
+                    .errors
                     .push(Msg::internal("a const bound in a body".to_string()));
                 Ty::Error
             }
         };
         match (var, remapped) {
             (_, Some(r)) => r,
-            (VarRef::Local(l), None) if !self.in_main => *l,
+            (VarRef::Local(l), None) if !self.body.in_main => *l,
             (VarRef::Local(_) | VarRef::Global(_) | VarRef::Named(_), None) => {
                 let l = self.temp(ty.clone());
-                self.remap.insert(*var, l);
+                self.f.map(*var, l);
                 l
             }
         }

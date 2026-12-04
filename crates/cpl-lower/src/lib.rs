@@ -3,6 +3,7 @@
 mod captures;
 mod cond;
 mod doms;
+mod frame;
 mod intrinsic;
 mod konst;
 mod region;
@@ -22,6 +23,7 @@ use cpl_items::views::Signatures;
 use cpl_ty::intr::*;
 use cpl_ty::ty::*;
 pub use doms::{lowered_dom, lowered_doms};
+use frame::{Body, Frame, Head, Lift, Named, Out, Scope};
 pub use konst::lower_const;
 use show::shown_name;
 use std::collections::{BTreeSet, HashMap};
@@ -34,54 +36,15 @@ struct Lw<'a> {
     infos: &'a HashMap<LambdaId, LambdaInfo>,
     /// The globals' rows as the checker bound them.
     rows: &'a [Local],
-    /// The `@intrinsic` fns used as values: each is made a fn whose body is its operation.
-    intrinsic_values: Vec<FnId>,
-    /// The globals' types, a lent mark added where one is bound to a value that lends.
-    globals: Vec<Ty>,
-    locals: Vec<Ty>,
-    /// The current fn's own bindings' types by the checker's numbers, as lowering refines them.
-    /// A lambda's body binds these numbers too, even inside another lambda with a table of its own.
-    fn_locals: Vec<Ty>,
-    /// The names of the current fn's own bindings, empty at top level.
-    tnames: Vec<String>,
-    /// Which of the current fn's own bindings are temporaries (`Local::temp`).
-    ttemps: Vec<bool>,
-    /// Which of the current fn's own bindings are `var`s.
-    mut_locals: Vec<bool>,
-    /// The `var`s among them: a closure writes these through its capture.
-    var_locals: Vec<bool>,
-    /// Inside a lambda at top level, its params live in the globals table; map them to locals.
-    remap: HashMap<VarRef, usize>,
-    /// The lambda's captures that hold an address: its body reads them where they point.
-    by_addr: BTreeSet<usize>,
-    lambdas: Vec<Func<Ty>>,
-    /// The bound tests around the code being lowered, each with the branch it is in.
-    guards: Vec<Guard>,
-    /// The lambdas being lowered, each with its own value as its body makes it: its captures.
-    /// A nested fn's siblings are in its group and share its captures.
-    selves: Vec<(Vec<LambdaId>, Vec<Expr<Ty>>)>,
-    /// What each nested fn of the blocks being lowered reads from around it, its group's together.
-    group_free: HashMap<LambdaId, BTreeSet<VarRef>>,
-    errors: Vec<Msg>,
-    in_main: bool,
-    /// The fn copy, top level or case being lowered: the maker of each lambda written in it.
-    key: FuncKey,
-    /// The code of one test case, once main's `Cases` is lowered.
-    case: Option<Func<Ty>>,
-    /// Where the item being lowered starts: spans are relative to it.
-    off: ItemId,
     /// Where each line of the source starts, and how many of them are std.
     lines: &'a dyn cpl_items::views::Lines,
-    /// The fn being lowered is one the compiler wrote, a derived impl's: like std's, a check it
-    /// makes fails at the line that called it.
-    made: bool,
-    sites: Vec<SourceId>,
-    origins: Vec<u32>,
-    /// The checks kept where the code being lowered is (`TStmt::Checks`, R09.4).
-    kept: Checks,
-    /// The result type of the fn or lambda being lowered: a value returned as another type is
-    /// held, then read as it.
-    ret: Ty,
+    /// The globals' types, a lent mark added where one is bound to a value that lends.
+    globals: &'a [Ty],
+    out: Out,
+    body: Body,
+    f: Frame,
+    scope: Scope,
+    lift: Lift,
 }
 
 /// Struct `s`'s fields as declared, the constants in them worked out by `values` (decision
@@ -121,39 +84,31 @@ pub fn lower(
     let mut lw = lw(&v);
     let mut body = Vec::new();
     // A keyed `@memo` fn at top level: a lambda in its body rebuilds it from its group's reads.
-    lw.group_free.extend(group_free(&lambdas, true, main));
+    lw.lift.group_free.extend(group_free(&lambdas, true, main));
     main.iter().for_each(|s| lw.stmt(s, &mut body));
-    let (sites, origins) = lw.take_sites();
-    funcs.insert(
-        FuncKey::Main,
-        Func {
+    let main = lw.take_frame().into_func(
+        &lw.body,
+        lw.rows,
+        Head {
             key: FuncKey::Main,
             name: "main".into(),
             params: vec![],
             n_captures: 0,
-            names: lw.names(&[], true),
-            temps: temps(lw.locals.len(), &[], Some(&lw.remap), &lw.ttemps, lw.rows),
-            vars: lw.vars(&[], true),
-            locals: std::mem::take(&mut lw.locals),
             body,
             ret: Ty::Unit,
             region: None,
             line: 0,
-            sites,
-            origins,
-            views: Vec::new(),
-            lent: Vec::new(),
-            drops: Vec::new(),
             maker: None,
             shown: "top level".into(),
             guards: Vec::new(),
             owned_result: false,
             moving: false,
-            declared: Vec::new(),
             fast: None,
+            named: Named::Around,
         },
     );
-    if let Some(c) = lw.case.take() {
+    funcs.insert(FuncKey::Main, main);
+    if let Some(c) = lw.out.case.take() {
         funcs.insert(FuncKey::Case, c);
     }
     funcs.extend(
@@ -161,11 +116,11 @@ pub fn lower(
             .into_iter()
             .map(|f| (f.key.clone(), f)),
     );
-    for f in lw.lambdas.drain(..) {
+    for f in lw.out.lambdas.drain(..) {
         funcs.insert(f.key.clone(), f);
     }
-    let mut errors = lw.errors;
-    let globals: Vec<GlobalDecl<Ty>> = (lw.globals.into_iter().zip(&top.typed.locals))
+    let mut errors = lw.out.errors;
+    let globals: Vec<GlobalDecl<Ty>> = (lw.globals.iter().cloned().zip(&top.typed.locals))
         .map(|(ty, g)| GlobalDecl {
             ty,
             row: GlobalRow {
@@ -234,7 +189,8 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     let (items, facts) = (v.items, v.facts);
     let fd = items.f(g);
     start(&mut lw, key.clone(), &fd.item, tf);
-    lw.made = matches!(fd.owner, Some(cpl_items::decls::Owner::Impl(k)) if items.imp(k).derived);
+    lw.body.made =
+        matches!(fd.owner, Some(cpl_items::decls::Owner::Impl(k)) if items.imp(k).derived);
     let mut params = Vec::new();
     if let Some(s) = tf.self_local {
         let m = fd.self_mode == SelfMode::Mut || facts.writes_cache(g);
@@ -245,56 +201,45 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
     }
     for (l, m) in &params {
         if m.lent() {
-            lw.var_locals[*l] = true;
+            lw.body.var_locals[*l] = true;
         }
     }
     let body = finish(&mut lw, tf);
-    let mut said = std::mem::take(&mut lw.errors);
-    let (sites, origins) = lw.take_sites();
-    let func = Func {
-        key,
-        name: fd.name.clone(),
-        params,
-        n_captures: 0,
-        names: lw.names(&lw.tnames, true),
-        temps: temps(
-            lw.locals.len(),
-            &lw.ttemps,
-            Some(&lw.remap),
-            &lw.ttemps,
-            lw.rows,
-        ),
-        vars: lw.vars(&lw.var_locals, true),
-        locals: std::mem::take(&mut lw.locals),
-        body,
-        ret: tf.ret.clone(),
-        region: (tf.region.clone()).map(|(cell, t)| (Hands::of(cell, fd.lends.is_some()), t)),
-        line: lw.lines.program_line(&fd.span),
-        sites,
-        origins,
-        views: Vec::new(),
-        lent: Vec::new(),
-        drops: Vec::new(),
-        maker: None,
-        shown: shown_name(items, fd),
-        guards: Vec::new(),
-        owned_result: false,
-        moving: false,
-        declared: Vec::new(),
-        fast: fd.fast.as_deref().map(|n| {
-            cpl_ir::ops::Intrinsic::named(n)
-                .and_then(cpl_ir::ops::Intrinsic::op)
-                .unwrap_or_else(|| {
-                    let name = n.to_string();
-                    lw.errors.push(Unbuilt::Intrinsic { name }.into());
-                    Intr::RawGet
-                })
-        }),
-    };
-    said.append(&mut lw.errors);
+    let mut said = std::mem::take(&mut lw.out.errors);
+    let fast = fd.fast.as_deref().map(|n| {
+        cpl_ir::ops::Intrinsic::named(n)
+            .and_then(cpl_ir::ops::Intrinsic::op)
+            .unwrap_or_else(|| {
+                let name = n.to_string();
+                lw.out.errors.push(Unbuilt::Intrinsic { name }.into());
+                Intr::RawGet
+            })
+    });
+    let func = lw.take_frame().into_func(
+        &lw.body,
+        lw.rows,
+        Head {
+            key,
+            name: fd.name.clone(),
+            params,
+            n_captures: 0,
+            body,
+            ret: tf.ret.clone(),
+            region: (tf.region.clone()).map(|(cell, t)| (Hands::of(cell, fd.lends.is_some()), t)),
+            line: lw.lines.program_line(&fd.span),
+            maker: None,
+            shown: shown_name(items, fd),
+            guards: Vec::new(),
+            owned_result: false,
+            moving: false,
+            fast,
+            named: Named::Own,
+        },
+    );
+    said.append(&mut lw.out.errors);
     let mut funcs = vec![func];
     funcs.extend(intrinsic::value_intrinsics(&mut lw));
-    funcs.append(&mut lw.lambdas);
+    funcs.append(&mut lw.out.lambdas);
     Lowered {
         funcs,
         errors: said,
@@ -304,33 +249,34 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
 
 /// Lowering of a body `tf` as `key`, written in item `off`: its locals as the check left them.
 fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
-    lw.in_main = false;
-    lw.key = key;
-    lw.off = off.clone();
-    lw.sites[0] = off.at(Span::default());
-    lw.locals = tf.locals.iter().map(|l| l.ty.clone()).collect();
-    lw.fn_locals = lw.locals.clone();
-    lw.tnames = tf.locals.iter().map(|l| l.name.clone()).collect();
-    lw.ttemps = tf.locals.iter().map(|l| l.temp).collect();
+    let locals: Vec<Ty> = tf.locals.iter().map(|l| l.ty.clone()).collect();
+    lw.scope.maker = key;
+    lw.scope.off = off.clone();
+    lw.f = Frame::of_body(locals.clone(), tf.ret.clone(), off);
     // R05.10.1: a closure shares `var`s, local heap values and heap parameters with the fn around it.
     let fields = cpl_items::fields::fields(lw.items);
-    lw.mut_locals = (tf.locals.iter())
-        .map(|l| l.mutable || !l.ty.copied(&fields))
-        .collect();
-    lw.var_locals = tf.locals.iter().map(|l| l.mutable).collect();
-    lw.remap.clear();
+    lw.body = Body {
+        fn_locals: locals,
+        tnames: tf.locals.iter().map(|l| l.name.clone()).collect(),
+        ttemps: tf.locals.iter().map(|l| l.temp).collect(),
+        mut_locals: (tf.locals.iter())
+            .map(|l| l.mutable || !l.ty.copied(&fields))
+            .collect(),
+        var_locals: tf.locals.iter().map(|l| l.mutable).collect(),
+        in_main: false,
+        made: false,
+    };
 }
 
 /// `tf`'s body lowered, ending in the return of its value.
 fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
     let mut body = Vec::new();
-    lw.ret = tf.ret.clone();
     let v = lw.expr(&tf.body, &mut body);
     // A body that ends in `return` or a trap has no value of its own. (The design wants a
     // "never" type here.)
     if ends(&body) {
     } else if tf.ret != Ty::Unit {
-        let v = returned(&mut lw.locals, &lw.ret, v, &mut body);
+        let v = returned(&mut lw.f, v, &mut body);
         body.push(Stmt::Return(Some(v)));
     } else {
         lw.effect(v, &mut body);
@@ -341,35 +287,30 @@ fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
 /// A lowering of the code `v` is around, at the top level.
 fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     Lw {
-        ret: Ty::Unit,
         items: v.items,
         checked: v.checked,
         infos: v.lambdas,
         rows: v.rows,
-        intrinsic_values: Vec::new(),
-        globals: v.globals.to_vec(),
-        locals: Vec::new(),
-        fn_locals: Vec::new(),
-        tnames: Vec::new(),
-        ttemps: Vec::new(),
-        mut_locals: Vec::new(),
-        var_locals: Vec::new(),
-        remap: HashMap::new(),
-        by_addr: BTreeSet::new(),
-        lambdas: Vec::new(),
-        guards: Vec::new(),
-        selves: Vec::new(),
-        group_free: HashMap::new(),
-        errors: Vec::new(),
-        in_main: true,
-        key: FuncKey::Main,
-        case: None,
-        off: nowhere().item,
         lines: v.lines,
-        made: false,
-        sites: fresh_sites().0,
-        origins: fresh_sites().1,
-        kept: v.checks,
+        globals: v.globals,
+        out: Out::default(),
+        body: Body {
+            fn_locals: Vec::new(),
+            tnames: Vec::new(),
+            ttemps: Vec::new(),
+            mut_locals: Vec::new(),
+            var_locals: Vec::new(),
+            in_main: true,
+            made: false,
+        },
+        f: Frame::new(Ty::Unit),
+        scope: Scope {
+            maker: FuncKey::Main,
+            kept: v.checks,
+            off: nowhere().item,
+            guards: Vec::new(),
+        },
+        lift: Lift::default(),
     }
 }
 
@@ -380,33 +321,6 @@ impl Lw<'_> {
         let (TArg::Value(v) | TArg::Mut(v)) = recv;
         v.ty.clone()
     }
-}
-
-/// Which of the `n` locals of a fn being lowered are temporaries, as `Lw::names` finds their
-/// names: `own` gives the first ones, and through `remap` a local standing for a binding takes
-/// that binding's `Local::temp` (`locals` the fn's, `globals` the program's). Every other local
-/// lowering made is one.
-fn temps(
-    n: usize,
-    own: &[bool],
-    remap: Option<&HashMap<VarRef, usize>>,
-    locals: &[bool],
-    globals: &[Local],
-) -> Vec<bool> {
-    let mut ts: Vec<bool> = (0..n)
-        .map(|l| own.get(l).copied().unwrap_or(true))
-        .collect();
-    for (v, &l) in remap.into_iter().flatten() {
-        let temp = match v {
-            VarRef::Local(i) => locals.get(*i).copied(),
-            VarRef::Global(g) => globals.get(*g).map(|g| g.temp),
-            VarRef::Named(_) => None,
-        };
-        if let (Some(temp), Some(slot)) = (temp, ts.get_mut(l)) {
-            *slot = temp;
-        }
-    }
-    ts
 }
 
 fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {
@@ -429,16 +343,6 @@ fn constant<T: IrStage>(e: &Expr<T>) -> bool {
 }
 
 impl Lw<'_> {
-    /// A new site for the node at `span`, or 0 where the node has no line of the user's file.
-    /// A new site for the node at `span`.
-    /// The site tables of the fn being lowered, which start again for the next.
-    fn take_sites(&mut self) -> (Vec<SourceId>, Vec<u32>) {
-        self.swap_sites(fresh_sites())
-    }
-    fn swap_sites(&mut self, to: (Vec<SourceId>, Vec<u32>)) -> (Vec<SourceId>, Vec<u32>) {
-        let origins = std::mem::replace(&mut self.origins, to.1);
-        (std::mem::replace(&mut self.sites, to.0), origins)
-    }
     /// `a / b` or `a % b` where `div` checks are off: by zero it is 0 (R09.3.6), as IR every
     /// backend runs alike. `b ^ b` is the zero of `b`'s type, and `b` itself the result then.
     fn divided_or_0(
@@ -451,7 +355,7 @@ impl Lw<'_> {
     ) -> Expr<Ty> {
         let mut vs = vs.into_iter();
         let (Some(a), Some(b)) = (vs.next(), vs.next()) else {
-            self.errors.push(Unbuilt::Operator.into());
+            self.out.errors.push(Unbuilt::Operator.into());
             return Expr {
                 site,
                 kind: EK::Unit,
@@ -472,82 +376,6 @@ impl Lw<'_> {
             vec![],
         ));
         ex(EK::Copy(Place::Local(r)), ty)
-    }
-    /// Whether a check of `kind` is made where the code being lowered is (R09.4).
-    fn keeps(&self, kind: CheckKind) -> bool {
-        kind.name().is_none_or(|n| self.kept.keeps(n))
-    }
-    fn site(&mut self, span: Span) -> Site {
-        let at = self.off.at(span);
-        self.origins.push(u32::from(self.user(span)));
-        self.sites.push(at);
-        (self.sites.len() - 1) as Site
-    }
-    /// Whether a trap at `span` names it: it is in the user's file and not in a derived impl.
-    fn user(&self, span: Span) -> bool {
-        !self.made && &*self.off.at(span).item.module == cpl_items::modules::PROGRAM
-    }
-    fn line(&self, span: Span) -> u32 {
-        if self.made {
-            return 0;
-        }
-        self.lines.program_line(&self.off.at(span))
-    }
-    /// What a message calls each local of the fn being lowered: `own` names its first ones, and
-    /// with `remap`, a local standing for a binding around it takes that binding's name.
-    fn names(&self, own: &[String], remap: bool) -> Vec<String> {
-        let mut ns: Vec<String> = (0..self.locals.len())
-            .map(|l| own.get(l).cloned().unwrap_or_default())
-            .collect();
-        for (v, &l) in self.remap.iter().filter(|_| remap) {
-            let name = match v {
-                VarRef::Local(i) => self.tnames.get(*i),
-                VarRef::Global(g) => self.rows.get(*g).map(|g| &g.name),
-                VarRef::Named(_) => None,
-            };
-            if let (Some(n), Some(slot)) = (name, ns.get_mut(l)) {
-                n.clone_into(slot);
-            }
-        }
-        ns
-    }
-    /// Which locals of the fn being lowered are `var`s, as `names` finds their names.
-    fn vars(&self, own: &[bool], remap: bool) -> Vec<bool> {
-        let mut vs: Vec<bool> = (0..self.locals.len())
-            .map(|l| own.get(l).copied().unwrap_or(false))
-            .collect();
-        for (v, &l) in self.remap.iter().filter(|_| remap) {
-            let var = match v {
-                VarRef::Local(i) => self.var_locals.get(*i).copied(),
-                VarRef::Global(g) => self.rows.get(*g).map(|g| g.mutable),
-                VarRef::Named(_) => None,
-            };
-            if let (Some(var), Some(slot)) = (var, vs.get_mut(l)) {
-                *slot = var;
-            }
-        }
-        vs
-    }
-    fn temp(&mut self, ty: Ty) -> usize {
-        self.locals.push(ty);
-        self.locals.len() - 1
-    }
-    fn var(&mut self, v: VarRef) -> Place<Ty> {
-        if let Some(l) = self.remap.get(&v) {
-            if self.by_addr.contains(l) {
-                return Place::Deref(Box::new(Place::Local(*l)));
-            }
-            return Place::Local(*l);
-        }
-        match v {
-            VarRef::Local(i) => Place::Local(i),
-            VarRef::Global(i) => Place::Global(i),
-            VarRef::Named(n) => Place::Named(n),
-        }
-    }
-    /// Binds a new variable. At top level a block-local or lambda parameter becomes a local of main.
-    fn bind(&mut self, v: VarRef) -> Place<Ty> {
-        self.var(v)
     }
     /// Makes an impure expression a statement of its own and returns a read of its result.
     fn spill(&mut self, e: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
@@ -616,7 +444,7 @@ impl Lw<'_> {
             let _ = before;
             out.extend(tail);
             fixed.push(matches!(e.kind, TK::Var(VarRef::Local(l))
-                if !self.var_locals.get(l).copied().unwrap_or(true)));
+                if !self.body.var_locals.get(l).copied().unwrap_or(true)));
             done.push(v);
         }
         done
@@ -721,7 +549,7 @@ impl Lw<'_> {
         let held: Vec<bool> = (fs.iter())
             .map(|f| match f.kind {
                 TK::Var(VarRef::Local(l)) => {
-                    pack || !self.var_locals.get(l).copied().unwrap_or(true)
+                    pack || !self.body.var_locals.get(l).copied().unwrap_or(true)
                 }
                 _ => pack && is_place(f),
             })
@@ -797,7 +625,7 @@ impl Lw<'_> {
                 let inline = fd.intrinsic.filter(|_| !(self.checked)(f.decl));
                 let call = if let Some(n) = inline {
                     let op = n.op().unwrap_or_else(|| {
-                        self.errors.push(
+                        self.out.errors.push(
                             Unbuilt::Intrinsic {
                                 name: n.id().to_string(),
                             }
@@ -850,7 +678,8 @@ impl Lw<'_> {
                 let f = TArg::Value((**callee).clone());
                 let mut vs = self.args(Some(&f), args, out).into_iter();
                 let Some(Arg::Value(c)) = vs.next() else {
-                    self.errors
+                    self.out
+                        .errors
                         .push(Msg::internal("a called function value lowers to no value"));
                     return mk(EK::Unit);
                 };
@@ -864,24 +693,26 @@ impl Lw<'_> {
             },
             TK::FnItem(f) => {
                 let intrinsic = self.items.f(f.decl).intrinsic.is_some();
-                if intrinsic && !(self.checked)(f.decl) && !self.intrinsic_values.contains(&f.decl)
+                if intrinsic
+                    && !(self.checked)(f.decl)
+                    && !self.out.intrinsic_values.contains(&f.decl)
                 {
-                    self.intrinsic_values.push(f.decl);
+                    self.out.intrinsic_values.push(f.decl);
                 }
                 mk(EK::MakeClosure(vec![]))
             }
-            TK::Itself(id) => match self.selves.last() {
+            TK::Itself(id) => match self.lift.selves.last() {
                 Some((group, caps)) if group.contains(id) => mk(EK::MakeClosure(caps.clone())),
                 // A nested fn used above its statement: made here from what its group reads, all
                 // of it set by now (R06.1.7).
-                _ if self.group_free.contains_key(id) => {
-                    let vars = self.group_free[id].clone();
+                _ if self.lift.group_free.contains_key(id) => {
+                    let vars = self.lift.group_free[id].clone();
                     let moving = self.infos.get(id).is_some_and(|i| i.moving);
                     let caps = self.captured(vars.iter(), moving);
                     mk(EK::MakeClosure(self.capture_args(caps, moving)))
                 }
                 _ => {
-                    (self.errors).push(Unbuilt::LambdaNamesOuter.into());
+                    (self.out.errors).push(Unbuilt::LambdaNamesOuter.into());
                     mk(EK::MakeClosure(vec![]))
                 }
             },
@@ -976,17 +807,18 @@ impl Lw<'_> {
                     BinOp::Shl => Intr::Shl,
                     BinOp::Shr => Intr::Shr,
                     _ => {
-                        self.errors.push(Unbuilt::Operator.into());
+                        self.out.errors.push(Unbuilt::Operator.into());
                         Intr::Add
                     }
                 };
                 // Where a check is off, the operation is the one defining its result (R09.3).
-                let i = match e.ty == Ty::Int && !self.kept.keeps(CheckName::Overflow) {
+                let i = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
                     true => i.wrapping(),
                     false => i,
                 };
-                let unchecked_div =
-                    cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.kept.keeps(CheckName::Div);
+                let unchecked_div = cpl_ir::ops::divides(i)
+                    && e.ty != Ty::F64
+                    && !self.scope.kept.keeps(CheckName::Div);
                 if unchecked_div {
                     self.divided_or_0(i, vs, site, e.ty.clone(), out)
                 } else {
@@ -1040,16 +872,14 @@ impl Lw<'_> {
                 let cv = self.spill(cv, out);
                 let (mut sa, mut sb) = (Vec::new(), Vec::new());
                 // A bound test's branches: each lambda in one records which it is in.
-                let n = self.guards.len();
-                if let TK::HasBound(t, r) = &c.kind {
-                    self.guards.push((t.clone(), r.tr, r.args.clone(), true));
-                }
-                let va = self.expr(a, &mut sa);
-                if let Some(g) = self.guards.get_mut(n) {
-                    g.3 = false;
-                }
-                let vb = self.expr(b, &mut sb);
-                self.guards.truncate(n);
+                let g = if let TK::HasBound(t, r) = &c.kind {
+                    Some((t.clone(), r.tr, r.args.clone(), true))
+                } else {
+                    None
+                };
+                let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
+                let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
+                let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
                 if ty == Ty::Unit {
                     self.effect(va, &mut sa);
                     self.effect(vb, &mut sb);
@@ -1070,19 +900,18 @@ impl Lw<'_> {
                 }
             }
             TK::Block(ss, v) => {
-                self.group_free
-                    .extend(group_free(self.infos, self.in_main, ss));
-                let (kept, off) = (self.kept, self.off.clone());
-                for s in ss {
-                    self.stmt(s, out);
-                }
-                let v = match v {
-                    Some(v) => self.expr(v, out),
-                    None => mk(EK::Unit),
-                };
-                self.kept = kept;
-                self.off = off;
-                v
+                self.lift
+                    .group_free
+                    .extend(group_free(self.infos, self.body.in_main, ss));
+                self.scoped(|lw| {
+                    for s in ss {
+                        lw.stmt(s, out);
+                    }
+                    match v {
+                        Some(v) => lw.expr(v, out),
+                        None => mk(EK::Unit),
+                    }
+                })
             }
             TK::DomLen(t) => mk(EK::DomLen(t.clone())),
             TK::TypeValue(t) => mk(EK::TypeValue(t.clone())),
@@ -1411,7 +1240,7 @@ impl Lw<'_> {
             TStmt::Return(e) => {
                 let v = e.as_ref().map(|e| {
                     let v = self.expr(e, out);
-                    let v = returned(&mut self.locals, &self.ret, v, out);
+                    let v = returned(&mut self.f, v, out);
                     self.spill(v, out)
                 });
                 if !ends(out) {
@@ -1432,8 +1261,8 @@ impl Lw<'_> {
                 }
             }
             TStmt::Break => out.push(Stmt::Break),
-            TStmt::Item(off) => self.off = off.clone(),
-            TStmt::Checks(kept) => self.kept = *kept,
+            TStmt::Item(off) => self.scope.off = off.clone(),
+            TStmt::Checks(kept) => self.scope.kept = *kept,
             TStmt::Cases(count, body) => {
                 let mk = |kind, ty| Expr { site: 0, kind, ty };
                 let call = Stmt::Expr(mk(EK::Call(Target::Case, vec![], 0), Ty::Unit));
@@ -1469,41 +1298,35 @@ impl Lw<'_> {
                         ));
                     }
                 }
-                let (outer, off) = (std::mem::take(&mut self.locals), self.off.clone());
-                let outer_remap = std::mem::take(&mut self.remap);
-                let outer_sites = self.take_sites();
-                let mut b = Vec::new();
-                let outer_key = std::mem::replace(&mut self.key, FuncKey::Case);
-                body.iter().for_each(|s| self.stmt(s, &mut b));
-                (self.key, self.remap) = (outer_key, outer_remap);
-                let (sites, origins) = self.swap_sites(outer_sites);
-                self.case = Some(Func {
-                    key: FuncKey::Case,
-                    name: "case".into(),
-                    params: vec![],
-                    n_captures: 0,
-                    names: self.names(&[], false),
-                    temps: temps(self.locals.len(), &[], None, &[], &[]),
-                    vars: self.vars(&[], false),
-                    locals: std::mem::replace(&mut self.locals, outer),
-                    body: b,
-                    ret: Ty::Unit,
-                    region: None,
-                    line: 0,
-                    sites,
-                    origins,
-                    views: Vec::new(),
-                    lent: Vec::new(),
-                    drops: Vec::new(),
-                    maker: None,
-                    shown: "case".into(),
-                    guards: Vec::new(),
-                    owned_result: false,
-                    moving: false,
-                    declared: Vec::new(),
-                    fast: None,
+                let (b, done) = self.scoped(|lw| {
+                    lw.scope.maker = FuncKey::Case;
+                    lw.nested(Frame::new(Ty::Unit), |lw| {
+                        let mut b = Vec::new();
+                        body.iter().for_each(|s| lw.stmt(s, &mut b));
+                        b
+                    })
                 });
-                self.off = off;
+                self.out.case = Some(done.into_func(
+                    &self.body,
+                    self.rows,
+                    Head {
+                        key: FuncKey::Case,
+                        name: "case".into(),
+                        params: Vec::new(),
+                        n_captures: 0,
+                        body: b,
+                        ret: Ty::Unit,
+                        region: None,
+                        line: 0,
+                        maker: None,
+                        shown: "case".into(),
+                        guards: Vec::new(),
+                        owned_result: false,
+                        moving: false,
+                        fast: None,
+                        named: Named::Unnamed,
+                    },
+                ));
             }
             TStmt::Continue => out.push(Stmt::Continue),
             TStmt::Yield(e) => {
@@ -1572,8 +1395,8 @@ impl Lw<'_> {
         let moving = info.moving;
         let mut used = BTreeSet::new();
         let mut bound: BTreeSet<VarRef> = BTreeSet::new();
-        free_vars(body, self.in_main, &mut used, &mut bound);
-        used.extend(self.group_free.get(&id).into_iter().flatten().copied());
+        free_vars(body, self.body.in_main, &mut used, &mut bound);
+        used.extend(self.lift.group_free.get(&id).into_iter().flatten().copied());
         // A nested fn this lambda names, outside its own group, is rebuilt here from what that
         // fn's group reads, so the lambda holds those too.
         let mut named = Vec::new();
@@ -1588,13 +1411,12 @@ impl Lw<'_> {
             .iter()
             .filter(|g| **g != id && !info.group.contains(g))
         {
-            used.extend(self.group_free.get(g).into_iter().flatten().copied());
+            used.extend(self.lift.group_free.get(g).into_iter().flatten().copied());
         }
-        let saved_remap = self.remap.clone();
         let param_refs: Vec<VarRef> = params
             .iter()
             .map(|p| {
-                if self.in_main {
+                if self.body.in_main {
                     VarRef::Global(*p)
                 } else {
                     VarRef::Local(*p)
@@ -1607,17 +1429,10 @@ impl Lw<'_> {
             moving,
         );
         // The lambda's body is lowered with its own local table: captures first, then parameters.
-        let outer_locals = std::mem::take(&mut self.locals);
-        let outer_by_addr = std::mem::take(&mut self.by_addr);
-        let outer_sites = self.take_sites();
+        let mut inner = Frame::new(info.ret.clone());
         let mut fparams = Vec::new();
-        let mut remap = HashMap::new();
         for (key, _, ty, cap) in &caps {
-            let l = self.temp(ty.clone());
-            if *cap != Cap::Value {
-                self.by_addr.insert(l);
-            }
-            remap.insert(*key, l);
+            let l = inner.capture(*key, ty.clone(), *cap != Cap::Value);
             fparams.push((l, Mode::Read));
         }
         for (p, pty) in param_refs.iter().zip(&info.params) {
@@ -1625,40 +1440,41 @@ impl Lw<'_> {
                 Ty::Mut(t) => (&**t, Mode::Mut),
                 t => (t, Mode::Read),
             };
-            let l = self.temp(pty.clone());
-            remap.insert(*p, l);
+            let l = inner.temp(pty.clone());
+            inner.map(*p, l);
             fparams.push((l, lent));
         }
         // Locals bound inside the body keep the numbers the checker gave them, in a fn or at top level.
         for b in &bound {
             let ty = match b {
-                VarRef::Local(i) => match self.fn_locals.get(*i) {
+                VarRef::Local(i) => match self.body.fn_locals.get(*i) {
                     Some(t) => t.clone(),
                     None => {
-                        self.errors.push(Unbuilt::LambdaMakesLambda.into());
+                        self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
                         Ty::Error
                     }
                 },
                 VarRef::Global(i) => match self.rows.get(*i) {
                     Some(g) => g.ty.clone(),
                     None => {
-                        self.errors.push(Unbuilt::LambdaMakesLambda.into());
+                        self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
                         Ty::Error
                     }
                 },
                 VarRef::Named(_) => {
-                    self.errors
+                    self.out
+                        .errors
                         .push(Msg::internal("a const bound in a body".to_string()));
                     Ty::Error
                 }
             };
-            let l = self.temp(ty);
-            remap.insert(*b, l);
+            let l = inner.temp(ty);
+            inner.map(*b, l);
         }
         let itself = (caps.iter())
             .map(|(key, _, ty, _)| Expr {
                 site: 0,
-                kind: EK::Copy(Place::Local(remap[key])),
+                kind: EK::Copy(Place::Local(inner.local_of(key))),
                 ty: ty.clone(),
             })
             .collect();
@@ -1667,67 +1483,48 @@ impl Lw<'_> {
         } else {
             info.group.clone()
         };
-        self.selves.push((group, itself));
-        self.remap = remap;
-        let was_main = self.in_main;
-        let mut stmts = Vec::new();
-        let ret = std::mem::replace(&mut self.ret, info.ret.clone());
-        let v = self.expr(body, &mut stmts);
-        self.selves.pop();
-        if ends(&stmts) {
-        } else if info.ret != Ty::Unit {
-            let v = returned(&mut self.locals, &self.ret, v, &mut stmts);
-            stmts.push(Stmt::Return(Some(v)));
-        } else {
-            self.effect(v, &mut stmts);
-        }
-        self.ret = ret;
-        self.in_main = was_main;
-        let names = self.names(&[], true);
-        let vars = self.vars(&[], true);
-        let temps = temps(
-            self.locals.len(),
-            &[],
-            Some(&self.remap),
-            &self.ttemps,
-            self.rows,
-        );
-        let locals = std::mem::replace(&mut self.locals, outer_locals);
-        self.by_addr = outer_by_addr;
-        self.remap = saved_remap;
-        let (sites, origins) = self.swap_sites(outer_sites);
-        self.lambdas.push(Func {
-            key: FuncKey::Lambda(id),
-            name: match id.owner {
-                BodyOf::Fn(f) => {
-                    format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n)
-                }
-                BodyOf::Top => format!("lambda_{}_{}", id.copy, id.n),
-                BodyOf::Const(c) => format!("lambda_c{}_{}_{}", c.0, id.copy, id.n),
-            },
-            params: fparams,
-            n_captures: caps.len(),
-            names,
-            temps,
-            vars,
-            locals,
-            body: stmts,
-            ret: info.ret.clone(),
-            region: info.yields.clone().map(|t| (Hands::Owned, t)),
-            line: self.line(body.span),
-            sites,
-            origins,
-            views: Vec::new(),
-            lent: Vec::new(),
-            drops: Vec::new(),
-            maker: Some(self.key.clone()),
-            shown: "lambda".into(),
-            guards: self.guards.clone(),
-            owned_result: info.owned,
-            moving: info.moving,
-            declared: Vec::new(),
-            fast: None,
+        self.lift.selves.push((group, itself));
+        let (stmts, done) = self.nested(inner, |lw| {
+            let mut stmts = Vec::new();
+            let v = lw.expr(body, &mut stmts);
+            lw.lift.selves.pop();
+            if ends(&stmts) {
+            } else if info.ret != Ty::Unit {
+                let v = returned(&mut lw.f, v, &mut stmts);
+                stmts.push(Stmt::Return(Some(v)));
+            } else {
+                lw.effect(v, &mut stmts);
+            }
+            stmts
         });
+        let lifted = done.into_func(
+            &self.body,
+            self.rows,
+            Head {
+                key: FuncKey::Lambda(id),
+                name: match id.owner {
+                    BodyOf::Fn(f) => {
+                        format!("lambda{}_{}_{}", self.items.fn_place(f), id.copy, id.n)
+                    }
+                    BodyOf::Top => format!("lambda_{}_{}", id.copy, id.n),
+                    BodyOf::Const(c) => format!("lambda_c{}_{}_{}", c.0, id.copy, id.n),
+                },
+                params: fparams,
+                n_captures: caps.len(),
+                body: stmts,
+                ret: info.ret.clone(),
+                region: info.yields.clone().map(|t| (Hands::Owned, t)),
+                line: self.line(body.span),
+                maker: Some(self.scope.maker.clone()),
+                shown: "lambda".into(),
+                guards: self.scope.guards.clone(),
+                owned_result: info.owned,
+                moving: info.moving,
+                fast: None,
+                named: Named::Around,
+            },
+        );
+        self.out.lambdas.push(lifted);
         self.capture_args(caps, moving)
     }
 }
@@ -1777,19 +1574,18 @@ fn held(t: &Ty) -> Option<Expr<Ty>> {
     })
 }
 
-/// `v` returned as `ret`, the result's type. A body domain the result names as its fresh `C`
+/// `v` returned as `f`'s result type. A body domain the result names as its fresh `C`
 /// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
-fn returned(locals: &mut Vec<Ty>, ret: &Ty, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
-    if v.ty == *ret {
+fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+    if v.ty == *f.ret() {
         return v;
     }
-    locals.push(v.ty.clone());
-    let (t, site) = (locals.len() - 1, v.site);
+    let (t, site) = (f.temp(v.ty.clone()), v.site);
     out.push(Stmt::Let(t, v));
     Expr {
         site,
         kind: EK::Copy(Place::Local(t)),
-        ty: ret.clone(),
+        ty: f.ret().clone(),
     }
 }
 
