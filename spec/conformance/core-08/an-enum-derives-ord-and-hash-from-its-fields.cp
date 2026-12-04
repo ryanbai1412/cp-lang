@@ -1,4 +1,4 @@
-// expect: ok, output "true 1"
+// expect: ok, output "YES 1"
 // rule: 08.1.6
 // An enum derives `Ord` (variants in declaration order) and `Hash` when every field has them.
 domain C = 0..3
@@ -8,4 +8,4 @@ enum Node:
     Far
 var s: HashSet<Node> = HashSet()
 s.insert(Node.Far)
-print(Slot.Known(1) < Slot.Unknown(0), s.len)
+print(yes(Slot.Known(1) < Slot.Unknown(0)), s.len)

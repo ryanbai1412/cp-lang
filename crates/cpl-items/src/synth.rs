@@ -127,6 +127,9 @@ pub(crate) enum Derivable {
     /// `@role(derive_fields)`, with the trait's methods; the `@role(pack)` struct is read from
     /// `Roles` where the body is built.
     Fields(Vec<FnForm>),
+    /// `@role(derive_parts)`, with the trait's methods: as `Fields`, and on an enum with a
+    /// payload its tag and payload packed.
+    Parts(Vec<FnForm>),
 }
 
 /// Per struct a module declares, the impls it gets structurally (R08.1.6), made after every written
@@ -228,7 +231,7 @@ pub(crate) fn module_derived(
                                 true,
                             )
                         }
-                        Derivable::Fields(fns) => (
+                        Derivable::Fields(fns) | Derivable::Parts(fns) => (
                             passing(fns, a, |m| SynthBody::PackFields {
                                 method: m,
                                 fields: uncached.clone(),
@@ -292,6 +295,16 @@ fn enum_derived(
             vec![synth_fn(m.name, vec![plain(a, e.span)], body, e.span)]
         }
         Derivable::Each(_) => return None,
+        Derivable::Parts(_) if e.variants.iter().all(|v| v.fields.is_empty()) => return None,
+        Derivable::Parts(fns) => {
+            let variants: Vec<Vec<Sym>> = (e.variants.iter())
+                .map(|v| v.fields.iter().map(|f| f.name).collect())
+                .collect();
+            passing(fns, a, |m| SynthBody::VariantPack {
+                method: m,
+                variants: variants.clone(),
+            })
+        }
     })
 }
 
@@ -413,6 +426,9 @@ pub(crate) fn derive_each(forms: &[(ModId, &Form)]) -> Vec<(Sym, ModId, Derivabl
                 ([m], _) if derive(t) && t.assoc.is_empty() => Derivable::Each(Box::new(m.clone())),
                 (_, Some(_)) if form_fills(&t.attrs, Role::DeriveFields) => {
                     Derivable::Fields(t.methods.clone())
+                }
+                (_, Some(_)) if form_fills(&t.attrs, Role::DeriveParts) => {
+                    Derivable::Parts(t.methods.clone())
                 }
                 _ => return None,
             };

@@ -531,14 +531,14 @@ pub struct Roles {
     pub endpoint: Option<TraitId>,
     /// Core's `@role(interpolation)` fn: `put(mut out, x)` appends each piece of an interpolated string.
     pub interpolate: Option<FnId>,
-    /// The `@role(pack)` struct: the head-and-tail pair a `@role(derive_fields)` trait's derived
-    /// impl packs a struct's fields into (R08.1.6).
+    /// The `@role(pack)` struct: the head-and-tail pair derived impls pack parts into (R08.1.6).
     pub pack: Option<StructId>,
     /// The `@role(interactor)` struct an `@interactor` fn is handed and talks to (R06.4.3).
     pub interactor: Option<StructId>,
-    /// The `@role(derive_fields)` trait: every struct without its own impl gets it through its
-    /// fields packed as `pack` pairs.
+    /// The `@role(derive_fields)` trait: a struct without its own impl gets it from `pack`ed fields.
     pub derive_fields: Option<TraitId>,
+    /// The `@role(derive_parts)` trait: as `derive_fields`, and a payload enum from its tag and payload.
+    pub derive_parts: Option<TraitId>,
     /// The `@role(variant_check)` fn: the check an `Int` converted to an enum goes through.
     pub variant_check: Option<FnId>,
     /// The `@role(variant_tag)` fn: the read a derived maker of an enum picks its variant with.

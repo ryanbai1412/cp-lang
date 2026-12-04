@@ -29,6 +29,7 @@ pub enum Role {
     Interpolation,
     Pack,
     DeriveFields,
+    DeriveParts,
     Fields,
     VariantCheck,
     VariantTag,
@@ -55,7 +56,7 @@ pub enum Role {
 }
 
 impl Role {
-    pub const ALL: [Role; 42] = [
+    pub const ALL: [Role; 43] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -82,6 +83,7 @@ impl Role {
         Role::Interpolation,
         Role::Pack,
         Role::DeriveFields,
+        Role::DeriveParts,
         Role::Fields,
         Role::VariantCheck,
         Role::VariantTag,
@@ -128,6 +130,7 @@ impl Role {
             Role::Interpolation => "interpolation",
             Role::Pack => "pack",
             Role::DeriveFields => "derive_fields",
+            Role::DeriveParts => "derive_parts",
             Role::Fields => "fields",
             Role::VariantCheck => "variant_check",
             Role::VariantTag => "variant_tag",

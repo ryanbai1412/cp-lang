@@ -75,6 +75,9 @@ impl<'a> Infer<'a> {
                 let name = self.pick(tag, names, span);
                 self.method_named(name, (*method, tr), rest, span)
             }
+            SynthBody::VariantPack { method, variants } => {
+                self.variant_pack(&first, (*method, tr), &rest, variants, span)
+            }
             SynthBody::VariantByTag { method, variants } => {
                 self.variant_by_tag(&first, *method, variants, ret, span)
             }
@@ -170,6 +173,43 @@ impl<'a> Infer<'a> {
             });
         }
         out.unwrap_or_else(|| lit(TK::Bool(false), Ty::Bool, span))
+    }
+
+    /// Enum `a`'s method `m` on its tag and the payload of the variant it is, packed as
+    /// `Pack(tag, Pack(x, ..))` (R08.1.6).
+    fn variant_pack(
+        &mut self,
+        a: &TExpr,
+        m: (Sym, Option<TraitId>),
+        rest: &[TArg],
+        variants: &[Vec<Sym>],
+        span: Span,
+    ) -> TExpr {
+        let Ty::Struct(e, targs, _) = self.shallow(&a.ty) else {
+            return Self::error_node(span);
+        };
+        let Some(pack) = self.role_structs.role_struct(Role::Pack) else {
+            return Self::error_node(span);
+        };
+        let tag = || lit(TK::Tag(Box::new(a.clone())), Ty::Int, span);
+        let mut per = Vec::new();
+        for (i, fields) in variants.iter().enumerate() {
+            let (p, _) = self.variant_tys(e, &targs, i);
+            let pty = Ty::Struct(p, targs.clone(), Vec::new());
+            let parts = self.packed(
+                &lit(TK::Payload(Box::new(a.clone()), i), pty, span),
+                fields,
+                span,
+            );
+            let both_targs = vec![Ty::Int, parts.ty.clone()];
+            let args = [
+                CallArg::held(None, tag(), span),
+                CallArg::held(None, parts, span),
+            ];
+            let both = self.construct(pack, both_targs, Vec::new(), &args, span, None);
+            per.push(self.method_named(both, m, rest.to_vec(), span));
+        }
+        self.pick(tag(), per, span)
     }
 
     /// Enums `a` and `b` compared as `SynthBody::VariantCmp` says: by tag, then the payload of

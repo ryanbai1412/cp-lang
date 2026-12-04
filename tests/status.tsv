@@ -3671,7 +3671,10 @@ core-05/cache-skipped-by-eq.cp	run	canonical	pass
 core-05/cache-skipped-by-eq.cp	run	cpp	pass	
 core-05/cache-skipped-by-eq.cp	run	engine	pass	
 core-05/cache-skipped-by-eq.cp	run	interp	pass	
-core-05/cache-skipped-by-ord-hash-print.cp	check	next	wrong-reject	check: program:12:1: E0606: `C` does not implement `Hash`
+core-05/cache-skipped-by-ord-hash-print.cp	check	next	pass	
+core-05/cache-skipped-by-ord-hash-print.cp	run	canonical	pass	
+core-05/cache-skipped-by-ord-hash-print.cp	run	engine	pass	
+core-05/cache-skipped-by-ord-hash-print.cp	run	interp	pass	
 core-05/cache-walk-then-find.cp	check	next	pass	E0602: `self` is lent to the loop this is in; it can't change while the loop walks it
 core-05/cache-write-through-read-self.cp	check	next	pass	
 core-05/cache-write-through-read-self.cp	run	canonical	pass	
@@ -6178,6 +6181,10 @@ core-08/a-payload-enum-derives-eq-and-ord.cp	check	next	pass
 core-08/a-payload-enum-derives-eq-and-ord.cp	run	canonical	pass	
 core-08/a-payload-enum-derives-eq-and-ord.cp	run	engine	pass	
 core-08/a-payload-enum-derives-eq-and-ord.cp	run	interp	pass	
+core-08/a-payload-enum-hashes-by-tag-and-payload.cp	check	next	pass	
+core-08/a-payload-enum-hashes-by-tag-and-payload.cp	run	canonical	pass	
+core-08/a-payload-enum-hashes-by-tag-and-payload.cp	run	engine	pass	
+core-08/a-payload-enum-hashes-by-tag-and-payload.cp	run	interp	pass	
 core-08/a-program-impl-leaves-std-impls-apart.cp	check	next	pass	
 core-08/a-program-impl-leaves-std-impls-apart.cp	run	canonical	pass	
 core-08/a-program-impl-leaves-std-impls-apart.cp	run	cpp	pass	
@@ -6230,7 +6237,10 @@ core-08/an-alias-answers-its-types-static-fns.cp	run	canonical	pass
 core-08/an-alias-answers-its-types-static-fns.cp	run	cpp	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	engine	pass	
 core-08/an-alias-answers-its-types-static-fns.cp	run	interp	pass	
-core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	check	next	wrong-reject	check: program:10:1: E0606: `Node` does not implement `Hash`
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	check	next	pass	
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	canonical	pass	
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	engine	pass	
+core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	interp	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	check	next	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	canonical	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	cpp	pass	
@@ -13127,7 +13137,10 @@ std-derive/impl-calls-field-derives.cp	run	canonical	pass
 std-derive/impl-calls-field-derives.cp	run	cpp	pass	
 std-derive/impl-calls-field-derives.cp	run	engine	pass	
 std-derive/impl-calls-field-derives.cp	run	interp	pass	
-std-derive/structural-hash-comes-from-parts-and-impls.cp	check	next	wrong-reject	check: program:11:21: E0606: `P` does not implement `Hash`
+std-derive/structural-hash-comes-from-parts-and-impls.cp	check	next	pass	
+std-derive/structural-hash-comes-from-parts-and-impls.cp	run	canonical	pass	
+std-derive/structural-hash-comes-from-parts-and-impls.cp	run	engine	pass	
+std-derive/structural-hash-comes-from-parts-and-impls.cp	run	interp	pass	
 std-derive/structural-hash-skips-f64.cp	check	next	pass	E0606: `F64` does not implement `Hash`
 std-dp/aliens-convex-exact-count.cp	check	next	pass	
 std-dp/aliens-convex-exact-count.cp	run	canonical	pass	
@@ -15925,7 +15938,10 @@ std-models/geometry-3d.cp	check	next	pass
 std-models/geometry-3d.cp	run	canonical	pass	
 std-models/geometry-3d.cp	run	engine	pass	
 std-models/geometry-3d.cp	run	interp	pass	
-std-models/geometry-area.cp	check	next	timeout	the interpreter passed 10 s
+std-models/geometry-area.cp	check	next	pass	
+std-models/geometry-area.cp	run	canonical	pass	
+std-models/geometry-area.cp	run	engine	pass	
+std-models/geometry-area.cp	run	interp	pass	
 std-models/geometry-float.cp	check	next	pass	
 std-models/geometry-float.cp	run	canonical	pass	
 std-models/geometry-float.cp	run	engine	pass	
@@ -16242,7 +16258,10 @@ std-models/rng.cp	run	canonical	pass
 std-models/rng.cp	run	cpp	pass	
 std-models/rng.cp	run	engine	pass	
 std-models/rng.cp	run	interp	pass	
-std-models/rooted.cp	check	next	unbuilt	check: program:72:10: slice: derived `Eq` for `Visit<V, V>`
+std-models/rooted.cp	check	next	pass	
+std-models/rooted.cp	run	canonical	pass	
+std-models/rooted.cp	run	engine	pass	
+std-models/rooted.cp	run	interp	pass	
 std-models/rope.cp	check	next	pass	
 std-models/rope.cp	run	canonical	pass	
 std-models/rope.cp	run	engine	pass	

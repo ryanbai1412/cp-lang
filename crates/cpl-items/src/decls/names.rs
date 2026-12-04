@@ -209,6 +209,7 @@ pub(super) fn name_trait(
             Some(Role::RangeBounds) => &mut d.roles.bounds,
             Some(Role::Endpoint) => &mut d.roles.endpoint,
             Some(Role::DeriveFields) => &mut d.roles.derive_fields,
+            Some(Role::DeriveParts) => &mut d.roles.derive_parts,
             Some(Role::MemoTable) => &mut d.roles.memo_table,
             Some(Role::Random) => &mut d.roles.random,
             Some(Role::Uniform) => &mut d.roles.uniform,

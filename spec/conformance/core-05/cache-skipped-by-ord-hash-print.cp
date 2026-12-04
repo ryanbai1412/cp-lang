@@ -11,7 +11,7 @@ let c = C(memo: [0], k: 3, v: 5)
 var m: HashMap<C, Int> = HashMap()
 m[a] = 42
 var s: Set<C> = Set()
-let _ = s.insert(a)
+let _ = s.insert(a.clone())
 print(
     if a == b: 1 else: 0,
     if not (a < b) and not (b < a): 1 else: 0,

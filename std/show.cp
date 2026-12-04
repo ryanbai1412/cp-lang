@@ -97,8 +97,8 @@ fn put_piece<T: Show>(mut out: Str, x: T, width: Int, zero: Bool, digits: ?Int) 
 /// and a variadic tuple's parts show through it.
 @role(pack)
 pub struct Pack<H, T>:
-    head: H
-    tail: T
+    pub head: H
+    pub tail: T
 
 /// `print` without `none:`: each value is `Show`, so a `?T` sequence is refused (R10.3.7).
 pub struct Bare

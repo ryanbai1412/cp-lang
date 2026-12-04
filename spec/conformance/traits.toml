@@ -4606,6 +4606,14 @@ print(same("ab", "ab"), same("ab", "ba"))
 """
 out = "same differ"
 
+[case."Hash/Pack/hash"]
+code = """
+use std.show.{Pack}
+let a = Pack(1, Pack("a", ()))
+print(if a.hash() == Pack(1, Pack("a", ())).hash(): "same" else: "differ", if a.hash() == Pack(1, Pack("b", ())).hash(): "same" else: "differ")
+"""
+out = "same differ"
+
 [case."Hash/Tuple1/hash"]
 code = """
 let a = Tuple1(5)

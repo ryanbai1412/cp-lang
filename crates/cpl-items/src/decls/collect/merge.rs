@@ -264,6 +264,7 @@ impl Decls {
             pack: s(&|r| r.pack),
             interactor: s(&|r| r.interactor),
             derive_fields: t(&|r| r.derive_fields),
+            derive_parts: t(&|r| r.derive_parts),
             variant_check: f(&|r| r.variant_check),
             variant_tag: f(&|r| r.variant_tag),
             todo: f(&|r| r.todo),

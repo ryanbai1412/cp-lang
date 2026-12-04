@@ -18,8 +18,6 @@ How `print` and interpolation write a value: `digits` decimals for an `F64` when
 
 Values walked one at a time: the first, and a pack of the rest or `()`; a struct's fields and a variadic tuple's parts show through it.
 
-Fields: `head: H`, `tail: T`.
-
 ## `struct Bare`
 
 `print` without `none:`: each value is `Show`, so a `?T` sequence is refused (R10.3.7).

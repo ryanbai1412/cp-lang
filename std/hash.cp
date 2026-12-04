@@ -7,12 +7,14 @@
 //! example: `var h = HashMap<Int, Int>(); h[1] = 10; h.get(1) == Some(10) and h.get(2) == None`
 
 use std.memo.{MemoTable}
+use std.show.{Pack}
 
 /// A value's 64-bit hash: equal values hash equal. `Int`, `I128`, `U64`, `Char`, `Bool`,
 /// `Str` and every domain's positions have it here (splitmix64, decision 28.8); a struct gets
 /// it from `hash_fields`, and `@structural` gives a tuple, record, optional or array it when
 /// each part has it.
 @structural
+@role(derive_parts)
 pub trait Hash:
     fn hash(self) -> U64
 
@@ -87,6 +89,12 @@ impl<A: Hash, B: Hash, C: Hash, E: Hash> Hash for Tuple4<A, B, C, E>:
     )
 
 /// `None` apart from every `Some` (R06.4.14).
+impl Hash for ():
+    fn hash(self) -> U64 = U64(0)
+
+impl<H: Hash, T: Hash> Hash for Pack<H, T>:
+    fn hash(self) -> U64 = splitmix64(self.head.hash() ^ splitmix64(self.tail.hash()))
+
 impl<T: Hash> Hash for ?T:
     /// cost: as `T`'s
     fn hash(self) -> U64 = if let v = self: splitmix64(v.hash() ^ U64(1)) else: U64(0)

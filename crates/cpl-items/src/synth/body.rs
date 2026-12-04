@@ -32,6 +32,12 @@ pub enum SynthBody {
     /// Per variant its field names: `a`'s and `b`'s tags equal and the variant's fields equal, or
     /// with `lt`, `a`'s tag first or equal tags and its fields lexicographically less (R08.1.6).
     VariantCmp { lt: bool, variants: Vec<Vec<Sym>> },
+    /// A `@derive_parts` method on an enum: per variant its field names; that method on
+    /// `Pack(tag, Pack(x, ..))`, the tag and the payload packed (R08.1.6).
+    VariantPack {
+        method: Sym,
+        variants: Vec<Vec<Sym>>,
+    },
     /// An enum read by its tags: the variant `p.variant([tags])` picks, its payload read field by
     /// field (R10.2.1).
     VariantByTag {

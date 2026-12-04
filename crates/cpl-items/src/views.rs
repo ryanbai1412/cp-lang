@@ -525,6 +525,7 @@ impl RoleRows for Decls {
             Role::RangeBounds => self.roles.bounds,
             Role::Endpoint => self.roles.endpoint,
             Role::DeriveFields => self.roles.derive_fields,
+            Role::DeriveParts => self.roles.derive_parts,
             Role::MemoTable => self.roles.memo_table,
             Role::Random => self.roles.random,
             Role::Uniform => self.roles.uniform,
