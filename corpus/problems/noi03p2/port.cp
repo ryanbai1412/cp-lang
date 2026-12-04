@@ -20,15 +20,15 @@ fn reindex():
     for s in pieces: starts.push(starts.last! + s.len)
 
 // The piece holding position p; pieces.len when p is the end of the text.
-fn piece_at(p: Int) -> Int = starts.bsearch(s => s > p) - 1
+fn piece_at(p: Int) -> Int = Int(starts.bsearch(s => s > p)) - 1
 
 // Make position p a piece boundary; the number of pieces before it.
 fn cut(p: Int) -> Int:
     let i = piece_at(p)
     if starts[i] == p: return i
-    let (s, k) = (pieces[i].to_str(), p - starts[i])
-    pieces[i] = s[0..k].to_str()
-    pieces.insert(i + 1, s[k..s.len].to_str())
+    let (s, k) = (pieces[i].clone(), p - starts[i])
+    pieces[i] = Str(s[0..k])
+    pieces.insert(i + 1, Str(s[k..s.len]))
     reindex()
     i + 1
 
@@ -56,6 +56,6 @@ for _ in 0..t:
             var (shown, i) = ("", piece_at(cursor))
             while shown.len < n:
                 let (s, at) = (pieces[i], starts[i])
-                shown += s[max(cursor, at) - at..min(cursor + n, at + s.len) - at].to_str()
+                shown += Str(s[max(cursor, at) - at..min(cursor + n, at + s.len) - at])
                 i += 1
             print(shown)

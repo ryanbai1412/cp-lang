@@ -52,8 +52,8 @@ fn solve(t: I128, p0: List<(Int, Int)>, p1: List<(Int, Int)>) -> ?Int:
     None
 
 let (n0, n1): (1..=50, 1..=50) = read()
-let p0: [0..n0](1..=10 ** 18, 1..=10 ** 18) = read()
-let p1: [0..n1](1..=10 ** 18, 1..=10 ** 18) = read()
+let p0: [0..n0](Int, Int) = read()
+let p1: [0..n1](Int, Int) = read()
 let q: 1..=100 = read()
 let queries: [0..q]1..=10 ** 18 = read()
 for t in queries:

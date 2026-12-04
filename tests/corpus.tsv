@@ -11,7 +11,7 @@ corpus/problems/aac4p6/port.cp	check	next	pass
 corpus/problems/aac5p2/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
 corpus/problems/aac5p2/port.cp	check	next	pass	
 corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/aac5p3/port.cp	check	next	reject	E0302: expected `Cut<Int>`, found `Int`
+corpus/problems/aac5p3/port.cp	check	next	pass	
 corpus/problems/aac5p4/dream.cp	check	next	pass	
 corpus/problems/aac5p4/port.cp	check	next	pass	
 corpus/problems/abc476g/port.cp	check	next	pass	
@@ -263,7 +263,7 @@ corpus/problems/cf2039f1/port.cp	check	next	reject	E0606: `List<Tuple2<Int, Int>
 corpus/problems/cf2053f/dream.cp	check	next	pass	
 corpus/problems/cf2053f/port.cp	check	next	pass	
 corpus/problems/cf2053i1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2053i1/port.cp	check	next	reject	E0606: `Cut<Int>` does not implement `Add`
+corpus/problems/cf2053i1/port.cp	check	next	pass	
 corpus/problems/cf2057d/dream.cp	check	next	reject	E0606: `Span` does not implement `Zero`
 corpus/problems/cf2057d/port.cp	check	next	pass	
 corpus/problems/cf2057e2/dream.cp	check	next	pass	
@@ -781,7 +781,7 @@ corpus/problems/cf2262a2/port.cp	check	next	pass
 corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: expected `I`, found `?I`
 corpus/problems/cf2262b/port.cp	check	next	pass	
 corpus/problems/cf2262c/dream.cp	check	next	pass	
-corpus/problems/cf2262c/port.cp	check	next	reject	E0606: `Gen<Int>` has no `impl Eq`, which `==` needs (R08.1.5)
+corpus/problems/cf2262c/port.cp	check	next	pass	
 corpus/problems/cf2262d/dream.cp	check	next	pass	
 corpus/problems/cf2262d/port.cp	check	next	pass	
 corpus/problems/cf2262e/dream.cp	check	next	reject	E0606: `Int` does not implement `Residue`
@@ -983,8 +983,8 @@ corpus/problems/ioi14p3/port.cp	check	next	pass
 corpus/problems/ioi14p4/port.cp	check	next	pass	
 corpus/problems/ioi14p5/port.cp	check	next	pass	
 corpus/problems/ioi14p5io/dream.cp	check	next	pass	
-corpus/problems/ioi14p6/port.cp	check	next	reject	E0606: `Rev<Slice<Array<City, 0..=1000000000>>>` does not implement `Seq`
-corpus/problems/ioi14p6io/port.cp	check	next	reject	E0606: `Rev<Slice<Array<City, 0..=1000000000>>>` does not implement `Seq`
+corpus/problems/ioi14p6/port.cp	check	next	pass	
+corpus/problems/ioi14p6io/port.cp	check	next	pass	
 corpus/problems/ioi15p1/port.cp	check	next	pass	
 corpus/problems/ioi15p4/port.cp	check	next	pass	
 corpus/problems/ioi15p5/dream.cp	check	next	reject	E0304: `adjacent` is a getter, read without `()`
@@ -1078,7 +1078,7 @@ corpus/problems/noi02p3/port.cp	check	next	pass
 corpus/problems/noi02p4/port.cp	check	next	pass	
 corpus/problems/noi02p6/port.cp	check	next	pass	
 corpus/problems/noi03p1/port.cp	check	next	pass	
-corpus/problems/noi03p2/port.cp	check	next	reject	E0302: expected `Int`, found `Cut<a range with run-time ends>`
+corpus/problems/noi03p2/port.cp	check	next	pass	
 corpus/problems/noi03p4/port.cp	check	next	pass	
 corpus/problems/noi04p1/port.cp	check	next	pass	
 corpus/problems/noi04p5/port.cp	check	next	pass	
@@ -1269,7 +1269,7 @@ corpus/problems/ucup5s01a/port.cp	check	next	reject	E0302: expected `Array<Tuple
 corpus/problems/ucup5s02e/dream.cp	check	next	reject	E0606: `0..n` does not implement `Bounded`
 corpus/problems/ucup5s02e/port.cp	check	next	reject	E0606: `0..n` does not implement `Bounded`
 corpus/problems/ucup5s02f/dream.cp	check	next	pass	
-corpus/problems/ucup5s02f/port.cp	check	next	reject	E0302: expected `List<Tuple2<Int, Int>>`, found `List<Tuple2<1..=1000000000000000000, 1..=1000000000000000000>>`
+corpus/problems/ucup5s02f/port.cp	check	next	pass	
 corpus/problems/ucup5s02h/dream.cp	check	next	reject	E0501: `if let` on a `(ch: Charge, id: Id)`
 corpus/problems/ucup5s02h/port.cp	check	next	pass	
 corpus/problems/ucup5s03a/dream.cp	check	next	pass	

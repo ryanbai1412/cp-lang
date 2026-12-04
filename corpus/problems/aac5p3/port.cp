@@ -26,8 +26,8 @@ for v in tree.order:
     let down = tree.children(v).collect().sorted(by: c => climb[c])
     for (i, c) in down.items:
         // a skill goes to the closer of two neighbouring hills, the easier one on a tie
-        let lo = if i > 0: (climb[down[i - 1]] + climb[c]) / 2 + 1 else: reach[v].l
-        let hi = if i + 1 < down.len: (climb[c] + climb[down[i + 1]]) / 2 + 1 else: reach[v].r
-        reach[c] = max(lo, reach[v].l)..max(lo, min(hi, reach[v].r))
+        let lo = if i > 0: (climb[down[i - 1]] + climb[c]) / 2 + 1 else: Int(reach[v].l)
+        let hi = if i + 1 < down.len: (climb[c] + climb[down[i + 1]]) / 2 + 1 else: Int(reach[v].r)
+        reach[c] = max(lo, Int(reach[v].l))..max(lo, min(hi, Int(reach[v].r)))
 for v in V:
     print(skills.count_in(reach[v]))

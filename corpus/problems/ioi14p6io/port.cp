@@ -42,6 +42,6 @@ fn best(round_trip: List<Int>, one_way: List<Int>) -> Int:
         t in 0..=days - spent
     ].max()!
 
-let (left_back, left_on) = away(fun[..home].rev.collect())
-let (right_back, right_on) = away(fun[home..].drop(1).collect())
+let (left_back, left_on) = away(fun[..home].rev.map(x => Int(x)).collect())
+let (right_back, right_on) = away(fun[home..].drop(1).map(x => Int(x)).collect())
 print(max(best(right_back, left_on), best(left_back, right_on)))
