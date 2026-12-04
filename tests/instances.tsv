@@ -200,7 +200,8 @@ core-02/condition-is-bool.cp	27	1	27
 core-02/constrained-str.cp	28	1	28
 core-02/count-typed-by-range.cp	28	1	28
 core-02/counted-array-as-list.cp	65	2	65
-core-02/counted-array-comprehension.cp	62	4	62
+core-02/counted-array-comprehension.cp	59	4	59
+core-02/counted-arrays-share-keys.cp	69	2	69
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	33	2	33
 core-02/custom-constructor-takes-temporary.cp	171	10	171
 core-02/declared-new-wins.cp	38	2	38
@@ -1006,6 +1007,7 @@ core-06/memo-map.cp	60	3	60
 core-06/multitest-above-a-const.cp	52	1	52
 core-06/multitest-fn-as-predicate.cp	57	2	57
 core-06/multitest-shared-above.cp	28	1	28
+core-06/multitest-shared-map-per-case-array.cp	108	3	108
 core-06/mut-param-marked-at-call.cp	35	2	35
 core-06/named-and-default-args.cp	34	4	34
 core-06/nested-fn-takes-named-arguments.cp	33	3	33
@@ -3704,7 +3706,7 @@ std-seq/sort-by-key-types-its-lambda.cp	103	5	103
 std-seq/sort-cmp-needs-no-ord.cp	63	3	63
 std-seq/sort-cmp-not-strict-weak-order-traps.cp	51	2	51
 std-seq/sort-cmp-orders-by-a-comparator.cp	147	6	147
-std-seq/sort-is-a-merge-sort-cost.cp	109	6	109
+std-seq/sort-is-a-merge-sort-cost.cp	75	6	75
 std-seq/sort-key-unpacks-its-element.cp	75	4	75
 std-seq/sort-sorted-last.cp	158	7	158
 std-seq/span-backwards-traps.cp	35	1	35

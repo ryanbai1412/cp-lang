@@ -1067,7 +1067,10 @@ core-02/counted-array-comprehension.cp	run	cpp	pass
 core-02/counted-array-comprehension.cp	run	engine	pass	
 core-02/counted-array-comprehension.cp	run	interp	pass	
 core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bsearch`, `b
-core-02/counted-arrays-share-keys.cp	check	next	wrong-reject	check: program:8:33: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
+core-02/counted-arrays-share-keys.cp	check	next	pass	
+core-02/counted-arrays-share-keys.cp	run	canonical	pass	
+core-02/counted-arrays-share-keys.cp	run	engine	pass	
+core-02/counted-arrays-share-keys.cp	run	interp	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	check	next	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	canonical	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	cpp	pass	
@@ -5174,7 +5177,10 @@ core-06/multitest-shared-above.cp	run	canonical	pass
 core-06/multitest-shared-above.cp	run	cpp	pass	
 core-06/multitest-shared-above.cp	run	engine	pass	
 core-06/multitest-shared-above.cp	run	interp	pass	
-core-06/multitest-shared-map-per-case-array.cp	check	next	wrong-reject	check: program:12:22: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
+core-06/multitest-shared-map-per-case-array.cp	check	next	pass	
+core-06/multitest-shared-map-per-case-array.cp	run	canonical	pass	
+core-06/multitest-shared-map-per-case-array.cp	run	engine	pass	
+core-06/multitest-shared-map-per-case-array.cp	run	interp	pass	
 core-06/mut-param-marked-at-call.cp	check	next	pass	
 core-06/mut-param-marked-at-call.cp	run	canonical	pass	
 core-06/mut-param-marked-at-call.cp	run	cpp	pass	
