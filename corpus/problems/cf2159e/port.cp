@@ -38,6 +38,6 @@ repeat read():
     if big[i].len == 0:
         let coef = coeffs_of_power(i * B)
         let p = coef.scan(+)
-        big[i] = [p.prefix(t + 1) for t in 0..coef.len]
+        big[i] = [p.cut(t + 1) for t in 0..coef.len]
     ans = sum(small[j][z] * big[i][min(2 * i * B, k - z)] for z in 0..=min(2 * j, k))
     print(ans)
