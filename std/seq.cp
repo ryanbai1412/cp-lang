@@ -215,20 +215,15 @@ fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bo
     // Sorts positions, then moves each element along its permutation cycle: no element is copied.
     let n = self.len
     let ks = self.keys
-    var a: List<Int> = [i for i in 0..n]
-    var b: List<Int> = [i for i in 0..n]
-    let in_a = merge_passes(mut a, mut b, n, (i, j) => before(self[ks.nth(i)], self[ks.nth(j)]))
-    let to = if in_a: a else: b
-    var done = [false for i in 0..n]
+    var to = stable_order(n, (i, j) => before(self[ks.nth(i)], self[ks.nth(j)]))
     for s in 0..n:
-        var j = s
-        while not done[j]:
-            done[j] = true
-            let nx = to[j]
-            if nx != s:
-                let (p, q) = (ks.nth(j), ks.nth(nx))
-                (self[p], self[q]) = (self[q], self[p])
-            j = nx
+        var cur = s
+        while to[cur] >= 0:
+            let next = to[cur]
+            to[cur] = -1
+            if next == s: break
+            self.swap_idx(cur, next)
+            cur = next
 
 /// Sort `self` in place by `by`; descending is a key, `by: x => desc(x)`. Stable: equal keys keep their order.
 /// When no single key orders the elements (an exchange argument, an angle), `cmp: (a, b) => Bool` says
@@ -245,20 +240,11 @@ fn sort_cmp<S: IndexedMut<D, T>, D: Domain, T>(mut self: S, before: (T, T) -> Bo
 /// example: `var a = [2, 1]; a.sort(cmp: (x, y) => x <= y); a == [1, 2]` (traps R0001)
 /// example: `var a = [2, 1]; a.sort(by: x => x, cmp: (x, y) => x < y); a == [1, 2]` (error E0310)
 pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> lends K = x => x):
-    // One buffer: each key with its position, heap-sorted in place (ties go by
-    // position, so the order is stable), then the elements moved by its cycles.
+    // Each key once, then positions merge-sorted by key and the elements moved by its cycles.
     let n = self.len
-    var a: List<(K, Int)> = []
-    for k in self.keys: a.push((by(self[k]), a.len))
-    var end = n
-    var i = n / 2
-    while end > 1:
-        if i > 0: i -= 1
-        else:
-            end -= 1
-            a.swap_idx(0, end)
-        sift_keyed(mut a, i, end)
-    var to = [p.1 for p in a]
+    var key: List<K> = []
+    for k in self.keys: key.push(by(self[k]))
+    var to = order_by_key(key)
     for s in 0..n:
         var cur = s
         while to[cur] >= 0:
@@ -268,49 +254,52 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> len
             self.swap_idx(cur, next)
             cur = next
 
-/// Sifts `a[i]` down the max-heap `a[..end]` of keys with their positions.
-fn sift_keyed<K: Ord>(mut a: List<(K, Int)>, i: Int, end: Int):
-    var p = i
-    while 2 * p + 1 < end:
-        var c = 2 * p + 1
-        if c + 1 < end and keyed_before(a[c], a[c + 1]): c += 1
-        if not keyed_before(a[p], a[c]): return
-        a.swap_idx(p, c)
-        p = c
+/// The positions of `key` in stable order of their keys: one order for each key type, not
+/// for each call of `sort`.
+fn order_by_key<K: Ord>(key: List<K>) -> List<Int> = stable_order(key.len, (i, j) => key[i] < key[j])
 
-fn keyed_before<K: Ord>(x: (K, Int), y: (K, Int)) -> Bool = x.0 < y.0 or
-    (not (y.0 < x.0) and x.1 < y.1)
-
-/// The bottom-up passes of `sort` over `a`, using `b` as the other buffer; true when the
-/// sorted result ends in `a`.
-fn merge_passes<E>(mut a: List<E>, mut b: List<E>, n: Int, before: (E, E) -> Bool) -> Bool:
-    var in_a = true
-    var w = 1
-    while w < n:
-        if in_a: merge_runs(a, mut b, w, before)
-        else: merge_runs(b, mut a, w, before)
-        in_a = not in_a
-        w *= 2
-    in_a
-
-/// One bottom-up pass of `sort`: merges each pair of adjacent sorted runs of length `w` in
-/// `src` into `dst`, stably; `before(x, y)` says `x` goes first.
-fn merge_runs<E>(src: List<E>, mut dst: List<E>, w: Int, before: (E, E) -> Bool):
-    let n = src.len
+/// The positions `0..n` in stable order by `before` (`before(i, j)`: position `i` goes first),
+/// as `std::stable_sort` orders them: insertion sort on runs of 32, then bottom-up merges through
+/// one buffer, skipping two runs already in order.
+fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
+    var a: List<Int> = [i for i in 0..n]
     var lo = 0
     while lo < n:
-        let mid = if lo + w < n: lo + w else: n
-        let hi = if lo + 2 * w < n: lo + 2 * w else: n
-        var (i, j) = (lo, mid)
-        for k in lo..hi:
-            let right = j < hi and (i >= mid or before(src[j], src[i]))
-            if right:
-                dst[k] = src[j]
-                j += 1
-            else:
-                dst[k] = src[i]
-                i += 1
+        let hi = if lo + 32 < n: lo + 32 else: n
+        for i in (lo + 1)..hi:
+            let x = a[i]
+            var j = i
+            while j > lo and before(x, a[j - 1]):
+                a[j] = a[j - 1]
+                j -= 1
+            a[j] = x
         lo = hi
+    var buf: List<Int> = [0 for i in 0..n]
+    var w = 32
+    while w < n:
+        lo = 0
+        while lo + w < n:
+            let mid = lo + w
+            let hi = if mid + w < n: mid + w else: n
+            if before(a[mid], a[mid - 1]):
+                // The left run goes to `buf` and is merged back with the right, stably.
+                for k in lo..mid: buf[k] = a[k]
+                var (i, j, k) = (lo, mid, lo)
+                while i < mid and j < hi:
+                    if before(a[j], buf[i]):
+                        a[k] = a[j]
+                        j += 1
+                    else:
+                        a[k] = buf[i]
+                        i += 1
+                    k += 1
+                while i < mid:
+                    a[k] = buf[i]
+                    i += 1
+                    k += 1
+            lo = hi
+        w *= 2
+    a
 
 /// The elements of `self` sorted by `by` or `cmp`: the value form of `sort`. A new `List`, keyed
 /// from 0; to keep keys, sort the keys instead (`a.keys.sorted(by: i => a[i])`).
