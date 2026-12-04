@@ -158,7 +158,7 @@ or `print` a program declares shadows that name and leaves the role alone.
 | `cuts` | `Cut<D>` | the struct of a domain's cuts, `D.cuts` |
 | `str_literal` | `str_of` | the fn that builds a string literal from its characters |
 | `range_literal` | `range_of` | the fn that builds `lo..hi by k` |
-| `alphabet` | `spelled_in` | the check a value stored or read as `Str of ".."` goes through: each character is in the alphabet (R02.3.2) |
+| `alphabet` | `spelled_len` | the check a value stored or read as `Str of ".."` or `Str(len: ..)` goes through: its length, or -1 when a character is outside the alphabet (R02.3.2) |
 | `interpolation` | `put_piece` | the fn each piece of an interpolated string calls, with its width, zero fill and digits (R10.3.2) |
 | `derive_fields` | `Show` | the trait every struct without its own impl gets through its fields, packed as `pack` pairs (R08.1.6) |
 | `fields` | `fields` | `for f in fields(x)` and `P(e for f in fields(..))`: a walk of a value's fields, unrolled into ordinary code (R08.2.12) |

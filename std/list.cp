@@ -286,15 +286,17 @@ fn str_of(text: Raw<Char>, n: Int) -> Str:
     for i in 0..n: s.push(raw_get(text, i))
     s
 
-// `Str of "01"`: whether each of `s`'s characters is one of the alphabet's `n` (R02.3.2).
+// `Str of "01"`, `Str(len: ..)`: `s.len`, or -1 when one of `s`'s characters is not one of the
+// alphabet's `n`; a negative `n` allows any (R02.3.2).
 @role(alphabet)
-fn spelled_in(s: Str, alphabet: Raw<Char>, n: Int) -> Bool:
-    for c in s:
-        var hit = false
-        for i in 0..n:
-            if raw_get(alphabet, i) == c: hit = true
-        if not hit: return false
-    true
+fn spelled_len(s: Str, alphabet: Raw<Char>, n: Int) -> Int:
+    if n >= 0:
+        for c in s:
+            var hit = false
+            for i in 0..n:
+                if raw_get(alphabet, i) == c: hit = true
+            if not hit: return -1
+    s.len
 
 /// `s + t`: a new string, `s`'s characters then `t`'s (R02.3.3).
 impl Add for Str:

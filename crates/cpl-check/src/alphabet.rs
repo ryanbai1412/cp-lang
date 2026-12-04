@@ -1,25 +1,43 @@
-//! `Str of "01"` (R02.3.2): a string whose characters come from an alphabet, held to it where
-//! a value is stored or read as one.
+//! `Str of "01"` and `Str(len: 1..=n)` (R02.3.2): a string whose characters come from an
+//! alphabet, or whose length is in a range, held to it where a value is stored or read as one.
 use super::*;
 use cpl_items::decls::Role;
 
-/// `Str of "01"`: the type it refines, its alphabet, and the alphabet as written.
+/// `Str of "01"` or `Str(len: 1..=n)`: the type it refines, its alphabet (read, then as written)
+/// and its length's range.
 pub(super) struct Spelled {
     pub base: next::Type,
-    alphabet: String,
-    written: String,
+    alphabet: Option<(String, String)>,
+    len: Option<next::RangeExpr>,
 }
 
-/// `t`'s parts when it is `Str of ".."`.
-fn spelled(t: &next::Type) -> Option<Spelled> {
-    let next::Type::Alphabet(a) = t else {
+/// `1..=n` of `Str(len: 1..=n)` (R02.3.2), a type's one labelled refinement.
+fn len_of(t: &next::Type) -> Option<next::RangeExpr> {
+    let next::Type::Path(p) = t else {
         return None;
     };
-    let tok = a.alphabet()?;
+    let len = |a: &next::Arg| a.label().is_some();
+    let next::Expr::Range(r) = p.args()?.args().find(len)?.value()? else {
+        return None;
+    };
+    Some(r)
+}
+
+/// `t`'s parts when it is `Str of ".."`, `Str(len: ..)` or both.
+fn spelled(t: &next::Type) -> Option<Spelled> {
+    let next::Type::Alphabet(a) = t else {
+        let len = len_of(t)?;
+        return Some(Spelled {
+            base: t.clone(),
+            alphabet: None,
+            len: Some(len),
+        });
+    };
+    let (tok, base) = (a.alphabet()?, a.base()?);
     Some(Spelled {
-        base: a.base()?,
-        alphabet: literal_text(tok.text())?,
-        written: tok.text().to_string(),
+        len: len_of(&base),
+        base,
+        alphabet: Some((literal_text(tok.text())?, tok.text().to_string())),
     })
 }
 
@@ -94,26 +112,55 @@ impl Infer<'_> {
         let literal =
             (literal.and_then(|l| l.token())).filter(|t| t.kind() == cpl_syntax::TokenKind::Str);
         if let Some(text) = literal.and_then(|t| literal_text(t.text())) {
-            if let Some(c) = text.chars().find(|c| !s.alphabet.contains(*c)) {
-                let msg = format!("{c:?} is never a character of `Str of {}`", s.written);
-                self.err(span, Msg::verdict(cpl_diag::codes::RANGE_STORE_CONST, msg));
+            if let Some((alphabet, written)) = &s.alphabet {
+                if let Some(c) = text.chars().find(|c| !alphabet.contains(*c)) {
+                    let msg = format!("{c:?} is never a character of `Str of {written}`");
+                    self.err(span, Msg::verdict(cpl_diag::codes::RANGE_STORE_CONST, msg));
+                }
             }
-            return v;
+            if s.len.is_none() {
+                return v;
+            }
         }
         let mk = |kind, ty| TExpr { kind, ty, span };
         self.b.scopes.push(Default::default());
         let tmp = self.temp("$spelled", v.ty.clone());
         let var = mk(TK::Var(tmp), v.ty.clone());
-        let raw = mk(TK::Text(s.alphabet.clone()), Ty::Raw(Box::new(Ty::Char)));
-        let n = mk(TK::Int(s.alphabet.len() as i64), Ty::Int);
-        let ok = self.marked_call(
+        let len = self.temp("$spelled_len", Ty::Int);
+        let got = mk(TK::Var(len), Ty::Int);
+        let (alphabet, n) = (s.alphabet.as_ref()).map_or((String::new(), -1), |(a, _)| {
+            (a.clone(), a.chars().count() as i64)
+        });
+        let raw = mk(TK::Text(alphabet), Ty::Raw(Box::new(Ty::Char)));
+        let n = mk(TK::Int(n), Ty::Int);
+        let call = self.marked_call(
             self.rows.role_fn(Role::Alphabet),
             "alphabet",
             vec![var.clone(), raw, n],
             span,
         );
-        let msg = "a character outside its alphabet".to_string();
-        let stmts = vec![TStmt::Let(tmp, v), TStmt::Assert(ok, msg, span, kind)];
+        let mut stmts = vec![TStmt::Let(tmp, v), TStmt::Let(len, call)];
+        let mut holds = |op, end: TExpr, msg: &str| {
+            let c = mk(TK::Cmp(op, Box::new(got.clone()), Box::new(end)), Ty::Bool);
+            stmts.push(TStmt::Assert(c, msg.to_string(), span, kind));
+        };
+        if s.alphabet.is_some() {
+            holds(
+                CmpOp::Ge,
+                mk(TK::Int(0), Ty::Int),
+                "a character outside its alphabet",
+            );
+        }
+        if let Some(r) = &s.len {
+            let hi = [CmpOp::Lt, CmpOp::Le][r.is_inclusive() as usize];
+            let ends = [(r.lo(), CmpOp::Ge), (r.hi(), hi)];
+            let ends: Vec<_> = (ends.into_iter())
+                .filter_map(|(e, op)| Some((self.expr(&e?, Some(&Ty::Int)), op)))
+                .collect();
+            for (end, op) in ends {
+                holds(op, end, "a length outside its range");
+            }
+        }
         self.b.scopes.pop();
         let ty = var.ty.clone();
         mk(TK::Block(stmts, Some(Box::new(var))), ty)
