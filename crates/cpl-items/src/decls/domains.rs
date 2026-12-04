@@ -93,7 +93,7 @@ fn fill_holes(d: &mut Decls, f: FnId, t: &mut Ty, domain: TraitId) {
         return;
     };
     for (k, a) in ts.iter_mut().enumerate() {
-        if *a != Ty::Error {
+        if *a != Ty::Hole {
             fill_holes(d, f, a, domain);
         } else if domain_param_of(d, *s, k, domain) {
             let item = d.fns[f].item.clone();

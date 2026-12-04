@@ -78,6 +78,7 @@ pub fn ty_text_with(t: &Ty, names: &dyn Names, written: &dyn Written) -> String 
         Ty::Dom(d) => written.domain(d),
         Ty::Var(i) => format!("_{i}"),
         Ty::Error => "<error>".into(),
+        Ty::Hole => "_".into(),
     }
 }
 

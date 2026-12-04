@@ -109,6 +109,7 @@ fn any(t: &Ty, ty: &dyn Fn(&Ty) -> bool, set: &dyn Fn(&SetTy) -> bool) -> bool {
             | Ty::Param(_)
             | Ty::Dom(_)
             | Ty::Var(_)
-            | Ty::Error => false,
+            | Ty::Error
+            | Ty::Hole => false,
         }
 }

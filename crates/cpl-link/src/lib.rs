@@ -523,7 +523,7 @@ impl Linker<'_> {
                 // never linked: the local holds nothing.
                 None => CTy::Unit,
             },
-            Ty::Var(_) | Ty::Error => CTy::Error,
+            Ty::Var(_) | Ty::Error | Ty::Hole => CTy::Error,
         }
     }
     /// The instance `f` names, called with `args` as linked (none for a fn as a value).
@@ -1165,7 +1165,8 @@ impl<'t> Named<'t> {
             | Ty::Var(_)
             | Ty::RangeEnds { .. }
             | Ty::Const(_)
-            | Ty::Error => {}
+            | Ty::Error
+            | Ty::Hole => {}
         }
     }
     fn set(&mut self, s: &'t SetTy) {

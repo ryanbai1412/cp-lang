@@ -231,6 +231,9 @@ pub enum Ty {
     Dom(DomId),
     Var(usize),
     Error,
+    /// A written `_` in a result (`-> Rooted<V, _, _>`, R02.9.3): what the fn's body solves.
+    /// The checker reads it as a fresh `Var`; no other stage sees one.
+    Hole,
 }
 /// An end of a [`Ty::RangeEnds`]: a constant, or a type that names one value (a parameter whose
 /// argument is a singleton range, `Mod<7>`'s `7..=7`).
@@ -691,7 +694,8 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
                 | Ty::Field(..)
                 | Ty::Dom(_)
                 | Ty::Var(_)
-                | Ty::Error => false,
+                | Ty::Error
+                | Ty::Hole => false,
             }
     }
     let compound = |u: &Ty| match u {
@@ -720,7 +724,8 @@ pub fn grew(t: &[Ty], t0: &[Ty]) -> bool {
         | Ty::Field(..)
         | Ty::Dom(_)
         | Ty::Var(_)
-        | Ty::Error => false,
+        | Ty::Error
+        | Ty::Hole => false,
     };
     // Each argument holds its earlier one, and one is larger: a pack's walk that drops its
     // head while another argument holds a field is no growth.
@@ -780,7 +785,8 @@ impl Ty {
             | Ty::Param(_)
             | Ty::Dom(_)
             | Ty::Var(_)
-            | Ty::Error => {}
+            | Ty::Error
+            | Ty::Hole => {}
         }
     }
 }

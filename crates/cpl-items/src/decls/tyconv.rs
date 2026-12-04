@@ -500,7 +500,7 @@ fn conv_unplaced(cx: &mut TyCx, t: &Type, errors: &mut Vec<Msg>) -> Ty {
             .and_then(|s| cx.doms.get(&s).cloned())
             .unwrap_or(Ty::Error),
         // A result's `_`, filled in once its struct's domain parameters are known (R02.9.3).
-        Type::Infer(_) if cx.ret_slots.is_some() => Ty::Error,
+        Type::Infer(_) if cx.ret_slots.is_some() => Ty::Hole,
         Type::Infer(_) => unbuilt("Value", errors),
         Type::Alphabet(_) => unbuilt("Alphabet", errors),
         Type::Literal(l) => match crate::lit_union::union_of(l).and_then(|u| cx.syms.get(&u.0)) {

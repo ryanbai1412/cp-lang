@@ -48,6 +48,7 @@ pub fn ty(t: &Ty, n: &dyn Names) -> String {
         Ty::Field(t, k) => format!("{}.{k}", ty(t, n)),
         Ty::Var(i) => format!("?{i}"),
         Ty::Error => "error".into(),
+        Ty::Hole => "_".into(),
         Ty::RangeOf(_)
         | Ty::AnyRange(_)
         | Ty::RangeTo(..)

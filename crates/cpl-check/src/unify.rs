@@ -32,7 +32,8 @@ impl<'a> Infer<'a> {
         let checkable =
             !matches!(decl.body, cpl_items::decls::Body::None) && decl.intrinsic.is_none();
         let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.keyed.ret(f));
-        fixed.flatten().unwrap_or_else(|| decl.ret.clone())
+        let ret = fixed.flatten().unwrap_or_else(|| decl.ret.clone());
+        self.open_holes(&ret)
     }
     /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
     /// which resumes after it.
@@ -49,7 +50,7 @@ impl<'a> Infer<'a> {
     /// `t` with each `_` a variable its body solves.
     pub(super) fn open_holes(&mut self, t: &Ty) -> Ty {
         match t {
-            Ty::Error => self.new_ty(),
+            Ty::Hole => self.new_ty(),
             Ty::Struct(s, ts, ss) => {
                 let ts = ts.iter().map(|t| self.open_holes(t)).collect();
                 Ty::Struct(*s, ts, ss.clone())
@@ -1510,7 +1511,7 @@ fn takes(fd: &decls::FnDecl, i: usize) -> bool {
 /// `t` has no variable or error left in it.
 pub(super) fn ground(t: &Ty) -> bool {
     match t {
-        Ty::Var(_) | Ty::Error => false,
+        Ty::Var(_) | Ty::Error | Ty::Hole => false,
         Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => ground(e),
         Ty::Struct(_, ts, _) => ts.iter().all(ground),
         Ty::Fn(ps, r, _) => ps.iter().all(ground) && ground(r),
@@ -1594,7 +1595,7 @@ pub fn show_ty(
         Ty::Clo(_) => "a function".into(),
         Ty::Param(i) => (generics.get(i)).map_or("?".into(), |g| items.text(*g).to_string()),
         Ty::Dom(d) => domains[&d].shown(),
-        Ty::Var(_) => "_".into(),
+        Ty::Var(_) | Ty::Hole => "_".into(),
         Ty::Error => "<error>".into(),
     }
 }
