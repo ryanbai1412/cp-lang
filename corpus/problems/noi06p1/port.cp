@@ -42,7 +42,7 @@ fn best(u: Int, depth: Int, flags: Int) -> List<?Int>:
                     if flags.bit(d) != (b == 1)
                 )
             )
-        )
+        ).collect()
     let half = 1 << (m - depth - 1)
     let unseen: ?Int = None
     var out = [unseen] * (2 * half + 1)

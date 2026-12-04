@@ -27,7 +27,7 @@ for v in V:
     if tree[v] == v: ring[comp[v]].push(v)
 for r in ring:
     if r.len > 2:
-        bridges.extend(r.cyclic_pairs())
+        bridges.extend(r.cyclic_pairs().collect())
 
 // the layout determines every path count, so p must agree with it exactly
 let ok = all(ring[c].len != 2 for c in V) and all(
