@@ -279,7 +279,21 @@ fn touched(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     out
 }
 
-/// The crates whose code `files` touch, and every compiler crate that depends on them. A tool
+/// Whether `f` is a root build input every crate is built under: the workspace manifest and
+/// lock, the toolchain, cargo's config or the crate edges.
+fn root_input(f: &str) -> bool {
+    const ROOT: [&str; 5] = [
+        "Cargo.toml",
+        "Cargo.lock",
+        "rust-toolchain.toml",
+        "rust-toolchain",
+        "arch.toml",
+    ];
+    ROOT.contains(&f) || f.starts_with(".cargo/")
+}
+
+/// The crates whose code `files` touch, and every compiler crate that depends on them; every
+/// crate `test --all` tests when a [`root_input`] changed. Otherwise a tool
 /// crate is tested only when touched itself: its integration suites are nightly.yml's.
 pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
     let crates = ws::crates(root);
@@ -292,6 +306,12 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
             .display()
             .to_string();
         dirs.insert(format!("{rel}/"), c.name.clone());
+    }
+    if files.iter().any(|f| root_input(f)) {
+        return (crates.into_values())
+            .map(|c| c.name)
+            .filter(|n| all_tested(n))
+            .collect();
     }
     let mut hit = BTreeSet::new();
     for f in files {
@@ -318,6 +338,37 @@ pub fn affected(root: &Path, files: &BTreeSet<String>) -> BTreeSet<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn a_root_build_input_tests_every_crate() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap();
+        let all: BTreeSet<String> = (crate::ws::crates(root).into_values())
+            .map(|c| c.name)
+            .filter(|n| super::all_tested(n))
+            .collect();
+        assert!(all.contains("cpl-lsp") && all.contains("xtask") && all.contains("cpl-base"));
+        for f in [
+            "Cargo.toml",
+            "Cargo.lock",
+            "rust-toolchain.toml",
+            ".cargo/config.toml",
+            "arch.toml",
+        ] {
+            let files = BTreeSet::from([f.to_string()]);
+            assert_eq!(super::affected(root, &files), all, "{f}");
+        }
+        let one = BTreeSet::from(["crates/cpl-lsp/src/lib.rs".to_string()]);
+        assert_eq!(
+            super::affected(root, &one),
+            BTreeSet::from(["cpl-lsp".to_string()])
+        );
+        let doc = BTreeSet::from(["handbook/README.md".to_string()]);
+        assert!(super::affected(root, &doc).is_empty());
+    }
+
     #[test]
     fn a_path_include_names_the_shared_file_from_the_root() {
         let text = "#[cfg(test)]\n#[path = \"../../cpl-cases/src/run/cxx.rs\"]\nmod cxx;\n";

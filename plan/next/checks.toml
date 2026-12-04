@@ -271,6 +271,15 @@ built = true
 run = "cargo xtask check --wall"
 
 [[check]]
+id = "check.root-inputs"
+step = "p1.3"
+tier = "blocking"
+oracle = "an edit to the root Cargo.toml, Cargo.lock, rust-toolchain, .cargo/ or arch.toml makes the local gate test every crate `cargo xtask test --all` tests, not none"
+built = true
+run = "cargo xtask test --all"
+tests = "a_root_build_input_tests_every_crate"
+
+[[check]]
 id = "req.linked"
 step = "p1.3"
 tier = "commit"
