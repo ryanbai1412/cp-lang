@@ -59,7 +59,7 @@ fn decision_tree(k: Int, x: Int, y: Int) -> Tree:
             var q = first_arrangement(k, x, y)
             while true:
                 if let mask_of = split(masks, q):
-                    leaves[r] = Leaf(masks, q, mask_of)
+                    leaves[r] = Leaf(masks.clone(), q, mask_of)
                     break
                 if not q.next_permutation(): break
             if r not in leaves: break
