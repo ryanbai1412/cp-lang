@@ -411,7 +411,7 @@ impl Parser<'_> {
             self.start(NodeKind::Error);
             self.bump();
             self.finish();
-        } else if !(self.at(T::Lt) && self.type_args_ahead(upper)) {
+        } else if !(self.at(T::Lt) && self.type_args_ahead(upper)) || self.empty_type_args() {
             return;
         }
         self.start_at(at, NodeKind::GenericExpr);

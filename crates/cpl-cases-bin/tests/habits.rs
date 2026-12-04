@@ -19,7 +19,6 @@ const PARSER: &str = "habits: parser recovery, by construct family";
 
 const OWED: &[(&str, &str)] = &[
     ("bad_operands_2", CHECKER),
-    ("bracket_type_args", PARSER),
     ("by_twin", CHECKER),
     ("c_decl_error", PARSER),
     ("c_range_for_3", PARSER),
@@ -27,8 +26,6 @@ const OWED: &[(&str, &str)] = &[
     ("colon_return_type", PARSER),
     ("cpp_npos", PARSER),
     ("empty_dict", CHECKER),
-    ("empty_type_args", PARSER),
-    ("empty_type_args_2", PARSER),
     ("float_text", CHECKER),
     ("gets", PARSER),
     ("heap", CHECKER),

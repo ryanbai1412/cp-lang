@@ -144,7 +144,7 @@ impl Parser<'_> {
         // is what follows the type, as in `fn f<S: Seq<B>>(xs: S)`.
         if self.at(T::Lt) {
             self.generic_args();
-        } else if self.at(T::LParen) {
+        } else if !self.bracket_type_args() && self.at(T::LParen) {
             self.list(
                 NodeKind::ArgList,
                 T::RParen,

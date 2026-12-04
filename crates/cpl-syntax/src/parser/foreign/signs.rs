@@ -323,4 +323,52 @@ impl Parser<'_> {
             p.pattern()
         });
     }
+
+    /// `greater<>()`: C++'s empty type arguments before a call. CP Lang infers them, so the `<>`
+    /// is skipped and the call reads as written without it.
+    pub(in crate::parser) fn empty_type_args(&mut self) -> bool {
+        if self.nth(1) != T::Gt {
+            return false;
+        }
+        let span = Span::new(self.span().start, self.nth_span(1).end);
+        self.diagnostics.push(
+            (msgs::foreign::EMPTY_TYPE_ARGS.error(span, &[]))
+                .with_help(habits::EMPTY_TYPE_ARGS.say(&[]))
+                .with_fix(habits::EMPTY_TYPE_ARGS_2.say(&[]), span, ""),
+        );
+        self.bump_as(T::Skipped);
+        self.bump_as(T::Skipped);
+        true
+    }
+
+    /// `List[Int]`: Python's type arguments in brackets right after a type's name, read as the
+    /// `<Int>` they mean.
+    pub(in crate::parser) fn bracket_type_args(&mut self) -> bool {
+        let open = self.span();
+        if !(self.at(T::LBracket) && self.prev_token().is_some_and(|t| t.span.end == open.start)) {
+            return false;
+        }
+        self.start(NodeKind::GenericArgs);
+        self.bump_as(T::Lt);
+        loop {
+            self.targ();
+            if !self.eat(T::Comma) || self.at(T::RBracket) {
+                break;
+            }
+        }
+        let close = self.span();
+        let inner = self.src_text(open.end, close.start.max(open.end));
+        let mut edits = vec![(open, "<".to_string())];
+        if self.at(T::RBracket) {
+            edits.push((close, ">".into()));
+            self.bump_as(T::Gt);
+        }
+        self.finish();
+        self.diagnostics.push(
+            (msgs::foreign::BRACKET_TYPE_ARGS.error(open, &[]))
+                .with_help(habits::BRACKET_TYPE_ARGS.say(&[]))
+                .with_edits(habits::WRITE.say(&[&format!("<{inner}>")]), edits),
+        );
+        true
+    }
 }
