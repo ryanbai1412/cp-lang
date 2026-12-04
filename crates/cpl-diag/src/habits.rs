@@ -692,6 +692,9 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// C++'s call for an iterator at a sequence's start, and the index it stands for in a list.
+pub static ITERATOR_START: (&[&str], &str) = (&["begin"], "0");
+
 /// The test that every character of a string passes `test`, a `Char`'s getter.
 pub fn str_test(s: &str, test: &str) -> String {
     crate::msgs::fill("{}.all(c => c.{})", &[&s, &test])

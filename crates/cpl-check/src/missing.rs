@@ -68,6 +68,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.float_text(rt, base, name, call, span))
             .or_else(|| self.map_insert(rt, base, name, call, span))
             .or_else(|| self.str_test(rt, base, name, call, span))
+            .or_else(|| self.iterator_index(rt, base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -336,6 +337,34 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `a.begin()` on the list or string role's struct: C++'s iterator at the start is the index
+    /// `0`, so `a[a.begin() + i]` is `a[0 + i]`.
+    fn iterator_index(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let (words, start) = cpl_diag::habits::ITERATOR_START;
+        let Ty::Struct(s, ..) = self.shallow(rt) else {
+            return None;
+        };
+        let role = |r| self.role_structs.role_struct(r) == Some(s);
+        let listed = role(Role::List) || role(Role::Str);
+        if !(listed && call?.is_empty() && words.contains(&name.text)) {
+            return None;
+        }
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&start]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                start.to_string(),
+            )],
+        };
+        Some((cpl_diag::habits::ITERATOR_INDEX.say(&[]), fix))
     }
     /// `s.isdigit()` on the string role's struct, where a `Char` getter returning `Bool` is named
     /// so or declares `@aka(isdigit)`: a string tests every character, `s.all(c => c.is_digit)`.
