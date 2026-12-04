@@ -37,7 +37,6 @@ const OWED: &[(&str, &str)] = &[
     ("map_insert", CHECKER),
     ("member_for_call_2", CHECKER),
     ("partition_point", CHECKER),
-    ("python_format", PARSER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
     ("split_on_space", CHECKER),

@@ -604,7 +604,7 @@ impl Parser<'_> {
         }
         let mut found = Vec::new();
         let mut at = 0;
-        for hole in holes {
+        for &hole in &holes {
             let open = hole.start as usize - 1;
             if open > at {
                 self.b.token(T::StrText, &text[at..open]);
@@ -624,7 +624,8 @@ impl Parser<'_> {
         self.skip_trivia();
         self.finish();
         // One string, one diagnostic.
-        self.diagnostics.extend(found.into_iter().next());
+        let format = self.python_format(token.span, &holes, text);
+        self.diagnostics.extend(format.or(found.into_iter().next()));
     }
 
     fn primary(&mut self) {

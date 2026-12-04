@@ -549,6 +549,7 @@ pub static NEW_WORDS: [&str; 1] = ["new"];
 /// Other languages' word before a `match` arm's pattern: C's `case 1:` (`c_case`).
 pub static CASE_WORDS: [&str; 1] = ["case"];
 pub static NPOS_WORDS: [&str; 1] = ["npos"];
+pub static FORMAT_WORDS: [&str; 1] = ["format"];
 
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).

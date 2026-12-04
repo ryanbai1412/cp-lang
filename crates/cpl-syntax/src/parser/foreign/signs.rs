@@ -517,4 +517,22 @@ impl Parser<'_> {
         );
         true
     }
+
+    /// `"{} {}".format(a, b)`: Python's positional format. Its empty holes are said once, at the
+    /// string, with the help to write each value in its hole; the call keeps its arguments' facts.
+    pub(in crate::parser) fn python_format(
+        &self,
+        string: Span,
+        holes: &[Span],
+        text: &str,
+    ) -> Option<Diagnostic> {
+        let format = self.at(T::Dot)
+            && self.nth(1) == T::Ident
+            && habits::FORMAT_WORDS.iter().any(|w| *w == self.nth_text(1));
+        let empty = holes.iter().all(|h| h.text(text).trim().is_empty());
+        (format && empty).then(|| {
+            (msgs::foreign::PYTHON_FORMAT.error(string, &[]))
+                .with_help(habits::PYTHON_FORMAT.say(&[]))
+        })
+    }
 }
