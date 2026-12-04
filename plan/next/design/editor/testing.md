@@ -32,7 +32,8 @@ is delta-debugged to a minimal golden in `tests/recovery/found/` (`--bless`).
 | `recover.stable-cross-item` | identifiers in items whose signature dependencies exclude the damaged item | 100%, blocking |
 | `recover.stable-before` | identifiers of the damaged item before the damage and not reading a binding it declares | 100%, blocking |
 | `recover.stable-after` | all other identifiers, against the intact program with the damaged statement replaced by `todo` | ratcheted |
-| `recover.no-internal` | `E9999` count over all mutants, replay steps and fuzz inputs | 0, blocking |
+| `recover.no-internal` | panics and shown `E9999`s over the mutants and the prefix family; replay steps and fuzz inputs join when built | 0, blocking |
+| `recover.no-internal.hidden` | `E9999`s the driver drops under other diagnostics, over the same inputs | ratcheted to 0 by check.md K3b, then blocking |
 | `recover.cause-local` | each diagnostic the intact file lacks intersects the damaged statement (with its block and the header owning it; a parse error, the damaged item); an unresolved spelling gives one diagnostic per item (check.md 6.3) | 100%, blocking |
 | `recover.missing-typed` | damage points whose `Missing` node exists and has a type | ratcheted |
 

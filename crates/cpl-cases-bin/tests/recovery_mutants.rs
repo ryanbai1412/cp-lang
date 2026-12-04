@@ -1,6 +1,6 @@
 //! Broken code never breaks the editor (check recover.no-internal, editor/testing.md §1a, §3):
 //! each damage of the longest corpus solutions answers diagnostics, outline, folds, format
-//! edits and fixes with no panic and no E9999, every span in its file on char boundaries, every
+//! edits and fixes with no panic and no E9999 shown, every span in its file on char boundaries, every
 //! named item in the outline (check api.outline-broken), the
 //! same answer twice, and the same answer in a workspace that saw every earlier damage as in
 //! a file it never saw before. A fix applied adds no syntax error. Every new diagnostic stays
@@ -12,7 +12,9 @@
 //! runs a sample stratified by damage kind, `PER_KIND` of each, drawn with the commit hash as
 //! seed, and fails on any finding but a cause-local one. The nightly (`CPL_RECOVER_ALL`) runs
 //! the full set, fails on a panic, lists every other finding, and ratchets the cause-local count
-//! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. The files are
+//! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. An E9999 the
+//! driver drops under other diagnostics (`CheckOnly::hidden`, the filter K3c deletes) is
+//! ratcheted the same way as `recover.no-internal.hidden.N`. The files are
 //! dealt to `SHARDS` tests, so nextest runs them side by side and the nightly runs each in its
 //! own job.
 //!
@@ -24,6 +26,7 @@
 //! solution, drawn by the commit hash; the nightly runs every prefix and ratchets each count as
 //! `CHECK.prefix.N`.
 
+use cpl_api::dev::CheckOnly;
 use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
 use cpl_base::tool::OutlineItem;
 use cpl_diag::{codes, Diagnostic, Span};
@@ -50,7 +53,15 @@ const CAUSE_LOCAL: &str = "recover.cause-local";
 const STABLE_BEFORE: &str = "recover.stable-before";
 const STABLE_CROSS: &str = "recover.stable-cross-item";
 const MISSING_TYPED: &str = "recover.missing-typed";
-const RATCHETED: [&str; 4] = [CAUSE_LOCAL, STABLE_BEFORE, STABLE_CROSS, MISSING_TYPED];
+/// The internal errors every run drops once it says anything else (`CheckOnly::hidden`).
+const HIDDEN: &str = "recover.no-internal.hidden";
+const RATCHETED: [&str; 5] = [
+    CAUSE_LOCAL,
+    STABLE_BEFORE,
+    STABLE_CROSS,
+    MISSING_TYPED,
+    HIDDEN,
+];
 /// Places each damage kind is tried at in one solution, spread through it.
 const PLACES: usize = 4;
 /// The finding of a damage that panicked the editor.
@@ -854,7 +865,11 @@ fn check(
             ));
         }
     }
-    let missing = untyped(&s, &file, src, text);
+    let checked = s.check_only(&file).unwrap();
+    for (_, d) in &checked.hidden {
+        out.push(format!("{HIDDEN}: E9999 under the others: {}", d.message));
+    }
+    let missing = untyped(&checked, src, text);
     if let Some(first) = &missing.2 {
         out.push(format!(
             "{MISSING_TYPED}: {} of {} missing expressions at the damage have no type; {first}",
@@ -947,9 +962,8 @@ struct Tally {
 /// The parser's missing expressions in `text`'s damaged lines, in the fn bodies the checker
 /// answers alone, as `(without a type, asked, the first said)`: each should be a node whose
 /// type is not `<error>` (check.md 4.3, 4.4). The top level's wait for K1's `spans(item)`.
-fn untyped(s: &Snapshot, file: &FileId, src: &str, text: &str) -> (usize, usize, Option<String>) {
+fn untyped(checked: &CheckOnly, src: &str, text: &str) -> (usize, usize, Option<String>) {
     let lines = damaged_lines(src, text);
-    let checked = s.check_only(file).unwrap();
     let mut out = (0, 0, None);
     for b in &checked.bodies {
         for m in b
@@ -1528,6 +1542,7 @@ fn sweep(family: Family, shard: usize) {
     }
     let of = |f: &str, check: &str| f.contains(&format!("]: {check}:"));
     let far = broken.iter().filter(|f| of(f, CAUSE_LOCAL)).count();
+    let hidden = broken.iter().filter(|f| of(f, HIDDEN)).count();
     let (added, before, cross, missing) = (total.added, total.before, total.cross, total.missing);
     eprintln!(
         "{n} {label} in {:.1}s, {} findings",
@@ -1549,6 +1564,7 @@ fn sweep(family: Family, shard: usize) {
         "{MISSING_TYPED}: {} of {} missing expressions at the damage have no type",
         missing.0, missing.1
     );
+    eprintln!("{HIDDEN}: {hidden} E9999s under other diagnostics");
     // The gate leaves the ratcheted checks' findings to the nightly; the full set fails on a
     // panic and a risen ratchet, and lists its other findings for triage.
     let failed: Vec<String> = if full {
@@ -1557,6 +1573,7 @@ fn sweep(family: Family, shard: usize) {
             (STABLE_BEFORE, before.0),
             (STABLE_CROSS, cross.0),
             (MISSING_TYPED, missing.0),
+            (HIDDEN, hidden),
         ];
         if mutants {
             counts.insert(0, ("recover.far", far));

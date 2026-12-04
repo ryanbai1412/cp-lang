@@ -151,6 +151,13 @@ fn misses(src: &str, checked: &CheckOnly) -> Result<Vec<String>, String> {
             }
         }
     }
+    for (_, d) in &checked.hidden {
+        let at = src[..d.span.start as usize].matches('\n').count() + 1;
+        out.push(format!(
+            "line {at}: an internal error under the others: {}",
+            d.message
+        ));
+    }
     for (i, (_, d)) in checked.diagnostics.iter().enumerate() {
         if !claimed[i] {
             let at = src[..d.span.start as usize].matches('\n').count() + 1;
