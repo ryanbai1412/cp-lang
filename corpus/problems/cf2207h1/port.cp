@@ -23,12 +23,13 @@ var nodes = [Node(i..i + 1, None) for i in 0..n]
 
 fn ask() -> Int:
     print("?", [v + 1 for v in x])
-    x.find(read<Int>() - 1)!
+    let picked = read<Int>() - 1
+    x.keys.find(i => x[i] == picked)!
 
 fn cover(a: Int, b: Int) -> Range<Int> = nodes[a].span.start..nodes[b].span.end
 
 fn join(a: Int, b: Int, is_max: Bool) -> Int:
-    nodes.push(Node(cover(a, b), (is_max, a, b)))
+    nodes.push(Node(cover(a, b), (is_max: is_max, a: a, b: b)))
     nodes.len - 1
 
 fn solve(l: Int, r: Int, is_max: Bool, known: ?Int = None) -> List<Int>:

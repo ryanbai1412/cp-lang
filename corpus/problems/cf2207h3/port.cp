@@ -25,7 +25,7 @@ var gates = [Gate(i..i + 1, false, None) for i in 0..n]
 fn probe() -> Int:
     print("?", x)
     let winner: Int = read()
-    x.find(winner)!
+    x.keys.find(i => x[i] == winner)!
 
 fn probe_reversed(span: Range<Int>) -> Int:
     x[span].reverse()

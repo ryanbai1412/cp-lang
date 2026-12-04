@@ -19,7 +19,8 @@ var nodes = [Node(i..i + 1, None) for i in 0..n]
 
 fn ask() -> Int:
     print("?", [v + 1 for v in x])
-    x.find(read<Int>() - 1)!
+    let picked = read<Int>() - 1
+    x.keys.find(i => x[i] == picked)!
 
 fn join(a: Int, b: Int, is_max: Bool) -> Int = nodes.push_id(
     Node(nodes[a].span.start..nodes[b].span.end, Some((is_max, a, b)))

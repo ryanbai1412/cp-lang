@@ -28,7 +28,7 @@ var gates = [Gate(i..i + 1, None) for i in 0..n]
 fn probe() -> Int:
     print("?", x)
     let winner: Int = read()
-    x.find(winner)!
+    x.keys.find(i => x[i] == winner)!
 
 fn join(a: Int, b: Int, is_max: Bool) -> Int = gates.push_id(
     Gate(gates[a].span.start..gates[b].span.end, Some((is_max, a, b)))
