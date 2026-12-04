@@ -636,7 +636,7 @@ impl<'a> Impls<'a> {
             }
     }
     fn search(&self, t: &Ty, r: &TraitRef, cap: usize, how: Applies) -> Vec<(ImplIdx, Vec<Ty>)> {
-        let mut found: Vec<(u8, ImplIdx, Vec<Ty>)> = (self.trait_impls(r.tr))
+        let mut found: Vec<(u8, ImplIdx, Vec<Ty>)> = (self.trait_impls_fitting(r.tr, t))
             .filter_map(|(k, im)| {
                 let binds = self.args_in(im, t, &r.args, cap)?;
                 (self.applies(im, &binds, cap, how)).then(|| (impl_rank(self.items, im), k, binds))

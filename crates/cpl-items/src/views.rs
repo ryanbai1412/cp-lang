@@ -222,8 +222,9 @@ pub trait Items: Texts + crate::paths::Paths {
     fn context(&self, id: crate::decls::ContextId) -> &crate::decls::ContextDecl;
     /// The name of top-level value `g`, for showing a range type that ends at it.
     fn top_name(&self, g: cpl_ty::ty::TopValueId) -> Option<Sym>;
-    /// The impls of `tr`, by index, in order, found or not (see `live`).
+    /// The impls of `tr`, by index, in order, found or not (see `live`); `_head`: of one head.
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId];
+    fn impls_by_trait_head(&self, tr: TraitId, head: Option<StructId>) -> &[crate::decls::ImplId];
     /// The impl rows domain `k` has beyond decls' own impls, made from its id alone: a
     /// body's or a result's domain is a domain through the same rows (structure.md change 1b,
     /// `domain`). Decls' impls already hold a declared domain's.
@@ -423,6 +424,9 @@ impl Items for Decls {
     }
     fn impls_by_trait(&self, tr: TraitId) -> &[crate::decls::ImplId] {
         self.impls_by_trait.get(&tr).map_or(&[], Vec::as_slice)
+    }
+    fn impls_by_trait_head(&self, tr: TraitId, head: Option<StructId>) -> &[crate::decls::ImplId] {
+        (self.impls_by_trait_head.get(&(tr, head))).map_or(&[], Vec::as_slice)
     }
     fn ranked(&self, tr: TraitId) -> Option<&[crate::decls::ImplId]> {
         (self.impls_ranked.as_ref()).map(|r| r.get(&tr).map_or(&[][..], Vec::as_slice))

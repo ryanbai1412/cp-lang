@@ -1020,7 +1020,10 @@ fn layer(
         .map(|(k, _)| k)
         .collect();
     if is_program {
-        for ks in (d.impls_by_trait.values_mut()).chain(d.impls_by_member.values_mut()) {
+        for ks in (d.impls_by_trait.values_mut())
+            .chain(d.impls_by_member.values_mut())
+            .chain(d.impls_by_trait_head.values_mut())
+        {
             ks.retain(|k| !dead.contains(k));
         }
     }

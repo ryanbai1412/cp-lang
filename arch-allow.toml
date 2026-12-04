@@ -306,7 +306,7 @@
 "crates/cpl-ir/src/order.rs" = 2
 "crates/cpl-ir/src/run.rs" = 1
 "crates/cpl-ir/src/verify.rs" = 4
-"crates/cpl-items/src/decls.rs" = 12
+"crates/cpl-items/src/decls.rs" = 11
 "crates/cpl-items/src/decls/attr_rules.rs" = 11
 "crates/cpl-items/src/decls/collect.rs" = 24
 "crates/cpl-items/src/decls/collect/merge.rs" = 1

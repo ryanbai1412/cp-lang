@@ -26,6 +26,7 @@ mod domains;
 mod fn_ty;
 pub(crate) mod forms;
 mod hidden;
+mod impl_heads;
 mod impl_trace;
 mod impls;
 mod imports;
@@ -776,6 +777,8 @@ pub struct Decls {
     /// which traits `impls_on` asks at a type.
     pub impls_by_head: HashMap<StructId, Vec<TraitId>>,
     pub impls_unheaded: Vec<TraitId>,
+    /// Each trait's impls by the struct they are for, `None` for any other head.
+    pub impls_by_trait_head: std::collections::BTreeMap<(TraitId, Option<StructId>), Vec<ImplId>>,
     /// Every name a member of a struct, trait or impl has, as an id.
     pub syms: Syms,
     /// Each core type by the name it is written with.
@@ -1048,11 +1051,7 @@ impl Decls {
     pub(crate) fn push_impl(&mut self, im: ImplDecl) {
         self.impls_ranked = None;
         let k = self.impls.next_id(&im.at.item);
-        self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
-        match im.for_ {
-            Ty::Struct(s, ..) => self.impls_by_head.entry(s).or_default().push(im.trait_.tr),
-            _ => self.impls_unheaded.push(im.trait_.tr),
-        }
+        self.index_head(k, &im);
         let mut names: Vec<Sym> = im.methods.keys().copied().collect();
         names.extend(self.traits[im.trait_.tr].methods.keys());
         let mut seen = HashSet::new();

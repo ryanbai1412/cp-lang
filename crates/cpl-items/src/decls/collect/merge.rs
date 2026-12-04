@@ -519,6 +519,7 @@ impl Decls {
             impls_by_member: HashMap::new(),
             impls_by_head: HashMap::new(),
             impls_unheaded: Vec::new(),
+            impls_by_trait_head: Default::default(),
             syms,
             core_types: (ds.iter().map(|d| &d.core_types))
                 .find(|c| !c.is_empty())
@@ -538,10 +539,21 @@ impl Decls {
     fn index_impls(&mut self) {
         for (k, im) in self.impls.ids().zip(self.impls.iter()) {
             self.impls_by_trait.entry(im.trait_.tr).or_default().push(k);
-            match im.for_ {
-                Ty::Struct(s, ..) => self.impls_by_head.entry(s).or_default().push(im.trait_.tr),
-                _ => self.impls_unheaded.push(im.trait_.tr),
-            }
+            let head = match im.for_ {
+                Ty::Struct(s, ..) => {
+                    self.impls_by_head.entry(s).or_default().push(im.trait_.tr);
+                    Some(s)
+                }
+                _ => {
+                    self.impls_unheaded.push(im.trait_.tr);
+                    None
+                }
+            };
+            (self
+                .impls_by_trait_head
+                .entry((im.trait_.tr, head))
+                .or_default())
+            .push(k);
             let mut names: Vec<Sym> = im.methods.keys().copied().collect();
             names.extend(self.traits[im.trait_.tr].methods.keys());
             let mut seen = HashSet::new();
