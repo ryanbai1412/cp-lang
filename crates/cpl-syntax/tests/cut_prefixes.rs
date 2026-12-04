@@ -14,6 +14,7 @@ const CASES: &[&str] = &[
     include_str!("../../cpl-cases-bin/tests/check/scenarios/s28-foreign-unpacking.cp"),
     include_str!("../../cpl-cases-bin/tests/check/scenarios/s29-foreign-type-args.cp"),
     include_str!("../../cpl-cases-bin/tests/check/scenarios/s30-foreign-type-spellings.cp"),
+    include_str!("../../cpl-cases-bin/tests/check/scenarios/s31-foreign-literals.cp"),
     include_str!("../../cpl-cases-bin/tests/habits/c_ternary.cp"),
     include_str!("../../cpl-cases-bin/tests/habits/c_ternary_2.cp"),
     include_str!("../../cpl-cases-bin/tests/habits/python_ternary.cp"),

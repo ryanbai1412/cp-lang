@@ -421,4 +421,75 @@ impl Parser<'_> {
                 ),
         );
     }
+
+    /// `Point { x: 1, y: 2 }`: Rust's and C's struct literal, read as the call
+    /// `Point(x: 1, y: 2)` it means.
+    pub(in crate::parser) fn struct_literal(&mut self, at: Checkpoint, wraps: &mut u32) -> bool {
+        let upper = |t: &Token| self.src[t.span.start as usize..].starts_with(char::is_uppercase);
+        let named = self
+            .prev_token()
+            .is_some_and(|t| t.kind == T::Ident && upper(t));
+        if !(named && self.nth(1) == T::Ident && self.nth(2) == T::Colon) {
+            return false;
+        }
+        let (before, open) = (self.prev_token().map_or(0, |t| t.span.end), self.span());
+        if self.wrap_at(at, NodeKind::CallExpr, wraps).is_none() {
+            return false;
+        }
+        self.list(NodeKind::ArgList, T::RBrace, "the fields", Self::arg);
+        self.finish();
+        let mut sig = (self.tokens[..self.pos].iter().rev()).filter(|t| !t.kind.is_trivia());
+        let close = sig.next().filter(|t| t.kind == T::RBrace).map(|t| t.span);
+        let last = sig.next().map_or(open.end, |t| t.span.end);
+        let mut edits = vec![(Span::new(before, open.end), "(".to_string())];
+        if let Some(close) = close {
+            edits.push((Span::new(last, close.end), ")".into()));
+        }
+        self.diagnostics.push(
+            (msgs::foreign::STRUCT_LITERAL.error(open, &[]))
+                .with_help(habits::STRUCT_LITERAL_2.say(&[]))
+                .with_edits(habits::REPLACE_WITH.say(&[&"(..)"]), edits),
+        );
+        true
+    }
+
+    /// `[x; n]`: Rust's repeat. It reads as the one-element list it starts, which has the type
+    /// `[n].filled(x)` has; `; n` stays in the tree as an error node.
+    pub(in crate::parser) fn rust_repeat(&mut self) -> bool {
+        if !self.at(T::Semi) {
+            return false;
+        }
+        let semi = self.span();
+        let mut depth = 0u32;
+        let open = (self.tokens[..self.pos].iter().rev())
+            .find(|t| {
+                let opens = matches!(t.kind, T::LBracket | T::LParen | T::LBrace);
+                let closes = matches!(t.kind, T::RBracket | T::RParen | T::RBrace);
+                if opens && depth == 0 {
+                    return true;
+                }
+                depth = depth + u32::from(closes) - u32::from(opens);
+                false
+            })
+            .map_or(semi.start, |t| t.span.end);
+        let x = self.src_text(open, semi.start);
+        self.start(NodeKind::Error);
+        self.bump_as(T::Skipped);
+        let from = self.span().start;
+        self.expr();
+        self.finish();
+        let n = self.src_text(from, self.span().start.max(from));
+        let mut diag =
+            (msgs::foreign::RUST_REPEAT.error(semi, &[])).with_help(habits::RUST_REPEAT.say(&[]));
+        if self.at(T::RBracket) {
+            let close = self.span();
+            let edits = vec![
+                (Span::new(open, close.start), n.clone()),
+                (Span::point(close.end), format!(".filled({x})")),
+            ];
+            diag = diag.with_edits(habits::RUST_REPEAT_2.say(&[&n, &x]), edits);
+        }
+        self.diagnostics.push(diag);
+        true
+    }
 }

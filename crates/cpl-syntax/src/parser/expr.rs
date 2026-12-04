@@ -342,6 +342,7 @@ impl Parser<'_> {
                     self.finish();
                     continue;
                 }
+                T::LBrace if self.struct_literal(at, &mut wraps) => continue,
                 T::Dot => NodeKind::FieldExpr,
                 T::Question if !self.c_ternary_ahead() => NodeKind::TryExpr,
                 // `x !in xs` is a foreign `not in`, not an unwrap.
@@ -731,7 +732,7 @@ impl Parser<'_> {
             self.want(T::RBracket, "`]` to close the map");
             return self.wrap(at, NodeKind::MapExpr);
         }
-        let comma = self.at(T::Comma);
+        let comma = self.rust_repeat() || self.at(T::Comma);
         while self.eat(T::Comma) && !self.at(T::RBracket) {
             self.expr();
         }
