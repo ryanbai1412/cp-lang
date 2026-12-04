@@ -13,8 +13,8 @@ An append-only node pool for persistent structures, held by the user: `alloc` re
 - `fn new(cap: Len = 0) -> PArena<T>` — \(O(1)\); the room is not touched until it is used; An empty arena with room for `cap` nodes before it reallocates.; traps: when `cap < 0` or `cap >= 2^31`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of nodes allocated; valid handles have raw values `0..len`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no node is allocated; `len == 0`.
-- `fn alloc(mut self, x: T) -> Id<T>` — \(O(1)\) amortized; Store `x` as a new node and return its handle; handles are issued in order `0, 1, 2, ...`.; traps: when the arena already holds `2_000_000_001` nodes
-- `fn get(self, id: Id<T>) -> T` — \(O(1)\); The node behind `id`.; traps: when `id` is not below `len`, so a handle from another arena that is out of range
+- `fn alloc(mut self, var x: T) -> Id<T>` — \(O(1)\) amortized; Store `x` as a new node and return its handle; handles are issued in order `0, 1, 2, ...`.; traps: when the arena already holds `2_000_000_001` nodes
+- `fn get(self, id: Id<T>) -> lends T` — \(O(1)\); The node behind `id`.; traps: when `id` is not below `len`, so a handle from another arena that is out of range
 - `fn reserve(mut self, cap: Len)` — \(O(\mathit{len})\) when it grows (it moves the nodes), \(O(1)\) otherwise; Allocate room for at least `cap` nodes in total; changes no handle or node.; traps: when `cap < 0` or `cap >= 2^31`
 
 ## `struct Version<S>(root: Int)`
@@ -31,9 +31,9 @@ One version of a `Versioned` store read through it, from `v.within(store)`.
 
 - `@get fn len(self) -> Int` — \(O(1)\); The number of positions, `D.count`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether `D` has no position.
-- `@get fn items(self) -> yields (D, T)` — \(O(\lvert D \rvert \log \lvert D \rvert)\); Visit every position with its value.; traps: when `store` did not make this version
+- `@get fn items(self) -> yields lends(self) (D, T)` — \(O(\lvert D \rvert \log \lvert D \rvert)\); Visit every position with its value.; traps: when `store` did not make this version
 
-## `struct PersistentSegTree<D, T: Sub>(m: Monoid<T>)`
+## `struct PersistentSegTree<D, T: Sub + Clone>(m: Monoid<T>)`
 
 Path-copying persistent segment tree over a domain `D` and monoid `Monoid<T>`.
 
@@ -41,11 +41,11 @@ Fields: `val: List<T>`.
 
 - `fn new<M: FromOp<T>>(op: M, a: ?[D]T = None, fill: ?T = None) -> PersistentSegTree<D, T>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the monoid identity everywhere, and keep it as `base`.; traps: when both `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentSegTree<D, T>>` — \(O(1)\); The version built by `new`.
-- `fn set(mut self, v: Version<PersistentSegTree<D, T>>, i: D, x: T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`.; traps: when `i` is not in `D`, or `v` did not come from this tree
+- `fn set(mut self, v: Version<PersistentSegTree<D, T>>, i: D, var x: T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`.; traps: when `i` is not in `D`, or `v` did not come from this tree
 - `fn update(mut self, v: Version<PersistentSegTree<D, T>>, i: D, f: T -> T) -> Version<PersistentSegTree<D, T>>` — \(O(\log n)\) time and memory, one call of `f`; A new version equal to `v` with position `i` replaced by `f` of its value in `v`.; traps: when `i` is not in `D`, or `v` did not come from this tree
-- `fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> T` — \(O(\log n)\); The value at position `i` in version `v`.; traps: when `i` is not in `D`, or `v` did not come from this tree
-- `fn fold(self, v: Version<PersistentSegTree<D, T>>, r: Range<D>) -> T` — \(O(\log n)\); The fold of `r` in version `v`, left to right, so a non-commutative monoid sees its elements in position order.; traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
-- `fn all(self, v: Version<PersistentSegTree<D, T>>) -> T` — \(O(1)\); The fold of every position in version `v`, read from its root.; traps: when `v` did not come from this tree
+- `fn get(self, v: Version<PersistentSegTree<D, T>>, i: D) -> lends T` — \(O(\log n)\); The value at position `i` in version `v`.; traps: when `i` is not in `D`, or `v` did not come from this tree
+- `fn fold(self, v: Version<PersistentSegTree<D, T>>, r: Range<D>) -> lends T` — \(O(\log n)\); The fold of `r` in version `v`, left to right, so a non-commutative monoid sees its elements in position order.; traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
+- `fn all(self, v: Version<PersistentSegTree<D, T>>) -> lends T` — \(O(1)\); The fold of every position in version `v`, read from its root.; traps: when `v` did not come from this tree
 - `fn reserve(mut self, nodes: Len)` — \(O(\mathit{len})\) when it grows (it moves the nodes it holds), \(O(1)\) otherwise; Preallocate room for `nodes` tree nodes in total, so later writes do not regrow the arena.; traps: when `nodes < 0` or `nodes >= 2^31`
 - `fn right_while(self, v: Version<PersistentSegTree<D, T>>, from: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log n)\) calls of `ok`; The rightmost cut `b` at or after `from` such that `ok(fold(v, from..b))` holds, reading version `v`.; traps: when `from` is not a cut of `D`, when `ok(identity)` is false, or `v` did not come from this tree
 - `fn left_while(self, v: Version<PersistentSegTree<D, T>>, to: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log n)\) calls of `ok`; The leftmost cut `b` at or before `to` such that `ok(fold(v, b..to))` holds, reading version `v`.; traps: when `to` is not a cut of `D`, when `ok(identity)` is false, or `v` did not come from this tree
@@ -57,36 +57,36 @@ Static range k-th smallest and range rank queries over `[D]T`.
 
 Fields: `vals: List<T>`, `nodes: List<KthNode>`.
 
-- `fn new(a: [D]T) -> RangeKth<D, T> where T: Ord` — \(O(n \log n)\) time and memory for n = `a.len`; Build the static structure over `a`: one persistent count tree over the sorted distinct values per prefix of `a`.
-- `fn kth(self, r: Range<D>, k: 0..) -> T` — \(O(\log n)\); The `k`-th smallest element (0-based) of `a` over `r`, counting repeats.; traps: when `k < 0` or `k >= r.len`, or `r` reaches outside `D`
+- `fn new(a: [D]T) -> RangeKth<D, T> where T: Ord, T: Clone` — \(O(n \log n)\) time and memory for n = `a.len`; Build the static structure over `a`: one persistent count tree over the sorted distinct values per prefix of `a`.
+- `fn kth(self, r: Range<D>, k: 0..) -> lends T` — \(O(\log n)\); The `k`-th smallest element (0-based) of `a` over `r`, counting repeats.; traps: when `k < 0` or `k >= r.len`, or `r` reaches outside `D`
 - `fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are at most `x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` that are less than `x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord` — \(O(\log n)\); The number of elements of `a` over `r` in `lo_v ..= hi_v` (both ends inclusive); 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
 
-## `struct PersistentLazySegTree<D, T, F>(act: Action<T, F>)`
+## `struct PersistentLazySegTree<D, T: Clone, F: Clone>(act: Action<T, F>)`
 
 \(O(q \log \lvert D \rvert)\) space.
 
 Fields: `val: List<T>`, `tag: List<F>`.
 
-- `fn new(act: Action<T, F>, a: ?[D]T = None, fill: ?T = None) -> PersistentLazySegTree<D, T, F>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the identity of `act`'s monoid, and keep it as `base`.; traps: when both `a:` and `fill:` are given
+- `fn new(var act: Action<T, F>, a: ?[D]T = None, fill: ?T = None) -> PersistentLazySegTree<D, T, F>` — \(O(n)\) time and memory with `a:` or `fill:`, \(O(1)\) otherwise, for n = `|D|`; Build version 0 over `D` from `a:`, a uniform `fill:`, or the identity of `act`'s monoid, and keep it as `base`.; traps: when both `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentLazySegTree<D, T, F>>` — \(O(1)\); The version built by `new`.
 - `fn apply(mut self, v: Version<PersistentLazySegTree<D, T, F>>, r: Range<D>, f: F) -> Version<PersistentLazySegTree<D, T, F>>` — \(O(\log n)\) time and memory; A new version equal to `v` with the tag `f` applied to every position of `r`.; traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
-- `fn set(mut self, v: Version<PersistentLazySegTree<D, T, F>>, i: D, x: T) -> Version<PersistentLazySegTree<D, T, F>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`, discarding tags pending above it.; traps: when `i` is not in `D`, or `v` did not come from this tree
-- `fn fold(self, v: Version<PersistentLazySegTree<D, T, F>>, r: Range<D>) -> T` — \(O(\log n)\); The fold of `r` in version `v`, left to right, with every applied tag accounted for.; traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
+- `fn set(mut self, v: Version<PersistentLazySegTree<D, T, F>>, i: D, var x: T) -> Version<PersistentLazySegTree<D, T, F>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`, discarding tags pending above it.; traps: when `i` is not in `D`, or `v` did not come from this tree
+- `fn fold(self, v: Version<PersistentLazySegTree<D, T, F>>, r: Range<D>) -> lends T` — \(O(\log n)\); The fold of `r` in version `v`, left to right, with every applied tag accounted for.; traps: when a non-empty `r` reaches outside `D`, or `v` did not come from this tree
 - `fn get(self, v: Version<PersistentLazySegTree<D, T, F>>, i: D) -> T` — \(O(\log n)\); The value at position `i` in version `v`, with every applied tag accounted for.; traps: when `i` is not in `D`, or `v` did not come from this tree
-- `fn all(self, v: Version<PersistentLazySegTree<D, T, F>>) -> T` — \(O(1)\); The fold of every position in version `v`, read from its root.; traps: when `v` did not come from this tree
+- `fn all(self, v: Version<PersistentLazySegTree<D, T, F>>) -> lends T` — \(O(1)\); The fold of every position in version `v`, read from its root.; traps: when `v` did not come from this tree
 
-## `struct PersistentArray<D, T>`
+## `struct PersistentArray<D, T: Clone>`
 
 Persistent array over domain `D`: \(O(\log \lvert D \rvert)\) `get` and path-copying `set`.
 
 Fields: `val: List<T>`.
 
-- `fn new(a: ?[D]T = None, fill: ?T = None) -> PersistentArray<D, T>` — \(O(n)\) time and memory for n = `|D|`; Build version 0 over `D` from `a:` or a uniform `fill:`, and keep it as `base`.; traps: when both or neither of `a:` and `fill:` are given
+- `fn new(var a: ?[D]T = None, var fill: ?T = None) -> PersistentArray<D, T>` — \(O(n)\) time and memory for n = `|D|`; Build version 0 over `D` from `a:` or a uniform `fill:`, and keep it as `base`.; traps: when both or neither of `a:` and `fill:` are given
 - `@get fn base(self) -> Version<PersistentArray<D, T>>` — \(O(1)\); The version built by `new`.
-- `fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> T` — \(O(\log n)\); The value at position `i` in version `v`.; traps: when `i` is not in `D`, or `v` did not come from this array
-- `fn set(mut self, v: Version<PersistentArray<D, T>>, i: D, x: T) -> Version<PersistentArray<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`; `v` is unchanged.; traps: when `i` is not in `D`, or `v` did not come from this array
+- `fn get(self, v: Version<PersistentArray<D, T>>, i: D) -> lends T` — \(O(\log n)\); The value at position `i` in version `v`.; traps: when `i` is not in `D`, or `v` did not come from this array
+- `fn set(mut self, v: Version<PersistentArray<D, T>>, i: D, var x: T) -> Version<PersistentArray<D, T>>` — \(O(\log n)\) time and memory; A new version equal to `v` with position `i` set to `x`; `v` is unchanged.; traps: when `i` is not in `D`, or `v` did not come from this array
 
 ## `struct PMultiset<D>`
 
@@ -95,7 +95,7 @@ A hashed persistent multiset over domain `D`, an immutable value whose nodes liv
 - `fn empty() -> PMultiset<D>` — \(O(1)\); The empty multiset over `D`; it needs no arena node.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of elements, counting copies.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the multiset has no element.
-- `fn within(self, ar: PArena<PMultiset<D>>) -> lends PMultisetWithin<D>` — \(O(1)\)
+- `fn within(self, ar: PArena<PMultiset<D>>) -> lends(self, ar) PMultisetWithin<D>` — \(O(1)\)
 - `fn with(self, mut ar: PArena<PMultiset<D>>, x: D) -> PMultiset<D>` — \(O(\log \lvert D \rvert)\) time and arena nodes; A new multiset with one more copy of `x`; `self` is unchanged.; traps: when `x` is not in `D`
 - `fn without(self, mut ar: PArena<PMultiset<D>>, x: D) -> PMultiset<D>` — \(O(\log \lvert D \rvert)\) time and arena nodes; A new multiset with one copy of `x` removed, or `self` when `x` is absent; `self` is unchanged.; traps: when `x` is not in `D`
 - `fn count(self, ar: PArena<PMultiset<D>>, x: D) -> Int` — \(O(\log \lvert D \rvert)\); The number of copies of `x`.; traps: when `x` is not in `D`

@@ -17,17 +17,17 @@ A visited/mark set over a domain `D` with \(O(1)\) `add`, `remove`, `contains` (
 - `@get fn len(self) -> Int` — \(O(1)\); The number of marked positions.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no position is marked; `len == 0`.
 
-## `struct MarkMap<D, T>`
+## `struct MarkMap<D, T: Clone>`
 
 Epoch-stamped map over domain `D` with \(O(1)\) `get`, `set`, `contains`, `remove`, and `clear()`.
 
 Fields: `vals: [D]T`, `default_val: T`.
 
-- `fn new(default_val: T) -> MarkMap<D, T>` — \(O(\lvert D \rvert)\); An empty map over `D`.
+- `fn new(var default_val: T) -> MarkMap<D, T>` — \(O(\lvert D \rvert)\); An empty map over `D`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of keys present.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no key is present; `len == 0`.
-- `@get fn items(self) -> yields (D, T)` — \(O(\lvert D \rvert)\): it scans the whole domain; Visit every set `(position, value)` pair.
-- `fn get(self, v: D) -> ?T` — \(O(1)\); The value at `v`, or `None` when `v` is absent.; traps: when `v` is outside `D`
+- `@get fn items(self) -> yields lends(self) (D, T)` — \(O(\lvert D \rvert)\): it scans the whole domain; Visit every set `(position, value)` pair.
+- `fn get(self, v: D) -> lends ?T` — \(O(1)\); The value at `v`, or `None` when `v` is absent.; traps: when `v` is outside `D`
 - `fn set(mut self, v: D, val: T)` — \(O(1)\); Give `v` the value `val`, adding `v` when it is absent and overwriting it otherwise.; traps: when `v` is outside `D`
 - `fn remove(mut self, v: D) -> ?T` — \(O(1)\); Remove `v` and return the value it had, or `None` (and change nothing) when it was absent.; traps: when `v` is outside `D`
 - `fn clear(mut self)` — \(O(1)\) amortized; \(O(\lvert D \rvert)\) on the call that wraps the counter; Remove every key by moving to a new generation, without touching the value array; the arrays are reset when the counter reaches `2_000_000_000`, as for `Marks.clear`.
@@ -42,9 +42,9 @@ Fields: `to_id: HashMap<K, Int>`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of distinct keys interned so far; ids are exactly `0..len`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no key has been interned; `len == 0`.
 - `fn clear(mut self)` — \(O(1)\); Forget every key, so the next new key gets id `0` again.
-- `fn id(mut self, k: K) -> Int` — \(O(1)\) expected; The id of `k`.
+- `fn id(mut self, k: K) -> Int where K: Clone` — \(O(1)\) expected; The id of `k`.
 - `fn get(self, k: K) -> ?Int` — \(O(1)\) expected; The id of `k`, or `None` when `k` has not been interned; never adds a key.
-- `fn key(self, i: Int) -> K` — \(O(1)\); The key whose id is `i`; the inverse of `id`.; traps: when `i` is outside `0..len`
+- `fn key(self, i: Int) -> lends K` — \(O(1)\); The key whose id is `i`; the inverse of `id`.; traps: when `i` is outside `0..len`
 - `fn reserve(mut self, cap: Len)` — \(O(\mathit{len})\) when it grows (it moves the keys), \(O(1)\) otherwise; Allocate room for at least `cap` distinct keys, so the next `cap - len` new keys do not reallocate.; traps: when `cap < 0` or `cap >= 2^31`
 
 ## `struct SparseSet<D>`
@@ -71,10 +71,10 @@ Contiguous pool allocator returning compact 4-byte `Id<T>` handles (for user tre
 - `fn new(cap: Len = 0) -> Arena<T>` — \(O(1)\) time: the room is allocated, not filled; An empty arena with room for `cap` nodes before it reallocates.; traps: when `cap < 0` or `cap >= 2^31`
 - `@get fn len(self) -> Int` — \(O(1)\); The number of live nodes: allocated since creation or the last `clear`, and not freed.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no node is allocated; `len == 0`.
-- `@get fn items(self) -> yields (Id<T>, T)` — \(O(1)\) per step; Visit every live node with its handle.
-- `fn alloc(mut self, x: T) -> Id<T>` — \(O(1)\) amortized; Store `x` as a new node and return its handle.; traps: when the arena already holds `2_000_000_001` slots
+- `@get fn items(self) -> yields lends(self) (Id<T>, T)` — \(O(1)\) per step; Visit every live node with its handle.
+- `fn alloc(mut self, var x: T) -> Id<T>` — \(O(1)\) amortized; Store `x` as a new node and return its handle.; traps: when the arena already holds `2_000_000_001` slots
 - `fn free(mut self, id: Id<T>)` — \(O(1)\) amortized; Hand the node behind `id` back, so a later `alloc` reuses its slot.; traps: when `id` is not below the slots issued, or is already freed. A freed handle passed
-- `fn get(self, id: Id<T>) -> T` — \(O(1)\); The node behind `id`; also `arena[id]`.; traps: when `id` is not below the slots issued. A handle issued before a `clear` or a
+- `fn get(self, id: Id<T>) -> lends T` — \(O(1)\); The node behind `id`; also `arena[id]`.; traps: when `id` is not below the slots issued. A handle issued before a `clear` or a
 - `fn at(mut self, id: Id<T>) -> lends mut T` — \(O(1)\); The node behind `id`, lent in place: `arena.at(id).v = 9`, `arena[id].v += 1` and `arena[id].kids[0] = 7` write into the slot with no copy of the node (R05.6.3).; traps: when `id` is not below `len` (stale handles as in `get`)
 - `fn set(mut self, id: Id<T>, x: T)` — \(O(1)\); Overwrite the node behind `id` with `x`; also `arena[id] = x`.; traps: when `id` is not below the slots issued (stale handles as in `get`)
 - `fn reserve(mut self, cap: Len)` — \(O(\mathit{len})\) when it grows (it moves the nodes), \(O(1)\) otherwise; Allocate room for at least `cap` slots in total; changes no handle or node.; traps: when `cap < 0` or `cap >= 2^31`

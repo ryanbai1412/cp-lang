@@ -28,21 +28,21 @@ Fields: `alpha: Count`, `goto: List<Count>`, `pi: List<Count>`.
 
 - `@get fn len(self) -> Int` — \(O(1)\); The length of the sequence the radii were computed for.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when the sequence the radii were computed for is empty.
-- `@get fn items(self) -> yields (Int, (odd: Int, even: Int))` — \(O(\mathit{len})\)
+- `@get fn items(self) -> yields lends(self) (Int, (odd: Int, even: Int))` — \(O(\mathit{len})\)
 - `fn longest_at<K: Domain>(self, i: K) -> Int` — \(O(1)\); The length of the longest odd-length palindrome centred on the element at key `i` of the sequence the radii were computed for, so a slice is asked in its own keys (R04b.5.6).; traps: when `i` is not one of the sequence's keys
 - `fn longest_between(self, i: Int) -> Int` — \(O(1)\); The length of the longest even-length palindrome centred on the cut `i` (between positions `i - 1` and `i`), `2 * even[i]`; `0` at the cuts `0` and `self.len`.; traps: when `i` is outside `0..=self.len`
 - `fn is_palindrome<D: Domain>(self, r: Range<D>) -> Bool` — \(O(1)\); True when the positions `r` (`l..r`, `l..=r`, or a `Range<D>`) of the original sequence form a palindrome: `p.is_palindrome(l..r) == is_palindrome(s[l..r])`.; traps: when `r` reaches outside `0..=self.len`
 - `fn count(self) -> Int` — \(O(n)\); The number of non-empty palindromic substrings, each occurrence counted: `sum(odd) + sum(even)`.
 - `fn longest(self) -> (l: Int, r: Int)` — \(O(n)\); The half-open range `(l, r)` of a longest palindromic substring.
 
-## `struct SuffixArray<T: Ord>`
+## `struct SuffixArray<T: Ord + Clone>`
 
 Suffix array, inverse rank, adjacent LCP, and \(O(1)\) LCP/comparison queries.
 
 Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: List<T>`.
 
 - `fn new<S: Indexed<K, T>, K>(s: S) -> SuffixArray<T>` — \(O(n)\) time and memory for `Str` and small integer alphabets (SA-IS, Kasai, a block RMQ); other element types add an \(O(n \log n)\) sort to rank them; The suffix array of `s` with its inverse and LCP array: `sa[r]` is the start of the suffix of rank `r`, `rank[sa[r]] == r`, and `lcp[r]` is the LCP of the suffixes of ranks `r` and `r + 1`.
-- `@get fn lcp(self) -> [Int]Int` — \(O(1)\), lent; `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the array the LCP queries' RMQ is built over, not a copy.
+- `@get fn lcp(self) -> lends [Int]Int` — \(O(1)\), lent; `lcp[r]`, the LCP of the suffixes of ranks `r` and `r + 1`, for `r` in `0..n - 1`; it is the array the LCP queries' RMQ is built over, not a copy.
 - `@get fn len(self) -> Int` — \(O(1)\); The length `n` of the sequence the suffix array was built over.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when the suffix array was built over an empty sequence.
 - `fn lcp_between(self, i: Int, j: Int) -> Int` — \(O(1)\); The length of the longest common prefix of the suffixes starting at `i` and `j`.; traps: when `i` or `j` is outside `0..=self.len`
@@ -74,7 +74,7 @@ Fields: `rank: List<Int>`, `rmq: LinearRmq<Int, Int>`, `dcum: List<Int>`, `src: 
 
 Fields: `pre: List<(Int, Int)>`, `pow: List<(Int, Int)>`.
 
-- `fn new<S: Seq<T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> RollingHash` — \(O(n)\); A double-modulus polynomial rolling hash of `seq`; call it as `RollingHash(seq)`.; traps: when a given base is outside `2..M`
+- `fn new<S: Seq<T>, T: Hashable>(seq: S, bases: ?(Int, Int) = None) -> RollingHash`
 - `fn push<T: Hashable>(mut self, x: T)` — \(O(1)\) amortized; Appends `x` to the end of the hashed sequence.
 - `fn pop(mut self)` — \(O(1)\); Removes the last element of the hashed sequence.; traps: when the hash is empty
 - `fn hash_of<S: Seq<T>, T: Hashable>(self, seq: S) -> HashVal` — \(O(\lvert \mathit{seq} \rvert)\); The hash `seq` would have under `self`'s bases, without building a `RollingHash` of it; compare it with any slice of `self`.
@@ -169,8 +169,8 @@ Fields: `alpha: Count`, `next: List<Slot>`, `slink: List<Count>`, `plen: List<Sl
 
 - `fn new() -> PalindromicTree<A>` — \(O(\lvert A \rvert)\); An empty palindromic tree over the alphabet domain `A`: just the odd root `0` and the even root `1`.
 - `fn of<S: Seq<A>>(s: S) -> PalindromicTree<A>` — \(O(\lvert s \rvert \cdot \lvert A \rvert)\) memory, \(O(\lvert s \rvert \cdot \lvert A \rvert)\) time; The palindromic tree of `s`: `PalindromicTree<A>()` followed by `push` of each element.; traps: when an element of `s` is not in `A`
-- `fn push(mut self, a: A) -> Int` — \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots); Appends the letter `a` and returns the state of the longest palindromic suffix of the new string, creating it if it is new.; traps: never (`a` is an `A`)
-- `fn at(self, i: Int) -> A` — \(O(1)\); The character at position `i` of the current string, counting from the front.; traps: unless `0 <= i` and `i` is less than the current string's length
+- `fn push(mut self, a: A) -> Int where A: Clone` — \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots); Appends the letter `a` and returns the state of the longest palindromic suffix of the new string, creating it if it is new.; traps: never (`a` is an `A`)
+- `fn at(self, i: Int) -> lends A` — \(O(1)\); The character at position `i` of the current string, counting from the front.; traps: unless `0 <= i` and `i` is less than the current string's length
 - `@get fn len(self) -> Int` — \(O(1)\); The number of states, both roots included: `distinct + 2`.
 - `@get fn distinct(self) -> Int` — \(O(1)\); The number of distinct non-empty palindromic substrings, `len - 2`; at most `n`.
 - `fn pal_len(self, state: Int) -> Int` — \(O(1)\); The length of the palindrome of `state`: `-1` at the odd root, `0` at the even root.; traps: when `state` is outside `0..self.len`
@@ -179,7 +179,7 @@ Fields: `alpha: Count`, `next: List<Slot>`, `slink: List<Count>`, `plen: List<Sl
 - `fn diff(self, state: Int) -> Int` — \(O(1)\); The difference `pal_len(state) - pal_len(link(state))`, the period that groups palindromic suffixes into series; `0` at both roots.; traps: when `state` is outside `0..self.len`
 - `fn series_link(self, state: Int) -> Int` — \(O(1)\); The nearest state up the suffix links whose `diff` differs from `state`'s: `link(state)` when the diffs differ, else `series_link(link(state))`.; traps: when `state` is outside `0..self.len`
 - `fn occ_counts(self) -> List<Int>` — \(O(\mathit{states})\); For each state, how many times its palindrome occurs in the pushed string, overlaps included; `0` at both roots.
-- `fn push_front(mut self, a: A) -> Int` — \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots); Prepends the letter `a` (a double-ended tree) and returns the state of the longest palindromic prefix of the new string, creating it if it is new.; traps: never (`a` is an `A`)
+- `fn push_front(mut self, var a: A) -> Int` — \(O(\lvert A \rvert)\) amortized (a new state takes \(\lvert A \rvert\) slots); Prepends the letter `a` (a double-ended tree) and returns the state of the longest palindromic prefix of the new string, creating it if it is new.; traps: never (`a` is an `A`)
 - `fn pop(mut self)` — \(O(1)\) amortized; Undoes the most recent `push` not yet undone, removing the state it created if any, so a DFS over a tree of strings can back out.; traps: when there is no `push` to undo
 - `@get fn last_state(self) -> Int` — \(O(1)\); The state of the longest palindromic suffix of the current string; the even root `1` when the string is empty.
 - `fn contains<S: Seq<A>>(self, word: S) -> Bool` — \(O(\lvert \mathit{word} \rvert)\); True when `word` is a palindrome occurring in the pushed string, that is, a state of the tree.
@@ -191,12 +191,12 @@ Dynamic trie over alphabet domain `A`.
 
 Fields: `alpha: Count`.
 
-- `fn new() -> Trie<A>` — \(O(\lvert A \rvert)\); An empty trie over the alphabet domain `A`: one root node `0`, no words.
+- `fn new() -> Trie<A>`
 - `@get fn root(self) -> Int` — \(O(1)\); The root node, for the empty word: always `0`.
 - `@get fn nodes(self) -> Int` — \(O(1)\); The number of nodes, the root included: nodes are numbered `0..nodes`, so a per-node table has this length.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of stored words, counting copies.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); True when no words are stored (every count is zero), whatever nodes remain.
-- `fn each(self) -> yields List<A>` — \(O(\mathit{nodes} \cdot \lvert A \rvert)\) plus the letters yielded; \(O(\mathit{nodes} \cdot \lvert A \rvert + \mathit{letters})\).
+- `fn each(self) -> yields lends List<A>` — \(O(\mathit{nodes} \cdot \lvert A \rvert)\) plus the letters yielded; \(O(\mathit{nodes} \cdot \lvert A \rvert + \mathit{letters})\).
 - `fn step(self, node: Int, a: A) -> ?Int` — \(O(1)\); The child of `node` along `a`, or `None` when it was never created.; traps: when `node` is outside `0..self.nodes`
 - `fn find<S: Seq<A>>(self, word: S) -> ?Int` — \(O(\lvert \mathit{word} \rvert)\); The node of `word`, or `None` when no stored word starts with `word` (`count_prefix(word) == 0`).
 - `fn add<S: Seq<A>>(mut self, word: S) -> Int` — \(O(\lvert \mathit{word} \rvert \cdot \lvert A \rvert)\) (a new node takes \(\lvert A \rvert\) slots); Inserts one copy of `word` and returns its terminal node; `count(word)` and `count_prefix(p)` for every prefix `p` of `word` grow by one.
@@ -245,8 +245,8 @@ Fields: `alpha: Count`, `stored: Trie<A>`, `added: AcBuckets<A>`, `removed: AcBu
 ## Functions
 
 - `fn repeat(self: Str, n: Len) -> Str` — \(O(\lvert \mathit{self} \rvert \cdot n)\); `self` written `n` times in a row, as a new `Str`: `"0".repeat(4)` is `"0000"`.; traps: when `n < 0` or `n >= 2^31`
-- `fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P, at: Int = 0) -> Bool` — \(O(\min(\lvert \mathit{self} \rvert - \mathit{at}, \lvert \mathit{pat} \rvert))\); True when `pat` occurs in `self` starting at position `at` (default 0, so a prefix test): the `pat.len` elements of `self` from `at` equal those of `pat` in order, `false` when they run past the end.; traps: when `at` is outside `0..=self.len`
-- `fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P) -> Bool` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{pat} \rvert))\); True when `self` closes with `pat`: the last `pat.len` elements of `self` equal those of `pat` in order.
+- `fn starts_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P, at: Int = 0) -> Bool`
+- `fn ends_with<S: Indexed<KS, T>, P: Indexed<KP, T>, KS, KP, T: Eq>(self: S, pat: P) -> Bool`
 - `fn search<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` first stands in `self`, or `None`.
 - `fn rsearch<S: Indexed<K, T>, K, T: Eq, P: Needle<T>>(self: S, p: P) -> ?K` — \(O(\lvert \mathit{self} \rvert + \lvert p \rvert)\); The key where `p` last starts in `self`, or `None`.
 - `@get fn lower(self: Char) -> Char` — \(O(1)\); The lowercase letter of an ASCII capital; any other character is returned as it is.
@@ -269,25 +269,25 @@ Fields: `alpha: Count`, `stored: Trie<A>`, `added: AcBuckets<A>`, `removed: AcBu
 - `fn replace(self: Str, from: Str, to: Str) -> Str` — \(O(\lvert \mathit{self} \rvert + \lvert \mathit{output} \rvert)\); A copy of `self` with every occurrence of `from` replaced by `to`.; traps: when `from` is empty
 - `fn parse_int(self: Str, base: Int = 10) -> ?Int` — \(O(\lvert \mathit{self} \rvert)\); `self` read as a signed integer in `base`, or `None` if malformed or out of `Int` range.; traps: when `base` is outside `2..=36`
 - `fn parse<T: Read>(self: Str) -> ?T uses io` — \(O(\lvert \mathit{self} \rvert)\); `self` read as a `T` by the same rules as `read<T>()` (core 10.2), or `None` if a token is malformed, out of `T`'s range, missing, or left over.
-- `fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int` — \(O(n)\); The Z-array of `s`: `z[i]` is the length of the longest common prefix of `s` and the suffix starting at `i`; `z` at the first key is `s.len`.
-- `fn prefix_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int` — \(O(n)\); The prefix function (failure function) of `s`: `p[i]` is the length of the longest proper prefix of `s` up to and including `i` that is also a suffix of it.
+- `fn z_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int`
+- `fn prefix_function<S: Indexed<K, T>, K, T: Eq>(s: S) -> [K]Int`
 - `fn find_all<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Eq>(self: S, pat: P) -> yields K` — \(O(\lvert \mathit{self} \rvert + \lvert \mathit{pat} \rvert)\); The start key of every occurrence of `pat` in `self`, overlapping ones included (Knuth-Morris-Pratt).
 - `fn common_prefix_len<A: Indexed<K, T>, B: Seq<T>, K, T: Eq>(self: A, other: B) -> Int` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\); The length of the longest common prefix of `self` and `other`, comparing values in order from the first key of each.
 - `fn common_suffix_len<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(self: A, other: B) -> Int` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\); The length of the longest common suffix of `self` and `other`, comparing values in order from the last key of each.
 - `fn period<S: Indexed<K, T>, K, T: Eq>(s: S) -> Int` — \(O(n)\); The shortest period of `s`: the smallest `d >= 1` with `s[i] == s[i + d]` wherever both sides exist.
-- `fn is_palindrome<S: Indexed<K, T>, K, T: Eq>(s: S) -> Bool` — \(O(n)\); True when `s` reads the same forwards and backwards.
+- `fn is_palindrome<S: Indexed<K, T>, K, T: Eq>(s: S) -> Bool`
 - `fn borders<S: Indexed<K, T>, K, T: Eq>(s: S) -> yields Int` — \(O(n)\); The length of every non-empty proper border of `s` (a prefix that is also a suffix, shorter than `s`).
 - `fn prefix_matches<S: Indexed<K, T>, P: Indexed<J, T>, K, J, T: Eq>(self: S, pat: P) -> [K]Int` — \(O(\lvert \mathit{self} \rvert + \lvert \mathit{pat} \rvert)\); For each key `i` of `self`, the length of the longest prefix of `pat` that ends at `i` (the KMP matcher's state after reading `self[i]`).
 - `fn overlap<A: Indexed<KA, T>, B: Indexed<KB, T>, KA, KB, T: Eq>(a: A, b: B) -> Int` — \(O(\lvert a \rvert + \lvert b \rvert)\); The length of the longest suffix of `a` that is also a prefix of `b`, at most `min(\|a\|, \|b\|)`; how far `b` can slide onto the end of `a`.
 - `fn lyndon_factorization<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<K>` — \(O(n)\); The start key of each factor of the Lyndon factorization of `s` (Duval): the unique way to cut `s` into Lyndon words `w1 >= w2 >= ...` in lexicographic order.
 - `fn min_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K` — \(O(n)\); The key at which the lexicographically smallest cyclic rotation of `s` starts (Booth).
 - `fn max_rotation<S: Indexed<K, T>, K, T: Ord>(s: S) -> ?K` — \(O(n)\); The key at which the lexicographically greatest cyclic rotation of `s` starts.
-- `fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq>(self: S, pat: P) -> yields K` — \(O(\lvert \mathit{self} \rvert \cdot \lceil \lvert \mathit{pat} \rvert / 64 \rceil + \lvert \mathit{pat} \rvert)\) expected; The start position of every occurrence of `pat` in `self`, overlapping ones included, by bit-parallel Shift-And: one bit per pattern position, \(\lceil \lvert \mathit{pat} \rvert / 64 \rceil\) words of state stepped per element.
+- `fn shift_and<S: Indexed<K, T>, P: Indexed<L, T>, K, L, T: Hash + Eq + Clone>(self: S, pat: P) -> yields K` — \(O(\lvert \mathit{self} \rvert \cdot \lceil \lvert \mathit{pat} \rvert / 64 \rceil + \lvert \mathit{pat} \rvert)\) expected; The start position of every occurrence of `pat` in `self`, overlapping ones included, by bit-parallel Shift-And: one bit per pattern position, \(\lceil \lvert \mathit{pat} \rvert / 64 \rceil\) words of state stepped per element.
 - `fn find_all_wildcard<S: Indexed<K, Char>, P: Indexed<L, Char>, K, L>(self: S, pat: P, wildcard: Char = '?') -> yields K` — \(O(\lvert \mathit{self} \rvert \cdot \lvert \mathit{pat} \rvert)\) worst case, comparing directly; The start key of every place where `pat` matches `self` when each `wildcard` in `pat` matches any one element.
 - `fn manacher<S: Indexed<K, T>, K, T: Eq>(s: S) -> Palindromes` — \(O(n)\); The palindrome radii of `s` by Manacher's algorithm: `odd[i]` is the largest `k` with `s[i - k + 1..i + k]` a palindrome, and `even[i]` the largest `k` with `s[i - k..i + k]` one.
-- `fn suffix_array<S: Indexed<K, T>, K, T: Ord>(s: S) -> SuffixArray<T>` — \(O(n \log n)\) time and memory (the LCP sparse table; the suffix sort itself is \(O(n)\) for `Str` and small integer alphabets); The suffix array of `s`; the same as `SuffixArray(s)`.
+- `fn suffix_array<S: Indexed<K, T>, K, T: Ord>(s: S) -> SuffixArray<T> where T: Clone` — \(O(n \log n)\) time and memory (the LCP sparse table; the suffix sort itself is \(O(n)\) for `Str` and small integer alphabets); The suffix array of `s`; the same as `SuffixArray(s)`.
 - `fn suffix_tree_edges<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<SuffixTreeEdge>` — \(O(n)\); Every edge of the compressed suffix tree of `s` (built from the suffix array and LCP array), one `SuffixTreeEdge` per edge of non-zero length.
-- `fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(l: Int, r: Int, period: Int)>` — \(O(n \log n)\) time and memory; Every run (maximal repetition) of `s`, by the Lyndon-runs theorem: each `(l, r, period)` is a half-open range `s[l..r]` with smallest period `period`, `r - l >= 2 * period`, that cannot be extended left or right with the same period.
+- `fn lyndon_runs<S: Indexed<K, T>, K, T: Ord>(s: S) -> List<(l: Int, r: Int, period: Int)> where T: Clone` — \(O(n \log n)\) time and memory; Every run (maximal repetition) of `s`, by the Lyndon-runs theorem: each `(l, r, period)` is a half-open range `s[l..r]` with smallest period `period`, `r - l >= 2 * period`, that cannot be extended left or right with the same period.
 - `fn lcs_all<A: Hashable, S: Seq<A>>(words: List<S>) -> Int` — \(O(\sum_w \lvert w \rvert \cdot \log n)\) expected, `n` the shortest word's length; The length of the longest sequence that is a substring of every word in `words`.
 - `fn _gen_str(alphabet: Str, lo: Int, hi: Int) -> Str` — \(O(\mathit{hi})\); `gen<Str of alphabet>(len: lo..=hi)`.; traps: when `lo > hi` or `alphabet` is empty
 - `fn _find_str(s: Str, pat: Str, rev: Bool) -> ?Int` — \(O(nm)\); Where `pat` first occurs in `s`, or last with `rev`; what `s.find(pat)` and `s.rfind(pat)` are for a `Str` pattern.

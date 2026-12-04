@@ -52,7 +52,7 @@ Fields: `up: HullChain`, `lo: HullChain`.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of hull corners.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no point has been added since creation or the last `clear`.
 - `fn vertices(self) -> List<Pt>` — \(O(n)\) time and memory; The current hull corners, counter-clockwise from the least `(x, y)`.
-- `fn iter(self) -> yields Pt` — \(O(n)\); The current hull corners, yielded in `vertices()` order without building a list.
+- `fn iter(self) -> yields lends Pt` — \(O(n)\); The current hull corners, yielded in `vertices()` order without building a list.
 - `fn clear(mut self)` — \(O(1)\); Remove every point; the hull is then empty.
 
 ## `enum Location`

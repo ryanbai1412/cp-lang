@@ -14,13 +14,13 @@ In prelude (no `use` needed): `Action`, `Commutative`, `Desc`, `Each`, `Group`, 
 - `const flip: FlipAction = FlipAction()` — Stock action: swap the two halves of a `Flip<T>` value.
 - `const assign_add: AssignAddAction = AssignAddAction()` — Stock action: optionally overwrite every element, then add to it.
 
-## `struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> T = unreversed)`
+## `struct Monoid<T>(pub id: T, pub op: (T, T) -> T, pub rev: T -> lends T = unreversed)`
 
 An associative operation with an identity: the pair `(id, op)`, written `Monoid<T>(id, op)` or, naming both, `Monoid<T>(id: e, op: (a, b) => ...)`.
 
 - `fn of<M: FromOp<T>>(m: M) -> Monoid<T>` — \(O(1)\); The monoid a structure was handed: what its [`FromOp`] impl gives.; traps: never (an operator without a known identity is a compile-time error)
-- `fn reversed(self, x: T) -> T` — \(O(1)\) plus one call of `rev`; `x`, a fold of some elements, as the fold of the same elements read backwards: by `rev`, which `Monoid.of` gives every stock op (all commutative), `.commutative()` and a `Reversible` value's own `monoid()`.; traps: when the monoid was made without `rev:`
-- `fn commutative(self) -> Comm<T>` — \(O(1)\); `self` with the law `op(a, b) == op(b, a)` stated, so folds may reorder and lazy tags skip push-down; `cpl stress` samples the law like any other.
+- `fn reversed(self, x: T) -> lends(self, x) T` — \(O(1)\) plus one call of `rev`; `x`, a fold of some elements, as the fold of the same elements read backwards: by `rev`, which `Monoid.of` gives every stock op (all commutative), `.commutative()` and a `Reversible` value's own `monoid()`.; traps: when the monoid was made without `rev:`
+- `fn commutative(self) -> lends Comm<T>` — \(O(1)\); `self` with the law `op(a, b) == op(b, a)` stated, so folds may reorder and lazy tags skip push-down; `cpl stress` samples the law like any other.
 
 ## `struct Comm<T>(pub m: Monoid<T>)`
 
@@ -86,9 +86,9 @@ Fields: `has: Bool,`, `total: Int,`, `pre: Int,`, `pre_end: Cut<D>,`, `suf: Int,
 
 \(O(1)\) construction.
 
-- `fn opt(self) -> Monoid<?T>` — \(O(1)\)
+- `fn opt(self) -> lends Monoid<?T> where T: Clone` — \(O(1)\)
 
-## `struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> T)`
+## `struct Group<T>(pub id: T, pub op: (T, T) -> T, pub inv: T -> lends T)`
 
 \(O(1)\) construction.
 
@@ -98,17 +98,17 @@ Fields: `has: Bool,`, `total: Int,`, `pre: Int,`, `pre_end: Cut<D>,`, `suf: Int,
 
 \(O(1)\) per merge.
 
-- `fn of(v: T) -> MinCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
-- `fn join(a: MinCount<T>, b: MinCount<T>) -> MinCount<T> where T: Ord` — \(O(1)\); The smaller value with its count; on equal values, the value with both counts summed.
-- `fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded` — \(O(1)\); `Monoid(id, MinCount.join)` with identity value the far end of `T` (as `Monoid.of(min)`) and count 0, for `SegTree` and `fold`.
+- `fn of(var v: T) -> MinCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
+- `fn join(a: MinCount<T>, b: MinCount<T>) -> MinCount<T> where T: Ord + Clone` — \(O(1)\); The smaller value with its count; on equal values, the value with both counts summed.
+- `fn monoid() -> Monoid<MinCount<T>> where T: Ord + Bounded + Clone` — \(O(1)\); `Monoid(id, MinCount.join)` with identity value the far end of `T` (as `Monoid.of(min)`) and count 0, for `SegTree` and `fold`.
 
 ## `struct MaxCount<T>(pub val: T, pub count: Int)`
 
 \(O(1)\) per merge.
 
-- `fn of(v: T) -> MaxCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
-- `fn join(a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord` — \(O(1)\); The larger value with its count; on equal values, the value with both counts summed.
-- `fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded` — \(O(1)\); `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`) and count 0, for `SegTree` and `fold`.
+- `fn of(var v: T) -> MaxCount<T>` — \(O(1)\); The summary of the single element `v`: value `v`, count 1.
+- `fn join(a: MaxCount<T>, b: MaxCount<T>) -> MaxCount<T> where T: Ord + Clone` — \(O(1)\); The larger value with its count; on equal values, the value with both counts summed.
+- `fn monoid() -> Monoid<MaxCount<T>> where T: Ord + Bounded + Clone` — \(O(1)\); `Monoid(id, MaxCount.join)` with identity value the low end of `T` (as `Monoid.of(max)`) and count 0, for `SegTree` and `fold`.
 
 ## `struct Affine<T: Mul>(pub a: T, pub b: T)`
 
@@ -179,13 +179,13 @@ Marker type for the stock `assign_add` action.
 
 ## Functions
 
-- `fn desc<T>(x: T) -> Desc<T>` — \(O(1)\); `x` wrapped so that it compares the other way round: `desc(a) < desc(b)` exactly when `b < a`.
+- `fn desc<T>(var x: T) -> Desc<T>`
 - `fn pow<T, M: FromOp<T>>(x: T, k: 0..; op: M) -> T` — \(O(\log k)\) calls of `op`; `x` folded with itself `k` times by squaring: `op(x, op(x, ...))`; a plain power is `x ** k`.; traps: when `k < 0`
-- `fn point_action<T, F, M: FromOp<T>>(id: F, compose: (F, F) -> F, apply: (F, T) -> T, over: M) -> Action<T, F>` — \(O(1)\); An `Action` whose `apply` ignores the span: `apply(f, val, span) == apply(f, val)`.
+- `fn point_action<T, F, M: FromOp<T>>(var id: F, var compose: (F, F) -> F, var apply: (F, T) -> T, over: M) -> Action<T, F>` — \(O(1)\); An `Action` whose `apply` ignores the span: `apply(f, val, span) == apply(f, val)`.
 - `fn cmp<T: Ord>(self: T, other: T) -> Ordering` — \(O(1)\) plus one or two comparisons of `T`; The three-way comparison of `self` and `other` under `Ord`: `cmp(a, b)` or `a.cmp(b)`.
-- `fn minmax<T: Ord>(a: T, b: T) -> (T, T)` — \(O(1)\) plus one comparison of `T`; The pair `(min(a, b), max(a, b))` in the operands' own type: two `Cut`s give two `Cut`s.
-- `fn each<Ms>(..ms: Ms) -> Each<Ms>` — \(O(1)\) to build; each call costs the sum of its components; One operation per component of a tuple (positional) or record (named): `op((a0, a1), (b0, b1)) == (m0(a0, b0), m1(a1, b1))`.
-- `fn opt<T>(self: (T, T) -> T) -> Monoid<?T>` — \(O(1)\) to make; each call is one `op` call or none; \(O(1)\).
+- `fn minmax<T: Ord>(var a: T, var b: T) -> (T, T)` — \(O(1)\) plus one comparison of `T`; The pair `(min(a, b), max(a, b))` in the operands' own type: two `Cut`s give two `Cut`s.
+- `fn each<Ms>(var ..ms: Ms) -> Each<Ms>` — \(O(1)\) to build; each call costs the sum of its components; One operation per component of a tuple (positional) or record (named): `op((a0, a1), (b0, b1)) == (m0(a0, b0), m1(a1, b1))`.
+- `fn opt<T: Clone>(var self: (T, T) -> T) -> Monoid<?T>` — \(O(1)\) to make; each call is one `op` call or none; \(O(1)\).
 
 ## Example
 

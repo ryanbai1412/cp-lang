@@ -15,7 +15,7 @@ A point in the history of a structure that can step back in time, returned by `m
 Union-find with path halving and union by size.
 
 - `fn new(rollback: Bool = false) -> Dsu<V>` — \(O(n)\) for n = `V.count`; one `[V]` array; A union-find over `V` with every position in its own set.
-- `fn find(self, v: V) -> V` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The representative of `v`'s set: the root that union by size kept.
+- `fn find(self, v: V) -> V`
 - `fn mark(mut self) -> Mark` — \(O(1)\); The present, to return to with [`undo_to`](Dsu.undo_to).
 - `fn undo_to(mut self, snap: Mark)` — \(O(1)\) per undone `unite`; Undoes every `unite` made since `snap = mark()`, newest first, so the sets, sizes and representatives are exactly what they were at the mark.; traps: when `snap` lies after the present (its changes were already undone)
 - `fn unite(mut self, a: V, b: V) -> Bool` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`, plus one log entry; Merges the sets of `a` and `b`; `false` if they were already one set (nothing changes then).
@@ -32,17 +32,17 @@ Union-find where every set carries a value of type `T`.
 
 Fields: `val: [V]T`, `join: (T, T) -> T`.
 
-- `fn new(init: (V) -> T, join: (T, T) -> T) -> DsuOf<V, T>` — \(O(n)\) calls of `init`; two `[V]` arrays; A union-find over `V` with every position alone, the set of `v` holding `init(v)`, and `join` combining the values of two sets when they merge.
+- `fn new(init: (V) -> T, var join: (T, T) -> T) -> DsuOf<V, T>` — \(O(n)\) calls of `init`; two `[V]` arrays; A union-find over `V` with every position alone, the set of `v` holding `init(v)`, and `join` combining the values of two sets when they merge.
 - `fn find(self, v: V) -> V` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The representative of `v`'s set, as for [`Dsu.find`](Dsu.find).
-- `fn get(self, v: V) -> T` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The value of `v`'s set.
-- `fn set(mut self, v: V, x: T)` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`, plus one log entry; Replaces the value of `v`'s whole set with `x`.
+- `fn get(self, v: V) -> lends T` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The value of `v`'s set.
+- `fn set(mut self, v: V, var x: T)` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`, plus one log entry; Replaces the value of `v`'s whole set with `x`.
 - `fn unite(mut self, a: V, b: V) -> Bool` — as [`Dsu.unite`](Dsu.unite), plus one call of `join`; Merges the sets of `a` and `b`, giving the merged set `join(value of a's set, value of b's set)` in that argument order whichever root is kept; `false` if they were already one set (the value is left alone then and `join` is not called).
 - `fn merge(mut self, a: V, b: V) -> ?(kept: V, merged: V)` — as `unite`; As [`unite`](DsuOf.unite), but says which root stayed and which went under it.
 - `fn same(self, a: V, b: V) -> Bool` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; Whether `a` and `b` are in the same set.
 - `fn size(mut self, v: V) -> Int` — \(O(\alpha(n))\) amortized; \(O(\log n)\) after the first `mark`; The number of positions in `v`'s set, `v` included.
 - `@get fn components(self) -> Int` — \(O(1)\); The number of sets.
 - `fn roots(self) -> yields V` — \(O(n)\) for the whole walk, no allocation; The representative of each set, once each, lazily.
-- `@get fn values(self) -> yields T` — \(O(n)\) for the whole walk, no allocation; The value of each set, once each, lazily: one per root, in the order of [`roots`](DsuOf.roots).
+- `@get fn values(self) -> yields lends T` — \(O(n)\) for the whole walk, no allocation; The value of each set, once each, lazily: one per root, in the order of [`roots`](DsuOf.roots).
 - `fn mark(mut self) -> Mark` — \(O(1)\); The present, to return to with [`undo_to`](DsuOf.undo_to).
 - `fn undo_to(mut self, snap: Mark)` — \(O(1)\) per undone change; Undoes every merge and every `set` made since `snap = mark()`, newest first, restoring the sets and their values exactly.; traps: when `snap` lies after the present (its changes were already undone)
 - `fn groups(mut self) -> List<List<V>>` — \(O(n \alpha(n))\); allocates the lists; Every set as a list of its positions, as `Dsu.groups`; values are read with `get`.
@@ -72,7 +72,7 @@ Weighted (potential / difference-constraint) union-find over domain `V` with `Ma
 Fields: `g: Group<W>`, `up: [V]V`, `pot: [V]W`, `log: List<(V, Bool)>`.
 
 - `fn new<G: GroupOp<W>>(op: G = (+)) -> PotentialDsu<V, W>` — \(O(n)\); three `[V]` arrays; A potential union-find over `V` with every position alone at the identity potential.
-- `fn find(self, v: V) -> (root: V, offset: W)` — \(O(\log n)\); The representative of `v`'s set and `val[v] - val[root]`.
+- `fn find(self, v: V) -> lends(self) (root: V, offset: W)` — \(O(\log n)\); The representative of `v`'s set and `val[v] - val[root]`.
 - `fn unite(mut self, a: V, b: V, diff: W) -> Bool where W: Eq` — \(O(\log n)\), plus one log entry when it merges or contradicts; Records `val[b] - val[a] == diff`.
 - `fn diff(self, a: V, b: V) -> ?W` — \(O(\log n)\); `val[b] - val[a]` when `a` and `b` are in the same set, else `None`.
 - `fn same(self, a: V, b: V) -> Bool` — \(O(\log n)\); Whether `a` and `b` are in the same set, so that their difference is known.
@@ -89,8 +89,8 @@ Domain-indexed array `[D]T` with `Mark` rollback.
 Fields: `data: [D]T`, `log: List<(D, T)>`.
 
 - `fn new(init: D -> T) -> RollbackArray<D, T>` — \(O(n)\) calls of `init`, for n = `D.count`; An array over `D` holding `init(i)` at each `i`, that can step back to any mark.
-- `fn get(self, i: D) -> T` — \(O(1)\); The current value at `i`.
-- `fn set(mut self, i: D, val: T)` — \(O(1)\), plus one log entry; Sets `i` to `val`, logging the previous value so `undo_to` can restore it.
+- `fn get(self, i: D) -> lends T` — \(O(1)\); The current value at `i`.
+- `fn set(mut self, i: D, var val: T)` — \(O(1)\), plus one log entry; Sets `i` to `val`, logging the previous value so `undo_to` can restore it.
 - `fn mark(self) -> Mark` — \(O(1)\); The present, to return to with [`undo_to`](RollbackArray.undo_to).
 - `fn undo_to(mut self, snap: Mark)` — \(O(1)\) per undone `set`; Reverts every `set` since `snap = mark()`, newest first, so each position holds what it held at the mark.; traps: when `snap` lies after the present (its changes were already undone)
 
@@ -105,7 +105,7 @@ One version of a persistent disjoint-set union over domain `V`: an immutable val
 - `fn new(mut ar: PArena<DsuNode<V>>) -> PersistentDsu<V>` — \(O(n)\) time and \(2n - 1\) arena nodes; The version where every position of `V` is alone, built in `ar`.
 - `fn find(self, ar: PArena<DsuNode<V>>, v: V) -> V` — \(O(\log^2 n)\); The representative of `v`'s set, chosen by union by size as in [`Dsu.find`](Dsu.find).
 - `fn same(self, ar: PArena<DsuNode<V>>, a: V, b: V) -> Bool` — \(O(\log^2 n)\); Whether `a` and `b` are in the same set.
-- `fn within(self, ar: PArena<DsuNode<V>>) -> lends PersistentDsuWithin<V>` — \(O(1)\)
+- `fn within(self, ar: PArena<DsuNode<V>>) -> lends(self, ar) PersistentDsuWithin<V>` — \(O(1)\)
 - `fn size(self, ar: PArena<DsuNode<V>>, v: V) -> Int` — \(O(\log^2 n)\); The number of positions in `v`'s set, `v` included.
 - `fn unite(self, mut ar: PArena<DsuNode<V>>, a: V, b: V) -> PersistentDsu<V>` — \(O(\log^2 n)\) time and \(O(\log n)\) arena nodes; A new version with the sets of `a` and `b` merged; `self` is unchanged.
 
@@ -115,7 +115,7 @@ A `PersistentDsu` version read through its `PArena`, from `d.within(ar)`.
 
 - `@get fn len(self) -> Int` — \(O(1)\); The number of positions, `V.count`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether `V` has no position.
-- `@get fn items(self) -> yields (V, V)` — \(O(n \log^2 n)\); Visit every position with its set's representative, as `find` gives it.
+- `@get fn items(self) -> yields lends(self) (V, V)` — \(O(n \log^2 n)\); Visit every position with its set's representative, as `find` gives it.
 
 ## Example
 

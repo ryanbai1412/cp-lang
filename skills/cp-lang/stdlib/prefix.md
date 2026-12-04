@@ -17,9 +17,10 @@ Append-only 1-D prefix/suffix sum table returned by `Prefix<D, T>.filling(...)`.
 Fields: `p: [D.cuts]T`.
 
 - `fn set(mut self, i: D, x: T)` — \(O(1)\); Write the next cell in fill order (`D.first..=D.last` for `Forward`, reverse for `Reverse`).; traps: when `i` is not the next position in fill order (out of order, repeated, or after
-- `fn prefix(self, b: Cut<D>) -> T` — \(O(1)\); The sum of everything left of the cut `b`; zero at the first cut.; traps: when a position left of `b` is not yet written (with `Reverse`, every position left
-- `fn at(self, c: Cut<D>) -> T` — \(O(1)\); `f[c]`: the same as `prefix(c)`, as on a built `Prefix`; at a position `v`, `f[v]` is the sum through `v`, the same as `f[v.r]` (R07.1.6).; traps: when a position left of `c` is not yet written
-- `fn cut(self, k: Int) -> T` — \(O(1)\); The sum of the first `k` positions, whatever `D`'s base: `prefix` at the cut `k` positions in.; traps: when `k` is not in `0..=D.count`, or a position among the first `k` is not yet written
+- `fn prefix(self, b: Cut<D>) -> lends T` — \(O(1)\); The sum of everything left of the cut `b`; zero at the first cut.; traps: when a position left of `b` is not yet written (with `Reverse`, every position left
+- `fn at(self, c: Cut<D>) -> lends T` — \(O(1)\); `f[c]`: the same as `prefix(c)`, as on a built `Prefix`; at a position `v`, `f[v]` is the sum through `v`, the same as `f[v.r]` (R07.1.6).; traps: when a position left of `c` is not yet written
+- `fn through(self, v: D) -> lends T` — \(O(1)\); The fold through position `v`: of the cells up to `v`, or from `v` on for a `Reverse` fill, as a built `Prefix` reads `pre[v]`.; traps: R0401 when a cell it folds is not yet written
+- `fn cut(self, k: Int) -> lends T` — \(O(1)\); The sum of the first `k` positions, whatever `D`'s base: `prefix` at the cut `k` positions in.; traps: when `k` is not in `0..=D.count`, or a position among the first `k` is not yet written
 - `fn fold(self, r: Range<D>) -> T` — \(O(1)\); The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty.; traps: when `r` is non-empty and contains a position not yet written
 
 ## `struct Prefix<D: Ordered, T>`
@@ -30,15 +31,16 @@ Fields: `p: [D.cuts]T`, `sums: Bool`, `rises: Bool`, `back: Bool`.
 
 - `fn new(a: [D]T) -> Prefix<D, T> where T: Add + Zero` — \(O(\lvert D \rvert)\) time and space; Build 1-D prefix sums over `a: [D]T`; `Prefix(a)` calls it.
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<D, T> where T: Add + Sub + Zero` — \(O(\lvert D \rvert)\) time and space; Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
-- `fn prefix(self, b: Cut<D>) -> T` — \(O(1)\); The sum of everything left of the cut `b`: zero at the first cut, `all` at the last.; traps: on a suffix table (`a.rev.scan(f)`) with `f` other than `+`, which subtracts
-- `fn of_rev_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T>` — \(O(n)\) calls of `f`; \(O(n)\) space; The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.; traps: never (beyond what `f` traps on)
-- `fn fold(self, r: Range<D>) -> T where T: Sub + Zero` — \(O(1)\); The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty: `prefix(r.r) - prefix(r.l)`.; traps: on a table from `scan(f)` with `f` other than `+`
+- `fn prefix(self, b: Cut<D>) -> lends T`
+- `fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The prefix table of `a` under `f`, the table `a.scan(f)` returns; it is built in place, so scan returns it without a copy.; traps: never (beyond what `f` traps on)
+- `fn of_rev_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone` — \(O(n)\) calls of `f`; \(O(n)\) space; The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.; traps: never (beyond what `f` traps on)
+- `fn fold(self, r: Range<D>) -> T where T: Sub + Zero`
 - `fn cyclic_sum(self, r: RingRange<D>) -> T where T: Add + Sub + Zero` — \(O(1)\); The sum over a wrapping run of positions, e.g.; traps: on a table from `scan(f)` with `f` other than `+`
-- `fn at(self, c: Cut<D>) -> T` — \(O(1)\); `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.
-- `fn through(self, v: D) -> T` — \(O(1)\); The running fold at position `v`: through `v` from the start, or from `v` to the end on a suffix table (`a.rev.scan(f)`).
-- `fn cut(self, k: Int) -> T` — \(O(1)\); The fold of the first `k` positions, whatever `D`'s base: the value at the cut `k` positions in, the identity at `0` and `all` at `D.count`.; traps: when `k` is not in `0..=D.count`
-- `fn suffix(self, b: Cut<D>) -> T where T: Sub` — \(O(1)\); The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.; traps: on a table from `scan(f)` with `f` other than `+`
-- `@get fn all(self) -> T` — \(O(1)\); The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an empty domain.
+- `fn at(self, c: Cut<D>) -> lends T` — \(O(1)\); `p[c]`: the sum of everything left of cut `c`, the same as `prefix(c)`.
+- `fn through(self, v: D) -> lends T` — \(O(1)\); The running fold at position `v`: through `v` from the start, or from `v` to the end on a suffix table (`a.rev.scan(f)`).
+- `fn cut(self, k: Int) -> lends T`
+- `fn suffix(self, b: Cut<D>) -> lends T where T: Sub` — \(O(1)\); The sum of everything right of the cut `b`: `all - prefix(b)`, zero at the last cut.; traps: on a table from `scan(f)` with `f` other than `+`
+- `@get fn all(self) -> lends T` — \(O(1)\); The sum of the entire domain: `prefix` at the last cut (a suffix table's first), zero for an empty domain.
 - `fn first_ge(self, target: T) -> ?Cut<D> where T: Ord` — \(O(\log \lvert D \rvert)\); The first cut `b` with `prefix(b) >= target`, or `None` when even `all` is smaller.; traps: when some element is negative
 - `fn first_gt(self, target: T) -> ?Cut<D> where T: Ord` — \(O(\log \lvert D \rvert)\); The first cut `b` with `prefix(b) > target`, or `None` when `all <= target`.; traps: when some element is negative
 
@@ -49,7 +51,7 @@ The append-only 2-D prefix/suffix sum table returned by `Prefix<R, C, T>.filling
 Fields: `p: [R.cuts, C.cuts]T`.
 
 - `fn set(mut self, r: R, c: C, x: T)` — \(O(1)\); Write the next cell in row-major fill order (top-left to bottom-right for `Forward`, bottom-right to top-left for `Reverse`).; traps: when `(r, c)` is not the next cell in fill order
-- `fn prefix(self, r: Cut<R>, c: Cut<C>) -> T` — \(O(1)\); The sum of everything above row cut `r` and left of column cut `c`; zero when either cut is the first.; traps: when that rectangle is non-empty and holds a cell not yet written
+- `fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T` — \(O(1)\); The sum of everything above row cut `r` and left of column cut `c`; zero when either cut is the first.; traps: when that rectangle is non-empty and holds a cell not yet written
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T` — \(O(1)\); The sum of `a[r, c]` over `rows` by `cols`, or `0` when either range is empty.; traps: when the rectangle is non-empty and holds a cell not yet written
 
 ## `struct Prefix<R: Ordered, C: Ordered, T: Add + Sub + Zero>`
@@ -60,7 +62,7 @@ Fields: `p: [R.cuts, C.cuts]T`.
 
 - `fn new(a: [R, C]T) -> Prefix<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Build 2-D prefix sums over `a: [R, C]T`; `Prefix(a)` on a grid calls it.
 - `fn filling(order: FillOrder = FillOrder.Forward) -> FillPrefix<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Create an append-only 2-D prefix/suffix sum table filled via `.set(r, c, x)` in row-major `order`.
-- `fn prefix(self, r: Cut<R>, c: Cut<C>) -> T` — \(O(1)\); The sum of everything above row cut `r` and left of column cut `c`; zero when either cut is the first.
+- `fn prefix(self, r: Cut<R>, c: Cut<C>) -> lends T`
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T` — \(O(1)\); The sum of `a[r, c]` over `rows` by `cols`, or `0` when either range is empty, by inclusion-exclusion over the four corner cuts.
 
 ## `struct FillPrefix<T: Add + Sub + Zero>`
@@ -70,7 +72,7 @@ The append-only list prefix/suffix sum table returned by `Prefix<T>.filling(n, .
 Fields: `p: List<T>`.
 
 - `fn set(mut self, i: Int, x: T)` — \(O(1)\); Write index `i` in fill order (`0..n` for `Forward`, `(0..n).rev` for `Reverse`).; traps: when `i` is not the next index in fill order (including any `i` outside `0..n`)
-- `fn cut(self, k: Int) -> T` — \(O(1)\); The sum of the first `k` values; zero for `k == 0`.; traps: when `k` is not in `0..=n`, or one of the first `k` values is not yet written
+- `fn cut(self, k: Int) -> lends T` — \(O(1)\); The sum of the first `k` values; zero for `k == 0`.; traps: when `k` is not in `0..=n`, or one of the first `k` values is not yet written
 - `fn fold(self, r: Range<Int>) -> T` — \(O(1)\); The sum of `a[i]` for `i` in `r`, or zero when `r` is empty.; traps: when `r` is non-empty and reaches outside `0..n` or holds an index not yet written
 
 ## `struct Prefix<T: Add + Sub + Zero>`
@@ -81,9 +83,9 @@ Fields: `p: List<T>`.
 
 - `fn new(a: List<T>) -> Prefix<T>` — \(O(a.\mathit{len})\) time and space; Build 1-D prefix sums over `a: List<T>`; `Prefix(a)` on a list calls it.
 - `fn filling(n: Len, order: FillOrder = FillOrder.Forward) -> FillPrefix<T>` — \(O(n)\) time and space; Create an append-only 1-D prefix/suffix sum table of length `n`, filled via `.set(i, x)` in `order`.; traps: when `n < 0` or `n >= 2^31`
-- `fn cut(self, k: Int) -> T` — \(O(1)\); The sum of the first `k` values; zero for `k == 0`.; traps: when `k` is not in `0..=n`
+- `fn cut(self, k: Int) -> lends T` — \(O(1)\); The sum of the first `k` values; zero for `k == 0`.; traps: when `k` is not in `0..=n`
 - `fn fold(self, r: Range<Int>) -> T` — \(O(1)\); The sum of `a[i]` for `i` in `r`, or zero when `r` is empty.; traps: when `r` is non-empty and reaches outside `0..n`
-- `@get fn all(self) -> T` — \(O(1)\); The sum of every value: `cut(n)`, zero for an empty list.
+- `@get fn all(self) -> lends T` — \(O(1)\); The sum of every value: `cut(n)`, zero for an empty list.
 
 ## `struct Diff<D: Ordered, T: Add + Sub + Zero>`
 
@@ -93,7 +95,7 @@ Fields: `d: [D.cuts]T`.
 
 - `fn new() -> Diff<D, T>` — \(O(\lvert D \rvert)\) time and space; Create an all-zero 1-D difference array over `D`.
 - `fn add(mut self, r: Range<D>, x: T)` — \(O(1)\); Add `x` to every position in `r`; an empty `r` changes nothing.
-- `fn finish(self) -> [D]T` — \(O(\lvert D \rvert)\) time and space; The accumulated values across `D`: each position's total of the `add`s covering it.
+- `fn finish(self) -> [D]T where T: Clone` — \(O(\lvert D \rvert)\) time and space; The accumulated values across `D`: each position's total of the `add`s covering it.
 
 ## `struct Diff<R: Ordered, C: Ordered, T: Add + Sub + Zero>`
 
@@ -103,7 +105,7 @@ Fields: `d: [R.cuts, C.cuts]T`.
 
 - `fn new() -> Diff<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; Create an all-zero 2-D difference array over `(R, C)`.
 - `fn add(mut self, rows: Range<R>, cols: Range<C>, x: T)` — \(O(1)\); Add `x` to every cell in `rows` by `cols`; an empty side changes nothing.
-- `fn finish(self) -> [R, C]T` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; The accumulated grid across `(R, C)`: each cell's total of the `add`s covering it.
+- `fn finish(self) -> [R, C]T where T: Clone` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\) time and space; The accumulated grid across `(R, C)`: each cell's total of the `add`s covering it.
 
 ## `struct SweepAdd<D: Ordered, T: Add + Sub + Zero>`
 
@@ -113,8 +115,8 @@ Fields: `d: [D.cuts]T`.
 
 - `fn new(order: FillOrder = FillOrder.Forward) -> SweepAdd<D, T>` — \(O(\lvert D \rvert)\) time and space; Create an all-zero online sweep accumulator in `order` (`Forward` or `Reverse`), with no position advanced yet.
 - `fn add(mut self, r: Range<D>, x: T)` — \(O(1)\); Schedule `+x` across `r`, which must start at or ahead of the current sweep cursor: no position of `r` may have been advanced past already.; traps: when `r` is non-empty and holds a position already advanced to
-- `fn advance(mut self, i: D) -> T` — \(O(1)\); Advance the cursor to `i`, the next position in fill order, and return the accumulated value there: the total of every scheduled `add` covering `i`.; traps: when `i` is not the next position in fill order
-- `@get fn current(self) -> T` — \(O(1)\); The accumulated value at the most recently advanced position, as `advance` returned it.; traps: when no position has been advanced yet
+- `fn advance(mut self, i: D) -> T where T: Clone` — \(O(1)\); Advance the cursor to `i`, the next position in fill order, and return the accumulated value there: the total of every scheduled `add` covering `i`.; traps: when `i` is not the next position in fill order
+- `@get fn current(self) -> lends T` — \(O(1)\); The accumulated value at the most recently advanced position, as `advance` returned it.; traps: when no position has been advanced yet
 
 ## `struct ArithDiff<D: Ordered, T: Add + Sub + Mul<Int> + Zero>`
 
@@ -129,8 +131,8 @@ Fields: `d: [D.cuts]T`, `e: [D.cuts]T`.
 
 ## Functions
 
-- `fn scan<D: Ordered, T, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T>` — \(O(n)\) calls of `f`; \(O(n)\) space; The n + 1 exclusive prefix folds, indexed by `D`'s cuts: `pre[c]` folds everything left of cut `c` (`from`, or `f`'s identity, at the first cut), and `pre[v]` for a position folds through `v`.; traps: never (beyond what `f` traps on); see `fold` for range reads
-- `fn prefix_fold<D: Ordered, T, M: FromOp<T>>(op: M, a: [D]T) -> [D.cuts]T` — \(O(n)\) calls of `op`; \(O(n)\) space; Prefix monoid folds of `a`, indexed by `Cut<D>`: `p[b]` is the fold of `..b`, with `p[D.cuts.nth(0)] == m.id`.; traps: never (beyond what `op` traps on)
+- `fn scan<D: Ordered, T: Clone, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T>`
+- `fn prefix_fold<D: Ordered, T: Clone, M: FromOp<T>>(op: M, a: [D]T) -> [D.cuts]T` — \(O(n)\) calls of `op`; \(O(n)\) space; Prefix monoid folds of `a`, indexed by `Cut<D>`: `p[b]` is the fold of `..b`, with `p[D.cuts.nth(0)] == m.id`.; traps: never (beyond what `op` traps on)
 
 ## Example
 

@@ -6,28 +6,28 @@ Dense matrices, exact and floating-point Gaussian elimination, and GF(2) XOR bas
 
 In prelude (no `use` needed): `Mat`.
 
-## `struct Mat<T>`
+## `struct Mat<T: Clone>`
 
 A dense `rows x cols` matrix stored flat in row-major order.
 
 - `@get fn data(self) -> List<T>` — The entries, row by row, as a new list: `get(r, c)` is `data[r * cols + c]`.
-- `fn new<R, C>(a: [R, C]T) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under `T`'s own `+` and `*`.
-- `fn new<R, C, W, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over: Semiring(min, +))`.
-- `fn of(rows: List<List<T>>) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a list of equal-length rows: `Mat<Z>.of(adj)` for an adjacency table read as nested lists.; traps: when the rows differ in length
+- `fn new<R, C>(var a: [R, C]T) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under `T`'s own `+` and `*`.
+- `fn new<R, C, W: Clone, A: FromOp<W>, M: FromOp<W>>(a: [R, C]T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W> + Clone` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a 2-D table, multiplied under the semiring `over`: `Mat(d, over: Semiring(min, +))`.
+- `fn of(var rows: List<List<T>>) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A matrix from a list of equal-length rows: `Mat<Z>.of(adj)` for an adjacency table read as nested lists.; traps: when the rows differ in length
 - `fn filled(rows: Len, cols: Len, fill: T) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A `rows x cols` matrix with every entry `fill`, multiplied under `T`'s own `+` and `*`.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
-- `fn filled<W, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A `rows x cols` matrix with every entry `fill`, multiplied under the semiring `over`; the entries are `?W`, as for `Mat(over:)`.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
+- `fn filled<W: Clone, A: FromOp<W>, M: FromOp<W>>(rows: Len, cols: Len, fill: T, over: Semiring<A, M>) -> Mat<T> where T: Lifted<W>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A `rows x cols` matrix with every entry `fill`, multiplied under the semiring `over`; the entries are `?W`, as for `Mat(over:)`.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
 - `fn zeros(rows: Len, cols: Len) -> Mat<T> where T: Zero` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; A `rows x cols` matrix of `T.zero`.; traps: when `rows < 0` or `rows >= 2^31` or `cols < 0` or `cols >= 2^31`
 - `fn identity(n: Len) -> Mat<T> where T: One + Zero` — \(O(n^2)\) time and space; The `n x n` identity matrix: `T.one` on the diagonal, `T.zero` elsewhere.; traps: when `n < 0` or `n >= 2^31`
 - `fn from_flat(rows: Len, cols: Len, data: List<T>) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; Build a `rows x cols` matrix from a flat row-major list of length `rows * cols`: entry `(r, c)` is `data[r * cols + c]`.; traps: when `rows < 0` or `rows >= 2^31`, `cols < 0` or `cols >= 2^31` or `data.len != rows * cols`
-- `fn from_rows(grid: List<List<T>>) -> Mat<T>` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; Build a matrix from a list of equal-length rows: `grid[r][c]` is entry `(r, c)`.; traps: when the rows differ in length
-- `fn get(self, r: Int, c: Int) -> T` — \(O(1)\); The entry at `(r, c)`, 0-based.; traps: when `r` is not in `0..rows` or `c` is not in `0..cols`
-- `fn sum(self) -> T where T: Zero` — \(O(\mathit{rows} \cdot \mathit{cols})\); Every entry added up under the matrix's own `+` (the `over:` semiring's add): the number of walks a power counts, or the best entry under `Semiring(max, +)`.
+- `fn from_rows(grid: List<List<T>>) -> Mat<T> where T: Clone` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; Build a matrix from a list of equal-length rows: `grid[r][c]` is entry `(r, c)`.; traps: when the rows differ in length
+- `fn get(self, r: Int, c: Int) -> lends T` — \(O(1)\); The entry at `(r, c)`, 0-based.; traps: when `r` is not in `0..rows` or `c` is not in `0..cols`
+- `fn sum(self) -> T` — \(O(\mathit{rows} \cdot \mathit{cols})\); Every entry added up under the matrix's own `+` (the `over:` semiring's add): the number of walks a power counts, or the best entry under `Semiring(max, +)`.
 - `fn set(mut self, r: Int, c: Int, val: T)` — \(O(1)\); Set the entry at `(r, c)` to `val`.; traps: when `r` is not in `0..rows` or `c` is not in `0..cols`
 - `fn at(mut self, r: Int, c: Int) -> lends mut T` — \(O(1)\); The entry at `(r, c)`, lent in place: `m.at(i, j) += x`.; traps: when `r` is not in `0..rows` or `c` is not in `0..cols`
 - `fn transpose(self) -> Mat<T> where T: Zero` — \(O(\mathit{rows} \cdot \mathit{cols})\) time and space; The transpose, a new `cols x rows` matrix with entry `(c, r)` equal to `self`'s `(r, c)`.
 - `fn mul_vec(self, v: List<T>) -> List<T> where T: Zero` — \(O(\mathit{rows} \cdot \mathit{cols})\) time, \(O(\mathit{rows})\) space; The matrix-vector product `self * v` under the matrix's semiring: entry `r` folds `get(r, c) * v[c]` over `c` with the semiring's addition.; traps: when `v.len != cols`
 - `fn product(n: 0..) -> Monoid<Mat<T>>` — \(O(n^2)\) time and space (for the identity); The matrix-multiplication monoid for `n x n` matrices under `T`'s own `+` and `*` (usable in `SegTree`): identity the identity matrix, op `*`, which is associative but not commutative.; traps: when `n < 0`
-- `fn product<W, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>` — \(O(n^2)\) time and space (for the identity); The matrix-multiplication monoid for `n x n` matrices under the semiring `over`, on `?W` entries as for `Mat(over:)`: identity the semiring's identity matrix.; traps: when `n < 0`
+- `fn product<W: Clone, A: FromOp<W>, M: FromOp<W>>(n: 0.., over: Semiring<A, M>) -> Monoid<Mat<T>> where T: Lifted<W>` — \(O(n^2)\) time and space (for the identity); The matrix-multiplication monoid for `n x n` matrices under the semiring `over`, on `?W` entries as for `Mat(over:)`: identity the semiring's identity matrix.; traps: when `n < 0`
 - `fn det(self, eps: ?T = None) -> T where T: One + Zero + Div + Eq + Mul + Sub` — \(O(n^3)\) time, \(O(n^2)\) space; The determinant over a field, by Gaussian elimination.; traps: when the matrix is not square, or an inverse it needs does not exist (a non-field `T`)
 - `fn rank(self, eps: ?T = None) -> Int where T: One + Zero + Div + Eq + Mul + Sub` — \(O(\mathit{rows} \cdot \mathit{cols} \cdot \min(\mathit{rows}, \mathit{cols}))\) time, \(O(\mathit{rows} \cdot \mathit{cols})\) space; The rank over a field: the number of pivots elimination finds, pivoting as `det` does.; traps: never for a field `T`
 - `fn solve_space(self, b: List<T>, eps: ?T = None) -> ?(List<T>, List<List<T>>) where T: One + Zero + Div + Eq + Mul + Sub` — \(O(\mathit{rows} \cdot \mathit{cols} \cdot \min(\mathit{rows}, \mathit{cols}))\) time, \(O(\mathit{rows} \cdot \mathit{cols})\) space; Solve `self * x = b` over a field.; traps: when `b.len != rows`
@@ -70,8 +70,8 @@ Fields: `basis: List<Int>`.
 
 Precomputed binary powers of a square matrix for fast multi-query `A^e * v`.
 
-- `fn new(a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero` — \(O(n^3 \log \mathit{max\_exp})\) time, \(O(n^2 \log \mathit{max\_exp})\) space; Precompute `a^(2^k)` for every `k` with `2^k <= max_exp`, multiplied under `a`'s semiring.; traps: when `a` is not square or `max_exp < 0`
-- `fn apply_pow(self, e: Int, v: List<T>) -> List<T> where T: Zero` — \(O(n^2 \log e)\) time, \(O(n)\) space; Compute `a^e * v` for `0 <= e <= max_exp`, as matrix-vector products with the stored powers for the set bits of `e`.; traps: when `e` is not in `0..=max_exp` or `v.len != n`
+- `fn new(var a: Mat<T>, max_exp: Int) -> MatPow<T> where T: Zero, T: Clone` — \(O(n^3 \log \mathit{max\_exp})\) time, \(O(n^2 \log \mathit{max\_exp})\) space; Precompute `a^(2^k)` for every `k` with `2^k <= max_exp`, multiplied under `a`'s semiring.; traps: when `a` is not square or `max_exp < 0`
+- `fn apply_pow(self, e: Int, var v: List<T>) -> List<T> where T: Zero, T: Clone` — \(O(n^2 \log e)\) time, \(O(n)\) space; Compute `a^e * v` for `0 <= e <= max_exp`, as matrix-vector products with the stored powers for the set bits of `e`.; traps: when `e` is not in `0..=max_exp` or `v.len != n`
 
 ## `struct BitMat(pub rows: Int, pub cols: Int)`
 

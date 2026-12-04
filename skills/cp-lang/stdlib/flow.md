@@ -70,7 +70,7 @@ Fields: `adj: [L]List<R>`, `mate_of: [L]?R`, `back_of: [R]?L`.
 - `fn back(self, r: R) -> ?L` — \(O(1)\); `r`'s partner, `None` when unmatched.
 - `@get fn len(self) -> Int` — \(O(1)\); The number of matched pairs.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no pair is matched.
-- `@get fn items(self) -> yields (L, R)` — \(O(\lvert L \rvert)\)
+- `@get fn items(self) -> yields lends(self) (L, R)` — \(O(\lvert L \rvert)\)
 - `fn cover(self) -> (left: [L]Bool, right: [R]Bool)` — \(O(V + E)\); The König vertex cover of the current matching, built as in [`min_vertex_cover`](min_vertex_cover); a minimum cover when the matching is maximum.
 
 ## `trait Matroid<E>`
@@ -91,7 +91,7 @@ Fields: `edges: [E](u: V, v: V)`, `comp: [V]Int`, `tin: [V]Int`, `tout: [V]Int`,
 
 Fields: `color: [E]C`, `limit: [C]Int`, `used: [C]Int`.
 
-- `fn new(color: [E]C, limit: [C]Int) -> lends ColorMatroid<E, C>` — \(O(E + C)\) to check `limit` and size its arrays; each `rebuild` is \(O(E)\); The partition matroid of `color`: a set is independent when it holds at most `limit[c]` elements of each colour `c`.; traps: when some `limit[c]` is negative
+- `fn new(color: [E]C, limit: [C]Int) -> lends(color, limit) ColorMatroid<E, C>` — \(O(E + C)\) to check `limit` and size its arrays; each `rebuild` is \(O(E)\); The partition matroid of `color`: a set is independent when it holds at most `limit[c]` elements of each colour `c`.; traps: when some `limit[c]` is negative
 
 ## Functions
 

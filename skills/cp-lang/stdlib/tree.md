@@ -13,15 +13,15 @@ A tree rooted at `root`, owning its own fresh heavy-first preorder domain `t.Pre
 Fields: `in_arc: [V]?A`.
 
 - `fn new(next: Next<V>, root: V) -> Rooted<V, _, _>` — \(O(n + m)\) for m listed arcs, without recursion; memory one `[V]` row per field,; Roots the tree given by `next` at `root`: `Rooted(g, root: r)` for a `Graph`, `Rooted(lists, root: r)` for a table of neighbour lists `[V]List<V>`, and `Rooted(root: r, next: u => ...)` for anything else.; traps: when some vertex is not reachable from `root`
-- `fn from_parents(par: [V]?V) -> Rooted<V, _, _>` — \(O(n)\); Builds a rooted tree from parents keyed by vertex: `par: [V]?V` with `None` at the root, or the usual input shape "parents of 2..n" read as `read<[V.drop(1)]V>()`, whose one missing key is the root.; traps: when the parents have a cycle; `try_from_parents` is for input that may
+- `fn from_parents(par: [V]?V) -> Rooted<V, _, _>`
 - `fn try_from_parents(par: [V]?V) -> ?Rooted<V, _, _>` — \(O(n)\); `from_parents` for parents that may not form a forest: `None` when they have a cycle.
 - `fn forest(next: Next<V>, from: List<V> = []) -> Rooted<V, _, _>` — \(O(n + m)\); A spanning forest: walks `from` as `dfs` does, skipping a root already reached, then roots each unreached vertex in `V` order, so `from: []` spans every component (decision 451).; traps: when `V` is empty
 - `@get fn roots(self) -> yields V` — \(O(1)\) to make, \(O(1)\) per root; The roots in the order given: one for `new`, one per tree for `forest`, key order for `from_parents`.
-- `@get fn order(self) -> List<V>` — \(O(1)\); lends the stored breadth-first order; Every vertex, parents before children: breadth-first from the roots, each vertex's children in child order.
+- `@get fn order(self) -> lends List<V>` — \(O(1)\); lends the stored breadth-first order; Every vertex, parents before children: breadth-first from the roots, each vertex's children in child order.
 - `fn pos(self, v: V) -> Pre` — \(O(1)\); The position of `v` in this tree's own preorder domain `t.Pre`; the inverse of `at`.
 - `fn parent(self, v: V) -> ?V` — \(O(1)\); The parent of `v`; `None` at a root.
-- `fn up_arc(self, v: V) -> ?A` — \(O(1)\); The arc `v` was entered by, with every field `next` gave it (`t.up_arc(v)!.cost` on a tree read with a `cost` field); `None` at a root.
-- `fn reorder<T>(self, a: [V]T) -> [Pre]T` — \(O(n)\); Reorders a vertex-indexed array into preorder: `out[t.pos(v)] == a[v]`, ready to build a `SegTree` or `Fenwick` over `t.Pre`.
+- `fn up_arc(self, v: V) -> lends ?A` — \(O(1)\); The arc `v` was entered by, with every field `next` gave it (`t.up_arc(v)!.cost` on a tree read with a `cost` field); `None` at a root.
+- `fn reorder<T: Clone>(self, a: [V]T) -> [Pre]T` — \(O(n)\); Reorders a vertex-indexed array into preorder: `out[t.pos(v)] == a[v]`, ready to build a `SegTree` or `Fenwick` over `t.Pre`.
 - `fn children(self, v: V) -> yields V` — \(O(1)\) to start, \(O(1)\) per child; The children of `v`, in the order `next` listed them.
 - `fn child_arcs(self, v: V) -> yields A` — \(O(1)\) per child; The arcs from `v` down to its children, with every field `next` gave them (`for a in t.child_arcs(v): up(a.to) + a.w`), so edge data needs no side array.
 - `fn excl_fold<T, M: FromOp<T>>(self, v: V, op: M, f: V -> T) -> yields (c: V, rest: T)` — \(O(k)\) calls of `f` and of `op`, \(O(k)\) memory; For each child `c` of `v`, in child order, the fold with `op` of `f` over `v`'s other children: the step of a rerooting DP, with no division or inverse.
@@ -30,11 +30,11 @@ Fields: `in_arc: [V]?A`.
 - `fn light(self, v: V) -> yields V` — \(O(\mathit{children})\); The children of `v` other than its heavy child, in child order.
 - `fn root_of(self, v: V) -> V` — \(O(\log n)\); The root of the tree that holds `v`: always `t.root` unless built as a forest.
 - `fn subtree(self, v: V) -> yields V` — \(O(\mathit{size}(v))\); The vertices of `v`'s subtree in preorder, `v` first: `t.at[p] for p in t.sub(v)`.
-- `fn down<T>(self, init: T, f: (T, V) -> T) -> [V]T` — \(O(n)\) calls of `f`; A top-down pass: `out[v] = f(out[parent], v)`, and `f(init, r)` at a root `r`.
-- `fn up<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift`, `op` and `finish`; A bottom-up tree DP: `out[v] = finish(fold with op of lift(out[c], c, v) over children c, v)`.
-- `fn reroot<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; memory one `[V]?T` row; [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
+- `fn down<T>(self, var init: T, f: (T, V) -> T) -> [V]T where T: Clone` — \(O(n)\) calls of `f`; A top-down pass: `out[v] = f(out[parent], v)`, and `f(init, r)` at a root `r`.
+- `fn up<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T where T: Clone` — \(O(n)\) calls of `lift`, `op` and `finish`; A bottom-up tree DP: `out[v] = finish(fold with op of lift(out[c], c, v) over children c, v)`.
+- `fn reroot<T, U, M: FromOp<U>>(self, op: M, lift: (T, V, V) -> U = (x, c, p) => x, finish: (U, V) -> T) -> [V]T where T: Clone` — \(O(n)\) calls of `lift` and `finish`, \(O(n)\) calls of `op`; memory one `[V]?T` row; [`up`] for every root at once: `out[v] = finish(fold with op of lift(out[c], c, v) over neighbours c, v)`, where `out[c]` is `c`'s answer with the tree rooted at `v`.
 - `fn shapes(self) -> (domain Shape, of: [V]Shape)` — \(O(n \log n)\); The isomorphism class of every subtree: `of[a] == of[b]` exactly when the subtrees of `a` and `b` are the same rooted tree up to reordering children.
-- `@get fn subtree_sizes(self) -> [V]1..` — \(O(1)\); lends the stored sizes; The size of every subtree, by vertex: `t.subtree_sizes[v] == t.size(v)`.
+- `@get fn subtree_sizes(self) -> lends [V]1..` — \(O(1)\); lends the stored sizes; The size of every subtree, by vertex: `t.subtree_sizes[v] == t.size(v)`.
 - `fn centroid(self) -> V` — \(O(\mathit{depth})\); A centroid of the tree holding `t.root`: a vertex whose removal leaves no piece of more than half its vertices.
 - `fn centroids(self) -> List<V>` — \(O(\mathit{depth})\); Every centroid of the tree holding `t.root`, one or two.
 - `@get fn tour(self) -> yields Visit<V, V>` — \(O(1)\) to make, \(O(n)\) to walk; The enter/exit Euler tour, as the `Visit` events of `std.graph.dfs`.
@@ -91,7 +91,7 @@ A rooted forest grown one leaf at a time, by skew-binary jump pointers: `add` is
 
 Fields: `par: [V]?V`.
 
-- `fn new() -> JumpTree<V>` — \(O(n)\); A forest of lone vertices, each its own root.
+- `fn new() -> JumpTree<V>`
 - `fn add(mut self, v: V, p: V)` — \(O(1)\); Hangs `v`, a lone vertex not yet in any tree, below `p`, setting its skew-binary jump pointer from `p`'s.; traps: when `v` already has a parent, or `v == p`
 - `fn parent(self, v: V) -> ?V` — \(O(1)\); The parent of `v`, or `None` at a root.
 - `fn depth(self, v: V) -> Int` — \(O(1)\); The number of edges from `v` up to its root.
@@ -102,13 +102,13 @@ Fields: `par: [V]?V`.
 - `fn dist(self, a: V, b: V) -> ?Int` — \(O(\log n)\); The number of edges between `a` and `b`; `None` across trees.
 - `fn jump(self, a: V, b: V, k: Int) -> ?V` — \(O(\log n)\); The `k`-th vertex on the path from `a` to `b` (`a` is the 0th); `None` past `b` or across trees.; traps: when `k` is negative
 
-## `struct Lift<V, T>(op: (T, T) -> T, identity: T)`
+## `struct Lift<V, T: Clone>(op: (T, T) -> T, identity: T)`
 
 Binary lifting over a fixed forest given by parent links, each carrying a value on the edge up: \(O(n \log n)\) build and memory, \(O(\log n)\) queries.
 
 Fields: `jmp: List<[V]?V>`, `val: List<[V]T>`.
 
-- `fn new(par: [V]?(V, T), op: (T, T) -> T, identity: T) -> Lift<V, T>` — \(O(n \log n)\) time and memory; Binary lifting over the forest `par`: `par[v]` is `v`'s parent with the value on the edge to it, `None` at a root.; traps: when the parent links have a cycle
+- `fn new(par: [V]?(V, T), var op: (T, T) -> T, var identity: T) -> Lift<V, T>` — \(O(n \log n)\) time and memory; Binary lifting over the forest `par`: `par[v]` is `v`'s parent with the value on the edge to it, `None` at a root.; traps: when the parent links have a cycle
 - `fn of(next: V -> ?V) -> Lift<V, ()>` — \(O(n \log n)\) time and memory, n calls of `next`; Lifting over any partial successor function, such as "the next range a greedy picks".; traps: when the links have a cycle
 - `fn climb(self, v: V, ok: V -> Bool) -> (steps: Int, at: V)` — \(O(\log n)\) calls of `ok`; Climbs from `v` while the next vertex up satisfies `ok`, returning how many edges were climbed and where it stopped.
 - `fn parent(self, v: V) -> ?V` — \(O(1)\); The parent of `v`, or `None` at a root.
@@ -118,13 +118,13 @@ Fields: `jmp: List<[V]?V>`, `val: List<[V]T>`.
 - `fn fold(self, v: V, up_to u: V) -> T` — \(O(\log n)\) calls of `op`; The fold with `op` of the edge values from `v` up to its ancestor `u`, lowest first; `identity` when `u == v`.; traps: when `u` is not an ancestor of `v`
 - `fn climb_while(self, v: V, ok: T -> Bool) -> V` — \(O(\log n)\) calls of `ok` and `op`; The highest ancestor `u` of `v` with `ok(self.fold(v, up_to: u))`, or `v` itself; `ok` must turn false at most once on the way up, and holds for `identity`.
 
-## `struct LinkCut<V, T>(m: Monoid<T>)`
+## `struct LinkCut<V, T: Clone>(m: Monoid<T>)`
 
 A forest that changes: `link` and `cut` edges, re-root anywhere, and fold or set vertex values along paths, by a link-cut tree (splay trees over preferred paths).
 
 Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `agg: [V]T`, `stk: List<V>`.
 
-- `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T>` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `op` everywhere when `a` is absent.
+- `fn new<M: FromOp<T>>(op: M, a: ?[V]T = None) -> LinkCut<V, T> where T: Clone` — \(O(n)\); `V.count` single-vertex trees holding `a`, or the identity of `op` everywhere when `a` is absent.
 - `fn access(mut self, x: V) -> V` — amortized \(O(\log n)\); Makes the path from the root to `x` preferred, with `x` at the root of its splay tree.
 - `fn make_root(mut self, v: V)` — amortized \(O(\log n)\); Makes `v` the root of its tree.
 - `fn root_of(mut self, v: V) -> V` — amortized \(O(\log n)\); The root of the tree holding `v`: the last vertex made root there, by `make_root`, `link`, `lca` or `fold_path`.
@@ -132,7 +132,7 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `ag
 - `fn link(mut self, u: V, v: V)` — amortized \(O(\log n)\), with one `root_of` to check the trees differ; Adds the edge `u`-`v`: `u` becomes the root of its tree, which hangs below `v`, so the joined tree keeps `v`'s root.; traps: when `u` and `v` are already in one tree
 - `fn cut(mut self, u: V, v: V)` — amortized \(O(\log n)\); Removes the edge `u`-`v`.; traps: when there is no edge `u`-`v`
 - `fn lca(mut self, u: V, v: V, root: V) -> ?V` — amortized \(O(\log n)\); The lowest common ancestor of `u` and `v` when their tree is rooted at `root`, which becomes its root; `None` unless all three are connected.
-- `fn get(self, v: V) -> T` — \(O(1)\); The value at `v`.
+- `fn get(self, v: V) -> lends T` — \(O(1)\); The value at `v`.
 - `fn set(mut self, v: V, x: T)` — amortized \(O(\log n)\); Sets the value at `v` to `x`.
 - `fn fold_path(mut self, u: V, v: V) -> T` — amortized \(O(\log n)\); The fold of the values on the path from `u` to `v`, in that order; `u` becomes the root.; traps: when `u` and `v` are in different trees
 - `fn dist(mut self, a: V, b: V) -> ?Int` — amortized \(O(\log n)\); The number of edges between `a` and `b`; `None` across trees.
@@ -147,7 +147,7 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `stk: List<V>`.
 - `fn new<P: Ordered, A>(t: Rooted<V, P, A>) -> PreferredPaths<V>` — \(O(n)\); The preferred paths of `t` with every vertex its own path.
 - `fn access(mut self, v: V) -> yields (lost: ?V, gained: ?V)` — amortized \(O(\log n)\) switches; Makes the path from the root to `v` one preferred path, yielding each switch bottom-up.
 
-## `struct LazyLinkCut<V, T, F>(act: Action<T, F>)`
+## `struct LazyLinkCut<V, T: Clone, F: Clone>(act: Action<T, F>)`
 
 `LinkCut` with updates along a path: `LazyLinkCut(act, a)` with an add `Action` adds to every value on a path and folds paths, under the same `Action` as `SegTree(op, a, act:)`.
 
@@ -161,7 +161,7 @@ Fields: `lc: [V]?V`, `rc: [V]?V`, `pa: [V]?V`, `flip: [V]Bool`, `val: [V]T`, `ag
 - `fn link(mut self, u: V, v: V)` — amortized \(O(\log n)\), with one `root_of` to check the trees differ; Adds the edge `u`-`v` as `LinkCut.link` does: `u`'s tree hangs below `v`.; traps: when `u` and `v` are already in one tree
 - `fn cut(mut self, u: V, v: V)` — amortized \(O(\log n)\); Removes the edge `u`-`v`.; traps: when there is no edge `u`-`v`
 - `fn lca(mut self, u: V, v: V, root: V) -> ?V` — amortized \(O(\log n)\); The lowest common ancestor of `u` and `v` when their tree is rooted at `root`, which becomes its root; `None` unless all three are connected.
-- `fn get(mut self, v: V) -> T` — amortized \(O(\log n)\); The value at `v`, with every update along paths through it applied.
+- `fn get(mut self, v: V) -> lends T` — amortized \(O(\log n)\); The value at `v`, with every update along paths through it applied.
 - `fn set(mut self, v: V, x: T)` — amortized \(O(\log n)\); Sets the value at `v` to `x`, replacing every earlier update there.
 - `fn fold_path(mut self, u: V, v: V) -> T` — amortized \(O(\log n)\); The fold of the values on the path from `u` to `v`, in that order; `u` becomes the root.; traps: when `u` and `v` are in different trees
 - `fn apply_path(mut self, u: V, v: V, f: F)` — amortized \(O(\log n)\); Applies `f` to every value on the path from `u` to `v`; `u` becomes the root.; traps: when `u` and `v` are in different trees
@@ -183,7 +183,7 @@ The binary permutation (interval-decomposition) tree of a bijection `p: [I]V`: e
 Fields: `l: [Node]Node`, `last: [Node]I`, `lo: [Node]V`, `hi: [Node]V`.
 
 - `fn new(p: [I]V) -> PermTree<I, V, _>` — \(O(n)\); memory: the 2n nodes' fields, plus two rows of n narrow ints and the stack while building; The binary permutation tree of `p`, built by one stack pass from left to right: a run that keeps extending in one direction builds left-deep, so `[0, 1, 2]` is `((0, 1), 2)`.; traps: when `I` is empty, `I.count != V.count`, or `p` is not a bijection
-- `fn node(self, v: Node) -> PermNode<I, Node>` — \(O(1)\); The view of `v` to match on (decision 132): `Leaf(i)` or `Inner(l, r, kind)`.
+- `fn node(self, v: Node) -> lends PermNode<I, Node>` — \(O(1)\); The view of `v` to match on (decision 132): `Leaf(i)` or `Inner(l, r, kind)`.
 - `fn leaf(self, i: I) -> Node` — \(O(1)\); The leaf of position `i`.
 - `fn left(self, v: Node) -> Node` — \(O(1)\); The earlier child of the inner node `v`.; traps: when `v` is a leaf
 - `fn right(self, v: Node) -> Node` — \(O(1)\); The later child of the inner node `v`.; traps: when `v` is a leaf
@@ -228,7 +228,7 @@ Fields: `par: [V]?V`, `dep: [V]Int`, `far: [V]Int`.
 - `fn lca(self, a: V, b: V) -> V` — \(O(1)\); The lowest common ancestor of `a` and `b`.; traps: when `a` and `b` are in different trees
 - `fn dist(self, a: V, b: V) -> Int` — \(O(1)\); The distance between `a` and `b`, weighted as the tree was built.; traps: when `a` and `b` are in different trees
 
-## `struct EulerTourTree<V, T>(m: Monoid<T>)`
+## `struct EulerTourTree<V, T: Clone>(m: Monoid<T>)`
 
 A forest that changes, with folds over whole trees and subtrees, by an Euler tour tree (a balanced sequence of each tree's tour).
 
@@ -239,12 +239,12 @@ Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg:
 - `fn cut(mut self, u: V, v: V)` — expected \(O(\log n)\); Removes the edge `u`-`v`.; traps: when there is no edge `u`-`v`
 - `fn connected(mut self, a: V, b: V) -> Bool` — expected \(O(\log n)\); Whether `a` and `b` are in one tree.
 - `fn len(mut self, v: V) -> Int` — expected \(O(\log n)\); The number of vertices in `v`'s tree.
-- `fn get(self, v: V) -> T` — \(O(1)\); The value at `v`.
+- `fn get(self, v: V) -> lends T` — \(O(1)\); The value at `v`.
 - `fn set(mut self, v: V, x: T)` — expected \(O(\log n)\); Replaces the value at `v`.
-- `fn fold_tree(mut self, v: V) -> T` — expected \(O(\log n)\); The fold of every value in `v`'s tree.
+- `fn fold_tree(mut self, v: V) -> lends T` — expected \(O(\log n)\); The fold of every value in `v`'s tree.
 - `fn fold_sub(mut self, v: V, away: V) -> T` — expected \(O(\log n)\); The fold over `v`'s side of the edge `v`-`away`: what `v`'s tree would hold were the edge cut.; traps: when there is no edge `v`-`away`
 
-## `struct LazyEulerTourTree<V, T, F>(act: Action<T, F>)`
+## `struct LazyEulerTourTree<V, T: Clone, F: Clone>(act: Action<T, F>)`
 
 `EulerTourTree` with updates to whole trees and subtrees under an action.
 
@@ -256,7 +256,7 @@ Fields: `val: [V]T`, `lc: List<?Int>`, `rc: List<?Int>`, `pa: List<?Int>`, `agg:
 - `fn connected(mut self, a: V, b: V) -> Bool` — expected \(O(\log n)\); Whether `a` and `b` are in one tree.
 - `fn len(mut self, v: V) -> Int` — expected \(O(\log n)\); The number of vertices in `v`'s tree.
 - `fn to_array(self) -> [V]T` — \(O(\lvert V \rvert + \text{links})\); Every vertex's value with every pending tag applied as it walks the splay trees; it reads the trees and writes nothing back, so no splay moves.
-- `fn get(mut self, v: V) -> T` — expected \(O(\log n)\); The value at `v`, with every update to a tree or side holding it applied.
+- `fn get(mut self, v: V) -> lends T` — expected \(O(\log n)\); The value at `v`, with every update to a tree or side holding it applied.
 - `fn set(mut self, v: V, x: T)` — expected \(O(\log n)\); Replaces the value at `v`, discarding earlier updates there.
 - `fn fold_tree(mut self, v: V) -> T` — expected \(O(\log n)\); The fold of every value in `v`'s tree.
 - `fn fold_sub(mut self, v: V, away: V) -> T` — expected \(O(\log n)\); The fold over `v`'s side of the edge `v`-`away`.; traps: when there is no edge `v`-`away`
@@ -272,8 +272,8 @@ Fields: `edge: [N]Int`, `links: JumpTree<N>`.
 - `@get fn tree(self) -> Rooted<N, _, _>` — \(O(n)\); builds the `Rooted` on every read, so bind it once: `let t = kt.tree`; The nodes as a `Rooted` forest over `N`: subtree ranges, LCA and folds.
 - `fn reach(self, v: V, limit: W) -> N` — \(O(\log n)\); The highest node above `leaf[v]` whose weight is at most `limit` (`leaf[v]` itself when None is); its leaves are what `v` reaches by edges of weight at most `limit`.
 - `fn top<E>(self, v: V, ok: E -> Bool) -> N` — \(O(\log n)\) calls of `ok`; The highest node above `leaf[v]` whose merging edge, and every one below it, satisfies `ok`.
-- `fn up<T, M: FromOp<T>>(self, op: M, leaf: V -> T) -> [N]T` — \(O(n)\) calls of `op` and `leaf`; For every node, `op` folded over the `leaf` values of the leaves under it.
-- `fn bottleneck(self, a: V, b: V) -> ?W` — \(O(\log n)\); The least possible largest edge weight on a path from `a` to `b`: the weight of their lowest common ancestor.
+- `fn up<T, M: FromOp<T>>(self, op: M, leaf: V -> T) -> [N]T where T: Clone` — \(O(n)\) calls of `op` and `leaf`; For every node, `op` folded over the `leaf` values of the leaves under it.
+- `fn bottleneck(self, a: V, b: V) -> lends ?W` — \(O(\log n)\); The least possible largest edge weight on a path from `a` to `b`: the weight of their lowest common ancestor.
 
 ## `enum TreeShape`
 
@@ -282,11 +282,11 @@ The shape of tree `gen<Rooted<V>>(shape:)` draws: a path, a star, a binary heap,
 ## Functions
 
 - `fn spanning_tree<V, G: Next<V>>(self: G) -> Rooted<V, _, _>` — \(O(n + m)\); A BFS spanning tree rooted at `V.first`, as a `Rooted`.; traps: when the graph is not connected from `V.first`, or `V` is empty
-- `fn dfs_tree<V, A, E>(self: Graph<V, A>, root: V) -> (tree: Rooted<V, _, _>, tree_edge: [E]Bool) where A: Edged<E>` — \(O(n + m)\); The DFS tree from `root` of the component holding it, as a `Rooted` tree and a mask of the edges it uses.
+- `fn dfs_tree<V, A, E>(self: Graph<V, A>, root: V) -> (tree: Rooted<V, _, _>, tree_edge: [E]Bool) where A: Edged<E> + Target<V> + Clone` — \(O(n + m)\); The DFS tree from `root` of the component holding it, as a `Rooted` tree and a mask of the edges it uses.
 - `fn cartesian_tree<D, T>(a: [D]T, by: (T, T) -> Bool = (x, y) => x <y) -> [D]?D: var par: [D]?D = None var stack: List<D> = [] for i in D: var last: ?D = None while not stack.is_empty and by(a[i], a[stack.last!]): last = stack.pop() if let l = last: par[l] = Some(i) if not stack.is_empty: par[i] = Some(stack.last!) stack.push(i) par` — \(O(n)\), one stack pass; The Cartesian tree of `a` as parent links: the root is the least element by `by` (the leftmost among equals) and every subtree is a contiguous range of `D`.
-- `fn kruskal_tree<V, E, W: Ord, R: (u: V, v: V, ..)>(edges: [E]R, w: E -> W) -> (domain N, KruskalTree<V, N, W>)` — \(O(m \log m)\) for m edges; The Kruskal reconstruction tree of `edges` weighted by `w`, over the vertices `V`, taking the same arguments as `std.graph.kruskal`; its nodes are a fresh domain bound by the caller: `let (domain N, kt) = kruskal_tree(es, w: f)`.
-- `fn prufer<V, E, R: (u: V, v: V, ..)>(edges: [E]R) -> List<V>` — \(O(n)\); The Prüfer code of a tree on `V`: repeatedly remove the least leaf and record its neighbour, until two vertices remain.; traps: when `V` has fewer than two vertices, or `edges` is not a tree
-- `fn from_prufer<V>(code: List<V>) -> Tree<V>` — \(O(n)\); The tree whose Prüfer code is `code`.; traps: when `code` does not have `V.count - 2` entries, or `V` has fewer than two vertices
+- `fn kruskal_tree<V, E, W: Ord + Clone, R: (u: V, v: V, ..)>(edges: [E]R, w: E -> W) -> (domain N, KruskalTree<V, N, W>)` — \(O(m \log m)\) for m edges; The Kruskal reconstruction tree of `edges` weighted by `w`, over the vertices `V`, taking the same arguments as `std.graph.kruskal`; its nodes are a fresh domain bound by the caller: `let (domain N, kt) = kruskal_tree(es, w: f)`.
+- `fn prufer<V: Domain, E, R: (u: V, v: V, ..)>(edges: [E]R) -> List<V>` — \(O(n)\); The Prüfer code of a tree on `V`: repeatedly remove the least leaf and record its neighbour, until two vertices remain.; traps: when `V` has fewer than two vertices, or `edges` is not a tree
+- `fn from_prufer<V: Domain>(code: List<V>) -> Tree<V>` — \(O(n)\); The tree whose Prüfer code is `code`.; traps: when `code` does not have `V.count - 2` entries, or `V` has fewer than two vertices
 
 ## Example
 

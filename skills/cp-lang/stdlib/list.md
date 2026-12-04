@@ -13,32 +13,35 @@ A growable run of `T`s, `[a, b]`: \(O(1)\) at a position and amortized \(O(1)\) 
 - `fn new() -> List<T>`
 - `fn filled(n: Int, x: T) -> List<T>`
 - `@get fn len(self) -> Int`
-- `fn get(self, i: Int) -> T`
-- `fn each(self) -> yields T`
+- `fn get(self, i: Int) -> lends T`
+- `fn each(self) -> yields lends T`
 - `fn reserve(mut self, k: Int)` — Room for `k` elements without another move of the ones held.
 - `fn swap(mut self, i: Int, j: Int)`
-- `fn insert(mut self, i: Int, x: T)` — `x` at position `i`, the elements from `i` on one later.
+- `fn insert(mut self, i: Int, var x: T)` — `x` at position `i`, the elements from `i` on one later.
 - `fn remove(mut self, i: Int) -> T` — The element at `i`, the ones after it one earlier.
-- `fn extend(mut self, xs: List<T>)`
+- `fn replace(mut self, i: Int, var x: T) -> T` — \(O(1)\); The element at `i`, moved out, with `x` left in its place.
+- `fn extend(mut self, var xs: List<T>)`
 - `@get fn is_empty(self) -> Bool`
 - `fn pop(mut self) -> ?T`
 - `fn take(mut self) -> List<T>` — \(O(1)\); The list, moved out, with `[]` left in its place (R05.2): `xs[i].take()` moves an element out of a place that stays alive.
+- `fn drain(mut self) -> yields T` — \(O(n)\); Every element in order, moved out, with `[]` left in its place (R05.6.5): the items it yields are owned, so a loop over it keeps them with no `.clone()`.
 - `fn truncate(mut self, k: Int)`
 - `fn clear(mut self)`
-- `fn resize(mut self, k: Int, x: T)` — `k` elements: the first ones kept, any new ones `x` (seq/U58).
-- `fn fill(mut self, x: T)` — Every element `x` (seq/U58).
+- `fn resize(mut self, k: Int, x: T) where T: Clone` — `k` elements: the first ones kept, any new ones `x` (seq/U58).
+- `fn fill(mut self, x: T) where T: Clone` — Every element `x` (seq/U58).
 
 ## `struct Array<D: Domain, T>`
 
 `[D]T`: one `T` for each position of the domain `D`, read and written at a `D` (R04.3).
 
-Fields: `buf: Raw<T>`.
+Fields: `buf: Raw<T>`, `lo: Int`, `hi: Int`.
 
 - `@get fn len(self) -> Int`
 - `@get fn is_empty(self) -> Bool`
 - `fn filled(x: T) -> Array<D, T>`
-- `fn get(self, i: D) -> T`
-- `fn each(self) -> yields T`
+- `fn get(self, i: D) -> lends T`
+- `fn swap(mut self, i: D, j: D)` — `a.swap(i, j)`: the elements at keys `i` and `j` trade places (R07.3.6).
+- `fn each(self) -> yields lends T`
 
 ## `struct Str`
 
@@ -48,7 +51,7 @@ A word: a flat sequence of `Char`s, `"ab"` (R02.3).
 - `@get fn len(self) -> Int`
 - `@get fn is_empty(self) -> Bool`
 - `fn get(self, i: Int) -> Char`
-- `fn each(self) -> yields Char`
+- `fn each(self) -> yields lends Char`
 - `fn push(mut self, c: Char)`
 - `fn write_out(self)` — Writes the text to standard output as it is.
 - `fn append(mut self, s: Str)`

@@ -10,7 +10,7 @@ Import: `use std.timetree.{...}`.
 
 One step in a `TimeTree` DFS traversal: - `Apply(id)`: apply event `tt.event(id)` on entry to a segment-tree node.
 
-## `struct TimeTree<E>`
+## `struct TimeTree<E: Clone>`
 
 Offline segment tree over time `[0, q)` holding events of type `E` active on half-open ranges `[lo, hi)`.
 
@@ -18,7 +18,7 @@ Fields: `size: Len`, `ev_val: List<E>`.
 
 - `fn new(q: Len) -> TimeTree<E>` — \(O(q)\) time and memory; An empty timeline of `q` time slots `0..q`, with no events scheduled yet.; traps: when `q < 0` or `q >= 2^31`
 - `fn add_interval(mut self, lo: 0.., hi: Int, ev: E)` — \(O(\log q)\); Schedule `ev` to be active at every time slot in `lo..hi` (half-open).; traps: when `lo < 0` or `hi > q` on a non-empty range
-- `fn event(self, id: Int) -> E` — \(O(1)\); The event carried by `TimeStep.Apply(id)`.; traps: when `id` is not an id that some `Apply` step carries
+- `fn event(self, id: Int) -> lends E` — \(O(1)\); The event carried by `TimeStep.Apply(id)`.; traps: when `id` is not an id that some `Apply` step carries
 - `fn steps(self) -> List<TimeStep>` — \(O(q + m \log q)\) time and memory for `m` scheduled ranges; The whole depth-first walk over `0..q` as a list.
 - `fn run<M, R>(self, mark: () -> M, apply: E -> (), answer: Int -> R, undo: M -> ()) -> List<R>` — \(O(q + m \log q)\) callback calls for `m` scheduled ranges, \(O(\log q)\) extra stack; Walk the same order as `steps` with callbacks instead of a list.; traps: never (callbacks may trap)
 - `fn add_range(mut self, r: Range<Int>, ev: E)` — \(O(\log q)\); Schedule `ev` to be active at every time slot in `r`; `add_interval` with the range form.; traps: when a non-empty `r` reaches outside `0..q`
@@ -27,7 +27,7 @@ Fields: `size: Len`, `ev_val: List<E>`.
 ## Functions
 
 - `fn cdq<E>(events: List<E>, on_cross: (List<E>, List<E>) -> ())` — \(O(n \log n)\) plus the callbacks; each level copies the halves, \(O(n)\) extra memory; CDQ divide and conquer over `events` in their given order.; traps: never (the callback may trap)
-- `fn offline_over<E, M, R>(q: Int, items: List<E>, by: E -> (Int, Int), mark: () -> M, apply: E -> (), answer: Int -> R, undo: M -> ()) -> List<R>` — \(O(q + m \log q)\) callback calls for `m` items; Offline divide and conquer over time `0..q`: each item is active on the half-open slots `by(item) = (lo, hi)`.; traps: when an item's non-empty range reaches outside `0..q`
+- `fn offline_over<E, M, R>(q: Int, items: List<E>, by: E -> (Int, Int), mark: () -> M, apply: E -> (), answer: Int -> R, undo: M -> ()) -> List<R> where E: Clone` — \(O(q + m \log q)\) callback calls for `m` items; Offline divide and conquer over time `0..q`: each item is active on the half-open slots `by(item) = (lo, hi)`.; traps: when an item's non-empty range reaches outside `0..q`
 
 ## Example
 

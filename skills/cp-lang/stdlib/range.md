@@ -20,10 +20,10 @@ A run of positions of `D` read cyclically, possibly wrapping past the last posit
 
 - `@get fn len(self) -> Int` — \(O(1)\); The number of positions in the run.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the span covers no position.
-- `fn each(self) -> yields D` — \(O(\mathit{len})\)
-- `@get fn start(self) -> D` — \(O(1)\)
+- `fn each(self) -> yields lends D` — \(O(\mathit{len})\)
+- `@get fn start(self) -> lends D` — \(O(1)\)
 - `@get fn end(self) -> D` — \(O(1)\); traps: on an empty span
-- `@get fn keys(self) -> yields D` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\) to make.
+- `@get fn keys(self) -> yields lends D` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\) to make.
 
 ## Functions
 
@@ -36,9 +36,9 @@ A run of positions of `D` read cyclically, possibly wrapping past the last posit
 - `fn first_true<D>(self: Range<D>, ok: D -> Bool) -> ?D` — \(O(\log n)\) calls of `ok`, plus one when the answer is the first element or `None`; The first element where `ok`, false then true along `r`, holds; `None` when it never does.; traps: when `ok` is true at the start and false at the end; any other `ok` that is not
 - `fn last_true<D>(self: Range<D>, ok: D -> Bool) -> ?D` — \(O(\log n)\) calls of `ok`, plus one when the answer is the last element or `None`; The last element where `ok`, true then false along `r`, holds; `None` when it never does.; traps: when `ok` is false at the start and true at the end; any other `ok` that is not
 - `fn bsearch<D>(self: Range<D>, ok: D -> Bool, last: Bool = false) -> Cut<D>` — \(O(\log n)\) calls of `ok` on \(n\) positions, plus one when the cut is an end; Where `ok` flips along `self`: false then true by default, true then false with `last: true`.; traps: when `ok` flips the other way (true then false by default, false then true with
-- `fn shift<D>(self: D, r: Range<Int>) -> Range<D>` — \(O(1)\); The elements at distances `r` after `self`, clipped to its domain and possibly empty.
-- `fn shift_saturating<D>(self: D, k: Int) -> D` — \(O(1)\); The position `k` steps from `self`, stopping at the domain's first or last: `v.next(k)` that saturates instead of giving `None`.; traps: never (a domain with a position is not empty)
-- `fn offset<D>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps from `self`, or `None` outside its domain: `v.next` for any `k`.
-- `fn ahead<D>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps after `self`, or `None` past the domain's last: `v.offset(k)`.
-- `fn back<D>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps before `self`, or `None` before the domain's first: `v.offset(-k)`.
+- `fn shift<D: Domain>(self: D, r: Range<Int>) -> Range<D>` — \(O(1)\); The elements at distances `r` after `self`, clipped to its domain and possibly empty.
+- `fn shift_saturating<D: Domain>(self: D, k: Int) -> D` — \(O(1)\); The position `k` steps from `self`, stopping at the domain's first or last: `v.next(k)` that saturates instead of giving `None`.; traps: never (a domain with a position is not empty)
+- `fn offset<D: Domain>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps from `self`, or `None` outside its domain: `v.next` for any `k`.
+- `fn ahead<D: Domain>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps after `self`, or `None` past the domain's last: `v.offset(k)`.
+- `fn back<D: Domain>(self: D, k: Int) -> ?D` — \(O(1)\); The position `k` steps before `self`, or `None` before the domain's first: `v.offset(-k)`.
 - `@get fn ends<D>(self: Range<D>) -> (Int, Int)` — \(O(1)\); The two ends of a range as offsets, `(lo, hi)` with `lo <= hi`: what a range query walks.; traps: when the range is written backwards

@@ -21,7 +21,7 @@ An integer modulo the constant `P`, always stored in `0..P`.
 
 A number held as its residue in `0..modulus()`, so a sum of many residue products can stay unreduced and be reduced once: `Mat` products use it.
 
-## `struct Comb<M: Residue + Add + Sub + Mul>`
+## `struct Comb<M: Residue + Add + Sub + Mul + Copy + Clone>`
 
 Factorials and inverse factorials over any `Residue` type `M` with a prime modulus, such as `Mod<P>`.
 

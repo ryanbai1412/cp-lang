@@ -17,4 +17,4 @@ Fields: `val: T`.
 
 ## Functions
 
-- `fn Some<T>(v: T) -> ?T` — `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).
+- `fn Some<T>(var v: T) -> ?T` — `Some(v)`: `v`, present (R01.5.6); `Some(p)` matches it (R01.7.1).

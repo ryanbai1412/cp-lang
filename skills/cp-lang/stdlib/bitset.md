@@ -31,7 +31,7 @@ One bit per position of `D`, in `ceil(K / 64)` words.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\) when `len` is, else \(O(K / 64)\) at worst, stopping at the first nonzero word; Whether the set has no members.
 - `fn first(self) -> ?D` — \(O(K / 64)\); The smallest position in the set, or `None`.
 - `fn find(self, pred: D -> Bool) -> ?D` — \(O(K / 64 + \mathit{visited})\); The smallest position in the set satisfying `pred`, or `None`, as `seq.find`.; traps: never (beyond what `pred` traps on)
-- `fn rfind(self, pred: D -> Bool) -> ?D` — \(O(K / 64 + \mathit{visited})\); The largest position in the set satisfying `pred`, or `None`.; traps: never (beyond what `pred` traps on)
+- `fn rfind(self, pred: D -> Bool) -> lends ?D` — \(O(K / 64 + \mathit{visited})\); The largest position in the set satisfying `pred`, or `None`.; traps: never (beyond what `pred` traps on)
 - `fn union(mut self, o: Bitset<D>)` — \(O(K / 64)\); Replace `self` with `self \| o` in place, with no allocation.
 - `fn intersect(mut self, o: Bitset<D>)` — \(O(K / 64)\); Replace `self` with `self & o` in place, with no allocation.
 - `fn subtract(mut self, o: Bitset<D>)` — \(O(K / 64)\); Clear every bit set in `o` from `self` in place: `self - o`.
@@ -50,7 +50,7 @@ One bit per position of `D`, in `ceil(K / 64)` words.
 - `fn set_range(mut self, r: Range<D>, on: Bool = true)` — \(O(r.\mathit{len} / 64 + 1)\); Set (or, with `on: false`, clear) every bit in `r` in place.
 - `fn flip_range(mut self, r: Range<D>)` — \(O(r.\mathit{len} / 64 + 1)\); Flip every bit in `r` in place.
 - `fn nth(self, k: 0..) -> ?D` — \(O(K / 64)\); The `k`-th set position (0-based, in increasing order), or `None` if `k >= len`.; traps: when `k < 0`
-- `fn each_rev(self) -> yields D` — \(O(K / 64 + \mathit{len})\) to walk; The set positions in descending order.
+- `fn each_rev(self) -> yields lends D` — \(O(K / 64 + \mathit{len})\) to walk; The set positions in descending order.
 
 ## `struct DynBitset`
 
@@ -82,7 +82,7 @@ Runtime-sized 64-bit word bitset over `0..cap` when the width is computed dynami
 - `fn shift_up(mut self, k: 0..)` — \(O(\mathit{cap} / 64)\); Shift all bits up by `k >= 0` in place (`i -> i + k`); bits reaching `cap` or beyond drop.; traps: when `k < 0`
 - `fn shift_down(mut self, k: 0..)` — \(O(\mathit{cap} / 64)\); Shift all bits down by `k >= 0` in place (`i -> i - k`); bits falling below 0 drop.; traps: when `k < 0`
 - `fn shift_or(mut self, k: 0..)` — \(O(\mathit{cap} / 64)\); In-place `self \|= (self << k)` for `k >= 0`, with zero allocation; bits reaching `cap` drop.; traps: when `k < 0`
-- `fn each_rev(self) -> yields Int` — \(O(\mathit{cap} / 64 + \mathit{len})\) to walk; The set bit indices in descending order.
+- `fn each_rev(self) -> yields lends Int` — \(O(\mathit{cap} / 64 + \mathit{len})\) to walk; The set bit indices in descending order.
 - `fn subset_sums(cap: Len, weights: List<Int>) -> DynBitset` — \(O(\mathit{cap} \sqrt{S} / 64)\) time, where S is the sum of `weights`; \(O(\mathit{cap} / 64)\) space; All subset sums in `0..cap` reachable from `weights`: bit `s` is set exactly when some sub-multiset of `weights` sums to `s`.; traps: when `cap < 0` or `cap >= 2^31` or a weight is negative
 
 ## `struct XorTrie`

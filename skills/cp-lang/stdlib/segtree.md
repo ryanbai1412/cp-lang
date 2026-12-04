@@ -10,7 +10,7 @@ In prelude (no `use` needed): `SegTree`.
 
 The positions a `SegTree` runs over.
 
-## `struct SegTree<D: Positions, T, F = Int>(m: Monoid<T>)`
+## `struct SegTree<D: Positions, T: Clone, F: Clone = Int>(m: Monoid<T>)`
 
 Point update and range fold.
 
@@ -29,12 +29,12 @@ Fields: `size: Len`, `log: Int`, `act: ?Action<T, F>`.
 - `fn left_while(self, to: Cut<D>, ok: T -> Bool) -> Cut<D>` — \(O(\log \lvert D \rvert)\); The first cut `d` at or left of `to` such that `ok(fold(d..to))` holds.; traps: when `ok(identity)` is false
 - `fn of<M: FromOp<T>>(op: M, f: D -> T) -> SegTree<D, T, F>` — \(O(\lvert D \rvert)\), calling `f` once per position in key order; A tree whose position `i` holds `f(i)`.
 - `fn refresh(mut self, i: D)` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Recompute position `i` as `f(i)` with the formula given to `of`, and update its ancestors.; traps: when `i` is outside `D`, or the tree was not built with `of`
-- `fn get(self, i: D) -> T` — \(O(1)\); \(O(\log \lvert D \rvert)\) on a tree with `act:`; The value at position `i`, with every tag applied.; traps: when `i` is outside `D`
-- `fn set(mut self, i: D, x: T)` — \(O(\log \lvert D \rvert)\); Make position `i` hold `x`, replacing any tags applied to it, and update its ancestors.; traps: when `i` is outside `D`
+- `fn get(self, i: D) -> lends T` — \(O(1)\); \(O(\log \lvert D \rvert)\) on a tree with `act:`; The value at position `i`, with every tag applied.; traps: when `i` is outside `D`
+- `fn set(mut self, i: D, x: T)`
 - `fn at(mut self, i: D) -> lends mut T` — \(O(\log \lvert D \rvert)\) per write; Position `i` as a writable place: `st.at(i) += x`, `st.at(i) max= x`.; traps: when `i` is outside `D`
 - `fn update(mut self, i: D, f: T -> T)` — \(O(\log \lvert D \rvert)\) plus one call of `f`; Replace the value `v` at `i` with `f(v)`; `set(i, f(get(i)))` in one walk.; traps: when `i` is outside `D`
-- `@get fn all(self) -> T` — \(O(1)\); The fold of every position, left to right.
-- `@get fn monoid(self) -> Monoid<T>` — \(O(1)\); The operation the tree folds with, as its `(id, op)` pair.
+- `@get fn all(self) -> lends T` — \(O(1)\); The fold of every position, left to right.
+- `@get fn monoid(self) -> lends Monoid<T>` — \(O(1)\); The operation the tree folds with, as its `(id, op)` pair.
 - `fn try_fold(self, r: Range<D>) -> ?T` — \(O(\log \lvert D \rvert)\); The fold of `r`, or `None` when `r` is empty; for operations whose identity is only a sentinel.; traps: when a non-empty `r` reaches outside `D`
 - `fn clear(mut self, fill: ?T = None)` — \(O(\lvert D \rvert)\); Make every position hold `fill`, or the identity when `fill` is `None`, dropping all pending tags; the storage is reused.
 - `fn walk(self, r: Range<D>) -> yields T` — \(O(\log \lvert D \rvert)\); The values of the canonical nodes that exactly cover `r`: the maximal aligned blocks of the tree's `bit_ceil(\|D\|)` leaves inside `r`.; traps: when a non-empty `r` reaches outside `D`
@@ -45,14 +45,14 @@ Static merge-sort tree for orthogonal 2D range counting over `[D]T`.
 
 Fields: `data: List<T>`, `size: Len`.
 
-- `fn new(a: [D]T) -> MergeSortTree<D, T> where T: Ord` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory; A static tree over `a` whose nodes hold their values sorted, for counting values in a range.
+- `fn new(a: [D]T) -> MergeSortTree<D, T> where T: Ord + Clone` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory; A static tree over `a` whose nodes hold their values sorted, for counting values in a range.
 - `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `< x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_le(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `<= x`.; traps: when a non-empty `r` reaches outside `D`
-- `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
+- `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord, T: Clone` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_gt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `> x`.; traps: when a non-empty `r` reaches outside `D`
 - `fn count_ge(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `>= x`.; traps: when a non-empty `r` reaches outside `D`
-- `fn first_ge(self, r: Range<D>, x: T) -> ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The smallest value in `r` that is `>= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
-- `fn last_le(self, r: Range<D>, x: T) -> ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The largest value in `r` that is `<= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
+- `fn first_ge(self, r: Range<D>, x: T) -> lends ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The smallest value in `r` that is `>= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
+- `fn last_le(self, r: Range<D>, x: T) -> lends ?T where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The largest value in `r` that is `<= x`, or `None`.; traps: when a non-empty `r` reaches outside `D`
 
 ## `struct SegTree2D<R, C, T>(m: Monoid<T>)`
 
@@ -60,12 +60,12 @@ Iterative 2D segment tree: point update and rectangle fold in \(O(\log \lvert R 
 
 Fields: `t: List<T>`.
 
-- `fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T>` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\); A grid tree over `(R, C)` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere.; traps: when both `a` and `fill` are given
-- `fn get(self, r: R, c: C) -> T` — \(O(1)\); The value of cell `(r, c)`.; traps: when `r` is outside `R` or `c` is outside `C`
+- `fn new<M: FromOp<T>>(op: M, a: ?[R, C]T = None, fill: ?T = None) -> SegTree2D<R, C, T> where T: Clone` — \(O(\lvert R \rvert \cdot \lvert C \rvert)\); A grid tree over `(R, C)` folding with `op`: built from `a`, filled with `fill`, or holding the identity everywhere.; traps: when both `a` and `fill` are given
+- `fn get(self, r: R, c: C) -> lends T` — \(O(1)\); The value of cell `(r, c)`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn set(mut self, r: R, c: C, x: T)` — \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\); Make cell `(r, c)` hold `x`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn update(mut self, r: R, c: C, f: T -> T)` — \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\) plus one call of `f`; Replace the value `v` of cell `(r, c)` with `f(v)`.; traps: when `r` is outside `R` or `c` is outside `C`
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T` — \(O(\log \lvert R \rvert \cdot \log \lvert C \rvert)\); The fold of every cell in rows `rows` and columns `cols`.; traps: when a non-empty range reaches outside its domain
-- `@get fn all(self) -> T` — \(O(1)\); The fold of every cell.
+- `@get fn all(self) -> lends T` — \(O(1)\); The fold of every cell.
 
 ## `struct WaveletMatrix<D>`
 
@@ -88,12 +88,12 @@ Fields: `bits: Int`, `n: Len`, `zs: List<Int>`, `words: List<U64>`, `before: Lis
 
 Fields: `n: Len`.
 
-- `fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord` — \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) time and memory; with `values: vs`, \(O(\lvert vs \rvert \log \lvert vs \rvert + \lvert D \rvert \log \lvert D \rvert \log \lvert vs \rvert)\) time and \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) memory; A structure over `a` answering value counts and order statistics on ranges while positions are reassigned.; traps: with `values:`, when `a` holds a value not in it
-- `fn set(mut self, i: D, x: T) where T: Ord` — \(O(\log^2 \lvert D \rvert)\); Make position `i` hold `x`.; traps: when `i` is outside `D`
-- `fn get(self, i: D) -> T` — \(O(1)\); The value at position `i`.; traps: when `i` is outside `D`
-- `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `< x`.; traps: when a non-empty `r` reaches outside `D`
-- `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
-- `fn kth(self, r: Range<D>, k: 0..) -> ?T where T: Ord` — \(O(\log^3 \lvert D \rvert)\): a binary search over all stored values, counting each in `r`; with `values: vs`, \(O(\log \lvert D \rvert \log \lvert vs \rvert)\), one descent of the rank tree; The `k`-th smallest value in `r`, counting from 0 and with repeats, or `None` when `k >= r.len`.; traps: when `k < 0`, or a non-empty `r` reaches outside `D`
+- `fn new(a: [D]T, values: ?List<T> = None) -> DynamicOrderTree<D, T> where T: Ord + Clone` — \(O(\lvert D \rvert \log^2 \lvert D \rvert)\) time and memory; with `values: vs`, \(O(\lvert vs \rvert \log \lvert vs \rvert + \lvert D \rvert \log \lvert D \rvert \log \lvert vs \rvert)\) time and \(O(\lvert vs \rvert + \lvert D \rvert \log \lvert vs \rvert)\) memory; A structure over `a` answering value counts and order statistics on ranges while positions are reassigned.; traps: with `values:`, when `a` holds a value not in it
+- `fn set(mut self, i: D, var x: T) where T: Ord, T: Clone` — \(O(\log^2 \lvert D \rvert)\); Make position `i` hold `x`.; traps: when `i` is outside `D`
+- `fn get(self, i: D) -> lends T` — \(O(1)\); The value at position `i`.; traps: when `i` is outside `D`
+- `fn count_lt(self, r: Range<D>, x: T) -> Int where T: Ord, T: Clone` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value is `< x`.; traps: when a non-empty `r` reaches outside `D`
+- `fn count_in(self, r: Range<D>, lo_v: T, hi_v: T) -> Int where T: Ord, T: Clone` — \(O(\log^2 \lvert D \rvert)\); The number of positions in `r` whose value lies in `lo_v..=hi_v`; 0 when `lo_v > hi_v`.; traps: when a non-empty `r` reaches outside `D`
+- `fn kth(self, r: Range<D>, k: 0..) -> lends ?T where T: Ord, T: Clone` — \(O(\log^3 \lvert D \rvert)\): a binary search over all stored values, counting each in `r`; with `values: vs`, \(O(\log \lvert D \rvert \log \lvert vs \rvert)\), one descent of the rank tree; The `k`-th smallest value in `r`, counting from 0 and with repeats, or `None` when `k >= r.len`.; traps: when `k < 0`, or a non-empty `r` reaches outside `D`
 
 ## `struct MergeSeg<D>`
 
@@ -113,18 +113,18 @@ A pool of mergeable sets of positions of `D`, each stored as a sparse binary seg
 
 One tree of values in a `MergeTrees<D, Z>` pool: a handle, so copying it is O(1).
 
-## `struct MergeTrees<D, Z: Add + Mul>`
+## `struct MergeTrees<D, Z: Add + Mul + Clone>`
 
 A pool of sparse segment trees over `D` holding values `Z`, each with a whole-tree multiply tag.
 
 - `fn new() -> MergeTrees<D, Z> where Z: Zero + One` — \(O(1)\); An empty pool.
 - `fn reserve(mut self, sets: Len)` — \(O(\mathit{sets} \log \lvert D \rvert)\); Preallocate the nodes for `sets` more calls to `set`, so they do not regrow the pool: a `set` and the `merge`s that later split its position off add at most \(\lceil \log_2 \lvert D \rvert \rceil + 1\) nodes for it, and `scale` and the queries add none.; traps: when `sets < 0` or `sets >= 2^31`
-- `fn set(mut self, mut t: MergeTree<D>, x: D, v: Z) where Z: One` — \(O(\log \lvert D \rvert)\) time and new nodes; Sets position `x` of `t` to `v`.
-- `fn sum(self, t: MergeTree<D>, r: Range<D>) -> Z` — \(O(\log \lvert D \rvert)\); The sum of `t` over the positions in `r`.
-- `fn get(self, t: MergeTree<D>, x: D) -> Z` — \(O(\log \lvert D \rvert)\); The value of `t` at `x`.
-- `fn total(self, t: MergeTree<D>) -> Z` — \(O(1)\); The sum of every value of `t`.
+- `fn set(mut self, mut t: MergeTree<D>, x: D, var v: Z) where Z: One` — \(O(\log \lvert D \rvert)\) time and new nodes; Sets position `x` of `t` to `v`.
+- `fn sum(self, t: MergeTree<D>, r: Range<D>) -> lends Z where Z: One + Zero` — \(O(\log \lvert D \rvert)\); The sum of `t` over the positions in `r`.
+- `fn get(self, t: MergeTree<D>, x: D) -> lends Z where Z: Zero` — \(O(\log \lvert D \rvert)\); The value of `t` at `x`.
+- `fn total(self, t: MergeTree<D>) -> lends Z` — \(O(1)\); The sum of every value of `t`.
 - `fn scale(mut self, t: MergeTree<D>, k: Z)` — \(O(1)\); Multiplies every value of `t` by `k`.
-- `fn merge(mut self, a: MergeTree<D>, b: MergeTree<D>, leaf: (Z, Z, Z, Z) -> Z, pre_a: Z = Z.zero, pre_b: Z = Z.zero) -> MergeTree<D>` — \(O(\log \lvert D \rvert)\) amortized per `set`, over a sequence of merges whose results; The tree holding `leaf(a[x], b[x], pre_a, pre_b)` at each position `x`; it uses up `a` and `b`.
+- `fn merge(mut self, a: MergeTree<D>, b: MergeTree<D>, leaf: (Z, Z, Z, Z) -> Z, pre_a: Z = Z.zero, pre_b: Z = Z.zero) -> MergeTree<D> where Z: One + Zero` — \(O(\log \lvert D \rvert)\) amortized per `set`, over a sequence of merges whose results; The tree holding `leaf(a[x], b[x], pre_a, pre_b)` at each position `x`; it uses up `a` and `b`.
 
 ## Example
 

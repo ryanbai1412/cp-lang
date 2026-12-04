@@ -19,12 +19,33 @@ Fields: `lo: Int`, `hi: Int`, `by: Int`.
 - `@get fn first(self) -> ?D`
 - `@get fn last(self) -> ?D`
 - `@get fn rev(self) -> Range<D>` — The same values, last first.
-- `fn each(self) -> yields D`
+- `fn each(self) -> yields lends D`
+- `fn sort<K: Ord>(self; by: D -> lends K) -> List<D>` — Its values ordered by `by` (ties keep walk order) as a new list: a range has no place to sort in, so `D.sort(by: key)` builds the order of a domain.
 - `fn drop(self, k: Int = 1) -> Range<D>` — Without its first `k` values: a range again (R07.4.11).
+- `fn drop_last(self, k: Int = 1) -> Range<D>` — Without its last `k` values: a range again (R07.4.11).
+- `fn take_last(self, k: Int) -> Range<D>` — Its last `k` values: a range again (R07.4.11).
 - `fn step(self, k: 1..) -> Range<D>` — Every `k`-th value, from the first: a range again, so `(3..m).step(2).sum()` is O(1).
 - `fn take(self, k: Int) -> Range<D>` — Its first `k` values: a range again (R07.4.11).
 
 ## `trait Endpoint`
+
+## `trait Wide`
+
+An end type whose values an `I128` holds: a wide range's (R01.8.4).
+
+## `struct WideRange<T: Wide>`
+
+`lo..hi`, `lo..=hi` and `lo..hi by k` over `I128` or `U64` ends, as written: its end is held wider than its values, so `U64(0)..=U64(-1)` ends one past `U64`'s greatest value, and its `len` traps only when it passes `Int.MAX` (R01.8.4).
+
+Fields: `lo: T`, `hi: T`, `through: Bool`, `by: Int`.
+
+- `@get fn len(self) -> Int`
+- `@get fn is_empty(self) -> Bool`
+- `@get fn first(self) -> ?T`
+- `@get fn last(self) -> ?T`
+- `@get fn rev(self) -> lends WideRange<T>` — The same values, last first.
+- `fn each(self) -> yields lends T`
+- `fn first_true(self, ok: T -> Bool) -> ?T` — The least value where `ok`, false then true along the range, holds; `None` when it never does.
 
 ## Functions
 

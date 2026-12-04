@@ -6,22 +6,22 @@ Interval partition map (ODT / Chtholly tree): `IntervalMap<D, T>`; merge overlap
 
 In prelude (no `use` needed): `IntervalMap`.
 
-## `struct IntervalMap<D: Ordered, T>`
+## `struct IntervalMap<D: Ordered, T: Clone>`
 
 A total partition of domain `D` into maximal contiguous half-open runs, each carrying a value of type `T`.
 
 Fields: `segs: Map<Int, (hi: Int, val: T)>`.
 
-- `fn new(init: T) -> IntervalMap<D, T>` — \(O(1)\); A map that gives every position of `D` the value `init`: one run, or None when `D` is empty.
+- `fn new(var init: T) -> IntervalMap<D, T>` — \(O(1)\); A map that gives every position of `D` the value `init`: one run, or None when `D` is empty.
 - `fn from(a: [D]T) -> IntervalMap<D, T> where T: Eq` — \(O(\lvert D \rvert)\); The map holding `a[i]` at every position `i`, stored as maximal runs of equal values.
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal runs, i.e.
-- `fn get(self, i: D) -> T` — \(O(\log \mathit{runs})\); The value at position `i`.; traps: when `i` is outside `D`
-- `fn run_at(self, i: D) -> (range: Range<D>, val: T)` — \(O(\log \mathit{runs})\); The maximal run containing position `i` and its value.; traps: when `i` is outside `D`
-- `fn assign(mut self, r: Range<D>, val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq` — \(O((1 + \mathit{overwritten}) \log \mathit{runs})\) amortized; Give every position of `r` the value `val`, then merge it with equal neighbouring runs so all runs stay maximal.; traps: when a non-empty `r` reaches outside `D`
-- `fn assign_point(mut self, i: D, val: T) -> T where T: Eq` — \(O(\log \mathit{runs})\); Give position `i` the value `val` and return the value it had.; traps: when `i` is outside `D`
-- `fn set(mut self, i: D, val: T) where T: Eq` — \(O(\log \mathit{runs})\); Give position `i` the value `val`; `assign_point` without the old value, and the write-through place for `m[i] = val`.; traps: when `i` is outside `D`
+- `fn get(self, i: D) -> lends T` — \(O(\log \mathit{runs})\); The value at position `i`.; traps: when `i` is outside `D`
+- `fn run_at(self, i: D) -> lends(self) (range: Range<D>, val: T)` — \(O(\log \mathit{runs})\); The maximal run containing position `i` and its value.; traps: when `i` is outside `D`
+- `fn assign(mut self, r: Range<D>, var val: T, on_old: (Range<D>, T) -> () = (_, _) => ()) where T: Eq` — \(O((1 + \mathit{overwritten}) \log \mathit{runs})\) amortized; Give every position of `r` the value `val`, then merge it with equal neighbouring runs so all runs stay maximal.; traps: when a non-empty `r` reaches outside `D`
+- `fn assign_point(mut self, i: D, var val: T) -> T where T: Eq` — \(O(\log \mathit{runs})\); Give position `i` the value `val` and return the value it had.; traps: when `i` is outside `D`
+- `fn set(mut self, i: D, var val: T) where T: Eq` — \(O(\log \mathit{runs})\); Give position `i` the value `val`; `assign_point` without the old value, and the write-through place for `m[i] = val`.; traps: when `i` is outside `D`
 - `fn range(self, r: Range<D>) -> yields (range: Range<D>, val: T)` — \(O(\log \mathit{runs} + k)\) for `k` pieces; Every run overlapping `r`, clipped to `r`, with its value.; traps: when a non-empty `r` reaches outside `D`
-- `fn each_rev(self) -> yields (range: Range<D>, val: T)` — \(O(1)\) per run; Every maximal run with its value, last first.
+- `fn each_rev(self) -> yields lends(self) (range: Range<D>, val: T)` — \(O(1)\) per run; Every maximal run with its value, last first.
 - `fn first_where(self, from: Cut<D>, ok: T -> Bool) -> ?D` — \(O(\log \mathit{runs} + \mathit{skipped})\) for `skipped` runs that fail `ok`; The first position right of the cut `from` whose value satisfies `ok`, or `None`.
 
 ## `struct IntervalSet<D: Ordered>`
@@ -35,7 +35,7 @@ Fields: `segs: Map<Int, Int>`.
 - `fn remove(mut self, r: Range<D>)` — \(O((1 + \mathit{split}) \log \mathit{runs})\) amortized; Remove every position of `r`; a run straddling an end of `r` is cut there.; traps: when a non-empty `r` reaches outside `D`
 - `fn contains_range(self, r: Range<D>) -> Bool` — \(O(\log \mathit{runs})\); Whether every position of `r` is in the set, i.e.; traps: when a non-empty `r` reaches outside `D`
 - `fn run_at(self, i: D) -> ?Range<D>` — \(O(\log \mathit{runs})\); The maximal run containing position `i`, or `None` when `i` is not in the set.; traps: when `i` is outside `D`
-- `fn next_covered(self, from: D) -> ?D` — \(O(\log \mathit{runs})\); The first position at or after `from` that is in the set, or `None`.; traps: when `from` is outside `D`
+- `fn next_covered(self, var from: D) -> ?D` — \(O(\log \mathit{runs})\); The first position at or after `from` that is in the set, or `None`.; traps: when `from` is outside `D`
 - `fn next_gap(self, from: D) -> ?D` — \(O(\log \mathit{runs})\); The first position at or after `from` that is not in the set (a dynamic mex), or `None` when every position from `from` to the end of `D` is covered.; traps: when `from` is outside `D`
 - `@get fn covered(self) -> Int` — \(O(1)\); The number of positions in the set.
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal runs.
@@ -53,20 +53,20 @@ Fields: `segs: Map<Int, Int>`.
 - `@get fn covered(self) -> Int` — \(O(1)\); The total number of coordinates in the set.
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal intervals.
 
-## `struct SparseIntervalMap<T>`
+## `struct SparseIntervalMap<T: Clone>`
 
 Interval partition map over unbounded `Int` coordinates `[lo, hi)` (ODT without coordinate compression).
 
 Fields: `lo: Int`, `segs: Map<Int, (hi: Int, val: T)>`.
 
-- `fn new(lo: Int, hi: Int, init: T) -> SparseIntervalMap<T>` — \(O(1)\); A map giving every coordinate of `lo..hi` the value `init`: one run, or None when `lo == hi`.; traps: when `lo > hi`
+- `fn new(lo: Int, hi: Int, var init: T) -> SparseIntervalMap<T>` — \(O(1)\); A map giving every coordinate of `lo..hi` the value `init`: one run, or None when `lo == hi`.; traps: when `lo > hi`
 - `@get fn runs(self) -> Int` — \(O(1)\); The number of maximal runs of equal values.
-- `fn get(self, i: Int) -> T` — \(O(\log \mathit{runs})\); The value at coordinate `i`.; traps: when `i` is outside `lo..hi`
-- `fn run_at(self, i: Int) -> (range: Range<Int>, val: T)` — \(O(\log \mathit{runs})\); The maximal run containing coordinate `i` and its value.; traps: when `i` is outside `lo..hi`
-- `fn assign(mut self, r: Range<Int>, val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq` — \(O((1 + \mathit{removed}) \log \mathit{runs})\) amortized; Give every coordinate of `r` the value `val`, then merge with equal neighbouring runs.; traps: when a non-empty `r` reaches outside `lo..hi`
+- `fn get(self, i: Int) -> lends T` — \(O(\log \mathit{runs})\); The value at coordinate `i`.; traps: when `i` is outside `lo..hi`
+- `fn run_at(self, i: Int) -> lends(self) (range: Range<Int>, val: T)` — \(O(\log \mathit{runs})\); The maximal run containing coordinate `i` and its value.; traps: when `i` is outside `lo..hi`
+- `fn assign(mut self, r: Range<Int>, var val: T, on_old: (Range<Int>, T) -> () = (_, _) => ()) where T: Eq` — \(O((1 + \mathit{removed}) \log \mathit{runs})\) amortized; Give every coordinate of `r` the value `val`, then merge with equal neighbouring runs.; traps: when a non-empty `r` reaches outside `lo..hi`
 - `fn update(mut self, r: Range<Int>, f: T -> T) where T: Eq` — \(O((1 + \mathit{touched}) \log \mathit{runs})\); Replace the value `v` of every run overlapping `r`, clipped to `r`, with `f(v)`, then merge equal neighbours.; traps: when a non-empty `r` reaches outside `lo..hi`
 - `fn range(self, r: Range<Int>) -> yields (range: Range<Int>, val: T)` — \(O(\log \mathit{runs} + k)\) for `k` pieces; Every run overlapping `r`, clipped to `r`, with its value.; traps: when a non-empty `r` reaches outside `lo..hi`
-- `fn each_rev(self) -> yields (range: Range<Int>, val: T)` — \(O(1)\) per run; Every maximal run with its value, last first.
+- `fn each_rev(self) -> yields lends(self) (range: Range<Int>, val: T)` — \(O(1)\) per run; Every maximal run with its value, last first.
 
 ## Example
 

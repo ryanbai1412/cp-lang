@@ -13,8 +13,8 @@ Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 Fields: `t: List<T>`.
 
 - `fn new(a: ?[D]T = None) -> Fenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
-- `fn add(mut self, i: D, x: T)` — \(O(\log \lvert D \rvert)\); Add `x` to the value at position `i`: `a[i] += x`.; traps: when `i` is outside `D`
-- `fn prefix(self, b: Cut<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The sum of every position left of the cut `b`.; traps: never (`b` is a cut of `D` by type)
+- `fn add(mut self, i: D, x: T)`
+- `fn prefix(self, b: Cut<D>) -> T where T: Zero`
 - `fn fold(self, r: Range<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The sum over the positions of `r`: `prefix(r.r) - prefix(r.l)`.; traps: when a non-empty `r` reaches outside `D`
 - `fn first_ge(self, target: T) -> ?Cut<D> where T: Ord + Zero` — \(O(\log \lvert D \rvert)\); The smallest cut `b` with `prefix(b) >= target`, by binary lifting over the tree; `None` when even the whole sum is below `target`.; traps: never (negative values give an unspecified cut, not a trap)
 - `fn kth(self, k: 1..) -> ?D where T: Ord + Zero + FromInt` — \(O(\log \lvert D \rvert)\); The `k`-th item counting from 1, when position `d` holds `a[d]` items: the first `d` with `prefix(d.r) >= k`, or `None` when fewer than `k` items exist in total.; traps: when `k < 1` (negative values give an unspecified position, not a trap)
@@ -44,7 +44,7 @@ Range add and point get via a difference Fenwick tree.
 
 Fields: `t: List<T>`.
 
-- `fn new(a: ?[D]T = None) -> DualFenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A range-add, point-get Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
+- `fn new(a: ?[D]T = None) -> DualFenwick<D, T> where T: Zero + Clone` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A range-add, point-get Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
 - `fn add(mut self, r: Range<D>, x: T) where T: Zero` — \(O(\log \lvert D \rvert)\); Add `x` to every position of `r`.; traps: when a non-empty `r` reaches outside `D`
 - `fn get(self, i: D) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The current value at position `i`: its initial value plus every `x` added over a range containing `i`.; traps: when `i` is outside `D`
 - `fn clear(mut self) where T: Zero` — \(O(\lvert D \rvert)\); Reset every value to zero, keeping the domain and the allocation.
@@ -69,7 +69,7 @@ Fields: `t: List<T>`.
 
 - `fn new(a: ?[D]T = None) -> XorFenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A xor Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
 - `fn add(mut self, i: D, x: T)` — \(O(\log \lvert D \rvert)\); Xor `x` into the value at position `i`: `a[i] ^= x`.; traps: when `i` is outside `D`
-- `fn prefix(self, b: Cut<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The xor of every position left of the cut `b`.; traps: never (`b` is a cut of `D` by type)
+- `fn prefix(self, b: Cut<D>) -> T where T: Zero`
 - `fn xor(self, r: Range<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The xor over the positions of `r`.; traps: when a non-empty `r` reaches outside `D`
 
 ## `struct SparseFenwick2D<T: Add + Sub>`

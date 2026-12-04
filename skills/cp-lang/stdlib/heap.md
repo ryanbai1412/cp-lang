@@ -17,19 +17,19 @@ A priority queue on `<`.
 Fields: `lt: ?((T, T) -> Bool)`.
 
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> Heap<T>` — \(O(1)\); Create an empty `Heap<T>`, optionally ordered by key extractor `by:` (W7).
-- `fn of<K: Ord>(xs: List<T>, by: ?(T -> K) = None) -> Heap<T>` — \(O(n)\); Build a `Heap<T>` from `xs` via Floyd heapify.
+- `fn of<K: Ord>(var xs: List<T>, by: ?(T -> K) = None) -> Heap<T>` — \(O(n)\); Build a `Heap<T>` from `xs` via Floyd heapify.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of elements currently in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the heap is empty.
-- `@get fn peek(self) -> ?T` — \(O(1)\); The smallest element, or `None` if the heap is empty.
+- `@get fn peek(self) -> lends ?T` — \(O(1)\); The smallest element, or `None` if the heap is empty.
 - `fn clear(mut self)` — \(O(1)\); Remove all elements from the heap.
 - `fn take(mut self) -> Heap<T>` — \(O(1)\); Move the heap's contents out in \(O(1)\), leaving `self` empty.
-- `fn push(mut self, x: T)` — \(O(\log n)\), amortized over list growth; Push `x` into the heap.
-- `fn pop(mut self) -> ?T` — \(O(\log n)\); Remove and return the smallest element, or `None` if the heap is empty.
+- `fn push(mut self, var x: T)` — \(O(\log n)\), amortized over list growth; Push `x` into the heap.
+- `fn pop(mut self) -> ?T`
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the storage grows, \(O(1)\) otherwise; Reserve backing storage for at least `cap` elements.
-- `fn push_pop(mut self, x: T) -> T` — \(O(\log n)\); \(O(1)\) when `x` is returned; Push `x` and pop the minimum in one sift.
-- `fn replace_top(mut self, x: T) -> ?T` — \(O(\log n)\); Replace the minimum with `x` and return the old minimum (or `None` if empty).
-- `fn push_all(mut self, items: Seq<T>)` — \(O(k \log n)\) for `k` items; Push all elements of `items`.
-- `fn drain(mut self) -> yields T` — \(O(\log n)\) per step; Pop and yield all elements in ascending order, leaving the heap empty.
+- `fn push_pop(mut self, var x: T) -> T` — \(O(\log n)\); \(O(1)\) when `x` is returned; Push `x` and pop the minimum in one sift.
+- `fn replace_top(mut self, var x: T) -> ?T` — \(O(\log n)\); Replace the minimum with `x` and return the old minimum (or `None` if empty).
+- `fn push_all(mut self, items: Seq<T>) where T: Clone` — \(O(k \log n)\) for `k` items; Push all elements of `items`.
+- `fn drain(mut self) -> yields T`
 
 ## `struct ErasableHeap<T: Ord>`
 
@@ -42,12 +42,12 @@ Fields: `live: Heap<T>`, `dead: Heap<T>`.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no active elements remain.
 - `fn clear(mut self)` — \(O(1)\); Remove all elements from the heap.
 - `fn take(mut self) -> ErasableHeap<T>` — \(O(1)\); Move the heap's contents out in \(O(1)\), leaving `self` empty.
-- `fn push(mut self, x: T)` — \(O(\log n)\); Push `x` into the heap.
-- `fn remove(mut self, x: T)` — \(O(\log n)\); Schedule one copy of `x` for lazy removal (`x` must be present).; traps: never in release; debug traps when `x` is found not to be present
-- `fn peek(mut self) -> ?T` — \(O(\log n)\) amortized; Return the smallest active element, or `None` if empty.
+- `fn push(mut self, var x: T)` — \(O(\log n)\); Push `x` into the heap.
+- `fn remove(mut self, var x: T)` — \(O(\log n)\); Schedule one copy of `x` for lazy removal (`x` must be present).; traps: never in release; debug traps when `x` is found not to be present
+- `fn peek(mut self) -> lends ?T` — \(O(\log n)\) amortized; Return the smallest active element, or `None` if empty.
 - `fn pop(mut self) -> ?T` — \(O(\log n)\) amortized; Remove and return the smallest active element, or `None` if empty.
 
-## `struct IndexedHeap<D, K: Ord>`
+## `struct IndexedHeap<D: Domain, K: Ord>`
 
 Domain-keyed min-heap over `D` supporting \(O(\log n)\) `set`, `decrease`, `increase`, `remove`, and `pop`, plus \(O(1)\) `contains`, `get`, and `peek`.
 
@@ -56,8 +56,8 @@ Fields: `heap: List<D>`, `pos: [D]Int`, `keys: [D]?K`.
 - `fn new() -> IndexedHeap<D, K>` — \(O(\lvert D \rvert)\); Create an empty `IndexedHeap<D, K>`.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of keys currently in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the heap is empty.
-- `fn get(self, v: D) -> ?K` — \(O(1)\); Current priority of `v`, or `None` if absent.
-- `@get fn peek(self) -> ?(D, K)` — \(O(1)\); Pair `(v, key)` with the smallest key, or `None` if empty.
+- `fn get(self, v: D) -> lends ?K` — \(O(1)\); Current priority of `v`, or `None` if absent.
+- `@get fn peek(self) -> lends ?(D, K)` — \(O(1)\); Pair `(v, key)` with the smallest key, or `None` if empty.
 - `fn clear(mut self)` — \(O(\mathit{len})\); Remove all entries from the heap.
 - `fn set(mut self, v: D, k: K)` — \(O(\log n)\); Insert `v` with key `k`, or update `v`'s key to `k`.
 - `fn decrease(mut self, v: D, k: K) -> Bool` — \(O(\log n)\); Insert `v` with `k`, or lower its key to `k` if `k` is smaller.
@@ -72,34 +72,34 @@ Double-ended priority queue (min-max heap).
 Fields: `lt: ?((T, T) -> Bool)`.
 
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> MinMaxHeap<T>` — \(O(1)\); Create an empty `MinMaxHeap<T>`, optionally ordered by key extractor `by:` (W7).
-- `fn of(xs: List<T>) -> MinMaxHeap<T>` — \(O(n)\); Build a `MinMaxHeap<T>` from `xs` in linear time.
+- `fn of(var xs: List<T>) -> MinMaxHeap<T>` — \(O(n)\); Build a `MinMaxHeap<T>` from `xs` in linear time.
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the storage grows, \(O(1)\) otherwise; Reserve backing storage for at least `cap` elements.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of elements currently in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the heap is empty.
-- `@get fn first(self) -> ?T` — \(O(1)\); The smallest element, or `None` if empty.
-- `@get fn last(self) -> ?T` — \(O(1)\); The largest element, or `None` if empty.
-- `fn push(mut self, x: T)` — \(O(\log n)\), amortized over list growth; Insert `x`.
+- `@get fn first(self) -> lends ?T` — \(O(1)\); The smallest element, or `None` if empty.
+- `@get fn last(self) -> lends ?T` — \(O(1)\); The largest element, or `None` if empty.
+- `fn push(mut self, var x: T)` — \(O(\log n)\), amortized over list growth; Insert `x`.
 - `fn pop_first(mut self) -> ?T` — \(O(\log n)\); Remove and return the smallest element, or `None` if empty.
 - `fn pop_last(mut self) -> ?T` — \(O(\log n)\); Remove and return the largest element, or `None` if empty.
 - `fn clear(mut self)` — \(O(1)\); Remove all elements.
 - `fn take(mut self) -> MinMaxHeap<T>` — \(O(1)\); Move contents out in \(O(1)\), leaving `self` empty.
 
-## `struct MeldHeap<T: Ord>`
+## `struct MeldHeap<T: Ord + Clone>`
 
 One meldable min-heap (a skew heap) that owns its nodes, with \(O(1)\) lazy offset `add_all` when `T: Add`.
 
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeap<T>` — \(O(1)\); Create an empty `MeldHeap<T>`, optionally ordered by key extractor `by:` (W7).
-- `fn of(xs: List<T>) -> MeldHeap<T>` — \(O(n)\); Build a `MeldHeap<T>` from `xs`.
+- `fn of(var xs: List<T>) -> MeldHeap<T>` — \(O(n)\); Build a `MeldHeap<T>` from `xs`.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of elements currently in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the heap is empty.
-- `@get fn peek(self) -> ?T` — \(O(1)\); The smallest element, or `None` if empty.
-- `@get fn top(self) -> ?T` — \(O(1)\); The smallest element, or `None` if empty (alias for `peek`).
-- `fn push(mut self, x: T)` — \(O(\log n)\) amortized; Push `x` into the heap.
-- `fn push_all(mut self, items: Seq<T>)` — \(O(k \log n)\) amortized for `k` items; Push all elements of `items`.
+- `@get fn peek(self) -> lends ?T` — \(O(1)\); The smallest element, or `None` if empty.
+- `@get fn top(self) -> lends ?T` — \(O(1)\); The smallest element, or `None` if empty (alias for `peek`).
+- `fn push(mut self, var x: T)` — \(O(\log n)\) amortized; Push `x` into the heap.
+- `fn push_all(mut self, items: Seq<T>) where T: Clone` — \(O(k \log n)\) amortized for `k` items; Push all elements of `items`.
 - `fn pop(mut self) -> ?T` — \(O(\log n)\) amortized; Remove and return the smallest element, or `None` if empty.
-- `fn meld(mut self, other: MeldHeap<T>)` — \(O(k + \log n)\) amortized for the smaller heap's `k` nodes; melding `n` one-element heaps; Meld `other` into `self` (consuming `other`).
+- `fn meld(mut self, var other: MeldHeap<T>)` — \(O(k + \log n)\) amortized for the smaller heap's `k` nodes; melding `n` one-element heaps; Meld `other` into `self` (consuming `other`).
 - `fn absorb(mut self, mut other: MeldHeap<T>)` — as `meld`: \(O(k + \log n)\) amortized for the smaller heap's `k` nodes; Meld `other` into `self`, leaving `other` empty.
-- `fn add_all(mut self, delta: T) where T: Add` — \(O(1)\); Add `delta` lazily to every element (for additive types).; traps: never (overflow wraps in release, traps in debug)
+- `fn add_all(mut self, delta: T) where T: Add + Clone` — \(O(1)\); Add `delta` lazily to every element (for additive types).; traps: never (overflow wraps in release, traps in debug)
 - `fn clear(mut self)` — \(O(1)\); Remove all elements.
 - `fn take(mut self) -> MeldHeap<T>` — \(O(1)\); Move contents out in \(O(1)\), leaving `self` empty.
 - `fn drain(mut self) -> List<T>` — \(O(n \log n)\); Pop and return all elements in ascending order, leaving `self` empty.
@@ -116,14 +116,14 @@ One heap in a `MeldHeaps<T>` pool: a handle, so copying it is \(O(1)\).
 A pool of meldable min-heaps (skew heaps) that keep their nodes in one shared list.
 
 - `fn new<K: Ord>(by: ?(T -> K) = None) -> MeldHeaps<T>` — \(O(1)\); An empty pool, optionally ordered by key extractor `by:`.
-- `fn of(mut self, xs: List<T>) -> Meld<T>` — \(O(n)\); A new heap in the pool holding `xs`.
+- `fn of(mut self, var xs: List<T>) -> Meld<T>` — \(O(n)\); A new heap in the pool holding `xs`.
 - `fn reserve(mut self, nodes: Len)` — \(O(\mathit{nodes})\); Preallocate room for `nodes` heap nodes in total (one per element live at once, as a popped element's node is reused), so later pushes do not regrow the pool.; traps: when `nodes < 0` or `nodes >= 2^31`
-- `fn top(self, h: Meld<T>) -> ?T` — \(O(1)\); The smallest element of `h`, or `None` if it is empty.; traps: when `h` is a stale copy (see `Meld`)
-- `fn push(mut self, mut h: Meld<T>, x: T)` — \(O(\log n)\) amortized; Push `x` into `h`.; traps: when `h` is a stale copy (see `Meld`)
-- `fn push_all(mut self, mut h: Meld<T>, items: Seq<T>)` — \(O(k \log n)\) amortized for `k` items; Push every element of `items` into `h`.; traps: when `h` is a stale copy (see `Meld`)
+- `fn top(self, h: Meld<T>) -> lends ?T` — \(O(1)\); The smallest element of `h`, or `None` if it is empty.; traps: when `h` is a stale copy (see `Meld`)
+- `fn push(mut self, mut h: Meld<T>, var x: T)` — \(O(\log n)\) amortized; Push `x` into `h`.; traps: when `h` is a stale copy (see `Meld`)
+- `fn push_all(mut self, mut h: Meld<T>, items: Seq<T>) where T: Clone` — \(O(k \log n)\) amortized for `k` items; Push every element of `items` into `h`.; traps: when `h` is a stale copy (see `Meld`)
 - `fn pop(mut self, mut h: Meld<T>) -> ?T` — \(O(\log n)\) amortized; Remove and return the smallest element of `h`, or `None` if it is empty.; traps: when `h` is a stale copy (see `Meld`)
 - `fn meld(mut self, a: Meld<T>, b: Meld<T>) -> Meld<T>` — \(O(\log n)\) amortized, no copying; The heap holding `a` and `b`, as `MergeSegs.merge` is.; traps: when `a` or `b` is a stale copy (see `Meld`), or both are the same heap
-- `fn add_all(mut self, h: Meld<T>, delta: T) where T: Add` — \(O(1)\); Add `delta` lazily to every element of `h` (for additive types).; traps: when `h` is a stale copy (see `Meld`); overflow wraps in release, traps in debug
+- `fn add_all(mut self, h: Meld<T>, delta: T) where T: Add + Clone` — \(O(1)\); Add `delta` lazily to every element of `h` (for additive types).; traps: when `h` is a stale copy (see `Meld`); overflow wraps in release, traps in debug
 - `fn drain(mut self, mut h: Meld<T>) -> List<T>` — \(O(n \log n)\); Pop all of `h` in ascending order, leaving it empty.; traps: when `h` is a stale copy (see `Meld`)
 
 ## `struct MaxHeap<T: Ord>`
@@ -133,28 +133,28 @@ A pool of meldable min-heaps (skew heaps) that keep their nodes in one shared li
 Fields: `h: Heap<Desc<T>>`.
 
 - `fn new() -> MaxHeap<T>` — \(O(1)\); An empty `MaxHeap<T>`.
-- `fn of(xs: List<T>) -> MaxHeap<T>` — \(O(n)\); Build a `MaxHeap<T>` from `xs` via Floyd heapify.
+- `fn of(var xs: List<T>) -> MaxHeap<T>` — \(O(n)\); Build a `MaxHeap<T>` from `xs` via Floyd heapify.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of elements currently in the heap.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the heap is empty.
-- `@get fn peek(self) -> ?T` — \(O(1)\); The largest element, or `None` when empty.
+- `@get fn peek(self) -> lends ?T` — \(O(1)\); The largest element, or `None` when empty.
 - `fn clear(mut self)` — \(O(1)\); Remove every element.
 - `fn take(mut self) -> MaxHeap<T>` — \(O(1)\); Move the contents out, leaving this heap empty.
-- `fn push(mut self, x: T)` — \(O(\log n)\); Add `x`.
+- `fn push(mut self, var x: T)` — \(O(\log n)\); Add `x`.
 - `fn pop(mut self) -> ?T` — \(O(\log n)\); Remove and return the largest element, or `None` when empty.
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the storage grows, \(O(1)\) otherwise; Make room for `cap` elements in total.
-- `fn push_pop(mut self, x: T) -> T` — \(O(\log n)\); \(O(1)\) when `x` is returned; Push `x`, then pop and return the largest element.
-- `fn replace_top(mut self, x: T) -> ?T` — \(O(\log n)\); Pop the largest element, then push `x`; returns the popped one, or `None` (and only pushes) when empty.
-- `fn push_all(mut self, items: Seq<T>)` — \(O(n + k \log(n + k))\); Push every element of `items`.
+- `fn push_pop(mut self, var x: T) -> T` — \(O(\log n)\); \(O(1)\) when `x` is returned; Push `x`, then pop and return the largest element.
+- `fn replace_top(mut self, var x: T) -> ?T` — \(O(\log n)\); Pop the largest element, then push `x`; returns the popped one, or `None` (and only pushes) when empty.
+- `fn push_all(mut self, items: Seq<T>) where T: Clone` — \(O(n + k \log(n + k))\); Push every element of `items`.
 - `fn drain(mut self) -> yields T` — \(O(\log n)\) per step; Pop and yield every element, largest first, leaving the heap empty.
 
 ## `struct Settle<K: Hash + Eq, P>(best: (P, P) -> P = min)`
 
 A keyed frontier where each key pops exactly once.
 
-- `fn offer(mut self, k: K, p: P) where P: Eq` — \(O(\log n)\) amortized, `n` the offers so far; Offer priority `p` for key `k`: an unsettled key keeps `best(old, p)` (or `p` when it had None); a settled key ignores the offer.
-- `fn pop(mut self) -> ?(K, P) where P: Eq` — \(O(\log n)\) amortized, `n` the offers so far; Settle and return the unsettled key whose priority is best, with that priority, or `None` when every offered key has settled.
+- `fn offer(mut self, k: K, var p: P) where P: Eq + Clone, K: Clone` — \(O(\log n)\) amortized, `n` the offers so far; Offer priority `p` for key `k`: an unsettled key keeps `best(old, p)` (or `p` when it had None); a settled key ignores the offer.
+- `fn pop(mut self) -> ?(K, P) where P: Eq, K: Clone` — \(O(\log n)\) amortized, `n` the offers so far; Settle and return the unsettled key whose priority is best, with that priority, or `None` when every offered key has settled.
 - `fn settled(self, k: K) -> Bool` — \(O(1)\) expected; Whether `k` has popped.
-- `fn get(self, k: K) -> ?P` — \(O(1)\) expected; The best priority offered for `k` so far (for a settled key, the one it popped with), or `None` if `k` was never offered.
+- `fn get(self, k: K) -> lends ?P` — \(O(1)\) expected; The best priority offered for `k` so far (for a settled key, the one it popped with), or `None` if `k` was never offered.
 
 ## Example
 

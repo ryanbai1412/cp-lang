@@ -16,7 +16,7 @@ An unordered pair of distinct positions `lo` and `hi` of `V`, `lo` before `hi`.
 
 ## Functions
 
-- `fn symmetric<V, T>(self: [Pair<V>]T, diag: T) -> [V, V]T` — \(O(n^2)\) for `n == V.count`; allocates the matrix; The full square matrix of a per-pair table: `m[u, v] == m[v, u] == self[u, v]` for `u != v`, and `diag` at every `m[v, v]`.
+- `fn symmetric<V, T: Clone>(self: [Pair<V>]T, diag: T) -> [V, V]T`
 
 ## Example
 

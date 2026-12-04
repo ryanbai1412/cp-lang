@@ -16,7 +16,7 @@ The primes up to `n` by a sieve of Eratosthenes over the odd numbers, kept as a 
 
 Fields: `top: Int`, `odd_composite: List<U64>`.
 
-- `fn new(n: 0..) -> Sieve` — \(O(n \log \log n)\) time, \(4n + n / 16\) bytes plus 4 bytes a prime; A sieve up to `n`: which of `0..=n` are prime, the primes, and `spf` by a linear sieve over the primes.; traps: when `n < 0` or `n > 2_000_000_000`
+- `fn new(n: 0..) -> Sieve`
 - `@get fn spf(self) -> lends List<SieveVal>` — \(O(1)\), lent; The smallest prime factor of every `0..=n`, with `spf[0]` and `spf[1]` 0, built with the sieve.
 - `fn is_prime(self, x: Int) -> Bool` — \(O(1)\); Whether `x` is prime, for `0 <= x <= n`, from the primality bitset.; traps: when `x` is outside `0..=n`
 - `fn factor(self, x: Int) -> List<(Int, Int)>` — \(O(\log x)\); The prime factorization of `x` in `1..=n` as `(prime, exponent)` pairs, by repeated `spf`.; traps: when `x` is outside `1..=n`
@@ -50,13 +50,13 @@ An exponent `e >= 0` kept small enough to reduce: `v` is `e` itself when `e < m`
 
 - `fn of(e: 0.., m: Int) -> Exp` — \(O(1)\); `e` kept for the modulus `m`.; traps: when `e < 0` or `m < 1`
 
-## `struct DirichletSum<T: Add + Sub + Mul + Div>`
+## `struct DirichletSum<T: Add + Sub + Mul + Div + Clone>`
 
 \(O(n^{2/3})\) time and memory.
 
 Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: Map<Int, T>`.
 
-- `fn new(n: 0.., f_small: List<T>, g_sum: Int -> T, fg_sum: Int -> T) -> DirichletSum<T> where T: Zero` — \(O(\mathit{f\_small}.\mathit{len})\) to build; queries as `sum`; A Du's-sieve cache for the prefix sums `F(m) = sum_{k=1..=m} f(k)` of a multiplicative `f`, up to `n`.; traps: when `n < 0`
+- `fn new(n: 0.., f_small: List<T>, var g_sum: Int -> T, var fg_sum: Int -> T) -> DirichletSum<T> where T: Zero` — \(O(\mathit{f\_small}.\mathit{len})\) to build; queries as `sum`; A Du's-sieve cache for the prefix sums `F(m) = sum_{k=1..=m} f(k)` of a multiplicative `f`, up to `n`.; traps: when `n < 0`
 - `fn sum(mut self, m: Int) -> T where T: One + Eq` — \(O(1)\) cached; \(O(n^{2/3})\) total across all `n / i` queries; The prefix sum `F(m) = sum_{k=1..=m} f(k)`, with `F(0) == 0`.; traps: when `m` is outside `0..=n`, or `g(1)` is not invertible
 
 ## `struct Ratio(pub p: Int, q: Int)`
@@ -81,7 +81,7 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 
 ## Functions
 
-- `fn gcd(a: Int, b: Int) -> Int` — \(O(\log \min(\lvert a \rvert, \lvert b \rvert))\); The greatest common divisor of `a` and `b`, never negative; `gcd(0, 0) == 0`.; traps: when the result is `2^63` (`gcd(Int.MIN, 0)` or `gcd(Int.MIN, Int.MIN)`)
+- `fn gcd(a: Int, b: Int) -> Int`
 - `fn lcm(a: Int, b: Int) -> Int` — \(O(\log \min(\lvert a \rvert, \lvert b \rvert))\); The least common multiple of `a` and `b`, never negative; 0 when either is 0.; traps: when the result overflows `Int`
 - `@get fn isqrt(self: 0..) -> Int` — \(O(1)\); The exact floor square root `floor(sqrt(x))` of `x >= 0`, with no float rounding loss.; traps: when `self < 0`
 - `fn ceil_sqrt(x: Int) -> Int` — \(O(1)\); The exact ceiling square root `ceil(sqrt(x))` of `x >= 0`.; traps: when `self < 0`
@@ -114,7 +114,7 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 - `fn exp<N: Real>(x: N) -> F64` — \(O(1)\); `e` to the power `x`.
 - `fn ln<N: Real>(x: N) -> F64` — \(O(1)\); The natural logarithm of `x`.; traps: when `x < 0`
 - `fn bit_len(x: Int) -> Int` — \(O(1)\); The number of bits needed to write `x >= 0`: `bit_len(0) == 0`, `bit_len(5) == 3`.; traps: when `self < 0`
-- `fn digits(self: 0.., base: Int = 10) -> List<Int>` — \(O(\mathit{log\_base} x)\); The digits of `x >= 0` in `base`, lowest first; `0` has the one digit `0`.; traps: when `self < 0` or `base < 2`
+- `fn digits(self: 0.., base: Int = 10) -> List<Int>`
 - `fn to_str(self: Int, base: Int = 10) -> Str` — \(O(\log \lvert \mathit{self} \rvert)\); `self` written in `base` (2..=36), highest digit first, lowercase letters past 9, a leading `-` when negative.; traps: when `base` is outside `2..=36`
 - `@get fn sign(self: Int) -> Sign` — \(O(1)\); The side of zero `self` is on: `Neg`, `Zero` or `Pos`.
 - `fn bit(self: Int, i: 0..) -> Bool` — \(O(1)\); Whether bit `i` of `self` is set, bit 0 the lowest, in two's complement.; traps: when `i < 0`
@@ -126,7 +126,7 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 - `fn crt(r1: Int, m1: 1.., r2: Int, m2: Int) -> ?(Int, Int)` — \(O(\log \min(m1, m2))\); The solution of `x = r1 (mod m1)`, `x = r2 (mod m2)` as `(r, m)` with `m = lcm(m1, m2)` and `0 <= r < m`, or `None` if there is None.; traps: when `m1 < 1` or `m2 < 1`, or `lcm(m1, m2)` overflows
 - `fn crt_all(eqs: List<(Int, Int)>) -> ?(Int, Int)` — \(O(\mathit{eqs}.\mathit{len} \cdot \log \mathit{lcm})\); The solution of the system `x = r (mod m)` for every `(r, m)` in `eqs`, as `(r, m)` with `0 <= r < m`, or `None` if inconsistent: `crt` folded left to right from `(0, 1)`.; traps: when some `m < 1`, or the running lcm overflows
 - `fn mul_mod(a: Int, b: Int, m: 1..) -> Int` — \(O(1)\); `a * b mod m` without overflow, in `0..m` for `m >= 1`: through `I128` when the product could leave `Int`.; traps: when `m < 1`
-- `fn pow_mod(a: Int, e: 0.., m: Int) -> Int` — \(O(\log e)\) multiplications, each \(O(1)\); `a ** e mod m`, in `0..m`, for `e >= 0` and `m >= 1`; `a ** 0` is `1 % m`.; traps: when `e < 0` or `m < 1`
+- `fn pow_mod(a: Int, e: 0.., m: Int) -> Int`
 - `fn is_prime(x: Int) -> Bool` — \(O(\log^2 x)\); Is `x` prime?
 - `fn phi(x: 1..) -> Int` — \(O(\sqrt x)\) for `x <= 1_000_000`; \(O(x^{1/4} \log x)\) expected above; Euler's totient of `x >= 1`: how many of `1..=x` are coprime to `x`.; traps: when `x < 1`
 - `fn pow_exp(a: 0.., x: Exp, m: Int) -> Exp` — \(O(\log x.v)\) multiplications, each \(O(1)\); `a ** e` kept for the modulus `m`, where `x` keeps `e` for `phi(m)`: `pow_exp(a, x, m).v % m` is `a ** e mod m`, and the result is the exponent the next modulus up, the `M` with `phi(M) == m`, raises by.; traps: when `a < 0` or `m < 1`
@@ -139,10 +139,10 @@ Fields: `pre: List<T>`, `g_sum: Int -> T`, `fg_sum: Int -> T`, `g1: T`, `memo: M
 - `fn prime_count(n: Int) -> Int` — \(O(n^{3/4} / \log n)\) time, \(O(\sqrt n)\) memory; The number of primes `<= n` (Lucy_Hedgehog); 0 for `n < 2`.
 - `fn floor_quotients(n: Int, from: 1.. = 1) -> yields (q: Int, lo: Int, hi: Int)` — \(O(\sqrt n)\); Each distinct floor quotient `q = n / i` for `i` in `from..=n`, with the half-open range `lo..hi` of the `i` that give it.; traps: when `from < 1`
 - `fn each_divisor(x: 1..) -> yields Int` — \(O(x^{1/4} + d(x))\) expected; Each positive divisor of `x >= 1`, from `factor(x)`, without building a list.; traps: when `x < 1`
-- `fn submasks(mask: 0..) -> yields Int` — \(O(2^\mathit{popcount}(\mathit{mask}))\); Every submask of `mask`, in descending order, ending with 0.; traps: when `mask < 0`
+- `fn submasks(mask: 0..) -> yields Int`
 - `fn bit_subsets(n: 0.., k: Int) -> yields Int` — \(O(C(n, k))\); Every subset of `0..n` with exactly `k` elements, as a bitmask, in ascending order (Gosper's hack).; traps: when `n < 0`, `k < 0` or `n > 62`
 - `fn dirichlet_convolve<T: Add + Mul + Zero>(a: List<T>, b: List<T>, n: 0..) -> List<T>` — \(O(n \log n)\) time, \(O(n)\) memory; The Dirichlet convolution `(a * b)[k] = sum_{d \| k} a[d] * b[k / d]` for `k` in `1..=n`.; traps: when `n < 0`, or `a.len` or `b.len` is below `n + 1`
-- `fn dirichlet_inv<T: Sub + Mul + Div + Zero + One>(a: List<T>, n: 0..) -> List<T> where T: Add + Eq` — \(O(n \log n)\) time, \(O(n)\) memory; The Dirichlet inverse of `a` on `1..=n`: the `b` with `a * b` the unit (1 at 1, 0 elsewhere).; traps: when `n < 0`, `a.len < n + 1`, or `a[1]` is not invertible
+- `fn dirichlet_inv<T: Sub + Mul + Div + Zero + One + Clone>(a: List<T>, n: 0..) -> List<T> where T: Add + Eq` — \(O(n \log n)\) time, \(O(n)\) memory; The Dirichlet inverse of `a` on `1..=n`: the `b` with `a * b` the unit (1 at 1, 0 elsewhere).; traps: when `n < 0`, `a.len < n + 1`, or `a[1]` is not invertible
 - `fn sum_phi(n: Int) -> Int` — \(O(n^{2/3})\) time and memory; The totient summatory function `sum_{k=1..=n} phi(k)`; 0 for `n <= 0`.; traps: when the sum overflows `Int`
 - `fn sum_mobius(n: Int) -> Int` — \(O(n^{2/3})\) time and memory; The Mertens function `sum_{k=1..=n} mu(k)`; 0 for `n <= 0`.
 - `fn sum_multiplicative<T: Add + Sub + Mul + Zero + One>(n: Int, prime_pow: (Int, Int, Int) -> T, prime_sum: List<T>) -> T` — \(O(n^{3/4} / \log n)\) time, \(O(\sqrt n)\) memory; The prefix sum `sum_{k=1..=n} f(k)` of a multiplicative `f` (Min_25 sieve).; traps: when `n < 0`, or `prime_sum.len` is not the number of distinct `n / i`

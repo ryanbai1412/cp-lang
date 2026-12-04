@@ -9,3 +9,7 @@ Import: `use std.clone.{...}`.
 ## `trait Clone`
 
 `x.clone()`: the explicit deep copy, O(size) (R05.2.2).
+
+## `trait Copy`
+
+`T: Copy`: a value of `T` copies where it is used and never moves, so a generic body may use it again after binding or reading it.

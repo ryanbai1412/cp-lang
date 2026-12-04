@@ -12,10 +12,10 @@ In prelude (no `use` needed): `SparseTable`.
 
 Fields: `n: Len`, `table: List<T>`.
 
-- `fn new(op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a sparse table for the idempotent, associative `op` over the values of `a`.; traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
+- `fn new(var op: (T, T) -> T, a: [D]T) -> SparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a sparse table for the idempotent, associative `op` over the values of `a`.; traps: never (a non-idempotent or non-associative `op` gives unspecified folds; check with `idempotent`)
 - `fn fold(self, r: Range<D>) -> T` — \(O(1)\); The fold of `op` over the positions of the non-empty range `r`, as two overlapping power-of-two windows combined with one `op` call.; traps: when `r` is empty or reaches outside `D`
 - `fn try_fold(self, r: Range<D>) -> ?T` — \(O(1)\); The fold of `r` like `fold`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
-- `fn get(self, i: D) -> T` — \(O(1)\); The original value at position `i` (level 0 of the table).; traps: when `i` is outside `D`
+- `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i` (level 0 of the table).; traps: when `i` is outside `D`
 - `@get fn all(self) -> T` — \(O(1)\); The fold of every position of `D`; `fold(D.all)`.; traps: when `D` is empty
 
 ## `struct DisjointSparseTable<D, T>(op: (T, T) -> T)`
@@ -24,11 +24,11 @@ Disjoint sparse table: \(O(n \log n)\) build and memory, \(O(1)\) range fold for
 
 Fields: `n: Len`, `table: List<T>`.
 
-- `fn new(op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a disjoint sparse table for the associative `op` over `a`.; traps: never (a non-associative `op` gives unspecified folds)
-- `fn fold(self, r: Range<D>) -> T` — \(O(1)\), at most one `op` call; The fold of `op` over the non-empty range `r`, left to right in domain order, so a non-commutative `op` sees its operands in position order.; traps: when `r` is empty or reaches outside `D`
-- `fn try_fold(self, r: Range<D>) -> ?T` — \(O(1)\); The fold of `r` like `fold`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
-- `fn get(self, i: D) -> T` — \(O(1)\); The original value at position `i`.; traps: when `i` is outside `D`
-- `@get fn all(self) -> T` — \(O(1)\); The fold of every position of `D`, left to right; `fold(D.all)`.; traps: when `D` is empty
+- `fn new(var op: (T, T) -> T, a: [D]T) -> DisjointSparseTable<D, T>` — \(O(\lvert D \rvert \log \lvert D \rvert)\) time and memory, `op` called \(O(\lvert D \rvert \log \lvert D \rvert)\) times; Build a disjoint sparse table for the associative `op` over `a`.; traps: never (a non-associative `op` gives unspecified folds)
+- `fn fold(self, r: Range<D>) -> lends T` — \(O(1)\), at most one `op` call; The fold of `op` over the non-empty range `r`, left to right in domain order, so a non-commutative `op` sees its operands in position order.; traps: when `r` is empty or reaches outside `D`
+- `fn try_fold(self, r: Range<D>) -> lends ?T` — \(O(1)\); The fold of `r` like `fold`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
+- `fn get(self, i: D) -> lends T` — \(O(1)\); The original value at position `i`.; traps: when `i` is outside `D`
+- `@get fn all(self) -> lends T` — \(O(1)\); The fold of every position of `D`, left to right; `fold(D.all)`.; traps: when `D` is empty
 
 ## `struct SparseTable2D<R, C, T>(op: (T, T) -> T)`
 
@@ -36,10 +36,10 @@ Fields: `n: Len`, `table: List<T>`.
 
 Fields: `table: List<T>`, `h: Int`, `w: Int`, `lr: Int`, `lc: Int`.
 
-- `fn new(op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>` — \(O(\lvert R \rvert \lvert C \rvert \log \lvert R \rvert \log \lvert C \rvert)\) time and memory; Build a 2-D sparse table for the idempotent, associative `op` over the grid `a`: one `SparseTable` level per power-of-two row height and column width.; traps: never (a non-idempotent `op` gives unspecified folds)
+- `fn new(var op: (T, T) -> T, a: [R, C]T) -> SparseTable2D<R, C, T>` — \(O(\lvert R \rvert \lvert C \rvert \log \lvert R \rvert \log \lvert C \rvert)\) time and memory; Build a 2-D sparse table for the idempotent, associative `op` over the grid `a`: one `SparseTable` level per power-of-two row height and column width.; traps: never (a non-idempotent `op` gives unspecified folds)
 - `fn fold(self, rows: Range<R>, cols: Range<C>) -> T` — \(O(1)\); The fold of `op` over the rectangle `rows` by `cols`, both non-empty: four overlapping power-of-two blocks combined with `op`.; traps: when either range is empty or reaches outside its domain
 - `fn try_fold(self, rows: Range<R>, cols: Range<C>) -> ?T` — \(O(1)\); The rectangle fold like `fold`, or `None` when `rows` or `cols` is empty.; traps: when a range reaches outside its domain on a non-empty rectangle
-- `fn get(self, r: R, c: C) -> T` — \(O(1)\); The original cell value `a[r, c]`.; traps: when `r` is outside `R` or `c` is outside `C`
+- `fn get(self, r: R, c: C) -> lends T` — \(O(1)\); The original cell value `a[r, c]`.; traps: when `r` is outside `R` or `c` is outside `C`
 
 ## `struct LinearRmq<D, T>(before: (T, T) -> Bool)`
 
@@ -47,10 +47,10 @@ A static range min or max in \(O(1)\) per query after \(O(\lvert D \rvert)\) bui
 
 Fields: `n: Len`, `mask: List<U64>`, `nb: Int`, `top: List<Int>`, `keys: Range<D>`.
 
-- `fn new(a: [D]T, before: (T, T) -> Bool = (x, y) => x <y) -> LinearRmq<D, T>: let n = a.len let nb = (n + 63) / 64 let keys = a.keys var q = LinearRmq<D, T>(before, n, a, List.filled(n, U64(0)), nb, [], keys) q.top.reserve(nb * max(bit_width(nb), 1)) for b in 0..nb: var cur: U64 = U64(0) for i in 64 * b..min(64 * b + 64, n): while cur != U64(0) and before(q.values[keys.nth(i)], q.values[keys.nth(64 * b + bit_width(cur) - 1)]): cur ^= U64(1) <<(bit_width(cur) - 1) cur |= U64(1) <<(i - 64 * b)` — \(O(\lvert D \rvert)\) time and memory; Build a linear-space range-best structure over `a`, where `before(x, y)` means `x` is better than `y` (default `<`, so the best is the minimum).; traps: never (`before` must be a strict weak order, or results are unspecified)
+- `fn new(var a: [D]T, var before: (T, T) -> Bool = (x, y) => x <y) -> LinearRmq<D, T>: let n = a.len let nb = (n + 63) / 64 let keys = a.keys var q = LinearRmq<D, T>(before, n, a, List.filled(n, U64(0)), nb, [], keys) q.top.reserve(nb * max(bit_width(nb), 1)) for b in 0..nb: var cur: U64 = U64(0) for i in 64 * b..min(64 * b + 64, n): while cur != U64(0) and before(q.values[keys.nth(i)], q.values[keys.nth(64 * b + bit_width(cur) - 1)],` — \(O(\lvert D \rvert)\) time and memory; Build a linear-space range-best structure over `a`, where `before(x, y)` means `x` is better than `y` (default `<`, so the best is the minimum).; traps: never (`before` must be a strict weak order, or results are unspecified)
 - `fn argbest(self, r: Range<D>) -> D` — \(O(1)\); The position of the best element of the non-empty range `r` under `before`; the leftmost when several are equally best (neither is `before` the other).; traps: when `r` is empty or reaches outside `D`
-- `fn best(self, r: Range<D>) -> T` — \(O(1)\); The value of the best element of the non-empty range `r` under `before`; `a[argbest(r)]`.; traps: when `r` is empty or reaches outside `D`
-- `fn try_best(self, r: Range<D>) -> ?T` — \(O(1)\); The value of the best element of `r` like `best`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
+- `fn best(self, r: Range<D>) -> lends T` — \(O(1)\); The value of the best element of the non-empty range `r` under `before`; `a[argbest(r)]`.; traps: when `r` is empty or reaches outside `D`
+- `fn try_best(self, r: Range<D>) -> lends ?T` — \(O(1)\); The value of the best element of `r` like `best`, or `None` when `r` is empty.; traps: when a non-empty `r` reaches outside `D`
 
 ## Functions
 

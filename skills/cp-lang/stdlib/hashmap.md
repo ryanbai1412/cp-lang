@@ -6,39 +6,39 @@ Open-addressing hash map for `Int` keys with splitmix64 salting.   `FlatMap<V>` 
 
 In prelude (no `use` needed): `Counter`, `tally`.
 
-## `struct FlatMap<V>`
+## `struct FlatMap<V: Clone>`
 
 Flat open-addressing hash map from `Int` keys to `V`, salted with `splitmix64`.
 
 Fields: `default_val: V`, `salt: U64`.
 
-- `fn new(default_val: V, cap: Int = 16) -> FlatMap<V>` — \(O(\mathit{cap})\); [rename] Create an empty `FlatMap<V>` sized for at least `cap` entries (replaces `with_capacity`).
+- `fn new(var default_val: V, cap: Int = 16) -> FlatMap<V>` — \(O(\mathit{cap})\); [rename] Create an empty `FlatMap<V>` sized for at least `cap` entries (replaces `with_capacity`).
 - `@get fn len(self) -> Int` — \(O(1)\); Number of live key-value pairs.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether the map has no live entries.
 - `fn clear(mut self)` — \(O(\mathit{capacity})\); Remove all entries while keeping allocated capacity.
-- `fn get(self, k: Int) -> ?V` — \(O(1)\) expected; Look up `k`, returning `None` if absent.
-- `fn set(mut self, k: Int, v: V)` — \(O(1)\) expected amortized; Insert or overwrite `k -> v`.
-- `fn get_or_insert(mut self, k: Int, v: V) -> V` — \(O(1)\) expected amortized; Return the value for `k`, inserting `v` first if `k` is absent.
+- `fn get(self, k: Int) -> lends ?V` — \(O(1)\) expected; Look up `k`, returning `None` if absent.
+- `fn set(mut self, k: Int, var v: V)` — \(O(1)\) expected amortized; Insert or overwrite `k -> v`.
+- `fn get_or_insert(mut self, k: Int, var v: V) -> lends V` — \(O(1)\) expected amortized; Return the value for `k`, inserting `v` first if `k` is absent.
 - `fn remove(mut self, k: Int) -> ?V` — \(O(1)\) expected; Remove `k` if present; returns its old value or `None`.
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the table grows, \(O(1)\) otherwise; Reserve space for at least `cap` entries without rehashing.
 - `fn take(mut self) -> FlatMap<V>` — \(O(1)\); Move the map's contents out in \(O(1)\), leaving `self` empty.
-- `@get fn items(self) -> yields (Int, V)` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; \(O(1)\) to make.
-- `@get fn keys(self) -> yields Int` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; The keys, one per entry.
-- `@get fn values(self) -> yields V` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; The values, one per entry.
+- `@get fn items(self) -> yields lends(self) (Int, V)` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; \(O(1)\) to make.
+- `@get fn keys(self) -> yields lends Int` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; The keys, one per entry.
+- `@get fn values(self) -> yields lends V` — \(O(1)\) to make, \(O(\mathit{capacity})\) to walk; The values, one per entry.
 - `fn absorb(mut self, mut other: FlatMap<V>, join: ?((V, V) -> V) = None)` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\) expected; Merge all entries from `other` into `self` (emptying `other`), combining collisions with `join` or overwriting.
 
-## `struct Counter<K: Hash + Eq, V: Add + Eq + Default = Int>`
+## `struct Counter<K: Hash + Eq + Clone, V: Add + Eq + Default + Clone = Int>`
 
 Default-valued frequency / weight map over hashable keys `K`.
 
 Fields: `init: V`.
 
-- `fn new(xs: Seq<K> = List<K>(); init: V = V.default()) -> Counter<K, V>` — \(O(n)\) expected; Count each element of `xs`, as Python's `Counter(xs)` does; `Counter()` starts empty.
+- `fn new(xs: Seq<K> = List<K>(); var init: V = V.default()) -> Counter<K, V>` — \(O(n)\) expected; Count each element of `xs`, as Python's `Counter(xs)` does; `Counter()` starts empty.
 - `fn of(xs: List<K>) -> Counter<K, Int>` — \(O(n)\) expected; Count occurrences of each element in `xs`.
 - `@get fn len(self) -> Int` — \(O(1)\); Number of keys with a stored entry.
 - `@get fn is_empty(self) -> Bool` — \(O(1)\); Whether no keys are stored.
-- `fn get(self, k: K) -> V` — \(O(1)\) expected; Value stored for `k`, or `init` if absent (does not insert).
-- `fn set(mut self, k: K, v: V) where V: Eq` — \(O(1)\) expected amortized; Set `k` to `v` (W8 `IndexSet` backing `c[k] = v`).
+- `fn get(self, k: K) -> lends V` — \(O(1)\) expected; Value stored for `k`, or `init` if absent (does not insert).
+- `fn set(mut self, k: K, var v: V) where V: Eq` — \(O(1)\) expected amortized; Set `k` to `v` (W8 `IndexSet` backing `c[k] = v`).
 - `fn add(mut self, k: K, delta: V) where V: Eq` — \(O(1)\) expected amortized; Add `delta` to `k`'s value, removing `k` if the result equals `init`.; traps: never (overflow wraps in release, traps in debug)
 - `fn remove(mut self, k: K) -> ?V` — \(O(1)\) expected; Remove `k` and return its previous value, or `None` if absent.
 - `fn reserve(mut self, cap: Int)` — \(O(\mathit{cap})\) when the table grows, \(O(1)\) otherwise; Reserve space for at least `cap` keys.
@@ -46,16 +46,16 @@ Fields: `init: V`.
 - `fn take(mut self) -> Counter<K, V>` — \(O(1)\); Move contents out in \(O(1)\), leaving `self` empty.
 - `fn absorb(mut self, mut other: Counter<K, V>)` — \(O(\min(\lvert \mathit{self} \rvert, \lvert \mathit{other} \rvert))\) expected; Merge all entries from `other` into `self` by adding values (emptying `other`).; traps: never (overflow wraps in release, traps in debug)
 - `fn total(self) -> V where V: Zero` — \(O(n)\); Sum of all stored values.; traps: never (overflow wraps in release, traps in debug)
-- `fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord` — \(O(n \log n)\); Top `k` entries sorted by descending value.; traps: when `k < 0` or `k >= 2^31`
-- `@get fn items(self) -> yields (K, V)` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\) to make.
-- `@get fn keys(self) -> yields K` — \(O(1)\) to make, \(O(1)\) per step; The keys, one per distinct element.
-- `@get fn values(self) -> yields V` — \(O(1)\) to make, \(O(1)\) per step; The counts, one per key.
+- `fn most_common(self, k: Len) -> List<(K, V)> where K: Ord, V: Ord, V: Clone` — \(O(n \log n)\); Top `k` entries sorted by descending value.; traps: when `k < 0` or `k >= 2^31`
+- `@get fn items(self) -> yields lends(self) (K, V)` — \(O(1)\) to make, \(O(1)\) per step; \(O(1)\) to make.
+- `@get fn keys(self) -> yields lends K` — \(O(1)\) to make, \(O(1)\) per step; The keys, one per distinct element.
+- `@get fn values(self) -> yields lends V` — \(O(1)\) to make, \(O(1)\) per step; The counts, one per key.
 
 ## Functions
 
-- `fn push<K: Hash + Eq>(mut self: Counter<K, Int>, x: K)` — \(O(1)\) expected; Count one more `x`: `c.add(x, 1)`, so a `Counter` fills like a bag.
-- `fn pop<K: Hash + Eq>(mut self: Counter<K, Int>, x: K)` — \(O(1)\) expected; Count one fewer `x`: `c.add(x, -1)`, the undo of `push`.
-- `fn tally<S: Seq<T>, T, K: Hash + Eq>(self: S, by: T -> K = x => x) -> Counter<K, Int>` — \(O(n)\) expected, \(O(\mathit{distinct})\) memory
+- `fn push<K: Hash + Eq>(mut self: Counter<K, Int>, x: K) where K: Clone`
+- `fn pop<K: Hash + Eq>(mut self: Counter<K, Int>, x: K) where K: Clone` — \(O(1)\) expected; Count one fewer `x`: `c.add(x, -1)`, the undo of `push`.
+- `fn tally<S: Seq<T>, T, K: Hash + Eq + Clone>(self: S, by: T -> lends K = x => x) -> Counter<K, Int>`
 
 ## Example
 

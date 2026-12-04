@@ -34,7 +34,7 @@ A number type with a fast linear product, which `convolve` uses for its default 
 
 Direction of a sum-over-subsets (SOS) zeta/Mobius transform.
 
-## `struct RelaxedConvolve<P>`
+## `struct RelaxedConvolve<const P: Int>`
 
 \(O(\log^2 n)\) amortized per step, \(O(n \log^2 n)\) total.
 
@@ -43,7 +43,7 @@ Fields: `a: List<Mod<P>>`, `b: List<Mod<P>>`, `c: List<Mod<P>>`.
 - `fn new() -> RelaxedConvolve<P>` — \(O(1)\); An empty online convolution: no values pushed yet.
 - `fn push(mut self, ai: Mod<P>, bi: Mod<P>) -> Mod<P>` — \(O(\log^2 k)\) amortized; Append `a[k] = ai` and `b[k] = bi` at the next index `k` and return `c[k] = sum_{i=0..=k} a[i] * b[k - i]`.; traps: when `k` reaches the largest NTT length `P` supports
 
-## `struct SemiRelaxedConvolve<P>`
+## `struct SemiRelaxedConvolve<const P: Int>`
 
 \(O(\log^2 n)\) amortized per step.
 
@@ -55,7 +55,7 @@ Fields: `b: List<Mod<P>>`, `a: List<Mod<P>>`, `c: List<Mod<P>>`.
 ## Functions
 
 - `fn ntt<P>(mut a: List<Mod<P>>, inverse: Bool = false, bit_reversed: Bool = false)` — \(O(n \log n)\); In-place number-theoretic transform of `a` modulo the NTT-friendly prime `P`.; traps: when `a.len` is not a power of two dividing `P - 1`, or `P` is not prime
-- `fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, on: O = +, over: Semiring<A, M> = Semiring(+, *), shape: ?Curved = None, cyclic: Bool = false) -> List<T> where T: One + Ord + Clone + Div` — \(O(n \log n)\) bitwise and for the product over a [`FastProduct`] type (NTT for `Mod<P>` when `P - 1` has the power of two, and in halves of it when `P - 1` has 2^20; four complex FFTs over sqrt(P)-split halves for any other `Mod<P>` below 2^31 while `n log2 n * P` is under 8.6e14, else three NTT primes and Garner's CRT while `(P - 1)^2 * min(n, m)` is under 7.8e25, and for `Int` while `max |a| * max |b| * min(n, m)` is under 1e25; a complex FFT for `F64`), the cyclic form included; \(O(n + m)\) `Both`; \(O(n m)\) today for any other product, `subset`, `gcd`/`lcm`, `Right`, `Neither` and any `IndexOp` (the transforms are planned); The convolution of `a` and `b`: `c[on(i, j)]` is the `over.add` of every `over.mul(a[i], b[j])`.; traps: when `cyclic: true` and `a.len != b.len`; when a bitwise or `subset` input is not a power-of-two length equal to the other's; when an `Int` output overflows; never for `F64`, whose FFT outputs are each off from the exact sum by up to about `(sum of a[i]^2 + sum of b[j]^2) * log2(n) * 2^-52` (inputs up to 60 long take the exact loop)
+- `fn convolve<T: Add + Sub + Mul + Zero, O: IndexOp, A: FromOp<T>, M: FromOp<T>>(a: List<T>, b: List<T>, on: O = +, over: Semiring<A, M> = Semiring(+, *), shape: ?Curved = None, cyclic: Bool = false) -> List<T> where T: Clone + Div` — \(O(n \log n)\) bitwise and for the product over a [`FastProduct`] type (NTT for `Mod<P>` when `P - 1` has the power of two, and in halves of it when `P - 1` has 2^20; four complex FFTs over sqrt(P)-split halves for any other `Mod<P>` below 2^31 while `n log2 n * P` is under 8.6e14, else three NTT primes and Garner's CRT while `(P - 1)^2 * min(n, m)` is under 7.8e25, and for `Int` while `max |a| * max |b| * min(n, m)` is under 1e25; a complex FFT for `F64`), the cyclic form included; \(O(n + m)\) `Both`; \(O(n m)\) today for any other product, `subset`, `gcd`/`lcm`, `Right`, `Neither` and any `IndexOp` (the transforms are planned); The convolution of `a` and `b`: `c[on(i, j)]` is the `over.add` of every `over.mul(a[i], b[j])`.; traps: when `cyclic: true` and `a.len != b.len`; when a bitwise or `subset` input is not a power-of-two length equal to the other's; when an `Int` output overflows; never for `F64`, whose FFT outputs are each off from the exact sum by up to about `(sum of a[i]^2 + sum of b[j]^2) * log2(n) * 2^-52` (inputs up to 60 long take the exact loop)
 - `fn sos<S: IndexedMut<K, T>, K, T: Add + Sub>(mut a: S, over: SosOver = Sub, inverse: Bool = false)` — \(O(k 2^k)\); In-place sum-over-subsets (zeta) transform of `a`, length `2^k`, or its Mobius inverse.; traps: when `a.len` is not a power of two
 - `fn fwht<S: IndexedMut<D, T>, D: Domain, T>(mut a: S, inverse: Bool = false) where T: One + Zero + Add + Div + Eq + Mul + Sub` — \(O(n \log n)\); In-place Walsh-Hadamard (XOR) transform of `a`, length `2^k`.; traps: when `a.len` is not a power of two; with `inverse: true` on `Int`, when an entry is not divisible by `n`
 - `fn convolve_all<P>(polys: List<List<Mod<P>>>) -> List<Mod<P>>` — \(O(S \log^2 S)\) for total length `S`; The product of every polynomial in `polys`, multiplied as a balanced tree.; traps: when the product outgrows the largest NTT length `P` supports

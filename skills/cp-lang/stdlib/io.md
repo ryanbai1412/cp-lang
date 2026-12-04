@@ -15,9 +15,9 @@ Interactive mode.
 
 ## Functions
 
-- `fn yes(ok: Bool, answers: ?(Str, Str) = None) -> Str uses io` — \(O(1)\); The answer word for `ok`: `io.answers.0` when true, else `io.answers.1`.
+- `fn yes(ok: Bool, answers: ?(Str, Str) = None) -> Str uses io`
 - `fn flush()` — one write of the buffered output; Hand everything written so far to the judge now, not at exit: what an interactive program calls after a query and before it reads the answer (spec/core/10-io.md §10.4).
-- `fn read_all<T: Read>(until: ?(T -> Bool) = None) -> List<T> uses io` — \(O(\text{tokens read})\); Every remaining `T` on stdin, for statements that give no count.; traps: when a token is not a valid `T`
+- `fn read_all<T: Read>(until: ?(T -> Bool) = None) -> List<T> uses io`
 
 ## Example
 

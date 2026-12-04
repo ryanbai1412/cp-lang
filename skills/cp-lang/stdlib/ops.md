@@ -46,6 +46,10 @@ In prelude (no `use` needed): `Bounded`.
 
 `w by k`: every `k`-th value of a walk that is not a range literal, from its first, as a walk of the same type (R01.8.4); `(0..10).rev by 3` is `9, 6, 3, 0`.
 
+## `trait Unwrap<Out>`
+
+`xs!`: a sequence of `?T` with every element present, as a sequence of `T`; traps R0301 at the first `None`.
+
 ## `trait Zero`
 
 The numbers' own operators, so `T: Add` holds of them.
@@ -64,11 +68,11 @@ The numbers' own operators, so `T: Add` holds of them.
 
 ## `trait Alike<T>`
 
-A tuple whose fields are all `T`: what `max` and `min` take past their first two values.
+A tuple whose fields are all `T`: what `max` and `min` take past their first two values, for an `Ord` `T` or a `?T` of one.
 
 ## Functions
 
 - `fn logical_and(a: Bool, b: Bool) -> Bool` — `and` and `or` as values, for a fold or a structure to take: `xs.fold(and)` (R06.4.12).
 - `fn logical_or(a: Bool, b: Bool) -> Bool`
-- `fn max<T: Ord, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The largest of two or more values, the first of equal ones (R11.3.3).
-- `fn min<T: Ord, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The smallest of two or more values, the first of equal ones (R11.3.3).
+- `fn max<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The largest of two or more values, the first of equal ones (R11.3.3).
+- `fn min<T, Ts: Alike<T>>(a: T, b: T, ..more: Ts) -> T` — The smallest of two or more values, the first of equal ones (R11.3.3).
