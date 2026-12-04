@@ -22,7 +22,7 @@ fn cut(w: Walk, at: B) -> List<Walk>:
     let right = (at..=r).first_true(b => tall.fold(at..=b) >= w.y)!
     [(span:, y: w.y) for span in [l..=left, left..=right, right..=r] if span.len > 1]
 
-let walks = [q for w in raw for p in cut((span: w.l..=w.r, y: w.y), s) for q in cut(p, g)]
+let walks = [q for w in raw, p in cut((span: w.l..=w.r, y: w.y), s), q in cut(p, g)]
 
 // sweep the buildings left to right with the walks overhead, ordered by height
 var stops: List<(b: B, y: Int)> = [(b: s, y: 0), (b: g, y: 0)]

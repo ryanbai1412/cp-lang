@@ -64,5 +64,5 @@ fn walk_from(start: Int, k: Int) -> Int:
 fn total(end: Int) -> Int =
     if end >= 1: f + walk_from(x + c0, end - 1) else: f + walk_from(y - c0, -end)
 
-let cool = Set(total(2 * i.ord + p) for i in reach for p in [p0, p1])
+let cool = Set(total(2 * i.ord + p) for i in reach, p in [p0, p1])
 print(sum(Z(v) for v in cool))

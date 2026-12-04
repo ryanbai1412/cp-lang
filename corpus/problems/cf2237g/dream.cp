@@ -17,7 +17,7 @@ enum Run = @tag("first") First | @tag("second") Second
 
 // Bits a[0] low to high, then a[1], ..., regrouped into `len` words of `to` bits.
 fn recut(a: List<Int>, from: Int, to: Int, len: Int) -> List<Int>:
-    let bits = [x.bit(b) for x in a for b in 0..from]
+    let bits = [x.bit(b) for x in a, b in 0..from]
     [sum(Int(bits[i * to + b]) << b for b in 0..to if i * to + b < bits.len) for i in 0..len]
 
 let sieve = Sieve(V)
@@ -29,7 +29,7 @@ fn grow(x: Int) -> List<Int>:
 var smooth = [1]
 var layer = [1]
 while smooth.len < 1 << SYMBOL:
-    layer = [y for x in layer for y in grow(x)]
+    layer = [y for x in layer, y in grow(x)]
     smooth += layer
 let symbols = smooth[..1 << SYMBOL]
 var symbol: [0..=V]?Int = None

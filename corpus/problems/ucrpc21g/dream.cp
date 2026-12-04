@@ -32,4 +32,4 @@ for t in Tick:
     held = [Row, Col] p => moved[p].map(
         h => if crush[t, p.0, p.1]: h / 2 else: h + gain[t, p.0, p.1]
     )
-print([held[r, c] for r in Row for c in Col].present().max()!)
+print([held[r, c] for r in Row, c in Col].present().max()!)

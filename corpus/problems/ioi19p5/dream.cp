@@ -31,7 +31,7 @@ fn construct_network():
 
     // one OR wire per diagonal, in diagonal order
     fn lines(key: (R, C) -> Int) -> List<Int>:
-        let by_line = [(r, c) for r in R for c in C].group(
+        let by_line = [(r, c) for r in R, c in C].group(
             by: rc => key(rc.0, rc.1),
             of: rc => wire(rc.0, rc.1),
         )

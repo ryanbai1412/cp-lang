@@ -24,9 +24,9 @@ fn plan() -> ?(must: List<Cell>, may: List<Cell>):
     if s == f and l == 0: return (must: [], may: [])
     if let j = Hurdle.rev.find(h => pass[h] == f):
         if l <= n: return (must: [(s, j)], may: [(i, j) for i in Lane if i != s])
-        let rest = [(i, h) for i in Lane for h in Hurdle if h != j and not (i == f and h > j)]
+        let rest = [(i, h) for i in Lane, h in Hurdle if h != j and not (i == f and h > j)]
         return (must: [(i, j) for i in Lane], may: rest)
-    if s == f: return (must: [], may: [(i, h) for i in Lane if i != s for h in Hurdle])
+    if s == f: return (must: [], may: [(i, h) for i in Lane if i != s, h in Hurdle])
     None
 
 if let p = plan() and max(l, p.must.len) <= min(r, p.must.len + p.may.len):

@@ -21,9 +21,9 @@ fn swaps(at: Int, order: List<Who>) -> Int:
         start[w] = from
         from += size[w]
     let c = [Who, Who] (x, y) => among(x, start[y], size[y])
-    let pairs = [min(c[x, y], c[y, x]) for x in Who for y in Who if x < y].sum()
-    let wrong = [c[x, y] for x in Who for y in Who if x != y].sum()
+    let pairs = [min(c[x, y], c[y, x]) for x in Who, y in Who if x < y].sum()
+    let wrong = [c[x, y] for x in Who, y in Who if x != y].sum()
     pairs + 2 * (wrong - 2 * pairs) / 3
 
 let orders = [[Who(0), Who(1), Who(2)], [Who(0), Who(2), Who(1)]]
-print([swaps(at, order) for at in 0..n for order in orders].min()!)
+print([swaps(at, order) for at in 0..n, order in orders].min()!)

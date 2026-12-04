@@ -32,6 +32,6 @@ if resp1 == 0:
 
 let w_min = ceil_div(Q1, resp1) * G
 let w_max = min(WMAX, (Q1 - 1) / (resp1 - 1) * G + G - 1)
-let q = [x for i in w_min + 1..=w_max for x in [w_min, i - w_min]]
+let q = [x for i in w_min + 1..=w_max, x in [w_min, i - w_min]]
 let resp2 = ask(q)
 print("!", (w_max - w_min) + w_max - resp2)
