@@ -3842,6 +3842,7 @@ std-tree/kruskal-tree-no-edges-is-lone-leaves.cp	181	10	181
 std-tree/kruskal-tree-reach-below-every-weight.cp	174	10	174
 std-tree/kruskal-tree-top.cp	190	10	190
 std-tree/kruskal-tree-up-matches-brute.cp	216	11	216
+std-tree/layers-below-and-events-match-brute.cp	248	13	248
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	169	7	169
 std-tree/lazy-trees-take-stock-actions.cp	227	8	227
 std-tree/lca-table-and-jump-while-match-climbing.cp	158	10	158

@@ -18993,7 +18993,10 @@ std-tree/kruskal-tree-up-matches-brute.cp	run	canonical	pass
 std-tree/kruskal-tree-up-matches-brute.cp	run	cpp	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	engine	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	interp	pass	
-std-tree/layers-below-and-events-match-brute.cp	check	next	unbuilt	check: program:20:12: slice: derived `Eq` for `Visit<V, V>`
+std-tree/layers-below-and-events-match-brute.cp	check	next	pass	
+std-tree/layers-below-and-events-match-brute.cp	run	canonical	pass	
+std-tree/layers-below-and-events-match-brute.cp	run	engine	pass	
+std-tree/layers-below-and-events-match-brute.cp	run	interp	pass	
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	check	next	pass	
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	run	canonical	pass	
 std-tree/lazy-euler-tour-to-array-matches-brute.cp	run	cpp	pass	

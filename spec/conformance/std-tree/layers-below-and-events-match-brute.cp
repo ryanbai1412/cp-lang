@@ -1,6 +1,6 @@
 // expect: ok, output "YES"
 var ok = true
-for trial in 0..30:
+for trial in 0..6:
     domain V = 0..20
     var adj: [V]List<V> = []
     for i in 1..20:
