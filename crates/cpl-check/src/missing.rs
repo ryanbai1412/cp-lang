@@ -67,6 +67,7 @@ impl<'a> Infer<'a> {
             .or_else(|| self.index_of_call(rt, base, name, call, span))
             .or_else(|| self.float_text(rt, base, name, call, span))
             .or_else(|| self.map_insert(rt, base, name, call, span))
+            .or_else(|| self.str_test(rt, base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -335,6 +336,41 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `s.isdigit()` on the string role's struct, where a `Char` getter returning `Bool` is named
+    /// so or declares `@aka(isdigit)`: a string tests every character, `s.all(c => c.is_digit)`.
+    fn str_test(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let Ty::Struct(s, ..) = self.shallow(rt) else {
+            return None;
+        };
+        if Some(s) != self.role_structs.role_struct(Role::Str) || !call.unwrap_or(&[]).is_empty() {
+            return None;
+        }
+        let named = self
+            .syms
+            .get(name.text)
+            .map(|m| self.methods.methods_named(m).to_vec());
+        let mut fns = self.methods.renamed_from(name.text);
+        fns.extend(named.unwrap_or_default());
+        let test = fns.into_iter().map(|f| self.items.f(f)).find(|f| {
+            f.getter && f.params.is_empty() && f.self_ty == Some(Ty::Char) && f.ret == Ty::Bool
+        })?;
+        let written = cpl_diag::habits::str_test(&self.text(base), &test.name);
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        Some((cpl_diag::habits::STR_TEST.say(&[&test.name, &written]), fix))
     }
     /// `m.insert(k, v)` on the map role's struct: C++ keeps a key already there, so the call is
     /// `if k not in m: m[k] = v`.

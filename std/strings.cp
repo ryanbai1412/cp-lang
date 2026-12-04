@@ -179,6 +179,7 @@ impl<T> Needle<T> for List<T>:
 /// traps: never
 /// example: `'5'.is_digit == true`
 /// example: `'x'.is_digit == false`
+@aka(isdigit, isDigit)
 @get pub fn is_digit(self: Char) -> Bool = self >= '0' and self <= '9'
 
 /// True when `self` is an ASCII lowercase letter, `'a'..='z'`.
