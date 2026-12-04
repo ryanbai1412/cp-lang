@@ -2150,6 +2150,24 @@ impl Bidir<T> for Filtered<S: Bidir<T>, T>:
         for x in src.rev:
             if p(x): yield x
 
+impl<S: Seq<T>, T> Filtered<S, T>:
+    /// \(O(1)\) per step. The first `k` elements the filter keeps, as a walk that stops pulling
+    /// from `src` after them: a `Seq`, as `filter` is walk-only (R07.7.3).
+    pub fn take(self, k: Len) -> yields lends T:
+        var left = k
+        if left <= 0: return
+        for x in self:
+            yield x
+            left -= 1
+            if left == 0: return
+
+    /// \(O(1)\) per step. What the filter keeps after its first `k` elements (R07.7.3).
+    pub fn drop(self, k: Len) -> yields lends T:
+        var left = k
+        for x in self:
+            if left > 0: left -= 1
+            else: yield x
+
 /// \(O(1)\) to make. The view `s.map(f)`: `f` of each element, with `s`'s keys; Indexed when `s` is.
 pub struct Mapped<S, T, U>(
     /// \(O(1)\). The source sequence this view maps.

@@ -3017,7 +3017,7 @@ std-journeys/sorted-set.cp	152	6	152
 std-journeys/subset.cp	69	4	69
 std-journeys/window.cp	59	2	59
 std-lazy/flip-action-on-a-segtree.cp	125	4	125
-std-lazy/flip-op-folds-both-halves.cp	63	3	63
+std-lazy/flip-op-folds-both-halves.cp	61	3	61
 std-lazy/flip-op-identity.cp	42	3	42
 std-lazy/flip-stock-action-swaps-halves.cp	129	4	129
 std-lazy/lazy-forest-split-past-len-traps.cp	67	3	67
@@ -3025,11 +3025,11 @@ std-lazy/lazy-treap-apply-range-empty.cp	68	3	68
 std-lazy/lazy-treap-insert-at-ends.cp	67	3	67
 std-lazy/lazy-treap-insert-sorted-dups.cp	67	3	67
 std-lazy/lazy-treap-reverse-matches-brute.cp	101	3	101
-std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	89	3	89
+std-lazy/lazy-treap-reverse-mirrors-rank-dependent-tags.cp	87	3	87
 std-lazy/lazy-treap-splice-back-empty.cp	75	3	75
-std-lazy/lazytreap-bodies.cp	103	4	103
+std-lazy/lazytreap-bodies.cp	101	4	101
 std-lazy/rope-lazy-treap-to-array-matches-brute.cp	165	5	165
-std-lazy/rope-matches-brute.cp	152	4	152
+std-lazy/rope-matches-brute.cp	150	4	150
 std-lazy/rope-query-path-reads-pending-tags.cp	110	3	110
 std-lazy/seq-fold-bulk-edits-match-brute.cp	160	6	160
 std-lazy/seq-fold-matches-brute.cp	137	6	137
@@ -3517,6 +3517,7 @@ std-seq/every-view-keeps-the-traits-it-wraps.cp	140	9	140
 std-seq/extremes-ties-default-and-all-equal.cp	70	4	70
 std-seq/extremes-ties-last.cp	89	5	89
 std-seq/filter-and-map-views-show.cp	98	7	98
+std-seq/filter-take-walks-the-first-k-kept.cp	59	3	59
 std-seq/filter_map-1.cp	43	2	43
 std-seq/first-last-across-containers.cp	70	4	70
 std-seq/first-of-seq-and-empty.cp	45	3	45

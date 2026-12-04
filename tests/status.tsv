@@ -17548,6 +17548,10 @@ std-seq/filter-and-map-views-show.cp	run	cpp	pass
 std-seq/filter-and-map-views-show.cp	run	engine	pass	
 std-seq/filter-and-map-views-show.cp	run	interp	pass	
 std-seq/filter-method-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+std-seq/filter-take-walks-the-first-k-kept.cp	check	next	pass	
+std-seq/filter-take-walks-the-first-k-kept.cp	run	canonical	pass	
+std-seq/filter-take-walks-the-first-k-kept.cp	run	engine	pass	
+std-seq/filter-take-walks-the-first-k-kept.cp	run	interp	pass	
 std-seq/filter-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/filter_map-1.cp	check	next	pass	
 std-seq/filter_map-1.cp	run	canonical	pass	
