@@ -196,11 +196,14 @@ export function intelligence(
       constructor(view: EditorView) {
         const show = diagnostics && ((placed: Placed[]) => diagnostics.show(view, placed, head.length));
         this.doc = new LspDoc(() => head + view.state.doc.toString(), show ?? undefined);
-        // Showing code costs no wasm: its diagnostics wait for an edit, a run, or `onLoad`.
+        // Showing code costs no wasm: its diagnostics wait for focus, an edit, a run, or `onLoad`.
         if (diagnostics) this.doc.sync(diagnostics.onLoad);
       }
       update(u: ViewUpdate) {
-        if (!diagnostics || !u.docChanged) return;
+        if (!diagnostics) return;
+        // Focus is the intent to edit: the compiler loads and checks before the first keystroke.
+        if (u.focusChanged && u.view.hasFocus) this.doc.sync();
+        if (!u.docChanged) return;
         const typed = u.transactions.some((tr) => tr.annotation(Transaction.userEvent) !== undefined);
         this.doc.sync(typed);
       }

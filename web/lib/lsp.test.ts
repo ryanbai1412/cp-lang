@@ -87,6 +87,23 @@ describe('LSP client', () => {
     expect(workers).toHaveLength(0);
   });
 
+  it('starts the compiler once when a shown document is focused, queueing typing during the load', async () => {
+    const { LspDoc } = await import('./lsp');
+    let text = 'print(1)';
+    const doc = new LspDoc(() => text);
+    doc.sync(false);
+    doc.sync();
+    text = 'print(1)\nprnt(2)';
+    doc.sync();
+    await settle();
+    text += '\n';
+    doc.sync();
+    await settle();
+    expect(workers).toHaveLength(1);
+    expect(workers[0].log()).toEqual(['initialize', 'initialized', 'textDocument/didOpen', 'textDocument/didChange']);
+    expect(workers[0].sent[2].params!.textDocument.text).toBe('print(1)\nprnt(2)');
+  });
+
   it('places pushed diagnostics in the current text, moving an older push through later edits', async () => {
     const { LspDoc } = await import('./lsp');
     let text = 'let x: Int = "a"\n';

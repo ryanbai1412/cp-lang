@@ -128,7 +128,8 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
 
 `smoke.playground`: load, type an error and see it within 2 s, apply its fix, complete after `.`,
 run a program and cancel an infinite loop, check `crossOriginIsolated` is not required, and
-get completion in a practice editor typed into while `cpl.wasm` still loads.
+get completion in a practice editor typed into while `cpl.wasm` still loads, and see an error typed
+into a practice editor that focus alone started loading (a page fetches no wasm before focus).
 
 ## 7. Checks this adds to `plan/next/checks.toml`
 

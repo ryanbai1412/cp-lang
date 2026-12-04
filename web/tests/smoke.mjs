@@ -91,6 +91,20 @@ const items = page.locator('.cm-tooltip-autocomplete li').filter({ hasNotText: /
 await items.first().waitFor({ timeout: 30000 }).catch(() => fail('a practice editor typed into during the load offers no completion'));
 step('completion works in a practice editor typed into while the compiler loads');
 
+// Focus is the intent to edit: it starts the load and the first check, and only it does.
+wasm = 0;
+await page.goto(base + '/learn/practice/budget-window/', { waitUntil: 'networkidle' });
+if (wasm) fail('a practice page fetched cpl.wasm before its editor was focused');
+const practice = page.locator('.cm-content[contenteditable=true]').first();
+const fetched = page.waitForRequest((r) => r.url().endsWith('.wasm'), { timeout: 5000 });
+await practice.focus();
+await fetched.catch(() => fail('focusing a practice editor did not start loading cpl.wasm'));
+await page.keyboard.press('Control+End');
+const focusedTyped = Date.now();
+await page.keyboard.type('\nprnt(1)');
+await page.locator('.cm-lint-marker-error').first().waitFor({ timeout: 30000 }).catch(() => fail('a focused practice editor shows no error'));
+step(`a focused practice editor shows an error ${Date.now() - focusedTyped} ms after typing it`);
+
 await page.close();
 if (errors.length) fail(`page errors: ${errors.join('; ')}`);
 done(0);
