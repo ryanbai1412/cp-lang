@@ -124,6 +124,9 @@ impl Parser<'_> {
             return;
         }
         self.error_here(codes::UNEXPECTED_TOKEN, "the end of the line");
+        if self.statement_semi() {
+            return;
+        }
         self.start(NodeKind::Error);
         while !matches!(self.peek(), T::Newline | T::Eof | T::Dedent) {
             self.bump();
@@ -294,9 +297,9 @@ impl Parser<'_> {
     /// still parses as the block.
     pub(super) fn block(&mut self) {
         self.start(NodeKind::Block);
-        let colon = self.at(T::Colon);
+        let colon = self.at(T::Colon) || self.header_word();
         if colon {
-            self.bump();
+            self.bump_as(T::Colon);
         } else {
             self.error_here(codes::EXPECTED_TOKEN, "`:` and a block");
         }

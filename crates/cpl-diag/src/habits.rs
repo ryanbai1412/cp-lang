@@ -536,6 +536,16 @@ pub static PRINT_MACROS: [(&str, bool); 3] =
 /// Prefixes other languages put on a string literal: Python's `f"{n}"` (`f_string_prefix`).
 pub static STRING_PREFIXES: [&str; 1] = ["f"];
 
+/// Other languages' word ending an `if` or `while` header where CP Lang writes `:`: `if c then`
+/// (`foreign_then`).
+pub static HEADER_WORDS: [&str; 1] = ["then"];
+
+/// Other languages' word for a range's stride, CP Lang's `by`: `0..10 step 2` (`foreign_step`).
+pub static STEP_WORDS: [&str; 1] = ["step"];
+
+/// Other languages' word before a constructor call: `new P(x: 1)` (`foreign_new`).
+pub static NEW_WORDS: [&str; 1] = ["new"];
+
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).
 pub static PRINTS_ITEMS: &str = "print";

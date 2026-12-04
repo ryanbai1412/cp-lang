@@ -159,7 +159,7 @@ impl Parser<'_> {
                 Assoc::Left | Assoc::Right => {
                     self.start_at(at, NodeKind::BinExpr);
                     let op_span = self.nth_span(0);
-                    self.bump();
+                    self.bump_op();
                     let rhs = match (op.assoc, op.level) {
                         (_, Level::Pow) => Level::Unary,
                         (Assoc::Right, l) => l,
@@ -254,10 +254,9 @@ impl Parser<'_> {
         if (self.at(T::Not) || self.at(T::Bang) && self.glued(1)) && self.nth(1) == T::In {
             return ops::binary(T::In);
         }
-        // `a || b` and `a && b` are not two operators: the doubled forms
-        // are left to the foreign-syntax diagnostics.
+        // `a || b` and `a && b` are C's `or` and `and`: read so, with one error (`bump_op`).
         if matches!(self.peek(), T::Pipe | T::Amp) && self.nth(1) == self.peek() && self.glued(1) {
-            return None;
+            return ops::binary(if self.at(T::Amp) { T::And } else { T::Or });
         }
         ops::binary(self.peek())
     }
@@ -279,8 +278,8 @@ impl Parser<'_> {
         } else if inclusive {
             self.recover(codes::EXPECTED_EXPR, "the end of the range after `..=`");
         }
-        if self.word() == Some(Contextual::By) {
-            self.bump_word(Contextual::By);
+        if self.word() == Some(Contextual::By) || self.step_word() {
+            self.bump_as(T::Word);
             self.expr_at(Level::BitOr);
         }
     }
