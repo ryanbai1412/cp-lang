@@ -283,7 +283,9 @@ For every case in `spec/conformance`, `crates/cpl-driver/tests/programs` and `co
 it compares: the diagnostics with `Msg.origin` masked (it is `#[track_caller]` and moves with
 code); `Program::emitted()` built with events off and on (instances, canonical, optimized,
 sorted tables, main, globals, origins, errors, lines, limits, C++); and link's `Vec<Reach>`
-sorted with `cmp_in`. It runs the head twice and reports a case whose two head runs differ as
+sorted with `cmp_in`. With `--stage generic` it also compares every lowering answer in full
+(lower.md 7.1) over the recovery mutants too. The base `cpl-dev` is cached at
+`target/frozen/<rev>/` (a cold build is far over 3 minutes). It runs the head twice and reports a case whose two head runs differ as
 `nondeterministic`, apart from base/head differences. It prints the first differing line per
 case and exits 1 on any difference.
 
