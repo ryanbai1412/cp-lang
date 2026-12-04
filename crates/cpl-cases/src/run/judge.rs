@@ -663,6 +663,11 @@ pub fn past_the_oracle(
     }
     let answer = |config, form, ran: &Ran| match killed(form, ran, limit) {
         Some((v, d)) => run(config, v, d),
+        // A sanitizer abort or a panic is neither the end nor the trap `met` reads.
+        None if !matches!(ran.status, Some(0 | 3)) && !matches!(expect, Expect::Exit(_)) => {
+            let line = ran.stderr.lines().next().unwrap_or("");
+            run(config, "crash", format!("exit {:?}: {line}", ran.status))
+        }
         None => {
             let (v, d) = met(expect, ran, "pass");
             run(config, v, d)
