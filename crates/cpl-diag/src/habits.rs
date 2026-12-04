@@ -301,12 +301,6 @@ pub static BAD_OPERANDS_3: Shape = shape(
     "two Bools differ by `!=`",
     "",
 );
-pub static BARE_TUPLE_PATTERN: Shape = shape(
-    "bare_tuple_pattern",
-    codes::UNKNOWN_FIELD,
-    "write `({})`",
-    "",
-);
 pub static CHANGES: Shape = shape(
     "changes",
     codes::REMOVED_SYNTAX,
@@ -532,12 +526,6 @@ pub static LIST_PATTERN: Shape = shape(
     "index it, `let a = xs[0]`, or unpack a tuple: `let (a, b) = (xs[0], xs[1])`",
     "indexing and a tuple are both right; the writer picks",
 );
-pub static LOOP_ADVICE: Shape = shape(
-    "loop_advice",
-    codes::TYPE_MISMATCH,
-    "for each value and its count, walk `runs(..){}`",
-    "",
-);
 pub static MEMBER_ADVICE: Shape = shape("member_advice", codes::REMOVED_SYNTAX, "a domain reads `D.count`, `x.ord` and `D.nth(k)`, which traps outside `0..D.count`; `D.try_at(k)` gives an optional (R04.2.26)", "");
 pub static MEMBER_ADVICE_3: Shape = shape(
     "member_advice_3",
@@ -551,23 +539,11 @@ pub static MEMBER_ADVICE_4: Shape = shape(
     "change to `.{}`",
     "",
 );
-pub static MEMBER_FOR_CALL: Shape = shape(
-    "member_for_call",
-    codes::UNRESOLVED_NAME,
-    "math functions are members or operators here: `{}`",
-    "",
-);
 pub static MEMBER_FOR_CALL_2: Shape = shape("member_for_call_2", codes::UNRESOLVED_NAME, "CP Lang reads numbers by token, not by line: `let (n, m): (Int, Int) = read()` reads two, `read<[n]Int>()` reads n of them", "a line read becomes token reads whose types the call doesn't say");
 pub static MEMBER_FOR_CALL_3: Shape = shape(
     "member_for_call_3",
     codes::UNRESOLVED_NAME,
     "{} in CP Lang: `{}`",
-    "",
-);
-pub static NO_OPERATOR_IMPL: Shape = shape(
-    "no_operator_impl",
-    codes::TYPE_MISMATCH,
-    "call it to get the {}: `{}()`",
     "",
 );
 pub static NO_OPERATOR_IMPL_2: Shape = shape(
@@ -654,8 +630,6 @@ pub static STATEMENT_END_HELP_2: Shape = shape(
     "remove `;`",
     "",
 );
-pub static STRUCT_LITERAL: Shape =
-    shape("struct_literal", codes::UNKNOWN_FIELD, "write `{}({})`", "");
 pub static SUM: Shape = shape(
     "sum",
     codes::PARENS_MEAN_WORK,
@@ -675,19 +649,12 @@ pub static UNDECLARED_RETURN: Shape = shape(
     "a fn without `-> T` gives nothing: add `-> {}`",
     "",
 );
-pub static UNKNOWN_MEMBER: Shape = shape(
-    "unknown_member",
-    codes::UNKNOWN_FIELD,
-    "a library domain's `{}` is `{}` since 0.3",
-    "",
-);
 pub static UNKNOWN_MEMBER_10: Shape = shape(
     "unknown_member_10",
     codes::UNKNOWN_FIELD,
     "its methods are {}",
     "the methods listed are choices, not one edit",
 );
-pub static UNKNOWN_MEMBER_2: Shape = shape("unknown_member_2", codes::UNKNOWN_FIELD, "{} is a library domain (`impl Index`): it walks in `ord` order, but neighbours, cuts, `at` and `wrap` belong to the ordered core domains; use `x.ord` and `{}.nth(k)`", "a library domain has no neighbours, so the walk is rewritten around `ord`");
 pub static UNKNOWN_MEMBER_3: Shape = shape(
     "unknown_member_3",
     codes::UNKNOWN_FIELD,
@@ -710,12 +677,6 @@ pub static UNKNOWN_MEMBER_6: Shape = shape(
     "unknown_member_6",
     codes::UNKNOWN_FIELD,
     "`{}` shows its top with `peek`, `None` when empty",
-    "",
-);
-pub static UNKNOWN_MEMBER_7: Shape = shape(
-    "unknown_member_7",
-    codes::UNKNOWN_FIELD,
-    "a {} combines a range with `fold`",
     "",
 );
 pub static UNKNOWN_MEMBER_9: Shape = shape(
@@ -956,7 +917,6 @@ pub static SHAPES: &[&Shape] = &[
     &WRITE,
     &BAD_OPERANDS_2,
     &BAD_OPERANDS_3,
-    &BARE_TUPLE_PATTERN,
     &CHANGES,
     &CHAR_LITERAL_FIX,
     &CMP_TOKEN,
@@ -1002,14 +962,11 @@ pub static SHAPES: &[&Shape] = &[
     &LIST_IN,
     &LIST_IN_2,
     &LIST_PATTERN,
-    &LOOP_ADVICE,
     &MEMBER_ADVICE,
     &MEMBER_ADVICE_3,
     &MEMBER_ADVICE_4,
-    &MEMBER_FOR_CALL,
     &MEMBER_FOR_CALL_2,
     &MEMBER_FOR_CALL_3,
-    &NO_OPERATOR_IMPL,
     &NO_OPERATOR_IMPL_2,
     &NO_OPERATOR_IMPL_3,
     &OLD_OPTIONAL_SPELLING,
@@ -1024,19 +981,15 @@ pub static SHAPES: &[&Shape] = &[
     &RUST_REPEAT,
     &STATEMENT_END_HELP,
     &STATEMENT_END_HELP_2,
-    &STRUCT_LITERAL,
     &SUM,
     &SUM_2,
     &C_ADDRESS_2,
     &UNDECLARED_RETURN,
-    &UNKNOWN_MEMBER,
     &UNKNOWN_MEMBER_10,
-    &UNKNOWN_MEMBER_2,
     &UNKNOWN_MEMBER_3,
     &UNKNOWN_MEMBER_4,
     &UNKNOWN_MEMBER_5,
     &UNKNOWN_MEMBER_6,
-    &UNKNOWN_MEMBER_7,
     &UNKNOWN_MEMBER_9,
     &TUPLE_PARTS,
     &WITHOUT,
