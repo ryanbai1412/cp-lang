@@ -760,7 +760,7 @@ impl<'a> Infer<'a> {
             t => Some(t),
         }
     }
-    fn is_tuple(&self, s: StructId) -> bool {
+    pub(super) fn is_tuple(&self, s: StructId) -> bool {
         self.shapes.tuple(self.items.s(s).fields.len()) == Some(s)
     }
     /// Whether `t` is an array keyed by more than one axis, `[I, J]T` (R01.8.2).

@@ -118,7 +118,6 @@ const OWED: &[(&str, &str)] = &[
     ("sum_2", LINT),
     ("tuple_assign", PARSER),
     ("tuple_assign_2", PARSER),
-    ("tuple_parts", CHECKER),
     ("undeclared_return", K1),
     ("unknown_member_10", CHECKER),
     ("unknown_member_4", CHECKER),

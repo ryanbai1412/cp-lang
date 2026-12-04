@@ -58,8 +58,9 @@ impl<'a> Infer<'a> {
             );
             return Self::error_node(span);
         }
-        let help =
-            (self.free_fn_help(base, name, call)).or_else(|| self.lacked_trait_help(rt, name));
+        let help = (self.free_fn_help(base, name, call))
+            .or_else(|| self.lacked_trait_help(rt, name))
+            .or_else(|| self.tuple_parts(rt));
         self.err_help(
             span,
             Msg::verdict(
@@ -170,5 +171,13 @@ impl<'a> Infer<'a> {
             Some(help),
         );
         true
+    }
+    /// `p.x` on a tuple: its parts have numbers, not names, `.0` to its last.
+    fn tuple_parts(&self, rt: &Ty) -> Option<String> {
+        let Ty::Struct(s, ..) = self.shallow(rt) else {
+            return None;
+        };
+        let n = self.items.s(s).fields.len();
+        (self.is_tuple(s) && n > 0).then(|| cpl_diag::habits::TUPLE_PARTS.say(&[&(n - 1)]))
     }
 }
