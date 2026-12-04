@@ -1044,6 +1044,7 @@ core-07/adjacent-of-any-seq.cp	87	4	87
 core-07/adjacent.cp	44	2	44
 core-07/and-or-operator-values-over-bools.cp	59	3	59
 core-07/array-equals-list.cp	43	2	43
+core-07/array-param-clones-as-the-array.cp	60	3	60
 core-07/array-swap-and-fill-in-place.cp	85	3	85
 core-07/bidir.cp	49	2	49
 core-07/break-through-a-fused-filter-of-a-generator.cp	34	2	34
@@ -3173,7 +3174,7 @@ std-mod/mod-new-negative-reduces.cp	38	2	38
 std-mod/prime-power-comb-k-past-n.cp	88	3	88
 std-mod/prime-power-comb.cp	103	4	103
 std-mod/try-inv-zero-and-noncoprime.cp	32	2	32
-std-models/algebra.cp	330	14	330
+std-models/algebra.cp	330	12	330
 std-models/augbag.cp	315	5	315
 std-models/bag.cp	326	13	326
 std-models/beats.cp	144	2	144
@@ -3195,7 +3196,7 @@ std-models/dyn-bitset.cp	165	4	165
 std-models/dynamic-order-tree.cp	196	4	196
 std-models/euler-tour-tree.cp	220	5	220
 std-models/fenwick-variants.cp	200	4	200
-std-models/fenwick.cp	97	2	97
+std-models/fenwick.cp	93	2	93
 std-models/flatmap.cp	196	10	196
 std-models/flip.cp	245	5	245
 std-models/flow-matching.cp	730	36	730
@@ -3530,6 +3531,7 @@ std-seq/insert-at-len-appends.cp	36	2	36
 std-seq/insert-into-empty.cp	36	2	36
 std-seq/insert-past-len-traps.cp	36	2	36
 std-seq/insert-remove-front-middle-end.cp	67	8	67
+std-seq/inverse-as-a-constructor-argument.cp	67	3	67
 std-seq/inverse-empty.cp	71	4	71
 std-seq/inverse-not-bijection-traps.cp	71	4	71
 std-seq/inversions-combinations-cycle.cp	147	8	147

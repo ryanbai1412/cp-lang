@@ -1303,6 +1303,9 @@ impl<'a> Infer<'a> {
             self.err_help(span, msg, Some(help));
             return Self::error_node(span);
         }
+        if self.reads_as_array(&rt, found.as_ref(), &name) {
+            return self.member_on(recv, name, call, span, want, written_targs);
+        }
         match found {
             Some(decls::Member::Field(i, ty)) => {
                 self.no_targs(name, written_targs, span);
@@ -1339,12 +1342,7 @@ impl<'a> Infer<'a> {
                 let v = self.call_method(f, recv, getter.then_some(name), call, span, want);
                 self.held_to(v, ranged)
             }
-            None => {
-                if self.array_member(&rt, &name) {
-                    return self.member_on(recv, name, call, span, want, written_targs);
-                }
-                self.no_member(recv.span, &rt, name, call, span)
-            }
+            None => self.no_member(recv.span, &rt, name, call, span),
         }
     }
 

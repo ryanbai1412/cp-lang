@@ -5386,6 +5386,10 @@ core-07/array-equals-list.cp	run	canonical	pass
 core-07/array-equals-list.cp	run	cpp	pass	
 core-07/array-equals-list.cp	run	engine	pass	
 core-07/array-equals-list.cp	run	interp	pass	
+core-07/array-param-clones-as-the-array.cp	check	next	pass	
+core-07/array-param-clones-as-the-array.cp	run	canonical	pass	
+core-07/array-param-clones-as-the-array.cp	run	engine	pass	
+core-07/array-param-clones-as-the-array.cp	run	interp	pass	
 core-07/array-swap-and-fill-in-place.cp	check	next	pass	
 core-07/array-swap-and-fill-in-place.cp	run	canonical	pass	
 core-07/array-swap-and-fill-in-place.cp	run	engine	pass	
@@ -17612,7 +17616,10 @@ std-seq/insert-remove-front-middle-end.cp	run	canonical	pass
 std-seq/insert-remove-front-middle-end.cp	run	cpp	pass	
 std-seq/insert-remove-front-middle-end.cp	run	engine	pass	
 std-seq/insert-remove-front-middle-end.cp	run	interp	pass	
-std-seq/inverse-as-a-constructor-argument.cp	check	next	wrong-reject	check: program:6:34: E0606: `a.indexed` does not implement `Domain`
+std-seq/inverse-as-a-constructor-argument.cp	check	next	pass	
+std-seq/inverse-as-a-constructor-argument.cp	run	canonical	pass	
+std-seq/inverse-as-a-constructor-argument.cp	run	engine	pass	
+std-seq/inverse-as-a-constructor-argument.cp	run	interp	pass	
 std-seq/inverse-empty.cp	check	next	pass	
 std-seq/inverse-empty.cp	run	canonical	pass	
 std-seq/inverse-empty.cp	run	engine	pass	

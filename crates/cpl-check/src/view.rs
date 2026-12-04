@@ -189,7 +189,7 @@ impl Infer<'_> {
 
     /// Whether `rt` is the body's own read-only `[K]T` parameter's template, lacking member
     /// `name` the array has (`a.ring`): the body then reads it as the array (R07.5.11).
-    pub(super) fn array_member(&mut self, rt: &Ty, name: &Called) -> bool {
+    fn array_member(&mut self, rt: &Ty, name: &Called) -> bool {
         let Some((k, i, array)) = self.template_of(rt) else {
             return false;
         };
@@ -198,6 +198,36 @@ impl Infer<'_> {
             self.read_as_array(k, i, array);
         }
         has
+    }
+
+    /// Whether the body's own `[K]T` template `rt` reads as the array for member `name`: it has
+    /// none, or reaches `found` only through a blanket impl it does not meet (R07.5.11).
+    pub(super) fn reads_as_array(
+        &mut self,
+        rt: &Ty,
+        found: Option<&decls::Member>,
+        name: &Called,
+    ) -> bool {
+        let misses = found.is_none_or(
+            |f| matches!(f, decls::Member::Method(m, ..) if self.template_misses(rt, *m)),
+        );
+        misses && self.array_member(rt, name)
+    }
+
+    /// Whether method `m` reaches the body's own `[K]T` template `rt` only through a blanket
+    /// impl whose bounds it does not meet, as `impl<D: Domain> Clone for D` (R07.5.11).
+    fn template_misses(&self, rt: &Ty, m: FnId) -> bool {
+        let Some(decls::Owner::Impl(i)) = &self.items.f(m).owner else {
+            return false;
+        };
+        let im = self.items.imp(*i);
+        let Some((_, t, _)) = self.template_of(rt).filter(|_| im.blanket()) else {
+            return false;
+        };
+        let met = self.bound_traits(t);
+        (im.bounds.iter())
+            .filter(|(k, _)| im.for_ == Ty::Param(*k))
+            .any(|(_, b)| !met.iter().any(|r| r.tr == b.tr))
     }
 
     /// Whether `t` has a member or an extending fn named `name`.
