@@ -482,6 +482,8 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
         )
     };
     let body = "    let total = 1\n    for i in 0..count:\n        let tiny = i\n";
+    // One workspace, each source an edit of its program: std is checked once.
+    let mut ws = Workspace::closed();
     for (tail, want) in [
         ("    t\n    total\n", &["total", "count"][..]),
         ("        t\n    total\n", &["tiny", "total", "count"][..]),
@@ -491,7 +493,6 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
         ),
     ] {
         let src = format!("{head}{body}{tail}");
-        let mut ws = Workspace::closed();
         let file = set(&mut ws, &src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
@@ -518,6 +519,8 @@ fn completion_offers_the_locals_and_params_a_name_sees() {
 fn completion_offers_names_where_none_is_typed_yet() {
     let head = "fn tzz(n: Int) -> Int:\n    n\nfn f(count: Int) -> Int:\n    let total = 1\n";
     let mut failed = Vec::new();
+    // One workspace, each source an edit of its program: std is checked once.
+    let mut ws = Workspace::closed();
     for (tail, cursor) in [
         ("    let a = tzz(", "tzz("),
         ("    let a = tzz()\n    total\n", "tzz("),
@@ -528,7 +531,6 @@ fn completion_offers_names_where_none_is_typed_yet() {
         ("    let a = -\n    total\n", "-"),
     ] {
         let src = format!("{head}{tail}");
-        let mut ws = Workspace::closed();
         let file = set(&mut ws, &src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
@@ -541,8 +543,7 @@ fn completion_offers_names_where_none_is_typed_yet() {
         }
     }
     assert!(failed.is_empty(), "{failed:#?}");
-    let complete = |src: &str, after: &str| {
-        let mut ws = Workspace::closed();
+    let mut complete = |src: &str, after: &str| {
         let file = set(&mut ws, src);
         let at = (src.find(after).unwrap() + after.len()) as u32;
         ws.snapshot().file(&file).unwrap().complete(at).unwrap()
@@ -582,6 +583,8 @@ fn completion_survives_unfinished_calls_and_brackets() {
     let head =
         "struct P(x: Int, y: Int)\nfn g(a: Int, b: Int) -> Int:\n    a + b\nfn f(p: P) -> Int:\n";
     let mut failed = Vec::new();
+    // One workspace, each source an edit of its program: std is checked once.
+    let mut ws = Workspace::closed();
     for (body, cursor) in [
         ("    let a = g(p.\n    1\n", "g(p."),
         ("    let a = g(1, p.\n    1\n", ", p."),
@@ -594,7 +597,6 @@ fn completion_survives_unfinished_calls_and_brackets() {
         ("    let a = g(1, p.)\n    1\n", ", p."),
     ] {
         let src = format!("{head}{body}");
-        let mut ws = Workspace::closed();
         let file = set(&mut ws, &src);
         let snapshot = ws.snapshot();
         let api = snapshot.file(&file).unwrap();
