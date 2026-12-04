@@ -55,6 +55,11 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
+/** Settles until `done` holds: the connect handshake takes a varying number of turns. */
+const until = async (done: () => boolean) => {
+  for (let i = 0; i < 100 && !done(); i++) await settle();
+  expect(done()).toBe(true);
+};
 
 describe('LSP client', () => {
   it('initializes the server once, then opens a document before its first request', async () => {
@@ -95,10 +100,10 @@ describe('LSP client', () => {
     doc.sync();
     text = 'print(1)\nprnt(2)';
     doc.sync();
-    await settle();
+    await until(() => workers[0]?.log().includes('textDocument/didOpen'));
     text += '\n';
     doc.sync();
-    await settle();
+    await until(() => workers[0].log().includes('textDocument/didChange'));
     expect(workers).toHaveLength(1);
     expect(workers[0].log()).toEqual(['initialize', 'initialized', 'textDocument/didOpen', 'textDocument/didChange']);
     expect(workers[0].sent[2].params!.textDocument.text).toBe('print(1)\nprnt(2)');
