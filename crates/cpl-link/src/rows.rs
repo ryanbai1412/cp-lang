@@ -1,14 +1,14 @@
 //! A record meeting a row trait by its fields (R08.4.1): each member of the trait is a read
 //! or an update of the record at the instance's type, made here instead of called.
 
-use crate::{Env, Link};
+use crate::{Env, Linker};
 use cpl_base::msg::Msg;
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
 
-impl Link<'_> {
+impl Linker<'_> {
     /// `e.v` through a row bound `R: (u: V, v: V, ..)`: a record meets the row trait by its
     /// fields (R08.4.1), so at this instance's record the getter is the read of field `v`.
     pub(crate) fn row_read(
@@ -27,14 +27,14 @@ impl Link<'_> {
         else {
             return None;
         };
-        if !self.d.row_trait(*tr) {
+        if !self.v.decls.row_trait(*tr) {
             return None;
         }
         let CTy::Struct(s, ..) = self.targ(self_ty, env).unlent().clone() else {
             return None;
         };
-        let Some(i) = self.d.record_field(s, *method) else {
-            let (i, n) = self.d.row_update(s, *tr, *method)?;
+        let Some(i) = self.v.decls.record_field(s, *method) else {
+            let (i, n) = self.v.decls.row_update(s, *tr, *method)?;
             return Some(self.row_update(args, i, n, at));
         };
         let Some(Arg::Value(Expr {
@@ -44,7 +44,7 @@ impl Link<'_> {
         else {
             self.errors.push(Msg::internal(format!(
                 "a row getter `{}` reads a record that is no place",
-                self.d.text(*method)
+                self.v.decls.text(*method)
             )));
             return Some(EK::Intr(Intr::Unset, Vec::new(), at));
         };

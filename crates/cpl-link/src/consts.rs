@@ -3,10 +3,10 @@
 use super::*;
 use cpl_ir::whole::Named;
 
-impl Link<'_> {
+impl Linker<'_> {
     /// Gives each library const `f`'s body reads a global, the first time any body reads it.
     pub(super) fn reach_consts(&mut self, func: &FuncKey, f: &Func<Ty>) {
-        let read = match self.const_reads.get(func) {
+        let read = match self.cache.const_reads.get(func) {
             Some(r) => r.clone(),
             None => {
                 let mut read = BTreeSet::new();
@@ -31,7 +31,7 @@ impl Link<'_> {
                         }
                     }
                 });
-                self.const_reads.insert(func.clone(), read.clone());
+                self.cache.const_reads.insert(func.clone(), read.clone());
                 read
             }
         };
@@ -41,7 +41,7 @@ impl Link<'_> {
     }
     /// Const `c`'s global: the next one, when a body first reads it, its initializer an instance.
     fn konst(&mut self, c: cpl_base::ids::ItemNo) -> Option<usize> {
-        if let Some(g) = self.consts.get(&c) {
+        if let Some(g) = self.globals.by_const.get(&c) {
             return Some(*g);
         }
         let key = FuncKey::Const(c);
@@ -60,17 +60,17 @@ impl Link<'_> {
                 (CTy::Error, String::new())
             }
         };
-        let g = self.globals.len();
-        self.globals.push(ty);
+        let g = self.globals.types.len();
+        self.globals.types.push(ty);
         let (top, mutable, temp) = (true, false, false);
-        self.const_rows.push(GlobalRow {
+        self.globals.rows.push(GlobalRow {
             name,
             top,
             mutable,
             temp,
             binds: None,
         });
-        self.consts.insert(c, g);
+        self.globals.by_const.insert(c, g);
         if made.is_some() {
             self.intern(InstKey {
                 func: key,
@@ -79,54 +79,5 @@ impl Link<'_> {
             });
         }
         Some(g)
-    }
-    /// Main's first statements: each const's initializer, after those of the consts it reads.
-    pub(super) fn init_consts(&self, insts: &mut [Func<CTy>], main: usize) {
-        let mut by_slot: Vec<_> = self.consts.iter().map(|(c, g)| (*g, *c)).collect();
-        by_slot.sort();
-        let (mut order, mut seen) = (Vec::new(), BTreeSet::new());
-        for (_, c) in by_slot {
-            self.const_after(c, &mut seen, &mut order);
-        }
-        let made = insts.len();
-        let inits: Vec<Stmt<CTy>> = (order.into_iter())
-            .filter_map(|c| {
-                let k = InstKey {
-                    func: FuncKey::Const(c),
-                    targs: vec![],
-                    sets: vec![],
-                };
-                let i = *self.index.get(&k).filter(|i| **i < made)?;
-                let g = self.consts[&c];
-                let call = Expr {
-                    kind: EK::Call(Target::Inst(i), Vec::new(), 0),
-                    ty: self.globals[g].clone(),
-                    site: 0,
-                };
-                Some(Stmt::Assign(Place::Global(g), call))
-            })
-            .collect();
-        if let Some(m) = insts.get_mut(main) {
-            m.body.splice(0..0, inits);
-        }
-    }
-    fn const_after(
-        &self,
-        c: cpl_base::ids::ItemNo,
-        seen: &mut BTreeSet<cpl_base::ids::ItemNo>,
-        order: &mut Vec<cpl_base::ids::ItemNo>,
-    ) {
-        if !seen.insert(c) {
-            return;
-        }
-        for d in self
-            .const_reads
-            .get(&FuncKey::Const(c))
-            .into_iter()
-            .flatten()
-        {
-            self.const_after(*d, seen, order);
-        }
-        order.push(c);
     }
 }

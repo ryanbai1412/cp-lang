@@ -1,13 +1,13 @@
 //! A checked operation's condition, linked: a check that a value is in a type parameter's domain
 //! holds once the parameter is `Int`, which holds every integer.
 
-use super::{Env, Link};
+use super::{Env, Linker};
 use cpl_ir::ir::*;
 use cpl_ir::prog::CTy;
 use cpl_ty::intr::CheckKind;
 use cpl_ty::ty::*;
 
-impl Link<'_> {
+impl Linker<'_> {
     pub(super) fn check(
         &mut self,
         kind: CheckKind,

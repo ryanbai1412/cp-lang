@@ -10,11 +10,14 @@ use cpl_ir::whole::GlobalId;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
 pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
+use globals::Globals;
 use origins::number_origins;
-use sets::{Fixpoint, Frame, Gather, GrownId, Read};
+use sets::{Fixpoint, GrownId, Read, SetReads};
+use shapes::Shapes;
+use table::{Copies, Instances};
 use taken::{Body, Taken};
 
 mod inputs;
@@ -27,90 +30,88 @@ mod checks;
 mod consts;
 mod events;
 mod finite;
+mod globals;
 mod origins;
 mod sets;
+mod shapes;
 mod share;
+mod table;
 mod taken;
 mod values;
 mod via;
 pub use canon::canonicalize;
 pub use events::add_events;
 
-impl<'a> Link<'a> {
-    fn inputs(&self) -> Inputs<'a> {
-        Inputs {
-            decls: self.d,
-            trace: self.trace,
-            fns: self.generic,
-            bodies: self.bodies,
-            structs: self.structs_in,
-        }
-    }
+impl<'a> Linker<'a> {
     fn body(&mut self, k: &FuncKey) -> Option<Body<'a>> {
-        let v = self.inputs();
-        self.taken.body(&v, k)
+        self.cache.taken.body(&self.v, k)
     }
 }
 
-struct Link<'a> {
-    d: &'a dyn LinkInputs,
-    /// The `trace` role's fns (contract 8).
-    trace: &'a [FnId],
-    structs_in: &'a dyn Fn(StructId) -> Vec<Ty>,
+/// What link may fill in any order and read back: each later a query of its own (p1.9).
+struct Caches {
+    taken: Taken,
+    fix: Fixpoint,
+    shapes: Shapes,
+    named: HashMap<FuncKey, BTreeSet<usize>>,
+    /// The consts each generic body reads.
+    const_reads: globals::Reads,
+}
+
+/// What the whole program has so far, and the instance being made.
+struct Linker<'a> {
+    v: Inputs<'a>,
     /// The top level's answer, which holds the globals.
     top: std::sync::Arc<Reached>,
-    generic: &'a dyn Generics,
-    bodies: &'a dyn Reachable,
-    taken: Taken,
-    /// Each instance copy made, by its key: its fn and type arguments; and each instance asked,
-    /// with the instance whose body asked for it: the chain a growth is said along.
-    made_by: HashMap<FuncKey, (FnId, Vec<Ty>)>,
-    asker: HashMap<(FnId, Vec<Ty>), (FnId, Vec<Ty>)>,
-    asked: HashMap<(FnId, Vec<Ty>), Option<u64>>,
+    cache: Caches,
+    table: Instances,
+    copies: Copies,
+    globals: Globals,
+    errors: Vec<Msg>,
+    growth: Vec<cpl_ir::prog::Growth>,
+    making: Making,
+}
+
+/// The instance being made: interim until C4 splits it into `Typer` and `Maker`
+/// (plan/next/design/link.md 5.2); not a shape to build on.
+struct Making {
     /// The instance being made, whose body asks for the instances it calls.
-    linking: FuncKey,
-    /// The instance being made, by number; its body's sites; the call at hand's site; every
-    /// call and instance ask made, for where each instance is said to be reached ([`via`]).
+    key: FuncKey,
+    /// The instance being made, by number; its body's sites; the call at hand's site.
     cur: usize,
     sites: Vec<cpl_base::ids::SourceId>,
     site: Option<cpl_base::ids::SourceId>,
-    calls: Vec<via::Call>,
-    asks: Vec<via::Ask>,
-    keys: Vec<InstKey>,
-    index: HashMap<InstKey, usize>,
-    structs: HashMap<CTy, Vec<CTy>>,
-    sums: HashMap<CTy, Vec<CTy>>,
-    /// What each call adds to the set it passes (`SetTy::AddedAt`), per instance's values, each
-    /// global's sets and each closed fn's own; the grown sets that read each one; and those
-    /// whose sets they read have changed since they were grown.
-    fix: Fixpoint,
-    /// The sets being grown, innermost last; the reads being gathered for a callee's arguments;
-    /// how many reads into a key's or a type's sets, and into a callee's key, are open; and
-    /// whether a set was found to hold itself.
-    growing: Vec<Frame>,
-    gathering: Vec<Gather>,
-    nest: usize,
-    lookup: usize,
-    held_itself: bool,
-    /// The lambdas whose named sets are being read, so one met inside itself keeps all.
-    named_busy: std::collections::HashSet<FuncKey>,
-    /// Each library const a body reads, by item, to the global link gave it; the rows of
-    /// those globals, after the program's; and the consts each generic body reads.
-    consts: BTreeMap<cpl_base::ids::ItemNo, usize>,
-    /// Each top-level value's global, as its row says.
-    tops: HashMap<cpl_ty::ty::TopValueId, usize>,
-    const_rows: Vec<GlobalRow>,
-    const_reads: HashMap<FuncKey, BTreeSet<cpl_base::ids::ItemNo>>,
-    named: HashMap<FuncKey, BTreeSet<usize>>,
-    errors: Vec<Msg>,
-    growth: Vec<cpl_ir::prog::Growth>,
-    globals: Vec<CTy>,
     /// The locals of the instance being made, to type its places.
     frame: Vec<CTy>,
-    /// The trace role's instance for each type an event shows (`Program::shown`).
-    shown: HashMap<CTy, InstKey>,
+    reads: SetReads,
+    /// The lambdas whose named sets are being read, so one met inside itself keeps all.
+    named_busy: HashSet<FuncKey>,
     /// The closures whose captures are being read, so one met inside itself is not entered.
     captures_busy: HashSet<InstKey>,
+}
+
+impl Making {
+    fn new() -> Self {
+        Making {
+            key: FuncKey::Main,
+            cur: 0,
+            sites: Vec::new(),
+            site: None,
+            frame: Vec::new(),
+            reads: SetReads::default(),
+            named_busy: HashSet::new(),
+            captures_busy: HashSet::new(),
+        }
+    }
+    /// Starts instance `cur`, of `key`, whose body has `sites`.
+    fn start(&mut self, key: FuncKey, cur: usize, sites: Vec<cpl_base::ids::SourceId>) {
+        self.key = key;
+        (self.cur, self.sites, self.site) = (cur, sites, None);
+    }
+    /// The call at hand is at the body's site `at`.
+    fn at(&mut self, at: u32) {
+        self.site = self.sites.get(at as usize).cloned();
+    }
 }
 struct Env<'e> {
     targs: &'e [CTy],
@@ -242,54 +243,29 @@ pub struct Roots {
 /// A closure in a signature takes its set from the calls that reach the fn.
 /// Returns the program and what it reached beyond `v.fns`.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
-    let (d, generic) = (v.decls, v.fns);
+    let d = v.decls;
     let top = v.bodies.body(&FuncKey::Main).unwrap_or_default();
-    let mut l = Link {
-        d,
-        trace: v.trace,
-        structs_in: v.structs,
+    let mut l = Linker {
+        v,
         top: top.clone(),
-        generic,
-        bodies: v.bodies,
-        taken: Taken::default(),
-        made_by: HashMap::new(),
-        asker: HashMap::new(),
-        asked: HashMap::new(),
-        linking: FuncKey::Main,
-        cur: 0,
-        sites: Vec::new(),
-        site: None,
-        calls: Vec::new(),
-        asks: Vec::new(),
-        keys: Vec::new(),
-        index: HashMap::new(),
-        structs: HashMap::new(),
-        sums: HashMap::new(),
-        fix: Fixpoint::default(),
-        growing: Vec::new(),
-        gathering: Vec::new(),
-        nest: 0,
-        lookup: 0,
-        held_itself: false,
-        named_busy: std::collections::HashSet::new(),
-        consts: BTreeMap::new(),
-        tops: (top.globals.iter().enumerate())
-            .filter_map(|(g, d)| Some((d.row.binds?, g)))
-            .collect(),
-        const_rows: Vec::new(),
-        const_reads: HashMap::new(),
-        named: HashMap::new(),
+        cache: Caches {
+            taken: Taken::default(),
+            fix: Fixpoint::default(),
+            shapes: Shapes::default(),
+            named: HashMap::new(),
+            const_reads: HashMap::new(),
+        },
+        table: Instances::default(),
+        copies: Copies::default(),
+        globals: Globals::new(&top.globals),
         errors: Vec::new(),
         growth: Vec::new(),
-        globals: Vec::new(),
-        frame: Vec::new(),
-        shown: HashMap::new(),
-        captures_busy: HashSet::new(),
+        making: Making::new(),
     };
     // What the top level and every root body give sets and the domains they declare, before
     // link reads any set: a body reached later can add to a global an earlier one reads.
-    l.taken.ask(&FuncKey::Main);
-    l.taken.take(&v, &FuncKey::Main, &top);
+    l.cache.taken.ask(&FuncKey::Main);
+    l.cache.taken.take(&v, &FuncKey::Main, &top);
     for k in &roots.fns {
         l.body(k);
     }
@@ -300,7 +276,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         deps: &[],
         targ_deps: &[],
     };
-    l.globals = (roots.globals.iter())
+    l.globals.types = (roots.globals.iter())
         .map(|g| l.ty(&top.globals[g.0].ty, &none).unlent().clone())
         .collect();
     let main = l.intern(InstKey {
@@ -345,8 +321,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let mut traced = !events;
     let mut made = std::collections::HashMap::new();
     loop {
-        while next < l.keys.len() {
-            let key = l.keys[next].clone();
+        while next < l.table.keys.len() {
+            let key = l.table.keys[next].clone();
             let Some(body) = l.body(&key.func) else {
                 l.errors.push(unlowered(&key.func));
                 break;
@@ -375,12 +351,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
             if let Some(d) = doms
                 .iter()
-                .find(|d| owner.is_some() && l.taken.domains[*d].owner == owner)
+                .find(|d| owner.is_some() && l.cache.taken.domains[*d].owner == owner)
             {
                 l.errors.push(
                     Unbuilt::DomainTypeArg {
                         func: f.name.clone(),
-                        domain: Some(l.taken.domains[d].name.clone()),
+                        domain: Some(l.cache.taken.domains[d].name.clone()),
                     }
                     .into(),
                 );
@@ -394,8 +370,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
                 targ_deps: &[],
             };
             l.reach_consts(&key.func, f);
-            l.linking = key.func.clone();
-            (l.cur, l.sites, l.site) = (insts.len(), f.sites.clone(), None);
+            (l.making).start(key.func.clone(), insts.len(), f.sites.clone());
             let mut inst = match item_value(d, &key) {
                 true => value_only(f),
                 false => l.instance(f, &env),
@@ -413,16 +388,15 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         l.trace_instances(&insts);
     }
     // Instances made while typing the globals.
-    while insts.len() < l.keys.len() && made.values().all(|n| *n <= LIMIT) {
-        let key = l.keys[insts.len()].clone();
+    while insts.len() < l.table.keys.len() && made.values().all(|n| *n <= LIMIT) {
+        let key = l.table.keys[insts.len()].clone();
         let Some(body) = l.body(&key.func) else {
             l.errors.push(unlowered(&key.func));
             break;
         };
         let f = &*body;
         l.reach_consts(&key.func, f);
-        l.linking = key.func.clone();
-        (l.cur, l.sites, l.site) = (insts.len(), f.sites.clone(), None);
+        (l.making).start(key.func.clone(), insts.len(), f.sites.clone());
         let env = Env {
             targs: &key.targs,
             sets: &key.sets,
@@ -439,26 +413,26 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         }
         insts.push(inst);
     }
-    l.init_consts(&mut insts, main);
-    let globals = l.globals.clone();
+    (l.globals).init_consts(&l.cache.const_reads, &l.table.index, &mut insts, main);
+    let globals = l.globals.types.clone();
     let mut global_rows: Vec<GlobalRow> = top.globals.iter().map(|g| g.row.clone()).collect();
-    global_rows.append(&mut l.const_rows);
+    global_rows.append(&mut l.globals.rows);
     let reached = via::placed(
-        std::mem::take(&mut l.taken.reached),
-        &l.keys,
-        &l.calls,
-        &l.asks,
+        std::mem::take(&mut l.cache.taken.reached),
+        &l.table.keys,
+        &l.table.calls,
+        &l.table.asks,
     );
     let mut p = Program {
         insts,
-        index: l.index,
-        shown: l.shown,
+        index: l.table.index,
+        shown: l.table.shown,
         main,
         globals,
         global_rows,
-        domains: std::mem::take(&mut l.taken.domains),
-        structs: l.structs,
-        sums: l.sums,
+        domains: std::mem::take(&mut l.cache.taken.domains),
+        structs: l.cache.shapes.structs,
+        sums: l.cache.shapes.sums,
         shares: HashMap::new(),
         origins: Vec::new(),
         hidden: Vec::new(),
@@ -478,19 +452,19 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     (p, reached)
 }
 
-impl Link<'_> {
+impl Linker<'_> {
     /// Contract 8: for the type of each value an event can show, a parameter or result of a fn
     /// of the user's file or a top-level binding, the instance of the one `trace` role fn whose
     /// parameter takes it (decls rejects two that may take one type). A type no such fn takes
     /// gets none, and its events show no value. Nor does a type that holds a fn, such as a map view:
     /// showing it could run the program's code, and a trace never changes a run (Rtrace.9).
     fn trace_instances(&mut self, insts: &[Func<CTy>]) {
-        let fillers = self.trace.to_vec();
+        let fillers = self.v.trace.to_vec();
         if fillers.is_empty() {
             return;
         }
         let mut tys = Vec::new();
-        let program = events::program_fns(self.d, insts);
+        let program = events::program_fns(self.v.decls, insts);
         for i in insts {
             let mine =
                 matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _) if program.contains(g));
@@ -500,15 +474,15 @@ impl Link<'_> {
             }
         }
         let top = |g: usize| (self.top.globals.get(g)).is_some_and(|x| x.row.top && !x.row.temp);
-        let tops = (self.globals.iter().enumerate()).filter(|(g, _)| top(*g));
+        let tops = (self.globals.types.iter().enumerate()).filter(|(g, _)| top(*g));
         tys.extend(tops.map(|(_, t)| t.clone()));
-        cpl_ir::order::sort_in(&mut tys, self.d);
+        cpl_ir::order::sort_in(&mut tys, self.v.decls);
         tys.dedup();
-        tys.retain(|t| !self.holds_fn(t, &mut HashSet::new()));
+        tys.retain(|t| !self.cache.shapes.holds_fn(t, &mut HashSet::new()));
         for t in tys {
             let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
             for &f in &fillers {
-                let d = self.d;
+                let d = self.v.decls;
                 let mut binds = vec![None; d.n_generics(f)];
                 let Some(param) = d.first_param(f) else {
                     continue;
@@ -541,18 +515,7 @@ impl Link<'_> {
                 sets: vec![],
             };
             self.intern(key.clone());
-            self.shown.insert(t, key);
-        }
-    }
-    fn parts(&self, t: &CTy) -> Vec<CTy> {
-        parts(&self.structs, &self.sums, t)
-    }
-    /// Whether a value of type `t` holds a fn value, in itself or in any part.
-    fn holds_fn(&self, t: &CTy, seen: &mut HashSet<CTy>) -> bool {
-        match t {
-            CTy::Fn(..) => true,
-            CTy::Ref(e) | CTy::Lent(e) => self.holds_fn(e, seen),
-            _ => seen.insert(t.clone()) && self.parts(t).iter().any(|p| self.holds_fn(p, seen)),
+            self.table.shown.insert(t, key);
         }
     }
     fn instance(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
@@ -564,7 +527,7 @@ impl Link<'_> {
                 t => t.unlent().clone(),
             })
             .collect();
-        self.frame = locals.clone();
+        self.making.frame = locals.clone();
         Func {
             key: f.key.clone(),
             name: f.name.clone(),
@@ -590,7 +553,7 @@ impl Link<'_> {
             owned_result: f.owned_result,
             moving: f.moving,
             declared: (f.locals.iter())
-                .map(|t| Declared::of(t, self.structs_in))
+                .map(|t| Declared::of(t, self.v.structs))
                 .collect(),
         }
     }
@@ -626,12 +589,20 @@ impl Link<'_> {
             Place::Local(l) => Place::Local(*l),
             Place::Global(g) => Place::Global(*g),
             // `reach_consts` numbered every const a body names before it is linked.
-            Place::Named(cpl_ir::whole::Named::Const(c)) => {
-                Place::Global(self.consts.get(c).copied().unwrap_or(self.globals.len()))
-            }
-            Place::Named(cpl_ir::whole::Named::Top(t)) => {
-                Place::Global(self.tops.get(t).copied().unwrap_or(self.globals.len()))
-            }
+            Place::Named(cpl_ir::whole::Named::Const(c)) => Place::Global(
+                self.globals
+                    .by_const
+                    .get(c)
+                    .copied()
+                    .unwrap_or(self.globals.types.len()),
+            ),
+            Place::Named(cpl_ir::whole::Named::Top(t)) => Place::Global(
+                self.globals
+                    .by_top
+                    .get(t)
+                    .copied()
+                    .unwrap_or(self.globals.types.len()),
+            ),
             Place::Field(b, i) => Place::Field(sub(b), *i),
             Place::Variant(b, i) => Place::Variant(sub(b), *i),
             Place::Deref(b) => Place::Deref(sub(b)),
@@ -641,11 +612,23 @@ impl Link<'_> {
     }
     fn place_ty(&self, p: &Place) -> Option<CTy> {
         match p {
-            Place::Local(l) => self.frame.get(*l).cloned(),
-            Place::Global(g) => self.globals.get(*g).cloned(),
+            Place::Local(l) => self.making.frame.get(*l).cloned(),
+            Place::Global(g) => self.globals.types.get(*g).cloned(),
             Place::Named(c) => match *c {},
-            Place::Field(b, i) => self.structs.get(&self.place_ty(b)?)?.get(*i).cloned(),
-            Place::Variant(b, i) => self.sums.get(&self.place_ty(b)?)?.get(*i).cloned(),
+            Place::Field(b, i) => self
+                .cache
+                .shapes
+                .structs
+                .get(&self.place_ty(b)?)?
+                .get(*i)
+                .cloned(),
+            Place::Variant(b, i) => self
+                .cache
+                .shapes
+                .sums
+                .get(&self.place_ty(b)?)?
+                .get(*i)
+                .cloned(),
             Place::Deref(b) | Place::Through(b) | Place::Slot(b, _) => match self.place_ty(b)? {
                 CTy::Ref(t) | CTy::Lent(t) | CTy::Raw(t) => Some(*t),
                 _ => None,
@@ -653,16 +636,18 @@ impl Link<'_> {
         }
     }
     fn intern(&mut self, k: InstKey) -> usize {
-        let i = match self.index.get(&k) {
+        let i = match self.table.index.get(&k) {
             Some(i) => *i,
             None => {
                 self.log_instance(&k);
-                self.keys.push(k.clone());
-                self.index.insert(k, self.keys.len() - 1);
-                self.keys.len() - 1
+                self.table.keys.push(k.clone());
+                self.table.index.insert(k, self.table.keys.len() - 1);
+                self.table.keys.len() - 1
             }
         };
-        self.calls.push((self.cur, i, self.site.clone()));
+        self.table
+            .calls
+            .push((self.making.cur, i, self.making.site.clone()));
         i
     }
     /// A type argument as written: a constant range keeps its ends, so its instance is its own.
@@ -671,7 +656,7 @@ impl Link<'_> {
             Ty::Range(lo, hi) => CTy::Range(*lo, *hi),
             Ty::RangeTo(d, m, lo, k) => CTy::RangeTo(Box::new(self.targ(d, env)), *m, *lo, *k),
             Ty::Param(i) => {
-                self.read_targs(env);
+                self.making.reads.read_targs(env);
                 env.targs.get(*i).cloned().unwrap_or(CTy::Error)
             }
             t => self.ty(t, env),
@@ -682,7 +667,7 @@ impl Link<'_> {
             // Read off the argument as linked, so a pack's lent item is lent (R08.2.13).
             Ty::Field(e, k) => {
                 let of = self.targ(e, env).unlent().clone();
-                (self.structs.get(&of))
+                (self.cache.shapes.structs.get(&of))
                     .and_then(|fs| fs.get(*k))
                     .cloned()
                     .unwrap_or(CTy::Error)
@@ -724,7 +709,7 @@ impl Link<'_> {
                         }
                         let keys: Vec<InstKey> = match &s {
                             CTy::Struct(..) => {
-                                todo.extend(self.parts(&s));
+                                todo.extend(self.cache.shapes.parts(&s));
                                 continue;
                             }
                             CTy::Clo(k) => vec![(**k).clone()],
@@ -732,14 +717,14 @@ impl Link<'_> {
                             _ => continue,
                         };
                         for k in keys {
-                            if caps.contains_key(&k) || self.captures_busy.contains(&k) {
+                            if caps.contains_key(&k) || self.making.captures_busy.contains(&k) {
                                 continue;
                             }
                             let Some(body) = self.body(&k.func) else {
                                 continue;
                             };
                             let f = &*body;
-                            self.captures_busy.insert(k.clone());
+                            self.making.captures_busy.insert(k.clone());
                             let env = Env {
                                 targs: &k.targs,
                                 sets: &k.sets,
@@ -750,16 +735,18 @@ impl Link<'_> {
                             let cs: Vec<CTy> = (f.params[..f.n_captures].iter())
                                 .map(|(l, _)| self.ty(&f.locals[*l], &env))
                                 .collect();
-                            self.captures_busy.remove(&k);
+                            self.making.captures_busy.remove(&k);
                             todo.extend(cs.iter().cloned());
                             caps.insert(k, cs);
                         }
                     }
-                    cpl_ir::prog::lent_slot(t, &|s| self.parts(s), &|k| caps.get(k).cloned())
+                    cpl_ir::prog::lent_slot(t, &|s| self.cache.shapes.parts(s), &|k| {
+                        caps.get(k).cloned()
+                    })
                 }
             },
             Ty::Param(i) | Ty::AnyRange(i) => {
-                self.read_targs(env);
+                self.making.reads.read_targs(env);
                 match env.targs.get(*i) {
                     Some(CTy::Range(..) | CTy::RangeTo(..)) => CTy::Int,
                     t => t.cloned().unwrap_or(CTy::Error),
@@ -769,7 +756,7 @@ impl Link<'_> {
             Ty::Struct(d, ts, ss) => {
                 // A lend changes a struct only through a field that holds it: `Version<S>`
                 // keeps no `S`, so `Version<lent Arr>` is `Version<Arr>`.
-                let held = held_params(self.d, self.structs_in, *d);
+                let held = held_params(self.v.decls, self.v.structs, *d);
                 let ts: Vec<CTy> = (ts.iter().enumerate())
                     .map(|(i, t)| match self.targ(t, env) {
                         t if held.contains(&i) => t,
@@ -778,9 +765,9 @@ impl Link<'_> {
                     .collect();
                 let ss: Vec<CSet> = ss.iter().map(|s| self.set(s, env)).collect();
                 let out = CTy::Struct(*d, ts.clone(), ss.clone());
-                if !self.structs.contains_key(&out) {
-                    self.structs.insert(out.clone(), Vec::new());
-                    let fields = (self.structs_in)(*d);
+                if !self.cache.shapes.structs.contains_key(&out) {
+                    self.cache.shapes.structs.insert(out.clone(), Vec::new());
+                    let fields = (self.v.structs)(*d);
                     let inner = Env {
                         targs: &ts,
                         sets: &ss,
@@ -789,13 +776,13 @@ impl Link<'_> {
                         targ_deps: &[],
                     };
                     let fs = fields.iter().map(|t| self.ty(t, &inner)).collect();
-                    self.structs.insert(out.clone(), fs);
+                    self.cache.shapes.structs.insert(out.clone(), fs);
                     let own: Vec<Ty> = (0..ts.len()).map(Ty::Param).collect();
-                    let payloads: Vec<CTy> = (self.d.payloads(*d).iter())
+                    let payloads: Vec<CTy> = (self.v.decls.payloads(*d).iter())
                         .map(|p| self.ty(&Ty::Struct(*p, own.clone(), Vec::new()), &inner))
                         .collect();
                     if !payloads.is_empty() {
-                        self.sums.insert(out.clone(), payloads);
+                        self.cache.shapes.sums.insert(out.clone(), payloads);
                     }
                 }
                 out
@@ -835,7 +822,7 @@ impl Link<'_> {
     /// where that lambda names it: a set a nested closure is given but never uses is no set the
     /// fn around it names.
     fn params_named(&mut self, k: FuncKey) -> BTreeSet<usize> {
-        if let Some(u) = self.named.get(&k) {
+        if let Some(u) = self.cache.named.get(&k) {
             return u.clone();
         }
         let body = self.body(&k);
@@ -846,18 +833,18 @@ impl Link<'_> {
         let mut n = Named::default();
         tys.into_iter().for_each(|t| n.ty(t));
         sets.into_iter().for_each(|s| n.set(s));
-        self.named_busy.insert(k.clone());
+        self.making.named_busy.insert(k.clone());
         while let Some((id, ss)) = n.lambdas.pop() {
             let key = FuncKey::Lambda(id);
-            let used = (!self.named_busy.contains(&key)).then(|| self.params_named(key));
+            let used = (!self.making.named_busy.contains(&key)).then(|| self.params_named(key));
             for (i, s) in ss.iter().enumerate() {
                 if used.as_ref().is_none_or(|u| u.contains(&i)) {
                     n.set(s);
                 }
             }
         }
-        self.named_busy.remove(&k);
-        self.named.insert(k, n.sets.clone());
+        self.making.named_busy.remove(&k);
+        self.cache.named.insert(k, n.sets.clone());
         n.sets
     }
     fn clo(&mut self, c: &CloRef, env: &Env) -> Option<InstKey> {
@@ -875,7 +862,7 @@ impl Link<'_> {
                 })
             }
             CloRef::Lambda(id, ts, ss) => {
-                let mark = self.reads_so_far();
+                let mark = self.making.reads.reads_so_far();
                 let targs: Vec<CTy> = ts.iter().map(|t| self.targ(t, env)).collect();
                 // A lambda written in a branch of a bound test this instance does not take is
                 // never made, so no set holds it (R08.2.9).
@@ -891,7 +878,7 @@ impl Link<'_> {
                 if (guards.iter())
                     .any(|(t, tr, args, taken)| self.has_bound(t, *tr, args, &at) != *taken)
                 {
-                    self.held_nothing(mark);
+                    self.making.reads.held_nothing(mark);
                     return None;
                 }
                 // A lambda is one instance per value of the parameters its body names. A set
@@ -926,7 +913,7 @@ impl Link<'_> {
         }
         let copy = match Some(g) == trait_fn {
             true => Some(FuncKey::Ctx(g, ctx)),
-            false => trait_fn.and_then(|t| self.bodies.impl_copy(&FuncKey::Ctx(t, ctx), g)),
+            false => trait_fn.and_then(|t| self.v.bodies.impl_copy(&FuncKey::Ctx(t, ctx), g)),
         };
         if let Some(c) = copy {
             k.func = c;
@@ -935,14 +922,14 @@ impl Link<'_> {
     /// What `f`'s body adds to its set `slot`.
     fn adds(&mut self, f: FnId, slot: usize) -> Option<SetTy> {
         self.body(&FuncKey::Decl(f));
-        self.taken.adds.adds(f, slot)
+        self.cache.taken.adds.adds(f, slot)
     }
     /// An impl's fn takes the sets its caller passes for its result after the impl's own.
     fn with_ret_sets(&self, k: &mut InstKey, ret: Vec<CSet>) {
         let Some(g) = k.func.decl() else {
             return;
         };
-        let (n_sets, n_ret) = (self.d.n_sets(g), self.d.n_ret_sets(g));
+        let (n_sets, n_ret) = (self.v.decls.n_sets(g), self.v.decls.n_ret_sets(g));
         if n_ret == 0 {
             return;
         }
@@ -1055,18 +1042,22 @@ impl Link<'_> {
             } => {
                 let mut k = self.trait_key(tr, args, method, self_ty, env)?;
                 k.targs.extend(targs.iter().map(|t| self.targ(t, env)));
-                let tm = self.d.trait_method(*tr, *method);
+                let tm = self.v.decls.trait_method(*tr, *method);
                 self.in_copy(&mut k, tm, *ctx);
                 if let (Some(g), Some(tm)) = (k.func.decl(), tm) {
                     // The picked fn's own sets follow its impl's, as the trait fn's do its own.
-                    let impl_sets = self.d.n_sets(g).saturating_sub(self.d.n_sets(tm));
+                    let impl_sets = self
+                        .v
+                        .decls
+                        .n_sets(g)
+                        .saturating_sub(self.v.decls.n_sets(tm));
                     k.sets.resize(impl_sets, CSet::default());
                     k.sets.extend(sets.iter().map(|s| self.set(s, env)));
                 }
                 if let Some(g) = k.func.decl() {
-                    let mut out = vec![None; self.d.n_ret_sets(g)];
+                    let mut out = vec![None; self.v.decls.n_ret_sets(g)];
                     let c = self.ty(ret, env);
-                    ret_sets_in(self.d.ret(g), &c, &mut out);
+                    ret_sets_in(self.v.decls.ret(g), &c, &mut out);
                     self.with_ret_sets(
                         &mut k,
                         out.into_iter().map(Option::unwrap_or_default).collect(),
@@ -1074,7 +1065,7 @@ impl Link<'_> {
                 }
                 Some(k)
             }
-            Target::Inst(i) => Some(self.keys[*i].clone()),
+            Target::Inst(i) => Some(self.table.keys[*i].clone()),
             Target::Value(_) => None,
         }
     }
@@ -1090,7 +1081,7 @@ impl Link<'_> {
     ) -> Option<(ImplIdx, Vec<CTy>)> {
         let want: Vec<CTy> = args.iter().map(|a| self.targ(a, env)).collect();
         let tys: Vec<Ty> = want.iter().map(CTy::to_ty).collect();
-        let d = self.d;
+        let d = self.v.decls;
         let c = d.impl_for(tr, &tys, &t.to_ty())?;
         // The head's and the trait arguments' parameters as `t` and `args` have them, a lent
         // part kept; a parameter only a bound names is decls'.
@@ -1114,17 +1105,17 @@ impl Link<'_> {
     }
     /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.taken.domains[i].impls.contains(&tr))
+        matches!(t, CTy::Dom(i) if self.cache.taken.domains[i].impls.contains(&tr))
     }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
     fn has_bound(&mut self, t: &Ty, tr: TraitId, args: &[Ty], env: &Env) -> bool {
         let st = self.targ(t, env).unlent().clone();
-        let bare = self.d.n_inputs(tr, args.len()) == 0;
+        let bare = self.v.decls.n_inputs(tr, args.len()) == 0;
         // A record meets a row trait by its fields, with no impl (R08.4.1).
-        let row = self.d.row_trait(tr) && {
+        let row = self.v.decls.row_trait(tr) && {
             let args: Vec<Ty> = args.iter().map(|a| self.targ(a, env).to_ty()).collect();
-            self.d.row_holds(&st.to_ty(), tr, &args)
+            self.v.decls.row_holds(&st.to_ty(), tr, &args)
         };
         row || (bare && self.dom_row(&st, tr)) || self.chosen(tr, args, &st, env).is_some()
     }
@@ -1158,7 +1149,7 @@ impl Link<'_> {
             CTy::Fn(_, _, s) => vec![s.clone()],
             _ => Vec::new(),
         };
-        let d = self.d;
+        let d = self.v.decls;
         // The trait's own fn, with `Self` and the trait's arguments for its parameters:
         // what an impl leaves to the default, and what a type meeting the trait without
         // an impl (a domain, for `Domain`) runs.
@@ -1251,10 +1242,10 @@ impl Link<'_> {
                 CTy::RangeTo(d, m, lo, k) => {
                     // Its count is `D.count`'s: `Domain` has no other getter a range may end at.
                     if !matches!(
-                        self.d.intrinsic(m),
+                        self.v.decls.intrinsic(m),
                         Some(Intrinsic::Domain(DomainOp::Count))
                     ) {
-                        let name = self.d.fn_name(m).to_string();
+                        let name = self.v.decls.fn_name(m).to_string();
                         self.errors.push(Msg::internal(format!(
                             "a range type ends at `{name}`, which link has no count for"
                         )));
@@ -1284,7 +1275,7 @@ impl Link<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.taken.domains[&d].counted,
+                CTy::Dom(d) => self.cache.taken.domains[&d].counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
@@ -1311,13 +1302,13 @@ impl Link<'_> {
                     read
                 } else {
                     // A method an impl gives as an intrinsic is that operation.
-                    self.site = self.sites.get(*at as usize).cloned();
+                    self.making.at(*at);
                     let key = self.key(t, env);
                     let intr = match &key {
                         Some(InstKey {
                             func: FuncKey::Decl(f),
                             ..
-                        }) => self.d.intrinsic(*f).and_then(|i| i.op()),
+                        }) => self.v.decls.intrinsic(*f).and_then(|i| i.op()),
                         _ => None,
                     };
                     match (intr, key) {

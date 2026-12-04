@@ -1,21 +1,21 @@
 //! Link's decisions as `log` events (plan/next/design/signals.md 4.2).
-use crate::Link;
+use crate::Linker;
 use cpl_ir::ir::FuncKey;
 use cpl_ir::prog::{CTy, InstKey};
 
-impl Link<'_> {
+impl Linker<'_> {
     /// A new instance: `link=debug@ITEM` shows its type arguments and what kind of fn it is.
     pub(crate) fn log_instance(&self, k: &InstKey) {
         let (name, kind) = match k.func {
-            FuncKey::Decl(g) => (self.d.fn_name(g), "decl"),
-            FuncKey::Ctx(g, _) => (self.d.fn_name(g), "ctx"),
-            FuncKey::Lent(g, _) => (self.d.fn_name(g), "lent"),
+            FuncKey::Decl(g) => (self.v.decls.fn_name(g), "decl"),
+            FuncKey::Ctx(g, _) => (self.v.decls.fn_name(g), "ctx"),
+            FuncKey::Lent(g, _) => (self.v.decls.fn_name(g), "lent"),
             FuncKey::Main => ("main", "main"),
             FuncKey::Case => ("case", "case"),
             FuncKey::Lambda(_) => ("", "lambda"),
             FuncKey::Const(_) => ("", "const"),
         };
-        let log = self.bodies.log();
+        let log = self.v.bodies.log();
         let log = log.at(name);
         cpl_base::ev!(
             log,
@@ -23,7 +23,8 @@ impl Link<'_> {
             Debug,
             "instance",
             targs = self
-                .d
+                .v
+                .decls
                 .shown(&k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>()),
             kind = kind
         );

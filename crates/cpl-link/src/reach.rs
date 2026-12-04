@@ -113,17 +113,16 @@ pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
         .extend(a.calls.iter().map(|(k, c)| (*k, c.clone())));
 }
 
-impl crate::Link<'_> {
+impl crate::Linker<'_> {
     /// The key of `g`'s copy whose read params take the lent marks `shapes` gives them
     /// (ownership.md 3b.1); `Decl(g)` where it runs as declared.
     pub(crate) fn lent_key(&mut self, g: FnId, shapes: &[Option<Ty>]) -> FuncKey {
-        let Some((c, r)) = self.bodies.lent_copy(g, shapes) else {
+        let Some((c, r)) = self.v.bodies.lent_copy(g, shapes) else {
             return FuncKey::Decl(g);
         };
         let k = FuncKey::Lent(g, c);
-        if self.taken.ask(&k) {
-            let v = self.inputs();
-            self.taken.take(&v, &k, &r);
+        if self.cache.taken.ask(&k) {
+            self.cache.taken.take(&self.v, &k, &r);
         }
         k
     }
@@ -137,47 +136,46 @@ impl crate::Link<'_> {
             return k;
         }
         let ask = (g, k.targs.iter().map(CTy::to_ty).collect::<Vec<_>>());
-        (self.asks).push((ask.clone(), self.cur, self.site.clone()));
-        let c = match self.asked.get(&ask) {
+        (self.table.asks).push((ask.clone(), self.making.cur, self.making.site.clone()));
+        let c = match self.copies.asked.get(&ask) {
             Some(c) => *c,
             None => {
-                if let Some(by) = self.made_by.get(&self.linking) {
-                    self.asker.insert(ask.clone(), by.clone());
+                if let Some(by) = self.copies.made_by.get(&self.making.key) {
+                    self.copies.asker.insert(ask.clone(), by.clone());
                 }
                 // A copy keeps its first asker; a repeat up the askers ends the chain.
                 let mut chain = Vec::new();
-                let mut up = self.asker.get(&ask);
+                let mut up = self.copies.asker.get(&ask);
                 while let Some(d) = up.filter(|d| !chain.contains(*d)) {
                     chain.push(d.clone());
-                    up = self.asker.get(d);
+                    up = self.copies.asker.get(d);
                 }
                 chain.reverse();
                 if self.grows(g, &ask.1, &chain) {
-                    self.asked.insert(ask, None);
+                    self.copies.asked.insert(ask, None);
                     return k;
                 }
                 let reach = Reach::Instance(g, ask.1.clone(), Via::default());
-                self.taken.reached.push(reach);
-                let made = self.bodies.instance(g, &ask.1);
-                let log = self.bodies.log();
-                let log = log.at(self.d.fn_name(g));
+                self.cache.taken.reached.push(reach);
+                let made = self.v.bodies.instance(g, &ask.1);
+                let log = self.v.bodies.log();
+                let log = log.at(self.v.decls.fn_name(g));
                 let copy = made.as_ref().map(|(c, _)| *c);
                 cpl_base::ev!(
                     log,
                     Link,
                     Debug,
                     "instance.copy",
-                    targs = self.d.shown(&ask.1),
+                    targs = self.v.decls.shown(&ask.1),
                     copied = copy.is_some()
                 );
                 let c = made.map(|(c, r)| {
-                    let v = self.inputs();
-                    self.taken.absorb(&v, &r);
-                    self.taken.make(&r);
-                    (self.made_by.entry(FuncKey::Ctx(g, c))).or_insert_with(|| ask.clone());
+                    self.cache.taken.absorb(&self.v, &r);
+                    self.cache.taken.make(&r);
+                    (self.copies.made_by.entry(FuncKey::Ctx(g, c))).or_insert_with(|| ask.clone());
                     c
                 });
-                self.asked.insert(ask, c);
+                self.copies.asked.insert(ask, c);
                 c
             }
         };
@@ -198,7 +196,7 @@ impl crate::Link<'_> {
         let Some(from) = at else {
             return false;
         };
-        let d = self.d;
+        let d = self.v.decls;
         let mut names: Vec<String> = (chain[from..].iter())
             .map(|(h, _)| d.fn_name(*h).to_string())
             .collect();

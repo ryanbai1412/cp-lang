@@ -146,7 +146,7 @@
 "crates/cpl-link/src/canon.rs::canon_block" = 130
 "crates/cpl-link/src/events.rs::block" = 90
 "crates/cpl-link/src/lib.rs::expr" = 110
-"crates/cpl-link/src/lib.rs::link" = 230
+"crates/cpl-link/src/lib.rs::link" = 200
 "crates/cpl-link/src/lib.rs::ty" = 140
 "crates/cpl-lower/src/lib.rs::expr" = 510
 "crates/cpl-lower/src/lib.rs::lambda" = 160
@@ -202,11 +202,14 @@
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2
 "crates/cpl-link/src/events.rs" = 5
-"crates/cpl-link/src/lib.rs" = 29
+"crates/cpl-link/src/globals.rs" = 3
+"crates/cpl-link/src/lib.rs" = 12
 "crates/cpl-link/src/origins.rs" = 1
 "crates/cpl-link/src/reach.rs" = 1
 "crates/cpl-link/src/sets.rs" = 9
+"crates/cpl-link/src/shapes.rs" = 3
 "crates/cpl-link/src/share.rs" = 7
+"crates/cpl-link/src/table.rs" = 5
 "crates/cpl-link/src/taken.rs" = 2
 "crates/cpl-lower/src/lib.rs" = 10
 "crates/cpl-own/src/drops.rs" = 1
@@ -319,8 +322,9 @@
 "crates/cpl-items/src/views.rs" = 9
 "crates/cpl-link/src/canon.rs" = 4
 "crates/cpl-link/src/events.rs" = 6
-"crates/cpl-link/src/lib.rs" = 13
+"crates/cpl-link/src/lib.rs" = 12
 "crates/cpl-link/src/sets.rs" = 2
+"crates/cpl-link/src/shapes.rs" = 1
 "crates/cpl-link/src/share.rs" = 2
 "crates/cpl-lower/src/lib.rs" = 14
 "crates/cpl-ops/src/lib.rs" = 4

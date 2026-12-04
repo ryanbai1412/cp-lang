@@ -123,8 +123,8 @@ src/taken.rs      Taken: bodies link took beyond the program's lowering (was the
 src/table.rs      data only: Instances { keys, index, calls, asks, shown }, Copies { made_by,
                   asker, asked } with copy_of (read through the view).
 src/shapes.rs     Shapes { structs, sums }: get, add, parts, holds_fn.
-src/globals.rs    Globals { types, rows, by_const, by_top, reads } (was consts/tops/const_rows/
-                  const_reads + globals); init_consts.
+src/globals.rs    Globals { types, rows, by_const, by_top } (was consts/tops/const_rows +
+                  globals; const_reads is in Caches, 5.2); init_consts.
 src/make/mod.rs   Typer and Maker (5.3); Made; instance, block, arg.
 src/make/expr.rs  expr, one arm per EK kind; any arm over 25 lines is its own fn here.
 src/make/types.rs targ, ty, place (place and numbered merged at C4), place_ty, fit_cty,
@@ -202,6 +202,12 @@ pub(crate) struct Caches {
   order, provided `Made.calls` keeps every intern in order, including `set()`'s set members
   (`sets.rs` ~96-101) and const initializer keys.
 - `Fixpoint` holds `held_itself`: after a self-holding set, link grows no set again.
+- **At C3 (interim until C4):** the instance being made is one `Making` field on the `Linker`:
+  `key` (was `linking`), `cur`, `sites`, `site`, `frame`, `reads: SetReads` (`growing`,
+  `gathering`, `nest`, `lookup`), `named_busy`, `captures_busy`. Methods that touch only it
+  (`start`, `at`, and `SetReads`'s `note`, `read_targs`, `reads_so_far`, `held_nothing`) are its
+  own. C4 splits it into `Typer` and `Maker` (5.3) and deletes `captures_busy` with the
+  `Ty::Lent` arm.
 
 ### 5.3 `Typer` and `Maker`: one computation's working state
 
