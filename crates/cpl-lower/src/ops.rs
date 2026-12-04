@@ -190,7 +190,7 @@ impl Lw<'_> {
             self.refuse(Unbuilt::Operator, e.span);
             return Expr {
                 site,
-                kind: EK::Unit,
+                kind: EK::Intr(Intr::Unset, vec![], 0),
                 ty,
             };
         };

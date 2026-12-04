@@ -882,7 +882,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:EK::Unit"
-lower = "crates/cpl-link/src/lib.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/call.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/expr.rs crates/cpl-lower/src/ops.rs crates/cpl-lower/src/place.rs"
+lower = "crates/cpl-link/src/lib.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/expr.rs crates/cpl-lower/src/place.rs"
 own = "crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/caps.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lower.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"
@@ -1062,7 +1062,7 @@ trace = "n/a: emits no trace event of its own"
 
 [[form]]
 id = "ir:EK::Intr"
-lower = "crates/cpl-link/src/canon.rs crates/cpl-link/src/checks.rs crates/cpl-link/src/lib.rs crates/cpl-link/src/rows.rs crates/cpl-link/src/share.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/call.rs crates/cpl-lower/src/cases.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/expr.rs crates/cpl-lower/src/intrinsic.rs crates/cpl-lower/src/ops.rs crates/cpl-lower/src/place.rs crates/cpl-lower/src/positions.rs crates/cpl-lower/src/stmt.rs"
+lower = "crates/cpl-link/src/canon.rs crates/cpl-link/src/checks.rs crates/cpl-link/src/lib.rs crates/cpl-link/src/rows.rs crates/cpl-link/src/share.rs crates/cpl-link/src/values.rs crates/cpl-lower/src/call.rs crates/cpl-lower/src/cases.rs crates/cpl-lower/src/control.rs crates/cpl-lower/src/expr.rs crates/cpl-lower/src/intrinsic.rs crates/cpl-lower/src/lambda.rs crates/cpl-lower/src/ops.rs crates/cpl-lower/src/place.rs crates/cpl-lower/src/positions.rs crates/cpl-lower/src/stmt.rs"
 own = "crates/cpl-own/src/calls.rs crates/cpl-own/src/check/conflicts.rs crates/cpl-own/src/check/keep.rs crates/cpl-own/src/check/keep/cache.rs crates/cpl-own/src/check/keep/caps.rs crates/cpl-own/src/check/mod.rs crates/cpl-own/src/check/moves.rs crates/cpl-own/src/check/unequal.rs crates/cpl-own/src/drops.rs crates/cpl-own/src/escape.rs crates/cpl-own/src/lend.rs crates/cpl-own/src/lower.rs crates/cpl-own/src/pointers.rs"
 verify = "crates/cpl-ir/src/verify.rs"
 interp = "crates/cpl-interp/src/lib.rs"

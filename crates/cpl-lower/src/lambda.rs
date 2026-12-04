@@ -29,7 +29,7 @@ impl Lw<'_> {
             return mk(EK::MakeClosure(self.capture_args(caps, moving)));
         }
         self.refuse(Unbuilt::LambdaNamesOuter, e.span);
-        mk(EK::MakeClosure(vec![]))
+        mk(EK::Intr(Intr::Unset, vec![], 0))
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     pub(super) fn lambda(

@@ -87,7 +87,7 @@ impl Lw<'_> {
         let Some(Arg::Value(c)) = vs.next() else {
             let what = "a called function value lowers to no value".to_string();
             self.refuse(Unbuilt::Bug(what), e.span);
-            return mk(EK::Unit);
+            return mk(EK::Intr(Intr::Unset, vec![], 0));
         };
         let call = mk(EK::CallValue(Box::new(c), vs.collect(), site));
         self.spill(call, out)
