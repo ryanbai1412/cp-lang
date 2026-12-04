@@ -16,7 +16,7 @@ let t: Str(len: 1..=3000) = read()
 type Block = (len: Int, in_s: Int, in_t: Int)
 
 /// The longest block of s that is a rotation of a block of `u`, starts 0-based.
-fn longest<T: Indexed>(u: T) -> Block:
+fn longest<T: Indexed<Int, Char>>(u: T) -> Block:
     var best: Block = (0, 0, 0)
     for cut in 0..=s.len:
         let y = prefix_matches(u, s[cut..s.len])
