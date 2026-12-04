@@ -224,13 +224,18 @@ impl Parser<'_> {
         let wanted = if c { T::Colon } else { T::Else };
         self.start(NodeKind::ElseClause);
         let split = self.span();
-        if self.at(wanted) {
+        let after = if self.at(wanted) {
             self.bump_as(if c { T::Skipped } else { T::Else });
-        }
+            split.end
+        } else {
+            split.start
+        };
         self.expr_at(Level::Expr);
         self.finish();
-        let end = self.prev_token().map_or(split.end, |t| t.span.end);
-        let last = text(self, split.end, end);
+        // A skipped `:` is not a significant token: with no branch after it, the token before
+        // it ends the text.
+        let end = self.prev_token().map_or(after, |t| t.span.end).max(after);
+        let last = text(self, after, end);
         let (cond, yes) = if c { (first, mid) } else { (mid, first) };
         let ours = format!("if {cond}: {yes} else: {last}");
         let whole = Span::new(start, end);
@@ -616,7 +621,7 @@ impl Parser<'_> {
         while self.eat(T::Comma) && !self.at(T::RParen) {
             let from = self.span().start;
             self.expr();
-            args.push(self.src_text(from, self.span().start));
+            args.push(self.src_text(from, self.span().start.max(from)));
         }
         while !matches!(self.peek(), T::RParen | T::Newline | T::Eof) {
             self.bump_as(T::Skipped);
@@ -629,6 +634,7 @@ impl Parser<'_> {
         let inner = format.trim_matches('"');
         let holes: Vec<&str> = inner.split("{}").collect();
         let spaced = holes.len() == args.len() + 1
+            && holes.len() >= 2
             && holes.first() == Some(&"")
             && holes.last() == Some(&"")
             && holes[1..holes.len() - 1].iter().all(|gap| *gap == " ");
