@@ -1,0 +1,10 @@
+// lsp.uri-roundtrip: a percent-encoded file URI and an untitled one come back as the client
+// sent them.
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///work/my%20dir/a%2Bb.cp","languageId":"cpl","version":1,"text":"fn f() -> Int:\n    1\nprint(f() + g)\n"}}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:Untitled-1","languageId":"cpl","version":1,"text":"let v = 2\nprint(v)\n"}}}
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///work/my%20dir/a%2Bb.cp"},"position":{"line":2,"character":6}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/references","params":{"textDocument":{"uri":"untitled:Untitled-1"},"position":{"line":0,"character":4},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/rename","params":{"textDocument":{"uri":"untitled:Untitled-1"},"position":{"line":1,"character":6},"newName":"w"}}

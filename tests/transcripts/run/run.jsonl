@@ -1,0 +1,29 @@
+// lsp.t-run: a run reads stdin and prints; a program that does not build answers its
+// diagnostics; a trap names its site; limits end a loop and cut output; an edit before a run
+// starts makes it ContentModified; cpl/cancelRun stops the run it names and no other.
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"let n: Int = read()\nprint(n * 2)\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":"21\n"}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"text":"let x: Int = \"a\"\nprint(x)\n"}]}}
+{"jsonrpc":"2.0","id":3,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":3},"contentChanges":[{"text":"let a = [1, 2]\nprint(a[5])\n"}]}}
+{"jsonrpc":"2.0","id":4,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":4},"contentChanges":[{"text":"var i = 0\nwhile true:\n    i += 1\n"}]}}
+{"jsonrpc":"2.0","id":5,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":"","limits":{"steps":1000}}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":5},"contentChanges":[{"text":"for i in 0..1000:\n    print(i)\n"}]}}
+{"jsonrpc":"2.0","id":6,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":"","limits":{"outputBytes":10}}}
+
+{"jsonrpc":"2.0","id":7,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":6},"contentChanges":[{"text":"print(0)\n"}]}}
+
+{"jsonrpc":"2.0","id":8,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
+{"jsonrpc":"2.0","id":9,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:a"},"stdin":""}}
+{"jsonrpc":"2.0","method":"cpl/cancelRun","params":{"id":9}}
+{"jsonrpc":"2.0","method":"cpl/cancelRun","params":{"id":42}}
+
+{"jsonrpc":"2.0","id":10,"method":"cpl/run","params":{"textDocument":{"uri":"untitled:missing"},"stdin":""}}

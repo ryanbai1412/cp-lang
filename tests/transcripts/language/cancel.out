@@ -1,0 +1,31 @@
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+< [{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}]
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"fn twice(n: Int) -> Int:\n    n * 2\nprint(twice(3))\n"}}}
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a","version":1}}]
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":7}}}
+< []
+> {"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":2}}
+< [{"error":{"code":-32800,"message":"the request was cancelled"},"id":2,"jsonrpc":"2.0"}]
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":7}}}
+< []
+> {"jsonrpc":"2.0","id":4,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"untitled:a"}}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":2,"character":12},"end":{"line":2,"character":13}},"text":"4"}]}}
+< [{"error":{"code":-32801,"message":"a newer edit cancelled this request"},"id":4,"jsonrpc":"2.0"}]
+> {"jsonrpc":"2.0","id":5,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":7}}}
+< []
+> {"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":99}}
+< []
+< [{"id":3,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
+< []
+< [{"id":5,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nfn twice(n: Int) -> Int\n```"},"range":{"end":{"character":11,"line":2},"start":{"character":6,"line":2}}}}]
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":3},"contentChanges":[{"range":{"start":{"line":9,"character":0},"end":{"line":9,"character":1}},"text":"x"}]}}
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a"}},{"jsonrpc":"2.0","method":"window/logMessage","params":{"message":"untitled:a: a change's range lies outside the document; reopen the document","type":1}}]
+> {"jsonrpc":"2.0","id":6,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":2,"character":7}}}
+< [{"error":{"code":-32602,"message":"the document is not open"},"id":6,"jsonrpc":"2.0"}]
+< []

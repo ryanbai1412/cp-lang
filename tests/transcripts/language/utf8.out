@@ -1,0 +1,15 @@
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"general":{"positionEncodings":["utf-8","utf-16"]}}}}
+< [{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-8","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}]
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"let x: Int = \"𝄞\"\nprint(x)\n"}}}
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0502","codeDescription":{"href":"https://cp-lang.org/errors/E0502"},"data":0,"message":"`𝄞` is not ASCII; a string literal holds single-byte ASCII characters only\nhelp: Char is one byte and Str is a flat array of Char; there is no UTF-8","range":{"end":{"character":18,"line":0},"start":{"character":14,"line":0}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":0,"character":13},"end":{"line":0,"character":19}},"text":"1"}]}}
+< []
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"untitled:a"},"position":{"line":1,"character":6}}}
+< []
+< []
+< [{"id":2,"jsonrpc":"2.0","result":{"contents":{"kind":"markdown","value":"```cpl\nlet x\n```\n\n`Int`"},"range":{"end":{"character":7,"line":1},"start":{"character":6,"line":1}}}}]
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a","version":2}}]

@@ -1,0 +1,31 @@
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+< [{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}]
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"// 𝄞\nlet x: Int = \"a\"\nprint(x)\n"}}}
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0302","codeDescription":{"href":"https://cp-lang.org/errors/E0302"},"data":0,"message":"expected `Int`, found `Str`","range":{"end":{"character":16,"line":1},"start":{"character":13,"line":1}},"severity":1,"source":"cpl"}],"uri":"untitled:a","version":1}}]
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":1,"character":13},"end":{"line":1,"character":16}},"text":"1"}]}}
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:a","version":2}}]
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:b","languageId":"cpl","version":1,"text":"let x = match cmp(2, 1):\n    less => \"l\"\n    Greater => \"g\"\nprint(x)\n"}}}
+< []
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0318","codeDescription":{"href":"https://cp-lang.org/errors/E0318"},"data":0,"message":"this arm never runs: the arms before it match everything it does","range":{"end":{"character":11,"line":2},"start":{"character":4,"line":2}},"severity":1,"source":"cpl","tags":[1]}],"uri":"untitled:b","version":1}}]
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:c","languageId":"cpl","version":1,"text":"let count = 1\r\nprint(cuont)\rlet y: Int = true\nprint(y)\n"}}}
+< []
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:c"},"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"context":{"diagnostics":[]}}}
+< []
+< []
+< [{"id":2,"jsonrpc":"2.0","result":[{"diagnostics":[{"code":"E0201","codeDescription":{"href":"https://cp-lang.org/errors/E0201"},"data":0,"message":"no `cuont` in scope\nhelp: did you mean `count`?","range":{"end":{"character":11,"line":1},"start":{"character":6,"line":1}},"severity":1,"source":"cpl"}],"edit":{"changes":{"untitled:c":[{"newText":"count","range":{"end":{"character":11,"line":1},"start":{"character":6,"line":1}}}]}},"isPreferred":true,"kind":"quickfix","title":"change to `count`"}]}]
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0201","codeDescription":{"href":"https://cp-lang.org/errors/E0201"},"data":0,"message":"no `cuont` in scope\nhelp: did you mean `count`?","range":{"end":{"character":11,"line":1},"start":{"character":6,"line":1}},"severity":1,"source":"cpl"},{"code":"E0107","codeDescription":{"href":"https://cp-lang.org/errors/E0107"},"data":1,"message":"a carriage return that does not start a `\\r\\n` line end\nhelp: lines end in `\\n` or `\\r\\n`; inside a string, write the escape `\\r`","range":{"end":{"character":0,"line":2},"start":{"character":12,"line":1}},"severity":1,"source":"cpl"},{"code":"E0107","codeDescription":{"href":"https://cp-lang.org/errors/E0107"},"data":2,"message":"expected the end of the line, found `let`","range":{"end":{"character":3,"line":2},"start":{"character":0,"line":2}},"severity":1,"source":"cpl"},{"code":"E0201","codeDescription":{"href":"https://cp-lang.org/errors/E0201"},"data":3,"message":"no `y` in scope\nhelp: declare it first: `let y = todo`","range":{"end":{"character":7,"line":3},"start":{"character":6,"line":3}},"severity":1,"source":"cpl"}],"uri":"untitled:c","version":1}}]
+> {"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":"untitled:c"}}}
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:c"}}]
+< []
+< []
+< []

@@ -1,0 +1,24 @@
+// Every release-1 method (lsp.md §7) on a file broken in several places, then on the same file
+// after an edit mends one of them.
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///w/broken.cp","languageId":"cpl","version":1,"text":"fn twice(n: Int) -> Int:\n    n * 2\nstruct P:\n    x: Int\nlet p = P(1)\nprint(twice(p.\nlet q = [1, 2\nlet r = twice(q[0], \nprint(twi\n"}}}
+
+{"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":0,"character":4}}}
+{"jsonrpc":"2.0","id":3,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":5,"character":14}}}
+{"jsonrpc":"2.0","id":4,"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":7,"character":20}}}
+{"jsonrpc":"2.0","id":5,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"file:///w/broken.cp"}}}
+{"jsonrpc":"2.0","id":6,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file:///w/broken.cp"}}}
+{"jsonrpc":"2.0","id":7,"method":"textDocument/foldingRange","params":{"textDocument":{"uri":"file:///w/broken.cp"}}}
+{"jsonrpc":"2.0","id":8,"method":"textDocument/formatting","params":{"textDocument":{"uri":"file:///w/broken.cp"},"options":{"tabSize":4,"insertSpaces":true}}}
+{"jsonrpc":"2.0","id":9,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":4,"character":8}}}
+{"jsonrpc":"2.0","id":10,"method":"textDocument/references","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":0,"character":4},"context":{"includeDeclaration":true}}}
+{"jsonrpc":"2.0","id":11,"method":"textDocument/documentHighlight","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":0,"character":4}}}
+{"jsonrpc":"2.0","id":12,"method":"textDocument/prepareRename","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":0,"character":4}}}
+{"jsonrpc":"2.0","id":13,"method":"textDocument/rename","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":0,"character":4},"newName":"thrice"}}
+{"jsonrpc":"2.0","id":14,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"file:///w/broken.cp"},"range":{"start":{"line":6,"character":0},"end":{"line":6,"character":13}},"context":{"diagnostics":[]}}}
+{"jsonrpc":"2.0","id":15,"method":"textDocument/completion","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":8,"character":9}}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file:///w/broken.cp","version":2},"contentChanges":[{"range":{"start":{"line":6,"character":13},"end":{"line":6,"character":13}},"text":"]"}]}}
+{"jsonrpc":"2.0","id":16,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///w/broken.cp"},"position":{"line":6,"character":4}}}
+{"jsonrpc":"2.0","id":17,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"file:///w/broken.cp"}}}

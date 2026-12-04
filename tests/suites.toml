@@ -53,6 +53,15 @@ cmd = "cargo nextest run -p cpl-driver"
 files = ["crates/cpl-driver/tests/*.rs"]
 
 [[suite]]
+id = "cpl-lsp.transcripts"
+component = "lsp"
+tier = "C"
+budget_s = 60
+reqs = []
+cmd = "cargo nextest run -p cpl-lsp --test transcripts"
+files = ["crates/cpl-lsp/tests/*.rs"]
+
+[[suite]]
 id = "cpl-cases-bin.tests"
 component = "cases"
 tier = "C"
@@ -103,9 +112,9 @@ component = "lsp"
 tier = "C"
 budget_s = 300
 reqs = []
-cmd = "scripts/build-wasm.sh && node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm"
-ci = "node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm"
-files = ["crates/cpl-wasm/tests/smoke.mjs", "crates/cpl-wasm/tests/workers.mjs"]
+cmd = "scripts/build-wasm.sh && node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm"
+ci = "node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm"
+files = ["crates/cpl-wasm/tests/smoke.mjs", "crates/cpl-wasm/tests/workers.mjs", "crates/cpl-wasm/tests/transcripts.mjs"]
 
 [[suite]]
 id = "site.unit"

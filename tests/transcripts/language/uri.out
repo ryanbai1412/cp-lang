@@ -1,0 +1,20 @@
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+< [{"id":1,"jsonrpc":"2.0","result":{"capabilities":{"codeActionProvider":{"codeActionKinds":["quickfix"]},"completionProvider":{"resolveProvider":false,"triggerCharacters":["."]},"definitionProvider":true,"documentFormattingProvider":true,"documentHighlightProvider":true,"documentSymbolProvider":true,"foldingRangeProvider":true,"hoverProvider":true,"positionEncoding":"utf-16","referencesProvider":true,"renameProvider":{"prepareProvider":true},"semanticTokensProvider":{"full":true,"legend":{"tokenModifiers":["declaration","readonly","mutable","defaultLibrary"],"tokenTypes":["keyword","type","function","method","property","variable","parameter","enumMember","number","string","comment","operator","decorator","domain","typeParameter","namespace"]},"range":false},"signatureHelpProvider":{"retriggerCharacters":[")"],"triggerCharacters":["(",","]},"textDocumentSync":{"change":2,"openClose":true}},"serverInfo":{"name":"cpl","version":"VERSION"}}}]
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///work/my%20dir/a%2Bb.cp","languageId":"cpl","version":1,"text":"fn f() -> Int:\n    1\nprint(f() + g)\n"}}}
+< []
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:Untitled-1","languageId":"cpl","version":1,"text":"let v = 2\nprint(v)\n"}}}
+< []
+< []
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[{"code":"E0201","codeDescription":{"href":"https://cp-lang.org/errors/E0201"},"data":0,"message":"no `g` in scope\nhelp: declare it first: `let g = todo`","range":{"end":{"character":13,"line":2},"start":{"character":12,"line":2}},"severity":1,"source":"cpl"}],"uri":"file:///work/my%20dir/a%2Bb.cp","version":1}}]
+< [{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":{"diagnostics":[],"uri":"untitled:Untitled-1","version":1}}]
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file:///work/my%20dir/a%2Bb.cp"},"position":{"line":2,"character":6}}}
+< []
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/references","params":{"textDocument":{"uri":"untitled:Untitled-1"},"position":{"line":0,"character":4},"context":{"includeDeclaration":true}}}
+< []
+> {"jsonrpc":"2.0","id":4,"method":"textDocument/rename","params":{"textDocument":{"uri":"untitled:Untitled-1"},"position":{"line":1,"character":6},"newName":"w"}}
+< []
+< [{"id":2,"jsonrpc":"2.0","result":{"range":{"end":{"character":4,"line":0},"start":{"character":3,"line":0}},"uri":"file:///work/my%20dir/a%2Bb.cp"}}]
+< [{"id":3,"jsonrpc":"2.0","result":[{"range":{"end":{"character":5,"line":0},"start":{"character":4,"line":0}},"uri":"untitled:Untitled-1"},{"range":{"end":{"character":7,"line":1},"start":{"character":6,"line":1}},"uri":"untitled:Untitled-1"}]}]
+< [{"id":4,"jsonrpc":"2.0","result":{"changes":{"untitled:Untitled-1":[{"newText":"w","range":{"end":{"character":5,"line":0},"start":{"character":4,"line":0}}},{"newText":"w","range":{"end":{"character":7,"line":1},"start":{"character":6,"line":1}}}]}}}]

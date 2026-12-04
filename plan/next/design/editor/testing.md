@@ -14,7 +14,7 @@
 | Properties | `LineIndex` round trips; `apply(diff(a, b), a) == b`; rename round trip; fixes apply cleanly and remove their diagnostic | unit | every commit |
 | Fuzz | random bytes and token mutations into `Server::handle` sequences (open, change with random ranges, every request at random positions, cancel) | `cargo fuzz` target `lsp_session`, nightly | no panic, no invariant break (versions, sorted tokens, ranges in bounds) |
 | Transcripts | protocol-level JSON-RPC sessions | `tests/transcripts/` | every commit (`test.lsp-protocol`) |
-| Parity | every golden and transcript run natively and under wasm (`wasmtime`), outputs identical | CI | `lsp.wasm-agree` |
+| Parity | every transcript run natively and under wasm (Node, `crates/cpl-wasm/tests/transcripts.mjs`), records identical byte for byte | CI | `lsp.wasm-agree` |
 | Browser smoke | open the site, type an error, see it, fix it with the code action, complete after `.`, run | Playwright, gates the deploy | `smoke.playground` |
 
 ## 1a. Damage and its oracle

@@ -1,0 +1,14 @@
+// lsp.t-diagnostic-shape: each part a diagnostic has is published (code, page, tags, data,
+// related information, fixes), in UTF-16 across an astral character and all three line breaks.
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}
+{"jsonrpc":"2.0","method":"initialized","params":{}}
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:a","languageId":"cpl","version":1,"text":"// 𝄞\nlet x: Int = \"a\"\nprint(x)\n"}}}
+
+{"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"untitled:a","version":2},"contentChanges":[{"range":{"start":{"line":1,"character":13},"end":{"line":1,"character":16}},"text":"1"}]}}
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:b","languageId":"cpl","version":1,"text":"let x = match cmp(2, 1):\n    less => \"l\"\n    Greater => \"g\"\nprint(x)\n"}}}
+
+{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"untitled:c","languageId":"cpl","version":1,"text":"let count = 1\r\nprint(cuont)\rlet y: Int = true\nprint(y)\n"}}}
+{"jsonrpc":"2.0","id":2,"method":"textDocument/codeAction","params":{"textDocument":{"uri":"untitled:c"},"range":{"start":{"line":1,"character":6},"end":{"line":1,"character":11}},"context":{"diagnostics":[]}}}
+
+{"jsonrpc":"2.0","method":"textDocument/didClose","params":{"textDocument":{"uri":"untitled:c"}}}

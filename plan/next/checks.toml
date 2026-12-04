@@ -1430,7 +1430,9 @@ id = "lsp.wasm-agree"
 step = "p2.2a"
 tier = "blocking"
 oracle = "every golden and protocol transcript gives identical output natively and under wasm"
-built = false
+built = true
+tests = "every_transcript_gives_its_record"
+run = "cargo xtask test --all && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm"
 
 [[check]]
 id = "perf.hostile-growth"
