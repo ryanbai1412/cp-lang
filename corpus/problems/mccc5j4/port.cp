@@ -9,7 +9,8 @@
 // Bounds: goal: 1..=1e9
 // original: corpus/submissions/5333145.cpp
 let goal: 1..=1_000_000_000 = read()
-var s: [domain P]Char = read()
+let chars = List(read<Str>())
+let (domain P, var s) = chars.with_domain()
 assert 1 <= P.count <= 100_000
 fn value(c: Char) -> 1..=26 = Int(c) - Int('a') + 1
 
@@ -23,6 +24,6 @@ else:
         if s[p] == '*':
             wild -= 1
             let d = max(1, left - 26 * wild)
-            s[p] = 'a' + (d - 1)
+            s[p] = Char(Int('a') + d - 1)
             left -= d
     print(Str(s))

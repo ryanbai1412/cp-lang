@@ -15,7 +15,8 @@
 let n: 2..=4e5 = read()
 let x: 0..=1 = read()
 let y: 0..=1 = read()
-let s: [domain S]Char = read()
+let chars = List(read<Str>())
+let (domain S, s) = chars.with_domain()
 let w: [n](1..=1e7) = read()
 
 // level[d]: weights of the brackets nested d deep

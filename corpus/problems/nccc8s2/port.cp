@@ -6,7 +6,8 @@
 //   answer is the product of (cnt[c] + 1) over the 26 letters. O(|s|).
 // original: corpus/submissions/3381135.java
 type Z = Mod<1_000_000_007>
-let s: [domain P]Char = read()
+let chars = List(read<Str>())
+let (domain P, s) = chars.with_domain()
 assert 1 <= P.count <= 100_000
 domain Letter = 'a'..='z'
 var count: [Letter]Int = 0

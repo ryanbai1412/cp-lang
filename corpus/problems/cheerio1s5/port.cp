@@ -9,7 +9,8 @@
 //   best[i, used] picks consecutive blocks over s[i..] holding at most K H's, O(N^2 K).
 // original: corpus/submissions/5339756.cpp
 // Bounds: k: 0..=1000
-let s: [domain S]Char = read()
+let chars = List(read<Str>())
+let (domain S, s) = chars.with_domain()
 let k: 0..=1000 = read()
 let n = S.len
 let head = s.map(c => c == 'H').collect()

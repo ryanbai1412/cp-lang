@@ -19,7 +19,8 @@ let m: 1..=100 = read()
 domain Word = 0..m
 let words: [Word]Str = read()
 assert all(1 <= words[w].len <= 100 for w in Word)
-let text: [domain T]Char = read()
+let chars = List(read<Str>())
+let (domain T, text) = chars.with_domain()
 assert 1 <= T.count <= 1_000_000
 
 // per letter, the (word, index) slots it fills, each word's indices descending so a prefix
