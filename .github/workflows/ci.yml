@@ -157,6 +157,7 @@ jobs:
           cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin
           -E '(kind(test) or kind(bin)) and not binary_id(cpl-cases-bin::programs)
           and not binary_id(cpl-cases-bin::session_agree)
+          and not binary_id(cpl-cases-bin::diag_spans)
           and not binary_id(cpl-cases-bin::parallel_agree)'
       - name: wall time and slowest tests
         if: ${{ !cancelled() }}
@@ -211,3 +212,9 @@ jobs:
         env:
           CPL_NEXT_SHARD: ${{ matrix.shard }}
         run: cargo nextest run --profile gate -p cpl-cases-bin --test session_agree
+      # api.diag-spans-in-file: the shard's cases' diagnostics lie in their files.
+      - name: diagnostic spans in shard ${{ matrix.shard }}
+        if: ${{ !cancelled() }}
+        env:
+          CPL_NEXT_SHARD: ${{ matrix.shard }}
+        run: cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans

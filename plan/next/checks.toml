@@ -1227,7 +1227,11 @@ id = "api.diag-spans-in-file"
 step = "p2.1"
 tier = "blocking"
 oracle = "every diagnostic span lies in its file, on char boundaries, over all cases and mutants"
-built = false
+# cpl-cases-bin's tests/diag_spans.rs, in ci.yml's conform shards (CPL_NEXT_SHARD), with a
+# program whose library has a syntax error; tests/recovery_mutants.rs keeps mutants' in theirs.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin --test diag_spans"
+tests = "every_case_diagnostic_lies_in_its_file, a_librarys_errors_lie_in_the_file_they_are_about"
 
 [[check]]
 id = "api.fmt-same-as-cli"

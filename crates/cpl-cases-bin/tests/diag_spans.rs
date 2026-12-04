@@ -1,0 +1,158 @@
+//! Every diagnostic span lies in its file (check api.diag-spans-in-file): on every case, and
+//! for a program whose library carries errors, the API's diagnostics at either depth (their
+//! labels and fix edits too) lie in the file they are about, on char boundaries. A library's
+//! error is said at the start of the program's file, naming where it is, never at the
+//! library's offsets in the program's text (audit S13). Recovery from damage keeps them in
+//! the file too (tests/recovery_mutants.rs).
+//!
+//! CI deals the cases to the conformance run's shards (`CPL_NEXT_SHARD`); `CPL_NEXT_ONLY`
+//! narrows them for a quick local loop.
+
+use cpl_api::{Change, Depth, Diagnostic, FileId, Snapshot, Workspace};
+use cpl_cases::run::all_cases;
+use cpl_cases::shard::{in_shard, shard_spec};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// The cases a thread's database checks before it starts afresh: about 8 MB each.
+const WARM_FOR: usize = 64;
+
+/// Every span of `d`, its own, its labels' and its fix edits', that is not in `text` on char
+/// boundaries.
+fn outside(text: &str, d: &Diagnostic) -> Vec<String> {
+    let spans = std::iter::once(d.span)
+        .chain(d.labels.iter().map(|l| l.span))
+        .chain(d.fixes.iter().flat_map(|f| f.edits.iter().map(|(s, _)| *s)));
+    spans
+        .filter(|s| {
+            !(s.start <= s.end
+                && (s.end as usize) <= text.len()
+                && text.is_char_boundary(s.start as usize)
+                && text.is_char_boundary(s.end as usize))
+        })
+        .map(|s| format!("{} at {}..{}: {}", d.code.0, s.start, s.end, d.message))
+        .collect()
+}
+
+/// The diagnostics of `file` at both depths, and each span of theirs outside its text.
+fn answers(snapshot: &Snapshot, file: &FileId) -> (Vec<Diagnostic>, Vec<String>) {
+    let f = snapshot.file(file).expect("the file is in the workspace");
+    let full = f.diagnostics(Depth::Full).expect("not cancelled");
+    let syntax = f.diagnostics(Depth::Syntax).expect("not cancelled");
+    let bad = (full.iter().chain(&syntax))
+        .flat_map(|d| outside(f.text(), d))
+        .collect();
+    (full, bad)
+}
+
+#[test]
+fn every_case_diagnostic_lies_in_its_file() {
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = here.parent().and_then(Path::parent).unwrap();
+    let only = cpl_env::NEXT_ONLY.text();
+    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let cases: Vec<(String, PathBuf)> = all_cases(root)
+        .into_iter()
+        .filter(|(id, _)| {
+            only.as_ref()
+                .is_none_or(|o| o.split(',').any(|p| id.contains(p)))
+        })
+        .filter(|(id, _)| shard.is_none_or(|(i, n)| in_shard(id, i, n)))
+        .collect();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let next = AtomicUsize::new(0);
+    let (said, failures): (Vec<usize>, Vec<Vec<String>>) = std::thread::scope(|sc| {
+        let jobs: Vec<_> = (0..threads)
+            .map(|_| sc.spawn(|| check(&cases, &next)))
+            .collect();
+        jobs.into_iter().map(|j| j.join().unwrap()).unzip()
+    });
+    let failures: Vec<String> = failures.into_iter().flatten().collect();
+    assert!(
+        cases.is_empty() || said.iter().sum::<usize>() > 0,
+        "no case has a diagnostic"
+    );
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+/// The cases this thread takes from `cases`, the next not taken each time: how many diagnostics
+/// they have, and each span outside its file.
+fn check(cases: &[(String, PathBuf)], next: &AtomicUsize) -> (usize, Vec<String>) {
+    let (mut said, mut failures) = (0, Vec::new());
+    let mut warm: Option<(Workspace, usize)> = None;
+    while let Some((id, path)) = cases.get(next.fetch_add(1, Ordering::Relaxed)) {
+        let Ok(text) = std::fs::read_to_string(path) else {
+            continue;
+        };
+        let (mut ws, n) = match warm.take() {
+            Some((w, n)) if n < WARM_FOR => (w, n),
+            Some(_) | None => (Workspace::disk(), 0),
+        };
+        let file = FileId::new(path.to_string_lossy().as_ref());
+        let set = Change::SetText {
+            file: file.clone(),
+            text: text.as_str().into(),
+        };
+        ws.apply(vec![set]);
+        let (full, bad) = answers(&ws.snapshot(), &file);
+        said += full.len();
+        failures.extend(bad.into_iter().map(|b| format!("{id}: {b}")));
+        ws.apply(vec![Change::Remove { file }]);
+        warm = Some((ws, n + 1));
+    }
+    (said, failures)
+}
+
+#[test]
+fn a_librarys_errors_lie_in_the_file_they_are_about() {
+    let dir = std::env::temp_dir().join(format!("cpl-diag-spans-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("kit")).unwrap();
+    std::fs::write(dir.join("cp.toml"), "[libs]\nkit = \"kit\"\n").unwrap();
+    // The library's syntax error sits far past the end of the program's text.
+    let lib = format!(
+        "{}pub fn bad() -> Int = (1\n",
+        "// a library long enough that its offsets are not the program's\n".repeat(4)
+    );
+    let lib_path = dir.join("kit/wrong.cp");
+    std::fs::write(&lib_path, &lib).unwrap();
+    let program = "use kit.wrong.{bad}\nprint(bad())\n";
+    let main_path = dir.join("main.cp");
+    std::fs::write(&main_path, program).unwrap();
+
+    let mut ws = Workspace::disk();
+    let (main, kit) = (
+        FileId::new(main_path.to_string_lossy().as_ref()),
+        FileId::new(lib_path.to_string_lossy().as_ref()),
+    );
+    ws.apply(vec![
+        Change::SetText {
+            file: main.clone(),
+            text: program.into(),
+        },
+        Change::SetText {
+            file: kit.clone(),
+            text: lib.as_str().into(),
+        },
+    ]);
+    let snapshot = ws.snapshot();
+    let (in_main, bad) = answers(&snapshot, &main);
+    let (in_kit, kit_bad) = answers(&snapshot, &kit);
+    std::fs::remove_dir_all(&dir).unwrap();
+
+    assert!(bad.is_empty() && kit_bad.is_empty(), "{bad:?} {kit_bad:?}");
+    let said: Vec<_> = (in_main.iter())
+        .map(|d| (d.span.start, d.span.end, d.message.as_str()))
+        .collect();
+    assert!(
+        !said.is_empty()
+            && said
+                .iter()
+                .all(|(s, e, m)| (*s, *e) == (0, 0) && m.contains("in `kit.wrong` at 5:23")),
+        "the library's error is said at the program's start, naming its line: {said:?}"
+    );
+    let at = lib.find("(1").unwrap() as u32;
+    assert!(
+        in_kit.iter().any(|d| d.span.start == at),
+        "the library's own file has its error where it is: {in_kit:?}"
+    );
+}
