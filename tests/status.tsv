@@ -1541,7 +1541,10 @@ core-02/static-fn-binds-struct-type-params.cp	run	canonical	pass
 core-02/static-fn-binds-struct-type-params.cp	run	cpp	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	engine	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	interp	pass	
-core-02/static-fn-is-a-fn-value.cp	check	next	wrong-reject	check: program:8:9: E0201: `P` is a type, not a value
+core-02/static-fn-is-a-fn-value.cp	check	next	pass	
+core-02/static-fn-is-a-fn-value.cp	run	canonical	pass	
+core-02/static-fn-is-a-fn-value.cp	run	engine	pass	
+core-02/static-fn-is-a-fn-value.cp	run	interp	pass	
 core-02/str-from-slice-copies.cp	check	next	pass	
 core-02/str-from-slice-copies.cp	run	canonical	pass	
 core-02/str-from-slice-copies.cp	run	cpp	pass	
@@ -12460,7 +12463,10 @@ std-algebra/max-sub-at-widest-then-leftmost.cp	run	canonical	pass
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	cpp	pass	
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	engine	pass	
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	interp	pass	
-std-algebra/max-sub-of-is-a-fn-value.cp	check	next	wrong-reject	check: program:5:13: E0201: `MaxSub` is a type, not a value
+std-algebra/max-sub-of-is-a-fn-value.cp	check	next	pass	
+std-algebra/max-sub-of-is-a-fn-value.cp	run	canonical	pass	
+std-algebra/max-sub-of-is-a-fn-value.cp	run	engine	pass	
+std-algebra/max-sub-of-is-a-fn-value.cp	run	interp	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	check	next	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	run	canonical	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	run	engine	pass	

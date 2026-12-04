@@ -1,6 +1,7 @@
 //! A `-> yields T` call made outside a `for` is a value: the call held, walked by each `for` over
 //! it, which reruns it from the start (R07.6.2).
 use super::expr::block;
+use super::member::Called;
 use super::*;
 use cpl_items::decls::Role;
 
@@ -132,6 +133,33 @@ impl Infer<'_> {
                 span,
             },
         )
+    }
+
+    /// `MaxSub.of`: a self-less fn of struct `d` named without a call is a fn value (R02.1.3).
+    pub(super) fn static_fn_value(
+        &mut self,
+        d: StructId,
+        written: &[next::Type],
+        name: Called<'_>,
+        written_targs: &[Ty],
+        span: Span,
+    ) -> Option<TExpr> {
+        let m = super::member::member_of(&self.items.s(d).methods, name)?;
+        let f = self.items.f(m);
+        if f.getter || f.self_mode != SelfMode::None {
+            return None;
+        }
+        self.no_targs(name, written_targs, span);
+        let mut pre = Vec::new();
+        let given: Vec<Ty> = (written.iter().take(self.items.s(d).generics.len()))
+            .map(|t| self.body_ty_open(t, &[], &mut pre, true))
+            .collect();
+        let given = self.shapes.with_defaults_of(d, &given);
+        let f = self.fnref(m, given, Vec::new());
+        let targs = f.targs.clone();
+        self.resolve_member(name, Resolution::Method { fn_: m, targs });
+        let v = self.fn_item_value(f, span);
+        Some(block(pre, v))
     }
 
     /// Fn item `f` as a value. A `-> yields T` fn's is the fn that gives the value of a call

@@ -1002,6 +1002,9 @@ impl<'a> Infer<'a> {
         // `MaxSub.zero`: a self-less `@get` fn of a trait the struct implements, read without
         // `()`, where the struct has no member of that name.
         if let (Some((_, d)), None) = (named, call) {
+            if let Some(e) = self.static_fn_value(d, &written, name, written_targs, span) {
+                return e;
+            }
             if member_of(&self.items.s(d).methods, name).is_none() && !self.walks_for(d, name) {
                 let mut pre = Vec::new();
                 let given = (written.iter().take(self.items.s(d).generics.len()))
