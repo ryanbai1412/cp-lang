@@ -45,6 +45,7 @@ fn precedence_follows_the_table() {
         ("a + b is Some(v)", "BinExpr(NameRef(a) + IsExpr(NameRef(b) is PathPat(Some PatArgs(( PathPat(v) )))))"),
         ("f(x, by: 2)[i].y!?", "TryExpr(UnwrapExpr(FieldExpr(IndexExpr(CallExpr(NameRef(f) ArgList(( Arg(NameRef(x)) , Arg(by : Literal(2)) ))) IndexList([ NameRef(i) ])) . y) !) ?)"),
         ("best max= x + 1", "KeepExpr(NameRef(best) max = BinExpr(NameRef(x) + Literal(1)))"),
+        ("best max= o ?? 0", "KeepExpr(NameRef(best) max = BinExpr(NameRef(o) ?? Literal(0)))"),
         ("(a, b) => a + b", "LambdaExpr(ParamList(( PathPat(a) , PathPat(b) )) => BinExpr(NameRef(a) + NameRef(b)))"),
         ("(a,)", "TupleExpr(( NameRef(a) , ))"),
     ];

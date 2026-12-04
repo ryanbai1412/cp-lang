@@ -13,7 +13,10 @@ callee-edit/owned-result.b.cp	check	next	pass
 callee-edit/owned-result.b.cp	run	canonical	pass	
 callee-edit/owned-result.b.cp	run	engine	pass	
 callee-edit/owned-result.b.cp	run	interp	pass	
-core-01/a-coalesce-right-of-a-max-assign.cp	check	next	unbuilt	check: program:6:8: E0302: expected `Int`, found `?Int`
+core-01/a-coalesce-right-of-a-max-assign.cp	check	next	pass	
+core-01/a-coalesce-right-of-a-max-assign.cp	run	canonical	pass	
+core-01/a-coalesce-right-of-a-max-assign.cp	run	engine	pass	
+core-01/a-coalesce-right-of-a-max-assign.cp	run	interp	pass	
 core-01/a-dot-ending-its-line-takes-no-name-from-the-next.cp	check	next	pass	E0103: expected a field name after `.`, found the end of the line
 core-01/a-leave-inside-an-operand-is-rejected.cp	check	next	pass	E0410: `continue` leaves from a statement, or from the `if`, `match` or block that is a statement's whole value, not from inside a part of one = help: give the 
 core-01/a-leave-right-of-a-coalesce-has-the-type-wanted.cp	check	next	pass	
@@ -759,7 +762,7 @@ core-01/self-recursive-lambda.cp	run	canonical	pass
 core-01/self-recursive-lambda.cp	run	cpp	pass	
 core-01/self-recursive-lambda.cp	run	engine	pass	
 core-01/self-recursive-lambda.cp	run	interp	pass	
-core-01/semicolon-ends-line.cp	check	next	pass	E0107: expected the end of the line, found `;`
+core-01/semicolon-ends-line.cp	check	next	pass	E0107: expected the end of the line, found `;` = help: statements end at the end of the line; `;` is only used inside `{ ... }`
 core-01/semicolons.cp	check	next	pass	
 core-01/semicolons.cp	run	canonical	pass	
 core-01/semicolons.cp	run	engine	pass	

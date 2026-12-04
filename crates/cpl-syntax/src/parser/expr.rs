@@ -122,12 +122,8 @@ impl Parser<'_> {
                     self.wrap_at(at, NodeKind::KeepExpr, &mut wraps)?;
                     self.bump_word(word);
                     self.bump();
-                    // `place max= expr` (01:506): an `if` or `match` value too.
-                    if matches!(self.peek(), T::If | T::Match) {
-                        self.expr();
-                    } else {
-                        self.expr_at(Level::Range);
-                    }
+                    // `place max= expr` (01:526): the whole expression, `?? d` included.
+                    self.expr();
                     self.finish();
                     top = None;
                     continue;
