@@ -647,6 +647,37 @@ def drift_errors() -> list[str]:
     return errors
 
 
+# An example whose only errors are the registry's `unbuilt` codes uses a form the compiler doesn't
+# build yet: owed, not wrong. Each is listed on every run, and OWED_MAX, the count per page, only
+# falls: a new owed example fails, and so does a page that owes fewer than its count says.
+UNBUILT = ("E0501", "E0705")
+OWED_MAX = {"skills/cp-lang/io.md": 1}
+OWED: dict[tuple[str, int], list[str]] = {}
+
+
+def unbuilt_codes(text: str) -> list[str]:
+    return sorted(set(re.findall(r"error\[(E\d{4})\]", text)))
+
+
+def unbuilt(text: str) -> bool:
+    codes = unbuilt_codes(text)
+    return bool(codes) and all(c in UNBUILT for c in codes)
+
+
+def owed_errors() -> list[str]:
+    per_page: dict[str, int] = {}
+    for (md, _), _codes in OWED.items():
+        per_page[md] = per_page.get(md, 0) + 1
+    errs = []
+    for md in sorted(set(per_page) | set(OWED_MAX)):
+        got, cap = per_page.get(md, 0), OWED_MAX.get(md, 0)
+        if got > cap:
+            errs.append(f"{md}: {got} owed unbuilt example(s), OWED_MAX allows {cap}; build the form or rewrite the example")
+        elif got < cap:
+            errs.append(f"{md}: owes {got} unbuilt example(s), fewer than OWED_MAX's {cap}; lower it")
+    return errs
+
+
 def check_skill(cpl: Path) -> list[str]:
     errors = drift_errors()
 
@@ -695,17 +726,15 @@ def check_skill(cpl: Path) -> list[str]:
             file_map[str(p)] = (md, line_no, code)
             batch_paths.append(str(p))
 
-        # A form the compiler doesn't build yet (the registry's `unbuilt` codes) is owed, not wrong.
-        def unbuilt(text: str) -> bool:
-            codes = re.findall(r"error\[(E\d{4})\]", text)
-            return bool(codes) and all(c in ("E0501", "E0705") for c in codes)
-
         if batch_paths:
             res = subprocess.run([str(cpl), "check", *batch_paths], capture_output=True, text=True)
             if res.returncode != 0:
                 for path_str in batch_paths:
                     r1 = subprocess.run([str(cpl), "check", path_str], capture_output=True, text=True)
-                    if r1.returncode != 0 and not unbuilt(r1.stderr + r1.stdout):
+                    if r1.returncode != 0 and unbuilt(r1.stderr + r1.stdout):
+                        md, line_no, _ = file_map[path_str]
+                        OWED[(_rel(md).as_posix(), line_no)] = unbuilt_codes(r1.stderr + r1.stdout)
+                    elif r1.returncode != 0:
                         md, line_no, _ = file_map[path_str]
                         msg = (r1.stderr or r1.stdout).strip().splitlines()[:4]
                         errors.append(
@@ -727,6 +756,7 @@ def check_skill(cpl: Path) -> list[str]:
                 timeout=15,
             )
             if r.returncode != 0 and unbuilt(r.stderr + r.stdout):
+                OWED[(_rel(md).as_posix(), line_no)] = unbuilt_codes(r.stderr + r.stdout)
                 continue
             if r.returncode != 0:
                 msg = (r.stderr or r.stdout).strip().splitlines()[:4]
@@ -776,6 +806,10 @@ def main(argv: list[str]) -> int:
     if args.check:
         cpl = args.cpl if args.cpl is not None else find_cpl()
         errs = check_skill(cpl)
+        for (md, line_no), codes in sorted(OWED.items()):
+            print(f"skill-check: owed: {md}:{line_no}: {', '.join(codes)} (unbuilt)")
+        print(f"skill-check: {len(OWED)} owed unbuilt example(s)")
+        errs += owed_errors()
         if errs:
             for e in errs:
                 print(f"skill-check: {e}", file=sys.stderr)
