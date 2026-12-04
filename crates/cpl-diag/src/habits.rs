@@ -692,6 +692,13 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// Another language's call for a value's first position, and the member holding the positions.
+pub static INDEX_OF_CALL: (&[&str], &str) = (&["index", "indexOf"], "keys");
+
+/// The call that finds `x`'s first position in `recv`.
+pub fn index_of_call(recv: &str, x: &str) -> String {
+    crate::msgs::fill("{}.keys.find(i => {}[i] == {})!", &[&recv, &recv, &x])
+}
 pub static UNKNOWN_MEMBER_4: Shape = shape(
     "unknown_member_4",
     codes::UNKNOWN_FIELD,
@@ -721,7 +728,7 @@ pub static LITERAL: Shape = shape("literal", codes::VALUE_NAME_CASE, "make it a 
 pub static INDEX_OF: Shape = shape(
     "index_of",
     codes::UNKNOWN_FIELD,
-    "a value's first position is `find`, `None` when it isn't there: `{}`",
+    "a value's first position is `find` on the keys, `None` when it isn't there: `{}`",
     "",
 );
 pub static PARTITION_POINT: Shape = shape("partition_point", codes::UNKNOWN_FIELD, "`partition_point` is where its test turns false; `bsearch` takes the test that turns true there: `{}`", "");

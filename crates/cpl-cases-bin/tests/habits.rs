@@ -23,7 +23,6 @@ const OWED: &[(&str, &str)] = &[
     ("float_text", CHECKER),
     ("gets", CHECKER),
     ("heap_methods", CHECKER),
-    ("index_of", CHECKER),
     ("iterator_index", CHECKER),
     ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),

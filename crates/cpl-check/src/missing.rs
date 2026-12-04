@@ -64,6 +64,7 @@ impl<'a> Infer<'a> {
         }
         let (help, fix) = (self.empty_by_len(rt, name))
             .or_else(|| self.called_on_arg(rt, base, name, call, span))
+            .or_else(|| self.index_of_call(rt, base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -332,6 +333,34 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `a.index(x)` where `a` has positions and no such member: the first key holding `x`.
+    fn index_of_call(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let (words, keys) = cpl_diag::habits::INDEX_OF_CALL;
+        let [arg] = call? else {
+            return None;
+        };
+        let keyed = self.member_named(rt, self.syms.get(keys)).is_some();
+        if !(keyed && arg.label.is_none() && words.contains(&name.text)) {
+            return None;
+        }
+        let (recv, x) = (self.text(base), self.text(arg.at));
+        let written = cpl_diag::habits::index_of_call(&recv, &x);
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        Some((cpl_diag::habits::INDEX_OF.say(&[&written]), fix))
     }
     /// `x.m(a)` where `x` has no `m` but `a`'s type has one taking a value like `x`: the call is
     /// the other way round, `a.m(x)` (`words.join(", ")`).
