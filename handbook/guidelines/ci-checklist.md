@@ -333,17 +333,18 @@ file, a command `cargo xtask` lists, or a `cpl` command cpl-cli builds
 (`help.rs`) or the CLI spec's command table designs (`spec/tools/cli.md`).
 Where nothing replaces a dead one, the doc says **missing**. Worklogs,
 `decisions.md`, `CHANGELOG.md` and notes folded into the handbook are
-history, not live docs. `scripts/doc-commands-owed.txt` lists the dead names
-not yet fixed, and only shrinks.
+history, not live docs. `arch-allow.toml`'s `doc-commands` counts hold the
+dead names not yet fixed, per doc, and only go down.
 *Why:* a contributor who has to find a script's path and its interpreter
 (`python3`, `uv run`, a shell script) loses minutes per task, and a doc that
 names a recipe nobody defined sends them nowhere.
 *Example:* adding a `foo_stats.py` script to the table without a `foo-stats`
-recipe, or a `cargo xtask` command its usage doesn't list, fails the
-commit hook with `handbook/domains/infra.md: name a command cargo xtask
-lists, or a script with a justfile recipe`; a page naming the deleted
-`check.sh` by its path fails `test_docs_name_only_commands_that_exist`.
-*Enforced by:* `scripts/test_justfile.py`, run by `.githooks/pre-commit`.
+recipe fails the commit hook with `handbook/domains/infra.md: give each
+script a justfile recipe`; a page naming the deleted
+`check.sh` by its path fails `cargo xtask arch` with `[doc-commands]`.
+*Enforced by:* `cargo xtask arch` (`doc-commands`, check doc.commands) for
+the names docs use; `scripts/test_justfile.py` for the recipes and the table's
+scripts. Both run in `.githooks/pre-commit`.
 
 ### ci/R37
 

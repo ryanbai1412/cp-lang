@@ -26,8 +26,27 @@
 "cpl-syntax -> cpl-diag" = 1
 "cpl-ty -> cpl-diag" = 1
 
-[doc-dead-scripts]
+[doc-commands]
 "REPO.md" = 1
+"crates/cpl-fmt/README.md" = 1
+"editors/README.md" = 1
+"plan/QUESTIONS.md" = 1
+"plan/STATUS.md" = 3
+"plan/next/architecture.md" = 1
+"plan/next/design/distribution.md" = 1
+"plan/next/design/guardrails.md" = 1
+"plan/next/design/link.md" = 1
+"plan/next/design/signals.md" = 1
+"plan/next/design/std.md" = 1
+"plan/next/design/stress.md" = 1
+"plan/next/design/trace.md" = 1
+"plan/next/gap.md" = 1
+"plan/next/migration.md" = 1
+"plan/next/validation/external-review-1.md" = 1
+"plan/next/validation/journeys.md" = 1
+"plan/next/validation/slop-threats.md" = 1
+"skills/cp-lang/stdlib/README.md" = 1
+"skills/cp-lang/stdlib/laws.md" = 1
 "spec/SUBSET.md" = 1
 "spec/conformance/README.md" = 1
 "spec/conformance/REMOVED.md" = 1
@@ -35,6 +54,7 @@
 "spec/core/06-control-functions.md" = 1
 "spec/core/13-lowering.md" = 1
 "spec/lints.md" = 1
+"spec/tools/cli.md" = 3
 "spec/tools/trace-debug.md" = 1
 
 [driver-surface]

@@ -66,6 +66,11 @@ pub fn check(root: &Path, base: Option<&str>, fix: bool, seed: bool) -> bool {
                     ok = false;
                     let a = had.unwrap_or(0);
                     eprintln!("arch: [{rule}] {key}: {n} (allowed {a}): {}", hint(rule));
+                    if rule == "doc-commands" {
+                        for name in crate::doccmds::dead(root).remove(key).unwrap_or_default() {
+                            eprintln!("arch:   {name}");
+                        }
+                    }
                     if a > 0 {
                         next.entry(rule.clone()).or_default().insert(key.clone(), a);
                     }
@@ -180,9 +185,9 @@ fn allowance(rule: &str, n: usize) -> usize {
 fn hint(rule: &str) -> &'static str {
     match rule {
         "arch-deps" => "a dependency edge handbook/design/v2/01-crates.md doesn't allow",
-        "doc-dead-scripts" => {
-            "a live doc names a deleted script: name what replaced it, or say nothing does \
-             (arch.no-dead)"
+        "doc-commands" => {
+            "a live doc names a script, xtask or cpl command or just recipe that doesn't exist: \
+             name what replaced it, or say **missing** (doc.commands)"
         }
         "purity" => {
             "layer crates are pure: no fs/env/process/net/thread/clock/print/global state (01, P1); \
@@ -279,8 +284,8 @@ fn add(f: &mut Found, rule: &str, key: String, n: usize) {
 
 fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found {
     let mut f = Found::new();
-    for (doc, _) in crate::exit::dead_doc_scripts(root) {
-        add(&mut f, "doc-dead-scripts", doc, 1);
+    for (doc, names) in crate::doccmds::dead(root) {
+        add(&mut f, "doc-commands", doc, names.len());
     }
     let (tools, shared, infra) = (
         arch.group("tools"),

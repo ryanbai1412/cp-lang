@@ -83,7 +83,7 @@ Each kind of duplicate and the counter that detects it.
 | One analysis per process | A tool builds its own query database | **missing** (the deleted debt ratchet's `own_databases`) |
 | One engine runs programs | A statement runs on the tree-walker instead of the VM | **missing** (the deleted debt ratchet's `vm_fallbacks`, `tree_walker`), `crates/cpl-cli/tests/trace_goldens.rs` `tree_walker_fallbacks_only_shrink` |
 | The stdlib's behavior lives in the stdlib | The IR lowers a std method by its name | `cargo xtask arch` (`std-names` in `arch-allow.toml`) |
-| Docs cite code that exists | An architecture doc names a deleted file | `cargo xtask arch` (`doc-dead-scripts`) and `scripts/test_justfile.py` |
+| Docs cite code that exists | An architecture doc names a deleted file | `cargo xtask arch` (`doc-commands`) |
 | The why is written once: `handbook/language/` explains, `decisions.md` records the call and its reversal, `spec/` states the rule | A sentence of reasoning copied from the handbook into a spec chapter, or a `spec/RATIONALE.md` | **missing** (the deleted debt ratchet's `why_written_twice`) |
 | Authority is one sentence: handbook leads design; spec/ is its downstream exhaustive form | A doc ranking `spec/` above the handbook, or a home of the sentence dropping it | **missing** (the deleted debt ratchet's `authority_drift`) |
 | A list of lints, crates or std modules is generated or points at its source | A guide lists 36 std modules and misses the six added after it | **missing** (the deleted debt ratchet's `written_twice`) |

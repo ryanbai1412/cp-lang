@@ -295,6 +295,16 @@ oracle = "warnings are errors; no unreferenced script, workflow or test file"
 built = true
 run = "cargo xtask arch"
 
+[[check]]
+id = "doc.commands"
+step = "p1.3"
+tier = "commit"
+oracle = "every scripts/ path, `xtask` and `cpl` command and `just` recipe a live doc names exists; per-doc counts in arch-allow.toml only fall"
+# Built: arch's doc-commands rule (xtask/src/doccmds.rs), names read from xtask's USAGE, cpl-cli's
+# help.rs plus spec/tools/cli.md's command table, and the justfile; history docs are skipped.
+built = true
+run = "cargo xtask arch"
+
 # --- phase 2 -----------------------------------------------------------------------------------
 
 [[check]]

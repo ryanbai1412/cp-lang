@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The commit hook (handbook/design/v2/09-ci-and-dev-loop.md): a few seconds, no compiler tests.
 # The public-history scan, rustfmt on the staged Rust files, the docs checks (handbook prose and
-# the commands docs name; sub-second, so drift fails the commit that causes it) and the
-# architecture rules.
+# the justfile; sub-second, so drift fails the commit that causes it) and the architecture
+# rules, which include that every command a live doc names exists (doc.commands).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 scripts/guard.py

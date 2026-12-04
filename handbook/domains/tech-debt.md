@@ -132,7 +132,7 @@ means no real check exists yet. Targets and current numbers are in
 | Side effects behave the same in both engines | Corpus variants whose interpreter and C++ output differ | Generated differential variants | **missing** (the deleted debt ratchet's `diff variant/*` run) |
 | The ratchet measures what it claims | Ratchet unit tests | Hand-written suite | the deleted debt ratchet's tests (**missing**) |
 | Script tests run somewhere | Python test files no gate runs | Ratchet | `cargo xtask arch` (arch.no-dead) and suite.declared |
-| Docs point at code that exists | Paths named in architecture docs that are gone | Ratchet | `cargo xtask arch` (`doc-dead-scripts`) and `scripts/test_justfile.py` |
+| Docs point at code that exists | Paths named in architecture docs that are gone | Ratchet | `cargo xtask arch` (`doc-commands`) |
 | Handbook reads for an outsider | Shared-history phrases, commit hashes | Lint | `scripts/check-handbook.py` |
 | Skipped tests don't grow | Ignored Rust tests, pending tests | Ratchet | **missing** (the deleted debt ratchet's `rust_ignore`, `pending_tests`) |
 | Corpus tests are generated, not committed | Files committed under `corpus/problems/*/tests/` | Ratchet, and the commit tier refuses a new one (problem-packages/R9) | **missing** (the deleted debt ratchet's `corpus_test_files`), the deleted `check.sh` (**missing**) |

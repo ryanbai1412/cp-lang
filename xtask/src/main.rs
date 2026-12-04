@@ -13,6 +13,7 @@ mod contracts;
 mod coverage;
 mod debt;
 mod derived;
+mod doccmds;
 mod evidence;
 mod exit;
 mod forms;
