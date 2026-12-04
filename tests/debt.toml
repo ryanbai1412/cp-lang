@@ -63,7 +63,7 @@ step = "p1.8"
 renewals = 1
 
 [[debt]]
-items = "status: core-07/windows-are-views.cp run cpp; status: core-07/windows-chunks-keep-keys.cp run cpp; status: std-seq/chunks-uneven-and-empty.cp run cpp; status: std-seq/windows-k-at-and-past-len.cp run cpp; status: std-seq/windows-longer-than-list.cp run cpp; status: std-seq/windows-of-empty.cp run cpp"
+items = "status: core-07/windows-are-views.cp run cpp; status: core-07/windows-are-views.cp run release; status: core-07/windows-chunks-keep-keys.cp run cpp; status: core-07/windows-chunks-keep-keys.cp run release; status: std-seq/chunks-uneven-and-empty.cp run cpp; status: std-seq/chunks-uneven-and-empty.cp run release; status: std-seq/windows-k-at-and-past-len.cp run cpp; status: std-seq/windows-k-at-and-past-len.cp run release; status: std-seq/windows-longer-than-list.cp run cpp; status: std-seq/windows-longer-than-list.cp run release; status: std-seq/windows-of-empty.cp run cpp; status: std-seq/windows-of-empty.cp run release"
 reason = "C++ fails to compile: a generator closure walking `windows`/`chunks` of a lent list yields `Slice<lent S>`, but lend.rs leaves the Gen item type unmarked, so the consumer takes `Slice<S>`. Since 31a5c8a4a lent read-only lists. Lent marks must flow through Gen types; own::lower owes it. Renewed at the p1.7 exit: still no-cxx at p1.7 exit: lent marks still come from bodies (lend.rs), not signatures; phase-1 parity (p1.8)"
 opened = "2026-12-02"
 step = "p1.8"
@@ -148,7 +148,7 @@ expires = "2027-01-15"
 renewals = 0
 
 [[debt]]
-items = "status: core-07/range-folds-are-ranges-own.cp check next; status: core-07/range-folds-are-ranges-own.cp run engine; status: core-07/range-folds-are-ranges-own.cp run cpp; status: core-07/range-sum-closed-form-exact-near-limit.cp check next; status: core-07/range-sum-closed-form-exact-near-limit.cp run engine; status: core-07/range-sum-closed-form-exact-near-limit.cp run cpp; status: core-07/range-sum-closed-form-traps-on-overflow.cp check next; status: core-07/range-sum-closed-form-traps-on-overflow.cp run engine; status: core-07/range-sum-closed-form-traps-on-overflow.cp run cpp; status: core-07/range-sum-is-ranges-own.cp check next; status: core-07/range-sum-is-ranges-own.cp run engine; status: core-07/range-sum-is-ranges-own.cp run cpp"
+items = "status: core-07/range-folds-are-ranges-own.cp check next; status: core-07/range-folds-are-ranges-own.cp run engine; status: core-07/range-folds-are-ranges-own.cp run cpp; status: core-07/range-folds-are-ranges-own.cp run release; status: core-07/range-sum-closed-form-exact-near-limit.cp check next; status: core-07/range-sum-closed-form-exact-near-limit.cp run engine; status: core-07/range-sum-closed-form-exact-near-limit.cp run cpp; status: core-07/range-sum-closed-form-traps-on-overflow.cp check next; status: core-07/range-sum-closed-form-traps-on-overflow.cp run engine; status: core-07/range-sum-closed-form-traps-on-overflow.cp run cpp; status: core-07/range-sum-is-ranges-own.cp check next; status: core-07/range-sum-is-ranges-own.cp run engine; status: core-07/range-sum-is-ranges-own.cp run cpp"
 reason = "owed by compiler + stdlib (plan/domains/compiler/PLAN.md, the range-folds item): a range's own sum/min/max/count are closed forms (R07.9.6) but std's folds are free `self: S` fns that walk every element, so each form runs past 10 s (C++ > 60 s). The fix makes the folds `Seq` defaults that `impl Range` overrides (compiler: trait-default dispatch on core types; stdlib: the move); scheduled apart"
 opened = "2026-12-04"
 expires = "2027-01-04"

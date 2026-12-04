@@ -188,8 +188,9 @@ the lowering emits can pass by luck at `-O2`. GCC's `undefined` group leaves out
 `float-cast-overflow`, and a `Float` to `Int` conversion out of `Int`'s range is UB that lowering
 could emit, so the lane names it too.
 
-Which cases: those whose expectation is `ok` (with or without `output`) and whose `run cpp` row
-is built. A case that expects a trap, a reject or an input error gets no release row: release
+Which cases: those whose expectation is `ok` (with or without `output`), whose `run cpp` row
+is built and whose reference interpreter run ends without a trap (a case it traps on already has
+its `wrong-trap` row). A case that expects a trap, a reject or an input error gets no release row: release
 promises nothing for an invalid program (R09.2), so there is no answer to compare. A case with a
 `tool: run --release` header (12 today, run on the checked C++) takes `run release` as its
 deciding row, and `--checks none` (row 2 of migration.md's stage 5 table, Unbuilt) is built on
