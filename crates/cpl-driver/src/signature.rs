@@ -21,7 +21,7 @@ pub struct CallAt {
 /// its `)`, or, when it has no `)`, after the `(` on its last line, or on a blank line after it
 /// when it ends in `(` or `,`, which want an argument after them.
 pub fn call_at(text: &str, at: u32) -> Option<CallAt> {
-    let file = cpl_syntax::parse(text);
+    let root = cpl_syntax::tree(text);
     let holds = |c: &ast::CallExpr| {
         let Some(args) = c.args() else {
             return false;
@@ -50,7 +50,7 @@ pub fn call_at(text: &str, at: u32) -> Option<CallAt> {
         let blank = gap.is_some_and(|g| g.trim().is_empty() && (later || !g.contains('\n')));
         open.end <= at && (at <= end || (close.is_none() && blank))
     };
-    let call = (file.root.descendants().filter_map(ast::CallExpr::cast))
+    let call = (root.descendants().filter_map(ast::CallExpr::cast))
         .filter(holds)
         .last()?;
     let (callee, method) = callee_name(call.callee()?)?;
@@ -111,11 +111,11 @@ impl ParamAt {
 /// its constructor's parameters; a variant's (`E.V(x: Int)`) whole, its payload's fields being
 /// its parameters. `None` for any other head.
 pub fn call_signature(head: &str) -> Option<(String, Vec<ParamAt>)> {
-    let file = cpl_syntax::parse(head);
-    let Some(f) = file.root.descendants().find_map(ast::FnDecl::cast) else {
+    let root = cpl_syntax::tree(head);
+    let Some(f) = root.descendants().find_map(ast::FnDecl::cast) else {
         let label = head.trim_end();
-        let Some(s) = file.root.descendants().find_map(ast::StructDecl::cast) else {
-            let call = file.root.descendants().find_map(ast::CallExpr::cast)?;
+        let Some(s) = root.descendants().find_map(ast::StructDecl::cast) else {
+            let call = root.descendants().find_map(ast::CallExpr::cast)?;
             let args = call.args()?;
             let fields = (args.args())
                 .map(|a| ParamAt::field(a.syntax().span()))

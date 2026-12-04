@@ -492,17 +492,34 @@ pub fn parse(src: &str) -> SyntaxFile {
     file
 }
 
+/// `src`'s tree alone, for a reader that publishes no diagnostics: [`parse`] without checking
+/// fixes, which reparses the file.
+pub fn tree(src: &str) -> SyntaxNode {
+    parse_unchecked(src).root
+}
+
 /// Keeps the fixes that leave `src` with fewer diagnostics, so every fix offered parses
 /// (editor/testing.md 6): a never-closed bracket's candidate closers are guesses only types
 /// can choose, and a construct's own repair can miss the layout around it (`and` ending a
-/// line, where `,` would end the header).
+/// line, where `,` would end the header). Each check reparses the file, so checks stop after
+/// [`CHECKED_BYTES`] of reparsing: a file broken in many places is offered fixes for its first
+/// places, at a cost that does not grow with how many there are.
 fn keep_fixes_that_parse(src: &str, diagnostics: &mut [Diagnostic]) {
     let before = diagnostics.len();
+    let mut left = CHECKED_BYTES;
     for d in diagnostics.iter_mut() {
-        d.fixes
-            .retain(|f| parse_unchecked(&applied(src, f)).diagnostics.len() < before);
+        d.fixes.retain(|f| {
+            let Some(rest) = left.checked_sub(src.len()) else {
+                return false;
+            };
+            left = rest;
+            parse_unchecked(&applied(src, f)).diagnostics.len() < before
+        });
     }
 }
+
+/// How much source a file's parse reparses checking its fixes, at most.
+const CHECKED_BYTES: usize = 1 << 20;
 
 /// `src` with `fix`'s edits made.
 fn applied(src: &str, fix: &Fix) -> String {

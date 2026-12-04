@@ -25,7 +25,7 @@ mod token;
 pub mod tree;
 pub mod visit;
 
-pub use file::{parse, NodeKind, SyntaxFile};
+pub use file::{parse, tree, NodeKind, SyntaxFile};
 pub use items::{split_items, ItemRange};
 pub use lexer::{lex, Lexed};
 pub use parser::{parse_expr, parse_stmts};

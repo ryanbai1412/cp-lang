@@ -875,6 +875,7 @@ crates/cpl-syntax/src/fall_through.rs	type End
 crates/cpl-syntax/src/fall_through.rs	type Traps
 crates/cpl-syntax/src/file.rs	enum NodeKind
 crates/cpl-syntax/src/file.rs	fn parse
+crates/cpl-syntax/src/file.rs	fn tree
 crates/cpl-syntax/src/file.rs	struct SyntaxFile
 crates/cpl-syntax/src/grammar.rs	const CONSTRUCTOR
 crates/cpl-syntax/src/grammar.rs	const CONTEXTUAL
@@ -902,7 +903,7 @@ crates/cpl-syntax/src/lib.rs	mod literal
 crates/cpl-syntax/src/lib.rs	mod ops
 crates/cpl-syntax/src/lib.rs	mod tree
 crates/cpl-syntax/src/lib.rs	mod visit
-crates/cpl-syntax/src/lib.rs	use file::{parse, NodeKind, SyntaxFile}
+crates/cpl-syntax/src/lib.rs	use file::{parse, tree, NodeKind, SyntaxFile}
 crates/cpl-syntax/src/lib.rs	use items::{split_items, ItemRange}
 crates/cpl-syntax/src/lib.rs	use lexer::{lex, Lexed}
 crates/cpl-syntax/src/lib.rs	use parser::{parse_expr, parse_stmts}

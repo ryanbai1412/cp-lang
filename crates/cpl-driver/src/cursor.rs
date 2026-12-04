@@ -7,9 +7,9 @@ use cpl_syntax::{NodeKind, SyntaxNode, SyntaxToken, TokenKind};
 /// token that wants a value on its right (an operator, `if`, `return`, `=>`, an open bracket or
 /// `,` of an expression), after the `:` of a one-line body, or at the start of a statement line.
 pub fn value_may_start(text: &str, at: u32) -> bool {
-    let file = cpl_syntax::parse(text);
+    let root = cpl_syntax::tree(text);
     let written = |t: &SyntaxToken| !t.kind().is_trivia() && !t.text().trim().is_empty();
-    let before = (file.root.tokens())
+    let before = (root.tokens())
         .take_while(|t| t.span().end <= at)
         .filter(written)
         .last();
@@ -170,9 +170,9 @@ fn statement_starts(text: &str, t: &SyntaxToken, at: u32) -> bool {
 /// the syntax reads as a value's name (`NameRef`), for when the checker recorded none there, as
 /// in a statement cut off at the end of the file.
 pub fn bare_name_at(text: &str, at: u32) -> Option<Span> {
-    let file = cpl_syntax::parse(text);
+    let root = cpl_syntax::tree(text);
     let touches = |t: &SyntaxToken| t.span().start <= at && at <= t.span().end;
-    let name = (file.root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t))?;
+    let name = (root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t))?;
     let path = name.parent();
     let first = path.tokens().find(written).map(|f| f.span()) == Some(name.span());
     let named =
@@ -189,8 +189,8 @@ fn sizes(path: &SyntaxNode) -> bool {
 /// `[D]Int` in `fn f<D: Domain>(..)`): a size is a value or a domain, and a domain may be one
 /// of them. None elsewhere.
 pub fn size_generics(text: &str, at: u32) -> Vec<String> {
-    let file = cpl_syntax::parse(text);
-    let before = (file.root.tokens())
+    let root = cpl_syntax::tree(text);
+    let before = (root.tokens())
         .take_while(|t| t.span().start < at)
         .filter(written)
         .last();
@@ -204,8 +204,8 @@ pub fn size_generics(text: &str, at: u32) -> Vec<String> {
 /// comparison until its `>` (`Set<|`, `read<In|`, `Map<Int, |`): the name before the `<`, and
 /// the type position. Whether that name names a type or a fn, as it must, is the index's to say.
 pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
-    let file = cpl_syntax::parse(text);
-    let mut before = (file.root.tokens())
+    let root = cpl_syntax::tree(text);
+    let mut before = (root.tokens())
         .take_while(|t| t.span().start < at)
         .filter(written)
         .collect::<Vec<_>>()
@@ -297,9 +297,9 @@ pub struct TypeAt {
 /// `x: Fo`, never `B` of `a.B`), or with only blanks after a token a type follows (`x: `,
 /// `-> `, `List<`, `?`, a bound's `T: ` or `+ `, `impl `, `for `).
 pub fn type_at(text: &str, at: u32) -> Option<TypeAt> {
-    let file = cpl_syntax::parse(text);
+    let root = cpl_syntax::tree(text);
     let touches = |t: &SyntaxToken| t.span().start <= at && at <= t.span().end;
-    let touching = (file.root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t));
+    let touching = (root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t));
     let (slot, range, from) = match touching {
         Some(t) => {
             let path = t.parent();
@@ -316,7 +316,7 @@ pub fn type_at(text: &str, at: u32) -> Option<TypeAt> {
             (slot, Span::new(t.span().start, at), path)
         }
         None => {
-            let before = (file.root.tokens())
+            let before = (root.tokens())
                 .take_while(|t| t.span().end <= at)
                 .filter(written)
                 .last()?;
