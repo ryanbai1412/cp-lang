@@ -1,7 +1,12 @@
 """One command per task (ci/R36): every `just <recipe>` a live doc names
 exists, every recipe says what it does in `just --list`, and every command in
 infra's "Suites and tools" table (the contributor workflow) runs: a
-`cargo xtask` command its usage lists, a script a recipe runs, or a file."""
+`cargo xtask` command its usage lists, a script a recipe runs, or a file.
+Every `scripts/...` path, `xtask X` and `cpl X` a live doc names exists too: a
+file, a command xtask's usage lists, or a `cpl` command cpl-cli builds
+(crates/cpl-cli/src/help.rs) or the CLI spec designs (spec/tools/cli.md's
+command table). doc-commands-owed.txt lists the dead names not yet fixed; it
+only shrinks."""
 import glob
 import os
 import re
@@ -71,6 +76,73 @@ def tasks_without_command(commands, rs, xtask, exists=lambda path: True):
         if not ok:
             out.append(c)
     return out
+
+
+def cpl_commands(help_rs, cli_md):
+    """The `cpl` commands cpl-cli builds (help.rs `name:`) and the ones spec/tools/cli.md's
+    command table designs, read from source so the hook runs no binary."""
+    built = set(re.findall(r'(?m)^\s*name: "([a-z][\w-]*)"', help_rs))
+    return built | set(re.findall(r"(?m)^\| `cpl ([a-z][\w-]*)", cli_md))
+
+
+SCRIPT_REF = re.compile(r"(?<![\w/.-])scripts/[\w./*-]*[\w*]")
+XTASK_REF = re.compile(r"(?:cargo xtask|`xtask) ([a-z][\w-]*)")
+CPL_REF = re.compile(r"(?:`|^[ \t]*(?:\$ )?)cpl ([a-z][\w-]*)", re.M)
+
+
+def dead_commands(docs, xtask, cpl, exists):
+    """(doc, name) for each scripts/ path that isn't a file, xtask command its usage
+    doesn't list, and cpl command neither built nor designed, once per doc."""
+    out = set()
+    for rel, text in docs:
+        out |= {(rel, m.group(0)) for m in SCRIPT_REF.finditer(text) if not exists(m.group(0))}
+        out |= {(rel, "xtask " + m.group(1)) for m in XTASK_REF.finditer(text) if m.group(1) not in xtask}
+        out |= {(rel, "cpl " + m.group(1)) for m in CPL_REF.finditer(text) if m.group(1) not in cpl}
+    return out
+
+
+def live_docs():
+    """(path, text) of each tracked Markdown file that isn't history."""
+    out = []
+    files = subprocess.run(["git", "ls-files", "*.md"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+    for rel in files:
+        if rel in ("decisions.md", "CHANGELOG.md"):
+            continue
+        with open(os.path.join(ROOT, rel), encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        if not is_history(rel, text):
+            out.append((rel, text))
+    return out
+
+
+def read(rel):
+    with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
+        return f.read()
+
+
+OWED = os.path.join(ROOT, "scripts", "doc-commands-owed.txt")
+
+
+class DocCommandsTest(unittest.TestCase):
+    def test_docs_name_only_commands_that_exist(self):
+        found = dead_commands(live_docs(), xtask_commands(read("xtask/src/main.rs")),
+                              cpl_commands(read("crates/cpl-cli/src/help.rs"), read("spec/tools/cli.md")),
+                              lambda path: bool(glob.glob(os.path.join(ROOT, path))))
+        with open(OWED, encoding="utf-8") as f:
+            owed = {tuple(line.split("\t")) for line in f.read().splitlines() if line and not line.startswith("#")}
+        self.assertEqual(sorted(found - owed), [],
+                         "name the current command, or say **missing** where nothing replaces it (ci/R36)")
+        self.assertEqual(sorted(owed - found), [], "fixed: drop these lines from scripts/doc-commands-owed.txt")
+
+    def test_flags_dead_paths_and_commands(self):
+        docs = [("a.md", "Run `scripts/gone.py`, then `cargo xtask check`, `xtask nope`,\n"
+                         "`cpl run d.cp`, `cpl frob`; see `crates/x/scripts/y`.\n```\n$ cpl zap\ncpl test d\n```\n")]
+        self.assertEqual(dead_commands(docs, {"check"}, {"run", "test"}, lambda p: False),
+                         {("a.md", "scripts/gone.py"), ("a.md", "xtask nope"), ("a.md", "cpl frob"), ("a.md", "cpl zap")})
+
+    def test_reads_cpl_commands_from_source(self):
+        help_rs = 'const C: &[H] = &[\n    H {\n        name: "check",\n    },\n];\n'
+        self.assertEqual(cpl_commands(help_rs, "| `cpl test d` | runs |\nsee `cpl other`\n"), {"check", "test"})
 
 
 class JustfileTest(unittest.TestCase):

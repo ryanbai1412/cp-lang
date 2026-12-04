@@ -1,0 +1,232 @@
+# Dead commands live docs still name, one `doc<TAB>name` per line (scripts/test_justfile.py).
+# Only shrinks: fix a doc, drop its lines.
+REPO.md	scripts/repo-layout.py
+crates/cpl-fmt/README.md	scripts/check.sh
+editors/README.md	scripts/check.sh
+handbook/design/architecture-invariants.md	scripts/check.sh
+handbook/design/architecture-invariants.md	scripts/debt-ratchet.py
+handbook/design/architecture-invariants.md	scripts/test_stdlib_measure.py
+handbook/design/architecture.md	scripts/debt-ratchet.py
+handbook/design/codegen.md	scripts/debt-ratchet.py
+handbook/design/debugger.md	cpl debug
+handbook/design/debugger.md	cpl snap
+handbook/design/debugger.md	cpl trace
+handbook/design/editor.md	scripts/debt-ratchet.py
+handbook/design/infra.md	scripts/affected.py
+handbook/design/infra.md	scripts/check.sh
+handbook/design/infra.md	scripts/check_cache.py
+handbook/design/infra.md	scripts/ci-watchdog.sh
+handbook/design/infra.md	scripts/commit_status.py
+handbook/design/infra.md	scripts/culprit.py
+handbook/design/infra.md	scripts/cxx-cache.py
+handbook/design/infra.md	scripts/land.sh
+handbook/design/infra.md	scripts/land_stats.py
+handbook/design/infra.md	scripts/release
+handbook/design/infra.md	scripts/release/shippable.sh
+handbook/design/infra.md	scripts/test_affected.py
+handbook/design/infra.md	scripts/test_check_cache.py
+handbook/design/infra.md	scripts/test_cxx_cache.py
+handbook/design/infra.md	scripts/test_release.py
+handbook/design/lint-fmt.md	scripts/debt-ratchet.py
+handbook/design/next/building.md	scripts/compare.sh
+handbook/design/next/building.md	scripts/debt-ratchet.py
+handbook/design/next/building.md	scripts/land.sh
+handbook/design/next/migration.md	scripts/debt-ratchet.py
+handbook/design/next/migration.md	scripts/land.sh
+handbook/design/next/structure.md	scripts/debt-ratchet.py
+handbook/design/next/syntax.md	scripts/debt-ratchet.py
+handbook/design/overview.md	scripts/debt-ratchet.py
+handbook/design/repo.md	cpl trace
+handbook/design/repo.md	scripts/check.sh
+handbook/design/repo.md	scripts/debt-ratchet.py
+handbook/design/repo.md	scripts/land.sh
+handbook/design/repo.md	scripts/release
+handbook/design/repo.md	scripts/repo-layout.py
+handbook/design/sources-of-truth.md	scripts/debt-ratchet.py
+handbook/design/sources-of-truth.md	scripts/regen.sh
+handbook/design/std-mechanisms.md	scripts/debt-ratchet.py
+handbook/design/v2/06-backends-and-events.md	cpl trace
+handbook/design/v2/07-api-and-tools.md	cpl trace
+handbook/design/v2/08-enforcement.md	xtask conform
+handbook/design/v2/09-ci-and-dev-loop.md	scripts/check.sh
+handbook/design/v2/09-ci-and-dev-loop.md	scripts/debt-ratchet.json
+handbook/design/v2/09-ci-and-dev-loop.md	scripts/debt-ratchet.py
+handbook/design/v2/09-ci-and-dev-loop.md	scripts/land.sh
+handbook/design/v2/09-ci-and-dev-loop.md	xtask status
+handbook/design/v2/10-plan.md	scripts/debt-ratchet.py
+handbook/design/v2/10-plan.md	scripts/land.sh
+handbook/design/v2/10-plan.md	xtask conform
+handbook/design/v2/12-reorder.md	scripts/land.sh
+handbook/domains/compiler.md	scripts/debt-ratchet.py
+handbook/domains/compiler.md	scripts/land.sh
+handbook/domains/debugger.md	scripts/check.sh
+handbook/domains/debugger.md	scripts/debt-ratchet.py
+handbook/domains/idioms.md	scripts/check.sh
+handbook/domains/idioms.md	scripts/debt-ratchet.py
+handbook/domains/idioms.md	scripts/ports-page.py
+handbook/domains/idioms.md	scripts/writable-from-docs.py
+handbook/domains/infra.md	scripts/affected.py
+handbook/domains/infra.md	scripts/check.sh
+handbook/domains/infra.md	scripts/check_cache.py
+handbook/domains/infra.md	scripts/ci-watchdog.sh
+handbook/domains/infra.md	scripts/commit_status.py
+handbook/domains/infra.md	scripts/culprit.py
+handbook/domains/infra.md	scripts/cxx-cache.py
+handbook/domains/infra.md	scripts/debt-ratchet.py
+handbook/domains/infra.md	scripts/land.sh
+handbook/domains/infra.md	scripts/land_stats.py
+handbook/domains/infra.md	scripts/release
+handbook/domains/infra.md	scripts/release/shippable.sh
+handbook/domains/infra.md	scripts/test_affected.py
+handbook/domains/infra.md	scripts/test_check_cache.py
+handbook/domains/infra.md	scripts/test_culprit.py
+handbook/domains/infra.md	scripts/test_release.py
+handbook/domains/infra.md	scripts/test_wall_clock.py
+handbook/domains/lint-fmt.md	cpl contest
+handbook/domains/lint-fmt.md	scripts/check.sh
+handbook/domains/lint-fmt.md	scripts/debt-ratchet.py
+handbook/domains/lint-fmt.md	scripts/new-lint.py
+handbook/domains/lint-fmt.md	scripts/test_fmt_check.py
+handbook/domains/lint-fmt.md	scripts/test_new_lint.py
+handbook/domains/perf.md	scripts/ci.py
+handbook/domains/perf.md	scripts/debt-ratchet.py
+handbook/domains/site.md	scripts/check.sh
+handbook/domains/site.md	scripts/debt-ratchet.py
+handbook/domains/site.md	scripts/site-check.sh
+handbook/domains/site.md	scripts/wasm.mjs
+handbook/domains/site.md	scripts/writable-from-docs.py
+handbook/domains/spec.md	scripts/check-doc-links.py
+handbook/domains/spec.md	scripts/check.sh
+handbook/domains/spec.md	scripts/conform_staged.py
+handbook/domains/spec.md	scripts/debt-ratchet.py
+handbook/domains/spec.md	scripts/gen-programs.py
+handbook/domains/spec.md	scripts/grammar-fuzz.py
+handbook/domains/spec.md	scripts/land.sh
+handbook/domains/stdlib.md	scripts/check.sh
+handbook/domains/stdlib.md	scripts/debt-ratchet.py
+handbook/domains/stdlib.md	scripts/land.sh
+handbook/domains/stdlib.md	scripts/std-lint-ratchet.py
+handbook/domains/stdlib.md	scripts/std-models.py
+handbook/domains/stdlib.md	scripts/std-trap-examples.py
+handbook/domains/stdlib.md	scripts/test_std_doc_json.py
+handbook/domains/tech-debt.md	scripts/check.sh
+handbook/domains/tech-debt.md	scripts/culprit.py
+handbook/domains/tech-debt.md	scripts/debt-ratchet.py
+handbook/domains/tech-debt.md	scripts/expectation-edits.py
+handbook/domains/tech-debt.md	scripts/regen.sh
+handbook/domains/tech-debt.md	scripts/test_debt_ratchet.py
+handbook/domains/tools.md	cpl b
+handbook/domains/tools.md	scripts/clipboard-roundtrip.sh
+handbook/domains/tools.md	scripts/debt-ratchet.py
+handbook/domains/tools.md	scripts/test_spec_gate.py
+handbook/guidelines/ci-checklist.md	scripts/affected.py
+handbook/guidelines/ci-checklist.md	scripts/check.sh
+handbook/guidelines/ci-checklist.md	scripts/check_cache.py
+handbook/guidelines/ci-checklist.md	scripts/ci-watchdog.sh
+handbook/guidelines/ci-checklist.md	scripts/ci.py
+handbook/guidelines/ci-checklist.md	scripts/commit_status.py
+handbook/guidelines/ci-checklist.md	scripts/culprit.py
+handbook/guidelines/ci-checklist.md	scripts/cxx-cache.py
+handbook/guidelines/ci-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/ci-checklist.md	scripts/foo_stats.py
+handbook/guidelines/ci-checklist.md	scripts/land.sh
+handbook/guidelines/ci-checklist.md	scripts/land_stats.py
+handbook/guidelines/ci-checklist.md	scripts/release/shippable.sh
+handbook/guidelines/ci-checklist.md	scripts/test_affected.py
+handbook/guidelines/ci-checklist.md	scripts/test_check_cache.py
+handbook/guidelines/ci-checklist.md	scripts/test_land.py
+handbook/guidelines/ci-checklist.md	scripts/test_release.py
+handbook/guidelines/ci-checklist.md	scripts/test_wall_clock.py
+handbook/guidelines/ci-checklist.md	xtask foo
+handbook/guidelines/ci.md	scripts/land.sh
+handbook/guidelines/commands-checklist.md	cpl t
+handbook/guidelines/commands-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/compiler-changes-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/conformance-checklist.md	scripts/conform_staged.py
+handbook/guidelines/conformance-checklist.md	scripts/conformance-*.py
+handbook/guidelines/conformance-checklist.md	scripts/conformance-matrix.py
+handbook/guidelines/conformance-checklist.md	scripts/gen-programs.py
+handbook/guidelines/conformance.md	scripts/conformance-*.py
+handbook/guidelines/conformance.md	scripts/gen-programs.py
+handbook/guidelines/idiomatic-code-checklist.md	scripts/check.sh
+handbook/guidelines/lints-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/lints.md	scripts/new-lint.py
+handbook/guidelines/performance-checklist.md	scripts/ci.py
+handbook/guidelines/performance-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/problem-packages-checklist.md	scripts/check.sh
+handbook/guidelines/problem-packages-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/site-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/spec-rules-checklist.md	scripts/land.sh
+handbook/guidelines/std-api-checklist.md	scripts/check.sh
+handbook/guidelines/std-api-checklist.md	scripts/debt-ratchet.py
+handbook/guidelines/std-api-checklist.md	scripts/std-lint-ratchet.py
+handbook/guidelines/std-docs-checklist.md	scripts/check.sh
+handbook/guidelines/std-docs-checklist.md	scripts/std-trap-examples.py
+handbook/guidelines/std-docs-checklist.md	scripts/test_std_doc_json.py
+handbook/guidelines/std-docs.md	scripts/check.sh
+handbook/principles.md	scripts/check.sh
+handbook/process/porting.md	scripts/check.sh
+handbook/process/quality.md	scripts/debt-ratchet.py
+handbook/process/release.md	scripts/release
+handbook/process/release.md	scripts/release/manifest.py
+handbook/process/release.md	scripts/release/plan.sh
+handbook/process/release.md	scripts/release/shippable.sh
+handbook/product/cli/lint-usecases.md	scripts/debt-ratchet.json
+handbook/product/cli/lint-usecases.md	scripts/debt-ratchet.py
+handbook/product/journeys.md	cpl b
+handbook/product/site/README.md	scripts/debt-ratchet.py
+handbook/rfcs/0004-target-architecture.md	scripts/debt-ratchet.py
+plan/QUESTIONS.md	scripts/check.sh
+plan/STATUS.md	scripts/check.sh
+plan/STATUS.md	scripts/debt-ratchet.json
+plan/STATUS.md	scripts/fetch-statement.py
+plan/domains/compiler/PLAN.md	scripts/land.sh
+plan/domains/debugger/PLAN.md	scripts/check.sh
+plan/domains/diagnostics/PLAN.md	cpl trace
+plan/domains/diagnostics/PLAN.md	scripts/affected.py
+plan/domains/diagnostics/PLAN.md	scripts/new-lint.py
+plan/domains/idioms/PLAN.md	scripts/scoreboard.py
+plan/domains/infra/PLAN.md	scripts/new-lint.py
+plan/domains/infra/PLAN.md	scripts/port-check.sh
+plan/domains/lint-fmt/PLAN.md	scripts/check.sh
+plan/domains/lint-fmt/PLAN.md	scripts/land.sh
+plan/domains/lint-fmt/PLAN.md	scripts/new-lint.py
+plan/domains/lint-fmt/design/overview.md	scripts/check.sh
+plan/domains/site/PLAN.md	scripts/fetch-statement.py
+plan/domains/site/design/user-journey.md	cpl doctor
+plan/domains/spec/PLAN.md	scripts/check.sh
+plan/domains/spec/PLAN.md	scripts/conformance-matrix.py
+plan/domains/stdlib/PLAN.md	scripts/debt-ratchet.py
+plan/domains/tech-debt/PLAN.md	scripts/check.sh
+plan/domains/tech-debt/PLAN.md	scripts/debt-ratchet.py
+plan/domains/tech-debt/PLAN.md	scripts/land.sh
+plan/domains/tech-debt/PLAN.md	scripts/test_debt_ratchet.py
+plan/domains/tech-debt/architecture/builtin-floor.md	scripts/debt-ratchet.py
+plan/domains/tools/PLAN.md	cpl b
+plan/domains/tools/PLAN.md	cpl listen
+plan/domains/tools/design/overview.md	scripts/check.sh
+plan/next/architecture.md	xtask t
+plan/next/design/distribution.md	xtask release
+plan/next/design/guardrails.md	xtask loop
+plan/next/design/link.md	xtask same-ir
+plan/next/design/signals.md	xtask gen
+plan/next/design/std.md	scripts/ci.py
+plan/next/design/stress.md	cpl trace
+plan/next/design/trace.md	cpl trace
+plan/next/gap.md	scripts/ci.py
+plan/next/migration.md	xtask drill
+plan/next/validation/external-review-1.md	xtask loc
+plan/next/validation/journeys.md	cpl trace
+plan/next/validation/slop-threats.md	xtask drill
+skills/cp-lang/stdlib/README.md	cpl laws
+skills/cp-lang/stdlib/laws.md	cpl laws
+spec/SUBSET.md	scripts/debt-ratchet.py
+spec/conformance/README.md	scripts/debt-ratchet.py
+spec/conformance/REMOVED.md	scripts/debt-ratchet.py
+spec/core/06-control-functions.md	scripts/debt-ratchet.py
+spec/core/13-lowering.md	scripts/check.sh
+spec/lints.md	scripts/gen-lint-table.py
+spec/tools/cli.md	cpl b
+spec/tools/cli.md	cpl r
+spec/tools/cli.md	cpl t
+spec/tools/trace-debug.md	scripts/check.sh

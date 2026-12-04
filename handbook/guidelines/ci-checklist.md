@@ -321,15 +321,22 @@ counts any `--retries` outside `scripts/retry.sh` and `scripts/retry.py`.
 Every contributor task has one command: each `cargo xtask` command in
 infra's "Suites and tools" table is one `cargo xtask` lists, each script there
 runs from a `just` recipe, every recipe has a comment that `just --list`
-shows, and every `just <name>` a live doc names exists. Worklogs and notes
-folded into the handbook are history, not live docs.
+shows, and every `just <name>` a live doc names exists. So does every
+`scripts/...` path, `xtask <command>` and `cpl <command>` a live doc names: a
+file, a command `cargo xtask` lists, or a `cpl` command cpl-cli builds
+(`help.rs`) or the CLI spec's command table designs (`spec/tools/cli.md`).
+Where nothing replaces a dead one, the doc says **missing**. Worklogs,
+`decisions.md`, `CHANGELOG.md` and notes folded into the handbook are
+history, not live docs. `scripts/doc-commands-owed.txt` lists the dead names
+not yet fixed, and only shrinks.
 *Why:* a contributor who has to find a script's path and its interpreter
 (`python3`, `uv run`, a shell script) loses minutes per task, and a doc that
 names a recipe nobody defined sends them nowhere.
 *Example:* adding `scripts/foo_stats.py` to the table without a `foo-stats`
 recipe, or `cargo xtask foo`, which `cargo xtask` doesn't list, fails the
 commit hook with `handbook/domains/infra.md: name a command cargo xtask
-lists, or a script with a justfile recipe`.
+lists, or a script with a justfile recipe`; a page naming `scripts/check.sh`
+after it was deleted fails `test_docs_name_only_commands_that_exist`.
 *Enforced by:* `scripts/test_justfile.py`, run by `.githooks/pre-commit`.
 
 ### ci/R37
