@@ -399,7 +399,7 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                     add(&mut f, "arch-deps", format!("{name} -dev-> {d}"), 1);
                 }
             }
-            if (1..=11).contains(&layer.rank) {
+            if (0..=11).contains(&layer.rank) {
                 let conf = |p: &Path| std::fs::read_to_string(p).ok();
                 if conf(&c.dir.join("clippy.toml")) != conf(&root.join(STAGE_CLIPPY)) {
                     add(&mut f, "purity", format!("{name}/clippy.toml"), 1);
@@ -530,7 +530,7 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                 }
             }
             if let (Some(r), Some(layer)) = (rank, layer) {
-                if (1..=11).contains(&r) {
+                if (0..=11).contains(&r) {
                     let n = count_lines(&code, |l| {
                         PURITY
                             .iter()
