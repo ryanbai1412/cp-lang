@@ -196,6 +196,27 @@ impl<'a> Infer<'a> {
         span: Span,
     ) -> TExpr {
         let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+        let text = |t: &Ty| matches!(t, Ty::Struct(s, ..) if self.role_structs.role_struct(Role::Str) == Some(*s));
+        let open = self.unknown(&rt) || self.mentions_error(&rt);
+        let takes = decls::TraitRef {
+            tr: found.0,
+            args: vec![rt.clone()],
+        };
+        if text(&lt) && !open && !self.impls().holds(&lt, &takes) {
+            let a = |t: &Ty| match self.show(t) {
+                t if t.starts_with(['A', 'E', 'I', 'O', 'U']) => format!("an `{t}`"),
+                t => format!("a `{t}`"),
+            };
+            let text = cpl_diag::msgs::check::BAD_OPERANDS_CAN_T_COMBINE_AND.say(&[
+                &op.to_string(),
+                &a(&lt),
+                &a(&rt),
+            ]);
+            let help = cpl_diag::habits::BAD_OPERANDS_2.say(&[]);
+            let msg = Msg::verdict(cpl_diag::codes::BAD_OPERANDS, text);
+            self.err_help(span, msg, Some(help));
+            return Self::error_node(span);
+        }
         let wanted = self.op_rhs(op, &lt).map(|w| self.shallow(&w));
         let tr = decls::TraitRef {
             tr: found.0,

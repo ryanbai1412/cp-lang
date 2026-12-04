@@ -1622,7 +1622,7 @@ core-02/str-of-read-outside-alphabet-traps.cp	run	canonical	pass
 core-02/str-of-read-outside-alphabet-traps.cp	run	cpp	pass	
 core-02/str-of-read-outside-alphabet-traps.cp	run	engine	pass	
 core-02/str-of-read-outside-alphabet-traps.cp	run	interp	pass	
-core-02/str-plus-int.cp	check	next	wrong-error	wanted E0309 on line 3, got: check: program:3:9: E0606: `Str` does not implement `Add<Int>`
+core-02/str-plus-int.cp	check	next	pass	E0309: `+` can't combine a `Str` and an `Int` = help: put the value in the string: `"{x}"`
 core-02/str-push.cp	check	next	pass	
 core-02/str-push.cp	run	canonical	pass	
 core-02/str-push.cp	run	cpp	pass	
