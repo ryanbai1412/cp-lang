@@ -14,7 +14,7 @@ pub use crate::index::{Binding, Index, Indexed, Offer, OfferKind, Shown, Standin
 pub use crate::linked::BuildKey;
 pub use crate::program::{Grown, Program, Verdict};
 pub use crate::runs::{Sliced, Stop};
-pub use crate::signature::{call_at, call_signature, CallAt, ParamAt};
+pub use crate::signature::{call_at, call_signature, CallAt, CallHead, ParamAt};
 pub use crate::view::Unit;
 pub use crate::{Diag, IrStage};
 pub use cpl_base::build::{Checks, Entry, Judge};

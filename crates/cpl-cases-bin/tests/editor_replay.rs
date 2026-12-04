@@ -202,7 +202,7 @@ const SIGNATURE_FLOOR: f64 = 0.99;
 /// Of those, the share whose active signature is the finished call's: a ratchet that only goes
 /// up, toward check api.signature-active's 98% (signature.md §3). An overload told apart only
 /// by an argument not yet typed is what it misses.
-const ACTIVE_FLOOR: f64 = 0.959;
+const ACTIVE_FLOOR: f64 = 0.975;
 
 #[test]
 fn slow_signature_help_shows_the_finished_calls_signature() {

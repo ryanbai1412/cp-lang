@@ -412,7 +412,8 @@ impl<'a> Keys<'a> {
 
     /// What signature help shows besides `to`'s own: the other overloads of the fn it resolves
     /// to, or the candidates after the first; a struct's other ways to build one, its `new`s
-    /// beside its conversion; `None` off one.
+    /// beside its conversion, and an alias's, the struct it names with its `new`s; `None` off
+    /// one.
     fn overloads(&self, to: &Resolution) -> Option<Arc<[Arc<Shown>]>> {
         let d = self.d;
         let built = |s: ty::StructId| d.s(s).ctor.map(|c| self.overload_group(c));
@@ -435,6 +436,14 @@ impl<'a> Keys<'a> {
             }
             Resolution::Type(TypeRef::Struct(s)) => {
                 (built(*s)?.into_iter().map(|f| self.shows.fn_(f, &[]))).collect()
+            }
+            // `Z(x)` for `type Z = Mod<p>` builds the struct `Z` names (R02.6.2).
+            Resolution::Type(TypeRef::Alias(a)) => {
+                let s = kinds::alias_struct(d, &d.aliases[*a], d.aliases.len())?;
+                let news = built(s).into_iter().flatten();
+                (self.shows.struct_(s).into_iter())
+                    .chain(news.map(|f| self.shows.fn_(f, &[])))
+                    .collect()
             }
             Resolution::Candidates(fns) => fns
                 .iter()

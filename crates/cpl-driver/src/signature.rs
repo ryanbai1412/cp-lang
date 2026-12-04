@@ -93,6 +93,8 @@ pub struct ParamAt {
     pub is_self: bool,
     /// After the `;`: passed by label only (R06.1.4).
     pub named_only: bool,
+    /// `..xs: Ts`: takes every positional argument from here on.
+    pub rest: bool,
 }
 
 impl ParamAt {
@@ -101,48 +103,82 @@ impl ParamAt {
             span,
             is_self: false,
             named_only: false,
+            rest: false,
         }
     }
+}
+
+/// What a call shows of its callee: the label, and where each parameter is in it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CallHead {
+    pub label: String,
+    pub params: Vec<ParamAt>,
+    /// The label writes the parameters the call takes. A struct declared as a block, or a type
+    /// a call converts a value to (R07.8.1), writes none, so says nothing of what its call takes.
+    pub listed: bool,
 }
 
 /// What a call shows of its callee from the callee's head written on one line, as hover shows it:
 /// a fn's (`fn f(a: Int) -> Int = a`) up to its body, and where each parameter is in that, `self`
 /// included, with whether it is `self`; a struct's (`struct P(x: Int)`) whole, its fields being
 /// its constructor's parameters; a variant's (`E.V(x: Int)`) whole, its payload's fields being
-/// its parameters. `None` for any other head.
-pub fn call_signature(head: &str) -> Option<(String, Vec<ParamAt>)> {
+/// its parameters; a type's or domain's (`type Z = Mod<7>`, `type Int`, `domain V = 0..n`)
+/// whole, which a call converts its value to. `None` for any other head.
+pub fn call_signature(head: &str) -> Option<CallHead> {
     let root = cpl_syntax::tree(head);
-    let Some(f) = root.descendants().find_map(ast::FnDecl::cast) else {
-        let label = head.trim_end();
-        let Some(s) = root.descendants().find_map(ast::StructDecl::cast) else {
-            let call = root.descendants().find_map(ast::CallExpr::cast)?;
-            let args = call.args()?;
-            let fields = (args.args())
-                .map(|a| ParamAt::field(a.syntax().span()))
-                .collect();
-            return Some((label.to_string(), fields));
-        };
-        let fields = s
-            .fields()
-            .into_iter()
-            .map(|f| ParamAt::field(f.syntax().span()));
-        let fields = fields
+    let label = head.trim_end();
+    let unlisted = || CallHead {
+        label: label.to_string(),
+        params: Vec::new(),
+        listed: false,
+    };
+    if let Some(f) = root.descendants().find_map(ast::FnDecl::cast) {
+        let end = (f.signature_span().end as usize).min(head.len());
+        let label = head.get(..end)?.trim_end();
+        let params = f.params();
+        let spans = (params.iter().flat_map(|p| p.params())).map(|p| ParamAt {
+            span: p.syntax().span(),
+            is_self: p.is_self(),
+            named_only: p.is_named_only(),
+            rest: p.is_variadic(),
+        });
+        let params = spans
             .filter(|p| p.span.end as usize <= label.len())
             .collect();
-        return Some((label.to_string(), fields));
-    };
-    let end = (f.signature_span().end as usize).min(head.len());
-    let label = head.get(..end)?.trim_end();
-    let params = f.params();
-    let spans = (params.iter().flat_map(|p| p.params())).map(|p| ParamAt {
-        span: p.syntax().span(),
-        is_self: p.is_self(),
-        named_only: p.is_named_only(),
-    });
-    let params = spans
-        .filter(|p| p.span.end as usize <= label.len())
+        return Some(CallHead {
+            label: label.to_string(),
+            params,
+            listed: true,
+        });
+    }
+    if let Some(s) = root.descendants().find_map(ast::StructDecl::cast) {
+        let fields: Vec<ParamAt> = (s.fields().into_iter())
+            .map(|f| ParamAt::field(f.syntax().span()))
+            .filter(|p| p.span.end as usize <= label.len())
+            .collect();
+        return Some(CallHead {
+            label: label.to_string(),
+            listed: !fields.is_empty(),
+            params: fields,
+        });
+    }
+    let typed = |d: &ast::Decl| matches!(d, ast::Decl::TypeAlias(_) | ast::Decl::Domain(_));
+    if root
+        .descendants()
+        .filter_map(ast::Decl::cast)
+        .any(|d| typed(&d))
+    {
+        return Some(unlisted());
+    }
+    let call = root.descendants().find_map(ast::CallExpr::cast)?;
+    let fields = (call.args()?.args())
+        .map(|a| ParamAt::field(a.syntax().span()))
         .collect();
-    Some((label.to_string(), params))
+    Some(CallHead {
+        label: label.to_string(),
+        params: fields,
+        listed: true,
+    })
 }
 
 fn token(e: SyntaxElement) -> Option<cpl_syntax::SyntaxToken> {

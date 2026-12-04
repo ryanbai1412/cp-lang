@@ -188,34 +188,14 @@ pub(super) fn alias(d: &Decls, a: &decls::AliasDecl) -> OfferKind {
     }
 }
 
-/// Whether alias `a` names a struct, through at most `depth` aliases it names in turn: one
-/// defined by itself is E0323 and names none.
+/// Whether a call of alias `a` builds a value: a struct's, through at most `depth` aliases it
+/// names in turn, a tuple's or a record's.
 fn builds(d: &Decls, a: &decls::AliasDecl, depth: usize) -> bool {
     use cpl_syntax::ast::Type;
-    use decls::Named;
     match &a.ty {
         Type::Tuple(t) => !t.is_grouping() && !t.elems().is_empty(),
         Type::Record(_) => true,
-        Type::Path(p) => {
-            let mut segs = p.segments();
-            let named = match (segs.next(), segs.next()) {
-                (Some(n), None) => d.syms.get(n.text()).and_then(|n| a.names.get(&n).copied()),
-                (None, _) | (Some(_), Some(_)) => None,
-            };
-            match named {
-                Some(Named::Struct(s)) => d.s(s).variants.is_empty(),
-                Some(Named::Alias(b)) => depth > 0 && builds(d, &d.aliases[b], depth - 1),
-                Some(
-                    Named::Fn(_)
-                    | Named::Trait(_)
-                    | Named::Refused(_)
-                    | Named::Const(_)
-                    | Named::Context(_)
-                    | Named::Module(_),
-                )
-                | None => false,
-            }
-        }
+        Type::Path(_) => alias_struct(d, a, depth).is_some(),
         Type::Alphabet(_)
         | Type::Array(_)
         | Type::DomainBinder(_)
@@ -225,5 +205,34 @@ fn builds(d: &Decls, a: &decls::AliasDecl, depth: usize) -> bool {
         | Type::Optional(_)
         | Type::Range(_)
         | Type::TypeOf(_) => false,
+    }
+}
+
+/// The struct alias `a` names, through at most `depth` aliases it names in turn: one defined by
+/// itself is E0323 and names none.
+pub(super) fn alias_struct(
+    d: &Decls,
+    a: &decls::AliasDecl,
+    depth: usize,
+) -> Option<cpl_ty::ty::StructId> {
+    use decls::Named;
+    let cpl_syntax::ast::Type::Path(p) = &a.ty else {
+        return None;
+    };
+    let mut segs = p.segments();
+    let (Some(n), None) = (segs.next(), segs.next()) else {
+        return None;
+    };
+    match a.names.get(&d.syms.get(n.text())?).copied()? {
+        Named::Struct(s) => d.s(s).variants.is_empty().then_some(s),
+        Named::Alias(b) => (depth > 0)
+            .then(|| alias_struct(d, &d.aliases[b], depth - 1))
+            .flatten(),
+        Named::Fn(_)
+        | Named::Trait(_)
+        | Named::Refused(_)
+        | Named::Const(_)
+        | Named::Context(_)
+        | Named::Module(_) => None,
     }
 }

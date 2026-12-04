@@ -115,11 +115,13 @@ fn answers(feature: &str, src: &str, want: &BTreeMap<String, String>) -> Got {
     Got { lines, unwanted }
 }
 
-/// Signature help at `at` as one label: the signature, then ` @ ` and its active parameter.
+/// Signature help at `at`, the active signature first, each as one label: the signature, then
+/// ` @ ` and its active parameter.
 fn signature(f: &cpl_api::FileApi, at: u32) -> Vec<String> {
-    let Some(help) = f.signature_at(at).expect("not cancelled") else {
+    let Some(mut help) = f.signature_at(at).expect("not cancelled") else {
         return Vec::new();
     };
+    help.signatures.rotate_left(help.active_signature as usize);
     let shown = |s: &cpl_api::Signature| {
         let active = (s.active_param).and_then(|i| s.params.get(i as usize));
         let param = active.map_or("no parameter", |p| {

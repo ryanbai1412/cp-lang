@@ -25,22 +25,31 @@ pub struct Signature {
 
 /// The help at `at`: none off a call's argument list, and where its callee resolved to nothing
 /// or to no fn, as its diagnostic says why. The fn the call resolves to comes first, then the
-/// other overloads of its name (signature.md §1).
+/// other overloads of its name (signature.md §1). The active one is the first that can take the
+/// argument the cursor is in, which a `(` or `,` before it says is coming; the first when none
+/// can.
 pub(crate) fn help(text: &str, names: &[host::Indexed], at: u32) -> Option<SignatureHelp> {
     let call = host::call_at(text, at)?;
     let callee = names.iter().find(|n| n.at == call.callee)?;
     let others = callee.overloads.iter().flat_map(|o| o.iter());
     let shown = std::iter::once(callee.shown.as_ref()?).chain(others);
-    let signatures: Vec<Signature> = shown.filter_map(|s| signature(&call, s)).collect();
+    let (signatures, takes): (Vec<Signature>, Vec<bool>) =
+        shown.filter_map(|s| signature(&call, s)).unzip();
+    let active = takes.iter().position(|&t| t).unwrap_or(0);
     (!signatures.is_empty()).then_some(SignatureHelp {
         signatures,
-        active_signature: 0,
+        active_signature: active as u32,
     })
 }
 
-/// What `call` shows of a callee `shown` is, with the parameter its cursor is at.
-fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<Signature> {
-    let (label, all) = host::call_signature(&shown.title)?;
+/// What `call` shows of a callee `shown` is, with the parameter its cursor is at, and whether
+/// the callee can take the argument there.
+fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<(Signature, bool)> {
+    let host::CallHead {
+        label,
+        params: all,
+        listed,
+    } = host::call_signature(&shown.title)?;
     let skip = usize::from(call.method && all.first().is_some_and(|p| p.is_self));
     let all = &all[skip..];
     let params: Vec<Span> = all.iter().map(|p| p.span).collect();
@@ -49,17 +58,22 @@ fn signature(call: &host::CallAt, shown: &host::Shown) -> Option<Signature> {
         let name = p.split(':').next().unwrap_or("").split_whitespace().last();
         name.map(str::to_string)
     };
+    let positional: Vec<usize> = (0..all.len()).filter(|&i| !all[i].named_only).collect();
     let active = match &call.label {
         Some(l) => params.iter().position(|s| named(s).as_ref() == Some(l)),
-        None => {
-            let positional: Vec<usize> = (0..all.len()).filter(|&i| !all[i].named_only).collect();
-            (positional.len().checked_sub(1)).map(|last| positional[call.arg.min(last)])
-        }
+        None => (positional.len().checked_sub(1)).map(|last| positional[call.arg.min(last)]),
     };
-    Some(Signature {
+    // With no label yet, the argument may still take a label-only parameter's.
+    let takes = !listed
+        || match &call.label {
+            Some(_) => active.is_some(),
+            None => call.arg < positional.len() || all.iter().any(|p| p.rest || p.named_only),
+        };
+    let signature = Signature {
         label,
         params,
         docs: shown.docs.clone(),
         active_param: active.map(|a| a as u32),
-    })
+    };
+    Some((signature, takes))
 }

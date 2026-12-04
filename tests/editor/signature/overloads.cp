@@ -10,7 +10,7 @@ fn run() -> Int:
     let c = pick(‸3[1])
     let d = pick([1], cmp: ‸4
     0
-// expect 1: fn pick(xs: List<Int>) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; by: Int -> Int) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ xs: List<Int>
+// expect 1: fn pick(xs: List<Int>; by: Int -> Int) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ xs: List<Int>, fn pick(xs: List<Int>) -> Int @ xs: List<Int>
 // expect 2: fn pick(xs: List<Int>; by: Int -> Int) -> Int @ by: Int -> Int, fn pick(xs: List<Int>) -> Int @ no parameter, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ no parameter
 // expect 3: fn pick(xs: List<Int>) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; by: Int -> Int) -> Int @ xs: List<Int>, fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ xs: List<Int>
 // expect 4: fn pick(xs: List<Int>; cmp: (Int, Int) -> Bool) -> Int @ cmp: (Int, Int) -> Bool, fn pick(xs: List<Int>) -> Int @ no parameter, fn pick(xs: List<Int>; by: Int -> Int) -> Int @ no parameter
