@@ -237,7 +237,7 @@ library or by this spec:
 - `@structural` on a trait (std's `Hash`): a tuple, record, optional,
   array or struct has it when each part does, a position when `Int` does,
   and a built-in scalar only through its own `impl` (so `F64`, with none, is
-  not `Hash`). (R06.4.14)
+  not `Hash`). A `List<T>` has it, element by element, when `T` does. (R06.4.14)
 - `@word(name)` on a std struct: `name(args)` is a call of its
   constructor (std's `@word(prefix)` on `Prefix`). (R06.4.15)
 - `@member(name)` on a std struct `S<B>`: `D.name` is a domain whose

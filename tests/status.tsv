@@ -4926,6 +4926,10 @@ core-06/lint-to-does-not-parse.cp	check	next	pass	E0505: `to` of `@lint(square_b
 core-06/lint-to-drops-a-hole.cp	check	next	pass	E0505: `to` of `@lint(mul_by_hand)` drops `y`, which `from` matches = help: use every parameter `from` matches in `to`, so the fix keeps what the code computes
 core-06/lint-when-not-a-bound.cp	check	next	pass	E0505: `when:` of `@lint(up_by_hand)` is not holes `from` uses compared with integers = help: write `when: "b >= 1"`: holes `from` uses, each compared with an i
 core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices`
+core-06/list-hashes-by-its-elements.cp	check	next	pass	
+core-06/list-hashes-by-its-elements.cp	run	canonical	pass	
+core-06/list-hashes-by-its-elements.cp	run	engine	pass	
+core-06/list-hashes-by-its-elements.cp	run	interp	pass	
 core-06/memo-array-jagged.cp	check	next	pass	
 core-06/memo-array-jagged.cp	run	canonical	pass	
 core-06/memo-array-jagged.cp	run	cpp	pass	

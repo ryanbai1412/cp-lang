@@ -99,6 +99,14 @@ impl<D: Domain, T: Hash> Hash for Array<D, T>:
         for x in self: h = splitmix64(h ^ x.hash())
         h
 
+/// Element by element, as an array, so a list keys a `HashMap` (R06.4.14).
+impl<T: Hash> Hash for List<T>:
+    /// cost: \(O(n)\)
+    fn hash(self) -> U64:
+        var h = U64(self.len)
+        for x in self: h = splitmix64(h ^ x.hash())
+        h
+
 fn home(h: U64, mask: Int) -> Int = Int(splitmix64(h ^ U64(0x5bd1e995)) & U64(mask))
 
 /// A hash table from `K` to `V` whatever the program observes: C++ `unordered_map`, Python
