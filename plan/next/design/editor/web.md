@@ -127,7 +127,8 @@ keeps its fresh-worker replay and serialised requests). `code-editor.tsx` moves 
 5. Secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (present on the repo).
 
 `smoke.playground`: load, type an error and see it within 2 s, apply its fix, complete after `.`,
-run a program and cancel an infinite loop, check `crossOriginIsolated` is not required.
+run a program and cancel an infinite loop, check `crossOriginIsolated` is not required, and
+get completion in a practice editor typed into while `cpl.wasm` still loads.
 
 ## 7. Checks this adds to `plan/next/checks.toml`
 

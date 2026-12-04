@@ -82,6 +82,15 @@ await live.filter({ hasNotText: 'Loading' }).waitFor({ timeout: 30000 });
 if (!(await live.innerText()).trim() || (await live.getAttribute('class'))?.includes('text-destructive')) fail(`tour run: ${await live.innerText()}`);
 step('a guide block runs in place');
 
+// Typing while cpl.wasm still loads: one compiler instance must serve what came meanwhile.
+await page.goto(base + '/learn/practice/budget-window/');
+await page.locator('.cm-content[contenteditable=true]').first().click();
+await page.keyboard.press('Control+End');
+await page.keyboard.type('\nlet xs = [3, 1, 2]\nxs.');
+const items = page.locator('.cm-tooltip-autocomplete li').filter({ hasNotText: /Loading|didn't load/ });
+await items.first().waitFor({ timeout: 30000 }).catch(() => fail('a practice editor typed into during the load offers no completion'));
+step('completion works in a practice editor typed into while the compiler loads');
+
 await page.close();
 if (errors.length) fail(`page errors: ${errors.join('; ')}`);
 done(0);

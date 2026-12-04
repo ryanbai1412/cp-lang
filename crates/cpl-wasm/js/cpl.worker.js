@@ -41,13 +41,15 @@ function answered({ wasm: got, wasmError }) {
   else waiting?.reject(new CplError("load", wasmError));
 }
 
+// One pump at a time: messages that come while it waits on the module or `load` stay in the
+// inbox for it, so one instance serves them all, in order.
 async function pump() {
-  pumping = false;
   try {
     lang ??= await load(await wasm());
     while (inbox.length) post(lang.handle(inbox.shift()));
     if (!lang.idle()) post(lang.tick());
   } catch (e) {
+    pumping = false;
     lang = null;
     inbox.length = 0;
     // The request the compiler trapped on still gets an answer, so the editor never waits on it.
@@ -56,6 +58,7 @@ async function pump() {
     self.postMessage({ panic: e.message, kind: e.kind ?? "panic", failed: e.failed ?? null });
     return;
   }
+  pumping = false;
   if (inbox.length || !lang.idle()) schedule();
 }
 
