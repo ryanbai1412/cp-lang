@@ -180,7 +180,7 @@ targets are in `plan/domains/compiler/metrics.toml`.
 | owned-crate unit tests | regressions inside a crate | `cargo nextest run -p cpl-syntax -p cpl-check -p cpl-ir -p cpl-interp -p cpl-prover` |
 | `CPL_VM_STATS=json` | statements and expressions the VM hands to the tree-walker | `CPL_VM_STATS=json cpl run a.cp < in` |
 | debt ratchets | std names, fallbacks, file sizes, duplication growing | `cargo xtask arch` (`std-names`, `file-lines`); fallbacks and duplication are **missing** |
-| `cargo xtask land` | anything above failing on the rebased tip | `cargo xtask land` |
+| `cargo xtask land` | an arch failure on the rebased tip | `cargo xtask land` |
 
 ## Changes
 

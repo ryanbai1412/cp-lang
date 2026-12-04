@@ -94,7 +94,7 @@ deleted for the VM and both remain. These rules are the guard.
 
 lane-j-check (the syntax tree, decls and check on it, and the driver) lands on `main` in
 slices, not as one batch. Each slice builds alone on the `main` it lands on, deletes the
-old-tree reads it replaces, and passes `cargo xtask land`'s full gate. The seams were found by
+old-tree reads it replaces, and passes `cargo xtask check`. The seams were found by
 overlaying the branch's crates on `main` and building the workspace:
 
 | Slice | What lands | Builds alone on `main` |

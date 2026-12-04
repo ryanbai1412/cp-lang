@@ -240,7 +240,7 @@ The basic workflow should be trivial.
 For example:
 
 - `cpl build` generates the judge-ready submission.
-- `cpl build --copy`, or `cpl build --copy`, copies it directly to the clipboard.
+- `cpl build --copy` copies it directly to the clipboard.
 - The generated file is self-contained and compatible with the selected judge environment.
 
 Users should be able to trust that what worked locally will behave consistently in the supported judge environment.

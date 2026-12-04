@@ -7,7 +7,7 @@
 | Kind | Process |
 | Owner | infra |
 | Status | Active |
-| Describes | `.github/workflows/release.yml`, the deleted `release/` (**missing**), `web/public/install.{sh,ps1}` |
+| Describes | the deleted `release.yml` and `release/` scripts (**missing**), `web/public/install.{sh,ps1}` |
 
 A release is how `cpl` reaches a contestant's machine. There are two
 channels: edge, built at least hourly from the newest main commit that

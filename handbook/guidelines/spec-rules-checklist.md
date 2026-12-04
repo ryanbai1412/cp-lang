@@ -18,8 +18,8 @@ cases it replaces. A new name or form with one use means the general
 mechanism is missing. Each such call goes in `decisions.md` with its
 reason and how to reverse it. Take its number with
 `CPL_LANE=<lane> scripts/spec-gate.py decisions --reserve --title <title>`,
-which refuses to run without both; `cargo xtask land` refuses a number
-main never had.
+which refuses to run without both. Refusing at landing a number main never
+had is **missing**: `land.sh` did, and `cargo xtask land` doesn't.
 
 ### spec-rules/R2. One spelling per idea, picked by type rather than by name
 
