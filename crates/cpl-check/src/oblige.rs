@@ -51,9 +51,10 @@ impl Infer<'_> {
     }
     pub(super) fn solve(&mut self, last: bool) {
         if last {
-            // A variable only an omitted default's type leaves open takes `Int`, as a literal
-            // does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by`.
-            let mut open = std::mem::take(&mut self.b.omitted);
+            // A variable an omitted default's type or a lambda's unwritten parameter leaves open
+            // takes `Int`, as a literal does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) =
+            // None)` called without `by`; `E` of `offline_over(0, [], by: e => (0, 0), ..)`.
+            let mut open = std::mem::take(&mut self.b.default_int);
             while let Some(t) = open.pop() {
                 match self.shallow(&t) {
                     v @ Ty::Var(_) => {

@@ -1248,7 +1248,7 @@ impl Infer<'_> {
                                 let targs: Vec<Ty> = named.iter().map(|n| n.1.clone()).collect();
                                 self.settle_defaults(s, &targs);
                             }
-                            self.b.omitted.push(f.ty.clone());
+                            self.b.default_int.push(f.ty.clone());
                             self.default_arg((e, m, item.clone()), named, &f.ty, span)
                         }
                         None => TExpr {

@@ -78,7 +78,7 @@ pub(super) struct Outer {
     left_parts: HashSet<cpl_base::ids::SourceId>,
     unsolved: Vec<(cpl_base::ids::SourceId, FnId, usize)>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
-    omitted: Vec<Ty>,
+    default_int: Vec<Ty>,
     obligations: Vec<(Ty, decls::TraitRef, cpl_base::ids::SourceId, Origin)>,
     list_doms: Vec<(Ty, usize, Span)>,
 }
@@ -99,7 +99,7 @@ impl Body {
             left_parts: std::mem::take(&mut self.left_parts),
             unsolved: std::mem::take(&mut self.unsolved),
             defaulted: std::mem::take(&mut self.defaulted),
-            omitted: std::mem::take(&mut self.omitted),
+            default_int: std::mem::take(&mut self.default_int),
             obligations: std::mem::take(&mut self.obligations),
             list_doms: std::mem::take(&mut self.list_doms),
         }
@@ -116,6 +116,7 @@ impl Body {
         (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
         self.unmet_said = o.unmet_said;
         self.left_parts = o.left_parts;
-        (self.omitted, self.obligations, self.list_doms) = (o.omitted, o.obligations, o.list_doms);
+        (self.default_int, self.obligations, self.list_doms) =
+            (o.default_int, o.obligations, o.list_doms);
     }
 }

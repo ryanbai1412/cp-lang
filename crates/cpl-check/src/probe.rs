@@ -10,7 +10,7 @@ pub(super) struct Mark {
     pub(super) obligations: usize,
     refused: usize,
     resolved: usize,
-    omitted: usize,
+    default_int: usize,
     scoped: usize,
     assigning: Option<Span>,
 }
@@ -22,7 +22,7 @@ impl Infer<'_> {
             obligations: self.b.obligations.len(),
             refused: self.b.refused_names.len(),
             resolved: self.b.recorded.resolved.len(),
-            omitted: self.b.omitted.len(),
+            default_int: self.b.default_int.len(),
             scoped: self.b.recorded.scopes.len(),
             assigning: self.b.assigning,
         }
@@ -33,7 +33,7 @@ impl Infer<'_> {
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
         self.b.recorded.resolved.truncate(mark.resolved);
-        self.b.omitted.truncate(mark.omitted);
+        self.b.default_int.truncate(mark.default_int);
         self.b.recorded.scopes.truncate(mark.scoped);
         self.b.assigning = mark.assigning;
     }

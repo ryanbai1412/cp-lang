@@ -4,7 +4,6 @@ use super::expr::block;
 use super::*;
 use crate::DomId;
 use cpl_base::unbuilt::Unbuilt;
-
 impl<'a> Infer<'a> {
     /// The key of the next domain this body declares (R02.9.2).
     pub(super) fn dom_key(&mut self) -> DomId {
@@ -194,6 +193,14 @@ impl<'a> Infer<'a> {
         self.b.records.0.push(id);
         id
     }
+    /// An unwritten parameter's type is the expected one; a variable nothing fixes by the end of
+    /// the body is an `Int` (R08.2.11).
+    fn unwritten_param(&mut self, t: &Ty) -> Ty {
+        if matches!(self.shallow(t), Ty::Var(_)) {
+            self.b.default_int.push(t.clone());
+        }
+        t.clone()
+    }
     /// A lambda made from its parameters, result and body (R06.1): a written `(a, b) => e`, a
     /// nested `fn`, or a fn value the checker makes (`xs.map(bump)`).
     pub(super) fn lambda_of(
@@ -284,7 +291,7 @@ impl<'a> Infer<'a> {
             };
             let ty = match (p.ty.clone(), eps.as_ref().and_then(|ps| ps.get(i))) {
                 (Some(t), _) => t,
-                (None, Some(t)) => t.clone(),
+                (None, Some(t)) => self.unwritten_param(t),
                 (None, None) => {
                     let shown = name.as_ref().map_or("_", |n| n.text());
                     self.err(

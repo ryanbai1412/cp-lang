@@ -6859,6 +6859,10 @@ core-08/type-param-default.cp	run	canonical	pass
 core-08/type-param-default.cp	run	cpp	pass	
 core-08/type-param-default.cp	run	engine	pass	
 core-08/type-param-default.cp	run	interp	pass	
+core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	check	next	pass	
+core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	canonical	pass	
+core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	engine	pass	
+core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	interp	pass	
 core-08/while-const.cp	check	next	pass	E0107: a `while` test runs every round, so it can't be `const`
 core-09/acos-outside-domain-trap.cp	check	next	pass	
 core-09/acos-outside-domain-trap.cp	run	canonical	pass	
@@ -18584,8 +18588,11 @@ std-timetree/event-reads-back-value.cp	check	next	pass
 std-timetree/event-reads-back-value.cp	run	canonical	pass	
 std-timetree/event-reads-back-value.cp	run	engine	pass	
 std-timetree/event-reads-back-value.cp	run	interp	pass	
-std-timetree/offline-over-zero-steps.cp	check	next	wrong-reject	check: program:4:1: E9999: `e`'s type `<error>` holds an error no diagnostic explains
+std-timetree/offline-over-zero-steps.cp	check	next	pass	
+std-timetree/offline-over-zero-steps.cp	run	canonical	pass	
 std-timetree/offline-over-zero-steps.cp	run	cpp	pass	
+std-timetree/offline-over-zero-steps.cp	run	engine	pass	
+std-timetree/offline-over-zero-steps.cp	run	interp	pass	
 std-timetree/run-no-events.cp	check	next	pass	
 std-timetree/run-no-events.cp	run	canonical	pass	
 std-timetree/run-no-events.cp	run	engine	pass	
@@ -18690,7 +18697,10 @@ std-tree/kruskal-tree-reach-below-every-weight.cp	check	next	pass
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	canonical	pass	
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	engine	pass	
 std-tree/kruskal-tree-reach-below-every-weight.cp	run	interp	pass	
-std-tree/kruskal-tree-top.cp	check	next	wrong-reject	check: program:9:1: E9999: `e`'s type `<error>` holds an error no diagnostic explains
+std-tree/kruskal-tree-top.cp	check	next	pass	
+std-tree/kruskal-tree-top.cp	run	canonical	pass	
+std-tree/kruskal-tree-top.cp	run	engine	pass	
+std-tree/kruskal-tree-top.cp	run	interp	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	check	next	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	canonical	pass	
 std-tree/kruskal-tree-up-matches-brute.cp	run	cpp	pass	
@@ -18707,7 +18717,10 @@ std-tree/lazy-trees-take-stock-actions.cp	run	canonical	pass
 std-tree/lazy-trees-take-stock-actions.cp	run	cpp	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	engine	pass	
 std-tree/lazy-trees-take-stock-actions.cp	run	interp	pass	
-std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/lca-table-and-jump-while-match-climbing.cp	check	next	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	canonical	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	engine	pass	
+std-tree/lca-table-and-jump-while-match-climbing.cp	run	interp	pass	
 std-tree/lift-chain.cp	check	next	pass	
 std-tree/lift-chain.cp	run	canonical	pass	
 std-tree/lift-chain.cp	run	cpp	pass	
@@ -18734,7 +18747,10 @@ std-tree/link-cut-cut-missing-edge-traps.cp	run	canonical	pass
 std-tree/link-cut-cut-missing-edge-traps.cp	run	cpp	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	engine	pass	
 std-tree/link-cut-cut-missing-edge-traps.cp	run	interp	pass	
-std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	timeout	the interpreter passed 10 s
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	check	next	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	canonical	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	engine	pass	
+std-tree/link-cut-dist-jump-and-cartesian-match-brute.cp	run	interp	pass	
 std-tree/link-cut-link-existing-traps.cp	check	next	pass	
 std-tree/link-cut-link-existing-traps.cp	run	canonical	pass	
 std-tree/link-cut-link-existing-traps.cp	run	cpp	pass	

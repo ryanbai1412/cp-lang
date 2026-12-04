@@ -254,7 +254,10 @@ struct Pair<A, B = Int>: a: A, b: B
   E0806, never an unknown type (decision 592). A type parameter only an
   omitted defaulted argument mentions takes `Int` too: `K` of
   `fn new<K: Ord>(by: ?(T -> K) = None)` called without `by` (decision 695).
-  (R08.2.11)
+  So does an unwritten lambda parameter whose type is a type parameter
+  nothing fixes by the end of the body: `e` of
+  `offline_over(0, [], by: e => (0, 0), ..)`, where the empty list fixes no
+  item type, is an `Int`. (R08.2.11)
 - `for f in fields(x)` runs its body once per field of a struct, record,
   tuple or enum variant's payload, in declaration order, `f` bound to
   that field at its own type; `fields(a, b)` walks values of one type in

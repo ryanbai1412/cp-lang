@@ -1316,6 +1316,7 @@ core-08/trait-typed-param-reads-its-assoc-type-bound.cp	32	2	32
 core-08/type-of-local-fn-takes-a-std-trait-impl.cp	35	2	35
 core-08/type-of-user-fn-item-is-selective-at-a-bound-test.cp	42	4	42
 core-08/type-param-default.cp	32	2	32
+core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	38	2	38
 core-09/acos-outside-domain-trap.cp	69	2	69
 core-09/asin-outside-domain-trap.cp	69	2	69
 core-09/assert-after-64k-of-output-prints-it-first.cp	53	2	53
@@ -3751,7 +3752,7 @@ std-subset/supersets-walk-up.cp	71	3	71
 std-timetree/add-range-steps.cp	79	4	79
 std-timetree/cdq-1.cp	39	2	39
 std-timetree/event-reads-back-value.cp	53	3	53
-std-timetree/offline-over-zero-steps.cp	64	4	64
+std-timetree/offline-over-zero-steps.cp	60	3	60
 std-timetree/run-no-events.cp	52	3	52
 std-timetree/run-zero-queries.cp	50	3	50
 std-timetree/timetree-add-range-matches-add-interval.cp	65	4	65

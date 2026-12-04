@@ -744,9 +744,9 @@ struct Body {
     /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
     /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
     defaulted: Vec<(StructId, Vec<Ty>)>,
-    /// The parameter types of omitted defaulted arguments: a variable only they mention takes
-    /// `Int` at the end, as a literal does (R08.2.11).
-    omitted: Vec<Ty>,
+    /// Types whose variables still open at the end take `Int`, as a literal does (R08.2.11): an
+    /// omitted defaulted argument's parameter type, and a lambda's unwritten parameter's.
+    default_int: Vec<Ty>,
     /// Each call that took a `@reject`ed default, by where it is: an error once the types it
     /// names are known to hold (R06.4.17).
     rejects: Vec<(SourceId, formal::Rejected)>,
@@ -869,7 +869,7 @@ impl Body {
             recv_doms: None,
             no_view: false,
             unsolved: Vec::new(),
-            omitted: Vec::new(),
+            default_int: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
             recorded: resolved::Recorded::default(),
@@ -1644,7 +1644,7 @@ impl<'a> Infer<'a> {
         self.as_body.take();
     }
     /// Settles what the body at hand left open, in its own check: the struct defaults its calls
-    /// leave, then the `Int` of omitted defaults (R08.2.5, R08.2.11). A body that left them would
+    /// leave, then the `Int` of omitted defaults and unwritten lambda parameters (R08.2.5, R08.2.11). A body that left them would
     /// have the next body checked settle them.
     /// A body's types never wait on another instance's check: what a walk finds wrong at one
     /// instance is that instance's answer, said at the call that reached it.
