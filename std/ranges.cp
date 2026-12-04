@@ -271,7 +271,10 @@ impl<D: Domain> Contains<D> for Range<D>:
         holds(self, x.ord)
 /// `s[r]`: the view of `s` over the keys in `r`, made in O(1); traps R0101 unless `r` is a run of
 /// `s`'s keys (R07.4.6). An empty `r` is the empty view at its start.
-@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(self: S, r: Range<D>) -> lends Slice<S> uses checks:
+@index pub fn slice<S: Indexed<D, T>, D: Domain, T>(
+    self: S,
+    r: Range<D>,
+) -> lends Slice<S> uses checks:
     let (i, ok) = run_in(self.keys, r)
     check_key(ok)
     Slice(self, i, i + r.len)
