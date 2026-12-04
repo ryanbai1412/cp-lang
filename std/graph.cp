@@ -4065,18 +4065,6 @@ pub fn only<V, G: Next<V>>(
 
 /// `g.only(keep)`; see `only`. Implements every arc capability `G` has.
 pub struct Only<V, G: Next<V>>(g: G, keep: V -> Bool, from: V -> Bool):
-    /// The arcs out of `u` the view keeps: None when `u` is dropped, else those whose `to` is
-    /// kept.
-    ///
-    /// cost: \(O(1)\) to make, \(O(1)\) per arc of `g` walked
-    /// order: arc order of `g`
-    /// traps: never
-    /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; g.only(keep: v => v != 1).out(0).collect() == [2]`
-    pub fn out(self, u: V) -> yields G.Arc:
-        if not keep(u) or not from(u): return
-        for a in g.out(u):
-            if keep(a.to): yield a
-
     /// The number of arcs out of `u` the view keeps.
     ///
     /// cost: \(O(\deg u)\) in `g`
@@ -4165,6 +4153,21 @@ impl<V: Domain, E, A: Target<V> + (e: E, ..), W: Show> Show for Reweighted<V, E,
                 out += "{u}->{a.to}:{a.w}"
         if out.is_empty: return "no arcs"
         out
+
+impl<V: Domain, G: Next<V>> Next<V> for Only<V, G>:
+    type Arc = G.Arc
+
+    /// The arcs out of `u` the view keeps: None when `u` is dropped, else those whose `to` is
+    /// kept.
+    ///
+    /// cost: \(O(1)\) to make, \(O(1)\) per arc of `g` walked
+    /// order: arc order of `g`
+    /// traps: never
+    /// example: `domain V = 0..3; let g: [V]List<V> = [[1, 2], [2], []]; g.only(keep: v => v != 1).out(0).collect() == [2]`
+    pub fn out(self, u: V) -> yields G.Arc:
+        if not keep(u) or not from(u): return
+        for a in g.out(u):
+            if keep(a.to): yield a
 
 impl Show for Only<V: Domain, G: Next<V>>:
     /// Every kept arc as `u->v`, space-separated in vertex then arc order; `no arcs` for none.

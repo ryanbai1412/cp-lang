@@ -140,7 +140,6 @@ The complement of `missing` over a domain `V`: an arc `u -> v` for every `v != u
 
 `g.only(keep)`; see `only`.
 
-- `fn out(self, u: V) -> yields G.Arc` — \(O(1)\) to make, \(O(1)\) per arc of `g` walked; The arcs out of `u` the view keeps: None when `u` is dropped, else those whose `to` is kept.
 - `fn deg(self, u: V) -> Int` — \(O(\deg u)\) in `g`; The number of arcs out of `u` the view keeps.
 - `fn transpose(self) -> Graph<V, G.Arc>` — \(O(n + m)\); The kept arcs reversed, built as a `Graph` (record arcs as `(..a, to: u)`, a plain vertex arc as `u`).
 

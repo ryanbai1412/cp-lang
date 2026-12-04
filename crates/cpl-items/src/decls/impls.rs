@@ -3,6 +3,7 @@ use super::*;
 use crate::views::{Chosen, ImplChoice, Items};
 use cpl_base::log::Log;
 use std::cell::RefCell;
+mod assoc_param;
 
 /// Which impl a type takes when several fit: one for its written type (0) before one for
 /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).
@@ -1016,24 +1017,7 @@ pub(super) fn supertraits_unmet(
                 continue;
             };
             let met = match t {
-                // A parameter has it by its bound, or by a blanket impl its bounds meet.
-                Ty::Param(i) => {
-                    let has = |tr: TraitId| {
-                        (im.bounds.iter()).any(|(j, r)| j == i && implies(impls.items, r.tr, tr))
-                    };
-                    has(ab.tr)
-                        || (impls
-                            .ranked_impls(ab.tr)
-                            .map(|(k, _)| k)
-                            .collect::<Vec<_>>()
-                            .into_iter())
-                        .any(|o| match impls.imp(o).for_ {
-                            Ty::Param(k) => (impls.imp(o).bounds.iter())
-                                .filter(|(j, _)| *j == k)
-                                .all(|(_, r)| has(r.tr)),
-                            _ => false,
-                        })
-                }
+                Ty::Param(i) => assoc_param::param_meets(impls, im, *i, ab.tr),
                 Ty::Error => true,
                 t => impls.has_impl(t, ab.tr),
             };
@@ -1055,7 +1039,7 @@ pub(super) fn supertraits_unmet(
     out
 }
 /// Whether a bound of trait `a` gives trait `b`: it is `b`, or one of its supertraits gives it.
-fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
+pub(super) fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
     a == b || (items.t(a).supers.iter()).any(|s| implies(items, s.tr, b))
 }
 /// Whether one type could fit both impl headers with the trait arguments each gives it. A bare

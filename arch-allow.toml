@@ -312,7 +312,7 @@
 "crates/cpl-items/src/decls/collect/merge.rs" = 1
 "crates/cpl-items/src/decls/domains.rs" = 4
 "crates/cpl-items/src/decls/forms.rs" = 4
-"crates/cpl-items/src/decls/impls.rs" = 19
+"crates/cpl-items/src/decls/impls.rs" = 18
 "crates/cpl-items/src/decls/inherent.rs" = 1
 "crates/cpl-items/src/decls/names.rs" = 3
 "crates/cpl-items/src/decls/structs.rs" = 2

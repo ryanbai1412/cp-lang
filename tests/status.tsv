@@ -6302,6 +6302,10 @@ core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	check	next	pass
 core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	canonical	pass	
 core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	engine	pass	
 core-08/an-enum-derives-ord-and-hash-from-its-fields.cp	run	interp	pass	
+core-08/an-impl-chooses-its-bounds-associated-type.cp	check	next	pass	
+core-08/an-impl-chooses-its-bounds-associated-type.cp	run	canonical	pass	
+core-08/an-impl-chooses-its-bounds-associated-type.cp	run	engine	pass	
+core-08/an-impl-chooses-its-bounds-associated-type.cp	run	interp	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	check	next	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	canonical	pass	
 core-08/an-impl-fn-leaving-a-fn-param-untyped-takes-the-traits.cp	run	cpp	pass	
@@ -14239,6 +14243,10 @@ std-graph/only-transpose-keeps-arc-fields.cp	check	next	pass
 std-graph/only-transpose-keeps-arc-fields.cp	run	canonical	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	run	engine	pass	
 std-graph/only-transpose-keeps-arc-fields.cp	run	interp	pass	
+std-graph/only-view-is-a-graph.cp	check	next	pass	
+std-graph/only-view-is-a-graph.cp	run	canonical	pass	
+std-graph/only-view-is-a-graph.cp	run	engine	pass	
+std-graph/only-view-is-a-graph.cp	run	interp	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	check	next	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	canonical	pass	
 std-graph/out-on-a-table-of-lists-reads-the-list.cp	run	engine	pass	
@@ -21024,6 +21032,10 @@ traits/Next/Graph--out.cp	run	canonical	pass
 traits/Next/Graph--out.cp	run	cpp	pass	
 traits/Next/Graph--out.cp	run	engine	pass	
 traits/Next/Graph--out.cp	run	interp	pass	
+traits/Next/Only--out.cp	check	next	pass	
+traits/Next/Only--out.cp	run	canonical	pass	
+traits/Next/Only--out.cp	run	engine	pass	
+traits/Next/Only--out.cp	run	interp	pass	
 traits/Next/Reweighted--out.cp	check	next	pass	
 traits/Next/Reweighted--out.cp	run	canonical	pass	
 traits/Next/Reweighted--out.cp	run	cpp	pass	

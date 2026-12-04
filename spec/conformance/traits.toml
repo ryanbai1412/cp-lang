@@ -3056,6 +3056,14 @@ for a in g.out(V(0)): print(a.to.ord)
 """
 out = "1\n2"
 
+[case."Next/Only/out"]
+code = """
+domain V = 0..3
+let g: [V]List<V> = [[1, 2], [2], []]
+print(g.only(keep: v => v != 1).out(V(0)).collect())
+"""
+out = "2"
+
 [case."Show/Only/show"]
 code = """
 domain V = 0..3
