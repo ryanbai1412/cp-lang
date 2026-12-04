@@ -19380,6 +19380,10 @@ traits/Acts/AssignAddAction--action.cp	run	canonical	pass
 traits/Acts/AssignAddAction--action.cp	run	cpp	pass	
 traits/Acts/AssignAddAction--action.cp	run	engine	pass	
 traits/Acts/AssignAddAction--action.cp	run	interp	pass	
+traits/Acts/FlipAction--action.cp	check	next	pass	
+traits/Acts/FlipAction--action.cp	run	canonical	pass	
+traits/Acts/FlipAction--action.cp	run	engine	pass	
+traits/Acts/FlipAction--action.cp	run	interp	pass	
 traits/Add/BigInt--add.cp	check	next	pass	
 traits/Add/BigInt--add.cp	run	canonical	pass	
 traits/Add/BigInt--add.cp	run	engine	pass	
