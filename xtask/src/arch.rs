@@ -204,6 +204,9 @@ fn hint(rule: &str) -> &'static str {
         "facade-uses" => {
             "call cpl-api's `Workspace`, not the old driver facade, which goes at p2.1's exit (arch.no-facade, decisions.md 795)"
         }
+        "swallowed-db" => {
+            "propagate a db read's error with `?`, or read it through the driver's `answered`, which says it in the log (api.no-swallowed-db)"
+        }
         "file-uris" => {
             "map a URI to a file through cpl-lsp's `uri` module, which decodes it (lsp.uri-roundtrip)"
         }
@@ -378,6 +381,10 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                     0
                 };
                 add(&mut f, "line-index", key.clone(), n);
+            }
+            if !checker && key.starts_with("crates/") {
+                let n = crate::swallowed::swallowed(&code).len();
+                add(&mut f, "swallowed-db", key.clone(), n);
             }
             if !checker && key != URI_MAP {
                 let n = count_lines(&text, |l| l.contains("strip_prefix(\"file:"));

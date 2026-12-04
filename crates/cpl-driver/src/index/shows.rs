@@ -275,7 +275,7 @@ impl<'a> Shows<'a> {
     }
 
     pub(super) fn name_at(&self, item: &ItemId, key: &DeclKey) -> Option<SourceId> {
-        let names = self.db.get::<ItemNames>(item).ok()?;
+        let names = crate::answered::answered(self.db, self.db.get::<ItemNames>(item).map(Some))?;
         names.iter().find(|n| &n.decl == key).map(|n| item.at(n.at))
     }
 

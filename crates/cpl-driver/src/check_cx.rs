@@ -1,5 +1,6 @@
 //! The driver's `check::Cx`: what a check reads, wired to the declarations and queries.
 
+use crate::answered::answered;
 use crate::linked::{self, Scope};
 use cpl_base::build::Build;
 use cpl_check as check;
@@ -46,9 +47,10 @@ impl cpl_items::views::Lines for DbBodies<'_> {
         }
         let mut lines = self.lines.lock().unwrap_or_else(|e| e.into_inner());
         let (first, within) = lines.entry(at.item.clone()).or_insert_with(|| {
-            let first = (self.db.get::<crate::front::items::ItemLine>(&at.item))
-                .ok()
-                .flatten();
+            let first = answered(
+                self.db,
+                self.db.get::<crate::front::items::ItemLine>(&at.item),
+            );
             let text = cpl_items::views::Bodies::item(self, &at.item)
                 .map(|i| i.syntax().text().to_string())
                 .unwrap_or_default();
@@ -65,7 +67,7 @@ impl cpl_items::views::Lines for DbBodies<'_> {
 impl cpl_items::views::Bodies for DbBodies<'_> {
     fn item(&self, id: &cpl_base::ids::ItemId) -> Option<ast::Item> {
         // An item the db cannot read is one the file does not hold, as the loaded bodies say.
-        let item = self.db.get::<crate::front::items::ItemOf>(id).ok()??;
+        let item = answered(self.db, self.db.get::<crate::front::items::ItemOf>(id))?;
         ast::Item::cast(SyntaxNode::new_root(item.green))
     }
     fn source(&self, at: &cpl_base::ids::SourceId) -> &Text {

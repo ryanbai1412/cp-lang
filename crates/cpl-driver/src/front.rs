@@ -7,6 +7,7 @@ pub mod queries;
 mod std_decls;
 pub use std_decls::*;
 
+use crate::answered::answered;
 use cpl_base::ids::FileId;
 use cpl_base::ids::{ItemId, SourceId};
 use cpl_base::log::Topic;
@@ -196,7 +197,7 @@ impl Parsed {
     /// `db` has no `Source` for `file`.
     fn read(db: &Db, file: FileId, name: &str) -> Option<Parsed> {
         // A failed read is reported by `parse`, which asks again.
-        let text = db.input::<Source>(&file).unwrap_or_default()?;
+        let text = answered(db, db.input::<Source>(&file))?;
         let FileItems {
             items,
             starts,
@@ -448,11 +449,7 @@ fn walk(
     out: (&mut Vec<Msg>, &mut Vec<(String, PathBuf)>),
 ) -> Walk {
     let (errors, missing_files) = out;
-    let lib_file = |m: &str| {
-        db.get::<ModuleFile>(&(root.clone(), m.into()))
-            .ok()
-            .flatten()
-    };
+    let lib_file = |m: &str| answered(db, db.get::<ModuleFile>(&(root.clone(), m.into())));
     // A module and, for the program's own `use` lines, where it is named.
     let mut w = Walk {
         queue: uses(&program.items)
@@ -469,7 +466,7 @@ fn walk(
     // A module std read ahead is taken from it; any other is read from its root's file.
     let exists = |m: &str| {
         std.index.contains_key(m)
-            || lib_file(m).is_some_and(|f| matches!(db.input::<Source>(&f), Ok(Some(_))))
+            || lib_file(m).is_some_and(|f| answered(db, db.input::<Source>(&f)).is_some())
     };
     // A std module's `use` lines are its `std_imports`, which no edit off them changes.
     let std_uses = |i: usize, errors: &mut Vec<Msg>| {

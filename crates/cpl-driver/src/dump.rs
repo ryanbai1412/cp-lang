@@ -37,7 +37,11 @@ impl Built {
         let build = Build::program(key.judge.clone(), key.checks);
         Built {
             program: crate::host::program(db, key),
-            front: crate::front(db, &key.root, &build, None).ok(),
+            // The program's own answer says a front-half error, and the front is then none.
+            front: crate::answered::answered(
+                db,
+                crate::front(db, &key.root, &build, None).map(Some),
+            ),
         }
     }
 

@@ -4,6 +4,7 @@
 //!
 //! A diagnostic with no code from `cpl-diag` is a refusal, part of the language not built yet,
 //! not a verdict on the program.
+mod answered;
 mod check_cx;
 mod check_only;
 mod consts;
@@ -236,10 +237,7 @@ fn overlaps(a: cpl_diag::Span, b: cpl_diag::Span) -> bool {
 /// A fn's unit: from its signature, whose place `at` is, to the end of its body.
 fn fn_extent(db: &Db, at: &SourceId) -> SourceId {
     use cpl_syntax::ast::{self, AstNode};
-    let item = db
-        .get::<crate::front::items::ItemOf>(&at.item)
-        .ok()
-        .flatten();
+    let item = answered::answered(db, db.get::<crate::front::items::ItemOf>(&at.item));
     let end = item.and_then(|i| {
         (cpl_syntax::SyntaxNode::new_root(i.green).descendants())
             .filter_map(ast::FnDecl::cast)

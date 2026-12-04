@@ -133,12 +133,9 @@ impl Query for Tops {
     }
 }
 
-/// An answer a check reads. A key's missing input is answered `None` and said by the check
-/// that reads the same input. An error the answer holds, a cycle through a query that may not
-/// read itself, fails the reading query too (`Db::get`), so the check reads it as none.
-fn answered<T: Default>(got: Result<T, DbError>) -> T {
-    got.unwrap_or_default()
-}
+// An answer a check reads: a key's missing input is answered `None` and said by the check that
+// reads the same input; a failed answer is read as none and said in the log (`answered`).
+use crate::answered::{answered, answered_or};
 
 /// `ret(scope, f)`: the result the body of `-> _` fn `f` fixes (R02.9.3), from a check of that
 /// body alone (structure.md change 1b), so a caller's answer does not depend on which bodies were
@@ -281,8 +278,13 @@ impl Query for RetCycle {
         db: &Computing<Self>,
         (scope, build, tops, f): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let uses =
-            |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
+        let uses = |g| {
+            answered(
+                db,
+                db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g)),
+            )
+            .map(|s| s.0)
+        };
         Ok(crate::check::ret_cycle(*f, &uses))
     }
 }
@@ -299,8 +301,13 @@ impl Query for Growing {
         db: &Computing<Self>,
         (scope, build, tops): &Self::Key,
     ) -> Result<Self::Value, DbError> {
-        let uses =
-            |g| answered(db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g))).map(|s| s.0);
+        let uses = |g| {
+            answered(
+                db,
+                db.get::<Uses>(&(scope.clone(), build.clone(), *tops, g)),
+            )
+            .map(|s| s.0)
+        };
         let d = declared(db, scope)?;
         let roots: Vec<_> = match scope {
             Scope::Std => d.fns.ids().collect(),
@@ -603,7 +610,7 @@ impl<'a> DbKeyed<'a> {
         let got = self
             .db
             .get::<ConstValue>(&(self.scope.clone(), self.build.clone(), c));
-        answered(got).map(|s| s.0)
+        answered(self.db, got).map(|s| s.0)
     }
     /// Fn `f`'s body under `build`, read as this check reads the top level (`body`).
     /// Checks the bodies of `fns` under `build` side by side (`Db::each`), each its own `body`
@@ -619,7 +626,7 @@ impl<'a> DbKeyed<'a> {
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::check::BodyAnswer>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
-        answered(self.db.get::<Body>(&key)).map(|s| s.0)
+        answered(self.db, self.db.get::<Body>(&key)).map(|s| s.0)
     }
     /// Fn `f`'s body under `build` lowered alone (`lowered`).
     pub(crate) fn lowered_answer(
@@ -628,7 +635,7 @@ impl<'a> DbKeyed<'a> {
         f: cpl_ty::ty::FnId,
     ) -> Option<Arc<crate::lower::Lowered>> {
         let key = (self.scope.clone(), build.clone(), self.tops, f);
-        answered(self.db.get::<Lowered>(&key)).map(|s| s.0)
+        answered(self.db, self.db.get::<Lowered>(&key)).map(|s| s.0)
     }
     /// The copy the instance of `k` at `targs` made, lowered alone (`lowered_instance`).
     pub(crate) fn lowered_instance(
@@ -639,7 +646,7 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::lower::Lowered>> {
         let (scope, tops) = (self.scope.clone(), self.tops);
         let key = (scope, build.clone(), tops, k.clone(), targs.to_vec());
-        answered(self.db.get::<LoweredInstance>(&key)).map(|s| s.0)
+        answered(self.db, self.db.get::<LoweredInstance>(&key)).map(|s| s.0)
     }
     /// Library const `c`'s initializer lowered alone (`lowered_const`).
     pub(crate) fn lowered_const(
@@ -649,7 +656,7 @@ impl<'a> DbKeyed<'a> {
         let got = self
             .db
             .get::<LoweredConst>(&(self.scope.clone(), self.build.clone(), c));
-        answered(got).map(|s| s.0)
+        answered(self.db, got).map(|s| s.0)
     }
     /// The context copy `ask` under `build`, checked alone from its ask.
     pub(crate) fn copy_answer(
@@ -658,7 +665,7 @@ impl<'a> DbKeyed<'a> {
         ask: &crate::check::CopyAsk,
     ) -> Option<Arc<crate::check::BodyAnswer>> {
         let key = (self.scope.clone(), build.clone(), self.tops, ask.clone());
-        self.db.get::<CopyBody>(&key).ok().map(|s| s.0)
+        answered(self.db, self.db.get::<CopyBody>(&key).map(Some)).map(|s| s.0)
     }
     /// The context copy `ask` under `build`, lowered alone (`lowered_copy`).
     pub(crate) fn lowered_copy(
@@ -667,7 +674,7 @@ impl<'a> DbKeyed<'a> {
         ask: &crate::check::CopyAsk,
     ) -> Option<Arc<crate::lower::Lowered>> {
         let key = (self.scope.clone(), build.clone(), self.tops, ask.clone());
-        self.db.get::<LoweredCopy>(&key).ok().map(|s| s.0)
+        answered(self.db, self.db.get::<LoweredCopy>(&key).map(Some)).map(|s| s.0)
     }
     /// The instance of `k` at `targs` under `build` (`instance`).
     pub(crate) fn instance_answer(
@@ -678,7 +685,7 @@ impl<'a> DbKeyed<'a> {
     ) -> Option<Arc<crate::check::InstanceAnswer>> {
         let (scope, tops) = (self.scope.clone(), self.tops);
         let key = (scope, build.clone(), tops, k.clone(), targs.to_vec());
-        self.db.get::<Instance>(&key).ok().map(|s| s.0)
+        answered(self.db, self.db.get::<Instance>(&key).map(Some)).map(|s| s.0)
     }
     /// What each fn lends, as the bodies this check asks for are answered.
     pub(crate) fn lends(&self) -> DbLends<'a> {
@@ -699,15 +706,16 @@ impl crate::check::Keyed for DbKeyed<'_> {
         match self.db.read_cycle::<Body>(&key) {
             Ok(Some(a)) => Some(a.0.needs_array.clone()),
             Err(DbError::Cycle { .. }) => None,
-            Ok(None) | Err(_) => Some(Vec::new()),
+            Ok(None) => Some(Vec::new()),
+            Err(e) => answered_or(self.db, Err(e), Some(Vec::new())),
         }
     }
     fn per_instance(&self, f: cpl_ty::ty::FnId) -> bool {
         let key = (self.scope.clone(), self.build.clone(), f);
-        self.db.get::<PerInstance>(&key).unwrap_or(false)
+        answered(self.db, self.db.get::<PerInstance>(&key))
     }
     fn expansive(&self, f: cpl_ty::ty::FnId) -> Vec<cpl_items::diag::Msg> {
-        self.db.get::<Expansive>(&self.at(f)).unwrap_or_default()
+        answered(self.db, self.db.get::<Expansive>(&self.at(f)))
     }
     fn ret(&self, f: cpl_ty::ty::FnId) -> Option<cpl_ty::ty::Ty> {
         let key = (self.scope.clone(), self.build.clone(), f);
@@ -716,14 +724,14 @@ impl crate::check::Keyed for DbKeyed<'_> {
             // A cycle of `-> _` fns: each reads its result as declared, and `ret_cycle` says
             // the error (R02.9.7).
             Err(DbError::Cycle { .. }) => None,
-            Err(_) => answered(self.db.get::<Ret>(&key)),
+            Err(e) => answered(self.db, Err(e)),
         }
     }
     fn inherited(&self, f: cpl_ty::ty::FnId) -> Option<std::sync::Arc<crate::check::Inherited>> {
-        self.db.get::<Requires>(&self.at(f)).ok().map(|s| s.0)
+        answered(self.db, self.db.get::<Requires>(&self.at(f)).map(Some)).map(|s| s.0)
     }
     fn ret_cycle(&self, f: cpl_ty::ty::FnId) -> Option<cpl_items::diag::Msg> {
-        answered(self.db.get::<RetCycle>(&self.at(f)))
+        answered(self.db, self.db.get::<RetCycle>(&self.at(f)))
     }
     fn top(&self) -> Option<Arc<crate::check::BodyAnswer>> {
         let Scope::Program(root) = &self.scope else {
@@ -732,7 +740,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
         let asked = self
             .tops
             .then(|| self.db.get::<Top>(&(root.clone(), self.build.clone())));
-        asked?.ok().map(|t| t.0)
+        answered(self.db, asked?.map(Some)).map(|t| t.0)
     }
     fn global(&self, t: cpl_ty::ty::TopValueId) -> Option<crate::check::Local> {
         let Scope::Program(root) = &self.scope else {
@@ -742,7 +750,7 @@ impl crate::check::Keyed for DbKeyed<'_> {
             self.db
                 .get::<Global>(&(root.clone(), self.build.clone(), t))
         });
-        answered(asked?)
+        answered(self.db, asked?)
     }
 }
 

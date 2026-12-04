@@ -1284,7 +1284,12 @@ id = "api.no-swallowed-db"
 step = "p2.1"
 tier = "commit"
 oracle = "no compiler crate turns a DbError (cancellation included) into a default value: structural scan of .ok()/unwrap_or_default on db results"
-built = false
+# Arch rule swallowed-db (xtask/src/swallowed.rs) over every crate's code: a db read goes on
+# with `?`, a match naming its error, or cpl-driver's `answered`, which logs `db.unread`.
+# Cancellation is no DbError: a cancelled read unwinds past every reader. The scan's own tests
+# are in swallowed.rs, the log's in cpl-driver's answered.rs.
+built = true
+run = "cargo xtask arch"
 
 [[check]]
 id = "api.outline-broken"

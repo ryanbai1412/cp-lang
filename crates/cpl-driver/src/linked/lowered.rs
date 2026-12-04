@@ -203,7 +203,7 @@ pub(crate) struct DbLends<'a> {
 impl crate::own::LendSigs for DbLends<'_> {
     fn sig(&self, f: cpl_ty::ty::FnId) -> Option<crate::own::LendSig> {
         let key = (self.scope.clone(), self.build.clone(), self.tops, f);
-        answered(self.db.get::<Lends>(&key))
+        answered(self.db, self.db.get::<Lends>(&key))
     }
 }
 

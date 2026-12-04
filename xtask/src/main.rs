@@ -32,6 +32,7 @@ mod signals;
 mod skill;
 mod suites;
 mod surface;
+mod swallowed;
 mod traced;
 mod why;
 mod work;
