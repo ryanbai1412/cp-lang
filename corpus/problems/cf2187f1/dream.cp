@@ -11,8 +11,8 @@ let (a, b) = read<(Perm<V>, Perm<V>)>()
 let pos_a = a.inverse()
 let t = PermTree([V] i => pos_a[b[V.nth(n - 1 - i.ord)]])
 
-fn depth<Node>(v: Node) -> Int = match t.node(v):
+fn depth<I: Ordered, W: Ordered, Node>(t: PermTree<I, W, Node>, v: Node) -> Int = match t.node(v):
     Leaf(_) => 1
-    Inner(l, r, Decr) if t.kind[r] == PermKind.Leaf => depth(l) + 1
-    Inner(l, r, _) => max(depth(l), depth(r))
-print(depth(t.root))
+    Inner(l, r, Decr) if t.kind[r] == PermKind.Leaf => depth(t, l) + 1
+    Inner(l, r, _) => max(depth(t, l), depth(t, r))
+print(depth(t, t.root))
