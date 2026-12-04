@@ -65,6 +65,7 @@ impl<'a> Infer<'a> {
         let (help, fix) = (self.empty_by_len(rt, name))
             .or_else(|| self.called_on_arg(rt, base, name, call, span))
             .or_else(|| self.index_of_call(rt, base, name, call, span))
+            .or_else(|| self.float_text(rt, base, name, call, span))
             .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
@@ -333,6 +334,34 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `x.toFixed(2)` on a float: its text is the interpolation `"{x:.2}"`.
+    fn float_text(
+        &self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let [arg] = call? else {
+            return None;
+        };
+        let digits = self.text(arg.at);
+        let float = self.shallow(rt) == Ty::F64 && arg.label.is_none();
+        let literal = !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+        if !(float && literal && cpl_diag::habits::FLOAT_TEXT_CALL.contains(&name.text)) {
+            return None;
+        }
+        let written = cpl_diag::habits::float_text(&self.text(base), &digits);
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        Some((cpl_diag::habits::FLOAT_TEXT.say(&[&written]), fix))
     }
     /// `a.index(x)` where `a` has positions and no such member: the first key holding `x`.
     fn index_of_call(

@@ -692,6 +692,14 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// Another language's call for a float's text with so many digits after the point.
+pub static FLOAT_TEXT_CALL: &[&str] = &["toFixed"];
+
+/// The interpolation that writes `x` with `digits` digits after the point.
+pub fn float_text(x: &str, digits: &str) -> String {
+    crate::msgs::fill("\"{{{}:.{}}}\"", &[&x, &digits])
+}
+
 /// Another language's call for a value's first position, and the member holding the positions.
 pub static INDEX_OF_CALL: (&[&str], &str) = (&["index", "indexOf"], "keys");
 
