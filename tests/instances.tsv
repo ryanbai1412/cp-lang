@@ -1425,6 +1425,7 @@ core-09/domain-index-proved.cp	40	2	40
 core-09/exp-ln-hypot.cp	61	2	61
 core-09/float-intrinsics-take-an-int.cp	66	2	66
 core-09/inclusive-loop-ends-at-the-largest-int.cp	32	2	32
+core-09/key-check-follows-bounds.cp	26	1	26
 core-09/library-assert-holds-in-limit.cp	42	2	42
 core-09/ln-of-a-negative-traps.cp	69	2	69
 core-09/ln-of-negative-trap.cp	69	2	69

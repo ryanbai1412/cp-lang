@@ -36,6 +36,10 @@ impl Lw<'_> {
                 self.refuse_node(Unbuilt::Intrinsic { name }, e);
                 Intr::RawGet
             });
+            // A check std makes is off where its name is, as one the compiler makes (R09.3.10).
+            if op.check().is_some_and(|k| !self.keeps(k)) {
+                return mk(EK::Unit);
+            }
             mk(EK::Intr(op, a, site))
         } else {
             Expr {

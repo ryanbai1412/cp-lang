@@ -182,6 +182,11 @@ impl Intr {
             other => other,
         }
     }
+    /// The check this operation is, which a build or `with checks` turns off by its name (R09.3).
+    pub fn check(self) -> Option<CheckKind> {
+        const CHECKS: [(Intr, CheckKind); 1] = [(Intr::CheckKey, CheckKind::Key)];
+        CHECKS.iter().find(|&&(i, _)| i == self).map(|&(_, k)| k)
+    }
     /// The arguments it stores, so a caller's owned heap value passed there moves in (R05.2.2).
     pub fn keeps(self) -> &'static [usize] {
         match self {
