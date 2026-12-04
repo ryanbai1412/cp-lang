@@ -11,7 +11,7 @@
 // Bounds: n: 2..=500; p: 1..=1e9
 
 let (n, p): (2..=500, 1..=1e9) = read()
-type Z = Mod<p>
+type Z = Mod(p)
 
 domain Small = 0..8
 let primes: [Small]Int = [2, 3, 5, 7, 11, 13, 17, 19]
@@ -29,7 +29,7 @@ var groups: [2..=n]List<Mask> = []
 for x in 2..=n:
     if let q = big(x): groups[q].push(small(x))
     else: groups[x].push(small(x))
-let pow2 = [Z.new(2) ** i for i in 0..=n]
+let pow2 = [Z(2) ** i for i in 0..=n]
 
 // Give each small prime to X only (xs), Y only (ys) or nobody. A group then goes wholly to X
 // (2^a choices among its a members that fit X), wholly to Y, or nowhere: 2^a + 2^b - 1.
@@ -37,20 +37,20 @@ let pow2 = [Z.new(2) ** i for i in 0..=n]
 var by_none: [Mask]Z = 0
 for xs in Mask:
     for ys in xs.complement().subsets:
-        var way = Z.new(1)
+        var way = Z(1)
         for g in groups if not g.is_empty:
             var (fit_x, fit_y) = (0, 0)
             for s in g:
                 if (s - xs).is_empty: fit_x += 1
                 if (s - ys).is_empty: fit_y += 1
-            way *= pow2[fit_x] + pow2[fit_y] - Z.new(1)
+            way *= pow2[fit_x] + pow2[fit_y] - Z(1)
         by_none[(xs | ys).complement()] += way
 
 // A prime nobody uses is counted under all three of its choices; inclusion-exclusion with weight
 // (-2)^|S| over primes forced to nobody keeps each pair once.
-var total = Z.new(0)
+var total = Z(0)
 for s in Mask:
-    var forced = Z.new(0)
+    var forced = Z(0)
     for t in s.supersets: forced += by_none[t]
-    total += forced * (-Z.new(2)) ** s.len
+    total += forced * (-Z(2)) ** s.len
 print(total)

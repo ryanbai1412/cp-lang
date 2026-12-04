@@ -805,7 +805,7 @@ corpus/problems/coci06c1p6/port.cp	check	next	pass
 corpus/problems/coci10c7p4/port.cp	check	next	pass	
 corpus/problems/coci11c4p4/port.cp	check	next	pass	
 corpus/problems/coci12c1p4/port.cp	check	next	pass	
-corpus/problems/coci13c1p3/port.cp	check	next	reject	E0201: no `counts` in scope
+corpus/problems/coci13c1p3/port.cp	check	next	pass	
 corpus/problems/coci20c6p1/port.cp	check	next	pass	
 corpus/problems/coci20c6p2/port.cp	check	next	pass	
 corpus/problems/coci20c6p3/dream.cp	check	next	pass	
@@ -1115,7 +1115,7 @@ corpus/problems/noi14p5/port.cp	check	next	pass
 corpus/problems/noi15p1/dream.cp	check	next	reject	E0501: decorator `@multitest`
 corpus/problems/noi15p1/port.cp	check	next	pass	
 corpus/problems/noi15p2/port.cp	check	next	reject	E0302: expected `Range<tree.Pre>`, found `Range<P>`
-corpus/problems/noi15p3/port.cp	check	next	reject	E0201: no `Z` in scope
+corpus/problems/noi15p3/port.cp	check	next	pass	
 corpus/problems/noi15p4/dream.cp	check	next	pass	
 corpus/problems/noi15p5/port.cp	check	next	reject	E0608: `ranked` is used here after it was moved
 corpus/problems/noi16p1/port.cp	check	next	pass	
@@ -1139,7 +1139,7 @@ corpus/problems/noi20p5/port.cp	check	next	reject	E0501: a range type whose ends
 corpus/problems/noi21p1/port.cp	check	next	pass	
 corpus/problems/noi21p2/port.cp	check	next	pass	
 corpus/problems/noi21p3/port.cp	check	next	pass	
-corpus/problems/noi21p4/port.cp	check	next	reject	E0203: `Slice<Str>` has no member `parse_int`
+corpus/problems/noi21p4/port.cp	check	next	pass	
 corpus/problems/noi21p5/port.cp	check	next	pass	
 corpus/problems/noi22p1/port.cp	check	next	reject	E0601: `counts` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
 corpus/problems/noi22p4/port.cp	check	next	pass	

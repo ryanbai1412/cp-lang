@@ -10,11 +10,11 @@
 let n: 1..=50 = read()
 domain I = 1..=n
 let a: [I, I]-1000..=1000 = read()
-let pre = prefix(a)
+let pre = Prefix<I, I, Int>([I, I] (r, c) => Int(a[r, c]))
 
 // pairs (x, y) with x == y
 fn matches(xs: List<Int>, ys: List<Int>) -> Int:
-    let seen = counts(xs)
+    let seen = xs.tally()
     sum(seen[y] for y in ys)
 
 var total = 0
