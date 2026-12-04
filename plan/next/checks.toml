@@ -351,6 +351,15 @@ run = "cargo xtask test --all"
 tests = "a_conflict_in_generated_files_only_is_regenerated, a_hand_written_conflict_still_stops"
 
 [[check]]
+id = "land.subject"
+step = "p1.3"
+tier = "blocking"
+oracle = "land refuses to push a commit whose subject is not AGENTS.md's `area: summary` (a listed area, a summary not starting uppercase, at most 72 characters); a trailer-only message fails"
+built = true
+run = "cargo xtask test --all"
+tests = "a_subject_not_of_the_area_summary_form_is_refused"
+
+[[check]]
 id = "land.hook"
 step = "p1.3"
 tier = "blocking"

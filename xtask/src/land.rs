@@ -24,7 +24,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
             eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
             return false;
         }
-        if !fresh_generated(root) || !hook_checks(root) {
+        if !fresh_generated(root) || !hook_checks(root) || !subjects_ok(root) {
             eprintln!("land: nothing pushed");
             return false;
         }
@@ -149,6 +149,63 @@ fn hook_checks(root: &Path) -> bool {
         }
     }
     ok
+}
+
+/// Whether every commit to push has a subject of AGENTS.md's `area: summary` form; each one
+/// that doesn't is named. A message that is only a trailer has no such subject.
+fn subjects_ok(root: &Path) -> bool {
+    let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
+    let log = ["log", "--no-merges", "--format=%h %s", "origin/main..HEAD"];
+    let Some(log) = crate::output(root, "git", &log) else {
+        eprintln!("land: git log failed");
+        return false;
+    };
+    let bad = bad_subjects(&areas(&agents), &log);
+    for b in &bad {
+        eprintln!("land: {b}");
+    }
+    bad.is_empty()
+}
+
+/// The commit areas AGENTS.md lists: the backticked words of its `Areas:` item.
+fn areas(agents: &str) -> Vec<String> {
+    let Some(start) = agents.find("- Areas:") else {
+        return Vec::new();
+    };
+    let list = &agents[start..];
+    let list = &list[..list.find("An optional scope").unwrap_or(list.len())];
+    (list.split('`').skip(1).step_by(2))
+        .map(str::to_string)
+        .collect()
+}
+
+/// Each `hash subject` line of `log` whose subject isn't `area: summary` or
+/// `area(scope): summary` with a listed area, a summary that doesn't start uppercase, and at
+/// most 72 characters, with why.
+fn bad_subjects(areas: &[String], log: &str) -> Vec<String> {
+    let why = |subject: &str| {
+        let (head, summary) = subject.split_once(": ")?;
+        let area = head
+            .split_once('(')
+            .map_or(head, |(a, scope)| match scope.ends_with(')') {
+                true => a,
+                false => "",
+            });
+        if !areas.iter().any(|a| a == area) {
+            return Some(format!("`{area}` is not an area AGENTS.md lists"));
+        }
+        if summary.starts_with(char::is_uppercase) || summary.trim().is_empty() {
+            return Some("the summary is not a lowercase imperative".to_string());
+        }
+        (subject.chars().count() > 72).then(|| "it is over 72 characters".to_string())
+    };
+    let form = "subject is not `area: summary` (AGENTS.md, Commits)";
+    (log.lines().filter_map(|l| l.split_once(' ')))
+        .filter_map(|(hash, subject)| match subject.contains(": ") {
+            false => Some(format!("{hash}: {form}: `{subject}`")),
+            true => why(subject).map(|w| format!("{hash}: {form}: {w}: `{subject}`")),
+        })
+        .collect()
 }
 
 /// Why land can't start, from `git status --porcelain`: a rebase refuses a dirty tree, and
@@ -324,6 +381,32 @@ mod tests {
             out(&["rev-list", "--count", "origin/main..HEAD"]).trim(),
             "1"
         );
+    }
+
+    #[test]
+    fn a_subject_not_of_the_area_summary_form_is_refused() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap();
+        let areas = super::areas(&agents);
+        assert!(["syntax", "check", "diag", "port", "revert"]
+            .iter()
+            .all(|a| areas.iter().any(|x| x == a)));
+        let good = "a1 check: say a type named as a value is a type\n\
+                    b2 port(cf2237h): rethink with interval map\n";
+        assert_eq!(super::bad_subjects(&areas, good), Vec::<String>::new());
+        let long = format!("e5 diag: {}", "x".repeat(70));
+        let bad = [
+            // f8d523a06 landed with only its trailer as the message.
+            "c3 Co-Authored-By: Ryan Bai <61439840+ryanbai1412@users.noreply.github.com>",
+            "d4 check: Say it twice",
+            "f6 fix the parser",
+            "g7 nope: do it",
+            "h8 check(open: no close",
+            &long,
+        ];
+        for line in bad {
+            assert_eq!(super::bad_subjects(&areas, line).len(), 1, "{line}");
+        }
     }
 
     #[test]
