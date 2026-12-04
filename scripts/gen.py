@@ -7,6 +7,8 @@ Rule: handbook/design/sources-of-truth.md#generated-never-written.
     uv run python scripts/gen.py --only NAME   one entry
     uv run python scripts/gen.py --commit-tier rewrite only the pre-commit ones (pre-push, in about 2 s)
     uv run python scripts/gen.py --list        print each entry's files
+    uv run python scripts/gen.py --resolve P.. rewrite and stage the pre-commit entries writing every P
+                                               (land's rebase conflicts), else exit 1
 
 A `check = "diff"` entry is checked by rerunning its writer and comparing the
 files it owns, which are restored afterwards.
@@ -64,15 +66,35 @@ def diff_check(entry):
     return (1, "stale: " + ", ".join(str(p.relative_to(ROOT)) for p in stale)) if stale else (0, "")
 
 
+def resolve(paths):
+    """A land rebase stopped on `paths`: when a pre-commit entry writes every one, rerun those
+    entries and stage what they own; else name the paths no cheap generator writes."""
+    owner = {p.relative_to(ROOT).as_posix(): e for e in entries() for p in owned(e)}
+    stuck = [p for p in paths if p not in owner or owner[p]["tier"] != "pre-commit"]
+    if stuck:
+        print("gen: no cheap generator writes " + ", ".join(stuck), file=sys.stderr)
+        return 1
+    for e in {owner[p]["name"]: owner[p] for p in paths}.values():
+        before = owned(e)
+        code, out = run(e, e["write"])
+        if code != 0:
+            sys.stderr.write(out)
+            print(f"gen: {e['name']} failed rewriting {', '.join(paths)}", file=sys.stderr)
+            return 1
+        after = owned(e)
+        subprocess.run(["git", "add", "--", *map(str, after)], cwd=ROOT, check=True)
+        gone = [str(p) for p in before if p not in after]
+        if gone:
+            subprocess.run(["git", "rm", "-q", "--cached", "--ignore-unmatch", "--", *gone], cwd=ROOT, check=True)
+        print(f"gen: rewrote and staged {e['name']}", file=sys.stderr)
+    return 0
+
+
 def main(argv):
     check, ci = "--check" in argv, "--ci" in argv
     only = argv[argv.index("--only") + 1] if "--only" in argv else None
-    if "--owns" in argv:
-        # Paths no gen.toml entry writes, e.g. a land rebase conflict that is someone's hand-written file.
-        mine = {p.relative_to(ROOT).as_posix() for e in entries() for p in owned(e)}
-        others = [p for p in argv[argv.index("--owns") + 1:] if p not in mine]
-        print("\n".join(others))
-        return 1 if others else 0
+    if "--resolve" in argv:
+        return resolve(argv[argv.index("--resolve") + 1:])
     if "--list" in argv:
         for e in entries():
             print(f"{e['name']:13} {e['tier']:10} {' '.join(e['files'])}")

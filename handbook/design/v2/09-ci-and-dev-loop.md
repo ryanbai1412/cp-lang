@@ -13,7 +13,7 @@ block a local commit.
 | `commit-msg` hook | 0.1 s | subject `area: summary`, ≤ 72 chars; nothing else |
 | `pre-push` hook | none | removed: CI gates main |
 | `cargo xtask check` (local fast gate) | 60 s | arch `--fix`; `cargo check` + nextest `fast` profile on affected crates; conformance smoke (deterministic 200-case sample) on the engine |
-| `cargo xtask land` | 20 s + push | fetch, rebase, `xtask arch --base origin/main`, push; on a push race, rebase and retry 3 times |
+| `cargo xtask land` | 20 s + push | fetch, rebase, `xtask arch --base origin/main`, push; on a push race, rebase and retry 3 times; a conflict only in files a pre-commit gen.toml entry writes is rewritten (`gen.py --resolve`) and the rebase goes on |
 | CI `fast` (every push to main) | 8 min wall | below |
 | CI `full` (every push to main, non-blocking, cancels superseded runs) | 25 min wall | below |
 

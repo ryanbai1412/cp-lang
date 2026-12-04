@@ -324,6 +324,15 @@ built = true
 run = "python3 scripts/status.py --staged"
 
 [[check]]
+id = "land.regenerate"
+step = "p1.3"
+tier = "blocking"
+oracle = "a land rebase that conflicts only in files a pre-commit gen.toml entry writes reruns it, stages and continues; any other conflict still stops"
+built = true
+run = "cargo xtask test --all"
+tests = "a_conflict_in_generated_files_only_is_regenerated, a_hand_written_conflict_still_stops"
+
+[[check]]
 id = "skill.examples"
 step = "p1.3"
 tier = "nightly"

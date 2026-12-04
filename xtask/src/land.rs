@@ -1,5 +1,6 @@
 //! `cargo xtask land`: rebase on origin/main, check the allowlist didn't grow, push.
-//! A push that loses a race rebases and tries again (handbook/design/v2/09).
+//! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
+//! conflicts only in files a cheap gen.toml generator writes reruns it and goes on.
 use std::path::Path;
 
 pub fn main(root: &Path, _args: &[String]) -> bool {
@@ -17,7 +18,7 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
             eprintln!("land: fetch failed");
             return false;
         }
-        if !crate::run(root, "git", &["rebase", "-q", "origin/main"]) {
+        if !crate::run(root, "git", &["rebase", "-q", "origin/main"]) && !regenerate(root) {
             let _ = crate::run(root, "git", &["rebase", "--abort"]);
             eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
             return false;
@@ -33,6 +34,36 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         eprintln!("land: push rejected (attempt {attempt}); rebasing again");
     }
     false
+}
+
+/// Carry a stopped rebase through conflicts in generated files: while every conflicted file is
+/// one a pre-commit gen.toml entry writes, `gen.py --resolve` reruns and stages it, and the
+/// rebase continues. False on any other conflict, leaving the rebase stopped.
+fn regenerate(root: &Path) -> bool {
+    loop {
+        let Some(out) = crate::output(root, "git", &["diff", "--name-only", "--diff-filter=U"])
+        else {
+            return false;
+        };
+        let files: Vec<&str> = out.lines().collect();
+        if files.is_empty() {
+            return false;
+        }
+        let mut args = vec!["scripts/gen.py", "--resolve"];
+        args.extend(&files);
+        if !crate::run(root, "python3", &args) {
+            return false;
+        }
+        eprintln!("land: regenerated {}", files.join(", "));
+        let next = std::process::Command::new("git")
+            .args(["rebase", "--continue"])
+            .env("GIT_EDITOR", "true")
+            .current_dir(root)
+            .status();
+        if next.is_ok_and(|s| s.success()) {
+            return true;
+        }
+    }
 }
 
 /// Why land can't start, from `git status --porcelain`: a rebase refuses a dirty tree, and
@@ -52,6 +83,127 @@ fn refusal(status: Option<&str>) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+    use std::process::Command;
+
+    fn git(dir: &Path, args: &[&str]) -> bool {
+        let who = [
+            ("GIT_AUTHOR_NAME", "t"),
+            ("GIT_AUTHOR_EMAIL", "t@t"),
+            ("GIT_COMMITTER_NAME", "t"),
+            ("GIT_COMMITTER_EMAIL", "t@t"),
+        ];
+        (Command::new("git").args([
+            "-c",
+            "commit.gpgsign=false",
+            "-c",
+            "init.defaultBranch=main",
+        ]))
+        .args(args)
+        .envs(who)
+        .current_dir(dir)
+        .output()
+        .is_ok_and(|o| o.status.success())
+    }
+
+    /// A two-branch repo whose `out.txt` is generated from `in/*` and whose `notes.txt` is
+    /// hand-written: origin/main and HEAD each add an input and regenerate, and with `notes`
+    /// both also edit `notes.txt`. Left with HEAD rebasing onto origin/main, stopped.
+    fn stopped_rebase(name: &str, notes: bool) -> std::path::PathBuf {
+        let tmp = std::env::temp_dir().join(format!("xtask-land-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let (origin, dir) = (tmp.join("origin.git"), tmp.join("work"));
+        std::fs::create_dir_all(dir.join("in")).unwrap();
+        std::fs::create_dir_all(dir.join("scripts")).unwrap();
+        std::fs::create_dir_all(dir.join("tools")).unwrap();
+        assert!(git(
+            &tmp,
+            &["init", "-q", "--bare", origin.to_str().unwrap()]
+        ));
+        assert!(git(&dir, &["init", "-q"]));
+        // The temp repo's own identity: land's `rebase --continue` commits with it.
+        assert!(
+            git(&dir, &["config", "user.name", "t"]) && git(&dir, &["config", "user.email", "t@t"])
+        );
+        let put = |p: &str, s: &str| crate::artifact::write(dir.join(p), s).unwrap();
+        put("scripts/gen.py", include_str!("../../scripts/gen.py"));
+        put("tools/cat.py", "from pathlib import Path\nr = Path(__file__).parent.parent\n(r / 'out.txt').write_text(''.join(p.read_text() for p in sorted((r / 'in').iterdir())))\n");
+        put("gen.toml", "[[gen]]\nname = \"cat\"\nfiles = [\"out.txt\"]\nwrite = [\"tools/cat.py\"]\ncheck = \"diff\"\ntier = \"pre-commit\"\n");
+        let regen = || {
+            assert!(Command::new("python3")
+                .arg("tools/cat.py")
+                .current_dir(&dir)
+                .status()
+                .unwrap()
+                .success())
+        };
+        let commit =
+            |m: &str| assert!(git(&dir, &["add", "-A"]) && git(&dir, &["commit", "-q", "-m", m]));
+        put("in/a", "a\n");
+        put("notes.txt", "base\n");
+        regen();
+        commit("base");
+        assert!(git(
+            &dir,
+            &["remote", "add", "origin", origin.to_str().unwrap()]
+        ));
+        assert!(git(&dir, &["push", "-q", "origin", "HEAD:main"]));
+        put("in/b", "b\n");
+        if notes {
+            put("notes.txt", "theirs\n");
+        }
+        regen();
+        commit("theirs");
+        assert!(git(&dir, &["push", "-q", "origin", "HEAD:main"]));
+        assert!(git(&dir, &["reset", "-q", "--hard", "HEAD~1"]));
+        put("in/c", "c\n");
+        if notes {
+            put("notes.txt", "mine\n");
+        }
+        regen();
+        commit("mine");
+        assert!(git(&dir, &["fetch", "-q", "origin", "main"]));
+        assert!(
+            !git(&dir, &["rebase", "-q", "origin/main"]),
+            "the rebase conflicts"
+        );
+        dir
+    }
+
+    #[test]
+    fn a_conflict_in_generated_files_only_is_regenerated() {
+        let dir = stopped_rebase("gen", false);
+        assert!(super::regenerate(&dir));
+        assert_eq!(
+            std::fs::read_to_string(dir.join("out.txt")).unwrap(),
+            "a\nb\nc\n"
+        );
+        assert!(
+            !dir.join(".git/rebase-merge").exists(),
+            "the rebase finished"
+        );
+        let log = Command::new("git")
+            .args(["log", "--format=%s"])
+            .current_dir(&dir)
+            .output();
+        assert_eq!(
+            String::from_utf8(log.unwrap().stdout).unwrap(),
+            "mine\ntheirs\nbase\n"
+        );
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
+    #[test]
+    fn a_hand_written_conflict_still_stops() {
+        let dir = stopped_rebase("hand", true);
+        assert!(!super::regenerate(&dir));
+        assert!(
+            dir.join(".git/rebase-merge").exists(),
+            "the rebase is left stopped"
+        );
+        let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
     #[test]
     fn a_dirty_tree_is_named_not_called_a_conflict() {
         let why = super::refusal(Some(" M tests/status.tsv\nM  a.rs\n")).unwrap();
