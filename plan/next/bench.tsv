@@ -1,1 +1,3 @@
 check	commit	threads	result
+bench.check-cold	50a4c7ffa	8	cold check, median of 5: bag 796 ms, noip02p4 605 ms (budget 150 ms)
+bench.corpus-front	50a4c7ffa	8	front end: 5720 cases, p95 81 ms (budget 100), max 866 ms (budget 500): over
