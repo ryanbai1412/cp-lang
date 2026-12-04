@@ -49,6 +49,23 @@ impl Infer<'_> {
             .collect()
     }
 
+    /// What `recv` offers in place of a member it lacks: its fields when it has any, else its
+    /// methods.
+    pub(super) fn members_listed(&mut self, recv: &Ty) -> Option<String> {
+        let offered = self.members_of(recv);
+        let shown = (offered.iter()).filter(|o| !o.name.starts_with('_'));
+        let (fields, methods): (Vec<&Offered>, Vec<&Offered>) =
+            shown.partition(|o| matches!(o.to, Resolution::Field { .. }));
+        let fields: Vec<&str> = fields.iter().map(|o| o.name.as_str()).collect();
+        let methods: Vec<&str> = methods.iter().map(|o| o.name.as_str()).collect();
+        match fields.is_empty() {
+            false => (cpl_diag::habits::listed(&fields))
+                .map(|l| cpl_diag::habits::UNKNOWN_MEMBER_9.say(&[&l])),
+            true => (cpl_diag::habits::listed(&methods))
+                .map(|l| cpl_diag::habits::UNKNOWN_MEMBER_10.say(&[&l])),
+        }
+    }
+
     /// The struct `base` names as a type, `P` or `SegTree<K, T>`, where no value has that name:
     /// what `member` reads `Type.name` of.
     pub(super) fn type_named(&self, base: &next::Expr) -> Option<StructId> {

@@ -73,6 +73,7 @@ impl<'a> Infer<'a> {
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
             .or_else(|| self.tuple_parts(rt));
+        let help = help.or_else(|| self.members_listed(rt));
         let text = format!("`{}` has no member `{}`", self.show(rt), name.text);
         let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_FIELD, text);
         msg.fixes.extend(fix);

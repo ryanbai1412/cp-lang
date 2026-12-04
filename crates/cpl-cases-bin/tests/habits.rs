@@ -30,8 +30,6 @@ const OWED: &[(&str, &str)] = &[
     ("sum", LINT),
     ("sum_2", LINT),
     ("undeclared_return", K1),
-    ("unknown_member_10", CHECKER),
-    ("unknown_member_9", CHECKER),
     ("without", K1),
     ("write", LINT),
 ];

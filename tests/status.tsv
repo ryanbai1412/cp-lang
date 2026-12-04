@@ -1055,7 +1055,7 @@ core-02/counted-array-comprehension.cp	run	canonical	pass
 core-02/counted-array-comprehension.cp	run	cpp	pass	
 core-02/counted-array-comprehension.cp	run	engine	pass	
 core-02/counted-array-comprehension.cp	run	interp	pass	
-core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push`
+core-02/counted-array-never-grows.cp	check	next	pass	E0203: `Array<0..=2, Int>` has no member `push` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bsearch`, `b
 core-02/counted-arrays-share-keys.cp	check	next	wrong-reject	check: program:8:33: E0301: a `0..n` indexes a `[0..n]` array: index it with a `0..n`
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	check	next	pass	
 core-02/ctor-built-for-a-read-receiver-lends-its-fields.cp	run	canonical	pass	
@@ -1365,7 +1365,7 @@ core-02/optional-struct-fields-read-copy-and-refill.cp	run	canonical	pass
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	engine	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	interp	pass	
-core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz`
+core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz` = help: its fields are `some`
 core-02/optional-walks-through-present.cp	check	next	wrong-reject	check: program:7:7: E0806: nothing here says what `T` is in this call of `chain`
 core-02/owned-lent-same-type.cp	check	next	pass	
 core-02/owned-lent-same-type.cp	run	canonical	pass	
@@ -2950,7 +2950,7 @@ core-04/nested-slice-below-view-start-traps.cp	run	canonical	pass
 core-04/nested-slice-below-view-start-traps.cp	run	cpp	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	engine	pass	
 core-04/nested-slice-below-view-start-traps.cp	run	interp	pass	
-core-04/nth-element-renamed.cp	check	next	pass	E0203: `List<Int>` has no member `nth_element`
+core-04/nth-element-renamed.cp	check	next	pass	E0203: `List<Int>` has no member `nth_element` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `bucket
 core-04/nth-past-end-traps.cp	check	next	pass	
 core-04/nth-past-end-traps.cp	run	canonical	pass	
 core-04/nth-past-end-traps.cp	run	cpp	pass	
@@ -4998,7 +4998,7 @@ core-06/lint-to-does-not-call-the-fn.cp	check	next	pass	E0505: `to` of `@lint(sq
 core-06/lint-to-does-not-parse.cp	check	next	pass	E0505: `to` of `@lint(square_by_hand)` is not one expression or statement, or a run of statements = help: write CP Lang code that parses on its own, such as `x 
 core-06/lint-to-drops-a-hole.cp	check	next	pass	E0505: `to` of `@lint(mul_by_hand)` drops `y`, which `from` matches = help: use every parameter `from` matches in `to`, so the fix keeps what the code computes
 core-06/lint-when-not-a-bound.cp	check	next	pass	E0505: `when:` of `@lint(up_by_hand)` is not holes `from` uses compared with integers = help: write `when: "b >= 1"`: holes `from` uses, each compared with an i
-core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices`
+core-06/list-has-no-indices.cp	check	next	pass	E0203: `List<Int>` has no member `indices` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`, 
 core-06/list-hashes-by-its-elements.cp	check	next	pass	
 core-06/list-hashes-by-its-elements.cp	run	canonical	pass	
 core-06/list-hashes-by-its-elements.cp	run	engine	pass	
@@ -5387,7 +5387,7 @@ core-07/drop-while.cp	run	engine	pass
 core-07/drop-while.cp	run	interp	pass	
 core-07/entry-argsort-through-items.cp	check	next	wrong-reject	check: program:4:44: E0203: `Tuple2<Int, Int>` has no member `val`
 core-07/entry-find-and-rfind-give-keys.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
-core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key`
+core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key` = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 40 more
 core-07/entry-in-a-var-source-is-a-place.cp	check	next	wrong-reject	check: program:5:1: E0401: only a variable, a field, or an element can be assigned to
 core-07/entry-items-walks-entries.cp	check	next	wrong-reject	check: program:7:7: E0203: `Tuple2<Int, Int>` has no member `key`
 core-07/entry-keeps-its-source-lent.cp	check	next	wrong-accept	wanted E0601 on line 6, ran and printed: 9
@@ -5490,7 +5490,7 @@ core-07/generator-expression-body.cp	run	canonical	pass
 core-07/generator-expression-body.cp	run	cpp	pass	
 core-07/generator-expression-body.cp	run	engine	pass	
 core-07/generator-expression-body.cp	run	interp	pass	
-core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next`
+core-07/generator-has-no-next.cp	check	next	pass	E0203: `Gen<Int>` has no member `next` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `clone`, `collect`, `compress`, `contains`
 core-07/generator-is-not-indexed.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0305: `Gen<Int>` is not indexed: it has no `Indexed` impl
 core-07/generator-method-has-no-len.cp	check	next	wrong-error	wanted E0606 on line 5, got: check: program:5:7: E0203: `Gen<Int>` has no member `len`
 core-07/generator-with-helper-closures-stops-early.cp	check	next	pass	
@@ -5741,7 +5741,7 @@ core-07/range-ends-answer-min-max-count.cp	run	cpp	pass
 core-07/range-ends-answer-min-max-count.cp	run	engine	pass	
 core-07/range-ends-answer-min-max-count.cp	run	interp	pass	
 core-07/range-folds-are-ranges-own.cp	check	next	timeout	the interpreter passed 10 s
-core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src`
+core-07/range-has-no-source.cp	check	next	pass	E0203: `Range<Int>` has no member `src` = help: its methods are `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `at`, `bsearch`, `buc
 core-07/range-in-brackets-help-names-list.cp	check	next	wrong-output	missing ["List(1..=n)"]
 core-07/range-indexed-not-view.cp	check	next	pass	
 core-07/range-indexed-not-view.cp	run	canonical	pass	
@@ -6717,7 +6717,7 @@ core-08/monomorphized.cp	run	canonical	pass
 core-08/monomorphized.cp	run	cpp	pass	
 core-08/monomorphized.cp	run	engine	pass	
 core-08/monomorphized.cp	run	interp	pass	
-core-08/named-struct-takes-no-default-without-an-impl.cp	check	next	pass	E0203: `P` has no member `area`
+core-08/named-struct-takes-no-default-without-an-impl.cp	check	next	pass	E0203: `P` has no member `area` = help: its fields are `w`
 core-08/no-dyn.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:13: E0103: expected `)` to close the parameters, found a name
 core-08/no-higher-kinded.cp	check	next	wrong-error	wanted E0501 on line 3, got: syntax: program:3:7: E0103: expected `>` to close the generic parameters, found `<`
 core-08/no-implicit-conversion.cp	check	next	pass	E0302: expected `F64`, found `Int`
@@ -6795,7 +6795,7 @@ core-08/return-type-dispatch.cp	run	canonical	pass
 core-08/return-type-dispatch.cp	run	cpp	pass	
 core-08/return-type-dispatch.cp	run	engine	pass	
 core-08/return-type-dispatch.cp	run	interp	pass	
-core-08/row-body-sees-named-fields.cp	check	next	pass	E0203: `R` has no member `w`
+core-08/row-body-sees-named-fields.cp	check	next	pass	E0203: `R` has no member `w` = help: its methods are `u`, `with(u)`
 core-08/row-bound-reads-the-element-off-the-trait.cp	check	next	pass	E0704: `(u:, ..)` needs a record with `u`, but `(v: Int)` has no `u`
 core-08/row-bound.cp	check	next	pass	
 core-08/row-bound.cp	run	canonical	pass	
@@ -8594,7 +8594,7 @@ diagnostics/sum-of-str.cp	check	next	pass	E0606: `Str` does not implement `Zero`
 diagnostics/test-fn-extends-a-type.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `self`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and ret
 diagnostics/test-fn-returns-nothing.cp	check	next	pass	E0328: `@test` fn `t` returns `Int`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and returns `()`; ch
 diagnostics/test-fn-takes-no-parameters.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `x`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and return
-diagnostics/trait-aka-needs-the-impl.cp	check	next	pass	E0203: `B` has no member `len`
+diagnostics/trait-aka-needs-the-impl.cp	check	next	pass	E0203: `B` has no member `len` = help: its fields are `v`
 diagnostics/tuple-has-no-struct-method.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `dot` = help: `dot` is a free fn, not a method: `dot(p, q)`
 diagnostics/tuple-into-record-keeps-cell-order.cp	check	next	pass	E0302: expected `Int`, found `Str`
 diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found `Tuple2<Int, Int>`
@@ -8652,7 +8652,7 @@ lints/pow-method.cp	check	next	pass	E0203: `pow` is what `**` calls: write the o
 lints/push-loop.cp	check	next	unbuilt	a lint
 lints/redundant-arg-name.cp	check	next	unbuilt	a lint
 lints/redundant-prelude-import.cp	check	next	unbuilt	a lint
-lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range`
+lints/removed-bound-query.cp	check	next	pass	E0203: `SortedBag<Int>` has no member `count_range` = help: its methods are `absorb`, `add`, `add_many`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, 
 lints/repeated-literal.cp	check	next	unbuilt	a lint
 lints/search-loop.cp	check	next	unbuilt	a lint
 lints/shadows-top-level.cp	check	next	unbuilt	a lint

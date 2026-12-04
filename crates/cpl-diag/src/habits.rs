@@ -692,6 +692,17 @@ pub static UNKNOWN_MEMBER_10: Shape = shape(
 /// Other languages' emptiness tests, and the member a size is read by: `b.is_empty` on a type
 /// with a `len` and no such member is `b.len == 0` (`unknown_member_4`).
 pub static EMPTY_BY_LEN: (&[&str], &str) = (&["is_empty", "empty"], "len");
+/// A receiver's members listed for one it lacks: ten at most, then how many more.
+pub fn listed(names: &[&str]) -> Option<String> {
+    const SHOWN: usize = 10;
+    let list: Vec<String> = names.iter().take(SHOWN).map(|n| format!("`{n}`")).collect();
+    match names.len().saturating_sub(SHOWN) {
+        _ if list.is_empty() => None,
+        0 => Some(list.join(", ")),
+        n => Some(format!("{} and {n} more", list.join(", "))),
+    }
+}
+
 /// C++'s call for an iterator at a sequence's start, and the index it stands for in a list.
 pub static ITERATOR_START: (&[&str], &str) = (&["begin"], "0");
 
