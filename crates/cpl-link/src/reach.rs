@@ -116,13 +116,14 @@ pub fn join_adds(all: &mut SetAdds, a: &SetAdds) {
 impl crate::Link<'_> {
     /// The key of `g`'s copy whose read params take the lent marks `shapes` gives them
     /// (ownership.md 3b.1); `Decl(g)` where it runs as declared.
-    pub(crate) fn lent_key(&self, g: FnId, shapes: &[Option<Ty>]) -> FuncKey {
+    pub(crate) fn lent_key(&mut self, g: FnId, shapes: &[Option<Ty>]) -> FuncKey {
         let Some((c, r)) = self.bodies.lent_copy(g, shapes) else {
             return FuncKey::Decl(g);
         };
         let k = FuncKey::Lent(g, c);
-        if self.asked_bodies.borrow_mut().insert(k.clone()) {
-            self.take(&k, &r);
+        if self.taken.ask(&k) {
+            let v = self.inputs();
+            self.taken.take(&v, &k, &r);
         }
         k
     }
@@ -156,7 +157,7 @@ impl crate::Link<'_> {
                     return k;
                 }
                 let reach = Reach::Instance(g, ask.1.clone(), Via::default());
-                self.reached.borrow_mut().push(reach);
+                self.taken.reached.push(reach);
                 let made = self.bodies.instance(g, &ask.1);
                 let log = self.bodies.log();
                 let log = log.at(self.d.fn_name(g));
@@ -170,11 +171,9 @@ impl crate::Link<'_> {
                     copied = copy.is_some()
                 );
                 let c = made.map(|(c, r)| {
-                    self.absorb(&r);
-                    let mut made = self.made.borrow_mut();
-                    for f in &r.funcs {
-                        made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
-                    }
+                    let v = self.inputs();
+                    self.taken.absorb(&v, &r);
+                    self.taken.make(&r);
                     (self.made_by.entry(FuncKey::Ctx(g, c))).or_insert_with(|| ask.clone());
                     c
                 });

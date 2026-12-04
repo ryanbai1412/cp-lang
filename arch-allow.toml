@@ -57,7 +57,7 @@
 "crates/cpl-items/src/decls/impls.rs" = 1375
 "crates/cpl-items/src/decls/tyconv.rs" = 1300
 "crates/cpl-items/src/synth.rs" = 975
-"crates/cpl-link/src/lib.rs" = 1550
+"crates/cpl-link/src/lib.rs" = 1500
 "crates/cpl-lower/src/lib.rs" = 1825
 "crates/cpl-own/src/lend.rs" = 825
 "crates/cpl-syntax/src/ast.rs" = 2300
@@ -202,15 +202,33 @@
 "crates/cpl-items/src/sym.rs" = 1
 "crates/cpl-items/src/synth.rs" = 2
 "crates/cpl-link/src/events.rs" = 5
-"crates/cpl-link/src/lib.rs" = 31
+"crates/cpl-link/src/lib.rs" = 29
 "crates/cpl-link/src/origins.rs" = 1
 "crates/cpl-link/src/reach.rs" = 1
 "crates/cpl-link/src/sets.rs" = 9
 "crates/cpl-link/src/share.rs" = 7
+"crates/cpl-link/src/taken.rs" = 2
 "crates/cpl-lower/src/lib.rs" = 10
 "crates/cpl-own/src/drops.rs" = 1
 "crates/cpl-own/src/lend.rs" = 8
 "crates/cpl-ty/src/ty.rs" = 3
+
+[no-cell]
+"crates/cpl-check/src/lib.rs" = 7
+"crates/cpl-check/src/oblige.rs" = 1
+"crates/cpl-check/src/place.rs" = 2
+"crates/cpl-check/src/stmt.rs" = 1
+"crates/cpl-cpp/src/lib.rs" = 10
+"crates/cpl-driver/src/lib.rs" = 2
+"crates/cpl-interp/src/lib.rs" = 12
+"crates/cpl-interp/src/value.rs" = 3
+"crates/cpl-items/src/decls/impls.rs" = 7
+"crates/cpl-items/src/decls/structs.rs" = 1
+"crates/cpl-items/src/decls/trait_impl.rs" = 1
+"crates/cpl-items/src/decls/tyconv.rs" = 3
+"crates/cpl-items/src/decls/tyconv/scope.rs" = 2
+"crates/cpl-own/src/generic.rs" = 4
+"crates/cpl-syntax/src/parser.rs" = 2
 
 [no-name-gates]
 "crates/cpl-check/src/domain.rs" = 1

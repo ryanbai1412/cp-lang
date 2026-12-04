@@ -100,6 +100,14 @@ built = true
 run = "cargo xtask cases --focused"
 
 [[check]]
+id = "arch.no-cell"
+step = "p1.9"
+tier = "commit"
+oracle = "no compiler crate holds state in Rc, Weak, a std cell, thread_local! or static mut outside its [no-cell] allowlist row, which only falls; cpl-link has none (link.md I3)"
+built = true
+run = "cargo xtask arch"
+
+[[check]]
 id = "refactor.same-ir"
 step = "p1.9"
 tier = "local"

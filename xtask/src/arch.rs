@@ -231,6 +231,9 @@ fn hint(rule: &str) -> &'static str {
         "std-names" => {
             "a std item's name in a compiler stage hides std behind the compiler: use a role or an intrinsic table (03)"
         }
+        "no-cell" => {
+            "hold state in plain fields behind `&mut self`: a cell or `Rc` keeps the compiler off threads and wasm (p1.9)"
+        }
         "wildcard-arms" => {
             "name every variant: a `_ =>` arm lets a new form compile unhandled (guardrails G2)"
         }
@@ -403,6 +406,12 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                     "wildcard-arms",
                     key.clone(),
                     count_lines(&code, |l| l.trim_start().starts_with("_ =>")),
+                );
+                add(
+                    &mut f,
+                    "no-cell",
+                    key.clone(),
+                    count_lines(&code, names_a_cell),
                 );
                 if key.starts_with("crates/cpl-check/") && !key.ends_with("/probe.rs") {
                     let bare = |l: &str| {
@@ -640,6 +649,28 @@ fn is_spelling(line: &str) -> bool {
         && lit[1..lit.len() - 2].chars().all(|c| c != '"')
 }
 
+/// Whether `line` names shared mutable or thread-bound state: `Rc`, `Weak`, a std cell,
+/// `thread_local!` or `static mut`. A type of the language's own named `Cell` is not one.
+fn names_a_cell(line: &str) -> bool {
+    const WORDS: [&str; 6] = [
+        "Rc",
+        "Weak",
+        "RefCell",
+        "OnceCell",
+        "UnsafeCell",
+        "thread_local",
+    ];
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    let mut words = line.split(|c: char| !ident(c));
+    words.any(|w| WORDS.contains(&w))
+        || ["std::cell::", "static mut "]
+            .iter()
+            .any(|p| line.contains(p))
+        || line
+            .match_indices("Cell<")
+            .any(|(i, _)| !line[..i].ends_with(ident))
+}
+
 fn count_lines(text: &str, pred: impl Fn(&str) -> bool) -> usize {
     text.lines().filter(|l| pred(l)).count()
 }
@@ -830,6 +861,27 @@ mod tests {
             intrinsic_ids(r#"pub fn abs(x: Int) -> Int = @intrinsic("abs")"#).collect();
         assert_eq!(ids, ["abs"]);
         assert_eq!(intrinsic_ids("fn abs(x: Int) -> Int { x }").count(), 0);
+    }
+
+    #[test]
+    fn a_cell_is_named_by_its_std_word_not_by_a_type_called_cell() {
+        let named = [
+            "made: HashMap<K, std::rc::Rc<F>>,",
+            "seen: RefCell<Vec<u8>>,",
+            "flag: std::cell::Cell<bool>,",
+            "hit: Cell<bool>,",
+            "thread_local! {",
+            "static mut N: u32 = 0;",
+        ];
+        assert!(named.iter().all(|l| names_a_cell(l)));
+        let not = [
+            "made: HashMap<K, Arc<F>>,",
+            "(true, _) => Hands::Cell,",
+            "cells: Vec<cells::Cell>,",
+            "fn lend_cell(&mut self, c: &Cell) {",
+            "let rc = weak + 1;",
+        ];
+        assert!(!not.iter().any(|l| names_a_cell(l)));
     }
 
     #[test]

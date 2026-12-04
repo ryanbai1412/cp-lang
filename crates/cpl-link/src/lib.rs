@@ -6,7 +6,7 @@ use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::*;
 use cpl_ir::ops::{DomainOp, Intrinsic};
 use cpl_ir::order::Ordered;
-use cpl_ir::whole::{Dom, GlobalId};
+use cpl_ir::whole::GlobalId;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
 pub use inputs::{Chosen, Generics, ImplHead, LinkInputs, Summaries};
@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 pub use cpl_ir::prog::{parts, CSet, CTy, InstKey, Program};
 use origins::number_origins;
 use sets::{Fixpoint, Frame, Gather, GrownId, Read};
+use taken::{Body, Taken};
 
 mod inputs;
 mod log;
@@ -29,63 +30,25 @@ mod finite;
 mod origins;
 mod sets;
 mod share;
+mod taken;
 mod values;
 mod via;
 pub use canon::canonicalize;
 pub use events::add_events;
 
-enum Body<'a> {
-    Given(&'a Func<Ty>),
-    Made(std::rc::Rc<Func<Ty>>),
-}
-
-impl std::ops::Deref for Body<'_> {
-    type Target = Func<Ty>;
-    fn deref(&self) -> &Func<Ty> {
-        match self {
-            Body::Given(f) => f,
-            Body::Made(f) => f,
-        }
-    }
-}
-
 impl<'a> Link<'a> {
-    /// The generic IR of `k`, lowered with the program or made when link first asked for it.
-    /// A body's domains come with it however it was lowered: by its key, the first time.
-    fn body(&self, k: &FuncKey) -> Option<Body<'a>> {
-        let given = self.generic.generic(k);
-        if self.asked_bodies.borrow_mut().insert(k.clone()) {
-            if let Some(r) = self.bodies.body(k) {
-                self.take(k, &r);
-            }
+    fn inputs(&self) -> Inputs<'a> {
+        Inputs {
+            decls: self.d,
+            trace: self.trace,
+            fns: self.generic,
+            bodies: self.bodies,
+            structs: self.structs_in,
         }
-        if let Some(f) = given {
-            return Some(Body::Given(f));
-        }
-        self.made.borrow().get(k).map(|f| Body::Made(f.clone()))
     }
-    /// Takes body `k` as reached: its fns, where the program's lowering did not give them, and
-    /// what it declares and gives sets.
-    fn take(&self, k: &FuncKey, r: &Reached) {
-        if self.generic.generic(k).is_none() {
-            let mut made = self.made.borrow_mut();
-            for f in &r.funcs {
-                made.insert(f.key.clone(), std::rc::Rc::new(f.clone()));
-            }
-            self.reached.borrow_mut().push(Reach::Body(k.clone()));
-        }
-        self.absorb(r);
-    }
-    /// Takes the domains a reached body declares, each with its rows, and what it gives sets.
-    fn absorb(&self, r: &Reached) {
-        let mut doms = self.domains.borrow_mut();
-        for (i, dom) in &r.domains {
-            if !doms.contains_key(i) {
-                self.d.add_dom(i);
-            }
-            doms.insert(i.clone(), dom.clone());
-        }
-        join_adds(&mut self.adds.borrow_mut(), &r.adds);
+    fn body(&mut self, k: &FuncKey) -> Option<Body<'a>> {
+        let v = self.inputs();
+        self.taken.body(&v, k)
     }
 }
 
@@ -96,15 +59,9 @@ struct Link<'a> {
     structs_in: &'a dyn Fn(StructId) -> Vec<Ty>,
     /// The top level's answer, which holds the globals.
     top: std::sync::Arc<Reached>,
-    /// Each domain's lowered row, the program's and those of the bodies link made.
-    domains: std::cell::RefCell<BTreeMap<DomId, Dom>>,
     generic: &'a dyn Generics,
     bodies: &'a dyn Reachable,
-    /// The bodies link made of what `bodies` gave, the keys it asked for, and what it reached
-    /// beyond the program's lowering, in order.
-    made: std::cell::RefCell<HashMap<FuncKey, std::rc::Rc<Func<Ty>>>>,
-    asked_bodies: std::cell::RefCell<HashSet<FuncKey>>,
-    reached: std::cell::RefCell<Vec<Reach>>,
+    taken: Taken,
     /// Each instance copy made, by its key: its fn and type arguments; and each instance asked,
     /// with the instance whose body asked for it: the chain a growth is said along.
     made_by: HashMap<FuncKey, (FnId, Vec<Ty>)>,
@@ -119,8 +76,6 @@ struct Link<'a> {
     site: Option<cpl_base::ids::SourceId>,
     calls: Vec<via::Call>,
     asks: Vec<via::Ask>,
-    /// What every body reached so far gives sets: the top level's, then each body's.
-    adds: std::cell::RefCell<SetAdds>,
     keys: Vec<InstKey>,
     index: HashMap<InstKey, usize>,
     structs: HashMap<CTy, Vec<CTy>>,
@@ -294,12 +249,9 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         trace: v.trace,
         structs_in: v.structs,
         top: top.clone(),
-        domains: Default::default(),
         generic,
         bodies: v.bodies,
-        made: Default::default(),
-        asked_bodies: Default::default(),
-        reached: Default::default(),
+        taken: Taken::default(),
         made_by: HashMap::new(),
         asker: HashMap::new(),
         asked: HashMap::new(),
@@ -309,7 +261,6 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         site: None,
         calls: Vec::new(),
         asks: Vec::new(),
-        adds: Default::default(),
         keys: Vec::new(),
         index: HashMap::new(),
         structs: HashMap::new(),
@@ -337,8 +288,8 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     };
     // What the top level and every root body give sets and the domains they declare, before
     // link reads any set: a body reached later can add to a global an earlier one reads.
-    l.asked_bodies.borrow_mut().insert(FuncKey::Main);
-    l.take(&FuncKey::Main, &top);
+    l.taken.ask(&FuncKey::Main);
+    l.taken.take(&v, &FuncKey::Main, &top);
     for k in &roots.fns {
         l.body(k);
     }
@@ -424,12 +375,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
             key.targs.iter().for_each(|t| doms_of(t, &mut doms));
             if let Some(d) = doms
                 .iter()
-                .find(|d| owner.is_some() && l.domains.borrow()[*d].owner == owner)
+                .find(|d| owner.is_some() && l.taken.domains[*d].owner == owner)
             {
                 l.errors.push(
                     Unbuilt::DomainTypeArg {
                         func: f.name.clone(),
-                        domain: Some(l.domains.borrow()[d].name.clone()),
+                        domain: Some(l.taken.domains[d].name.clone()),
                     }
                     .into(),
                 );
@@ -492,7 +443,12 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
     let globals = l.globals.clone();
     let mut global_rows: Vec<GlobalRow> = top.globals.iter().map(|g| g.row.clone()).collect();
     global_rows.append(&mut l.const_rows);
-    let reached = via::placed(l.reached.take(), &l.keys, &l.calls, &l.asks);
+    let reached = via::placed(
+        std::mem::take(&mut l.taken.reached),
+        &l.keys,
+        &l.calls,
+        &l.asks,
+    );
     let mut p = Program {
         insts,
         index: l.index,
@@ -500,7 +456,7 @@ pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
         main,
         globals,
         global_rows,
-        domains: l.domains.take(),
+        domains: std::mem::take(&mut l.taken.domains),
         structs: l.structs,
         sums: l.sums,
         shares: HashMap::new(),
@@ -977,9 +933,9 @@ impl Link<'_> {
         }
     }
     /// What `f`'s body adds to its set `slot`.
-    fn adds(&self, f: FnId, slot: usize) -> Option<SetTy> {
+    fn adds(&mut self, f: FnId, slot: usize) -> Option<SetTy> {
         self.body(&FuncKey::Decl(f));
-        self.adds.borrow().adds(f, slot)
+        self.taken.adds.adds(f, slot)
     }
     /// An impl's fn takes the sets its caller passes for its result after the impl's own.
     fn with_ret_sets(&self, k: &mut InstKey, ret: Vec<CSet>) {
@@ -1158,7 +1114,7 @@ impl Link<'_> {
     }
     /// Whether `t` is a domain meeting `tr` with no impl: its rows travel with it in `Whole` (S11).
     fn dom_row(&self, t: &CTy, tr: TraitId) -> bool {
-        matches!(t, CTy::Dom(i) if self.domains.borrow()[i].impls.contains(&tr))
+        matches!(t, CTy::Dom(i) if self.taken.domains[i].impls.contains(&tr))
     }
     /// Whether `t` meets trait `tr` at `args` in this instance: an impl applies, or the type
     /// meets the trait without one (a domain, for `Domain`).
@@ -1328,7 +1284,7 @@ impl Link<'_> {
                 _ => EK::Int(0),
             },
             EK::DomCounted(t) => EK::Bool(match self.targ(t, env) {
-                CTy::Dom(d) => self.domains.borrow()[&d].counted,
+                CTy::Dom(d) => self.taken.domains[&d].counted,
                 _ => false,
             }),
             EK::HasBound(t, tr, args) => EK::Bool(self.has_bound(t, *tr, args, env)),
