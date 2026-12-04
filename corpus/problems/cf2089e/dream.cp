@@ -41,7 +41,7 @@ for v in V if let p = parent[v]:
 var dp: [V]P = P.zero
 var ans: List<Z> = [1]
 for t in V.rev if t != V.first:
-    let moving = if let s = t.next: dp[s] else: P.x
+    let moving = if let s = t.next: dp[s].clone() else: P.x
     let stop = t.next.map(s => parent[s]!) ?? V.first!
     dp[t] += moving
     var ways = P.one
@@ -56,5 +56,5 @@ for t in V.rev if t != V.first:
     for (c, p) in tree.path(t, V.first!).with_prev:
         if let c = c: carry = carry.truncated(carry.len + before[c].len - 1).transposed_mul(before[c])
         (dp[p], carry) = (P.x * (P.x * dp[p]).deriv() + carry, carry + dp[p])
-    ans.push(dp[V.first!][0])
+    ans.push(dp[V.first!].at(0))
 print(ans)
