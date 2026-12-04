@@ -289,6 +289,7 @@ core-02/str-index-assign.cp	27	1	27
 core-02/str-indexing.cp	51	3	51
 core-02/str-len-and-charset-compose.cp	47	1	47
 core-02/str-len-bound-holds-a-stored-string.cp	29	1	29
+core-02/str-len-compound-assignment-traps.cp	31	1	31
 core-02/str-len-runtime-bound-rejects.cp	55	2	55
 core-02/str-len-runtime-bound.cp	50	2	50
 core-02/str-of-charset-escapes.cp	28	1	28

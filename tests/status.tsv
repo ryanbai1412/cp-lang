@@ -1567,6 +1567,11 @@ core-02/str-len-bound-holds-a-stored-string.cp	run	canonical	pass
 core-02/str-len-bound-holds-a-stored-string.cp	run	cpp	pass	
 core-02/str-len-bound-holds-a-stored-string.cp	run	engine	pass	
 core-02/str-len-bound-holds-a-stored-string.cp	run	interp	pass	
+core-02/str-len-compound-assignment-traps.cp	check	next	pass	
+core-02/str-len-compound-assignment-traps.cp	run	canonical	pass	
+core-02/str-len-compound-assignment-traps.cp	run	cpp	pass	
+core-02/str-len-compound-assignment-traps.cp	run	engine	pass	
+core-02/str-len-compound-assignment-traps.cp	run	interp	pass	
 core-02/str-len-runtime-bound-rejects.cp	check	next	pass	
 core-02/str-len-runtime-bound-rejects.cp	run	canonical	pass	
 core-02/str-len-runtime-bound-rejects.cp	run	cpp	pass	
@@ -1577,6 +1582,7 @@ core-02/str-len-runtime-bound.cp	run	canonical	pass
 core-02/str-len-runtime-bound.cp	run	cpp	pass	
 core-02/str-len-runtime-bound.cp	run	engine	pass	
 core-02/str-len-runtime-bound.cp	run	interp	pass	
+core-02/str-of-assignment-holds-its-alphabet.cp	check	next	pass	E0902: '2' is never a character of `Str of "01"`
 core-02/str-of-charset-escapes.cp	check	next	pass	
 core-02/str-of-charset-escapes.cp	run	canonical	pass	
 core-02/str-of-charset-escapes.cp	run	cpp	pass	
@@ -1587,7 +1593,7 @@ core-02/str-of-read-outside-alphabet-traps.cp	run	canonical	pass
 core-02/str-of-read-outside-alphabet-traps.cp	run	cpp	pass	
 core-02/str-of-read-outside-alphabet-traps.cp	run	engine	pass	
 core-02/str-of-read-outside-alphabet-traps.cp	run	interp	pass	
-core-02/str-plus-int.cp	check	next	wrong-error	wanted E0309 on line 3, got: check: program:3:9: E0606: `Str` does not implement `Add`
+core-02/str-plus-int.cp	check	next	wrong-error	wanted E0309 on line 3, got: check: program:3:9: E0606: `Str` does not implement `Add<Int>`
 core-02/str-push.cp	check	next	pass	
 core-02/str-push.cp	run	canonical	pass	
 core-02/str-push.cp	run	cpp	pass	

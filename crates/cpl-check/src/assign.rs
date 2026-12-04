@@ -134,6 +134,8 @@ impl<'a> Infer<'a> {
                 };
                 let ty = p.ty.clone();
                 let v = cx.coerce(v, &ty);
+                let stored = matches!(op, next::AssignOp::Set).then_some(&value);
+                let v = cx.spelled_store(&p, v, stored);
                 TStmt::Assign(p, v)
             });
         };

@@ -585,8 +585,8 @@ struct Infer<'a> {
     cyclic: std::cell::Cell<bool>,
     /// A top-level domain a top-level statement named before the line declaring it.
     early: std::cell::Cell<Option<DomId>>,
-    /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]` (R07.4.5).
-    view_keys: HashMap<VarRef, (i128, i128)>,
+    /// What a local's declaration proves of it or holds it to.
+    held: alphabet::Held,
     /// The judge the build is for, for its memory limit (R03.1.9).
     judge: Option<cpl_base::build::Judge>,
     errors: Vec<Msg>,
@@ -1038,7 +1038,7 @@ impl<'a> Checker<'a> {
             zonking: Default::default(),
             cyclic: Default::default(),
             early: Default::default(),
-            view_keys: HashMap::new(),
+            held: Default::default(),
             judge,
             errors: Vec::new(),
             lambdas: Default::default(),

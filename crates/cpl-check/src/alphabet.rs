@@ -2,13 +2,26 @@
 //! alphabet, or whose length is in a range, held to it where a value is stored or read as one.
 use super::*;
 use cpl_items::decls::Role;
+use std::collections::BTreeMap;
 
 /// `Str of "01"` or `Str(len: 1..=n)`: the type it refines, its alphabet (read, then as written)
 /// and its length's range.
+#[derive(Clone)]
 pub(super) struct Spelled {
     pub base: next::Type,
     alphabet: Option<(String, String)>,
     len: Option<next::RangeExpr>,
+}
+
+/// What a local's declaration proves of it or holds it to.
+#[derive(Default)]
+pub(super) struct Held {
+    /// The keys of a `let w = s[lo..hi]` with literal ends, which prove a literal `w[k]`
+    /// (R07.4.5).
+    pub view_keys: BTreeMap<VarRef, (i128, i128)>,
+    /// The `Str of ".."` or `Str(len: ..)` a local of a body was declared as, which a later store
+    /// is held to.
+    pub spelled: BTreeMap<(Option<FnId>, VarRef), Spelled>,
 }
 
 /// `1..=n` of `Str(len: 1..=n)` (R02.3.2), a type's one labelled refinement.
@@ -97,6 +110,23 @@ impl Infer<'_> {
         };
         let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];
         self.spelled_as(v, s, Some(init), kind)
+    }
+    /// `x = v` (or `x += v`) of a local `place` declared `Str of ".."` or `Str(len: ..)`: `v`
+    /// held to it, as its initializer was; `value` is what `=` stores, for a literal's check.
+    pub(super) fn spelled_store(
+        &mut self,
+        place: &TExpr,
+        v: TExpr,
+        value: Option<&next::Expr>,
+    ) -> TExpr {
+        let TK::Var(var) = &place.kind else {
+            return v;
+        };
+        let Some(s) = self.held.spelled.get(&(self.b.decl, *var)).cloned() else {
+            return v;
+        };
+        let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];
+        self.spelled_as(v, &s, value, kind)
     }
     /// `v` held to `s`'s alphabet: a literal (`init`) with a character outside it is E0902; any
     /// other value is checked as it runs, trapping as `kind`.
