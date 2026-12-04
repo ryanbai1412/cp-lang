@@ -3,7 +3,7 @@
 //!
 //! A debt row names what may stay worse, why, and until when: a date, or the exit of the
 //! step it is tied to. A row past either fails, and a row is renewed at most twice. The step
-//! log records when each step started and exited; at most one step is open at a time.
+//! log records when each step started and exited; two steps are open together only when neither depends on the other.
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -96,7 +96,7 @@ pub fn steps(text: &str) -> Result<Vec<(String, String, String)>, String> {
 }
 
 /// What is wrong with the ledger and the steps log on `today` (`YYYY-MM-DD`).
-pub fn errors(ledger: &str, steps_text: &str, today: &str) -> Vec<String> {
+pub fn errors(ledger: &str, steps_text: &str, migration: &str, today: &str) -> Vec<String> {
     let mut out = Vec::new();
     let steps = match steps(steps_text) {
         Ok(s) => s,
@@ -106,12 +106,15 @@ pub fn errors(ledger: &str, steps_text: &str, today: &str) -> Vec<String> {
         .filter(|(_, _, exited)| exited.is_empty())
         .map(|(s, _, _)| s.as_str())
         .collect();
-    if open.len() > 1 {
-        out.push(format!(
-            "{STEPS}: {} steps open ({}); at most one",
-            open.len(),
-            open.join(", ")
-        ));
+    let needs = depends(migration);
+    for (i, a) in open.iter().enumerate() {
+        for b in &open[i + 1..] {
+            if let Some((later, earlier)) = related(&needs, a, b) {
+                out.push(format!(
+                    "{STEPS}: {a} and {b} are open together, but {later} depends on {earlier}"
+                ));
+            }
+        }
     }
     let exited = |step: &str| (steps.iter()).any(|(s, _, e)| s == step && !e.is_empty());
     let rows = match parse(ledger) {
@@ -195,6 +198,59 @@ fn minutes(stamp: &str) -> Option<i64> {
     Some(secs / 60)
 }
 
+/// Step -> the steps its `Depends` cell names, from `migration.md`'s step table.
+pub fn depends(migration: &str) -> BTreeMap<String, Vec<String>> {
+    (migration.lines())
+        .filter_map(|l| {
+            let c: Vec<&str> = l
+                .trim()
+                .trim_matches('|')
+                .split('|')
+                .map(str::trim)
+                .collect();
+            let step = c.first()?.split_whitespace().next()?;
+            let size = *c.get(3)?;
+            (step.starts_with('p') && SIZE_HOURS.iter().any(|(s, _)| *s == size)).then(|| {
+                let deps = (c[2].split([',', ' ']))
+                    .map(|d| d.trim_end_matches('.'))
+                    .filter(|d| d.starts_with('p'))
+                    .map(str::to_string);
+                (step.to_string(), deps.collect())
+            })
+        })
+        .collect()
+}
+
+/// Whether `a` and `b` lie on one dependency chain: `(later, earlier)` when they do.
+fn related<'s>(
+    needs: &BTreeMap<String, Vec<String>>,
+    a: &'s str,
+    b: &'s str,
+) -> Option<(&'s str, &'s str)> {
+    let reaches = |from: &str, to: &str| {
+        let mut stack = vec![from.to_string()];
+        let mut seen = std::collections::BTreeSet::new();
+        while let Some(s) = stack.pop() {
+            for d in needs.get(&s).into_iter().flatten() {
+                if d == to {
+                    return true;
+                }
+                if seen.insert(d.clone()) {
+                    stack.push(d.clone());
+                }
+            }
+        }
+        false
+    };
+    if reaches(a, b) {
+        Some((a, b))
+    } else if reaches(b, a) {
+        Some((b, a))
+    } else {
+        None
+    }
+}
+
 /// Step -> size letter, from `migration.md`'s step table (`| p1.2 cases | ... | L | ... |`).
 pub fn sizes(migration: &str) -> BTreeMap<String, String> {
     (migration.lines())
@@ -247,10 +303,11 @@ pub fn erosion(steps_text: &str, migration: &str, now: &str) -> Vec<(String, boo
 /// The ledger and steps log of the checkout, checked today.
 pub fn check(root: &Path) -> Vec<String> {
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap_or_default();
-    errors(&read(LEDGER), &read(STEPS), &today())
+    errors(&read(LEDGER), &read(STEPS), &read(MIGRATION), &today())
 }
 
-/// `cargo xtask step start|exit STEP`: opens a step (none other may be open), or closes it
+/// `cargo xtask step start|exit STEP`: opens a step (every step it depends on exited, no open step
+/// on its dependency chain), or closes it
 /// once `xtask exit STEP` passes.
 pub fn step_main(root: &Path, args: &[String]) -> bool {
     let (Some(verb), Some(step)) = (args.first(), args.get(1)) else {
@@ -277,8 +334,23 @@ pub fn step_main(root: &Path, args: &[String]) -> bool {
     let now = now.trim().to_string();
     match verb.as_str() {
         "start" => {
-            if let Some((open, _, _)) = rows.iter().find(|(_, _, e)| e.is_empty()) {
-                eprintln!("step: {open} is open; exit it first");
+            let needs = depends(&std::fs::read_to_string(root.join(MIGRATION)).unwrap_or_default());
+            let exited = |d: &str| rows.iter().any(|(s, _, e)| s == d && !e.is_empty());
+            if let Some(d) = needs
+                .get(step.as_str())
+                .into_iter()
+                .flatten()
+                .find(|d| !exited(d))
+            {
+                eprintln!("step: {step} depends on {d}, which has not exited");
+                return false;
+            }
+            let open = rows.iter().filter(|(_, _, e)| e.is_empty());
+            if let Some((o, _, _)) = open
+                .into_iter()
+                .find(|(o, _, _)| related(&needs, o, step).is_some())
+            {
+                eprintln!("step: {o} is open on {step}'s dependency chain; exit it first");
                 return false;
             }
             if rows.iter().any(|(s, _, _)| s == step) {
@@ -323,7 +395,7 @@ mod tests {
         let row = |extra: &str| {
             format!("[[debt]]\nitem = \"x\"\nreason = \"y\"\nopened = \"2026-12-01\"\n{extra}")
         };
-        let errs = |extra: &str| errors(&row(extra), STEPS_OK, "2026-12-05");
+        let errs = |extra: &str| errors(&row(extra), STEPS_OK, "", "2026-12-05");
         assert_eq!(errs("expires = \"2026-12-09\"\n"), Vec::<String>::new());
         assert_eq!(
             errs("step = \"p1.2\"\nrenewals = 2\n"),
@@ -336,9 +408,12 @@ mod tests {
         assert!(parse("[[debt]]\nwho = \"me\"\n").is_err());
         let bench = |item: &str| row("expires = \"2026-12-09\"\n").replace("\"x\"", item);
         let ok = bench("\"bench: check-cold.bag under 900 ms\"");
-        assert_eq!(errors(&ok, STEPS_OK, "2026-12-05"), Vec::<String>::new());
+        assert_eq!(
+            errors(&ok, STEPS_OK, "", "2026-12-05"),
+            Vec::<String>::new()
+        );
         let bad = bench("\"bench: check-cold.bag 900\"");
-        assert!(errors(&bad, STEPS_OK, "2026-12-05")[0].contains("bench: NAME under N ms"));
+        assert!(errors(&bad, STEPS_OK, "", "2026-12-05")[0].contains("bench: NAME under N ms"));
     }
 
     #[test]
@@ -349,11 +424,11 @@ mod tests {
                 .collect();
             format!("[[debt]]\nitems = \"{}\"\nreason = \"r\"\nopened = \"2026-12-01\"\nexpires = \"2026-12-09\"\n", items.join("; "))
         };
-        assert!(errors(&row(20), STEPS_OK, "2026-12-01").is_empty());
-        assert!(errors(&row(21), STEPS_OK, "2026-12-01")[0].contains("21 items"));
+        assert!(errors(&row(20), STEPS_OK, "", "2026-12-01").is_empty());
+        assert!(errors(&row(21), STEPS_OK, "", "2026-12-01")[0].contains("21 items"));
         assert_eq!(items(&parse(&row(2)).unwrap()[0]).len(), 2);
         let both = row(1).replace("items = ", "item = \"x\"\nitems = ");
-        assert!(errors(&both, STEPS_OK, "2026-12-01")[0].contains("both"));
+        assert!(errors(&both, STEPS_OK, "", "2026-12-01")[0].contains("both"));
     }
 
     #[test]
@@ -363,14 +438,17 @@ mod tests {
         assert_eq!(e[0], ("p1.1 (S, exited): 1h00m of 4h".to_string(), false));
         assert!(e[1].1 && e[1].0.starts_with("p1.2 (L, open): 49h00m"));
         let many: String = (0..21).map(|_| "[[debt]]\nitem = \"x\"\nreason = \"y\"\nopened = \"2026-12-01\"\nexpires = \"2027-01-01\"\n").collect();
-        assert!(errors(&many, STEPS_OK, "2026-12-05")[0].contains("21 rows"));
+        assert!(errors(&many, STEPS_OK, "", "2026-12-05")[0].contains("21 rows"));
     }
 
     #[test]
-    fn one_step_is_open_at_a_time() {
-        let two = format!("{STEPS_OK}p1.3\t2026-12-01T02:00Z\t\n");
-        assert!(errors("", &two, "2026-12-01")[0].contains("2 steps open"));
-        assert!(errors("", STEPS_OK, "2026-12-01").is_empty());
+    fn steps_on_one_chain_are_not_open_together() {
+        let table = "| p1.2 a | x | p1.1 | S | e |\n| p1.3 b | x | p1.2 | S | e |\n| p1.4 c | x | p1.1 | S | e |\n";
+        let chain = format!("{STEPS_OK}p1.3\t2026-12-01T02:00Z\t\n");
+        assert!(errors("", &chain, table, "2026-12-01")[0].contains("p1.3 depends on p1.2"));
+        let lanes = format!("{STEPS_OK}p1.4\t2026-12-01T02:00Z\t\n");
+        assert!(errors("", &lanes, table, "2026-12-01").is_empty());
+        assert!(errors("", STEPS_OK, table, "2026-12-01").is_empty());
     }
 
     #[test]

@@ -434,7 +434,7 @@ built = false
 [[check]]
 id = "step.open"
 tier = "commit"
-oracle = "`plan/next/steps.tsv` has at most one open step; a step over 2x its size is flagged in the erosion report"
+oracle = "two open steps never lie on one dependency chain of migration.md's Depends column; a step starts only after every step it depends on exited"
 built = true
 run = "cargo xtask arch"
 step = "p1.3"

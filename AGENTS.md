@@ -119,6 +119,6 @@ enforces it; `cargo xtask arch` (the hook and CI) runs them.
 - A stage shows a decision only as a `log` event (`ev!`), never a print; debugging adds events for the general decision and keeps them. [check: arch.purity]
 - Queries run through `Db::get` and optimizer passes through `pass`, so each is traced with no log line of its own. [check: arch.traced]
 - A status row gets worse only through an unexpired `tests/debt.toml` row. [check: ledger.expiry]
-- A migration step closes with `cargo xtask step exit`, which runs its exit check; one step is open at a time. [check: exit.steps, step.open]
+- A migration step closes with `cargo xtask step exit`, which runs its exit check; steps on one dependency chain are never open together. [check: exit.steps, step.open]
 - Every requirement cites checks that exist. [check: req.linked]
 - This file stays under 150 lines and every rule names its check. [check: arch.agents-rules]
