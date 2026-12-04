@@ -4099,6 +4099,7 @@ traits/HasId/Comm--id.cp	35	1	35
 traits/Hash/Array--hash.cp	80	4	80
 traits/Hash/Hash61--hash.cp	58	2	58
 traits/Hash/List--hash.cp	84	4	84
+traits/Hash/Pack--hash.cp	36	2	36
 traits/Hash/Str--hash.cp	33	2	33
 traits/Hash/Tuple1--hash.cp	31	2	31
 traits/Hash/Tuple2--hash.cp	31	2	31

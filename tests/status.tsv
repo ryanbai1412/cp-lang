@@ -20285,6 +20285,10 @@ traits/Hash/List--hash.cp	check	next	pass
 traits/Hash/List--hash.cp	run	canonical	pass	
 traits/Hash/List--hash.cp	run	engine	pass	
 traits/Hash/List--hash.cp	run	interp	pass	
+traits/Hash/Pack--hash.cp	check	next	pass	
+traits/Hash/Pack--hash.cp	run	canonical	pass	
+traits/Hash/Pack--hash.cp	run	engine	pass	
+traits/Hash/Pack--hash.cp	run	interp	pass	
 traits/Hash/Str--hash.cp	check	next	pass	
 traits/Hash/Str--hash.cp	run	canonical	pass	
 traits/Hash/Str--hash.cp	run	engine	pass	
