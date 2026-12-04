@@ -31,7 +31,7 @@ for (from, to) in walkways: into[to].push(from)
 let on_foot = bfs(s => into[s], from: [Station.last!])  // minutes to walk to station n, none if impossible
 
 // Ride to a stop, get off and walk. The best stop is kept under the swaps.
-fn arrival(i: Stop) -> ?Int: i.ord + on_foot[line[i]]?
+fn arrival(i: Stop) -> ?Int = i.ord + on_foot[line[i]]?
 var fastest = SegTree<Stop, ?Int>(min, [Stop] i => arrival(i))
 for (x, y) in swaps:
     line.swap(x, y)
