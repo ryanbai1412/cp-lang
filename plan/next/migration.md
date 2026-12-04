@@ -28,7 +28,7 @@ guard; do not port tests whose oracle died.
 ## Steps (stage 7)
 
 Order (2026-12-02): p1.1-p1.6 done; p2.9 done out of order (old pipeline and old tools deleted,
-crates renamed); then p1.7, p1.7a, p1.9, p1.8, p2.1, p2.3, p2.4 with p2.2's gates, p2.6, p2.5,
+crates renamed); then p1.7, p1.7a, p1.9, p1.10, p1.8, p2.1, p2.3, p2.4 with p2.2's gates, p2.6, p2.5,
 p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary to compare with.
 
 | Step | Change | Depends | Size | Exit (`xtask exit <step>`) |
@@ -44,9 +44,8 @@ p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary 
 | p1.7 ownership | ownership v2 (decision 763) in six steps, `plan/next/research/ownership-v2/p17-plan.md`: signatures, lent type-argument marks, body rules, std, lower, gate; `own::check` the only error path | p1.6 | L | `case.ownership-rules`; generated rule x kind x context grid; callee-edit test; corpus `own` rows no worse per (case, stage, config) |
 | p1.7a backend session | `Backend::start -> Session` (run, step, snapshot/restore, cancel, call) over interp and engine | p1.6 | M | `case.session-agree` |
 | p1.8 other phase-1 checks | diag metrics, debug/release, input model, user impls, library parity, C++ speed bench | p1.3 | L | every remaining phase-1 row built |
-| p1.9 parallel front end | `cpl-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
-| p1.10 checker | the checker migration K0-K9, `design/check.md` section 8 (sub-steps p1.10a-l): cause-carrying errors, unsolved never broken, `Solver`/`Env`/`Sink`/`Answer`, one resolution fact per token, depth cap | p1.9 | L | `recover.far` falls with no stability row falling; `recover.no-internal`, `check.one-fact`, `check.no-open-after-close`; `check.error-pending` 0; `incr.body-edit-local` no worse |
-| p1.11 items queries | `Decls` replaced by per-item and per-module queries, `design/items.md` 7a (I0-I7); runs beside p1.10 (its K8 is I3-I6) | p1.9 | L | `incr.blank-line-local`, `incr.body-edit-local`, `incr.signature-edit-local`, `incr.impl-edit-local`, `incr.add-item-local` at target; `arch.no-decls-reach` 0 |
+| p1.9 parallel front end | `cpl-db`: sharded memo locks, waiting on a key another thread computes, cycle settlement independent of thread order; link builds each instance as its own query (no `Rc`/`RefCell` in layer crates; cpl-check excepted, p1.10 K5 closes it) | p1.7 | M | `case.parallel-agree`: verdicts and work counters equal at 1 and N threads |
+| p1.10 checker and items | the checker migration (`design/check.md` 8) and `Decls` replaced by queries (`design/items.md` 7a), one interleaved list: K0, K0.5, I0, I1, K1, K2, I2, I2b, K3a-c, I3, K4, K5, I4, K6a, K6b, I5, K7, I6, K8, I7, K9 | p1.9 | L | `recover.far` falls with no stability row falling; `recover.no-internal`, `check.one-fact`, `check.no-open-after-close`; `check.error-pending` 0; every `incr.*` at target; `arch.no-decls-reach` 0 |
 | p2.1 api | api core + api-edit, api-run (on sessions), api-doc; one JSON schema; one edit engine; edit counter | p1.5, p1.7a | L | `test.json-schema`; `counter.edit-work`; tool-to-old-crate edge count printed, falling from here on |
 | p2.2 editor gates | corpus completion replay, hover-types, broken files, cursor cases: built with the lsp, bars set on the new lsp and ratcheted upward | p2.1 | M | the four checks built; bars recorded |
 | p2.2a editor release | api thin slice, lsp, wasm and the site deploy on it (`design/editor/`), then the first-release features widened | p2.1 core, W1 | L | `smoke.playground`, `lsp.wasm-agree`, `wasm.size` |

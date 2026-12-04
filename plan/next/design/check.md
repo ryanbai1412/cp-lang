@@ -1,6 +1,6 @@
 # Design: checker (bodies, facts, input model)
 
-Status: revision 3, proposed 2026-12-04. Owner: the lead session. Implementers build exactly this;
+Status: revision 3.1, proposed 2026-12-04. Owner: the lead session. Implementers build exactly this;
 a change to it is an edit to this doc first, reviewed like the original. Companion: `items.md`
 (signatures, scopes, impls, `lookup_member`, `solve`, its own step list I0–I7),
 `editor/resolution.md` (name facts), `editor/recovery.md` (broken code), `db.md`.
@@ -54,6 +54,13 @@ Requirements owned: `lang.std-ordinary`, `diag.one-per-cause`, `diag.first-on-br
 - Steps reordered and split: `close` before causes, causes in three steps, facts-stability and
   keystroke gates on every step, and the step rows go into `migration.md` (8).
 
+### 0.2a Revision 3.1 (final-gate review, `final-gate-review.md`)
+
+Keys by visibility (`vis_of`) so std never depends on a program; `scc_of`/`result_type` are
+check's; header and `use` tokens recorded by `resolve`; punned tokens and `self` fields placed;
+open receivers, parse-damaged statements and copy duplicates specified; one interleaved step with
+items; K0's harness inlined; S5 and a lambda-arity case gated.
+
 ### 0.3 The scenarios this design is judged on
 
 Base program: `add(a, b)`, `main` with `n`, `xs: List<Int>`, a push loop, `total`, `m = add(total, 1)`.
@@ -101,9 +108,14 @@ Base program: `add(a, b)`, `main` with `n`, `xs: List<Int>`, a push loop, `total
 - `resolve(item) -> Arc<NameFacts>`: reads the item's syntax and `scope` of its module (and the
   scopes of what that scope imports). The only checker query that reads a scope.
 - `body(item) -> Arc<TypedBody>`: reads `resolve(item)`, `signature` of each item `NameFacts`
-  names, items' memoized `members(head, name)` and `impls_for(trait, head)` (items.md 2a), and
-  `role`. For an item in an SCC of inferred results (`-> _`, R06.2.3), `body(i)` is
-  `scc_bodies(scc)[i]`, which checks the SCC's bodies once and gives `result_type(scc)`.
+  names, items' memoized `members(vis_of(item), head, name)`, `member_names(vis_of(item), head)`,
+  `impls_for(vis_of(item), trait, head)` and `role(vis_of(item), r)` (items.md 2a). A generic
+  library body sees program impls only through bounds on its parameters, so std bodies never
+  depend on a program. For an item in an SCC of inferred results (`-> _`, R06.2.3), `body(i)` is
+  `scc_bodies(scc)[i]`, which checks the SCC's bodies once and gives `result_type(scc)`. `scc_of(item)` and
+  `result_type(scc)` are check queries (`check::Cx`): `scc_of` reads `resolve` of the `-> _`
+  items and names an SCC by its smallest `ItemId`; items' `signature` leaves an omitted result as
+  `Ty::Hole`, and a reader of a `-> _` callee asks `result_type(scc_of(callee))`.
 - A copy or instance of another fn: `copy_body(fn, Copy { ctx, targs })` (5.3) until decision
   756's deletion of per-instance checking lands as its own step (8, K6b).
 - `facts(item)`, `input_model(root)` read only `TypedBody`s.
@@ -186,6 +198,7 @@ never `Error`).
 | condition (`stmt.rs` ~480) | unify with `Bool` | silent |
 | pattern (`pattern.rs` ~285) | unbuilt, as today | bind names, silent |
 | member list (`members.rs` ~32/221/235), `has_impl` (`member.rs` ~171) | open / empty | empty |
+| method or field on an open receiver (`var xs = []; xs.ma`) | an obligation retried when the variable is bound; still open at `close`: one E0806 at the receiver ("type not known here"), the member node `Error(Said(that))` | silent |
 | static member lookup (`member.rs` ~472), `range.rs` ~561 | none, as for `Param` | none |
 | `domain.rs` ~60 | rewind, unbuilt | rewind, silent |
 | exhaustiveness (`variants.rs` ~441) | no count | no count |
@@ -199,8 +212,9 @@ never `Error`).
 
 A statement whose subtree holds a parser `Missing`/`Error` node publishes to later statements only
 its annotation, or `Error(Parse(span))` for what it binds without one. Its inner nodes keep their
-own types for hover and completion. Ownership's pre-link check skips a body with any `Parse`
-cause.
+own types for hover and completion. A statement whose only damage is a `Missing` closing
+delimiter publishes its inferred type (`let v = [1, 2` gives `v: List<Int>`). Ownership's
+pre-link check skips a body with any `Parse` cause.
 
 ## 5. Inside `body(item)`: state by lifetime
 
@@ -246,7 +260,8 @@ A copy or instance of another fn (`nested`, `check_instance`) is a fresh `Check`
 `Solver`, `Env` and `Sink`, as its own query; `Body::open`/`reopen` and the `check_fn` resets go,
 because each `Check` owns its state. A copy's `Sink` records no resolutions. A library constant is
 `const_body(c)`, which reads global ranges from top-level facts, never the reader's body; a cycle
-is the database's cycle diagnostic.
+is the database's cycle diagnostic. Until K6b deletes per-instance checking, a copy's
+diagnostics are deduplicated by (node, code) against the generic check's.
 
 ### 5.4 Probes and modes
 
@@ -277,12 +292,17 @@ policy.
 
 ## 6. Name facts: one owner per node
 
-1. `resolve(item)` resolves every name whose meaning needs no types: locals, params, items,
-   modules, library roots, labels, decorators, domains, context fields. It records
+1. `resolve(item)` resolves every name token in the item's text, header included, whose meaning
+   needs no types: locals, params, items, modules, library roots, labels, decorators, domains,
+   context fields. Items' `signature_syntax` calls the same `resolve_header(scope, syntax)` and
+   records nothing. `use` lines belong to `ItemId::uses(module)`, a per-module item whose
+   `resolve` records their tokens. It records
    `NameFacts: NodeMap<Resolution>` and the completion scope tree.
 2. `body(item)` records only type-dependent resolutions through `Sink::resolve(node, r)`: members,
-   methods, operators, record fields and named-argument labels, overload choices, `T.m` and
-   `t.Pre` (they need a binding's type). A node in `NameFacts` cannot be inserted in `Sink`, and
+   methods, operators, record fields and named-argument labels, bare `self` fields, overload
+   choices, `T.m` and `t.Pre` (they need a binding's type). A punned token (`f(x:)`, `S(x:)`)
+   has its value in `NameFacts` and its label written once through `Sink::resolve_also(node, r)`,
+   filling `Resolved::also`: the only second write allowed. A node in `NameFacts` cannot be inserted in `Sink`, and
    neither map accepts a second insert, in every build.
 3. Unresolved uses of one spelling in one item share one diagnostic at the first use, with near
    names, the other uses as related spans; those uses get `Unresolved(Said(first))`. A token
@@ -298,29 +318,33 @@ policy.
 - Internal invariant failures are `CompilerBug { stage: Check, item, node }`, never a user
   diagnostic and never a panic.
 
-## 8. Migration: steps p1.10a–l, each green and measured
+## 8. Migration: step p1.10 (with items), each sub-step green and measured
 
-Each step is a row in `plan/next/migration.md` (p1.10, after p1.9, before p2.1), and every new
+The K rows below and items.md's I rows are one migration step, `p1.10 checker and items`, in
+`plan/next/migration.md`, run in this order: K0, K0.5, I0, I1, K1, K2, I2, I2b, K3a, K3b, K3c,
+I3, K4, K5, I4, K6a, K6b, I5, K7, I6, K8, I7, K9. Each sub-step is one or more commits, and every new
 check id gets a `plan/next/checks.toml` row with its step before the step closes. Every step is
 gated by the status ledger, `recover.far` falling **with no stability row falling**, and no
 regression in `bench.keystroke`, `incr.body-edit-local` and `incr.blank-line-local`. The lead
-designs and reviews every commit; one checker child implements in order.
+writes the design and reviews every commit before the next sub-step; one implementer (a child
+session, as Ryan approved on 2026-12-03) implements in order and stops if the code contradicts
+this doc.
 
 | Step | What | Gate beyond the above |
 |---|---|---|
-| K0 | the isolated check harness (rev 1 section 5); full mutant set nightly, sharded; a per-commit sample stratified by damage kind with a rotating seed; facts stability through the api; the S1–S21 cases; prefix family (every token prefix of 30 solutions); `perf.hostile-growth`; `recover.no-internal` counting CompilerBug and panics; metrics `recover.far`, `check.error-sites`, `check.infer-fields`, `metric.diag-cascade` | baselines against the intact file |
+| K0 | the isolated check harness: source in, printed typed body out (types at `// at $n: type ...` markers, resolutions, diagnostics), milliseconds per case without lowering, every R02–R09 rule with check cases, std and accepted corpus programs with zero diagnostics and no `Error`; full mutant set nightly, sharded; a per-commit sample stratified by damage kind with a rotating seed; facts stability through the api; the S1–S21 cases; prefix family (every token prefix of 30 solutions); `perf.hostile-growth`; `recover.no-internal` counting CompilerBug and panics; metrics `recover.far`, `check.error-sites`, `check.infer-fields`, `metric.diag-cascade` | baselines against the intact file |
 | K0.5 | the two panic classes (`imports.rs`, resolved twice); probes leaving `resolved` entries | panics 0 |
-| K1 | `Ty::Hole`; sentinels (4.1); std firewall test | `check.error-sites` falls; S21 |
-| K2 | `VarOrigin`, remembered failures, `close` (4.2), `zonk` stops mapping, `Var ~ Error` binds nothing | the four regression cases; S16/S17; 0 open after close |
+| K1 | `Ty::Hole`; sentinels (4.1); `open_holes` maps only `Hole` to a fresh `Var`, a signature's `Error` stays `Error` | `check.error-sites` falls; S21 (the std firewall gate is I5's) |
+| K2 | `VarOrigin`, remembered failures, `close` (4.2), `zonk` stops mapping, `Var ~ Error` binds nothing; until K3a `close` produces cause-less `Error`, the remembered failure is a flag, and K3b fills causes | the four regression cases; S16/S17; 0 open after close |
 | K3a | `Error(Cause)` with a temporary `Cause::Pending`, mechanically, in every crate | `check.error-pending` recorded |
 | K3b | sites classified one or two files per commit through `Sink`; 4.3's node rule | `check.error-pending` falls; `recover.far` falls |
 | K3c | `Pending` and the driver's E9999 filter deleted | 0 E9999, 0 CompilerBug on all cases |
-| K4 | the consumer table (4.3), items' matching included; 4.4 | S3, S10, S15 |
-| K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published | `check.infer-fields` falls; no cells in cpl-check (closes p1.9's exit for this crate) |
+| K4 | the consumer table (4.3), items' matching included; 4.4 | S3, S5 (arguments of an unresolved callee keep types), S10, S15 |
+| K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
 | K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |
 | K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case |
 | K7 | `resolve(item)`; one-insert `Sink::resolve`; 6.3; editor reads facts only; other recording sites deleted | `check.one-fact`; editor sweep floors hold; S4 |
-| K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries) | count of `Decls` reads in cpl-check: 0 |
+| K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries; the gate is reached at I6) | count of `Decls` reads in cpl-check: 0 |
 | K9 | layers (5.5); depth (5.6) if not already done; file/fn caps | cpl-check overrides in `arch-allow.toml`: 0 |
 
 ## 9. Budgets

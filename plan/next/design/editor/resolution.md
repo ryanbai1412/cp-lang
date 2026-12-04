@@ -118,7 +118,7 @@ Rules:
   `call_named`, `punned`, labels), `lambda.rs` (`filled`, `forwarding`, `defaulted_fn_value`,
   params), operators, binders (`bind_as`, `let_bind`, `var a: T`, `for`, params).
 - **R4** A body with errors records every token it checked; an unresolved token records
-  `Error { wanted }` and has a diagnostic (check.md 4b.2), except `ParamMember`, which is not an
+  `Unresolved { cause: Cause, wanted: Wanted }` and has a diagnostic (check.md 6.3), except `ParamMember`, which is not an
   error.
 
 ## 3. Speculation
