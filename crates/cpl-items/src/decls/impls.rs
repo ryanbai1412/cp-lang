@@ -779,29 +779,28 @@ impl<'a> Impls<'a> {
                     tr: b.tr,
                     args: b.args.iter().map(|x| sub.ty(x)).collect(),
                 };
-                (!self.meets(a, &b)).then(|| (a.clone(), b))
+                (!self.holds(a, &b)).then(|| (a.clone(), b))
             });
             // A blanket impl stands for the trait only when it is the trait's one impl at these
-            // arguments (`impl<T: Show, M> ShowPart<M> for T`); one among many (a `Show` for
-            // every `Domain`) is not why `?Int` lacks `Show`.
+            // arguments (`impl<T: Show, M> ShowPart<M> for T`) or reaches `t` through `t`'s own
+            // impls of the bound it misses (`max`'s `Folds` through its `FromOp`); one among many
+            // (a `Show` for every `Domain`) is not why `?Int` lacks `Show`.
+            let own = |a: &Ty, tr| {
+                (self.impls_of(tr)).any(|o| !o.blanket() && self.fits_impl(o, a).is_some())
+            };
             let sole = || {
                 (self.impls_of(r.tr))
                     .filter(|o| self.impl_args_for(o, &Ty::Error, &r.args).is_some())
                     .count()
                     == 1
             };
-            let unmet = unmet.filter(|_| !im.blanket() || sole());
+            let unmet = unmet.filter(|(a, b)| !im.blanket() || sole() || own(a, b.tr));
             let Some(next) = unmet else {
                 break;
             };
             (t, r) = next;
         }
         (t, r)
-    }
-    /// Whether `t` has an impl of `r` with its trait arguments, its bounds met as `has_impl`
-    /// meets them.
-    fn meets(&self, t: &Ty, r: &TraitRef) -> bool {
-        self.holds(t, r)
     }
     /// Whether `t` has an impl of `tr` at any arguments, its parameters taken to meet the
     /// impl's bounds.

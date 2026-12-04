@@ -12,7 +12,8 @@ Point add and range sum over anything with `+` and `-` (`Int`, `Mod<P>`).
 
 Fields: `t: List<T>`.
 
-- `fn new(a: ?[D]T = None) -> Fenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A Fenwick tree over `D`: all zeros, or holding the values of `a` when given.
+- `fn new() -> Fenwick<D, T> where T: Zero` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; An all-zero Fenwick tree over `D`.
+- `fn new<S: Summand>(a: [D]S) -> Fenwick<D, S.Sum> where S.Sum: Add + Sub` — \(O(\lvert D \rvert)\) time; memory |D| + 1 values; A Fenwick tree holding the values of `a`, its sums in what `a`'s elements sum in (`Summand`): over `a: [V]1..=1e9` it holds `Int`s, never values of `1..=1e9` (R03.1.7).
 - `fn add(mut self, i: D, x: T)`
 - `fn prefix(self, b: Cut<D>) -> T where T: Zero`
 - `fn fold(self, r: Range<D>) -> T where T: Zero` — \(O(\log \lvert D \rvert)\); The sum over the positions of `r`: `prefix(r.r) - prefix(r.l)`.; traps: when a non-empty `r` reaches outside `D`

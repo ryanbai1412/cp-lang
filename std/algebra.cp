@@ -156,6 +156,118 @@ impl<T: Ord + Clone> FromOp<?T> for type_of(min):
     )
     fn extreme(self) -> ?Extreme = Some(Extreme.Min)
 
+/// What a sum of `Self` values is held in: `Self` for a type with `+` and a zero (`Int`, `Mod<P>`,
+/// `F64`), and `Int` for a range type, which `+` does not keep in range (R03.1.7). `Prefix(a)` and
+/// `Fenwick(a)` hold their sums in it, so over `a: [V]1..=1e9` they hold `Int`s.
+///
+/// example: `domain V = 0..2; let a: [V]1..=1e9 = [1e9, 1e9]; Prefix(a).all == 2e9`
+/// example: `Fenwick([2, 3]).all == 5`
+@on_unimplemented("a sum of `{T}` values needs `+` and a zero to start from")
+pub trait Summand:
+    /// The type a sum of these values is held in.
+    type Sum
+    /// The zero of the sum.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `domain V = 0..0; let a: [V]1..=9 = []; Prefix(a).all == 0`
+    @get fn none() -> Self.Sum
+    /// `self` read as its sum's type: free, a range value read as `Int` or `self` itself.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `domain V = 0..1; let a: [V]0..=255 = [255]; Fenwick(a).all + 1 == 256`
+    fn widen(var self) -> Self.Sum
+
+impl<T: Add + Zero> Summand for T:
+    type Sum = T
+    @get fn none() -> T = T.zero
+    fn widen(var self) -> T = self
+
+impl Summand for _..=_:
+    type Sum = Int
+    @get fn none() -> Int = 0
+    fn widen(var self) -> Int = Int(self)
+
+/// What a fold over `T` elements accumulates in: the operation's choice (R03.1.7). The
+/// arithmetic and bit operations `+`, `*`, `^`, `|`, `&` over range elements accumulate in `Int`,
+/// since a range is not closed under them, and every other operation keeps `T`, so `max` and
+/// `min` over a range fold to its ends when empty (decisions 456, 580). `fold`, `scan`,
+/// `prefix_fold` and `Prefix` take an operation through it.
+///
+/// example: `let a: List<1..=9> = [9, 9]; a.fold(+) == 18`
+/// example: `let a: List<1..=9> = []; a.fold(max) == 1`
+/// example: `[2, 3].fold(*) == 6`
+pub trait Folds<T>:
+    /// The type a fold accumulates in.
+    type Acc = T
+    /// `x` read as the accumulator: free, a range value read as `Int` or `x` itself.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `let a: List<1..=9> = [9, 9]; a.fold(Monoid<Int>.of(+)) == 18`
+    fn into_acc(self, var x: T) -> Self.Acc = x
+    /// The monoid the fold runs over its accumulator.
+    ///
+    /// cost: \(O(1)\)
+    /// traps: never
+    /// example: `let a: List<1..=9> = []; a.fold(Monoid<Int>.of(*)) == 1`
+    fn acc_monoid(self) -> Monoid<Self.Acc>
+    /// Whether the operation is `+`, so a prefix table of it answers a range by subtracting.
+    fn folds_sum(self) -> Bool = false
+
+impl<T> Folds<T> for Monoid<T>:
+    fn acc_monoid(self) -> lends Monoid<T> = self
+
+impl<T> Folds<T> for Comm<T>:
+    fn acc_monoid(self) -> lends Monoid<T> = self.monoid()
+
+impl<T, M: FromOp<T>> Folds<T> for M:
+    fn acc_monoid(self) -> Monoid<T> = self.monoid()
+    fn folds_sum(self) -> Bool = self.sums()
+
+/// A monoid over `Int` folds range elements as `Int`s, as the bare operators do.
+impl Folds<_..=_> for Monoid<Int>:
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> lends Monoid<Int> = self
+
+impl Folds<_..=_> for Comm<Int>:
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> lends Monoid<Int> = self.monoid()
+
+impl Folds<_..=_> for type_of(gcd):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(gcd)
+
+impl Folds<_..=_> for type_of(+):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(+)
+    fn folds_sum(self) -> Bool = true
+
+impl Folds<_..=_> for type_of(*):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(*)
+
+impl Folds<_..=_> for type_of(^):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(^)
+
+impl Folds<_..=_> for type_of(|):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(|)
+
+impl Folds<_..=_> for type_of(&):
+    type Acc = Int
+    fn into_acc(self, var x) -> Int = Int(x)
+    fn acc_monoid(self) -> Monoid<Int> = Monoid<Int>.of(&)
+
 /// `f` of `a` and `b` when both are present, else whichever is (R02.4.6).
 fn present<T: Clone>(a: ?T, b: ?T, f: (T, T) -> T) -> ?T:
     if let Some(x) = a:

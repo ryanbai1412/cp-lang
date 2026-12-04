@@ -111,7 +111,13 @@ To force a width, name the type parameter: `SegTree<0..=4e9>(+, a)`. Every
 node write is then a range store under decision 148: checked builds trap
 with the node and the value, release truncates. A `Fenwick`, a `Prefix` and a `.sum()` over
 range-typed elements accumulate the same way: `Fenwick(a)` with
-`a: [V]1..=1e9` holds `Int` sums, never values of `1..=1e9`. Likewise a value of a range
+`a: [V]1..=1e9` holds `Int` sums, never values of `1..=1e9`. A fold over range-typed
+elements (`.fold(op)`, `.scan(op)`, `prefix_fold(op, a)`) accumulates in what
+the operation's impl chooses (`Folds<T>.Acc`): `Int` for `+`, `*`, `^`, `|`, `&`, `gcd` and a
+`Monoid<Int>`, each element read as an `Int` for free, and `T` for `max` and `min`, so an empty
+`List<1..=9>.fold(max)` is `1` (decisions 456, 580, 799). `Prefix(a)` and `Fenwick(a)`, which
+have no operation, hold sums in what the element type chooses (`Summand.Sum`): `Int` for a
+range type, and the type itself for one with `+` and a zero. Likewise a value of a range
 type is an `Int` wherever it is read: `max(lo - k, s.l)` with `s.l:
 0..=1e9` is an `Int`. (R03.1.7)
 

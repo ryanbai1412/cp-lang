@@ -108,6 +108,16 @@ impl Infer<'_> {
         (self.impls().impls_of(tr))
             .any(|im| !im.blanket() && self.impls().fits_impl(im, t).is_some())
     }
+    /// Whether an impl of `tr` for every type reaches `item` through bounds its own impls meet:
+    /// `impl<T, M: FromOp<T>> Folds<T> for M` gives `max` its `Folds`.
+    fn blanket_reaches(&self, item: &Ty, tr: TraitId) -> bool {
+        (self.impls().impls_of(tr)).any(|im| {
+            im.blanket()
+                && (im.bounds.iter())
+                    .filter(|(k, _)| im.for_ == Ty::Param(*k))
+                    .all(|(_, b)| self.has_impl(item, b.tr))
+        })
+    }
     /// The traits open type `v` is bound by so far.
     fn bounds_on(&self, v: usize) -> Vec<TraitId> {
         (self.b.obligations.iter())
@@ -119,7 +129,7 @@ impl Infer<'_> {
     /// whose bounds on its operand `item` meets.
     fn op_bound_fn(&self, v: usize, item: &Ty) -> Option<FnId> {
         let missing: Vec<TraitId> = (self.bounds_on(v).into_iter())
-            .filter(|tr| !self.has_impl(item, *tr))
+            .filter(|tr| !self.has_impl(item, *tr) && !self.blanket_reaches(item, *tr))
             .collect();
         // The `@from_op` fns of the structs with an impl of a missing bound, in declaration order.
         let mut by = Vec::new();

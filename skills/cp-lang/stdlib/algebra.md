@@ -38,6 +38,14 @@ What a structure handed an operation folds with: the operation's monoid.
 
 The extreme `min` (`Min`) or `max` (`Max`) keeps, as `FromOp.extreme` reports it.
 
+## `trait Summand`
+
+What a sum of `Self` values is held in: `Self` for a type with `+` and a zero (`Int`, `Mod<P>`, `F64`), and `Int` for a range type, which `+` does not keep in range (R03.1.7).
+
+## `trait Folds<T>`
+
+What a fold over `T` elements accumulates in: the operation's choice (R03.1.7).
+
 ## `trait GroupOp<T>`
 
 What a structure handed an invertible operation folds with: its group.

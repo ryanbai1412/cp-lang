@@ -4592,6 +4592,46 @@ print(m.monoid().op(2, 3), m.monoid().id)
 """
 out = "5 0"
 
+[case."Folds/Comm/acc_monoid"]
+code = """
+use std.algebra.{Folds}
+fn whole<T, M: Folds<T>>(m: M, xs: List<T>) -> M.Acc = m.acc_monoid().id
+let c = Monoid<Int>(1, (a, b) => a * b).commutative()
+let r: List<1..=9> = []
+print(whole(c, [2, 3]), whole(c, r))
+"""
+out = "1 1"
+
+[case."Folds/Comm/into_acc"]
+code = """
+use std.algebra.{Folds}
+fn first<T: Clone, M: Folds<T>>(m: M, xs: List<T>) -> M.Acc = m.into_acc(xs[0].clone())
+let c = Monoid<Int>(0, (a, b) => a + b).commutative()
+let r: List<1..=9> = [9]
+print(first(c, [4]), first(c, r) + 1)
+"""
+out = "4 10"
+
+[case."Folds/Monoid/acc_monoid"]
+code = """
+use std.algebra.{Folds}
+fn whole<T: Clone, M: Folds<T>>(m: M, xs: List<T>) -> M.Acc = m.acc_monoid().op(m.acc_monoid().id, m.into_acc(xs[0].clone()))
+let m = Monoid<Int>(0, (a, b) => a + b)
+let r: List<1..=9> = [9]
+print(whole(m, [5]), whole(m, r))
+"""
+out = "5 9"
+
+[case."Folds/Monoid/into_acc"]
+code = """
+use std.algebra.{Folds}
+fn first<T: Clone, M: Folds<T>>(m: M, xs: List<T>) -> M.Acc = m.into_acc(xs[0].clone())
+let m = Monoid<Int>(0, (a, b) => a + b)
+let r: List<1..=9> = [9]
+print(first(m, [4]), first(m, r) + 1)
+"""
+out = "4 10"
+
 [case."GroupOp/Group/group"]
 code = """
 let g = Group<Int>(0, (a, b) => a + b, a => -a)
@@ -5167,6 +5207,15 @@ print(m.try_best ?? -1, m.total)
 out = "-1 0"
 
 # One case each for a default body that every claimer keeps.
+
+[case."Folds/Monoid/folds_sum"]
+code = """
+use std.algebra.{Folds}
+fn adds<T, M: Folds<T>>(m: M, xs: List<T>) -> Bool = m.folds_sum()
+let r: List<1..=9> = [1]
+print(yes(adds(Monoid<Int>(0, (a, b) => a + b), [1])), yes(adds(+, [1])), yes(adds(+, r)), yes(adds(max, r)))
+"""
+out = "NO YES YES NO"
 
 [case."FromOp/Monoid/sums"]
 code = """

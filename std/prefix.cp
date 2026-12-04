@@ -7,7 +7,7 @@
 //! \(O(r \cdot c)\), then answer any `.fold(...)`, `.cut(k)` or `.prefix(...)` query in \(O(1)\).
 //! Use `Diff<D, T>()` or `Diff<R, C, T>()` for \(O(1)\) offline range/rectangle adds and \(O(n)\) /
 //! \(O(r \cdot c)\) `finish()`.
-use std.algebra.{Monoid, FromOp}
+use std.algebra.{Monoid, FromOp, Folds, Summand}
 use std.range.{Len, RingRange, ends, first_true}
 
 /// The n + 1 exclusive prefix folds, indexed by `D`'s cuts: `pre[c]` folds everything left of cut
@@ -67,8 +67,8 @@ use std.range.{Len, RingRange, ends, first_true}
     advice: "let out = xs.scan(+)",
     holes: "xs, out",
 )
-pub fn scan<D: Ordered, T: Clone, M: FromOp<T>>(self: [D]T, f: M, from: ?T = None) -> Prefix<D, T> =
-    Prefix<D, T>.of_scan(self, f, from)
+pub fn scan<D: Ordered, T, M: Folds<T>>(self: [D]T, f: M, from: ?M.Acc = None) -> Prefix<D, M.Acc> where M.Acc: Clone =
+    Prefix<D, M.Acc>.of_scan(self, f, from)
 
 /// Fill direction for an append-only `Prefix.filling(...)` table.
 pub enum FillOrder = Forward | Reverse
@@ -176,13 +176,13 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let p = Prefix<D, Int>([D] v => 1); p.all == 0 and p.fold(..) == 0`
     /// traps: never
     /// example: `domain D = 0..3; let p = Prefix<D, Int>([D] v => 1 + Int(v)); p.all == 6`
-    pub fn new(a: [D]T) -> Prefix<D, T> where T: Add + Zero:
-        var p: [D.cuts]T = T.zero
+    pub fn new<S: Summand>(a: [D]S) -> Prefix<D, S.Sum> where S.Sum: Add:
+        var p: [D.cuts]S.Sum = S.none
         var rises = true
         for i in D:
-            p[i.r] = p[i.l] + a[i]
-            if T: Ord:
-                if a[i] < T.zero: rises = false
+            let x = a[i].widen()
+            if falls(S.none, x): rises = false
+            p[i.r] = p[i.l] + x
         Prefix(p, true, rises, false)
 
     /// Create an append-only 1-D prefix/suffix sum table filled via `.set(i, x)` in `order`.
@@ -241,21 +241,20 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_scan(a, +, None).all == 0`
     /// traps: never (beyond what `f` traps on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_scan(a, +, None).all == 8`
-    pub fn of_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
-        let m = Monoid<T>.of(f)
-        var p: [D.cuts]T = from ?? m.id
+    pub fn of_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone:
+        let m = f.acc_monoid()
+        var p: [D.cuts]M.Acc = from ?? m.id
         var acc = from ?? m.id
         var rises = true
         var forward = true
         for (i, x) in a.items:
-            let next = m.op(acc, x)
-            if T: Ord:
-                if next < acc: rises = false
+            let next = m.op(acc, f.into_acc(x))
+            if falls(acc, next): rises = false
             acc = next
             let c = a.cut_after(i)
             if c != i.r: forward = false
             p[c] = acc.clone()
-        Prefix(p, forward and f.sums(), forward and rises, not forward)
+        Prefix(p, forward and f.folds_sum(), forward and rises, not forward)
 
     /// The suffix table of `a` under `f`, the table `a.rev.scan(f)` returns.
     ///
@@ -263,17 +262,17 @@ pub struct Prefix<D: Ordered, T>:
     /// empty: `domain D = 0..0; let a: [D]Int = [D] v => 1; Prefix<D, Int>.of_rev_scan(a, +, None).all == 0 and Prefix<D, Int>.of_rev_scan(a, +, Some(10)).all == 10`
     /// traps: never (beyond what `f` traps on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; Prefix<D, Int>.of_rev_scan(a, +, None).all == 8`
-    pub fn of_rev_scan<M: FromOp<T>>(a: [D]T, f: M, from: ?T) -> Prefix<D, T> where T: Clone:
-        let m = Monoid<T>.of(f)
-        var p: [D.cuts]T = from ?? m.id
+    pub fn of_rev_scan<S, M: Folds<S>>(a: [D]S, f: M, from: ?M.Acc) -> Prefix<D, M.Acc> where M.Acc: Clone:
+        let m = f.acc_monoid()
+        var p: [D.cuts]M.Acc = from ?? m.id
         var acc = from ?? m.id
         var forward = true
         for i in a.keys.rev:
-            acc = m.op(a[i], acc)
+            acc = m.op(f.into_acc(a[i]), acc)
             let c = a.cut_before(i)
             if c != i.l: forward = false
             p[c] = acc.clone()
-        Prefix(p, forward and f.sums(), false, true)
+        Prefix(p, forward and f.folds_sum(), false, true)
 
     /// The sum of `a[i]` for `i` in `r`, or `0` when `r` is empty: `prefix(r.r) - prefix(r.l)`.
     ///
@@ -678,14 +677,20 @@ pub struct Prefix<T: Add + Sub + Zero>:
 /// traps: never (beyond what `op` traps on)
 /// example: `prefix_fold(*, [2, 3, 4])[2] == 6`
 /// example: `prefix_fold(*, [2, 3, 4])[0] == 1`
-pub fn prefix_fold<D: Ordered, T: Clone, M: FromOp<T>>(op: M, a: [D]T) -> [D.cuts]T:
-    let m = Monoid<T>.of(op)
-    var p: [D.cuts]T = m.id
+pub fn prefix_fold<D: Ordered, T, M: Folds<T>>(op: M, a: [D]T) -> [D.cuts]M.Acc where M.Acc: Clone:
+    let m = op.acc_monoid()
+    var p: [D.cuts]M.Acc = m.id
     var acc = m.id
     for i in D:
-        acc = m.op(acc, a[i])
+        acc = m.op(acc, op.into_acc(a[i]))
         p[i.r] = acc.clone()
     p
+
+/// Whether `next` comes before `prev`, for a type with an order; never otherwise.
+fn falls<A>(prev: A, next: A) -> Bool:
+    if A: Ord:
+        return next < prev
+    false
 
 /// Offline difference array: `Diff<D, T>()` for 1-D ranges or `Diff<R, C, T>()` for 2-D grids.
 /// \(O(1)\) range/rectangle `add`, \(O(\lvert D \rvert)\) or \(O(\lvert R \rvert \cdot \lvert C \rvert)\) `finish`.

@@ -10722,3 +10722,26 @@ one of those, until none is left; a memo that read no dropped key is kept. A dro
 recomputed if asked again, as if never asked. This walks every memo's deps once a round, which
 is milliseconds against a closed document's check. Reverse: a revision-based collector (drop
 memos not verified for some revisions), if a remove ever needs to keep answers for a re-open.
+
+## 799. A fold's accumulator is its operation's choice, through `Folds<T>` (stdlib, 2026-12-04)
+
+`List<-1000..=1000>.scan(+)`, `List<0..=100>.fold(^)` and `prefix_fold(Monoid(0, f), a)` over
+`[3]1..=10` were E0606: `fold`, `scan` and `prefix_fold` accumulated in the element type, and a
+range is not closed under `+`. A fold over range elements in `Int` for every op (as `sum` does)
+would undo decision 580 (an empty `fold(max)` over `1..=9` is `1`) and add an identity closure
+per call; rebinding `T` to `Int` when a bound fails is order-dependent. So, by decision 456's
+mechanism, the operation's impl chooses: `Folds<T>` has `type Acc = T`, `into_acc` and
+`acc_monoid`, and every `FromOp<T>` operation gets it at `Acc = T` by one blanket impl.
+`Prefix(a)` and `Fenwick(a)` have no operation, so the element type chooses: `Summand` has
+`type Sum`, `none` and `widen`, at `Sum = T` for every `T: Add + Zero` by one blanket impl and
+at `Int` by `impl Summand for _..=_` (disjoint, as a range meets no `Add`). Both constructors
+hold `S.Sum`, widening each element as they build. `+`, `*`, `^`, `|`, `&`, `gcd`,
+`Monoid<Int>` and `Comm<Int>` have `impl Folds<_..=_>` (R08.4.5) at `Acc = Int`. `+` could fold
+through `Summand` instead (`impl<S: Summand> Folds<S> for type_of(+)` is written for its type,
+so it outranks the blanket, R08.1.2), but that adds a `widen` instance to every `+` fold over a
+non-range type, so it is not done. All are found by ordinary lookup, and
+`FromOp<T>` keeps its 47 bounds unchanged. A bare operator at a `Folds` bound stays its own
+item when the blanket reaches it through its own `FromOp` impls (R08.1.9), so `max` is not
+turned into `Monoid<Int>.of(max)`. The 43eaa7083 rebind-to-`Int` fallback is deleted. Reverse:
+`Acc` on `FromOp` itself, if a bound can one day say `M.Acc == T` so the 47 bounds could
+migrate.

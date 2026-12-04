@@ -13,7 +13,7 @@
 //! - Nearest smaller: `prev_smaller`/`next_smaller` (larger with `by: desc`), `prev_same`/`next_same`, `MonoStack`; sliding windows fold with `a.window_fold(k, op)` or `Window(op)` (`std.window`).
 //! - Coordinate compression: `let (domain C, xs) = compress(all)` -> `Compressed<C, T>` (`index_of`, `try_index_of`, `contains`, `first_ge`, `first_gt`, `last_le`, `last_lt`).
 
-use std.algebra.{Monoid, FromOp}
+use std.algebra.{Monoid, FromOp, Folds}
 use std.hash.{Hash, HashMap, HashSet}
 use std.math.{abs, popcount, bit}
 use std.prefix.{FillPrefix, Prefix}
@@ -1895,10 +1895,10 @@ pub trait Seq<T>:
     /// example: `[1, 2, 3].fold(+) == 6`
     /// example: `[3, 9, 6].fold(gcd) == 3`
     @free_form
-    fn fold<M: FromOp<T>>(self, op: M) -> T:
-        let m = Monoid<T>.of(op)
+    fn fold<M: Folds<T>>(self, op: M) -> M.Acc:
+        let m = op.acc_monoid()
         var acc = m.id
-        for x in self: acc = m.op(acc, x)
+        for x in self: acc = m.op(acc, op.into_acc(x))
         acc
     /// `self` without each value equal to the one before it: the value form of `dedup`, as `sorted` is of `sort`.
     /// Works on any `Seq`. \(O(n)\) time without hashing.
@@ -2193,14 +2193,13 @@ impl Mapped<S: Indexed<D, T>, T, U>:
     /// order: keyed by `D.cuts`, left to right
     /// traps: never (beyond what `op` and the map trap on)
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.map(x => x * 2).scan(+).cut(2) == 8`
-    pub fn scan<M: FromOp<U>>(
+    pub fn scan<M: Folds<U>>(
         self,
         op: M,
-        from: ?U = None,
-    ) -> Prefix<D, U> where D: Finite + Ordered, U: Clone:
-        var whole: [D]U = from ?? Monoid<U>.of(op).id
-        for (k, x) in self.items: whole[k] = x
-        Prefix<D, U>.of_scan(whole, op, from)
+        from: ?M.Acc = None,
+    ) -> Prefix<D, M.Acc> where D: Finite + Ordered, M.Acc: Clone:
+        let whole = [D] k => self.at(k)
+        Prefix<D, M.Acc>.of_scan(whole, op, from)
 
 /// \(O(1)\) to make. The view `zip(a, b)`: `a`'s elements paired with `b`'s by walk order, as many
 /// as the shorter has, keyed by `a`'s keys (R04b.1.3).
@@ -4562,12 +4561,12 @@ impl Rev<[D]T>:
     /// example: `domain D = 0..3; let a = [D] d => d.ord + 2; a.rev.scan(+).all == 9`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(+).suffix(D(1).l) == 5`
     /// example: `domain D = 0..3; let a: [D]Int = [3, 1, 4]; a.rev.scan(max).suffix(D(2).l) == 4`
-    pub fn scan<M: FromOp<T>>(
+    pub fn scan<M: Folds<T>>(
         self,
         f: M,
-        from: ?T = None,
-    ) -> Prefix<D, T> where D: Ordered, T: Clone =
-        Prefix<D, T>.of_rev_scan(self.src, f, from)
+        from: ?M.Acc = None,
+    ) -> Prefix<D, M.Acc> where D: Ordered, M.Acc: Clone =
+        Prefix<D, M.Acc>.of_rev_scan(self.src, f, from)
 
 impl<T> Sep<T> for T -> Bool:
     fn is_sep(self, x: T) -> Bool = self(x)

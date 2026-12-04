@@ -2,7 +2,7 @@
 //!
 //! start: `Fenwick`, `RangeFenwick`, `DualFenwick`, `Fenwick2D`
 //! example: `Fenwick([1, 2, 3]).all == 6`
-use std.algebra.{Group, Monoid, RangeFold}
+use std.algebra.{Group, Monoid, RangeFold, Summand}
 use std.math.{bit_ceil}
 use std.range.{Len, ends}
 use std.seq.{deduped, sum}
@@ -14,24 +14,32 @@ use std.seq.{deduped, sum}
 pub struct Fenwick<D: Ordered, T: Add + Sub>:
     t: List<T>
 
-    /// A Fenwick tree over `D`: all zeros, or holding the values of `a` when given. The values
-    /// must form a group under `+` and `-` (`Int`, `Mod<P>`, `F64`), since a range sum is one
-    /// prefix minus another.
+    /// An all-zero Fenwick tree over `D`. The values must form a group under `+` and `-`
+    /// (`Int`, `Mod<P>`, `F64`), since a range sum is one prefix minus another.
     ///
     /// cost: \(O(\lvert D \rvert)\) time; memory |D| + 1 values
     /// empty: `Fenwick<0..0, Int>().all == 0`
-    /// order: positions keep the domain `D` (of `a`, when given)
+    /// order: positions are the domain `D`
+    /// traps: never
+    /// example: `Fenwick<0..3, Int>().all == 0`
+    pub fn new() -> Fenwick<D, T> where T: Zero = Fenwick(List.filled(D.count + 1, T.zero))
+
+    /// A Fenwick tree holding the values of `a`, its sums in what `a`'s elements sum in
+    /// (`Summand`): over `a: [V]1..=1e9` it holds `Int`s, never values of `1..=1e9` (R03.1.7).
+    ///
+    /// cost: \(O(\lvert D \rvert)\) time; memory |D| + 1 values
+    /// empty: `domain V = 0..0; let a: [V]Int = []; Fenwick(a).all == 0`
+    /// order: positions keep the domain `D` of `a`
     /// traps: never
     /// example: `Fenwick([1, 2, 3]).all == 6`
-    /// example: `Fenwick<0..3, Int>().all == 0`
-    pub fn new(a: ?[D]T = None) -> Fenwick<D, T> where T: Zero:
-        var t = List.filled(D.count + 1, T.zero)
-        if let init = a:
-            for i in D:
-                let p = i.ord + 1
-                t[p] = t[p] + init[i]
-                let q = p + (p & -p)
-                if q <= D.count: t[q] = t[q] + t[p]
+    /// example: `domain V = 0..2; let a: [V]1..=1e9 = [1e9, 1e9]; Fenwick(a).all == 2e9`
+    pub fn new<S: Summand>(a: [D]S) -> Fenwick<D, S.Sum> where S.Sum: Add + Sub:
+        var t: List<S.Sum> = List.filled(D.count + 1, S.none)
+        for i in D:
+            let p = i.ord + 1
+            t[p] = t[p] + a[i].widen()
+            let q = p + (p & -p)
+            if q <= D.count: t[q] = t[q] + t[p]
         Fenwick(t)
 
     /// Add `x` to the value at position `i`: `a[i] += x`.

@@ -1868,6 +1868,10 @@ core-03/fn-fields-over-two-domains-share-a-layout.cp	run	canonical	pass
 core-03/fn-fields-over-two-domains-share-a-layout.cp	run	cpp	pass	
 core-03/fn-fields-over-two-domains-share-a-layout.cp	run	engine	pass	
 core-03/fn-fields-over-two-domains-share-a-layout.cp	run	interp	pass	
+core-03/fold-over-a-byte-field-is-int.cp	check	next	pass	
+core-03/fold-over-a-byte-field-is-int.cp	run	canonical	pass	
+core-03/fold-over-a-byte-field-is-int.cp	run	engine	pass	
+core-03/fold-over-a-byte-field-is-int.cp	run	interp	pass	
 core-03/generic-fn-reads-a-narrow-array-at-its-width.cp	check	next	wrong-reject	check: program:10:7: E0606: `Array<0..n, 1..=1000000000>` does not implement `Positional`
 core-03/i128-holds-past-int.cp	check	next	pass	
 core-03/i128-holds-past-int.cp	run	canonical	pass	
@@ -1998,6 +2002,14 @@ core-03/overflow-traps.cp	run	canonical	pass
 core-03/overflow-traps.cp	run	cpp	pass	
 core-03/overflow-traps.cp	run	engine	pass	
 core-03/overflow-traps.cp	run	interp	pass	
+core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	check	next	pass	
+core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	canonical	pass	
+core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	engine	pass	
+core-03/prefix-fold-of-an-int-monoid-over-range-elements.cp	run	interp	pass	
+core-03/prefix-fold-of-range-elements-in-a-fn.cp	check	next	pass	
+core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	canonical	pass	
+core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	engine	pass	
+core-03/prefix-fold-of-range-elements-in-a-fn.cp	run	interp	pass	
 core-03/prefix-range-elements-widen.cp	check	next	pass	
 core-03/prefix-range-elements-widen.cp	run	canonical	pass	
 core-03/prefix-range-elements-widen.cp	run	cpp	pass	
@@ -2008,6 +2020,14 @@ core-03/proofs-cross-no-calls.cp	run	canonical	pass
 core-03/proofs-cross-no-calls.cp	run	cpp	pass	
 core-03/proofs-cross-no-calls.cp	run	engine	pass	
 core-03/proofs-cross-no-calls.cp	run	interp	pass	
+core-03/range-elements-fold-by-bit-ops-in-int.cp	check	next	pass	
+core-03/range-elements-fold-by-bit-ops-in-int.cp	run	canonical	pass	
+core-03/range-elements-fold-by-bit-ops-in-int.cp	run	engine	pass	
+core-03/range-elements-fold-by-bit-ops-in-int.cp	run	interp	pass	
+core-03/range-elements-scan-by-plus-in-int.cp	check	next	pass	
+core-03/range-elements-scan-by-plus-in-int.cp	run	canonical	pass	
+core-03/range-elements-scan-by-plus-in-int.cp	run	engine	pass	
+core-03/range-elements-scan-by-plus-in-int.cp	run	interp	pass	
 core-03/range-field-niche.cp	check	next	pass	
 core-03/range-field-niche.cp	run	canonical	pass	
 core-03/range-field-niche.cp	run	engine	pass	
@@ -4407,15 +4427,6 @@ core-05/param-field-let-then-same-field-read.cp	check	next	pass
 core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
 core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
 core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	interp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	cpp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	interp	pass	
 core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
 core-05/place-under-a-user-at-beside-another-get.cp	check	next	unbuilt	check: program:19:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/plain-element-copies.cp	check	next	pass	
@@ -5435,7 +5446,7 @@ core-07/drop-while.cp	run	engine	pass
 core-07/drop-while.cp	run	interp	pass	
 core-07/entry-argsort-through-items.cp	check	next	wrong-reject	check: program:4:44: E0203: `Tuple2<Int, Int>` has no member `val`
 core-07/entry-find-and-rfind-give-keys.cp	check	next	wrong-reject	check: program:5:7: E0203: `Int` has no member `key`
-core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key` = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 40 more
+core-07/entry-generator-max-has-no-key.cp	check	next	pass	E0203: `Int` has no member `key` = help: its methods are `abs`, `add`, `after`, `ahead`, `back`, `before`, `bit`, `bitand`, `bitor`, `bitxor` and 41 more
 core-07/entry-in-a-var-source-is-a-place.cp	check	next	wrong-reject	check: program:5:1: E0401: only a variable, a field, or an element can be assigned to
 core-07/entry-items-walks-entries.cp	check	next	wrong-reject	check: program:7:7: E0203: `Tuple2<Int, Int>` has no member `key`
 core-07/entry-keeps-its-source-lent.cp	check	next	wrong-accept	wanted E0601 on line 6, ran and printed: 9
@@ -6163,6 +6174,14 @@ core-07/zip-takes-a-rev.cp	run	canonical	pass
 core-07/zip-takes-a-rev.cp	run	cpp	pass	
 core-07/zip-takes-a-rev.cp	run	engine	pass	
 core-07/zip-takes-a-rev.cp	run	interp	pass	
+core-08/a-bare-max-a-blanket-reaches-folds-a-range-by-its-ends.cp	check	next	pass	
+core-08/a-bare-max-a-blanket-reaches-folds-a-range-by-its-ends.cp	run	canonical	pass	
+core-08/a-bare-max-a-blanket-reaches-folds-a-range-by-its-ends.cp	run	engine	pass	
+core-08/a-bare-max-a-blanket-reaches-folds-a-range-by-its-ends.cp	run	interp	pass	
+core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	check	next	pass	
+core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	canonical	pass	
+core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	engine	pass	
+core-08/a-bare-op-a-blanket-reaches-beside-a-headed-impl.cp	run	interp	pass	
 core-08/a-bound-a-default-and-a-where-both-ask-is-one-error.cp	check	next	pass	E0606: `T` does not implement `One`
 core-08/a-bound-test-else-branch-sees-no-bound.cp	check	next	pass	E0203: `O` has no member `lab`
 core-08/a-callee-generic-is-not-the-receivers-of-the-same-name.cp	check	next	pass	
@@ -6481,7 +6500,7 @@ core-08/f64-operators-are-trait-impls.cp	run	canonical	pass
 core-08/f64-operators-are-trait-impls.cp	run	cpp	pass	
 core-08/f64-operators-are-trait-impls.cp	run	engine	pass	
 core-08/f64-operators-are-trait-impls.cp	run	interp	pass	
-core-08/false-law-no-ub.cp	check	next	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `FromOp`
+core-08/false-law-no-ub.cp	check	next	wrong-reject	check: program:8:9: E0606: `Sub` does not implement `Folds`
 core-08/field-trait-struct-opt-in.cp	check	next	pass	E0606: `Road` does not implement `HasW`
 core-08/field-trait.cp	check	next	pass	
 core-08/field-trait.cp	run	canonical	pass	
@@ -8679,7 +8698,7 @@ diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
 diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 diagnostics/upper-case-value-becomes-const.cp	check	next	pass	E0208: a value's name starts lowercase, not `N` = help: make it a `const`
-lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	wrong-reject	check: program:6:7: E0606: `-1000..=1000` does not implement `Add`
+lib-ops-ranges/an-operator-value-over-range-cells-is-over-ints.cp	check	next	unbuilt	check: program:6:25: slice: `!` on a `Int`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
 lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`
 lib-ops-ranges/fenwick-range-is-fold.cp	check	next	pass	
@@ -15156,7 +15175,7 @@ std-lazy/seq-fold-bulk-edits-match-brute.cp	run	canonical	pass
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	cpp	no-cxx	g++ failed on aa401b3f63b8468f.cpp: | aa401b3f63b8468f.cpp: In function ‘S6 f114(S6)’: | aa401b3f63b8468f.cpp:5777:13: error: no match for ‘operator=’ (operand 
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	engine	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	interp	pass	
-std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: `MaxSub` is a type, not a value
+std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0302: this function does not fit `(-9..=9) -> MaxSub`
 std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	
@@ -16720,7 +16739,10 @@ std-prefix/rev-scan-folds-right-of-each-cut.cp	run	canonical	pass
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	engine	pass	
 std-prefix/rev-scan-folds-right-of-each-cut.cp	run	interp	pass	
 std-prefix/rev-scan-is-suffix-fold.cp	check	next	wrong-reject	check: program:6:9: E0203: `Rev<List<Int>>` has no member `scan`
-std-prefix/scan-at-position-folds-through.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=9` does not implement `Add`
+std-prefix/scan-at-position-folds-through.cp	check	next	pass	
+std-prefix/scan-at-position-folds-through.cp	run	canonical	pass	
+std-prefix/scan-at-position-folds-through.cp	run	engine	pass	
+std-prefix/scan-at-position-folds-through.cp	run	interp	pass	
 std-prefix/scan-cut-call-index-is-a-cut.cp	check	next	wrong-reject	check: program:6:7: E0305: `Prefix<a range with run-time ends, Int>` is not indexed: it has no `Indexed` impl
 std-prefix/scan-empty-list.cp	check	next	pass	
 std-prefix/scan-empty-list.cp	run	canonical	pass	
@@ -16754,11 +16776,14 @@ std-prefix/scan-prefix-ends.cp	run	canonical	pass
 std-prefix/scan-prefix-ends.cp	run	engine	pass	
 std-prefix/scan-prefix-ends.cp	run	interp	pass	
 std-prefix/scan-range-array-int-index-is-an-error.cp	check	next	pass	E0320: an `Int` index into a cut table: a position and a cut are both `Int` here; `pre.cut(k)` folds the first `k`
-std-prefix/scan-sums-are-int.cp	check	next	wrong-reject	check: program:6:11: E0606: `1..=1000000000` does not implement `Add`
+std-prefix/scan-sums-are-int.cp	check	next	pass	
+std-prefix/scan-sums-are-int.cp	run	canonical	pass	
+std-prefix/scan-sums-are-int.cp	run	engine	pass	
+std-prefix/scan-sums-are-int.cp	run	interp	pass	
 std-prefix/scan-walks-its-running-folds.cp	check	next	wrong-reject	check: program:13:19: E0203: `Rev<List<Int>>` has no member `scan`
 std-prefix/was-diff1-names-diff.cp	check	next	pass	E0201: no `Diff1` in scope = help: did you mean `Diff`?
 std-prefix/was-prefix2-names-prefix.cp	check	next	pass	E0204: unknown type `Prefix2`
-std-prefix/word-on-strings-names-the-written-type.cp	check	next	pass	E0606: `Str` does not implement `Zero`
+std-prefix/word-on-strings-names-the-written-type.cp	check	next	pass	E0606: `Str` does not implement `Summand` = help: a sum of `Str` values needs `+` and a zero to start from
 std-rand/chance-pick.cp	check	next	pass	
 std-rand/chance-pick.cp	run	canonical	pass	
 std-rand/chance-pick.cp	run	cpp	pass	
@@ -20235,6 +20260,26 @@ traits/Filled/Array--filled.cp	run	canonical	pass
 traits/Filled/Array--filled.cp	run	cpp	pass	
 traits/Filled/Array--filled.cp	run	engine	pass	
 traits/Filled/Array--filled.cp	run	interp	pass	
+traits/Folds/Comm--acc_monoid.cp	check	next	pass	
+traits/Folds/Comm--acc_monoid.cp	run	canonical	pass	
+traits/Folds/Comm--acc_monoid.cp	run	engine	pass	
+traits/Folds/Comm--acc_monoid.cp	run	interp	pass	
+traits/Folds/Comm--into_acc.cp	check	next	pass	
+traits/Folds/Comm--into_acc.cp	run	canonical	pass	
+traits/Folds/Comm--into_acc.cp	run	engine	pass	
+traits/Folds/Comm--into_acc.cp	run	interp	pass	
+traits/Folds/Monoid--acc_monoid.cp	check	next	pass	
+traits/Folds/Monoid--acc_monoid.cp	run	canonical	pass	
+traits/Folds/Monoid--acc_monoid.cp	run	engine	pass	
+traits/Folds/Monoid--acc_monoid.cp	run	interp	pass	
+traits/Folds/Monoid--folds_sum.cp	check	next	pass	
+traits/Folds/Monoid--folds_sum.cp	run	canonical	pass	
+traits/Folds/Monoid--folds_sum.cp	run	engine	pass	
+traits/Folds/Monoid--folds_sum.cp	run	interp	pass	
+traits/Folds/Monoid--into_acc.cp	check	next	pass	
+traits/Folds/Monoid--into_acc.cp	run	canonical	pass	
+traits/Folds/Monoid--into_acc.cp	run	engine	pass	
+traits/Folds/Monoid--into_acc.cp	run	interp	pass	
 traits/FromInt/BigInt--from_int.cp	check	next	pass	
 traits/FromInt/BigInt--from_int.cp	run	canonical	pass	
 traits/FromInt/BigInt--from_int.cp	run	cpp	pass	
@@ -22960,3 +23005,12 @@ widths/sub-wraps-when-unchecked.cp	run	canonical	pass
 widths/sub-wraps-when-unchecked.cp	run	cpp	pass	
 widths/sub-wraps-when-unchecked.cp	run	engine	pass	
 widths/sub-wraps-when-unchecked.cp	run	interp	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	interp	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	check	next	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	canonical	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	cpp	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	engine	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	interp	pass	
