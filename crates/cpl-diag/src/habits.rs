@@ -861,6 +861,9 @@ pub static MAP_GET_DEFAULT: Shape = shape(
     "a default for a missing key is given with `??`: `{}`",
     "",
 );
+/// Other languages' argument labels and CP Lang's for the same argument: Python's
+/// `sorted(key=f)` is `sorted(by: f)` (`arg_name`).
+pub static ARG_NAMES: [(&str, &str); 1] = [("key", "by")];
 pub static ARG_NAME: Shape = shape(
     "arg_name",
     codes::UNKNOWN_ARG_NAME,

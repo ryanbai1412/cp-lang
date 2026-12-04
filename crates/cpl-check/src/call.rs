@@ -260,7 +260,11 @@ impl Infer<'_> {
                 self.items.f(first).name,
                 labels.join(" and ")
             );
-            self.err(span, Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text));
+            let mut msg = Msg::verdict(cpl_diag::codes::UNKNOWN_ARG_NAME, text);
+            let (help, fix) = self.label_habit(first, args, call).unzip();
+            msg.help = help;
+            msg.fixes.extend(fix);
+            self.err(span, msg);
             self.resolve_candidates(at, first);
         }
         found

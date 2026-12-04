@@ -18,7 +18,6 @@ const CHECKER: &str = "habits: checker port at the cause";
 const PARSER: &str = "habits: parser recovery, by construct family";
 
 const OWED: &[(&str, &str)] = &[
-    ("arg_name", CHECKER),
     ("arrow_lambda", PARSER),
     ("bad_operands_2", CHECKER),
     ("bare_tuple_pattern_2", PARSER),

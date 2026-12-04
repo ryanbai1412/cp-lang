@@ -1,6 +1,7 @@
 //! A member the receiver's type does not have: what the name likely meant (R08.1.4), and an
 //! `in` its type does not have: the scan it likely meant (R12.4.7), and an operator its impls
-//! take another right side for (R08.1.5).
+//! take another right side for (R08.1.5), and a label another language gives the argument
+//! (R06.1.6).
 use super::call::CallArg;
 use super::member::Called;
 use super::*;
@@ -220,6 +221,38 @@ impl<'a> Infer<'a> {
         };
         self.err_help(span, Msg::verdict(code, text), Some(help));
         Self::error_node(span)
+    }
+    /// `xs.sorted(key: f)`: a label no fn of `first`'s name takes, which another language gives
+    /// the argument a fn of it takes under CP Lang's label.
+    pub(super) fn label_habit(
+        &self,
+        first: FnId,
+        args: &[CallArg],
+        call: (usize, bool),
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let given: Vec<&str> = (args.iter()).filter_map(|a| a.label.as_deref()).collect();
+        let renamed = |a: &CallArg| {
+            let (_, ours) = cpl_diag::habits::ARG_NAMES
+                .iter()
+                .find(|(theirs, _)| a.label.as_deref() == Some(*theirs))?;
+            let swapped: Vec<&str> = (given.iter())
+                .map(|&g| {
+                    if Some(g) == a.label.as_deref() {
+                        *ours
+                    } else {
+                        g
+                    }
+                })
+                .collect();
+            decls::overload(self.items, self.facts, first, &swapped, call, self.log)?;
+            Some((*ours, a.label_at?))
+        };
+        let (ours, at) = args.iter().find_map(renamed)?;
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&ours]),
+            edits: vec![(self.b.item.at(at), ours.to_string())],
+        };
+        Some((cpl_diag::habits::ARG_NAME.say(&[&ours]), fix))
     }
     /// `b.is_empty` on a type with a `len` and no such member: it is empty when `len == 0`.
     fn empty_by_len(&self, rt: &Ty, name: Called<'_>) -> Option<(String, cpl_base::msg::Fix)> {
