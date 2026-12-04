@@ -161,6 +161,50 @@ impl Lw<'_> {
             ty: v.ty.clone(),
         }
     }
+    // A value read before any place is written (R01.6.4): a copy taken here, never a
+    // view, since the writes that follow change its place. A call's heap result may
+    // lend its arguments, so it is saved as a copy of the temp that holds it.
+    pub(super) fn owned(&mut self, x: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+        match self.operand(x, out) {
+            Expr {
+                kind: EK::Pass(p, true, s),
+                site,
+                ty,
+            } => Expr {
+                kind: EK::Pass(p, false, s),
+                site,
+                ty,
+            },
+            v @ Expr {
+                kind: EK::Call(..) | EK::Copy(_),
+                ..
+            } if !x.ty.copied(&cpl_items::fields::fields(self.items)) => {
+                let (ty, site) = (v.ty.clone(), v.site);
+                let p = match v.kind {
+                    EK::Copy(p) => p,
+                    _ => {
+                        let t = self.temp(ty.clone());
+                        out.push(Stmt::Let(t, v));
+                        Place::Local(t)
+                    }
+                };
+                let saved = self.temp(ty.clone());
+                let kind = EK::Pass(p, false, site);
+                let copy = Expr {
+                    site: 0,
+                    kind,
+                    ty: ty.clone(),
+                };
+                out.push(Stmt::Let(saved, copy));
+                Expr {
+                    site,
+                    kind: EK::Copy(Place::Local(saved)),
+                    ty,
+                }
+            }
+            v => v,
+        }
+    }
 }
 
 pub(super) fn writes_nothing<T: IrStage>(s: &Stmt<T>) -> bool {

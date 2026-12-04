@@ -1,16 +1,21 @@
 //! Contract 4: typed tree -> generic IR. No inference, no solver, no lookup:
 //! everything it needs is on the typed tree.
+mod call;
 mod captures;
 mod cond;
 mod doms;
+mod expr;
 mod frame;
 mod intrinsic;
 mod konst;
+mod ops;
 mod place;
+mod positions;
 mod region;
 mod show;
 mod structs;
 
+use call::TraitCall;
 use cpl_base::build::{CheckName, Checks};
 use cpl_base::ids::Span;
 use cpl_base::ids::{FileId, ItemId, SourceId};
@@ -25,6 +30,7 @@ use cpl_items::views::Signatures;
 use cpl_ty::intr::*;
 use cpl_ty::ty::*;
 pub use doms::{lowered_dom, lowered_doms};
+use expr::at;
 use frame::{Body, Frame, Head, Lift, Named, Out, Scope};
 pub use konst::lower_const;
 use show::shown_name;
@@ -317,567 +323,6 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
 }
 
 impl Lw<'_> {
-    /// The receiver type a bound's method is picked by; ownership marks it lent where the
-    /// receiver is (`cpl_own::lent`).
-    fn self_ty(recv: &TArg) -> Ty {
-        let (TArg::Value(v) | TArg::Mut(v)) = recv;
-        v.ty.clone()
-    }
-}
-
-impl Lw<'_> {
-    /// `a / b` or `a % b` where `div` checks are off: by zero it is 0 (R09.3.6), as IR every
-    /// backend runs alike. `b ^ b` is the zero of `b`'s type, and `b` itself the result then.
-    fn divided_or_0(
-        &mut self,
-        op: Intr,
-        vs: Vec<Expr<Ty>>,
-        site: Site,
-        ty: Ty,
-        out: &mut Vec<Stmt<Ty>>,
-    ) -> Expr<Ty> {
-        let mut vs = vs.into_iter();
-        let (Some(a), Some(b)) = (vs.next(), vs.next()) else {
-            self.out.errors.push(Unbuilt::Operator.into());
-            return Expr {
-                site,
-                kind: EK::Unit,
-                ty,
-            };
-        };
-        let b = self.spill(b, out);
-        let ex = |kind, ty: Ty| Expr { site, kind, ty };
-        let r = self.temp(ty.clone());
-        out.push(Stmt::Let(r, b.clone()));
-        let pair = |x: &Expr<Ty>, y: Expr<Ty>| vec![Arg::Value(x.clone()), Arg::Value(y)];
-        let zero = ex(EK::Intr(Intr::BitXor, pair(&b, b.clone()), 0), ty.clone());
-        let nonzero = ex(EK::Intr(Intr::Ne, pair(&b, zero), 0), Ty::Bool);
-        let q = ex(EK::Intr(op, pair(&a, b), site), ty.clone());
-        out.push(Stmt::If(
-            nonzero,
-            vec![Stmt::Assign(Place::Local(r), q)],
-            vec![],
-        ));
-        ex(EK::Copy(Place::Local(r)), ty)
-    }
-    fn expr(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
-        let ty = e.ty.clone();
-        let site = self.site(e.span);
-        let mk = |kind| Expr {
-            kind,
-            ty: ty.clone(),
-            site,
-        };
-        match &e.kind {
-            TK::Int(i) => mk(EK::Int(*i)),
-            TK::Float(b) => mk(EK::F64(*b)),
-            TK::Bool(b) => mk(EK::Bool(*b)),
-            TK::Unit => mk(EK::Unit),
-            // What the checker could not type traps where it runs (contract 4); the checker
-            // said why, and a build that reaches it is not clean.
-            TK::Error => {
-                out.push(Stmt::Check {
-                    kind: CheckKind::Untyped,
-                    cond: mk(EK::Bool(false)),
-                    msg: "a part with a type error ran".into(),
-                    site,
-                });
-                mk(EK::Intr(Intr::Unset, vec![], 0))
-            }
-            TK::Text(t) => mk(EK::Text(t.clone())),
-            TK::Unset => mk(EK::Intr(Intr::Unset, vec![], 0)),
-            TK::Var(_) | TK::Field(..) | TK::Payload(..) | TK::Slot(..) | TK::Unwrapped(_) => {
-                let p = self.place(e, out);
-                mk(EK::Copy(p))
-            }
-            TK::Variant(i, x) => mk(self.variant(*i, x, out)),
-            TK::Tag(x) => mk(self.tag(x, out)),
-            TK::Call { f, recv, args } => {
-                let fd = self.items.f(f.decl);
-                let a = self.args(recv.as_deref(), args, out);
-                // A trait's intrinsic fn was checked into a body (`Domain`'s), called as any fn.
-                let inline = fd.intrinsic.filter(|_| !(self.checked)(f.decl));
-                let call = if let Some(n) = inline {
-                    let op = n.op().unwrap_or_else(|| {
-                        self.out.errors.push(
-                            Unbuilt::Intrinsic {
-                                name: n.id().to_string(),
-                            }
-                            .into(),
-                        );
-                        Intr::RawGet
-                    });
-                    mk(EK::Intr(op, a, site))
-                } else {
-                    Expr {
-                        site,
-                        kind: EK::Call(Target::Fn(f.clone()), a, site),
-                        ty: ty.clone(),
-                    }
-                };
-                self.spill(call, out)
-            }
-            TK::CallTrait {
-                tr,
-                method,
-                recv,
-                self_ty,
-                targs,
-                sets,
-                args,
-                ctx,
-            } => {
-                let a = self.args(recv.as_deref(), args, out);
-                let self_ty = match recv {
-                    Some(r) => Self::self_ty(r),
-                    None => (**self_ty).clone(),
-                };
-                let call = mk(EK::Call(
-                    Target::Trait {
-                        tr: tr.tr,
-                        args: tr.args.clone(),
-                        method: *method,
-                        self_ty,
-                        targs: targs.to_vec(),
-                        sets: sets.to_vec(),
-                        ret: e.ty.clone(),
-                        ctx: *ctx,
-                    },
-                    a,
-                    site,
-                ));
-                self.spill(call, out)
-            }
-            TK::CallValue { callee, args } => {
-                let f = TArg::Value((**callee).clone());
-                let mut vs = self.args(Some(&f), args, out).into_iter();
-                let Some(Arg::Value(c)) = vs.next() else {
-                    self.out
-                        .errors
-                        .push(Msg::internal("a called function value lowers to no value"));
-                    return mk(EK::Unit);
-                };
-                let call = mk(EK::CallValue(Box::new(c), vs.collect(), site));
-                self.spill(call, out)
-            }
-            TK::Struct(fs) => self.struct_lit(e, fs, out),
-            TK::Pack(x) => self.pack(x, out),
-            TK::FnItem(f) => {
-                let intrinsic = self.items.f(f.decl).intrinsic.is_some();
-                if intrinsic
-                    && !(self.checked)(f.decl)
-                    && !self.out.intrinsic_values.contains(&f.decl)
-                {
-                    self.out.intrinsic_values.push(f.decl);
-                }
-                mk(EK::MakeClosure(vec![]))
-            }
-            TK::Itself(id) => match self.lift.selves.last() {
-                Some((group, caps)) if group.contains(id) => mk(EK::MakeClosure(caps.clone())),
-                // A nested fn used above its statement: made here from what its group reads, all
-                // of it set by now (R06.1.7).
-                _ if self.lift.group_free.contains_key(id) => {
-                    let vars = self.lift.group_free[id].clone();
-                    let moving = self.infos.get(id).is_some_and(|i| i.moving);
-                    let caps = self.captured(vars.iter(), moving);
-                    mk(EK::MakeClosure(self.capture_args(caps, moving)))
-                }
-                _ => {
-                    (self.out.errors).push(Unbuilt::LambdaNamesOuter.into());
-                    mk(EK::MakeClosure(vec![]))
-                }
-            },
-            TK::Lambda { id, params, body } => {
-                let captures = self.lambda(*id, params, body);
-                mk(EK::MakeClosure(captures))
-            }
-            TK::Inject(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Inject(Box::new(v)))
-            }
-            TK::Elem(x) => self.expr(x, out),
-            // A value read before any place is written (R01.6.4): a copy taken here, never a
-            // view, since the writes that follow change its place. A call's heap result may
-            // lend its arguments, so it is saved as a copy of the temp that holds it.
-            TK::Owned(x) => match self.operand(x, out) {
-                Expr {
-                    kind: EK::Pass(p, true, s),
-                    site,
-                    ty,
-                } => Expr {
-                    kind: EK::Pass(p, false, s),
-                    site,
-                    ty,
-                },
-                v @ Expr {
-                    kind: EK::Call(..) | EK::Copy(_),
-                    ..
-                } if !x.ty.copied(&cpl_items::fields::fields(self.items)) => {
-                    let (ty, site) = (v.ty.clone(), v.site);
-                    let p = match v.kind {
-                        EK::Copy(p) => p,
-                        _ => {
-                            let t = self.temp(ty.clone());
-                            out.push(Stmt::Let(t, v));
-                            Place::Local(t)
-                        }
-                    };
-                    let saved = self.temp(ty.clone());
-                    let kind = EK::Pass(p, false, site);
-                    let copy = Expr {
-                        site: 0,
-                        kind,
-                        ty: ty.clone(),
-                    };
-                    out.push(Stmt::Let(saved, copy));
-                    Expr {
-                        site,
-                        kind: EK::Copy(Place::Local(saved)),
-                        ty,
-                    }
-                }
-                v => v,
-            },
-            TK::Widen(x) => {
-                let v = self.expr(x, out);
-                let v = self.spill(v, out);
-                mk(EK::Widen(Box::new(v)))
-            }
-            TK::Bin(op, l, r) if matches!(op, BinOp::And | BinOp::Or) => {
-                // Lazy: the right side runs only when the left does not decide.
-                let t = self.temp(Ty::Bool);
-                let lv = self.expr(l, out);
-                out.push(Stmt::Let(t, lv));
-                let mut rs = Vec::new();
-                let rv = self.expr(r, &mut rs);
-                rs.push(Stmt::Assign(Place::Local(t), rv));
-                let c = Expr {
-                    site,
-                    kind: EK::Copy(Place::Local(t)),
-                    ty: Ty::Bool,
-                };
-                if *op == BinOp::And {
-                    out.push(Stmt::If(c.clone(), rs, vec![]));
-                } else {
-                    out.push(Stmt::If(c.clone(), vec![], rs));
-                }
-                c
-            }
-            TK::Bin(op, l, r) => {
-                let vs = self.seq(&[l, r], out);
-                let i = match op {
-                    BinOp::Add => Intr::Add,
-                    BinOp::Sub => Intr::Sub,
-                    BinOp::Mul => Intr::Mul,
-                    BinOp::Div => Intr::Div,
-                    BinOp::Rem => Intr::Rem,
-                    BinOp::BitAnd => Intr::BitAnd,
-                    BinOp::BitOr => Intr::BitOr,
-                    BinOp::BitXor => Intr::BitXor,
-                    BinOp::Pow => Intr::Pow,
-                    BinOp::Shl => Intr::Shl,
-                    BinOp::Shr => Intr::Shr,
-                    _ => {
-                        self.out.errors.push(Unbuilt::Operator.into());
-                        Intr::Add
-                    }
-                };
-                // Where a check is off, the operation is the one defining its result (R09.3).
-                let i = match e.ty == Ty::Int && !self.scope.kept.keeps(CheckName::Overflow) {
-                    true => i.wrapping(),
-                    false => i,
-                };
-                let unchecked_div = cpl_ir::ops::divides(i)
-                    && e.ty != Ty::F64
-                    && !self.scope.kept.keeps(CheckName::Div);
-                if unchecked_div {
-                    self.divided_or_0(i, vs, site, e.ty.clone(), out)
-                } else {
-                    let v = mk(EK::Intr(i, vs.into_iter().map(Arg::Value).collect(), site));
-                    self.spill(v, out)
-                }
-            }
-            TK::Cmp(op, l, r) => {
-                let vs = self.seq(&[l, r], out);
-                let i = match op {
-                    CmpOp::Eq => Intr::Eq,
-                    CmpOp::Ne => Intr::Ne,
-                    CmpOp::Lt => Intr::Lt,
-                    CmpOp::Le => Intr::Le,
-                    CmpOp::Gt => Intr::Gt,
-                    _ => Intr::Ge,
-                };
-                mk(EK::Intr(i, vs.into_iter().map(Arg::Value).collect(), site))
-            }
-            TK::CharOf(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Intr(Intr::CharOf, vec![Arg::Value(v)], site))
-            }
-            TK::CodeOf(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Intr(Intr::CodeOf, vec![Arg::Value(v)], site))
-            }
-            TK::ToU64(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Intr(Intr::ToU64, vec![Arg::Value(v)], site))
-            }
-            TK::ToI128(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Intr(Intr::ToI128, vec![Arg::Value(v)], site))
-            }
-            TK::Not(x) => {
-                let v = self.expr(x, out);
-                mk(EK::Intr(Intr::Not, vec![Arg::Value(v)], site))
-            }
-            TK::Neg(x) => {
-                let v = self.expr(x, out);
-                let v = mk(EK::Intr(Intr::Neg, vec![Arg::Value(v)], site));
-                self.spill(v, out)
-            }
-            TK::If(c, a, b) if matches!(b.kind, TK::Unit) => {
-                self.branch(c, a, &[], out);
-                mk(EK::Unit)
-            }
-            TK::If(c, a, b) => {
-                let cv = self.expr(c, out);
-                let cv = self.spill(cv, out);
-                let (mut sa, mut sb) = (Vec::new(), Vec::new());
-                // A bound test's branches: each lambda in one records which it is in.
-                let g = if let TK::HasBound(t, r) = &c.kind {
-                    Some((t.clone(), r.tr, r.args.clone(), true))
-                } else {
-                    None
-                };
-                let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
-                let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
-                let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
-                if ty == Ty::Unit {
-                    self.effect(va, &mut sa);
-                    self.effect(vb, &mut sb);
-                    out.push(Stmt::If(cv, sa, sb));
-                    mk(EK::Unit)
-                } else {
-                    let t = self.temp(ty.clone());
-                    // A branch of no value in an `if` of one leaves, as does one whose statements
-                    // end, so it has nothing to store.
-                    if a.ty != Ty::Unit && !ends(&sa) {
-                        sa.push(Stmt::Assign(Place::Local(t), va));
-                    }
-                    if b.ty != Ty::Unit && !ends(&sb) {
-                        sb.push(Stmt::Assign(Place::Local(t), vb));
-                    }
-                    out.push(Stmt::If(cv, sa, sb));
-                    mk(EK::Copy(Place::Local(t)))
-                }
-            }
-            TK::Block(ss, v) => {
-                self.lift
-                    .group_free
-                    .extend(group_free(self.infos, self.body.in_main, ss));
-                self.scoped(|lw| {
-                    for s in ss {
-                        lw.stmt(s, out);
-                    }
-                    match v {
-                        Some(v) => lw.expr(v, out),
-                        None => mk(EK::Unit),
-                    }
-                })
-            }
-            TK::DomLen(t) => mk(EK::DomLen(t.clone())),
-            TK::TypeValue(t) => mk(EK::TypeValue(t.clone())),
-            TK::DomCounted(t) => mk(EK::DomCounted(t.clone())),
-            TK::HasBound(t, r) => mk(EK::HasBound(t.clone(), r.tr, r.args.clone())),
-            TK::Ordinal(x) => {
-                let v = self.expr(x, out);
-                let kind = match held(&x.ty) {
-                    Some(h) => EK::Intr(Intr::Sub, vec![Arg::Value(v), Arg::Value(h)], 0),
-                    None => v.kind,
-                };
-                Expr {
-                    site,
-                    kind,
-                    ty: Ty::Int,
-                }
-            }
-            // A position is held as its ordinal; its integer is that plus the domain's start.
-            TK::DomOrd(x) => {
-                let v = self.expr(x, out);
-                let int = |kind| Expr {
-                    site,
-                    kind,
-                    ty: Ty::Int,
-                };
-                if matches!(x.ty, Ty::Int | Ty::Error) {
-                    return int(v.kind);
-                }
-                // A parameter may be a domain that is a struct, as `Cut<D>`: its `ord` says it.
-                use cpl_ir::ops::{DomainOp, Intrinsic};
-                let ord = Some(Intrinsic::Domain(DomainOp::Ord));
-                let member = match (&x.ty, self.items.role_trait(cpl_ty::roles::Role::Positions)) {
-                    (Ty::Param(_), Some(tr)) => (self.items.t(tr).methods.iter())
-                        .find(|&(_, &m)| self.items.f(m).intrinsic == ord)
-                        .map(|(&n, _)| (tr, n)),
-                    _ => None,
-                };
-                let v = match member {
-                    Some((tr, method)) => {
-                        let ord = Target::Trait {
-                            tr,
-                            args: Vec::new(),
-                            method,
-                            self_ty: x.ty.clone(),
-                            ret: Ty::Int,
-                            targs: Vec::new(),
-                            sets: Vec::new(),
-                            ctx: 0,
-                        };
-                        self.spill(int(EK::Call(ord, vec![Arg::Value(v)], site)), out)
-                    }
-                    _ => v,
-                };
-                let lo = Arg::Value(int(EK::DomLo(x.ty.clone())));
-                let sum = int(EK::Intr(Intr::Add, vec![Arg::Value(int(v.kind)), lo], 0));
-                self.spill(sum, out)
-            }
-            TK::DomFrom(t, x, kind) => {
-                let (kind, keep) = (*kind, self.keeps(*kind));
-                let v = self.expr(x, out);
-                let v = self.spill(v, out);
-                let int = |kind| Expr {
-                    site,
-                    kind,
-                    ty: Ty::Int,
-                };
-                let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
-                    site,
-                    kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
-                    ty,
-                };
-                let check = |cond: Expr<Ty>, out: &mut Vec<Stmt<Ty>>| {
-                    if !keep {
-                        return;
-                    }
-                    out.push(Stmt::Check {
-                        kind,
-                        cond,
-                        msg: out_of_range(kind).into(),
-                        site,
-                    })
-                };
-                let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
-                // With a position in the domain and `v` at or after the first, none of
-                // the arithmetic below can overflow. The last position is worked out inside
-                // its check, so a check the facts prove takes that arithmetic with it.
-                check(op(Intr::Lt, int(EK::Int(0)), len.clone(), Ty::Bool), out);
-                check(op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool), out);
-                let last = op(Intr::Sub, len, int(EK::Int(1)), Ty::Int);
-                let last = op(Intr::Add, lo.clone(), last, Ty::Int);
-                check(op(Intr::Le, v.clone(), last, Ty::Bool), out);
-                let ord = op(Intr::Sub, v, lo, Ty::Int);
-                let ord = match held(t) {
-                    Some(h) => op(Intr::Add, ord, h, Ty::Int),
-                    None => ord,
-                };
-                let ord = self.spill(ord, out);
-                Expr {
-                    site,
-                    kind: ord.kind,
-                    ty,
-                }
-            }
-            TK::CutOrd(t, x) => {
-                let v = self.expr(x, out);
-                let int = |kind| Expr {
-                    site,
-                    kind,
-                    ty: Ty::Int,
-                };
-                let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
-                    site,
-                    kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
-                    ty,
-                };
-                let ord = op(Intr::Sub, v, int(EK::DomLo(t.clone())), Ty::Int);
-                let ord = self.spill(ord, out);
-                let within = [
-                    op(Intr::Ge, ord.clone(), int(EK::Int(0)), Ty::Bool),
-                    op(Intr::Le, ord.clone(), int(EK::DomLen(t.clone())), Ty::Bool),
-                ];
-                for cond in within.into_iter().filter(|_| self.keeps(CheckKind::Domain)) {
-                    out.push(Stmt::Check {
-                        kind: CheckKind::Domain,
-                        cond,
-                        msg: "cut outside the domain".into(),
-                        site,
-                    });
-                }
-                ord
-            }
-            TK::DomHas(t, x) => {
-                let v = self.expr(x, out);
-                let v = self.spill(v, out);
-                let int = |kind| Expr {
-                    site,
-                    kind,
-                    ty: Ty::Int,
-                };
-                let op = |op, a: Expr<Ty>, b: Expr<Ty>, ty: Ty| Expr {
-                    site,
-                    kind: EK::Intr(op, vec![Arg::Value(a), Arg::Value(b)], 0),
-                    ty,
-                };
-                let (lo, len) = (int(EK::DomLo(t.clone())), int(EK::DomLen(t.clone())));
-                // `v - lo` is read only once `v` is at or after the first, so it cannot overflow.
-                let has = self.temp(Ty::Bool);
-                out.push(Stmt::Let(
-                    has,
-                    op(Intr::Ge, v.clone(), lo.clone(), Ty::Bool),
-                ));
-                let ord = op(Intr::Sub, v, lo, Ty::Int);
-                let within = op(Intr::Below, ord, len, Ty::Bool);
-                let read = Expr {
-                    site,
-                    kind: EK::Copy(Place::Local(has)),
-                    ty: Ty::Bool,
-                };
-                let then = vec![Stmt::Assign(Place::Local(has), within)];
-                out.push(Stmt::If(read.clone(), then, vec![]));
-                read
-            }
-            TK::DomNth(t, x) => {
-                let v = self.expr(x, out);
-                let v = self.spill(v, out);
-                let len = Expr {
-                    site,
-                    kind: EK::DomLen(t.clone()),
-                    ty: Ty::Int,
-                };
-                let cond = Expr {
-                    site,
-                    kind: EK::Intr(Intr::Below, vec![Arg::Value(v.clone()), Arg::Value(len)], 0),
-                    ty: Ty::Bool,
-                };
-                if self.keeps(CheckKind::Domain) {
-                    out.push(Stmt::Check {
-                        kind: CheckKind::Domain,
-                        cond,
-                        msg: "a position past the domain's end".into(),
-                        site,
-                    });
-                }
-                let kind = match held(t) {
-                    Some(h) => EK::Intr(Intr::Add, vec![Arg::Value(v), Arg::Value(h)], 0),
-                    None => v.kind,
-                };
-                Expr { site, kind, ty }
-            }
-            TK::ReadInt => {
-                let v = mk(EK::Intr(Intr::ReadInt, vec![], site));
-                self.spill(v, out)
-            }
-        }
-    }
     fn stmt(&mut self, s: &TStmt, out: &mut Vec<Stmt<Ty>>) {
         /// A value of `lo..=hi` stored at `p` is in it, however it was made (R03.1.4).
         fn held(ty: &Ty, p: Place<Ty>, out: &mut Vec<Stmt<Ty>>) {
@@ -1160,6 +605,92 @@ impl Lw<'_> {
             }
         }
     }
+    fn itself(&mut self, e: &TExpr, site: Site, id: &LambdaId) -> Expr<Ty> {
+        let mk = |kind| at(e, site, kind);
+        match self.lift.selves.last() {
+            Some((group, caps)) if group.contains(id) => mk(EK::MakeClosure(caps.clone())),
+            // A nested fn used above its statement: made here from what its group reads, all
+            // of it set by now (R06.1.7).
+            _ if self.lift.group_free.contains_key(id) => {
+                let vars = self.lift.group_free[id].clone();
+                let moving = self.infos.get(id).is_some_and(|i| i.moving);
+                let caps = self.captured(vars.iter(), moving);
+                mk(EK::MakeClosure(self.capture_args(caps, moving)))
+            }
+            _ => {
+                (self.out.errors).push(Unbuilt::LambdaNamesOuter.into());
+                mk(EK::MakeClosure(vec![]))
+            }
+        }
+    }
+    fn if_(
+        &mut self,
+        e: &TExpr,
+        site: Site,
+        c: &TExpr,
+        a: &TExpr,
+        b: &TExpr,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Expr<Ty> {
+        let ty = e.ty.clone();
+        let mk = |kind| at(e, site, kind);
+        if matches!(b.kind, TK::Unit) {
+            self.branch(c, a, &[], out);
+            return mk(EK::Unit);
+        }
+        let cv = self.expr(c, out);
+        let cv = self.spill(cv, out);
+        let (mut sa, mut sb) = (Vec::new(), Vec::new());
+        // A bound test's branches: each lambda in one records which it is in.
+        let g = if let TK::HasBound(t, r) = &c.kind {
+            Some((t.clone(), r.tr, r.args.clone(), true))
+        } else {
+            None
+        };
+        let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
+        let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
+        let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
+        if ty == Ty::Unit {
+            self.effect(va, &mut sa);
+            self.effect(vb, &mut sb);
+            out.push(Stmt::If(cv, sa, sb));
+            mk(EK::Unit)
+        } else {
+            let t = self.temp(ty.clone());
+            // A branch of no value in an `if` of one leaves, as does one whose statements
+            // end, so it has nothing to store.
+            if a.ty != Ty::Unit && !ends(&sa) {
+                sa.push(Stmt::Assign(Place::Local(t), va));
+            }
+            if b.ty != Ty::Unit && !ends(&sb) {
+                sb.push(Stmt::Assign(Place::Local(t), vb));
+            }
+            out.push(Stmt::If(cv, sa, sb));
+            mk(EK::Copy(Place::Local(t)))
+        }
+    }
+    fn block(
+        &mut self,
+        e: &TExpr,
+        site: Site,
+        ss: &[TStmt],
+        v: Option<&TExpr>,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Expr<Ty> {
+        let mk = |kind| at(e, site, kind);
+        self.lift
+            .group_free
+            .extend(group_free(self.infos, self.body.in_main, ss));
+        self.scoped(|lw| {
+            for s in ss {
+                lw.stmt(s, out);
+            }
+            match v {
+                Some(v) => lw.expr(v, out),
+                None => mk(EK::Unit),
+            }
+        })
+    }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
         let info = &self.infos[&id];
@@ -1321,21 +852,6 @@ fn fresh_sites() -> (Vec<SourceId>, Vec<u32>) {
     (vec![nowhere()], vec![0])
 }
 
-/// What a position of `t` is held as, less its ordinal, when it may not be 0: a constant range's
-/// first integer, or a type parameter's, which link knows (`EK::DomHeld`).
-fn held(t: &Ty) -> Option<Expr<Ty>> {
-    let kind = match t {
-        Ty::Param(_) => EK::DomHeld(t.clone()),
-        Ty::Range(lo, _) if *lo != 0 => EK::Int(*lo),
-        _ => return None,
-    };
-    Some(Expr {
-        site: Default::default(),
-        kind,
-        ty: Ty::Int,
-    })
-}
-
 /// `v` returned as `f`'s result type. A body domain the result names as its fresh `C`
 /// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
 fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
@@ -1348,19 +864,5 @@ fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
         site,
         kind: EK::Copy(Place::Local(t)),
         ty: f.ret().clone(),
-    }
-}
-
-/// What a failed bounds check of `kind` says.
-fn out_of_range(kind: CheckKind) -> &'static str {
-    match kind {
-        CheckKind::Key => "key outside the array",
-        CheckKind::Domain
-        | CheckKind::RangeStore
-        | CheckKind::ReadRange
-        | CheckKind::Assert
-        | CheckKind::Unwrap
-        | CheckKind::Todo
-        | CheckKind::Untyped => "value outside the domain",
     }
 }
