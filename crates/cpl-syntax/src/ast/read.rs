@@ -63,3 +63,12 @@ pub(super) fn names_in(node: &SyntaxNode) -> impl Iterator<Item = SyntaxToken> +
         .filter(|n| n.kind() == NodeKind::Name)
         .filter_map(|n| n.tokens().find(|t| t.kind() == TokenKind::Ident))
 }
+
+impl super::Arg {
+    /// The `mut` mark of `f(mut x)`, and whether it is C's `&` of `f(&x)`, which the parser
+    /// reads as one (R05.2.3).
+    pub fn mark(&self) -> Option<(cpl_diag::Span, bool)> {
+        let t = own_tokens(&self.0).find(|t| t.kind() == TokenKind::Mut)?;
+        Some((t.span(), t.text() == "&"))
+    }
+}

@@ -138,7 +138,8 @@ body (decision 755). (R05.2.4)
 
 **A parameter is lent, `mut` or `var`.** A plain parameter is lent: the
 callee reads the caller's value. `mut x: T` lends the caller's place, and
-the caller marks the argument `mut`. `var x: T` owns its argument, which
+the caller marks the argument `mut`; marking an argument to a lent or
+`var` parameter `mut` is E0402. `var x: T` owns its argument, which
 moves in at the call as with any binding (R2), so the caller marks nothing
 and can't use a moved heap value afterwards; it is mutable in the body.
 The modes don't combine, and there is no other: no `&mut T` type, no

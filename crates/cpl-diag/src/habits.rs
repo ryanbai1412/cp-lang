@@ -675,6 +675,8 @@ pub static SUM: Shape = shape(
     "",
 );
 pub static SUM_2: Shape = shape("sum_2", codes::PARENS_MEAN_WORK, "write `{}()`", "");
+/// C's `&a` given to a `var` parameter: the value moves in.
+pub const VAR_ADDRESS: &str = "drop the `&`: a `var` parameter takes the value, which moves in";
 pub static C_ADDRESS_2: Shape = shape("c_address_2", codes::REMOVED_SYNTAX, "drop the `&`", "");
 pub static UNDECLARED_RETURN: Shape = shape(
     "undeclared_return",

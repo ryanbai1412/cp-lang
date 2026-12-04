@@ -722,7 +722,7 @@ impl Infer<'_> {
             Ty::Fn(ps, r, _) => (ps, r.result().clone()),
             Ty::Clo(c) => self.clo_sig(&c),
             Ty::Error => {
-                self.line_read(callee.span, args);
+                self.unresolved_args(callee.span, args);
                 return TExpr {
                     kind: TK::Error,
                     ty: Ty::Error,
@@ -1105,7 +1105,7 @@ impl Infer<'_> {
                 if late[k] != pass {
                     continue;
                 }
-                typed[k] = match slot.iter().position(|s| *s == Some(k)) {
+                typed[k] = match self.slot_of(a, k, &slot, formals) {
                     Some(i) => match (formals[i].mutable, lent_index(a)) {
                         (true, Some((ix, marked, unwraps))) if !self.cuts_view(&ix) => {
                             let at = self.at(&ix);

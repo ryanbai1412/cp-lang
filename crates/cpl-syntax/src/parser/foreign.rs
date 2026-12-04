@@ -22,19 +22,10 @@ impl Parser<'_> {
         (self.tokens[..self.pos].iter().rev()).find(|t| !t.kind.is_trivia())
     }
 
-    /// `swap(&a, &b)`: C's address where an argument goes, which hands the fn the variable
-    /// itself, a `mut` argument here. The `&` is read as `mut`, with one diagnostic at it.
-    pub(super) fn address_arg(&mut self) -> bool {
-        if !(self.at(T::Amp) && self.nth(1) == T::Ident && self.glued(1)) {
-            return false;
-        }
-        let (sign, name) = (self.span(), self.nth_text(1));
-        let changes = habits::CHANGES.say(&[&name]);
-        let diag = (msgs::foreign::C_ADDRESS.error(sign, &[]))
-            .with_help(changes.clone())
-            .with_fix(changes, sign, "mut ");
-        self.diagnostics.push(diag);
-        true
+    /// `swap(&a, &b)`: C's address where an argument goes, read as the argument's mark. Only
+    /// the parameter says which mark it means, so the checker reports it (R05.2.3).
+    pub(super) fn address_arg(&self) -> bool {
+        self.at(T::Amp) && self.nth(1) == T::Ident && self.glued(1)
     }
 
     /// `&a`, `*it` or `f(*xs)` where an operand goes: C's address-of and dereference, and

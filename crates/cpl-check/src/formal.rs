@@ -1,5 +1,6 @@
 //! A call's parameters as it binds its arguments to them: a fn's, a constructor's fields, or a
 //! fn value's.
+use super::call::{ArgValue, CallArg};
 use super::expr::named_params;
 use super::*;
 
@@ -73,6 +74,75 @@ impl<'d> Formal<'d> {
 }
 
 impl Infer<'_> {
+    /// The slot argument `k`, `a`, fills, its mark checked against that parameter.
+    pub(super) fn slot_of(
+        &mut self,
+        a: &CallArg,
+        k: usize,
+        slot: &[Option<usize>],
+        formals: &[Formal<'_>],
+    ) -> Option<usize> {
+        let i = slot.iter().position(|s| *s == Some(k))?;
+        self.arg_mark(a, &formals[i]);
+        Some(i)
+    }
+    /// The arguments of a call whose callee is an error: what they show of another language.
+    pub(super) fn unresolved_args(&mut self, callee: Span, args: &[CallArg]) {
+        self.line_read(callee, args);
+        self.address_unresolved(args);
+    }
+    /// The mark on argument `a` to `formal` (R05.2.3). C's `&a` gets one E0503 with the mark
+    /// the parameter's mode asks for: `mut a` for a `mut` one, none for a lent or `var` one. A
+    /// `mut` mark on a parameter that isn't `mut` is E0402.
+    pub(super) fn arg_mark(&mut self, a: &CallArg, formal: &Formal<'_>) {
+        let Some((mark, address, value)) = mark_of(a) else {
+            return;
+        };
+        let name = self.text(value);
+        let (msg, help, mark_as): (_, String, _) = match (address, formal.mutable, formal.owned) {
+            (true, true, _) => {
+                let msg = &cpl_diag::msgs::foreign::C_ADDRESS;
+                (msg, cpl_diag::habits::CHANGES.say(&[&name]), "mut ")
+            }
+            (true, false, false) => {
+                let msg = &cpl_diag::msgs::foreign::C_ADDRESS;
+                (msg, cpl_diag::habits::C_ADDRESS_2.say(&[]), "")
+            }
+            (true, false, true) => (
+                &cpl_diag::msgs::foreign::C_ADDRESS,
+                cpl_diag::habits::VAR_ADDRESS.to_string(),
+                "",
+            ),
+            (false, true, _) => return,
+            (false, false, _) => {
+                let msg = &cpl_diag::msgs::check::MISSING_MUT_AT_CALL_NOT_A_MUT_PARAM;
+                (msg, cpl_diag::habits::WRITE.say(&[&name]), "")
+            }
+        };
+        let args: &[&dyn std::fmt::Display] = match address {
+            true => &[],
+            false => &[&formal.name],
+        };
+        self.said(mark, msg, args);
+        let edits = vec![(
+            self.b.item.at(Span::new(mark.start, value.start)),
+            mark_as.into(),
+        )];
+        if let Some(m) = self.errors.last_mut() {
+            m.help = Some(help.clone());
+            m.fixes.push(cpl_base::msg::Fix { title: help, edits });
+        }
+    }
+    /// C's `&a` given to a callee nothing names: the help, with no fix, since only the
+    /// parameter says which mark it means.
+    pub(super) fn address_unresolved(&mut self, args: &[CallArg]) {
+        for (mark, _, _) in args.iter().filter_map(mark_of).filter(|m| m.1) {
+            self.said(mark, &cpl_diag::msgs::foreign::C_ADDRESS, &[]);
+            if let Some(m) = self.errors.last_mut() {
+                m.help = Some(cpl_diag::habits::C_ADDRESS.say(&[]));
+            }
+        }
+    }
     /// The parameters of a fn as a call binds them.
     pub(super) fn formals<'d>(
         &self,
@@ -123,4 +193,13 @@ impl Infer<'_> {
             }
         }
     }
+}
+
+/// The mark written on argument `a`, whether it is C's `&`, and where its value is.
+fn mark_of(a: &CallArg) -> Option<(Span, bool, Span)> {
+    let ArgValue::Written(x) = &a.value else {
+        return None;
+    };
+    let (mark, address) = next::Arg::cast(x.syntax().parent()?)?.mark()?;
+    Some((mark, address, x.syntax().span()))
 }

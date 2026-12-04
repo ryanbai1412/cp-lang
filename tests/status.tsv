@@ -3611,6 +3611,10 @@ core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	run	canonical	pa
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	run	cpp	pass	
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	run	engine	pass	
 core-05/a-view-cut-from-a-let-of-a-lent-field-is-the-callers.cp	run	interp	pass	
+core-05/address-arg-to-a-lent-param-drops-the-amp.cp	check	next	pass	E0503: CP Lang has no pointers: a value is passed as it is, without `&` = help: drop the `&`
+core-05/address-arg-to-a-mut-param-is-marked-mut.cp	check	next	pass	E0503: CP Lang has no pointers: a value is passed as it is, without `&` = help: write `mut n`: the fn gets the variable itself
+core-05/address-arg-to-a-var-param-moves-in.cp	check	next	pass	E0503: CP Lang has no pointers: a value is passed as it is, without `&` = help: drop the `&`: a `var` parameter takes the value, which moves in
+core-05/address-arg-to-an-unknown-fn-has-no-fix.cp	check	next	pass	E0503: CP Lang has no pointers: a value is passed as it is, without `&` = help: drop the `&`; a fn that changes an argument takes it as `mut x`
 core-05/amp-mut-param-is-rejected.cp	check	next	pass	E0503: CP Lang has no `&mut` types; a parameter that changes the caller's place is `mut x: T`
 core-05/an-attribute-off-the-trust-list-is-rejected.cp	check	next	pass	E0107: unknown decorator `@noalias` = help: the decorators are `@test`, `@alt`, `@gen`, `@check`, `@interactor`, `@memo`, `@get`, `@cache`, `@bits`, `@trusted`,
 core-05/an-optional-read-param-lends-its-argument.cp	check	next	pass	
@@ -4300,6 +4304,7 @@ core-05/mut-local-beside-a-fn-param-is-written.cp	run	canonical	pass
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	cpp	pass	
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	engine	pass	
 core-05/mut-local-beside-a-fn-param-is-written.cp	run	interp	pass	
+core-05/mut-mark-on-a-lent-param-is-rejected.cp	check	next	pass	E0402: `x` is not a `mut` parameter, so its argument is not marked `mut` = help: write `n`
 core-05/mut-of-a-call-result-is-not-a-place.cp	check	next	pass	E0302: this call does not lend a place, so it cannot be assigned or lent `mut`
 core-05/mut-param-assigned-whole-replaces-caller.cp	check	next	pass	
 core-05/mut-param-assigned-whole-replaces-caller.cp	run	canonical	pass	

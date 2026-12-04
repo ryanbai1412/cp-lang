@@ -97,6 +97,7 @@ super::msgs! {
     TYPE_MISMATCH_BUT_IS_A_SLICE = TYPE_MISMATCH, "`{}` {} {}, but `{}` is a slice view, not a `List`";
     MISSING_MUT_AT_CALL_CHANGES_SO_THE_ARGUMENT = MISSING_MUT_AT_CALL, "`{}` changes `{}`, so the argument must be passed as `mut {}`";
     MISSING_MUT_AT_CALL_DOESN_T_CHANGE_SO = MISSING_MUT_AT_CALL, "`{}` doesn't change `{}`, so the argument is passed without `&`";
+    MISSING_MUT_AT_CALL_NOT_A_MUT_PARAM = MISSING_MUT_AT_CALL, "`{}` is not a `mut` parameter, so its argument is not marked `mut`";
     MISSING_MUT_AT_CALL_DOESN_T_CHANGE_SO_2 = MISSING_MUT_AT_CALL, "`{}` doesn't change `{}`, so `mut` doesn't belong here";
     TYPE_MISMATCH_TAKES_POSITIONAL_OR_NAMED = TYPE_MISMATCH, "`..{}` takes positional or named arguments in one call, not both";
     WRONG_ARG_COUNT_BUT_GIVEN = WRONG_ARG_COUNT, "`{}` {} {}{}, but {} given";
