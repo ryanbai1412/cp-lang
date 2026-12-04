@@ -82,9 +82,18 @@ pub fn main(root: &Path, args: &[String]) -> bool {
 pub fn checkout(root: &Path) -> String {
     let git = |args: &[&str]| crate::output(root, "git", args).unwrap_or_default();
     let mut commit = git(&["rev-parse", "--short=9", "HEAD"]).trim().to_string();
-    if !git(&["status", "--porcelain", "--untracked-files=no"])
-        .trim()
-        .is_empty()
+    // A bench recorded just before is no edit to what this one measures.
+    let skip = format!(":(exclude){BENCH}");
+    if !git(&[
+        "status",
+        "--porcelain",
+        "--untracked-files=no",
+        "--",
+        ".",
+        &skip,
+    ])
+    .trim()
+    .is_empty()
     {
         commit += "+edits";
     }
