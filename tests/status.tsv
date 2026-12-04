@@ -4942,6 +4942,10 @@ core-06/named-and-default-args.cp	run	cpp	pass
 core-06/named-and-default-args.cp	run	engine	pass	
 core-06/named-and-default-args.cp	run	interp	pass	
 core-06/named-only-not-positional.cp	check	next	pass	E0303: expected 3 arguments, found 3
+core-06/nested-fn-takes-named-arguments.cp	check	next	pass	
+core-06/nested-fn-takes-named-arguments.cp	run	canonical	pass	
+core-06/nested-fn-takes-named-arguments.cp	run	engine	pass	
+core-06/nested-fn-takes-named-arguments.cp	run	interp	pass	
 core-06/nested-generator-walks-restart.cp	check	next	pass	
 core-06/nested-generator-walks-restart.cp	run	canonical	pass	
 core-06/nested-generator-walks-restart.cp	run	cpp	pass	

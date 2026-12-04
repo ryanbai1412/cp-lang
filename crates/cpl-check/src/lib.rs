@@ -455,8 +455,8 @@ pub struct LambdaInfo {
     pub group: Vec<LambdaId>,
     /// What it yields: the closure a generator value walks (R07.6.2).
     pub yields: Option<Ty>,
-    /// A nested `fn` with a jagged parameter: each parameter's name, and its written range when
-    /// jagged; empty otherwise.
+    /// A nested `fn`'s parameters: each one's name, which labels it (R06.1.5), and its written
+    /// range when jagged; empty for a lambda.
     pub written: Vec<(String, Option<next::Type>)>,
     /// A `move` closure: it holds its own copy of each capture, moved in (R05.10.15).
     pub moving: bool,

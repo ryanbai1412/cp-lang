@@ -955,6 +955,7 @@ core-06/multitest-fn-as-predicate.cp	57	2	57
 core-06/multitest-shared-above.cp	28	1	28
 core-06/mut-param-marked-at-call.cp	35	2	35
 core-06/named-and-default-args.cp	34	4	34
+core-06/nested-fn-takes-named-arguments.cp	33	3	33
 core-06/nested-generator-walks-restart.cp	28	1	28
 core-06/overloaded-fn-value-takes-the-wanted-count.cp	34	2	34
 core-06/overloads-by-label-set-a-key-of-arity-one-stays-a-key.cp	35	2	35

@@ -48,14 +48,14 @@ pub(super) type DefaultAt<'d> = (
 );
 
 impl<'d> Formal<'d> {
-    /// A parameter of a fn value, which no label names.
+    /// A parameter of a fn value: a nested fn's is labelled by its name; a lambda's has none.
     pub(super) fn positional(name: &'d str, written: Option<next::Type>, ty: Ty) -> Formal<'d> {
         let (ty, mutable) = match ty {
             Ty::Mut(t) => (*t, true),
             t => (t, false),
         };
         Formal {
-            label: "",
+            label: name,
             name,
             written,
             ty,

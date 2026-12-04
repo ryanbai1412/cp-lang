@@ -53,12 +53,9 @@ impl Infer<'_> {
             let (params, ret) = self.nested_sig(fd);
             let ps = written_params(&nested_params(fd));
             let jag = cpl_items::jagged(&ps);
-            let written = match jag.iter().all(Option::is_none) {
-                true => Vec::new(),
-                false => (ps.into_iter().zip(jag))
-                    .map(|((n, _), j)| (n, j.map(|(_, t)| t)))
-                    .collect(),
-            };
+            let written = (ps.into_iter().zip(jag))
+                .map(|((n, _), j)| (n, j.map(|(_, t)| t)))
+                .collect();
             let id = self.new_lambda(LambdaInfo {
                 params,
                 ret,
