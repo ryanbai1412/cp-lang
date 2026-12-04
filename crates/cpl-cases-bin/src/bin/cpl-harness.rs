@@ -369,7 +369,8 @@ fn watchdog(limit: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Se
 
 /// `--keep ROOT --key KEY`: a case whose code, input and `given` match a kept run's gets that
 /// run's files again, with a `kept` file; any other is run, and kept if it finished. KEY names
-/// the runtime crates, so a change to them misses every kept run.
+/// the runtime crates, so a change to them misses every kept run; the release C++ is keyed
+/// itself, since lowering at the release check set can change while the checked code doesn't.
 fn kept_forms(
     c: (&Program, Option<&(String, Arc<Program>)>),
     later: Later,
@@ -381,9 +382,10 @@ fn kept_forms(
 ) {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
+    let released = later.1.map(|r| r());
     (
         given,
-        later.1.is_some(),
+        &released,
         input,
         c.0.emitted(),
         c.1.map(|(n, j)| (n, j.emitted())),
@@ -394,6 +396,11 @@ fn kept_forms(
         write(dir, "kept", "");
         return;
     }
+    let again = || released.clone().flatten();
+    let later = (
+        later.0,
+        later.1.map(|_| &again as &dyn Fn() -> Option<String>),
+    );
     every_form(c, later, dir, budget, input);
     let fresh = root.join(format!("{name}.{}", std::process::id()));
     let stored = std::fs::create_dir_all(&fresh).is_ok()
