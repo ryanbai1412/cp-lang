@@ -256,34 +256,14 @@ fn instances_refuse_an_argument_not_of_its_params_type() {
         ))];
         func(vec![], body, CTy::Unit)
     };
-    let ok = instances(&[callee.clone(), call(CTy::Int)], Stage::Raw, &[]);
+    let ok = instances(&[callee.clone(), call(CTy::Int)], Stage::Raw, 0);
     assert!(
         ok.is_empty(),
         "{:?}",
         ok.iter().map(|m| &m.text).collect::<Vec<_>>()
     );
     let lent = CTy::Lent(Box::new(CTy::Int));
-    assert_eq!(instances(&[callee, call(lent)], Stage::Raw, &[]).len(), 1);
-}
-
-/// A viewed global fills a param of its own type: a `[D]1..=1e9` global viewed where `[D]Int` is
-/// wanted is refused, not passed to a backend that reads its narrow cells as wide ones.
-#[test]
-fn instances_refuse_a_viewed_global_not_of_its_params_type() {
-    let mut callee = kept(CTy::Int);
-    callee.params = vec![(0, Mode::Read)];
-    callee.views = vec![true];
-    let fs = [callee, caller(vec![Arg::View(Place::Global(0))], CTy::Int)];
-    let typed = |g: CTy| {
-        let bad = instances(&fs, Stage::Raw, &[g]);
-        bad.into_iter().map(|m| m.text).collect::<Vec<_>>()
-    };
-    assert_eq!(typed(CTy::Int), Vec::<String>::new());
-    let narrow = typed(CTy::Range(1, 10));
-    assert!(
-        narrow.len() == 1 && narrow[0].contains("[argument-type]"),
-        "{narrow:?}"
-    );
+    assert_eq!(instances(&[callee, call(lent)], Stage::Raw, 0).len(), 1);
 }
 
 #[test]
@@ -293,19 +273,19 @@ fn instances_refuse_a_call_or_return_not_of_the_result_type() {
         let body = vec![Stmt::Expr(e(EK::Call(Target::Inst(0), vec![], 0), t))];
         func(vec![], body, CTy::Unit)
     };
-    let ok = instances(&[kept(CTy::Int), call(CTy::Int)], Stage::Raw, &[]);
+    let ok = instances(&[kept(CTy::Int), call(CTy::Int)], Stage::Raw, 0);
     assert!(
         ok.is_empty(),
         "{:?}",
         ok.iter().map(|m| &m.text).collect::<Vec<_>>()
     );
     assert_eq!(
-        instances(&[kept(CTy::Int), call(lent.clone())], Stage::Raw, &[]).len(),
+        instances(&[kept(CTy::Int), call(lent.clone())], Stage::Raw, 0).len(),
         1
     );
     let mut wrong = kept(CTy::Int);
     wrong.ret = lent;
-    assert_eq!(instances(&[wrong], Stage::Raw, &[]).len(), 1);
+    assert_eq!(instances(&[wrong], Stage::Raw, 0).len(), 1);
 }
 
 /// `kept` with a value parameter's read first.
