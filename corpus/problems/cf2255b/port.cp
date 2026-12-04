@@ -21,7 +21,7 @@ assert s.len == n
 var total: [Bit]Int = 0
 var blocks: [Bit]Int = 0
 for run in s.runs():
-    let d = Bit(run.first! - '0')
+    let d = Bit(Int(run.first!) - Int('0'))
     total[d] += run.len
     blocks[d] += 1
 print(Bit.filter(d => blocks[d] > 0).map(d => comb.choose(total[d] - 1, blocks[d] - 1)).fold(*))

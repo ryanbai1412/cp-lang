@@ -17,7 +17,7 @@ let s: [0..n]Char = read()
 var total: [Bit]Int = 0
 var blocks: [Bit]Int = 0
 for (c, len) in runs(s).map(r => (r.first!, r.len)):
-    let d = Bit(c - '0')
+    let d = Bit(Int(c) - Int('0'))
     total[d] += len
     blocks[d] += 1
 print(Bit.filter(d => blocks[d] > 0).map(d => comb.choose(total[d] - 1, blocks[d] - 1)).fold(*))

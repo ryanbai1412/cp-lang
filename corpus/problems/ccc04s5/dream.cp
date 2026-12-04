@@ -2,7 +2,7 @@
 // goes up, down or right; never revisit a cell and never enter `*`. Maximize the digits collected.
 // Moving right is irreversible, so solve column by column: within a column you walk one straight
 // run up or down from where you entered, then leave right.
-fn value(ch: Char) -> Int = if '0' <= ch <= '9': ch - '0' else: 0
+fn value(ch: Char) -> Int = if '0' <= ch <= '9': Int(ch) - Int('0') else: 0
 
 while true:
     let rows: 0..=100 = read()
