@@ -14,7 +14,7 @@ use cpl_ir::ir::{
     visit_places, visit_types, Arg, Expr, Func, FuncKey, IrStage, Mode, Place, Stmt, Target, EK,
 };
 use cpl_ty::ty::*;
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 mod shape;
 use shape::lent_shape;
@@ -42,11 +42,11 @@ pub trait LendSigs {
 /// Returns what each declared fn's body of the group lends its callers.
 pub fn mark(
     d: &dyn Cx,
-    funcs: &mut HashMap<FuncKey, Func<Ty>>,
+    funcs: &mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &mut [Ty],
     mutable: &[bool],
     sigs: &dyn LendSigs,
-) -> HashMap<FnId, LendSig> {
+) -> BTreeMap<FnId, LendSig> {
     let mut keys: Vec<FuncKey> = funcs.keys().cloned().collect();
     cpl_ir::order::sort_in(&mut keys, d);
     let lowered: Vec<(FnId, Func<Ty>)> = (keys.iter())
@@ -190,7 +190,7 @@ fn settle_value(
 struct Lw<'a> {
     d: &'a dyn Cx,
     sigs: &'a dyn LendSigs,
-    funcs: &'a mut HashMap<FuncKey, Func<Ty>>,
+    funcs: &'a mut BTreeMap<FuncKey, Func<Ty>>,
     globals: &'a mut [Ty],
     mutable: &'a [bool],
     done: HashSet<LambdaId>,

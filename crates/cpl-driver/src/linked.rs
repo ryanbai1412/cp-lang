@@ -355,7 +355,7 @@ impl Query for OwnCheck {
         let mut groups: Vec<(Option<cpl_ty::ty::FnId>, Vec<cpl_ir::ir::Func<_>>)> = Vec::new();
         let marked_fns = |s: &Scope, g| -> Result<Option<Vec<_>>, DbError> {
             let m = marked(db, &(s.clone(), build.clone(), *tops, g))?;
-            Ok(m.map(|(group, _)| group.into_values().collect()))
+            Ok(m.map(|(group, _)| group))
         };
         let std = db.get::<StdDeclared>(&())?.0;
         let of_std: std::collections::BTreeSet<_> = std.fns.ids().collect();
@@ -469,9 +469,10 @@ impl Query for Lends {
     }
 }
 
+/// A body group marked, in declaration order, and what each declared fn's body in it lends.
 type MarkedGroup = (
-    std::collections::HashMap<cpl_ir::ir::FuncKey, cpl_ir::ir::Func<cpl_ty::ty::Ty>>,
-    std::collections::HashMap<cpl_ty::ty::FnId, crate::own::LendSig>,
+    Vec<cpl_ir::ir::Func<cpl_ty::ty::Ty>>,
+    std::collections::BTreeMap<cpl_ty::ty::FnId, crate::own::LendSig>,
 );
 
 /// Fn `f`'s group lowered and marked against what each fn it calls lends, with the marks.
@@ -491,16 +492,14 @@ fn marked(
     };
     let mut globals = marked.unwrap_or(tys);
     let mutable: Vec<bool> = read.iter().map(|g| g.mutable).collect();
-    let mut group = (low.0.funcs.iter().cloned())
-        .map(|f| (f.key.clone(), f))
-        .collect();
     let lends = DbLends {
         db,
         scope: scope.clone(),
         build: build.clone(),
         tops: *tops,
     };
-    let sigs = crate::lend_marks(&*d, &mut group, &mut globals, &mutable, &lends);
+    let group = low.0.funcs.iter().cloned();
+    let (group, sigs) = crate::lend_marks(&*d, group, &mut globals, &mutable, &lends);
     Ok(Some((group, sigs)))
 }
 

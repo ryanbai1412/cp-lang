@@ -34,3 +34,20 @@ fn a_struct_built_from_a_lent_field_points_at_it() {
         "{d:?}"
     );
 }
+
+/// Ownership's errors come in declaration order, a fn's before its lambdas', in every fresh
+/// database: each holds its own hash seeds, so an order a hash map leaked shows up across runs.
+#[test]
+fn ownership_errors_keep_declaration_order_in_every_build() {
+    let src = "fn total(h: List<Int>) -> Int = h.len\n\nfn build(m: 1..=9) -> List<Int>:\n    fn attempt(seed: Int) -> List<Int>:\n        var h: [0..m]?Int = None\n        h.map(v => v ?? seed)\n    (0..3).map(attempt).max(by: total)!\n\nprint(build(5))\n";
+    let own_lines = || -> Vec<u32> {
+        let diags = Opened::new(src).program().err().expect("refused");
+        (diags.iter())
+            .filter(|d| d.stage == crate::Stage::Own)
+            .filter_map(|d| d.at.as_ref().map(|at| at.line))
+            .collect()
+    };
+    for _ in 0..16 {
+        assert_eq!(own_lines(), [7, 6]);
+    }
+}

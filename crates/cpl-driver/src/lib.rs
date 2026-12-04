@@ -518,19 +518,9 @@ impl<'a> Reached<'a> {
     /// One body group lowered, marked against what each fn it calls lends and the globals
     /// as the top level marked them.
     fn marked_in(&self, fs: &[ir::Func<ty::Ty>]) -> Vec<ir::Func<ty::Ty>> {
-        let mut bodies: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
-            fs.iter().map(|f| (f.key.clone(), f.clone())).collect();
         let mut globals = self.marked.clone();
-        lend_marks(
-            self.items,
-            &mut bodies,
-            &mut globals,
-            &self.mutable,
-            &self.lends,
-        );
-        let mut keys: Vec<ir::FuncKey> = bodies.keys().cloned().collect();
-        cpl_ir::order::sort_in(&mut keys, self.items);
-        keys.iter().filter_map(|k| bodies.remove(k)).collect()
+        let group = fs.iter().cloned();
+        lend_marks(self.items, group, &mut globals, &self.mutable, &self.lends).0
     }
     fn reached(
         &self,

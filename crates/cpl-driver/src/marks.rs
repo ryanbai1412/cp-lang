@@ -5,7 +5,7 @@ use cpl_ir::ir;
 use cpl_lower as lower;
 use cpl_own as own;
 use cpl_ty::ty;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// The top level's fns and globals marked lent where they lend, against what each fn they
 /// call lends.
@@ -17,26 +17,34 @@ pub(crate) fn mark_top(
     let mutable: Vec<bool> = top.globals.iter().map(|g| g.row.mutable).collect();
     let mut marked: Vec<ty::Ty> = top.globals.iter().map(|g| g.ty.clone()).collect();
     let order: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
-    let mut by_key: HashMap<ir::FuncKey, ir::Func<ty::Ty>> =
-        (top.funcs.drain(..)).map(|f| (f.key.clone(), f)).collect();
-    lend_marks(d, &mut by_key, &mut marked, &mutable, lends);
+    let (marked_fns, _) = lend_marks(d, top.funcs.drain(..), &mut marked, &mutable, lends);
+    let mut by_key: BTreeMap<ir::FuncKey, ir::Func<ty::Ty>> = (marked_fns.into_iter())
+        .map(|f| (f.key.clone(), f))
+        .collect();
     top.funcs = order.iter().filter_map(|k| by_key.remove(k)).collect();
     for (g, t) in top.globals.iter_mut().zip(&marked) {
         g.ty = t.clone();
     }
 }
 
-/// Marks one body group lent where it lends (`own::lend_marks`), and says what each declared
+/// Marks body group `group` lent where it lends (`own::lend_marks`), and says what each declared
 /// fn's body in it lends: the one place before link the new pipeline runs ownership, for the
-/// top level, each body link reaches and each `lends` answer.
+/// top level, each body link reaches and each `lends` answer. The bodies come back in
+/// declaration order (`cpl_ir::order`), which every answer built from them inherits.
 pub(crate) fn lend_marks(
     d: &dyn cpl_items::views::Signatures,
-    funcs: &mut HashMap<ir::FuncKey, ir::Func<ty::Ty>>,
+    group: impl IntoIterator<Item = ir::Func<ty::Ty>>,
     globals: &mut [ty::Ty],
     mutable: &[bool],
     sigs: &dyn own::LendSigs,
-) -> HashMap<ty::FnId, own::LendSig> {
-    own::lend_marks(&inputs::OwnView(d), funcs, globals, mutable, sigs)
+) -> (Vec<ir::Func<ty::Ty>>, BTreeMap<ty::FnId, own::LendSig>) {
+    let mut by_key: BTreeMap<ir::FuncKey, ir::Func<ty::Ty>> =
+        (group.into_iter()).map(|f| (f.key.clone(), f)).collect();
+    let said = own::lend_marks(&inputs::OwnView(d), &mut by_key, globals, mutable, sigs);
+    let mut keys: Vec<ir::FuncKey> = by_key.keys().cloned().collect();
+    cpl_ir::order::sort_in(&mut keys, d);
+    let marked = keys.iter().filter_map(|k| by_key.remove(k)).collect();
+    (marked, said)
 }
 
 /// Fn body `l` as the copy `key` whose read params take the lent marks `shapes` gives them

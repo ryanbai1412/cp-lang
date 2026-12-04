@@ -213,7 +213,7 @@
 "crates/cpl-link/src/taken.rs" = 2
 "crates/cpl-lower/src/lib.rs" = 10
 "crates/cpl-own/src/drops.rs" = 1
-"crates/cpl-own/src/lend.rs" = 8
+"crates/cpl-own/src/lend.rs" = 5
 "crates/cpl-ty/src/ty.rs" = 3
 
 [no-cell]

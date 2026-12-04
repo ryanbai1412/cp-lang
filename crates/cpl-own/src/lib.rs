@@ -31,6 +31,9 @@ pub fn check<'a>(
     funcs: Vec<&'a Func<Ty>>,
     globals: &[cpl_ir::ir::GlobalDecl<Ty>],
 ) -> Vec<(cpl_ir::ir::FuncKey, cpl_base::msg::Msg)> {
+    // Bodies in declaration order, so the errors' order is the program's, never the caller's.
+    let mut funcs = funcs;
+    funcs.sort_by(|a, b| cpl_ir::order::Ordered::cmp_in(&a.key, &b.key, d));
     let mut errors = cache::cache_calls(d, &funcs);
     // A trait's required method has no body to check; each impl's has its own.
     let bodied = |f: &&Func<Ty>| !f.key.decl().is_some_and(|g| d.bodiless(g));
