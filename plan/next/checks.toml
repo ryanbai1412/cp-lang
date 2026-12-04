@@ -333,6 +333,15 @@ run = "cargo xtask test --all"
 tests = "a_conflict_in_generated_files_only_is_regenerated, a_hand_written_conflict_still_stops"
 
 [[check]]
+id = "land.hook"
+step = "p1.3"
+tier = "blocking"
+oracle = "land, hooks installed or not, reruns the pre-commit gen.toml generators on the rebased tip and amends what they rewrite, then runs the hook's guard, rustfmt, docs and skill checks before arch and the push"
+built = true
+run = "cargo xtask test --all"
+tests = "a_stale_generated_file_is_amended_into_the_tip, the_hook_runs_every_check_land_repeats"
+
+[[check]]
 id = "skill.examples"
 step = "p1.3"
 tier = "nightly"

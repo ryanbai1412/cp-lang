@@ -1,6 +1,7 @@
 //! `cargo xtask land`: rebase on origin/main, check the allowlist didn't grow, push.
 //! A push that loses a race rebases and tries again (handbook/design/v2/09). A rebase that
-//! conflicts only in files a cheap gen.toml generator writes reruns it and goes on.
+//! conflicts only in files a cheap gen.toml generator writes reruns it and goes on. What the
+//! commit hook checks runs again here, so a clone without hooks pushes nothing it would stop.
 use std::path::Path;
 
 pub fn main(root: &Path, _args: &[String]) -> bool {
@@ -21,6 +22,10 @@ pub fn main(root: &Path, _args: &[String]) -> bool {
         if !crate::run(root, "git", &["rebase", "-q", "origin/main"]) && !regenerate(root) {
             let _ = crate::run(root, "git", &["rebase", "--abort"]);
             eprintln!("land: the rebase on origin/main conflicts; resolve it and land again");
+            return false;
+        }
+        if !fresh_generated(root) || !hook_checks(root) {
+            eprintln!("land: nothing pushed");
             return false;
         }
         if !crate::arch::check(root, Some("origin/main"), false, false) {
@@ -64,6 +69,86 @@ fn regenerate(root: &Path) -> bool {
             return true;
         }
     }
+}
+
+/// The cheap (pre-commit tier) gen.toml generators rerun on the rebased tip: what they rewrite
+/// (plan/STATUS.md when another commit changed its inputs, or a clone without the hook never
+/// ran it) is amended into the tip, which is ours and not yet pushed.
+fn fresh_generated(root: &Path) -> bool {
+    if !crate::run(root, "python3", &["scripts/gen.py", "--commit-tier"]) {
+        eprintln!("land: a pre-commit gen.toml generator failed");
+        return false;
+    }
+    let dirty = crate::output(
+        root,
+        "git",
+        &["status", "--porcelain", "--untracked-files=no"],
+    );
+    let Some(dirty) = dirty else { return false };
+    if dirty.trim().is_empty() {
+        return true;
+    }
+    let ours = crate::output(root, "git", &["rev-list", "--count", "origin/main..HEAD"]);
+    if ours.as_deref().map(str::trim) == Some("0") {
+        eprintln!("land: generated files are stale on origin/main itself:\n{dirty}");
+        return false;
+    }
+    let files: Vec<&str> = (dirty.lines()).filter_map(|l| l.get(3..)).collect();
+    eprintln!("land: regenerated {} into the tip commit", files.join(", "));
+    crate::run(root, "git", &["add", "-u"])
+        && crate::run(
+            root,
+            "git",
+            &["commit", "-q", "--amend", "--no-edit", "--no-verify"],
+        )
+}
+
+/// The commit hook's checks (.githooks/pre-commit) that don't read the index, over the commits
+/// land pushes. `fresh_generated` stands for its `status.py --staged`, arch runs after.
+const HOOK: &[&[&str]] = &[
+    &["python3", "scripts/guard.py"],
+    &[
+        "python3",
+        "-m",
+        "unittest",
+        "-q",
+        "scripts/test_check_handbook.py",
+        "scripts/test_justfile.py",
+        "scripts/test_status.py",
+    ],
+    &["python3", "scripts/skill-gen.py", "--drift"],
+];
+
+fn hook_checks(root: &Path) -> bool {
+    let range = [
+        "diff",
+        "--name-only",
+        "--diff-filter=ACMR",
+        "origin/main...HEAD",
+    ];
+    let Some(changed) = crate::output(root, "git", &range) else {
+        return false;
+    };
+    let rs: Vec<&str> = (changed.lines()).filter(|f| f.ends_with(".rs")).collect();
+    let mut ok = true;
+    if !rs.is_empty() {
+        let mut args = vec!["--check", "--edition", "2021"];
+        args.extend(&rs);
+        if !crate::run(root, "rustfmt", &args) {
+            eprintln!("land: not formatted; run: cargo fmt --all, and commit");
+            ok = false;
+        }
+    }
+    for cmd in HOOK {
+        if !crate::run(root, cmd[0], &cmd[1..]) {
+            eprintln!(
+                "land: `{}` failed, as the commit hook would have",
+                cmd.join(" ")
+            );
+            ok = false;
+        }
+    }
+    ok
 }
 
 /// Why land can't start, from `git status --porcelain`: a rebase refuses a dirty tree, and
@@ -202,6 +287,43 @@ mod tests {
             "the rebase is left stopped"
         );
         let _ = std::fs::remove_dir_all(dir.parent().unwrap());
+    }
+
+    #[test]
+    fn the_hook_runs_every_check_land_repeats() {
+        let hook = include_str!("../../.githooks/pre-commit");
+        for cmd in super::HOOK {
+            assert!(
+                hook.contains(&cmd.join(" ")),
+                "the hook no longer runs {cmd:?}"
+            );
+        }
+        assert!(hook.contains("scripts/status.py --staged") && hook.contains("rustfmt --check"));
+    }
+
+    /// A commit that changed a generator's input but not its output (no hook ran) gets the
+    /// output amended in by land; the commit keeps its message and the tree ends clean.
+    #[test]
+    fn a_stale_generated_file_is_amended_into_the_tip() {
+        let dir = stopped_rebase("stale", false);
+        assert!(git(&dir, &["rebase", "--abort"]));
+        assert!(git(&dir, &["reset", "-q", "--hard", "origin/main"]));
+        crate::artifact::write(dir.join("in/d"), "d\n").unwrap();
+        assert!(git(&dir, &["add", "-A"]) && git(&dir, &["commit", "-q", "-m", "no hook"]));
+        assert!(super::fresh_generated(&dir));
+        let out = |args: &[&str]| crate::output(&dir, "git", args).unwrap();
+        assert_eq!(out(&["show", "HEAD:out.txt"]), "a\nb\nd\n");
+        assert_eq!(out(&["log", "-1", "--format=%s"]).trim(), "no hook");
+        assert_eq!(
+            out(&["rev-list", "--count", "origin/main..HEAD"]).trim(),
+            "1"
+        );
+        assert!(out(&["status", "--porcelain", "--untracked-files=no"]).is_empty());
+        assert!(super::fresh_generated(&dir), "a fresh tip is left alone");
+        assert_eq!(
+            out(&["rev-list", "--count", "origin/main..HEAD"]).trim(),
+            "1"
+        );
     }
 
     #[test]
