@@ -15,16 +15,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 const LINT: &str = "p2.6 (lint rebuild)";
 const K1: &str = "K1 (an omitted result is `Ty::Hole`, its span items' `signature_syntax`)";
 const CHECKER: &str = "habits: checker port at the cause";
-const PARSER: &str = "habits: parser recovery, by construct family";
 
 const OWED: &[(&str, &str)] = &[
     ("bad_operands_2", CHECKER),
     ("by_twin", CHECKER),
-    ("c_range_for_3", PARSER),
-    ("changes", PARSER),
+    ("changes", CHECKER),
     ("empty_dict", CHECKER),
     ("float_text", CHECKER),
-    ("gets", PARSER),
+    ("gets", CHECKER),
     ("heap", CHECKER),
     ("heap_methods", CHECKER),
     ("index_of", CHECKER),

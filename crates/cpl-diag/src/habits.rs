@@ -397,7 +397,7 @@ pub static C_RANGE_FOR: Shape = shape(
     "",
 );
 pub static C_RANGE_FOR_2: Shape = shape("c_range_for_2", codes::REMOVED_SYNTAX, "loop over it", "");
-pub static C_RANGE_FOR_3: Shape = shape("c_range_for_3", codes::REMOVED_SYNTAX, "the loop variable is a copy, so change the list through its indexes: `for i in 0..{}.len: {}[i] += 1`", "");
+pub static C_RANGE_FOR_3: Shape = shape("c_range_for_3", codes::REMOVED_SYNTAX, "the loop variable is a copy, so change the list through its indexes: `for i in 0..{}.len: {}[i] += 1`", "each use of the item in the body becomes an index; which uses change the list is the writer's call");
 pub static C_TERNARY: Shape = shape(
     "c_ternary",
     codes::REMOVED_SYNTAX,
