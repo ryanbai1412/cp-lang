@@ -3943,6 +3943,7 @@ traits/Bidir/Prefix--iter_rev.cp	69	2	69
 traits/Bidir/Range--iter_rev.cp	31	1	31
 traits/Bidir/Rebased--iter_rev.cp	55	2	55
 traits/Bidir/Rev--iter_rev.cp	41	2	41
+traits/Bidir/RingWindows--iter_rev.cp	60	3	60
 traits/Bidir/Row--iter_rev.cp	52	2	52
 traits/Bidir/Slice--iter_rev.cp	48	2	48
 traits/Bidir/Stepped--iter_rev.cp	51	2	51
@@ -3960,6 +3961,7 @@ traits/Clone/List--clone.cp	41	2	41
 traits/Clone/Optional--clone.cp	29	1	29
 traits/Clone/Range--clone.cp	31	1	31
 traits/Clone/Str--clone.cp	29	1	29
+traits/Clone/TimeStep--clone.cp	34	2	34
 traits/Clone/Tuple10--clone.cp	37	2	37
 traits/Clone/Tuple11--clone.cp	37	2	37
 traits/Clone/Tuple12--clone.cp	37	2	37
@@ -3971,6 +3973,7 @@ traits/Clone/Tuple6--clone.cp	37	2	37
 traits/Clone/Tuple7--clone.cp	37	2	37
 traits/Clone/Tuple8--clone.cp	37	2	37
 traits/Clone/Tuple9--clone.cp	37	2	37
+traits/Clone/Visit--clone.cp	44	4	44
 traits/Contains/AugSortedSet--contains.cp	90	2	90
 traits/Contains/Bitset--contains.cp	48	2	48
 traits/Contains/Counter--contains.cp	72	3	72
@@ -3986,12 +3989,14 @@ traits/Contains/MarkMap--contains.cp	56	3	56
 traits/Contains/Marks--contains.cp	49	2	49
 traits/Contains/PointSet--contains.cp	92	5	92
 traits/Contains/Range--contains.cp	39	3	39
+traits/Contains/RingRange--contains.cp	46	3	46
 traits/Contains/Set--contains.cp	58	3	58
 traits/Contains/SortedBag--contains.cp	101	3	101
 traits/Contains/SortedMap--contains.cp	87	3	87
 traits/Contains/SortedSet--contains.cp	79	2	79
 traits/Contains/SparseIntervalSet--contains.cp	78	3	78
 traits/Contains/SparseSet--contains.cp	58	3	58
+traits/Contains/StepKeys--contains.cp	48	3	48
 traits/Contains/Subset--contains.cp	36	2	36
 traits/Contains/WideRange--contains.cp	42	4	42
 traits/Contains/XorTrie--contains.cp	52	2	52
@@ -4039,6 +4044,7 @@ traits/Eq/Optional--eq.cp	29	1	29
 traits/Eq/PMultiset--eq.cp	52	2	52
 traits/Eq/Range--eq.cp	35	1	35
 traits/Eq/Str--eq.cp	32	1	32
+traits/Eq/TimeStep--eq.cp	35	3	35
 traits/Eq/Tuple10--eq.cp	34	2	34
 traits/Eq/Tuple11--eq.cp	34	2	34
 traits/Eq/Tuple12--eq.cp	34	2	34
@@ -4056,6 +4062,7 @@ traits/FromInt/Mod--from_int.cp	37	2	37
 traits/FromInt/Poly--from_int.cp	58	3	58
 traits/FromInt/Ratio--from_int.cp	42	3	42
 traits/FromOp/Comm--monoid.cp	34	2	34
+traits/FromOp/Each--monoid.cp	58	3	58
 traits/FromOp/Monoid--extreme.cp	44	2	44
 traits/FromOp/Monoid--monoid.cp	32	2	32
 traits/FromOp/Monoid--multiplies.cp	40	2	40
@@ -4063,6 +4070,9 @@ traits/FromOp/Monoid--sums.cp	40	2	40
 traits/Gen/Range--gen.cp	37	1	37
 traits/GroupOp/Group--group.cp	32	2	32
 traits/HasId/Comm--id.cp	35	1	35
+traits/Hash/Array--hash.cp	82	4	82
+traits/Hash/Hash61--hash.cp	60	2	60
+traits/Hash/List--hash.cp	86	4	86
 traits/Hash/Str--hash.cp	33	2	33
 traits/Hash/Tuple1--hash.cp	31	2	31
 traits/Hash/Tuple2--hash.cp	31	2	31
@@ -4076,14 +4086,17 @@ traits/Index/Subset--ord.cp	36	2	36
 traits/IndexGet/Arena--at.cp	51	4	51
 traits/IndexGet/Array--at.cp	40	2	40
 traits/IndexGet/Col--at.cp	60	2	60
+traits/IndexGet/Compressed--at.cp	87	3	87
 traits/IndexGet/Counter--at.cp	75	4	75
 traits/IndexGet/Deque--at.cp	42	2	42
+traits/IndexGet/FillPrefix--at.cp	52	3	52
 traits/IndexGet/GridRows--at.cp	59	2	59
 traits/IndexGet/HashMap--at.cp	57	3	57
 traits/IndexGet/Items--at.cp	35	2	35
 traits/IndexGet/List--at.cp	33	2	33
 traits/IndexGet/Map--at.cp	56	3	56
 traits/IndexGet/Mapped--at.cp	36	2	36
+traits/IndexGet/Paths--at.cp	134	6	134
 traits/IndexGet/Perm--at.cp	51	2	51
 traits/IndexGet/Prefix--at.cp	78	4	78
 traits/IndexGet/Range--at.cp	32	1	32
@@ -4092,6 +4105,7 @@ traits/IndexGet/Row--at.cp	48	2	48
 traits/IndexGet/SegTree--at.cp	88	3	88
 traits/IndexGet/Slice--at.cp	48	2	48
 traits/IndexGet/SortedMap--at.cp	86	3	86
+traits/IndexGet/Stepped--at.cp	47	2	47
 traits/IndexGet/Str--at.cp	29	1	29
 traits/IndexGet/Zipped--at.cp	52	2	52
 traits/IndexMut/Arena--at.cp	50	4	50
@@ -4127,6 +4141,7 @@ traits/Indexed/Slice--keys.cp	43	2	43
 traits/Indexed/Str--keys.cp	35	2	35
 traits/Indexed/Zipped--keys.cp	49	2	49
 traits/Into/Cut--into.cp	34	2	34
+traits/Into/List--into.cp	84	5	84
 traits/Into/Pair--into.cp	35	2	35
 traits/Into/Sign--into.cp	35	4	35
 traits/Into/Subset--into.cp	31	1	31
@@ -4170,6 +4185,7 @@ traits/MemoTable/HashMap--set.cp	60	3	60
 traits/MemoTable/MemoArray--get.cp	47	3	47
 traits/MemoTable/MemoArray--set.cp	45	4	45
 traits/Mul/BigInt--mul.cp	62	2	62
+traits/Mul/List--mul.cp	40	2	40
 traits/Mul/Mat--mul.cp	67	4	67
 traits/Mul/MaxSub--mul.cp	33	2	33
 traits/Mul/Mod--mul.cp	39	2	39
@@ -4206,6 +4222,7 @@ traits/Op/Monoid--op.cp	34	1	34
 traits/Op/Semigroup--folds.cp	42	3	42
 traits/Op/Semigroup--lift.cp	32	1	32
 traits/Op/Semigroup--op.cp	31	1	31
+traits/Ord/Array--lt.cp	48	4	48
 traits/Ord/BigInt--lt.cp	63	2	63
 traits/Ord/ByAngle--lt.cp	37	2	37
 traits/Ord/ByAngleFrom--lt.cp	38	2	38
@@ -4301,7 +4318,10 @@ traits/Seq/GridRows--iter.cp	58	3	58
 traits/Seq/HashMap--iter.cp	56	3	56
 traits/Seq/HashSet--iter.cp	63	4	63
 traits/Seq/Heap--iter.cp	52	2	52
+traits/Seq/IndexedHeap--iter.cp	82	4	82
 traits/Seq/Interner--iter.cp	72	4	72
+traits/Seq/IntervalMap--iter.cp	97	3	97
+traits/Seq/IntervalSet--iter.cp	85	3	85
 traits/Seq/Items--iter.cp	37	2	37
 traits/Seq/KeyedBy--iter.cp	37	2	37
 traits/Seq/Keys--iter.cp	37	2	37
@@ -4312,6 +4332,7 @@ traits/Seq/Map--iter.cp	60	3	60
 traits/Seq/Mapped--iter.cp	37	2	37
 traits/Seq/Marks--iter.cp	45	2	45
 traits/Seq/MaxHeap--iter.cp	66	3	66
+traits/Seq/MeldHeap--iter.cp	83	5	83
 traits/Seq/MinMaxHeap--iter.cp	53	2	53
 traits/Seq/PMultisetWithin--iter.cp	56	3	56
 traits/Seq/Perm--iter.cp	49	2	49
@@ -4321,16 +4342,21 @@ traits/Seq/Range--iter.cp	30	1	30
 traits/Seq/Rebased--iter.cp	45	2	45
 traits/Seq/Rect--iter.cp	53	3	53
 traits/Seq/Rev--iter.cp	39	2	39
+traits/Seq/RingSlice--iter.cp	50	2	50
+traits/Seq/RingWindows--iter.cp	59	3	59
 traits/Seq/Row--iter.cp	51	2	51
 traits/Seq/Set--iter.cp	58	3	58
 traits/Seq/Slice--iter.cp	42	2	42
 traits/Seq/SortedBag--iter.cp	95	3	95
 traits/Seq/SortedRange--iter.cp	89	3	89
 traits/Seq/SortedSet--iter.cp	73	2	73
+traits/Seq/SparseIntervalMap--iter.cp	94	3	94
+traits/Seq/SparseIntervalSet--iter.cp	82	3	82
 traits/Seq/SparseSet--iter.cp	55	3	55
 traits/Seq/Stepped--iter.cp	39	2	39
 traits/Seq/Str--iter.cp	27	1	27
 traits/Seq/Subset--iter.cp	36	1	36
+traits/Seq/SuffixArray--iter.cp	115	5	115
 traits/Seq/VersionWithin--iter.cp	62	3	62
 traits/Seq/WideRange--iter.cp	31	1	31
 traits/Seq/XorTrie--iter.cp	49	2	49
@@ -4380,6 +4406,7 @@ traits/Show/Filtered--show.cp	39	2	39
 traits/Show/FlatMap--show.cp	87	3	87
 traits/Show/FlowGraph--show.cp	118	5	118
 traits/Show/ForestSeq--show.cp	57	3	57
+traits/Show/Gen--show.cp	48	3	48
 traits/Show/GraphicMatroid--show.cp	78	5	78
 traits/Show/GridCols--show.cp	79	4	79
 traits/Show/GridRows--show.cp	69	3	69
@@ -4567,7 +4594,10 @@ traits/Window/Slice--end.cp	44	2	44
 traits/Window/Slice--window.cp	44	2	44
 traits/Window/Str--end.cp	34	2	34
 traits/Window/Str--window.cp	30	1	30
+traits/Zero/MaxCount--zero.cp	54	3	54
 traits/Zero/MaxSub--zero.cp	32	2	32
+traits/Zero/MaxSubAt--zero.cp	52	2	52
+traits/Zero/MinCount--zero.cp	54	3	54
 traits/Zero/Mod--zero.cp	41	2	41
 widths/add-assign-traps-0.cp	28	1	28
 widths/add-assign-traps-1.cp	28	1	28

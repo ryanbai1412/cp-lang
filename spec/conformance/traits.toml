@@ -5,38 +5,7 @@
 
 # Claims with no case yet, each `Trait/Type/method` or `Trait.method default`: the gate lists
 # them and fails on a missing case not here or an entry that has its case. Only shrinks.
-owed = [
-    "Bidir/RingWindows/iter_rev",
-    "Clone/TimeStep/clone",
-    "Clone/Visit/clone",
-    "Contains/RingRange/contains",
-    "Contains/StepKeys/contains",
-    "Eq/TimeStep/eq",
-    "FromOp/Each/monoid",
-    "Hash/Array/hash",
-    "Hash/Hash61/hash",
-    "Hash/List/hash",
-    "IndexGet/Compressed/at",
-    "IndexGet/FillPrefix/at",
-    "IndexGet/Paths/at",
-    "IndexGet/Stepped/at",
-    "Into/List/into",
-    "Mul/List/mul",
-    "Ord/Array/lt",
-    "Seq/IndexedHeap/iter",
-    "Seq/IntervalMap/iter",
-    "Seq/IntervalSet/iter",
-    "Seq/MeldHeap/iter",
-    "Seq/RingSlice/iter",
-    "Seq/RingWindows/iter",
-    "Seq/SparseIntervalMap/iter",
-    "Seq/SparseIntervalSet/iter",
-    "Seq/SuffixArray/iter",
-    "Show/Gen/show",
-    "Zero/MaxCount/zero",
-    "Zero/MaxSubAt/zero",
-    "Zero/MinCount/zero",
-]
+owed = []
 
 [trait.Add]
 methods = ["add"]
@@ -5938,3 +5907,289 @@ let c = Counter.of([5])
 print(yes(c.contains(5)), yes(6 in c))
 """
 out = "YES NO"
+
+[case."Clone/TimeStep/clone"]
+code = """
+// A step copies by value.
+use std.timetree.{TimeStep}
+let s = TimeStep.Apply(3)
+let t = s.clone()
+print(yes(t == TimeStep.Apply(3)), yes(t == TimeStep.Apply(4)))
+"""
+out = "YES NO"
+
+[case."Eq/TimeStep/eq"]
+code = """
+use std.timetree.{TimeStep}
+print(yes(TimeStep.Undo == TimeStep.Undo), yes(TimeStep.Query(1) == TimeStep.Query(2)), yes(TimeStep.Apply(1) == TimeStep.Query(1)))
+"""
+out = "YES NO NO"
+
+[case."Clone/Visit/clone"]
+code = """
+// A step copies by value, its vertex and arc too.
+use std.graph.{Visit}
+let v: Visit<Int, Int> = Visit.Enter(3, Some(7))
+match v.clone():
+    Enter(x, via) => print(x, via ?? -1)
+    Exit(x, _) => print("exit", x)
+    Again(u, a) => print("again", u, a)
+"""
+out = "3 7"
+
+[case."Contains/RingRange/contains"]
+code = """
+// The run counts the wrap past the last position: `span(2, 2)` holds 2 and 0.
+let r = [1, 2, 3].ring.span(2, 2)
+print(yes(r.contains(2)), yes(r.contains(0)), yes(r.contains(1)))
+"""
+out = "YES YES NO"
+
+[case."Contains/StepKeys/contains"]
+code = """
+let ks = [10, 20, 30, 40, 50].step(2).keys
+print(yes(4 in ks), yes(1 in ks), yes(ks.contains(0)))
+"""
+out = "YES NO YES"
+
+[case."FromOp/Each/monoid"]
+code = """
+// The i-th op on the i-th components; the identities' tuple is the identity.
+use std.algebra.{FromOp}
+fn mono<F: FromOp<(Int, Int)>>(f: F) -> Monoid<(Int, Int)> = f.monoid()
+let m = mono(each(+, max))
+let r = m.op((1, 5), (2, 3))
+print(r.0, r.1, m.id.0)
+"""
+out = "3 5 0"
+
+[case."Hash/Array/hash"]
+code = """
+// Cell by cell, so equal tables hash equal and a table keys a `HashMap`.
+domain V = 0..2
+let a: [V]Int = [1, 2]
+let b: [V]Int = [1, 2]
+let c: [V]Int = [2, 1]
+var m = HashMap<[V]Int, Int>()
+m[a] = 5
+print(yes(a.hash() == b.hash()), yes(a.hash() != c.hash()), m[b])
+"""
+out = "YES YES 5"
+
+[case."Hash/List/hash"]
+code = """
+// Element by element, as an array.
+domain V = 0..2
+let a: [V]Int = [1, 2]
+var m = HashMap<List<Int>, Int>()
+m[[1, 2]] = 5
+print(yes([1, 2].hash() == a.hash()), yes([1, 2].hash() != [2, 1].hash()), m[[1, 2]])
+"""
+out = "YES YES 5"
+
+[case."Hash/Hash61/hash"]
+code = """
+// Equal strings give equal hash values, and so equal `hash()`.
+use std.strings.{RollingHash61}
+let h = RollingHash61.new("abab")
+print(yes(h.get(0..2).hash() == h.get(2..4).hash()), yes(h.get(0..2).hash() != h.get(1..3).hash()))
+"""
+out = "YES YES"
+
+[case."IndexGet/Compressed/at"]
+code = """
+// `xs[i]` is the value at index `i`.
+let (C, c) = [30, 10, 20, 10].compress()
+print(c[C(0)], c[C(2)], C.count)
+"""
+out = "10 30 3"
+
+[case."IndexGet/FillPrefix/at"]
+code = """
+// Read by cut, the sum left of it; by position, the sum through it.
+domain D = 0..3
+var f = Prefix<D, Int>.filling()
+f.set(0, 5)
+f.set(1, 7)
+print(f[D(1).r], f[D(0)], f[D(1)])
+"""
+out = "12 5 12"
+
+[case."IndexGet/Paths/at"]
+code = """
+// `p[v]` is `v`'s distance, `None` when the search never reached it.
+domain V = 0..3
+domain E = 0..1
+let es: [E](u: V, v: V) = [(u: 0, v: 1)]
+let p = dijkstra(Graph.directed(es).weighted(a => 5), from: [(V(0), 0)])
+print(p[V(1)] ?? -1, p[V(2)] ?? -1)
+"""
+out = "5 -1"
+
+[case."IndexGet/Stepped/at"]
+code = """
+// `s.step(k)[i]` reads source key `i`.
+let s = [10, 20, 30, 40, 50].step(2)
+print(s[4], s[2])
+"""
+out = "50 30"
+
+[case."Into/List/into"]
+code = """
+// A later pair replaces an earlier one with an equal key.
+let m: HashMap<Int, Int> = [(1, 2), (3, 4), (1, 5)].into()
+let s: HashSet<Int> = [3, 1, 3].into()
+print(m[1], m.len, s.len)
+"""
+out = "5 2 2"
+
+[case."Mul/List/mul"]
+code = """
+// A negative `n` gives `[]`.
+print([1, 2] * 3, ([7] * -1).len)
+"""
+out = "1 2 1 2 1 2 0"
+
+[case."Ord/Array/lt"]
+code = """
+// Cell by cell in walk order, a prefix first.
+domain V = 0..3
+let a: [V]Int = [1, 2, 3]
+let b: [V]Int = [1, 3, 0]
+print(yes(a < b), yes(b < a), yes(a < a), yes(a.window(0, 2) < a))
+"""
+out = "YES NO NO YES"
+
+[case."Seq/IndexedHeap/iter"]
+code = """
+// Every entry in pop order.
+use std.heap.{IndexedHeap}
+domain V = 0..4
+var h: IndexedHeap<V, Int> = IndexedHeap()
+h.set(V(2), 5)
+h.set(V(0), 9)
+h.set(V(3), 1)
+for (v, k) in h: print(v, k)
+"""
+out = "3 1\\n2 5\\n0 9"
+
+[case."Seq/MeldHeap/iter"]
+code = """
+use std.heap.{MeldHeap}
+var h: MeldHeap<Int> = MeldHeap()
+h.push(3)
+h.push(1)
+h.push(2)
+for x in h: print(x)
+print(h.len)
+"""
+out = "1\\n2\\n3\\n3"
+
+[case."Seq/IntervalMap/iter"]
+code = """
+// Every maximal run with its value.
+var m = IntervalMap<0..10, Int>(0)
+m.assign(2..5, 1)
+for p in m: print(p.range.len, p.val)
+"""
+out = "2 0\\n3 1\\n5 0"
+
+[case."Seq/IntervalSet/iter"]
+code = """
+use std.interval.{IntervalSet}
+var s = IntervalSet<0..10>()
+s.add(6..7)
+s.add(1..3)
+s.add(3..4)
+for r in s: print(r.len)
+"""
+out = "3\\n1"
+
+[case."Seq/SparseIntervalSet/iter"]
+code = """
+use std.interval.{SparseIntervalSet}
+var s = SparseIntervalSet()
+s.add(10..12)
+s.add(0..3)
+for r in s: print(r.first!, r.len)
+"""
+out = "0 3\\n10 2"
+
+[case."Seq/SparseIntervalMap/iter"]
+code = """
+use std.interval.{SparseIntervalMap}
+var m = SparseIntervalMap(0, 10, 0)
+m.assign(3..5, 1)
+for p in m: print(p.range.first!, p.range.len, p.val)
+"""
+out = "0 3 0\\n3 2 1\\n5 5 0"
+
+[case."Seq/SuffixArray/iter"]
+code = """
+// The suffix starts in rank order: a, ana, anana, banana, na, nana.
+for i in SuffixArray.new("banana"): print(i)
+"""
+out = "5\\n3\\n1\\n0\\n4\\n2"
+
+[case."Seq/RingWindows/iter"]
+code = """
+// One window of `k` per start position, wrapping.
+for w in [1, 2, 3].ring.windows(2): print(w.each().collect())
+"""
+out = "0 1\\n1 2\\n2 0"
+
+[case."Bidir/RingWindows/iter_rev"]
+code = """
+for w in [1, 2, 3].ring.windows(2).iter_rev(): print(w.each().collect())
+"""
+out = "2 0\\n1 2\\n0 1"
+
+[case."Seq/RingSlice/iter"]
+code = """
+// The positions in ring order from its start.
+let r = [1, 2, 3].ring.windows(2)
+for w in r:
+    var ks: List<Int> = []
+    for k in w: ks.push(k)
+    print(ks)
+"""
+out = "0 1\\n1 2\\n2 0"
+
+[case."Show/Gen/show"]
+code = """
+// A generator prints what one walk yields (R10.3.1).
+fn evens(n: Int) -> yields Int:
+    for i in 0..n: yield 2 * i
+print(evens(3), "{evens(2)}")
+"""
+out = "0 2 4 0 2"
+
+[case."Zero/MaxCount/zero"]
+code = """
+// The low end of `T` with count 0.
+use std.algebra.{MaxCount}
+fn z<T: Zero>() -> T = T.zero
+let m: MaxCount<Int> = z()
+print(m.count, yes(m.val == Int.MIN), (m + MaxCount.of(4)).count)
+"""
+out = "0 YES 1"
+
+[case."Zero/MinCount/zero"]
+code = """
+use std.algebra.{MinCount}
+fn z<T: Zero>() -> T = T.zero
+let m: MinCount<Int> = z()
+print(m.count, yes(m.val == Int.MAX), (m + MinCount.of(4)).count)
+"""
+out = "0 YES 1"
+
+[case."Zero/MaxSubAt/zero"]
+code = """
+// The empty summary: no best subarray.
+use std.algebra.{MaxSubAt}
+domain D = 0..3
+fn z<T: Zero>() -> T = T.zero
+let m: MaxSubAt<D> = z()
+print(m.try_best ?? -1, (m + MaxSubAt.of(D(1), 4)).try_best ?? -1)
+"""
+out = "-1 4"
