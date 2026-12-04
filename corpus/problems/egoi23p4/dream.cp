@@ -3,6 +3,7 @@
 // or NO. A pair can carry an edge only where the widest bound is at least the narrowest; the
 // matrices are right exactly when those candidates alone close back to them, and then the max
 // and min spanning trees of the candidates are the whole answer.
+use std.algebra.{FromOp}
 let (n, k) = read<(2..=500, 1..=1_000_000)>()
 domain V = [n]
 fn triangle(as_bike: Int -> Int) -> [V, V]?Int:
@@ -15,7 +16,7 @@ fn triangle(as_bike: Int -> Int) -> [V, V]?Int:
 let narrow = triangle(c => k - c)
 let wide = triangle(b => b)
 fn fits(u: V, v: V) -> Bool = u != v and wide[u, v]! >= narrow[u, v]!
-fn rebuilds<R>(d: [V, V]?Int, over: R) -> Bool:
+fn rebuilds<A: FromOp<Int>, M: FromOp<Int>>(d: [V, V]?Int, over: Semiring<A, M>) -> Bool:
     let c = ([V, V] (u, v) => if fits(u, v): d[u, v] else: None).closure(over:)!
     V.pairs().all((u, v) => c[u, v] == d[u, v])
 

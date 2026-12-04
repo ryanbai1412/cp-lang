@@ -10,6 +10,7 @@
 //   bottleneck in at most 2(n - 1) streets. O(n^3).
 // original: corpus/submissions/5678052.cpp
 // Bounds: n: 2..=500; k: 1..=1_000_000; width: 0..=k
+use std.algebra.{FromOp}
 let (n, k) = read<(2..=500, 1..=1_000_000)>()
 domain V = [n]
 // the matrices come as lower triangles, row by row; read them in bike-lane terms
@@ -24,7 +25,7 @@ let narrow = triangle(c => k - c)
 let wide = triangle(b => b)
 fn fits(u: V, v: V) -> Bool = u != v and wide[u, v]! >= narrow[u, v]!
 fn only_fits(d: [V, V]?Int) -> [V, V]?Int = [V, V] (u, v) => if fits(u, v): d[u, v] else: None
-fn closes_to<R>(d: [V, V]?Int, over: R, want: [V, V]?Int) -> Bool:
+fn closes_to<A: FromOp<Int>, M: FromOp<Int>>(d: [V, V]?Int, over: Semiring<A, M>, want: [V, V]?Int) -> Bool:
     let c = d.closure(over:)!
     (V, V).all((u, v) => u == v or c[u, v] == want[u, v])
 let widest = Semiring(max, min)
