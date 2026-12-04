@@ -30,5 +30,5 @@ fn most() -> Int:
         return got
     // Whole fields that add up to exactly q lose nothing; otherwise one cut loses one.
     domain Taken = 0..=q
-    if Bitset<Taken>.subset_sums(fields.collect()).contains(Taken.last!): q else: q - 1
+    if Bitset<Taken>.subset_sums(fields.map(x => Int(x)).collect()).contains(Taken.last!): q else: q - 1
 print(most())

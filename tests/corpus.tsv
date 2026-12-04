@@ -99,8 +99,8 @@ corpus/problems/btoi17p6/port.cp	check	next	pass
 corpus/problems/btoi18p1/port.cp	check	next	pass	
 corpus/problems/btoi18p2/port.cp	check	next	pass	
 corpus/problems/btoi18p3/port.cp	check	next	pass	
-corpus/problems/btoi18p4/dream.cp	check	next	reject	E0203: `Wire` has no `filter`
-corpus/problems/btoi18p4/port.cp	check	next	reject	E0203: `Wire` has no `collect`
+corpus/problems/btoi18p4/dream.cp	check	next	pass	
+corpus/problems/btoi18p4/port.cp	check	next	pass	
 corpus/problems/btoi18p6/port.cp	check	next	pass	
 corpus/problems/btoi19p2/port.cp	check	next	pass	
 corpus/problems/btoi19p3/port.cp	check	next	pass	
@@ -167,7 +167,7 @@ corpus/problems/cco05p6/port.cp	check	next	pass
 corpus/problems/cco07p5/port.cp	check	next	pass	
 corpus/problems/cco09p4/port.cp	check	next	pass	
 corpus/problems/cco16p2/port.cp	check	next	pass	
-corpus/problems/cco16p3/port.cp	check	next	reject	E0603: this lambda would return a value that borrows a temporary, which is gone when it returns; return a `.clone()`
+corpus/problems/cco16p3/port.cp	check	next	pass	
 corpus/problems/cco16p4/dream.cp	check	next	pass	
 corpus/problems/cco16p4/port.cp	check	next	reject	E0302: expected `Counter<Tuple2<List<Int>, List<Int>>, 0..=10000>`, found `Counter<Tuple2<List<Int>, List<Int>>, Int>`
 corpus/problems/cco16p5/port.cp	check	next	pass	
@@ -435,7 +435,7 @@ corpus/problems/cf2135e1/port.cp	check	next	pass
 corpus/problems/cf2135e2/dream.cp	check	next	pass	
 corpus/problems/cf2135e2/port.cp	check	next	pass	
 corpus/problems/cf2135f/dream.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`
-corpus/problems/cf2135f/port.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`
+corpus/problems/cf2135f/port.cp	check	next	reject	E0501: decorator `@droppable`
 corpus/problems/cf2137a/dream.cp	check	next	pass	
 corpus/problems/cf2137a/port.cp	check	next	pass	
 corpus/problems/cf2137b/dream.cp	check	next	pass	
@@ -584,8 +584,8 @@ corpus/problems/cf2180f1/dream.cp	check	next	reject	E0303: expected 1 arguments,
 corpus/problems/cf2180f1/port.cp	check	next	pass	
 corpus/problems/cf2180f2/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2
 corpus/problems/cf2180f2/port.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/cf2180g/dream.cp	check	next	reject	E0314: `match` misses _
-corpus/problems/cf2180g/port.cp	check	next	reject	E0314: `match` misses _
+corpus/problems/cf2180g/dream.cp	check	next	pass	
+corpus/problems/cf2180g/port.cp	check	next	pass	
 corpus/problems/cf2180h1/dream.cp	check	next	pass	
 corpus/problems/cf2180h1/port.cp	check	next	pass	
 corpus/problems/cf2180h2/dream.cp	check	next	pass	
@@ -912,7 +912,7 @@ corpus/problems/egoi23p7/port.cp	check	next	pass
 corpus/problems/egoi23p8/port.cp	check	next	pass	
 corpus/problems/etsr23r1p4/dream.cp	check	next	pass	
 corpus/problems/etsr23r1p4/port.cp	check	next	pass	
-corpus/problems/etsr23r2p4/port.cp	check	next	reject	E0302: expected `Array<Subset<Offset>, Array<Rel, ?Int>>`, found `?Int`
+corpus/problems/etsr23r2p4/port.cp	check	next	pass	
 corpus/problems/etsr23r3p3/dream.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/etsr23r3p3/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/etsr23r4p2/dream.cp	check	next	pass	
@@ -933,7 +933,7 @@ corpus/problems/ioi01p3/port.cp	check	next	pass
 corpus/problems/ioi04p2/port.cp	check	next	pass	
 corpus/problems/ioi04p2hard/port.cp	check	next	pass	
 corpus/problems/ioi04p4/port.cp	check	next	reject	E0606: `Set<(w: 1..=w, h: 1..=h)>` does not implement `Contains`
-corpus/problems/ioi04p5/port.cp	check	next	reject	E0606: `Array<Field, 3..=150>` does not implement `Seq`
+corpus/problems/ioi04p5/port.cp	check	next	pass	
 corpus/problems/ioi05p1/port.cp	check	next	pass	
 corpus/problems/ioi05p2/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
 corpus/problems/ioi05p2/port.cp	check	next	pass	
@@ -1088,7 +1088,7 @@ corpus/problems/noi05p4/dream.cp	check	next	reject	E0501: a lambda that names th
 corpus/problems/noi05p4/port.cp	check	next	reject	E0501: a lambda that names the lambda around it
 corpus/problems/noi06p1/port.cp	check	next	pass	
 corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`
-corpus/problems/noi06p3/port.cp	check	next	reject	E0606: `Mapped<Array<Col, (l: 0..=1000000, r: 0..=1000000)>, (l: 0..=1000000, r: 0..=1000000), 0..=1000000>` does not implement `Indexed`
+corpus/problems/noi06p3/port.cp	check	next	pass	
 corpus/problems/noi06p4/port.cp	check	next	pass	
 corpus/problems/noi07p1/dream.cp	check	next	pass	
 corpus/problems/noi07p1/port.cp	check	next	pass	
@@ -1123,7 +1123,7 @@ corpus/problems/noi16p2/port.cp	check	next	reject	E0501: a range type whose ends
 corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`
 corpus/problems/noi17p1/port.cp	check	next	pass	
 corpus/problems/noi17p2/dream.cp	check	next	reject	E0316: `k: 1..=longest`: a field's bounds are fixed before input is read, but `longest` is only known when the program runs
-corpus/problems/noi17p2/port.cp	check	next	reject	E0316: `k: 1..=longest`: a field's bounds are fixed before input is read, but `longest` is only known when the program runs
+corpus/problems/noi17p2/port.cp	check	next	reject	E0806: nothing here says what `None` is an optional of; write the type
 corpus/problems/noi18p1/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/noi18p2/port.cp	check	next	pass	
 corpus/problems/noi18p3/port.cp	check	next	pass	
@@ -1250,8 +1250,8 @@ corpus/problems/ucrpc21d/port.cp	check	next	pass
 corpus/problems/ucrpc21e/port.cp	check	next	pass	
 corpus/problems/ucrpc21f/dream.cp	check	next	pass	
 corpus/problems/ucrpc21f/port.cp	check	next	pass	
-corpus/problems/ucrpc21g/dream.cp	check	next	reject	E0606: `Gen<Tuple2<Row, Col>>` does not implement `Add`
-corpus/problems/ucrpc21g/port.cp	check	next	reject	E0606: `Gen<Tuple2<Row, Col>>` does not implement `Add`
+corpus/problems/ucrpc21g/dream.cp	check	next	pass	
+corpus/problems/ucrpc21g/port.cp	check	next	pass	
 corpus/problems/ucrpc21h/dream.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/ucrpc21h/port.cp	check	next	reject	E0606: `List<Tuple2<V, Int>>` does not implement `Seq`
 corpus/problems/ucup4s24f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
@@ -1266,8 +1266,8 @@ corpus/problems/ucup4s25h/dream.cp	check	next	reject	E0305: `Rev<List<Int>>` is 
 corpus/problems/ucup4s25h/port.cp	check	next	pass	
 corpus/problems/ucup5s01a/dream.cp	check	next	reject	E0606: `Poly<Mod<998244353>>` does not implement `One`
 corpus/problems/ucup5s01a/port.cp	check	next	reject	E0302: expected `Array<Tuple2<0..=n + m, 0..=n + m>, Mod<998244353>>`, found `Array<Tuple2<0..=n + m, 0..=n + m>, Mod<998244353>>`
-corpus/problems/ucup5s02e/dream.cp	check	next	reject	E0606: `0..n` does not implement `Bounded`
-corpus/problems/ucup5s02e/port.cp	check	next	reject	E0606: `0..n` does not implement `Bounded`
+corpus/problems/ucup5s02e/dream.cp	check	next	pass	
+corpus/problems/ucup5s02e/port.cp	check	next	pass	
 corpus/problems/ucup5s02f/dream.cp	check	next	pass	
 corpus/problems/ucup5s02f/port.cp	check	next	pass	
 corpus/problems/ucup5s02h/dream.cp	check	next	reject	E0501: `if let` on a `(ch: Charge, id: Id)`

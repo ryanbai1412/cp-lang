@@ -51,7 +51,7 @@ fn covers_ring(on: List<Wire>) -> Bool:
 
 var holder: [Wire]?Wire = None
 var reach: ?(end: Int, by: Wire) = None
-let order = Wire.collect().sorted(by: w => (lo[w], desc(hi[w])))  // by start, longest first
+let order = Wire.all.collect().sorted(by: w => (lo[w], desc(hi[w])))  // by start, longest first
 for s in [0, n]:  // the circle twice, so a wire past n can hold the ones it wraps over
     for w in order:
         match reach:
@@ -71,7 +71,7 @@ fn kids(t: T) -> List<Wire> = [w for w in inside[t] if holder[w] != None]
 
 fn spread(side: T -> Bool) -> ?[Wire]Bool:
     let dir = [Wire] w => if holder[w] == None: side(rank[w]!) else: not side(rank[top[w]]!)
-    let both = [false, true].all(d => covers_ring(Wire.filter(w => dir[w] == d).collect()))
+    let both = [false, true].all(d => covers_ring(Wire.all.filter(w => dir[w] == d).collect()))
     if both: Some(dir) else: None
 
 // Top t can share its neighbour's direction when its own nested wires and its two neighbouring
@@ -83,26 +83,26 @@ fn alone(t: T) -> Bool =
     )
 
 let answer: ?[Wire]Bool = if T.count % 2 == 0 or T.count == 1:
-        spread(t => Int(t) % 2 == 1)
-    elif T.count == 3:
-        T.first_some(b => spread(t => T.wrap(t.ord - b.ord).ord % 2 == 0))
-    elif not covers_ring(Wire.collect()):
-        None
-    else:
-        let free = [T] t => alone(t)
-        let good = T.filter(t => free[t]).collect().len
-        T.first_some(b =>
-            let c = T.wrap(b.ord + 1)
-            let (wb, wc) = (tops[Int(b)], tops[Int(c)])
-            let pair = (lo: lo[wb], hi: hi[wc] + (if lo[wc] < lo[wb]: n else: 0))
-            let others = [tops[Int(T.wrap(b.ord - 1))], tops[Int(T.wrap(c.ord + 1))]]
-            if good - Int(free[b]) - Int(free[c]) == T.count - 2 and covers(
-                kids(b) + kids(c) + others,
-                pair,
-            ):
-                spread(t => T.wrap(t.ord - c.ord).ord % 2 == 0)
-            else: None
-        )
+    spread(t => Int(t) % 2 == 1)
+elif T.count == 3:
+    T.first_some(b => spread(t => T.wrap(t.ord - b.ord).ord % 2 == 0))
+elif not covers_ring(Wire.all.collect()):
+    None
+else:
+    let free = [T] t => alone(t)
+    let good = T.filter(t => free[t]).collect().len
+    T.first_some(b =>
+        let c = T.wrap(b.ord + 1)
+        let (wb, wc) = (tops[Int(b)], tops[Int(c)])
+        let pair = (lo: lo[wb], hi: hi[wc] + (if lo[wc] < lo[wb]: n else: 0))
+        let others = [tops[Int(T.wrap(b.ord - 1))], tops[Int(T.wrap(c.ord + 1))]]
+        if good - Int(free[b]) - Int(free[c]) == T.count - 2 and covers(
+            kids(b) + kids(c) + others,
+            pair,
+        ):
+            spread(t => T.wrap(t.ord - c.ord).ord % 2 == 0)
+        else: None
+    )
 
 match answer:
     Some(dir) => print(dir.map(d => Int(d)), sep: "")

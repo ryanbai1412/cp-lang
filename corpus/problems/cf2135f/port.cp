@@ -23,9 +23,9 @@ let n: 1..=MAX_N = read()
 domain V = 1..=n
 domain Gen = 0..n
 domain Key = 0..n
-let kids: [V]?(l: V, r: V) = read<[V](0..=n, 0..=n)>().map(
-    (l, r) => if l == 0: None else: Some((V(l), V(r)))
-)
+let raw = read<[V](l: 0..=n, r: 0..=n)>()
+let kids: [V]?(l: V, r: V) = [V] v =>
+    if raw[v].l == 0: None else: Some((l: V(raw[v].l), r: V(raw[v].r)))
 
 var by_gen: [Gen]List<V> = []
 @droppable

@@ -35,7 +35,7 @@ fn grows_from(pattern: 1..=5) -> Bool:
                 size[block[a.e]] += 1
     fn members(b: B) -> List<V>: [
         x for e in E if block[e] == b, x in [edges[e].u, edges[e].v]
-    ].distinct()
+    ].distinct().collect()
 
     // Two vertices of `cycle` leave it to two distinct vertices.
     fn has_two_exits(cycle: List<V>) -> Bool:

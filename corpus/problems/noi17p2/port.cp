@@ -30,7 +30,7 @@ let size: [Worm]1..=6 = read()
 enum Op:
     @tag(1) Join(u: Worm, v: Worm)
     @tag(2) Split(u: Worm)
-    @tag(3) Ask(s: Str, k: 1..=longest)
+    @tag(3) Ask(s: Str, k: Int)
 let ops = read<[q]Op>()
 fn windows(s: Str, k: Int) -> List<Hash61>:
     let hash = RollingHash61([c.digit for c in s], base: rh.base)

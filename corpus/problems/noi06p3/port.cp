@@ -15,8 +15,8 @@ let n: 1..=1_000_000 = read()
 domain Col = 0..n
 let rows = read<[Col](l: 0..=1_000_000, r: 0..=1_000_000)>()
 let reach = rows.map(.l).max()!
-let a = rows.map(x => reach - x.l)
-let b = rows.map(.r)
+let a = [Col] c => reach - rows[c].l
+let b = [Col] c => Int(rows[c].r)
 
 fn cands_at(arr: [Col]Int, i: Int) -> List<Int>:
     let ai = arr[Col(i)]

@@ -36,11 +36,11 @@ fn choices(i: Pos, served: Window) -> List<Offset>:
     out
 
 // cur[served][last]: the least time for a state at the current i.
-var cur: [Window][Rel]?Int = None
+var cur: [Window][Rel]?Int = [Window] _ => [Rel] _ => None
 for j in choices(Pos.first!, Window.empty):
     cur[Window.single(j)][Rel(Int(j))] = 0  // the first dish is free
 for i in Pos:
-    var next: [Window][Rel]?Int = None
+    var next: [Window][Rel]?Int = [Window] _ => [Rel] _ => None
     for served in Window:  // ascending: serving someone makes a larger set
         for last in Rel:
             if let time = cur[served][last]:
@@ -57,4 +57,4 @@ for i in Pos:
                         let to = served.with(j)
                         cur[to][Rel(Int(j))] = min(cur[to][Rel(Int(j))] ?? cand, cand)
     cur = next
-print(cur[Window.empty].min()!)
+print(cur[Window.empty].present().min()!)

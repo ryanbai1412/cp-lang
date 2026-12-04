@@ -25,6 +25,6 @@ let rank: [0..3][0..n]P = read()
 var good: [0..n - 1]Bool = false
 for (lo, hi) in rank.pairs():
     let place = hi.inverse()
-    let reach = scan([0..n - 1] i => place[lo[i]], max)
-    for i in 0..n - 1 if reach.prefix(i + 1) == i: good[i] = true
+    let reach = scan([0..n - 1] i => Int(place[lo[i]]), max)
+    for i in 0..n - 1 if reach.cut(i + 1) == i: good[i] = true
 print(1 + good.count(b => b))

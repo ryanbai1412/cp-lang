@@ -36,17 +36,17 @@ let top = [Wire] w =>
     var u = w
     while let h = holder[u]: u = h
     u
-let tops = Wire.filter(w => holder[w] == None).collect().sorted(by: w => lo[w])
+let tops = Wire.all.filter(w => holder[w] == None).collect().sorted(by: w => lo[w])
 domain T = [tops.len]
 var rank: [Wire]?T = None
 for t in T:
     rank[tops[Int(t)]] = Some(t)
-let inside = Wire.filter(w => holder[w] != None).collect().group(by: w => top[w])
+let inside = Wire.all.filter(w => holder[w] != None).collect().group(by: w => top[w])
 fn kids(t: T) -> List<Wire> = inside.get(tops[Int(t)]) ?? List()
 
 fn spread(side: T -> Bool) -> ?[Wire]Bool:
     let dir = [Wire] w => if holder[w] == None: side(rank[w]!) else: not side(rank[top[w]]!)
-    let both = [false, true].all(d => covers(Wire.filter(w => dir[w] == d).collect(), whole))
+    let both = [false, true].all(d => covers(Wire.all.filter(w => dir[w] == d).collect(), whole))
     if both: Some(dir) else: None
 
 // Top t can share its neighbour's direction when its own nested wires and its two neighbouring
@@ -57,28 +57,27 @@ fn alone(t: T) -> Bool =
         (lo: lo[tops[Int(t)]], hi: hi[tops[Int(t)]]),
     )
 
-let answer: ?[Wire]Bool =
-    if T.count % 2 == 0 or T.count == 1:
-        spread(t => Int(t) % 2 == 1)
-    elif T.count == 3:
-        T.first_some(b => spread(t => T.wrap(t.ord - b.ord).ord % 2 == 0))
-    elif not covers(Wire.collect(), whole):
-        None
-    else:
-        let free = [T] t => alone(t)
-        let good = T.filter(t => free[t]).collect().len
-        T.first_some(b =>
-            let c = T.wrap(b.ord + 1)
-            let (wb, wc) = (tops[Int(b)], tops[Int(c)])
-            let pair = (lo: lo[wb], hi: hi[wc] + (if lo[wc] < lo[wb]: n else: 0))
-            let others = [tops[Int(T.wrap(b.ord - 1))], tops[Int(T.wrap(c.ord + 1))]]
-            if good - Int(free[b]) - Int(free[c]) == T.count - 2 and covers(
-                kids(b) + kids(c) + others,
-                pair,
-            ):
-                spread(t => T.wrap(t.ord - c.ord).ord % 2 == 0)
-            else: None
-        )
+let answer: ?[Wire]Bool = if T.count % 2 == 0 or T.count == 1:
+    spread(t => Int(t) % 2 == 1)
+elif T.count == 3:
+    T.first_some(b => spread(t => T.wrap(t.ord - b.ord).ord % 2 == 0))
+elif not covers(Wire.all.collect(), whole):
+    None
+else:
+    let free = [T] t => alone(t)
+    let good = T.filter(t => free[t]).collect().len
+    T.first_some(b =>
+        let c = T.wrap(b.ord + 1)
+        let (wb, wc) = (tops[Int(b)], tops[Int(c)])
+        let pair = (lo: lo[wb], hi: hi[wc] + (if lo[wc] < lo[wb]: n else: 0))
+        let others = [tops[Int(T.wrap(b.ord - 1))], tops[Int(T.wrap(c.ord + 1))]]
+        if good - Int(free[b]) - Int(free[c]) == T.count - 2 and covers(
+            kids(b) + kids(c) + others,
+            pair,
+        ):
+            spread(t => T.wrap(t.ord - c.ord).ord % 2 == 0)
+        else: None
+    )
 
 match answer:
     Some(dir) => print(dir.map(d => Int(d)), sep: "")

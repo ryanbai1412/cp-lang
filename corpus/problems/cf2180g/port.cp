@@ -50,5 +50,5 @@ repeat q:
         2 =>
             let x: Z = read()
             stk.push(double_odd(stk.last!, x))
-        3 =>
+        _ =>
             print(total_value(stk.last!))
