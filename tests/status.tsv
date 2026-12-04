@@ -8540,6 +8540,7 @@ diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`,
 diagnostics/missing-name.cp	check	next	wrong-error	wanted E0108 on line 2, got: syntax: program:2:4: E0103: expected the fn's name, found a number
 diagnostics/missing-pattern.cp	check	next	wrong-error	wanted E0106 on line 3, got: syntax: program:3:5: E0103: expected a pattern, found `=>`
 diagnostics/missing-type.cp	check	next	wrong-error	wanted E0105 on line 2, got: syntax: program:2:8: E0103: expected a type, found `=`
+diagnostics/operator-impl-for-another-rhs.cp	check	next	pass	E0606: `P` does not implement `Add<Int>` = help: write `impl Add<Int> for P` to define `P + Int`
 diagnostics/pair-first-is-part-zero.cp	check	next	pass	E0203: a tuple has no `.second`: its parts have numbers = help: the parts of this tuple are `.0` to `.1`
 diagnostics/partition-point-fixes-to-bsearch.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
 diagnostics/partition-point-names-a-users-bsearch.cp	check	next	pass	E0203: `Line` has no member `partition_point` = help: `partition_point` is spelled `bsearch`: `l.bsearch(x => x < 3)`

@@ -81,7 +81,7 @@ impl<'a> Infer<'a> {
             .then(|| self.operator_trait(&op.to_string(), true, &l.ty))
             .flatten()
         {
-            return self.operator_call(found, l, Some(r), span);
+            return self.struct_operator(found, l, r, op, span);
         }
         let (l, r) = match self.position_arith(op, l, r, span) {
             Ok(e) => return e,
@@ -117,7 +117,7 @@ impl<'a> Infer<'a> {
         }
     }
     /// The right side the impl of `op`'s binary trait for `t` takes, as its first trait argument.
-    fn op_rhs(&self, op: BinOp, t: &Ty) -> Option<Ty> {
+    pub(super) fn op_rhs(&self, op: BinOp, t: &Ty) -> Option<Ty> {
         let binary = |tr: &TraitId| {
             (self.rows.operator_method(*tr)).is_some_and(|(_, m)| self.items.f(m).params.len() == 1)
         };
@@ -194,7 +194,7 @@ impl<'a> Infer<'a> {
         }
     }
     /// `a op b` or `op a` as the operator trait's fn of `a`'s type, which is also its result.
-    fn operator_call(
+    pub(super) fn operator_call(
         &mut self,
         (tr, method, m): (TraitId, String, FnId),
         l: TExpr,

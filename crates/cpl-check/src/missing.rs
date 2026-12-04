@@ -1,5 +1,6 @@
 //! A member the receiver's type does not have: what the name likely meant (R08.1.4), and an
-//! `in` its type does not have: the scan it likely meant (R12.4.7).
+//! `in` its type does not have: the scan it likely meant (R12.4.7), and an operator its impls
+//! take another right side for (R08.1.5).
 use super::call::CallArg;
 use super::member::Called;
 use super::*;
@@ -173,6 +174,55 @@ impl<'a> Infer<'a> {
             Some(help),
         );
         true
+    }
+    /// `a op b` on a struct, as its operator trait's fn, unless `a`'s one impl of the trait takes
+    /// another right side: then E0606 with the impl `b`
+    /// needs, or E0302 with the call `b` lacks.
+    pub(super) fn struct_operator(
+        &mut self,
+        found: (TraitId, String, FnId),
+        l: TExpr,
+        r: TExpr,
+        op: BinOp,
+        span: Span,
+    ) -> TExpr {
+        let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+        let wanted = self.op_rhs(op, &lt).map(|w| self.shallow(&w));
+        let tr = decls::TraitRef {
+            tr: found.0,
+            args: vec![rt.clone()],
+        };
+        let open = self.unknown(&rt) || self.mentions_error(&rt) || self.unknown(&lt);
+        let Some(want) = wanted.filter(|w| *w != rt && !open && !self.impls().holds(&lt, &tr))
+        else {
+            return self.operator_call(found, l, Some(r), span);
+        };
+        let (tn, ls, rs) = (
+            self.items.t(found.0).name.clone(),
+            self.show(&lt),
+            self.show(&rt),
+        );
+        let sig = if let Ty::Clo(c) = &rt {
+            Some(self.clo_sig(c))
+        } else if let Ty::Fn(ps, ret, _) = &rt {
+            Some((ps.clone(), (**ret).clone()))
+        } else {
+            None
+        };
+        let uncalled = sig.is_some_and(|(ps, ret)| ps.is_empty() && self.shallow(&ret) == want);
+        let (code, text, help) = if uncalled {
+            let text =
+                cpl_diag::msgs::check::TYPE_MISMATCH_EXPECTED_FOUND.say(&[&self.show(&want), &rs]);
+            let help = cpl_diag::habits::NO_OPERATOR_IMPL_2.say(&[&self.text(r.span)]);
+            (cpl_diag::codes::TYPE_MISMATCH, text, help)
+        } else {
+            let text = cpl_diag::msgs::check::MISSING_IMPL_DOES_NOT_IMPLEMENT
+                .say(&[&ls, &format!("{tn}<{rs}>")]);
+            let help = cpl_diag::habits::NO_OPERATOR_IMPL_3.say(&[&tn, &rs, &ls, &ls, &op, &rs]);
+            (cpl_diag::codes::MISSING_IMPL, text, help)
+        };
+        self.err_help(span, Msg::verdict(code, text), Some(help));
+        Self::error_node(span)
     }
     /// `p.first` on a tuple, unless a fn of its own type is named so: C++'s pair names its parts,
     /// a tuple numbers them, so the fix is `p.0`.
