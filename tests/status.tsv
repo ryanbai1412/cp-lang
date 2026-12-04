@@ -6557,6 +6557,7 @@ core-08/fields-walks-two-values-in-step.cp	run	cpp	pass
 core-08/fields-walks-two-values-in-step.cp	run	engine	pass	
 core-08/fields-walks-two-values-in-step.cp	run	interp	pass	
 core-08/fn-called-as-a-method-of-its-own-type.cp	check	next	wrong-reject	check: program:6:43: E0203: `List<Int>` has no member `first_gt`
+core-08/fn-given-its-own-domain-is-refused.cp	check	next	unbuilt	link: slice: `f` is called with its own domain `D` as a type argument, so each call would need a new copy of it; declare the domain outside, or pass its values 
 core-08/fn-item-type-takes-its-own-impl.cp	check	next	pass	
 core-08/fn-item-type-takes-its-own-impl.cp	run	canonical	pass	
 core-08/fn-item-type-takes-its-own-impl.cp	run	engine	pass	

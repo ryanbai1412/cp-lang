@@ -223,3 +223,74 @@ fn an_instance_asked_twice_is_checked_once() {
     };
     assert_eq!(c, d);
 }
+
+/// Link refuses a fn given its own domain once and makes no instance after the refusal, so the
+/// growth only a later instance reaches is not reported beside it.
+#[test]
+fn fn_given_its_own_domain_is_refused_once() {
+    let path = "../../spec/conformance/core-08/fn-given-its-own-domain-is-refused.cp";
+    let src = std::fs::read_to_string(path).unwrap();
+    let (db, root) = alone(&src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let f = crate::front(&db, &root, &build, Some(false)).unwrap();
+    assert!(f.diags.is_empty(), "{:?}", f.diags);
+    let errors = f.linked.expect("linked").errors;
+    assert_eq!(errors.len(), 1, "{errors:#?}");
+    let own = Unbuilt::DomainTypeArg {
+        func: "f".into(),
+        domain: Some("D".into()),
+    };
+    assert_eq!(errors[0].refusal, Some(own), "{errors:#?}");
+}
+
+/// A key with no lowered fn is link's internal error, said once: link makes nothing after it.
+#[test]
+fn unlowered_key_is_reported_once() {
+    struct Without<'r>(&'r dyn inst::Reachable, ir::FuncKey);
+    impl inst::Reachable for Without<'_> {
+        fn body(&self, k: &ir::FuncKey) -> Option<Arc<inst::Reached>> {
+            (*k != self.1).then(|| self.0.body(k)).flatten()
+        }
+        fn instance(&self, g: ty::FnId, ts: &[ty::Ty]) -> Option<(u64, Arc<inst::Reached>)> {
+            self.0.instance(g, ts)
+        }
+        fn impl_copy(&self, copy: &ir::FuncKey, g: ty::FnId) -> Option<ir::FuncKey> {
+            self.0.impl_copy(copy, g)
+        }
+        fn lent_copy(
+            &self,
+            g: ty::FnId,
+            shapes: &[Option<ty::Ty>],
+        ) -> Option<(u64, Arc<inst::Reached>)> {
+            self.0.lent_copy(g, shapes)
+        }
+    }
+    let (db, root) = alone("fn g() -> Int = 1\nprint(g())\n", &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let d = db.get::<crate::linked::Declared>(&root).unwrap().0;
+    let keyed = crate::linked::DbKeyed::program(&db, &root, &build);
+    let values = keyed.values();
+    let reached = Reached::program(&keyed, &build, &*d, &root).unwrap();
+    let g = (d.fns.ids())
+        .find(|&id| d.of_program(d.f(id).module) && d.f(id).name == "g")
+        .unwrap();
+    let gone = ir::FuncKey::Decl(g);
+    let mut given = crate::inputs::Given::of(&reached.top.funcs);
+    given.0.remove(&gone);
+    let rows = Default::default();
+    let v = inst::Inputs {
+        decls: &crate::inputs::LinkView::new(reached.items, reached.names, &rows),
+        trace: &[],
+        fns: &given,
+        bodies: &Without(&reached, gone.clone()),
+        structs: &|s| lower::fields(reached.items, &values, s),
+    };
+    let fns: Vec<ir::FuncKey> = (reached.top.funcs.iter())
+        .map(|f| f.key.clone())
+        .filter(|k| *k != gone)
+        .collect();
+    let (p, _) = inst::link(v, &roots(&fns, reached.top.globals.len()), false);
+    let said: Vec<&str> = p.errors.iter().map(|m| m.text.as_str()).collect();
+    assert_eq!(said.len(), 1, "{said:#?}");
+    assert!(said[0].contains("which has no lowered fn"), "{said:#?}");
+}

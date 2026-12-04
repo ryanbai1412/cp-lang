@@ -2,10 +2,8 @@
 //! instances exist and what each function-value set holds, from the whole program.
 use cpl_base::msg::Msg;
 use cpl_base::sym::Sym;
-use cpl_base::unbuilt::Unbuilt;
 use cpl_ir::ir::*;
 use cpl_ir::ops::{DomainOp, Intrinsic};
-use cpl_ir::order::Ordered;
 use cpl_ir::whole::GlobalId;
 use cpl_ty::intr::Intr;
 use cpl_ty::ty::*;
@@ -21,6 +19,7 @@ use table::{Copies, Instances};
 use taken::{Body, Taken};
 
 mod inputs;
+mod linker;
 mod log;
 mod reach;
 mod rows;
@@ -49,6 +48,7 @@ impl<'a> Linker<'a> {
 }
 
 /// What link may fill in any order and read back: each later a query of its own (p1.9).
+#[derive(Default)]
 struct Caches {
     taken: Taken,
     fix: Fixpoint,
@@ -67,6 +67,8 @@ struct Linker<'a> {
     table: Instances,
     copies: Copies,
     globals: Globals,
+    /// How many instances of each decl link made: lambdas, consts and `Main` share `None`.
+    made_per_decl: HashMap<Option<FnId>, usize>,
     errors: Vec<Msg>,
     growth: Vec<cpl_ir::prog::Growth>,
     making: Making,
@@ -243,281 +245,14 @@ pub struct Roots {
 /// A closure in a signature takes its set from the calls that reach the fn.
 /// Returns the program and what it reached beyond `v.fns`.
 pub fn link(v: Inputs, roots: &Roots, events: bool) -> (Program, Vec<Reach>) {
-    let d = v.decls;
-    let top = v.bodies.body(&FuncKey::Main).unwrap_or_default();
-    let mut l = Linker {
-        v,
-        top: top.clone(),
-        cache: Caches {
-            taken: Taken::default(),
-            fix: Fixpoint::default(),
-            shapes: Shapes::default(),
-            named: HashMap::new(),
-            const_reads: HashMap::new(),
-        },
-        table: Instances::default(),
-        copies: Copies::default(),
-        globals: Globals::new(&top.globals),
-        errors: Vec::new(),
-        growth: Vec::new(),
-        making: Making::new(),
-    };
-    // What the top level and every root body give sets and the domains they declare, before
-    // link reads any set: a body reached later can add to a global an earlier one reads.
-    l.cache.taken.ask(&FuncKey::Main);
-    l.cache.taken.take(&v, &FuncKey::Main, &top);
-    for k in &roots.fns {
-        l.body(k);
-    }
-    let none = Env {
-        targs: &[],
-        sets: &[],
-        own: None,
-        deps: &[],
-        targ_deps: &[],
-    };
-    l.globals.types = (roots.globals.iter())
-        .map(|g| l.ty(&top.globals[g.0].ty, &none).unlent().clone())
-        .collect();
-    let main = l.intern(InstKey {
-        func: FuncKey::Main,
-        targs: vec![],
-        sets: vec![],
-    });
-    // Every closed fn of the program is an instance too, called or not, so ownership checks
-    // each one once; a backend emits only what main reaches. A root's body is the program's
-    // lowering or the one link asks for.
-    let mut closed: Vec<FuncKey> = (roots.fns.iter())
-        .filter(|k| l.body(k).is_some_and(|g| g.line != 0))
-        .filter(|k| matches!(k, FuncKey::Decl(f) if closed_fn(d, *f)))
-        .cloned()
-        .collect();
-    closed.sort_by(|a, b| a.cmp_in(b, d));
-    // Uncalled, a fn's sets are what its own body puts there, which may hold closures that
-    // name those sets: grown from empty until they hold all of it.
-    for func in closed {
-        let FuncKey::Decl(f) = func else { continue };
-        let own = Env {
-            targs: &[],
-            sets: &[],
-            own: Some(f),
-            deps: &[],
-            targ_deps: &[],
-        };
-        let sets: Vec<CSet> = (0..d.n_sets(f) + d.n_ret_sets(f))
-            .map(|i| l.set_of(&SetTy::Param(i), &own))
-            .collect();
-        for k in sets.iter().flatten() {
-            l.intern(k.clone());
-        }
-        l.intern(InstKey {
-            func,
-            targs: vec![],
-            sets,
-        });
-    }
-    let mut insts: Vec<Func<CTy>> = Vec::new();
-    let mut next = 0;
-    let mut traced = !events;
-    let mut made = std::collections::HashMap::new();
-    loop {
-        while next < l.table.keys.len() {
-            let key = l.table.keys[next].clone();
-            let Some(body) = l.body(&key.func) else {
-                l.errors.push(unlowered(&key.func));
-                break;
-            };
-            let f = &*body;
-            *made.entry(key.func.decl()).or_insert(0usize) += 1;
-            if made[&key.func.decl()] > LIMIT {
-                // R08.2.10's edges stop at a trait's fn; until they follow it to the impl, this
-                // limit is what finds growth through dispatch.
-                let at = key
-                    .func
-                    .decl()
-                    .or_else(|| f.maker.as_ref().and_then(FuncKey::decl));
-                let name = f.name.clone();
-                l.growth.push(cpl_ir::prog::Growth::Dispatch { name, at });
-                break;
-            }
-            // A fn used at a domain declared in its own body: inside that instance the type
-            // argument and the local domain would be one type with two sizes. A run-time value
-            // has to be keyed by its binding for this to run; until then it is refused.
-            let owner = match &key.func {
-                FuncKey::Lambda(_) => f.maker.as_ref().and_then(FuncKey::decl),
-                k => k.decl(),
-            };
-            let mut doms = Vec::new();
-            key.targs.iter().for_each(|t| doms_of(t, &mut doms));
-            if let Some(d) = doms
-                .iter()
-                .find(|d| owner.is_some() && l.cache.taken.domains[*d].owner == owner)
-            {
-                l.errors.push(
-                    Unbuilt::DomainTypeArg {
-                        func: f.name.clone(),
-                        domain: Some(l.cache.taken.domains[d].name.clone()),
-                    }
-                    .into(),
-                );
-                break;
-            }
-            let env = Env {
-                targs: &key.targs,
-                sets: &key.sets,
-                own: None,
-                deps: &[],
-                targ_deps: &[],
-            };
-            l.reach_consts(&key.func, f);
-            (l.making).start(key.func.clone(), insts.len(), f.sites.clone());
-            let mut inst = match item_value(d, &key) {
-                true => value_only(f),
-                false => l.instance(f, &env),
-            };
-            if selfless(d, &key) {
-                inst.body.clear();
-            }
-            insts.push(inst);
-            next += 1;
-        }
-        if traced || !l.errors.is_empty() || !l.growth.is_empty() {
-            break;
-        }
-        traced = true;
-        l.trace_instances(&insts);
-    }
-    // Instances made while typing the globals.
-    while insts.len() < l.table.keys.len() && made.values().all(|n| *n <= LIMIT) {
-        let key = l.table.keys[insts.len()].clone();
-        let Some(body) = l.body(&key.func) else {
-            l.errors.push(unlowered(&key.func));
-            break;
-        };
-        let f = &*body;
-        l.reach_consts(&key.func, f);
-        (l.making).start(key.func.clone(), insts.len(), f.sites.clone());
-        let env = Env {
-            targs: &key.targs,
-            sets: &key.sets,
-            own: None,
-            deps: &[],
-            targ_deps: &[],
-        };
-        let mut inst = match item_value(d, &key) {
-            true => value_only(f),
-            false => l.instance(f, &env),
-        };
-        if selfless(d, &key) {
-            inst.body.clear();
-        }
-        insts.push(inst);
-    }
-    (l.globals).init_consts(&l.cache.const_reads, &l.table.index, &mut insts, main);
-    let globals = l.globals.types.clone();
-    let mut global_rows: Vec<GlobalRow> = top.globals.iter().map(|g| g.row.clone()).collect();
-    global_rows.append(&mut l.globals.rows);
-    let reached = via::placed(
-        std::mem::take(&mut l.cache.taken.reached),
-        &l.table.keys,
-        &l.table.calls,
-        &l.table.asks,
-    );
-    let mut p = Program {
-        insts,
-        index: l.table.index,
-        shown: l.table.shown,
-        main,
-        globals,
-        global_rows,
-        domains: std::mem::take(&mut l.cache.taken.domains),
-        structs: l.cache.shapes.structs,
-        sums: l.cache.shapes.sums,
-        shares: HashMap::new(),
-        origins: Vec::new(),
-        hidden: Vec::new(),
-        errors: l.errors,
-        growth: l.growth,
-    };
-    number_origins(&mut p);
-    let clean = |p: &Program| p.errors.is_empty() && p.growth.is_empty();
-    if clean(&p) {
-        let mine = events.then(|| events::program_fns(v.decls, &p.insts));
-        let shown = mine.map(|mine| events::shown_by(&p, &mine));
-        values::thread_values(&mut p, shown);
-    }
-    if clean(&p) {
-        finite::check_finite(&mut p);
-    }
-    (p, reached)
+    let mut l = Linker::new(v);
+    let main = l.seed(roots);
+    l.closed(roots);
+    let insts = l.make_all(events);
+    l.finish(insts, main, events)
 }
 
 impl Linker<'_> {
-    /// Contract 8: for the type of each value an event can show, a parameter or result of a fn
-    /// of the user's file or a top-level binding, the instance of the one `trace` role fn whose
-    /// parameter takes it (decls rejects two that may take one type). A type no such fn takes
-    /// gets none, and its events show no value. Nor does a type that holds a fn, such as a map view:
-    /// showing it could run the program's code, and a trace never changes a run (Rtrace.9).
-    fn trace_instances(&mut self, insts: &[Func<CTy>]) {
-        let fillers = self.v.trace.to_vec();
-        if fillers.is_empty() {
-            return;
-        }
-        let mut tys = Vec::new();
-        let program = events::program_fns(self.v.decls, insts);
-        for i in insts {
-            let mine =
-                matches!(&i.key, FuncKey::Decl(g) | FuncKey::Ctx(g, _) if program.contains(g));
-            if mine && i.region.is_none() {
-                let params = i.params[i.n_captures..].iter().map(|(l, _)| &i.locals[*l]);
-                tys.extend(params.chain([&i.ret]).map(|t| t.unlent().clone()));
-            }
-        }
-        let top = |g: usize| (self.top.globals.get(g)).is_some_and(|x| x.row.top && !x.row.temp);
-        let tops = (self.globals.types.iter().enumerate()).filter(|(g, _)| top(*g));
-        tys.extend(tops.map(|(_, t)| t.clone()));
-        cpl_ir::order::sort_in(&mut tys, self.v.decls);
-        tys.dedup();
-        tys.retain(|t| !self.cache.shapes.holds_fn(t, &mut HashSet::new()));
-        for t in tys {
-            let mut taking: Vec<(FnId, Vec<CTy>)> = Vec::new();
-            for &f in &fillers {
-                let d = self.v.decls;
-                let mut binds = vec![None; d.n_generics(f)];
-                let Some(param) = d.first_param(f) else {
-                    continue;
-                };
-                if !fit_cty(param, &t, &mut binds) {
-                    continue;
-                }
-                let Some(targs) = binds.into_iter().collect::<Option<Vec<CTy>>>() else {
-                    continue;
-                };
-                let env = Env {
-                    targs: &targs,
-                    sets: &[],
-                    own: None,
-                    deps: &[],
-                    targ_deps: &[],
-                };
-                let holds = (d.bounds(f).iter())
-                    .all(|(i, tr, args)| self.has_bound(&Ty::Param(*i), *tr, args, &env));
-                if holds {
-                    taking.push((f, targs));
-                }
-            }
-            let Some((first, targs)) = taking.into_iter().next() else {
-                continue;
-            };
-            let key = InstKey {
-                func: FuncKey::Decl(first),
-                targs,
-                sets: vec![],
-            };
-            self.intern(key.clone());
-            self.table.shown.insert(t, key);
-        }
-    }
     fn instance(&mut self, f: &Func<Ty>, env: &Env) -> Func<CTy> {
         // A closure's lent captures stay pointers; every other local owns its value.
         let lent_caps: Vec<usize> = f.params[..f.n_captures].iter().map(|(l, _)| *l).collect();
@@ -634,21 +369,6 @@ impl Linker<'_> {
                 _ => None,
             },
         }
-    }
-    fn intern(&mut self, k: InstKey) -> usize {
-        let i = match self.table.index.get(&k) {
-            Some(i) => *i,
-            None => {
-                self.log_instance(&k);
-                self.table.keys.push(k.clone());
-                self.table.index.insert(k, self.table.keys.len() - 1);
-                self.table.keys.len() - 1
-            }
-        };
-        self.table
-            .calls
-            .push((self.making.cur, i, self.making.site.clone()));
-        i
     }
     /// A type argument as written: a constant range keeps its ends, so its instance is its own.
     fn targ(&mut self, t: &Ty, env: &Env) -> CTy {
