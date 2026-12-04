@@ -107,15 +107,12 @@ impl<'a> Infer<'a> {
         call: Option<&[CallArg]>,
     ) -> Option<(Option<String>, String)> {
         let m = &name.text;
-        let f = (self.syms.get(m))
-            .map_or_else(Vec::new, |s| self.methods.renamed_from(s))
-            .into_iter()
-            .find_map(|id| {
-                let f = self.items.f(id);
-                (self.member_named(rt, self.syms.get(&f.name)).is_some()
-                    || decls::self_fits(self.items, id, rt))
-                .then_some(f)
-            })?;
+        let f = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
+            let f = self.items.f(id);
+            (self.member_named(rt, self.syms.get(&f.name)).is_some()
+                || decls::self_fits(self.items, id, rt))
+            .then_some(f)
+        })?;
         let now = &f.name;
         // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`, and
         // `x.m()` of a getter reads `x.now`.

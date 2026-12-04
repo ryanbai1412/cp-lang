@@ -16,7 +16,7 @@ pub trait Methods {
     /// The traits that declare a fn named `name`.
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId>;
     /// The fns once, or also, called `name` (`@aka`, `@was`).
-    fn renamed_from(&self, name: Sym) -> Vec<FnId>;
+    fn renamed_from(&self, name: &str) -> Vec<FnId>;
     /// Trait `tr`'s fns in the order it declares them (R01.8.8).
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)>;
 }
@@ -36,8 +36,7 @@ impl Methods for Decls {
     fn traits_declaring(&self, name: Sym) -> Vec<TraitId> {
         Signatures::traits_with(self, name)
     }
-    fn renamed_from(&self, name: Sym) -> Vec<FnId> {
-        let name = self.syms.text(name);
+    fn renamed_from(&self, name: &str) -> Vec<FnId> {
         let named = |f: &FnDecl| f.aka.iter().chain(&f.was).any(|n| n == name);
         (self.fns.ids()).filter(|f| named(&self.fns[f])).collect()
     }

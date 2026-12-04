@@ -8136,7 +8136,7 @@ core-12/aka-on-an-operator-trait-keeps-own-methods.cp	run	canonical	pass
 core-12/aka-on-an-operator-trait-keeps-own-methods.cp	run	cpp	pass	
 core-12/aka-on-an-operator-trait-keeps-own-methods.cp	run	engine	pass	
 core-12/aka-on-an-operator-trait-keeps-own-methods.cp	run	interp	pass	
-core-12/aka-strip-names-trim.cp	check	next	wrong-output	missing ["`trim`"]
+core-12/aka-strip-names-trim.cp	check	next	pass	E0203: `Str` has no member `strip` = help: `strip` is spelled `trim`: `s.trim()`
 core-12/aka-upper-names-to-upper.cp	check	next	pass	E0203: `Str` has no member `upper` = help: `upper` is spelled `to_upper`: `s.to_upper()`
 core-12/bidir-rev.cp	check	next	pass	
 core-12/bidir-rev.cp	run	canonical	pass	
@@ -8493,7 +8493,7 @@ diagnostics/missing-name.cp	check	next	wrong-error	wanted E0108 on line 2, got: 
 diagnostics/missing-pattern.cp	check	next	wrong-error	wanted E0106 on line 3, got: syntax: program:3:5: E0103: expected a pattern, found `=>`
 diagnostics/missing-type.cp	check	next	wrong-error	wanted E0105 on line 2, got: syntax: program:2:8: E0103: expected a type, found `=`
 diagnostics/partition-point-fixes-to-bsearch.cp	check	next	unbuilt	`cpl fix`: Unbuilt facade query, row 1 of migration.md's stage 5 table
-diagnostics/partition-point-names-a-users-bsearch.cp	check	next	wrong-output	missing ["`partition_point` is spelled `bsearch`"]
+diagnostics/partition-point-names-a-users-bsearch.cp	check	next	pass	E0203: `Line` has no member `partition_point` = help: `partition_point` is spelled `bsearch`: `l.bsearch(x => x < 3)`
 diagnostics/planned-domain-list.cp	check	next	wrong-error	wanted E0504 on line 3, got: syntax: program:3:16: E0107: expected the end of the line, found `,`
 diagnostics/stepping-needs-ordered.cp	check	next	pass	E0203: `D` has no member `next` = help: `next` is `Ordered`'s: bound `D: Ordered`
 diagnostics/str-chain-method-names-free-chain.cp	check	next	pass	E0203: `Slice<Str>` has no member `chain` = help: `chain` is a free fn, not a method: `chain(s[2..], s[..2].rev)`
