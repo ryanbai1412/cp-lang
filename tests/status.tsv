@@ -4494,15 +4494,6 @@ core-05/param-field-let-then-same-field-read.cp	check	next	pass
 core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
 core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
 core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	interp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	cpp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	interp	pass	
 core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
 core-05/place-under-a-user-at-beside-another-get.cp	check	next	unbuilt	check: program:19:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/plain-element-copies.cp	check	next	pass	
@@ -9457,7 +9448,10 @@ matrix/index/product--size.cp	run	canonical	pass
 matrix/index/product--size.cp	run	cpp	pass	
 matrix/index/product--size.cp	run	engine	pass	
 matrix/index/product--size.cp	run	interp	pass	
-matrix/index/product--step.cp	check	next	wrong-reject	check: program:5:20: E0606: `Tuple2<R, C>` does not implement `Indexed`
+matrix/index/product--step.cp	check	next	pass	
+matrix/index/product--step.cp	run	canonical	pass	
+matrix/index/product--step.cp	run	engine	pass	
+matrix/index/product--step.cp	run	interp	pass	
 matrix/index/subset--builder.cp	check	next	pass	
 matrix/index/subset--builder.cp	run	canonical	pass	
 matrix/index/subset--builder.cp	run	engine	pass	
@@ -9924,7 +9918,7 @@ next/a_arr_02_filled_and_eq.cp	run	engine	pass
 next/a_arr_02_filled_and_eq.cp	run	interp	pass	
 next/a_check_06_assign_to_let.cp	check	next	pass	E0401: `x` is bound by `let` and cannot be assigned; declare it with `var`
 next/a_check_07_bool_into_int.cp	check	next	pass	E0302: expected `Int`, found `Bool`
-next/a_check_08_wrong_arg_count.cp	check	next	pass	E0303: expected 2 arguments, found 1
+next/a_check_08_wrong_arg_count.cp	check	next	pass	E0303: expected 2 arguments, found 1 = help: `add` takes `b` too: `add(1, b)`
 next/a_check_09_missing_impl.cp	check	next	pass	E0606: `Int` does not implement `Sz`
 next/a_check_10_member_hides_own_fn.cp	check	next	pass	E0701: `T(3).foo` never calls the `fn foo` that takes it: `T.foo` is the type's own member, and members are found before extension fns = help: rename the fn, or
 next/a_check_11_bool_caret.cp	check	next	pass	E0309: `^` can't combine a Bool and a Bool = help: two Bools differ by `!=`
@@ -10844,7 +10838,7 @@ next/n_by_on_walk.cp	run	canonical	pass
 next/n_by_on_walk.cp	run	cpp	pass	
 next/n_by_on_walk.cp	run	engine	pass	
 next/n_by_on_walk.cp	run	interp	pass	
-next/n_cascade_01_member_of_an_error.cp	check	next	pass	E0203: `List<Int>` has no member `nosuch`
+next/n_cascade_01_member_of_an_error.cp	check	next	pass	E0203: `List<Int>` has no member `nosuch` = help: its methods are `add`, `adjacent`, `adjacent_diff`, `all`, `all_some`, `any`, `argmax`, `argmin`, `buckets`, `
 next/n_cascade_02_method_of_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
 next/n_cascade_03_type_built_from_an_error.cp	check	next	pass	E0204: unknown type `Nope`
 next/n_cascade_04_index_by_an_error.cp	check	next	pass	E0201: no `nope` in scope, and not in the stdlib (yet) = help: declare it first: `let nope = todo`
@@ -11533,7 +11527,10 @@ next/n_lambda_04_context_fixes_params.cp	run	canonical	pass
 next/n_lambda_04_context_fixes_params.cp	run	cpp	pass	
 next/n_lambda_04_context_fixes_params.cp	run	engine	pass	
 next/n_lambda_04_context_fixes_params.cp	run	interp	pass	
-next/n_lambda_04_recursive.cp	check	next	wrong-reject	check: program:19:66: E0606: `Int` does not implement `Seq`
+next/n_lambda_04_recursive.cp	check	next	pass	
+next/n_lambda_04_recursive.cp	run	canonical	pass	
+next/n_lambda_04_recursive.cp	run	engine	pass	
+next/n_lambda_04_recursive.cp	run	interp	pass	
 next/n_lambda_05_nested_fn.cp	check	next	pass	
 next/n_lambda_05_nested_fn.cp	run	canonical	pass	
 next/n_lambda_05_nested_fn.cp	run	cpp	pass	
@@ -15099,9 +15096,11 @@ std-heap/meld-heaps-share-a-pool.cp	check	next	pass
 std-heap/meld-heaps-share-a-pool.cp	run	canonical	pass	
 std-heap/meld-heaps-share-a-pool.cp	run	engine	pass	
 std-heap/meld-heaps-share-a-pool.cp	run	interp	pass	
-std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	timeout	the interpreter passed 10 s
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	check	next	pass	
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	canonical	pass	
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	cpp	pass	
 std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	engine	pass	
+std-heap/meld-heaps-skew-spine-stays-iterative.cp	run	interp	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	check	next	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	canonical	pass	
 std-heap/meld-stale-copy-after-reuse-traps.cp	run	engine	pass	
@@ -17483,6 +17482,7 @@ std-seq/adjacent_diff-1.cp	run	engine	pass
 std-seq/adjacent_diff-1.cp	run	interp	pass	
 std-seq/all-1.cp	check	next	pass	
 std-seq/all-1.cp	run	canonical	pass	
+std-seq/all-1.cp	run	cpp	pass	
 std-seq/all-1.cp	run	engine	pass	
 std-seq/all-1.cp	run	interp	pass	
 std-seq/all-some-unwraps-the-element.cp	check	next	pass	
@@ -17512,6 +17512,7 @@ std-seq/an-impls-sum-override-runs-through-a-seq-bound.cp	run	engine	pass
 std-seq/an-impls-sum-override-runs-through-a-seq-bound.cp	run	interp	pass	
 std-seq/any-1.cp	check	next	pass	
 std-seq/any-1.cp	run	canonical	pass	
+std-seq/any-1.cp	run	cpp	pass	
 std-seq/any-1.cp	run	engine	pass	
 std-seq/any-1.cp	run	interp	pass	
 std-seq/any-all-free-form-over-generator.cp	check	next	pass	
@@ -17536,6 +17537,7 @@ std-seq/argmin-over-a-domain.cp	run	engine	pass
 std-seq/argmin-over-a-domain.cp	run	interp	pass	
 std-seq/array-inverse-missing-image-traps.cp	check	next	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	canonical	pass	
+std-seq/array-inverse-missing-image-traps.cp	run	cpp	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	engine	pass	
 std-seq/array-inverse-missing-image-traps.cp	run	interp	wrong-trap	wanted R0001 on line 4, got: trap: R0401: line 4: a list for `[D]T` has one element per position
 std-seq/array-inverse-of-offset-and-enum-domains.cp	check	next	pass	
@@ -17545,18 +17547,22 @@ std-seq/array-inverse-of-offset-and-enum-domains.cp	run	engine	pass
 std-seq/array-inverse-of-offset-and-enum-domains.cp	run	interp	pass	
 std-seq/bsearch-cut-and-int-range-ends.cp	check	next	pass	
 std-seq/bsearch-cut-and-int-range-ends.cp	run	canonical	pass	
+std-seq/bsearch-cut-and-int-range-ends.cp	run	cpp	pass	
 std-seq/bsearch-cut-and-int-range-ends.cp	run	engine	pass	
 std-seq/bsearch-cut-and-int-range-ends.cp	run	interp	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	check	next	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	run	canonical	pass	
+std-seq/bsearch-last-wrong-way-traps.cp	run	cpp	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	run	engine	pass	
 std-seq/bsearch-last-wrong-way-traps.cp	run	interp	pass	
 std-seq/bsearch-never-and-always.cp	check	next	pass	
 std-seq/bsearch-never-and-always.cp	run	canonical	pass	
+std-seq/bsearch-never-and-always.cp	run	cpp	pass	
 std-seq/bsearch-never-and-always.cp	run	engine	pass	
 std-seq/bsearch-never-and-always.cp	run	interp	pass	
 std-seq/bsearch-true-then-false-traps.cp	check	next	pass	
 std-seq/bsearch-true-then-false-traps.cp	run	canonical	pass	
+std-seq/bsearch-true-then-false-traps.cp	run	cpp	pass	
 std-seq/bsearch-true-then-false-traps.cp	run	engine	pass	
 std-seq/bsearch-true-then-false-traps.cp	run	interp	pass	
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	check	next	pass	
@@ -17566,6 +17572,7 @@ std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	engine	pass
 std-seq/bsearch-wrong-way-on-a-domain-traps.cp	run	interp	pass	
 std-seq/buckets-of-a-mapped-view.cp	check	next	pass	
 std-seq/buckets-of-a-mapped-view.cp	run	canonical	pass	
+std-seq/buckets-of-a-mapped-view.cp	run	cpp	pass	
 std-seq/buckets-of-a-mapped-view.cp	run	engine	pass	
 std-seq/buckets-of-a-mapped-view.cp	run	interp	pass	
 std-seq/chain-1.cp	check	next	pass	
@@ -17590,7 +17597,7 @@ std-seq/chunks-on-generic-indexed.cp	run	engine	pass
 std-seq/chunks-on-generic-indexed.cp	run	interp	pass	
 std-seq/chunks-uneven-and-empty.cp	check	next	pass	
 std-seq/chunks-uneven-and-empty.cp	run	canonical	pass	
-std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on bb9ed9cf7dad45bf.cpp: | bb9ed9cf7dad45bf.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
+std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 7b5c1e6168c384c8.cpp: | 7b5c1e6168c384c8.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
 std-seq/chunks-uneven-and-empty.cp	run	engine	pass	
 std-seq/chunks-uneven-and-empty.cp	run	interp	pass	
 std-seq/chunks-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -17601,23 +17608,28 @@ std-seq/collect-1.cp	run	engine	pass
 std-seq/collect-1.cp	run	interp	pass	
 std-seq/compose-empty.cp	check	next	pass	
 std-seq/compose-empty.cp	run	canonical	pass	
+std-seq/compose-empty.cp	run	cpp	pass	
 std-seq/compose-empty.cp	run	engine	pass	
 std-seq/compose-empty.cp	run	interp	pass	
 std-seq/compress-and-pieces.cp	check	next	unbuilt	check: program:6:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/compressed-slice-empty.cp	check	next	pass	
 std-seq/compressed-slice-empty.cp	run	canonical	pass	
+std-seq/compressed-slice-empty.cp	run	cpp	pass	
 std-seq/compressed-slice-empty.cp	run	engine	pass	
 std-seq/compressed-slice-empty.cp	run	interp	pass	
 std-seq/compressed-try-index-of-missing.cp	check	next	pass	
 std-seq/compressed-try-index-of-missing.cp	run	canonical	pass	
+std-seq/compressed-try-index-of-missing.cp	run	cpp	pass	
 std-seq/compressed-try-index-of-missing.cp	run	engine	pass	
 std-seq/compressed-try-index-of-missing.cp	run	interp	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	check	next	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	canonical	pass	
+std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	cpp	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	engine	pass	
 std-seq/contains-walks-any-seq-of-an-eq-element.cp	run	interp	pass	
 std-seq/count-1.cp	check	next	pass	
 std-seq/count-1.cp	run	canonical	pass	
+std-seq/count-1.cp	run	cpp	pass	
 std-seq/count-1.cp	run	engine	pass	
 std-seq/count-1.cp	run	interp	pass	
 std-seq/count-in-wrong-way-traps-checked.cp	check	next	pass	
@@ -17627,20 +17639,24 @@ std-seq/count-in-wrong-way-traps-checked.cp	run	engine	pass
 std-seq/count-in-wrong-way-traps-checked.cp	run	interp	pass	
 std-seq/count-on-bools-counts-every-element.cp	check	next	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	canonical	pass	
+std-seq/count-on-bools-counts-every-element.cp	run	cpp	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	engine	pass	
 std-seq/count-on-bools-counts-every-element.cp	run	interp	pass	
 std-seq/covering-end-not-a-cut-traps.cp	check	next	unbuilt	check: program:3:25: E0606: `List<Int>` does not implement `Seq`
 std-seq/covering-matches-brute.cp	check	next	unbuilt	check: program:6:29: E0606: `List<Int>` does not implement `Seq`
 std-seq/cycle-on-list-literal.cp	check	next	pass	
 std-seq/cycle-on-list-literal.cp	run	canonical	pass	
+std-seq/cycle-on-list-literal.cp	run	cpp	pass	
 std-seq/cycle-on-list-literal.cp	run	engine	pass	
 std-seq/cycle-on-list-literal.cp	run	interp	pass	
 std-seq/dedup-first-some-tally-group.cp	check	next	pass	
 std-seq/dedup-first-some-tally-group.cp	run	canonical	pass	
+std-seq/dedup-first-some-tally-group.cp	run	cpp	pass	
 std-seq/dedup-first-some-tally-group.cp	run	engine	pass	
 std-seq/dedup-first-some-tally-group.cp	run	interp	pass	
 std-seq/deduped-edges.cp	check	next	pass	
 std-seq/deduped-edges.cp	run	canonical	pass	
+std-seq/deduped-edges.cp	run	cpp	pass	
 std-seq/deduped-edges.cp	run	engine	pass	
 std-seq/deduped-edges.cp	run	interp	pass	
 std-seq/drop-negative-is-rejected.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
@@ -17652,10 +17668,12 @@ std-seq/drop-past-len-is-empty.cp	run	interp	pass
 std-seq/drop-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/drop_while-1.cp	check	next	pass	
 std-seq/drop_while-1.cp	run	canonical	pass	
+std-seq/drop_while-1.cp	run	cpp	pass	
 std-seq/drop_while-1.cp	run	engine	pass	
 std-seq/drop_while-1.cp	run	interp	pass	
 std-seq/ends-of-empty-range.cp	check	next	pass	
 std-seq/ends-of-empty-range.cp	run	canonical	pass	
+std-seq/ends-of-empty-range.cp	run	cpp	pass	
 std-seq/ends-of-empty-range.cp	run	engine	pass	
 std-seq/ends-of-empty-range.cp	run	interp	pass	
 std-seq/every-view-keeps-the-traits-it-wraps.cp	check	next	pass	
@@ -17681,6 +17699,7 @@ std-seq/filter-and-map-views-show.cp	run	interp	pass
 std-seq/filter-method-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/filter-take-walks-the-first-k-kept.cp	check	next	pass	
 std-seq/filter-take-walks-the-first-k-kept.cp	run	canonical	pass	
+std-seq/filter-take-walks-the-first-k-kept.cp	run	cpp	pass	
 std-seq/filter-take-walks-the-first-k-kept.cp	run	engine	pass	
 std-seq/filter-take-walks-the-first-k-kept.cp	run	interp	pass	
 std-seq/filter-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -17753,14 +17772,17 @@ std-seq/insert-remove-front-middle-end.cp	run	engine	pass
 std-seq/insert-remove-front-middle-end.cp	run	interp	pass	
 std-seq/inverse-as-a-constructor-argument.cp	check	next	pass	
 std-seq/inverse-as-a-constructor-argument.cp	run	canonical	pass	
+std-seq/inverse-as-a-constructor-argument.cp	run	cpp	pass	
 std-seq/inverse-as-a-constructor-argument.cp	run	engine	pass	
 std-seq/inverse-as-a-constructor-argument.cp	run	interp	pass	
 std-seq/inverse-empty.cp	check	next	pass	
 std-seq/inverse-empty.cp	run	canonical	pass	
+std-seq/inverse-empty.cp	run	cpp	pass	
 std-seq/inverse-empty.cp	run	engine	pass	
 std-seq/inverse-empty.cp	run	interp	pass	
 std-seq/inverse-not-bijection-traps.cp	check	next	pass	
 std-seq/inverse-not-bijection-traps.cp	run	canonical	pass	
+std-seq/inverse-not-bijection-traps.cp	run	cpp	pass	
 std-seq/inverse-not-bijection-traps.cp	run	engine	pass	
 std-seq/inverse-not-bijection-traps.cp	run	interp	pass	
 std-seq/inversions-combinations-cycle.cp	check	next	pass	
@@ -17791,10 +17813,12 @@ std-seq/items-of-a-cuts-table-walks.cp	run	interp	pass
 std-seq/items-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/iterate-1.cp	check	next	pass	
 std-seq/iterate-1.cp	run	canonical	pass	
+std-seq/iterate-1.cp	run	cpp	pass	
 std-seq/iterate-1.cp	run	engine	pass	
 std-seq/iterate-1.cp	run	interp	pass	
 std-seq/keyed-by-answers-with-the-key.cp	check	next	pass	
 std-seq/keyed-by-answers-with-the-key.cp	run	canonical	pass	
+std-seq/keyed-by-answers-with-the-key.cp	run	cpp	pass	
 std-seq/keyed-by-answers-with-the-key.cp	run	engine	pass	
 std-seq/keyed-by-answers-with-the-key.cp	run	interp	pass	
 std-seq/keyed-by-form-keys-by-a-fn.cp	check	next	pass	
@@ -17819,6 +17843,7 @@ std-seq/last-through-bidir-on-each-sequence.cp	run	engine	pass
 std-seq/last-through-bidir-on-each-sequence.cp	run	interp	pass	
 std-seq/last-true-false-then-true-traps.cp	check	next	pass	
 std-seq/last-true-false-then-true-traps.cp	run	canonical	pass	
+std-seq/last-true-false-then-true-traps.cp	run	cpp	pass	
 std-seq/last-true-false-then-true-traps.cp	run	engine	pass	
 std-seq/last-true-false-then-true-traps.cp	run	interp	pass	
 std-seq/last-true-never.cp	check	next	pass	
@@ -17833,10 +17858,12 @@ std-seq/last_true-1.cp	run	engine	pass
 std-seq/last_true-1.cp	run	interp	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	check	next	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	canonical	pass	
+std-seq/lis-and-cartesian-tree-match-brute.cp	run	cpp	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	engine	pass	
 std-seq/lis-and-cartesian-tree-match-brute.cp	run	interp	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	check	next	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	canonical	pass	
+std-seq/list-methods-that-build-lists-lend-nothing.cp	run	cpp	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	engine	pass	
 std-seq/list-methods-that-build-lists-lend-nothing.cp	run	interp	pass	
 std-seq/majority-eq-call-bound.cp	check	next	pass	
@@ -17846,6 +17873,7 @@ std-seq/majority-eq-call-bound.cp	run	engine	pass
 std-seq/majority-eq-call-bound.cp	run	interp	pass	
 std-seq/majority-none.cp	check	next	pass	
 std-seq/majority-none.cp	run	canonical	pass	
+std-seq/majority-none.cp	run	cpp	pass	
 std-seq/majority-none.cp	run	engine	pass	
 std-seq/majority-none.cp	run	interp	pass	
 std-seq/map-of-a-list-is-indexed-through-its-source.cp	check	next	pass	
@@ -17856,6 +17884,7 @@ std-seq/map-of-a-list-is-indexed-through-its-source.cp	run	interp	pass
 std-seq/map-of-filter-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/map-scan-keeps-the-source-cuts.cp	check	next	pass	
 std-seq/map-scan-keeps-the-source-cuts.cp	run	canonical	pass	
+std-seq/map-scan-keeps-the-source-cuts.cp	run	cpp	pass	
 std-seq/map-scan-keeps-the-source-cuts.cp	run	engine	pass	
 std-seq/map-scan-keeps-the-source-cuts.cp	run	interp	pass	
 std-seq/map-scan-over-a-list-needs-finite-keys.cp	check	next	pass	E0311: `Int` does not implement `Finite` = help: a dense table needs finitely many keys, and `Int` has no end
@@ -17867,18 +17896,22 @@ std-seq/max-min-follow-a-reversed-ord-on-ties.cp	run	engine	pass
 std-seq/max-min-follow-a-reversed-ord-on-ties.cp	run	interp	pass	
 std-seq/max-min-take-any-count.cp	check	next	pass	
 std-seq/max-min-take-any-count.cp	run	canonical	pass	
+std-seq/max-min-take-any-count.cp	run	cpp	pass	
 std-seq/max-min-take-any-count.cp	run	engine	pass	
 std-seq/max-min-take-any-count.cp	run	interp	pass	
 std-seq/maximal-empty.cp	check	next	pass	
 std-seq/maximal-empty.cp	run	canonical	pass	
+std-seq/maximal-empty.cp	run	cpp	pass	
 std-seq/maximal-empty.cp	run	engine	pass	
 std-seq/maximal-empty.cp	run	interp	pass	
 std-seq/maximal-window-sum.cp	check	next	pass	
 std-seq/maximal-window-sum.cp	run	canonical	pass	
+std-seq/maximal-window-sum.cp	run	cpp	pass	
 std-seq/maximal-window-sum.cp	run	engine	pass	
 std-seq/maximal-window-sum.cp	run	interp	pass	
 std-seq/mean-empty-none.cp	check	next	pass	
 std-seq/mean-empty-none.cp	run	canonical	pass	
+std-seq/mean-empty-none.cp	run	cpp	pass	
 std-seq/mean-empty-none.cp	run	engine	pass	
 std-seq/mean-empty-none.cp	run	interp	pass	
 std-seq/merge-sorted-by-ties-take-self-first.cp	check	next	pass	
@@ -17910,10 +17943,12 @@ std-seq/min-k-max-k-match-a-sort.cp	run	interp	pass
 std-seq/min-k-negative-is-rejected.cp	check	next	pass	E0902: -1 is out of range for `0..=2147483647`
 std-seq/min-k-past-len.cp	check	next	pass	
 std-seq/min-k-past-len.cp	run	canonical	pass	
+std-seq/min-k-past-len.cp	run	cpp	pass	
 std-seq/min-k-past-len.cp	run	engine	pass	
 std-seq/min-k-past-len.cp	run	interp	pass	
 std-seq/min-max-by-tuple-field-shorthand.cp	check	next	pass	
 std-seq/min-max-by-tuple-field-shorthand.cp	run	canonical	pass	
+std-seq/min-max-by-tuple-field-shorthand.cp	run	cpp	pass	
 std-seq/min-max-by-tuple-field-shorthand.cp	run	engine	pass	
 std-seq/min-max-by-tuple-field-shorthand.cp	run	interp	pass	
 std-seq/min-of-empty-list-is-none.cp	check	next	pass	
@@ -17923,6 +17958,7 @@ std-seq/min-of-empty-list-is-none.cp	run	engine	pass
 std-seq/min-of-empty-list-is-none.cp	run	interp	pass	
 std-seq/minimal-never-ok-is-none.cp	check	next	pass	
 std-seq/minimal-never-ok-is-none.cp	run	canonical	pass	
+std-seq/minimal-never-ok-is-none.cp	run	cpp	pass	
 std-seq/minimal-never-ok-is-none.cp	run	engine	pass	
 std-seq/minimal-never-ok-is-none.cp	run	interp	pass	
 std-seq/minmax-empty-and-ties.cp	check	next	pass	
@@ -17932,10 +17968,12 @@ std-seq/minmax-empty-and-ties.cp	run	engine	pass
 std-seq/minmax-empty-and-ties.cp	run	interp	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	check	next	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	run	canonical	pass	
+std-seq/nearest-smaller-same-and-perm-bodies.cp	run	cpp	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	run	engine	pass	
 std-seq/nearest-smaller-same-and-perm-bodies.cp	run	interp	pass	
 std-seq/next-permutation-last-wraps.cp	check	next	pass	
 std-seq/next-permutation-last-wraps.cp	run	canonical	pass	
+std-seq/next-permutation-last-wraps.cp	run	cpp	pass	
 std-seq/next-permutation-last-wraps.cp	run	engine	pass	
 std-seq/next-permutation-last-wraps.cp	run	interp	pass	
 std-seq/next-permutation-ties.cp	check	next	pass	
@@ -17945,6 +17983,7 @@ std-seq/next-permutation-ties.cp	run	engine	pass
 std-seq/next-permutation-ties.cp	run	interp	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	check	next	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	run	canonical	pass	
+std-seq/next-smaller-by-desc-domain-values.cp	run	cpp	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	run	engine	pass	
 std-seq/next-smaller-by-desc-domain-values.cp	run	interp	pass	
 std-seq/online-lis-mono-stack-rollback.cp	check	next	wrong-reject	check: program:31:52: E0203: `(u: Int, v: Int)` has no member `swap`
@@ -17961,6 +18000,7 @@ std-seq/pairs-all-and-count-default.cp	run	interp	pass
 std-seq/pairs-method-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	check	next	pass	
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	canonical	pass	
+std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	cpp	pass	
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	engine	pass	
 std-seq/pairs-of-rows-and-of-a-lazy-walk.cp	run	interp	pass	
 std-seq/pairs-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -17971,18 +18011,22 @@ std-seq/partition-empty-and-all-kept.cp	run	engine	pass
 std-seq/partition-empty-and-all-kept.cp	run	interp	pass	
 std-seq/perm-cycles-fixed-points.cp	check	next	pass	
 std-seq/perm-cycles-fixed-points.cp	run	canonical	pass	
+std-seq/perm-cycles-fixed-points.cp	run	cpp	pass	
 std-seq/perm-cycles-fixed-points.cp	run	engine	pass	
 std-seq/perm-cycles-fixed-points.cp	run	interp	pass	
 std-seq/perm-cycles-rejects-non-permutation.cp	check	next	pass	
 std-seq/perm-cycles-rejects-non-permutation.cp	run	canonical	pass	
+std-seq/perm-cycles-rejects-non-permutation.cp	run	cpp	pass	
 std-seq/perm-cycles-rejects-non-permutation.cp	run	engine	pass	
 std-seq/perm-cycles-rejects-non-permutation.cp	run	interp	pass	
 std-seq/perm-inverse-list-domain.cp	check	next	pass	
 std-seq/perm-inverse-list-domain.cp	run	canonical	pass	
+std-seq/perm-inverse-list-domain.cp	run	cpp	pass	
 std-seq/perm-inverse-list-domain.cp	run	engine	pass	
 std-seq/perm-inverse-list-domain.cp	run	interp	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	check	next	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	canonical	pass	
+std-seq/perm-is-a-struct-not-every-array.cp	run	cpp	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	engine	pass	
 std-seq/perm-is-a-struct-not-every-array.cp	run	interp	pass	
 std-seq/perm-pow-negative-traps.cp	check	next	pass	E0902: -1 is out of range for `0..`
@@ -17993,11 +18037,13 @@ std-seq/perm-pow-zero-is-identity.cp	run	engine	pass
 std-seq/perm-pow-zero-is-identity.cp	run	interp	pass	
 std-seq/perm-rank-partition-and-inverse.cp	check	next	pass	
 std-seq/perm-rank-partition-and-inverse.cp	run	canonical	pass	
+std-seq/perm-rank-partition-and-inverse.cp	run	cpp	pass	
 std-seq/perm-rank-partition-and-inverse.cp	run	engine	pass	
 std-seq/perm-rank-partition-and-inverse.cp	run	interp	pass	
 std-seq/perm-rank-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
 std-seq/perm-read-repeat-traps.cp	check	next	pass	
 std-seq/perm-read-repeat-traps.cp	run	canonical	pass	
+std-seq/perm-read-repeat-traps.cp	run	cpp	pass	
 std-seq/perm-read-repeat-traps.cp	run	engine	pass	
 std-seq/perm-read-repeat-traps.cp	run	interp	pass	
 std-seq/perm-sign-rejects-non-permutation.cp	check	next	unbuilt	link: slice: `Domain.count` uses a type argument as a domain (`D.count`, `D(i)`, `for v in D`) and is given a type with no count of its own, such as a list's ke
@@ -18040,6 +18086,7 @@ std-seq/present-unwraps-pieces.cp	run	engine	pass
 std-seq/present-unwraps-pieces.cp	run	interp	pass	
 std-seq/prev-permutation-at-first.cp	check	next	pass	
 std-seq/prev-permutation-at-first.cp	run	canonical	pass	
+std-seq/prev-permutation-at-first.cp	run	cpp	pass	
 std-seq/prev-permutation-at-first.cp	run	engine	pass	
 std-seq/prev-permutation-at-first.cp	run	interp	pass	
 std-seq/prod-is-a-std-body.cp	check	next	pass	
@@ -18050,14 +18097,17 @@ std-seq/prod-is-a-std-body.cp	run	interp	pass
 std-seq/push-back-is-spelled-push.cp	check	next	pass	E0203: `Window<Int, Monoid<Int>>` has no member `push_back` = help: `push_back` is spelled `push`: `w.push(3)`
 std-seq/range-mid-is-a-cut.cp	check	next	pass	
 std-seq/range-mid-is-a-cut.cp	run	canonical	pass	
+std-seq/range-mid-is-a-cut.cp	run	cpp	pass	
 std-seq/range-mid-is-a-cut.cp	run	engine	pass	
 std-seq/range-mid-is-a-cut.cp	run	interp	pass	
 std-seq/rebase-runs-std-rebased.cp	check	next	pass	
 std-seq/rebase-runs-std-rebased.cp	run	canonical	pass	
+std-seq/rebase-runs-std-rebased.cp	run	cpp	pass	
 std-seq/rebase-runs-std-rebased.cp	run	engine	pass	
 std-seq/rebase-runs-std-rebased.cp	run	interp	pass	
 std-seq/rebase-str-keys-from-zero.cp	check	next	pass	
 std-seq/rebase-str-keys-from-zero.cp	run	canonical	pass	
+std-seq/rebase-str-keys-from-zero.cp	run	cpp	pass	
 std-seq/rebase-str-keys-from-zero.cp	run	engine	pass	
 std-seq/rebase-str-keys-from-zero.cp	run	interp	pass	
 std-seq/rebased-shows-its-elements.cp	check	next	pass	
@@ -18072,6 +18122,7 @@ std-seq/reduce-1.cp	run	engine	pass
 std-seq/reduce-1.cp	run	interp	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	check	next	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	canonical	pass	
+std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	cpp	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	engine	pass	
 std-seq/rekey-a-stepped-view-copy-by-a-range.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 std-seq/rekey-length-mismatch-traps.cp	check	next	pass	
@@ -18094,11 +18145,13 @@ std-seq/rev-piece-walks-backward.cp	run	interp	pass
 std-seq/rev-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/rev-view-shows-in-walk-order.cp	check	next	pass	
 std-seq/rev-view-shows-in-walk-order.cp	run	canonical	pass	
+std-seq/rev-view-shows-in-walk-order.cp	run	cpp	pass	
 std-seq/rev-view-shows-in-walk-order.cp	run	engine	pass	
 std-seq/rev-view-shows-in-walk-order.cp	run	interp	pass	
 std-seq/reverse-and-join-are-std-bodies.cp	check	next	wrong-reject	check: program:11:3: E0302: expected `Int`, found `Range<Int>`
 std-seq/rfind-no-match.cp	check	next	pass	
 std-seq/rfind-no-match.cp	run	canonical	pass	
+std-seq/rfind-no-match.cp	run	cpp	pass	
 std-seq/rfind-no-match.cp	run	engine	pass	
 std-seq/rfind-no-match.cp	run	interp	pass	
 std-seq/rfind-through-bidir-on-each-sequence.cp	check	next	pass	
@@ -18108,22 +18161,27 @@ std-seq/rfind-through-bidir-on-each-sequence.cp	run	engine	pass
 std-seq/rfind-through-bidir-on-each-sequence.cp	run	interp	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	check	next	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	run	canonical	pass	
+std-seq/ring-maximal-minimal-match-brute.cp	run	cpp	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	run	engine	pass	
 std-seq/ring-maximal-minimal-match-brute.cp	run	interp	pass	
 std-seq/ring-one-item-next-prev.cp	check	next	pass	
 std-seq/ring-one-item-next-prev.cp	run	canonical	pass	
+std-seq/ring-one-item-next-prev.cp	run	cpp	pass	
 std-seq/ring-one-item-next-prev.cp	run	engine	pass	
 std-seq/ring-one-item-next-prev.cp	run	interp	pass	
 std-seq/ring-span-windows-cyclic-sum.cp	check	next	pass	
 std-seq/ring-span-windows-cyclic-sum.cp	run	canonical	pass	
+std-seq/ring-span-windows-cyclic-sum.cp	run	cpp	pass	
 std-seq/ring-span-windows-cyclic-sum.cp	run	engine	pass	
 std-seq/ring-span-windows-cyclic-sum.cp	run	interp	pass	
 std-seq/ring-step-full-turn-is-identity.cp	check	next	pass	
 std-seq/ring-step-full-turn-is-identity.cp	run	canonical	pass	
+std-seq/ring-step-full-turn-is-identity.cp	run	cpp	pass	
 std-seq/ring-step-full-turn-is-identity.cp	run	engine	pass	
 std-seq/ring-step-full-turn-is-identity.cp	run	interp	pass	
 std-seq/ring-step-negative-wraps.cp	check	next	pass	
 std-seq/ring-step-negative-wraps.cp	run	canonical	pass	
+std-seq/ring-step-negative-wraps.cp	run	cpp	pass	
 std-seq/ring-step-negative-wraps.cp	run	engine	pass	
 std-seq/ring-step-negative-wraps.cp	run	interp	pass	
 std-seq/ring-step-next-prev-from.cp	check	next	pass	
@@ -18133,6 +18191,7 @@ std-seq/ring-step-next-prev-from.cp	run	engine	pass
 std-seq/ring-step-next-prev-from.cp	run	interp	pass	
 std-seq/ring-windows-are-a-bidir-view.cp	check	next	pass	
 std-seq/ring-windows-are-a-bidir-view.cp	run	canonical	pass	
+std-seq/ring-windows-are-a-bidir-view.cp	run	cpp	pass	
 std-seq/ring-windows-are-a-bidir-view.cp	run	engine	pass	
 std-seq/ring-windows-are-a-bidir-view.cp	run	interp	pass	
 std-seq/rotate-left-euclidean.cp	check	next	pass	
@@ -18152,14 +18211,17 @@ std-seq/runs-lengths-and-by.cp	run	engine	pass
 std-seq/runs-lengths-and-by.cp	run	interp	pass	
 std-seq/runs-link-and-by.cp	check	next	pass	
 std-seq/runs-link-and-by.cp	run	canonical	pass	
+std-seq/runs-link-and-by.cp	run	cpp	pass	
 std-seq/runs-link-and-by.cp	run	engine	pass	
 std-seq/runs-link-and-by.cp	run	interp	pass	
 std-seq/runs-linked-empty-and-single.cp	check	next	pass	
 std-seq/runs-linked-empty-and-single.cp	run	canonical	pass	
+std-seq/runs-linked-empty-and-single.cp	run	cpp	pass	
 std-seq/runs-linked-empty-and-single.cp	run	engine	pass	
 std-seq/runs-linked-empty-and-single.cp	run	interp	pass	
 std-seq/search-at-the-ends-stays-total.cp	check	next	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	canonical	pass	
+std-seq/search-at-the-ends-stays-total.cp	run	cpp	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	engine	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	interp	pass	
 std-seq/select-clip-cuts-nth-reverse.cp	check	next	wrong-reject	check: program:14:23: E0302: expected `Cut<Int>`, found `Int`
@@ -18185,6 +18247,7 @@ std-seq/seq-u01-first-match-value.cp	run	engine	pass
 std-seq/seq-u01-first-match-value.cp	run	interp	pass	
 std-seq/seq-u02-first-match-position.cp	check	next	pass	
 std-seq/seq-u02-first-match-position.cp	run	canonical	pass	
+std-seq/seq-u02-first-match-position.cp	run	cpp	pass	
 std-seq/seq-u02-first-match-position.cp	run	engine	pass	
 std-seq/seq-u02-first-match-position.cp	run	interp	pass	
 std-seq/seq-u03-extreme-position.cp	check	next	pass	
@@ -18209,6 +18272,7 @@ std-seq/seq-u06-sorted-bounds.cp	run	engine	pass
 std-seq/seq-u06-sorted-bounds.cp	run	interp	pass	
 std-seq/seq-u07-range-fold-table.cp	check	next	pass	
 std-seq/seq-u07-range-fold-table.cp	run	canonical	pass	
+std-seq/seq-u07-range-fold-table.cp	run	cpp	pass	
 std-seq/seq-u07-range-fold-table.cp	run	engine	pass	
 std-seq/seq-u07-range-fold-table.cp	run	interp	pass	
 std-seq/seq-u08-scan-over-slice.cp	check	next	wrong-reject	check: program:3:7: E0203: `Slice<List<Int>>` has no member `scan`
@@ -18219,6 +18283,7 @@ std-seq/seq-u10-runs.cp	run	engine	pass
 std-seq/seq-u10-runs.cp	run	interp	pass	
 std-seq/seq-u11-group-by-key.cp	check	next	pass	
 std-seq/seq-u11-group-by-key.cp	run	canonical	pass	
+std-seq/seq-u11-group-by-key.cp	run	cpp	pass	
 std-seq/seq-u11-group-by-key.cp	run	engine	pass	
 std-seq/seq-u11-group-by-key.cp	run	interp	pass	
 std-seq/seq-u12-sort-by-key-cost.cp	check	next	timeout	the interpreter passed 10 s
@@ -18239,6 +18304,7 @@ std-seq/seq-u14-windows-and-pairs-cost.cp	run	cpp	pass
 std-seq/seq-u14-windows-and-pairs-cost.cp	run	engine	pass	
 std-seq/seq-u14-windows-and-pairs.cp	check	next	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	canonical	pass	
+std-seq/seq-u14-windows-and-pairs.cp	run	cpp	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	engine	pass	
 std-seq/seq-u14-windows-and-pairs.cp	run	interp	pass	
 std-seq/seq-u15-zip-and-items.cp	check	next	pass	
@@ -18248,6 +18314,7 @@ std-seq/seq-u15-zip-and-items.cp	run	engine	pass
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	cpp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
@@ -18284,6 +18351,7 @@ std-seq/seq-u22-flat-map-concat.cp	run	engine	pass
 std-seq/seq-u22-flat-map-concat.cp	run	interp	pass	
 std-seq/seq-u23-running-extreme.cp	check	next	pass	
 std-seq/seq-u23-running-extreme.cp	run	canonical	pass	
+std-seq/seq-u23-running-extreme.cp	run	cpp	pass	
 std-seq/seq-u23-running-extreme.cp	run	engine	pass	
 std-seq/seq-u23-running-extreme.cp	run	interp	pass	
 std-seq/seq-u24-separator.cp	check	next	pass	
@@ -18303,6 +18371,7 @@ std-seq/seq-u26-all-match-positions.cp	run	engine	pass
 std-seq/seq-u26-all-match-positions.cp	run	interp	pass	
 std-seq/seq-u27-bsearch-as-cut.cp	check	next	pass	
 std-seq/seq-u27-bsearch-as-cut.cp	run	canonical	pass	
+std-seq/seq-u27-bsearch-as-cut.cp	run	cpp	pass	
 std-seq/seq-u27-bsearch-as-cut.cp	run	engine	pass	
 std-seq/seq-u27-bsearch-as-cut.cp	run	interp	pass	
 std-seq/seq-u28-count-in-value-range.cp	check	next	pass	
@@ -18322,6 +18391,7 @@ std-seq/seq-u31-compare-sequences.cp	run	engine	pass
 std-seq/seq-u31-compare-sequences.cp	run	interp	pass	
 std-seq/seq-u32-minmax-one-pass.cp	check	next	pass	
 std-seq/seq-u32-minmax-one-pass.cp	run	canonical	pass	
+std-seq/seq-u32-minmax-one-pass.cp	run	cpp	pass	
 std-seq/seq-u32-minmax-one-pass.cp	run	engine	pass	
 std-seq/seq-u32-minmax-one-pass.cp	run	interp	pass	
 std-seq/seq-u33-count-of-extreme.cp	check	next	pass	
@@ -18331,6 +18401,7 @@ std-seq/seq-u33-count-of-extreme.cp	run	engine	pass
 std-seq/seq-u33-count-of-extreme.cp	run	interp	pass	
 std-seq/seq-u34-kth-and-top-k.cp	check	next	pass	
 std-seq/seq-u34-kth-and-top-k.cp	run	canonical	pass	
+std-seq/seq-u34-kth-and-top-k.cp	run	cpp	pass	
 std-seq/seq-u34-kth-and-top-k.cp	run	engine	pass	
 std-seq/seq-u34-kth-and-top-k.cp	run	interp	pass	
 std-seq/seq-u35-majority.cp	check	next	pass	
@@ -18352,6 +18423,7 @@ std-seq/seq-u38-prefix-excl-method.cp	run	interp	pass
 std-seq/seq-u39-combined-scan.cp	check	next	wrong-reject	check: program:7:37: E0302: expected `Cut<a range with run-time ends>`, found `Int`
 std-seq/seq-u41-frequency-counts.cp	check	next	pass	
 std-seq/seq-u41-frequency-counts.cp	run	canonical	pass	
+std-seq/seq-u41-frequency-counts.cp	run	cpp	pass	
 std-seq/seq-u41-frequency-counts.cp	run	engine	pass	
 std-seq/seq-u41-frequency-counts.cp	run	interp	pass	
 std-seq/seq-u42-pieces-over-domain.cp	check	next	pass	
@@ -18388,6 +18460,7 @@ std-seq/seq-u51-linear-sorts.cp	run	engine	pass
 std-seq/seq-u51-linear-sorts.cp	run	interp	pass	
 std-seq/seq-u52-compress-method.cp	check	next	pass	
 std-seq/seq-u52-compress-method.cp	run	canonical	pass	
+std-seq/seq-u52-compress-method.cp	run	cpp	pass	
 std-seq/seq-u52-compress-method.cp	run	engine	pass	
 std-seq/seq-u52-compress-method.cp	run	interp	pass	
 std-seq/seq-u53-dedup-unsorted.cp	check	next	pass	
@@ -18412,6 +18485,7 @@ std-seq/seq-u56-map-filter.cp	run	engine	pass
 std-seq/seq-u56-map-filter.cp	run	interp	pass	
 std-seq/seq-u57-unzip.cp	check	next	pass	
 std-seq/seq-u57-unzip.cp	run	canonical	pass	
+std-seq/seq-u57-unzip.cp	run	cpp	pass	
 std-seq/seq-u57-unzip.cp	run	engine	pass	
 std-seq/seq-u57-unzip.cp	run	interp	pass	
 std-seq/seq-u58-edit-in-place.cp	check	next	pass	
@@ -18436,11 +18510,13 @@ std-seq/seq-u63-two-folds-one-pass.cp	run	engine	pass
 std-seq/seq-u63-two-folds-one-pass.cp	run	interp	pass	
 std-seq/seq-u65-construct.cp	check	next	pass	
 std-seq/seq-u65-construct.cp	run	canonical	pass	
+std-seq/seq-u65-construct.cp	run	cpp	pass	
 std-seq/seq-u65-construct.cp	run	engine	pass	
 std-seq/seq-u65-construct.cp	run	interp	pass	
 std-seq/seq-u70-position-wrong-domain-rejected.cp	check	next	pass	E0301: a `I` indexes a `[J]` array: index it with a `J`
 std-seq/seq-u9-fold-seed.cp	check	next	pass	
 std-seq/seq-u9-fold-seed.cp	run	canonical	pass	
+std-seq/seq-u9-fold-seed.cp	run	cpp	pass	
 std-seq/seq-u9-fold-seed.cp	run	engine	pass	
 std-seq/seq-u9-fold-seed.cp	run	interp	pass	
 std-seq/set-union-intersect-subtract.cp	check	next	pass	
@@ -18461,6 +18537,7 @@ std-seq/sized-and-keyed-through-std-impls.cp	run	engine	pass
 std-seq/sized-and-keyed-through-std-impls.cp	run	interp	pass	
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	check	next	pass	
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	run	canonical	pass	
+std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	run	cpp	pass	
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	run	engine	pass	
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	run	interp	pass	
 std-seq/slice-items-come-from-its-keyed-impl.cp	check	next	pass	
@@ -18470,11 +18547,13 @@ std-seq/slice-items-come-from-its-keyed-impl.cp	run	engine	pass
 std-seq/slice-items-come-from-its-keyed-impl.cp	run	interp	pass	
 std-seq/slice-keys-len-is-empty.cp	check	next	pass	
 std-seq/slice-keys-len-is-empty.cp	run	canonical	pass	
+std-seq/slice-keys-len-is-empty.cp	run	cpp	pass	
 std-seq/slice-keys-len-is-empty.cp	run	engine	pass	
 std-seq/slice-keys-len-is-empty.cp	run	interp	pass	
 std-seq/slice-max-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 std-seq/slice-runs-maximal-minimal.cp	check	next	pass	
 std-seq/slice-runs-maximal-minimal.cp	run	canonical	pass	
+std-seq/slice-runs-maximal-minimal.cp	run	cpp	pass	
 std-seq/slice-runs-maximal-minimal.cp	run	engine	pass	
 std-seq/slice-runs-maximal-minimal.cp	run	interp	pass	
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	check	next	pass	
@@ -18510,7 +18589,7 @@ std-seq/sort-cmp-orders-by-a-comparator.cp	run	engine	pass
 std-seq/sort-cmp-orders-by-a-comparator.cp	run	interp	pass	
 std-seq/sort-is-a-merge-sort-cost.cp	check	next	timeout	the interpreter passed 10 s
 std-seq/sort-is-a-merge-sort-cost.cp	run	cpp	pass	
-std-seq/sort-is-a-merge-sort-cost.cp	run	engine	timeout	the engine passed 10 s
+std-seq/sort-is-a-merge-sort-cost.cp	run	engine	pass	
 std-seq/sort-key-unpacks-its-element.cp	check	next	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	canonical	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	cpp	pass	
@@ -18559,10 +18638,12 @@ std-seq/step-at-reads-source-keys.cp	run	engine	pass
 std-seq/step-at-reads-source-keys.cp	run	interp	pass	
 std-seq/step-keys-at-the-edges.cp	check	next	pass	
 std-seq/step-keys-at-the-edges.cp	run	canonical	pass	
+std-seq/step-keys-at-the-edges.cp	run	cpp	pass	
 std-seq/step-keys-at-the-edges.cp	run	engine	pass	
 std-seq/step-keys-at-the-edges.cp	run	interp	pass	
 std-seq/step-keys-on-a-domain.cp	check	next	pass	
 std-seq/step-keys-on-a-domain.cp	run	canonical	pass	
+std-seq/step-keys-on-a-domain.cp	run	cpp	pass	
 std-seq/step-keys-on-a-domain.cp	run	engine	pass	
 std-seq/step-keys-on-a-domain.cp	run	interp	pass	
 std-seq/step-keys-past-the-end.cp	check	next	pass	
@@ -18584,6 +18665,7 @@ std-seq/step-past-the-end-and-of-empty.cp	run	engine	pass
 std-seq/step-past-the-end-and-of-empty.cp	run	interp	pass	
 std-seq/step-read-past-the-last-stride-traps.cp	check	next	pass	
 std-seq/step-read-past-the-last-stride-traps.cp	run	canonical	pass	
+std-seq/step-read-past-the-last-stride-traps.cp	run	cpp	pass	
 std-seq/step-read-past-the-last-stride-traps.cp	run	engine	pass	
 std-seq/step-read-past-the-last-stride-traps.cp	run	interp	pass	
 std-seq/step-view-len-and-nth.cp	check	next	pass	
@@ -18604,6 +18686,7 @@ std-seq/step-views-keep-element-type.cp	run	engine	pass
 std-seq/step-views-keep-element-type.cp	run	interp	pass	
 std-seq/strview-runs.cp	check	next	pass	
 std-seq/strview-runs.cp	run	canonical	pass	
+std-seq/strview-runs.cp	run	cpp	pass	
 std-seq/strview-runs.cp	run	engine	pass	
 std-seq/strview-runs.cp	run	interp	pass	
 std-seq/sum-1.cp	check	next	pass	
@@ -18623,14 +18706,17 @@ std-seq/sum-of-rev-piece.cp	run	engine	pass
 std-seq/sum-of-rev-piece.cp	run	interp	pass	
 std-seq/swap-at-list-in-place.cp	check	next	pass	
 std-seq/swap-at-list-in-place.cp	run	canonical	pass	
+std-seq/swap-at-list-in-place.cp	run	cpp	pass	
 std-seq/swap-at-list-in-place.cp	run	engine	pass	
 std-seq/swap-at-list-in-place.cp	run	interp	pass	
 std-seq/swap-at-same-key.cp	check	next	pass	
 std-seq/swap-at-same-key.cp	run	canonical	pass	
+std-seq/swap-at-same-key.cp	run	cpp	pass	
 std-seq/swap-at-same-key.cp	run	engine	pass	
 std-seq/swap-at-same-key.cp	run	interp	pass	
 std-seq/take-drop-drop-last-clamped.cp	check	next	pass	
 std-seq/take-drop-drop-last-clamped.cp	run	canonical	pass	
+std-seq/take-drop-drop-last-clamped.cp	run	cpp	pass	
 std-seq/take-drop-drop-last-clamped.cp	run	engine	pass	
 std-seq/take-drop-drop-last-clamped.cp	run	interp	pass	
 std-seq/take-last-k.cp	check	next	pass	
@@ -18647,6 +18733,7 @@ std-seq/take-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written her
 std-seq/take-while-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/take_while-1.cp	check	next	pass	
 std-seq/take_while-1.cp	run	canonical	pass	
+std-seq/take_while-1.cp	run	cpp	pass	
 std-seq/take_while-1.cp	run	engine	pass	
 std-seq/take_while-1.cp	run	interp	pass	
 std-seq/tally-unseen-reads-zero.cp	check	next	pass	
@@ -18656,10 +18743,12 @@ std-seq/tally-unseen-reads-zero.cp	run	engine	pass
 std-seq/tally-unseen-reads-zero.cp	run	interp	pass	
 std-seq/valleys-match-brute.cp	check	next	pass	
 std-seq/valleys-match-brute.cp	run	canonical	pass	
+std-seq/valleys-match-brute.cp	run	cpp	pass	
 std-seq/valleys-match-brute.cp	run	engine	pass	
 std-seq/valleys-match-brute.cp	run	interp	pass	
 std-seq/views-hand-back-their-source.cp	check	next	pass	
 std-seq/views-hand-back-their-source.cp	run	canonical	pass	
+std-seq/views-hand-back-their-source.cp	run	cpp	pass	
 std-seq/views-hand-back-their-source.cp	run	engine	pass	
 std-seq/views-hand-back-their-source.cp	run	interp	pass	
 std-seq/views-keep-their-source-through-impl-bounds.cp	check	next	pass	
@@ -18669,23 +18758,24 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	run	engine	pass
 std-seq/views-keep-their-source-through-impl-bounds.cp	run	interp	pass	
 std-seq/windows-k-at-and-past-len.cp	check	next	pass	
 std-seq/windows-k-at-and-past-len.cp	run	canonical	pass	
-std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 7bb1c1e5e2615202.cpp: | 7bb1c1e5e2615202.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
+std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 19c9496a5dbb5ee8.cpp: | 19c9496a5dbb5ee8.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
 std-seq/windows-k-at-and-past-len.cp	run	engine	pass	
 std-seq/windows-k-at-and-past-len.cp	run	interp	pass	
 std-seq/windows-longer-than-list.cp	check	next	pass	
 std-seq/windows-longer-than-list.cp	run	canonical	pass	
-std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on d5c2b41f72c930cb.cpp: | d5c2b41f72c930cb.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
+std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on 1a0f494b548b795e.cpp: | 1a0f494b548b795e.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
 std-seq/windows-longer-than-list.cp	run	engine	pass	
 std-seq/windows-longer-than-list.cp	run	interp	pass	
 std-seq/windows-of-empty.cp	check	next	pass	
 std-seq/windows-of-empty.cp	run	canonical	pass	
-std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on d459e644d81e2c98.cpp: | d459e644d81e2c98.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
+std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on f8d9e11a6e0f89d2.cpp: | f8d9e11a6e0f89d2.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
 std-seq/windows-of-empty.cp	run	engine	pass	
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
 std-seq/windows-zero-is-rejected.cp	check	next	pass	E0902: 0 is out of range for `1..`
 std-seq/wrong-way-check-allows-constant-predicates.cp	check	next	pass	
 std-seq/wrong-way-check-allows-constant-predicates.cp	run	canonical	pass	
+std-seq/wrong-way-check-allows-constant-predicates.cp	run	cpp	pass	
 std-seq/wrong-way-check-allows-constant-predicates.cp	run	engine	pass	
 std-seq/wrong-way-check-allows-constant-predicates.cp	run	interp	pass	
 std-seq/yields-method-and-argmin-take-their-types.cp	check	next	pass	
@@ -18711,14 +18801,17 @@ std-seq/zip-maps-and-flat-maps-to-lists.cp	run	engine	pass
 std-seq/zip-maps-and-flat-maps-to-lists.cp	run	interp	pass	
 std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	check	next	pass	
 std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	run	canonical	pass	
+std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	run	cpp	pass	
 std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	run	engine	pass	
 std-seq/zip-of-a-slice-indexes-by-the-first-keys.cp	run	interp	pass	
 std-seq/zip-of-slices-is-sized-and-indexed.cp	check	next	pass	
 std-seq/zip-of-slices-is-sized-and-indexed.cp	run	canonical	pass	
+std-seq/zip-of-slices-is-sized-and-indexed.cp	run	cpp	pass	
 std-seq/zip-of-slices-is-sized-and-indexed.cp	run	engine	pass	
 std-seq/zip-of-slices-is-sized-and-indexed.cp	run	interp	pass	
 std-seq/zip-of-two-element-types.cp	check	next	pass	
 std-seq/zip-of-two-element-types.cp	run	canonical	pass	
+std-seq/zip-of-two-element-types.cp	run	cpp	pass	
 std-seq/zip-of-two-element-types.cp	run	engine	pass	
 std-seq/zip-of-two-element-types.cp	run	interp	pass	
 std-seq/zip-rev-shorter-later-arg.cp	check	next	pass	
@@ -18734,6 +18827,7 @@ std-seq/zip-slice-walks-from-view-start.cp	run	engine	pass
 std-seq/zip-slice-walks-from-view-start.cp	run	interp	pass	
 std-seq/zip-walks-a-stream-beside-positions.cp	check	next	pass	
 std-seq/zip-walks-a-stream-beside-positions.cp	run	canonical	pass	
+std-seq/zip-walks-a-stream-beside-positions.cp	run	cpp	pass	
 std-seq/zip-walks-a-stream-beside-positions.cp	run	engine	pass	
 std-seq/zip-walks-a-stream-beside-positions.cp	run	interp	pass	
 std-slope/concave-suffix-max-of-flat.cp	check	next	pass	
@@ -19892,14 +19986,17 @@ traits/Acts/Action--action.cp	run	engine	pass
 traits/Acts/Action--action.cp	run	interp	pass	
 traits/Acts/AddAction--action.cp	check	next	pass	
 traits/Acts/AddAction--action.cp	run	canonical	pass	
+traits/Acts/AddAction--action.cp	run	cpp	pass	
 traits/Acts/AddAction--action.cp	run	engine	pass	
 traits/Acts/AddAction--action.cp	run	interp	pass	
 traits/Acts/AffineAction--action.cp	check	next	pass	
 traits/Acts/AffineAction--action.cp	run	canonical	pass	
+traits/Acts/AffineAction--action.cp	run	cpp	pass	
 traits/Acts/AffineAction--action.cp	run	engine	pass	
 traits/Acts/AffineAction--action.cp	run	interp	pass	
 traits/Acts/AssignAction--action.cp	check	next	pass	
 traits/Acts/AssignAction--action.cp	run	canonical	pass	
+traits/Acts/AssignAction--action.cp	run	cpp	pass	
 traits/Acts/AssignAction--action.cp	run	engine	pass	
 traits/Acts/AssignAction--action.cp	run	interp	pass	
 traits/Acts/AssignAddAction--action.cp	check	next	pass	
@@ -19909,10 +20006,12 @@ traits/Acts/AssignAddAction--action.cp	run	engine	pass
 traits/Acts/AssignAddAction--action.cp	run	interp	pass	
 traits/Acts/FlipAction--action.cp	check	next	pass	
 traits/Acts/FlipAction--action.cp	run	canonical	pass	
+traits/Acts/FlipAction--action.cp	run	cpp	pass	
 traits/Acts/FlipAction--action.cp	run	engine	pass	
 traits/Acts/FlipAction--action.cp	run	interp	pass	
 traits/Add/BigInt--add.cp	check	next	pass	
 traits/Add/BigInt--add.cp	run	canonical	pass	
+traits/Add/BigInt--add.cp	run	cpp	pass	
 traits/Add/BigInt--add.cp	run	engine	pass	
 traits/Add/BigInt--add.cp	run	interp	pass	
 traits/Add/List--add.cp	check	next	pass	
@@ -19932,10 +20031,12 @@ traits/Add/MaxCount--add.cp	run	engine	pass
 traits/Add/MaxCount--add.cp	run	interp	pass	
 traits/Add/MaxSub--add.cp	check	next	pass	
 traits/Add/MaxSub--add.cp	run	canonical	pass	
+traits/Add/MaxSub--add.cp	run	cpp	pass	
 traits/Add/MaxSub--add.cp	run	engine	pass	
 traits/Add/MaxSub--add.cp	run	interp	pass	
 traits/Add/MaxSubAt--add.cp	check	next	pass	
 traits/Add/MaxSubAt--add.cp	run	canonical	pass	
+traits/Add/MaxSubAt--add.cp	run	cpp	pass	
 traits/Add/MaxSubAt--add.cp	run	engine	pass	
 traits/Add/MaxSubAt--add.cp	run	interp	pass	
 traits/Add/MinCount--add.cp	check	next	pass	
@@ -19945,14 +20046,17 @@ traits/Add/MinCount--add.cp	run	engine	pass
 traits/Add/MinCount--add.cp	run	interp	pass	
 traits/Add/Mod--add.cp	check	next	pass	
 traits/Add/Mod--add.cp	run	canonical	pass	
+traits/Add/Mod--add.cp	run	cpp	pass	
 traits/Add/Mod--add.cp	run	engine	pass	
 traits/Add/Mod--add.cp	run	interp	pass	
 traits/Add/Poly--add.cp	check	next	pass	
 traits/Add/Poly--add.cp	run	canonical	pass	
+traits/Add/Poly--add.cp	run	cpp	pass	
 traits/Add/Poly--add.cp	run	engine	pass	
 traits/Add/Poly--add.cp	run	interp	pass	
 traits/Add/Pt--add.cp	check	next	pass	
 traits/Add/Pt--add.cp	run	canonical	pass	
+traits/Add/Pt--add.cp	run	cpp	pass	
 traits/Add/Pt--add.cp	run	engine	pass	
 traits/Add/Pt--add.cp	run	interp	pass	
 traits/Add/Pt3--add.cp	check	next	pass	
@@ -19962,6 +20066,7 @@ traits/Add/Pt3--add.cp	run	engine	pass
 traits/Add/Pt3--add.cp	run	interp	pass	
 traits/Add/Ratio--add.cp	check	next	pass	
 traits/Add/Ratio--add.cp	run	canonical	pass	
+traits/Add/Ratio--add.cp	run	cpp	pass	
 traits/Add/Ratio--add.cp	run	engine	pass	
 traits/Add/Ratio--add.cp	run	interp	pass	
 traits/Add/Str--add.cp	check	next	pass	
@@ -19976,6 +20081,7 @@ traits/Add/Vec--add.cp	run	engine	pass
 traits/Add/Vec--add.cp	run	interp	pass	
 traits/Add/Vec3--add.cp	check	next	pass	
 traits/Add/Vec3--add.cp	run	canonical	pass	
+traits/Add/Vec3--add.cp	run	cpp	pass	
 traits/Add/Vec3--add.cp	run	engine	pass	
 traits/Add/Vec3--add.cp	run	interp	pass	
 traits/Alike/Tuple1--max_with.cp	check	next	pass	
@@ -20000,6 +20106,7 @@ traits/Alike/Tuple2--min_with.cp	run	engine	pass
 traits/Alike/Tuple2--min_with.cp	run	interp	pass	
 traits/Alike/Tuple3--max_with.cp	check	next	pass	
 traits/Alike/Tuple3--max_with.cp	run	canonical	pass	
+traits/Alike/Tuple3--max_with.cp	run	cpp	pass	
 traits/Alike/Tuple3--max_with.cp	run	engine	pass	
 traits/Alike/Tuple3--max_with.cp	run	interp	pass	
 traits/Alike/Tuple3--min_with.cp	check	next	pass	
@@ -20029,6 +20136,7 @@ traits/Bidir/Col--iter_rev.cp	run	engine	pass
 traits/Bidir/Col--iter_rev.cp	run	interp	pass	
 traits/Bidir/Deque--iter_rev.cp	check	next	pass	
 traits/Bidir/Deque--iter_rev.cp	run	canonical	pass	
+traits/Bidir/Deque--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Deque--iter_rev.cp	run	engine	pass	
 traits/Bidir/Deque--iter_rev.cp	run	interp	pass	
 traits/Bidir/Filtered--iter_rev.cp	check	next	pass	
@@ -20038,10 +20146,12 @@ traits/Bidir/Filtered--iter_rev.cp	run	engine	pass
 traits/Bidir/Filtered--iter_rev.cp	run	interp	pass	
 traits/Bidir/GridRows--iter_rev.cp	check	next	pass	
 traits/Bidir/GridRows--iter_rev.cp	run	canonical	pass	
+traits/Bidir/GridRows--iter_rev.cp	run	cpp	pass	
 traits/Bidir/GridRows--iter_rev.cp	run	engine	pass	
 traits/Bidir/GridRows--iter_rev.cp	run	interp	pass	
 traits/Bidir/Items--iter_rev.cp	check	next	pass	
 traits/Bidir/Items--iter_rev.cp	run	canonical	pass	
+traits/Bidir/Items--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Items--iter_rev.cp	run	engine	pass	
 traits/Bidir/Items--iter_rev.cp	run	interp	pass	
 traits/Bidir/LinkedList--iter_rev.cp	check	next	pass	
@@ -20086,6 +20196,7 @@ traits/Bidir/Rev--iter_rev.cp	run	engine	pass
 traits/Bidir/Rev--iter_rev.cp	run	interp	pass	
 traits/Bidir/RingWindows--iter_rev.cp	check	next	pass	
 traits/Bidir/RingWindows--iter_rev.cp	run	canonical	pass	
+traits/Bidir/RingWindows--iter_rev.cp	run	cpp	pass	
 traits/Bidir/RingWindows--iter_rev.cp	run	engine	pass	
 traits/Bidir/RingWindows--iter_rev.cp	run	interp	pass	
 traits/Bidir/Row--iter_rev.cp	check	next	pass	
@@ -20095,6 +20206,7 @@ traits/Bidir/Row--iter_rev.cp	run	engine	pass
 traits/Bidir/Row--iter_rev.cp	run	interp	pass	
 traits/Bidir/Slice--iter_rev.cp	check	next	pass	
 traits/Bidir/Slice--iter_rev.cp	run	canonical	pass	
+traits/Bidir/Slice--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Slice--iter_rev.cp	run	engine	pass	
 traits/Bidir/Slice--iter_rev.cp	run	interp	pass	
 traits/Bidir/Stepped--iter_rev.cp	check	next	pass	
@@ -20109,6 +20221,7 @@ traits/Bidir/Str--iter_rev.cp	run	engine	pass
 traits/Bidir/Str--iter_rev.cp	run	interp	pass	
 traits/Bidir/Zipped--iter_rev.cp	check	next	pass	
 traits/Bidir/Zipped--iter_rev.cp	run	canonical	pass	
+traits/Bidir/Zipped--iter_rev.cp	run	cpp	pass	
 traits/Bidir/Zipped--iter_rev.cp	run	engine	pass	
 traits/Bidir/Zipped--iter_rev.cp	run	interp	pass	
 traits/BitAnd/Bitset--bitand.cp	check	next	pass	
@@ -20148,6 +20261,7 @@ traits/By/Range--by.cp	run	engine	pass
 traits/By/Range--by.cp	run	interp	pass	
 traits/Clone/Array--clone.cp	check	next	pass	
 traits/Clone/Array--clone.cp	run	canonical	pass	
+traits/Clone/Array--clone.cp	run	cpp	pass	
 traits/Clone/Array--clone.cp	run	engine	pass	
 traits/Clone/Array--clone.cp	run	interp	pass	
 traits/Clone/List--clone.cp	check	next	pass	
@@ -20172,6 +20286,7 @@ traits/Clone/Str--clone.cp	run	engine	pass
 traits/Clone/Str--clone.cp	run	interp	pass	
 traits/Clone/TimeStep--clone.cp	check	next	pass	
 traits/Clone/TimeStep--clone.cp	run	canonical	pass	
+traits/Clone/TimeStep--clone.cp	run	cpp	pass	
 traits/Clone/TimeStep--clone.cp	run	engine	pass	
 traits/Clone/TimeStep--clone.cp	run	interp	pass	
 traits/Clone/Tuple10--clone.cp	check	next	pass	
@@ -20196,6 +20311,7 @@ traits/Clone/Tuple2--clone.cp	run	engine	pass
 traits/Clone/Tuple2--clone.cp	run	interp	pass	
 traits/Clone/Tuple3--clone.cp	check	next	pass	
 traits/Clone/Tuple3--clone.cp	run	canonical	pass	
+traits/Clone/Tuple3--clone.cp	run	cpp	pass	
 traits/Clone/Tuple3--clone.cp	run	engine	pass	
 traits/Clone/Tuple3--clone.cp	run	interp	pass	
 traits/Clone/Tuple4--clone.cp	check	next	pass	
@@ -20210,6 +20326,7 @@ traits/Clone/Tuple5--clone.cp	run	engine	pass
 traits/Clone/Tuple5--clone.cp	run	interp	pass	
 traits/Clone/Tuple6--clone.cp	check	next	pass	
 traits/Clone/Tuple6--clone.cp	run	canonical	pass	
+traits/Clone/Tuple6--clone.cp	run	cpp	pass	
 traits/Clone/Tuple6--clone.cp	run	engine	pass	
 traits/Clone/Tuple6--clone.cp	run	interp	pass	
 traits/Clone/Tuple7--clone.cp	check	next	pass	
@@ -20229,6 +20346,7 @@ traits/Clone/Tuple9--clone.cp	run	engine	pass
 traits/Clone/Tuple9--clone.cp	run	interp	pass	
 traits/Clone/Visit--clone.cp	check	next	pass	
 traits/Clone/Visit--clone.cp	run	canonical	pass	
+traits/Clone/Visit--clone.cp	run	cpp	pass	
 traits/Clone/Visit--clone.cp	run	engine	pass	
 traits/Clone/Visit--clone.cp	run	interp	pass	
 traits/Contains/AugSortedSet--contains.cp	check	next	pass	
@@ -20243,10 +20361,12 @@ traits/Contains/Bitset--contains.cp	run	engine	pass
 traits/Contains/Bitset--contains.cp	run	interp	pass	
 traits/Contains/Counter--contains.cp	check	next	pass	
 traits/Contains/Counter--contains.cp	run	canonical	pass	
+traits/Contains/Counter--contains.cp	run	cpp	pass	
 traits/Contains/Counter--contains.cp	run	engine	pass	
 traits/Contains/Counter--contains.cp	run	interp	pass	
 traits/Contains/DynBitset--contains.cp	check	next	pass	
 traits/Contains/DynBitset--contains.cp	run	canonical	pass	
+traits/Contains/DynBitset--contains.cp	run	cpp	pass	
 traits/Contains/DynBitset--contains.cp	run	engine	pass	
 traits/Contains/DynBitset--contains.cp	run	interp	pass	
 traits/Contains/FlatMap--contains.cp	check	next	pass	
@@ -20291,6 +20411,7 @@ traits/Contains/MarkMap--contains.cp	run	engine	pass
 traits/Contains/MarkMap--contains.cp	run	interp	pass	
 traits/Contains/Marks--contains.cp	check	next	pass	
 traits/Contains/Marks--contains.cp	run	canonical	pass	
+traits/Contains/Marks--contains.cp	run	cpp	pass	
 traits/Contains/Marks--contains.cp	run	engine	pass	
 traits/Contains/Marks--contains.cp	run	interp	pass	
 traits/Contains/PointSet--contains.cp	check	next	pass	
@@ -20305,18 +20426,22 @@ traits/Contains/Range--contains.cp	run	engine	pass
 traits/Contains/Range--contains.cp	run	interp	pass	
 traits/Contains/RingRange--contains.cp	check	next	pass	
 traits/Contains/RingRange--contains.cp	run	canonical	pass	
+traits/Contains/RingRange--contains.cp	run	cpp	pass	
 traits/Contains/RingRange--contains.cp	run	engine	pass	
 traits/Contains/RingRange--contains.cp	run	interp	pass	
 traits/Contains/Set--contains.cp	check	next	pass	
 traits/Contains/Set--contains.cp	run	canonical	pass	
+traits/Contains/Set--contains.cp	run	cpp	pass	
 traits/Contains/Set--contains.cp	run	engine	pass	
 traits/Contains/Set--contains.cp	run	interp	pass	
 traits/Contains/SortedBag--contains.cp	check	next	pass	
 traits/Contains/SortedBag--contains.cp	run	canonical	pass	
+traits/Contains/SortedBag--contains.cp	run	cpp	pass	
 traits/Contains/SortedBag--contains.cp	run	engine	pass	
 traits/Contains/SortedBag--contains.cp	run	interp	pass	
 traits/Contains/SortedMap--contains.cp	check	next	pass	
 traits/Contains/SortedMap--contains.cp	run	canonical	pass	
+traits/Contains/SortedMap--contains.cp	run	cpp	pass	
 traits/Contains/SortedMap--contains.cp	run	engine	pass	
 traits/Contains/SortedMap--contains.cp	run	interp	pass	
 traits/Contains/SortedSet--contains.cp	check	next	pass	
@@ -20331,18 +20456,22 @@ traits/Contains/SparseIntervalSet--contains.cp	run	engine	pass
 traits/Contains/SparseIntervalSet--contains.cp	run	interp	pass	
 traits/Contains/SparseSet--contains.cp	check	next	pass	
 traits/Contains/SparseSet--contains.cp	run	canonical	pass	
+traits/Contains/SparseSet--contains.cp	run	cpp	pass	
 traits/Contains/SparseSet--contains.cp	run	engine	pass	
 traits/Contains/SparseSet--contains.cp	run	interp	pass	
 traits/Contains/StepKeys--contains.cp	check	next	pass	
 traits/Contains/StepKeys--contains.cp	run	canonical	pass	
+traits/Contains/StepKeys--contains.cp	run	cpp	pass	
 traits/Contains/StepKeys--contains.cp	run	engine	pass	
 traits/Contains/StepKeys--contains.cp	run	interp	pass	
 traits/Contains/Subset--contains.cp	check	next	pass	
 traits/Contains/Subset--contains.cp	run	canonical	pass	
+traits/Contains/Subset--contains.cp	run	cpp	pass	
 traits/Contains/Subset--contains.cp	run	engine	pass	
 traits/Contains/Subset--contains.cp	run	interp	pass	
 traits/Contains/WideRange--contains.cp	check	next	pass	
 traits/Contains/WideRange--contains.cp	run	canonical	pass	
+traits/Contains/WideRange--contains.cp	run	cpp	pass	
 traits/Contains/WideRange--contains.cp	run	engine	pass	
 traits/Contains/WideRange--contains.cp	run	interp	pass	
 traits/Contains/XorTrie--contains.cp	check	next	pass	
@@ -20357,6 +20486,7 @@ traits/Default/List--default.cp	run	engine	pass
 traits/Default/List--default.cp	run	interp	pass	
 traits/Default/Str--default.cp	check	next	pass	
 traits/Default/Str--default.cp	run	canonical	pass	
+traits/Default/Str--default.cp	run	cpp	pass	
 traits/Default/Str--default.cp	run	engine	pass	
 traits/Default/Str--default.cp	run	interp	pass	
 traits/Dir/Dir4--delta.cp	check	next	pass	
@@ -20376,18 +20506,22 @@ traits/Div/BigInt--div.cp	run	engine	pass
 traits/Div/BigInt--div.cp	run	interp	pass	
 traits/Div/Mod--div.cp	check	next	pass	
 traits/Div/Mod--div.cp	run	canonical	pass	
+traits/Div/Mod--div.cp	run	cpp	pass	
 traits/Div/Mod--div.cp	run	engine	pass	
 traits/Div/Mod--div.cp	run	interp	pass	
 traits/Div/Poly--div.cp	check	next	pass	
 traits/Div/Poly--div.cp	run	canonical	pass	
+traits/Div/Poly--div.cp	run	cpp	pass	
 traits/Div/Poly--div.cp	run	engine	pass	
 traits/Div/Poly--div.cp	run	interp	pass	
 traits/Div/Ratio--div.cp	check	next	pass	
 traits/Div/Ratio--div.cp	run	canonical	pass	
+traits/Div/Ratio--div.cp	run	cpp	pass	
 traits/Div/Ratio--div.cp	run	engine	pass	
 traits/Div/Ratio--div.cp	run	interp	pass	
 traits/Div/Vec--div.cp	check	next	pass	
 traits/Div/Vec--div.cp	run	canonical	pass	
+traits/Div/Vec--div.cp	run	cpp	pass	
 traits/Div/Vec--div.cp	run	engine	pass	
 traits/Div/Vec--div.cp	run	interp	pass	
 traits/Div/Vec3--div.cp	check	next	pass	
@@ -20402,6 +20536,7 @@ traits/Domain/Cut--all.cp	run	engine	pass
 traits/Domain/Cut--all.cp	run	interp	pass	
 traits/Domain/Cut--count.cp	check	next	pass	
 traits/Domain/Cut--count.cp	run	canonical	pass	
+traits/Domain/Cut--count.cp	run	cpp	pass	
 traits/Domain/Cut--count.cp	run	engine	pass	
 traits/Domain/Cut--count.cp	run	interp	pass	
 traits/Domain/Cut--counted.cp	check	next	pass	
@@ -20426,26 +20561,32 @@ traits/Domain/Cut--range.cp	run	engine	pass
 traits/Domain/Cut--range.cp	run	interp	pass	
 traits/Domain/Cut--try_nth.cp	check	next	pass	
 traits/Domain/Cut--try_nth.cp	run	canonical	pass	
+traits/Domain/Cut--try_nth.cp	run	cpp	pass	
 traits/Domain/Cut--try_nth.cp	run	engine	pass	
 traits/Domain/Cut--try_nth.cp	run	interp	pass	
 traits/Domain/Piece--count.cp	check	next	pass	
 traits/Domain/Piece--count.cp	run	canonical	pass	
+traits/Domain/Piece--count.cp	run	cpp	pass	
 traits/Domain/Piece--count.cp	run	engine	pass	
 traits/Domain/Piece--count.cp	run	interp	pass	
 traits/Domain/Piece--fills.cp	check	next	pass	
 traits/Domain/Piece--fills.cp	run	canonical	pass	
+traits/Domain/Piece--fills.cp	run	cpp	pass	
 traits/Domain/Piece--fills.cp	run	engine	pass	
 traits/Domain/Piece--fills.cp	run	interp	pass	
 traits/Domain/Piece--nth.cp	check	next	pass	
 traits/Domain/Piece--nth.cp	run	canonical	pass	
+traits/Domain/Piece--nth.cp	run	cpp	pass	
 traits/Domain/Piece--nth.cp	run	engine	pass	
 traits/Domain/Piece--nth.cp	run	interp	pass	
 traits/Domain/Piece--ord.cp	check	next	pass	
 traits/Domain/Piece--ord.cp	run	canonical	pass	
+traits/Domain/Piece--ord.cp	run	cpp	pass	
 traits/Domain/Piece--ord.cp	run	engine	pass	
 traits/Domain/Piece--ord.cp	run	interp	pass	
 traits/Domain/Tuple2--count.cp	check	next	pass	
 traits/Domain/Tuple2--count.cp	run	canonical	pass	
+traits/Domain/Tuple2--count.cp	run	cpp	pass	
 traits/Domain/Tuple2--count.cp	run	engine	pass	
 traits/Domain/Tuple2--count.cp	run	interp	pass	
 traits/Domain/Tuple2--counted.cp	check	next	pass	
@@ -20485,6 +20626,7 @@ traits/Domain/Tuple3--ord.cp	run	engine	pass
 traits/Domain/Tuple3--ord.cp	run	interp	pass	
 traits/Domain/Tuple4--count.cp	check	next	pass	
 traits/Domain/Tuple4--count.cp	run	canonical	pass	
+traits/Domain/Tuple4--count.cp	run	cpp	pass	
 traits/Domain/Tuple4--count.cp	run	engine	pass	
 traits/Domain/Tuple4--count.cp	run	interp	pass	
 traits/Domain/Tuple4--counted.cp	check	next	pass	
@@ -20539,10 +20681,12 @@ traits/Eq/Mat--eq.cp	run	engine	pass
 traits/Eq/Mat--eq.cp	run	interp	pass	
 traits/Eq/Optional--eq.cp	check	next	pass	
 traits/Eq/Optional--eq.cp	run	canonical	pass	
+traits/Eq/Optional--eq.cp	run	cpp	pass	
 traits/Eq/Optional--eq.cp	run	engine	pass	
 traits/Eq/Optional--eq.cp	run	interp	pass	
 traits/Eq/PMultiset--eq.cp	check	next	pass	
 traits/Eq/PMultiset--eq.cp	run	canonical	pass	
+traits/Eq/PMultiset--eq.cp	run	cpp	pass	
 traits/Eq/PMultiset--eq.cp	run	engine	pass	
 traits/Eq/PMultiset--eq.cp	run	interp	pass	
 traits/Eq/Range--eq.cp	check	next	pass	
@@ -20557,6 +20701,7 @@ traits/Eq/Str--eq.cp	run	engine	pass
 traits/Eq/Str--eq.cp	run	interp	pass	
 traits/Eq/TimeStep--eq.cp	check	next	pass	
 traits/Eq/TimeStep--eq.cp	run	canonical	pass	
+traits/Eq/TimeStep--eq.cp	run	cpp	pass	
 traits/Eq/TimeStep--eq.cp	run	engine	pass	
 traits/Eq/TimeStep--eq.cp	run	interp	pass	
 traits/Eq/Tuple10--eq.cp	check	next	pass	
@@ -20566,6 +20711,7 @@ traits/Eq/Tuple10--eq.cp	run	engine	pass
 traits/Eq/Tuple10--eq.cp	run	interp	pass	
 traits/Eq/Tuple11--eq.cp	check	next	pass	
 traits/Eq/Tuple11--eq.cp	run	canonical	pass	
+traits/Eq/Tuple11--eq.cp	run	cpp	pass	
 traits/Eq/Tuple11--eq.cp	run	engine	pass	
 traits/Eq/Tuple11--eq.cp	run	interp	pass	
 traits/Eq/Tuple12--eq.cp	check	next	pass	
@@ -20585,6 +20731,7 @@ traits/Eq/Tuple3--eq.cp	run	engine	pass
 traits/Eq/Tuple3--eq.cp	run	interp	pass	
 traits/Eq/Tuple4--eq.cp	check	next	pass	
 traits/Eq/Tuple4--eq.cp	run	canonical	pass	
+traits/Eq/Tuple4--eq.cp	run	cpp	pass	
 traits/Eq/Tuple4--eq.cp	run	engine	pass	
 traits/Eq/Tuple4--eq.cp	run	interp	pass	
 traits/Eq/Tuple5--eq.cp	check	next	pass	
@@ -20599,6 +20746,7 @@ traits/Eq/Tuple6--eq.cp	run	engine	pass
 traits/Eq/Tuple6--eq.cp	run	interp	pass	
 traits/Eq/Tuple7--eq.cp	check	next	pass	
 traits/Eq/Tuple7--eq.cp	run	canonical	pass	
+traits/Eq/Tuple7--eq.cp	run	cpp	pass	
 traits/Eq/Tuple7--eq.cp	run	engine	pass	
 traits/Eq/Tuple7--eq.cp	run	interp	pass	
 traits/Eq/Tuple8--eq.cp	check	next	pass	
@@ -20619,22 +20767,27 @@ traits/Filled/Array--filled.cp	run	engine	pass
 traits/Filled/Array--filled.cp	run	interp	pass	
 traits/Folds/Comm--acc_monoid.cp	check	next	pass	
 traits/Folds/Comm--acc_monoid.cp	run	canonical	pass	
+traits/Folds/Comm--acc_monoid.cp	run	cpp	pass	
 traits/Folds/Comm--acc_monoid.cp	run	engine	pass	
 traits/Folds/Comm--acc_monoid.cp	run	interp	pass	
 traits/Folds/Comm--into_acc.cp	check	next	pass	
 traits/Folds/Comm--into_acc.cp	run	canonical	pass	
+traits/Folds/Comm--into_acc.cp	run	cpp	pass	
 traits/Folds/Comm--into_acc.cp	run	engine	pass	
 traits/Folds/Comm--into_acc.cp	run	interp	pass	
 traits/Folds/Monoid--acc_monoid.cp	check	next	pass	
 traits/Folds/Monoid--acc_monoid.cp	run	canonical	pass	
+traits/Folds/Monoid--acc_monoid.cp	run	cpp	pass	
 traits/Folds/Monoid--acc_monoid.cp	run	engine	pass	
 traits/Folds/Monoid--acc_monoid.cp	run	interp	pass	
 traits/Folds/Monoid--folds_sum.cp	check	next	pass	
 traits/Folds/Monoid--folds_sum.cp	run	canonical	pass	
+traits/Folds/Monoid--folds_sum.cp	run	cpp	pass	
 traits/Folds/Monoid--folds_sum.cp	run	engine	pass	
 traits/Folds/Monoid--folds_sum.cp	run	interp	pass	
 traits/Folds/Monoid--into_acc.cp	check	next	pass	
 traits/Folds/Monoid--into_acc.cp	run	canonical	pass	
+traits/Folds/Monoid--into_acc.cp	run	cpp	pass	
 traits/Folds/Monoid--into_acc.cp	run	engine	pass	
 traits/Folds/Monoid--into_acc.cp	run	interp	pass	
 traits/FromInt/BigInt--from_int.cp	check	next	pass	
@@ -20654,6 +20807,7 @@ traits/FromInt/Poly--from_int.cp	run	engine	pass
 traits/FromInt/Poly--from_int.cp	run	interp	pass	
 traits/FromInt/Ratio--from_int.cp	check	next	pass	
 traits/FromInt/Ratio--from_int.cp	run	canonical	pass	
+traits/FromInt/Ratio--from_int.cp	run	cpp	pass	
 traits/FromInt/Ratio--from_int.cp	run	engine	pass	
 traits/FromInt/Ratio--from_int.cp	run	interp	pass	
 traits/FromOp/Comm--monoid.cp	check	next	pass	
@@ -20663,6 +20817,7 @@ traits/FromOp/Comm--monoid.cp	run	engine	pass
 traits/FromOp/Comm--monoid.cp	run	interp	pass	
 traits/FromOp/Each--monoid.cp	check	next	pass	
 traits/FromOp/Each--monoid.cp	run	canonical	pass	
+traits/FromOp/Each--monoid.cp	run	cpp	pass	
 traits/FromOp/Each--monoid.cp	run	engine	pass	
 traits/FromOp/Each--monoid.cp	run	interp	pass	
 traits/FromOp/Monoid--extreme.cp	check	next	pass	
@@ -20672,6 +20827,7 @@ traits/FromOp/Monoid--extreme.cp	run	engine	pass
 traits/FromOp/Monoid--extreme.cp	run	interp	pass	
 traits/FromOp/Monoid--monoid.cp	check	next	pass	
 traits/FromOp/Monoid--monoid.cp	run	canonical	pass	
+traits/FromOp/Monoid--monoid.cp	run	cpp	pass	
 traits/FromOp/Monoid--monoid.cp	run	engine	pass	
 traits/FromOp/Monoid--monoid.cp	run	interp	pass	
 traits/FromOp/Monoid--multiplies.cp	check	next	pass	
@@ -20691,6 +20847,7 @@ traits/Gen/Range--gen.cp	run	engine	pass
 traits/Gen/Range--gen.cp	run	interp	pass	
 traits/GroupOp/Group--group.cp	check	next	pass	
 traits/GroupOp/Group--group.cp	run	canonical	pass	
+traits/GroupOp/Group--group.cp	run	cpp	pass	
 traits/GroupOp/Group--group.cp	run	engine	pass	
 traits/GroupOp/Group--group.cp	run	interp	pass	
 traits/HasId/Comm--id.cp	check	next	pass	
@@ -20700,42 +20857,52 @@ traits/HasId/Comm--id.cp	run	engine	pass
 traits/HasId/Comm--id.cp	run	interp	pass	
 traits/Hash/Array--hash.cp	check	next	pass	
 traits/Hash/Array--hash.cp	run	canonical	pass	
+traits/Hash/Array--hash.cp	run	cpp	pass	
 traits/Hash/Array--hash.cp	run	engine	pass	
 traits/Hash/Array--hash.cp	run	interp	pass	
 traits/Hash/Hash61--hash.cp	check	next	pass	
 traits/Hash/Hash61--hash.cp	run	canonical	pass	
+traits/Hash/Hash61--hash.cp	run	cpp	pass	
 traits/Hash/Hash61--hash.cp	run	engine	pass	
 traits/Hash/Hash61--hash.cp	run	interp	pass	
 traits/Hash/List--hash.cp	check	next	pass	
 traits/Hash/List--hash.cp	run	canonical	pass	
+traits/Hash/List--hash.cp	run	cpp	pass	
 traits/Hash/List--hash.cp	run	engine	pass	
 traits/Hash/List--hash.cp	run	interp	pass	
 traits/Hash/Pack--hash.cp	check	next	pass	
 traits/Hash/Pack--hash.cp	run	canonical	pass	
+traits/Hash/Pack--hash.cp	run	cpp	pass	
 traits/Hash/Pack--hash.cp	run	engine	pass	
 traits/Hash/Pack--hash.cp	run	interp	pass	
 traits/Hash/Str--hash.cp	check	next	pass	
 traits/Hash/Str--hash.cp	run	canonical	pass	
+traits/Hash/Str--hash.cp	run	cpp	pass	
 traits/Hash/Str--hash.cp	run	engine	pass	
 traits/Hash/Str--hash.cp	run	interp	pass	
 traits/Hash/Tuple1--hash.cp	check	next	pass	
 traits/Hash/Tuple1--hash.cp	run	canonical	pass	
+traits/Hash/Tuple1--hash.cp	run	cpp	pass	
 traits/Hash/Tuple1--hash.cp	run	engine	pass	
 traits/Hash/Tuple1--hash.cp	run	interp	pass	
 traits/Hash/Tuple2--hash.cp	check	next	pass	
 traits/Hash/Tuple2--hash.cp	run	canonical	pass	
+traits/Hash/Tuple2--hash.cp	run	cpp	pass	
 traits/Hash/Tuple2--hash.cp	run	engine	pass	
 traits/Hash/Tuple2--hash.cp	run	interp	pass	
 traits/Hash/Tuple3--hash.cp	check	next	pass	
 traits/Hash/Tuple3--hash.cp	run	canonical	pass	
+traits/Hash/Tuple3--hash.cp	run	cpp	pass	
 traits/Hash/Tuple3--hash.cp	run	engine	pass	
 traits/Hash/Tuple3--hash.cp	run	interp	pass	
 traits/Hash/Tuple4--hash.cp	check	next	pass	
 traits/Hash/Tuple4--hash.cp	run	canonical	pass	
+traits/Hash/Tuple4--hash.cp	run	cpp	pass	
 traits/Hash/Tuple4--hash.cp	run	engine	pass	
 traits/Hash/Tuple4--hash.cp	run	interp	pass	
 traits/Hashable/HashVal--hash_token.cp	check	next	pass	
 traits/Hashable/HashVal--hash_token.cp	run	canonical	pass	
+traits/Hashable/HashVal--hash_token.cp	run	cpp	pass	
 traits/Hashable/HashVal--hash_token.cp	run	engine	pass	
 traits/Hashable/HashVal--hash_token.cp	run	interp	pass	
 traits/Index/Pair--nth.cp	check	next	pass	
@@ -20745,6 +20912,7 @@ traits/Index/Pair--nth.cp	run	engine	pass
 traits/Index/Pair--nth.cp	run	interp	pass	
 traits/Index/Pair--ord.cp	check	next	pass	
 traits/Index/Pair--ord.cp	run	canonical	pass	
+traits/Index/Pair--ord.cp	run	cpp	pass	
 traits/Index/Pair--ord.cp	run	engine	pass	
 traits/Index/Pair--ord.cp	run	interp	pass	
 traits/Index/Subset--nth.cp	check	next	pass	
@@ -20754,10 +20922,12 @@ traits/Index/Subset--nth.cp	run	engine	pass
 traits/Index/Subset--nth.cp	run	interp	pass	
 traits/Index/Subset--ord.cp	check	next	pass	
 traits/Index/Subset--ord.cp	run	canonical	pass	
+traits/Index/Subset--ord.cp	run	cpp	pass	
 traits/Index/Subset--ord.cp	run	engine	pass	
 traits/Index/Subset--ord.cp	run	interp	pass	
 traits/IndexGet/Arena--at.cp	check	next	pass	
 traits/IndexGet/Arena--at.cp	run	canonical	pass	
+traits/IndexGet/Arena--at.cp	run	cpp	pass	
 traits/IndexGet/Arena--at.cp	run	engine	pass	
 traits/IndexGet/Arena--at.cp	run	interp	pass	
 traits/IndexGet/Array--at.cp	check	next	pass	
@@ -20772,10 +20942,12 @@ traits/IndexGet/Col--at.cp	run	engine	pass
 traits/IndexGet/Col--at.cp	run	interp	pass	
 traits/IndexGet/Compressed--at.cp	check	next	pass	
 traits/IndexGet/Compressed--at.cp	run	canonical	pass	
+traits/IndexGet/Compressed--at.cp	run	cpp	pass	
 traits/IndexGet/Compressed--at.cp	run	engine	pass	
 traits/IndexGet/Compressed--at.cp	run	interp	pass	
 traits/IndexGet/Counter--at.cp	check	next	pass	
 traits/IndexGet/Counter--at.cp	run	canonical	pass	
+traits/IndexGet/Counter--at.cp	run	cpp	pass	
 traits/IndexGet/Counter--at.cp	run	engine	pass	
 traits/IndexGet/Counter--at.cp	run	interp	pass	
 traits/IndexGet/Deque--at.cp	check	next	pass	
@@ -20785,10 +20957,12 @@ traits/IndexGet/Deque--at.cp	run	engine	pass
 traits/IndexGet/Deque--at.cp	run	interp	pass	
 traits/IndexGet/FillPrefix--at.cp	check	next	pass	
 traits/IndexGet/FillPrefix--at.cp	run	canonical	pass	
+traits/IndexGet/FillPrefix--at.cp	run	cpp	pass	
 traits/IndexGet/FillPrefix--at.cp	run	engine	pass	
 traits/IndexGet/FillPrefix--at.cp	run	interp	pass	
 traits/IndexGet/GridRows--at.cp	check	next	pass	
 traits/IndexGet/GridRows--at.cp	run	canonical	pass	
+traits/IndexGet/GridRows--at.cp	run	cpp	pass	
 traits/IndexGet/GridRows--at.cp	run	engine	pass	
 traits/IndexGet/GridRows--at.cp	run	interp	pass	
 traits/IndexGet/HashMap--at.cp	check	next	pass	
@@ -20818,6 +20992,7 @@ traits/IndexGet/Mapped--at.cp	run	engine	pass
 traits/IndexGet/Mapped--at.cp	run	interp	pass	
 traits/IndexGet/Paths--at.cp	check	next	pass	
 traits/IndexGet/Paths--at.cp	run	canonical	pass	
+traits/IndexGet/Paths--at.cp	run	cpp	pass	
 traits/IndexGet/Paths--at.cp	run	engine	pass	
 traits/IndexGet/Paths--at.cp	run	interp	pass	
 traits/IndexGet/Perm--at.cp	check	next	pass	
@@ -20827,6 +21002,7 @@ traits/IndexGet/Perm--at.cp	run	engine	pass
 traits/IndexGet/Perm--at.cp	run	interp	pass	
 traits/IndexGet/Prefix--at.cp	check	next	pass	
 traits/IndexGet/Prefix--at.cp	run	canonical	pass	
+traits/IndexGet/Prefix--at.cp	run	cpp	pass	
 traits/IndexGet/Prefix--at.cp	run	engine	pass	
 traits/IndexGet/Prefix--at.cp	run	interp	pass	
 traits/IndexGet/Range--at.cp	check	next	pass	
@@ -20841,10 +21017,12 @@ traits/IndexGet/Rebased--at.cp	run	engine	pass
 traits/IndexGet/Rebased--at.cp	run	interp	pass	
 traits/IndexGet/Row--at.cp	check	next	pass	
 traits/IndexGet/Row--at.cp	run	canonical	pass	
+traits/IndexGet/Row--at.cp	run	cpp	pass	
 traits/IndexGet/Row--at.cp	run	engine	pass	
 traits/IndexGet/Row--at.cp	run	interp	pass	
 traits/IndexGet/SegTree--at.cp	check	next	pass	
 traits/IndexGet/SegTree--at.cp	run	canonical	pass	
+traits/IndexGet/SegTree--at.cp	run	cpp	pass	
 traits/IndexGet/SegTree--at.cp	run	engine	pass	
 traits/IndexGet/SegTree--at.cp	run	interp	pass	
 traits/IndexGet/Slice--at.cp	check	next	pass	
@@ -20854,10 +21032,12 @@ traits/IndexGet/Slice--at.cp	run	engine	pass
 traits/IndexGet/Slice--at.cp	run	interp	pass	
 traits/IndexGet/SortedMap--at.cp	check	next	pass	
 traits/IndexGet/SortedMap--at.cp	run	canonical	pass	
+traits/IndexGet/SortedMap--at.cp	run	cpp	pass	
 traits/IndexGet/SortedMap--at.cp	run	engine	pass	
 traits/IndexGet/SortedMap--at.cp	run	interp	pass	
 traits/IndexGet/Stepped--at.cp	check	next	pass	
 traits/IndexGet/Stepped--at.cp	run	canonical	pass	
+traits/IndexGet/Stepped--at.cp	run	cpp	pass	
 traits/IndexGet/Stepped--at.cp	run	engine	pass	
 traits/IndexGet/Stepped--at.cp	run	interp	pass	
 traits/IndexGet/Str--at.cp	check	next	pass	
@@ -20872,6 +21052,7 @@ traits/IndexGet/Zipped--at.cp	run	engine	pass
 traits/IndexGet/Zipped--at.cp	run	interp	pass	
 traits/IndexMut/Arena--at.cp	check	next	pass	
 traits/IndexMut/Arena--at.cp	run	canonical	pass	
+traits/IndexMut/Arena--at.cp	run	cpp	pass	
 traits/IndexMut/Arena--at.cp	run	engine	pass	
 traits/IndexMut/Arena--at.cp	run	interp	pass	
 traits/IndexMut/Array--at.cp	check	next	pass	
@@ -20896,18 +21077,22 @@ traits/IndexMut/Map--at.cp	run	engine	pass
 traits/IndexMut/Map--at.cp	run	interp	pass	
 traits/IndexMut/SegTree--at.cp	check	next	pass	
 traits/IndexMut/SegTree--at.cp	run	canonical	pass	
+traits/IndexMut/SegTree--at.cp	run	cpp	pass	
 traits/IndexMut/SegTree--at.cp	run	engine	pass	
 traits/IndexMut/SegTree--at.cp	run	interp	pass	
 traits/IndexMut/SortedMap--at.cp	check	next	pass	
 traits/IndexMut/SortedMap--at.cp	run	canonical	pass	
+traits/IndexMut/SortedMap--at.cp	run	cpp	pass	
 traits/IndexMut/SortedMap--at.cp	run	engine	pass	
 traits/IndexMut/SortedMap--at.cp	run	interp	pass	
 traits/IndexMut/Str--at.cp	check	next	pass	
 traits/IndexMut/Str--at.cp	run	canonical	pass	
+traits/IndexMut/Str--at.cp	run	cpp	pass	
 traits/IndexMut/Str--at.cp	run	engine	pass	
 traits/IndexMut/Str--at.cp	run	interp	pass	
 traits/IndexOp/Disjoint--at.cp	check	next	pass	
 traits/IndexOp/Disjoint--at.cp	run	canonical	pass	
+traits/IndexOp/Disjoint--at.cp	run	cpp	pass	
 traits/IndexOp/Disjoint--at.cp	run	engine	pass	
 traits/IndexOp/Disjoint--at.cp	run	interp	pass	
 traits/IndexOp/Disjoint--len.cp	check	next	pass	
@@ -20922,10 +21107,12 @@ traits/IndexOp/Disjoint--transform.cp	run	engine	pass
 traits/IndexOp/Disjoint--transform.cp	run	interp	pass	
 traits/IndexSet/Arena--set.cp	check	next	pass	
 traits/IndexSet/Arena--set.cp	run	canonical	pass	
+traits/IndexSet/Arena--set.cp	run	cpp	pass	
 traits/IndexSet/Arena--set.cp	run	engine	pass	
 traits/IndexSet/Arena--set.cp	run	interp	pass	
 traits/IndexSet/Deque--set.cp	check	next	pass	
 traits/IndexSet/Deque--set.cp	run	canonical	pass	
+traits/IndexSet/Deque--set.cp	run	cpp	pass	
 traits/IndexSet/Deque--set.cp	run	engine	pass	
 traits/IndexSet/Deque--set.cp	run	interp	pass	
 traits/IndexSet/HashMap--set.cp	check	next	pass	
@@ -20935,10 +21122,12 @@ traits/IndexSet/HashMap--set.cp	run	engine	pass
 traits/IndexSet/HashMap--set.cp	run	interp	pass	
 traits/IndexSet/Map--set.cp	check	next	pass	
 traits/IndexSet/Map--set.cp	run	canonical	pass	
+traits/IndexSet/Map--set.cp	run	cpp	pass	
 traits/IndexSet/Map--set.cp	run	engine	pass	
 traits/IndexSet/Map--set.cp	run	interp	pass	
 traits/IndexSet/SortedMap--set.cp	check	next	pass	
 traits/IndexSet/SortedMap--set.cp	run	canonical	pass	
+traits/IndexSet/SortedMap--set.cp	run	cpp	pass	
 traits/IndexSet/SortedMap--set.cp	run	engine	pass	
 traits/IndexSet/SortedMap--set.cp	run	interp	pass	
 traits/Indexed/Array--keys.cp	check	next	pass	
@@ -20958,6 +21147,7 @@ traits/Indexed/Deque--keys.cp	run	engine	pass
 traits/Indexed/Deque--keys.cp	run	interp	pass	
 traits/Indexed/GridRows--keys.cp	check	next	pass	
 traits/Indexed/GridRows--keys.cp	run	canonical	pass	
+traits/Indexed/GridRows--keys.cp	run	cpp	pass	
 traits/Indexed/GridRows--keys.cp	run	engine	pass	
 traits/Indexed/GridRows--keys.cp	run	interp	pass	
 traits/Indexed/Items--keys.cp	check	next	pass	
@@ -20967,6 +21157,7 @@ traits/Indexed/Items--keys.cp	run	engine	pass
 traits/Indexed/Items--keys.cp	run	interp	pass	
 traits/Indexed/List--cut_after.cp	check	next	pass	
 traits/Indexed/List--cut_after.cp	run	canonical	pass	
+traits/Indexed/List--cut_after.cp	run	cpp	pass	
 traits/Indexed/List--cut_after.cp	run	engine	pass	
 traits/Indexed/List--cut_after.cp	run	interp	pass	
 traits/Indexed/List--cut_before.cp	check	next	pass	
@@ -20996,10 +21187,12 @@ traits/Indexed/Range--keys.cp	run	engine	pass
 traits/Indexed/Range--keys.cp	run	interp	pass	
 traits/Indexed/Rebased--keys.cp	check	next	pass	
 traits/Indexed/Rebased--keys.cp	run	canonical	pass	
+traits/Indexed/Rebased--keys.cp	run	cpp	pass	
 traits/Indexed/Rebased--keys.cp	run	engine	pass	
 traits/Indexed/Rebased--keys.cp	run	interp	pass	
 traits/Indexed/Row--keys.cp	check	next	pass	
 traits/Indexed/Row--keys.cp	run	canonical	pass	
+traits/Indexed/Row--keys.cp	run	cpp	pass	
 traits/Indexed/Row--keys.cp	run	engine	pass	
 traits/Indexed/Row--keys.cp	run	interp	pass	
 traits/Indexed/Slice--keys.cp	check	next	pass	
@@ -21024,10 +21217,12 @@ traits/Into/Cut--into.cp	run	engine	pass
 traits/Into/Cut--into.cp	run	interp	pass	
 traits/Into/List--into.cp	check	next	pass	
 traits/Into/List--into.cp	run	canonical	pass	
+traits/Into/List--into.cp	run	cpp	pass	
 traits/Into/List--into.cp	run	engine	pass	
 traits/Into/List--into.cp	run	interp	pass	
 traits/Into/Pair--into.cp	check	next	pass	
 traits/Into/Pair--into.cp	run	canonical	pass	
+traits/Into/Pair--into.cp	run	cpp	pass	
 traits/Into/Pair--into.cp	run	engine	pass	
 traits/Into/Pair--into.cp	run	interp	pass	
 traits/Into/Sign--into.cp	check	next	pass	
@@ -21052,6 +21247,7 @@ traits/Into/Tuple3--into.cp	run	engine	pass
 traits/Into/Tuple3--into.cp	run	interp	pass	
 traits/Into/Tuple4--into.cp	check	next	pass	
 traits/Into/Tuple4--into.cp	run	canonical	pass	
+traits/Into/Tuple4--into.cp	run	cpp	pass	
 traits/Into/Tuple4--into.cp	run	engine	pass	
 traits/Into/Tuple4--into.cp	run	interp	pass	
 traits/Keyed/Array--items.cp	check	next	pass	
@@ -21066,6 +21262,7 @@ traits/Keyed/Col--items.cp	run	engine	pass
 traits/Keyed/Col--items.cp	run	interp	pass	
 traits/Keyed/Deque--items.cp	check	next	pass	
 traits/Keyed/Deque--items.cp	run	canonical	pass	
+traits/Keyed/Deque--items.cp	run	cpp	pass	
 traits/Keyed/Deque--items.cp	run	engine	pass	
 traits/Keyed/Deque--items.cp	run	interp	pass	
 traits/Keyed/Filtered--items.cp	check	next	pass	
@@ -21075,6 +21272,7 @@ traits/Keyed/Filtered--items.cp	run	engine	pass
 traits/Keyed/Filtered--items.cp	run	interp	pass	
 traits/Keyed/GridRows--items.cp	check	next	pass	
 traits/Keyed/GridRows--items.cp	run	canonical	pass	
+traits/Keyed/GridRows--items.cp	run	cpp	pass	
 traits/Keyed/GridRows--items.cp	run	engine	pass	
 traits/Keyed/GridRows--items.cp	run	interp	pass	
 traits/Keyed/Items--items.cp	check	next	pass	
@@ -21099,6 +21297,7 @@ traits/Keyed/List--items.cp	run	engine	pass
 traits/Keyed/List--items.cp	run	interp	pass	
 traits/Keyed/Map--items.cp	check	next	pass	
 traits/Keyed/Map--items.cp	run	canonical	pass	
+traits/Keyed/Map--items.cp	run	cpp	pass	
 traits/Keyed/Map--items.cp	run	engine	pass	
 traits/Keyed/Map--items.cp	run	interp	pass	
 traits/Keyed/Mapped--items.cp	check	next	pass	
@@ -21123,6 +21322,7 @@ traits/Keyed/Range--items.cp	run	engine	pass
 traits/Keyed/Range--items.cp	run	interp	pass	
 traits/Keyed/Rebased--items.cp	check	next	pass	
 traits/Keyed/Rebased--items.cp	run	canonical	pass	
+traits/Keyed/Rebased--items.cp	run	cpp	pass	
 traits/Keyed/Rebased--items.cp	run	engine	pass	
 traits/Keyed/Rebased--items.cp	run	interp	pass	
 traits/Keyed/Rect--items.cp	check	next	pass	
@@ -21147,6 +21347,7 @@ traits/Keyed/Slice--items.cp	run	engine	pass
 traits/Keyed/Slice--items.cp	run	interp	pass	
 traits/Keyed/Str--items.cp	check	next	pass	
 traits/Keyed/Str--items.cp	run	canonical	pass	
+traits/Keyed/Str--items.cp	run	cpp	pass	
 traits/Keyed/Str--items.cp	run	engine	pass	
 traits/Keyed/Str--items.cp	run	interp	pass	
 traits/Keyed/Zipped--items.cp	check	next	pass	
@@ -21156,6 +21357,7 @@ traits/Keyed/Zipped--items.cp	run	engine	pass
 traits/Keyed/Zipped--items.cp	run	interp	pass	
 traits/LineAt/Line--at.cp	check	next	pass	
 traits/LineAt/Line--at.cp	run	canonical	pass	
+traits/LineAt/Line--at.cp	run	cpp	pass	
 traits/LineAt/Line--at.cp	run	engine	pass	
 traits/LineAt/Line--at.cp	run	interp	pass	
 traits/ListLiteral/Deque--push.cp	check	next	pass	
@@ -21195,6 +21397,7 @@ traits/Matroid/ColorMatroid--rebuild.cp	run	engine	pass
 traits/Matroid/ColorMatroid--rebuild.cp	run	interp	pass	
 traits/Matroid/GraphicMatroid--can_add.cp	check	next	pass	
 traits/Matroid/GraphicMatroid--can_add.cp	run	canonical	pass	
+traits/Matroid/GraphicMatroid--can_add.cp	run	cpp	pass	
 traits/Matroid/GraphicMatroid--can_add.cp	run	engine	pass	
 traits/Matroid/GraphicMatroid--can_add.cp	run	interp	pass	
 traits/Matroid/GraphicMatroid--can_swap.cp	check	next	pass	
@@ -21214,10 +21417,12 @@ traits/MemoTable/HashMap--get.cp	run	engine	pass
 traits/MemoTable/HashMap--get.cp	run	interp	pass	
 traits/MemoTable/HashMap--set.cp	check	next	pass	
 traits/MemoTable/HashMap--set.cp	run	canonical	pass	
+traits/MemoTable/HashMap--set.cp	run	cpp	pass	
 traits/MemoTable/HashMap--set.cp	run	engine	pass	
 traits/MemoTable/HashMap--set.cp	run	interp	pass	
 traits/MemoTable/MemoArray--get.cp	check	next	pass	
 traits/MemoTable/MemoArray--get.cp	run	canonical	pass	
+traits/MemoTable/MemoArray--get.cp	run	cpp	pass	
 traits/MemoTable/MemoArray--get.cp	run	engine	pass	
 traits/MemoTable/MemoArray--get.cp	run	interp	pass	
 traits/MemoTable/MemoArray--set.cp	check	next	pass	
@@ -21232,6 +21437,7 @@ traits/Mul/BigInt--mul.cp	run	engine	pass
 traits/Mul/BigInt--mul.cp	run	interp	pass	
 traits/Mul/List--mul.cp	check	next	pass	
 traits/Mul/List--mul.cp	run	canonical	pass	
+traits/Mul/List--mul.cp	run	cpp	pass	
 traits/Mul/List--mul.cp	run	engine	pass	
 traits/Mul/List--mul.cp	run	interp	pass	
 traits/Mul/Mat--mul.cp	check	next	pass	
@@ -21241,22 +21447,27 @@ traits/Mul/Mat--mul.cp	run	engine	pass
 traits/Mul/Mat--mul.cp	run	interp	pass	
 traits/Mul/MaxSub--mul.cp	check	next	pass	
 traits/Mul/MaxSub--mul.cp	run	canonical	pass	
+traits/Mul/MaxSub--mul.cp	run	cpp	pass	
 traits/Mul/MaxSub--mul.cp	run	engine	pass	
 traits/Mul/MaxSub--mul.cp	run	interp	pass	
 traits/Mul/Mod--mul.cp	check	next	pass	
 traits/Mul/Mod--mul.cp	run	canonical	pass	
+traits/Mul/Mod--mul.cp	run	cpp	pass	
 traits/Mul/Mod--mul.cp	run	engine	pass	
 traits/Mul/Mod--mul.cp	run	interp	pass	
 traits/Mul/Poly--mul.cp	check	next	pass	
 traits/Mul/Poly--mul.cp	run	canonical	pass	
+traits/Mul/Poly--mul.cp	run	cpp	pass	
 traits/Mul/Poly--mul.cp	run	engine	pass	
 traits/Mul/Poly--mul.cp	run	interp	pass	
 traits/Mul/Pt--mul.cp	check	next	pass	
 traits/Mul/Pt--mul.cp	run	canonical	pass	
+traits/Mul/Pt--mul.cp	run	cpp	pass	
 traits/Mul/Pt--mul.cp	run	engine	pass	
 traits/Mul/Pt--mul.cp	run	interp	pass	
 traits/Mul/Pt3--mul.cp	check	next	pass	
 traits/Mul/Pt3--mul.cp	run	canonical	pass	
+traits/Mul/Pt3--mul.cp	run	cpp	pass	
 traits/Mul/Pt3--mul.cp	run	engine	pass	
 traits/Mul/Pt3--mul.cp	run	interp	pass	
 traits/Mul/Ratio--mul.cp	check	next	pass	
@@ -21266,6 +21477,7 @@ traits/Mul/Ratio--mul.cp	run	engine	pass
 traits/Mul/Ratio--mul.cp	run	interp	pass	
 traits/Mul/Vec--mul.cp	check	next	pass	
 traits/Mul/Vec--mul.cp	run	canonical	pass	
+traits/Mul/Vec--mul.cp	run	cpp	pass	
 traits/Mul/Vec--mul.cp	run	engine	pass	
 traits/Mul/Vec--mul.cp	run	interp	pass	
 traits/Mul/Vec3--mul.cp	check	next	pass	
@@ -21290,18 +21502,22 @@ traits/Neg/BigInt--neg.cp	run	engine	pass
 traits/Neg/BigInt--neg.cp	run	interp	pass	
 traits/Neg/Mod--neg.cp	check	next	pass	
 traits/Neg/Mod--neg.cp	run	canonical	pass	
+traits/Neg/Mod--neg.cp	run	cpp	pass	
 traits/Neg/Mod--neg.cp	run	engine	pass	
 traits/Neg/Mod--neg.cp	run	interp	pass	
 traits/Neg/Poly--neg.cp	check	next	pass	
 traits/Neg/Poly--neg.cp	run	canonical	pass	
+traits/Neg/Poly--neg.cp	run	cpp	pass	
 traits/Neg/Poly--neg.cp	run	engine	pass	
 traits/Neg/Poly--neg.cp	run	interp	pass	
 traits/Neg/Pt--neg.cp	check	next	pass	
 traits/Neg/Pt--neg.cp	run	canonical	pass	
+traits/Neg/Pt--neg.cp	run	cpp	pass	
 traits/Neg/Pt--neg.cp	run	engine	pass	
 traits/Neg/Pt--neg.cp	run	interp	pass	
 traits/Neg/Pt3--neg.cp	check	next	pass	
 traits/Neg/Pt3--neg.cp	run	canonical	pass	
+traits/Neg/Pt3--neg.cp	run	cpp	pass	
 traits/Neg/Pt3--neg.cp	run	engine	pass	
 traits/Neg/Pt3--neg.cp	run	interp	pass	
 traits/Neg/Ratio--neg.cp	check	next	pass	
@@ -21311,10 +21527,12 @@ traits/Neg/Ratio--neg.cp	run	engine	pass
 traits/Neg/Ratio--neg.cp	run	interp	pass	
 traits/Neg/Sign--neg.cp	check	next	pass	
 traits/Neg/Sign--neg.cp	run	canonical	pass	
+traits/Neg/Sign--neg.cp	run	cpp	pass	
 traits/Neg/Sign--neg.cp	run	engine	pass	
 traits/Neg/Sign--neg.cp	run	interp	pass	
 traits/Neg/Vec--neg.cp	check	next	pass	
 traits/Neg/Vec--neg.cp	run	canonical	pass	
+traits/Neg/Vec--neg.cp	run	cpp	pass	
 traits/Neg/Vec--neg.cp	run	engine	pass	
 traits/Neg/Vec--neg.cp	run	interp	pass	
 traits/Neg/Vec3--neg.cp	check	next	pass	
@@ -21334,6 +21552,7 @@ traits/Next/Graph--out.cp	run	engine	pass
 traits/Next/Graph--out.cp	run	interp	pass	
 traits/Next/Only--out.cp	check	next	pass	
 traits/Next/Only--out.cp	run	canonical	pass	
+traits/Next/Only--out.cp	run	cpp	pass	
 traits/Next/Only--out.cp	run	engine	pass	
 traits/Next/Only--out.cp	run	interp	pass	
 traits/Next/Reweighted--out.cp	check	next	pass	
@@ -21343,6 +21562,7 @@ traits/Next/Reweighted--out.cp	run	engine	pass
 traits/Next/Reweighted--out.cp	run	interp	pass	
 traits/One/Mod--one.cp	check	next	pass	
 traits/One/Mod--one.cp	run	canonical	pass	
+traits/One/Mod--one.cp	run	cpp	pass	
 traits/One/Mod--one.cp	run	engine	pass	
 traits/One/Mod--one.cp	run	interp	pass	
 traits/Op/Comm--folds.cp	check	next	pass	
@@ -21377,18 +21597,22 @@ traits/Op/Group--op.cp	run	engine	pass
 traits/Op/Group--op.cp	run	interp	pass	
 traits/Op/Monoid--folds.cp	check	next	pass	
 traits/Op/Monoid--folds.cp	run	canonical	pass	
+traits/Op/Monoid--folds.cp	run	cpp	pass	
 traits/Op/Monoid--folds.cp	run	engine	pass	
 traits/Op/Monoid--folds.cp	run	interp	pass	
 traits/Op/Monoid--lift.cp	check	next	pass	
 traits/Op/Monoid--lift.cp	run	canonical	pass	
+traits/Op/Monoid--lift.cp	run	cpp	pass	
 traits/Op/Monoid--lift.cp	run	engine	pass	
 traits/Op/Monoid--lift.cp	run	interp	pass	
 traits/Op/Monoid--op.cp	check	next	pass	
 traits/Op/Monoid--op.cp	run	canonical	pass	
+traits/Op/Monoid--op.cp	run	cpp	pass	
 traits/Op/Monoid--op.cp	run	engine	pass	
 traits/Op/Monoid--op.cp	run	interp	pass	
 traits/Op/Semigroup--folds.cp	check	next	pass	
 traits/Op/Semigroup--folds.cp	run	canonical	pass	
+traits/Op/Semigroup--folds.cp	run	cpp	pass	
 traits/Op/Semigroup--folds.cp	run	engine	pass	
 traits/Op/Semigroup--folds.cp	run	interp	pass	
 traits/Op/Semigroup--lift.cp	check	next	pass	
@@ -21403,6 +21627,7 @@ traits/Op/Semigroup--op.cp	run	engine	pass
 traits/Op/Semigroup--op.cp	run	interp	pass	
 traits/Ord/Array--lt.cp	check	next	pass	
 traits/Ord/Array--lt.cp	run	canonical	pass	
+traits/Ord/Array--lt.cp	run	cpp	pass	
 traits/Ord/Array--lt.cp	run	engine	pass	
 traits/Ord/Array--lt.cp	run	interp	pass	
 traits/Ord/BigInt--lt.cp	check	next	pass	
@@ -21417,6 +21642,7 @@ traits/Ord/ByAngle--lt.cp	run	engine	pass
 traits/Ord/ByAngle--lt.cp	run	interp	pass	
 traits/Ord/ByAngleFrom--lt.cp	check	next	pass	
 traits/Ord/ByAngleFrom--lt.cp	run	canonical	pass	
+traits/Ord/ByAngleFrom--lt.cp	run	cpp	pass	
 traits/Ord/ByAngleFrom--lt.cp	run	engine	pass	
 traits/Ord/ByAngleFrom--lt.cp	run	interp	pass	
 traits/Ord/Desc--lt.cp	check	next	pass	
@@ -21446,6 +21672,7 @@ traits/Ord/Tuple10--lt.cp	run	engine	pass
 traits/Ord/Tuple10--lt.cp	run	interp	pass	
 traits/Ord/Tuple11--lt.cp	check	next	pass	
 traits/Ord/Tuple11--lt.cp	run	canonical	pass	
+traits/Ord/Tuple11--lt.cp	run	cpp	pass	
 traits/Ord/Tuple11--lt.cp	run	engine	pass	
 traits/Ord/Tuple11--lt.cp	run	interp	pass	
 traits/Ord/Tuple12--lt.cp	check	next	pass	
@@ -21470,6 +21697,7 @@ traits/Ord/Tuple4--lt.cp	run	engine	pass
 traits/Ord/Tuple4--lt.cp	run	interp	pass	
 traits/Ord/Tuple5--lt.cp	check	next	pass	
 traits/Ord/Tuple5--lt.cp	run	canonical	pass	
+traits/Ord/Tuple5--lt.cp	run	cpp	pass	
 traits/Ord/Tuple5--lt.cp	run	engine	pass	
 traits/Ord/Tuple5--lt.cp	run	interp	pass	
 traits/Ord/Tuple6--lt.cp	check	next	pass	
@@ -21479,6 +21707,7 @@ traits/Ord/Tuple6--lt.cp	run	engine	pass
 traits/Ord/Tuple6--lt.cp	run	interp	pass	
 traits/Ord/Tuple7--lt.cp	check	next	pass	
 traits/Ord/Tuple7--lt.cp	run	canonical	pass	
+traits/Ord/Tuple7--lt.cp	run	cpp	pass	
 traits/Ord/Tuple7--lt.cp	run	engine	pass	
 traits/Ord/Tuple7--lt.cp	run	interp	pass	
 traits/Ord/Tuple8--lt.cp	check	next	pass	
@@ -21513,6 +21742,7 @@ traits/Ordered/Cut--l.cp	run	engine	pass
 traits/Ordered/Cut--l.cp	run	interp	pass	
 traits/Ordered/Cut--next.cp	check	next	pass	
 traits/Ordered/Cut--next.cp	run	canonical	pass	
+traits/Ordered/Cut--next.cp	run	cpp	pass	
 traits/Ordered/Cut--next.cp	run	engine	pass	
 traits/Ordered/Cut--next.cp	run	interp	pass	
 traits/Ordered/Cut--prev.cp	check	next	pass	
@@ -21532,6 +21762,7 @@ traits/Ordered/Cut--wrap.cp	run	engine	pass
 traits/Ordered/Cut--wrap.cp	run	interp	pass	
 traits/Positional/Array--nth.cp	check	next	pass	
 traits/Positional/Array--nth.cp	run	canonical	pass	
+traits/Positional/Array--nth.cp	run	cpp	pass	
 traits/Positional/Array--nth.cp	run	engine	pass	
 traits/Positional/Array--nth.cp	run	interp	pass	
 traits/Positional/Col--nth.cp	check	next	pass	
@@ -21541,14 +21772,17 @@ traits/Positional/Col--nth.cp	run	engine	pass
 traits/Positional/Col--nth.cp	run	interp	pass	
 traits/Positional/Deque--nth.cp	check	next	pass	
 traits/Positional/Deque--nth.cp	run	canonical	pass	
+traits/Positional/Deque--nth.cp	run	cpp	pass	
 traits/Positional/Deque--nth.cp	run	engine	pass	
 traits/Positional/Deque--nth.cp	run	interp	pass	
 traits/Positional/GridRows--nth.cp	check	next	pass	
 traits/Positional/GridRows--nth.cp	run	canonical	pass	
+traits/Positional/GridRows--nth.cp	run	cpp	pass	
 traits/Positional/GridRows--nth.cp	run	engine	pass	
 traits/Positional/GridRows--nth.cp	run	interp	pass	
 traits/Positional/Items--nth.cp	check	next	pass	
 traits/Positional/Items--nth.cp	run	canonical	pass	
+traits/Positional/Items--nth.cp	run	cpp	pass	
 traits/Positional/Items--nth.cp	run	engine	pass	
 traits/Positional/Items--nth.cp	run	interp	pass	
 traits/Positional/List--nth.cp	check	next	pass	
@@ -21578,6 +21812,7 @@ traits/Positional/Rebased--nth.cp	run	engine	pass
 traits/Positional/Rebased--nth.cp	run	interp	pass	
 traits/Positional/Rev--nth.cp	check	next	pass	
 traits/Positional/Rev--nth.cp	run	canonical	pass	
+traits/Positional/Rev--nth.cp	run	cpp	pass	
 traits/Positional/Rev--nth.cp	run	engine	pass	
 traits/Positional/Rev--nth.cp	run	interp	pass	
 traits/Positional/Row--nth.cp	check	next	pass	
@@ -21597,6 +21832,7 @@ traits/Positional/Str--nth.cp	run	engine	pass
 traits/Positional/Str--nth.cp	run	interp	pass	
 traits/Positional/WideRange--nth.cp	check	next	pass	
 traits/Positional/WideRange--nth.cp	run	canonical	pass	
+traits/Positional/WideRange--nth.cp	run	cpp	pass	
 traits/Positional/WideRange--nth.cp	run	engine	pass	
 traits/Positional/WideRange--nth.cp	run	interp	pass	
 traits/Positional/Zipped--nth.cp	check	next	pass	
@@ -21616,6 +21852,7 @@ traits/Pow/Mod--pow.cp	run	engine	pass
 traits/Pow/Mod--pow.cp	run	interp	pass	
 traits/Random/Bool--gen.cp	check	next	pass	
 traits/Random/Bool--gen.cp	run	canonical	pass	
+traits/Random/Bool--gen.cp	run	cpp	pass	
 traits/Random/Bool--gen.cp	run	engine	pass	
 traits/Random/Bool--gen.cp	run	interp	pass	
 traits/Random/Graph--gen.cp	check	next	wrong-reject	check: program:4:50: E0310: no parameter named `simple`
@@ -21627,6 +21864,7 @@ traits/Random/Perm--gen.cp	run	interp	pass
 traits/Random/Rooted--gen.cp	check	next	wrong-reject	check: program:4:13: E0303: `Rooted` takes 3 type arguments, found 1
 traits/RangeApply/SegTree--apply.cp	check	next	pass	
 traits/RangeApply/SegTree--apply.cp	run	canonical	pass	
+traits/RangeApply/SegTree--apply.cp	run	cpp	pass	
 traits/RangeApply/SegTree--apply.cp	run	engine	pass	
 traits/RangeApply/SegTree--apply.cp	run	interp	pass	
 traits/RangeEnds/Range--end.cp	check	next	pass	
@@ -21651,10 +21889,12 @@ traits/RangeFold/Fenwick--monoid.cp	run	engine	pass
 traits/RangeFold/Fenwick--monoid.cp	run	interp	pass	
 traits/RangeFold/SegTree--fold.cp	check	next	pass	
 traits/RangeFold/SegTree--fold.cp	run	canonical	pass	
+traits/RangeFold/SegTree--fold.cp	run	cpp	pass	
 traits/RangeFold/SegTree--fold.cp	run	engine	pass	
 traits/RangeFold/SegTree--fold.cp	run	interp	pass	
 traits/RangeFold/SegTree--monoid.cp	check	next	pass	
 traits/RangeFold/SegTree--monoid.cp	run	canonical	pass	
+traits/RangeFold/SegTree--monoid.cp	run	cpp	pass	
 traits/RangeFold/SegTree--monoid.cp	run	engine	pass	
 traits/RangeFold/SegTree--monoid.cp	run	interp	pass	
 traits/Read/Array--read.cp	check	next	pass	
@@ -21704,6 +21944,7 @@ traits/Read/Tuple3--read.cp	run	engine	pass
 traits/Read/Tuple3--read.cp	run	interp	pass	
 traits/Read/Tuple4--read.cp	check	next	pass	
 traits/Read/Tuple4--read.cp	run	canonical	pass	
+traits/Read/Tuple4--read.cp	run	cpp	pass	
 traits/Read/Tuple4--read.cp	run	engine	pass	
 traits/Read/Tuple4--read.cp	run	interp	pass	
 traits/Residue/Mod--modulus.cp	check	next	pass	
@@ -21718,6 +21959,7 @@ traits/Residue/Mod--reduce.cp	run	engine	pass
 traits/Residue/Mod--reduce.cp	run	interp	pass	
 traits/Residue/Mod--residue.cp	check	next	pass	
 traits/Residue/Mod--residue.cp	run	canonical	pass	
+traits/Residue/Mod--residue.cp	run	cpp	pass	
 traits/Residue/Mod--residue.cp	run	engine	pass	
 traits/Residue/Mod--residue.cp	run	interp	pass	
 traits/Reversible/MaxSub--rev.cp	check	next	pass	
@@ -21737,10 +21979,12 @@ traits/Seq/Array--all.cp	run	engine	pass
 traits/Seq/Array--all.cp	run	interp	pass	
 traits/Seq/Array--any.cp	check	next	pass	
 traits/Seq/Array--any.cp	run	canonical	pass	
+traits/Seq/Array--any.cp	run	cpp	pass	
 traits/Seq/Array--any.cp	run	engine	pass	
 traits/Seq/Array--any.cp	run	interp	pass	
 traits/Seq/Array--count.cp	check	next	pass	
 traits/Seq/Array--count.cp	run	canonical	pass	
+traits/Seq/Array--count.cp	run	cpp	pass	
 traits/Seq/Array--count.cp	run	engine	pass	
 traits/Seq/Array--count.cp	run	interp	pass	
 traits/Seq/Array--deduped.cp	check	next	pass	
@@ -21770,10 +22014,12 @@ traits/Seq/Array--majority.cp	run	engine	pass
 traits/Seq/Array--majority.cp	run	interp	pass	
 traits/Seq/Array--mean.cp	check	next	pass	
 traits/Seq/Array--mean.cp	run	canonical	pass	
+traits/Seq/Array--mean.cp	run	cpp	pass	
 traits/Seq/Array--mean.cp	run	engine	pass	
 traits/Seq/Array--mean.cp	run	interp	pass	
 traits/Seq/Array--prod.cp	check	next	pass	
 traits/Seq/Array--prod.cp	run	canonical	pass	
+traits/Seq/Array--prod.cp	run	cpp	pass	
 traits/Seq/Array--prod.cp	run	engine	pass	
 traits/Seq/Array--prod.cp	run	interp	pass	
 traits/Seq/Array--reduce.cp	check	next	pass	
@@ -21818,6 +22064,7 @@ traits/Seq/Deque--iter.cp	run	engine	pass
 traits/Seq/Deque--iter.cp	run	interp	pass	
 traits/Seq/Domain--iter.cp	check	next	pass	
 traits/Seq/Domain--iter.cp	run	canonical	pass	
+traits/Seq/Domain--iter.cp	run	cpp	pass	
 traits/Seq/Domain--iter.cp	run	engine	pass	
 traits/Seq/Domain--iter.cp	run	interp	pass	
 traits/Seq/DynBitset--iter.cp	check	next	pass	
@@ -21842,6 +22089,7 @@ traits/Seq/Gen--iter.cp	run	engine	pass
 traits/Seq/Gen--iter.cp	run	interp	pass	
 traits/Seq/GridRows--iter.cp	check	next	pass	
 traits/Seq/GridRows--iter.cp	run	canonical	pass	
+traits/Seq/GridRows--iter.cp	run	cpp	pass	
 traits/Seq/GridRows--iter.cp	run	engine	pass	
 traits/Seq/GridRows--iter.cp	run	interp	pass	
 traits/Seq/HashMap--iter.cp	check	next	pass	
@@ -21851,6 +22099,7 @@ traits/Seq/HashMap--iter.cp	run	engine	pass
 traits/Seq/HashMap--iter.cp	run	interp	pass	
 traits/Seq/HashSet--iter.cp	check	next	pass	
 traits/Seq/HashSet--iter.cp	run	canonical	pass	
+traits/Seq/HashSet--iter.cp	run	cpp	pass	
 traits/Seq/HashSet--iter.cp	run	engine	pass	
 traits/Seq/HashSet--iter.cp	run	interp	pass	
 traits/Seq/Heap--iter.cp	check	next	pass	
@@ -21860,6 +22109,7 @@ traits/Seq/Heap--iter.cp	run	engine	pass
 traits/Seq/Heap--iter.cp	run	interp	pass	
 traits/Seq/IndexedHeap--iter.cp	check	next	pass	
 traits/Seq/IndexedHeap--iter.cp	run	canonical	pass	
+traits/Seq/IndexedHeap--iter.cp	run	cpp	pass	
 traits/Seq/IndexedHeap--iter.cp	run	engine	pass	
 traits/Seq/IndexedHeap--iter.cp	run	interp	pass	
 traits/Seq/Interner--iter.cp	check	next	pass	
@@ -21869,14 +22119,17 @@ traits/Seq/Interner--iter.cp	run	engine	pass
 traits/Seq/Interner--iter.cp	run	interp	pass	
 traits/Seq/IntervalMap--iter.cp	check	next	pass	
 traits/Seq/IntervalMap--iter.cp	run	canonical	pass	
+traits/Seq/IntervalMap--iter.cp	run	cpp	pass	
 traits/Seq/IntervalMap--iter.cp	run	engine	pass	
 traits/Seq/IntervalMap--iter.cp	run	interp	pass	
 traits/Seq/IntervalSet--iter.cp	check	next	pass	
 traits/Seq/IntervalSet--iter.cp	run	canonical	pass	
+traits/Seq/IntervalSet--iter.cp	run	cpp	pass	
 traits/Seq/IntervalSet--iter.cp	run	engine	pass	
 traits/Seq/IntervalSet--iter.cp	run	interp	pass	
 traits/Seq/Items--iter.cp	check	next	pass	
 traits/Seq/Items--iter.cp	run	canonical	pass	
+traits/Seq/Items--iter.cp	run	cpp	pass	
 traits/Seq/Items--iter.cp	run	engine	pass	
 traits/Seq/Items--iter.cp	run	interp	pass	
 traits/Seq/KeyedBy--iter.cp	check	next	pass	
@@ -21891,6 +22144,7 @@ traits/Seq/Keys--iter.cp	run	engine	pass
 traits/Seq/Keys--iter.cp	run	interp	pass	
 traits/Seq/LineContainer--iter.cp	check	next	pass	
 traits/Seq/LineContainer--iter.cp	run	canonical	pass	
+traits/Seq/LineContainer--iter.cp	run	cpp	pass	
 traits/Seq/LineContainer--iter.cp	run	engine	pass	
 traits/Seq/LineContainer--iter.cp	run	interp	pass	
 traits/Seq/LinkedList--iter.cp	check	next	pass	
@@ -21900,14 +22154,17 @@ traits/Seq/LinkedList--iter.cp	run	engine	pass
 traits/Seq/LinkedList--iter.cp	run	interp	pass	
 traits/Seq/List--iter.cp	check	next	pass	
 traits/Seq/List--iter.cp	run	canonical	pass	
+traits/Seq/List--iter.cp	run	cpp	pass	
 traits/Seq/List--iter.cp	run	engine	pass	
 traits/Seq/List--iter.cp	run	interp	pass	
 traits/Seq/Map--iter.cp	check	next	pass	
 traits/Seq/Map--iter.cp	run	canonical	pass	
+traits/Seq/Map--iter.cp	run	cpp	pass	
 traits/Seq/Map--iter.cp	run	engine	pass	
 traits/Seq/Map--iter.cp	run	interp	pass	
 traits/Seq/Mapped--iter.cp	check	next	pass	
 traits/Seq/Mapped--iter.cp	run	canonical	pass	
+traits/Seq/Mapped--iter.cp	run	cpp	pass	
 traits/Seq/Mapped--iter.cp	run	engine	pass	
 traits/Seq/Mapped--iter.cp	run	interp	pass	
 traits/Seq/Marks--iter.cp	check	next	pass	
@@ -21922,6 +22179,7 @@ traits/Seq/MaxHeap--iter.cp	run	engine	pass
 traits/Seq/MaxHeap--iter.cp	run	interp	pass	
 traits/Seq/MeldHeap--iter.cp	check	next	pass	
 traits/Seq/MeldHeap--iter.cp	run	canonical	pass	
+traits/Seq/MeldHeap--iter.cp	run	cpp	pass	
 traits/Seq/MeldHeap--iter.cp	run	engine	pass	
 traits/Seq/MeldHeap--iter.cp	run	interp	pass	
 traits/Seq/MinMaxHeap--iter.cp	check	next	pass	
@@ -21931,6 +22189,7 @@ traits/Seq/MinMaxHeap--iter.cp	run	engine	pass
 traits/Seq/MinMaxHeap--iter.cp	run	interp	pass	
 traits/Seq/PMultisetWithin--iter.cp	check	next	pass	
 traits/Seq/PMultisetWithin--iter.cp	run	canonical	pass	
+traits/Seq/PMultisetWithin--iter.cp	run	cpp	pass	
 traits/Seq/PMultisetWithin--iter.cp	run	engine	pass	
 traits/Seq/PMultisetWithin--iter.cp	run	interp	pass	
 traits/Seq/Perm--iter.cp	check	next	pass	
@@ -21940,6 +22199,7 @@ traits/Seq/Perm--iter.cp	run	engine	pass
 traits/Seq/Perm--iter.cp	run	interp	pass	
 traits/Seq/PointSet--iter.cp	check	next	pass	
 traits/Seq/PointSet--iter.cp	run	canonical	pass	
+traits/Seq/PointSet--iter.cp	run	cpp	pass	
 traits/Seq/PointSet--iter.cp	run	engine	pass	
 traits/Seq/PointSet--iter.cp	run	interp	pass	
 traits/Seq/Prefix--iter.cp	check	next	pass	
@@ -21964,14 +22224,17 @@ traits/Seq/Rect--iter.cp	run	engine	pass
 traits/Seq/Rect--iter.cp	run	interp	pass	
 traits/Seq/Rev--iter.cp	check	next	pass	
 traits/Seq/Rev--iter.cp	run	canonical	pass	
+traits/Seq/Rev--iter.cp	run	cpp	pass	
 traits/Seq/Rev--iter.cp	run	engine	pass	
 traits/Seq/Rev--iter.cp	run	interp	pass	
 traits/Seq/RingSlice--iter.cp	check	next	pass	
 traits/Seq/RingSlice--iter.cp	run	canonical	pass	
+traits/Seq/RingSlice--iter.cp	run	cpp	pass	
 traits/Seq/RingSlice--iter.cp	run	engine	pass	
 traits/Seq/RingSlice--iter.cp	run	interp	pass	
 traits/Seq/RingWindows--iter.cp	check	next	pass	
 traits/Seq/RingWindows--iter.cp	run	canonical	pass	
+traits/Seq/RingWindows--iter.cp	run	cpp	pass	
 traits/Seq/RingWindows--iter.cp	run	engine	pass	
 traits/Seq/RingWindows--iter.cp	run	interp	pass	
 traits/Seq/Row--iter.cp	check	next	pass	
@@ -22006,10 +22269,12 @@ traits/Seq/SortedSet--iter.cp	run	engine	pass
 traits/Seq/SortedSet--iter.cp	run	interp	pass	
 traits/Seq/SparseIntervalMap--iter.cp	check	next	pass	
 traits/Seq/SparseIntervalMap--iter.cp	run	canonical	pass	
+traits/Seq/SparseIntervalMap--iter.cp	run	cpp	pass	
 traits/Seq/SparseIntervalMap--iter.cp	run	engine	pass	
 traits/Seq/SparseIntervalMap--iter.cp	run	interp	pass	
 traits/Seq/SparseIntervalSet--iter.cp	check	next	pass	
 traits/Seq/SparseIntervalSet--iter.cp	run	canonical	pass	
+traits/Seq/SparseIntervalSet--iter.cp	run	cpp	pass	
 traits/Seq/SparseIntervalSet--iter.cp	run	engine	pass	
 traits/Seq/SparseIntervalSet--iter.cp	run	interp	pass	
 traits/Seq/SparseSet--iter.cp	check	next	pass	
@@ -22034,6 +22299,7 @@ traits/Seq/Subset--iter.cp	run	engine	pass
 traits/Seq/Subset--iter.cp	run	interp	pass	
 traits/Seq/SuffixArray--iter.cp	check	next	pass	
 traits/Seq/SuffixArray--iter.cp	run	canonical	pass	
+traits/Seq/SuffixArray--iter.cp	run	cpp	pass	
 traits/Seq/SuffixArray--iter.cp	run	engine	pass	
 traits/Seq/SuffixArray--iter.cp	run	interp	pass	
 traits/Seq/VersionWithin--iter.cp	check	next	pass	
@@ -22043,6 +22309,7 @@ traits/Seq/VersionWithin--iter.cp	run	engine	pass
 traits/Seq/VersionWithin--iter.cp	run	interp	pass	
 traits/Seq/WideRange--iter.cp	check	next	pass	
 traits/Seq/WideRange--iter.cp	run	canonical	pass	
+traits/Seq/WideRange--iter.cp	run	cpp	pass	
 traits/Seq/WideRange--iter.cp	run	engine	pass	
 traits/Seq/WideRange--iter.cp	run	interp	pass	
 traits/Seq/XorTrie--iter.cp	check	next	pass	
@@ -22057,14 +22324,17 @@ traits/Seq/Zipped--iter.cp	run	engine	pass
 traits/Seq/Zipped--iter.cp	run	interp	pass	
 traits/Show/AhoCorasick--show.cp	check	next	pass	
 traits/Show/AhoCorasick--show.cp	run	canonical	pass	
+traits/Show/AhoCorasick--show.cp	run	cpp	pass	
 traits/Show/AhoCorasick--show.cp	run	engine	pass	
 traits/Show/AhoCorasick--show.cp	run	interp	pass	
 traits/Show/Arena--show.cp	check	next	pass	
 traits/Show/Arena--show.cp	run	canonical	pass	
+traits/Show/Arena--show.cp	run	cpp	pass	
 traits/Show/Arena--show.cp	run	engine	pass	
 traits/Show/Arena--show.cp	run	interp	pass	
 traits/Show/ArithDiff--show.cp	check	next	pass	
 traits/Show/ArithDiff--show.cp	run	canonical	pass	
+traits/Show/ArithDiff--show.cp	run	cpp	pass	
 traits/Show/ArithDiff--show.cp	run	engine	pass	
 traits/Show/ArithDiff--show.cp	run	interp	pass	
 traits/Show/Array--show.cp	check	next	pass	
@@ -22084,10 +22354,12 @@ traits/Show/AugSortedSet--show.cp	run	engine	pass
 traits/Show/AugSortedSet--show.cp	run	interp	pass	
 traits/Show/BagCursor--show.cp	check	next	pass	
 traits/Show/BagCursor--show.cp	run	canonical	pass	
+traits/Show/BagCursor--show.cp	run	cpp	pass	
 traits/Show/BagCursor--show.cp	run	engine	pass	
 traits/Show/BagCursor--show.cp	run	interp	pass	
 traits/Show/BeatsSegTree--show.cp	check	next	pass	
 traits/Show/BeatsSegTree--show.cp	run	canonical	pass	
+traits/Show/BeatsSegTree--show.cp	run	cpp	pass	
 traits/Show/BeatsSegTree--show.cp	run	engine	pass	
 traits/Show/BeatsSegTree--show.cp	run	interp	pass	
 traits/Show/BigInt--show.cp	check	next	pass	
@@ -22127,6 +22399,7 @@ traits/Show/ByAngleFrom--show.cp	run	engine	pass
 traits/Show/ByAngleFrom--show.cp	run	interp	pass	
 traits/Show/Col--show.cp	check	next	pass	
 traits/Show/Col--show.cp	run	canonical	pass	
+traits/Show/Col--show.cp	run	cpp	pass	
 traits/Show/Col--show.cp	run	engine	pass	
 traits/Show/Col--show.cp	run	interp	pass	
 traits/Show/ColorMatroid--show.cp	check	next	pass	
@@ -22146,6 +22419,7 @@ traits/Show/Complement--show.cp	run	engine	pass
 traits/Show/Complement--show.cp	run	interp	pass	
 traits/Show/Compressed--show.cp	check	next	pass	
 traits/Show/Compressed--show.cp	run	canonical	pass	
+traits/Show/Compressed--show.cp	run	cpp	pass	
 traits/Show/Compressed--show.cp	run	engine	pass	
 traits/Show/Compressed--show.cp	run	interp	pass	
 traits/Show/Concave--show.cp	check	next	pass	
@@ -22155,22 +22429,27 @@ traits/Show/Concave--show.cp	run	engine	pass
 traits/Show/Concave--show.cp	run	interp	pass	
 traits/Show/Convex--show.cp	check	next	pass	
 traits/Show/Convex--show.cp	run	canonical	pass	
+traits/Show/Convex--show.cp	run	cpp	pass	
 traits/Show/Convex--show.cp	run	engine	pass	
 traits/Show/Convex--show.cp	run	interp	pass	
 traits/Show/CostFlow--show.cp	check	next	pass	
 traits/Show/CostFlow--show.cp	run	canonical	pass	
+traits/Show/CostFlow--show.cp	run	cpp	pass	
 traits/Show/CostFlow--show.cp	run	engine	pass	
 traits/Show/CostFlow--show.cp	run	interp	pass	
 traits/Show/Counter--show.cp	check	next	pass	
 traits/Show/Counter--show.cp	run	canonical	pass	
+traits/Show/Counter--show.cp	run	cpp	pass	
 traits/Show/Counter--show.cp	run	engine	pass	
 traits/Show/Counter--show.cp	run	interp	pass	
 traits/Show/Deque--show.cp	check	next	pass	
 traits/Show/Deque--show.cp	run	canonical	pass	
+traits/Show/Deque--show.cp	run	cpp	pass	
 traits/Show/Deque--show.cp	run	engine	pass	
 traits/Show/Deque--show.cp	run	interp	pass	
 traits/Show/Desc--show.cp	check	next	pass	
 traits/Show/Desc--show.cp	run	canonical	pass	
+traits/Show/Desc--show.cp	run	cpp	pass	
 traits/Show/Desc--show.cp	run	engine	pass	
 traits/Show/Desc--show.cp	run	interp	pass	
 traits/Show/Diff--show.cp	check	next	pass	
@@ -22180,6 +22459,7 @@ traits/Show/Diff--show.cp	run	engine	pass
 traits/Show/Diff--show.cp	run	interp	pass	
 traits/Show/Dir4--show.cp	check	next	pass	
 traits/Show/Dir4--show.cp	run	canonical	pass	
+traits/Show/Dir4--show.cp	run	cpp	pass	
 traits/Show/Dir4--show.cp	run	engine	pass	
 traits/Show/Dir4--show.cp	run	interp	pass	
 traits/Show/Dir8--show.cp	check	next	pass	
@@ -22204,6 +22484,7 @@ traits/Show/DsuNode--show.cp	run	engine	pass
 traits/Show/DsuNode--show.cp	run	interp	pass	
 traits/Show/DsuOf--show.cp	check	next	pass	
 traits/Show/DsuOf--show.cp	run	canonical	pass	
+traits/Show/DsuOf--show.cp	run	cpp	pass	
 traits/Show/DsuOf--show.cp	run	engine	pass	
 traits/Show/DsuOf--show.cp	run	interp	pass	
 traits/Show/DualFenwick--show.cp	check	next	pass	
@@ -22213,6 +22494,7 @@ traits/Show/DualFenwick--show.cp	run	engine	pass
 traits/Show/DualFenwick--show.cp	run	interp	pass	
 traits/Show/DynBitset--show.cp	check	next	pass	
 traits/Show/DynBitset--show.cp	run	canonical	pass	
+traits/Show/DynBitset--show.cp	run	cpp	pass	
 traits/Show/DynBitset--show.cp	run	engine	pass	
 traits/Show/DynBitset--show.cp	run	interp	pass	
 traits/Show/DynamicHash--show.cp	check	next	wrong-reject	check: program:4:7: E0806: nothing here says what `D` is in this call of `new`
@@ -22223,6 +22505,7 @@ traits/Show/DynamicOrderTree--show.cp	run	engine	pass
 traits/Show/DynamicOrderTree--show.cp	run	interp	pass	
 traits/Show/Each--show.cp	check	next	pass	
 traits/Show/Each--show.cp	run	canonical	pass	
+traits/Show/Each--show.cp	run	cpp	pass	
 traits/Show/Each--show.cp	run	engine	pass	
 traits/Show/Each--show.cp	run	interp	pass	
 traits/Show/ErasableHeap--show.cp	check	next	pass	
@@ -22242,6 +22525,7 @@ traits/Show/Fenwick--show.cp	run	engine	pass
 traits/Show/Fenwick--show.cp	run	interp	pass	
 traits/Show/Fenwick2D--show.cp	check	next	pass	
 traits/Show/Fenwick2D--show.cp	run	canonical	pass	
+traits/Show/Fenwick2D--show.cp	run	cpp	pass	
 traits/Show/Fenwick2D--show.cp	run	engine	pass	
 traits/Show/Fenwick2D--show.cp	run	interp	pass	
 traits/Show/Filtered--show.cp	check	next	pass	
@@ -22266,6 +22550,7 @@ traits/Show/ForestSeq--show.cp	run	engine	pass
 traits/Show/ForestSeq--show.cp	run	interp	pass	
 traits/Show/Gen--show.cp	check	next	pass	
 traits/Show/Gen--show.cp	run	canonical	pass	
+traits/Show/Gen--show.cp	run	cpp	pass	
 traits/Show/Gen--show.cp	run	engine	pass	
 traits/Show/Gen--show.cp	run	interp	pass	
 traits/Show/GraphicMatroid--show.cp	check	next	pass	
@@ -22305,18 +22590,22 @@ traits/Show/Heap--show.cp	run	engine	pass
 traits/Show/Heap--show.cp	run	interp	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	check	next	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	run	canonical	pass	
+traits/Show/HistoricBeatsSegTree--show.cp	run	cpp	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	run	engine	pass	
 traits/Show/HistoricBeatsSegTree--show.cp	run	interp	pass	
 traits/Show/IndexedHeap--show.cp	check	next	pass	
 traits/Show/IndexedHeap--show.cp	run	canonical	pass	
+traits/Show/IndexedHeap--show.cp	run	cpp	pass	
 traits/Show/IndexedHeap--show.cp	run	engine	pass	
 traits/Show/IndexedHeap--show.cp	run	interp	pass	
 traits/Show/Input--show.cp	check	next	pass	
 traits/Show/Input--show.cp	run	canonical	pass	
+traits/Show/Input--show.cp	run	cpp	pass	
 traits/Show/Input--show.cp	run	engine	pass	
 traits/Show/Input--show.cp	run	interp	pass	
 traits/Show/Interner--show.cp	check	next	pass	
 traits/Show/Interner--show.cp	run	canonical	pass	
+traits/Show/Interner--show.cp	run	cpp	pass	
 traits/Show/Interner--show.cp	run	engine	pass	
 traits/Show/Interner--show.cp	run	interp	pass	
 traits/Show/IntervalMap--show.cp	check	next	pass	
@@ -22331,10 +22620,12 @@ traits/Show/IntervalSet--show.cp	run	engine	pass
 traits/Show/IntervalSet--show.cp	run	interp	pass	
 traits/Show/KmpAutomaton--show.cp	check	next	pass	
 traits/Show/KmpAutomaton--show.cp	run	canonical	pass	
+traits/Show/KmpAutomaton--show.cp	run	cpp	pass	
 traits/Show/KmpAutomaton--show.cp	run	engine	pass	
 traits/Show/KmpAutomaton--show.cp	run	interp	pass	
 traits/Show/LazyEulerTourTree--show.cp	check	next	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	canonical	pass	
+traits/Show/LazyEulerTourTree--show.cp	run	cpp	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	engine	pass	
 traits/Show/LazyEulerTourTree--show.cp	run	interp	pass	
 traits/Show/LazyForest--show.cp	check	next	pass	
@@ -22349,10 +22640,12 @@ traits/Show/LazyTreap--show.cp	run	engine	pass
 traits/Show/LazyTreap--show.cp	run	interp	pass	
 traits/Show/LiChao--show.cp	check	next	pass	
 traits/Show/LiChao--show.cp	run	canonical	pass	
+traits/Show/LiChao--show.cp	run	cpp	pass	
 traits/Show/LiChao--show.cp	run	engine	pass	
 traits/Show/LiChao--show.cp	run	interp	pass	
 traits/Show/LineContainer--show.cp	check	next	pass	
 traits/Show/LineContainer--show.cp	run	canonical	pass	
+traits/Show/LineContainer--show.cp	run	cpp	pass	
 traits/Show/LineContainer--show.cp	run	engine	pass	
 traits/Show/LineContainer--show.cp	run	interp	pass	
 traits/Show/LinearRmq--show.cp	check	next	pass	
@@ -22377,6 +22670,7 @@ traits/Show/Map--show.cp	run	engine	pass
 traits/Show/Map--show.cp	run	interp	pass	
 traits/Show/Mapped--show.cp	check	next	pass	
 traits/Show/Mapped--show.cp	run	canonical	pass	
+traits/Show/Mapped--show.cp	run	cpp	pass	
 traits/Show/Mapped--show.cp	run	engine	pass	
 traits/Show/Mapped--show.cp	run	interp	pass	
 traits/Show/Mark--show.cp	check	next	pass	
@@ -22391,10 +22685,12 @@ traits/Show/MarkMap--show.cp	run	engine	pass
 traits/Show/MarkMap--show.cp	run	interp	pass	
 traits/Show/Marks--show.cp	check	next	pass	
 traits/Show/Marks--show.cp	run	canonical	pass	
+traits/Show/Marks--show.cp	run	cpp	pass	
 traits/Show/Marks--show.cp	run	engine	pass	
 traits/Show/Marks--show.cp	run	interp	pass	
 traits/Show/Matching--show.cp	check	next	pass	
 traits/Show/Matching--show.cp	run	canonical	pass	
+traits/Show/Matching--show.cp	run	cpp	pass	
 traits/Show/Matching--show.cp	run	engine	pass	
 traits/Show/Matching--show.cp	run	interp	pass	
 traits/Show/MaxHeap--show.cp	check	next	pass	
@@ -22434,14 +22730,17 @@ traits/Show/MergeSortTree--show.cp	run	engine	pass
 traits/Show/MergeSortTree--show.cp	run	interp	pass	
 traits/Show/MergeTree--show.cp	check	next	pass	
 traits/Show/MergeTree--show.cp	run	canonical	pass	
+traits/Show/MergeTree--show.cp	run	cpp	pass	
 traits/Show/MergeTree--show.cp	run	engine	pass	
 traits/Show/MergeTree--show.cp	run	interp	pass	
 traits/Show/MergeTrees--show.cp	check	next	pass	
 traits/Show/MergeTrees--show.cp	run	canonical	pass	
+traits/Show/MergeTrees--show.cp	run	cpp	pass	
 traits/Show/MergeTrees--show.cp	run	engine	pass	
 traits/Show/MergeTrees--show.cp	run	interp	pass	
 traits/Show/MinMaxHeap--show.cp	check	next	pass	
 traits/Show/MinMaxHeap--show.cp	run	canonical	pass	
+traits/Show/MinMaxHeap--show.cp	run	cpp	pass	
 traits/Show/MinMaxHeap--show.cp	run	engine	pass	
 traits/Show/MinMaxHeap--show.cp	run	interp	pass	
 traits/Show/Mod--show.cp	check	next	pass	
@@ -22456,14 +22755,17 @@ traits/Show/MongePath--show.cp	run	engine	pass
 traits/Show/MongePath--show.cp	run	interp	pass	
 traits/Show/MonoStack--show.cp	check	next	pass	
 traits/Show/MonoStack--show.cp	run	canonical	pass	
+traits/Show/MonoStack--show.cp	run	cpp	pass	
 traits/Show/MonoStack--show.cp	run	engine	pass	
 traits/Show/MonoStack--show.cp	run	interp	pass	
 traits/Show/MonotoneHull--show.cp	check	next	pass	
 traits/Show/MonotoneHull--show.cp	run	canonical	pass	
+traits/Show/MonotoneHull--show.cp	run	cpp	pass	
 traits/Show/MonotoneHull--show.cp	run	engine	pass	
 traits/Show/MonotoneHull--show.cp	run	interp	pass	
 traits/Show/OnlineHull--show.cp	check	next	pass	
 traits/Show/OnlineHull--show.cp	run	canonical	pass	
+traits/Show/OnlineHull--show.cp	run	cpp	pass	
 traits/Show/OnlineHull--show.cp	run	engine	pass	
 traits/Show/OnlineHull--show.cp	run	interp	pass	
 traits/Show/OnlineLis--show.cp	check	next	pass	
@@ -22483,6 +22785,7 @@ traits/Show/PArena--show.cp	run	engine	pass
 traits/Show/PArena--show.cp	run	interp	pass	
 traits/Show/PMultiset--show.cp	check	next	pass	
 traits/Show/PMultiset--show.cp	run	canonical	pass	
+traits/Show/PMultiset--show.cp	run	cpp	pass	
 traits/Show/PMultiset--show.cp	run	engine	pass	
 traits/Show/PMultiset--show.cp	run	interp	pass	
 traits/Show/PMultisetWithin--show.cp	check	next	pass	
@@ -22492,6 +22795,7 @@ traits/Show/PMultisetWithin--show.cp	run	engine	pass
 traits/Show/PMultisetWithin--show.cp	run	interp	pass	
 traits/Show/Pack--show.cp	check	next	pass	
 traits/Show/Pack--show.cp	run	canonical	pass	
+traits/Show/Pack--show.cp	run	cpp	pass	
 traits/Show/Pack--show.cp	run	engine	pass	
 traits/Show/Pack--show.cp	run	interp	pass	
 traits/Show/Pair--show.cp	check	next	pass	
@@ -22501,10 +22805,12 @@ traits/Show/Pair--show.cp	run	engine	pass
 traits/Show/Pair--show.cp	run	interp	pass	
 traits/Show/Palindromes--show.cp	check	next	pass	
 traits/Show/Palindromes--show.cp	run	canonical	pass	
+traits/Show/Palindromes--show.cp	run	cpp	pass	
 traits/Show/Palindromes--show.cp	run	engine	pass	
 traits/Show/Palindromes--show.cp	run	interp	pass	
 traits/Show/PalindromicTree--show.cp	check	next	pass	
 traits/Show/PalindromicTree--show.cp	run	canonical	pass	
+traits/Show/PalindromicTree--show.cp	run	cpp	pass	
 traits/Show/PalindromicTree--show.cp	run	engine	pass	
 traits/Show/PalindromicTree--show.cp	run	interp	pass	
 traits/Show/Paths--show.cp	check	next	pass	
@@ -22514,6 +22820,7 @@ traits/Show/Paths--show.cp	run	engine	pass
 traits/Show/Paths--show.cp	run	interp	pass	
 traits/Show/Perm--show.cp	check	next	pass	
 traits/Show/Perm--show.cp	run	canonical	pass	
+traits/Show/Perm--show.cp	run	cpp	pass	
 traits/Show/Perm--show.cp	run	engine	pass	
 traits/Show/Perm--show.cp	run	interp	pass	
 traits/Show/PersistentArray--show.cp	check	next	pass	
@@ -22538,6 +22845,7 @@ traits/Show/PersistentLazySegTree--show.cp	run	engine	pass
 traits/Show/PersistentLazySegTree--show.cp	run	interp	pass	
 traits/Show/PersistentSegTree--show.cp	check	next	pass	
 traits/Show/PersistentSegTree--show.cp	run	canonical	pass	
+traits/Show/PersistentSegTree--show.cp	run	cpp	pass	
 traits/Show/PersistentSegTree--show.cp	run	engine	pass	
 traits/Show/PersistentSegTree--show.cp	run	interp	pass	
 traits/Show/PointSet--show.cp	check	next	pass	
@@ -22557,14 +22865,17 @@ traits/Show/PotentialDsu--show.cp	run	engine	pass
 traits/Show/PotentialDsu--show.cp	run	interp	pass	
 traits/Show/Prefix--show.cp	check	next	pass	
 traits/Show/Prefix--show.cp	run	canonical	pass	
+traits/Show/Prefix--show.cp	run	cpp	pass	
 traits/Show/Prefix--show.cp	run	engine	pass	
 traits/Show/Prefix--show.cp	run	interp	pass	
 traits/Show/PrimePowerComb--show.cp	check	next	pass	
 traits/Show/PrimePowerComb--show.cp	run	canonical	pass	
+traits/Show/PrimePowerComb--show.cp	run	cpp	pass	
 traits/Show/PrimePowerComb--show.cp	run	engine	pass	
 traits/Show/PrimePowerComb--show.cp	run	interp	pass	
 traits/Show/Pt--show.cp	check	next	pass	
 traits/Show/Pt--show.cp	run	canonical	pass	
+traits/Show/Pt--show.cp	run	cpp	pass	
 traits/Show/Pt--show.cp	run	engine	pass	
 traits/Show/Pt--show.cp	run	interp	pass	
 traits/Show/Pt3--show.cp	check	next	pass	
@@ -22579,6 +22890,7 @@ traits/Show/Range--show.cp	run	engine	pass
 traits/Show/Range--show.cp	run	interp	pass	
 traits/Show/RangeFenwick--show.cp	check	next	pass	
 traits/Show/RangeFenwick--show.cp	run	canonical	pass	
+traits/Show/RangeFenwick--show.cp	run	cpp	pass	
 traits/Show/RangeFenwick--show.cp	run	engine	pass	
 traits/Show/RangeFenwick--show.cp	run	interp	pass	
 traits/Show/RangeKth--show.cp	check	next	pass	
@@ -22603,26 +22915,32 @@ traits/Show/Rect--show.cp	run	engine	pass
 traits/Show/Rect--show.cp	run	interp	pass	
 traits/Show/RelaxedConvolve--show.cp	check	next	pass	
 traits/Show/RelaxedConvolve--show.cp	run	canonical	pass	
+traits/Show/RelaxedConvolve--show.cp	run	cpp	pass	
 traits/Show/RelaxedConvolve--show.cp	run	engine	pass	
 traits/Show/RelaxedConvolve--show.cp	run	interp	pass	
 traits/Show/Rev--show.cp	check	next	pass	
 traits/Show/Rev--show.cp	run	canonical	pass	
+traits/Show/Rev--show.cp	run	cpp	pass	
 traits/Show/Rev--show.cp	run	engine	pass	
 traits/Show/Rev--show.cp	run	interp	pass	
 traits/Show/Reweighted--show.cp	check	next	pass	
 traits/Show/Reweighted--show.cp	run	canonical	pass	
+traits/Show/Reweighted--show.cp	run	cpp	pass	
 traits/Show/Reweighted--show.cp	run	engine	pass	
 traits/Show/Reweighted--show.cp	run	interp	pass	
 traits/Show/RingRange--show.cp	check	next	pass	
 traits/Show/RingRange--show.cp	run	canonical	pass	
+traits/Show/RingRange--show.cp	run	cpp	pass	
 traits/Show/RingRange--show.cp	run	engine	pass	
 traits/Show/RingRange--show.cp	run	interp	pass	
 traits/Show/RingSlice--show.cp	check	next	pass	
 traits/Show/RingSlice--show.cp	run	canonical	pass	
+traits/Show/RingSlice--show.cp	run	cpp	pass	
 traits/Show/RingSlice--show.cp	run	engine	pass	
 traits/Show/RingSlice--show.cp	run	interp	pass	
 traits/Show/Rng--show.cp	check	next	pass	
 traits/Show/Rng--show.cp	run	canonical	pass	
+traits/Show/Rng--show.cp	run	cpp	pass	
 traits/Show/Rng--show.cp	run	engine	pass	
 traits/Show/Rng--show.cp	run	interp	pass	
 traits/Show/RollbackArray--show.cp	check	next	pass	
@@ -22632,6 +22950,7 @@ traits/Show/RollbackArray--show.cp	run	engine	pass
 traits/Show/RollbackArray--show.cp	run	interp	pass	
 traits/Show/Rope--show.cp	check	next	pass	
 traits/Show/Rope--show.cp	run	canonical	pass	
+traits/Show/Rope--show.cp	run	cpp	pass	
 traits/Show/Rope--show.cp	run	engine	pass	
 traits/Show/Rope--show.cp	run	interp	pass	
 traits/Show/Row--show.cp	check	next	pass	
@@ -22641,22 +22960,27 @@ traits/Show/Row--show.cp	run	engine	pass
 traits/Show/Row--show.cp	run	interp	pass	
 traits/Show/SegTree--show.cp	check	next	pass	
 traits/Show/SegTree--show.cp	run	canonical	pass	
+traits/Show/SegTree--show.cp	run	cpp	pass	
 traits/Show/SegTree--show.cp	run	engine	pass	
 traits/Show/SegTree--show.cp	run	interp	pass	
 traits/Show/SegTree2D--show.cp	check	next	pass	
 traits/Show/SegTree2D--show.cp	run	canonical	pass	
+traits/Show/SegTree2D--show.cp	run	cpp	pass	
 traits/Show/SegTree2D--show.cp	run	engine	pass	
 traits/Show/SegTree2D--show.cp	run	interp	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	check	next	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	run	canonical	pass	
+traits/Show/SemiRelaxedConvolve--show.cp	run	cpp	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	run	engine	pass	
 traits/Show/SemiRelaxedConvolve--show.cp	run	interp	pass	
 traits/Show/SeqFold--show.cp	check	next	pass	
 traits/Show/SeqFold--show.cp	run	canonical	pass	
+traits/Show/SeqFold--show.cp	run	cpp	pass	
 traits/Show/SeqFold--show.cp	run	engine	pass	
 traits/Show/SeqFold--show.cp	run	interp	pass	
 traits/Show/Set--show.cp	check	next	pass	
 traits/Show/Set--show.cp	run	canonical	pass	
+traits/Show/Set--show.cp	run	cpp	pass	
 traits/Show/Set--show.cp	run	engine	pass	
 traits/Show/Set--show.cp	run	interp	pass	
 traits/Show/Settle--show.cp	check	next	pass	
@@ -22666,6 +22990,7 @@ traits/Show/Settle--show.cp	run	engine	pass
 traits/Show/Settle--show.cp	run	interp	pass	
 traits/Show/Slice--show.cp	check	next	pass	
 traits/Show/Slice--show.cp	run	canonical	pass	
+traits/Show/Slice--show.cp	run	cpp	pass	
 traits/Show/Slice--show.cp	run	engine	pass	
 traits/Show/Slice--show.cp	run	interp	pass	
 traits/Show/SortedBag--show.cp	check	next	pass	
@@ -22685,6 +23010,7 @@ traits/Show/SortedRange--show.cp	run	engine	pass
 traits/Show/SortedRange--show.cp	run	interp	pass	
 traits/Show/SortedSet--show.cp	check	next	pass	
 traits/Show/SortedSet--show.cp	run	canonical	pass	
+traits/Show/SortedSet--show.cp	run	cpp	pass	
 traits/Show/SortedSet--show.cp	run	engine	pass	
 traits/Show/SortedSet--show.cp	run	interp	pass	
 traits/Show/SparseFenwick2D--show.cp	check	next	pass	
@@ -22699,6 +23025,7 @@ traits/Show/SparseIntervalMap--show.cp	run	engine	pass
 traits/Show/SparseIntervalMap--show.cp	run	interp	pass	
 traits/Show/SparseIntervalSet--show.cp	check	next	pass	
 traits/Show/SparseIntervalSet--show.cp	run	canonical	pass	
+traits/Show/SparseIntervalSet--show.cp	run	cpp	pass	
 traits/Show/SparseIntervalSet--show.cp	run	engine	pass	
 traits/Show/SparseIntervalSet--show.cp	run	interp	pass	
 traits/Show/SparseSet--show.cp	check	next	pass	
@@ -22724,14 +23051,17 @@ traits/Show/Stepped--show.cp	run	engine	pass
 traits/Show/Stepped--show.cp	run	interp	pass	
 traits/Show/Str--show.cp	check	next	pass	
 traits/Show/Str--show.cp	run	canonical	pass	
+traits/Show/Str--show.cp	run	cpp	pass	
 traits/Show/Str--show.cp	run	engine	pass	
 traits/Show/Str--show.cp	run	interp	pass	
 traits/Show/Subset--show.cp	check	next	pass	
 traits/Show/Subset--show.cp	run	canonical	pass	
+traits/Show/Subset--show.cp	run	cpp	pass	
 traits/Show/Subset--show.cp	run	engine	pass	
 traits/Show/Subset--show.cp	run	interp	pass	
 traits/Show/SuffixArray--show.cp	check	next	pass	
 traits/Show/SuffixArray--show.cp	run	canonical	pass	
+traits/Show/SuffixArray--show.cp	run	cpp	pass	
 traits/Show/SuffixArray--show.cp	run	engine	pass	
 traits/Show/SuffixArray--show.cp	run	interp	pass	
 traits/Show/SweepAdd--show.cp	check	next	pass	
@@ -22741,10 +23071,12 @@ traits/Show/SweepAdd--show.cp	run	engine	pass
 traits/Show/SweepAdd--show.cp	run	interp	pass	
 traits/Show/Trie--show.cp	check	next	pass	
 traits/Show/Trie--show.cp	run	canonical	pass	
+traits/Show/Trie--show.cp	run	cpp	pass	
 traits/Show/Trie--show.cp	run	engine	pass	
 traits/Show/Trie--show.cp	run	interp	pass	
 traits/Show/Tuple1--show.cp	check	next	pass	
 traits/Show/Tuple1--show.cp	run	canonical	pass	
+traits/Show/Tuple1--show.cp	run	cpp	pass	
 traits/Show/Tuple1--show.cp	run	engine	pass	
 traits/Show/Tuple1--show.cp	run	interp	pass	
 traits/Show/Tuple10--show.cp	check	next	pass	
@@ -22754,6 +23086,7 @@ traits/Show/Tuple10--show.cp	run	engine	pass
 traits/Show/Tuple10--show.cp	run	interp	pass	
 traits/Show/Tuple11--show.cp	check	next	pass	
 traits/Show/Tuple11--show.cp	run	canonical	pass	
+traits/Show/Tuple11--show.cp	run	cpp	pass	
 traits/Show/Tuple11--show.cp	run	engine	pass	
 traits/Show/Tuple11--show.cp	run	interp	pass	
 traits/Show/Tuple12--show.cp	check	next	pass	
@@ -22763,6 +23096,7 @@ traits/Show/Tuple12--show.cp	run	engine	pass
 traits/Show/Tuple12--show.cp	run	interp	pass	
 traits/Show/Tuple2--show.cp	check	next	pass	
 traits/Show/Tuple2--show.cp	run	canonical	pass	
+traits/Show/Tuple2--show.cp	run	cpp	pass	
 traits/Show/Tuple2--show.cp	run	engine	pass	
 traits/Show/Tuple2--show.cp	run	interp	pass	
 traits/Show/Tuple3--show.cp	check	next	pass	
@@ -22787,10 +23121,12 @@ traits/Show/Tuple6--show.cp	run	engine	pass
 traits/Show/Tuple6--show.cp	run	interp	pass	
 traits/Show/Tuple7--show.cp	check	next	pass	
 traits/Show/Tuple7--show.cp	run	canonical	pass	
+traits/Show/Tuple7--show.cp	run	cpp	pass	
 traits/Show/Tuple7--show.cp	run	engine	pass	
 traits/Show/Tuple7--show.cp	run	interp	pass	
 traits/Show/Tuple8--show.cp	check	next	pass	
 traits/Show/Tuple8--show.cp	run	canonical	pass	
+traits/Show/Tuple8--show.cp	run	cpp	pass	
 traits/Show/Tuple8--show.cp	run	engine	pass	
 traits/Show/Tuple8--show.cp	run	interp	pass	
 traits/Show/Tuple9--show.cp	check	next	pass	
@@ -22815,6 +23151,7 @@ traits/Show/WaveletMatrix--show.cp	run	engine	pass
 traits/Show/WaveletMatrix--show.cp	run	interp	pass	
 traits/Show/WideRange--show.cp	check	next	pass	
 traits/Show/WideRange--show.cp	run	canonical	pass	
+traits/Show/WideRange--show.cp	run	cpp	pass	
 traits/Show/WideRange--show.cp	run	engine	pass	
 traits/Show/WideRange--show.cp	run	interp	pass	
 traits/Show/Window--show.cp	check	next	pass	
@@ -22844,10 +23181,12 @@ traits/Sized/Array--len.cp	run	engine	pass
 traits/Sized/Array--len.cp	run	interp	pass	
 traits/Sized/Col--len.cp	check	next	pass	
 traits/Sized/Col--len.cp	run	canonical	pass	
+traits/Sized/Col--len.cp	run	cpp	pass	
 traits/Sized/Col--len.cp	run	engine	pass	
 traits/Sized/Col--len.cp	run	interp	pass	
 traits/Sized/GridCols--len.cp	check	next	pass	
 traits/Sized/GridCols--len.cp	run	canonical	pass	
+traits/Sized/GridCols--len.cp	run	cpp	pass	
 traits/Sized/GridCols--len.cp	run	engine	pass	
 traits/Sized/GridCols--len.cp	run	interp	pass	
 traits/Sized/GridRows--len.cp	check	next	pass	
@@ -22867,18 +23206,22 @@ traits/Sized/HashSet--len.cp	run	engine	pass
 traits/Sized/HashSet--len.cp	run	interp	pass	
 traits/Sized/Items--len.cp	check	next	pass	
 traits/Sized/Items--len.cp	run	canonical	pass	
+traits/Sized/Items--len.cp	run	cpp	pass	
 traits/Sized/Items--len.cp	run	engine	pass	
 traits/Sized/Items--len.cp	run	interp	pass	
 traits/Sized/List--len.cp	check	next	pass	
 traits/Sized/List--len.cp	run	canonical	pass	
+traits/Sized/List--len.cp	run	cpp	pass	
 traits/Sized/List--len.cp	run	engine	pass	
 traits/Sized/List--len.cp	run	interp	pass	
 traits/Sized/Map--len.cp	check	next	pass	
 traits/Sized/Map--len.cp	run	canonical	pass	
+traits/Sized/Map--len.cp	run	cpp	pass	
 traits/Sized/Map--len.cp	run	engine	pass	
 traits/Sized/Map--len.cp	run	interp	pass	
 traits/Sized/Mapped--len.cp	check	next	pass	
 traits/Sized/Mapped--len.cp	run	canonical	pass	
+traits/Sized/Mapped--len.cp	run	cpp	pass	
 traits/Sized/Mapped--len.cp	run	engine	pass	
 traits/Sized/Mapped--len.cp	run	interp	pass	
 traits/Sized/Perm--is_empty.cp	check	next	pass	
@@ -22893,6 +23236,7 @@ traits/Sized/Perm--len.cp	run	engine	pass
 traits/Sized/Perm--len.cp	run	interp	pass	
 traits/Sized/Range--len.cp	check	next	pass	
 traits/Sized/Range--len.cp	run	canonical	pass	
+traits/Sized/Range--len.cp	run	cpp	pass	
 traits/Sized/Range--len.cp	run	engine	pass	
 traits/Sized/Range--len.cp	run	interp	pass	
 traits/Sized/Rebased--len.cp	check	next	pass	
@@ -22907,10 +23251,12 @@ traits/Sized/Rect--len.cp	run	engine	pass
 traits/Sized/Rect--len.cp	run	interp	pass	
 traits/Sized/Rev--len.cp	check	next	pass	
 traits/Sized/Rev--len.cp	run	canonical	pass	
+traits/Sized/Rev--len.cp	run	cpp	pass	
 traits/Sized/Rev--len.cp	run	engine	pass	
 traits/Sized/Rev--len.cp	run	interp	pass	
 traits/Sized/RingWindows--len.cp	check	next	pass	
 traits/Sized/RingWindows--len.cp	run	canonical	pass	
+traits/Sized/RingWindows--len.cp	run	cpp	pass	
 traits/Sized/RingWindows--len.cp	run	engine	pass	
 traits/Sized/RingWindows--len.cp	run	interp	pass	
 traits/Sized/Row--len.cp	check	next	pass	
@@ -22925,14 +23271,17 @@ traits/Sized/Set--len.cp	run	engine	pass
 traits/Sized/Set--len.cp	run	interp	pass	
 traits/Sized/Slice--len.cp	check	next	pass	
 traits/Sized/Slice--len.cp	run	canonical	pass	
+traits/Sized/Slice--len.cp	run	cpp	pass	
 traits/Sized/Slice--len.cp	run	engine	pass	
 traits/Sized/Slice--len.cp	run	interp	pass	
 traits/Sized/Str--len.cp	check	next	pass	
 traits/Sized/Str--len.cp	run	canonical	pass	
+traits/Sized/Str--len.cp	run	cpp	pass	
 traits/Sized/Str--len.cp	run	engine	pass	
 traits/Sized/Str--len.cp	run	interp	pass	
 traits/Sized/WideRange--len.cp	check	next	pass	
 traits/Sized/WideRange--len.cp	run	canonical	pass	
+traits/Sized/WideRange--len.cp	run	cpp	pass	
 traits/Sized/WideRange--len.cp	run	engine	pass	
 traits/Sized/WideRange--len.cp	run	interp	pass	
 traits/Sized/Zipped--len.cp	check	next	pass	
@@ -22962,10 +23311,12 @@ traits/Sub/Mod--sub.cp	run	engine	pass
 traits/Sub/Mod--sub.cp	run	interp	pass	
 traits/Sub/Poly--sub.cp	check	next	pass	
 traits/Sub/Poly--sub.cp	run	canonical	pass	
+traits/Sub/Poly--sub.cp	run	cpp	pass	
 traits/Sub/Poly--sub.cp	run	engine	pass	
 traits/Sub/Poly--sub.cp	run	interp	pass	
 traits/Sub/Pt--sub.cp	check	next	pass	
 traits/Sub/Pt--sub.cp	run	canonical	pass	
+traits/Sub/Pt--sub.cp	run	cpp	pass	
 traits/Sub/Pt--sub.cp	run	engine	pass	
 traits/Sub/Pt--sub.cp	run	interp	pass	
 traits/Sub/Pt3--sub.cp	check	next	pass	
@@ -22985,6 +23336,7 @@ traits/Sub/Subset--sub.cp	run	engine	pass
 traits/Sub/Subset--sub.cp	run	interp	pass	
 traits/Sub/Vec--sub.cp	check	next	pass	
 traits/Sub/Vec--sub.cp	run	canonical	pass	
+traits/Sub/Vec--sub.cp	run	cpp	pass	
 traits/Sub/Vec--sub.cp	run	engine	pass	
 traits/Sub/Vec--sub.cp	run	interp	pass	
 traits/Sub/Vec3--sub.cp	check	next	pass	
@@ -22994,14 +23346,17 @@ traits/Sub/Vec3--sub.cp	run	engine	pass
 traits/Sub/Vec3--sub.cp	run	interp	pass	
 traits/Track/Counter--pop.cp	check	next	pass	
 traits/Track/Counter--pop.cp	run	canonical	pass	
+traits/Track/Counter--pop.cp	run	cpp	pass	
 traits/Track/Counter--pop.cp	run	engine	pass	
 traits/Track/Counter--pop.cp	run	interp	pass	
 traits/Track/Counter--push.cp	check	next	pass	
 traits/Track/Counter--push.cp	run	canonical	pass	
+traits/Track/Counter--push.cp	run	cpp	pass	
 traits/Track/Counter--push.cp	run	engine	pass	
 traits/Track/Counter--push.cp	run	interp	pass	
 traits/Track/SortedBag--pop.cp	check	next	pass	
 traits/Track/SortedBag--pop.cp	run	canonical	pass	
+traits/Track/SortedBag--pop.cp	run	cpp	pass	
 traits/Track/SortedBag--pop.cp	run	engine	pass	
 traits/Track/SortedBag--pop.cp	run	interp	pass	
 traits/Track/SortedBag--push.cp	check	next	pass	
@@ -23036,10 +23391,12 @@ traits/Track/Window--pop.cp	run	engine	pass
 traits/Track/Window--pop.cp	run	interp	pass	
 traits/Track/Window--push.cp	check	next	pass	
 traits/Track/Window--push.cp	run	canonical	pass	
+traits/Track/Window--push.cp	run	cpp	pass	
 traits/Track/Window--push.cp	run	engine	pass	
 traits/Track/Window--push.cp	run	interp	pass	
 traits/Undo/Dsu--mark.cp	check	next	pass	
 traits/Undo/Dsu--mark.cp	run	canonical	pass	
+traits/Undo/Dsu--mark.cp	run	cpp	pass	
 traits/Undo/Dsu--mark.cp	run	engine	pass	
 traits/Undo/Dsu--mark.cp	run	interp	pass	
 traits/Undo/Dsu--undo_to.cp	check	next	pass	
@@ -23064,6 +23421,7 @@ traits/Undo/ParityDsu--mark.cp	run	engine	pass
 traits/Undo/ParityDsu--mark.cp	run	interp	pass	
 traits/Undo/ParityDsu--undo_to.cp	check	next	pass	
 traits/Undo/ParityDsu--undo_to.cp	run	canonical	pass	
+traits/Undo/ParityDsu--undo_to.cp	run	cpp	pass	
 traits/Undo/ParityDsu--undo_to.cp	run	engine	pass	
 traits/Undo/ParityDsu--undo_to.cp	run	interp	pass	
 traits/Undo/PotentialDsu--mark.cp	check	next	pass	
@@ -23093,38 +23451,47 @@ traits/Versioned/PersistentSegTree--get.cp	run	engine	pass
 traits/Versioned/PersistentSegTree--get.cp	run	interp	pass	
 traits/Window/Array--end.cp	check	next	pass	
 traits/Window/Array--end.cp	run	canonical	pass	
+traits/Window/Array--end.cp	run	cpp	pass	
 traits/Window/Array--end.cp	run	engine	pass	
 traits/Window/Array--end.cp	run	interp	pass	
 traits/Window/Array--window.cp	check	next	pass	
 traits/Window/Array--window.cp	run	canonical	pass	
+traits/Window/Array--window.cp	run	cpp	pass	
 traits/Window/Array--window.cp	run	engine	pass	
 traits/Window/Array--window.cp	run	interp	pass	
 traits/Window/List--end.cp	check	next	pass	
 traits/Window/List--end.cp	run	canonical	pass	
+traits/Window/List--end.cp	run	cpp	pass	
 traits/Window/List--end.cp	run	engine	pass	
 traits/Window/List--end.cp	run	interp	pass	
 traits/Window/List--window.cp	check	next	pass	
 traits/Window/List--window.cp	run	canonical	pass	
+traits/Window/List--window.cp	run	cpp	pass	
 traits/Window/List--window.cp	run	engine	pass	
 traits/Window/List--window.cp	run	interp	pass	
 traits/Window/Slice--end.cp	check	next	pass	
 traits/Window/Slice--end.cp	run	canonical	pass	
+traits/Window/Slice--end.cp	run	cpp	pass	
 traits/Window/Slice--end.cp	run	engine	pass	
 traits/Window/Slice--end.cp	run	interp	pass	
 traits/Window/Slice--window.cp	check	next	pass	
 traits/Window/Slice--window.cp	run	canonical	pass	
+traits/Window/Slice--window.cp	run	cpp	pass	
 traits/Window/Slice--window.cp	run	engine	pass	
 traits/Window/Slice--window.cp	run	interp	pass	
 traits/Window/Str--end.cp	check	next	pass	
 traits/Window/Str--end.cp	run	canonical	pass	
+traits/Window/Str--end.cp	run	cpp	pass	
 traits/Window/Str--end.cp	run	engine	pass	
 traits/Window/Str--end.cp	run	interp	pass	
 traits/Window/Str--window.cp	check	next	pass	
 traits/Window/Str--window.cp	run	canonical	pass	
+traits/Window/Str--window.cp	run	cpp	pass	
 traits/Window/Str--window.cp	run	engine	pass	
 traits/Window/Str--window.cp	run	interp	pass	
 traits/Zero/MaxCount--zero.cp	check	next	pass	
 traits/Zero/MaxCount--zero.cp	run	canonical	pass	
+traits/Zero/MaxCount--zero.cp	run	cpp	pass	
 traits/Zero/MaxCount--zero.cp	run	engine	pass	
 traits/Zero/MaxCount--zero.cp	run	interp	pass	
 traits/Zero/MaxSub--zero.cp	check	next	pass	
@@ -23134,14 +23501,17 @@ traits/Zero/MaxSub--zero.cp	run	engine	pass
 traits/Zero/MaxSub--zero.cp	run	interp	pass	
 traits/Zero/MaxSubAt--zero.cp	check	next	pass	
 traits/Zero/MaxSubAt--zero.cp	run	canonical	pass	
+traits/Zero/MaxSubAt--zero.cp	run	cpp	pass	
 traits/Zero/MaxSubAt--zero.cp	run	engine	pass	
 traits/Zero/MaxSubAt--zero.cp	run	interp	pass	
 traits/Zero/MinCount--zero.cp	check	next	pass	
 traits/Zero/MinCount--zero.cp	run	canonical	pass	
+traits/Zero/MinCount--zero.cp	run	cpp	pass	
 traits/Zero/MinCount--zero.cp	run	engine	pass	
 traits/Zero/MinCount--zero.cp	run	interp	pass	
 traits/Zero/Mod--zero.cp	check	next	pass	
 traits/Zero/Mod--zero.cp	run	canonical	pass	
+traits/Zero/Mod--zero.cp	run	cpp	pass	
 traits/Zero/Mod--zero.cp	run	engine	pass	
 traits/Zero/Mod--zero.cp	run	interp	pass	
 widths/add-assign-traps-0.cp	check	next	pass	

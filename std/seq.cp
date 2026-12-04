@@ -256,7 +256,8 @@ pub fn sort<S: IndexedMut<D, T>, D: Domain, T, K: Ord>(mut self: S; by: T -> len
 
 /// The positions of `key` in stable order of their keys: one order for each key type, not
 /// for each call of `sort`.
-fn order_by_key<K: Ord>(key: List<K>) -> List<Int> = stable_order(key.len, (i, j) => key[i] < key[j])
+fn order_by_key<K: Ord>(key: List<K>) -> List<Int>:
+    stable_order(key.len, (i, j) => key[i] < key[j])
 
 /// The positions `0..n` in stable order by `before` (`before(i, j)`: position `i` goes first),
 /// as `std::stable_sort` orders them: insertion sort on runs of 32, then bottom-up merges through
