@@ -12,8 +12,8 @@ fn canon(grid: [R, C]Char) -> (List<Bool>, List<Bool>):
     for r in 0..n - 1:
         for c in 0..n - 1:
             if red[R(r), C(c)]:
-                for (dr, dc) in [(0, 0), (0, 1), (1, 0), (1, 1)]: red[R(r + dr), C(c + dc)] ^= true
+                for (dr, dc) in [(0, 0), (0, 1), (1, 0), (1, 1)]: red[R(r + dr), C(c + dc)] = not red[R(r + dr), C(c + dc)]
     ([red[r, C.last!] for r in R], [red[R.last!, c] for c in C])
 
 let forms = Counter([canon(read<[R, C]Char>()) for _ in 0..g])
-print(forms.values().sum(of: k => k * (k - 1) / 2))
+print(forms.values.sum(of: k => k * (k - 1) / 2))
