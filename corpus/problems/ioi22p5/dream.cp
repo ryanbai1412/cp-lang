@@ -14,7 +14,7 @@ fn call(op: 0..3):
     assert calls[op] <= 40000, "too many machine calls"
 
 var in_machine: [Insect]Bool = false
-var held: Counter<0..=1e9, 0..=n> = Counter()  // insects inside, per type
+var held: Counter<0..=1e9> = Counter()  // insects inside, per type
 var with_count: [0..=n]Int = 0                 // types inside, per group size
 with_count[0] = n
 var top = 0
@@ -28,7 +28,7 @@ fn move(i: Int, into: Bool):
     let d = if into: c + 1 else: c - 1
     with_count[c] -= 1
     with_count[d] += 1
-    held[kind[x]] = d
+    held.set(kind[x], d)
     if into: top max= d
     elif top == c and with_count[c] == 0: top -= 1
 

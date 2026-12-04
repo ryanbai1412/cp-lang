@@ -17,7 +17,7 @@ let k = max(g.deg(v) for v in V)! / 2 * 2 + 1  // the least odd k >= every degre
 let dist = bfs(g, from: [V.find(v => g.deg(v) < k)!])
 var colour: [V]?Int = None
 for u in V.sort(by: v => dist[v]!).rev:
-    let taken = Set(colour[v] for v in g.next(u))
-    colour[u] = (1..=k).find(c => Some(c) not in taken)
+    let taken = Set(c for v in g.next(u) if let c = colour[v])
+    colour[u] = (1..=k).find(c => c not in taken)
 print(k)
 for v in V: print(colour[v]!)

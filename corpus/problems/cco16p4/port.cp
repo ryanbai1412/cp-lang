@@ -14,7 +14,7 @@ domain Col = 0..n
 
 fn red(ch: Char) -> Int = Int(ch == 'R')
 
-var seen: Counter<(List<Int>, List<Int>), 0..=10_000> = Counter()
+var seen: Counter<(List<Int>, List<Int>)> = Counter()
 var pairs = 0
 for _ in 0..g:
     let grid: [Row, Col]Char = read()
@@ -23,5 +23,5 @@ for _ in 0..g:
         [sum(red(grid[r, c]) for r in Row) % 2 for c in Col],
     )
     pairs += seen[key]
-    seen[key] += 1
+    seen.add(key, 1)
 print(pairs)

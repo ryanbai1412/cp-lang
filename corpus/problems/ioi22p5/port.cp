@@ -17,7 +17,7 @@ let kind = read<[Insect]0..=1e9>()
 let limit = 40000
 var (ins, outs, presses) = (0, 0, 0)
 var in_machine: [Insect]Bool = false
-var held: Counter<0..=1e9, 0..=n> = Counter()
+var held: Counter<0..=1e9> = Counter()
 var types_with: [0..=n]Int = 0
 var top = 0
 
@@ -30,7 +30,7 @@ fn move_inside(i: Int):
     let c = held[kind[x]]
     types_with[c] -= 1
     types_with[c + 1] += 1
-    held[kind[x]] = c + 1
+    held.set(kind[x], c + 1)
     top max= c + 1
 
 fn move_outside(i: Int):
@@ -42,7 +42,7 @@ fn move_outside(i: Int):
     let c = held[kind[x]]
     types_with[c] -= 1
     types_with[c - 1] += 1
-    held[kind[x]] = c - 1
+    held.set(kind[x], c - 1)
     if top == c and types_with[c] == 0: top -= 1
 
 fn press_button() -> Int:

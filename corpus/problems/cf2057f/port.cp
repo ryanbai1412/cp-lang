@@ -19,7 +19,7 @@ domain Pos = 0..n
 let a: [Pos]1..=1e9 = read()
 let ks: [q]1..=1e9 = read()
 let window = prefix(a)
-let (C, cuts) = compress(a + [2 * x for x in a])
+let (C, cuts) = compress(a.map(x => Int(x)).collect() + [2 * x for x in a])
 let cap = ks.max()! + a.max()!
 let by_k = (0..q).sorted(by: i => ks[i])
 

@@ -58,8 +58,8 @@ corpus/problems/atcoder_dp_l/dream.cp	check	next	pass
 corpus/problems/atcoder_dp_l/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_m/dream.cp	check	next	pass	
 corpus/problems/atcoder_dp_m/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_n/dream.cp	check	next	reject	E0302: expected `Range<I>`, found `Piece<I>`
-corpus/problems/atcoder_dp_n/port.cp	check	next	reject	E0302: expected `Range<I>`, found `Piece<I>`
+corpus/problems/atcoder_dp_n/dream.cp	check	next	pass	
+corpus/problems/atcoder_dp_n/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_o/dream.cp	check	next	pass	
 corpus/problems/atcoder_dp_o/port.cp	check	next	pass	
 corpus/problems/atcoder_dp_p/dream.cp	check	next	pass	
@@ -169,7 +169,7 @@ corpus/problems/cco09p4/port.cp	check	next	pass
 corpus/problems/cco16p2/port.cp	check	next	pass	
 corpus/problems/cco16p3/port.cp	check	next	pass	
 corpus/problems/cco16p4/dream.cp	check	next	pass	
-corpus/problems/cco16p4/port.cp	check	next	reject	E0302: expected `Counter<Tuple2<List<Int>, List<Int>>, 0..=10000>`, found `Counter<Tuple2<List<Int>, List<Int>>, Int>`
+corpus/problems/cco16p4/port.cp	check	next	pass	
 corpus/problems/cco16p5/port.cp	check	next	pass	
 corpus/problems/cco16p6/port.cp	check	next	pass	
 corpus/problems/cco17p1/port.cp	check	next	pass	
@@ -268,8 +268,8 @@ corpus/problems/cf2057d/dream.cp	check	next	reject	E0606: `Span` does not implem
 corpus/problems/cf2057d/port.cp	check	next	pass	
 corpus/problems/cf2057e2/dream.cp	check	next	pass	
 corpus/problems/cf2057e2/port.cp	check	next	pass	
-corpus/problems/cf2057f/dream.cp	check	next	reject	E0606: `Array<Pos, 1..=1000000000>` does not implement `Add`
-corpus/problems/cf2057f/port.cp	check	next	reject	E0606: `Array<Pos, 1..=1000000000>` does not implement `Add`
+corpus/problems/cf2057f/dream.cp	check	next	pass	
+corpus/problems/cf2057f/port.cp	check	next	pass	
 corpus/problems/cf2057h/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `List<0..=1000000000>`
 corpus/problems/cf2057h/port.cp	check	next	pass	
 corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
@@ -567,7 +567,7 @@ corpus/problems/cf2178f/port.cp	check	next	pass
 corpus/problems/cf2178g/dream.cp	check	next	pass	
 corpus/problems/cf2178g/port.cp	check	next	pass	
 corpus/problems/cf2178h/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2178h/port.cp	check	next	reject	E0606: `0..=2000000000` does not implement `Add`
+corpus/problems/cf2178h/port.cp	check	next	pass	
 corpus/problems/cf2178i/dream.cp	check	next	pass	
 corpus/problems/cf2178i/port.cp	check	next	pass	
 corpus/problems/cf2180a/dream.cp	check	next	pass	
@@ -800,7 +800,7 @@ corpus/problems/cheerio1s1/port.cp	check	next	pass
 corpus/problems/cheerio1s2/port.cp	check	next	pass	
 corpus/problems/cheerio1s3/dream.cp	check	next	pass	
 corpus/problems/cheerio1s3/port.cp	check	next	pass	
-corpus/problems/cheerio1s5/port.cp	check	next	reject	E0201: no `S` in scope
+corpus/problems/cheerio1s5/port.cp	check	next	pass	
 corpus/problems/coci06c1p6/port.cp	check	next	pass	
 corpus/problems/coci10c7p4/port.cp	check	next	pass	
 corpus/problems/coci11c4p4/port.cp	check	next	pass	
@@ -1021,8 +1021,8 @@ corpus/problems/ioi21p4/port.cp	check	next	pass
 corpus/problems/ioi22p2/dream.cp	check	next	reject	E0102: expected an expression, found the end of the line
 corpus/problems/ioi22p2/port.cp	check	next	reject	E0501: derived `Eq` for `Step`
 corpus/problems/ioi22p4/port.cp	check	next	pass	
-corpus/problems/ioi22p5/dream.cp	check	next	reject	E0302: expected `Counter<0..=1000000000, a range with run-time ends>`, found `Counter<0..=1000000000, Int>`
-corpus/problems/ioi22p5/port.cp	check	next	reject	E0302: expected `Counter<0..=1000000000, a range with run-time ends>`, found `Counter<0..=1000000000, Int>`
+corpus/problems/ioi22p5/dream.cp	check	next	pass	
+corpus/problems/ioi22p5/port.cp	check	next	pass	
 corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`
 corpus/problems/ioi25_festival/port.cp	check	next	reject	E0606: `Filtered<Slice<List<C>>, C>` does not implement `Indexed`
 corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0501: an operator on `Cut<Int>` (its operator trait)
@@ -1036,7 +1036,7 @@ corpus/problems/ioi25_worldmap/dream.cp	check	next	reject	E0501: decorator `@gra
 corpus/problems/ioi25_worldmap/port.cp	check	next	reject	E0501: type Value
 corpus/problems/ioi94p1/port.cp	check	next	reject	E0701: `()` has 2 impls of `Alike` that fit here: write the trait's arguments
 corpus/problems/ioi96p1/dream.cp	check	next	reject	E0606: `0..=200` does not implement `Add`
-corpus/problems/ioi99p2/port.cp	check	next	reject	E0201: no `T` in scope
+corpus/problems/ioi99p2/port.cp	check	next	pass	
 corpus/problems/ioi99p6/port.cp	check	next	pass	
 corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `Array<E, 1..=stations>`, found `Array<E, a range with run-time ends>`
 corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `Tuple3<Int, Int, 0..=2>` indexes a `[Tuple3<0..=n, 0..=limit, 0..=2>]` array: index it with a `Tuple3<0..=n, 0..=limit, 0..=2>`
@@ -1049,7 +1049,7 @@ corpus/problems/mccc4j4/dream.cp	check	next	pass
 corpus/problems/mccc4j4/port.cp	check	next	pass	
 corpus/problems/mccc4j5/port.cp	check	next	pass	
 corpus/problems/mccc5j3/port.cp	check	next	pass	
-corpus/problems/mccc5j4/port.cp	check	next	reject	E0201: no `P` in scope
+corpus/problems/mccc5j4/port.cp	check	next	pass	
 corpus/problems/mccc5j5/port.cp	check	next	pass	
 corpus/problems/mccc6s3/port.cp	check	next	pass	
 corpus/problems/mmcc14p3/port.cp	check	next	reject	E0302: expected `Bool`, found `()`
@@ -1059,7 +1059,7 @@ corpus/problems/nccc10s2/port.cp	check	next	pass
 corpus/problems/nccc10s3/port.cp	check	next	reject	E0302: expected `Range<a range with run-time ends>`, found `Range<Int>`
 corpus/problems/nccc10s4/port.cp	check	next	reject	E0501: `if let` on a `Corner`
 corpus/problems/nccc8s1/port.cp	check	next	pass	
-corpus/problems/nccc8s2/port.cp	check	next	reject	E0201: no `P` in scope
+corpus/problems/nccc8s2/port.cp	check	next	pass	
 corpus/problems/nccc8s3/dream.cp	check	next	pass	
 corpus/problems/nccc8s3/port.cp	check	next	pass	
 corpus/problems/nccc8s4/port.cp	check	next	pass	
@@ -1067,7 +1067,7 @@ corpus/problems/nccc9s1/port.cp	check	next	pass
 corpus/problems/nccc9s2/port.cp	check	next	pass	
 corpus/problems/nccc9s3/port.cp	check	next	pass	
 corpus/problems/nccc9s4/port.cp	check	next	pass	
-corpus/problems/neerc10k/port.cp	check	next	reject	E0302: expected `Set<<error>>`, found `List<?Int>`
+corpus/problems/neerc10k/port.cp	check	next	pass	
 corpus/problems/noi01p1/port.cp	check	next	pass	
 corpus/problems/noi01p5/port.cp	check	next	pass	
 corpus/problems/noi02p1/dream.cp	check	next	pass	
@@ -1148,7 +1148,7 @@ corpus/problems/noi23p2/port.cp	check	next	pass
 corpus/problems/noi23p4/port.cp	check	next	reject	E0606: `List<(u: City, v: City, w: Int)>` does not implement `Seq`
 corpus/problems/noimps22p1/port.cp	check	next	reject	E0501: decorator `@gen`
 corpus/problems/noimps22p4/port.cp	check	next	pass	
-corpus/problems/noimps22p5/port.cp	check	next	reject	E0201: no `S` in scope
+corpus/problems/noimps22p5/port.cp	check	next	pass	
 corpus/problems/noimps23p1/port.cp	check	next	pass	
 corpus/problems/noip00p1/port.cp	check	next	pass	
 corpus/problems/noip00p4/port.cp	check	next	pass	
