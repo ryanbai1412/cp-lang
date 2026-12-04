@@ -28,7 +28,7 @@ let phases: List<(Agent, Int)> = [(1, 3), (0, 11), (1, 22), (0, 35), (1, 55), (0
 var climbs: List<Bool> = []
 for (who, steps) in phases:
     for _ in 0..steps:
-        if who.ord == 1 and climbs.len > 0 and not climbs.last!: climbs.last! = true
+        if who.ord == 1 and climbs.len > 0 and not climbs.last!: climbs[climbs.len - 1] = true
         else: climbs.extend([who.ord == 0, who.ord == 1])
 
 print(climbs.len)

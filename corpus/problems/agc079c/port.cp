@@ -79,7 +79,7 @@ fn solve() -> ?Int:
             if top.opp_below: parity.unite(x, runs.last!.head, differ: true)
         else:
             let nxt = succ[top.head]!
-            runs.last!.head = nxt
+            runs[runs.len - 1].head = nxt
             parity.unite(x, nxt, differ: false)
 
     fn pop_value(x: Val) -> Bool:

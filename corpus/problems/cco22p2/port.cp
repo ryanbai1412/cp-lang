@@ -50,14 +50,14 @@ fn stay_dry() -> ?[Market]Plan:
                 plan[j].right -= take
                 shifted.add(j.r..i.l, take)
                 if take == count: spare.pop()
-                else: spare.last!.count -= take
+                else: spare[spare.len - 1].count -= take
             left += need
             buy -= need
         plan[i] = Plan(left, buy, right)
         came = right
         if total > right:
             while let Some(top) = spare.last, top.below >= right: spare.pop()
-            if let Some(top) = spare.last: spare.last!.count = right - top.below
+            if let Some(top) = spare.last: spare[spare.len - 1].count = right - top.below
             total = right
     let moved = shifted.finish()
     for i in Market:
