@@ -15,7 +15,7 @@ const B = 1200
 
 let (a, b, c): (Z, Z, Z) = read()
 let comb = Comb<Z>()
-let inv_c = 1 / c
+let inv_c = Z(1) / c
 
 fn coeffs_of_power(m: Int) -> List<Z>:
     if m == 0: return [Z(1)]

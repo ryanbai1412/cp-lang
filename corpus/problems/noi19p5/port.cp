@@ -15,8 +15,8 @@
 type Z = Mod<998_244_353>
 
 let (n, m, kind): (3..=1e7, 1..=5e5, 1..=2) = read()
-let half = 1 / Z(2)
-let inv_falling_n = [1 / falling(n, t + 1) for t in 0..3]
+let half = Z(1) / Z(2)
+let inv_falling_n = [Z(1) / falling(n, t + 1) for t in 0..3]
 
 // The quadratic through (0, ys[0]), (1, ys[1]), (2, ys[2]), at x.
 fn at(ys: List<Z>, x: Z) -> Z = (
