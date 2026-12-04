@@ -216,6 +216,14 @@ pub fn runtime_key() -> String {
     format!("{:016x}", fnv(&text))
 }
 
+/// The worker's file holding a compile's wall time in ms (check bench.corpus-front); `cpl-harness`,
+/// which cannot depend on this crate, writes it by this name.
+pub const FRONT_MS: &str = "front.ms";
+
+/// The worker's files that time the host, not the case: each holds a count of ms, and two runs
+/// of one case differ in them, so no comparison of runs reads them.
+pub const HOST_TIMING: &[&str] = &[FRONT_MS];
+
 pub static ERROR_TYPED: std::sync::Mutex<std::collections::BTreeSet<u64>> =
     std::sync::Mutex::new(std::collections::BTreeSet::new());
 
@@ -271,7 +279,7 @@ impl<'a> Forms<'a> {
             }
             None if limit == LIMIT => {
                 let stopped = read("timeout").is_some_and(|t| t == "compile");
-                let ms = (read("front.ms").and_then(|t| t.parse().ok()))
+                let ms = (read(FRONT_MS).and_then(|t| t.parse().ok()))
                     .or_else(|| stopped.then(|| LIMIT.as_millis() as u64));
                 FRONT.lock().unwrap().insert(path.to_path_buf(), ms);
             }

@@ -2,7 +2,7 @@
 //! different order, leaves byte-identical files (diagnostics, each form's output, the emitted
 //! C++). A worker's std is loaded once and shared, so order is where nondeterminism would show.
 
-use crate::run::{Ended, Worker, LIMIT};
+use crate::run::{Ended, Worker, HOST_TIMING, LIMIT};
 use std::path::{Path, PathBuf};
 
 /// A case whose two passes left different files, and the first such file.
@@ -22,7 +22,12 @@ pub fn check(cases: &[(String, PathBuf)], out: &Path, workers: usize) -> (Vec<Sp
     let paths: Vec<&Path> = cases.iter().map(|(_, p)| p.as_path()).collect();
     let a = pass(cases, &paths, &forward, &out.join("a"), &[], workers);
     let b = pass(cases, &paths, &backward, &out.join("b"), &[], workers);
-    compare(cases, out, (&a, &b), |_| true)
+    compare(cases, out, (&a, &b), compared)
+}
+
+/// Whether two runs' copies of file `name` must match: every file but the host's timings.
+pub fn compared(name: &str) -> bool {
+    !HOST_TIMING.contains(&name)
 }
 
 /// The cases both passes finished whose files named `keep` differ between `out/a` and `out/b`,
@@ -137,6 +142,23 @@ mod tests {
             first_difference(&a, &b, |_| true).as_deref(),
             Some("raw.out")
         );
+        let _ = std::fs::remove_dir_all(&t);
+    }
+
+    #[test]
+    fn runs_that_differ_only_in_host_timing_do_not_split() {
+        let t = std::env::temp_dir().join(format!("cpl-det-timing-{}", std::process::id()));
+        let (a, b) = (t.join("a"), t.join("b"));
+        for (d, ms) in [(&a, "12"), (&b, "13")] {
+            std::fs::create_dir_all(d).unwrap();
+            crate::artifact::write(d.join("c++"), "int main(){}").unwrap();
+            for name in HOST_TIMING {
+                crate::artifact::write(d.join(name), ms).unwrap();
+            }
+        }
+        assert_eq!(first_difference(&a, &b, compared), None);
+        crate::artifact::write(b.join("c++"), "int main(){return 1;}").unwrap();
+        assert_eq!(first_difference(&a, &b, compared).as_deref(), Some("c++"));
         let _ = std::fs::remove_dir_all(&t);
     }
 }
