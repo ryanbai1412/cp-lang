@@ -35,7 +35,7 @@ let act = Action<?Low, Int>(
     over: Monoid(id: None, op: merge),
     commutes: true,
 )
-var low = SegTree<Cut, ?Low, Int>(Monoid(id: None, op: merge), [Cut] c => Low(0, c, c, 0), act:)
+var low = SegTree<Cut, ?Low, Int>(Monoid(id: None, op: merge), [Cut] c => Some(Low(0, c, c, 0)), act:)
 
 fn cover(i: Item, d: Int):
     let (lo, hi) = minmax(p[i], s[i])

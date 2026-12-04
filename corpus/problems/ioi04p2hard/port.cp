@@ -58,11 +58,11 @@ offer_y(n, 0)
 for i in (0..n).rev:
     let prev = stop[if i > 0: i - 1 else: 0]
     dx = walk_y[n] - walk_y[i]
-    dx min= upto(y_below, prev.x) + prev.x - walk_y[i]
-    dx min= upto(y_above, -prev.x) - prev.x - walk_y[i]
+    if let u = upto(y_below, prev.x): dx min= u + prev.x - walk_y[i]
+    if let u = upto(y_above, -prev.x): dx min= u - prev.x - walk_y[i]
     dy = walk_x[n] - walk_x[i]
-    dy min= upto(x_below, prev.y) + prev.y - walk_x[i]
-    dy min= upto(x_above, -prev.y) - prev.y - walk_x[i]
+    if let u = upto(x_below, prev.y): dy min= u + prev.y - walk_x[i]
+    if let u = upto(x_above, -prev.y): dy min= u - prev.y - walk_x[i]
     offer_x(i, dx)
     offer_y(i, dy)
 
