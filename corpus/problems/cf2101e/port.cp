@@ -16,7 +16,7 @@ use std.tree.Centroids
 
 type Far<V> = (depth: Int, branch: V)
 
-struct Best<V>:
+struct Best<V: Eq + Clone>:
     far: ?Far<V>
     other: ?Int
 
@@ -24,12 +24,12 @@ struct Best<V>:
         let top = far ?? return None
         if top.branch == br: other else: Some(top.depth)
 
-fn merge<V>(a: Best<V>, o: Best<V>) -> Best<V>:
-    let x = a.far ?? return o
-    let y = o.far ?? return a
-    if x.branch == y.branch: Best((max(x.depth, y.depth), x.branch), max(a.other, o.other))
-    elif y.depth > x.depth: Best(y, max(Some(x.depth), o.other))
-    else: Best(x, max(a.other, Some(y.depth)))
+fn merge<V: Eq + Clone>(a: Best<V>, o: Best<V>) -> Best<V>:
+    let x = a.far ?? return o.clone()
+    let y = o.far ?? return a.clone()
+    if x.branch == y.branch: Best((depth: max(x.depth, y.depth), branch: x.branch.clone()), max(a.other, o.other))
+    elif y.depth > x.depth: Best(y.clone(), max(Some(x.depth), o.other))
+    else: Best(x.clone(), max(a.other, Some(y.depth)))
 
 @!multitest
 let n: 1..=70_000 = read()
@@ -49,7 +49,7 @@ for round in 2..:
         var bests = List.filled(max_d + 1, Best<V>(None, None))
         for (u, d, br) in piece if max_budget[u] > 0 and max_budget[u] >= d:
             let idx = min(max_d, max_budget[u] - d)
-            bests[idx] = merge(bests[idx], Best((d, br), None))
+            bests[idx] = merge(bests[idx], Best((depth: d, branch: br), None))
         for i in (0..bests.len - 1).rev: bests[i] = merge(bests[i], bests[i + 1])
         for (u, d, br) in piece if s[u] == '1':
             if let far = bests[d].best_other(br): next_dist[u] max= d + far

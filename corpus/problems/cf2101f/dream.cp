@@ -42,7 +42,7 @@ fn layer_counts(start: Node, parent: Node) -> List<Int>:
     var layer = [(start, parent)]
     while not layer.is_empty:
         counts.push(layer.count((v, _) => is_vertex(v)))
-        layer = [(w, v) for (v, p) in layer for w in adj[v] if w != p]
+        layer = [(w, v) for (v, p) in layer, w in adj[v] if w != p]
     counts
 
 var ans: Z = 0

@@ -22,7 +22,7 @@ use std.tree.Centroids
 
 type Far<V> = (depth: Int, branch: V)
 
-struct Best<V>:
+struct Best<V: Eq + Clone>:
     far: ?Far<V>
     other: ?Int
 
@@ -30,12 +30,12 @@ struct Best<V>:
         let top = far ?? return None
         if top.branch == br: other else: Some(top.depth)
 
-fn merge<V>(a: Best<V>, o: Best<V>) -> Best<V>:
-    let x = a.far ?? return o
-    let y = o.far ?? return a
-    if x.branch == y.branch: Best((max(x.depth, y.depth), x.branch), max(a.other, o.other))
-    elif y.depth > x.depth: Best(y, max(x.depth, o.other))
-    else: Best(x, max(a.other, y.depth))
+fn merge<V: Eq + Clone>(a: Best<V>, o: Best<V>) -> Best<V>:
+    let x = a.far ?? return o.clone()
+    let y = o.far ?? return a.clone()
+    if x.branch == y.branch: Best((depth: max(x.depth, y.depth), branch: x.branch.clone()), max(a.other, o.other))
+    elif y.depth > x.depth: Best(y.clone(), max(Some(x.depth), o.other))
+    else: Best(x.clone(), max(a.other, Some(y.depth)))
 
 @!multitest
 let n: 1..=70_000 = read()
@@ -53,7 +53,7 @@ for round in 2..:
         var buckets = List.filled(max_d + 1, Best<V>(None, None))
         for (u, d, br) in cd.piece(c) if max_budget[u] >= d and max_budget[u] > 0:
             let idx = min(max_d, max_budget[u] - d)
-            buckets[idx] = merge(buckets[idx], Best((d, br), None))
+            buckets[idx] = merge(buckets[idx], Best((depth: d, branch: br), None))
         var bests = buckets
         for d in (0..max_d).rev: bests[d] = merge(bests[d], bests[d + 1])
         for (u, d, br) in cd.piece(c) if s[u] == '1':
