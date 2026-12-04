@@ -20,6 +20,7 @@ super::msgs! {
     C_TERNARY = REMOVED_SYNTAX, "CP Lang has no `c ? a : b`";
     CPP_VALUE = REMOVED_SYNTAX, "`{}` is C++; CP Lang writes the value as `{}`";
     REVERSED_SLICE = EXPECTED_TOKEN, "CP Lang reverses with `.rev`, not `[::-1]`";
+    SPLIT_READ = UNEXPECTED_TOKEN, "CP Lang reads input with `read`, not by splitting a line";
     BANG_NOT = UNEXPECTED_TOKEN, "`!` doesn't negate in CP Lang";
     CMP_TOKEN = UNEXPECTED_TOKEN, "CP Lang compares with `{}`, not `{}`";
     THREE_WAY = REMOVED_SYNTAX, "CP Lang has no `<=>`: `cmp(a, b)` is the three-way comparison";

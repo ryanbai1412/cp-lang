@@ -535,4 +535,56 @@ impl Parser<'_> {
                 .with_help(habits::PYTHON_FORMAT.say(&[]))
         })
     }
+
+    /// The CP Lang type of `n, m = map(int, input().split())`, Python's read of a line of
+    /// numbers, when the statement ahead is one.
+    pub(in crate::parser) fn split_read_ahead(&self) -> Option<&'static str> {
+        let mut eq = 1;
+        while self.nth(eq) == T::Comma && self.nth(eq + 1) == T::Ident {
+            eq += 2;
+        }
+        let read = eq > 1
+            && self.nth(eq) == T::Eq
+            && habits::SPLIT_READS
+                .iter()
+                .any(|w| *w == self.nth_text(eq + 1))
+            && self.nth(eq + 2) == T::LParen;
+        let ty = habits::C_CASTS
+            .iter()
+            .find(|c| c.0.iter().any(|w| *w == self.nth_text(eq + 3)));
+        ty.filter(|_| read && self.at(T::Ident)).map(|c| c.1)
+    }
+
+    /// The read's one error, and the statement as one missing value whose tokens are skipped:
+    /// none of the right side's names are CP Lang's, and binding the names to a missing value
+    /// would leave their types an error no checker diagnostic explains.
+    pub(in crate::parser) fn split_read(&mut self) -> bool {
+        let Some(ty) = self.split_read_ahead() else {
+            return false;
+        };
+        let (start, mut eq) = (self.span().start, 1);
+        while self.nth(eq) != T::Eq {
+            eq += 1;
+        }
+        let names = self.src_text(start, self.nth_span(eq - 1).end);
+        let from = self.nth_span(eq + 1).start;
+        let skip = self.nth_closes(eq + 2).unwrap_or(eq + 1);
+        self.start(NodeKind::ExprStmt);
+        self.start(NodeKind::MissingExpr);
+        (0..=skip).for_each(|_| self.bump_as(T::Skipped));
+        self.finish();
+        self.finish();
+        let end = self.prev_token().map_or(from, |t| t.span.end).max(from);
+        let new = format!("let {names}: {ty} = read()");
+        self.diagnostics.push(
+            (msgs::foreign::SPLIT_READ.error(Span::new(from, end), &[]))
+                .with_help(habits::TUPLE_ASSIGN.say(&[]))
+                .with_fix(
+                    habits::WRITE.say(&[&new]),
+                    Span::new(start, end),
+                    new.clone(),
+                ),
+        );
+        true
+    }
 }

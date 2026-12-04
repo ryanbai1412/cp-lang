@@ -550,6 +550,9 @@ pub static NEW_WORDS: [&str; 1] = ["new"];
 pub static CASE_WORDS: [&str; 1] = ["case"];
 pub static NPOS_WORDS: [&str; 1] = ["npos"];
 pub static FORMAT_WORDS: [&str; 1] = ["format"];
+/// Python's line read converted per word, `map(int, input().split())` (`tuple_assign`): the
+/// call's word, then a type word from [`C_CASTS`].
+pub static SPLIT_READS: [&str; 1] = ["map"];
 
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).
@@ -732,7 +735,7 @@ pub static SAME_PLACE: Shape = shape(
 pub static TUPLE_ASSIGN: Shape = shape(
     "tuple_assign",
     codes::UNEXPECTED_TOKEN,
-    "CP Lang reads numbers by token, so the names are declared as a tuple read",
+    "CP Lang reads numbers by token: `let n, m: Int = read()`",
     "",
 );
 pub static TUPLE_ASSIGN_2: Shape = shape(
