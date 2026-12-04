@@ -7861,6 +7861,11 @@ core-09/sqrt-negative-trap.cp	run	cpp	pass
 core-09/sqrt-negative-trap.cp	run	engine	pass	
 core-09/sqrt-negative-trap.cp	run	interp	pass	
 core-09/standard-and-user-contexts.cp	check	next	unbuilt	check: program:8:1: slice: a `with` block
+core-09/std-precondition-checks-are-asserts.cp	check	next	pass	
+core-09/std-precondition-checks-are-asserts.cp	run	canonical	pass	
+core-09/std-precondition-checks-are-asserts.cp	run	cpp	pass	
+core-09/std-precondition-checks-are-asserts.cp	run	engine	pass	
+core-09/std-precondition-checks-are-asserts.cp	run	interp	pass	
 core-09/stress-cache-cold-agrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-09/stress-cache-cold-disagrees.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
 core-09/stress-finds-broken-law.cp	check	next	unbuilt	`cpl stress --seed 1`: Unbuilt facade query, row 6 of migration.md's stage 5 table
@@ -18684,7 +18689,7 @@ std-seq/chunks-on-generic-indexed.cp	run	engine	pass
 std-seq/chunks-on-generic-indexed.cp	run	interp	pass	
 std-seq/chunks-uneven-and-empty.cp	check	next	pass	
 std-seq/chunks-uneven-and-empty.cp	run	canonical	pass	
-std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 80e6f386549fdc8b.cpp: | 80e6f386549fdc8b.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
+std-seq/chunks-uneven-and-empty.cp	run	cpp	no-cxx	g++ failed on 5d0086ca1718e796.cpp: | 5d0086ca1718e796.cpp: In instantiation of ‘int f9(B&&) [with B = f23<f11(S19, U22)::<lambda(S26)>&>(S19, f11(S19, U22)::<l
 std-seq/chunks-uneven-and-empty.cp	run	engine	pass	
 std-seq/chunks-uneven-and-empty.cp	run	interp	pass	
 std-seq/chunks-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
@@ -19400,9 +19405,9 @@ std-seq/seq-u15-zip-and-items.cp	run	cpp	pass
 std-seq/seq-u15-zip-and-items.cp	run	engine	pass	
 std-seq/seq-u15-zip-and-items.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys-cost.cp	check	next	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	canonical	pass	canonical IR: events uncompared: traced past budget
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	cpp	pass	
-std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	
+std-seq/seq-u16-rev-keeps-keys-cost.cp	run	engine	pass	engine: events uncompared: traced past budget
 std-seq/seq-u16-rev-keeps-keys-cost.cp	run	interp	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	check	next	pass	
 std-seq/seq-u16-rev-keeps-keys.cp	run	canonical	pass	
@@ -19850,17 +19855,17 @@ std-seq/views-keep-their-source-through-impl-bounds.cp	run	engine	pass
 std-seq/views-keep-their-source-through-impl-bounds.cp	run	interp	pass	
 std-seq/windows-k-at-and-past-len.cp	check	next	pass	
 std-seq/windows-k-at-and-past-len.cp	run	canonical	pass	
-std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 43476e70118f4e69.cpp: | 43476e70118f4e69.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
+std-seq/windows-k-at-and-past-len.cp	run	cpp	no-cxx	g++ failed on 4f45021a439fc8aa.cpp: | 4f45021a439fc8aa.cpp: In instantiation of ‘int f3(B&&) [with B = f16<f4(S14)::<lambda(S5)>&>(S14, f4(S14)::<lambda(S5)>&):
 std-seq/windows-k-at-and-past-len.cp	run	engine	pass	
 std-seq/windows-k-at-and-past-len.cp	run	interp	pass	
 std-seq/windows-longer-than-list.cp	check	next	pass	
 std-seq/windows-longer-than-list.cp	run	canonical	pass	
-std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on d11ec83ba26e45a0.cpp: | d11ec83ba26e45a0.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
+std-seq/windows-longer-than-list.cp	run	cpp	no-cxx	g++ failed on 627f6c66caa57dd5.cpp: | 627f6c66caa57dd5.cpp: In instantiation of ‘int f3(B&&) [with B = f14<f5(S11, U14)::<lambda(S24)>&>(S11, f5(S11, U14)::<lam
 std-seq/windows-longer-than-list.cp	run	engine	pass	
 std-seq/windows-longer-than-list.cp	run	interp	pass	
 std-seq/windows-of-empty.cp	check	next	pass	
 std-seq/windows-of-empty.cp	run	canonical	pass	
-std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on 125cc57cacac6e44.cpp: | 125cc57cacac6e44.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
+std-seq/windows-of-empty.cp	run	cpp	no-cxx	g++ failed on f1c07ffc985a0315.cpp: | f1c07ffc985a0315.cpp: In instantiation of ‘int f2(B&&) [with B = f13<f3(S14)::<lambda(S4)>&>(S14, f3(S14)::<lambda(S4)>&):
 std-seq/windows-of-empty.cp	run	engine	pass	
 std-seq/windows-of-empty.cp	run	interp	pass	
 std-seq/windows-view-lends-its-source.cp	check	next	pass	E0602: `xs` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`

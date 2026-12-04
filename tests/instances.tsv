@@ -1437,6 +1437,7 @@ core-09/overflow-trap.cp	28	1	28
 core-09/range-store-proved.cp	28	1	28
 core-09/range-store-trap.cp	28	1	28
 core-09/sqrt-negative-trap.cp	65	2	65
+core-09/std-precondition-checks-are-asserts.cp	26	1	26
 core-09/trap-trace-source-names.cp	34	2	34
 core-09/trapped-check-that-holds.cp	53	2	53
 core-09/trig-intrinsics.cp	64	2	64

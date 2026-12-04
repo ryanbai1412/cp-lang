@@ -184,7 +184,15 @@ impl Intr {
     }
     /// The check this operation is, which a build or `with checks` turns off by its name (R09.3).
     pub fn check(self) -> Option<CheckKind> {
-        const CHECKS: [(Intr, CheckKind); 1] = [(Intr::CheckKey, CheckKind::Key)];
+        // A key test is `bounds` (R09.3.10); a check of std's other preconditions is an ordinary
+        // assert there; a value read held to its contract is `reads`. Running out of input is no
+        // check: there is nothing to read past it.
+        const CHECKS: [(Intr, CheckKind); 4] = [
+            (Intr::CheckKey, CheckKind::Key),
+            (Intr::CheckRange, CheckKind::Assert),
+            (Intr::CheckVariant, CheckKind::Assert),
+            (Intr::CheckInput, CheckKind::ReadRange),
+        ];
         CHECKS.iter().find(|&&(i, _)| i == self).map(|&(_, k)| k)
     }
     /// The arguments it stores, so a caller's owned heap value passed there moves in (R05.2.2).
