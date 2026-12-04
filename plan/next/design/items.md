@@ -88,10 +88,101 @@ Every `Decls` field lands in one query or is deleted with a reason; I1 publishes
 `module_errors`, `item_errors`, `refused`, `misdeclared`, `absent`: per-query diagnostics);
 fill-order state (`dom_rows_made`, `dom_seen`, `dom_made`, `rejected_bodies`, `refused_fns`);
 indexes (`impls_by_*`, `impls_ranked`, `marks_by`, `item_fns`, `top_dom_names`: private to
-`members`/`impls_for`); `statements` (no caller); the synthesized-item tables of 2c. Name tables
+`members`/`impls_for`); the synthesized-item tables of 2c. `statements` becomes `top(program)`. Name tables
 (`item_type_names`, `use_names`, `decorator_names`) move to check's `resolve(item)`.
 `domain_params`/`ordered_params` are computed inside `body(item)` (only its own body reads them);
 `ret_holes`, `fresh_slots`, `place_pairs` are part of `Signature`.
+
+#### The `Decls` field table (I1; reviewed before I3 starts)
+
+One line per field of today's `Decls` (decls.rs), from the research's Appendix A plus the two
+fields added since (`top_types`, `impls_by_trait_head`). "Deleted" says why nothing replaces it.
+
+| Field | Lands in | Why |
+|---|---|---|
+| `fns` | `signature(item)` | a fn's header is its item's signature; synthesized fns by their 2c key |
+| `item_fns` | deleted | index from item to its fns, private to `members` |
+| `structs` | `signature(item)` | the struct's header |
+| `traits` | `signature(item)` | the trait's header and member signatures |
+| `impls` | `module_index(module)`, `signature(item)` | the module lists its impls; each impl's header is its signature |
+| `item_type_names` | check's `resolve(item)` | names a header's types resolved to: an editor fact of the item |
+| `use_names` | check's `resolve(item)` | the same, for a `use` line |
+| `decorator_names` | check's `resolve(item)` | the same, for a decorator |
+| `views` | `scope(module)` | what each name means in a module |
+| `ambiguous` | `scope(module)` | the names two `use` lines import as different items |
+| `module_names` | `modules(program)`, `lib_modules(lib)` | a `ModuleId` carries its path |
+| `of_std` | `lib_modules(std)` | a module of std is one std's library lists |
+| `within` | `item_tree(file)` | an inline `mod`'s parent is syntax |
+| `exports` | `scope(module)` | what a module declares or exports, read by `m.f` |
+| `program` | deleted | the `ProgramId` keys `modules`, `top` and `top_value` |
+| `core` | deleted | core is a library: `scope` reads it by its `LibId` |
+| `statements` | `top(program)` | its readers (const reads, memo fns, units, the top level) want the ordered top-level list |
+| `module_errors` | deleted | per-query diagnostics |
+| `item_errors` | deleted | per-query diagnostics |
+| `refused` | deleted | per-query diagnostics: `signature` of a refused library item says why |
+| `consts` | `signature(item)` | the const's header |
+| `contexts` | `signature(item)` | the context's header |
+| `struct_sets` | `signature(item)` | the struct's count of sets |
+| `struct_defaults` | `signature(item)` | the struct's parameter defaults |
+| `struct_arity` | `scope(module)` | which of a name's structs a written arity means is name resolution |
+| `tuples` | deleted | synthesized by content (2c) |
+| `member_types` | deleted | `@member(m)` is a mark: core's `module_index` claims it, `role` answers it |
+| `sugar` | `role(vis, r)` | each found by its std marker |
+| `roles` | `role(vis, r)` | the program-level role providers |
+| `records` | deleted | synthesized by content (2c) |
+| `aliases` | `signature(item)` | the alias's header |
+| `errors` | deleted | per-query diagnostics |
+| `misdeclared` | deleted | per-query diagnostics |
+| `absent` | deleted | fill order: `impls_for` sees all impls at once, so no later impl can make two heads meet |
+| `rejected_bodies` | deleted | fill order: a rejected body is `body(item)`'s own diagnostic |
+| `refused_fns` | deleted | fill order: the refusal is the fn's `signature` diagnostic |
+| `methods` | deleted | index private to `members`/`member_names` |
+| `overloads` | `module_index(module)` | the overload groups a module declares |
+| `place_pairs` | `signature(item)` | a place pair's other form is part of the fn's signature |
+| `top_doms` | `top_value(program, name)` | a top-level domain is the global its statement makes |
+| `top_types` | `top_value(program, name)` | the same, for `type Z = Mod(p)` and product domains, with the making statement |
+| `fresh_doms` | deleted | a fresh domain is synthesized by (item, slot) (2c) |
+| `dom_keys` | deleted | synthesized-domain order (2c) |
+| `dom_seen` | deleted | fill order |
+| `dom_rows_made` | deleted | fill order |
+| `dom_random` | deleted | `Uniform`/`Random` rows are derived impls keyed by (origin, kind, k) (2c) |
+| `top_ranges` | `top_value(program, name)` | a range ending at a top-level `let` belongs to that `let`'s value |
+| `ranges_after` | deleted | its order is `top(program)`'s |
+| `enum_rows` | deleted | derived impls (2c), as `dom_random` |
+| `dom_made` | deleted | fill order |
+| `fresh_slots` | `signature(item)` | the result's `domain C` slots |
+| `ret_holes` | `signature(item)` | the result's `_` parameters stay `Ty::Hole` |
+| `top_values` | `top(program)`, `top_value(program, name)` | the ordered list for link; one global per reader |
+| `operators` | `role(vis, r)` | an `@operator` trait is a role claim in `module_index` |
+| `operator_methods` | deleted | a trait's first method is in its `signature` |
+| `literals` | `role(vis, r)` | `@literal` traits are role claims |
+| `domain_params` | check's `body(item)` | only its own body reads them |
+| `ordered_params` | check's `body(item)` | only its own body reads them |
+| `coercions` | `module_index(module)` | `@coerce` marks |
+| `view_fns` | `module_index(module)` | `@view` marks |
+| `memo_homes` | `module_index(module)` | `@memo_table` marks |
+| `role_members` | `role(vis, r)` | a role trait's members come with its provider |
+| `memo_clears` | deleted | `f.clear` is a synthesized memo fn by (origin, kind) (2c) |
+| `from_op` | `module_index(module)` | `@from_op` marks |
+| `op_fns` | `module_index(module)` | `@operator(op)` fn marks |
+| `pattern_fns` | `module_index(module)` | marks |
+| `input_fns` | `module_index(module)` | marks |
+| `test_fns` | `module_index(module)` | `@test` marks of the program's modules |
+| `interactor_fns` | `module_index(module)` | `@interactor` marks of the program's modules |
+| `index_fns` | `module_index(module)` | marks |
+| `marks_by` | deleted | index private to `members`/`impls_for` |
+| `top_dom_names` | deleted | index; a domain's name is its `top_value`'s |
+| `free_forms` | `module_index(module)` | `@free_form` methods; `scope` decides where one is in sight |
+| `seen` | deleted | `modules(program)` is the closure the program loads |
+| `unseen_records` | deleted | synthesized by content (2c) |
+| `impls_by_trait` | deleted | index private to `impls_for` |
+| `impls_by_member` | deleted | index private to `members` |
+| `impls_by_head` | deleted | index private to `members`/`impls_for` |
+| `impls_unheaded` | deleted | index private to `members`/`impls_for` |
+| `impls_by_trait_head` | deleted | index private to `impls_for` |
+| `impls_ranked` | deleted | index private to `impls_for` |
+| `syms` | deleted | names live outside the db (2d) |
+| `core_types` | `scope(module)` | a core type is a name of the core's layer |
 
 ### 2b. One interface: `items::Cx`
 
@@ -155,7 +246,8 @@ binaries, read from `--std <dir>` with an on-disk cache in development; `db.md`)
 | an item added | `scope` of its module and importers; `resolve` of their items; 0 bodies whose `resolve` is unchanged | `incr.add-item-local` |
 | std | never, on any program edit | std-firewall test |
 
-Today: a comment reruns `decls`, `top`, `lends` x16; a signature edit reruns 46 of 89 bodies.
+Today: a comment reruns `decls` and `top` but no `lends` (I1: a settled cycle is verified as
+one, cpl-db `cycle.rs`); a signature edit reruns 46 of 89 bodies.
 
 ## 5. Errors
 
