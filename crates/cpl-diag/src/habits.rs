@@ -730,7 +730,14 @@ pub static STR_TEST: Shape = shape(
     "`{}` tests a `Char`; a string tests every character with `all`: `{}`",
     "",
 );
-pub static BY_TWIN: Shape = shape("by_twin", codes::UNRESOLVED_NAME, "write `{}(by: ..)`", "");
+pub static BY_TWIN: Shape = shape(
+    "by_twin",
+    codes::UNRESOLVED_NAME,
+    "write `{}(by: ..)`",
+    "the sequence becomes the receiver, so the arguments move, which the name alone can't write",
+);
+/// The suffix another language's keyed twin of a fn carries, and the label CP Lang gives the key.
+pub static BY_TWIN_SUFFIX: (&str, &str) = ("_by", "by");
 pub static RENAME_VALUES: Shape = shape(
     "rename_values",
     codes::VALUE_NAME_CASE,

@@ -18,7 +18,6 @@ const CHECKER: &str = "habits: checker port at the cause";
 
 const OWED: &[(&str, &str)] = &[
     ("bad_operands_2", CHECKER),
-    ("by_twin", CHECKER),
     ("changes", CHECKER),
     ("empty_dict", CHECKER),
     ("float_text", CHECKER),

@@ -142,6 +142,20 @@ impl Infer<'_> {
     pub(super) fn no_value(&mut self, span: Span) -> TExpr {
         self.unresolved(span, Wanted::Value)
     }
+    /// `min_by(..)` where a method `min` takes its key `by:`: the help names that method.
+    fn by_twin(&self, n: &str) -> Option<String> {
+        let (suffix, label) = cpl_diag::habits::BY_TWIN_SUFFIX;
+        let base = n.strip_suffix(suffix)?;
+        let sym = self.syms.get(base)?;
+        let mut fns = self.methods.methods_named(sym).to_vec();
+        for tr in self.methods.traits_declaring(sym) {
+            let own = self.methods.trait_fns(tr).into_iter();
+            fns.extend(own.filter(|(n, _)| *n == sym).map(|(_, f)| f));
+        }
+        (fns.iter())
+            .any(|f| self.items.f(*f).params.iter().any(|p| p.label == label))
+            .then(|| cpl_diag::habits::BY_TWIN.say(&[&base]))
+    }
     /// Says `n` names nothing in scope, with the fix the likeliest meaning makes.
     fn unscoped(&mut self, n: &str, span: Span) {
         let mut msg = Msg::verdict(
@@ -168,6 +182,8 @@ impl Infer<'_> {
                     title: format!("change to `{f}`"),
                     edits: vec![(self.b.item.at(span), f.to_string())],
                 }));
+        } else if let Some(help) = self.by_twin(n) {
+            msg.help = Some(help);
         } else if let Some(near) = self.closest_name(n) {
             msg.help = Some(format!("did you mean `{near}`?"));
             msg.fixes.push(cpl_base::msg::Fix {
