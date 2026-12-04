@@ -250,8 +250,8 @@ corpus/problems/cf2002e/dream.cp	check	next	pass
 corpus/problems/cf2002e/port.cp	check	next	pass	
 corpus/problems/cf2006d/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
 corpus/problems/cf2006d/port.cp	check	next	pass	
-corpus/problems/cf2021d/dream.cp	check	next	reject	E0203: `S` is not bound by the iteration role's trait (R11.6.1)
-corpus/problems/cf2021d/port.cp	check	next	reject	E0203: `S` is not bound by the iteration role's trait (R11.6.1)
+corpus/problems/cf2021d/dream.cp	check	next	pass	
+corpus/problems/cf2021d/port.cp	check	next	pass	
 corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
 corpus/problems/cf2022c/port.cp	check	next	reject	E0501: a lambda that names the lambda around it
 corpus/problems/cf2022e1/dream.cp	check	next	pass	
@@ -343,7 +343,7 @@ corpus/problems/cf2096d/port.cp	check	next	pass
 corpus/problems/cf2096e/dream.cp	check	next	pass	
 corpus/problems/cf2096e/port.cp	check	next	pass	
 corpus/problems/cf2096f/dream.cp	check	next	reject	E0606: `Cut<V>` does not implement `Bounded`
-corpus/problems/cf2096f/port.cp	check	next	reject	E0701: `a function` has 2 impls of `FromOp` that fit here: write the trait's arguments
+corpus/problems/cf2096f/port.cp	check	next	pass	
 corpus/problems/cf2096g/dream.cp	check	next	pass	
 corpus/problems/cf2096g/port.cp	check	next	pass	
 corpus/problems/cf2096h/dream.cp	check	next	pass	
@@ -831,7 +831,7 @@ corpus/problems/coci21c4p4/port.cp	check	next	pass
 corpus/problems/coci21c6p1/port.cp	check	next	pass	
 corpus/problems/coci21c6p2/port.cp	check	next	pass	
 corpus/problems/coci21c6p3/port.cp	check	next	pass	
-corpus/problems/coci21c6p5/port.cp	check	next	reject	E0301: an `Int` indexes a `[Pos]` array: write `Pos(i)`
+corpus/problems/coci21c6p5/port.cp	check	next	pass	
 corpus/problems/coci25c3p1/port.cp	check	next	pass	
 corpus/problems/coci25c3p2/port.cp	check	next	pass	
 corpus/problems/coci25c3p3/port.cp	check	next	pass	
