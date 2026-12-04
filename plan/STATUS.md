@@ -13,7 +13,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | [compiler](domains/compiler/README.md) | 15 |  | 2 |
 | [debugger](domains/debugger/README.md) | 19 |  | 0 |
 | [diagnostics](domains/diagnostics/README.md) | 20 |  | 0 |
-| [idioms](domains/idioms/README.md) | 15 |  | 3 |
+| [idioms](domains/idioms/README.md) | 15 |  | 8 |
 | [infra](domains/infra/README.md) | 15 |  | 0 |
 | [lint-fmt](domains/lint-fmt/README.md) | 20 |  | 0 |
 | [perf](domains/perf/README.md) | 19 |  | 0 |
@@ -99,7 +99,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 | dryrun_v03 | 20/20 pass check, test, stress (20 cases) and the codeforces C++ build | 20/20 at 200 cases, 0 `_w` workaround variants needed (15 exist today) |
 | blind_skill_eval | 20/20 pass, 12/20 first attempt (16/20 without compile fixes), 0 workarounds, 3 lint kept (research/skill-eval/v3/REPORT.md) | 20/20 first-attempt pass, 0 workarounds, 0 non-idiomatic lint flags; then 20/20 on an unseen set |
 | skill_check | ok on main, 50 files, 76 cp blocks verified | on main, in the fast gate, 0 drift, every cp block checks |
-| ports_check | 896/1319 files check (tests/corpus.tsv) | every port.cp and dream.cp checks |
+| ports_check | 914/1319 files check (tests/corpus.tsv) | every port.cp and dream.cp checks |
 | dreams_agree_v03 | 256/305 agree; 28 cannot run (no inputs, no accepted C++, or the dream does not build), 21 disagree (2026-11-24, on 947762703) | 305/305: every dream checks and agrees with the accepted C++ (gate per staged dream; dream_unverified ratchet to 0) |
 | ports_judge_proven | unmeasured: crates/cpl-cli/tests/judges.rs went with the old pipeline (e0ff40be7); was 275/305 | 305/305 tracked ports compile with every judge's flags and pass their tests under the profile |
 | corpus_suite | 99/100 pass (1 error: noi09p4, a product-domain graph gap in std.graph) (2026-11-23, on 2ee04a2ba) | 100/100 hill-climb spec.cp pass; untested 0 (every problem has tests) |
@@ -393,3 +393,8 @@ Process costing more than 10% of a change is skipped with a trailer
 - tech-debt: how strict are the debt ratchets?
 - stdlib: Q6 folds of an identity-less op are `?T` only through the op's type (needs compiler)
 - site: charge a generic instance to the crate that instantiates it?
+- idioms: does an integer literal take the `Mod` type of its sibling?
+- idioms: does `[domain S]Char = read()` name `S`?
+- idioms: does an assignment's target type a `None` or a generic argument?
+- idioms: does a function value whose parameter is wider fit a narrower slot?
+- idioms: does `if let` bind a value that is not optional?
