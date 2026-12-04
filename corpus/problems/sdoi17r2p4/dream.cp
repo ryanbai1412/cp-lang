@@ -18,9 +18,9 @@ let leave = Graph.directed(roads)
 let enter = leave.transpose()
 fn lcp(a: Road, b: Road) -> Int = trie.depth(trie.lca(roads[a].word, roads[b].word))
 
-// node r.idx: having just driven road r; then two chains per town and direction
+// node r.ord: having just driven road r; then two chains per town and direction
 domain Node = [9 * m]
-fn driven(r: Road) -> Node = Node(r.idx)
+fn driven(r: Road) -> Node = Node(r.ord)
 var arcs = List<(from: Node, arc: (to: Node, w: Int))>()
 var used = m
 for x in V:
