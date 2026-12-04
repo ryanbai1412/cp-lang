@@ -2,6 +2,7 @@
 //! a workspace keeps, the inputs only its writer sets, and the answers read from it under a
 //! lease. Nothing here keeps an answer outside the database or reads a file while answering.
 pub use crate::check::TypeFit;
+pub use crate::check_only::{CheckOnly, CheckedBody};
 pub use crate::cursor::{
     bare_name_at, size_generics, type_args_at, type_at, value_may_start, TypeAt, TypeSlot,
 };
@@ -23,7 +24,8 @@ pub use cpl_syntax::doc::{Example, Facts};
 
 use crate::front::items::{Libraries, Source};
 use crate::linked::Linked;
-use crate::{Front, Roots, Stage};
+pub use crate::Stage;
+use crate::{Front, Roots};
 use cpl_base::build::Build;
 use cpl_base::ids::{FileId, PROGRAM};
 use cpl_base::log::Sink;
@@ -330,5 +332,23 @@ pub fn interactor(text: &str) -> Option<String> {
             return None;
         };
         Some(name)
+    })
+}
+
+/// `root` checked and no further (check.md 8, K0): the isolated check harness's answer. A query
+/// that fails is the answer's one diagnostic, an internal error.
+pub fn check_only(
+    db: &Db,
+    root: &FileId,
+    judge: Option<crate::Judge>,
+    checks: crate::Checks,
+) -> CheckOnly {
+    let build = Build::program(judge, checks);
+    crate::check_only::check_only(db, root, &build).unwrap_or_else(|e| CheckOnly {
+        diagnostics: in_program(&[Diag {
+            stage: Stage::Check,
+            ..Diag::internal(&e)
+        }]),
+        bodies: Vec::new(),
     })
 }

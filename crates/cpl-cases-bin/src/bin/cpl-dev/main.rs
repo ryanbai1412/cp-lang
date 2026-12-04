@@ -20,6 +20,7 @@
 //!
 //! The reference interpreter, the oracle the tests hold the engine and the C++ to, is not in
 //! this binary: the tests run it through `cpl-harness`.
+mod check;
 mod cli;
 mod cmd;
 mod code;

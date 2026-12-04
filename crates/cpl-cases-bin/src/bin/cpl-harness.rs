@@ -20,6 +20,8 @@
 //! judge runs the program. With `--trace` each form then runs again traced, writing
 //! `NAME.events`; past its budget (`TRACED` times a run's) it writes `events.timeout` and ends
 //! the process, which skips the event comparison and leaves the verdicts standing.
+#[path = "cpl-dev/check.rs"]
+mod check;
 #[path = "cpl-dev/cli.rs"]
 mod cli;
 #[path = "cpl-dev/cmd.rs"]

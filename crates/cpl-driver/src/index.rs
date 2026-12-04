@@ -642,7 +642,7 @@ impl<'a> Keys<'a> {
 }
 
 /// Fn `f`'s path: a method's is its item's, then its own name (`names(item)`'s too).
-fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
+pub(crate) fn fn_path(d: &Decls, f: ty::FnId) -> ItemPath {
     let f = d.f(f);
     let name = match f.owner {
         Some(_) => format!("{}.{}", f.item.name, f.name),
@@ -662,7 +662,7 @@ fn core_path(c: decls::CoreType) -> ItemPath {
     ItemPath::new(crate::docs::BUILTIN_MODULE, core_name(c), None)
 }
 
-fn core_name(c: decls::CoreType) -> &'static str {
+pub(crate) fn core_name(c: decls::CoreType) -> &'static str {
     match c {
         decls::CoreType::Prim(p) => p.name(),
         decls::CoreType::Raw => cpl_ty::prim::RAW,

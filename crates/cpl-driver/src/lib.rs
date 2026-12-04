@@ -5,6 +5,7 @@
 //! A diagnostic with no code from `cpl-diag` is a refusal, part of the language not built yet,
 //! not a verdict on the program.
 mod check_cx;
+mod check_only;
 mod consts;
 pub(crate) mod cursor;
 pub(crate) mod docs;
