@@ -16898,6 +16898,11 @@ std-mod/arith.cp	run	canonical	pass
 std-mod/arith.cp	run	cpp	pass	
 std-mod/arith.cp	run	engine	pass	
 std-mod/arith.cp	run	interp	pass	
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	check	next	pass	
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	run	canonical	pass	
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	run	cpp	pass	
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	run	engine	pass	
+std-mod/arithmetic-at-the-edges-stays-reduced.cp	run	interp	pass	
 std-mod/barrett-reduces-without-division.cp	check	next	pass	
 std-mod/barrett-reduces-without-division.cp	run	canonical	pass	
 std-mod/barrett-reduces-without-division.cp	run	cpp	pass	

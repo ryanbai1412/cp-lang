@@ -32,6 +32,10 @@ pub struct Mod<const P: Int>(pub v: 0..P):
     /// example: `Mod<1>(5) == Mod<1>(0)`
     pub fn new(x: Int) -> Mod<P> = Mod(x % P)
 
+    /// A value the arithmetic has just reduced into `0..P`, kept as it is, where `new` would
+    /// reduce it again.
+    fn reduced(v: 0..P) -> Mod<P> = Mod(v)
+
     /// The multiplicative inverse when `gcd(v, P) == 1`, or `None` otherwise.
     ///
     /// Uses the extended Euclidean algorithm, so `P` need not be prime. With `P == 1` the only value
@@ -121,31 +125,31 @@ impl FromInt for Mod<P>:
     /// traps: never
     /// example: `Mod<7>.from_int(10) == Mod<7>(3)`
     /// example: `Mod<7>.from_int(-8) == Mod<7>(6)`
-    fn from_int(x: Int) -> Mod<P> = Mod(x % P)
+    fn from_int(x: Int) -> Mod<P> = Mod(x)
 
 impl Zero for Mod<P>:
-    @get fn zero() -> Mod<P> = Mod(0)
+    @get fn zero() -> Mod<P> = Mod.reduced(0)
 
 impl One for Mod<P>:
-    @get fn one() -> Mod<P> = Mod(1 % P)
+    @get fn one() -> Mod<P> = Mod(1)
 
 impl Add for Mod<P>:
     // Reduce first and test the sign: one sum and a select, where comparing the sum
     // against `P` recomputes it on both arms.
     fn add(a, b):
         let r = a.v + b.v - P
-        Mod(if r < 0: r + P else: r)
+        Mod.reduced(if r < 0: r + P else: r)
 
 impl Sub for Mod<P>:
-    fn sub(a, b) = Mod(if a.v >= b.v: a.v - b.v else: a.v - b.v + P)
+    fn sub(a, b) = Mod.reduced(if a.v >= b.v: a.v - b.v else: a.v - b.v + P)
 
 impl Neg for Mod<P>:
-    fn neg(a) = Mod(if a.v == 0: 0 else: P - a.v)
+    fn neg(a) = Mod.reduced(if a.v == 0: 0 else: P - a.v)
 
 impl Mul for Mod<P>:
     // The product of two residues fits an `Int` only below 3_037_000_500; a larger modulus
     // multiplies in 128 bits. With a constant `P` the test is settled when the C++ is built.
-    fn mul(a, b) = if P < 3_037_000_500: Mod(a.v * b.v % P) else: Mod(mul_mod(a.v, b.v, P))
+    fn mul(a, b) = if P < 3_037_000_500: Mod.reduced(a.v * b.v % P) else: Mod.reduced(mul_mod(a.v, b.v, P))
 
 impl Div for Mod<P>:
     fn div(a, b) = a * b.inv()
@@ -153,7 +157,7 @@ impl Div for Mod<P>:
 impl Pow for Mod<P>:
     fn pow(a, e: Int) -> Mod<P>:
         if e < 0: return a.inv() ** (-e)
-        Mod(pow_mod(a.v, e, P))
+        Mod.reduced(pow_mod(a.v, e, P))
 
 /// A number held as its residue in `0..modulus()`, so a sum of many residue products can stay
 /// unreduced and be reduced once: `Mat` products use it. `Mod` has one; a user modular type joins
@@ -171,7 +175,7 @@ pub trait Residue:
 impl Residue for Mod<P>:
     fn modulus() -> Int = P
     fn residue(self) -> Int = self.v
-    fn reduce(x: Int) -> Mod<P> = Mod(x % P)
+    fn reduce(x: Int) -> Mod<P> = Mod(x)
 
 impl Show for Mod<P>:
     fn show(a) = "{a.v}"
@@ -184,12 +188,12 @@ impl Read for Mod<P>:
     fn read(mut input: Input) -> Mod<P>:
         let s = input.read<Str>()
         // `Mod` arithmetic, so `r * 10` cannot overflow for a modulus near 2^61.
-        let ten = Mod(10 % P)
-        var r = Mod(0)
+        let ten = Mod(10)
+        var r: Mod<P> = Mod.reduced(0)
         for c in s:
             if c != '-':
                 assert '0' <= c <= '9', "`read<Mod<P>>()` reads an integer token"
-                r = r * ten + Mod((Int(c) - Int('0')) % P)
+                r = r * ten + Mod(Int(c) - Int('0'))
         return if s[0] == '-': -r else: r
 
 /// Factorials and inverse factorials over any `Residue` type `M` with a prime modulus, such as `Mod<P>`.
