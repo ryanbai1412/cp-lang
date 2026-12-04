@@ -46,7 +46,7 @@ var now = row(start)
 print(rounds)
 for (t, e) in ermek.take(rounds).items:
     swap(mut now, e.x, e.y)
-    let (u, v) = plan.get(t) ?? (now.val[Pos(0)], now.val[Pos(0)])
+    let (u, v) = if t < plan.len: plan[t] else: (now.val[Pos(0)], now.val[Pos(0)])
     let (pu, pv) = (now.at[u], now.at[v])
     print(pu, pv)
     swap(mut now, pu, pv)

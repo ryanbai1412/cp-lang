@@ -19,7 +19,7 @@ fn after(r: Int) -> [Pos]Pos:
     a
 
 let rounds = (0..=m).first_true(r => n - after(r).perm_cycles().len <= r)!
-let plan = after(rounds).perm_cycles().flat_map(c => c.adjacent()).collect()
+let plan = after(rounds).perm_cycles().flat_map(c => c.adjacent).collect()
 
 var now = start.clone()
 var at = now.inverse()  // where each value sits
@@ -31,7 +31,7 @@ fn swap(x: Pos, y: Pos):
 print(rounds)
 for (t, e) in ermek.take(rounds).items:
     swap(e.x, e.y)
-    let (u, v) = plan.get(t) ?? (now[Pos(0)], now[Pos(0)])
+    let (u, v) = if t < plan.len: plan[t] else: (now[Pos(0)], now[Pos(0)])
     let (pu, pv) = (at[u], at[v])
     print(pu, pv)
     swap(pu, pv)
