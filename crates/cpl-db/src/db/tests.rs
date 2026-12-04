@@ -217,6 +217,53 @@ fn a_fixpoint_cycle_settles_to_the_same_answers_in_any_order() {
     }
 }
 
+/// Keys 0 and 1 read each other; 0 reads input 5 too, 1 reads no input.
+struct Ring;
+impl Query for Ring {
+    type Key = u32;
+    type Value = Vec<u32>;
+    const NAME: &'static str = "ring";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, k: &u32) -> Result<Vec<u32>, DbError> {
+        let mut out = vec![*k];
+        out.extend(db.get::<Ring>(&(k ^ 1))?);
+        if *k == 0 {
+            out.extend(db.input::<Num>(&5)?.map(|n| n as u32));
+        }
+        out.sort();
+        out.dedup();
+        Ok(out)
+    }
+    fn bottom(_: &u32) -> Option<Vec<u32>> {
+        Some(Vec::new())
+    }
+}
+
+/// Computes both keys of `Ring` on threads `each` starts, when the database has them, then
+/// reads them in order, as the driver does, so they are its reads.
+struct Rings;
+impl Query for Rings {
+    type Key = ();
+    type Value = Vec<Vec<u32>>;
+    const NAME: &'static str = "rings";
+    const STAGE: Topic = Topic::Query;
+    fn compute(db: &Computing<Self>, _: &()) -> Result<Vec<Vec<u32>>, DbError> {
+        let keys = [0u32, 1, 0, 1];
+        db.each(&keys, |db, k| drop(db.get::<Ring>(k)));
+        keys.iter().map(|k| db.get::<Ring>(k)).collect()
+    }
+}
+
+/// Threads asking for the keys of one cycle together each read its settled answer: a key
+/// stays in flight until its cycle settles, so no thread reads, or seals, one still moving.
+#[test]
+fn threads_asking_for_a_cycle_together_read_its_settled_answer() {
+    for _ in 0..1000 {
+        let db = Db::default().spawning(Arc::new(Threads));
+        db.set::<Num>(5, 7).unwrap();
+        assert_eq!(db.get::<Rings>(&()), Ok(vec![vec![0, 1, 7]; 4]));
+    }
+}
 /// A cycle through a query that may not read itself is an error at each of its keys,
 /// whichever key was asked first.
 #[test]

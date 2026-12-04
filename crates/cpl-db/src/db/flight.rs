@@ -102,6 +102,11 @@ impl Waits {
             .retain(|f| !(f.t == t && f.owner == me && f.key.downcast_ref::<K>() == Some(key)));
     }
 
+    /// Lands every key `owner` holds in flight: it computes nothing now.
+    pub(super) fn forget(&mut self, owner: ThreadId) {
+        self.flying.retain(|f| f.owner != owner);
+    }
+
     fn flying<K: Eq + 'static>(&self, t: TypeId, key: &K) -> bool {
         self.owner(t, key).is_some()
     }

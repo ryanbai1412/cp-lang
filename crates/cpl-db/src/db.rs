@@ -237,6 +237,8 @@ trait Member: Send {
     fn again(&self, db: &Db) -> bool;
     /// Settles its answer, durable until [`Member::derive_durable`] finds otherwise.
     fn seal(&self, db: &Db);
+    /// Lands its key, settled, for the threads waiting on it.
+    fn land(&self, st: &mut State);
     /// Derives its answer's durability from what it read, as `store` does; whether it changed.
     fn derive_durable(&self, db: &Db) -> bool;
 }
@@ -543,9 +545,6 @@ impl Db {
         };
         frame.done = true;
         let mut st = self.lock();
-        st.waits.land(t, key);
-        landing.done = true;
-        self.landed.notify_all();
         let (deps, active, depth) = st.pop();
         let value = faulted(value, active.as_ref());
         let changed = match &held {
@@ -554,6 +553,13 @@ impl Db {
         };
         let head = active.as_ref().map_or(usize::MAX, |a| a.head);
         let provisional = (head <= depth).then_some((me, head));
+        // A key of a cycle stays in flight until its cycle settles, so another thread waits
+        // for its settled answer instead of reading or settling one still moving.
+        if provisional.is_none() {
+            st.waits.land(t, key);
+            self.landed.notify_all();
+        }
+        landing.done = true;
         let memo = (value.clone(), deps, rev, changed, provisional);
         if let Err(e) = Self::store::<Q>(&mut st, key, memo) {
             return (Err(e), u64::MAX);
@@ -670,6 +676,8 @@ impl Db {
         // that read a non-durable answer or input outside the cycle makes every reader of it not.
         while (members.iter()).fold(false, |changed, m| m.derive_durable(self) | changed) {}
         let mut st = self.lock();
+        members.iter().for_each(|m| m.land(&mut st));
+        self.landed.notify_all();
         let stack = st.stack();
         stack.settling -= 1;
         if stack.active.is_empty() && stack.frames.is_empty() && stack.settling == 0 {
@@ -728,6 +736,9 @@ impl<Q: Query> Member for MemberOf<Q> {
         frame.done = true;
         let (deps, active, _) = db.lock().pop();
         db.put::<Q>(&self.0, faulted(value, active.as_ref()), Some(deps))
+    }
+    fn land(&self, st: &mut State) {
+        st.waits.land(TypeId::of::<Q>(), &self.0);
     }
     fn seal(&self, db: &Db) {
         let mut st = db.lock();

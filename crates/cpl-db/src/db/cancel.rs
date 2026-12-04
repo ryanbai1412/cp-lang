@@ -88,6 +88,7 @@ impl Drop for Frame<'_> {
             let mut st = self.db.lock();
             st.pop();
             st.forget_if_idle();
+            self.db.landed.notify_all();
         }
     }
 }
@@ -101,6 +102,7 @@ impl Drop for Settling<'_> {
             let mut st = self.0.lock();
             st.stack().settling -= 1;
             st.forget_if_idle();
+            self.0.landed.notify_all();
         }
     }
 }
@@ -115,6 +117,7 @@ impl State {
         if idle {
             self.threads.remove(&me);
             self.memos.values_mut().for_each(|t| t.unsettle(me));
+            self.waits.forget(me);
         }
     }
 }
