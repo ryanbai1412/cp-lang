@@ -31,7 +31,7 @@ impl Infer<'_> {
     ) -> Option<TExpr> {
         let (m, ts, ss) = self.set_method(&recv.ty)?;
         let args = [k, v].map(CallArg::plain);
-        let f = self.fnref(m, ts, ss);
+        let f = self.fnref(m, ts, ss, at);
         let recv = self.recv_arg(m, recv, at);
         Some(self.call_method(f, recv, None, Some(&args), at, None))
     }
@@ -243,7 +243,7 @@ impl Infer<'_> {
         }
         let key = match sd.ctor {
             Some(new) => {
-                let f = self.fnref(new, targs, Vec::new());
+                let f = self.fnref(new, targs, Vec::new(), span);
                 self.call_fn(f, None, args, span, Some(&k))
             }
             None => self.construct(sid, targs, sets, args, span, Some(&k)),
@@ -299,9 +299,9 @@ impl Infer<'_> {
                 }
                 return;
             };
-            let f = self.fnref(m, ts, ss);
+            let f = self.fnref(m, ts, ss, span);
             self.oblige(&f, span);
-            self.solve(false);
+            self.solve();
             let (decl, tys, sets) = (f.decl, f.targs.clone(), f.sets.clone());
             (Callee::Fn(f), decl, tys, sets)
         };
@@ -473,7 +473,7 @@ impl Infer<'_> {
         let Some(decls::Member::Method(m, ts, ss)) = found else {
             return Self::error_node(span);
         };
-        let f = self.fnref(m, ts, ss);
+        let f = self.fnref(m, ts, ss, span);
         let targs = f.targs.clone();
         self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let recv = self.recv_arg(m, recv, span);

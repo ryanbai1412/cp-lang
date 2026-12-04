@@ -257,6 +257,7 @@ impl<'a> Infer<'a> {
         decl: FnId,
         given_tys: Vec<Ty>,
         given_sets: Vec<SetTy>,
+        span: Span,
     ) -> FnRef {
         self.reach(decl);
         let ctx = self.ctx_copy(decl);
@@ -265,13 +266,14 @@ impl<'a> Infer<'a> {
         // `impl<S: Indexed<K, T>, K, T>` on a `Slice<S>` of a type parameter) is left to the bound,
         // also when the lookup built it of unfixed parts (`(D, T)` of `Items`' `Bidir<(D, T)>`).
         let mut targs: Vec<Ty> = (given_tys.into_iter())
-            .map(|t| match self.mentions_error(&t) {
-                true => self.new_ty(),
+            .enumerate()
+            .map(|(k, t)| match self.mentions_error(&t) {
+                true => self.new_ty(VarKind::TypeArg(Generic::Fn(decl), k), span),
                 false => t,
             })
             .collect();
         while targs.len() < f.generics.len() {
-            targs.push(self.new_ty());
+            targs.push(self.new_ty(VarKind::TypeArg(Generic::Fn(decl), targs.len()), span));
         }
         let mut sets = given_sets;
         // A fn's call of itself passes its own result sets: recursion gets no second copy.
@@ -304,7 +306,7 @@ impl<'a> Infer<'a> {
                 span,
             };
         };
-        let f = self.fnref(decl, Vec::new(), Vec::new());
+        let f = self.fnref(decl, Vec::new(), Vec::new(), span);
         let ty = self.ret_ty(&f);
         let fd = self.items.f(f.decl);
         let sub = Subst {
@@ -427,7 +429,7 @@ impl<'a> Infer<'a> {
             .get(method)
             .and_then(|sym| self.impls().impl_member(&rt, sym, Some(named)))
         {
-            let f = self.fnref(m, ts, ss);
+            let f = self.fnref(m, ts, ss, span);
             let ty = self.ret_ty(&f);
             let fd = self.items.f(f.decl);
             let sub = Subst {
@@ -624,7 +626,7 @@ impl<'a> Infer<'a> {
     fn leaving(&mut self, s: next::Stmt, want: Option<&Ty>, span: Span) -> TExpr {
         let mut out = Vec::new();
         self.stmt(&s, &mut out);
-        let ty = self.never(want);
+        let ty = self.never(want, span);
         TExpr {
             kind: TK::Block(out, None),
             ty,
@@ -633,8 +635,9 @@ impl<'a> Infer<'a> {
     }
     /// The type of an expression that never gives a value: the one it is wanted at, else one
     /// its uses solve.
-    pub(super) fn never(&mut self, want: Option<&Ty>) -> Ty {
-        want.cloned().unwrap_or_else(|| self.new_ty())
+    pub(super) fn never(&mut self, want: Option<&Ty>, span: Span) -> Ty {
+        want.cloned()
+            .unwrap_or_else(|| self.new_ty(VarKind::Diverges, span))
     }
     fn unbuilt_expr(&mut self, e: &next::Expr, span: Span) -> TExpr {
         let kind = cpl_items::kind_name(e);
@@ -1298,7 +1301,7 @@ impl Infer<'_> {
                     (v, width, zero, digits)
                 }
             };
-            let f = self.fnref(put, Vec::new(), Vec::new());
+            let f = self.fnref(put, Vec::new(), Vec::new(), span);
             let formals = self.formals(
                 &Subst {
                     tys: &f.targs,
@@ -1362,7 +1365,7 @@ impl Infer<'_> {
             // Wanted as a type still open (`[None, Some(2)]`): an optional of one, which later
             // values settle.
             None if let Some(Ty::Var(_)) = want.map(|w| self.shallow(w)) => {
-                let inner = self.new_ty();
+                let inner = self.new_ty(VarKind::Element, span);
                 let o = self.optional_ty(inner);
                 let w = want.cloned().unwrap_or(Ty::Error);
                 self.unify(&w, &o);
@@ -1494,7 +1497,7 @@ impl Infer<'_> {
                 self.err(span, Unbuilt::Coalesce { ty: t });
             }
             // The right side still checks, so its names resolve (editor/recovery.md).
-            self.expr(rhs, None);
+            self.expr_dropped(rhs);
             return mk(TK::Error, Ty::Error);
         };
         // An optional right side keeps the result optional: `a ?? b ?? 9` (R01.8.6).
@@ -1690,7 +1693,7 @@ impl Infer<'_> {
         };
         let args: Vec<call::CallArg> = xs.iter().map(call::CallArg::plain).collect();
         let targs = (0..self.items.s(d).generics.len())
-            .map(|_| self.new_ty())
+            .map(|k| self.new_ty(VarKind::TypeArg(Generic::Struct(d), k), span))
             .collect();
         let sets = (0..self.items.s(d).n_sets)
             .map(|_| self.new_set())

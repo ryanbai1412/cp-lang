@@ -8,22 +8,22 @@ use cpl_base::ids::SourceId;
 
 impl Infer<'_> {
     /// `t`, settled in its caller's store, with each variable the caller left open a fresh one
-    /// of the body at hand.
-    pub(super) fn fresh_open(&mut self, t: &Ty) -> Ty {
+    /// of the body at hand, the instance parameter of the fn written at `at`.
+    pub(super) fn fresh_open(&mut self, t: &Ty, at: &SourceId) -> Ty {
         match t {
-            Ty::Var(_) => self.new_ty(),
-            Ty::Raw(e) => Ty::Raw(Box::new(self.fresh_open(e))),
-            Ty::Ref(e) => Ty::Ref(Box::new(self.fresh_open(e))),
-            Ty::Lent(e) => Ty::Lent(Box::new(self.fresh_open(e))),
-            Ty::Mut(e) => Ty::Mut(Box::new(self.fresh_open(e))),
-            Ty::Lends(e) => Ty::Lends(Box::new(self.fresh_open(e))),
+            Ty::Var(_) => self.new_ty_at(VarKind::Param, at.clone()),
+            Ty::Raw(e) => Ty::Raw(Box::new(self.fresh_open(e, at))),
+            Ty::Ref(e) => Ty::Ref(Box::new(self.fresh_open(e, at))),
+            Ty::Lent(e) => Ty::Lent(Box::new(self.fresh_open(e, at))),
+            Ty::Mut(e) => Ty::Mut(Box::new(self.fresh_open(e, at))),
+            Ty::Lends(e) => Ty::Lends(Box::new(self.fresh_open(e, at))),
             Ty::Struct(s, ts, ss) => {
-                let ts = ts.iter().map(|t| self.fresh_open(t)).collect();
+                let ts = ts.iter().map(|t| self.fresh_open(t, at)).collect();
                 Ty::Struct(*s, ts, ss.clone())
             }
             Ty::Fn(ps, r, x) => {
-                let ps = ps.iter().map(|t| self.fresh_open(t)).collect();
-                Ty::Fn(ps, Box::new(self.fresh_open(r)), x.clone())
+                let ps = ps.iter().map(|t| self.fresh_open(t, at)).collect();
+                Ty::Fn(ps, Box::new(self.fresh_open(r, at)), x.clone())
             }
             t => t.clone(),
         }

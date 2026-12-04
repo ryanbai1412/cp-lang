@@ -28,7 +28,7 @@ impl Infer<'_> {
         }
         let (n, m) = (self.items.s(d).generics.len(), self.items.s(d).n_sets);
         while targs.len() < n {
-            targs.push(self.new_ty());
+            targs.push(self.new_ty(VarKind::TypeArg(Generic::Struct(d), targs.len()), span));
         }
         let sets = (0..m).map(|_| self.new_set()).collect();
         let v = self.arg_expr(arg, None);
@@ -68,27 +68,6 @@ impl Infer<'_> {
             return Self::error_node(span);
         };
         self.call_of(callee, named, written, args, span, want)
-    }
-    /// The calls zonked since `errs` errors whose type argument nothing fixed: `let x = read()`
-    /// says nothing of what `read`'s `T` is (R01.3.4). After another error, an unknown type is
-    /// downstream of it.
-    pub(super) fn unfixed_targs(&mut self, errs: usize) {
-        let mut open = std::mem::take(&mut self.b.unsolved);
-        if self.errors.len() != errs {
-            return;
-        }
-        open.dedup_by(|a, b| a.0 == b.0);
-        for (at, f, i) in open {
-            let fd = self.items.f(f);
-            let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[i]).to_string());
-            let text = format!("nothing here says what `{g}` is in this call of `{name}`");
-            let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
-            let mut msg = Msg::at(at, verdict);
-            msg.help = Some(format!(
-                "write the type where the value goes, as in `let x: Int = {name}(..)`"
-            ));
-            self.errors.push(msg);
-        }
     }
     /// Each call zonked that took a `@reject`ed default where each `when` type is the one named:
     /// that error, at the call (R06.4.17).
@@ -150,7 +129,7 @@ impl Infer<'_> {
             })
             .collect();
         if let [f] = fits[..] {
-            let f = self.fnref(f, Vec::new(), Vec::new());
+            let f = self.fnref(f, Vec::new(), Vec::new(), span);
             return Some(self.fn_item_value(f, span));
         }
         let shown: Vec<String> = (forms.iter())
@@ -242,7 +221,7 @@ impl Infer<'_> {
             // A parameter not written is inferred, as a struct's is: `AliasBox(42)`.
             let missing = (self.tables.alias(id).generics.len()).saturating_sub(written.len());
             let mut targs = given.clone();
-            targs.extend((0..missing).map(|_| self.new_ty()));
+            targs.extend(self.new_targs(Generic::Alias(id), written.len(), missing, span));
             let scoped = |n: &str| self.owned_named(n);
             let at = decls::BodyScope {
                 tables: self.tables,
@@ -329,7 +308,7 @@ impl Infer<'_> {
                 let Some(new) = self.overload_for(first, args, false, span, callee.id) else {
                     return Self::error_node(span);
                 };
-                let f = self.fnref(new, given, Vec::new());
+                let f = self.fnref(new, given, Vec::new(), span);
                 if let Some(at) = callee.id {
                     let targs = f.targs.clone();
                     self.resolve(at, Resolution::Fn { fn_: new, targs });
@@ -337,7 +316,7 @@ impl Infer<'_> {
                 self.call_fn(f, None, args, span, want)
             }
             (None, Named::Fn(d)) => {
-                let f = self.fnref(d, given, Vec::new());
+                let f = self.fnref(d, given, Vec::new(), span);
                 if let Some(at) = callee.id {
                     let targs = f.targs.clone();
                     self.resolve(at, Resolution::Fn { fn_: d, targs });
@@ -388,7 +367,7 @@ impl Infer<'_> {
                 let s = self.items.s(d);
                 let fresh = s.generics.len() - given.len();
                 let mut targs = given;
-                targs.extend((0..fresh).map(|_| self.new_ty()));
+                targs.extend(self.new_targs(Generic::Struct(d), targs.len(), fresh, span));
                 let sets: Vec<SetTy> = (0..s.n_sets).map(|_| self.new_set()).collect();
                 match self.fields_ctor(d, &targs, args, span) {
                     Some((lets, parts)) => {
@@ -553,7 +532,7 @@ impl Infer<'_> {
             }
         }
         self.oblige(&f, span);
-        self.solve(false);
+        self.solve();
         let seen = self.errors.len();
         let (doms, mut pre, args, lends) = self.args_of(fd, args, &formals, span);
         // A call its arguments do not fit was diagnosed there, and one not built is refused:
@@ -563,7 +542,7 @@ impl Infer<'_> {
             self.b.obligations.retain(|o| o.2 != at);
             return Self::error_node(span);
         }
-        self.solve(false);
+        self.solve();
         if fd.same_keys {
             self.same_keys(&args, span);
         }
@@ -815,11 +794,11 @@ impl Infer<'_> {
         let t = tests_form(self.items.f(f), args)?;
         let name = super::member::Called::written(self.syms, n, at, id);
         let seq = self.expr(&t.iter, None);
-        self.solve(false);
+        self.solve();
         let rt = self.recv_ty(&seq.ty);
         let test_ty = match self.member_named(&rt, name.sym) {
             Some(decls::Member::Method(m, ts, ss)) => {
-                let f = self.fnref(m, ts, ss);
+                let f = self.fnref(m, ts, ss, span);
                 let sub = Subst {
                     tys: &f.targs,
                     sets: &f.sets,
@@ -867,7 +846,7 @@ impl Infer<'_> {
             self.err(at, Unbuilt::Expression { kind });
             return Self::error_node(at);
         };
-        let targs = (0..parts.len()).map(|_| self.new_ty()).collect();
+        let targs = self.new_targs(Generic::Struct(d), 0, parts.len(), at);
         let sets = (0..self.items.s(d).n_sets)
             .map(|_| self.new_set())
             .collect();
@@ -1029,7 +1008,7 @@ impl Infer<'_> {
         let mut lent: Vec<Option<(Vec<TStmt>, Lend)>> = (0..args.len()).map(|_| None).collect();
         for pass in [false, true] {
             if pass {
-                self.solve(false);
+                self.solve();
             }
             for (k, a) in args.iter().enumerate() {
                 if late[k] != pass {
@@ -1403,7 +1382,8 @@ impl Infer<'_> {
             return;
         };
         for (i, d) in ds.iter().enumerate().take(targs.len()) {
-            if let (Some(d), Ty::Var(_)) = (d, self.shallow(&targs[i])) {
+            let open = matches!(self.shallow(&targs[i]), Ty::Var(_)) && !self.failed(&targs[i]);
+            if let (Some(d), true) = (d, open) {
                 let d = Subst {
                     tys: targs,
                     sets: &[],
@@ -1459,7 +1439,7 @@ impl Infer<'_> {
             let st = self.fresh_sets(&st);
             seq = self.coerce(seq, &st);
         }
-        self.solve(false);
+        self.solve();
         let want = fd.params.first().map(|p| sub.ty(&p.ty));
         let test = self.test_lambda(t.each, want.as_ref(), span);
         vec![

@@ -15651,7 +15651,7 @@ std-hashmap/hash-receivers-take-their-unordered-members.cp	run	canonical	pass
 std-hashmap/hash-receivers-take-their-unordered-members.cp	run	cpp	pass	
 std-hashmap/hash-receivers-take-their-unordered-members.cp	run	engine	pass	
 std-hashmap/hash-receivers-take-their-unordered-members.cp	run	interp	pass	
-std-hashmap/hashmap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `HashMap<<error>, <error>>`, found `List<Int>` = help: `List<Int>` converts to `HashMap<<error>, <error>>` only by its own impl: write `impl Int
+std-hashmap/hashmap-of-a-list-is-rejected.cp	check	next	pass	E0302: expected `HashMap<_, _>`, found `List<Int>` = help: `List<Int>` converts to `HashMap<_, _>` only by its own impl: write `impl Into<HashMap<_, _>> for Lis
 std-hashmap/hashmap-of-an-int-is-rejected.cp	check	next	pass	E0302: expected `HashMap<Int, Int>`, found `Int` = help: `Int` converts to `HashMap<Int, Int>` only by its own impl: write `impl Into<HashMap<Int, Int>> for Int
 std-hashmap/hashmap-of-pairs-builds.cp	check	next	pass	
 std-hashmap/hashmap-of-pairs-builds.cp	run	canonical	pass	

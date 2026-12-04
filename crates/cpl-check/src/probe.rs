@@ -13,6 +13,7 @@ use super::*;
 pub(super) struct Mark {
     pub(super) errors: usize,
     pub(super) obligations: usize,
+    tys: usize,
     refused: usize,
     default_int: usize,
     assigning: Option<Span>,
@@ -31,6 +32,7 @@ impl Infer<'_> {
         Mark {
             errors: self.errors.len(),
             obligations: self.b.obligations.len(),
+            tys: self.b.tys.end(),
             refused: self.b.refused_names.len(),
             default_int: self.b.default_int.len(),
             assigning: self.b.assigning,
@@ -38,6 +40,7 @@ impl Infer<'_> {
     }
     /// Drops everything the checker said since `mark`.
     fn rewind(&mut self, mark: Mark) {
+        self.drop_made(mark);
         self.errors.truncate(mark.errors);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
@@ -47,9 +50,22 @@ impl Infer<'_> {
     /// Drops what the checker said since `mark` and keeps what it resolved: for the parts of a
     /// form it refuses, whose errors come from the types the form would have given them.
     pub(super) fn unsay(&mut self, mark: Mark) {
+        self.drop_made(mark);
         self.errors.truncate(mark.errors);
         self.b.obligations.truncate(mark.obligations);
         self.b.refused_names.truncate(mark.refused);
+    }
+    /// Marks each variable made since `mark` as a dropped check's: no tree the body keeps holds
+    /// it, so `close` settles it silently.
+    pub(super) fn drop_made(&mut self, mark: Mark) {
+        (mark.tys..self.b.tys.end()).for_each(|x| self.b.tys[x].dropped = true);
+    }
+    /// Checks `e` for its names alone (editor/recovery.md): no tree keeps it, so what it makes
+    /// settles silently.
+    pub(super) fn expr_dropped(&mut self, e: &next::Expr) {
+        let mark = self.mark();
+        self.expr(e, None);
+        self.drop_made(mark);
     }
     /// Says nothing more about the unknown name `n` in this body.
     pub(super) fn refuse_name(&mut self, n: &str) {

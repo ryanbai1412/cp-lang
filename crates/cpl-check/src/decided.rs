@@ -132,7 +132,7 @@ impl Infer<'_> {
     /// The expression that solved `v` to a type, past the variables it was solved to.
     fn decider(&self, mut v: usize) -> String {
         while !self.b.tys.foreign(v) {
-            let Some(Ty::Var(w)) = &self.b.tys[v] else {
+            let Some(Ty::Var(w)) = &self.b.tys[v].solved else {
                 break;
             };
             v = *w;

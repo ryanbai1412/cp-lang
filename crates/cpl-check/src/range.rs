@@ -52,8 +52,8 @@ impl Infer<'_> {
         let m = self.method_in(&self.items.s(array).methods, name.text)?;
         let mut pre = Vec::new();
         let axis = self.axis_of(index, span, &mut pre)?;
-        let given = vec![axis, self.new_ty()];
-        let f = self.fnref(m, given, Vec::new());
+        let given = vec![axis, self.new_ty(VarKind::TypeArg(Generic::Fn(m), 1), span)];
+        let f = self.fnref(m, given, Vec::new(), span);
         let call = self.call_fn(f, None, args, span, want);
         Some(block(pre, call))
     }
@@ -806,7 +806,7 @@ impl Infer<'_> {
     }
     /// An `Int` range's end, step or bound.
     fn int_end(&mut self, v: TExpr) -> TExpr {
-        if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..) | Ty::Error) {
+        if !matches!(self.shallow(&v.ty), Ty::Int | Ty::Range(..)) && !self.is_error(&v.ty) {
             let t = self.show(&v.ty);
             match self.rows.role_trait(Role::Endpoint) {
                 // Ends whose type has no `@role(endpoint)` impl make no range.

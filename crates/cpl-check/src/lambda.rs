@@ -358,7 +358,7 @@ impl<'a> Infer<'a> {
         let saved_frames = std::mem::take(&mut self.b.loop_frames);
         let ret = match ret_ty {
             Some(t) => t,
-            None => er.unwrap_or_else(|| self.new_ty()),
+            None => er.unwrap_or_else(|| self.new_ty(VarKind::Lambda, span)),
         };
         self.b.ret = ret.clone();
         // The body sees its own signature, so a lambda bound by `let` can call itself (R06.2.3).

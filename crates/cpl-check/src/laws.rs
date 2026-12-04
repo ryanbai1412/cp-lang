@@ -52,7 +52,7 @@ impl<'a> Infer<'a> {
             let text = self.coerce(text, name_ty);
             let sizes = self.law_sizes(picks, keys, sizes_ty, span);
             let sizes = self.coerce(sizes, sizes_ty);
-            let law = self.fnref(law, targs.clone(), sets.clone());
+            let law = self.fnref(law, targs.clone(), sets.clone(), span);
             let holds = self.law_holds(me.clone(), law, picks, keys, holds_ty, span);
             let holds = self.coerce(holds, holds_ty);
             let kind = TK::Struct(vec![text, sizes, holds]);

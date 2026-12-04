@@ -28,6 +28,7 @@ mod alphabet;
 mod assign;
 mod call;
 mod cases;
+mod close;
 mod counted;
 mod cut_literal;
 mod decided;
@@ -76,7 +77,7 @@ mod missing;
 mod name;
 mod nest;
 mod nested;
-use nest::Vars;
+use nest::{Generic, TyVar, VarKind, VarOrigin, Vars};
 mod multitest;
 mod oblige;
 mod pair;
@@ -98,6 +99,7 @@ pub use types::{ItemTypes, TyId, TypeFacts, TypeView};
 mod unify;
 pub use unify::{settled, show_ty};
 mod variants;
+mod vars;
 mod zonk;
 
 /// Why a type must meet a trait, which names the verdict when it does not.
@@ -693,9 +695,6 @@ struct Body {
     list_doms: Vec<(Ty, usize, Span)>,
     /// Where a receiver's list literals start, so they settle with its call's arguments'.
     recv_doms: Option<usize>,
-    /// Each call whose type argument was still unknown when the body was zonked, by where the
-    /// call is, its fn and the parameter: nothing fixed it, so the call is E0806 (R01.3.4).
-    unsolved: Vec<(SourceId, FnId, usize)>,
     /// Each call of a struct's own fn, by the struct and the call's type arguments: those the
     /// body leaves open take the struct's defaults before it is zonked (R08.2.5).
     defaulted: Vec<(StructId, Vec<Ty>)>,
@@ -737,7 +736,7 @@ struct Body {
     /// The fields `with` lines set around the code being checked, innermost last (R09.1.2).
     frames: Vec<CtxFrame>,
     /// This body's type and set variables.
-    tys: Vars<Option<Ty>>,
+    tys: Vars<TyVar>,
     sets: Vars<SetVar>,
     /// How many of other bodies' variables this body's check solved: a checker bug (L2).
     foreign: u32,
@@ -819,7 +818,6 @@ impl Body {
             list_doms: Vec::new(),
             recv_doms: None,
             no_view: false,
-            unsolved: Vec::new(),
             default_int: Vec::new(),
             rejects: Vec::new(),
             calls: Vec::new(),
@@ -1310,10 +1308,7 @@ impl<'a> Checker<'a> {
         if let Some(r) = &root {
             entry::call_root(&mut cx, r, &mut main_out);
         }
-        cx.close_body();
-        for text in cx.foreign_text("the top level") {
-            cx.errors.push(Msg::internal(text));
-        }
+        cx.close_body(errs);
         if let Some((count, body)) = cases {
             let doms: Vec<(DomId, String)> = (cx.b.block_doms[case_doms..].iter())
                 .map(|k| (k.clone(), cx.domains[&k].name.clone()))
@@ -1381,7 +1376,6 @@ impl<'a> Checker<'a> {
             }
             cx.zonk_stmt(s);
         }
-        cx.unfixed_targs(errs);
         cx.rejected_defaults();
         let mut globals = cx.globals.clone();
         for g in &mut globals {
@@ -1389,6 +1383,9 @@ impl<'a> Checker<'a> {
         }
         let ran = |item: &ItemId| top.contains(item) && !left_out.contains(item);
         cx.unexplained_top(&globals, &ran, errs);
+        for text in cx.foreign_text("the top level") {
+            cx.errors.push(Msg::internal(text));
+        }
         if cx.domains.iter().any(|(_, d)| d.name.is_empty()) {
             cx.errors.push(Unbuilt::UndeclaredTopDomain.into());
         }
@@ -1448,8 +1445,9 @@ impl<'a> Infer<'a> {
             span,
         }
     }
+    /// Whether `t` is the error, or an open variable that remembers one (`failed`).
     fn is_error(&self, t: &Ty) -> bool {
-        self.shallow(t) == Ty::Error
+        self.shallow(t) == Ty::Error || self.failed(t)
     }
     /// The source text `span` covers.
     fn text(&self, span: Span) -> String {
@@ -1596,36 +1594,31 @@ impl<'a> Infer<'a> {
         tf.region = (tf.region.take()).map(|(l, t)| (l, self.zonk(&t)));
         self.as_body.take();
     }
-    /// Settles what the body at hand left open, in its own check: the struct defaults its calls
-    /// leave, then the `Int` of omitted defaults and unwritten lambda parameters (R08.2.5, R08.2.11). A body that left them would
-    /// have the next body checked settle them.
-    /// A body's types never wait on another instance's check: what a walk finds wrong at one
-    /// instance is that instance's answer, said at the call that reached it.
-    fn close_body(&mut self) {
-        self.solve(false);
-        for (s, targs) in std::mem::take(&mut self.b.defaulted) {
-            self.settle_defaults(s, &targs);
-        }
-        self.solve(true);
-    }
     /// What a body's check that solved other bodies' variables reports, once it is over.
     fn foreign_text(&mut self, whose: &str) -> Vec<String> {
         let n = std::mem::take(&mut self.b.foreign);
         let r = self.b.foreign_reads.replace(0);
+        let o = self.open_own();
         let solved = format!("{whose}'s check solved {n} variables of another body's check");
         let read = format!("{whose}'s check read another body's variables {r} times");
-        [(n > 0).then_some(solved), (r > 0).then_some(read)]
-            .into_iter()
-            .flatten()
-            .collect()
+        let open = format!("{whose}'s check left {o} of its variables open after its close");
+        [
+            (n > 0).then_some(solved),
+            (r > 0).then_some(read),
+            (o > 0).then_some(open),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
     }
     fn check_fn(&mut self, id: FnId, frames: Vec<CtxFrame>) -> TypedFn {
         let outer = self.b.open();
         // An instance copy solves its own variables for what its caller left open, and the
         // caller takes the answer (`check_instance`): each body stays its own store.
         let mut inst = self.inst.take();
+        let at = self.items.f(id).span.clone();
         for t in inst.iter_mut().flatten() {
-            *t = self.fresh_open(t);
+            *t = self.fresh_open(t, &at);
         }
         self.inst = inst;
         let errs = self.errors.len();
@@ -1686,9 +1679,7 @@ impl<'a> Infer<'a> {
         let n = f.n_sets;
         self.b.region =
             (f.region.clone()).map(|(l, t)| (l, map_slots(&t, &|k| SetTy::Param(n + k))));
-        let ret = assume(&d.f(id).ret);
-        let holes = self.facts.ret_hole(id) && !unify::ground(&ret);
-        let ret = if holes { self.open_holes(&ret) } else { ret };
+        let ret = self.own_ret(id, assume(&d.f(id).ret), &at);
         self.b.ret = map_slots(&ret, &|k| SetTy::Param(n + k));
         let ret = self.b.ret.clone();
         // A fn refused as declared (a decorator the slice lacks) is that refusal, and one rejected
@@ -1809,7 +1800,7 @@ impl<'a> Infer<'a> {
                 }
             },
         };
-        self.close_body();
+        self.close_body(errs);
         self.b.frames = frames;
         let mut out = TypedFn {
             self_local: self.b.self_local,
@@ -1827,10 +1818,14 @@ impl<'a> Infer<'a> {
         // Typed once checked: no later body changes this one's types (`SetTy::AddedAt`, `SetTy::Global`).
         self.zonk_fn(&mut out);
         self.settle_records();
-        self.unfixed_targs(errs);
         self.unexplained_errors(&out.locals, errs);
         out.requires = self.rejected_defaults();
         out.calls = self.b.calls.split_off(calls0);
+        for text in self.foreign_text(&format!("`{}`", f.name)) {
+            self.errors
+                .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
+        }
+        // The editor's offers come after: their probes' variables go with the body's store.
         (out.resolved, out.scopes) = self.names_since(names0);
         self.b.decl = None;
         self.made = top_made;
@@ -1846,10 +1841,6 @@ impl<'a> Infer<'a> {
         // An instance's arguments as its check fixed them, read while its variables are its own.
         if let Some(done) = &self.inst {
             self.inst_done = done.iter().map(|t| self.concrete(t)).collect();
-        }
-        for text in self.foreign_text(&format!("`{}`", f.name)) {
-            self.errors
-                .push(Msg::at(f.item.at(Span::default()), Msg::internal(text)));
         }
         self.b.reopen(outer);
         out

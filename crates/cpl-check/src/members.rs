@@ -124,7 +124,10 @@ impl Infer<'_> {
                 .map(|(n, c)| offer(n, Resolution::Const(*c))),
         );
         let mut fns: Vec<(Sym, FnId)> = sd.methods.iter().map(|(n, f)| (*n, *f)).collect();
-        let targs = (0..sd.generics.len()).map(|_| self.new_ty()).collect();
+        let at = sd.item.at(Span::default());
+        let targs = (0..sd.generics.len())
+            .map(|k| self.new_ty_at(VarKind::TypeArg(Generic::Struct(d), k), at.clone()))
+            .collect();
         let t = Ty::Struct(d, targs, Vec::new());
         for tr in self.items.impl_traits(&t) {
             if self.impls().trait_args(&t, tr).is_some() {
@@ -267,7 +270,13 @@ impl Infer<'_> {
                     .s(*enum_)
                     .generics
                     .iter()
-                    .map(|_| self.new_ty())
+                    .enumerate()
+                    .map(|(k, _)| {
+                        self.new_ty(
+                            VarKind::TypeArg(Generic::Struct(*enum_), k),
+                            Span::default(),
+                        )
+                    })
                     .collect();
                 return Some(Ty::Struct(*enum_, targs, Vec::new()));
             }
@@ -289,7 +298,9 @@ impl Infer<'_> {
         if f.region.is_some() {
             return None;
         }
-        let tys: Vec<Ty> = f.generics.iter().map(|_| self.new_ty()).collect();
+        let tys: Vec<Ty> = (0..f.generics.len())
+            .map(|k| self.new_ty_at(VarKind::TypeArg(Generic::Fn(fn_), k), f.span.clone()))
+            .collect();
         let sub = Subst {
             tys: &tys,
             sets: &[],

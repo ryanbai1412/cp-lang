@@ -18,6 +18,21 @@ impl Infer<'_> {
         );
         ok
     }
+    /// What became of variable `x`, with its origin, at `check=debug`: `var.failed` when it
+    /// remembers a failure, `var.int` when `close` defaults it.
+    pub(super) fn trace_var(&self, what: &'static str, x: usize) {
+        let log = self.body_log();
+        let origin = &self.b.tys[x].origin;
+        cpl_base::ev!(
+            log,
+            Check,
+            Debug,
+            what,
+            var = x,
+            kind = format!("{:?}", origin.kind),
+            at = origin.at.span.start
+        );
+    }
     /// A bound the solver took up, with what became of it, at `check=trace`.
     pub(super) fn trace_bound(&self, what: &'static str, t: &Ty, r: &decls::TraitRef, got: &str) {
         let log = self.body_log();

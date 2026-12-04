@@ -376,7 +376,7 @@ impl<'a> Infer<'a> {
             let at = self.called(m, span);
             return self.member_on(recv, at, Some(&args), span, None, &[]);
         };
-        let f = self.fnref(id, ts, ss);
+        let f = self.fnref(id, ts, ss, span);
         let recv = self.recv_arg(id, recv, span);
         self.call_method(f, recv, None, Some(&args), span, None)
     }

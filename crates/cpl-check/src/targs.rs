@@ -63,7 +63,7 @@ impl Infer<'_> {
             .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         let given = self.written_targs(d, Vec::new(), &given, span);
-        let f = self.fnref(d, given, Vec::new());
+        let f = self.fnref(d, given, Vec::new(), span);
         let v = self.fn_item_value(f, span);
         block(pre, v)
     }

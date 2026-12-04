@@ -94,7 +94,7 @@ impl<'a> Infer<'a> {
         let (Some(target), Some(op), Some(value)) = (a.target(), a.op(), a.value()) else {
             // `= v` with no place: the value still checks, so its names resolve.
             if let (None, Some(value)) = (a.target(), a.value()) {
-                self.expr(&value, None);
+                self.expr_dropped(&value);
             }
             return;
         };

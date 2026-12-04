@@ -1,0 +1,109 @@
+//! `close`, the last phase of a body's check: it settles every type variable the body made
+//! (check.md 4.2). Before it, a variable nothing fixed stays open; after it, none is.
+
+use super::*;
+use std::collections::BTreeMap;
+
+impl Infer<'_> {
+    /// Defaults and bounds to a fixpoint, then each variable still open in origin order. `errs`
+    /// is the count of errors before the body's check began. A body's types never wait on
+    /// another instance's check: what a walk finds wrong at one instance is that instance's
+    /// answer, said at the call that reached it.
+    pub(super) fn close_body(&mut self, errs: usize) {
+        self.solve();
+        loop {
+            for (s, targs) in std::mem::take(&mut self.b.defaulted) {
+                self.settle_defaults(s, &targs);
+            }
+            self.default_ints();
+            self.solve();
+            if self.b.defaulted.is_empty() && self.b.default_int.is_empty() {
+                break;
+            }
+        }
+        self.ambiguities();
+        self.close_vars(errs);
+    }
+    /// A variable an omitted default's type or a lambda's unwritten parameter leaves open takes
+    /// `Int`, as a literal does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) = None)` called
+    /// without `by`; `E` of `offline_over(0, [], by: e => (0, 0), ..)`.
+    fn default_ints(&mut self) {
+        let mut open = Vec::new();
+        for t in std::mem::take(&mut self.b.default_int) {
+            self.open_vars(&t, &mut open);
+        }
+        for x in open {
+            let v = self.shallow(&Ty::Var(x));
+            if matches!(v, Ty::Var(_)) && !self.failed(&v) {
+                self.trace_var("var.int", x);
+                self.unify(&v, &Ty::Int);
+            }
+        }
+    }
+    /// Each class of the body's own variables still open becomes the error, in origin order,
+    /// reading only the variables a dropped check did not make. A class that remembers a failure
+    /// is that error's, silently. One holding an unfixed result-only type argument is said once
+    /// at that call (E0806), unless the body said an error since `errs`, which it is taken to be
+    /// downstream of until diagnostics carry their causes (check.md 4.3, K3b), or instances
+    /// check the body. Any other is unobserved, silently (`len([])`'s item, QUESTIONS.md).
+    fn close_vars(&mut self, errs: usize) {
+        let own = |x: usize| !self.b.tys.foreign(x);
+        let mut classes: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+        for x in (self.b.tys.base..self.b.tys.end()).filter(|&x| own(x)) {
+            if let Ty::Var(r) = self.shallow_var(&Ty::Var(x)) {
+                if own(r) {
+                    classes.entry(r).or_default().push(x);
+                }
+            }
+        }
+        let place = |x: &usize| (self.b.tys[*x].origin.at.span.start, *x);
+        let mut open: Vec<Vec<usize>> = classes.into_values().collect();
+        open.iter_mut().for_each(|c| c.sort_by_key(place));
+        open.sort_by_key(|c| place(&c[0]));
+        // A generic body that walks a parameter's fields is never run: each instance a call
+        // reaches is checked on its own and fixes what the walk leaves open here (R08.2.13).
+        let per_instance = self.b.decl.is_some_and(|d| self.per_instance.contains(&d));
+        let quiet = per_instance || self.errors.len() != errs;
+        let mut said: Vec<SourceId> = Vec::new();
+        for class in open {
+            let root = self.shallow_var(&Ty::Var(class[0]));
+            let kept = class.iter().filter(|&&x| !self.b.tys[x].dropped);
+            let failed = kept.clone().any(|&x| self.b.tys[x].failed);
+            let unfixed = kept.clone().find_map(|&x| match self.b.tys[x].origin.kind {
+                VarKind::TypeArg(Generic::Fn(f), k) if self.result_only(f, k) => {
+                    Some((self.b.tys[x].origin.at.clone(), f, k))
+                }
+                VarKind::TypeArg(..) | VarKind::Param | VarKind::Lambda | VarKind::Hole => None,
+                VarKind::Element | VarKind::Diverges => None,
+            });
+            if let Ty::Var(r) = root {
+                self.b.tys[r].solved = Some(Ty::Error);
+            }
+            let Some((at, f, k)) = unfixed.filter(|_| !failed && !quiet) else {
+                continue;
+            };
+            if !said.contains(&at) {
+                self.unfixed_targ(at.clone(), f, k);
+                said.push(at);
+            }
+        }
+    }
+    /// Whether only a call's result fixes `f`'s type argument `k`: no argument of the call
+    /// says it, and the result, or the walk's items, carries it (R01.3.4).
+    fn result_only(&self, f: FnId, k: usize) -> bool {
+        call::only_in_result(self.items, self.rows, f, k)
+            || (self.items.f(f).region.is_some() && !call::given(self.items, f).contains(&k))
+    }
+    /// `let x = read()` says nothing of what `read`'s `T` is.
+    fn unfixed_targ(&mut self, at: SourceId, f: FnId, k: usize) {
+        let fd = self.items.f(f);
+        let (name, g) = (fd.name.clone(), self.syms.text(fd.generics[k]).to_string());
+        let text = format!("nothing here says what `{g}` is in this call of `{name}`");
+        let verdict = Msg::verdict(cpl_diag::codes::INFERENCE_NEEDS_ANNOTATION, text);
+        let mut msg = Msg::at(at, verdict);
+        msg.help = Some(format!(
+            "write the type where the value goes, as in `let x: Int = {name}(..)`"
+        ));
+        self.errors.push(msg);
+    }
+}

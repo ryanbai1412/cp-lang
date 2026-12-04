@@ -537,7 +537,7 @@ impl Infer<'_> {
         args: Vec<Option<TExpr>>,
         span: Span,
     ) -> TExpr {
-        let f = self.fnref(f, Vec::new(), Vec::new());
+        let f = self.fnref(f, Vec::new(), Vec::new(), span);
         let fd = self.items.f(f.decl);
         let sub = Subst {
             tys: &f.targs,
@@ -549,7 +549,7 @@ impl Infer<'_> {
         }
         // `self`'s impl settles the key type before an argument's literal could.
         self.oblige(&f, span);
-        self.solve(false);
+        self.solve();
         let mut out = Vec::new();
         for (a, p) in args.into_iter().zip(&fd.params) {
             let pty = sub.ty(&p.ty);
@@ -564,7 +564,7 @@ impl Infer<'_> {
             };
             out.push(TArg::Value(a));
         }
-        self.solve(false);
+        self.solve();
         let ty = self.ret_ty(&f);
         TExpr {
             kind: TK::Call {

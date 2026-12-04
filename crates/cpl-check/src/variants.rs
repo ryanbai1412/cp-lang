@@ -401,7 +401,10 @@ impl Infer<'_> {
     ) -> TExpr {
         let s = self.items.s(e);
         let fresh = s.generics.len().saturating_sub(targs.len());
-        targs.extend((0..fresh).map(|_| self.new_ty()));
+        let at = targs.len();
+        targs.extend(
+            (0..fresh).map(|k| self.new_ty(VarKind::TypeArg(Generic::Struct(e), at + k), span)),
+        );
         let p = s.variants[i].1;
         if self.items.s(p).n_sets > 0 {
             self.err(span, Unbuilt::FnValueInVariant);

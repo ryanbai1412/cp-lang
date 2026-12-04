@@ -151,3 +151,10 @@ Options: (a) an error with a fix dropping the `if let` (the binder can't fail); 
 Recommendation: (a). An `if` that can't fail misleads the reader.
 How to reverse it: one line in R01.7.1.
 Meanwhile: the two ports stay owed; no conformance case until this is decided.
+
+### compiler: is a type nothing observes, as `len([])`'s item, silent?
+`let n = len([])` checks today: the list's item type is a variable nothing fixes, and `len` reads none of it. check.md 4.2 settles such a variable at the body's `close` as `Error(Unobserved(origin))`, silently, and keeps E0806 for a local, parameter, result or result-only type argument nothing fixes (`let x = read()`). R01.3.4 says nothing of a type no value or call ever reads. Case: `crates/cpl-cases-bin/tests/check/close/len-of-empty-list.cp`.
+Options: (a) silent: no value of the type exists, so nothing can go wrong with it; (b) E0806 "nothing here says what this list holds", as for `let xs = []`.
+Recommendation: (a). The program has one meaning whatever the item type is; asking for an annotation that changes nothing is ceremony.
+How to reverse it: one branch of `close` (`crates/cpl-check/src/close.rs`).
+Meanwhile: (a).

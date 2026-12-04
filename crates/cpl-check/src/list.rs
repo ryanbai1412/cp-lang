@@ -52,18 +52,19 @@ impl Infer<'_> {
             _ => None,
         };
         let elem = match want.map(|w| self.shallow(w)) {
-            Some(Ty::Struct(d, ts, _)) if d == list => ts[0].clone(),
+            _ if own.is_some() => None,
+            Some(Ty::Struct(d, ts, _)) if d == list => Some(ts[0].clone()),
             // A literal where `[K]T` is expected becomes one, so its elements are `T`s; when `T`
             // is a list the literal may be that `T` filling every cell (R04.8.10), so it waits.
             Some(Ty::Struct(d, ts, _))
                 if Some(d) == self.array_id()
                     && !matches!(ts.last().map(|t| self.shallow(t)), Some(Ty::Struct(l, ..)) if l == list) =>
             {
-                ts.last().cloned().unwrap_or_else(|| self.new_ty())
+                ts.last().cloned()
             }
-            _ => self.new_ty(),
+            _ => None,
         };
-        let elem = if own.is_some() { self.new_ty() } else { elem };
+        let elem = elem.unwrap_or_else(|| self.new_ty(VarKind::Element, span));
         let lty = own.unwrap_or_else(|| Ty::Struct(list, vec![elem.clone()], Vec::new()));
         let tr = decls::TraitRef {
             tr,
@@ -363,7 +364,7 @@ impl Infer<'_> {
                 Some(d) => {
                     let sd = self.items.s(d);
                     let (n, m) = (sd.generics.len(), sd.n_sets);
-                    let targs = (0..n).map(|_| self.new_ty()).collect();
+                    let targs = self.new_targs(Generic::Struct(d), 0, n, span);
                     (d, targs, (0..m).map(|_| self.new_set()).collect())
                 }
                 None => {
@@ -376,7 +377,7 @@ impl Infer<'_> {
         let mk = |kind, ty| TExpr { kind, ty, span };
         let new = match self.items.s(sid).ctor {
             Some(c) => {
-                let f = self.fnref(c, targs, sets);
+                let f = self.fnref(c, targs, sets, span);
                 mk(
                     TK::Call {
                         f,

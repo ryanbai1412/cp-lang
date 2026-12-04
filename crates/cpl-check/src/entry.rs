@@ -126,7 +126,7 @@ pub(super) fn call_root(cx: &mut Infer<'_>, root: &Rooted, out: &mut Vec<TStmt>)
             ..call::CallArg::held(None, place, at.span)
         });
     }
-    let fr = cx.fnref(*id, Vec::new(), Vec::new());
+    let fr = cx.fnref(*id, Vec::new(), Vec::new(), at.span);
     let call = cx.call_fn(fr, None, &args, at.span, None);
     out.push(TStmt::Expr(call));
     cx.b.item = outer;

@@ -280,7 +280,7 @@ impl Infer<'_> {
     /// Whether `v`'s type is not known, so a pattern against it only binds its names.
     fn untyped(&mut self, v: &TExpr, span: Span) -> bool {
         let t = self.shallow(&v.ty);
-        if matches!(t, Ty::Var(_)) {
+        if matches!(t, Ty::Var(_)) && !self.failed(&t) {
             self.err(span, Unbuilt::PatternOnUnknownType);
         }
         matches!(t, Ty::Error | Ty::Var(_))

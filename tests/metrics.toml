@@ -1,8 +1,8 @@
 # Ratcheted numbers (xtask/src/metrics.rs). Each moves only in its direction; a worse
 # one needs a tests/debt.toml row `item = "metric: NAME"`. `cargo xtask arch --fix`
 # records the ones it measures.
-check.error-sites = { value = 90, direction = "down" }
-check.infer-fields = { value = 124, direction = "down" }
+check.error-sites = { value = 88, direction = "down" }
+check.infer-fields = { value = 123, direction = "down" }
 forms-gaps = { value = 1, direction = "down" }
 old-pipeline-lines = { value = 0, direction = "down" }
 recover.missing-typed.prefix.0 = { value = 7, direction = "down" }

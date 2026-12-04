@@ -1490,7 +1490,7 @@ impl<'a> Infer<'a> {
         } else {
             let tys: Vec<Ty> = (0..self.b.generics.len())
                 .map(Ty::Param)
-                .chain(holes.iter().map(|_| self.new_ty()))
+                .chain(holes.iter().map(|_| self.new_ty(VarKind::Hole, span)))
                 .collect();
             Subst {
                 tys: &tys,

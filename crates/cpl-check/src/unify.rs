@@ -33,7 +33,7 @@ impl<'a> Infer<'a> {
             !matches!(decl.body, cpl_items::decls::Body::None) && decl.intrinsic.is_none();
         let fixed = (self.facts.ret_hole(f) && checkable).then(|| self.keyed.ret(f));
         let ret = fixed.flatten().unwrap_or_else(|| decl.ret.clone());
-        self.open_holes(&ret)
+        self.open_holes(&ret, &decl.span)
     }
     /// `f`'s body checked as copy `copy` at `inst`, from inside the check of another body,
     /// which resumes after it.
@@ -47,19 +47,16 @@ impl<'a> Infer<'a> {
         (self.copy, self.inst, self.b, self.checks_kept) = (copy, inst, outer, kept);
         tf
     }
-    /// `t` with each `_` a variable its body solves.
-    pub(super) fn open_holes(&mut self, t: &Ty) -> Ty {
+    /// `t`, the result of the fn written at `at`, with each `_` a variable its body solves.
+    pub(super) fn open_holes(&mut self, t: &Ty, at: &SourceId) -> Ty {
         match t {
-            Ty::Hole => self.new_ty(),
+            Ty::Hole => self.new_ty_at(VarKind::Hole, at.clone()),
             Ty::Struct(s, ts, ss) => {
-                let ts = ts.iter().map(|t| self.open_holes(t)).collect();
+                let ts = ts.iter().map(|t| self.open_holes(t, at)).collect();
                 Ty::Struct(*s, ts, ss.clone())
             }
             _ => t.clone(),
         }
-    }
-    pub(super) fn new_ty(&mut self) -> Ty {
-        Ty::Var(self.b.tys.push(None))
     }
     pub(super) fn new_set(&mut self) -> SetTy {
         SetTy::Var(self.b.sets.push(SetVar::Root(Vec::new())))
@@ -80,7 +77,7 @@ impl<'a> Infer<'a> {
                 self.note_read(*v);
             }
             let next = match &t {
-                Ty::Var(v) => match &self.b.tys[*v] {
+                Ty::Var(v) => match &self.b.tys[*v].solved {
                     Some(n) => n,
                     None => break t,
                 },
@@ -111,7 +108,7 @@ impl<'a> Infer<'a> {
         let mut t = t.clone();
         while let Ty::Var(v) = t {
             self.note_read(v);
-            match &self.b.tys[v] {
+            match &self.b.tys[v].solved {
                 Some(n) => t = n.clone(),
                 None => break,
             }
@@ -210,6 +207,7 @@ impl<'a> Infer<'a> {
             }
         }
         match self.shallow(t) {
+            Ty::Var(v) => Ty::Var(v),
             Ty::Const(c) => match const_int(self.values, &c) {
                 Some(k) => Ty::Const(cpl_ty::ty::ConstArg::Int(k)),
                 None => Ty::Error,
@@ -225,7 +223,7 @@ impl<'a> Infer<'a> {
                 };
                 Ty::range_ends(end(lo), end(hi), inclusive)
             }
-            Ty::Var(_) => Ty::Error,
+            // Open stays open: only `close` settles a variable (check.md 4.2).
             Ty::Raw(e) => Ty::Raw(Box::new(self.zonk(&e))),
             Ty::RangeTo(e, m, lo, k) => Ty::RangeTo(Box::new(self.zonk(&e)), m, lo, k),
             Ty::Mut(e) => Ty::Mut(Box::new(self.zonk(&e))),
@@ -353,6 +351,18 @@ impl<'a> Infer<'a> {
             self.b.foreign += 1;
         }
     }
+    /// Solves open variable `x` to `t`. A failure `x` remembered passes to the variable it is
+    /// solved to; one solved to a type is answered.
+    fn bind_var(&mut self, x: usize, t: Ty) {
+        self.own_var(x);
+        if self.b.tys[x].failed {
+            if let Ty::Var(y) = self.shallow_var(&t) {
+                self.b.tys[y].failed = true;
+            }
+        }
+        self.b.tys[x].solved = Some(t);
+        self.solved(x);
+    }
     /// `own_var` for set variable `x`.
     pub(super) fn own_set(&mut self, x: usize) {
         if self.b.sets.foreign(x) {
@@ -448,29 +458,27 @@ impl<'a> Infer<'a> {
         let (a, b) = (self.shallow(&av), self.shallow(&bv));
         match (&a, &b) {
             (Ty::Var(x), Ty::Var(y)) if x == y => true,
-            // An unknown solved by the error node is that error: what it reaches says nothing more.
-            (Ty::Var(x), Ty::Error) | (Ty::Error, Ty::Var(x)) => {
-                self.own_var(*x);
-                self.b.tys[*x] = Some(Ty::Error);
+            // The error node fits anything. A variable compared with it stays open for what
+            // fixes it, remembering the failure for `close` (check.md 4.2); one inside a type
+            // is what the type's other uses decide.
+            (Ty::Error, t) | (t, Ty::Error) => {
+                if let Ty::Var(x) = t {
+                    self.fail_var(*x);
+                }
                 true
             }
-            (Ty::Error, _) | (_, Ty::Error) => true,
             // A variable is never solved to a type holding itself: no type is infinite.
             (Ty::Var(x), _) => {
                 let ok = !self.occurs(*x, &b);
                 if ok {
-                    self.own_var(*x);
-                    self.b.tys[*x] = Some(bv);
-                    self.solved(*x);
+                    self.bind_var(*x, bv);
                 }
                 ok
             }
             (_, Ty::Var(y)) => {
                 let ok = !self.occurs(*y, &a);
                 if ok {
-                    self.own_var(*y);
-                    self.b.tys[*y] = Some(av);
-                    self.solved(*y);
+                    self.bind_var(*y, av);
                 }
                 ok
             }
@@ -676,7 +684,7 @@ impl<'a> Infer<'a> {
                 );
             }
         }
-        let f = self.fnref(decl, Vec::new(), Vec::new());
+        let f = self.fnref(decl, Vec::new(), Vec::new(), span);
         let ty = self.ret_ty(&f);
         let param = {
             let sub = Subst {

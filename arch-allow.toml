@@ -35,10 +35,10 @@
 "crates/cpl-driver/src/lib.rs" = 12
 
 [file-lines]
-"crates/cpl-check/src/call.rs" = 1600
+"crates/cpl-check/src/call.rs" = 1575
 "crates/cpl-check/src/domain.rs" = 850
 "crates/cpl-check/src/expr.rs" = 1775
-"crates/cpl-check/src/lib.rs" = 1950
+"crates/cpl-check/src/lib.rs" = 1925
 "crates/cpl-check/src/member.rs" = 1425
 "crates/cpl-check/src/pattern.rs" = 1125
 "crates/cpl-check/src/range.rs" = 1100
@@ -88,7 +88,7 @@
 "crates/cpl-check/src/memo.rs::memo_fn" = 190
 "crates/cpl-check/src/name.rs::name" = 100
 "crates/cpl-check/src/oblige.rs::meet" = 100
-"crates/cpl-check/src/oblige.rs::solve" = 190
+"crates/cpl-check/src/oblige.rs::solve" = 160
 "crates/cpl-check/src/pattern.rs::alternatives" = 100
 "crates/cpl-check/src/pattern.rs::refute" = 120
 "crates/cpl-check/src/pattern.rs::refute_ctor" = 90
@@ -214,7 +214,6 @@
 
 [no-cell]
 "crates/cpl-check/src/lib.rs" = 7
-"crates/cpl-check/src/oblige.rs" = 1
 "crates/cpl-check/src/place.rs" = 2
 "crates/cpl-check/src/stmt.rs" = 1
 "crates/cpl-cpp/src/lib.rs" = 10
@@ -266,7 +265,7 @@
 "crates/cpl-check/src/loops.rs" = 2
 "crates/cpl-check/src/member.rs" = 11
 "crates/cpl-check/src/memo.rs" = 4
-"crates/cpl-check/src/oblige.rs" = 9
+"crates/cpl-check/src/oblige.rs" = 8
 "crates/cpl-check/src/pattern.rs" = 20
 "crates/cpl-check/src/range.rs" = 24
 "crates/cpl-check/src/recipe.rs" = 1

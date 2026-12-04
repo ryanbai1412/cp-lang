@@ -55,7 +55,7 @@ impl<'a> Infer<'a> {
         mutates: bool,
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt == Ty::Error {
+        if rt == Ty::Error || self.failed(&rt) {
             return Self::error_node(span);
         }
         let found = self.member_named(&rt, self.syms.get(name));
@@ -104,9 +104,9 @@ impl<'a> Infer<'a> {
     ) -> TExpr {
         let m = self.form_of(m);
         let fd = self.items.f(m);
-        let f = self.fnref(m, ts, ss);
+        let f = self.fnref(m, ts, ss, span);
         self.oblige(&f, span);
-        self.solve(false);
+        self.solve();
         let sub = Subst {
             tys: &f.targs,
             sets: &f.sets,
@@ -310,7 +310,7 @@ impl<'a> Infer<'a> {
         }
         let r = decls::TraitRef {
             tr: first.tr,
-            args: first.args.iter().map(|_| self.new_ty()).collect(),
+            args: self.new_targs(Generic::Trait(first.tr), 0, first.args.len(), span),
         };
         self.b
             .obligations
@@ -377,7 +377,7 @@ impl<'a> Infer<'a> {
             }
             return Some(Self::error_node(span));
         };
-        let f = self.fnref(m, ts, ss);
+        let f = self.fnref(m, ts, ss, span);
         let recv = match first.mutable {
             true => self.mut_recv(recv, span),
             false => self.recv_arg(m, recv, span),
@@ -488,7 +488,7 @@ impl<'a> Infer<'a> {
                 let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Some(Self::error_node(span));
                 };
-                let f = self.fnref(m, given.clone(), Vec::new());
+                let f = self.fnref(m, given.clone(), Vec::new(), span);
                 let targs = f.targs.clone();
                 self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 let v = self.call_fn(f, None, args, span, None);
@@ -705,7 +705,7 @@ impl<'a> Infer<'a> {
         tys.extend(tr.args.iter().cloned());
         let outer = tys.len();
         while tys.len() < fd.generics.len() {
-            tys.push(self.new_ty());
+            tys.push(self.new_ty(VarKind::TypeArg(Generic::Fn(m), tys.len()), span));
         }
         self.resolve_member(
             name,
@@ -787,7 +787,7 @@ impl<'a> Infer<'a> {
         match x {
             decls::Named::Const(c) => Some(self.const_read(c, span)),
             decls::Named::Fn(f) => {
-                let f = self.fnref(f, Vec::new(), Vec::new());
+                let f = self.fnref(f, Vec::new(), Vec::new(), span);
                 Some(self.fn_item_value(f, span))
             }
             _ => {
@@ -830,7 +830,7 @@ impl<'a> Infer<'a> {
         tys.extend(tr.args.iter().cloned());
         let outer = tys.len();
         while tys.len() < fd.generics.len() {
-            tys.push(self.new_ty());
+            tys.push(self.new_ty(VarKind::TypeArg(Generic::Fn(m), tys.len()), span));
         }
         let sets = self.trait_sets(m);
         let sub = Subst {
@@ -1028,7 +1028,7 @@ impl<'a> Infer<'a> {
                 let Some(m) = self.overload_for(m, args, false, span, at) else {
                     return Self::error_node(span);
                 };
-                let f = self.fnref(m, given, Vec::new());
+                let f = self.fnref(m, given, Vec::new(), span);
                 let targs = f.targs.clone();
                 self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 let call = self.call_fn(f, None, args, span, want);
@@ -1142,7 +1142,7 @@ impl<'a> Infer<'a> {
         written_targs: &[Ty],
     ) -> TExpr {
         let rt = self.recv_ty(&recv.ty);
-        if rt == Ty::Error {
+        if rt == Ty::Error || self.failed(&rt) {
             return Self::error_node(span);
         }
         // A closure's own type has no members: the impls of its fn type give them, as at a
@@ -1205,7 +1205,7 @@ impl<'a> Infer<'a> {
                     let r = decls::TraitRef {
                         tr,
                         args: (0..choices[0].0.args.len())
-                            .map(|_| self.new_ty())
+                            .map(|k| self.new_ty(VarKind::TypeArg(Generic::Trait(tr), k), span))
                             .collect(),
                     };
                     self.b.obligations.push((
@@ -1269,7 +1269,7 @@ impl<'a> Infer<'a> {
             if let Some(st) = self.items.f(fid).self_ty.clone() {
                 let mut ts = self.written_targs(fid, Vec::new(), written_targs, span);
                 let ranged = self.ranged_targ(fid, &mut ts);
-                let f = self.fnref(fid, ts, Vec::new());
+                let f = self.fnref(fid, ts, Vec::new(), span);
                 let sub = Subst {
                     tys: &f.targs,
                     sets: &f.sets,
@@ -1339,7 +1339,7 @@ impl<'a> Infer<'a> {
                 let getter = (fd.getter || walked) && fd.params.is_empty();
                 let mut ts = self.written_targs(m, ts, written_targs, span);
                 let ranged = self.ranged_targ(m, &mut ts);
-                let f = self.fnref(m, ts, ss);
+                let f = self.fnref(m, ts, ss, span);
                 let targs = f.targs.clone();
                 self.resolve_member(name, Resolution::Method { fn_: m, targs });
                 let recv = self.recv_arg(m, recv, span);

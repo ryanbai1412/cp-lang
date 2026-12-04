@@ -94,7 +94,7 @@ impl Infer<'_> {
         // The branch a bound test guards sees the bound (R08.2.9), so the bounds it obliges are
         // met inside it, and those from before it outside it.
         if narrows {
-            self.solve(false);
+            self.solve();
         }
         let n = self.b.assumed.len();
         if let TK::HasBound(t, r) = &c.kind {
@@ -108,7 +108,7 @@ impl Infer<'_> {
             false => self.arm_body(b, want),
         };
         if narrows {
-            self.solve(false);
+            self.solve();
         }
         self.b.assumed.truncate(n);
         self.close_scope(Span::new(c.span.start, b2.span.end));

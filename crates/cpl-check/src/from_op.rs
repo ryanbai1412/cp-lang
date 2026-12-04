@@ -43,7 +43,7 @@ impl Infer<'_> {
     /// type meets, it is the lambda it is written as.
     pub(super) fn op_item(&mut self, op: BinOp, want: Option<&Ty>, span: Span) -> Option<TExpr> {
         let m = (self.syms.get(&op.to_string())).and_then(|op| self.rows.binary_operator(op))?;
-        let f = self.fnref(m, Vec::new(), Vec::new());
+        let f = self.fnref(m, Vec::new(), Vec::new(), span);
         let item = Ty::Clo(Box::new(CloRef::Item(f.clone())));
         let open = match want.map(|w| self.shallow(w)) {
             // Where a bound is met by a fn type and neither the operator's own item
@@ -178,7 +178,7 @@ impl Infer<'_> {
             return e;
         };
         let span = e.span;
-        let f = self.fnref(m, Vec::new(), Vec::new());
+        let f = self.fnref(m, Vec::new(), Vec::new(), span);
         let ret = self.ret_ty(&f);
         let param = Subst {
             tys: &f.targs,

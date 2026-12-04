@@ -144,10 +144,10 @@ impl Infer<'_> {
             if self.rows.role_fn(Role::Todo) == Some(d) {
                 let targs = Vec::new();
                 self.resolve(id, Resolution::Fn { fn_: d, targs });
-                let ty = self.never(None);
+                let ty = self.never(None, span);
                 return todo_trap(span, ty);
             }
-            let f = self.fnref(d, Vec::new(), Vec::new());
+            let f = self.fnref(d, Vec::new(), Vec::new(), span);
             let targs = f.targs.clone();
             self.resolve(id, Resolution::Fn { fn_: d, targs });
             return self.fn_item_value(f, span);

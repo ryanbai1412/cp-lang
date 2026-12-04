@@ -155,7 +155,7 @@ impl Infer<'_> {
             .map(|t| self.body_ty_open(t, &[], &mut pre, true))
             .collect();
         let given = self.shapes.with_defaults_of(d, &given);
-        let f = self.fnref(m, given, Vec::new());
+        let f = self.fnref(m, given, Vec::new(), span);
         let targs = f.targs.clone();
         self.resolve_member(name, Resolution::Method { fn_: m, targs });
         let v = self.fn_item_value(f, span);

@@ -41,24 +41,7 @@ impl<'a> Infer<'a> {
                 ..
             } => {
                 match callee {
-                    Callee::Fn(f) => {
-                        // A walk's type argument what it is given leaves open is the call's to
-                        // fix, as a call expression's result-only one is: `chain`'s `T` in a
-                        // generic body, where no instance of its walk decides it.
-                        let given = super::call::given(self.items, f.decl);
-                        let open = (0..f.targs.len()).find(|&i| {
-                            matches!(self.shallow(&f.targs[i]), Ty::Var(_)) && !given.contains(&i)
-                        });
-                        if let Some(i) = open {
-                            let span = (recv.iter().map(|r| &**r).chain(args.iter()))
-                                .map(|(TArg::Value(e) | TArg::Mut(e))| e.span)
-                                .next()
-                                .unwrap_or(body.span);
-                            let at = self.b.item.at(span);
-                            self.b.unsolved.push((at.clone(), f.decl, i));
-                        }
-                        *f = self.zonk_fnref(f)
-                    }
+                    Callee::Fn(f) => *f = self.zonk_fnref(f),
                     Callee::Trait(tr, _) => {
                         tr.args = tr.args.iter().map(|a| self.zonk(a)).collect()
                     }
@@ -72,16 +55,9 @@ impl<'a> Infer<'a> {
             }
         }
     }
-    /// A called fn's type arguments, noting one only its result fixes that is still open.
+    /// A called fn's type arguments, and the call noted for the instances it needs.
     fn zonk_called(&mut self, f: &mut FnRef, span: Span) {
-        let open = (0..f.targs.len()).find(|&i| {
-            matches!(self.shallow(&f.targs[i]), Ty::Var(_))
-                && super::call::only_in_result(self.items, self.rows, f.decl, i)
-        });
         let at = self.b.item.at(span);
-        if let Some(i) = open {
-            self.b.unsolved.push((at.clone(), f.decl, i));
-        }
         *f = self.zonk_fnref(f);
         self.b.calls.push((at, f.decl, f.targs.clone()));
     }

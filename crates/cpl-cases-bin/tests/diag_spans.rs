@@ -94,6 +94,22 @@ fn every_check_case_says_in_the_editor_what_its_program_says() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
+/// No case leaves a type variable open after its body's `close` (check
+/// check.no-open-after-close, check.md 4.2): the checker says so as an internal error.
+#[test]
+fn no_case_leaves_a_variable_open_after_close() {
+    let (_, failures) = over_cases(|snapshot, file| {
+        let f = snapshot.file(file).expect("the file is in the workspace");
+        let full = f.diagnostics(Depth::Full).expect("not cancelled");
+        let open = (full.into_iter())
+            .filter(|d| d.message.contains("open after its close"))
+            .map(|d| d.message)
+            .collect();
+        (1, open)
+    });
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 /// `judge` of each case in this shard (`CPL_NEXT_ONLY` narrows them), on as many threads as
 /// the machine has: the sum of its counts, and its failures by case.
 fn over_cases(

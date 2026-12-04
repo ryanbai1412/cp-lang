@@ -121,10 +121,8 @@ impl Infer<'_> {
         if let Some(t) = &want {
             e = self.coerce(e, t);
         }
-        self.close_body();
+        self.close_body(errs);
         self.zonk_expr(&mut e);
-        let resolved = self.resolved_since(0);
-        let scopes = self.scoped_since(0);
         for s in &mut out {
             self.zonk_stmt(s);
         }
@@ -133,11 +131,13 @@ impl Infer<'_> {
             l.ty = self.zonk(&l.ty);
         }
         self.settle_records();
-        self.unfixed_targs(errs);
         self.rejected_defaults();
         for text in self.foreign_text(&format!("const `{}`", k.name)) {
             self.errors.push(Msg::internal(text));
         }
+        // The editor's offers come after: their probes make variables past `close`.
+        let resolved = self.resolved_since(0);
+        let scopes = self.scoped_since(0);
         (self.made, self.copy) = (made, copy);
         let own = std::mem::replace(&mut self.b, reader);
         let tops = own.let_ranges.into_iter();

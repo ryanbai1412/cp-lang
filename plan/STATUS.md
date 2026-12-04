@@ -10,7 +10,7 @@ Authority: handbook leads design; spec/ is its downstream exhaustive form.
 
 | Domain | Metrics | Unchecked rows | Open questions |
 |---|---|---|---|
-| [compiler](domains/compiler/README.md) | 15 |  | 2 |
+| [compiler](domains/compiler/README.md) | 15 |  | 3 |
 | [debugger](domains/debugger/README.md) | 19 |  | 0 |
 | [diagnostics](domains/diagnostics/README.md) | 20 |  | 0 |
 | [idioms](domains/idioms/README.md) | 15 |  | 8 |
@@ -399,3 +399,4 @@ Process costing more than 10% of a change is skipped with a trailer
 - idioms: does an assignment's target type a `None` or a generic argument?
 - idioms: does a function value whose parameter is wider fit a narrower slot?
 - idioms: does `if let` bind a value that is not optional?
+- compiler: is a type nothing observes, as `len([])`'s item, silent?

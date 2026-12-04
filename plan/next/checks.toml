@@ -1776,7 +1776,12 @@ id = "check.no-open-after-close"
 step = "p1.10"
 tier = "blocking"
 oracle = "no inference variable is open after a body's close on any case"
-built = false
+# cpl-check vars.rs `open_own` counts each body's own variables still open when its check ends
+# (after `close` and everything after it but the editor's offers) into an internal error;
+# cpl-cases-bin diag_spans fails on that error in any case.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin"
+tests = "no_case_leaves_a_variable_open_after_close"
 
 [[check]]
 id = "check.error-pending"

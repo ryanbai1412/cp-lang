@@ -3,6 +3,56 @@
 
 use super::*;
 
+/// A type variable of a body: what it is solved to, where it was made, whether a type it was
+/// compared with had failed, and whether the check that made it was dropped. A failure is
+/// remembered, never bound: the variable stays open for what fixes it, and `close` reads the
+/// failure if nothing does (check.md 4.2).
+#[derive(Debug, Clone)]
+pub(super) struct TyVar {
+    pub(super) solved: Option<Ty>,
+    pub(super) origin: VarOrigin,
+    pub(super) failed: bool,
+    /// Made by a check whose output was dropped: its origin is in no tree the body keeps, so
+    /// `close` settles it silently. Rollback takes its place in K5 (check.md 8).
+    pub(super) dropped: bool,
+}
+
+/// Where a type variable was made, and as what: `close` reads it to settle a variable nothing
+/// fixed, in origin order (check.md 4.2).
+#[derive(Debug, Clone)]
+pub(super) struct VarOrigin {
+    /// The node it stands for. A span until diagnostics are keyed by node (check.md 8, K3b).
+    pub(super) at: cpl_base::ids::SourceId,
+    pub(super) kind: VarKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum VarKind {
+    /// Type argument `k` of a use of a generic item: a call, a construction, a bound's trait or
+    /// an impl met.
+    TypeArg(Generic, usize),
+    /// A parameter of an instance copy that its caller left open.
+    Param,
+    /// A lambda's unwritten result.
+    Lambda,
+    /// A written `_`.
+    Hole,
+    /// The items of a list, the value inside an optional.
+    Element,
+    /// The value of an expression that never ends, which its uses fix.
+    Diverges,
+}
+
+/// The generic item a type argument belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Generic {
+    Fn(FnId),
+    Struct(StructId),
+    Trait(TraitId),
+    Impl(cpl_items::decls::ImplIdx),
+    Alias(decls::AliasId),
+}
+
 /// One body's type or set variables. They are numbered from `base` on, after those of the
 /// body around it, so a number this body did not make is told apart: one below `base`, or
 /// one of a body checked to its end inside it (`closed`), is another body's.
@@ -67,7 +117,7 @@ impl<T> std::ops::IndexMut<usize> for Vars<T> {
 /// What a body keeps of its own while another body is checked inside it: each body's
 /// variables start at its `base`, and what it left to decide at its close stays its own.
 pub(super) struct Outer {
-    tys: Vars<Option<Ty>>,
+    tys: Vars<TyVar>,
     sets: Vars<SetVar>,
     foreign: u32,
     foreign_reads: u32,
@@ -76,7 +126,6 @@ pub(super) struct Outer {
     rejects: Vec<(cpl_base::ids::SourceId, formal::Rejected)>,
     unmet_said: std::collections::HashSet<(cpl_base::ids::SourceId, Ty, TraitId)>,
     left_parts: HashSet<cpl_base::ids::SourceId>,
-    unsolved: Vec<(cpl_base::ids::SourceId, FnId, usize)>,
     defaulted: Vec<(StructId, Vec<Ty>)>,
     default_int: Vec<Ty>,
     obligations: Vec<(Ty, decls::TraitRef, cpl_base::ids::SourceId, Origin)>,
@@ -97,7 +146,6 @@ impl Body {
             rejects: std::mem::take(&mut self.rejects),
             unmet_said: std::mem::take(&mut self.unmet_said),
             left_parts: std::mem::take(&mut self.left_parts),
-            unsolved: std::mem::take(&mut self.unsolved),
             defaulted: std::mem::take(&mut self.defaulted),
             default_int: std::mem::take(&mut self.default_int),
             obligations: std::mem::take(&mut self.obligations),
@@ -113,7 +161,7 @@ impl Body {
         self.foreign = o.foreign;
         self.foreign_reads.set(o.foreign_reads);
         (self.adds, self.records) = (o.adds, o.records);
-        (self.rejects, self.unsolved, self.defaulted) = (o.rejects, o.unsolved, o.defaulted);
+        (self.rejects, self.defaulted) = (o.rejects, o.defaulted);
         self.unmet_said = o.unmet_said;
         self.left_parts = o.left_parts;
         (self.default_int, self.obligations, self.list_doms) =

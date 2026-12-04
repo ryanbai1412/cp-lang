@@ -49,28 +49,7 @@ impl Infer<'_> {
         }
         any.then_some(tys)
     }
-    pub(super) fn solve(&mut self, last: bool) {
-        if last {
-            // A variable an omitted default's type or a lambda's unwritten parameter leaves open
-            // takes `Int`, as a literal does (R08.2.11): `K` of `fn new<K: Ord>(by: ?(T -> K) =
-            // None)` called without `by`; `E` of `offline_over(0, [], by: e => (0, 0), ..)`.
-            let mut open = std::mem::take(&mut self.b.default_int);
-            while let Some(t) = open.pop() {
-                match self.shallow(&t) {
-                    v @ Ty::Var(_) => {
-                        self.unify(&v, &Ty::Int);
-                    }
-                    Ty::Raw(e) | Ty::Ref(e) | Ty::Lent(e) | Ty::RangeTo(e, ..) => open.push(*e),
-                    Ty::Mut(e) | Ty::Lends(e) => open.push(*e),
-                    Ty::Struct(_, ts, _) => open.extend(ts),
-                    Ty::Fn(ps, r, _) => {
-                        open.extend(ps);
-                        open.push(*r);
-                    }
-                    _ => {}
-                }
-            }
-        }
+    pub(super) fn solve(&mut self) {
         // A bound met again in one solve holds only as decls' search of impls finds it, which
         // ends: blanket impls that lead back to the bound with no base impl leave it unmet.
         let mut met: Vec<(Ty, TraitRef)> = Vec::new();
@@ -89,17 +68,15 @@ impl Infer<'_> {
                     continue;
                 }
                 let open = t.clone();
-                // An unknown is the error, as zonked; a copy's parameters read as its arguments.
+                // A copy's parameters read as its arguments; an open part stays open until `close`.
                 let t = self.zonk(&self.concrete(&t));
                 if why == Origin::Implied && matches!(t, Ty::Param(_)) {
                     continue;
                 }
                 if partial {
                     let Some((k, _)) = solve::head_impl(&self.impls(), &t, &r) else {
-                        // It waits as written: the zonked `t` reads each open part as the
-                        // error, which a later solve would meet and fix the bound's arguments to.
                         self.trace_bound("bound", &open, &r, "waits: no one impl's head fits");
-                        self.b.obligations.push((open, r, span, why));
+                        self.b.obligations.push((t, r, span, why));
                         waiting += 1;
                         continue;
                     };
@@ -107,8 +84,8 @@ impl Infer<'_> {
                         continue;
                     }
                 }
-                // Known as written, not as zonked: zonking reads an open argument as the error, so
-                // `Into<List<?u>>` would be met again as the `Into<List<?t>>` met before it.
+                // Known only with nothing open in it: `Into<List<?u>>` is not the `Into<List<?t>>`
+                // met before it.
                 let known = !self.unknown(&open) && !r.args.iter().any(|a| self.unknown(a));
                 let (args, r) = self.met_as(&r);
                 let key = (known && !self.items.t(r.tr).alias)
@@ -232,7 +209,7 @@ impl Infer<'_> {
                         self.err_help_at(span.clone(), msg, help);
                     }
                     None => {
-                        self.b.obligations.push((open, r, span, why));
+                        self.b.obligations.push((t, r, span, why));
                         waiting += 1;
                     }
                 }
@@ -241,20 +218,25 @@ impl Infer<'_> {
                 break;
             }
         }
-        if last {
-            // A bound still open at the end has one impl only if exactly one fits whatever it
-            // leaves open: more is no choice (R08.1.2).
-            for (t, r, span, _) in std::mem::take(&mut self.b.obligations) {
-                let t = self.zonk(&self.concrete(&t));
-                let n = match t {
-                    Ty::Param(i) => self.stated(i, &r).len(),
-                    Ty::Var(_) | Ty::Error => continue,
-                    _ if self.mentions_error(&t) => continue,
-                    _ => self.fitting(&t, &r).len(),
-                };
-                if n > 1 {
-                    self.ambiguous(&t, &r, n, span);
-                }
+    }
+    /// A bound still open once a body's defaults are in has one impl only if exactly one fits
+    /// whatever it leaves open: more is no choice (R08.1.2), and the variables it leaves open
+    /// remember that failure.
+    pub(super) fn ambiguities(&mut self) {
+        for (t, r, span, _) in std::mem::take(&mut self.b.obligations) {
+            if self.unknown(&t) {
+                continue;
+            }
+            let t = self.zonk(&self.concrete(&t));
+            let n = match t {
+                Ty::Param(i) => self.stated(i, &r).len(),
+                Ty::Error => continue,
+                _ if self.mentions_error(&t) => continue,
+                _ => self.fitting(&t, &r).len(),
+            };
+            if n > 1 {
+                self.poison(&r);
+                self.ambiguous(&t, &r, n, span);
             }
         }
     }
@@ -347,7 +329,10 @@ impl Infer<'_> {
         let Ty::Fn(ps, ret, _) = &im.for_ else {
             return None;
         };
-        let targs: Vec<Ty> = im.generics.iter().map(|_| self.new_ty()).collect();
+        let at = self.b.tys[v].origin.at.clone();
+        let targs: Vec<Ty> = (0..im.generics.len())
+            .map(|j| self.new_ty_at(VarKind::TypeArg(Generic::Impl(k), j), at.clone()))
+            .collect();
         let sub = Subst {
             tys: &targs,
             sets: &[],
@@ -382,21 +367,17 @@ impl Infer<'_> {
     }
     /// Whether `t` is built from an error node's type: a verdict on it is downstream of that error.
     pub(super) fn mentions_error(&self, t: &Ty) -> bool {
-        self.holds(t, &|t| *t == Ty::Error)
+        self.holds(t, &|t| *t == Ty::Error || self.failed(t))
     }
-    /// A bound that failed solves none of its arguments: what they leave unknown is the error
-    /// node's type, so nothing reached through them is diagnosed again.
+    /// Whether `t` is an open variable that remembers a failure: what needs its type now, as a
+    /// member lookup, reads it as that error (check.md 4.2).
+    pub(super) fn failed(&self, t: &Ty) -> bool {
+        matches!(self.shallow_var(t), Ty::Var(x) if self.b.tys[x].failed)
+    }
+    /// A bound that failed solves none of its arguments: each variable they leave open remembers
+    /// the failure, so `close` reads it as the error's if nothing fixes it (check.md 4.2).
     fn poison(&mut self, r: &TraitRef) {
-        let open = std::cell::RefCell::new(Vec::new());
-        for a in &r.args {
-            self.holds(a, &|t| {
-                matches!(t, Ty::Var(x) if { open.borrow_mut().push(*x); true }) && false
-            });
-        }
-        for x in open.into_inner() {
-            self.own_var(x);
-            self.b.tys[x] = Some(Ty::Error);
-        }
+        r.args.iter().for_each(|a| self.fail_open(a));
     }
     fn holds(&self, t: &Ty, leaf: &dyn Fn(&Ty) -> bool) -> bool {
         match self.shallow(t) {
@@ -498,7 +479,9 @@ impl Infer<'_> {
                             let im = self.impls().imp(k);
                             (im.generics.len(), im.for_.clone())
                         };
-                        let mut targs: Vec<Ty> = (0..n).map(|_| self.new_ty()).collect();
+                        let mut targs: Vec<Ty> = (0..n)
+                            .map(|j| self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span))
+                            .collect();
                         if let Ty::Param(p) = for_ {
                             targs[p] = Ty::Param(i);
                         }
@@ -525,8 +508,7 @@ impl Infer<'_> {
                 // The impl whose trait arguments fit too: `Int` has `Into<Char>` and `Into<U64>`.
                 let found = self.fitting(t, r);
                 if found.len() > 1 {
-                    // `want` is zonked, an open argument read as an error: the bound's own
-                    // arguments say whether it is still open.
+                    // A type or input still open may yet pick one of them: the bound waits.
                     let inputs = self.items.t(r.tr).inputs(&r.args);
                     if self.unknown(t) || inputs.iter().any(|a| self.unknown(a)) {
                         return None;
@@ -548,10 +530,7 @@ impl Infer<'_> {
                         *a = l;
                     }
                 }
-                // A type holding the error fixes the head's parameters it lines up with to the error,
-                // never a fresh unknown: `List<<error>>: Bidir<_>` is `Bidir<<error>>`.
-                let open = self.mentions_error(open).then_some(open);
-                Some(self.take_impl(k, targs, r, span, open))
+                Some(self.take_impl(k, targs, r, span, None))
             }
         }
     }
@@ -566,8 +545,11 @@ impl Infer<'_> {
         open: Option<&Ty>,
     ) -> bool {
         // A parameter the type does not fix (`impl Keyed<Int, T> for Str`) is fixed by the bound.
-        let targs: Vec<Ty> = (targs.into_iter())
-            .map(|a| if a == Ty::Error { self.new_ty() } else { a })
+        let targs: Vec<Ty> = (targs.into_iter().enumerate())
+            .map(|(j, a)| match a == Ty::Error {
+                true => self.new_ty(VarKind::TypeArg(Generic::Impl(k), j), span.span),
+                false => a,
+            })
             .collect();
         // A set the impl's head holds (a struct's fn-typed field) is the bound's, whatever it is.
         let n_sets = {

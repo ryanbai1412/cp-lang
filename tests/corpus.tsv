@@ -418,7 +418,7 @@ corpus/problems/cf2129d/dream.cp	check	next	pass
 corpus/problems/cf2129d/port.cp	check	next	pass	
 corpus/problems/cf2129e/dream.cp	check	next	reject	E0203: `V` has no member `label`
 corpus/problems/cf2129e/port.cp	check	next	pass	
-corpus/problems/cf2129f1/dream.cp	check	next	reject	E0302: expected `Set<<error>>`, found `List<Set<Query>>`
+corpus/problems/cf2129f1/dream.cp	check	next	reject	E0606: `Set<Query>` does not implement `Ord`
 corpus/problems/cf2129f1/port.cp	check	next	pass	
 corpus/problems/cf2129f2/dream.cp	check	next	reject	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 corpus/problems/cf2129f2/port.cp	check	next	pass	
