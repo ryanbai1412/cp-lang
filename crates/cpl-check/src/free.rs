@@ -115,7 +115,7 @@ pub fn free_vars(e: &TExpr, top: bool, used: &mut BTreeSet<VarRef>, bound: &mut 
                         free_vars(a, top, used, bound);
                         free_vars(b, top, used, bound);
                     }
-                    TStmt::For(v, a, b, c) => {
+                    TStmt::For(v, a, b, c, _) => {
                         bound.insert(*v);
                         free_vars(a, top, used, bound);
                         free_vars(b, top, used, bound);

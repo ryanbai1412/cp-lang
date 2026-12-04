@@ -82,7 +82,7 @@
 "crates/cpl-check/src/lib.rs::finished" = 270
 "crates/cpl-check/src/lib.rs::new" = 100
 "crates/cpl-check/src/list.rs::new_list" = 90
-"crates/cpl-check/src/loops.rs::for_loop" = 100
+"crates/cpl-check/src/loops.rs::for_loop" = 90
 "crates/cpl-check/src/member.rs::member" = 230
 "crates/cpl-check/src/member.rs::member_on" = 210
 "crates/cpl-check/src/memo.rs::memo_fn" = 190

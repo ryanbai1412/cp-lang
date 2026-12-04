@@ -179,7 +179,7 @@ impl TStmt {
                 a.each(f);
                 b.each(f);
             }
-            TStmt::For(_, a, b, c) => [a, b, c].iter().for_each(|e| e.each(f)),
+            TStmt::For(_, a, b, c, _) => [a, b, c].iter().for_each(|e| e.each(f)),
             TStmt::Return(e) => e.iter().for_each(|e| e.each(f)),
             TStmt::Break | TStmt::Continue | TStmt::Item(_) | TStmt::Checks(_) => {}
             TStmt::Cases(e, stmts) => {
@@ -326,7 +326,8 @@ pub enum TStmt {
     Assign(TExpr, TExpr),
     Expr(TExpr),
     While(TExpr, TExpr),
-    For(VarRef, TExpr, TExpr, Box<TExpr>),
+    /// `for v in lo..hi`, or `lo..=hi` when the flag is set.
+    For(VarRef, TExpr, TExpr, Box<TExpr>, bool),
     Return(Option<TExpr>),
     Assert(TExpr, String, Span, CheckKind),
     Break,

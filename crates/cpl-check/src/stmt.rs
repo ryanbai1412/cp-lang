@@ -1269,7 +1269,7 @@ impl<'a> Infer<'a> {
                 let b = self.block(&body, None);
                 self.b.scopes.pop();
                 self.b.loops -= 1;
-                out.push(TStmt::For(var, lo, hi, Box::new(b)));
+                out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
             next::Stmt::Return(r) => {
                 let ret = self.b.ret.clone();

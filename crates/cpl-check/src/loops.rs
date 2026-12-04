@@ -374,7 +374,7 @@ impl<'a> Infer<'a> {
                     None
                 });
                 self.close_scope(at);
-                return out.push(TStmt::For(var, lo, hi, Box::new(b)));
+                return out.push(TStmt::For(var, lo, hi, Box::new(b), false));
             }
         }
         let next::Expr::Range(r) = &it else {
@@ -397,21 +397,8 @@ impl<'a> Infer<'a> {
             );
         }
         let lo = self.coerce(first, &Ty::Int);
-        let hi_at = self.at(&hi);
         let hi = self.expr(&hi, Some(&Ty::Int));
         let hi = self.coerce(hi, &Ty::Int);
-        // `lo..=hi` is `lo..hi+1` here, so it fails at the largest Int where the language does not.
-        let hi = match inclusive {
-            true => {
-                let one = TExpr {
-                    kind: TK::Int(1),
-                    ty: Ty::Int,
-                    span: hi_at,
-                };
-                self.binary(BinOp::Add, hi, one, hi_at)
-            }
-            false => hi,
-        };
         self.b.scopes.push(HashMap::new());
         let var = counter(self, Ty::Int);
         let b = self.scoped_block(at, |cx, out| {
@@ -419,7 +406,7 @@ impl<'a> Infer<'a> {
             None
         });
         self.close_scope(at);
-        out.push(TStmt::For(var, lo, hi, Box::new(b)));
+        out.push(TStmt::For(var, lo, hi, Box::new(b), inclusive));
     }
     /// `for pat in xs` through the type's own walk: `gen(args)`, `xs.getter`, or `xs`'s `Seq`.
     fn walk_iter(

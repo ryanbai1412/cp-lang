@@ -82,9 +82,10 @@ impl Lw<'_> {
         lo: &TExpr,
         hi: &TExpr,
         b: &TExpr,
+        through: bool,
         out: &mut Vec<Stmt<Ty>>,
     ) {
-        // `for i in lo..hi`: both ends are evaluated once, before the loop.
+        // `for i in lo..hi` or `lo..=hi`: both ends are evaluated once, before the loop.
         let lov = self.expr(lo, out);
         let var = self.bind(*v);
         // The start, kept for the fact that the variable is at or after it.
@@ -112,7 +113,7 @@ impl Lw<'_> {
         let cond = Expr {
             site: 0,
             kind: EK::Intr(
-                Intr::Lt,
+                if through { Intr::Le } else { Intr::Lt },
                 vec![
                     Arg::Value(read(var.clone())),
                     Arg::Value(read(Place::Local(h))),
@@ -130,31 +131,21 @@ impl Lw<'_> {
             ),
             ty: Ty::Bool,
         };
-        let mut body = vec![
-            Stmt::If(cond, vec![], vec![Stmt::Break]),
-            Stmt::Fact(at_start),
-        ];
+        // `lo..=hi` ends once the variable has been `hi`, which may be the largest `Int`: `go`
+        // says it has not, so the stepped value past `hi` is never read (R09.3.4).
+        let go = through.then(|| self.temp(Ty::Bool));
+        let mut body = Vec::new();
+        if let Some(go) = go {
+            out.push(Stmt::Let(go, flag(EK::Bool(true))));
+            let going = flag(EK::Copy(Place::Local(go)));
+            body.push(Stmt::If(going, vec![], vec![Stmt::Break]));
+        }
+        body.push(Stmt::If(cond, vec![], vec![Stmt::Break]));
+        body.push(Stmt::Fact(at_start));
         let bv = self.expr(b, &mut body);
         self.effect(bv, &mut body);
-        // The step cannot overflow: the variable is below `hi`, so it adds with no check.
-        let step = Expr {
-            site: 0,
-            kind: EK::Intr(
-                Intr::AddWrap,
-                vec![
-                    Arg::Value(read(var.clone())),
-                    Arg::Value(Expr {
-                        site: 0,
-                        kind: EK::Int(1),
-                        ty: Ty::Int,
-                    }),
-                ],
-                0,
-            ),
-            ty: Ty::Int,
-        };
         let at = self.site(b.span);
-        out.push(Stmt::Loop(body, vec![Stmt::Assign(var, step)], at));
+        out.push(Stmt::Loop(body, counter_step(var, h, go), at));
     }
     pub(super) fn return_(&mut self, e: Option<&TExpr>, out: &mut Vec<Stmt<Ty>>) {
         let v = e.map(|e| {
@@ -202,4 +193,42 @@ pub(super) fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> E
         kind: EK::Copy(Place::Local(t)),
         ty: f.ret().clone(),
     }
+}
+
+fn flag(kind: EK<Ty>) -> Expr<Ty> {
+    Expr {
+        site: 0,
+        kind,
+        ty: Ty::Bool,
+    }
+}
+
+/// A `for` counter's step, after setting the flag that ends a `lo..=hi` once it has been `hi`.
+/// The step needs no check: it is from below `hi`, or from `hi` itself past the end the flag
+/// has made, where it wraps unsigned, with no overflow in C++.
+fn counter_step(var: Place<Ty>, h: usize, go: Option<usize>) -> Vec<Stmt<Ty>> {
+    let read = |p: Place<Ty>| {
+        Arg::Value(Expr {
+            site: 0,
+            kind: EK::Copy(p),
+            ty: Ty::Int,
+        })
+    };
+    let mut next = Vec::new();
+    if let Some(go) = go {
+        let left = EK::Intr(Intr::Ne, vec![read(var.clone()), read(Place::Local(h))], 0);
+        next.push(Stmt::Assign(Place::Local(go), flag(left)));
+    }
+    let one = Arg::Value(Expr {
+        site: 0,
+        kind: EK::Int(1),
+        ty: Ty::Int,
+    });
+    let step = Expr {
+        site: 0,
+        kind: EK::Intr(Intr::AddWrap, vec![read(var.clone()), one], 0),
+        ty: Ty::Int,
+    };
+    next.push(Stmt::Assign(var, step));
+    next
 }

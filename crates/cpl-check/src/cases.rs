@@ -58,7 +58,7 @@ fn first_use(body: &[TStmt], v: VarRef) -> Option<(ItemId, Span)> {
             | TStmt::Yield(e)
             | TStmt::LendOut(e) => vec![e],
             TStmt::While(a, b) => vec![a, b],
-            TStmt::For(_, a, b, c) => vec![a, b, c],
+            TStmt::For(_, a, b, c, _) => vec![a, b, c],
             TStmt::Region { body, .. } => vec![body],
             _ => Vec::new(),
         };

@@ -15,7 +15,7 @@ impl<'a> Infer<'a> {
                 self.zonk_expr(a);
                 self.zonk_expr(b);
             }
-            TStmt::For(_, a, b, c) => {
+            TStmt::For(_, a, b, c, _) => {
                 self.zonk_expr(a);
                 self.zonk_expr(b);
                 self.zonk_expr(c);

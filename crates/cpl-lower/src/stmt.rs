@@ -11,7 +11,7 @@ impl Lw<'_> {
                 self.effect(v, out);
             }
             TStmt::While(c, b) => self.while_(c, b, out),
-            TStmt::For(v, lo, hi, b) => self.for_(v, lo, hi, b, out),
+            TStmt::For(v, lo, hi, b, through) => self.for_(v, lo, hi, b, *through, out),
             TStmt::Return(e) => self.return_(e.as_ref(), out),
             TStmt::Assert(c, msg, span, kind) => self.assert(c, msg, *span, *kind, out),
             TStmt::Break => out.push(Stmt::Break),

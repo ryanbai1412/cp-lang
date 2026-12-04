@@ -7788,6 +7788,11 @@ core-09/float-intrinsics-take-an-int.cp	run	canonical	pass
 core-09/float-intrinsics-take-an-int.cp	run	cpp	pass	
 core-09/float-intrinsics-take-an-int.cp	run	engine	pass	
 core-09/float-intrinsics-take-an-int.cp	run	interp	pass	
+core-09/inclusive-loop-ends-at-the-largest-int.cp	check	next	pass	
+core-09/inclusive-loop-ends-at-the-largest-int.cp	run	canonical	pass	
+core-09/inclusive-loop-ends-at-the-largest-int.cp	run	cpp	pass	
+core-09/inclusive-loop-ends-at-the-largest-int.cp	run	engine	pass	
+core-09/inclusive-loop-ends-at-the-largest-int.cp	run	interp	pass	
 core-09/library-assert-holds-in-limit.cp	check	next	pass	
 core-09/library-assert-holds-in-limit.cp	run	canonical	pass	
 core-09/library-assert-holds-in-limit.cp	run	cpp	pass	
