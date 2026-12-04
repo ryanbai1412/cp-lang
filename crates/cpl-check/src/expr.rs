@@ -188,10 +188,7 @@ impl<'a> Infer<'a> {
             self.err(span, Unbuilt::Membership);
             return Self::error_node(span);
         };
-        TExpr {
-            ty: Ty::Bool,
-            ..self.operator_call(found, s, Some(x), span)
-        }
+        self.contains_call(found, x, s, span)
     }
     /// `a op b` or `op a` as the operator trait's fn of `a`'s type, which is also its result.
     pub(super) fn operator_call(

@@ -733,7 +733,7 @@ impl<'a> Infer<'a> {
         };
         let r = decls::TraitRef {
             tr,
-            args: vec![x.ty.clone()],
+            args: vec![self.needle_ty(x, s, tr)],
         };
         let scans = self.member_named(&s.ty, Some(n)).is_some()
             || decls::method_for(self.items, self.methods, n, &s.ty).is_some();

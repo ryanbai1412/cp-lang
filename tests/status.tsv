@@ -2202,7 +2202,10 @@ core-04/an-int-cut-past-a-lists-range-traps.cp	check	next	pass
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	canonical	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	engine	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	interp	pass	
-core-04/an-int-needle-tests-a-set-of-range-cells.cp	check	next	wrong-reject	check: program:8:7: E0606: `Set<1..=100>` does not implement `Contains`
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	check	next	pass	
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	canonical	pass	
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	engine	pass	
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	interp	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	check	next	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	canonical	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	engine	pass	

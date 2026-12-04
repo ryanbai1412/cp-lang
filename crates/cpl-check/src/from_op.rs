@@ -189,3 +189,42 @@ impl Infer<'_> {
         }
     }
 }
+
+/// `x in s` with an `Int` needle into range cells: a checked narrowing to them (R04.4.24).
+impl Infer<'_> {
+    /// The type `s`'s one `in` impl takes for the needle `x`: its range cells when `x` is an
+    /// `Int`, else `x`'s own type.
+    pub(super) fn needle_ty(&mut self, x: &TExpr, s: &TExpr, tr: TraitId) -> Ty {
+        let any = decls::TraitRef {
+            tr,
+            args: Vec::new(),
+        };
+        let st = self.zonk(&self.concrete(&s.ty));
+        let held = cpl_items::solve::head_impl(&self.impls(), &st, &any).and_then(|(k, targs)| {
+            let sub = Subst {
+                tys: &targs,
+                sets: &[],
+            };
+            self.impls().imp(k).trait_.args.first().map(|a| sub.ty(a))
+        });
+        match held {
+            Some(t) if t.is_int_range() && self.shallow(&x.ty) == Ty::Int => t,
+            Some(_) | None => x.ty.clone(),
+        }
+    }
+    /// `x in s` as `s`'s `in` trait fn `found`, its needle narrowed as `needle_ty` says.
+    pub(super) fn contains_call(
+        &mut self,
+        found: (TraitId, String, FnId),
+        x: TExpr,
+        s: TExpr,
+        span: Span,
+    ) -> TExpr {
+        let t = self.needle_ty(&x, &s, found.0);
+        let x = if t == x.ty { x } else { self.coerce(x, &t) };
+        TExpr {
+            ty: Ty::Bool,
+            ..self.operator_call(found, s, Some(x), span)
+        }
+    }
+}
