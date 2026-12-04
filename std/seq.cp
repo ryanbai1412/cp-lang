@@ -3031,6 +3031,16 @@ pub fn all_some<S: Seq<?U>, U>(self: S) -> lends ?List<U>:
         else: return None
     Some(out)
 
+/// A tuple whose fields are all sequences of `T`: what `chain` takes, so its item is theirs.
+pub trait Seqs<T>
+impl<T> Seqs<T> for ()
+impl<A: Seq<T>, T> Seqs<T> for Tuple1<A>
+impl<A: Seq<T>, B: Seq<T>, T> Seqs<T> for Tuple2<A, B>
+impl<A: Seq<T>, B: Seq<T>, C: Seq<T>, T> Seqs<T> for Tuple3<A, B, C>
+impl<A: Seq<T>, B: Seq<T>, C: Seq<T>, E: Seq<T>, T> Seqs<T> for Tuple4<A, B, C, E>
+impl<A: Seq<T>, B: Seq<T>, C: Seq<T>, E: Seq<T>, F: Seq<T>, T> Seqs<T> for Tuple5<A, B, C, E, F>
+impl<A: Seq<T>, B: Seq<T>, C: Seq<T>, E: Seq<T>, F: Seq<T>, G: Seq<T>, T> Seqs<T> for Tuple6<A, B, C, E, F, G>
+
 /// \(O(1)\) per step. Lazily concatenate any number of sequences, in turn, without copying
 /// (R07.7.4), as free `min` and `max` take any number of values.
 ///
@@ -3040,7 +3050,7 @@ pub fn all_some<S: Seq<?U>, U>(self: S) -> lends ?List<U>:
 /// traps: never
 /// example: `chain([1], [2, 3]).collect() == [1, 2, 3]`
 /// example: `chain([1], [2], [3, 4]).collect() == [1, 2, 3, 4]`
-pub fn chain<Ss, T>(..seqs: Ss) -> yields T:
+pub fn chain<Ss: Seqs<T>, T>(..seqs: Ss) -> yields T:
     for s in fields(seqs):
         for x in s: yield x
 

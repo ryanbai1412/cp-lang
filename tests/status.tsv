@@ -1380,7 +1380,7 @@ core-02/optional-struct-fields-read-copy-and-refill.cp	run	cpp	pass
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	engine	pass	
 core-02/optional-struct-fields-read-copy-and-refill.cp	run	interp	pass	
 core-02/optional-unknown-member.cp	check	next	pass	E0203: `?Int` has no member `zzz` = help: its fields are `some`
-core-02/optional-walks-through-present.cp	check	next	wrong-reject	check: program:7:7: E0806: nothing here says what `T` is in this call of `chain`
+core-02/optional-walks-through-present.cp	check	next	wrong-reject	own: program:8:13: E0608: `kids` is used here after it was moved
 core-02/owned-lent-same-type.cp	check	next	pass	
 core-02/owned-lent-same-type.cp	run	canonical	pass	
 core-02/owned-lent-same-type.cp	run	cpp	pass	
@@ -4427,6 +4427,15 @@ core-05/param-field-let-then-same-field-read.cp	check	next	pass
 core-05/param-field-let-then-same-field-read.cp	run	canonical	pass	
 core-05/param-field-let-then-same-field-read.cp	run	engine	pass	
 core-05/param-field-let-then-same-field-read.cp	run	interp	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
+core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	interp	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	check	next	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	canonical	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	cpp	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	engine	pass	
+core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	interp	pass	
 core-05/place-under-a-user-at-beside-a-node-get.cp	check	next	wrong-reject	check: program:19:1: E0305: `Arena` is not indexed: it has no `Indexed` impl
 core-05/place-under-a-user-at-beside-another-get.cp	check	next	unbuilt	check: program:19:1: E0305: `Pool` is not indexed: it has no `Indexed` impl
 core-05/plain-element-copies.cp	check	next	pass	
@@ -5365,8 +5374,14 @@ core-07/chain-fn.cp	run	canonical	pass
 core-07/chain-fn.cp	run	cpp	pass	
 core-07/chain-fn.cp	run	engine	pass	
 core-07/chain-fn.cp	run	interp	pass	
-core-07/chain-sorted-materializes.cp	check	next	wrong-reject	check: program:6:1: E0606: `?Int` does not implement `Show`
-core-07/chain-takes-any-number.cp	check	next	wrong-reject	check: program:5:12: E0806: nothing here says what `T` is in this call of `chain`
+core-07/chain-sorted-materializes.cp	check	next	pass	
+core-07/chain-sorted-materializes.cp	run	canonical	pass	
+core-07/chain-sorted-materializes.cp	run	engine	pass	
+core-07/chain-sorted-materializes.cp	run	interp	pass	
+core-07/chain-takes-any-number.cp	check	next	pass	
+core-07/chain-takes-any-number.cp	run	canonical	pass	
+core-07/chain-takes-any-number.cp	run	engine	pass	
+core-07/chain-takes-any-number.cp	run	interp	pass	
 core-07/chain-walked-twice-lint.cp	check	next	unbuilt	a lint
 core-07/collect-keeps-keys.cp	check	next	pass	
 core-07/collect-keeps-keys.cp	run	canonical	pass	
@@ -17284,6 +17299,10 @@ std-seq/chain-head-runs-once.cp	run	canonical	pass
 std-seq/chain-head-runs-once.cp	run	cpp	pass	
 std-seq/chain-head-runs-once.cp	run	engine	pass	
 std-seq/chain-head-runs-once.cp	run	interp	pass	
+std-seq/chain-item-is-the-sequences-item.cp	check	next	pass	
+std-seq/chain-item-is-the-sequences-item.cp	run	canonical	pass	
+std-seq/chain-item-is-the-sequences-item.cp	run	engine	pass	
+std-seq/chain-item-is-the-sequences-item.cp	run	interp	pass	
 std-seq/chunks-on-generic-indexed.cp	check	next	pass	
 std-seq/chunks-on-generic-indexed.cp	run	canonical	pass	
 std-seq/chunks-on-generic-indexed.cp	run	cpp	pass	
@@ -23025,12 +23044,3 @@ widths/sub-wraps-when-unchecked.cp	run	canonical	pass
 widths/sub-wraps-when-unchecked.cp	run	cpp	pass	
 widths/sub-wraps-when-unchecked.cp	run	engine	pass	
 widths/sub-wraps-when-unchecked.cp	run	interp	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-callee-writing-its-source.cp	run	interp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	check	next	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	canonical	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	cpp	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	engine	pass	
-core-05/param-unchanged-by-a-write-to-its-global-source.cp	run	interp	pass	
