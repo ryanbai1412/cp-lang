@@ -294,8 +294,9 @@ policy.
 
 1. `resolve(item)` resolves every name token in the item's text, header included, whose meaning
    needs no types: locals, params, items, modules, library roots, labels, decorators, domains,
-   context fields. Items' `signature_syntax` calls the same `resolve_header(scope, syntax)` and
-   records nothing. `use` lines belong to `ItemId::uses(module)`, a per-module item whose
+   context fields, and refinement labels (`T(label: R)` names `T`'s `@get` member `label`, by
+   member lookup on `T`, with no std names). Items' `signature_syntax` calls the same
+   `resolve_header(scope, syntax)` and records nothing. `use` lines belong to `ItemId::uses(module)`, a per-module item whose
    `resolve` records their tokens. It records
    `NameFacts: NodeMap<Resolution>` and the completion scope tree.
 2. `body(item)` records only type-dependent resolutions through `Sink::resolve(node, r)`: members,
