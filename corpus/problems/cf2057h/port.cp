@@ -41,7 +41,7 @@ fn inflow(a: List<Int>) -> List<Int>:
         into.push(carried)
     into
 
-let right = inflow(a.rev)
-var ans = inflow(a)
+let right = inflow([Int(x) for x in a.rev])
+var ans = inflow([Int(x) for x in a])
 for i in 0..n: ans[i] += a[i] + right[n - 1 - i]
 print(ans)

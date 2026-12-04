@@ -16,7 +16,7 @@
 let n: 2..=200_000 = read()
 domain V = 1..=n
 let t = Rooted(Graph.undirected(read<[n - 1](u: V, v: V)>()), V.first!)
-let layers = t.bfs.runs(by: t.depth).collect()
+let layers = t.bfs.runs(by: v => t.depth(v)).collect()
 
 let ans = [
     layer.len + Int(d > 0 and layer.all(u => t.parent(u) == t.parent(layer.first!)))

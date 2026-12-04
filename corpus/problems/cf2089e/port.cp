@@ -22,7 +22,7 @@ fn add(a: List<Z>, b: List<Z>) -> List<Z>:
 
 fn transposed_mul(a: List<Z>, b: List<Z>) -> List<Z>:
     if a.is_empty: return []
-    convolve(a, b.rev)[b.len - 1..].collect()
+    convolve(a, b.rev.collect())[b.len - 1..].collect()
 
 fn plus_integral(a: List<Z>) -> List<Z> = add(a, integral(a))
 
@@ -35,13 +35,13 @@ repeat n - 1:
     parent[max(u, v)] = min(u, v)
 let tree = Rooted.from_parents(parent)
 
-var sub: [V]List<Z> = [1]
+var sub: [V]List<Z> = [V] _ => [Z(1)]
 for v in V.rev:
     sub[v] = plus_integral(sub[v])
     if let p = parent[v]: sub[p] = convolve(sub[p], sub[v])
 
 var before: [V]List<Z> = []
-var siblings: [V]List<Z> = [1]
+var siblings: [V]List<Z> = [V] _ => [Z(1)]
 for v in V if let p = parent[v]:
     before[v] = siblings[p]
     siblings[p] = convolve(siblings[p], sub[v])

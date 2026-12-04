@@ -47,4 +47,4 @@ fn best_through(pivot: Hare) -> Int:
         right += ahead
     p.w + best!
 
-print(max(0, max(best_through(h) for h in Hare)))  // taking nothing is allowed
+print(max(0, max(best_through(h) for h in Hare) ?? 0))  // taking nothing is allowed

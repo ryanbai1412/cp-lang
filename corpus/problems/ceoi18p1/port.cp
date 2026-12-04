@@ -30,5 +30,6 @@ for (_, cores, gain) in deals.rev:
     else:
         for c in 0..=top + cores: best[c] max= best[c - cores] + gain
 var profit = 0
-for b in best: profit max= b
+for b in best:
+    if let v = b: profit max= v
 print(profit)

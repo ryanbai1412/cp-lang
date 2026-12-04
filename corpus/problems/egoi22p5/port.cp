@@ -13,7 +13,7 @@ let n: 1..=1e5 = read()
 let s: 1..=5000 = read()
 let start: [n]0..=1e9 = read()
 
-var free: List<Int> = start.sorted()  // ascending, so the top centres are the tail
+var free: List<Int> = [Int(x) for x in start].sorted()  // ascending, so the top centres are the tail
 for _ in 0..s:
     let take: 1..=1e9 = read()
     let top: 1..=n = read()
