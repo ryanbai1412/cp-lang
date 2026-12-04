@@ -111,6 +111,17 @@ impl Infer<'_> {
         let kind = [CheckKind::RangeStore, CheckKind::ReadRange][self.is_input(&v) as usize];
         self.spelled_as(v, s, Some(init), kind)
     }
+    /// The `Str of ".."` or `Str(len: ..)` local `var` was declared as; a body names a top-level
+    /// `var` by its key, held to the type the top level wrote.
+    fn var_spelled(&self, var: VarRef) -> Option<Spelled> {
+        if let Some(s) = self.held.spelled.get(&(self.b.decl, var)) {
+            return Some(s.clone());
+        }
+        let VarRef::Named(cpl_ty::ty::Named::Top(k)) = var else {
+            return None;
+        };
+        spelled(self.top_keys.iter().find(|t| t.2 == k)?.3.as_ref()?)
+    }
     /// The written `Str of ".."` or `Str(len: ..)` of field `i` of struct type `t`.
     fn field_spelled(&mut self, t: &Ty, i: usize) -> Option<Spelled> {
         let Ty::Struct(d, ..) = self.shallow(t) else {
@@ -127,7 +138,7 @@ impl Infer<'_> {
         value: Option<&next::Expr>,
     ) -> TExpr {
         let s = if let TK::Var(var) = &place.kind {
-            self.held.spelled.get(&(self.b.decl, *var)).cloned()
+            self.var_spelled(*var)
         } else if let TK::Field(b, i) = &place.kind {
             self.field_spelled(&b.ty, *i)
         } else {

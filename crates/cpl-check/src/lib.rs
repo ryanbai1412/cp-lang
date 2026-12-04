@@ -571,7 +571,7 @@ struct Infer<'a> {
     /// The program's module.
     program: ModId,
     /// Each top-level value's item and name, in `top_values` order: the global a `let` fills.
-    top_keys: Vec<(ItemId, Sym, cpl_ty::ty::TopValueId)>,
+    top_keys: Vec<(ItemId, Sym, cpl_ty::ty::TopValueId, Option<next::Type>)>,
     /// Each block's `@memo` fn checked so far.
     /// The `Domain` and `Ordered` impls of each domain this check declares (R04.2).
     dom_rows: cpl_items::decls::Rows,
@@ -1032,7 +1032,7 @@ impl<'a> Checker<'a> {
             syms,
             program,
             top_keys: (top_values.iter())
-                .map(|t| (t.item.clone(), t.name, t.id))
+                .map(|t| (t.item.clone(), t.name, t.id, t.spelled.clone()))
                 .collect(),
             dom_rows: Default::default(),
             zonking: Default::default(),
@@ -1409,7 +1409,7 @@ impl<'a> Checker<'a> {
         // is a checker ordering bug, reported rather than read as `Error`.
         if cx.errors.is_empty() {
             let slots = cx.top_keys.iter().zip(&cx.top_slots).zip(&cx.top_filled);
-            for (((item, name, _), &g), &filled) in slots {
+            for (((item, name, ..), &g), &filled) in slots {
                 let unfilled = !filled && cx.globals[g].ty == Ty::Error;
                 if top.contains(item) && !left_out.contains(item) && unfilled {
                     let what = format!(

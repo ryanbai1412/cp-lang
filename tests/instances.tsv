@@ -294,6 +294,7 @@ core-02/str-len-field-holds-its-value.cp	29	1	29
 core-02/str-len-param-checks-its-argument.cp	31	1	31
 core-02/str-len-runtime-bound-rejects.cp	55	2	55
 core-02/str-len-runtime-bound.cp	50	2	50
+core-02/str-len-top-var-holds-a-fn-store.cp	31	1	31
 core-02/str-of-charset-escapes.cp	28	1	28
 core-02/str-of-field-holds-its-alphabet.cp	29	1	29
 core-02/str-of-param-checks-its-argument.cp	34	1	34

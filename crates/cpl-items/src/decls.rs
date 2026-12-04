@@ -326,6 +326,8 @@ pub struct TopValue {
     pub mutable: bool,
     /// The range its written type declares; all of `Int` when it writes none.
     pub within: (i64, i64),
+    /// Its written `Str of ".."` or `Str(len: ..)`, which a store is held to (R02.3.2).
+    pub spelled: Option<cpl_syntax::ast::Type>,
 }
 /// The top-level value `name` is, the last one bound under it.
 pub fn top_value(values: &[TopValue], name: Sym) -> Option<&TopValue> {

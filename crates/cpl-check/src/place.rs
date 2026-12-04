@@ -240,7 +240,7 @@ impl Infer<'_> {
         };
         let sym = self.b.syms.of(self.syms, &n);
         let item = self.b.item.clone();
-        let top = (self.top_keys.iter()).position(|(i, s, _)| *i == item && Some(*s) == sym);
+        let top = (self.top_keys.iter()).position(|(i, s, ..)| *i == item && Some(*s) == sym);
         self.place_bound = true;
         self.through_cell(
             root,

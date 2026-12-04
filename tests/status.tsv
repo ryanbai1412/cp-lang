@@ -1591,6 +1591,10 @@ core-02/str-len-runtime-bound.cp	run	canonical	pass
 core-02/str-len-runtime-bound.cp	run	cpp	pass	
 core-02/str-len-runtime-bound.cp	run	engine	pass	
 core-02/str-len-runtime-bound.cp	run	interp	pass	
+core-02/str-len-top-var-holds-a-fn-store.cp	check	next	pass	
+core-02/str-len-top-var-holds-a-fn-store.cp	run	canonical	pass	
+core-02/str-len-top-var-holds-a-fn-store.cp	run	engine	pass	
+core-02/str-len-top-var-holds-a-fn-store.cp	run	interp	pass	
 core-02/str-of-assignment-holds-its-alphabet.cp	check	next	pass	E0902: '2' is never a character of `Str of "01"`
 core-02/str-of-charset-escapes.cp	check	next	pass	
 core-02/str-of-charset-escapes.cp	run	canonical	pass	

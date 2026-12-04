@@ -1,6 +1,7 @@
 //! R02.10.3: the names a program's top-level `let`s bind, each a top value every fn reads.
 
 use super::{Form, ItemId, TopValue, TopValueId};
+use crate::decls::forms::TyForm;
 use cpl_syntax::ast::{Pattern, Stmt, Type};
 
 /// What a top-level `let` (or `let (domain N, ..) = e`) binds, each name with its id: what
@@ -27,6 +28,7 @@ pub(super) fn top_values_of(
             item: item.clone(),
             mutable: false,
             within: (i64::MIN + 1, i64::MAX),
+            spelled: None,
         }];
     } else {
         return Vec::new();
@@ -47,6 +49,7 @@ pub(super) fn top_values_of(
             name: syms.intern(&n),
             item: item.clone(),
             mutable: var || is_var,
+            spelled: crate::decls::shapes::spelled(&ty.clone().map(TyForm::Written)),
             within: declared_within(ty),
         })
         .collect()
