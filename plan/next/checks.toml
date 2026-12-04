@@ -1985,3 +1985,17 @@ step = "p1.10"
 tier = "blocking"
 oracle = "editing a program recomputes no std signature, module_index or body answer"
 built = false
+
+[[check]]
+id = "check.no-error-count"
+step = "p1.10"
+tier = "commit"
+oracle = "count of reads of the diagnostic count (`errors.len()`) in cpl-check; may only fall, 0 at K3b"
+built = false
+
+[[check]]
+id = "check.coercion-table"
+step = "p1.10"
+tier = "commit"
+oracle = "every spec coercion rule has one COERCIONS row and a case; no two rows match one pair of shapes (K4b)"
+built = false

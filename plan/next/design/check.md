@@ -61,6 +61,13 @@ check's; header and `use` tokens recorded by `resolve`; punned tokens and `self`
 open receivers, parse-damaged statements and copy duplicates specified; one interleaved step with
 items; K0's harness inlined; S5 and a lambda-arity case gated.
 
+### 0.2b Revision 3.2 (code audit at 99e6f9263)
+
+A read of cpl-check against this design found four faults no step removed: 33 count-based
+watermarks where 4.3 named 5; function-set members one body writes into another fn's or a
+global's set; `coerce`, one 374-line chain whose arm order is its meaning; and `shallow`, which
+clones a type tree on each of its 251 calls. 3, 4.3, 4.5 and steps K3b, K4b, K5, K6c now cover them.
+
 ### 0.3 The scenarios this design is judged on
 
 Base program: `add(a, b)`, `main` with `n`, `xs: List<Int>`, a push loop, `total`, `m = add(total, 1)`.
@@ -118,6 +125,14 @@ Base program: `add(a, b)`, `main` with `n`, `xs: List<Int>`, a push loop, `total
   `Ty::Hole`, and a reader of a `-> _` callee asks `result_type(scc_of(callee))`.
 - A copy or instance of another fn: `copy_body(fn, Copy { ctx, targs })` (5.3) until decision
   756's deletion of per-instance checking lands as its own step (8, K6b).
+- **Function sets are answers, not writes.** Today a lambda passed to another fn's parameter or
+  stored in a global adds its member to a set keyed by that parameter or global
+  (`lambda.rs` ~142-151), and whichever instance closes next drains the sets
+  (`instances.rs` ~217), so one body's check writes facts another body's copy reads. Instead each
+  `TypedBody` lists the members it adds per key (`FnParam(item, k)` or `Global(item)`), and
+  `fn_set(key)` unions them over the bodies whose `resolve` facts name the key, ordered by source
+  position, never by `ItemId` or check order. `body(i)` writes nothing outside its answer, and
+  editing one body reruns only the `fn_set` keys its answer changes.
 - `facts(item)`, `input_model(root)` read only `TypedBody`s.
 - Node keys are item-relative preorder ids over the tree without trivia. Diagnostics hold node
   ids; spans come from `spans(item)`. The item's syntax input is cut off by a hash that ignores
@@ -187,8 +202,12 @@ never `Error`).
   `Clash::Shape` (a real mismatch) or `Clash::AtError(c)` (the comparison reached an `Error`
   leaf). It drops the message and returns `c` on `AtError`; it also drops it, returning
   `Parse`, when `node` or one of its direct children is a parser `Missing`/`Error` node.
-  Otherwise it records the diagnostic and returns `Said`. Every count-based watermark
-  (`erred_since`, `errs` checkpoints, `call.rs` ~148, `decided.rs` ~91, `lib.rs` ~1410) goes.
+  Otherwise it records the diagnostic and returns `Said`. Every count-based watermark goes:
+  33 `errors.len()` reads at 99e6f9263 (`fields.rs` ~129-247, `missing.rs` ~399-405, `range.rs`
+  ~499-656, `getter.rs` ~22, `answers.rs` ~19/40, `domain.rs` ~63, `call.rs`, `decided.rs`,
+  `lib.rs`), one of which picks a message's wording by the count. A trial reads the `Clash` it
+  got, or runs as a probe transaction (K5); nothing asks how many diagnostics exist.
+  `check.no-error-count` counts the reads per commit and may only fall; 0 at K3b's end.
 - **A node keeps what its failed input does not decide**: the callee's declared result, a written
   annotation, an operator's fixed result type. It is `Error(c)` only where its type derives from
   the failed input (S3: `add(total,` is `Int`; `let x: Int = "a"` keeps `x: Int`).
@@ -219,6 +238,18 @@ its annotation, or `Error(Parse(span))` for what it binds without one. Its inner
 own types for hover and completion. A statement whose only damage is a `Missing` closing
 delimiter publishes its inferred type (`let v = [1, 2` gives `v: List<Int>`). Ownership's
 pre-link check skips a body with any `Parse` cause.
+
+### 4.5 Coercions are a table
+
+`coerce` (`unify.rs` ~1095-1469) tries `T -> ?T`, `@coerce` fns, `from_int`, cuts, domain
+positions and views in one chain, and an arm's position decides which conversion wins. It
+becomes `COERCIONS`, one row per spec rule: the rule id, the shapes it converts from and to, its
+guard and the node it builds. The table's order is the spec's precedence, written once in the
+spec beside the rules, and two rows that both apply to one pair of shapes is a test failure,
+not a silent first match. Each row has a conformance case. The checks keyed on a name's text
+(`"$list"` in `list.rs` ~152 and `unify.rs` ~664, `"checks"` in `stmt.rs` ~1372, `"memo"` in
+`lib.rs` ~1224, `"until_eof"` in `lib.rs` ~1912) move to roles, syntax kinds or a synthesized
+local's own flag in the same step.
 
 ## 5. Inside `body(item)`: state by lifetime
 
@@ -342,12 +373,14 @@ this doc.
 | K1 | item-relative node ids and `spans(item)` (3), facts held by node id as a new `NodeRef { item, node }` beside today's span-based `SourceId` (diagnostics move from `SourceId` to `NodeRef` in K3b, each producer touched once, and `SourceId` is deleted there), markers extended to the top level; `Ty::Hole`; sentinels (4.1); `open_holes` maps only `Hole` to a fresh `Var`, a signature's `Error` stays `Error` | `check.error-sites` falls; S21 (the std firewall gate is I5's) |
 | K2 | `VarOrigin`, remembered failures, `close` (4.2), `zonk` stops mapping, `Var ~ Error` binds nothing; until K3a `close` produces cause-less `Error`, the remembered failure is a flag, and K3b fills causes | the four regression cases; S16/S17; 0 open after close |
 | K3a | `Error(Cause)` with a temporary `Cause::Pending`, mechanically, in every crate | `check.error-pending` recorded |
-| K3b | sites classified one or two files per commit through `Sink`, each diagnostic moving to node ids as its site is classified; 4.3's node rule; a node the checker refuses itself (e.g. `??` with `Unbuilt::Operator`, expr.rs ~110) is typed `Error(Said(..))`, so lower's L8 drops its duplicate refusal | `check.error-pending` falls; `recover.far` falls; `recover.no-internal.hidden` 0 and blocking (the `cause-*` scenarios met) |
+| K3b | sites classified one or two files per commit through `Sink`, each diagnostic moving to node ids as its site is classified; 4.3's node rule; a node the checker refuses itself (e.g. `??` with `Unbuilt::Operator`, expr.rs ~110) is typed `Error(Said(..))`, so lower's L8 drops its duplicate refusal | `check.error-pending` falls; `recover.far` falls; `recover.no-internal.hidden` 0 and blocking (the `cause-*` scenarios met); `check.no-error-count` 0 |
 | K3c | `Pending` and the driver's E9999 filter deleted | 0 E9999, 0 CompilerBug on all cases |
 | K4 | the consumer table (4.3), items' matching included; 4.4 | S3, S5 (arguments of an unresolved callee keep types), S10, S15 |
-| K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
+| K4b | `COERCIONS` (4.5); the text-name checks moved to roles or kinds | `check.coercion-table`: one row per spec coercion rule, each with a case, no two rows matching one pair; 0 text-name checks |
+| K5 | `Solver` with undo log; probes as transactions; `Mode`; field table published; types interned so `shallow` follows links by reference, with no clone | `check.infer-fields` falls; no cells in cpl-check (p1.9 excepts cpl-check; this closes it); an arity error in a lambda argument of an overloaded callee gives one diagnostic |
 | K6a | `Env`, `Answer`, nested frames; fresh `Check` per copy; `const_body` | swaps and resets gone |
 | K6b | per-instance checking deleted per decision 756; R08.2.13 cases become bound errors | ledger, by case |
+| K6c | function sets as answers (3): each body lists the members it adds, `fn_set(key)` unions them | `param_adds`/`global_adds` gone; `incr.body-edit-local` no worse; a body edit reruns no other `body` through a set |
 | K7 | `resolve(item)`; one-insert `Sink::resolve`; 6.3; editor reads facts only; other recording sites deleted | `check.one-fact`; editor sweep floors hold; S4 |
 | K8 | cpl-check reads no `Decls` (items.md I3–I6 supply the queries; the gate is reached at I6) | count of `Decls` reads in cpl-check: 0 |
 | K9 | layers (5.5); depth (5.6) if not already done; file/fn caps | cpl-check overrides in `arch-allow.toml`: 0 |
