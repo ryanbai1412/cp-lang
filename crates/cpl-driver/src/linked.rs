@@ -486,8 +486,12 @@ fn marked(
     };
     let read = read_globals(db, scope, build, *tops)?;
     let tys: Vec<cpl_ty::ty::Ty> = read.iter().map(|g| g.ty.clone()).collect();
+    let mut group = low.0.funcs.to_vec();
+    // Only a body that names a global reads the marks the top level puts in them.
     let marked = match (scope, tops) {
-        (Scope::Program(root), true) => db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?,
+        (Scope::Program(root), true) if crate::marks::names_a_global(&mut group) => {
+            db.get::<MarkedGlobals>(&(root.clone(), build.clone()))?
+        }
         _ => None,
     };
     let mut globals = marked.unwrap_or(tys);
@@ -498,7 +502,6 @@ fn marked(
         build: build.clone(),
         tops: *tops,
     };
-    let group = low.0.funcs.iter().cloned();
     let (group, sigs) = crate::lend_marks(&*d, group, &mut globals, &mutable, &lends);
     Ok(Some((group, sigs)))
 }

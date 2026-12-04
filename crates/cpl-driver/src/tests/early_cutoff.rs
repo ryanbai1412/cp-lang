@@ -101,3 +101,29 @@ fn adding_an_item_checks_at_most_the_bodies_measured() {
     let bodies = redone(&edited).0;
     assert!(bodies <= 47, "{bodies} bodies");
 }
+
+/// A fn's body names a top-level value by its key, never a global, so no `lends` reads the
+/// marks the top level puts in its globals: a comment or a top-level edit leaves them alone.
+/// The top level itself, which reads and writes `xs` and `total` as globals, is what names them.
+#[test]
+fn only_a_body_naming_a_global_reads_the_top_levels_marks() {
+    let src = "let xs = [1, 2, 3]\nvar total = 0\n\nfn add(x: Int):\n    total += x\n\nfn size() -> Int:\n    let f = move () => xs.len\n    f()\n\nadd(size())\nprint(total)\n";
+    let (db, root) = alone(src, &Roots::std());
+    let build = Build::program(None, Checks::CHECKED);
+    let _ = crate::compile(&db, &root, false, &build, None);
+    let reads = |r: &cpl_db::db::Row| r.read.iter().any(|(q, _)| *q == "marked_globals");
+    let lends = db.rows("lends").unwrap_or_default();
+    assert!(!lends.is_empty() && !lends.iter().any(reads));
+    let top = db.get::<crate::linked::LoweredTop>(&(root.clone(), build.clone()));
+    assert!(crate::marks::names_a_global(
+        &mut top.unwrap().0.funcs.clone()
+    ));
+    for (_, key, low) in db.answers::<crate::linked::Lowered>() {
+        let funcs = low.unwrap().map(|l| l.0.funcs.clone()).unwrap_or_default();
+        assert!(
+            !crate::marks::names_a_global(&mut { funcs }),
+            "{}",
+            key.text()
+        );
+    }
+}

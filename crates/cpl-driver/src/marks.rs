@@ -47,6 +47,27 @@ pub(crate) fn lend_marks(
     (marked, said)
 }
 
+/// Whether a body of `funcs` names a global, at the root of any place it reads or writes.
+pub(crate) fn names_a_global(funcs: &mut [ir::Func<ty::Ty>]) -> bool {
+    use ir::Place;
+    let mut named = false;
+    for f in funcs {
+        ir::visit_places(&mut f.body, &mut |p| {
+            let mut at = &*p;
+            while let Place::Field(b, _)
+            | Place::Variant(b, _)
+            | Place::Deref(b)
+            | Place::Slot(b, _)
+            | Place::Through(b) = at
+            {
+                at = b;
+            }
+            named |= matches!(at, Place::Global(_));
+        });
+    }
+    named
+}
+
 /// Fn body `l` as the copy `key` whose read params take the lent marks `shapes` gives them
 /// (ownership.md 3b.1); `None` where the body makes a lambda, whose key is its maker's.
 pub(crate) fn shaped(
