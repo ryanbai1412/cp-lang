@@ -15709,6 +15709,11 @@ std-mod/a-const-expression-modulus-in-a-result.cp	run	canonical	pass
 std-mod/a-const-expression-modulus-in-a-result.cp	run	cpp	pass	
 std-mod/a-const-expression-modulus-in-a-result.cp	run	engine	pass	
 std-mod/a-const-expression-modulus-in-a-result.cp	run	interp	pass	
+std-mod/a-const-modulus-and-its-literal-meet-under-an-operator.cp	check	next	pass	
+std-mod/a-const-modulus-and-its-literal-meet-under-an-operator.cp	run	canonical	pass	
+std-mod/a-const-modulus-and-its-literal-meet-under-an-operator.cp	run	cpp	pass	
+std-mod/a-const-modulus-and-its-literal-meet-under-an-operator.cp	run	engine	pass	
+std-mod/a-const-modulus-and-its-literal-meet-under-an-operator.cp	run	interp	pass	
 std-mod/a-const-modulus-in-a-field.cp	check	next	pass	
 std-mod/a-const-modulus-in-a-field.cp	run	canonical	pass	
 std-mod/a-const-modulus-in-a-field.cp	run	engine	pass	

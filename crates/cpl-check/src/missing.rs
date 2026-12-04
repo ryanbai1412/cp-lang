@@ -298,7 +298,7 @@ impl<'a> Infer<'a> {
             tr: found.0,
             args: vec![rt.clone()],
         };
-        if text(&lt) && !open && !self.impls().holds(&lt, &takes) {
+        if text(&lt) && !open && !self.meets(&lt, &takes) {
             let a = |t: &Ty| match self.show(t) {
                 t if t.starts_with(['A', 'E', 'I', 'O', 'U']) => format!("an `{t}`"),
                 t => format!("a `{t}`"),
@@ -313,14 +313,19 @@ impl<'a> Infer<'a> {
             self.err_help(span, msg, Some(help));
             return Self::error_node(span);
         }
-        let wanted = self.op_rhs(op, &lt).map(|w| self.shallow(&w));
+        let open = self.unknown(&rt) || self.mentions_error(&rt) || self.unknown(&lt);
+        if open {
+            return self.operator_call(found, l, Some(r), span);
+        }
+        // Known, so by each constant argument's value: `Mod<MOD>` and `Mod<1_000_000_007>`
+        // are one type (decision 688).
+        let (lt, rt) = (self.zonk(&lt), self.zonk(&rt));
+        let wanted = self.op_rhs(op, &lt).map(|w| self.zonk(&w));
         let tr = decls::TraitRef {
             tr: found.0,
             args: vec![rt.clone()],
         };
-        let open = self.unknown(&rt) || self.mentions_error(&rt) || self.unknown(&lt);
-        let Some(want) = wanted.filter(|w| *w != rt && !open && !self.impls().holds(&lt, &tr))
-        else {
+        let Some(want) = wanted.filter(|w| *w != rt && !self.meets(&lt, &tr)) else {
             return self.operator_call(found, l, Some(r), span);
         };
         let (tn, ls, rs) = (
@@ -335,7 +340,7 @@ impl<'a> Infer<'a> {
         } else {
             None
         };
-        let uncalled = sig.is_some_and(|(ps, ret)| ps.is_empty() && self.shallow(&ret) == want);
+        let uncalled = sig.is_some_and(|(ps, ret)| ps.is_empty() && self.zonk(&ret) == want);
         let (code, text, help) = if uncalled {
             let text =
                 cpl_diag::msgs::check::TYPE_MISMATCH_EXPECTED_FOUND.say(&[&self.show(&want), &rs]);
@@ -738,7 +743,7 @@ impl<'a> Infer<'a> {
         let scans = self.member_named(&s.ty, Some(n)).is_some()
             || decls::method_for(self.items, self.methods, n, &s.ty).is_some();
         let broken = self.mentions_error(&x.ty) || self.mentions_error(&s.ty);
-        if !scans || broken || self.unknown(&s.ty) || self.impls().holds(&s.ty, &r) {
+        if !scans || broken || self.unknown(&s.ty) || self.meets(&s.ty, &r) {
             return false;
         }
         let (l, rs) = (self.text(x.span), self.text(s.span));
