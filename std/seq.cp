@@ -260,8 +260,9 @@ fn order_by_key<K: Ord>(key: List<K>) -> List<Int>:
     stable_order(key.len, (i, j) => key[i] < key[j])
 
 /// The positions `0..n` in stable order by `before` (`before(i, j)`: position `i` goes first),
-/// as `std::stable_sort` orders them: insertion sort on runs of 32, then bottom-up merges through
-/// one buffer, skipping two runs already in order.
+/// as `std::stable_sort` orders them: insertion sort on runs of 32, shifting an item that goes
+/// before its run's head with no comparison per step, then bottom-up merges through one buffer,
+/// skipping two runs already in order.
 fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
     var a: List<Int> = [i for i in 0..n]
     var lo = 0
@@ -270,9 +271,14 @@ fn stable_order(n: Int, before: (Int, Int) -> Bool) -> List<Int>:
         for i in (lo + 1)..hi:
             let x = a[i]
             var j = i
-            while j > lo and before(x, a[j - 1]):
-                a[j] = a[j - 1]
-                j -= 1
+            if before(x, a[lo]):
+                while j > lo:
+                    a[j] = a[j - 1]
+                    j -= 1
+            else:
+                while before(x, a[j - 1]):
+                    a[j] = a[j - 1]
+                    j -= 1
             a[j] = x
         lo = hi
     var buf: List<Int> = [0 for i in 0..n]

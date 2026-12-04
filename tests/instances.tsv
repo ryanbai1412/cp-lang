@@ -3710,6 +3710,7 @@ std-seq/sort-cmp-not-strict-weak-order-traps.cp	51	2	51
 std-seq/sort-cmp-orders-by-a-comparator.cp	147	6	147
 std-seq/sort-is-a-merge-sort-cost.cp	75	6	75
 std-seq/sort-key-unpacks-its-element.cp	75	4	75
+std-seq/sort-shifts-past-the-run-head-stably.cp	93	3	93
 std-seq/sort-sorted-last.cp	158	7	158
 std-seq/span-backwards-traps.cp	35	1	35
 std-seq/span-of-two-cuts-is-the-range-between.cp	63	4	63

@@ -19212,6 +19212,11 @@ std-seq/sort-key-unpacks-its-element.cp	run	canonical	pass
 std-seq/sort-key-unpacks-its-element.cp	run	cpp	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	engine	pass	
 std-seq/sort-key-unpacks-its-element.cp	run	interp	pass	
+std-seq/sort-shifts-past-the-run-head-stably.cp	check	next	pass	
+std-seq/sort-shifts-past-the-run-head-stably.cp	run	canonical	pass	
+std-seq/sort-shifts-past-the-run-head-stably.cp	run	cpp	pass	
+std-seq/sort-shifts-past-the-run-head-stably.cp	run	engine	pass	
+std-seq/sort-shifts-past-the-run-head-stably.cp	run	interp	pass	
 std-seq/sort-sorted-last.cp	check	next	pass	
 std-seq/sort-sorted-last.cp	run	canonical	pass	
 std-seq/sort-sorted-last.cp	run	cpp	pass	
