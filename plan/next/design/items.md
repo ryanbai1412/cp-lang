@@ -66,7 +66,7 @@ pub fn member_names(cx, vis: VisId, head: Head) -> Arc<[Sym]>;          // compl
 pub fn impls_for(cx, vis: VisId, tr: TraitId, head: Head) -> Arc<[ImplId]>; // derived impls' bounds as a Query::bottom fixpoint; coherence diagnostics
 pub fn role(cx, vis: VisId, r: Role) -> RoleProvider;          // the only program-level resolution
 pub fn top(cx, program: ProgramId) -> Arc<Top>;                        // ordered top-level list for link
-pub fn top_value(cx, program: ProgramId, name: Sym) -> Arc<TopValue>;  // one global, so a reader depends on it alone
+pub fn top_value(cx, value: TopValueId) -> Arc<TopValue>;              // one global, so a reader depends on it alone; by id, since a later `let a` rebinds `a` (`scope` says which id a name is)
 ```
 
 `Head = Struct(StructId) | Core(CoreType) | Unheaded`. `Candidate`s are ordered inherent, then
@@ -114,7 +114,7 @@ fields added since (`top_types`, `impls_by_trait_head`). "Deleted" says why noth
 | `of_std` | `lib_modules(std)` | a module of std is one std's library lists |
 | `within` | `item_tree(file)` | an inline `mod`'s parent is syntax |
 | `exports` | `scope(module)` | what a module declares or exports, read by `m.f` |
-| `program` | deleted | the `ProgramId` keys `modules`, `top` and `top_value` |
+| `program` | deleted | the `ProgramId` keys `modules` and `top` |
 | `core` | deleted | core is a library: `scope` reads it by its `LibId` |
 | `statements` | `top(program)` | its readers (const reads, memo fns, units, the top level) want the ordered top-level list |
 | `module_errors` | deleted | per-query diagnostics |
@@ -139,20 +139,20 @@ fields added since (`top_types`, `impls_by_trait_head`). "Deleted" says why noth
 | `methods` | deleted | index private to `members`/`member_names` |
 | `overloads` | `module_index(module)` | the overload groups a module declares |
 | `place_pairs` | `signature(item)` | a place pair's other form is part of the fn's signature |
-| `top_doms` | `top_value(program, name)` | a top-level domain is the global its statement makes |
-| `top_types` | `top_value(program, name)` | the same, for `type Z = Mod(p)` and product domains, with the making statement |
+| `top_doms` | `top_value(id)` | a top-level domain is the global its statement makes |
+| `top_types` | `top_value(id)` | the same, for `type Z = Mod(p)` and product domains, with the making statement |
 | `fresh_doms` | deleted | a fresh domain is synthesized by (item, slot) (2c) |
 | `dom_keys` | deleted | synthesized-domain order (2c) |
 | `dom_seen` | deleted | fill order |
 | `dom_rows_made` | deleted | fill order |
 | `dom_random` | deleted | `Uniform`/`Random` rows are derived impls keyed by (origin, kind, k) (2c) |
-| `top_ranges` | `top_value(program, name)` | a range ending at a top-level `let` belongs to that `let`'s value |
+| `top_ranges` | `top_value(id)` | a range ending at a top-level `let` belongs to that `let`'s value |
 | `ranges_after` | deleted | its order is `top(program)`'s |
 | `enum_rows` | deleted | derived impls (2c), as `dom_random` |
 | `dom_made` | deleted | fill order |
 | `fresh_slots` | `signature(item)` | the result's `domain C` slots |
 | `ret_holes` | `signature(item)` | the result's `_` parameters stay `Ty::Hole` |
-| `top_values` | `top(program)`, `top_value(program, name)` | the ordered list for link; one global per reader |
+| `top_values` | `top(program)`, `top_value(id)` | the ordered list for link; one global per reader |
 | `operators` | `role(vis, r)` | an `@operator` trait is a role claim in `module_index` |
 | `operator_methods` | deleted | a trait's first method is in its `signature` |
 | `literals` | `role(vis, r)` | `@literal` traits are role claims |
@@ -292,9 +292,9 @@ one, cpl-db `cycle.rs`); a signature edit reruns 46 of 89 bodies.
 |---|---|---|
 | I0 | the five `incr.*` tests, registered in checks.toml and suites.toml | baselines |
 | I1 | field table in this doc, a design edit reviewed before I3 starts; diagnose the `lends` reruns (`cargo xtask query FILE lends --deps`), then fix with ownership (which owns `lends`) | `lends` 0 on a comment |
-| I2 | `top`/`top_value` from top-level syntax (trivia-free), `scope` and `role`; top-level values named per invariant 2 | `top` 0 on a comment; inserting a value changes no existing `ItemId` or `top_value` answer; body reruns on an inserted value ratcheted (45 today), 0 at I7 via `incr.add-item-local` once bodies read only `items::Cx` (I3) and names leave the db (2d) |
+| I2 | `top` from top-level syntax (trivia-free); top-level values named per invariant 2 | `top` 0 on a comment; inserting a value changes no existing `ItemId` or global's answer; body reruns on an inserted value ratcheted (45 today), 0 at I7 via `incr.add-item-local` once bodies read only `items::Cx` (I3) and names leave the db (2d) |
 | I2b | parser R5 readings and partial signatures (type arguments end at the header's newline) | S1, S6, S15, S19 |
-| I3 | every query of 2a first as a projection of today's `decls(root)`, cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
+| I3 | every query of 2a first as a projection of today's `decls(root)` (`scope`, `role` and `top_value`, today's `global`, among them, since nothing can show them right until their readers switch), cut off by value; views become extension traits over `items::Cx`; bodies read only `items::Cx` | `incr.signature-edit-local` |
 | I4 | `collect` stops reading bodies (2a); synthesized items keyed (2c) | invariant 1's test; record type counter |
 | I5 | `module_index`, `members`, `impls_for`, `role` computed per module; first-match lookups 5 -> 0; role conflict/missing; member and bound searches leave cpl-check | `incr.impl-edit-local`; ambiguity cases; std firewall test; a typo'd trait gives one diagnostic and method calls on its head stay typed |
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
