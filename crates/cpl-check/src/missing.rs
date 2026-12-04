@@ -259,7 +259,8 @@ impl<'a> Infer<'a> {
     }
     /// The call's arguments bound to `fd`'s `formals`, as `args` does. When the count is wrong,
     /// one argument too many to a fn whose result is optional, `m.get(k, d)`, is `m.get(k) ?? d`,
-    /// and two for one range, `xs.slice(a, b)`, are `xs.slice(a..b)`.
+    /// and two for one range, `xs.slice(a, b)`, are `xs.slice(a..b)`; one too few names the
+    /// parameter left out.
     pub(super) fn args_of(
         &mut self,
         fd: &decls::FnDecl,
@@ -273,6 +274,7 @@ impl<'a> Infer<'a> {
             .is_some_and(|m| m.code == cpl_diag::codes::WRONG_ARG_COUNT)
             && args.iter().all(|a| a.label.is_none());
         let one = counted && self.errors.len() == seen + 1 && args.len() == formals.len() + 1;
+        let one_short = counted && self.errors.len() == seen + 1 && args.len() + 1 == formals.len();
         let found =
             if let ([.., prev, last], true) = (args, one && self.optional_of(&fd.ret).is_some()) {
                 let d = self.text(last.value_at());
@@ -304,6 +306,15 @@ impl<'a> Infer<'a> {
             let msg = &mut self.errors[seen];
             msg.help = Some(help);
             msg.fixes.push(fix);
+        } else if let (Some(f), true) = (formals.last(), one_short) {
+            let sep = if args.is_empty() { "" } else { ", " };
+            let call = format!(
+                "{}{sep}{})",
+                self.text(Span::new(span.start, span.end - 1)),
+                f.name
+            );
+            let help = cpl_diag::habits::LIST_RESIZE.say(&[&fd.name, &f.name, &call]);
+            self.errors[seen].help = Some(help);
         }
         out
     }

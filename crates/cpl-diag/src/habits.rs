@@ -914,8 +914,8 @@ pub static JOIN_RECEIVER: Shape = shape(
 pub static LIST_RESIZE: Shape = shape(
     "list_resize",
     codes::WRONG_ARG_COUNT,
-    "`resize` takes the value for new places: `{}`",
-    "",
+    "`{}` takes `{}` too: `{}`",
+    "what the left-out argument is is the writer's call",
 );
 pub static MAP_GET_DEFAULT: Shape = shape(
     "map_get_default",
