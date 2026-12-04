@@ -48,9 +48,10 @@ impl<'a> Infer<'a> {
             .map(decls::Named::Fn)
             .or_else(|| {
                 // A free fn with no `self` in view does not hide the method a module declares.
-                (self.named(self.b.module, name.text)).filter(
-                    |n| !matches!(n, decls::Named::Fn(f) if self.items.f(*f).self_ty.is_none()),
-                )
+                // Nor does one whose generic `self` bound `rt` has no impl of: the prelude's
+                // `step` over a sequence does not hide the grid's `step` on a cell.
+                (self.named(self.b.module, name.text))
+                    .filter(|n| !matches!(n, decls::Named::Fn(f) if self.self_refuses(*f, rt)))
             })
             .or_else(|| {
                 (name.sym)
@@ -58,6 +59,18 @@ impl<'a> Infer<'a> {
                     .map(decls::Named::Fn)
             })
             .or_else(|| self.coerced_receiver(rt, name).map(decls::Named::Fn))
+    }
+    /// Whether `f` cannot take `rt` as `self`: it has none, or its `self` is a generic bounded
+    /// by a trait the known type `rt` has no impl of.
+    fn self_refuses(&self, f: FnId, rt: &Ty) -> bool {
+        let fd = self.items.f(f);
+        match fd.self_ty {
+            None => true,
+            Some(Ty::Param(i)) if !matches!(rt, Ty::Var(_) | Ty::Error | Ty::Param(_)) => {
+                (fd.bounds.iter()).any(|(g, r)| *g == i && !self.impls().has_impl(rt, r.tr))
+            }
+            Some(_) => false,
+        }
     }
     /// A free fn whose `self` a `@coerce` fn converts `rt` to, taking `self` by value: a list
     /// is a `[D]T` receiver as it is a `[D]T` argument (R04.8.10, R04b.1.7). A `mut self`

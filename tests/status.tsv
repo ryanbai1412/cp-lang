@@ -14125,7 +14125,10 @@ std-grid/adj.cp	check	next	pass
 std-grid/adj.cp	run	canonical	pass	
 std-grid/adj.cp	run	engine	pass	
 std-grid/adj.cp	run	interp	pass	
-std-grid/cell-neighbour-getters.cp	check	next	wrong-reject	check: program:10:95: E0606: `Tuple2<R, C>` does not implement `Indexed`
+std-grid/cell-neighbour-getters.cp	check	next	pass	
+std-grid/cell-neighbour-getters.cp	run	canonical	pass	
+std-grid/cell-neighbour-getters.cp	run	engine	pass	
+std-grid/cell-neighbour-getters.cp	run	interp	pass	
 std-grid/dir4-up-down-deltas.cp	check	next	pass	
 std-grid/dir4-up-down-deltas.cp	run	canonical	pass	
 std-grid/dir4-up-down-deltas.cp	run	cpp	pass	
@@ -14139,7 +14142,10 @@ std-grid/dir8.cp	check	next	pass
 std-grid/dir8.cp	run	canonical	pass	
 std-grid/dir8.cp	run	engine	pass	
 std-grid/dir8.cp	run	interp	pass	
-std-grid/neighbour-getter-in-if-let-and.cp	check	next	wrong-reject	check: program:15:12: E0606: `Tuple2<R, C>` does not implement `Indexed`
+std-grid/neighbour-getter-in-if-let-and.cp	check	next	pass	
+std-grid/neighbour-getter-in-if-let-and.cp	run	canonical	pass	
+std-grid/neighbour-getter-in-if-let-and.cp	run	engine	pass	
+std-grid/neighbour-getter-in-if-let-and.cp	run	interp	pass	
 std-grid/ray-from-edge-empty.cp	check	next	pass	
 std-grid/ray-from-edge-empty.cp	run	canonical	pass	
 std-grid/ray-from-edge-empty.cp	run	cpp	pass	
@@ -14150,7 +14156,14 @@ std-grid/rows-each-fixed-width-cells.cp	run	canonical	pass
 std-grid/rows-each-fixed-width-cells.cp	run	cpp	pass	
 std-grid/rows-each-fixed-width-cells.cp	run	engine	pass	
 std-grid/rows-each-fixed-width-cells.cp	run	interp	pass	
-std-grid/step-on-product-domain-position.cp	check	next	wrong-reject	check: program:7:20: E0606: `Tuple2<Row, Col>` does not implement `Indexed`
+std-grid/step-on-a-cell-tuple.cp	check	next	pass	
+std-grid/step-on-a-cell-tuple.cp	run	canonical	pass	
+std-grid/step-on-a-cell-tuple.cp	run	engine	pass	
+std-grid/step-on-a-cell-tuple.cp	run	interp	pass	
+std-grid/step-on-product-domain-position.cp	check	next	pass	
+std-grid/step-on-product-domain-position.cp	run	canonical	pass	
+std-grid/step-on-product-domain-position.cp	run	engine	pass	
+std-grid/step-on-product-domain-position.cp	run	interp	pass	
 std-grid/transposed-single-row.cp	check	next	pass	
 std-grid/transposed-single-row.cp	run	canonical	pass	
 std-grid/transposed-single-row.cp	run	engine	pass	

@@ -2783,11 +2783,15 @@ std-graph/user-generic-impl-next-runs-dijkstra.cp	87	4	87
 std-graph/user-impl-next-weighted-arc-runs-dijkstra.cp	99	5	99
 std-grid/adj-at-corner.cp	76	5	76
 std-grid/adj.cp	72	5	72
+std-grid/cell-neighbour-getters.cp	84	8	84
 std-grid/dir4-up-down-deltas.cp	55	5	55
 std-grid/dir4.cp	58	3	58
 std-grid/dir8.cp	72	4	72
+std-grid/neighbour-getter-in-if-let-and.cp	80	3	80
 std-grid/ray-from-edge-empty.cp	62	3	62
 std-grid/rows-each-fixed-width-cells.cp	78	3	78
+std-grid/step-on-a-cell-tuple.cp	62	3	62
+std-grid/step-on-product-domain-position.cp	60	3	60
 std-grid/transposed-single-row.cp	60	3	60
 std-grid/transposed.cp	60	3	60
 std-hashmap/counter-absorb-1.cp	83	3	83
