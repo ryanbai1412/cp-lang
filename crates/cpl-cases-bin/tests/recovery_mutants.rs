@@ -17,7 +17,10 @@
 //! own job.
 
 use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
+use cpl_base::tool::OutlineItem;
 use cpl_diag::{codes, Diagnostic, Span};
+use std::collections::BTreeSet;
+use std::ops::Range;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 
@@ -30,8 +33,13 @@ const LONGEST: usize = 200;
 /// Mutants of each damage kind in the commit gate's sample.
 const PER_KIND: usize = 8;
 const SHARDS: usize = 8;
-/// The finding prefix the gate leaves to the nightly's ratchet.
+/// The checks whose findings the gate leaves to the nightly's ratchet, each counted per shard
+/// as `CHECK.N` in `tests/metrics.toml`.
 const CAUSE_LOCAL: &str = "recover.cause-local";
+const STABLE_BEFORE: &str = "recover.stable-before";
+const STABLE_CROSS: &str = "recover.stable-cross-item";
+const MISSING_TYPED: &str = "recover.missing-typed";
+const RATCHETED: [&str; 4] = [CAUSE_LOCAL, STABLE_BEFORE, STABLE_CROSS, MISSING_TYPED];
 /// Places each damage kind is tried at in one solution, spread through it.
 const PLACES: usize = 4;
 /// The finding of a damage that panicked the editor.
@@ -420,14 +428,12 @@ fn sample(
     chosen
 }
 
-/// Fails when the shard's cause-local count rose above `recover.far.N` in `tests/metrics.toml`
-/// and no `tests/debt.toml` row owes it; prints the count, and the K0 baseline of
-/// metric.diag-cascade (its count of every new diagnostic), either way.
-fn ratchet(shard: usize, far: usize, added: usize) -> Option<String> {
-    let name = format!("recover.far.{shard}");
+/// Fails when `name`'s count rose above its number in `tests/metrics.toml` and no
+/// `tests/debt.toml` row owes it.
+fn ratchet(name: &str, count: usize) -> Option<String> {
     let read = |f: &str| std::fs::read_to_string(repo().join(f)).unwrap_or_default();
     let recorded = read("tests/metrics.toml").lines().find_map(|l| {
-        let v = l.strip_prefix(&name)?.trim_start().strip_prefix('=')?;
+        let v = l.strip_prefix(name)?.trim_start().strip_prefix('=')?;
         v.split("value =")
             .nth(1)?
             .split(',')
@@ -436,19 +442,18 @@ fn ratchet(shard: usize, far: usize, added: usize) -> Option<String> {
             .parse::<usize>()
             .ok()
     });
-    eprintln!("{name}: {far} of {added} new diagnostics away from their damage");
     let owed = read("tests/debt.toml").contains(&format!("\"metric: {name}\""));
     match recorded {
         None => {
-            eprintln!("{name} has no baseline: record `{name} = {{ value = {far}, direction = \"down\" }}` in tests/metrics.toml");
+            eprintln!("{name} has no baseline: record `{name} = {{ value = {count}, direction = \"down\" }}` in tests/metrics.toml");
             None
         }
-        Some(r) if far > r && !owed => Some(format!(
-            "{name} rose from {r} to {far}: fix the cause, or add a tests/debt.toml row `metric: {name}`"
+        Some(r) if count > r && !owed => Some(format!(
+            "{name} rose from {r} to {count}: fix the cause, or add a tests/debt.toml row `metric: {name}`"
         )),
         Some(r) => {
-            if far < r {
-                eprintln!("{name} fell from {r} to {far}: record it in tests/metrics.toml");
+            if count < r {
+                eprintln!("{name} fell from {r} to {count}: record it in tests/metrics.toml");
             }
             None
         }
@@ -633,8 +638,8 @@ fn check(
     n: usize,
     text: &str,
     src: &str,
-    intact: &[Diagnostic],
-) -> (Vec<String>, usize) {
+    intact: &Intact,
+) -> (Vec<String>, Tally) {
     let mut out = Vec::new();
     let (file, new) = (
         FileId::new("program.cp"),
@@ -658,12 +663,37 @@ fn check(
     let f = s.file(&file).unwrap();
     let (far, added) = nonlocal(
         src,
-        intact,
+        &intact.diags,
         text,
         &f.diagnostics(Depth::Full).unwrap(),
         &f.diagnostics(Depth::Syntax).unwrap(),
     );
     out.extend(far);
+    let answer = |at: usize| -> Fact {
+        let h = f.hover(at as u32).unwrap()?;
+        Some((h.title, h.ty))
+    };
+    let [before, cross] = unstable(src, text, intact, answer);
+    for (check, (changed, asked, first)) in [(STABLE_BEFORE, &before), (STABLE_CROSS, &cross)] {
+        if let Some(first) = first {
+            out.push(format!(
+                "{check}: {changed} of {asked} names answer otherwise; {first}"
+            ));
+        }
+    }
+    let missing = untyped(&s, &file, src, text);
+    if let Some(first) = &missing.2 {
+        out.push(format!(
+            "{MISSING_TYPED}: {} of {} missing expressions at the damage have no type; {first}",
+            missing.0, missing.1
+        ));
+    }
+    let tally = Tally {
+        added,
+        before: (before.0, before.1),
+        cross: (cross.0, cross.1),
+        missing: (missing.0, missing.1),
+    };
     let syntax = f.diagnostics(Depth::Syntax).unwrap().len();
     let fixes: Vec<_> = (f.diagnostics(Depth::Full).unwrap().into_iter())
         .flat_map(|d| d.fixes)
@@ -688,7 +718,263 @@ fn check(
             out.push(format!("fix `{}` adds a syntax error", fix.title));
         }
     }
-    (out, added)
+    (out, tally)
+}
+
+/// What hover answers of one name: its title and type.
+type Fact = Option<(String, Option<String>)>;
+
+/// The intact file's answers: its diagnostics, and per name its fact and where its declaration
+/// is written in the file.
+struct Intact {
+    diags: Vec<Diagnostic>,
+    names: Vec<Range<usize>>,
+    facts: Vec<Fact>,
+    decls: Vec<Option<Span>>,
+    outline: Vec<OutlineItem>,
+}
+
+impl Intact {
+    fn of(fresh: &mut Workspace, src: &str) -> Intact {
+        // The mutant's own name: an unnamed item shows as a number its file's name changes.
+        let id = FileId::new("program.cp");
+        fresh.apply(vec![Change::SetText {
+            file: id.clone(),
+            text: src.into(),
+        }]);
+        let snapshot = fresh.snapshot();
+        let f = snapshot.file(&id).unwrap();
+        let names = idents(src);
+        let (mut facts, mut decls) = (Vec::new(), Vec::new());
+        for n in &names {
+            let h = f.hover(n.start as u32).unwrap();
+            let decl = (h.as_ref()).and_then(|h| h.decl.as_ref()?.at.clone());
+            decls.push(decl.filter(|(file, _)| *file == id).map(|(_, s)| s));
+            facts.push(h.map(|h| (h.title, h.ty)));
+        }
+        let intact = Intact {
+            diags: f.diagnostics(Depth::Full).unwrap(),
+            names,
+            facts,
+            decls,
+            outline: f.outline().unwrap().to_vec(),
+        };
+        fresh.apply(vec![Change::Remove { file: id }]);
+        intact
+    }
+}
+
+/// Per mutant: diagnostics the intact file lacks, and per stability check the names whose
+/// answer changed and the names asked.
+#[derive(Default)]
+struct Tally {
+    added: usize,
+    before: (usize, usize),
+    cross: (usize, usize),
+    missing: (usize, usize),
+}
+
+/// The parser's missing expressions in `text`'s damaged lines, in the fn bodies the checker
+/// answers alone, as `(without a type, asked, the first said)`: each should be a node whose
+/// type is not `<error>` (check.md 4.3, 4.4). The top level's wait for K1's `spans(item)`.
+fn untyped(s: &Snapshot, file: &FileId, src: &str, text: &str) -> (usize, usize, Option<String>) {
+    let lines = damaged_lines(src, text);
+    let checked = s.check_only(file).unwrap();
+    let mut out = (0, 0, None);
+    for b in &checked.bodies {
+        for m in b
+            .missing
+            .iter()
+            .filter(|m| lines.contains(&(m.start as usize)))
+        {
+            out.1 += 1;
+            let ty = (b.types.iter())
+                .find(|(at, _)| at == m)
+                .map(|(_, t)| t.as_str());
+            if ty.is_none_or(|t| t == "<error>") {
+                out.0 += 1;
+                let line = text[..m.start as usize].matches('\n').count() + 1;
+                (out.2)
+                    .get_or_insert_with(|| format!("first at line {line} in `{}`: {ty:?}", b.name));
+            }
+        }
+    }
+    out
+}
+
+fn idents(s: &str) -> Vec<Range<usize>> {
+    let ident =
+        |t: &Range<usize>| s[t.clone()].starts_with(|c: char| c.is_alphabetic() || c == '_');
+    tokens(s).into_iter().filter(ident).collect()
+}
+
+fn words(s: &str) -> BTreeSet<&str> {
+    s.split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .filter(|w| !w.is_empty())
+        .collect()
+}
+
+/// The names the outline declares inside `within`.
+fn declared<'a>(outline: &'a [OutlineItem], within: &Range<usize>, out: &mut BTreeSet<&'a str>) {
+    for o in outline {
+        if within.contains(&(o.name_range.start as usize)) {
+            out.insert(&o.name);
+        }
+        declared(&o.children, within, out);
+    }
+}
+
+/// The file's items: each top-level declaration the outline lists, and each top-level
+/// statement, from a line starting in column 0 to the next; a declaration is `true`.
+fn items(src: &str, outline: &[OutlineItem]) -> Vec<(Range<usize>, bool)> {
+    let mut decls: Vec<Range<usize>> = (outline.iter())
+        .map(|o| o.range.start as usize..o.range.end as usize)
+        .collect();
+    decls.sort_by_key(|d| d.start);
+    let mut out: Vec<(Range<usize>, bool)> = Vec::new();
+    let statement = |r: Range<usize>, out: &mut Vec<(Range<usize>, bool)>| {
+        let mut at = r.start;
+        for line in src[r.clone()].split_inclusive('\n') {
+            let starts = !line.trim().is_empty() && !line.starts_with([' ', '\t', '/', '}', ')']);
+            match out.last_mut() {
+                Some((last, false)) if !starts && last.end == at => last.end = at + line.len(),
+                _ if starts => out.push((at..at + line.len(), false)),
+                _ => {}
+            }
+            at += line.len();
+        }
+    };
+    let mut at = 0;
+    for d in decls {
+        if d.start > at {
+            statement(at..d.start, &mut out);
+        }
+        at = at.max(d.end);
+        out.push((d, true));
+    }
+    statement(at..src.len(), &mut out);
+    out
+}
+
+/// Names whose answer the damage changed though they read nothing damaged, as
+/// `(changed, asked, the first change said)`, asking each name the intact file answers: for
+/// recover.stable-before, the names of the damaged item before the damage that read none of its
+/// own bindings; for recover.stable-cross-item, the names of every item that names nothing a
+/// damaged item declares, nor anything an item that does declares, and so on (the signature
+/// dependencies, over-approximated by the words written). A declaration declares what the
+/// outline lists in it; a statement, the bindings it makes.
+fn unstable(
+    src: &str,
+    text: &str,
+    intact: &Intact,
+    answer: impl Fn(usize) -> Fact,
+) -> [(usize, usize, Option<String>); 2] {
+    let lines = damaged_lines(src, text);
+    let delta = text.len() as i64 - src.len() as i64;
+    let src_end = ((lines.end as i64 - delta) as usize).max(lines.start + 1);
+    let all = items(src, &intact.outline);
+    let declares: Vec<BTreeSet<&str>> = (all.iter())
+        .map(|(r, decl)| {
+            let mut out = BTreeSet::new();
+            if *decl {
+                declared(&intact.outline, r, &mut out);
+            } else {
+                for (k, n) in intact.names.iter().enumerate() {
+                    if intact.decls[k].is_some_and(|d| r.contains(&(d.start as usize))) {
+                        out.insert(&src[n.clone()]);
+                    }
+                }
+            }
+            out
+        })
+        .collect();
+    let damaged: Vec<bool> = (all.iter())
+        .map(|(r, _)| r.start < src_end && lines.start < r.end)
+        .collect();
+    let mut dependent = damaged.clone();
+    let mut defined: BTreeSet<&str> = BTreeSet::new();
+    for i in (0..all.len()).filter(|&i| dependent[i]) {
+        defined.extend(&declares[i]);
+    }
+    while let Some(i) = (0..all.len())
+        .find(|&i| !dependent[i] && !words(&src[all[i].0.clone()]).is_disjoint(&defined))
+    {
+        dependent[i] = true;
+        defined.extend(&declares[i]);
+    }
+    let within =
+        |at: usize, of: &[bool]| (all.iter().zip(of)).any(|((r, _), &d)| d && r.contains(&at));
+    let stable: Vec<bool> = dependent.iter().map(|d| !d).collect();
+    // A name in the expression the damage is inside reads it: `max(` resolves by its arguments.
+    let cut = enclosing(src, lines.start).map_or(lines.start, |open| {
+        src[..open].rfind('\n').map_or(0, |i| i + 1)
+    });
+    let mut out = [(0, 0, None), (0, 0, None)];
+    for (k, n) in intact.names.iter().enumerate() {
+        if intact.facts[k].is_none() {
+            continue;
+        }
+        let reads_damaged = intact.decls[k].is_some_and(|d| within(d.start as usize, &damaged));
+        let check = if n.end <= cut && within(n.start, &damaged) && !reads_damaged {
+            0
+        } else if within(n.start, &stable) {
+            1
+        } else {
+            continue;
+        };
+        let at = if n.end <= lines.start {
+            n.start
+        } else if n.start >= src_end {
+            (n.start as i64 + delta) as usize
+        } else {
+            continue;
+        };
+        let now = answer(at);
+        let o = &mut out[check];
+        o.1 += 1;
+        if now != intact.facts[k] {
+            o.0 += 1;
+            let line = src[..n.start].matches('\n').count() + 1;
+            o.2.get_or_insert_with(|| {
+                format!(
+                    "first `{}` at line {line}: {:?}, intact {:?}",
+                    &src[n.clone()],
+                    now,
+                    intact.facts[k]
+                )
+            });
+        }
+    }
+    out
+}
+
+/// Where the outermost bracket still open at `at` opens, reading past comments and strings.
+fn enclosing(src: &str, at: usize) -> Option<usize> {
+    let (mut open, mut chars) = (Vec::new(), src[..at].char_indices().peekable());
+    while let Some((i, c)) = chars.next() {
+        match c {
+            '(' | '[' | '{' => open.push(i),
+            ')' | ']' | '}' => {
+                open.pop();
+            }
+            '/' if chars.peek().is_some_and(|&(_, d)| d == '/') => {
+                while chars.next_if(|&(_, d)| d != '\n').is_some() {}
+            }
+            '"' => {
+                while let Some((_, d)) = chars.next() {
+                    match d {
+                        '\\' => {
+                            chars.next();
+                        }
+                        '"' | '\n' => break,
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    open.first().copied()
 }
 
 /// The damaged byte range of `text`, which differs from `src` there only, widened to whole lines.
@@ -814,6 +1100,26 @@ fn nonlocal(
 }
 
 #[test]
+fn the_stability_checks_cut_items_and_expressions_where_written() {
+    let src =
+        "fn add(a: Int, b: Int) -> Int:\n    a + b\n\nlet n = add(\n    1, 2)\n// (\nprint(n)\n";
+    let intact = Intact::of(&mut Workspace::closed(), src);
+    let all: Vec<(&str, bool)> = (items(src, &intact.outline).into_iter())
+        .map(|(r, decl)| (src[r].trim(), decl))
+        .collect();
+    let want = [
+        ("fn add(a: Int, b: Int) -> Int:\n    a + b", true),
+        ("let n = add(\n    1, 2)\n// (", false),
+        ("print(n)", false),
+    ];
+    assert_eq!(all, want);
+    let at = src.find("1, 2").unwrap();
+    assert_eq!(enclosing(src, at), src.find("add(\n").map(|i| i + 3));
+    assert_eq!(enclosing(src, src.find("print").unwrap()), None);
+    assert_eq!(enclosing("\"(\" x", 5), None);
+}
+
+#[test]
 fn slow_no_damage_breaks_an_editor_answer_0() {
     no_damage_breaks_an_editor_answer(0);
 }
@@ -863,7 +1169,7 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
         sample(&frozen, &corpus, &kinds, seed)
     });
     let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
-    let (mut broken, mut mutants, mut added) = (Vec::new(), 0, 0);
+    let (mut broken, mut mutants, mut total) = (Vec::new(), 0, Tally::default());
     let started = std::time::Instant::now();
     let mine = (corpus.iter().enumerate()).filter(|(i, _)| i % SHARDS == shard);
     for (i, (path, src)) in mine {
@@ -873,36 +1179,35 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
                 if chosen.as_ref().is_some_and(|c| !c.contains(&(i, ki, k))) {
                     continue;
                 }
-                let intact: &Vec<Diagnostic> = intact.get_or_insert_with(|| {
+                let intact: &Intact = intact.get_or_insert_with(|| {
                     eprintln!(
                         "{:>6.1}s {mutants} mutants, {} findings; {path}",
                         started.elapsed().as_secs_f64(),
                         broken.len(),
                     );
-                    let id = FileId::new("intact.cp");
-                    fresh.apply(vec![Change::SetText {
-                        file: id.clone(),
-                        text: src.clone().into(),
-                    }]);
-                    let snapshot = fresh.snapshot();
-                    let d = (snapshot.file(&id).unwrap().diagnostics(Depth::Full)).unwrap();
-                    fresh.apply(vec![Change::Remove { file: id }]);
-                    d
+                    Intact::of(&mut fresh, src)
                 });
                 mutants += 1;
-                let (found, new) = catch_unwind(AssertUnwindSafe(|| {
+                let (found, tally) = catch_unwind(AssertUnwindSafe(|| {
                     check(&mut warm, &mut fresh, mutants, &text, src, intact)
                 }))
                 .unwrap_or_else(|_| {
                     (warm, fresh) = (Workspace::closed(), Workspace::closed());
-                    (vec![PANICKED.into()], 0)
+                    (vec![PANICKED.into()], Tally::default())
                 });
-                added += new;
+                total.added += tally.added;
+                total.before.0 += tally.before.0;
+                total.before.1 += tally.before.1;
+                total.cross.0 += tally.cross.0;
+                total.cross.1 += tally.cross.1;
+                total.missing.0 += tally.missing.0;
+                total.missing.1 += tally.missing.1;
                 if !found.is_empty() {
                     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
                     std::fs::create_dir_all(&dir).unwrap();
-                    std::fs::write(dir.join(format!("{mutants}.cp")), &text).unwrap();
-                    eprintln!("  mutant {mutants} kept in {}", dir.display());
+                    let kept = dir.join(format!("{shard}-{mutants}.cp"));
+                    std::fs::write(&kept, &text).unwrap();
+                    eprintln!("  mutant kept in {}", kept.display());
                 }
                 for f in found {
                     eprintln!("  [{}] {f}", kind.name);
@@ -911,19 +1216,40 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
             }
         }
     }
-    let local = |f: &String| !f.contains(&format!("]: {CAUSE_LOCAL}:"));
-    let far = broken.iter().filter(|f| !local(f)).count();
+    let of = |f: &str, check: &str| f.contains(&format!("]: {check}:"));
+    let far = broken.iter().filter(|f| of(f, CAUSE_LOCAL)).count();
+    let (added, before, cross, missing) = (total.added, total.before, total.cross, total.missing);
+    eprintln!("{mutants} mutants, {} findings", broken.len());
+    eprintln!("recover.far: {far}; metric.diag-cascade baseline: {far} of {added} new diagnostics away from their damage");
     eprintln!(
-        "{mutants} mutants, {} findings, {far} of them cause-local",
-        broken.len()
+        "{STABLE_BEFORE}: {} of {} names answer otherwise",
+        before.0, before.1
     );
-    // The gate leaves cause-local findings to the nightly's ratchet (recover.far); the full set
-    // fails on a panic and a risen ratchet, and lists its other findings for triage.
+    eprintln!(
+        "{STABLE_CROSS}: {} of {} names answer otherwise",
+        cross.0, cross.1
+    );
+    eprintln!(
+        "{MISSING_TYPED}: {} of {} missing expressions at the damage have no type",
+        missing.0, missing.1
+    );
+    // The gate leaves the ratcheted checks' findings to the nightly; the full set fails on a
+    // panic and a risen ratchet, and lists its other findings for triage.
     let failed: Vec<String> = if full {
         let panics = broken.into_iter().filter(|f| f.ends_with(PANICKED));
-        panics.chain(ratchet(shard, far, added)).collect()
+        let counts = [
+            ("recover.far", far),
+            (STABLE_BEFORE, before.0),
+            (STABLE_CROSS, cross.0),
+            (MISSING_TYPED, missing.0),
+        ];
+        let risen = counts
+            .into_iter()
+            .filter_map(|(m, n)| ratchet(&format!("{m}.{shard}"), n));
+        panics.chain(risen).collect()
     } else {
-        broken.into_iter().filter(local).collect()
+        let ratcheted = |f: &String| RATCHETED.iter().any(|c| of(f, c));
+        broken.into_iter().filter(|f| !ratcheted(f)).collect()
     };
     assert!(
         failed.is_empty(),

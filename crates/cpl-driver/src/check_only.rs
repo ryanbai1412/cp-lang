@@ -11,6 +11,7 @@ use cpl_base::ids::{FileId, SourceId};
 use cpl_db::db::{Db, DbError};
 use cpl_diag::{Diagnostic, Span};
 use cpl_items::decls::{self, Decls};
+use cpl_syntax::{NodeKind, SyntaxNode};
 use cpl_ty::ty::{self, Ty, VarRef};
 use std::collections::HashSet;
 use std::fmt::Write;
@@ -36,6 +37,9 @@ pub struct CheckedBody {
     /// Each name token the body resolved, in source order, and what it names: `fn add`,
     /// `local total`, `field Point.x`.
     pub resolved: Vec<(Span, String)>,
+    /// Each place the parser found no expression where one was wanted (a `MissingExpr` node),
+    /// a point: its node's type, if any, is in `types` at the same span.
+    pub missing: Vec<Span>,
 }
 
 pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckOnly, DbError> {
@@ -75,7 +79,11 @@ pub(crate) fn check_only(db: &Db, root: &FileId, build: &Build) -> Result<CheckO
                 f,
                 body: &a.typed,
             };
-            bodies.push(names.body(Span::new(start, start + text.green.width())));
+            let missing = (SyntaxNode::new_root(text.green.clone()).descendants())
+                .filter(|n| n.kind() == NodeKind::MissingExpr)
+                .map(|n| Span::new(start + n.span().start, start + n.span().end))
+                .collect();
+            bodies.push(names.body(Span::new(start, start + text.green.width()), missing));
         }
     }
     if said.iter().any(|d| !d.unexplained) {
@@ -97,8 +105,9 @@ struct Names<'a> {
 }
 
 impl Names<'_> {
-    /// The body of the fn whose item's text is `span`.
-    fn body(&self, span: Span) -> CheckedBody {
+    /// The body of the fn whose item's text is `span`, the parser's missing expressions in it at
+    /// `missing`.
+    fn body(&self, span: Span, missing: Vec<Span>) -> CheckedBody {
         let at = |s: Span| Span::new(span.start + s.start, span.start + s.end);
         let paths = crate::show::ItemPaths(self.d);
         let item = &self.d.f(self.f).item;
@@ -130,6 +139,7 @@ impl Names<'_> {
             span,
             types,
             resolved,
+            missing,
         }
     }
 
