@@ -537,6 +537,8 @@ pub struct Roles {
     pub variant_tag: Option<FnId>,
     /// The `@role(todo)` fn: the expression `todo`, of any type, is a trap through it (R01.6.7).
     pub todo: Option<FnId>,
+    /// The `@role(alphabet)` fn: the check of a `Str of ".."` value (R02.3.2).
+    pub alphabet: Option<FnId>,
     /// The `@role(fields)` fn: a `for` over a call of it, or a struct built by a generator over
     /// one, walks a value's fields, unrolled (R08.2.12).
     pub fields: Option<FnId>,
@@ -1633,11 +1635,10 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     if has(Decorator::Pattern) {
         d.pattern_fns.push(fid);
     }
-    let id = fid;
     for x in f.attrs.iter().filter(|x| x.attr == Decorator::Role) {
         let role = form_role(x);
         if let Some(Role::Trace) = role {
-            d.roles.trace.push(id);
+            d.roles.trace.push(fid);
             continue;
         }
         let slot = match role {
@@ -1649,6 +1650,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             Some(Role::VariantCheck) => &mut d.roles.variant_check,
             Some(Role::VariantTag) => &mut d.roles.variant_tag,
             Some(Role::Todo) => &mut d.roles.todo,
+            Some(Role::Alphabet) => &mut d.roles.alphabet,
             Some(Role::Fields) => &mut d.roles.fields,
             Some(_) => {
                 let name = x.attr.name().to_string();
@@ -1668,7 +1670,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
                 "a second declaration filling one `@role`",
             ),
         );
-        collect::once(slot, id, dup, &mut d.errors);
+        collect::once(slot, fid, dup, &mut d.errors);
     }
     if has(Decorator::Input) {
         d.input_fns.push(fid);

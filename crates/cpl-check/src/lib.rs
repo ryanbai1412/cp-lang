@@ -24,6 +24,7 @@ use resolved::CalleeName;
 pub use resolved::{MemberHole, Resolution, Resolved, Scoped, TypeRef, Wanted};
 use std::collections::{HashMap, HashSet};
 
+mod alphabet;
 mod assign;
 mod call;
 mod cases;

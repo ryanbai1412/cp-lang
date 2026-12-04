@@ -49,10 +49,13 @@ pub enum Role {
     /// Finitely many values, so a dense table over them ends (R06.4.1): every declared domain
     /// and fieldless enum has it.
     Finite,
+    /// The check a `Str of "01"` value goes through: each character is in the alphabet
+    /// (R02.3.2).
+    Alphabet,
 }
 
 impl Role {
-    pub const ALL: [Role; 41] = [
+    pub const ALL: [Role; 42] = [
         Role::Option,
         Role::Show,
         Role::Print,
@@ -94,6 +97,7 @@ impl Role {
         Role::Plain,
         Role::Clone,
         Role::Finite,
+        Role::Alphabet,
     ];
     /// The name `@role(name)` gives it.
     pub fn name(self) -> &'static str {
@@ -141,6 +145,7 @@ impl Role {
             Role::Plain => "plain",
             Role::Clone => "clone",
             Role::Finite => "finite",
+            Role::Alphabet => "alphabet",
         }
     }
 }

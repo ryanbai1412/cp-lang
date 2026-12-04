@@ -1044,21 +1044,22 @@ impl<'a> Infer<'a> {
                 if (self.declared_base(g)).is_some_and(|n| !self.self_form_unfit(&n, &args)) =>
             {
                 let n = self.declared_base(g).unwrap_or_default();
-                let targs: Vec<next::Type> = super::member::written_types(g);
+                let (targs, spelled) = self.unspelled(&n, super::member::written_types(g));
                 let callee = match g.base() {
                     Some(base) => CalleeName::written(&n, self.at(&base)),
                     None => CalleeName::unwritten(&n),
                 };
-                self.call_named(callee, &targs, &args, span, want)
+                let v = self.call_named(callee, &targs, &args, span, want);
+                self.spelled_read(v, spelled.as_ref())
             }
             (next::Expr::Generic(g), _) if self.returned_by_generic(g).is_some() => {
                 let Some((t, n, f)) = self.returned_by_generic(g) else {
                     return Self::error_node(span);
                 };
                 let mut pre = Vec::new();
-                let t = self.body_ty(&t, &mut pre);
-                let v = self.call_by_return(t, f, &n, &args, span);
-                block(pre, v)
+                let (ty, spelled) = self.spelled_ty(&t, &mut pre);
+                let v = self.call_by_return(ty, f, &n, &args, span);
+                block(pre, self.spelled_read(v, spelled.as_ref()))
             }
             (next::Expr::Name(_), _)
                 if want.is_some_and(|w| !matches!(self.shallow(w), Ty::Var(_)))

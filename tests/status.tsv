@@ -1027,8 +1027,11 @@ core-02/condition-is-bool.cp	run	cpp	pass
 core-02/condition-is-bool.cp	run	engine	pass	
 core-02/condition-is-bool.cp	run	interp	pass	
 core-02/condition-not-bool.cp	check	next	pass	E0307: this condition is a `Int`, not a `Bool`
-core-02/constrained-str-bad-const.cp	check	next	unbuilt	check: program:3:8: slice: type Alphabet
-core-02/constrained-str.cp	check	next	unbuilt	check: program:3:8: slice: type Alphabet
+core-02/constrained-str-bad-const.cp	check	next	pass	E0902: '2' is never a character of `Str of "01"`
+core-02/constrained-str.cp	check	next	pass	
+core-02/constrained-str.cp	run	canonical	pass	
+core-02/constrained-str.cp	run	engine	pass	
+core-02/constrained-str.cp	run	interp	pass	
 core-02/count-typed-by-range.cp	check	next	pass	
 core-02/count-typed-by-range.cp	run	canonical	pass	
 core-02/count-typed-by-range.cp	run	cpp	pass	
@@ -1444,8 +1447,14 @@ core-02/rb1-q35-enum-domain-fill.cp	run	cpp	pass
 core-02/rb1-q35-enum-domain-fill.cp	run	engine	pass	
 core-02/rb1-q35-enum-domain-fill.cp	run	interp	pass	
 core-02/rb1-q37-non-exhaustive.cp	check	next	pass	E0314: `match` misses B
-core-02/read-str-of-alphabet-type-arg.cp	check	next	unbuilt	check: program:5:14: slice: type Alphabet
-core-02/read-str-of-type-argument.cp	check	next	unbuilt	check: program:5:14: slice: type Alphabet
+core-02/read-str-of-alphabet-type-arg.cp	check	next	pass	
+core-02/read-str-of-alphabet-type-arg.cp	run	canonical	pass	
+core-02/read-str-of-alphabet-type-arg.cp	run	engine	pass	
+core-02/read-str-of-alphabet-type-arg.cp	run	interp	pass	
+core-02/read-str-of-type-argument.cp	check	next	pass	
+core-02/read-str-of-type-argument.cp	run	canonical	pass	
+core-02/read-str-of-type-argument.cp	run	engine	pass	
+core-02/read-str-of-type-argument.cp	run	interp	pass	
 core-02/record-field-order.cp	check	next	pass	E0302: expected `(lo: Int, hi: Int)`, found `(hi: Int, lo: Int)`
 core-02/record-no-dropping.cp	check	next	pass	E0302: expected `(lo: Int, hi: Int)`, found `(lo: Int, hi: Int, w: Int)`
 core-02/record-pattern-for-rest.cp	check	next	pass	
@@ -1542,7 +1551,10 @@ core-02/str-indexing.cp	run	canonical	pass
 core-02/str-indexing.cp	run	cpp	pass	
 core-02/str-indexing.cp	run	engine	pass	
 core-02/str-indexing.cp	run	interp	pass	
-core-02/str-len-and-charset-compose.cp	check	next	unbuilt	check: program:4:8: slice: type Alphabet
+core-02/str-len-and-charset-compose.cp	check	next	pass	
+core-02/str-len-and-charset-compose.cp	run	canonical	pass	
+core-02/str-len-and-charset-compose.cp	run	engine	pass	
+core-02/str-len-and-charset-compose.cp	run	interp	pass	
 core-02/str-len-runtime-bound-rejects.cp	check	next	pass	
 core-02/str-len-runtime-bound-rejects.cp	run	canonical	pass	
 core-02/str-len-runtime-bound-rejects.cp	run	cpp	pass	
@@ -1553,7 +1565,14 @@ core-02/str-len-runtime-bound.cp	run	canonical	pass
 core-02/str-len-runtime-bound.cp	run	cpp	pass	
 core-02/str-len-runtime-bound.cp	run	engine	pass	
 core-02/str-len-runtime-bound.cp	run	interp	pass	
-core-02/str-of-charset-escapes.cp	check	next	unbuilt	check: program:3:8: slice: type Alphabet
+core-02/str-of-charset-escapes.cp	check	next	pass	
+core-02/str-of-charset-escapes.cp	run	canonical	pass	
+core-02/str-of-charset-escapes.cp	run	engine	pass	
+core-02/str-of-charset-escapes.cp	run	interp	pass	
+core-02/str-of-read-outside-alphabet-traps.cp	check	next	pass	
+core-02/str-of-read-outside-alphabet-traps.cp	run	canonical	pass	
+core-02/str-of-read-outside-alphabet-traps.cp	run	engine	pass	
+core-02/str-of-read-outside-alphabet-traps.cp	run	interp	pass	
 core-02/str-plus-int.cp	check	next	wrong-error	wanted E0309 on line 3, got: check: program:3:9: E0606: `Str` does not implement `Add`
 core-02/str-push.cp	check	next	pass	
 core-02/str-push.cp	run	canonical	pass	
@@ -7789,7 +7808,10 @@ core-10/read-struct-by-its-fields.cp	run	canonical	pass
 core-10/read-struct-by-its-fields.cp	run	cpp	pass	
 core-10/read-struct-by-its-fields.cp	run	engine	pass	
 core-10/read-struct-by-its-fields.cp	run	interp	pass	
-core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	check	next	wrong-reject	check: program:27:11: E0303: `count()` counts every element, the falses too: the trues are `count(x => x)`, every element is `len`
+core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	check	next	pass	
+core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	run	canonical	pass	
+core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	run	engine	pass	
+core-10/read-tag-and-product-parts-in-tuples-and-arrays.cp	run	interp	pass	
 core-10/read-tuple-bound-by-earlier-part-traps.cp	check	next	pass	
 core-10/read-tuple-bound-by-earlier-part-traps.cp	run	canonical	pass	
 core-10/read-tuple-bound-by-earlier-part-traps.cp	run	cpp	pass	

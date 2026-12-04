@@ -267,6 +267,7 @@ impl Decls {
             variant_check: f(&|r| r.variant_check),
             variant_tag: f(&|r| r.variant_tag),
             todo: f(&|r| r.todo),
+            alphabet: f(&|r| r.alphabet),
             fields: f(&|r| r.fields),
             memo_table: t(&|r| r.memo_table),
             random: t(&|r| r.random),

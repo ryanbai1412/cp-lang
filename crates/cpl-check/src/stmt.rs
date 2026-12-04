@@ -926,7 +926,8 @@ impl<'a> Infer<'a> {
                 return;
             }
         }
-        let declared = l.ty().map(|t| self.body_ty(&t, out));
+        let (declared, spelled) = l.ty().map(|t| self.spelled_ty(&t, out)).unzip();
+        let spelled = spelled.flatten();
         if self.reads_two_ways(&init, l.ty().as_ref(), declared.as_ref()) {
             let v = Self::error_node(at);
             return self.let_pattern_at(pat, mutable, v, at, out);
@@ -938,6 +939,7 @@ impl<'a> Infer<'a> {
             name.as_ref().map(|n| n.text()),
             at,
         );
+        let v = self.spelled_let(v, spelled.as_ref(), &init);
         match (name, pat) {
             (Some(n), next::Pattern::Path(p)) => {
                 let ty = declared.unwrap_or_else(|| v.ty.clone());
