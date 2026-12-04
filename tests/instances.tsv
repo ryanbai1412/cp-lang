@@ -459,6 +459,7 @@ core-04/c3-halves-index-source.cp	63	2	63
 core-04/char-domain-position-to-char.cp	42	4	42
 core-04/char-domain-word-read-outside-traps.cp	54	2	54
 core-04/char-domain-word-read.cp	62	3	62
+core-04/char-nth-outside-its-codes-traps.cp	51	2	51
 core-04/collect-keeps-keys.cp	50	2	50
 core-04/cut-from-int-is-count.cp	55	2	55
 core-04/cut-int-any-base.cp	35	2	35
@@ -550,14 +551,14 @@ core-04/keys-of-domain-keyed-array.cp	55	2	55
 core-04/library-domain-cxx-names-apart.cp	45	3	45
 core-04/library-domain-generic-members.cp	56	4	56
 core-04/library-domain-generic.cp	51	3	51
-core-04/library-domain-nth-out-of-range.cp	50	1	50
+core-04/library-domain-nth-out-of-range.cp	51	1	51
 core-04/library-domain-ord-checked.cp	37	1	37
 core-04/library-domain-own-show.cp	50	3	50
 core-04/library-domain-seq.cp	63	6	63
 core-04/library-domain-sized-after-every-base.cp	53	2	53
-core-04/library-domain-sized-after-read.cp	59	2	59
-core-04/library-domain-sized-per-generic-fn.cp	73	2	73
-core-04/library-domain-sized-per-instance.cp	72	2	72
+core-04/library-domain-sized-after-read.cp	60	2	60
+core-04/library-domain-sized-per-generic-fn.cp	75	2	75
+core-04/library-domain-sized-per-instance.cp	74	2	74
 core-04/library-domain-sized-where-first-used.cp	60	1	60
 core-04/library-domain-walk-queries.cp	74	4	74
 core-04/library-domain-walk-visits-each.cp	36	1	36
@@ -659,7 +660,7 @@ core-04/reversed-range-empty.cp	31	1	31
 core-04/run-time-range-optional-position-compares-with-int.cp	67	3	67
 core-04/runtime-domain-literal-between-traps.cp	57	2	57
 core-04/scalar-fill.cp	37	1	37
-core-04/second-position-of-a-user-index-is-checked-too.cp	52	2	52
+core-04/second-position-of-a-user-index-is-checked-too.cp	53	2	53
 core-04/select-reorders.cp	52	2	52
 core-04/slice-drop-keeps-source-keys-traps.cp	57	2	57
 core-04/slice-key-outside-view-traps.cp	48	2	48
@@ -1785,7 +1786,7 @@ matrix/index/pair--optional.cp	46	2	46
 matrix/index/pair--print.cp	53	2	53
 matrix/index/pair--read.cp	64	2	64
 matrix/index/pair--rev.cp	44	1	44
-matrix/index/pair--size.cp	29	1	29
+matrix/index/pair--size.cp	30	1	30
 matrix/index/plain--builder.cp	43	2	43
 matrix/index/plain--construct.cp	28	1	28
 matrix/index/plain--count.cp	33	1	33
@@ -1839,7 +1840,7 @@ matrix/index/subset--optional.cp	31	1	31
 matrix/index/subset--print.cp	37	2	37
 matrix/index/subset--read.cp	65	2	65
 matrix/index/subset--rev.cp	36	1	36
-matrix/index/subset--size.cp	30	1	30
+matrix/index/subset--size.cp	31	1	31
 matrix/optional/domain_at--default_fn.cp	30	1	30
 matrix/optional/domain_at--default_loop.cp	29	1	29
 matrix/optional/domain_at--default_top.cp	29	1	29
@@ -2384,7 +2385,7 @@ next/n_trait_typed_param.cp	38	2	38
 next/n_trap_01_call_stack_names_inlined_calls.cp	49	1	49
 next/n_trap_02_call_stack_in_a_loop_body.cp	34	2	34
 next/n_tuple_01_field_fn_called.cp	35	2	35
-next/n_tyargs_value_01_generic_domain_named.cp	87	7	87
+next/n_tyargs_value_01_generic_domain_named.cp	89	7	89
 next/n_typeof_01_fn_item_impls.cp	50	5	50
 next/n_typeof_02_unoverloadable_op_is_no_item.cp	29	1	29
 next/n_u64_01_wraps_and_compares_unsigned.cp	48	8	48
@@ -4178,10 +4179,10 @@ traits/Hash/Tuple2--hash.cp	31	2	31
 traits/Hash/Tuple3--hash.cp	35	2	35
 traits/Hash/Tuple4--hash.cp	31	2	31
 traits/Hashable/HashVal--hash_token.cp	28	1	28
-traits/Index/Pair--nth.cp	39	2	39
-traits/Index/Pair--ord.cp	36	2	36
-traits/Index/Subset--nth.cp	46	2	46
-traits/Index/Subset--ord.cp	36	2	36
+traits/Index/Pair--nth.cp	42	2	42
+traits/Index/Pair--ord.cp	37	2	37
+traits/Index/Subset--nth.cp	50	2	50
+traits/Index/Subset--ord.cp	37	2	37
 traits/IndexGet/Arena--at.cp	51	4	51
 traits/IndexGet/Array--at.cp	40	2	40
 traits/IndexGet/Col--at.cp	60	2	60

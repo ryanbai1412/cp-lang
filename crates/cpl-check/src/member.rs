@@ -556,7 +556,7 @@ impl<'a> Infer<'a> {
             };
             return Some(self.static_call(Ty::Param(i), tr, m, name, call, span));
         }
-        let found: Vec<(decls::TraitRef, FnId)> = (name
+        let mut found: Vec<(decls::TraitRef, FnId)> = (name
             .sym
             .map_or_else(Vec::new, |s| self.methods.traits_declaring(s))
             .into_iter())
@@ -568,8 +568,9 @@ impl<'a> Infer<'a> {
             Some((decls::TraitRef { tr, args }, m))
         })
         .collect();
-        // An impl for a written type beats a blanket one of another trait (R08.1.4): `Cut<D>`'s
-        // `Domain.count` over `Positions`' `impl<D: Domain> .. for D`.
+        // An impl for a written type beats a blanket one of another trait, by impl rank
+        // (R08.1.4's static-member tie-breaks, R08.1.9): `Cut<D>`'s `Domain.count` over
+        // `Positions`' `impl<D: Domain> .. for D`.
         let rank = |tr: TraitId| {
             let any = decls::TraitRef {
                 tr,
@@ -579,6 +580,9 @@ impl<'a> Infer<'a> {
                 decls::impl_rank(self.items, self.impls().imp(*k))
             })
         };
+        // A domain's walk answers for the trait it is made from (R04.2.27, `walk_answers`).
+        let walk = self.walk_answers(&t, &mut found);
+        let rank = |tr| rank(tr).min(walk.filter(|w| w.0 == tr).map_or(u8::MAX, |w| w.1));
         let best = found.iter().map(|(r, _)| rank(r.tr)).min();
         let mut found: Vec<(decls::TraitRef, FnId)> = found
             .into_iter()

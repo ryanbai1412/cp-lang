@@ -2185,10 +2185,12 @@ core-03/window-plus-over-ranged-is-int.cp	run	interp	pass
 core-04/a-bool-axis-indexes-a-table.cp	check	next	wrong-reject	check: program:7:14: E0201: `Bool` is a type, not a value
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	check	next	pass	
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	canonical	pass	
+core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	cpp	pass	
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	engine	pass	
 core-04/a-branching-key-writes-a-cell-of-its-domain.cp	run	interp	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	check	next	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	canonical	pass	
+core-04/a-domain-counts-a-list-of-elements.cp	run	cpp	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	engine	pass	
 core-04/a-domain-counts-a-list-of-elements.cp	run	interp	pass	
 core-04/a-domain-over-a-float-is-a-type-error.cp	check	next	pass	E0302: a domain is a count, a range of `Int`s, a sequence's positions or another domain, not `F64`
@@ -2196,6 +2198,7 @@ core-04/a-domain-over-a-plain-struct-is-a-type-error.cp	check	next	pass	E0302: a
 core-04/a-fn-param-over-a-run-time-range.cp	check	next	unbuilt	decls: program:6:10: slice: an array indexed by a range outside a `let` or `read`
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	check	next	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	canonical	pass	
+core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	cpp	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	engine	pass	
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	run	interp	pass	
 core-04/a-part-or-a-built-value-returned.cp	check	next	pass	
@@ -2205,10 +2208,12 @@ core-04/a-part-or-a-built-value-returned.cp	run	engine	pass
 core-04/a-part-or-a-built-value-returned.cp	run	interp	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	canonical	pass	
+core-04/a-run-time-range-written-twice-is-one-axis.cp	run	cpp	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	engine	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	interp	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	check	next	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	canonical	pass	
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	cpp	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	engine	pass	
 core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	interp	pass	
 core-04/a1-walk-fold.cp	check	next	pass	
@@ -2218,6 +2223,7 @@ core-04/a1-walk-fold.cp	run	engine	pass
 core-04/a1-walk-fold.cp	run	interp	pass	
 core-04/a11-rebase-reads-from-zero.cp	check	next	pass	
 core-04/a11-rebase-reads-from-zero.cp	run	canonical	pass	
+core-04/a11-rebase-reads-from-zero.cp	run	cpp	pass	
 core-04/a11-rebase-reads-from-zero.cp	run	engine	pass	
 core-04/a11-rebase-reads-from-zero.cp	run	interp	pass	
 core-04/a2-compare-by-order.cp	check	next	pass	
@@ -2235,6 +2241,7 @@ core-04/a5-assign-into-range.cp	check	next	unbuilt	check: program:4:3: E0302: ex
 core-04/a6-in-place-verbs.cp	check	next	wrong-reject	check: program:4:3: E0302: expected `Int`, found `Range<Int>`
 core-04/a7-consume-front.cp	check	next	pass	
 core-04/a7-consume-front.cp	run	canonical	pass	
+core-04/a7-consume-front.cp	run	cpp	pass	
 core-04/a7-consume-front.cp	run	engine	pass	
 core-04/a7-consume-front.cp	run	interp	pass	
 core-04/a8-copy-counts-from-zero.cp	check	next	pass	
@@ -2281,22 +2288,27 @@ core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	engine	pass
 core-04/an-int-becomes-a-struct-by-its-from-int.cp	run	interp	pass	
 core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	check	next	pass	
 core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	canonical	pass	
+core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	cpp	pass	
 core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	engine	pass	
 core-04/an-int-cut-is-a-cut-of-a-lists-range.cp	run	interp	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	check	next	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	canonical	pass	
+core-04/an-int-cut-past-a-lists-range-traps.cp	run	cpp	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	engine	pass	
 core-04/an-int-cut-past-a-lists-range-traps.cp	run	interp	pass	
 core-04/an-int-needle-tests-a-set-of-range-cells.cp	check	next	pass	
 core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	canonical	pass	
+core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	cpp	pass	
 core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	engine	pass	
 core-04/an-int-needle-tests-a-set-of-range-cells.cp	run	interp	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	check	next	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	canonical	pass	
+core-04/an-ordered-bound-steps-a-domain.cp	run	cpp	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	engine	pass	
 core-04/an-ordered-bound-steps-a-domain.cp	run	interp	pass	
 core-04/anon-range-array-traps.cp	check	next	pass	
 core-04/anon-range-array-traps.cp	run	canonical	pass	
+core-04/anon-range-array-traps.cp	run	cpp	pass	
 core-04/anon-range-array-traps.cp	run	engine	pass	
 core-04/anon-range-array-traps.cp	run	interp	pass	
 core-04/anon-range-array.cp	check	next	pass	
@@ -2319,6 +2331,7 @@ core-04/array-list-compare-record.cp	run	engine	pass
 core-04/array-list-compare-record.cp	run	interp	pass	
 core-04/array-ring-steps-wrap.cp	check	next	pass	
 core-04/array-ring-steps-wrap.cp	run	canonical	pass	
+core-04/array-ring-steps-wrap.cp	run	cpp	pass	
 core-04/array-ring-steps-wrap.cp	run	engine	pass	
 core-04/array-ring-steps-wrap.cp	run	interp	pass	
 core-04/array-value-declared-count-differs-rejected.cp	check	next	pass	E0302: expected `Array<0..=2, Int>`, found `Array<0..=3, Int>`
@@ -2329,6 +2342,7 @@ core-04/array-value-run-time-count-differs-traps.cp	run	engine	pass
 core-04/array-value-run-time-count-differs-traps.cp	run	interp	wrong-trap	wanted R0001 on line 6, got: trap: R0401: line 6: a list for `[D]T` has one element per position
 core-04/b1-argmax-in-range.cp	check	next	pass	
 core-04/b1-argmax-in-range.cp	run	canonical	pass	
+core-04/b1-argmax-in-range.cp	run	cpp	pass	
 core-04/b1-argmax-in-range.cp	run	engine	pass	
 core-04/b1-argmax-in-range.cp	run	interp	pass	
 core-04/b1-array-slice-keys-are-positions.cp	check	next	pass	
@@ -2343,19 +2357,23 @@ core-04/b1-rekey-domain.cp	run	engine	pass
 core-04/b1-rekey-domain.cp	run	interp	pass	
 core-04/b1-rekey-generic-table.cp	check	next	pass	
 core-04/b1-rekey-generic-table.cp	run	canonical	pass	
+core-04/b1-rekey-generic-table.cp	run	cpp	pass	
 core-04/b1-rekey-generic-table.cp	run	engine	pass	
 core-04/b1-rekey-generic-table.cp	run	interp	wrong-output	wanted "2 0\n3 10\n4 20", got "0 0\n1 10\n2 20\n"
 core-04/b1-rekey-length-mismatch.cp	check	next	pass	
 core-04/b1-rekey-length-mismatch.cp	run	canonical	pass	
+core-04/b1-rekey-length-mismatch.cp	run	cpp	pass	
 core-04/b1-rekey-length-mismatch.cp	run	engine	pass	
 core-04/b1-rekey-length-mismatch.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
 core-04/b1-rekey-list.cp	check	next	pass	
 core-04/b1-rekey-list.cp	run	canonical	pass	
+core-04/b1-rekey-list.cp	run	cpp	pass	
 core-04/b1-rekey-list.cp	run	engine	pass	
 core-04/b1-rekey-list.cp	run	interp	wrong-trap	trap: R0101: line 4: key outside the sequence
 core-04/b1-rekey-slice.cp	check	next	wrong-reject	check: program:4:9: E0203: `Slice<List<Int>>` has no member `rekey`
 core-04/b1-slice-first-and-nth-no-lint.cp	check	next	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	canonical	pass	
+core-04/b1-slice-first-and-nth-no-lint.cp	run	cpp	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	engine	pass	
 core-04/b1-slice-first-and-nth-no-lint.cp	run	interp	pass	
 core-04/b1-slice-in-keys-read.cp	check	next	pass	
@@ -2370,6 +2388,7 @@ core-04/b1-slice-walk-by-nth-no-lint.cp	run	engine	pass
 core-04/b1-slice-walk-by-nth-no-lint.cp	run	interp	pass	
 core-04/b2-find-in-suffix.cp	check	next	pass	
 core-04/b2-find-in-suffix.cp	run	canonical	pass	
+core-04/b2-find-in-suffix.cp	run	cpp	pass	
 core-04/b2-find-in-suffix.cp	run	engine	pass	
 core-04/b2-find-in-suffix.cp	run	interp	pass	
 core-04/b3-items-are-keys.cp	check	next	pass	
@@ -2380,10 +2399,12 @@ core-04/b3-items-are-keys.cp	run	interp	pass
 core-04/b4-prefix-of-range.cp	check	next	wrong-reject	check: program:5:9: E0203: `Slice<Array<V, Int>>` has no member `scan`
 core-04/b5-prefix-matches-keyed-slice.cp	check	next	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	canonical	pass	
+core-04/b5-prefix-matches-keyed-slice.cp	run	cpp	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	engine	pass	
 core-04/b5-prefix-matches-keyed-slice.cp	run	interp	wrong-output	wanted "301 402 501", got "1 102 201\n"
 core-04/b5-z-function-keyed-slice.cp	check	next	pass	
 core-04/b5-z-function-keyed-slice.cp	run	canonical	pass	
+core-04/b5-z-function-keyed-slice.cp	run	cpp	pass	
 core-04/b5-z-function-keyed-slice.cp	run	engine	pass	
 core-04/b5-z-function-keyed-slice.cp	run	interp	wrong-output	wanted "204 300 402 500", got "4 100 202 300\n"
 core-04/bare-dotdot-in-index.cp	check	next	wrong-reject	check: program:7:7: E0302: expected `Tuple2<R, C>`, found `Tuple2<R, Range<C>>`
@@ -2427,16 +2448,22 @@ core-04/char-domain-position-to-char.cp	run	engine	pass
 core-04/char-domain-position-to-char.cp	run	interp	pass	
 core-04/char-domain-word-read-outside-traps.cp	check	next	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	canonical	pass	
-core-04/char-domain-word-read-outside-traps.cp	run	cpp	split	C++: exit Some(0): 0 ev set s 
-core-04/char-domain-word-read-outside-traps.cp	run	engine	split	engine: exit Some(0): 0 
+core-04/char-domain-word-read-outside-traps.cp	run	cpp	pass	
+core-04/char-domain-word-read-outside-traps.cp	run	engine	pass	
 core-04/char-domain-word-read-outside-traps.cp	run	interp	pass	
 core-04/char-domain-word-read.cp	check	next	pass	
 core-04/char-domain-word-read.cp	run	canonical	pass	
+core-04/char-domain-word-read.cp	run	cpp	pass	
 core-04/char-domain-word-read.cp	run	engine	pass	
 core-04/char-domain-word-read.cp	run	interp	pass	
 core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: `Char` is a type, not a value
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
+core-04/char-nth-outside-its-codes-traps.cp	check	next	pass	
+core-04/char-nth-outside-its-codes-traps.cp	run	canonical	pass	
+core-04/char-nth-outside-its-codes-traps.cp	run	cpp	pass	
+core-04/char-nth-outside-its-codes-traps.cp	run	engine	pass	
+core-04/char-nth-outside-its-codes-traps.cp	run	interp	pass	
 core-04/closed-cut-range-not-piece.cp	check	next	pass	E0302: a closed range of `Cut<V>` is no piece of positions: write `j..i` (R04.4.6)
 core-04/collect-keeps-keys.cp	check	next	pass	
 core-04/collect-keeps-keys.cp	run	canonical	pass	
@@ -2451,10 +2478,12 @@ core-04/cut-from-int-is-count.cp	run	interp	pass
 core-04/cut-indexes-positions.cp	check	next	pass	E0301: a `Cut<V>` indexes a `[V]` array: index it with a `V`
 core-04/cut-int-any-base.cp	check	next	pass	
 core-04/cut-int-any-base.cp	run	canonical	pass	
+core-04/cut-int-any-base.cp	run	cpp	pass	
 core-04/cut-int-any-base.cp	run	engine	pass	
 core-04/cut-int-any-base.cp	run	interp	pass	
 core-04/cut-literal-fills-cut.cp	check	next	pass	
 core-04/cut-literal-fills-cut.cp	run	canonical	pass	
+core-04/cut-literal-fills-cut.cp	run	cpp	pass	
 core-04/cut-literal-fills-cut.cp	run	engine	pass	
 core-04/cut-literal-fills-cut.cp	run	interp	pass	
 core-04/cut-literal-range-to-piece-labels.cp	check	next	pass	
@@ -2547,10 +2576,12 @@ core-04/dom-count.cp	run	engine	pass
 core-04/dom-count.cp	run	interp	pass	
 core-04/dom-cuts.cp	check	next	pass	
 core-04/dom-cuts.cp	run	canonical	pass	
+core-04/dom-cuts.cp	run	cpp	pass	
 core-04/dom-cuts.cp	run	engine	pass	
 core-04/dom-cuts.cp	run	interp	pass	
 core-04/dom-empty-first-traps.cp	check	next	pass	
 core-04/dom-empty-first-traps.cp	run	canonical	pass	
+core-04/dom-empty-first-traps.cp	run	cpp	pass	
 core-04/dom-empty-first-traps.cp	run	engine	pass	
 core-04/dom-empty-first-traps.cp	run	interp	pass	
 core-04/dom-empty-walks.cp	check	next	pass	
@@ -2576,6 +2607,7 @@ core-04/dom-pattern-refutes.cp	run	engine	pass
 core-04/dom-pattern-refutes.cp	run	interp	pass	
 core-04/dom-range.cp	check	next	pass	
 core-04/dom-range.cp	run	canonical	pass	
+core-04/dom-range.cp	run	cpp	pass	
 core-04/dom-range.cp	run	engine	pass	
 core-04/dom-range.cp	run	interp	pass	
 core-04/dom-walk-rev.cp	check	next	pass	
@@ -2591,6 +2623,7 @@ core-04/dom-wrap.cp	run	interp	pass
 core-04/domain-count-predicate-is-bool.cp	check	next	pass	E0302: expected `Bool`, found `Int` = help: test a key with `in`: `v => Int(v) in V`
 core-04/domain-drop-first.cp	check	next	pass	
 core-04/domain-drop-first.cp	run	canonical	pass	
+core-04/domain-drop-first.cp	run	cpp	pass	
 core-04/domain-drop-first.cp	run	engine	pass	
 core-04/domain-drop-first.cp	run	interp	pass	
 core-04/domain-is-a-seq.cp	check	next	pass	
@@ -2600,6 +2633,7 @@ core-04/domain-is-a-seq.cp	run	engine	pass
 core-04/domain-is-a-seq.cp	run	interp	pass	
 core-04/domain-is-its-range.cp	check	next	pass	
 core-04/domain-is-its-range.cp	run	canonical	pass	
+core-04/domain-is-its-range.cp	run	cpp	pass	
 core-04/domain-is-its-range.cp	run	engine	pass	
 core-04/domain-is-its-range.cp	run	interp	pass	
 core-04/domain-mask.cp	check	next	pass	
@@ -2610,6 +2644,7 @@ core-04/domain-mask.cp	run	interp	pass
 core-04/domain-mixup.cp	check	next	pass	E0301: a `E` indexes a `[V]` array: index it with a `V`
 core-04/domain-slice-by-position.cp	check	next	pass	
 core-04/domain-slice-by-position.cp	run	canonical	pass	
+core-04/domain-slice-by-position.cp	run	cpp	pass	
 core-04/domain-slice-by-position.cp	run	engine	pass	
 core-04/domain-slice-by-position.cp	run	interp	pass	
 core-04/domain-sort-by-key.cp	check	next	pass	
@@ -2629,10 +2664,12 @@ core-04/domain-subsets-needs-no-import.cp	run	engine	pass
 core-04/domain-subsets-needs-no-import.cp	run	interp	pass	
 core-04/domain-through-a-value-is-a-domain.cp	check	next	pass	
 core-04/domain-through-a-value-is-a-domain.cp	run	canonical	pass	
+core-04/domain-through-a-value-is-a-domain.cp	run	cpp	pass	
 core-04/domain-through-a-value-is-a-domain.cp	run	engine	pass	
 core-04/domain-through-a-value-is-a-domain.cp	run	interp	pass	
 core-04/e1-generic-param-takes-slice.cp	check	next	pass	
 core-04/e1-generic-param-takes-slice.cp	run	canonical	pass	
+core-04/e1-generic-param-takes-slice.cp	run	cpp	pass	
 core-04/e1-generic-param-takes-slice.cp	run	engine	pass	
 core-04/e1-generic-param-takes-slice.cp	run	interp	pass	
 core-04/e1-list-copy-fix.cp	check	next	pass	
@@ -2643,6 +2680,7 @@ core-04/e1-list-copy-fix.cp	run	interp	pass
 core-04/e1-list-param-rejects-slice.cp	check	next	pass	E0302: expected `List<Int>`, found `Slice<List<Int>>`
 core-04/e2-table-keyed-like-input.cp	check	next	pass	
 core-04/e2-table-keyed-like-input.cp	run	canonical	pass	
+core-04/e2-table-keyed-like-input.cp	run	cpp	pass	
 core-04/e2-table-keyed-like-input.cp	run	engine	pass	
 core-04/e2-table-keyed-like-input.cp	run	interp	wrong-trap	trap: R0101: line 7: key outside the sequence
 core-04/empty-array-literal-fits-empty-domain.cp	check	next	pass	
@@ -2658,6 +2696,7 @@ core-04/empty-list-fills-every-cell.cp	run	engine	pass
 core-04/empty-list-fills-every-cell.cp	run	interp	pass	
 core-04/ends-nth-keys-nth.cp	check	next	pass	
 core-04/ends-nth-keys-nth.cp	run	canonical	pass	
+core-04/ends-nth-keys-nth.cp	run	cpp	pass	
 core-04/ends-nth-keys-nth.cp	run	engine	pass	
 core-04/ends-nth-keys-nth.cp	run	interp	pass	
 core-04/enum-has-ordinal-domain-members.cp	check	next	wrong-reject	check: program:5:7: E0203: `Range<Shape>` has no member `try_at`
@@ -2694,6 +2733,7 @@ core-04/f2-sub-rectangle.cp	run	engine	pass
 core-04/f2-sub-rectangle.cp	run	interp	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	check	next	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	canonical	pass	
+core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	cpp	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	engine	pass	
 core-04/fill-with-a-tuple-or-record-takes-the-cell-type.cp	run	interp	pass	
 core-04/filter-iterates-without-keys.cp	check	next	pass	
@@ -2703,6 +2743,7 @@ core-04/filter-iterates-without-keys.cp	run	engine	pass
 core-04/filter-iterates-without-keys.cp	run	interp	pass	
 core-04/find-all-yields-keys.cp	check	next	pass	
 core-04/find-all-yields-keys.cp	run	canonical	pass	
+core-04/find-all-yields-keys.cp	run	cpp	pass	
 core-04/find-all-yields-keys.cp	run	engine	pass	
 core-04/find-all-yields-keys.cp	run	interp	pass	
 core-04/first-is-optional.cp	check	next	pass	
@@ -2733,6 +2774,7 @@ core-04/full-range-over-int.cp	run	engine	pass
 core-04/full-range-over-int.cp	run	interp	pass	
 core-04/g1-array-and-list-agree.cp	check	next	pass	
 core-04/g1-array-and-list-agree.cp	run	canonical	pass	
+core-04/g1-array-and-list-agree.cp	run	cpp	pass	
 core-04/g1-array-and-list-agree.cp	run	engine	pass	
 core-04/g1-array-and-list-agree.cp	run	interp	pass	
 core-04/g2-rev-keeps-keys.cp	check	next	pass	
@@ -2752,6 +2794,7 @@ core-04/generic-key-callback-indexes-source.cp	run	engine	pass
 core-04/generic-key-callback-indexes-source.cp	run	interp	pass	
 core-04/generic-position-step-is-int.cp	check	next	pass	
 core-04/generic-position-step-is-int.cp	run	canonical	pass	
+core-04/generic-position-step-is-int.cp	run	cpp	pass	
 core-04/generic-position-step-is-int.cp	run	engine	pass	
 core-04/generic-position-step-is-int.cp	run	interp	pass	
 core-04/global-2d-str-array-col-past-end-traps.cp	check	next	pass	
@@ -2766,6 +2809,7 @@ core-04/global-2d-str-array-column-0-store.cp	run	engine	pass
 core-04/global-2d-str-array-column-0-store.cp	run	interp	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	check	next	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	run	canonical	pass	
+core-04/grid-cell-parameter-over-offset-axes.cp	run	cpp	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	run	engine	pass	
 core-04/grid-cell-parameter-over-offset-axes.cp	run	interp	pass	
 core-04/grid-col-view-keys-are-rows.cp	check	next	pass	
@@ -2785,6 +2829,7 @@ core-04/grid-keys-are-cells.cp	run	engine	pass
 core-04/grid-keys-are-cells.cp	run	interp	pass	
 core-04/grid-row-binding-is-a-view.cp	check	next	pass	
 core-04/grid-row-binding-is-a-view.cp	run	canonical	pass	
+core-04/grid-row-binding-is-a-view.cp	run	cpp	pass	
 core-04/grid-row-binding-is-a-view.cp	run	engine	pass	
 core-04/grid-row-binding-is-a-view.cp	run	interp	pass	
 core-04/grid-row-from-rows-lends-the-grid.cp	check	next	pass	E0602: `g` is written here, but `r0` borrows it and is used after; use `r0` first or write a `.clone()`
@@ -2800,6 +2845,7 @@ core-04/grid-rows-view-lends-the-grid.cp	check	next	pass	E0602: `g` is written h
 core-04/grid-rows-written-through.cp	check	next	wrong-reject	check: program:10:14: E0302: this is not a place that can be assigned or lent
 core-04/h-drop-take-keys.cp	check	next	pass	
 core-04/h-drop-take-keys.cp	run	canonical	pass	
+core-04/h-drop-take-keys.cp	run	cpp	pass	
 core-04/h-drop-take-keys.cp	run	engine	pass	
 core-04/h-drop-take-keys.cp	run	interp	pass	
 core-04/h-filter-has-no-keys.cp	check	next	pass	E0305: `Filtered<List<Int>, Int>` is not indexed: it has no `Indexed` impl
@@ -2810,6 +2856,7 @@ core-04/h-keyed-counts-from-zero.cp	run	engine	pass
 core-04/h-keyed-counts-from-zero.cp	run	interp	pass	
 core-04/h-map-keeps-keys.cp	check	next	pass	
 core-04/h-map-keeps-keys.cp	run	canonical	pass	
+core-04/h-map-keeps-keys.cp	run	cpp	pass	
 core-04/h-map-keeps-keys.cp	run	engine	pass	
 core-04/h-map-keeps-keys.cp	run	interp	pass	
 core-04/h-step-keeps-source-keys.cp	check	next	pass	
@@ -2819,10 +2866,12 @@ core-04/h-step-keeps-source-keys.cp	run	engine	pass
 core-04/h-step-keeps-source-keys.cp	run	interp	pass	
 core-04/h-step-skipped-key-traps.cp	check	next	pass	
 core-04/h-step-skipped-key-traps.cp	run	canonical	pass	
+core-04/h-step-skipped-key-traps.cp	run	cpp	pass	
 core-04/h-step-skipped-key-traps.cp	run	engine	pass	
 core-04/h-step-skipped-key-traps.cp	run	interp	pass	
 core-04/half-open-cut-range-piece.cp	check	next	pass	
 core-04/half-open-cut-range-piece.cp	run	canonical	pass	
+core-04/half-open-cut-range-piece.cp	run	cpp	pass	
 core-04/half-open-cut-range-piece.cp	run	engine	pass	
 core-04/half-open-cut-range-piece.cp	run	interp	pass	
 core-04/if-let-at-just-outside.cp	check	next	pass	
@@ -2854,6 +2903,7 @@ core-04/int-range-cut-is-value.cp	run	engine	pass
 core-04/int-range-cut-is-value.cp	run	interp	pass	
 core-04/int-range-ends-are-int-cuts.cp	check	next	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	canonical	pass	
+core-04/int-range-ends-are-int-cuts.cp	run	cpp	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	engine	pass	
 core-04/int-range-ends-are-int-cuts.cp	run	interp	pass	
 core-04/int-range-generic-nth-is-the-int.cp	check	next	wrong-reject	check: program:7:12: E0302: expected `Int`, found `Cut<D>`
@@ -2885,10 +2935,12 @@ core-04/library-domain-count-trap-names-sizing-site-release.cp	run	engine	pass
 core-04/library-domain-count-trap-names-sizing-site-release.cp	run	interp	wrong-output	missing ["n <= 25 (line 13): too big", "note: kit/m.cp:8: inside `sized`"]
 core-04/library-domain-count-trap-names-sizing-site.cp	check	next	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	canonical	pass	
+core-04/library-domain-count-trap-names-sizing-site.cp	run	cpp	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	engine	pass	
 core-04/library-domain-count-trap-names-sizing-site.cp	run	interp	wrong-output	missing ["kit/m.cp:8: inside `sized`"]
 core-04/library-domain-cxx-names-apart.cp	check	next	pass	
 core-04/library-domain-cxx-names-apart.cp	run	canonical	pass	
+core-04/library-domain-cxx-names-apart.cp	run	cpp	pass	
 core-04/library-domain-cxx-names-apart.cp	run	engine	pass	
 core-04/library-domain-cxx-names-apart.cp	run	interp	pass	
 core-04/library-domain-generic-members.cp	check	next	pass	
@@ -2901,9 +2953,11 @@ core-04/library-domain-generic.cp	run	canonical	pass
 core-04/library-domain-generic.cp	run	cpp	pass	
 core-04/library-domain-generic.cp	run	engine	pass	
 core-04/library-domain-generic.cp	run	interp	pass	
-core-04/library-domain-nth-out-of-range.cp	check	next	timeout	the interpreter passed 10 s
-core-04/library-domain-nth-out-of-range.cp	run	cpp	wrong-trap	wanted R0001 on line 19, got: trap: R0202: line 14: integer overflow
-core-04/library-domain-nth-out-of-range.cp	run	engine	timeout	the engine passed 10 s
+core-04/library-domain-nth-out-of-range.cp	check	next	pass	
+core-04/library-domain-nth-out-of-range.cp	run	canonical	pass	
+core-04/library-domain-nth-out-of-range.cp	run	cpp	pass	
+core-04/library-domain-nth-out-of-range.cp	run	engine	pass	
+core-04/library-domain-nth-out-of-range.cp	run	interp	pass	
 core-04/library-domain-ord-checked.cp	check	next	pass	
 core-04/library-domain-ord-checked.cp	run	canonical	pass	
 core-04/library-domain-ord-checked.cp	run	cpp	pass	
@@ -2958,6 +3012,7 @@ core-04/library-domain-walk-visits-each.cp	run	engine	pass
 core-04/library-domain-walk-visits-each.cp	run	interp	pass	
 core-04/library-domain-walk.cp	check	next	pass	
 core-04/library-domain-walk.cp	run	canonical	pass	
+core-04/library-domain-walk.cp	run	cpp	pass	
 core-04/library-domain-walk.cp	run	engine	pass	
 core-04/library-domain-walk.cp	run	interp	pass	
 core-04/library-type-into-int-and-f64.cp	check	next	pass	
@@ -2978,6 +3033,7 @@ core-04/list-literal-cell-outside-let-range-traps.cp	run	engine	pass
 core-04/list-literal-cell-outside-let-range-traps.cp	run	interp	pass	
 core-04/list-literal-cell-outside-param-range-traps.cp	check	next	pass	
 core-04/list-literal-cell-outside-param-range-traps.cp	run	canonical	pass	
+core-04/list-literal-cell-outside-param-range-traps.cp	run	cpp	pass	
 core-04/list-literal-cell-outside-param-range-traps.cp	run	engine	pass	
 core-04/list-literal-cell-outside-param-range-traps.cp	run	interp	pass	
 core-04/list-literal-for-narrow-param.cp	check	next	pass	
@@ -2993,6 +3049,7 @@ core-04/list-literal-of-element-type-fills.cp	run	interp	pass
 core-04/list-literal-short-for-named-domain-rejected.cp	check	next	pass	E0302: a list of 2 elements where `Array<V, Int>` has 3 cells
 core-04/list-literal-sizes-a-generic-domain.cp	check	next	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	canonical	pass	
+core-04/list-literal-sizes-a-generic-domain.cp	run	cpp	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	engine	pass	
 core-04/list-literal-sizes-a-generic-domain.cp	run	interp	pass	
 core-04/list-of-domain-array-loses-domain.cp	check	next	wrong-error	wanted E0301 on line 6, got: check: program:6:10: E0302: expected `Int`, found `V`
@@ -3008,11 +3065,13 @@ core-04/list-receiver-meets-an-array-self.cp	run	engine	pass
 core-04/list-receiver-meets-an-array-self.cp	run	interp	pass	
 core-04/literal-cut-counts-positions-before-it.cp	check	next	pass	
 core-04/literal-cut-counts-positions-before-it.cp	run	canonical	pass	
+core-04/literal-cut-counts-positions-before-it.cp	run	cpp	pass	
 core-04/literal-cut-counts-positions-before-it.cp	run	engine	pass	
 core-04/literal-cut-counts-positions-before-it.cp	run	interp	pass	
 core-04/literal-cut-param-outside.cp	check	next	pass	E0902: `5` is never a cut of `D`
 core-04/literal-cut-param.cp	check	next	pass	
 core-04/literal-cut-param.cp	run	canonical	pass	
+core-04/literal-cut-param.cp	run	cpp	pass	
 core-04/literal-cut-param.cp	run	engine	pass	
 core-04/literal-cut-param.cp	run	interp	pass	
 core-04/literal-outside-domain.cp	check	next	pass	E0902: `9` is never a position of `V`
@@ -3024,6 +3083,7 @@ core-04/literal-position-in-list.cp	run	engine	pass
 core-04/literal-position-in-list.cp	run	interp	pass	
 core-04/literal-position.cp	check	next	pass	
 core-04/literal-position.cp	run	canonical	pass	
+core-04/literal-position.cp	run	cpp	pass	
 core-04/literal-position.cp	run	engine	pass	
 core-04/literal-position.cp	run	interp	pass	
 core-04/literal-range-table-int-keys.cp	check	next	pass	
@@ -3033,6 +3093,7 @@ core-04/literal-range-table-int-keys.cp	run	engine	pass
 core-04/literal-range-table-int-keys.cp	run	interp	pass	
 core-04/literal-record-compare.cp	check	next	pass	
 core-04/literal-record-compare.cp	run	canonical	pass	
+core-04/literal-record-compare.cp	run	cpp	pass	
 core-04/literal-record-compare.cp	run	engine	pass	
 core-04/literal-record-compare.cp	run	interp	pass	
 core-04/literal-to-mod.cp	check	next	pass	
@@ -3073,14 +3134,17 @@ core-04/nth-past-end-traps.cp	run	engine	pass
 core-04/nth-past-end-traps.cp	run	interp	pass	
 core-04/open-ended.cp	check	next	pass	
 core-04/open-ended.cp	run	canonical	pass	
+core-04/open-ended.cp	run	cpp	pass	
 core-04/open-ended.cp	run	engine	pass	
 core-04/open-ended.cp	run	interp	pass	
 core-04/open-from-cut-walks-cuts.cp	check	next	pass	
 core-04/open-from-cut-walks-cuts.cp	run	canonical	pass	
+core-04/open-from-cut-walks-cuts.cp	run	cpp	pass	
 core-04/open-from-cut-walks-cuts.cp	run	engine	pass	
 core-04/open-from-cut-walks-cuts.cp	run	interp	pass	
 core-04/open-range-from-position.cp	check	next	pass	
 core-04/open-range-from-position.cp	run	canonical	pass	
+core-04/open-range-from-position.cp	run	cpp	pass	
 core-04/open-range-from-position.cp	run	engine	pass	
 core-04/open-range-from-position.cp	run	interp	pass	
 core-04/open-to-cut-walks-cuts.cp	check	next	pass	
@@ -3090,6 +3154,7 @@ core-04/open-to-cut-walks-cuts.cp	run	engine	pass
 core-04/open-to-cut-walks-cuts.cp	run	interp	pass	
 core-04/option-lift-at-compare.cp	check	next	pass	
 core-04/option-lift-at-compare.cp	run	canonical	pass	
+core-04/option-lift-at-compare.cp	run	cpp	pass	
 core-04/option-lift-at-compare.cp	run	engine	pass	
 core-04/option-lift-at-compare.cp	run	interp	pass	
 core-04/optional-range-end-names-the-end.cp	check	next	pass	E0302: expected `Pos`, found `?Pos`
@@ -3111,6 +3176,7 @@ core-04/pair-table-takes-two-indices.cp	run	engine	pass
 core-04/pair-table-takes-two-indices.cp	run	interp	pass	
 core-04/palindromes-longest-at-key.cp	check	next	pass	
 core-04/palindromes-longest-at-key.cp	run	canonical	pass	
+core-04/palindromes-longest-at-key.cp	run	cpp	pass	
 core-04/palindromes-longest-at-key.cp	run	engine	pass	
 core-04/palindromes-longest-at-key.cp	run	interp	pass	
 core-04/piece-after-is-a-range.cp	check	next	pass	
@@ -3130,6 +3196,7 @@ core-04/piece-literal.cp	run	engine	pass
 core-04/piece-literal.cp	run	interp	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	check	next	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	canonical	pass	
+core-04/pieces-of-a-domain-take-its-cuts.cp	run	cpp	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	engine	pass	
 core-04/pieces-of-a-domain-take-its-cuts.cp	run	interp	pass	
 core-04/pos-arith-is-int.cp	check	next	pass	
@@ -3150,11 +3217,13 @@ core-04/pos-prev-next.cp	run	engine	pass
 core-04/pos-prev-next.cp	run	interp	pass	
 core-04/position-arithmetic-forms.cp	check	next	pass	
 core-04/position-arithmetic-forms.cp	run	canonical	pass	
+core-04/position-arithmetic-forms.cp	run	cpp	pass	
 core-04/position-arithmetic-forms.cp	run	engine	pass	
 core-04/position-arithmetic-forms.cp	run	interp	pass	
 core-04/position-offset-steps-by-order.cp	check	next	wrong-reject	check: program:6:1: E0606: `?V` does not implement `Show`
 core-04/position-ord-counts-from-zero.cp	check	next	pass	
 core-04/position-ord-counts-from-zero.cp	run	canonical	pass	
+core-04/position-ord-counts-from-zero.cp	run	cpp	pass	
 core-04/position-ord-counts-from-zero.cp	run	engine	pass	
 core-04/position-ord-counts-from-zero.cp	run	interp	pass	
 core-04/position-other-operators-need-int.cp	check	next	pass	E0309: `*` on a position of `V` takes its integer first, as `Int(v)`
@@ -3170,10 +3239,12 @@ core-04/positions-are-ord.cp	run	engine	pass
 core-04/positions-are-ord.cp	run	interp	pass	
 core-04/prefix-and-z-function-over-domain-array-and-range.cp	check	next	pass	
 core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	canonical	pass	
+core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	cpp	pass	
 core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	engine	pass	
 core-04/prefix-and-z-function-over-domain-array-and-range.cp	run	interp	pass	
 core-04/prefix-function-keyed.cp	check	next	pass	
 core-04/prefix-function-keyed.cp	run	canonical	pass	
+core-04/prefix-function-keyed.cp	run	cpp	pass	
 core-04/prefix-function-keyed.cp	run	engine	pass	
 core-04/prefix-function-keyed.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 core-04/prod-at-neighbour.cp	check	next	wrong-reject	check: program:8:21: E0302: expected `Int`, found `Tuple2<Int, Int>`
@@ -3189,6 +3260,7 @@ core-04/prod-index-whole-or-parts.cp	run	engine	pass
 core-04/prod-index-whole-or-parts.cp	run	interp	pass	
 core-04/prod-nth-row-major.cp	check	next	pass	
 core-04/prod-nth-row-major.cp	run	canonical	pass	
+core-04/prod-nth-row-major.cp	run	cpp	pass	
 core-04/prod-nth-row-major.cp	run	engine	pass	
 core-04/prod-nth-row-major.cp	run	interp	pass	
 core-04/product-alias-binds-generic-domain.cp	check	next	pass	
@@ -3204,6 +3276,7 @@ core-04/product-alias-pair-index.cp	run	interp	pass
 core-04/product-alias-table.cp	check	next	wrong-reject	check: program:7:64: E0203: `City` has no member `idx`
 core-04/product-alias-walks.cp	check	next	pass	
 core-04/product-alias-walks.cp	run	canonical	pass	
+core-04/product-alias-walks.cp	run	cpp	pass	
 core-04/product-alias-walks.cp	run	engine	pass	
 core-04/product-alias-walks.cp	run	interp	pass	
 core-04/product-cell-keeps-its-ord-in-a-generic-body.cp	check	next	wrong-reject	check: program:10:9: E0304: `Range<Tuple2<R, C>>` cannot be called
@@ -3214,6 +3287,7 @@ core-04/product-domain-array-is-the-parts-array.cp	run	engine	pass
 core-04/product-domain-array-is-the-parts-array.cp	run	interp	pass	
 core-04/product-domain-grid-reads-and-indexes.cp	check	next	pass	
 core-04/product-domain-grid-reads-and-indexes.cp	run	canonical	pass	
+core-04/product-domain-grid-reads-and-indexes.cp	run	cpp	pass	
 core-04/product-domain-grid-reads-and-indexes.cp	run	engine	pass	
 core-04/product-domain-grid-reads-and-indexes.cp	run	interp	pass	
 core-04/product-domain-is-a-seq.cp	check	next	pass	
@@ -3238,6 +3312,7 @@ core-04/product-position-tuple-method.cp	run	engine	pass
 core-04/product-position-tuple-method.cp	run	interp	pass	
 core-04/product-result-indexed-by-parts.cp	check	next	pass	
 core-04/product-result-indexed-by-parts.cp	run	canonical	pass	
+core-04/product-result-indexed-by-parts.cp	run	cpp	pass	
 core-04/product-result-indexed-by-parts.cp	run	engine	pass	
 core-04/product-result-indexed-by-parts.cp	run	interp	pass	
 core-04/product-table-empty-list-takes-expected-element.cp	check	next	pass	
@@ -3282,6 +3357,7 @@ core-04/range-dim-binds-generic-domain.cp	run	engine	pass
 core-04/range-dim-binds-generic-domain.cp	run	interp	pass	
 core-04/range-end-decides-its-type.cp	check	next	pass	
 core-04/range-end-decides-its-type.cp	run	canonical	pass	
+core-04/range-end-decides-its-type.cp	run	cpp	pass	
 core-04/range-end-decides-its-type.cp	run	engine	pass	
 core-04/range-end-decides-its-type.cp	run	interp	pass	
 core-04/range-ends-kind.cp	check	next	pass	
@@ -3291,11 +3367,13 @@ core-04/range-ends-kind.cp	run	engine	pass
 core-04/range-ends-kind.cp	run	interp	pass	
 core-04/range-factor-product-domain.cp	check	next	pass	
 core-04/range-factor-product-domain.cp	run	canonical	pass	
+core-04/range-factor-product-domain.cp	run	cpp	pass	
 core-04/range-factor-product-domain.cp	run	engine	pass	
 core-04/range-factor-product-domain.cp	run	interp	pass	
 core-04/range-generic-endpoints.cp	check	next	wrong-reject	check: program:5:43: E0203: `Cut<D>` has no member `idx`
 core-04/range-generic-first-last.cp	check	next	pass	
 core-04/range-generic-first-last.cp	run	canonical	pass	
+core-04/range-generic-first-last.cp	run	cpp	pass	
 core-04/range-generic-first-last.cp	run	engine	pass	
 core-04/range-generic-first-last.cp	run	interp	pass	
 core-04/range-halve.cp	check	next	pass	
@@ -3305,6 +3383,7 @@ core-04/range-halve.cp	run	engine	pass
 core-04/range-halve.cp	run	interp	pass	
 core-04/range-key-is-element.cp	check	next	pass	
 core-04/range-key-is-element.cp	run	canonical	pass	
+core-04/range-key-is-element.cp	run	cpp	pass	
 core-04/range-key-is-element.cp	run	engine	pass	
 core-04/range-key-is-element.cp	run	interp	pass	
 core-04/range-key-outside-traps.cp	check	next	pass	
@@ -3314,10 +3393,12 @@ core-04/range-key-outside-traps.cp	run	engine	pass
 core-04/range-key-outside-traps.cp	run	interp	pass	
 core-04/range-len-walk-ends.cp	check	next	pass	
 core-04/range-len-walk-ends.cp	run	canonical	pass	
+core-04/range-len-walk-ends.cp	run	cpp	pass	
 core-04/range-len-walk-ends.cp	run	engine	pass	
 core-04/range-len-walk-ends.cp	run	interp	pass	
 core-04/range-literal-compares-with-domain-range.cp	check	next	pass	
 core-04/range-literal-compares-with-domain-range.cp	run	canonical	pass	
+core-04/range-literal-compares-with-domain-range.cp	run	cpp	pass	
 core-04/range-literal-compares-with-domain-range.cp	run	engine	pass	
 core-04/range-literal-compares-with-domain-range.cp	run	interp	pass	
 core-04/range-literal-with-exponent-is-a-value.cp	check	next	pass	
@@ -3392,6 +3473,7 @@ core-04/rb1-q17-cut-int-counts-before.cp	run	interp	pass
 core-04/rb1-q19-stored-cut-range-not-piece.cp	check	next	pass	E0302: expected `Range<V>`, found `Range<Cut<V>>`
 core-04/rb1-q20-int-range-last-true.cp	check	next	pass	
 core-04/rb1-q20-int-range-last-true.cp	run	canonical	pass	
+core-04/rb1-q20-int-range-last-true.cp	run	cpp	pass	
 core-04/rb1-q20-int-range-last-true.cp	run	engine	pass	
 core-04/rb1-q20-int-range-last-true.cp	run	interp	pass	
 core-04/rb1-q22-int-range-cut-is-value.cp	check	next	pass	
@@ -3418,10 +3500,12 @@ core-04/record-fits-named-product.cp	run	interp	pass
 core-04/record-with-swapped-names-is-no-position.cp	check	next	pass	E0302: expected `(lo: C, hi: C)`, found `(hi: C, lo: C)`
 core-04/rekey-length-mismatch-traps.cp	check	next	pass	
 core-04/rekey-length-mismatch-traps.cp	run	canonical	pass	
+core-04/rekey-length-mismatch-traps.cp	run	cpp	pass	
 core-04/rekey-length-mismatch-traps.cp	run	engine	pass	
 core-04/rekey-length-mismatch-traps.cp	run	interp	wrong-trap	wanted R0001 on line 3, got: trap: R0401: line 3: `rekey` needs one key per element
 core-04/rekey-onto-range.cp	check	next	pass	
 core-04/rekey-onto-range.cp	run	canonical	pass	
+core-04/rekey-onto-range.cp	run	cpp	pass	
 core-04/rekey-onto-range.cp	run	engine	pass	
 core-04/rekey-onto-range.cp	run	interp	wrong-trap	trap: R0101: line 5: key outside the sequence
 core-04/rev-keyed-counts-in-walk-order.cp	check	next	wrong-reject	check: program:7:15: E0606: `Rev<List<Int>>` does not implement `Indexed`
@@ -3432,10 +3516,12 @@ core-04/reversed-range-empty.cp	run	engine	pass
 core-04/reversed-range-empty.cp	run	interp	pass	
 core-04/run-time-range-optional-position-compares-with-int.cp	check	next	pass	
 core-04/run-time-range-optional-position-compares-with-int.cp	run	canonical	pass	
+core-04/run-time-range-optional-position-compares-with-int.cp	run	cpp	pass	
 core-04/run-time-range-optional-position-compares-with-int.cp	run	engine	pass	
 core-04/run-time-range-optional-position-compares-with-int.cp	run	interp	pass	
 core-04/runtime-domain-literal-between-traps.cp	check	next	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	canonical	pass	
+core-04/runtime-domain-literal-between-traps.cp	run	cpp	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	engine	pass	
 core-04/runtime-domain-literal-between-traps.cp	run	interp	pass	
 core-04/runtime-domain-literal-past-max.cp	check	next	pass	E0902: `6` is never a position of `V`
@@ -3449,9 +3535,10 @@ core-04/second-position-of-a-user-index-is-checked-too.cp	check	next	pass
 core-04/second-position-of-a-user-index-is-checked-too.cp	run	canonical	pass	
 core-04/second-position-of-a-user-index-is-checked-too.cp	run	cpp	pass	
 core-04/second-position-of-a-user-index-is-checked-too.cp	run	engine	pass	
-core-04/second-position-of-a-user-index-is-checked-too.cp	run	interp	wrong-output	wanted R0001 on line 14, ran to the end
+core-04/second-position-of-a-user-index-is-checked-too.cp	run	interp	pass	
 core-04/select-reorders.cp	check	next	pass	
 core-04/select-reorders.cp	run	canonical	pass	
+core-04/select-reorders.cp	run	cpp	pass	
 core-04/select-reorders.cp	run	engine	pass	
 core-04/select-reorders.cp	run	interp	pass	
 core-04/slice-drop-keeps-source-keys-traps.cp	check	next	pass	
@@ -3467,10 +3554,12 @@ core-04/slice-key-outside-view-traps.cp	run	interp	pass
 core-04/slice-relative-index-by-int-is-wrong-domain.cp	check	next	pass	E0301: an `Int` indexes a view keyed by `V`: write `V(i)`
 core-04/slice-rev-keeps-keys-traps.cp	check	next	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	canonical	pass	
+core-04/slice-rev-keeps-keys-traps.cp	run	cpp	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	engine	pass	
 core-04/slice-rev-keeps-keys-traps.cp	run	interp	pass	
 core-04/spec-block-drop-rest.cp	check	next	pass	
 core-04/spec-block-drop-rest.cp	run	canonical	pass	
+core-04/spec-block-drop-rest.cp	run	cpp	pass	
 core-04/spec-block-drop-rest.cp	run	engine	pass	
 core-04/spec-block-drop-rest.cp	run	interp	pass	
 core-04/spec-block-empty-domain-first.cp	check	next	pass	
@@ -3481,10 +3570,12 @@ core-04/spec-block-empty-domain-first.cp	run	interp	pass
 core-04/spec-block-first-drop-next-greater.cp	check	next	wrong-reject	check: program:4:39: E0203: `K` has no member `prev`
 core-04/spec-block-split-by-search.cp	check	next	pass	
 core-04/spec-block-split-by-search.cp	run	canonical	pass	
+core-04/spec-block-split-by-search.cp	run	cpp	pass	
 core-04/spec-block-split-by-search.cp	run	engine	pass	
 core-04/spec-block-split-by-search.cp	run	interp	pass	
 core-04/static-method-binds-domain-from-list.cp	check	next	pass	
 core-04/static-method-binds-domain-from-list.cp	run	canonical	pass	
+core-04/static-method-binds-domain-from-list.cp	run	cpp	pass	
 core-04/static-method-binds-domain-from-list.cp	run	engine	pass	
 core-04/static-method-binds-domain-from-list.cp	run	interp	pass	
 core-04/stored-cut-range-not-piece.cp	check	next	pass	E0302: expected `Range<V>`, found `Range<Cut<V>>`
@@ -3496,6 +3587,7 @@ core-04/struct-domain-from-fields-is-per-value.cp	run	interp	pass
 core-04/struct-domains-of-two-values-dont-mix.cp	check	next	pass	E0301: expected `w.Idx`, found `v.Idx`
 core-04/struct-keyed-array-binds-the-struct-args.cp	check	next	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	canonical	pass	
+core-04/struct-keyed-array-binds-the-struct-args.cp	run	cpp	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	engine	pass	
 core-04/struct-keyed-array-binds-the-struct-args.cp	run	interp	pass	
 core-04/subset-type-walk-binds-subsets.cp	check	next	pass	
@@ -3525,6 +3617,7 @@ core-04/three-axis-table-one-name.cp	run	engine	pass
 core-04/three-axis-table-one-name.cp	run	interp	pass	
 core-04/three-d-str-cell-append-and-last-dim-trap.cp	check	next	pass	
 core-04/three-d-str-cell-append-and-last-dim-trap.cp	run	canonical	pass	
+core-04/three-d-str-cell-append-and-last-dim-trap.cp	run	cpp	pass	
 core-04/three-d-str-cell-append-and-last-dim-trap.cp	run	engine	pass	
 core-04/three-d-str-cell-append-and-last-dim-trap.cp	run	interp	pass	
 core-04/trap-in-a-small-fn-names-its-frame.cp	check	next	pass	
@@ -3534,6 +3627,7 @@ core-04/trap-in-a-small-fn-names-its-frame.cp	run	engine	pass
 core-04/trap-in-a-small-fn-names-its-frame.cp	run	interp	pass	
 core-04/tuple-holding-record-fits-named-product.cp	check	next	pass	
 core-04/tuple-holding-record-fits-named-product.cp	run	canonical	pass	
+core-04/tuple-holding-record-fits-named-product.cp	run	cpp	pass	
 core-04/tuple-holding-record-fits-named-product.cp	run	engine	pass	
 core-04/tuple-holding-record-fits-named-product.cp	run	interp	pass	
 core-04/tuple-of-domains-indexes-pair-table.cp	check	next	pass	
@@ -3555,10 +3649,12 @@ core-04/value-domain-has-domain-members.cp	run	engine	pass
 core-04/value-domain-has-domain-members.cp	run	interp	pass	
 core-04/with-domain.cp	check	next	pass	
 core-04/with-domain.cp	run	canonical	pass	
+core-04/with-domain.cp	run	cpp	pass	
 core-04/with-domain.cp	run	engine	pass	
 core-04/with-domain.cp	run	interp	pass	
 core-04/wrap-negative-is-euclidean.cp	check	next	pass	
 core-04/wrap-negative-is-euclidean.cp	run	canonical	pass	
+core-04/wrap-negative-is-euclidean.cp	run	cpp	pass	
 core-04/wrap-negative-is-euclidean.cp	run	engine	pass	
 core-04/wrap-negative-is-euclidean.cp	run	interp	pass	
 core-04/z-function-of-slice-keyed-like-input-traps.cp	check	next	pass	
@@ -9083,78 +9179,97 @@ matrix/generic/user--partial_static.cp	run	engine	pass
 matrix/generic/user--partial_static.cp	run	interp	pass	
 matrix/index/compress--builder.cp	check	next	pass	
 matrix/index/compress--builder.cp	run	canonical	pass	
+matrix/index/compress--builder.cp	run	cpp	pass	
 matrix/index/compress--builder.cp	run	engine	pass	
 matrix/index/compress--builder.cp	run	interp	pass	
 matrix/index/compress--construct.cp	check	next	pass	
 matrix/index/compress--construct.cp	run	canonical	pass	
+matrix/index/compress--construct.cp	run	cpp	pass	
 matrix/index/compress--construct.cp	run	engine	pass	
 matrix/index/compress--construct.cp	run	interp	pass	
 matrix/index/compress--count.cp	check	next	pass	
 matrix/index/compress--count.cp	run	canonical	pass	
+matrix/index/compress--count.cp	run	cpp	pass	
 matrix/index/compress--count.cp	run	engine	pass	
 matrix/index/compress--count.cp	run	interp	pass	
 matrix/index/compress--cuts_lr.cp	check	next	pass	
 matrix/index/compress--cuts_lr.cp	run	canonical	pass	
+matrix/index/compress--cuts_lr.cp	run	cpp	pass	
 matrix/index/compress--cuts_lr.cp	run	engine	pass	
 matrix/index/compress--cuts_lr.cp	run	interp	pass	
 matrix/index/compress--fill.cp	check	next	pass	
 matrix/index/compress--fill.cp	run	canonical	pass	
+matrix/index/compress--fill.cp	run	cpp	pass	
 matrix/index/compress--fill.cp	run	engine	pass	
 matrix/index/compress--fill.cp	run	interp	pass	
 matrix/index/compress--filter.cp	check	next	pass	
 matrix/index/compress--filter.cp	run	canonical	pass	
+matrix/index/compress--filter.cp	run	cpp	pass	
 matrix/index/compress--filter.cp	run	engine	pass	
 matrix/index/compress--filter.cp	run	interp	pass	
 matrix/index/compress--find.cp	check	next	pass	
 matrix/index/compress--find.cp	run	canonical	pass	
+matrix/index/compress--find.cp	run	cpp	pass	
 matrix/index/compress--find.cp	run	engine	pass	
 matrix/index/compress--find.cp	run	interp	pass	
 matrix/index/compress--first.cp	check	next	pass	
 matrix/index/compress--first.cp	run	canonical	pass	
+matrix/index/compress--first.cp	run	cpp	pass	
 matrix/index/compress--first.cp	run	engine	pass	
 matrix/index/compress--first.cp	run	interp	pass	
 matrix/index/compress--for.cp	check	next	pass	
 matrix/index/compress--for.cp	run	canonical	pass	
+matrix/index/compress--for.cp	run	cpp	pass	
 matrix/index/compress--for.cp	run	engine	pass	
 matrix/index/compress--for.cp	run	interp	pass	
 matrix/index/compress--int.cp	check	next	pass	
 matrix/index/compress--int.cp	run	canonical	pass	
+matrix/index/compress--int.cp	run	cpp	pass	
 matrix/index/compress--int.cp	run	engine	pass	
 matrix/index/compress--int.cp	run	interp	pass	
 matrix/index/compress--memo.cp	check	next	pass	
 matrix/index/compress--memo.cp	run	canonical	pass	
+matrix/index/compress--memo.cp	run	cpp	pass	
 matrix/index/compress--memo.cp	run	engine	pass	
 matrix/index/compress--memo.cp	run	interp	pass	
 matrix/index/compress--min_by.cp	check	next	pass	
 matrix/index/compress--min_by.cp	run	canonical	pass	
+matrix/index/compress--min_by.cp	run	cpp	pass	
 matrix/index/compress--min_by.cp	run	engine	pass	
 matrix/index/compress--min_by.cp	run	interp	pass	
 matrix/index/compress--next.cp	check	next	pass	
 matrix/index/compress--next.cp	run	canonical	pass	
+matrix/index/compress--next.cp	run	cpp	pass	
 matrix/index/compress--next.cp	run	engine	pass	
 matrix/index/compress--next.cp	run	interp	pass	
 matrix/index/compress--optional.cp	check	next	pass	
 matrix/index/compress--optional.cp	run	canonical	pass	
+matrix/index/compress--optional.cp	run	cpp	pass	
 matrix/index/compress--optional.cp	run	engine	pass	
 matrix/index/compress--optional.cp	run	interp	pass	
 matrix/index/compress--prev.cp	check	next	pass	
 matrix/index/compress--prev.cp	run	canonical	pass	
+matrix/index/compress--prev.cp	run	cpp	pass	
 matrix/index/compress--prev.cp	run	engine	pass	
 matrix/index/compress--prev.cp	run	interp	pass	
 matrix/index/compress--print.cp	check	next	pass	
 matrix/index/compress--print.cp	run	canonical	pass	
+matrix/index/compress--print.cp	run	cpp	pass	
 matrix/index/compress--print.cp	run	engine	pass	
 matrix/index/compress--print.cp	run	interp	pass	
 matrix/index/compress--read.cp	check	next	pass	
 matrix/index/compress--read.cp	run	canonical	pass	
+matrix/index/compress--read.cp	run	cpp	pass	
 matrix/index/compress--read.cp	run	engine	pass	
 matrix/index/compress--read.cp	run	interp	pass	
 matrix/index/compress--rev.cp	check	next	pass	
 matrix/index/compress--rev.cp	run	canonical	pass	
+matrix/index/compress--rev.cp	run	cpp	pass	
 matrix/index/compress--rev.cp	run	engine	pass	
 matrix/index/compress--rev.cp	run	interp	pass	
 matrix/index/compress--size.cp	check	next	pass	
 matrix/index/compress--size.cp	run	canonical	pass	
+matrix/index/compress--size.cp	run	cpp	pass	
 matrix/index/compress--size.cp	run	engine	pass	
 matrix/index/compress--size.cp	run	interp	pass	
 matrix/index/cuts--builder.cp	check	next	pass	
@@ -9189,6 +9304,7 @@ matrix/index/cuts--find.cp	run	engine	pass
 matrix/index/cuts--find.cp	run	interp	pass	
 matrix/index/cuts--first.cp	check	next	pass	
 matrix/index/cuts--first.cp	run	canonical	pass	
+matrix/index/cuts--first.cp	run	cpp	pass	
 matrix/index/cuts--first.cp	run	engine	pass	
 matrix/index/cuts--first.cp	run	interp	pass	
 matrix/index/cuts--for.cp	check	next	pass	
@@ -9208,10 +9324,12 @@ matrix/index/cuts--memo.cp	run	engine	pass
 matrix/index/cuts--memo.cp	run	interp	pass	
 matrix/index/cuts--min_by.cp	check	next	pass	
 matrix/index/cuts--min_by.cp	run	canonical	pass	
+matrix/index/cuts--min_by.cp	run	cpp	pass	
 matrix/index/cuts--min_by.cp	run	engine	pass	
 matrix/index/cuts--min_by.cp	run	interp	pass	
 matrix/index/cuts--next.cp	check	next	pass	
 matrix/index/cuts--next.cp	run	canonical	pass	
+matrix/index/cuts--next.cp	run	cpp	pass	
 matrix/index/cuts--next.cp	run	engine	pass	
 matrix/index/cuts--next.cp	run	interp	pass	
 matrix/index/cuts--optional.cp	check	next	pass	
@@ -9231,6 +9349,7 @@ matrix/index/cuts--print.cp	run	engine	pass
 matrix/index/cuts--print.cp	run	interp	pass	
 matrix/index/cuts--read.cp	check	next	pass	
 matrix/index/cuts--read.cp	run	canonical	pass	
+matrix/index/cuts--read.cp	run	cpp	pass	
 matrix/index/cuts--read.cp	run	engine	pass	
 matrix/index/cuts--read.cp	run	interp	pass	
 matrix/index/cuts--rev.cp	check	next	pass	
@@ -9290,10 +9409,12 @@ matrix/index/enum--for.cp	run	engine	pass
 matrix/index/enum--for.cp	run	interp	pass	
 matrix/index/enum--int.cp	check	next	pass	
 matrix/index/enum--int.cp	run	canonical	pass	
+matrix/index/enum--int.cp	run	cpp	pass	
 matrix/index/enum--int.cp	run	engine	pass	
 matrix/index/enum--int.cp	run	interp	pass	
 matrix/index/enum--memo.cp	check	next	pass	
 matrix/index/enum--memo.cp	run	canonical	pass	
+matrix/index/enum--memo.cp	run	cpp	pass	
 matrix/index/enum--memo.cp	run	engine	pass	
 matrix/index/enum--memo.cp	run	interp	pass	
 matrix/index/enum--min_by.cp	check	next	pass	
@@ -9328,6 +9449,7 @@ matrix/index/enum--read.cp	run	engine	pass
 matrix/index/enum--read.cp	run	interp	pass	
 matrix/index/enum--rev.cp	check	next	pass	
 matrix/index/enum--rev.cp	run	canonical	pass	
+matrix/index/enum--rev.cp	run	cpp	pass	
 matrix/index/enum--rev.cp	run	engine	pass	
 matrix/index/enum--rev.cp	run	interp	pass	
 matrix/index/enum--size.cp	check	next	pass	
@@ -9357,10 +9479,12 @@ matrix/index/pair--filter.cp	run	engine	pass
 matrix/index/pair--filter.cp	run	interp	pass	
 matrix/index/pair--find.cp	check	next	pass	
 matrix/index/pair--find.cp	run	canonical	pass	
+matrix/index/pair--find.cp	run	cpp	pass	
 matrix/index/pair--find.cp	run	engine	pass	
 matrix/index/pair--find.cp	run	interp	pass	
 matrix/index/pair--first.cp	check	next	pass	
 matrix/index/pair--first.cp	run	canonical	pass	
+matrix/index/pair--first.cp	run	cpp	pass	
 matrix/index/pair--first.cp	run	engine	pass	
 matrix/index/pair--first.cp	run	interp	pass	
 matrix/index/pair--for.cp	check	next	pass	
@@ -9375,6 +9499,7 @@ matrix/index/pair--int.cp	run	engine	pass
 matrix/index/pair--int.cp	run	interp	pass	
 matrix/index/pair--memo.cp	check	next	pass	
 matrix/index/pair--memo.cp	run	canonical	pass	
+matrix/index/pair--memo.cp	run	cpp	pass	
 matrix/index/pair--memo.cp	run	engine	pass	
 matrix/index/pair--memo.cp	run	interp	pass	
 matrix/index/pair--min_by.cp	check	next	pass	
@@ -9384,14 +9509,17 @@ matrix/index/pair--min_by.cp	run	engine	pass
 matrix/index/pair--min_by.cp	run	interp	pass	
 matrix/index/pair--optional.cp	check	next	pass	
 matrix/index/pair--optional.cp	run	canonical	pass	
+matrix/index/pair--optional.cp	run	cpp	pass	
 matrix/index/pair--optional.cp	run	engine	pass	
 matrix/index/pair--optional.cp	run	interp	pass	
 matrix/index/pair--print.cp	check	next	pass	
 matrix/index/pair--print.cp	run	canonical	pass	
+matrix/index/pair--print.cp	run	cpp	pass	
 matrix/index/pair--print.cp	run	engine	pass	
 matrix/index/pair--print.cp	run	interp	pass	
 matrix/index/pair--read.cp	check	next	pass	
 matrix/index/pair--read.cp	run	canonical	pass	
+matrix/index/pair--read.cp	run	cpp	pass	
 matrix/index/pair--read.cp	run	engine	pass	
 matrix/index/pair--read.cp	run	interp	pass	
 matrix/index/pair--rev.cp	check	next	pass	
@@ -9436,10 +9564,12 @@ matrix/index/plain--filter.cp	run	engine	pass
 matrix/index/plain--filter.cp	run	interp	pass	
 matrix/index/plain--find.cp	check	next	pass	
 matrix/index/plain--find.cp	run	canonical	pass	
+matrix/index/plain--find.cp	run	cpp	pass	
 matrix/index/plain--find.cp	run	engine	pass	
 matrix/index/plain--find.cp	run	interp	pass	
 matrix/index/plain--first.cp	check	next	pass	
 matrix/index/plain--first.cp	run	canonical	pass	
+matrix/index/plain--first.cp	run	cpp	pass	
 matrix/index/plain--first.cp	run	engine	pass	
 matrix/index/plain--first.cp	run	interp	pass	
 matrix/index/plain--for.cp	check	next	pass	
@@ -9454,6 +9584,7 @@ matrix/index/plain--int.cp	run	engine	pass
 matrix/index/plain--int.cp	run	interp	pass	
 matrix/index/plain--memo.cp	check	next	pass	
 matrix/index/plain--memo.cp	run	canonical	pass	
+matrix/index/plain--memo.cp	run	cpp	pass	
 matrix/index/plain--memo.cp	run	engine	pass	
 matrix/index/plain--memo.cp	run	interp	pass	
 matrix/index/plain--min_by.cp	check	next	pass	
@@ -9468,18 +9599,22 @@ matrix/index/plain--next.cp	run	engine	pass
 matrix/index/plain--next.cp	run	interp	pass	
 matrix/index/plain--optional.cp	check	next	pass	
 matrix/index/plain--optional.cp	run	canonical	pass	
+matrix/index/plain--optional.cp	run	cpp	pass	
 matrix/index/plain--optional.cp	run	engine	pass	
 matrix/index/plain--optional.cp	run	interp	pass	
 matrix/index/plain--prev.cp	check	next	pass	
 matrix/index/plain--prev.cp	run	canonical	pass	
+matrix/index/plain--prev.cp	run	cpp	pass	
 matrix/index/plain--prev.cp	run	engine	pass	
 matrix/index/plain--prev.cp	run	interp	pass	
 matrix/index/plain--print.cp	check	next	pass	
 matrix/index/plain--print.cp	run	canonical	pass	
+matrix/index/plain--print.cp	run	cpp	pass	
 matrix/index/plain--print.cp	run	engine	pass	
 matrix/index/plain--print.cp	run	interp	pass	
 matrix/index/plain--read.cp	check	next	pass	
 matrix/index/plain--read.cp	run	canonical	pass	
+matrix/index/plain--read.cp	run	cpp	pass	
 matrix/index/plain--read.cp	run	engine	pass	
 matrix/index/plain--read.cp	run	interp	pass	
 matrix/index/plain--rev.cp	check	next	pass	
@@ -9504,10 +9639,12 @@ matrix/index/product--construct.cp	run	engine	pass
 matrix/index/product--construct.cp	run	interp	pass	
 matrix/index/product--count.cp	check	next	pass	
 matrix/index/product--count.cp	run	canonical	pass	
+matrix/index/product--count.cp	run	cpp	pass	
 matrix/index/product--count.cp	run	engine	pass	
 matrix/index/product--count.cp	run	interp	pass	
 matrix/index/product--cuts_lr.cp	check	next	pass	
 matrix/index/product--cuts_lr.cp	run	canonical	pass	
+matrix/index/product--cuts_lr.cp	run	cpp	pass	
 matrix/index/product--cuts_lr.cp	run	engine	pass	
 matrix/index/product--cuts_lr.cp	run	interp	pass	
 matrix/index/product--fill.cp	check	next	pass	
@@ -9527,6 +9664,7 @@ matrix/index/product--find.cp	run	engine	pass
 matrix/index/product--find.cp	run	interp	pass	
 matrix/index/product--first.cp	check	next	pass	
 matrix/index/product--first.cp	run	canonical	pass	
+matrix/index/product--first.cp	run	cpp	pass	
 matrix/index/product--first.cp	run	engine	pass	
 matrix/index/product--first.cp	run	interp	pass	
 matrix/index/product--for.cp	check	next	pass	
@@ -9541,6 +9679,7 @@ matrix/index/product--int.cp	run	engine	pass
 matrix/index/product--int.cp	run	interp	pass	
 matrix/index/product--memo.cp	check	next	pass	
 matrix/index/product--memo.cp	run	canonical	pass	
+matrix/index/product--memo.cp	run	cpp	pass	
 matrix/index/product--memo.cp	run	engine	pass	
 matrix/index/product--memo.cp	run	interp	pass	
 matrix/index/product--min_by.cp	check	next	pass	
@@ -9585,10 +9724,12 @@ matrix/index/product--size.cp	run	engine	pass
 matrix/index/product--size.cp	run	interp	pass	
 matrix/index/product--step.cp	check	next	pass	
 matrix/index/product--step.cp	run	canonical	pass	
+matrix/index/product--step.cp	run	cpp	pass	
 matrix/index/product--step.cp	run	engine	pass	
 matrix/index/product--step.cp	run	interp	pass	
 matrix/index/subset--builder.cp	check	next	pass	
 matrix/index/subset--builder.cp	run	canonical	pass	
+matrix/index/subset--builder.cp	run	cpp	pass	
 matrix/index/subset--builder.cp	run	engine	pass	
 matrix/index/subset--builder.cp	run	interp	pass	
 matrix/index/subset--count.cp	check	next	pass	
@@ -9628,10 +9769,12 @@ matrix/index/subset--int.cp	run	engine	pass
 matrix/index/subset--int.cp	run	interp	pass	
 matrix/index/subset--memo.cp	check	next	pass	
 matrix/index/subset--memo.cp	run	canonical	pass	
+matrix/index/subset--memo.cp	run	cpp	pass	
 matrix/index/subset--memo.cp	run	engine	pass	
 matrix/index/subset--memo.cp	run	interp	pass	
 matrix/index/subset--min_by.cp	check	next	pass	
 matrix/index/subset--min_by.cp	run	canonical	pass	
+matrix/index/subset--min_by.cp	run	cpp	pass	
 matrix/index/subset--min_by.cp	run	engine	pass	
 matrix/index/subset--min_by.cp	run	interp	pass	
 matrix/index/subset--optional.cp	check	next	pass	
@@ -9641,6 +9784,7 @@ matrix/index/subset--optional.cp	run	engine	pass
 matrix/index/subset--optional.cp	run	interp	pass	
 matrix/index/subset--print.cp	check	next	pass	
 matrix/index/subset--print.cp	run	canonical	pass	
+matrix/index/subset--print.cp	run	cpp	pass	
 matrix/index/subset--print.cp	run	engine	pass	
 matrix/index/subset--print.cp	run	interp	pass	
 matrix/index/subset--read.cp	check	next	pass	

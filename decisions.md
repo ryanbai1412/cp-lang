@@ -10772,3 +10772,16 @@ block still in scope. A `var` end can change between the two spellings, so it ke
 domain, and the E0302 stays. Reverse: drop `DomInfo.axis` and `Infer::axis_in_scope` in
 `crates/cpl-check/src/domains.rs`.
 
+## 802. A static member two traits give is the higher-ranked impl's, and a domain's walk answers for its trait (spec, 2026-12-04)
+
+`T.m(..)` with no `self` found in two traits had two tie-breaks in the checker that no rule
+stated. The first came with 25ee817360: the trait whose impl for `T` ranks higher (R08.1.9)
+wins, so `Cut<D>.count` is `Domain`'s written impl, not `Positions`' blanket one. The
+second is new: where `T` is a domain only through `impl<T: X> Domain for T` (std's
+`impl<T: Index> Domain for T`), `Domain`'s member wins over X's, at the rank of `T`'s own X
+impl. Without it the written `impl Index for Two` outranked the blanket, `Two.nth(k)` ran the
+impl's `nth` unchecked, and `k == Two.count` overflowed inside it instead of trapping R0001
+at the call, against R04.2.27. An E0701 ambiguity instead would reject R04.2.27's own
+example. The checker finds `Domain` by its `Positions` role, so a user trait outside the
+bound is unaffected. R08.1.4 now states both. Reverse: drop `Infer::walk_answers` in
+`crates/cpl-check/src/counted.rs` and its use in `type_static`, and make the case expect E0701.

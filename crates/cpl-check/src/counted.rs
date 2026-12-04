@@ -181,6 +181,39 @@ impl Infer<'_> {
         let ty = self.trait_ret(m, vec![ty]);
         Some(TExpr { kind, ty, span })
     }
+    /// Where `t`'s `Domain` impl is a blanket one over a trait, `impl<T: Index> Domain for T`,
+    /// a static member both give is the walk's, which checks a position before the impl's code
+    /// sees it, so `Two.nth(k)` traps outside `0..Two.count` (R04.2.27): drops that trait's
+    /// candidates from `found` and gives the walk trait with the rank of their impl.
+    pub(super) fn walk_answers(
+        &self,
+        t: &Ty,
+        found: &mut Vec<(decls::TraitRef, FnId)>,
+    ) -> Option<(TraitId, u8)> {
+        let walk = self.rows.role_trait(Role::Positions)?;
+        found.iter().any(|(r, _)| r.tr == walk).then_some(())?;
+        let impls = self.impls();
+        let best = |tr: TraitId| {
+            let any = decls::TraitRef {
+                tr,
+                args: Vec::new(),
+            };
+            (impls.best(t, &any).first()).map(|(k, _)| impls.imp(*k))
+        };
+        let im = best(walk)?;
+        let Ty::Param(i) = im.for_ else {
+            return None;
+        };
+        let made_of: Vec<TraitId> = (im.bounds.iter().filter(|(j, _)| *j == i))
+            .map(|(_, b)| b.tr)
+            .filter(|tr| found.iter().any(|(r, _)| r.tr == *tr))
+            .collect();
+        let rank = (made_of.iter().filter_map(|&tr| best(tr)))
+            .map(|im| decls::impl_rank(self.items, im))
+            .min()?;
+        found.retain(|(r, _)| !made_of.contains(&r.tr));
+        Some((walk, rank))
+    }
     /// Core's `@coerce` fn from a struct of `have`'s kind to one of `want`'s. An array reads as
     /// a list only when counted, its keys a list's `0..n` (R02.8.2).
     pub(super) fn coercion(&self, have: &Ty, want: &Ty) -> Option<FnId> {

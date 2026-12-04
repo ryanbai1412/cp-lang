@@ -113,7 +113,15 @@ impl Ord for Frac:
   beside std's `Seq.sum` is E0701: a closed-form `Range` sum is the
   `impl Seq` override of `Seq.sum`, not an extension fn. To give a type its own cost, override the trait method instead
   (decision 486). A `@free_form` method's plain call `f(x, ..)` is the
-  method call `x.f(..)` and picks by these same rules (R01.10.1). (R08.1.4)
+  method call `x.f(..)` and picks by these same rules (R01.10.1). A static
+  member `T.m(..)` that two traits give `T` breaks the tie two ways, and is
+  E0701 otherwise: the trait whose impl for `T` has the higher rank (R08.1.9)
+  wins, so `Cut<D>`'s written `Domain` impl gives `Cut<D>.count` over the
+  blanket `impl<D: Domain> Positions for D` (decision 802); and where `T` is
+  a domain only through the blanket `impl<T: X> Domain for T`, `Domain`'s
+  member wins over X's, at the rank of `T`'s own X impl, so `Two.nth(k)`
+  runs `Domain.nth`'s range check before the `Index` impl sees `k` (R04.2.27,
+  decision 802). (R08.1.4)
 - Operators are trait methods (`Add`, `Sub`, `Mul`, `Div`, `Rem` with
   `Rhs` and `Out`, `Neg`, `BitAnd`, ..., `Index`, `By`, `Ord`, `Eq`, `Hash`,
   `Show`, `Read`, `Unwrap`). `Eq<Rhs = Self>` and `Ord<Rhs = Self>` take
