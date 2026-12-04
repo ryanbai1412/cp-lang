@@ -1008,36 +1008,21 @@ fn declared<'a>(outline: &'a [OutlineItem], within: &Range<usize>, out: &mut BTr
     }
 }
 
-/// The file's items: each top-level declaration the outline lists, and each top-level
-/// statement, from a line starting in column 0 to the next; a declaration is `true`.
+/// The file's items as the parser cuts them (`split_items`: a statement with its block, its
+/// `elif`/`else` branches and its decorators), each running to the next so the lines between
+/// belong to one; an item holding a declaration the outline lists is `true`.
 fn items(src: &str, outline: &[OutlineItem]) -> Vec<(Range<usize>, bool)> {
-    let mut decls: Vec<Range<usize>> = (outline.iter())
-        .map(|o| o.range.start as usize..o.range.end as usize)
+    let starts: Vec<usize> = (cpl_syntax::split_items(&cpl_syntax::lex(src).tokens).iter())
+        .map(|i| i.span.start as usize)
         .collect();
-    decls.sort_by_key(|d| d.start);
-    let mut out: Vec<(Range<usize>, bool)> = Vec::new();
-    let statement = |r: Range<usize>, out: &mut Vec<(Range<usize>, bool)>| {
-        let mut at = r.start;
-        for line in src[r.clone()].split_inclusive('\n') {
-            let starts = !line.trim().is_empty() && !line.starts_with([' ', '\t', '/', '}', ')']);
-            match out.last_mut() {
-                Some((last, false)) if !starts && last.end == at => last.end = at + line.len(),
-                _ if starts => out.push((at..at + line.len(), false)),
-                _ => {}
-            }
-            at += line.len();
-        }
-    };
-    let mut at = 0;
-    for d in decls {
-        if d.start > at {
-            statement(at..d.start, &mut out);
-        }
-        at = at.max(d.end);
-        out.push((d, true));
-    }
-    statement(at..src.len(), &mut out);
-    out
+    let ends = starts.iter().skip(1).copied().chain([src.len()]);
+    (starts.iter().zip(ends).enumerate())
+        .map(|(k, (&start, end))| {
+            let r = if k == 0 { 0 } else { start }..end;
+            let decl = (outline.iter()).any(|o| r.contains(&(o.name_range.start as usize)));
+            (r, decl)
+        })
+        .collect()
 }
 
 /// Names whose answer the damage changed though they read nothing damaged, as
@@ -1335,6 +1320,26 @@ fn the_stability_checks_cut_items_and_expressions_where_written() {
         ("print(n)", false),
     ];
     assert_eq!(all, want);
+    // A top-level `if` is one item with its branches: damage in one branch reaches the others.
+    let chain = "let n = 3\nif n == 3:\n    print(1)\nelif n > 3:\n    print(2)\nelse: print(3)\nprint(n)\n";
+    let all: Vec<&str> = (items(chain, &[]).into_iter())
+        .map(|(r, _)| chain[r].trim())
+        .collect();
+    let branches = "if n == 3:\n    print(1)\nelif n > 3:\n    print(2)\nelse: print(3)";
+    assert_eq!(all, ["let n = 3", branches, "print(n)"]);
+    // A comment above a declaration may sit in the outline's range; the name decides the item.
+    let doc = "let n = 1\n// doubles\nfn f() -> Int:\n    2\n";
+    let outline = Intact::of(&mut Workspace::closed(), doc).outline;
+    let all: Vec<(&str, bool)> = (items(doc, &outline).into_iter())
+        .map(|(r, decl)| (doc[r].trim(), decl))
+        .collect();
+    assert_eq!(
+        all,
+        [
+            ("let n = 1\n// doubles", false),
+            ("fn f() -> Int:\n    2", true)
+        ]
+    );
     let (at, marks) = (src.find("1, 2").unwrap(), brackets(src));
     assert_eq!(enclosing(&marks, at), src.find("add(\n").map(|i| i + 3));
     assert_eq!(enclosing(&marks, src.find("print").unwrap()), None);
