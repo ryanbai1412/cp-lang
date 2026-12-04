@@ -161,6 +161,7 @@ crates/cpl-driver/src/cursor.rs	fn size_generics
 crates/cpl-driver/src/cursor.rs	fn type_args_at
 crates/cpl-driver/src/cursor.rs	fn type_at
 crates/cpl-driver/src/cursor.rs	fn value_may_start
+crates/cpl-driver/src/cursor.rs	struct Tree
 crates/cpl-driver/src/cursor.rs	struct TypeAt
 crates/cpl-driver/src/docs.rs	fn files
 crates/cpl-driver/src/docs.rs	fn inventory_rows
@@ -244,6 +245,7 @@ crates/cpl-driver/src/host.rs	fn std_hash
 crates/cpl-driver/src/host.rs	fn std_texts
 crates/cpl-driver/src/host.rs	fn std_unchecked
 crates/cpl-driver/src/host.rs	fn syntax
+crates/cpl-driver/src/host.rs	fn tree
 crates/cpl-driver/src/host.rs	fn units
 crates/cpl-driver/src/host.rs	type StdTexts
 crates/cpl-driver/src/host.rs	use cpl_base::build::{Checks, Entry, Judge}

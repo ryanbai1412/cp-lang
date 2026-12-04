@@ -1,13 +1,17 @@
 //! What the syntax says at a cursor: whether a value may go where no name is written, and
-//! whether a type goes there (editor/features/complete.md).
+//! whether a type goes there (editor/features/complete.md). Each reads the file's memoized
+//! parse (`host::tree`), never parsing the text again.
 use cpl_diag::Span;
 use cpl_syntax::{NodeKind, SyntaxNode, SyntaxToken, TokenKind};
+
+/// A file's memoized parse, as the cursor reads it: `host::tree` makes one.
+pub struct Tree(pub(crate) SyntaxNode);
 
 /// Whether a value may go at byte `at` of `text` with nothing written there but blanks: after a
 /// token that wants a value on its right (an operator, `if`, `return`, `=>`, an open bracket or
 /// `,` of an expression), after the `:` of a one-line body, or at the start of a statement line.
-pub fn value_may_start(text: &str, at: u32) -> bool {
-    let root = cpl_syntax::tree(text);
+pub fn value_may_start(tree: &Tree, text: &str, at: u32) -> bool {
+    let root = &tree.0;
     let written = |t: &SyntaxToken| !t.kind().is_trivia() && !t.text().trim().is_empty();
     let before = (root.tokens())
         .take_while(|t| t.span().end <= at)
@@ -43,8 +47,8 @@ pub enum Follows {
 }
 
 /// What follows the name being written at byte `at` of `text`, past the rest of its word.
-pub fn after_name(text: &str, at: u32) -> Follows {
-    let root = cpl_syntax::tree(text);
+pub fn after_name(tree: &Tree, text: &str, at: u32) -> Follows {
+    let root = &tree.0;
     let next = (root.tokens())
         .filter(|t| t.span().start >= at)
         .find(written);
@@ -206,8 +210,8 @@ fn statement_starts(text: &str, t: &SyntaxToken, at: u32) -> bool {
 /// The bare name being written at byte `at` of `text`, from its start to `at`: an identifier
 /// the syntax reads as a value's name (`NameRef`), for when the checker recorded none there, as
 /// in a statement cut off at the end of the file.
-pub fn bare_name_at(text: &str, at: u32) -> Option<Span> {
-    let root = cpl_syntax::tree(text);
+pub fn bare_name_at(tree: &Tree, at: u32) -> Option<Span> {
+    let root = &tree.0;
     let touches = |t: &SyntaxToken| t.span().start <= at && at <= t.span().end;
     let name = (root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t))?;
     let path = name.parent();
@@ -225,8 +229,8 @@ fn sizes(path: &SyntaxNode) -> bool {
 /// The type parameters around an array's size at byte `at`, innermost first (`D` for
 /// `[D]Int` in `fn f<D: Domain>(..)`): a size is a value or a domain, and a domain may be one
 /// of them. None elsewhere.
-pub fn size_generics(text: &str, at: u32) -> Vec<String> {
-    let root = cpl_syntax::tree(text);
+pub fn size_generics(tree: &Tree, at: u32) -> Vec<String> {
+    let root = &tree.0;
     let before = (root.tokens())
         .take_while(|t| t.span().start < at)
         .filter(written)
@@ -240,8 +244,8 @@ pub fn size_generics(text: &str, at: u32) -> Vec<String> {
 /// A generic call's type argument being written at byte `at`, which the syntax reads as a
 /// comparison until its `>` (`Set<|`, `read<In|`, `Map<Int, |`): the name before the `<`, and
 /// the type position. Whether that name names a type or a fn, as it must, is the index's to say.
-pub fn type_args_at(text: &str, at: u32) -> Option<(Span, TypeAt)> {
-    let root = cpl_syntax::tree(text);
+pub fn type_args_at(tree: &Tree, text: &str, at: u32) -> Option<(Span, TypeAt)> {
+    let root = &tree.0;
     let mut before = (root.tokens())
         .take_while(|t| t.span().start < at)
         .filter(written)
@@ -333,8 +337,8 @@ pub struct TypeAt {
 /// The type position at byte `at` of `text`: in the first name of a written type (`Fo` of
 /// `x: Fo`, never `B` of `a.B`), or with only blanks after a token a type follows (`x: `,
 /// `-> `, `List<`, `?`, a bound's `T: ` or `+ `, `impl `, `for `).
-pub fn type_at(text: &str, at: u32) -> Option<TypeAt> {
-    let root = cpl_syntax::tree(text);
+pub fn type_at(tree: &Tree, text: &str, at: u32) -> Option<TypeAt> {
+    let root = &tree.0;
     let touches = |t: &SyntaxToken| t.span().start <= at && at <= t.span().end;
     let touching = (root.tokens()).find(|t| t.kind() == TokenKind::Ident && touches(t));
     let (slot, range, from) = match touching {

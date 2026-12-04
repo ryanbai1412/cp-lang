@@ -4,7 +4,7 @@
 pub use crate::check::TypeFit;
 pub use crate::check_only::{CheckOnly, CheckedBody};
 pub use crate::cursor::{
-    after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows,
+    after_name, bare_name_at, size_generics, type_args_at, type_at, value_may_start, Follows, Tree,
     TypeAt, TypeSlot,
 };
 pub use crate::docs::{
@@ -184,6 +184,13 @@ pub fn checked(
 ) -> Vec<(Stage, Diagnostic)> {
     let build = Build::program(judge, checks);
     said(crate::front(db, root, &build, None).as_ref())
+}
+
+/// The root of `file`'s memoized parse, which a cursor's syntax is read from; `None` for a file
+/// the database does not hold.
+pub fn tree(db: &Db, file: &FileId) -> Option<Tree> {
+    let parsed = crate::answered::answered(db, db.get::<crate::front::items::Parse>(file));
+    parsed.map(|p| Tree(cpl_syntax::SyntaxNode::new_root(p.green)))
 }
 
 /// The root of `file`'s memoized parse; `None` for a file the database does not hold.

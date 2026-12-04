@@ -28,8 +28,13 @@ pub struct Signature {
 /// other overloads of its name (signature.md §1). The active one is the first that can take the
 /// argument the cursor is in, which a `(` or `,` before it says is coming; the first when none
 /// can.
-pub(crate) fn help(text: &str, names: &[host::Indexed], at: u32) -> Option<SignatureHelp> {
-    let call = host::call_at(text, at)?;
+pub(crate) fn help(
+    root: &host::Tree,
+    text: &str,
+    names: &[host::Indexed],
+    at: u32,
+) -> Option<SignatureHelp> {
+    let call = host::call_at(root, text, at)?;
     let callee = names.iter().find(|n| n.at == call.callee)?;
     let others = callee.overloads.iter().flat_map(|o| o.iter());
     let shown = std::iter::once(callee.shown.as_ref()?).chain(others);

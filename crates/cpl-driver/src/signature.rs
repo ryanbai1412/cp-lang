@@ -20,8 +20,8 @@ pub struct CallAt {
 /// The innermost call at byte `at` of `text` whose argument list holds it: between its `(` and
 /// its `)`, or, when it has no `)`, after the `(` on its last line, or on a blank line after it
 /// when it ends in `(` or `,`, which want an argument after them.
-pub fn call_at(text: &str, at: u32) -> Option<CallAt> {
-    let root = cpl_syntax::tree(text);
+pub fn call_at(tree: &crate::cursor::Tree, text: &str, at: u32) -> Option<CallAt> {
+    let root = &tree.0;
     let holds = |c: &ast::CallExpr| {
         let Some(args) = c.args() else {
             return false;

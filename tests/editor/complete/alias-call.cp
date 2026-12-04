@@ -9,9 +9,9 @@ fn f() -> Int:
     let t: Ze‸4
     let y = Z‸5
     1
-// expect 1: Zed, Zero
+// expect 1: Zero, Zed
 // expect 2: Cell, bit_ceil, ceil, ceil_div, check_value, circle_circle_tangents ...
-// expect 3: bit_width, window_fold, windows, Fenwick2D, Window
+// expect 3: Wide, bit_width, window_fold, windows, Fenwick2D, Window
 // expect 4: Zed
-// expect 5: Zed, Zz, Zero, z, z_function, zip ...
+// expect 5: Zero, Zed, Zz, z, z_function, zip ...
 // expect-diags: E0201@108..110, E0201@123..126, E0201@139..142, E0204@154..156, E0103@156..156, E0201@169..170

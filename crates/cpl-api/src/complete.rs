@@ -61,22 +61,22 @@ enum Fit {
 /// What completion offers at byte `at` of `text`, whose name index is `index`: the types a type
 /// position takes, the members of the member hole at `at`, or the names seen at a bare name or
 /// where a value may go.
-pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions {
-    if let Some(t) = host::type_at(text, at) {
+pub(crate) fn complete(root: &host::Tree, text: &str, index: &host::Index, at: u32) -> Completions {
+    if let Some(t) = host::type_at(root, text, at) {
         return types(text, index, &t);
     }
-    if let Some((callee, t)) = host::type_args_at(text, at) {
+    if let Some((callee, t)) = host::type_args_at(root, text, at) {
         if takes_type_args(text, index, callee) {
             return types(text, index, &t);
         }
     }
     let touching = |n: &&host::Indexed| n.at.start <= at && at <= n.at.end;
     let Some(name) = index.names.iter().filter(touching).find(|n| !n.declares) else {
-        if let Some(range) = host::bare_name_at(text, at) {
-            return bare(text, index, range);
+        if let Some(range) = host::bare_name_at(root, at) {
+            return bare(root, text, index, range);
         }
-        return match host::value_may_start(text, at) {
-            true => bare(text, index, Span::new(at, at)),
+        return match host::value_may_start(root, text, at) {
+            true => bare(root, text, index, Span::new(at, at)),
             false => Completions::default(),
         };
     };
@@ -94,7 +94,7 @@ pub(crate) fn complete(text: &str, index: &host::Index, at: u32) -> Completions 
             });
         return ranked(text, range, offered.collect());
     }
-    bare(text, index, range)
+    bare(root, text, index, range)
 }
 
 /// Whether the name at `callee` names a type or a fn, so a `<` after it opens type arguments:
@@ -131,26 +131,29 @@ fn named_members<'a>(text: &'a str, index: &host::Index, at: Span) -> BTreeSet<&
 
 /// A bare name at `range`, or a value with nothing typed: the locals and params seen there,
 /// then the fns and consts of the module's view that no local hides. A type's name is a value
-/// only called or as a path's head, so it is offered only where a `(` or `.` follows, or where
-/// nothing does yet (complete.md §5).
-fn bare(text: &str, index: &host::Index, range: Span) -> Completions {
-    let takes = match host::after_name(text, range.end) {
-        host::Follows::Call | host::Follows::Path => {
-            |k: host::OfferKind| k.is_value() || k.is_type()
-        }
-        host::Follows::End => host::OfferKind::is_value,
-        host::Follows::Other => {
-            |k: host::OfferKind| k.is_value() && (!k.is_type() || k == host::OfferKind::Domain)
+/// only called or as a path's head, so before any other token it is not offered; with nothing
+/// after it on the line, where `(` or `.` usually comes next, it ranks after every value
+/// (complete.md §5).
+fn bare(root: &host::Tree, text: &str, index: &host::Index, range: Span) -> Completions {
+    let after = host::after_name(root, text, range.end);
+    let takes = |k: host::OfferKind| match after {
+        host::Follows::Other => k.is_bare_value(),
+        host::Follows::Call | host::Follows::Path | host::Follows::End => {
+            k.is_bare_value() || k.is_type()
         }
     };
-    let params = host::size_generics(text, range.end);
+    let later = |k: host::OfferKind| after == host::Follows::End && !k.is_bare_value();
+    let params = host::size_generics(root, range.end);
     let mut candidates: Vec<_> = (params.iter())
         .map(|g| Candidate::own(g, CompletionKind::TypeParam, None))
         .collect();
     candidates.extend(seen(index, range.start, range.end));
     let local: std::collections::HashSet<&str> = candidates.iter().map(|c| c.name).collect();
     let module = (index.module.iter()).filter(|o| takes(o.kind));
-    let module = module.map(Candidate::of);
+    let module = module.map(|o| Candidate {
+        later: later(o.kind),
+        ..Candidate::of(o)
+    });
     candidates.extend(module.filter(|o| !local.contains(o.name)));
     ranked(text, range, candidates)
 }
@@ -188,6 +191,9 @@ pub(crate) struct Candidate<'a> {
     /// How a member's type meets the type its place wants: one that fits ranks first among
     /// matches, and one that clashes keeps its place, as it may start the value (`xs.len > 0`).
     pub(crate) fit: host::TypeFit,
+    /// A type's name where only the `(` or `.` still to come makes it a value: it ranks after
+    /// every value that matches as well.
+    pub(crate) later: bool,
 }
 
 impl<'a> Candidate<'a> {
@@ -201,6 +207,7 @@ impl<'a> Candidate<'a> {
             standing: host::Standing::Called,
             named: false,
             fit: host::TypeFit::Open,
+            later: false,
         }
     }
 
@@ -226,6 +233,7 @@ impl<'a> Candidate<'a> {
             standing: o.standing,
             named: false,
             fit: o.fit,
+            later: false,
         }
     }
 }
@@ -275,7 +283,7 @@ pub(crate) fn ranked(text: &str, range: Span, candidates: Vec<Candidate<'_>>) ->
         let common = c.standing == host::Standing::Common;
         let fits = c.fit == host::TypeFit::Fits;
         (
-            *fit, common, !fits, !c.own, !c.named, c.standing, c.kind, c.name,
+            *fit, c.later, common, !fits, !c.own, !c.named, c.standing, c.kind, c.name,
         )
     });
     let truncated = fits.len() > MAX_ITEMS;

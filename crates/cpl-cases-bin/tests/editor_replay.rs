@@ -362,10 +362,9 @@ fn slow_rename_and_back_gives_the_solution_again() {
 /// Bare names per solution whose completions are each written in and checked: every item costs
 /// a check of the cut file.
 const LEGAL_SITES: usize = 2;
-/// Of the items offered there, the share that is legal written in: a ratchet that only goes up,
-/// toward check api.complete-legal's 100%. A struct offered where a value goes but with no
-/// constructor the place can call is what it misses (`no `SparseTable` in scope`).
-const LEGAL_FLOOR: f64 = 0.887;
+/// Of the items offered there, the share that is legal written in: check api.complete-legal's
+/// 100%.
+const LEGAL_FLOOR: f64 = 1.0;
 
 /// `src` with `name` written in place of the name `was` at `at`.
 fn written_in(src: &str, at: usize, was: &str, name: &str) -> String {
@@ -406,9 +405,11 @@ fn local_name(key: &DeclKey) -> Option<&str> {
     }
 }
 
-/// Check api.complete-legal (complete.md §2): at a bare name's first keystroke, each item offered,
+/// Check api.complete-legal (complete.md §5): at a bare name's first keystroke, each item offered,
 /// written in, names something and is not unresolved there; and each local or param the name
-/// could have been, one the checker resolves when written there, is offered.
+/// could have been, one the checker resolves when written there, is offered. The cut ends the
+/// line, where a type's name is offered for the `(` or `.` that usually comes next, so a type is
+/// written in as a call of the value that was there (`lcm(x, Array(y))`).
 #[test]
 fn slow_every_completion_is_legal_and_every_local_offered() {
     let mut ws = Workspace::closed();
@@ -446,16 +447,20 @@ fn slow_every_completion_is_legal_and_every_local_offered() {
                 text: src[..cut].into(),
             }]);
             let snapshot = ws.snapshot();
-            let offered: Vec<String> = (snapshot.file(&file).unwrap().complete(cut as u32))
+            let answered = (snapshot.file(&file).unwrap().complete(cut as u32))
                 .expect("not cancelled")
-                .items
-                .into_iter()
-                .map(|c| c.label)
-                .collect();
+                .items;
+            let offered: Vec<String> = answered.iter().map(|c| c.label.clone()).collect();
             let line = src[..s.at].matches('\n').count() + 1;
-            for label in &offered {
+            for c in &answered {
+                use cpl_api::CompletionKind as K;
+                let label = &c.label;
                 items += 1;
-                let text = written_in(&src, s.at, &s.name, label);
+                let written = match c.kind {
+                    K::Struct | K::Enum | K::Type => format!("{label}({})", s.name),
+                    _ => label.clone(),
+                };
+                let text = written_in(&src, s.at, &s.name, &written);
                 let bad = unresolved(&mut ws, &file, text, s.at, label.len());
                 if bad {
                     illegal += 1;

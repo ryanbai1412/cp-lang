@@ -66,8 +66,10 @@ A type's name is a value only called (`T(x)` builds or converts, R02.6.3, R07.8.
 path's head (`T.new()`), so at a bare name it is offered only where the next token on the line
 is `(` (a struct, enum, alias, core type or domain; a trait can't be called) or `.`; before any
 other token (`)`, `,`, an operator) none is (`host::after_name`, golden `type-as-value.cp`).
-With nothing after it on the line, what is offered waits on a decision (2026-12-03): today
-the struct and enum names, which the corpus replay counts as illegal.
+With nothing after it on the line, a type's name is offered too, ranked after every value
+that matches as well (decided 2026-12-03): the contestant is usually about to type `(` or `.`,
+and hiding `Seg` or `Mat` while they type it costs more than one extra entry. The replay
+judges such an offer written as the call that makes it a value.
 
 ## 5a. Built so far, and what is not yet
 

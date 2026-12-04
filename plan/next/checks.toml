@@ -1247,8 +1247,12 @@ built = false
 id = "api.complete-legal"
 step = "p2.1"
 tier = "blocking"
-oracle = "every completion label is a name legal at the cursor and inserting it yields no E0201 there; locals and params in scope always offered (100%)"
-built = false
+oracle = "every completion label is a name legal at the cursor and inserting it yields no E0201 there, a type's name offered at a line end inserted with the call that makes it a value; locals and params in scope always offered (100%)"
+# At a line end, `(` or `.` usually comes next, so a type's name is offered there (ranked after
+# values) and judged written as a call (complete.md §5; decided 2026-12-03).
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "slow_every_completion_is_legal_and_every_local_offered"
 
 [[check]]
 id = "api.def-uses-roundtrip"

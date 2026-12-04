@@ -156,6 +156,17 @@ impl OfferKind {
         !matches!(self, Self::Trait | Self::Alias | Self::Prim)
     }
 
+    /// Whether a bare name of this kind is a whole value, with no `(` or `.` after it: a fn, a
+    /// const, a variant or a context, and a domain, whose name as a value is its whole range
+    /// (R04.2.21). A type's name is a value only called (R02.6.3, R07.8.1) or as a path's head.
+    pub fn is_bare_value(self) -> bool {
+        use OfferKind::*;
+        match self {
+            Field | Method | Fn | Const | Variant | Context | Domain => true,
+            Struct | Enum | Alias | Prim | Trait => false,
+        }
+    }
+
     /// What a written type may name.
     pub fn is_type(self) -> bool {
         use OfferKind::*;

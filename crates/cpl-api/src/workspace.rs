@@ -457,8 +457,11 @@ impl<'a> FileApi<'a> {
     /// The signature of the innermost call whose argument list holds `at`
     /// (editor/features/signature.md).
     pub fn signature_at(&self, at: u32) -> Answer<Option<crate::SignatureHelp>> {
+        let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? else {
+            return Ok(None);
+        };
         let names = &self.names()?.names;
-        Ok(crate::signature::help(self.text, names, at))
+        Ok(crate::signature::help(&root, self.text, names, at))
     }
 
     /// Every name in this file that names `decl`, its own name included, in order.
@@ -487,7 +490,15 @@ impl<'a> FileApi<'a> {
     /// members its receiver offers; at a bare name or where a value may go, the names seen
     /// there. Best first.
     pub fn complete(&self, at: u32) -> Answer<crate::Completions> {
-        Ok(crate::complete::complete(self.text, self.names()?, at))
+        let Some(root) = self.snapshot.ask(|db| host::tree(db, self.id))? else {
+            return Ok(crate::Completions::default());
+        };
+        Ok(crate::complete::complete(
+            &root,
+            self.text,
+            self.names()?,
+            at,
+        ))
     }
 
     /// `decl` named `to` everywhere the snapshot's files name it, or why not
