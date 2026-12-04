@@ -749,6 +749,9 @@ pub(crate) fn checker<'a>(
     for (at, code, msg) in &d.misdeclared {
         c.misdeclared(at.clone(), *code, msg.clone());
     }
+    for (at, msg) in d.const_clashes(cx.consts) {
+        c.misdeclared(at, cpl_diag::codes::DUPLICATE_DEFINITION, msg);
+    }
     for (id, at) in &d.test_fns {
         c.test_fn(*id, at.clone());
     }

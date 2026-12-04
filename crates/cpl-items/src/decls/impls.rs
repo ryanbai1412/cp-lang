@@ -6,7 +6,9 @@ use std::cell::RefCell;
 mod assoc_param;
 mod consts;
 use consts::same_constants;
+mod meet;
 pub use consts::{const_int, ConstInts};
+use meet::met_bounds;
 
 /// Which impl a type takes when several fit: one for its written type (0) before one for
 /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).
@@ -83,6 +85,7 @@ impl Decls {
         }
         let tr = &self.traits[tref.tr];
         met_bounds(
+            None,
             (&im.for_, tr.inputs(&im.trait_.args), &im.bounds),
             (head, tr.inputs(&tref.args), bounds),
         )
@@ -1050,39 +1053,6 @@ pub(super) fn supertraits_unmet(
 pub(super) fn implies(items: &dyn Items, a: TraitId, b: TraitId) -> bool {
     a == b || (items.t(a).supers.iter()).any(|s| implies(items, s.tr, b))
 }
-/// Whether one type could fit both impl headers with the trait arguments each gives it. A bare
-/// parameter and a written type don't: the impl for the written type is more specific and is the
-/// one chosen (R08.1.2). Otherwise one substitution of both impls' parameters must make the
-/// headers and the arguments equal, so `IndexGet<Cut<D>, T>` and `IndexGet<D, T>` for
-/// `Prefix<D, T>` never meet. The answer is that substitution.
-fn meet<'a>(a: (&'a Ty, &'a [Ty]), b: (&'a Ty, &'a [Ty])) -> Option<Meet<'a>> {
-    if matches!(a.0, Ty::Param(_)) != matches!(b.0, Ty::Param(_)) {
-        return None;
-    }
-    let mut m = Meet::default();
-    let met = m.unify((false, a.0), (true, b.0))
-        && a.1.len() == b.1.len()
-        && (a.1.iter().zip(b.1)).all(|(x, y)| {
-            super::range_impl::int_meets_range(x, y) || m.unify((false, x), (true, y))
-        });
-    met.then_some(m)
-}
-/// Where two impls' headers meet, each bound of either as the trait it asks of the type there,
-/// a parameter left open as itself: `None` when they never meet.
-fn met_bounds(
-    a: (&Ty, &[Ty], &[(usize, TraitRef)]),
-    b: (&Ty, &[Ty], &[(usize, TraitRef)]),
-) -> Option<Vec<(TraitId, Ty)>> {
-    let m = meet((a.0, a.1), (b.0, b.1))?;
-    let side = |s: bool, bs: &[(usize, TraitRef)]| {
-        (bs.iter())
-            .map(|(k, r)| (r.tr, m.var((s, *k))))
-            .collect::<Vec<_>>()
-    };
-    let mut out = side(false, a.2);
-    out.extend(side(true, b.2));
-    Some(out)
-}
 /// Whether `head` fits `t`, each of its parameters taking one type throughout.
 fn bind(head: &Ty, t: &Ty, sub: &mut HashMap<usize, Ty>) -> bool {
     use Ty::*;
@@ -1123,6 +1093,8 @@ pub(super) fn could_fit(head: &Ty, t: &Ty) -> bool {
 #[derive(Default)]
 pub(super) struct Meet<'a> {
     bound: HashMap<(bool, usize), (bool, &'a Ty)>,
+    /// What reads a named constant's value; without it constants meet by spelling.
+    consts: Option<&'a dyn ConstInts>,
 }
 impl<'a> Meet<'a> {
     fn resolve(&self, (s, t): (bool, &'a Ty)) -> (bool, &'a Ty) {
@@ -1150,7 +1122,7 @@ impl<'a> Meet<'a> {
             }
             (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
             (Ty::AnyRange(_), t) | (t, Ty::AnyRange(_)) => super::range_impl::meets_any_range(t),
-            _ => a == b,
+            _ => same_constants(self.consts, a, b),
         }
     }
     /// Parameter `v` with the substitution applied all through.

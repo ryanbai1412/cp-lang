@@ -59,7 +59,7 @@
 "crates/cpl-items/src/decls.rs" = 1925
 "crates/cpl-items/src/decls/collect.rs" = 1650
 "crates/cpl-items/src/decls/forms.rs" = 950
-"crates/cpl-items/src/decls/impls.rs" = 1375
+"crates/cpl-items/src/decls/impls.rs" = 1350
 "crates/cpl-items/src/decls/tyconv.rs" = 1300
 "crates/cpl-items/src/synth.rs" = 975
 "crates/cpl-link/src/lib.rs" = 1200

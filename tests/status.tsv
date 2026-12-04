@@ -16028,6 +16028,10 @@ std-mod/div-and-a-negative-power-take-the-inverse.cp	check	next	pass
 std-mod/div-and-a-negative-power-take-the-inverse.cp	run	canonical	pass	
 std-mod/div-and-a-negative-power-take-the-inverse.cp	run	engine	pass	
 std-mod/div-and-a-negative-power-take-the-inverse.cp	run	interp	pass	
+std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	check	next	pass	
+std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	canonical	pass	
+std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	engine	pass	
+std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	run	interp	pass	
 std-mod/int-operand-converts.cp	check	next	pass	
 std-mod/int-operand-converts.cp	run	canonical	pass	
 std-mod/int-operand-converts.cp	run	cpp	pass	
@@ -16078,6 +16082,7 @@ std-mod/try-inv-zero-and-noncoprime.cp	check	next	pass
 std-mod/try-inv-zero-and-noncoprime.cp	run	canonical	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	engine	pass	
 std-mod/try-inv-zero-and-noncoprime.cp	run	interp	pass	
+std-mod/two-impls-for-a-named-modulus-and-its-literal-clash.cp	check	next	pass	E0202: a second impl of `Tag` for one type (R08.1.2)
 std-models/algebra.cp	check	next	pass	
 std-models/algebra.cp	run	canonical	pass	
 std-models/algebra.cp	run	cpp	pass	

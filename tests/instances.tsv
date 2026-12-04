@@ -3171,6 +3171,7 @@ std-mod/comb-multichoose-zero.cp	77	3	77
 std-mod/comb-multinomial-empty.cp	80	3	80
 std-mod/comb-takes-any-residue-type.cp	73	4	73
 std-mod/div-and-a-negative-power-take-the-inverse.cp	49	3	49
+std-mod/impls-for-two-moduli-of-other-values-are-apart.cp	33	2	33
 std-mod/int-operand-converts.cp	49	3	49
 std-mod/literal-fills-mod-array.cp	47	2	47
 std-mod/log-inv-all.cp	94	4	94
