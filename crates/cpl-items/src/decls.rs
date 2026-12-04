@@ -148,6 +148,8 @@ pub struct FnDecl {
     pub same_keys: bool,
     /// `@aka(..)`: names another language calls it; a call by one names this fn (R06.4.11).
     pub aka: Vec<String>,
+    /// `@aka(name, args: n)`: a name another language calls it with `n` arguments (R12.13.4).
+    pub aka_args: Vec<(String, usize)>,
     /// `@was(..)`: names it had before a release renamed it; a call by one is E0503.
     pub was: Vec<String>,
     /// `@on_destructure("..{n}..", fix: "..")`: what a tuple pattern of `n` that can't open
@@ -1568,17 +1570,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     // A getter is read like a field, so nothing but `self` may need an argument (R02.6.6).
     let getter = has(Decorator::Get);
     let same_keys = has(Decorator::SameKeys);
-    let words = |a: Decorator| -> Vec<String> {
-        use cpl_syntax::ast::Expr;
-        (f.attrs.iter().filter(|x| x.attr == a))
-            .filter_map(|x| x.node.as_ref()?.args())
-            .flat_map(|args| args.args().collect::<Vec<_>>())
-            .filter_map(|arg| match arg.value()? {
-                Expr::Name(n) => Some(n.ident()?.text().to_string()),
-                _ => None,
-            })
-            .collect()
-    };
+    let words = |a: Decorator| decorated::words(&f.attrs, a);
     if has(Decorator::Index) {
         d.index_fns.push(fid);
     }
@@ -1779,6 +1771,7 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
             public: f.public,
             same_keys,
             aka: words(Decorator::Aka),
+            aka_args: decorated::aka_args(&f.attrs),
             was: words(Decorator::Was),
             on_destructure,
             span: item.at(f.span),

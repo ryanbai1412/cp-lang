@@ -404,6 +404,25 @@ pub enum LintArg {
     Builtin,
 }
 
+/// A labelled argument of `@aka(name, args: n)`: how many arguments the other
+/// language's spelling takes (R12.13.4).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AkaArg {
+    /// The argument count.
+    Args,
+}
+
+impl AkaArg {
+    /// Each row: the variant, its spelling and the spec rule that defines it.
+    pub const ROWS: [(AkaArg, &'static str, &'static str); 1] =
+        [(AkaArg::Args, "args", "R12.13.4")];
+
+    /// The argument the label `word:` is, if any.
+    pub fn of(word: &str) -> Option<AkaArg> {
+        Self::ROWS.iter().find(|r| r.1 == word).map(|r| r.0)
+    }
+}
+
 /// A labelled argument of a library's diagnostic decorator, `@on_unimplemented`'s,
 /// `@reject`'s or `@on_destructure`'s; the message is the one without a label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

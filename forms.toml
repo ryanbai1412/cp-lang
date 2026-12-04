@@ -99,7 +99,7 @@ cases = "matrix/index/plain--print.cp"
 [[form]]
 id = "syntax:Literal"
 spec = "R01.4.1"
-check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/synth.rs"
+check = "crates/cpl-check/src/alphabet.rs crates/cpl-check/src/call.rs crates/cpl-check/src/cell.rs crates/cpl-check/src/domain.rs crates/cpl-check/src/expr.rs crates/cpl-check/src/index.rs crates/cpl-check/src/pattern.rs crates/cpl-check/src/stmt.rs crates/cpl-items/src/decls/attr_rules.rs crates/cpl-items/src/decls/collect.rs crates/cpl-items/src/decls/decorated.rs crates/cpl-items/src/decls/forms.rs crates/cpl-items/src/synth.rs"
 cases = "traits/Show/Desc--show.cp"
 
 [[form]]

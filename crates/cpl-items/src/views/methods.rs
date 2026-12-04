@@ -37,7 +37,10 @@ impl Methods for Decls {
         Signatures::traits_with(self, name)
     }
     fn renamed_from(&self, name: &str) -> Vec<FnId> {
-        let named = |f: &FnDecl| f.aka.iter().chain(&f.was).any(|n| n == name);
+        let named = |f: &FnDecl| {
+            let args = f.aka_args.iter().map(|(n, _)| n);
+            f.aka.iter().chain(&f.was).chain(args).any(|n| n == name)
+        };
         (self.fns.ids()).filter(|f| named(&self.fns[f])).collect()
     }
     fn trait_fns(&self, tr: TraitId) -> Vec<(Sym, FnId)> {

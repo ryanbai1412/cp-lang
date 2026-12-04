@@ -339,6 +339,14 @@ name says the name is another language's spelling of the operator:
 `Pow`'s fn or an impl's, E0203 with the fix `a ** e` (R01.11.1), while a
 type's own `pow` is still its method. Status: checks
 (`lints/pow-method.cp`, `core-12/aka-on-an-operator-fn-keeps-own-methods.cp`). (R12.13.2)
+`@aka(name, args: n)` names another language's spelling that takes `n`
+arguments where the receiver's own `name` takes another count:
+`@aka(pop, args: 1)` above `List`'s `pub fn remove(mut self, i: Int)` makes
+`a.pop(0)`, where `a`'s `pop` takes no argument, E0303 naming `remove`, with
+the fix `a.remove(0)`, while `a.pop()` is still `pop`. `args:` is an ordinary
+named decorator argument, and a name given with it is no name-only alias: a
+call of `name` with another count is `name`'s own. Status: checks
+(`core-12/aka-args-pop-index-names-remove.cp`). (R12.13.4)
 `@stress(kind)` above a type alias says how `cpl stress` makes and shrinks
 its values: `perm`, `tree`, `simple`, `connected`, `dag` or `digraph`
 (decision 25.32). std writes it above `Perm`, `Tree` and the graph

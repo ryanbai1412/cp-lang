@@ -109,21 +109,66 @@ impl<'a> Infer<'a> {
         let m = &name.text;
         let f = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
             let f = self.items.f(id);
+            (f.aka.iter().chain(&f.was).any(|n| n == m)).then_some(())?;
             (self.member_named(rt, self.syms.get(&f.name)).is_some()
                 || decls::self_fits(self.items, id, rt))
             .then_some(f)
         })?;
         let now = &f.name;
-        // The call as written with the member's name replaced: `x.m(a)` reads `x.now(a)`, and
-        // `x.m()` of a getter reads `x.now`.
-        let mut written = self.text(Span::new(base.start, name.span.start)).to_owned() + now;
-        if let Some(args) = call.filter(|a| !(f.getter && a.is_empty())) {
-            let args: Vec<String> = args.iter().map(|a| self.text(a.at)).collect();
-            written = format!("{written}({})", args.join(", "));
-        }
+        let written = self.called_as(&self.text(Span::new(base.start, name.span.start)), f, call);
         match f.was.iter().any(|w| w == m) {
             true => Some((Some(now.clone()), format!("write `{written}`"))),
             false => Some((None, format!("`{m}` is spelled `{now}`: `{written}`"))),
         }
+    }
+    /// The call as written with the member's name replaced by `f`'s: `x.m(a)` reads `x.now(a)`,
+    /// and `x.m()` of a getter reads `x.now`.
+    fn called_as(&self, prefix: &str, f: &decls::FnDecl, call: Option<&[CallArg]>) -> String {
+        let mut written = prefix.to_owned() + &f.name;
+        if let Some(args) = call.filter(|a| !(f.getter && a.is_empty())) {
+            let args: Vec<String> = args.iter().map(|a| self.text(a.at)).collect();
+            written = format!("{written}({})", args.join(", "));
+        }
+        written
+    }
+    /// `x.m(a)` where `x`'s own `m` does not take this many arguments and a fn the receiver has
+    /// declares `@aka(m, args: n)` for this count: E0303 naming that fn, with the call it means
+    /// (R12.13.4).
+    pub(super) fn aka_args(
+        &mut self,
+        own: &FnRef,
+        recv: &TArg,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> bool {
+        let (Some(args), TArg::Value(x) | TArg::Mut(x)) = (call, recv) else {
+            return false;
+        };
+        let (n, mine) = (args.len(), self.items.f(own.decl));
+        let need = mine.params.iter().filter(|p| p.default.is_none()).count();
+        if (need..=mine.params.len()).contains(&n) {
+            return false;
+        }
+        let (m, rt) = (&mine.name, self.recv_ty(&x.ty));
+        let Some(f) = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
+            let f = self.items.f(id);
+            (f.aka_args.iter()).find(|(a, k)| a == m && *k == n)?;
+            self.member_named(&rt, self.syms.get(&f.name)).map(|_| f)
+        }) else {
+            return false;
+        };
+        let help = format!(
+            "`{m}` with {n} argument{} is spelled `{}`: `{}`",
+            if n == 1 { "" } else { "s" },
+            f.name,
+            self.called_as(&format!("{}.", self.text(x.span)), f, call)
+        );
+        let text = format!("expected {} arguments, found {n}", mine.params.len());
+        self.err_help(
+            span,
+            Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, text),
+            Some(help),
+        );
+        true
     }
 }

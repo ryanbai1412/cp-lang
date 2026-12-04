@@ -868,12 +868,6 @@ pub static JOIN_RECEIVER: Shape = shape(
     "`join` is called on the separator: `{}`",
     "",
 );
-pub static LIST_POP_INDEX: Shape = shape(
-    "list_pop_index",
-    codes::WRONG_ARG_COUNT,
-    "removing at an index is `remove`: `{}`",
-    "",
-);
 pub static LIST_RESIZE: Shape = shape(
     "list_resize",
     codes::WRONG_ARG_COUNT,
@@ -1015,7 +1009,6 @@ pub static SHAPES: &[&Shape] = &[
     &FLOAT_TEXT,
     &SLICE_CALL,
     &JOIN_RECEIVER,
-    &LIST_POP_INDEX,
     &LIST_RESIZE,
     &MAP_GET_DEFAULT,
     &ARG_NAME,

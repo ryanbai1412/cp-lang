@@ -62,6 +62,7 @@ pub struct List<T>:
             k -= 1
 
     /// The element at `i`, the ones after it one earlier.
+    @aka(pop, args: 1)
     pub fn remove(mut self, i: Int) -> T:
         check_key(0 <= i and i < hi)
         for k in i..hi - 1: self.swap(k, k + 1)

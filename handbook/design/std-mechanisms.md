@@ -43,6 +43,7 @@ can write `Pair<V>`, `Perm<N>` or `Grid<R, C>` the same way.
 | an `each` method that `yields` | `for x in value` over the type's members | `Subset.each`, `Bitset.each` |
 | generators (`yields`) | lazy walks with no allocation | `graph.adj`, `tree.tour`, `seq.windows` |
 | `@get` getters | O(1) members that read like fields | `s.len`, `x.ord` |
+| `@aka(name)`, `@aka(name, args: n)`, `@was(name)` | another language's or an older name for a member, by name or by argument count, gets E0203/E0303/E0503 naming it, with the fix | `to_upper` (`upper`), `remove` (`pop` with one argument) |
 | `lends` and `lends mut` projections, with write-back | `st.at(i) += x` that updates a structure | `SegTree.at`, `matrix.at` |
 | operation values (`Monoid`, `Action`, fn values) | structures parametrized by an op, with no virtual call | `SegTree`, `LazySegTree`, `Window` |
 | generics with value parameters | `Mod<P>` with a constant or read `P` | `std.mod`, `std.ntt` |

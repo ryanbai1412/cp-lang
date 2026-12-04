@@ -1,8 +1,9 @@
 //! What the decorators of a module's items name: each decorator, of the language's closed set
 //! (R06.4), and the table struct a `@memo(word)` keeps (R06.4.1).
+use super::forms::AttrForm;
 use super::*;
 use cpl_syntax::ast;
-use cpl_syntax::grammar::Decorator;
+use cpl_syntax::grammar::{AkaArg, Decorator};
 
 /// What each word of an item's decorators names, item-relative.
 pub type DecoratorNames = Vec<(Span, DecoratorWord)>;
@@ -64,4 +65,53 @@ fn decorator_names(d: &Decls, sc: &Scopes, item: &ast::Item) -> DecoratorNames {
         }
     }
     out
+}
+
+/// The names `a`'s decorators spell: `upper` and `toUpperCase` of `@aka(upper, toUpperCase)`. A
+/// decorator with a named argument, `@aka(pop, args: 1)`, spells none: its names are qualified.
+pub(super) fn words(attrs: &[AttrForm], a: Decorator) -> Vec<String> {
+    named_args(attrs, a)
+        .filter(|(_, args)| args.iter().all(|arg| arg.label().is_none()))
+        .flat_map(|(names, _)| names)
+        .collect()
+}
+
+/// `@aka(pop, args: 1)`: each name another language calls the fn with that many arguments
+/// (R12.13.4).
+pub(super) fn aka_args(attrs: &[AttrForm]) -> Vec<(String, usize)> {
+    let count = |arg: &ast::Arg| {
+        let ast::Expr::Literal(l) = arg.value()? else {
+            return None;
+        };
+        l.token()?.text().parse().ok()
+    };
+    let mut out = Vec::new();
+    for (names, args) in named_args(attrs, Decorator::Aka) {
+        let n = (args.iter()).find(|a| a.label().and_then(|l| AkaArg::of(l.text())).is_some());
+        if let Some(n) = n.and_then(count) {
+            out.extend(names.into_iter().map(|name| (name, n)));
+        }
+    }
+    out
+}
+
+/// Each `a` decorator's plain names and its whole argument list.
+fn named_args(
+    attrs: &[AttrForm],
+    a: Decorator,
+) -> impl Iterator<Item = (Vec<String>, Vec<ast::Arg>)> + '_ {
+    (attrs.iter().filter(move |x| x.attr == a))
+        .filter_map(|x| x.node.as_ref()?.args())
+        .map(|args| {
+            let args: Vec<ast::Arg> = args.args().collect();
+            let names = (args.iter().filter(|arg| arg.label().is_none()))
+                .filter_map(|arg| {
+                    let ast::Expr::Name(n) = arg.value()? else {
+                        return None;
+                    };
+                    Some(n.ident()?.text().to_string())
+                })
+                .collect();
+            (names, args)
+        })
 }
