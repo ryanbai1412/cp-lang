@@ -6,11 +6,9 @@
 # Claims with no case yet, each `Trait/Type/method` or `Trait.method default`: the gate lists
 # them and fails on a missing case not here or an entry that has its case. Only shrinks.
 owed = [
-    "Bidir/GridRows/iter_rev",
     "Bidir/RingWindows/iter_rev",
     "Clone/TimeStep/clone",
     "Clone/Visit/clone",
-    "Contains/Counter/contains",
     "Contains/RingRange/contains",
     "Contains/StepKeys/contains",
     "Eq/TimeStep/eq",
@@ -18,30 +16,13 @@ owed = [
     "Hash/Array/hash",
     "Hash/Hash61/hash",
     "Hash/List/hash",
-    "IndexGet/Arena/at",
     "IndexGet/Compressed/at",
-    "IndexGet/Counter/at",
     "IndexGet/FillPrefix/at",
-    "IndexGet/GridRows/at",
     "IndexGet/Paths/at",
-    "IndexGet/SegTree/at",
-    "IndexGet/SortedMap/at",
     "IndexGet/Stepped/at",
-    "IndexMut/Arena/at",
-    "IndexMut/SegTree/at",
-    "IndexMut/SortedMap/at",
-    "IndexSet/Arena/set",
-    "IndexSet/SortedMap/set",
-    "Indexed/GridRows/keys",
     "Into/List/into",
-    "Keyed/GridRows/items",
     "Mul/List/mul",
     "Ord/Array/lt",
-    "Positional/GridRows/nth",
-    "RangeApply/SegTree/apply",
-    "RangeFold/SegTree/fold",
-    "RangeFold/SegTree/monoid",
-    "Seq/GridRows/iter",
     "Seq/IndexedHeap/iter",
     "Seq/IntervalMap/iter",
     "Seq/IntervalSet/iter",
@@ -5775,3 +5756,185 @@ let r = U64(3)..=U64(6)
 print(r, "{r}")
 """
 out = "3 4 5 6 3 4 5 6"
+
+[case."Seq/GridRows/iter"]
+code = """
+// The rows in `R` order, each lent.
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for row in g.rows: print(row.sum())
+"""
+out = "3\\n12"
+
+[case."Bidir/GridRows/iter_rev"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+fn back<S: Bidir<T>, T: Seq<Int>>(s: S) -> List<Int> = [x.sum() for x in s.iter_rev()]
+print(back(g.rows))
+"""
+out = "12 3"
+
+[case."IndexGet/GridRows/at"]
+code = """
+// Row `r`, the same view as `g[r]`.
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+print(g.rows[R(1)].sum(), g.rows[R(1)][C(2)])
+"""
+out = "12 5"
+
+[case."Indexed/GridRows/keys"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for r in g.rows.keys: print(Int(r))
+"""
+out = "0\\n1"
+
+[case."Keyed/GridRows/items"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+for (r, row) in g.rows.items: print(Int(r), row.sum())
+"""
+out = "0 3\\n1 12"
+
+[case."Positional/GridRows/nth"]
+code = """
+domain R = 0..2
+domain C = 0..3
+let g: [R, C]Int = [R, C] (r, c) => Int(r) * 3 + Int(c)
+print(g.rows.nth(1).sum(), g.rows.nth(0).sum())
+"""
+out = "12 3"
+
+[case."IndexGet/SegTree/at"]
+code = """
+// `st[i]` reads position `i`, as `get`.
+let s = SegTree(+, [1, 2, 3])
+print(s[1], s[2])
+"""
+out = "2 3"
+
+[case."IndexMut/SegTree/at"]
+code = """
+// `st[i] += y` writes position `i` through `at`, and the folds see it.
+var s = SegTree(+, [1, 2, 3])
+s[1] += 10
+print(s[1], s.all)
+"""
+out = "12 16"
+
+[case."RangeFold/SegTree/fold"]
+code = """
+use std.algebra.{RangeFold}
+domain P = 0..4
+fn total<R: RangeFold<P, Int>>(t: R) -> Int = t.fold(P(1)..P(3))
+let s = SegTree<P, Int>(+, [P] i => Int(i) + 1)
+print(total(s))
+"""
+out = "5"
+
+[case."RangeFold/SegTree/monoid"]
+code = """
+use std.algebra.{RangeFold}
+domain P = 0..4
+fn unit<R: RangeFold<P, Int>>(t: R) -> Int = t.monoid.op(t.monoid.id, 7)
+let s = SegTree<P, Int>(max, fill: 5)
+print(unit(s))
+"""
+out = "7"
+
+[case."RangeApply/SegTree/apply"]
+code = """
+use std.algebra.{RangeApply}
+domain P = 0..3
+fn bump<R: RangeApply<P, Int>>(mut t: R) = t.apply(P(0)..P(2), 10)
+var s = SegTree<P, Int>(+, [P] i => Int(i) + 1, act: add)
+bump(mut s)
+print(s.all, s.get(P(0)), s.get(P(2)))
+"""
+out = "26 11 3"
+
+[case."IndexGet/SortedMap/at"]
+code = """
+var m: SortedMap<Int, Int> = SortedMap()
+m.set(3, 30)
+m.set(1, 10)
+print(m[3], m[1])
+"""
+out = "30 10"
+
+[case."IndexMut/SortedMap/at"]
+code = """
+// An absent key starts at `V.default()`, so `m[k] += 1` counts.
+var m: SortedMap<Str, Int> = SortedMap()
+m["b"] += 2
+m["b"] += 1
+m["a"] += 5
+print(m["a"], m["b"], m.len)
+"""
+out = "5 3 2"
+
+[case."IndexSet/SortedMap/set"]
+code = """
+// `m[k] = v` inserts or replaces; `V` needs no default.
+struct P(a: Int)
+var m: SortedMap<Int, P> = SortedMap()
+m[1] = P(3)
+m[1] = P(4)
+print(m[1].a, m.len)
+"""
+out = "4 1"
+
+[case."IndexGet/Arena/at"]
+code = """
+use std.marks.{Arena}
+var a = Arena<Int>()
+let i = a.alloc(5)
+let j = a.alloc(6)
+print(a[i], a[j])
+"""
+out = "5 6"
+
+[case."IndexMut/Arena/at"]
+code = """
+use std.marks.{Arena}
+var a = Arena<Int>()
+let i = a.alloc(5)
+a[i] += 10
+print(a[i])
+"""
+out = "15"
+
+[case."IndexSet/Arena/set"]
+code = """
+use std.marks.{Arena}
+struct P(a: Int)
+var a = Arena<P>()
+let i = a.alloc(P(1))
+a[i] = P(7)
+print(a[i].a, a.len)
+"""
+out = "7 1"
+
+[case."IndexGet/Counter/at"]
+code = """
+// `c[k]`: the count of `k`, the default when absent, read without inserting.
+let c = Counter.of([2, 1, 2])
+print(c[2], c[1], c[9], c.len)
+"""
+out = "2 1 0 2"
+
+[case."Contains/Counter/contains"]
+code = """
+let c = Counter.of([5])
+print(yes(c.contains(5)), yes(6 in c))
+"""
+out = "YES NO"
