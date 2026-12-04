@@ -62,7 +62,9 @@ impl<'a> Infer<'a> {
             );
             return Self::error_node(span);
         }
-        let (help, fix) = self.empty_by_len(rt, name).unzip();
+        let (help, fix) = (self.empty_by_len(rt, name))
+            .or_else(|| self.called_on_arg(rt, base, name, call, span))
+            .unzip();
         let help = (help.or_else(|| self.free_fn_help(base, name, call)))
             .or_else(|| self.lacked_trait_help(rt, name))
             .or_else(|| self.tuple_parts(rt));
@@ -319,6 +321,47 @@ impl<'a> Infer<'a> {
                 fix,
             )
         })
+    }
+    /// `x.m(a)` where `x` has no `m` but `a`'s type has one taking a value like `x`: the call is
+    /// the other way round, `a.m(x)` (`words.join(", ")`).
+    fn called_on_arg(
+        &mut self,
+        rt: &Ty,
+        base: Span,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        span: Span,
+    ) -> Option<(String, cpl_base::msg::Fix)> {
+        let [arg] = call? else {
+            return None;
+        };
+        let call::ArgValue::Written(e) = &arg.value else {
+            return None;
+        };
+        let fns = self
+            .methods
+            .methods_named(self.syms.get(name.text)?)
+            .to_vec();
+        let at = self.probe(|s| s.expr_as_typed(e, None).ty);
+        let fits = |f: &FnId| {
+            let fd = self.items.f(*f);
+            fd.params.len() == 1
+                && !matches!(fd.self_ty, Some(Ty::Param(_)) | None)
+                && !matches!(at, Ty::Error | Ty::Var(_))
+                && !decls::self_fits(self.items, *f, rt)
+                && decls::self_fits(self.items, *f, &at)
+        };
+        fns.iter().find(|f| fits(f))?;
+        let written = format!("{}.{}({})", self.text(arg.at), name.text, self.text(base));
+        let fix = cpl_base::msg::Fix {
+            title: cpl_diag::habits::WRITE.say(&[&written]),
+            edits: vec![(
+                self.b.item.at(Span::new(base.start, span.end)),
+                written.clone(),
+            )],
+        };
+        let help = cpl_diag::habits::JOIN_RECEIVER.say(&[&name.text, &self.show(&at), &written]);
+        Some((help, fix))
     }
     /// `p.first` on a tuple, unless a fn of its own type is named so: C++'s pair names its parts,
     /// a tuple numbers them, so the fix is `p.0`.

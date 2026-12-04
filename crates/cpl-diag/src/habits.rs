@@ -901,7 +901,7 @@ pub static SLICE_CALL: Shape = shape(
 pub static JOIN_RECEIVER: Shape = shape(
     "join_receiver",
     codes::UNKNOWN_FIELD,
-    "`join` is called on the separator: `{}`",
+    "`{}` is called on a `{}`: `{}`",
     "",
 );
 pub static LIST_RESIZE: Shape = shape(
