@@ -44,7 +44,8 @@ fn stops<domain I, domain J>() -> [I, J]Z:
             side = state(open + 2 * shut, shut, floor: 1, wall: 3)
     out
 
-let q: [0..read(1..=10_000)](n: 1..=5000, m: 1..=5000) = read()
+let qn: 1..=10_000 = read()
+let q: [0..qn](n: 1..=5000, m: 1..=5000) = read()
 domain I = 0..q.map(x => x.n).max()!
 domain J = 0..q.map(x => x.m).max()!
 let inside = Prefix(stops<I, J>())

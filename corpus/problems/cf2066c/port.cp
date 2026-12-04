@@ -6,9 +6,10 @@
 // Solution: P ^ Q ^ R is the prefix xor, so a valid state is (x, x, prefix). ways[x] counts
 //   them; a step only changes ways[previous prefix] = 3 * ways[prev] + 2 * ways[new prefix].
 //   Answer: the sum of ways. A HashMap, O(n) expected.
-// Bounds: a: 1..=1e9; a.len: 1..=2e5
+// Bounds: a: 1..=1e9; n: 1..=2e5
 @!multitest
-let a: [0..read(1..=2e5)]1..=1e9 = read()
+let n: 1..=2e5 = read()
+let a: [0..n]1..=1e9 = read()
 
 // after each step two of P, Q, R are equal (say x) and the third is the prefix xor;
 // ways[x] counts those states, and only ways[previous prefix] changes per step

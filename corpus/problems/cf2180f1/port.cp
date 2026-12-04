@@ -10,10 +10,11 @@
 //   for each cell, the weighted ways to arrive split by whether the floor and the right wall
 //   are already shut; stops are weighted 4^-(corners chosen) and summed as 2D prefix sums, so
 //   a query is 4^((n+1)(m+1)) * stopped[n-1, m-1]. One table for the largest n, m: O(NM).
-// Bounds: q.n, q.m: 1..=5000; q.len: 1..=10_000
+// Bounds: q.n, q.m: 1..=5000; qn: 1..=10_000
 type Z = Mod<1_000_000_007>
 
-let q: [0..read(1..=10_000)](n: 1..=5000, m: 1..=5000) = read()
+let qn: 1..=10_000 = read()
+let q: [0..qn](n: 1..=5000, m: 1..=5000) = read()
 domain I = 0..q.map(x => x.n).max()!
 domain J = 0..q.map(x => x.m).max()!
 
@@ -24,8 +25,8 @@ domain J = 0..q.map(x => x.m).max()!
 // `wall` ways to stay open. Each shut corner has one way.
 type Ways = (open: Z, walled: Z, shut: Z, boxed: Z)
 fn state(open: Z, shut: Z, floor: Int, wall: Int) -> Ways =
-    (open * floor * wall, open * floor, shut * wall, shut)
-var ways: [J]Ways = (0, 0, 0, 0)
+    (open: open * floor * wall, walled: open * floor, shut: shut * wall, boxed: shut)
+var ways: [J]Ways = (open: 0, walled: 0, shut: 0, boxed: 0)
 ways[J.first!] = state(1, 1, floor: 3, wall: 3)
 // A stop in (i, j) has chosen 2(i + j) + 3 corners.
 let weight = [(Z(1) / Z(4)) ** (2 * d + 3) for d in 0..I.len + J.len]
@@ -33,7 +34,7 @@ let weight = [(Z(1) / Z(4)) ** (2 * d + 3) for d in 0..I.len + J.len]
 var stopped: [I, J]Z = 0
 var column: [J]Z = 0
 for i in I:
-    var side: Ways = (0, 0, 0, 0)
+    var side: Ways = (open: 0, walled: 0, shut: 0, boxed: 0)
     var run: Z = 0
     for j in J:
         let w = ways[j]
