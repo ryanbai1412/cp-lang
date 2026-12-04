@@ -1,11 +1,49 @@
 //! A bare name in an expression: what it resolves to, and the E0201 that says it is not
 //! in scope, as old words it.
 
+use super::call::CallArg;
 use super::expr::todo_trap;
+use super::member::{bare_name, Called};
 use super::*;
 use cpl_items::decls::Role;
 
 impl Infer<'_> {
+    /// `heapq.heappush(h, 2)`: a call into a module another language has, which the habit
+    /// row maps to a method of the first argument. The unknown name's error gets that call,
+    /// `h.push(2)`, as its fix.
+    pub(super) fn habit_call(
+        &mut self,
+        base: &next::Expr,
+        name: Called<'_>,
+        call: Option<&[CallArg]>,
+        recv: &TExpr,
+        span: Span,
+    ) {
+        let (modules, methods) = cpl_diag::habits::HEAP_METHOD_CALLS;
+        let (Some(m), Some([first, rest @ ..])) = (bare_name(base), call) else {
+            return;
+        };
+        let Some(&(_, form)) = (methods.iter()).find(|c| c.0 == name.text) else {
+            return;
+        };
+        let (Some(h), true) = (first.written(), modules.contains(&m.as_str())) else {
+            return;
+        };
+        let rest: Vec<String> = (rest.iter().filter_map(|a| a.written()))
+            .map(|e| self.text(self.at(e)))
+            .collect();
+        let new = cpl_diag::habits::heap_method(form, &self.text(self.at(h)), &rest.join(", "));
+        let (at, call_at) = (self.b.item.at(recv.span), self.b.item.at(span));
+        let unknown =
+            |m: &&mut Msg| m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at == Some(at.clone());
+        if let Some(msg) = self.errors.iter_mut().rev().find(unknown) {
+            let title = cpl_diag::habits::HEAP_METHODS.say(&[&new]);
+            msg.fixes = vec![cpl_base::msg::Fix {
+                title,
+                edits: vec![(call_at, new)],
+            }];
+        }
+    }
     /// Whether bare name `n` is the `@role(todo)` fn, found in [`Infer::name`]'s order: a nearer
     /// binding or a const of that name hides it (R01.6.7).
     pub(super) fn traps(&self, n: &next::NameRef) -> bool {

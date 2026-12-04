@@ -1036,6 +1036,7 @@ impl<'a> Infer<'a> {
             false => cx.expr(base, None),
         });
         self.b.allow_region = walk;
+        self.habit_call(base, name, call, &recv, span);
         // `a[i].pop()`: a `mut self` method of an element is lent its cell, as `mut a[i]` is
         // (R05.3.3).
         let rt = self.recv_ty(&recv.ty);

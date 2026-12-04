@@ -14,10 +14,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 /// it: each is emitted again or deleted with its reason, and leaves this list.
 const LINT: &str = "p2.6 (lint rebuild)";
 const K1: &str = "K1 (an omitted result is `Ty::Hole`, its span items' `signature_syntax`)";
-const CHECKER: &str = "habits: checker port at the cause";
 
 const OWED: &[(&str, &str)] = &[
-    ("heap_methods", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
     ("sum", LINT),

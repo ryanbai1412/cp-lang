@@ -895,6 +895,17 @@ pub static ITERATOR_INDEX: Shape = shape(
     "write the index",
     "",
 );
+/// Python's `heapq` and the `Heap` method each of its calls is: `{}` the heap, then the
+/// other arguments.
+pub static HEAP_METHOD_CALLS: (&[&str], &[(&str, &str)]) = (
+    &["heapq"],
+    &[("heappush", "{}.push({})"), ("heappop", "{}.pop()!")],
+);
+
+/// The `Heap` method call `form` of [`HEAP_METHOD_CALLS`], on heap `h` with arguments `rest`.
+pub fn heap_method(form: &str, h: &str, rest: &str) -> String {
+    form.replacen("{}", h, 1).replacen("{}", rest, 1)
+}
 pub static HEAP_METHODS: Shape = shape(
     "heap_methods",
     codes::UNRESOLVED_NAME,
