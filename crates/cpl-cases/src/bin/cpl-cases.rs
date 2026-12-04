@@ -18,7 +18,9 @@
 //! (check bench.focused-front).
 //! `merge` records rows another run wrote instead, such as CI's shards' `status.tsv`
 //! artifacts, which hold the C++ rows a local run never builds; given shards' `instances.tsv`,
-//! it records their counts in `tests/instances.tsv` instead (check counter.instances). `worse` fails when a commit in
+//! it records their counts in `tests/instances.tsv` instead (check counter.instances), and given
+//! their `times.tsv`, each case's cost in `tests/case-ms.tsv`, which the shards are dealt by
+//! (check case.shards). `worse` fails when a commit in
 //! BASE..HEAD makes a row of `tests/status.tsv` worse than its parent had it without that
 //! commit's `tests/debt.toml` naming the row (check ratchet.per-commit), as CI's arch job runs it.
 //! `diff` groups by cause (`cpl_cases::triage`) the rows the last run (`target/cpl-driver/`, or
@@ -528,13 +530,23 @@ fn diff(args: Vec<String>) -> ExitCode {
 fn merge(args: Vec<String>) -> ExitCode {
     use cpl_cases::status;
     let bless = args.iter().any(|a| a == "--bless");
-    let (counted, files): (Vec<&String>, Vec<&String>) = (args.iter())
+    let (timed, args): (Vec<&String>, Vec<&String>) = (args.iter())
         .filter(|a| *a != "--bless")
-        .partition(|a| a.ends_with("instances.tsv"));
-    if files.is_empty() && counted.is_empty() {
-        return usage("merge needs the status or instances files to merge");
+        .partition(|a| a.ends_with("times.tsv"));
+    let (counted, files): (Vec<&String>, Vec<&String>) =
+        args.into_iter().partition(|a| a.ends_with("instances.tsv"));
+    if files.is_empty() && counted.is_empty() && timed.is_empty() {
+        return usage("merge needs the status, instances or times files to merge");
     }
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    if !timed.is_empty() {
+        if let Err(e) = merge_costs(&root, &timed) {
+            return usage(&e);
+        }
+        if files.is_empty() && counted.is_empty() {
+            return ExitCode::SUCCESS;
+        }
+    }
     if !counted.is_empty() {
         return merge_counts(&root, &counted, bless);
     }
@@ -576,6 +588,33 @@ fn merge(args: Vec<String>) -> ExitCode {
         }
     );
     ExitCode::SUCCESS
+}
+
+/// Records shards' `times.tsv` in `tests/case-ms.tsv` (`cpl_cases::shard`, check case.shards):
+/// each case timed gets its time rounded up to whole buckets, and a case no longer on disk drops.
+fn merge_costs(root: &std::path::Path, files: &[&String]) -> Result<(), String> {
+    use cpl_cases::shard::{self, COSTS};
+    let mut costs = shard::read_costs(root);
+    let was = costs.clone();
+    let mut timed = 0;
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?;
+        for (id, ms) in shard::parse_costs(&text) {
+            costs.insert(id, shard::bucket(ms));
+            timed += 1;
+        }
+    }
+    let on_disk: std::collections::BTreeSet<String> =
+        run::all_cases(root).into_iter().map(|(id, _)| id).collect();
+    costs.retain(|id, _| on_disk.contains(id));
+    let changed = (costs.iter())
+        .filter(|(id, ms)| was.get(*id) != Some(*ms))
+        .count();
+    let path = root.join(COSTS);
+    cpl_cases::artifact::write(&path, shard::render_costs(&costs))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    println!("cpl-cases: {timed} cases timed, {changed} costs written");
+    Ok(())
 }
 
 /// Records shards' `instances.tsv` rows in `tests/instances.tsv` (check counter.instances):

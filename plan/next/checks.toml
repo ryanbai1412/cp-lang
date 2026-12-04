@@ -626,6 +626,17 @@ run = "cargo xtask arch"
 step = "p1.6"
 
 [[check]]
+id = "case.shards"
+tier = "blocking"
+oracle = "the conform shards deal every case to exactly one shard, by cost longest first and the same in every suite, and the slowest projects at most 60% of the case run's timeout"
+# cpl-cases-bin's tests/shards.rs, in ci.yml's corpus-walking step, over tests/case-ms.tsv, which `cpl-cases merge` updates from
+# the shards' times.tsv artifacts.
+built = true
+run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
+tests = "every_id_is_in_exactly_one_shard, the_slowest_shard_projects_under_the_timeout"
+step = "p1.2"
+
+[[check]]
 id = "case.session-agree"
 tier = "blocking"
 oracle = "Session::run equals the one-shot run on every case, for interp and engine: run whole, in slices, cancelled and resumed, and restored from a checkpoint halfway"

@@ -16,7 +16,7 @@
 use cpl_api::dev::{Build, Verdict};
 use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::run::{self, cfg, cxx, parallel, *};
-use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::shard::shard_spec;
 use cpl_cases::{header_values, parse_header, status, Expect};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -558,27 +558,6 @@ fn a_parallel_run_gives_what_a_serial_one_does() {
     let parallel = parallel::parallel(&sample, |(_, p)| wide(p));
     let serial: Vec<_> = sample.iter().map(|(_, p)| wide(p)).collect();
     assert_eq!(parallel, serial);
-}
-
-#[test]
-fn every_id_is_in_exactly_one_shard() {
-    setup();
-    for n in [1, 2, 8] {
-        for id in ["core-01/double-index.cp", "next/n_a.cp", "std-seq/x.cp", ""] {
-            assert_eq!(
-                (1..=n).filter(|&i| in_shard(id, i, n)).count(),
-                1,
-                "{id} in {n}"
-            );
-        }
-    }
-    assert_eq!(shard_spec("3/8"), (3, 8));
-    for bad in ["0/8", "9/8", "8", "a/b"] {
-        assert!(
-            std::panic::catch_unwind(|| shard_spec(bad)).is_err(),
-            "{bad}"
-        );
-    }
 }
 
 /// Every `@fast` fn in std means its CP body; its op is only a faster way to compute it. So

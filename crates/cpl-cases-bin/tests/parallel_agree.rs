@@ -6,7 +6,7 @@ use cpl_api::dev::{Build, DbSetup};
 use cpl_api::{Change, Config, FileId, Snapshot, StdSource, Workspace};
 use cpl_base::tool::World;
 use cpl_cases::run::all_cases;
-use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -36,14 +36,14 @@ fn every_build_on_n_threads_is_the_build_on_one() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
-    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)));
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {
             only.as_ref()
                 .is_none_or(|o| o.split(',').any(|p| id.contains(p)))
         })
-        .filter(|(id, _)| shard.is_none_or(|(i, n)| in_shard(id, i, n)))
+        .filter(|(id, _)| mine(id))
         .collect();
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
     let next = AtomicUsize::new(0);

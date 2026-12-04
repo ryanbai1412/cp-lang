@@ -50,6 +50,12 @@ by = "cargo xtask cases"
 check = "counter.instances"
 
 [[file]]
+path = "tests/case-ms.tsv"
+kind = "measured"
+by = "cpl-cases merge"
+check = "case.shards"
+
+[[file]]
 path = "plan/next/ci-wall.tsv"
 kind = "trend"
 by = "cargo xtask ciwall"

@@ -10,7 +10,7 @@
 use cpl_api::dev::Build;
 use cpl_api::{Change, FileId, Workspace};
 use cpl_cases::run::all_cases;
-use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::shard::{picker, shard_spec};
 use cpl_cases::{header_input, parse_header, Expect};
 use cpl_ir::run::{Io, Outcome, RunInput};
 use cpl_ir::session::{Backend, Ran, Session};
@@ -112,14 +112,14 @@ fn every_session_ends_as_the_one_shot_run() {
     // CI splits the cases into the conformance run's shards; `CPL_NEXT_ONLY` narrows them for
     // a quick local loop.
     let only = cpl_env::NEXT_ONLY.text();
-    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)));
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {
             only.as_ref()
                 .is_none_or(|o| o.split(',').any(|p| id.contains(p)))
         })
-        .filter(|(id, _)| shard.is_none_or(|(i, n)| in_shard(id, i, n)))
+        .filter(|(id, _)| mine(id))
         .collect();
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
     let next = AtomicUsize::new(0);

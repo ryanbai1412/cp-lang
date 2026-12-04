@@ -19,7 +19,6 @@ pub use judge::*;
 pub use proc::*;
 pub use worker::*;
 
-use crate::shard::in_shard;
 use crate::{discover, status};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -130,16 +129,15 @@ pub fn all_cases(root: &Path) -> Vec<(String, PathBuf)> {
     cases
 }
 
-/// Each case's verdict and how long it took, the cases the last full run timed slowest started
-/// first, so no slow case is left running alone at the end.
+/// Each case's verdict and how long it took, the cases the last full run timed slowest (else
+/// those [`crate::shard::COSTS`] says cost most) started first, so no slow case is left running
+/// alone at the end.
 pub fn longest_first(root: &Path, cases: &[(String, PathBuf)]) -> Vec<(Vec<Said>, Duration)> {
     let last =
         std::fs::read_to_string(root.join("target/cpl-driver/times.tsv")).unwrap_or_default();
-    let last: BTreeMap<&str, u64> = (last.lines())
-        .filter_map(|l| l.split_once('\t'))
-        .filter_map(|(id, ms)| Some((id, ms.trim().parse().ok()?)))
-        .collect();
-    let took = |id: &str| last.get(id).copied().unwrap_or(0);
+    let last = crate::shard::parse_costs(&last);
+    let costs = crate::shard::read_costs(root);
+    let took = |id: &str| last.get(id).or(costs.get(id)).copied().unwrap_or(0);
     let mut order: Vec<usize> = (0..cases.len()).collect();
     order.sort_by_key(|&i| std::cmp::Reverse(took(&cases[i].0)));
     let ran = parallel::parallel(&order, |&i| {
@@ -228,7 +226,7 @@ pub fn record(r: &Record) -> Result<(), String> {
         ));
     }
     let shard = r.shard;
-    let mine = |id: &str| shard.is_none_or(|(i, n)| in_shard(id, i, n));
+    let mine = crate::shard::picker(root, shard);
     cases.retain(|(id, _)| mine(id));
     let verdicts = longest_first(root, &cases);
 

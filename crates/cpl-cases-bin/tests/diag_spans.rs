@@ -13,7 +13,7 @@
 
 use cpl_api::{Change, Depth, Diagnostic, FileId, Snapshot, Workspace};
 use cpl_cases::run::all_cases;
-use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::shard::{picker, shard_spec};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -102,14 +102,14 @@ fn over_cases(
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root = here.parent().and_then(Path::parent).unwrap();
     let only = cpl_env::NEXT_ONLY.text();
-    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let mine = picker(root, cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s)));
     let cases: Vec<(String, PathBuf)> = all_cases(root)
         .into_iter()
         .filter(|(id, _)| {
             only.as_ref()
                 .is_none_or(|o| o.split(',').any(|p| id.contains(p)))
         })
-        .filter(|(id, _)| shard.is_none_or(|(i, n)| in_shard(id, i, n)))
+        .filter(|(id, _)| mine(id))
         .collect();
     if cases.is_empty() {
         return (1, Vec::new());

@@ -7,7 +7,7 @@
 //! `CPL_BLESS=1` records it. `CPL_NEXT_SHARD=i/n` checks one shard, as CI's conform job does.
 
 use cpl_api::{Change, Depth, FileId, Severity, Workspace};
-use cpl_cases::shard::{in_shard, shard_spec};
+use cpl_cases::shard::{read_costs, shard_spec, Shards};
 use cpl_cases::status::{self, Change as Moved, Key, Row, Rows};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -104,9 +104,16 @@ fn check_all(root: &Path, paths: &[String]) -> Rows {
 #[test]
 fn every_corpus_port_has_its_recorded_check() {
     let root = root();
-    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
-    let mine = |p: &str| shard.is_none_or(|(i, n)| in_shard(p, i, n));
     let on_disk = ports(&root);
+    let shard = cpl_env::NEXT_SHARD.text().map(|s| shard_spec(&s));
+    let dealt = shard.map(|(i, n)| {
+        let costs = read_costs(&root);
+        (
+            i,
+            Shards::deal(on_disk.iter().map(String::as_str), &costs, n),
+        )
+    });
+    let mine = |p: &str| dealt.as_ref().is_none_or(|(i, s)| s.contains(p, *i));
     assert!(on_disk.len() > 500, "{} corpus ports", on_disk.len());
     let paths: Vec<String> = on_disk.iter().filter(|p| mine(p)).cloned().collect();
     let got = check_all(&root, &paths);

@@ -3,7 +3,7 @@
 /// `f` over `items` on every core but two, the results in order: each thread takes the next
 /// item as it frees up, so the g++ builds overlap, and a rebuild never queues behind a run.
 pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    let threads = std::thread::available_parallelism().map_or(4, |n| n.get().saturating_sub(2));
+    let threads = std::thread::available_parallelism().map_or(4, |n| threads(n.get()));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..threads.min(items.len()).max(1))
@@ -26,4 +26,9 @@ pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Ve
     });
     done.sort_by_key(|(i, _)| *i);
     done.into_iter().map(|(_, r)| r).collect()
+}
+
+/// The threads [`parallel`] runs on a machine with `cores` cores.
+pub fn threads(cores: usize) -> usize {
+    cores.saturating_sub(2)
 }
