@@ -92,7 +92,7 @@ Compared after drafting with `handbook/language/modules-and-powers.md` ("No stdl
 |---|---|---|
 | Closed table of roles (option, show, print, write, iteration, todo, prelude, ...), one std filler per role, found only through the table | roles mentioned | adopt; the table is the compiler's whole knowledge of std (with intrinsics) |
 | `spec/lib/inventory.md`: C++/Python/Rust/ACL spelling to CP Lang name; doubles as the alias table for `cpl doc` search; tested by cpl-doc | vocabulary table invented | adopt the inventory as the vocabulary source; add the "new public name must be in the vocabulary" check on top |
-| `spec/lib/std-api.snapshot`: 2,248 public signatures, CI fails on unreviewed change | not covered | adopt as the std public-surface guard (G4), run by xtask instead of `scripts/ci.py` |
+| `spec/lib/std-api.snapshot`: 2,248 public signatures, CI fails on unreviewed change | not covered | adopt as the std public-surface guard (G4), run by xtask instead of the deleted `ci.py` |
 | `/// cost: \(O(n)\)` doc lines already on 2,342 items | fixed cost syntax proposed | adopt the existing syntax; the checker parses it into the cost fact; a public item without one fails |
 | `std-models` conformance cases as std's tests | per-module `std/tests/` | keep mine; move cases when the runner lands, not before |
 | No clean-check gate, no allocation counter for views, no user-impl instantiation cases, no stated-vs-measured cost check | present | keep mine |

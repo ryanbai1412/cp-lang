@@ -337,7 +337,7 @@ gates. 26 of the 52 planned checks are built.
 
 ## The slop drill (p2.10)
 
-`cargo xtask drill` applies each seeded slop patch to a scratch copy of the tree, runs the
+The drill command (**missing** until p2.10) applies each seeded slop patch to a scratch copy of the tree, runs the
 guard that should refuse it, and requires that exact guard to fail with its rule name. The
 fixtures live in `tests/drill/`; there is one per threat marked guarded, plus one per gap as it
 closes. The drill runs in blocking CI. A guard edit that stops refusing its fixture fails the

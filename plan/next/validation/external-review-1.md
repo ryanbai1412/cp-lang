@@ -178,7 +178,7 @@ Agents optimize against the check they see.
 
 ## Low
 
-- **L1** `architecture.md` §What this keeps: "driver (`cpl-dev`, 14k lines)". `src` is 10,492 lines (14k presumably counts bins and tests). Numbers in the doc that are never checked go stale. *Verified.* Fix: generate them (`xtask loc`).
+- **L1** `architecture.md` §What this keeps: "driver (`cpl-dev`, 14k lines)". `src` is 10,492 lines (14k presumably counts bins and tests). Numbers in the doc that are never checked go stale. *Verified.* Fix: generate them (`cargo xtask gap` now measures the crate line counts).
 - **L2** Guardrail 5 (`architecture.md`): "a new `pub` item … needs the arch file to list it". Editing the arch file is as cheap as adding the `pub`. *Inferred.* Fix: a public-surface snapshot diff that needs a `log.md` decision id.
 - **L3** `guardrails.md` §7 keeps the `frozen` and `shims` rules "until the old pipeline is deleted", with no expiry check. *Verified.* Fix: an `xtask exit` check that fails while they are still present after the phase.
 - **L4** `syntax.md` item splitting at "column 0 outside brackets" bakes a layout rule into the language. It is fine, but say so in the spec (it is a lexical rule users can trip on). *Inferred.*

@@ -29,7 +29,8 @@ pub struct JudgeProfile { pub name: String, pub compiler: Compiler, pub std: Cxx
 pub fn profiles(cfg: &Config) -> Vec<JudgeProfile>;
 ```
 
-Release is `cargo xtask release <version>`: builds every target in a pinned toolchain
+Release is an xtask `release <version>` command (**missing** until p2.7 brings the release
+workflows back): builds every target in a pinned toolchain
 container, writes `SHA256SUMS`, and a second build compares hashes.
 
 ## 3. Data flow

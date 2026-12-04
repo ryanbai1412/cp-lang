@@ -89,7 +89,7 @@ target = "pass"
 [[metric]]
 name = "viewer_unit"
 command = "node tools/trace/trace.test.cjs && node tools/trace/state.test.cjs"
-today = "63/63 pass (39 trace + 24 state), in scripts/check.sh; browser test crates/cpl-cli/tests/trace_browser.rs passes 3 tests on CI (run 45092808001) and fails instead of skipping when CI has no Chrome"
+today = "63/63 pass (39 trace + 24 state), in the deleted check.sh, so no gate runs them now (missing); browser test crates/cpl-cli/tests/trace_browser.rs passes 3 tests on CI (run 45092808001) and fails instead of skipping when CI has no Chrome"
 target = "pass, plus a browser test, both in the gate"
 
 [[metric]]

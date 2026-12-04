@@ -104,7 +104,7 @@ weekly nightly reports CI minutes per suite (`ci.cost-visible`).
 | `xtask check` on a one-crate change | < 60 s (`loop.focused`) | recorded per run |
 | one-line compiler edit to `cpl` rebuild | < 20 s (`loop.rebuild`) | nightly, debug profile |
 | all guards on the whole tree | < 15 s | blocking CI step time |
-| loop time per hour | < 5 min (`eng.loop-budget`) | `xtask loop` sums the local record |
+| loop time per hour | < 5 min (`eng.loop-budget`) | `cargo xtask bench-loop` records each loop in `plan/next/loop.tsv`; summing it per hour is **missing** (p2.11) |
 
 ## 5d. Tests
 

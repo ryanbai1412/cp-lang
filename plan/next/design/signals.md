@@ -276,7 +276,8 @@ fail a case instead of passing.
    and must agree; mutated corpus files must never crash a stage (an internal error is a
    finding); every finding is reduced (6) and stored as a candidate case under
    `tests/fuzz/found/`. Background or nightly; seeds are recorded so a finding replays.
-5. **Ownership generator:** `xtask gen own --rule R05.7 --n 500` builds small programs over the
+5. **Ownership generator:** an xtask `gen own --rule R05.7 --n 500` command (**missing**: no
+   step in `plan/next/migration.md` builds it yet; `cargo xtask fuzz` is the nearest) builds small programs over the
    rule × value-kind × context grid and runs checker vs oracle. Background or CI only.
 5. **Coverage grid:** every spec rule × kind × context cell has a case; `xtask arch` fails on
    an empty cell. Same pattern for other chapters as they are gridded.

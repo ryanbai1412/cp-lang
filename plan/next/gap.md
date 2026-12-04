@@ -80,7 +80,7 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 - Delete in p1.3: `ci_unstick.py` (referenced by nothing), and `retry.py` / `retry.sh` (no
   retries to hide flakes; drop the ci-checklist line). `guard.py` runs in `.githooks/pre-commit`
   and is replaced by the new hook, not deleted first. The others are reached through a caller
-  (`scripts/ci.py` alone runs `skill-prose.py`, `review-check.py`, `grammar-fuzz.py`, ...;
+  (the deleted `ci.py` alone ran `skill-prose.py`, `review-check.py`, `grammar-fuzz.py`, ...;
   `justfile` runs `status.py`); each is decided when its caller is replaced in p1.3, and ends
   either named by `suite.declared` or deleted.
 - Workflows: `ci.yml` becomes the blocking tier (< 10 min). `full.yml`, `ci-slow.yml`,

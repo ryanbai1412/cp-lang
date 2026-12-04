@@ -133,8 +133,8 @@ a run, and a review sees regressions as diff lines.
 
 **Tiers, by cost:**
 
-- *Hot loop* (seconds, every edit): `cargo xtask t <crate|case-prefix>`
-  builds once, runs the touched crate's unit tests and the matching cases
+- *Hot loop* (seconds, every edit): `cargo xtask test <crate>` and
+  `cargo xtask cases <case-prefix>` build once, run the touched crate's unit tests and the matching cases
   front-end only (no C++). Target: under 30 s warm.
 - *Hook* (under 5 s): rustfmt on staged files and `xtask arch`.
 - *CI blocking* (under 10 min wall, sharded): clippy, all unit tests, every

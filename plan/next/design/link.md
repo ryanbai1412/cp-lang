@@ -272,7 +272,7 @@ The set algorithm, canonicalization, events, shares, via, origins, the `Reachabl
 
 | # | Subject | What |
 |---|---|---|
-| C0 | `tools: add cargo xtask same-ir <rev>` | 7.1's checker and `cpl-dev emitted FILE [--events]`; the `refactor.same-ir` row in `plan/next/checks.toml` (below); `core-08/walk-of-a-field-that-grows-is-e0319.cp`; `link_never_runs_on_a_program_with_errors`; the gap.md rows of section 2 |
+| C0 | `tools: add a same-ir xtask command` | 7.1's checker and `cpl-dev emitted FILE [--events]`; the `refactor.same-ir` row in `plan/next/checks.toml` (below); `core-08/walk-of-a-field-that-grows-is-e0319.cp`; `link_never_runs_on_a_program_with_errors`; the gap.md rows of section 2 |
 | C1 | `codegen(link): move the passes over a linked program out of lib.rs` | `values.rs`, `finite.rs`; `thread_values`'s nested `uses` becomes `Uses`; `Rw::no_source` a plain field |
 | C2 | `codegen(link): hold taken bodies without cells` | `Taken`; `body`/`take`/`absorb`/`adds`/`lent_key` take `&mut self`; `Rc` -> `Arc`; `arch.no-cell` check and `[no-cell]` section; `Send + Sync` assertion |
 | C3 | `codegen(link): group link's state by what owns it` | `Linker`, `Caches`, `Instances`, `Copies`, `Shapes`, `Globals`; `table.rs`, `shapes.rs`, `globals.rs`; fields private |
@@ -290,15 +290,14 @@ C7–C9 close p1.9's link row and follow db.md 5c exactly; each gets the same pr
 id = "refactor.same-ir"
 tier = "local"
 oracle = "diagnostics, emitted() plain and with events, and link's sorted Reach list are byte-identical to <rev> on every conformance case, driver program and corpus problem; the head run twice agrees with itself"
-built = true
-run = "cargo xtask same-ir"
+built = false  # until C0 adds the same-ir command
 ```
 
 ## 7. Proof
 
 ### 7.1 `refactor.same-ir`
 
-`cargo xtask same-ir <rev>` builds `cpl-dev` at `<rev>` (a worktree under `target/same-ir/`,
+The same-ir command (**missing** until C0 lands), given `<rev>`, builds `cpl-dev` at `<rev>` (a worktree under `target/same-ir/`,
 sharing `CARGO_TARGET_DIR=target/same-ir` so only changed crates rebuild) and at the checkout.
 For every case in `spec/conformance`, `crates/cpl-driver/tests/programs` and `corpus/problems`
 it compares: the diagnostics with `Msg.origin` masked (it is `#[track_caller]` and moves with

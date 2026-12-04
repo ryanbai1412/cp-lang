@@ -39,7 +39,7 @@ program(root, Job::local) + alts/gens/checks from roots()
   -> save d.tests/stress-<seed>.in, report diff and first disagreeing part
 ```
 
-All state is files (`journeys.md` F7.1); `cpl trace` opens the saved input directly.
+All state is files (`journeys.md` F7.1); `cpl run --trace` opens the saved input directly.
 
 ## 3a. Generation from the input model
 

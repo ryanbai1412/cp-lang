@@ -48,7 +48,7 @@ target = "<= 600000"
 [[metric]]
 name = "docs_only_eval_pass"
 command = "python3 scripts/writable-from-docs.py --manifest research/writable-from-docs-set.json"
-today = "not runnable: corpus/statements/ absent, scripts/fetch-statement.py deleted; last recorded 49/55 (research/writable-from-docs.json)"
+today = "not runnable: corpus/statements/ absent, fetch-statement.py deleted; last recorded 49/55 (research/writable-from-docs.json)"
 target = ">= 52/55"
 
 [[metric]]

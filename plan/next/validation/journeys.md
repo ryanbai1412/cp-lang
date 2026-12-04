@@ -114,7 +114,7 @@ file state, F7 trace `compare`, F9 `costs_under` (api) used by cli `explain`. Ne
 
 - R1 (J4 contest): `cpl build` copies to the clipboard; clipboard access is a process concern,
   so it lives in cli, not api. Confirmed in cli.md section 1; no change.
-- R2 (J7 wrong answer): `cpl stress` -> saved input -> `cpl trace` needs the trace crate to
+- R2 (J7 wrong answer): `cpl stress` -> saved input -> `cpl run --trace` needs the trace crate to
   accept a saved stress input path directly; trace `record` takes `RunInput`, which the cli
   builds from the path. No change.
 - R3 (J3 configure): the editor reads lint levels from `cp.toml` through the LSP; LSP must reload

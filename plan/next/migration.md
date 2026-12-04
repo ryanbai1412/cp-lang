@@ -56,7 +56,7 @@ p2.7, p2.8, p2.10, p2.11. Tool steps rebuild on the api; there is no old binary 
 | p2.7 fmt, doc, wasm | doc and wasm rebuilt on api, fmt kept; site and release workflows return; wasm last | p2.3-p2.6 | M | `case.doc-examples`, `docs.fresh`, `wasm.size`, `fmt.pure` |
 | p2.8 acceptance | friend-run scripted acceptance on the rebuilt `cpl` | p2.7 | M | `accept.friend-run` passes |
 | p2.9 delete, rename | done 2026-12-02 (e0ff40be7, 62db08504): old pipeline, cpl-facade, cpl-conform and the tools on them deleted; `cpl-next-*` renamed to contract names | p1.6 | S | crates gone |
-| p2.10 slop drill | `xtask drill`: one seeded slop patch per guarded threat in `validation/slop-threats.md`, each refused by exactly its guard; the open gaps ranked there get guards (one-owner scan, `expect:`/guard-edit commit rules, declared check scopes, failure signatures on grouped debt, mutation sampling, `case.rules` per chapter, `escapes.toml`) | p2.8 | L | `drill.slop` |
+| p2.10 slop drill | a `drill` xtask command (**missing** until this step): one seeded slop patch per guarded threat in `validation/slop-threats.md`, each refused by exactly its guard; the open gaps ranked there get guards (one-owner scan, `expect:`/guard-edit commit rules, declared check scopes, failure signatures on grouped debt, mutation sampling, `case.rules` per chapter, `escapes.toml`) | p2.8 | L | `drill.slop` |
 | p2.11 loop speed | full front-end-only corpus run < 3 min local; one changed case < 10 s; one-line compiler edit rebuild < 20 s | p1.7 | M | `bench.loop-full` |
 
 p1.8 runs in gaps when a step is blocked. p2.11 runs whenever the loop costs more than 5 min/hour.

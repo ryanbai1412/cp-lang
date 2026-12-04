@@ -42,7 +42,7 @@ survive edits that do not touch the statement.
 
 A recording stores only what makes the run reproducible: the header line. Events are never
 written at record time; `events(window)` derives them by re-executing from checkpoints, and the
-lines below are the format of that derived stream (`cpl trace --json`). Record-time overhead is
+lines below are the format of that derived stream (`cpl run --trace --json`). Record-time overhead is
 checkpointing only (`debug.replay-overhead`, external review H1).
 
 
