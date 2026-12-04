@@ -324,6 +324,15 @@ oracle = "every cp example in skills/ checks and runs with its output; a form th
 built = true
 run = "python3 scripts/skill-gen.py --check --cpl target/debug/cpl"
 
+[[check]]
+id = "gen.current"
+step = "p1.3"
+tier = "blocking"
+oracle = "every pre-commit-tier file in gen.toml equals what its generator writes; traits cases owed in traits.toml's owed list only shrink"
+# Built: ci.yml's test job runs it on every push (about 1.5 s, over the hook's sub-second bar).
+built = true
+run = "python3 scripts/gen.py --check"
+
 # --- phase 2 -----------------------------------------------------------------------------------
 
 [[check]]

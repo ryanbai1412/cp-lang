@@ -1,8 +1,9 @@
 # Every committed generated file: what writes it, from what, and where it is
 # checked. `just gen` rewrites them; `scripts/gen.py --check` fails on drift in
-# the `pre-commit` ones, `--ci` adds the `ci` ones. No gate runs `gen.py` since
-# the old pipeline's commit tier was deleted; the commit hook checks the skill
-# pages alone (check skill.current). `check = "diff"` means: rerun `write`,
+# the `pre-commit` ones, `--ci` adds the `ci` ones. ci.yml's test job runs
+# `gen.py --check` on every push (check gen.current); no gate runs `--ci` (**missing**:
+# lexer and textmate call `cpl setup`, which cpl doesn't have). The commit hook
+# checks the skill pages (check skill.current). `check = "diff"` means: rerun `write`,
 # compare, restore.
 # tier: pre-commit (fast, every commit), ci (slow or needs a tool), manual
 # (a measurement over history; rewritten only by its own command).

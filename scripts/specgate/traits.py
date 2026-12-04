@@ -149,8 +149,16 @@ def run(a) -> list[Problem]:
             problems.append(Problem(f"traits.toml case {key}", "no such claim or method"))
         else:
             cases[(tr, ty, m)] = c
-    problems += [Problem("traits.toml", f"no case: {'/'.join(t)} (write one)") for t in sorted(need - set(cases))]
-    problems += [Problem("traits.toml", f"no case: {tr}.{m}'s default on any claimer that keeps it (write one)")
-                 for (tr, m), ts in sorted(kept.items()) if not ts & set(cases)]
+    missing = ["/".join(t) for t in sorted(need - set(cases))]
+    missing += [f"{tr}.{m} default" for (tr, m), ts in sorted(kept.items()) if not ts & set(cases)]
+    owed = set(data.get("owed", []))
+    for k in missing:
+        if k in owed:
+            print(f"spec-gate traits: owed: {k}")
+        else:
+            problems.append(Problem("traits.toml", f"no case: {k} (write one, or the gate can't pass)"))
+    problems += [Problem("traits.toml", f"owed {k} has its case or no claim; drop it from owed")
+                 for k in sorted(owed - set(missing))]
+    print(f"spec-gate traits: {len(owed & set(missing))} owed case(s)")
     want = {f"{tr}/{ty}--{m}.cp": case_text(c) for (tr, ty, m), c in cases.items()}
     return problems + specgate.sync(conf / "traits", want, a.write, "traits", "**/*.cp")

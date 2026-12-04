@@ -137,7 +137,7 @@ Targets and today's numbers live in `plan/domains/infra/metrics.toml`.
 | Main is usually green | % of time the newest finished run is green | Process: the sheriff fixes or reverts within 15 min | **missing**: a recorded metric |
 | CI tests all three OSes | jobs per OS that block main | [ci/R29](../guidelines/ci-checklist.md#cir29): `cli`, `vscode` matrices on Linux, macOS, Windows; `os.yml` | `scripts/test_workflows.py` |
 | Tests are never weakened to go green | removed or ignored tests per commit | Review | **missing**: the debt ratchet that counted `rust_ignore` was deleted |
-| Generated files stay current | stale generated files on main | `scripts/gen.py --check` runs in no gate (**missing**); the commit hook checks the stdlib skill pages (skill.current) | `python3 scripts/skill-gen.py --drift` in `.githooks/pre-commit` |
+| Generated files stay current | stale generated files on main | `scripts/gen.py --check` in ci.yml's test job (gen.current); its `--ci` tier runs in no gate (**missing**); the commit hook checks the stdlib skill pages (skill.current) | `python3 scripts/gen.py --check`; `python3 scripts/skill-gen.py --drift` in `.githooks/pre-commit` |
 
 ### Releases and installers
 

@@ -95,6 +95,8 @@ def main(argv):
             sys.stdout.write(out if out.endswith("\n") else out + "\n")
         elif code is None:
             print(f"gen: {e['name']}: {out}")
+        else:
+            sys.stdout.write("".join(ln for ln in out.splitlines(True) if ": owed" in ln))
         print(f"gen: {e['name']:13} {time.monotonic() - t0:4.1f}s {status}")
     if failed:
         print(f"gen: {', '.join(failed)} stale or failing; run: just gen" if check else "gen: failed")

@@ -151,6 +151,8 @@ jobs:
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152
+      # gen.current: every pre-commit-tier generated file matches its generator (about 1.5 s).
+      - run: python3 scripts/gen.py --check
       - run: cargo xtask test --all
       # The fast profile skips slow_ tests; the corpus-walking step below runs cpl-driver's and
       # cpl-cases-bin's, this every other crate's.

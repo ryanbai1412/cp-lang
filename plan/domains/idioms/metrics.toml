@@ -19,7 +19,7 @@ note = "Known-20 regression baseline: round 3, a cold agent given only skills/cp
 
 [[metric]]
 name = "skill_check"
-command = "uv run python scripts/skill-gen.py --check --cpl target/debug/cpl  # in no gate since check.sh was deleted"
+command = "python3 scripts/skill-gen.py --check --cpl target/debug/cpl  # nightly (skill.examples)"
 today = "ok on main, 50 files, 76 cp blocks verified"
 target = "on main, in the fast gate, 0 drift, every cp block checks"
 
