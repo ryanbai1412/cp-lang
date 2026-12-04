@@ -43,4 +43,5 @@ Status: draft for 0.3.0. Sources: `plan/50-debugging.md`, decisions 41,
   generators and closures, watch expressions in the language, and
   reverse step over the recorded run (Rtrace.5).
 - Interpreter and C++ agree on every program, including on input they
-  reject; the differential tests `scripts/check.sh` runs check it (Rtrace.6).
+  reject; the differential tests the deleted `check.sh` ran checked it (Rtrace.6);
+  **missing**: no step in `plan/next/migration.md` brings them back yet.

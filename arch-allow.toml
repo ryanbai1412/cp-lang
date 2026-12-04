@@ -47,15 +47,6 @@
 "plan/next/validation/slop-threats.md" = 1
 "skills/cp-lang/stdlib/README.md" = 1
 "skills/cp-lang/stdlib/laws.md" = 1
-"spec/SUBSET.md" = 1
-"spec/conformance/README.md" = 1
-"spec/conformance/REMOVED.md" = 1
-"spec/conformance/matrix.toml" = 1
-"spec/core/06-control-functions.md" = 1
-"spec/core/13-lowering.md" = 1
-"spec/lints.md" = 1
-"spec/tools/cli.md" = 3
-"spec/tools/trace-debug.md" = 1
 
 [driver-surface]
 "crates/cpl-driver/src/lib.rs" = 12

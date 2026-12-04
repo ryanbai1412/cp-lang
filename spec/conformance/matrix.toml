@@ -1,4 +1,4 @@
-# Feature x consumer matrices. scripts/conformance-matrix.py writes one case
+# Feature x consumer matrices. `scripts/spec-gate.py matrix --write` writes one case
 # per cell to spec/conformance/matrix/<matrix>/<row>--<col>.cp. A cell with
 # no case fails the gate unless [<matrix>.na] gives a reason.
 # Templates use $name for the row's fields; scope wraps the form's body.

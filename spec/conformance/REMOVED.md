@@ -1,7 +1,7 @@
 # Removed cases
 
 A conformance case or new-pipeline test leaves only with a line here naming it and why
-(`scripts/debt-ratchet.py`, `next_cases_removed`).
+(the deleted debt ratchet's `next_cases_removed` checked it; **missing** since).
 
 - `spec/conformance/core-12/aka-on-an-operator-trait-keeps-own-methods.cp`: replaced by
   `aka-on-an-operator-fn-keeps-own-methods.cp`. `@aka(pow)` moved from the `@operator` trait to

@@ -424,8 +424,9 @@ library or by this spec:
   fn it teaches, not as a lint in the linter: std's own idiom lints are
   `@lint` declarations in `std/`, and the linter keeps only lints a pattern
   can't state (one that reads types or proven facts, or spans more than one
-  block). The `rust_idiom_lints` counter in `scripts/debt-ratchet.py`
-  counts the rest and is held at 0 (decision 512). (R06.4.10)
+  block). The deleted debt ratchet's `rust_idiom_lints` counter
+  counted the rest and held it at 0 (decision 512); **missing** until p2.6
+  rebuilds lint. (R06.4.10)
 
 User libraries declare their own decorators as ordinary generic
 functions over function types, and their own tool roles with `marker`

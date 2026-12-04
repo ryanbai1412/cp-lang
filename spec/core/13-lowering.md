@@ -231,6 +231,7 @@ Rules every row follows:
 
 Each row gets one snippet `tests/cost/<form>.cp` plus assertions on its
 emitted C++ (e.g. no `std::function`, no allocation inside the loop, the
-expected integer width) and on `cpl explain --json`. `scripts/check.sh`
-runs them; a new core form lands with its row and snippet in the same
+expected integer width) and on `cpl explain --json`. No gate runs them
+since `check.sh` was deleted (**missing**, and no step in `plan/next/migration.md`
+brings it back yet); a new core form lands with its row and snippet in the same
 commit.
