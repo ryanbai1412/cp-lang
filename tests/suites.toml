@@ -165,6 +165,16 @@ cmd = "cargo nextest run --profile gate -p cpl-cases-bin --test hostile_growth"
 files = ["crates/cpl-cases-bin/tests/hostile_growth.rs"]
 
 [[suite]]
+id = "cpl-cases-bin.prefix-all"
+component = "cases"
+tier = "N"
+budget_s = 2700
+reqs = []
+cmd = "CPL_RECOVER_ALL=1 cargo test -p cpl-cases-bin --test recovery_mutants slow_no_prefix"
+ci = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_"
+files = ["crates/cpl-cases-bin/tests/recovery_mutants.rs"]
+
+[[suite]]
 id = "bench.corpus-front"
 component = "cases"
 tier = "N"

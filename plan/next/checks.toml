@@ -1460,10 +1460,11 @@ tier = "nightly"
 oracle = "damage points whose Missing node exists and has a type; ratcheted"
 # Through the api's check_only: each MissingExpr in a mutant's damaged lines inside a fn body
 # needs a node at its span whose type is not `<error>` (the top level's wait for K1). Nightly and
-# ratcheted per shard as `recover.missing-typed.N` in tests/metrics.toml; blocking at 0.
+# ratcheted per shard as `recover.missing-typed.N` in tests/metrics.toml (`.prefix.N` for the
+# prefix family: every token prefix of 30 solutions); blocking at 0.
 built = true
-run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }}"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
+run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }} && cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_${{ matrix.shard }}"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7, slow_no_prefix_breaks_an_editor_answer_0, slow_no_prefix_breaks_an_editor_answer_1, slow_no_prefix_breaks_an_editor_answer_2, slow_no_prefix_breaks_an_editor_answer_3, slow_no_prefix_breaks_an_editor_answer_4, slow_no_prefix_breaks_an_editor_answer_5, slow_no_prefix_breaks_an_editor_answer_6, slow_no_prefix_breaks_an_editor_answer_7"
 
 [[check]]
 id = "recover.no-internal"
@@ -1472,10 +1473,11 @@ tier = "blocking"
 oracle = "0 E9999 over every mutant, replay step and fuzz input"
 # Mutants only so far, and of them the gate's sample: PER_KIND of each damage kind drawn by the
 # commit hash from tests/mutations.toml's set. The nightly's full set fails on a panic and lists
-# its E9999s; replay and fuzz join when they are built.
+# its E9999s. The prefix family (every token prefix of 30 solutions) runs one prefix per solution
+# at the gate and all of them nightly, the same way. Replay and fuzz join when they are built.
 built = true
 run = "cargo nextest run --profile gate -p cpl-driver -p cpl-cases-bin"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7, slow_no_prefix_breaks_an_editor_answer_0, slow_no_prefix_breaks_an_editor_answer_1, slow_no_prefix_breaks_an_editor_answer_2, slow_no_prefix_breaks_an_editor_answer_3, slow_no_prefix_breaks_an_editor_answer_4, slow_no_prefix_breaks_an_editor_answer_5, slow_no_prefix_breaks_an_editor_answer_6, slow_no_prefix_breaks_an_editor_answer_7"
 
 [[check]]
 id = "recover.stable-after"
@@ -1491,10 +1493,11 @@ tier = "nightly"
 oracle = "identifiers of the damaged item before the damage and not reading its bindings answer exactly as intact (100%)"
 # Through the api's hover (title and type), against the intact file. "Before" ends at the line
 # opening the outermost bracket the damage is inside: `max(` resolves by its arguments. Nightly and
-# ratcheted per shard as `recover.stable-before.N` in tests/metrics.toml; blocking at 0.
+# ratcheted per shard as `recover.stable-before.N` in tests/metrics.toml (`.prefix.N` for the
+# prefix family, whose damage is all it cut off); blocking at 0.
 built = true
-run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }}"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
+run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }} && cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_${{ matrix.shard }}"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7, slow_no_prefix_breaks_an_editor_answer_0, slow_no_prefix_breaks_an_editor_answer_1, slow_no_prefix_breaks_an_editor_answer_2, slow_no_prefix_breaks_an_editor_answer_3, slow_no_prefix_breaks_an_editor_answer_4, slow_no_prefix_breaks_an_editor_answer_5, slow_no_prefix_breaks_an_editor_answer_6, slow_no_prefix_breaks_an_editor_answer_7"
 
 [[check]]
 id = "recover.stable-cross-item"
@@ -1504,10 +1507,11 @@ oracle = "identifiers in items whose signature dependencies exclude the damaged 
 # Through the api's hover. Items are the outline's declarations and each top-level statement; the
 # dependencies are over-approximated by the words an item writes (a declaration declares what the
 # outline lists in it, a statement its bindings) until K1's item ids. Nightly and ratcheted per
-# shard as `recover.stable-cross-item.N` in tests/metrics.toml; blocking at 0.
+# shard as `recover.stable-cross-item.N` in tests/metrics.toml (`.prefix.N` for the prefix family);
+# blocking at 0.
 built = true
-run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }}"
-tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7"
+run = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }} && cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_${{ matrix.shard }}"
+tests = "slow_no_damage_breaks_an_editor_answer_0, slow_no_damage_breaks_an_editor_answer_1, slow_no_damage_breaks_an_editor_answer_2, slow_no_damage_breaks_an_editor_answer_3, slow_no_damage_breaks_an_editor_answer_4, slow_no_damage_breaks_an_editor_answer_5, slow_no_damage_breaks_an_editor_answer_6, slow_no_damage_breaks_an_editor_answer_7, slow_no_prefix_breaks_an_editor_answer_0, slow_no_prefix_breaks_an_editor_answer_1, slow_no_prefix_breaks_an_editor_answer_2, slow_no_prefix_breaks_an_editor_answer_3, slow_no_prefix_breaks_an_editor_answer_4, slow_no_prefix_breaks_an_editor_answer_5, slow_no_prefix_breaks_an_editor_answer_6, slow_no_prefix_breaks_an_editor_answer_7"
 
 [[check]]
 id = "run.agree"

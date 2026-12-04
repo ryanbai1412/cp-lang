@@ -74,6 +74,28 @@ jobs:
           CPL_RECOVER_ALL: "1"
         run: cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }} --nocapture
 
+  # cpl-cases-bin.prefix-all: the prefix family (every token prefix of 30 of tests/mutations.toml's
+  # solutions, CPL_RECOVER_ALL), one recovery_mutants shard per job. Fails on a panic and on a count
+  # above its ratchet in tests/metrics.toml: recover.stable-before.prefix.N,
+  # recover.stable-cross-item.prefix.N and recover.missing-typed.prefix.N.
+  prefix-all:
+    name: no prefix panics the editor (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - shell: bash
+        env:
+          CPL_RECOVER_ALL: "1"
+        run: cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_prefix_breaks_an_editor_answer_${{ matrix.shard }} --nocapture
+
   # bench.corpus-front: the release front end's p95 and max over the corpus, against budget. Its
   # own job, so a run over budget fails only this one.
   corpus-front:

@@ -15,6 +15,14 @@
 //! (check recover.far) per shard against `recover.far.N` in `tests/metrics.toml`. The files are
 //! dealt to `SHARDS` tests, so nextest runs them side by side and the nightly runs each in its
 //! own job.
+//!
+//! The prefix family (check.md 8, K0) is the dominant typing state: `PREFIXED` of the frozen
+//! files, spread over them, each cut after every token, typed forward in one warm workspace. A
+//! prefix keeps every answer invariant above, and the stability checks, with all it cut off as
+//! its damage; it is not held to recover.cause-local, since a name used before the code that
+//! declares it is typed is unresolved where it is used. The gate runs one prefix of each
+//! solution, drawn by the commit hash; the nightly runs every prefix and ratchets each count as
+//! `CHECK.prefix.N`.
 
 use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
 use cpl_base::tool::OutlineItem;
@@ -26,12 +34,15 @@ use std::path::{Path, PathBuf};
 
 /// The generator's description, frozen with the corpus it damages.
 const FROZEN: &str = "tests/mutations.toml";
-/// Bumped by any change to what the generator makes from a file and a seed.
-const GENERATOR: u32 = 2;
+/// Bumped by any change to what the generator makes from a file and a seed, the prefix family's
+/// included.
+const GENERATOR: u32 = 3;
 /// Solutions a refreeze takes, longest first.
 const LONGEST: usize = 200;
 /// Mutants of each damage kind in the commit gate's sample.
 const PER_KIND: usize = 8;
+/// Solutions the prefix family cuts after every token.
+const PREFIXED: usize = 30;
 const SHARDS: usize = 8;
 /// The checks whose findings the gate leaves to the nightly's ratchet, each counted per shard
 /// as `CHECK.N` in `tests/metrics.toml`.
@@ -349,6 +360,14 @@ impl Frozen {
             .collect()
     }
 
+    /// The prefix family's solutions: indices of `PREFIXED` files spread over the frozen list.
+    fn prefixed(&self) -> Vec<usize> {
+        let n = self.files.len();
+        (0..PREFIXED.min(n))
+            .map(|i| i * n / PREFIXED.min(n))
+            .collect()
+    }
+
     /// The mutants of one kind of damage to one file.
     fn mutants(&self, path: &str, src: &str, kind: &Kind) -> Vec<String> {
         let seed = self.seed.to_le_bytes();
@@ -400,6 +419,13 @@ fn frozen_files(kept: Option<Vec<String>>) -> Vec<String> {
     all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     all.truncate(LONGEST);
     all.into_iter().map(|(f, _)| f).collect()
+}
+
+/// `src` as typed forward: cut after each of its tokens.
+fn prefixes(src: &str) -> Vec<String> {
+    (tokens(src).into_iter())
+        .map(|t| src[..t.end].to_string())
+        .collect()
 }
 
 /// The per-commit sample's seed: the commit hash, or `CPL_RECOVER_SEED` to replay one.
@@ -525,6 +551,22 @@ fn a_refreeze_keeps_the_list_while_its_files_are_there() {
     ];
     assert_eq!(frozen_files(Some(gone)).len(), LONGEST);
     assert_eq!(frozen_files(None).len(), LONGEST);
+}
+
+#[test]
+fn the_prefix_family_types_its_solutions_forward() {
+    let picked = Frozen::read().prefixed();
+    assert_eq!(picked.len(), PREFIXED);
+    assert!(
+        picked.windows(2).all(|w| w[0] < w[1]),
+        "a solution is picked twice"
+    );
+    let src = "fn f(a: Int) -> Int:\n    a + 1\n";
+    let cut = prefixes(src);
+    assert_eq!(cut.len(), tokens(src).len());
+    assert_eq!(cut.first().map(String::as_str), Some("fn"));
+    assert_eq!(cut.last().map(String::as_str), Some(src.trim_end()));
+    assert!(cut.iter().all(|p| src.starts_with(p.as_str())));
 }
 
 /// What breaks in one answer: each finding, said in one line.
@@ -663,8 +705,9 @@ fn check(
     text: &str,
     src: &str,
     intact: &Intact,
+    cause_local: bool,
 ) -> (Vec<String>, Tally) {
-    let mut out = Vec::new();
+    let (mut out, mut tally) = (Vec::new(), Tally::default());
     let (file, new) = (
         FileId::new("program.cp"),
         FileId::new(&format!("fresh/{n}.cp")),
@@ -685,14 +728,17 @@ fn check(
     }
     fresh.apply(vec![Change::Remove { file: new }]);
     let f = s.file(&file).unwrap();
-    let (far, added) = nonlocal(
-        src,
-        &intact.diags,
-        text,
-        &f.diagnostics(Depth::Full).unwrap(),
-        &f.diagnostics(Depth::Syntax).unwrap(),
-    );
-    out.extend(far);
+    if cause_local {
+        let (far, added) = nonlocal(
+            src,
+            &intact.diags,
+            text,
+            &f.diagnostics(Depth::Full).unwrap(),
+            &f.diagnostics(Depth::Syntax).unwrap(),
+        );
+        out.extend(far);
+        tally.added = added;
+    }
     let answer = |at: usize| -> Fact {
         let h = f.hover(at as u32).unwrap()?;
         Some((h.title, h.ty))
@@ -712,12 +758,9 @@ fn check(
             missing.0, missing.1
         ));
     }
-    let tally = Tally {
-        added,
-        before: (before.0, before.1),
-        cross: (cross.0, cross.1),
-        missing: (missing.0, missing.1),
-    };
+    tally.before = (before.0, before.1);
+    tally.cross = (cross.0, cross.1);
+    tally.missing = (missing.0, missing.1);
     let syntax = f.diagnostics(Depth::Syntax).unwrap().len();
     let fixes: Vec<_> = (f.diagnostics(Depth::Full).unwrap().into_iter())
         .flat_map(|d| d.fixes)
@@ -929,8 +972,9 @@ fn unstable(
     let within =
         |at: usize, of: &[bool]| (all.iter().zip(of)).any(|((r, _), &d)| d && r.contains(&at));
     let stable: Vec<bool> = dependent.iter().map(|d| !d).collect();
+    let marks = brackets(src);
     // A name in the expression the damage is inside reads it: `max(` resolves by its arguments.
-    let cut = enclosing(src, lines.start).map_or(lines.start, |open| {
+    let cut = enclosing(&marks, lines.start).map_or(lines.start, |open| {
         src[..open].rfind('\n').map_or(0, |i| i + 1)
     });
     let mut out = [(0, 0, None), (0, 0, None)];
@@ -939,7 +983,14 @@ fn unstable(
             continue;
         }
         let reads_damaged = intact.decls[k].is_some_and(|d| within(d.start as usize, &damaged));
-        let check = if n.end <= cut && within(n.start, &damaged) && !reads_damaged {
+        // So does one whose statement names what another damaged item declares: a prefix cuts
+        // off every item after it, and `map(v => g(v))` resolves by the `g` it cut off.
+        let reads_cut = || {
+            let read = words(&src[statement(src, &marks, n.start)]);
+            (all.iter().zip(&damaged).zip(&declares))
+                .any(|(((r, _), &d), decl)| d && !r.contains(&n.start) && !read.is_disjoint(decl))
+        };
+        let check = if n.end <= cut && within(n.start, &damaged) && !reads_damaged && !reads_cut() {
             0
         } else if within(n.start, &stable) {
             1
@@ -972,15 +1023,13 @@ fn unstable(
     out
 }
 
-/// Where the outermost bracket still open at `at` opens, reading past comments and strings.
-fn enclosing(src: &str, at: usize) -> Option<usize> {
-    let (mut open, mut chars) = (Vec::new(), src[..at].char_indices().peekable());
+/// Each bracket outside comments and strings: where it is, and 1 opening or -1 closing.
+fn brackets(src: &str) -> Vec<(usize, i32)> {
+    let (mut out, mut chars) = (Vec::new(), src.char_indices().peekable());
     while let Some((i, c)) = chars.next() {
         match c {
-            '(' | '[' | '{' => open.push(i),
-            ')' | ']' | '}' => {
-                open.pop();
-            }
+            '(' | '[' | '{' => out.push((i, 1)),
+            ')' | ']' | '}' => out.push((i, -1)),
             '/' if chars.peek().is_some_and(|&(_, d)| d == '/') => {
                 while chars.next_if(|&(_, d)| d != '\n').is_some() {}
             }
@@ -998,7 +1047,39 @@ fn enclosing(src: &str, at: usize) -> Option<usize> {
             _ => {}
         }
     }
+    out
+}
+
+/// Where the outermost bracket still open at `at` opens, of `brackets`.
+fn enclosing(marks: &[(usize, i32)], at: usize) -> Option<usize> {
+    let mut open = Vec::new();
+    for &(i, d) in marks.iter().take_while(|(i, _)| *i < at) {
+        if d > 0 {
+            open.push(i);
+        } else {
+            open.pop();
+        }
+    }
     open.first().copied()
+}
+
+/// The lines of the statement `at` is in: from the line its outermost open bracket opens on
+/// through the first line end after `at` that closes every bracket opened since.
+fn statement(src: &str, marks: &[(usize, i32)], at: usize) -> Range<usize> {
+    let from = enclosing(marks, at).unwrap_or(at);
+    let start = src[..from].rfind('\n').map_or(0, |i| i + 1);
+    let (mut depth, mut next, mut end) = (0, marks.partition_point(|(i, _)| *i < start), at);
+    loop {
+        end = src[end..].find('\n').map_or(src.len(), |i| end + i);
+        while let Some(&(_, d)) = marks.get(next).filter(|(i, _)| *i < end) {
+            depth += d;
+            next += 1;
+        }
+        if depth <= 0 || end == src.len() {
+            return start..end;
+        }
+        end += 1;
+    }
 }
 
 /// The damaged byte range of `text`, which differs from `src` there only, widened to whole lines.
@@ -1137,114 +1218,222 @@ fn the_stability_checks_cut_items_and_expressions_where_written() {
         ("print(n)", false),
     ];
     assert_eq!(all, want);
-    let at = src.find("1, 2").unwrap();
-    assert_eq!(enclosing(src, at), src.find("add(\n").map(|i| i + 3));
-    assert_eq!(enclosing(src, src.find("print").unwrap()), None);
-    assert_eq!(enclosing("\"(\" x", 5), None);
+    let (at, marks) = (src.find("1, 2").unwrap(), brackets(src));
+    assert_eq!(enclosing(&marks, at), src.find("add(\n").map(|i| i + 3));
+    assert_eq!(enclosing(&marks, src.find("print").unwrap()), None);
+    assert_eq!(enclosing(&brackets("\"(\" x"), 5), None);
+    assert_eq!(&src[statement(src, &marks, at)], "let n = add(\n    1, 2)");
+    let print = src.find("print").unwrap();
+    assert_eq!(&src[statement(src, &marks, print)], "print(n)");
+}
+
+#[test]
+fn a_name_reading_an_item_the_prefix_cut_off_reads_the_damage() {
+    let src = "fn f(xs: List<Int>):\n    let t = xs.len()\n    let s = xs.map(v => g(v)).sum()\n    if t > 0:\n        print(s + t)\n\nfn g(v: Int) -> Int:\n    v * 2\n";
+    let intact = Intact::of(&mut Workspace::closed(), src);
+    let text = &src[..src.find("s + t").unwrap() + 1];
+    let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
+    let (found, tally) = check(&mut warm, &mut fresh, 0, text, src, &intact, false);
+    assert!(found.is_empty(), "{found:?}");
+    assert_eq!(tally.before.0, 0);
+    assert!(
+        tally.before.1 > 0,
+        "`len` is before the cut and reads nothing cut off"
+    );
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_0() {
-    no_damage_breaks_an_editor_answer(0);
+    sweep(Family::Mutants, 0);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_1() {
-    no_damage_breaks_an_editor_answer(1);
+    sweep(Family::Mutants, 1);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_2() {
-    no_damage_breaks_an_editor_answer(2);
+    sweep(Family::Mutants, 2);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_3() {
-    no_damage_breaks_an_editor_answer(3);
+    sweep(Family::Mutants, 3);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_4() {
-    no_damage_breaks_an_editor_answer(4);
+    sweep(Family::Mutants, 4);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_5() {
-    no_damage_breaks_an_editor_answer(5);
+    sweep(Family::Mutants, 5);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_6() {
-    no_damage_breaks_an_editor_answer(6);
+    sweep(Family::Mutants, 6);
 }
 
 #[test]
 fn slow_no_damage_breaks_an_editor_answer_7() {
-    no_damage_breaks_an_editor_answer(7);
+    sweep(Family::Mutants, 7);
 }
 
-fn no_damage_breaks_an_editor_answer(shard: usize) {
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_0() {
+    sweep(Family::Prefixes, 0);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_1() {
+    sweep(Family::Prefixes, 1);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_2() {
+    sweep(Family::Prefixes, 2);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_3() {
+    sweep(Family::Prefixes, 3);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_4() {
+    sweep(Family::Prefixes, 4);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_5() {
+    sweep(Family::Prefixes, 5);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_6() {
+    sweep(Family::Prefixes, 6);
+}
+
+#[test]
+fn slow_no_prefix_breaks_an_editor_answer_7() {
+    sweep(Family::Prefixes, 7);
+}
+
+/// The broken texts a sweep runs: the mutants, or the prefix family.
+#[derive(Clone, Copy, PartialEq)]
+enum Family {
+    Mutants,
+    Prefixes,
+}
+
+/// One shard of `family`: the gate's sample of it, or with `CPL_RECOVER_ALL` all of it.
+fn sweep(family: Family, shard: usize) {
     let frozen = Frozen::read();
     let (corpus, kinds) = (frozen.corpus(), kinds());
     let full = cpl_env::RECOVER_ALL.is_set();
-    let chosen = (!full).then(|| {
+    let seed = (!full).then(|| {
         let seed = commit_seed();
         eprintln!("sample seed {seed:016x}; replay with CPL_RECOVER_SEED={seed:016x}");
-        sample(&frozen, &corpus, &kinds, seed)
+        seed
     });
+    let mutants = family == Family::Mutants;
+    let chosen = (seed.filter(|_| mutants)).map(|seed| sample(&frozen, &corpus, &kinds, seed));
+    let files: Vec<usize> = match family {
+        Family::Mutants => (0..corpus.len()).filter(|i| i % SHARDS == shard).collect(),
+        Family::Prefixes => (frozen.prefixed().into_iter().enumerate())
+            .filter(|(j, _)| j % SHARDS == shard)
+            .map(|(_, i)| i)
+            .collect(),
+    };
+    // Each broken text of one solution the sweep runs, with what broke it.
+    let texts = |i: usize| -> Vec<(&'static str, String)> {
+        let (path, src) = &corpus[i];
+        let mut out = Vec::new();
+        match family {
+            Family::Mutants => {
+                for (ki, kind) in kinds.iter().enumerate() {
+                    for (k, text) in frozen.mutants(path, src, kind).into_iter().enumerate() {
+                        if chosen.as_ref().is_none_or(|c| c.contains(&(i, ki, k))) {
+                            out.push((kind.name, text));
+                        }
+                    }
+                }
+            }
+            Family::Prefixes => {
+                let all = prefixes(src);
+                let keep = seed.map(|seed| Rng(seed ^ fnv(&[path.as_bytes()])).pick(all.len(), 1));
+                for (k, text) in all.into_iter().enumerate() {
+                    if keep.as_ref().is_none_or(|p| p.contains(&k)) {
+                        out.push(("prefix", text));
+                    }
+                }
+            }
+        }
+        out
+    };
+    let (label, key) = if mutants {
+        ("mutants", "")
+    } else {
+        ("prefixes", "prefix.")
+    };
     let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
-    let (mut broken, mut mutants, mut total) = (Vec::new(), 0, Tally::default());
+    let (mut broken, mut n, mut total) = (Vec::new(), 0, Tally::default());
     let started = std::time::Instant::now();
-    let mine = (corpus.iter().enumerate()).filter(|(i, _)| i % SHARDS == shard);
-    for (i, (path, src)) in mine {
-        let mut intact = None;
-        for (ki, kind) in kinds.iter().enumerate() {
-            for (k, text) in frozen.mutants(path, src, kind).into_iter().enumerate() {
-                if chosen.as_ref().is_some_and(|c| !c.contains(&(i, ki, k))) {
-                    continue;
-                }
-                let intact: &Intact = intact.get_or_insert_with(|| {
-                    eprintln!(
-                        "{:>6.1}s {mutants} mutants, {} findings; {path}",
-                        started.elapsed().as_secs_f64(),
-                        broken.len(),
-                    );
-                    Intact::of(&mut fresh, src)
-                });
-                mutants += 1;
-                let (found, tally) = catch_unwind(AssertUnwindSafe(|| {
-                    check(&mut warm, &mut fresh, mutants, &text, src, intact)
-                }))
-                .unwrap_or_else(|_| {
-                    (warm, fresh) = (Workspace::closed(), Workspace::closed());
-                    (vec![PANICKED.into()], Tally::default())
-                });
-                total.added += tally.added;
-                total.before.0 += tally.before.0;
-                total.before.1 += tally.before.1;
-                total.cross.0 += tally.cross.0;
-                total.cross.1 += tally.cross.1;
-                total.missing.0 += tally.missing.0;
-                total.missing.1 += tally.missing.1;
-                if !found.is_empty() {
-                    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
-                    std::fs::create_dir_all(&dir).unwrap();
-                    let kept = dir.join(format!("{shard}-{mutants}.cp"));
-                    std::fs::write(&kept, &text).unwrap();
-                    eprintln!("  mutant kept in {}", kept.display());
-                }
-                for f in found {
-                    eprintln!("  [{}] {f}", kind.name);
-                    broken.push(format!("{path} [{}]: {f}", kind.name));
-                }
+    for i in files {
+        let (path, src) = &corpus[i];
+        let texts = texts(i);
+        if texts.is_empty() {
+            continue;
+        }
+        eprintln!(
+            "{:>6.1}s {n} {label}, {} findings; {path}",
+            started.elapsed().as_secs_f64(),
+            broken.len(),
+        );
+        let intact = Intact::of(&mut fresh, src);
+        for (kind, text) in texts {
+            n += 1;
+            let (found, tally) = catch_unwind(AssertUnwindSafe(|| {
+                check(&mut warm, &mut fresh, n, &text, src, &intact, mutants)
+            }))
+            .unwrap_or_else(|_| {
+                (warm, fresh) = (Workspace::closed(), Workspace::closed());
+                (vec![PANICKED.into()], Tally::default())
+            });
+            total.added += tally.added;
+            total.before.0 += tally.before.0;
+            total.before.1 += tally.before.1;
+            total.cross.0 += tally.cross.0;
+            total.cross.1 += tally.cross.1;
+            total.missing.0 += tally.missing.0;
+            total.missing.1 += tally.missing.1;
+            if !found.is_empty() {
+                let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
+                std::fs::create_dir_all(&dir).unwrap();
+                let kept = dir.join(format!("{key}{shard}-{n}.cp"));
+                std::fs::write(&kept, &text).unwrap();
+                eprintln!("  {label} kept in {}", kept.display());
+            }
+            for f in found {
+                eprintln!("  [{kind}] {f}");
+                broken.push(format!("{path} [{kind}]: {f}"));
             }
         }
     }
     let of = |f: &str, check: &str| f.contains(&format!("]: {check}:"));
     let far = broken.iter().filter(|f| of(f, CAUSE_LOCAL)).count();
     let (added, before, cross, missing) = (total.added, total.before, total.cross, total.missing);
-    eprintln!("{mutants} mutants, {} findings", broken.len());
-    eprintln!("recover.far: {far}; metric.diag-cascade baseline: {far} of {added} new diagnostics away from their damage");
+    eprintln!(
+        "{n} {label} in {:.1}s, {} findings",
+        started.elapsed().as_secs_f64(),
+        broken.len()
+    );
+    if mutants {
+        eprintln!("recover.far: {far}; metric.diag-cascade baseline: {far} of {added} new diagnostics away from their damage");
+    }
     eprintln!(
         "{STABLE_BEFORE}: {} of {} names answer otherwise",
         before.0, before.1
@@ -1261,15 +1450,16 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
     // panic and a risen ratchet, and lists its other findings for triage.
     let failed: Vec<String> = if full {
         let panics = broken.into_iter().filter(|f| f.ends_with(PANICKED));
-        let counts = [
-            ("recover.far", far),
+        let mut counts = vec![
             (STABLE_BEFORE, before.0),
             (STABLE_CROSS, cross.0),
             (MISSING_TYPED, missing.0),
         ];
-        let risen = counts
-            .into_iter()
-            .filter_map(|(m, n)| ratchet(&format!("{m}.{shard}"), n));
+        if mutants {
+            counts.insert(0, ("recover.far", far));
+        }
+        let risen = (counts.into_iter())
+            .filter_map(|(m, count)| ratchet(&format!("{m}.{key}{shard}"), count));
         panics.chain(risen).collect()
     } else {
         let ratcheted = |f: &String| RATCHETED.iter().any(|c| of(f, c));
@@ -1277,7 +1467,7 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
     };
     assert!(
         failed.is_empty(),
-        "{} findings over {mutants} mutants:\n{}",
+        "{} findings over {n} {label}:\n{}",
         failed.len(),
         failed.join("\n")
     );

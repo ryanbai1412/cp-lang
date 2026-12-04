@@ -5,9 +5,9 @@
 # rewrites it, keeping the seed and the list while each file in it is there; with
 # `CPL_RECOVER_FREEZE=repick` it lists the longest solutions afresh. An edited
 # solution changes the set, so a refreeze records the nightly's ratchets afresh.
-generator = 2
+generator = 3
 seed = 1
-hash = "797987cdb86532cb"
+hash = "a58863bbd0dcfbc5"
 files = [
   "corpus/problems/cco23p5/port.cp",
   "corpus/problems/cf2237i2/port.cp",
