@@ -1,0 +1,205 @@
+//! Control flow: branches, blocks, loops, and leaving a fn.
+use super::*;
+
+impl Lw<'_> {
+    pub(super) fn if_(
+        &mut self,
+        e: &TExpr,
+        site: Site,
+        c: &TExpr,
+        a: &TExpr,
+        b: &TExpr,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Expr<Ty> {
+        let ty = e.ty.clone();
+        let mk = |kind| at(e, site, kind);
+        if matches!(b.kind, TK::Unit) {
+            self.branch(c, a, &[], out);
+            return mk(EK::Unit);
+        }
+        let cv = self.expr(c, out);
+        let cv = self.spill(cv, out);
+        let (mut sa, mut sb) = (Vec::new(), Vec::new());
+        // A bound test's branches: each lambda in one records which it is in.
+        let g = if let TK::HasBound(t, r) = &c.kind {
+            Some((t.clone(), r.tr, r.args.clone(), true))
+        } else {
+            None
+        };
+        let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
+        let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
+        let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
+        if ty == Ty::Unit {
+            self.effect(va, &mut sa);
+            self.effect(vb, &mut sb);
+            out.push(Stmt::If(cv, sa, sb));
+            mk(EK::Unit)
+        } else {
+            let t = self.temp(ty.clone());
+            // A branch of no value in an `if` of one leaves, as does one whose statements
+            // end, so it has nothing to store.
+            if a.ty != Ty::Unit && !ends(&sa) {
+                sa.push(Stmt::Assign(Place::Local(t), va));
+            }
+            if b.ty != Ty::Unit && !ends(&sb) {
+                sb.push(Stmt::Assign(Place::Local(t), vb));
+            }
+            out.push(Stmt::If(cv, sa, sb));
+            mk(EK::Copy(Place::Local(t)))
+        }
+    }
+    pub(super) fn block(
+        &mut self,
+        e: &TExpr,
+        site: Site,
+        ss: &[TStmt],
+        v: Option<&TExpr>,
+        out: &mut Vec<Stmt<Ty>>,
+    ) -> Expr<Ty> {
+        let mk = |kind| at(e, site, kind);
+        self.lift
+            .group_free
+            .extend(group_free(self.infos, self.body.in_main, ss));
+        self.scoped(|lw| {
+            for s in ss {
+                lw.stmt(s, out);
+            }
+            match v {
+                Some(v) => lw.expr(v, out),
+                None => mk(EK::Unit),
+            }
+        })
+    }
+    pub(super) fn while_(&mut self, c: &TExpr, b: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        let mut body = Vec::new();
+        self.branch(c, b, &[Stmt::Break], &mut body);
+        let at = self.site(b.span);
+        out.push(Stmt::Loop(body, vec![], at));
+    }
+    pub(super) fn for_(
+        &mut self,
+        v: &VarRef,
+        lo: &TExpr,
+        hi: &TExpr,
+        b: &TExpr,
+        out: &mut Vec<Stmt<Ty>>,
+    ) {
+        // `for i in lo..hi`: both ends are evaluated once, before the loop.
+        let lov = self.expr(lo, out);
+        let var = self.bind(*v);
+        // The start, kept for the fact that the variable is at or after it.
+        let start = match lov.kind {
+            EK::Int(_) => lov,
+            _ => {
+                let l = self.temp(Ty::Int);
+                out.push(Stmt::Let(l, lov));
+                Expr {
+                    site: 0,
+                    kind: EK::Copy(Place::Local(l)),
+                    ty: Ty::Int,
+                }
+            }
+        };
+        out.push(Stmt::Assign(var.clone(), start.clone()));
+        let hiv = self.expr(hi, out);
+        let h = self.temp(Ty::Int);
+        out.push(Stmt::Let(h, hiv));
+        let read = |p: Place<Ty>| Expr {
+            site: 0,
+            kind: EK::Copy(p),
+            ty: Ty::Int,
+        };
+        let cond = Expr {
+            site: 0,
+            kind: EK::Intr(
+                Intr::Lt,
+                vec![
+                    Arg::Value(read(var.clone())),
+                    Arg::Value(read(Place::Local(h))),
+                ],
+                0,
+            ),
+            ty: Ty::Bool,
+        };
+        let at_start = Expr {
+            site: 0,
+            kind: EK::Intr(
+                Intr::Le,
+                vec![Arg::Value(start), Arg::Value(read(var.clone()))],
+                0,
+            ),
+            ty: Ty::Bool,
+        };
+        let mut body = vec![
+            Stmt::If(cond, vec![], vec![Stmt::Break]),
+            Stmt::Fact(at_start),
+        ];
+        let bv = self.expr(b, &mut body);
+        self.effect(bv, &mut body);
+        // The step cannot overflow: the variable is below `hi`.
+        let step = Expr {
+            site: 0,
+            kind: EK::Intr(
+                Intr::Add,
+                vec![
+                    Arg::Value(read(var.clone())),
+                    Arg::Value(Expr {
+                        site: 0,
+                        kind: EK::Int(1),
+                        ty: Ty::Int,
+                    }),
+                ],
+                0,
+            ),
+            ty: Ty::Int,
+        };
+        let at = self.site(b.span);
+        out.push(Stmt::Loop(body, vec![Stmt::Assign(var, step)], at));
+    }
+    pub(super) fn return_(&mut self, e: Option<&TExpr>, out: &mut Vec<Stmt<Ty>>) {
+        let v = e.map(|e| {
+            let v = self.expr(e, out);
+            let v = returned(&mut self.f, v, out);
+            self.spill(v, out)
+        });
+        if !ends(out) {
+            out.push(Stmt::Return(v));
+        }
+    }
+    pub(super) fn yield_(&mut self, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        let v = self.expr(e, out);
+        let v = self.spill(v, out);
+        out.push(Stmt::Yield(v));
+    }
+}
+
+/// `tf`'s body lowered, ending in the return of its value.
+pub(super) fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
+    let mut body = Vec::new();
+    let v = lw.expr(&tf.body, &mut body);
+    // A body that ends in `return` or a trap has no value of its own. (The design wants a
+    // "never" type here.)
+    if ends(&body) {
+    } else if tf.ret != Ty::Unit {
+        let v = returned(&mut lw.f, v, &mut body);
+        body.push(Stmt::Return(Some(v)));
+    } else {
+        lw.effect(v, &mut body);
+    }
+    body
+}
+
+/// `v` returned as `f`'s result type. A body domain the result names as its fresh `C`
+/// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
+pub(super) fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
+    if v.ty == *f.ret() {
+        return v;
+    }
+    let (t, site) = (f.temp(v.ty.clone()), v.site);
+    out.push(Stmt::Let(t, v));
+    Expr {
+        site,
+        kind: EK::Copy(Place::Local(t)),
+        ty: f.ret().clone(),
+    }
+}

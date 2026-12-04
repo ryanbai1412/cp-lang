@@ -2,7 +2,9 @@
 //! everything it needs is on the typed tree.
 mod call;
 mod captures;
+mod cases;
 mod cond;
+mod control;
 mod doms;
 mod expr;
 mod frame;
@@ -13,9 +15,11 @@ mod place;
 mod positions;
 mod region;
 mod show;
+mod stmt;
 mod structs;
 
 use call::TraitCall;
+use control::{finish, returned};
 use cpl_base::build::{CheckName, Checks};
 use cpl_base::ids::Span;
 use cpl_base::ids::{FileId, ItemId, SourceId};
@@ -33,6 +37,7 @@ pub use doms::{lowered_dom, lowered_doms};
 use expr::at;
 use frame::{Body, Frame, Head, Lift, Named, Out, Scope};
 pub use konst::lower_const;
+use region::Region;
 use show::shown_name;
 use std::collections::{BTreeSet, HashMap};
 
@@ -276,22 +281,6 @@ fn start(lw: &mut Lw, key: FuncKey, off: &ItemId, tf: &TypedFn) {
     };
 }
 
-/// `tf`'s body lowered, ending in the return of its value.
-fn finish(lw: &mut Lw, tf: &TypedFn) -> Vec<Stmt<Ty>> {
-    let mut body = Vec::new();
-    let v = lw.expr(&tf.body, &mut body);
-    // A body that ends in `return` or a trap has no value of its own. (The design wants a
-    // "never" type here.)
-    if ends(&body) {
-    } else if tf.ret != Ty::Unit {
-        let v = returned(&mut lw.f, v, &mut body);
-        body.push(Stmt::Return(Some(v)));
-    } else {
-        lw.effect(v, &mut body);
-    }
-    body
-}
-
 /// A lowering of the code `v` is around, at the top level.
 fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
     Lw {
@@ -323,288 +312,6 @@ fn lw<'a>(v: &ItemIn<'a>) -> Lw<'a> {
 }
 
 impl Lw<'_> {
-    fn stmt(&mut self, s: &TStmt, out: &mut Vec<Stmt<Ty>>) {
-        /// A value of `lo..=hi` stored at `p` is in it, however it was made (R03.1.4).
-        fn held(ty: &Ty, p: Place<Ty>, out: &mut Vec<Stmt<Ty>>) {
-            let &Ty::Range(lo, hi) = ty else { return };
-            let x = || Expr {
-                site: 0,
-                kind: EK::Copy(p.clone()),
-                ty: Ty::Int,
-            };
-            let int = |v| Expr {
-                site: 0,
-                kind: EK::Int(v),
-                ty: Ty::Int,
-            };
-            for (a, b) in [(int(lo), x()), (x(), int(hi))] {
-                let le = EK::Intr(Intr::Le, vec![Arg::Value(a), Arg::Value(b)], 0);
-                out.push(Stmt::Fact(Expr {
-                    site: 0,
-                    kind: le,
-                    ty: Ty::Bool,
-                }));
-            }
-        }
-        match s {
-            TStmt::Let(v, e) => {
-                let val = self.expr(e, out);
-                let place = self.bind(*v);
-                // A value that never comes (`let x: Int = todo`) leaves nothing to store.
-                if ends(out) {
-                    return;
-                }
-                match place.clone() {
-                    Place::Local(l) => out.push(Stmt::Let(l, val)),
-                    p => out.push(Stmt::Assign(p, val)),
-                }
-                held(&e.ty, place, out);
-            }
-            TStmt::Assign(p, e) => {
-                let val = self.expr(e, out);
-                let val = self.spill(val, out);
-                let place = self.place(p, out);
-                if ends(out) {
-                    return;
-                }
-                out.push(Stmt::Assign(place.clone(), val));
-                held(&e.ty, place, out);
-            }
-            TStmt::Expr(e) => {
-                let v = self.expr(e, out);
-                self.effect(v, out);
-            }
-            TStmt::While(c, b) => {
-                let mut body = Vec::new();
-                self.branch(c, b, &[Stmt::Break], &mut body);
-                let at = self.site(b.span);
-                out.push(Stmt::Loop(body, vec![], at));
-            }
-            TStmt::For(v, lo, hi, b) => {
-                // `for i in lo..hi`: both ends are evaluated once, before the loop.
-                let lov = self.expr(lo, out);
-                let var = self.bind(*v);
-                // The start, kept for the fact that the variable is at or after it.
-                let start = match lov.kind {
-                    EK::Int(_) => lov,
-                    _ => {
-                        let l = self.temp(Ty::Int);
-                        out.push(Stmt::Let(l, lov));
-                        Expr {
-                            site: 0,
-                            kind: EK::Copy(Place::Local(l)),
-                            ty: Ty::Int,
-                        }
-                    }
-                };
-                out.push(Stmt::Assign(var.clone(), start.clone()));
-                let hiv = self.expr(hi, out);
-                let h = self.temp(Ty::Int);
-                out.push(Stmt::Let(h, hiv));
-                let read = |p: Place<Ty>| Expr {
-                    site: 0,
-                    kind: EK::Copy(p),
-                    ty: Ty::Int,
-                };
-                let cond = Expr {
-                    site: 0,
-                    kind: EK::Intr(
-                        Intr::Lt,
-                        vec![
-                            Arg::Value(read(var.clone())),
-                            Arg::Value(read(Place::Local(h))),
-                        ],
-                        0,
-                    ),
-                    ty: Ty::Bool,
-                };
-                let at_start = Expr {
-                    site: 0,
-                    kind: EK::Intr(
-                        Intr::Le,
-                        vec![Arg::Value(start), Arg::Value(read(var.clone()))],
-                        0,
-                    ),
-                    ty: Ty::Bool,
-                };
-                let mut body = vec![
-                    Stmt::If(cond, vec![], vec![Stmt::Break]),
-                    Stmt::Fact(at_start),
-                ];
-                let bv = self.expr(b, &mut body);
-                self.effect(bv, &mut body);
-                // The step cannot overflow: the variable is below `hi`.
-                let step = Expr {
-                    site: 0,
-                    kind: EK::Intr(
-                        Intr::Add,
-                        vec![
-                            Arg::Value(read(var.clone())),
-                            Arg::Value(Expr {
-                                site: 0,
-                                kind: EK::Int(1),
-                                ty: Ty::Int,
-                            }),
-                        ],
-                        0,
-                    ),
-                    ty: Ty::Int,
-                };
-                let at = self.site(b.span);
-                out.push(Stmt::Loop(body, vec![Stmt::Assign(var, step)], at));
-            }
-            TStmt::Return(e) => {
-                let v = e.as_ref().map(|e| {
-                    let v = self.expr(e, out);
-                    let v = returned(&mut self.f, v, out);
-                    self.spill(v, out)
-                });
-                if !ends(out) {
-                    out.push(Stmt::Return(v));
-                }
-            }
-            TStmt::Assert(c, msg, span, kind) => {
-                let cv = self.expr(c, out);
-                let cv = self.spill(cv, out);
-                if self.keeps(*kind) {
-                    let site = self.site(*span);
-                    out.push(Stmt::Check {
-                        kind: *kind,
-                        cond: cv,
-                        msg: msg.clone(),
-                        site,
-                    });
-                }
-            }
-            TStmt::Break => out.push(Stmt::Break),
-            TStmt::Item(off) => self.scope.off = off.clone(),
-            TStmt::Checks(kept) => self.scope.kept = *kept,
-            TStmt::Cases(count, body) => {
-                let mk = |kind, ty| Expr { site: 0, kind, ty };
-                let call = Stmt::Expr(mk(EK::Call(Target::Case, vec![], 0), Ty::Unit));
-                match count {
-                    // The count is read once; the cases left are counted down.
-                    Some(c) => {
-                        let c = self.expr(c, out);
-                        let left = self.temp(Ty::Int);
-                        out.push(Stmt::Let(left, c));
-                        let read = || mk(EK::Copy(Place::Local(left)), Ty::Int);
-                        let int = |i| mk(EK::Int(i), Ty::Int);
-                        let more = mk(
-                            EK::Intr(Intr::Lt, vec![Arg::Value(int(0)), Arg::Value(read())], 0),
-                            Ty::Bool,
-                        );
-                        // Cannot overflow: `left` is above 0.
-                        let step = mk(
-                            EK::Intr(Intr::Sub, vec![Arg::Value(read()), Arg::Value(int(1))], 0),
-                            Ty::Int,
-                        );
-                        out.push(Stmt::Loop(
-                            vec![Stmt::If(more, vec![], vec![Stmt::Break]), call],
-                            vec![Stmt::Assign(Place::Local(left), step)],
-                            0,
-                        ));
-                    }
-                    None => {
-                        let more = mk(EK::Intr(Intr::InputLeft, vec![], 0), Ty::Bool);
-                        out.push(Stmt::Loop(
-                            vec![Stmt::If(more, vec![], vec![Stmt::Break]), call],
-                            vec![],
-                            0,
-                        ));
-                    }
-                }
-                let (b, done) = self.scoped(|lw| {
-                    lw.scope.maker = FuncKey::Case;
-                    lw.nested(Frame::new(Ty::Unit), |lw| {
-                        let mut b = Vec::new();
-                        body.iter().for_each(|s| lw.stmt(s, &mut b));
-                        b
-                    })
-                });
-                self.out.case = Some(done.into_func(
-                    &self.body,
-                    self.rows,
-                    Head {
-                        key: FuncKey::Case,
-                        name: "case".into(),
-                        params: Vec::new(),
-                        n_captures: 0,
-                        body: b,
-                        ret: Ty::Unit,
-                        region: None,
-                        line: 0,
-                        maker: None,
-                        shown: "case".into(),
-                        guards: Vec::new(),
-                        owned_result: false,
-                        moving: false,
-                        fast: None,
-                        named: Named::Unnamed,
-                    },
-                ));
-            }
-            TStmt::Continue => out.push(Stmt::Continue),
-            TStmt::Yield(e) => {
-                let v = self.expr(e, out);
-                let v = self.spill(v, out);
-                out.push(Stmt::Yield(v));
-            }
-            TStmt::LendOut(p) => {
-                let place = self.place(p, out);
-                out.push(Stmt::LendOut(place));
-            }
-            TStmt::Region {
-                callee,
-                recv,
-                args,
-                var,
-                lend,
-                bound,
-                body,
-            } => {
-                // A `for` is at the line of what it runs over.
-                let first = recv.as_deref().or(args.first());
-                let site = match first {
-                    Some(TArg::Value(e) | TArg::Mut(e)) => self.site(e.span),
-                    None => self.site(body.span),
-                };
-                let a = self.args(recv.as_deref(), args, out);
-                let l = self.region_local(var);
-                let body_site = self.site(body.span);
-                let mut b = Vec::new();
-                let v = self.expr(body, &mut b);
-                self.effect(v, &mut b);
-                let target = match (callee, recv.as_deref()) {
-                    (Callee::Fn(f), _) => Target::Fn(f.clone()),
-                    (Callee::Value(c), _) => {
-                        let v = self.expr(c, out);
-                        Target::Value(Box::new(v))
-                    }
-                    (Callee::Trait(tr, method), r) => Target::Trait {
-                        tr: tr.tr,
-                        args: tr.args.clone(),
-                        method: *method,
-                        self_ty: r.map_or(Ty::Error, Self::self_ty),
-                        targs: Vec::new(),
-                        sets: Vec::new(),
-                        ret: Ty::Unit,
-                        ctx: 0,
-                    },
-                };
-                out.push(Stmt::Region {
-                    target,
-                    args: a,
-                    var: l,
-                    lend: *lend,
-                    bound: *bound,
-                    body: b,
-                    site,
-                    body_site,
-                });
-            }
-        }
-    }
     fn itself(&mut self, e: &TExpr, site: Site, id: &LambdaId) -> Expr<Ty> {
         let mk = |kind| at(e, site, kind);
         match self.lift.selves.last() {
@@ -622,74 +329,6 @@ impl Lw<'_> {
                 mk(EK::MakeClosure(vec![]))
             }
         }
-    }
-    fn if_(
-        &mut self,
-        e: &TExpr,
-        site: Site,
-        c: &TExpr,
-        a: &TExpr,
-        b: &TExpr,
-        out: &mut Vec<Stmt<Ty>>,
-    ) -> Expr<Ty> {
-        let ty = e.ty.clone();
-        let mk = |kind| at(e, site, kind);
-        if matches!(b.kind, TK::Unit) {
-            self.branch(c, a, &[], out);
-            return mk(EK::Unit);
-        }
-        let cv = self.expr(c, out);
-        let cv = self.spill(cv, out);
-        let (mut sa, mut sb) = (Vec::new(), Vec::new());
-        // A bound test's branches: each lambda in one records which it is in.
-        let g = if let TK::HasBound(t, r) = &c.kind {
-            Some((t.clone(), r.tr, r.args.clone(), true))
-        } else {
-            None
-        };
-        let no = g.clone().map(|(t, tr, args, _)| (t, tr, args, false));
-        let va = self.guarded(g, |lw| lw.expr(a, &mut sa));
-        let vb = self.guarded(no, |lw| lw.expr(b, &mut sb));
-        if ty == Ty::Unit {
-            self.effect(va, &mut sa);
-            self.effect(vb, &mut sb);
-            out.push(Stmt::If(cv, sa, sb));
-            mk(EK::Unit)
-        } else {
-            let t = self.temp(ty.clone());
-            // A branch of no value in an `if` of one leaves, as does one whose statements
-            // end, so it has nothing to store.
-            if a.ty != Ty::Unit && !ends(&sa) {
-                sa.push(Stmt::Assign(Place::Local(t), va));
-            }
-            if b.ty != Ty::Unit && !ends(&sb) {
-                sb.push(Stmt::Assign(Place::Local(t), vb));
-            }
-            out.push(Stmt::If(cv, sa, sb));
-            mk(EK::Copy(Place::Local(t)))
-        }
-    }
-    fn block(
-        &mut self,
-        e: &TExpr,
-        site: Site,
-        ss: &[TStmt],
-        v: Option<&TExpr>,
-        out: &mut Vec<Stmt<Ty>>,
-    ) -> Expr<Ty> {
-        let mk = |kind| at(e, site, kind);
-        self.lift
-            .group_free
-            .extend(group_free(self.infos, self.body.in_main, ss));
-        self.scoped(|lw| {
-            for s in ss {
-                lw.stmt(s, out);
-            }
-            match v {
-                Some(v) => lw.expr(v, out),
-                None => mk(EK::Unit),
-            }
-        })
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
     fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
@@ -850,19 +489,4 @@ fn nowhere() -> SourceId {
 /// Site 0 is the fn as a whole: where its calls enter and leave, and where compiler-made code is.
 fn fresh_sites() -> (Vec<SourceId>, Vec<u32>) {
     (vec![nowhere()], vec![0])
-}
-
-/// `v` returned as `f`'s result type. A body domain the result names as its fresh `C`
-/// (R02.9.3) is the body's own type until here: the value is held in a new local, then read as `C`.
-fn returned(f: &mut Frame, v: Expr<Ty>, out: &mut Vec<Stmt<Ty>>) -> Expr<Ty> {
-    if v.ty == *f.ret() {
-        return v;
-    }
-    let (t, site) = (f.temp(v.ty.clone()), v.site);
-    out.push(Stmt::Let(t, v));
-    Expr {
-        site,
-        kind: EK::Copy(Place::Local(t)),
-        ty: f.ret().clone(),
-    }
 }

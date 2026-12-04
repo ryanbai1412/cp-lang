@@ -1,0 +1,116 @@
+//! The one match over the typed tree's statements.
+use super::*;
+
+impl Lw<'_> {
+    pub(super) fn stmt(&mut self, s: &TStmt, out: &mut Vec<Stmt<Ty>>) {
+        match s {
+            TStmt::Let(v, e) => self.let_(v, e, out),
+            TStmt::Assign(p, e) => self.assign(p, e, out),
+            TStmt::Expr(e) => {
+                let v = self.expr(e, out);
+                self.effect(v, out);
+            }
+            TStmt::While(c, b) => self.while_(c, b, out),
+            TStmt::For(v, lo, hi, b) => self.for_(v, lo, hi, b, out),
+            TStmt::Return(e) => self.return_(e.as_ref(), out),
+            TStmt::Assert(c, msg, span, kind) => self.assert(c, msg, *span, *kind, out),
+            TStmt::Break => out.push(Stmt::Break),
+            TStmt::Item(off) => self.scope.off = off.clone(),
+            TStmt::Checks(kept) => self.scope.kept = *kept,
+            TStmt::Cases(count, body) => self.cases(count.as_ref(), body, out),
+            TStmt::Continue => out.push(Stmt::Continue),
+            TStmt::Yield(e) => self.yield_(e, out),
+            TStmt::LendOut(p) => self.lend_out(p, out),
+            TStmt::Region {
+                callee,
+                recv,
+                args,
+                var,
+                lend,
+                bound,
+                body,
+            } => {
+                let r = Region {
+                    callee,
+                    recv: recv.as_deref(),
+                    args,
+                    var,
+                    lend: *lend,
+                    bound: *bound,
+                    body,
+                };
+                self.region(r, out);
+            }
+        }
+    }
+    fn let_(&mut self, v: &VarRef, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        let val = self.expr(e, out);
+        let place = self.bind(*v);
+        // A value that never comes (`let x: Int = todo`) leaves nothing to store.
+        if ends(out) {
+            return;
+        }
+        match place.clone() {
+            Place::Local(l) => out.push(Stmt::Let(l, val)),
+            p => out.push(Stmt::Assign(p, val)),
+        }
+        held(&e.ty, place, out);
+    }
+    fn assign(&mut self, p: &TExpr, e: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        let val = self.expr(e, out);
+        let val = self.spill(val, out);
+        let place = self.place(p, out);
+        if ends(out) {
+            return;
+        }
+        out.push(Stmt::Assign(place.clone(), val));
+        held(&e.ty, place, out);
+    }
+    fn assert(
+        &mut self,
+        c: &TExpr,
+        msg: &str,
+        span: Span,
+        kind: CheckKind,
+        out: &mut Vec<Stmt<Ty>>,
+    ) {
+        let cv = self.expr(c, out);
+        let cv = self.spill(cv, out);
+        if self.keeps(kind) {
+            let site = self.site(span);
+            out.push(Stmt::Check {
+                kind,
+                cond: cv,
+                msg: msg.to_owned(),
+                site,
+            });
+        }
+    }
+    fn lend_out(&mut self, p: &TExpr, out: &mut Vec<Stmt<Ty>>) {
+        let place = self.place(p, out);
+        out.push(Stmt::LendOut(place));
+    }
+}
+
+/// A value of `lo..=hi` stored at `p` is in it, however it was made (R03.1.4).
+fn held(ty: &Ty, p: Place<Ty>, out: &mut Vec<Stmt<Ty>>) {
+    let &Ty::Range(lo, hi) = ty else { return };
+    let x = || Expr {
+        site: 0,
+        kind: EK::Copy(p.clone()),
+        ty: Ty::Int,
+    };
+    let int = |v| Expr {
+        site: 0,
+        kind: EK::Int(v),
+        ty: Ty::Int,
+    };
+    for (a, b) in [(int(lo), x()), (x(), int(hi))] {
+        let le = EK::Intr(Intr::Le, vec![Arg::Value(a), Arg::Value(b)], 0);
+        out.push(Stmt::Fact(Expr {
+            site: 0,
+            kind: le,
+            ty: Ty::Bool,
+        }));
+    }
+}

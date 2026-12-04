@@ -1,8 +1,5 @@
-//! The local a region binds.
-use super::Lw;
-use cpl_check::VarRef;
-use cpl_items::diag::Msg;
-use cpl_ty::ty::Ty;
+//! A region statement: a call that runs a body per element, and the local the body binds.
+use super::*;
 
 impl Lw<'_> {
     /// The local a region's bound variable is: for a lend it stands for the callee's place.
@@ -31,5 +28,69 @@ impl Lw<'_> {
                 l
             }
         }
+    }
+}
+
+/// A region statement's parts, as the typed tree holds them.
+pub(super) struct Region<'a> {
+    pub callee: &'a Callee,
+    pub recv: Option<&'a TArg>,
+    pub args: &'a [TArg],
+    pub var: &'a VarRef,
+    pub lend: bool,
+    pub bound: bool,
+    pub body: &'a TExpr,
+}
+
+impl Lw<'_> {
+    pub(super) fn region(&mut self, r: Region, out: &mut Vec<Stmt<Ty>>) {
+        let Region {
+            callee,
+            recv,
+            args,
+            var,
+            lend,
+            bound,
+            body,
+        } = r;
+        // A `for` is at the line of what it runs over.
+        let first = recv.or(args.first());
+        let site = match first {
+            Some(TArg::Value(e) | TArg::Mut(e)) => self.site(e.span),
+            None => self.site(body.span),
+        };
+        let a = self.args(recv, args, out);
+        let l = self.region_local(var);
+        let body_site = self.site(body.span);
+        let mut b = Vec::new();
+        let v = self.expr(body, &mut b);
+        self.effect(v, &mut b);
+        let target = match (callee, recv) {
+            (Callee::Fn(f), _) => Target::Fn(f.clone()),
+            (Callee::Value(c), _) => {
+                let v = self.expr(c, out);
+                Target::Value(Box::new(v))
+            }
+            (Callee::Trait(tr, method), r) => Target::Trait {
+                tr: tr.tr,
+                args: tr.args.clone(),
+                method: *method,
+                self_ty: r.map_or(Ty::Error, Self::self_ty),
+                targs: Vec::new(),
+                sets: Vec::new(),
+                ret: Ty::Unit,
+                ctx: 0,
+            },
+        };
+        out.push(Stmt::Region {
+            target,
+            args: a,
+            var: l,
+            lend,
+            bound,
+            body: b,
+            site,
+            body_site,
+        });
     }
 }
