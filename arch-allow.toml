@@ -2,6 +2,27 @@
 # Counts may only go down: `cargo xtask arch --fix` lowers them, CI rejects any rise.
 # The end state is an empty file.
 
+[answer-hash-order]
+"crates/cpl-cpp/src/lib.rs" = 6
+"crates/cpl-driver/src/check_cx.rs" = 1
+"crates/cpl-driver/src/check_only.rs" = 1
+"crates/cpl-driver/src/consts.rs" = 5
+"crates/cpl-driver/src/dump.rs" = 3
+"crates/cpl-driver/src/front.rs" = 7
+"crates/cpl-driver/src/front/items.rs" = 3
+"crates/cpl-driver/src/index.rs" = 3
+"crates/cpl-driver/src/index/domains.rs" = 2
+"crates/cpl-driver/src/index/items.rs" = 6
+"crates/cpl-driver/src/index/kinds.rs" = 6
+"crates/cpl-driver/src/index/shows.rs" = 8
+"crates/cpl-driver/src/index/top.rs" = 7
+"crates/cpl-driver/src/inputs.rs" = 1
+"crates/cpl-driver/src/lib.rs" = 3
+"crates/cpl-driver/src/linked.rs" = 1
+"crates/cpl-driver/src/linked/lowered.rs" = 1
+"crates/cpl-driver/src/program.rs" = 1
+"crates/cpl-engine/src/peep.rs" = 1
+
 [arch-deps]
 "cpl-db -> cpl-base" = 1
 "cpl-ir -> cpl-diag" = 1

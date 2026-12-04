@@ -47,7 +47,7 @@ per file, with a count:
 | `arch-deps` | only the edges in 01 | `cargo metadata` vs `arch.toml` (same edges as 01's text block; xtask also checks the block in 01 renders from `arch.toml`) | xtask |
 | `tools-facade` | tools use only `cpl-facade` and `cpl-syntax` from the compiler | part of `arch-deps` | xtask |
 | `purity` | rank 1–10 crates have no fs/env/process/net/thread/time/rand/print/global state (01 P1) | token scan for the forbidden paths and macros in those crates' `src/` (comments and strings stripped) | xtask |
-| `hash-order` | no `HashMap`/`HashSet` iteration reaches an answer (01) | per-crate `clippy.toml` `disallowed-types = [HashMap, HashSet]` for rank 3–10 crates; `#[allow]` sites counted by xtask | clippy + xtask |
+| `hash-order` | no `HashMap`/`HashSet` iteration reaches an answer (01) | per-crate `clippy.toml` `disallowed-types = [HashMap, HashSet]` for rank 3–10 crates; `#[allow]` sites counted by xtask; rank 11–12 crates (backends, driver) counted as `answer-hash-order` | clippy + xtask |
 | `ids-by-value` | handles are `struct X(ItemNo)`; interners are `pub(crate)` (02, V2-A1) | xtask scans `cpl-ty` handle definitions and `pub` interner types | xtask |
 | `no-name-gates` | no behaviour from module/type/fn names after parsing (03) | scan rank 3–10 crates for string literals compared to a `Sym`/`&str` (`== "`, `matches!(.., "`, `.as_str() == `) and for literals `"std"`, `"core"`, `"prelude"` | xtask |
 | `no-db-in-layers` | layers don't see the database (01) | part of `arch-deps` | xtask |

@@ -207,7 +207,9 @@ step = "p1.3"
 tier = "blocking"
 oracle = "clippy disallowed macros/methods in stage crates (no IO, clocks, env, print, threads), from plan/next/clippy-stage.toml copied as each stage crate's clippy.toml; xtask arch fails on a missing or different copy and counts PURITY lines and hash-order uses"
 # Built: clippy lists (CI clippy -D warnings, xtask check), copy check and PURITY count in
-# xtask/src/arch.rs. Not covered: HashMap iteration order reaching an answer beyond the count.
+# xtask/src/arch.rs; hash-order lines are counted in rank 3-10 crates (hash-order) and in the
+# backends and driver, which build answers too (answer-hash-order). Not covered: HashMap
+# iteration order reaching an answer beyond the count.
 built = true
 run = "cargo clippy --workspace --all-targets -- -D warnings"
 

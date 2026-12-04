@@ -196,6 +196,10 @@ fn hint(rule: &str) -> &'static str {
         "hash-order" => {
             "use BTreeMap/IndexMap or a sorted Vec; HashMap order must not reach an answer (01)"
         }
+        "answer-hash-order" => {
+            "the backends and the driver build answers too: carry what reaches one in a \
+             BTreeMap or a Vec in cpl_ir::order, never a HashMap's order (01)"
+        }
         "ids-by-value" => "a semantic id is a by-value key deriving Ord (11-amendments V2-A1)",
         "no-name-gates" => "no behaviour from names after parsing: use a declared role (03)",
         "text-decisions" => {
@@ -449,12 +453,25 @@ fn measure(root: &Path, arch: &Arch, crates: &BTreeMap<String, Crate>) -> Found 
                     });
                     add(&mut f, "purity", key.clone(), n);
                 }
+                let hashed = |l: &str| {
+                    !l.trim_start().starts_with("use ")
+                        && (l.contains("HashMap") || l.contains("HashSet"))
+                };
+                if (11..=DRIVER_RANK).contains(&r) {
+                    add(
+                        &mut f,
+                        "answer-hash-order",
+                        key.clone(),
+                        count_lines(&code, hashed),
+                    );
+                }
                 if (3..=10).contains(&r) {
-                    let n = count_lines(&code, |l| {
-                        !l.trim_start().starts_with("use ")
-                            && (l.contains("HashMap") || l.contains("HashSet"))
-                    });
-                    add(&mut f, "hash-order", key.clone(), n);
+                    add(
+                        &mut f,
+                        "hash-order",
+                        key.clone(),
+                        count_lines(&code, hashed),
+                    );
                     let n = count_lines(&code, |l| {
                         !is_spelling(l) && NAME_GATES.iter().any(|p| l.contains(p))
                     });
