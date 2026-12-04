@@ -7,6 +7,7 @@
 
 use crate::file::NodeKind;
 use crate::token::TokenKind;
+use cpl_base::ids::NodeId;
 use cpl_diag::Span;
 use std::fmt;
 use std::sync::Arc;
@@ -60,6 +61,14 @@ impl GreenElement {
             GreenElement::Token(t) => t.width(),
         }
     }
+
+    /// How many ids it and what is under it take: trivia take none.
+    fn size(&self) -> u32 {
+        match self {
+            GreenElement::Node(n) => n.0.size,
+            GreenElement::Token(t) => u32::from(!t.kind().is_trivia()),
+        }
+    }
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -69,15 +78,19 @@ pub struct GreenNode(Arc<GreenNodeData>);
 struct GreenNodeData {
     kind: NodeKind,
     width: u32,
+    /// Its own id and those of every node and non-trivia token under it.
+    size: u32,
     children: Box<[GreenElement]>,
 }
 
 impl GreenNode {
     pub fn new(kind: NodeKind, children: Vec<GreenElement>) -> GreenNode {
         let width = children.iter().map(GreenElement::width).sum();
+        let size = 1 + children.iter().map(GreenElement::size).sum::<u32>();
         GreenNode(Arc::new(GreenNodeData {
             kind,
             width,
+            size,
             children: children.into(),
         }))
     }
@@ -208,6 +221,7 @@ struct NodeData {
     offset: u32,
     /// Its place among its parent's children, tokens included.
     index: u32,
+    id: u32,
 }
 
 impl PartialEq for SyntaxNode {
@@ -231,6 +245,8 @@ pub struct SyntaxToken {
     parent: SyntaxNode,
     offset: u32,
     index: u32,
+    /// Its id if it is not trivia; a trivia token's is the next element's.
+    id: u32,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -246,7 +262,30 @@ impl SyntaxNode {
             parent: None,
             offset: 0,
             index: 0,
+            id: 0,
         }))
+    }
+
+    /// Its preorder place in its root's tree, counting nodes and tokens but not trivia: under
+    /// an item's root, what keys it across edits, which a comment or a blank line never moves
+    /// (check.md 3).
+    pub fn id(&self) -> NodeId {
+        NodeId(self.0.id)
+    }
+
+    /// The node or non-trivia token under it (itself included) whose id is `id`.
+    pub fn element(&self, id: NodeId) -> Option<SyntaxElement> {
+        if id.0 == self.0.id {
+            return Some(SyntaxElement::Node(self.clone()));
+        }
+        let child = (self.children_with_tokens()).find(|c| match c {
+            SyntaxElement::Node(n) => n.0.id <= id.0 && id.0 < n.0.id + n.0.green.0.size,
+            SyntaxElement::Token(t) => t.id == id.0 && !t.kind().is_trivia(),
+        })?;
+        match child {
+            SyntaxElement::Node(n) => n.element(id),
+            token => Some(token),
+        }
     }
 
     pub fn green(&self) -> &GreenNode {
@@ -290,6 +329,7 @@ impl SyntaxNode {
 
     pub fn children_with_tokens(&self) -> impl Iterator<Item = SyntaxElement> + '_ {
         let mut offset = self.0.offset;
+        let mut next = self.0.id + 1;
         self.0
             .green
             .children()
@@ -297,7 +337,9 @@ impl SyntaxNode {
             .enumerate()
             .map(move |(index, child)| {
                 let at = offset;
+                let id = next;
                 offset += child.width();
+                next += child.size();
                 match child {
                     GreenElement::Node(green) => {
                         SyntaxElement::Node(SyntaxNode(Arc::new(NodeData {
@@ -305,6 +347,7 @@ impl SyntaxNode {
                             parent: Some(self.clone()),
                             offset: at,
                             index: index as u32,
+                            id,
                         })))
                     }
                     GreenElement::Token(green) => SyntaxElement::Token(SyntaxToken {
@@ -312,6 +355,7 @@ impl SyntaxNode {
                         parent: self.clone(),
                         offset: at,
                         index: index as u32,
+                        id,
                     }),
                 }
             })
@@ -320,9 +364,12 @@ impl SyntaxNode {
     /// Its child nodes, making no red token on the way.
     pub fn children(&self) -> impl Iterator<Item = SyntaxNode> + '_ {
         let mut offset = self.0.offset;
+        let mut next = self.0.id + 1;
         (self.0.green.children().iter().enumerate()).filter_map(move |(index, child)| {
             let at = offset;
+            let id = next;
             offset += child.width();
+            next += child.size();
             let GreenElement::Node(green) = child else {
                 return None;
             };
@@ -331,6 +378,7 @@ impl SyntaxNode {
                 parent: Some(self.clone()),
                 offset: at,
                 index: index as u32,
+                id,
             })))
         })
     }
@@ -405,6 +453,11 @@ impl SyntaxToken {
 
     pub fn span(&self) -> Span {
         Span::new(self.offset, self.offset + self.green.width())
+    }
+
+    /// Its id ([`SyntaxNode::id`]); trivia has none.
+    pub fn id(&self) -> Option<NodeId> {
+        (!self.kind().is_trivia()).then_some(NodeId(self.id))
     }
 
     pub fn parent(&self) -> SyntaxNode {

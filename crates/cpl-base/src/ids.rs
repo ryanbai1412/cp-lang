@@ -40,6 +40,11 @@ impl ItemId {
     }
 }
 
+/// A node or non-trivia token inside an item: its preorder place in the item's tree, trivia
+/// left out, so a comment or a blank line moves no id (check.md 3).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NodeId(pub u32);
+
 /// A place inside an item: a span counted from the item's start. Where the item itself is
 /// in its file is the `spans` table's answer, the only thing a line added above it changes.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

@@ -5,7 +5,7 @@
 #![allow(clippy::disallowed_macros, clippy::disallowed_methods)]
 
 use cpl_syntax::ast::{self, AstNode};
-use cpl_syntax::{lex, parse, NodeKind};
+use cpl_syntax::{lex, parse, NodeKind, SyntaxElement, SyntaxNode};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -145,4 +145,69 @@ fn every_child_a_view_reads_has_a_view() {
         }
     }
     assert!(strays.is_empty(), "{strays:#?}");
+}
+
+/// Each item's ids number its nodes and non-trivia tokens in preorder, and each id finds its
+/// element again, in every std and conformance file (check.md 3).
+#[test]
+fn every_items_ids_count_its_elements_in_preorder() {
+    fn walk(n: &SyntaxNode, root: &SyntaxNode, next: &mut u32, bad: &mut usize) {
+        *bad += usize::from(
+            n.id().0 != *next || root.element(n.id()) != Some(SyntaxElement::Node(n.clone())),
+        );
+        *next += 1;
+        for c in n.children_with_tokens() {
+            match c {
+                SyntaxElement::Node(c) => walk(&c, root, next, bad),
+                SyntaxElement::Token(t) if t.kind().is_trivia() => {
+                    *bad += usize::from(t.id().is_some())
+                }
+                SyntaxElement::Token(t) => {
+                    let found = t.id().and_then(|id| root.element(id));
+                    *bad += usize::from(
+                        t.id().map(|i| i.0) != Some(*next)
+                            || found != Some(SyntaxElement::Token(t.clone())),
+                    );
+                    *next += 1;
+                }
+            }
+        }
+    }
+    let mut broken = Vec::new();
+    for (path, src) in repo_files(&["spec/conformance", "std"]) {
+        let mut bad = 0;
+        for item in parse(&src).items() {
+            let root = SyntaxNode::new_root(item.green().clone());
+            walk(&root, &root, &mut 0, &mut bad);
+        }
+        if bad > 0 {
+            broken.push(format!("{}: {bad}", path.display()));
+        }
+    }
+    assert!(broken.is_empty(), "ids out of preorder: {broken:#?}");
+}
+
+/// What each id of `src`'s first item names: its kind and text.
+fn item_ids(src: &str) -> Vec<String> {
+    let file = parse(src);
+    let item = SyntaxNode::new_root(file.items().next().expect("an item").green().clone());
+    let last = item.id().0 + item.descendants().count() as u32 + item.tokens().count() as u32;
+    (0..last)
+        .filter_map(|i| item.element(cpl_base::ids::NodeId(i)))
+        .map(|e| match e {
+            SyntaxElement::Node(n) => format!("{:?}", n.kind()),
+            SyntaxElement::Token(t) => format!("{:?} {}", t.kind(), t.text()),
+        })
+        .collect()
+}
+
+#[test]
+fn a_comment_or_a_blank_line_in_an_item_moves_no_id() {
+    let base = "fn f(x: Int) -> Int:\n    let y = x + 1\n    y * 2\n";
+    let edited = "fn f(x: Int) -> Int:  // f\n    let y = x + 1\n\n    // twice\n    y   *  2\n";
+    assert_eq!(item_ids(base), item_ids(edited));
+    assert_ne!(
+        item_ids(base),
+        item_ids(&base.replace("y * 2", "y * 2 + 1"))
+    );
 }

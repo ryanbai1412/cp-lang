@@ -11,6 +11,7 @@ crates/cpl-base/src/ids.rs	struct ItemKey
 crates/cpl-base/src/ids.rs	struct ItemNo
 crates/cpl-base/src/ids.rs	struct ItemPath
 crates/cpl-base/src/ids.rs	struct NoHasher
+crates/cpl-base/src/ids.rs	struct NodeId
 crates/cpl-base/src/ids.rs	struct SourceId
 crates/cpl-base/src/ids.rs	struct StableHasher
 crates/cpl-base/src/ids.rs	trait Numbered
