@@ -47,9 +47,9 @@ fn known(c: ?Char) -> Z = if let _ = c: Z(1) else: Z(0)
 
 fn ways(x: List<?Char>, y: List<?Char>) -> Z:
     let len = x.len
-    let agree = convolve(x.map(sign), y.map(sign).reversed(), cyclic: true)
-    let pairs = convolve(x.map(known), y.map(known).reversed(), cyclic: true)
-    let fixed = x.count(c => c is some) + y.count(c => c is some)
+    let agree = convolve(x.map(sign).collect(), y.map(sign).reversed().collect(), cyclic: true)
+    let pairs = convolve(x.map(known).collect(), y.map(known).reversed().collect(), cyclic: true)
+    let fixed = x.count(c => c != None) + y.count(c => c != None)
     sum(pow2[len - fixed + pairs[i].v] for i in 0..len if agree[i] == pairs[i])
 
 let lens = divisors(m).reversed()

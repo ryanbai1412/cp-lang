@@ -38,8 +38,8 @@ fn known(c: ?Char) -> Int = if let _ = c: 1 else: 0
 fn ways(len: Int) -> Z:
     let x = fold(0, len) ?? return 0
     let y = fold(m, len) ?? return 0
-    let agree = convolve(x.map(sign), y.map(sign).reversed(), cyclic: true)
-    let pairs = convolve(x.map(known), y.map(known).reversed(), cyclic: true)
+    let agree = convolve(x.map(sign).collect(), y.map(sign).reversed().collect(), cyclic: true)
+    let pairs = convolve(x.map(known).collect(), y.map(known).reversed().collect(), cyclic: true)
     let fixed = x.sum(known) + y.sum(known)
     sum(pow2[len - fixed + pairs[i]] for i in 0..len if agree[i] == pairs[i])
 
