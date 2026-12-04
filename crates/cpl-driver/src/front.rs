@@ -107,13 +107,15 @@ impl Query for StdIndexed {
         }
         let core = marked(Role::Core);
         Ok(StdIndex {
-            index: (names.iter().enumerate())
-                .map(|(i, n)| (n.clone(), i))
-                .collect(),
+            index: Arc::new(
+                (names.iter().enumerate())
+                    .map(|(i, n)| (n.clone(), i))
+                    .collect(),
+            ),
             prelude_module: marked(Role::Prelude).map(|i| names[i].clone()),
             names,
             core,
-            prelude,
+            prelude: Arc::new(prelude),
         })
     }
 }
@@ -123,11 +125,11 @@ impl Query for StdIndexed {
 pub struct StdIndex {
     /// The core first, then std's modules by name.
     pub names: Arc<[String]>,
-    index: HashMap<String, usize>,
+    index: Arc<HashMap<String, usize>>,
     /// The module marked `@role(core)`, which every module uses (R11.6).
     pub core: Option<usize>,
     /// Each prelude name and the module it is from.
-    pub prelude: HashMap<String, String>,
+    pub prelude: Arc<HashMap<String, String>>,
     /// The module marked `@role(prelude)`, whose `use`s every program has (R11.6).
     pub prelude_module: Option<String>,
 }
@@ -233,9 +235,9 @@ impl Input for StdKeysSalt {
 /// Sets `db`'s std to `texts`, by module name, the core first.
 pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
     for (name, text) in texts {
-        db.set::<Source>(std_file(name), text.clone())?;
+        db.set_durable::<Source>(std_file(name), text.clone())?;
     }
-    db.set::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
+    db.set_durable::<StdModules>((), texts.iter().map(|(n, _)| n.clone()).collect())
 }
 
 /// What [`parse`] reads from one file.
@@ -581,7 +583,7 @@ fn assemble(
             .collect(),
         texts,
         seen,
-        prelude: std.prelude,
+        prelude: Arc::unwrap_or_clone(std.prelude),
         errors,
         poisoned,
         missing: missing_files,
@@ -619,7 +621,7 @@ pub fn load_std(db: &Db) -> Loaded {
             .collect(),
         seen: vec![true; texts.len()],
         texts,
-        prelude: std.prelude.clone(),
+        prelude: (*std.prelude).clone(),
         errors,
         poisoned,
         missing: Vec::new(),

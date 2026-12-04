@@ -74,17 +74,25 @@ pub trait Input: 'static {
 #[derive(Clone)]
 struct Memo<V> {
     value: V,
-    deps: Vec<Dep>,
+    deps: Arc<[Dep]>,
     verified: u64,
     changed: u64,
+    /// A durable input, or an answer that read only durable ones, through queries: it is still
+    /// fresh while no durable input changes, with no walk of what it read.
+    durable: bool,
     /// Set while the cycle it is in settles: the thread settling it and the depth of the
     /// cycle's first key on that thread's stack.
     provisional: Option<(ThreadId, usize)>,
 }
 
+/// An answer to hold: its value, what it read, when verified and changed, and its cycle.
+type Stored<Q> = (Answer<Q>, Vec<Dep>, u64, u64, Option<(ThreadId, usize)>);
+
 #[derive(Default)]
 struct State {
     revision: u64,
+    /// The last revision a durable input changed in, or an absent input was set in.
+    durable_changed: u64,
     /// By query or input type: `HashMap<Key, Memo<Value>>`.
     memos: HashMap<TypeId, Box<dyn Table>>,
     /// Per thread, the queries it is computing: threads that share one database each compute
@@ -301,6 +309,7 @@ impl Db {
         let memos = (st.memos.iter()).map(|(t, m)| (*t, m.fork())).collect();
         let state = State {
             revision: st.revision,
+            durable_changed: st.durable_changed,
             memos,
             threads: HashMap::new(),
             computed: st.computed.clone(),
@@ -377,69 +386,6 @@ impl Db {
         }
     }
 
-    /// Sets input `key`. A value equal to the one held changes nothing.
-    pub fn set<I: Input>(&self, key: I::Key, value: I::Value) -> Result<(), DbError> {
-        let mut st = self.lock();
-        let t = TypeId::of::<InputMarker<I>>();
-        let rev = st.revision + 1;
-        let table = Self::table::<I::Key, I::Value>(&mut st, t)?;
-        if table.get(&key).is_some_and(|m| m.value == value) {
-            return Ok(());
-        }
-        let memo = Memo {
-            value,
-            deps: Vec::new(),
-            verified: rev,
-            changed: rev,
-            provisional: None,
-        };
-        table.insert(key, memo);
-        st.revision = rev;
-        Ok(())
-    }
-
-    /// Removes input `key`: a query that read it reads it as absent. Every answer that read it,
-    /// and every answer that read one of those, is dropped: a removed file's answers would
-    /// otherwise be held for as long as the database (decisions.md 798).
-    pub fn remove<I: Input>(&self, key: &I::Key) -> Result<(), DbError> {
-        let mut st = self.lock();
-        let t = TypeId::of::<InputMarker<I>>();
-        if Self::table::<I::Key, I::Value>(&mut st, t)?
-            .remove(key)
-            .is_some()
-        {
-            st.revision += 1;
-            let rev = st.revision;
-            let gone = TypeId::of::<RemovedMarker<I>>();
-            let memo = Memo {
-                value: (),
-                deps: Vec::new(),
-                verified: rev,
-                changed: rev,
-                provisional: None,
-            };
-            Self::table::<I::Key, ()>(&mut st, gone)?.insert(key.clone(), memo);
-            let mut dead = dep::Dead::new();
-            dep::bury(&mut dead, t, vec![key.clone()]);
-            while (st.memos.iter_mut()).fold(false, |any, (t, m)| m.sweep(*t, &mut dead) | any) {}
-        }
-        Ok(())
-    }
-
-    /// Input `key`'s value, read by the query being computed. An absent key last changed when
-    /// it was removed, or never if it never held a value.
-    pub fn input<I: Input>(&self, key: &I::Key) -> Result<Option<I::Value>, DbError> {
-        let t = TypeId::of::<InputMarker<I>>();
-        let mut st = self.lock();
-        let value =
-            (Self::table::<I::Key, I::Value>(&mut st, t)?.get(key)).map(|m| m.value.clone());
-        let dep: Dep = Arc::new(dep::InputRead::<I>(key.clone()));
-        if let Some(f) = st.frame() {
-            f.push(dep);
-        }
-        Ok(value)
-    }
-
     /// Query `Q`'s answer for `key`, recomputed only if something it read changed.
     pub fn get<Q: Query>(&self, key: &Q::Key) -> Answer<Q> {
         let value = self.read_cycle::<Q>(key);
@@ -505,8 +451,12 @@ impl Db {
                 return (so_far.unwrap_or(Ok(first)), u64::MAX);
             }
             let rev = st.revision;
+            let durable_since = st.durable_changed;
             let held = match Self::table::<Q::Key, Answer<Q>>(&mut st, t) {
-                Ok(table) => (table.get(key)).map(|m| {
+                Ok(table) => (table.get_mut(key)).map(|m| {
+                    if m.durable && m.provisional.is_none() && m.verified >= durable_since {
+                        m.verified = rev;
+                    }
                     (
                         m.value.clone(),
                         m.deps.clone(),
@@ -565,16 +515,9 @@ impl Db {
             _ => rev,
         };
         let head = active.as_ref().map_or(usize::MAX, |a| a.head);
-        let memo = Memo {
-            value: value.clone(),
-            deps,
-            verified: rev,
-            changed,
-            provisional: (head <= depth).then_some((me, head)),
-        };
-        if let Err(e) =
-            Self::table::<Q::Key, Answer<Q>>(&mut st, t).map(|t| t.insert(key.clone(), memo))
-        {
+        let provisional = (head <= depth).then_some((me, head));
+        let memo = (value.clone(), deps, rev, changed, provisional);
+        if let Err(e) = Self::store::<Q>(&mut st, key, memo) {
             return (Err(e), u64::MAX);
         }
         let Some(active) = active.filter(|_| head <= depth) else {
@@ -600,6 +543,23 @@ impl Db {
             Ok(None) => (value, changed),
             Err(e) => (Err(e), u64::MAX),
         }
+    }
+
+    /// Holds `key`'s answer, durable when it settled and read only durable answers and inputs.
+    fn store<Q: Query>(st: &mut State, key: &Q::Key, memo: Stored<Q>) -> Result<(), DbError> {
+        let (value, deps, verified, changed, provisional) = memo;
+        let durable = provisional.is_none() && deps.iter().all(|d| d.durable(st));
+        let memo = Memo {
+            value,
+            deps: deps.into(),
+            verified,
+            changed,
+            durable,
+            provisional,
+        };
+        Self::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>()).map(|t| {
+            t.insert(key.clone(), memo);
+        })
     }
 
     /// Whether nothing `key`'s answer read changed since `verified`; then it is verified at `rev`.
@@ -691,7 +651,8 @@ impl Db {
             m.changed = rev;
         }
         if let Some(deps) = deps {
-            m.deps = deps;
+            m.deps = deps.into();
+            m.durable = false;
         }
         changed
     }
@@ -770,6 +731,7 @@ impl<T: PartialEq> Eq for Shared<T> {}
 mod cancel;
 mod dep;
 mod flight;
+mod inputs;
 mod rows;
 mod trace;
 pub use cancel::{Cancelled, Lease};

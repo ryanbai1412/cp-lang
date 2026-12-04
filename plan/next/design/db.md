@@ -24,6 +24,29 @@ Serves (owned elsewhere): `editor.same-answers`, `site.wasm-pure`, `loop.focused
 High-durability inputs let revalidation skip everything that depends only on them in O(1)
 after a low-durability change.
 
+## 2b. Durable inputs (built)
+
+`cpl-db` has two levels today: ordinary (`Db::set`) and durable (`Db::set_durable`).
+
+- **What durable means.** A durable input changes seldom. An answer is durable when it
+  settled outside a cycle and every answer and input it read is durable. A durable answer
+  verified at or after the last durable change (`State::durable_changed`) is fresh with no walk
+  of what it read; any other answer is checked by walking its reads as before.
+- **Which inputs are durable.** std's module list (`StdModules`) and each std module's text
+  (`Source` of a std file), set by `front::set_std`. A program's files, the config and
+  library roots stay ordinary.
+- **Absent, then set.** A key read as absent counts as durable, so an answer that read only
+  durable inputs and absent keys stays durable. Setting a key that was absent, even with
+  `Db::set`, is therefore a durable change, as are setting or removing a durable input.
+- **Why it is sound.** A durable answer's value depends only on durable inputs and absent keys
+  (5a.1). None of those changed since it was verified unless `durable_changed` moved past its
+  `verified`. Then the answer is verified the ordinary way, so a durable answer is never
+  reused across a change to anything it read. An answer that mixes in an ordinary input is
+  not durable and always walks its reads.
+- **What it buys.** An edit to a program costs no walk of std's answer graph. With it, a
+  completion item's `check_only` in `editor_replay` takes about 20 ms, down from 45 ms. The
+  editor gets the same saving on every keystroke.
+
 ## 2a. Interface
 
 ```rust
@@ -170,6 +193,8 @@ if option C removes them first, there are fewer instances and keys to carry.
 
 - I6 × O2: after each edit, every query answer equals a fresh database (C sample, N all).
 - I6 × O7: executions per edit kind (body edit: 1 `body_check`), ratcheted.
+- Durable inputs (2b): a durable answer reruns when a durable input it read changes; a mixed
+  answer walks its reads; setting a key read as absent reruns a durable answer (cpl-db tests).
 - Artifact load = artifact compute, per std module.
 - Cancellation: a write during a long query returns `Cancelled` before the write completes.
 - Determinism: same inputs, same answers, also on wasm.

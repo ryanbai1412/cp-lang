@@ -128,6 +128,55 @@ fn an_absent_input_read_is_fresh_until_it_is_set() {
     assert_eq!(db.computed().get(Total::NAME), Some(&3));
 }
 
+/// An answer that read only durable inputs is reused while they hold, whatever else is set,
+/// and recomputed when one of them changes.
+#[test]
+fn a_durable_answer_reruns_when_a_durable_input_it_read_changes() {
+    let db = Db::default();
+    db.set_durable::<Num>(1, 5).unwrap();
+    db.set_durable::<Num>(2, 7).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(24));
+    db.set::<Num>(3, 1).unwrap();
+    db.set::<Num>(3, 4).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(24));
+    assert_eq!(db.computed().get(Total::NAME), Some(&1));
+    db.set_durable::<Num>(1, 6).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(26));
+    assert_eq!(db.computed().get(Total::NAME), Some(&2));
+}
+
+/// An answer that read a durable input and an ordinary one is not durable: it walks what it
+/// read, so it reruns when the ordinary input changes and not when an unread one does.
+#[test]
+fn a_mixed_answer_still_walks_what_it_read() {
+    let db = Db::default();
+    db.set_durable::<Num>(1, 5).unwrap();
+    db.set::<Num>(2, 7).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(24));
+    db.set::<Num>(2, 8).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(26));
+    db.set::<Num>(3, 1).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(26));
+    assert_eq!(db.computed().get(Total::NAME), Some(&2));
+}
+
+/// A key read as absent counts as durable, so setting it, even as an ordinary input, is a
+/// durable change: the durable answer that read it reruns.
+#[test]
+fn setting_a_key_a_durable_answer_read_as_absent_reruns_it() {
+    let db = Db::default();
+    db.set_durable::<Num>(1, 5).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(10));
+    db.set::<Num>(3, 1).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(10));
+    assert_eq!(db.computed().get(Total::NAME), Some(&1));
+    db.set::<Num>(2, 7).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(24));
+    db.set::<Num>(2, 8).unwrap();
+    assert_eq!(db.get::<Twice>(&()), Ok(26));
+    assert_eq!(db.computed().get(Total::NAME), Some(&3));
+}
+
 /// An answer is recomputed only when what it read changed, and one whose new answer equals
 /// the old stops there: its readers are not recomputed.
 #[test]

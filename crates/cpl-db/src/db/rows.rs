@@ -5,6 +5,7 @@ use cpl_base::log::Val;
 use cpl_base::show::{Names, Show, Shown};
 use std::any::{Any, TypeId};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// One held answer: its key, its value, and each query or input it read in order, as shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -22,7 +23,7 @@ type Copied = Box<dyn FnOnce(&dyn Names) -> Vec<Row>>;
 pub(super) type Rows = fn(&mut dyn Any) -> Copied;
 
 pub(super) fn rows_of<Q: Query>(t: &mut dyn Any) -> Copied {
-    type Held<Q> = (<Q as Query>::Key, Answer<Q>, Vec<Dep>);
+    type Held<Q> = (<Q as Query>::Key, Answer<Q>, Arc<[Dep]>);
     let held: Vec<Held<Q>> = (t.downcast_mut::<HashMap<Q::Key, Memo<Answer<Q>>>>())
         .map(|m| {
             (m.iter())

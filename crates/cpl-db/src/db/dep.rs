@@ -1,6 +1,6 @@
 //! What an answer read: each read says when it last changed, so an answer is reused only while
 //! nothing it read has, and names itself, so `cpl-dev query --deps` lists it (signals.md 4.4).
-use super::{Db, Input, InputMarker, Query, RemovedMarker};
+use super::{Answer, Db, Input, InputMarker, Query, RemovedMarker, State};
 use cpl_base::show::{Names, Shown};
 use std::any::{Any, TypeId};
 use std::collections::{HashMap, HashSet};
@@ -14,6 +14,8 @@ pub(super) trait Read: Send + Sync {
     fn named(&self, names: &dyn Names) -> (&'static str, Shown);
     /// Whether what it read is in `dead`.
     fn dead(&self, dead: &Dead) -> bool;
+    /// Whether what it read is durable (`Db::set_durable`), from the answers `st` holds.
+    fn durable(&self, st: &mut State) -> bool;
 }
 
 /// Keys whose answers are dropped, by query or input type: a `HashSet` of that type's keys.
@@ -55,6 +57,11 @@ impl<Q: Query> Read for QueryRead<Q> {
     fn dead(&self, dead: &Dead) -> bool {
         holds(dead, TypeId::of::<Q>(), &self.0)
     }
+    fn durable(&self, st: &mut State) -> bool {
+        (Db::table::<Q::Key, Answer<Q>>(st, TypeId::of::<Q>()).ok())
+            .and_then(|t| t.get(&self.0))
+            .is_some_and(|m| m.durable && m.provisional.is_none())
+    }
 }
 
 /// An input read: an absent key last changed when it was removed, or never if it never held
@@ -83,5 +90,12 @@ impl<I: Input> Read for InputRead<I> {
     }
     fn dead(&self, dead: &Dead) -> bool {
         holds(dead, TypeId::of::<InputMarker<I>>(), &self.0)
+    }
+    /// An absent key is durable: setting it marks a durable change (`Db::set_as`).
+    fn durable(&self, st: &mut State) -> bool {
+        match Db::table::<I::Key, I::Value>(st, TypeId::of::<InputMarker<I>>()) {
+            Ok(t) => t.get(&self.0).is_none_or(|m| m.durable),
+            Err(_) => false,
+        }
     }
 }
