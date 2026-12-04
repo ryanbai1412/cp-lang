@@ -370,7 +370,11 @@ impl<T: Clone> Clone for List<T>:
         for i in 1..a.len: raw_set(mut out.buf, i, raw_get(a.buf, a.lo + i).clone())
         out
 impl Clone for Str:
-    fn clone(a) = Str(a.chars)
+    // Not `Str(a.chars)`: that is the conversion (R02.6.3, R07.8.1), a char-by-char rebuild.
+    fn clone(a):
+        var s = Str()
+        s.chars = a.chars.clone()
+        s
 impl<D: Domain, T: Clone> Clone for Array<D, T>:
     /// A new buffer at the same keys.
     fn clone(a):

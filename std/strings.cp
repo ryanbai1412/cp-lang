@@ -302,15 +302,13 @@ pub fn split_once(self: Str, sep: Char) -> ?(Str, Str):
 /// example: `"   ".split_whitespace() == []`
 pub fn split_whitespace(self: Str) -> List<Str>:
     var out: List<Str> = []
-    var cur: List<Char> = []
+    var cur = Str()
     for c in self:
         if c.is_space:
-            if cur.len > 0:
-                out.push(Str(cur))
-                cur = []
+            if cur.len > 0: out.push(cur.take())
         else:
             cur.push(c)
-    if cur.len > 0: out.push(Str(cur))
+    if cur.len > 0: out.push(cur.take())
     out
 
 /// The elements of `parts` in order with `self` between each adjacent pair: `", ".join(xs)`.
@@ -358,7 +356,10 @@ pub fn replace(self: Str, from: Str, to: Str) -> Str:
             out.truncate(out.len - m)
             for t in to: out.push(t)
             k = 0
-    Str(out)
+    // Not `Str(out)`: that is the conversion (R02.6.3, R07.8.1), a second copy of `out`.
+    var s = Str()
+    s.chars = out
+    s
 
 /// `self` read as a signed integer in `base`, or `None` if malformed or out of `Int` range.
 ///
