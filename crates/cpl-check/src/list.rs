@@ -414,3 +414,60 @@ impl Infer<'_> {
         )
     }
 }
+
+impl Infer<'_> {
+    /// A domain's size is a hidden variable next to its declaration.
+    pub(super) fn array_id(&self) -> Option<StructId> {
+        self.role_structs.role_struct(decls::Role::Array)
+    }
+    /// `Array.filled(v)` through the trait marked `@literal("[;]")`: `var a: [V]Int = 0` (R01.6.1).
+    pub(super) fn fill(&mut self, v: TExpr, array: Ty, span: Span) -> TExpr {
+        let Ty::Struct(_, ts, _) = &array else {
+            return v;
+        };
+        let elem = ts[1].clone();
+        // `[V][W]Int = 0` fills each row with a filled `[W]Int`.
+        let row = matches!(self.shallow(&elem), Ty::Struct(d, ..) if Some(d) == self.array_id());
+        let v = if row && !self.fits(&v.ty, &elem) {
+            self.fill(v, elem.clone(), span)
+        } else {
+            v
+        };
+        let v = self.coerce(v, &elem);
+        let tr = (self.syms.get("[;]")).and_then(|op| self.rows.literal_trait(op));
+        let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
+        let (Some(tr), Some(&(n, m))) = (tr, fns.first()) else {
+            let msg = Msg::internal("no trait is marked `@literal(\"[;]\")`");
+            self.err(span, msg);
+            return v;
+        };
+        let n = self.items.text(n);
+        self.reach(m);
+        let tr = decls::TraitRef {
+            tr,
+            args: vec![elem],
+        };
+        let o = (
+            array.clone(),
+            tr.clone(),
+            self.b.item.at(span),
+            Origin::Bound,
+        );
+        self.b.obligations.push(o);
+        let kind = TK::CallTrait {
+            ctx: self.trait_ctx(tr.tr, n),
+            tr,
+            method: Sym::of(n),
+            recv: None,
+            self_ty: Box::new(array.clone()),
+            targs: Box::new([]),
+            sets: Box::default(),
+            args: vec![TArg::Value(v)],
+        };
+        TExpr {
+            kind,
+            ty: array,
+            span,
+        }
+    }
+}

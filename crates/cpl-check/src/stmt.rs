@@ -878,10 +878,24 @@ impl<'a> Infer<'a> {
         let at = self.at(l);
         let mutable = l.is_var();
         let pats: Vec<next::Pattern> = l.patterns().collect();
-        let [pat] = &pats[..] else {
-            self.err(at, Unbuilt::LetPattern);
-            return pats.iter().for_each(|p| self.bind_unknown(p, mutable, out));
-        };
+        if pats.is_empty() {
+            return self.err(at, Unbuilt::LetPattern);
+        }
+        // `let n, m: T = read()`: each name gets the type and its own run of the value, left
+        // to right (R01.6.1).
+        for pat in &pats {
+            self.let_one(l, pat, mutable, at, out);
+        }
+    }
+    /// One name or pattern of `let_stmt`'s, bound to its own run of the value.
+    fn let_one(
+        &mut self,
+        l: &next::LetStmt,
+        pat: &next::Pattern,
+        mutable: bool,
+        at: Span,
+        out: &mut Vec<TStmt>,
+    ) {
         if self.var_binds_mut_lend(l, at) {
             return self.bind_unknown(pat, mutable, out);
         }
@@ -1536,66 +1550,6 @@ impl<'a> Infer<'a> {
                 .map(|(t, r)| (t, r, at.clone(), Origin::Bound)),
         );
         ty
-    }
-    /// A domain's size is a hidden variable next to its declaration.
-    pub(super) fn array_id(&self) -> Option<StructId> {
-        self.role_structs.role_struct(decls::Role::Array)
-    }
-    /// `Array.filled(v)` through the trait marked `@literal("[;]")`: `var a: [V]Int = 0` (R01.6.1).
-    fn fill(&mut self, v: TExpr, array: Ty, span: Span) -> TExpr {
-        let Ty::Struct(_, ts, _) = &array else {
-            return v;
-        };
-        let elem = ts[1].clone();
-        // `[V][W]Int = 0` fills each row with a filled `[W]Int`.
-        let v = match self.shallow(&elem) {
-            Ty::Struct(d, ..) if Some(d) == self.array_id() && !self.fits(&v.ty, &elem) => {
-                self.fill(v, elem.clone(), span)
-            }
-            _ => v,
-        };
-        let v = self.coerce(v, &elem);
-        let tr = (self.syms.get("[;]")).and_then(|op| self.rows.literal_trait(op));
-        let fns = tr.map(|tr| self.methods.trait_fns(tr)).unwrap_or_default();
-        match (tr, fns.first()) {
-            (Some(tr), Some(&(n, m))) => {
-                let n = self.items.text(n);
-                self.reach(m);
-                let tr = decls::TraitRef {
-                    tr,
-                    args: vec![elem],
-                };
-                let o = (
-                    array.clone(),
-                    tr.clone(),
-                    self.b.item.at(span),
-                    Origin::Bound,
-                );
-                self.b.obligations.push(o);
-                let kind = TK::CallTrait {
-                    ctx: self.trait_ctx(tr.tr, n),
-                    tr,
-                    method: Sym::of(n),
-                    recv: None,
-                    self_ty: Box::new(array.clone()),
-                    targs: Box::new([]),
-                    sets: Box::default(),
-                    args: vec![TArg::Value(v)],
-                };
-                TExpr {
-                    kind,
-                    ty: array,
-                    span,
-                }
-            }
-            _ => {
-                self.err(
-                    span,
-                    Msg::internal("no trait is marked `@literal(\"[;]\")`"),
-                );
-                v
-            }
-        }
     }
     /// E0904: an array the input alone can fill past the judge's memory limit (R03.1.9). Only
     /// one-domain arrays of fixed-width cells are measured; nothing else is claimed.

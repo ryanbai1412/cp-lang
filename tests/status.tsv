@@ -589,7 +589,14 @@ core-01/mod-pow.cp	check	next	pass
 core-01/mod-pow.cp	run	canonical	pass	
 core-01/mod-pow.cp	run	engine	pass	
 core-01/mod-pow.cp	run	interp	pass	
-core-01/multi-name-read-per-name.cp	check	next	unbuilt	check: program:5:1: slice: unsupported pattern
+core-01/multi-name-read-per-name.cp	check	next	pass	
+core-01/multi-name-read-per-name.cp	run	canonical	pass	
+core-01/multi-name-read-per-name.cp	run	engine	pass	
+core-01/multi-name-read-per-name.cp	run	interp	pass	
+core-01/multi-name-var-fills-each.cp	check	next	pass	
+core-01/multi-name-var-fills-each.cp	run	canonical	pass	
+core-01/multi-name-var-fills-each.cp	run	engine	pass	
+core-01/multi-name-var-fills-each.cp	run	interp	pass	
 core-01/multitest-divider-above-fn.cp	check	next	pass	
 core-01/multitest-divider-above-fn.cp	run	canonical	pass	
 core-01/multitest-divider-above-fn.cp	run	engine	pass	
@@ -743,7 +750,10 @@ core-01/semicolons.cp	check	next	pass
 core-01/semicolons.cp	run	canonical	pass	
 core-01/semicolons.cp	run	engine	pass	
 core-01/semicolons.cp	run	interp	pass	
-core-01/shared-annotation.cp	check	next	unbuilt	check: program:3:1: slice: unsupported pattern
+core-01/shared-annotation.cp	check	next	pass	
+core-01/shared-annotation.cp	run	canonical	pass	
+core-01/shared-annotation.cp	run	engine	pass	
+core-01/shared-annotation.cp	run	interp	pass	
 core-01/shift-amount-outside-traps.cp	check	next	pass	
 core-01/shift-amount-outside-traps.cp	run	canonical	pass	
 core-01/shift-amount-outside-traps.cp	run	cpp	pass	
