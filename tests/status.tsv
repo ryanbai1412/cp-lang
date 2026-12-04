@@ -2242,7 +2242,7 @@ core-04/bare-full-range-as-index-and-argument.cp	run	cpp	pass
 core-04/bare-full-range-as-index-and-argument.cp	run	engine	pass	
 core-04/bare-full-range-as-index-and-argument.cp	run	interp	pass	
 core-04/bare-full-range-needs-a-place.cp	check	next	pass	E0302: `..` takes its domain from its place, so it stands only as an index or an argument
-core-04/bsearch-first-removed.cp	check	next	wrong-error	wanted E0503 on line 5, got: check: program:5:9: E0203: `Range<V>` has no member `bsearch_first`
+core-04/bsearch-first-removed.cp	check	next	pass	E0503: `.bsearch_first` is gone in 0.3; it is `.first_true` = help: write `a.keys.first_true(i => a[i] >= 3)`
 core-04/bsearch-flip-cut.cp	check	next	pass	
 core-04/bsearch-flip-cut.cp	run	canonical	pass	
 core-04/bsearch-flip-cut.cp	run	cpp	pass	
@@ -8489,6 +8489,7 @@ core-13/wide-scalars.cp	run	engine	pass
 core-13/wide-scalars.cp	run	interp	pass	
 diagnostics/anonymous-domain-shown-by-its-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<0..n, Int>`
 diagnostics/anonymous-domain-with-run-time-ends.cp	check	next	pass	E0302: expected `Bool`, found `Array<a range with run-time ends, Int>`
+diagnostics/core-type-converts-one-value.cp	check	next	pass	E0303: `Int(x)` converts one value, found 0
 diagnostics/debug-side-effect.cp	check	next	wrong-error	wanted E0312 on line 6, got: check: program:6:1: E0201: no `debug` in scope
 diagnostics/definition-cycle.cp	check	next	pass	
 diagnostics/definition-cycle.cp	run	canonical	pass	

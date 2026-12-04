@@ -26,8 +26,15 @@ impl Infer<'_> {
         let ctx = self.trait_ctx(tr, &method);
         from_int_call(r, method, ctx, v, to)
     }
-    /// `Int(c)`: `x` converted to core type `n`, whose name `at` writes.
-    pub(super) fn core_convert(&mut self, n: &str, x: &next::Expr, at: Span, span: Span) -> TExpr {
+    /// `Int(c)`: `x`, the one argument, converted to core type `n`, whose name `at` writes.
+    pub(super) fn core_convert(
+        &mut self,
+        n: &str,
+        x: Option<next::Expr>,
+        args: &[CallArg],
+        at: Span,
+        span: Span,
+    ) -> TExpr {
         if let Some(p) = cpl_ty::prim::Prim::named(n) {
             self.resolve(
                 at,
@@ -35,7 +42,16 @@ impl Infer<'_> {
             );
         }
         let to = decls::prim_type(n).unwrap_or(Ty::Error);
-        self.convert(to, x, span, Origin::Convert)
+        // `Int(` as typed, or `Int(a, b)`: still the core type, for hover and signature help.
+        let Some(x) = x else {
+            for a in args {
+                self.arg_expr(a, None);
+            }
+            let said = cpl_diag::msgs::check::CONVERTS_ONE_VALUE.say(&[&n, &args.len()]);
+            self.err(span, Msg::verdict(cpl_diag::codes::WRONG_ARG_COUNT, said));
+            return Self::error_node(span);
+        };
+        self.convert(to, &x, span, Origin::Convert)
     }
     /// `T(x)` for a core type or a payload-free enum `T`: `x`'s impl of the `@role(convert)` trait at
     /// `T` (R04.2.28, R02.7); a position's `Int` is its integer.

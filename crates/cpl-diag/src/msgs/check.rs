@@ -342,6 +342,8 @@ super::msgs! {
     /// A type in scope used where a value goes: its constructor makes one.
     TYPE_NOT_A_VALUE = UNRESOLVED_NAME, "`{}` is a type, not a value";
     MAKE_A_VALUE_WITH = UNRESOLVED_NAME, "make a value with its constructor: `{}({})`";
+    /// A core type called with no value or with more than one: it converts exactly one.
+    CONVERTS_ONE_VALUE = WRONG_ARG_COUNT, "`{}(x)` converts one value, found {}";
     DECLARE_IT_FIRST = UNRESOLVED_NAME, "declare it first: `let {} = todo`";
     NO_TYPE_OR_DOMAIN_NAMED = UNRESOLVED_NAME, "no type or domain named `{}`";
     NO_NAME_IN_SCOPE_OR_STD = UNRESOLVED_NAME, "no `{}` in scope, and not in the stdlib (yet)";

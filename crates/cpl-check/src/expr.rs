@@ -977,13 +977,9 @@ impl<'a> Infer<'a> {
             }
             // `Int(c)`, `Char(k)`, `U64(x)`: a core type has no constructor, so this converts.
             (_, Some(n))
-                if lone.is_some()
-                    && unbound(self, n)
-                    && !self.declared(n)
-                    && decls::prim_type(n).is_some() =>
+                if unbound(self, n) && !self.declared(n) && decls::prim_type(n).is_some() =>
             {
-                let x = lone.unwrap_or(callee.clone());
-                self.core_convert(n, &x, at, span)
+                self.core_convert(n, lone, &args, at, span)
             }
             // `D(x)` converts into a domain, unless `D`'s constructor takes one field, as a
             // library domain's `Id(k)` does (R04.2.28).
