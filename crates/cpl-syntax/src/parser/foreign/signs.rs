@@ -213,12 +213,18 @@ impl Parser<'_> {
     }
 
     /// `a, b = b, a` as a statement: the names before `=` read as the tuple they mean, with one
-    /// error whose fix adds the parentheses on both sides (`bare_tuple_rhs`).
-    pub(in crate::parser) fn bare_tuple_lhs(&mut self, at: Checkpoint, stmt: bool) -> bool {
+    /// error whose fix adds the parentheses on both sides: the error's index goes to
+    /// `bare_tuple_rhs`, which adds the value side's.
+    pub(in crate::parser) fn bare_tuple_lhs(
+        &mut self,
+        at: Checkpoint,
+        stmt: bool,
+    ) -> Option<usize> {
         if !(stmt && self.at(T::Comma) && self.on_line_ahead(T::Eq)) {
-            return false;
+            return None;
         }
         let tuple = self.bare_tuple_expr(at, |k| matches!(k, T::Newline | T::Indent | T::Dedent));
+        let index = self.diagnostics.len();
         self.diagnostics.push(
             (msgs::foreign::BARE_TUPLE_PATTERN.error(tuple, &[]))
                 .with_help(habits::TUPLE_ASSIGN_2.say(&[]))
@@ -230,21 +236,17 @@ impl Parser<'_> {
                     ],
                 ),
         );
-        true
+        Some(index)
     }
 
     /// The value side of `a, b = b, a`, after a bare tuple before the `=`: its parentheses join
     /// the fix.
-    pub(in crate::parser) fn bare_tuple_rhs(&mut self, at: Checkpoint, bare: bool) {
-        if !(bare && self.at(T::Comma)) {
+    pub(in crate::parser) fn bare_tuple_rhs(&mut self, at: Checkpoint, lhs: Option<usize>) {
+        let Some(lhs) = lhs.filter(|_| self.at(T::Comma)) else {
             return;
-        }
+        };
         let tuple = self.bare_tuple_expr(at, |k| matches!(k, T::Eq | T::OpEq));
-        if let Some(fix) = self
-            .diagnostics
-            .last_mut()
-            .and_then(|d| d.fixes.first_mut())
-        {
+        if let Some(fix) = self.diagnostics[lhs].fixes.first_mut() {
             fix.edits.push((Span::point(tuple.start), "(".into()));
             fix.edits.push((Span::point(tuple.end), ")".into()));
         }
