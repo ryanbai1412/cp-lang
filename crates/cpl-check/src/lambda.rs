@@ -466,7 +466,8 @@ impl<'a> Infer<'a> {
         }
         Some(self.forwarding(n, ps.len(), want, span))
     }
-    /// `(a, ..) => n(a, ..)`: a lambda of `k` parameters that calls the fn `n` with them.
+    /// `(a, ..) => n(a, ..)`: a lambda of `k` parameters that calls the fn `n` with them; the
+    /// name at `span` resolves to the fn that call takes.
     fn forwarding(&mut self, n: &str, k: usize, want: Option<&Ty>, span: Span) -> TExpr {
         let params = (0..k)
             .map(|_| LamParam {
@@ -480,7 +481,13 @@ impl<'a> Infer<'a> {
             let args: Vec<CallArg> = (xs.into_iter())
                 .map(|x| CallArg::held(None, x, span))
                 .collect();
-            cx.call_named(CalleeName::unwritten(&name), &[], &args, span, Some(ret))
+            cx.call_named(
+                CalleeName::written(&name, span),
+                &[],
+                &args,
+                span,
+                Some(ret),
+            )
         };
         self.lambda_of(params, None, LamBody::Built(Box::new(body)), want, span)
     }

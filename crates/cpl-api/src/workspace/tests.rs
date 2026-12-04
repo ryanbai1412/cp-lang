@@ -1592,6 +1592,23 @@ fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
     assert!(shown.contains("Array<0..m, Int>"), "{shown}");
 }
 
+/// A fn passed by name where a fn value is wanted hovers and highlights as that fn, as its call
+/// would: the lambda forwarding to a fn with a rest parameter is not written.
+#[test]
+fn a_fn_passed_as_a_value_hovers_as_that_fn() {
+    let mut ws = Workspace::closed();
+    let text = "let m = Monoid<?Int>(None, min)\nprint(m.id)\n";
+    let f = set(&mut ws, text);
+    let s = ws.snapshot();
+    let api = s.file(&f).unwrap();
+    let at = text.find("min").unwrap() as u32;
+    let hover = api.hover(at).unwrap().expect("a hover");
+    assert!(format!("{hover:?}").contains("fn min"), "{hover:?}");
+    let lit = api.highlights().unwrap();
+    let kind = lit.iter().find(|h| h.range.start == at).map(|h| h.kind);
+    assert_eq!(kind, Some(crate::TokenKind::Function), "{lit:?}");
+}
+
 /// A `use` line cut short resolves as far as it goes, its root included, and never panics: a
 /// path of one word has no module after its root to look for (recovery mutants).
 #[test]
