@@ -1542,6 +1542,7 @@ core-11/min-max-three-values.cp	38	2	38
 core-11/mod-fn-named-like-a-std-method.cp	36	2	36
 core-11/mod-pub.cp	29	1	29
 core-11/mod-uses-sibling.cp	29	1	29
+core-11/nested-fn-named-like-a-std-method-calls-itself.cp	37	2	37
 core-11/own-domain-shadows-a-prelude-alias.cp	36	2	36
 core-11/own-fn-max-shadows-binary-builtin.cp	31	2	31
 core-11/own-let-max-shadows-binary-builtin.cp	44	3	44
