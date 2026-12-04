@@ -4,6 +4,7 @@
 //! every part keeps its facts.
 
 use super::*;
+use crate::ops::{self, Level};
 use cpl_diag::habits;
 
 impl Parser<'_> {
@@ -145,5 +146,95 @@ impl Parser<'_> {
                 .with_fix(habits::WRITE.say(&[&"let"]), kw, "let"),
         );
         self.let_stmt(at);
+    }
+
+    /// Whether `kind` is on this line ahead, outside brackets, before a line break.
+    fn on_line_ahead(&self, kind: TokenKind) -> bool {
+        let mut depth = 0usize;
+        for n in 1.. {
+            match self.nth(n) {
+                T::Newline | T::Eof => return false,
+                T::LParen | T::LBracket | T::LBrace => depth += 1,
+                T::RParen | T::RBracket | T::RBrace if depth == 0 => return false,
+                T::RParen | T::RBracket | T::RBrace => depth -= 1,
+                k if k == kind && depth == 0 => return true,
+                k => debug_assert!(k != T::Newline),
+            }
+        }
+        false
+    }
+
+    /// `c ? a : b`, C's choice, at a `?` set apart from the value before it.
+    pub(super) fn c_ternary_ahead(&self) -> bool {
+        let apart = self
+            .prev_token()
+            .is_some_and(|t| t.span.end < self.span().start);
+        self.at(T::Question) && apart && self.on_line_ahead(T::Colon)
+    }
+
+    /// `a if c else b`, Python's choice, at its `if`.
+    pub(super) fn python_ternary_ahead(&self) -> bool {
+        self.at(T::If) && self.on_line_ahead(T::Else)
+    }
+
+    /// An expression whose operators all bind at least as tight as `min`, and at the loosest
+    /// level a foreign choice after it, `c ? a : b` or `a if c else b`, read as an `IfExpr`.
+    pub(super) fn chain_or_ternary(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
+        let (at, start) = (self.checkpoint(), self.span().start);
+        let top = self.chain(min);
+        if min != Level::Expr || !(self.c_ternary_ahead() || self.python_ternary_ahead()) {
+            return top;
+        }
+        self.start_at(at, NodeKind::IfExpr);
+        self.ternary(at, start);
+        self.finish();
+        None
+    }
+
+    /// The rest of `c ? a : b` or `a if c else b` after the value before it, read into the
+    /// `IfExpr` started at `at` (`start` its text): one error with the inline `if`. C's signs are
+    /// skipped; Python's `if` and `else` are the keywords they are, the branch read first.
+    pub(super) fn ternary(&mut self, at: Checkpoint, start: u32) {
+        let sign = self.span();
+        let c = self.at(T::Question);
+        let text = |p: &Self, a: u32, b: u32| p.src[a as usize..b as usize].trim().to_string();
+        let first = text(self, start, sign.start);
+        if c {
+            self.start_at(at, NodeKind::Condition);
+            self.finish();
+            self.bump_as(T::Skipped);
+        } else {
+            self.bump();
+        }
+        let from = self.span().start;
+        if c {
+            self.expr_at(Level::Expr);
+        } else {
+            self.cond();
+        }
+        let mid = text(self, from, self.span().start.max(from));
+        let wanted = if c { T::Colon } else { T::Else };
+        self.start(NodeKind::ElseClause);
+        let split = self.span();
+        if self.at(wanted) {
+            self.bump_as(if c { T::Skipped } else { T::Else });
+        }
+        self.expr_at(Level::Expr);
+        self.finish();
+        let end = self.prev_token().map_or(split.end, |t| t.span.end);
+        let last = text(self, split.end, end);
+        let (cond, yes) = if c { (first, mid) } else { (mid, first) };
+        let ours = format!("if {cond}: {yes} else: {last}");
+        let whole = Span::new(start, end);
+        let diag = if c {
+            (msgs::foreign::C_TERNARY.error(sign, &[]))
+                .with_help(habits::C_TERNARY.say(&[]))
+                .with_fix(habits::C_TERNARY_2.say(&[]), whole, &ours)
+        } else {
+            (msgs::foreign::PYTHON_TERNARY.error(sign, &[]))
+                .with_help(habits::PYTHON_TERNARY.say(&[]))
+                .with_fix(habits::WRITE.say(&[&ours]), whole, &ours)
+        };
+        self.diagnostics.push(diag);
     }
 }

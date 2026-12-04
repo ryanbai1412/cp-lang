@@ -96,10 +96,10 @@ impl Parser<'_> {
     /// An expression whose operators all bind at least as tight as `min`; the operator of its
     /// outermost node and where it is written, when that node is a binary one.
     pub(super) fn expr_at(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
-        self.nested(Nest::Expr, |p| p.chain(min))
+        self.nested(Nest::Expr, |p| p.chain_or_ternary(min))
     }
 
-    fn chain(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
+    pub(super) fn chain(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
         self.foreign_prefix();
         let (at, start, mut top, mut wraps) = (self.checkpoint(), self.span().start, None, 0);
         self.operand(min);
@@ -341,7 +341,7 @@ impl Parser<'_> {
                     continue;
                 }
                 T::Dot => NodeKind::FieldExpr,
-                T::Question => NodeKind::TryExpr,
+                T::Question if !self.c_ternary_ahead() => NodeKind::TryExpr,
                 // `x !in xs` is a foreign `not in`, not an unwrap.
                 T::Bang if !(self.nth(1) == T::In && self.glued(1)) => NodeKind::UnwrapExpr,
                 T::Ident
