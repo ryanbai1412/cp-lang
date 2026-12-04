@@ -34,9 +34,18 @@ impl<T: Clone> Clone for Layer<T> {
 
 /// Equal entries in the same order: what a layer holds, however it is split into std's and
 /// the program's.
+/// Two layers over the same base differ only where one changed it or past it, so only those
+/// entries are compared.
 impl<T: PartialEq> PartialEq for Layer<T> {
     fn eq(&self, other: &Self) -> bool {
-        self.len() == other.len() && self.iter().eq(other.iter())
+        if self.len() != other.len() {
+            return false;
+        }
+        if !Arc::ptr_eq(&self.base, &other.base) {
+            return self.iter().eq(other.iter());
+        }
+        (self.changed.keys().chain(other.changed.keys())).all(|&i| self[i] == other[i])
+            && (Arc::ptr_eq(&self.added, &other.added) || self.added == other.added)
     }
 }
 
@@ -161,7 +170,9 @@ impl<I, T: Clone> Clone for Keyed<I, T> {
 /// The same rows under the same keys, in the same order, whatever their numbers.
 impl<I: Numbered, T: PartialEq> PartialEq for Keyed<I, T> {
     fn eq(&self, other: &Self) -> bool {
-        self.rows == other.rows && self.keys().eq(other.keys())
+        self.rows == other.rows
+            && ((self.nos == other.nos && self.ids.same_keys(&other.ids))
+                || self.keys().eq(other.keys()))
     }
 }
 
@@ -370,3 +381,42 @@ macro_rules! numbered {
     )*};
 }
 numbered!(ConstId, ContextId, AliasId);
+
+#[cfg(test)]
+mod tests {
+    use super::Layer;
+
+    fn over_one_base() -> (Layer<u32>, Layer<u32>) {
+        let base: Layer<u32> = (0..100).collect::<Layer<u32>>().frozen();
+        (base.clone(), base)
+    }
+
+    #[test]
+    fn layers_over_one_base_compare_what_they_changed_and_added() {
+        let (mut a, mut b) = over_one_base();
+        assert!(a == b);
+        a[7] = 70;
+        assert!(a != b);
+        b[7] = 70;
+        assert!(a == b);
+        a[9] = 9;
+        assert!(a == b, "a write of the same value is no change");
+        b.push(1);
+        assert!(a != b);
+        a.push(1);
+        assert!(a == b);
+        a.push(2);
+        b.push(3);
+        assert!(a != b);
+    }
+
+    #[test]
+    fn layers_over_other_bases_compare_every_entry() {
+        let a: Layer<u32> = (0..10).collect::<Layer<u32>>().frozen();
+        let mut b: Layer<u32> = (0..9).collect::<Layer<u32>>().frozen();
+        b.push(9);
+        assert!(a == b);
+        b[3] = 0;
+        assert!(a != b);
+    }
+}

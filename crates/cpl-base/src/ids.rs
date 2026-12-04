@@ -286,6 +286,11 @@ impl<K: Clone + Eq + std::hash::Hash> Interner<K> {
     pub fn get(&self, k: &K) -> Option<ItemNo> {
         (self.base_nos.get(k).or_else(|| self.nos.get(k))).copied()
     }
+    /// Whether every number has the same key in both: true when they share their base and
+    /// added the same keys to it (a number in the base is never added again).
+    pub fn same_keys(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.base, &other.base) && self.keys == other.keys
+    }
     /// `n`'s key, if this interner has one.
     pub fn get_key(&self, n: ItemNo) -> Option<&K> {
         self.find(n)
