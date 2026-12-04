@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# The commit hook (handbook/design/v2/09-ci-and-dev-loop.md): a few seconds, never tests.
-# The public-history scan, rustfmt on the staged Rust files, and the architecture rules.
+# The commit hook (handbook/design/v2/09-ci-and-dev-loop.md): a few seconds, no compiler tests.
+# The public-history scan, rustfmt on the staged Rust files, the docs checks (handbook prose and
+# the commands docs name; sub-second, so drift fails the commit that causes it) and the
+# architecture rules.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 python3 scripts/guard.py
 mapfile -t rs < <(git diff --cached --name-only --diff-filter=ACMR -- '*.rs')
 if [ "${#rs[@]}" -gt 0 ] && ! rustfmt --check --edition 2021 "${rs[@]}" >/dev/null; then
     echo "pre-commit: not formatted; run: cargo fmt --all" >&2
+    exit 1
+fi
+if ! out=$(python3 -m unittest -q scripts/test_check_handbook.py scripts/test_justfile.py 2>&1); then
+    echo "$out" >&2
     exit 1
 fi
 cargo xtask arch
