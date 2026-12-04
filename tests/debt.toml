@@ -28,15 +28,8 @@ step = "p1.8"
 renewals = 0
 
 [[debt]]
-item = "status: core-07/overlapping-mut-views.cp check next"
-reason = "a mut view through a domain range (`mut a[..V(3).r]`) is no longer lent as a place (E0302): mut views are refused until a view place exists through check, lower and every backend (todo: Place for a window). Renewed at the p1.7 exit: a view place through check, lower and every backend is phase-1 parity (p1.8: every remaining phase-1 row built)"
-opened = "2026-12-02"
-step = "p1.8"
-renewals = 1
-
-[[debt]]
-item = "status: core-05/overlapping-mut-slices-conflict.cp check next"
-reason = "a mut range view passed to a mut parameter is refused (E0302) until a view place exists through check, lower and every backend. Renewed at the p1.7 exit: phase-1 parity (p1.8)"
+items = "status: core-07/overlapping-mut-views.cp check next; status: core-05/overlapping-mut-slices-conflict.cp check next"
+reason = "a mut view through a domain range (`mut a[..V(3).r]`), whether lent as a place or passed to a mut parameter, is refused (E0302) until a view place exists through check, lower and every backend (todo: Place for a window). Renewed at the p1.7 exit: a view place through check, lower and every backend is phase-1 parity (p1.8: every remaining phase-1 row built)"
 opened = "2026-12-02"
 step = "p1.8"
 renewals = 1
