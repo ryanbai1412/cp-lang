@@ -1611,6 +1611,7 @@ pub trait Seq<T>:
     /// traps: never
     /// example: `[1, 2, 3, 4].count(x => x % 2 == 0) == 2`
     /// example: `[1, 2, 3].pairs().count() == 3`
+    @aka(len)
     @free_form
     fn count(
         self,

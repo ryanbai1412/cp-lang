@@ -8201,9 +8201,9 @@ core-12/closure-borrows-per-call.cp	run	cpp	pass
 core-12/closure-borrows-per-call.cp	run	engine	pass	
 core-12/closure-borrows-per-call.cp	run	interp	pass	
 core-12/contains-from-declared-method.cp	check	next	wrong-reject	check: program:8:11: E0606: `Evens` does not implement `Contains`
-core-12/contains-not-on-deque.cp	check	next	pass	E0606: `Deque<Int>` does not implement `Contains`
-core-12/contains-not-on-list.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains`
-core-12/contains-not-on-user-seq.cp	check	next	pass	E0606: `Evens` does not implement `Contains`
+core-12/contains-not-on-deque.cp	check	next	pass	E0606: `Deque<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with 
+core-12/contains-not-on-list.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `
+core-12/contains-not-on-user-seq.cp	check	next	pass	E0606: `Evens` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `xs.c
 core-12/contains-range.cp	check	next	pass	
 core-12/contains-range.cp	run	canonical	pass	
 core-12/contains-range.cp	run	cpp	pass	
@@ -8534,6 +8534,7 @@ diagnostics/interactor-fn-returns-a-value.cp	check	next	pass	E0328: `@interactor
 diagnostics/interactor-fn-takes-more-than-the-solution.cp	check	next	pass	E0328: `@interactor` fn `judge` takes `k`, but `cpl run` hands it only the solution, as one `mut Interactor` = help: an `@interactor` fn takes no parameters or 
 diagnostics/interactor-fn-takes-the-solution-without-mut.cp	check	next	pass	E0328: `@interactor` fn `judge` takes `sol`, but `cpl run` hands it only the solution, as one `mut Interactor` = help: an `@interactor` fn takes no parameters o
 diagnostics/is-empty-fixed-to-len-zero.cp	check	next	wrong-output	missing ["empty when its `len` is 0"]
+diagnostics/lazy-len-is-count.cp	check	next	pass	E0203: `Filtered<List<Int>, Int>` has no member `len` = help: `len` is spelled `count`: `xs.filter(x => x > 2).count()`
 diagnostics/library-domain-next-core-only.cp	check	next	pass	E0203: `Two` has no member `next` = help: `next` is `Ordered`'s, and `Two` does not implement `Ordered`
 diagnostics/max-of-a-slice-is-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
 diagnostics/missing-name.cp	check	next	wrong-error	wanted E0108 on line 2, got: syntax: program:2:4: E0103: expected the fn's name, found a number
@@ -8550,6 +8551,7 @@ diagnostics/sum-of-str.cp	check	next	pass	E0606: `Str` does not implement `Zero`
 diagnostics/test-fn-extends-a-type.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `self`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and ret
 diagnostics/test-fn-returns-nothing.cp	check	next	pass	E0328: `@test` fn `t` returns `Int`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and returns `()`; ch
 diagnostics/test-fn-takes-no-parameters.cp	check	next	pass	E0328: `@test` fn `t` takes the parameter `x`, but `cpl test` calls it with no arguments and keeps no result = help: a `@test` fn takes no parameters and return
+diagnostics/trait-aka-needs-the-impl.cp	check	next	pass	E0203: `B` has no member `len`
 diagnostics/tuple-has-no-struct-method.cp	check	next	pass	E0203: `Tuple2<Int, Int>` has no member `dot` = help: `dot` is a free fn, not a method: `dot(p, q)`
 diagnostics/tuple-into-record-keeps-cell-order.cp	check	next	pass	E0302: expected `Int`, found `Str`
 diagnostics/tuple-is-not-a-struct.cp	check	next	pass	E0302: expected `Pt`, found `Tuple2<Int, Int>`

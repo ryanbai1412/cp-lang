@@ -495,12 +495,6 @@ pub static KEYWORD_ARG: Shape = shape(
     "write `name: value`, as in `print(xs, sep: \", \")`",
     "",
 );
-pub static LAZY_LEN: Shape = shape(
-    "lazy_len",
-    codes::MISSING_IMPL,
-    "a lazy sequence has no stored length: `.count()` walks it once",
-    "",
-);
 pub static LIST_IN: Shape = shape("list_in", codes::MISSING_IMPL, "`in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `xs.contains(x)` or `xs.any(y => y == x)`", "");
 pub static LIST_IN_2: Shape = shape(
     "list_in_2",
@@ -926,7 +920,6 @@ pub static SHAPES: &[&Shape] = &[
     &INDEX_ITEM_2,
     &KEYED_FIND,
     &KEYWORD_ARG,
-    &LAZY_LEN,
     &LIST_IN,
     &LIST_IN_2,
     &LIST_PATTERN,

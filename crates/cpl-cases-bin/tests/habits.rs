@@ -71,7 +71,6 @@ const OWED: &[(&str, &str)] = &[
     ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),
     ("keyword_arg", PARSER),
-    ("lazy_len", CHECKER),
     ("list_pattern", PARSER),
     ("list_resize", CHECKER),
     ("map_get_default", CHECKER),

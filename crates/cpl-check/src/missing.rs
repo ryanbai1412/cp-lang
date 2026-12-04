@@ -112,8 +112,9 @@ impl<'a> Infer<'a> {
         let f = (self.methods.renamed_from(m).into_iter()).find_map(|id| {
             let f = self.items.f(id);
             (f.aka.iter().chain(&f.was).any(|n| n == m)).then_some(())?;
+            let generic = matches!(f.self_ty, Some(Ty::Param(_)));
             (self.member_named(rt, self.syms.get(&f.name)).is_some()
-                || decls::self_fits(self.items, id, rt))
+                || (!generic && decls::self_fits(self.items, id, rt)))
             .then_some(f)
         })?;
         let now = &f.name;
@@ -124,10 +125,10 @@ impl<'a> Infer<'a> {
         }
     }
     /// The call as written with the member's name replaced by `f`'s: `x.m(a)` reads `x.now(a)`,
-    /// and `x.m()` of a getter reads `x.now`.
+    /// `x.m()` of a getter reads `x.now`, and `x.m` of a fn not one reads `x.now()`.
     fn called_as(&self, prefix: &str, f: &decls::FnDecl, call: Option<&[CallArg]>) -> String {
         let mut written = prefix.to_owned() + &f.name;
-        if let Some(args) = call.filter(|a| !(f.getter && a.is_empty())) {
+        if let Some(args) = Some(call.unwrap_or(&[])).filter(|a| !(f.getter && a.is_empty())) {
             let args: Vec<String> = args.iter().map(|a| self.text(a.at)).collect();
             written = format!("{written}({})", args.join(", "));
         }

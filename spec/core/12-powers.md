@@ -333,6 +333,11 @@ receiver type gets E0203 naming the fn, with the fix. `@aka` is an
 ordinary decorator: the checker reads it from std's declarations, so no
 compiler table spells a std name (decision 633). Status: checks
 (`core-12/aka-upper-names-to-upper.cp`, `core-12/aka-on-a-user-fn-runs.cp`).
+A trait fn's `@aka` is offered only on a receiver that has the fn:
+`@aka(len)` on `Seq`'s `count` makes `xs.filter(p).len` E0203 with the
+fix `xs.filter(p).count()`, and a struct that is no `Seq` gets no such
+help (`diagnostics/lazy-len-is-count.cp`,
+`diagnostics/trait-aka-needs-the-impl.cp`).
 On the fn an `@operator` trait's operator calls, `@aka` naming that fn's own
 name says the name is another language's spelling of the operator:
 `@aka(pow)` on `Pow`'s `fn pow` makes `a.pow(e)`, where `pow` is found as
