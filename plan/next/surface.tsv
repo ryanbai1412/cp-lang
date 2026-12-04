@@ -869,6 +869,27 @@ crates/cpl-own/src/lib.rs	use inputs::Cx
 crates/cpl-own/src/lib.rs	use lend::{mark as lend_marks, LendSig, LendSigs}
 crates/cpl-own/src/lib.rs	use lower::lower
 crates/cpl-own/src/lower.rs	fn lower
+crates/cpl-persist/src/cx.rs	const MAX_DEPTH
+crates/cpl-persist/src/cx.rs	enum Bad
+crates/cpl-persist/src/cx.rs	enum Refused
+crates/cpl-persist/src/cx.rs	struct DecodeCx
+crates/cpl-persist/src/cx.rs	struct EncodeCx
+crates/cpl-persist/src/file.rs	const HEADER_LEN
+crates/cpl-persist/src/file.rs	const MAGIC
+crates/cpl-persist/src/file.rs	fn head
+crates/cpl-persist/src/file.rs	fn open
+crates/cpl-persist/src/file.rs	struct Artifact
+crates/cpl-persist/src/file.rs	struct Decoded
+crates/cpl-persist/src/file.rs	struct Head
+crates/cpl-persist/src/file.rs	struct Want
+crates/cpl-persist/src/file.rs	struct Writer
+crates/cpl-persist/src/file.rs	struct Written
+crates/cpl-persist/src/lib.rs	trait Decode
+crates/cpl-persist/src/lib.rs	trait Encode
+crates/cpl-persist/src/lib.rs	use cx::{Bad, DecodeCx, MAX_DEPTH}
+crates/cpl-persist/src/lib.rs	use cx::{EncodeCx, Refused}
+crates/cpl-persist/src/lib.rs	use file::{Writer, Written}
+crates/cpl-persist/src/lib.rs	use file::{head, open, Artifact, Decoded, Head, Want, HEADER_LEN, MAGIC}
 crates/cpl-syntax/src/ast.rs	enum ArmBody
 crates/cpl-syntax/src/ast.rs	enum AssignOp
 crates/cpl-syntax/src/ast.rs	enum BlockEntry

@@ -194,7 +194,8 @@ const TOOLS: [&str; 6] = [
 
 /// The compiler crates, the driver and every stage under it (plan/next/architecture.md): the
 /// ones a change's tests follow through dependents.
-pub const COMPILER: [&str; 16] = [
+pub const COMPILER: [&str; 17] = [
+    "cpl-persist",
     "cpl-base",
     "cpl-ty",
     "cpl-ops",

@@ -2,6 +2,12 @@
 # and the only workspace crates it may depend on. `cargo xtask arch` compares every
 # Cargo.toml against this; a crate not listed here or in a group fails as unclassified.
 
+# The library-artifact codec (design/std-artifact.md §7): std only, under every crate that
+# holds a persisted type.
+[cpl-persist]
+rank = 0
+deps = []
+
 [cpl-base]
 rank = 1
 deps = ["cpl-diag"]

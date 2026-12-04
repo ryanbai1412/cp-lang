@@ -127,6 +127,7 @@ jobs:
           tools: cargo-nextest@0.9.152
       - uses: astral-sh/setup-uv@v6
       - run: cargo nextest run -p cpl-diag
+      - run: cargo nextest run -p cpl-persist --test fuzz --run-ignored only
       - run: python3 -m unittest discover -s scripts -p test_*.py
       - run: cargo build -q -p cpl-cli && python3 scripts/skill-gen.py --check --cpl target/debug/cpl
       - run: python3 -m unittest scripts/test_workflows.py

@@ -135,6 +135,34 @@ ci = "cargo build -q -p cpl-base --example pinned_wasm --target wasm32-unknown-u
 files = ["crates/cpl-base/tests/pinned.mjs", "crates/cpl-base/tests/*.rs", "crates/cpl-base/examples/*.rs"]
 
 [[suite]]
+id = "cpl-persist.tests"
+component = "driver"
+tier = "C"
+budget_s = 60
+reqs = []
+cmd = "cargo nextest run -p cpl-persist && cargo test -q --doc -p cpl-persist"
+ci = "cargo test -q --doc -p cpl-persist"
+files = ["crates/cpl-persist/tests/*.rs", "crates/cpl-persist/tests/toy/*.rs"]
+
+[[suite]]
+id = "cpl-persist.fuzz"
+component = "driver"
+tier = "N"
+budget_s = 60
+reqs = []
+cmd = "cargo nextest run -p cpl-persist --test fuzz --run-ignored only"
+files = ["crates/cpl-persist/tests/fuzz.rs"]
+
+[[suite]]
+id = "cpl-persist.toy-wasm"
+component = "driver"
+tier = "C"
+budget_s = 120
+reqs = []
+cmd = "RUSTFLAGS=--cfg=cpl_export CARGO_TARGET_DIR=target/export-wasm cargo build -q -p cpl-persist --example toy_wasm --target wasm32-unknown-unknown && node crates/cpl-persist/tests/toy.mjs target/export-wasm/wasm32-unknown-unknown/debug/examples/toy_wasm.wasm"
+files = ["crates/cpl-persist/tests/toy.mjs", "crates/cpl-persist/examples/*.rs"]
+
+[[suite]]
 id = "cpl-wasm.smoke"
 component = "lsp"
 tier = "C"

@@ -79,6 +79,8 @@ jobs:
       - run: node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm
       # Stable hashes number a key on wasm32 as natively (suite cpl-base.pinned-wasm).
       - run: cargo build -q -p cpl-base --example pinned_wasm --target wasm32-unknown-unknown && node crates/cpl-base/tests/pinned.mjs target/wasm32-unknown-unknown/debug/examples/pinned_wasm.wasm
+      # libart.deterministic: the toy section encodes on wasm32 as pinned natively.
+      - run: RUSTFLAGS=--cfg=cpl_export CARGO_TARGET_DIR=target/export-wasm cargo build -q -p cpl-persist --example toy_wasm --target wasm32-unknown-unknown && node crates/cpl-persist/tests/toy.mjs target/export-wasm/wasm32-unknown-unknown/debug/examples/toy_wasm.wasm
       - name: size
         run: |
           w=dist/wasm/cpl.wasm
@@ -156,6 +158,8 @@ jobs:
       # gen.current: every pre-commit-tier generated file matches its generator (about 1.5 s).
       - run: python3 scripts/gen.py --check
       - run: cargo xtask test --all
+      # libart.codec-roundtrip: persist! names every field, or the compile_fail doctest compiles.
+      - run: cargo test -q --doc -p cpl-persist
       # The fast profile skips slow_ tests; the corpus-walking step below runs cpl-driver's and
       # cpl-cases-bin's, this every other crate's.
       - name: slow unit tests

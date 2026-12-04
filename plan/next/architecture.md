@@ -81,6 +81,7 @@ brackets where it differs.
 
 | Contract | Owns | Reads -> returns | May use |
 |---|---|---|---|
+| `persist` | the library-artifact codec: `Encode`/`Decode`, `persist!`, the artifact file | values <-> bytes | - |
 | `base` | ids, spans, build profiles | - | - |
 | `ty` | the type vocabulary | - | base |
 | `ops` | the intrinsic table: every primitive's id, signature, cost, engine and C++ form [cpl-rt] | - | base, ty |

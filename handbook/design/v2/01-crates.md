@@ -16,6 +16,7 @@ and only along the edges listed in the table below.
 | Rank | Crate | Owns | Must not contain |
 |---|---|---|---|
 | 0 | `cpl-diag` (exists) | `Span`, `Diagnostic`, rendering of a diagnostic to text | anything compiler-specific |
+| 0 | `cpl-persist` | `Encode`/`Decode` over explicit contexts, `persist!`, the library-artifact file (std-artifact.md §7) | workspace dependencies, hashing (callers pass `StableHasher` results) |
 | 0 | `cpl-prim` (exists) | wrapping/checked integer and float primitives shared by every backend | IR types |
 | 1 | `cpl-base` (new) | `FileId`, `ModulePath`, `ItemId`, `SourceId`, `LocalIx`, `StableHasher`, `Interner<K>`, `Text`, `Msg`/`Fix`/`Stage`/`Code`, `Unbuilt`, `BuildSettings`, `JudgeProfile`, `Entry` | logic beyond constructors, hashing and display |
 | 2 | `cpl-syntax` | lexer, lossless green/red tree, parser with recovery, typed AST views, doc comments | names resolution, types |
@@ -43,6 +44,7 @@ Plain-data shared crates usable by tools (rank 0, no compiler deps):
 Normal (non-dev) dependencies. Anything not listed is forbidden.
 
 ```text
+cpl-persist -> (none)
 cpl-base    -> cpl-diag
 cpl-syntax  -> cpl-base, cpl-diag
 cpl-db      -> (none)

@@ -1,0 +1,19 @@
+[package]
+name = "cpl-persist"
+description = "The library-artifact codec: Encode/Decode over explicit contexts, persist!, the artifact file format (plan/next/design/std-artifact.md §7)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+
+# `cpl_export` turns `Encode` on for a wasm32 build (the toy wasm test); shipped cpl.wasm has
+# `Decode` only. A cfg, never a cargo feature: features would change BUILD_ID (§7, §8).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(cpl_export)"] }
+
+# The toy section's bytes on wasm32 (tests/toy.mjs, check libart.deterministic).
+[[example]]
+name = "toy_wasm"
+crate-type = ["cdylib"]
