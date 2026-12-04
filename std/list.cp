@@ -337,13 +337,16 @@ impl Ord for Str:
     fn lt(a, b):
         let n = if a.len < b.len: a.len else: b.len
         for i in 0..n:
-            if a.get(i) != b.get(i): return a.get(i) < b.get(i)
+            let x = a.get(a.chars.lo + i)
+            let y = b.get(b.chars.lo + i)
+            if x != y: return x < y
         a.len < b.len
 
+// By position, not key: a window keeps its source's keys (`Window for Str`).
 fn str_eq(a: Str, b: Str) -> Bool:
     if a.len != b.len: return false
     for i in 0..a.len:
-        if a.get(i) != b.get(i): return false
+        if a.get(a.chars.lo + i) != b.get(b.chars.lo + i): return false
     true
 
 /// The same length and equal values in order.

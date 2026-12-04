@@ -2015,7 +2015,7 @@ impl Bidir<Char> for Str:
     fn iter_rev(self) -> yields lends Char:
         var i = self.len - 1
         while i >= 0:
-            yield self[i]
+            yield self.nth(i)
             i -= 1
 
 impl Sized for Str:
@@ -2023,7 +2023,7 @@ impl Sized for Str:
 
 impl Keyed<Int, Char> for Str:
     fn items(self) -> yields lends(self) (Int, Char):
-        for i in 0..self.len: yield (i, self[i])
+        for i in self.keys: yield (i, self[i])
 
 impl Seq<T> for [D]T:
     fn iter(self) -> yields lends T:
