@@ -39,40 +39,9 @@ impl<'a> Infer<'a> {
             .map(|(v, m)| if m { TArg::Mut(v) } else { TArg::Value(v) })
             .collect();
         match b {
-            SynthBody::EqFields(fs) => {
-                let ty = first.ty.clone();
-                let eqs = self.per_field(&ty, fs, span, |cx, n, _| {
-                    cx.field_cmp(CmpOp::Eq, &vars, n, span)
-                });
-                let mut out: Option<TExpr> = None;
-                for eq in eqs {
-                    out = Some(match out {
-                        None => eq,
-                        Some(a) => self.binary(BinOp::And, a, eq, span),
-                    });
-                }
-                out.unwrap_or_else(|| lit(TK::Bool(true), Ty::Bool, span))
-            }
-            SynthBody::LtFields(fs) => {
-                let ty = first.ty.clone();
-                let lts = self.per_field(&ty, fs, span, |cx, n, _| {
-                    cx.field_cmp(CmpOp::Lt, &vars, n, span)
-                });
-                let eqs = self.per_field(&ty, fs, span, |cx, n, _| {
-                    cx.field_cmp(CmpOp::Eq, &vars, n, span)
-                });
-                let mut out: Option<TExpr> = None;
-                for (lt, eq) in lts.into_iter().zip(eqs).rev() {
-                    out = Some(match out {
-                        None => lt,
-                        Some(r) => {
-                            let tie = self.binary(BinOp::And, eq, r, span);
-                            self.binary(BinOp::Or, lt, tie, span)
-                        }
-                    });
-                }
-                out.unwrap_or_else(|| lit(TK::Bool(false), Ty::Bool, span))
-            }
+            SynthBody::EqFields(fs) => self.fields_cmp(false, &vars, fs, span),
+            SynthBody::LtFields(fs) => self.fields_cmp(true, &vars, fs, span),
+            SynthBody::VariantCmp { lt, variants } => self.variant_cmp(*lt, &vars, variants, span),
             SynthBody::EachField { method, fields } => {
                 let ty = self.shallow(&first.ty);
                 let clone = tr.is_some_and(|t| self.items.t(t).copies_fns);
@@ -164,6 +133,85 @@ impl<'a> Infer<'a> {
             SynthBody::ProductCount { .. }
             | SynthBody::EnumCount(_)
             | SynthBody::MadeStatic { .. } => self.synth_static(f, b, ret, span),
+        }
+    }
+
+    /// `a.x == b.x and ..` of the first two of `vars`, or with `lt`, `a.x < b.x or (a.x == b.x
+    /// and ..)`, lexicographic in declaration order (R08.1.6).
+    fn fields_cmp(&mut self, lt: bool, vars: &[(TExpr, bool)], fs: &[Sym], span: Span) -> TExpr {
+        let Some((first, _)) = vars.first() else {
+            return Self::error_node(span);
+        };
+        let ty = first.ty.clone();
+        let eqs = self.per_field(&ty, fs, span, |cx, n, _| {
+            cx.field_cmp(CmpOp::Eq, vars, n, span)
+        });
+        if !lt {
+            let mut out: Option<TExpr> = None;
+            for eq in eqs {
+                out = Some(match out {
+                    None => eq,
+                    Some(a) => self.binary(BinOp::And, a, eq, span),
+                });
+            }
+            return out.unwrap_or_else(|| lit(TK::Bool(true), Ty::Bool, span));
+        }
+        let lts = self.per_field(&ty, fs, span, |cx, n, _| {
+            cx.field_cmp(CmpOp::Lt, vars, n, span)
+        });
+        let mut out: Option<TExpr> = None;
+        for (lt, eq) in lts.into_iter().zip(eqs).rev() {
+            out = Some(match out {
+                None => lt,
+                Some(r) => {
+                    let tie = self.binary(BinOp::And, eq, r, span);
+                    self.binary(BinOp::Or, lt, tie, span)
+                }
+            });
+        }
+        out.unwrap_or_else(|| lit(TK::Bool(false), Ty::Bool, span))
+    }
+
+    /// Enums `a` and `b` compared as `SynthBody::VariantCmp` says: by tag, then the payload of
+    /// the variant both are (R08.1.6).
+    fn variant_cmp(
+        &mut self,
+        lt: bool,
+        vars: &[(TExpr, bool)],
+        variants: &[Vec<Sym>],
+        span: Span,
+    ) -> TExpr {
+        let [(a, _), (b, _), ..] = vars else {
+            return Self::error_node(span);
+        };
+        let Ty::Struct(e, targs, _) = self.shallow(&a.ty) else {
+            return Self::error_node(span);
+        };
+        let tag = |x: &TExpr| lit(TK::Tag(Box::new(x.clone())), Ty::Int, span);
+        let mut per = Vec::new();
+        for (i, fields) in variants.iter().enumerate() {
+            let (p, _) = self.variant_tys(e, &targs, i);
+            let pty = Ty::Struct(p, targs.clone(), Vec::new());
+            let pay = |x: &TExpr| {
+                (
+                    lit(TK::Payload(Box::new(x.clone()), i), pty.clone(), span),
+                    false,
+                )
+            };
+            per.push(self.fields_cmp(lt, &[pay(a), pay(b)], fields, span));
+        }
+        let by = |op| {
+            lit(
+                TK::Cmp(op, Box::new(tag(a)), Box::new(tag(b))),
+                Ty::Bool,
+                span,
+            )
+        };
+        let picked = self.pick(tag(a), per, span);
+        let same = self.binary(BinOp::And, by(CmpOp::Eq), picked, span);
+        match lt {
+            true => self.binary(BinOp::Or, by(CmpOp::Lt), same, span),
+            false => same,
         }
     }
 

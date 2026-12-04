@@ -101,7 +101,7 @@
 "crates/cpl-check/src/stmt.rs::let_else" = 90
 "crates/cpl-check/src/stmt.rs::let_parts" = 100
 "crates/cpl-check/src/stmt.rs::stmt_kind" = 130
-"crates/cpl-check/src/synth.rs::synth_body" = 160
+"crates/cpl-check/src/synth.rs::synth_body" = 130
 "crates/cpl-check/src/top.rs::library_const" = 90
 "crates/cpl-check/src/unify.rs::coerce" = 350
 "crates/cpl-check/src/variants.rs::construct" = 110

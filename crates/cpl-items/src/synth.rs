@@ -13,6 +13,7 @@ use cpl_syntax::ast::{self as next, AstNode as _};
 use std::collections::HashMap;
 
 mod body;
+mod compared;
 pub use body::SynthBody;
 
 /// An enum's tag errors (R02.7.2): a variant whose token another one before it has (E0407), and
@@ -143,6 +144,7 @@ pub(crate) fn module_derived(
     for (item, form) in items {
         match form {
             Form::Enum(e) => {
+                out.extend(compared::enum_compared(item, e, cmp, (a, b), syms));
                 for (tr, home, how) in each {
                     let Some(fns) = enum_derived(e, how, a, syms) else {
                         continue;

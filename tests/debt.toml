@@ -146,3 +146,10 @@ opened = "2026-12-03"
 step = "p1.9"
 expires = "2027-01-15"
 renewals = 0
+
+[[debt]]
+item = "status: core-08/an-enum-derives-ord-and-hash-from-its-fields.cp check next"
+reason = "payload enums now derive Eq and Ord, so the case gets past its unbuilt derived Eq and stops at the next gap: structural Hash for structs, records and enums (R06.4.14) is not built, as std-derive/structural-hash-comes-from-parts-and-impls shows"
+opened = "2026-12-04"
+expires = "2026-12-18"
+renewals = 0
