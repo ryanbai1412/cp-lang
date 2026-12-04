@@ -33,7 +33,7 @@ let low_x_minus_y = near((X.first!, Y.last!)) - m + 1
 let high_sum = n + m - near((X.last!, Y.last!))
 
 let (p, q) = if let first = cell(low_sum, -low_y_minus_x), near(first) == 0:
-        (first, cell(high_sum, low_x_minus_y)!)
-    else:
-        (cell(low_sum, low_x_minus_y)!, cell(high_sum, -low_y_minus_x)!)
+    (first, cell(high_sum, low_x_minus_y)!)
+else:
+    (cell(low_sum, low_x_minus_y)!, cell(high_sum, -low_y_minus_x)!)
 print("!", p.0, p.1, q.0, q.1)
