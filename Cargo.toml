@@ -56,8 +56,10 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.cpl-db]
 opt-level = 1
+# Unoptimized: its unit tests' binary, the last unit the local gate builds, took 12 s at
+# opt-level 1 and takes 5 s; their run and `cargo xtask cases` take the same time either way.
 [profile.dev.package.cpl-driver]
-opt-level = 1
+opt-level = 0
 [profile.dev.package.cpl-ir]
 opt-level = 1
 [profile.dev.package.cpl-items]
