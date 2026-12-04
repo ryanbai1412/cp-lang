@@ -28,7 +28,7 @@ var queries = 0
 fn connected(a: Int, i: Pin, j: Pin) -> Int:
     queries += 1
     if designs[a].same(i, j): return a
-    var wired = designs[a]
+    var wired = designs[a].clone()
     wired.unite(i, j)
     designs.push(wired)
     designs.len - 1

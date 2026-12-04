@@ -82,7 +82,7 @@ fn pop_edge(u: V, v: V) -> Edge:
 
 fn add_edge(u: V, v: V, e: Edge):
     let key = canon(u, v)
-    let oriented = if u < v: e else: flip(e)
+    let oriented = if u < v: e.clone() else: flip(e)
     if let old = edges.get(key):
         edges[key] = parallel(old, oriented)
     else:

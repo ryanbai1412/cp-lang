@@ -47,5 +47,5 @@ let fallback = ">vv<^v" + ">".repeat(w) + "^v" + "<".repeat(w) + "^^" + ">".repe
 
 let swept = ask([(r, c) for r in Row, c in Col if (r, c) != start], snake)
 let found = if swept.len == 1: swept
-    else: ask(swept, (0..h).map(row_probe).find(m => tells_apart(swept, m)) ?? fallback)
+    else: ask(swept, (0..h).find(r => tells_apart(swept, row_probe(r))).map(row_probe) ?? fallback)
 print("!", found[0].0, found[0].1)

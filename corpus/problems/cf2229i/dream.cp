@@ -46,7 +46,7 @@ var ans: [V]Int = 0
 var up: [V]List<?Int> = []
 up[t.root] = [if i == k: 0 else: None for i in 0..=n]
 for v in t.at:
-    var f = up[v]
+    var f = up[v].clone()
     for (z, c) in kids[v].items.rev:
         var g = max_plus_correlate(f, joined_before[v][z])
         for i in 0..g.len - 1:

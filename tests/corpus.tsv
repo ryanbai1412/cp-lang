@@ -405,7 +405,7 @@ corpus/problems/cf2127e/port.cp	check	next	pass
 corpus/problems/cf2127f/dream.cp	check	next	pass	
 corpus/problems/cf2127f/port.cp	check	next	pass	
 corpus/problems/cf2127h/dream.cp	check	next	reject	E0302: expected `Array<Deg, Int>`, found `Row<Deg, Deg, Int>`
-corpus/problems/cf2127h/port.cp	check	next	reject	E0603: a value that borrows `e` would be stored in top-level state, which outlives it; store a `.clone()`
+corpus/problems/cf2127h/port.cp	check	next	pass	
 corpus/problems/cf2129a/dream.cp	check	next	pass	
 corpus/problems/cf2129a/port.cp	check	next	pass	
 corpus/problems/cf2129b/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
@@ -708,8 +708,8 @@ corpus/problems/cf2229f/dream.cp	check	next	pass
 corpus/problems/cf2229f/port.cp	check	next	pass	
 corpus/problems/cf2229g/dream.cp	check	next	pass	
 corpus/problems/cf2229g/port.cp	check	next	pass	
-corpus/problems/cf2229i/dream.cp	check	next	reject	E0602: `up` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
-corpus/problems/cf2229i/port.cp	check	next	reject	E0602: `up` is written here, but `f` borrows it and is used after; use `f` first or write a `.clone()`
+corpus/problems/cf2229i/dream.cp	check	next	pass	
+corpus/problems/cf2229i/port.cp	check	next	pass	
 corpus/problems/cf2237a/dream.cp	check	next	pass	
 corpus/problems/cf2237a/port.cp	check	next	pass	
 corpus/problems/cf2237b/dream.cp	check	next	pass	
@@ -898,11 +898,11 @@ corpus/problems/egoi22p3/dream.cp	check	next	reject	E0606: `Only<V, Graph<V, (to
 corpus/problems/egoi22p3/port.cp	check	next	reject	E0606: `Only<V, Graph<V, (to: V, e: 0..m)>>` does not implement `Next`
 corpus/problems/egoi22p4/port.cp	check	next	pass	
 corpus/problems/egoi22p5/port.cp	check	next	pass	
-corpus/problems/egoi22p7/port.cp	check	next	reject	E0403: `wired` holds a lent value and owns nothing, so it can't be written through; bind a `.clone()` to own a copy
+corpus/problems/egoi22p7/port.cp	check	next	pass	
 corpus/problems/egoi22p8/port.cp	check	next	pass	
 corpus/problems/egoi23p1/port.cp	check	next	pass	
 corpus/problems/egoi23p2/port.cp	check	next	pass	
-corpus/problems/egoi23p3/port.cp	check	next	reject	E0603: `$opt` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
+corpus/problems/egoi23p3/port.cp	check	next	pass	
 corpus/problems/egoi23p4/dream.cp	check	next	reject	E0302: expected `Semiring<_, _>`, found `R`
 corpus/problems/egoi23p4/port.cp	check	next	reject	E0302: expected `Semiring<_, _>`, found `R`
 corpus/problems/egoi23p5/port.cp	check	next	pass	
