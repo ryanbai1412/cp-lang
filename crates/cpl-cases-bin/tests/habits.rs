@@ -48,7 +48,6 @@ const OWED: &[(&str, &str)] = &[
     ("cmp_token_3", PARSER),
     ("colon_return_type", PARSER),
     ("cpp_npos", PARSER),
-    ("duplicate_tag", CHECKER),
     ("empty_dict", CHECKER),
     ("empty_type_args", PARSER),
     ("empty_type_args_2", PARSER),

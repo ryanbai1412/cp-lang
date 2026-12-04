@@ -403,12 +403,6 @@ pub static C_TERNARY_2: Shape = shape(
     "write it as an inline `if`",
     "",
 );
-pub static DUPLICATE_TAG: Shape = shape(
-    "duplicate_tag",
-    codes::DUPLICATE_VARIANT_TAG,
-    "input names one variant per tag: give one of them another `@tag`",
-    "which variant gets another tag is the writer's call",
-);
 pub static EMPTY_BRACES: Shape = shape(
     "empty_braces",
     codes::TYPE_MISMATCH,
@@ -903,7 +897,6 @@ pub static SHAPES: &[&Shape] = &[
     &C_RANGE_FOR_3,
     &C_TERNARY,
     &C_TERNARY_2,
-    &DUPLICATE_TAG,
     &EMPTY_BRACES,
     &EMPTY_TYPE_ARGS,
     &EMPTY_TYPE_ARGS_2,
