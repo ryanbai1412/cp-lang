@@ -722,6 +722,7 @@ impl Infer<'_> {
             Ty::Fn(ps, r, _) => (ps, r.result().clone()),
             Ty::Clo(c) => self.clo_sig(&c),
             Ty::Error => {
+                self.line_read(callee.span, args);
                 return TExpr {
                     kind: TK::Error,
                     ty: Ty::Error,

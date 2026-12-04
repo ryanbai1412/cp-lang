@@ -20,7 +20,6 @@ const OWED: &[(&str, &str)] = &[
     ("changes", CHECKER),
     ("gets", CHECKER),
     ("heap_methods", CHECKER),
-    ("member_for_call_2", CHECKER),
     ("reverse_view_help", LINT),
     ("same_place", LINT),
     ("sum", LINT),

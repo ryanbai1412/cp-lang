@@ -186,6 +186,27 @@ impl<'a> Infer<'a> {
         );
         true
     }
+    /// `list(map(int, input().split()))`: an unknown name, just reported at `callee`, called on
+    /// a read of the input. Python's line read gets the help that input is read by token here,
+    /// and no guess at the name.
+    pub(super) fn line_read(&mut self, callee: Span, args: &[CallArg]) {
+        let at = self.b.item.at(callee);
+        let unknown = |m: &Msg| m.code == cpl_diag::codes::UNRESOLVED_NAME && m.at == Some(at);
+        let reads = args.iter().any(|a| {
+            let super::call::ArgValue::Written(e) = &a.value else {
+                return false;
+            };
+            e.syntax()
+                .descendants()
+                .filter_map(next::Expr::cast)
+                .any(|e| reads_input(&e))
+        });
+        let Some(msg) = self.errors.last_mut().filter(|m| reads && unknown(m)) else {
+            return;
+        };
+        msg.help = Some(cpl_diag::habits::MEMBER_FOR_CALL_2.say(&[]));
+        msg.fixes.clear();
+    }
     /// A comparison with an operand that is the error, which is the error. C++'s
     /// `st.find(x) != st.end()`, whose `end` was just reported missing, gives that error the
     /// help and fix `x in st`.
@@ -759,4 +780,15 @@ fn member_call(e: &next::Expr) -> Option<(String, String, Vec<next::Arg>)> {
         callee.name()?.text().to_string(),
         args,
     ))
+}
+
+/// A call of a name that reads the input in another language.
+fn reads_input(e: &next::Expr) -> bool {
+    let next::Expr::Call(c) = e else {
+        return false;
+    };
+    let Some(next::Expr::Name(n)) = c.callee() else {
+        return false;
+    };
+    (n.ident()).is_some_and(|i| cpl_diag::habits::READS_INPUT.contains(&i.text()))
 }

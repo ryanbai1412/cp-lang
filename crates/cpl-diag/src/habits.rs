@@ -179,7 +179,7 @@ pub const HABITS: &[Habit] = &[
     ),
     call(
         "input",
-        &["input", "cin", "scanf"],
+        READS_INPUT,
         "Python/C/C++",
         "read the input with `read`: `let n: Int = read()`",
         "a read is a declaration with its type, which the call doesn't say",
@@ -700,6 +700,9 @@ pub fn flipped_test(test: &str) -> String {
         None => crate::msgs::fill("x => not {}(x)", &[&test]),
     }
 }
+
+/// The calls that read the input in other languages, the `input` row's names.
+pub const READS_INPUT: &[&str] = &["input", "cin", "scanf"];
 
 /// C++'s calls for a key's iterator and the end it is compared with, `st.find(x) != st.end()`.
 pub static KEYED_FIND_CALLS: (&[&str], &[&str]) = (&["find"], &["end"]);
