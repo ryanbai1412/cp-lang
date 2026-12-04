@@ -339,6 +339,9 @@ super::msgs! {
     ASSIGNED_BEFORE_DECLARED = UNRESOLVED_NAME, "`{}` is assigned before it is declared";
     DECLARED_AT_FIRST_VALUE = UNRESOLVED_NAME, "a name is declared where it first gets a value: `let {} = ...`";
     NO_NAME_IN_SCOPE = UNRESOLVED_NAME, "no `{}` in scope";
+    /// A type in scope used where a value goes: its constructor makes one.
+    TYPE_NOT_A_VALUE = UNRESOLVED_NAME, "`{}` is a type, not a value";
+    MAKE_A_VALUE_WITH = UNRESOLVED_NAME, "make a value with its constructor: `{}({})`";
     DECLARE_IT_FIRST = UNRESOLVED_NAME, "declare it first: `let {} = todo`";
     NO_TYPE_OR_DOMAIN_NAMED = UNRESOLVED_NAME, "no type or domain named `{}`";
     NO_NAME_IN_SCOPE_OR_STD = UNRESOLVED_NAME, "no `{}` in scope, and not in the stdlib (yet)";

@@ -1515,7 +1515,7 @@ core-02/static-fn-binds-struct-type-params.cp	run	canonical	pass
 core-02/static-fn-binds-struct-type-params.cp	run	cpp	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	engine	pass	
 core-02/static-fn-binds-struct-type-params.cp	run	interp	pass	
-core-02/static-fn-is-a-fn-value.cp	check	next	wrong-reject	check: program:8:9: E0201: no `P` in scope
+core-02/static-fn-is-a-fn-value.cp	check	next	wrong-reject	check: program:8:9: E0201: `P` is a type, not a value
 core-02/str-from-slice-copies.cp	check	next	pass	
 core-02/str-from-slice-copies.cp	run	canonical	pass	
 core-02/str-from-slice-copies.cp	run	cpp	pass	
@@ -2252,7 +2252,7 @@ core-04/char-domain-word-read.cp	check	next	pass
 core-04/char-domain-word-read.cp	run	canonical	pass	
 core-04/char-domain-word-read.cp	run	engine	pass	
 core-04/char-domain-word-read.cp	run	interp	pass	
-core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: no `Char` in scope, and not in the stdlib (yet)
+core-04/char-from-idx.cp	check	next	wrong-reject	check: program:4:7: E0201: `Char` is a type, not a value
 core-04/char-list-argument-is-str.cp	check	next	wrong-reject	check: program:6:29: E0302: expected `Str`, found `List<Char>`
 core-04/char-list-receiver-not-str.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:7: E0203: `List<Char>` has no member `join`
 core-04/closed-cut-range-not-piece.cp	check	next	pass	E0302: a closed range of `Cut<V>` is no piece of positions: write `j..i` (R04.4.6)
@@ -8496,6 +8496,7 @@ diagnostics/tuple-unknown-member.cp	check	next	pass	E0203: `Tuple2<Int, Int>` ha
 diagnostics/two-expressions.cp	check	next	pass	E0107: expected the end of the line, found a number
 diagnostics/type-of-a-closure-is-not-a-fn-item.cp	check	next	pass	E0324: `type_of` takes a `fn` declared by name, not this value
 diagnostics/type-of-an-unknown-name.cp	check	next	pass	E0201: no `mxx` in scope
+diagnostics/type-used-as-a-value.cp	check	next	pass	E0201: `SparseTable` is a type, not a value = help: make a value with its constructor: `SparseTable(..)`
 diagnostics/unknown-type.cp	check	next	pass	E0204: unknown type `DoesNotExist`
 lib-ops-ranges/bare-op-tuple.cp	check	next	wrong-error	wanted E0703 on line 3, got: check: program:3:10: E0606: `Tuple2<a function, a function>` does not implement `FromOp`
 lib-ops-ranges/fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 3, got: check: program:3:9: E0310: no `fn new` takes `act:`
@@ -12285,7 +12286,7 @@ std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	canonical	pass
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	cpp	pass	
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	engine	pass	
 std-algebra/a-one-sided-identity-breaks-the-monoid-laws.cp	run	interp	pass	
-std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: no `MaxSub` in scope
+std-algebra/a-summary-type-is-not-a-fold-op.cp	check	next	wrong-error	wanted E0302 on line 4, got: check: program:4:26: E0201: `MaxSub` is a type, not a value
 std-algebra/a-tuple-or-record-is-not-its-own-reverse.cp	check	next	unbuilt	check: program:5:9: slice: `(x: Int)` meeting `Bidir` by its fields
 std-algebra/action-compose-new-on-old.cp	check	next	pass	
 std-algebra/action-compose-new-on-old.cp	run	canonical	pass	
@@ -12356,7 +12357,7 @@ std-algebra/max-sub-at-widest-then-leftmost.cp	run	canonical	pass
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	cpp	pass	
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	engine	pass	
 std-algebra/max-sub-at-widest-then-leftmost.cp	run	interp	pass	
-std-algebra/max-sub-of-is-a-fn-value.cp	check	next	wrong-reject	check: program:5:13: E0201: no `MaxSub` in scope
+std-algebra/max-sub-of-is-a-fn-value.cp	check	next	wrong-reject	check: program:5:13: E0201: `MaxSub` is a type, not a value
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	check	next	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	run	canonical	pass	
 std-algebra/maxsub-plus-takes-zero-as-identity.cp	run	engine	pass	
@@ -14965,7 +14966,7 @@ std-lazy/seq-fold-bulk-edits-match-brute.cp	run	canonical	pass
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	cpp	no-cxx	g++ failed on aa401b3f63b8468f.cpp: | aa401b3f63b8468f.cpp: In function ‘S6 f114(S6)’: | aa401b3f63b8468f.cpp:5777:13: error: no match for ‘operator=’ (operand 
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	engine	pass	
 std-lazy/seq-fold-bulk-edits-match-brute.cp	run	interp	pass	
-std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: no `MaxSub` in scope
+std-lazy/seq-fold-lift-matches-brute.cp	check	next	wrong-reject	check: program:27:75: E0201: `MaxSub` is a type, not a value
 std-lazy/seq-fold-matches-brute.cp	check	next	timeout	the interpreter passed 10 s
 std-marks/arena-alloc-1.cp	check	next	pass	
 std-marks/arena-alloc-1.cp	run	canonical	pass	

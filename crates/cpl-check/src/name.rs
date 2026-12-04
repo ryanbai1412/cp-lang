@@ -156,6 +156,9 @@ impl Infer<'_> {
                 title: format!("write `let {p} = {x}`"),
                 edits: vec![(self.b.item.at(test), format!("let {p} = {x}"))],
             });
+        } else if let Some(help) = self.type_as_value(n) {
+            msg.text = cpl_diag::msgs::check::TYPE_NOT_A_VALUE.say(&[&n]);
+            msg.help = Some(help);
         } else if let Some(fix) = self.import_fix(n, span) {
             msg.fixes.push(fix);
         } else if let Some((help, fix)) = habit(n) {
@@ -180,6 +183,20 @@ impl Infer<'_> {
             msg.help = Some(cpl_diag::msgs::check::DECLARE_IT_FIRST.say(&[&n]));
         }
         self.err(span, msg);
+    }
+    /// How to make a value of `n` when it names a type in scope: a core type converts, a
+    /// struct's constructor takes its parameters.
+    fn type_as_value(&self, n: &str) -> Option<String> {
+        let make = cpl_diag::msgs::check::MAKE_A_VALUE_WITH;
+        if decls::prim_type(n).is_some() {
+            return Some(make.say(&[&n, &".."]));
+        }
+        let sd = self.items.s(self.struct_named(self.b.module, n)?);
+        let takes = match sd.ctor {
+            Some(f) => !self.items.f(f).params.is_empty(),
+            None => !sd.fields.is_empty(),
+        };
+        Some(make.say(&[&n, &if takes { ".." } else { "" }]))
     }
     /// The name in scope that `n`, unknown, is most likely a slip for.
     fn closest_name(&self, n: &str) -> Option<String> {
