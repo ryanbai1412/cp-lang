@@ -13,7 +13,7 @@ fn chord(s: Int, lo: Int, hi: Int) -> (Int, Int, Int, Int, Int):
     (p - pre[Note.cuts(s)], s, lo, hi, at)
 
 var top = MaxHeap<(Int, Int, Int, Int, Int)>()
-for s in 0..=n - len.start: top.push(chord(s, s + len.start, min(s + len.end, n + 1)))
+for s in 0..=n - len.first!: top.push(chord(s, s + len.first!, min(s + len.last! + 1, n + 1)))
 var total = 0
 repeat k:
     let (v, s, lo, hi, at) = top.pop()!

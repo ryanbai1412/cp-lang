@@ -22,15 +22,15 @@ impl Ord for Chord:
     fn lt(a, b) = a.val < b.val
 
 fn chord(from: Int, ends: Range<Int>) -> Chord:
-    let at = peak.fold(Note.cuts(ends.start)..=Note.cuts(ends.end - 1))
+    let at = peak.fold(Note.cuts(ends.first!)..=Note.cuts(ends.last!))
     Chord(pre[at] - pre[Note.cuts(from)], from, ends, Int(at))
 
 var top = MaxHeap<Chord>()
-for s in 0..=n - len.start: top.push(chord(s, (s + len.start)..min(s + len.end, n + 1)))
+for s in 0..=n - len.first!: top.push(chord(s, (s + len.first!)..min(s + len.last! + 1, n + 1)))
 var total = 0
 for _ in 0..k:
     let c = top.pop()!
     total += c.val
-    if c.ends.start < c.at: top.push(chord(c.from, c.ends.start..c.at))
-    if c.at + 1 < c.ends.end: top.push(chord(c.from, c.at + 1..c.ends.end))
+    if c.ends.first! < c.at: top.push(chord(c.from, c.ends.first!..c.at))
+    if c.at < c.ends.last!: top.push(chord(c.from, c.at + 1..=c.ends.last!))
 print(total)
