@@ -1,6 +1,7 @@
 # Library artifacts: a library's answers built once, loaded as verified memos
 
-Status: rev 3.1 (2026-12-04), after two rounds of 4 independent reviews (claims vs code,
+Status: rev 3.2 (2026-12-04; A1 landed in d9f2bab1c, explicit export keys and durable
+settled cycles from its review), after two rounds of 4 independent reviews (claims vs code,
 durability and simplicity, product and proof, adversarial); §15 lists what each changed.
 Owners: `cpl-db` (preload API), `cpl-persist` (the codec), `cpl-items` (what is persisted), `cpl-driver`
 (export, load), hosts (bytes in and out). Migration steps p1.11 and p1.12 (§12). Serves:
@@ -150,11 +151,13 @@ impl Reads {
 }
 
 impl Db {
-    /// Demands nothing. Returns every answer of `Q` that is `Ok`, durable, not provisional and
-    /// verified (`durable && verified >= durable_changed`), plus the sorted union of the input
-    /// reads those answers made, transitively, under one read lease. Errs loudly if an answer is
-    /// not durable (it read a program input) or a dep on the walk has no settled memo.
-    pub fn export<Q: Query>(&self) -> Result<(Vec<(Q::Key, Q::Value)>, Reads), DbError>;
+    /// Demands nothing. For exactly `keys`, in the caller's order, returns each answer, which
+    /// must be `Ok`, durable, settled and verified since `durable_changed`, plus the sorted union
+    /// of the input reads those answers made, transitively. Errs naming the key otherwise
+    /// (not held, stale, not durable: it read a program input, unsettled dep); never skips.
+    /// Each library exports its own keys, so read unions stay per library.
+    pub fn export<Q: Query>(&self, keys: impl IntoIterator<Item = Q::Key>)
+        -> Result<(Vec<(Q::Key, Q::Value)>, Reads), DbError>;
     /// Inside `Db::write`: refuses (inserting nothing) if any input in `reads` is absent or has
     /// changed since revision `at` (`revision: u64`); then stores each answer as `Ok`, `verified = changed = current`, `durable` as
     /// `store` derives it, names and rows registered as `claim` does, `computed` untouched.
