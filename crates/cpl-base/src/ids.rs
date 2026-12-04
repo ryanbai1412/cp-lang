@@ -193,7 +193,9 @@ impl std::hash::Hasher for NoHasher {
 }
 
 /// FNV-1a over what a key's `Hash` writes, then a splitmix64 finish: the same for a key in
-/// every run of one compiler build, unlike `std`'s randomly keyed hasher.
+/// every run of one compiler build, unlike `std`'s randomly keyed hasher, and the same on every
+/// target: integers hash as little-endian bytes and `usize`/`isize` as 64 bits, so a wasm32
+/// build numbers a key as a 64-bit one does (std-artifact.md §5).
 pub struct StableHasher(u64);
 
 impl StableHasher {
@@ -207,6 +209,36 @@ impl std::hash::Hasher for StableHasher {
         for &b in bytes {
             self.0 = (self.0 ^ b as u64).wrapping_mul(0x0100_0000_01b3);
         }
+    }
+    fn write_u16(&mut self, n: u16) {
+        self.write(&n.to_le_bytes());
+    }
+    fn write_u32(&mut self, n: u32) {
+        self.write(&n.to_le_bytes());
+    }
+    fn write_u64(&mut self, n: u64) {
+        self.write(&n.to_le_bytes());
+    }
+    fn write_u128(&mut self, n: u128) {
+        self.write(&n.to_le_bytes());
+    }
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+    fn write_i16(&mut self, n: i16) {
+        self.write_u16(n as u16);
+    }
+    fn write_i32(&mut self, n: i32) {
+        self.write_u32(n as u32);
+    }
+    fn write_i64(&mut self, n: i64) {
+        self.write_u64(n as u64);
+    }
+    fn write_i128(&mut self, n: i128) {
+        self.write_u128(n as u128);
+    }
+    fn write_isize(&mut self, n: isize) {
+        self.write_i64(n as i64);
     }
     fn finish(&self) -> u64 {
         let mut z = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);

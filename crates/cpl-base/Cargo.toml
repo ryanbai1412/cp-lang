@@ -7,3 +7,8 @@ publish.workspace = true
 
 [dependencies]
 cpl-diag.workspace = true
+
+# The pinned stable hashes built for wasm32 (tests/pinned.mjs).
+[[example]]
+name = "pinned_wasm"
+crate-type = ["cdylib"]

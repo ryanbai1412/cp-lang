@@ -233,7 +233,7 @@ impl Query for ItemOf {
     const STAGE: Topic = Topic::Parse;
     fn compute(db: &Computing<Self>, id: &ItemId) -> Result<Self::Value, DbError> {
         Ok(node(db, id)?.map(|(green, _)| {
-            let mut h = std::collections::hash_map::DefaultHasher::new();
+            let mut h = cpl_base::ids::StableHasher::new(0);
             SyntaxNode::new_root(green.clone()).text().hash(&mut h);
             Item {
                 green,

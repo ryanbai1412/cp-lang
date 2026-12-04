@@ -125,6 +125,16 @@ cmd = "python3 -m unittest scripts/test_workflows.py"
 files = [".github/workflows/*.yml"]
 
 [[suite]]
+id = "cpl-base.pinned-wasm"
+component = "driver"
+tier = "C"
+budget_s = 120
+reqs = []
+cmd = "cargo build -q -p cpl-base --example pinned_wasm --target wasm32-unknown-unknown && node crates/cpl-base/tests/pinned.mjs target/wasm32-unknown-unknown/debug/examples/pinned_wasm.wasm"
+ci = "cargo build -q -p cpl-base --example pinned_wasm --target wasm32-unknown-unknown && node crates/cpl-base/tests/pinned.mjs target/wasm32-unknown-unknown/debug/examples/pinned_wasm.wasm"
+files = ["crates/cpl-base/tests/pinned.mjs", "crates/cpl-base/tests/*.rs", "crates/cpl-base/examples/*.rs"]
+
+[[suite]]
 id = "cpl-wasm.smoke"
 component = "lsp"
 tier = "C"

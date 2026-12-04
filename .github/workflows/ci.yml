@@ -77,6 +77,8 @@ jobs:
           node-version: "24"
       - run: scripts/build-wasm.sh
       - run: node crates/cpl-wasm/tests/smoke.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/workers.mjs dist/wasm/cpl.wasm && node crates/cpl-wasm/tests/transcripts.mjs dist/wasm/cpl.wasm
+      # Stable hashes number a key on wasm32 as natively (suite cpl-base.pinned-wasm).
+      - run: cargo build -q -p cpl-base --example pinned_wasm --target wasm32-unknown-unknown && node crates/cpl-base/tests/pinned.mjs target/wasm32-unknown-unknown/debug/examples/pinned_wasm.wasm
       - name: size
         run: |
           w=dist/wasm/cpl.wasm

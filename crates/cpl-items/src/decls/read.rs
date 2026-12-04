@@ -37,7 +37,7 @@ pub fn read_module(m: &crate::modules::Module) -> ModuleRead {
         unread: Vec::new(),
     };
     let (mut forms, mut unknown) = (Vec::new(), Vec::new());
-    let mut h = std::collections::hash_map::DefaultHasher::new();
+    let mut h = cpl_base::ids::StableHasher::new(0);
     for it in m.items.iter() {
         reader.unread.clear();
         let (form, other) = reader.item(&it.item);
