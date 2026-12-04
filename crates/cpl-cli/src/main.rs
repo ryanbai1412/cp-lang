@@ -5,7 +5,11 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    let exit = std::panic::catch_unwind(|| run(&argv)).unwrap_or(Exit::Internal);
+    let analysis = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
+    let exit = analysis
+        .spawn(move || std::panic::catch_unwind(|| run(&argv)).unwrap_or(Exit::Internal))
+        .and_then(|t| t.join().map_err(|_| std::io::ErrorKind::Other.into()))
+        .unwrap_or(Exit::Internal);
     ExitCode::from(exit.code())
 }
 

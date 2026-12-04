@@ -387,7 +387,7 @@
 "crates/cpl-syntax/src/lexer/foreign.rs" = 2
 "crates/cpl-syntax/src/literal.rs" = 4
 "crates/cpl-syntax/src/parser.rs" = 2
-"crates/cpl-syntax/src/parser/expr.rs" = 11
+"crates/cpl-syntax/src/parser/expr.rs" = 9
 "crates/cpl-syntax/src/parser/item.rs" = 5
 "crates/cpl-syntax/src/parser/pattern.rs" = 1
 "crates/cpl-syntax/src/parser/stmt.rs" = 9

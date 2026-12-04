@@ -39,6 +39,7 @@ run-time ends`: `Array<a range with run-time ends, Int>`.
 | E0110 | unparenthesized_coalesce | `a ?? b + c` needs parentheses |
 | E0111 | mixed_comparison_chain | `a < b > c` or a chain with `==`; split it with `and` |
 | E0112 | else_falls_through | the `else` block of `let p = e else:` can reach its end; end it with `return`, `break`, `continue` or a trap (R01.6.2) |
+| E0113 | nested_too_deep | expressions, patterns and types nest at most 256 levels, counted together (recovery.md R6) |
 | E0201 | unresolved_name | with the nearest names and a `use` fix for stdlib names |
 | E0202 | duplicate_definition | `S` is already defined in this file |
 | E0203 | unknown_field | List<Int> has no `sortd` in the spec: no std module declares it; did you mean `sorted`? |

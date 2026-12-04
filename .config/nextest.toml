@@ -38,5 +38,5 @@ junit = { path = "junit.xml" }
 [profile.fast]
 # cpl-driver's lib runs under `cargo test` (one warm std per process, xtask/src/check.rs);
 # cpl-cases-bin's suites each walk a corpus (30 s+) and run in ci.yml's `test` job.
-default-filter = 'not test(/^slow_/) and not package(cpl-driver) and not package(cpl-cases-bin)'
+default-filter = 'not test(/(^|::)slow_/) and not package(cpl-driver) and not package(cpl-cases-bin)'
 slow-timeout = { period = "10s", terminate-after = 3 }

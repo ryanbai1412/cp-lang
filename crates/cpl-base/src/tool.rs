@@ -4,6 +4,11 @@
 use cpl_diag::Span;
 use std::sync::Arc;
 
+/// The stack every thread that analyses a file runs on, natively and in WebAssembly alike: the
+/// syntax's nesting cap (`MAX_NEST`, recovery.md R6) keeps every stage's recursion within it, so
+/// no host's own default stack can give a different answer.
+pub const ANALYSIS_STACK: usize = 8 << 20;
+
 /// How far a file is taken before its diagnostics are reported.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Layer {

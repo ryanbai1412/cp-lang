@@ -118,8 +118,11 @@ impl<'a> Lexer<'a> {
 
     /// `i++` or `i--` ending a statement: C's increment, written `i += 1`
     /// here. The `++` is dropped so the line still reads as `i`, with no cascade.
+    ///
+    /// Each test reads only the bytes next to the operator or facts found once per line, so a
+    /// line of `--` runs lexes in time linear in its length.
     pub(super) fn increment(&mut self, start: usize) -> bool {
-        let after = self.src[start + 2..].lines().next().unwrap_or("");
+        let next = self.src[start + 2..].trim_start_matches([' ', '\t']);
         let target = self
             .out
             .tokens
@@ -127,28 +130,27 @@ impl<'a> Lexer<'a> {
             .filter(|t| t.span.end as usize == start);
         let place =
             target.is_some_and(|t| matches!(t.kind, TokenKind::Ident | TokenKind::RBracket));
-        let line_start = self.src[..start].rfind('\n').map_or(0, |i| i + 1);
-        let line = &self.src[line_start..start];
-        let first = (self.out.tokens.iter().rev())
-            .take_while(|t| t.span.start as usize >= line_start)
-            .filter(|t| {
-                !t.kind.is_trivia() && !matches!(t.kind, TokenKind::Indent | TokenKind::Dedent)
-            })
-            .last();
-        let c_for = first.is_some_and(|t| t.kind == TokenKind::For) && line.contains(';');
-        let prefix = after.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
-        let postfix = place && after.trim_start().starts_with(')');
+        let ends = next.is_empty() || next.starts_with(['\n', '\r']) || next.starts_with("//");
+        let prefix =
+            self.src[start + 2..].starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
+        let postfix = place && next.starts_with(')');
+        if !(place && ends) && !postfix && !prefix {
+            return false;
+        }
+        let line = self.c_line(start);
+        let c_for = line.c_for && line.semicolon.is_some_and(|at| at < start);
         let (op, msg, ours) = match &self.src[start..start + 2] {
             "--" if c_for => return false,
             "--" => ("--", &cpl_diag::msgs::lexer::NO_DECREMENT, "-="),
             _ => ("++", &cpl_diag::msgs::lexer::NO_INCREMENT, "+="),
         };
-        if c_for && (postfix || prefix && after.contains(')')) {
+        let closes_later = line.last_rparen.is_some_and(|at| at >= start + 2);
+        if c_for && (postfix || prefix && closes_later) {
             // The parser reports the whole C-style `for` header once.
             self.pos += 2;
             return true;
         }
-        if !place || !(after.trim().is_empty() || after.trim_start().starts_with("//")) {
+        if !place || !ends {
             return false;
         }
         self.pos += 2;
@@ -164,4 +166,46 @@ impl<'a> Lexer<'a> {
         );
         true
     }
+
+    /// The facts about `start`'s line a C-style `++`/`--` needs, kept while the lexer is on it.
+    fn c_line(&mut self, start: usize) -> CLine {
+        if let Some(line) = self.c_line.filter(|l| (l.start..l.end).contains(&start)) {
+            if line.c_for || line.first_seen {
+                return line;
+            }
+        }
+        let begin = self.src[..start].rfind('\n').map_or(0, |i| i + 1);
+        let end = self.src[start..]
+            .find('\n')
+            .map_or(self.src.len(), |i| start + i);
+        let text = &self.src[begin..end];
+        let first = (self.out.tokens.iter().rev())
+            .take_while(|t| t.span.start as usize >= begin)
+            .filter(|t| {
+                !t.kind.is_trivia() && !matches!(t.kind, TokenKind::Indent | TokenKind::Dedent)
+            })
+            .last();
+        let line = CLine {
+            start: begin,
+            end: end.max(start + 1),
+            first_seen: first.is_some(),
+            c_for: first.is_some_and(|t| t.kind == TokenKind::For),
+            semicolon: text.find(';').map(|i| begin + i),
+            last_rparen: text.rfind(')').map(|i| begin + i),
+        };
+        self.c_line = Some(line);
+        line
+    }
+}
+
+/// A line's first token and where its first `;` and last `)` are.
+#[derive(Clone, Copy)]
+pub(super) struct CLine {
+    start: usize,
+    end: usize,
+    /// Whether the line's first token was already lexed: until it is, `c_for` is not settled.
+    first_seen: bool,
+    c_for: bool,
+    semicolon: Option<usize>,
+    last_rparen: Option<usize>,
 }

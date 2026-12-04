@@ -107,13 +107,17 @@ pub fn serve(input: impl BufRead + Send + 'static, out: &mut dyn Write) -> Exit 
                         let id = task.work().and_then(|w| w.id.clone());
                         let run = id.filter(|_| task.runs()).map(|id| (id, cancel.clone()));
                         busy.push(Busy { key, run });
-                        thread::spawn(move || {
+                        let analysis = thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
+                        let spawned = analysis.spawn(move || {
                             let event = match catch_unwind(AssertUnwindSafe(|| task.run(&cancel))) {
                                 Ok(done) => Event::Done(done),
                                 Err(_) => Event::Panicked(key),
                             };
                             let _ = tx.send(event);
                         });
+                        if spawned.is_err() {
+                            return Exit::Internal;
+                        }
                     }
                     Some(Step::Applied) => {}
                     Some(Step::Idle | Step::Wait) | None => stuck = true,

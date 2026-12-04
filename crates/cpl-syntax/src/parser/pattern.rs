@@ -7,6 +7,10 @@ use crate::grammar::{contextual, Contextual};
 
 impl Parser<'_> {
     pub(super) fn pattern(&mut self) {
+        self.nested(Nest::Pattern, Self::alternatives)
+    }
+
+    fn alternatives(&mut self) {
         let at = self.checkpoint();
         self.pattern_atom();
         if self.at(T::Pipe) {

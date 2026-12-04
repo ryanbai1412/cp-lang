@@ -42,6 +42,7 @@ super::msgs! {
     EXPECTED_A_TYPE = EXPECTED_TYPE, "expected a type";
     TYPE_ARGS_IN_ANGLES = EXPECTED_TYPE, "CP Lang writes type arguments in `<>`: `{}<...>`, not `{}[...]`";
     HALF_OPEN_LT = UNEXPECTED_TOKEN, "`..<` is `..` in CP Lang";
+    NESTED_TOO_DEEP = NESTED_TOO_DEEP, "nested too deep: expressions, patterns and types nest at most {} levels";
     NAME_IS_NUMBER = EXPECTED_NAME, "expected {}, found a number";
     /// Emitted under the code of what was expected.
     EXPECTED_FOUND = EXPECTED_TOKEN, "expected {}, found {}";

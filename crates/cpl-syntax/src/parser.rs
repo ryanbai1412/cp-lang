@@ -7,6 +7,7 @@
 
 mod expr;
 mod item;
+mod nest;
 mod pattern;
 mod sig;
 mod stmt;
@@ -18,6 +19,7 @@ use crate::lexer::lex;
 use crate::token::{Token, TokenKind};
 use crate::tree::{Checkpoint, GreenBuilder, GreenNode, SyntaxNode};
 use cpl_diag::{codes, msgs, Code, Diagnostic, Span};
+use nest::{Nest, MAX_NEST};
 use TokenKind as T;
 
 /// The tree of `src` read as one expression: a `File` holding the
@@ -121,6 +123,15 @@ const CLOSERS: &[TokenKind] = &[
 pub(crate) struct Parser<'t> {
     src: &'t str,
     tokens: &'t [Token],
+    /// The indices of the tokens that are not trivia, so a lookahead reads its `n`th token
+    /// without walking the ones before it: a scan ahead is linear in how far it reads.
+    significant: Vec<usize>,
+    /// Beside `significant`: where each opening bracket's group closes on its line, so asking
+    /// at each of `n` nested brackets whether its group is a lambda's parameters reads no group
+    /// twice.
+    closes: Vec<Option<u32>>,
+    /// `pos` and its place in `significant` ([`Parser::here`]).
+    here: std::cell::Cell<(usize, usize)>,
     /// The next significant token; the trivia before it, from `emitted`,
     /// are not in the tree yet.
     pos: usize,
@@ -132,6 +143,10 @@ pub(crate) struct Parser<'t> {
     no_gt: bool,
     /// Inside a `let` condition's value, where `and` ends it (it is `,`).
     no_and: bool,
+    /// How many expressions, patterns and types enclose the one being read ([`MAX_NEST`]).
+    nest: u32,
+    /// The outermost construct being read already said it nests too deep.
+    said_too_deep: bool,
     b: GreenBuilder,
     diagnostics: Vec<Diagnostic>,
 }
@@ -141,14 +156,23 @@ impl<'t> Parser<'t> {
         let mut p = Parser {
             src,
             tokens,
+            significant: (tokens.iter().enumerate())
+                .filter(|(_, t)| !t.kind.is_trivia())
+                .map(|(i, _)| i)
+                .collect(),
+            closes: Vec::new(),
+            here: std::cell::Cell::new((usize::MAX, 0)),
             pos: 0,
             emitted: 0,
             half_gt: false,
             no_gt: false,
             no_and: false,
+            nest: 0,
+            said_too_deep: false,
             b: GreenBuilder::default(),
             diagnostics: Vec::new(),
         };
+        p.closes = Parser::closes(&p.significant, tokens);
         p.skip_trivia();
         p
     }
@@ -173,9 +197,19 @@ impl<'t> Parser<'t> {
     }
 
     fn nth_index(&self, n: usize) -> Option<usize> {
-        (self.pos..self.tokens.len())
-            .filter(|&i| !self.tokens[i].kind.is_trivia())
-            .nth(n)
+        self.significant.get(self.here() + n).copied()
+    }
+
+    /// The next significant token's place in `significant`, found once per position: a scan
+    /// ahead asks it for every token it reads.
+    fn here(&self) -> usize {
+        let (pos, here) = self.here.get();
+        if pos == self.pos {
+            return here;
+        }
+        let here = self.significant.partition_point(|&i| i < self.pos);
+        self.here.set((self.pos, here));
+        here
     }
 
     fn nth(&self, n: usize) -> TokenKind {
@@ -400,6 +434,8 @@ impl<'t> Parser<'t> {
         self.no_and = outer_and;
     }
 }
+#[cfg(test)]
+mod nest_tests;
 #[cfg(test)]
 // The tests read fixture files; stage purity binds the library, not its tests.
 #[allow(clippy::disallowed_methods)]

@@ -31,6 +31,18 @@ const [fixed] = published(drain());
 assert.deepEqual([fixed.version, fixed.diagnostics], [2, []]);
 const edit = performance.now() - t;
 
+// Nesting past the parser's cap (recovery.md R6) is one diagnostic, and the worker lives on.
+for (const n of [1000, 100000]) {
+  const uri = `untitled:deep${n}`;
+  const text = `let x = ${'('.repeat(n)}1${')'.repeat(n)}\nprint(x + 1)\n`;
+  lang.handle({ jsonrpc: '2.0', method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: 'cpl', version: 1, text } } });
+  const deep = published(drain()).find((p) => p.uri === uri);
+  assert.deepEqual(deep.diagnostics.map((d) => d.code), ['E0113'], `${n} deep`);
+  const hover = { textDocument: { uri }, position: { line: 1, character: 6 } };
+  const answered = [...lang.handle({ jsonrpc: '2.0', id: 8, method: 'textDocument/hover', params: hover }), ...drain()];
+  assert.ok(answered.some((m) => m.id === 8 && !m.error), `${n} deep: hover answers`);
+}
+
 const [refused] = lang.handle({ jsonrpc: '2.0', id: 7, method: 'cpl/run', params: { textDocument: { uri: doc.uri }, stdin: '' } });
 assert.equal(refused.error.code, -32601, 'the language server runs no programs');
 

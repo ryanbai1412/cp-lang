@@ -52,11 +52,12 @@ pub fn render(diag: &Diagnostic, path: &str, lines: &LineIndex) -> String {
         let to = span.end.clamp(from, end);
         let pad = text[start as usize..from as usize].chars().count();
         let len = text[from as usize..to as usize].chars().count().max(1);
+        // The pad is written out, not a format width: a width past `u16::MAX` panics.
         let _ = write!(
             out,
-            "{:width$} | {:pad$}{}",
+            "{:width$} | {}{}",
             "",
-            "",
+            " ".repeat(pad),
             mark.to_string().repeat(len)
         );
         if message.is_empty() {
@@ -115,6 +116,20 @@ pub fn render_all(diags: &[Diagnostic], path: &str, text: &str) -> String {
 mod tests {
     use super::*;
     use crate::codes;
+
+    #[test]
+    fn a_caret_past_column_65535_is_shown_under_it() {
+        let far = 100_000;
+        let text = format!("let x = {}1\n", " ".repeat(far));
+        let at = text.find('1').unwrap() as u32;
+        let diag = Diagnostic::error(codes::WRONG_DOMAIN, Span::new(at, at + 1), "far");
+        let out = render(&diag, "d.cp", &LineIndex::new(text.as_str()));
+        let caret = out
+            .lines()
+            .find(|l| l.ends_with('^'))
+            .expect("a caret line");
+        assert_eq!(caret, format!("  | {}^", " ".repeat(at as usize)));
+    }
 
     #[test]
     fn renders_code_location_caret_and_help() {

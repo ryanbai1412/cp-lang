@@ -38,3 +38,10 @@ fn a_document_with_an_error_publishes_it_after_ticks() {
 fn a_message_that_is_not_json_gets_a_parse_error() {
     assert!(send("{nope").contains("-32700"));
 }
+
+/// The module's linked stack is the one a native analysis thread runs on, so the nesting cap
+/// gives the same answer in both.
+#[test]
+fn the_module_gets_the_native_analysis_stack() {
+    assert_eq!(env!("CPL_WASM_STACK"), cpl_lsp::ANALYSIS_STACK.to_string());
+}

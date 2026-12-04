@@ -9,6 +9,7 @@
 //! token, and a bracket left open is closed for the parser (see
 //! `close_unclosed`), so one typo stays one diagnostic.
 
+mod ahead;
 mod foreign;
 
 use crate::token::{Token, TokenKind};
@@ -161,6 +162,10 @@ struct Lexer<'a> {
     /// Inside C++'s `int main() {`: the body's indent, and where its
     /// closing `}` line starts and ends.
     c_main: Option<(u32, usize, usize)>,
+    /// What a C-style `++`/`--` asks of its line, found once per line.
+    c_line: Option<foreign::CLine>,
+    /// Where the next `]` and line break are ([`ahead::Ahead`]).
+    ahead: ahead::Ahead,
 }
 
 pub fn lex(src: &str) -> Lexed {
@@ -176,6 +181,8 @@ pub fn lex(src: &str) -> Lexed {
         stmt_indent: 0,
         tab_lines: Vec::new(),
         c_main: None,
+        c_line: None,
+        ahead: ahead::Ahead::default(),
     };
     lx.out.tokens.reserve(src.len() / 3);
     lx.run();
@@ -1272,11 +1279,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
-        let unclosed = !self.src[self.pos..]
-            .lines()
-            .next()
-            .unwrap_or("")
-            .contains(']');
+        let unclosed = !self.line_closes_bracket();
         if unclosed && !radix_prefix && !float && self.peek().is_ascii_uppercase() {
             if let Some(opener) = self.openers.pop_if(|o| o.kind == TokenKind::LBracket) {
                 return self.size_before_type(start, opener);

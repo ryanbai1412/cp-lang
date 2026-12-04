@@ -47,6 +47,7 @@ crates/cpl-base/src/show.rs	trait Names
 crates/cpl-base/src/show.rs	trait Show
 crates/cpl-base/src/sym.rs	fn hash
 crates/cpl-base/src/sym.rs	struct Sym
+crates/cpl-base/src/tool.rs	const ANALYSIS_STACK
 crates/cpl-base/src/tool.rs	enum FoldKind
 crates/cpl-base/src/tool.rs	enum Layer
 crates/cpl-base/src/tool.rs	enum Root

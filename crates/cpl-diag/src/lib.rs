@@ -191,6 +191,8 @@ pub mod codes {
     pub const MIXED_COMPARISON_CHAIN: Code = Code("E0111");
     /// The `else` block of `let p = e else:` can reach its end. (R01.6.2)
     pub const ELSE_FALLS_THROUGH: Code = Code("E0112");
+    /// Brackets, operators, patterns or types nest past the parser's fixed cap (recovery.md R6).
+    pub const NESTED_TOO_DEEP: Code = Code("E0113");
 
     pub const UNRESOLVED_NAME: Code = Code("E0201");
     pub const DUPLICATE_DEFINITION: Code = Code("E0202");

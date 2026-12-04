@@ -503,3 +503,87 @@ fn the_editors_full_diagnostics_are_what_check_reports() {
     assert!(said > 0, "no file has a diagnostic");
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
+
+/// Nesting past the cap, in every shape the syntax nests, is one E0113 from `cpl check`, on the
+/// stack `cpl` analyses on, at 1000 and 100000 deep, and what it gives is error-typed: a use of it
+/// says nothing more (recovery.md R6). A lambda past the cap is still a function and a
+/// pattern binds nothing past it, so those two go unused.
+#[test]
+fn slow_check_says_nested_too_deep_once_however_deep_the_nesting() {
+    let d = dir("nested-too-deep");
+    type Shape = (&'static str, fn(usize) -> String);
+    let shapes: [Shape; 10] = [
+        ("parens", |n| {
+            format!("let x = {}1{}\nprint(x)\n", "(".repeat(n), ")".repeat(n))
+        }),
+        ("chain", |n| {
+            format!("let x = {}1\nprint(x)\n", "1 + ".repeat(n))
+        }),
+        ("negations", |n| {
+            format!("let x = {}1\nprint(x)\n", "-".repeat(n))
+        }),
+        ("calls", |n| {
+            format!("fn f() -> Int = 1\nlet x = f{}\nprint(x)\n", "()".repeat(n))
+        }),
+        ("fields", |n| {
+            format!("let a = 1\nlet x = a{}\nprint(x)\n", ".b".repeat(n))
+        }),
+        ("lists", |n| {
+            format!("let x = {}1{}\nprint(x)\n", "[".repeat(n), "]".repeat(n))
+        }),
+        ("lambdas", |n| {
+            format!("let x = {}x => 1\n", "x => ".repeat(n))
+        }),
+        ("types", |n| {
+            format!(
+                "let x: {}Int{} = 0\nprint(x)\n",
+                "List<".repeat(n),
+                ">".repeat(n)
+            )
+        }),
+        ("patterns", |n| {
+            format!("let {}x{} = 0\n", "(".repeat(n), ",)".repeat(n))
+        }),
+        ("ifs", |n| {
+            format!(
+                "let a = true\nlet x = {}1{}\nprint(x)\n",
+                "if a: (".repeat(n),
+                ") else: 0".repeat(n)
+            )
+        }),
+    ];
+    let files: Vec<(String, String)> = (shapes.iter())
+        .flat_map(|(shape, nest)| [1000, 100_000].map(|n| (format!("{shape} {n}"), nest(n))))
+        .map(|(name, text)| {
+            let path = file(
+                &d,
+                &format!("{}.cp", name.replace(' ', "")),
+                text.as_bytes(),
+            );
+            (path, name)
+        })
+        .collect();
+    let analysis = std::thread::Builder::new().stack_size(cpl_api::ANALYSIS_STACK);
+    let said = analysis
+        .spawn(move || {
+            (files.iter())
+                .map(|(path, name)| {
+                    let check = cpl(&["check", "--json", path], "");
+                    let codes: Vec<String> = check.json().at(&["files"]).as_array().unwrap()[0]
+                        .at(&["diagnostics"])
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|d| d.at(&["code"]).as_str().unwrap().to_string())
+                        .collect();
+                    (name.clone(), codes)
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap()
+        .join()
+        .expect("checks within the analysis stack");
+    for (name, codes) in said {
+        assert_eq!(codes, ["E0113"], "{name} deep");
+    }
+}

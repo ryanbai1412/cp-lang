@@ -29,13 +29,15 @@ fn begins_operand(kind: TokenKind) -> bool {
 impl Parser<'_> {
     pub(super) fn expr(&mut self) {
         match self.peek() {
-            T::If => self.if_clauses(NodeKind::IfExpr, |p| {
-                if p.want(T::Colon, "`:` and the value") {
-                    p.value_body();
-                }
+            T::If => self.nested(Nest::Expr, |p| {
+                p.if_clauses(NodeKind::IfExpr, |p| {
+                    if p.want(T::Colon, "`:` and the value") {
+                        p.value_body();
+                    }
+                })
             }),
-            T::Match => self.match_expr(),
-            _ if self.lambda_ahead() => self.lambda(),
+            T::Match => self.nested(Nest::Expr, Self::match_expr),
+            _ if self.lambda_ahead() => self.nested(Nest::Expr, Self::lambda),
             _ => {
                 self.expr_at(Level::Expr);
             }
@@ -52,23 +54,9 @@ impl Parser<'_> {
         let k = usize::from(self.move_ahead());
         match self.nth(k) {
             T::Ident => self.nth(k + 1) == T::FatArrow,
-            T::LParen => {
-                let mut depth = 0usize;
-                for n in k.. {
-                    match self.nth(n) {
-                        T::LParen | T::LBracket | T::LBrace => depth += 1,
-                        T::RParen | T::RBracket | T::RBrace => {
-                            depth -= 1;
-                            if depth == 0 {
-                                return matches!(self.nth(n + 1), T::FatArrow | T::Arrow);
-                            }
-                        }
-                        T::Eof | T::Newline => return false,
-                        _ => {}
-                    }
-                }
-                false
-            }
+            T::LParen => self
+                .nth_closes(k)
+                .is_some_and(|n| matches!(self.nth(n + 1), T::FatArrow | T::Arrow)),
             _ => false,
         }
     }
@@ -108,14 +96,16 @@ impl Parser<'_> {
     /// An expression whose operators all bind at least as tight as `min`; the operator of its
     /// outermost node and where it is written, when that node is a binary one.
     pub(super) fn expr_at(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
-        let at = self.checkpoint();
-        let start = self.span().start;
-        let mut top = None;
+        self.nested(Nest::Expr, |p| p.chain(min))
+    }
+
+    fn chain(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
+        let (at, start, mut top, mut wraps) = (self.checkpoint(), self.span().start, None, 0);
         self.operand(min);
         loop {
             let kind = self.peek();
             if ops::RANGE.contains(&kind) && min <= Level::Range {
-                self.start_at(at, NodeKind::RangeExpr);
+                self.wrap_at(at, NodeKind::RangeExpr, &mut wraps)?;
                 self.range_rest();
                 self.finish();
                 top = None;
@@ -127,7 +117,7 @@ impl Parser<'_> {
                     && self.nth(1) == T::Eq
                     && self.glued(1)
                 {
-                    self.start_at(at, NodeKind::KeepExpr);
+                    self.wrap_at(at, NodeKind::KeepExpr, &mut wraps)?;
                     self.bump_word(word);
                     self.bump();
                     // `place max= expr` (01:506): an `if` or `match` value too.
@@ -141,7 +131,7 @@ impl Parser<'_> {
                     continue;
                 }
                 if word == Contextual::By && min <= Level::Range {
-                    self.start_at(at, NodeKind::RangeExpr);
+                    self.wrap_at(at, NodeKind::RangeExpr, &mut wraps)?;
                     self.bump_word(word);
                     self.expr_at(Level::BitOr);
                     self.finish();
@@ -153,6 +143,7 @@ impl Parser<'_> {
             if op.level < min {
                 break;
             }
+            self.wraps_again(at, &mut wraps)?;
             match op.assoc {
                 Assoc::Chain => {
                     self.start_at(at, NodeKind::CompareExpr);
@@ -329,16 +320,21 @@ impl Parser<'_> {
     fn postfix(&mut self) {
         let at = self.checkpoint();
         self.primary();
+        let mut wraps = 0;
         loop {
             let node = match self.peek() {
                 T::LParen => {
-                    self.start_at(at, NodeKind::CallExpr);
+                    if self.wrap_at(at, NodeKind::CallExpr, &mut wraps).is_none() {
+                        return;
+                    }
                     self.list(NodeKind::ArgList, T::RParen, "the argument list", Self::arg);
                     self.finish();
                     continue;
                 }
                 T::LBracket => {
-                    self.start_at(at, NodeKind::IndexExpr);
+                    if self.wrap_at(at, NodeKind::IndexExpr, &mut wraps).is_none() {
+                        return;
+                    }
                     self.list(NodeKind::IndexList, T::RBracket, "the index", |p| p.expr());
                     self.finish();
                     continue;
@@ -352,7 +348,9 @@ impl Parser<'_> {
                         && self.nth(1) == T::Ident
                         && self.nth(2) == T::Colon =>
                 {
-                    self.start_at(at, NodeKind::WithExpr);
+                    if self.wrap_at(at, NodeKind::WithExpr, &mut wraps).is_none() {
+                        return;
+                    }
                     self.bump_word(Contextual::With);
                     loop {
                         self.start(NodeKind::RecordField);
@@ -372,7 +370,9 @@ impl Parser<'_> {
                     continue;
                 }
                 T::Ident if self.word() == Some(Contextual::Is) => {
-                    self.start_at(at, NodeKind::IsExpr);
+                    if self.wrap_at(at, NodeKind::IsExpr, &mut wraps).is_none() {
+                        return;
+                    }
                     self.bump_word(Contextual::Is);
                     self.pattern();
                     self.finish();
@@ -380,7 +380,11 @@ impl Parser<'_> {
                 }
                 _ => break,
             };
-            self.start_at(at, node);
+            // A method's type arguments may wrap it once more.
+            wraps += 1;
+            if self.wrap_at(at, node, &mut wraps).is_none() {
+                return;
+            }
             let dot = self.span().end;
             self.bump();
             if node == NodeKind::FieldExpr {
@@ -509,7 +513,8 @@ impl Parser<'_> {
                 T::Colon if nest == 0 => return false,
                 _ => {}
             }
-            if nest < 0 {
+            // Below zero the arguments ended; past the cap they are too deep to read either way.
+            if nest < 0 || nest.max(depth) > MAX_NEST as i32 {
                 return false;
             }
             if at_top && matches!(k, T::Comma | T::Gt | T::Shr) {
@@ -755,31 +760,19 @@ impl Parser<'_> {
 
     /// `[..]` then a name or `(..)`, then `=>`.
     fn table_ahead(&self) -> bool {
-        let mut depth = 0usize;
-        for n in 0.. {
-            match self.nth(n) {
-                T::LParen | T::LBracket | T::LBrace => depth += 1,
-                T::RParen | T::RBracket | T::RBrace => {
-                    depth -= 1;
-                    if depth == 0 {
-                        return match self.nth(n + 1) {
-                            T::Ident => self.nth(n + 2) == T::FatArrow,
-                            T::LParen => self.paren_then_arrow(n + 1),
-                            _ => false,
-                        };
-                    }
-                }
-                T::Newline | T::Eof => return false,
-                _ => {}
-            }
-        }
-        false
+        self.nth_closes(0).is_some_and(|n| match self.nth(n + 1) {
+            T::Ident => self.nth(n + 2) == T::FatArrow,
+            T::LParen => self.paren_then_arrow(n + 1),
+            _ => false,
+        })
     }
 
     fn paren_then_arrow(&self, from: usize) -> bool {
         let mut depth = 0usize;
         for n in from.. {
             match self.nth(n) {
+                // A group nested past the cap is too deep to read either way.
+                T::LParen | T::LBracket if depth == MAX_NEST as usize => return false,
                 T::LParen | T::LBracket => depth += 1,
                 T::RParen | T::RBracket => {
                     depth -= 1;

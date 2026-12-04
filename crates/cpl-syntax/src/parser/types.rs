@@ -8,6 +8,10 @@ impl Parser<'_> {
     /// A type; `A -> B` after any type is a fn type, and `Str of "ab"` a
     /// string over an alphabet.
     pub(super) fn ty(&mut self) {
+        self.nested(Nest::Type, Self::ty_unguarded)
+    }
+
+    fn ty_unguarded(&mut self) {
         let at = self.checkpoint();
         self.ty_atom();
         if self.word() == Some(Contextual::Of) && self.nth(1) == T::Str {
@@ -172,6 +176,8 @@ impl Parser<'_> {
         let mut depth = 0usize;
         for n in 0.. {
             match self.nth(n) {
+                // An argument nested past the cap is too deep to read either way.
+                T::LParen | T::LBracket | T::Lt if depth == MAX_NEST as usize => return false,
                 T::LParen | T::LBracket | T::Lt => depth += 1,
                 T::RParen | T::RBracket | T::Gt | T::Shr | T::Comma if depth == 0 => return false,
                 T::RParen | T::RBracket | T::Gt => depth -= 1,
@@ -246,6 +252,8 @@ impl Parser<'_> {
                 T::RParen | T::RBracket | T::Gt => depth -= 1,
                 T::Comma if depth == 1 => commas += 1,
                 T::Eof | T::Newline => break,
+                // Parameters nested past the cap are too deep to read either way.
+                _ if depth > MAX_NEST as i32 => break,
                 _ => {}
             }
             if depth <= 0 {

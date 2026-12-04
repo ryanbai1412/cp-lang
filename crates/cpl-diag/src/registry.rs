@@ -240,6 +240,16 @@ pub const REGISTRY: &[CodeInfo] = &[
         input: "",
     },
     CodeInfo {
+        code: Code("E0113"),
+        title: "Nested too deep",
+        summary: "Expressions, patterns and types nest more than 256 levels, counted together.",
+        explanation: "The parser reads at most 256 levels of nesting (brackets, prefix operators, a chain of binary operators or calls, patterns and types), the same in every build and in the browser, so no later stage can run out of stack. The construct past the cap is reported once and has the error type. Name an intermediate value with `let` to split it.",
+        trigger: "let x = (((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((((1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))\nprint(x)\n",
+        fix: "let x = (1)\nprint(x)\n",
+        mode: "check",
+        input: "",
+    },
+    CodeInfo {
         code: Code("E0201"),
         title: "Unresolved name",
         summary: "An identifier was used that is not declared in scope.",

@@ -8,6 +8,7 @@ mod run;
 mod structure;
 mod task;
 mod uri;
+pub use cpl_api::ANALYSIS_STACK;
 pub use task::{Done, Step, Task};
 
 use cpl_api::{Cancel, Cancelled, Change, RunInput, Workspace};

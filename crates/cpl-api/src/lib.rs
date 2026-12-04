@@ -31,7 +31,7 @@ pub fn diagnostics_json(diags: &[Diagnostic], text: &str) -> Vec<cpl_json::Value
         .collect()
 }
 pub use complete::{Completion, CompletionKind, Completions, MAX_ITEMS};
-pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind};
+pub use cpl_base::tool::{Fold, FoldKind, OutlineItem, SymbolKind, ANALYSIS_STACK};
 pub use cpl_driver::host::{DeclKey, ItemPath};
 pub use cpl_fmt::{FormatError, Style, StyleError};
 pub use highlight::{Highlight, TokenKind, TokenMods};
