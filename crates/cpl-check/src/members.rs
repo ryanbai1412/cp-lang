@@ -213,7 +213,7 @@ impl Infer<'_> {
         let decls::Named::Fn(fn_) = self.extension(rt, name)? else {
             return None;
         };
-        let fits = decls::self_fits(self.items, fn_, rt) && self.self_bounds_met(fn_, rt);
+        let fits = self.self_fits(fn_, rt) && self.self_bounds_met(fn_, rt);
         fits.then_some(Resolution::Method {
             fn_,
             targs: Vec::new(),

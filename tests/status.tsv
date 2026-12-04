@@ -8750,6 +8750,7 @@ diagnostics/foreign-let-mut.cp	check	next	pass	E0107: `let mut` is `var` in CP L
 diagnostics/foreign-or-or.cp	check	next	pass	E0107: `||` is `or` in CP Lang
 diagnostics/gen-filling-an-array-names-both-readings.cp	check	next	pass	E0501: `gen()` filling `[0..3]0..=9` reads two ways: one draw of the array, or one draw filling every cell = help: write which: `gen<[0..3]0..=9>()` draws the a
 diagnostics/graph-edge-field-names.cp	check	next	unbuilt	check: program:6:9: E0704: `(u:, v:, ..)` needs a record with `u`, but `(a: V, b: V, c: 1..=1000000000)` has no `u`
+diagnostics/in-asks-of-the-needle-as-solved.cp	check	next	pass	E0606: `Set<(w: Int, h: Int)>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in
 diagnostics/in-on-a-list-is-a-scan.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `
 diagnostics/index-impl-old-names.cp	check	next	pass	E0605: `impl Index` names this member `count`; `K` was its old name
 diagnostics/index-impl-var.cp	check	next	pass	E0605: an impl's `let` is frozen where the impl is declared, and `n` is a `var`: freeze it first with `let`
@@ -8801,7 +8802,7 @@ lib-ops-ranges/fenwick-range-is-fold.cp	run	cpp	pass
 lib-ops-ranges/fenwick-range-is-fold.cp	run	engine	pass	
 lib-ops-ranges/fenwick-range-is-fold.cp	run	interp	pass	
 lib-ops-ranges/range-fenwick-no-act.cp	check	next	wrong-error	wanted E0705 on line 5, got: check: program:5:9: E0310: no `fn new` takes `act:`
-lints/by-twin.cp	check	next	pass	E0201: no `min_by` in scope, and not in the stdlib (yet) = help: declare it first: `let min_by = todo`
+lints/by-twin.cp	check	next	pass	E0201: no `min_by` in scope = help: write `min(by: ..)`
 lints/copy-sort-writeback.cp	check	next	unbuilt	a lint
 lints/dimension-suffixed-prefix.cp	check	next	pass	E0201: no `prefix_n` in scope = help: did you mean `prefix`?
 lints/discarded-result.cp	check	next	unbuilt	a lint
@@ -15902,6 +15903,18 @@ std-mod/a-constant-expression-is-the-modulus.cp	run	cpp	pass
 std-mod/a-constant-expression-is-the-modulus.cp	run	engine	pass	
 std-mod/a-constant-expression-is-the-modulus.cp	run	interp	pass	
 std-mod/a-runtime-modulus-in-a-field-is-refused.cp	check	next	pass	E0302: `p` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `type Z = Mod(p)`
+std-mod/a-trait-argument-modulus-fits-by-value.cp	check	next	pass	
+std-mod/a-trait-argument-modulus-fits-by-value.cp	run	canonical	pass	
+std-mod/a-trait-argument-modulus-fits-by-value.cp	run	engine	pass	
+std-mod/a-trait-argument-modulus-fits-by-value.cp	run	interp	pass	
+std-mod/an-impl-for-a-literal-modulus-fits-its-named-constant.cp	check	next	pass	
+std-mod/an-impl-for-a-literal-modulus-fits-its-named-constant.cp	run	canonical	pass	
+std-mod/an-impl-for-a-literal-modulus-fits-its-named-constant.cp	run	engine	pass	
+std-mod/an-impl-for-a-literal-modulus-fits-its-named-constant.cp	run	interp	pass	
+std-mod/an-impl-for-a-named-modulus-fits-its-literal.cp	check	next	pass	
+std-mod/an-impl-for-a-named-modulus-fits-its-literal.cp	run	canonical	pass	
+std-mod/an-impl-for-a-named-modulus-fits-its-literal.cp	run	engine	pass	
+std-mod/an-impl-for-a-named-modulus-fits-its-literal.cp	run	interp	pass	
 std-mod/arith.cp	check	next	pass	
 std-mod/arith.cp	run	canonical	pass	
 std-mod/arith.cp	run	cpp	pass	
@@ -20493,7 +20506,7 @@ traits/Eq/Tuple9--eq.cp	run	canonical	pass
 traits/Eq/Tuple9--eq.cp	run	cpp	pass	
 traits/Eq/Tuple9--eq.cp	run	engine	pass	
 traits/Eq/Tuple9--eq.cp	run	interp	pass	
-traits/FastProduct/Mod--product.cp	check	next	wrong-reject	check: program:7:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `t
+traits/FastProduct/Mod--product.cp	check	next	wrong-reject	check: program:8:8: E0302: `m` is read as the program runs, so it is not a constant and can't be a type's value argument; for a modulus read from input write `t
 traits/Filled/Array--filled.cp	check	next	pass	
 traits/Filled/Array--filled.cp	run	canonical	pass	
 traits/Filled/Array--filled.cp	run	cpp	pass	
@@ -21500,12 +21513,12 @@ traits/Random/Bool--gen.cp	check	next	pass
 traits/Random/Bool--gen.cp	run	canonical	pass	
 traits/Random/Bool--gen.cp	run	engine	pass	
 traits/Random/Bool--gen.cp	run	interp	pass	
-traits/Random/Graph--gen.cp	check	next	wrong-reject	check: program:3:50: E0310: no parameter named `simple`
+traits/Random/Graph--gen.cp	check	next	wrong-reject	check: program:4:50: E0310: no parameter named `simple`
 traits/Random/Perm--gen.cp	check	next	pass	
 traits/Random/Perm--gen.cp	run	canonical	pass	
 traits/Random/Perm--gen.cp	run	engine	pass	
 traits/Random/Perm--gen.cp	run	interp	pass	
-traits/Random/Rooted--gen.cp	check	next	wrong-reject	check: program:3:31: E0310: no parameter named `shape`
+traits/Random/Rooted--gen.cp	check	next	wrong-reject	check: program:4:13: E0303: `Rooted` takes 3 type arguments, found 1
 traits/RangeApply/SegTree--apply.cp	check	next	pass	
 traits/RangeApply/SegTree--apply.cp	run	canonical	pass	
 traits/RangeApply/SegTree--apply.cp	run	engine	pass	
@@ -22096,7 +22109,7 @@ traits/Show/DynBitset--show.cp	check	next	pass
 traits/Show/DynBitset--show.cp	run	canonical	pass	
 traits/Show/DynBitset--show.cp	run	engine	pass	
 traits/Show/DynBitset--show.cp	run	interp	pass	
-traits/Show/DynamicHash--show.cp	check	next	wrong-reject	check: program:3:7: E0806: nothing here says what `D` is in this call of `new`
+traits/Show/DynamicHash--show.cp	check	next	wrong-reject	check: program:4:7: E0806: nothing here says what `D` is in this call of `new`
 traits/Show/DynamicOrderTree--show.cp	check	next	pass	
 traits/Show/DynamicOrderTree--show.cp	run	canonical	pass	
 traits/Show/DynamicOrderTree--show.cp	run	cpp	pass	
@@ -22592,7 +22605,7 @@ traits/Show/SparseTable--show.cp	run	canonical	pass
 traits/Show/SparseTable--show.cp	run	cpp	pass	
 traits/Show/SparseTable--show.cp	run	engine	pass	
 traits/Show/SparseTable--show.cp	run	interp	pass	
-traits/Show/SparseTable2D--show.cp	check	next	unbuilt	check: program:3:27: slice: type Value
+traits/Show/SparseTable2D--show.cp	check	next	unbuilt	check: program:4:27: slice: type Value
 traits/Show/StepKeys--show.cp	check	next	pass	
 traits/Show/StepKeys--show.cp	run	canonical	pass	
 traits/Show/StepKeys--show.cp	run	cpp	pass	

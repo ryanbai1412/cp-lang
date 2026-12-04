@@ -15,6 +15,9 @@ fn dom_impls(
         rows: Some(&rows),
         memo: None,
         log: cpl_base::log::Log::OFF,
+        // Never read: `trait_impls` only lists heads, and each is compared by `==` with a
+        // `Ty::Dom`, which holds no constant argument, so no head is fitted.
+        consts: None,
     };
     let dom = cpl_ty::ty::Ty::Dom(i.clone());
     use cpl_ty::roles::Role;

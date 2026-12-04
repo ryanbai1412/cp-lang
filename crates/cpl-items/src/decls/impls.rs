@@ -4,6 +4,9 @@ use crate::views::{Chosen, ImplChoice, Items};
 use cpl_base::log::Log;
 use std::cell::RefCell;
 mod assoc_param;
+mod consts;
+use consts::same_constants;
+pub use consts::{const_int, ConstInts};
 
 /// Which impl a type takes when several fit: one for its written type (0) before one for
 /// every record with some fields (1), before any other blanket one (2) (R08.1.2, R08.4.5).
@@ -204,14 +207,14 @@ impl Decls {
     }
     /// The library method `name` whose `self` can be `recv` ([`method_for`]).
     pub fn method_for(&self, name: &str, recv: &Ty) -> Option<FnId> {
-        method_for(self, self, self.sym(name)?, recv)
+        method_for(self, self, None, self.sym(name)?, recv)
     }
     /// [`shaped_member`], by text.
     pub fn shaped_member(&self, recv: &Ty, name: &str) -> Option<FnId> {
-        shaped_member(self, self, recv, self.sym(name)?)
+        shaped_member(self, self, None, recv, self.sym(name)?)
     }
     pub fn self_fits(&self, f: FnId, recv: &Ty) -> bool {
-        self_fits(self, f, recv)
+        self_fits(self, None, f, recv)
     }
 }
 
@@ -225,6 +228,9 @@ pub struct Impls<'a> {
     pub memo: Option<&'a ImplMemo>,
     /// Where `impls=trace` shows each search and why each candidate was left out.
     pub log: Log<'a>,
+    /// The values of the constant type arguments written by name, when the caller has them:
+    /// without them a named constant meets only itself.
+    pub consts: Option<&'a dyn ConstInts>,
 }
 
 /// The impl rows the layer checking or linking bodies adds, each domain's as it is first
@@ -319,6 +325,7 @@ impl<'a> Impls<'a> {
             rows: None,
             memo: None,
             log: Log::OFF,
+            consts: None,
         }
     }
     /// The impls of `tr` a lookup may find, decls' in order and then the rows.
@@ -712,7 +719,8 @@ impl<'a> Impls<'a> {
     pub fn row_holds(&self, t: &Ty, r: &TraitRef) -> bool {
         (self.row_fields(t, r)).is_some_and(|fs| {
             (fs.iter()).all(|(i, ft)| {
-                (r.args.get(*i)).is_none_or(|a| matches!(a, Ty::Param(_)) || agree(a, ft))
+                (r.args.get(*i))
+                    .is_none_or(|a| matches!(a, Ty::Param(_)) || agree(self.consts, a, ft))
             })
         })
     }
@@ -848,10 +856,10 @@ impl<'a> Impls<'a> {
             return None;
         }
         let mut binds = vec![None; im.generics.len()];
-        if !fit(&im.for_, t, &mut binds)
+        if !fit(self.consts, &im.for_, t, &mut binds)
             || !(self.items.t(im.trait_.tr).inputs(&im.trait_.args).iter())
                 .zip(self.items.t(im.trait_.tr).inputs(trait_args))
-                .all(|(p, a)| fit(p, a, &mut binds))
+                .all(|(p, a)| fit(self.consts, p, a, &mut binds))
         {
             return None;
         }
@@ -891,7 +899,7 @@ impl<'a> Impls<'a> {
                 };
                 let sub = Subst { tys: &b, sets: &[] };
                 for (p, a) in r.args.iter().zip(&self.imp(k).trait_.args) {
-                    fit(p, &sub.ty(a), &mut binds);
+                    fit(self.consts, p, &sub.ty(a), &mut binds);
                 }
             }
             if unbound == 0 || binds.iter().filter(|b| b.is_none()).count() == unbound {
@@ -1182,29 +1190,32 @@ impl<'a> Meet<'a> {
 }
 
 // Two types that may yet be one: `Optional<Int>` and `Optional<_>`.
-fn agree(a: &Ty, b: &Ty) -> bool {
+fn agree(c: Option<&dyn ConstInts>, a: &Ty, b: &Ty) -> bool {
     match (a, b) {
         (Ty::Var(_) | Ty::Error, _) | (_, Ty::Var(_) | Ty::Error) => true,
         (Ty::Raw(a), Ty::Raw(b)) | (Ty::Ref(a), Ty::Ref(b)) | (Ty::Mut(a), Ty::Mut(b)) => {
-            agree(a, b)
+            agree(c, a, b)
         }
         (Ty::Struct(d1, a, _), Ty::Struct(d2, b, _)) => {
-            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| agree(x, y))
+            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| agree(c, x, y))
         }
         (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
+        (Ty::Const(_) | Ty::RangeEnds { .. }, _) => same_constants(c, a, b),
         _ => a == b,
     }
 }
-pub(super) fn fit(p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
+/// Whether impl pattern `p` fits `t`, binding the impl's parameters in `binds`; a constant
+/// argument fits one of the same value however each is written (decision 688).
+pub(super) fn fit(c: Option<&dyn ConstInts>, p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
     match (p, t) {
         (Ty::AnyRange(i), t) if t.is_int_range() || matches!(t, Ty::Var(_) | Ty::Error) => {
-            fit(&Ty::Param(*i), t, binds)
+            fit(c, &Ty::Param(*i), t, binds)
         }
         (Ty::AnyRange(_), _) => false,
         // A parameter binds even to a type not known yet, so the method's own
         // arguments follow it once it is.
         (Ty::Param(i), _) => match &binds[*i] {
-            Some(b) => agree(b, t),
+            Some(b) => agree(c, b, t),
             None if *t == Ty::Error => true,
             None => {
                 binds[*i] = Some(t.clone());
@@ -1213,22 +1224,23 @@ pub(super) fn fit(p: &Ty, t: &Ty, binds: &mut [Option<Ty>]) -> bool {
         },
         (_, Ty::Var(_) | Ty::Error) => true,
         (Ty::Raw(a), Ty::Raw(b)) | (Ty::Ref(a), Ty::Ref(b)) | (Ty::Mut(a), Ty::Mut(b)) => {
-            fit(a, b, binds)
+            fit(c, a, b, binds)
         }
         (Ty::RangeTo(a, m, x, k), Ty::RangeTo(b, n, y, j)) => {
-            m == n && x == y && k == j && fit(a, b, binds)
+            m == n && x == y && k == j && fit(c, a, b, binds)
         }
         (Ty::Struct(d1, a, _), Ty::Struct(d2, b, _)) => {
-            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| fit(x, y, binds))
+            d1 == d2 && a.len() == b.len() && a.iter().zip(b).all(|(x, y)| fit(c, x, y, binds))
         }
         (r, Ty::Int) | (Ty::Int, r) if r.is_int_range() => true,
         (Ty::Clo(x), Ty::Clo(y)) => same_item(x, y),
         // A fn type is a type like any other: `impl<T> Op<T> for (T, T) -> T` fits any set.
         (Ty::Fn(pa, ra, _), Ty::Fn(pb, rb, _)) => {
             pa.len() == pb.len()
-                && pa.iter().zip(pb).all(|(x, y)| fit(x, y, binds))
-                && fit(ra, rb, binds)
+                && pa.iter().zip(pb).all(|(x, y)| fit(c, x, y, binds))
+                && fit(c, ra, rb, binds)
         }
+        (Ty::Const(_) | Ty::RangeEnds { .. }, _) => same_constants(c, p, t),
         _ => p == t,
     }
 }

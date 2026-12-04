@@ -279,7 +279,7 @@ fn unlowered_key_is_reported_once() {
     given.0.remove(&gone);
     let rows = Default::default();
     let v = inst::Inputs {
-        decls: &crate::inputs::LinkView::new(reached.items, reached.names, &rows),
+        decls: &crate::inputs::LinkView::new(reached.items, reached.names, &rows, Some(&values)),
         trace: &[],
         fns: &given,
         bodies: &Without(&reached, gone.clone()),

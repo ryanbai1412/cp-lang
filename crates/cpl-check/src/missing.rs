@@ -123,7 +123,7 @@ impl<'a> Infer<'a> {
             (f.aka.iter().chain(&f.was).any(|n| n == m)).then_some(())?;
             let generic = matches!(f.self_ty, Some(Ty::Param(_)));
             (self.member_named(rt, self.syms.get(&f.name)).is_some()
-                || (!generic && decls::self_fits(self.items, id, rt)))
+                || (!generic && self.self_fits(id, rt)))
             .then_some(f)
         })?;
         let now = &f.name;
@@ -167,7 +167,7 @@ impl<'a> Infer<'a> {
             (f.aka_args.iter()).find(|(a, k)| a == m && *k == n)?;
             let generic = matches!(f.self_ty, Some(Ty::Param(_)));
             (self.member_named(&rt, self.syms.get(&f.name)).is_some()
-                || (!generic && decls::self_fits(self.items, id, &rt)))
+                || (!generic && self.self_fits(id, &rt)))
             .then_some(f)
         }) else {
             return false;
@@ -291,14 +291,15 @@ impl<'a> Infer<'a> {
         op: BinOp,
         span: Span,
     ) -> TExpr {
-        let (lt, rt) = (self.shallow(&l.ty), self.shallow(&r.ty));
+        // Resolved as far as unification has gone: impl lookup reads only what a type is now.
+        let (lt, rt) = (self.zonk(&l.ty), self.zonk(&r.ty));
         let text = |t: &Ty| matches!(t, Ty::Struct(s, ..) if self.role_structs.role_struct(Role::Str) == Some(*s));
         let open = self.unknown(&rt) || self.mentions_error(&rt);
         let takes = decls::TraitRef {
             tr: found.0,
             args: vec![rt.clone()],
         };
-        if text(&lt) && !open && !self.meets(&lt, &takes) {
+        if text(&lt) && !open && !self.impls().holds(&lt, &takes) {
             let a = |t: &Ty| match self.show(t) {
                 t if t.starts_with(['A', 'E', 'I', 'O', 'U']) => format!("an `{t}`"),
                 t => format!("a `{t}`"),
@@ -317,15 +318,12 @@ impl<'a> Infer<'a> {
         if open {
             return self.operator_call(found, l, Some(r), span);
         }
-        // Known, so by each constant argument's value: `Mod<MOD>` and `Mod<1_000_000_007>`
-        // are one type (decision 688).
-        let (lt, rt) = (self.zonk(&lt), self.zonk(&rt));
         let wanted = self.op_rhs(op, &lt).map(|w| self.zonk(&w));
         let tr = decls::TraitRef {
             tr: found.0,
             args: vec![rt.clone()],
         };
-        let Some(want) = wanted.filter(|w| *w != rt && !self.meets(&lt, &tr)) else {
+        let Some(want) = wanted.filter(|w| *w != rt && !self.impls().holds(&lt, &tr)) else {
             return self.operator_call(found, l, Some(r), span);
         };
         let (tn, ls, rs) = (
@@ -675,8 +673,8 @@ impl<'a> Infer<'a> {
             fd.params.len() == 1
                 && !matches!(fd.self_ty, Some(Ty::Param(_)) | None)
                 && !matches!(at, Ty::Error | Ty::Var(_))
-                && !decls::self_fits(self.items, *f, rt)
-                && decls::self_fits(self.items, *f, &at)
+                && !self.self_fits(*f, rt)
+                && self.self_fits(*f, &at)
         };
         fns.iter().find(|f| fits(f))?;
         let written = format!("{}.{}({})", self.text(arg.at), name.text, self.text(base));
@@ -736,14 +734,15 @@ impl<'a> Infer<'a> {
         }) else {
             return false;
         };
+        let needle = self.needle_ty(x, s, tr);
         let r = decls::TraitRef {
             tr,
-            args: vec![self.needle_ty(x, s, tr)],
+            args: vec![self.zonk(&needle)],
         };
-        let scans = self.member_named(&s.ty, Some(n)).is_some()
-            || decls::method_for(self.items, self.methods, n, &s.ty).is_some();
+        let scans =
+            self.member_named(&s.ty, Some(n)).is_some() || self.method_for(n, &s.ty).is_some();
         let broken = self.mentions_error(&x.ty) || self.mentions_error(&s.ty);
-        if !scans || broken || self.unknown(&s.ty) || self.meets(&s.ty, &r) {
+        if !scans || broken || self.unknown(&s.ty) || self.impls().holds(&self.zonk(&s.ty), &r) {
             return false;
         }
         let (l, rs) = (self.text(x.span), self.text(s.span));

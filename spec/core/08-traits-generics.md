@@ -291,7 +291,10 @@ struct Pair<A, B = Int>: a: A, b: B
   with a `p` from input is E0302, with a fix that writes
   `type Z = Mod(p)`, the runtime modulus (decision 232). Neither is a
   range type: `5..=5` is a type, so `Mod<5..=5>` is E0302, never
-  `Mod<5>`. Likewise a type is not a value, nor a value a type
+  `Mod<5>`. An argument is its value wherever types are compared, impl
+  lookup included: an impl written for `Mod<7>`, in its type or a trait
+  argument, is the one `Mod<P>` with `const P = 7` takes, and one written
+  for `Mod<P>` is `Mod<7>`'s. Likewise a type is not a value, nor a value a type
   (decision 688). (R08.2.4)
 - Type-parameter defaults fill omitted trailing arguments; a type written with fewer arguments than its parameters without defaults, `let xs: List = ..`, names no type (E0303). Explicit arguments on a static call, `SegTree<V, Int>.of(max, f)` or `Box<Int>.empty()`, fix those parameters before inference, with the defaults filling the rest, so they decide the result type as they do on a constructor. A generic `fn` or type named as a value with its arguments, `id<Int>` or `Pair<Int>`, is the closure that calls it with them, as `id` alone is; a name without type parameters takes none (E0302). (R08.2.5)
 - **Trait aliases** name a bundle of bounds:

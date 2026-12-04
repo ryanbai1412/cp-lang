@@ -64,6 +64,19 @@ pub(crate) struct Values<'a> {
     pub(crate) within: Within,
 }
 
+impl cpl_items::decls::ConstInts for Values<'_> {
+    fn int(&self, at: &SourceId) -> Option<i64> {
+        match check::Consts::value(self, at.clone()).ok().flatten()? {
+            Scalar::Int(k) => Some(k),
+            Scalar::U64(_)
+            | Scalar::I128(_)
+            | Scalar::F64(_)
+            | Scalar::Bool(_)
+            | Scalar::Char(_) => None,
+        }
+    }
+}
+
 impl check::Consts for Values<'_> {
     fn value(&self, at: SourceId) -> Value {
         let running = &self.within.running;

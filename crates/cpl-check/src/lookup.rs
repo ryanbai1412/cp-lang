@@ -10,6 +10,15 @@ impl<'a> Infer<'a> {
     pub(super) fn member_named(&self, rt: &Ty, name: Option<Sym>) -> Option<decls::Member> {
         self.impls().lookup_member(rt, name?)
     }
+    /// The library method `name` whose `self` can be `recv` ([`decls::method_for`]), each
+    /// constant argument read by its value.
+    pub(super) fn method_for(&self, name: Sym, recv: &Ty) -> Option<FnId> {
+        decls::method_for(self.items, self.methods, Some(self.values), name, recv)
+    }
+    /// Whether `recv` can be `f`'s `self` ([`decls::self_fits`]), constants read by value.
+    pub(super) fn self_fits(&self, f: FnId, recv: &Ty) -> bool {
+        decls::self_fits(self.items, Some(self.values), f, recv)
+    }
     /// The member `name` a call with `call`'s arguments takes: a method whose count of
     /// positional parameters the call does not fit is passed over for one that fits (R06.1.6).
     pub(super) fn member_called(
@@ -48,7 +57,7 @@ impl<'a> Infer<'a> {
             return None;
         }
         (name.sym)
-            .and_then(|n| decls::shaped_member(self.items, self.methods, rt, n))
+            .and_then(|n| decls::shaped_member(self.items, self.methods, Some(self.values), rt, n))
             .map(decls::Named::Fn)
             .or_else(|| {
                 // A free fn with no `self` in view does not hide the method a module declares.
@@ -59,7 +68,7 @@ impl<'a> Infer<'a> {
             })
             .or_else(|| {
                 (name.sym)
-                    .and_then(|n| decls::method_for(self.items, self.methods, n, rt))
+                    .and_then(|n| self.method_for(n, rt))
                     .map(decls::Named::Fn)
             })
             .or_else(|| self.coerced_receiver(rt, name).map(decls::Named::Fn))

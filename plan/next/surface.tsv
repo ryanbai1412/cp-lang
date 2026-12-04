@@ -645,7 +645,10 @@ crates/cpl-items/src/decls/impls.rs	struct Choice
 crates/cpl-items/src/decls/impls.rs	struct ImplMemo
 crates/cpl-items/src/decls/impls.rs	struct Impls
 crates/cpl-items/src/decls/impls.rs	struct Rows
+crates/cpl-items/src/decls/impls.rs	use consts::{const_int, ConstInts}
 crates/cpl-items/src/decls/impls.rs	use cpl_ty::ty::ImplIdx
+crates/cpl-items/src/decls/impls/consts.rs	fn const_int
+crates/cpl-items/src/decls/impls/consts.rs	trait ConstInts
 crates/cpl-items/src/decls/imports.rs	enum UseWord
 crates/cpl-items/src/decls/imports.rs	type UseNames
 crates/cpl-items/src/decls/layer.rs	struct Keyed

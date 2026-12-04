@@ -54,7 +54,8 @@ use domains::{domain_params, fresh_results};
 pub use forms::TyForm;
 use hidden::{hidden_params, Hidden};
 pub use impls::{
-    borrowed_default, domain_rows, hidden_member, impl_rank, Choice, ImplIdx, ImplMemo, Impls, Rows,
+    borrowed_default, const_int, domain_rows, hidden_member, impl_rank, Choice, ConstInts, ImplIdx,
+    ImplMemo, Impls, Rows,
 };
 pub use layer::{Keyed, Layer};
 pub use members::{method_for, self_fits, shaped_member, with_defaults};

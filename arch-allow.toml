@@ -284,7 +284,7 @@
 "crates/cpl-check/src/targs.rs" = 1
 "crates/cpl-check/src/top.rs" = 3
 "crates/cpl-check/src/types.rs" = 2
-"crates/cpl-check/src/unify.rs" = 32
+"crates/cpl-check/src/unify.rs" = 31
 "crates/cpl-check/src/variants.rs" = 4
 "crates/cpl-cpp/src/lib.rs" = 18
 "crates/cpl-db/src/db.rs" = 2

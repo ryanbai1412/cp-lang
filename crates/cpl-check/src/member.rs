@@ -1160,10 +1160,7 @@ impl<'a> Infer<'a> {
             .flatten()
             .or_else(|| {
                 (call.is_none() && !walked)
-                    .then(|| {
-                        (self.syms.get(name.text))
-                            .and_then(|n| decls::method_for(self.items, self.methods, n, &rt))
-                    })
+                    .then(|| (self.syms.get(name.text)).and_then(|n| self.method_for(n, &rt)))
                     .flatten()
                     .map(decls::Named::Fn)
             })

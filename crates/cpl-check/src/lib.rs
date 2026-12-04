@@ -919,7 +919,7 @@ pub use answers::Keyed;
 /// The values of constant expressions: the `const_value` query (`handbook/design/next/
 /// incremental.md`). The driver works each out by running it on the engine, the one evaluator,
 /// so the checker holds no evaluator of its own and does not depend on the engine.
-pub trait Consts {
+pub trait Consts: decls::ConstInts {
     /// The value of the expression at `at`, when nothing it reads is decided at run time:
     /// `None` for a value that is not a scalar.
     fn value(&self, at: SourceId) -> Result<Option<Scalar>, ConstError>;
@@ -1520,6 +1520,7 @@ impl<'a> Infer<'a> {
             rows: Some(&self.dom_rows),
             memo: Some(&self.b.impl_memo),
             log: self.log,
+            consts: Some(self.values),
         }
     }
     /// `f`'s body, checked for the impl written at `at_impl` when that impl does not write it.

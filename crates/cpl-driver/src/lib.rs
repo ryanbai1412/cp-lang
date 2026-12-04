@@ -503,7 +503,7 @@ impl<'a> Reached<'a> {
     ) -> (inst::Program, Vec<inst::Reach>) {
         let rows = Default::default();
         let v = inst::Inputs {
-            decls: &inputs::LinkView::new(self.items, self.names, &rows),
+            decls: &inputs::LinkView::new(self.items, self.names, &rows, Some(values)),
             trace,
             fns: &inputs::Given::of(&self.top.funcs),
             bodies: self,
@@ -938,9 +938,10 @@ pub(crate) fn canonical(
     events: bool,
 ) -> Result<Vec<ir::Func<cpl_ir::prog::CTy>>, Vec<diag::Msg>> {
     if events && prog.errors.is_empty() {
+        // Adding events chooses no impl, so it needs no constant's value.
         inst::add_events(
             prog,
-            &inputs::LinkView::new(items, names, &Default::default()),
+            &inputs::LinkView::new(items, names, &Default::default(), None),
         );
     }
     if !prog.errors.is_empty() {

@@ -234,7 +234,7 @@ impl Infer<'_> {
     fn has_member(&self, t: &Ty, name: &Called) -> bool {
         let sym = self.syms.get(name.text);
         self.member_named(t, name.sym).is_some()
-            || sym.is_some_and(|n| decls::method_for(self.items, self.methods, n, t).is_some())
+            || sym.is_some_and(|n| self.method_for(n, t).is_some())
     }
 
     /// The read-only `[K]T` parameters, by position, fn `g`'s body reads as the array itself.

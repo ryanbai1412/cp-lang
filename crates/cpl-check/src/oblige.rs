@@ -389,18 +389,6 @@ impl Infer<'_> {
     pub(super) fn unknown(&self, t: &Ty) -> bool {
         self.holds(t, &|t| matches!(t, Ty::Var(_)))
     }
-    /// Whether `t` meets `r`, each constant argument read by its value as unify reads it:
-    /// `Mod<MOD>` meets `Mul<Mod<1_000_000_007>>` (decision 688). An open part waits as written.
-    pub(super) fn meets(&self, t: &Ty, r: &TraitRef) -> bool {
-        if self.unknown(t) || r.args.iter().any(|a| self.unknown(a)) {
-            return self.impls().holds(&self.shallow(t), r);
-        }
-        let r = TraitRef {
-            tr: r.tr,
-            args: r.args.iter().map(|a| self.zonk(a)).collect(),
-        };
-        self.impls().holds(&self.zonk(t), &r)
-    }
     /// Whether `t` is built from an error node's type: a verdict on it is downstream of that error.
     pub(super) fn mentions_error(&self, t: &Ty) -> bool {
         self.holds(t, &|t| *t == Ty::Error)

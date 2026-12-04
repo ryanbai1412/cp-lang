@@ -3,7 +3,9 @@ use cpl_base::ids::SourceId;
 use cpl_base::sym::Sym;
 use cpl_ir::ir::{Func, FuncKey};
 use cpl_ir::ops::Intrinsic;
-use cpl_items::decls::{borrowed_default, Choice, FnDecl, Impls, Owner, Rows, SelfMode, TraitRef};
+use cpl_items::decls::{
+    borrowed_default, Choice, ConstInts, FnDecl, Impls, Owner, Rows, SelfMode, TraitRef,
+};
 use cpl_items::views::Signatures;
 use cpl_items::views::{ImplChoice, Items, Names};
 use cpl_link::{Chosen, ImplHead};
@@ -216,12 +218,20 @@ pub(crate) struct LinkView<'a> {
 }
 
 impl<'a> LinkView<'a> {
-    pub(crate) fn new(d: &'a dyn Items, names: &'a dyn Names, rows: &'a Rows) -> Self {
+    /// Over `consts`, the values of the constant type arguments written by name, when link
+    /// chooses impls: an impl written for `Mod<P>` is the one `Mod<7>` takes.
+    pub(crate) fn new(
+        d: &'a dyn Items,
+        names: &'a dyn Names,
+        rows: &'a Rows,
+        consts: Option<&'a dyn ConstInts>,
+    ) -> Self {
         let impls = Impls {
             items: d,
             rows: Some(rows),
             memo: None,
             log: cpl_base::log::Log::OFF,
+            consts,
         };
         LinkView {
             d,

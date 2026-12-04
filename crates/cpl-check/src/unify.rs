@@ -1647,13 +1647,7 @@ pub(super) fn known_range(
 /// The value a constant type argument is: the expression written for it is worked out
 /// once, by the driver (decision 688).
 pub(super) fn const_int(values: &dyn Consts, c: &cpl_ty::ty::ConstArg) -> Option<i64> {
-    match c {
-        cpl_ty::ty::ConstArg::Int(k) => Some(*k),
-        cpl_ty::ty::ConstArg::At(at) => match values.value(at.clone()) {
-            Ok(Some(Scalar::Int(k))) => Some(k),
-            _ => None,
-        },
-    }
+    decls::const_int(Some(values), c)
 }
 
 /// The errors working out `t`'s constant arguments gives, each said where it is written:
