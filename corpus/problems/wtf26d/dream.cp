@@ -31,7 +31,7 @@ struct CondStack:
         items.pop_while(c => pos < c.max_p)
 
     fn active_cap(self, pos: Pos) -> ?Val =
-        items.last.filter(c => pos < c.max_p).map(c => c.max_v)
+        items.last.and_then(c => if pos < c.max_p: Some(c.max_v) else: None)
 
     fn push_if_tighter(mut self, pos: Pos, cap: Val):
         if items.last.map(c => cap < c.max_v) ?? true:
