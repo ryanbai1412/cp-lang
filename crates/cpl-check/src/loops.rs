@@ -5,6 +5,17 @@ use cpl_items::decls::Role;
 use cpl_syntax::SyntaxToken;
 
 impl<'a> Infer<'a> {
+    /// A generator call whose arguments were read into temps first walks after them.
+    fn args_first(&self, mut call: TExpr, out: &mut Vec<TStmt>) -> TExpr {
+        if let TK::Block(pre, Some(inner)) = &mut call.kind {
+            if matches!(&inner.kind, TK::Call { f, .. } if self.items.f(f.decl).region.is_some()) {
+                out.append(pre);
+                let span = inner.span;
+                return *std::mem::replace(inner, Box::new(Self::error_node(span)));
+            }
+        }
+        call
+    }
     /// `for pats in v`: a value walks by its `recipe`, a bound's walk, or its `each` (else
     /// `iter`); each item is bound by `pats` around `body`.
     fn walk_value(
@@ -15,6 +26,7 @@ impl<'a> Infer<'a> {
         span: Span,
         out: &mut Vec<TStmt>,
     ) {
+        call = self.args_first(call, out);
         if let Some(walk) = self.recipe_walk(&call) {
             let each = |cx: &mut Self, elem: Ty| cx.walk_each(pats, elem, body, span);
             return self.value_walk(walk, call, each, out);

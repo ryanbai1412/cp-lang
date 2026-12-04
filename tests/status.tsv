@@ -4713,6 +4713,10 @@ core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	check	next	pass
 core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	canonical	pass	
 core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	engine	pass	
 core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	run	interp	pass	
+core-06/a-for-walks-a-generator-called-past-a-default.cp	check	next	pass	
+core-06/a-for-walks-a-generator-called-past-a-default.cp	run	canonical	pass	
+core-06/a-for-walks-a-generator-called-past-a-default.cp	run	engine	pass	
+core-06/a-for-walks-a-generator-called-past-a-default.cp	run	interp	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	check	next	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	canonical	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	cpp	pass	
@@ -5893,7 +5897,10 @@ core-07/run-nth-is-positional.cp	run	canonical	pass
 core-07/run-nth-is-positional.cp	run	cpp	pass	
 core-07/run-nth-is-positional.cp	run	engine	pass	
 core-07/run-nth-is-positional.cp	run	interp	pass	
-core-07/runs-linked-keep-keys.cp	check	next	wrong-reject	check: program:4:1: E0203: `()` has no `iter`
+core-07/runs-linked-keep-keys.cp	check	next	pass	
+core-07/runs-linked-keep-keys.cp	run	canonical	pass	
+core-07/runs-linked-keep-keys.cp	run	engine	pass	
+core-07/runs-linked-keep-keys.cp	run	interp	pass	
 core-07/runs-of-slice-keep-keys.cp	check	next	pass	
 core-07/runs-of-slice-keep-keys.cp	run	canonical	pass	
 core-07/runs-of-slice-keep-keys.cp	run	cpp	pass	
@@ -16321,7 +16328,10 @@ std-models/seq-fold.cp	check	next	pass
 std-models/seq-fold.cp	run	canonical	pass	
 std-models/seq-fold.cp	run	engine	pass	
 std-models/seq-fold.cp	run	interp	pass	
-std-models/seq-gens.cp	check	next	wrong-reject	check: program:80:59: E0203: `()` has no `iter`
+std-models/seq-gens.cp	check	next	pass	
+std-models/seq-gens.cp	run	canonical	pass	
+std-models/seq-gens.cp	run	engine	pass	
+std-models/seq-gens.cp	run	interp	pass	
 std-models/seq-len.cp	check	next	pass	
 std-models/seq-len.cp	run	canonical	pass	
 std-models/seq-len.cp	run	cpp	pass	
@@ -17825,8 +17835,14 @@ std-seq/runs-lengths-and-by.cp	run	canonical	pass
 std-seq/runs-lengths-and-by.cp	run	cpp	pass	
 std-seq/runs-lengths-and-by.cp	run	engine	pass	
 std-seq/runs-lengths-and-by.cp	run	interp	pass	
-std-seq/runs-link-and-by.cp	check	next	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
-std-seq/runs-linked-empty-and-single.cp	check	next	wrong-reject	check: program:3:7: E0203: `()` has no `iter`
+std-seq/runs-link-and-by.cp	check	next	pass	
+std-seq/runs-link-and-by.cp	run	canonical	pass	
+std-seq/runs-link-and-by.cp	run	engine	pass	
+std-seq/runs-link-and-by.cp	run	interp	pass	
+std-seq/runs-linked-empty-and-single.cp	check	next	pass	
+std-seq/runs-linked-empty-and-single.cp	run	canonical	pass	
+std-seq/runs-linked-empty-and-single.cp	run	engine	pass	
+std-seq/runs-linked-empty-and-single.cp	run	interp	pass	
 std-seq/search-at-the-ends-stays-total.cp	check	next	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	canonical	pass	
 std-seq/search-at-the-ends-stays-total.cp	run	engine	pass	
@@ -18127,7 +18143,10 @@ std-seq/slice-keys-len-is-empty.cp	run	canonical	pass
 std-seq/slice-keys-len-is-empty.cp	run	engine	pass	
 std-seq/slice-keys-len-is-empty.cp	run	interp	pass	
 std-seq/slice-max-optional.cp	check	next	pass	E0302: expected `Int`, found `?Int`
-std-seq/slice-runs-maximal-minimal.cp	check	next	wrong-reject	check: program:4:7: E0203: `()` has no `iter`
+std-seq/slice-runs-maximal-minimal.cp	check	next	pass	
+std-seq/slice-runs-maximal-minimal.cp	run	canonical	pass	
+std-seq/slice-runs-maximal-minimal.cp	run	engine	pass	
+std-seq/slice-runs-maximal-minimal.cp	run	interp	pass	
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	check	next	pass	
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	run	canonical	pass	
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	run	engine	pass	

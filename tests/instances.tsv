@@ -924,6 +924,7 @@ core-05/written-local-fn-type-promises-an-owned-result.cp	39	3	39
 core-05/written-local-lends-fn-type-may-lend.cp	39	3	39
 core-06/a-documented-decorator-is-accepted.cp	28	1	28
 core-06/a-fn-below-multitest-sees-a-type-of-the-case.cp	62	2	62
+core-06/a-for-walks-a-generator-called-past-a-default.cp	67	3	67
 core-06/a-label-never-fills-a-skipped-position.cp	29	1	29
 core-06/a-lambda-in-a-lambda-captures-through-it.cp	30	1	30
 core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	49	1	49
@@ -1145,6 +1146,7 @@ core-07/rev-traits-come-from-std-impls.cp	64	4	64
 core-07/rotate.cp	57	2	57
 core-07/run-literal-index-not-a-key.cp	57	2	57
 core-07/run-nth-is-positional.cp	62	3	62
+core-07/runs-linked-keep-keys.cp	63	2	63
 core-07/runs-of-slice-keep-keys.cp	67	3	67
 core-07/runs.cp	57	2	57
 core-07/sequence-names-are-std-types.cp	58	3	58
@@ -3258,6 +3260,7 @@ std-models/search.cp	268	9	268
 std-models/segtree.cp	237	4	237
 std-models/segtree2d.cp	114	3	114
 std-models/seq-fold.cp	154	6	154
+std-models/seq-gens.cp	262	21	262
 std-models/seq-len.cp	73	3	73
 std-models/seq-mutate.cp	208	7	208
 std-models/seq-perm.cp	257	9	257
@@ -3584,6 +3587,8 @@ std-seq/ring-windows-are-a-bidir-view.cp	74	3	74
 std-seq/rotate-left-euclidean.cp	51	2	51
 std-seq/rotated-left-past-length.cp	46	3	46
 std-seq/runs-lengths-and-by.cp	67	2	67
+std-seq/runs-link-and-by.cp	65	5	65
+std-seq/runs-linked-empty-and-single.cp	58	2	58
 std-seq/search-at-the-ends-stays-total.cp	84	7	84
 std-seq/select-empty-traps.cp	51	2	51
 std-seq/select-k-past-len-traps.cp	52	2	52
@@ -3647,6 +3652,7 @@ std-seq/sized-and-keyed-through-std-impls.cp	68	6	68
 std-seq/sized-bound-met-by-std-impls-for-built-ins.cp	66	7	66
 std-seq/slice-items-come-from-its-keyed-impl.cp	83	3	83
 std-seq/slice-keys-len-is-empty.cp	91	5	91
+std-seq/slice-runs-maximal-minimal.cp	276	6	276
 std-seq/sort-body-takes-cmp-str-and-a-named-key.cp	171	12	171
 std-seq/sort-by-desc-runs-std-desc.cp	151	8	151
 std-seq/sort-by-key-types-its-lambda.cp	121	5	121

@@ -54,7 +54,6 @@ seq.perm_sign: `perm_sign([1, 0, 2]) == -1`	C	error[E0501]: `Domain.count` uses 
 seq.pieces: `let (domain P, piece) = (0..10).pieces(cuts: [3, 7]); [piece[p].len for p in P] == [3, 4, 3]`	C	error[E0501]: a top-level domain that is not declared
 seq.rekey: `[4, 5].rekey(10..12)[11] == 5`	C	trap: R0101: line 2: key outside the sequence
 seq.Ring.minimal: `[2, 0, 1].ring.minimal(state: track(0, (mut s, x) => s += x, (mut s, x) => s -= x), ok: w => w.state >= 3).map(w => w.map(.len)) == [Some(2), Some(3), Some(3)]`	C	error[E0606]: `Mapped<Array<0..3, ?RingSlice<0..3, Int>>, ?RingSlice<0..3, Int>, ?Int>` has no `impl Eq`, which `==` needs (R08.1.5)
-seq.runs: `[r.len for r in [1, 2, 4, 5, 6].runs(link: (x, y) => y == x + 1)] == [2, 3]`	C	error[E0203]: `()` has no `iter`
 seq.Seq.each: `Heap([3, 1, 2]).each().collect() == [1, 2, 3]`	C	error[E0302]: expected `(_) -> _`, found `List<Int>`
 seq.sort: `var a = [2, 1]; a.sort(cmp: (x, y) => x <= y); a == [1, 2]` (traps R0001)	C	exit 0
 seq.subsequences: `[1, 2].subsequences().map(s => s.items).collect() == [[], [1], [1, 2], [2]]`	C	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
