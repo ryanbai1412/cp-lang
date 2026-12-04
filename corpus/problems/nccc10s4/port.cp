@@ -66,7 +66,8 @@ fn walk(corner: Corner, start: Corner):
         sides += 1
         for dir in [1, -1]:
             var k = here + dir
-            while let next = along[i].get(k):
+            while 0 <= k < along[i].len:
+                let next = along[i][k]
                 if sides == n and next == start: polygons += 1
                 if spent[next]: break
                 spent[next] = true
