@@ -270,8 +270,6 @@ fn habit(n: &str) -> Option<(String, Option<&'static str>)> {
     if let Some(fix) = cpl_syntax::removed_keyword(n) {
         return Some((format!("`{n}` was removed in CP Lang 0.2.2: {fix}"), None));
     }
-    if let Some(h) = find(Kind::Call, n) {
-        return Some((h.help.to_string(), None));
-    }
-    find(Kind::Value, n).map(|h| (h.help.to_string(), Some(h.fix)))
+    let h = find(Kind::Call, n).or_else(|| find(Kind::Value, n))?;
+    Some((h.help.to_string(), Some(h.fix)))
 }
