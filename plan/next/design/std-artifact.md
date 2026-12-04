@@ -1,6 +1,6 @@
 # Library artifacts: a library's answers built once, loaded as verified memos
 
-Status: rev 3 (2026-12-04), after two rounds of 4 independent reviews (claims vs code,
+Status: rev 3.1 (2026-12-04), after two rounds of 4 independent reviews (claims vs code,
 durability and simplicity, product and proof, adversarial); §15 lists what each changed.
 Owners: `cpl-db` (preload API), `cpl-persist` (the codec), `cpl-items` (what is persisted), `cpl-driver`
 (export, load), hosts (bytes in and out). Migration steps p1.11 and p1.12 (§12). Serves:
@@ -87,7 +87,7 @@ Per library. Values are exactly what the query returns; keys are the query keys.
 | `signature(item)` | library item | yes | the firewall every program body reads |
 | `module_index(module)` | library module | yes | members, impls, marks, roles provided, records, variadics, `without` forms: today's `std_records`/`std_variadics` fold in, so no std-only query is persisted |
 | `vis_of(item)` | library item | yes | small; makes `role(vis_of(item), r)` lookups hit |
-| `modules(lib)` | `LibId` | yes | module list in load order |
+| `lib_modules(lib)` | `LibId` | yes | module list in load order |
 | library-scoped `members`/`impls_for`/`role` | library vis | yes | the unions a library's own signatures read |
 | item diagnostics | with each answer | yes | a library's errors are part of its artifact |
 | `item_syntax`, `parse`, docs | | no | recomputed from shipped text |
@@ -143,7 +143,11 @@ cold program check demands for every library key fails `libart.zero-library-comp
 /// An opaque set of input reads, sorted by (input name, encoded key); lives in `cpl-db`
 /// (`Dep` is private).
 pub struct Reads(Arc<[Dep]>);
-impl Reads { pub fn values(&self, db: &Db) -> Vec<(&'static str, Vec<u8>)>; /* via Input::encode */ }
+impl Reads {
+    pub fn new() -> Reads;
+    pub fn input<I: Input>(self, key: I::Key) -> Reads;                  // rebuild a stored set
+    pub fn inputs(&self) -> impl Iterator<Item = (&'static str, &dyn Any)>;  // I::NAME, key
+}
 
 impl Db {
     /// Demands nothing. Returns every answer of `Q` that is `Ok`, durable, not provisional and
@@ -155,14 +159,17 @@ impl Db {
     /// changed since revision `at` (`revision: u64`); then stores each answer as `Ok`, `verified = changed = current`, `durable` as
     /// `store` derives it, names and rows registered as `claim` does, `computed` untouched.
     /// Never replaces a held memo.
-    pub fn preload<Q: Query>(&self, at: Revision, answers: Vec<(Q::Key, Q::Value)>,
+    pub fn revision(&self) -> u64;
+    pub fn preload<Q: Query>(&self, at: u64, answers: Vec<(Q::Key, Q::Value)>,
                              reads: &Reads) -> Result<usize, DbError>;
 }
 ```
 
-- Inputs persisted in a read set implement `Input::encode` (key and value bytes) through the
-  same codec; the driver turns a stored read set back into `Reads` and compares values, so the
-  key and the read set cannot drift (decision 4).
+- `cpl-db` stays free of the codec (no new crate edge): keys leave `Reads` as `&dyn Any`, and
+  the driver's table of library inputs downcasts and encodes them (A3). At load the driver
+  decodes the stored keys, rebuilds `Reads` with `Reads::input`, compares each stored value
+  with the db's current value by `Eq`, and only then preloads; so the key and the read set
+  cannot drift (decision 4).
 - Atomicity: the driver decodes every section before the first `preload`, and preloads all
   sections inside one `Db::write`, so a failure leaves nothing half-loaded.
 - Sequence: read `at`; compare the stored read values with the db's; decode; `preload(at)`
@@ -187,7 +194,8 @@ pub trait Decode: Sized { fn decode(cx: &mut DecodeCx) -> Result<Self, Bad>; }
   fields and encodes a `u32` index; adding a variant changes `BUILD_ID` anyway.
 - Shared nodes: `Arc<str>` and `FileId` encode as indexes into one string table, so sharing
   survives decode. Other `Arc<T>` decode as copies (correct: `Shared` falls back to deep `==`);
-  the counter decoded heap vs computed heap decides whether a per-type table is added.
+  the counter decoded heap vs computed heap (lands in A2) decides whether a per-type table is
+  added.
 - Determinism: entries sort by their key encoded with shared nodes **inline**; table indexes
   are then numbered in first-use order of that sorted walk.
 - `Encode` is gated by `cfg(any(not(target_arch = "wasm32"), cpl_export))`, never a cargo
@@ -199,8 +207,10 @@ pub trait Decode: Sized { fn decode(cx: &mut DecodeCx) -> Result<Self, Bad>; }
   (64 per value, same limit native and wasm) by the encoder as well, so a too-deep value fails
   export, never a user's load; decode is total. Trust model: after the magic,
   key and checksum match, structure is still validated, semantic invariants are trusted.
-- File: `"CPLA" | key: u128 | lib_text_hash: u128 | payload_len: u64 | payload | checksum: u128`.
-  Hashes are `StableHasher` (128-bit), no new crate. Sections are named by their `Q::NAME`
+- File: `"CPLA" | key: u64 | lib_text_hash: u64 | payload_len: u64 | payload | checksum: u64`.
+  Hashes are `StableHasher` (64-bit; a collision cannot load wrong answers, because the read
+  values are compared after decode), no new crate. `cfg(cpl_export)` is declared in
+  `[lints.rust] unexpected_cfgs` check-cfg. Sections are named by their `Q::NAME`
   string, matched against the driver's table of persisted queries (one row per query).
 
 ## 8. BUILD_ID
@@ -252,13 +262,14 @@ Prefix `libart.` (`artifact` already names xtask's atomic file write and `signal
 | `libart.deterministic` | p1.11 | blocking | two native exports with different demand orders and one wasm32 export have identical payloads |
 | `libart.load-equals-compute` | p1.12 | blocking | per (query, key), encoded loaded value = encoded fresh compute |
 | `libart.program-independent` | p1.12 | blocking | export after checking program P equals the library-only export; P over the corpus sample, mutants and hostile programs (shadowed prelude names, a user impl of a std trait, a user role provider, `use std hiding`) |
-| `libart.same-answers` | p1.12 | blocking | diagnostics, status rows and hover/completion/definition answers equal with and without the artifact over the whole per-commit case sample, `tests/recovery/` goldens, the mutant sample and the prefix family; all cases nightly |
+| `libart.same-answers` | p1.12 | blocking | verdicts, diagnostics and hover/completion/definition answers (not work counters) equal with and without the artifact over the whole per-commit case sample, `tests/recovery/` goldens, the mutant sample and the prefix family |
+| `libart.same-answers.all` | p1.12 | nightly | the same over every case |
 | `libart.ships-loaded` | p1.12 | blocking | the preview deploy's asset loads into `cpl-wasm` and the CLI cache into `cpl` with 0 rejections |
 | `libart.old-tab` | p1.12 | blocking | a tab opened on deploy N still loads after deploy N+1 |
 | `libart.library-edit` | p1.12 | blocking | edit, add and remove a library module: results equal a fresh db; second edit's computes equal a fresh db's |
 | `libart.salted` | p1.12 | blocking | export and load under `LibSalt != 0` |
 | `libart.user-library` | p1.12 | blocking | a std module copied into a user library found through a real `cp.toml` `[libs]` entry gets an artifact by the same path, same answers |
-| `libart.zero-library-computes` | p1.12 | blocking | after load, a cold check of the corpus and damaged samples computes no persisted query for a library key (per key, by `rows`); `item_syntax` ≤ items reached; in the worker through a non-LSP `lang.stats()` |
+| `libart.zero-library-computes` | p1.12 | blocking | after load, a cold check of the corpus and damaged samples computes no persisted query for a library key (a per-key compute count from `Db::get`'s trace events; `rows` cannot tell preloaded from computed); `item_syntax` ≤ items reached; in the worker through a non-LSP `lang.stats()` |
 | `libart.editor-reads` | p1.12 | blocking | hover, definition and completion on std names parse 0 std files, ≤ 1 item per std item touched |
 | `syntax.item-parse-equal` | p1.12 | blocking | §4 |
 | `libart.size` | p1.12 | blocking ratchet | answers gzip and text gzip budgeted separately; start at measured + 10% |
@@ -274,7 +285,7 @@ At A4 `smoke.playground`'s clock moves to navigation and its blocking form becom
 | `editor.cold-start` 700 ms, smoke 2 s | no library recompute; ~40 ms program + decode | `libart.zero-library-computes`, nightly smoke |
 | broken code never changes answers | library answers read no program input; read set recorded | `libart.program-independent`, `libart.same-answers` on damaged code |
 | hover, completion, definition into std | name ranges in `item_tree`; one per-item parse path | §4 counter tests, `syntax.item-parse-equal`, `libart.same-answers` |
-| native and wasm agree | identity rules, one byte stream | `libart.deterministic`, `lsp.wasm-agree` run with the asset |
+| native and wasm agree | identity rules, one byte stream | `libart.deterministic`; `lsp.wasm-agree` compares wasm with the asset against native computing std fresh |
 | no privileged stdlib, user libraries equal | per-library everything | `libart.user-library` |
 | never an error from a cache, never silently cold | total decode; events and counters | `libart.corrupt`, `libart.ships-loaded` |
 | wasm size | text moves to the asset; decoder budgeted | `wasm.size`, `libart.size` |
@@ -286,12 +297,12 @@ p1.11 (A0-A2) depends on p1.7 and runs as its own lane now. p1.12 (A3-A6) depend
 
 | # | Step | Depends on | Gate |
 |---|---|---|---|
-| A0 | identity rules §5; per-library inputs (`LibModules`, `LibSource`, `LibSalt`); `cpl-build-id` (§8) replacing `cpl_cases::build_id` | none | pinned hashes native and wasm; status unchanged |
-| A1 | `Db::export`/`preload`/`Reads` with §6 tests | none | cpl-db tests |
+| A0 | identity rules §5 (every `ItemNo` changes: goldens built from ids churn, verdicts do not); `cpl-build-id` (§8) replacing `cpl_cases::build_id`; then per-library inputs (`LibModules`, `LibSource`, `LibSalt`) as one mechanical commit sequenced with p1.10's commits to the same files | none | pinned hashes native and wasm; status unchanged |
+| A1 | `Db::export`/`preload`/`revision`/`Reads` with §6 tests; no codec | none | cpl-db tests |
 | A2 | `cpl-persist` and `persist!`, file format, hostile-input handling, on a toy section | A0 | `libart.codec-roundtrip`, `libart.corrupt`, `libart.deterministic` (toy), decoder size delta against `wasm.size` |
 | A3 | export and load §3 per library; test harness preloads; `parse_item` | items I6, A1, A2 | every p1.12 blocking row except `ships-loaded`/`old-tab` |
 | A4 | wasm asset, worker fetch, `cpl.wasm` without std text, `cpl-driver` without `cpl-std`; harnesses take the asset | A3 | `libart.ships-loaded`, `libart.old-tab`, `editor.cold-start`; debt row deleted |
-| A5 | CLI and LSP cache | A3 | `libart.ships-loaded` (CLI), `front.check-latency` second run |
+| A5 | CLI and LSP cache; two-writers test | A3 | `libart.ships-loaded` (CLI), `bench.check-cold` second run |
 | A6 | library bodies, if measured worth it | A3, check.md body keys | per-key counters |
 
 ## 13. Interim (until A4)
@@ -349,7 +360,7 @@ p1.11 (A0-A2) depends on p1.7 and runs as its own lane now. p1.12 (A3-A6) depend
 - web.md "std embedded, never fetched" and requirements.toml `editor.wasm-size` ("std data
   ≤ 700 KB" inside the wasm): rewritten when A4 lands, budgets split into wasm and asset.
 - core.md:39 `StdSource::Embedded`: wasm stops using it at A4.
-- requirements.toml: `editor.cold-start` cites `libart.zero-library-computes`, and
-  `lang.user-libraries-equal` cites `libart.user-library`, when those are built (one check per
-  requirement today; the design grid tracks them meanwhile).
+- requirements.toml (done in rev 3.1): `editor.cold-start` also cites
+  `libart.zero-library-computes`, `lang.user-libraries-equal` cites `libart.user-library`,
+  `editor.incomplete-files` cites `libart.same-answers`; `std.firewall` is a check row.
 - handbook v2 V2-A14: superseded (done in rev 1).

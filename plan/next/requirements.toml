@@ -29,7 +29,7 @@ id = "lang.user-libraries-equal"
 source = "handbook/product/journeys.md#J10"
 need = "A user library can declare anything std declares (roles, impls, lints, docs) with the same effect."
 proof = "case"
-check = "case.user-lib-parity"
+check = "case.user-lib-parity, libart.user-library"
 component = "items"
 
 [[req]]
@@ -217,7 +217,7 @@ id = "editor.incomplete-files"
 source = "handbook/product/editor/README.md; handbook/product/editor/completion.md"
 need = "Completion, hover and diagnostics work while the file does not parse."
 proof = "test"
-check = "corpus.broken-files"
+check = "corpus.broken-files, libart.same-answers"
 component = "syntax"
 
 [[req]]
@@ -665,7 +665,7 @@ id = "editor.hover-latency"
 source = "plan/next/design/editor/web.md"
 need = "Hover, definition and signature help p95 under 10 ms natively and 30 ms in the Node wasm harness."
 proof = "bench"
-check = "bench.wasm-editor"
+check = "bench.wasm-editor, libart.zero-library-computes"
 component = "lsp"
 
 [[req]]

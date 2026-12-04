@@ -55,6 +55,7 @@ and `solve(cx, vis, bound, env) -> Solution` are plain functions over them.
 pub fn item_tree(cx, file: FileId) -> Arc<ItemTree>;                  // syntax only
 pub fn item_syntax(cx, item: ItemId) -> Arc<ItemSyntax>;               // cut off by a hash without trivia
 pub fn modules(cx, program: ProgramId) -> Arc<[ModuleId]>;             // the import closure
+pub fn lib_modules(cx, lib: LibId) -> Arc<[ModuleId]>;                // a library's modules, load order
 pub fn scope(cx, module: ModuleId) -> Arc<Scope>;                      // reads only names, marks, imports
 pub fn signature_syntax(cx, item: ItemId) -> Arc<SigSyntax>;           // the written header, names resolved
 pub fn vis_of(cx, item: ItemId) -> VisId;                              // the import closure the item sees: its library's for a library item, the program's for a program item
@@ -175,9 +176,9 @@ Today: a comment reruns `decls`, `top`, `lends` x16; a signature edit reruns 46 
 
 | What | Budget | Measured |
 |---|---|---|
-| load std artifact | < 20 ms (today std decls ~0.7 s from text) | blocking `load.zero-library-computes` (per key; `item_syntax` of reached items excepted), nightly `artifact.decode-time` (`std-artifact.md`) |
+| load std artifact | < 20 ms (today std decls ~0.7 s from text) | blocking `libart.zero-library-computes`, nightly `libart.decode-time` (`std-artifact.md`) |
 | `signature` of one item, warm | < 50 µs | nightly; blocking: query executions per edit |
-| std artifact size | < 2 MB uncompressed | blocking, ratcheted (affects wasm) |
+| std artifact size | answers gzip and text gzip budgeted separately | blocking `libart.size`, ratcheted (`std-artifact.md`) |
 | crate size | < 10,000 lines (today 15.8k) | G4 |
 
 ## 7. Tests
@@ -203,11 +204,8 @@ Today: a comment reruns `decls`, `top`, `lends` x16; a signature edit reruns 46 
 | I6 | the driver's direct `Decls` reaches (index, `front`, `linked`) move to queries | `arch.no-decls-reach` (checks.toml) at 0 |
 | I7 | `Decls`, `collect`'s monolith, `std_declared`, `StdGroupDecls` and the view traits deleted; item errors at declaration | all `incr.*` at target |
 
-The checker's K8 (check.md section 8) is I3–I6. The artifact (section 10) is phase 3, outside 7a:
-`Artifact { schema: Hash, source: Hash, modules: Vec<ModuleRecord> }`, each record the serialized
-values of `item_tree`, `scope`, `signature` and `module_index`, loaded as those queries' memos;
-library items carry a `LibId` instead of a process-local `FileId`. Specified in full in
-`std-artifact.md`.
+The checker's K8 (check.md section 8) is I3–I6. The library artifact is specified in
+`std-artifact.md` (migration steps p1.11 and p1.12, after I6); library items carry a `LibId`.
 
 ## 8. Alternatives
 

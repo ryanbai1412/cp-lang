@@ -1835,7 +1835,14 @@ built = false
 id = "libart.same-answers"
 step = "p1.12"
 tier = "blocking"
-oracle = "diagnostics, status rows and hover/completion/definition answers equal with and without the artifact on the per-commit sample, recovery goldens, mutants and prefixes; all nightly"
+oracle = "verdicts, diagnostics and hover/completion/definition answers equal with and without the artifact on the per-commit sample, recovery goldens, mutants and prefixes"
+built = false
+
+[[check]]
+id = "libart.same-answers.all"
+step = "p1.12"
+tier = "nightly"
+oracle = "the same over every case"
 built = false
 
 [[check]]
@@ -1920,4 +1927,11 @@ id = "smoke.cold-from-navigation"
 step = "p1.12"
 tier = "nightly"
 oracle = "playground first diagnostic within 2 s of navigation; red until A4 under a debt row"
+built = false
+
+[[check]]
+id = "std.firewall"
+step = "p1.10"
+tier = "blocking"
+oracle = "editing a program recomputes no std signature, module_index or body answer"
 built = false
