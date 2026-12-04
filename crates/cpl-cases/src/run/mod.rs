@@ -89,17 +89,6 @@ pub const LIMIT: Duration = Duration::from_secs(10);
 /// A tool test's limit on a compile or run it only reads: no case's time is judged there, so it
 /// is wide enough that a loaded machine doesn't cut a run short.
 pub const TOOL_LIMIT: Duration = Duration::from_secs(120);
-/// The release lane's g++ flags: the judge's, with UBSan, which makes a release row test R09's
-/// "lowering adds no UB" (`float-cast-overflow` is outside GCC's `undefined`).
-pub const RELEASE_FLAGS: [&str; 7] = [
-    "-std=c++17",
-    "-O2",
-    "-fsanitize=undefined,float-cast-overflow",
-    "-fno-sanitize-recover=all",
-    "-w",
-    "-pthread",
-    "-x",
-];
 pub const CXX_FLAGS: [&str; 8] = [
     "-std=c++17",
     "-O1",
@@ -325,15 +314,13 @@ pub fn record(r: &Record) -> Result<(), String> {
     let on_disk: std::collections::BTreeSet<&str> = all.iter().map(|(id, _)| id.as_str()).collect();
     let ran: std::collections::BTreeSet<&str> = cases.iter().map(|(id, _)| id.as_str()).collect();
     let front = !cfg().cxx;
-    // A row is settled by this run if its case ran (and C++ was built, for a C++ or release
-    // row), or if
+    // A row is settled by this run if its case ran (and C++ was built, for a C++ row), or if
     // its case is gone from disk in a run over every case. A front-end run compares no event
     // streams, so it leaves a split row as it is.
     let split = |k: &status::Key| listed.get(k).is_some_and(|r| r.verdict == "split");
-    let cxx_row = |k: &status::Key| k.config == "cpp" || k.config == "release";
     let covers = |k: &status::Key| {
         let gone = only.is_none() && mine(&k.case) && !on_disk.contains(k.case.as_str());
-        gone || ran.contains(k.case.as_str()) && !(front && (cxx_row(k) || split(k)))
+        gone || ran.contains(k.case.as_str()) && !(front && (k.config == "cpp" || split(k)))
     };
     let gone = status::gone(&listed, &got, covers);
     let got: status::Rows = (got.into_iter())

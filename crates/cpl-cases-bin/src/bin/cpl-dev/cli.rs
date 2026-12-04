@@ -2,7 +2,7 @@
 //! the judge, the std, the compile and what a run writes to stderr.
 use cpl_api::dev::{Build, DbSetup, Entry, Program, Verdict};
 use cpl_api::{Answer, Change, Config, FileId, Snapshot, StdSource, Workspace};
-use cpl_base::build::{Checks, Judge};
+use cpl_base::build::Judge;
 use cpl_base::tool::World;
 use cpl_driver::Form;
 use cpl_ir::run::{HostFailure, Limits, EXIT_REFUSED, EXIT_REJECTED};
@@ -62,7 +62,7 @@ pub fn has(args: &[String], flag: &str) -> bool {
     args.iter().any(|a| a == flag)
 }
 
-/// FILE compiled as `--trace`, `--bodies`, `--release`, `--judge` and `--std` say. A compile that rejects
+/// FILE compiled as `--trace`, `--bodies`, `--judge` and `--std` say. A compile that rejects
 /// or refuses it prints its diagnostics (as JSON lines with `--json`) and exits.
 ///
 /// With it, the file's `@interactor` built as the judge's side, and its name (R06.4.3).
@@ -83,7 +83,6 @@ pub fn program_and_judge(
         events: has(args, "--trace"),
         bodies: has(args, "--bodies"),
         opt_limit: limit,
-        checks: has(args, "--release").then_some(Checks::RELEASE),
         ..Build::default()
     };
     let (snapshot, file) = one_file(workspace(World::Disk, args), path, &src);

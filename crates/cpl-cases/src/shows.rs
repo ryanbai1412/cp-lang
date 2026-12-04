@@ -1,6 +1,6 @@
 //! The finding a program's run shows, shared by `reduce` (keep while it shows) and `bisect`
 //! (`cpl-cases shows`: the first commit whose build shows it): from `(--has TEXT | --origin AT |
-//! --differ ON) [--exit N] [--on interp|engine|cpp|release] --bin HARNESS`.
+//! --differ ON) [--exit N] [--on interp|engine|cpp] --bin HARNESS`.
 use crate::run;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -13,7 +13,6 @@ fn backend(on: &str) -> Option<Backend<'_>> {
         "interp" => &["--raw"],
         "engine" => &[],
         "cpp" => &["--cpp"],
-        "release" => &["--cpp", "--release"],
         _ => return None,
     };
     Some((on, flags))
@@ -114,8 +113,7 @@ impl<'a> Finding<'a> {
     }
 
     pub fn cxx(&self) -> bool {
-        let built = |on: &str| on == "cpp" || on == "release";
-        built(self.on.0) || self.differ.is_some_and(|d| built(d.0))
+        self.on.0 == "cpp" || self.differ.is_some_and(|d| d.0 == "cpp")
     }
 }
 

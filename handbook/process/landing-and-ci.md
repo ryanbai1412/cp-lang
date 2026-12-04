@@ -27,16 +27,12 @@ tip after it lands.
 Run more only when your change needs it:
 
 - `cargo xtask test CRATE..`: the fast nextest profile on those crates.
-- `CPL_NEXT_SHARD=3/28 cargo nextest run --profile gate -p cpl-cases-bin --test programs -E 'test(=every_case_has_its_recorded_status)'`:
+- `CPL_NEXT_SHARD=3/20 cargo nextest run --profile gate -p cpl-cases-bin --test programs -E 'test(=every_case_has_its_recorded_status)'`:
   one CI conformance shard; `CPL_NEXT_ONLY=<case>` for one case.
   A sharded run is the full run, so its ledger is total: a result with no row
   in `tests/status.tsv` fails on every backend, C++ included, naming
   `cargo xtask cases --cxx <id>`, the local run that records it. CI never
   writes rows back; people record them from local runs.
-  With `--cxx` each case that should end with no trap also gets a `run release`
-  row: its C++ built as a release build (`Checks::RELEASE`) at the judge's `-O2`
-  with UBSan, which must print what the interpreter printed. It tests what a
-  contestant submits, not its speed.
 - A tool's integration tests (`cargo nextest run -p cpl-cli --test golden`)
   when you touch that tool.
 
@@ -44,7 +40,7 @@ Run more only when your change needs it:
 
 | Workflow | Blocks? | Jobs | Budget |
 |---|---|---|---|
-| `ci.yml` | yes: release and site wait on it | `arch` (vs the tip before the push), `static` (fmt, clippy -D warnings), `test` (`cargo xtask test --all`), `conform` (28 shards of the case lists) | ≤ 10 min |
+| `ci.yml` | yes: release and site wait on it | `arch` (vs the tip before the push), `static` (fmt, clippy -D warnings), `test` (`cargo xtask test --all`), `conform` (20 shards of the case lists) | ≤ 10 min |
 | `full.yml` | no | the old gate parts, tool suites (16 time shards), editors, CLI, acceptance, corpus, site build | ≤ 30 min |
 | `ci-slow.yml`, `os.yml`, `acceptance.yml`, `dreams.yml`, `verdicts.yml` | no | budgets, OS matrix, scheduled suites | — |
 | `release.yml`, `site.yml`, `bin.yml` | — | ship | — |

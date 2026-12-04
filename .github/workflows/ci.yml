@@ -190,13 +190,13 @@ jobs:
       fail-fast: false
       # cpl_cases::shard::CI_SHARDS, which tests/shards.rs holds this matrix to.
       matrix:
-        shard: ["1/28", "2/28", "3/28", "4/28", "5/28", "6/28", "7/28", "8/28", "9/28", "10/28", "11/28", "12/28", "13/28", "14/28", "15/28", "16/28", "17/28", "18/28", "19/28", "20/28", "21/28", "22/28", "23/28", "24/28", "25/28", "26/28", "27/28", "28/28"]
+        shard: ["1/20", "2/20", "3/20", "4/20", "5/20", "6/20", "7/20", "8/20", "9/20", "10/20", "11/20", "12/20", "13/20", "14/20", "15/20", "16/20", "17/20", "18/20", "19/20", "20/20"]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-rust
         with:
           shared-key: ci-conform
-          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/28' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && matrix.shard == '1/20' }}
       - uses: ./.github/actions/install-tools
         with:
           tools: cargo-nextest@0.9.152

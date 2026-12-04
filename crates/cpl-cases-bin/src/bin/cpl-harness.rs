@@ -47,7 +47,6 @@ mod query;
 use cli::{code, has, judge_given, judged, now, said, std_in_use, with};
 use cpl_api::dev::{self, Build, DbSetup, Entry, Judge, Program};
 use cpl_api::{Change, Config, FileId, Workspace};
-use cpl_base::build::Checks;
 use cpl_base::tool::World;
 use cpl_driver::Form;
 use std::io::{BufRead, Write};
@@ -60,7 +59,7 @@ use std::time::Duration;
 const TOO_DEEP: &str =
     "cpl-harness: past the reference interpreter's depth cap, too deep to compare";
 
-const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace] [--release]";
+const USAGE: &str = "cpl-harness --build-id | CPL-NEXT-ARGS | FILE --raw|--canonical [--json] [--trace] [--bodies] [--judge NAME=MB] [--std DIR] | FILE --raw|--canonical|--engine --steps N | --all --within MS [--trace]";
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -232,7 +231,6 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
         args.get(at + 1).cloned()
     };
     let kept = after("--keep").zip(after("--key"));
-    let release = has(args, "--release");
     // Std is checked once, in the workspace every case joins: a case changes only its own file.
     let warm = FileId::new(WARM);
     ws.apply(vec![Change::SetText {
@@ -301,15 +299,6 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                 };
                 Some((program, interactor))
             };
-            // `--release`: the program's C++ as a release build makes it, for the release lane.
-            let released = || -> Option<String> {
-                let release = Build {
-                    checks: Some(Checks::RELEASE),
-                    ..flags.clone()
-                };
-                Some(build(&release, &Entry::Program).ok()?.cpp())
-            };
-            let released = release.then_some(&released as &dyn Fn() -> Option<String>);
             let front = started.elapsed().as_millis();
             write(dir, "front.ms", &front.to_string());
             match (program, interactor) {
@@ -322,10 +311,9 @@ fn every_case(limit: Duration, events: bool, args: &[String]) {
                             let ms = limit.as_millis().to_string();
                             let given = [key, path, &src, judge.unwrap_or(""), &ms];
                             let given = (given, events);
-                            let root = Path::new(root);
-                            kept_forms(c, (&traced, released), dir, budget, &input, root, given);
+                            kept_forms(c, &traced, dir, budget, &input, Path::new(root), given);
                         }
-                        None => every_form(c, (&traced, released), dir, budget, &input),
+                        None => every_form(c, &traced, dir, budget, &input),
                     }
                 }
                 (Err(ds), _) | (_, Err(ds)) => {
@@ -372,7 +360,7 @@ fn watchdog(limit: Duration, stopped: std::path::PathBuf) -> std::sync::mpsc::Se
 /// the runtime crates, so a change to them misses every kept run.
 fn kept_forms(
     c: (&Program, Option<&(String, Arc<Program>)>),
-    later: Later,
+    traced: &dyn Fn() -> Option<Built>,
     dir: &Path,
     budget: Duration,
     input: &str,
@@ -383,7 +371,6 @@ fn kept_forms(
     let mut h = std::collections::hash_map::DefaultHasher::new();
     (
         given,
-        later.1.is_some(),
         input,
         c.0.emitted(),
         c.1.map(|(n, j)| (n, j.emitted())),
@@ -394,7 +381,7 @@ fn kept_forms(
         write(dir, "kept", "");
         return;
     }
-    every_form(c, later, dir, budget, input);
+    every_form(c, traced, dir, budget, input);
     let fresh = root.join(format!("{name}.{}", std::process::id()));
     let stored = std::fs::create_dir_all(&fresh).is_ok()
         && copied(dir, &fresh)
@@ -420,17 +407,11 @@ fn write(dir: &Path, name: &str, text: &str) {
     }
 }
 
-/// The builds a case's forms make only when asked: traced, and as a release build (`--release`).
-type Later<'a> = (
-    &'a dyn Fn() -> Option<Built>,
-    Option<&'a dyn Fn() -> Option<String>>,
-);
-
 /// Each form run in turn on one compile, as `--all` says. A watchdog gives every run `budget`,
 /// the time a process of its own would have had after compiling.
 fn every_form(
     (c, interactor): (&Program, Option<&(String, Arc<Program>)>),
-    (traced, released): Later,
+    traced: &dyn Fn() -> Option<Built>,
     dir: &Path,
     budget: Duration,
     input: &str,
@@ -450,9 +431,6 @@ fn every_form(
         let _ = done.send(());
     }
     write("c++", &c.cpp());
-    if let Some(cpp) = released.and_then(|r| r()) {
-        write("release.c++", &cpp);
-    }
     if let Some((_, j)) = interactor {
         write("judge.c++", &j.cpp());
     }

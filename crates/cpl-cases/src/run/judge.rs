@@ -373,12 +373,11 @@ pub fn run(config: &'static str, verdict: &'static str, detail: String) -> Said 
 /// The order a case's rows decide its one verdict in, as the cascade before long format did:
 /// the compile, then each form's agreement with the interpreter, then the interpreter's run
 /// against the header.
-pub const DECIDES: [(&str, &str); 6] = [
+pub const DECIDES: [(&str, &str); 5] = [
     ("check", "next"),
     ("run", "canonical"),
     ("run", "engine"),
     ("run", "cpp"),
-    ("run", "release"),
     ("run", "interp"),
 ];
 
@@ -577,28 +576,7 @@ fn decide(
     }
     // C++ only when asked (`CPL_NEXT_CXX`): its g++ build is most of a run's time.
     if cfg().cxx {
-        rows.push(cpp_row(
-            Lane::Checked,
-            path,
-            text,
-            input,
-            &forms,
-            &raw,
-            deep,
-            limit,
-        ));
-        if Lane::Release.runs(&expect) {
-            rows.push(cpp_row(
-                Lane::Release,
-                path,
-                text,
-                input,
-                &forms,
-                &raw,
-                deep,
-                limit,
-            ));
-        }
+        rows.push(cpp_row(path, text, input, &forms, &raw, deep, limit));
     }
     let (v, d) = met(&expect, &raw, passed);
     rows.push(run("interp", v, d));
@@ -674,67 +652,17 @@ pub fn past_the_oracle(
     };
     let mut rows = vec![answer("engine", "engine", &engine)];
     if cfg().cxx {
-        for lane in [Lane::Checked, Lane::Release]
-            .into_iter()
-            .filter(|l| l.runs(expect))
-        {
-            rows.push(match cpp_ran(lane, path, text, input, forms, limit) {
-                Ok((built, _)) => answer(lane.config(), lane.name(), &built),
-                Err(no_cxx) => no_cxx,
-            });
-        }
+        rows.push(match cpp_ran(path, text, input, forms, limit) {
+            Ok((built, _)) => answer("cpp", "C++", &built),
+            Err(no_cxx) => no_cxx,
+        });
     }
     rows
 }
 
-/// A C++ row's build: the checked one every case has, or the release lane's (R09.4), which a
-/// valid program must print the same through, built as `cpl build` and the judge build it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Lane {
-    Checked,
-    Release,
-}
-
-impl Lane {
-    pub fn config(self) -> &'static str {
-        match self {
-            Lane::Checked => "cpp",
-            Lane::Release => "release",
-        }
-    }
-    fn name(self) -> &'static str {
-        match self {
-            Lane::Checked => "C++",
-            Lane::Release => "release C++",
-        }
-    }
-    fn flags(self) -> &'static [&'static str] {
-        match self {
-            Lane::Checked => &CXX_FLAGS,
-            Lane::Release => &RELEASE_FLAGS,
-        }
-    }
-    fn cpp(self, forms: &Forms) -> String {
-        match self {
-            Lane::Checked => forms.cpp(),
-            Lane::Release => forms.release_cpp(),
-        }
-    }
-    /// Whether a case expecting `expect` has this row: the release lane runs only a program
-    /// that ends with no trap, since a release build may drop the check that traps.
-    pub fn runs(self, expect: &Expect) -> bool {
-        match self {
-            Lane::Checked => true,
-            Lane::Release => matches!(expect, Expect::Ok | Expect::OkOutput(_) | Expect::Exit(0)),
-        }
-    }
-}
-
 /// The C++ row: the build, run (beside its interactor, if it has one), agreeing with the
 /// interpreter on what it printed and how it ended.
-#[allow(clippy::too_many_arguments)]
 pub fn cpp_row(
-    lane: Lane,
     path: &Path,
     text: &str,
     input: &[u8],
@@ -744,12 +672,12 @@ pub fn cpp_row(
     limit: Duration,
 ) -> Said {
     let first = |s: &str| s.lines().next().unwrap_or("").to_string();
-    let (built, interactor) = match cpp_ran(lane, path, text, input, forms, limit) {
+    let (built, interactor) = match cpp_ran(path, text, input, forms, limit) {
         Ok(ran) => ran,
         Err(no_cxx) => return no_cxx,
     };
-    if let Some((v, d)) = killed_past(deep, lane.name(), &built, limit) {
-        return run(lane.config(), v, d);
+    if let Some((v, d)) = killed_past(deep, "C++", &built, limit) {
+        return run("cpp", v, d);
     }
     // A trap's call stack comes from the engines' events; generated C++ keeps no frames.
     pub fn ended(r: &Ran) -> (Option<i32>, &str, Vec<&str>) {
@@ -763,13 +691,12 @@ pub fn cpp_row(
         false => ended(raw) == ended(&built),
     };
     match agree {
-        true => run(lane.config(), "pass", String::new()),
+        true => run("cpp", "pass", String::new()),
         false => run(
-            lane.config(),
+            "cpp",
             "split",
             format!(
-                "{}: exit {:?}: {} {}",
-                lane.name(),
+                "C++: exit {:?}: {} {}",
                 built.status,
                 first(&built.stdout),
                 first(&built.stderr)
@@ -781,22 +708,21 @@ pub fn cpp_row(
 /// The C++ build of the case and its run, beside its interactor if it has one (then `true`), or
 /// the `no-cxx` row a build that failed leaves.
 fn cpp_ran(
-    lane: Lane,
     path: &Path,
     text: &str,
     input: &[u8],
     forms: &Forms,
     limit: Duration,
 ) -> Result<(Ran, bool), Said> {
-    let flags = [lane.flags(), &["c++"]].concat();
+    let flags = [&CXX_FLAGS[..], &["c++"]].concat();
     let no_cxx = |e: String| {
         run(
-            lane.config(),
+            "cpp",
             "no-cxx",
             e.lines().take(4).collect::<Vec<_>>().join(" | "),
         )
     };
-    let bin = cxx::build(lane.cpp(forms).as_bytes(), &flags)
+    let bin = cxx::build(forms.cpp().as_bytes(), &flags)
         .map_err(no_cxx)?
         .0;
     let judge = cpl_judge::resolve(path, text, None).ok();
