@@ -23,4 +23,4 @@ for (e, (u, v)) in edges.items:
     if not odd[u]: pieces.unite(X(n + e.ord), X(u.ord))
     if not odd[v]: pieces.unite(X(n + e.ord), X(v.ord))
 
-print(sum(choose2(diff + 1) for diff in pieces.values()))
+print(sum(choose2(diff + 1) for diff in pieces.values))

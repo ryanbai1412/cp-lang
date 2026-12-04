@@ -27,9 +27,9 @@ fn first_bad(xs: [Pos]Int) -> [Pos]Int:
     var hi: List<(val: Int, pos: Int)> = []
     for i in Pos:
         let v = xs[i]
-        while let top = lo.last and v < top.val: lo.pop()
-        while let top = hi.last and v > top.val: hi.pop()
-        if let x = lo.last and let y = hi.last:
+        while let top = lo.last, v < top.val: lo.pop()
+        while let top = hi.last, v > top.val: hi.pop()
+        if let x = lo.last, let y = hi.last:
             cur[Pos(min(x.pos, y.pos))] min= i.ord
         lo.push((v, i.ord))
         hi.push((v, i.ord))

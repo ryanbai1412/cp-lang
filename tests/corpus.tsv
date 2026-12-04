@@ -354,8 +354,8 @@ corpus/problems/cf2101b/dream.cp	check	next	pass
 corpus/problems/cf2101b/port.cp	check	next	pass	
 corpus/problems/cf2101c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
 corpus/problems/cf2101c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/cf2101d/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2101d/port.cp	check	next	reject	E0302: expected `Array<Pos, Int>`, found `Array<Pos, a range with run-time ends>`
+corpus/problems/cf2101d/dream.cp	check	next	pass	
+corpus/problems/cf2101d/port.cp	check	next	pass	
 corpus/problems/cf2101e/dream.cp	check	next	pass	
 corpus/problems/cf2101e/port.cp	check	next	pass	
 corpus/problems/cf2101f/dream.cp	check	next	pass	
@@ -738,8 +738,8 @@ corpus/problems/cf2245c/dream.cp	check	next	pass
 corpus/problems/cf2245c/port.cp	check	next	pass	
 corpus/problems/cf2245d2/dream.cp	check	next	pass	
 corpus/problems/cf2245d2/port.cp	check	next	pass	
-corpus/problems/cf2245e/dream.cp	check	next	reject	E0304: `values` is a getter, read without `()`
-corpus/problems/cf2245e/port.cp	check	next	reject	E0309: `+` on a position of `0..n - 1` takes its integer first, as `Int(v)`
+corpus/problems/cf2245e/dream.cp	check	next	pass	
+corpus/problems/cf2245e/port.cp	check	next	pass	
 corpus/problems/cf2245f/dream.cp	check	next	reject	E0201: no `dp` in scope, and not in the stdlib (yet)
 corpus/problems/cf2245f/port.cp	check	next	pass	
 corpus/problems/cf2255a/dream.cp	check	next	pass	

@@ -23,7 +23,7 @@ for (u, v) in edges:
 domain X = 0..2 * n - 1
 var pieces = DsuOf<X, Int>(x => if x.ord >= n: 1 else: -1, +)
 for (e, (u, v)) in edges.items:
-    if not odd[u]: pieces.unite(X(n + e), X(u.ord))
-    if not odd[v]: pieces.unite(X(n + e), X(v.ord))
+    if not odd[u]: pieces.unite(X(n + Int(e)), X(u.ord))
+    if not odd[v]: pieces.unite(X(n + Int(e)), X(v.ord))
 
-print(sum(choose2(diff + 1) for diff in pieces.values()))
+print(sum(choose2(diff + 1) for diff in pieces.values))
