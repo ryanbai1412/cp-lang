@@ -1578,3 +1578,16 @@ fn an_alias_head_and_a_with_context_resolve() {
     assert_eq!(kind("io("), Some(crate::TokenKind::Variable), "{lit:?}");
     assert_eq!(kind("answers"), Some(crate::TokenKind::Property), "{lit:?}");
 }
+
+#[test]
+fn a_top_level_domain_hovers_by_its_ends_not_its_key() {
+    let mut ws = Workspace::closed();
+    let text = "let m = 3\nlet wires: [m]Int = [1, 2, 3]\nprint(wires[0])\n";
+    let f = set(&mut ws, text);
+    let s = ws.snapshot();
+    let at = text.rfind("wires").unwrap() as u32;
+    let hover = s.file(&f).unwrap().hover(at).unwrap().expect("a hover");
+    let shown = format!("{hover:?}");
+    assert!(!shown.contains('@') && !shown.contains('#'), "{shown}");
+    assert!(shown.contains("Array<0..m, Int>"), "{shown}");
+}

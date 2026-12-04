@@ -12,6 +12,8 @@ pub(super) struct Shows<'a> {
     /// The program's aliases and top-level domains.
     types: HashMap<ItemPath, ItemId>,
     consts: HashMap<ItemPath, decls::ConstId>,
+    /// What a user calls each domain the program's bodies declare: its name or its ends.
+    domains: HashMap<ty::DomId, String>,
 }
 
 impl<'a> Shows<'a> {
@@ -20,6 +22,7 @@ impl<'a> Shows<'a> {
         d: &'a Decls,
         loaded: &'a Loaded,
         program: Option<decls::ModId>,
+        domains: HashMap<ty::DomId, String>,
     ) -> Self {
         let fns = (d.fns.ids())
             .filter(|&f| Some(d.f(f).module) == program)
@@ -35,11 +38,14 @@ impl<'a> Shows<'a> {
         let aliases = (d.aliases.iter())
             .filter(|a| Some(a.module) == program)
             .map(|a| a.at.item.clone());
-        let domains = (d.top_doms.values()).filter_map(|t| {
+        let top_domains = (d.top_doms.values()).filter_map(|t| {
             let Ty::Dom(i) = t else { return None };
             Some(i.item.clone())
         });
-        let types = aliases.chain(domains).map(|i| (item_path(&i), i)).collect();
+        let types = aliases
+            .chain(top_domains)
+            .map(|i| (item_path(&i), i))
+            .collect();
         let consts = (d.consts.ids())
             .filter(|&c| Some(d.consts[c].module) == program)
             .map(|c| (const_path(&d.consts[c]), c))
@@ -52,6 +58,7 @@ impl<'a> Shows<'a> {
             structs,
             types,
             consts,
+            domains,
         }
     }
 
@@ -285,13 +292,14 @@ impl<'a> Shows<'a> {
         (head, (!docs.is_empty()).then_some(docs))
     }
 
-    /// `t` as the checker's one printer writes it; `None` for an error type.
+    /// `t` as the checker's one printer writes it, with domains and constants as written;
+    /// `None` for an error type.
     pub(super) fn ty(&self, t: &Ty) -> Option<String> {
         (!matches!(t, Ty::Error)).then(|| self.text(t))
     }
 
     pub(super) fn text(&self, t: &Ty) -> String {
-        cpl_ty::show::ty_text(t, &crate::show::ItemPaths(self.d))
+        cpl_ty::show::ty_text_with(t, &crate::show::ItemPaths(self.d), self)
     }
 }
 
@@ -334,4 +342,22 @@ fn decorator(name: &str) -> Option<Arc<Shown>> {
         ty: None,
         docs: Some(format!("{doc} ({rule}).")),
     }))
+}
+
+/// A hover names a body's domain by its name or ends and a constant argument by its text.
+impl cpl_ty::show::Written for Shows<'_> {
+    fn domain(&self, d: &ty::DomId) -> String {
+        match self.domains.get(d) {
+            Some(shown) => shown.clone(),
+            None if !d.item.name.is_empty() => d.item.name.to_string(),
+            None => "a range".into(),
+        }
+    }
+
+    fn constant(&self, at: &SourceId) -> String {
+        let text = self.loaded.text_of(at);
+        let span = text.span(at);
+        let written = text.text.get(span.start as usize..span.end as usize);
+        written.map_or_else(|| "a constant".into(), |w| w.trim().to_string())
+    }
 }

@@ -212,3 +212,74 @@ fn slow_concurrent_readers_answer_as_one_does() {
     }
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
+
+/// Every corpus solution, dealt to `HOVER_SHARDS` tests nextest runs side by side.
+const HOVER_SHARDS: usize = 4;
+
+/// No hover names an internal id: over every name of every corpus solution, no title or type
+/// shows a key's `@` place or a `u32::MAX` sentinel (a domain once showed as
+/// `program@4294967295.0#0`).
+fn no_hover_shows_an_internal_id(shard: usize) {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../corpus/problems");
+    let mut all: Vec<PathBuf> = (std::fs::read_dir(&root).unwrap())
+        .map(|e| e.unwrap().path().join("port.cp"))
+        .filter(|p| p.exists())
+        .collect();
+    all.sort();
+    let mut ws = Workspace::closed();
+    let file = FileId::new("hover.cp");
+    let (mut hovers, mut bad) = (0, Vec::new());
+    for path in all.into_iter().skip(shard).step_by(HOVER_SHARDS) {
+        let Ok(src) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+        ws.apply(vec![Change::SetText {
+            file: file.clone(),
+            text: src.as_str().into(),
+        }]);
+        let snapshot = ws.snapshot();
+        let api = snapshot.file(&file).unwrap();
+        let case = path
+            .parent()
+            .unwrap()
+            .file_name()
+            .unwrap()
+            .to_string_lossy();
+        for t in cpl_syntax::parse(&src)
+            .root
+            .tokens()
+            .filter(names_something)
+        {
+            let Some(h) = api.hover(t.span().start).expect("not cancelled") else {
+                continue;
+            };
+            hovers += 1;
+            let shown = format!("{} {}", h.title, h.ty.as_deref().unwrap_or(""));
+            if shown.contains("4294967295") || h.ty.as_deref().is_some_and(|ty| ty.contains('@')) {
+                bad.push(format!("{case} at {}: {shown}", t.span().start));
+            }
+        }
+    }
+    assert!(hovers > 0, "no hover");
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+#[test]
+fn slow_no_hover_shows_an_internal_id_0() {
+    no_hover_shows_an_internal_id(0);
+}
+
+#[test]
+fn slow_no_hover_shows_an_internal_id_1() {
+    no_hover_shows_an_internal_id(1);
+}
+
+#[test]
+fn slow_no_hover_shows_an_internal_id_2() {
+    no_hover_shows_an_internal_id(2);
+}
+
+#[test]
+fn slow_no_hover_shows_an_internal_id_3() {
+    no_hover_shows_an_internal_id(3);
+}

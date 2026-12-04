@@ -183,15 +183,12 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let d = db.get::<Declared>(root)?.0;
     let consts: HashSet<ItemId> = d.consts.iter().map(|c| c.item.clone()).collect();
     let memos = memo_fns(db, &d, &consts)?;
+    let top_doms = top.0.domains.clone();
     let top = Top::new(&top.0.typed, statements, (consts, memos.clone()));
     let program = (d.module_names.iter())
         .position(|m| m == PROGRAM)
         .map(decls::ModId);
     let loaded = crate::front::load(db, root);
-    let shows = Shows::new(db, &d, &loaded, program);
-    for n in out.iter_mut() {
-        n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
-    }
     let scope = Scope::Program(root.clone());
     let fns = (d.fns.ids()).filter(|&f| Some(d.f(f).module) == program);
     let mut bodies = Vec::new();
@@ -199,6 +196,14 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
         if let Some(a) = db.get::<Body>(&(scope.clone(), build.clone(), true, f))? {
             bodies.push((f, a));
         }
+    }
+    let domains = (top_doms.iter())
+        .chain(bodies.iter().flat_map(|(_, a)| &a.0.domains))
+        .map(|(i, info)| (i.clone(), info.shown()))
+        .collect();
+    let shows = Shows::new(db, &d, &loaded, program, domains);
+    for n in out.iter_mut() {
+        n.shown = n.decl.as_ref().and_then(|k| shows.of_key(k));
     }
     let typed = (bodies.iter()).map(|(f, a)| (Some(*f), &a.0.typed));
     let doms = body_domains((&d, &shows), &top, typed.chain([(None, top.typed)]));

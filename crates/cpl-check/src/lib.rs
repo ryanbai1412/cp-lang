@@ -596,7 +596,7 @@ struct Infer<'a> {
     /// Per table, the next id and how many the fn copy being checked has made.
     made: [u32; 4],
     /// The fn being checked's place among its item's fns, for the keys of its domains.
-    fn_at: u32,
+    fn_at: ty::FnAt,
     /// The context copy of the fn being checked; 0 is the fn itself.
     copy: u64,
     /// The type arguments of the instance copy being checked (R08.2.13): each type parameter
@@ -1043,7 +1043,7 @@ impl<'a> Checker<'a> {
             lambdas: Default::default(),
             ids: prior.clone(),
             made: [0; 4],
-            fn_at: u32::MAX,
+            fn_at: ty::FnAt::Statements,
             copy: 0,
             globals: (top_values.iter())
                 .map(|t| (keyed.global(t.id)).unwrap_or_else(|| top_global(syms, t)))
@@ -1684,8 +1684,7 @@ impl<'a> Infer<'a> {
         self.b.decl = Some(id);
         // A body checked on demand from the top level leaves the top level's own count as it was.
         let top_made = std::mem::take(&mut self.made);
-        self.fn_at =
-            (d.fns_of(&f.item).iter().position(|&g| g == id)).map_or(u32::MAX, |k| k as u32);
+        self.fn_at = ty::FnAt::of(d.fns_of(&f.item).iter().position(|&g| g == id));
         self.b.module = f.module;
         let top_doms = self.b.doms.clone();
         let top_owned = self.b.owned.clone();

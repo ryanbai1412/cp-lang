@@ -11,7 +11,7 @@ impl<'a> Infer<'a> {
         self.made[super::Table::Domain as usize] += 1;
         let fn_at = match self.b.decl {
             Some(_) => self.fn_at,
-            None => u32::MAX,
+            None => cpl_ty::ty::FnAt::Statements,
         };
         DomId {
             item: self.b.item.clone(),

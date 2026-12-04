@@ -97,7 +97,8 @@ pub struct DomId {
     pub nth: u32,
 }
 
-/// `program.V#0`, or `program.f@0.0#1` for a body's: what a message names a domain by.
+/// `program.V#0`, `program.f@0.0#1` for a fn body's, or `program@top.0#0` for the top level's:
+/// what a key or a log names a domain by. A user reads a domain by its name or its ends.
 impl std::fmt::Display for DomId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let item = &self.item;
@@ -118,12 +119,36 @@ impl std::fmt::Debug for DomId {
     }
 }
 
-/// The body a domain is declared in: its fn's place among its item's fns (`u32::MAX` for the
-/// item's own statements), and which context copy of it is checked (R09.1.3).
+/// The body a domain is declared in: which of its item's bodies, and which context copy of it
+/// is checked (R09.1.3).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct DomBody {
-    pub fn_at: u32,
+    pub fn_at: FnAt,
     pub copy: u64,
+}
+
+/// Which body of its item: a fn's, by its place among the item's fns, or the item's own
+/// statements. Ordered fns first.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
+pub enum FnAt {
+    Fn(u32),
+    Statements,
+}
+
+impl FnAt {
+    /// A fn's body by its place among its item's fns, `None` the item's statements.
+    pub fn of(place: Option<usize>) -> FnAt {
+        place.map_or(FnAt::Statements, |k| FnAt::Fn(k as u32))
+    }
+}
+
+impl std::fmt::Display for FnAt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            FnAt::Fn(k) => write!(f, "{k}"),
+            FnAt::Statements => f.write_str("top"),
+        }
+    }
 }
 
 /// Which [`Ty::RangeOf`] a range is: one a signature writes with ends that read top-level

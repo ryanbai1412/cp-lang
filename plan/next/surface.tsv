@@ -964,10 +964,14 @@ crates/cpl-ty/src/prim.rs	const RAW
 crates/cpl-ty/src/prim.rs	enum Prim
 crates/cpl-ty/src/roles.rs	enum Role
 crates/cpl-ty/src/show.rs	fn ty_text
+crates/cpl-ty/src/show.rs	fn ty_text_with
+crates/cpl-ty/src/show.rs	struct ByPlace
+crates/cpl-ty/src/show.rs	trait Written
 crates/cpl-ty/src/ty.rs	enum BodyOf
 crates/cpl-ty/src/ty.rs	enum CloRef
 crates/cpl-ty/src/ty.rs	enum ConstArg
 crates/cpl-ty/src/ty.rs	enum End
+crates/cpl-ty/src/ty.rs	enum FnAt
 crates/cpl-ty/src/ty.rs	enum Holds
 crates/cpl-ty/src/ty.rs	enum ImplIdx
 crates/cpl-ty/src/ty.rs	enum Member

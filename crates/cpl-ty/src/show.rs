@@ -1,14 +1,39 @@
 //! Types as an agent reads them in a query key or a log field (signals.md 1a): the language's
 //! own syntax, items by path. Unlike a diagnostic's `show_ty`, it needs no inference state.
 use crate::ty::{
-    BodyOf, CloRef, ConstArg, End, FnId, ImplId, LambdaId, StructId, TopValueId, TraitId, Ty,
+    BodyOf, CloRef, ConstArg, DomId, End, FnId, ImplId, LambdaId, StructId, TopValueId, TraitId, Ty,
 };
+use cpl_base::ids::SourceId;
 use cpl_base::log::Val;
 use cpl_base::show::{item_path, Names, Show, Shown};
 
 /// `t` in the language's syntax, structs and fns by path.
 pub fn ty_text(t: &Ty, names: &dyn Names) -> String {
-    let show = |t: &Ty| ty_text(t, names);
+    ty_text_with(t, names, &ByPlace(names))
+}
+
+/// How a type names what only its program's source says: a body's domain and a constant
+/// argument. A key or a log names them by place ([`ByPlace`]); a hover by what the user wrote.
+pub trait Written {
+    fn domain(&self, d: &DomId) -> String;
+    fn constant(&self, at: &SourceId) -> String;
+}
+
+/// Each by its place: `program.f@0.0#1`, `const@program.P span=3..4`.
+pub struct ByPlace<'a>(pub &'a dyn Names);
+
+impl Written for ByPlace<'_> {
+    fn domain(&self, d: &DomId) -> String {
+        d.to_string()
+    }
+    fn constant(&self, at: &SourceId) -> String {
+        format!("const@{}", Shown::of(at, self.0).text())
+    }
+}
+
+/// `t` as [`ty_text`] writes it, domains and constants as `written` names them.
+pub fn ty_text_with(t: &Ty, names: &dyn Names, written: &dyn Written) -> String {
+    let show = |t: &Ty| ty_text_with(t, names, written);
     let list = |ts: &[Ty]| ts.iter().map(show).collect::<Vec<_>>().join(", ");
     match t {
         Ty::Int => "Int".into(),
@@ -35,7 +60,7 @@ pub fn ty_text(t: &Ty, names: &dyn Names) -> String {
             format!("{lo}..={}.{}{k:+}", show(d), item_path(m.0, names))
         }
         Ty::Const(ConstArg::Int(k)) => k.to_string(),
-        Ty::Const(ConstArg::At(at)) => format!("const@{}", Shown::of(at, names).text()),
+        Ty::Const(ConstArg::At(at)) => written.constant(at),
         Ty::Raw(e) => format!("Raw<{}>", show(e)),
         Ty::Ref(e) => format!("&{}", show(e)),
         Ty::Lent(e) => format!("lends {}", show(e)),
@@ -50,7 +75,7 @@ pub fn ty_text(t: &Ty, names: &dyn Names) -> String {
         },
         Ty::Param(i) => format!("T{i}"),
         Ty::Field(e, k) => format!("{}.{k}", show(e)),
-        Ty::Dom(d) => d.to_string(),
+        Ty::Dom(d) => written.domain(d),
         Ty::Var(i) => format!("_{i}"),
         Ty::Error => "<error>".into(),
     }
