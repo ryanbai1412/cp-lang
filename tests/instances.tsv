@@ -94,6 +94,8 @@ core-01/let-else-top-level-binds-unwrapped.cp	38	2	38
 core-01/let-else-variant-in-tuple-top-level.cp	27	1	27
 core-01/let-else.cp	28	1	28
 core-01/line-comment-runs-to-eol.cp	27	1	27
+core-01/list-repeat-copies-each.cp	66	8	66
+core-01/list-repeat-times-n.cp	36	2	36
 core-01/loop-else.cp	31	2	31
 core-01/lowercase-binds.cp	27	1	27
 core-01/lowercase-const.cp	29	2	29

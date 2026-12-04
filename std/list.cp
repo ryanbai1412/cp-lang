@@ -298,6 +298,15 @@ impl<T: Clone, S: Seq<T>> Add<S> for List<T>:
         for x in other: out.push(x.clone())
         out
 
+/// `[x] * n`: a new list of `xs`'s elements `n` times over, each a copy of its own; a negative
+/// `n` gives `[]` (R01.11.1). \(O(|xs| n)\).
+impl<T: Clone> Mul<Int> for List<T>:
+    fn mul(self, n: Int) -> List<T>:
+        var out = List<T>()
+        for _ in 0..n:
+            for x in self: out.push(x.clone())
+        out
+
 fn str_concat(a: Str, b: Str) -> Str:
     var out = Str()
     for c in a: out.push(c)

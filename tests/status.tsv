@@ -513,7 +513,14 @@ core-01/line-comment-runs-to-eol.cp	run	canonical	pass
 core-01/line-comment-runs-to-eol.cp	run	cpp	pass	
 core-01/line-comment-runs-to-eol.cp	run	engine	pass	
 core-01/line-comment-runs-to-eol.cp	run	interp	pass	
-core-01/list-repeat-times-n.cp	check	next	wrong-reject	check: program:4:7: E0606: `List<Int>` does not implement `Mul`
+core-01/list-repeat-copies-each.cp	check	next	pass	
+core-01/list-repeat-copies-each.cp	run	canonical	pass	
+core-01/list-repeat-copies-each.cp	run	engine	pass	
+core-01/list-repeat-copies-each.cp	run	interp	pass	
+core-01/list-repeat-times-n.cp	check	next	pass	
+core-01/list-repeat-times-n.cp	run	canonical	pass	
+core-01/list-repeat-times-n.cp	run	engine	pass	
+core-01/list-repeat-times-n.cp	run	interp	pass	
 core-01/local-items.cp	check	next	unbuilt	check: program:5:5: slice: a struct
 core-01/lone-cr-in-comment-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
 core-01/lone-cr-in-string-is-error.cp	check	next	pass	E0107: a carriage return that does not start a `\r\n` line end = help: lines end in `\n` or `\r\n`; inside a string, write the escape `\r`
