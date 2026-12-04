@@ -1544,6 +1544,7 @@ core-10/tuple-dependent-bound-in-block.cp	53	2	53
 core-10/tuple-reads-in-order.cp	47	1	47
 core-10/with-io-covers-multitest.cp	51	1	51
 core-10/yes-answers.cp	36	1	36
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	41	2	41
 core-11/a-filler-name-gives-no-role.cp	31	3	31
 core-11/a-program-domain-does-not-reach-into-std.cp	135	3	135
 core-11/a-program-write-is-not-the-write-role.cp	30	2	30
@@ -1558,7 +1559,7 @@ core-11/inline-mod-comment-lines-keep-the-body.cp	29	1	29
 core-11/inline-mod-sees-prelude.cp	29	1	29
 core-11/inline-mod-use-std.cp	29	1	29
 core-11/items-hoist.cp	28	1	28
-core-11/lib-table-fns-need-no-import.cp	142	6	142
+core-11/lib-table-fns-need-no-import.cp	140	6	140
 core-11/local-shadows-every-special-name.cp	73	12	73
 core-11/local-shadows-prelude.cp	28	1	28
 core-11/member-private-visible-inside-module.cp	31	1	31

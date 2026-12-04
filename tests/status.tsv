@@ -2497,7 +2497,7 @@ core-04/dom-wrap.cp	run	canonical	pass
 core-04/dom-wrap.cp	run	cpp	pass	
 core-04/dom-wrap.cp	run	engine	pass	
 core-04/dom-wrap.cp	run	interp	pass	
-core-04/domain-count-predicate-is-bool.cp	check	next	pass	E0302: expected `Bool`, found `Int`
+core-04/domain-count-predicate-is-bool.cp	check	next	pass	E0302: expected `Bool`, found `Int` = help: test a key with `in`: `v => Int(v) in V`
 core-04/domain-drop-first.cp	check	next	pass	
 core-04/domain-drop-first.cp	run	canonical	pass	
 core-04/domain-drop-first.cp	run	engine	pass	
@@ -7994,7 +7994,10 @@ core-10/yes-answers.cp	run	canonical	pass
 core-10/yes-answers.cp	run	cpp	pass	
 core-10/yes-answers.cp	run	engine	pass	
 core-10/yes-answers.cp	run	interp	pass	
-core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	check	next	wrong-reject	check: program:7:7: E0606: `Op` does not implement `Op`
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	check	next	pass	
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	run	canonical	pass	
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	run	engine	pass	
+core-11/a-domain-named-like-a-prelude-trait-shadows-it.cp	run	interp	pass	
 core-11/a-filler-name-gives-no-role.cp	check	next	pass	
 core-11/a-filler-name-gives-no-role.cp	run	canonical	pass	
 core-11/a-filler-name-gives-no-role.cp	run	cpp	pass	

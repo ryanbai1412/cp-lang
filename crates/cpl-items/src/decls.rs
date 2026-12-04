@@ -1341,7 +1341,8 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
         sig,
     } = within;
     let names = d.views[m.0].clone();
-    let named = |n: Sym| names.get(&n).copied();
+    let doms: HashMap<Sym, Ty> = d.doms_in(m);
+    let named = |n: Sym| names.get(&n).copied().filter(|_| !doms.contains_key(&n)); // R11.2.3
     let desugared = trait_typed(f, outer, &named, &mut d.syms);
     let f = desugared.as_ref().unwrap_or(f);
     let fname = d.syms.text(f.name).to_string();
@@ -1374,7 +1375,6 @@ fn add_fn(d: &mut Decls, m: ModId, item: ItemId, f: &forms::FnForm, within: With
     }
     let tpls = indexed::params(d, f, sig.is_some(), &mut generics, &mut heads);
     let hidden = hidden_params(d, &heads, &mut generics);
-    let doms: HashMap<Sym, Ty> = d.doms_in(m);
     let jag_in: Vec<(String, Option<cpl_syntax::ast::Type>)> = (f.params.iter())
         .map(|p| {
             let t = match &p.ty {
