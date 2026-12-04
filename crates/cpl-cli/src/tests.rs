@@ -512,7 +512,7 @@ fn the_editors_full_diagnostics_are_what_check_reports() {
 fn slow_check_says_nested_too_deep_once_however_deep_the_nesting() {
     let d = dir("nested-too-deep");
     type Shape = (&'static str, fn(usize) -> String);
-    let shapes: [Shape; 10] = [
+    let shapes: [Shape; 11] = [
         ("parens", |n| {
             format!("let x = {}1{}\nprint(x)\n", "(".repeat(n), ")".repeat(n))
         }),
@@ -530,6 +530,10 @@ fn slow_check_says_nested_too_deep_once_however_deep_the_nesting() {
         }),
         ("lists", |n| {
             format!("let x = {}1{}\nprint(x)\n", "[".repeat(n), "]".repeat(n))
+        }),
+        ("parens around lists", |n| {
+            let (open, close) = ("([".repeat(n / 2), "])".repeat(n / 2));
+            format!("let x = {open}1{close}\nprint(x)\n")
         }),
         ("lambdas", |n| {
             format!("let x = {}x => 1\n", "x => ".repeat(n))

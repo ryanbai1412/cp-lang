@@ -1437,7 +1437,10 @@ id = "perf.hostile-growth"
 step = "p1.10"
 tier = "nightly"
 oracle = "for nested closed/unclosed brackets, operator chains, many unclosed lines and an unclosed string, t(2n)/t(n) <= 2.5 at n = 1k, 2k, 4k plus an absolute ceiling per request"
-built = false
+# cpl-cases-bin's tests/hostile_growth.rs, in nightly.yml: eight editor requests, 4 s ceiling.
+built = true
+run = "cargo nextest run --profile gate -p cpl-cases-bin --test hostile_growth"
+tests = "every_request_grows_linearly_on_hostile_text"
 
 [[check]]
 id = "recover.cause-local"

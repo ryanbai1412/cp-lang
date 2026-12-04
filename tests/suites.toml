@@ -156,6 +156,15 @@ ci = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_dam
 files = ["crates/cpl-cases-bin/tests/recovery_mutants.rs"]
 
 [[suite]]
+id = "cpl-cases-bin.hostile-growth"
+component = "cases"
+tier = "N"
+budget_s = 300
+reqs = []
+cmd = "cargo nextest run --profile gate -p cpl-cases-bin --test hostile_growth"
+files = ["crates/cpl-cases-bin/tests/hostile_growth.rs"]
+
+[[suite]]
 id = "bench.corpus-front"
 component = "cases"
 tier = "N"
