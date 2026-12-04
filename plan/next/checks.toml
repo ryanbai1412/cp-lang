@@ -305,6 +305,16 @@ oracle = "every scripts/ path, `xtask` and `cpl` command and `just` recipe a liv
 built = true
 run = "cargo xtask arch"
 
+[[check]]
+id = "skill.current"
+step = "p1.3"
+tier = "commit"
+oracle = "skills/cp-lang/stdlib/*.md equal what scripts/skill-gen.py writes from std/*.cp"
+# Built: the commit hook runs `skill-gen.py --drift` (about 0.2 s), so a std doc change lands
+# with its skill page.
+built = true
+run = "python3 scripts/skill-gen.py --drift"
+
 # --- phase 2 -----------------------------------------------------------------------------------
 
 [[check]]

@@ -15,4 +15,9 @@ if ! out=$(python3 -m unittest -q scripts/test_check_handbook.py scripts/test_ju
     echo "$out" >&2
     exit 1
 fi
+if ! out=$(python3 scripts/skill-gen.py --drift 2>&1); then
+    echo "$out" >&2
+    echo "pre-commit: the stdlib skill pages are stale; run: python3 scripts/skill-gen.py" >&2
+    exit 1
+fi
 cargo xtask arch
