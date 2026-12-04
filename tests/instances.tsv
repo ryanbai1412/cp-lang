@@ -3991,6 +3991,7 @@ traits/Contains/SortedSet--contains.cp	79	2	79
 traits/Contains/SparseIntervalSet--contains.cp	78	3	78
 traits/Contains/SparseSet--contains.cp	58	3	58
 traits/Contains/Subset--contains.cp	36	2	36
+traits/Contains/WideRange--contains.cp	42	4	42
 traits/Contains/XorTrie--contains.cp	52	2	52
 traits/Default/List--default.cp	32	2	32
 traits/Default/Str--default.cp	30	1	30
@@ -4009,6 +4010,10 @@ traits/Domain/Cut--nth.cp	30	1	30
 traits/Domain/Cut--ord.cp	34	2	34
 traits/Domain/Cut--range.cp	34	1	34
 traits/Domain/Cut--try_nth.cp	38	3	38
+traits/Domain/Piece--count.cp	33	2	33
+traits/Domain/Piece--fills.cp	35	2	35
+traits/Domain/Piece--nth.cp	48	4	48
+traits/Domain/Piece--ord.cp	44	3	44
 traits/Domain/Tuple2--count.cp	30	2	30
 traits/Domain/Tuple2--counted.cp	31	2	31
 traits/Domain/Tuple2--nth.cp	33	2	33
@@ -4174,6 +4179,7 @@ traits/Neg/Vec3--neg.cp	31	1	31
 traits/Next/Complement--out.cp	63	3	63
 traits/Next/Graph--out.cp	71	3	71
 traits/Next/Reweighted--out.cp	77	3	77
+traits/One/Mod--one.cp	47	3	47
 traits/Op/Comm--folds.cp	37	2	37
 traits/Op/Comm--lift.cp	35	1	35
 traits/Op/Comm--op.cp	35	1	35
@@ -4225,6 +4231,7 @@ traits/Positional/Rev--nth.cp	40	2	40
 traits/Positional/Row--nth.cp	55	3	55
 traits/Positional/Slice--nth.cp	44	2	44
 traits/Positional/Str--nth.cp	29	1	29
+traits/Positional/WideRange--nth.cp	42	2	42
 traits/Positional/Zipped--nth.cp	36	2	36
 traits/Pow/Mat--pow.cp	75	4	75
 traits/Pow/Mod--pow.cp	46	3	46
@@ -4306,6 +4313,7 @@ traits/Seq/Stepped--iter.cp	39	2	39
 traits/Seq/Str--iter.cp	27	1	27
 traits/Seq/Subset--iter.cp	36	1	36
 traits/Seq/VersionWithin--iter.cp	62	3	62
+traits/Seq/WideRange--iter.cp	31	1	31
 traits/Seq/XorTrie--iter.cp	49	2	49
 traits/Seq/Zipped--iter.cp	42	2	42
 traits/Show/AhoCorasick--show.cp	78	5	78
@@ -4472,6 +4480,7 @@ traits/Show/Tuple9--show.cp	38	2	38
 traits/Show/Version--show.cp	77	3	77
 traits/Show/VersionWithin--show.cp	78	3	78
 traits/Show/WaveletMatrix--show.cp	75	3	75
+traits/Show/WideRange--show.cp	42	2	42
 traits/Show/Window--show.cp	61	3	61
 traits/Show/XorBasis--show.cp	58	3	58
 traits/Show/XorFenwick--show.cp	69	2	69
@@ -4497,6 +4506,7 @@ traits/Sized/Row--len.cp	43	2	43
 traits/Sized/Set--len.cp	55	3	55
 traits/Sized/Slice--len.cp	43	2	43
 traits/Sized/Str--len.cp	28	1	28
+traits/Sized/WideRange--len.cp	37	3	37
 traits/Sized/Zipped--len.cp	36	2	36
 traits/Sub/BigInt--sub.cp	65	2	65
 traits/Sub/Bitset--sub.cp	71	4	71
@@ -4530,7 +4540,16 @@ traits/Undo/PotentialDsu--undo_to.cp	85	5	85
 traits/Versioned/PersistentArray--get.cp	74	3	74
 traits/Versioned/PersistentLazySegTree--get.cp	86	3	86
 traits/Versioned/PersistentSegTree--get.cp	81	3	81
+traits/Window/Array--end.cp	38	2	38
+traits/Window/Array--window.cp	43	3	43
+traits/Window/List--end.cp	36	2	36
+traits/Window/List--window.cp	40	3	40
+traits/Window/Slice--end.cp	44	2	44
+traits/Window/Slice--window.cp	44	2	44
+traits/Window/Str--end.cp	34	2	34
+traits/Window/Str--window.cp	30	1	30
 traits/Zero/MaxSub--zero.cp	32	2	32
+traits/Zero/Mod--zero.cp	41	2	41
 widths/add-assign-traps-0.cp	28	1	28
 widths/add-assign-traps-1.cp	28	1	28
 widths/add-assign-traps-2.cp	28	1	28

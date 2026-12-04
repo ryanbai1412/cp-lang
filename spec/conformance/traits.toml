@@ -13,10 +13,6 @@ owed = [
     "Contains/Counter/contains",
     "Contains/RingRange/contains",
     "Contains/StepKeys/contains",
-    "Contains/WideRange/contains",
-    "Domain/Piece/count",
-    "Domain/Piece/nth",
-    "Domain/Piece/ord",
     "Eq/TimeStep/eq",
     "FromOp/Each/monoid",
     "Hash/Array/hash",
@@ -40,10 +36,8 @@ owed = [
     "Into/List/into",
     "Keyed/GridRows/items",
     "Mul/List/mul",
-    "One/Mod/one",
     "Ord/Array/lt",
     "Positional/GridRows/nth",
-    "Positional/WideRange/nth",
     "RangeApply/SegTree/apply",
     "RangeFold/SegTree/fold",
     "RangeFold/SegTree/monoid",
@@ -57,23 +51,10 @@ owed = [
     "Seq/SparseIntervalMap/iter",
     "Seq/SparseIntervalSet/iter",
     "Seq/SuffixArray/iter",
-    "Seq/WideRange/iter",
     "Show/Gen/show",
-    "Show/WideRange/show",
-    "Sized/WideRange/len",
-    "Window/Array/end",
-    "Window/Array/window",
-    "Window/List/end",
-    "Window/List/window",
-    "Window/Slice/end",
-    "Window/Slice/window",
-    "Window/Str/end",
-    "Window/Str/window",
     "Zero/MaxCount/zero",
     "Zero/MaxSubAt/zero",
     "Zero/MinCount/zero",
-    "Zero/Mod/zero",
-    "Domain.fills default",
 ]
 
 [trait.Add]
@@ -5642,3 +5623,155 @@ fn elems<T, P: Needle<T>>(p: P) -> List<T> = p.needle()
 print(elems([3, 1]).len, yes(elems([3, 1]) == [3, 1]), [5, 3, 1, 3, 1].search([3, 1])!, [5, 3, 1, 3, 1].rsearch([3, 1])!)
 """
 out = "2 YES 1 3"
+
+[case."Domain/Piece/fills"]
+code = """
+// `D.fills(n)`: whether `n` values, one per position, fill `D` (R02.8.2): `n == D.count`.
+domain V = 0..3
+print(yes(Piece<V>.fills(6)), yes(Piece<V>.fills(5)))
+"""
+out = "YES NO"
+
+[case."Zero/Mod/zero"]
+code = """
+fn z<T: Zero>() -> T = T.zero
+let m: Mod<7> = z()
+print(m, m + Mod<7>(3))
+"""
+out = "0 3"
+
+[case."One/Mod/one"]
+code = """
+// `Mod<P>.one` is `1 % P`: zero under modulus 1.
+fn o<T: One>() -> T = T.one
+let a: Mod<7> = o()
+let b: Mod<1> = o()
+print(a, b)
+"""
+out = "1 0"
+
+[case."Domain/Piece/count"]
+code = """
+// `D.ranges` holds every non-empty range: `n(n + 1) / 2` of them.
+domain V = 0..3
+domain W = 0..1
+print(Piece<V>.count, Piece<W>.count)
+"""
+out = "6 1"
+
+[case."Domain/Piece/nth"]
+code = """
+// Walked by length, then left end: 0..1 1..2 2..3 0..2 1..3 0..3.
+domain V = 0..3
+let p = Piece<V>.nth(4)
+print(p.len, p.first, p.last, Piece<V>.nth(5).len)
+"""
+out = "2 1 2 3"
+
+[case."Domain/Piece/ord"]
+code = """
+// A piece's place in the walk by length, then left end; a range coerces to a piece.
+domain V = 0..3
+fn ord_of(p: Piece<V>) -> Int = p.ord
+print(ord_of(V(1)..=V(2)), ord_of(V(0)..=V(2)), ord_of(V(2)..=V(2)))
+"""
+out = "4 5 2"
+
+[case."Window/List/window"]
+code = """
+// A window is lent and keeps its source's keys.
+let xs = [10, 20, 30, 40]
+let w = xs.window(1, 3)
+print(w.len, w[1], w[2])
+"""
+out = "2 20 30"
+
+[case."Window/List/end"]
+code = """
+let xs = [10, 20, 30, 40]
+print(xs.window(1, 3).end, xs.end)
+"""
+out = "3 4"
+
+[case."Window/Array/window"]
+code = """
+domain V = 0..4
+let a: [V]Int = [10, 20, 30, 40]
+let w = a.window(1, 3)
+print(w.len, w[V(1)], w[V(2)])
+"""
+out = "2 20 30"
+
+[case."Window/Array/end"]
+code = """
+domain V = 0..4
+let a: [V]Int = [10, 20, 30, 40]
+print(a.window(1, 3).end, a.end)
+"""
+out = "3 4"
+
+[case."Window/Str/window"]
+code = """
+let s = "hello"
+print(s.window(1, 4))
+"""
+out = "ell"
+
+[case."Window/Str/end"]
+code = """
+let s = "hello"
+print(s.window(1, 4).end, s.end)
+"""
+out = "4 5"
+
+[case."Window/Slice/window"]
+code = """
+// A slice's window counts from the slice's own start.
+let xs = [10, 20, 30, 40, 50]
+let sl = xs[1..5]
+print(sl.window(1, 3))
+"""
+out = "30 40"
+
+[case."Window/Slice/end"]
+code = """
+let xs = [10, 20, 30, 40, 50]
+let sl = xs[1..4]
+print(sl.end, sl.window(0, 2).end)
+"""
+out = "4 3"
+
+[case."Seq/WideRange/iter"]
+code = """
+// A negative `by` walks down; the end is exclusive.
+for x in I128(10)..I128(3) by -3: print(x)
+"""
+out = "10\\n7\\n4"
+
+[case."Sized/WideRange/len"]
+code = """
+print((U64(3)..=U64(6)).len, (I128(0)..I128(10) by 3).len, (U64(5)..U64(5)).len)
+"""
+out = "4 4 0"
+
+[case."Positional/WideRange/nth"]
+code = """
+print((I128(0)..I128(10) by 3).nth(2), (U64(3)..=U64(6)).nth(1))
+"""
+out = "6 4"
+
+[case."Contains/WideRange/contains"]
+code = """
+// Its end is held wider than its values, so `..=U64(-1)` holds `U64`'s greatest value.
+let r = I128(0)..I128(10) by 3
+print(yes(I128(9) in r), yes(I128(10) in r), yes(I128(4) in r), yes(U64(-1) in U64(0)..=U64(-1)))
+"""
+out = "YES NO NO YES"
+
+[case."Show/WideRange/show"]
+code = """
+// A wide range prints its values, one gap apart (R10.3).
+let r = U64(3)..=U64(6)
+print(r, "{r}")
+"""
+out = "3 4 5 6 3 4 5 6"
