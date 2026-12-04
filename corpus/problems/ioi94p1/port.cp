@@ -11,5 +11,5 @@ let n: 1..=100 = read()
 var best: List<Int> = []
 for r in 1..=n:
     let row: [0..r]0..=99 = read()
-    best = [x + max(best.get(c - 1) ?? 0, best.get(c) ?? 0) for (c, x) in row.items]
+    best = [x + max(if c > 0: best[c - 1] else: 0, if c < best.len: best[c] else: 0) for (c, x) in row.items]
 print(best.max()!)
