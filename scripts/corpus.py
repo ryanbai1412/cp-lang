@@ -964,6 +964,8 @@ def dream_sizes_mode(args):
     it measures fails, and so does a dream that doesn't build."""
     import concurrent.futures
     cpl = args.cpl or default_cpl()
+    if gaps := lacking(cpl, ["dream-sizes"]):
+        sys.exit(f"corpus: {gaps}")
     pkgs = [p for p in problems() if p.dream]
     with concurrent.futures.ProcessPoolExecutor(args.j) as ex:
         sizes = sorted(ex.map(dream_size_of, [(p.id, cpl) for p in pkgs]))
@@ -2092,7 +2094,18 @@ SLOW_PACKAGE = 30
 
 
 # The cpl command a mode needs beyond check and run: release-1 cpl has no C++ build or migrate yet.
-NEEDS = {"stress": "build", "max": "build", "size": "build", "lint": "migrate"}
+NEEDS = {"stress": "build", "max": "build", "size": "build", "lint": "migrate", "dream-sizes": "build"}
+# Why cpl lacks a command: `build` went with the old pipeline and comes back on the api.
+GONE = {"build": "removed with the old pipeline in e0ff40be7; migration step p2.3 rebuilds it"}
+
+
+def lacking(cpl, modes):
+    """One line naming each of `modes` whose command `cpl` doesn't have, and why, or None."""
+    gaps = {m: NEEDS[m] for m in modes if m in NEEDS and NEEDS[m] not in cpl_commands(cpl)}
+    if not gaps:
+        return None
+    why = lambda c: f" ({GONE[c]})" if c in GONE else ""
+    return f"{cpl} has no " + ", ".join(f"`cpl {c}` for mode {m}{why(c)}" for m, c in gaps.items())
 
 
 @functools.cache
@@ -2126,13 +2139,12 @@ def verify(args):
         sys.exit(f"corpus: no mode {', '.join(bad)}; modes: {', '.join(MODES)}")
     if not opt("no_run") and set(modes) - {"header"}:
         require_cpl(cpl)
-        lacking = {m: NEEDS[m] for m in modes if m in NEEDS and NEEDS[m] not in cpl_commands(cpl)}
-        if lacking and only:
-            sys.exit(f"corpus: {cpl} has no " + ", ".join(f"`{c}` for mode {m}" for m, c in lacking.items()))
-        if lacking:
-            print(f"corpus: not run, {cpl} has no " + ", ".join(f"`{c}` for mode {m}" for m, c in lacking.items()),
-                  file=sys.stderr)
-            modes = [m for m in modes if m not in lacking]
+        gaps = lacking(cpl, modes)
+        if gaps and only:
+            sys.exit(f"corpus: {gaps}")
+        if gaps:
+            print(f"corpus: not run, {gaps}", file=sys.stderr)
+            modes = [m for m in modes if NEEDS.get(m) in cpl_commands(cpl) or m not in NEEDS]
     ctx = Context(cpl, run=not opt("no_run"), named=() if opt("changed") else ids)
     def timed(pkg):
         t0 = time.monotonic()

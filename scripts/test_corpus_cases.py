@@ -163,3 +163,25 @@ class BoundsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MissingCommandTest(unittest.TestCase):
+    """A mode whose cpl command is gone fails with one line naming it, not a subprocess error."""
+
+    def setUp(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(__import__("shutil").rmtree, tmp, True)
+        self.cpl = script(tmp / "cpl", "#!/bin/sh\necho '{\"commands\": [{\"name\": \"check\"}, {\"name\": \"test\"}]}'\n")
+
+    def test_a_mode_needing_build_names_it_and_p2_3(self):
+        line = MOD.lacking(self.cpl, ["check", "size", "stress"])
+        self.assertIn("`cpl build` for mode size", line)
+        self.assertIn("`cpl build` for mode stress", line)
+        self.assertIn("p2.3", line)
+        self.assertIsNone(MOD.lacking(self.cpl, ["check", "tests"]))
+
+    def test_dream_sizes_exits_before_building(self):
+        with self.assertRaises(SystemExit) as e:
+            MOD.dream_sizes_mode(SimpleNamespace(cpl=self.cpl, j=1, write=False))
+        self.assertIn("`cpl build` for mode dream-sizes", str(e.exception.code))
+        self.assertIn("p2.3", str(e.exception.code))
