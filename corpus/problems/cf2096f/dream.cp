@@ -15,7 +15,7 @@
 let (n, m): (1..=200_000, 1..=200_000) = read()
 domain V = 1..=n
 domain S = 1..=m
-let st: [S](some: Bool, a: V, b: V) = read()
+let st: [S](some: 0..=1, a: V, b: V) = read()
 
 var cover = SegTree<V, Int>(min, fill: 0, act: add)
 var ends = [V] _ => Window<V.cuts>(min)  // pieces leave in the order they came
@@ -23,14 +23,14 @@ var shortest = SegTree<V, ?V.cuts>(min, fill: None)
 
 fn fits(i: S) -> Bool:
     let s = st[i]
-    if s.some: return cover.fold(s.a..=s.b) == 0
+    if s.some == 1: return cover.fold(s.a..=s.b) == 0
     let lo = cover.left_while(to: s.a.l, ok: c => c > 0)
     let hi = cover.right_while(from: s.b.r, ok: c => c > 0)
     shortest.fold(lo..hi).is_none_or(e => e > hi)
 
 fn take(i: S):
     let s = st[i]
-    if s.some:
+    if s.some == 1:
         ends[s.a].push(s.b.r)
         shortest[s.a] = ends[s.a].all
     else:
@@ -38,7 +38,7 @@ fn take(i: S):
 
 fn drop(i: S):
     let s = st[i]
-    if s.some:
+    if s.some == 1:
         ends[s.a].pop(s.b.r)
         shortest[s.a] = ends[s.a].all
     else:

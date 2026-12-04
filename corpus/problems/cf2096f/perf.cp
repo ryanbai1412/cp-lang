@@ -19,7 +19,7 @@
 let (n, m): (1..=200_000, 1..=200_000) = read()
 domain V = 1..=n
 domain S = 1..=m
-let st: [S](some: Bool, a: V, b: V) = read()
+let st: [S](some: 0..=1, a: V, b: V) = read()
 
 var size = 1
 while size < n: size *= 2
@@ -68,14 +68,14 @@ fn first_open_from(p: Int, x: Int, y: Int, a: Int) -> ?Int:
 
 fn fits(i: S) -> Bool:
     let s = st[i]
-    if s.some: return open_in(1, 0, size, s.a.ord, s.b.ord + 1)
+    if s.some == 1: return open_in(1, 0, size, s.a.ord, s.b.ord + 1)
     let lo = V.cuts((last_open_before(1, 0, size, s.a.ord) ?? -1) + 1)
     let hi = V.cuts(min(first_open_from(1, 0, size, s.b.ord + 1) ?? n, n))
     shortest.fold(lo..hi).map(e => e >= hi.ord) ?? true
 
 fn take(i: S):
     let s = st[i]
-    if s.some:
+    if s.some == 1:
         ends[s.a].push(s.b.ord)
         shortest.set(s.a, ends[s.a].all)
     else:
@@ -83,7 +83,7 @@ fn take(i: S):
 
 fn drop(i: S):
     let s = st[i]
-    if s.some:
+    if s.some == 1:
         ends[s.a].pop(s.b.ord)  // statements leave in the order they came
         shortest.set(s.a, ends[s.a].all)
     else:

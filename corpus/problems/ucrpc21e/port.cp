@@ -6,14 +6,14 @@
 // Solution: each time unit independently takes the better of the two mouths, so the answer
 //   is the sum over time of max(upper rate, lower rate). One event per interval endpoint
 //   (+worth at a, -worth at b + 1), sorted; the sweep adds gap * max rate. O((n + m) log).
-// Bounds: len: 1..=1e9; n, m: 0..=1e5; windows.a, windows.b: 0..len
+// Bounds: len: 1..=1e9; n, m: 0..=1e5; windows.a, windows.b: 0..len; windows.rainbow: 0..=1
 // original: corpus/submissions/3944571.cpp
 let (len, n, m): (1..=1e9, 0..=1e5, 0..=1e5) = read()
 domain Mouth = [2]
-type Window = (a: 0..len, b: 0..len, rainbow: Bool)
+type Window = (a: 0..len, b: 0..len, rainbow: 0..=1)
 let windows: [Mouth]List<Window> = [List(read<[n]Window>()), List(read<[m]Window>())]
 
-let worth = (w: Window) => if w.rainbow: 3 else: 1
+let worth = (w: Window) => if w.rainbow == 1: 3 else: 1
 var changes = List<(at: Int, mouth: Mouth, d: Int)>()
 for mouth in Mouth:
     for w in windows[mouth]:
