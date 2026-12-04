@@ -75,8 +75,8 @@ pub(super) fn meets_any_range(t: &Ty) -> bool {
     t.is_int_range() || matches!(t, Ty::AnyRange(_))
 }
 
-/// A range type takes an impl at `Int` where no `_..=_` impl is written, so as trait arguments
-/// `_..=_` and `Int` meet. As impl types they don't: the `_..=_` impl is taken first (R08.4.5).
+/// A trait argument `Int` fits a range type in a lookup, so an `_..=_` argument and an `Int`
+/// one meet. As impl types they don't: the `_..=_` impl is taken first (R08.4.5).
 pub(super) fn int_meets_range(x: &Ty, y: &Ty) -> bool {
     matches!(
         (x, y),

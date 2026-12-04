@@ -6198,6 +6198,7 @@ core-08/a-program-impl-leaves-std-impls-apart.cp	run	cpp	pass
 core-08/a-program-impl-leaves-std-impls-apart.cp	run	engine	pass	
 core-08/a-program-impl-leaves-std-impls-apart.cp	run	interp	pass	
 core-08/a-range-trait-argument-impl-meets-a-blanket-one.cp	check	next	pass	E0202: a second impl of `Tr` for one type (R08.1.2)
+core-08/a-range-trait-argument-impl-meets-one-at-int.cp	check	next	pass	E0202: a second impl of `Tr` for one type (R08.1.2)
 core-08/a-range-trait-argument-is-written-whole-and-once.cp	check	next	pass	E0501: an impl writes `_..=_` once, as its type or as a whole trait argument (R08.4.5)
 core-08/a-range-type-impl-reads-each-list-item.cp	check	next	pass	
 core-08/a-range-type-impl-reads-each-list-item.cp	run	canonical	pass	
