@@ -7,13 +7,13 @@ pub(super) struct Shows<'a> {
     db: &'a Db,
     d: &'a Decls,
     loaded: &'a Loaded,
-    fns: HashMap<ItemPath, ty::FnId>,
-    structs: HashMap<ItemPath, ty::StructId>,
+    fns: BTreeMap<ItemPath, ty::FnId>,
+    structs: BTreeMap<ItemPath, ty::StructId>,
     /// The program's aliases and top-level domains.
-    types: HashMap<ItemPath, ItemId>,
-    consts: HashMap<ItemPath, decls::ConstId>,
+    types: BTreeMap<ItemPath, ItemId>,
+    consts: BTreeMap<ItemPath, decls::ConstId>,
     /// What a user calls each domain the program's bodies declare: its name or its ends.
-    domains: HashMap<ty::DomId, String>,
+    domains: BTreeMap<ty::DomId, String>,
 }
 
 impl<'a> Shows<'a> {
@@ -22,13 +22,13 @@ impl<'a> Shows<'a> {
         d: &'a Decls,
         loaded: &'a Loaded,
         program: Option<decls::ModId>,
-        domains: HashMap<ty::DomId, String>,
+        domains: BTreeMap<ty::DomId, String>,
     ) -> Self {
         let fns = (d.fns.ids())
             .filter(|&f| Some(d.f(f).module) == program)
             .map(|f| (fn_path(d, f), f))
             .collect();
-        let payloads: HashSet<ty::StructId> = (d.structs.ids())
+        let payloads: BTreeSet<ty::StructId> = (d.structs.ids())
             .flat_map(|e| d.s(e).variants.iter().map(|(_, p)| *p))
             .collect();
         let structs = (d.structs.ids())
@@ -305,7 +305,7 @@ impl<'a> Shows<'a> {
 
 /// Core type `c` by its line and doc in the docs' `builtin` module; `Raw` has neither.
 pub(super) fn core(c: decls::CoreType) -> Arc<Shown> {
-    static DOCS: std::sync::LazyLock<HashMap<String, String>> = std::sync::LazyLock::new(|| {
+    static DOCS: std::sync::LazyLock<BTreeMap<String, String>> = std::sync::LazyLock::new(|| {
         let items = crate::docs::builtin().items.into_iter();
         items.map(|i| (i.name, i.doc)).collect()
     });

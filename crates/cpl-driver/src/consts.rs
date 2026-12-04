@@ -16,7 +16,7 @@ use cpl_items::views::Bodies;
 use cpl_items::{decls::Decls, modules::Loaded};
 use cpl_syntax::ast::{self as next, AstNode};
 use cpl_syntax::TokenKind;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The values of the globals a run binds, or where it stopped.
 type Globals = Result<Vec<Option<Scalar>>, Stop>;
@@ -317,8 +317,8 @@ impl<'a> Run<'a> {
     /// run does not finish, or when there is only one: a batch of one is the run `const_at`
     /// does for it alone, so it runs once, not twice when it runs out of steps.
     fn batch(&self) -> Result<BTreeMap<Key, Value>, DbError> {
-        let mut bound = HashSet::new();
-        let mut consts = HashSet::new();
+        let mut bound = BTreeSet::new();
+        let mut consts = BTreeSet::new();
         for (_, s) in &self.main {
             match (s.stmt(), s.decl()) {
                 (Some(next::Stmt::Let(l)), _) => {
@@ -336,10 +336,10 @@ impl<'a> Run<'a> {
                 _ => {}
             }
         }
-        let mut admitted: HashSet<String> = HashSet::new();
+        let mut admitted: BTreeSet<String> = BTreeSet::new();
         let mut keys = Vec::new();
         for (k, s) in &self.main {
-            let closed = |e: &next::Expr, admitted: &HashSet<String>| {
+            let closed = |e: &next::Expr, admitted: &BTreeSet<String>| {
                 (names(e).iter())
                     .all(|n| admitted.contains(n) || !(bound.contains(n) || consts.contains(n)))
             };
@@ -529,7 +529,7 @@ fn scalar(ty: Option<&CTy>, w: &[u64]) -> Option<Scalar> {
 }
 
 /// The names `e` reads.
-fn names(e: &next::Expr) -> HashSet<String> {
+fn names(e: &next::Expr) -> BTreeSet<String> {
     (e.syntax().descendants())
         .filter_map(next::NameRef::cast)
         .filter_map(|n| n.ident())

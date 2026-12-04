@@ -13,7 +13,7 @@ use cpl_diag::{Diagnostic, Span};
 use cpl_items::decls::{self, Decls};
 use cpl_syntax::{NodeKind, SyntaxNode};
 use cpl_ty::ty::{self, Ty, VarRef};
-use std::collections::HashSet;
+use std::collections::BTreeSet;
 use std::fmt::Write;
 
 /// What the checker answers of a program, through checking alone.
@@ -118,7 +118,7 @@ impl Names<'_> {
         let item = &self.d.f(self.f).item;
         // A default argument is a block naming the item that declares it, its spans read in that
         // item's text (`default_arg`): its nodes are not this body's.
-        let mut elsewhere: HashSet<*const TExpr> = HashSet::new();
+        let mut elsewhere: BTreeSet<*const TExpr> = BTreeSet::new();
         (self.body.body).each(&mut |e| {
             if let TK::Block(stmts, _) = &e.kind {
                 if matches!(stmts.first(), Some(TStmt::Item(i)) if i != item) {

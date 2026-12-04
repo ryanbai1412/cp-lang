@@ -9,7 +9,7 @@ use cpl_items::views::{ImplChoice, Items, Names};
 use cpl_link::{Chosen, ImplHead};
 use cpl_ty::roles::Role;
 use cpl_ty::ty::{DomId, FnId, ImplIdx, StructId, TraitId, Ty};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Ownership's view of the declarations.
 pub(crate) struct OwnView<'a>(pub &'a dyn Signatures);
@@ -190,7 +190,7 @@ impl cpl_own::Cx for OwnView<'_> {
 }
 
 /// The program's lowered fns, which link reads by key.
-pub(crate) struct Given(pub HashMap<FuncKey, Func<Ty>>);
+pub(crate) struct Given(pub BTreeMap<FuncKey, Func<Ty>>);
 
 impl Given {
     pub(crate) fn of(fs: &[Func<Ty>]) -> Self {

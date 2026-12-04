@@ -2,7 +2,7 @@
 //! and exits on.
 use crate::runs::Sliced;
 use crate::{Compiled, Diag, Form, Outcome, Stage};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 /// What a program's diagnostics say about it, the one exit rule every tool reads.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -95,7 +95,7 @@ impl Program {
     /// What the program grew into (check counter.instances).
     pub fn grown(&self) -> Grown {
         let insts = &self.0.prog.insts;
-        let mut per: HashMap<_, usize> = HashMap::new();
+        let mut per: BTreeMap<_, usize> = BTreeMap::new();
         insts
             .iter()
             .for_each(|f| *per.entry(&f.key).or_default() += 1);

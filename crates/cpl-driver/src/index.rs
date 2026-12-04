@@ -13,7 +13,7 @@ use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxElement, SyntaxNode, SyntaxToken, TokenKind};
 use cpl_ty::ty::Ty;
 use cpl_ty::ty::{self, VarRef};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 mod domains;
@@ -192,7 +192,7 @@ pub(crate) fn index(db: &Db, root: &FileId, build: &Build) -> Result<Index, DbEr
     let statements = item_names(db, root, (&mut out, &mut scopes, &mut written))?;
     let top = db.get::<crate::linked::Top>(&(root.clone(), build.clone()))?;
     let d = db.get::<Declared>(root)?.0;
-    let consts: HashSet<ItemId> = d.consts.iter().map(|c| c.item.clone()).collect();
+    let consts: BTreeSet<ItemId> = d.consts.iter().map(|c| c.item.clone()).collect();
     let memos = memo_fns(db, &d, &consts)?;
     let top_doms = top.0.domains.clone();
     let top = Top::new(&top.0.typed, statements, (consts, memos.clone()));
@@ -264,7 +264,7 @@ fn body(
             scopes.push(shifted(s.span, start));
         }
     }
-    let mut roots: HashMap<ItemId, Option<SyntaxNode>> = HashMap::new();
+    let mut roots: BTreeMap<ItemId, Option<SyntaxNode>> = BTreeMap::new();
     for r in keys
         .typed
         .resolved
@@ -315,7 +315,7 @@ struct Keys<'a> {
     owner: Option<ty::FnId>,
     typed: &'a TypedFn,
     /// Where each local's binder starts in the body's item.
-    binders: HashMap<ty::LocalId, u32>,
+    binders: BTreeMap<ty::LocalId, u32>,
     top: &'a Top<'a>,
     doms: &'a BodyDomains,
 }

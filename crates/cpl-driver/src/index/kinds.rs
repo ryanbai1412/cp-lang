@@ -6,7 +6,7 @@ use cpl_db::db::{Db, DbError};
 use cpl_items::decls::{self, Decls};
 use cpl_items::modules::Loaded;
 use cpl_ty::ty::Ty;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Each name's `written`, from the assignment targets `written`; its `item_kind`, `std` and
@@ -15,7 +15,7 @@ pub(super) fn facts(
     db: &Db,
     (d, loaded): (&Decls, &Loaded),
     root: &FileId,
-    (written, memos): (&[Span], &HashMap<ItemId, ItemPath>),
+    (written, memos): (&[Span], &BTreeMap<ItemId, ItemPath>),
     out: &mut [Indexed],
 ) -> Result<(), DbError> {
     let mut kinds = items(d);
@@ -41,7 +41,7 @@ pub(super) fn facts(
             Home::Language => true,
         };
     }
-    let bound: HashMap<DeclKey, Binding> = (out.iter())
+    let bound: BTreeMap<DeclKey, Binding> = (out.iter())
         .filter_map(|n| Some((n.decl.clone()?, n.binding?)))
         .collect();
     for n in out.iter_mut() {
@@ -56,10 +56,10 @@ fn sites(
     db: &Db,
     loaded: &Loaded,
     root: &FileId,
-    items: &HashMap<ItemPath, (OfferKind, ItemId)>,
+    items: &BTreeMap<ItemPath, (OfferKind, ItemId)>,
     out: &mut [Indexed],
 ) -> Result<(), DbError> {
-    let mut sites: HashMap<DeclKey, Option<(FileId, Span)>> = (out.iter())
+    let mut sites: BTreeMap<DeclKey, Option<(FileId, Span)>> = (out.iter())
         .filter(|n| n.declares)
         .filter_map(|n| Some((n.decl.clone()?, Some((root.clone(), n.at)))))
         .collect();
@@ -102,7 +102,7 @@ fn written_at(
 
 /// What each item a `DeclKey::Item` may name is, and which item it is, by its path; an enum
 /// before the payload structs of its variants.
-fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
+fn items(d: &Decls) -> BTreeMap<ItemPath, (OfferKind, ItemId)> {
     let fns = d.fns.ids().map(|f| {
         let kind = match d.f(f).owner {
             Some(_) => OfferKind::Method,
@@ -126,7 +126,7 @@ fn items(d: &Decls) -> HashMap<ItemPath, (OfferKind, ItemId)> {
     let consts = (d.consts.iter()).map(|c| (const_path(c), (OfferKind::Const, c.item.clone())));
     let contexts =
         (d.contexts.iter()).map(|c| (item_path(&c.item), (OfferKind::Context, c.item.clone())));
-    let mut kinds = HashMap::new();
+    let mut kinds = BTreeMap::new();
     let all = fns
         .chain(contexts)
         .chain(aliases)

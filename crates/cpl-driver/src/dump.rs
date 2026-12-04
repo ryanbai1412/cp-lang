@@ -13,7 +13,7 @@ use cpl_ir::show::{self, Names as _};
 use cpl_items::decls::Decls;
 use cpl_link::CTy;
 use cpl_ty::ty::{FnId, StructId, Ty};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 /// Each optimizer pass by name, in pass order, with every fn after it.
@@ -102,7 +102,7 @@ impl Built {
         };
         let mut out = match stage {
             IrStage::Raw => {
-                let reached: std::collections::HashSet<_> =
+                let reached: std::collections::BTreeSet<_> =
                     prog.insts.iter().map(|f| &f.key).collect();
                 let ty = |t: &Ty| show::ty(t, &names);
                 (front.top.funcs.iter().chain(&front.written))
@@ -229,10 +229,10 @@ fn label(name: &str, key: &FuncKey, targs: &str) -> String {
 
 /// `labels` with a repeated one numbered by its place among its namesakes: `f#2`.
 fn unique_labels(labels: Vec<String>) -> Vec<String> {
-    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen: BTreeMap<String, usize> = BTreeMap::new();
     let total = labels
         .iter()
-        .fold(HashMap::<&str, usize>::new(), |mut m, l| {
+        .fold(BTreeMap::<&str, usize>::new(), |mut m, l| {
             *m.entry(l).or_default() += 1;
             m
         });

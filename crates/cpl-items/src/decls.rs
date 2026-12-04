@@ -316,7 +316,7 @@ pub struct TraitRef {
     pub tr: TraitId,
     pub args: Vec<Ty>,
 }
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, PartialOrd, Ord)]
 pub struct ConstId(pub cpl_base::ids::ItemNo);
 /// A value the program's top level binds under one name, `let m = ..` or `var m = ..`.
 #[derive(Clone, Debug, PartialEq)]

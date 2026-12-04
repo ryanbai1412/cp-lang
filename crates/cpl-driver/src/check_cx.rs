@@ -9,7 +9,7 @@ use cpl_items::decls;
 use cpl_items::modules::{Loaded, Text};
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::SyntaxNode;
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// Bodies read through the per-item queries, so a check depends only on the items it reads and
@@ -22,7 +22,7 @@ pub(crate) struct DbBodies<'a> {
     whole: OnceLock<std::sync::Arc<Loaded>>,
     /// Per program item read for its lines: the line it starts on and where each later line
     /// starts within it.
-    lines: Mutex<HashMap<cpl_base::ids::ItemId, ItemLines>>,
+    lines: Mutex<BTreeMap<cpl_base::ids::ItemId, ItemLines>>,
 }
 
 /// The line an item starts on, and where each later line starts within it.

@@ -6,21 +6,21 @@ pub(super) struct Top<'a> {
     pub(super) typed: &'a TypedFn,
     pub(super) locals: &'a [Local],
     /// Where each global's binder is: its statement and its offset there.
-    binders: HashMap<usize, (ItemId, u32)>,
-    statements: HashMap<ItemId, ItemPath>,
+    binders: BTreeMap<usize, (ItemId, u32)>,
+    statements: BTreeMap<ItemId, ItemPath>,
     /// The program's `const` items, whose values the top level checks too.
-    consts: HashSet<ItemId>,
+    consts: BTreeSet<ItemId>,
     /// The program's `@memo(word)` fns, the top level's statements too, by the path each declares.
-    memos: HashMap<ItemId, ItemPath>,
+    memos: BTreeMap<ItemId, ItemPath>,
 }
 
 impl<'a> Top<'a> {
     pub(super) fn new(
         typed: &'a TypedFn,
-        statements: HashMap<ItemId, ItemPath>,
-        (consts, memos): (HashSet<ItemId>, HashMap<ItemId, ItemPath>),
+        statements: BTreeMap<ItemId, ItemPath>,
+        (consts, memos): (BTreeSet<ItemId>, BTreeMap<ItemId, ItemPath>),
     ) -> Top<'a> {
-        let mut binders = HashMap::new();
+        let mut binders = BTreeMap::new();
         for r in &typed.resolved {
             if let Resolution::Binds(VarRef::Global(g)) = r.to {
                 binders.entry(g).or_insert((r.item.clone(), r.at.start));

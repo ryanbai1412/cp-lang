@@ -19,7 +19,7 @@ use cpl_items::modules::*;
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{NodeKind, SyntaxNode};
 use items::{self as item_queries, ItemAt, ItemOf, ModuleFile, Parse, Source};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::PathBuf;
 use std::sync::Arc;
 /// A module read and parsed.
@@ -97,7 +97,7 @@ impl Query for StdIndexed {
             .map(|n| db.get::<StdParsed>(n).map(|StdModule(p)| p))
             .collect::<Result<Vec<_>, _>>()?;
         let marked = |r| (modules.iter()).position(|p| module_role(&p.items) == Some(r));
-        let mut prelude = HashMap::new();
+        let mut prelude = BTreeMap::new();
         if let Some(p) = marked(Role::Prelude).map(|i| &modules[i]) {
             for (module, u, _) in uses(&p.items) {
                 for n in u.names().iter().flat_map(ast::UseNames::names) {
@@ -129,11 +129,11 @@ impl Query for StdIndexed {
 pub struct StdIndex {
     /// The core first, then std's modules by name.
     pub names: Arc<[String]>,
-    index: Arc<HashMap<String, usize>>,
+    index: Arc<BTreeMap<String, usize>>,
     /// The module marked `@role(core)`, which every module uses (R11.6).
     pub core: Option<usize>,
     /// Each prelude name and the module it is from.
-    pub prelude: Arc<HashMap<String, String>>,
+    pub prelude: Arc<BTreeMap<String, String>>,
     /// The modules prelude names are from, sorted, each once.
     prelude_modules: Arc<[String]>,
     /// The module marked `@role(prelude)`, whose `use`s every program has (R11.6).
@@ -249,7 +249,7 @@ pub fn set_std(db: &Db, texts: &[(String, Arc<str>)]) -> Result<(), DbError> {
 /// What [`parse`] reads from one file.
 struct FileItems {
     items: Items,
-    /// Where each item starts in the file's text.
+    /// Where each item starts in the file's text: `Text`'s lookup table, never iterated.
     starts: HashMap<ItemId, u32>,
     /// Each syntax error with its code and where it is, and the places the parser could not read.
     unread: Unread,
@@ -389,7 +389,7 @@ enum Got {
 #[derive(Default)]
 struct Walk {
     queue: VecDeque<(String, Option<SourceId>)>,
-    seen: HashSet<String>,
+    seen: BTreeSet<String>,
     edges: Vec<(String, String, Option<SourceId>)>,
     got: Vec<Got>,
     missing: Vec<(String, Option<SourceId>)>,
@@ -619,7 +619,9 @@ fn assemble(
             .collect(),
         texts,
         seen,
-        prelude: Arc::unwrap_or_clone(std.prelude),
+        prelude: (std.prelude.iter())
+            .map(|(n, m)| (n.clone(), m.clone()))
+            .collect(),
         errors,
         poisoned,
         missing: missing_files,
@@ -657,7 +659,9 @@ pub fn load_std(db: &Db) -> Loaded {
             .collect(),
         seen: vec![true; texts.len()],
         texts,
-        prelude: (*std.prelude).clone(),
+        prelude: (std.prelude.iter())
+            .map(|(n, m)| (n.clone(), m.clone()))
+            .collect(),
         errors,
         poisoned,
         missing: Vec::new(),

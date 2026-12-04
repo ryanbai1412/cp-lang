@@ -376,7 +376,7 @@ impl Query for OwnCheck {
                 Vec::new()
             }
         };
-        let mut owner: std::collections::HashMap<FuncKey, Option<cpl_ty::ty::FnId>> =
+        let mut owner: std::collections::BTreeMap<FuncKey, Option<cpl_ty::ty::FnId>> =
             Default::default();
         for (g, l) in &groups {
             for f in l {

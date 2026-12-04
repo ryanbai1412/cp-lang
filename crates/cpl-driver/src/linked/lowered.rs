@@ -101,7 +101,7 @@ pub(super) fn read_globals(
 }
 
 /// What `lower` makes of one answer of `scope`: lowered against the globals as that answer read
-/// them (`tops`) and the lambdas it checked.
+/// them (`tops`) and the lambdas it checked, which `ItemIn` only looks up.
 pub(super) fn lower_in(
     db: &Db,
     scope: &Scope,

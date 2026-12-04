@@ -10,7 +10,7 @@ use cpl_db::db::{Computing, Db, DbError, Input, Query};
 use cpl_diag::Diagnostic;
 use cpl_syntax::ast::{self, AstNode};
 use cpl_syntax::{GreenNode, SyntaxNode};
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -81,7 +81,7 @@ fn flatten(
     items: impl Iterator<Item = ast::Item>,
     (file, module): &(FileId, Arc<str>),
     path: &str,
-    nths: &mut HashMap<Arc<str>, u32>,
+    nths: &mut BTreeMap<Arc<str>, u32>,
     out: &mut Vec<(ItemId, SyntaxNode)>,
 ) {
     for it in items {
@@ -141,7 +141,7 @@ fn item_nodes(db: &Db, of: &(FileId, Arc<str>)) -> Result<Vec<(ItemId, SyntaxNod
         root.children().filter_map(ast::Item::cast),
         of,
         "",
-        &mut HashMap::new(),
+        &mut BTreeMap::new(),
         &mut out,
     );
     Ok(out)
@@ -152,7 +152,7 @@ fn item_nodes(db: &Db, of: &(FileId, Arc<str>)) -> Result<Vec<(ItemId, SyntaxNod
 #[derive(Clone, Debug)]
 pub struct FileNodes {
     nodes: Arc<[(ItemId, GreenNode, u32)]>,
-    index: Arc<HashMap<ItemId, usize>>,
+    index: Arc<BTreeMap<ItemId, usize>>,
 }
 
 impl FileNodes {

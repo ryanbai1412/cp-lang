@@ -398,7 +398,7 @@ pub(crate) struct Reached<'a> {
     lends: linked::DbLends<'a>,
     /// The context copy each answer so far asks for, by the copy it names: the ask is the
     /// copy's key, and a `Ctx` key names it by its hash.
-    asks: std::cell::RefCell<HashMap<(ty::FnId, u64), check::CopyAsk>>,
+    asks: std::cell::RefCell<std::collections::BTreeMap<(ty::FnId, u64), check::CopyAsk>>,
     /// The lent shapes each `Lent` copy so far takes, by its number (ownership.md 3b.1).
     lent: std::cell::RefCell<Vec<(ty::FnId, Vec<Option<ty::Ty>>)>>,
     /// The globals' types as the top level's marks left them; which are `var`s.
@@ -813,7 +813,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     out.extend(diags(Stage::Lower, &top.errors));
     let reached = Reached::program(&keyed, build, &*d, root)?;
     let mut said = Said::default();
-    let mut said_keys: std::collections::HashSet<ir::FuncKey> = Default::default();
+    let mut said_keys: std::collections::BTreeSet<ir::FuncKey> = Default::default();
     let mut written: Vec<ir::Func<ty::Ty>> = Vec::new();
     let mut root_fns: Vec<ir::FuncKey> = top.funcs.iter().map(|f| f.key.clone()).collect();
     // Each body of the program's own fns and of the library fns a mark search traces is answered

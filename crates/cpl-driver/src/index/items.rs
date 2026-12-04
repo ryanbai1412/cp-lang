@@ -7,9 +7,9 @@ pub(super) fn item_names(
     db: &Db,
     root: &FileId,
     (out, scopes, written): (&mut Vec<Indexed>, &mut Vec<Span>, &mut Vec<Span>),
-) -> Result<HashMap<ItemId, ItemPath>, DbError> {
-    let mut statements = HashMap::new();
-    let mut seen: HashMap<String, u32> = HashMap::new();
+) -> Result<BTreeMap<ItemId, ItemPath>, DbError> {
+    let mut statements = BTreeMap::new();
+    let mut seen: BTreeMap<String, u32> = BTreeMap::new();
     for item in db.get::<Items>(&(root.clone(), PROGRAM.into()))? {
         let Some(start) = db.get::<ItemAt>(&item)? else {
             continue;
@@ -51,9 +51,9 @@ pub(super) fn item_names(
 pub(super) fn memo_fns(
     db: &Db,
     d: &Decls,
-    consts: &HashSet<ItemId>,
-) -> Result<HashMap<ItemId, ItemPath>, DbError> {
-    let mut out = HashMap::new();
+    consts: &BTreeSet<ItemId>,
+) -> Result<BTreeMap<ItemId, ItemPath>, DbError> {
+    let mut out = BTreeMap::new();
     let named = (d.statements.iter()).filter(|i| !i.name.is_empty() && !consts.contains(*i));
     for item in named {
         let names = db.get::<ItemNames>(item)?;
