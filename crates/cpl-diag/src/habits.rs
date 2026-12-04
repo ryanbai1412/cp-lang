@@ -1,6 +1,6 @@
 //! Habits from other languages, as data. Each row is a foreign spelling the
 //! front end meets, the help it gives, and a mistake program that shows it:
-//! `crates/cpl-cli/tests/diagnostics.rs` runs every row, so a row's help is
+//! `crates/cpl-cases-bin/tests/habits.rs` runs every row, so a row's help is
 //! seen where its mistake is written and `cpl fix` leaves the mistake
 //! checking, unless the row says why no one edit is right.
 
@@ -17,7 +17,7 @@ pub enum Kind {
 }
 
 /// One foreign habit. Its mistake program is
-/// `crates/cpl-cli/tests/habits/<key>.cp`, the error's line marked `// <- here`.
+/// `crates/cpl-cases-bin/tests/habits/<key>.cp`, the error's line marked `// <- here`.
 #[derive(Debug)]
 pub struct Habit {
     pub key: &'static str,
@@ -56,7 +56,7 @@ pub fn help(kind: Kind, name: &str) -> Option<&'static str> {
 
 /// A shape the front end recognises, `for (int i = 0; i < n; i++)`: a [`Habit`] with no
 /// names, language or one-word fix, kept apart so each of the many shape rows holds only
-/// what it uses. Its mistake program is `crates/cpl-cli/tests/habits/<key>.cp`.
+/// what it uses. Its mistake program is `crates/cpl-cases-bin/tests/habits/<key>.cp`.
 #[derive(Debug)]
 pub struct Shape {
     pub key: &'static str,

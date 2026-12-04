@@ -68,7 +68,7 @@ tier = "C"
 budget_s = 600
 reqs = []
 cmd = "cargo nextest run -p cpl-cases-bin -E 'not binary_id(cpl-cases-bin::programs)'"
-files = ["crates/cpl-cases-bin/tests/*.rs"]
+files = ["crates/cpl-cases-bin/tests/*.rs", "crates/cpl-cases-bin/tests/habits/*.cp"]
 
 [[suite]]
 id = "cpl-interp.tests"
