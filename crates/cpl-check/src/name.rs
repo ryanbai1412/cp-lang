@@ -287,5 +287,5 @@ fn habit(n: &str) -> Option<(String, Option<&'static str>)> {
         return Some((format!("`{n}` was removed in CP Lang 0.2.2: {fix}"), None));
     }
     let h = find(Kind::Call, n).or_else(|| find(Kind::Value, n))?;
-    Some((h.help.to_string(), Some(h.fix)))
+    Some((h.say(&[]), Some(h.fix)))
 }

@@ -22,7 +22,6 @@ const OWED: &[(&str, &str)] = &[
     ("empty_dict", CHECKER),
     ("float_text", CHECKER),
     ("gets", CHECKER),
-    ("heap", CHECKER),
     ("heap_methods", CHECKER),
     ("index_of", CHECKER),
     ("iterator_index", CHECKER),

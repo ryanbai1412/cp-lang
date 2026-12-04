@@ -282,6 +282,7 @@ pub const HABITS: &[Habit] = &[
         "math functions are methods here: `x.sqrt`, `x.abs`, `x.isqrt`",
         "not every math function has a method of the same name",
     ),
+    call("heap", &["heapq"], "Python", "a heap is std's `Heap`, not a list: `var h: Heap<Int> = Heap()` (`use std.heap.{{Heap}}`), then `h.push(x)` and `h.pop()!`", "a list becomes a `Heap` where it is declared, another line than the call"),
     value("true", &["True", "TRUE"], "Python/C", "CP Lang spells it `true`", "true"),
     value("false", &["False", "FALSE"], "Python/C", "CP Lang spells it `false`", "false"),
     value("null", &["null", "nil", "none", "NULL", "nullptr"], "C/C++/Java/Go/Python", "CP Lang spells it `None`", "None"),
@@ -823,7 +824,6 @@ pub static HEAP_METHODS: Shape = shape(
     "a heap is std's `Heap`, with methods: `{}`",
     "",
 );
-pub static HEAP: Shape = shape("heap", codes::UNRESOLVED_NAME, "a heap is std's `Heap`, not a list: `var h: Heap<Int> = Heap()` (`use std.heap.{{Heap}}`), then `h.push(x)` and `h.pop()!`", "a list becomes a `Heap` where it is declared, another line than the call");
 pub static C_CAST_FLOAT: Shape = shape(
     "c_cast_float",
     codes::REMOVED_SYNTAX,
@@ -1033,7 +1033,6 @@ pub static SHAPES: &[&Shape] = &[
     &EMPTY_DICT,
     &ITERATOR_INDEX,
     &HEAP_METHODS,
-    &HEAP,
     &C_CAST_FLOAT,
     &C_CAST_INT,
     &FLOOR_DIVISION,
