@@ -55,7 +55,7 @@ template <class T> static cpl_raw<T> cpl_clone(const cpl_raw<T>& r) {
     else for (int64_t i = 0; i < r.n; i++) c.p[i] = cpl_clone(r.p[i]);
     return c;
 }
-template <class T> static void cpl_drop(cpl_raw<T>& r) { for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
+template <class T> static void cpl_drop(cpl_raw<T>& r) { if constexpr (!cpl_plain<T>::value) for (int64_t i = 0; i < r.n; i++) cpl_drop(r.p[i]); delete[] r.p; r = {}; }
 // A lent value: its owner's bits, which it never copies or releases (`cpl_clone` and `cpl_drop`
 // have no case of their own for it).
 template <class T> struct cpl_lent { T v; };

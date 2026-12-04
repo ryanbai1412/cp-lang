@@ -529,3 +529,28 @@ fn runtime_agrees_with_ops() {
     }
     assert_eq!(got.lines().count(), cases.len());
 }
+
+/// Storage releases its cells one by one only when they hold something to release: plain cells
+/// go with the block, so a list of numbers frees in one step however long it is.
+#[test]
+#[allow(clippy::disallowed_methods)]
+fn storage_releases_cells_only_when_they_are_not_plain() {
+    let mut cpp = runtime(&Limits::default());
+    cpp.push_str(concat!(
+        "static int drops = 0;\n",
+        "struct Held { int64_t x; };\n",
+        "template <> struct cpl_plain<Held> : std::false_type {};\n",
+        "static void cpl_drop(Held&) { drops += 1; }\n",
+        "struct Flat { int64_t x; };\n",
+        "static void cpl_drop(Flat&) { drops += 100; }\n",
+        "int main() {\n",
+        "    cpl_raw<Held> h(3); cpl_drop(h);\n",
+        "    cpl_raw<Flat> f(3); cpl_drop(f);\n",
+        "    printf(\"%d %d\\n\", drops, (int)(h.p == nullptr && f.p == nullptr));\n",
+        "}\n",
+    ));
+    let flags = ["-std=c++17", "-O1", "-w", "-x", "c++"];
+    let (bin, _) = cxx::build(cpp.as_bytes(), &flags).unwrap();
+    let out = std::process::Command::new(bin).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "3 1\n");
+}

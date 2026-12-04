@@ -78,7 +78,7 @@ renewals = 0
 
 [[debt]]
 items = "metric: work.bag.cpp-bytes; metric: work.noip02p4.cpp-bytes; metric: work.noip02p4.keys; metric: work.bag.keys"
-reason = "p1.5a grew them (List/Array key windows, std checked clean; 533940 -> 539678, 161507 -> 166273, 6782 -> 6892) and the p1.7 std v2 clones and closure-set fixes grew the C++ to 545997 and 168191. 3efe41b9a dropped these rows by mistake while they still exceeded the baseline. bag's keys went 7406 -> 7421 between 7ff609302 and 9662f3470~1: 14 item_line and 1 line_starts (14e5e8d68 reads lines per item so an edit rechecks one body) and own_check in place of item_lends. Bisect each growth and cut it back or re-decide the baseline with its reason"
+reason = "p1.5a grew them (List/Array key windows, std checked clean; 533940 -> 539678, 161507 -> 166273, 6782 -> 6892) and the p1.7 std v2 clones and closure-set fixes grew the C++ to 545997 and 168191. 3efe41b9a dropped these rows by mistake while they still exceeded the baseline. bag's keys went 7406 -> 7421 between 7ff609302 and 9662f3470~1: 14 item_line and 1 line_starts (14e5e8d68 reads lines per item so an edit rechecks one body) and own_check in place of item_lends. Bisect each growth and cut it back or re-decide the baseline with its reason. Releasing plain storage as one block (the runtime's `cpl_drop` skips plain cells) adds a fixed 36 bytes to every program, bag 522907 -> 522943, for 8 ms of seq-u12's 252 ms: kept, not a growth to cut"
 opened = "2026-12-03"
 step = "p1.8"
 renewals = 0
