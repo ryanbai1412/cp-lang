@@ -29,8 +29,6 @@ lazy.SeqFold.insert_at: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a",
 lazy.SeqFold.new: `var s = SeqFold<Int, Int, 0..=9>(+, [1, 2, 3], lift: x => 10 * x); s.push(4); s.total == 100 and s.get(1) == 20`	A	error[E0606]: `List<Int>` does not implement `Seq`
 lazy.SeqFold.reverse: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c", "d"]); s.reverse(1..4); s.total == "adcb"`	A	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
 lazy.SeqFold.total: `var s = SeqFold<Str>(Monoid("", (a, b) => a + b), ["a", "b", "c"]); s.reverse(0..2); s.total == "bac"`	A	error[E0603]: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
-marks.Marks.clear: `var m = Marks<0..5>(); m.add(1); m.add(3); m.clear(); m.is_empty and not (1 in m)`	B	error[E0606]: `Marks<0..=4>` does not implement `Contains`
-marks#module: `var m = Marks<0..5>(); m.add(3); 3 in m and m.len == 1`	B	error[E0606]: `Marks<0..=4>` does not implement `Contains`
 persistent.PersistentSegTree.left_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.left_while(t.base, 3, s => s <= 5) == 1`	B	error[E0302]: expected `Cut<0..3>`, found `Int`
 persistent.PersistentSegTree.right_while: `var t = PersistentSegTree(+, a: [1, 2, 3]); t.right_while(t.base, 0, s => s <= 3) == 2`	B	error[E0302]: expected `Cut<0..3>`, found `Int`
 prefix.FillPrefix.prefix: `domain D = 0..3; var f = Prefix<D, Int>.filling(); f.prefix(0) == 0`	J	error[E0302]: expected `Cut<D>`, found `Int`
