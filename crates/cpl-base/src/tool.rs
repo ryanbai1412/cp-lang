@@ -125,6 +125,7 @@ impl Job {
 /// What an outline entry declares (editor/core.md section 8).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SymbolKind {
+    Module,
     Function,
     Struct,
     Enum,

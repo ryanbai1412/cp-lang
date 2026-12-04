@@ -26,7 +26,10 @@ fn item(it: &ast::Item) -> Option<OutlineItem> {
         D::TypeAlias(_) => SymbolKind::TypeAlias,
         D::Const(_) => SymbolKind::Constant,
         D::Impl(_) => SymbolKind::Impl,
-        D::Domain(_) | D::Mod(_) | D::Extern(_) | D::Use(_) => return None,
+        D::Domain(_) => SymbolKind::TypeAlias,
+        D::Mod(_) => SymbolKind::Module,
+        D::Extern(_) => SymbolKind::Function,
+        D::Use(_) => return None,
     };
     let (name, name_range) = if let D::Impl(i) = &decl {
         let ty = i.self_ty()?;
@@ -59,13 +62,10 @@ fn members(decl: &ast::Decl) -> Vec<OutlineItem> {
         D::Trait(t) => (Vec::new(), t.fields(), t.members()),
         D::Context(c) => (Vec::new(), c.fields(), c.members()),
         D::Impl(i) => (Vec::new(), Vec::new(), i.members()),
-        D::Fn(_)
-        | D::TypeAlias(_)
-        | D::Const(_)
-        | D::Domain(_)
-        | D::Mod(_)
-        | D::Extern(_)
-        | D::Use(_) => return Vec::new(),
+        D::Mod(m) => return m.items().filter_map(|i| item(&i)).collect(),
+        D::Fn(_) | D::TypeAlias(_) | D::Const(_) | D::Domain(_) | D::Extern(_) | D::Use(_) => {
+            return Vec::new()
+        }
     };
     let leaf = |kind, name: Option<cpl_syntax::SyntaxToken>, node: &SyntaxNode| {
         let name = name?;

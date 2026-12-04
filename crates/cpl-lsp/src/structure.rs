@@ -516,6 +516,7 @@ fn completion(c: &Completion, at: &Doc, enc: Encoding) -> Value {
 
 fn symbol(item: &OutlineItem, at: &Doc, enc: Encoding) -> Value {
     let kind: i64 = match item.kind {
+        SymbolKind::Module => 2,
         SymbolKind::Impl => 5,
         SymbolKind::Method => 6,
         SymbolKind::Field => 8,

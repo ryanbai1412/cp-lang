@@ -136,6 +136,29 @@ fn the_outline_keeps_items_around_a_broken_body() {
 }
 
 #[test]
+fn the_outline_lists_every_named_item() {
+    use crate::SymbolKind;
+    let mut ws = Workspace::closed();
+    let text = "domain Town = 1..=4\nextern fn compare(a: Int, b: Int) -> Int\nmod m:\n    pub fn g() -> Int = 1\nuse m.{g}\n";
+    let f = set(&mut ws, text);
+    let s = ws.snapshot();
+    let outline = s.file(&f).unwrap().outline().unwrap();
+    let names: Vec<_> = outline.iter().map(|i| (i.name.as_str(), i.kind)).collect();
+    assert_eq!(
+        names,
+        [
+            ("Town", SymbolKind::TypeAlias),
+            ("compare", SymbolKind::Function),
+            ("m", SymbolKind::Module)
+        ]
+    );
+    let inner: Vec<_> = (outline[2].children.iter())
+        .map(|c| (c.name.as_str(), c.kind))
+        .collect();
+    assert_eq!(inner, [("g", SymbolKind::Function)]);
+}
+
+#[test]
 fn an_empty_or_one_keyword_file_has_an_empty_outline() {
     let mut ws = Workspace::closed();
     for text in ["", "fn", "struct", "@cache"] {
