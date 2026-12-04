@@ -2204,6 +2204,10 @@ core-04/a-run-time-range-written-twice-is-one-axis.cp	check	next	pass
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	canonical	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	engine	pass	
 core-04/a-run-time-range-written-twice-is-one-axis.cp	run	interp	pass	
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	check	next	pass	
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	canonical	pass	
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	engine	pass	
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	run	interp	pass	
 core-04/a1-walk-fold.cp	check	next	pass	
 core-04/a1-walk-fold.cp	run	canonical	pass	
 core-04/a1-walk-fold.cp	run	cpp	pass	

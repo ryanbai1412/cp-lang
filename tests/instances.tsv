@@ -412,6 +412,7 @@ core-04/a-domain-counts-a-list-of-elements.cp	33	2	33
 core-04/a-list-literal-sets-its-domain-before-an-int-cut-arg.cp	39	2	39
 core-04/a-part-or-a-built-value-returned.cp	37	2	37
 core-04/a-run-time-range-written-twice-is-one-axis.cp	63	2	63
+core-04/a-type-argument-axis-with-run-time-ends-is-declared-before-its-fn.cp	76	3	76
 core-04/a1-walk-fold.cp	44	2	44
 core-04/a11-rebase-reads-from-zero.cp	50	2	50
 core-04/a2-compare-by-order.cp	51	1	51
