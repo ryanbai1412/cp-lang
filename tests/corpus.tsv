@@ -1,1320 +1,1320 @@
-case	stage	config	verdict	note
-corpus/problems/aac4p2/dream.cp	check	next	pass	
-corpus/problems/aac4p2/port.cp	check	next	pass	
-corpus/problems/aac4p3/dream.cp	check	next	pass	
-corpus/problems/aac4p3/port.cp	check	next	pass	
-corpus/problems/aac4p4/dream.cp	check	next	reject	E0302: expected `List<(lane: Lane, at: Hurdle)>`, found `List<Tuple2<Lane, Hurdle>>`
-corpus/problems/aac4p4/port.cp	check	next	pass	
-corpus/problems/aac4p5/port.cp	check	next	pass	
-corpus/problems/aac4p6/dream.cp	check	next	reject	E0203: `I` has no member `label`
-corpus/problems/aac4p6/port.cp	check	next	pass	
-corpus/problems/aac5p2/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/aac5p2/port.cp	check	next	pass	
-corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/aac5p3/port.cp	check	next	pass	
-corpus/problems/aac5p4/dream.cp	check	next	pass	
-corpus/problems/aac5p4/port.cp	check	next	pass	
-corpus/problems/abc476g/port.cp	check	next	pass	
-corpus/problems/abc478e/port.cp	check	next	pass	
-corpus/problems/abc479e/port.cp	check	next	pass	
-corpus/problems/abc480f/port.cp	check	next	pass	
-corpus/problems/abc481f/port.cp	check	next	pass	
-corpus/problems/abc481g/dream.cp	check	next	pass	
-corpus/problems/abc481g/port.cp	check	next	pass	
-corpus/problems/acc7p3/port.cp	check	next	pass	
-corpus/problems/agc077a/dream.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)
-corpus/problems/agc077a/port.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)
-corpus/problems/agc077c/dream.cp	check	next	pass	
-corpus/problems/agc077c/port.cp	check	next	pass	
-corpus/problems/agc079a/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/agc079a/port.cp	check	next	pass	
-corpus/problems/agc079c/dream.cp	check	next	reject	E0501: a nested fn with a `mut` parameter
-corpus/problems/agc079c/port.cp	check	next	pass	
-corpus/problems/apio07p1/port.cp	check	next	pass	
-corpus/problems/apio07p2/port.cp	check	next	pass	
-corpus/problems/apio07p3/port.cp	check	next	reject	E0201: `Bool` is a type, not a value
-corpus/problems/apio09p1/port.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/apio09p2/dream.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?Tuple2<Cut<X>, I>>>` has no member `scan`
-corpus/problems/apio09p2/port.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?Tuple2<Cut<X>, I>>>` has no member `scan`
-corpus/problems/apio09p3/dream.cp	check	next	pass	
-corpus/problems/apio09p3/port.cp	check	next	pass	
-corpus/problems/apio23p1/dream.cp	check	next	pass	
-corpus/problems/apio23p1/port.cp	check	next	pass	
-corpus/problems/apio23p2/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_e/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_e/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_f/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_f/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/atcoder_dp_g/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_h/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_h/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_i/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_j/dream.cp	check	next	reject	E0203: `Count` has no member `label`
-corpus/problems/atcoder_dp_j/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_k/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_k/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_l/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_l/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_m/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_m/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_n/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_n/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_o/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_o/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_p/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_p/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_r/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_s/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_s/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_t/dream.cp	check	next	reject	E0203: `Gap` has no member `label`
-corpus/problems/atcoder_dp_t/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_u/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_u/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_v/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/atcoder_dp_v/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_w/dream.cp	check	next	reject	E0302: expected `(l: Pos, a: Int)`, found `(l: Pos, a: -1000000000..=1000000000)`
-corpus/problems/atcoder_dp_w/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_x/dream.cp	check	next	reject	E0203: `Weight` has no member `label`
-corpus/problems/atcoder_dp_x/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_y/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_y/port.cp	check	next	pass	
-corpus/problems/atcoder_dp_z/dream.cp	check	next	pass	
-corpus/problems/atcoder_dp_z/port.cp	check	next	pass	
-corpus/problems/btoi04p3/port.cp	check	next	pass	
-corpus/problems/btoi06p5/port.cp	check	next	pass	
-corpus/problems/btoi08p6/port.cp	check	next	pass	
-corpus/problems/btoi15p2/port.cp	check	next	pass	
-corpus/problems/btoi15p3/dream.cp	check	next	pass	
-corpus/problems/btoi15p3/port.cp	check	next	pass	
-corpus/problems/btoi16p1/port.cp	check	next	pass	
-corpus/problems/btoi17p1/port.cp	check	next	pass	
-corpus/problems/btoi17p2/dream.cp	check	next	reject	E0302: expected `Array<Gap, Array<Tuple2<Slot, Slot>, ?Int>>`, found `?Int`
-corpus/problems/btoi17p2/port.cp	check	next	pass	
-corpus/problems/btoi17p3/port.cp	check	next	pass	
-corpus/problems/btoi17p4/port.cp	check	next	pass	
-corpus/problems/btoi17p5/port.cp	check	next	pass	
-corpus/problems/btoi17p6/dream.cp	check	next	reject	E0501: `(count: Int, near: Int)` meeting `Seq` by its fields
-corpus/problems/btoi17p6/port.cp	check	next	pass	
-corpus/problems/btoi18p1/port.cp	check	next	pass	
-corpus/problems/btoi18p2/port.cp	check	next	pass	
-corpus/problems/btoi18p3/port.cp	check	next	pass	
-corpus/problems/btoi18p4/dream.cp	check	next	pass	
-corpus/problems/btoi18p4/port.cp	check	next	pass	
-corpus/problems/btoi18p6/port.cp	check	next	pass	
-corpus/problems/btoi19p2/port.cp	check	next	pass	
-corpus/problems/btoi19p3/port.cp	check	next	pass	
-corpus/problems/btoi19p4/port.cp	check	next	pass	
-corpus/problems/btoi19p5/port.cp	check	next	pass	
-corpus/problems/btoi19p6/port.cp	check	next	reject	E0501: Try
-corpus/problems/btoi20p3/dream.cp	check	next	reject	E0203: `_` has no member `u`
-corpus/problems/btoi20p3/port.cp	check	next	pass	
-corpus/problems/canada21p5/port.cp	check	next	pass	
-corpus/problems/ccc00s5/port.cp	check	next	pass	
-corpus/problems/ccc01s5/port.cp	check	next	pass	
-corpus/problems/ccc02s4/dream.cp	check	next	pass	
-corpus/problems/ccc02s4hard/port.cp	check	next	pass	
-corpus/problems/ccc03s4/dream.cp	check	next	pass	
-corpus/problems/ccc03s4/port.cp	check	next	pass	
-corpus/problems/ccc04s5/dream.cp	check	next	pass	
-corpus/problems/ccc04s5/port.cp	check	next	pass	
-corpus/problems/ccc05s5/port.cp	check	next	pass	
-corpus/problems/ccc10s4/port.cp	check	next	pass	
-corpus/problems/ccc14s4/port.cp	check	next	pass	
-corpus/problems/ccc17s4/port.cp	check	next	pass	
-corpus/problems/ccc18s2/port.cp	check	next	pass	
-corpus/problems/ccc18s3/port.cp	check	next	pass	
-corpus/problems/ccc18s4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
-corpus/problems/ccc18s4/port.cp	check	next	pass	
-corpus/problems/ccc18s5/port.cp	check	next	pass	
-corpus/problems/ccc19s2/dream.cp	check	next	pass	
-corpus/problems/ccc19s2/port.cp	check	next	pass	
-corpus/problems/ccc19s3/port.cp	check	next	pass	
-corpus/problems/ccc19s4/port.cp	check	next	pass	
-corpus/problems/ccc19s5/port.cp	check	next	pass	
-corpus/problems/ccc19s5hard/port.cp	check	next	pass	
-corpus/problems/ccc20s1/port.cp	check	next	pass	
-corpus/problems/ccc20s2/port.cp	check	next	pass	
-corpus/problems/ccc20s2hard/port.cp	check	next	pass	
-corpus/problems/ccc20s3/port.cp	check	next	pass	
-corpus/problems/ccc20s4/dream.cp	check	next	pass	
-corpus/problems/ccc20s4/port.cp	check	next	pass	
-corpus/problems/ccc20s5/port.cp	check	next	pass	
-corpus/problems/ccc21s2/port.cp	check	next	pass	
-corpus/problems/ccc21s3/port.cp	check	next	pass	
-corpus/problems/ccc21s4/port.cp	check	next	pass	
-corpus/problems/ccc21s5/port.cp	check	next	pass	
-corpus/problems/ccc22s2/port.cp	check	next	pass	
-corpus/problems/ccc22s3/port.cp	check	next	pass	
-corpus/problems/ccc22s4/port.cp	check	next	pass	
-corpus/problems/ccc22s5/port.cp	check	next	pass	
-corpus/problems/ccc23s1/port.cp	check	next	pass	
-corpus/problems/ccc23s2/port.cp	check	next	pass	
-corpus/problems/ccc23s3/port.cp	check	next	pass	
-corpus/problems/ccc23s4/port.cp	check	next	pass	
-corpus/problems/ccc23s5/port.cp	check	next	pass	
-corpus/problems/ccc96s3/port.cp	check	next	pass	
-corpus/problems/ccc99s5/port.cp	check	next	pass	
-corpus/problems/cco01p4io/port.cp	check	next	pass	
-corpus/problems/cco02p3/port.cp	check	next	pass	
-corpus/problems/cco03p4/port.cp	check	next	pass	
-corpus/problems/cco04p1/port.cp	check	next	pass	
-corpus/problems/cco04p2/port.cp	check	next	pass	
-corpus/problems/cco04p4/dream.cp	check	next	pass	
-corpus/problems/cco04p4/port.cp	check	next	pass	
-corpus/problems/cco05p4/port.cp	check	next	pass	
-corpus/problems/cco05p6/port.cp	check	next	pass	
-corpus/problems/cco07p5/port.cp	check	next	pass	
-corpus/problems/cco09p4/port.cp	check	next	pass	
-corpus/problems/cco16p2/port.cp	check	next	pass	
-corpus/problems/cco16p3/port.cp	check	next	pass	
-corpus/problems/cco16p4/dream.cp	check	next	pass	
-corpus/problems/cco16p4/port.cp	check	next	pass	
-corpus/problems/cco16p5/port.cp	check	next	pass	
-corpus/problems/cco16p6/port.cp	check	next	pass	
-corpus/problems/cco17p1/port.cp	check	next	pass	
-corpus/problems/cco17p2/port.cp	check	next	pass	
-corpus/problems/cco17p3/port.cp	check	next	pass	
-corpus/problems/cco17p4/port.cp	check	next	pass	
-corpus/problems/cco17p5/port.cp	check	next	pass	
-corpus/problems/cco18p1/port.cp	check	next	pass	
-corpus/problems/cco18p2/port.cp	check	next	pass	
-corpus/problems/cco18p4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
-corpus/problems/cco18p4/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/cco18p5/port.cp	check	next	pass	
-corpus/problems/cco18p6/port.cp	check	next	pass	
-corpus/problems/cco19p1/port.cp	check	next	pass	
-corpus/problems/cco19p2/port.cp	check	next	pass	
-corpus/problems/cco19p3/port.cp	check	next	pass	
-corpus/problems/cco19p4/port.cp	check	next	pass	
-corpus/problems/cco19p5/dream.cp	check	next	reject	E0601: `out` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-corpus/problems/cco19p5/port.cp	check	next	pass	
-corpus/problems/cco19p6/port.cp	check	next	pass	
-corpus/problems/cco20p1/port.cp	check	next	pass	
-corpus/problems/cco20p2/port.cp	check	next	pass	
-corpus/problems/cco20p4/dream.cp	check	next	pass	
-corpus/problems/cco20p4/port.cp	check	next	pass	
-corpus/problems/cco20p5/dream.cp	check	next	pass	
-corpus/problems/cco20p5/port.cp	check	next	pass	
-corpus/problems/cco21p1/port.cp	check	next	pass	
-corpus/problems/cco21p2/dream.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
-corpus/problems/cco21p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
-corpus/problems/cco21p3/port.cp	check	next	pass	
-corpus/problems/cco21p4/dream.cp	check	next	pass	
-corpus/problems/cco21p4/port.cp	check	next	pass	
-corpus/problems/cco21p5/dream.cp	check	next	pass	
-corpus/problems/cco21p5/port.cp	check	next	pass	
-corpus/problems/cco22p1/port.cp	check	next	pass	
-corpus/problems/cco22p2/port.cp	check	next	pass	
-corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cco22p4/port.cp	check	next	pass	
-corpus/problems/cco22p5/port.cp	check	next	pass	
-corpus/problems/cco23p1/port.cp	check	next	pass	
-corpus/problems/cco23p2/port.cp	check	next	pass	
-corpus/problems/cco23p4/port.cp	check	next	pass	
-corpus/problems/cco23p5/port.cp	check	next	pass	
-corpus/problems/cco23p6/port.cp	check	next	pass	
-corpus/problems/cco24p1/dream.cp	check	next	pass	
-corpus/problems/cco24p1/port.cp	check	next	pass	
-corpus/problems/cco24p2/port.cp	check	next	pass	
-corpus/problems/cco24p4/port.cp	check	next	pass	
-corpus/problems/cco24p5/port.cp	check	next	pass	
-corpus/problems/ceoi09p3/port.cp	check	next	pass	
-corpus/problems/ceoi17p2/dream.cp	check	next	pass	
-corpus/problems/ceoi17p2/port.cp	check	next	pass	
-corpus/problems/ceoi18p1/dream.cp	check	next	reject	E0606: `1..=50` does not implement `Add`
-corpus/problems/ceoi18p1/port.cp	check	next	pass	
-corpus/problems/ceoi18p5/port.cp	check	next	pass	
-corpus/problems/ceoi19pp1/dream.cp	check	next	pass	
-corpus/problems/ceoi19pp1/port.cp	check	next	pass	
-corpus/problems/ceoi19pp2/port.cp	check	next	pass	
-corpus/problems/ceoi22p1/dream.cp	check	next	pass	
-corpus/problems/ceoi22p1/port.cp	check	next	pass	
-corpus/problems/ceoi22p2/port.cp	check	next	pass	
-corpus/problems/ceoi22p3/dream.cp	check	next	pass	
-corpus/problems/ceoi22p3/port.cp	check	next	pass	
-corpus/problems/ceoi22p5/port.cp	check	next	pass	
-corpus/problems/cf1146h/dream.cp	check	next	pass	
-corpus/problems/cf1146h/port.cp	check	next	pass	
-corpus/problems/cf1284e/dream.cp	check	next	reject	E0201: `ByAngle` is a type, not a value
-corpus/problems/cf1284e/port.cp	check	next	pass	
-corpus/problems/cf1404e/dream.cp	check	next	pass	
-corpus/problems/cf1404e/port.cp	check	next	pass	
-corpus/problems/cf1909g/dream.cp	check	next	pass	
-corpus/problems/cf1909g/port.cp	check	next	pass	
-corpus/problems/cf1943b/dream.cp	check	next	pass	
-corpus/problems/cf1943b/port.cp	check	next	pass	
-corpus/problems/cf1984e/dream.cp	check	next	reject	E0302: expected `Int`, found `Range<Int>`
-corpus/problems/cf1984e/port.cp	check	next	pass	
-corpus/problems/cf2002e/dream.cp	check	next	pass	
-corpus/problems/cf2002e/port.cp	check	next	pass	
-corpus/problems/cf2006d/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2006d/port.cp	check	next	pass	
-corpus/problems/cf2021d/dream.cp	check	next	pass	
-corpus/problems/cf2021d/port.cp	check	next	pass	
-corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
-corpus/problems/cf2022c/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
-corpus/problems/cf2022e1/dream.cp	check	next	pass	
-corpus/problems/cf2022e1/port.cp	check	next	pass	
-corpus/problems/cf2035f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2035f/port.cp	check	next	pass	
-corpus/problems/cf2039f1/dream.cp	check	next	pass	
-corpus/problems/cf2039f1/port.cp	check	next	pass	
-corpus/problems/cf2053f/dream.cp	check	next	pass	
-corpus/problems/cf2053f/port.cp	check	next	pass	
-corpus/problems/cf2053i1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2053i1/port.cp	check	next	pass	
-corpus/problems/cf2057d/dream.cp	check	next	reject	E0606: `Span` does not implement `Zero`
-corpus/problems/cf2057d/port.cp	check	next	pass	
-corpus/problems/cf2057e2/dream.cp	check	next	pass	
-corpus/problems/cf2057e2/port.cp	check	next	pass	
-corpus/problems/cf2057f/dream.cp	check	next	pass	
-corpus/problems/cf2057f/port.cp	check	next	pass	
-corpus/problems/cf2057h/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `List<0..=1000000000>`
-corpus/problems/cf2057h/port.cp	check	next	pass	
-corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2062e1/port.cp	check	next	pass	
-corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2062e2/port.cp	check	next	pass	
-corpus/problems/cf2062f/dream.cp	check	next	reject	E0201: no `start` in scope
-corpus/problems/cf2062f/port.cp	check	next	pass	
-corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called
-corpus/problems/cf2062g/port.cp	check	next	pass	
-corpus/problems/cf2062h/dream.cp	check	next	pass	
-corpus/problems/cf2062h/port.cp	check	next	pass	
-corpus/problems/cf2066b/dream.cp	check	next	pass	
-corpus/problems/cf2066b/port.cp	check	next	pass	
-corpus/problems/cf2066c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2066c/port.cp	check	next	pass	
-corpus/problems/cf2066d1/dream.cp	check	next	pass	
-corpus/problems/cf2066d1/port.cp	check	next	pass	
-corpus/problems/cf2066d2/dream.cp	check	next	reject	E0304: `?Time` cannot be called
-corpus/problems/cf2066d2/port.cp	check	next	pass	
-corpus/problems/cf2066e/dream.cp	check	next	pass	
-corpus/problems/cf2066e/port.cp	check	next	pass	
-corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2069c/dream.cp	check	next	pass	
-corpus/problems/cf2069c/port.cp	check	next	pass	
-corpus/problems/cf2069e/dream.cp	check	next	pass	
-corpus/problems/cf2069e/port.cp	check	next	pass	
-corpus/problems/cf2069f/dream.cp	check	next	pass	
-corpus/problems/cf2069f/port.cp	check	next	pass	
-corpus/problems/cf2084a/dream.cp	check	next	pass	
-corpus/problems/cf2084a/port.cp	check	next	pass	
-corpus/problems/cf2084b/dream.cp	check	next	pass	
-corpus/problems/cf2084b/port.cp	check	next	pass	
-corpus/problems/cf2084c/dream.cp	check	next	pass	
-corpus/problems/cf2084c/port.cp	check	next	pass	
-corpus/problems/cf2084d/dream.cp	check	next	pass	
-corpus/problems/cf2084d/port.cp	check	next	pass	
-corpus/problems/cf2084e/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2084e/port.cp	check	next	pass	
-corpus/problems/cf2084f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2084f/port.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2084g1/dream.cp	check	next	reject	E0203: `P` has no member `label`
-corpus/problems/cf2084g1/port.cp	check	next	reject	E0606: `?1..=n` does not implement `Domain`
-corpus/problems/cf2084g2/dream.cp	check	next	reject	E0203: `P` has no member `label`
-corpus/problems/cf2084g2/port.cp	check	next	pass	
-corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate
-corpus/problems/cf2084h/port.cp	check	next	pass	
-corpus/problems/cf2089a/dream.cp	check	next	pass	
-corpus/problems/cf2089a/port.cp	check	next	pass	
-corpus/problems/cf2089b1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2089b1/port.cp	check	next	pass	
-corpus/problems/cf2089b2/dream.cp	check	next	pass	
-corpus/problems/cf2089b2/port.cp	check	next	pass	
-corpus/problems/cf2089c1/dream.cp	check	next	pass	
-corpus/problems/cf2089c1/port.cp	check	next	pass	
-corpus/problems/cf2089c2/dream.cp	check	next	pass	
-corpus/problems/cf2089c2/port.cp	check	next	pass	
-corpus/problems/cf2089d/dream.cp	check	next	pass	
-corpus/problems/cf2089d/port.cp	check	next	pass	
-corpus/problems/cf2089e/dream.cp	check	next	pass	
-corpus/problems/cf2089e/port.cp	check	next	pass	
-corpus/problems/cf2096a/dream.cp	check	next	pass	
-corpus/problems/cf2096a/port.cp	check	next	pass	
-corpus/problems/cf2096b/dream.cp	check	next	reject	E0201: no `sorted` in scope
-corpus/problems/cf2096b/port.cp	check	next	pass	
-corpus/problems/cf2096c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/cf2096c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/cf2096d/dream.cp	check	next	pass	
-corpus/problems/cf2096d/port.cp	check	next	pass	
-corpus/problems/cf2096e/dream.cp	check	next	pass	
-corpus/problems/cf2096e/port.cp	check	next	pass	
-corpus/problems/cf2096f/dream.cp	check	next	reject	E0606: `Cut<V>` does not implement `Bounded`
-corpus/problems/cf2096f/port.cp	check	next	pass	
-corpus/problems/cf2096g/dream.cp	check	next	pass	
-corpus/problems/cf2096g/port.cp	check	next	pass	
-corpus/problems/cf2096h/dream.cp	check	next	pass	
-corpus/problems/cf2096h/port.cp	check	next	pass	
-corpus/problems/cf2101a/dream.cp	check	next	pass	
-corpus/problems/cf2101a/port.cp	check	next	pass	
-corpus/problems/cf2101b/dream.cp	check	next	pass	
-corpus/problems/cf2101b/port.cp	check	next	pass	
-corpus/problems/cf2101c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/cf2101c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/cf2101d/dream.cp	check	next	pass	
-corpus/problems/cf2101d/port.cp	check	next	pass	
-corpus/problems/cf2101e/dream.cp	check	next	pass	
-corpus/problems/cf2101e/port.cp	check	next	pass	
-corpus/problems/cf2101f/dream.cp	check	next	pass	
-corpus/problems/cf2101f/port.cp	check	next	pass	
-corpus/problems/cf2115a/dream.cp	check	next	pass	
-corpus/problems/cf2115a/port.cp	check	next	pass	
-corpus/problems/cf2115b/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2115b/port.cp	check	next	pass	
-corpus/problems/cf2115c/dream.cp	check	next	reject	E0302: expected `Array<Tuple2<0..=shines, 0..n>, F64>`, found `Array<Tuple2<0..=shines, 0..n>, F64>`
-corpus/problems/cf2115c/port.cp	check	next	pass	
-corpus/problems/cf2115d/dream.cp	check	next	pass	
-corpus/problems/cf2115d/port.cp	check	next	pass	
-corpus/problems/cf2115e/dream.cp	check	next	pass	
-corpus/problems/cf2115e/port.cp	check	next	pass	
-corpus/problems/cf2115f1/dream.cp	check	next	pass	
-corpus/problems/cf2115f1/port.cp	check	next	pass	
-corpus/problems/cf2124a/dream.cp	check	next	pass	
-corpus/problems/cf2124a/port.cp	check	next	pass	
-corpus/problems/cf2124b/dream.cp	check	next	pass	
-corpus/problems/cf2124b/port.cp	check	next	pass	
-corpus/problems/cf2124c/dream.cp	check	next	pass	
-corpus/problems/cf2124c/port.cp	check	next	pass	
-corpus/problems/cf2124d/dream.cp	check	next	reject	E0606: `Gen<Slice<Array<0..n, 1..=200000>>>` does not implement `Indexed`
-corpus/problems/cf2124d/port.cp	check	next	pass	
-corpus/problems/cf2124e/dream.cp	check	next	pass	
-corpus/problems/cf2124e/port.cp	check	next	pass	
-corpus/problems/cf2124f1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2124f1/port.cp	check	next	pass	
-corpus/problems/cf2124f2/dream.cp	check	next	pass	
-corpus/problems/cf2124f2/port.cp	check	next	pass	
-corpus/problems/cf2124g/dream.cp	check	next	pass	
-corpus/problems/cf2124g/port.cp	check	next	pass	
-corpus/problems/cf2124h/dream.cp	check	next	pass	
-corpus/problems/cf2124h/port.cp	check	next	pass	
-corpus/problems/cf2124i/dream.cp	check	next	pass	
-corpus/problems/cf2124i/port.cp	check	next	pass	
-corpus/problems/cf2127a/dream.cp	check	next	pass	
-corpus/problems/cf2127a/port.cp	check	next	pass	
-corpus/problems/cf2127b/dream.cp	check	next	pass	
-corpus/problems/cf2127b/port.cp	check	next	pass	
-corpus/problems/cf2127c/dream.cp	check	next	pass	
-corpus/problems/cf2127c/port.cp	check	next	pass	
-corpus/problems/cf2127d/dream.cp	check	next	pass	
-corpus/problems/cf2127d/port.cp	check	next	pass	
-corpus/problems/cf2127e/dream.cp	check	next	pass	
-corpus/problems/cf2127e/port.cp	check	next	pass	
-corpus/problems/cf2127f/dream.cp	check	next	pass	
-corpus/problems/cf2127f/port.cp	check	next	pass	
-corpus/problems/cf2127h/dream.cp	check	next	reject	E0302: expected `Array<Deg, Int>`, found `Row<Deg, Deg, Int>`
-corpus/problems/cf2127h/port.cp	check	next	pass	
-corpus/problems/cf2129a/dream.cp	check	next	pass	
-corpus/problems/cf2129a/port.cp	check	next	pass	
-corpus/problems/cf2129b/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2129b/port.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2129c1/dream.cp	check	next	pass	
-corpus/problems/cf2129c1/port.cp	check	next	pass	
-corpus/problems/cf2129c3/dream.cp	check	next	pass	
-corpus/problems/cf2129c3/port.cp	check	next	pass	
-corpus/problems/cf2129d/dream.cp	check	next	pass	
-corpus/problems/cf2129d/port.cp	check	next	pass	
-corpus/problems/cf2129e/dream.cp	check	next	reject	E0203: `V` has no member `label`
-corpus/problems/cf2129e/port.cp	check	next	pass	
-corpus/problems/cf2129f1/dream.cp	check	next	reject	E0606: `Set<Query>` does not implement `Ord`
-corpus/problems/cf2129f1/port.cp	check	next	pass	
-corpus/problems/cf2129f2/dream.cp	check	next	reject	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`
-corpus/problems/cf2129f2/port.cp	check	next	pass	
-corpus/problems/cf2135a/dream.cp	check	next	pass	
-corpus/problems/cf2135a/port.cp	check	next	pass	
-corpus/problems/cf2135b/dream.cp	check	next	pass	
-corpus/problems/cf2135b/port.cp	check	next	pass	
-corpus/problems/cf2135c/dream.cp	check	next	pass	
-corpus/problems/cf2135c/port.cp	check	next	pass	
-corpus/problems/cf2135d1/dream.cp	check	next	pass	
-corpus/problems/cf2135d1/port.cp	check	next	pass	
-corpus/problems/cf2135e1/dream.cp	check	next	pass	
-corpus/problems/cf2135e1/port.cp	check	next	pass	
-corpus/problems/cf2135e2/dream.cp	check	next	pass	
-corpus/problems/cf2135e2/port.cp	check	next	pass	
-corpus/problems/cf2135f/dream.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`
-corpus/problems/cf2135f/port.cp	check	next	reject	E0501: decorator `@droppable`
-corpus/problems/cf2137a/dream.cp	check	next	pass	
-corpus/problems/cf2137a/port.cp	check	next	pass	
-corpus/problems/cf2137b/dream.cp	check	next	pass	
-corpus/problems/cf2137b/port.cp	check	next	pass	
-corpus/problems/cf2137c/dream.cp	check	next	pass	
-corpus/problems/cf2137c/port.cp	check	next	pass	
-corpus/problems/cf2137d/dream.cp	check	next	pass	
-corpus/problems/cf2137d/port.cp	check	next	pass	
-corpus/problems/cf2137e/dream.cp	check	next	pass	
-corpus/problems/cf2137e/port.cp	check	next	pass	
-corpus/problems/cf2137f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2137f/port.cp	check	next	pass	
-corpus/problems/cf2137g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2137g/port.cp	check	next	pass	
-corpus/problems/cf2138a/dream.cp	check	next	pass	
-corpus/problems/cf2138a/port.cp	check	next	pass	
-corpus/problems/cf2138b/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2138b/port.cp	check	next	pass	
-corpus/problems/cf2138c1/dream.cp	check	next	pass	
-corpus/problems/cf2138c1/port.cp	check	next	pass	
-corpus/problems/cf2138d/dream.cp	check	next	pass	
-corpus/problems/cf2138d/port.cp	check	next	pass	
-corpus/problems/cf2138e1/dream.cp	check	next	reject	E0501: Try
-corpus/problems/cf2138e1/port.cp	check	next	pass	
-corpus/problems/cf2138e2/dream.cp	check	next	reject	E0501: Try
-corpus/problems/cf2138e2/port.cp	check	next	pass	
-corpus/problems/cf2138f/dream.cp	check	next	pass	
-corpus/problems/cf2138f/port.cp	check	next	pass	
-corpus/problems/cf2147a/dream.cp	check	next	pass	
-corpus/problems/cf2147a/port.cp	check	next	pass	
-corpus/problems/cf2147b/dream.cp	check	next	reject	E0606: `Range<Int>` does not implement `Add`
-corpus/problems/cf2147b/port.cp	check	next	pass	
-corpus/problems/cf2147c/dream.cp	check	next	pass	
-corpus/problems/cf2147c/port.cp	check	next	pass	
-corpus/problems/cf2147d/dream.cp	check	next	pass	
-corpus/problems/cf2147d/port.cp	check	next	pass	
-corpus/problems/cf2147e/dream.cp	check	next	pass	
-corpus/problems/cf2147e/port.cp	check	next	pass	
-corpus/problems/cf2147f/dream.cp	check	next	reject	E0201: no `a` in scope
-corpus/problems/cf2147f/port.cp	check	next	pass	
-corpus/problems/cf2147g/dream.cp	check	next	pass	
-corpus/problems/cf2147g/port.cp	check	next	pass	
-corpus/problems/cf2147h/dream.cp	check	next	pass	
-corpus/problems/cf2147h/port.cp	check	next	pass	
-corpus/problems/cf2150a/dream.cp	check	next	pass	
-corpus/problems/cf2150a/port.cp	check	next	pass	
-corpus/problems/cf2150b/dream.cp	check	next	pass	
-corpus/problems/cf2150b/port.cp	check	next	pass	
-corpus/problems/cf2150c/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2150c/port.cp	check	next	pass	
-corpus/problems/cf2150d/dream.cp	check	next	pass	
-corpus/problems/cf2150d/port.cp	check	next	pass	
-corpus/problems/cf2150e1/dream.cp	check	next	pass	
-corpus/problems/cf2150e1/port.cp	check	next	pass	
-corpus/problems/cf2150e2/dream.cp	check	next	pass	
-corpus/problems/cf2150e2/port.cp	check	next	pass	
-corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2150f/port.cp	check	next	pass	
-corpus/problems/cf2150g/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2150g/port.cp	check	next	pass	
-corpus/problems/cf2152a/dream.cp	check	next	pass	
-corpus/problems/cf2152a/port.cp	check	next	pass	
-corpus/problems/cf2152b/dream.cp	check	next	pass	
-corpus/problems/cf2152b/port.cp	check	next	pass	
-corpus/problems/cf2152c/dream.cp	check	next	pass	
-corpus/problems/cf2152c/port.cp	check	next	pass	
-corpus/problems/cf2152d/dream.cp	check	next	pass	
-corpus/problems/cf2152d/port.cp	check	next	pass	
-corpus/problems/cf2152e/dream.cp	check	next	pass	
-corpus/problems/cf2152e/port.cp	check	next	pass	
-corpus/problems/cf2152f/dream.cp	check	next	pass	
-corpus/problems/cf2152f/port.cp	check	next	pass	
-corpus/problems/cf2152g/dream.cp	check	next	reject	E0603: `monster` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`
-corpus/problems/cf2152g/port.cp	check	next	pass	
-corpus/problems/cf2152h1/dream.cp	check	next	pass	
-corpus/problems/cf2152h1/port.cp	check	next	pass	
-corpus/problems/cf2152h2/dream.cp	check	next	pass	
-corpus/problems/cf2152h2/port.cp	check	next	reject	E0501: an operator on `Cut<a range with run-time ends>` (its operator trait)
-corpus/problems/cf2157a/dream.cp	check	next	pass	
-corpus/problems/cf2157a/port.cp	check	next	pass	
-corpus/problems/cf2157b/dream.cp	check	next	pass	
-corpus/problems/cf2157b/port.cp	check	next	pass	
-corpus/problems/cf2157c/dream.cp	check	next	pass	
-corpus/problems/cf2157c/port.cp	check	next	pass	
-corpus/problems/cf2157d/dream.cp	check	next	pass	
-corpus/problems/cf2157d/port.cp	check	next	pass	
-corpus/problems/cf2157e/dream.cp	check	next	pass	
-corpus/problems/cf2157e/port.cp	check	next	pass	
-corpus/problems/cf2157f/dream.cp	check	next	pass	
-corpus/problems/cf2157f/port.cp	check	next	pass	
-corpus/problems/cf2159a/dream.cp	check	next	pass	
-corpus/problems/cf2159a/port.cp	check	next	pass	
-corpus/problems/cf2159b/dream.cp	check	next	reject	E0301: a `0..m` indexes a `[0..n0]` array: index it with a `0..n0`
-corpus/problems/cf2159b/port.cp	check	next	reject	E0301: a `0..m` indexes a `[0..n0]` array: index it with a `0..n0`
-corpus/problems/cf2159c/dream.cp	check	next	pass	
-corpus/problems/cf2159c/port.cp	check	next	pass	
-corpus/problems/cf2159d1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2159d1/port.cp	check	next	pass	
-corpus/problems/cf2159d2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2159d2/port.cp	check	next	pass	
-corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`
-corpus/problems/cf2159e/port.cp	check	next	pass	
-corpus/problems/cf2159f/dream.cp	check	next	pass	
-corpus/problems/cf2159f/port.cp	check	next	pass	
-corpus/problems/cf2165a/dream.cp	check	next	pass	
-corpus/problems/cf2165a/port.cp	check	next	pass	
-corpus/problems/cf2165b/dream.cp	check	next	pass	
-corpus/problems/cf2165b/port.cp	check	next	pass	
-corpus/problems/cf2165c/dream.cp	check	next	pass	
-corpus/problems/cf2165c/port.cp	check	next	pass	
-corpus/problems/cf2165d/dream.cp	check	next	pass	
-corpus/problems/cf2165d/port.cp	check	next	pass	
-corpus/problems/cf2165e/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2165e/port.cp	check	next	pass	
-corpus/problems/cf2165f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2165f/port.cp	check	next	pass	
-corpus/problems/cf2178a/dream.cp	check	next	pass	
-corpus/problems/cf2178a/port.cp	check	next	pass	
-corpus/problems/cf2178b/dream.cp	check	next	pass	
-corpus/problems/cf2178b/port.cp	check	next	pass	
-corpus/problems/cf2178c/dream.cp	check	next	pass	
-corpus/problems/cf2178c/port.cp	check	next	pass	
-corpus/problems/cf2178d/dream.cp	check	next	pass	
-corpus/problems/cf2178d/port.cp	check	next	pass	
-corpus/problems/cf2178e/dream.cp	check	next	pass	
-corpus/problems/cf2178e/port.cp	check	next	pass	
-corpus/problems/cf2178f/dream.cp	check	next	pass	
-corpus/problems/cf2178f/port.cp	check	next	pass	
-corpus/problems/cf2178g/dream.cp	check	next	pass	
-corpus/problems/cf2178g/port.cp	check	next	pass	
-corpus/problems/cf2178h/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2178h/port.cp	check	next	pass	
-corpus/problems/cf2178i/dream.cp	check	next	pass	
-corpus/problems/cf2178i/port.cp	check	next	pass	
-corpus/problems/cf2180a/dream.cp	check	next	pass	
-corpus/problems/cf2180a/port.cp	check	next	pass	
-corpus/problems/cf2180b/dream.cp	check	next	pass	
-corpus/problems/cf2180b/port.cp	check	next	pass	
-corpus/problems/cf2180c/dream.cp	check	next	reject	E0302: expected `0..k`, found `Range<Int>`
-corpus/problems/cf2180c/port.cp	check	next	reject	E0302: expected `0..k`, found `Range<Int>`
-corpus/problems/cf2180d/dream.cp	check	next	pass	
-corpus/problems/cf2180d/port.cp	check	next	pass	
-corpus/problems/cf2180e/dream.cp	check	next	pass	
-corpus/problems/cf2180e/port.cp	check	next	pass	
-corpus/problems/cf2180f1/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/cf2180f1/port.cp	check	next	pass	
-corpus/problems/cf2180f2/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/cf2180f2/port.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/cf2180g/dream.cp	check	next	pass	
-corpus/problems/cf2180g/port.cp	check	next	pass	
-corpus/problems/cf2180h1/dream.cp	check	next	pass	
-corpus/problems/cf2180h1/port.cp	check	next	pass	
-corpus/problems/cf2180h2/dream.cp	check	next	pass	
-corpus/problems/cf2180h2/port.cp	check	next	pass	
-corpus/problems/cf2183a/dream.cp	check	next	pass	
-corpus/problems/cf2183a/port.cp	check	next	pass	
-corpus/problems/cf2183b/dream.cp	check	next	pass	
-corpus/problems/cf2183b/port.cp	check	next	pass	
-corpus/problems/cf2183c/dream.cp	check	next	pass	
-corpus/problems/cf2183c/port.cp	check	next	pass	
-corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`
-corpus/problems/cf2183d1/port.cp	check	next	pass	
-corpus/problems/cf2183d2/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/cf2183d2/port.cp	check	next	pass	
-corpus/problems/cf2183e/dream.cp	check	next	pass	
-corpus/problems/cf2183e/port.cp	check	next	pass	
-corpus/problems/cf2183f/dream.cp	check	next	pass	
-corpus/problems/cf2183f/port.cp	check	next	pass	
-corpus/problems/cf2183g/dream.cp	check	next	pass	
-corpus/problems/cf2183g/port.cp	check	next	pass	
-corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range with run-time ends>`, found `Int`
-corpus/problems/cf2183h/port.cp	check	next	pass	
-corpus/problems/cf2187a/dream.cp	check	next	pass	
-corpus/problems/cf2187a/port.cp	check	next	pass	
-corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cf2187c/dream.cp	check	next	pass	
-corpus/problems/cf2187c/port.cp	check	next	pass	
-corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _
-corpus/problems/cf2187d/port.cp	check	next	pass	
-corpus/problems/cf2187e/dream.cp	check	next	pass	
-corpus/problems/cf2187e/port.cp	check	next	pass	
-corpus/problems/cf2187f1/dream.cp	check	next	pass	
-corpus/problems/cf2187f1/port.cp	check	next	pass	
-corpus/problems/cf2187f2/dream.cp	check	next	pass	
-corpus/problems/cf2187f2/port.cp	check	next	pass	
-corpus/problems/cf2187g/dream.cp	check	next	pass	
-corpus/problems/cf2187g/port.cp	check	next	pass	
-corpus/problems/cf2201a1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2201a1/port.cp	check	next	pass	
-corpus/problems/cf2201a2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2201a2/port.cp	check	next	pass	
-corpus/problems/cf2201b/dream.cp	check	next	pass	
-corpus/problems/cf2201b/port.cp	check	next	pass	
-corpus/problems/cf2201c/dream.cp	check	next	reject	E0606: `Mod<998244353>` does not implement `Pow<0..n>`
-corpus/problems/cf2201c/port.cp	check	next	pass	
-corpus/problems/cf2201d/dream.cp	check	next	pass	
-corpus/problems/cf2201d/port.cp	check	next	pass	
-corpus/problems/cf2201e/dream.cp	check	next	pass	
-corpus/problems/cf2201e/port.cp	check	next	pass	
-corpus/problems/cf2201f1/dream.cp	check	next	pass	
-corpus/problems/cf2201f1/port.cp	check	next	pass	
-corpus/problems/cf2201f2/dream.cp	check	next	pass	
-corpus/problems/cf2201f2/port.cp	check	next	pass	
-corpus/problems/cf2207a/dream.cp	check	next	pass	
-corpus/problems/cf2207a/port.cp	check	next	pass	
-corpus/problems/cf2207b/dream.cp	check	next	pass	
-corpus/problems/cf2207b/port.cp	check	next	pass	
-corpus/problems/cf2207c/dream.cp	check	next	pass	
-corpus/problems/cf2207c/port.cp	check	next	pass	
-corpus/problems/cf2207d/dream.cp	check	next	pass	
-corpus/problems/cf2207d/port.cp	check	next	pass	
-corpus/problems/cf2207e1/dream.cp	check	next	reject	E0606: `List<Int>` does not implement `Add<Array<0..n, 0..=1000000000>>`
-corpus/problems/cf2207e1/port.cp	check	next	pass	
-corpus/problems/cf2207e2/dream.cp	check	next	pass	
-corpus/problems/cf2207e2/port.cp	check	next	pass	
-corpus/problems/cf2207f/dream.cp	check	next	pass	
-corpus/problems/cf2207f/port.cp	check	next	pass	
-corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`
-corpus/problems/cf2207h1/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`
-corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`
-corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`
-corpus/problems/cf2211a/dream.cp	check	next	pass	
-corpus/problems/cf2211a/port.cp	check	next	pass	
-corpus/problems/cf2211b/dream.cp	check	next	reject	E0302: expected `0..x + y`, found `Range<Int>`
-corpus/problems/cf2211b/port.cp	check	next	reject	E0302: expected `0..x + y`, found `Range<Int>`
-corpus/problems/cf2211c1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2211c1/port.cp	check	next	pass	
-corpus/problems/cf2211c2/dream.cp	check	next	pass	
-corpus/problems/cf2211c2/port.cp	check	next	pass	
-corpus/problems/cf2211d/dream.cp	check	next	pass	
-corpus/problems/cf2211d/port.cp	check	next	pass	
-corpus/problems/cf2211e/dream.cp	check	next	pass	
-corpus/problems/cf2211e/port.cp	check	next	pass	
-corpus/problems/cf2211f/dream.cp	check	next	pass	
-corpus/problems/cf2211f/port.cp	check	next	pass	
-corpus/problems/cf2211g/dream.cp	check	next	pass	
-corpus/problems/cf2211g/port.cp	check	next	pass	
-corpus/problems/cf2219a/dream.cp	check	next	pass	
-corpus/problems/cf2219a/port.cp	check	next	pass	
-corpus/problems/cf2219c/dream.cp	check	next	pass	
-corpus/problems/cf2219c/port.cp	check	next	pass	
-corpus/problems/cf2222a/dream.cp	check	next	pass	
-corpus/problems/cf2222a/port.cp	check	next	pass	
-corpus/problems/cf2222b/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2222b/port.cp	check	next	pass	
-corpus/problems/cf2222c/dream.cp	check	next	pass	
-corpus/problems/cf2222c/port.cp	check	next	pass	
-corpus/problems/cf2222d/dream.cp	check	next	pass	
-corpus/problems/cf2222d/port.cp	check	next	pass	
-corpus/problems/cf2222e/dream.cp	check	next	pass	
-corpus/problems/cf2222e/port.cp	check	next	pass	
-corpus/problems/cf2222f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2222f/port.cp	check	next	pass	
-corpus/problems/cf2222g/dream.cp	check	next	pass	
-corpus/problems/cf2222g/port.cp	check	next	pass	
-corpus/problems/cf2229a/dream.cp	check	next	pass	
-corpus/problems/cf2229a/port.cp	check	next	pass	
-corpus/problems/cf2229b/dream.cp	check	next	pass	
-corpus/problems/cf2229b/port.cp	check	next	pass	
-corpus/problems/cf2229c1/dream.cp	check	next	pass	
-corpus/problems/cf2229c1/port.cp	check	next	pass	
-corpus/problems/cf2229c2/dream.cp	check	next	pass	
-corpus/problems/cf2229c2/port.cp	check	next	pass	
-corpus/problems/cf2229d/dream.cp	check	next	pass	
-corpus/problems/cf2229d/port.cp	check	next	pass	
-corpus/problems/cf2229e/dream.cp	check	next	pass	
-corpus/problems/cf2229e/port.cp	check	next	pass	
-corpus/problems/cf2229f/dream.cp	check	next	pass	
-corpus/problems/cf2229f/port.cp	check	next	pass	
-corpus/problems/cf2229g/dream.cp	check	next	pass	
-corpus/problems/cf2229g/port.cp	check	next	pass	
-corpus/problems/cf2229i/dream.cp	check	next	pass	
-corpus/problems/cf2229i/port.cp	check	next	pass	
-corpus/problems/cf2237a/dream.cp	check	next	pass	
-corpus/problems/cf2237a/port.cp	check	next	pass	
-corpus/problems/cf2237b/dream.cp	check	next	pass	
-corpus/problems/cf2237b/port.cp	check	next	pass	
-corpus/problems/cf2237c/dream.cp	check	next	pass	
-corpus/problems/cf2237c/port.cp	check	next	pass	
-corpus/problems/cf2237d/dream.cp	check	next	pass	
-corpus/problems/cf2237d/port.cp	check	next	pass	
-corpus/problems/cf2237e/dream.cp	check	next	pass	
-corpus/problems/cf2237e/port.cp	check	next	pass	
-corpus/problems/cf2237f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/cf2237f/port.cp	check	next	pass	
-corpus/problems/cf2237g/dream.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`
-corpus/problems/cf2237g/port.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`
-corpus/problems/cf2237h/dream.cp	check	next	pass	
-corpus/problems/cf2237h/port.cp	check	next	pass	
-corpus/problems/cf2237i1/dream.cp	check	next	reject	E0102: expected an expression, found `if`
-corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cf2237i2/dream.cp	check	next	reject	E0102: expected an expression, found `if`
-corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cf2245a/dream.cp	check	next	pass	
-corpus/problems/cf2245a/port.cp	check	next	pass	
-corpus/problems/cf2245b/dream.cp	check	next	pass	
-corpus/problems/cf2245b/port.cp	check	next	pass	
-corpus/problems/cf2245c/dream.cp	check	next	pass	
-corpus/problems/cf2245c/port.cp	check	next	pass	
-corpus/problems/cf2245d2/dream.cp	check	next	pass	
-corpus/problems/cf2245d2/port.cp	check	next	pass	
-corpus/problems/cf2245e/dream.cp	check	next	pass	
-corpus/problems/cf2245e/port.cp	check	next	pass	
-corpus/problems/cf2245f/dream.cp	check	next	reject	E0201: no `dp` in scope, and not in the stdlib (yet)
-corpus/problems/cf2245f/port.cp	check	next	pass	
-corpus/problems/cf2255a/dream.cp	check	next	pass	
-corpus/problems/cf2255a/port.cp	check	next	pass	
-corpus/problems/cf2255b/dream.cp	check	next	pass	
-corpus/problems/cf2255b/port.cp	check	next	pass	
-corpus/problems/cf2255c/dream.cp	check	next	pass	
-corpus/problems/cf2255c/port.cp	check	next	pass	
-corpus/problems/cf2255d/dream.cp	check	next	pass	
-corpus/problems/cf2255d/port.cp	check	next	pass	
-corpus/problems/cf2255e1/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2255e1/port.cp	check	next	pass	
-corpus/problems/cf2255e2/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/cf2255e2/port.cp	check	next	pass	
-corpus/problems/cf2255f/dream.cp	check	next	pass	
-corpus/problems/cf2255f/port.cp	check	next	pass	
-corpus/problems/cf2261a/dream.cp	check	next	pass	
-corpus/problems/cf2261a/port.cp	check	next	pass	
-corpus/problems/cf2261b/dream.cp	check	next	pass	
-corpus/problems/cf2261b/port.cp	check	next	pass	
-corpus/problems/cf2261c/dream.cp	check	next	pass	
-corpus/problems/cf2261c/port.cp	check	next	pass	
-corpus/problems/cf2261d1/dream.cp	check	next	pass	
-corpus/problems/cf2261d1/port.cp	check	next	pass	
-corpus/problems/cf2261d2/dream.cp	check	next	pass	
-corpus/problems/cf2261d2/port.cp	check	next	pass	
-corpus/problems/cf2261e/dream.cp	check	next	pass	
-corpus/problems/cf2261e/port.cp	check	next	pass	
-corpus/problems/cf2261f1/dream.cp	check	next	pass	
-corpus/problems/cf2261f1/port.cp	check	next	pass	
-corpus/problems/cf2261g/dream.cp	check	next	pass	
-corpus/problems/cf2261g/port.cp	check	next	pass	
-corpus/problems/cf2261h/dream.cp	check	next	pass	
-corpus/problems/cf2261h/port.cp	check	next	pass	
-corpus/problems/cf2262a1/dream.cp	check	next	pass	
-corpus/problems/cf2262a1/port.cp	check	next	pass	
-corpus/problems/cf2262a2/dream.cp	check	next	pass	
-corpus/problems/cf2262a2/port.cp	check	next	pass	
-corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: expected `I`, found `?I`
-corpus/problems/cf2262b/port.cp	check	next	pass	
-corpus/problems/cf2262c/dream.cp	check	next	pass	
-corpus/problems/cf2262c/port.cp	check	next	pass	
-corpus/problems/cf2262d/dream.cp	check	next	pass	
-corpus/problems/cf2262d/port.cp	check	next	pass	
-corpus/problems/cf2262e/dream.cp	check	next	pass	
-corpus/problems/cf2262e/port.cp	check	next	pass	
-corpus/problems/cf2268a/dream.cp	check	next	pass	
-corpus/problems/cf2268a/port.cp	check	next	pass	
-corpus/problems/cf2268b/dream.cp	check	next	pass	
-corpus/problems/cf2268b/port.cp	check	next	pass	
-corpus/problems/cf2268c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2268c/port.cp	check	next	reject	E0501: a top-level domain that is not declared
-corpus/problems/cf2268d/dream.cp	check	next	pass	
-corpus/problems/cf2268d/port.cp	check	next	pass	
-corpus/problems/cf2268e/dream.cp	check	next	pass	
-corpus/problems/cf2268e/port.cp	check	next	pass	
-corpus/problems/cheerio1s1/port.cp	check	next	pass	
-corpus/problems/cheerio1s2/port.cp	check	next	pass	
-corpus/problems/cheerio1s3/dream.cp	check	next	pass	
-corpus/problems/cheerio1s3/port.cp	check	next	pass	
-corpus/problems/cheerio1s5/port.cp	check	next	pass	
-corpus/problems/coci06c1p6/port.cp	check	next	pass	
-corpus/problems/coci10c7p4/port.cp	check	next	pass	
-corpus/problems/coci11c4p4/port.cp	check	next	pass	
-corpus/problems/coci12c1p4/port.cp	check	next	pass	
-corpus/problems/coci13c1p3/port.cp	check	next	pass	
-corpus/problems/coci20c6p1/port.cp	check	next	pass	
-corpus/problems/coci20c6p2/port.cp	check	next	pass	
-corpus/problems/coci20c6p3/dream.cp	check	next	pass	
-corpus/problems/coci20c6p3/port.cp	check	next	pass	
-corpus/problems/coci20c6p5/port.cp	check	next	pass	
-corpus/problems/coci21c1p1/dream.cp	check	next	pass	
-corpus/problems/coci21c1p1/port.cp	check	next	pass	
-corpus/problems/coci21c1p2/port.cp	check	next	pass	
-corpus/problems/coci21c1p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/coci21c1p4/port.cp	check	next	pass	
-corpus/problems/coci21c1p5/dream.cp	check	next	pass	
-corpus/problems/coci21c1p5/port.cp	check	next	pass	
-corpus/problems/coci21c2p1/port.cp	check	next	pass	
-corpus/problems/coci21c2p2/port.cp	check	next	pass	
-corpus/problems/coci21c2p3/port.cp	check	next	pass	
-corpus/problems/coci21c2p4/dream.cp	check	next	pass	
-corpus/problems/coci21c2p4/port.cp	check	next	pass	
-corpus/problems/coci21c2p5/dream.cp	check	next	pass	
-corpus/problems/coci21c3p1/port.cp	check	next	pass	
-corpus/problems/coci21c3p2/port.cp	check	next	pass	
-corpus/problems/coci21c4p4/dream.cp	check	next	pass	
-corpus/problems/coci21c4p4/port.cp	check	next	pass	
-corpus/problems/coci21c6p1/port.cp	check	next	pass	
-corpus/problems/coci21c6p2/port.cp	check	next	pass	
-corpus/problems/coci21c6p3/port.cp	check	next	pass	
-corpus/problems/coci21c6p5/port.cp	check	next	pass	
-corpus/problems/coci25c3p1/port.cp	check	next	pass	
-corpus/problems/coci25c3p2/port.cp	check	next	pass	
-corpus/problems/coci25c3p3/port.cp	check	next	pass	
-corpus/problems/coci25c3p4/port.cp	check	next	pass	
-corpus/problems/coci25c3p5/port.cp	check	next	pass	
-corpus/problems/coi06p2/port.cp	check	next	pass	
-corpus/problems/coi07p1/port.cp	check	next	pass	
-corpus/problems/cpc21c1p5/port.cp	check	next	pass	
-corpus/problems/csps21p2/port.cp	check	next	pass	
-corpus/problems/ctsc04p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/ctsc06p1/port.cp	check	next	pass	
-corpus/problems/dmopc18c1p6/port.cp	check	next	pass	
-corpus/problems/dmopc19c4p2/port.cp	check	next	pass	
-corpus/problems/dmopc20c4p3/port.cp	check	next	pass	
-corpus/problems/dmopc20c4p4/dream.cp	check	next	pass	
-corpus/problems/dmopc20c4p4/port.cp	check	next	pass	
-corpus/problems/dmopc20c5p2/port.cp	check	next	pass	
-corpus/problems/dmopc20c6p3/port.cp	check	next	pass	
-corpus/problems/dmopc20c6p6/port.cp	check	next	pass	
-corpus/problems/dmopc20c7p1/port.cp	check	next	pass	
-corpus/problems/dmopc20c7p2/port.cp	check	next	pass	
-corpus/problems/dmopc20c7p4/port.cp	check	next	pass	
-corpus/problems/dmopc20c7p5/dream.cp	check	next	pass	
-corpus/problems/dmopc20c7p5/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p1/dream.cp	check	next	pass	
-corpus/problems/dmopc21c2p1/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p5/port.cp	check	next	pass	
-corpus/problems/dmopc21c2p6/port.cp	check	next	pass	
-corpus/problems/dmopc21c4p1/dream.cp	check	next	pass	
-corpus/problems/dmopc21c4p2/dream.cp	check	next	pass	
-corpus/problems/dmopc21c4p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c4p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c5p1/port.cp	check	next	pass	
-corpus/problems/dmopc21c5p2/dream.cp	check	next	pass	
-corpus/problems/dmopc21c5p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c5p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c6p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c6p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c6p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c7p1/port.cp	check	next	pass	
-corpus/problems/dmopc21c7p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c7p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c7p4/port.cp	check	next	pass	
-corpus/problems/dmopc21c8p1/port.cp	check	next	pass	
-corpus/problems/dmopc21c8p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c8p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c8p5/port.cp	check	next	pass	
-corpus/problems/dmopc21c9p1/dream.cp	check	next	pass	
-corpus/problems/dmopc21c9p2/port.cp	check	next	pass	
-corpus/problems/dmopc21c9p3/port.cp	check	next	pass	
-corpus/problems/dmopc21c9p4/port.cp	check	next	pass	
-corpus/problems/dmpg15g6/port.cp	check	next	pass	
-corpus/problems/dmpg16g2/dream.cp	check	next	pass	
-corpus/problems/dmpg16g2/port.cp	check	next	pass	
-corpus/problems/dmpg16s5/port.cp	check	next	pass	
-corpus/problems/dmpg18s5/port.cp	check	next	pass	
-corpus/problems/dwite10c3p3/port.cp	check	next	pass	
-corpus/problems/egoi22p1/port.cp	check	next	pass	
-corpus/problems/egoi22p2/port.cp	check	next	pass	
-corpus/problems/egoi22p3/dream.cp	check	next	pass	
-corpus/problems/egoi22p3/port.cp	check	next	pass	
-corpus/problems/egoi22p4/port.cp	check	next	pass	
-corpus/problems/egoi22p5/port.cp	check	next	pass	
-corpus/problems/egoi22p7/port.cp	check	next	pass	
-corpus/problems/egoi22p8/port.cp	check	next	pass	
-corpus/problems/egoi23p1/port.cp	check	next	pass	
-corpus/problems/egoi23p2/port.cp	check	next	pass	
-corpus/problems/egoi23p3/port.cp	check	next	pass	
-corpus/problems/egoi23p4/dream.cp	check	next	pass	
-corpus/problems/egoi23p4/port.cp	check	next	pass	
-corpus/problems/egoi23p5/port.cp	check	next	pass	
-corpus/problems/egoi23p6/port.cp	check	next	pass	
-corpus/problems/egoi23p7/dream.cp	check	next	pass	
-corpus/problems/egoi23p7/port.cp	check	next	pass	
-corpus/problems/egoi23p8/port.cp	check	next	pass	
-corpus/problems/etsr23r1p4/dream.cp	check	next	pass	
-corpus/problems/etsr23r1p4/port.cp	check	next	pass	
-corpus/problems/etsr23r2p4/port.cp	check	next	pass	
-corpus/problems/etsr23r3p3/dream.cp	check	next	pass	
-corpus/problems/etsr23r3p3/port.cp	check	next	pass	
-corpus/problems/etsr23r4p2/dream.cp	check	next	pass	
-corpus/problems/etsr23r4p2/port.cp	check	next	pass	
-corpus/problems/etsr23r4p3/port.cp	check	next	pass	
-corpus/problems/iati21a12/port.cp	check	next	pass	
-corpus/problems/iati21a13/port.cp	check	next	pass	
-corpus/problems/iati21a22/port.cp	check	next	pass	
-corpus/problems/iati21a23/port.cp	check	next	pass	
-corpus/problems/ioi00p1/port.cp	check	next	reject	E0302: expected `Array<I, a range with run-time ends>`, found `Array<I, a range with run-time ends>`
-corpus/problems/ioi00p2/port.cp	check	next	reject	E0302: expected `Int`, found `a range with run-time ends`
-corpus/problems/ioi00p4/dream.cp	check	next	pass	
-corpus/problems/ioi00p4/port.cp	check	next	pass	
-corpus/problems/ioi00p5/port.cp	check	next	pass	
-corpus/problems/ioi01p1/dream.cp	check	next	pass	
-corpus/problems/ioi01p1/port.cp	check	next	reject	E0606: `-1073741824..=1073741824` does not implement `Add`
-corpus/problems/ioi01p3/port.cp	check	next	pass	
-corpus/problems/ioi04p2/port.cp	check	next	pass	
-corpus/problems/ioi04p2hard/port.cp	check	next	pass	
-corpus/problems/ioi04p4/port.cp	check	next	reject	E0606: `Set<(w: 1..=w, h: 1..=h)>` does not implement `Contains`
-corpus/problems/ioi04p5/port.cp	check	next	pass	
-corpus/problems/ioi05p1/port.cp	check	next	pass	
-corpus/problems/ioi05p2/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`
-corpus/problems/ioi05p2/port.cp	check	next	pass	
-corpus/problems/ioi05p4/port.cp	check	next	pass	
-corpus/problems/ioi05p6/port.cp	check	next	pass	
-corpus/problems/ioi06p2/port.cp	check	next	pass	
-corpus/problems/ioi06p4/port.cp	check	next	pass	
-corpus/problems/ioi07p1/port.cp	check	next	pass	
-corpus/problems/ioi07p2/port.cp	check	next	pass	
-corpus/problems/ioi07p3/port.cp	check	next	pass	
-corpus/problems/ioi07p4/port.cp	check	next	pass	
-corpus/problems/ioi07p5/port.cp	check	next	pass	
-corpus/problems/ioi08p1/dream.cp	check	next	reject	E0203: `Letter` has no member `label`
-corpus/problems/ioi08p1/port.cp	check	next	pass	
-corpus/problems/ioi08p2/port.cp	check	next	pass	
-corpus/problems/ioi08p3/port.cp	check	next	pass	
-corpus/problems/ioi08p4/port.cp	check	next	pass	
-corpus/problems/ioi08p6/port.cp	check	next	pass	
-corpus/problems/ioi09p2/port.cp	check	next	pass	
-corpus/problems/ioi09p3/dream.cp	check	next	pass	
-corpus/problems/ioi09p3/port.cp	check	next	pass	
-corpus/problems/ioi09p4/port.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/ioi09p5/port.cp	check	next	pass	
-corpus/problems/ioi09p6/dream.cp	check	next	reject	E0606: `Str` does not implement `Contains`
-corpus/problems/ioi09p7/port.cp	check	next	pass	
-corpus/problems/ioi09p8/port.cp	check	next	pass	
-corpus/problems/ioi10p3/port.cp	check	next	reject	E0303: expected 1 arguments, found 2
-corpus/problems/ioi10p6/port.cp	check	next	pass	
-corpus/problems/ioi11p1/port.cp	check	next	reject	E0201: `Bool` is a type, not a value
-corpus/problems/ioi11p2/port.cp	check	next	pass	
-corpus/problems/ioi11p3/port.cp	check	next	pass	
-corpus/problems/ioi11p4/port.cp	check	next	pass	
-corpus/problems/ioi12p2/port.cp	check	next	pass	
-corpus/problems/ioi12p3/port.cp	check	next	pass	
-corpus/problems/ioi12p4/port.cp	check	next	pass	
-corpus/problems/ioi12p5/port.cp	check	next	pass	
-corpus/problems/ioi12p6/port.cp	check	next	pass	
-corpus/problems/ioi13p1/port.cp	check	next	pass	
-corpus/problems/ioi13p3/dream.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`
-corpus/problems/ioi13p3/port.cp	check	next	pass	
-corpus/problems/ioi13p3io/port.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`
-corpus/problems/ioi13p4/port.cp	check	next	pass	
-corpus/problems/ioi13p5/port.cp	check	next	pass	
-corpus/problems/ioi14p1/port.cp	check	next	reject	E0204: unknown type `n`
-corpus/problems/ioi14p2/port.cp	check	next	pass	
-corpus/problems/ioi14p3/port.cp	check	next	pass	
-corpus/problems/ioi14p4/port.cp	check	next	pass	
-corpus/problems/ioi14p5/port.cp	check	next	pass	
-corpus/problems/ioi14p5io/dream.cp	check	next	pass	
-corpus/problems/ioi14p6/port.cp	check	next	pass	
-corpus/problems/ioi14p6io/port.cp	check	next	pass	
-corpus/problems/ioi15p1/port.cp	check	next	pass	
-corpus/problems/ioi15p4/port.cp	check	next	pass	
-corpus/problems/ioi15p5/dream.cp	check	next	pass	
-corpus/problems/ioi15p5/port.cp	check	next	pass	
-corpus/problems/ioi15p6/dream.cp	check	next	pass	
-corpus/problems/ioi16p1/port.cp	check	next	pass	
-corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`
-corpus/problems/ioi16p5/port.cp	check	next	pass	
-corpus/problems/ioi16p6/dream.cp	check	next	pass	
-corpus/problems/ioi16p6/port.cp	check	next	pass	
-corpus/problems/ioi16p6io/dream.cp	check	next	pass	
-corpus/problems/ioi16p6io/port.cp	check	next	pass	
-corpus/problems/ioi17p2/port.cp	check	next	pass	
-corpus/problems/ioi17p3/port.cp	check	next	pass	
-corpus/problems/ioi17p4/port.cp	check	next	pass	
-corpus/problems/ioi18p1/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/ioi18p1/port.cp	check	next	pass	
-corpus/problems/ioi18p2/port.cp	check	next	pass	
-corpus/problems/ioi18p3/port.cp	check	next	pass	
-corpus/problems/ioi18p4/port.cp	check	next	pass	
-corpus/problems/ioi19p1/dream.cp	check	next	pass	
-corpus/problems/ioi19p1/port.cp	check	next	pass	
-corpus/problems/ioi19p2/port.cp	check	next	pass	
-corpus/problems/ioi19p3/dream.cp	check	next	reject	E0302: expected `OrdTree<_, _>`, found `Mapped<Gen<Range<C>>, Range<C>, Tuple2<Range<C>, Int>>`
-corpus/problems/ioi19p5/dream.cp	check	next	reject	E0603: a value that borrows `ins` would be stored in top-level state, which outlives it; store a `.clone()`
-corpus/problems/ioi19p6/dream.cp	check	next	pass	
-corpus/problems/ioi20p2/port.cp	check	next	pass	
-corpus/problems/ioi20p3/port.cp	check	next	pass	
-corpus/problems/ioi20p4/port.cp	check	next	pass	
-corpus/problems/ioi20p5/port.cp	check	next	pass	
-corpus/problems/ioi20p6/port.cp	check	next	pass	
-corpus/problems/ioi21p1/port.cp	check	next	pass	
-corpus/problems/ioi21p4/port.cp	check	next	pass	
-corpus/problems/ioi22p2/dream.cp	check	next	reject	E0102: expected an expression, found the end of the line
-corpus/problems/ioi22p2/port.cp	check	next	pass	
-corpus/problems/ioi22p4/port.cp	check	next	pass	
-corpus/problems/ioi22p5/dream.cp	check	next	pass	
-corpus/problems/ioi22p5/port.cp	check	next	pass	
-corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`
-corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `Array<a range with run-time ends, Array<K, ?Int>>`, found `?Int`
-corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0501: an operator on `Cut<Int>` (its operator trait)
-corpus/problems/ioi25_obstacles/dream.cp	check	next	pass	
-corpus/problems/ioi25_obstacles/port.cp	check	next	pass	
-corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0501: a `mut` place
-corpus/problems/ioi25_souvenirs/port.cp	check	next	reject	E0501: a `mut` place
-corpus/problems/ioi25_triples/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`
-corpus/problems/ioi25_triples/port.cp	check	next	pass	
-corpus/problems/ioi25_worldmap/dream.cp	check	next	reject	E0501: decorator `@grader`
-corpus/problems/ioi25_worldmap/port.cp	check	next	reject	E0501: type Value
-corpus/problems/ioi94p1/port.cp	check	next	pass	
-corpus/problems/ioi96p1/dream.cp	check	next	reject	E0302: expected `Range<I>`, found `Piece<I>`
-corpus/problems/ioi99p2/port.cp	check	next	pass	
-corpus/problems/ioi99p6/port.cp	check	next	pass	
-corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `Array<E, 1..=stations>`, found `Array<E, a range with run-time ends>`
-corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `Tuple3<Int, Int, 0..=2>` indexes a `[Tuple3<0..=n, 0..=limit, 0..=2>]` array: index it with a `Tuple3<0..=n, 0..=limit, 0..=2>`
-corpus/problems/mccc3j3/port.cp	check	next	pass	
-corpus/problems/mccc3j4/port.cp	check	next	pass	
-corpus/problems/mccc3j5/port.cp	check	next	pass	
-corpus/problems/mccc4j1/dream.cp	check	next	pass	
-corpus/problems/mccc4j3/port.cp	check	next	pass	
-corpus/problems/mccc4j4/dream.cp	check	next	pass	
-corpus/problems/mccc4j4/port.cp	check	next	pass	
-corpus/problems/mccc4j5/port.cp	check	next	pass	
-corpus/problems/mccc5j3/port.cp	check	next	pass	
-corpus/problems/mccc5j4/port.cp	check	next	pass	
-corpus/problems/mccc5j5/port.cp	check	next	pass	
-corpus/problems/mccc6s3/port.cp	check	next	pass	
-corpus/problems/mmcc14p3/port.cp	check	next	pass	
-corpus/problems/modinv/port.cp	check	next	pass	
-corpus/problems/nccc10s1/port.cp	check	next	pass	
-corpus/problems/nccc10s2/port.cp	check	next	pass	
-corpus/problems/nccc10s3/port.cp	check	next	reject	E0302: expected `Range<a range with run-time ends>`, found `Range<Int>`
-corpus/problems/nccc10s4/port.cp	check	next	pass	
-corpus/problems/nccc8s1/port.cp	check	next	pass	
-corpus/problems/nccc8s2/port.cp	check	next	pass	
-corpus/problems/nccc8s3/dream.cp	check	next	pass	
-corpus/problems/nccc8s3/port.cp	check	next	pass	
-corpus/problems/nccc8s4/port.cp	check	next	pass	
-corpus/problems/nccc9s1/port.cp	check	next	pass	
-corpus/problems/nccc9s2/port.cp	check	next	pass	
-corpus/problems/nccc9s3/port.cp	check	next	pass	
-corpus/problems/nccc9s4/port.cp	check	next	pass	
-corpus/problems/neerc10k/port.cp	check	next	pass	
-corpus/problems/noi01p1/port.cp	check	next	pass	
-corpus/problems/noi01p5/port.cp	check	next	pass	
-corpus/problems/noi02p1/dream.cp	check	next	pass	
-corpus/problems/noi02p1/port.cp	check	next	pass	
-corpus/problems/noi02p2/port.cp	check	next	pass	
-corpus/problems/noi02p3/dream.cp	check	next	pass	
-corpus/problems/noi02p3/port.cp	check	next	pass	
-corpus/problems/noi02p4/port.cp	check	next	pass	
-corpus/problems/noi02p6/port.cp	check	next	pass	
-corpus/problems/noi03p1/port.cp	check	next	pass	
-corpus/problems/noi03p2/port.cp	check	next	pass	
-corpus/problems/noi03p4/port.cp	check	next	pass	
-corpus/problems/noi04p1/port.cp	check	next	pass	
-corpus/problems/noi04p5/port.cp	check	next	pass	
-corpus/problems/noi05p1/port.cp	check	next	pass	
-corpus/problems/noi05p2/port.cp	check	next	reject	E0302: this function does not fit `(-1000..=1000) -> MaxSub`
-corpus/problems/noi05p4/dream.cp	check	next	pass	
-corpus/problems/noi05p4/port.cp	check	next	pass	
-corpus/problems/noi06p1/port.cp	check	next	pass	
-corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`
-corpus/problems/noi06p3/port.cp	check	next	pass	
-corpus/problems/noi06p4/port.cp	check	next	pass	
-corpus/problems/noi07p1/dream.cp	check	next	pass	
-corpus/problems/noi07p1/port.cp	check	next	pass	
-corpus/problems/noi07p2/port.cp	check	next	pass	
-corpus/problems/noi07p4/port.cp	check	next	pass	
-corpus/problems/noi07p5/port.cp	check	next	pass	
-corpus/problems/noi07p6/port.cp	check	next	pass	
-corpus/problems/noi08p5/dream.cp	check	next	reject	E0316: `l: 0..=m`: a field's bounds are fixed before input is read, but `m` is only known when the program runs
-corpus/problems/noi08p5/port.cp	check	next	pass	
-corpus/problems/noi09p1/port.cp	check	next	pass	
-corpus/problems/noi09p2/port.cp	check	next	reject	E0501: this operator on `F64`
-corpus/problems/noi09p4/dream.cp	check	next	reject	E0203: `Mapped<List<Tuple2<Row, Col>>, Tuple2<Row, Col>, P>` has no member `push`
-corpus/problems/noi09p4/port.cp	check	next	pass	
-corpus/problems/noi09p5/port.cp	check	next	pass	
-corpus/problems/noi10p1/port.cp	check	next	pass	
-corpus/problems/noi10p2/dream.cp	check	next	pass	
-corpus/problems/noi10p2/port.cp	check	next	pass	
-corpus/problems/noi10p3/port.cp	check	next	pass	
-corpus/problems/noi10p4/port.cp	check	next	pass	
-corpus/problems/noi14p1/port.cp	check	next	pass	
-corpus/problems/noi14p4/port.cp	check	next	pass	
-corpus/problems/noi14p5/dream.cp	check	next	reject	E0203: `_` has no `iter`
-corpus/problems/noi14p5/port.cp	check	next	pass	
-corpus/problems/noi15p1/dream.cp	check	next	reject	E0501: decorator `@multitest`
-corpus/problems/noi15p1/port.cp	check	next	pass	
-corpus/problems/noi15p2/port.cp	check	next	reject	E0302: expected `Range<tree.Pre>`, found `Range<P>`
-corpus/problems/noi15p3/port.cp	check	next	pass	
-corpus/problems/noi15p4/dream.cp	check	next	pass	
-corpus/problems/noi15p5/port.cp	check	next	pass	
-corpus/problems/noi16p1/port.cp	check	next	pass	
-corpus/problems/noi16p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
-corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`
-corpus/problems/noi17p1/port.cp	check	next	pass	
-corpus/problems/noi17p2/dream.cp	check	next	reject	E0316: `k: 1..=longest`: a field's bounds are fixed before input is read, but `longest` is only known when the program runs
-corpus/problems/noi17p2/port.cp	check	next	pass	
-corpus/problems/noi18p1/port.cp	check	next	pass	
-corpus/problems/noi18p2/port.cp	check	next	pass	
-corpus/problems/noi18p3/port.cp	check	next	pass	
-corpus/problems/noi18p4/port.cp	check	next	pass	
-corpus/problems/noi19p1/port.cp	check	next	pass	
-corpus/problems/noi19p3/port.cp	check	next	pass	
-corpus/problems/noi19p4/port.cp	check	next	pass	
-corpus/problems/noi19p5/port.cp	check	next	pass	
-corpus/problems/noi20p1/port.cp	check	next	pass	
-corpus/problems/noi20p2/port.cp	check	next	pass	
-corpus/problems/noi20p4/port.cp	check	next	pass	
-corpus/problems/noi20p5/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
-corpus/problems/noi21p1/port.cp	check	next	pass	
-corpus/problems/noi21p2/port.cp	check	next	pass	
-corpus/problems/noi21p3/port.cp	check	next	pass	
-corpus/problems/noi21p4/port.cp	check	next	pass	
-corpus/problems/noi21p5/port.cp	check	next	pass	
-corpus/problems/noi22p1/port.cp	check	next	pass	
-corpus/problems/noi22p4/port.cp	check	next	pass	
-corpus/problems/noi23p1/port.cp	check	next	pass	
-corpus/problems/noi23p2/port.cp	check	next	pass	
-corpus/problems/noi23p4/port.cp	check	next	reject	E0606: `List<(u: City, v: City, w: 1..=1000000000)>` does not implement `Add<List<(u: City, v: City, w: Int)>>`
-corpus/problems/noimps22p1/port.cp	check	next	reject	E0501: decorator `@gen`
-corpus/problems/noimps22p4/port.cp	check	next	pass	
-corpus/problems/noimps22p5/port.cp	check	next	pass	
-corpus/problems/noimps23p1/port.cp	check	next	pass	
-corpus/problems/noip00p1/port.cp	check	next	pass	
-corpus/problems/noip00p4/port.cp	check	next	pass	
-corpus/problems/noip01p2/port.cp	check	next	pass	
-corpus/problems/noip01p4/port.cp	check	next	reject	E0606: `F64` does not implement `Bounded`
-corpus/problems/noip02p4/port.cp	check	next	pass	
-corpus/problems/noip04p1/port.cp	check	next	pass	
-corpus/problems/noip04p2/port.cp	check	next	pass	
-corpus/problems/noip04p3/port.cp	check	next	pass	
-corpus/problems/noip04p4/port.cp	check	next	pass	
-corpus/problems/noip05p2/port.cp	check	next	pass	
-corpus/problems/noip06p1/port.cp	check	next	pass	
-corpus/problems/noip06p2/port.cp	check	next	pass	
-corpus/problems/noip06p3/port.cp	check	next	pass	
-corpus/problems/noip07p1/port.cp	check	next	pass	
-corpus/problems/noip07p2/port.cp	check	next	pass	
-corpus/problems/noip08p3/port.cp	check	next	pass	
-corpus/problems/noip08p4/port.cp	check	next	pass	
-corpus/problems/noip09p2/port.cp	check	next	pass	
-corpus/problems/noip09p3/port.cp	check	next	pass	
-corpus/problems/noip09p4/dream.cp	check	next	pass	
-corpus/problems/noip09p4/port.cp	check	next	pass	
-corpus/problems/noip10p1/dream.cp	check	next	pass	
-corpus/problems/noip10p1/port.cp	check	next	pass	
-corpus/problems/noip10p2/port.cp	check	next	pass	
-corpus/problems/noip10p3/port.cp	check	next	pass	
-corpus/problems/noip10p4/port.cp	check	next	pass	
-corpus/problems/noip14p2/port.cp	check	next	pass	
-corpus/problems/noip14p3/port.cp	check	next	pass	
-corpus/problems/noip14p5/port.cp	check	next	pass	
-corpus/problems/noip14p6/dream.cp	check	next	pass	
-corpus/problems/noip14p6/port.cp	check	next	pass	
-corpus/problems/noip18p2/port.cp	check	next	pass	
-corpus/problems/noip18p3/dream.cp	check	next	pass	
-corpus/problems/noip18p3/port.cp	check	next	pass	
-corpus/problems/noip18p4/port.cp	check	next	pass	
-corpus/problems/noip19p1/port.cp	check	next	pass	
-corpus/problems/noip19p2/port.cp	check	next	pass	
-corpus/problems/noip19p4/port.cp	check	next	pass	
-corpus/problems/noip19p5/port.cp	check	next	pass	
-corpus/problems/noip19p6/port.cp	check	next	pass	
-corpus/problems/noip20p1/port.cp	check	next	pass	
-corpus/problems/noip20p2/port.cp	check	next	pass	
-corpus/problems/noip20p3/dream.cp	check	next	reject	E0203: `Tube` has no member `label`
-corpus/problems/noip20p3/port.cp	check	next	pass	
-corpus/problems/noip21p1/port.cp	check	next	pass	
-corpus/problems/noip21p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body
-corpus/problems/noip21p3/port.cp	check	next	pass	
-corpus/problems/noip22p2/port.cp	check	next	pass	
-corpus/problems/noip22p3/port.cp	check	next	pass	
-corpus/problems/noip22p4/port.cp	check	next	pass	
-corpus/problems/noip99p1/dream.cp	check	next	pass	
-corpus/problems/noip99p2/port.cp	check	next	pass	
-corpus/problems/occ19g4/port.cp	check	next	pass	
-corpus/problems/oly20practice139/port.cp	check	next	pass	
-corpus/problems/oly23practice5/port.cp	check	next	pass	
-corpus/problems/rpeng2/port.cp	check	next	pass	
-corpus/problems/rpeng3/port.cp	check	next	pass	
-corpus/problems/sac22cc1p3/port.cp	check	next	pass	
-corpus/problems/sac22cc2p3/port.cp	check	next	pass	
-corpus/problems/sac22cc2p5/dream.cp	check	next	pass	
-corpus/problems/sac22cc2p5/port.cp	check	next	pass	
-corpus/problems/sac22cc3jp2/dream.cp	check	next	pass	
-corpus/problems/sac22cc3jp4/dream.cp	check	next	pass	
-corpus/problems/sac22cc3p3/port.cp	check	next	pass	
-corpus/problems/sac22cc3p4/port.cp	check	next	pass	
-corpus/problems/sac22cc3p5/port.cp	check	next	pass	
-corpus/problems/sac22cc4jp2/dream.cp	check	next	reject	E0606: `Shape` does not implement `Eq`
-corpus/problems/sac22cc4jp3/port.cp	check	next	pass	
-corpus/problems/sac22cc4jp4/port.cp	check	next	pass	
-corpus/problems/sac22cc4p4/port.cp	check	next	pass	
-corpus/problems/sac22cc5p4/port.cp	check	next	pass	
-corpus/problems/sac22cc5p5/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p1/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p2/dream.cp	check	next	pass	
-corpus/problems/sdoi17r1p2/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p3/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p4/dream.cp	check	next	pass	
-corpus/problems/sdoi17r1p4/port.cp	check	next	pass	
-corpus/problems/sdoi17r1p6/port.cp	check	next	pass	
-corpus/problems/sdoi17r2p1/port.cp	check	next	pass	
-corpus/problems/sdoi17r2p4/dream.cp	check	next	pass	
-corpus/problems/sdoi17r2p4/port.cp	check	next	pass	
-corpus/problems/shoi15p2/port.cp	check	next	pass	
-corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`
-corpus/problems/shoi16p1/port.cp	check	next	pass	
-corpus/problems/shoi16p2/port.cp	check	next	pass	
-corpus/problems/shoi16p3/dream.cp	check	next	reject	E0203: `Others` has no member `label`
-corpus/problems/shoi16p3/port.cp	check	next	reject	E0606: `Mod<1000000007>` does not implement `Pow<0..n>`
-corpus/problems/shoi16p4/port.cp	check	next	pass	
-corpus/problems/shoi16p5/port.cp	check	next	pass	
-corpus/problems/tle17c5p1/port.cp	check	next	pass	
-corpus/problems/tle17c5p6/port.cp	check	next	pass	
-corpus/problems/tle18p5/dream.cp	check	next	pass	
-corpus/problems/tle18p5/port.cp	check	next	pass	
-corpus/problems/tsoc15c2p6/port.cp	check	next	pass	
-corpus/problems/ucrpc21c/dream.cp	check	next	pass	
-corpus/problems/ucrpc21d/port.cp	check	next	pass	
-corpus/problems/ucrpc21e/port.cp	check	next	pass	
-corpus/problems/ucrpc21f/dream.cp	check	next	pass	
-corpus/problems/ucrpc21f/port.cp	check	next	pass	
-corpus/problems/ucrpc21g/dream.cp	check	next	pass	
-corpus/problems/ucrpc21g/port.cp	check	next	pass	
-corpus/problems/ucrpc21h/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/ucrpc21h/port.cp	check	next	pass	
-corpus/problems/ucup4s24f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`
-corpus/problems/ucup4s24f/port.cp	check	next	pass	
-corpus/problems/ucup4s25b/dream.cp	check	next	pass	
-corpus/problems/ucup4s25b/port.cp	check	next	pass	
-corpus/problems/ucup4s25c/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`
-corpus/problems/ucup4s25c/port.cp	check	next	pass	
-corpus/problems/ucup4s25e/dream.cp	check	next	pass	
-corpus/problems/ucup4s25e/port.cp	check	next	pass	
-corpus/problems/ucup4s25h/dream.cp	check	next	reject	E0305: `Rev<List<Int>>` is not indexed: it has no `Indexed` impl
-corpus/problems/ucup4s25h/port.cp	check	next	pass	
-corpus/problems/ucup5s01a/dream.cp	check	next	reject	E0606: `Poly<Mod<998244353>>` does not implement `One`
-corpus/problems/ucup5s01a/port.cp	check	next	pass	
-corpus/problems/ucup5s02e/dream.cp	check	next	pass	
-corpus/problems/ucup5s02e/port.cp	check	next	pass	
-corpus/problems/ucup5s02f/dream.cp	check	next	pass	
-corpus/problems/ucup5s02f/port.cp	check	next	pass	
-corpus/problems/ucup5s02h/dream.cp	check	next	reject	E0501: `if let` on a `(ch: Charge, id: Id)`
-corpus/problems/ucup5s02h/port.cp	check	next	pass	
-corpus/problems/ucup5s03a/dream.cp	check	next	pass	
-corpus/problems/ucup5s03a/port.cp	check	next	pass	
-corpus/problems/ucup5s03f/dream.cp	check	next	pass	
-corpus/problems/ucup5s03f/port.cp	check	next	pass	
-corpus/problems/ucup5s05b/dream.cp	check	next	pass	
-corpus/problems/ucup5s05b/port.cp	check	next	pass	
-corpus/problems/ucup5s05e/dream.cp	check	next	pass	
-corpus/problems/ucup5s05e/port.cp	check	next	pass	
-corpus/problems/ucup5s05f/dream.cp	check	next	pass	
-corpus/problems/ucup5s05f/port.cp	check	next	pass	
-corpus/problems/ucup5s06a/dream.cp	check	next	pass	
-corpus/problems/ucup5s06a/port.cp	check	next	pass	
-corpus/problems/ucup5s06g/dream.cp	check	next	pass	
-corpus/problems/ucup5s06g/port.cp	check	next	pass	
-corpus/problems/utso15p5/port.cp	check	next	pass	
-corpus/problems/wac6p6/port.cp	check	next	pass	
-corpus/problems/wossoly21s3/dream.cp	check	next	reject	E0302: expected `Int`, found `Char`
-corpus/problems/wossoly21s3/port.cp	check	next	pass	
-corpus/problems/wtf26a/dream.cp	check	next	reject	E0503: CP Lang has no `guard let`; `let p = e else: ...` binds `p` or leaves
-corpus/problems/wtf26a/port.cp	check	next	pass	
-corpus/problems/wtf26b/dream.cp	check	next	pass	
-corpus/problems/wtf26b/port.cp	check	next	pass	
-corpus/problems/wtf26c/dream.cp	check	next	pass	
-corpus/problems/wtf26c/port.cp	check	next	reject	E0313: a value of fresh domain `0..=n` cannot escape its declaring block (as the block's value)
-corpus/problems/wtf26d/dream.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`
-corpus/problems/wtf26d/port.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`
-corpus/problems/yac1p1/port.cp	check	next	pass	
-corpus/problems/yac1p2/port.cp	check	next	pass	
-corpus/problems/yac1p3/dream.cp	check	next	pass	
-corpus/problems/yac1p3/port.cp	check	next	pass	
-corpus/problems/yac1p4/port.cp	check	next	pass	
-corpus/problems/yac6p2/dream.cp	check	next	pass	
-corpus/problems/yac6p2/port.cp	check	next	pass	
-corpus/problems/yac6p3/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)
-corpus/problems/yac6p3/port.cp	check	next	pass	
-corpus/problems/yac6p4/dream.cp	check	next	pass	
-corpus/problems/yac6p4/port.cp	check	next	pass	
-corpus/problems/yac6p5/port.cp	check	next	reject	E0311: `Int` does not implement `Finite`
-corpus/problems/yac6p6/dream.cp	check	next	reject	E0302: expected `Array<Tuple2<Row, Col>, Array<KDom, ?Int>>`, found `Array<KDom, Array<KDom, ?Int>>`
-corpus/problems/yac6p6/port.cp	check	next	pass	
-corpus/problems/yac7p2/port.cp	check	next	pass	
-corpus/problems/yac7p3/dream.cp	check	next	pass	
-corpus/problems/yac7p3/port.cp	check	next	pass	
-corpus/problems/yac7p4/port.cp	check	next	pass	
-corpus/problems/yac7p5/port.cp	check	next	pass	
-corpus/problems/year2018p7/port.cp	check	next	pass	
+case	stage	config	verdict	note	diags
+corpus/problems/aac4p2/dream.cp	check	next	pass		
+corpus/problems/aac4p2/port.cp	check	next	pass		
+corpus/problems/aac4p3/dream.cp	check	next	pass		
+corpus/problems/aac4p3/port.cp	check	next	pass		
+corpus/problems/aac4p4/dream.cp	check	next	reject	E0302: expected `List<(lane: Lane, at: Hurdle)>`, found `List<Tuple2<Lane, Hurdle>>`	2 E0302 E0503
+corpus/problems/aac4p4/port.cp	check	next	pass		
+corpus/problems/aac4p5/port.cp	check	next	pass		
+corpus/problems/aac4p6/dream.cp	check	next	reject	E0203: `I` has no member `label`	3 E0203
+corpus/problems/aac4p6/port.cp	check	next	pass		
+corpus/problems/aac5p2/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)	7 E0201 E0203 E0503
+corpus/problems/aac5p2/port.cp	check	next	pass		
+corpus/problems/aac5p3/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/aac5p3/port.cp	check	next	pass		
+corpus/problems/aac5p4/dream.cp	check	next	pass		
+corpus/problems/aac5p4/port.cp	check	next	pass		
+corpus/problems/abc476g/port.cp	check	next	pass		
+corpus/problems/abc478e/port.cp	check	next	pass		
+corpus/problems/abc479e/port.cp	check	next	pass		
+corpus/problems/abc480f/port.cp	check	next	pass		
+corpus/problems/abc481f/port.cp	check	next	pass		
+corpus/problems/abc481g/dream.cp	check	next	pass		
+corpus/problems/abc481g/port.cp	check	next	pass		
+corpus/problems/acc7p3/port.cp	check	next	pass		
+corpus/problems/agc077a/dream.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	6 E0302 E0313 E0603 E0606
+corpus/problems/agc077a/port.cp	check	next	reject	E0313: a value of fresh domain `a range with run-time ends` cannot escape its declaring block (in `$fill`, made before it)	6 E0302 E0313 E0603 E0606
+corpus/problems/agc077c/dream.cp	check	next	pass		
+corpus/problems/agc077c/port.cp	check	next	pass		
+corpus/problems/agc079a/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/agc079a/port.cp	check	next	pass		
+corpus/problems/agc079c/dream.cp	check	next	reject	E0501: a nested fn with a `mut` parameter	2 E0501 E0602
+corpus/problems/agc079c/port.cp	check	next	pass		
+corpus/problems/apio07p1/port.cp	check	next	pass		
+corpus/problems/apio07p2/port.cp	check	next	pass		
+corpus/problems/apio07p3/port.cp	check	next	reject	E0201: `Bool` is a type, not a value	1 E0201
+corpus/problems/apio09p1/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/apio09p2/dream.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?Tuple2<Cut<X>, I>>>` has no member `scan`	1 E0203
+corpus/problems/apio09p2/port.cp	check	next	reject	E0203: `Rev<Mapped<List<I>, I, ?Tuple2<Cut<X>, I>>>` has no member `scan`	1 E0203
+corpus/problems/apio09p3/dream.cp	check	next	pass		
+corpus/problems/apio09p3/port.cp	check	next	pass		
+corpus/problems/apio23p1/dream.cp	check	next	pass		
+corpus/problems/apio23p1/port.cp	check	next	pass		
+corpus/problems/apio23p2/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_e/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_e/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_f/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_f/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/atcoder_dp_g/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_h/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_h/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_i/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_j/dream.cp	check	next	reject	E0203: `Count` has no member `label`	9 E0203
+corpus/problems/atcoder_dp_j/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_k/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_k/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_l/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_l/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_m/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_m/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_n/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_n/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_o/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_o/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_p/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_p/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_r/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_s/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_s/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_t/dream.cp	check	next	reject	E0203: `Gap` has no member `label`	1 E0203
+corpus/problems/atcoder_dp_t/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_u/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_u/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_v/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/atcoder_dp_v/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_w/dream.cp	check	next	reject	E0302: expected `(l: Pos, a: Int)`, found `(l: Pos, a: -1000000000..=1000000000)`	3 E0203 E0302
+corpus/problems/atcoder_dp_w/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_x/dream.cp	check	next	reject	E0203: `Weight` has no member `label`	1 E0203
+corpus/problems/atcoder_dp_x/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_y/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_y/port.cp	check	next	pass		
+corpus/problems/atcoder_dp_z/dream.cp	check	next	pass		
+corpus/problems/atcoder_dp_z/port.cp	check	next	pass		
+corpus/problems/btoi04p3/port.cp	check	next	pass		
+corpus/problems/btoi06p5/port.cp	check	next	pass		
+corpus/problems/btoi08p6/port.cp	check	next	pass		
+corpus/problems/btoi15p2/port.cp	check	next	pass		
+corpus/problems/btoi15p3/dream.cp	check	next	pass		
+corpus/problems/btoi15p3/port.cp	check	next	pass		
+corpus/problems/btoi16p1/port.cp	check	next	pass		
+corpus/problems/btoi17p1/port.cp	check	next	pass		
+corpus/problems/btoi17p2/dream.cp	check	next	reject	E0302: expected `Array<Gap, Array<Tuple2<Slot, Slot>, ?Int>>`, found `?Int`	1 E0302
+corpus/problems/btoi17p2/port.cp	check	next	pass		
+corpus/problems/btoi17p3/port.cp	check	next	pass		
+corpus/problems/btoi17p4/port.cp	check	next	pass		
+corpus/problems/btoi17p5/port.cp	check	next	pass		
+corpus/problems/btoi17p6/dream.cp	check	next	reject	E0501: `(count: Int, near: Int)` meeting `Seq` by its fields	2 E0203 E0501
+corpus/problems/btoi17p6/port.cp	check	next	pass		
+corpus/problems/btoi18p1/port.cp	check	next	pass		
+corpus/problems/btoi18p2/port.cp	check	next	pass		
+corpus/problems/btoi18p3/port.cp	check	next	pass		
+corpus/problems/btoi18p4/dream.cp	check	next	pass		
+corpus/problems/btoi18p4/port.cp	check	next	pass		
+corpus/problems/btoi18p6/port.cp	check	next	pass		
+corpus/problems/btoi19p2/port.cp	check	next	pass		
+corpus/problems/btoi19p3/port.cp	check	next	pass		
+corpus/problems/btoi19p4/port.cp	check	next	pass		
+corpus/problems/btoi19p5/port.cp	check	next	pass		
+corpus/problems/btoi19p6/port.cp	check	next	reject	E0501: Try	3 E0501 E0603
+corpus/problems/btoi20p3/dream.cp	check	next	reject	E0203: `_` has no member `u`	2 E0203
+corpus/problems/btoi20p3/port.cp	check	next	pass		
+corpus/problems/canada21p5/port.cp	check	next	pass		
+corpus/problems/ccc00s5/port.cp	check	next	pass		
+corpus/problems/ccc01s5/port.cp	check	next	pass		
+corpus/problems/ccc02s4/dream.cp	check	next	pass		
+corpus/problems/ccc02s4hard/port.cp	check	next	pass		
+corpus/problems/ccc03s4/dream.cp	check	next	pass		
+corpus/problems/ccc03s4/port.cp	check	next	pass		
+corpus/problems/ccc04s5/dream.cp	check	next	pass		
+corpus/problems/ccc04s5/port.cp	check	next	pass		
+corpus/problems/ccc05s5/port.cp	check	next	pass		
+corpus/problems/ccc10s4/port.cp	check	next	pass		
+corpus/problems/ccc14s4/port.cp	check	next	pass		
+corpus/problems/ccc17s4/port.cp	check	next	pass		
+corpus/problems/ccc18s2/port.cp	check	next	pass		
+corpus/problems/ccc18s3/port.cp	check	next	pass		
+corpus/problems/ccc18s4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`	1 E0311
+corpus/problems/ccc18s4/port.cp	check	next	pass		
+corpus/problems/ccc18s5/port.cp	check	next	pass		
+corpus/problems/ccc19s2/dream.cp	check	next	pass		
+corpus/problems/ccc19s2/port.cp	check	next	pass		
+corpus/problems/ccc19s3/port.cp	check	next	pass		
+corpus/problems/ccc19s4/port.cp	check	next	pass		
+corpus/problems/ccc19s5/port.cp	check	next	pass		
+corpus/problems/ccc19s5hard/port.cp	check	next	pass		
+corpus/problems/ccc20s1/port.cp	check	next	pass		
+corpus/problems/ccc20s2/port.cp	check	next	pass		
+corpus/problems/ccc20s2hard/port.cp	check	next	pass		
+corpus/problems/ccc20s3/port.cp	check	next	pass		
+corpus/problems/ccc20s4/dream.cp	check	next	pass		
+corpus/problems/ccc20s4/port.cp	check	next	pass		
+corpus/problems/ccc20s5/port.cp	check	next	pass		
+corpus/problems/ccc21s2/port.cp	check	next	pass		
+corpus/problems/ccc21s3/port.cp	check	next	pass		
+corpus/problems/ccc21s4/port.cp	check	next	pass		
+corpus/problems/ccc21s5/port.cp	check	next	pass		
+corpus/problems/ccc22s2/port.cp	check	next	pass		
+corpus/problems/ccc22s3/port.cp	check	next	pass		
+corpus/problems/ccc22s4/port.cp	check	next	pass		
+corpus/problems/ccc22s5/port.cp	check	next	pass		
+corpus/problems/ccc23s1/port.cp	check	next	pass		
+corpus/problems/ccc23s2/port.cp	check	next	pass		
+corpus/problems/ccc23s3/port.cp	check	next	pass		
+corpus/problems/ccc23s4/port.cp	check	next	pass		
+corpus/problems/ccc23s5/port.cp	check	next	pass		
+corpus/problems/ccc96s3/port.cp	check	next	pass		
+corpus/problems/ccc99s5/port.cp	check	next	pass		
+corpus/problems/cco01p4io/port.cp	check	next	pass		
+corpus/problems/cco02p3/port.cp	check	next	pass		
+corpus/problems/cco03p4/port.cp	check	next	pass		
+corpus/problems/cco04p1/port.cp	check	next	pass		
+corpus/problems/cco04p2/port.cp	check	next	pass		
+corpus/problems/cco04p4/dream.cp	check	next	pass		
+corpus/problems/cco04p4/port.cp	check	next	pass		
+corpus/problems/cco05p4/port.cp	check	next	pass		
+corpus/problems/cco05p6/port.cp	check	next	pass		
+corpus/problems/cco07p5/port.cp	check	next	pass		
+corpus/problems/cco09p4/port.cp	check	next	pass		
+corpus/problems/cco16p2/port.cp	check	next	pass		
+corpus/problems/cco16p3/port.cp	check	next	pass		
+corpus/problems/cco16p4/dream.cp	check	next	pass		
+corpus/problems/cco16p4/port.cp	check	next	pass		
+corpus/problems/cco16p5/port.cp	check	next	pass		
+corpus/problems/cco16p6/port.cp	check	next	pass		
+corpus/problems/cco17p1/port.cp	check	next	pass		
+corpus/problems/cco17p2/port.cp	check	next	pass		
+corpus/problems/cco17p3/port.cp	check	next	pass		
+corpus/problems/cco17p4/port.cp	check	next	pass		
+corpus/problems/cco17p5/port.cp	check	next	pass		
+corpus/problems/cco18p1/port.cp	check	next	pass		
+corpus/problems/cco18p2/port.cp	check	next	pass		
+corpus/problems/cco18p4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`	2 E0201 E0311
+corpus/problems/cco18p4/port.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)	1 E0201
+corpus/problems/cco18p5/port.cp	check	next	pass		
+corpus/problems/cco18p6/port.cp	check	next	pass		
+corpus/problems/cco19p1/port.cp	check	next	pass		
+corpus/problems/cco19p2/port.cp	check	next	pass		
+corpus/problems/cco19p3/port.cp	check	next	pass		
+corpus/problems/cco19p4/port.cp	check	next	pass		
+corpus/problems/cco19p5/dream.cp	check	next	reject	E0601: `out` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)	1 E0601
+corpus/problems/cco19p5/port.cp	check	next	pass		
+corpus/problems/cco19p6/port.cp	check	next	pass		
+corpus/problems/cco20p1/port.cp	check	next	pass		
+corpus/problems/cco20p2/port.cp	check	next	pass		
+corpus/problems/cco20p4/dream.cp	check	next	pass		
+corpus/problems/cco20p4/port.cp	check	next	pass		
+corpus/problems/cco20p5/dream.cp	check	next	pass		
+corpus/problems/cco20p5/port.cp	check	next	pass		
+corpus/problems/cco21p1/port.cp	check	next	pass		
+corpus/problems/cco21p2/dream.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	1 E0501
+corpus/problems/cco21p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	1 E0501
+corpus/problems/cco21p3/port.cp	check	next	pass		
+corpus/problems/cco21p4/dream.cp	check	next	pass		
+corpus/problems/cco21p4/port.cp	check	next	pass		
+corpus/problems/cco21p5/dream.cp	check	next	pass		
+corpus/problems/cco21p5/port.cp	check	next	pass		
+corpus/problems/cco22p1/port.cp	check	next	pass		
+corpus/problems/cco22p2/port.cp	check	next	pass		
+corpus/problems/cco22p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	7 E0201 E0203 E0606 E0608
+corpus/problems/cco22p4/port.cp	check	next	pass		
+corpus/problems/cco22p5/port.cp	check	next	pass		
+corpus/problems/cco23p1/port.cp	check	next	pass		
+corpus/problems/cco23p2/port.cp	check	next	pass		
+corpus/problems/cco23p4/port.cp	check	next	pass		
+corpus/problems/cco23p5/port.cp	check	next	pass		
+corpus/problems/cco23p6/port.cp	check	next	pass		
+corpus/problems/cco24p1/dream.cp	check	next	pass		
+corpus/problems/cco24p1/port.cp	check	next	pass		
+corpus/problems/cco24p2/port.cp	check	next	pass		
+corpus/problems/cco24p4/port.cp	check	next	pass		
+corpus/problems/cco24p5/port.cp	check	next	pass		
+corpus/problems/ceoi09p3/port.cp	check	next	pass		
+corpus/problems/ceoi17p2/dream.cp	check	next	pass		
+corpus/problems/ceoi17p2/port.cp	check	next	pass		
+corpus/problems/ceoi18p1/dream.cp	check	next	reject	E0606: `1..=50` does not implement `Add`	1 E0606
+corpus/problems/ceoi18p1/port.cp	check	next	pass		
+corpus/problems/ceoi18p5/port.cp	check	next	pass		
+corpus/problems/ceoi19pp1/dream.cp	check	next	pass		
+corpus/problems/ceoi19pp1/port.cp	check	next	pass		
+corpus/problems/ceoi19pp2/port.cp	check	next	pass		
+corpus/problems/ceoi22p1/dream.cp	check	next	pass		
+corpus/problems/ceoi22p1/port.cp	check	next	pass		
+corpus/problems/ceoi22p2/port.cp	check	next	pass		
+corpus/problems/ceoi22p3/dream.cp	check	next	pass		
+corpus/problems/ceoi22p3/port.cp	check	next	pass		
+corpus/problems/ceoi22p5/port.cp	check	next	pass		
+corpus/problems/cf1146h/dream.cp	check	next	pass		
+corpus/problems/cf1146h/port.cp	check	next	pass		
+corpus/problems/cf1284e/dream.cp	check	next	reject	E0201: `ByAngle` is a type, not a value	1 E0201
+corpus/problems/cf1284e/port.cp	check	next	pass		
+corpus/problems/cf1404e/dream.cp	check	next	pass		
+corpus/problems/cf1404e/port.cp	check	next	pass		
+corpus/problems/cf1909g/dream.cp	check	next	pass		
+corpus/problems/cf1909g/port.cp	check	next	pass		
+corpus/problems/cf1943b/dream.cp	check	next	pass		
+corpus/problems/cf1943b/port.cp	check	next	pass		
+corpus/problems/cf1984e/dream.cp	check	next	reject	E0302: expected `Int`, found `Range<Int>`	4 E0302 E0310 E0606 E0704
+corpus/problems/cf1984e/port.cp	check	next	pass		
+corpus/problems/cf2002e/dream.cp	check	next	pass		
+corpus/problems/cf2002e/port.cp	check	next	pass		
+corpus/problems/cf2006d/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`	3 E0103 E0503
+corpus/problems/cf2006d/port.cp	check	next	pass		
+corpus/problems/cf2021d/dream.cp	check	next	pass		
+corpus/problems/cf2021d/port.cp	check	next	pass		
+corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's	6 E0203 E0302 E0311 E0503 E0606
+corpus/problems/cf2022c/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's	5 E0302 E0311 E0501 E0503 E0606
+corpus/problems/cf2022e1/dream.cp	check	next	pass		
+corpus/problems/cf2022e1/port.cp	check	next	pass		
+corpus/problems/cf2035f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/cf2035f/port.cp	check	next	pass		
+corpus/problems/cf2039f1/dream.cp	check	next	pass		
+corpus/problems/cf2039f1/port.cp	check	next	pass		
+corpus/problems/cf2053f/dream.cp	check	next	pass		
+corpus/problems/cf2053f/port.cp	check	next	pass		
+corpus/problems/cf2053i1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	5 E0203 E0302 E0501 E0701
+corpus/problems/cf2053i1/port.cp	check	next	pass		
+corpus/problems/cf2057d/dream.cp	check	next	reject	E0606: `Span` does not implement `Zero`	1 E0606
+corpus/problems/cf2057d/port.cp	check	next	pass		
+corpus/problems/cf2057e2/dream.cp	check	next	pass		
+corpus/problems/cf2057e2/port.cp	check	next	pass		
+corpus/problems/cf2057f/dream.cp	check	next	pass		
+corpus/problems/cf2057f/port.cp	check	next	pass		
+corpus/problems/cf2057h/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `List<0..=1000000000>`	2 E0302
+corpus/problems/cf2057h/port.cp	check	next	pass		
+corpus/problems/cf2062e1/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	6 E0302 E0501
+corpus/problems/cf2062e1/port.cp	check	next	pass		
+corpus/problems/cf2062e2/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	7 E0302 E0501
+corpus/problems/cf2062e2/port.cp	check	next	pass		
+corpus/problems/cf2062f/dream.cp	check	next	reject	E0201: no `start` in scope	24 E0201 E0301 E0501
+corpus/problems/cf2062f/port.cp	check	next	pass		
+corpus/problems/cf2062g/dream.cp	check	next	reject	E0304: `?D` cannot be called	1 E0304
+corpus/problems/cf2062g/port.cp	check	next	pass		
+corpus/problems/cf2062h/dream.cp	check	next	pass		
+corpus/problems/cf2062h/port.cp	check	next	pass		
+corpus/problems/cf2066b/dream.cp	check	next	pass		
+corpus/problems/cf2066b/port.cp	check	next	pass		
+corpus/problems/cf2066c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	2 E0501
+corpus/problems/cf2066c/port.cp	check	next	pass		
+corpus/problems/cf2066d1/dream.cp	check	next	pass		
+corpus/problems/cf2066d1/port.cp	check	next	pass		
+corpus/problems/cf2066d2/dream.cp	check	next	reject	E0304: `?Time` cannot be called	1 E0304
+corpus/problems/cf2066d2/port.cp	check	next	pass		
+corpus/problems/cf2066e/dream.cp	check	next	pass		
+corpus/problems/cf2066e/port.cp	check	next	pass		
+corpus/problems/cf2066f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	16 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2066f/port.cp	check	next	reject	E0501: a top-level domain that is not declared	15 E0203 E0301 E0302 E0501 E0603 E0606
+corpus/problems/cf2069c/dream.cp	check	next	pass		
+corpus/problems/cf2069c/port.cp	check	next	pass		
+corpus/problems/cf2069e/dream.cp	check	next	pass		
+corpus/problems/cf2069e/port.cp	check	next	pass		
+corpus/problems/cf2069f/dream.cp	check	next	pass		
+corpus/problems/cf2069f/port.cp	check	next	pass		
+corpus/problems/cf2084a/dream.cp	check	next	pass		
+corpus/problems/cf2084a/port.cp	check	next	pass		
+corpus/problems/cf2084b/dream.cp	check	next	pass		
+corpus/problems/cf2084b/port.cp	check	next	pass		
+corpus/problems/cf2084c/dream.cp	check	next	pass		
+corpus/problems/cf2084c/port.cp	check	next	pass		
+corpus/problems/cf2084d/dream.cp	check	next	pass		
+corpus/problems/cf2084d/port.cp	check	next	pass		
+corpus/problems/cf2084e/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	14 E0203 E0302 E0501 E0606 E0701
+corpus/problems/cf2084e/port.cp	check	next	pass		
+corpus/problems/cf2084f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	12 E0203 E0302 E0501 E0503 E0606
+corpus/problems/cf2084f/port.cp	check	next	reject	E0501: a top-level domain that is not declared	11 E0203 E0302 E0501 E0606
+corpus/problems/cf2084g1/dream.cp	check	next	reject	E0203: `P` has no member `label`	4 E0203 E0501 E0606
+corpus/problems/cf2084g1/port.cp	check	next	reject	E0606: `?1..=n` does not implement `Domain`	3 E0606 E0806
+corpus/problems/cf2084g2/dream.cp	check	next	reject	E0203: `P` has no member `label`	8 E0203 E0302 E0318 E0606
+corpus/problems/cf2084g2/port.cp	check	next	pass		
+corpus/problems/cf2084h/dream.cp	check	next	reject	E9999: Generic IR: a field's type: a constant argument check did not evaluate	10 E0201 E0203 E0302 E0606 E9999
+corpus/problems/cf2084h/port.cp	check	next	pass		
+corpus/problems/cf2089a/dream.cp	check	next	pass		
+corpus/problems/cf2089a/port.cp	check	next	pass		
+corpus/problems/cf2089b1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2089b1/port.cp	check	next	pass		
+corpus/problems/cf2089b2/dream.cp	check	next	pass		
+corpus/problems/cf2089b2/port.cp	check	next	pass		
+corpus/problems/cf2089c1/dream.cp	check	next	pass		
+corpus/problems/cf2089c1/port.cp	check	next	pass		
+corpus/problems/cf2089c2/dream.cp	check	next	pass		
+corpus/problems/cf2089c2/port.cp	check	next	pass		
+corpus/problems/cf2089d/dream.cp	check	next	pass		
+corpus/problems/cf2089d/port.cp	check	next	pass		
+corpus/problems/cf2089e/dream.cp	check	next	pass		
+corpus/problems/cf2089e/port.cp	check	next	pass		
+corpus/problems/cf2096a/dream.cp	check	next	pass		
+corpus/problems/cf2096a/port.cp	check	next	pass		
+corpus/problems/cf2096b/dream.cp	check	next	reject	E0201: no `sorted` in scope	1 E0201
+corpus/problems/cf2096b/port.cp	check	next	pass		
+corpus/problems/cf2096c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	3 E0201 E0501 E0503
+corpus/problems/cf2096c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	2 E0201 E0501
+corpus/problems/cf2096d/dream.cp	check	next	pass		
+corpus/problems/cf2096d/port.cp	check	next	pass		
+corpus/problems/cf2096e/dream.cp	check	next	pass		
+corpus/problems/cf2096e/port.cp	check	next	pass		
+corpus/problems/cf2096f/dream.cp	check	next	reject	E0606: `Cut<V>` does not implement `Bounded`	1 E0606
+corpus/problems/cf2096f/port.cp	check	next	pass		
+corpus/problems/cf2096g/dream.cp	check	next	pass		
+corpus/problems/cf2096g/port.cp	check	next	pass		
+corpus/problems/cf2096h/dream.cp	check	next	pass		
+corpus/problems/cf2096h/port.cp	check	next	pass		
+corpus/problems/cf2101a/dream.cp	check	next	pass		
+corpus/problems/cf2101a/port.cp	check	next	pass		
+corpus/problems/cf2101b/dream.cp	check	next	pass		
+corpus/problems/cf2101b/port.cp	check	next	pass		
+corpus/problems/cf2101c/dream.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
+corpus/problems/cf2101c/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
+corpus/problems/cf2101d/dream.cp	check	next	pass		
+corpus/problems/cf2101d/port.cp	check	next	pass		
+corpus/problems/cf2101e/dream.cp	check	next	pass		
+corpus/problems/cf2101e/port.cp	check	next	pass		
+corpus/problems/cf2101f/dream.cp	check	next	pass		
+corpus/problems/cf2101f/port.cp	check	next	pass		
+corpus/problems/cf2115a/dream.cp	check	next	pass		
+corpus/problems/cf2115a/port.cp	check	next	pass		
+corpus/problems/cf2115b/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	4 E0501
+corpus/problems/cf2115b/port.cp	check	next	pass		
+corpus/problems/cf2115c/dream.cp	check	next	reject	E0302: expected `Array<Tuple2<0..=shines, 0..n>, F64>`, found `Array<Tuple2<0..=shines, 0..n>, F64>`	8 E0301 E0302
+corpus/problems/cf2115c/port.cp	check	next	pass		
+corpus/problems/cf2115d/dream.cp	check	next	pass		
+corpus/problems/cf2115d/port.cp	check	next	pass		
+corpus/problems/cf2115e/dream.cp	check	next	pass		
+corpus/problems/cf2115e/port.cp	check	next	pass		
+corpus/problems/cf2115f1/dream.cp	check	next	pass		
+corpus/problems/cf2115f1/port.cp	check	next	pass		
+corpus/problems/cf2124a/dream.cp	check	next	pass		
+corpus/problems/cf2124a/port.cp	check	next	pass		
+corpus/problems/cf2124b/dream.cp	check	next	pass		
+corpus/problems/cf2124b/port.cp	check	next	pass		
+corpus/problems/cf2124c/dream.cp	check	next	pass		
+corpus/problems/cf2124c/port.cp	check	next	pass		
+corpus/problems/cf2124d/dream.cp	check	next	reject	E0606: `Gen<Slice<Array<0..n, 1..=200000>>>` does not implement `Indexed`	2 E0606
+corpus/problems/cf2124d/port.cp	check	next	pass		
+corpus/problems/cf2124e/dream.cp	check	next	pass		
+corpus/problems/cf2124e/port.cp	check	next	pass		
+corpus/problems/cf2124f1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2124f1/port.cp	check	next	pass		
+corpus/problems/cf2124f2/dream.cp	check	next	pass		
+corpus/problems/cf2124f2/port.cp	check	next	pass		
+corpus/problems/cf2124g/dream.cp	check	next	pass		
+corpus/problems/cf2124g/port.cp	check	next	pass		
+corpus/problems/cf2124h/dream.cp	check	next	pass		
+corpus/problems/cf2124h/port.cp	check	next	pass		
+corpus/problems/cf2124i/dream.cp	check	next	pass		
+corpus/problems/cf2124i/port.cp	check	next	pass		
+corpus/problems/cf2127a/dream.cp	check	next	pass		
+corpus/problems/cf2127a/port.cp	check	next	pass		
+corpus/problems/cf2127b/dream.cp	check	next	pass		
+corpus/problems/cf2127b/port.cp	check	next	pass		
+corpus/problems/cf2127c/dream.cp	check	next	pass		
+corpus/problems/cf2127c/port.cp	check	next	pass		
+corpus/problems/cf2127d/dream.cp	check	next	pass		
+corpus/problems/cf2127d/port.cp	check	next	pass		
+corpus/problems/cf2127e/dream.cp	check	next	pass		
+corpus/problems/cf2127e/port.cp	check	next	pass		
+corpus/problems/cf2127f/dream.cp	check	next	pass		
+corpus/problems/cf2127f/port.cp	check	next	pass		
+corpus/problems/cf2127h/dream.cp	check	next	reject	E0302: expected `Array<Deg, Int>`, found `Row<Deg, Deg, Int>`	5 E0302
+corpus/problems/cf2127h/port.cp	check	next	pass		
+corpus/problems/cf2129a/dream.cp	check	next	pass		
+corpus/problems/cf2129a/port.cp	check	next	pass		
+corpus/problems/cf2129b/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	2 E0501
+corpus/problems/cf2129b/port.cp	check	next	reject	E0501: a top-level domain that is not declared	2 E0501
+corpus/problems/cf2129c1/dream.cp	check	next	pass		
+corpus/problems/cf2129c1/port.cp	check	next	pass		
+corpus/problems/cf2129c3/dream.cp	check	next	pass		
+corpus/problems/cf2129c3/port.cp	check	next	pass		
+corpus/problems/cf2129d/dream.cp	check	next	pass		
+corpus/problems/cf2129d/port.cp	check	next	pass		
+corpus/problems/cf2129e/dream.cp	check	next	reject	E0203: `V` has no member `label`	1 E0203
+corpus/problems/cf2129e/port.cp	check	next	pass		
+corpus/problems/cf2129f1/dream.cp	check	next	reject	E0606: `Set<Query>` does not implement `Ord`	6 E0603 E0606
+corpus/problems/cf2129f1/port.cp	check	next	pass		
+corpus/problems/cf2129f2/dream.cp	check	next	reject	E0603: this fn returns a value that borrows what it uses, but its fn type promises an owned result; return a `.clone()`, or write the type's result as `lends`	2 E0603
+corpus/problems/cf2129f2/port.cp	check	next	pass		
+corpus/problems/cf2135a/dream.cp	check	next	pass		
+corpus/problems/cf2135a/port.cp	check	next	pass		
+corpus/problems/cf2135b/dream.cp	check	next	pass		
+corpus/problems/cf2135b/port.cp	check	next	pass		
+corpus/problems/cf2135c/dream.cp	check	next	pass		
+corpus/problems/cf2135c/port.cp	check	next	pass		
+corpus/problems/cf2135d1/dream.cp	check	next	pass		
+corpus/problems/cf2135d1/port.cp	check	next	pass		
+corpus/problems/cf2135e1/dream.cp	check	next	pass		
+corpus/problems/cf2135e1/port.cp	check	next	pass		
+corpus/problems/cf2135e2/dream.cp	check	next	pass		
+corpus/problems/cf2135e2/port.cp	check	next	pass		
+corpus/problems/cf2135f/dream.cp	check	next	reject	E0302: expected `Array<V, ?(l: V, r: V)>`, found `Mapped<Array<V, Tuple2<0..=n, 0..=n>>, Tuple2<0..=n, 0..=n>, ?Tuple2<V, V>>`	2 E0302 E0603
+corpus/problems/cf2135f/port.cp	check	next	reject	E0501: decorator `@droppable`	2 E0302 E0501
+corpus/problems/cf2137a/dream.cp	check	next	pass		
+corpus/problems/cf2137a/port.cp	check	next	pass		
+corpus/problems/cf2137b/dream.cp	check	next	pass		
+corpus/problems/cf2137b/port.cp	check	next	pass		
+corpus/problems/cf2137c/dream.cp	check	next	pass		
+corpus/problems/cf2137c/port.cp	check	next	pass		
+corpus/problems/cf2137d/dream.cp	check	next	pass		
+corpus/problems/cf2137d/port.cp	check	next	pass		
+corpus/problems/cf2137e/dream.cp	check	next	pass		
+corpus/problems/cf2137e/port.cp	check	next	pass		
+corpus/problems/cf2137f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2137f/port.cp	check	next	pass		
+corpus/problems/cf2137g/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0606 E0704
+corpus/problems/cf2137g/port.cp	check	next	pass		
+corpus/problems/cf2138a/dream.cp	check	next	pass		
+corpus/problems/cf2138a/port.cp	check	next	pass		
+corpus/problems/cf2138b/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	3 E0503
+corpus/problems/cf2138b/port.cp	check	next	pass		
+corpus/problems/cf2138c1/dream.cp	check	next	pass		
+corpus/problems/cf2138c1/port.cp	check	next	pass		
+corpus/problems/cf2138d/dream.cp	check	next	pass		
+corpus/problems/cf2138d/port.cp	check	next	pass		
+corpus/problems/cf2138e1/dream.cp	check	next	reject	E0501: Try	4 E0302 E0501 E0606
+corpus/problems/cf2138e1/port.cp	check	next	pass		
+corpus/problems/cf2138e2/dream.cp	check	next	reject	E0501: Try	4 E0302 E0501 E0606
+corpus/problems/cf2138e2/port.cp	check	next	pass		
+corpus/problems/cf2138f/dream.cp	check	next	pass		
+corpus/problems/cf2138f/port.cp	check	next	pass		
+corpus/problems/cf2147a/dream.cp	check	next	pass		
+corpus/problems/cf2147a/port.cp	check	next	pass		
+corpus/problems/cf2147b/dream.cp	check	next	reject	E0606: `Range<Int>` does not implement `Add`	3 E0606
+corpus/problems/cf2147b/port.cp	check	next	pass		
+corpus/problems/cf2147c/dream.cp	check	next	pass		
+corpus/problems/cf2147c/port.cp	check	next	pass		
+corpus/problems/cf2147d/dream.cp	check	next	pass		
+corpus/problems/cf2147d/port.cp	check	next	pass		
+corpus/problems/cf2147e/dream.cp	check	next	pass		
+corpus/problems/cf2147e/port.cp	check	next	pass		
+corpus/problems/cf2147f/dream.cp	check	next	reject	E0201: no `a` in scope	15 E0201 E0606
+corpus/problems/cf2147f/port.cp	check	next	pass		
+corpus/problems/cf2147g/dream.cp	check	next	pass		
+corpus/problems/cf2147g/port.cp	check	next	pass		
+corpus/problems/cf2147h/dream.cp	check	next	pass		
+corpus/problems/cf2147h/port.cp	check	next	pass		
+corpus/problems/cf2150a/dream.cp	check	next	pass		
+corpus/problems/cf2150a/port.cp	check	next	pass		
+corpus/problems/cf2150b/dream.cp	check	next	pass		
+corpus/problems/cf2150b/port.cp	check	next	pass		
+corpus/problems/cf2150c/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2150c/port.cp	check	next	pass		
+corpus/problems/cf2150d/dream.cp	check	next	pass		
+corpus/problems/cf2150d/port.cp	check	next	pass		
+corpus/problems/cf2150e1/dream.cp	check	next	pass		
+corpus/problems/cf2150e1/port.cp	check	next	pass		
+corpus/problems/cf2150e2/dream.cp	check	next	pass		
+corpus/problems/cf2150e2/port.cp	check	next	pass		
+corpus/problems/cf2150f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	3 E0503 E0606 E0704
+corpus/problems/cf2150f/port.cp	check	next	pass		
+corpus/problems/cf2150g/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2150g/port.cp	check	next	pass		
+corpus/problems/cf2152a/dream.cp	check	next	pass		
+corpus/problems/cf2152a/port.cp	check	next	pass		
+corpus/problems/cf2152b/dream.cp	check	next	pass		
+corpus/problems/cf2152b/port.cp	check	next	pass		
+corpus/problems/cf2152c/dream.cp	check	next	pass		
+corpus/problems/cf2152c/port.cp	check	next	pass		
+corpus/problems/cf2152d/dream.cp	check	next	pass		
+corpus/problems/cf2152d/port.cp	check	next	pass		
+corpus/problems/cf2152e/dream.cp	check	next	pass		
+corpus/problems/cf2152e/port.cp	check	next	pass		
+corpus/problems/cf2152f/dream.cp	check	next	pass		
+corpus/problems/cf2152f/port.cp	check	next	pass		
+corpus/problems/cf2152g/dream.cp	check	next	reject	E0603: `monster` would keep a view of a temporary, which dies at the end of its statement; keep a `.clone()`	4 E0501 E0603 E0606 E0704
+corpus/problems/cf2152g/port.cp	check	next	pass		
+corpus/problems/cf2152h1/dream.cp	check	next	pass		
+corpus/problems/cf2152h1/port.cp	check	next	pass		
+corpus/problems/cf2152h2/dream.cp	check	next	pass		
+corpus/problems/cf2152h2/port.cp	check	next	reject	E0501: an operator on `Cut<a range with run-time ends>` (its operator trait)	2 E0302 E0501
+corpus/problems/cf2157a/dream.cp	check	next	pass		
+corpus/problems/cf2157a/port.cp	check	next	pass		
+corpus/problems/cf2157b/dream.cp	check	next	pass		
+corpus/problems/cf2157b/port.cp	check	next	pass		
+corpus/problems/cf2157c/dream.cp	check	next	pass		
+corpus/problems/cf2157c/port.cp	check	next	pass		
+corpus/problems/cf2157d/dream.cp	check	next	pass		
+corpus/problems/cf2157d/port.cp	check	next	pass		
+corpus/problems/cf2157e/dream.cp	check	next	pass		
+corpus/problems/cf2157e/port.cp	check	next	pass		
+corpus/problems/cf2157f/dream.cp	check	next	pass		
+corpus/problems/cf2157f/port.cp	check	next	pass		
+corpus/problems/cf2159a/dream.cp	check	next	pass		
+corpus/problems/cf2159a/port.cp	check	next	pass		
+corpus/problems/cf2159b/dream.cp	check	next	reject	E0301: a `0..m` indexes a `[0..n0]` array: index it with a `0..n0`	4 E0301 E0302
+corpus/problems/cf2159b/port.cp	check	next	reject	E0301: a `0..m` indexes a `[0..n0]` array: index it with a `0..n0`	4 E0301 E0302
+corpus/problems/cf2159c/dream.cp	check	next	pass		
+corpus/problems/cf2159c/port.cp	check	next	pass		
+corpus/problems/cf2159d1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2159d1/port.cp	check	next	pass		
+corpus/problems/cf2159d2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	6 E0302 E0503 E0603 E0606
+corpus/problems/cf2159d2/port.cp	check	next	pass		
+corpus/problems/cf2159e/dream.cp	check	next	reject	E0107: expected the end of the line, found `,`	7 E0107 E0201 E0501
+corpus/problems/cf2159e/port.cp	check	next	pass		
+corpus/problems/cf2159f/dream.cp	check	next	pass		
+corpus/problems/cf2159f/port.cp	check	next	pass		
+corpus/problems/cf2165a/dream.cp	check	next	pass		
+corpus/problems/cf2165a/port.cp	check	next	pass		
+corpus/problems/cf2165b/dream.cp	check	next	pass		
+corpus/problems/cf2165b/port.cp	check	next	pass		
+corpus/problems/cf2165c/dream.cp	check	next	pass		
+corpus/problems/cf2165c/port.cp	check	next	pass		
+corpus/problems/cf2165d/dream.cp	check	next	pass		
+corpus/problems/cf2165d/port.cp	check	next	pass		
+corpus/problems/cf2165e/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/cf2165e/port.cp	check	next	pass		
+corpus/problems/cf2165f/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	3 E0501
+corpus/problems/cf2165f/port.cp	check	next	pass		
+corpus/problems/cf2178a/dream.cp	check	next	pass		
+corpus/problems/cf2178a/port.cp	check	next	pass		
+corpus/problems/cf2178b/dream.cp	check	next	pass		
+corpus/problems/cf2178b/port.cp	check	next	pass		
+corpus/problems/cf2178c/dream.cp	check	next	pass		
+corpus/problems/cf2178c/port.cp	check	next	pass		
+corpus/problems/cf2178d/dream.cp	check	next	pass		
+corpus/problems/cf2178d/port.cp	check	next	pass		
+corpus/problems/cf2178e/dream.cp	check	next	pass		
+corpus/problems/cf2178e/port.cp	check	next	pass		
+corpus/problems/cf2178f/dream.cp	check	next	pass		
+corpus/problems/cf2178f/port.cp	check	next	pass		
+corpus/problems/cf2178g/dream.cp	check	next	pass		
+corpus/problems/cf2178g/port.cp	check	next	pass		
+corpus/problems/cf2178h/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`	3 E0103 E0503
+corpus/problems/cf2178h/port.cp	check	next	pass		
+corpus/problems/cf2178i/dream.cp	check	next	pass		
+corpus/problems/cf2178i/port.cp	check	next	pass		
+corpus/problems/cf2180a/dream.cp	check	next	pass		
+corpus/problems/cf2180a/port.cp	check	next	pass		
+corpus/problems/cf2180b/dream.cp	check	next	pass		
+corpus/problems/cf2180b/port.cp	check	next	pass		
+corpus/problems/cf2180c/dream.cp	check	next	reject	E0302: expected `0..k`, found `Range<Int>`	2 E0302
+corpus/problems/cf2180c/port.cp	check	next	reject	E0302: expected `0..k`, found `Range<Int>`	2 E0302
+corpus/problems/cf2180d/dream.cp	check	next	pass		
+corpus/problems/cf2180d/port.cp	check	next	pass		
+corpus/problems/cf2180e/dream.cp	check	next	pass		
+corpus/problems/cf2180e/port.cp	check	next	pass		
+corpus/problems/cf2180f1/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/cf2180f1/port.cp	check	next	pass		
+corpus/problems/cf2180f2/dream.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/cf2180f2/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/cf2180g/dream.cp	check	next	pass		
+corpus/problems/cf2180g/port.cp	check	next	pass		
+corpus/problems/cf2180h1/dream.cp	check	next	pass		
+corpus/problems/cf2180h1/port.cp	check	next	pass		
+corpus/problems/cf2180h2/dream.cp	check	next	pass		
+corpus/problems/cf2180h2/port.cp	check	next	pass		
+corpus/problems/cf2183a/dream.cp	check	next	pass		
+corpus/problems/cf2183a/port.cp	check	next	pass		
+corpus/problems/cf2183b/dream.cp	check	next	pass		
+corpus/problems/cf2183b/port.cp	check	next	pass		
+corpus/problems/cf2183c/dream.cp	check	next	pass		
+corpus/problems/cf2183c/port.cp	check	next	pass		
+corpus/problems/cf2183d1/dream.cp	check	next	reject	E0203: `depth` is a method: call it with `()`	2 E0203 E0303
+corpus/problems/cf2183d1/port.cp	check	next	pass		
+corpus/problems/cf2183d2/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	7 E0203 E0606 E0704
+corpus/problems/cf2183d2/port.cp	check	next	pass		
+corpus/problems/cf2183e/dream.cp	check	next	pass		
+corpus/problems/cf2183e/port.cp	check	next	pass		
+corpus/problems/cf2183f/dream.cp	check	next	pass		
+corpus/problems/cf2183f/port.cp	check	next	pass		
+corpus/problems/cf2183g/dream.cp	check	next	pass		
+corpus/problems/cf2183g/port.cp	check	next	pass		
+corpus/problems/cf2183h/dream.cp	check	next	reject	E0302: expected `Cut<a range with run-time ends>`, found `Int`	1 E0302
+corpus/problems/cf2183h/port.cp	check	next	pass		
+corpus/problems/cf2187a/dream.cp	check	next	pass		
+corpus/problems/cf2187a/port.cp	check	next	pass		
+corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	9 E0503 E0606
+corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	8 E0606
+corpus/problems/cf2187c/dream.cp	check	next	pass		
+corpus/problems/cf2187c/port.cp	check	next	pass		
+corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _	1 E0314
+corpus/problems/cf2187d/port.cp	check	next	pass		
+corpus/problems/cf2187e/dream.cp	check	next	pass		
+corpus/problems/cf2187e/port.cp	check	next	pass		
+corpus/problems/cf2187f1/dream.cp	check	next	pass		
+corpus/problems/cf2187f1/port.cp	check	next	pass		
+corpus/problems/cf2187f2/dream.cp	check	next	pass		
+corpus/problems/cf2187f2/port.cp	check	next	pass		
+corpus/problems/cf2187g/dream.cp	check	next	pass		
+corpus/problems/cf2187g/port.cp	check	next	pass		
+corpus/problems/cf2201a1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2201a1/port.cp	check	next	pass		
+corpus/problems/cf2201a2/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2201a2/port.cp	check	next	pass		
+corpus/problems/cf2201b/dream.cp	check	next	pass		
+corpus/problems/cf2201b/port.cp	check	next	pass		
+corpus/problems/cf2201c/dream.cp	check	next	reject	E0606: `Mod<998244353>` does not implement `Pow<0..n>`	1 E0606
+corpus/problems/cf2201c/port.cp	check	next	pass		
+corpus/problems/cf2201d/dream.cp	check	next	pass		
+corpus/problems/cf2201d/port.cp	check	next	pass		
+corpus/problems/cf2201e/dream.cp	check	next	pass		
+corpus/problems/cf2201e/port.cp	check	next	pass		
+corpus/problems/cf2201f1/dream.cp	check	next	pass		
+corpus/problems/cf2201f1/port.cp	check	next	pass		
+corpus/problems/cf2201f2/dream.cp	check	next	pass		
+corpus/problems/cf2201f2/port.cp	check	next	pass		
+corpus/problems/cf2207a/dream.cp	check	next	pass		
+corpus/problems/cf2207a/port.cp	check	next	pass		
+corpus/problems/cf2207b/dream.cp	check	next	pass		
+corpus/problems/cf2207b/port.cp	check	next	pass		
+corpus/problems/cf2207c/dream.cp	check	next	pass		
+corpus/problems/cf2207c/port.cp	check	next	pass		
+corpus/problems/cf2207d/dream.cp	check	next	pass		
+corpus/problems/cf2207d/port.cp	check	next	pass		
+corpus/problems/cf2207e1/dream.cp	check	next	reject	E0606: `List<Int>` does not implement `Add<Array<0..n, 0..=1000000000>>`	1 E0606
+corpus/problems/cf2207e1/port.cp	check	next	pass		
+corpus/problems/cf2207e2/dream.cp	check	next	pass		
+corpus/problems/cf2207e2/port.cp	check	next	pass		
+corpus/problems/cf2207f/dream.cp	check	next	pass		
+corpus/problems/cf2207f/port.cp	check	next	pass		
+corpus/problems/cf2207h1/dream.cp	check	next	reject	E0203: `List<Node>` has no member `push_id`	16 E0201 E0203 E0302 E0503 E0606
+corpus/problems/cf2207h1/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
+corpus/problems/cf2207h3/dream.cp	check	next	reject	E0203: `List<Gate>` has no member `push_id`	16 E0201 E0203 E0302 E0503 E0606
+corpus/problems/cf2207h3/port.cp	check	next	reject	E0606: `Int` does not implement `IndexedMut`	13 E0302 E0606
+corpus/problems/cf2211a/dream.cp	check	next	pass		
+corpus/problems/cf2211a/port.cp	check	next	pass		
+corpus/problems/cf2211b/dream.cp	check	next	reject	E0302: expected `0..x + y`, found `Range<Int>`	1 E0302
+corpus/problems/cf2211b/port.cp	check	next	reject	E0302: expected `0..x + y`, found `Range<Int>`	1 E0302
+corpus/problems/cf2211c1/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2211c1/port.cp	check	next	pass		
+corpus/problems/cf2211c2/dream.cp	check	next	pass		
+corpus/problems/cf2211c2/port.cp	check	next	pass		
+corpus/problems/cf2211d/dream.cp	check	next	pass		
+corpus/problems/cf2211d/port.cp	check	next	pass		
+corpus/problems/cf2211e/dream.cp	check	next	pass		
+corpus/problems/cf2211e/port.cp	check	next	pass		
+corpus/problems/cf2211f/dream.cp	check	next	pass		
+corpus/problems/cf2211f/port.cp	check	next	pass		
+corpus/problems/cf2211g/dream.cp	check	next	pass		
+corpus/problems/cf2211g/port.cp	check	next	pass		
+corpus/problems/cf2219a/dream.cp	check	next	pass		
+corpus/problems/cf2219a/port.cp	check	next	pass		
+corpus/problems/cf2219c/dream.cp	check	next	pass		
+corpus/problems/cf2219c/port.cp	check	next	pass		
+corpus/problems/cf2222a/dream.cp	check	next	pass		
+corpus/problems/cf2222a/port.cp	check	next	pass		
+corpus/problems/cf2222b/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2222b/port.cp	check	next	pass		
+corpus/problems/cf2222c/dream.cp	check	next	pass		
+corpus/problems/cf2222c/port.cp	check	next	pass		
+corpus/problems/cf2222d/dream.cp	check	next	pass		
+corpus/problems/cf2222d/port.cp	check	next	pass		
+corpus/problems/cf2222e/dream.cp	check	next	pass		
+corpus/problems/cf2222e/port.cp	check	next	pass		
+corpus/problems/cf2222f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	2 E0503
+corpus/problems/cf2222f/port.cp	check	next	pass		
+corpus/problems/cf2222g/dream.cp	check	next	pass		
+corpus/problems/cf2222g/port.cp	check	next	pass		
+corpus/problems/cf2229a/dream.cp	check	next	pass		
+corpus/problems/cf2229a/port.cp	check	next	pass		
+corpus/problems/cf2229b/dream.cp	check	next	pass		
+corpus/problems/cf2229b/port.cp	check	next	pass		
+corpus/problems/cf2229c1/dream.cp	check	next	pass		
+corpus/problems/cf2229c1/port.cp	check	next	pass		
+corpus/problems/cf2229c2/dream.cp	check	next	pass		
+corpus/problems/cf2229c2/port.cp	check	next	pass		
+corpus/problems/cf2229d/dream.cp	check	next	pass		
+corpus/problems/cf2229d/port.cp	check	next	pass		
+corpus/problems/cf2229e/dream.cp	check	next	pass		
+corpus/problems/cf2229e/port.cp	check	next	pass		
+corpus/problems/cf2229f/dream.cp	check	next	pass		
+corpus/problems/cf2229f/port.cp	check	next	pass		
+corpus/problems/cf2229g/dream.cp	check	next	pass		
+corpus/problems/cf2229g/port.cp	check	next	pass		
+corpus/problems/cf2229i/dream.cp	check	next	pass		
+corpus/problems/cf2229i/port.cp	check	next	pass		
+corpus/problems/cf2237a/dream.cp	check	next	pass		
+corpus/problems/cf2237a/port.cp	check	next	pass		
+corpus/problems/cf2237b/dream.cp	check	next	pass		
+corpus/problems/cf2237b/port.cp	check	next	pass		
+corpus/problems/cf2237c/dream.cp	check	next	pass		
+corpus/problems/cf2237c/port.cp	check	next	pass		
+corpus/problems/cf2237d/dream.cp	check	next	pass		
+corpus/problems/cf2237d/port.cp	check	next	pass		
+corpus/problems/cf2237e/dream.cp	check	next	pass		
+corpus/problems/cf2237e/port.cp	check	next	pass		
+corpus/problems/cf2237f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/cf2237f/port.cp	check	next	pass		
+corpus/problems/cf2237g/dream.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`	3 E0302
+corpus/problems/cf2237g/port.cp	check	next	reject	E0302: this function does not fit `(0..=2000000000) -> Int`	2 E0302
+corpus/problems/cf2237h/dream.cp	check	next	pass		
+corpus/problems/cf2237h/port.cp	check	next	pass		
+corpus/problems/cf2237i1/dream.cp	check	next	reject	E0102: expected an expression, found `if`	15 E0102 E0103 E0201 E0503 E0606
+corpus/problems/cf2237i1/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	13 E0201 E0606
+corpus/problems/cf2237i2/dream.cp	check	next	reject	E0102: expected an expression, found `if`	2 E0102 E0103
+corpus/problems/cf2237i2/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	13 E0201 E0606
+corpus/problems/cf2245a/dream.cp	check	next	pass		
+corpus/problems/cf2245a/port.cp	check	next	pass		
+corpus/problems/cf2245b/dream.cp	check	next	pass		
+corpus/problems/cf2245b/port.cp	check	next	pass		
+corpus/problems/cf2245c/dream.cp	check	next	pass		
+corpus/problems/cf2245c/port.cp	check	next	pass		
+corpus/problems/cf2245d2/dream.cp	check	next	pass		
+corpus/problems/cf2245d2/port.cp	check	next	pass		
+corpus/problems/cf2245e/dream.cp	check	next	pass		
+corpus/problems/cf2245e/port.cp	check	next	pass		
+corpus/problems/cf2245f/dream.cp	check	next	reject	E0201: no `dp` in scope, and not in the stdlib (yet)	1 E0201
+corpus/problems/cf2245f/port.cp	check	next	pass		
+corpus/problems/cf2255a/dream.cp	check	next	pass		
+corpus/problems/cf2255a/port.cp	check	next	pass		
+corpus/problems/cf2255b/dream.cp	check	next	pass		
+corpus/problems/cf2255b/port.cp	check	next	pass		
+corpus/problems/cf2255c/dream.cp	check	next	pass		
+corpus/problems/cf2255c/port.cp	check	next	pass		
+corpus/problems/cf2255d/dream.cp	check	next	pass		
+corpus/problems/cf2255d/port.cp	check	next	pass		
+corpus/problems/cf2255e1/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`	5 E0103 E0504 E0603
+corpus/problems/cf2255e1/port.cp	check	next	pass		
+corpus/problems/cf2255e2/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`	5 E0103 E0504 E0603
+corpus/problems/cf2255e2/port.cp	check	next	pass		
+corpus/problems/cf2255f/dream.cp	check	next	pass		
+corpus/problems/cf2255f/port.cp	check	next	pass		
+corpus/problems/cf2261a/dream.cp	check	next	pass		
+corpus/problems/cf2261a/port.cp	check	next	pass		
+corpus/problems/cf2261b/dream.cp	check	next	pass		
+corpus/problems/cf2261b/port.cp	check	next	pass		
+corpus/problems/cf2261c/dream.cp	check	next	pass		
+corpus/problems/cf2261c/port.cp	check	next	pass		
+corpus/problems/cf2261d1/dream.cp	check	next	pass		
+corpus/problems/cf2261d1/port.cp	check	next	pass		
+corpus/problems/cf2261d2/dream.cp	check	next	pass		
+corpus/problems/cf2261d2/port.cp	check	next	pass		
+corpus/problems/cf2261e/dream.cp	check	next	pass		
+corpus/problems/cf2261e/port.cp	check	next	pass		
+corpus/problems/cf2261f1/dream.cp	check	next	pass		
+corpus/problems/cf2261f1/port.cp	check	next	pass		
+corpus/problems/cf2261g/dream.cp	check	next	pass		
+corpus/problems/cf2261g/port.cp	check	next	pass		
+corpus/problems/cf2261h/dream.cp	check	next	pass		
+corpus/problems/cf2261h/port.cp	check	next	pass		
+corpus/problems/cf2262a1/dream.cp	check	next	pass		
+corpus/problems/cf2262a1/port.cp	check	next	pass		
+corpus/problems/cf2262a2/dream.cp	check	next	pass		
+corpus/problems/cf2262a2/port.cp	check	next	pass		
+corpus/problems/cf2262b/dream.cp	check	next	reject	E0302: expected `I`, found `?I`	2 E0302
+corpus/problems/cf2262b/port.cp	check	next	pass		
+corpus/problems/cf2262c/dream.cp	check	next	pass		
+corpus/problems/cf2262c/port.cp	check	next	pass		
+corpus/problems/cf2262d/dream.cp	check	next	pass		
+corpus/problems/cf2262d/port.cp	check	next	pass		
+corpus/problems/cf2262e/dream.cp	check	next	pass		
+corpus/problems/cf2262e/port.cp	check	next	pass		
+corpus/problems/cf2268a/dream.cp	check	next	pass		
+corpus/problems/cf2268a/port.cp	check	next	pass		
+corpus/problems/cf2268b/dream.cp	check	next	pass		
+corpus/problems/cf2268b/port.cp	check	next	pass		
+corpus/problems/cf2268c/dream.cp	check	next	reject	E0501: a top-level domain that is not declared	17 E0204 E0302 E0501 E0503 E0603 E0701
+corpus/problems/cf2268c/port.cp	check	next	reject	E0501: a top-level domain that is not declared	14 E0203 E0204 E0307 E0501 E0603 E0701 E0806
+corpus/problems/cf2268d/dream.cp	check	next	pass		
+corpus/problems/cf2268d/port.cp	check	next	pass		
+corpus/problems/cf2268e/dream.cp	check	next	pass		
+corpus/problems/cf2268e/port.cp	check	next	pass		
+corpus/problems/cheerio1s1/port.cp	check	next	pass		
+corpus/problems/cheerio1s2/port.cp	check	next	pass		
+corpus/problems/cheerio1s3/dream.cp	check	next	pass		
+corpus/problems/cheerio1s3/port.cp	check	next	pass		
+corpus/problems/cheerio1s5/port.cp	check	next	pass		
+corpus/problems/coci06c1p6/port.cp	check	next	pass		
+corpus/problems/coci10c7p4/port.cp	check	next	pass		
+corpus/problems/coci11c4p4/port.cp	check	next	pass		
+corpus/problems/coci12c1p4/port.cp	check	next	pass		
+corpus/problems/coci13c1p3/port.cp	check	next	pass		
+corpus/problems/coci20c6p1/port.cp	check	next	pass		
+corpus/problems/coci20c6p2/port.cp	check	next	pass		
+corpus/problems/coci20c6p3/dream.cp	check	next	pass		
+corpus/problems/coci20c6p3/port.cp	check	next	pass		
+corpus/problems/coci20c6p5/port.cp	check	next	pass		
+corpus/problems/coci21c1p1/dream.cp	check	next	pass		
+corpus/problems/coci21c1p1/port.cp	check	next	pass		
+corpus/problems/coci21c1p2/port.cp	check	next	pass		
+corpus/problems/coci21c1p3/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`	5 E0201 E0606
+corpus/problems/coci21c1p4/port.cp	check	next	pass		
+corpus/problems/coci21c1p5/dream.cp	check	next	pass		
+corpus/problems/coci21c1p5/port.cp	check	next	pass		
+corpus/problems/coci21c2p1/port.cp	check	next	pass		
+corpus/problems/coci21c2p2/port.cp	check	next	pass		
+corpus/problems/coci21c2p3/port.cp	check	next	pass		
+corpus/problems/coci21c2p4/dream.cp	check	next	pass		
+corpus/problems/coci21c2p4/port.cp	check	next	pass		
+corpus/problems/coci21c2p5/dream.cp	check	next	pass		
+corpus/problems/coci21c3p1/port.cp	check	next	pass		
+corpus/problems/coci21c3p2/port.cp	check	next	pass		
+corpus/problems/coci21c4p4/dream.cp	check	next	pass		
+corpus/problems/coci21c4p4/port.cp	check	next	pass		
+corpus/problems/coci21c6p1/port.cp	check	next	pass		
+corpus/problems/coci21c6p2/port.cp	check	next	pass		
+corpus/problems/coci21c6p3/port.cp	check	next	pass		
+corpus/problems/coci21c6p5/port.cp	check	next	pass		
+corpus/problems/coci25c3p1/port.cp	check	next	pass		
+corpus/problems/coci25c3p2/port.cp	check	next	pass		
+corpus/problems/coci25c3p3/port.cp	check	next	pass		
+corpus/problems/coci25c3p4/port.cp	check	next	pass		
+corpus/problems/coci25c3p5/port.cp	check	next	pass		
+corpus/problems/coi06p2/port.cp	check	next	pass		
+corpus/problems/coi07p1/port.cp	check	next	pass		
+corpus/problems/cpc21c1p5/port.cp	check	next	pass		
+corpus/problems/csps21p2/port.cp	check	next	pass		
+corpus/problems/ctsc04p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	1 E0501
+corpus/problems/ctsc06p1/port.cp	check	next	pass		
+corpus/problems/dmopc18c1p6/port.cp	check	next	pass		
+corpus/problems/dmopc19c4p2/port.cp	check	next	pass		
+corpus/problems/dmopc20c4p3/port.cp	check	next	pass		
+corpus/problems/dmopc20c4p4/dream.cp	check	next	pass		
+corpus/problems/dmopc20c4p4/port.cp	check	next	pass		
+corpus/problems/dmopc20c5p2/port.cp	check	next	pass		
+corpus/problems/dmopc20c6p3/port.cp	check	next	pass		
+corpus/problems/dmopc20c6p6/port.cp	check	next	pass		
+corpus/problems/dmopc20c7p1/port.cp	check	next	pass		
+corpus/problems/dmopc20c7p2/port.cp	check	next	pass		
+corpus/problems/dmopc20c7p4/port.cp	check	next	pass		
+corpus/problems/dmopc20c7p5/dream.cp	check	next	pass		
+corpus/problems/dmopc20c7p5/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p1/dream.cp	check	next	pass		
+corpus/problems/dmopc21c2p1/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p4/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p5/port.cp	check	next	pass		
+corpus/problems/dmopc21c2p6/port.cp	check	next	pass		
+corpus/problems/dmopc21c4p1/dream.cp	check	next	pass		
+corpus/problems/dmopc21c4p2/dream.cp	check	next	pass		
+corpus/problems/dmopc21c4p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c4p4/port.cp	check	next	pass		
+corpus/problems/dmopc21c5p1/port.cp	check	next	pass		
+corpus/problems/dmopc21c5p2/dream.cp	check	next	pass		
+corpus/problems/dmopc21c5p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c5p4/port.cp	check	next	pass		
+corpus/problems/dmopc21c6p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c6p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c6p4/port.cp	check	next	pass		
+corpus/problems/dmopc21c7p1/port.cp	check	next	pass		
+corpus/problems/dmopc21c7p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c7p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c7p4/port.cp	check	next	pass		
+corpus/problems/dmopc21c8p1/port.cp	check	next	pass		
+corpus/problems/dmopc21c8p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c8p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c8p5/port.cp	check	next	pass		
+corpus/problems/dmopc21c9p1/dream.cp	check	next	pass		
+corpus/problems/dmopc21c9p2/port.cp	check	next	pass		
+corpus/problems/dmopc21c9p3/port.cp	check	next	pass		
+corpus/problems/dmopc21c9p4/port.cp	check	next	pass		
+corpus/problems/dmpg15g6/port.cp	check	next	pass		
+corpus/problems/dmpg16g2/dream.cp	check	next	pass		
+corpus/problems/dmpg16g2/port.cp	check	next	pass		
+corpus/problems/dmpg16s5/port.cp	check	next	pass		
+corpus/problems/dmpg18s5/port.cp	check	next	pass		
+corpus/problems/dwite10c3p3/port.cp	check	next	pass		
+corpus/problems/egoi22p1/port.cp	check	next	pass		
+corpus/problems/egoi22p2/port.cp	check	next	pass		
+corpus/problems/egoi22p3/dream.cp	check	next	pass		
+corpus/problems/egoi22p3/port.cp	check	next	pass		
+corpus/problems/egoi22p4/port.cp	check	next	pass		
+corpus/problems/egoi22p5/port.cp	check	next	pass		
+corpus/problems/egoi22p7/port.cp	check	next	pass		
+corpus/problems/egoi22p8/port.cp	check	next	pass		
+corpus/problems/egoi23p1/port.cp	check	next	pass		
+corpus/problems/egoi23p2/port.cp	check	next	pass		
+corpus/problems/egoi23p3/port.cp	check	next	pass		
+corpus/problems/egoi23p4/dream.cp	check	next	pass		
+corpus/problems/egoi23p4/port.cp	check	next	pass		
+corpus/problems/egoi23p5/port.cp	check	next	pass		
+corpus/problems/egoi23p6/port.cp	check	next	pass		
+corpus/problems/egoi23p7/dream.cp	check	next	pass		
+corpus/problems/egoi23p7/port.cp	check	next	pass		
+corpus/problems/egoi23p8/port.cp	check	next	pass		
+corpus/problems/etsr23r1p4/dream.cp	check	next	pass		
+corpus/problems/etsr23r1p4/port.cp	check	next	pass		
+corpus/problems/etsr23r2p4/port.cp	check	next	pass		
+corpus/problems/etsr23r3p3/dream.cp	check	next	pass		
+corpus/problems/etsr23r3p3/port.cp	check	next	pass		
+corpus/problems/etsr23r4p2/dream.cp	check	next	pass		
+corpus/problems/etsr23r4p2/port.cp	check	next	pass		
+corpus/problems/etsr23r4p3/port.cp	check	next	pass		
+corpus/problems/iati21a12/port.cp	check	next	pass		
+corpus/problems/iati21a13/port.cp	check	next	pass		
+corpus/problems/iati21a22/port.cp	check	next	pass		
+corpus/problems/iati21a23/port.cp	check	next	pass		
+corpus/problems/ioi00p1/port.cp	check	next	reject	E0302: expected `Array<I, a range with run-time ends>`, found `Array<I, a range with run-time ends>`	1 E0302
+corpus/problems/ioi00p2/port.cp	check	next	reject	E0302: expected `Int`, found `a range with run-time ends`	1 E0302
+corpus/problems/ioi00p4/dream.cp	check	next	pass		
+corpus/problems/ioi00p4/port.cp	check	next	pass		
+corpus/problems/ioi00p5/port.cp	check	next	pass		
+corpus/problems/ioi01p1/dream.cp	check	next	pass		
+corpus/problems/ioi01p1/port.cp	check	next	reject	E0606: `-1073741824..=1073741824` does not implement `Add`	6 E0606
+corpus/problems/ioi01p3/port.cp	check	next	pass		
+corpus/problems/ioi04p2/port.cp	check	next	pass		
+corpus/problems/ioi04p2hard/port.cp	check	next	pass		
+corpus/problems/ioi04p4/port.cp	check	next	reject	E0606: `Set<(w: 1..=w, h: 1..=h)>` does not implement `Contains`	1 E0606
+corpus/problems/ioi04p5/port.cp	check	next	pass		
+corpus/problems/ioi05p1/port.cp	check	next	pass		
+corpus/problems/ioi05p2/dream.cp	check	next	reject	E0103: expected `=` before variants on one line, found `:`	1 E0103
+corpus/problems/ioi05p2/port.cp	check	next	pass		
+corpus/problems/ioi05p4/port.cp	check	next	pass		
+corpus/problems/ioi05p6/port.cp	check	next	pass		
+corpus/problems/ioi06p2/port.cp	check	next	pass		
+corpus/problems/ioi06p4/port.cp	check	next	pass		
+corpus/problems/ioi07p1/port.cp	check	next	pass		
+corpus/problems/ioi07p2/port.cp	check	next	pass		
+corpus/problems/ioi07p3/port.cp	check	next	pass		
+corpus/problems/ioi07p4/port.cp	check	next	pass		
+corpus/problems/ioi07p5/port.cp	check	next	pass		
+corpus/problems/ioi08p1/dream.cp	check	next	reject	E0203: `Letter` has no member `label`	1 E0203
+corpus/problems/ioi08p1/port.cp	check	next	pass		
+corpus/problems/ioi08p2/port.cp	check	next	pass		
+corpus/problems/ioi08p3/port.cp	check	next	pass		
+corpus/problems/ioi08p4/port.cp	check	next	pass		
+corpus/problems/ioi08p6/port.cp	check	next	pass		
+corpus/problems/ioi09p2/port.cp	check	next	pass		
+corpus/problems/ioi09p3/dream.cp	check	next	pass		
+corpus/problems/ioi09p3/port.cp	check	next	pass		
+corpus/problems/ioi09p4/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/ioi09p5/port.cp	check	next	pass		
+corpus/problems/ioi09p6/dream.cp	check	next	reject	E0606: `Str` does not implement `Contains`	2 E0606
+corpus/problems/ioi09p7/port.cp	check	next	pass		
+corpus/problems/ioi09p8/port.cp	check	next	pass		
+corpus/problems/ioi10p3/port.cp	check	next	reject	E0303: expected 1 arguments, found 2	2 E0302 E0303
+corpus/problems/ioi10p6/port.cp	check	next	pass		
+corpus/problems/ioi11p1/port.cp	check	next	reject	E0201: `Bool` is a type, not a value	1 E0201
+corpus/problems/ioi11p2/port.cp	check	next	pass		
+corpus/problems/ioi11p3/port.cp	check	next	pass		
+corpus/problems/ioi11p4/port.cp	check	next	pass		
+corpus/problems/ioi12p2/port.cp	check	next	pass		
+corpus/problems/ioi12p3/port.cp	check	next	pass		
+corpus/problems/ioi12p4/port.cp	check	next	pass		
+corpus/problems/ioi12p5/port.cp	check	next	pass		
+corpus/problems/ioi12p6/port.cp	check	next	pass		
+corpus/problems/ioi13p1/port.cp	check	next	pass		
+corpus/problems/ioi13p3/dream.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`	5 E0602 E0606
+corpus/problems/ioi13p3/port.cp	check	next	pass		
+corpus/problems/ioi13p3io/port.cp	check	next	reject	E0606: `0..=10000000` does not implement `Add`	1 E0606
+corpus/problems/ioi13p4/port.cp	check	next	pass		
+corpus/problems/ioi13p5/port.cp	check	next	pass		
+corpus/problems/ioi14p1/port.cp	check	next	reject	E0204: unknown type `n`	2 E0204
+corpus/problems/ioi14p2/port.cp	check	next	pass		
+corpus/problems/ioi14p3/port.cp	check	next	pass		
+corpus/problems/ioi14p4/port.cp	check	next	pass		
+corpus/problems/ioi14p5/port.cp	check	next	pass		
+corpus/problems/ioi14p5io/dream.cp	check	next	pass		
+corpus/problems/ioi14p6/port.cp	check	next	pass		
+corpus/problems/ioi14p6io/port.cp	check	next	pass		
+corpus/problems/ioi15p1/port.cp	check	next	pass		
+corpus/problems/ioi15p4/port.cp	check	next	pass		
+corpus/problems/ioi15p5/dream.cp	check	next	pass		
+corpus/problems/ioi15p5/port.cp	check	next	pass		
+corpus/problems/ioi15p6/dream.cp	check	next	pass		
+corpus/problems/ioi16p1/port.cp	check	next	pass		
+corpus/problems/ioi16p4/port.cp	check	next	reject	E0501: an array indexed by a range outside a `let` or `read`	6 E0302 E0313 E0501
+corpus/problems/ioi16p5/port.cp	check	next	pass		
+corpus/problems/ioi16p6/dream.cp	check	next	pass		
+corpus/problems/ioi16p6/port.cp	check	next	pass		
+corpus/problems/ioi16p6io/dream.cp	check	next	pass		
+corpus/problems/ioi16p6io/port.cp	check	next	pass		
+corpus/problems/ioi17p2/port.cp	check	next	pass		
+corpus/problems/ioi17p3/port.cp	check	next	pass		
+corpus/problems/ioi17p4/port.cp	check	next	pass		
+corpus/problems/ioi18p1/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)	4 E0201 E0309
+corpus/problems/ioi18p1/port.cp	check	next	pass		
+corpus/problems/ioi18p2/port.cp	check	next	pass		
+corpus/problems/ioi18p3/port.cp	check	next	pass		
+corpus/problems/ioi18p4/port.cp	check	next	pass		
+corpus/problems/ioi19p1/dream.cp	check	next	pass		
+corpus/problems/ioi19p1/port.cp	check	next	pass		
+corpus/problems/ioi19p2/port.cp	check	next	pass		
+corpus/problems/ioi19p3/dream.cp	check	next	reject	E0302: expected `OrdTree<_, _>`, found `Mapped<Gen<Range<C>>, Range<C>, Tuple2<Range<C>, Int>>`	6 E0301 E0302 E0701
+corpus/problems/ioi19p5/dream.cp	check	next	reject	E0603: a value that borrows `ins` would be stored in top-level state, which outlives it; store a `.clone()`	1 E0603
+corpus/problems/ioi19p6/dream.cp	check	next	pass		
+corpus/problems/ioi20p2/port.cp	check	next	pass		
+corpus/problems/ioi20p3/port.cp	check	next	pass		
+corpus/problems/ioi20p4/port.cp	check	next	pass		
+corpus/problems/ioi20p5/port.cp	check	next	pass		
+corpus/problems/ioi20p6/port.cp	check	next	pass		
+corpus/problems/ioi21p1/port.cp	check	next	pass		
+corpus/problems/ioi21p4/port.cp	check	next	pass		
+corpus/problems/ioi22p2/dream.cp	check	next	reject	E0102: expected an expression, found the end of the line	2 E0006 E0102
+corpus/problems/ioi22p2/port.cp	check	next	pass		
+corpus/problems/ioi22p4/port.cp	check	next	pass		
+corpus/problems/ioi22p5/dream.cp	check	next	pass		
+corpus/problems/ioi22p5/port.cp	check	next	pass		
+corpus/problems/ioi25_festival/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501 E0503
+corpus/problems/ioi25_festival/port.cp	check	next	reject	E0302: expected `Array<a range with run-time ends, Array<K, ?Int>>`, found `?Int`	2 E0302 E0311
+corpus/problems/ioi25_migrations/dream.cp	check	next	reject	E0501: an operator on `Cut<Int>` (its operator trait)	18 E0201 E0302 E0501 E0503
+corpus/problems/ioi25_obstacles/dream.cp	check	next	pass		
+corpus/problems/ioi25_obstacles/port.cp	check	next	pass		
+corpus/problems/ioi25_souvenirs/dream.cp	check	next	reject	E0501: a `mut` place	1 E0501
+corpus/problems/ioi25_souvenirs/port.cp	check	next	reject	E0501: a `mut` place	1 E0501
+corpus/problems/ioi25_triples/dream.cp	check	next	reject	E0302: expected `List<Int>`, found `Mapped<Array<0..m, ?Int>, ?Int, Int>`	6 E0302 E0313 E0603
+corpus/problems/ioi25_triples/port.cp	check	next	pass		
+corpus/problems/ioi25_worldmap/dream.cp	check	next	reject	E0501: decorator `@grader`	4 E0501
+corpus/problems/ioi25_worldmap/port.cp	check	next	reject	E0501: type Value	3 E0501
+corpus/problems/ioi94p1/port.cp	check	next	pass		
+corpus/problems/ioi96p1/dream.cp	check	next	reject	E0302: expected `Range<I>`, found `Piece<I>`	1 E0302
+corpus/problems/ioi99p2/port.cp	check	next	pass		
+corpus/problems/ioi99p6/port.cp	check	next	pass		
+corpus/problems/joi16fp2/port.cp	check	next	reject	E0302: expected `Array<E, 1..=stations>`, found `Array<E, a range with run-time ends>`	2 E0302
+corpus/problems/joi16op3/port.cp	check	next	reject	E0301: a `Tuple3<Int, Int, 0..=2>` indexes a `[Tuple3<0..=n, 0..=limit, 0..=2>]` array: index it with a `Tuple3<0..=n, 0..=limit, 0..=2>`	8 E0301
+corpus/problems/mccc3j3/port.cp	check	next	pass		
+corpus/problems/mccc3j4/port.cp	check	next	pass		
+corpus/problems/mccc3j5/port.cp	check	next	pass		
+corpus/problems/mccc4j1/dream.cp	check	next	pass		
+corpus/problems/mccc4j3/port.cp	check	next	pass		
+corpus/problems/mccc4j4/dream.cp	check	next	pass		
+corpus/problems/mccc4j4/port.cp	check	next	pass		
+corpus/problems/mccc4j5/port.cp	check	next	pass		
+corpus/problems/mccc5j3/port.cp	check	next	pass		
+corpus/problems/mccc5j4/port.cp	check	next	pass		
+corpus/problems/mccc5j5/port.cp	check	next	pass		
+corpus/problems/mccc6s3/port.cp	check	next	pass		
+corpus/problems/mmcc14p3/port.cp	check	next	pass		
+corpus/problems/modinv/port.cp	check	next	pass		
+corpus/problems/nccc10s1/port.cp	check	next	pass		
+corpus/problems/nccc10s2/port.cp	check	next	pass		
+corpus/problems/nccc10s3/port.cp	check	next	reject	E0302: expected `Range<a range with run-time ends>`, found `Range<Int>`	1 E0302
+corpus/problems/nccc10s4/port.cp	check	next	pass		
+corpus/problems/nccc8s1/port.cp	check	next	pass		
+corpus/problems/nccc8s2/port.cp	check	next	pass		
+corpus/problems/nccc8s3/dream.cp	check	next	pass		
+corpus/problems/nccc8s3/port.cp	check	next	pass		
+corpus/problems/nccc8s4/port.cp	check	next	pass		
+corpus/problems/nccc9s1/port.cp	check	next	pass		
+corpus/problems/nccc9s2/port.cp	check	next	pass		
+corpus/problems/nccc9s3/port.cp	check	next	pass		
+corpus/problems/nccc9s4/port.cp	check	next	pass		
+corpus/problems/neerc10k/port.cp	check	next	pass		
+corpus/problems/noi01p1/port.cp	check	next	pass		
+corpus/problems/noi01p5/port.cp	check	next	pass		
+corpus/problems/noi02p1/dream.cp	check	next	pass		
+corpus/problems/noi02p1/port.cp	check	next	pass		
+corpus/problems/noi02p2/port.cp	check	next	pass		
+corpus/problems/noi02p3/dream.cp	check	next	pass		
+corpus/problems/noi02p3/port.cp	check	next	pass		
+corpus/problems/noi02p4/port.cp	check	next	pass		
+corpus/problems/noi02p6/port.cp	check	next	pass		
+corpus/problems/noi03p1/port.cp	check	next	pass		
+corpus/problems/noi03p2/port.cp	check	next	pass		
+corpus/problems/noi03p4/port.cp	check	next	pass		
+corpus/problems/noi04p1/port.cp	check	next	pass		
+corpus/problems/noi04p5/port.cp	check	next	pass		
+corpus/problems/noi05p1/port.cp	check	next	pass		
+corpus/problems/noi05p2/port.cp	check	next	reject	E0302: this function does not fit `(-1000..=1000) -> MaxSub`	1 E0302
+corpus/problems/noi05p4/dream.cp	check	next	pass		
+corpus/problems/noi05p4/port.cp	check	next	pass		
+corpus/problems/noi06p1/port.cp	check	next	pass		
+corpus/problems/noi06p3/dream.cp	check	next	reject	E0311: `Bool` does not implement `Finite`	3 E0311 E0606
+corpus/problems/noi06p3/port.cp	check	next	pass		
+corpus/problems/noi06p4/port.cp	check	next	pass		
+corpus/problems/noi07p1/dream.cp	check	next	pass		
+corpus/problems/noi07p1/port.cp	check	next	pass		
+corpus/problems/noi07p2/port.cp	check	next	pass		
+corpus/problems/noi07p4/port.cp	check	next	pass		
+corpus/problems/noi07p5/port.cp	check	next	pass		
+corpus/problems/noi07p6/port.cp	check	next	pass		
+corpus/problems/noi08p5/dream.cp	check	next	reject	E0316: `l: 0..=m`: a field's bounds are fixed before input is read, but `m` is only known when the program runs	9 E0316 E0606 E0701
+corpus/problems/noi08p5/port.cp	check	next	pass		
+corpus/problems/noi09p1/port.cp	check	next	pass		
+corpus/problems/noi09p2/port.cp	check	next	reject	E0501: this operator on `F64`	3 E0302 E0501
+corpus/problems/noi09p4/dream.cp	check	next	reject	E0203: `Mapped<List<Tuple2<Row, Col>>, Tuple2<Row, Col>, P>` has no member `push`	2 E0203 E0302
+corpus/problems/noi09p4/port.cp	check	next	pass		
+corpus/problems/noi09p5/port.cp	check	next	pass		
+corpus/problems/noi10p1/port.cp	check	next	pass		
+corpus/problems/noi10p2/dream.cp	check	next	pass		
+corpus/problems/noi10p2/port.cp	check	next	pass		
+corpus/problems/noi10p3/port.cp	check	next	pass		
+corpus/problems/noi10p4/port.cp	check	next	pass		
+corpus/problems/noi14p1/port.cp	check	next	pass		
+corpus/problems/noi14p4/port.cp	check	next	pass		
+corpus/problems/noi14p5/dream.cp	check	next	reject	E0203: `_` has no `iter`	2 E0203 E0501
+corpus/problems/noi14p5/port.cp	check	next	pass		
+corpus/problems/noi15p1/dream.cp	check	next	reject	E0501: decorator `@multitest`	1 E0501
+corpus/problems/noi15p1/port.cp	check	next	pass		
+corpus/problems/noi15p2/port.cp	check	next	reject	E0302: expected `Range<tree.Pre>`, found `Range<P>`	2 E0302
+corpus/problems/noi15p3/port.cp	check	next	pass		
+corpus/problems/noi15p4/dream.cp	check	next	pass		
+corpus/problems/noi15p5/port.cp	check	next	pass		
+corpus/problems/noi16p1/port.cp	check	next	pass		
+corpus/problems/noi16p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	1 E0501
+corpus/problems/noi16p4/port.cp	check	next	reject	E0302: this function does not fit `((l: 0..=1000000000, r: 0..=1000000000)) -> lends Int`	1 E0302
+corpus/problems/noi17p1/port.cp	check	next	pass		
+corpus/problems/noi17p2/dream.cp	check	next	reject	E0316: `k: 1..=longest`: a field's bounds are fixed before input is read, but `longest` is only known when the program runs	1 E0316
+corpus/problems/noi17p2/port.cp	check	next	pass		
+corpus/problems/noi18p1/port.cp	check	next	pass		
+corpus/problems/noi18p2/port.cp	check	next	pass		
+corpus/problems/noi18p3/port.cp	check	next	pass		
+corpus/problems/noi18p4/port.cp	check	next	pass		
+corpus/problems/noi19p1/port.cp	check	next	pass		
+corpus/problems/noi19p3/port.cp	check	next	pass		
+corpus/problems/noi19p4/port.cp	check	next	pass		
+corpus/problems/noi19p5/port.cp	check	next	pass		
+corpus/problems/noi20p1/port.cp	check	next	pass		
+corpus/problems/noi20p2/port.cp	check	next	pass		
+corpus/problems/noi20p4/port.cp	check	next	pass		
+corpus/problems/noi20p5/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	1 E0501
+corpus/problems/noi21p1/port.cp	check	next	pass		
+corpus/problems/noi21p2/port.cp	check	next	pass		
+corpus/problems/noi21p3/port.cp	check	next	pass		
+corpus/problems/noi21p4/port.cp	check	next	pass		
+corpus/problems/noi21p5/port.cp	check	next	pass		
+corpus/problems/noi22p1/port.cp	check	next	pass		
+corpus/problems/noi22p4/port.cp	check	next	pass		
+corpus/problems/noi23p1/port.cp	check	next	pass		
+corpus/problems/noi23p2/port.cp	check	next	pass		
+corpus/problems/noi23p4/port.cp	check	next	reject	E0606: `List<(u: City, v: City, w: 1..=1000000000)>` does not implement `Add<List<(u: City, v: City, w: Int)>>`	1 E0606
+corpus/problems/noimps22p1/port.cp	check	next	reject	E0501: decorator `@gen`	1 E0501
+corpus/problems/noimps22p4/port.cp	check	next	pass		
+corpus/problems/noimps22p5/port.cp	check	next	pass		
+corpus/problems/noimps23p1/port.cp	check	next	pass		
+corpus/problems/noip00p1/port.cp	check	next	pass		
+corpus/problems/noip00p4/port.cp	check	next	pass		
+corpus/problems/noip01p2/port.cp	check	next	pass		
+corpus/problems/noip01p4/port.cp	check	next	reject	E0606: `F64` does not implement `Bounded`	1 E0606
+corpus/problems/noip02p4/port.cp	check	next	pass		
+corpus/problems/noip04p1/port.cp	check	next	pass		
+corpus/problems/noip04p2/port.cp	check	next	pass		
+corpus/problems/noip04p3/port.cp	check	next	pass		
+corpus/problems/noip04p4/port.cp	check	next	pass		
+corpus/problems/noip05p2/port.cp	check	next	pass		
+corpus/problems/noip06p1/port.cp	check	next	pass		
+corpus/problems/noip06p2/port.cp	check	next	pass		
+corpus/problems/noip06p3/port.cp	check	next	pass		
+corpus/problems/noip07p1/port.cp	check	next	pass		
+corpus/problems/noip07p2/port.cp	check	next	pass		
+corpus/problems/noip08p3/port.cp	check	next	pass		
+corpus/problems/noip08p4/port.cp	check	next	pass		
+corpus/problems/noip09p2/port.cp	check	next	pass		
+corpus/problems/noip09p3/port.cp	check	next	pass		
+corpus/problems/noip09p4/dream.cp	check	next	pass		
+corpus/problems/noip09p4/port.cp	check	next	pass		
+corpus/problems/noip10p1/dream.cp	check	next	pass		
+corpus/problems/noip10p1/port.cp	check	next	pass		
+corpus/problems/noip10p2/port.cp	check	next	pass		
+corpus/problems/noip10p3/port.cp	check	next	pass		
+corpus/problems/noip10p4/port.cp	check	next	pass		
+corpus/problems/noip14p2/port.cp	check	next	pass		
+corpus/problems/noip14p3/port.cp	check	next	pass		
+corpus/problems/noip14p5/port.cp	check	next	pass		
+corpus/problems/noip14p6/dream.cp	check	next	pass		
+corpus/problems/noip14p6/port.cp	check	next	pass		
+corpus/problems/noip18p2/port.cp	check	next	pass		
+corpus/problems/noip18p3/dream.cp	check	next	pass		
+corpus/problems/noip18p3/port.cp	check	next	pass		
+corpus/problems/noip18p4/port.cp	check	next	pass		
+corpus/problems/noip19p1/port.cp	check	next	pass		
+corpus/problems/noip19p2/port.cp	check	next	pass		
+corpus/problems/noip19p4/port.cp	check	next	pass		
+corpus/problems/noip19p5/port.cp	check	next	pass		
+corpus/problems/noip19p6/port.cp	check	next	pass		
+corpus/problems/noip20p1/port.cp	check	next	pass		
+corpus/problems/noip20p2/port.cp	check	next	pass		
+corpus/problems/noip20p3/dream.cp	check	next	reject	E0203: `Tube` has no member `label`	1 E0203
+corpus/problems/noip20p3/port.cp	check	next	pass		
+corpus/problems/noip21p1/port.cp	check	next	pass		
+corpus/problems/noip21p2/port.cp	check	next	reject	E0501: a range type whose ends are not constants, outside a body	4 E0301 E0501
+corpus/problems/noip21p3/port.cp	check	next	pass		
+corpus/problems/noip22p2/port.cp	check	next	pass		
+corpus/problems/noip22p3/port.cp	check	next	pass		
+corpus/problems/noip22p4/port.cp	check	next	pass		
+corpus/problems/noip99p1/dream.cp	check	next	pass		
+corpus/problems/noip99p2/port.cp	check	next	pass		
+corpus/problems/occ19g4/port.cp	check	next	pass		
+corpus/problems/oly20practice139/port.cp	check	next	pass		
+corpus/problems/oly23practice5/port.cp	check	next	pass		
+corpus/problems/rpeng2/port.cp	check	next	pass		
+corpus/problems/rpeng3/port.cp	check	next	pass		
+corpus/problems/sac22cc1p3/port.cp	check	next	pass		
+corpus/problems/sac22cc2p3/port.cp	check	next	pass		
+corpus/problems/sac22cc2p5/dream.cp	check	next	pass		
+corpus/problems/sac22cc2p5/port.cp	check	next	pass		
+corpus/problems/sac22cc3jp2/dream.cp	check	next	pass		
+corpus/problems/sac22cc3jp4/dream.cp	check	next	pass		
+corpus/problems/sac22cc3p3/port.cp	check	next	pass		
+corpus/problems/sac22cc3p4/port.cp	check	next	pass		
+corpus/problems/sac22cc3p5/port.cp	check	next	pass		
+corpus/problems/sac22cc4jp2/dream.cp	check	next	reject	E0606: `Shape` does not implement `Eq`	1 E0606
+corpus/problems/sac22cc4jp3/port.cp	check	next	pass		
+corpus/problems/sac22cc4jp4/port.cp	check	next	pass		
+corpus/problems/sac22cc4p4/port.cp	check	next	pass		
+corpus/problems/sac22cc5p4/port.cp	check	next	pass		
+corpus/problems/sac22cc5p5/port.cp	check	next	pass		
+corpus/problems/sdoi17r1p1/port.cp	check	next	pass		
+corpus/problems/sdoi17r1p2/dream.cp	check	next	pass		
+corpus/problems/sdoi17r1p2/port.cp	check	next	pass		
+corpus/problems/sdoi17r1p3/port.cp	check	next	pass		
+corpus/problems/sdoi17r1p4/dream.cp	check	next	pass		
+corpus/problems/sdoi17r1p4/port.cp	check	next	pass		
+corpus/problems/sdoi17r1p6/port.cp	check	next	pass		
+corpus/problems/sdoi17r2p1/port.cp	check	next	pass		
+corpus/problems/sdoi17r2p4/dream.cp	check	next	pass		
+corpus/problems/sdoi17r2p4/port.cp	check	next	pass		
+corpus/problems/shoi15p2/port.cp	check	next	pass		
+corpus/problems/shoi16p1/dream.cp	check	next	reject	E0203: `Reach` has no member `label`	3 E0203
+corpus/problems/shoi16p1/port.cp	check	next	pass		
+corpus/problems/shoi16p2/port.cp	check	next	pass		
+corpus/problems/shoi16p3/dream.cp	check	next	reject	E0203: `Others` has no member `label`	5 E0203
+corpus/problems/shoi16p3/port.cp	check	next	reject	E0606: `Mod<1000000007>` does not implement `Pow<0..n>`	1 E0606
+corpus/problems/shoi16p4/port.cp	check	next	pass		
+corpus/problems/shoi16p5/port.cp	check	next	pass		
+corpus/problems/tle17c5p1/port.cp	check	next	pass		
+corpus/problems/tle17c5p6/port.cp	check	next	pass		
+corpus/problems/tle18p5/dream.cp	check	next	pass		
+corpus/problems/tle18p5/port.cp	check	next	pass		
+corpus/problems/tsoc15c2p6/port.cp	check	next	pass		
+corpus/problems/ucrpc21c/dream.cp	check	next	pass		
+corpus/problems/ucrpc21d/port.cp	check	next	pass		
+corpus/problems/ucrpc21e/port.cp	check	next	pass		
+corpus/problems/ucrpc21f/dream.cp	check	next	pass		
+corpus/problems/ucrpc21f/port.cp	check	next	pass		
+corpus/problems/ucrpc21g/dream.cp	check	next	pass		
+corpus/problems/ucrpc21g/port.cp	check	next	pass		
+corpus/problems/ucrpc21h/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/ucrpc21h/port.cp	check	next	pass		
+corpus/problems/ucup4s24f/dream.cp	check	next	reject	E0503: a `let` condition is joined to the next one with `,`, not `and`	1 E0503
+corpus/problems/ucup4s24f/port.cp	check	next	pass		
+corpus/problems/ucup4s25b/dream.cp	check	next	pass		
+corpus/problems/ucup4s25b/port.cp	check	next	pass		
+corpus/problems/ucup4s25c/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`	2 E0606 E0704
+corpus/problems/ucup4s25c/port.cp	check	next	pass		
+corpus/problems/ucup4s25e/dream.cp	check	next	pass		
+corpus/problems/ucup4s25e/port.cp	check	next	pass		
+corpus/problems/ucup4s25h/dream.cp	check	next	reject	E0305: `Rev<List<Int>>` is not indexed: it has no `Indexed` impl	2 E0305 E0606
+corpus/problems/ucup4s25h/port.cp	check	next	pass		
+corpus/problems/ucup5s01a/dream.cp	check	next	reject	E0606: `Poly<Mod<998244353>>` does not implement `One`	1 E0606
+corpus/problems/ucup5s01a/port.cp	check	next	pass		
+corpus/problems/ucup5s02e/dream.cp	check	next	pass		
+corpus/problems/ucup5s02e/port.cp	check	next	pass		
+corpus/problems/ucup5s02f/dream.cp	check	next	pass		
+corpus/problems/ucup5s02f/port.cp	check	next	pass		
+corpus/problems/ucup5s02h/dream.cp	check	next	reject	E0501: `if let` on a `(ch: Charge, id: Id)`	12 E0405 E0501 E0503 E0602 E0603
+corpus/problems/ucup5s02h/port.cp	check	next	pass		
+corpus/problems/ucup5s03a/dream.cp	check	next	pass		
+corpus/problems/ucup5s03a/port.cp	check	next	pass		
+corpus/problems/ucup5s03f/dream.cp	check	next	pass		
+corpus/problems/ucup5s03f/port.cp	check	next	pass		
+corpus/problems/ucup5s05b/dream.cp	check	next	pass		
+corpus/problems/ucup5s05b/port.cp	check	next	pass		
+corpus/problems/ucup5s05e/dream.cp	check	next	pass		
+corpus/problems/ucup5s05e/port.cp	check	next	pass		
+corpus/problems/ucup5s05f/dream.cp	check	next	pass		
+corpus/problems/ucup5s05f/port.cp	check	next	pass		
+corpus/problems/ucup5s06a/dream.cp	check	next	pass		
+corpus/problems/ucup5s06a/port.cp	check	next	pass		
+corpus/problems/ucup5s06g/dream.cp	check	next	pass		
+corpus/problems/ucup5s06g/port.cp	check	next	pass		
+corpus/problems/utso15p5/port.cp	check	next	pass		
+corpus/problems/wac6p6/port.cp	check	next	pass		
+corpus/problems/wossoly21s3/dream.cp	check	next	reject	E0302: expected `Int`, found `Char`	4 E0302
+corpus/problems/wossoly21s3/port.cp	check	next	pass		
+corpus/problems/wtf26a/dream.cp	check	next	reject	E0503: CP Lang has no `guard let`; `let p = e else: ...` binds `p` or leaves	1 E0503
+corpus/problems/wtf26a/port.cp	check	next	pass		
+corpus/problems/wtf26b/dream.cp	check	next	pass		
+corpus/problems/wtf26b/port.cp	check	next	pass		
+corpus/problems/wtf26c/dream.cp	check	next	pass		
+corpus/problems/wtf26c/port.cp	check	next	reject	E0313: a value of fresh domain `0..=n` cannot escape its declaring block (as the block's value)	6 E0302 E0313
+corpus/problems/wtf26d/dream.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`	2 E0302
+corpus/problems/wtf26d/port.cp	check	next	reject	E0302: expected `Pos`, found `Range<Pos>`	2 E0302
+corpus/problems/yac1p1/port.cp	check	next	pass		
+corpus/problems/yac1p2/port.cp	check	next	pass		
+corpus/problems/yac1p3/dream.cp	check	next	pass		
+corpus/problems/yac1p3/port.cp	check	next	pass		
+corpus/problems/yac1p4/port.cp	check	next	pass		
+corpus/problems/yac6p2/dream.cp	check	next	pass		
+corpus/problems/yac6p2/port.cp	check	next	pass		
+corpus/problems/yac6p3/dream.cp	check	next	reject	E0201: no `ask` in scope, and not in the stdlib (yet)	1 E0201
+corpus/problems/yac6p3/port.cp	check	next	pass		
+corpus/problems/yac6p4/dream.cp	check	next	pass		
+corpus/problems/yac6p4/port.cp	check	next	pass		
+corpus/problems/yac6p5/port.cp	check	next	reject	E0311: `Int` does not implement `Finite`	1 E0311
+corpus/problems/yac6p6/dream.cp	check	next	reject	E0302: expected `Array<Tuple2<Row, Col>, Array<KDom, ?Int>>`, found `Array<KDom, Array<KDom, ?Int>>`	23 E0301 E0302 E0503 E0606 E0806
+corpus/problems/yac6p6/port.cp	check	next	pass		
+corpus/problems/yac7p2/port.cp	check	next	pass		
+corpus/problems/yac7p3/dream.cp	check	next	pass		
+corpus/problems/yac7p3/port.cp	check	next	pass		
+corpus/problems/yac7p4/port.cp	check	next	pass		
+corpus/problems/yac7p5/port.cp	check	next	pass		
+corpus/problems/year2018p7/port.cp	check	next	pass		

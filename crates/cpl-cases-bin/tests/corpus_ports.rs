@@ -1,14 +1,15 @@
 //! Every corpus port checks (handbook/domains/idioms.md): each package's `port.cp` and `dream.cp`
 //! under `corpus/problems`, walked by `cpl_corpus`, checked through ownership as `cpl check`
 //! does. Each file's verdict is a row of `tests/corpus.tsv` in `tests/status.tsv`'s format
-//! (`cpl_cases::status`): `pass`, `reject` with its first error, or `crash`. A run prints
+//! (`cpl_cases::status`): `pass`, `reject` with its first error and its errors counted (how many,
+//! and their distinct codes: a row whose errors grow is worse), or `crash`. A run prints
 //! the rows that changed, writes better ones back, and fails on a worse one, or a new file that
 //! doesn't check, unless a `tests/debt.toml` row owes it (`status: PATH check next`) or
 //! `CPL_BLESS=1` records it. `CPL_NEXT_SHARD=i/n` checks one shard, as CI's conform job does.
 
 use cpl_api::{Change, Depth, FileId, Severity, Workspace};
 use cpl_cases::shard::{read_costs, shard_spec, Shards};
-use cpl_cases::status::{self, Change as Moved, Key, Row, Rows};
+use cpl_cases::status::{self, Change as Moved, Diags, Key, Row, Rows};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -40,7 +41,8 @@ fn key(path: &str) -> Key {
     Key::new(path, "check", "next")
 }
 
-/// `path`'s row: `pass`, or `reject` with the first error as `CODE: message`.
+/// `path`'s row: `pass`, or `reject` with the first error as `CODE: message` and every error
+/// counted. Warnings (lints) are not counted: a new lint is not a regression of the checker.
 fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
     let full = root.join(path).to_string_lossy().into_owned();
     let text = match std::fs::read_to_string(&full) {
@@ -55,10 +57,20 @@ fn verdict(ws: &mut Workspace, root: &Path, path: &str) -> Row {
     let snapshot = ws.snapshot();
     let found = snapshot.file(&file).map(|f| f.diagnostics(Depth::Full));
     match found {
-        Some(Ok(diags)) => match diags.iter().find(|d| d.severity == Severity::Error) {
-            None => Row::new("pass", ""),
-            Some(d) => Row::new("reject", &format!("{}: {}", d.code.0, d.message)),
-        },
+        Some(Ok(diags)) => {
+            let errors: Vec<_> = (diags.iter())
+                .filter(|d| d.severity == Severity::Error)
+                .collect();
+            match errors.first() {
+                None => Row::new("pass", ""),
+                Some(d) => {
+                    Row::new("reject", &format!("{}: {}", d.code.0, d.message)).with_diags(Diags {
+                        count: errors.len(),
+                        codes: errors.iter().map(|d| d.code.0.to_string()).collect(),
+                    })
+                }
+            }
+        }
         Some(Err(_)) => Row::new("crash", "cancelled"),
         None => Row::new("crash", "the workspace lost the file"),
     }
@@ -128,14 +140,14 @@ fn every_corpus_port_has_its_recorded_check() {
     let bless = cpl_env::BLESS.is_set();
     let mut worse = Vec::new();
     for (k, row) in &got {
-        let was = listed.get(k).map_or("no row", |r| r.verdict.as_str());
+        let was = listed.get(k).map_or("no row".to_string(), Row::outcome);
         match status::compare(listed.get(k), row) {
             Moved::Same => {}
-            Moved::Better => println!("better: {k}: {was} -> {}", row.verdict),
+            Moved::Better => println!("better: {k}: {was} -> {}", row.outcome()),
             Moved::Worse if owed.contains(k) || bless => {
-                println!("recorded: {k}: {was} -> {}: {}", row.verdict, row.note)
+                println!("recorded: {k}: {was} -> {}: {}", row.outcome(), row.note)
             }
-            Moved::Worse => worse.push(format!("{k}: {was} -> {}: {}", row.verdict, row.note)),
+            Moved::Worse => worse.push(format!("{k}: {was} -> {}: {}", row.outcome(), row.note)),
         }
     }
     gone.iter()

@@ -7,11 +7,18 @@
 //! and other findings > `crash` and `timeout`. A run writes a better verdict back, and fails on
 //! a worse or different one unless `CPL_BLESS=1` records it, so a regression is always a
 //! visible edit to this file.
+//!
+//! A ledger whose runs count their errors (`tests/corpus.tsv`) adds a sixth column, `diags`: how
+//! many errors the file gave and their distinct codes, sorted (`4 E0302 E0501`). Of two rows
+//! with one verdict, the one with more errors or a code the other lacks is worse, so a cascade
+//! behind an unchanged first error still shows.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub const HEADER: &str = "case\tstage\tconfig\tverdict\tnote";
+/// [`HEADER`] for a ledger whose rows count their errors.
+pub const HEADER_DIAGS: &str = "case\tstage\tconfig\tverdict\tnote\tdiags";
 
 /// What one row is about: a case, the stage asked of it (`check`, `run`) and the implementation
 /// that answered (`next`, `interp`, `engine`, `cpp`, ...).
@@ -38,11 +45,40 @@ impl std::fmt::Display for Key {
     }
 }
 
-/// A row's verdict and the first line of what it gave.
+/// A row's verdict, the first line of what it gave and, where the run counts them, its errors.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Row {
     pub verdict: String,
     pub note: String,
+    pub diags: Option<Diags>,
+}
+
+/// How many errors a run gave and their distinct codes.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Diags {
+    pub count: usize,
+    pub codes: BTreeSet<String>,
+}
+
+impl Diags {
+    /// Whether `self` has more errors than `was`, or a code `was` lacks.
+    pub fn grew_from(&self, was: &Diags) -> bool {
+        self.count > was.count || !self.codes.is_subset(&was.codes)
+    }
+
+    fn parse(cell: &str) -> Option<Diags> {
+        let mut words = cell.split(' ');
+        let count = words.next()?.parse().ok()?;
+        let codes: BTreeSet<String> = words.map(str::to_string).collect();
+        (!codes.contains("")).then_some(Diags { count, codes })
+    }
+}
+
+impl std::fmt::Display for Diags {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.count)?;
+        self.codes.iter().try_for_each(|c| write!(f, " {c}"))
+    }
 }
 
 impl Row {
@@ -53,6 +89,23 @@ impl Row {
         Row {
             verdict: verdict.to_string(),
             note,
+            diags: None,
+        }
+    }
+
+    /// The verdict with its errors' count and codes, if counted: `reject [6 E0302 E0501]`.
+    pub fn outcome(&self) -> String {
+        match &self.diags {
+            Some(d) => format!("{} [{d}]", self.verdict),
+            None => self.verdict.clone(),
+        }
+    }
+
+    /// The row with the run's errors counted.
+    pub fn with_diags(self, diags: Diags) -> Row {
+        Row {
+            diags: Some(diags),
+            ..self
         }
     }
 }
@@ -73,17 +126,25 @@ pub fn rank(verdict: &str) -> u8 {
 pub fn parse(text: &str) -> Result<Rows, String> {
     let mut rows = BTreeMap::new();
     for (n, line) in text.lines().enumerate() {
-        if n == 0 && line == HEADER || line.is_empty() {
+        if n == 0 && (line == HEADER || line == HEADER_DIAGS) || line.is_empty() {
             continue;
         }
-        let cols: Vec<&str> = line.splitn(5, '\t').collect();
+        let cols: Vec<&str> = line.splitn(6, '\t').collect();
         let [case, stage, config, verdict, ..] = cols[..] else {
             return Err(format!("line {}: wanted `{HEADER}`", n + 1));
         };
         let key = Key::new(case, stage, config);
+        let diags = match cols.get(5).filter(|c| !c.is_empty()) {
+            None => None,
+            Some(c) => Some(
+                Diags::parse(c)
+                    .ok_or_else(|| format!("line {}: `{c}` is not a count and its codes", n + 1))?,
+            ),
+        };
         let row = Row {
             verdict: verdict.to_string(),
             note: cols.get(4).unwrap_or(&"").to_string(),
+            diags,
         };
         if rows.insert(key.clone(), row).is_some() {
             return Err(format!("line {}: {key} is listed twice", n + 1));
@@ -93,14 +154,20 @@ pub fn parse(text: &str) -> Result<Rows, String> {
 }
 
 pub fn render(rows: &Rows) -> String {
-    let mut out = format!("{HEADER}\n");
+    let counted = rows.values().any(|r| r.diags.is_some());
+    let mut out = format!("{}\n", if counted { HEADER_DIAGS } else { HEADER });
     for (k, r) in rows {
         let Key {
             case,
             stage,
             config,
         } = k;
-        out += &format!("{case}\t{stage}\t{config}\t{}\t{}\n", r.verdict, r.note);
+        out += &format!("{case}\t{stage}\t{config}\t{}\t{}", r.verdict, r.note);
+        if counted {
+            let diags = r.diags.as_ref().map(Diags::to_string);
+            out += &format!("\t{}", diags.unwrap_or_default());
+        }
+        out += "\n";
     }
     out
 }
@@ -110,7 +177,9 @@ pub fn read(path: &Path) -> Rows {
     parse(&text).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// How one row's run compares with its listed row.
+/// How one row's run compares with its listed row. Of one verdict, a run whose errors grew is
+/// worse and one whose errors fell, with no new code, is better; a row with no count yet takes
+/// the run's.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Change {
     Same,
@@ -133,7 +202,11 @@ pub fn baseline<'a>(listed: &'a Rows, key: &Key) -> Option<&'a Row> {
 
 pub fn compare(listed: Option<&Row>, got: &Row) -> Change {
     match listed {
-        Some(l) if l.verdict == got.verdict => Change::Same,
+        Some(l) if l.verdict == got.verdict => match (&l.diags, &got.diags) {
+            (Some(was), Some(now)) if now.grew_from(was) => Change::Worse,
+            (Some(was), Some(now)) if now != was => Change::Better,
+            _ => Change::Same,
+        },
         Some(l) if rank(&got.verdict) < rank(&l.verdict) => Change::Better,
         None if got.verdict == "pass" => Change::Better,
         _ => Change::Worse,
@@ -403,6 +476,64 @@ mod tests {
         let blessed = merge(&listed, &got, &[], true, &BTreeSet::new());
         assert_eq!(blessed[&key("a", "interp")].verdict, "unbuilt");
         assert_eq!(parse(&render(&blessed)).unwrap(), blessed);
+    }
+
+    fn counted(note: &str, count: usize, codes: &[&str]) -> Row {
+        let codes = codes.iter().map(|c| c.to_string()).collect();
+        Row::new("reject", note).with_diags(Diags { count, codes })
+    }
+
+    #[test]
+    fn more_errors_or_a_new_code_behind_the_same_verdict_is_worse() {
+        let was = counted("E0501: x", 2, &["E0302", "E0501"]);
+        let held = |now: &Row| compare(Some(&was), now);
+        assert_eq!(
+            held(&counted("E0501: x", 2, &["E0302", "E0501"])),
+            Change::Same
+        );
+        assert_eq!(
+            held(&counted("E0501: x", 6, &["E0302", "E0501"])),
+            Change::Worse
+        );
+        assert_eq!(
+            held(&counted("E0501: x", 2, &["E0501", "E0806"])),
+            Change::Worse
+        );
+        assert_eq!(
+            held(&counted("E0501: x", 1, &["E0302", "E0806"])),
+            Change::Worse
+        );
+        assert_eq!(held(&counted("E0501: y", 1, &["E0501"])), Change::Better);
+        assert_eq!(
+            compare(Some(&Row::new("reject", "E0501: x")), &was),
+            Change::Same
+        );
+        assert_eq!(
+            compare(Some(&was), &Row::new("reject", "E0501: x")),
+            Change::Same
+        );
+    }
+
+    #[test]
+    fn a_counted_ledger_reads_back_as_written() {
+        let rows: Rows = [
+            (
+                key("a", "next"),
+                counted("E0501: x", 4, &["E0302", "E0501"]),
+            ),
+            (key("b", "next"), row("pass")),
+        ]
+        .into();
+        let text = render(&rows);
+        assert!(text.starts_with(&format!("{HEADER_DIAGS}\n")), "{text}");
+        assert!(
+            text.contains("\treject\tE0501: x\t4 E0302 E0501\n"),
+            "{text}"
+        );
+        assert!(text.contains("\tpass\t\t\n"), "{text}");
+        assert_eq!(parse(&text).unwrap(), rows);
+        assert!(parse("a\tcheck\tnext\treject\tx\tmany\n").is_err());
+        assert!(parse("a\tcheck\tnext\treject\tx\t2 E1  E2\n").is_err());
     }
 
     #[test]
