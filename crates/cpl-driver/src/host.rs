@@ -66,6 +66,18 @@ pub fn rows(db: &Db, name: &str) -> Result<Vec<Row>, Vec<&'static str>> {
     db.rows(name).ok_or_else(|| db.queries())
 }
 
+/// Every lowering answer the build `key` computed, whether or not it builds (`cpl-dev emitted
+/// --lowered`).
+pub fn lowered(db: &Db, key: &BuildKey) -> String {
+    let _ = program(db, key);
+    crate::linked::answers(db, &crate::linked::Scope::Program(key.root.clone()))
+}
+
+/// `lowered` for every std fn, checked over std alone (`cpl-dev emitted --std`).
+pub fn lowered_std(db: &Db) -> String {
+    crate::linked::std_answers(db)
+}
+
 /// How many answers each query has computed, not taken from its memo: what an edit cost.
 pub fn computed(db: &Db) -> BTreeMap<&'static str, usize> {
     db.computed().into_iter().collect()

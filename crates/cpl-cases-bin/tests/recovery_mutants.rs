@@ -1518,6 +1518,11 @@ fn sweep(family: Family, shard: usize) {
         let intact = Intact::of(&mut fresh, src);
         for (kind, text) in texts {
             n += 1;
+            if let Some(dir) = cpl_env::RECOVER_WRITE.path() {
+                std::fs::create_dir_all(&dir).unwrap();
+                std::fs::write(dir.join(format!("{label}-{shard}-{n}.cp")), &text).unwrap();
+                continue;
+            }
             let (found, tally) = catch_unwind(AssertUnwindSafe(|| {
                 check(&mut warm, &mut fresh, n, &text, src, &intact, mutants)
             }))

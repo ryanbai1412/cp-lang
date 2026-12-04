@@ -47,6 +47,11 @@ impl Opened {
         host::program(&self.db, &self.key)
     }
 
+    /// How many answers query `name` computed in this database.
+    pub(crate) fn computed(&self, name: &str) -> usize {
+        self.db.computed().get(name).copied().unwrap_or(0)
+    }
+
     pub(crate) fn built(&self) -> Built {
         Built::of(&self.db, &self.key)
     }

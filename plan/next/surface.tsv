@@ -145,11 +145,12 @@ crates/cpl-db/src/db.rs	trait Query
 crates/cpl-db/src/db.rs	type Namer
 crates/cpl-db/src/db.rs	use cancel::{Cancelled, Lease}
 crates/cpl-db/src/db.rs	use flight::Spawn
-crates/cpl-db/src/db.rs	use rows::Row
+crates/cpl-db/src/db.rs	use rows::{Held, Row}
 crates/cpl-db/src/db/cancel.rs	struct Cancelled
 crates/cpl-db/src/db/cancel.rs	struct Lease
 crates/cpl-db/src/db/flight.rs	trait Spawn
 crates/cpl-db/src/db/rows.rs	struct Row
+crates/cpl-db/src/db/rows.rs	type Held
 crates/cpl-db/src/lib.rs	mod db
 crates/cpl-driver/src/check_only.rs	struct CheckOnly
 crates/cpl-driver/src/check_only.rs	struct CheckedBody
@@ -230,6 +231,8 @@ crates/cpl-driver/src/host.rs	fn interactor
 crates/cpl-driver/src/host.rs	fn internal
 crates/cpl-driver/src/host.rs	fn is_name
 crates/cpl-driver/src/host.rs	fn keys
+crates/cpl-driver/src/host.rs	fn lowered
+crates/cpl-driver/src/host.rs	fn lowered_std
 crates/cpl-driver/src/host.rs	fn names
 crates/cpl-driver/src/host.rs	fn outline
 crates/cpl-driver/src/host.rs	fn program

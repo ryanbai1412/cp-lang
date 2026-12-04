@@ -7014,6 +7014,7 @@ core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	check	next	pass
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	canonical	pass	
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	engine	pass	
 core-08/unwritten-lambda-param-nothing-fixes-takes-int.cp	run	interp	pass	
+core-08/walk-of-a-field-that-grows-is-e0319.cp	check	next	pass	E0319: `a` → `b` reaches itself at type arguments that hold its own: a walk of a type parameter's fields is checked at each type it is called at, and these grow
 core-08/while-const.cp	check	next	pass	E0107: a `while` test runs every round, so it can't be `const`
 core-09/acos-outside-domain-trap.cp	check	next	pass	
 core-09/acos-outside-domain-trap.cp	run	canonical	pass	

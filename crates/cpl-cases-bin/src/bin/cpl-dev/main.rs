@@ -15,6 +15,10 @@
 //! `cpl-dev perf FILE [--by key]`: each query's own and total time building FILE, as
 //! `cpl-perf/1` JSON lines (`perf.rs`).
 //!
+//! `cpl-dev emitted FILE [--events | --lowered] | emitted --batch LIST [..] [--digest] | emitted
+//! --std-bodies`: everything a build of FILE (or of each file LIST names, std loaded once)
+//! decides, or every lowering answer, as text, for `cargo xtask same-ir` (`emitted.rs`).
+//!
 //! `cpl-dev code FILE [--item GLOB]`: each fn's heap copies, checks, allocations and calls in
 //! its optimized code, as `cpl-code/1` JSON lines (`code.rs`).
 //!
@@ -25,6 +29,7 @@ mod cli;
 mod cmd;
 mod code;
 mod dump;
+mod emitted;
 mod fresh;
 mod log;
 mod out;

@@ -297,3 +297,43 @@ fn a_db_error_is_an_internal_error_not_a_clean_file() {
     };
     assert_eq!(d.code, cpl_diag::codes::INTERNAL);
 }
+
+/// Link runs inside the `program` query, which runs for a broken file too, so the contract that
+/// link sees only a program that checked clean is held by the driver: a broken file makes no
+/// instance (no `link` event) and asks no `instance`, the query only link's adapter asks.
+#[test]
+fn link_never_runs_on_a_program_with_errors() {
+    use cpl_base::log::{Event, Level, Sink, Topic};
+    #[derive(Default)]
+    struct Keep(Mutex<usize>);
+    impl Sink for Keep {
+        fn on(&self, topic: Topic, _: Level, _: Option<&str>) -> bool {
+            topic == Topic::Link
+        }
+        fn wants(&self, topic: Topic, _: Level) -> bool {
+            topic == Topic::Link
+        }
+        fn emit(&self, _: &Event<'_>) {
+            *self.0.lock().unwrap() += 1;
+        }
+    }
+    let linked = |src: &str| {
+        let keep = Arc::new(Keep::default());
+        let s = Opened::logged(src, keep.clone());
+        let built = s.program().is_ok();
+        let events = *keep.0.lock().unwrap();
+        (
+            built,
+            events,
+            s.computed(<crate::linked::Instance as cpl_db::db::Query>::NAME),
+        )
+    };
+    let clean = "struct P(a: Int, b: Int)\nfn n<T>(x: T) -> Int:\n    var k = 0\n    for _ in fields(x): k += 1\n    k\nprint(n(P(1, 2)))\n";
+    let (built, events, asked) = linked(clean);
+    assert!(
+        built && events > 0 && asked > 0,
+        "clean: built {built}, {events} link events, {asked} instances asked"
+    );
+    let (built, events, asked) = linked(&format!("{clean}var n: Int = \"one\"\n"));
+    assert_eq!((built, events, asked), (false, 0, 0), "broken");
+}

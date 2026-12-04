@@ -747,6 +747,12 @@ impl<T: Show> Show for Shared<T> {
     }
 }
 
+impl<T: std::fmt::Debug> std::fmt::Debug for Shared<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 impl<T> Clone for Shared<T> {
     fn clone(&self) -> Self {
         Shared(self.0.clone())
@@ -771,7 +777,7 @@ use cancel::{Frame, Settling};
 use dep::Dep;
 pub use flight::Spawn;
 use flight::{Ask, Landing};
-pub use rows::Row;
+pub use rows::{Held, Row};
 use trace::{computing, DbNames};
 
 #[cfg(test)]

@@ -69,7 +69,7 @@ fn peak_rise() -> u64 {
 
 /// A sink that prints nothing and times each scope of one topic: a query's computation, or
 /// with `--run` a fn call.
-struct Timed {
+pub(crate) struct Timed {
     topic: Topic,
     /// Whether to read the peak memory at each scope's edges, to charge each row its rise.
     mem: bool,
@@ -78,7 +78,7 @@ struct Timed {
 }
 
 impl Timed {
-    fn new(topic: Topic, mem: bool) -> Timed {
+    pub(crate) fn new(topic: Topic, mem: bool) -> Timed {
         if mem {
             peak_rise();
         }
@@ -91,8 +91,18 @@ impl Timed {
     }
 
     /// Drops every row so far, so the rows after count only what follows.
-    fn forget(&self) {
+    pub(crate) fn forget(&self) {
         self.rows.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
+    /// The own time of every query of `stage` so far, in microseconds.
+    pub(crate) fn stage_us(&self, stage: &str) -> u128 {
+        let stages = self.stages.lock().unwrap_or_else(|e| e.into_inner());
+        let rows = self.rows.lock().unwrap_or_else(|e| e.into_inner());
+        (rows.iter())
+            .filter(|((q, _), _)| stages.get(q).is_some_and(|s| s == stage))
+            .map(|(_, c)| c.self_us)
+            .sum()
     }
 
     fn add(&self, key: Key, f: impl FnOnce(&mut Cost)) {

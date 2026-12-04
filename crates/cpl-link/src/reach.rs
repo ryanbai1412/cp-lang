@@ -4,6 +4,7 @@ use cpl_base::ids::SourceId;
 use cpl_ir::ir::{Func, FuncKey, GlobalDecl};
 use cpl_ir::prog::{CTy, InstKey};
 use cpl_ir::whole::Dom;
+use cpl_ty::order::{Keys, Ordered};
 use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, Ty};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -47,6 +48,20 @@ pub trait Reachable {
 pub enum Reach {
     Body(FuncKey),
     Instance(FnId, Vec<Ty>, Via),
+}
+
+impl Ordered for Reach {
+    fn cmp_in<K: Keys + ?Sized>(&self, o: &Self, k: &K) -> std::cmp::Ordering {
+        match (self, o) {
+            (Reach::Body(a), Reach::Body(b)) => a.cmp_in(b, k),
+            (Reach::Body(_), Reach::Instance(..)) => std::cmp::Ordering::Less,
+            (Reach::Instance(..), Reach::Body(_)) => std::cmp::Ordering::Greater,
+            (Reach::Instance(f, ts, via), Reach::Instance(g, us, wia)) => (f.cmp_in(g, k))
+                .then_with(|| ts.cmp_in(us, k))
+                .then_with(|| via.through.cmp_in(&wia.through, k))
+                .then_with(|| via.at.cmp(&wia.at)),
+        }
+    }
 }
 
 /// Where link first reached an instance from: the call that chose its type arguments (the

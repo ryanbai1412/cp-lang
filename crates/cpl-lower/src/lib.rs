@@ -218,7 +218,7 @@ pub struct ItemIn<'a> {
 /// One body lowered as `key`: its fn, the lambdas it makes and the intrinsic fns it names as
 /// values, each keyed for link to merge, with lowering's errors. The top level's is `main`,
 /// the case fn and what they make, in IR order, with the globals.
-#[derive(Clone, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Lowered {
     pub funcs: Vec<Func<Ty>>,
     pub errors: Vec<Msg>,

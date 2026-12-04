@@ -64,7 +64,7 @@ p1.9 needs, and C7–C9 do steps (4)–(5).
 | Run/build latency after an edit (db.md 190) | C9 makes each instance a query with early cutoff | not proven by C0–C6: field privacy (I5) keeps the read/write set honest; proven at C9 by `case.parallel-agree` and at p2.1 by `counter.edit-work` |
 | Compile speed (ir.md 5: link + opt < 100 ms for 500 lines; `editor.run-build` 300 ms) | no new `Func` clone per `body()` (`Body` holds an `Arc`); merging is linear in calls | `counter.instances` (`cargo xtask work`) in 7.2; `same-ir` sums link stage time (`cpl-dev perf --by stage`) for base and head and prints the ratio as a report, never a gate (parallel runs make it noisy); the lead reads it before landing; the gate is IR equality |
 | Runs in the browser with the same answers (`site.wasm-pure`) | link stays pure; `Arc` builds on wasm32 | `cpl-wasm.smoke` in CI on C2, C4 and C9 |
-| Broken and incomplete code | out of scope by contract: the driver links only a program that checked clean (`cpl-driver/src/lib.rs` ~878) | C0 adds the driver test `link_never_runs_on_a_program_with_errors`: build a broken file with `--log link=debug` and assert the trace has no `link`-topic event (`log_instance` emits one per instance) and `db.computed()` has no `linked` entry, the build is not built (`per_instance` is the checker's query, so its absence proves nothing about link) |
+| Broken and incomplete code | out of scope by contract: the driver links only a program that checked clean (`cpl-driver/src/lib.rs` ~878) | C0 adds the driver test `link_never_runs_on_a_program_with_errors`: build a broken file with `--log link=debug` and assert the trace has no `link`-topic event (`log_instance` emits one per instance), that the build is not built, and that `db.computed()` has no `instance` entry, the query only link's adapter asks (`cpl-driver/src/lib.rs` `instance`); the clean file computes `instance` (`linked` names no query: link runs inside `program`, which runs for broken files too, and `per_instance` is the checker's) |
 
 ## 3. Current state, by evidence
 
@@ -288,23 +288,28 @@ C7–C9 close p1.9's link row and follow db.md 5c exactly; each gets the same pr
 ```toml
 [[check]]
 id = "refactor.same-ir"
+step = "p1.9"
 tier = "local"
 oracle = "diagnostics, emitted() plain and with events, and link's sorted Reach list are byte-identical to <rev> on every conformance case, driver program and corpus problem; the head run twice agrees with itself"
-built = false  # until C0 adds the same-ir command
+built = true
+run = "cargo xtask same-ir"
 ```
 
 ## 7. Proof
 
 ### 7.1 `refactor.same-ir`
 
-The same-ir command (**missing** until C0 lands), given `<rev>`, builds `cpl-dev` at `<rev>` (a worktree under `target/same-ir/`,
-sharing `CARGO_TARGET_DIR=target/same-ir` so only changed crates rebuild) and at the checkout.
+`cargo xtask same-ir <rev>` builds `cpl-dev` at `<rev>` (in one checkout,
+`target/same-ir/tree`, sharing the target dir so only changed crates rebuild) and at the checkout.
 For every case in `spec/conformance`, `crates/cpl-driver/tests/programs` and `corpus/problems`
 it compares: the diagnostics with `Msg.origin` masked (it is `#[track_caller]` and moves with
 code); `Program::emitted()` built with events off and on (instances, canonical, optimized,
 sorted tables, main, globals, origins, errors, lines, limits, C++); and link's `Vec<Reach>`
-sorted with `cmp_in`. With `--stage generic` it also compares every lowering answer in full
-(lower.md 7.1) over the recovery mutants too. The base `cpl-dev` is cached at
+sorted with `cmp_in`. Its generic stage compares every lowering answer in full (lower.md 7.1)
+over the cases and std's bodies, and with `--mutants` over the recovery mutants and prefixes
+too. Each `cpl-dev emitted --batch LIST --digest` run loads std once and writes one digest per
+listed file, keyed by path; shards run in parallel and a file whose digests differ is run alone
+to print its first differing line. The base `cpl-dev` is cached at
 `target/frozen/<rev>/` (a cold build is far over 3 minutes). It runs the head twice and reports a case whose two head runs differ as
 `nondeterministic`, apart from base/head differences. It prints the first differing line per
 case and exits 1 on any difference.
@@ -313,6 +318,10 @@ case and exits 1 on any difference.
   between).
 - C0 includes a self-test: `same-ir` against a commit with a known IR change reports at least
   one difference.
+- Coverage per commit, measured head against head on 4 cores (a CI runner's size): cases, std
+  and all 48,816 mutants and prefixes take 106 min (394 CPU-min), cases and std alone 25 min
+  (90 CPU-min). Both are over the 10 minutes that would run everything on every commit, so
+  every C commit runs cases and std, and C0 and C5 add `--mutants`.
 - It runs in the background on copied binaries (AGENTS.md). Each commit body records
   `same-ir <parent>: D differences over N cases`, D = 0 except the intended changes, each listed.
 

@@ -352,6 +352,20 @@ fn rows_show_every_held_answer_without_computing_one() {
 }
 
 #[test]
+fn answers_give_each_held_answer_typed_in_key_order() {
+    let db = Db::default();
+    db.set::<Num>(1, 3).unwrap();
+    assert!(db.answers::<Twice>().is_empty());
+    assert_eq!(db.get::<Twice>(&()), Ok(6));
+    assert_eq!(db.answers::<Twice>()[0].2, Ok(6));
+    assert!(db.get::<Loop>(&1).is_err());
+    let looped = db.answers::<Loop>();
+    let keys: Vec<String> = looped.iter().map(|(_, k, _)| k.text()).collect();
+    assert_eq!(keys, ["n=0", "n=1"]);
+    assert!(looped.iter().all(|(_, _, v)| v.is_err()));
+}
+
+#[test]
 fn rows_name_what_each_answer_read_in_order() {
     let db = Db::default();
     db.set::<Num>(1, 3).unwrap();

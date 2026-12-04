@@ -179,8 +179,9 @@ pub fn ruled(
 }
 
 /// The flags that take the next argument as their value.
-const VALUED: [&str; 13] = [
+const VALUED: [&str; 14] = [
     "--steps",
+    "--batch",
     "--log",
     "--edit",
     "--by",

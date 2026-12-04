@@ -354,6 +354,7 @@ pub(crate) struct Compiled {
     /// The optimizer's transforms (`cpl_opt::transform`), and under a limit the last run.
     transforms: usize,
     last_transform: Option<String>,
+    reach: Vec<inst::Reach>,
 }
 
 /// Every layer through lowering, each run whatever an earlier one found (contracts 1-3).
@@ -367,6 +368,8 @@ pub(crate) struct Front {
     /// The program linked and lowered by ownership, where it checked clean and the caller
     /// asked for it.
     linked: Option<inst::Program>,
+    /// What link reached beyond the program's lowering, in the order it asked.
+    reach: Vec<inst::Reach>,
 }
 
 /// What [`Reached`] reads of the declarations: signatures, names and fn facts.
@@ -697,7 +700,7 @@ impl inst::Reachable for Reached<'_> {
 /// written.
 pub(crate) fn linked_bodies<'r>(
     reached: &'r Reached,
-    reach: &'r [inst::Reach],
+    reach: &'r [&'r inst::Reach],
 ) -> impl Iterator<Item = (ir::FuncKey, ir::Func<ty::Ty>)> + 'r {
     use inst::Reachable;
     reach.iter().flat_map(move |r| {
@@ -873,15 +876,15 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
     let clean = loaded.errors.is_empty() && t.msgs.is_empty() && d.errors.is_empty();
     let clean = clean && top_decided.is_empty();
     let clean = clean && checked.is_empty() && lowered.is_empty() && lent.is_empty();
-    let linked = match link {
+    let (linked, reach) = match link {
         Some(events) if clean => {
-            let (prog, reach) = reached.build(
+            let (prog, all) = reached.build(
                 cpl_items::views::Marks::role_fns(&*d, decls::Role::Trace),
                 &values,
                 &root_fns,
                 events,
             );
-            let fresh: Vec<inst::Reach> = (reach.into_iter())
+            let fresh: Vec<&inst::Reach> = (all.iter())
                 .filter(|r| !matches!(r, inst::Reach::Body(k) if said_keys.contains(k)))
                 .collect();
             for r in &fresh {
@@ -891,9 +894,10 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
             let Said { checked, lowered } = said;
             out.extend(diags(Stage::Check, &checked));
             out.extend(diags(Stage::Lower, &lowered));
-            (checked.is_empty() && lowered.is_empty()).then_some(prog)
+            let sound = checked.is_empty() && lowered.is_empty();
+            (sound.then_some(prog), all)
         }
-        _ => None,
+        _ => (None, Vec::new()),
     };
     if out.iter().any(|d| !d.unexplained) {
         out.retain(|d| !d.unexplained);
@@ -906,6 +910,7 @@ fn front(db: &Db, root: &FileId, build: &Build, link: Option<bool>) -> Result<Fr
         written,
         diags: out,
         linked,
+        reach,
     })
 }
 
@@ -1009,6 +1014,7 @@ pub(crate) fn compile(
         .map(|o| f.loaded.program_span(o))
         .collect();
     let items: &dyn cpl_items::views::Items = &*f.d;
+    cpl_ir::order::sort_in(&mut f.reach, items);
     Ok(Compiled {
         tables: tables(&prog, items),
         prog,
@@ -1020,6 +1026,7 @@ pub(crate) fn compile(
         limits: Limits::of(build.judge.as_ref()),
         transforms,
         last_transform,
+        reach: std::mem::take(&mut f.reach),
     })
 }
 

@@ -85,7 +85,8 @@ pub fn id_line(args: &[String], json: bool) -> String {
 }
 
 /// FNV-1a over `bytes`: an input's identity, not a security hash.
-fn fnv(bytes: &[u8]) -> u64 {
+pub fn fnv(bytes: impl AsRef<[u8]>) -> u64 {
+    let bytes = bytes.as_ref();
     (bytes.iter()).fold(0xcbf2_9ce4_8422_2325, |h, &b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     })

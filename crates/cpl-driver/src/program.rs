@@ -117,6 +117,12 @@ impl Program {
         self.0.emitted()
     }
 
+    /// What link reached beyond the program's lowering, one per line in the declarations'
+    /// order, so two builds that reach alike print alike whatever order they asked in.
+    pub fn reached(&self) -> String {
+        (self.0.reach.iter()).map(|r| format!("{r:?}\n")).collect()
+    }
+
     /// A run of all of `input` under the judge's limits, for any engine.
     pub fn input(&self, input: &str) -> cpl_ir::run::RunInput {
         self.0.input(input)

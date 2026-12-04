@@ -29,6 +29,7 @@ mod perfdiff;
 mod req;
 mod rules;
 mod runbin;
+mod sameir;
 mod signals;
 mod skill;
 mod suites;
@@ -99,6 +100,9 @@ const USAGE: &str = "usage: cargo xtask <command>
   step start|exit STEP                 open a step, or close it once its exit check passes
                                        (plan/next/steps.tsv)
   step report                          each step's time against its size; flags over 2x
+  same-ir REV [--only SUBSTR]         every case's diagnostics, emitted program and link's reach
+       | --self-test                   on REV's build against this checkout's (link.md 7.1);
+                                       background: builds REV once, runs each case 3 times
   work [--fix] [--time]                the reference files' query keys and C++ bytes against
                                        tests/metrics.toml; --time: cold check on release";
 
@@ -153,6 +157,7 @@ fn main() -> ExitCode {
         Some("commit-msg") => evidence::commit_msg_main(&root, rest),
         Some("step") => debt::step_main(&root, rest),
         Some("work") => work::main(&root, rest),
+        Some("same-ir") => sameir::main(&root, rest),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

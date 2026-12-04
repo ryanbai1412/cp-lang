@@ -243,3 +243,45 @@ impl Query for LoweredCopy {
         Ok(Shared(Arc::new(low)))
     }
 }
+
+/// Every answer the lowering queries hold over `scope`, `{:#?}` by query and key text (two keys
+/// can read alike, so then by answer): what `cargo xtask same-ir --stage generic` compares
+/// across revisions. A database that built other programs holds theirs too; they are left out.
+pub(crate) fn answers(db: &Db, scope: &Scope) -> String {
+    let root = match scope {
+        Scope::Program(root) => Some(root),
+        Scope::Std => None,
+    };
+    let mut out = String::new();
+    answers_of::<Lowered>(db, &mut out, |k| k.0 == *scope);
+    answers_of::<LoweredInstance>(db, &mut out, |k| k.0 == *scope);
+    answers_of::<LoweredConst>(db, &mut out, |k| k.0 == *scope);
+    answers_of::<LoweredTop>(db, &mut out, |k| Some(&k.0) == root);
+    answers_of::<LoweredCopy>(db, &mut out, |k| k.0 == *scope);
+    out
+}
+
+fn answers_of<Q: Query>(db: &Db, out: &mut String, over: impl Fn(&Q::Key) -> bool)
+where
+    Q::Value: std::fmt::Debug,
+{
+    let mut shown: Vec<String> = (db.answers::<Q>().into_iter())
+        .filter(|(key, _, _)| over(key))
+        .map(|(_, key, value)| format!("{} {}\n{value:#?}\n", Q::NAME, key.text()))
+        .collect();
+    shown.sort();
+    out.extend(shown);
+}
+
+/// `lowered` for every std fn, checked over std alone.
+pub(crate) fn std_answers(db: &Db) -> String {
+    let got = db.get::<StdDeclared>(&()).map(Some);
+    let Some(d) = crate::answered::answered_or(db, got, None) else {
+        return String::new();
+    };
+    let build = Build::program(None, Checks::CHECKED);
+    for f in d.0.fns.ids() {
+        let _ = db.get::<Lowered>(&(Scope::Std, build.clone(), false, f));
+    }
+    answers(db, &Scope::Std)
+}

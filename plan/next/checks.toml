@@ -100,6 +100,14 @@ built = true
 run = "cargo xtask cases --focused"
 
 [[check]]
+id = "refactor.same-ir"
+step = "p1.9"
+tier = "local"
+oracle = "diagnostics, emitted() plain and with events, and link's sorted Reach list are byte-identical to <rev> on every conformance case, driver program and corpus problem; the head run twice agrees with itself"
+built = true
+run = "cargo xtask same-ir"
+
+[[check]]
 id = "case.agree"
 step = "p1.2"
 tier = "blocking"

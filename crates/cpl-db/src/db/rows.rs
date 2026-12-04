@@ -1,9 +1,9 @@
 //! Every settled answer a query holds, as an agent reads it (`cpl-dev query`, signals.md 4.4).
 //! Showing reads only held answers, so it computes and records nothing.
-use super::{Answer, Db, DbNames, Dep, Memo, Query};
+use super::{Answer, Db, DbError, DbNames, Dep, Memo, Query};
 use cpl_base::log::Val;
 use cpl_base::show::{Names, Show, Shown};
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::collections::HashMap;
 
 /// One held answer: its key, its value, and each query or input it read in order, as shown.
@@ -51,6 +51,13 @@ fn value<Q: Query>(v: &Answer<Q>, n: &dyn Names) -> Shown {
     out
 }
 
+/// An answer `Db::answers` gives: its key, the key's text and the answer.
+pub type Held<Q> = (
+    <Q as Query>::Key,
+    Shown,
+    Result<<Q as Query>::Value, DbError>,
+);
+
 impl Db {
     /// Every query that has computed an answer, by name.
     pub fn queries(&self) -> Vec<&'static str> {
@@ -71,5 +78,32 @@ impl Db {
         let mut rows = copied(&DbNames(self));
         rows.sort_by_cached_key(|r| r.key.text());
         Some(rows)
+    }
+
+    /// Every settled answer query `Q` holds, typed, with its key and the key's text, by that
+    /// text: for a tool that compares answers across builds (`cargo xtask same-ir --stage
+    /// generic`); an agent reads `rows`.
+    pub fn answers<Q: Query>(&self) -> Vec<Held<Q>> {
+        let held: Vec<(Q::Key, Answer<Q>)> = {
+            let mut st = self.lock();
+            (st.memos.get_mut(&TypeId::of::<Q>()))
+                .and_then(|t| {
+                    t.as_any_mut()
+                        .downcast_mut::<HashMap<Q::Key, Memo<Answer<Q>>>>()
+                })
+                .map(|m| {
+                    (m.iter())
+                        .filter(|(_, m)| m.provisional.is_none())
+                        .map(|(k, m)| (k.clone(), m.value.clone()))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let mut out: Vec<_> = (held.into_iter())
+            .map(|(k, v)| (Shown::of(&k, &DbNames(self)), k, v))
+            .map(|(shown, k, v)| (k, shown, v))
+            .collect();
+        out.sort_by_cached_key(|(_, k, _)| k.text());
+        out
     }
 }

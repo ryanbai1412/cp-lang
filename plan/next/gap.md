@@ -25,45 +25,55 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
   `cpl-dev` in 13-15 s dev, 65 s release (validation/spikes.md S-rebuild); `print(1) --check`
   0.70 s release vs 150 ms target. `bench.check-cold` (`xtask work --time`, nightly) is today's
   measure.
-- Checks: 81 of the 199 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
+- Checks: 98 of the 211 in `checks.toml` are built; 85 requirements cite them (`req.linked`).
 
 ## Crates, phase 1 (spine and measuring stick)
 
 | Today | Lines | Target | Verdict | Work | Gate before the step is done |
 |---|---|---|---|---|---|
 | cpl-base | 1,963 | base | keep | done: renamed (62db08504) | `arch.contracts` |
-| cpl-syntax | 14,081/229 | syntax | keep | done: renamed (62db08504) | `arch.contracts` |
-| cpl-ty | 1,794 | ty | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-syntax | 15,489/303 | syntax | keep | done: renamed (62db08504) | `arch.contracts` |
+| cpl-ty | 1,799 | ty | keep | done: renamed (62db08504) | `arch.contracts` |
 | cpl-ops | 928 | ops | change | done: one intrinsic table (44d7b96e6 merged prim into ops and ty) | `arch.std-names` |
 | cpl-prim, cpl-rt | gone | ops | delete | done: prim merged into ops and ty (44d7b96e6); rt deleted with the old pipeline (e0ff40be7) | `arch.std-names` |
-| cpl-db | 1,835 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
-| cpl-items | 16,774 | items | change | done at p1.5 (exit passes): renamed, `items::Cx`, unify/solve from check; left: `result_type(scc)` | conformance verdicts unchanged |
-| cpl-check | 26,924 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
+| cpl-db | 1,889 | db | change | content-hash early cutoff, cancellation token, artifact keys | `counter.edit-work` stub, db unit tests |
+| cpl-items | 16,877 | items | change | done at p1.5 (exit passes): renamed, `items::Cx`, unify/solve from check; left: `result_type(scc)` | conformance verdicts unchanged |
+| cpl-check | 28,291 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
 | cpl-own | 6,705 | own | change | done at p1.7 (exit passes: `case.ownership-rules`): split `own::check` and `own::lower`; decisions 757-761 | `case.ownership-rules` |
-| cpl-ir | 5,470 | ir | change | done at p1.6 (exit passes): stage-typed `Func<S>`, verifier per pass, `forms.toml` | verifier on every conformance case |
+| cpl-ir | 5,494 | ir | change | done at p1.6 (exit passes): stage-typed `Func<S>`, verifier per pass, `forms.toml` | verifier on every conformance case |
 | cpl-lower | 2,205 | lower | keep | adapt to `Func<Generic>`; the shape is design/lower.md; left: a generic-IR verifier failure is still `Msg::internal`, not ir.md 5a's `CompilerBug` (lower.md 2) | verifier |
-| cpl-link, -opt, -interp, -engine, -cpp | 3,819 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
-| cpl-driver | 15,030/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
-| cpl-cases, cpl-cases-bin | 7,149 + 2,560/5,181 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
+| cpl-link, -opt, -interp, -engine, -cpp | 3,834 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
+| cpl-driver | 15,362/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
+| cpl-cases, cpl-cases-bin | 7,213 + 2,787/5,856 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |
 | cpl-conform | gone | cases | delete | done: replaced by cpl-cases, deleted in e0ff40be7 | `case.conformance` |
-| cpl-corpus | 196 | cases | change | fold into cases | - |
-| xtask | 8,235 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
-| cpl-diag, cpl-json, cpl-config, cpl-std | 5,921/296 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
+| cpl-corpus | 176 | cases | change | fold into cases | - |
+| xtask | 9,699 | xtask | change | done at p1.3: `req` reads checks.toml; per-commit ratchets; `exit`; `suite.declared` | `req.linked`, `exit.steps` |
+| cpl-diag, cpl-json, cpl-config, cpl-std | 5,969/296 + 1,106 + 254 + 189 | diag, json, config, std | keep | - | - |
 
 ## Crates, phase 2 (api and tool cutover)
 
 | Today | Lines | Target | Verdict | Work | Gate before the old path is deleted |
 |---|---|---|---|---|---|
-| cpl-api | 3,317 | api core + api-edit, api-run, api-doc | rewrite | started on the driver; the tools call only it | `arch.tools-api-only` |
+| cpl-api | 4,727 | api core + api-edit, api-run, api-doc | rewrite | started on the driver; the tools call only it | `arch.tools-api-only` |
 | cpl-facade, cpl-contract | gone | api | delete | done: deleted with the old pipeline (e0ff40be7) | `arch.tools-api-only` |
-| cpl-cli | 1,843/422 | cli | rewrite | rebuilt on the api (bab5d12f5: check, run, fmt, lsp); the rest of the commands | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
-| cpl-lsp | 3,185 | lsp | rewrite | rebuilt on the api (c08035aa2: protocol core, sync, diagnostics); the rest of the features | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
-| cpl-wait, cpl-env | 257 + 212 | contest | change | absorb into contest on the api | `test.layout`, `case.multitest-interactive` |
+| cpl-cli | 1,861/422 | cli | rewrite | rebuilt on the api (bab5d12f5: check, run, fmt, lsp); the rest of the commands | `test.cli-commands`, `test.json-schema`, `case.no-cxx` |
+| cpl-lsp | 3,185/105 | lsp | rewrite | rebuilt on the api (c08035aa2: protocol core, sync, diagnostics); the rest of the features | `case.cursor`, `corpus.completion-replay`, `corpus.hover-types`, `corpus.broken-files`, `counter.edit-work` |
+| cpl-wait, cpl-env | 257 + 217 | contest | change | absorb into contest on the api | `test.layout`, `case.multitest-interactive` |
 | cpl-contest, cpl-lint, cpl-stress, cpl-doc | gone | contest, lint, stress, doc | rewrite | deleted with the old pipeline (e0ff40be7); rebuilt on the api in phase 2 | contest, lint, stress and doc tests on the api |
 | cpl-wasm | 170 | wasm | change (re-plumb only) | api only | wasm size ratchet |
 | cpl-fmt | 4,155/29 | fmt | keep | already on cpl-syntax | fmt tests |
 | cpl-judge | 1,381 | judge | keep | `judges.toml` is phase 4 | - |
 | old pipeline: syntax, check, ir, interp, codegen, prover | gone | - | delete | done: deleted in e0ff40be7 | `case.conformance` on the new pipeline |
+
+## Link against ir.md 5a: known drift (link.md section 2)
+
+| Drift | Where | What closes it |
+|---|---|---|
+| `Growth::Dispatch` (per-declaration `LIMIT` = 400 instances) carries no call chain, unlike `Growth::Walk` | `cpl-link/src/lib.rs` (`LIMIT`) | a chain kept by `Copies` for dispatch too |
+| `Unbuilt::DomainTypeArg`: a fn given its own domain as a type argument is refused, not built | `cpl-link/src/lib.rs` (domain refusal) | building domain type arguments |
+| `ConstArg::At` reaching link is an internal error, not a diagnostic | `cpl-link/src/lib.rs` (`ty`) | resolving every const argument before link |
+| ir.md 5a's instantiation depth > 64 and layout > 2^31 limits are not built | - | the two limits in link |
+
 
 ## Tests (research/test-inventory.tsv, 3,553 tests)
 

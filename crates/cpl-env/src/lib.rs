@@ -140,6 +140,10 @@ vars! {
     /// corpus files and their hash, keeping the seed and the file list while each listed file is
     /// there at that commit; `repick` lists the longest solutions afresh.
     RECOVER_FREEZE = "CPL_RECOVER_FREEZE";
+    /// A directory: the recovery mutants test writes each damaged file it makes there, as
+    /// `<family>-<shard>-<n>.cp`, and checks none of them; `cargo xtask same-ir --stage
+    /// generic` builds them.
+    RECOVER_WRITE = "CPL_RECOVER_WRITE";
     /// Set (to anything): cpl-driver's conformance test reuses a kept run of each case whose
     /// emitted code, input and runtime crates are unchanged (`target/cpl-driver/kept/`), and lists
     /// the cases it reused in `kept.txt`; lists from such a run are not a full run's.

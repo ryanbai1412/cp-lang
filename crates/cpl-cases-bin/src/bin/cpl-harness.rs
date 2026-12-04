@@ -33,6 +33,8 @@ mod cmd;
 mod code;
 #[path = "cpl-dev/dump.rs"]
 mod dump;
+#[path = "cpl-dev/emitted.rs"]
+mod emitted;
 #[path = "cpl-dev/log.rs"]
 mod log;
 #[path = "cpl-dev/out.rs"]

@@ -106,6 +106,17 @@ impl Snapshot {
         self.ask(|db| host::rows(db, name))
     }
 
+    /// Every lowering answer `root`'s build as `build` asks computed, whether or not it builds.
+    pub fn lowered(&self, root: &FileId, build: &Build) -> Answer<String> {
+        let key = self.key(root, build);
+        self.ask(|db| host::lowered(db, &key))
+    }
+
+    /// Every std fn's body lowered over std alone.
+    pub fn lowered_std(&self) -> Answer<String> {
+        self.ask(host::lowered_std)
+    }
+
     /// Each std module and the diagnostics checking every one of its fns gives.
     pub fn std_unchecked(&self) -> Answer<Vec<(String, Vec<Diag>)>> {
         let config = self.config();
