@@ -52,6 +52,26 @@ jobs:
         run: cargo run -q -p cpl-cases --bin cpl-cases -- std-rename --bin target/debug/cpl-harness ${{ matrix.module }} | tee -a "$GITHUB_STEP_SUMMARY"
 
 
+  # cpl-cases-bin.recovery-all: the commit gate damages 4 of the 200 longest solutions; this
+  # damages all 200 (CPL_RECOVER_ALL), one recovery_mutants shard per job, and fails on a panic.
+  recovery-all:
+    name: no damage panics the editor (shard ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          target: dev
+      - shell: bash
+        env:
+          CPL_RECOVER_ALL: "1"
+        run: cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_${{ matrix.shard }} --nocapture
+
   # bench.corpus-front: the release front end's p95 and max over the corpus, against budget. Its
   # own job, so a run over budget fails only this one.
   corpus-front:

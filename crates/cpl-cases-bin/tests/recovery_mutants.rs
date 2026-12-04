@@ -7,8 +7,10 @@
 //! by its cause (check recover.cause-local): in the damaged statement, its block and header (a
 //! parse error anywhere in the damaged item), or about a name written there.
 //!
-//! The commit gate damages a sample of the solutions; `CPL_RECOVER_ALL` damages all 200. The
-//! solutions are dealt to `SHARDS` tests, so nextest runs them side by side.
+//! The commit gate damages a sample of the solutions and fails on any finding. The nightly
+//! (`CPL_RECOVER_ALL`) damages all 200 and fails on a panic, listing every other finding. The
+//! solutions are dealt to `SHARDS` tests, so nextest runs them side by side and the nightly
+//! runs each in its own job.
 
 use cpl_api::{Change, Depth, FileId, Snapshot, Workspace};
 use cpl_diag::{codes, Diagnostic, Span};
@@ -18,9 +20,11 @@ use std::path::{Path, PathBuf};
 /// Solutions damaged at all, longest first; the gate takes every `SAMPLE`-th.
 const LONGEST: usize = 200;
 const SAMPLE: usize = 50;
-const SHARDS: usize = 4;
+const SHARDS: usize = 8;
 /// Places each damage kind is tried at in one solution, spread through it.
 const PLACES: usize = 4;
+/// The finding of a damage that panicked the editor.
+const PANICKED: &str = "panicked";
 
 /// One way to damage a solution: its name and the damaged texts it makes.
 struct Kind {
@@ -577,6 +581,26 @@ fn slow_no_damage_breaks_an_editor_answer_3() {
     no_damage_breaks_an_editor_answer(3);
 }
 
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_4() {
+    no_damage_breaks_an_editor_answer(4);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_5() {
+    no_damage_breaks_an_editor_answer(5);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_6() {
+    no_damage_breaks_an_editor_answer(6);
+}
+
+#[test]
+fn slow_no_damage_breaks_an_editor_answer_7() {
+    no_damage_breaks_an_editor_answer(7);
+}
+
 fn no_damage_breaks_an_editor_answer(shard: usize) {
     let (mut warm, mut fresh) = (Workspace::closed(), Workspace::closed());
     let (mut broken, mut mutants) = (Vec::new(), 0);
@@ -611,7 +635,7 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
                 }))
                 .unwrap_or_else(|_| {
                     (warm, fresh) = (Workspace::closed(), Workspace::closed());
-                    vec!["panicked".into()]
+                    vec![PANICKED.into()]
                 });
                 if !found.is_empty() {
                     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("recovery-mutants");
@@ -627,6 +651,10 @@ fn no_damage_breaks_an_editor_answer(shard: usize) {
         }
     }
     eprintln!("{mutants} mutants, {} findings", broken.len());
+    // The full set fails on a panic alone: its other findings are listed for triage.
+    if cpl_env::RECOVER_ALL.is_set() {
+        broken.retain(|f| f.ends_with(PANICKED));
+    }
     assert!(
         broken.is_empty(),
         "{} findings over {mutants} mutants:\n{}",

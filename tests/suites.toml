@@ -146,6 +146,16 @@ cmd = "cargo nextest run -p cpl-cli"
 files = ["crates/cpl-cli/src/tests.rs", "crates/cpl-cli/tests/process.rs"]
 
 [[suite]]
+id = "cpl-cases-bin.recovery-all"
+component = "cases"
+tier = "N"
+budget_s = 2700
+reqs = []
+cmd = "CPL_RECOVER_ALL=1 cargo test -p cpl-cases-bin --test recovery_mutants"
+ci = "cargo test -p cpl-cases-bin --test recovery_mutants -- --exact slow_no_damage_breaks_an_editor_answer_"
+files = ["crates/cpl-cases-bin/tests/recovery_mutants.rs"]
+
+[[suite]]
 id = "bench.corpus-front"
 component = "cases"
 tier = "N"
