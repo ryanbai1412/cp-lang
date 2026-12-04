@@ -7,7 +7,7 @@
 | Kind | Process |
 | Owner | tech-debt |
 | Status | Active |
-| Describes | `handbook/domains/*.md` (Quality register), `scripts/debt-ratchet.py`, `scripts/check-handbook.py` |
+| Describes | `handbook/domains/*.md` (Quality register), `scripts/check-handbook.py` |
 
 How we make sure CP Lang is good, and know it: the mechanisms we use, the
 quality register each domain keeps, which test to write for which change,
@@ -71,9 +71,9 @@ the rule.
   the checklist id (`std-api/R12`), or failing that a heading
   (`handbook/<doc>.md#<heading>`). A lint is how a checklist rule is
   enforced.
-- **Measured.** `python3 scripts/debt-ratchet.py --list uncited_rules`
-  lists lints and gates that cite no existing rule. The count is gated at
-  0, so a new lint or gate cites its rule before it lands.
+- **Measured.** **missing**: the debt ratchet's `uncited_rules`, which listed
+  lints and gates that cite no existing rule, was deleted. For checks,
+  `cargo xtask req` holds each requirement to checks that exist.
 
 ## Accountability
 
@@ -95,8 +95,8 @@ the rule.
 - **Escapes fix the suite.** Each escaped bug is logged in
   `plan/escapes.toml` with the domain and register row that should have
   caught it. That domain fixes the suite as well as the bug, and records the
-  commit as `suite_fix`. `python3 scripts/debt-ratchet.py --list
-  escapes_open` lists the entries still open.
+  commit as `suite_fix`. Listing the entries still
+  open is **missing** (the debt ratchet's `escapes_open` was deleted).
 - **Process costs under 10% of your time.** Above that, skip it and write
   `Skipped: <process>, <reason>` in the commit. The post-land review picks
   it up.
@@ -121,8 +121,8 @@ owns, and by asking how mature projects measure the same thing.
   allowed; a row whose status says `missing` counts as missing.
 - Targets and current numbers live in `plan/domains/<domain>/metrics.toml`,
   never in the charter.
-- `python3 scripts/debt-ratchet.py --list register_rows` lists every row
-  across all domains that names no existing check.
+- Listing every row across all domains that names no existing check is
+  **missing** (the debt ratchet's `register_rows` was deleted).
 - Build `missing` rows in order of user impact across the whole register.
 
 ## Which test to write

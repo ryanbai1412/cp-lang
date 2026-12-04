@@ -41,8 +41,9 @@ The detail behind [README.md](README.md). Dated 2026-11-22.
    `git mv std std` and updates the code and scripts, with a note in each
    touched lane's worklog; (c) regenerate `skills/cp-lang` and rewrite the
    prose. The counter reaches 0 at (c); conformance must stay at 1661/1723.
-2. **Ratchets (M2; landed 2026-11-22).** Fold the counts into `scripts/debt-ratchet.py` (one
-   script, one baseline, its unit tests in `scripts/test_debt_ratchet.py`) and
+2. **Ratchets (M2; landed 2026-11-22).** Fold the counts into the debt ratchet (one
+   script, one baseline and its unit tests; all deleted with the old pipeline, so
+   the counts `arch-allow.toml` doesn't hold are **missing**) and
    ratchet: files over the cap (no new allowlist entry), `edition_refs`,
    `ir_builtin_names`, `backend_std_names`, `dup_fn_bodies`,
    `layer_violations`, `tree_walker`, `direct_python`; `stale_arch_paths` is
@@ -105,7 +106,7 @@ The detail behind [README.md](README.md). Dated 2026-11-22.
   it in the affected worklogs first.
 - Text-based counts can be gamed (renaming a builtin past the regex).
   Mitigation: the cold review checks the intent; the regexes are listed in
-  `scripts/debt-ratchet.py` for anyone to tighten.
+  **missing** (the deleted debt ratchet) for anyone to tighten.
 - `ir_builtin_names` counts string literals, so its floor (66, decision 266)
   includes aliases and type names; the classification in
   `architecture/builtin-floor.md` is the reference.

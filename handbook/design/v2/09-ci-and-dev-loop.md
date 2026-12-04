@@ -73,7 +73,7 @@ binary cache as today; no cache prune scripts.
 
 | Thing | Replaced by |
 |---|---|
-| `scripts/debt-ratchet.py` (8.6k lines, 272 counters) and `scripts/debt-ratchet.json` | `xtask arch` rules + `arch-allow.toml`; product counters move into `status.tsv` and `xtask status` |
+| The debt ratchet (`debt-ratchet.py`, 8.6k lines, 272 counters, and its JSON baseline) | `xtask arch` rules + `arch-allow.toml`; product counters move into `status.tsv` and a `status` command (**missing**) |
 | `plan/END-STATE.md` generation in hooks, `scripts/gen.py` runs on commit | `xtask status` prints numbers on demand; 10-plan.md holds the targets |
 | signoffs (`signoffs.toml`, HMAC checks), `owner_approved` | nothing: CI static checks are the gate |
 | `Lane:`/`Domain:` trailers, pending-slices, lane queues | nothing |

@@ -541,7 +541,7 @@ facts from bodies, which 1b answers.
 
 | Criterion | Target | How |
 |---|---|---|
-| Counters | Every counter in S1 to S11 at its target, each NO_RAISE | Tested, `scripts/debt-ratchet.py` |
+| Counters | Every counter in S1 to S11 at its target, each NO_RAISE | Tested, **missing** (the deleted debt ratchet) |
 | Answers stand alone | S1, S2, S3 over std and the corpus subset | Tested |
 | Behaviour | No case worse on any runner than at the phase's start; determinism passes | Tested, fresh full run |
 | Deleted | S11 | Tested, then judged for renames |

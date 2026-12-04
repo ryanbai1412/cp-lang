@@ -161,7 +161,7 @@ numbers live in `plan/domains/perf/metrics.toml`. Journeys are from
 | A tuning knob does what it says | `unchecked:`, widths and layouts with no effect on the C++ | `crates/cpl-codegen/src/tests.rs` shape tests | partial |
 | Perf regressions are caught at landing | landings that make a perf number worse unnoticed | ratchets above; a timed perf gate ([performance/R14](../guidelines/performance-checklist.md)) | missing for runtime |
 | The perf suites catch what they claim | mutation score of the codegen shape tests and ratchets | none (as LLVM measures with mutation and fuzz campaigns) | missing |
-| Code stays maintainable | codegen files over the line cap; duplicated reasoning | `scripts/debt-ratchet.py` (`rs_over_cap`, `backend_std_names`) ([performance/R16](../guidelines/performance-checklist.md)) | enforced |
+| Code stays maintainable | codegen files over the line cap; duplicated reasoning | **missing** (the deleted debt ratchet's `rs_over_cap`, `backend_std_names`) ([performance/R16](../guidelines/performance-checklist.md)) | enforced |
 | Every fix keeps its regression | perf fixes landed without a test or ratchet step | review at landing ([performance/R11](../guidelines/performance-checklist.md)) | process |
 
 ## Suites and tools

@@ -63,8 +63,7 @@ deleted for the VM and both remain. These rules are the guard.
 9. **Old code waiting for deletion is frozen**: no fixes, no
    features. A fix goes to a conformance case, which binds the new
    code. The gate checks each commit, not only the line count: a
-   commit that adds a line to the old crates fails, `frozen_edits` in
-   `scripts/debt-ratchet.py`, and no trailer excuses it. The one
+   commit that adds a line to the old crates fails, **missing** (the deleted debt ratchet's `frozen_edits`), and no trailer excuses it. The one
    commit that may is one putting each old-crate file it touches back
    as it was at `6a31a3747^`, the commit the old pipeline's std is
    pinned to. The old pipeline reads its own std,
@@ -85,7 +84,7 @@ deleted for the VM and both remain. These rules are the guard.
     Old code reused as scaffolding names the landing that deletes it
     and the counter that reaches 0 there.
 14. **The switch lands only at zero debt.** Stage 5's switching landing
-    requires every gated `next_*` counter in `scripts/debt-ratchet.py`
+    requires every gated `next_*` counter in **missing** (the deleted debt ratchet)
     at its target (`--zero` over them): 0, or for the test oracle's
     lines a shrink-only ceiling, its recorded count (`CEILINGS`), so no shortcut survives
     into the end state as "fix it after" and nothing is won by gutting

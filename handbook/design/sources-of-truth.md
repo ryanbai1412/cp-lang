@@ -5,7 +5,7 @@
 | Kind | Design |
 | Owner | tech-debt |
 | Status | Active |
-| Describes | `scripts/regen.sh`, `scripts/debt-ratchet.py`, `crates/cpl-wasm/tests/parity.rs`, `crates/cpl-cli/tests/lsp_parity.rs` |
+| Describes | `crates/cpl-wasm/tests/parity.rs`, `crates/cpl-cli/tests/lsp_parity.rs` |
 
 Every fact in the code has one owner, and every job has one entry point.
 Anything else is generated from the owner or calls the entry point. This
@@ -33,7 +33,7 @@ There are three kinds of single source, each with its own check.
   fresh regeneration is stale and fails the gate.
 - **Never written twice.** A mechanism, such as comparing output tokens
   or running a statement, lives in one crate, and clients read the
-  checker's facts instead of re-deriving them. `scripts/debt-ratchet.py`
+  checker's facts instead of re-deriving them. **missing** (the deleted debt ratchet)
   counts each kind of duplicate, and the counts only go down.
 
 ## Replacing a mechanism
@@ -78,15 +78,15 @@ Each kind of duplicate and the counter that detects it.
 
 | Rule | Example of a break | Detector |
 |---|---|---|
-| A mechanism lives in one crate | Two crates each compare real-number output tokens with their own tolerance | `scripts/debt-ratchet.py` (`near_dup_fns`, `dup_fn_bodies`, `lint_dup_helpers`) |
-| Clients read checker facts, never re-derive them | A lint re-computes a type the checker already knows | `scripts/debt-ratchet.py` (`consumer_rederived`) |
-| One analysis per process | A tool builds its own query database | `scripts/debt-ratchet.py` (`own_databases`) |
-| One engine runs programs | A statement runs on the tree-walker instead of the VM | `scripts/debt-ratchet.py` (`vm_fallbacks`, `tree_walker`), `crates/cpl-cli/tests/trace_goldens.rs` `tree_walker_fallbacks_only_shrink` |
-| The stdlib's behavior lives in the stdlib | The IR lowers a std method by its name | `scripts/debt-ratchet.py` (`ir_builtin_names`, `backend_std_names`, `lint_std_names`, `prelude_privilege`) |
-| Docs cite code that exists | An architecture doc names a deleted file | `scripts/debt-ratchet.py` (`stale_arch_paths`) |
-| The why is written once: `handbook/language/` explains, `decisions.md` records the call and its reversal, `spec/` states the rule | A sentence of reasoning copied from the handbook into a spec chapter, or a `spec/RATIONALE.md` | `scripts/debt-ratchet.py` (`why_written_twice`) |
-| Authority is one sentence: handbook leads design; spec/ is its downstream exhaustive form | A doc ranking `spec/` above the handbook, or a home of the sentence dropping it | `scripts/debt-ratchet.py` (`authority_drift`) |
-| A list of lints, crates or std modules is generated or points at its source | A guide lists 36 std modules and misses the six added after it | `scripts/debt-ratchet.py` (`written_twice`) |
+| A mechanism lives in one crate | Two crates each compare real-number output tokens with their own tolerance | **missing** (the deleted debt ratchet's `near_dup_fns`, `dup_fn_bodies`, `lint_dup_helpers`) |
+| Clients read checker facts, never re-derive them | A lint re-computes a type the checker already knows | **missing** (the deleted debt ratchet's `consumer_rederived`) |
+| One analysis per process | A tool builds its own query database | **missing** (the deleted debt ratchet's `own_databases`) |
+| One engine runs programs | A statement runs on the tree-walker instead of the VM | **missing** (the deleted debt ratchet's `vm_fallbacks`, `tree_walker`), `crates/cpl-cli/tests/trace_goldens.rs` `tree_walker_fallbacks_only_shrink` |
+| The stdlib's behavior lives in the stdlib | The IR lowers a std method by its name | `cargo xtask arch` (`std-names` in `arch-allow.toml`) |
+| Docs cite code that exists | An architecture doc names a deleted file | `cargo xtask arch` (`doc-dead-scripts`) and `scripts/test_justfile.py` |
+| The why is written once: `handbook/language/` explains, `decisions.md` records the call and its reversal, `spec/` states the rule | A sentence of reasoning copied from the handbook into a spec chapter, or a `spec/RATIONALE.md` | **missing** (the deleted debt ratchet's `why_written_twice`) |
+| Authority is one sentence: handbook leads design; spec/ is its downstream exhaustive form | A doc ranking `spec/` above the handbook, or a home of the sentence dropping it | **missing** (the deleted debt ratchet's `authority_drift`) |
+| A list of lints, crates or std modules is generated or points at its source | A guide lists 36 std modules and misses the six added after it | **missing** (the deleted debt ratchet's `written_twice`) |
 
 ## Changes
 

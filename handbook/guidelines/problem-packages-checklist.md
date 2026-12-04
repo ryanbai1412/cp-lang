@@ -73,11 +73,11 @@ with a stable id that audits and tests cite. The ideas behind them are in
 **Rule:** no literal test data is committed under `corpus/`: a problem's tests are its `gen.py` plus a seed list in `tests.toml`, with only tiny hand-picked inputs inline there. A statement sample over 64 KiB goes in a package-local file its case names, `input_file = "samples/4.in"`, so tests.toml stays quick to parse.
 **Why:** committed inputs can't be regenerated or resized and bloat the repository forever; a seed list is reviewable and a size change is a one-line edit.
 **Example:** `[[case]] seed = 7 size = 200000` in `tests.toml`; `scripts/corpus.py make` writes inputs and answers to `target/corpus-tests/<id>/`.
-**Enforced by:** `scripts/corpus.py make` writes only under `target/`; `scripts/debt-ratchet.py` (`corpus_test_files`, a hard zero) and `scripts/corpus.py verify --only package` (`committed-tests`, and `inline-input-over-64k` for an inline input that belongs in an `input_file`); `cpl test` rejects an `input_file` that is missing or outside the package. `scripts/corpus.py verify --only package` (`stale-tests-path`) fails when a tracked file outside `corpus/` still names a seeded problem's deleted `tests/`.
+**Enforced by:** `scripts/corpus.py make` writes only under `target/`; **missing** (the deleted debt ratchet's `corpus_test_files`, a hard zero) and `scripts/corpus.py verify --only package` (`committed-tests`, and `inline-input-over-64k` for an inline input that belongs in an `input_file`); `cpl test` rejects an `input_file` that is missing or outside the package. `scripts/corpus.py verify --only package` (`stale-tests-path`) fails when a tracked file outside `corpus/` still names a seeded problem's deleted `tests/`.
 
 ### problem-packages/R10
 
 **Rule:** a package's `dream.cp` checks and agrees with the accepted C++ on the package's tests (or its `gen.py` seeds), and `meta.json` records that for the current `dream.cp`.
 **Why:** a dream that checks but answers wrong teaches a wrong idiom (a reversed `partition_point`, a bare-`Int` prefix index) and hides the language gap it was written to find.
 **Example:** `"dream_stress": {"ok": true, "cases": 8, "sha": ...}` in `corpus/problems/cf2147f/meta.json`, written by `scripts/corpus.py record cf2147f`.
-**Enforced by:** `scripts/corpus.py verify --only dream` on every staged `dream.cp` (`scripts/check.sh` commit tier); `scripts/debt-ratchet.py` (`dream_unverified`, shrink-only, target 0).
+**Enforced by:** `scripts/corpus.py verify --only dream` on every staged `dream.cp` (`scripts/check.sh` commit tier); **missing** (the deleted debt ratchet's `dream_unverified`, shrink-only, target 0).

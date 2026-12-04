@@ -148,7 +148,7 @@ replaces.
 4. Readers move one at a time, each deleting its `cpl_syntax` use:
    `cpl-items` (modules, items, signatures), then
    `cpl-check`, `-lower`, `-link`, `cpl-dev`.
-   `next_syntax_old_refs` in `scripts/debt-ratchet.py` counts the
+   **missing** (the deleted debt ratchet's `next_syntax_old_refs`) counts the
    cpl-driver source lines naming `cpl_syntax`; it only shrinks, to 0.
 5. At stage 8 the lints, formatter and editor read the tree, and the
    lowering and `cpl-syntax` are deleted with the old pipeline.

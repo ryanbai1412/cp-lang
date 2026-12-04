@@ -54,7 +54,7 @@ Reason: a second type guesser drifts from the checker and the editor.
 Example: `float_equality` reads the checker's type of `d`, not the word
 `sqrt` in its initializer.
 Enforced by: the `lint_type_syntax` and `consumer_rederived` ratchets in
-`scripts/debt-ratchet.py`; the first names each rule line that reads a
+**missing** (the deleted debt ratchet); the first names each rule line that reads a
 written type.
 
 ### R5: Match what a name resolves to
@@ -63,7 +63,7 @@ A rule about a std item checks the module the name resolves to, never its
 spelling, so a file's own `fn sum` is never flagged.
 Reason: users may name their functions anything.
 Example: `free_fold` skips `sum(xs)` when the file declares `fn sum`.
-Enforced by: the `lint_std_names` ratchet in `scripts/debt-ratchet.py`.
+Enforced by: `cargo xtask arch` (`std-names` in `arch-allow.toml`).
 
 ### R6: Don't restate the checker
 
@@ -207,7 +207,7 @@ A rule is one pass over the tree and the facts, and every tool lints the
 analysis its warm checker database already holds.
 Reason: lint runs on every keystroke in the editor.
 Example: the language server lints the database it already has for hover.
-Enforced by: the `own_databases` ratchet in `scripts/debt-ratchet.py`.
+Enforced by: **missing** (the deleted debt ratchet's `own_databases`).
 
 ### R22: Formatting is idempotent and keeps meaning
 
@@ -264,6 +264,5 @@ to the better one; a pattern seen and not recorded is seen again.
 Example: acceptance runs wrote prefix sums with a push loop four times;
 `corpus/newcomer/acceptance.txt` records them as `missing:prefix-totals-list`
 until `Prefix` can be walked whole.
-Enforced by: the `idioms_evidenced_unlinted` ratchet in
-`scripts/debt-ratchet.py`, over `// expect: missing` marks in
+Enforced by: **missing** (the deleted debt ratchet's `idioms_evidenced_unlinted`), over `// expect: missing` marks in
 `corpus/newcomer` and `corpus/newcomer/acceptance.txt`.

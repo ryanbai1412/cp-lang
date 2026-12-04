@@ -18,7 +18,7 @@ Reason: otherwise the ratio measures the algorithm, not the language.
 Example: a segment-tree port is timed against a segment-tree `orig.cpp`,
 not a Fenwick one.
 Enforced by: review of each reference; every pair counts in the bench's
-p50/max, with no list to exempt one (`bench_lists` in `scripts/debt-ratchet.py`).
+p50/max, with no list to exempt one (**missing** (the deleted debt ratchet's `bench_lists`)).
 
 **performance/R2.** Time the C++ that `cpl build` emits, built with the
 judge profile's compiler and flags, on inputs at the stated maximum plus a
@@ -94,7 +94,7 @@ the difference can't be observed.
 Reason: "probably pure" is how R9 gets broken.
 Example: materializing a mapped `let` requires `effects(f).pure()`.
 Enforced by: `crates/cpl-codegen/src/uses/` and `cpl_ir::effects` as the
-only gates; `codegen_effect_guesses` in `scripts/debt-ratchet.py` (at 0)
+only gates; **missing** (the deleted debt ratchet's `codegen_effect_guesses`) (at 0)
 rejects an effects or purity helper elsewhere in codegen; review.
 
 **performance/R11.** The program that motivated an optimization or a fix
@@ -133,7 +133,7 @@ commit.
 Reason: a raised bound hides the regression it was meant to catch.
 Example: a change that adds a copy is fixed, not accommodated.
 Enforced by: `crates/cpl-cli/tests/read_only_copies.rs`,
-`scripts/debt-ratchet.py`.
+**missing** (the deleted debt ratchet).
 
 **performance/R15.** Codegen picks a representation or lowering on its own
 only when it is never worse on any axis, and never picks a different
@@ -151,7 +151,7 @@ user libraries.
 Example: closure borrowing follows any hand-off chain, not
 `std.seq.bsearch`.
 Enforced by: shape tests in `crates/cpl-codegen/src/`;
-`scripts/debt-ratchet.py` (`backend_std_names`).
+`cargo xtask arch` (`std-names` in `arch-allow.toml`).
 
 ## Visibility and reproducibility
 

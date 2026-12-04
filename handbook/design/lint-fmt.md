@@ -113,7 +113,7 @@ Power is `**`, and `^` means only xor. `cpl fix` rewrites `where` filters to
 - Re-derive a type, a resolved name or a range from syntax
   (`handbook/guidelines/lints-checklist.md`, `lints/R4` and `lints/R5`).
 - Name a std item by spelling instead of by what it resolves to
-  (ratchet `lint_std_names` in `scripts/debt-ratchet.py`).
+  (`std-names` in `arch-allow.toml`, `cargo xtask arch`).
 - Build a checker database of its own inside a tool
   (ratchet `own_databases`).
 - Reorder tokens in fmt without a verify step for that move.

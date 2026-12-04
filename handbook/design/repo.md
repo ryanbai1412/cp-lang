@@ -139,7 +139,7 @@ Results are not stored here: they go to `research/perf/`.
 | `scripts/check.sh` | The gate: `--commit` (hook), `--fast` (CI, every main tip), `--full`. |
 | `scripts/land.sh` | Rebase and push (`handbook/process/landing-and-ci.md`). |
 | `scripts/gen.py`, `scripts/repo-layout.py` | Run `gen.toml`; check this layout. |
-| `scripts/debt-ratchet.py` | Shrink-only ratchets. |
+| **missing** (the deleted debt ratchet) | Shrink-only ratchets. |
 | `scripts/release/` | Packaging, checksums, manifest, the shippable-commit picker (`handbook/process/release.md`). |
 | `scripts/test_*.py` | Unit tests for the scripts. |
 

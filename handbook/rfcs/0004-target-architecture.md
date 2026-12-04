@@ -5,7 +5,7 @@
 | Owner | compiler (Core) |
 | Status | Draft |
 | Ryan to review | yes |
-| Changes | `handbook/design/architecture.md`, `handbook/design/compiler.md`, `handbook/design/codegen.md`, `handbook/design/architecture-invariants.md`, `scripts/debt-ratchet.py` |
+| Changes | `handbook/design/architecture.md`, `handbook/design/compiler.md`, `handbook/design/codegen.md`, `handbook/design/architecture-invariants.md`, the debt ratchet (deleted since) |
 
 ## Summary
 

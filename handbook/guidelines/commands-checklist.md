@@ -117,7 +117,7 @@ checker's analysis and never re-derives them.
 - Reason: a guess is right on examples and wrong on real files.
 - Example: hover's storage line is the checker's representation query.
 - Enforced by: the `own_databases` and `consumer_rederived` ratchets in
-  `scripts/debt-ratchet.py`.
+  **missing** (the deleted debt ratchet).
 
 ### R12. Half-typed code
 

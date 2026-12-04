@@ -262,7 +262,7 @@ Crate names follow jobs; a crate whose job already matches keeps its name.
 
 ### Crate rules
 
-`scripts/debt-ratchet.py` reads this table (`layer_violations`,
+`cargo xtask arch` reads `arch.toml`, not this table (the debt ratchet read it for `layer_violations`,
 `backend_std_names`, `consumer_rederived`, `tool_compiler_deps`); it keeps no copy.
 
 | Rule | Crates |

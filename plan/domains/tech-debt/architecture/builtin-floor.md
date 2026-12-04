@@ -2,8 +2,7 @@
 
 2026-11-22. Rule (Q1/Q3 default): the compiler keeps intrinsics only for
 storage, I/O, bits and numeric primitives; everything else is a std body
-any user library could have written. `python3 scripts/debt-ratchet.py
---list ir_builtin_names` lists the names string-matched in
+any user library could have written. `std-names` in `arch-allow.toml` (`cargo xtask arch`) counts the names matched in
 `crates/cpl-ir/src/lower/call.rs` (receiver arms included). A name leaves
 the count only when no arm matches it, so a name shared by two arms
 (`count` with `len`, `all` with `range`) needs both gone.

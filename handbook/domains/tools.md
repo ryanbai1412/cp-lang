@@ -233,8 +233,8 @@ their front ends.
 | Old solutions keep building, and `cpl migrate` moves them | removed spellings rewritten under a folder | hand-written suite | `crates/cpl-cli/tests/golden/project.rs` (`migrate_rewrites_removed_spellings_under_a_folder`) |
 | Personal libraries get completion, hover and definition like std | user-library names covered by the completion, hover and definition metrics | generated, as for std: std copied into a `cp.toml` library with its names renamed | `crates/cpl-lsp/tests/std_items.rs` (`a_personal_library_gets_what_std_gets`: each renamed item hovers, signs, completes and goes to its definition as often as the same std item) |
 | Editor settings are few and documented | settings each editor exposes that are documented and tested | hand-written suite | `crates/cpl-cli/tests/editor_settings.rs` (VS Code, Neovim and Vim, Emacs, JetBrains and Zed: 19 settings, exactly the table in `spec/tools/lsp.md`, defaulted alike, each in its README, at most 15 per editor); `crates/cpl-cli/tests/vscode_sync.rs` (each VS Code setting read with its default) |
-| One analysis per command | databases each command opens (`own_databases`) | ratchet now; architecture once every tool takes one `cpl_check::Session`; rule `commands/R11` | `scripts/debt-ratchet.py` |
-| No tools file is too large to change safely | files over the 2,000-line cap | ratchet | `scripts/debt-ratchet.py` |
+| One analysis per command | databases each command opens (`own_databases`) | ratchet now; architecture once every tool takes one `cpl_check::Session`; rule `commands/R11` | **missing** (the deleted debt ratchet) |
+| No tools file is too large to change safely | files over the 2,000-line cap | ratchet | **missing** (the deleted debt ratchet) |
 
 ## Suites and tools
 

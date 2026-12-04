@@ -5,7 +5,7 @@
 | Kind | Design |
 | Owner | tech-debt |
 | Status | Active |
-| Describes | `crates/`, `scripts/debt-ratchet.py` (`crate_edges`, `layer_violations`) |
+| Describes | `crates/`, `cargo xtask arch` (`arch-deps` in `arch-allow.toml`) |
 
 How a `.cp` file becomes a checked program, a run, a trace and one C++17
 file for the judge: the pipeline, the crate that owns each stage, and which
@@ -43,7 +43,7 @@ Tools and editors depend on the front end, never on each other's internals.
 - **Refused:** `cpl-check` depending on `cpl-ir`, or `cpl-codegen` calling
   into `cpl-interp`. Back ends share the IR, not each other.
 
-The allowed edges are listed in `scripts/debt-ratchet.py`. A new edge fails
+The allowed edges are listed in `arch.toml`, checked by `cargo xtask arch`. A new edge fails
 the ratchet until it's added to the list in a reviewed commit, and
 `layer_violations` counts edges that point the wrong way.
 
@@ -52,7 +52,7 @@ the ratchet until it's added to the list in a reviewed commit, and
 ## Stages and their crates
 
 The crates, the stage each belongs to and its job are in
-[architecture.md](architecture.md#crates); `scripts/debt-ratchet.py` holds the
+[architecture.md](architecture.md#crates); `arch.toml` holds the
 allowed edges between them.
 
 The stdlib is CP Lang source in `std/`. It gets its powers from general
@@ -67,7 +67,7 @@ std name.
 | Spans and names | A source span and name on every IR value, so every event and error maps to source | Trace and diagnostic snapshots |
 | Determinism | No hash-order or address dependence | Building twice and comparing bytes |
 | One display rule per type | `print`, traces, the debugger and traps show a value the same way | Trace goldens on both engines |
-| No privilege | No std name checked by the compiler | `scripts/debt-ratchet.py` (`ir_builtin_names`, `backend_std_names`) |
+| No privilege | No std name checked by the compiler | `cargo xtask arch` (`std-names` in `arch-allow.toml`) |
 
 ## Changes
 

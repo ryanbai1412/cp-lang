@@ -117,7 +117,7 @@ Needs:
 - stdlib: std bodies that check under the same rules as a user library.
 - perf: C++ that agrees with the interpreter on every program.
 - diagnostics: wording and codes for every error the compiler raises.
-- tech-debt: the ratchets in `scripts/debt-ratchet.py` and their review.
+- tech-debt: the ratchets, **missing** since the debt ratchet was deleted and their review.
 
 ## Quality register
 
@@ -138,7 +138,7 @@ targets are in `plan/domains/compiler/metrics.toml`.
 | Internal errors never reach a user | `R0001` / internal traps over conformance and corpus | `cpl-conform corpus` and `conformance` (internal traps fail the case) | enforced |
 | Generic std is checked at its definition, so no error starts inside std | errors `cpl check std/<file>.cp` reports; diagnostics whose primary span is in `std/` on any user program | `crates/cpl-cli/tests/std_checks.rs` (count only drops, toward 0); a check that no conformance or corpus diagnostic points into `std/` | partial: the span check is missing |
 | Std bounds mean what they say | generated calls that break a std `Ord`/`Eq`/`Hash` bound yet type-check, or are reported inside std | `crates/cpl-cli/tests/std_bounds.rs` (one fn-value call per bounded std fn it can fill, rejected at the call); trait-bound checks at the call (`cpl-check`), conformance cases such as `core-07`; [compiler-changes/R5](../guidelines/compiler-changes-checklist.md#compiler-changesr5) | enforced for the fns the generator fills; the count only grows |
-| No std privilege | std names matched in check, IR and interp | `ir_builtin_names`, `prelude_privilege`, `backend_std_names`, `lint_std_names` ratchets in `scripts/debt-ratchet.py`; [compiler-changes/R1](../guidelines/compiler-changes-checklist.md#compiler-changesr1) | enforced; only shrink |
+| No std privilege | std names matched in check, IR and interp | `ir_builtin_names`, `prelude_privilege`, `backend_std_names`, `lint_std_names` ratchets, **missing** since the debt ratchet was deleted; [compiler-changes/R1](../guidelines/compiler-changes-checklist.md#compiler-changesr1) | enforced; only shrink |
 | One interpreter engine | VM fallbacks to the tree-walker | `vm_fallbacks` and `tree_walker` ratchets; `CPL_VM_STATS=json` | enforced as a count; target 0, tree-walker deleted |
 | Runs are deterministic | output differences across repeated runs | `crates/cpl-interp/tests/checkpoint.rs`, trace goldens (`crates/cpl-cli/tests/trace_goldens.rs`) | partial |
 | Traps show source values | traps without values or span | `crates/cpl-cli/tests/runtime_errors.rs` | enforced |
@@ -163,7 +163,7 @@ targets are in `plan/domains/compiler/metrics.toml`.
 | Interpreter memory fits contest inputs (J6) | peak memory on the largest corpus inputs | `crates/cpl-cli/tests/interp_memory.rs`; [compiler-changes/R14](../guidelines/compiler-changes-checklist.md#compiler-changesr14) | partial: 3 of 6 runs over the limit (`KNOWN_OVER_MEMORY`) |
 | The C++ builds on every judge profile (J9) | ports that fail to compile or exceed the source limit | `crates/cpl-cli/tests/judges.rs` | enforced |
 | Old solutions keep building (J10) | corpus programs that stop checking after a change | `cpl-conform corpus`; `crates/cpl-cli/tests/judges.rs` ports | enforced |
-| A user library has the powers std has (J10) | std-only mechanisms | `prelude_privilege`, `backend_std_names`, `ir_builtin_names`, `lint_std_names` in `scripts/debt-ratchet.py`; [compiler-changes/R1](../guidelines/compiler-changes-checklist.md#compiler-changesr1) | partial |
+| A user library has the powers std has (J10) | std-only mechanisms | `prelude_privilege`, `backend_std_names`, `ir_builtin_names`, `cargo xtask arch` (`std-names` in `arch-allow.toml`); [compiler-changes/R1](../guidelines/compiler-changes-checklist.md#compiler-changesr1) | partial |
 | Suites catch the bugs they claim to | mutation score of the conformance and differential suites | `scripts/mutation-score.py` on the code a diff touches | partial: not yet in the gate |
 | Generated programs find disagreements (as Csmith does for GCC and LLVM) | mismatches per 100k generated programs | `cpl-conform fuzz START COUNT` (`crates/cpl-conform/src/gen.rs`) at every `--checks` level; `generated_programs_check_run_and_agree` in the gate; [compiler-changes/R4](../guidelines/compiler-changes-checklist.md#compiler-changesr4) | partial: 40 seeds in the gate, Int and list programs only |
 | Code stays maintainable | owned files over the size cap; duplicated bodies | `rs_over_cap`, `dup_fn_bodies`, `near_dup_fns` ratchets | enforced |
@@ -179,7 +179,7 @@ targets are in `plan/domains/compiler/metrics.toml`.
 | differential programs | interpreter and C++ disagreeing on `crates/cpl-cli/tests/programs/` | `cargo nextest run -p cpl-cli --test differential` |
 | owned-crate unit tests | regressions inside a crate | `cargo nextest run -p cpl-syntax -p cpl-check -p cpl-ir -p cpl-interp -p cpl-prover` |
 | `CPL_VM_STATS=json` | statements and expressions the VM hands to the tree-walker | `CPL_VM_STATS=json cpl run a.cp < in` |
-| debt ratchets | std names, fallbacks, file sizes, duplication growing | `python3 scripts/debt-ratchet.py --check` |
+| debt ratchets | std names, fallbacks, file sizes, duplication growing | `cargo xtask arch` (`std-names`, `file-lines`); fallbacks and duplication are **missing** |
 | `scripts/land.sh` | anything above failing on the rebased tip | `scripts/land.sh` |
 
 ## Changes

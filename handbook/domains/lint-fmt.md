@@ -136,8 +136,8 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | No warnings on idiomatic code (`lints/R1`) | warnings on corpus `spec.cp`, `std`, the practice solutions | ratchet, only goes down | `crates/cpl-lint/src/corpus_tests.rs` `corpus_warnings_only_go_down`, `crates/cpl-lint/src/std_tests.rs` |
 | A rule's near misses stay quiet (`lints/R3`) | records whose `near_miss.cp` or `after.cp` fires | generated suite over every record | `crates/cpl-lint/src/record_tests.rs` `every_lint_record_fires_on_before_only` |
 | A lint never repeats a checker error at the same place (`lints/R6`) | lint findings at the span of a checker diagnostic | design (rules read checker facts) plus suite | `crates/cpl-lint/src/checker_tests.rs` `a_lint_does_not_repeat_the_error_at_its_place` |
-| A user's own name is never mistaken for a std item (`lints/R5`) | rules matching std items by spelling | ratchet `lint_std_names`, to 0 by matching resolved paths | `scripts/debt-ratchet.py` |
-| Lints read the checker's types, never guess them from syntax (`lints/R4`) | rule lines that read a written type or compare type names | ratchets `lint_type_syntax` (each line named, per rule) and `consumer_rederived` | `scripts/debt-ratchet.py` |
+| A user's own name is never mistaken for a std item (`lints/R5`) | rules matching std items by spelling | ratchet `lint_std_names`, to 0 by matching resolved paths | **missing** (the deleted debt ratchet) |
+| Lints read the checker's types, never guess them from syntax (`lints/R4`) | rule lines that read a written type or compare type names | ratchets `lint_type_syntax` (each line named, per rule) and `consumer_rederived` | **missing** (the deleted debt ratchet) |
 | One cause, one finding (`lints/R16`) | nested or duplicated findings for one root cause | hand-written suite | `crates/cpl-lint/src/corpus_tests.rs` `nested_findings_shown_together_teach_two_things` |
 | Precision on code we did not write (`lints/R2`) | findings on `corpus/newcomer` that no `// expect:` comment in the file names, and named lints that stay silent | hand-graded suite | `crates/cpl-lint/src/corpus_tests.rs` `newcomer_findings_are_the_ones_their_comments_expect` |
 
@@ -146,7 +146,7 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | Quality | Metric | Mechanism | Where |
 |---|---|---|---|
 | C++, Python and Rust habits get the CP Lang spelling | marked spots flagged on the newcomer set and skill-eval first tries | generated suite | `crates/cpl-cli/tests/newcomer.rs`, `crates/cpl-lint/src/idiom_tests.rs` |
-| Every idiom with evidence has a rule (`lints/R26`) | newcomer `missing` marks, and acceptance findings with no lint, no owed mark or no owner | ratchet `idioms_evidenced_unlinted` | `scripts/debt-ratchet.py`, `corpus/newcomer/acceptance.txt` |
+| Every idiom with evidence has a rule (`lints/R26`) | newcomer `missing` marks, and acceptance findings with no lint, no owed mark or no owner | ratchet `idioms_evidenced_unlinted` | **missing** (the deleted debt ratchet), `corpus/newcomer/acceptance.txt` |
 | A lint catches the bug it names (`lints/R25`) | records whose `before.cp`, renamed and planted after a clean corpus program, fires a different count, or whose planted `near_miss.cp` fires | metamorphic suite over every record | `crates/cpl-lint/src/plant_tests.rs` |
 | The most frequent lints are worth seeing | hits per lint on corpus `port.cp`; top lints sampled for true positives | process, ranked in metrics | `plan/domains/lint-fmt/metrics.toml` |
 | A finding teaches in one read: the fact, the CP Lang way, a link | findings without a help or an explain page | gate | `crates/cpl-lint/src/record_tests.rs`, `crates/cpl-lint/src/checker_tests.rs` `every_checker_lint_has_a_registry_entry_for_cpl_explain` |
@@ -223,8 +223,8 @@ in `plan/domains/lint-fmt/metrics.toml`.
 | Quality | Metric | Mechanism | Where |
 |---|---|---|---|
 | Lint and fmt add little to the editor's response (`lints/R24`) | lint and fmt time on the largest ports, against a tenth of the 500 ms front-end budget; the largest `std` modules printed | gate in optimized builds | `crates/cpl-lint/src/speed_tests.rs` `lint_and_fmt_of_the_largest_files_fit_a_tenth_of_the_front_end_budget` |
-| One analysis: no tool re-checks a file to lint it | checker databases built outside the session | ratchet `own_databases` | `scripts/debt-ratchet.py` |
-| Lint knows no std API by name | std names in rules | ratchet `lint_std_names` | `scripts/debt-ratchet.py` |
+| One analysis: no tool re-checks a file to lint it | checker databases built outside the session | ratchet `own_databases` | **missing** (the deleted debt ratchet) |
+| Lint knows no std API by name | std names in rules | ratchet `lint_std_names` | **missing** (the deleted debt ratchet) |
 | Suites catch regressions in the rules | mutation score of the `cpl-fmt` and `cpl-lint` suites (`fmt_mutation_score` in metrics) | mutation testing; `cpl-lint` not yet scored | `scripts/mutation-score.py` |
 | Every escaped lint or fmt bug becomes a case | escaped bugs without a record near miss or test | process: a false positive lands as a `near_miss.cp` case | `spec/lints/*/near_miss.cp` |
 

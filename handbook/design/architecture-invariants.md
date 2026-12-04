@@ -5,7 +5,7 @@
 | Kind | Design |
 | Owner | coordinator, kept by Content |
 | Status | Active |
-| Describes | `scripts/debt-ratchet.py`, `scripts/check.sh` |
+| Describes | `xtask/src/arch.rs`, `arch.toml`, `arch-allow.toml` |
 
 Each surface of the toolchain has exactly one mechanism. This page names that
 mechanism, its owner and the gate that rejects a second one. A surface with no
@@ -25,13 +25,13 @@ Factory owns it.
   cache of another tool's data, allowlist or skip list lands with a ratchet
   counter, an owner and a deletion step, all in the same commit. The gate:
   a new list file or allowlist with no `LISTS` row (counter, owner, deletion
-  plan) in `scripts/debt-ratchet.py` fails `unregistered_lists`, a hard zero.
+  plan) in **missing** (the deleted debt ratchet) fails `unregistered_lists`, a hard zero.
 - **Interface before consumers.** The owner publishes a surface's API shape
   before anyone builds on it. Shared analysis is per-revision and
   query-shaped, so incremental editor analysis can extend it later without
   forking it.
 - **Rules are lints, not prose.** Each row's gate is a deterministic check in
-  `scripts/debt-ratchet.py` or `scripts/check.sh`. If a rule can't be checked
+  **missing** (the deleted debt ratchet) or `scripts/check.sh`. If a rule can't be checked
   that way, it doesn't belong on this page.
 - **Hunt for what no counter sees.** Each lane spends about 5% of its time
   looking for debt that no counter tracks. When it finds some, it adds a

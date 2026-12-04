@@ -67,7 +67,7 @@ list of lists:
 | `lib.rs` | Public API (`emit`, `emit_for`, `emit_within_for`, `emit_profiled`, `sizes`, `Target`, `Part`) and fitting a source limit |
 | `emit.rs`, `emit/` | The `Emitter`: the whole file, types and layouts, globals, fn order, `main`; `emit/text.rs` the header, inline hints, ahead declarations and dropped list forms |
 | `expr.rs`, `stmt.rs`, `show.rs` | Expressions, statements and loops, printing and reading values |
-| `uses/` | The Uses table: lend, move or copy for every non-scalar binding; `uses/effects.rs` is codegen's one door to `cpl_ir::effects` and to what code runs (`Runs`, `Stores`), and `codegen_effect_guesses` in `scripts/debt-ratchet.py` (at 0) rejects an effects or purity helper anywhere else |
+| `uses/` | The Uses table: lend, move or copy for every non-scalar binding; `uses/effects.rs` is codegen's one door to `cpl_ir::effects` and to what code runs (`Runs`, `Stores`), and **missing** (the deleted debt ratchet's `codegen_effect_guesses`) (at 0) rejects an effects or purity helper anywhere else |
 | `lend.rs` | Branches of a `let` that name a place and are read in place |
 | `devirt.rs`, `splice.rs` | Direct calls through fn values with one known closure; splicing it, or a small `yields` fn whose steps nothing sees, into its loop |
 | `fuse.rs`, `sink.rs`, `inline.rs`, `presize.rs` | Loop fusion, reduction sinking, loops over list-literal fns, comprehension reserve |

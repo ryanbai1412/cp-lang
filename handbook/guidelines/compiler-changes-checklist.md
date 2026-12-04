@@ -21,7 +21,7 @@ std name, a one-shape path or an edition branch.
 - Example: user `fn max` shadowing is fixed in name resolution, for every
   prelude name, not with `if name == "max"`.
 - Enforced by: `ir_builtin_names`, `prelude_privilege`, `backend_std_names`
-  and `lint_std_names` in `scripts/debt-ratchet.py`, which only shrink.
+  and `cargo xtask arch` (`std-names` in `arch-allow.toml`), which only shrink.
 
 ### compiler-changes/R2: every fix lands with its regression
 
@@ -42,7 +42,7 @@ loosened to land a change. A case that contradicts the spec goes to spec.
 - Example: a case expecting `30 20` stays; the fix makes the compiler
   print it.
 - Enforced by: `cpl-conform all --check`; skip-list counts in
-  `scripts/debt-ratchet.py`.
+  **missing** (the deleted debt ratchet).
 
 ### compiler-changes/R4: both engines run one program
 
@@ -203,7 +203,7 @@ the fact.
   counted, named stop shows what the code still trusts without proof.
 - Example: `db.analyze(path).expect("the file was just set")` became
   `db.analyze_text(path, text)`, whose type says there is an analysis.
-- Enforced by: the `unwrap_input` ratchet in `scripts/debt-ratchet.py`,
+- Enforced by: **missing** (the deleted debt ratchet's `unwrap_input`),
   which also counts renamed wrappers (a `#[track_caller]` or `-> !` fn, a
   `broken_invariant` argument that is not a literal, a small generic or
   `Option`/`Result`-taking fn calling it), and the `invariant_sites` ratchet
@@ -218,7 +218,7 @@ the fact.
 - [ ] R11: `cpl-conform all --check` shows no regression.
 - [ ] R16: no new unwrap, expect or panic; a reachable failure is a diagnostic with its test.
 - [ ] `cargo nextest run -p cpl-check -p cpl-ir -p cpl-interp` and
-      `python3 scripts/debt-ratchet.py --check` pass.
+      `cargo xtask arch` pass.
 
 ## Changes
 

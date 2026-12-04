@@ -88,7 +88,7 @@ Each one is logged as debt and counted by
 - Std imports are acyclic (`std_checks`).
 - Old spellings are not kept as aliases; a rename ships a codemod and a
   checker error instead (`std-api/R20`).
-- The `todo` count in std bodies only goes down (`scripts/debt-ratchet.py`).
+- The `todo` count in std bodies only goes down (**missing**: the debt ratchet that counted it was deleted).
 - A std module copied into a user project must behave the same. The
   copy-a-module test that checks it is `missing` in
   [the stdlib register](../domains/stdlib.md).

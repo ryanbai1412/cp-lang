@@ -5,7 +5,7 @@
 | Kind | Domain charter |
 | Owner | tech-debt |
 | Status | Active |
-| Describes | `scripts/debt-ratchet.py`, `scripts/test_debt_ratchet.py`, `scripts/check-handbook.py`, `plan/domains/tech-debt/` |
+| Describes | `scripts/check-handbook.py`, `plan/domains/tech-debt/` |
 
 The tech-debt domain keeps the codebase simple enough that an everyday
 change touches one obvious place. It measures the shape of the code, makes
@@ -30,7 +30,7 @@ counts that measure each of these can't rise again.
 
 ## How it fits together
 
-- **The debt ratchet** (`scripts/debt-ratchet.py`) measures structural
+- **The debt ratchet** (**missing**: the debt ratchet that counted it was deleted) measures structural
   debt from the tree: tree-walker fallbacks, std names matched in the
   compiler, duplicated function bodies, files over the size cap, crate
   edges, skip lists. Each count is compared with a baseline that may only
@@ -47,7 +47,7 @@ counts that measure each of these can't rise again.
 
 ## How we know it is good
 
-The counts in `python3 scripts/debt-ratchet.py --show` go down over time
+The counts in `arch-allow.toml` (`cargo xtask arch`) go down over time
 and never up, and the near-duplicate and re-derivation detectors find
 little that is new. The weakest areas today are the second interpreter
 engine, which still runs part of every traced program; std functions the
@@ -60,7 +60,7 @@ check yet.
   (`--list <name>`) to see each entry; fix the cause, or lower the
   baseline if you removed debt.
 - **Adding a new kind of check:** read `handbook/process/quality.md`, then
-  add a counter to `scripts/debt-ratchet.py` with a test in
+  add a counter to **missing** (the deleted debt ratchet) with a test in
   `scripts/test_debt_ratchet.py`.
 - **Finding where a fact or job lives:** `handbook/design/sources-of-truth.md`.
 
@@ -70,7 +70,7 @@ check yet.
 
 Owns:
 
-- `scripts/debt-ratchet.py` and its baselines: every shrink-only count of
+- **missing** (the deleted debt ratchet) and its baselines: every shrink-only count of
   structural debt, and the detectors that run inside it.
 - `scripts/test_debt_ratchet.py`: the ratchet's own tests.
 - `scripts/check-handbook.py`: the outsider-writing check for the handbook.
@@ -95,9 +95,9 @@ Does not own:
 
 Provides:
 
-- `python3 scripts/debt-ratchet.py`: fails when any count rises above its
-  baseline. `--show` prints every count, `--list NAME` lists the offenders
-  of one count. It runs in the fast gate in under a second.
+- `cargo xtask arch`: fails when any count in `arch-allow.toml` rises above
+  its baseline, commit by commit; `--fix` lowers a count that fell. It runs
+  in the commit hook. The debt ratchet's other counts are **missing**.
 - A burn-down of every count, published to `plan/domains/tech-debt/`.
 - A cold review of landed diffs: duplicated mechanisms, one-off special
   cases, single-use helpers and layering breaks, each fixed or sent to its
@@ -120,40 +120,40 @@ means no real check exists yet. Targets and current numbers are in
 
 | Attribute | Metric | Mechanism | Check |
 |---|---|---|---|
-| One engine runs programs | Statements the tree-walker runs, kinds of VM fallback | Re-architecture: delete the tree-walker; meanwhile a shrink-only fallback list | `crates/cpl-cli/tests/trace_goldens.rs` `tree_walker_fallbacks_only_shrink`, `scripts/debt-ratchet.py` (`vm_fallbacks`, `tree_walker`) |
-| No stdlib privilege by name | Std names matched in the checker, IR, lints and backend | Re-architecture: an intrinsics table; meanwhile ratchets | `scripts/debt-ratchet.py` (`ir_builtin_names`, `backend_std_names`, `lint_std_names`, `prelude_privilege`) |
-| One home per mechanism | Near-duplicate and duplicate fn bodies across crates | Ratchet with a detector | `scripts/debt-ratchet.py` (`near_dup_fns`, `dup_fn_bodies`, `lint_dup_helpers`) |
-| Consumers use checker facts, not their own | Re-derivations of types or facts outside the checker | Ratchet with a detector | `scripts/debt-ratchet.py` (`consumer_rederived`) |
-| One analysis per process | Query databases built outside the shared session | Re-architecture: one check session; meanwhile a ratchet | `scripts/debt-ratchet.py` (`own_databases`) |
-| Layering holds | Crate edges not in the allowed list, layer violations | Gate on new edges | `scripts/debt-ratchet.py` (`crate_edges`, `dev_crate_edges`, `layer_violations`) |
-| Files stay readable | Rust files over the size cap or within 5% of it | Ratchet | `scripts/debt-ratchet.py` (`rs_near_cap`) |
+| One engine runs programs | Statements the tree-walker runs, kinds of VM fallback | Re-architecture: delete the tree-walker; meanwhile a shrink-only fallback list | `crates/cpl-cli/tests/trace_goldens.rs` `tree_walker_fallbacks_only_shrink`, **missing** (the deleted debt ratchet's `vm_fallbacks`, `tree_walker`) |
+| No stdlib privilege by name | Std names matched in the checker, IR, lints and backend | Re-architecture: an intrinsics table; meanwhile ratchets | `cargo xtask arch` (`std-names` in `arch-allow.toml`) |
+| One home per mechanism | Near-duplicate and duplicate fn bodies across crates | Ratchet with a detector | **missing** (the deleted debt ratchet's `near_dup_fns`, `dup_fn_bodies`, `lint_dup_helpers`) |
+| Consumers use checker facts, not their own | Re-derivations of types or facts outside the checker | Ratchet with a detector | **missing** (the deleted debt ratchet's `consumer_rederived`) |
+| One analysis per process | Query databases built outside the shared session | Re-architecture: one check session; meanwhile a ratchet | **missing** (the deleted debt ratchet's `own_databases`) |
+| Layering holds | Crate edges not in the allowed list, layer violations | Gate on new edges | `cargo xtask arch` (`arch-deps` in `arch-allow.toml`) |
+| Files stay readable | Rust files over the size cap or within 5% of it | Ratchet | `cargo xtask arch` (`file-lines` in `arch-allow.toml`) |
 | One entry point per job, same result everywhere | CLI, editor and playground disagreeing on check, fix, run or trace | Differential tests | `crates/cpl-wasm/tests/parity.rs`, `crates/cpl-cli/tests/lsp_parity.rs` |
-| Generated C++ copies only when a reason requires it | Deep copies and `std::function` in emitted C++ | Ratchet | `scripts/debt-ratchet.py` (`cpp_deep_copies`, `spec_required_copies`, `cpp_std_functions`), `crates/cpl-cli/tests/read_only_copies.rs` |
-| Side effects behave the same in both engines | Corpus variants whose interpreter and C++ output differ | Generated differential variants | `scripts/debt-ratchet.py` (`diff variant/*` run) |
+| Generated C++ copies only when a reason requires it | Deep copies and `std::function` in emitted C++ | Ratchet | **missing** (the deleted debt ratchet's `cpp_deep_copies`, `spec_required_copies`, `cpp_std_functions`), `crates/cpl-cli/tests/read_only_copies.rs` |
+| Side effects behave the same in both engines | Corpus variants whose interpreter and C++ output differ | Generated differential variants | **missing** (the deleted debt ratchet's `diff variant/*` run) |
 | The ratchet measures what it claims | Ratchet unit tests | Hand-written suite | `scripts/test_debt_ratchet.py` |
-| Script tests run somewhere | Python test files no gate runs | Ratchet | `scripts/debt-ratchet.py` (`unrun_script_tests`, `direct_python`) |
-| Docs point at code that exists | Paths named in architecture docs that are gone | Ratchet | `scripts/debt-ratchet.py` (`stale_arch_paths`) |
+| Script tests run somewhere | Python test files no gate runs | Ratchet | `cargo xtask arch` (arch.no-dead) and suite.declared |
+| Docs point at code that exists | Paths named in architecture docs that are gone | Ratchet | `cargo xtask arch` (`doc-dead-scripts`) and `scripts/test_justfile.py` |
 | Handbook reads for an outsider | Shared-history phrases, commit hashes | Lint | `scripts/check-handbook.py` |
-| Skipped tests don't grow | Ignored Rust tests, pending tests | Ratchet | `scripts/debt-ratchet.py` (`rust_ignore`, `pending_tests`) |
-| Corpus tests are generated, not committed | Files committed under `corpus/problems/*/tests/` | Ratchet, and the commit tier refuses a new one (problem-packages/R9) | `scripts/debt-ratchet.py` (`corpus_test_files`), `scripts/check.sh` |
-| Allowlists, skip markers and lists of known differences don't grow | Entries across every such list | Ratchet | `scripts/debt-ratchet.py` (`skip_lists`) |
-| Every register row names a real check | Rows naming no existing test, command or job, per domain (shown in `plan/STATUS.md`) | Ratchet per domain | `scripts/debt-ratchet.py` (`register_rows_by_domain`) |
-| Every rule has one home | Lints and gates citing no handbook rule | Ratchet at 0 ([quality.md](../process/quality.md#rules-live-in-guidelines)) | `scripts/debt-ratchet.py` (`uncited_rules`) |
+| Skipped tests don't grow | Ignored Rust tests, pending tests | Ratchet | **missing** (the deleted debt ratchet's `rust_ignore`, `pending_tests`) |
+| Corpus tests are generated, not committed | Files committed under `corpus/problems/*/tests/` | Ratchet, and the commit tier refuses a new one (problem-packages/R9) | **missing** (the deleted debt ratchet's `corpus_test_files`), `scripts/check.sh` |
+| Allowlists, skip markers and lists of known differences don't grow | Entries across every such list | Ratchet | **missing** (the deleted debt ratchet's `skip_lists`) |
+| Every register row names a real check | Rows naming no existing test, command or job, per domain (shown in `plan/STATUS.md`) | Ratchet per domain | **missing** (the deleted debt ratchet's `register_rows_by_domain`) |
+| Every rule has one home | Lints and gates citing no handbook rule | Ratchet at 0 ([quality.md](../process/quality.md#rules-live-in-guidelines)) | **missing** (the deleted debt ratchet's `uncited_rules`) |
 | Expected output changes for a reason | Commits that edit expectations and code together | Post-land detector, read in the hourly review | `scripts/expectation-edits.py` |
 | Suites catch the bugs they claim to | Mutation score of `cpl-check` and `cpl-lint` suites | Mutation testing on the code each change touched | `scripts/mutation-score.py` |
-| Escaped bugs fix the suite | Escapes whose suite isn't fixed, or that name no register row | Escape log, checked by a count | `plan/escapes.toml`, `scripts/debt-ratchet.py` (`escapes_open`) |
+| Escaped bugs fix the suite | Escapes whose suite isn't fixed, or that name no register row | Escape log, checked by a count | `plan/escapes.toml`, **missing** (the deleted debt ratchet's `escapes_open`) |
 | Every feature works in every tool | Syntax forms that some tool's suite never runs | Generated form-by-tool matrix (compiler-changes/R12); std items not yet in it | `crates/cpl-cli/tests/tool_matrix.rs` |
 | Every builtin with two engine paths agrees at its edges | Built-in members that disagree between the interpreter and sanitized C++ on empty, extreme or repeated values | Generated differential cases from the member catalog; known bugs in `KNOWN_EDGE_DIFFERS` | `crates/cpl-cli/tests/differential.rs` (`builtin_members_agree_between_interp_and_sanitized_cpp_at_the_edges`) |
 | Stdlib privilege gone, not hidden | Std names the compiler, backend or lints match by string | Shrink-only ratchets now (compiler-changes/R1); re-architecture target: std builds as a user library | `ir_builtin_names`, `prelude_privilege`, `backend_std_names`, `lint_std_names` |
-| Facts are generated, not written twice | Hand-kept files listing most of the lints, crates or std modules | Ratchet ([sources-of-truth.md](../design/sources-of-truth.md#never-written-twice)); metrics and std items are not yet counted | `scripts/debt-ratchet.py` (`written_twice`) |
+| Facts are generated, not written twice | Hand-kept files listing most of the lints, crates or std modules | Ratchet ([sources-of-truth.md](../design/sources-of-truth.md#never-written-twice)); metrics and std items are not yet counted | **missing** (the deleted debt ratchet's `written_twice`) |
 | Generated files are fresh | Committed generated files that differ from regenerating them | Regenerate and diff in the gate | `scripts/regen.sh` |
-| Decisions stay findable | Decision numbers used twice | Ratchet | `scripts/debt-ratchet.py` (`decision_dup_numbers`) |
-| No dead language era | References to the removed 0.2 edition | Ratchet | `scripts/debt-ratchet.py` (`edition_refs`) |
-| No unfinished std | Std functions whose body is a stub | Ratchet | `scripts/debt-ratchet.py` (`stdlib_todo`) |
-| Dead code is deleted | `allow(dead_code)` attributes; items no caller reaches are not yet counted | Ratchet | `scripts/debt-ratchet.py` (`dead_code_allows`) |
+| Decisions stay findable | Decision numbers used twice | Ratchet | **missing** (the deleted debt ratchet's `decision_dup_numbers`) |
+| No dead language era | References to the removed 0.2 edition | Ratchet | **missing** (the deleted debt ratchet's `edition_refs`) |
+| No unfinished std | Std functions whose body is a stub | Ratchet | **missing** (the deleted debt ratchet's `stdlib_todo`) |
+| Dead code is deleted | `allow(dead_code)` attributes; items no caller reaches are not yet counted | Ratchet | **missing** (the deleted debt ratchet's `dead_code_allows`) |
 | Suites cover the code they own | Line, region and function coverage of each crate, by its own tests and by all | Case reach per crate reported nightly, not ratcheted; own-test coverage not reported | `cargo xtask coverage`, `.github/workflows/nightly.yml` (`coverage`) |
 | Tests are deterministic | Tests that pass and fail on the same tree | Rerun-on-fail detector: every red main test is rerun at the failing commit and reported flaky if it passes; reported, not yet counted | `scripts/culprit.py`, `.github/workflows/culprit.yml` |
-| Few, vetted third-party crates | Third-party packages in `Cargo.lock` | Ratchet: a new one fails the gate until `--update` and a `decisions.md` line | `scripts/debt-ratchet.py` (`external_crates`) |
+| Few, vetted third-party crates | Third-party packages in `Cargo.lock` | Ratchet: a new one fails the gate until `--update` and a `decisions.md` line | **missing** (the deleted debt ratchet's `external_crates`) |
 | An everyday change touches one obvious place | Files, crates and minutes for a cold agent on a fixed change | Process: cold change-cost probes | process |
 | Landed diffs add no new debt | Duplicates, special cases, single-use helpers per review | Process: hourly review of landed diffs | process |
 
@@ -161,7 +161,7 @@ means no real check exists yet. Targets and current numbers are in
 
 | Tool | Catches | Run |
 |---|---|---|
-| Debt ratchet | Any structural count rising above its baseline | `python3 scripts/debt-ratchet.py` (`--show`, `--list NAME`) |
+| Debt ratchet | Any structural count rising above its baseline | `cargo xtask arch`; the counts it doesn't hold are **missing** |
 | Ratchet tests | A detector miscounting | `python3 -m unittest scripts/test_debt_ratchet.py` |
 | VM fallback list | A program part newly running on the tree-walker | `cargo nextest run -p cpl-cli --test trace_goldens` |
 | Walked-statement counts | Tree-walker statements, including inside fallbacks | `CPL_VM_STATS=1 cpl run ...` |

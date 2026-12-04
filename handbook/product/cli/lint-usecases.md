@@ -99,8 +99,8 @@ Evidence: `crates/cpl-lint/src/tests.rs` (`position_arithmetic_points_at_next_pr
 ### lint/U17: a lint reads types the way the checker does
 Need: a lint never misfires because a type was spelled through an alias, inferred, or written differently.
 Design: lints read types, names and proven ranges from checker facts, not from written syntax.
-Milestone: M1-differentiating. Status: partial (27 sites still read written types; `lint_type_syntax` in `scripts/debt-ratchet.json` only goes down)
-Evidence: `crates/cpl-lint/src/idiom_tests.rs` (`sentinel_table_reads_the_element_type_from_the_checker`, `manual_adjacency_list_reads_the_list_type_from_the_checker`); `scripts/debt-ratchet.py`
+Milestone: M1-differentiating. Status: partial (27 sites still read written types; `lint_type_syntax` in the deleted debt ratchet only went down; nothing counts it now, **missing**)
+Evidence: `crates/cpl-lint/src/idiom_tests.rs` (`sentinel_table_reads_the_element_type_from_the_checker`, `manual_adjacency_list_reads_the_list_type_from_the_checker`); **missing** (the deleted debt ratchet)
 
 ### lint/U18: lint is fast enough to run on every keystroke
 Need: findings appear while typing, even in a 4000-line library.

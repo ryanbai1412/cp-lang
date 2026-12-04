@@ -221,7 +221,7 @@ No std name is special-cased in the compiler; a power std needs is open to user 
 
 - **Why:** personal libraries get std's ergonomics and speed.
 - **Example:** `Subset<B>` is an ordinary type with `impl Index`, not a compiler builtin.
-- **Enforced by:** `plan/domains/stdlib/measure.py privilege`, ratcheted by `scripts/debt-ratchet.py` (`prelude_privilege`, `ir_builtin_names`).
+- **Enforced by:** `plan/domains/stdlib/measure.py privilege`, ratcheted by `cargo xtask arch` (`std-names` in `arch-allow.toml`).
 
 ### R20. A rename ships its codemod and its error
 

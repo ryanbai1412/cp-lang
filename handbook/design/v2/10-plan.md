@@ -29,7 +29,7 @@ green on its own; each step's exit is a number a command prints.
    workflows; delete `debt-ratchet.py`, signoffs, `land.sh`, `check.sh`
    once the new gate has been green on main once.
 - **Exit:** `time cargo xtask check` < 60 s warm on an unchanged tree;
-  pre-commit < 3 s; `ls scripts/debt-ratchet.py scripts/land.sh` fails;
+  pre-commit < 3 s; the debt ratchet and `land.sh` are gone from `scripts/`;
   CI `fast` < 8 min.
 
 ## Step 2: crate skeleton (01)

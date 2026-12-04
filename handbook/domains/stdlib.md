@@ -231,7 +231,7 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 | Spec tables and the prelude agree | missing prelude names | `scripts/spec-gate.py prelude`; `scripts/spec-gate.py std-docs` the other way |
 | Findable without knowing the name (`lower_bound` finds `first_ge`) | inventory names whose search finds no std spelling | `cpl doc` reads `spec/lib/inventory.md` into each std item's `aliases` (page filter, the site's Elsewhere row); `crates/cpl-doc/src/tests.rs` (`every_inventory_name_finds_its_std_spelling`, every row) |
 | Hover and completion show the full signature, options and bounds | std fns whose `cpl doc --format json` lacks bounds or defaults | rule `std-docs/R5`; `scripts/test_std_doc_json.py` (every public fn's bounds and defaults in its doc JSON signature) |
-| Go-to-definition opens readable std source | std files over the size cap, fns with no doc | `scripts/debt-ratchet.py` caps; `scripts/spec-gate.py std-docs --audit` |
+| Go-to-definition opens readable std source | std files over the size cap, fns with no doc | **missing** (the deleted debt ratchet) caps; `scripts/spec-gate.py std-docs --audit` |
 
 ### Documented truthfully (J2, J5, J8)
 
@@ -272,7 +272,7 @@ and `cargo-semver-checks`. Targets and today's numbers are in
 | std uses only powers user libraries have | std names special-cased in the compiler | rule `std-api/R19`; `plan/domains/stdlib/measure.py privilege`, ratcheted with tech-debt |
 | A std module copied into a user library runs the same | modules that fail when copied | `crates/cpl-cli/tests/std_checks.rs` (`std_errors_never_grow` checks every std file as a user library against an empty `std-check-errors.txt`; `std_own_tests_pass` runs its `@test` fns); counter `std_shadowed` |
 | std passes the rules a user library meets | `cpl check std/<m>.cp` errors per file | `crates/cpl-cli/tests/std_checks.rs`, each count only drops |
-| No unimplemented bodies | `todo` stubs | `scripts/debt-ratchet.py` (`stdlib_todo`) |
+| No unimplemented bodies | `todo` stubs | **missing** (the deleted debt ratchet's `stdlib_todo`) |
 | Modules import without cycles | explicit import cycles | `crates/cpl-check/tests/std_acyclic.rs`; `measure.py cycles` for the graph |
 | Public API changes are never silent | signature changes with no codemod or release note | rule `std-api/R20`; `scripts/std-api-snapshot.py` (`spec/lib/std-api.snapshot`; a removed name needs a codemod or CHANGELOG line) |
 | Old solutions keep building | corpus ports broken by a std change | corpus in `cpl-conform all --check` |
@@ -318,7 +318,7 @@ Probes, run by a reader with only the docs (pass or fail, time, files touched):
 | `scripts/spec-gate.py std-docs` | missing doc labels, `@get` members that do work | `python3 scripts/spec-gate.py std-docs`, `--audit` |
 | `scripts/spec-gate.py vocab` | banned spellings | `uv run scripts/spec-gate.py vocab` |
 | `std_checks` | std breaking user-library rules | `cargo test --release -p cpl-cli --test std_checks` |
-| `scripts/debt-ratchet.py` | `todo` count growing | `python3 scripts/debt-ratchet.py --check` |
+| **missing** (the deleted debt ratchet) | `todo` count growing | **missing** |
 | `measure.py` | privilege, cycles, uncovered modules, `todo` split | `python3 plan/domains/stdlib/measure.py <metric>` |
 
 Land with `CPL_LANE=stdlib scripts/land.sh`.

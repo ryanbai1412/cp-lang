@@ -56,7 +56,7 @@ source text
   A tool opens one `cpl_check::Session` per command (or `cpl_check::open`
   for one file once), handed down as `&mut Session`; only `cpl-check` can
   build a `Database`, and the `own_databases` gate in
-  `scripts/debt-ratchet.py` fails on any site outside it.
+  **missing** (the deleted debt ratchet) fails on any site outside it.
 - **Language server** (`crates/cpl-lsp`). `server.rs` keeps the open
   documents in one database and dispatches requests; `complete.rs` does
   completion and signature help, `outline.rs` symbols, `rename.rs`

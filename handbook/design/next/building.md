@@ -50,7 +50,7 @@ still took shortcuts and so we still get cooked."
     into a softer bucket.
 11. **Debt is counted structurally, from the first line** (migration
     rule 12). A new kind of shortcut ships with its hard-zero counter in
-    `scripts/debt-ratchet.py`. Counters match structure, not names, so
+    **missing** (the deleted debt ratchet). Counters match structure, not names, so
     a rename can't evade them, and they cover every `cpl-driver*` crate.
 12. **Reuse carries its deletion** (rule 13), and **what you replace is
     deleted in the same landing**.
@@ -66,8 +66,7 @@ still took shortcuts and so we still get cooked."
   backend decision?
 - Did any counter rise? Does a new kind of debt have its counter?
 - Did I delete what this replaces?
-- Focused tests, `uv run --quiet python scripts/debt-ratchet.py
-  --check`, then land with `CPL_LANE=<lane> scripts/land.sh` (fast
+- Focused tests and `cargo xtask check`, then land with `cargo xtask land` (fast
   default, under a minute: its remote lock takes turns so no push race
   is lost, and CI's regen job rewrites generated files). Never push
   around it. Process stays under 5% of your time; lane G owns CI and
