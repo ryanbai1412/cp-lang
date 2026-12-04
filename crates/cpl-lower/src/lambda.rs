@@ -28,11 +28,17 @@ impl Lw<'_> {
             let caps = self.captured(vars.iter(), moving);
             return mk(EK::MakeClosure(self.capture_args(caps, moving)));
         }
-        (self.out.errors).push(Unbuilt::LambdaNamesOuter.into());
+        self.refuse(Unbuilt::LambdaNamesOuter, e.span);
         mk(EK::MakeClosure(vec![]))
     }
     /// Lifts a lambda to a function of its own. Returns the locals it captures, by value.
-    pub(super) fn lambda(&mut self, id: LambdaId, params: &[usize], body: &TExpr) -> Vec<Expr<Ty>> {
+    pub(super) fn lambda(
+        &mut self,
+        id: LambdaId,
+        params: &[usize],
+        body: &TExpr,
+        span: Span,
+    ) -> Vec<Expr<Ty>> {
         let infos = self.infos;
         let info = &infos[&id];
         let moving = info.moving;
@@ -51,7 +57,7 @@ impl Lw<'_> {
                 .filter(|v| !bound.contains(v) && !param_refs.contains(v)),
             moving,
         );
-        let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound);
+        let (inner, fparams) = self.lambda_frame(info, &caps, &param_refs, &bound, span);
         let itself = (caps.iter())
             .map(|(key, _, ty, _)| Expr {
                 site: 0,
@@ -124,6 +130,7 @@ impl Lw<'_> {
         caps: &[Capture],
         param_refs: &[VarRef],
         bound: &BTreeSet<VarRef>,
+        span: Span,
     ) -> (Frame, Vec<(usize, Mode)>) {
         let mut inner = Frame::new(info.ret.clone());
         let mut fparams = Vec::new();
@@ -141,33 +148,32 @@ impl Lw<'_> {
             fparams.push((l, lent));
         }
         for b in bound {
-            let l = inner.temp(self.bound_ty(b));
+            let l = inner.temp(self.bound_ty(b, span));
             inner.map(*b, l);
         }
         (inner, fparams)
     }
     /// The type of a local a lambda's body binds: it keeps the number the checker gave it, in
-    /// a fn or at top level.
-    fn bound_ty(&mut self, b: &VarRef) -> Ty {
+    /// a fn or at top level. A refusal is placed at the lambda, `span`.
+    fn bound_ty(&mut self, b: &VarRef, span: Span) -> Ty {
         match b {
             VarRef::Local(i) => match self.body.fn_locals.get(*i) {
                 Some(t) => t.clone(),
                 None => {
-                    self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
+                    self.refuse(Unbuilt::LambdaMakesLambda, span);
                     Ty::Error
                 }
             },
             VarRef::Global(i) => match self.rows.get(*i) {
                 Some(g) => g.ty.clone(),
                 None => {
-                    self.out.errors.push(Unbuilt::LambdaMakesLambda.into());
+                    self.refuse(Unbuilt::LambdaMakesLambda, span);
                     Ty::Error
                 }
             },
             VarRef::Named(_) => {
-                self.out
-                    .errors
-                    .push(Msg::internal("a const bound in a body".to_string()));
+                let what = "a const bound in a body".to_string();
+                self.refuse(Unbuilt::Bug(what), span);
                 Ty::Error
             }
         }

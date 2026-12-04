@@ -32,12 +32,8 @@ impl Lw<'_> {
         let inline = fd.intrinsic.filter(|_| !(self.checked)(f.decl));
         let call = if let Some(n) = inline {
             let op = n.op().unwrap_or_else(|| {
-                self.out.errors.push(
-                    Unbuilt::Intrinsic {
-                        name: n.id().to_string(),
-                    }
-                    .into(),
-                );
+                let name = n.id().to_string();
+                self.refuse(Unbuilt::Intrinsic { name }, e.span);
                 Intr::RawGet
             });
             mk(EK::Intr(op, a, site))
@@ -89,9 +85,8 @@ impl Lw<'_> {
         let f = TArg::Value(callee.clone());
         let mut vs = self.args(Some(&f), args, out).into_iter();
         let Some(Arg::Value(c)) = vs.next() else {
-            self.out
-                .errors
-                .push(Msg::internal("a called function value lowers to no value"));
+            let what = "a called function value lowers to no value".to_string();
+            self.refuse(Unbuilt::Bug(what), e.span);
             return mk(EK::Unit);
         };
         let call = mk(EK::CallValue(Box::new(c), vs.collect(), site));

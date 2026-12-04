@@ -371,6 +371,24 @@ impl Lw<'_> {
     pub(super) fn bind(&mut self, v: VarRef) -> Place<Ty> {
         self.var(v)
     }
+    /// Refuses `u` at node `span` of the body being lowered: the only way a body's refusal is said.
+    #[track_caller]
+    pub(super) fn refuse(&mut self, u: Unbuilt, span: Span) {
+        let at = self.scope.off.at(span);
+        self.say(at, u);
+    }
+    /// Refuses `u` at fn `f`'s declaration, another item than the body being lowered.
+    #[track_caller]
+    pub(super) fn refuse_item(&mut self, u: Unbuilt, f: FnId) {
+        let fd = self.items.f(f);
+        let at = fd.span.clone();
+        self.say(at, u);
+    }
+    #[track_caller]
+    fn say(&mut self, at: SourceId, u: Unbuilt) {
+        debug_assert!(!matches!(u, Unbuilt::Bug(_)), "lower: {u}");
+        self.out.errors.push(Msg::at(at, Msg::from(u)));
+    }
     pub(super) fn site(&mut self, span: Span) -> Site {
         let at = self.scope.off.at(span);
         let user = self.user(span);

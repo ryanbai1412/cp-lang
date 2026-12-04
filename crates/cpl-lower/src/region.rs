@@ -3,7 +3,8 @@ use super::*;
 
 impl Lw<'_> {
     /// The local a region's bound variable is: for a lend it stands for the callee's place.
-    pub(super) fn region_local(&mut self, var: &VarRef) -> usize {
+    /// A refusal is placed at the region's node, `span`.
+    pub(super) fn region_local(&mut self, var: &VarRef, span: Span) -> usize {
         // The bound variable is always a local of this fn: for a lend it stands for the callee's place.
         // Inside a lambda it is already one of the lambda's own locals, numbered there.
         let remapped = self.f.remapped(var);
@@ -13,9 +14,8 @@ impl Lw<'_> {
             (VarRef::Local(l), None) => self.f.get(*l).cloned().unwrap_or(Ty::Error),
             (VarRef::Global(g), None) => self.globals[*g].clone(),
             (VarRef::Named(_), None) => {
-                self.out
-                    .errors
-                    .push(Msg::internal("a const bound in a body".to_string()));
+                let what = "a const bound in a body".to_string();
+                self.refuse(Unbuilt::Bug(what), span);
                 Ty::Error
             }
         };
@@ -60,7 +60,7 @@ impl Lw<'_> {
             None => self.site(body.span),
         };
         let a = self.args(recv, args, out);
-        let l = self.region_local(var);
+        let l = self.region_local(var, body.span);
         let body_site = self.site(body.span);
         let mut b = Vec::new();
         let v = self.expr(body, &mut b);

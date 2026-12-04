@@ -35,6 +35,26 @@ fn a_type_error_is_full_but_not_syntax() {
     assert_eq!(&file.text()[full[0].span.start as usize..][..3], "\"a\"");
 }
 
+/// A lowering refusal is placed at the node it refuses: a lambda that names the memoized fn
+/// around it, in a test case, is refused at that name, not at the start of the file.
+#[test]
+fn a_lowering_refusal_is_placed_at_its_node() {
+    let mut ws = Workspace::closed();
+    let src = "@!multitest\nfn open_ell(z: Row, c: Int) -> Int = won(vote(z, c), vote(other(z), c), vote(other(z), c + 1))\nenum Front:\n    Behind(r: Row)\n@memo(map)\nfn best(c: 0..=n, f: Front) -> Int = match f:\n    Flush =>\n            z => open_ell(z, c) + best(c + 1, Front.Behind(z))\n";
+    let f = set(&mut ws, src);
+    let full = ws
+        .snapshot()
+        .file(&f)
+        .unwrap()
+        .diagnostics(Depth::Full)
+        .unwrap();
+    let d = (full.iter())
+        .find(|d| d.message.contains("names the lambda around it"))
+        .unwrap_or_else(|| panic!("refused by lowering: {full:?}"));
+    let best = src.rfind("best(").unwrap() as u32;
+    assert_eq!((d.span.start, d.span.end), (best, best + 4), "{d:?}");
+}
+
 #[test]
 fn a_parse_error_is_a_syntax_diagnostic() {
     let mut ws = Workspace::closed();

@@ -8,7 +8,7 @@ pub(super) fn value_intrinsics(lw: &mut Lw) -> Vec<Func<Ty>> {
         let fd = lw.items.f(id);
         let Some(op) = fd.intrinsic.and_then(|i| i.op()) else {
             let name = fd.intrinsic.map_or("", |i| i.id()).to_string();
-            lw.out.errors.push(Unbuilt::Intrinsic { name }.into());
+            lw.refuse_item(Unbuilt::Intrinsic { name }, id);
             continue;
         };
         // A receiver is the item's first parameter, as a call through its value passes it.

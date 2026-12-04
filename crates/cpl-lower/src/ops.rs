@@ -56,7 +56,7 @@ impl Lw<'_> {
             BinOp::Shl => Intr::Shl,
             BinOp::Shr => Intr::Shr,
             _ => {
-                self.out.errors.push(Unbuilt::Operator.into());
+                self.refuse(Unbuilt::Operator, e.span);
                 Intr::Add
             }
         };
@@ -68,7 +68,7 @@ impl Lw<'_> {
         let unchecked_div =
             cpl_ir::ops::divides(i) && e.ty != Ty::F64 && !self.scope.kept.keeps(CheckName::Div);
         if unchecked_div {
-            self.divided_or_0(i, vs, site, e.ty.clone(), out)
+            self.divided_or_0(i, vs, e, site, out)
         } else {
             let v = mk(EK::Intr(i, vs.into_iter().map(Arg::Value).collect(), site));
             self.spill(v, out)
@@ -180,13 +180,14 @@ impl Lw<'_> {
         &mut self,
         op: Intr,
         vs: Vec<Expr<Ty>>,
+        e: &TExpr,
         site: Site,
-        ty: Ty,
         out: &mut Vec<Stmt<Ty>>,
     ) -> Expr<Ty> {
+        let ty = e.ty.clone();
         let mut vs = vs.into_iter();
         let (Some(a), Some(b)) = (vs.next(), vs.next()) else {
-            self.out.errors.push(Unbuilt::Operator.into());
+            self.refuse(Unbuilt::Operator, e.span);
             return Expr {
                 site,
                 kind: EK::Unit,

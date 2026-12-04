@@ -253,7 +253,7 @@ corpus/problems/cf2006d/port.cp	check	next	pass
 corpus/problems/cf2021d/dream.cp	check	next	pass	
 corpus/problems/cf2021d/port.cp	check	next	pass	
 corpus/problems/cf2022c/dream.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
-corpus/problems/cf2022c/port.cp	check	next	reject	E0501: a lambda that names the lambda around it
+corpus/problems/cf2022c/port.cp	check	next	reject	E0503: a variant's payload fields are `name: Type`, like a struct's
 corpus/problems/cf2022e1/dream.cp	check	next	pass	
 corpus/problems/cf2022e1/port.cp	check	next	pass	
 corpus/problems/cf2035f/dream.cp	check	next	reject	E0606: `Tuple2<V, V>` does not implement `(to:, e:, ..without u, v)`

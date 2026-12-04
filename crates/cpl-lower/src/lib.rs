@@ -201,7 +201,7 @@ pub fn lower_copy(v: &ItemIn, key: FuncKey, g: FnId, tf: &TypedFn) -> Lowered {
             .and_then(cpl_ir::ops::Intrinsic::op)
             .unwrap_or_else(|| {
                 let name = n.to_string();
-                lw.out.errors.push(Unbuilt::Intrinsic { name }.into());
+                lw.refuse_item(Unbuilt::Intrinsic { name }, g);
                 Intr::RawGet
             })
     });

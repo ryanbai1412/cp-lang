@@ -141,6 +141,8 @@ pub enum Unbuilt {
     LibraryItem {
         kind: String,
     },
+    /// An invariant no checked program breaks, broken: a compiler bug, said where it showed.
+    Bug(String),
 }
 
 impl Unbuilt {
@@ -225,6 +227,7 @@ impl fmt::Display for Unbuilt {
             Expression { kind } | Statement { kind } => write!(f, "{kind}"),
             Type { kind } => write!(f, "type {kind}"),
             LibraryItem { kind } => write!(f, "library item {kind}"),
+            Bug(what) => write!(f, "a compiler bug: {what}"),
         }
     }
 }
