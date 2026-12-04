@@ -569,19 +569,8 @@ impl<'a> Infer<'a> {
         }
         let (hold, read) = self.held(v);
         let mut binds = Vec::new();
-        let test = match inner {
-            Some(inner) => {
-                let flag = mk(TK::Field(Box::new(read.clone()), 0));
-                let val = TExpr {
-                    kind: TK::Field(Box::new(read), 1),
-                    ty: inner,
-                    span,
-                };
-                let rest = self.refute(pat, &val, mutable, &mut binds);
-                Self::both(Some(flag), rest)
-            }
-            None => self.refute(pat, &read, false, &mut binds),
-        };
+        let mutable = mutable && inner.is_some();
+        let test = self.refute_in(pat, read, inner, mutable, &mut binds);
         let rest = self.cond_in(more, span);
         let then = mk(TK::Block(binds, Some(Box::new(rest))));
         let body = match test {
@@ -1070,7 +1059,12 @@ impl<'a> Infer<'a> {
             out.extend(hold);
             let none = otherwise(self);
             let mut binds = Vec::new();
-            if let Some(test) = self.refute(pat, &read, mutable, &mut binds) {
+            // `let (a, b) = o else:` unwraps `o` as `let x = o else:` does (R02.4.2).
+            let inner = self
+                .optional_of(&read.ty)
+                .filter(|_| !self.optional_pattern(pat));
+            let test = self.refute_in(pat, read, inner, mutable, &mut binds);
+            if let Some(test) = test {
                 out.push(TStmt::Expr(TExpr {
                     kind: TK::If(Box::new(test), Box::new(unit), Box::new(none)),
                     ty: Ty::Unit,

@@ -1260,6 +1260,10 @@ core-02/let-destructures-unwrapped-tuple.cp	run	canonical	pass
 core-02/let-destructures-unwrapped-tuple.cp	run	cpp	pass	
 core-02/let-destructures-unwrapped-tuple.cp	run	engine	pass	
 core-02/let-destructures-unwrapped-tuple.cp	run	interp	pass	
+core-02/let-else-unwraps-into-a-tuple-pattern.cp	check	next	pass	
+core-02/let-else-unwraps-into-a-tuple-pattern.cp	run	canonical	pass	
+core-02/let-else-unwraps-into-a-tuple-pattern.cp	run	engine	pass	
+core-02/let-else-unwraps-into-a-tuple-pattern.cp	run	interp	pass	
 core-02/let-keeps-range-fits.cp	check	next	pass	
 core-02/let-keeps-range-fits.cp	run	canonical	pass	
 core-02/let-keeps-range-fits.cp	run	cpp	pass	
@@ -8726,10 +8730,10 @@ diagnostics/empty-braces-for-a-map.cp	check	next	pass	E0302: expected `Map<Int, 
 diagnostics/field-called-reads-without-parens.cp	check	next	pass	E0304: `chars` is a field, read without `()` = help: write `s.chars`
 diagnostics/fn-ends-without-a-value-if.cp	check	next	pass	E0409: this `if` has no `else`, and then `sign` ends without a value = help: give `sign` an Int on every path: an `else:` for the other case, or a value after t
 diagnostics/fn-ends-without-a-value-loop.cp	check	next	pass	E0409: this loop can end, and then `first_big` ends without a value = help: give `first_big` an Int for when the loop ends, after it; `todo` stands for a value 
-diagnostics/foreign-and-and.cp	check	next	pass	E0107: expected the end of the line, found `&`
+diagnostics/foreign-and-and.cp	check	next	pass	E0107: `&&` is `and` in CP Lang
 diagnostics/foreign-half-open-range.cp	check	next	wrong-error	wanted E0107 on line 3, got: check: program:3:14: E0302: expected `Range<Int>`, found `Int`
 diagnostics/foreign-let-mut.cp	check	next	pass	E0107: `let mut` is `var` in CP Lang
-diagnostics/foreign-or-or.cp	check	next	pass	E0107: expected the end of the line, found `|`
+diagnostics/foreign-or-or.cp	check	next	pass	E0107: `||` is `or` in CP Lang
 diagnostics/gen-filling-an-array-names-both-readings.cp	check	next	pass	E0501: `gen()` filling `[0..3]0..=9` reads two ways: one draw of the array, or one draw filling every cell = help: write which: `gen<[0..3]0..=9>()` draws the a
 diagnostics/graph-edge-field-names.cp	check	next	unbuilt	check: program:6:9: E0704: `(u:, v:, ..)` needs a record with `u`, but `(a: V, b: V, c: 1..=1000000000)` has no `u`
 diagnostics/in-on-a-list-is-a-scan.cp	check	next	pass	E0606: `List<Int>` does not implement `Contains` = help: `in` is for sets, maps and ranges, where it is fast; a list or other sequence is scanned in O(n) with `

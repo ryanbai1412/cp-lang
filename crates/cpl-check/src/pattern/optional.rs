@@ -3,6 +3,33 @@
 use super::*;
 
 impl Infer<'_> {
+    /// `pat` against `read`, or, given the `inner` type of an optional `read`, against its value
+    /// once its flag holds: `let`'s unwrapping (R02.4.2).
+    pub(crate) fn refute_in(
+        &mut self,
+        pat: &next::Pattern,
+        read: TExpr,
+        inner: Option<Ty>,
+        mutable: bool,
+        binds: &mut Vec<TStmt>,
+    ) -> Option<TExpr> {
+        let Some(inner) = inner else {
+            return self.refute(pat, &read, mutable, binds);
+        };
+        let span = read.span;
+        let flag = TExpr {
+            kind: TK::Field(Box::new(read.clone()), 0),
+            ty: Ty::Bool,
+            span,
+        };
+        let val = TExpr {
+            kind: TK::Field(Box::new(read), 1),
+            ty: inner,
+            span,
+        };
+        let rest = self.refute(pat, &val, mutable, binds);
+        Self::both(Some(flag), rest)
+    }
     /// The name of the `@pattern` fn a pattern over `?T` calls: std's `Some`, as declared.
     pub(crate) fn present_name(&self) -> String {
         let opt = self

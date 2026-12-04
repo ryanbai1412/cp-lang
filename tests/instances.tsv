@@ -235,6 +235,7 @@ core-02/inference-annotated-optional.cp	27	1	27
 core-02/int-of-bool.cp	45	3	45
 core-02/len-of-a-twice-converted-list.cp	35	2	35
 core-02/let-destructures-unwrapped-tuple.cp	37	2	37
+core-02/let-else-unwraps-into-a-tuple-pattern.cp	42	2	42
 core-02/let-keeps-range-fits.cp	27	1	27
 core-02/lift-add.cp	39	2	39
 core-02/list-of-a-converted-list-infers.cp	43	2	43
