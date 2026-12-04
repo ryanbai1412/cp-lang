@@ -53,7 +53,8 @@ impl Parser<'_> {
     fn lambda_ahead(&self) -> bool {
         let k = usize::from(self.move_ahead());
         match self.nth(k) {
-            T::Ident => self.nth(k + 1) == T::FatArrow,
+            T::Ident => matches!(self.nth(k + 1), T::FatArrow | T::Arrow),
+            T::Pipe => self.pipes_ahead(k),
             T::LParen => self
                 .nth_closes(k)
                 .is_some_and(|n| matches!(self.nth(n + 1), T::FatArrow | T::Arrow)),
@@ -82,12 +83,12 @@ impl Parser<'_> {
             if self.eat(T::Arrow) {
                 self.ty();
             }
-        } else {
+        } else if !self.pipe_params() {
             self.start(NodeKind::ParamList);
             self.pattern();
             self.finish();
         }
-        if self.want(T::FatArrow, "`=>` before the lambda's body") {
+        if self.lambda_arrow() || self.want(T::FatArrow, "`=>` before the lambda's body") {
             self.arm_body();
         }
         self.finish();
@@ -420,9 +421,11 @@ impl Parser<'_> {
     pub(super) fn arg(&mut self) {
         self.foreign_prefix();
         self.start(NodeKind::Arg);
-        if self.nth(1) == T::Colon && (self.at(T::Ident) || self.peek().spelling().is_some()) {
+        if (self.nth(1) == T::Colon || self.keyword_eq())
+            && (self.at(T::Ident) || self.peek().spelling().is_some())
+        {
             self.bump();
-            self.bump();
+            self.bump_as(T::Colon);
             // `f(by:)` passes the variable `by`.
             if matches!(self.peek(), T::Comma | T::RParen) {
                 return self.finish();

@@ -18,7 +18,6 @@ const CHECKER: &str = "habits: checker port at the cause";
 const PARSER: &str = "habits: parser recovery, by construct family";
 
 const OWED: &[(&str, &str)] = &[
-    ("arrow_lambda", PARSER),
     ("bad_operands_2", CHECKER),
     ("bare_tuple_pattern_2", PARSER),
     ("bracket_type_args", PARSER),
@@ -35,8 +34,6 @@ const OWED: &[(&str, &str)] = &[
     ("empty_dict", CHECKER),
     ("empty_type_args", PARSER),
     ("empty_type_args_2", PARSER),
-    ("f_string_prefix", PARSER),
-    ("f_string_prefix_2", PARSER),
     ("float_text", CHECKER),
     ("foreign_new", PARSER),
     ("foreign_new_2", PARSER),
@@ -52,7 +49,6 @@ const OWED: &[(&str, &str)] = &[
     ("join_receiver", CHECKER),
     ("keyed_count", CHECKER),
     ("keyed_find", CHECKER),
-    ("keyword_arg", PARSER),
     ("list_pattern", PARSER),
     ("list_resize", CHECKER),
     ("map_insert", CHECKER),
@@ -64,8 +60,6 @@ const OWED: &[(&str, &str)] = &[
     ("replace_with", PARSER),
     ("reverse_view_help", LINT),
     ("reversed_slice", PARSER),
-    ("rust_closure", PARSER),
-    ("rust_print", PARSER),
     ("rust_repeat", PARSER),
     ("rust_repeat_2", PARSER),
     ("same_place", LINT),

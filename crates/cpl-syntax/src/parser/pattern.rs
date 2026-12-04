@@ -22,7 +22,7 @@ impl Parser<'_> {
         }
     }
 
-    fn pattern_atom(&mut self) {
+    pub(super) fn pattern_atom(&mut self) {
         match self.peek() {
             T::Ident if contextual(self.text()) == Some(Contextual::Wildcard) => {
                 self.start(NodeKind::WildcardPat);

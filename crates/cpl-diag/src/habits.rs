@@ -528,6 +528,14 @@ pub static C_DECL_WORDS: [&str; 7] = ["auto", "int", "long", "double", "bool", "
 /// Other languages' word for `in` in a `for` header: `for x of xs` (`for_of`).
 pub static IN_WORDS: [&str; 1] = ["of"];
 
+/// Rust's print macros, and whether each ends the line as `print` does: `println!("{} {}", a,
+/// b)` is `print(a, b)` (`rust_print`).
+pub static PRINT_MACROS: [(&str, bool); 3] =
+    [("println", true), ("print", false), ("eprintln", false)];
+
+/// Prefixes other languages put on a string literal: Python's `f"{n}"` (`f_string_prefix`).
+pub static STRING_PREFIXES: [&str; 1] = ["f"];
+
 /// The fn that prints a list's items with spaces between, so Python's `print(*a)` is
 /// `print(a)` (`python_splat`).
 pub static PRINTS_ITEMS: &str = "print";

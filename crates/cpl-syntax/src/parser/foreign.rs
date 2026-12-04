@@ -16,6 +16,9 @@ impl Parser<'_> {
     /// `&a`, `*it` or `f(*xs)` where an operand goes: C's address-of and dereference, and
     /// Python's unpacking. The sign is skipped; the value after it is read as written.
     pub(super) fn foreign_prefix(&mut self) {
+        if self.string_prefix() {
+            return;
+        }
         let operand = matches!(self.nth(1), T::Ident | T::SelfKw | T::LParen | T::LBracket);
         if !(matches!(self.peek(), T::Amp | T::Star) && operand && self.glued(1)) {
             return;
@@ -180,6 +183,9 @@ impl Parser<'_> {
     /// An expression whose operators all bind at least as tight as `min`, and at the loosest
     /// level a foreign choice after it, `c ? a : b` or `a if c else b`, read as an `IfExpr`.
     pub(super) fn chain_or_ternary(&mut self, min: Level) -> Option<(ops::Binary, Span)> {
+        if min == Level::Expr && self.rust_print() {
+            return None;
+        }
         let (at, start) = (self.checkpoint(), self.span().start);
         let top = self.chain(min);
         if min != Level::Expr || !(self.c_ternary_ahead() || self.python_ternary_ahead()) {
@@ -258,11 +264,11 @@ impl Parser<'_> {
         true
     }
 
-    /// The `(..)` group at the cursor on one line: the offset after its `)`, and at its top
+    /// The `(..)` group at offset `from` on one line: the offset after its `)`, and at its top
     /// level the count of `;` and the offset of the first `:` and of the first `in`.
-    fn paren_group(&self) -> Option<(usize, usize, Option<usize>, Option<usize>)> {
+    fn paren_group(&self, from: usize) -> Option<(usize, usize, Option<usize>, Option<usize>)> {
         let (mut depth, mut semis, mut colon, mut inn) = (0usize, 0, None, None);
-        for n in 0.. {
+        for n in from.. {
             match self.nth(n) {
                 T::LParen | T::LBracket | T::LBrace => depth += 1,
                 T::RParen if depth == 1 => return Some((n + 1, semis, colon, inn)),
@@ -282,7 +288,7 @@ impl Parser<'_> {
     /// clause it means, one error at the header. `false`, with nothing read, for any other.
     pub(super) fn c_for(&mut self) -> bool {
         let Some((end, semis, colon, inn)) =
-            self.at(T::LParen).then(|| self.paren_group()).flatten()
+            self.at(T::LParen).then(|| self.paren_group(0)).flatten()
         else {
             return false;
         };
@@ -485,6 +491,154 @@ impl Parser<'_> {
             }
         }
         false
+    }
+
+    /// `f"n = {n}"`: the prefix skipped, one error; every CP Lang string interpolates.
+    fn string_prefix(&mut self) -> bool {
+        let named = self.at(T::Ident) && habits::STRING_PREFIXES.contains(&self.text());
+        if !(named && self.nth(1) == T::Str && self.glued(1)) {
+            return false;
+        }
+        let word = self.span();
+        self.diagnostics.push(
+            (msgs::foreign::F_STRING_PREFIX.error(word, &[]))
+                .with_help(habits::F_STRING_PREFIX.say(&[]))
+                .with_fix(habits::F_STRING_PREFIX_2.say(&[]), word, ""),
+        );
+        self.bump_as(T::Skipped);
+        true
+    }
+
+    /// `f(sep=", ")`: Python's keyword argument at its `=`, which the caller reads as `:`.
+    pub(super) fn keyword_eq(&mut self) -> bool {
+        if !(self.at(T::Ident) && self.nth(1) == T::Eq) {
+            return false;
+        }
+        let (name, eq) = (self.text().to_string(), self.nth_span(1));
+        let ours = format!("{name}: ");
+        self.diagnostics.push(
+            (msgs::foreign::KEYWORD_ARG.error(eq, &[]))
+                .with_help(habits::KEYWORD_ARG.say(&[]))
+                .with_fix(
+                    habits::WRITE.say(&[&ours]),
+                    Span::new(self.span().start, self.nth_span(2).start),
+                    &ours,
+                ),
+        );
+        true
+    }
+
+    /// `|a, b|` at offset `k`: Rust's closure parameters.
+    pub(super) fn pipes_ahead(&self, k: usize) -> bool {
+        for n in (k + 1..).step_by(2) {
+            let next = self.nth(n + 1);
+            if self.nth(n) != T::Ident || !matches!(next, T::Comma | T::Pipe) {
+                return false;
+            }
+            if next == T::Pipe {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Rust's `|a, b|` as the lambda's parameters, one error; the closing `|` is read as the
+    /// `=>` by `lambda_arrow`.
+    pub(super) fn pipe_params(&mut self) -> bool {
+        if !self.at(T::Pipe) {
+            return false;
+        }
+        let close = (1..).find(|&n| self.nth(n) == T::Pipe).unwrap_or(1);
+        let bars = Span::new(self.span().start, self.nth_span(close).end);
+        self.start(NodeKind::ParamList);
+        self.bump_as(T::Skipped);
+        let mut names = Vec::new();
+        while self.at(T::Ident) {
+            names.push(self.text().to_string());
+            self.pattern_atom();
+            if !self.eat(T::Comma) {
+                break;
+            }
+        }
+        self.finish();
+        let ours = match names.as_slice() {
+            [one] => format!("{one} =>"),
+            many => format!("({}) =>", many.join(", ")),
+        };
+        self.diagnostics.push(
+            (msgs::foreign::RUST_CLOSURE.error(bars, &[]))
+                .with_help(habits::RUST_CLOSURE.say(&[]))
+                .with_fix(habits::WRITE.say(&[&ours]), bars, &ours),
+        );
+        true
+    }
+
+    /// A lambda's `->` (Java, Kotlin) or Rust's closing `|`, read as its `=>`.
+    pub(super) fn lambda_arrow(&mut self) -> bool {
+        if self.at(T::Arrow) {
+            let arrow = self.span();
+            self.diagnostics.push(
+                (msgs::foreign::ARROW_LAMBDA.error(arrow, &[]))
+                    .with_help(habits::ARROW_LAMBDA.say(&[]))
+                    .with_fix(habits::WRITE.say(&[&"=>"]), arrow, "=>"),
+            );
+        } else if !self.at(T::Pipe) {
+            return false;
+        }
+        self.bump_as(T::FatArrow);
+        true
+    }
+
+    /// `println!("{} {}", a, b)`: Rust's print macro, read as the tuple of its values (the
+    /// format string skipped: its `{}` are no holes), one error, and `print(a, b)` when the
+    /// format string only places each value with spaces between.
+    fn rust_print(&mut self) -> bool {
+        let named = (habits::PRINT_MACROS.iter()).find(|m| self.at(T::Ident) && m.0 == self.text());
+        let shape = self.nth(1) == T::Bang && self.glued(1) && self.nth(2) == T::LParen;
+        let (Some(&(name, ends_line)), true) = (named, shape) else {
+            return false;
+        };
+        let Some((end, ..)) = self.paren_group(2) else {
+            return false;
+        };
+        let whole = Span::new(self.span().start, self.nth_span(end - 1).end);
+        self.bump_as(T::Skipped);
+        self.bump_as(T::Skipped);
+        self.start(NodeKind::TupleExpr);
+        self.bump();
+        let format = self.at(T::Str).then(|| self.text().to_string());
+        if format.is_some() {
+            self.bump_as(T::Skipped);
+        }
+        let mut args = Vec::new();
+        while self.eat(T::Comma) && !self.at(T::RParen) {
+            let from = self.span().start;
+            self.expr();
+            args.push(self.src_text(from, self.span().start));
+        }
+        while !matches!(self.peek(), T::RParen | T::Newline | T::Eof) {
+            self.bump_as(T::Skipped);
+        }
+        self.eat(T::RParen);
+        self.finish();
+        let mut diag = (msgs::foreign::RUST_PRINT.error(whole, &[&name]))
+            .with_help(habits::RUST_PRINT.say(&[]));
+        let format = format.unwrap_or_default();
+        let inner = format.trim_matches('"');
+        let holes: Vec<&str> = inner.split("{}").collect();
+        let spaced = holes.len() == args.len() + 1
+            && holes.first() == Some(&"")
+            && holes.last() == Some(&"")
+            && holes[1..holes.len() - 1].iter().all(|gap| *gap == " ");
+        let ours = match args.is_empty() {
+            true => format!("print({format})"),
+            false => format!("print({})", args.join(", ")),
+        };
+        if ends_line && (spaced || args.is_empty()) {
+            diag = diag.with_fix(habits::WRITE.say(&[&ours]), whole, &ours);
+        }
+        self.diagnostics.push(diag);
+        true
     }
 }
 
