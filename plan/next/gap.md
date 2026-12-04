@@ -41,7 +41,7 @@ rewrite (new code beside, then swap), delete. Every delete names the gate that m
 | cpl-check | 26,810 | check | change | done at p1.5 (exit passes): `check::Cx`, unify/solve to items; left: input-model grammar; split files over cap | conformance verdicts unchanged; file caps |
 | cpl-own | 6,705 | own | change | done at p1.7 (exit passes: `case.ownership-rules`): split `own::check` and `own::lower`; decisions 757-761 | `case.ownership-rules` |
 | cpl-ir | 5,470 | ir | change | done at p1.6 (exit passes): stage-typed `Func<S>`, verifier per pass, `forms.toml` | verifier on every conformance case |
-| cpl-lower | 2,204 | lower | keep | adapt to `Func<Generic>` | verifier |
+| cpl-lower | 2,204 | lower | keep | adapt to `Func<Generic>`; the shape is design/lower.md; left: a generic-IR verifier failure is still `Msg::internal`, not ir.md 5a's `CompilerBug` (lower.md 2) | verifier |
 | cpl-link, -opt, -interp, -engine, -cpp | 3,819 + 1,403 + 1,690/329 + 5,141 + 1,779 | link, opt, interp, engine, cpp | change (inputs only) | read the stage the table says (interp reads `Owned`); deeper work is phase 3 | `case.agree` |
 | cpl-driver | 14,515/101 | driver | change | done at p1.4 (exit passes): queries only, no CLI or oracle bin, no test lists, no facade.rs, no edges to tools | `arch.contracts` |
 | cpl-cases, cpl-cases-bin | 7,134 + 2,531/3,642 | cases | rewrite | done at p1.2: one case format, one runner through the driver, long-format `tests/status.tsv`, per-commit ratchet, `tests/debt.toml` | `case.conformance` |

@@ -4573,6 +4573,16 @@ core-06/a-label-never-fills-a-skipped-position.cp	run	canonical	pass
 core-06/a-label-never-fills-a-skipped-position.cp	run	cpp	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	engine	pass	
 core-06/a-label-never-fills-a-skipped-position.cp	run	interp	pass	
+core-06/a-lambda-in-a-lambda-captures-through-it.cp	check	next	pass	
+core-06/a-lambda-in-a-lambda-captures-through-it.cp	run	canonical	pass	
+core-06/a-lambda-in-a-lambda-captures-through-it.cp	run	cpp	pass	
+core-06/a-lambda-in-a-lambda-captures-through-it.cp	run	engine	pass	
+core-06/a-lambda-in-a-lambda-captures-through-it.cp	run	interp	pass	
+core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	check	next	pass	
+core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	run	canonical	pass	
+core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	run	cpp	pass	
+core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	run	engine	pass	
+core-06/a-lambda-in-a-test-case-is-made-by-the-case.cp	run	interp	pass	
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	check	next	pass	
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	run	canonical	pass	
 core-06/a-loop-over-a-fn-that-builds-a-list-builds-none.cp	run	cpp	pass	
@@ -6009,6 +6019,11 @@ core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	run	cpp	pass
 core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	run	engine	pass	
 core-08/a-fn-value-passed-through-a-bound-reaches-the-impl.cp	run	interp	pass	
 core-08/a-generic-named-with-its-arguments-is-a-fn-value.cp	check	next	unbuilt	check: program:10:10: slice: a type with type arguments used as a value
+core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	check	next	pass	
+core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	canonical	pass	
+core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	cpp	pass	
+core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	engine	pass	
+core-08/a-lambda-in-a-bound-branch-uses-the-bound.cp	run	interp	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	check	next	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	run	canonical	pass	
 core-08/a-param-that-ends-a-range-reads-as-its-value.cp	run	cpp	pass	
@@ -6931,6 +6946,11 @@ core-09/checks-call-no-user-code.cp	run	canonical	pass
 core-09/checks-call-no-user-code.cp	run	cpp	pass	
 core-09/checks-call-no-user-code.cp	run	engine	pass	
 core-09/checks-call-no-user-code.cp	run	interp	pass	
+core-09/checks-off-block-ends-with-the-block.cp	check	next	pass	
+core-09/checks-off-block-ends-with-the-block.cp	run	canonical	pass	
+core-09/checks-off-block-ends-with-the-block.cp	run	cpp	pass	
+core-09/checks-off-block-ends-with-the-block.cp	run	engine	pass	
+core-09/checks-off-block-ends-with-the-block.cp	run	interp	pass	
 core-09/checks-off-block.cp	check	next	pass	
 core-09/checks-off-block.cp	run	canonical	pass	
 core-09/checks-off-block.cp	run	cpp	pass	

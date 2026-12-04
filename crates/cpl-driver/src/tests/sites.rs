@@ -94,3 +94,53 @@ fn a_lowered_walk_keeps_its_body_site() {
     assert!(body != 0 && body != site);
     assert_eq!(g.sites[body as usize].item.name.as_ref(), "f");
 }
+/// A part the checker left untyped traps at its own node in every frame lowering keeps: a fn
+/// body, a lambda, a lambda in a lambda, a test case, and code after a `with checks` line or
+/// after another item. The part is the smallest node the checker could not type: an
+/// operation or a call given `nope` is untyped as a whole.
+#[test]
+fn an_untyped_part_traps_at_its_own_node_in_every_frame() {
+    let programs = [
+        ("fn body", "fn f() -> Int:\n    nope\nprint(f())\n", "nope"),
+        (
+            "lambda",
+            "fn f() -> Int:\n    let g = (x: Int) => x + nope\n    g(1)\nprint(f())\n",
+            "x + nope",
+        ),
+        (
+            "lambda in a lambda",
+            "fn f() -> Int:\n    let g = (x: Int) => ((y: Int) => y + nope)(x)\n    g(1)\nprint(f())\n",
+            "y + nope",
+        ),
+        (
+            "test case",
+            "print(1)\n@!multitest\nlet n: Int = read()\nprint(n + nope)\n",
+            "print(n + nope)",
+        ),
+        (
+            "after checks",
+            "fn f() -> Int:\n    with checks(overflow: off):\n        print(1)\n        print(nope)\n    1\nprint(f())\n",
+            "print(nope)",
+        ),
+        (
+            "after an item",
+            "print(1)\nfn g() -> Int = 2\nprint(g() + nope)\n",
+            "print(g() + nope)",
+        ),
+    ];
+    for (frame, src, node) in programs {
+        let f = front(src, &Roots::std(), None, Checks::CHECKED);
+        assert!(!f.diags.is_empty(), "{frame}: the checker says why");
+        let at = src.find(node).unwrap() as u32;
+        let traps: Vec<cpl_diag::Span> = (f.top.funcs.iter().chain(&f.written))
+            .flat_map(ir::untyped_sites)
+            .filter_map(|s| f.loaded.program_span(s))
+            .collect();
+        assert_eq!(traps.len(), 1, "{frame}: {traps:?}");
+        assert_eq!(
+            (traps[0].start, traps[0].end),
+            (at, at + node.len() as u32),
+            "{frame}"
+        );
+    }
+}
