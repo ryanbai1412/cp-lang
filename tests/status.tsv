@@ -16394,6 +16394,7 @@ std-models/persistent-segtree.cp	run	engine	pass
 std-models/persistent-segtree.cp	run	interp	pass	
 std-models/persistent-version-within.cp	check	next	pass	
 std-models/persistent-version-within.cp	run	canonical	pass	
+std-models/persistent-version-within.cp	run	cpp	pass	
 std-models/persistent-version-within.cp	run	engine	pass	
 std-models/persistent-version-within.cp	run	interp	pass	
 std-models/pmultiset.cp	check	next	pass	
@@ -21882,6 +21883,7 @@ traits/Seq/SuffixArray--iter.cp	run	engine	pass
 traits/Seq/SuffixArray--iter.cp	run	interp	pass	
 traits/Seq/VersionWithin--iter.cp	check	next	pass	
 traits/Seq/VersionWithin--iter.cp	run	canonical	pass	
+traits/Seq/VersionWithin--iter.cp	run	cpp	pass	
 traits/Seq/VersionWithin--iter.cp	run	engine	pass	
 traits/Seq/VersionWithin--iter.cp	run	interp	pass	
 traits/Seq/WideRange--iter.cp	check	next	pass	

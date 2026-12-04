@@ -5,8 +5,8 @@ use cpl_ir::ir::{Arg, Func, FuncKey, GlobalDecl};
 use cpl_ir::prog::{CTy, InstKey};
 use cpl_ir::whole::Dom;
 use cpl_ty::order::{Keys, Ordered};
-use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, Ty};
-use std::collections::HashMap;
+use cpl_ty::ty::{DomId, FnId, SetAdds, SetTy, StructId, Ty};
+use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 
 /// One body group as link reaches it: its fns, each marked lent where it lends (the body
@@ -215,22 +215,44 @@ impl crate::Linker<'_> {
     /// off its parameters keeps the marks its instance has (R08.2.13): `Mapped<lent List>` given
     /// where the copy solved `Mapped<List>` makes the callee's `S` a `lent List`.
     pub(crate) fn take_arg_marks(&self, g: FnId, args: &[Arg<CTy>], targs: &mut [CTy]) {
+        let was = targs.to_vec();
+        let held = |d| crate::held_params(self.v.decls, self.v.structs, d);
         for (decl, a) in self.v.decls.param_tys(g).iter().zip(args) {
             let given = match a {
                 Arg::Value(e) => Some(e.ty.clone()),
                 Arg::View(p) | Arg::Lend(p) => self.place_ty(p),
             };
             if let Some(t) = given {
-                take_marks(decl, &t, targs, true);
+                take_marks(decl, &t, targs, &held, true);
             }
+        }
+        if was != targs {
+            let log = self.v.bodies.log();
+            let log = log.at(self.v.decls.fn_name(g));
+            cpl_base::ev!(
+                log,
+                Link,
+                Debug,
+                "call.marks",
+                was = format!("{was:?}"),
+                now = format!("{targs:?}")
+            );
         }
     }
 }
 
 /// Binds each type parameter of `decl`, a parameter's written type, to `arg`, the argument's
 /// linked type, where its type argument differs from it in lent marks alone. `top` when `arg`
-/// is the whole argument, whose own mark is the slot's: the type argument's is kept.
-fn take_marks(decl: &Ty, arg: &CTy, targs: &mut [CTy], top: bool) {
+/// is the whole argument, whose own mark is the slot's: the type argument's is kept. A struct's
+/// type argument says its marks only where `held` says a field holds it: `Version<S>` keeps no
+/// `S`, so its linked `S` is lent-free whatever the callee's is.
+fn take_marks(
+    decl: &Ty,
+    arg: &CTy,
+    targs: &mut [CTy],
+    held: &dyn Fn(StructId) -> BTreeSet<usize>,
+    top: bool,
+) {
     if let Ty::Param(k) = decl {
         if let Some(t) = targs.get_mut(*k) {
             if arg != t && unmarked(arg) == unmarked(t) {
@@ -242,13 +264,16 @@ fn take_marks(decl: &Ty, arg: &CTy, targs: &mut [CTy], top: bool) {
             }
         }
     } else if let Ty::Lent(d) = decl {
-        take_marks(d, arg, targs, top);
+        take_marks(d, arg, targs, held, top);
     } else if let (true, CTy::Lent(a)) = (top, arg) {
-        take_marks(decl, a, targs, false);
+        take_marks(decl, a, targs, held, false);
     } else if let (Ty::Struct(d, ts, _), CTy::Struct(e, us, _)) = (decl, arg) {
         if d == e && ts.len() == us.len() {
-            for (t, u) in ts.iter().zip(us) {
-                take_marks(t, u, targs, false);
+            let kept = held(*d);
+            for (i, (t, u)) in ts.iter().zip(us).enumerate() {
+                if kept.contains(&i) {
+                    take_marks(t, u, targs, held, false);
+                }
             }
         }
     }
