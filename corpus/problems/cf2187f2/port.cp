@@ -22,18 +22,18 @@ let b: [I]V = read()
 let pos_a = a.inverse()
 let t = PermTree([I] i => pos_a[b[I.at(n - 1 - i.ord)!]])
 
-fn ends<Node>(v: Node) -> List<Z>:
+fn ends<I: Ordered, W: Ordered, Node>(t: PermTree<I, W, Node>, v: Node) -> List<Z>:
     if t.kind[v] == PermKind.Leaf: return [Z(1)]
     let (l, r) = (t.left(v), t.right(v))
-    if t.kind[v] != PermKind.Decr: return [ways(l) * ways(r)]
-    var res = ends(l)
+    if t.kind[v] != PermKind.Decr: return [ways(t, l) * ways(t, r)]
+    var res = ends(t, l)
     res.push(0)
     if t.kind[r] == PermKind.Leaf:
         for i in 1..res.len: res[i] += res[i - 1]
         res
     else:
-        let wr = ways(r)
-        res.map(e => e * wr)
+        let wr = ways(t, r)
+        res.map(e => e * wr).collect()
 
-fn ways<Node>(v: Node) -> Z = ends(v).sum()
-print(ways(t.root))
+fn ways<I: Ordered, W: Ordered, Node>(t: PermTree<I, W, Node>, v: Node) -> Z = ends(t, v).sum()
+print(ways(t, t.root))
