@@ -23,9 +23,12 @@ impl Infer<'_> {
         let mut else_ = None;
         if let (Some(o), None) = (&otherwise, &ty) {
             let none = |n: &next::NameRef| self.names_none(n);
-            if gives_none(o, &none) {
+            let leaves = |b: &next::ArmBody| b.leaves(&|n| self.traps(n));
+            // An `else:` giving `None`, or leaving, gives no type: the first branch that does gives it.
+            let gn = gives_none(o, &none);
+            if gn || leaves(o) && branches.iter().any(|(_, b)| !leaves(b)) {
                 let first = (branches.iter())
-                    .position(|(_, b)| !b.leaves(&|n| self.traps(n)) && !gives_none(b, &none));
+                    .position(|(_, b)| !leaves(b) && !(gn && gives_none(b, &none)));
                 if let Some(i) = first {
                     let arm = self.if_arm(&branches[i], None);
                     ty = Some(self.join_ty(&arm.1.ty.clone()));

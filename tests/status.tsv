@@ -418,6 +418,10 @@ core-01/if-let-wildcard-tests-the-value-is-present.cp	run	canonical	pass
 core-01/if-let-wildcard-tests-the-value-is-present.cp	run	cpp	pass	
 core-01/if-let-wildcard-tests-the-value-is-present.cp	run	engine	pass	
 core-01/if-let-wildcard-tests-the-value-is-present.cp	run	interp	pass	
+core-01/if-value-else-block-that-returns.cp	check	next	pass	
+core-01/if-value-else-block-that-returns.cp	run	canonical	pass	
+core-01/if-value-else-block-that-returns.cp	run	engine	pass	
+core-01/if-value-else-block-that-returns.cp	run	interp	pass	
 core-01/indent-after-one-line-body.cp	check	next	wrong-error	wanted E0006 on line 4, got: syntax: program:4:5: E0107: expected the end of the item, found an indented block
 core-01/inline-if-binds-loosest.cp	check	next	pass	
 core-01/inline-if-binds-loosest.cp	run	canonical	pass	

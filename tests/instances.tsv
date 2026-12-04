@@ -76,6 +76,7 @@ core-01/if-let-else-on-failed-condition.cp	31	3	31
 core-01/if-let-tuple-of-optionals.cp	27	1	27
 core-01/if-let-two-binders.cp	27	1	27
 core-01/if-let-wildcard-tests-the-value-is-present.cp	45	3	45
+core-01/if-value-else-block-that-returns.cp	35	2	35
 core-01/inline-if-binds-loosest.cp	29	2	29
 core-01/int-literal-takes-f64-where-expected.cp	52	2	52
 core-01/int-power-is-exact.cp	55	3	55
