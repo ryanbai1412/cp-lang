@@ -214,7 +214,8 @@ jobs:
       - name: front-end times
         if: ${{ !cancelled() }}
         run: cargo run -q -p cpl-cases --bin cpl-cases -- front --report target/cpl-driver/shard-*/front.tsv >> "$GITHUB_STEP_SUMMARY"
-      # The shard's rows, C++ ones included, for merging into tests/status.tsv.
+      # The shard's rows, C++ ones included, for merging into tests/status.tsv, and its cases'
+      # times, for the shards' costs.
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
@@ -223,6 +224,7 @@ jobs:
             target/cpl-driver/shard-*/status.tsv
             target/cpl-driver/shard-*/front.tsv
             target/cpl-driver/shard-*/instances.tsv
+            target/cpl-driver/shard-*/times.tsv
           retention-days: 7
       # case.session-agree: the shard's cases run as sessions every way, on both backends.
       - name: sessions in shard ${{ matrix.shard }}
