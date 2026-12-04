@@ -1492,6 +1492,9 @@ core-10/read-str-token.cp	50	2	50
 core-10/read-struct-by-its-fields.cp	89	6	89
 core-10/read-tuple-bound-by-earlier-part-traps.cp	55	2	55
 core-10/read-tuple-bound-by-earlier-part.cp	55	2	55
+core-10/read-u64-reads-past-int.cp	47	2	47
+core-10/read-u64-too-big-traps-release.cp	45	1	45
+core-10/read-u64-too-big-traps.cp	45	1	45
 core-10/read-unspaced-chars-by-domain.cp	59	2	59
 core-10/return-above-multitest-ends-program.cp	55	2	55
 core-10/return-ends-the-case.cp	48	1	48

@@ -7751,8 +7751,18 @@ core-10/read-tuple-bound-by-earlier-part.cp	check	next	pass
 core-10/read-tuple-bound-by-earlier-part.cp	run	canonical	pass	
 core-10/read-tuple-bound-by-earlier-part.cp	run	engine	pass	
 core-10/read-tuple-bound-by-earlier-part.cp	run	interp	pass	
-core-10/read-u64-too-big-traps-release.cp	check	next	wrong-reject	check: program:7:9: E0606: `U64` does not implement `Read`
-core-10/read-u64-too-big-traps.cp	check	next	wrong-reject	check: program:6:9: E0606: `U64` does not implement `Read`
+core-10/read-u64-reads-past-int.cp	check	next	pass	
+core-10/read-u64-reads-past-int.cp	run	canonical	pass	
+core-10/read-u64-reads-past-int.cp	run	engine	pass	
+core-10/read-u64-reads-past-int.cp	run	interp	pass	
+core-10/read-u64-too-big-traps-release.cp	check	next	pass	
+core-10/read-u64-too-big-traps-release.cp	run	canonical	pass	
+core-10/read-u64-too-big-traps-release.cp	run	engine	pass	
+core-10/read-u64-too-big-traps-release.cp	run	interp	wrong-output	missing ["`18446744073709551616` does not fit in a `U64`"]
+core-10/read-u64-too-big-traps.cp	check	next	pass	
+core-10/read-u64-too-big-traps.cp	run	canonical	pass	
+core-10/read-u64-too-big-traps.cp	run	engine	pass	
+core-10/read-u64-too-big-traps.cp	run	interp	wrong-output	missing ["`18446744073709551616` does not fit in a `U64`"]
 core-10/read-unspaced-chars-by-domain.cp	check	next	pass	
 core-10/read-unspaced-chars-by-domain.cp	run	canonical	pass	
 core-10/read-unspaced-chars-by-domain.cp	run	cpp	pass	

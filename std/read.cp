@@ -237,6 +237,22 @@ impl Read for I128:
         input.end_token()
         if neg or v == least: v else: -v
 
+/// `U64` reads one whole number, `0..=2^64 - 1`, with no `-`; one past it traps R0502 (R10.2.6).
+impl Read for U64:
+    fn read(mut input: Input) -> U64:
+        input.skip_blank()
+        if input.peek(0) == 43: input.byte()
+        input.token(input.peek(0) in 48..=57)
+        let most = U64(0) - U64(1)
+        var v = U64(0)
+        while input.peek(0) in 48..=57:
+            let d = U64(input.byte() - 48)
+            let fits = v <= (most - d) / U64(10)
+            input.holds(fits)
+            if fits: v = v * U64(10) + d
+        input.end_token()
+        v
+
 /// `F64` reads one number: a sign, digits with at most one `.` among them, then `e` or `E`, a
 /// sign and digits; the value is the `F64` nearest it (R10.2.6). `inf` and `nan` are not numbers.
 impl Read for F64:
