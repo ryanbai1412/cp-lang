@@ -1,6 +1,6 @@
 # Design: the link crate's shape (cpl-link)
 
-Status: revision 2, 2026-12-04. Owner: the lead session. Implementers build exactly this; a change
+Status: revision 2.1, 2026-12-04 (rev 2 plus a second correctness review: consts, growth, sides). Owner: the lead session. Implementers build exactly this; a change
 to it is an edit to this doc first, reviewed like the original.
 
 ## 0. Changes from revision 1 (09253c486)
@@ -64,7 +64,7 @@ p1.9 needs, and C7–C9 do steps (4)–(5).
 | Run/build latency after an edit (db.md 190) | C9 makes each instance a query with early cutoff | not proven by C0–C6: field privacy (I5) keeps the read/write set honest; proven at C9 by `case.parallel-agree` and at p2.1 by `counter.edit-work` |
 | Compile speed (ir.md 5: link + opt < 100 ms for 500 lines; `editor.run-build` 300 ms) | no new `Func` clone per `body()` (`Body` holds an `Arc`); merging is linear in calls | `counter.instances` (`cargo xtask work`) in 7.2; `same-ir` sums link stage time (`cpl-dev perf --by stage`) for base and head and prints the ratio; a rise over 5% goes to the lead before landing |
 | Runs in the browser with the same answers (`site.wasm-pure`) | link stays pure; `Arc` builds on wasm32 | `cpl-wasm.smoke` in CI on C2, C4 and C9 |
-| Broken and incomplete code | out of scope by contract: the driver links only a program that checked clean (`cpl-driver/src/lib.rs` ~878) | C0 adds the driver test `link_never_runs_on_a_program_with_errors`: build a broken file and assert the trace has no `link` query |
+| Broken and incomplete code | out of scope by contract: the driver links only a program that checked clean (`cpl-driver/src/lib.rs` ~878) | C0 adds the driver test `link_never_runs_on_a_program_with_errors`: build a broken file with `--log link=debug` and assert the trace has no `link`-topic event (`log_instance` emits one per instance) and `db.computed()` has no `per_instance` entry (link runs inside the `program` query, which runs for broken files too) |
 
 ## 3. Current state, by evidence
 
@@ -74,7 +74,7 @@ p1.9 needs, and C7–C9 do steps (4)–(5).
 |---|---|---|
 | Inputs | `d`, `trace`, `structs_in`, `generic`, `bodies`, `top` | everywhere |
 | Bodies taken (all `RefCell`) | `domains`, `made` (`Rc<Func<Ty>>`), `asked_bodies`, `reached`, `adds` | `body`, `take`, `absorb`, `lent_key`, `per_instance`, `dom_row`, `expr`, the domain refusal; `adds` also `sets.rs` |
-| Instance table | `keys`, `index`, `calls`, `asks`, `shown` | `intern`, `key` (`Target::Inst`), `via::placed`, `per_instance`, `events.rs` |
+| Instance table | `keys`, `index`, `calls`, `asks`, `shown` | `intern`, `key` (`Target::Inst`), `via::placed`, `per_instance`, `trace_instances` (writes `shown`) |
 | Context copies (R08.2.13) | `made_by`, `asker`, `asked` | `per_instance`, `grows` |
 | Shapes | `structs`, `sums` | `ty` (writes), `parts`, `holds_fn` |
 | Set fixpoint | `fix`, `held_itself` (a latch: set with `SELF_HOLDING`, never reset; stops every later grow) | `sets.rs` |
@@ -96,12 +96,12 @@ After link, `number_origins`, `thread_values` (+ `own_place`, `Rw`, `hand_events
 
 ## 4. Order against the ownership lent-facts step
 
-The ownership step that makes lent parts facts of a body (ownership.md 3d; its migration row and
-design are `plan/next/design/own-lent.md`) deletes `CTy::Lent`, `Ty::Lent`, `FuncKey::Lent`,
+The ownership step that makes lent parts facts of a body (ownership.md 3d; its design and
+migration row are being written as `plan/next/design/own-lent.md`, and C4 waits for both) deletes `CTy::Lent`, `Ty::Lent`, `FuncKey::Lent`,
 `lent_copy` and `lent_slot`. In this crate,
 `git grep -nE 'CTy::Lent|Ty::Lent|FuncKey::Lent|lent_copy|lent_slot|unlent|lent_key|through_lent|EK::Lent' crates/cpl-link`
-finds 63 lines in 7 files today (`lib.rs`, `consts.rs`, `rows.rs`, `share.rs`, `events.rs`,
-`log.rs`, `reach.rs`).
+finds 44 lines in 7 files today (`lib.rs` 27, `reach.rs` 5, `rows.rs` 5, `events.rs` 3, `share.rs` 2,
+`consts.rs` 1, `log.rs` 1).
 
 - C1–C3 and C5 move those lines unchanged; they may land before the ownership step, but only
   while no open ownership branch touches `cpl-link` (ask the lead).
@@ -116,13 +116,12 @@ finds 63 lines in 7 files today (`lib.rs`, `consts.rs`, `rows.rs`, `share.rs`, `
 ```text
 src/lib.rs        crate doc (contract 5, this module map), pub API: link, Inputs, Roots,
                   re-exports. `link` is: Linker::new, seed, closed, make_all, finish. <= 120 lines.
-src/linker.rs     Linker (5.2): phases, make_one, merge, intern, copy_of, grows, adds,
-                  params_named (+ its private recursive helper taking the busy set),
+src/linker.rs     Linker (5.2): phases, make_one, merge, intern, growth dedupe,
                   trace_instances (runs on a Typer).
 src/taken.rs      Taken: bodies link took beyond the program's lowering (was the RefCells);
-                  body, take, absorb, dom_row.
+                  body, take, absorb, dom_row, adds (read by sets.rs: Typer code).
 src/table.rs      data only: Instances { keys, index, calls, asks, shown }, Copies { made_by,
-                  asker, asked }.
+                  asker, asked } with copy_of (read through the view).
 src/shapes.rs     Shapes { structs, sums }: get, add, parts, holds_fn.
 src/globals.rs    Globals { types, rows, by_const, by_top, reads } (was consts/tops/const_rows/
                   const_reads + globals); init_consts.
@@ -130,7 +129,8 @@ src/make/mod.rs   Typer and Maker (5.3); Made; instance, block, arg.
 src/make/expr.rs  expr, one arm per EK kind; any arm over 25 lines is its own fn here.
 src/make/types.rs targ, ty, place (place and numbered merged at C4), place_ty, fit_cty,
                   ret_sets_in, value_only.
-src/make/calls.rs fnref, clo, key, target, per_instance (records the ask in Made), Named.
+src/make/calls.rs fnref, clo, key, target, per_instance (5.3), params_named (+ its helper taking
+                  the busy set, over cache.named), Named.
 src/make/traits.rs chosen, has_bound, trait_key, trait_key_of.
 src/make/consts.rs reach_consts, konst (Maker methods: they call ty and body).
 src/make/rows.rs  (moved rows.rs) row trait reads and updates.
@@ -161,7 +161,8 @@ pub(crate) struct Linker<'a> {
     table: Instances,              // table.rs
     copies: Copies,                // table.rs
     globals: Globals,              // globals.rs
-    made_per_decl: HashMap<FnId, usize>, // the LIMIT count (was a local in link())
+    made_per_decl: HashMap<Option<FnId>, usize>, // the LIMIT count, keyed as today: lambdas,
+                                   // consts and Main share None (was a local in link())
     errors: Vec<Msg>,
     growth: Vec<Growth>,
 }
@@ -171,6 +172,7 @@ pub(crate) struct Caches {
     fix: Fixpoint,                 // -> grown(job, Grown), C7
     shapes: Shapes,                // -> shape(CTy), C8
     named: HashMap<FuncKey, BTreeSet<usize>>,
+    const_reads: HashMap<FuncKey, BTreeSet<ItemNo>>,
 }
 ```
 
@@ -180,8 +182,9 @@ pub(crate) struct Caches {
 - Phases, in order inside `link`: `new(v)`; `seed(roots)` types the globals on a Typer, then
   interns `Main` (numbering unchanged from today); `closed(roots)`; `make_all(events)`;
   `finish(events) -> (Program, Vec<Reach>)`, which runs `via::placed`.
-- `make_all` is the only loop: for `n` in order, `make_one(n)`, then, with events, the trace
-  wave and the loop again. `make_one(&mut self, n) -> Step` does: body lookup (`unlowered`
+- `make_all` is the only loop: for `n` in order, `make_one(n)`; then, with events and only while
+  `errors` and `growth` are empty (today's condition, `lib.rs` ~456), the trace wave and the loop
+  again. `make_one(&mut self, n) -> Step` does: body lookup (`unlowered`
   error), the per-decl `LIMIT`, the domain-type-arg refusal, then
   `Maker::of(self, key, n, &body).make(&body)` and `merge(n, made)`. `Step` is `Made` or `Stop`.
 - **Intended change 1:** the first `Stop` ends instance making and skips the trace wave. After
@@ -189,11 +192,15 @@ pub(crate) struct Caches {
   C5 adds `core-08/fn-given-its-own-domain-is-refused.cp` (the `DomainTypeArg { domain: Some }`
   text exactly once, no other diagnostic) and the unit test `unlowered_key_is_reported_once`,
   both recorded against the parent first so the commit shows the change.
-- `merge(&mut self, n, m: Made)`: for each `(key, site)` in `m.calls` in order, `grows` then
-  `intern` (a growing copy is recorded in `growth` and not interned, db.md 5c), rewriting
-  `Target::Inst(local)` to the global number; records calls and asks under `n`; assigns each
-  `m.consts` global; appends `m.errors` through `error_once`. Numbering is therefore: wave, then
-  asker number, then first use within the asker: today's order.
+- `merge(&mut self, n, m: Made)`: for each `(key, site)` in `m.calls` in order, `intern`,
+  rewriting every `Target::Inst(local)` in `m.func` to the global number (no other field holds
+  an instance number); records calls and asks under `n`; writes `m.copies` into `asked`,
+  `asker` and `made_by` in order; adds each of `m.growth` once; pushes each new const's type and
+  row in order, asserting the slot equals the one the Maker wrote; appends `m.errors` in order,
+  only the internal message `ty` deduplicates today (`lib.rs` ~739) going through `error_once`.
+  Numbering is therefore: wave, then asker number, then first use within the asker: today's
+  order, provided `Made.calls` keeps every intern in order, including `set()`'s set members
+  (`sets.rs` ~96-101) and const initializer keys.
 - `Fixpoint` holds `held_itself`: after a self-holding set, link grows no set again.
 
 ### 5.3 `Typer` and `Maker`: one computation's working state
@@ -216,9 +223,15 @@ pub(crate) struct Maker<'l, 'a> {
 
 pub(crate) struct Made {
     func: Option<Func<CTy>>,       // None for a Typer's work
-    calls: Vec<(InstKey, Option<SourceId>)>,     // first-use order; Target::Inst(j) indexes it
+    calls: Vec<(InstKey, Option<SourceId>)>,     // each key once, at its first site, in first-use
+                                   // order; Target::Inst(j) indexes it (via::placed uses only
+                                   // the first edge per caller and callee)
     asks: Vec<((FnId, Vec<Ty>), Option<SourceId>)>,
-    consts: Vec<ItemNo>,           // Place::Named(Const) kept until merge numbers it
+    consts: Vec<(ItemNo, CTy, GlobalRow, bool)>, // new consts in first-read order: type, row,
+                                   // has an initializer
+    copies: Vec<((FnId, Vec<Ty>), Option<CtxId>)>, // asks this computation took; read before
+                                   // view.copies, so an ask is taken once
+    growth: Vec<Growth>,
     errors: Vec<Msg>,
 }
 ```
@@ -232,12 +245,20 @@ pub(crate) struct Made {
   top: &Arc<Reached>, table: &Instances, copies: &Copies, globals: &Globals }` borrows every
   field but `cache`, so the borrow checker accepts both at once.
 - Program-level work (globals' types, closed fns' sets, the trace wave) runs on a Typer whose
-  `Made` is merged as main's (`n = 0`): today's attribution for globals and closed fns, stated.
+  `Made` is merged under instance 0, today's starting `cur` (`lib.rs` ~305). That is `Main` only
+  when typing the globals interned nothing; `seed` merges its `Made` before interning `Main`.
+- A Maker writes the j-th new const as `Place::Global(view.globals.types.len() + j)` (true while
+  merges run in order; C9 renumbers globals as it does `Target::Inst`). `Place::Named` never
+  reaches the linked stage (it is `NoNamed` there).
+- `per_instance` (Maker) checks growth as today, before asking for the copy, along `view.copies`
+  plus this computation's own `Made.copies`; a growing ask calls the `Decl` key, as today, and
+  records the `Growth` in `Made.growth`. `absorb` stays at ask time, in the Maker, into
+  `cache.taken`. db.md 5c's "growth checked in link before a key is asked" is C9's change,
+  declared there with its same-ir list.
+- `Caches` fields are `pub(crate)`; the other `Linker` fields are private to `linker.rs`.
 - **Intended change 2:** `reach_consts` runs on the reading instance's own Maker, so a const's
   initializer is attributed to the body that reads it (today: to the previous instance), and
-  the trace wave runs on a Typer (today: the last instance's state). Shape keys are listed in
-  the `Made` of every computation that meets the shape (today: only the first), as p1.9 forces.
-  These show only in `Vec<Reach>`/`Via` and growth chains; 7.1 compares those and each commit
+  the trace wave runs on a Typer (today: the last instance's state). These show only in `Vec<Reach>`/`Via` and growth chains; 7.1 compares those and each commit
   body lists the cases that differ.
 - No `named_busy`/`captures_busy` on the Maker: `params_named`'s busy set is a parameter of its
   helper, and `captures_busy` goes with the `Ty::Lent` arm.
@@ -255,11 +276,11 @@ The set algorithm, canonicalization, events, shares, via, origins, the `Reachabl
 | C1 | `codegen(link): move the passes over a linked program out of lib.rs` | `values.rs`, `finite.rs`; `thread_values`'s nested `uses` becomes `Uses`; `Rw::no_source` a plain field |
 | C2 | `codegen(link): hold taken bodies without cells` | `Taken`; `body`/`take`/`absorb`/`adds`/`lent_key` take `&mut self`; `Rc` -> `Arc`; `arch.no-cell` check and `[no-cell]` section; `Send + Sync` assertion |
 | C3 | `codegen(link): group link's state by what owns it` | `Linker`, `Caches`, `Instances`, `Copies`, `Shapes`, `Globals`; `table.rs`, `shapes.rs`, `globals.rs`; fields private |
-| C5 | `codegen(link): run link as named phases with one loop` | `new`/`seed`/`closed`/`make_all`/`finish`, `make_one`; second loop deleted (intended change 1) |
+| C5 | `codegen(link): run link as named phases with one loop` | `new`/`seed`/`closed`/`make_all`/`finish`, `make_one`; second loop deleted (intended change 1); `make_one` calls today's `instance` on the `Linker`, which C4 replaces with `Maker::of(..).make` and `merge` |
 | — | wait for the section 4 gate | |
 | C4 | `codegen(link): make each instance as a value merged by the linker` | `Typer`, `Maker`, `Made`, `merge`; `make/*`; `place`/`numbered` merged (intended change 2) |
 | C7 | `codegen(link): grow sets as fixpoint queries` | `grown(job, Grown)` on `Query::bottom`; `Fixpoint` deleted |
-| C8 | `codegen(link): look up shapes and context copies as queries` | `shape(CTy)`, `copy_of(job, FnId, targs)` |
+| C8 | `codegen(link): look up shapes and context copies as queries` | `shape(CTy)`, `copy_of(job, FnId, targs)`; `Made` gains `shapes: Vec<CTy>`, so every computation that meets a shape lists its keys (today only the first; declared with its same-ir list) |
 | C9 | `codegen(link): make instances as queries in waves` | `instance(job, InstKey) -> Made` through `Db::get`; waves through `Db::each`; exit `case.parallel-agree` and same-ir 0 differences |
 
 C7–C9 close p1.9's link row and follow db.md 5c exactly; each gets the same proof (7).
@@ -312,7 +333,7 @@ substring filter: it skips `ownership`, `diagnostics`, `matrix` and others). In 
 - I3 `cpl-link` has no `Rc`, `Weak`, `Cell`, `RefCell`, `OnceCell`, `UnsafeCell`,
   `thread_local!` or `static mut` (`arch.no-cell`, from C2).
 - I4 no set read is open when a computation ends (always-on assertion, from C4).
-- I5 nothing in `make/` writes `Linker` state; it holds a `LinkerView` and `&mut Caches` only, so the
+- I5 nothing in `make/` writes `Linker` state outside `Caches`; it holds a `LinkerView` and `&mut Caches` only, so the
   compiler enforces it (from C4).
 
 ## 8. Rejected alternatives
