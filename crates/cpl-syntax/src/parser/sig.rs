@@ -35,6 +35,7 @@ impl Parser<'_> {
             }
             self.params();
         }
+        self.colon_return_type();
         self.ret_or_half(true);
         if self.word() == Some(W::Uses) {
             self.start(NodeKind::UsesClause);

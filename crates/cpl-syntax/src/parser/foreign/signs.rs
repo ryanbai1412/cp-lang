@@ -373,4 +373,52 @@ impl Parser<'_> {
         );
         true
     }
+
+    /// `Int?`: Swift's and Kotlin's optional type, read as the `?Int` it means.
+    pub(in crate::parser) fn postfix_optional(&mut self, at: Checkpoint, start: u32) {
+        let mark = self.span();
+        if !(self.at(T::Question) && self.prev_token().is_some_and(|t| t.span.end == mark.start)) {
+            return;
+        }
+        self.start_at(at, NodeKind::OptionalType);
+        self.bump_as(T::Skipped);
+        self.finish();
+        self.diagnostics.push(
+            (msgs::foreign::POSTFIX_OPTIONAL.error(mark, &[]))
+                .with_help(habits::POSTFIX_OPTIONAL.say(&[]))
+                .with_edits(
+                    habits::POSTFIX_OPTIONAL_2.say(&[]),
+                    vec![(Span::point(start), "?".into()), (mark, String::new())],
+                ),
+        );
+    }
+
+    /// `fn f(x: Int): Int = ..`: a result type after `:`, as in Python's and Kotlin's
+    /// signatures, read as the `-> Int` it means. A capitalized name, then what can follow a
+    /// type (`=`, `:`, `<`, `?`), tells it from the `:` that opens the body.
+    pub(in crate::parser) fn colon_return_type(&mut self) {
+        let typed = self.nth(1) == T::Ident
+            && self.src[self.nth_span(1).start as usize..].starts_with(char::is_uppercase)
+            && matches!(self.nth(2), T::Eq | T::Colon | T::Lt | T::Question);
+        if !(self.at(T::Colon) && typed) {
+            return;
+        }
+        let colon = self.span();
+        let before = self.prev_token().map_or(colon.start, |t| t.span.end);
+        self.start(NodeKind::RetType);
+        self.bump_as(T::Arrow);
+        let from = self.span().start;
+        self.ty();
+        self.finish();
+        let ty = self.src_text(from, self.span().start.max(from));
+        self.diagnostics.push(
+            (msgs::foreign::COLON_RETURN_TYPE.error(colon, &[]))
+                .with_help(habits::COLON_RETURN_TYPE.say(&[&ty]))
+                .with_fix(
+                    habits::REPLACE_WITH.say(&[&"->"]),
+                    Span::new(before, colon.end),
+                    " ->",
+                ),
+        );
+    }
 }

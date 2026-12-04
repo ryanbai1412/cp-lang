@@ -12,8 +12,9 @@ impl Parser<'_> {
     }
 
     fn ty_unguarded(&mut self) {
-        let at = self.checkpoint();
+        let (at, start) = (self.checkpoint(), self.span().start);
         self.ty_atom();
+        self.postfix_optional(at, start);
         if self.word() == Some(Contextual::Of) && self.nth(1) == T::Str {
             self.start_at(at, NodeKind::AlphabetType);
             self.bump_word(Contextual::Of);

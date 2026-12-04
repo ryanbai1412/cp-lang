@@ -37,6 +37,7 @@ super::msgs! {
     C_FOR = REMOVED_SYNTAX, "CP Lang has no C-style `for (init; cond; step)`";
     TYPED_FOR = REMOVED_SYNTAX, "a loop over a sequence is `for x in xs`, with no type";
     EMPTY_TYPE_ARGS = REMOVED_SYNTAX, "empty type arguments `<>`";
+    POSTFIX_OPTIONAL = EXPECTED_TYPE, "CP Lang writes an optional type with `?` in front, not after";
     BRACKET_TYPE_ARGS = EXPECTED_TYPE, "a type's arguments go in `<>` in CP Lang, not `[]`";
     C_DECREMENT_LOOP = REMOVED_SYNTAX, "CP Lang has no `{}--`: a loop that runs `{}` times is a `for`";
     C_CASE = REMOVED_SYNTAX, "a `match` arm has no `{}`";
