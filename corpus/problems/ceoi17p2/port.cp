@@ -11,7 +11,7 @@
 let n: 1..=1e5 = read()
 var a: [n]F64 = 0.0
 var b: [n]F64 = 0.0
-for i in 0..n: (a[i], b[i]) = read()
+for i in 0..n: (a[i], b[i]) = read<(F64, F64)>()
 a.sort(by: desc)
 b.sort(by: desc)
 
@@ -23,5 +23,5 @@ while i < n or j < n:
     else:
         pays_b += b[j]
         j += 1
-    sure max= min(pays_a, pays_b) - (i + j)
+    sure max= min(pays_a, pays_b) - F64(i + j)
 print(sure, precision: 4)

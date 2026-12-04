@@ -49,8 +49,8 @@ for i in V:
         let p = nxt[i]
         assert p != i
         sz[p] += sz[i]
-        if by_depth[p].len < by_depth[i].len:
-            swap(mut by_depth[p], mut by_depth[i])
-        ans += merge_by_depth(mut by_depth[p], by_depth[i])
+        if p != i:
+            if by_depth[p].len < by_depth[i].len: swap(mut by_depth[p], mut by_depth[i])
+            ans += merge_by_depth(mut by_depth[p], by_depth[i])
 
 print(ans)

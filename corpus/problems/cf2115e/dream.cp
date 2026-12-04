@@ -24,7 +24,7 @@ for v in V:
     let (c, w) = item[v]
     for j in c..=cap: small[v, j] max= small[v, j - c] + w
     for k in next[v]:
-        for j in 0..=cap: small[k, j] max= small[v, j]
+        for j in 0..=cap: small[k.to, j] max= small[v, j]
 var ans = [small[x.at, min(x.budget, cap)] for x in queries]
 
 for p in V:
@@ -41,9 +41,9 @@ for p in V:
                 for step in 0..=2 * (pc / g):
                     let j = (start + step * c) % pc
                     best[v, (j + c) % pc] max= best[v, j] + w - (j + c) / pc * pw
-        for k in next[v] if not (v < p < k):
-            through[k] = true
-            for j in 0..pc: best[k, j] max= best[v, j]
+        for k in next[v] if not (v < p < k.to):
+            through[k.to] = true
+            for j in 0..pc: best[k.to, j] max= best[v, j]
     for (i, x) in queries.items if x.at >= p and through[x.at] and x.budget >= cap:
         ans[i] max= best[x.at, x.budget % pc] + x.budget / pc * pw
 

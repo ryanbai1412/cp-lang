@@ -126,7 +126,7 @@ corpus/problems/ccc18s2/port.cp	check	next	pass
 corpus/problems/ccc18s3/port.cp	check	next	pass	
 corpus/problems/ccc18s4/dream.cp	check	next	reject	E0311: `@memo` spells its table: write `@memo(array)` or `@memo(map)`
 corpus/problems/ccc18s4/port.cp	check	next	pass	
-corpus/problems/ccc18s5/port.cp	check	next	reject	E0302: this is not a place that can be assigned or lent
+corpus/problems/ccc18s5/port.cp	check	next	pass	
 corpus/problems/ccc19s2/dream.cp	check	next	pass	
 corpus/problems/ccc19s2/port.cp	check	next	pass	
 corpus/problems/ccc19s3/port.cp	check	next	pass	
@@ -220,8 +220,8 @@ corpus/problems/cco24p2/port.cp	check	next	pass
 corpus/problems/cco24p4/port.cp	check	next	pass	
 corpus/problems/cco24p5/port.cp	check	next	pass	
 corpus/problems/ceoi09p3/port.cp	check	next	pass	
-corpus/problems/ceoi17p2/dream.cp	check	next	reject	E0302: expected `F64`, found `Int`
-corpus/problems/ceoi17p2/port.cp	check	next	reject	E0302: these 2 places take the parts of `_`, which has another number
+corpus/problems/ceoi17p2/dream.cp	check	next	pass	
+corpus/problems/ceoi17p2/port.cp	check	next	pass	
 corpus/problems/ceoi18p1/dream.cp	check	next	reject	E0203: `_` has no member `clock`
 corpus/problems/ceoi18p1/port.cp	check	next	pass	
 corpus/problems/ceoi18p5/port.cp	check	next	pass	
@@ -340,8 +340,8 @@ corpus/problems/cf2096c/dream.cp	check	next	reject	E0501: an array indexed by a 
 corpus/problems/cf2096c/port.cp	check	next	reject	E0302: expected `Array<0..n, Int>`, found `Array<0..n, Int>`
 corpus/problems/cf2096d/dream.cp	check	next	pass	
 corpus/problems/cf2096d/port.cp	check	next	pass	
-corpus/problems/cf2096e/dream.cp	check	next	reject	E0309: `-` on a position of `0..n` takes its integer first, as `Int(v)`
-corpus/problems/cf2096e/port.cp	check	next	reject	E0309: `-` on a position of `0..n` takes its integer first, as `Int(v)`
+corpus/problems/cf2096e/dream.cp	check	next	pass	
+corpus/problems/cf2096e/port.cp	check	next	pass	
 corpus/problems/cf2096f/dream.cp	check	next	reject	E0606: `Cut<V>` does not implement `Bounded`
 corpus/problems/cf2096f/port.cp	check	next	reject	E0701: `a function` has 2 impls of `FromOp` that fit here: write the trait's arguments
 corpus/problems/cf2096g/dream.cp	check	next	pass	
@@ -368,8 +368,8 @@ corpus/problems/cf2115c/dream.cp	check	next	reject	E0302: expected `Array<Tuple2
 corpus/problems/cf2115c/port.cp	check	next	pass	
 corpus/problems/cf2115d/dream.cp	check	next	reject	E0606: `0..=1000000000000000000` does not implement `BitXor`
 corpus/problems/cf2115d/port.cp	check	next	reject	E0606: `0..=1152921504606846975` does not implement `BitXor`
-corpus/problems/cf2115e/dream.cp	check	next	reject	E0301: a `Tuple2<(to: V, e: 0..m), 0..=cap>` indexes a `[Tuple2<V, 0..=cap>]` array: index it with a `Tuple2<V, 0..=cap>`
-corpus/problems/cf2115e/port.cp	check	next	reject	E0301: a `Tuple2<(to: V, e: 0..m), 0..=cap>` indexes a `[Tuple2<V, 0..=cap>]` array: index it with a `Tuple2<V, 0..=cap>`
+corpus/problems/cf2115e/dream.cp	check	next	pass	
+corpus/problems/cf2115e/port.cp	check	next	pass	
 corpus/problems/cf2115f1/dream.cp	check	next	pass	
 corpus/problems/cf2115f1/port.cp	check	next	pass	
 corpus/problems/cf2124a/dream.cp	check	next	pass	
@@ -612,8 +612,8 @@ corpus/problems/cf2187a/dream.cp	check	next	pass
 corpus/problems/cf2187a/port.cp	check	next	pass	
 corpus/problems/cf2187b/dream.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
 corpus/problems/cf2187b/port.cp	check	next	reject	E0606: `Bool` does not implement `Domain`
-corpus/problems/cf2187c/dream.cp	check	next	reject	E0601: `by_depth` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
-corpus/problems/cf2187c/port.cp	check	next	reject	E0601: `by_depth` is lent twice, once for writing: its two cells may be one element; lend them where their keys are known to differ (`if i != j`)
+corpus/problems/cf2187c/dream.cp	check	next	pass	
+corpus/problems/cf2187c/port.cp	check	next	pass	
 corpus/problems/cf2187d/dream.cp	check	next	reject	E0314: `match` misses _
 corpus/problems/cf2187d/port.cp	check	next	pass	
 corpus/problems/cf2187e/dream.cp	check	next	pass	

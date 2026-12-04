@@ -13,5 +13,5 @@ while i < n or j < n:
     else:
         sb += b[j]
         j += 1
-    best max= min(sa, sb) - (i + j)
+    best max= min(sa, sb) - F64(i + j)
 print(best, precision: 4)
