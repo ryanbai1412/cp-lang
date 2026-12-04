@@ -9,6 +9,8 @@
 //   (score is convex, so two curves cross once). O(n log n).
 // original: corpus/submissions/3617807.cpp
 // Bounds: k: 2..=4; n: 1..=1e6; a: 1..=n
+use std.dp.{LineAt}
+
 let (k, n): (2..=4, 1..=1e6) = read()
 domain Card = 0..n
 domain Value = 1..=n
@@ -22,6 +24,9 @@ let score = [
 // keeping cards of one value from here up to the one with m cards left ahead, then dp after it
 struct Run(m: Int, after: F64):
     fn at(self, x: Int) -> F64 = score[max(m - x, 0)] + after
+
+impl LineAt<F64> for Run:
+    fn at(self, x: Int) -> F64 = self.at(x)
 
 var ahead: [Value]Int = 0  // cards of each value not passed yet
 for v in a: ahead[v] += 1

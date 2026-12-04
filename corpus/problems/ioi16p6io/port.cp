@@ -13,12 +13,17 @@
 // The square from cut l to cut r costs (r - l)^2, a line in l at r; each line carries its photo
 // count, and the LiChao key (val, count) breaks equal costs toward fewer photos, as `aliens` needs.
 // Bounds: n, k: 1..=1e5; m: 1..=1e6; spans.r, spans.c: 0..m
+use std.dp.{LineAt}
+
 let (n, m, k) = read<(1..=1e5, 1..=1e6, 1..=1e5)>()
 domain Diag = 0..m
 let spans = read<[n](r: Diag, c: Diag)>().map(p => min(p.r, p.c)..=max(p.r, p.c)).outermost()
 
 struct Photo(line: Line, count: Int):
     fn at(self, x: Int) -> (val: Int, count: Int) = (val: line.at(x), count:)
+
+impl LineAt<(val: Int, count: Int)> for Photo:
+    fn at(self, x: Int) -> (val: Int, count: Int) = self.at(x)
 
 fn cover(fee: Int) -> (val: Int, count: Int):
     var photos = LiChao<Photo, (val: Int, count: Int)>(min, over: 0..=m)

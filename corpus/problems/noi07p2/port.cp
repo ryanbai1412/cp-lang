@@ -11,6 +11,8 @@
 //   O(n log n). (The original runs the days backwards with a dynamic hull.)
 // original: corpus/submissions/3767248.cpp
 // Bounds: n: 1..=1e5
+use std.dp.{LineAt}
+
 let n: 1..=1e5 = read()
 let money: F64 = read()
 domain Day = 0..n
@@ -24,6 +26,9 @@ for (i, d) in by_ratio.items: rank[d] = i
 // a day's line over the ratio ranks: worth k * ratio + m
 struct Worth(k: F64, m: F64):
     fn at(self, x: Int) -> F64 = k * ratio[x] + m
+
+impl LineAt<F64> for Worth:
+    fn at(self, x: Int) -> F64 = self.at(x)
 
 var lines = LiChao<Worth, F64>(max, over: 0..n)
 var best = money  // the most money held so far
